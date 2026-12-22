@@ -999,7 +999,7 @@ void state_figure_jump_start(struct ResultOwner *owner)
     dy = ((s16)obj_last_y(gWorld->focus24C) << 8) - (fig->body.posY - 0xA000);
     dh = 0x3800 - fig->body.posZ;
     fig->body.param9C = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 0x1E00, 0xA00, 0x100, NULL);
-    fig->body.dx = vx;
+    fig->body.u.dx = vx;
     fig->body.dy = vy;
     fig->body.dh = vh;
     fig->body.targetX = dx + fig->body.posX;
@@ -1075,8 +1075,7 @@ void task_countdown_digits(struct ResultOwner *obj)
     }
     else
     {
-        obj->timer--;
-        if (obj->timer != 0)
+        if (--obj->timer != 0)
         {
             affineIndex = gWorld->affine.bits.affineNext--;
             bank = gSys.oamBank;
@@ -1234,7 +1233,7 @@ void state_figure_land(struct ResultOwner *owner)
 
     fig = owner->fig;
     fig->body.dh += fig->body.param9C;
-    fig->body.posX += fig->body.dx;
+    fig->body.posX += fig->body.u.dx;
     fig->body.posY += fig->body.dy;
     fig->body.posZ += fig->body.dh;
     if (fig->body.dh <= 0 && fig->body.targetZ >= fig->body.posZ)
@@ -1998,8 +1997,7 @@ void state_draw_value_step(struct ResultOwner *owner)
     struct Sprite *sprite;
 
     draw_digits_c0_p11(value, rightEdge, rowY, 0);
-    owner->timer++;
-    if (owner->timer > 9)
+    if (++owner->timer > 9)
     {
         sprite = (struct Sprite *)spawn_obj_by_id(0x7003, 8, 0, 1);
         sprite_entry_update(sprite);
@@ -3577,7 +3575,6 @@ void state_pose_draw_free(struct ResultOwner *owner)
    column; after column 7 the state goes on to state_draw_value_step. */
 void state_fx_step_counter(struct ResultOwner *owner)
 {
-    u16 old;
     u32 cycle = draw_digit_cycle(owner, owner->posY * 3);
     u32 masked;
 
@@ -3585,9 +3582,7 @@ void state_fx_step_counter(struct ResultOwner *owner)
     masked = cycle & 0x7FF;
     if (masked == 0)
     {
-        old = owner->posY;
-        owner->posY = old + 1;
-        if ((s16)old > 7)
+        if (owner->posY++ > 7)
         {
             owner->timer = masked;
             owner->state = state_draw_value_step;
@@ -4053,8 +4048,7 @@ void state_cursor_anim_step(struct ResultOwner *owner)
     s32 right_x = number_right_edge(number, 0xB8);
 
     draw_digits_c0_p11(number, right_x, row_y, 0);
-    owner->timer++;
-    if (owner->timer > 9)
+    if (++owner->timer > 9)
     {
         list_add_task(&gWorld->list4C, state_scroll_clamp_then_finish);
         owner->timer = 0;

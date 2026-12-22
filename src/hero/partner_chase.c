@@ -4,13 +4,11 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/action_entry.h"
-#include "struct/hero_work.h"
 #include "struct/actor_part.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
-#include "struct/hero_span.h"
 #include "struct/actor_flags77_byte.h"
 #include "system/ram_routines.h"
 #include "battle/battle_display.h"
@@ -412,7 +410,7 @@ void pair_place_targets(struct Actor *body)
                 sprite_set_action(body_a, 0, 0x2002, 0);
             else
                 sprite_set_action(body_a, 0, 0x204F, 0);
-            body_a->sprite->oam.bits.flipX = (span = &HERO_WORK(body_a)->span.a)[0] >= span[1];
+            body_a->sprite->oam.bits.flipX = (span = &PATH_ENDS(body_a->targetX)->from)[0] >= span[1];
             body_a->sprite->flags.bits.mode = 0;
         }
         if ((*mode_a & 6) == 2 || (*mode_a & 6) == 4)
@@ -437,7 +435,7 @@ hero_b:
             {
                 sprite_set_action(body_b, 0, 0x204F, 0);
             }
-            body_b->sprite->oam.bits.flipX = (span = &HERO_WORK(body_b)->span.a)[0] >= span[1];
+            body_b->sprite->oam.bits.flipX = (span = &PATH_ENDS(body_b->targetX)->from)[0] >= span[1];
             body_b->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(body_b))
@@ -941,7 +939,7 @@ void step_motion_arrive(struct Actor *body)
         body->posX = partner->posX;
         body->posY = partner->posY;
         body->posZ = partner->posZ;
-        HERO_WORK(body)->step = 0x18;
+        body->timer = 0x18;
         set_slot_value(0xAE, -1);
         body->state = pair_countdown_spawn;
     }
@@ -1040,7 +1038,7 @@ void child_launch(struct Actor *item)
         sprite_set_action(target, 2, action, 0);
         target->sprite->flags.bits.mode = 1;
         obj_release(item);
-        HERO_WORK(target)->step = 0x18;
+        target->timer = 0x18;
         target->state = menu_cursor_follow;
     }
 }
@@ -1062,9 +1060,9 @@ void menu_cursor_follow(struct Actor *body)
     s32 placeY;
 
     hero_a = &gWorld->slots[6]->body;
-    if (HERO_WORK(body)->step > 0)
+    if (body->timer > 0)
     {
-        HERO_WORK(body)->step--;
+        body->timer--;
         return;
     }
     data = body->part;
@@ -1293,7 +1291,7 @@ void child_hold_settle(struct Actor *obj)
     speedLo = obj->dhStep;
     speedHi = obj->ground;
     window = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speedHi << 14, speedLo);
-    if ((s16)obj->timer <= window)
+    if (obj->timer <= window)
     {
         phase = obj->progress;
         inWindow = 1;
@@ -1396,7 +1394,7 @@ void pair_countdown_spawn(struct Actor *obj)
 {
     u16 frames = obj->timer;
 
-    if ((s16)obj->timer > 0)
+    if (obj->timer > 0)
     {
         obj->timer = frames - 1;
     }
@@ -1458,7 +1456,7 @@ void wait_countdown_heroes_anim(struct Actor *obj)
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     u16 step = obj->timer;
 
-    if ((s16)obj->timer > 0)
+    if (obj->timer > 0)
     {
         obj->timer = step - 1;
     }

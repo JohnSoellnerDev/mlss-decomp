@@ -68,7 +68,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
         sprite_set_action(shot, 1, 0, 0);
-        shot->dx = 1;
+        shot->u.dx = 1;
         shot->targetX = obj->owner->part->homeX - shot->baseX;
         shot->targetY = obj->owner->part->homeY - shot->baseY;
         shot->param9C = obj->param9C;
@@ -88,10 +88,10 @@ void obj_slide_step_then_cull(struct Actor *obj)
      * it once it is well off the left edge. */
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->dx != 0)
+        if (obj->u.dx != 0)
         {
             sprite_set_action(obj, 0, 0, 0);
-            obj->dx = 0;
+            obj->u.dx = 0;
         }
     }
     if (obj->param9C == 0)
@@ -141,10 +141,10 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         shot->targetX = obj->owner->part->homeX + 0x800;
         shot->targetY = obj->owner->part->homeY;
         shot->targetZ = shot->baseZ;
-        shot->dx = shot->baseX / 0x100;
+        shot->u.dx = shot->baseX / 0x100;
         shot->dy = shot->baseY / 0x100;
         shot->dh = shot->baseZ / 0x100;
-        spanX = shot->targetX - (shot->dx << 8);
+        spanX = shot->targetX - (shot->u.dx << 8);
         spanY = shot->targetY - (shot->dy << 8);
         /* gMathRoutines starts with the integer square root */
         root = ((s32 (*)(s32))gMathRoutines)(spanX * spanX + spanY * spanY);
@@ -176,9 +176,9 @@ void obj_update_position_timer(struct Actor *shot)
     s32 base;
 
     shot->sprite->rotation += 0x400;
-    shot->posX = (shot->paramA4 * (s16)shot->timer) / shot->paramA0 + (shot->dx << 8);
-    shot->posY = (shot->paramA8 * (s16)shot->timer) / shot->paramA0 + (shot->dy << 8);
-    fromMiddle = (s16)shot->timer - shot->paramA0 / 2;
+    shot->posX = (shot->paramA4 * shot->timer) / shot->paramA0 + (shot->u.dx << 8);
+    shot->posY = (shot->paramA8 * shot->timer) / shot->paramA0 + (shot->dy << 8);
+    fromMiddle = shot->timer - shot->paramA0 / 2;
     arc = fromMiddle * fromMiddle;
     arc = shot->param9C * arc;
     base = shot->dh << 8;
@@ -413,11 +413,7 @@ void obj_wait_ready_choose_state(struct Actor *obj)
  * -1 queues the sound), and once the pose's flag 8 is set it clears the state, so the object idles. */
 void obj_timer_up_then_idle(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer++;
-    obj->timer = timer;
-    if (((timer << 16) >> 16) == 0xF)
+    if (++obj->timer == 0xF)
     {
         set_slot_value(0xB5, -1);
     }
@@ -515,7 +511,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         variant = obj->paramA0;
         if (variant == 0)
         {
-            shot->dx = (shot->baseX - obj->owner->part->homeX) / 0x100;
+            shot->u.dx = (shot->baseX - obj->owner->part->homeX) / 0x100;
             shot->dy = (shot->baseY - obj->owner->part->homeY) / 0x100;
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
@@ -528,7 +524,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         else
         {
             sprite_set_action(shot, 1, 0, 0);
-            shot->dx = (shot->baseX - 0x4000) / 0x100;
+            shot->u.dx = (shot->baseX - 0x4000) / 0x100;
             shot->dy = (shot->baseY - obj->owner->part->homeY) / 0x100;
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
@@ -596,13 +592,8 @@ void obj_poll_buffer_or_free(struct Actor *obj)
  * obj_wait_flag_then_cull. */
 void obj_timer_start_motion(struct Actor *obj)
 {
-    s32 remaining;
-
     obj->sprite->rotation += 0x1000;
-    remaining = obj->timer;
-    remaining--;
-    obj->timer = remaining;
-    if ((remaining << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
@@ -626,14 +617,14 @@ void obj_timer_start_motion(struct Actor *obj)
 void obj_wait_then_slide_and_finish(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
-    if (obj->posZ <= 0x7FF && (s16)obj->timer != 0)
+    if (obj->posZ <= 0x7FF && obj->timer != 0)
     {
         obj->timer--;
     }
     else
     {
         obj->posX -= obj->param9C;
-        obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+        obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->u.dx << 8) + obj->targetY;
         if (obj->posZ > 0x800)
         {
             obj->posZ += obj->paramA0;
@@ -667,7 +658,7 @@ void obj_move_step_c(struct Actor *obj)
     obj->sprite->rotation += 0x1000;
     x = obj->posX - obj->param9C;
     obj->posX = x;
-    obj->posY = (obj->dy * ((x - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+    obj->posY = (obj->dy * ((x - obj->targetX) << 8)) / (obj->u.dx << 8) + obj->targetY;
     x -= obj->owner->part->homeX;
     if (x <= 0x5DFF)
     {
@@ -702,7 +693,7 @@ void obj_move_step_d(struct Actor *obj)
     obj->posY += obj->paramA0;
     if (obj->posX > 0x4000)
     {
-        obj->dx = (obj->targetX - obj->baseX) / 0x100;
+        obj->u.dx = (obj->targetX - obj->baseX) / 0x100;
         obj->dy = (obj->targetY - obj->baseY) / 0x100;
         obj->state = obj_glide_step_finish;
     }
@@ -716,7 +707,7 @@ void obj_glide_step_finish(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
     obj->posX -= obj->param9C;
-    obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->dx << 8) + obj->targetY;
+    obj->posY = (obj->dy * ((obj->posX - obj->targetX) << 8)) / (obj->u.dx << 8) + obj->targetY;
     obj->param9C -= 0x11;
     if (obj->posZ <= 0xFFF)
     {
@@ -877,7 +868,7 @@ void obj_timer_spawn_child_a(struct Actor *obj)
 {
     struct Actor *child;
 
-    if ((s16)--obj->timer > 0)
+    if (--obj->timer > 0)
         return;
     sprite_set_action(obj, 4, 0, 0);
     child = obj_spawn(obj->part, 0x40DC, obj->owner->part->homeX / 256 + 0x30, obj->owner->part->homeY / 256,
@@ -905,7 +896,7 @@ void obj_timer_spawn_child_b(struct Actor *obj)
 {
     struct Actor *child;
 
-    if ((s16)--obj->timer > 0)
+    if (--obj->timer > 0)
         return;
     child = obj_spawn(obj->part, 0x40DD, obj->owner->part->homeX / 256, obj->owner->part->homeY / 256 + 2,
                       obj->baseZ / 256, obj->sprite->oam.bits.flipX, 1);
@@ -927,11 +918,7 @@ void obj_timer_spawn_effect_place(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timer = obj->timer;
-
-        timer--;
-        obj->timer = timer;
-        if ((timer << 16) <= 0)
+        if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 1, 0, 0);
             gEffectFollower = effect_from_table_obj(obj, 0x14F2);

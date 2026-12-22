@@ -1548,8 +1548,7 @@ u32 transition_state_step(struct TransRec *trans, struct TransGame *scene)
         *(u16 *)gBgPaletteShadow = 0;
         scene_release_objects((struct GameState *)scene);
         slot_reset(0);
-        scene->state++;
-        if (scene->state > 5)
+        if (++scene->state > 5)
         {
             scene->state = 6;
             gBldYShadow = 0;
@@ -3151,11 +3150,7 @@ struct TransObj *obj_create_e3c0(struct TransObj *obj, void *record, u16 flags)
 /* Counts down the cooldown of the sound set by game_set_1f28; when it runs out, clears the sound id. */
 void game_countdown_1f2a(struct GameState *game)
 {
-    s32 remaining;
-
-    remaining = game->cooldownFrames - 1;
-    game->cooldownFrames = remaining;
-    if ((s16)remaining < 0)
+    if ((s16)--game->cooldownFrames < 0)
     {
         game->cooldownSound = 0;
     }

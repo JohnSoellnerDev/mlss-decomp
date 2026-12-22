@@ -53,7 +53,7 @@ void obj_begin_chain(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
                           obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->dx = 0;
+        child->u.dx = 0;
         child->flags.bits.bit0 = 1;
         child->targetX = child->baseX;
         child->targetY = child->baseY;
@@ -148,7 +148,7 @@ s32 chain_metric(struct Actor *obj)
     len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
     cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 8, len);
     sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, len);
-    partObj->dx = cosScaled;
+    partObj->u.dx = cosScaled;
     partObj->dy = sinScaled;
     matrix = (u8 *)chain_oam_matrix(obj);
     ((struct OamAffineParams *)matrix)->pa = cosScaled;
@@ -189,7 +189,7 @@ s32 chain_metric(struct Actor *obj)
 
         chainLen = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(stepX * stepX + stepY * stepY + stepH * stepH);
         metric = chainLen << 3;
-        grow = obj->dx;
+        grow = obj->u.dx;
         stepX *= grow;
         stepY *= grow;
         stepH *= grow;
@@ -216,9 +216,9 @@ void chain_link_step(struct Actor *obj)
     struct Actor *child;
     s32 metric;
 
-    obj->dx += 0x280;
+    obj->u.dx += 0x280;
     metric = chain_metric(obj);
-    if ((obj->dx << 1) < metric)
+    if ((obj->u.dx << 1) < metric)
         return;
     part = obj->part;
     partObj = &part->body;
@@ -251,11 +251,10 @@ void chain_link_end(struct Actor *obj)
     s32 sinScaled;
 
     chain_metric(obj);
-    obj->timer--;
-    if ((s16)obj->timer <= 0x12)
+    if (--obj->timer <= 0x12)
     {
-        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dx * 18, (s16)obj->timer);
-        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy * 18, (s16)obj->timer);
+        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.u.dx * 18, obj->timer);
+        sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy * 18, obj->timer);
         matrix = (u8 *)chain_oam_matrix(obj);
         ((struct OamAffineParams *)matrix)->pa = cosScaled;
         ((struct OamAffineParams *)matrix)->pb = sinScaled;
@@ -281,15 +280,11 @@ static inline void set_rebuild_flag(struct Actor *obj)
    reaches zero the object's part timer is cleared if the part has no child, and the object is released. */
 void obj_chain_cull(struct Actor *obj)
 {
-    s32 t;
-
     if (((obj->owner->mode.byte & 0x80) == 0) && obj->owner->posZ == 0)
     {
         partner_link_update(obj, obj->owner, 0xFF);
     }
-    t = obj->timer;
-    obj->timer = t - 1;
-    if ((t << 16) <= 0)
+    if (obj->timer-- <= 0)
     {
         if (obj->part->body.child == NULL)
         {
@@ -308,8 +303,7 @@ void obj_chain_wait(struct Actor *obj)
     {
         sound_stop_song(0x10B);
         sprite_set_action(obj, 0xD, 0, 0);
-        obj->paramA0--;
-        if (obj->paramA0 > 0)
+        if (--obj->paramA0 > 0)
         {
             obj->timer = 0xC;
             obj->state = obj_timer_place_a;
@@ -367,11 +361,7 @@ void obj_action_e_idle(struct Actor *obj)
  * moves on to obj_pose_action_b. */
 void obj_timer_place_a(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x105D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -472,11 +462,7 @@ void obj_timer_action5(struct Actor *obj)
  * (action 9 if param9C is set) and moves on to obj_place_and_notify. */
 void obj_timer_action6(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         if (obj->param9C == 0)
         {
@@ -713,11 +699,7 @@ void obj_timer_action6_spawn(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timer = obj->timer;
-
-        timer--;
-        obj->timer = timer;
-        if ((timer << 16) <= 0)
+        if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 6, 0, 0);
             set_slot_value(0xAE, -1);
@@ -791,10 +773,10 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             child->targetX = child->baseX - 0x4000;
             child->targetY = child->baseY;
             child->targetZ = child->baseZ;
-            child->dx = child->baseX / 0x100;
+            child->u.dx = child->baseX / 0x100;
             child->dy = child->baseY / 0x100;
             child->dh = child->baseZ / 0x100;
-            deltaX = child->targetX - (child->dx << 8);
+            deltaX = child->targetX - (child->u.dx << 8);
             deltaY = child->targetY - (child->dy << 8);
             /* gMathRoutines starts with the integer square root */
             distance = ((s32 (*)(s32))gMathRoutines)(deltaX * deltaX + deltaY * deltaY);
@@ -842,14 +824,14 @@ void obj_arc_motion_step(struct Actor *obj)
     s32 peakH;
 
     obj->sprite->rotation += obj->targetZ;
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMid = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    fromMid = obj->timer - obj->paramA0 / 2;
     drop = (fromMid * fromMid) * obj->param9C;
     peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = drop + peakH;
     obj->timer++;
-    if ((s16)obj->timer > obj->paramA0)
+    if (obj->timer > obj->paramA0)
     {
         set_slot_value(0x45, -1);
         obj_list_remove(obj);
@@ -976,11 +958,7 @@ void obj_timer_effect_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timer = obj->timer;
-
-        timer--;
-        obj->timer = timer;
-        if ((timer << 16) <= 0)
+        if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 0xB, 0, 0);
             effect_from_table_obj(obj, 0x1471);
@@ -1091,11 +1069,7 @@ void parts_obj_pose_active_timer_action_d(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timeLeft = obj->timer;
-
-        timeLeft--;
-        obj->timer = timeLeft;
-        if ((timeLeft << 16) <= 0)
+        if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 0xD, 0, 0);
             obj->state = obj_pose_active_action0_ext;

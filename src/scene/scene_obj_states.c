@@ -332,9 +332,9 @@ void obj_place_at_slot_offset(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->dx = 0x17;
+        obj->u.dx = 0x17;
         obj->dy = 0;
-        place_targets(obj, 0x60 - obj->dx / 2, 0x6C, 0, 0x100);
+        place_targets(obj, 0x60 - obj->u.dx / 2, 0x6C, 0, 0x100);
         set_motion_start(obj, 0x300);
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x2669, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -419,10 +419,9 @@ void obj_wave_step_a(struct Actor *obj)
     if ((u32)(obj->ground + 0xFFFF) > 0x1FFFE)
     {
         obj->ground -= obj->ground / 0x10000 * 0x10000;
-        obj->timer++;
-        if ((s16)obj->timer > 5)
+        if (++obj->timer > 5)
         {
-            effect_spawn_at(0x2697, obj->dx / 2 + 0x19, 0x6C, 0, NULL);
+            effect_spawn_at(0x2697, obj->u.dx / 2 + 0x19, 0x6C, 0, NULL);
             obj_list_remove(obj);
             obj->paramA8 = 0;
             obj->timer = 0;
@@ -466,8 +465,7 @@ void obj_wave_step_b(struct Actor *obj)
     if ((u32)(obj->ground + 0xFFFF) > 0x1FFFE)
     {
         obj->ground -= obj->ground / 0x10000 * 0x10000;
-        obj->timer++;
-        if ((s16)obj->timer > 1)
+        if (++obj->timer > 1)
         {
             obj->state = obj_start_scene_move;
         }
@@ -507,11 +505,11 @@ void obj_update_orbit_pos(struct Actor *obj)
     centerX = (angle - 0x40) & 0xFF;
     if (centerX <= 0x7F)
     {
-        centerX = (obj->dx * (centerX & 0xFF)) / 0x80 + 0x19;
+        centerX = (obj->u.dx * (centerX & 0xFF)) / 0x80 + 0x19;
     }
     else
     {
-        centerX = 0x30 - (obj->dx * ((centerX - 0x80) & 0xFF)) / 0x80;
+        centerX = 0x30 - (obj->u.dx * ((centerX - 0x80) & 0xFF)) / 0x80;
     }
     obj->posX = (gCosineTable[angle] / 0x40) * 0x30 + (centerX << 8);
     obj->posY = (gSineTable[angle] / 0x40) * 0x24 + 0x6C00;
@@ -526,8 +524,7 @@ void obj_countdown_then_place(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->paramA8--;
-        if (obj->paramA8 != 0)
+        if (--obj->paramA8 != 0)
         {
             if ((s16)obj->timer == 0)
             {
@@ -1468,13 +1465,13 @@ void obj_set_scene_state(struct Actor *obj)
     ownerData = obj->owner->part;
     if (obj->part->heldItem != 0)
     {
-        obj->dx = ownerData->homeX / 0x100 + 0x2E;
+        obj->u.dx = ownerData->homeX / 0x100 + 0x2E;
         place_targets(obj, ownerData->homeX / 0x100 + 0x2E, ownerData->homeY / 0x100 - 2,
                       ownerData->homeZ / 0x100, 0x100);
     }
     else
     {
-        obj->dx = ownerData->homeX / 0x100 + 0x40;
+        obj->u.dx = ownerData->homeX / 0x100 + 0x40;
         place_targets(obj, ownerData->homeX / 0x100 + 0x40, ownerData->homeY / 0x100,
                       ownerData->homeZ / 0x100, 0x100);
     }
@@ -1496,7 +1493,7 @@ void obj_track_scene_part(struct Actor *obj)
     {
         if (obj->paramA8 == 0)
         {
-            if (obj->baseX / 0x100 < obj->dx)
+            if (obj->baseX / 0x100 < obj->u.dx)
             {
                 trailEffect = 0x297A;
             }
@@ -1689,7 +1686,7 @@ void obj_setup_motion_from_scene(struct Actor *obj)
     {
         *phase = fall;
     }
-    obj->dx = dx / 0x100;
+    obj->u.dx = dx / 0x100;
     obj->dy = dy / 0x100;
     obj->dh = frames;
     obj->timer = 0;
@@ -1705,7 +1702,7 @@ void obj_setup_motion_from_scene(struct Actor *obj)
  * it is released. */
 void obj_motion_step_a(struct Actor *obj)
 {
-    obj->posX = ((obj->dx * (s16)obj->timer) << 8) / obj->dh + (obj->rate << 8);
+    obj->posX = ((obj->u.dx * (s16)obj->timer) << 8) / obj->dh + (obj->rate << 8);
     obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + ((s16)obj->unk1E << 8);
     obj->posZ += obj->arcHeight;
     obj->arcHeight = obj->arcHeight - 0xCC;
@@ -1729,7 +1726,7 @@ void obj_motion_step_a(struct Actor *obj)
  * hands over to obj_place_sprite_part. */
 void obj_motion_step_b(struct Actor *obj)
 {
-    obj->posX = ((obj->dx * (s16)obj->timer) << 8) / obj->dh + (obj->rate << 8);
+    obj->posX = ((obj->u.dx * (s16)obj->timer) << 8) / obj->dh + (obj->rate << 8);
     obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + ((s16)obj->unk1E << 8);
     obj->sprite->rotation -= 0xB4C;
     obj->timer++;
@@ -1823,7 +1820,7 @@ u32 obj_query_contact_step(struct Actor *obj, struct Actor *other, u32 kind)
         {
             *phase = q;
         }
-        obj->dx = dx / 0x100;
+        obj->u.dx = dx / 0x100;
         obj->dy = dy / 0x100;
         obj->dh = steps;
         obj->timer = 0;

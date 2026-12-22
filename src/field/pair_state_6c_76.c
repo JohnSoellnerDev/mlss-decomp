@@ -630,8 +630,7 @@ void pair_state_6c_76_step(struct Room *obj)
     case 0x72:
         if (--obj->timer272 == 0)
             set_slot_value(0x43, -1);
-        obj->timer26E--;
-        if (obj->timer26E != 0)
+        if (--obj->timer26E != 0)
             break;
         obj->subB->posX = obj->subA->posX - (gDirVectors[obj->subA->touch.bits.dir * 2] << 4);
         obj->subB->posY = obj->subA->posY - (gDirVectors[obj->subA->touch.bits.dir * 2 + 1] << 4);

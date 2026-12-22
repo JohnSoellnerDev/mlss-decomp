@@ -390,8 +390,7 @@ void part_hold_from_9c(struct Part *obj)
  * moves on to part_launch_b. */
 void part_countdown_a(struct Part *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if ((s16)--obj->timer <= 0)
     {
         sprite_set_action((struct Actor *)obj, 0xA, 0, 0);
         set_slot_value(0x9F, -1);
@@ -403,8 +402,7 @@ void part_countdown_a(struct Part *obj)
  * which fires the shot. */
 void part_countdown_b(struct Part *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if ((s16)--obj->timer <= 0)
     {
         sprite_set_action((struct Actor *)obj, 6, 0, 0);
         obj->state = part_launch_a;
@@ -421,8 +419,7 @@ void part_anim_wait(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
     {
-        obj->timer--;
-        if ((s16)obj->timer > 0)
+        if ((s16)--obj->timer > 0)
         {
             obj->sprite->frame20 += 1;
             if ((s8)obj->sprite->frame20 > 0x20)
@@ -978,7 +975,7 @@ void part_fade_2(struct Actor *obj)
 {
     if (((struct PartObj *)obj->sprite)->flags12 & 8)
     {
-        if ((s16)obj->timer < obj->param9C)
+        if (obj->timer < obj->param9C)
         {
             obj->posZ = obj->posZ + 0x1000;
             sprite_set_action(obj, 0xC, 0, 0);

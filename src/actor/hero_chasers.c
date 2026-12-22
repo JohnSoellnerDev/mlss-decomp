@@ -95,12 +95,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
         }
         else if (obj->state == 2)
         {
-            s32 timer;
-
-            timer = obj->timer;
-            timer--;
-            obj->timer = timer;
-            if ((s16)timer < 0)
+            if ((s16)--obj->timer < 0)
             {
                 if (obj->x > gGamePtr->charA->x)
                     obj->vx = 0x200;

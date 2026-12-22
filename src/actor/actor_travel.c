@@ -167,10 +167,7 @@ void release_then_move(struct Actor *obj)
 
     if (index == 0)
     {
-        s32 timer = obj->timer - 1;
-
-        obj->timer = timer;
-        if ((s16)timer <= 0)
+        if (--obj->timer <= 0)
         {
             obj_list_remove(obj);
             obj->targetX = obj->baseX + 0x3000;
@@ -497,7 +494,7 @@ s32 travel_aim_at_target(struct Actor *obj)
     len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
     cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx << 8, len);
     sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy << 8, len);
-    tmpl->dx = cosScaled;
+    tmpl->u.dx = cosScaled;
     tmpl->dy = sinScaled;
     affine = oam_affine_group_of(obj);
     affine->pa = cosScaled;
@@ -537,7 +534,7 @@ s32 travel_aim_at_target(struct Actor *obj)
 
         dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(stepX * stepX + stepY * stepY + stepH * stepH);
         pathLength = dist << 3;
-        speed = obj->dx;
+        speed = obj->u.dx;
         stepX *= speed;
         stepY *= speed;
         stepH *= speed;
@@ -579,7 +576,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
         traveler = obj_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
                              (obj->posZ / 0x100) + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = traveler;
-        traveler->dx = 0;
+        traveler->u.dx = 0;
         traveler->flags.bits.bit0 = 1;
         traveler->targetX = traveler->baseX;
         traveler->targetY = traveler->baseY;
@@ -633,7 +630,7 @@ void travel_then_spawn_home(struct Actor *obj)
     s32 pathLength;
     u16 *distance;
 
-    distance = &obj->dx;
+    distance = &obj->u.dx;
     *distance = (obj->param9C << 7) + *distance;
     pathLength = travel_aim_at_target(obj);
     if (((s16)*distance << 1) >= pathLength)
@@ -674,7 +671,7 @@ void settle_aim_then_finish(struct Actor *obj)
     *step = *step - 1;
     if ((s16)*step <= 0x12)
     {
-        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dx * 18, (s16)*step);
+        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.u.dx * 18, (s16)*step);
         sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy * 18, (s16)*step);
         group = oam_affine_group_of(obj);
         group->pa = cosScaled;
@@ -721,7 +718,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker = obj_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
                            (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->oam.bytes[1] << 25) >> 31, 1);
         obj->child = walker;
-        walker->dx = 0;
+        walker->u.dx = 0;
         walker->flags.bits.bit0 = 1;
         walker->targetX = walker->baseX;
         walker->targetY = walker->baseY;
@@ -787,9 +784,9 @@ void walk_then_spawn_home(struct Actor *obj)
     struct Actor *spawned;
     s32 pathLength;
 
-    obj->dx += 0x300;
+    obj->u.dx += 0x300;
     pathLength = travel_aim_at_target(obj);
-    if ((obj->dx << 1) < pathLength)
+    if ((obj->u.dx << 1) < pathLength)
         return;
     data = obj->part;
     template = (struct Template *)((u8 *)data + 8);
@@ -828,7 +825,7 @@ void settle_aim_then_remove(struct Actor *obj)
     if (*(s16 *)step != 0)
     {
         *step = before - 1;
-        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dx << 4, (s16)*step);
+        cosScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.u.dx << 4, (s16)*step);
         sinScaled = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->part->body.dy << 4, (s16)*step);
         group = oam_affine_group_of(obj);
         group->pa = cosScaled;
@@ -850,10 +847,7 @@ void settle_aim_then_remove(struct Actor *obj)
    0x100 and hands over to save_offset_from_base. */
 void wait_then_start_motion(struct Actor *obj)
 {
-    u16 frames = obj->timer;
-
-    obj->timer = frames - 1;
-    if ((s16)frames <= 0)
+    if (obj->timer-- <= 0)
     {
         struct Part *entry;
         if (obj->owner->part->id == -2)
@@ -1058,7 +1052,7 @@ void part_jump_setup(struct Actor *obj)
     }
     gravity = baseGravity * gravityScale / 0x100;
     obj->dhStep =
-        jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
+        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, riseH, gravity, 0x100, NULL);
     obj_list_push_arg(obj, NULL);
     obj->state = jump_arc_step;
@@ -1076,7 +1070,7 @@ void jump_arc_step(struct Actor *obj)
     s32 dist;
 
     obj->dh += obj->dhStep;
-    obj->posX += obj->dx;
+    obj->posX += obj->u.dx;
     obj->posY += obj->dy;
     obj->posZ += obj->dh;
     if (obj->targetZ >= obj->posZ)
@@ -1149,7 +1143,7 @@ void jump_arc_step(struct Actor *obj)
                 break;
             }
             gravity = gravityAccel * gravityScale / 0x100;
-            obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+            obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, gravity,
                                         0x100, NULL);
         }
@@ -1167,7 +1161,7 @@ void part_landing_step(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->dhStep;
-    pos_x = obj->posX + obj->dx;
+    pos_x = obj->posX + obj->u.dx;
     obj->posX = pos_x;
     pos_y = obj->posY + obj->dy;
     obj->posY = pos_y;
@@ -1195,10 +1189,7 @@ void pose_update_if_visible_a(struct Actor *obj)
  * and moves on to spawn_part_by_mode. */
 void wait_then_set_action(struct Actor *obj)
 {
-    u16 timer = obj->timer;
-
-    obj->timer = timer - 1;
-    if ((s16)timer <= 0)
+    if (obj->timer-- <= 0)
     {
         set_slot_value(0x128, -1);
         switch (obj->ground)
@@ -1259,7 +1250,7 @@ s32 part_step_wait_mode_0(struct Actor *obj)
  * (dx, dy, dh) and goes on to clear_record_b4. */
 void save_offset_from_base(struct Actor *obj)
 {
-    obj->dx = obj->posX - obj->baseX;
+    obj->u.dx = obj->posX - obj->baseX;
     obj->dy = obj->posY - obj->baseY;
     obj->dh = obj->posZ - obj->baseZ;
     obj->state = clear_record_b4;
@@ -1269,7 +1260,7 @@ void save_offset_from_base(struct Actor *obj)
    the actor on to on_arrive_if_posed_b. */
 void start_action5_if_idle(struct Actor *obj)
 {
-    if ((s16)obj->timer == 0)
+    if (obj->timer == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->child->timer = 0x10;
@@ -1295,9 +1286,7 @@ void wait_then_remove_part(struct Actor *obj)
 
     if (!(owner->mode.byte & 0x80) && owner->posZ == 0)
         partner_link_update(obj, owner, 0xFF);
-    timer = obj->timer;
-    obj->timer = timer - 1;
-    if ((s16)timer <= 0)
+    if (obj->timer-- <= 0)
     {
         v = (s32)obj->part->body.child;
         if (v == 0)
@@ -1310,7 +1299,7 @@ void wait_then_remove_part(struct Actor *obj)
 /* Once the actor's state timer has run out, the actor has arrived: calls on_arrive. */
 void arrive_when_timer_done(struct Actor *obj)
 {
-    if ((s16)obj->timer == 0)
+    if (obj->timer == 0)
         on_arrive(obj);
 }
 
@@ -1656,13 +1645,10 @@ void finish_if_posed(struct Actor *obj)
 void wait_release_child(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
-    u16 timeLeft;
 
     if (!(owner->mode.byte & 0x80) && owner->posZ == 0)
         partner_link_update(obj, owner, 0xFF);
-    timeLeft = obj->timer;
-    obj->timer = timeLeft - 1;
-    if ((s16)timeLeft <= 0)
+    if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         sprite_set_action(obj->child, 2, 0, 0);
@@ -1692,7 +1678,7 @@ void start_move_to_owner(struct Actor *obj)
 /* Moves the actor by one frame of its velocity (dx, dy, dh). */
 void state_advance_pos_by_vel(struct Actor *obj)
 {
-    obj->posX += obj->dx;
+    obj->posX += obj->u.dx;
     obj->posY += obj->dy;
     obj->posZ += obj->dh;
 }
@@ -1786,10 +1772,7 @@ void begin_motion_wait_b(struct Actor *obj)
  * to spawn_child_4068_sprite_d. */
 void wait_then_act8(struct Actor *obj)
 {
-    u16 timer = obj->timer;
-
-    obj->timer = timer - 1;
-    if ((s16)timer <= 0)
+    if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->state = spawn_child_4068_sprite_d;
@@ -1800,10 +1783,7 @@ void wait_then_act8(struct Actor *obj)
  * spawn_child_4068_sprite_c. */
 void wait_then_act4(struct Actor *obj)
 {
-    u16 timer = obj->timer;
-
-    obj->timer = timer - 1;
-    if ((s16)timer <= 0)
+    if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->state = spawn_child_4068_sprite_c;
@@ -1814,10 +1794,7 @@ void wait_then_act4(struct Actor *obj)
    object to spawn_child_4068_sprite_b. */
 void wait_then_act8_b(struct Actor *obj)
 {
-    u16 t = obj->timer;
-
-    obj->timer = t - 1;
-    if ((s16)t <= 0)
+    if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->state = spawn_child_4068_sprite_b;
@@ -1828,10 +1805,7 @@ void wait_then_act8_b(struct Actor *obj)
  * to spawn_child_4068_sprite. */
 void wait_then_act4_b(struct Actor *obj)
 {
-    u16 timer = obj->timer;
-
-    obj->timer = timer - 1;
-    if ((s16)timer <= 0)
+    if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->state = spawn_child_4068_sprite;
@@ -1866,10 +1840,7 @@ void start_move_to_owner_b(struct Actor *obj)
  * spawn_child_4059_b. */
 void wait_then_act9(struct Actor *obj)
 {
-    u16 timer = obj->timer;
-
-    obj->timer = timer - 1;
-    if ((s16)timer <= 0)
+    if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->state = spawn_child_4059_b;
@@ -1879,10 +1850,7 @@ void wait_then_act9(struct Actor *obj)
 /* Counts the timer down; when it reaches zero, plays sprite action 5 and moves on to spawn_child_4059. */
 void wait_then_act5(struct Actor *obj)
 {
-    u16 timeLeft = obj->timer;
-
-    obj->timer = timeLeft - 1;
-    if ((s16)timeLeft <= 0)
+    if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->state = spawn_child_4059;
@@ -1903,10 +1871,7 @@ void begin_wait_act4(struct Actor *obj)
    object to spawn_child_405a. */
 void wait_then_act5_b(struct Actor *obj)
 {
-    u16 t = obj->timer;
-
-    obj->timer = t - 1;
-    if ((s16)t <= 0)
+    if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->state = spawn_child_405a;

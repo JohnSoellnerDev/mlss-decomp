@@ -2032,10 +2032,7 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
             }
             break;
         case DROP_STATE_SHAKING:
-            timer = obj->timer;
-            timer--;
-            obj->timer = timer;
-            if ((s16)timer > 0)
+            if ((s16)--obj->timer > 0)
             {
                 break;
             }
@@ -2059,10 +2056,7 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
             }
             break;
         case DROP_STATE_LANDED:
-            timer = obj->timer;
-            timer--;
-            obj->timer = timer;
-            if ((s16)timer > 0)
+            if ((s16)--obj->timer > 0)
             {
                 break;
             }
@@ -2125,10 +2119,7 @@ u32 obj_mode_step_alt(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 
             }
             break;
         case DROP_STATE_SHAKING:
-            timer = obj->timer;
-            timer--;
-            obj->timer = timer;
-            if ((s16)timer > 0)
+            if ((s16)--obj->timer > 0)
             {
                 break;
             }
@@ -2148,10 +2139,7 @@ u32 obj_mode_step_alt(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 
             }
             break;
         case DROP_STATE_LANDED:
-            timer = obj->timer;
-            timer--;
-            obj->timer = timer;
-            if ((s16)timer > 0)
+            if ((s16)--obj->timer > 0)
             {
                 break;
             }

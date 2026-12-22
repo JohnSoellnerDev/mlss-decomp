@@ -63,10 +63,10 @@ void obj_spawn_child_arc(struct Actor *obj)
         child->targetX = obj->param9C;
         child->targetY = obj->paramA0;
         child->targetZ = 0;
-        child->dx = arc_px(child->posX);
+        child->u.dx = arc_px(child->posX);
         child->dy = arc_px(child->posY);
         child->dh = arc_px(child->posZ);
-        distX = child->targetX - (child->dx << 8);
+        distX = child->targetX - (child->u.dx << 8);
         distY = child->targetY - (child->dy << 8);
         MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distX * distX + distY * distY); /* result unused */
         frames = 44;
@@ -94,10 +94,10 @@ void obj_arc_step_clamped(struct Actor *obj)
     s32 height;
     s32 peakHeight;
 
-    newX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
+    newX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
     obj->posX = newX;
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromPeak = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    fromPeak = obj->timer - obj->paramA0 / 2;
     height = fromPeak * fromPeak;
     height = height * obj->param9C;
     peakHeight = (obj->dh << 8) + 0x4000;
@@ -118,7 +118,7 @@ void obj_arc_step_clamped(struct Actor *obj)
         obj->posY = obj->targetY;
     }
     obj->timer++;
-    if ((s16)obj->timer >= obj->paramA0 / 2)
+    if (obj->timer >= obj->paramA0 / 2)
     {
         if (obj->posZ <= 0)
         {
@@ -143,7 +143,6 @@ void obj_countdown_place_and_setup(struct Actor *obj)
     struct Actor *owner;
     struct ActorPart *part;
     struct ActorPart *ownerPart;
-    s32 t;
     s32 power;
     s32 powScale;
     s32 defense;
@@ -160,17 +159,14 @@ void obj_countdown_place_and_setup(struct Actor *obj)
     {
         obj->owner->posX += 0x100;
     }
-    obj->param9C--;
-    if (obj->param9C <= 0)
+    if (--obj->param9C <= 0)
     {
         effect_spawn_at(0x202E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->param9C = 10;
     }
     if (obj->sprite->flags.bits.animDone)
     {
-        t = obj->timer - 1;
-        obj->timer = t;
-        if ((t << 16) <= 0)
+        if (--obj->timer <= 0)
         {
             set_slot_value(0xD5, -1);
             sprite_set_action(obj, 4, 0, 0);
@@ -296,10 +292,10 @@ void obj_spawn_child_seq(struct Actor *obj)
                 child->targetY = src->homeY;
                 child->targetZ = src->homeZ;
             }
-            child->dx = arc_px(child->posX);
+            child->u.dx = arc_px(child->posX);
             child->dy = arc_px(child->posY);
             child->dh = arc_px(child->posZ);
-            dx = child->targetX - (child->dx << 8);
+            dx = child->targetX - (child->u.dx << 8);
             dy = child->targetY - (child->dy << 8);
             steps = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy) / 0x180;
             half = steps / 2;
@@ -322,12 +318,10 @@ void obj_spawn_child_seq(struct Actor *obj)
     }
     if (obj->paramA0 == 0)
     {
-        obj->paramA4++;
-        if (obj->paramA4 > 9)
+        if (++obj->paramA4 > 9)
         {
             obj->paramA4 = 0;
-            obj->paramA8++;
-            if (obj->paramA8 > 1)
+            if (++obj->paramA8 > 1)
             {
                 obj->state = obj_timer_then_table_step;
             }
@@ -335,15 +329,13 @@ void obj_spawn_child_seq(struct Actor *obj)
     }
     else
     {
-        obj->paramA4--;
-        if (obj->paramA4 < 0)
+        if (--obj->paramA4 < 0)
         {
             obj->paramA4 = 9;
         }
         if (obj->paramA4 == 0)
         {
-            obj->paramA8++;
-            if (obj->paramA8 > 1)
+            if (++obj->paramA8 > 1)
             {
                 obj->state = obj_timer_then_table_step;
             }
@@ -367,23 +359,23 @@ void obj_arc_to_base_sprite(struct Actor *obj)
 
     obj->sprite->rotation = obj->targetZ;
     obj->targetZ += 0x400;
-    newX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
+    newX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
     obj->posX = newX;
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromPeak = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    fromPeak = obj->timer - obj->paramA0 / 2;
     height = fromPeak * fromPeak;
     height = height * obj->param9C;
     startHeight = (obj->dh << 8) + 0x3000;
     obj->posZ = height + startHeight;
     obj->timer++;
-    if ((s16)obj->timer >= obj->paramA0 / 2)
+    if (obj->timer >= obj->paramA0 / 2)
     {
         if (obj->posZ <= 0)
         {
             obj->posZ = 0;
             set_slot_value(0x9C, -1);
             effect_spawn_at(0x2069, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-            obj->dx = 0;
+            obj->u.dx = 0;
             obj->sprite->rotation = 0;
             sprite_set_action(obj, 0, 0x40E6, 0);
             obj->timer = 0xE;
@@ -403,14 +395,13 @@ void obj_link_then_finish(struct Actor *obj)
 
     if (partner->posZ == 0)
     {
-        if (obj->dx == 0)
+        if (obj->u.dx == 0)
         {
             partner_link_update(obj, partner, 0xFF);
-            obj->dx = 1;
+            obj->u.dx = 1;
         }
     }
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         effect_spawn_at(0x2071, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj_release(obj);
@@ -421,9 +412,9 @@ void obj_link_then_finish(struct Actor *obj)
  * (the offsets from that cell to the target are stored for the wave's movement), and switches to obj_wave_left. */
 void obj_start_wave_left(struct Actor *obj)
 {
-    obj->dx = obj->posX / 0x100;
+    obj->u.dx = obj->posX / 0x100;
     obj->dy = obj->posY / 0x100;
-    obj->paramA4 = obj->owner->part->homeX - (obj->dx << 8);
+    obj->paramA4 = obj->owner->part->homeX - (obj->u.dx << 8);
     obj->paramA8 = obj->owner->part->homeY - (obj->dy << 8);
     sprite_set_action(obj, 4, 0, 0);
     obj->posZ = 0x1000;
@@ -453,7 +444,7 @@ void obj_wave_left(struct Actor *obj)
         obj->targetZ += 0x300;
     }
     /* positions are 24.8 fixed point */
-    obj->posY = obj->paramA8 * (obj->posX - (obj->dx << 8)) / obj->paramA4 + (obj->dy << 8);
+    obj->posY = obj->paramA8 * (obj->posX - (obj->u.dx << 8)) / obj->paramA4 + (obj->dy << 8);
     obj->sprite->rotation = obj->targetZ;
     if (obj->posX / 0x100 <= -0x20)
     {
@@ -530,7 +521,7 @@ void obj_wave_right(struct Actor *obj)
         obj->targetZ += -0x900;
     }
     /* y follows the line: spanY * (x - startX) / spanX + startY, all 24.8 fixed point */
-    obj->posY = obj->paramA8 * (obj->posX - (obj->dx << 8)) / obj->paramA4 + (obj->dy << 8);
+    obj->posY = obj->paramA8 * (obj->posX - (obj->u.dx << 8)) / obj->paramA4 + (obj->dy << 8);
     obj->sprite->rotation = obj->targetZ;
     if (obj->posX >= obj->part->homeX)
     {
@@ -604,8 +595,7 @@ void obj_timer_release(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
+        if (--obj->timer <= 0)
         {
             if (obj->owner->part->id == -1)
             {
@@ -628,8 +618,7 @@ void obj_timer_release(struct Actor *obj)
  * computes the target offset from the owner, then switches to obj_fall_to_ground. */
 void obj_timer_to_move(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         obj->sprite->oam.bits.flipX = 1;
         set_slot_value(0x11C, -1);
@@ -662,10 +651,10 @@ void obj_launch_to_target(struct Actor *obj)
     obj->targetZ = obj->param9C;
     obj->targetX = 0x70 << 8;
     obj->targetY = 0x68 << 8;
-    obj->dx = obj->posX / 0x100;
+    obj->u.dx = obj->posX / 0x100;
     obj->dy = obj->posY / 0x100;
     obj->dh = obj->posZ / 0x100;
-    distX = obj->targetX - (obj->dx << 8);
+    distX = obj->targetX - (obj->u.dx << 8);
     distY = obj->targetY - (obj->dy << 8);
     /* 2.5 px per frame */
     frames = (s32)MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(distX * distX + distY * distY) / 0x280;
@@ -697,13 +686,13 @@ void obj_move_by_path(struct Actor *obj)
     s32 peakHeight = 0x3000;
 
     /* timer: frames since the launch; paramA0: frames the whole jump takes */
-    obj->posX = (obj->paramA4 * (s16)obj->timer / obj->paramA0) + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer / obj->paramA0) + (obj->dy << 8);
-    fromPeak = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->paramA4 * obj->timer / obj->paramA0) + (obj->u.dx << 8);
+    obj->posY = (obj->paramA8 * obj->timer / obj->paramA0) + (obj->dy << 8);
+    fromPeak = obj->timer - obj->paramA0 / 2;
     fromPeakSq = fromPeak * fromPeak;
     obj->posZ = obj->param9C * fromPeakSq + ((obj->dh << 8) + peakHeight);
     obj->timer++;
-    if ((s16)obj->timer >= obj->paramA0 / 2)
+    if (obj->timer >= obj->paramA0 / 2)
     {
         if (obj->posZ <= 0)
         {
@@ -725,8 +714,7 @@ void wave_obj_timer_spawn_effect(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
+        if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 0x1E, 0, 0);
             set_slot_value(0xAF, -1);
@@ -746,8 +734,7 @@ void obj_count_down_exit(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->param9C--;
-        if (obj->param9C <= 0)
+        if (--obj->param9C <= 0)
         {
             sprite_set_action(obj, 0x20, 0, 0);
             obj->state = wait_for_index;
@@ -838,10 +825,10 @@ void random_launch_step(struct Actor *obj)
         target = &gWorld->slots[slot | side]->body;
         launched->targetX = target->part->homeX;
         launched->targetY = target->part->homeY;
-        launched->dx = launched->baseX / 0x100;
+        launched->u.dx = launched->baseX / 0x100;
         launched->dy = launched->baseY / 0x100;
         launched->dh = launched->baseZ / 0x100;
-        deltaX = launched->targetX - (launched->dx << 8);
+        deltaX = launched->targetX - (launched->u.dx << 8);
         deltaY = launched->targetY - (launched->dy << 8);
         dist = ((s32 (*)(s32))gMathRoutines)(deltaX * deltaX + deltaY * deltaY);
 
@@ -921,11 +908,9 @@ void obj_counter_next_target(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
+        if (--obj->timer <= 0)
         {
-            obj->targetZ--;
-            if (obj->targetZ <= 0)
+            if (--obj->targetZ <= 0)
             {
                 sprite_set_action(obj, 0x28, 0, 0);
                 obj->targetX = obj->part->homeX;
@@ -956,20 +941,20 @@ void obj_move_by_velocity_b(struct Actor *obj)
 {
     s32 fromMiddle;
 
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMiddle = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    fromMiddle = obj->timer - obj->paramA0 / 2;
     obj->posZ = (fromMiddle * fromMiddle) * obj->param9C + obj->targetY + (obj->dh << 8);
     obj->timer++;
     if (obj->posX / 0x100 < -32)
     {
         obj_release(obj);
     }
-    else if ((s16)obj->timer >= obj->paramA0 / 2 && obj->posZ <= 0)
+    else if (obj->timer >= obj->paramA0 / 2 && obj->posZ <= 0)
     {
         obj->posZ = 0;
         obj->timer = 0;
-        obj->dx = obj->baseX / 0x100;
+        obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
     }
 }
@@ -1187,8 +1172,7 @@ void obj_timer_end_idle(struct Actor *obj)
        0x15 and clears the state, so the object stops running its handler. */
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
+        if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 0x15, 0, 0);
             obj->state = NULL;
@@ -1285,9 +1269,9 @@ u32 obj_lookup_slot_start(struct Actor *obj)
     if (slotStatus == 0)
     {
         obj_list_remove(obj);
-        obj->dx = obj->posX / 0x100;
+        obj->u.dx = obj->posX / 0x100;
         obj->dy = obj->posY / 0x100;
-        obj->paramA4 = obj->part->homeX - (obj->dx << 8);
+        obj->paramA4 = obj->part->homeX - (obj->u.dx << 8);
         obj->paramA8 = obj->part->homeY - (obj->dy << 8);
         obj->targetZ += 0x3000;
         obj->state = obj_wave_right;
@@ -1336,8 +1320,7 @@ u32 obj_slot_check_start(struct Actor *obj)
  * obj_table_step to take the next step of the attack sequence. */
 void obj_timer_then_table_step(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         obj->state = obj_table_step;
     }
@@ -1346,8 +1329,7 @@ void obj_timer_then_table_step(struct Actor *obj)
 // Counts the wave object's timer down; when it runs out, the object moves on to obj_spawn_child_seq.
 void obj_timer_to_f870(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         obj->state = obj_spawn_child_seq;
     }
@@ -1392,8 +1374,7 @@ void obj_timer_table_next(struct Actor *obj)
 {
     void (*nextState)(struct Actor *);
 
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         obj_release(obj->child);
         gWaveSeqStep++;
@@ -1424,8 +1405,7 @@ void obj_pose_action_5(struct Actor *obj)
 /* Counts the object's timer down one frame; when it runs out, the object is released (obj_release). */
 void obj_timer_finish(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         obj_release(obj);
     }
@@ -1870,8 +1850,7 @@ u32 finish_owner_pose(struct Actor *obj)
  * index. */
 void timer_then_anim7(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = wait_for_index;
@@ -1887,8 +1866,7 @@ void actor_speed_move_idle(struct Actor *obj)
  * from the task list. */
 void timer_then_release_part(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         release_object(obj->part);
         task_list_remove(obj->part);

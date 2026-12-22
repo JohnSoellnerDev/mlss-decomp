@@ -832,12 +832,9 @@ chase:
 void sidestep_drift(struct Room *parent, struct FieldObj *obj)
 {
     u8 *behavior;
-    s32 frames;
 
     behavior = (u8 *)obj + 0x58;
-    frames = obj->moveTime + 1;
-    obj->moveTime = frames;
-    if ((u16)frames > 3)
+    if (++obj->moveTime > 3)
     {
         if (obj->ai.flags.byte & 4)
         {

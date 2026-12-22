@@ -113,7 +113,7 @@ u32 process_object_chain(void)
                         obj->targetX = 0;
                         obj->targetY = 0;
                         obj->targetZ = 0;
-                        obj->dx = 0;
+                        obj->u.dx = 0;
                         obj->dy = 0;
                         obj->dh = 0;
                         obj->arcHeight = 0;

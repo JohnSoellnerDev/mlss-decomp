@@ -878,8 +878,7 @@ u32 obj_dialog_step(struct DialogObj *win)
         case DIALOG_CHOOSE:
             if (input->pressed & DLG_KEYS_PREVIOUS)
             {
-                win->idx--;
-                if (win->idx < 0)
+                if (--win->idx < 0)
                 {
                     win->idx = win->count - 1;
                 }
@@ -887,8 +886,7 @@ u32 obj_dialog_step(struct DialogObj *win)
             }
             else if (input->pressed & DLG_KEYS_NEXT)
             {
-                win->idx++;
-                if (win->idx >= win->count)
+                if (++win->idx >= win->count)
                 {
                     win->idx = 0;
                 }

@@ -57,13 +57,13 @@ void obj_step_velocity(struct Actor *obj)
     if (distH < 0)
         distH += 0x1F;
     pullH = distH >> 5;
-    obj->dx += pullX;
+    obj->u.dx += pullX;
     obj->dh += pullH;
-    obj->dx = (obj->dx * 0xF2) / 0x100;
+    obj->u.dx = (obj->u.dx * 0xF2) / 0x100;
     obj->dh = (obj->dh * 0xF2) / 0x100;
-    obj->posX += obj->dx;
+    obj->posX += obj->u.dx;
     obj->posZ += obj->dh;
-    if (obj->dx * obj->dx + pullX * pullX <= 0x40 && obj->dh * obj->dh + pullH * pullH <= 0x40)
+    if (obj->u.dx * obj->u.dx + pullX * pullX <= 0x40 && obj->dh * obj->dh + pullH * pullH <= 0x40)
     {
         obj->posX = obj->part->homeX;
         obj->posZ = obj->part->homeZ;
@@ -226,9 +226,9 @@ void obj_track_target(struct Actor *obj)
     struct ActorPart *rec = obj->part;
     s32 none = -1;
 
-    set_step_toward(&obj->dx, &obj->dy, &obj->dh, rec->homeX - obj->baseX, rec->homeY - obj->baseY,
+    set_step_toward(&obj->u.dx, &obj->dy, &obj->dh, rec->homeX - obj->baseX, rec->homeY - obj->baseY,
                     rec->homeZ - obj->baseZ);
-    if (obj->dx == 0 && *(s32 *)&obj->dy == 0)
+    if (obj->u.dx == 0 && *(s32 *)&obj->dy == 0)
     {
         sprite_set_action(obj, none, none, 0);
         obj->sprite->oam.bits.flipX = 0;
@@ -245,7 +245,7 @@ void obj_track_target(struct Actor *obj)
             (obj->sprite->spriteId | ((((u32)obj->sprite->banks.byte << 28) >> 16) + 0x1000)) != 0x204F)
             sprite_set_action(obj, 0, 0x204F, 0);
         /* walking left: draw the pose mirrored */
-        if (obj->dx < 0)
+        if (obj->u.dx < 0)
             obj->sprite->oam.bits.flipX = 1;
         obj->state = obj_arrive_check;
     }
@@ -273,7 +273,7 @@ void obj_arrive_check(struct Actor *obj)
     s32 nextDist2;
     s32 baseDist2;
 
-    nextX = obj->baseX + obj->dx;
+    nextX = obj->baseX + obj->u.dx;
     obj->posX = nextX;
     nextY = obj->baseY + obj->dy;
     obj->posY = nextY;
@@ -1003,7 +1003,7 @@ void motion_timed(struct Actor *obj, s32 action, s32 duration)
     pose = obj->sprite;
     if (duration != 0)
     {
-        duration = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(duration << 4, (s16)obj->timer);
+        duration = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(duration << 4, obj->timer);
         if (duration <= 0)
             duration = 1;
         if (duration > 0x7E)
@@ -1125,17 +1125,11 @@ void candidates_countdown_then_state(struct Actor *obj)
 {
     u16 timer = obj->timer;
 
-    if ((s16)obj->timer > 0)
+    if (obj->timer > 0)
         obj->timer = timer - 1;
     else
         obj->state = obj_step_velocity;
 }
-
-struct HalfPair
-{
-    s16 lo;
-    s16 hi;
-};
 
 /* Tries every frame entry of self against every frame entry of other until contact_face reports a
  * contact face for one pair. Returns that face, or 0 when no pair touches. */
@@ -1258,7 +1252,7 @@ u32 progress_is_zero(struct Actor *obj)
 void set_speed_from_delta(struct Actor *obj, s32 speed)
 {
     s32 len =
-        MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(obj->dx * obj->dx + obj->dy * obj->dy + obj->dh * obj->dh);
+        MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(obj->u.dx * obj->u.dx + obj->dy * obj->dy + obj->dh * obj->dh);
 
     obj->motionSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(speed << 12, len);
 }
@@ -1493,8 +1487,7 @@ void noop_state_080883dc(struct Actor *obj)
  * and the actor returns to the state it saved in motion_timed. */
 void timed_motion_done(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 1)
+    if (--obj->timer <= 1)
     {
         obj->sprite->animSpeed = 0x10;
         obj->state = obj->savedState;
@@ -1591,9 +1584,9 @@ u8 step_motion(struct Actor *obj)
         obj->posZ = height;
         return 1;
     }
-    obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
-    obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
-    obj->posZ = ((struct HalfPair *)&obj->targetZ)->hi << 8;
+    obj->posX = PATH_ENDS(obj->targetX)->to << 8;
+    obj->posY = PATH_ENDS(obj->targetY)->to << 8;
+    obj->posZ = PATH_ENDS(obj->targetZ)->to << 8;
     obj->flags.bits.absTarget = 1;
     return 0;
 }
@@ -1618,15 +1611,15 @@ u32 step_motion_checked(struct Actor *obj)
         obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
         return 1;
     }
-    obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
-    obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
+    obj->posX = PATH_ENDS(obj->targetX)->to << 8;
+    obj->posY = PATH_ENDS(obj->targetY)->to << 8;
     height = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
     obj->posZ = height;
     if (height < 0)
     {
         /* landed */
-        obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
-        obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
+        obj->posX = PATH_ENDS(obj->targetX)->to << 8;
+        obj->posY = PATH_ENDS(obj->targetY)->to << 8;
         obj->posZ = 0;
         obj->flags.bits.absTarget = 1;
         return 0;
@@ -1668,9 +1661,9 @@ u32 step_motion_scaled(struct Actor *obj)
         obj->posZ = ((s16)obj->targetZ << 8) + (dh * dist) / 0x4000;
         return 1;
     }
-    obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
-    obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
-    obj->posZ = ((struct HalfPair *)&obj->targetZ)->hi << 8;
+    obj->posX = PATH_ENDS(obj->targetX)->to << 8;
+    obj->posY = PATH_ENDS(obj->targetY)->to << 8;
+    obj->posZ = PATH_ENDS(obj->targetZ)->to << 8;
     obj->flags.bits.absTarget = 1; /* FlagsBits.rebuild: the motion is done */
     return 0;
 }
@@ -1738,7 +1731,7 @@ void set_motion_offsets(struct Actor *obj, u32 value)
 {
     s32 outA;
     s32 outB;
-    struct HalfPair *th;
+    struct PathEnds *th;
     s32 lo;
     s32 hi;
     u32 clamped;
@@ -1748,9 +1741,9 @@ void set_motion_offsets(struct Actor *obj, u32 value)
     s32 sum;
     s32 root;
 
-    th = (struct HalfPair *)&obj->targetZ;
-    lo = th->lo << 8;
-    hi = th->hi << 8;
+    th = PATH_ENDS(obj->targetZ);
+    lo = th->from << 8;
+    hi = th->to << 8;
     step = obj->arcHeight;
     clamped = clamp_reflect_offsets(&outA, &outB, lo, hi, step << 8);
     obj->arcHeight = clamped;
@@ -1767,7 +1760,7 @@ void set_motion_offsets(struct Actor *obj, u32 value)
         s16 keyLo = key;
         dy = keyHi - keyLo;
     }
-    sum = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((outA * (step - th->lo)) / 0x40) * outA),
+    sum = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((((outA * (step - th->from)) / 0x40) * outA),
                                                      outB * (outB / 0x40));
     root = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy + sum * sum);
     obj->motionStart =
@@ -2046,7 +2039,7 @@ void approach_target(struct Actor *obj)
     s32 closer;
 
     owner = obj->owner;
-    dxPtr = &obj->dx;
+    dxPtr = &obj->u.dx;
     x = *dxPtr + obj->baseX;
     obj->posX = x;
     dyPtr = &obj->dy;
@@ -2105,7 +2098,7 @@ void snap_to_target(struct Actor *obj)
     s32 closer;
 
     rec = obj->part;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
 
@@ -2164,8 +2157,7 @@ void timed_move_3000(struct Actor *obj)
 
     if (index == 0)
     {
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
+        if (--obj->timer <= 0)
         {
             obj_list_remove(obj);
             obj->targetX = obj->baseX + 0x3000;
@@ -2207,7 +2199,7 @@ void spawn_pose_child(struct Actor *obj)
     obj_list_push_default(child);
     child->handlers[1] = approach_contact;
     child->handlers[2] = approach_slot;
-    child->dx = -0x100;
+    child->u.dx = -0x100;
     child->timer = 0;
     child->param9C = obj->param9C;
     child->paramA0 = obj->paramA0;
@@ -2254,8 +2246,7 @@ void countdown_then_move_2800(struct Actor *obj)
 
     if (index == 0)
     {
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
+        if (--obj->timer <= 0)
         {
             sound_stop_song(0x81);
             obj_list_remove(obj);
@@ -2344,10 +2335,7 @@ void timed_move_3800(struct Actor *obj)
 
     if (index == 0)
     {
-        s32 timer = obj->timer - 1;
-
-        obj->timer = timer;
-        if ((s16)timer <= 0)
+        if (--obj->timer <= 0)
         {
             obj_list_remove(obj);
             sound_stop_song(0x81);
@@ -2476,8 +2464,8 @@ void spawn_child_with_offsets(struct Actor *obj)
         tileY = (ownerPart->homeY - child->baseY) / 4;
         tileH = (ownerPart->homeZ - child->baseZ + 0x800) / 4;
         len = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(tileX * tileX + tileY * tileY + tileH * tileH);
-        child->dx = obj->param9C;
-        dx = child->dx;
+        child->u.dx = obj->param9C;
+        dx = child->u.dx;
         v1 = dx + (len << 3);
         divFn = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
         child->dy = divFn(-dx * dx + v1 / 2, v1);
@@ -2503,14 +2491,14 @@ void offset_and_move_child(struct Actor *obj)
     s16 stepH;
     s32 heightOffset = 0x500;
 
-    obj->dx = obj->dx + obj->dy;
+    obj->u.dx = obj->u.dx + obj->dy;
     move_step(&stepX, &stepY, &stepH, owner->part->homeX - part->body.baseX,
               owner->part->homeY - part->body.baseY, owner->part->homeZ - (part->body.baseZ + heightOffset),
-              obj->dx);
+              obj->u.dx);
     obj->posX = obj->baseX + stepX;
     obj->posY = obj->baseY + stepY;
     obj->posZ = obj->baseZ + stepH;
-    if (obj->dx <= -obj->param9C)
+    if (obj->u.dx <= -obj->param9C)
     {
         struct Actor *spawner = &part->body;
 
@@ -2666,7 +2654,7 @@ void tick_timer_then_move(struct Actor *obj)
 {
     u16 t = obj->timer;
 
-    if ((s16)obj->timer != 0)
+    if (obj->timer != 0)
     {
         obj->timer = t - 1;
     }
@@ -2723,10 +2711,7 @@ void timed_move_3400(struct Actor *obj)
 
     if (motionIndex == 0)
     {
-        s32 timer = obj->timer - 1;
-
-        obj->timer = timer;
-        if ((s16)timer <= 0)
+        if (--obj->timer <= 0)
         {
             sound_stop_song(0x6C);
             obj_list_remove(obj);
@@ -2752,7 +2737,7 @@ void timed_move_3400(struct Actor *obj)
 void drift_step(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posX += obj->dx;
+    obj->posX += obj->u.dx;
     obj->posY += obj->dy;
     obj->posZ += obj->dh;
     if (obj->targetZ >= obj->posZ)
@@ -2775,10 +2760,7 @@ void drift_step(struct Actor *obj)
  */
 void wait_then_spawn_part(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 3, 0, 0);
         if (obj->ground < 0)
@@ -2802,7 +2784,7 @@ void wait_then_spawn_part(struct Actor *obj)
             obj->targetX = ((ownerPart = owner->part)->homeX + obj->baseX) / 2 + 0x100;
             obj->targetY = (ownerPart->homeY + obj->baseY) / 2;
             obj->targetZ = (ownerPart->homeZ + obj->baseZ) / 2;
-            obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+            obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200,
                                         0x100, NULL);
             set_slot_value(0x8D, -1);
@@ -2817,7 +2799,7 @@ void wait_then_spawn_part(struct Actor *obj)
 void drift_settle(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posX += obj->dx;
+    obj->posX += obj->u.dx;
     obj->posY += obj->dy;
     obj->posZ += obj->dh;
     if (obj->targetZ >= obj->posZ)
@@ -2836,10 +2818,7 @@ void drift_settle(struct Actor *obj)
    gravity 0x200), plays sound 0x8D and flies there in drift_settle_short. */
 void wait_then_spawn_part_short(struct Actor *obj)
 {
-    s32 left = obj->timer - 1;
-
-    obj->timer = left;
-    if ((s16)left <= 0)
+    if (--obj->timer <= 0)
     {
         struct Actor *owner;
 
@@ -2849,8 +2828,8 @@ void wait_then_spawn_part_short(struct Actor *obj)
         obj->targetY = owner->part->homeY;
         obj->targetZ = owner->part->homeZ;
         obj->dhStep =
-            jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                          obj->targetZ - obj->baseZ, 0x400, 0x200, 0x100, NULL);
+            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+                          obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200, 0x100, NULL);
         set_slot_value(0x8D, -1);
         obj->state = drift_settle_short;
     }
@@ -2862,7 +2841,7 @@ void drift_settle_short(struct Actor *obj)
        its velocity. Once it has fallen to its target height, snaps onto the target,
        takes action 4 and counts down 0xA frames before going idle. */
     obj->dh += obj->dhStep;
-    obj->posX += obj->dx;
+    obj->posX += obj->u.dx;
     obj->posY += obj->dy;
     obj->posZ += obj->dh;
     if (obj->targetZ >= obj->posZ)
@@ -2880,11 +2859,7 @@ void drift_settle_short(struct Actor *obj)
    the pose's mode bits and moves on to wait_for_index. */
 void count_down_then_idle(struct Actor *obj)
 {
-    s32 timer;
-
-    timer = obj->timer - 1;
-    obj->timer = timer;
-    if ((s16)timer <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.mode = 0;
@@ -3047,7 +3022,7 @@ u32 approach_slot(struct Actor *obj, struct Actor *other)
     if (found == 0)
     {
         obj->state = fly_step_cull;
-        obj->dx /= 2;
+        obj->u.dx /= 2;
         obj->dy = found;
         obj->dh = found;
         sprite_set_action(obj, 1, 0, 0);
@@ -3064,7 +3039,7 @@ u32 approach_contact(struct Actor *obj, struct Actor *other, u32 kind)
     if (contact == 0)
     {
         obj->state = fly_step_cull;
-        obj->dx /= 2;
+        obj->u.dx /= 2;
         obj->dy = contact;
         obj->dh = contact;
         sprite_set_action(obj, 1, 0, 0);
@@ -3076,12 +3051,8 @@ u32 approach_contact(struct Actor *obj, struct Actor *other, u32 kind)
  * out hands over to slide_left_cull. */
 void slide_x_timed(struct Actor *obj)
 {
-    s32 timer;
-
-    obj->posX = obj->baseX + obj->dx;
-    timer = obj->timer - 1;
-    obj->timer = timer;
-    if ((s16)timer <= 0)
+    obj->posX = obj->baseX + obj->u.dx;
+    if (--obj->timer <= 0)
     {
         obj->state = slide_left_cull;
     }
@@ -3156,7 +3127,7 @@ void start_drift(struct Actor *obj)
     obj->targetY = owner->part->homeY;
     obj->targetZ = obj->part->homeZ;
     obj->dhStep =
-        jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
+        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, 0x400, 0x400, 0x100, NULL);
     set_slot_value(0x8D, -1);
     obj->state = drift_step;
@@ -3243,7 +3214,7 @@ void fly_step_cull(struct Actor *obj)
     s32 camPos[3];
     s32 coord;
 
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
     coord = obj->posX;
@@ -3282,8 +3253,8 @@ void slide_left_cull(struct Actor *obj)
     s32 screen[3];
     s32 pos;
 
-    obj->dx -= 8;
-    pos = obj->baseX + obj->dx;
+    obj->u.dx -= 8;
+    pos = obj->baseX + obj->u.dx;
     obj->posX = pos;
     if (pos < 0)
     {
@@ -3336,7 +3307,7 @@ void move_toward_owner(struct Actor *obj)
     struct Actor *owner = obj->owner;
 
     obj->posZ = part->homeZ;
-    move_step(&obj->dx, &obj->dy, &obj->dh, owner->posX - obj->baseX, owner->posY - obj->baseY,
+    move_step(&obj->u.dx, &obj->dy, &obj->dh, owner->posX - obj->baseX, owner->posY - obj->baseY,
               owner->posZ - obj->baseZ, 0x300);
     sprite_set_action(obj, 2, 0, 0);
     obj_list_push_default(obj);

@@ -154,7 +154,6 @@ void marker_flag100_update(struct MarkerObj *obj)
     struct OamNode *sprB;
     struct OamNode *poseRing;
     struct OamNode *ringPrev;
-    s32 ticksLeft;
     s32 xA;
     s32 yA;
     s32 xB;
@@ -164,9 +163,7 @@ void marker_flag100_update(struct MarkerObj *obj)
     u8 hidden;
     s32 otherIdx;
 
-    ticksLeft = obj->timer - 1;
-    obj->timer = ticksLeft;
-    if ((ticksLeft << 16) == 0)
+    if (--obj->timer == 0)
     {
         frame = obj->frame + 1;
         obj->frame = frame;
@@ -226,10 +223,7 @@ void marker_flag100_update(struct MarkerObj *obj)
 void marker_flag1_update(struct MarkerObj *obj)
 {
     register struct MarkerLink *link asm("r6");
-    s32 left = obj->timer - 1;
-
-    obj->timer = left;
-    if ((left << 16) == 0)
+    if (--obj->timer == 0)
     {
         obj->frame++;
         obj->timer = 0xC;
@@ -518,7 +512,6 @@ void marker_flag800_update(struct MarkerObj *obj)
     struct OamNode *ringPrev;
     s32 linkX;
     s32 linkY;
-    s32 timerLeft;
     s32 frame;
     s32 bank;
     s32 bankBit;
@@ -535,9 +528,7 @@ void marker_flag800_update(struct MarkerObj *obj)
     s32 baseX;
     s32 bankAttr;
 
-    timerLeft = obj->timer - 1;
-    obj->timer = timerLeft;
-    if ((timerLeft << 16) == 0)
+    if (--obj->timer == 0)
     {
         obj->timer = 5;
         frame = obj->frame + 1;

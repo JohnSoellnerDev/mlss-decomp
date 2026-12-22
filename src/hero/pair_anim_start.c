@@ -6,10 +6,8 @@
 #include "struct/actor_part.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero_work.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
-#include "struct/hero_span.h"
 #include "actor/actor_candidates.h"
 #include "hero/pair_anim_start.h"
 #include "structs.h"
@@ -103,7 +101,7 @@ void hero_pair_place_mirror(struct Actor *body)
         {
             sprite_set_action(heroB, 0, 0x204F, 0);
         }
-        heroB->sprite->oam.bits.flipX = (span = &HERO_WORK(heroB)->span.a)[0] >= span[1];
+        heroB->sprite->oam.bits.flipX = (span = &PATH_ENDS(heroB->targetX)->from)[0] >= span[1];
         heroB->sprite->flags.bits.mode = 0;
     }
     if (ACTOR_ACTIVE(heroB))
@@ -129,7 +127,7 @@ void hero_pair_place_mirror(struct Actor *body)
         {
             sprite_set_action(heroA, 0, 0x204F, 0);
         }
-        heroA->sprite->oam.bits.flipX = (span = &HERO_WORK(heroA)->span.a)[0] >= span[1];
+        heroA->sprite->oam.bits.flipX = (span = &PATH_ENDS(heroA->targetX)->from)[0] >= span[1];
         heroA->sprite->flags.bits.mode = 0;
     }
     body->state = hero_a_active_anim_none;
@@ -180,7 +178,7 @@ void hero_a_rate_anim(struct Actor *body)
             heroA->progress = 0;
             heroA->flags.bits.absTarget = 0;
         }
-        HERO_WORK(heroA)->timing &= 0xFFF;
+        SET_TIMING_RESULT(heroA, TIMING_PENDING);
         body->state = hero_a_move_ba294;
     }
 }
@@ -209,7 +207,7 @@ void hero_a_move_ba294(struct Actor *body)
         heroA->flags.bits.absTarget = 0;
     }
 
-    if ((HERO_WORK(heroA)->timing >> 12) != 0)
+    if (TIMING_RESULT(heroA) != TIMING_PENDING)
         goto after_zero;
 
     if (step_reached(heroA, stepStart))
@@ -237,17 +235,17 @@ void hero_a_move_ba294(struct Actor *body)
                     body_speed_100(heroA, heroB, partner);
                 display_flush();
             }
-            HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x2000;
+            SET_TIMING_RESULT(heroA, TIMING_HIT);
         }
     }
 
-    if ((HERO_WORK(heroA)->timing >> 12) != 0)
+    if (TIMING_RESULT(heroA) != TIMING_PENDING)
         goto after_zero;
 
     if (step_reached(heroA, stepEnd))
     {
         world_mode_set_bit4();
-        HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
+        SET_TIMING_RESULT(heroA, TIMING_MISSED);
         if (gWorld->flagsC.bits.bit3)
             body_speed_100(heroA, heroB, partner);
         else
@@ -268,7 +266,7 @@ void hero_a_move_ba294(struct Actor *body)
     if ((gWorld->mode.bits.m2 & ~1) != 0)
         goto after_zero;
 
-    HERO_WORK(heroA)->timing = (HERO_WORK(heroA)->timing & 0xFFF) | 0x1000;
+    SET_TIMING_RESULT(heroA, TIMING_MISSED);
     if (gWorld->flagsC.bits.bit3)
         body_speed_100(heroA, heroB, partner);
     else
@@ -279,10 +277,11 @@ void hero_a_move_ba294(struct Actor *body)
 
 after_zero:
     {
-        s32 timerMode = HERO_WORK(heroA)->timing >> 12;
-        if (timerMode != 0 && step_in_window(heroA, stepStart, stepEnd) && timerMode > 1)
+        s32 timerMode = TIMING_RESULT(heroA);
+        if (timerMode != TIMING_PENDING && step_in_window(heroA, stepStart, stepEnd) &&
+            timerMode > TIMING_MISSED)
         {
-            HERO_WORK(heroA)->timing &= 0xFFF;
+            SET_TIMING_RESULT(heroA, TIMING_PENDING);
             nextState = hero_pair_fx_anim_a_b;
             body->state = nextState;
             nextState(body);
@@ -438,7 +437,7 @@ void hero_pair_place_finish_b_sprite(void)
     struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
     struct Sprite *sprite;
-    struct HeroSpan *span;
+    struct PathEnds *span;
     s32 flip;
 
     if (body_b->sprite->flags.bits.animDone)
@@ -459,8 +458,8 @@ void hero_pair_place_finish_b_sprite(void)
             sprite = body_b->sprite;
             {
                 flip = 0;
-                span = &HERO_WORK(body_b)->span;
-                if (span->a >= span->b)
+                span = PATH_ENDS(body_b->targetX);
+                if (span->from >= span->to)
                     flip = 1;
                 sprite->oam.bits.flipX = flip;
             }
@@ -486,8 +485,8 @@ void hero_pair_place_finish_b_sprite(void)
             sprite = body_a->sprite;
             {
                 flip = 0;
-                span = &HERO_WORK(body_a)->span;
-                if (span->a >= span->b)
+                span = PATH_ENDS(body_a->targetX);
+                if (span->from >= span->to)
                     flip = 1;
                 sprite->oam.bits.flipX = flip;
             }

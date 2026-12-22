@@ -83,12 +83,12 @@ void map_obj_spawn_child(struct Actor *obj)
         if (obj->dy == 0)
         {
             shot->state = obj_drift_fast;
-            shot->dx = 0x40;
+            shot->u.dx = 0x40;
         }
         else
         {
             shot->state = obj_drift_slow;
-            shot->dx = 2;
+            shot->u.dx = 2;
         }
         set_slot_value(0x85, -1);
         obj->state = obj_pose_active_action5_then_spawn;
@@ -139,20 +139,16 @@ void obj_slide_step_then_wrap(struct Actor *obj)
 
     if (obj->dy != 0)
     {
-        obj->dx += 0x10;
+        obj->u.dx += 0x10;
     }
     else
     {
-        obj->dx += 0x13;
+        obj->u.dx += 0x13;
     }
-    obj->posX -= obj->dx;
+    obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->param9C) * lineDY / lineDX + obj->paramA0;
     {
-        s32 frames = obj->timer;
-
-        frames++;
-        obj->timer = frames;
-        if ((s16)frames > 7)
+        if (++obj->timer > 7)
         {
             obj->timer = 0;
             effect_spawn_at(0xE72, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -176,8 +172,8 @@ void obj_drift_fast(struct Actor *obj)
     s32 lineDX = obj->paramA4 - obj->targetX;
     s32 lineDY = obj->paramA8 - obj->targetY;
 
-    obj->dx += 0xC;
-    obj->posX -= obj->dx;
+    obj->u.dx += 0xC;
+    obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->paramA4) * lineDY / lineDX + obj->paramA8;
     /* position in pixels, made relative to the camera */
     screen[0] = obj->posX / 0x100;
@@ -185,11 +181,7 @@ void obj_drift_fast(struct Actor *obj)
     screen[2] = obj->posZ / 0x100;
     offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     {
-        s32 frames = obj->timer;
-
-        frames++;
-        obj->timer = frames;
-        if ((s16)frames > 0xB)
+        if (++obj->timer > 0xB)
         {
             obj->timer = 0;
             effect_spawn_at(0xE7A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -211,8 +203,8 @@ void obj_drift_slow(struct Actor *obj)
     s32 lineDX = obj->paramA4 - obj->targetX;
     s32 lineDY = obj->paramA8 - obj->targetY;
 
-    obj->dx += 4;
-    obj->posX -= obj->dx;
+    obj->u.dx += 4;
+    obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->paramA4) * lineDY / lineDX + obj->paramA8;
     /* position in pixels, made relative to the camera */
     screen[0] = obj->posX / 0x100;
@@ -220,11 +212,7 @@ void obj_drift_slow(struct Actor *obj)
     screen[2] = obj->posZ / 0x100;
     offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
     {
-        s32 frames = obj->timer;
-
-        frames++;
-        obj->timer = frames;
-        if ((s16)frames > 0xB)
+        if (++obj->timer > 0xB)
         {
             obj->timer = 0;
             effect_spawn_at(0xE7A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -246,7 +234,7 @@ s32 obj_query_part_settle(struct Actor *obj, struct Actor *other, u32 kind)
 
     if (contact == 0)
     {
-        obj->dx = obj->dx / 2;
+        obj->u.dx = obj->u.dx / 2;
         obj->dy = 0;
         obj->dh = 0;
         sprite_set_action(obj, 1, 0, 0);
@@ -299,13 +287,13 @@ void obj_advance_x_until_param(struct Actor *obj)
 {
     if (obj->dy != 0)
     {
-        obj->dx += 0x10;
+        obj->u.dx += 0x10;
     }
     else
     {
-        obj->dx += 0x13;
+        obj->u.dx += 0x13;
     }
-    obj->posX -= obj->dx;
+    obj->posX -= obj->u.dx;
     if (obj->posX < obj->param9C)
     {
         obj->dh = 0;
@@ -330,7 +318,7 @@ void obj_pose_active_action5_then_spawn(struct Actor *obj)
    obj_setup_owner_target_drift, but with dy 1, which makes the object drift slowly (obj_drift_slow). */
 s32 obj_setup_owner_drift_slow(struct Actor *obj)
 {
-    obj->dx = 0x100;
+    obj->u.dx = 0x100;
     obj->targetX = obj->owner->part->homeX;
     obj->targetY = obj->owner->part->homeY;
     obj->param9C = obj->posX;
@@ -345,7 +333,7 @@ s32 obj_setup_owner_drift_slow(struct Actor *obj)
    ready action 2 handler. Always returns 1. */
 s32 obj_setup_owner_target_drift(struct Actor *obj)
 {
-    obj->dx = 0x100;
+    obj->u.dx = 0x100;
     obj->targetX = obj->owner->part->homeX;
     obj->targetY = obj->owner->part->homeY;
     obj->param9C = obj->posX;
@@ -363,7 +351,7 @@ void obj_move_and_cull(struct Actor *obj)
     s32 sy;
     s32 sz;
 
-    obj->posX = obj->baseX - obj->dx;
+    obj->posX = obj->baseX - obj->u.dx;
     obj->posZ = obj->baseZ - obj->dh;
     obj->dh += 0x20;
     sx = obj->posX / 0x100;
@@ -732,11 +720,7 @@ void pose_steps_obj_wait_ready_action2_b(struct Actor *obj)
  * wait_for_index. */
 void obj_timer_down_then_idle(struct Actor *obj)
 {
-    s32 frames = obj->timer;
-
-    frames--;
-    obj->timer = frames;
-    if ((s16)frames <= 0)
+    if (--obj->timer <= 0)
     {
         obj->state = wait_for_index;
     }
@@ -748,11 +732,7 @@ void pose_steps_obj_pose_active_timer_action_d(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timer = obj->timer;
-
-        timer--;
-        obj->timer = timer;
-        if ((s16)timer < 0)
+        if (--obj->timer < 0)
         {
             sprite_set_action(obj, 0xD, 0, 0);
             set_slot_value(0x83, -1);
@@ -813,11 +793,7 @@ void obj_pose_active_timer_action_a(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timer = obj->timer;
-
-        timer--;
-        obj->timer = timer;
-        if ((s16)timer < 0)
+        if (--obj->timer < 0)
         {
             sprite_set_action(obj, 0xA, 0, 0);
             effect_spawn_at(0x1107, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -833,11 +809,7 @@ void obj_pose_active_timer_action7_effect(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timer = obj->timer;
-
-        timer--;
-        obj->timer = timer;
-        if ((s16)timer < 0)
+        if (--obj->timer < 0)
         {
             sprite_set_action(obj, 7, 0, 0);
             gEffectFollower = effect_from_table_obj(obj, 0x1428);
@@ -870,7 +842,7 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
         obj->targetX = owner->part->homeX;
         obj->targetY = owner->part->homeY;
         obj->targetZ = obj->part->homeZ;
-        obj->dx = obj->baseX / 0x100;
+        obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
         obj->dh = obj->baseZ / 0x100;
         distX = obj->targetX - obj->baseX;
@@ -907,13 +879,13 @@ void obj_arc_step_timer(struct Actor *obj)
     s32 fromMiddle;
     s32 fromMiddleSq;
 
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMiddle = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    fromMiddle = obj->timer - obj->paramA0 / 2;
     fromMiddleSq = fromMiddle * fromMiddle;
     obj->posZ = obj->param9C * fromMiddleSq + (obj->dh * 0x100 + hOffset);
     obj->timer++;
-    if ((s16)obj->timer > obj->paramA0)
+    if (obj->timer > obj->paramA0)
     {
         set_slot_value(0xD8, -1);
         obj->timer = 18;
@@ -936,7 +908,7 @@ void obj_timer_end_build_anim_record(struct Actor *obj)
 {
     s32 i;
 
-    if ((s16)--obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->paramA4 = 0;
@@ -965,14 +937,9 @@ extern s32 gSplinePathY;
  * Goes on to obj_index_zero_set_motion. */
 void obj_timer_expired_set_motion(struct Actor *obj)
 {
-    s32 timer;
-
     if (obj->sprite->flags.bits.animDone)
     {
-        timer = obj->timer;
-        timer--;
-        obj->timer = timer;
-        if ((s16)timer <= 0)
+        if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 6, 0, 0);
             obj->targetX = obj->owner->part->homeX;
@@ -1034,11 +1001,7 @@ void obj_poll_anim_buffer(struct Actor *obj)
 /* Counts obj->timer down one frame. When it runs out, obj plays action 7 and goes back to wait_for_index. */
 void obj_timer_down_action7_then_idle(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((s16)timer <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = wait_for_index;
@@ -1088,7 +1051,7 @@ void obj_index_zero_set_motion_b(struct Actor *obj)
     if (index == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        obj->targetX = obj->dx << 8;
+        obj->targetX = obj->u.dx << 8;
         obj->targetY = obj->dy << 8;
         obj->targetZ = obj->dh << 8;
         obj->flags.bits.absTarget = 1;
@@ -1121,7 +1084,7 @@ void obj_wait_ready_setup_offsets(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[2] = obj_lookup_slot_free_heap_then_wait;
         obj->dh = obj->posZ / 0x100;
-        obj->dx = obj->posX / 0x100;
+        obj->u.dx = obj->posX / 0x100;
         obj->dy = obj->posY / 0x100;
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_pose_active_action3_place;
@@ -1177,11 +1140,7 @@ void obj_pose_active_action3_place(struct Actor *obj)
 /* Counts the object's timer down one frame. When it runs out, plays action 4 and waits for its index. */
 void obj_timer_down_action4_then_idle(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((s16)timer <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->state = wait_for_index;

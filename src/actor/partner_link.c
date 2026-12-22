@@ -97,7 +97,7 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
 {
     struct Actor *child;
 
-    if ((s16)--obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         effect_spawn_at(0xDB2, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
         obj->timer = 10;
@@ -135,16 +135,12 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
 void obj_spawn_child_by_slot(struct Actor *obj)
 {
     struct Actor *child;
-    s32 timer;
     s32 pastX;
     s32 pastY;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        timer = obj->timer;
-        timer--;
-        obj->timer = timer;
-        if ((timer << 16) <= 0)
+        if (--obj->timer <= 0)
         {
             if (obj->paramA8 == 0)
             {
@@ -194,7 +190,7 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             pastX = obj->owner->part->homeX - child->baseX;
             child->dh = child->baseZ / 0x100;
             child->dy = (obj->owner->part->homeY + pastY) / 0x100;
-            child->dx = (obj->owner->part->homeX + pastX) / 0x100;
+            child->u.dx = (obj->owner->part->homeX + pastX) / 0x100;
             set_slot_value(0x85, -1);
         }
     }
@@ -226,11 +222,7 @@ void obj_pose_active_move_high(struct Actor *obj)
  * frames and goes on to obj_timer_move_sprite. */
 void obj_timer_place_sprite_then_wait(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         effect_spawn_at(0xDB2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0xA;
@@ -252,11 +244,7 @@ void obj_timer_place_sprite_then_wait(struct Actor *obj)
  */
 void obj_timer_move_sprite(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->targetX = obj->owner->part->homeX + 0x1000;
@@ -280,11 +268,7 @@ void obj_timer_move_sprite(struct Actor *obj)
  * obj_timer_move_part_target. */
 void obj_timer_place_sprite_index(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         effect_spawn_at(0xDB2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0xA;
@@ -301,11 +285,7 @@ void obj_timer_place_sprite_index(struct Actor *obj)
  * placing its sprite (obj_timer_place_sprite_index_zero). */
 void obj_timer_move_part_target(struct Actor *obj)
 {
-    s32 remaining = obj->timer;
-
-    remaining--;
-    obj->timer = remaining;
-    if ((remaining << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->targetX = obj->part->homeX;
@@ -358,12 +338,9 @@ u32 obj_link_owner_move_part(struct Actor *obj)
  * reloaded with 10 frames. For object 0 the sprite is then placed: action 0, and the state is cleared. */
 void obj_timer_place_sprite_index_zero(struct Actor *obj)
 {
-    s32 remaining = obj->timer;
     s32 index;
 
-    remaining--;
-    obj->timer = remaining;
-    if ((remaining << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         effect_spawn_at(0xDBB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0xA;
@@ -407,7 +384,7 @@ void actor_begin_offset_motion(struct Actor *obj)
     if (index == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj->targetX = obj->dx << 8;
+        obj->targetX = obj->u.dx << 8;
         obj->targetY = obj->dy << 8;
         obj->targetZ = obj->dh << 8;
         obj->flags.bits.absTarget = 1;
@@ -494,11 +471,7 @@ void actor_action8_if_no_child(struct Actor *obj)
    hands the actor over to obj_spawn_part_child. */
 void actor_timed_effect_then_child(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         effect_spawn_at(0xDB2, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
         obj->timer = 10;
@@ -677,12 +650,7 @@ void actor_spawn_motion_child(struct Actor *obj)
 // actor_release_when_free_b.
 void actor_retarget_to_owner_part(struct Actor *obj)
 {
-    s32 timer;
-
-    timer = obj->timer;
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         obj->targetX = obj->owner->part->homeX;
         obj->targetY = obj->owner->part->homeY;
@@ -711,10 +679,10 @@ void actor_plan_arc_path(struct Actor *obj)
     obj->targetX = obj->part->homeX;
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
-    obj->dx = obj->baseX / 0x100;
+    obj->u.dx = obj->baseX / 0x100;
     obj->dy = obj->baseY / 0x100;
     obj->dh = obj->baseZ / 0x100;
-    deltaX = obj->targetX - (obj->dx << 8);
+    deltaX = obj->targetX - (obj->u.dx << 8);
     deltaY = obj->targetY - (obj->dy << 8);
     dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(deltaX * deltaX + deltaY * deltaY);
     steps = dist / 0x500;
@@ -754,15 +722,15 @@ void actor_arc_move_step(struct Actor *obj)
     u8 *entry;
     s32 i;
 
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromApex = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    fromApex = obj->timer - obj->paramA0 / 2;
     fromApexSq = fromApex * fromApex;
     rise = obj->param9C * fromApexSq;
     apexHeight = (obj->dh << 8) + 0x3800;
     obj->posZ = rise + apexHeight;
     obj->timer++;
-    if ((s16)obj->timer > obj->paramA0)
+    if (obj->timer > obj->paramA0)
     {
         part = obj->part;
         effect_spawn_at(0x1C19, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100, obj);
@@ -811,11 +779,7 @@ void actor_arc_move_step(struct Actor *obj)
  */
 void actor_effect_then_wait_index(struct Actor *obj)
 {
-    s32 frames = obj->timer;
-
-    frames--;
-    obj->timer = frames;
-    if ((frames << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         obj->timer = 0xA;
         effect_spawn_at(0x1C52, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -848,7 +812,7 @@ void actor_spawn_counted_child(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        if ((s16)--obj->timer <= 0)
+        if (--obj->timer <= 0)
         {
             if (obj->paramA8 == 0)
                 sprite_set_action(obj, 7, 0, 0);
@@ -878,11 +842,7 @@ void actor_finish_with_child_effect(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timer = obj->timer;
-
-        timer--;
-        obj->timer = timer;
-        if ((timer << 16) <= 0)
+        if (--obj->timer <= 0)
         {
             /* the original rewrites bit 6 with itself */
             obj->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -921,11 +881,7 @@ void actor_finish_child_effect_b(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timer = obj->timer;
-
-        timer--;
-        obj->timer = timer;
-        if ((timer << 16) <= 0)
+        if (--obj->timer <= 0)
         {
             obj->targetX = 1;
             set_slot_value(0x119, -1);
@@ -958,8 +914,7 @@ void actor_countdown_release_child(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->param9C--;
-        if (obj->param9C > 0)
+        if (--obj->param9C > 0)
         {
             if (obj->paramA8 == 0)
             {
@@ -1031,11 +986,7 @@ u32 actor_link_partner_then_step(struct Actor *obj, struct Actor *partner)
  * plays at the object. An object at index 0 then goes back to action 0 and state 0. */
 void actor_effect_then_clear_index(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         obj->timer = 0xA;
         effect_spawn_at(0x1C5B, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);

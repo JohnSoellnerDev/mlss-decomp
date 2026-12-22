@@ -170,7 +170,7 @@ void float_above_focus(struct Actor *body)
         obj_list_push_default(body);
         body->handlers[1] = approach_contact;
         body->handlers[2] = approach_slot;
-        body->dx = 0xFE00;
+        body->u.dx = 0xFE00;
         if (body->part->hp != 0)
         {
             /* positions are 24.8 fixed point */
@@ -357,7 +357,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         child->owner = body->owner;
         child->targetX = child->posX;
         child->targetY = child->posY;
-        child->dx = 0x14;
+        child->u.dx = 0x14;
         body_push_part(child);
         body_push_part(child);
         body_push_part(child);
@@ -396,8 +396,8 @@ void orbit_parts_falling(struct Actor *body)
     s32 x;
     s32 y;
 
-    body->dx += 0x23;
-    body->param9C += body->dx;
+    body->u.dx += 0x23;
+    body->param9C += body->u.dx;
     height_px = body->param9C / 0x100;
     part = (struct SpriteNode *)&body->nodes;
     prev = part;
@@ -505,7 +505,7 @@ void spawn_small_child(struct Actor *body)
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
-        orbit->dx = 2;
+        orbit->u.dx = 2;
         push_node_part(orbit);
         push_node_part(orbit);
         push_node_part(orbit);
@@ -534,8 +534,8 @@ void orbit_parts_gentle(struct Actor *body)
     s32 x;
     s32 y;
 
-    body->dx += 5;
-    body->param9C += body->dx;
+    body->u.dx += 5;
+    body->param9C += body->u.dx;
     height_px = body->param9C / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
@@ -717,7 +717,7 @@ void pair_wait_then_spawn_small(struct Actor *body)
 {
     u16 frames = body->timer;
 
-    if ((s16)body->timer > 0)
+    if (body->timer > 0)
     {
         body->timer = frames - 1;
     }
@@ -735,7 +735,7 @@ void pair_wait_then_spawn_part(struct Actor *body)
 {
     u16 wait = body->timer;
 
-    if ((s16)body->timer > 0)
+    if (body->timer > 0)
     {
         body->timer = wait - 1;
     }
@@ -795,7 +795,6 @@ void hero_helper_spawn(struct Actor *body)
     struct Actor *child;
     u8 *flagsPtr;
     s32 flags;
-    s32 waitTicks;
     s32 slot;
 
     if (body->sprite->flags.bits.animDone && body->sprite->anim == 9)
@@ -803,10 +802,7 @@ void hero_helper_spawn(struct Actor *body)
         sprite_set_action(body, 10, 0, 0);
         body->sprite->flags.bits.mode = 0;
     }
-    waitTicks = body->timer;
-    waitTicks--;
-    body->timer = waitTicks;
-    if ((s16)waitTicks <= 0)
+    if (--body->timer <= 0)
     {
         for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
         {
@@ -839,13 +835,9 @@ void hero_pair_link(struct Actor *body)
     struct Actor *heroB;
     struct Actor *hero;
     struct Actor *attachment;
-    s32 timer;
     s32 slot;
 
-    timer = body->timer;
-    timer--;
-    body->timer = timer;
-    if ((s16)timer > 0)
+    if (--body->timer > 0)
     {
         heroA = &gWorld->slots[HERO_SLOT_A]->body;
         heroB = &gWorld->slots[HERO_SLOT_B]->body;

@@ -132,10 +132,7 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
 void obj_timer_move_to_owner_then_f358(struct Actor *obj)
 {
     struct ActorPart *victim;
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         obj_list_push_default(obj);
         obj->handlers[0] = obj_random_slot_link_then_next;
@@ -164,7 +161,6 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
     struct ActorPart *data;
     struct Sprite *pose;
     u8 *itemCode;
-    s32 timer = obj->timer - 1;
     s32 poseByte;
     s32 mirror;
     s32 value;
@@ -173,8 +169,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
     s32 *dst;
     s32 *targetH;
 
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         sound_stop_song(0x126);
         obj->owner->state = NULL;
@@ -297,10 +292,7 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
 void obj_timer_release_child_start_motion(struct Actor *obj)
 {
     struct ActorPart *data;
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         if (obj->child != NULL)
         {
@@ -679,12 +671,12 @@ void obj_fall_settle_step(struct Actor *obj)
     s32 scaled;
     s32 height;
 
-    scaled = obj->dx * 253;
+    scaled = obj->u.dx * 253;
     if (scaled < 0)
     {
         scaled += 0xFF;
     }
-    obj->dx = scaled >> 8;
+    obj->u.dx = scaled >> 8;
 
     scaled = obj->dy * 253;
     if (scaled < 0)
@@ -694,7 +686,7 @@ void obj_fall_settle_step(struct Actor *obj)
     obj->dy = scaled >> 8;
 
     obj->dh = obj->dh + obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
@@ -775,10 +767,7 @@ void obj_begin_move_pair(struct Actor *obj)
  * obj_timer_release_move_pair. */
 void obj_timer_begin_move_to_data(struct Actor *obj)
 {
-    u32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s32)(timer << 16) < 0) /* (s16)timer < 0 */
+    if (--obj->timer < 0)
     {
         set_slot_value(0x11A, -1);
         obj_list_push_default(obj);
@@ -804,10 +793,7 @@ void obj_timer_release_move_pair(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        u32 timer = obj->timer - 1;
-
-        obj->timer = timer;
-        if ((s32)(timer << 16) < 0)
+        if (--obj->timer < 0)
         {
             struct ActorPart *data;
             struct ActorPart *first;
@@ -928,7 +914,7 @@ void obj_begin_jump_to_data(struct Actor *obj)
     s32 targetH = data->homeZ;
 
     *ground = targetH;
-    obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->homeX - obj->baseX,
+    obj->dhStep = jump_velocity(&obj->u.dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->homeX - obj->baseX,
                                 data->homeY - obj->baseY, targetH - obj->baseZ, 0x2800, 0x7CC, 0xFD, NULL);
     obj->state = obj_fall_settle_step;
 }
@@ -4329,11 +4315,11 @@ void zoom_spin_task(struct TaskNode *task)
     u16 *mat;
 
     gWorld->flags0B.bits.bit5 ^= 1;
-    flags = (s16)task->unk16;
-    flags2 = (s16)task->unk16 >> 4;
+    flags = task->unk16;
+    flags2 = task->unk16 >> 4;
     speed = task->unk14;
     task->unk12 += speed;
-    angle = (s16)task->unk12 / 0x100;
+    angle = task->unk12 / 0x100;
     if ((speed > 0 && angle > 0x3F) || (speed < 0 && angle <= 0))
     {
         set_irq_callback(2, apply_bg_scroll_shadows);

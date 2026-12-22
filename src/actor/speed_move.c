@@ -75,8 +75,7 @@ void start_move_to_part_target(struct Actor *obj)
    counter and moves to timer_then_anim5. */
 void wait_timer_then_move(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         effect_spawn_at(0x21A6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 8;
@@ -133,9 +132,9 @@ void spawn_slot_sprite(struct Actor *obj)
         shooter->body.dy = timerStart;
         obj->state = handle_group_mode;
         shooter->body.targetX = obj->owner->part->homeX + 0x800;
-        shooter->body.dx = shot->posX / 0x100;
+        shooter->body.u.dx = shot->posX / 0x100;
         shooter->body.dh = shot->posZ / 0x100;
-        dx = (shooter->body.dx << 8) - shooter->body.targetX;
+        dx = (shooter->body.u.dx << 8) - shooter->body.targetX;
         speed = dx / 0x166;
         half = speed / 2;
         ratio = 0x4000 / (half * half);
@@ -198,14 +197,14 @@ void move_by_velocity(struct Actor *obj)
     s32 peakH;
 
     obj->dy--;
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-    fromMid = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+    fromMid = obj->timer - obj->paramA0 / 2;
     fromMidSq = fromMid * fromMid;
     drop = obj->paramA8 * fromMidSq;
     peakH = (obj->dh << 8) + 0x4000;
     obj->posZ = drop + peakH;
     obj->timer++;
-    if ((s16)obj->timer >= obj->paramA0)
+    if (obj->timer >= obj->paramA0)
     {
         sprite_set_action(obj, 0, 0x40AA, 0);
         obj->param9C = 2;
@@ -245,8 +244,7 @@ void accelerate_height(struct Actor *obj)
  * and goes back to state 0. */
 void wait_timer_then_place(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         effect_spawn_at(0x21E9, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 8;
@@ -333,7 +331,7 @@ void spawn_child_and_place(struct Actor *obj)
         sprite_set_action(obj->child, 2, 0, 0);
         effect_spawn_at(0x21F2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = count_dx_and_notify;
-        obj->dx = zero;
+        obj->u.dx = zero;
     }
 }
 
@@ -367,8 +365,7 @@ void timer_spawn_grandchild(struct Actor *obj)
 {
     struct Actor *rider;
 
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0x40B7, 0);
         sprite_set_action(obj->child, 5, 0, 0);
@@ -491,8 +488,7 @@ void anim_track_slot(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
+        if (--obj->timer <= 0)
         {
             partner = &gWorld->slots[0]->body;
             sprite_entry_update(partner->sprite);
@@ -503,10 +499,10 @@ void anim_track_slot(struct Actor *obj)
             partner->state = move_by_speed_xy;
             partner->targetX = partner->part->homeX;
             partner->targetY = partner->part->homeY;
-            partner->dx = partner->posX / 0x100;
+            partner->u.dx = partner->posX / 0x100;
             partner->dy = partner->posY / 0x100;
             partner->dh = partner->posZ / 0x100;
-            partnerDistX = partner->targetX - (partner->dx << 8);
+            partnerDistX = partner->targetX - (partner->u.dx << 8);
             partnerDistY = partner->targetY - (partner->dy << 8);
             dist = MATH_ROUTINE(s32 (*)(s32),
                                 iwram_sqrt)(partnerDistX * partnerDistX + partnerDistY * partnerDistY);
@@ -528,10 +524,10 @@ void anim_track_slot(struct Actor *obj)
             sprite_set_action(obj->child, 7, 0, 0);
             obj->targetX = obj->part->homeX;
             obj->targetY = obj->part->homeY;
-            obj->dx = obj->posX / 0x100;
+            obj->u.dx = obj->posX / 0x100;
             obj->dy = obj->posY / 0x100;
             obj->dh = obj->posZ / 0x100;
-            distX = obj->targetX - (obj->dx << 8);
+            distX = obj->targetX - (obj->u.dx << 8);
             distY = obj->targetY - (obj->dy << 8);
             dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(distX * distX + distY * distY);
             frames = dist / 0x180;
@@ -561,14 +557,14 @@ void move_by_speed_xy(struct Actor *obj)
     s32 arc;
     s32 peakH;
 
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMiddle = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    fromMiddle = obj->timer - obj->paramA0 / 2;
     arc = fromMiddle * fromMiddle * obj->param9C;
     peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = arc + peakH;
     obj->timer++;
-    if ((s16)obj->timer >= obj->paramA0 / 2)
+    if (obj->timer >= obj->paramA0 / 2)
     {
         if (obj->posZ <= 0)
         {
@@ -590,14 +586,14 @@ void move_by_speed_then_land(struct Actor *obj)
     s32 peakH;
     s32 groundH;
 
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromMiddle = (s16)obj->timer - obj->paramA0 / 2;
+    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    fromMiddle = obj->timer - obj->paramA0 / 2;
     h = fromMiddle * fromMiddle * obj->param9C;
     peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = h + peakH;
     obj->timer++;
-    if ((s16)obj->timer >= obj->paramA0 / 2)
+    if (obj->timer >= obj->paramA0 / 2)
     {
         if (obj->posZ <= 0)
         {
@@ -723,8 +719,7 @@ done:;
  * scroll_obj_out_and_free, which scrolls it off screen and frees it. */
 void timer_then_step_2b35(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer <= 0)
+    if (--obj->timer <= 0)
     {
         obj->state = scroll_obj_out_and_free;
     }
@@ -746,12 +741,12 @@ void timer_30_when_idle(struct Actor *obj)
  * and its child, stops song 0x6C and hands over to place_and_move_fixed. */
 void count_dx_and_notify(struct Actor *obj)
 {
-    obj->dx++;
-    if (obj->dx == 0x46)
+    obj->u.dx++;
+    if (obj->u.dx == 0x46)
     {
         set_slot_value(0xA7, -1);
     }
-    if (obj->dx == 0x14)
+    if (obj->u.dx == 0x14)
     {
         set_slot_value(0x6C, -1);
     }
@@ -805,8 +800,7 @@ void timer_then_anim5(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
+        if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 5, 0x40B4, 0);
             sprite_set_action(obj->child, 5, 0, 0);
@@ -915,7 +909,7 @@ void begin_fx_wait(struct Actor *obj)
         sprite_set_action(obj, 0x13, 0, 0);
         effect_spawn_at(0x2222, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = advance_offset_then_notify;
-        obj->dx = index;
+        obj->u.dx = index;
     }
 }
 
@@ -924,8 +918,8 @@ void begin_fx_wait(struct Actor *obj)
    on to pose_action15_then_exit. */
 void advance_offset_then_notify(struct Actor *obj)
 {
-    obj->dx++;
-    if (obj->dx == 0x37)
+    obj->u.dx++;
+    if (obj->u.dx == 0x37)
     {
         set_slot_value(0x9D, -1);
     }

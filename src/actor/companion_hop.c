@@ -167,7 +167,7 @@ void child_jump_to_pose(struct Actor *body)
         gravity = 0x400;
         break;
     }
-    body->dhStep = jump_velocity(&body->dx, &body->dy, &body->dh, body->targetX - body->baseX,
+    body->dhStep = jump_velocity(&body->u.dx, &body->dy, &body->dh, body->targetX - body->baseX,
                                  body->targetY - body->baseY, body->targetZ - body->baseZ, riseHeight,
                                  gravity, 0x100, NULL);
     body->state = apply_velocity_step;
@@ -180,7 +180,7 @@ void child_jump_to_pose(struct Actor *body)
 void apply_velocity_step(struct Actor *body)
 {
     body->dh += body->dhStep;
-    body->posX += body->dx;
+    body->posX += body->u.dx;
     body->posY += body->dy;
     body->posZ += body->dh;
     if (body->param9C < 0)
@@ -217,7 +217,7 @@ u32 try_lookup_slot(struct Actor *body, struct Actor *arg)
     if (found == 0)
     {
         body->state = move_and_remove_offscreen;
-        body->dx = body->dx / 2;
+        body->u.dx = body->u.dx / 2;
         body->dy = found;
         body->dh = found;
         obj_list_remove(body);
@@ -278,7 +278,7 @@ void move_and_remove_offscreen(struct Actor *body)
 {
     s32 screen[3];
 
-    body->posX = body->baseX + body->dx;
+    body->posX = body->baseX + body->u.dx;
     body->posZ = body->baseZ + body->dh;
     body->dh -= 0x5E;
     screen[0] = body->posX / 0x100;

@@ -183,9 +183,7 @@ void popup_rise_step(struct TaskNode *task)
     node->y += (s16)node->vy;
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
     gWorld->flags0B.bits.bit1 = 1;
-    life = node->life - 1;
-    node->life = life;
-    if ((u16)life == 0)
+    if (--node->life == 0)
     {
         node->life = 0x18;
         task->fn = popup_fade_step;
@@ -266,7 +264,6 @@ struct TaskNode *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
 void popup_rise_step_b(struct TaskNode *task)
 {
     struct PopupNode *node = task->data;
-    s32 framesLeft;
 
     node->vx = (node->vx * 0xFA) / 0x100;
     node->vy += 0x3D;
@@ -274,9 +271,7 @@ void popup_rise_step_b(struct TaskNode *task)
     node->y += (s16)node->vy;
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
     gWorld->flags0B.bits.bit1 = 1;
-    framesLeft = node->life - 1;
-    node->life = framesLeft;
-    if ((u16)framesLeft == 0)
+    if (--node->life == 0)
     {
         node->life = 0x18;
         task->fn = popup_fade_step_b;
@@ -2159,10 +2154,7 @@ void task_anim_countdown(struct TaskNode *task)
     }
 
     {
-        s32 framesLeft = data->count - 1;
-
-        data->count = framesLeft;
-        if ((u16)framesLeft == 0)
+        if (--data->count == 0)
         {
             data->count = 0x14;
             task->fn = task_slide_step;
@@ -2182,10 +2174,7 @@ void task_draw_step_a(struct TaskNode *task)
         gWorld->flags0B.bits.bit1 = 1;
     }
     {
-        s32 framesLeft = data->count - 1;
-
-        data->count = framesLeft;
-        if ((u16)framesLeft == 0)
+        if (--data->count == 0)
         {
             data->count = 0xE;
             task->fn = popup_rise_step_b;
@@ -2206,10 +2195,7 @@ void task_draw_step_b(struct TaskNode *task)
         gWorld->flags0B.bits.bit1 = 1;
     }
     {
-        s32 framesLeft = data->count - 1;
-
-        data->count = framesLeft;
-        if ((u16)framesLeft == 0)
+        if (--data->count == 0)
         {
             data->count = 0xE;
             task->fn = popup_rise_step;

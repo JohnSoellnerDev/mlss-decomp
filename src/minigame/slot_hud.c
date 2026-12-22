@@ -445,12 +445,10 @@ void obj_phase_count_b(struct SlideHud *obj)
         {
             struct HudSprite *counter = obj->counter3C;
 
-            counter->unk70++;
-            if (counter->unk70 > 0x3B)
+            if (++counter->unk70 > 0x3B)
             {
                 counter->unk70 = 0;
-                counter->unk6C--;
-                if (counter->unk6C < 0)
+                if (--counter->unk6C < 0)
                     counter->unk6C = 0;
             }
             if ((u8)counter->unk74 != 0)
@@ -952,12 +950,10 @@ void obj_init_counters(struct HudSprite *obj)
  * and it is redrawn while its draw flag is set. */
 void obj_frame_timer_step(struct HudSprite *counter)
 {
-    counter->unk70++;
-    if (counter->unk70 > 0x3B)
+    if (++counter->unk70 > 0x3B)
     {
         counter->unk70 = 0;
-        counter->unk6C--;
-        if (counter->unk6C < 0)
+        if (--counter->unk6C < 0)
         {
             counter->unk6C = 0;
         }

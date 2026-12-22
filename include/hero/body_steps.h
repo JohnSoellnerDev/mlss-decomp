@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/hero_work.h"
 
 /* Step length within x and progress at least x (x clamped to 0..0x7FFF). */
 static inline u32 step_reached(struct Actor *a, s32 x)
@@ -15,7 +14,7 @@ static inline u32 step_reached(struct Actor *a, s32 x)
         x = 0;
     if (x > 0x7FFF)
         x = 0x7FFF;
-    if (HERO_WORK(a)->step <= x)
+    if (a->timer <= x)
     {
         t = a->progress;
         r = 1;
@@ -45,7 +44,7 @@ static inline u32 step_in_window(struct Actor *a, s32 lo, s32 hi)
         lo = hi;
     if (a->progress >= lo)
     {
-        t = HERO_WORK(a)->step;
+        t = a->timer;
         r = 1;
         if (t <= hi)
             goto done;

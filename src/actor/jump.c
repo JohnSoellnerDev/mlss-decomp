@@ -172,9 +172,9 @@ void actor_aim_and_count(struct Actor *obj)
             goalX = obj->owner->part->homeX;
             goalY = obj->owner->part->homeY;
             /* start point, whole pixels */
-            obj->dx = obj->baseX / 0x100;
+            obj->u.dx = obj->baseX / 0x100;
             obj->dy = obj->baseY / 0x100;
-            distX = goalX - (obj->dx << 8);
+            distX = goalX - (obj->u.dx << 8);
             distY = goalY - (obj->dy << 8);
             ((s32 (*)(s32))gMathRoutines)(distX * distX + distY * distY); /* result unused */
             /* height = (t - 20)^2 * -curve + peak: 0 at both ends of the 40 frames */
@@ -227,10 +227,10 @@ void actor_jump_to_target_a(struct Actor *obj)
             s32 landY = ((mt19937_next() & 0x3F) + 0x50) << 8;
 
             /* start point, whole pixels */
-            obj->dx = obj->baseX / 0x100;
+            obj->u.dx = obj->baseX / 0x100;
             obj->dy = obj->baseY / 0x100;
             obj->dh = obj->baseZ / 0x100;
-            distX = distX - (obj->dx << 8);
+            distX = distX - (obj->u.dx << 8);
             distY = landY - (obj->dy << 8);
         }
         ((s32 (*)(s32))gMathRoutines)(distX * distX + distY * distY); /* result unused */
@@ -277,10 +277,10 @@ void actor_jump_to_target_b(struct Actor *obj)
         goalX = obj->owner->part->homeX + 0x1C00;
         goalY = obj->owner->part->homeY;
         /* start point, whole pixels */
-        obj->dx = obj->baseX / 0x100;
+        obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
         obj->dh = obj->baseZ / 0x100;
-        distX = goalX - (obj->dx << 8);
+        distX = goalX - (obj->u.dx << 8);
         distY = goalY - (obj->dy << 8);
         ((s32 (*)(s32))gMathRoutines)(distX * distX + distY * distY); /* result unused */
         /* height = (t - 20)^2 * -curve + peak: 0 at both ends of the 40 frames */
@@ -315,12 +315,12 @@ void obj_jump_arc(struct Actor *obj)
         s32 arcX;
         s32 arcY;
 
-        arcX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
+        arcX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
         obj->posX = arcX;
-        arcY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
+        arcY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
         obj->posY = arcY;
         {
-            s32 fromPeak = (s16)obj->timer - obj->paramA0 / 2;
+            s32 fromPeak = obj->timer - obj->paramA0 / 2;
 
             obj->posZ = (fromPeak * fromPeak) * obj->param9C + (obj->targetZ << 8) + (obj->dh << 8);
         }
@@ -328,7 +328,7 @@ void obj_jump_arc(struct Actor *obj)
         child->posY = obj->posY;
         child->posZ = obj->posZ;
         obj->timer++;
-        if ((s16)obj->timer == obj->paramA0 / 2)
+        if (obj->timer == obj->paramA0 / 2)
         {
             register u32 variant asm("r2");
 
@@ -339,7 +339,7 @@ void obj_jump_arc(struct Actor *obj)
             sprite_set_action(obj, 6, variant, 0);
             obj->sprite->flags.bits.mode = 1;
         }
-        if ((s16)obj->timer > obj->paramA0)
+        if (obj->timer > obj->paramA0)
         {
             if (obj->targetY == 1)
                 sprite_set_action(obj, 4, 0x2000, 0);
@@ -373,17 +373,16 @@ void obj_jump_arc_land(struct Actor *obj)
     }
     else
     {
-        arcX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
+        arcX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
         obj->posX = arcX;
-        obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-        obj->posZ =
-            ((s16)obj->timer - obj->paramA0 / 2) * ((s16)obj->timer - obj->paramA0 / 2) * obj->param9C +
-            (obj->targetZ << 8) + (obj->dh << 8);
+        obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+        obj->posZ = (obj->timer - obj->paramA0 / 2) * (obj->timer - obj->paramA0 / 2) * obj->param9C +
+                    (obj->targetZ << 8) + (obj->dh << 8);
         child->posX = arcX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
         obj->timer++;
-        if ((s16)obj->timer == obj->paramA0 / 2)
+        if (obj->timer == obj->paramA0 / 2)
         {
             register u32 variant asm("r2");
 
@@ -394,7 +393,7 @@ void obj_jump_arc_land(struct Actor *obj)
             sprite_set_action(obj, 6, variant, 0);
             obj->sprite->flags.bits.mode = 1;
         }
-        if ((s16)obj->timer > obj->paramA0 / 2 && obj->posZ < obj->owner->part->homeZ + 0x1800)
+        if (obj->timer > obj->paramA0 / 2 && obj->posZ < obj->owner->part->homeZ + 0x1800)
         {
             register u32 variant asm("r2");
 
@@ -419,7 +418,6 @@ void obj_jump_arc_land(struct Actor *obj)
  * halfway (never 1, which is bumped to 2). */
 void obj_jump_setup(struct Actor *obj)
 {
-    s32 timer = obj->timer;
     s32 targetX;
     s32 targetY;
     s32 spanX;
@@ -431,9 +429,7 @@ void obj_jump_setup(struct Actor *obj)
     s32 apex;
     s32 sign;
 
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         partner_link_update(obj, obj->owner, 0xFF);
         if (obj->targetY == 1)
@@ -448,9 +444,9 @@ void obj_jump_setup(struct Actor *obj)
         obj->targetZ = apex;
         targetX = obj->part->homeX;
         targetY = obj->part->homeY;
-        obj->dx = obj->baseX / 0x100;
+        obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
-        spanX = targetX - (obj->dx << 8);
+        spanX = targetX - (obj->u.dx << 8);
         spanY = targetY - (obj->dy << 8);
         dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(spanX * spanX + spanY * spanY);
         if (dist < 0)
@@ -484,16 +480,16 @@ void obj_jump_arc_fly(struct Actor *obj)
     struct Actor *child;
     struct ActorPart *part;
 
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    obj->posZ = ((s16)obj->timer - obj->paramA0 / 2) * ((s16)obj->timer - obj->paramA0 / 2) * obj->param9C +
+    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    obj->posZ = (obj->timer - obj->paramA0 / 2) * (obj->timer - obj->paramA0 / 2) * obj->param9C +
                 (obj->targetZ << 8) + (obj->dh << 8);
     obj->timer++;
     child = obj->child;
     child->posX = obj->posX;
     child->posY = obj->posY;
     child->posZ = obj->posZ;
-    if ((s16)obj->timer == obj->paramA0 / 2)
+    if (obj->timer == obj->paramA0 / 2)
     {
         register u32 animId asm("r2");
 
@@ -504,7 +500,7 @@ void obj_jump_arc_fly(struct Actor *obj)
         sprite_set_action(obj, 6, animId, 0);
         obj->sprite->flags.bits.mode = 1;
     }
-    if ((s16)obj->timer > obj->paramA0)
+    if (obj->timer > obj->paramA0)
     {
         if (obj->targetY == 1)
         {
@@ -686,11 +682,7 @@ u32 obj_init_random_steps(struct Actor *obj)
  * (kept in gEffectFollower), moves on to actor_move_countdown_next and queues sound 0xAF. */
 void obj_timer_effect_then_state(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         gEffectFollower = effect_from_table_obj(obj, 0x1810);
@@ -759,11 +751,7 @@ void obj_pose_active_move_to_owner(struct Actor *obj)
  * (a 0x800 offset to the right), switches to action 5 and hands over to the idle state. */
 void obj_timer_move_then_sprite(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->targetX = obj->owner->part->homeX + 0x800;
@@ -786,25 +774,22 @@ void obj_timer_move_then_sprite(struct Actor *obj)
    then hands over to obj_arc_descend and plays sound 0x111 (set_slot_value queues a song). */
 void obj_timer_arc_setup(struct Actor *obj)
 {
-    s32 timer = obj->timer;
     s32 spanX;
     s32 spanY;
     s32 dist;
     s32 duration;
     s32 curve;
 
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->targetX = obj->owner->part->homeX;
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->owner->part->homeZ;
-        obj->dx = obj->baseX / 0x100;
+        obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
         obj->dh = obj->baseZ / 0x100;
-        spanX = obj->targetX - (obj->dx << 8);
+        spanX = obj->targetX - (obj->u.dx << 8);
         spanY = obj->targetY - (obj->dy << 8);
         dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(spanX * spanX + spanY * spanY);
         duration = dist / obj->param9C;
@@ -834,11 +819,11 @@ void obj_timer_arc_setup(struct Actor *obj)
  * onto its part's target, stops sound 0x111 and waits in obj_index_zero_clear_state. */
 void obj_arc_descend(struct Actor *obj)
 {
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    obj->posZ = (((s16)obj->timer - obj->paramA0) * ((s16)obj->timer - obj->paramA0)) * obj->param9C;
+    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    obj->posZ = ((obj->timer - obj->paramA0) * (obj->timer - obj->paramA0)) * obj->param9C;
     obj->timer++;
-    if ((s16)obj->timer > obj->paramA0 * 2)
+    if (obj->timer > obj->paramA0 * 2)
     {
         obj_list_remove(obj);
         obj->posX = 0x100 << 8;
@@ -985,11 +970,7 @@ void obj_set_action2_then_state(struct Actor *obj)
 /* Counts obj->timer down one frame. When it runs out, obj plays action 6 and goes back to wait_for_index. */
 void obj_timer_action6_idle(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->state = wait_for_index;

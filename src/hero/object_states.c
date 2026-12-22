@@ -2,12 +2,10 @@
  * knock-backs on linked objects. */
 
 #include "global.h"
-#include "struct/hero_work.h"
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
-#include "struct/hero_span.h"
 #include "struct/sys.h"
 #include "system/ram_routines.h"
 #include "actor/owner_moves.h"
@@ -53,7 +51,7 @@ void hero_a_mode_place_finish(struct Actor *body)
             /* face by its span: mirrored unless span.a < span.b */
             sprite = body_a->sprite;
             mirror = 0;
-            span = &HERO_WORK(body_a)->span.a;
+            span = &PATH_ENDS(body_a->targetX)->from;
             if (!(span[0] < span[1]))
                 mirror = 1;
             sprite->oam.bits.flipX = mirror;
@@ -93,7 +91,7 @@ void hero_b_start_step32_then_next(struct Actor *body)
             sprite_set_action(body_a, 0, 0x2024, 0);
             body_a->sprite->flags.bits.mode = 1;
         }
-        HERO_WORK(body_b)->timing = HERO_WORK(body_b)->timing & 0xFFF;
+        SET_TIMING_RESULT(body_b, TIMING_PENDING);
         body->state = hero_b_step_window_d72e4;
     }
 }
@@ -134,7 +132,7 @@ void hero_b_step_window_d72e4(struct Actor *body)
     /* The marks before the end of the step only count while no timer mode is set. */
     do
     {
-        if ((HERO_WORK(b)->timing >> 12) != 0)
+        if (TIMING_RESULT(b) != TIMING_PENDING)
             break;
 
         if (step_reached(b, lead14))
@@ -162,18 +160,18 @@ void hero_b_step_window_d72e4(struct Actor *body)
                         body_speed_100(a, b, partner);
                     display_flush();
                 }
-                HERO_WORK(b)->timing = (HERO_WORK(b)->timing & 0xFFF) | 0x2000;
+                SET_TIMING_RESULT(b, TIMING_HIT);
             }
         }
     } while (0);
 
-    if ((HERO_WORK(b)->timing >> 12) != 0)
+    if (TIMING_RESULT(b) != TIMING_PENDING)
         goto finish;
 
     if (step_reached(b, full))
     {
         world_mode_set_bit4();
-        HERO_WORK(b)->timing = (HERO_WORK(b)->timing & 0xFFF) | 0x1000;
+        SET_TIMING_RESULT(b, TIMING_MISSED);
         if (gWorld->flagsC.bits.bit3)
             body_speed_100(a, b, partner);
         else
@@ -196,7 +194,7 @@ void hero_b_step_window_d72e4(struct Actor *body)
     if (world_mode_bit3())
         goto finish;
 
-    HERO_WORK(b)->timing = (HERO_WORK(b)->timing & 0xFFF) | 0x1000;
+    SET_TIMING_RESULT(b, TIMING_MISSED);
     if (gWorld->flagsC.bits.bit3)
         body_speed_100(a, b, partner);
     else
@@ -206,10 +204,10 @@ void hero_b_step_window_d72e4(struct Actor *body)
     body_set_pose(6, a, 0x2E, -8);
 
 finish:
-    tmode = HERO_WORK(b)->timing >> 12;
-    if (tmode != 0 && step_in_window(b, lead12, full) && tmode > 1)
+    tmode = TIMING_RESULT(b);
+    if (tmode != TIMING_PENDING && step_in_window(b, lead12, full) && tmode > TIMING_MISSED)
     {
-        HERO_WORK(b)->timing &= 0xFFF;
+        SET_TIMING_RESULT(b, TIMING_PENDING);
         fn = hero_pair_spawn_fx_anim_next;
         body->state = fn;
         fn(body);
@@ -375,7 +373,7 @@ void hero_pair_active_place_a_finish(struct Actor *body)
 
                 sprite = body_a->sprite;
                 mirror = 0;
-                span = &HERO_WORK(body_a)->span.a;
+                span = &PATH_ENDS(body_a->targetX)->from;
                 if (span[0] >= span[1])
                     mirror = 1;
                 sprite->oam.bits.flipX = mirror;
@@ -406,7 +404,7 @@ void hero_pair_active_place_a_finish(struct Actor *body)
 
                 sprite = body_b->sprite;
                 mirror = 0;
-                span = &HERO_WORK(body_b)->span.a;
+                span = &PATH_ENDS(body_b->targetX)->from;
                 if (span[0] >= span[1])
                     mirror = 1;
                 sprite->oam.bits.flipX = mirror;
@@ -512,7 +510,7 @@ void hero_b_active_partner_anim_place(struct Actor *body)
             place_targets(body_b, x, y, 0, -1);
             set_motion_start(body_b, 0x300);
         }
-        HERO_WORK(body_b)->timing = HERO_WORK(body_b)->timing & 0xFFF;
+        SET_TIMING_RESULT(body_b, TIMING_PENDING);
         body->state = hero_b_step_d8164;
     }
 }
@@ -550,7 +548,7 @@ void hero_b_step_d8164(struct Actor *body)
         heroB->flags.bits.absTarget = 0;
     }
 
-    if ((HERO_WORK(heroB)->timing >> 12) != 0)
+    if (TIMING_RESULT(heroB) != TIMING_PENDING)
         goto after_zero;
 
     if (step_reached(heroB, lead))
@@ -578,17 +576,17 @@ void hero_b_step_d8164(struct Actor *body)
                     body_speed_100(heroA, heroB, partner);
                 display_flush();
             }
-            HERO_WORK(heroB)->timing = (HERO_WORK(heroB)->timing & 0xFFF) | 0x2000;
+            SET_TIMING_RESULT(heroB, TIMING_HIT);
         }
     }
 
-    if ((HERO_WORK(heroB)->timing >> 12) != 0)
+    if (TIMING_RESULT(heroB) != TIMING_PENDING)
         goto after_zero;
 
     if (step_reached(heroB, stepEnd))
     {
         world_mode_set_bit5();
-        HERO_WORK(heroB)->timing = (HERO_WORK(heroB)->timing & 0xFFF) | 0x1000;
+        SET_TIMING_RESULT(heroB, TIMING_MISSED);
         if (gWorld->flagsC.bits.bit3)
             body_speed_100(heroA, heroB, partner);
         else
@@ -608,7 +606,7 @@ void hero_b_step_d8164(struct Actor *body)
     if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
 
-    HERO_WORK(heroB)->timing = (HERO_WORK(heroB)->timing & 0xFFF) | 0x1000;
+    SET_TIMING_RESULT(heroB, TIMING_MISSED);
     if (gWorld->flagsC.bits.bit3)
         body_speed_100(heroA, heroB, partner);
     else
@@ -619,10 +617,11 @@ void hero_b_step_d8164(struct Actor *body)
 
 after_zero:
     {
-        s32 timerMode = HERO_WORK(heroB)->timing >> 12;
-        if (timerMode != 0 && step_in_window(heroB, stepStart, stepEnd) && timerMode > 1)
+        s32 timerMode = TIMING_RESULT(heroB);
+        if (timerMode != TIMING_PENDING && step_in_window(heroB, stepStart, stepEnd) &&
+            timerMode > TIMING_MISSED)
         {
-            HERO_WORK(heroB)->timing &= 0xFFF;
+            SET_TIMING_RESULT(heroB, TIMING_PENDING);
             nextState = hero_b_unlink_a;
             body->state = nextState;
             nextState(body);

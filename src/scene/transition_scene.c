@@ -1760,8 +1760,7 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileObj *ground, u16 gravity, 
             obj->slot3C.sprite->priority.bits.prio0 = obj_get_sprite(obj)->priority.bits.prio0 - 1;
             break;
         case DROP_STATE_FALL:
-            obj->slot34.pair.unk36--;
-            if ((s16)obj->slot34.pair.unk36 > 0)
+            if ((s16)--obj->slot34.pair.unk36 > 0)
                 break;
             obj_set_sprite_kind(obj, 0x1A);
             obj->speedX += obj->unk1C;
@@ -1786,8 +1785,7 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileObj *ground, u16 gravity, 
             }
             break;
         case DROP_STATE_LANDED:
-            obj->slot34.pair.unk36--;
-            if ((s16)obj->slot34.pair.unk36 > 0)
+            if ((s16)--obj->slot34.pair.unk36 > 0)
                 break;
             obj->slot40.sprite->flags.bits.refresh = 1;
             obj->state = DROP_STATE_DONE;
@@ -1913,7 +1911,6 @@ enum FallState
 u32 obj_cmd_follow_b(struct TransObj *obj, struct TileObj *groundCoord, u16 gravity, u32 unused, u8 mode)
 {
     const struct MotionClass *motion;
-    s32 timer;
     s32 distX;
     s32 groundY;
     s32 accel;
@@ -1954,10 +1951,7 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileObj *groundCoord, u16 grav
             }
             break;
         case FALL_SHAKING:
-            timer = obj->slot34.pair.unk36;
-            timer--;
-            obj->slot34.pair.unk36 = timer;
-            if ((s16)timer > 0)
+            if ((s16)--obj->slot34.pair.unk36 > 0)
                 break;
             obj_set_sprite_kind(obj, 0x1A);
             obj->speedX += obj->unk1C;
@@ -1976,10 +1970,7 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileObj *groundCoord, u16 grav
             }
             break;
         case FALL_LANDED:
-            timer = obj->slot34.pair.unk36;
-            timer--;
-            obj->slot34.pair.unk36 = timer;
-            if ((s16)timer > 0)
+            if ((s16)--obj->slot34.pair.unk36 > 0)
                 break;
             obj->slot40.sprite->flags.bits.refresh = 1;
             obj->state = FALL_DONE;
@@ -3363,8 +3354,7 @@ s32 obj_anim_e620(struct Anim *banner)
         }
         return BANNER_BUSY;
     case 1:
-        banner->unk00++;
-        if ((s16)banner->unk00 > 59)
+        if ((s16)++banner->unk00 > 59)
         {
             banner->unk00 = 0;
             banner->state36 = 2;

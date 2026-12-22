@@ -30,10 +30,10 @@
    obj_drop_clamp_to_limit. */
 void obj_drop_land_stop(struct Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 0x100;
+    obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0)
@@ -51,10 +51,10 @@ void obj_drop_land_stop(struct Actor *obj)
  * its arrival action. */
 void obj_drop_clamp_to_limit(struct Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 0x100;
+    obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->posZ <= obj->ground)
@@ -121,7 +121,7 @@ void obj_timed_spawn_child(struct Actor *obj)
     struct Actor *child;
     u16 timer;
 
-    register s16 *dxp asm("r3") = &obj->dx;
+    register s16 *dxp asm("r3") = &obj->u.dx;
     s16 *dyp = &obj->dy;
     u16 *dhp = &obj->dh;
 
@@ -130,7 +130,7 @@ void obj_timed_spawn_child(struct Actor *obj)
     obj->posY = obj->baseY + *dyp;
     obj->posZ = obj->baseZ + (s16)*dhp;
     timer = obj->timer;
-    if ((s16)obj->timer > 0)
+    if (obj->timer > 0)
     {
         obj->timer = timer - 1;
         return;
@@ -170,7 +170,7 @@ void obj_timed_spawn_child(struct Actor *obj)
  * it stops sound 0x117 and is released. */
 void obj_timed_bounce_or_finish(struct Actor *obj)
 {
-    s16 *dx = &obj->dx;
+    s16 *dx = &obj->u.dx;
     s16 *dy = &obj->dy;
     register s16 *dh asm("r6") = &obj->dh;
 
@@ -178,7 +178,7 @@ void obj_timed_bounce_or_finish(struct Actor *obj)
     obj->posX = obj->baseX + *dx;
     obj->posY = obj->baseY + *dy;
     obj->posZ = obj->baseZ + *dh;
-    if ((s16)obj->timer > 0)
+    if (obj->timer > 0)
     {
         obj->timer = obj->timer - 1;
         if (obj->timer == 0)
@@ -222,12 +222,12 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     struct Actor *child;
     s32 scaled;
 
-    scaled = obj->dx * 253;
+    scaled = obj->u.dx * 253;
     if (scaled < 0)
     {
         scaled += 0xFF;
     }
-    obj->dx = scaled >> 8;
+    obj->u.dx = scaled >> 8;
     scaled = obj->dy * 253;
     if (scaled < 0)
     {
@@ -235,7 +235,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     }
     obj->dy = scaled >> 8;
     obj->dh = obj->dh + obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh > 0)
@@ -275,7 +275,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
  * action 0 and arrives (on_arrive). */
 void obj_settle_step_land_slot69(struct Actor *obj)
 {
-    s32 scaledX = obj->dx * 253;
+    s32 scaledX = obj->u.dx * 253;
     s32 scaledY;
     s32 height;
 
@@ -283,7 +283,7 @@ void obj_settle_step_land_slot69(struct Actor *obj)
     {
         scaledX += 0xFF;
     }
-    obj->dx = scaledX >> 8;
+    obj->u.dx = scaledX >> 8;
     scaledY = obj->dy * 253;
     if (scaledY < 0)
     {
@@ -291,7 +291,7 @@ void obj_settle_step_land_slot69(struct Actor *obj)
     }
     obj->dy = scaledY >> 8;
     obj->dh = obj->dh + obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
@@ -315,7 +315,7 @@ void obj_settle_step_land_slot69(struct Actor *obj)
    has come down to the ground height, it lands there, stops sound 0x117 and releases itself. */
 void obj_fall_spawn_fx_then_finish(struct Actor *obj)
 {
-    s16 *dx = &obj->dx;
+    s16 *dx = &obj->u.dx;
     s32 zero = 0;
     s16 *dy = &obj->dy;
     register s16 *dh asm("r4") = &obj->dh;
@@ -326,7 +326,7 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
     obj->posX = obj->baseX + *dx;
     obj->posY = obj->baseY + *dy;
     obj->posZ = obj->baseZ + *dh;
-    if ((s16)obj->timer > 0)
+    if (obj->timer > 0)
     {
         obj->timer = obj->timer - 1;
     }
@@ -375,14 +375,14 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
     void *ghost;
     struct TaskNode *task;
 
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh = obj->dh - 0x5E;
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posZ / 0x100;
     offset_three_words_camera(&screenX, &screenY, &screenH, 0);
-    if ((s16)obj->timer > 0)
+    if (obj->timer > 0)
     {
         obj->timer = obj->timer - 1;
     }
@@ -450,7 +450,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(x * x + y * y);
     child->targetX = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(x << 14, dist);
     child->targetY = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(y << 14, dist);
-    child->dx = 0x200;
+    child->u.dx = 0x200;
     child->drawGroup = 0xFF;
     child->owner = owner;
     child->flags78.bits.kind = 2;
@@ -469,7 +469,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
  */
 void obj_child_trail_update(struct Actor *obj)
 {
-    s16 *dx = &obj->dx;
+    s16 *dx = &obj->u.dx;
     struct Actor *child;
     struct SpriteNode *node;
     struct SpriteNode *tail;
@@ -500,7 +500,7 @@ void obj_child_trail_update(struct Actor *obj)
     screenY = obj->posY / 0x100;
     screenH = obj->posZ / 0x100;
     offset_three_words_camera(&screenX, &screenY, &screenH, 0);
-    if ((s16)child->timer <= 15 && screenX > 0)
+    if (child->timer <= 15 && screenX > 0)
     {
         left = &child->paramA8;
         if (*left != 0)
@@ -534,10 +534,7 @@ void obj_child_trail_update(struct Actor *obj)
  * clears unk4. */
 void fx_task_tick_release(struct TaskNode *task)
 {
-    s32 count = task->timer + 1;
-
-    task->timer = count;
-    if ((s16)count > 9)
+    if ((s16)++task->timer > 9)
     {
         release_obj_131c(task->obj);
         task->fn = NULL;
@@ -553,7 +550,7 @@ u32 obj_slot_found_recoil(struct Actor *obj, u32 slot)
 
     if (found == 0)
     {
-        obj->dx = -obj->dx / 2;
+        obj->u.dx = -obj->u.dx / 2;
         obj->dy = found;
         obj->dh = found;
         obj->state = obj_fall_spawn_fx_offscreen;
@@ -574,7 +571,7 @@ void obj_begin_fall_to_owner(struct Actor *obj)
     s32 offH = -8;
 
     *ground = targetH;
-    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, ownerPart->homeX - obj->baseX,
+    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, ownerPart->homeX - obj->baseX,
                                 ownerPart->homeY - (obj->baseY + offY), targetH - (obj->baseZ + offH), 0x4800,
                                 obj->param9C, 0x100, NULL);
     obj->state = obj_fall_spawn_fx_then_finish;
@@ -593,7 +590,7 @@ void obj_begin_fall_to_owner_alt(struct Actor *obj)
 
     *ground = targetH;
     /* ground + 0x18 is obj->dy: the arc's Y velocity is reached through the ground pointer */
-    obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->homeX - obj->baseX,
+    obj->dhStep = jump_velocity(&obj->u.dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->homeX - obj->baseX,
                                 data->homeY - (obj->baseY + offY), targetH - (obj->baseZ + offH), 0x4800,
                                 obj->param9C, 0x100, NULL);
     obj->state = obj_timed_spawn_child;
@@ -625,7 +622,7 @@ void obj_float_offscreen_finish(struct Actor *obj)
     s32 pos[3];
     s32 coord;
 
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
     coord = obj->posX;
@@ -662,7 +659,7 @@ u32 obj_slot_found_recoil_kids(struct Actor *obj, struct Actor *slot)
 
     if (found == 0)
     {
-        obj->dx = -obj->dx / 2;
+        obj->u.dx = -obj->u.dx / 2;
         obj->dy = found;
         obj->dh = found;
         if (obj->child != NULL)
@@ -817,7 +814,7 @@ void obj_active_part_action_e_then_d43c(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
+        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
         set_slot_value(0x69, -1);
         sprite_set_action(obj, 0xE, 0, 0);
         pose_set_mode_one(obj);
@@ -877,7 +874,7 @@ void obj_active_drop_to_ground_then_cf58(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj->ground = obj->part->homeZ;
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
+        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
         sprite_set_action(obj, 0xB, 0, 0);
         pose_set_mode_one(obj);
         obj->state = obj_drop_land_stop;

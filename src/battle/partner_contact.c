@@ -154,13 +154,13 @@ l_e62a:
     if (((flags >> 8) & 0xF) == 1)
     {
         target->timer = 5;
-        target->dx = 0x166;
+        target->u.dx = 0x166;
         target->dh = 0xFE9A;
     }
     else
     {
         target->timer = 2;
-        target->dx = 0x100;
+        target->u.dx = 0x100;
         target->dh = 0xFF00;
     }
     code |= 4;
@@ -382,7 +382,7 @@ strength:
 l_e9ea:
     if ((flags & 0x4000000) != 0)
     {
-        x = target->posX / 256 + (s8)target->ofsX;
+        x = target->posX / 256 + target->ofsX;
         z = target->posZ / 256 + target->ofsZ;
     }
     else

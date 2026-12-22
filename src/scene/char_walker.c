@@ -98,30 +98,21 @@ void obj_state_load_step(struct StateObj *obj)
         obj->state = vx; /* WALKER_STAND */
         break;
     case WALKER_JUMP_START:
-        timer = obj->timer;
-        timer -= 1;
-        obj->timer = timer;
-        if ((s16)timer > 0)
+        if ((s16)--obj->timer > 0)
             break;
         obj_load_record(obj->sprite, WALKER_ANIM_JUMP_AIR, 0, NULL, 0);
         obj->timer = 60;
         obj->state += 1;
         break;
     case WALKER_JUMP_AIR:
-        timer = obj->timer;
-        timer -= 1;
-        obj->timer = timer;
-        if ((s16)timer > 0)
+        if ((s16)--obj->timer > 0)
             break;
         obj_load_record(obj->sprite, WALKER_ANIM_JUMP_LAND, 0, NULL, 0);
         obj->timer = 10;
         obj->state += 1;
         break;
     case WALKER_JUMP_LAND:
-        timer = obj->timer;
-        timer -= 1;
-        obj->timer = timer;
-        if ((s16)timer > 0)
+        if ((s16)--obj->timer > 0)
             break;
         obj_load_record(obj->sprite, WALKER_ANIM_WALK, 0, NULL, 0);
         obj->state = WALKER_WALK_PAST;

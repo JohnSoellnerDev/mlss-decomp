@@ -1706,7 +1706,7 @@ void status_slots_update(struct StatusTask *owner)
             }
             else
             {
-                slot->posZ = (gSineTable[((s16)slot->timer++ * 4 + 1) & 0xFF] / 64) * 2 + 0x3000;
+                slot->posZ = (gSineTable[(slot->timer++ * 4 + 1) & 0xFF] / 64) * 2 + 0x3000;
             }
         }
         else
@@ -2594,8 +2594,7 @@ void update_voice_message(struct RasterNode *owner)
         }
         else
         {
-            owner->ticks++;
-            if (owner->ticks > 10)
+            if (++owner->ticks > 10)
             {
                 voice->textId = next_text_id();
             }
@@ -4215,7 +4214,7 @@ void set_mark_state(u32 index, u32 state)
 
     if (mark != NULL)
     {
-        if ((s16)mark->unk16 != state)
+        if (mark->unk16 != state)
         {
             mark->unk16 = state;
             dma_copy_or_queue(gWorld->tileBank + (((state * 3) << 8) + 0x1880), (void *)0x06010DE0, 0x300,
@@ -4857,10 +4856,7 @@ void bg_restore_after_sprite(struct RasterNode *obj)
  * the scroll copies gBg2VOfsShadow / gBg3VOfsShadow (the REG_BG2VOFS / REG_BG3VOFS shadows) plus the slide. */
 void bg_slide_in(struct RasterNode *obj)
 {
-    s32 offset = obj->slide + 3;
-
-    obj->slide = offset;
-    if ((s16)offset > 0x18)
+    if ((s16)(obj->slide += 3) > 0x18)
     {
         obj->slide = 0x18;
         release_slot4_pair();

@@ -167,7 +167,7 @@ void obj_begin_drop_to_base(struct Actor *obj)
         set_slot_value(0xD9, -1);
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
-        if ((s16)obj->timer == 0)
+        if (obj->timer == 0)
             obj->targetZ = obj->baseZ - 0x5000;
         else
             obj->targetZ = obj->baseZ - 0x6000;
@@ -226,7 +226,7 @@ void obj_wait_action7(struct Actor *obj)
  * set. An index-0 object then takes action 3, its pose gets mode 0x10 and it moves to its owner. */
 void obj_count_timer_then_move(struct Actor *obj)
 {
-    if (obj->timer <= 0x3FFF)
+    if ((u16)obj->timer <= 0x3FFF)
     {
         if (obj->owner->baseZ > 0)
         {
@@ -324,8 +324,7 @@ void obj_action3_wait_pose(struct Actor *obj)
    for the other variant (param9C). */
 void obj_tick_counter_place(struct Actor *obj)
 {
-    obj->paramA0++;
-    if (obj->paramA0 >= obj->paramA4)
+    if (++obj->paramA0 >= obj->paramA4)
     {
         obj->paramA0 = 0;
         if (obj->param9C == 0)
@@ -487,13 +486,8 @@ s32 step_wait_mode0_ready(struct Actor *obj)
    action 7 and waits for the index to reach zero (wait_for_index). */
 void obj_timer_down_idle7(struct Actor *obj)
 {
-    s32 remaining;
-
     obj_tick_counter_place(obj);
-    remaining = obj->timer;
-    remaining--;
-    obj->timer = remaining;
-    if ((s16)remaining <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = wait_for_index;
@@ -504,15 +498,10 @@ void obj_timer_down_idle7(struct Actor *obj)
    and moves the actor on to obj_begin_table_jump. */
 void obj_timer_down_action5(struct Actor *obj)
 {
-    s32 timer;
-
     obj_tick_counter_place(obj);
     if (obj->sprite->flags.bits.animDone)
     {
-        timer = obj->timer;
-        timer--;
-        obj->timer = timer;
-        if ((s16)timer <= 0)
+        if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 5, 0, 0);
             obj->state = obj_begin_table_jump;
@@ -595,25 +584,25 @@ void obj_spawn_child_sprite(struct Actor *obj)
         shot->handlers[3] = NULL;
         shot->drawGroup = 3;
         /* start point in pixels; targetX/Y become the flight vector (8.8 fixed point) */
-        shot->dx = shot->baseX / 0x100;
+        shot->u.dx = shot->baseX / 0x100;
         shot->dy = shot->baseY / 0x100;
         switch (obj->param9C)
         {
         case 0:
         case 1:
-            shot->targetX = obj->owner->part->homeX + shot->dx * -0x100;
+            shot->targetX = obj->owner->part->homeX + shot->u.dx * -0x100;
             shot->targetY = obj->owner->part->homeY + shot->dy * -0x100;
             break;
         case 2:
-            shot->targetX = shot->dx * -0x100 + 0x3000;
+            shot->targetX = shot->u.dx * -0x100 + 0x3000;
             shot->targetY = shot->dy * -0x100 + 0x3000;
             break;
         case 3:
-            shot->targetX = shot->dx * -0x100 + 0x3000;
+            shot->targetX = shot->u.dx * -0x100 + 0x3000;
             shot->targetY = 0x6800 + shot->dy * -0x100;
             break;
         default:
-            shot->targetX = shot->dx * -0x100 + 0x3000;
+            shot->targetX = shot->u.dx * -0x100 + 0x3000;
             shot->targetY = 0x9800 + shot->dy * -0x100;
             break;
         }
@@ -666,7 +655,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
         child->targetX = obj->param9C << 8;
         child->targetY = obj->paramA0 << 8;
-        child->dx = child->baseX / 0x100;
+        child->u.dx = child->baseX / 0x100;
         child->dy = child->baseY / 0x100;
         child->dh = child->baseZ / 0x100;
         dx = child->targetX - child->baseX;
@@ -746,10 +735,9 @@ void obj_update_jump_arc(struct Actor *obj)
     s32 drop;
 
     obj->sprite->rotation += 0x800;
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
-    fromPeak = (s16)obj->timer;
-    fromPeak += 6;
+    obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
+    obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
+    fromPeak = obj->timer + 6;
     fromPeak -= obj->paramA0 / 2;
     drop = fromPeak * fromPeak;
     drop = obj->param9C * drop;
@@ -757,7 +745,7 @@ void obj_update_jump_arc(struct Actor *obj)
     obj->timer++;
     if (obj->posZ <= 0x3FF)
     {
-        obj->timer |= 0xFFFF;
+        obj->timer = -1;
         obj_release(obj);
     }
 }
@@ -784,7 +772,7 @@ void obj_update_scroll_left(struct Actor *obj)
     newX = obj->posX;
     newX += -0x280;
     obj->posX = newX;
-    obj->posY = ((newX - (obj->dx << 8)) * obj->targetY) / obj->targetX + (obj->dy << 8);
+    obj->posY = ((newX - (obj->u.dx << 8)) * obj->targetY) / obj->targetX + (obj->dy << 8);
     if (newX < -0x20)
     {
         obj_release(obj);
@@ -806,14 +794,9 @@ void obj_action0_to_idle_b(struct Actor *obj)
  * (variant param9C == 0) or action 8 (variant 1) and goes on to obj_spawn_child_sprite. */
 void obj_timer_action4_or_8(struct Actor *obj)
 {
-    s32 timer;
-
     if (obj->sprite->flags.bits.animDone)
     {
-        timer = obj->timer;
-        timer--;
-        obj->timer = timer;
-        if ((s16)timer <= 0)
+        if (--obj->timer <= 0)
         {
             if ((obj->param9C & 1) == 0)
             {
@@ -1014,11 +997,7 @@ static inline void set_rebuild_flag(struct Actor *obj)
    and moves to obj_timer_action_a_idle. */
 void obj_wait_timer_sprite_notify(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer++;
-    obj->timer = timer;
-    if ((s16)timer > 15)
+    if (++obj->timer > 15)
     {
         effect_spawn_at(0xED2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0;
@@ -1063,11 +1042,7 @@ u32 obj_release_link_idle(struct Actor *obj, struct Actor *partner)
  * wait_for_index. */
 void obj_timer_action_a_idle(struct Actor *obj)
 {
-    s32 timer = obj->timer;
-
-    timer--;
-    obj->timer = timer;
-    if ((timer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = wait_for_index;
@@ -1160,11 +1135,7 @@ void obj_timer_action6_or_8(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timer = obj->timer;
-
-        timer--;
-        obj->timer = timer;
-        if ((timer << 16) < 0)
+        if (--obj->timer < 0)
         {
             if (obj->param9C == 0)
             {

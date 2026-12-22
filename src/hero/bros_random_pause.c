@@ -6,7 +6,6 @@
 #include "struct/actor.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
-#include "struct/hero_span.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_objects.h"
@@ -101,8 +100,7 @@ void hold_decay_start_jump_arc_c(struct Actor *obj)
    sets the pose result to 0x10 and starts the jump arc (hold_decay_start_jump_arc_c). */
 void hold_decay_jump_timer_arc_c(struct Actor *obj)
 {
-    obj->param9C--;
-    if (obj->param9C <= 0)
+    if (--obj->param9C <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_c(obj);
@@ -123,8 +121,7 @@ void hold_decay_start_jump_arc_d(struct Actor *obj)
 void hold_decay_jump_timer_arc_d(struct Actor *obj)
 {
     /* Counts down the crouch timer; when it runs out, sets the pose speed to 0x10 and starts the jump. */
-    obj->param9C--;
-    if (obj->param9C <= 0)
+    if (--obj->param9C <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_d(obj);
@@ -335,8 +332,7 @@ void hold_decay_start_jump_arc_e(struct Actor *obj)
  * e. */
 void hold_decay_jump_timer_arc_e(struct Actor *obj)
 {
-    obj->param9C--;
-    if (obj->param9C <= 0)
+    if (--obj->param9C <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_e(obj);
@@ -358,8 +354,7 @@ void hold_decay_start_jump_arc_f(struct Actor *obj)
  * jump (hold_decay_start_jump_arc_f). */
 void hold_decay_jump_timer_arc_f(struct Actor *obj)
 {
-    obj->param9C--;
-    if (obj->param9C <= 0)
+    if (--obj->param9C <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_f(obj);
@@ -569,8 +564,7 @@ void charge_release_start_jump_arc_c(struct Actor *obj)
    0x10 and starts the jump arc (charge_release_start_jump_arc_c). */
 void timer_start_jump_c(struct Actor *obj)
 {
-    obj->param9C--;
-    if (obj->param9C <= 0)
+    if (--obj->param9C <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         charge_release_start_jump_arc_c(obj);
@@ -592,8 +586,7 @@ void charge_release_start_jump_arc_d(struct Actor *obj)
  * the charge-release jump arc. */
 void timer_start_jump_d(struct Actor *obj)
 {
-    obj->param9C--;
-    if (obj->param9C <= 0)
+    if (--obj->param9C <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         charge_release_start_jump_arc_d(obj);

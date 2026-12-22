@@ -259,7 +259,7 @@ u32 glide_step_to_base(u8 *obj)
     if (mover->progress > 0)
     {
         remaining = mover->progress;
-        mover->posX = mover->targetX - (mover->dx * remaining) / 0x1000;
+        mover->posX = mover->targetX - (mover->u.dx * remaining) / 0x1000;
         mover->posY = mover->targetY - (mover->dy * remaining) / 0x1000;
         mover->posZ = move_obj_height(mover, remaining);
         return 0;
@@ -295,7 +295,7 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     peakH <<= 8;
     obj->targetX = x;
     obj->targetY = y;
-    obj->dx = (x - obj->posX) / 4;
+    obj->u.dx = (x - obj->posX) / 4;
     obj->dy = (y - obj->posY) / 4;
     if (peakH < z || peakH < obj->posZ)
     {

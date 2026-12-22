@@ -111,7 +111,7 @@ void slide_in_step(struct MapObj *obj)
         obj->pose->unk4 = 0x140;
         obj->pose->unk6 = 0x140;
     }
-    if ((s16)obj->part->body.timer == 0)
+    if (obj->part->body.timer == 0)
     {
         obj->pose->unk4 = 0x140;
         obj->pose->unk6 = 0x140;
@@ -222,8 +222,7 @@ void map_obj_count_down(struct MapObj *obj)
        to map_view_map_obj_setup_sprites. */
     if (obj->pose->flags & 8)
     {
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
+        if ((s16)--obj->timer <= 0)
         {
             sprite_set_action((struct Actor *)obj, 5, 0, 0);
             obj->state = map_view_map_obj_setup_sprites;
@@ -443,8 +442,7 @@ void map_obj_aim_down(struct MapObj *obj)
     {
         obj->param9C++;
     }
-    obj->wait--;
-    if (obj->wait <= 0)
+    if (--obj->wait <= 0)
     {
         obj->state = map_obj_orbit_wait;
         toX = (s16)((0 - obj->targetX) / 0x100);
@@ -554,8 +552,7 @@ void map_obj_orbit_dy_down(struct MapObj *obj)
                     obj->param9C);
     obj_set_sprite_offsets((struct Actor *)obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
-    obj->dy--;
-    if (obj->dy <= 0)
+    if (--obj->dy <= 0)
     {
         obj->dy = 0;
         obj->state = map_obj_orbit_dy_reset;
@@ -572,8 +569,7 @@ void map_obj_orbit_dy_reset(struct MapObj *obj)
                     obj->param9C);
     obj_set_sprite_offsets((struct Actor *)obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
-    obj->dy--;
-    if (obj->dy <= 0)
+    if (--obj->dy <= 0)
     {
         obj->dy = obj->wait / 0x100;
         obj->state = map_obj_slide_by_angle;
@@ -625,8 +621,7 @@ void map_obj_orbit_dh_down(struct MapObj *obj)
                     obj->param9C);
     obj_set_sprite_offsets((struct Actor *)obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
-    obj->dh--;
-    if (obj->dh <= 0)
+    if (--obj->dh <= 0)
     {
         obj->state = map_obj_orbit_dh_reset;
         obj->dh = 0;
@@ -643,8 +638,7 @@ void map_obj_orbit_dh_reset(struct MapObj *obj)
                     obj->param9C);
     obj_set_sprite_offsets((struct Actor *)obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
-    obj->dh--;
-    if (obj->dh <= 0)
+    if (--obj->dh <= 0)
     {
         obj->state = map_obj_slide_drop;
         obj->dh = 0x22;
@@ -746,8 +740,7 @@ void map_obj_orbit_dh_hold(struct MapObj *obj)
                     obj->param9C / 0x100);
     obj_set_sprite_offsets((struct Actor *)obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
-    obj->dh--;
-    if (obj->dh <= 0)
+    if (--obj->dh <= 0)
     {
         obj->dh = 0;
         obj->state = map_obj_orbit_dh_turn;
@@ -764,8 +757,7 @@ void map_obj_orbit_dh_turn(struct MapObj *obj)
                     obj->param9C / 0x100);
     obj_set_sprite_offsets((struct Actor *)obj, obj->targetX, obj->targetY, obj->targetH, 0x22);
     obj->timer = (obj->timer + 4) & 0xFF;
-    obj->dh--;
-    if (obj->dh <= 0)
+    if (--obj->dh <= 0)
     {
         if (obj->targetY <= 0x5FFF)
         {
@@ -851,11 +843,10 @@ static inline void obj_release_chain(struct Actor *obj)
    it is zero, then the chain is released; past the end point the chain is released at once. */
 void map_obj_drift_x(struct Actor *obj)
 {
-    register s16 *speed asm("r1") = &obj->dx;
+    register s16 *speed asm("r1") = &obj->u.dx;
 
     obj->targetX += *speed;
-    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy, (s16)obj->timer,
-                    obj->param9C / 0x100);
+    obj_orbit_place(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy, obj->timer, obj->param9C / 0x100);
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, obj->dy);
     obj->timer = (obj->timer + 2) & 0xFF;
     if (obj->targetX > obj->paramA0 - 0x3000)
@@ -933,7 +924,7 @@ void map_obj_place_from_offsets(struct Actor *obj)
 {
     s32 screenPos[3];
 
-    obj->posX = obj->dx * 0x100;
+    obj->posX = obj->u.dx * 0x100;
     obj->posY = obj->dy * 0x100;
     obj->posZ = obj->dh * 0x100;
     screenPos[0] = obj->posX / 0x100;
@@ -953,7 +944,7 @@ void obj_set_sprite_offsets(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs
     struct Actor *child = obj->child;
     struct Actor *grandchild = child->child;
 
-    child->dx = grandchild->dx = x / 0x100;
+    child->u.dx = grandchild->u.dx = x / 0x100;
     child->dy = grandchild->dy = y / 0x100;
     child->dh = h / 0x100 + depthOfs;
     grandchild->dh = h / 0x100 - depthOfs;
@@ -1014,8 +1005,7 @@ s32 map_obj_wait_mode0(struct Actor *obj)
 /* Counts down paramA0 one frame. When it runs out, the object goes to wait_for_index. */
 void map_obj_settle_count(struct Actor *obj)
 {
-    obj->paramA0--;
-    if (obj->paramA0 < 0)
+    if (--obj->paramA0 < 0)
     {
         obj->state = wait_for_index;
     }

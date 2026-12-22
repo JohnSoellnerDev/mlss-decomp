@@ -108,8 +108,6 @@ void spawn_pending_child(struct Actor *body)
  * and goes on to spawn_twelve_parts. */
 void timed_child_effects(struct Actor *body)
 {
-    s32 frames;
-
     if (body->paramA8 > 0)
     {
         body->paramA8--;
@@ -119,9 +117,7 @@ void timed_child_effects(struct Actor *body)
             effect_spawn_at(0x227F, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
         }
     }
-    frames = body->timer + 1;
-    body->timer = frames;
-    if ((s16)frames > 49)
+    if (++body->timer > 49)
     {
         body->timer = 0;
         if (body->child->sprite->anim != 0)
@@ -205,7 +201,7 @@ void pose_offset_place(struct Actor *body)
     body->handlers[0] = tick_timer_or_remove;
     body->flags77.bits.unk77_6 = 0;
     body->flags77.bits.unk77_5 = 0;
-    body->dx = body->param9C;
+    body->u.dx = body->param9C;
     sprite_set_action(body, 0, 0, 0);
     body->sprite->flags.bits.mode = 0;
     body->state = focus_follow_fall_step;
@@ -291,12 +287,12 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter)
     u16 hitsLeft;
 
     hitter->dh = 0;
-    hitsLeft = body->dx;
-    if (body->dx > 0)
+    hitsLeft = body->u.dx;
+    if (body->u.dx > 0)
     {
-        body->dx = hitsLeft - 1;
+        body->u.dx = hitsLeft - 1;
     }
-    if (body->dx == 0)
+    if (body->u.dx == 0)
     {
         effect_spawn_at(0x22AB, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, NULL);
         set_slot_value(0x55, -1); /* plays sound 0x55 */
@@ -400,8 +396,7 @@ void approach_heroes_step(struct Actor *body)
     }
     if (goal == 0x10000)
     {
-        body->dh++;
-        if (body->dh <= 4)
+        if (++body->dh <= 4)
         {
             body->state = countdown_then_next_state;
             body->timer = gPairCountTable[body->dh];
@@ -632,8 +627,8 @@ void spawn_child_part(struct Actor *body)
         dy = (partnerData->homeY - child->baseY) / 4;
         dz = (partnerData->homeZ - child->baseZ + 0x800) / 4;
         distance = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy + dz * dz);
-        child->dx = body->param9C;
-        jumpDX = child->dx;
+        child->u.dx = body->param9C;
+        jumpDX = child->u.dx;
         span = jumpDX + (distance << 3);
         divide = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
         child->dy = divide(-jumpDX * jumpDX + span / 2, span);
@@ -654,7 +649,7 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
 {
     struct ActorPart *data = body->part;
     struct Actor *partner = body->owner;
-    s16 *speed = &body->dx;
+    s16 *speed = &body->u.dx;
     s16 offsetX;
     s16 offsetY;
     s16 offsetZ;

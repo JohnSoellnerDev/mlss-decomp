@@ -244,9 +244,7 @@ void enemy_move_to_partner_3d(struct Room *owner, struct FieldObj *ent, void **o
             obj_set_cell_coord(ent, facing + 4, 0);
         }
         {
-            s32 left = ai->timerB - 1;
-            ai->timerB = left;
-            if ((u16)left == 0)
+            if (--ai->timerB == 0)
             {
                 start_move_to_3d(ent, partner->posX + (partner->speedX << 4),
                                  partner->posY + (partner->speedY << 4), partner->posZ + partner->zOffset,
@@ -477,7 +475,6 @@ void enemy_partner_walk_step(struct Room *owner, struct FieldObj *ent, void **ou
     s32 dir;
     u16 facing;
     u32 speed;
-    s32 timerLeft;
     u8 relative;
     s32 inBox;
 
@@ -485,9 +482,7 @@ void enemy_partner_walk_step(struct Room *owner, struct FieldObj *ent, void **ou
     {
         if (ent->sprite->flags.bits.animDone)
         {
-            timerLeft = ent->ai.waitTimer - 1;
-            ent->ai.waitTimer = timerLeft;
-            if ((timerLeft << 16) == 0)
+            if (--ent->ai.waitTimer == 0)
             {
                 ent->ai.waitTimer = (s8)((u8 *)rec)[ent->ai.index + 0x2E];
                 ent->flags.bits.state = 3;
@@ -509,9 +504,7 @@ void enemy_partner_walk_step(struct Room *owner, struct FieldObj *ent, void **ou
         }
         return;
     }
-    timerLeft = ent->ai.waitTimer - 1;
-    ent->ai.waitTimer = timerLeft;
-    if ((timerLeft << 16) == 0)
+    if (--ent->ai.waitTimer == 0)
     {
         obj_box_to_stack(box, ent, 0x22, 0);
         inBox = point_in_box(box, ent, 0x7FFF, 0);
@@ -1102,10 +1095,7 @@ void enemy_wait_sprite_timer(void *owner, struct FieldObj *ent, void **out)
 {
     if (ent->sprite->flags.bits.animDone)
     {
-        s32 framesLeft = ent->ai.waitTimer - 1;
-
-        ent->ai.waitTimer = framesLeft;
-        if ((framesLeft << 16) == 0)
+        if (--ent->ai.waitTimer == 0)
         {
             out[0] = enemy_start_partner_walk;
         }
@@ -1335,10 +1325,7 @@ void enemy_hop_fall_then_next(void *owner, struct FieldObj *ent, void **out)
         }
     }
     {
-        s32 timer = behavior->timerB - 1;
-
-        behavior->timerB = timer;
-        if ((timer << 16) == 0)
+        if (--behavior->timerB == 0)
         {
             ent->u.enemy.flags.bits.unk33E_3 = 0;
             out[0] = out[1];
@@ -3702,12 +3689,8 @@ void enemy_run_step(struct Room *owner, struct FieldObj *ent, struct StateOut *s
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     s32 step;
-    s32 frames;
-    s32 left;
 
-    frames = ent->ai.timer + 1;
-    ent->ai.timer = frames;
-    if ((u16)frames > 1)
+    if (++ent->ai.timer > 1)
     {
         ent->ai.waitTimer++;
         if (ent->ai.flags.bits.b2)
@@ -3743,9 +3726,7 @@ void enemy_run_step(struct Room *owner, struct FieldObj *ent, struct StateOut *s
         }
         ai->unk17C = 0;
     }
-    left = ent->moveTime - 1;
-    ent->moveTime = left;
-    if ((u16)left == 0)
+    if (--ent->moveTime == 0)
     {
         obj_set_sprite_link(ent, 0);
         state_out->state = state_out->unk8;
@@ -3875,12 +3856,8 @@ void enemy_run_wait(struct Room *owner, struct FieldObj *ent, struct StateOut *s
 {
     struct Ai *ai = (struct Ai *)((u8 *)ent + 0x58);
     s32 step;
-    s32 frames;
-    s32 left;
 
-    frames = ent->ai.timer + 1;
-    ent->ai.timer = frames;
-    if ((u16)frames > 1)
+    if (++ent->ai.timer > 1)
     {
         ent->ai.waitTimer++;
         if (ent->ai.flags.bits.b2)
@@ -3916,9 +3893,7 @@ void enemy_run_wait(struct Room *owner, struct FieldObj *ent, struct StateOut *s
         }
         ai->unk17C = 0;
     }
-    left = ent->moveTime - 1;
-    ent->moveTime = left;
-    if ((u16)left == 0)
+    if (--ent->moveTime == 0)
     {
         obj_set_sprite_link(ent, 1);
         ent->flags.bits.solidToBros = 1;
@@ -4183,13 +4158,10 @@ void enemy_body_step(struct Room *owner, struct FieldObj *ent, u32 *out)
 {
     u8 *ai = (u8 *)ent + 0x58;
     struct FieldObj *body = ent->u.enemy.body;
-    s32 timer;
 
     if (!ent->ai.flags.bits.b4)
     {
-        timer = ent->ai.waitTimer - 1;
-        ent->ai.waitTimer = timer;
-        if ((timer << 16) == 0)
+        if (--ent->ai.waitTimer == 0)
         {
             /* direction (unk24 bits 0-2) / 2 */
             obj_set_cell_coord(ent, MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->touch.bits.dir, 2), 0);
@@ -4269,10 +4241,7 @@ void enemy_run_return(struct Room *owner, struct FieldObj *ent, u32 *out)
         *(u16 *)(ai + 0x17C) = 0;
     }
     {
-        s32 framesLeft = ent->moveTime - 1;
-
-        ent->moveTime = framesLeft;
-        if ((framesLeft << 16) == 0)
+        if (--ent->moveTime == 0)
         {
             obj_set_sprite_link(ent, 1);
             ent->flags.bits.solidToBros = 1;
@@ -5545,13 +5514,10 @@ void enemy_fall_decay(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 void enemy_timer_expire(struct Room *owner, struct FieldObj *ent, u32 *stateOut)
 {
     struct FieldObj *body;
-    s32 frames;
 
     body = ent->u.enemy.body;
     body->spriteOfsY = 0xF0;
-    frames = body->ai.timer + 1;
-    body->ai.timer = frames;
-    if ((u16)frames > 0x3B)
+    if (++body->ai.timer > 0x3B)
     {
         obj_set_active(ent->u.enemy.body, 0);
         obj_set_sprite_link(ent->u.enemy.body, 0);

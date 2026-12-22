@@ -65,7 +65,7 @@ void obj_spawn_child_412b(struct Actor *obj)
  * 0x11B and waits in actor_announce_then_act. Both variants (paramA8) do the same. */
 void obj_wait_child_then_place(struct Actor *obj)
 {
-    if ((s16)obj->child->timer != 0)
+    if (obj->child->timer != 0)
     {
         if (obj->paramA8 == 0)
             sound_stop_song(0x81);
@@ -73,7 +73,7 @@ void obj_wait_child_then_place(struct Actor *obj)
             sound_stop_song(0x81);
         sprite_set_action(obj, 2, 0, 0);
         obj->child->posX = 0x10000;
-        obj->dx = obj->baseX / 0x100;
+        obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
         {
             u32 random = mt19937_next();
@@ -100,18 +100,15 @@ void obj_wait_child_then_place(struct Actor *obj)
  * the base and goes on with actor_timed_restart. */
 void obj_timer_wave_state(struct Actor *obj)
 {
-    s32 frame = obj->timer + 1;
-
-    obj->timer = frame;
-
+    obj->timer++;
     if (obj->paramA8 == 0)
     {
-        if ((s16)frame == 30)
+        if (obj->timer == 30)
             set_slot_value(0x63, -1);
     }
     else
     {
-        if ((s16)frame == 10)
+        if (obj->timer == 10)
             set_slot_value(0x63, -1);
     }
     if (obj->sprite->flags.bits.animDone)
@@ -250,7 +247,7 @@ void actor_wait_child_then_move(struct Actor *obj)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->child->posX = 0x10000;
-        obj->targetX = obj->dx << 8;
+        obj->targetX = obj->u.dx << 8;
         obj->targetY = obj->dy << 8;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
@@ -649,7 +646,7 @@ void actor_land_and_move(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0, 0);
-        if (obj->dx == 0)
+        if (obj->u.dx == 0)
         {
             obj->targetX = obj->owner->part->homeX + (obj->param9C << 8);
             obj->targetY = obj->owner->part->homeY;
@@ -668,7 +665,7 @@ void actor_land_and_move(struct Actor *obj)
         obj->timer = 20;
         obj->state = actor_wait_index_action4;
         /* both aim modes use the same sound */
-        if (obj->dx == 0)
+        if (obj->u.dx == 0)
             set_slot_value(0x81, -1);
         else
             set_slot_value(0x81, -1);
@@ -689,7 +686,7 @@ void actor_start_motion_wait(struct Actor *obj)
         if (loopsLeft <= 0)
         {
             sprite_set_action(obj, 5, 0, 0);
-            if (obj->dx == 0)
+            if (obj->u.dx == 0)
             {
                 obj->targetX = obj->owner->part->homeX;
                 obj->targetY = obj->owner->part->homeY;
@@ -708,10 +705,10 @@ void actor_start_motion_wait(struct Actor *obj)
             obj_list_push_default(obj);
             obj->handlers[0] = NULL;
             obj->timer = 15;
-            if (obj->dx == 0)
+            if (obj->u.dx == 0)
                 obj->handlers[2] = actor_lookup_slot_wait;
             obj->state = actor_wait_index_action6;
-            if (obj->dx == 0)
+            if (obj->u.dx == 0)
                 set_slot_value(0x81, -1);
             else
                 set_slot_value(0x81, -1);
@@ -726,7 +723,7 @@ void actor_start_motion_wait(struct Actor *obj)
  * swaps the flight sound for 0x40 (aimed) or 0xCC (fixed spot) and hits in actor_link_partners_jump. */
 void actor_wait_index_action6(struct Actor *obj)
 {
-    s16 aimMode = obj->dx;
+    s16 aimMode = obj->u.dx;
 
     if (aimMode == 0 && (obj->owner->part->flags111.byte & 4))
     {
@@ -752,7 +749,7 @@ void actor_wait_index_action6(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 2;
         obj->state = actor_link_partners_jump;
-        if (obj->dx == 0)
+        if (obj->u.dx == 0)
         {
             sound_stop_song(0x81);
             set_slot_value(0x40, -1);
@@ -774,7 +771,7 @@ void actor_link_partners_jump(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->dx == 0)
+        if (obj->u.dx == 0)
         {
             partner_link_update(obj, obj->owner, 0xFF);
         }
@@ -789,7 +786,7 @@ void actor_link_partners_jump(struct Actor *obj)
             if (heroB->part->hp != 0)
                 partner_link_update(obj, heroB, 0xFF);
         }
-        if (obj->dx == 0)
+        if (obj->u.dx == 0)
             effect_spawn_at(0x1C8A, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         else
             effect_spawn_at(0x1CB1, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
@@ -823,7 +820,7 @@ u32 actor_lookup_slot_wait(struct Actor *obj, struct Actor *partner)
 
     if (found == 0)
     {
-        if (obj->dx == 0)
+        if (obj->u.dx == 0)
             sound_stop_song(0x81);
         else
             sound_stop_song(0x81);
@@ -853,12 +850,12 @@ void actor_wait_index_action4(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        if (obj->dx == 0)
+        if (obj->u.dx == 0)
             sound_stop_song(0x81);
         else
             sound_stop_song(0x81);
         sprite_set_action(obj, 4, 0, 0);
-        if (obj->dx == 0)
+        if (obj->u.dx == 0)
             obj->timer = 4;
         else
             obj->timer = 4;
@@ -870,7 +867,7 @@ void actor_wait_index_action4(struct Actor *obj)
  * Returns 1. */
 u32 actor_set_dx1_wait_fly(struct Actor *obj)
 {
-    obj->dx = 1;
+    obj->u.dx = 1;
     obj->state = actor_wait_ready_then_fly;
     return 1;
 }
@@ -884,7 +881,7 @@ u32 actor_init_pose_wait(struct Actor *obj)
         obj->param9C = 0x48;
         obj->paramA0 = 0x200;
     }
-    obj->dx = 0;
+    obj->u.dx = 0;
     obj->state = actor_wait_ready_then_fly;
     return 1;
 }

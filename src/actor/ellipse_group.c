@@ -171,9 +171,9 @@ void orbit_parts_step(struct Actor *body)
     body->dy = gScriptA[body->paramA8] << 4;
     body->paramA8 += 2;
     if (body->dy < 0)
-        body->dx = (u8)(body->targetX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
+        body->u.dx = (u8)(body->targetX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
     else
-        body->dx = (u8)(body->targetX / 0x100) > 0xBF ? 0x1C0 : 0xC0;
+        body->u.dx = (u8)(body->targetX / 0x100) > 0xBF ? 0x1C0 : 0xC0;
     body->state = orbit_parts_sway;
 }
 
@@ -287,12 +287,12 @@ void orbit_parts_sway(struct Actor *body)
 
     if (body->dy < 0)
     {
-        if ((body->dx << 8) < body->targetX)
+        if ((body->u.dx << 8) < body->targetX)
             return;
     }
     else
     {
-        if (body->targetX < (body->dx << 8))
+        if (body->targetX < (body->u.dx << 8))
             return;
     }
 
@@ -300,9 +300,9 @@ void orbit_parts_sway(struct Actor *body)
     if (body->dy != 0)
     {
         if (body->dy > 0)
-            body->dx += 0x100;
+            body->u.dx += 0x100;
         else
-            body->dx -= 0x100;
+            body->u.dx -= 0x100;
 
         switch (gScriptA[body->paramA8 + 1])
         {
@@ -576,12 +576,12 @@ void start_script_step(struct Actor *body)
     if (body->dy < 0)
     {
         angle = body->targetX / 0x100;
-        body->dx = angle <= 0x80 ? -0x80 : 0x80;
+        body->u.dx = angle <= 0x80 ? -0x80 : 0x80;
     }
     else
     {
         signedAngle = (s8)(body->targetX / 0x100);
-        body->dx = signedAngle < 0 ? 0x180 : 0x80;
+        body->u.dx = signedAngle < 0 ? 0x180 : 0x80;
     }
     body->targetY = body->dy << 3;
     body->state = move_base_toward_target;
@@ -654,12 +654,12 @@ void move_base_toward_target(struct Actor *body)
     /* wait until the angle passes the current step's end */
     if (body->dy < 0)
     {
-        if (body->dx << 8 < body->targetX)
+        if (body->u.dx << 8 < body->targetX)
             return;
     }
     else
     {
-        if (body->targetX < body->dx << 8)
+        if (body->targetX < body->u.dx << 8)
             return;
     }
     if (body->targetZ == body->dh << 8)
@@ -668,16 +668,16 @@ void move_base_toward_target(struct Actor *body)
     }
     if (body->dy > 0)
     {
-        body->dx += 0x100;
+        body->u.dx += 0x100;
     }
     else if (body->dy < 0)
     {
-        body->dx -= 0x100;
+        body->u.dx -= 0x100;
     }
     else
     {
         sound_stop_song(0x10F);
-        body->dx = 0;
+        body->u.dx = 0;
         body->state = swing_then_draw;
     }
 }
@@ -701,8 +701,8 @@ void swing_then_draw(struct Actor *body)
     struct Sprite *sprite;
 
     /* timer is the outward speed in this phase */
-    body->dx += 0x33;
-    radius = body->targetZ + body->dx;
+    body->u.dx += 0x33;
+    radius = body->targetZ + body->u.dx;
     body->targetZ = radius;
     if (radius <= 0x4FFF)
     {

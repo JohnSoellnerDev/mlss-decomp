@@ -146,7 +146,7 @@ struct Actor
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
     s16 progress; /* how much of motionLeft one frame of motion_step covers */
     s32 motionLeft; /* time of the move left, 8.8 frames (0: arrived) */
-    s32 targetX; /* where start_motion moves the actor */
+    s32 targetX; /* where start_motion moves the actor (8.8), or PATH_ENDS */
     s32 targetY;
     s32 targetZ;
     u16 unk90;
@@ -157,8 +157,14 @@ struct Actor
     s32 paramA0; /* arc flight: its length in frames */
     s32 paramA4; /* arc flight: x distance to the target (8.8) */
     s32 paramA8; /* arc flight: y distance to the target (8.8) */
-    u16 timer; /* frames in the current state (arc flight: frames flown) */
-    s16 dx; /* arc flight: start x, y, z in whole units */
+    s16 timer; /* frames in the current state; step_motion keeps the progress before its last step here */
+
+    union
+    {
+        s16 dx; /* arc flight: start x, y, z in whole units; else often a speed or a counter */
+        u16 timing; /* hero moves: frames or repeats in bits 0-11, TIMING_RESULT above */
+    } __attribute__((packed)) u;
+
     s16 dy;
     s16 dh; /* height offset above baseZ; negative once the arc is falling */
     struct Actor *attacker; /* 0xB4: object that last hit this actor */
@@ -178,5 +184,28 @@ struct Actor
     union ActorCcByte cc;
     u8 fillerCD[0xD0 - 0xCD];
 };
+
+/* Actor.u.timing, bits 12-15: how the button press that a hero's move waits for turned out */
+enum TimingResult
+{
+    TIMING_PENDING = 0,
+    TIMING_MISSED = 1,
+    TIMING_HIT = 2,
+    TIMING_OTHER_BUTTON = 3 /* in time, but the button of the attack's other variant */
+};
+
+#define TIMING_COUNT(actor) ((actor)->u.timing & 0xFFF)
+#define TIMING_RESULT(actor) ((actor)->u.timing >> 12)
+#define SET_TIMING_RESULT(actor, result) ((actor)->u.timing = TIMING_COUNT(actor) | ((result) << 12))
+
+/* The moves along a path (place_targets, step_motion) keep both ends of an axis, in pixels, in targetX, targetY and
+ * targetZ: PATH_ENDS(actor->targetX) */
+struct PathEnds
+{
+    s16 from;
+    s16 to;
+};
+
+#define PATH_ENDS(target) ((struct PathEnds *)&(target))
 
 #endif // GUARD_STRUCT_ACTOR_H

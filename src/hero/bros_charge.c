@@ -162,20 +162,20 @@ void random_jump_orbit_step_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer == 0)
+    if (obj->timer == 0)
         sprite_set_action(obj, 0, ANIM_ORBIT_CHARGE, 0);
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 0, ANIM_ORBIT_CHARGE, 1);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 0, ANIM_ORBIT_CHARGE, 2);
-    if ((s16)obj->timer == 9)
+    if (obj->timer == 9)
         sprite_set_action(obj, 0, ANIM_ORBIT_CHARGE, 3);
-    if ((s16)obj->timer != 12)
+    if (obj->timer != 12)
     {
         sys = &gSys;
         if ((sys->keys[1].held & obj->paramA8) == 0)
         {
-            obj->timer = (s16)obj->timer * 2;
+            obj->timer = obj->timer * 2;
             obj->state = random_jump_orbit_step_b;
             return;
         }
@@ -207,7 +207,7 @@ void random_jump_orbit_step_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer < 0)
+    if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -217,21 +217,21 @@ void random_jump_orbit_step_b(struct Actor *obj)
     }
     else
     {
-        if ((s16)obj->timer <= 5)
+        if (obj->timer <= 5)
         {
             if (obj->sprite->frame != 0)
             {
                 sprite_set_action(obj, 0, 0x2025, 0);
             }
         }
-        else if ((s16)obj->timer <= 11)
+        else if (obj->timer <= 11)
         {
             if (obj->sprite->frame > 1)
             {
                 sprite_set_action(obj, 0, 0x2025, 1);
             }
         }
-        else if ((s16)obj->timer <= 17)
+        else if (obj->timer <= 17)
         {
             if (obj->sprite->frame > 2)
             {
@@ -271,7 +271,7 @@ void random_jump_orbit_hold_a(struct Actor *obj)
         obj->timer = 0;
         return;
     }
-    if ((s16)obj->timer > 49)
+    if (obj->timer > 49)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -296,7 +296,7 @@ void random_jump_orbit_hold_a(struct Actor *obj)
         obj->state = random_jump_end_action_if_pose_visible;
         return;
     }
-    if ((s16)obj->timer > 24)
+    if (obj->timer > 24)
     {
         obj->sprite->flags.bits.hold = 0;
     }
@@ -330,17 +330,17 @@ void random_jump_orbit_circle_a(struct Actor *obj)
         child->paramA4 += 0xC00;
     else
         child->paramA4 -= 0xC00;
-    if ((s16)obj->timer == 2)
+    if (obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2025, 2);
-    if ((s16)obj->timer == 4)
+    if (obj->timer == 4)
         sprite_set_action(obj, 2, 0x2025, 3);
-    if ((s16)obj->timer == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 2, 0x2025, 4);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 2, 0x2025, 5);
-    if ((s16)obj->timer == 7)
+    if (obj->timer == 7)
     {
         child->mode.bits.side = 3;
         sprite_set_action(obj, 3, 0, 0);
@@ -407,21 +407,21 @@ void random_jump_orbit_step_c(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer == 0)
+    if (obj->timer == 0)
         sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 0);
-    if ((s16)obj->timer == 2)
+    if (obj->timer == 2)
         sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 1);
-    if ((s16)obj->timer == 4)
+    if (obj->timer == 4)
         sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 2);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 3);
-    if ((s16)obj->timer != 8)
+    if (obj->timer != 8)
     {
         sys = &gSys;
         if ((sys->keys[1].held & obj->paramA8) == 0)
         {
             /* let go early: wind back down */
-            obj->timer = (s16)obj->timer * 3;
+            obj->timer = obj->timer * 3;
             obj->state = random_jump_orbit_step_d;
             return;
         }
@@ -451,7 +451,7 @@ void random_jump_orbit_step_d(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer < 0)
+    if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -461,17 +461,17 @@ void random_jump_orbit_step_d(struct Actor *obj)
     }
     else
     {
-        if ((s16)obj->timer <= 5)
+        if (obj->timer <= 5)
         {
             if (obj->sprite->frame != 0)
                 sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 0);
         }
-        else if ((s16)obj->timer <= 11)
+        else if (obj->timer <= 11)
         {
             if (obj->sprite->frame > 1)
                 sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 1);
         }
-        else if ((s16)obj->timer <= 17)
+        else if (obj->timer <= 17)
         {
             if (obj->sprite->frame > 2)
                 sprite_set_action(obj, 0, ANIM_ORBIT_WINDUP, 2);
@@ -508,7 +508,7 @@ void random_jump_orbit_hold_b(struct Actor *obj)
         obj->timer = 0;
         return;
     }
-    if ((s16)obj->timer > 0x26)
+    if (obj->timer > 0x26)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -533,7 +533,7 @@ void random_jump_orbit_hold_b(struct Actor *obj)
         obj->state = random_jump_end_action_if_pose_visible;
         return;
     }
-    if ((s16)obj->timer > 0x17)
+    if (obj->timer > 0x17)
     {
         obj->sprite->flags.bits.hold = 0;
     }
@@ -567,17 +567,17 @@ void random_jump_orbit_circle_b(struct Actor *obj)
         child->paramA4 += 0x998;
     else
         child->paramA4 -= 0x998;
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 1);
-    if ((s16)obj->timer == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 2);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 3);
-    if ((s16)obj->timer == 7)
+    if (obj->timer == 7)
         sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 4);
-    if ((s16)obj->timer == 8)
+    if (obj->timer == 8)
         sprite_set_action(obj, 2, ANIM_ORBIT_WINDUP, 5);
-    if ((s16)obj->timer == 9)
+    if (obj->timer == 9)
     {
         child->mode.bits.side = 3;
         sprite_set_action(obj, 3, 0, 0);
@@ -600,7 +600,6 @@ void random_jump_orbit_circle_b(struct Actor *obj)
 void random_jump_orbit_end_b(struct Actor *obj)
 {
     struct ActorPart *data;
-    u16 prevStep;
 
     data = obj->part;
     if (data != NULL)
@@ -612,9 +611,7 @@ void random_jump_orbit_end_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    prevStep = obj->timer;
-    obj->timer = prevStep + 1;
-    if ((s16)prevStep > 0x17)
+    if (obj->timer++ > 0x17)
     {
         end_action(obj);
     }
@@ -652,7 +649,6 @@ void orbit_timer_b(struct Actor *obj)
 void random_jump_orbit_end_a(struct Actor *obj)
 {
     struct ActorPart *data;
-    u16 step;
 
     data = obj->part;
     if (data != NULL)
@@ -664,9 +660,7 @@ void random_jump_orbit_end_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    step = obj->timer;
-    obj->timer = step + 1;
-    if ((s16)step > 0x13)
+    if (obj->timer++ > 0x13)
     {
         end_action(obj);
     }
@@ -1052,19 +1046,19 @@ void hold_charge_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer == 0)
+    if (obj->timer == 0)
         sprite_set_action(obj, 0, 0x2025, 0);
-    if ((s16)obj->timer == 2)
+    if (obj->timer == 2)
         sprite_set_action(obj, 0, 0x2025, 1);
-    if ((s16)obj->timer == 4)
+    if (obj->timer == 4)
         sprite_set_action(obj, 0, 0x2025, 2);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 0, 0x2025, 3);
-    if ((s16)obj->timer != 8)
+    if (obj->timer != 8)
     {
         if ((gSys.keys[1].held & obj->paramA8) == 0)
         {
-            obj->timer = (s16)obj->timer * 2;
+            obj->timer = obj->timer * 2;
             obj->state = charge_release_hold_release_a;
             return;
         }
@@ -1097,7 +1091,7 @@ void charge_release_hold_release_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer < 0)
+    if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1106,17 +1100,17 @@ void charge_release_hold_release_a(struct Actor *obj)
         obj->state = charge_release_end_action_if_busy;
         return;
     }
-    if ((s16)obj->timer <= 3)
+    if (obj->timer <= 3)
     {
         if (obj->sprite->frame != 0)
             sprite_set_action(obj, 0, 0x2025, 0);
     }
-    else if ((s16)obj->timer <= 7)
+    else if (obj->timer <= 7)
     {
         if (obj->sprite->frame > 1)
             sprite_set_action(obj, 0, 0x2025, 1);
     }
-    else if ((s16)obj->timer <= 11)
+    else if (obj->timer <= 11)
     {
         if (obj->sprite->frame > 2)
             sprite_set_action(obj, 0, 0x2025, 2);
@@ -1152,7 +1146,7 @@ void charge_release_hold_idle_a(struct Actor *obj)
         obj->timer = held;
         return;
     }
-    if ((s16)obj->timer > 0x31)
+    if (obj->timer > 0x31)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -1178,7 +1172,7 @@ void charge_release_hold_idle_a(struct Actor *obj)
     }
     else
     {
-        if ((s16)obj->timer > 0x18)
+        if (obj->timer > 0x18)
             obj->sprite->flags.bits.hold = 0;
         obj->timer++;
     }
@@ -1211,17 +1205,17 @@ void charge_release_orbit_circle_a(struct Actor *obj)
         child->paramA4 += 0xC00;
     else
         child->paramA4 -= 0xC00;
-    if ((s16)obj->timer == 2)
+    if (obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2025, 2);
-    if ((s16)obj->timer == 4)
+    if (obj->timer == 4)
         sprite_set_action(obj, 2, 0x2025, 3);
-    if ((s16)obj->timer == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 2, 0x2025, 4);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 2, 0x2025, 5);
-    if ((s16)obj->timer == 7)
+    if (obj->timer == 7)
     {
         child->mode.bits.side = 3;
         sprite_set_action(obj, 3, 0, 0);
@@ -1287,19 +1281,19 @@ void charge_release_hold_step_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer == 0)
+    if (obj->timer == 0)
         sprite_set_action(obj, 0, 0x2054, 0);
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 0, 0x2054, 1);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 0, 0x2054, 2);
-    if ((s16)obj->timer == 9)
+    if (obj->timer == 9)
         sprite_set_action(obj, 0, 0x2054, 3);
-    if ((s16)obj->timer != 12)
+    if (obj->timer != 12)
     {
         if ((gSys.keys[1].held & obj->paramA8) == 0)
         {
-            obj->timer = (s16)obj->timer * 3;
+            obj->timer = obj->timer * 3;
             obj->state = hold_release_b;
             return;
         }
@@ -1330,7 +1324,7 @@ void hold_release_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer < 0)
+    if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1339,17 +1333,17 @@ void hold_release_b(struct Actor *obj)
         obj->state = charge_release_end_action_if_busy;
         return;
     }
-    if ((s16)obj->timer <= 8)
+    if (obj->timer <= 8)
     {
         if (obj->sprite->frame != 0)
             sprite_set_action(obj, 0, 0x2054, 0);
     }
-    else if ((s16)obj->timer <= 17)
+    else if (obj->timer <= 17)
     {
         if (obj->sprite->frame > 1)
             sprite_set_action(obj, 0, 0x2054, 1);
     }
-    else if ((s16)obj->timer <= 26)
+    else if (obj->timer <= 26)
     {
         if (obj->sprite->frame > 2)
             sprite_set_action(obj, 0, 0x2054, 2);
@@ -1383,7 +1377,7 @@ void charge_release_hold_idle_b(struct Actor *obj)
         obj->timer = held;
         return;
     }
-    if ((s16)obj->timer > 0x2C)
+    if (obj->timer > 0x2C)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -1409,7 +1403,7 @@ void charge_release_hold_idle_b(struct Actor *obj)
     }
     else
     {
-        if ((s16)obj->timer > 0x1D)
+        if (obj->timer > 0x1D)
             obj->sprite->flags.bits.hold = 0;
         obj->timer++;
     }
@@ -1442,17 +1436,17 @@ void charge_release_orbit_circle_b(struct Actor *obj)
         child->paramA4 += 0x998;
     else
         child->paramA4 -= 0x998;
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2054, 1);
-    if ((s16)obj->timer == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 2, 0x2054, 2);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 2, 0x2054, 3);
-    if ((s16)obj->timer == 7)
+    if (obj->timer == 7)
         sprite_set_action(obj, 2, 0x2054, 4);
-    if ((s16)obj->timer == 8)
+    if (obj->timer == 8)
         sprite_set_action(obj, 2, 0x2054, 5);
-    if ((s16)obj->timer == 9)
+    if (obj->timer == 9)
     {
         child->mode.bits.side = 3;
         sprite_set_action(obj, 3, 0, 0);
@@ -1475,7 +1469,6 @@ void charge_release_orbit_circle_b(struct Actor *obj)
 void step_end_action_a(struct Actor *obj)
 {
     struct ActorPart *data;
-    u16 previousStep;
 
     data = obj->part;
     if (data != NULL)
@@ -1488,9 +1481,7 @@ void step_end_action_a(struct Actor *obj)
     }
     else
     {
-        previousStep = obj->timer;
-        obj->timer = previousStep + 1;
-        if ((s16)previousStep > 0x17)
+        if (obj->timer++ > 0x17)
         {
             end_action(obj);
         }
@@ -1528,7 +1519,6 @@ void charge_release_timer_start_orbit_b(struct Actor *obj)
 void step_end_action_b(struct Actor *obj)
 {
     struct ActorPart *data;
-    u16 prevStep;
 
     data = obj->part;
     if (data != NULL)
@@ -1541,9 +1531,7 @@ void step_end_action_b(struct Actor *obj)
     }
     else
     {
-        prevStep = obj->timer;
-        obj->timer = prevStep + 1;
-        if ((s16)prevStep > 0x13)
+        if (obj->timer++ > 0x13)
         {
             end_action(obj);
         }
@@ -1872,19 +1860,19 @@ void hold_charge_b(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer == 0)
+    if (obj->timer == 0)
         sprite_set_action(obj, 0, ANIM_CHARGE_WINDUP, 0);
-    if ((s16)obj->timer == 2)
+    if (obj->timer == 2)
         sprite_set_action(obj, 0, ANIM_CHARGE_WINDUP, 1);
-    if ((s16)obj->timer == 4)
+    if (obj->timer == 4)
         sprite_set_action(obj, 0, ANIM_CHARGE_WINDUP, 2);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 0, ANIM_CHARGE_WINDUP, 3);
-    if ((s16)obj->timer != 8)
+    if (obj->timer != 8)
     {
         if ((gSys.keys[1].held & obj->paramA8) == 0)
         {
-            obj->timer = (s16)obj->timer * 2;
+            obj->timer = obj->timer * 2;
             obj->state = hold_release_c;
             return;
         }
@@ -1914,7 +1902,7 @@ void hold_release_c(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer < 0)
+    if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1923,17 +1911,17 @@ void hold_release_c(struct Actor *obj)
         obj->state = hold_decay_end_action_if_busy;
         return;
     }
-    if ((s16)obj->timer <= 3)
+    if (obj->timer <= 3)
     {
         if (obj->sprite->frame != 0)
             sprite_set_action(obj, 0, 0x2025, 0);
     }
-    else if ((s16)obj->timer <= 7)
+    else if (obj->timer <= 7)
     {
         if (obj->sprite->frame > 1)
             sprite_set_action(obj, 0, 0x2025, 1);
     }
-    else if ((s16)obj->timer <= 11)
+    else if (obj->timer <= 11)
     {
         if (obj->sprite->frame > 2)
             sprite_set_action(obj, 0, 0x2025, 2);
@@ -1968,7 +1956,7 @@ void hold_decay_hold_idle_a(struct Actor *obj)
         obj->timer = held;
         return;
     }
-    if ((s16)obj->timer > 49)
+    if (obj->timer > 49)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -1994,7 +1982,7 @@ void hold_decay_hold_idle_a(struct Actor *obj)
     }
     else
     {
-        if ((s16)obj->timer > 24)
+        if (obj->timer > 24)
             obj->sprite->flags.bits.hold = 0;
         obj->timer++;
     }
@@ -2028,17 +2016,17 @@ void hold_decay_orbit_step_a(struct Actor *obj)
         child->paramA4 += 0xC00;
     else
         child->paramA4 -= 0xC00;
-    if ((s16)obj->timer == 2)
+    if (obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2025, 2);
-    if ((s16)obj->timer == 4)
+    if (obj->timer == 4)
         sprite_set_action(obj, 2, 0x2025, 3);
-    if ((s16)obj->timer == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 2, 0x2025, 4);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 2, 0x2025, 5);
-    if ((s16)obj->timer == 7)
+    if (obj->timer == 7)
     {
         child->mode.bits.side = 3;
         sprite_set_action(obj, 3, 0, 0);
@@ -2106,28 +2094,28 @@ void hold_decay_hold_step_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer == 0)
+    if (obj->timer == 0)
     {
         sprite_set_action(obj, 0, 0x2054, 0);
     }
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
     {
         sprite_set_action(obj, 0, 0x2054, 1);
     }
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
     {
         sprite_set_action(obj, 0, 0x2054, 2);
     }
-    if ((s16)obj->timer == 9)
+    if (obj->timer == 9)
     {
         sprite_set_action(obj, 0, 0x2054, 3);
     }
-    if ((s16)obj->timer != 12)
+    if (obj->timer != 12)
     {
         if ((gSys.keys[1].held & obj->paramA8) == 0)
         {
             /* let go early: rewind the charge */
-            obj->timer = (s16)obj->timer * 3;
+            obj->timer = obj->timer * 3;
             obj->state = hold_decay_hold_release_a;
             return;
         }
@@ -2161,7 +2149,7 @@ void hold_decay_hold_release_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer < 0)
+    if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -2170,21 +2158,21 @@ void hold_decay_hold_release_a(struct Actor *obj)
         obj->state = hold_decay_end_action_if_busy;
         return;
     }
-    if ((s16)obj->timer <= 8)
+    if (obj->timer <= 8)
     {
         if (obj->sprite->frame != 0)
         {
             sprite_set_action(obj, 0, 0x2054, 0);
         }
     }
-    else if ((s16)obj->timer <= 17)
+    else if (obj->timer <= 17)
     {
         if (obj->sprite->frame > 1)
         {
             sprite_set_action(obj, 0, 0x2054, 1);
         }
     }
-    else if ((s16)obj->timer <= 26)
+    else if (obj->timer <= 26)
     {
         if (obj->sprite->frame > 2)
         {
@@ -2217,7 +2205,7 @@ void hold_decay_hold_idle_b(struct Actor *obj)
         obj->timer = held;
         return;
     }
-    if ((s16)obj->timer > 0x2C)
+    if (obj->timer > 0x2C)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -2243,7 +2231,7 @@ void hold_decay_hold_idle_b(struct Actor *obj)
     }
     else
     {
-        if ((s16)obj->timer > 0x1D)
+        if (obj->timer > 0x1D)
         {
             obj->sprite->flags.bits.hold = 0;
         }
@@ -2278,17 +2266,17 @@ void hold_decay_orbit_step_b(struct Actor *obj)
         child->paramA4 += 0x998;
     else
         child->paramA4 -= 0x998;
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2054, 1);
-    if ((s16)obj->timer == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 2, 0x2054, 2);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 2, 0x2054, 3);
-    if ((s16)obj->timer == 7)
+    if (obj->timer == 7)
         sprite_set_action(obj, 2, 0x2054, 4);
-    if ((s16)obj->timer == 8)
+    if (obj->timer == 8)
         sprite_set_action(obj, 2, 0x2054, 5);
-    if ((s16)obj->timer == 9)
+    if (obj->timer == 9)
     {
         child->mode.bits.side = 3;
         sprite_set_action(obj, 3, 0, 0);
@@ -2311,7 +2299,6 @@ void hold_decay_orbit_step_b(struct Actor *obj)
 void step_end_action_23(struct Actor *obj)
 {
     struct ActorPart *data;
-    u16 step;
 
     data = obj->part;
     if (data != NULL)
@@ -2324,9 +2311,7 @@ void step_end_action_23(struct Actor *obj)
     }
     else
     {
-        step = obj->timer;
-        obj->timer = step + 1;
-        if ((s16)step > 0x17)
+        if (obj->timer++ > 0x17)
         {
             end_action(obj);
         }
@@ -2364,7 +2349,6 @@ void hold_decay_timer_start_orbit_b(struct Actor *obj)
 void step_end_action_19(struct Actor *obj)
 {
     struct ActorPart *data;
-    u16 previousStep;
 
     data = obj->part;
     if (data != NULL)
@@ -2377,9 +2361,7 @@ void step_end_action_19(struct Actor *obj)
     }
     else
     {
-        previousStep = obj->timer;
-        obj->timer = previousStep + 1;
-        if ((s16)previousStep > 0x13)
+        if (obj->timer++ > 0x13)
         {
             end_action(obj);
         }
@@ -2559,8 +2541,7 @@ void hold_decay_start_jump_arc_a(struct Actor *obj)
    after the hold decays. */
 void hold_decay_jump_timer_arc_a(struct Actor *obj)
 {
-    obj->param9C--;
-    if (obj->param9C <= 0)
+    if (--obj->param9C <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_a(obj);
@@ -2588,8 +2569,7 @@ void hold_decay_start_jump_arc_b(struct Actor *obj)
 void hold_decay_jump_timer_arc_b(struct Actor *obj)
 {
     /* Counts down the crouch timer; when it runs out, sets the pose speed to 0x10 and starts the jump. */
-    obj->param9C--;
-    if (obj->param9C <= 0)
+    if (--obj->param9C <= 0)
     {
         obj->sprite->animSpeed = 0x10;
         hold_decay_start_jump_arc_b(obj);

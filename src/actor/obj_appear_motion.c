@@ -122,7 +122,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         obj->paramA8 = obj->baseY;
         obj->targetX = *(s32 *)(*(u8 **)((u8 *)obj->owner + 0x28) + 0xD8);
         obj->targetY = *(s32 *)(*(u8 **)((u8 *)obj->owner + 0x28) + 0xDC);
-        obj->dx = obj->param9C;
+        obj->u.dx = obj->param9C;
         obj->state = appear_motion_obj_fall_step;
         set_slot_value(0xDB, -1);
         break;
@@ -170,13 +170,10 @@ void appear_motion_obj_fall_step(struct Actor *obj)
 {
     s32 lineDx;
     s32 lineDy;
-    s32 effectTimer;
 
     lineDx = obj->paramA4 - obj->targetX;
     lineDy = obj->paramA8 - obj->targetY;
-    effectTimer = obj->timer - 1;
-    obj->timer = effectTimer;
-    if ((effectTimer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         if (obj->ground > 0x8000)
         {
@@ -222,12 +219,9 @@ void appear_motion_obj_orbit_step(struct Actor *obj)
     s32 angle;
     s32 cos;
     s32 sin;
-    s32 trailTimer;
 
     angle = (obj->ground / 0x100) & 0xFF;
-    trailTimer = obj->timer - 1;
-    obj->timer = trailTimer;
-    if ((trailTimer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         if (obj->ground > 0x8000)
         {
@@ -265,12 +259,9 @@ void obj_orbit_step_fixed(struct Actor *obj)
     s32 angle;
     s32 cos;
     s32 sin;
-    s32 trailTimer;
 
     angle = (obj->ground / 0x100) & 0xFF;
-    trailTimer = obj->timer - 1;
-    obj->timer = trailTimer;
-    if ((trailTimer << 16) <= 0)
+    if (--obj->timer <= 0)
     {
         if (obj->ground > 0x8000)
         {

@@ -27,10 +27,7 @@ static inline void pose_set_mode_2(struct Actor *obj)
    starts the motion (speed 0x100) and moves on to obj_wait_then_effect. */
 void obj_load_target_motion(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         obj->targetX = obj->owner->part->homeX;
         obj->targetY = obj->owner->part->homeY;
@@ -54,10 +51,7 @@ void obj_wait_then_effect(struct Actor *obj)
 
     if (index == 0)
     {
-        s32 timer = obj->timer - 1;
-
-        obj->timer = timer;
-        if ((s16)timer < 0)
+        if (--obj->timer < 0)
         {
             obj->paramA8 = index;
             sprite_set_action(obj, 9, 0, 0);
@@ -116,10 +110,7 @@ u32 obj_random_action2_or_clear(struct Actor *obj)
 /* Counts the object's timer down one frame. When it runs out, moves on to obj_action_a_or_b_then_state. */
 void obj_wait_then_state_78c(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         obj->state = obj_action_a_or_b_then_state;
     }
@@ -221,10 +212,7 @@ void obj_pose_reset_target_motion_b(struct Actor *obj)
    action 2, sets pose mode 2 and moves on to obj_pose_reset_part_motion. */
 void obj_wait_then_notify_action2(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         set_slot_value(0x38, -1);
         sprite_set_action(obj, 2, 0, 0);
@@ -327,10 +315,7 @@ void obj_wait_index_notify_anim3(struct Actor *obj)
  * are set to the part lookups, it plays action 5 in pose mode 2 and moves on to obj_to_state_aba4_if_active. */
 void obj_wait_prepare_action5_then_state(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         obj_list_push_default(obj);
         obj->handlers[1] = obj_lookup_part_then_check;
@@ -392,10 +377,7 @@ void obj_anim6_pose_update_if_active(struct Actor *obj)
    on to obj_wait_action7_then_state. */
 void obj_wait_action6_then_state(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->timer = 0;
@@ -407,10 +389,7 @@ void obj_wait_action6_then_state(struct Actor *obj)
  * and goes on to obj_to_state_ac38_if_active. */
 void obj_wait_action7_then_state(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         pose_set_mode_2(obj);
@@ -434,10 +413,7 @@ void obj_to_state_ac38_if_active(struct Actor *obj)
  * savedState and moves on to obj_clear_timer_to_acbc_if_active. */
 void obj_wait_action8_notify_effect(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         set_slot_value(0x83, -1);
@@ -464,10 +440,7 @@ void obj_clear_timer_to_acbc_if_active(struct Actor *obj)
  * switches it to action 6 and hands it to obj_wait_then_notify_action2 with an 8-frame timer. */
 void obj_wait_prep_a_action6_then_state(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         obj_list_remove(obj);
         sprite_set_action(obj, 6, 0, 0);
@@ -510,7 +483,7 @@ void obj_spawn_child_part(struct Actor *obj)
         // The child lands at the height of the owner's target and flies there.
         child->ground = obj->owner->part->homeZ;
         target = obj->owner->part;
-        child->dhStep = jump_velocity(&child->dx, &child->dy, &child->dh,
+        child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,
                                       target->homeX - (child->baseX - aimXOfs), target->homeY - child->baseY,
                                       child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);
         obj->anim = NULL;
@@ -528,13 +501,13 @@ void anim_steps_obj_fall_step(struct Actor *obj)
 {
     s16 *dyPtr;
     s16 *dhPtr;
-    u16 dxCopy = obj->dx;
+    u16 dxCopy = obj->u.dx;
 
-    obj->dx = dxCopy;
+    obj->u.dx = dxCopy;
     dyPtr = &obj->dy;
     dhPtr = &obj->dh;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + *dyPtr;
     obj->posZ = obj->baseZ + *dhPtr;
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
@@ -557,10 +530,10 @@ void obj_damp_and_spawn_child(struct Actor *obj)
     s32 aimHOfs = 4;
     s32 aimXOfs = 0xA;
 
-    obj->dx = obj->dx * 0xFD / 0x100;
+    obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0)
@@ -588,7 +561,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
         ground = &child->ground;
         part = obj->owner->part;
         *ground = part->homeZ;
-        child->dhStep = jump_velocity(&child->dx, &child->dy, &child->dh,
+        child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,
                                       part->homeX - (child->baseX - aimXOfs), part->homeY - child->baseY,
                                       child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);
         obj->anim = NULL;
@@ -604,10 +577,10 @@ void obj_damp_and_spawn_child(struct Actor *obj)
  * height it snaps there and hands over to obj_pose_update_if_active_b. */
 void obj_damp_step_limit(struct Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 0x100;
+    obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0 && obj->posZ <= obj->part->homeZ)
@@ -624,13 +597,13 @@ void obj_fall_step_b(struct Actor *obj)
 {
     s16 *dyField;
     s16 *dhField;
-    u16 dxValue = obj->dx;
+    u16 dxValue = obj->u.dx;
 
-    obj->dx = dxValue;
+    obj->u.dx = dxValue;
     dyField = &obj->dy;
     dhField = &obj->dh;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + *dyField;
     obj->posZ = obj->baseZ + *dhField;
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
@@ -667,7 +640,7 @@ u32 obj_start_move_if_zero_b(struct Actor *obj, struct Actor *slot)
 
     if (result == 0)
     {
-        obj->dx = -obj->dx / 2;
+        obj->u.dx = -obj->u.dx / 2;
         obj->dy = result;
         obj->dh = result;
         obj->state = anim_steps_obj_move_step_b;
@@ -731,7 +704,7 @@ void anim_steps_obj_move_step_b(struct Actor *obj)
     s32 pos[3];
     s32 coord;
 
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
     obj->dh -= 0x5E;
     coord = obj->posX;
@@ -763,7 +736,7 @@ void anim_steps_obj_move_step_b(struct Actor *obj)
  * the sprite switches to action 4 and mode 2, then obj_damp_and_spawn_child takes over. */
 void obj_create_part_notify_then_state(struct Actor *obj)
 {
-    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x499, 0xFD, NULL);
+    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x499, 0xFD, NULL);
     set_slot_value(0x69, -1);
     sprite_set_action(obj, 4, 0, 0);
     pose_set_mode_2(obj);
@@ -783,10 +756,7 @@ void obj_action2_pose2_then_spawn(struct Actor *obj)
  * moves to its owner's target, 0x800 above it, then waits 8 frames before the next motion step. */
 void obj_wait_target_h800_motion(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         obj_list_push_default(obj);
         obj->targetX = obj->owner->part->homeX;
@@ -811,10 +781,7 @@ void obj_index_timer_motion_b(struct Actor *obj)
 
     if (index == 0)
     {
-        s32 timer = obj->timer - 1;
-
-        obj->timer = timer;
-        if ((s16)timer < 0)
+        if (--obj->timer < 0)
         {
             obj->targetX = obj->owner->part->homeX + 0x2800;
             obj->targetY = obj->owner->part->homeY;
@@ -834,10 +801,7 @@ void obj_index_timer_motion_b(struct Actor *obj)
 // timer to 0x18 and moves to obj_index_timer_motion_c.
 void obj_target_motion_action8_notify(struct Actor *obj)
 {
-    s32 timer = obj->timer - 1;
-
-    obj->timer = timer;
-    if ((s16)timer < 0)
+    if (--obj->timer < 0)
     {
         obj->targetX = obj->owner->part->homeX;
         obj->targetY = obj->owner->part->homeY;
@@ -862,10 +826,7 @@ void obj_index_timer_motion_c(struct Actor *obj)
 
     if (index == 0)
     {
-        s32 timer = obj->timer - 1;
-
-        obj->timer = timer;
-        if ((s16)timer < 0)
+        if (--obj->timer < 0)
         {
             sound_stop_song(0x81);
             obj->targetX = obj->owner->part->homeX + 0x2800;
@@ -1122,7 +1083,7 @@ void obj_begin_part_to_owner_x52(struct Actor *obj)
     obj->targetZ = (groundH = ownerData->homeZ);
     obj->ground = groundH;
     obj->dhStep =
-        jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
+        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       groundH - obj->baseZ, 0x400, 0x400, HOP_DAMPING, NULL);
     set_slot_value(SFX_HOP, -1);
     sprite_set_action(obj, 2, 0, 0);
@@ -1135,10 +1096,10 @@ void obj_begin_part_to_owner_x52(struct Actor *obj)
  * obj_settle_wait_bounce. */
 void obj_settle_step_roll_bounces(struct Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 0x100;
+    obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
@@ -1157,14 +1118,12 @@ void obj_settle_step_roll_bounces(struct Actor *obj)
  * distance, damping 0xFD/0x100 per frame), with sound 0x8D and sprite action 3. */
 void obj_settle_wait_bounce(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer < 0)
+    if (--obj->timer < 0)
     {
         struct ActorPart *ownerData;
         s32 groundH;
 
-        obj->paramA8--;
-        if (obj->paramA8 >= 0)
+        if (--obj->paramA8 >= 0)
         {
             obj->state = obj_begin_settle;
         }
@@ -1175,7 +1134,7 @@ void obj_settle_wait_bounce(struct Actor *obj)
             obj->targetY = ownerData->homeY;
             obj->targetZ = (groundH = ownerData->homeZ);
             obj->ground = groundH;
-            obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, (obj->targetX - obj->baseX) / 2,
+            obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, (obj->targetX - obj->baseX) / 2,
                                         (obj->targetY - obj->baseY) / 2, (groundH - obj->baseZ) / 2, 0x800,
                                         0x200, 0xFD, NULL);
             set_slot_value(SFX_HOP, -1);
@@ -1191,10 +1150,10 @@ void obj_settle_wait_bounce(struct Actor *obj)
  * obj_wait_timer_hop_then_bd88. */
 void obj_settle_step_land_then_bce4(struct Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 0x100;
+    obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
@@ -1211,8 +1170,7 @@ void obj_settle_step_land_then_bce4(struct Actor *obj)
  * frame) with sound 0x8D and sprite action 3, and flies on in obj_settle_step_land_then_be2c. */
 void obj_wait_timer_hop_then_bd88(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer < 0)
+    if (--obj->timer < 0)
     {
         struct ActorPart *ownerData;
         s32 groundH;
@@ -1222,8 +1180,8 @@ void obj_wait_timer_hop_then_bd88(struct Actor *obj)
         obj->targetZ = (groundH = ownerData->homeZ);
         obj->ground = groundH;
         obj->dhStep =
-            jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                          groundH - obj->baseZ, 0x800, 0x200, 0xFD, NULL);
+            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+                          obj->targetY - obj->baseY, groundH - obj->baseZ, 0x800, 0x200, 0xFD, NULL);
         set_slot_value(SFX_HOP, -1);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = obj_settle_step_land_then_be2c;
@@ -1236,10 +1194,10 @@ void obj_wait_timer_hop_then_bd88(struct Actor *obj)
  * obj_wait_timer_release_hop_then_bed0. */
 void obj_settle_step_land_then_be2c(struct Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 0x100;
+    obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
@@ -1256,8 +1214,7 @@ void obj_settle_step_land_then_be2c(struct Actor *obj)
  * X/Y/H) with the hop sound and sprite action 2; obj_settle_step_land_arrive flies it there. */
 void obj_wait_timer_release_hop_then_bed0(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer < 0)
+    if (--obj->timer < 0)
     {
         struct ActorPart *part;
         s32 groundH;
@@ -1268,8 +1225,8 @@ void obj_wait_timer_release_hop_then_bed0(struct Actor *obj)
         obj->targetZ = (groundH = part->homeZ);
         obj->ground = groundH;
         obj->dhStep =
-            jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                          groundH - obj->baseZ, 0x400, 0x400, HOP_DAMPING, NULL);
+            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
+                          obj->targetY - obj->baseY, groundH - obj->baseZ, 0x400, 0x400, HOP_DAMPING, NULL);
         set_slot_value(SFX_HOP, -1);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_settle_step_land_arrive;
@@ -1281,10 +1238,10 @@ void obj_wait_timer_release_hop_then_bed0(struct Actor *obj)
  * on_arrive once it is falling and at or below the ground. */
 void obj_settle_step_land_arrive(struct Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 0x100;
+    obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
@@ -1297,10 +1254,10 @@ void obj_settle_step_land_arrive(struct Actor *obj)
    the actor at its base plus the offsets. Once it is back on the ground, it waits 8 frames in obj_settle_wait_bounce. */
 void obj_settle_step(struct Actor *obj)
 {
-    obj->dx = obj->dx * HOP_DAMPING / 0x100;
+    obj->u.dx = obj->u.dx * HOP_DAMPING / 0x100;
     obj->dy = obj->dy * HOP_DAMPING / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
@@ -1321,7 +1278,7 @@ void obj_begin_settle(struct Actor *obj)
     obj->targetZ = (groundH = obj->baseZ);
     obj->ground = groundH;
     obj->dhStep =
-        jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
+        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       groundH - obj->baseZ, 0xC00, 0x200, HOP_DAMPING, NULL);
     set_slot_value(SFX_HOP, -1);
     sprite_set_action(obj, 3, 0, 0);
@@ -1350,8 +1307,7 @@ void obj_wait_free_then_ba20(struct Actor *obj)
  * in X), sets the object moving at speed 0x400 and switches to obj_wait_index_action3_timer. */
 void obj_wait_then_follow_owner(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer < 0)
+    if (--obj->timer < 0)
     {
         struct ActorPart *ownerPart;
         u8 *flags;
@@ -1374,8 +1330,7 @@ void obj_wait_then_follow_owner(struct Actor *obj)
  * for 8 frames before the next state. */
 void obj_wait_then_follow_owner_speed(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer < 0)
+    if (--obj->timer < 0)
     {
         struct ActorPart *data;
         u8 *flags;
@@ -1407,8 +1362,7 @@ void obj_wait_index_then_move_to_data(struct Actor *obj)
         struct ActorPart *data;
         u8 *flags;
 
-        obj->timer--;
-        if ((s16)obj->timer <= 0)
+        if (--obj->timer <= 0)
         {
             obj_list_remove(obj);
             obj->targetX = (data = obj->part)->homeX;
@@ -1430,10 +1384,10 @@ void obj_wait_index_then_move_to_data(struct Actor *obj)
  * sound 0x11A (play_song_at_volume, keeping the volume), and wait 32 frames in obj_wait_then_move_to_edge. */
 void obj_drop_until_ground(struct Actor *obj)
 {
-    obj->dx = obj->dx * 0xFD / 0x100;
+    obj->u.dx = obj->u.dx * 0xFD / 0x100;
     obj->dy = obj->dy * 0xFD / 0x100;
     obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->dx;
+    obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->posZ <= obj->ground)
@@ -1465,8 +1419,7 @@ void obj_drop_until_ground(struct Actor *obj)
 // on to obj_wait_then_place_at_owner with the timer at 0x14.
 void obj_wait_then_move_to_edge(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer < 0)
+    if (--obj->timer < 0)
     {
         struct ActorPart *ownerData;
         u8 *flags;
@@ -1500,8 +1453,7 @@ void obj_wait_then_place_at_owner(struct Actor *obj)
         s32 startY;
         s32 startH;
 
-        obj->timer--;
-        if ((s16)obj->timer < 0)
+        if (--obj->timer < 0)
         {
             obj_list_push_default(obj);
             obj->handlers[1] = obj_await_part;
@@ -1688,7 +1640,7 @@ void obj_begin_drop(struct Actor *obj)
     s32 ground_h;
 
     obj->ground = (ground_h = obj->part->homeZ);
-    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, ground_h - obj->baseZ, 0x1400, 0x4CC,
+    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, ground_h - obj->baseZ, 0x1400, 0x4CC,
                                 HOP_DAMPING, NULL);
     set_slot_value(0x30, -1);
     obj->state = obj_drop_until_ground;
@@ -1841,8 +1793,7 @@ void obj_wait_then_move_screen(struct Actor *obj)
     s32 v;
     s32 dist;
 
-    obj->timer--;
-    if ((s16)obj->timer < 0)
+    if (--obj->timer < 0)
     {
         /* the data's target, in pixels, on the screen */
         data = obj->part;
@@ -1921,8 +1872,7 @@ void obj_timer_compute_step(struct Actor *obj)
     s32 quarterDist;
     s32 span;
 
-    obj->timer--;
-    if ((s16)obj->timer < 0)
+    if (--obj->timer < 0)
     {
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
@@ -1934,7 +1884,7 @@ void obj_timer_compute_step(struct Actor *obj)
         /* gMathRoutines starts with the integer square root */
         quarterDist =
             ((s32 (*)(s32))gMathRoutines)(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
-        span = (quarterDist << 3) + (obj->dx = 0x200);
+        span = (quarterDist << 3) + (obj->u.dx = 0x200);
         /* rounded -0x40000 / span */
         obj->dy = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((span >> 1) - 0x40000, span);
         obj->handler54 = actor_return_to_base_steps;
@@ -1953,7 +1903,7 @@ void move_states_obj_move_toward_target(struct Actor *obj)
     s16 y;
     s16 h;
     struct ActorPart *ownerData;
-    s16 *offset = &obj->dx;
+    s16 *offset = &obj->u.dx;
 
     *offset = *offset + obj->dy;
     move_step(&x, &y, &h, (ownerData = obj->owner->part)->homeX - obj->targetX,
@@ -2011,8 +1961,7 @@ void obj_wait_index_then_release_move(struct Actor *obj)
         struct ActorPart *ownerData;
         u8 *flags;
 
-        obj->timer--;
-        if ((s16)obj->timer < 0)
+        if (--obj->timer < 0)
         {
             obj_list_remove(obj);
             sound_stop_song(0x81);
@@ -2076,7 +2025,7 @@ void obj_pose_active_release_move(struct Actor *obj)
  * which walks it back to its base. */
 void actor_return_to_base_steps(struct Actor *obj)
 {
-    obj->dx = 0xFF9C;
+    obj->u.dx = 0xFF9C;
     obj->state = move_states_obj_move_toward_target;
 }
 
@@ -2210,8 +2159,7 @@ void obj_wait_index_action3_pose(struct Actor *obj)
    on to obj_pose_active_attach_unlink. */
 void move_states_obj_timer_action8(struct Actor *obj)
 {
-    obj->timer--;
-    if ((s16)obj->timer < 0)
+    if (--obj->timer < 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->state = obj_pose_active_attach_unlink;
@@ -2237,14 +2185,14 @@ void obj_screen_cull_step(struct Actor *obj)
 {
     s32 screen[3];
 
-    obj->dx += 4;
+    obj->u.dx += 4;
     if (obj->sprite->oam.bits.flipX)
     {
-        obj->posX = obj->baseX - obj->dx;
+        obj->posX = obj->baseX - obj->u.dx;
     }
     else
     {
-        obj->posX = obj->baseX + obj->dx;
+        obj->posX = obj->baseX + obj->u.dx;
     }
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;

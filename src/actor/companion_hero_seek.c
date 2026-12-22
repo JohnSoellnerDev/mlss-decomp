@@ -2,7 +2,6 @@
  * barrage of shots aimed at the heroes. */
 
 #include "global.h"
-#include "struct/hero_work.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
@@ -101,12 +100,12 @@ void update_pose_timers(struct Actor *body)
         body->state = NULL;
         return;
     }
-    soundTimer = HERO_WORK(body)->timing - 1;
-    HERO_WORK(body)->timing = soundTimer;
+    soundTimer = body->u.timing - 1;
+    body->u.timing = soundTimer;
     if ((soundTimer << 16) < 0)
     {
         set_slot_value(0x15D, -1);
-        HERO_WORK(body)->timing = rand_below(40, mt19937_next()) + 30;
+        body->u.timing = rand_below(40, mt19937_next()) + 30;
     }
     if (--body->paramA8 < 0)
     {
@@ -404,7 +403,7 @@ void random_timers_init(struct Actor *body)
     {
         sprite_set_action(body, 0, 0x40BE, 0);
         body->sprite->flags.bits.mode = 0;
-        HERO_WORK(body)->timing = rand_below(0x28, mt19937_next()) + 0x1E;
+        body->u.timing = rand_below(0x28, mt19937_next()) + 0x1E;
         body->paramA8 = rand_below(0xA, mt19937_next()) + 0x32;
         body->state = update_pose_timers;
     }

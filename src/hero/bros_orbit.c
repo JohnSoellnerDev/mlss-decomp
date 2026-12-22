@@ -132,7 +132,7 @@ void slot_wait_then_resume(struct Actor *hero)
     u16 held;
 
     timer = hero->timer;
-    if ((s16)hero->timer > 0)
+    if (hero->timer > 0)
     {
         hero->timer = timer - 1;
         if (hero->part->id == HERO_INDEX_MARIO)
@@ -260,22 +260,22 @@ void orbit_slots_orbit_step_a(struct Actor *obj)
     actionEnded = poll_action_end(obj);
     if (actionEnded == 0)
     {
-        if ((s16)obj->timer == 0)
+        if (obj->timer == 0)
             sprite_set_action(obj, 0, 0x2025, 0);
-        if ((s16)obj->timer == 2)
+        if (obj->timer == 2)
             sprite_set_action(obj, 0, 0x2025, 1);
-        if ((s16)obj->timer == 4)
+        if (obj->timer == 4)
             sprite_set_action(obj, 0, 0x2025, 2);
-        if ((s16)obj->timer == 6)
+        if (obj->timer == 6)
             sprite_set_action(obj, 0, 0x2025, 3);
-        if ((s16)obj->timer == 7)
+        if (obj->timer == 7)
             set_cur_flags_both(0x40000000);
-        if ((s16)obj->timer != 8)
+        if (obj->timer != 8)
         {
             if ((gSys.keys[1].held & obj->paramA8) == 0)
             {
                 /* let go too early */
-                obj->timer = (s16)obj->timer * 2;
+                obj->timer = obj->timer * 2;
                 obj->state = orbit_slots_orbit_step_b;
                 return;
             }
@@ -304,7 +304,7 @@ void orbit_slots_orbit_step_b(struct Actor *obj)
     obj->state = orbit_slots_orbit_step_b;
     if (poll_action_end(obj) != 0)
         return;
-    charge = (s16)obj->timer;
+    charge = obj->timer;
     if (charge < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
@@ -358,7 +358,7 @@ void hold_then_orbit(struct Actor *obj)
         obj->timer = held;
         return;
     }
-    if ((s16)obj->timer > 49)
+    if (obj->timer > 49)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -381,7 +381,7 @@ void hold_then_orbit(struct Actor *obj)
         set_cur_flags_both(0x40000000);
         return;
     }
-    if ((s16)obj->timer > 24)
+    if (obj->timer > 24)
     {
         obj->sprite->flags.bits.hold = 0;
     }
@@ -424,17 +424,17 @@ void orbit_position_a(struct Actor *obj)
     sinScaled = *sinEntry / 64;
     child->posZ = centerH + sinScaled * 22;
     *speed = obj->sprite->oam.bits.flipX ? *speed + 0xC00 : *speed - 0xC00;
-    if ((s16)obj->timer == 2)
+    if (obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2025, 2);
-    if ((s16)obj->timer == 4)
+    if (obj->timer == 4)
         sprite_set_action(obj, 2, 0x2025, 3);
-    if ((s16)obj->timer == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 2, 0x2025, 4);
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 2, 0x2025, 5);
-    if ((s16)obj->timer == 7)
+    if (obj->timer == 7)
     {
         u8 *childAct;
 
@@ -461,7 +461,7 @@ void finish_orbit(struct Actor *obj)
 {
     if (obj->part != NULL)
         obj->part->flags111.bits.locked = 0;
-    if (poll_action_end(obj) == 0 && (s16)obj->timer++ > 23)
+    if (poll_action_end(obj) == 0 && obj->timer++ > 23)
         actor_end_action(obj);
 }
 
@@ -509,22 +509,22 @@ void orbit_slots_orbit_step_c(struct Actor *obj)
     actionEnded = poll_action_end(obj);
     if (actionEnded == 0)
     {
-        if ((s16)obj->timer == 0)
+        if (obj->timer == 0)
             sprite_set_action(obj, 0, 0x2054, 0);
-        if ((s16)obj->timer == 3)
+        if (obj->timer == 3)
             sprite_set_action(obj, 0, 0x2054, 1);
-        if ((s16)obj->timer == 6)
+        if (obj->timer == 6)
             sprite_set_action(obj, 0, 0x2054, 2);
-        if ((s16)obj->timer == 9)
+        if (obj->timer == 9)
             sprite_set_action(obj, 0, 0x2054, 3);
-        if ((s16)obj->timer == 11)
+        if (obj->timer == 11)
             set_cur_flags_both(0x40000000);
-        if ((s16)obj->timer != 12)
+        if (obj->timer != 12)
         {
             if ((gSys.keys[1].held & obj->paramA8) == 0)
             {
                 /* let go early: wind back down */
-                obj->timer = (s16)obj->timer * 3;
+                obj->timer = obj->timer * 3;
                 obj->state = orbit_slots_orbit_step_d;
                 return;
             }
@@ -554,7 +554,7 @@ void orbit_slots_orbit_step_d(struct Actor *obj)
     obj->state = orbit_slots_orbit_step_d;
     if (poll_action_end(obj) != 0)
         return;
-    windup = (s16)obj->timer;
+    windup = obj->timer;
     if (windup < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
@@ -722,16 +722,13 @@ static inline void finish_pose_and_action(struct Actor *obj)
 void finish_orbit_b(struct Actor *obj)
 {
     s32 ended;
-    u16 step;
 
     if (obj->part != NULL)
         obj->part->flags111.bits.locked = 0;
     ended = poll_action_end(obj);
     if (ended == 0)
     {
-        step = obj->timer;
-        obj->timer = step + 1;
-        if ((s16)step > 0x1B)
+        if (obj->timer++ > 0x1B)
         {
             if (obj->mode.bits.side == 1)
             {
@@ -1581,17 +1578,13 @@ void jump_orbit_circle_b(struct Actor *obj)
  * when its action bits (0x38) are set. Otherwise it counts the step up and ends the action after 24 steps. */
 void jump_orbit_end_b(struct Actor *obj)
 {
-    u16 step;
-
     if (obj->part != NULL)
         obj->part->flags111.bits.locked = 0;
     if (obj->mode.byte & 0x38)
         end_action(obj);
     else
     {
-        step = obj->timer;
-        obj->timer = step + 1;
-        if ((s16)step > 0x17)
+        if (obj->timer++ > 0x17)
             end_action(obj);
     }
 }
@@ -1600,17 +1593,13 @@ void jump_orbit_end_b(struct Actor *obj)
  * set (the action was interrupted, ACT_KIND_MASK), otherwise after 20 frames of step counting. */
 void jump_orbit_end_a(struct Actor *obj)
 {
-    u16 step;
-
     if (obj->part != NULL)
         obj->part->flags111.bits.locked = 0;
     if (obj->mode.byte & ACT_KIND_MASK)
         end_action(obj);
     else
     {
-        step = obj->timer;
-        obj->timer = step + 1;
-        if ((s16)step > 0x13)
+        if (obj->timer++ > 0x13)
             end_action(obj);
     }
 }
@@ -1915,7 +1904,7 @@ void orbit_step_e(struct Actor *obj)
         end_action(obj);
         return;
     }
-    step = (s16)obj->timer;
+    step = obj->timer;
     stepPtr = &obj->timer;
     if (step == 0)
         sprite_set_action(obj, 0, 0x2025, 0);
@@ -1961,7 +1950,7 @@ void orbit_wait_c(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer < 0)
+    if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 4);
@@ -1969,21 +1958,21 @@ void orbit_wait_c(struct Actor *obj)
         obj->state = hold_release;
         return;
     }
-    else if ((s16)obj->timer <= 0)
+    else if (obj->timer <= 0)
     {
         if (obj->sprite->frame != 0)
         {
             sprite_set_action(obj, 0, 0x2025, 0);
         }
     }
-    else if ((s16)obj->timer <= 1)
+    else if (obj->timer <= 1)
     {
         if (obj->sprite->frame > 1)
         {
             sprite_set_action(obj, 0, 0x2025, 1);
         }
     }
-    else if ((s16)obj->timer <= 2)
+    else if (obj->timer <= 2)
     {
         if (obj->sprite->frame > 2)
         {
@@ -2022,7 +2011,7 @@ void hold_wait_a(struct Actor *obj)
         obj->timer = held;
         return;
     }
-    if ((s16)obj->timer > 0x63)
+    if (obj->timer > 0x63)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -2046,7 +2035,7 @@ void hold_wait_a(struct Actor *obj)
         obj->state = hold_release;
         return;
     }
-    if ((s16)obj->timer > 0x31)
+    if (obj->timer > 0x31)
     {
         obj->sprite->flags.bits.hold = 0;
     }
@@ -2085,27 +2074,27 @@ void hold_orbit_circle_a(struct Actor *obj)
     {
         child->paramA4 += -0xC00;
     }
-    if ((s16)obj->timer == 2)
+    if (obj->timer == 2)
     {
         sprite_set_action(obj, 2, 0x2025, 1);
     }
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
     {
         sprite_set_action(obj, 2, 0x2025, 2);
     }
-    if ((s16)obj->timer == 4)
+    if (obj->timer == 4)
     {
         sprite_set_action(obj, 2, 0x2025, 3);
     }
-    if ((s16)obj->timer == 5)
+    if (obj->timer == 5)
     {
         sprite_set_action(obj, 2, 0x2025, 4);
     }
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
     {
         sprite_set_action(obj, 2, 0x2025, 5);
     }
-    if ((s16)obj->timer == 7)
+    if (obj->timer == 7)
     {
         child->mode.bits.side = 3;
         sprite_set_action(obj, 3, 0, 0);
@@ -2183,7 +2172,7 @@ void orbit_start_a(struct Actor *obj)
             absStep = -absStep;
         sprite_set_action(obj, 0, 0x2054, 3);
     }
-    if ((s16)obj->timer != 8)
+    if (obj->timer != 8)
     {
         if ((gSys.keys[1].held & obj->paramA8) == 0)
         {
@@ -2213,7 +2202,7 @@ void hold_countdown_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    if ((s16)obj->timer < 0)
+    if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0xC0, 6);
@@ -2221,21 +2210,21 @@ void hold_countdown_a(struct Actor *obj)
         obj->state = hold_release;
         return;
     }
-    else if ((s16)obj->timer <= 1)
+    else if (obj->timer <= 1)
     {
         if (obj->sprite->frame != 0)
         {
             sprite_set_action(obj, 0, 0x2054, 0);
         }
     }
-    else if ((s16)obj->timer <= 3)
+    else if (obj->timer <= 3)
     {
         if (obj->sprite->frame > 1)
         {
             sprite_set_action(obj, 0, 0x2054, 1);
         }
     }
-    else if ((s16)obj->timer <= 5)
+    else if (obj->timer <= 5)
     {
         if (obj->sprite->frame > 2)
         {
@@ -2274,7 +2263,7 @@ void hold_wait_b(struct Actor *obj)
         obj->timer = heldButtons;
         return;
     }
-    if ((s16)obj->timer > 89)
+    if (obj->timer > 89)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -2298,7 +2287,7 @@ void hold_wait_b(struct Actor *obj)
         obj->state = hold_release;
         return;
     }
-    if ((s16)obj->timer > 59)
+    if (obj->timer > 59)
     {
         obj->sprite->flags.bits.hold = 0;
     }
@@ -2339,27 +2328,27 @@ void hold_orbit_circle_b(struct Actor *obj)
     {
         child->paramA4 += -0x998;
     }
-    if ((s16)obj->timer == 3)
+    if (obj->timer == 3)
     {
         sprite_set_action(obj, 2, 0x2054, 1);
     }
-    if ((s16)obj->timer == 5)
+    if (obj->timer == 5)
     {
         sprite_set_action(obj, 2, 0x2054, 2);
     }
-    if ((s16)obj->timer == 6)
+    if (obj->timer == 6)
     {
         sprite_set_action(obj, 2, 0x2054, 3);
     }
-    if ((s16)obj->timer == 7)
+    if (obj->timer == 7)
     {
         sprite_set_action(obj, 2, 0x2054, 4);
     }
-    if ((s16)obj->timer == 8)
+    if (obj->timer == 8)
     {
         sprite_set_action(obj, 2, 0x2054, 5);
     }
-    if ((s16)obj->timer == 9)
+    if (obj->timer == 9)
     {
         child->mode.bits.side = 3;
         sprite_set_action(obj, 3, 0, 0);
@@ -2382,8 +2371,6 @@ void hold_orbit_circle_b(struct Actor *obj)
  * ended), then counts 24 frames (0-23) before ending the action. Action bits 3-5 end it at once. */
 void orbit_end_wait_b(struct Actor *obj)
 {
-    u16 frame;
-
     if (obj->part != NULL)
     {
         obj->part->flags111.bits.locked = 0;
@@ -2394,9 +2381,7 @@ void orbit_end_wait_b(struct Actor *obj)
     }
     else
     {
-        frame = obj->timer;
-        obj->timer = frame + 1;
-        if ((s16)frame > 0x17)
+        if (obj->timer++ > 0x17)
         {
             end_action(obj);
         }
@@ -2407,8 +2392,6 @@ void orbit_end_wait_b(struct Actor *obj)
  * step up and ends the action once it passes 0x13. */
 void orbit_end_wait_a(struct Actor *obj)
 {
-    u16 step;
-
     if (obj->part != NULL)
     {
         obj->part->flags111.bits.locked = 0;
@@ -2419,9 +2402,7 @@ void orbit_end_wait_a(struct Actor *obj)
     }
     else
     {
-        step = obj->timer;
-        obj->timer = step + 1;
-        if ((s16)step > 0x13)
+        if (obj->timer++ > 0x13)
         {
             end_action(obj);
         }

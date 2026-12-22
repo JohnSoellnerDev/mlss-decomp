@@ -591,7 +591,7 @@ void count_down_then_action_16(struct Actor *obj)
 {
     u16 remaining = obj->timer;
 
-    if ((s16)obj->timer != 0)
+    if (obj->timer != 0)
     {
         obj->timer = remaining - 1;
     }
@@ -696,7 +696,7 @@ void start_move_to_fixed_target(struct Actor *obj)
             }
         }
         *level = curve;
-        obj->dx = dx / 0x100;
+        obj->u.dx = dx / 0x100;
         obj->dy = dy / 0x100;
         obj->dh = steps;
         obj->timer = 0;
@@ -715,13 +715,10 @@ void arc_step(struct Actor *obj)
     s32 action;
     s32 frame;
 
-    obj->posX = ((obj->dx * (s16)obj->timer) << 8) / obj->dh + obj->part->homeX;
-    obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + obj->part->homeY;
-    obj->posZ = ((s16)obj->timer * (s16)obj->timer) * obj->paramA8 + obj->part->homeZ;
-    frame = obj->timer;
-    frame = frame + 1;
-    obj->timer = frame;
-    if ((s16)frame > obj->dh)
+    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + obj->part->homeX;
+    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + obj->part->homeY;
+    obj->posZ = (obj->timer * obj->timer) * obj->paramA8 + obj->part->homeZ;
+    if (++obj->timer > obj->dh)
     {
         ownerKind = -obj->owner->part->id;
         action = 4;
@@ -756,13 +753,10 @@ void ease_step(struct Actor *obj)
     s32 curve;
     s32 *level;
 
-    height = obj->baseZ + gSineTable[((s16)obj->timer * 4) & 0xFF] / 0x100;
+    height = obj->baseZ + gSineTable[(obj->timer * 4) & 0xFF] / 0x100;
     obj->baseZ = height;
     obj->posZ = height;
-    counter = obj->timer;
-    counter = counter - 1;
-    obj->timer = counter;
-    if ((s16)counter == 0)
+    if (--obj->timer == 0)
     {
         dest = obj->owner->part;
         obj->targetX = dest->homeX;
@@ -788,7 +782,7 @@ void ease_step(struct Actor *obj)
             }
         }
         *level = curve;
-        obj->dx = dx / 0x100;
+        obj->u.dx = dx / 0x100;
         obj->dy = dy / 0x100;
         obj->dh = steps;
         obj->dhStep = 0;
@@ -861,14 +855,13 @@ void timed_effect_then_step(struct Actor *obj)
     }
 
     /* x, y move linearly with progress; height is level * (progress - apex)^2 */
-    obj->posX = (obj->dx * *(progress = &obj->dhStep)) / *(apex = &obj->dh) + obj->rate;
+    obj->posX = (obj->u.dx * *(progress = &obj->dhStep)) / *(apex = &obj->dh) + obj->rate;
     obj->posY = (obj->dy * *progress) / *apex + (s16)obj->unk1E;
     fromApex = *progress / 0x100 - *apex;
     dist = fromApex * fromApex;
     obj->posZ = obj->paramA8 * dist;
-    speed = obj->timer + 20;
-    obj->timer = speed;
-    *progress += (s16)obj->timer;
+    obj->timer += 20;
+    *progress += obj->timer;
     dist = *progress / 0x100;
     if (dist > *apex * 2)
     {
@@ -919,7 +912,7 @@ void start_move_to_part(struct Actor *obj)
             }
         }
         *level = curve;
-        obj->dx = dx / 0x100;
+        obj->u.dx = dx / 0x100;
         obj->dy = dy / 0x100;
         obj->dh = steps;
         obj->timer = 0;
@@ -944,13 +937,10 @@ void linear_step_then_arrive(struct Actor *obj)
     s32 z;
     u8 animFlag;
 
-    obj->posX = ((obj->dx * (s16)obj->timer) << 8) / obj->dh + obj->targetX;
-    obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + obj->targetY;
-    obj->posZ = (((s16)obj->timer - obj->dh) * ((s16)obj->timer - obj->dh)) * obj->paramA8 + obj->part->homeZ;
-    counter = obj->timer;
-    counter = counter + 1;
-    obj->timer = counter;
-    if ((s16)counter > obj->dh)
+    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + obj->targetX;
+    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + obj->targetY;
+    obj->posZ = ((obj->timer - obj->dh) * (obj->timer - obj->dh)) * obj->paramA8 + obj->part->homeZ;
+    if (++obj->timer > obj->dh)
     {
         part = obj->part;
         x = part->homeX;

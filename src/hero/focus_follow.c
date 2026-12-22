@@ -2,7 +2,6 @@
  * the partner with its focus drops. */
 
 #include "global.h"
-#include "struct/hero_work.h"
 #include "struct/sprite.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
@@ -75,7 +74,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
-        HERO_WORK(orbit)->timing = 0;
+        orbit->u.dx = 0;
         push_sprite_node(orbit);
         push_sprite_node(orbit);
         push_sprite_node(orbit);
@@ -114,11 +113,9 @@ void orbit_nodes_a(struct Actor *body)
     s32 dxp;
     s32 dyp;
     s32 dist;
-    u16 *timer;
 
-    timer = &HERO_WORK(body)->timing;
-    *timer += 0xC;
-    body->param9C += *(s16 *)&HERO_WORK(body)->timing;
+    body->u.dx += 0xC;
+    body->param9C += body->u.dx;
     radius = body->param9C / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
@@ -249,7 +246,7 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
-        HERO_WORK(orbit)->timing = 0;
+        orbit->u.dx = 0;
         for (i = 0; i < 8; i++)
             push_sprite_node(orbit);
         orbit->state = orbit_nodes_b;
@@ -281,11 +278,9 @@ void orbit_nodes_b(struct Actor *body)
     s32 dxp;
     s32 dyp;
     s32 dist;
-    u16 *timer;
 
-    timer = &HERO_WORK(body)->timing;
-    *timer += 0x19;
-    body->param9C += *(s16 *)&HERO_WORK(body)->timing;
+    body->u.dx += 0x19;
+    body->param9C += body->u.dx;
     radius = body->param9C / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
@@ -412,7 +407,7 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
         orbit->owner = body->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
-        HERO_WORK(orbit)->timing = 0;
+        orbit->u.dx = 0;
         for (i = 0; i < 8; i++)
             push_sprite_node(orbit);
         orbit->state = orbit_nodes_c;
@@ -444,11 +439,9 @@ void orbit_nodes_c(struct Actor *body)
     s32 dxp;
     s32 dyp;
     s32 dist;
-    u16 *timer;
 
-    timer = &HERO_WORK(body)->timing;
-    *timer += 0x19;
-    body->param9C += *(s16 *)&HERO_WORK(body)->timing;
+    body->u.dx += 0x19;
+    body->param9C += body->u.dx;
     radius = body->param9C / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
@@ -555,7 +548,7 @@ void anim_0d_fx_then_spawn_c(struct Actor *body)
 // start_parts_after_32.
 void focus_follow_step_toward_partner(struct Actor *body)
 {
-    u16 *step = &HERO_WORK(body)->step;
+    u16 *step = &body->timer;
     s16 offset[2];
     s16 *offsetY;
     struct Actor *partner;
@@ -592,7 +585,7 @@ void start_parts_after_32(struct Actor *body)
     struct ActorPart *entry;
     struct Actor *part;
 
-    if (++HERO_WORK(body)->step > 0x1F)
+    if (++body->timer > 0x1F)
     {
         sprite_set_action(body, 5, 0, 0);
         set_slot_value(0x11A, -1);
@@ -618,7 +611,7 @@ void start_parts_after_32(struct Actor *body)
                 break;
             entry = entry->link;
         }
-        HERO_WORK(body)->step = 0;
+        body->timer = 0;
         body->state = drop_to_focus;
     }
 }
@@ -638,7 +631,7 @@ void drop_to_focus(struct Actor *body)
     s32 zero;
 
     body->posX -= 0x2CC;
-    counter = &HERO_WORK(body)->step;
+    counter = &body->timer;
     *counter += 1;
     if ((s16)*counter > 5)
     {
@@ -714,7 +707,7 @@ void load_obj_palette_picture(s32 entry, s32 picture)
  * plays the arrival sound, switches to action 3, snaps there and goes on to start_parts_after_16. */
 void approach_partner(struct Actor *body)
 {
-    u16 *frame = &HERO_WORK(body)->step;
+    u16 *frame = &body->timer;
     s16 offset[2];
     s16 *offsetY;
     struct Actor *partner;
@@ -754,7 +747,7 @@ void start_parts_after_16(struct Actor *body)
     struct ActorPart *hero;
     struct Actor *part;
 
-    if (++HERO_WORK(body)->step > 0x0F)
+    if (++body->timer > 0x0F)
     {
         sprite_set_action(body, 5, 0, 0);
         set_slot_value(0x11A, -1);
@@ -780,7 +773,7 @@ void start_parts_after_16(struct Actor *body)
                 break;
             hero = hero->link;
         }
-        HERO_WORK(body)->step = 0;
+        body->timer = 0;
         body->state = drop_to_focus_b;
     }
 }
@@ -800,7 +793,7 @@ void drop_to_focus_b(struct Actor *body)
     s32 zero;
 
     body->posX -= 0x2CC;
-    counter = &HERO_WORK(body)->step;
+    counter = &body->timer;
     *counter += 1;
     if ((s16)*counter > 5)
     {
@@ -913,7 +906,7 @@ void spawn_trail_part(struct Actor *body)
         trail->owner = body->owner;
         trail->targetX = trail->posX;
         trail->targetY = trail->posY;
-        trail->dx = 0;
+        trail->u.dx = 0;
         for (i = 0; i < 19; i++)
         {
             node = sprite_node_alloc(trail->baseX, trail->baseY, trail->baseZ);
@@ -947,9 +940,9 @@ void trail_follow_partner(struct Actor *body)
     s32 dist;
     u16 *radiusSpeed;
 
-    radiusSpeed = &body->dx;
+    radiusSpeed = &body->u.dx;
     *radiusSpeed += 0x14;
-    body->param9C += body->dx;
+    body->param9C += body->u.dx;
     radius = body->param9C / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
