@@ -39,8 +39,6 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     u32 speed;
     u16 kick;
     u16 rise;
-    u8 activeIdx;
-    u8 broIdx;
     struct FieldObj *bro;
 
     ai = &ent->ai;
@@ -50,16 +48,7 @@ void enemy_move_axis(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     speed = *(wander->speed + ent->ai.index);
     kick = *(wander->length + rand_below(2, mt19937_next()));
     rise = sensor[5];
-    if (find_active_entry(owner, &activeIdx) != 0)
-    {
-        broIdx = activeIdx;
-    }
-    else
-    {
-        broIdx = owner->playerSteers;
-    }
-    /* owner->party[broIdx] */
-    bro = *(owner->entries + broIdx);
+    bro = enemy_target_partner(owner);
     collide_react(owner, ent, bro, kick, speed, wander->stepXChance, wander->stepYChance, 0x22, 0);
     start_axis_move(ent, ent->posZ + (rise << 8), ent->moveTime, 0);
     obj_set_cell_coord(ent, 0, 2);

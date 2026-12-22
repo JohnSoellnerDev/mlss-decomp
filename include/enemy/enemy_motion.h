@@ -96,7 +96,7 @@ s8 collide_wander_diag(struct Room *unused, struct FieldObj *obj, struct FieldOb
 u8 z_approach(struct FieldObj *obj);
 u8 collide_boxes(struct FieldObj *obj, struct FieldObj *other, u16 margin, s8 chanceX, s8 chanceY,
                  u16 boxFlags, u16 boxIndex);
-void random_cell_setup(struct FieldObj *obj, void (*callback)(struct FieldObj *, u32, u32));
+void random_cell_setup(struct FieldObj *obj, s8 (*callback)(struct FieldObj *, u16, s32));
 u32 box_contains_fixed(struct Box6 *box, struct FieldObj *center, struct FieldObj *point);
 u32 distance_xyz(struct FieldObj *from, struct FieldObj *to);
 u32 distance_xy(struct FieldObj *from, struct FieldObj *to);

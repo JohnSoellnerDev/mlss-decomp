@@ -2498,25 +2498,21 @@ u8 collide_boxes(struct FieldObj *obj, struct FieldObj *other, u16 margin, s8 ch
  * table[0..3]) and calls the wander callback (wander_to_edge or wander_diag) with them, then picks a
  * random frame (u16s at table + 8) for the record and sets the sprite cell from gFrameAttrTable for
  * the facing and sector. */
-void random_cell_setup(struct FieldObj *obj, void (*callback)(struct FieldObj *, u32, u32))
+void random_cell_setup(struct FieldObj *obj, s8 (*callback)(struct FieldObj *, u16, s32))
 {
     struct FieldObjWander *wander;
-    u8 *rec;
-    u16 frame;
     u8 cell;
+    s16 dist;
+    s16 speed;
     s32 idx;
 
     wander = &obj->ai.params.wander;
-    {
-        register u16 dist asm("r4") = *(wander->length + rand_below(2, mt19937_next()));
-
-        callback(obj, dist, (s16) * (wander->speed + rand_below(4, mt19937_next())));
-    }
+    dist = *(wander->length + rand_below(2, mt19937_next()));
+    speed = *(wander->speed + rand_below(4, mt19937_next()));
+    callback(obj, dist, speed);
     idx = rand_below(4, mt19937_next());
 
-    rec = (u8 *)obj->sprite;
-    frame = *(wander->animSpeed + idx);
-    rec[0x20] = frame;
+    obj->sprite->animSpeed = *(wander->animSpeed + idx);
     cell = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     obj_set_cell_coord(obj, cell, 0);
     obj->state = 3;
@@ -2611,7 +2607,7 @@ void box_contacts_aim_at_target(struct Room *owner, struct FieldObj *actor, Enem
  * wander_to_edge, then the next state is probe_then_move. */
 void start_wander(struct Room *unused, struct FieldObj *obj, EnemyFn *nextState)
 {
-    random_cell_setup(obj, (void (*)(struct FieldObj *, u32, u32))wander_to_edge);
+    random_cell_setup(obj, wander_to_edge);
     *nextState = probe_then_move;
 }
 
@@ -2619,7 +2615,7 @@ void start_wander(struct Room *unused, struct FieldObj *obj, EnemyFn *nextState)
    route_or_move_ad10 as the object's next state. */
 void start_wander_edge_c888(u32 unused, struct FieldObj *obj, EnemyFn *nextState)
 {
-    random_cell_setup(obj, (void (*)(struct FieldObj *, u32, u32))wander_to_edge);
+    random_cell_setup(obj, wander_to_edge);
     *nextState = route_or_move_ad10;
 }
 
@@ -2627,7 +2623,7 @@ void start_wander_edge_c888(u32 unused, struct FieldObj *obj, EnemyFn *nextState
  * route_or_move_ac90. */
 void start_wander_diag_c8f8(u32 unused, struct FieldObj *obj, EnemyFn *nextState)
 {
-    random_cell_setup(obj, (void (*)(struct FieldObj *, u32, u32))wander_diag);
+    random_cell_setup(obj, wander_diag);
     *nextState = route_or_move_ac90;
 }
 
@@ -2635,14 +2631,14 @@ void start_wander_diag_c8f8(u32 unused, struct FieldObj *obj, EnemyFn *nextState
  * route_or_move_ac90. */
 void start_wander_edge_c8f8(u32 unused, struct FieldObj *obj, EnemyFn *nextState)
 {
-    random_cell_setup(obj, (void (*)(struct FieldObj *, u32, u32))wander_to_edge);
+    random_cell_setup(obj, wander_to_edge);
     *nextState = route_or_move_ac90;
 }
 
 /* Starts a random diagonal wander on obj, then makes step_move_set_state_4 the next state. */
 void start_wander_diag_b(u32 unused, struct FieldObj *obj, EnemyFn *nextState)
 {
-    random_cell_setup(obj, (void (*)(struct FieldObj *, u32, u32))wander_diag);
+    random_cell_setup(obj, wander_diag);
     *nextState = step_move_set_state_4;
 }
 
@@ -2650,7 +2646,7 @@ void start_wander_diag_b(u32 unused, struct FieldObj *obj, EnemyFn *nextState)
  * step_move_set_state_4 in *nextState. */
 void start_wander_b(struct Room *unused, struct FieldObj *obj, EnemyFn *nextState)
 {
-    random_cell_setup(obj, (void (*)(struct FieldObj *, u32, u32))wander_to_edge);
+    random_cell_setup(obj, wander_to_edge);
     *nextState = step_move_set_state_4;
 }
 
@@ -4271,7 +4267,7 @@ void random_branch_state(struct Room *ctx, struct FieldObj *obj)
     {
         s32 roll = rand_below(0x64, mt19937_next());
 
-        if (roll < (u32)(s16)((struct Record *)obj->ai.rec)->speeds[0])
+        if (roll < (u32)(s16)((const struct GlideParams *)obj->ai.rec)->glideChance)
         {
             load_record_words_128(obj, 0x1C);
             stateSlot[0] = obj_begin_glide;
@@ -4898,8 +4894,6 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     s32 pick;
     u16 speed;
     u16 dist;
-    u8 activeIdx;
-    u8 index;
     struct FieldObj *partner;
 
     wander = &ent->ai.params.wander;
@@ -4909,15 +4903,7 @@ void enemy_hop_start_kick(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     ent->sprite->flags.bits.mode = 0;
     ent->state = 4;
     obj_set_cell_coord(ent, gFrameAttrTable[ent->dirMode * 0x10 + ent->dir + 8], 0);
-    if (find_active_entry(owner, &activeIdx) != 0)
-    {
-        index = activeIdx;
-    }
-    else
-    {
-        index = owner->playerSteers;
-    }
-    partner = *(owner->entries + index);
+    partner = enemy_target_partner(owner);
     pick = rand_below(4, mt19937_next());
     speed = *(wander->speed + pick);
     pick = rand_below(2, mt19937_next());
@@ -4973,8 +4959,6 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     u8 one = 1;
     struct FieldObjAi *ai = &ent->ai;
     const struct StompParams *rec = ent->ai.rec;
-    u8 activeIdx;
-    u32 partnerIdx;
     struct FieldObj *partner;
     s32 partnerTop;
     s32 entTop;
@@ -4987,15 +4971,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     u8 cell;
     u16 speed;
 
-    if (find_active_entry(owner, &activeIdx) != 0)
-    {
-        partnerIdx = activeIdx;
-    }
-    else
-    {
-        partnerIdx = owner->playerSteers;
-    }
-    partner = *(owner->entries + partnerIdx);
+    partner = enemy_target_partner(owner);
 
     ai->index = rand_below(4, mt19937_next());
     jumpHeight = *(((const struct StompParams *)ai->rec)->riseHeight + ai->index);
@@ -5060,16 +5036,6 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     ai->homeZ = ent->posZ;
     ai->homeZOffset = ent->zOffset;
     *out = enemy_xyz_step_done;
-}
-
-/* The party member an enemy goes for: the active one, or the one playerSteers selects. */
-static inline struct FieldObj *enemy_target_partner(struct Room *owner)
-{
-    u8 found;
-
-    if (find_active_entry(owner, &found) != 0)
-        return *(owner->entries + found);
-    return *(owner->entries + owner->playerSteers);
 }
 
 /* Starts a hop from ent toward the partner it goes for: it aims 16 frames ahead of the partner's
@@ -5633,14 +5599,10 @@ u8 enemy_edge_limit_check(struct Room *owner, struct FieldObj *ent, s32 h0, s32 
 void enemy_hop_face_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     const struct StompParams *rec = ent->ai.rec;
-    u8 activeIdx;
     struct FieldObj *partner;
 
     // The party slots are indexed by byte offset, as the original does.
-    if (find_active_entry(owner, &activeIdx) != 0)
-        partner = *(owner->entries + activeIdx);
-    else
-        partner = *(owner->entries + owner->playerSteers);
+    partner = enemy_target_partner(owner);
     obj_set_cell_coord(ent, (u8)DIV(vector_dir8(partner->posX - ent->posX, partner->posY - ent->posY), 2), 0);
     ent->moveDestZ = ent->posZ + ent->zOffset + (rec->hover.height << 12);
     ent->sprite->animSpeed = 0x10;
@@ -5775,7 +5737,6 @@ void enemy_run_move(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
  * enemy_run_until_contact. */
 void enemy_kick_after_probe(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    u8 partyIdx;
     s32 h0;
     s32 h1;
     s32 h2;
@@ -5794,10 +5755,7 @@ void enemy_kick_after_probe(struct Room *owner, struct FieldObj *ent, EnemyFn *o
         return;
     }
     ent->state = 4;
-    if (find_active_entry(owner, &partyIdx) != 0)
-        partner = *(owner->entries + partyIdx);
-    else
-        partner = *(owner->entries + owner->playerSteers);
+    partner = enemy_target_partner(owner);
     pick = rand_below(4, mt19937_next());
     strength = *(wander->speed + pick);
     pick = rand_below(2, mt19937_next());
@@ -5881,11 +5839,8 @@ void enemy_run_until_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *
 // when none is active), and hands over to enemy_approach_partner.
 void enemy_start_approach(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
-    u8 found;
     u16 choice;
     const struct RushParams *rec;
-    u32 partnerIdx;
-    u8 *entry;
     u16 speed;
     s32 z;
     struct FieldObj *partner;
@@ -5896,20 +5851,10 @@ void enemy_start_approach(struct Room *owner, struct FieldObj *ent, EnemyFn *out
     ent->ai.index = rand_below(4, mt19937_next());
     choice = ent->ai.index;
     rec = ent->ai.rec;
-    // rec + 0x22: u16 rise heights[4], rec + 0x2A: u16 rise speeds[4].
-    entry = (u8 *)((choice * 2) + (u32)rec);
-    speed = *(u16 *)(entry + 0x2A);
-    z = ent->posZ + ent->zOffset + *(u16 *)(entry + 0x22);
+    speed = *(rec->riseSpeed + choice);
+    z = ent->posZ + ent->zOffset + *(rec->riseHeight + choice);
     start_z_move(ent, z, speed, 0, 0);
-    if (find_active_entry(owner, &found) != 0)
-    {
-        partnerIdx = found;
-    }
-    else
-    {
-        partnerIdx = owner->playerSteers;
-    }
-    partner = *(owner->entries + partnerIdx);
+    partner = enemy_target_partner(owner);
     obj_set_cell_coord(ent, vector_dir4(partner->posX - ent->posX, partner->posY - ent->posY), 7);
     ent->state = 0;
     *out = enemy_approach_partner;
@@ -5937,8 +5882,6 @@ void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
     struct FieldObjWander *wander = &ent->ai.params.wander;
     const struct RushParams *rec = ent->ai.rec;
     u8 *sensor = ent->ai.sensor;
-    u8 activeIdx;
-    u32 index;
     struct FieldObj *partner;
     u16 hit;
     s32 pick;
@@ -5951,15 +5894,7 @@ void enemy_approach_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *o
         {
             return;
         }
-        if (find_active_entry(owner, &activeIdx) != 0)
-        {
-            index = activeIdx;
-        }
-        else
-        {
-            index = owner->playerSteers;
-        }
-        partner = *(owner->entries + index);
+        partner = enemy_target_partner(owner);
         ent->heading = vector_heading(partner->posX - ent->posX, partner->posY - ent->posY);
         ent->state = 3;
         hit = *(u16 *)(sensor + 8);

@@ -22,6 +22,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/room.h"
+#include "struct/enemy_params.h"
 #include "struct/field_obj.h"
 
 struct ZoneAnim
@@ -96,11 +97,11 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     }
     if ((u8)obj_target_in_reach(obj, target))
     {
-        if (ai->timer >= ((struct ZoneAnim *)ai->rec)->unk1A)
+        if (ai->timer >= ((const struct ZoneParams *)ai->rec)->chaseTime)
         {
-            ai->index += ((struct ZoneAnim *)ai->rec)->unk1C;
-            if (ai->index > ((struct ZoneAnim *)ai->rec)->unk1E)
-                ai->index = ((struct ZoneAnim *)ai->rec)->unk1E;
+            ai->index += ((const struct ZoneParams *)ai->rec)->moodStep;
+            if (ai->index > ((const struct ZoneParams *)ai->rec)->maxMood)
+                ai->index = ((const struct ZoneParams *)ai->rec)->maxMood;
         }
         ai->timer = 0;
         obj_random_cell(obj, 4);
@@ -162,8 +163,6 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
     struct FieldObj *entry;
     u16 *ea;
     s32 *tbl2;
-    u8 idx;
-    s32 pick;
     s32 dx;
     s32 dy;
     s32 ax;
@@ -175,11 +174,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
     sensor = obj->ai.sensor;
     if (zone_point_code(parent, obj, 0) != -1)
     {
-        if (find_active_entry(parent, &idx) != 0)
-            pick = idx;
-        else
-            pick = parent->playerSteers;
-        entry = *(parent->entries + pick);
+        entry = enemy_target_partner(parent);
         {
             register s32 lo asm("r0") = sensor->unk18 << 8;
 
@@ -276,7 +271,7 @@ void enter_zone_entry(struct Room *unused, struct FieldObj *obj, EnemyFn *handle
         obj->posY = obj->ai.homeY;
         obj->posZ = obj->ai.homeZ;
         obj->zOffset = obj->ai.homeZOffset;
-        obj->ai.index = *(u16 *)(obj->ai.rec + 0x18);
+        obj->ai.index = ((const struct ZoneParams *)obj->ai.rec)->startMood;
         obj->touchable = 0;
         obj->stoppedByBros = 0;
         obj->solidToBros = 0;
@@ -842,8 +837,6 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
 {
     struct FieldObj *target;
     struct FieldObjWander *wander;
-    u8 activeIdx;
-    s32 targetIdx;
     s32 dx;
     s32 dy;
     s32 absDx;
@@ -856,11 +849,7 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
     obj->state = 1;
     if (face_target != 0)
     {
-        if (find_active_entry(owner, &activeIdx) != 0)
-            targetIdx = activeIdx;
-        else
-            targetIdx = owner->playerSteers;
-        target = *(owner->entries + targetIdx);
+        target = enemy_target_partner(owner);
         dx = target->posX - obj->posX;
         dy = target->posY - obj->posY;
         absDx = dx;
@@ -1192,7 +1181,7 @@ void obj_reset_home(void *parent, struct FieldObj *obj)
     obj->ai.homeY = obj->posY;
     obj->ai.homeZ = obj->posZ;
     obj->ai.homeZOffset = obj->zOffset;
-    obj->ai.index = ((u16 *)obj->ai.rec)[0x18 / 2];
+    obj->ai.index = ((const struct ZoneParams *)obj->ai.rec)->startMood;
     obj->ai.state = run_state_handler;
     obj->ai.handler[0] = zone_entry_handler;
 }
