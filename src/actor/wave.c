@@ -311,8 +311,8 @@ void egg_roll_start(struct Actor *obj)
     sprite_set_action(obj, 4, 0, 0);
     obj->posZ = 0x1000;
     contact_list_add_enemy(obj);
-    obj->handlers[0] = egg_roll_touch;
-    obj->handlers[2] = egg_roll_hit_by_hammer;
+    obj->handlers[CONTACT_BODY] = egg_roll_touch;
+    obj->handlers[CONTACT_HAMMER] = egg_roll_hit_by_hammer;
     play_sound(0x6C, -1);
     obj->state = egg_roll_left;
 }
@@ -487,8 +487,8 @@ void popple_dash_set_off(struct Actor *obj)
         obj->targetX = obj->baseX - obj->target->posX;
         obj->targetY = obj->target->posY - obj->baseY;
         contact_list_add_enemy(obj);
-        obj->handlers[0] = popple_dash_touch;
-        obj->handlers[2] = popple_dash_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = popple_dash_touch;
+        obj->handlers[CONTACT_HAMMER] = popple_dash_hit_by_hammer;
         obj->state = popple_dash_run;
     }
 }
@@ -527,8 +527,8 @@ void popple_blows_hit(struct Actor *obj)
         play_sound(0xAF, -1);
         effect_spawn_at(0x200A, BASE_PX(obj), obj);
         gEffectFollower = actor_spawn_hitbox(obj, 0x17D2);
-        obj->handlers[0] = popple_blows_touch;
-        obj->handlers[2] = popple_blows_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = popple_blows_touch;
+        obj->handlers[CONTACT_HAMMER] = popple_blows_hit_by_hammer;
         obj->state = popple_blows_next;
     }
 }
@@ -676,7 +676,7 @@ void popple_throw_release(struct Actor *obj)
         launched->touchFlags.bits.hitOnce = 1;
         launched->touchFlags.bits.skipHurt = 0;
         contact_list_add_enemy(launched);
-        launched->handlers[1] = launched->handlers[0] = popple_item_touch;
+        launched->handlers[CONTACT_JUMP] = launched->handlers[CONTACT_BODY] = popple_item_touch;
         obj->state = popple_throw_recover;
     }
 }
@@ -834,7 +834,7 @@ void popple_blows_start(struct Actor *obj)
         obj->work.blows.hero = mt19937_next() & 1;
         gEffectFollower = NULL;
         contact_list_add_enemy(obj);
-        obj->handlers[2] = popple_blows_hit_by_hammer;
+        obj->handlers[CONTACT_HAMMER] = popple_blows_hit_by_hammer;
         obj->state = popple_blows_run;
     }
 }
@@ -1137,8 +1137,8 @@ void egg_hatch_run(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[0] = egg_hatch_touch;
-        obj->handlers[1] = egg_hatch_hit_by_jump;
+        obj->handlers[CONTACT_BODY] = egg_hatch_touch;
+        obj->handlers[CONTACT_JUMP] = egg_hatch_hit_by_jump;
         WALK_TO(obj, -0x2000, obj->target->part->homeY, obj->baseZ, 0x280);
         obj->state = egg_hatch_gone;
     }
@@ -1304,8 +1304,8 @@ void birdo_inhale_start(struct Actor *obj)
         obj->timer = 10;
         obj->work.target.count = 10;
         contact_list_add_enemy(obj);
-        obj->handlers[0] = birdo_inhale_catch;
-        obj->handlers[2] = birdo_inhale_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = birdo_inhale_catch;
+        obj->handlers[CONTACT_HAMMER] = birdo_inhale_hit_by_hammer;
         obj->state = birdo_inhale_pull;
     }
 }

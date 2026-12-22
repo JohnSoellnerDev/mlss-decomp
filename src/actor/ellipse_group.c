@@ -505,8 +505,8 @@ void twin_orbs_circle(struct Actor *body)
         {
             contact_list_add_enemy(body);
             contact_list_add_enemy(body->child);
-            body->child->handlers[0] = twin_orbs_touch;
-            body->handlers[0] = twin_orbs_touch;
+            body->child->handlers[CONTACT_BODY] = twin_orbs_touch;
+            body->handlers[CONTACT_BODY] = twin_orbs_touch;
             play_sound(0x10F, -1);
         }
     }

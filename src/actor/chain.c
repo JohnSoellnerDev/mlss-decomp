@@ -268,8 +268,8 @@ void starkiss_kiss_blow(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         SEND_SHOT(child, obj);
-        child->handlers[0] = kiss_touch;
-        child->handlers[1] = kiss_hit_by_jump;
+        child->handlers[CONTACT_BODY] = kiss_touch;
+        child->handlers[CONTACT_JUMP] = kiss_hit_by_jump;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
         child->work.curve.path = obj->work.curve.path;
@@ -454,7 +454,7 @@ void sand_fish_emerge(struct Actor *obj)
             obj->child = child;
             obj_child_flags(obj, child, 1);
             SEND_SHOT(child, obj);
-            child->handlers[2] = sand_cheep_hit_by_hammer;
+            child->handlers[CONTACT_HAMMER] = sand_cheep_hit_by_hammer;
             child->drawGroup = obj->drawGroup;
             child->posZ = obj->posZ + 0x800;
             child->baseZ = child->posZ;
@@ -595,7 +595,7 @@ void sharkbone_bite_snap(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         actor_spawn_hitbox(obj, 0x1471);
-        obj->handlers[1] = sharkbone_hit_by_jump;
+        obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
         play_sound(0x83, -1);
         obj->state = sharkbone_bite_hold;
     }
@@ -637,7 +637,7 @@ void sharkbone_bite_hold(struct Actor *obj)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         actor_spawn_hitbox(obj, 0x1485);
-        obj->handlers[1] = sharkbone_hit_by_jump;
+        obj->handlers[CONTACT_JUMP] = sharkbone_hit_by_jump;
         obj->timer = 3;
         obj->state = sharkbone_bite_close;
     }

@@ -427,8 +427,8 @@ void chuck_guy_set_off(struct Actor *obj)
             sprite_set_action(obj, 6, 0, 0);
             obj->state = chuck_guy_ram_run;
             contact_list_add_enemy(obj);
-            obj->handlers[0] = chuck_guy_touch;
-            obj->handlers[1] = chuck_guy_hit_by_jump;
+            obj->handlers[CONTACT_BODY] = chuck_guy_touch;
+            obj->handlers[CONTACT_JUMP] = chuck_guy_hit_by_jump;
             play_sound(0x11A, -1);
         }
         else
@@ -544,10 +544,10 @@ void bob_omb_set_off(struct Actor *obj)
         obj->flags.bits.absTarget = 1;
         start_motion(obj);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = NULL;
+        obj->handlers[CONTACT_BODY] = NULL;
         obj->timer = 15;
         if (obj->u.dx == 0)
-            obj->handlers[2] = bob_omb_hit_by_hammer;
+            obj->handlers[CONTACT_HAMMER] = bob_omb_hit_by_hammer;
         obj->state = bob_omb_run;
         if (obj->u.dx == 0)
             play_sound(0x81, -1);

@@ -46,7 +46,7 @@ void bowletta_countdown_add_blocks(struct Actor *obj)
             children[i]->attack = obj->attack;
             children[i]->target = obj->target;
             contact_list_add_enemy(children[i]);
-            children[i]->handlers[0] = count_block_touch;
+            children[i]->handlers[CONTACT_BODY] = count_block_touch;
             children[i]->timer = obj->work.countdown.hits;
             children[i]->state = NULL;
             effect_spawn_at(0x24C2, children[i]->posX / 0x100, children[i]->posY / 0x100,
@@ -260,8 +260,8 @@ u32 bowletta_add_meteor(struct Actor *obj, u32 lastKindArg)
     child->touchFlags.bits.skipHurt = 0;
     SEND_SHOT(child, obj);
 
-    child->handlers[0] = meteor_touch;
-    child->handlers[2] = meteor_hit_by_hammer;
+    child->handlers[CONTACT_BODY] = meteor_touch;
+    child->handlers[CONTACT_HAMMER] = meteor_hit_by_hammer;
     child->u.dx = obj->part->homeX / 0x100;
     child->dy = obj->part->homeY / 0x100;
     child->state = meteor_land;

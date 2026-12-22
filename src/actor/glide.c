@@ -44,7 +44,7 @@ void eeker_lob_charge(struct Actor *obj)
         child->flags.bits.attached = 1;
         obj->sprite->animSpeed = obj->work.eeker.animSpeed;
         contact_list_add_enemy(obj);
-        obj->handlers[2] = eeker_hit_by_hammer;
+        obj->handlers[CONTACT_HAMMER] = eeker_hit_by_hammer;
         obj->state = eeker_lob_charge_on;
     }
 }
@@ -56,7 +56,7 @@ void eeker_lob_charge_on(struct Actor *obj)
     if (obj->work.eeker.step == 1)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[2] = eeker_hit_by_hammer;
+        obj->handlers[CONTACT_HAMMER] = eeker_hit_by_hammer;
         obj->work.eeker.step++;
     }
     if (obj->sprite->flags.bits.animDone)
@@ -80,7 +80,7 @@ void eeker_lob_step_back(struct Actor *obj)
     if (obj->work.eeker.step == 0x11)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[2] = eeker_hit_by_hammer;
+        obj->handlers[CONTACT_HAMMER] = eeker_hit_by_hammer;
         obj->work.eeker.step++;
     }
     if (obj->sprite->flags.bits.animDone)
@@ -117,7 +117,7 @@ void eeker_spawn_drop(struct Actor *obj)
     }
     obj_child_flags(obj, child, 1);
     SEND_SHOT(child, obj);
-    child->handlers[2] = eeker_drop_hit_by_hammer;
+    child->handlers[CONTACT_HAMMER] = eeker_drop_hit_by_hammer;
     child->drawGroup = obj->drawGroup;
     child->targetX = obj->target->part->homeX;
     child->u.dx = child->baseX / 0x100;
@@ -490,7 +490,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
         obj->child = child;
     obj_child_flags(obj, child, 1);
     SEND_SHOT(child, obj);
-    child->handlers[1] = chomp_head_hit_by_jump;
+    child->handlers[CONTACT_JUMP] = chomp_head_hit_by_jump;
     child->drawGroup = obj->drawGroup;
     child->state = chomp_head_fly;
 

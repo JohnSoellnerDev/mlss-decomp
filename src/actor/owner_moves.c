@@ -125,8 +125,8 @@ void sharpea_dash_hop(struct Actor *obj)
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0x104, NULL);
         sprite_set_action(obj, 3, 0, 0);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = sharpea_dash_touch;
-        obj->handlers[2] = sharpea_dash_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = sharpea_dash_touch;
+        obj->handlers[CONTACT_HAMMER] = sharpea_dash_hit_by_hammer;
         obj->state = sharpea_dash_hopping;
     }
 }
@@ -163,7 +163,7 @@ s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
             obj_child_flags(obj, child, 1);                                                                \
             child->state = eggState;                                                                       \
             SEND_SHOT(child, obj);                                                                         \
-            child->handlers[2] = lakipea_egg_hit_by_hammer;                                                \
+            child->handlers[CONTACT_HAMMER] = lakipea_egg_hit_by_hammer;                                   \
             pass_work(child, obj);                                                                         \
             child->drawGroup = 0xFF;                                                                       \
             sprite_set_action(child, 2, 0, 0);                                                             \

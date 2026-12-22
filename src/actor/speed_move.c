@@ -90,8 +90,8 @@ void rookie_throw_release(struct Actor *obj)
         shot->touchFlags.bits.hitOnce = 0;
         shot->touchFlags.bits.skipHurt = 0;
         SEND_SHOT(shot, obj);
-        shot->handlers[0] = popple_thrown_touch;
-        shot->handlers[2] = popple_thrown_hit_by_hammer;
+        shot->handlers[CONTACT_BODY] = popple_thrown_touch;
+        shot->handlers[CONTACT_HAMMER] = popple_thrown_hit_by_hammer;
         shot->work.popple.phase = 0;
         shot->dy = 8;
         obj->state = rookie_throw_watch;
@@ -301,8 +301,8 @@ void rookie_slam_fall(struct Actor *obj)
         leftA->touchFlags.bits.hitOnce = 0;
         leftA->touchFlags.bits.skipHurt = 0;
         SEND_SHOT(leftA, obj);
-        leftA->handlers[0] = quake_wave_touch;
-        leftA->handlers[1] = NULL;
+        leftA->handlers[CONTACT_BODY] = quake_wave_touch;
+        leftA->handlers[CONTACT_JUMP] = NULL;
         leftA->timer = 0x3C;
         leftA->state = quake_wave_wait;
 
@@ -327,8 +327,8 @@ void rookie_slam_fall(struct Actor *obj)
         leftB->touchFlags.bits.hitOnce = 0;
         leftB->touchFlags.bits.skipHurt = 0;
         SEND_SHOT(leftB, obj);
-        leftB->handlers[0] = quake_ripple_touch;
-        leftB->handlers[1] = NULL;
+        leftB->handlers[CONTACT_BODY] = quake_ripple_touch;
+        leftB->handlers[CONTACT_JUMP] = NULL;
 
         rightB = actor_spawn(obj->part, 0x40BA, POS_PX(obj), 0, 1);
         leftB->child = rightB;

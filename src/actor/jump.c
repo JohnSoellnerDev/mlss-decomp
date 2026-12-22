@@ -77,8 +77,8 @@ void tanoomba_strike_hop_down(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x180);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = tanoomba_strike_touch;
-        obj->handlers[1] = tanoomba_strike_hit_by_jump;
+        obj->handlers[CONTACT_BODY] = tanoomba_strike_touch;
+        obj->handlers[CONTACT_JUMP] = tanoomba_strike_hit_by_jump;
         obj->state = tanoomba_strike_choose_wait;
         play_sound(0x81, -1);
     }
@@ -143,8 +143,8 @@ void tanoomba_mimic_ready(struct Actor *obj)
         child->drawGroup = obj->drawGroup;
         child->flags.bits.attached = 0;
         contact_list_add_enemy(child);
-        child->handlers[0] = NULL;
-        child->handlers[2] = tanoomba_tail_hit_by_hammer;
+        child->handlers[CONTACT_BODY] = NULL;
+        child->handlers[CONTACT_HAMMER] = tanoomba_tail_hit_by_hammer;
         child->state = NULL;
         child->work.aim.hero = 0;
         obj->targetX = 3;
@@ -567,8 +567,8 @@ void troopea_charge_run(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x800, obj->target->part->homeY, obj->baseZ, 0x200);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = troopea_touch;
-        obj->handlers[1] = troopea_hit_by_jump;
+        obj->handlers[CONTACT_BODY] = troopea_touch;
+        obj->handlers[CONTACT_JUMP] = troopea_hit_by_jump;
         obj->state = troopea_charge_missed;
         play_sound(0x81, -1);
     }
@@ -603,8 +603,8 @@ void paratroopea_dive_down(struct Actor *obj)
         obj->timer = 0;
         obj->touchFlags.bits.hitOnce = 1;
         contact_list_add_enemy(obj);
-        obj->handlers[0] = paratroopea_touch;
-        obj->handlers[1] = paratroopea_hit_by_jump;
+        obj->handlers[CONTACT_BODY] = paratroopea_touch;
+        obj->handlers[CONTACT_JUMP] = paratroopea_hit_by_jump;
         obj->state = paratroopea_dive_fly;
         play_sound(0x111, -1);
     }

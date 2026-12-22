@@ -58,9 +58,9 @@ void fuzzbush_throw_release(struct Actor *obj)
     } while (0);
     contact_list_add_enemy(child);
     child->drawGroup = obj->drawGroup;
-    child->handlers[0] = burr_touch;
-    child->handlers[1] = NULL;
-    child->handlers[2] = NULL;
+    child->handlers[CONTACT_BODY] = burr_touch;
+    child->handlers[CONTACT_JUMP] = NULL;
+    child->handlers[CONTACT_HAMMER] = NULL;
     ARC_FROM_BASE(child);
     a = &gWorld->slots[SLOT_MARIO]->body;
     bPart = gWorld->slots[SLOT_LUIGI]->body.part;
@@ -262,8 +262,8 @@ void virus_infect_arrive(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x200);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = virus_ignore_touch;
-        obj->handlers[2] = virus_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = virus_ignore_touch;
+        obj->handlers[CONTACT_HAMMER] = virus_hit_by_hammer;
         obj->timer = (mt19937_next() & 3) + 1;
         obj->state = virus_infect_step;
     }
@@ -547,7 +547,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         SEND_SHOT(child, obj);
-        child->handlers[2] = ice_block_hit_by_hammer;
+        child->handlers[CONTACT_HAMMER] = ice_block_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
         child->targetX = obj->target->part->homeX + 0x3600;
@@ -624,8 +624,8 @@ void ice_snifit_shoot_fire(struct Actor *obj)
         tail->child = spawned;
         obj_child_flags(obj, spawned, 1);
         SEND_SHOT(spawned, obj);
-        spawned->handlers[0] = ice_shot_touch;
-        spawned->handlers[1] = ice_shot_hit_by_jump;
+        spawned->handlers[CONTACT_BODY] = ice_shot_touch;
+        spawned->handlers[CONTACT_JUMP] = ice_shot_hit_by_jump;
         spawned->drawGroup = obj->drawGroup;
         spawned->state = ice_shot_fly;
         obj->u.dx = obj->work.burst.pause;

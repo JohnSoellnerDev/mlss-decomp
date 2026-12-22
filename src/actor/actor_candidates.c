@@ -189,7 +189,7 @@ void actor_walk_home(struct Actor *obj)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->sprite->oam.bits.flipX = 0;
-        obj->handlers[0] = NULL;
+        obj->handlers[CONTACT_BODY] = NULL;
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -246,7 +246,7 @@ void actor_walk_home_step(struct Actor *obj)
         obj->posZ = rec->homeZ;
         sprite_set_action(obj, -1, -1, 0);
         obj->sprite->oam.bits.flipX = 0;
-        obj->handlers[0] = NULL;
+        obj->handlers[CONTACT_BODY] = NULL;
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -1750,8 +1750,8 @@ void bill_blaster_fire_shoot(struct Actor *obj)
     obj_child_flags(obj, child, 1);
     child->state = bullet_bill_start;
     SEND_SHOT(child, obj);
-    child->handlers[1] = bullet_bill_hit_by_jump;
-    child->handlers[2] = bullet_bill_hit_by_hammer;
+    child->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
+    child->handlers[CONTACT_HAMMER] = bullet_bill_hit_by_hammer;
     child->u.dx = -0x100;
     child->timer = 0;
     child->work.args.delay = obj->work.args.delay;
@@ -1885,8 +1885,8 @@ void dry_bones_throw_release(struct Actor *obj)
         child->onHit = dry_bones_head_knocked_back;
         child->attack = obj->attack;
         contact_list_add_enemy(child);
-        child->handlers[1] = dry_bones_head_hit_by_jump;
-        child->handlers[2] = dry_bones_head_hit_by_hammer;
+        child->handlers[CONTACT_JUMP] = dry_bones_head_hit_by_jump;
+        child->handlers[CONTACT_HAMMER] = dry_bones_head_hit_by_hammer;
         child->work.args.delay = obj->work.args.delay;
         child->work.args.speed = obj->work.args.speed;
         child->work.args.x = obj->work.args.x;
@@ -1962,9 +1962,9 @@ void rex_charge_run(struct Actor *obj)
     MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, 0x200);
     obj->timer = 0xA;
     contact_list_add_enemy(obj);
-    obj->handlers[0] = rex_touch;
-    obj->handlers[1] = rex_hit_by_jump;
-    obj->handlers[2] = rex_hit_by_hammer;
+    obj->handlers[CONTACT_BODY] = rex_touch;
+    obj->handlers[CONTACT_JUMP] = rex_hit_by_jump;
+    obj->handlers[CONTACT_HAMMER] = rex_hit_by_hammer;
     PLAY_LOOP(obj, 4);
     obj->state = rex_charge_back_off;
 }
@@ -2424,9 +2424,9 @@ void beanie_feint_wind_up(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[0] = beanie_touch;
-        obj->handlers[1] = beanie_hit_by_jump;
-        obj->handlers[2] = beanie_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = beanie_touch;
+        obj->handlers[CONTACT_JUMP] = beanie_hit_by_jump;
+        obj->handlers[CONTACT_HAMMER] = beanie_hit_by_hammer;
         PLAY_THEN(obj, 3, obj->work.args.delay, beanie_feint_first_run);
     }
 }
@@ -2436,9 +2436,9 @@ void beanie_rush_wind_up(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[0] = beanie_touch;
-        obj->handlers[1] = beanie_hit_by_jump;
-        obj->handlers[2] = beanie_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = beanie_touch;
+        obj->handlers[CONTACT_JUMP] = beanie_hit_by_jump;
+        obj->handlers[CONTACT_HAMMER] = beanie_hit_by_hammer;
         PLAY_THEN(obj, 3, obj->work.args.delay, beanie_rush_run);
     }
 }

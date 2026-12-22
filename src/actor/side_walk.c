@@ -74,8 +74,8 @@ void hermie_slam_strike(struct Actor *obj)
         }
         gEffectFollower = actor_spawn_hitbox(obj, effectId);
         obj->touchFlags.bits.hitOnce = 1;
-        obj->handlers[0] = hermie_claw_touch;
-        obj->handlers[1] = hermie_claw_hit_by_jump;
+        obj->handlers[CONTACT_BODY] = hermie_claw_touch;
+        obj->handlers[CONTACT_JUMP] = hermie_claw_hit_by_jump;
         obj->sprite->animSpeed = obj->work.turn.speed;
         obj->state = hermie_slam_follow_through;
     }
@@ -109,8 +109,8 @@ void hermie_spit_shoot(struct Actor *obj)
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             contact_list_add_enemy(shot);
-            shot->handlers[0] = hermie_shot_touch;
-            shot->handlers[2] = hermie_shot_hit_by_hammer;
+            shot->handlers[CONTACT_BODY] = hermie_shot_touch;
+            shot->handlers[CONTACT_HAMMER] = hermie_shot_hit_by_hammer;
             shot->state = hermie_shot_aim;
             shot->work.bob.speed = obj->work.spit.speed;
             sprite_set_action(shot, 1, 0, 0);
@@ -262,8 +262,8 @@ void hermie_slam_follow_through(struct Actor *obj)
             effectId = 0x16E2;
         }
         gEffectFollower = actor_spawn_hitbox(obj, effectId);
-        obj->handlers[0] = hermie_claw_touch;
-        obj->handlers[1] = hermie_claw_hit_by_jump;
+        obj->handlers[CONTACT_BODY] = hermie_claw_touch;
+        obj->handlers[CONTACT_JUMP] = hermie_claw_hit_by_jump;
         obj->state = hermie_slam_end;
     }
 }
@@ -441,7 +441,7 @@ void oho_jee_circle_set_off(struct Actor *obj)
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
         contact_list_add_enemy(obj);
-        obj->handlers[0] = oho_jee_circle_touch;
+        obj->handlers[CONTACT_BODY] = oho_jee_circle_touch;
         if (obj->u.dx != 0)
         {
             obj->targetX = (obj->baseX - 0x5000) / 0x100;
@@ -687,7 +687,7 @@ void oho_jee_round_set_off(struct Actor *obj)
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
         contact_list_add_enemy(obj);
-        obj->handlers[0] = oho_jee_round_touch;
+        obj->handlers[CONTACT_BODY] = oho_jee_round_touch;
         obj->state = oho_jee_round_begin;
     }
 }
@@ -766,7 +766,7 @@ void sister_hug_leap(struct Actor *obj)
         obj->touchFlags.bits.skipHurt = 1;
         obj->onEnd = actor_end_attack;
         gEffectFollower = actor_spawn_hitbox(obj, 0x178E);
-        obj->handlers[0] = sister_hug_touch;
+        obj->handlers[CONTACT_BODY] = sister_hug_touch;
         obj->work.sister.caught = 0;
         WALK_TO(obj, obj->target->part->homeX + 0x1800, obj->target->part->homeY, obj->baseZ, 0x199);
         obj->state = sister_hug_reach;
@@ -928,8 +928,8 @@ void sister_roll_launch(struct Actor *obj)
         obj->flags.bits.noShadow = 0;
         obj->showFlags.bits.shadow = 3;
         contact_list_add_enemy(obj);
-        obj->handlers[0] = sister_roll_touch;
-        obj->handlers[2] = sister_roll_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = sister_roll_touch;
+        obj->handlers[CONTACT_HAMMER] = sister_roll_hit_by_hammer;
         obj->state = sister_roll_fall;
     }
 }
@@ -1143,7 +1143,7 @@ void jojora_freeze_strike(struct Actor *obj)
         companion->onEnd = actor_end_attack;
         share_attack(companion, obj);
         gEffectFollower = actor_spawn_hitbox(companion, 0x173E);
-        companion->handlers[2] = NULL;
+        companion->handlers[CONTACT_HAMMER] = NULL;
         WALK_TO(obj, obj->target->part->homeX + 0x4000, obj->target->part->homeY, obj->baseZ, 0x199);
         play_sound(0x98, -1);
         obj->state = jojora_freeze_end;

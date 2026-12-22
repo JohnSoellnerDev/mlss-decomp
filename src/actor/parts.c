@@ -45,13 +45,13 @@ void malibut_bubble_blow(struct Actor *obj)
         {
             play_sound(0x113, -1);
             BUBBLE_CREATE(obj, shot, 0xA, 0x80);
-            shot->handlers[1] = malibut_bubble_hit_by_jump;
+            shot->handlers[CONTACT_JUMP] = malibut_bubble_hit_by_jump;
         }
         else
         {
             play_sound(0x114, -1);
             BUBBLE_CREATE(obj, shot, 0x10, 0x100);
-            shot->handlers[2] = malibut_bubble_hit_by_hammer;
+            shot->handlers[CONTACT_HAMMER] = malibut_bubble_hit_by_hammer;
         }
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
@@ -98,7 +98,7 @@ void malibut_toss_throw(struct Actor *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
-        shot->handlers[2] = malibut_ball_hit_by_hammer;
+        shot->handlers[CONTACT_HAMMER] = malibut_ball_hit_by_hammer;
         shot->drawGroup = obj->drawGroup;
 
         shot->targetX = obj->target->part->homeX + 0x800;
@@ -659,7 +659,7 @@ void oucher_glass_drop_release(struct Actor *obj)
     obj->child = child;
     obj_child_flags(obj, child, 2);
     SEND_SHOT(child, obj);
-    child->handlers[2] = glass_drop_hit_by_hammer;
+    child->handlers[CONTACT_HAMMER] = glass_drop_hit_by_hammer;
     child->targetX = child->baseX;
     child->targetZ = child->baseZ;
     child->state = glass_drop_fall;
@@ -690,7 +690,7 @@ void glass_spout_rise(struct Actor *obj)
     {
         sprite_set_action(obj, 1, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x14F2);
-        obj->handlers[1] = glass_spout_jumped_low;
+        obj->handlers[CONTACT_JUMP] = glass_spout_jumped_low;
         effect_spawn_at(0xF16, BASE_PX(obj), obj);
         obj->state = glass_spout_grow;
     }
@@ -723,7 +723,7 @@ void glass_spout_grow(struct Actor *obj)
     {
         sprite_set_action(obj, 2, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x1509);
-        obj->handlers[1] = glass_spout_jumped_middle;
+        obj->handlers[CONTACT_JUMP] = glass_spout_jumped_middle;
         obj->state = glass_spout_full;
     }
 }
@@ -805,7 +805,7 @@ void glass_spout_full(struct Actor *obj)
     {
         sprite_set_action(obj, 3, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x151D);
-        obj->handlers[1] = glass_spout_jumped_high;
+        obj->handlers[CONTACT_JUMP] = glass_spout_jumped_high;
         obj->state = glass_spout_end;
     }
 }

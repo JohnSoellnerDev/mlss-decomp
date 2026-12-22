@@ -56,8 +56,8 @@ void sniper_bill_fire_shoot(struct Actor *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 2);
         SEND_SHOT(shot, obj);
-        shot->handlers[1] = sniper_shot_hit_by_jump;
-        shot->handlers[2] = sniper_shot_hit_by_jump;
+        shot->handlers[CONTACT_JUMP] = sniper_shot_hit_by_jump;
+        shot->handlers[CONTACT_HAMMER] = sniper_shot_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
         shot->work.line.homeX = obj->work.line.homeX;
@@ -91,8 +91,8 @@ void sniper_bill_fire_launch(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->dh = 1;
         contact_list_add_enemy(obj);
-        obj->handlers[1] = sniper_bill_hit_by_jump;
-        obj->handlers[2] = sniper_bill_hit_by_jump;
+        obj->handlers[CONTACT_JUMP] = sniper_bill_hit_by_jump;
+        obj->handlers[CONTACT_HAMMER] = sniper_bill_hit_by_jump;
         obj->touchFlags.bits.skipHurt = 1;
         effect = actor_spawn(obj->part, 0x4131, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         effect->flags.bits.noShadow = 1;
@@ -370,8 +370,8 @@ void glurp_spit_shoot(struct Actor *obj)
         pass_hit_flags(shot, obj);
         shot->state = glurp_spittle_start;
         SEND_SHOT(shot, obj);
-        shot->handlers[0] = glurp_spittle_touch;
-        shot->handlers[1] = glurp_spittle_hit_by_jump;
+        shot->handlers[CONTACT_BODY] = glurp_spittle_touch;
+        shot->handlers[CONTACT_JUMP] = glurp_spittle_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
         play_sound(0x114, -1);
         obj->state = glurp_attack_go_home;
@@ -447,7 +447,7 @@ void glurp_strike_arrive(struct Actor *obj)
     {
         sound_stop_song(0x5C);
         contact_list_add_enemy(obj);
-        obj->handlers[2] = glurp_hit_by_hammer;
+        obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
         sprite_set_action(obj, 4, 0, 0);
         obj->state = glurp_strike_wind_up;
     }
@@ -618,7 +618,7 @@ void glurp_strike_hit(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         gEffectFollower = actor_spawn_hitbox(obj, 0x1428);
-        obj->handlers[2] = glurp_hit_by_hammer;
+        obj->handlers[CONTACT_HAMMER] = glurp_hit_by_hammer;
         play_sound(0x83, -1);
         obj->state = glurp_attack_recover;
     }
@@ -793,7 +793,7 @@ void goomdiver_swim_start(struct Actor *obj)
     if (!is_unpacking())
     {
         contact_list_add_enemy(obj);
-        obj->handlers[2] = goomdiver_hit_by_hammer;
+        obj->handlers[CONTACT_HAMMER] = goomdiver_hit_by_hammer;
         obj->dh = obj->posZ / 0x100;
         obj->u.dx = obj->posX / 0x100;
         obj->dy = obj->posY / 0x100;

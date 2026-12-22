@@ -56,7 +56,7 @@ void rookie_jump_fire_fall(struct Actor *obj)
         obj_child_flags(obj, child, 1);                                                               \
         (child)->state = launch;                                                                      \
         SEND_SHOT(child, obj);                                                                        \
-        (child)->handlers[2] = hitByHammer;                                                           \
+        (child)->handlers[CONTACT_HAMMER] = hitByHammer;                                              \
         pass_work(child, obj);                                                                        \
     }
 

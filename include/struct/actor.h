@@ -787,8 +787,8 @@ struct Actor
     void (*state)(struct Actor *);
     void (*savedState)(struct Actor *);
     void (*onHit)(struct Actor *); /* its next state when an attack with ATTACK_RUNS_ON_HIT has hit */
-    /* contact handlers: [0] runs on every contact (the link handler), [1..3] are picked by the touching
-     * part's index (contact_check_hero) */
+    /* by enum ContactKind, what the bro touches it with; unless that one takes care of the contact,
+     * CONTACT_BODY runs, too (contact_check_hero) */
     ContactHandler handlers[4];
     void (*onEnd)(struct Actor *); /* ends what it does: at the end of the turn, or when it is released */
     const struct Attack *attack; /* the one it is carrying out; its extra objects get it, too */

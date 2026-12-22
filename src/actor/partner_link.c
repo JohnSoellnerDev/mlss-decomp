@@ -50,8 +50,8 @@ void chuckolator_wave_release(struct Actor *obj)
         child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
         child->touchFlags.bits.skipHurt = 0;
         SEND_SHOT(child, obj);
-        child->handlers[0] = chuckolator_wave_touch;
-        child->handlers[2] = chuckolator_wave_hit_by_hammer;
+        child->handlers[CONTACT_BODY] = chuckolator_wave_touch;
+        child->handlers[CONTACT_HAMMER] = chuckolator_wave_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
         child->state = chuckolator_wave_roll;
         play_sound(0x58, -1);
@@ -139,8 +139,8 @@ void chuckolator_shoot_fire(struct Actor *obj)
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         contact_list_add_enemy(child);
-        child->handlers[0] = chuckolator_shot_touch;
-        child->handlers[1] = chuckolator_shot_hit_by_jump;
+        child->handlers[CONTACT_BODY] = chuckolator_shot_touch;
+        child->handlers[CONTACT_JUMP] = chuckolator_shot_hit_by_jump;
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x300);
         child->state = chuckolator_shot_pass;
         pastY = obj->target->part->homeY - child->baseY;
@@ -184,8 +184,8 @@ void chuckolator_charge_strike(struct Actor *obj)
         obj->timer = 10;
         obj->state = chuckolator_charge_slide;
         contact_list_add_enemy(obj);
-        obj->handlers[0] = chuckolator_charge_touch;
-        obj->handlers[2] = chuckolator_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = chuckolator_charge_touch;
+        obj->handlers[CONTACT_HAMMER] = chuckolator_hit_by_hammer;
         play_sound(0x83, -1);
     }
 }
@@ -465,8 +465,8 @@ void mom_piranha_fireball_spit(struct Actor *obj)
         child->showFlags.bits.shadow = 6;
         pass_hit_flags(child, obj);
         SEND_SHOT(child, obj);
-        child->handlers[0] = mom_fireball_touch;
-        child->handlers[2] = mom_fireball_hit_by_hammer;
+        child->handlers[CONTACT_BODY] = mom_fireball_touch;
+        child->handlers[CONTACT_HAMMER] = mom_fireball_hit_by_hammer;
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0x8000,
                 0x400);
         child->drawGroup = obj->drawGroup;
@@ -590,7 +590,7 @@ void mom_piranha_lash_ready(struct Actor *obj)
             effectId = rightBox;                              \
         }                                                     \
         gEffectFollower = actor_spawn_hitbox(obj, effectId);  \
-        obj->handlers[0] = mom_piranha_lash_touch;            \
+        obj->handlers[CONTACT_BODY] = mom_piranha_lash_touch; \
     }
 
 void mom_piranha_lash_first(struct Actor *obj)

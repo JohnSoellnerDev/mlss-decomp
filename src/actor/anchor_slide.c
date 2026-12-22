@@ -40,8 +40,8 @@ void fawful_ball_shoot(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 3);
         SEND_SHOT(child, obj);
-        child->handlers[0] = fawful_ball_touch;
-        child->handlers[2] = fawful_ball_hit_by_hammer;
+        child->handlers[CONTACT_BODY] = fawful_ball_touch;
+        child->handlers[CONTACT_HAMMER] = fawful_ball_hit_by_hammer;
         MOVE_TO(child, obj->posX, obj->posY, obj->posZ + 0x8000, 0x400);
         child->drawGroup = obj->drawGroup;
         child->state = fawful_ball_rise;
@@ -134,7 +134,7 @@ void fawful_dive_start(struct Actor *obj)
     obj->touchFlags.bits.hitOnce = 0;
     obj->touchFlags.bits.skipHurt = 0;
     contact_list_add_enemy(obj);
-    obj->handlers[2] = fawful_dive_hit_by_hammer;
+    obj->handlers[CONTACT_HAMMER] = fawful_dive_hit_by_hammer;
     obj->state = fawful_dive_down;
     obj->targetX = 5;
 }
@@ -616,22 +616,22 @@ void fawful_beams_sweep(struct Actor *obj)
 }
 
 /* The ball at place index of the ring */
-#define RING_BALL_INIT(obj, ball, index, place)        \
-    {                                                  \
-        (ball)->showFlags.bits.shadow = 1;             \
-        (ball)->drawGroup = (obj)->drawGroup;          \
-        (ball)->target = (obj)->target;                \
-        (ball)->touchFlags.bits.hitOnce = 0;           \
-        (ball)->touchFlags.bits.skipHurt = 0;          \
-        (ball)->onEnd = actor_end_attack;              \
-        (ball)->attack = (obj)->attack;                \
-        (ball)->work.orbs.count = index;               \
-        (ball)->work.orbs.angle = place;               \
-        contact_list_add_enemy(ball);                  \
-        (ball)->state = ring_ball_appear;              \
-        (ball)->handlers[2] = ring_ball_hit_by_hammer; \
-        (ball)->targetX = (obj)->baseX;                \
-        (ball)->targetY = (obj)->baseY - 0xA00;        \
+#define RING_BALL_INIT(obj, ball, index, place)                     \
+    {                                                               \
+        (ball)->showFlags.bits.shadow = 1;                          \
+        (ball)->drawGroup = (obj)->drawGroup;                       \
+        (ball)->target = (obj)->target;                             \
+        (ball)->touchFlags.bits.hitOnce = 0;                        \
+        (ball)->touchFlags.bits.skipHurt = 0;                       \
+        (ball)->onEnd = actor_end_attack;                           \
+        (ball)->attack = (obj)->attack;                             \
+        (ball)->work.orbs.count = index;                            \
+        (ball)->work.orbs.angle = place;                            \
+        contact_list_add_enemy(ball);                               \
+        (ball)->state = ring_ball_appear;                           \
+        (ball)->handlers[CONTACT_HAMMER] = ring_ball_hit_by_hammer; \
+        (ball)->targetX = (obj)->baseX;                             \
+        (ball)->targetY = (obj)->baseY - 0xA00;                     \
     }
 
 void fawful_ring_create(struct Actor *obj)

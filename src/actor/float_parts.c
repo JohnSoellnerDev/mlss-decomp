@@ -123,8 +123,8 @@ void bullet_bill_get_ready(struct Actor *body)
     if (body->flags.motion.done)
     {
         contact_list_add_enemy(body);
-        body->handlers[1] = bullet_bill_hit_by_jump;
-        body->handlers[2] = bullet_bill_hit_by_hammer;
+        body->handlers[CONTACT_JUMP] = bullet_bill_hit_by_jump;
+        body->handlers[CONTACT_HAMMER] = bullet_bill_hit_by_hammer;
         body->u.dx = 0xFE00;
         if (body->part->hp != 0)
         {

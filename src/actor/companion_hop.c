@@ -53,15 +53,15 @@ void spiky_snifit_throw_release(struct Actor *body)
         child->ground = body->ground;
         if (body->work.thrown.item < 0)
         {
-            child->handlers[2] = snifit_throw_hit_by_hammer;
+            child->handlers[CONTACT_HAMMER] = snifit_throw_hit_by_hammer;
             child->showFlags.bits.shadow = 1;
             play_sound(0x85, -1);
         }
         else
         {
-            child->handlers[0] = snifit_throw_touch_item;
-            child->handlers[1] = snifit_throw_touch_item;
-            child->handlers[2] = snifit_throw_hit_by_hammer;
+            child->handlers[CONTACT_BODY] = snifit_throw_touch_item;
+            child->handlers[CONTACT_JUMP] = snifit_throw_touch_item;
+            child->handlers[CONTACT_HAMMER] = snifit_throw_hit_by_hammer;
             child->showFlags.bits.shadow = 1;
             play_sound(0x85, -1);
         }

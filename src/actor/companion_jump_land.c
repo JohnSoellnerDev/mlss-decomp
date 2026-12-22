@@ -148,7 +148,7 @@ void laser_block_start(struct Actor *body)
     path_set_speed(body, 0x300);
     play_sound(0xA3, -1);
     contact_list_add_enemy(body);
-    body->handlers[0] = laser_block_touch;
+    body->handlers[CONTACT_BODY] = laser_block_touch;
     body->touchFlags.bits.hitOnce = 0;
     body->touchFlags.bits.skipHurt = 0;
     body->u.dx = body->work.laserSweep.hits;
@@ -447,8 +447,8 @@ void dry_bones_toss_head_release(struct Actor *body)
         child->onHit = thrown_head_stop;
         child->attack = body->attack;
         contact_list_add_enemy(child);
-        child->handlers[1] = thrown_head_hit_by_jump;
-        child->handlers[2] = thrown_head_hit_by_hammer;
+        child->handlers[CONTACT_JUMP] = thrown_head_hit_by_jump;
+        child->handlers[CONTACT_HAMMER] = thrown_head_hit_by_hammer;
         pass_work(child, body);
         child->target = body->target;
         THROW_AND_RETURN(child, body->work.toss.speed);
@@ -680,8 +680,8 @@ void wand_fireball_start(struct Actor *body)
     struct Actor *partner = body->target;
 
     contact_list_add_enemy(body);
-    body->handlers[0] = wand_fireball_touch;
-    body->handlers[2] = wand_fireball_hit_by_hammer;
+    body->handlers[CONTACT_BODY] = wand_fireball_touch;
+    body->handlers[CONTACT_HAMMER] = wand_fireball_hit_by_hammer;
     if (body->part->hp != 0)
     {
         s32 height = body->work.wand.height;

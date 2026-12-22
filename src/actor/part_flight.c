@@ -364,8 +364,8 @@ void chomp_bro_throw_release(struct Actor *obj)
         shot->showFlags.bits.shadow = 1;
         pass_hit_flags(shot, obj);
         SEND_SHOT(shot, obj);
-        shot->handlers[1] = thrown_chomp_hit;
-        shot->handlers[2] = thrown_chomp_hit;
+        shot->handlers[CONTACT_JUMP] = thrown_chomp_hit;
+        shot->handlers[CONTACT_HAMMER] = thrown_chomp_hit;
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
         shot->work.aim.hero = obj->work.aim.hero;

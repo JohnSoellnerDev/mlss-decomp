@@ -79,7 +79,7 @@ void blooper_dive_sink_2(struct Actor *obj)
         MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - 0x3000, 0x280);
         sprite_set_action(obj, 5, 0, 0);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = blooper_dive_touch;
+        obj->handlers[CONTACT_BODY] = blooper_dive_touch;
         obj->touchFlags.bits.skipHurt = 1;
         obj->timer = 0;
         obj->work.place.moved = 0;
@@ -451,8 +451,8 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         obj->child = shot;
         obj_child_flags(obj, shot, 1);
         SEND_SHOT(shot, obj);
-        shot->handlers[1] = NULL;
-        shot->handlers[2] = NULL;
+        shot->handlers[CONTACT_JUMP] = NULL;
+        shot->handlers[CONTACT_HAMMER] = NULL;
         shot->handlers[3] = NULL;
         shot->drawGroup = 3;
         /* start point in pixels; targetX/Y become the flight vector (8.8 fixed point) */
@@ -511,8 +511,8 @@ void piranha_plant_sow_spit(struct Actor *obj)
         obj->child = child;
         obj_child_flags(obj, child, 1);
         SEND_SHOT(child, obj);
-        child->handlers[1] = NULL;
-        child->handlers[2] = NULL;
+        child->handlers[CONTACT_JUMP] = NULL;
+        child->handlers[CONTACT_HAMMER] = NULL;
         child->handlers[3] = NULL;
         child->drawGroup = 3;
 
@@ -741,8 +741,8 @@ void gritty_goomba_charge_run(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[0] = gritty_goomba_touch;
-        obj->handlers[2] = gritty_goomba_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = gritty_goomba_touch;
+        obj->handlers[CONTACT_HAMMER] = gritty_goomba_hit_by_hammer;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x199);
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0xED2, BASE_PX(obj), obj);

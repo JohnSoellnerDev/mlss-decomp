@@ -84,7 +84,7 @@ void trunkle_shoot_charge(struct Actor *obj)
     {                                                                                  \
         obj_child_flags(obj, child, 1);                                                \
         SEND_SHOT(child, obj);                                                         \
-        (child)->handlers[2] = trunkle_shot_hit_by_hammer;                             \
+        (child)->handlers[CONTACT_HAMMER] = trunkle_shot_hit_by_hammer;                \
         (child)->work.rowShot.speed = (obj)->work.shoot.speed;                         \
         MOVE_TO(child, (obj)->posX - ahead, (hero)->part->homeY, (obj)->posZ + height, \
                 (child)->work.rowShot.speed);                                          \
@@ -306,7 +306,7 @@ void trunkle_inhale_add_item(struct Actor *obj)
     obj->child = child;
     pass_hit_flags(child, obj);
     SEND_SHOT(child, obj);
-    child->handlers[0] = inhaled_item_touch;
+    child->handlers[CONTACT_BODY] = inhaled_item_touch;
     child->state = inhaled_item_hop;
     child->targetX = sx;
     child->targetY = sy;
@@ -447,8 +447,8 @@ void trunkle_punch_hit(struct Actor *obj)
         play_sound(0xAF, -1);
         effect_spawn_at(0x2470, BASE_PX(obj), obj);
         gEffectFollower = actor_spawn_hitbox(obj, 0x183E);
-        obj->handlers[0] = trunkle_punch_touch;
-        obj->handlers[2] = trunkle_punch_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = trunkle_punch_touch;
+        obj->handlers[CONTACT_HAMMER] = trunkle_punch_hit_by_hammer;
         obj->state = trunkle_punch_turn;
     }
 }
@@ -520,8 +520,8 @@ void trunkle_roll_start(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0xC00,
                 0x380);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = trunkle_roll_touch;
-        obj->handlers[1] = trunkle_roll_hit_by_jump;
+        obj->handlers[CONTACT_BODY] = trunkle_roll_touch;
+        obj->handlers[CONTACT_JUMP] = trunkle_roll_hit_by_jump;
         obj->work.tumble.rotation = 0;
         obj->timer = 10;
         obj->state = trunkle_roll_run;
@@ -679,7 +679,7 @@ void trunkle_punch_raise(struct Actor *obj)
         obj->touchFlags.bits.skipHurt = 0;
         obj->onEnd = actor_end_attack;
         contact_list_add_enemy(obj);
-        obj->handlers[2] = trunkle_punch_hit_by_hammer;
+        obj->handlers[CONTACT_HAMMER] = trunkle_punch_hit_by_hammer;
         obj->state = trunkle_punch_hit;
     }
 }

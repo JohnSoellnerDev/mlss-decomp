@@ -528,8 +528,8 @@ void soul_dark_ball_throw(struct Actor *obj)
         child->touchFlags.bits.hitOnce = 0;
         child->touchFlags.bits.skipHurt = 0;
         SEND_SHOT(child, obj);
-        child->handlers[0] = dark_ball_touch;
-        child->handlers[2] = dark_ball_hit_by_hammer;
+        child->handlers[CONTACT_BODY] = dark_ball_touch;
+        child->handlers[CONTACT_HAMMER] = dark_ball_hit_by_hammer;
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, 0xC000, 0x200);
         child->drawGroup = obj->drawGroup;
         child->state = dark_ball_above_hero;
@@ -703,8 +703,8 @@ void phantom_dash_start(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[0] = phantom_touch;
-        obj->handlers[2] = phantom_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = phantom_touch;
+        obj->handlers[CONTACT_HAMMER] = phantom_hit_by_hammer;
         child = actor_spawn(obj->part, 0x4030, obj->baseX / 0x100, obj->baseY / 0x100 - 2, obj->baseZ / 0x100,
                             obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(child, obj->work.turn.side, 0, 0);
@@ -959,7 +959,7 @@ void helper_strike_wind_up(struct Actor *obj)
         obj->timer = 4;
         obj->state = helper_strike_go_back;
         contact_list_add_enemy(obj);
-        obj->handlers[2] = helper_strike_hit_by_hammer;
+        obj->handlers[CONTACT_HAMMER] = helper_strike_hit_by_hammer;
     }
 }
 

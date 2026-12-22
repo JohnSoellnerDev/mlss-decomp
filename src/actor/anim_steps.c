@@ -42,7 +42,7 @@ void sworm_ambush_burst_out(struct Actor *obj)
         sprite_set_action(obj, 9, 0, 0);
         actor_spawn_hitbox(obj, 0x138A);
         play_sound(0xAF, -1);
-        obj->handlers[1] = sworm_hit_by_jump;
+        obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
         obj->onHit = (void(*))index;
         obj->timer = 0;
         obj->state = sworm_ambush_hang;
@@ -132,7 +132,7 @@ void sworm_ambush_fall(struct Actor *obj)
         {
             sprite_set_action(obj, 0xB, 0, 0);
             actor_spawn_hitbox(obj, 0x13CA);
-            obj->handlers[1] = sworm_hit_by_jump;
+            obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
             obj->onHit = (void(*))flag;
         }
         obj->timer = 0x18;
@@ -242,8 +242,8 @@ void sworm_bite_rise(struct Actor *obj)
     if (--obj->timer < 0)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[1] = sworm_hit_by_jump;
-        obj->handlers[2] = sworm_hit_by_hammer;
+        obj->handlers[CONTACT_JUMP] = sworm_hit_by_jump;
+        obj->handlers[CONTACT_HAMMER] = sworm_hit_by_hammer;
         obj->handlers[3] = sworm_hit_by_hammer;
         sprite_set_action(obj, 5, 0, 0);
         play_sound(0x38, -1);
@@ -326,7 +326,7 @@ void sworm_bite_snap(struct Actor *obj)
         play_sound(0x83, -1);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         actor_spawn_hitbox(obj, 0x1349);
-        obj->handlers[2] = sworm_hit_by_hammer;
+        obj->handlers[CONTACT_HAMMER] = sworm_hit_by_hammer;
         obj->onHit = NULL;
         obj->state = sworm_bite_snapped;
     }
@@ -362,7 +362,7 @@ void sworm_bite_end(struct Actor *obj)
     child->onEnd = actor_end_attack;                                                                      \
     share_attack(child, obj);                                                                             \
     contact_list_add_enemy(child);                                                                        \
-    child->handlers[2] = hammer_hit_by_hammer;                                                            \
+    child->handlers[CONTACT_HAMMER] = hammer_hit_by_hammer;                                               \
     pass_work(child, obj);                                                                                \
     child->drawGroup = 0xFF;                                                                              \
     sprite_set_action(child, 0, 0, 0);                                                                    \
@@ -694,9 +694,9 @@ void parabeanie_dash_land(struct Actor *obj)
     {
         play_sound(0x2E, -1);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = parabeanie_dash_touch;
-        obj->handlers[1] = parabeanie_dash_hit_by_jump;
-        obj->handlers[2] = parabeanie_dash_hit_by_hammer;
+        obj->handlers[CONTACT_BODY] = parabeanie_dash_touch;
+        obj->handlers[CONTACT_JUMP] = parabeanie_dash_hit_by_jump;
+        obj->handlers[CONTACT_HAMMER] = parabeanie_dash_hit_by_hammer;
         sprite_set_action(obj, 7, 0, 0);
         obj->timer = 0x10;
         obj->state = parabeanie_dash_run;
@@ -940,7 +940,7 @@ void pestnut_sneak_run(struct Actor *obj)
         if (--obj->timer < 0)
         {
             contact_list_add_enemy(obj);
-            obj->handlers[1] = pestnut_sneak_hit_by_jump;
+            obj->handlers[CONTACT_JUMP] = pestnut_sneak_hit_by_jump;
             data = obj->target->part;
             obj->baseX = data->homeX + (obj->work.pestnutSneak.fromX << 8);
             obj->posX = obj->baseX;
@@ -1235,7 +1235,7 @@ void spiny_charge_run(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[0] = spiny_charge_touch;
+        obj->handlers[CONTACT_BODY] = spiny_charge_touch;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x200);
         sprite_set_action(obj, 9, 0, 0);
         play_sound(0x81, -1);
