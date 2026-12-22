@@ -261,4 +261,37 @@ enum BroActionSet
     ACTIONS_SURF
 };
 
+/* What a bro is doing, as the scripts get to know it (FieldObj.u.bro.doing) */
+enum BroDoing
+{
+    DOING_NOTHING,
+    DOING_JUMP,
+    DOING_SPIN_READY,
+    DOING_SPIN,
+    DOING_SPIN_FALL,
+    DOING_SPIN_FROM_PEG,
+    DOING_HIGH_JUMP,
+    DOING_HAMMER,
+    DOING_HAMMER_USED, /* the swing has hit something */
+    DOING_FIREBRAND,
+    DOING_THUNDERHAND,
+    DOING_MINI, /* and the same as Mini Mario */
+    DOING_MINI_HAMMER,
+    DOING_MINI_HAMMER_USED,
+    DOING_MINI_FIREBRAND,
+    DOING_MINI_JUMP,
+    DOING_BURIED,
+    DOING_DIG_OUT,
+    DOING_BARREL,
+    DOING_DASH = 0x15,
+    DOING_SYNC,
+    DOING_FULL_OF_WATER,
+    DOING_SPRAY,
+    DOING_SPIT, /* the water has hit something */
+    DOING_SPIT_ALL,
+    DOING_HAND_CHARGE,
+    DOING_DASH_SPEED_UP,
+    DOING_DASH_SLOW_DOWN
+};
+
 #endif // GUARD_STRUCT_BRO_ACTION_H

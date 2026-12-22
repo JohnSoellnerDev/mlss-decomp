@@ -286,15 +286,15 @@ static inline u32 zone_script(struct RoomZone *zone)
 }
 
 /* Whether the object starts its script because of what bro `which` does (enum ObjTrigger). */
-#define OBJ_TRIGGERED(room, target, unit, button, which)                                                    \
-    (((target)->trigger == TRIGGER_TOUCH &&                                                                 \
-      ((unit)->u.bro.contactIndex != (unit)->u.bro.prevContactIndex ||                                      \
-       ((unit)->u.bro.contactTool != -1 && (unit)->u.bro.contactTool != (unit)->u.bro.prevContactTool))) || \
-     ((target)->trigger == TRIGGER_POSE && ((unit)->u.bro.contactIndex != (unit)->u.bro.prevContactIndex || \
-                                            (unit)->u.bro.pose != (unit)->u.bro.prevPose)) ||               \
-     (target)->trigger == TRIGGER_TOUCHING ||                                                               \
-     ((((target)->trigger == TRIGGER_TALK && (button)->action == BUTTON_TALK) ||                            \
-       ((target)->trigger == TRIGGER_LOOK && (button)->action == BUTTON_LOOK)) &&                           \
+#define OBJ_TRIGGERED(room, target, unit, button, which)                                                     \
+    (((target)->trigger == TRIGGER_TOUCH &&                                                                  \
+      ((unit)->u.bro.contactIndex != (unit)->u.bro.prevContactIndex ||                                       \
+       ((unit)->u.bro.contactTool != -1 && (unit)->u.bro.contactTool != (unit)->u.bro.prevContactTool))) ||  \
+     ((target)->trigger == TRIGGER_DOING && ((unit)->u.bro.contactIndex != (unit)->u.bro.prevContactIndex || \
+                                             (unit)->u.bro.doing != (unit)->u.bro.prevDoing)) ||             \
+     (target)->trigger == TRIGGER_TOUCHING ||                                                                \
+     ((((target)->trigger == TRIGGER_TALK && (button)->action == BUTTON_TALK) ||                             \
+       ((target)->trigger == TRIGGER_LOOK && (button)->action == BUTTON_LOOK)) &&                            \
       room_test_keys(room, which)))
 
 /* Starts what the bros have set off: the script of a zone, of a character or a sign, a battle with an enemy,
@@ -352,7 +352,7 @@ void room_run_triggers(struct Task *task)
             if (obj->pendingZone != 0 && !obj->fastMoves)
             {
                 field_script_start_event(obj->script, zone_script(obj->zones[obj->pendingZone != 1]),
-                                         front->index, front->u.bro.pose);
+                                         front->index, front->u.bro.doing);
                 obj->pendingZone = 0;
             }
         }
@@ -383,7 +383,7 @@ void room_run_triggers(struct Task *task)
                     type = ZONE_TRIGGER(zone);
                     hi = ZONE_ALWAYS(zone);
                     if ((type <= ZONE_INSIDE || room_test_keys(obj, i)) &&
-                        (hi == 1 || sub->u.bro.pose != sub->u.bro.prevPose ||
+                        (hi == 1 || sub->u.bro.doing != sub->u.bro.prevDoing ||
                          (obj->zones[0] != zone && obj->zones[1] != zone)))
                     {
                         if (!obj->entering && !obj->backApproaches &&
@@ -398,7 +398,7 @@ void room_run_triggers(struct Task *task)
                             else
                             {
                                 field_script_start_event(obj->script, zone_script(zone), sub->index,
-                                                         sub->u.bro.pose);
+                                                         sub->u.bro.doing);
                             }
                         }
                         zones[i] = zone;

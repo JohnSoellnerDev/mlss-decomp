@@ -364,19 +364,15 @@ void bros_start_bury(struct Room *obj)
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_UNDERGROUND;
     obj->back->action = obj->front->action = BRO_BURY_SWING;
     BROS_ENGAGE(obj);
-    /* A's flags */
     obj->front->u.bro.underground = 1;
     obj->front->airborne = 1;
     obj->front->passesHardFloor = 0;
     obj->front->passesLedges = 0;
-    /* B's flags */
     obj->back->shadowOnGround = 1;
     obj->back->airborne = 1;
     obj->back->u.bro.onTileCorners = 1;
-    /* the pair's flags */
     obj->maySwitch = 0;
     obj->inAction = 1;
-    /* B starts its move */
     obj->back->state = 4;
     bro_set_sprite(obj->back, BRO_SPRITE_MARIO_HAMMER);
     obj_jump_to_height(obj->back, 0x10, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);

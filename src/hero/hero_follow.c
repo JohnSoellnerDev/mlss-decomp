@@ -219,12 +219,7 @@ u32 bros_limit_distance(struct Room *obj)
     s32 dx;
     s32 dy;
     u32 wasHeld;
-    u32 held;
-    u8 *flags;
-    s16 *limit;
-    s32 count;
     u32 ok;
-    u32 cleared;
     result = 0;
     if (obj->together)
     {
@@ -232,38 +227,29 @@ u32 bros_limit_distance(struct Room *obj)
         {
             dx = obj->front->posX - obj->back->posX;
             dy = obj->front->posY - obj->back->posY;
-            flags = ((u8 *)obj) + 0x20A;
-            held = *flags;
-            wasHeld = (held >> 2) & 1;
-            cleared = ~4;
-
-            cleared &= held;
-            *flags = cleared;
-            do
+            wasHeld = obj->atDistanceLimit != 0;
+            obj->atDistanceLimit = 0;
+            if (dx > obj->followDistance)
             {
-                limit = &obj->followDistance;
-            } while (0);
-            if (dx > (*limit))
-            {
-                obj->front->posX = obj->back->posX + (*limit);
-                *flags |= 4;
+                obj->front->posX = obj->back->posX + obj->followDistance;
+                obj->atDistanceLimit = 1;
             }
-            if (dx < (-(*limit)))
+            if (dx < -obj->followDistance)
             {
-                obj->front->posX = obj->back->posX - (*limit);
-                *flags |= 4;
+                obj->front->posX = obj->back->posX - obj->followDistance;
+                obj->atDistanceLimit = 1;
             }
-            if (dy > (*limit))
+            if (dy > obj->followDistance)
             {
-                obj->front->posY = obj->back->posY + (*limit);
-                *flags |= 4;
+                obj->front->posY = obj->back->posY + obj->followDistance;
+                obj->atDistanceLimit = 1;
             }
-            if (dy < (-(*limit)))
+            if (dy < -obj->followDistance)
             {
-                obj->front->posY = obj->back->posY - (*limit);
-                *flags |= 4;
+                obj->front->posY = obj->back->posY - obj->followDistance;
+                obj->atDistanceLimit = 1;
             }
-            if ((*flags) & 4)
+            if (obj->atDistanceLimit)
             {
                 bros_line_up(obj, 0);
                 if ((obj->front->posX == obj->front->prev.posX) &&
@@ -273,12 +259,11 @@ u32 bros_limit_distance(struct Room *obj)
                          (obj->back->zOffset == 0)) &&
                         ((obj->back->posZ + 0x1000) >= obj->front->posZ))
                     {
-                        count = obj->pushFrames + 1;
-                        obj->pushFrames = count;
+                        obj->pushFrames++;
                         ok = 0;
                         if ((((obj->pairMove == PAIR_MOVE_MINI) ||
                               (obj->pairMove == PAIR_MOVE_UNDERGROUND)) &&
-                             (((s8)count) == 10)) &&
+                             obj->pushFrames == 10) &&
                             front_bro_at_passage(obj, obj->pairMove != PAIR_MOVE_MINI))
                         {
                             ok = 1;
@@ -305,7 +290,7 @@ u32 bros_limit_distance(struct Room *obj)
             }
             else
             {
-                obj->pushFrames = result;
+                obj->pushFrames = 0;
                 if (wasHeld)
                 {
                     obj->back->posX = obj->back->prev.posX;
@@ -316,10 +301,9 @@ u32 bros_limit_distance(struct Room *obj)
         }
         else
         {
-            obj->pushFrames = count;
-            obj->pushFrames = result;
+            obj->pushFrames = 0;
         }
-        if (((s8)obj->pushFrames) == 0)
+        if (obj->pushFrames == 0)
         {
             if (obj->back->u.bro.button->savedPosB[1] != -1)
             {
@@ -516,7 +500,6 @@ void bro_select_button(struct Room *obj, u32 idx, s32 count)
     tiles = obj->gfx->tiles[4];
     tileStart = gButtonIconTiles;
     kind = part->u.bro.button->action;
-    /* 0x20 bytes per 4bpp tile */
     dma_copy_or_queue(tiles->dst + (tileStart[kind] << 5), (void *)(0x06010DC0 + (part->index << 10)),
                       gButtonIconSizes[kind] << 5, 0x20, 0);
 }
@@ -881,8 +864,8 @@ void bro_end_barrel(struct Room *obj, struct FieldObj *sub)
     sub->u.bro.button->actionSet = ACTIONS_NORMAL;
     sub->action = ACTION_STAND;
     sub->u.bro.busy = 0;
-    /* partner in action 1 or 2: clear its sub-step, else its action */
-    if ((u8)(sub->u.bro.partner->u.bro.button->actionSet - 1) <= 1)
+    if (sub->u.bro.partner->u.bro.button->actionSet == ACTIONS_TALK ||
+        sub->u.bro.partner->u.bro.button->actionSet == ACTIONS_LOOK)
         sub->u.bro.partner->u.bro.button->nextActionSet = ACTIONS_NORMAL;
     else
         sub->u.bro.partner->u.bro.button->actionSet = ACTIONS_NORMAL;
@@ -1047,7 +1030,7 @@ void bros_approach(struct Room *obj)
 
     if (!obj->noCombos && obj->back->u.bro.button->action == BUTTON_HAMMER)
     {
-        /* A's eight-way direction, turned around, as a 256-step angle */
+        /* the direction behind the one in front */
         angle = (obj->front->dir ^ 4) << 5;
         obj->returnX = obj->back->posX / 256;
         obj->returnY = obj->back->posY / 256;
@@ -1948,7 +1931,6 @@ void bros_step_entering(struct Room *obj)
         obj_step_move(obj->back, obj->entries);
         obj_check_move_end(obj->back);
     }
-    /* still moving while the leading sub is busy */
     if (obj->together)
     {
         obj->entering = obj_move_running(obj->back);
@@ -1966,7 +1948,6 @@ void bros_step_entering(struct Room *obj)
 
     if (!obj->entering)
     {
-        /* motion done: settle sub A */
         if (!obj->underwater)
         {
             obj->front->posZ += obj->front->zOffset;
@@ -1979,7 +1960,6 @@ void bros_step_entering(struct Room *obj)
         obj->front->followsFloor = 1;
         if (obj->together)
         {
-            /* and sub B */
             if (!obj->underwater)
             {
                 obj->back->posZ += obj->back->zOffset;

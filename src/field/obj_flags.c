@@ -4,6 +4,7 @@
 #include "global.h"
 #include "field/bro_sounds.h"
 #include "struct/field_obj.h"
+#include "struct/room.h"
 #include "struct/sprite.h"
 #include "menu/menu_objects.h"
 #include "scene/obj_blocks.h"
@@ -522,72 +523,69 @@ struct FieldObj *bro_init(struct FieldObj *obj, s32 def, u32 index)
     return obj;
 }
 
-extern u8 *gSelectStateCodePtrTable[];
+extern u8 *gBroDoingByAction[];
 
-/* Picks the object's state code (body) for `mode`. The base code comes from its character's table
- * (gSelectStateCodePtrTable[index], 0 or 1) at its action. For actions 0-4 and 0xD, modes 0-4 override it for
- * one character or the other (rising picks between pairs); in mode 2 character 0 also turns 7 into 0xC and 9
- * into 0xE. Last, codes 7 and 0xC become their variants 8 and 0xD when last frame's code was that variant,
- * prevContactTool is set, or the previous action is 6 or 7. */
-void bro_select_pose(struct FieldObj *obj, u32 mode)
+/* Works out what the scripts are told that the bro is doing (enum BroDoing): by his action and by the pair
+ * move he is in (`move`). A hammer that has hit something, or was already down, counts as another swing. */
+void bro_update_doing(struct FieldObj *obj, u32 move)
 {
-    s32 code = *(s8 *)(gSelectStateCodePtrTable[obj->index] + obj->action);
+    s32 doing = *(s8 *)(gBroDoingByAction[obj->index] + obj->action);
 
     if ((obj->action >= ACTION_STAND && obj->action <= BRO_SWIM) || obj->action == BRO_APPROACH)
     {
-        switch (mode)
+        switch (move)
         {
-        case 0:
-            if (code == 1 && !obj->rising)
-                code = 0;
+        case PAIR_MOVE_NONE:
+            if (doing == DOING_JUMP && !obj->rising)
+                doing = DOING_NOTHING;
             break;
-        case 1:
+        case PAIR_MOVE_WATER:
             if (obj->index == 0)
-                code = 0x17;
+                doing = DOING_FULL_OF_WATER;
             break;
-        case 2:
+        case PAIR_MOVE_MINI:
             if (obj->index == 0)
             {
-                if (code == 1 && obj->rising)
-                    code = 0xF;
+                if (doing == DOING_JUMP && obj->rising)
+                    doing = DOING_MINI_JUMP;
                 else
-                    code = 0xB;
+                    doing = DOING_MINI;
             }
             break;
-        case 3:
+        case PAIR_MOVE_UNDERGROUND:
             if (obj->index == 1)
-                code = 0x10;
+                doing = DOING_BURIED;
             break;
-        case 4:
+        case PAIR_MOVE_BARREL:
             if (obj->index == 1)
-                code = 0x12;
+                doing = DOING_BARREL;
             break;
-        case 5:
-        case 6:
+        case PAIR_MOVE_DASH:
+        case PAIR_MOVE_SYNC:
         default:
             break;
         }
     }
-    if (obj->index == 0 && mode == 2)
+    if (obj->index == 0 && move == PAIR_MOVE_MINI)
     {
-        if (code == 7)
-            code = 0xC;
-        else if (code == 9)
-            code = 0xE;
+        if (doing == DOING_HAMMER)
+            doing = DOING_MINI_HAMMER;
+        else if (doing == DOING_FIREBRAND)
+            doing = DOING_MINI_FIREBRAND;
     }
-    if (code == 7)
+    if (doing == DOING_HAMMER)
     {
-        if (obj->u.bro.prevPose == 8 || obj->u.bro.prevContactTool != -1 ||
+        if (obj->u.bro.prevDoing == DOING_HAMMER_USED || obj->u.bro.prevContactTool != -1 ||
             obj->prev.action == BRO_HAMMER_STOP_HIGH || obj->prev.action == BRO_HAMMER_STOP_LOW)
-            code = 8;
+            doing = DOING_HAMMER_USED;
     }
-    else if (code == 0xC)
+    else if (doing == DOING_MINI_HAMMER)
     {
-        if (obj->u.bro.prevPose == 0xD || obj->u.bro.prevContactTool != -1 ||
+        if (obj->u.bro.prevDoing == DOING_MINI_HAMMER_USED || obj->u.bro.prevContactTool != -1 ||
             obj->prev.action == BRO_HAMMER_STOP_HIGH || obj->prev.action == BRO_HAMMER_STOP_LOW)
-            code = 0xD;
+            doing = DOING_MINI_HAMMER_USED;
     }
-    obj->u.bro.pose = code;
+    obj->u.bro.doing = doing;
 }
 
 /* Keeps what this frame found out about the bro for the next one. */
@@ -602,7 +600,7 @@ void bro_end_frame(struct FieldObj *obj)
     obj->u.bro.prevContactTool = obj->u.bro.contactTool;
     FIELD_OBJ_SET(obj, u.bro.prevSides, obj->u.bro.sides);
     FIELD_OBJ_SET(obj, u.bro.prevKind, obj->u.bro.kind);
-    obj->u.bro.prevPose = obj->u.bro.pose;
+    obj->u.bro.prevDoing = obj->u.bro.doing;
     obj->u.bro.prevLinkIndex = obj->linkIndex;
     obj->u.bro.prevSpeedX = obj->speedX;
     obj->u.bro.prevSpeedY = obj->speedY;

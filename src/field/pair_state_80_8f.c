@@ -15,7 +15,7 @@
 #include "struct/sprite.h"
 #include "struct/bro_sprite.h"
 
-/* Per tick of timer26E: A's sprite scale (x: entry << 4, y: (entry << 8) / divisor). */
+/* The size of the bro who has been hit, for each frame: x in 16ths, y as in bros_step_squash */
 struct RampEntry
 {
     s8 scale4;

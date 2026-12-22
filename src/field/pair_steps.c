@@ -397,7 +397,6 @@ void bros_start_high_jump(struct Room *obj)
     BRO_SNAP_TO_PIXEL(obj->back);
     obj->back->prev.posX = obj->back->posX;
     obj->back->prev.posY = obj->back->posY;
-    /* B snaps onto A when it is within 4 pixels. */
     if (obj->back->posX >= obj->front->posX - 0x400 && obj->back->posX <= obj->front->posX + 0x400 &&
         obj->back->posY >= obj->front->posY - 0x400 && obj->back->posY <= obj->front->posY + 0x400)
     {
@@ -407,7 +406,6 @@ void bros_start_high_jump(struct Room *obj)
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_HIGH_JUMP;
     obj->back->action = obj->front->action = BRO_HIGH_JUMP_ON_UP;
     BROS_ENGAGE(obj);
-    /* The jump is 0x20 high, more when A stands higher on a shared layer. */
     maxHeight = 0x20;
     if (obj->front->posZ > obj->back->posZ)
     {
@@ -418,7 +416,6 @@ void bros_start_high_jump(struct Room *obj)
         ((obj->front->posZ + obj->front->zOffset) - (obj->back->posZ + obj->back->zOffset)) / 0x100 + 0x20;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
-    /* under water: halves the gravity and stretches the jump from 8 to 14 frames. */
     obj_jump_to_height(obj->back, jumpHeight, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 0xE : 8);
@@ -1144,7 +1141,7 @@ void bros_spin_into_whirl(struct Room *obj)
     obj->back->autoPriority = 0;
     obj->back->sprite->priority.bits.prio0 = obj->back->sprite->priority.bits.prio1 =
         entry->sprite->priority.bits.prio1;
-    /* and the entry one layer below */
+    /* the whirlwind is drawn behind them */
     entry->sprite->priority.bits.prio0 = entry->sprite->priority.bits.prio1 - 1;
     entry->autoPriority = 0;
     obj->front->followsFloor = 0;

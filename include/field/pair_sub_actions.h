@@ -18,7 +18,7 @@ u8 bros_in_technique(struct Room *pair);
 void bros_end_pair_move_unstuck(struct Room *pair, u32 phase);
 u32 hammer_level(void *obj);
 void bros_step_change_places(struct Room *obj);
-void set_flags_208_bit3(struct Room *obj, u32 value);
+void room_set_joins_on_touch(struct Room *obj, u32 value);
 void bros_stop_hand_sounds(struct Room *obj);
 void front_bro_end_tool(struct Room *obj);
 u8 bro_button_value(struct Room *obj, u32 idx);

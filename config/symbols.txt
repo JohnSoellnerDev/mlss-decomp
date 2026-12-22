@@ -647,7 +647,7 @@
 0803C54C bros_end_pair_move_unstuck thumb
 0803C558 hammer_level thumb
 0803C5B8 bros_step_change_places thumb
-0803C608 set_flags_208_bit3 thumb
+0803C608 room_set_joins_on_touch thumb
 0803C624 bros_stop_hand_sounds thumb
 0803C64C front_bro_end_tool thumb
 0803C680 bro_button_value thumb
@@ -762,7 +762,7 @@
 08047FF0 obj_show_sprite thumb
 08048054 obj_destroy thumb
 08048078 bro_init thumb
-08048188 bro_select_pose thumb
+08048188 bro_update_doing thumb
 080482F4 bro_end_frame thumb
 0804844C bro_place_sprite thumb
 08048590 bro_create_sprites thumb
@@ -11274,7 +11274,7 @@
 083A1F48 gUnk_083A1F48 data size=164
 083A20AC gAttachedSpriteCodePtrTable data size=8
 083A20B4 gUnk_083A20B4 data size=168
-083A221C gSelectStateCodePtrTable data size=8
+083A221C gBroDoingByAction data size=8
 083A2224 gAuxOffsetTable data size=48
 083A226C gTableCornerMask data size=2
 083A226E gTableDirClass data size=A

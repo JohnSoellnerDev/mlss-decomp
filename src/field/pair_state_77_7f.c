@@ -24,7 +24,6 @@
 #include "struct/sprite.h"
 #include "struct/bro_sprite.h"
 
-/* A key tick of timer26E and the record B loads at that tick. */
 extern struct GlowStep gSyncChargeSteps[];
 
 u8 bro_check_exit(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
@@ -172,8 +171,6 @@ void bros_step_sync(struct Room *obj)
         bro_mark_link(obj, obj->front);
         bro_mark_link(obj, obj->back);
     }
-    /* A part in 0x7C whose entry is gone ends its move (0x7E); one in 0x7D that found an entry
-       goes back to 0x7C and stops. */
     settle = 0;
 
     switch (obj->front->action)

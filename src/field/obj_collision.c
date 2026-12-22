@@ -1384,9 +1384,8 @@ void shot_settle_on_tiles(struct WaterShot *obj)
     }
 }
 
-/* Looks up the map cell at (x, y) and writes three offsets taken from its 32-bit word: nibble 0 (bits
- * 20-23), nibble 1 (bits 16-19) and nibble 2 (bits 8-11), each times 0x800 and doubled when bit 31 is
- * set. outB and outC are only set when bits 20-23 are non-zero; otherwise both are -1. Returns the cell. */
+/* The map cell at (x, y) and its heights: the floor, the upper floor and the ceiling, -1 for the last two if
+ * there is no block in it. */
 struct MapTile *cell_offsets(struct WaterShot *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC)
 {
     struct MapTile *cell = field_map_tile_at(obj->map, x, y);

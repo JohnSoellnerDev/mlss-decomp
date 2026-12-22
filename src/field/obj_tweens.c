@@ -35,7 +35,7 @@ u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
         obj->scaleXFrames = speed;
     }
     obj->scaleXCount = 0;
-    obj->scaleXMode = mode; /* axis A's TweenMode */
+    obj->scaleXMode = mode;
     return 1;
 }
 
@@ -66,7 +66,7 @@ u32 obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u
         obj->scaleYFrames = speed;
     }
     obj->scaleYCount = 0;
-    obj->scaleYMode = mode; /* axis B's TweenMode */
+    obj->scaleYMode = mode;
     return 1;
 }
 

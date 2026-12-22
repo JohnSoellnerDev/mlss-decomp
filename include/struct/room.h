@@ -281,9 +281,9 @@ struct Room
     u16 drawnInFront : 2; /* on the same height of the screen 1: front, 2: back is drawn in front */
     /* 0x20A */
     u8 fastMoves : 1; /* the actions run at double speed */
-    u8 unk20A_2 : 1;
+    u8 atDistanceLimit : 1; /* the bro in front was held back by followDistance in the last frame */
     u16 flying
-        : 1; /* the bros are carried through the air (pair_state_4d_64): zones on the ground do not count */
+        : 1; /* the bros are carried through the air by a technique: zones on the ground do not count */
     u16 prevFlying : 1;
     u8 pendingZone : 2; /* 1, 2: the script of the zone the bro stands in runs once the action is over */
     u16 iconsForce : 2; /* the action icons: 1 stay on the screen, 2 stay away */
@@ -332,7 +332,7 @@ struct Room
     u16 unk26A_6 : 1;
     u16 barrelIndex : 6; /* entry of the barrel a bro is in */
     u16 waterShots : 3; /* how often the bro who drank can still spit */
-    u8 pushFrames; /* frames the bros have been held up while the player steers */
+    s8 pushFrames; /* frames the bros have been held up while the player steers */
     u8 filler26D;
     s16 timer; /* of the step of the action that runs */
     s16 pauseTimer; /* a second one, also a height */

@@ -37,27 +37,25 @@ void bros_stop_surf(struct Room *obj)
     obj->back->action = obj->front->action = BRO_SURF_STOP;
 }
 
-/* For the scripts: do the bros dash (contact tool 0x15 or 0x1C)? */
+/* For the scripts: are the bros dashing? */
 u8 bros_dashing(struct Room *pair)
 {
     u32 hit = 0;
-    s8 kind = pair->front->u.bro.pose;
-    if (kind == 0x1C || kind == 0x15)
+    s8 doing = pair->front->u.bro.doing;
+
+    if (doing == DOING_DASH_SPEED_UP || doing == DOING_DASH)
     {
         hit = 1;
     }
     return hit;
 }
 
-/* 1 while a whirlwind carries the bros. After that the camera and the height are theirs again. */
+/* 1 while a whirlwind carries the bros. After that the icons show as usual. */
 u8 bros_in_whirl(struct Room *obj)
 {
-    u16 *flags;
-    s32 mask = ~0x180;
     if (obj->front->action >= BRO_SPIN_TO_WHIRL && obj->front->action <= BRO_SPIN_WHIRL_UP)
         return 1;
-    flags = (u16 *)((u8 *)obj + 0x20A);
-    *flags = mask & *flags;
+    obj->iconsForce = 0;
     return 0;
 }
 
@@ -137,13 +135,13 @@ void bros_step_change_places(struct Room *obj)
     }
 }
 
-/* Unused. */
-void set_flags_208_bit3(struct Room *obj, u32 value)
+/* Unused: whether bros who are apart walk together again when they touch. */
+void room_set_joins_on_touch(struct Room *obj, u32 value)
 {
     obj->joinsOnTouch = value;
 }
 
-/* Stops the sounds of the glowing hands. 0xDA is stopped twice. */
+/* Stops the sounds of the glowing hands. */
 void bros_stop_hand_sounds(struct Room *obj)
 {
     sound_stop_song(SOUND_FIRE_CHARGE);

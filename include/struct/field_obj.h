@@ -48,7 +48,7 @@ enum ObjTrigger
     TRIGGER_TOUCHING, /* in every frame */
     TRIGGER_TALK, /* when he presses the button, which now talks */
     TRIGGER_LOOK, /* the same for looking */
-    TRIGGER_POSE /* when he begins to touch it, or changes his pose there */
+    TRIGGER_DOING /* when he begins to touch it, or begins to do something else there */
 };
 
 /* The part of the object that is also kept from the frame before (obj_store_previous copies it). */
@@ -285,8 +285,8 @@ struct FieldObjBro
     u8 prevContactTrigger;
     s8 contactTool; /* what touched it: -1 the bro himself, 0 the hammer, else a projectile */
     s8 prevContactTool;
-    s8 pose; /* 0x344: which special animation he shows, 0: none */
-    s8 prevPose;
+    s8 doing; /* 0x344: enum BroDoing */
+    s8 prevDoing;
     u8 zoneWidth; /* 0x346: pixels around him checked for blocking cells (bro_find_exit) */
     u8 zoneHeight;
     s32 slideX; /* 0x348: where the bro slid from a slanted cell */

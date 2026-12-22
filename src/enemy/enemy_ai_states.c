@@ -727,9 +727,6 @@ void parabeanie_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
     const struct ParabeanieParams *rec = enemy->ai.rec;
     u8 done = enemy_move_step_xyz(enemy);
 
-    /* A fall or hop step that has run out of steps: land at the current height,
-       start the wait timer from the record, and queue the timer, wander-start
-       and random-edge states. */
     if (!done)
     {
         enemy->pivotZ = enemy->posZ + enemy->zOffset;
@@ -748,8 +745,6 @@ void parabeanie_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn 
     u16 speed;
     u8 relative;
 
-    /* Walks an enemy back to its home spot in 3D: sets its sprite frame from the
-       record, starts the move at the record's speed, then waits for it to finish. */
     enemy->sprite->animSpeed = *(rec->homeAnimSpeed + enemy->ai.index);
     speed = *(rec->homeSpeed + enemy->ai.index);
     relative = 0;
@@ -761,8 +756,6 @@ void parabeanie_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn 
 /* Starts a wandering move near the bro. */
 void parabeanie_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    /* Starts a wander to a random edge of the box: picks a speed and a step count from the enemy's
-       table at random, walks to the edge with them, then moves on to parabeanie_wander. */
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     u16 speed = RANDOM_OF(wander->speed, 4);
 
@@ -1506,7 +1499,6 @@ void chuck_guy_notice_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         s32 dir;
 
         dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
-        /* broIdx's slot is reused for the new facing */
         *facing = div(dir, 2);
         if (DIV(enemy->dir, 2) != broIdx)
         {
@@ -3097,7 +3089,6 @@ void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     {
         if (--enemy->ai.waitTimer == 0)
         {
-            /* direction (dir) / 2 */
             obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
             enemy->ai.bit4 = 1;
         }
@@ -3106,7 +3097,6 @@ void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     body->posY = body->posY + body->speedY;
     if (body->visible && !body->disabled && body->active)
     {
-        /* method entry: s16 offset to add to the object, then the function */
         if ((u8)OBJ_CALL(body, stopAtTiles) == 0)
         {
             return;
@@ -3639,7 +3629,6 @@ void starkiss_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
         u16 wait = *(params->wait + pick);
 
         ai->waitTimer = wait;
-        /* the standing cell for (dirMode, direction) */
         obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 0x10, 0);
         enemy->state = 1;
         enemy->sprite->flags.bits.mode = ANIM_LOOP;
@@ -3665,7 +3654,6 @@ void starkiss_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     u16 *variantIndex = &enemy->ai.index;
 
     *variantIndex = variant;
-    /* the pose cell for (dirMode, direction) */
     obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 4, 0);
     enemy->state = 4;
     enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -3691,7 +3679,6 @@ void starkiss_pose(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         if (enemy->sprite->flags.bits.animDone)
         {
             enemy->ai.waitTimer = *(rec->poseTime + enemy->ai.index);
-            /* the animation cell for (dirMode, direction) */
             obj_set_dir_anim(enemy, OBJ_ANIM_DIR(enemy) + 8, 0);
             enemy->sprite->flags.bits.mode = ANIM_LOOP;
             enemy->ai.ready = 0;
@@ -3781,11 +3768,8 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     *handler = starkiss_swing_star;
 }
 
-/* The enemy's released body homes in on the active brother on a swinging path: its swing centre
-   moves towards him (higher up unless a brother is in state 4) while the body circles the
-   centre on an ellipse whose radii grow and shrink. Touching a brother in state 5, or the swing
-   timer running out, hands over to starkiss_star_rise; with no active brother the
-   enemy waits and settles. */
+/* The star circles on an ellipse that grows and shrinks, and the middle of the ellipse follows the bro. When it
+ * has hit one, or after swingTime, it goes back up; without an active bro the enemy just waits. */
 void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 relative = FALSE;

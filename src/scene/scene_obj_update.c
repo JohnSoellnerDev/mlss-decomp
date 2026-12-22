@@ -431,8 +431,8 @@ void scene_obj_update(struct Room *obj)
                 bros_step_walking(obj);
         }
         bros_check_buttons(obj);
-        bro_select_pose(obj->front, obj->pairMove);
-        bro_select_pose(obj->back, obj->pairMove);
+        bro_update_doing(obj->front, obj->pairMove);
+        bro_update_doing(obj->back, obj->pairMove);
         if (obj->enemyCount != 0)
         {
             struct FieldObj **list = &obj->entries[obj->enemyStart];

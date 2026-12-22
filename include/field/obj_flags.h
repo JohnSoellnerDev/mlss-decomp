@@ -53,7 +53,7 @@ void obj_place(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, u32 addOf
 void obj_show_sprite(struct FieldObj *obj);
 void obj_destroy(struct FieldObj *obj, u32 flags);
 struct FieldObj *bro_init(struct FieldObj *obj, s32 def, u32 index);
-void bro_select_pose(struct FieldObj *obj, u32 mode);
+void bro_update_doing(struct FieldObj *obj, u32 mode);
 void bro_end_frame(struct FieldObj *obj);
 void bro_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs);
 void bro_create_sprites(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table);

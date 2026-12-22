@@ -1004,7 +1004,7 @@ void camera_update(struct Room *obj, s32 focus_idx)
 }
 
 /* Runs the script of `other`, which the bro touched: the script's object is the bro's contact entry, it
- * gets the side of the contact as a facing (and whether it was above or below), and the bro's pose. */
+ * gets the side of the contact as a facing (and whether it was above or below), and what the bro is doing. */
 void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct FieldObj *other)
 {
     u8 facing = 0;
@@ -1038,28 +1038,28 @@ void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct Field
 
     if (bro->u.bro.contactTool == 3)
     {
-        bro->u.bro.pose = 0x19;
+        bro->u.bro.doing = DOING_SPIT;
     }
     else
     {
-        switch ((s8)(bro->u.bro.pose - 7))
+        switch ((s8)(bro->u.bro.doing - DOING_HAMMER))
         {
-        case 0:
-        case 2:
-        case 3:
+        case DOING_HAMMER - DOING_HAMMER:
+        case DOING_FIREBRAND - DOING_HAMMER:
+        case DOING_THUNDERHAND - DOING_HAMMER:
             if (bro->u.bro.contactTool == -1)
-                bro->u.bro.pose = 0;
+                bro->u.bro.doing = DOING_NOTHING;
             break;
-        case 5:
-        case 7:
+        case DOING_MINI_HAMMER - DOING_HAMMER:
+        case DOING_MINI_FIREBRAND - DOING_HAMMER:
             if (bro->u.bro.contactTool == -1)
-                bro->u.bro.pose = 0xB;
+                bro->u.bro.doing = DOING_MINI;
             break;
         }
     }
 
     field_script_start_object_event(room->script, bro->u.bro.contactIndex, other->defWord1.word, facing,
-                                    altFacing, bro->u.bro.pose != 0x10, bro->u.bro.pose);
+                                    altFacing, bro->u.bro.doing != DOING_BURIED, bro->u.bro.doing);
 }
 
 /* Starts scrolling the view to (targetX, targetY), relative to the current scroll when relative is 1,

@@ -176,7 +176,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     obj->changingPlaces = 0;
     obj->drawnInFront = 1;
     obj->fastMoves = 0;
-    obj->unk20A_2 = 0;
+    obj->atDistanceLimit = 0;
     obj->flying = 0;
     obj->prevFlying = 0;
     obj->pendingZone = 0;
@@ -357,7 +357,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->cameraTarget = obj->leader;
         obj->zones[0] = NULL;
         obj->zones[1] = NULL;
-        obj->unk20A_2 = 0;
+        obj->atDistanceLimit = 0;
         obj->forceQueue = 0;
         if (obj->fromSave)
         {

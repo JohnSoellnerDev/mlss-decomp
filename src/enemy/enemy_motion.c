@@ -128,7 +128,6 @@ void enemy_start_accel_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32 ta
 
     enemy->heading = speed_heading(&enemy->moveStepX, &enemy->moveStepY);
 
-    /* moveFrames = iwram_sqrt(dx * dx + dy * dy) from the current position; ai.thread.flags |= 0x800 */
     base->moveFrames = SQRT((enemy->moveDestX - enemy->posX) * (enemy->moveDestX - enemy->posX) +
                             (enemy->moveDestY - enemy->posY) * (enemy->moveDestY - enemy->posY));
     base->thread.flags |= 0x800;
@@ -1000,9 +999,6 @@ void enemy_spawner_open(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
 
-    /* Starts the linked state: the partner at the enemy's link index is looked up, the object goes to
-       state 1 with its sprite slot 0 synced, its cell is set from the facing's low two bits (plus 4),
-       and its mode is 0x10. The next step is enemy_spawner_spawn. */
     room_entry_or_bro(room, wander->linkIndex);
     obj_set_state(enemy, 1);
     obj_save_anim(enemy, 0);
@@ -3258,8 +3254,6 @@ void super_fly_chase(struct Room *room, struct FieldObj *enemy)
 
 void super_fly_enter_chase(struct Room *room, struct FieldObj *enemy)
 {
-    /* Start state: loads the record and hit box fields, installs super_fly_chase as the update and
-       super_fly_start_chase_hop as the handler and collide hooks, then runs the update once with the owner. */
     void (*fn)(s32, struct FieldObj *);
     enemy_load_wander(enemy, 0x15);
     enemy_load_area_bytes(enemy, 0x28);
@@ -3318,8 +3312,6 @@ void fighter_fly_start(s32 arg, struct FieldObj *enemy)
 
 void super_fly_start_chase_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    /* Puts the actor in mode 4: picks its move vector toward the owner's entry 0xFF, starts a move and a
-       jump along it, clears the ai.ready and sets bit 1, and stores fly_hop in *handlerSlot. */
     enemy->state = 4;
     enemy_pick_move_around(enemy, room_entry_or_bro(room, 0xFF));
     enemy_start_walk(enemy, 1, enemy->ai.vecX << 8, enemy->ai.vecY << 8);
@@ -3726,7 +3718,7 @@ void dry_bones_zone_wander(struct Room *room, struct FieldObj *enemy)
         {
             return;
         }
-        bro = room_entry(room, loc.idx); /* ctx->party[loc.idx] */
+        bro = room_entry(room, loc.idx);
         /* the zone: tile coordinates to pixel centres */
         sensor = enemy->ai.sensor;
         bounds = loc.box;
@@ -3958,8 +3950,8 @@ void hoverer_look(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         *handler = enemy_start_wander_move;
         return;
     }
-    bro = room_entry(room, slot); /* ctx->party[slot] */
-    CpuFill16(0, box, 0x10); /* fill 8 halfwords with 0 */
+    bro = room_entry(room, slot);
+    CpuFill16(0, box, 0x10);
     box[0] = enemy->posX - 0x2000; /* left */
     box[3] = enemy->posY - 0x2000; /* top */
     box[1] = enemy->posX + 0x2000; /* right */
@@ -5479,8 +5471,7 @@ void lakipea_wait_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     }
 }
 
-/* The step of size stepX / stepY towards the facing of obj (Actor.dir bits 0-2, clockwise from up)
- * in *dx / *dy; returns the facing, 0xFF if out of range. */
+/* The way of stepX and stepY in the direction the enemy looks in; returns that direction. */
 static inline u8 facing_offset(struct FieldObj *enemy, s32 *dx, s32 *dy, s32 stepX, s32 stepY)
 {
     switch (enemy->dir)
@@ -5521,10 +5512,9 @@ static inline u8 facing_offset(struct FieldObj *enemy, s32 *dx, s32 *dy, s32 ste
     return 0xFF;
 }
 
-/* Looks up the owner's active entry (find_active_entry); its index goes to *idx. */
-static inline u8 active_bro(struct Room *owner, u8 *idx)
+static inline u8 active_bro(struct Room *room, u8 *idx)
 {
-    return find_active_entry(owner, idx);
+    return find_active_entry(room, idx);
 }
 
 void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
