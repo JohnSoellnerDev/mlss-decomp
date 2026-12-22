@@ -5,8 +5,8 @@
 
 struct FieldObj;
 
-/* Field object flag, id and move-parameter setters, sprite entry allocation, link fields and constructor
- * defaults. */
+/* Small operations of the map objects, the base class (obj_*) and the bros (bro_*): what they show, their
+ * tween and jump state, the sprites attached to a bro. */
 
 void obj_set_visible(struct FieldObj *obj, u32 linked);
 void obj_set_active(struct FieldObj *obj, u32 on);

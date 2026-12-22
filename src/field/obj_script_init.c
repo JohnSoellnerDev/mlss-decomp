@@ -1,4 +1,5 @@
-/* Flags-class constructor and sprite sync helpers, the wander state and the no-op callback stubs. */
+/* The objects drawn over the map without a place on it (overlay_obj_*), the methods that do nothing, and an
+ * object that wanders about. */
 
 #include "global.h"
 #include "math/motion.h"

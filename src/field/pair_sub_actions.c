@@ -1,5 +1,5 @@
-/* Pair state checks and helpers, sub-action start and stop, the pair's animation update and the
- * step of both members. */
+/* What the scripts ask about the bros and tell them, and the way into a battle: the bros end what they are
+ * doing. */
 
 #include "global.h"
 #include "struct/script.h"
@@ -669,7 +669,7 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
         if (!sub->sprite->flags.bits.animDone)
             break;
         sub->state = 2;
-        sub->dir = 5;
+        sub->dir = DIR8_DOWN_LEFT;
         obj_jump_to_height(sub, 0xC, 0x75 >> obj->underwater, -1);
         bro_set_sprite(sub, BRO_SPRITE_LUIGI);
         sub->airborne = 0;

@@ -1,4 +1,5 @@
-/* Enemy motion steps, hops and jumps, record and hit-box loading, and enemy helper routines. */
+/* What the enemies on the map have in common: moves, hops, wandering, looking for the bros and the
+ * parameters from the ROM; also the states of the simpler enemies. */
 
 #include "global.h"
 #include "struct/enemy_params.h"
@@ -34,19 +35,6 @@ struct MapTile;
 struct FieldMap;
 
 struct FieldObj;
-
-/* The 8-way facing in the low 3 bits of unk24, clockwise from up (screen y grows downwards). */
-enum Dir8
-{
-    DIR8_UP,
-    DIR8_UP_RIGHT,
-    DIR8_RIGHT,
-    DIR8_DOWN_RIGHT,
-    DIR8_DOWN,
-    DIR8_DOWN_LEFT,
-    DIR8_LEFT,
-    DIR8_UP_LEFT
-};
 
 /* Starts a throw to (targetX, targetY), relative to the enemy if mode is 1: it slows down so that it stops
  * at the target and then comes back the same way (enemy_boomerang_step). */
@@ -771,7 +759,6 @@ u8 enemy_check_move(struct Room *room, struct FieldObj *enemy)
     }
     if (HIT_TILE(enemy))
     {
-        // bits 3-4 of unk213
         if (!(enemy->changed & 0xC))
         {
             enemy->speedY = 0;
@@ -1473,7 +1460,7 @@ void enemy_load_wander_raw(struct FieldObj *enemy)
     if ((mask & 0x20) != 0)
     {
         cursor = src;
-        fields->length[0] = *cursor; /* wanderSteps[0..1] */
+        fields->length[0] = *cursor;
         cursor++;
         fields->length[1] = *cursor;
         cursor++;
@@ -1661,16 +1648,6 @@ enum CollideDir
     COLLIDE_DIR_NONE = 0xFF
 };
 
-/* Which of the owner's two targets (tgtA, tgtB) enemy_box_hits_bros tests a hit box against. */
-enum BoxHitKind
-{
-    BOX_HIT_NONE = 0,   /* never hits */
-    BOX_HIT_A = 1,      /* tgtA */
-    BOX_HIT_B = 2,      /* tgtB */
-    BOX_HIT_EITHER = 3, /* tgtA or tgtB */
-    BOX_HIT_BOTH = 4    /* tgtA and tgtB */
-};
-
 /* Whether two hitboxes overlap on one axis: x and y are at the middle of the hitbox's front edge. */
 static inline u32 objs_overlap_x(struct FieldObj *a, struct FieldObj *b)
 {
@@ -1705,22 +1682,12 @@ static inline u32 objs_overlap_z(struct FieldObj *a, struct FieldObj *b)
     return hit;
 }
 
-/* What enemy_bros_in_home and enemy_bros_in_reach return: which of obj's two entities (entA, entB)
- * are inside the zone. */
-enum ZoneHit
-{
-    ZONE_HIT_NONE = -1,
-    ZONE_HIT_A = 0,
-    ZONE_HIT_B = 1,
-    ZONE_HIT_BOTH = 2
-};
-
 /* Which of the bros stand in the enemy's home, grown by margin pixels (enum ZoneHit). */
 s8 enemy_bros_in_home(struct Room *obj, struct FieldObj *zone, s32 margin)
 {
     s16 *p = zone->ai.sensor;
     s16 box[8];
-    s8 code = -1;
+    s8 code = ZONE_HIT_NONE;
 
     box[0] = *p++ * 0x10 - margin;
     box[3] = *p++ * 0x10 - margin;
@@ -1728,13 +1695,13 @@ s8 enemy_bros_in_home(struct Room *obj, struct FieldObj *zone, s32 margin)
     box[2] = *p * 0x10 + margin;
 
     if (point_in_box(box, obj->entries[0], 0x7FFF, 0))
-        code = 0;
+        code = ZONE_HIT_MARIO;
     if (point_in_box(box, obj->entries[1], 0x7FFF, 0))
     {
-        if (code == 0)
-            code = 2;
+        if (code == ZONE_HIT_MARIO)
+            code = ZONE_HIT_BOTH;
         else
-            code = 1;
+            code = ZONE_HIT_LUIGI;
     }
     return code;
 }
@@ -1749,12 +1716,12 @@ s8 enemy_bros_in_reach(struct Room *obj, struct FieldObj *zone, u32 margin)
 
     if (inRect == ZONE_HIT_NONE)
         return ZONE_HIT_NONE;
-    if (inRect == ZONE_HIT_A)
+    if (inRect == ZONE_HIT_MARIO)
     {
         if (zone->posZ != obj->entries[0]->posZ)
             return ZONE_HIT_NONE;
     }
-    else if (inRect == ZONE_HIT_B)
+    else if (inRect == ZONE_HIT_LUIGI)
     {
         if (zone->posZ != obj->entries[1]->posZ)
             return ZONE_HIT_NONE;
@@ -1770,13 +1737,13 @@ s8 enemy_bros_in_reach(struct Room *obj, struct FieldObj *zone, u32 margin)
     box[0] = -box[0];
     box[3] = -box[3];
     if ((u8)boxes_overlap(box, zone, obj->entries[0], 0, 0))
-        result = ZONE_HIT_A;
+        result = ZONE_HIT_MARIO;
     if ((u8)boxes_overlap(box, zone, obj->entries[1], 0, 0))
     {
-        if (result == ZONE_HIT_A)
+        if (result == ZONE_HIT_MARIO)
             result = ZONE_HIT_BOTH;
         else
-            result = ZONE_HIT_B;
+            result = ZONE_HIT_LUIGI;
     }
     return result;
 }
@@ -1792,11 +1759,11 @@ u8 enemy_box_hits_bros(struct Room *room, struct FieldObj *other, u16 boxFmt, u1
     enemy_load_box_oriented(box, other, boxFmt, boxOffset);
     switch (kind)
     {
-    case BOX_HIT_A:
+    case BOX_HIT_FRONT:
         if ((u8)boxes_overlap_oriented(box, other, room->front, box[4], box[5]))
             return 1;
         return 0;
-    case BOX_HIT_B:
+    case BOX_HIT_BACK:
         if ((u8)boxes_overlap_oriented(box, other, room->back, box[4], box[5]))
             return 1;
         return 0;
@@ -1855,8 +1822,8 @@ static inline void set_target_xy(struct FieldObj *enemy, s32 x, s32 y)
     enemy->moveDestY = y;
 }
 
-/* Starts a move to (x, y), relative to the enemy if `relative`, with `speed` along the way; the
- * enemy_move_step functions run it. */
+/* Starts a move to (x, y), relative to the enemy if `relative`, with `speed` along the way; enemy_move_step_1
+ * and its copies run it. */
 void enemy_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 speed, SlotFlagArg zero)
 {
     s32 frames;
@@ -2751,7 +2718,7 @@ void enemy_rush(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 /* Wanders; a bro in reach starts the rush. */
 void enemy_wander_rush(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    if (enemy_bros_in_reach(room, enemy, 0) != -1)
+    if (enemy_bros_in_reach(room, enemy, 0) != ZONE_HIT_NONE)
     {
         handler[0] = enemy_start_rush;
         return;
@@ -2764,7 +2731,7 @@ void enemy_wander_rush(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
 /* Wanders; goes on with handler[2] once a bro is in reach, with handler[1] when the move is over. */
 void enemy_watch_reach(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    if (enemy_bros_in_reach(room, enemy, 0) != -1)
+    if (enemy_bros_in_reach(room, enemy, 0) != ZONE_HIT_NONE)
     {
         handler[0] = handler[2];
         return;
@@ -2777,7 +2744,7 @@ void enemy_watch_reach(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
 /* Wanders; goes on with handler[2] once a bro is in the enemy's home, with handler[1] when the move is over. */
 void enemy_watch_home(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
-    if (enemy_bros_in_home(room, enemy, 0) != -1)
+    if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
     {
         handler[0] = handler[2];
         return;
@@ -3514,10 +3481,8 @@ void beanie_zone_wander(struct Room *room, struct FieldObj *enemy)
     }
 }
 
-// Aims an enemy at its target, the owner's entry from find_active_entry (else the owner's byte 0x208
-// bit 2), and runs its handler. Once the enemy has noticed the player (ai.ready), it checks the
-// sensor box for the target and then the hit box for an overlap; on an overlap it links to the owner's
-// entry, otherwise it goes on to beanie_zone_enter_wander.
+/* Runs after the bro it has seen. When a move is over it dashes if he is in front of it, or gives up if he
+ * has left its area. */
 void beanie_zone_chase(struct Room *room, struct FieldObj *enemy)
 {
     u8 entryIdx[4];
@@ -4363,10 +4328,7 @@ void troopea_ready_dash(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     handler[3] = troopea_start_dash;
 }
 
-// Heads back to where the current move started (ai->homeX/homeY): sets the 256-step heading
-// and the 4-way facing cell toward it, the animation speed (record byte table at +0x36) and
-// the move speed (record u16 table at +0x3A) of the move's variant, and starts the move.
-// Next step: troopea_return.
+/* Walks back to its home. */
 void troopea_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -4554,25 +4516,24 @@ void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *
         absDy = -dy;
     }
 
-    // Facing (low 3 bits of unk24): 0 = -y, 2 = +x, 4 = +y, 6 = -x.
     if (absDx > absDy)
     {
         if (dx >= 0)
         {
-            enemy->dir = 2;
+            enemy->dir = DIR8_RIGHT;
         }
         else
         {
-            enemy->dir = 6;
+            enemy->dir = DIR8_LEFT;
         }
     }
     else if (dy >= 0)
     {
-        enemy->dir = 4;
+        enemy->dir = DIR8_DOWN;
     }
     else
     {
-        enemy->dir = 0;
+        enemy->dir = DIR8_UP;
     }
 
     enemy->state = 1;
@@ -4654,14 +4615,14 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, EnemyFn
         if (adx > (dy < 0 ? -dy : dy))
         {
             if (dx >= 0)
-                enemy->dir = 2;
+                enemy->dir = DIR8_RIGHT;
             else
-                enemy->dir = 6;
+                enemy->dir = DIR8_LEFT;
         }
         else if (dy >= 0)
-            enemy->dir = 4;
+            enemy->dir = DIR8_DOWN;
         else
-            enemy->dir = 0;
+            enemy->dir = DIR8_UP;
     }
     obj_set_dir_anim(enemy, obj_dir(enemy) >> 1, 0);
     enemy->sprite->animSpeed = *(rec->strikeAnimSpeed + hop->index);
@@ -4996,10 +4957,7 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     handler[1] = paratroopea_start_climb;
 }
 
-// Starts the enemy's fall after a hop: movement mode 1 with its falling cell (the movement cell
-// + 4), the falling flag (0x33E bit 3), the record's sprite value for its index (fallAnimSpeed), a
-// fall time picked at random from the record's 4 (fallWait), the record's starting fall speed
-// (fallSpeed) and acceleration (fallGravity); then falls in paratroopea_fall.
+/* Drops onto the bro; it stays on the ground for one of the four waits. */
 void paratroopea_start_fall(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct ParatroopeaParams *rec;
@@ -5015,9 +4973,7 @@ void paratroopea_start_fall(struct Room *room, struct FieldObj *enemy, EnemyFn *
     *handler = paratroopea_fall;
 }
 
-// Starts the enemy moving straight up or down to 0x3000 above the floor of the tile it is on (the
-// tile's upper floor when it has one), at one of the record's 4 speeds (climbSpeed, picked at
-// random), with movement mode 4 and its movement cell; then goes on to paratroopea_climb.
+/* Climbs to three cells above the floor. */
 void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 zero = 0;
@@ -5042,9 +4998,7 @@ void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, EnemyFn 
     *handler = paratroopea_climb;
 }
 
-// Turns the enemy toward its home (0xFF when it is already there) and starts moving it home at
-// one of the record's 4 speeds (homeSpeed, picked at random), with movement mode 4, its
-// movement cell and the record's sprite value for its index; then waits in paratroopea_return.
+/* Flies back to its home. */
 void paratroopea_start_return(struct Room *r0, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *base58 = &enemy->ai;
@@ -5358,9 +5312,6 @@ void sharpea_start_rush(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     enemy->state = 0;
     *handler = sharpea_rush;
 }
-
-/* The record of a hovering enemy that leads a group (lakipea_run); bobSpeed goes to
- * Actor.hopStep. */
 
 /* Rushes at the active bro until it has arrived or a barrier is between them. */
 void sharpea_rush(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)

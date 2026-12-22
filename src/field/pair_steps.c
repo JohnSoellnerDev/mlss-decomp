@@ -1,5 +1,5 @@
-/* Pair state starts for jump, lift, slot and climb states, with the pair tick and its layer
- * helpers. */
+/* The update of the bros while they do something together, with the high jump, the water that Mario drinks
+ * and spits, and the start of the spin jump. */
 
 #include "global.h"
 #include "field/bros.h"
@@ -428,7 +428,7 @@ void bros_start_high_jump(struct Room *obj)
 
 extern const s8 gHopCurveHeights[];
 
-/* One frame of the high jump (BRO_HIGH_JUMP and on). */
+/* One frame of the high jump. */
 void bros_step_high_jump(struct Room *obj)
 {
     s32 h;
@@ -783,7 +783,7 @@ u32 bros_shot_state(struct Room *pair)
 extern const u16 gSpitHammerHeights[];
 extern const u16 gSpraySizes[];
 
-/* One frame of drinking, spraying and spitting (BRO_SPRAY to BRO_SPIT_OUT). */
+/* One frame of drinking, spraying and spitting. */
 void bros_step_water(struct Room *obj)
 {
     s32 h;

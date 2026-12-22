@@ -7,7 +7,8 @@
 struct FieldObj;
 struct Room;
 
-/* Flags-class constructor and sprite sync helpers, the wander state and the no-op callback stubs. */
+/* The objects drawn over the map without a place on it (overlay_obj_*), the methods that do nothing, and an
+ * object that wanders about. */
 
 struct FieldObj *overlay_obj_init(struct FieldObj *obj, u32 def, u32 index);
 void overlay_obj_place_sprite(struct FieldObj *obj);

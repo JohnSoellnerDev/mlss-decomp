@@ -5,7 +5,7 @@
 
 struct Room;
 
-/* Pair starts for states 0x59 and 0x65 and the B-part step for states 0x59 to 0x6A. */
+/* Mini Mario: Luigi shrinks him with the hammer, he grows again, and Luigi jumps on him. */
 
 void bros_start_resize(struct Room *obj);
 void bros_start_mini_jump(struct Room *obj);

@@ -1,5 +1,4 @@
-/* Tile collision for objects: stepping toward the target height against the map, corner checks
- * and snapping to tile edges. */
+/* How the walls of the map stop a bro, push him around their corners and when he fits only as mini Mario. */
 
 #include "global.h"
 #include "struct/field_obj.h"

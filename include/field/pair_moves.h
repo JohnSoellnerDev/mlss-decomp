@@ -6,7 +6,7 @@
 struct Room;
 struct FieldObj;
 
-/* Pair move starts for states 0x3B to 0x51, the pair jump step and the B-part climb states. */
+/* Luigi under the ground and in a barrel: getting in and out, and what Mario does meanwhile. */
 
 void bro_dig_out(struct Room *obj, struct FieldObj *sub);
 void bros_start_buried_jump(struct Room *obj);

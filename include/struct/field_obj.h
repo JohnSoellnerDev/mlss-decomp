@@ -15,7 +15,20 @@ struct FieldMap;
 struct FieldObj;
 struct Sprite;
 
-/* FieldObjFlagBits.type */
+/* FieldObj.dir, clockwise; the map is seen from the south, so down is towards the player. */
+enum Dir8
+{
+    DIR8_UP,
+    DIR8_UP_RIGHT,
+    DIR8_RIGHT,
+    DIR8_DOWN_RIGHT,
+    DIR8_DOWN,
+    DIR8_DOWN_LEFT,
+    DIR8_LEFT,
+    DIR8_UP_LEFT
+};
+
+/* FieldObj.type */
 enum FieldObjType
 {
     FIELD_OBJ_BRO,
@@ -181,7 +194,7 @@ struct FieldObjAi
     u16 waitTimer; /* counts down, then nextHandler takes over */
     u16 timer;
 
-    /* 0x1D6: bits 2 to 5 mean something else in each state */
+    /* 0x1D6: bits 2 to 5 mean something else for each enemy */
     u8 ready : 1; /* between two moves: the state may go on */
     u8 busy : 1; /* in the middle of a move */
     u8 bit2 : 1;
@@ -273,7 +286,7 @@ struct FieldObjBro
     u32 kind : 2; /* 0 beside, 1 below, 2 on top of it */
     u8 contactByShot : 1; /* the contact is that of the water he spat */
     u16 prevSides : 4;
-    /* 0x351, bit 3 */
+    /* 0x351 */
     u8 prevKind : 2;
     u8 prevContactByShot : 1;
     u8 busy : 1; /* an action runs: the player does not steer him */
@@ -333,17 +346,24 @@ struct FieldObjBro
     struct FieldObj *partner; /* 0x388 */
 };
 
+/* What an enemy does after the battle it started, 0: no battle has been */
+enum EnemyAfterBattle
+{
+    ENEMY_DEFEATED = 1, /* blinks and is gone */
+    ENEMY_ESCAPED_FROM = 2 /* the bros ran away: it blinks and does nothing for a while */
+};
+
 /* What only enemies have (FIELD_OBJ_ENEMY). */
 struct FieldObjEnemy
 {
     /* 0x33C */
     u8 behaves : 1;
-    u8 afterBattle : 2; /* 1, 2: its body is active in its place */
+    u8 afterBattle : 2; /* enum EnemyAfterBattle */
     u8 stateSaved : 1; /* savedState holds the state from before the spin */
     u8 savedState : 3;
     u8 statePending : 1;
     /* 0x33D */
-    u8 pendingState : 3; /* the state to take when linkMode ends */
+    u8 pendingState : 3; /* the state to take once the battle is over */
     u8 hidesBodyForBattle : 1; /* its body is gone after a battle */
     u8 spiked : 4; /* 1: jumping on it hurts */
     /* 0x33E */
@@ -358,13 +378,12 @@ struct FieldObjEnemy
     struct FieldObj *body; /* 0x344: the second object it is made of */
 };
 
-/* What only blocks have (FIELD_OBJ_BLOCK). */
 /* The second object an enemy is made of (FieldObjEnemy.body) */
 struct FieldObjBody
 {
     u8 behaves : 1;
     u8 statePending : 1;
-    u8 pendingState : 3; /* the state to take when the enemy's linkMode ends */
+    u8 pendingState : 3; /* the same for the body */
     u8 unk33C_5 : 3;
     u8 filler1[7];
     struct FieldObj *enemy; /* 0x344: the object it belongs to */
@@ -567,7 +586,7 @@ struct FieldObj
     u8 *blinkPtr; /* 0x2B0: next {hidden, visible} frames of the blink sequence */
     u8 blinkTimer;
     /* 0x2B5 */
-    u8 moveMode : 3; /* how it moves to moveDest (obj_check_move_end), 0: not at all */
+    u8 moveMode : 3; /* enum MoveKind: the move that runs, 0: none */
     u8 moveHeld : 1;
     u8 scaleXMode : 2; /* TweenMode of the sprite tweens below */
     u8 scaleYMode : 2;

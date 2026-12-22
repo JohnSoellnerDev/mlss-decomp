@@ -5,7 +5,7 @@
 
 struct Room;
 
-/* Frame-4 step of the pair and the start of its state 0x3B. */
+/* The spin jump, and the start of burying Luigi. */
 
 void bros_step_spin_jump(struct Room *obj);
 void bros_start_bury(struct Room *obj);

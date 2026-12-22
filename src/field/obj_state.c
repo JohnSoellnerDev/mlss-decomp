@@ -1,4 +1,4 @@
-/* Field object frame coordinate, state and step index, state overrides and sprite slot. */
+/* Direction, animation and state of an object, with the states that are taken back later. */
 
 #include "global.h"
 #include "struct/field_obj.h"

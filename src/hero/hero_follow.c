@@ -1,5 +1,5 @@
-/* Brother follow motion: room contacts, the follower step, facing and anchors, sub-object
- * states, pair ring movement and the test-level check. */
+/* The bros on the map: steering the one in front, the other following his trail, hammer and hand, their
+ * buttons, joining and parting, and leaving the room. */
 
 #include "global.h"
 #include "field/bros.h"
@@ -819,7 +819,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         if (!sub->sprite->flags.bits.animDone)
             break;
         sub->state = 2;
-        sub->dir = 5;
+        sub->dir = DIR8_DOWN_LEFT;
         obj_jump_to_height(sub, 0xC, 0x75 >> obj->underwater, -1);
         bro_set_sprite(sub, BRO_SPRITE_LUIGI);
         sub->airborne = 0;
@@ -1316,9 +1316,9 @@ void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 ani
     }
 }
 
-/* Starts a new trail: the straight line between the bros. subBAhead 1 means that the one in front has to
- * follow the other. */
-void bros_line_up(struct Room *pair, u32 leadB)
+/* Starts a new trail: the straight line between the bros. With backLeads the one in front has to follow
+ * the other. */
+void bros_line_up(struct Room *room, u32 backLeads)
 {
     struct FieldObj *follower;
     struct FieldObj *leader;
@@ -1335,19 +1335,19 @@ void bros_line_up(struct Room *pair, u32 leadB)
     s32 shift;
     s32 i;
 
-    if (!pair->together)
+    if (!room->together)
         return;
-    pair->followDistance = pair->pairMove == PAIR_MOVE_BARREL ? 0x1400 : 0x1000;
-    pair->backLeads = leadB;
-    if (leadB == 0)
+    room->followDistance = room->pairMove == PAIR_MOVE_BARREL ? 0x1400 : 0x1000;
+    room->backLeads = backLeads;
+    if (backLeads == 0)
     {
-        follower = pair->back;
-        leader = pair->front;
+        follower = room->back;
+        leader = room->front;
     }
     else
     {
-        leader = pair->back;
-        follower = pair->front;
+        leader = room->back;
+        follower = room->front;
     }
     dx = leader->posX - follower->posX;
     dy = leader->posY - follower->posY;
@@ -1368,15 +1368,15 @@ void bros_line_up(struct Room *pair, u32 leadB)
     stepY = gDirVectors[(follower->heading >> 5) * 2 + 1] / 4;
     dist = SQRT(dx * dx + dy * dy);
     covered = 0;
-    count = DIV(pair->followDistance, 0x40);
+    count = DIV(room->followDistance, 0x40);
     shift = 0;
     if (leader->slopeDir == 3 && follower->slopeDir == 3)
         shift = leader->u.bro.slowdown != 0;
     leader->u.bro.queuePos = count >> shift;
     for (i = leader->u.bro.queuePos - 1; i >= 0; i--)
     {
-        pair->queue[i].x = x;
-        pair->queue[i].y = y;
+        room->queue[i].x = x;
+        room->queue[i].y = y;
         if (stepX != 0 || stepY != 0)
         {
             covered += 0x40;
@@ -1484,7 +1484,7 @@ void bros_extend_trail(struct Room *obj)
 
 /* The bros walk together again. If the one behind is not at his place, he first walks there, or stands there
  * at once with atOnce. */
-void bros_join(struct Room *obj, u32 allowMove)
+void bros_join(struct Room *obj, u32 atOnce)
 {
     struct FieldObj *follower;
     struct FieldObj *anchor;
@@ -1515,8 +1515,8 @@ void bros_join(struct Room *obj, u32 allowMove)
         obj->maySwitch = 1;
     else
         obj->maySwitch = 0;
-    if (allowMove == 0 && (spotX >= follower->posX + 0x100 || spotX <= follower->posX - 0x100 ||
-                           spotY >= follower->posY + 0x100 || spotY <= follower->posY - 0x100))
+    if (atOnce == 0 && (spotX >= follower->posX + 0x100 || spotX <= follower->posX - 0x100 ||
+                        spotY >= follower->posY + 0x100 || spotY <= follower->posY - 0x100))
     {
         obj_start_straight_move(follower, MOVE_BY_SPEED, 0, spotX / 256, spotY / 256, 0, follower->moveSpeed);
         follower->moveStopsAtTiles = 1;
@@ -2064,7 +2064,7 @@ void bros_enter_room(struct Room *obj)
     }
 }
 
-/* One frame of the walk into the room. The one behind can start later (subBHeldBack). */
+/* One frame of the walk into the room. The one behind can start later (Room.backWaits). */
 void bros_step_entering(struct Room *obj)
 {
     struct FieldObj *back;

@@ -7,8 +7,8 @@ struct FieldObj;
 struct KeyRecord;
 struct Room;
 
-/* Brother follow motion: room contacts, the follower step, facing and anchors, sub-object
- * states, pair ring movement and the test-level check. */
+/* The bros on the map: steering the one in front, the other following his trail, hammer and hand, their
+ * buttons, joining and parting, and leaving the room. */
 
 void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntities);
 u32 bros_limit_distance(struct Room *obj);
@@ -27,9 +27,9 @@ void bros_approach(struct Room *obj);
 void bros_start_tool_technique(struct Room *obj);
 u8 bro_is_stuck(struct Room *obj, struct FieldObj *sub);
 void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 animate);
-void bros_line_up(struct Room *pair, u32 leadB);
+void bros_line_up(struct Room *room, u32 backLeads);
 void bros_extend_trail(struct Room *obj);
-void bros_join(struct Room *obj, u32 allowMove);
+void bros_join(struct Room *room, u32 atOnce);
 u8 front_bro_at_passage(struct Room *obj, u32 mode);
 void bros_part(struct Room *obj, u8 a, u8 b, u8 c);
 void bros_change_places(struct Room *obj, s32 mode);

@@ -5,7 +5,7 @@
 
 struct FieldObj;
 
-/* Scale and rotation tweens of a field object: starting each axis tween and advancing them per frame. */
+/* Tweens of an object's scale, stretch and rotation. */
 
 /* The mode of a tween: what its `speed` is */
 enum TweenMode

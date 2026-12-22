@@ -6,7 +6,8 @@
 struct Room;
 struct FieldObj;
 
-/* Pair state starts for jump, lift, slot and climb states, with the pair tick and its layer helpers. */
+/* The update of the bros while they do something together, with the high jump, the water that Mario drinks
+ * and spits, and the start of the spin jump. */
 
 void bros_update(struct Room *obj);
 void bros_end_pair_move(struct Room *pair, u32 phase, u32 snapStuck);

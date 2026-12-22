@@ -1,5 +1,5 @@
-/* Field object flag, id and move-parameter setters, sprite entry allocation, link fields and
- * constructor defaults. */
+/* Small operations of the map objects, the base class (obj_*) and the bros (bro_*): what they show, their
+ * tween and jump state, the sprites attached to a bro. */
 
 #include "global.h"
 #include "field/bro_sounds.h"
@@ -501,7 +501,7 @@ void obj_show_sprite(struct FieldObj *obj)
     }
 }
 
-/* Destructor: frees the object if bit 0 of flags is set. */
+/* Destructor; bit 0 of flags: frees the object, too. */
 void obj_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;

@@ -1,4 +1,4 @@
-/* Pair linked-part setup and the B-part sequence for states 0x90 to 0x9F. */
+/* Firebrand on Luigi or Thunderhand on Mario before the technique is learned: he jumps and complains. */
 
 #include "global.h"
 #include "field/bros.h"

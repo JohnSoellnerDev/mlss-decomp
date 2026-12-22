@@ -1,4 +1,4 @@
-/* Enemy random-pose and wander choices and the first enemy state handlers. */
+/* Starts of enemy states that begin with a random choice: where to wander, when to rest. */
 
 #include "global.h"
 #include "math/motion.h"
@@ -229,19 +229,6 @@ enum Side
     SIDE_RIGHT
 };
 
-/* The 8-way facing in the low 3 bits of unk24, clockwise from up (screen y grows downwards). */
-enum Dir8
-{
-    DIR8_UP,
-    DIR8_UP_RIGHT,
-    DIR8_RIGHT,
-    DIR8_DOWN_RIGHT,
-    DIR8_DOWN,
-    DIR8_DOWN_LEFT,
-    DIR8_LEFT,
-    DIR8_UP_LEFT
-};
-
 /* Picks the speeds of the chase and waits one of the four times before it, facing the bro it has seen. */
 void enemy_start_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
@@ -379,7 +366,7 @@ static inline u32 spawner_show_at(struct FieldObj *anchor, struct FieldObj *enem
  * entries after it appears on top of it, then it waits 120 frames. */
 void enemy_spawner_spawn(struct Room *room, struct FieldObj *enemy)
 {
-    struct FieldObjAi *fields58; /* obj + 0x58, kept from the start: the timer store goes through it */
+    struct FieldObjAi *fields58;
 
     fields58 = &enemy->ai;
     if (enemy->sprite->flags.bits.animDone)

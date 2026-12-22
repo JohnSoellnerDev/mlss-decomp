@@ -7,7 +7,8 @@ struct FieldObj;
 struct Room;
 struct Room;
 
-/* Pair object mode setting and the per-frame update of its two sub-objects and of one room sub-object. */
+/* Puts the bros into a technique without its beginning (when a room is entered with it) and updates them
+ * while they just walk. */
 
 void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag);
 void back_bro_update_slowdown(struct Room *pair);

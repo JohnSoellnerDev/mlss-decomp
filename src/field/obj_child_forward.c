@@ -1,5 +1,5 @@
-/* Base object helpers (OAM, links, positions) and the forwarding of object updates to an
- * attached child. */
+/* The parts of the objects that differ from the base class: the shots of the bros, the bros, the enemies
+ * and the bodies of the enemies. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -358,7 +358,7 @@ void enemy_step_toss(struct FieldObj *obj)
 void enemy_start_defeat(struct FieldObj *obj)
 {
     obj->active = 0;
-    obj->u.enemy.afterBattle = 1;
+    obj->u.enemy.afterBattle = ENEMY_DEFEATED;
     obj->sprite->flags.bits.hold = 1;
     OBJ_CALL(obj, startBlink, 2);
     if (obj->u.enemy.body != NULL && obj->u.enemy.body->visible)
@@ -374,7 +374,7 @@ void enemy_start_defeat(struct FieldObj *obj)
 void enemy_start_recovery(struct FieldObj *obj)
 {
     obj->active = 0;
-    obj->u.enemy.afterBattle = 2;
+    obj->u.enemy.afterBattle = ENEMY_ESCAPED_FROM;
     if (obj->u.enemy.spinStep != 0)
     {
         obj->u.enemy.spinStep = 0;
@@ -398,7 +398,7 @@ void enemy_end_blink(struct FieldObj *obj)
 {
     if (obj->u.enemy.afterBattle != 0 && obj->blinkMode == 0)
     {
-        if (obj->u.enemy.afterBattle == 2)
+        if (obj->u.enemy.afterBattle == ENEMY_ESCAPED_FROM)
         {
             obj->active = 1;
             if (obj->u.enemy.body != NULL && obj->u.enemy.body->visible)

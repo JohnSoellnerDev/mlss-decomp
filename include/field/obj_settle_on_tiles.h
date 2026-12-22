@@ -8,7 +8,7 @@ struct MapTile;
 struct FieldObj;
 struct FieldObj;
 
-/* Settles a field object on map tiles, with the height and ledge probes and its timed link sequence. */
+/* Puts an object onto the floor below it, and says where the ceiling is too low for a bro. */
 
 void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep);
 struct MapTile *obj_tile_heights(struct FieldObj *obj, s32 x, s32 y, s32 *baseZ, s32 *midZ, s32 *topZ);

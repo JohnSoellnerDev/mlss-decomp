@@ -1,5 +1,4 @@
-/* Enemy lunge and fall states: the fall that ends in a landing, the hop to a partner and the per-
- * frame draw flags. */
+/* The Blooper and the enemy that drifts, with their copies of the move helpers of enemy_motion.c. */
 
 #include "global.h"
 #include "struct/enemy_params.h"
@@ -45,7 +44,7 @@ void blooper_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     enemy_start_timed_move_z(enemy, enemy->posZ + (rise << 8), enemy->moveTime, 0);
     obj_set_dir_anim(enemy, 0, 2);
     enemy->state = 1;
-    enemy->dir = 0;
+    enemy->dir = DIR8_UP;
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
     ai->ready = 0;
     *handler = blooper_rise_and_sink;
@@ -71,7 +70,7 @@ void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *h
             enemy->moveDestZ = sensor->dropHeight << 8;
             enemy->moveStepZ = *(wander->wait + enemy->ai.index);
             enemy->state = 1;
-            enemy->dir = 0;
+            enemy->dir = DIR8_UP;
             enemy->ai.ready = 1;
         }
     }
@@ -136,7 +135,7 @@ void blooper_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     enemy_start_move_xyz(enemy, dx, dy, z, speed, (u8)1);
     obj_set_dir_anim(enemy, 0, 2);
     enemy->state = 1;
-    enemy->dir = 0;
+    enemy->dir = DIR8_UP;
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
     ai->ready = 0;
     *handler = blooper_start_rise;
@@ -162,7 +161,7 @@ void blooper_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
             enemy->moveDestZ = sensor->dropHeight << 8;
             enemy->moveStepZ = *(rec->fallSpeed + enemy->ai.index);
             enemy->state = 1;
-            enemy->dir = 0;
+            enemy->dir = DIR8_UP;
             enemy->ai.ready = 1;
         }
     }

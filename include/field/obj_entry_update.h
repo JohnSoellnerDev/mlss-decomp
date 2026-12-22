@@ -10,8 +10,8 @@ struct MapTile;
 struct Room;
 struct Task;
 
-/* Point-model gfx step of a pair object, field object entry update, and the OAM writers for field object
- * parts. */
+/* The room's sprite task (objects and buttons), its triggers, and the star that breaks up the picture
+ * before a battle. */
 
 void room_step_battle_star(struct Room *obj);
 u8 room_in_transition(struct Room *obj);

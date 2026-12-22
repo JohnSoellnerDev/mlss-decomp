@@ -5,7 +5,7 @@
 
 struct FieldObj;
 
-/* Starts and advances a field object's straight-line and timed moves. */
+/* Scripted moves of an object: straight ones by speed or by time, and the swing on a circle. */
 
 /* What speedOrFrames of obj_start_straight_move means (also FieldObj.moveMode while the move runs) */
 enum MoveKind

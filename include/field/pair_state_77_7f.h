@@ -5,7 +5,7 @@
 
 struct Room;
 
-/* Pair start for state 0x77 and the push and carry states 0x77 to 0x7F. */
+/* Luigi electrifies Mario, and both walk in step. */
 
 void bros_start_sync(struct Room *obj);
 void bros_step_sync(struct Room *obj);

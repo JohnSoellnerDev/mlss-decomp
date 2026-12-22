@@ -10,8 +10,7 @@ struct RoomZone;
 struct RoomZoneTable;
 struct WaterShot;
 
-/* Object contact scans, attached sprite setup, projectile step, overlap resolution, wall snapping and
- * motion sweep across tiles. */
+/* What a bro's hammer and hand hit, and the shots: their start, flight and end. */
 
 u8 bro_tool_hits_obj(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 count);
 u8 bro_tool_hits_tile(struct FieldObj *obj, u32 mode);

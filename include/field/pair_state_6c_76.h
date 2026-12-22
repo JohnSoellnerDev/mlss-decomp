@@ -5,7 +5,7 @@
 
 struct Room;
 
-/* Pair start for state 0x6C and the step for states 0x6C to 0x76. */
+/* The dash: Mario burns Luigi, who runs off with him. */
 
 void bros_start_dash(struct Room *obj);
 void bros_step_dash(struct Room *obj);

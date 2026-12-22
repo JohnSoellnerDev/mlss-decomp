@@ -7,8 +7,7 @@
 struct FieldObj;
 struct Room;
 
-/* Enemy lunge and fall states: the fall that ends in a landing, the hop to a partner and the per-frame
- * draw flags. */
+/* The Blooper and the enemy that drifts, with their copies of the move helpers of enemy_motion.c. */
 
 void blooper_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);
 void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);

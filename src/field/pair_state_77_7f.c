@@ -1,4 +1,4 @@
-/* Pair start for state 0x77 and the push and carry states 0x77 to 0x7F. */
+/* Luigi electrifies Mario, and both walk in step. */
 
 #include "global.h"
 #include "field/bros.h"
@@ -100,7 +100,7 @@ static inline void bro_mark_link(struct Room *obj, struct FieldObj *sub)
     }
 }
 
-/* One frame of walking in step (BRO_SYNC and on). */
+/* One frame of walking in step. */
 void bros_step_sync(struct Room *obj)
 {
     s32 settle;

@@ -5,7 +5,7 @@
 
 struct Room;
 
-/* Reset, frame shift and target probe for the pair's sub-parts, and the A1/B2 state step. */
+/* Surfing on Luigi. */
 
 void bros_start_surf(struct Room *obj);
 void bros_ready_surf(struct Room *obj);

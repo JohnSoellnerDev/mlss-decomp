@@ -6,8 +6,8 @@
 struct FieldObj;
 struct Room;
 
-/* Pair state checks and helpers, sub-action start and stop, the pair's animation update and the step of
- * both members. */
+/* What the scripts ask about the bros and tell them, and the way into a battle: the bros end what they are
+ * doing. */
 
 void bros_stop_surf(struct Room *obj);
 u8 bros_dashing(struct Room *pair);

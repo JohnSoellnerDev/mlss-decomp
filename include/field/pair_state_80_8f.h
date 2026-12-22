@@ -5,7 +5,7 @@
 
 struct Room;
 
-/* Pair starts for states 0x80 and 0x88 and the B-part ramp steps for states 0x80 to 0x8F. */
+/* The hammer on a brother before its technique is learned: he is flat for a while and complains. */
 
 void bros_start_squash(struct Room *obj);
 void bros_step_squash(struct Room *obj);

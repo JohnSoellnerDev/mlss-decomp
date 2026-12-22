@@ -1,4 +1,4 @@
-/* Pair move starts for states 0x3B to 0x51, the pair jump step and the B-part climb states. */
+/* Luigi under the ground and in a barrel: getting in and out, and what Mario does meanwhile. */
 
 #include "global.h"
 #include "field/bros.h"
@@ -122,7 +122,7 @@ void bros_start_buried_jump(struct Room *obj)
 
 extern u16 gBuryHammerHeights[];
 
-/* One frame of BRO_BURY to BRO_BURIED_JUMP: the blow, the walk of the one above ground, and coming out
+/* One frame with Luigi in the ground: the blow, the walk of the one above ground, and coming out
  * again. */
 void bros_step_bury(struct Room *obj)
 {
@@ -434,7 +434,7 @@ void bros_start_barrel_mount(struct Room *obj)
     play_sound(SOUND_BRO_JUMP, -1);
 }
 
-/* One frame of breaking the barrel with the hammer (BRO_BARREL_HAMMER and on). */
+/* One frame of breaking the barrel with the hammer. */
 void bros_step_barrel(struct Room *obj)
 {
     switch (obj->front->action)
@@ -552,7 +552,7 @@ void bros_start_barrel_dismount(struct Room *obj)
 
 extern const struct GlowStep gBarrelHandChargeSteps[];
 
-/* One frame of getting onto the barrel, rolling it and getting off (BRO_BARREL_MOUNT and on). */
+/* One frame of getting onto the barrel, rolling it and getting off. */
 void bros_step_barrel_ride(struct Room *obj)
 {
     struct FieldObj **slotB;

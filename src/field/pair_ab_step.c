@@ -1,4 +1,4 @@
-/* Pair starts for states 0x59 and 0x65 and the B-part step for states 0x59 to 0x6A. */
+/* Mini Mario: Luigi shrinks him with the hammer, he grows again, and Luigi jumps on him. */
 
 #include "global.h"
 #include "field/bros.h"
@@ -29,7 +29,7 @@ extern u16 gGrowHammerHeights[];
 extern s8 gGrowHeights[];
 extern s8 gGrowWidths[];
 
-/* the partner's zoom steps while the mover is lifted (17 entries at 0x083A0E89) */
+/* how wide Mario gets, frame by frame */
 #define ZOOM_STEPS (gGrowWidths + 1)
 
 /* Luigi shrinks Mario with the hammer, or a mini Mario grows again. */
@@ -122,7 +122,7 @@ void bros_start_mini_jump(struct Room *obj)
     play_sound(SOUND_BRO_JUMP, -1);
 }
 
-/* One frame of shrinking, growing and the jump to mini Mario (BRO_SHRINK and on). */
+/* One frame of shrinking, growing and the jump to mini Mario. */
 void bros_step_mini(struct Room *obj)
 {
     struct BroButtonState *fm;

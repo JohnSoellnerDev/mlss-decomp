@@ -7,7 +7,7 @@
 struct FieldObj;
 struct Room;
 
-/* Enemy random-pose and wander choices and the first enemy state handlers. */
+/* Starts of enemy states that begin with a random choice: where to wander, when to rest. */
 
 void enemy_path_start_move_reversing(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);
 void enemy_wander_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);

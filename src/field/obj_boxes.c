@@ -1,5 +1,5 @@
-/* Hit boxes, zone levels and entry contacts: box table lookup, zone offsets, anim code reset,
- * overlap test and push-out. */
+/* What a bro touches: the zones and exits of the room, the objects he runs into, and the order in which
+ * objects are drawn. */
 
 #include "global.h"
 #include "struct/stack_arg.h"

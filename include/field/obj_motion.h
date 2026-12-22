@@ -7,8 +7,8 @@ struct FieldObj;
 struct FieldObj;
 struct OamNode;
 
-/* Field object class: constructor, jumps and motion, sprite refresh, screen placement, contacts and the
- * step toward a goal. */
+/* The base class of the objects on the map (struct FieldObj): set-up, jumps, animation, boxes, shadow and
+ * contacts. */
 
 struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index);
 void obj_store_previous(struct FieldObj *obj);

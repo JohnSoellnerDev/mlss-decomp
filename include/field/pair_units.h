@@ -6,7 +6,7 @@
 struct Room;
 struct FieldObj;
 
-/* Pair unit setup: scripted poses, unit jumps and moves, and release of a unit's OAM blocks. */
+/* How each technique is broken off when a battle begins. */
 
 void bro_step_regrow(struct Room *owner, struct FieldObj *unit);
 void bro_dig_out_for_battle(struct Room *obj, struct FieldObj *brother);

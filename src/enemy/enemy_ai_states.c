@@ -1,5 +1,4 @@
-/* Enemy AI states that track, charge at, wait for, chase and bump into the heroes, and send an
- * enemy home. */
+/* The states of the enemies on the map, one group of functions per enemy; the others are in enemy_motion.c. */
 
 #include "global.h"
 #include "struct/script.h"
@@ -121,7 +120,7 @@ void parabeanie_start_aim(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     enemy->sprite->animSpeed = *(rec->aimAnimSpeed + ai->index);
     facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
     obj_set_dir_anim(enemy, facing + 4, 0);
-    ai->bit4 = 0; /* not ENEMY_AI_MOVING */
+    ai->bit4 = 0;
     ai->waitTimer = *(rec->aimTime + ai->index);
     handler[0] = parabeanie_dive;
 }
@@ -1334,11 +1333,8 @@ void pestnut_wander(struct Room *room, struct FieldObj *enemy)
     }
 }
 
-// Chase step, set by pestnut_wander once the enemy has spotted a bro: turns the
-// enemy toward the active bro (one of 8 directions), runs its movement handler (0x1A0),
-// and when bit 0 of 0x1D6 is set checks the bro again. Inside the sensor area and the
-// record's attack box (HuntParams.attack) it engages (pestnut_start_dash); otherwise it gives up and
-// goes back to waiting (pestnut_enter_wander).
+/* Follows the bro it has seen. When a move is over it dashes at him if he is near enough, or gives up if he
+ * has left its area. */
 void pestnut_chase(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -2136,16 +2132,6 @@ void virus_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     *handler = virus_wander;
 }
 
-/* Which of the owner's two targets enemy_box_hits_bros tests the hit box against (see enemy/enemy_motion.c). */
-enum BoxHitKind
-{
-    BOX_HIT_NONE = 0,   /* never hits */
-    BOX_HIT_A = 1,
-    BOX_HIT_B = 2,
-    BOX_HIT_EITHER = 3, /* one of the two */
-    BOX_HIT_BOTH = 4
-};
-
 /* Wanders and looks for a bro every lookInterval frames. */
 void virus_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
@@ -2634,7 +2620,6 @@ void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
         {
             u32 heroIndex = find_active_entry(room, &facing) ? facing : room->playerSteers;
             bro = *(room->entries + heroIndex);
-            /* posX, posY: ent's x and y */
             facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
             if (UDIV(enemy->dir, 2) != facing)
                 obj_set_dir_anim(enemy, facing, 0);
@@ -2700,7 +2685,6 @@ void anuboo_look(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     {
         u32 heroIndex = find_active_entry(room, &heroSlot) ? heroSlot : room->playerSteers;
         bro = *(room->entries + heroIndex);
-        /* posX, posY: ent's x and y */
         facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
         if (UDIV(enemy->dir, 2) != facing)
             obj_set_dir_anim(enemy, facing, 0);
@@ -2928,9 +2912,7 @@ void anuboo_aim(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     bro = enemy_target_bro(room);
     enemy->state = 1;
     enemy->sprite->animSpeed = *(rec->aimAnimSpeed + ai->index);
-    /* posX, posY: ent's x and y */
     obj_set_dir_anim(enemy, (UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2)) + 4, 0);
-    /* frames to wait: enemy_wait counts ai.waitTimer down, then switches to state_out[3] */
     ai->waitTimer = *(rec->aimTime + ai->index);
     handler[0] = enemy_wait;
     handler[3] = anuboo_throw;
@@ -3143,7 +3125,7 @@ void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     enemy->allowsActions = 1;
     handler[0] = enemy_wait;
     handler[3] = anuboo_start_vanish;
-    if (enemy_bros_in_home(room, enemy, 0) != -1)
+    if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
     {
         handler[2] = anuboo_appear;
     }
@@ -3770,7 +3752,6 @@ void starkiss_release_star(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         return;
     }
     starkiss_place_star(body);
-    /* direction 0-7 (unk24 & 7) to a quarter: 0 up, 1 right, 2 down, 3 left */
     switch (DIV(enemy->dir, 2))
     {
     case 0:
@@ -4198,7 +4179,7 @@ void goomdiver_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 pick;
 
-    if (enemy_bros_in_home(room, enemy, 0) != -1)
+    if (enemy_bros_in_home(room, enemy, 0) != ZONE_HIT_NONE)
     {
         const struct GoomdiverParams *rec;
 

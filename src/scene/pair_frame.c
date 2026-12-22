@@ -1,5 +1,5 @@
-/* Pair object mode setting and the per-frame update of its two sub-objects and of one room sub-
- * object. */
+/* Puts the bros into a technique without its beginning (when a room is entered with it) and updates them
+ * while they just walk. */
 
 #include "global.h"
 #include "struct/room.h"

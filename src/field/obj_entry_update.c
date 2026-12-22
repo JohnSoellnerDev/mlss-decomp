@@ -1,5 +1,5 @@
-/* Point-model gfx step of a pair object, field object entry update, and the OAM writers for
- * field object parts. */
+/* The room's sprite task (objects and buttons), its triggers, and the star that breaks up the picture
+ * before a battle. */
 
 #include "global.h"
 #include "struct/canvas.h"

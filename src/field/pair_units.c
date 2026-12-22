@@ -1,4 +1,4 @@
-/* Pair unit setup: scripted poses, unit jumps and moves, and release of a unit's OAM blocks. */
+/* How each technique is broken off when a battle begins. */
 
 #include "global.h"
 #include "field/bro_sounds.h"

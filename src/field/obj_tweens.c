@@ -1,5 +1,4 @@
-/* Scale and rotation tweens of a field object: starting each axis tween and advancing them per
- * frame. */
+/* Tweens of an object's scale, stretch and rotation. */
 
 #include "global.h"
 #include "struct/field_obj.h"

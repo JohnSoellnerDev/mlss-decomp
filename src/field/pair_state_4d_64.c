@@ -1,4 +1,5 @@
-/* Pair starts for states 0x61 and 0x4D and the timed join of B onto A. */
+/* Firebrand or Thunderhand on a brother in a barrel or on mini Mario: it is charged and let go but does
+ * nothing. */
 
 #include "global.h"
 #include "field/bros.h"

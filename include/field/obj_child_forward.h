@@ -8,7 +8,8 @@ struct FieldObj;
 struct FieldObj;
 struct WaterShot;
 
-/* Base object helpers (OAM, links, positions) and the forwarding of object updates to an attached child. */
+/* The parts of the objects that differ from the base class: the shots of the bros, the bros, the enemies
+ * and the bodies of the enemies. */
 
 void shot_place_sprite(struct WaterShot *obj, u16 camX, u16 camY);
 void shot_end(struct WaterShot *obj);

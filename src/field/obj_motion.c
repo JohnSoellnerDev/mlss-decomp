@@ -1,5 +1,5 @@
-/* Field object class: constructor, jumps and motion, sprite refresh, screen placement, contacts
- * and the step toward a goal. */
+/* The base class of the objects on the map (struct FieldObj): set-up, jumps, animation, boxes, shadow and
+ * contacts. */
 
 #include "global.h"
 #include "struct/field_obj.h"
@@ -20,7 +20,7 @@
 #include "struct/map_tile.h"
 #include "struct/bro_sprite.h"
 
-/* FieldObj.active and .visible in the word at 0x20C */
+/* FieldObj.active and .visible, tested together */
 #define OBJ_FLAG_ACTIVE (1 << 0)
 #define OBJ_FLAG_VISIBLE (1 << 25)
 
@@ -33,9 +33,7 @@ struct DirHalf
 
 extern const u8 gSpriteFacingTable[];
 
-/* Constructor of a field object (0x33C bytes): installs the base class's vtable, sets the
- * default flags, ids and motion parameters, then loads entry `index` of object def `def`
- * into it unless `def` is -1. */
+/* Constructor of the base class, with record `index` of set `def`; def -1: with the defaults. */
 struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
 {
     obj->klass = &gObjBaseClass;

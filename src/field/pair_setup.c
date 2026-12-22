@@ -1,4 +1,4 @@
-/* Reset, frame shift and target probe for the pair's sub-parts, and the A1/B2 state step. */
+/* Surfing on Luigi. */
 
 #include "global.h"
 #include "field/bros.h"
@@ -556,13 +556,14 @@ void bros_step_surf(struct Room *obj)
                     {
                         s32 ok;
 
-                        if (obj->front->dir == 0 || obj->front->dir == 6 || obj->front->dir == 2)
+                        if (obj->front->dir == DIR8_UP || obj->front->dir == DIR8_LEFT ||
+                            obj->front->dir == DIR8_RIGHT)
                         {
                             s32 nx, ny;
                             s32 px = obj->front->posX;
 
-                            nx = px + (obj->front->dir == 2 ? obj->front->tileBoxWidth
-                                                            : -obj->front->tileBoxWidth) /
+                            nx = px + (obj->front->dir == DIR8_RIGHT ? obj->front->tileBoxWidth
+                                                                     : -obj->front->tileBoxWidth) /
                                           2;
                             ny = obj->front->posY + obj->front->boxOfsY - obj->front->tileBoxDepth;
                             switch ((u32)obj->front->dir)
@@ -584,14 +585,15 @@ void bros_step_surf(struct Room *obj)
                             {
                                 struct MapTile *tile = field_map_tile_at(obj->map, nx / 0x1000, ny / 0x1000);
 
-                                if (tile->kind != 2 || (obj->front->dir == 0 && tile->floorSlope != 6) ||
-                                    (obj->front->dir == 6 && tile->floorSlope != 5) ||
-                                    (obj->front->dir == 2 && tile->floorSlope != 4))
+                                if (tile->kind != 2 ||
+                                    (obj->front->dir == DIR8_UP && tile->floorSlope != 6) ||
+                                    (obj->front->dir == DIR8_LEFT && tile->floorSlope != 5) ||
+                                    (obj->front->dir == DIR8_RIGHT && tile->floorSlope != 4))
                                 {
                                     ok = FALSE;
                                     break;
                                 }
-                                if (obj->front->dir == 0)
+                                if (obj->front->dir == DIR8_UP)
                                     nx += obj->front->tileBoxWidth;
                                 else
                                     ny += obj->front->tileBoxDepth;

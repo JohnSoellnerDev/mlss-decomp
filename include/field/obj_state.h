@@ -5,7 +5,7 @@
 
 struct FieldObj;
 
-/* Field object frame coordinate, state and step index, state overrides and sprite slot. */
+/* Direction, animation and state of an object, with the states that are taken back later. */
 
 void obj_set_dir_anim(struct FieldObj *obj, s32 index, u32 loadFlags);
 void obj_save_anim(struct FieldObj *obj, s32 slot);

@@ -1,4 +1,4 @@
-/* Pair start for state 0x6C and the step for states 0x6C to 0x76. */
+/* The dash: Mario burns Luigi, who runs off with him. */
 
 #include "global.h"
 #include "field/bros.h"
@@ -57,7 +57,7 @@ static inline void play_pair_sound(u32 id)
     play_sound(id, -1);
 }
 
-/* One frame of the dash (BRO_DASH and on). */
+/* One frame of the dash. */
 void bros_step_dash(struct Room *obj)
 {
     u32 moved;

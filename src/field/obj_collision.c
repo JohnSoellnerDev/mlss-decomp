@@ -1,5 +1,4 @@
-/* Object contact scans, attached sprite setup, projectile step, overlap resolution, wall snapping
- * and motion sweep across tiles. */
+/* What a bro's hammer and hand hit, and the shots: their start, flight and end. */
 
 #include "global.h"
 #include "struct/sprite.h"

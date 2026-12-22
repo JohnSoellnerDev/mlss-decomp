@@ -1,4 +1,4 @@
-/* Frame-4 step of the pair and the start of its state 0x3B. */
+/* The spin jump, and the start of burying Luigi. */
 
 #include "global.h"
 #include "field/bros.h"
@@ -20,7 +20,7 @@
 #include "struct/sprite.h"
 #include "struct/bro_sprite.h"
 
-/* One frame of the spin jump (BRO_SPIN_JUMP and on), also on a peg and in a whirlwind. */
+/* One frame of the spin jump, also on a peg and in a whirlwind. */
 void bros_step_spin_jump(struct Room *obj)
 {
     u32 pad;

@@ -10,7 +10,27 @@ struct Box6;
 struct Room;
 struct Vec3;
 
-/* Enemy motion steps, hops and jumps, record and hit-box loading, and enemy helper routines. */
+/* What the enemies on the map have in common: moves, hops, wandering, looking for the bros and the
+ * parameters from the ROM; also the states of the simpler enemies. */
+
+/* Which of the bros enemy_box_hits_bros tests for */
+enum BoxHitKind
+{
+    BOX_HIT_NONE = 0, /* never hits */
+    BOX_HIT_FRONT = 1,
+    BOX_HIT_BACK = 2,
+    BOX_HIT_EITHER = 3,
+    BOX_HIT_BOTH = 4
+};
+
+/* Which of them enemy_bros_in_home and enemy_bros_in_reach have found */
+enum ZoneHit
+{
+    ZONE_HIT_NONE = -1,
+    ZONE_HIT_MARIO = 0,
+    ZONE_HIT_LUIGI = 1,
+    ZONE_HIT_BOTH = 2
+};
 
 void enemy_start_boomerang(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY);
 void enemy_start_accel_move(struct FieldObj *enemy, u8 mode, s32 targetX, s32 targetY);

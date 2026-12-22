@@ -5,7 +5,8 @@
 
 struct Room;
 
-/* Pair starts for states 0x61 and 0x4D and the timed join of B onto A. */
+/* Firebrand or Thunderhand on a brother in a barrel or on mini Mario: it is charged and let go but does
+ * nothing. */
 
 void bros_start_hand_no_effect(struct Room *obj);
 void bros_step_hand_no_effect(struct Room *pair);

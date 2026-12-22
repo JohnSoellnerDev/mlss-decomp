@@ -1,5 +1,4 @@
-/* Settles a field object on map tiles, with the height and ledge probes and its timed link
- * sequence. */
+/* Puts an object onto the floor below it, and says where the ceiling is too low for a bro. */
 
 #include "global.h"
 #include "field/map_loader.h"
@@ -11,9 +10,10 @@
 #include "struct/sprite.h"
 #include "struct/map_tile.h"
 
-#define SEQ_DIR_MASK 0x180     /* SeqBits.dir as a mask of the u16 */
-#define SEQ_DIR_BACKWARD 0x080 /* SeqBits.dir == 1 */
-#define SEQ_END 0xFF           /* seqTimer value that ends the sequence */
+/* FieldObj.blinkMode in its halfword */
+#define BLINK_MODE_MASK 0x180
+#define BLINK_MODE_BACKWARD 0x080
+#define BLINK_END 0xFF /* blinkTimer value that ends the sequence */
 
 extern s16 gTableLedge[];
 
@@ -687,7 +687,7 @@ void obj_step_blink(struct FieldObj *obj)
     u8 *next;
 
     seqFlags = (u16 *)&FIELD_OBJ_BYTE(obj, 0x212);
-    if (*seqFlags & SEQ_DIR_MASK)
+    if (*seqFlags & BLINK_MODE_MASK)
     {
         obj->blinkTimer = obj->blinkTimer - 1;
         if (obj->blinkTimer == 0)
@@ -696,7 +696,7 @@ void obj_step_blink(struct FieldObj *obj)
             {
                 obj_set_visible(obj, 0);
                 cur = obj->blinkPtr;
-                if ((*seqFlags & SEQ_DIR_MASK) == SEQ_DIR_BACKWARD)
+                if ((*seqFlags & BLINK_MODE_MASK) == BLINK_MODE_BACKWARD)
                     next = cur - 2;
                 else
                     next = cur + 2;
@@ -709,7 +709,7 @@ void obj_step_blink(struct FieldObj *obj)
                 obj->blinkTimer = obj->blinkPtr[1];
             }
         }
-        if ((s8)obj->blinkTimer == (s8)SEQ_END)
+        if ((s8)obj->blinkTimer == (s8)BLINK_END)
         {
             link = 0;
             if (obj->blinkMode == 1)

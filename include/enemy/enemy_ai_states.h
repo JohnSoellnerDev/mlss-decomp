@@ -8,7 +8,7 @@
 struct FieldObj;
 struct Room;
 
-/* Enemy AI states that track, charge at, wait for, chase and bump into the heroes, and send an enemy home. */
+/* The states of the enemies on the map, one group of functions per enemy; the others are in enemy_motion.c. */
 
 void parabeanie_run(struct Room *room, struct FieldObj *enemy);
 void parabeanie_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler);

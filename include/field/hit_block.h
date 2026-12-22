@@ -5,7 +5,7 @@
 
 struct FieldObj;
 
-/* Hit blocks: their state-class constructor, drops, hittable sprite swaps and per-frame animation. */
+/* The blocks the bros hit from below: what they give, their look once they are used up, and the bump. */
 
 struct FieldObj *block_init(struct FieldObj *obj, u32 def, u32 index);
 struct FieldObj *block_init_from_map(struct FieldObj *obj, u8 *entry, u16 blockId, u32 def, u32 index);

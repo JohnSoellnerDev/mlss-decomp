@@ -5,7 +5,7 @@
 
 struct Room;
 
-/* Pair linked-part setup and the B-part sequence for states 0x90 to 0x9F. */
+/* Firebrand on Luigi or Thunderhand on Mario before the technique is learned: he jumps and complains. */
 
 void bros_start_burn(struct Room *obj);
 void bros_start_zap(struct Room *obj);
