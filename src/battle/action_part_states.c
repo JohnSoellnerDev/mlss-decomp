@@ -93,7 +93,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
         child->sprite->flags.bits.mode = 1;
-        child->flags.bits.bit0 = 1;
+        child->flags.bits.noShadow = 1;
         child->drawDepth = owner->drawDepth - 1;
         obj->state = wait_child_then_progress;
     }
@@ -106,7 +106,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
 void wait_child_then_place(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
-    if (!owner->mode.bits.bit7)
+    if (!owner->mode.bits.hurt)
     {
         if (owner->posZ == 0)
             partner_link_update(obj, owner, 0xFF);
@@ -660,7 +660,7 @@ void arc_step(struct Actor *obj)
 }
 
 /* Hovers after arc_step: bobs the height along the sine table for `counter` frames (0x40), then
- * aims at the owner's part: start (unk1C/unk1E) and target positions, the per-step direction, the
+ * aims at the owner's part: start (vx/vy) and target positions, the per-step direction, the
  * step count (distance / 0x100) and the height curve (height / steps^2, at least 2), starts action 5
  * with the link callbacks and 3 effects every 4 frames, and swaps sound 0x88 for 0x10F. */
 void ease_step(struct Actor *obj)
@@ -723,7 +723,7 @@ void ease_step(struct Actor *obj)
 #define FLYER_TRAIL_INTERVAL 3    /* frames between afterimages */
 
 /*
- * One frame of the object's throw: it flies along a parabola from (unk1C, unk1E), speeding up
+ * One frame of the object's throw: it flies along a parabola from (vx, vy), speeding up
  * each frame, and drops an afterimage every few frames while effectTimer lasts. Once it has
  * flown twice the distance to the apex, it reappears high above the right edge of the screen,
  * level with its part, and falls back onto it (start_move_to_part).
@@ -745,7 +745,7 @@ void timed_effect_then_step(struct Actor *obj)
         if (left == 0)
         {
             trail = obj_spawn_linked(obj, SPRITE_FLYER_TRAIL, NULL);
-            trail->flags.bits.bit0 = 1;
+            trail->flags.bits.noShadow = 1;
             trail->paramA8 = left;
             trail->drawDepth = obj->drawDepth + 1;
             /* the afterimage copies the pose the flyer is showing */

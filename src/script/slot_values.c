@@ -48,7 +48,7 @@ struct SubStartCmd
 
 // Sets slot idx. Slots 0-7 are the world's slot objects; the others are records in the work
 // buffer (0xD0 bytes each, from +0x300). With mode 0 it sets the slot's timer (slot_set_timer);
-// otherwise it sets the slot's speed (unk7C): bit 6 of value gives a 4-bit value << 4, a nonzero
+// otherwise it sets the slot's speed (motionSpeed): bit 6 of value gives a 4-bit value << 4, a nonzero
 // value is used << 8, and 0 restores the default kept at +0x90. The slot's timer is then cleared.
 void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
 {
@@ -65,7 +65,7 @@ void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
         else if (value != 0)
             obj->motionSpeed = value << 8;
         else
-            obj->motionSpeed = obj->unk90;
+            obj->motionSpeed = obj->baseSpeed;
         obj->motionStart = 0;
     }
     else
@@ -495,7 +495,7 @@ void slot_start_motion(s16 index, u8 refresh_ring)
     }
 }
 
-/* Sets the timer of slot index's object (timer7A) and clears unk7C. Slots 0-7 are gWorld->slots' objects,
+/* Sets the timer of slot index's object (motionStart) and clears motionSpeed. Slots 0-7 are gWorld->slots' objects,
    higher ones objects of gWorkBuf, like refresh_slot_view. */
 void slot_set_timer(s16 index, u32 timer)
 {
@@ -529,7 +529,7 @@ u8 flag;
     obj->flags.bits.absTarget = flag;
 }
 
-/* Adds the object's slot (unkF4) with its entry (unkE8) to the current owner's task list,
+/* Adds the object's slot (slot) with its entry (enemyState) to the current owner's task list,
    then sets bit 2 (0x4) of gWorld->flags2BF. */
 void obj_task_attach(struct ActorPart *obj)
 {
@@ -541,8 +541,8 @@ void obj_task_attach(struct ActorPart *obj)
     gWorld->flags2BF.byte = flags;
 }
 
-/* Attaches the object's part slot (index unkF4) to the current task: clears the slot's 0xA0 field,
- * restarts it through cmd_reset_obj_part with params {1, unkE8}, then sets bit 2 (0x4) of
+/* Attaches the object's part slot (index slot) to the current task: clears the slot's 0xA0 field,
+ * restarts it through cmd_reset_obj_part with params {1, enemyState}, then sets bit 2 (0x4) of
  * gWorld->flags2BF. */
 void obj_task_attach_idx(struct ActorPart *obj)
 {
@@ -567,7 +567,7 @@ void obj_task_attach_idx(struct ActorPart *obj)
     gWorld->flags2BF.byte = flags;
 }
 
-/* Returns the index (0-5) of the slot in lock state 2 whose span (unkF8 - unkF6) is widest and
+/* Returns the index (0-5) of the slot in lock state 2 whose span (maxHp - hp) is widest and
    above threshold, or 0xFFFFFFFF when no slot is. */
 u32 slot_widest_span(void *unused0, s32 threshold)
 {
@@ -590,7 +590,7 @@ u32 slot_widest_span(void *unused0, s32 threshold)
     return widestIdx;
 }
 
-/* Returns the index (0..5) of the slot with the smallest key (unkF6) below threshold, among the slots
+/* Returns the index (0..5) of the slot with the smallest key (hp) below threshold, among the slots
  * whose flags7E bits 1-2 are 4. Returns 0xFFFFFFFF when none qualifies. */
 u32 slot_find_min_key(void *unused0, s32 threshold)
 {
@@ -613,7 +613,7 @@ u32 slot_find_min_key(void *unused0, s32 threshold)
     return bestIdx;
 }
 
-/* Returns the index (0-5) of the slot with the largest key (unkF6) above threshold, among the slots
+/* Returns the index (0-5) of the slot with the largest key (hp) above threshold, among the slots
    whose lock bits (flags7E bits 1-2) are 2, or 0xFFFFFFFF if none qualifies. */
 u32 slot_find_max_key(void *unused0, s32 threshold)
 {
@@ -767,7 +767,7 @@ void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
 }
 
 /* Looks through the slot's ring of 4 entries for an active one (flagF set) whose key matches *keyPtr,
- * where key 0x3F matches any entry. On a hit the node's unk0 takes its unk14 and it returns 0; else 1. */
+ * where key 0x3F matches any entry. On a hit the node's unk0 takes its posY and it returns 0; else 1. */
 u32 ring_find_entry(struct BattleScript *script, struct ScriptThread *thread, u32 *keyPtr)
 {
     s16 count = 0;
@@ -830,12 +830,12 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
 }
 
 /* Script command 0x2F: wait until the menu objects, the entry menu, flag 0x20 and word2F0 are all idle.
- * While anything is still busy, jump back to the saved position (node->unk14) and stop (return 0);
+ * While anything is still busy, jump back to the saved position (node->posY) and stop (return 0);
  * otherwise carry on with the next command (return 1). */
 u32 world_state_copy(void *unused0, struct ScriptThread *thread)
 {
     if ((u8)display_fade_running((struct MenuTable *)gWorld->menu248) != 0 || world_entry_ready() != 0 ||
-        gWorld->flags2BF.bits.bit5 || gWorld->objHook != 0)
+        gWorld->flags2BF.bits.menuOpen || gWorld->objHook != 0)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -872,7 +872,7 @@ u32 cmd_sub_start(void *unused0, void *unused1, struct SubStartCmd *cmd)
 u32 owner_state_copy(struct BattleScript *owner, struct ScriptThread *thread)
 {
     /* Copy step: while the owner's state is busy (low 7 bits of shakeCtrl set), the node takes its saved
-     * value (unk14) and the copy waits (returns 0); otherwise returns 1 to go on. */
+     * value (posY) and the copy waits (returns 0); otherwise returns 1 to go on. */
     if (owner->state->shakeCtrl.bits.stop || owner->state->shakeCtrl.bits.swings)
     {
         thread->pc = thread->cmdStart;
@@ -933,7 +933,7 @@ u32 cmd_noop(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-/* Copy step: while the world is busy (is_state_busy), the node takes its saved value (unk14) and
+/* Copy step: while the world is busy (is_state_busy), the node takes its saved value (posY) and
  * the copy waits (returns 0); once the world is free it returns 1 to go on. */
 u32 busy_state_copy(void *unused0, struct ScriptThread *thread)
 {
@@ -1022,7 +1022,7 @@ u32 cmd_slot_offset_row(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-/* Script command: copies the position (unkD8, unkDC, unkE0) of slot args[1] into slot args[0].
+/* Script command: copies the position (homeX, homeY, homeZ) of slot args[1] into slot args[0].
    Returns the byte after the two slot indices. */
 u8 cmd_slot_copy_pos(void *unused0, void *unused1, u32 *args)
 {
@@ -1034,7 +1034,7 @@ u8 cmd_slot_copy_pos(void *unused0, void *unused1, u32 *args)
     return *args;
 }
 
-/* Script command: sets (mode 0) or adds to (mode 1) a slot's position, unkD8/unkDC/unkE0, in 8.8 fixed
+/* Script command: sets (mode 0) or adds to (mode 1) a slot's position, homeX/homeY/homeZ, in 8.8 fixed
    point. The block holds mode, slot index, then x, y and h in whole units; mode 1 adds y and h in the
    order its original code uses. Returns 1. */
 u32 cmd_slot_ring_pos(void *unused0, void *unused1, u32 *block)
@@ -1278,7 +1278,7 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
         set_world_flag0(args[0]);
         break;
     case 2:
-        gWorld->flags0B.bits.bit3 = (args[0] == 0);
+        gWorld->flags0B.bits.hidePanels = (args[0] == 0);
         if (args[0] != 0)
         {
             update_slot_markers();
@@ -1299,7 +1299,7 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
         }
         break;
     case 4:
-        gWorld->flags2BF.bits.bit4 = args[0];
+        gWorld->flags2BF.bits.noCancel = args[0];
         break;
     }
     return 1;

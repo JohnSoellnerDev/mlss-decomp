@@ -236,7 +236,7 @@ void world_main_frame(void)
     WORLD_SYS->busy79 = 1;
     if (gSys.keys[0].pressed & gWorld->blockedKeys)
         set_slot_value(SE_KEY_BLOCKED, -1);
-    if ((gWorld->flags2C1.byte & 8) == 0 && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
+    if (!gWorld->flags2C1.bits.blocksKeys && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
         set_slot_value(SE_KEY_BLOCKED, -1);
     gWorld->affine.bits.affineNext = 0x1f;
     if (gSys.palMask != 0 && gWorld->holdTimer != 0)
@@ -280,14 +280,14 @@ void world_main_frame(void)
         u32 bit;
 
         bit = gSys.keys[1].pressed & 1;
-        gWorld->status.bits.keyBit0 = bit;
-        gWorld->status.bits.keyBit1 = (gSys.keys[1].pressed >> 1) & 1;
+        gWorld->status.bits.confirm = bit;
+        gWorld->status.bits.cancel = (gSys.keys[1].pressed >> 1) & 1;
         if (gWorld->active->id == -2)
         {
-            u32 tmp = gWorld->status.bits.keyBit0;
+            u32 tmp = gWorld->status.bits.confirm;
 
-            gWorld->status.bits.keyBit0 = gWorld->status.bits.keyBit1;
-            gWorld->status.bits.keyBit1 = tmp;
+            gWorld->status.bits.confirm = gWorld->status.bits.cancel;
+            gWorld->status.bits.cancel = tmp;
         }
         // Every object's sprite back to full size.
         parts = gWorld->slots;

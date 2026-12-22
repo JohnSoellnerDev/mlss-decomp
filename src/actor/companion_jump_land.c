@@ -199,8 +199,8 @@ void pose_offset_place(struct Actor *body)
     set_slot_value(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default(body);
     body->handlers[0] = tick_timer_or_remove;
-    body->flags77.bits.unk77_6 = 0;
-    body->flags77.bits.unk77_5 = 0;
+    body->flags77.bits.hitOnce = 0;
+    body->flags77.bits.skipHurt = 0;
     body->u.dx = body->param9C;
     sprite_set_action(body, 0, 0, 0);
     body->sprite->flags.bits.mode = 0;
@@ -527,7 +527,7 @@ void stop_anim_when_shown(struct Actor *body)
 }
 
 /* The partner's data is one of a pair (0x130 bytes apart). Sends the body (speed 0x600) to 2 below
-   and unkA4 pixels beside the middle of the pair's home spots when both are filled, or to the one
+   and paramA4 pixels beside the middle of the pair's home spots when both are filled, or to the one
    filled entry's position, at the partner's home height; then starts action 0xF and goes on with
    start_timed_motion_if_free. */
 void move_between_poses(struct Actor *body)
@@ -606,9 +606,9 @@ void spawn_child_part(struct Actor *body)
         child = obj_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
                           body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;
-        child->flags78.bits.kind = 1;
-        child->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
-        child->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
+        child->flags78.bits.shadow = 1;
+        child->flags77.bits.hitOnce = body->flags77.bits.hitOnce;
+        child->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
         child->state = companion_jump_land_step_toward_partner;
         child->handler68 = on_arrive;
         child->handler54 = reset_to_counter_state;
@@ -643,7 +643,7 @@ void spawn_child_part(struct Actor *body)
 /* One frame of a part's jump toward the partner's home spot: adds the acceleration jumpDY to the
    speed jumpDX and places the body that far (move_step) from its target position, in the direction
    of the partner's home spot seen from 0x500 above the data's position. Once the speed has come down
-   to -unk9C (the launch speed, negated) it lands: the body inside the data (at +8) takes over unk6C,
+   to -param9C (the launch speed, negated) it lands: the body inside the data (at +8) takes over attack,
    plays action 0x13 and waits in set_state_when_shown, and this part is released. */
 void companion_jump_land_step_toward_partner(struct Actor *body)
 {
@@ -845,7 +845,7 @@ void counter_then_begin_motion(struct Actor *body)
     }
 }
 
-/* One frame of a falling body: its fall speed (unkB2) eases toward the target height and is added to posZ.
+/* One frame of a falling body: its fall speed (dh) eases toward the target height and is added to posZ.
    Once the fall ends (unk80 is 0), the linked body (at body->data + 8) takes over with on_arrive and either
    shows its landing pose or stops, and this body is released. */
 void fall_step_then_remove(struct Actor *body)
@@ -900,7 +900,7 @@ void set_state_when_shown(struct Actor *body)
 }
 
 /* When the body is free (unk80 == 0), starts a timed motion whose action mirrors the partner's
- * pose (0xF - pose), sets the counter from unkA0, switches the state to anim_by_partner_pose and
+ * pose (0xF - pose), sets the counter from paramA0, switches the state to anim_by_partner_pose and
  * sets slot 0x62 to -1. */
 void start_timed_motion_if_free(struct Actor *body)
 {
@@ -1000,7 +1000,7 @@ void anim_by_sprite_key(struct Actor *body)
 }
 
 /* Once the sprite's flag 8 is set, stops the slot-0x116 effect, plays action 4 and clears the sprite's mode.
-   If the part has a timed effect (unkF6), it starts a 0x4000 / 60 step rate and clears the flag bit 5.
+   If the part has a timed effect (hp), it starts a 0x4000 / 60 step rate and clears the flag bit 5.
    Then it clears the counter and hands over to advance_and_fx_when_ready. */
 void anim4_with_effect_rate(struct Actor *body)
 {
@@ -1021,7 +1021,7 @@ void anim4_with_effect_rate(struct Actor *body)
 }
 
 /* State after anim4_with_effect_rate: steps the body's motion (state_stack_advance_progress) and
- * every 13 frames (unkA8 counts them) spawns effect 0x2622 at its position plus its
+ * every 13 frames (paramA8 counts them) spawns effect 0x2622 at its position plus its
  * (landX, landY, landZ) pixel offset. Once the motion is done (flags bit 5) it plays sound 0x85,
  * starts action 5 in sprite mode 1 and goes on to spawn_effect_child. */
 void advance_and_fx_when_ready(struct Actor *body)
@@ -1034,7 +1034,7 @@ void advance_and_fx_when_ready(struct Actor *body)
         effect_spawn_at(0x2622, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
                         body->posZ / 0x100 + body->targetZ, body);
     }
-    if ((body->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (body->flags.motion.done)
     {
         struct Sprite *sprite;
 
@@ -1064,7 +1064,7 @@ void spawn_effect_child(struct Actor *body)
         shot->posX += body->targetX << 8;
         shot->posY += body->targetY << 8;
         shot->posZ += body->targetZ << 8;
-        shot->flags78.bits.kind = 2;
+        shot->flags78.bits.shadow = 2;
         shot->state = setup_group_motion;
         sprite_set_action(body, 6, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */
@@ -1096,14 +1096,14 @@ void setup_group_motion(struct Actor *body)
 
 /* Last leg of the shot (after group_targets_then_step): steps its motion toward the partner, and once
  * it arrives (flags bit 5) plays sound 0xAD, makes the data's member resolve the hit on the partner
- * (contact code 0x13 if the member's pose is set, else 0x12), sets the partner's unkB8 to 0x193,
+ * (contact code 0x13 if the member's pose is set, else 0x12), sets the partner's jumpInit to 0x193,
  * spawns effect 0x2659 at the partner, hides its own sprite and waits in remove_when_group_idle. */
 void step_and_detach_child(struct Actor *body)
 {
     struct Actor *partner = body->owner;
 
     step_motion(body);
-    if ((body->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (body->flags.motion.done)
     {
         struct Actor *member = body->part->body.owner;
         s32 minusOne = -1;
@@ -1131,7 +1131,7 @@ void remove_when_group_idle(struct Actor *body)
 void step_then_remove_if_flagged(struct Actor *body)
 {
     step_motion(body);
-    if ((body->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (body->flags.motion.done)
     {
         obj_release(body);
     }
@@ -1177,7 +1177,7 @@ void anim7_when_shown(struct Actor *body)
     }
 }
 
-/* Hands the body over to anim_by_sprite_key: clears its counter (unk50), sets unk7C to 0x100 and
+/* Hands the body over to anim_by_sprite_key: clears its counter (savedState), sets motionSpeed to 0x100 and
    returns 1 for the caller. */
 s32 enter_anim_by_sprite_key(struct Actor *body)
 {
@@ -1187,7 +1187,7 @@ s32 enter_anim_by_sprite_key(struct Actor *body)
     return 1;
 }
 
-/* If the body's data flag unkF6 is set, places the body's targets at the partner's target point
+/* If the body's data flag hp is set, places the body's targets at the partner's target point
    (16 px up, then sets the motion offsets). Then the body goes on to step_and_detach_child. */
 void group_targets_then_step(struct Actor *body)
 {

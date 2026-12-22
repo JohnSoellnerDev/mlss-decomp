@@ -91,8 +91,8 @@ void link_actor_pair_start(struct Actor *obj)
         bodyA = &heroA->body;
         heroB = gWorld->slots[HERO_SLOT_B];
         bodyB = &heroB->body;
-        heroA->body.mode.bits.bit7 = 0;
-        heroB->body.mode.bits.bit7 = 0;
+        heroA->body.mode.bits.hurt = 0;
+        heroB->body.mode.bits.hurt = 0;
         gBodyACallbackSave = bodyA->state;
         gBodyBCallbackSave = bodyB->state;
         bodyA->sprite->flags.bits.hold = 1;
@@ -200,9 +200,9 @@ void countdown_spawn_pair_link(struct Actor *obj)
                             obj->posZ / 0x100 + 0x5A, obj->sprite->oam.bits.flipX, 1);
         obj->child = muzzleA;
         muzzleA->child = muzzleB;
-        muzzleA->flags.bits.bit0 = 1;
+        muzzleA->flags.bits.noShadow = 1;
         muzzleA->drawGroup = 0;
-        muzzleB->flags.bits.bit0 = 1;
+        muzzleB->flags.bits.noShadow = 1;
         muzzleB->drawGroup = 0;
         muzzleA->state = remove_if_no_child;
         muzzleB->state = remove_if_no_child;
@@ -257,7 +257,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
                           obj->posZ / 0x100 + 0x57, obj->sprite->oam.bits.flipX, 1);
         muzzleB->child = shotA;
         shotA->u.dx = 0;
-        shotA->flags.bits.bit0 = 1;
+        shotA->flags.bits.noShadow = 1;
         shotA->targetX = shotA->baseX;
         shotA->targetY = shotA->baseY;
         shotA->targetZ = shotA->baseZ;
@@ -281,7 +281,7 @@ void countdown_spawn_pair_link(struct Actor *obj)
                           obj->posZ / 0x100 + 0x5A, obj->sprite->oam.bits.flipX, 1);
         shotA->child = shotB;
         shotB->u.dx = 0;
-        shotB->flags.bits.bit0 = 1;
+        shotB->flags.bits.noShadow = 1;
         shotB->targetX = shotB->baseX;
         shotB->targetY = shotB->baseY;
         shotB->targetZ = shotB->baseZ;
@@ -381,10 +381,10 @@ void unlink_actor_pair(struct Actor *shot)
     shot->state = NULL;
 }
 
-// State of a fired pair shot (mode: which hero it flies at, unkA0: the PairShotPattern): moves
+// State of a fired pair shot (mode: which hero it flies at, paramA0: the PairShotPattern): moves
 // it on, then spawns a second 0x4025 at the shot's target that takes over the shot's index,
 // pattern, owner and child list and checks for 30 frames whether its hero is hit
-// (link_actor_if_free); for a shot that flies past its hero, it sets the new object's unk10 to
+// (link_actor_if_free); for a shot that flies past its hero, it sets the new object's posX to
 // 0x10000. The shot then runs ramp_values_then_remove for 40 frames.
 void spawn_child_4025_adopt(struct Actor *obj)
 {
@@ -402,15 +402,15 @@ void spawn_child_4025_adopt(struct Actor *obj)
     sprite_set_action(hitCheck, 1, 0, 0);
     hitCheck->drawGroup = 0xFF;
     {
-        hitCheck->flags.bits.bit0 = 1;
+        hitCheck->flags.bits.noShadow = 1;
     }
     {
         hitCheck->mode.bits.side = SIDE_OUT;
     }
     hitCheck->owner = parentBody->owner;
     hitCheck->attack = parentBody->attack;
-    hitCheck->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-    hitCheck->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+    hitCheck->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+    hitCheck->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
     hitCheck->sprite->flags.bits.mode = 0;
     hitCheck->state = link_actor_if_free;
     hitCheck->timer = 30;
@@ -497,12 +497,12 @@ void link_actor_if_free(struct Actor *obj)
         pattern = obj->paramA0;
         if (pattern == PAIR_SHOT_PAST_A || pattern == PAIR_SHOT_PAST_BOTH)
         {
-            if (heroA->body.mode.bits.bit7 || bodyA->posZ <= 0x1000)
+            if (heroA->body.mode.bits.hurt || bodyA->posZ <= 0x1000)
                 goto count_down;
             partner_link_update(obj, bodyA, 0xFF);
             goto count_down;
         }
-        if (heroA->body.mode.bits.bit7 || bodyA->posZ != 0)
+        if (heroA->body.mode.bits.hurt || bodyA->posZ != 0)
             goto count_down;
         partner_link_update(obj, bodyA, 0xFF);
         goto count_down;
@@ -512,7 +512,7 @@ void link_actor_if_free(struct Actor *obj)
     {
     case PAIR_SHOT_PAST_B:
     case PAIR_SHOT_PAST_BOTH:
-        if (heroB->body.mode.bits.bit7 || bodyB->posZ <= 0x1000)
+        if (heroB->body.mode.bits.hurt || bodyB->posZ <= 0x1000)
             goto count_down;
         partner_link_update(obj, bodyB, 0xFF);
         goto count_down;
@@ -520,7 +520,7 @@ void link_actor_if_free(struct Actor *obj)
         goto hits_on_ground;
     }
 hits_on_ground:
-    if (!bodyB->mode.bits.bit7 && bodyB->posZ == 0)
+    if (!bodyB->mode.bits.hurt && bodyB->posZ == 0)
         partner_link_update(obj, bodyB, 0xFF);
 count_down:
     if (obj->timer-- <= 0)
@@ -624,14 +624,14 @@ void set_anim_14_spawn_child(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x14, 0, 0);
-        /* unk38/unk3C/unk40: position, 24.8 fixed point; entry->mirror.bits.flip: mirrored */
+        /* baseX/baseY/baseZ: position, 24.8 fixed point; entry->mirror.bits.flip: mirrored */
         effect_spawn_at(0x29DB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         child = obj_spawn(obj->part, 0x402B, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x50, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.kind = 4;
-        child->flags77.bits.unk77_6 = 0;
-        child->flags77.bits.unk77_5 = 0;
+        child->flags78.bits.shadow = 4;
+        child->flags77.bits.hitOnce = 0;
+        child->flags77.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -654,11 +654,11 @@ void set_anim_14_spawn_child(struct Actor *obj)
     }
 }
 
-/* Falling state of the shot set_anim_14_spawn_child spawns: every 16 frames (unk8C) puts effect
+/* Falling state of the shot set_anim_14_spawn_child spawns: every 16 frames (targetZ) puts effect
  * 0x29E8 on the ground below it, speeds its fall (mode, +0x4C a frame up to 0x200) and lowers it
- * (unk18). Once it is down to 0x20 it hits: the owner's partner link is applied with the main
- * object's unk124 cut by 51/256 for each time it was knocked back (unkB2, at least 0), then
- * unk124 goes back to 0x100, sound 0x3B and effect 0x2A0C play and it is removed next frame. */
+ * (posZ). Once it is down to 0x20 it hits: the owner's partner link is applied with the main
+ * object's onceScale cut by 51/256 for each time it was knocked back (dh, at least 0), then
+ * onceScale goes back to 0x100, sound 0x3B and effect 0x2A0C play and it is removed next frame. */
 void tick_mode_and_remove_when_low(struct Actor *shot)
 {
     s32 count;
@@ -703,7 +703,7 @@ void tick_mode_and_remove_when_low(struct Actor *shot)
  * Hit handler (unk60) of the shot set_anim_14_spawn_child spawns. lookup_slot decides whether the
  * hero that touched it faces it; if not, its result (1 or -1) is returned unchanged. Otherwise the
  * hero knocks the shot back up (vertical speed -0x700, falling in tick_mode_and_remove_when_low)
- * with spark 0x29F1. Once the hit timer has run out, each hit also counts in unkB2 and shrinks the
+ * with spark 0x29F1. Once the hit timer has run out, each hit also counts in dh and shrinks the
  * shot (sprites 0x402C, 0x402D, 0x402E); the fourth one bursts it (effect 0x2A32, sound 0x3B)
  * and releases it, returning 0. Returns -1 while it lives on.
  */
@@ -767,15 +767,15 @@ void timer_spawn_child_402f(struct Actor *obj)
         if (--obj->timer >= 0)
         {
             set_slot_value(0xD5, -1);
-            /* unk38/unk3C/unk40: position, 24.8 fixed point; entry->mirror.bits.flip: mirrored */
+            /* baseX/baseY/baseZ: position, 24.8 fixed point; entry->mirror.bits.flip: mirrored */
             effect_spawn_at(0x2A61, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
             child = obj_spawn(obj->part, 0x402F, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                               obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
             child->child = obj->child;
             obj->child = child;
-            child->flags78.bits.kind = 1;
-            child->flags77.bits.unk77_6 = 0;
-            child->flags77.bits.unk77_5 = 0;
+            child->flags78.bits.shadow = 1;
+            child->flags77.bits.hitOnce = 0;
+            child->flags77.bits.skipHurt = 0;
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -853,7 +853,7 @@ void spawn_child_4030_with_nodes(struct Actor *obj)
         sprite_set_action(child, obj->paramA8, 0, 0);
         child->child = obj->child;
         obj->child = child;
-        child->flags.bits.bit0 = 1;
+        child->flags.bits.noShadow = 1;
         child->drawGroup = obj->drawGroup;
         child->state = scroll_queue_and_cull;
         child->dh = 0x2222;
@@ -1000,11 +1000,11 @@ void set_anim_10_spawn_child_random(struct Actor *obj)
                           obj->baseZ / 0x100 + 64, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
-        child->flags.bits.bit0 = 1;
+        child->flags.bits.noShadow = 1;
         child->drawGroup = obj->drawGroup;
         child->state = finish_when_no_target;
-        child->flags77.bits.unk77_6 = 0;
-        child->flags77.bits.unk77_5 = 0;
+        child->flags77.bits.hitOnce = 0;
+        child->flags77.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -1042,8 +1042,8 @@ void finish_when_no_target(struct Actor *obj)
     {
         effect_spawn_at(0x2A9D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         sprite_set_action(obj, 0, 0x4029, 0);
-        obj->flags.bits.bit0 = 0;
-        obj->flags78.bits.kind = 1;
+        obj->flags.bits.noShadow = 0;
+        obj->flags78.bits.shadow = 1;
         if (gSpotSide == 0)
             obj->posZ = 0x1800;
         else
@@ -1055,7 +1055,7 @@ void finish_when_no_target(struct Actor *obj)
 }
 
 /* Once the current animation has finished: back to action 0 (sprite 0x4029) and one hop fewer
- * (unkA0). While hops are left it switches sides (mode) and moves at speed 0x300 to that side's
+ * (paramA0). While hops are left it switches sides (mode) and moves at speed 0x300 to that side's
  * point, 24 px up: side 0 (120, 128) px, side 1 (112, 96) px; sound 0xD7, then
  * set_cb_if_no_target waits for the arrival. With no hops left the object stops (no callback). */
 void toggle_mode_until_timer_done(struct Actor *obj)
@@ -1082,7 +1082,7 @@ void toggle_mode_until_timer_done(struct Actor *obj)
                 obj->targetY = 0x6000;
                 obj->targetZ = 0x1800;
             }
-            /* unk84/88/8C are an absolute point, not an offset */
+            /* the target is an absolute point, not an offset */
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x300; /* speed */
             obj->motionStart = 0;
@@ -1126,7 +1126,7 @@ void spawn_child_4059_moving(struct Actor *obj)
                       (obj->baseZ / 0x100) + 56, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;
     obj->child = child;
-    child->flags78.bits.kind = 1;
+    child->flags78.bits.shadow = 1;
     child->drawGroup = obj->drawGroup;
     child->state = start_anim1_if_no_target;
     child->targetX = destX;
@@ -1136,8 +1136,8 @@ void spawn_child_4059_moving(struct Actor *obj)
     child->motionSpeed = 0x400;
     child->motionStart = 0;
     start_motion(child);
-    child->flags77.bits.unk77_6 = 0;
-    child->flags77.bits.unk77_5 = 0;
+    child->flags77.bits.hitOnce = 0;
+    child->flags77.bits.skipHurt = 0;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
     child->owner = obj->owner;
@@ -1146,7 +1146,7 @@ void spawn_child_4059_moving(struct Actor *obj)
 
 /*
  * Once the current animation ends: plays action 0x11 and waits in mode_counter_tick. Its child (if
- * any) flies at speed 0x300 to 28 px right of the owner's main object (unk84/88/8C: destination,
+ * any) flies at speed 0x300 to 28 px right of the owner's main object (targetX, targetY, targetZ: destination,
  * flags79 bit 5: moving); timer2 says whether that object has a slot (slot != -1), and on arrival
  * the child goes on with start_timer_anim4. With no child the callback is cleared.
  */
@@ -1207,7 +1207,7 @@ void timer_reset_pos_and_cb(struct Actor *obj)
                 obj->targetY = 0x6000;
                 obj->targetZ = 0x1800;
             }
-            /* unk84/88/8C are an absolute point, not an offset */
+            /* the target is an absolute point, not an offset */
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x300; /* speed */
             obj->motionStart = 0;

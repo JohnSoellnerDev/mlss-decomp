@@ -553,7 +553,7 @@ u32 node_step(struct BattleScript *script, struct BattleThread *thread)
             }
             thread++;
         }
-        gWorld->flags2BF.bits.bit2 = 0;
+        gWorld->flags2BF.bits.scriptBusy = 0;
     }
 busy:
     return 1;
@@ -985,7 +985,7 @@ u32 entry_flag_command(struct BattleScript *owner, void *unused, struct Cmd *cmd
             entry = WORLD_SLOT_ACTOR(idx);
         else
             entry = WORK_SLOT_ACTOR(idx);
-        entry->flags.bits.bit0 = (cmd->unk0 & 1) ^ 1;
+        entry->flags.bits.noShadow = (cmd->unk0 & 1) ^ 1;
     }
     break;
     case 2:
@@ -1040,7 +1040,7 @@ u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
                 entry = WORLD_SLOT_ACTOR(idx);
             else
                 entry = WORK_SLOT_ACTOR(idx);
-            entry->unk90 = (*args & ARG_FRACTION_MASK) << 4;
+            entry->baseSpeed = (*args & ARG_FRACTION_MASK) << 4;
         }
         else
         {
@@ -1050,7 +1050,7 @@ u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
                 entry = WORLD_SLOT_ACTOR(idx);
             else
                 entry = WORK_SLOT_ACTOR(idx);
-            entry->unk90 = *args << 8;
+            entry->baseSpeed = *args << 8;
         }
         break;
     case 2:
@@ -1155,7 +1155,7 @@ u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
             entry = WORLD_SLOT_ACTOR(cmd->unk4);
         else
             entry = WORK_SLOT_ACTOR(cmd->unk4);
-        entry->flags.bits.bit0 = (cmd->unk0 & 1) ^ 1;
+        entry->flags.bits.noShadow = (cmd->unk0 & 1) ^ 1;
     }
     break;
     case 2:

@@ -115,8 +115,8 @@ void spawn_slot_sprite(struct Actor *obj)
         shot->posY = obj->posY;
         shot->posZ = obj->posZ + 0x800;
         shot->state = move_by_velocity;
-        shooter->body.flags77.bits.unk77_6 = 0;
-        shooter->body.flags77.bits.unk77_5 = 0;
+        shooter->body.flags77.bits.hitOnce = 0;
+        shooter->body.flags77.bits.skipHurt = 0;
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
         shot->owner = obj->owner;
@@ -313,7 +313,7 @@ void spawn_child_and_place(struct Actor *obj)
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
-        child->flags.bits.bit3 = 1;
+        child->flags.bits.attached = 1;
         child->state = 0;
         sprite_set_action(obj, 2, 0x40B7, 0);
         sprite_set_action(obj->child, 2, 0, 0);
@@ -365,7 +365,7 @@ void timer_spawn_grandchild(struct Actor *obj)
         obj->child->child = rider;
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;
-        rider->flags.bits.bit3 = 0;
+        rider->flags.bits.attached = 0;
         rider->state = NULL;
         obj->state = obj_fall_and_split;
     }
@@ -403,9 +403,9 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->drawDepth = 0x7F;
         leftA->param9C = 0;
         leftA->paramA0 = 0;
-        leftA->flags.bits.bit0 = 1;
-        leftA->flags77.bits.unk77_6 = 0;
-        leftA->flags77.bits.unk77_5 = 0;
+        leftA->flags.bits.noShadow = 1;
+        leftA->flags77.bits.hitOnce = 0;
+        leftA->flags77.bits.skipHurt = 0;
         leftA->handler68 = on_arrive;
         leftA->attack = obj->attack;
         leftA->owner = obj->owner;
@@ -431,10 +431,10 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->param9C = 0;
         leftB->paramA0 = 0x33;
         leftB->sprite->scaleX = 0x80;
-        leftB->flags.bits.bit0 = 1;
+        leftB->flags.bits.noShadow = 1;
         leftB->state = scroll_obj_out;
-        leftB->flags77.bits.unk77_6 = 0;
-        leftB->flags77.bits.unk77_5 = 0;
+        leftB->flags77.bits.hitOnce = 0;
+        leftB->flags77.bits.skipHurt = 0;
         leftB->handler68 = on_arrive;
         leftB->attack = obj->attack;
         leftB->owner = obj->owner;

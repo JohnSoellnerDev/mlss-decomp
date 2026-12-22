@@ -644,9 +644,9 @@ void obj_spawn_pair_child(struct Actor *obj)
         obj->child->child = child;
     else
         obj->child = child;
-    child->flags78.bits.kind = 1;
-    child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-    child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+    child->flags78.bits.shadow = 1;
+    child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+    child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
     child->owner = obj->owner;
@@ -658,9 +658,9 @@ void obj_spawn_pair_child(struct Actor *obj)
     tail = obj_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
                      obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
     child->child = tail;
-    tail->flags78.bits.kind = 0;
-    tail->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-    tail->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+    tail->flags78.bits.shadow = 0;
+    tail->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+    tail->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
     tail->handler68 = on_arrive;
     tail->attack = obj->attack;
     tail->owner = child;
@@ -711,7 +711,7 @@ void obj_motion_init_600(struct Actor *obj)
 }
 
 /* Keeps the child on obj while the timer runs down. When it expires, hands obj's link to the
- * part's object (with on_arrive as its arrival handler). If the part's unkF6 is 0, that object
+ * part's object (with on_arrive as its arrival handler). If the part's hp is 0, that object
  * stops and obj and its child are released; otherwise obj moves back to its start point
  * (dx, dy, dh) at speed 0x600 and obj_track_child_then_finish releases them on arrival. */
 void obj_child_timer_finish(struct Actor *obj)

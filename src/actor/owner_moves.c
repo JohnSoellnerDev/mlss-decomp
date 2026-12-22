@@ -31,7 +31,7 @@ void hero_b_copy_pos(struct Actor *actor)
     body->child->posX = body->posX;
     body->child->posY = body->posY;
     body->child->posZ = body->posZ;
-    if (heroB->body.flags.byte & ACTOR_MOTION_DONE)
+    if (heroB->body.flags.motion.done)
     {
         actor->state = hero_b_start_step32_then_next;
     }
@@ -45,7 +45,7 @@ void hero_b_end_a(struct Actor *obj)
     struct Actor *body = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body);
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         if (ACTOR_ACTIVE(body))
         {
@@ -214,9 +214,9 @@ void obj_spawn_child_a(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.kind = 1;
-        child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-        child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+        child->flags78.bits.shadow = 1;
+        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
         child->state = obj_retarget_a;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -280,7 +280,7 @@ void obj_retarget_a(struct Actor *obj)
 /* Moves the jumping child one frame on the second jump obj_retarget_a started. When it comes down to
  * limitH it hands over to a real actor: places entry paramA4 of table 0x16, attaches it to the owner,
  * puts it in its default action at the landing spot with owner_moves_obj_prepare_b as its state,
- * marks the part (unkB0) and releases itself. */
+ * marks the part (dy) and releases itself. */
 void obj_handoff_b(struct Actor *obj)
 {
     struct ActorPart *spawned;
@@ -388,9 +388,9 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.kind = 1;
-        child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-        child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+        child->flags78.bits.shadow = 1;
+        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
         child->state = obj_retarget_b;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -423,7 +423,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
 
 /* Moves the jumping child one frame (partHandle is the per-frame change of dh that jump_velocity gave).
    When it comes down to limitH it bounces with sound 0x65: a second, higher jump half way toward the
-   owner's part target, landing at that target's height, then marks the part (unkB0) and hands over to
+   owner's part target, landing at that target's height, then marks the part (dy) and hands over to
    obj_retarget_c. Like obj_retarget_a, with a 0x2800 jump instead of 0x1400. */
 void obj_retarget_b(struct Actor *obj)
 {

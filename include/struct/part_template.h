@@ -14,7 +14,7 @@ struct PartSetup
     s8 ofsX; /* copied to the body's ofsX/Y/Z: the point others aim at, in pixels */
     s8 ofsY;
     s8 ofsZ;
-    u8 affineSlot; /* 1-based, 0: none */
+    u8 shadow; /* one of World.shadows, 1-based; 0: none */
     s8 mode8;
     u8 filler9;
     u8 drawDepth;

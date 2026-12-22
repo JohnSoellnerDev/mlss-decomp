@@ -105,8 +105,8 @@ u32 obj_pick_follow_mode(struct Actor *obj)
     case 0:
     case 1:
         obj->owner = &gWorld->slots[followMode + 6]->body;
-        obj->flags77.bits.unk77_6 = 0;
-        obj->flags77.bits.unk77_5 = 0;
+        obj->flags77.bits.hitOnce = 0;
+        obj->flags77.bits.skipHurt = 0;
         obj_list_push_default(obj);
         obj->timer = 8;
         obj->paramA4 = obj->baseX;
@@ -118,8 +118,8 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         set_slot_value(0xDB, -1);
         break;
     case 2:
-        obj->flags77.bits.unk77_6 = 0;
-        obj->flags77.bits.unk77_5 = 0;
+        obj->flags77.bits.hitOnce = 0;
+        obj->flags77.bits.skipHurt = 0;
         obj_list_push_default(obj);
         centreX = &obj->targetX;
         {
@@ -138,8 +138,8 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         set_slot_value(0xDB, -1);
         break;
     case 3:
-        obj->flags77.bits.unk77_6 = 0;
-        obj->flags77.bits.unk77_5 = 0;
+        obj->flags77.bits.hitOnce = 0;
+        obj->flags77.bits.skipHurt = 0;
         obj_list_push_default(obj);
         obj->targetX = obj->baseX / 0x100 - 0x54;
         obj->timer = 8;
@@ -153,7 +153,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
 
 /*
  * Motion state set up by obj_pick_follow_mode (modes 0 and 1): the object flies along the line from
- * its start point (unkA4, unkA8) through the target point (unk84, unk88), moving unk9C per frame in x.
+ * its start point (paramA4, paramA8) through the target point (targetX, targetY), moving param9C per frame in x.
  * Past x = -32 px it turns round and flies back; back at the start it leaves the list, stops and
  * silences its sound (0xDB). Every 8 frames it drops a trail effect.
  */
@@ -199,8 +199,8 @@ void appear_motion_obj_fall_step(struct Actor *obj)
 
 /*
  * Motion state set up by obj_pick_follow_mode (mode 2): the object circles the
- * point between the two heroes (unk84, unk88), radius unk8C px in x and 16 px
- * in y. Its angle (unk98, 0x100 per sine-table step) moves unk9C per frame;
+ * point between the two heroes (targetX, targetY), radius targetZ px in x and 16 px
+ * in y. Its angle (ground, 0x100 per sine-table step) moves param9C per frame;
  * after a full turn either way it leaves the list, stops and silences its
  * sound (0xDB). Every 8 frames it drops a trail effect (0x27A9 once past half
  * a turn, 0x27B2 before).
@@ -236,8 +236,8 @@ void appear_motion_obj_orbit_step(struct Actor *obj)
 
 /*
  * Motion state set up by obj_pick_follow_mode (mode 3), like appear_motion_obj_orbit_step but
- * around the fixed point (84, 108) px: radius unk84 px in x (its start x minus 84) and 32 px in
- * y. Its angle (unk98, 0x100 per sine-table step) moves unk9C per frame; after a full turn
+ * around the fixed point (84, 108) px: radius targetX px in x (its start x minus 84) and 32 px in
+ * y. Its angle (ground, 0x100 per sine-table step) moves param9C per frame; after a full turn
  * either way it leaves the list, stops and silences its sound (0xDB). Every 8 frames it drops a
  * trail effect (0x27A9 once past half a turn, 0x27B2 before).
  */
@@ -270,8 +270,8 @@ void obj_orbit_step_fixed(struct Actor *obj)
     }
 }
 
-/* One frame of the straight move obj_integrate_and_speed sets up: moves the position (unk10/14/18)
- * the fraction step / remaining of the way to the target (unk84/88/8C), where remaining (unk80) is
+/* One frame of the straight move obj_integrate_and_speed sets up: moves the position (posX, posY, posZ)
+ * the fraction step / remaining of the way to the target (targetX, targetY, targetZ), where remaining (motionLeft) is
  * the distance still to go and step (unk7E) the distance per frame, then counts remaining down.
  * Returns 1 once there was no distance left at the start of the frame. */
 s32 obj_step_toward_target_081350A0(struct Actor *obj)
@@ -317,7 +317,7 @@ void obj_integrate_and_speed(struct Actor *m)
     s32 ty = m->targetY;
     s32 th = m->targetZ;
 
-    if (!(m->flags.byte & ACTOR_MOTION_DONE))
+    if (!m->flags.motion.done)
     {
         tx += m->posX;
         ty += m->posY;

@@ -112,7 +112,7 @@ void hero_a_begin_step(struct Actor *body)
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
 
     step_motion(&hero->body);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -149,7 +149,7 @@ void hero_a_begin_slow_step(struct Actor *body)
     struct Actor *body_a = &hero->body;
 
     state_stack_advance_progress(body_a);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         set_cur_flags_both(0x40000000);
         set_slot_value(0x7C, -1); /* plays sound 0x7C */
@@ -219,7 +219,7 @@ after_zero:
         fn(body);
         return;
     }
-    if ((hero_body->flags.byte & ACTOR_MOTION_DONE) == 0)
+    if (!hero_body->flags.motion.done)
         return;
     if (ACTOR_ACTIVE(hero_body))
     {
@@ -243,11 +243,11 @@ void hero_a_link_to_partner(struct Actor *body)
     struct Actor *partner = body->owner;
 
     state_stack_advance_progress(body_a);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         set_slot_value(0x7E, -1);
-        hero->body.cc.bits.low = 0;
-        body_a->scale = 0x100;
+        hero->body.statusArg.bits.value = 0;
+        body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, 0x08052002);
         body_a->count++;
         body->state = hero_a_begin_step_sprite_15;
@@ -282,7 +282,7 @@ void hero_a_prepare_step(struct Actor *body)
     struct Actor *body_a = &hero->body;
 
     state_stack_advance_progress(body_a);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -311,7 +311,7 @@ void hero_pair_place_finish(struct Actor *body)
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(body_a);
-    if ((hero_a->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero_a->body.flags.motion.done)
     {
         /* hero A */
         if (ACTOR_ACTIVE(&hero_a->body))
@@ -357,11 +357,11 @@ void hero_a_link_to_partner_b(struct Actor *body)
     struct Actor *partner = body->owner;
 
     state_stack_advance_progress(body_a);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         set_slot_value(0x7D, -1);
-        hero->body.cc.bits.low = 0;
-        body_a->scale = 0x100;
+        hero->body.statusArg.bits.value = 0;
+        body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, 0x08052102);
         body_a->count++;
         body->state = hero_a_step_sprite_18;
@@ -428,7 +428,7 @@ void pair_meet_hero_pair_place_finish_b(struct Actor *body)
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(body_a);
-    if ((hero_a->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero_a->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero_a->body))
         {
@@ -448,7 +448,7 @@ void hero_a_show_anim_5(struct Actor *body)
     struct Actor *body_a = &hero->body;
 
     state_stack_advance_progress(body_a);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -467,7 +467,7 @@ void hero_a_show_anim_0(struct Actor *body)
     struct Actor *body_a = &hero->body;
 
     state_stack_advance_progress(body_a);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -479,7 +479,7 @@ void hero_a_show_anim_0(struct Actor *body)
 }
 
 /* Starts the hero pair's pose: takes the pose value from this body's party record, gives both heroes
-   and the partner the same anim, resets their unk50, frame (0x100) and count, then goes on to
+   and the partner the same anim, resets their savedState, frame (0x100) and count, then goes on to
    hero_b_go_to_partner and schedules the partner's pose task. Returns 1. */
 u32 pair_meet_hero_pair_start_b(struct Actor *body)
 {
@@ -563,7 +563,7 @@ void hero_b_begin_step(struct Actor *body)
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
 
     step_motion(&hero->body);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -598,7 +598,7 @@ void hero_b_begin_slow_step(struct Actor *body)
     struct Actor *body_b = &hero_b->body;
 
     state_stack_advance_progress(body_b);
-    if ((hero_b->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero_b->body.flags.motion.done)
     {
         set_cur_flags_both(0x40000000);
         set_slot_value(0x7C, -1);
@@ -667,7 +667,7 @@ after_zero:
             return;
         }
     }
-    if ((heroBody->flags.byte & ACTOR_MOTION_DONE) == 0)
+    if (!heroBody->flags.motion.done)
         return;
     if (ACTOR_ACTIVE(heroBody))
     {
@@ -693,11 +693,11 @@ void hero_b_link_to_partner(struct Actor *body)
     struct Actor *partner = body->owner;
 
     state_stack_advance_progress(heroBody);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         set_slot_value(0x7E, -1);
-        hero->body.cc.bits.low = 0;
-        heroBody->scale = 0x100;
+        hero->body.statusArg.bits.value = 0;
+        heroBody->statusExtra = 0x100;
         resolve_contact_action(heroBody, partner, 0, 0, 0x08052003);
         heroBody->count++;
         body->state = hero_b_begin_step_sprite_15;
@@ -729,7 +729,7 @@ void hero_b_prepare_step(struct Actor *body)
     struct Actor *body_b = &hero->body;
 
     state_stack_advance_progress(body_b);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -756,7 +756,7 @@ void hero_pair_place_a_then_b(struct Actor *body)
     struct Actor *body_b = &hero_b->body;
 
     state_stack_advance_progress(body_b);
-    if ((hero_b->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero_b->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero_a->body))
         {
@@ -795,11 +795,11 @@ void hero_b_link_to_partner_b(struct Actor *body)
     struct Actor *partner = body->owner;
 
     state_stack_advance_progress(heroBody);
-    if ((hero->body.flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->body.flags.motion.done)
     {
         set_slot_value(0x7D, -1);
-        hero->body.cc.bits.low = 0;
-        heroBody->scale = 0x100;
+        hero->body.statusArg.bits.value = 0;
+        heroBody->statusExtra = 0x100;
         resolve_contact_action(heroBody, partner, 0, 0, 0x08052103);
         heroBody->count++;
         body->state = hero_b_sprite_step_20;
@@ -868,7 +868,7 @@ void hero_pair_place_b_then_a(struct Actor *body)
     u8 *mode;
 
     state_stack_advance_progress(bodyB);
-    if ((bodyB->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (bodyB->flags.motion.done)
     {
         /* hero B */
         if (ACTOR_ACTIVE(&heroB->body))
@@ -910,7 +910,7 @@ void hero_b_show_anim_5(struct Actor *body)
     struct Actor *heroBody = &hero->body;
 
     state_stack_advance_progress(heroBody);
-    if ((heroBody->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (heroBody->flags.motion.done)
     {
         if (ACTOR_ACTIVE(heroBody))
         {
@@ -930,7 +930,7 @@ void hero_b_show_anim_0(struct Actor *body)
     struct Actor *heroBody = &hero->body;
 
     state_stack_advance_progress(heroBody);
-    if ((heroBody->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (heroBody->flags.motion.done)
     {
         if (ACTOR_ACTIVE(heroBody))
         {

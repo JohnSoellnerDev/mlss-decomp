@@ -34,7 +34,7 @@ void obj_spawn_child_412b(struct Actor *obj)
         child = obj_spawn(obj->part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags.bits.bit0 = 1;
+        child->flags.bits.noShadow = 1;
         inherit_flags_77(obj, child);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -151,7 +151,7 @@ void actor_start_pair(struct Actor *obj)
             shot = obj_spawn(obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
-            shot->flags78.bits.kind = 1;
+            shot->flags78.bits.shadow = 1;
             copy_flags77_bits(obj, shot);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
@@ -168,7 +168,7 @@ void actor_start_pair(struct Actor *obj)
             shot = obj_spawn(obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
-            shot->flags78.bits.kind = 1;
+            shot->flags78.bits.shadow = 1;
             copy_flags77_bits(obj, shot);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
@@ -742,7 +742,7 @@ void actor_wait_index_action6(struct Actor *obj)
 
 /* Hit state after actor_wait_index_action6: once the sprite's animation has ended (pose flag 8), the
  * actor hits its target with partner_link_update: the owner when aimed at it (obj->dx == 0), else
- * both heroes (gWorld + 0x70 / 0x74) whose part has a non-zero unkF6. Then it spawns its impact
+ * both heroes whose part has hp left. Then it spawns its impact
  * effect (0x1C8A aimed, 0x1CB1 fixed spot) 2 px below itself and waits 20 frames in
  * actor_timeout_release before it is removed. */
 void actor_link_partners_jump(struct Actor *obj)

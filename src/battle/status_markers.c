@@ -26,8 +26,8 @@ extern u8 gTable800Flip[];
 extern u8 gTable800Tile[];
 
 /*
- * Animates and draws the status markers over the battle's units, picked by each unit's flags11E:
- * the six enemy slots of gWorld->list58 (mode bits == 4) first, then the two heroes (== 2).
+ * Animates and draws the status markers over the battle's units, picked by each unit's status:
+ * the six enemy slots of gWorld->slots (mode bits == 4) first, then the two heroes (== 2).
  * Markers are drawn only while flags122 bit 6 is set; the 0x100 marker's animation runs anyway.
  */
 void update_world_objects(void)
@@ -77,7 +77,7 @@ void update_world_objects(void)
             marker_cursor_update(unit);
         }
     }
-    /* slot now points at the heroes, list58[6] and [7] */
+    /* slot now points at the heroes, slots[6] and [7] */
     for (i = 0; i < 2; i++, slot++)
     {
         unit = *slot;
@@ -167,7 +167,7 @@ void marker_flag100_update(struct ActorPart *obj)
 }
 
 /*
- * Animates and draws the status marker of a unit with flags11E bit 0: one OAM sprite (tile 0xB899)
+ * Animates and draws the status marker of a unit with status bit 0: one OAM sprite (tile 0xB899)
  * above the unit that swings up and down over 8 frames of 12 ticks each, linked into the unit's
  * pose ring so it is drawn with it. Nothing is drawn while the unit's sprite is hidden
  * (flags12 bit 5).
@@ -233,7 +233,7 @@ void marker_flag1_update(struct ActorPart *obj)
 }
 
 /*
- * Animates and draws the status marker of a unit with flags11E bit 1: one OAM sprite (tile 0xB89A)
+ * Animates and draws the status marker of a unit with status bit 1: one OAM sprite (tile 0xB89A)
  * above the unit that swings up and down over 8 frames (frames 2 and 6 last 6 ticks, the others 12),
  * linked into the unit's pose ring so it is drawn with it. Nothing is drawn while the unit's sprite
  * is hidden (flags12 bit 5).
@@ -316,7 +316,7 @@ void marker_cursor_update(struct ActorPart *obj)
     s16 sel = obj->statMark;
     struct Sprite *sprite;
 
-    if (!gWorld->figMode2C0.bits.bit3 && (gWorld->frameCount & 0x3F) == 0x20)
+    if (!gWorld->ko.bits.marksHeld && (gWorld->frameCount & 0x3F) == 0x20)
     {
         s32 mask = (obj->status & 0xFC) >> 2;
         u8 off;

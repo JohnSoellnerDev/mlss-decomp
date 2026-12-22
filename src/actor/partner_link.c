@@ -57,10 +57,10 @@ void obj_spawn_part_child(struct Actor *obj)
         child = obj_spawn(obj->part, 0x408A, obj->baseX / 256 - 17, obj->baseY / 256 + 2, obj->baseZ / 256,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.kind = 4;
+        child->flags78.bits.shadow = 4;
         child->param9C = obj->param9C;
-        child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-        child->flags77.bits.unk77_5 = 0;
+        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+        child->flags77.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -107,7 +107,7 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
             child = obj_spawn(obj->part, 0x408A, 1, obj->baseY / 256 + 2, obj->baseZ / 256,
                               obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
-            child->flags78.bits.kind = 4;
+            child->flags78.bits.shadow = 4;
             copy_flags77_bits(obj, child);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
@@ -161,9 +161,9 @@ void obj_spawn_child_by_slot(struct Actor *obj)
                                   obj->baseZ / 0x100 + 0x1D, obj->sprite->oam.bits.flipX, 1);
             }
             obj->child = child;
-            child->flags78.bits.kind = 2;
-            child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-            child->flags77.bits.unk77_5 = 0;
+            child->flags78.bits.shadow = 2;
+            child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+            child->flags77.bits.skipHurt = 0;
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -618,7 +618,7 @@ void actor_spawn_motion_child(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40D3, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.kind = 6;
+        child->flags78.bits.shadow = 6;
         copy_flags77_bits(obj, child);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -793,7 +793,7 @@ void actor_effect_then_wait_index(struct Actor *obj)
 /*
  * State: each time the animation ends, counts the timer down; at 0 plays action 7 (0xF in the
  * paramA8 variant) and spawns object 0x40D0 at the base with the pose's facing. The child gets
- * flags79 bit 0, this object's flags77 bits 5-6, on_arrive as its arrival handler, unk6C and the
+ * flags79 bit 0, this object's flags77 bits 5-6, on_arrive as its arrival handler, attack and the
  * owner, and a counter one higher than this one's. Then goes to actor_action8_or_10_timer.
  */
 void actor_spawn_counted_child(struct Actor *obj)
@@ -811,7 +811,7 @@ void actor_spawn_counted_child(struct Actor *obj)
             child = obj_spawn(obj->part, 0x40D0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                               obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
-            child->flags.bits.bit0 = 1;
+            child->flags.bits.noShadow = 1;
             copy_flags77_bits(obj, child);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
@@ -835,8 +835,8 @@ void actor_finish_with_child_effect(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             /* the original rewrites bit 6 with itself */
-            obj->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-            obj->flags77.bits.unk77_5 = 0;
+            obj->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+            obj->flags77.bits.skipHurt = 0;
             obj->targetX = 0;
             set_slot_value(0x119, -1);
             if (obj->paramA8 == 0)

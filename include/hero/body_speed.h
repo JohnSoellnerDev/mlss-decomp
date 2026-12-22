@@ -36,7 +36,7 @@ DEFINE_BODY_SPEED(body_speed_20, 20)
 /* Back to full speed once a timed button press is decided */
 static inline void body_speed_reset(struct Actor *a, struct Actor *b, struct Actor *partner)
 {
-    if (gWorld->flagsC.bits.bit3)
+    if (gWorld->flagsC.bits.slowPress)
         body_speed_100(a, b, partner);
     else
         body_speed_100(a, b, partner);

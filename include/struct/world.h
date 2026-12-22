@@ -44,13 +44,23 @@ enum BattleList
     LIST_ITEMS = 2
 };
 
+/* WorldModeBits.advance: what the bros attack does about its advanced form */
+enum BrosAdvance
+{
+    ADVANCE_NONE = 0,
+    ADVANCE_HINT = 1, /* a sign without the button shows when it could start */
+    ADVANCE_KNOWN = 2, /* the button shows */
+    ADVANCE_RUNNING = 3 /* it is the advanced form */
+};
+
 /* World.mode as bits */
 struct WorldModeBits
 {
-    u8 lo2 : 2;
-    u8 m2 : 2;
-    u8 f45 : 2;
-    u8 hi2 : 2; /* set when hero A moves onto hero B */
+    u8 phase : 2; /* 0 setup, 1 the opening, 2 the battle */
+    /* bros attacks, a bit per hero (1: A, 2: B): the presses still to come, and those made in this frame */
+    u8 pressOpen : 2;
+    u8 pressDone : 2;
+    u8 advance : 2; /* enum BrosAdvance */
 } __attribute__((packed));
 
 union WorldModeByte
@@ -63,13 +73,14 @@ union WorldModeByte
 struct WorldFlagsCBits
 {
     u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
+    u8 dimmed : 1; /* the background is darkened; display_flush undoes it */
+    /* set up from the level of the bros attack: how much help the presses get */
+    u8 dims : 1; /* the background darkens before a press */
+    u8 slowPress : 1; /* and the heroes slow down */
+    u8 showButtons : 1; /* the buttons show */
     u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 : 1;
+    u8 bothReturn : 1; /* the other hero goes back to its place, too, even from the air */
+    u8 carrying : 1; /* a hero carries the other one, who has no HP left (WorldKoBits) */
 } __attribute__((packed));
 
 union WorldFlagsCByte
@@ -81,13 +92,13 @@ union WorldFlagsCByte
 /* World.flags0B as bits */
 struct WorldFlags0BBits
 {
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
+    u8 perfect : 1; /* every press of the bros attack was right */
+    u8 popupBusy : 1; /* a popup is on the screen (set in every frame it is) */
+    u8 heroJumps : 1; /* a hero jumps for fun (figure_select_action) */
+    u8 hidePanels : 1;
     u8 unpackBusy : 1;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
+    u8 lineBuffer : 1; /* the half of BattleWork.lines that is shown */
+    u8 textChanged : 1;
     u8 : 1;
 } __attribute__((packed));
 
@@ -100,7 +111,7 @@ union WorldFlags0BByte
 /* World.flags as bits */
 struct WorldFlagsBits
 {
-    u8 bit0 : 1;
+    u8 doubleDamage : 1; /* a hero wears the gear for it: hits do twice the damage, on both sides */
     u8 bit1 : 1;
     u8 heroDone : 2; /* a bit per hero (1: A, 2: B) whose part has run this frame (update_active_objs) */
     u8 : 4;
@@ -115,13 +126,13 @@ union WorldFlagsByte
 /* World.flags2BF as bits */
 struct WorldFlags2BFBits
 {
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
+    u8 canDodge : 1; /* an enemy attacks: A and B make the heroes dodge */
+    u8 scriptOver : 1;
+    u8 scriptBusy : 1; /* a thread of a part's script still runs */
     u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 level : 2;
+    u8 noCancel : 1; /* the list of the battle menu can't be left */
+    u8 menuOpen : 1;
+    u8 brosLevel : 2; /* level of the bros attack going on, 0-2 */
 } __attribute__((packed));
 
 union WorldFlags2BFByte
@@ -130,21 +141,30 @@ union WorldFlags2BFByte
     struct WorldFlags2BFBits bits;
 } __attribute__((packed));
 
-/* World.figMode2C0 as bits */
-struct WorldFigMode2C0Bits
+/* WorldKoBits.state */
+enum KoState
 {
-    u8 mode : 2;
-    u8 figLead2 : 1;
-    u8 bit3 : 1;
-    u8 spawned : 1;
-    u8 : 1;
-    u8 bro2Pose : 2;
+    KO_NONE = 0,
+    KO_DOWN = 1, /* a hero has no HP left */
+    KO_CARRIED = 2, /* the other hero carries him */
+    KO_PICKING_UP = 3
+};
+
+/* World.ko as bits, with a few flags of the turn */
+struct WorldKoBits
+{
+    u8 state : 2; /* enum KoState */
+    u8 hero : 1; /* the one that is down (0: A, 1: B) */
+    u8 marksHeld : 1; /* the marks of raised and lowered stats stand still */
+    u8 acted : 1; /* the battler whose turn it is has started an attack */
+    u8 gameOver : 1;
+    u8 turnOrder : 2; /* gear that moves hero B's turn: 1 right after hero A's, 2 before it */
 } __attribute__((packed));
 
-union WorldFigMode2C0Byte
+union WorldKoByte
 {
     u8 byte;
-    struct WorldFigMode2C0Bits bits;
+    struct WorldKoBits bits;
 } __attribute__((packed));
 
 /* World.flags2C1 as bits */
@@ -152,8 +172,8 @@ struct WorldFlags2C1Bits
 {
     u8 : 1;
     u8 stage : 1;
-    u8 running : 1;
-    u8 bit3 : 1;
+    u8 fixedDamage : 1; /* the hit does 1 damage, whatever the gear */
+    u8 blocksKeys : 1; /* a script limits the keys (blockedKeys) */
     u8 : 4;
 } __attribute__((packed));
 
@@ -182,8 +202,8 @@ struct WorldStatusBits
     u8 luigiLeads : 1; /* see struct BattleParams */
     u8 : 2;
     u8 count : 3; /* status icons (BattleWork.rewards) */
-    u8 keyBit0 : 1;
-    u8 keyBit1 : 1;
+    u8 confirm : 1; /* the button of the hero whose turn it is was pressed, */
+    u8 cancel : 1; /* that of the other hero */
 } __attribute__((packed));
 
 union WorldStatusByte
@@ -232,7 +252,7 @@ struct World
     struct ActorPart savedPart; /* what place_part_in_slot keeps of a slot while it fills it anew */
     struct BrosAttack *brosAttackRows; /* gStatusRowA or gStatusRowB, the bros attacks of the active hero */
     struct Actor *target;
-    u16 *frames[8];
+    u16 *shadows[8]; /* pictures of the shadows on the ground (ActorFlags78Bits.shadow) */
     u8 filler1E0[0x1F0 - 0x1E0];
     u8 *tileBank;
     struct BlockListEntry *list1F4;
@@ -279,7 +299,7 @@ struct World
     u8 mode2BD;
     union WorldStatusByte status;
     union WorldFlags2BFByte flags2BF; /* bits 6-7: press-count tier */
-    union WorldFigMode2C0Byte figMode2C0;
+    union WorldKoByte ko;
     union WorldFlags2C1Byte flags2C1;
     /* the lists of the battle menu (enum BattleList): first entry shown, row of the cursor in the 5
      * shown, and both of each hero's last turn */
@@ -343,7 +363,7 @@ struct World
     struct DisplayEntry *entry380[6];
     u32 unk398[3];
     u8 state3A4;
-    u8 unk3A5;
+    u8 menuMode;
     u8 beatenKinds; /* entries of BattleWork.beatenIds */
     u8 filler3A7;
 };

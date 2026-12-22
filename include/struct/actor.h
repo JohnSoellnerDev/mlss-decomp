@@ -4,22 +4,18 @@
 #include "global.h"
 #include "struct/actor_flags77_byte.h"
 
-/* Actor.cc as bits */
-struct ActorCcBits
+/* Actor.statusArg as bits */
+struct ActorStatusArgBits
 {
-    u8 low : 7;
-    u8 bit7 : 1;
+    u8 value : 7;
+    u8 keep : 1; /* set by the script: the next attack doesn't clear hitStatus */
 } __attribute__((packed));
 
-union ActorCcByte
+union ActorStatusArgByte
 {
     u8 byte;
-    struct ActorCcBits bits;
+    struct ActorStatusArgBits bits;
 } __attribute__((packed));
-
-/* Actor.flags: step_motion has reached the end of the move (the same bit is ActorFlagsBits.absTarget
- * while a move is being set up) */
-#define ACTOR_MOTION_DONE 0x20
 
 /* Actor.mode as bits */
 struct ActorModeBits
@@ -27,8 +23,8 @@ struct ActorModeBits
     u8 savedFlip : 1; /* the sprite's flip while a script turns it (slot_cmds) */
     u8 side : 2; /* enum ActorSide */
     u8 hold : 3; /* not 0: the action is to be broken off */
-    u8 bit6 : 1;
-    u8 bit7 : 1;
+    u8 noContact : 1; /* touches nothing (find_frame_entry) */
+    u8 hurt : 1; /* was hit in this turn */
 } __attribute__((packed));
 
 union ActorModeByte
@@ -58,7 +54,7 @@ struct ActorFlags78Bits
     u8 noPose : 1; /* the same for the pose it is hit in */
     u8 noPoseNext : 1;
     u8 paused : 1; /* its state does not run (cmd_slot_set_bits) */
-    u8 kind : 3;
+    u8 shadow : 3; /* which of World.shadows is drawn under it */
 } __attribute__((packed));
 
 union ActorFlags78Byte
@@ -70,21 +66,32 @@ union ActorFlags78Byte
 /* Actor.flags as bits */
 struct ActorFlagsBits
 {
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 b4 : 1;
+    u8 noShadow : 1;
+    u8 flatShadow : 1; /* the shadow doesn't shrink with the height */
+    u8 ownDepth : 1; /* the depth of its sprite isn't worked out from its position */
+    u8 attached : 1; /* a part of its owner's object: moved and released with it */
+    u8 taskMoves : 1; /* a task moves it, not process_object_chain */
     /* start_motion's target is absolute, not relative to the position (start_motion clears it) */
     u8 absTarget : 1;
     u8 unused6 : 2;
+} __attribute__((packed));
+
+/* Actor.flags of an actor whose move is under way */
+struct ActorMotionBits
+{
+    u8 : 5;
+    u8 done : 1; /* step_motion has reached the end (the same bit as absTarget) */
+    u8 : 2;
 } __attribute__((packed));
 
 union ActorFlagsByte
 {
     u8 byte;
     struct ActorFlagsBits bits;
+    struct ActorMotionBits motion;
 } __attribute__((packed));
+
+#define ACTOR_MOTION_DONE 0x20
 
 struct Attack;
 struct OamNode;
@@ -147,7 +154,7 @@ struct Actor
     union ActorModeByte mode;
     union ActorFlags77Byte flags77;
     union ActorFlags78Byte flags78;
-    union ActorFlagsByte flags; /* pool objects: 8 = released together with its owner's object */
+    union ActorFlagsByte flags;
     s16 motionStart; /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */
     s16 progress; /* how much of motionLeft one frame of motion_step covers */
@@ -155,7 +162,7 @@ struct Actor
     s32 targetX; /* where start_motion moves the actor (8.8), or PATH_ENDS */
     s32 targetY;
     s32 targetZ;
-    u16 unk90;
+    u16 baseSpeed; /* what a script starts its moves with */
     s16 arcHeight; /* height of a jump arc set up by place_targets / set_motion_offsets */
     s32 dhStep; /* vertical velocity, added to dh every step */
     s32 ground;
@@ -185,9 +192,11 @@ struct Actor
     s8 ofsZ; /* height of its top above posZ: number popups and markers are raised by it */
     u8 defMode; /* the mode sprite_set_action uses when it is given none */
     s8 biasX;
-    u16 unkC8; /* unkC8-cc: copied from the owner's object by obj_spawn */
-    u16 scale;
-    union ActorCcByte cc;
+    /* the status its next hit inflicts (bits of ActorPart.status, 0: none), and what anim_dispatch gets with it;
+     * obj_spawn copies them from the owner's object */
+    u16 hitStatus;
+    u16 statusExtra;
+    union ActorStatusArgByte statusArg; /* most often the chance in percent */
     u8 fillerCD[0xD0 - 0xCD];
 };
 

@@ -166,7 +166,7 @@ void popup_rise_step(struct TaskNode *task)
     node->x += node->vx;
     node->y += (s16)node->vy;
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    gWorld->flags0B.bits.bit1 = 1;
+    gWorld->flags0B.bits.popupBusy = 1;
     if (--node->life == 0)
     {
         node->life = 0x18;
@@ -185,7 +185,7 @@ void popup_fade_step(struct TaskNode *task)
     s32 lifeLeft;
 
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    gWorld->flags0B.bits.bit1 = 1;
+    gWorld->flags0B.bits.popupBusy = 1;
     lifeLeft = node->life - 1;
     node->life = lifeLeft;
     life = lifeLeft;
@@ -254,7 +254,7 @@ void popup_rise_step_b(struct TaskNode *task)
     node->x += node->vx;
     node->y += (s16)node->vy;
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    gWorld->flags0B.bits.bit1 = 1;
+    gWorld->flags0B.bits.popupBusy = 1;
     if (--node->life == 0)
     {
         node->life = 0x18;
@@ -273,7 +273,7 @@ void popup_fade_step_b(struct TaskNode *task)
     s32 remaining;
 
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    gWorld->flags0B.bits.bit1 = 1;
+    gWorld->flags0B.bits.popupBusy = 1;
     remaining = node->life - 1;
     node->life = remaining;
     life = remaining;
@@ -365,7 +365,7 @@ void popup_wave_step(struct TaskNode *task)
     digits = task->obj;
     oam_write_number((u32)digits, node->x / 0x100, node->y / 0x100,
                      ((s16)node->life * 2 + (s16)node->life) * 4, 0);
-    gWorld->flags0B.bits.bit1 = 1;
+    gWorld->flags0B.bits.popupBusy = 1;
     if (node->y / 0x100 <= -16)
     {
         if (node != NULL)
@@ -767,7 +767,7 @@ void draw_obj_pose(struct Actor *obj)
     {
         if (ring->id < 0)
         {
-            if ((gWorld->flagsC.byte & 0x80) && ring->hp == 0)
+            if (gWorld->flagsC.bits.carrying && ring->hp == 0)
             {
                 gWorld->flagsC.byte &= 0x7F;
                 if (ring->id == -1)
@@ -850,7 +850,7 @@ void draw_obj_pose(struct Actor *obj)
 
 /* Sets obj's sprite action and slot for a mode (0x100, 0x200, 1 or 2): a ring of kind -1 takes the first
  * set of action ids, any other kind the second. Then queues obj_step_task for obj and, when the world's
- * flag 0x80 is set and ring->f6 is 0, clears that flag and points the matching unk54 at obj_start_pose. */
+ * flag 0x80 is set and ring->f6 is 0, clears that flag and points the matching handler54 at obj_start_pose. */
 void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
 {
     struct ActorPart *ring = obj->part;
@@ -925,7 +925,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     task->timer = 0;
     world->list4C = task;
     task->obj = obj;
-    if (((*worldSlot)->flagsC.byte & 0x80) && ring->hp == 0)
+    if ((*worldSlot)->flagsC.bits.carrying && ring->hp == 0)
     {
         (*worldSlot)->flagsC.byte &= 0x7F;
         if (ring->id == -1)
@@ -938,7 +938,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
 /* A task's one-shot start for its object: clears flags76's middle bits; when the object's ring has
  * f6 == 0 it sets bit 0 of the ring's flags111, hands the object to task_release_obj and loads 0x24
  * table entries. Otherwise it plays action 0 (0x2000 for a ring of kind -1, else 0x204D), plays
- * slot 0x47 when bit 0x200 of the ring's flags11E is set, and ends the task. */
+ * slot 0x47 when bit 0x200 of the ring's status is set, and ends the task. */
 void task_begin_obj(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
@@ -1014,22 +1014,22 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
         owner = obj->child;
     else
         owner = obj;
-    handlerIndex = part->flags77.bits.phase;
+    handlerIndex = part->flags77.bits.contact;
     handler = owner->handlers[handlerIndex];
     if (part->mode.bits.hold)
         return;
-    if (owner->flags77.bits.unk77_5 && part->mode.bits.bit7)
+    if (owner->flags77.bits.skipHurt && part->mode.bits.hurt)
         return;
-    if (owner->flags77.bits.unk77_6)
+    if (owner->flags77.bits.hitOnce)
     {
         if (part->part->id == -2)
         {
-            if (owner->flags77.bits.unk77_4)
+            if (owner->flags77.bits.hitLuigi)
                 return;
         }
         else if (part->part->id == -1)
         {
-            if (owner->flags77.bits.unk77_3)
+            if (owner->flags77.bits.hitMario)
                 return;
         }
     }
@@ -1386,7 +1386,7 @@ struct DispObj
    are then drawn and marked for the next palette upload. Nothing happens unless the display is enabled. */
 void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 {
-    if (gWorld->flagsC.bits.bit2)
+    if (gWorld->flagsC.bits.dims)
     {
         if ((u8)display_fade_running((void *)gWorld->menu248) == 1)
         {
@@ -1414,7 +1414,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
             ((struct DispObj *)gWorld->menu248)->unk36, ((struct DispObj *)gWorld->menu248)->unk30, 0);
         gSys.bgPalDirty |= ((struct DispObj *)gWorld->menu248)->unk36;
         display_save_frame_count((void *)gWorld->menu248);
-        gWorld->flagsC.bits.bit1 = 1;
+        gWorld->flagsC.bits.dimmed = 1;
     }
 }
 
@@ -1487,7 +1487,7 @@ void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         side_part->y = body->sprite->y;
         gWorld->partsA[HERO_PART_SLOT(body)] = side_part;
     }
-    if (!gWorld->flagsC.bits.bit4)
+    if (!gWorld->flagsC.bits.showButtons)
         return;
     pose_part = gWorld->partsB[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
@@ -1701,8 +1701,8 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     set_slot_value(slotByArt[art], -1);
     if (art == 2)
     {
-        gWorld->flags0B.bits.bit0 = 1;
-        if (gWorld->mode.bits.hi2 == 3)
+        gWorld->flags0B.bits.perfect = 1;
+        if (gWorld->mode.bits.advance == ADVANCE_RUNNING)
         {
             switch (gWorld->brosMove)
             {
@@ -1763,7 +1763,7 @@ u32 hero_select_index(void)
     u8 thresholds[8];
     u8 indices[8];
 
-    if (!gWorld->flags0B.bits.bit0)
+    if (!gWorld->flags0B.bits.perfect)
         return 0;
     memcpy(counterIds, gHeroCounterTable, 8);
     memcpy(thresholds, gHeroThresholdTable, 8);
@@ -1914,13 +1914,13 @@ s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage)
 }
 
 /* Sends the display's queued update to the hardware (display_run_update with value 1) when a flush is requested
-   (flags0C bit 1, set by sprite_objects_draw_obj_tiles), then clears the request. */
+   (flagsC bit 1, set by sprite_objects_draw_obj_tiles), then clears the request. */
 void display_flush(void)
 {
-    if (gWorld->flagsC.bits.bit1)
+    if (gWorld->flagsC.bits.dimmed)
     {
         display_run_update((void *)gWorld->menu248, 1);
-        gWorld->flagsC.bits.bit1 = 0;
+        gWorld->flagsC.bits.dimmed = 0;
     }
 }
 
@@ -1964,7 +1964,7 @@ void obj_list_push_arg(struct Actor *obj, void *arg)
         obj->handlers[1] = arg;
         obj->handlers[2] = arg;
         obj->handlers[3] = arg;
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
     }
 }
 
@@ -1979,7 +1979,7 @@ void obj_list_push_default(struct Actor *obj)
         obj->handlers[0] = partner_link_update;
         obj->handlers[1] = lookup_part;
         obj->handlers[2] = lookup_link_slot;
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
     }
 }
 
@@ -2132,7 +2132,7 @@ void task_anim_countdown(struct TaskNode *task)
     struct TaskData *data = task->data;
 
     {
-        gWorld->flags0B.bits.bit1 = 1;
+        gWorld->flags0B.bits.popupBusy = 1;
     }
 
     {
@@ -2153,7 +2153,7 @@ void task_draw_step_a(struct TaskNode *task)
 
     oam_write_tiles((u32)digits, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
-        gWorld->flags0B.bits.bit1 = 1;
+        gWorld->flags0B.bits.popupBusy = 1;
     }
     {
         if (--data->count == 0)
@@ -2174,7 +2174,7 @@ void task_draw_step_b(struct TaskNode *task)
 
     oam_write_tiles((u32)obj, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
-        gWorld->flags0B.bits.bit1 = 1;
+        gWorld->flags0B.bits.popupBusy = 1;
     }
     {
         if (--data->count == 0)
@@ -2600,7 +2600,7 @@ void task_wait_idle(struct TaskNode *task)
     {
         if (advance_height(obj) == 0)
         {
-            obj->flags.bits.b4 = 1;
+            obj->flags.bits.taskMoves = 1;
         }
     }
     busy = obj->flags.byte & 0x10;
@@ -3121,7 +3121,7 @@ done3:
  * Task step for the part sprites, skipped while a state is busy. It places every slot that is not
  * placed yet (flags bit 0 clear) from its table entry, then links the parts of each slot that has
  * flags 0x30 and whose runner is active into one ring with the other slots that share those flags.
- * Last it places the one or two parts that the world state (unk2B9) shows, sets unk80 and unk84 to
+ * Last it places the one or two parts that the world state (unk2B9) shows, sets unk80 and targetX to
  * them, and hands the task on to task_run_parts.
  */
 void sprite_update_parts(struct TaskNode *task)
@@ -3252,7 +3252,7 @@ void task_spawn_objects(struct TaskNode *task)
             span = obj->vramSize;
             obj->flags13.bits.ownsTiles = 0;
             release_obj_131c(obj);
-            gWorld->frames[i] = out;
+            gWorld->shadows[i] = out;
             *out = frameCount;
             out++;
             {
@@ -3417,14 +3417,14 @@ void task_free_blocks(struct TaskNode *task)
         *(u32 *)((*world)->slot4 + 0x284) = create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
         setup_bg_entry((*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->slot4 + 0x288)), busy, 0x7000,
                        0xF);
-        (*world)->flags2BF.bits.bit5 = 0;
+        (*world)->flags2BF.bits.menuOpen = 0;
         reset_root_params((*world)->cur, gTaskPickTable[(*world)->battle].script);
         task->fn = (void *)state_clear_mode_bit;
     }
 }
 
-// Once the state isn't busy: takes parts[6] or parts[7] (by bit 0 of unk2BE) as the task's object
-// when its mode is 1, then hands the task to the state handler chosen by unk2BA (0-5). With no
+// Once the state isn't busy: takes parts[6] or parts[7] (by bit 0 of status) as the task's object
+// when its mode is 1, then hands the task to the state handler chosen by opening (0-5). With no
 // object, index 0 or an index out of range it runs state_set_flags_and_run and waits for the owner.
 void task_state_machine(struct TaskNode *task)
 {
@@ -3439,7 +3439,7 @@ void task_state_machine(struct TaskNode *task)
         u32 animValue;
         s32 *animSlot;
 
-        gWorld->mode.bits.lo2 = 1;
+        gWorld->mode.bits.phase = 1;
         task->obj = (void *)(u32)busy; /* NULL */
         part = (!gWorld->status.bits.luigiLeads ? gWorld->slots[6] : gWorld->slots[7]);
         partObj = &part->body;
@@ -3658,7 +3658,7 @@ static inline s32 hit_damage(s32 attack, s32 defense)
 }
 
 /* Hits the active battle slots (gWorld->part58, flags7E bits 1-2 == 2) with obj's attack: damage
- * is attack vs defense, doubled when obj->unk9C is set or the world flag is on, and modified by the
+ * is attack vs defense, doubled when obj->param9C is set or the world flag is on, and modified by the
  * party gear bonus for record kind 9. The slot loses HP (knocked out at 0), shows the damage number
  * and the hit effect, and plays its hit action. */
 void move_slots_toward(struct Actor *obj)
@@ -3680,7 +3680,7 @@ void move_slots_toward(struct Actor *obj)
                 damage *= 2;
             if (obj->part->gearEffect[0] == 9)
                 damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();
-            if (gWorld->flags.bits.bit0)
+            if (gWorld->flags.bits.doubleDamage)
                 damage *= 2;
             if (target->part->hp <= damage)
             {
@@ -3727,9 +3727,9 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
 
 /*
  * Task state: plays action 3 with animation 0x2054 (0x2025 when bit 0 of
- * gWorld->unk2BE is clear) and spawns effect 0x1E0 on the object. Each of the six
+ * gWorld->status is clear) and spawns effect 0x1E0 on the object. Each of the six
  * parts in gWorld->part58 whose mode is 2 is scaled to the object's size (120%, or
- * 140% when the object's head->unkEC isn't -1; see show_part_scaled) and redrawn.
+ * 140% when the object's head->id isn't -1; see show_part_scaled) and redrawn.
  * Then waits 30 frames in state_start_wait.
  */
 void state_show_and_scale(struct SpriteTask *task)
@@ -3761,7 +3761,7 @@ void state_show_and_scale(struct SpriteTask *task)
 /*
  * The object takes a random hit: 1-3 damage (doubled while gWorld->unkD bit 0 is set) comes off
  * its HP (head->timerF6, not below 0) and pops up as a number above it. It shows the hurt pose
- * and starts hopping back home (head->unkD8/unkDC) in 4 hops, this one a quarter of the way;
+ * and starts hopping back home (head->homeX/homeY) in 4 hops, this one a quarter of the way;
  * state_timed_motion makes the rest.
  */
 void state_random_step(struct SpriteTask *task)
@@ -3779,7 +3779,7 @@ void state_random_step(struct SpriteTask *task)
 
     sprite_sum_parts(obj);
     damage = rand_below(3, mt19937_next()) + 1;
-    if (gWorld->flags.bits.bit0)
+    if (gWorld->flags.bits.doubleDamage)
     {
         damage <<= 1;
     }
@@ -3816,7 +3816,7 @@ void state_random_step(struct SpriteTask *task)
 }
 
 /* Task state after state_random_step: once the current hop has landed, hop again 1/n of the way
-   from the object's position (unk38/unk3C) back home (head->unkD8/unkDC), n being the hops left
+   from the object's position (baseX/baseY) back home (head->homeX/homeY), n being the hops left
    in task->timer, each hop peaking 0x14 above the current height. With no hops left it waits 20
    frames in state_wait_arrival. */
 void state_timed_motion(struct SpriteTask *task)
@@ -3850,8 +3850,8 @@ void state_timed_motion(struct SpriteTask *task)
 
 /*
  * Task state after the last hop home (state_timed_motion). An object whose HP (head->timerF6) is 0
- * is knocked out: flags111 bit 0 is set, task_release_obj sends it away, gWorld->unk2C0 gets 1 in
- * its low two bits and, in bit 2, the inverse of bit 0 of head->unkEC, and the task waits in
+ * is knocked out: flags111 bit 0 is set, task_release_obj sends it away, gWorld->ko gets 1 in
+ * its low two bits and, in bit 2, the inverse of bit 0 of head->id, and the task waits in
  * state_wait_flag for the knock-out to finish. Otherwise it waits task->timer frames, puts the
  * object back in its idle pose (action 0) and goes on with state_set_flags_and_run.
  */
@@ -3869,7 +3869,7 @@ void state_wait_arrival(struct SpriteTask *task)
         task_create_list_4c(task_release_obj, obj);
         task->next = state_wait_flag;
         task->timer = hp;
-        gWorld->figMode2C0.bits.mode = 1;
+        gWorld->ko.bits.state = KO_DOWN;
         world = (struct SpriteState *)gWorld;
         notOdd = ~obj->part->id & 1;
         ((struct SpriteBit2Bits *)&world->unk2C0)->bit2 = notOdd;
@@ -4227,13 +4227,13 @@ void state_wait_idle(struct SpriteTask *task)
     }
 }
 
-/* When bit 5 of the world's mode byte (unk2BF) is set, clears it, sets flag 2 on the world's object (unk244),
+/* When bit 5 of the world's mode byte (flags2BF) is set, clears it, sets flag 2 on the world's object (cur),
    and moves the task on to state_wait_idle, which runs at once. */
 void state_clear_mode_bit(struct SpriteTask *task)
 {
-    if (gWorld->flags2BF.bits.bit5)
+    if (gWorld->flags2BF.bits.menuOpen)
     {
-        gWorld->flags2BF.bits.bit5 = 0;
+        gWorld->flags2BF.bits.menuOpen = 0;
         set_flag_2_2((struct Task *)gWorld->cur);
         task->next = state_wait_idle;
         task->next(task);
@@ -4361,7 +4361,7 @@ void state_countdown_next(struct SpriteTask *task)
 }
 
 /* Moving state: steps the sprite's motion, counts the task timer down and, when it runs out, moves
- * the sprite's slots toward their targets. Once the object has reached its end height (unk40 >= unk18)
+ * the sprite's slots toward their targets. Once the object has reached its end height (baseZ >= posZ)
  * it plays action 6, marks its record, and hands over to state_move_then_image. */
 void state_move_then_check(struct SpriteTask *task)
 {
@@ -4458,9 +4458,9 @@ void state_wait_mode_bit1(struct SpriteTask *task)
             move_slots_toward(obj);
         }
     }
-    else if (gWorld->flags0B.bits.bit1)
+    else if (gWorld->flags0B.bits.popupBusy)
     {
-        gWorld->flags0B.bits.bit1 = 0;
+        gWorld->flags0B.bits.popupBusy = 0;
     }
     else
     {
@@ -4978,7 +4978,7 @@ void write_screen_entry(struct BattleMap *camera, struct Actor *obj)
     screenY = py - pz;
     entry->x = px - camera->cameraX;
     entry->y = screenY - camera->cameraY;
-    if (!obj->flags.bits.bit2)
+    if (!obj->flags.bits.ownDepth)
     {
         base = 0x1F0;
         order = (s8)obj->drawGroup + base - py + (s8)obj->drawDepth;
@@ -5235,7 +5235,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                 }
             }
 
-            if (gWorld->flagsC.byte & 0x80)
+            if (gWorld->flagsC.bits.carrying)
             {
                 switch (image)
                 {
@@ -5421,7 +5421,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     {
         goto update;
     }
-    if (&ring->body != obj && !obj->flags.bits.bit3)
+    if (&ring->body != obj && !obj->flags.bits.attached)
     {
         goto update;
     }
@@ -5429,7 +5429,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     sprite_update_part(ring->body.sprite, mode, flags, flip, bit4, poseAnim);
     for (child = ring->body.child; child != NULL; child = child->child)
     {
-        if (child->flags.bits.bit3)
+        if (child->flags.bits.attached)
         {
             sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
         }
@@ -5445,7 +5445,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         sprite_update_part(node->body.sprite, mode, flags, flip, bit4, poseAnim);
         for (child = node->body.child; child != NULL; child = child->child)
         {
-            if (child->flags.bits.bit3)
+            if (child->flags.bits.attached)
             {
                 sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
             }
@@ -5507,13 +5507,13 @@ void apply_pose_to_parts(struct Actor *obj)
         return;
     if (&ring->body != obj)
     {
-        if (!obj->flags.bits.bit3)
+        if (!obj->flags.bits.attached)
             return;
         sprite_copy_pose(ring->body.sprite, a, b, c, d, e, flip, mid, bit4, anim);
     }
     for (child = ring->body.child; child != NULL; child = child->child)
     {
-        if (child->flags.bits.bit3)
+        if (child->flags.bits.attached)
             sprite_copy_pose(child->sprite, a, b, c, d, e, flip, mid, bit4, anim);
     }
 
@@ -5525,7 +5525,7 @@ void apply_pose_to_parts(struct Actor *obj)
         sprite_copy_pose(node->body.sprite, a, b, c, d, e, flip, mid, bit4, anim);
         for (child = node->body.child; child != NULL; child = child->child)
         {
-            if (child->flags.bits.bit3)
+            if (child->flags.bits.attached)
                 sprite_copy_pose(child->sprite, a, b, c, d, e, flip, mid, bit4, anim);
         }
         node = node->link;

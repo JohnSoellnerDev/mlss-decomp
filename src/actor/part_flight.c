@@ -23,8 +23,8 @@
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Actor *obj, struct Actor *child)
 {
-    child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-    child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+    child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+    child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
 }
 
 /* Step: hands the part to motion_begin, which starts its first motion; returns 1 (step done). */
@@ -109,13 +109,13 @@ void part_launch_a(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x4103, obj->baseX / 256 - 0x11, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x17, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
-        shot->flags78.bits.kind = 1;
+        shot->flags78.bits.shadow = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
         target = obj->owner;
         shot->owner = target;
-        target->mode.bits.bit7 = 0;
+        target->mode.bits.hurt = 0;
         obj_list_push_default(shot);
         shot->handlers[1] = NULL;
         shot->handlers[2] = NULL;
@@ -150,7 +150,7 @@ void part_launch_b(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x4104, obj->baseX / 256 - 0x18, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x1D, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
-        shot->flags78.bits.kind = 1;
+        shot->flags78.bits.shadow = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
@@ -443,7 +443,7 @@ void part_launch_c(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x4135, obj->baseX / 256 - 0x20, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x14, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
-        shot->flags78.bits.kind = 1;
+        shot->flags78.bits.shadow = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
@@ -918,7 +918,7 @@ void enter_wait_index_state(struct Actor *obj)
 }
 
 // Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes + 15 * 0x20, saves
-// the model context's palette-owner mask (unk2A) in unk28 and sets every owner bit, then starts
+// the model context's palette-owner mask (unk2A) in part and sets every owner bit, then starts
 // part_refresh_tiles and hands the object over to part_spawn_timed.
 void part_setup_render(struct Actor *obj)
 {

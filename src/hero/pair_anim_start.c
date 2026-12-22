@@ -78,7 +78,7 @@ void hero_pair_place_mirror(struct Actor *body)
 
     gWorld->brosMove = 2;
     /* world mode bits 6-7 from bit 0 of Mario's flag sets 3 and 6 */
-    gWorld->mode.bits.hi2 = (gParty->bros[0].flags3 & 1) + (gParty->bros[0].flags6 & 1) * 2;
+    gWorld->mode.bits.advance = (gParty->bros[0].flags3 & 1) + (gParty->bros[0].flags6 & 1) * 2;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     set_slot_value(0x53, -1);
@@ -200,7 +200,7 @@ void hero_a_move_ba294(struct Actor *body)
         }
     }
 
-    if ((heroA->flags.byte & ACTOR_MOTION_DONE) == 0)
+    if (!heroA->flags.motion.done)
         return;
 
     set_slot_value(0x7E, -1);
@@ -276,7 +276,7 @@ void hero_b_sprite_fx_partner_target(struct Actor *body)
 
 /* Moves hero B towards the partner set up by hero_b_sprite_fx_partner_target. Once the motion
    is done: slot 0x63, resets B's scale, resolves B's contact with the partner and counts it,
-   spawns effect 0x6E3 at the partner (height 20) if its data has flagsF6 > 0 or flags111 bit 1,
+   spawns effect 0x6E3 at the partner (height 20) if its data has hp > 0 or flags111 bit 1,
    plays B's action 9 of 0x2062 and goes on to hero_b_sprite_place_height. */
 void hero_b_active_link_partner(struct Actor *body)
 {
@@ -288,11 +288,11 @@ void hero_b_active_link_partner(struct Actor *body)
     s32 fxY;
 
     step_motion(body_b);
-    if ((body_b->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (body_b->flags.motion.done)
     {
         set_slot_value(0x63, -1);
-        body_b->cc.bits.low = 0;
-        body_b->scale = 0x100;
+        body_b->statusArg.bits.value = 0;
+        body_b->statusExtra = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, 0x0403208A);
         body_b->count++;
         partnerData = partner->part;

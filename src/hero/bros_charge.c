@@ -54,8 +54,8 @@ u32 random_jump_a(struct Actor *obj)
 
     obj->attack = gAnim278;
     hero = gParty->bros;
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = hero->unk2A;
     waitFrames = rand_below(6, mt19937_next()) + 4;
     if (waitFrames != 0)
@@ -89,8 +89,8 @@ u32 random_jump_b(struct Actor *obj)
 
     obj->attack = gAnim374;
     hero = &gParty->bros[1];
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = hero->unk2A;
     waitFrames = rand_below(22, mt19937_next()) + 10;
     if (waitFrames != 0)
@@ -129,14 +129,14 @@ void random_jump_spawn_orbit_child_a(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xF4;
     child->boxMaxY = 4;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
     act = &child->mode.byte;
     *act = *act | 0x40;
     child->handler68 = on_arrive;
-    child->flags.bits.bit0 = 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     random_jump_orbit_step_a(obj);
@@ -370,14 +370,14 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xF4;
     child->boxMaxY = 4;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
     act = &child->mode.byte;
     *act = *act | 0x40;
     child->handler68 = on_arrive;
-    child->flags.bits.bit0 = 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     random_jump_orbit_step_c(obj);
@@ -702,8 +702,8 @@ u32 random_jump_setup_slot_spawn(struct Actor *obj)
     u32 *slotValue;
     u8 *member;
 
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     slotValue = &obj->part->damageScale;
     member = (u8 *)gParty;
     member = member + 0x3C * (~obj->part->id);
@@ -803,7 +803,7 @@ void hold_orbit_arc_rise_f(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_ACTION_FALL, LUIGI_ANIM_BASE, 0);
             obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -823,7 +823,7 @@ void hold_orbit_arc_rise_e(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -836,7 +836,7 @@ void arc_land_f(struct Actor *obj)
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->posZ <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_ACTION_LAND, LUIGI_ANIM_BASE, 0);
         obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
@@ -861,7 +861,7 @@ void hold_orbit_arc_land_e(struct Actor *obj)
     obj->posZ = newH;
     if (newH <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -905,8 +905,8 @@ s32 hold_orbit_random_pause_jump_a(struct Actor *obj)
 
     obj->attack = gAnim278;
     party = gParty->bros; /* entry 0 */
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = party->unk2A;
     delay = rand_below(8, mt19937_next()) + 8;
     if (delay != 0)
@@ -942,8 +942,8 @@ s32 hold_orbit_random_pause_jump_b(struct Actor *obj)
     obj->attack = gAnim374;
     party = gParty->bros;
     party++; /* entry 1 */
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = party->unk2A;
     delay = rand_below(0x16, mt19937_next()) + 0xA;
     if (delay != 0)
@@ -982,7 +982,7 @@ void hold_orbit_spawn_orbit_child_b(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -12;
     child->boxMaxY = 4;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -1049,7 +1049,7 @@ void hold_charge_a(struct Actor *obj)
 void charge_release_hold_release_a(struct Actor *obj)
 {
     obj->state = charge_release_hold_release_a;
-    if ((obj->mode.byte & 0x38) != 0)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1092,7 +1092,7 @@ void charge_release_hold_idle_a(struct Actor *obj)
 {
     u32 held;
 
-    if ((obj->mode.byte & 0x38) != 0)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1212,7 +1212,7 @@ void charge_release_spawn_orbit_child_a(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xF4;
     child->boxMaxY = 4;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -1275,7 +1275,7 @@ void charge_release_hold_step_a(struct Actor *obj)
 void hold_release_b(struct Actor *obj)
 {
     obj->state = hold_release_b;
-    if ((obj->mode.byte & 0x38) != 0)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1316,7 +1316,7 @@ void charge_release_hold_idle_b(struct Actor *obj)
 {
     u32 held;
 
-    if ((obj->mode.byte & 0x38) != 0)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1535,8 +1535,8 @@ s32 charge_release_setup_slot_state(struct Actor *obj)
     u8 *list;
     u8 *entry;
 
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     data = obj->part;
     slotValue = &data->damageScale;
     list = (u8 *)gParty;
@@ -1649,7 +1649,7 @@ void charge_release_arc_rise_a(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -1669,7 +1669,7 @@ void charge_release_arc_rise_b(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -1687,7 +1687,7 @@ void charge_release_arc_land_a(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1706,7 +1706,7 @@ void charge_release_arc_land_b(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1754,7 +1754,7 @@ void charge_release_spawn_orbit_child_c(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -12;
     child->boxMaxY = 4;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -1818,7 +1818,7 @@ void hold_charge_b(struct Actor *obj)
 void hold_release_c(struct Actor *obj)
 {
     obj->state = hold_release_c;
-    if ((obj->mode.byte & 0x38) != 0)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1860,7 +1860,7 @@ void hold_decay_hold_idle_a(struct Actor *obj)
 {
     u32 held;
 
-    if ((obj->mode.byte & 0x38) != 0)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1981,7 +1981,7 @@ void hold_decay_spawn_orbit_child(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xF4;
     child->boxMaxY = 4;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -2058,7 +2058,7 @@ void hold_decay_hold_step_a(struct Actor *obj)
 void hold_decay_hold_release_a(struct Actor *obj)
 {
     obj->state = hold_decay_hold_release_a;
-    if ((obj->mode.byte & 0x38) != 0)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -2329,8 +2329,8 @@ u32 hold_decay_setup_slot_state(struct Actor *obj)
     u32 *slotValue;
     u8 *member;
 
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     data = obj->part;
     slotValue = &data->damageScale;
     member = (u8 *)gParty;
@@ -2381,8 +2381,8 @@ u32 hold_decay_random_pause_jump_a(struct Actor *obj)
     obj->attack = gAnim374;
     member = gParty->bros;
     member++; /* entry 1 */
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = member->unk2A;
     delay = rand_below(5, mt19937_next()) + 10;
     if (delay != 0)
@@ -2409,8 +2409,8 @@ u32 hold_decay_random_pause_jump_b(struct Actor *obj)
 
     obj->attack = gAnim278;
     member = gParty->bros;
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = member->unk2A;
     delay = rand_below(6, mt19937_next()) + 2;
     if (delay != 0)
@@ -2495,7 +2495,7 @@ void hold_decay_arc_rise_a(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -2514,7 +2514,7 @@ void hold_decay_arc_rise_b(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -2530,7 +2530,7 @@ void hold_decay_arc_land_a(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -2550,7 +2550,7 @@ void hold_decay_arc_land_b(struct Actor *obj)
     obj->posZ = newH;
     if (newH <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->sprite->flags.bits.mode = 1;

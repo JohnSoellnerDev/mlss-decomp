@@ -46,9 +46,9 @@ void spawn_child_at_base(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.kind = 3;
-        child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-        child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+        child->flags78.bits.shadow = 3;
+        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -134,7 +134,7 @@ void prepare_slide_timing(struct Actor *obj)
 /* State set by prepare_slide_timing: spins the pose and moves the obj one step along a jump arc
    from its start (dx, dy, dh) to its part's target, peaking 0x30 pixels above the start. After the
    last step: plays sound 0xCC, spawns effect 0x226E at the part's target, makes the part's object
-   react to the hit (contact action 0x13, or 0x12 when its owner's part has unkEC == -1) and play
+   react to the hit (contact action 0x13, or 0x12 when its owner's part has id == -1) and play
    action 1, then moves the obj off screen and waits 30 frames (wait_counter_then_finish). */
 void slide_step(struct Actor *obj)
 {
@@ -226,8 +226,8 @@ void start_slide_to_owner(struct Actor *obj)
     obj->paramA4 = distX;
     obj->paramA8 = distY;
     obj->timer = 0;
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj_list_push_default(obj);
     obj->handlers[2] = lookup_then_slide;
     obj->state = slide_step_with_pose;
@@ -470,20 +470,20 @@ void spawn_orbit_chain(struct Actor *obj)
                   obj->sprite->oam.bits.flipX, 1);
     obj->child = a;
     a->drawGroup = obj->drawGroup;
-    a->flags.bits.bit0 = 1;
+    a->flags.bits.noShadow = 1;
     a->state = NULL;
 
     b = obj_spawn(obj->part, 0x414D, obj->posX / 0x100 - 0x1C, obj->posY / 0x100, obj->posZ / 0x100 + 0x28,
                   obj->sprite->oam.bits.flipX, 1);
     a->child = b;
     b->drawGroup = obj->drawGroup;
-    b->flags.bits.bit0 = 1;
+    b->flags.bits.noShadow = 1;
     b->state = NULL;
 
     c = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
                   obj->sprite->oam.bits.flipX, 1);
     b->child = c;
-    c->flags78.bits.kind = 1;
+    c->flags78.bits.shadow = 1;
     c->param9C = 0;
     c->targetX = c->baseX;
     c->targetY = c->baseY;
@@ -512,7 +512,7 @@ void spawn_orbit_chain(struct Actor *obj)
     d = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8,
                   obj->posZ / 0x100 + 0x24, obj->sprite->oam.bits.flipX, 1);
     c->child = d;
-    d->flags78.bits.kind = 1;
+    d->flags78.bits.shadow = 1;
     d->param9C = 0;
     d->targetX = d->baseX;
     d->targetY = d->baseY;
@@ -545,21 +545,21 @@ void spawn_orbit_chain(struct Actor *obj)
 
     e = obj_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
     d->child = e;
-    e->flags78.bits.kind = 1;
+    e->flags78.bits.shadow = 1;
     e->drawGroup = obj->drawGroup;
     e->owner = obj->owner;
-    e->flags77.bits.unk77_6 = 0;
-    e->flags77.bits.unk77_5 = 0;
+    e->flags77.bits.hitOnce = 0;
+    e->flags77.bits.skipHurt = 0;
     e->handler68 = on_arrive;
     e->attack = obj->attack;
 
     f = obj_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
     e->child = f;
-    f->flags78.bits.kind = 1;
+    f->flags78.bits.shadow = 1;
     f->drawGroup = obj->drawGroup;
     f->owner = obj->owner;
-    f->flags77.bits.unk77_6 = 0;
-    f->flags77.bits.unk77_5 = 0;
+    f->flags77.bits.hitOnce = 0;
+    f->flags77.bits.skipHurt = 0;
     f->handler68 = on_arrive;
     f->attack = obj->attack;
 
@@ -793,11 +793,11 @@ void spawn_child_chain(struct Actor *obj)
         link = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA, obj->baseZ / 0x100,
                          obj->sprite->oam.bits.flipX, 1);
         obj->child = link;
-        link->flags78.bits.kind = 1;
+        link->flags78.bits.shadow = 1;
         link->drawGroup = obj->drawGroup;
         link->owner = obj->owner;
-        link->flags77.bits.unk77_6 = 0;
-        link->flags77.bits.unk77_5 = 0;
+        link->flags77.bits.hitOnce = 0;
+        link->flags77.bits.skipHurt = 0;
         link->handler68 = on_arrive;
         link->attack = obj->attack;
         link->param9C = 0;
@@ -815,11 +815,11 @@ void spawn_child_chain(struct Actor *obj)
                              obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
             link->child = next;
             link = next;
-            link->flags78.bits.kind = 1; /* kind = 1 */
+            link->flags78.bits.shadow = 1; /* kind = 1 */
             link->drawGroup = obj->drawGroup;
             link->owner = obj->owner;
-            link->flags77.bits.unk77_6 = 0;
-            link->flags77.bits.unk77_5 = 0;
+            link->flags77.bits.hitOnce = 0;
+            link->flags77.bits.skipHurt = 0;
             link->handler68 = on_arrive;
             link->attack = obj->attack;
             link->param9C = i;
@@ -837,7 +837,7 @@ void spawn_child_chain(struct Actor *obj)
     }
 }
 
-/* Waits for the two heroes (gWorld + 0x70 / 0x74) to leave mode 2 (bits 1-2 of byte 0x7E).
+/* Waits until neither hero is on its side (SIDE_HERO) any more.
  * While either one is still in it the timer counts down; once both are free the timer is
  * zeroed, so the object moves on. When it runs out, it counts down its 60-frame wait in
  * timer_down_then_step. */

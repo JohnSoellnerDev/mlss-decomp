@@ -37,7 +37,7 @@ void enter_fall_a(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0x2000, 0);
         obj->sprite->flags.bits.mode = 1;
-        obj->flags77.bits.phase = 1;
+        obj->flags77.bits.contact = CONTACT_JUMP;
         obj->state = fall_a;
     }
 }
@@ -59,7 +59,7 @@ void fall_a(struct Actor *obj)
     }
     if (obj->posZ <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->state = hold_orbit_finish_if_pose_visible_d;
@@ -86,7 +86,7 @@ void enter_fall_b(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0x204D, 0);
         obj->sprite->flags.bits.mode = 1;
-        obj->flags77.bits.phase = 1;
+        obj->flags77.bits.contact = CONTACT_JUMP;
         obj->state = fall_b;
     }
 }
@@ -109,7 +109,7 @@ void fall_b(struct Actor *obj)
     }
     if (obj->posZ <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->state = hold_orbit_finish_if_pose_visible_c;
@@ -162,8 +162,8 @@ s32 slot_begin_c(struct Actor *obj)
 
     obj->attack = gAnim374;
     bro = &gParty->bros[1];
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = bro->unk2A;
     obj->state = hold_orbit_start_jump_arc_c;
     return 1;
@@ -177,8 +177,8 @@ s32 slot_begin_d(struct Actor *obj)
 
     obj->attack = gAnim278;
     entry = gParty->bros;
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = entry->unk2A;
     obj->state = hold_orbit_start_jump_arc_d;
     return 1;
@@ -230,7 +230,7 @@ void hold_orbit_arc_rise_c(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -249,7 +249,7 @@ void hold_orbit_arc_rise_d(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -266,7 +266,7 @@ void hold_orbit_arc_land_c(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->state = hold_orbit_finish_if_pose_visible_e;
@@ -285,7 +285,7 @@ void hold_orbit_arc_land_d(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->state = finish_if_pose_visible_f;
@@ -352,8 +352,8 @@ u32 random_jump_setup_list_slot_a(struct Actor *obj)
 
     obj->attack = gAnim374;
     luigi = &gParty->bros[1];
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = luigi->unk2A;
     obj->state = random_jump_start_jump_arc_a;
     return 1;
@@ -367,8 +367,8 @@ u32 random_jump_setup_list_slot_b(struct Actor *obj)
 
     obj->attack = gAnim278;
     mario = gParty->bros;
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = mario->unk2A;
     obj->state = random_jump_start_jump_arc_b;
     return 1;
@@ -421,7 +421,7 @@ void random_jump_arc_rise_a(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -440,7 +440,7 @@ void random_jump_arc_rise_b(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_ACTION_FALL, 0x2000, 0);
             obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -455,7 +455,7 @@ void random_jump_arc_land_a(struct Actor *obj)
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->posZ <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->state = random_jump_finish_if_pose_visible_a;
@@ -471,7 +471,7 @@ void random_jump_arc_land_b(struct Actor *obj)
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->posZ <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_ACTION_LAND, 0x2000, 0);
         obj->state = random_jump_finish_if_pose_visible_b;
@@ -527,8 +527,8 @@ u32 begin_hold_a(struct Actor *obj)
 
     obj->attack = gAnim374;
     entry = &gParty->bros[1];
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = entry->unk2A;
     sprite_set_action(obj, HERO_ACTION_WIND_UP, LUIGI_ANIM_BASE, 0);
     obj->sprite->animSpeed = 0x60;
@@ -546,8 +546,8 @@ u32 begin_hold_b(struct Actor *obj)
 
     obj->attack = gAnim278;
     lead = gParty->bros;
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = lead->unk2A;
     sprite_set_action(obj, 4, 0x2000, 0);
     obj->sprite->animSpeed = 0x60;
@@ -625,7 +625,7 @@ void random_jump_arc_rise_c(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -644,7 +644,7 @@ void random_jump_arc_rise_d(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -658,7 +658,7 @@ void random_jump_arc_land_c(struct Actor *obj)
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->posZ <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->state = random_jump_finish_if_pose_visible_c;
@@ -675,7 +675,7 @@ void random_jump_arc_land_d(struct Actor *obj)
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->posZ <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_ACTION_LAND, MARIO_ANIM_BASE, 0);
         obj->state = random_jump_finish_if_pose_visible_d;

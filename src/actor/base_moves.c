@@ -18,17 +18,17 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_inline.h"
 
-/* gParamTable is indexed by ActorObj.param9C (the variant, 0 or 1). */
+/* gParamTable is indexed by Actor.param9C (the variant, 0 or 1). */
 struct ParamEntry
 {
     s32 dx;       /* move target: pixels from the owner part's target (obj_begin_table_move) */
     s32 dy;
     s32 dh;
     s32 speed;    /* motionSpeed of that move */
-    s32 unk10;    /* timer after the move (obj_tick_action4_timer) */
-    s32 unk14;    /* jump height in pixels above the owner part's target (obj_begin_table_jump) */
-    s32 unk18;    /* motionSpeed of the jump */
-    s32 unk1C;    /* timer after the jump (obj_tick_wait_table_timer) */
+    s32 moveWait;    /* timer after the move (obj_tick_action4_timer) */
+    s32 jumpHeight;    /* jump height in pixels above the owner part's target (obj_begin_table_jump) */
+    s32 jumpSpeed;    /* motionSpeed of the jump */
+    s32 jumpWait;    /* timer after the jump (obj_tick_wait_table_timer) */
     s32 duration; /* frames between the effects obj_tick_counter_place spawns (paramA4) */
 };
 extern struct ParamEntry gParamTable[];
@@ -106,7 +106,7 @@ void obj_begin_idle_at_base(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         obj_list_push_default(obj);
         obj->handlers[0] = obj_unlink_reset;
-        obj->flags77.bits.unk77_5 = 1;
+        obj->flags77.bits.skipHurt = 1;
         obj->timer = 0;
         obj->paramA8 = 0;
         obj->state = obj_count_timer_then_move;
@@ -387,7 +387,7 @@ void obj_begin_table_move(struct Actor *obj)
 
 /* State (after obj_timer_down_action5): keeps spawning the variant's trail effects
  * (obj_tick_counter_place); once the pose's animation ends, jumps up to the variant's gParamTable
- * height (unk14 pixels) above the owner part's target at its speed (unk18), plays action 6 and waits
+ * jumpHeight (in pixels) above the owner part's target at its jumpSpeed, plays action 6 and waits
  * for the jump in obj_tick_wait_table_timer. */
 void obj_begin_table_jump(struct Actor *obj)
 {
@@ -400,9 +400,9 @@ void obj_begin_table_jump(struct Actor *obj)
         variant = obj->param9C;
         obj->targetX = (part = obj->owner->part)->homeX;
         obj->targetY = part->homeY;
-        obj->targetZ = part->homeZ + (gParamTable[variant].unk14 << 8);
+        obj->targetZ = part->homeZ + (gParamTable[variant].jumpHeight << 8);
         obj->flags.bits.absTarget = 1; /* start_motion: targetX/Y/H are a position, not an offset */
-        obj->motionSpeed = gParamTable[variant].unk18;
+        obj->motionSpeed = gParamTable[variant].jumpSpeed;
         obj->motionStart = 0;
         start_motion(obj);
         obj_list_push_default(obj);
@@ -412,7 +412,7 @@ void obj_begin_table_jump(struct Actor *obj)
 }
 
 /* Keeps spawning the variant's trail effects (obj_tick_counter_place). Once the object's index is 0, it
- * loads the variant's timer after the jump (gParamTable unk1C) and moves on to obj_timer_down_idle7. */
+ * loads the variant's timer after the jump (gParamTable jumpWait) and moves on to obj_timer_down_idle7. */
 void obj_tick_wait_table_timer(struct Actor *obj)
 {
     obj_tick_counter_place(obj);
@@ -420,7 +420,7 @@ void obj_tick_wait_table_timer(struct Actor *obj)
     {
         s32 variant = obj->param9C;
 
-        obj->timer = gParamTable[variant].unk1C;
+        obj->timer = gParamTable[variant].jumpWait;
         obj->state = obj_timer_down_idle7;
     }
 }
@@ -436,7 +436,7 @@ void obj_tick_action4_timer(struct Actor *obj)
 
         sprite_set_action(obj, 4, 0, 0);
         paramIdx = obj->param9C;
-        obj->timer = gParamTable[paramIdx].unk10;
+        obj->timer = gParamTable[paramIdx].moveWait;
         if (obj->param9C == 0)
         {
             sound_stop_song(0xD8);
@@ -560,7 +560,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
                              obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
         }
         obj->child = shot;
-        shot->flags78.bits.kind = 1;
+        shot->flags78.bits.shadow = 1;
         copy_flags77_bits(obj, shot);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
@@ -628,7 +628,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.kind = 1;
+        child->flags78.bits.shadow = 1;
         copy_flags77_bits(obj, child);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -701,7 +701,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
                             obj->sprite->oam.bits.flipX /* unk11 bit 6: mirrored */, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
-        spawned->flags78.bits.kind = 1;
+        spawned->flags78.bits.shadow = 1;
         copy_flags77_bits(obj, spawned);
         spawned->handler68 = on_arrive;
         spawned->owner = obj->owner;

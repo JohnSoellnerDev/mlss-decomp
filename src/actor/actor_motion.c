@@ -181,7 +181,7 @@ void start_motion(struct Actor *m)
     s32 ty = m->targetY;
     s32 th = m->targetZ;
 
-    if (!(m->flags.byte & ACTOR_MOTION_DONE))
+    if (!m->flags.motion.done)
     {
         tx += m->posX;
         ty += m->posY;
@@ -268,7 +268,7 @@ u32 glide_step_to_base(u8 *obj)
 /*
  * Starts a jump to (x, y, z), in pixels, that peaks at height peakH. A peak
  * below the landing or the current height makes it a straight move. Otherwise
- * unk94 / unk98 get the square roots of the fall and rise (the arc's shape for
+ * dhStep / ground get the square roots of the fall and rise (the arc's shape for
  * the height curve). The move takes 0x20 frames (set_speed_from_divisor sets the speed).
  */
 void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)

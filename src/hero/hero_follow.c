@@ -9,7 +9,6 @@
 #include "struct/sys.h"
 #include "struct/bit6_bits.h"
 #include "struct/bit1_bits.h"
-#include "struct/bit4_bits.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"
 #include "field/obj_boxes.h"

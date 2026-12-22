@@ -51,13 +51,13 @@ void obj_spawn_part_chain(struct Actor *obj)
         companion->posZ = companion->baseZ = obj->baseZ + 0xF00;
         companion->drawDepth = obj->drawDepth - 1;
         companion->state = obj_place_at_owner_target;
-        companion->flags78.bits.kind = 1;
+        companion->flags78.bits.shadow = 1;
         chainObj = obj_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
                              obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         companion->child = chainObj;
         sprite_set_action(chainObj, 0, 0, 0);
         chainObj->state = obj_layout_node_chain;
-        chainObj->flags78.bits.kind = 0;
+        chainObj->flags78.bits.shadow = 0;
         /* obj->nodes is the list head: treat its address as a node whose next is the head */
         tail = (struct SpriteNode *)&chainObj->nodes;
         take = sprite_node_take();
@@ -423,7 +423,7 @@ void obj_wave_step_a(struct Actor *obj)
             obj->paramA8 = 0;
             obj->timer = 0;
             obj->dhStep = (obj->paramA0 * 2 - 1) * 0x300;
-            gWorld->flags2BF.bits.bit0 = 0;
+            gWorld->flags2BF.bits.canDodge = 0;
             obj->state = obj_wave_step_b;
             set_slot_value(0x116, -1);
         }
@@ -572,11 +572,11 @@ void obj_anim6_spawn_child(struct Actor *obj)
         child->posZ = z;
         if (gPhaseLevelTable[obj->paramA8] != 0)
         {
-            child->flags78.bits.kind = gPhaseLevelTable[obj->paramA8] - 1;
+            child->flags78.bits.shadow = gPhaseLevelTable[obj->paramA8] - 1;
         }
         else
         {
-            child->flags.bits.bit0 = 1;
+            child->flags.bits.noShadow = 1;
         }
         obj_list_push_default(child);
         child->handlers[2] = obj_lookup_slot_or_place;
@@ -657,11 +657,11 @@ void obj_spawn_and_place_part(struct Actor *obj)
         part->posZ = z;
         if (gPhaseLevelTable[obj->paramA8] != 0)
         {
-            part->flags78.bits.kind = gPhaseLevelTable[obj->paramA8] - 1;
+            part->flags78.bits.shadow = gPhaseLevelTable[obj->paramA8] - 1;
         }
         else
         {
-            part->flags.bits.bit0 = 1;
+            part->flags.bits.noShadow = 1;
         }
     }
     obj_list_push_default(part);
@@ -674,7 +674,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
 
 /* A thrown part's first step: it flies to its owner's data target, 8 px left of it and 16 px
    up, at the chain speed for its kind (data->body.paramA8) with an arc of 0x50. The kind's tables also
-   give data->unk124 and both sprite scales (unk4, unk6). Sets sprite bit 6 of unk11, then the
+   give data->onceScale and both sprite scales (unk4, unk6). Sets sprite bit 6 of unk11, then the
    part counts down in obj_phase_countdown. */
 void obj_place_by_owner_kind(struct Actor *part)
 {
@@ -793,7 +793,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
     }
 }
 
-/* Scene wait: while the scene's unkB4 flag is 0, counts the object's timer down and sets the flag to 1 when it
+/* Scene wait: while the scene's attacker flag is 0, counts the object's timer down and sets the flag to 1 when it
  * runs out. Once the flag is 1 nothing happens. Any other value starts action 3, sets the sprite's mode to 1,
  * plays sound 0x88 and moves to obj_start_anim4_if_active. */
 void obj_wait_scene_b4_then_anim4(struct Actor *obj)
@@ -875,13 +875,13 @@ void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz
     obj->part->enemyState += 2;
     if (stage != 0)
     {
-        childB->flags78.bits.kind = stage - 1;
+        childB->flags78.bits.shadow = stage - 1;
     }
     else
     {
-        childB->flags.bits.bit0 = 1;
+        childB->flags.bits.noShadow = 1;
     }
-    childB->flags.bits.bit0 = 1;
+    childB->flags.bits.noShadow = 1;
 }
 
 /* Clamps the Y key pair (obj + 0x88, low / high s16 halves) with clamp_reflect_offsets (the result
@@ -1033,7 +1033,7 @@ void obj_phase_countdown(struct Actor *obj)
     }
     obj->paramA8--;
     step_motion(obj);
-    if (obj->flags.byte & ACTOR_MOTION_DONE)
+    if (obj->flags.motion.done)
     {
         obj_release(obj);
         obj->state = NULL;
@@ -1287,7 +1287,7 @@ void obj_anim9_slot_value(struct Actor *obj)
 }
 
 /* Once the sprite's flags12 bit 3 is set, starts action 6 and sets the sprite's mode to 1. Then sets
- * bit 7 of the owner's mode to whether the owner's data key (unkF6) is zero, and moves the object on
+ * bit 7 of the owner's mode to whether the owner's data key (hp) is zero, and moves the object on
  * to obj_move_toward_owner. */
 void obj_anim6_owner_flag(struct Actor *obj)
 {
@@ -1406,7 +1406,7 @@ void obj_move_toward_owner(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
 
-    if (!owner->mode.bits.bit7)
+    if (!owner->mode.bits.hurt)
     {
         if (owner->baseZ <= obj->baseZ)
         {
@@ -1615,7 +1615,7 @@ void obj_spawn_child(struct Actor *obj)
         thrown->posZ = thrown->baseZ;
         thrown->motionSpeed = 0x100;
         thrown->state = obj_setup_motion_from_scene;
-        thrown->flags78.bits.kind = 2;
+        thrown->flags78.bits.shadow = 2;
         obj_list_push_default(thrown);
         thrown->handlers[1] = obj_query_contact_step;
         effect_spawn_at(0x28F8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -1673,7 +1673,7 @@ void obj_setup_motion_from_scene(struct Actor *obj)
 }
 
 /* One frame of a thrown object's flight (set up by obj_setup_motion_from_scene): x/y move in a
- * straight line from rate/unk1E by slot/dy over dh frames, the height rises by
+ * straight line from rate/vy by slot/dy over dh frames, the height rises by
  * arcHeight under gravity 0xCC a frame, and the sprite spins (unkC += 0xB4C). On reaching height 8 px it
  * bounces back up at 2/3 of its speed with sound 0x2F; once it is 32 px past the screen's left edge
  * it is released. */
@@ -1698,7 +1698,7 @@ void obj_motion_step_a(struct Actor *obj)
 }
 
 /* One frame of a thrown object's flight back:
- * x/y move in a straight line from rate/unk1E by slot/dy over dh frames, the sprite
+ * x/y move in a straight line from rate/vy by slot/dy over dh frames, the sprite
  * spins back (unkC -= 0xB4C) and the timer counts up. On the last frame it lands on targetX/targetY and
  * hands over to obj_place_sprite_part. */
 void obj_motion_step_b(struct Actor *obj)
@@ -1831,8 +1831,8 @@ u32 obj_link_flag_set(struct Actor *obj, struct Actor *other)
     if (slot == 0)
     {
         part = other->part;
-        part->body.mode.bits.bit7 = 1;
-        part->body.flags77.bits.unk77_5 = 1;
+        part->body.mode.bits.hurt = 1;
+        part->body.flags77.bits.skipHurt = 1;
         obj->state = obj_scene_move_or_stop;
         obj->sprite->animSpeed = frame;
         return 0;

@@ -43,24 +43,24 @@ void spawn_five_children(struct Actor *body)
     struct Actor *part;
 
     part = obj_spawn_linked(body, 0x40EA, NULL);
-    part->flags.bits.bit0 = 1;
-    part->flags.bits.bit3 = 1;
+    part->flags.bits.noShadow = 1;
+    part->flags.bits.attached = 1;
     part->drawDepth = body->drawDepth - 1;
     part = obj_spawn_linked(body, 0x40EB, NULL);
-    part->flags.bits.bit0 = 1;
-    part->flags.bits.bit3 = 1;
+    part->flags.bits.noShadow = 1;
+    part->flags.bits.attached = 1;
     part->drawDepth = body->drawDepth - 2;
     part = obj_spawn_linked(body, 0x40EC, NULL);
-    part->flags.bits.bit0 = 1;
-    part->flags.bits.bit3 = 1;
+    part->flags.bits.noShadow = 1;
+    part->flags.bits.attached = 1;
     part->drawDepth = body->drawDepth - 3;
     part = obj_spawn_linked(body, 0x40ED, NULL);
-    part->flags.bits.bit0 = 1;
-    part->flags.bits.bit3 = 1;
+    part->flags.bits.noShadow = 1;
+    part->flags.bits.attached = 1;
     part->drawDepth = body->drawDepth - 4;
     part = obj_spawn_linked(body, 0x40EE, NULL);
-    part->flags.bits.bit0 = 1;
-    part->flags.bits.bit3 = 1;
+    part->flags.bits.noShadow = 1;
+    part->flags.bits.attached = 1;
     part->drawDepth = body->drawDepth - 5;
 }
 
@@ -123,7 +123,7 @@ void start_child_chain(struct Actor *body)
                     child->posZ = z;
                     effect_spawn_at(0xE82, x / 0x100, y / 0x100, z / 0x100, child);
                     set_slot_value(0x86, -1);
-                    child->flags.bits.bit3 = 0;
+                    child->flags.bits.attached = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);
                     child->sprite->flags.bits.mode = 0;
                     child->owner = body->owner;
@@ -131,7 +131,7 @@ void start_child_chain(struct Actor *body)
                     child->paramA0 = *srcA0;
                     child->paramA4 = *srcA4;
                     child->attack = body->attack;
-                    child->flags.bits.bit0 = 0;
+                    child->flags.bits.noShadow = 0;
                     bits = &child->flags78.byte;
                     *bits = (*bits & 0x1F) | 0x40;
                     child->savedState = NULL;
@@ -163,7 +163,7 @@ void float_above_focus(struct Actor *body)
         body->paramA8 = 0;
         effect_spawn_at(0xE89, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     }
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         obj_list_push_default(body);
         body->handlers[1] = approach_contact;
@@ -193,7 +193,7 @@ void draw_while_group_busy(struct Actor *body)
         body->paramA8 = 0;
         effect_spawn_at(0xE89, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     }
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         member = body->part->body.child;
         while (1)
@@ -341,7 +341,7 @@ void float_parts_spawn_part_child(struct Actor *body)
                           body->baseZ / 0x100, 1, 1);
         child->child = body->child;
         body->child = child;
-        child->flags.bits.bit0 = 1; /* child->flags */
+        child->flags.bits.noShadow = 1; /* child->flags */
         child->param9C = 0;
         child->node = sprite_node_take();
         child->node->sprite = child->sprite;
@@ -436,7 +436,7 @@ void orbit_parts_falling(struct Actor *body)
     dy = (partner->baseY - body->targetY) / 0x100;
     dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
     if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
-        (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
+        (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -448,7 +448,7 @@ void orbit_parts_falling(struct Actor *body)
         dy = (cand->baseY - body->targetY) / 0x100;
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
         if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
-            (cand->mode.bits.side == SIDE_HERO && !cand->mode.bits.bit7))
+            (cand->mode.bits.side == SIDE_HERO && !cand->mode.bits.hurt))
         {
             partner_link_update(body, cand, 0xFF);
         }
@@ -471,7 +471,7 @@ static inline void push_node_part(struct Actor *child)
 /* Once the current animation is done: queues sounds 0x8B and 0x8C, plays action 7, spawns effect
    0x1E47 at the body's target point and an orbit object (0x403D) 21 px left of it, put at the head
    of the body's child chain. The orbit draws its own sprite plus a trail of 3 sprite nodes, circles
-   slowly (vspeed 2) around where it was spawned (orbit_parts_gentle) and shares the body's unk6C and
+   slowly (vspeed 2) around where it was spawned (orbit_parts_gentle) and shares the body's attack and
    partner. The body then waits for the end of its animation (pose_update_a). */
 void spawn_small_child(struct Actor *body)
 {
@@ -487,7 +487,7 @@ void spawn_small_child(struct Actor *body)
                           body->baseZ / 0x100, 1, 1);
         orbit->child = body->child;
         body->child = orbit;
-        orbit->flags.bits.bit0 = 1;
+        orbit->flags.bits.noShadow = 1;
         orbit->param9C = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
@@ -568,7 +568,7 @@ void orbit_parts_gentle(struct Actor *body)
     dy = (partner->baseY - body->targetY) / 0x100;
     dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
     if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
-        (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
+        (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -580,7 +580,7 @@ void orbit_parts_gentle(struct Actor *body)
         dy = (cand->baseY - body->targetY) / 0x100;
         dist = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * (dy * 4));
         if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
-            (candData->body.mode.bits.side == SIDE_HERO && !candData->body.mode.bits.bit7))
+            (candData->body.mode.bits.side == SIDE_HERO && !candData->body.mode.bits.hurt))
         {
             partner_link_update(body, cand, 0xFF);
         }
@@ -868,7 +868,7 @@ void hero_pair_link(struct Actor *body)
 /*
  * Attachment grow state: a hero's attachment (spawned by hero_helper_spawn) follows the hero and
  * grows by 4 a frame until full size, then stops. Each press of that hero's button (while
- * flags11E & 0x300 is clear) shrinks it by 0x18 with a puff effect and makes the hero hop;
+ * status & 0x300 is clear) shrinks it by 0x18 with a puff effect and makes the hero hop;
  * lower_height_then_slide lands the hero and comes back here.
  */
 void slide_and_settle(struct Actor *body)

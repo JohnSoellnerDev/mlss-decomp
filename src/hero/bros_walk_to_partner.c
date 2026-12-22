@@ -110,7 +110,7 @@ void hero_step_and_set_pose(struct Actor *body)
 
     hero = gWorld->slots[HERO_SLOT_A];
     step_motion(&hero->body);
-    if (hero->body.flags.byte & ACTOR_MOTION_DONE)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -132,7 +132,7 @@ void hero_advance_and_pose(struct Actor *body)
     hero = gWorld->slots[HERO_SLOT_A];
     heroBody = &hero->body;
     state_stack_advance_progress(heroBody);
-    if (hero->body.flags.byte & ACTOR_MOTION_DONE)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -302,11 +302,11 @@ after:
                 partner->state = enter_body_speed_z_step;
         }
     }
-    if ((a->flags.byte & ACTOR_MOTION_DONE) == 0)
+    if (!a->flags.motion.done)
         return;
     set_slot_value(0x2A, -1);
-    a->cc.bits.low = 0;
-    a->scale = 0x100;
+    a->statusArg.bits.value = 0;
+    a->statusExtra = 0x100;
     result = resolve_contact_action(a, partner, 0, 0, 0x040A1000);
     a->count++;
     if (result == 1)
@@ -346,7 +346,7 @@ void hero_a_advance_and_place(struct Actor *body)
     hero = gWorld->slots[HERO_SLOT_A];
     heroA = &hero->body;
     state_stack_advance_progress(heroA);
-    if (hero->body.flags.byte & ACTOR_MOTION_DONE)
+    if (hero->body.flags.motion.done)
     {
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
         if (ACTOR_ACTIVE(&hero->body))
@@ -410,7 +410,7 @@ done:
         }
     }
     /* flags bit 5: step_motion has reached the end of the motion */
-    if (heroA->flags.byte & ACTOR_MOTION_DONE)
+    if (heroA->flags.motion.done)
     {
         set_slot_value(0x2E, -1); /* plays sound 0x2E */
         if (ACTOR_ACTIVE(heroA))
@@ -469,8 +469,8 @@ void hero_a_link_when_ready(struct Actor *body)
         }
     }
     set_slot_value(0x63, -1);
-    heroBody->cc.bits.low = 0;
-    heroBody->scale = 0x100;
+    heroBody->statusArg.bits.value = 0;
+    heroBody->statusExtra = 0x100;
     result = resolve_contact_action(heroBody, partner, 0, 0, 0x040A1100);
     heroBody->count++;
     if (result == 1)
@@ -516,7 +516,7 @@ void hero_a_place_at_data_target(struct Actor *body)
     hero = gWorld->slots[HERO_SLOT_A];
     heroBody = &hero->body;
     state_stack_advance_progress(heroBody);
-    if (hero->body.flags.byte & ACTOR_MOTION_DONE)
+    if (hero->body.flags.motion.done)
     {
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
         if (ACTOR_ACTIVE(heroBody))
@@ -587,7 +587,7 @@ reached_done:
         }
         HERO_RETURN_HOME(hero_b_body, 0x400);
     }
-    if (hero_a_body->flags.byte & ACTOR_MOTION_DONE)
+    if (hero_a_body->flags.motion.done)
     {
         if (ACTOR_ACTIVE(hero_a_body))
         {
@@ -671,7 +671,7 @@ void body_speed_z_step(struct Actor *body)
 void step_motion_then_end(struct Actor *body)
 {
     step_motion(body);
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         body->state = NULL;
         body->drawGroup = 0;
@@ -784,7 +784,7 @@ void hero_b_begin_step_rate2(struct Actor *body)
 
     hero = gWorld->slots[HERO_SLOT_B];
     step_motion(&hero->body);
-    if (hero->body.flags.byte & ACTOR_MOTION_DONE)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -804,7 +804,7 @@ void hero_b_advance_anim4(struct Actor *body)
     hero = gWorld->slots[HERO_SLOT_B];
     body_b = &hero->body;
     state_stack_advance_progress(body_b);
-    if (hero->body.flags.byte & ACTOR_MOTION_DONE)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(body_b))
         {
@@ -970,11 +970,11 @@ after:
                 partner->state = enter_body_fall_with_speed;
         }
     }
-    if ((heroBody->flags.byte & ACTOR_MOTION_DONE) == 0)
+    if (!heroBody->flags.motion.done)
         return;
     set_slot_value(0x2A, -1);
-    heroBody->cc.bits.low = 0;
-    heroBody->scale = 0x100;
+    heroBody->statusArg.bits.value = 0;
+    heroBody->statusExtra = 0x100;
     result = resolve_contact_action(heroBody, partner, 0, 0, 0x040A1001);
     heroBody->count++;
     if (result == 1)
@@ -1017,7 +1017,7 @@ void hero_b_advance_and_place(struct Actor *body)
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
     state_stack_advance_progress(heroBody);
-    if (hero->body.flags.byte & ACTOR_MOTION_DONE)
+    if (hero->body.flags.motion.done)
     {
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
         if (ACTOR_ACTIVE(&hero->body))
@@ -1088,7 +1088,7 @@ done:
             heroBody->sprite->flags.bits.mode = 1;
         }
     }
-    if (heroBody->flags.byte & ACTOR_MOTION_DONE)
+    if (heroBody->flags.motion.done)
     {
         set_slot_value(0x2E, -1);
         if (ACTOR_ACTIVE(heroBody))
@@ -1149,8 +1149,8 @@ void hero_b_link_when_ready(struct Actor *body)
         }
     }
     set_slot_value(0x63, -1);
-    hero->cc.bits.low = 0;
-    hero->scale = 0x100;
+    hero->statusArg.bits.value = 0;
+    hero->statusExtra = 0x100;
     result = resolve_contact_action(hero, target, 0, 0, 0x040A1101);
     hero->count++;
     if (result == 1)
@@ -1193,7 +1193,7 @@ void hero_b_place_at_data_target(struct Actor *body)
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
     state_stack_advance_progress(heroBody);
-    if (hero->body.flags.byte & ACTOR_MOTION_DONE)
+    if (hero->body.flags.motion.done)
     {
         if (ACTOR_ACTIVE(heroBody))
         {
@@ -1259,7 +1259,7 @@ check:
         }
         HERO_RETURN_HOME(bodyA, 0x400);
     }
-    if (bodyB->flags.byte & ACTOR_MOTION_DONE)
+    if (bodyB->flags.motion.done)
     {
         if (ACTOR_ACTIVE(bodyB))
         {
@@ -1343,7 +1343,7 @@ void body_fall_with_speed(struct Actor *body)
 void body_step_then_end(struct Actor *body)
 {
     step_motion(body);
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         body->state = NULL;
         body->drawGroup = 0;

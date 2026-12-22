@@ -20,7 +20,7 @@ struct Actor;
 typedef void (*BodyFunc)(struct Actor *);
 
 /* When the body's sprite has flag 8, plays its launch action and effect at the target, spawns its child
-   item (kind 0x40D7 for the special item, where unk9C < 0; otherwise one picked by unk9C's low bits),
+   item (kind 0x40D7 for the special item, where param9C < 0; otherwise one picked by param9C's low bits),
    copies the body's settings into the child, and starts the child's hop to the pose. */
 void spawn_child_pose(struct Actor *body)
 {
@@ -53,8 +53,8 @@ void spawn_child_pose(struct Actor *body)
         child->attack = body->attack;
         obj_list_push_default(child);
         child->drawGroup = 0xFF;
-        child->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
-        child->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
+        child->flags77.bits.hitOnce = body->flags77.bits.hitOnce;
+        child->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
         child->param9C = body->param9C;
         child->paramA0 = body->paramA0;
         child->paramA4 = body->paramA4;
@@ -63,7 +63,7 @@ void spawn_child_pose(struct Actor *body)
         if (body->param9C < 0)
         {
             child->handlers[2] = try_lookup_slot;
-            child->flags78.bits.kind = 1;
+            child->flags78.bits.shadow = 1;
             set_slot_value(0x85, -1);
         }
         else
@@ -71,7 +71,7 @@ void spawn_child_pose(struct Actor *body)
             child->handlers[0] = finish_and_remove;
             child->handlers[1] = finish_and_remove;
             child->handlers[2] = try_lookup_slot;
-            child->flags78.bits.kind = 1;
+            child->flags78.bits.shadow = 1;
             set_slot_value(0x85, -1);
         }
         child_jump_to_pose(child);
@@ -80,7 +80,7 @@ void spawn_child_pose(struct Actor *body)
 
 /* Starts a child item's hop toward its target pose. The launch point lies on the line from the target
    toward the partner, pushed out by the variant's arc bias; the peak height depends on the variant
-   (unk98 & 3), and jump_velocity works out the launch velocity. apply_velocity_step flies it from there. */
+   (ground & 3), and jump_velocity works out the launch velocity. apply_velocity_step flies it from there. */
 void child_jump_to_pose(struct Actor *body)
 {
     struct Actor *partner = body->owner;
@@ -173,9 +173,9 @@ void child_jump_to_pose(struct Actor *body)
     body->state = apply_velocity_step;
 }
 
-/* One frame of a spawned item's hop: adds gravity (unk94) to the z speed (unkB2), moves by the
-   x/y/z speed (unkAE/unkB0/unkB2) and spins the sprite for the special kind (unk9C < 0). Landing on
-   the ground height (unk8C) plays sound 0x6A; the first landing (bit 2 of unk98) restarts the jump
+/* One frame of a spawned item's hop: adds gravity (dhStep) to the z speed (dh), moves by the
+   x/y/z speed (dx/dy/dh) and spins the sprite for the special kind (param9C < 0). Landing on
+   the ground height (targetZ) plays sound 0x6A; the first landing (bit 2 of ground) restarts the jump
    from the start position, the second releases the item. */
 void apply_velocity_step(struct Actor *body)
 {
@@ -187,7 +187,7 @@ void apply_velocity_step(struct Actor *body)
         body->sprite->rotation += 0xA00;
     if (body->targetZ >= body->posZ)
     {
-        /* the sprite's kind: unk16, plus the low 4 bits of unk1E as bits 12-15, plus 0x1000 */
+        /* the sprite's kind: unk16, plus the low 4 bits of vy as bits 12-15, plus 0x1000 */
         u32 spriteKind = SPRITE_ID(body->sprite);
 
         if (spriteKind == 0x40D7)
@@ -208,7 +208,7 @@ void apply_velocity_step(struct Actor *body)
 }
 
 /* Looks up the body's slot. When there is none, the body is dropped: it moves off screen and
-   removes itself (state move_and_remove_offscreen), its unkAE is halved, its unkB0 and unkB2 are
+   removes itself (state move_and_remove_offscreen), its dx is halved, its dy and dh are
    cleared, and it leaves the object list. Returns 0 in either case. */
 u32 try_lookup_slot(struct Actor *body, struct Actor *arg)
 {
@@ -226,7 +226,7 @@ u32 try_lookup_slot(struct Actor *body, struct Actor *arg)
 }
 
 /* Last step of a hero body that has reached its target: gives the player back the item it carries
- * (the low 7 bits of unk9C), plays the effect at the target, sets slot 0x152 and releases the body. */
+ * (the low 7 bits of param9C), plays the effect at the target, sets slot 0x152 and releases the body. */
 u32 finish_and_remove(struct Actor *body)
 {
     change_item_count(body->param9C & 0x7F, 1);
@@ -244,7 +244,7 @@ void update_pose_if_shown_b(struct Actor *body)
 }
 
 /* Sets the body to play its arrival animation (anim2_then_play_flag1) and its arrival handler (on_arrive).
-   Its unk98 is 7 unless the partner has no pose offset (-1), in which case it is 6. Always returns 1. */
+   Its ground is 7 unless the partner has no pose offset (-1), in which case it is 6. Always returns 1. */
 u32 set_pose_mode_6_or_7(struct Actor *body)
 {
     body->state = anim2_then_play_flag1;
@@ -256,7 +256,7 @@ u32 set_pose_mode_6_or_7(struct Actor *body)
     return 1;
 }
 
-/* Sets the body to play its arrival animation (anim2_then_play_flag1). Its unk98 is 1 unless the
+/* Sets the body to play its arrival animation (anim2_then_play_flag1). Its ground is 1 unless the
    partner has no pose offset (-1), in which case it is 0. Always returns 1. */
 u32 set_pose_mode_0_or_1(struct Actor *body)
 {
@@ -299,7 +299,7 @@ void anim2_then_play_flag1(struct Actor *body)
 }
 
 /* Waits for the body's sprite flag 8 (set when its animation ends), then starts action 3, or 4 when
-   unk98 bit 0 is set, plays sound 0x88 and hands over to play_anim_by_flag2. */
+   ground bit 0 is set, plays sound 0x88 and hands over to play_anim_by_flag2. */
 void play_anim_by_flag1(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
@@ -314,7 +314,7 @@ void play_anim_by_flag1(struct Actor *body)
 }
 
 /* Once the body's sprite has reached the end of its animation (flags bit 3), plays action 5, or action 7
- * when unk98 bit 1 is set, then hands over to spawn_child_pose. */
+ * when ground bit 1 is set, then hands over to spawn_child_pose. */
 void play_anim_by_flag2(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)

@@ -43,9 +43,9 @@ void spawn_actor_children(struct Actor *obj)
             sprite_set_action(children[i], obj->param9C, 0, 0);
             children[i]->child = obj->child;
             obj->child = children[i];
-            children[i]->flags.bits.bit0 = 1;
-            children[i]->flags77.bits.unk77_6 = 0;
-            children[i]->flags77.bits.unk77_5 = 0;
+            children[i]->flags.bits.noShadow = 1;
+            children[i]->flags77.bits.hitOnce = 0;
+            children[i]->flags77.bits.skipHurt = 0;
             children[i]->handler68 = on_arrive;
             children[i]->attack = obj->attack;
             children[i]->owner = obj->owner;
@@ -84,9 +84,9 @@ void spawn_child_8031(struct Actor *obj)
         sprite_set_action(digit, obj->paramA0, 0, 0);
         digit->child = obj->child;
         obj->child = digit;
-        digit->flags.bits.bit0 = 1;
-        digit->flags77.bits.unk77_6 = 0;
-        digit->flags77.bits.unk77_5 = 0;
+        digit->flags.bits.noShadow = 1;
+        digit->flags77.bits.hitOnce = 0;
+        digit->flags77.bits.skipHurt = 0;
         digit->handler68 = on_arrive;
         digit->attack = obj->attack;
         digit->owner = obj->owner;
@@ -126,7 +126,7 @@ void spawn_child_4046(struct Actor *obj)
                           obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
-        child->flags.bits.bit0 = 1;
+        child->flags.bits.noShadow = 1;
         set_slot_value(0x9D, -1);
         obj->state = step_start_child_anim;
     }
@@ -184,9 +184,9 @@ void spawn_child_4048_aim(struct Actor *obj)
         sprite_set_action(child, 2, 0, 0);
         child->child = obj->child;
         obj->child = child;
-        child->flags78.bits.kind = 1;
-        child->flags77.bits.unk77_6 = 0;
-        child->flags77.bits.unk77_5 = 0;
+        child->flags78.bits.shadow = 1;
+        child->flags77.bits.hitOnce = 0;
+        child->flags77.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -308,8 +308,8 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     child->flags.bits.absTarget = 1;
     child->motionStart = 0;
     start_motion(child);
-    child->flags77.bits.unk77_6 = 0;
-    child->flags77.bits.unk77_5 = 0;
+    child->flags77.bits.hitOnce = 0;
+    child->flags77.bits.skipHurt = 0;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
     child->owner = obj->owner;
@@ -373,7 +373,7 @@ u32 move_to_target_if_found(struct Actor *obj, struct Actor *partner)
 // One frame of a projectile's flight home (set up by move_to_target_if_found): frame `wait` of
 // paramA0 moves it on a straight line in x/y from (phase, linkB) px by paramA4/paramA8, and on a
 // parabola in height that peaks 0x38 px above linkH halfway; it spins (pose unkC, 0x800 a frame).
-// At the end: effect 0x25C7, the projectile is released, part->unkB0 = 1 and sound 0xCC plays.
+// At the end: effect 0x25C7, the projectile is released, part->dy = 1 and sound 0xCC plays.
 void step_move_and_finish(struct Actor *obj)
 {
     s32 fromMiddle;
@@ -482,9 +482,9 @@ void spawn_child_4049_move(struct Actor *obj)
                           obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
-        child->flags78.bits.kind = 1;
-        child->flags77.bits.unk77_6 = 0;
-        child->flags77.bits.unk77_5 = 0;
+        child->flags78.bits.shadow = 1;
+        child->flags77.bits.hitOnce = 0;
+        child->flags77.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -686,7 +686,7 @@ u32 step_countdown_notify_or_place(struct Actor *obj, struct Actor *other)
 }
 
 /* Counts down param9C; every 60 frames it steps the remaining count (wait) down and plays that
-   action. When wait reaches 0 it clears the part's unkAC, releases the object and sets slot 0x10A
+   action. When wait reaches 0 it clears the part's timer, releases the object and sets slot 0x10A
    to -1; otherwise it sets slot 0xA8 to -1. */
 void step_timer_anim_then_remove(struct Actor *obj)
 {

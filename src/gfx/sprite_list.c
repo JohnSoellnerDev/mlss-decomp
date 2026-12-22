@@ -53,8 +53,8 @@ void sprite_frame_update(void)
     /* Per-frame pass over the sprite world: refreshes record flags, binds slots,
        moves grouped actors with their group leader, syncs the paired pair of heroes,
        then writes screen entries and advances the animation step table. */
-    gWorld->mode.bits.m2 &= ~gWorld->mode.bits.f45;
-    gWorld->mode.bits.f45 = 0;
+    gWorld->mode.bits.pressOpen &= ~gWorld->mode.bits.pressDone;
+    gWorld->mode.bits.pressDone = 0;
 
     for (i = 0; i < 8; i++)
     {
@@ -107,7 +107,7 @@ void sprite_frame_update(void)
 
         for (child = grp->body.child; child != NULL; child = child->child)
         {
-            if (child->flags.bits.bit3)
+            if (child->flags.bits.attached)
             {
                 child->posX += dx;
                 child->posY += dy;
@@ -116,7 +116,7 @@ void sprite_frame_update(void)
         }
     }
 
-    if (gWorld->flagsC.byte & 0x80)
+    if (gWorld->flagsC.bits.carrying)
     {
         struct ActorPart *leadHero = gWorld->slots[HERO_SLOT_A];
         struct Actor *src;
@@ -256,7 +256,7 @@ void sprite_frame_update(void)
             hero->body.sprite->y += step[1];
             for (child = hero->body.child; child != NULL; child = child->child)
             {
-                if (child->flags.bits.bit3)
+                if (child->flags.bits.attached)
                 {
                     child->sprite->x += step[0];
                     child->sprite->y += step[1];
@@ -270,7 +270,7 @@ void sprite_frame_update(void)
                     ring->body.sprite->y += step[1];
                     for (child = ring->body.child; child != NULL; child = child->child)
                     {
-                        if (child->flags.bits.bit3)
+                        if (child->flags.bits.attached)
                         {
                             child->sprite->x += step[0];
                             child->sprite->y += step[1];
@@ -546,7 +546,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
     h->homeX = h->body.baseX = h->body.posX = a2 << 8;
     h->homeY = h->body.baseY = h->body.posY = a3 << 8;
     h->homeZ = h->body.baseZ = h->body.posZ = s0 << 8;
-    h->body.unk90 = 0x100;
+    h->body.baseSpeed = 0x100;
 
     if (mode < 0)
     {
@@ -604,7 +604,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
         h->stache = stats->stache;
         h->bp = stats->bp;
         h->maxBp = stats->maxBp;
-        h->body.flags78.bits.kind = 1;
+        h->body.flags78.bits.shadow = 1;
         h->setup = heroSetup;
         h->unkE8 = 0;
         h->body.sprite = sprite;
@@ -613,7 +613,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
         h->gearEffect[2] = stats->gearStat[4] + 1;
         part_add_bonus(h);
         if (h->gearEffect[2] == 0x1D)
-            gWorld->flags.bits.bit0 = 1;
+            gWorld->flags.bits.doubleDamage = 1;
     }
     else
     {
@@ -636,10 +636,10 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
         for (i = h->level - 1; i >= 0; i--)
             sum += gLevelExpTable[0][i].inc[4] + gLevelExpTable[1][i].inc[4];
         h->stache = sum / 2;
-        if (setup->affineSlot != 0)
-            h->body.flags78.bits.kind = setup->affineSlot - 1;
+        if (setup->shadow != 0)
+            h->body.flags78.bits.shadow = setup->shadow - 1;
         else
-            h->body.flags.bits.bit0 = 1;
+            h->body.flags.bits.noShadow = 1;
         h->setup = setup;
         h->unkE8 = template->unk20;
         h->template = gWorkBuf->templates + slot;
@@ -667,7 +667,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
             sprite->scaleX = 0x100;
             h->body.sprite = sprite;
         }
-        if (gWorld->mode.bits.lo2 != 0 && template->init != NULL)
+        if (gWorld->mode.bits.phase != 0 && template->init != NULL)
         {
             template->init(h);
             while (h->body.state != NULL)
@@ -756,7 +756,7 @@ void release_object(struct ActorPart *part)
         bits->kind = 0;
         if (part->gearEffect[2] == 0x1D)
         {
-            gWorld->flags.bits.bit0 = 0;
+            gWorld->flags.bits.doubleDamage = 0;
         }
     }
 }
@@ -781,7 +781,7 @@ struct ActorPart *place_from_table(s32 slot, s32 mode, s32 countBeaten)
 
 /* Gives a sprite node's entry a sprite slot: nothing to do if the entry is hidden or has no palette
    bits, and no new slot if a slot already shows the same palette; otherwise it takes the first
-   free slot (bit clear in gWorld->unk14) and loads the entry's sprite into it. */
+   free slot (bit clear in gWorld->spriteSlots) and loads the entry's sprite into it. */
 void alloc_slot_for_node(struct TaskNode *task)
 {
     struct Sprite *ent;
@@ -799,7 +799,7 @@ void alloc_slot_for_node(struct TaskNode *task)
     }
     if (ent->flags13.bits.palReady)
         return;
-    if (gWorld->mode.bits.lo2 <= 1)
+    if (gWorld->mode.bits.phase <= 1)
         return;
     if (ent->palMask == 0)
     {
@@ -832,7 +832,7 @@ void alloc_slot_for_node(struct TaskNode *task)
 
 /*
  * Gives a sprite task its sprite slot. A slot already holding the same palette row
- * is refreshed and reused; otherwise the first free slot in gWorld->unk14 is taken.
+ * is refreshed and reused; otherwise the first free slot in gWorld->spriteSlots is taken.
  * Tasks that are hidden, disabled or have no palette clear their callback and stop.
  */
 void alloc_slot_refresh_for_node(struct TaskNode *task)
@@ -852,7 +852,7 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
     }
     if (ent->flags13.bits.palReady)
         return;
-    if (gWorld->mode.bits.lo2 <= 1)
+    if (gWorld->mode.bits.phase <= 1)
         return;
     if (ent->palMask == 0)
     {
@@ -1155,24 +1155,24 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
     obj->baseY = y << 8;
     obj->posZ = z << 8;
     obj->baseZ = z << 8;
-    obj->unk90 = 0x100;
+    obj->baseSpeed = 0x100;
     if (parent != NULL)
     {
         struct Actor *ownerObj = &parent->body;
 
-        obj->unkC8 = ownerObj->unkC8;
-        obj->cc.bits.low = ownerObj->cc.bits.low;
-        obj->scale = ownerObj->scale;
+        obj->hitStatus = ownerObj->hitStatus;
+        obj->statusArg.bits.value = ownerObj->statusArg.bits.value;
+        obj->statusExtra = ownerObj->statusExtra;
     }
-    obj->cc.bits.bit7 = 0;
+    obj->statusArg.bits.keep = 0;
     return obj;
 }
 
 /*
  * Spawns an object of type `type` for src's owner at `at`'s position (src's own when NULL), facing
  * as src's record does, and chains it into src's sibling list. The child copies src's busy mode
- * and flag bits 5-6, unk6C, unk2C, unk7C and the four state parameters (unk9C-unkA8), and starts
- * with no state (unk4C) and no release callback.
+ * and flag bits 5-6, attack, owner, motionSpeed and the four state parameters (param9C-paramA8), and starts
+ * with no state and no release callback.
  */
 struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
 {
@@ -1187,8 +1187,8 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
     child->child = src->child;
     src->child = child;
     child->mode.bits.side = src->mode.bits.side;
-    child->flags77.bits.unk77_6 = src->flags77.bits.unk77_6;
-    child->flags77.bits.unk77_5 = src->flags77.bits.unk77_5;
+    child->flags77.bits.hitOnce = src->flags77.bits.hitOnce;
+    child->flags77.bits.skipHurt = src->flags77.bits.skipHurt;
     child->attack = src->attack;
     child->owner = src->owner;
     child->state = NULL;
@@ -1231,7 +1231,7 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
     obj->next = gWorld->layers;
     gWorld->layers = obj;
     obj->mode.bits.side = OBJ_MODE_FIXED;
-    obj->unk90 = 0x100;
+    obj->baseSpeed = 0x100;
     rec->animSpeed = 0x10;
     {
         struct ChildBits *bits = (struct ChildBits *)&rec->priority.byte;
@@ -1280,7 +1280,7 @@ void obj_release(struct Actor *obj)
                     {
                         struct Actor *next = child->child;
 
-                        if (child->flags.bits.bit3)
+                        if (child->flags.bits.attached)
                         {
                             obj_release(child);
                         }
@@ -1569,7 +1569,7 @@ u16 *emit_active_parts_oam(u16 *oam)
     s32 offY;
     struct OamAffineQuad *affine;
 
-    if (gWorld->mode.bits.lo2 == 0)
+    if (gWorld->mode.bits.phase == 0)
         return out;
     level = gWorld->affine.bits.affineNext;
     for (obj = gWorld->layers; obj != NULL; obj = obj->next)
@@ -1578,7 +1578,7 @@ u16 *emit_active_parts_oam(u16 *oam)
             continue;
         if (obj->sprite->flags.bits.refresh)
             continue;
-        if (obj->flags.bits.bit0)
+        if (obj->flags.bits.noShadow)
             continue;
         kids = (struct PartKids *)obj->node;
         if (kids != NULL)
@@ -1598,7 +1598,7 @@ u16 *emit_active_parts_oam(u16 *oam)
                 offset_three_words(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
-                src = gWorld->frames[obj->flags78.byte >> 5];
+                src = gWorld->shadows[obj->flags78.bits.shadow];
                 left = *src++;
                 for (left--; left != -1; left--)
                 {
@@ -1622,7 +1622,7 @@ u16 *emit_active_parts_oam(u16 *oam)
         offset_three_words(gWorld->battleMap, &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
-        frame = gWorld->frames[obj->flags78.byte >> 5];
+        frame = gWorld->shadows[obj->flags78.bits.shadow];
         quadCount = *frame++;
         if (obj->baseZ == 0 || (noScale = obj->flags.byte & 2) != 0)
         {

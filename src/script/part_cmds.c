@@ -94,11 +94,11 @@ u32 cmd_wait_flag_copy(struct BattleScript *script, struct BattleThread *thread,
         flag = (u32)gWorld->list40;
         break;
     case 1:
-        flag = gWorld->flags0B.bits.bit1;
-        gWorld->flags0B.bits.bit1 = 0;
+        flag = gWorld->flags0B.bits.popupBusy;
+        gWorld->flags0B.bits.popupBusy = 0;
         break;
     case 2:
-        flag = gWorld->flags0B.bits.bit0;
+        flag = gWorld->flags0B.bits.perfect;
         break;
     }
     if (flag != 0)
@@ -140,7 +140,7 @@ u8 cmd_restore_word0(struct BattleScript *script, struct ScriptThread *thread, u
 {
     if (args[0] != 0)
     {
-        gWorld->flags2BF.bits.bit1 = 1;
+        gWorld->flags2BF.bits.scriptOver = 1;
     }
     return restore_obj_word0(script->ctx, thread);
 }

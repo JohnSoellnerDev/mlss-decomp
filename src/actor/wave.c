@@ -56,7 +56,7 @@ void obj_spawn_child_arc(struct Actor *obj)
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth;
-        child->flags78.bits.kind = obj->flags78.byte >> 5;
+        child->flags78.bits.shadow = obj->flags78.bits.shadow;
         child->state = obj_arc_step_clamped;
         child->targetX = obj->param9C;
         child->targetY = obj->paramA0;
@@ -214,7 +214,7 @@ void obj_spawn_child_from_table(struct Actor *obj)
     obj->child = child;
     child->drawGroup = obj->drawGroup;
     child->drawDepth = obj->drawDepth;
-    child->flags.bits.bit0 = 1;
+    child->flags.bits.noShadow = 1;
     child->state = NULL;
     if (target->part->homeY < 0x6800)
     {
@@ -270,7 +270,7 @@ void obj_spawn_child_seq(struct Actor *obj)
             obj->child = child;
             child->drawGroup = obj->drawGroup;
             child->drawDepth = obj->drawDepth;
-            child->flags78.bits.kind = obj->flags78.byte >> 5;
+            child->flags78.bits.shadow = obj->flags78.bits.shadow;
             child->state = obj_arc_to_base_sprite;
             if (pick == 1)
             {
@@ -806,7 +806,7 @@ void random_launch_step(struct Actor *obj)
         }
         launched->drawGroup = obj->drawGroup;
         launched->drawDepth = obj->drawDepth;
-        launched->flags78.bits.kind = 1;
+        launched->flags78.bits.shadow = 1;
 
         if (kind < 4)
             side = mt19937_next() % 2;
@@ -881,8 +881,8 @@ void random_launch_step(struct Actor *obj)
         launched->state = obj_move_by_velocity_b;
         launched->attack = obj->attack;
         launched->handler68 = on_arrive;
-        launched->flags77.bits.unk77_6 = 1;
-        launched->flags77.bits.unk77_5 = 0;
+        launched->flags77.bits.hitOnce = 1;
+        launched->flags77.bits.skipHurt = 0;
         obj_list_push_default(launched);
         launched->handlers[1] = launched->handlers[0] = wave_obj_dispatch_by_mode;
         obj->state = obj_pose_action_27;
@@ -950,9 +950,9 @@ void obj_move_by_velocity_b(struct Actor *obj)
 }
 
 /*
- * Contact handler: what `item` does to the unit it touches depends on its phase field.
+ * Contact handler: what `item` does to the unit it touches depends on its kind (targetZ).
  * 0 heals the unit 8 HP (part->hp, at most part->maxHp) and pops up the amount healed,
- * 1 sets gWorld->unk18, 2 rolls anim_bit1_chance(200) on it, anything else is a plain hit.
+ * 1 sets gWorld->coinGain to 1, 2 rolls anim_bit1_chance(200) on it, anything else is a plain hit.
  * The item is released either way.
  */
 s32 wave_obj_dispatch_by_mode(struct Actor *item, struct Actor *unit)

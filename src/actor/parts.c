@@ -500,9 +500,9 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
-        shot->flags78.bits.kind = 1;
-        shot->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-        shot->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+        shot->flags78.bits.shadow = 1;
+        shot->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+        shot->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
         shot->owner = obj->owner;
@@ -611,7 +611,7 @@ void obj_timer_start_motion(struct Actor *obj)
  * and its timer runs; then it slides with x speed param9C (subtracted from posX), keeping posY on
  * the line through (targetX, targetY) with slope dy / dx. Above 8 px it rises or falls by
  * paramA0 under gravity 0x2C. Within 0x5E px of the owner's part target it brakes and turns back
- * (speed down 0x19 a frame, to -0x280 at most). Once it passes targetX, its part's unkB4 is set
+ * (speed down 0x19 a frame, to -0x280 at most). Once it passes targetX, its part's attacker is set
  * and the object is released. (24.8 fixed point.)
  */
 void obj_wait_then_slide_and_finish(struct Actor *obj)
@@ -702,7 +702,7 @@ void obj_move_step_d(struct Actor *obj)
 /* One glide frame of the final stretch of a flight: spins the pose (unkC += 0x1000), moves the object
  * left by param9C, which shrinks by 0x11 each frame, and puts its y on the line through the target
  * (slope dy/dx). It rises 0xE6 a frame while it is at or below 0xFFF. Once it is past the target's
- * x, the part is marked done (unkB4 = 1) and the object is released. */
+ * x, the part is marked done (attacker = 1) and the object is released. */
 void obj_glide_step_finish(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;
@@ -721,7 +721,7 @@ void obj_glide_step_finish(struct Actor *obj)
 }
 
 /* Advances the pose's 16-bit angle by 0x1000 each frame. The index-zero object marks its part as done
- * (unkB4 = 1) and is released. */
+ * (attacker = 1) and is released. */
 void obj_wait_flag_then_cull(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1000;

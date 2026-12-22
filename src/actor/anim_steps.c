@@ -43,7 +43,7 @@ void obj_load_target_motion(struct Actor *obj)
 }
 
 /* For the first object of its group (index 0): counts the wait timer down; when it runs out, clears
-   unkA8, plays animation 9, spawns effect 0x138A, sets slot 0xAF to -1, makes obj_lookup_part_then_check
+   paramA8, plays animation 9, spawns effect 0x138A, sets slot 0xAF to -1, makes obj_lookup_part_then_check
    the object's handler, clears the saved state and timer, and moves on to obj_wait_then_state_78c. */
 void obj_wait_then_effect(struct Actor *obj)
 {
@@ -137,7 +137,7 @@ void obj_clear_timer_action2_notify(struct Actor *obj)
     obj->state = obj_pose_reset_target_motion_b;
 }
 
-/* If obj's data has its unkF6 flag set (the part is active), moves obj on to
+/* If obj's data has its hp flag set (the part is active), moves obj on to
  * obj_state_when_pose_byte_zero. */
 void obj_state_if_part_active(struct Actor *obj)
 {
@@ -147,7 +147,7 @@ void obj_state_if_part_active(struct Actor *obj)
     }
 }
 
-/* While the pose's flag bit 3 is set: play action 0xA if unkA8 is set, else action 0xB with effect 0x13CA and
+/* While the pose's flag bit 3 is set: play action 0xA if paramA8 is set, else action 0xB with effect 0x13CA and
  * the part-lookup handler. Then wait 0x18 frames and move on to obj_wait_then_notify_action2. */
 void obj_action_a_or_b_then_state(struct Actor *obj)
 {
@@ -465,7 +465,7 @@ void obj_spawn_child_part(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.kind = 1;
+        child->flags78.bits.shadow = 1;
         copy_flags77_bits(obj, child);
         child->state = anim_steps_obj_fall_step;
         child->handler68 = on_arrive;
@@ -539,7 +539,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
         child = obj_spawn(part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.kind = 1;
+        child->flags78.bits.shadow = 1;
         copy_flags77_bits(obj, child);
         child->state = obj_fall_step_b;
         child->handler68 = on_arrive;

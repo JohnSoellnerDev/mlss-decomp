@@ -83,25 +83,25 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
 
     if (obj->mode.bits.side != SIDE_ENEMY)
         return;
-    gWorld->flags2BF.bits.bit0 = 1; /* gWorld->unk2BF */
+    gWorld->flags2BF.bits.canDodge = 1;
     obj->owner = owner;
-    obj->flags77.bits.unk77_3 = 0;
-    obj->flags77.bits.unk77_4 = 0;
+    obj->flags77.bits.hitMario = 0;
+    obj->flags77.bits.hitLuigi = 0;
     slot = &obj->part->template->attacks[entryIndex];
     /* entry flag bits 5 and 6 that are clear */
     unset = (slot->attack.flags8 & 0x60) ^ 0x60;
-    obj->flags77.bits.unk77_6 = (unset >> 5) & 1;
-    obj->flags77.bits.unk77_5 = (unset >> 6) & 1;
+    obj->flags77.bits.hitOnce = (unset >> 5) & 1;
+    obj->flags77.bits.skipHurt = (unset >> 6) & 1;
     obj->attack = &slot->attack;
     rec = obj->part;
-    if (rec != NULL && (&rec->body == obj || obj->flags.bits.bit3))
+    if (rec != NULL && (&rec->body == obj || obj->flags.bits.attached))
     {
         struct Actor *part = rec->body.child;
         struct ActorPart *cur;
 
         for (; part != NULL; part = part->child)
         {
-            if (part->flags.bits.bit3)
+            if (part->flags.bits.attached)
                 part->attack = &slot->attack;
         }
         cur = rec->link;
@@ -113,7 +113,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
                 part = cur->body.child;
                 for (; part != NULL; part = part->child)
                 {
-                    if (part->flags.bits.bit3)
+                    if (part->flags.bits.attached)
                         part->attack = &slot->attack;
                 }
                 cur = cur->link;
@@ -127,16 +127,16 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
     obj->paramA0 = slot->off10;
     /* low 15 bits, sign-extended */
     obj->paramA4 = (slot->unk12 << 17) >> 17;
-    held = obj->cc.byte & 0x80;
+    held = obj->statusArg.byte & 0x80;
     if (held != 0)
     {
-        obj->cc.bits.bit7 = 0;
+        obj->statusArg.bits.keep = 0;
     }
     else
     {
-        obj->unkC8 = held;
-        obj->cc.bits.low = 0;
-        obj->scale = held;
+        obj->hitStatus = held;
+        obj->statusArg.bits.value = 0;
+        obj->statusExtra = held;
     }
     copy_obj_mode_to_world(obj);
     run_sequence_of_obj(obj);
@@ -158,15 +158,15 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
 
     if (obj->mode.bits.side != SIDE_ENEMY)
         return;
-    gWorld->flags2BF.bits.bit0 = 1; /* gWorld->unk2BF */
+    gWorld->flags2BF.bits.canDodge = 1;
     obj->owner = owner;
-    obj->flags77.bits.unk77_3 = 0;
-    obj->flags77.bits.unk77_4 = 0;
+    obj->flags77.bits.hitMario = 0;
+    obj->flags77.bits.hitLuigi = 0;
     ent = &obj->part->template->attacks[index];
     /* entry flag bits 5 and 6 that are clear */
     cleared = (ent->attack.flags8 & 0x60) ^ 0x60;
-    obj->flags77.bits.unk77_6 = (cleared >> 5) & 1;
-    obj->flags77.bits.unk77_5 = (cleared >> 6) & 1;
+    obj->flags77.bits.hitOnce = (cleared >> 5) & 1;
+    obj->flags77.bits.skipHurt = (cleared >> 6) & 1;
     obj->attack = &ent->attack;
     obj->part->flags110.bits.attack = index;
     obj->handler68 = on_arrive;
@@ -175,16 +175,16 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
     obj->paramA0 = ent->off10;
     /* low 15 bits, sign-extended */
     obj->paramA4 = (ent->unk12 << 17) >> 17;
-    heldCC = obj->cc.byte & 0x80;
+    heldCC = obj->statusArg.byte & 0x80;
     if (heldCC != 0)
     {
-        obj->cc.bits.bit7 = 0;
+        obj->statusArg.bits.keep = 0;
     }
     else
     {
-        obj->unkC8 = heldCC;
-        obj->cc.bits.low = 0;
-        obj->scale = heldCC;
+        obj->hitStatus = heldCC;
+        obj->statusArg.bits.value = 0;
+        obj->statusExtra = heldCC;
     }
     run_sequence_of_obj(obj);
     obj->state = poll_link_routine;
@@ -332,9 +332,9 @@ s32 obj_stop(struct Actor *obj)
 
 /* Starts a hero's placement and nudges its partner. The pair is (first, second) = the slot -2 hero
    and the slot -1 hero (data->slot); the partner is gWorld->slotTab[slot + 8] (the hero pointers at
-   +0x70/+0x74, each one's actor at +8), or NULL while gWorld->unk84 is 0. If the partner is in
+   +0x70/+0x74, each one's actor at +8), or NULL while gWorld->targetX is 0. If the partner is in
    mode 2 it walks to its target (obj_track_target) when unk48 <= 0, else starts its placement when
-   gWorld->flags0C bit 6 is set. Then clears that bit and moves on to obj_place_start. */
+   gWorld->flagsC bit 6 is set. Then clears that bit and moves on to obj_place_start. */
 void obj_slot_update(struct Actor *obj)
 {
     struct ActorPart *first;
@@ -363,7 +363,7 @@ void obj_slot_update(struct Actor *obj)
         {
             if (first->body.baseZ <= 0)
                 obj_track_target(&first->body);
-            else if (gWorld->flagsC.bits.bit6)
+            else if (gWorld->flagsC.bits.bothReturn)
                 first->body.state = start_placement;
         }
     }
@@ -373,11 +373,11 @@ void obj_slot_update(struct Actor *obj)
         {
             if (second->body.baseZ <= 0)
                 obj_track_target(&second->body);
-            else if (gWorld->flagsC.bits.bit6)
+            else if (gWorld->flagsC.bits.bothReturn)
                 second->body.state = start_placement;
         }
     }
-    gWorld->flagsC.bits.bit6 = 0;
+    gWorld->flagsC.bits.bothReturn = 0;
     obj->state = obj_place_start;
 }
 
@@ -395,7 +395,7 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
 
     follower = obj_spawn(obj->part, 0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, 0, 1);
     header = &gOffsetRows[row];
-    follower->mode.bits.bit6 = 1;
+    follower->mode.bits.noContact = 1;
     follower->boxMinX = header[0];
     follower->boxMaxX = header[1];
     follower->boxMinZ = header[2];
@@ -410,7 +410,7 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     follower->child = obj;
     follower->motionStart = row;
     follower->sprite->oam.bits.flipX = obj->sprite->oam.bits.flipX;
-    follower->flags.bits.bit0 = 1;
+    follower->flags.bits.noShadow = 1;
     follower->attack = obj->attack;
     follow = effect_follow;
     follower->state = follow;
@@ -619,7 +619,7 @@ link:
 }
 
 /* Contact check that only counts hits from the front: returns 1 when `partner` isn't its record's main
-   actor, -1 when `obj` lies outside the half-turn in front of the partner's facing angle (partner->unkA0,
+   actor, -1 when `obj` lies outside the half-turn in front of the partner's facing angle (partner->paramA0,
    degrees in 8.8; flipped by half a turn when the partner's pose is mirrored), and otherwise records the
    contact (slot value 0x7D, gWorld's status nibble 1 for slot -1, 4 for slot -2) and returns 0. */
 u32 lookup_slot(struct Actor *obj, struct Actor *partner)
@@ -672,7 +672,7 @@ struct Sprite *find_lowest_order_pose(struct Actor *obj)
 
     for (child = obj->child; child != NULL; child = child->child)
     {
-        if (child->flags.bits.bit3 && child->sprite->depth < lowest->depth)
+        if (child->flags.bits.attached && child->sprite->depth < lowest->depth)
             lowest = child->sprite;
     }
     head = obj->part;
@@ -686,7 +686,7 @@ struct Sprite *find_lowest_order_pose(struct Actor *obj)
             child = rec->body.child;
             for (; child != NULL; child = child->child)
             {
-                if (child->flags.bits.bit3 && child->sprite->depth < lowest->depth)
+                if (child->flags.bits.attached && child->sprite->depth < lowest->depth)
                     lowest = child->sprite;
             }
             rec = rec->link;
@@ -745,8 +745,8 @@ void arbitrate_candidates(struct Actor *owner)
     actorA->drawDepth = 0;
     actorB->drawGroup = 0;
     actorB->drawDepth = 0;
-    actorA->flags.bits.bit2 = 0;
-    actorB->flags.bits.bit2 = 0;
+    actorA->flags.bits.ownDepth = 0;
+    actorB->flags.bits.ownDepth = 0;
     owner->node = NULL;
 }
 
@@ -769,8 +769,8 @@ void clear_candidate_pair(struct Actor *obj)
     recA->body.drawDepth = 0;
     recB->body.drawGroup = 0;
     recB->body.drawDepth = 0;
-    recA->body.flags.bits.bit2 = 0;
-    recB->body.flags.bits.bit2 = 0;
+    recA->body.flags.bits.ownDepth = 0;
+    recB->body.flags.bits.ownDepth = 0;
     obj->node = NULL;
 }
 
@@ -799,7 +799,7 @@ void schedule_pose_task(struct Actor *obj)
             idle |= 2;
             break;
         }
-        if (child->flags.bits.bit3)
+        if (child->flags.bits.attached)
             break;
         child = child->child;
     }
@@ -942,7 +942,7 @@ void place_and_start_action5(struct Actor *obj, u32 heightStep, u32 offsets)
     start_action_5(obj);
 }
 
-/* Starts the pair setup for the chosen candidate: the second variant when flags0C bit 7 (pending joint
+/* Starts the pair setup for the chosen candidate: the second variant when flagsC bit 7 (pending joint
  * move) is set. */
 void candidate_dispatch(void)
 {
@@ -1478,12 +1478,12 @@ void place_part_sprite(struct TaskNode *task)
     task->fn = NULL;
 }
 
-/* Frame task: waits until the part is no longer knocked back (unk111 bit 1), then stops its actor. */
+/* Frame task: waits until the part is no longer knocked back (flags111 bit 1), then stops its actor. */
 void stop_unless_flagged(struct TaskNode *task)
 {
     struct ActorPart *part = task->obj;
 
-    if ((part->flags111.byte & 2) == 0)
+    if (!part->flags111.bits.bit1)
     {
         obj_stop(&part->body);
         task->fn = NULL;
@@ -1509,7 +1509,7 @@ void link_index_state(struct Actor *obj)
 void start_rebuild(struct Actor *obj)
 {
     step_motion(obj);
-    if (obj->flags.byte & ACTOR_MOTION_DONE)
+    if (obj->flags.motion.done)
     {
         u32 modeBits = obj->mode.byte & 6;
 
@@ -1836,7 +1836,7 @@ u32 state_stack_advance_progress(struct Actor *obj)
  * mirror and mode 0, then restores the state saved before the rebuild. */
 void finish_rebuild(struct Actor *obj)
 {
-    if (obj->flags.byte & ACTOR_MOTION_DONE)
+    if (obj->flags.motion.done)
     {
         u32 mode = obj->mode.byte & 6;
 
@@ -1929,7 +1929,7 @@ void start_action_6_if_posed(struct Actor *obj)
 void finish_if_flagged(struct Actor *obj)
 {
     step_motion(obj);
-    if (obj->flags.byte & ACTOR_MOTION_DONE)
+    if (obj->flags.motion.done)
     {
         obj->state = obj->savedState;
         obj->savedState = NULL;
@@ -1942,7 +1942,7 @@ void finish_if_flagged(struct Actor *obj)
 void finish_rebuild_checked(struct Actor *obj)
 {
     step_motion(obj);
-    if (obj->flags.byte & ACTOR_MOTION_DONE)
+    if (obj->flags.motion.done)
     {
         u32 mode = obj->mode.byte & 6;
 
@@ -2071,7 +2071,7 @@ void snap_to_target(struct Actor *obj)
 }
 
 /* Starts a motion toward the owner's data target at speed 0x200, with the rebuild flag set. It also sets the timer from
-   unk9C, adds the object to the default list, plays action 7, clears the pose mode, stops song 0x81, sets slot 0x83 to -1,
+   param9C, adds the object to the default list, plays action 7, clears the pose mode, stops song 0x81, sets slot 0x83 to -1,
    and then waits in timed_move_3000. */
 void setup_motion_from_owner(struct Actor *obj)
 {
@@ -2133,9 +2133,9 @@ void spawn_pose_child(struct Actor *obj)
     child = obj_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
                       obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
-    child->flags78.bits.kind = 1;
-    child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-    child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+    child->flags78.bits.shadow = 1;
+    child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+    child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
     child->state = slide_x_timed;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
@@ -2385,9 +2385,9 @@ void spawn_child_with_offsets(struct Actor *obj)
         child = obj_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.kind = 1;
-        child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-        child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+        child->flags78.bits.shadow = 1;
+        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
         child->state = offset_and_move_child;
         child->handler68 = on_arrive;
         child->handler54 = hit_react;
@@ -2420,7 +2420,7 @@ void spawn_child_with_offsets(struct Actor *obj)
 
 /* State of the child spawned by spawn_child_with_offsets: each frame its distance (dx, 24.8)
  * changes by dy, and it is placed that far from its base along the line from its part's base
- * (5 px higher) to the owner's part's target. When dx reaches -param9C it hands unk6C and
+ * (5 px higher) to the owner's part's target. When dx reaches -param9C it hands attack and
  * on_arrive back to its spawner (the object at part + 8), which plays action 6 and waits in
  * wait_pose_then_index, and the child is released. */
 void offset_and_move_child(struct Actor *obj)
@@ -2684,7 +2684,7 @@ void drift_step(struct Actor *obj)
 
 /*
  * State after landing: counts the timer down, then either hops in place (while the hop
- * counter unk98 is negative; bounce_step counts it up and comes back here) or jumps to the
+ * counter ground is negative; bounce_step counts it up and comes back here) or jumps to the
  * point halfway between its start and the owner's part target, playing sound 0x8D.
  */
 void wait_then_spawn_part(struct Actor *obj)
@@ -2797,7 +2797,7 @@ void count_down_then_idle(struct Actor *obj)
 }
 
 /* One bounce frame: gravity (acc94) adds to the vertical speed dh, and the object rises or falls by it.
-   When it comes down to its target height, it lands (action 4), counts its bounce in unk98, waits 8
+   When it comes down to its target height, it lands (action 4), counts its bounce in ground, waits 8
    frames and then hands over to wait_then_spawn_part. */
 void bounce_step(struct Actor *obj)
 {

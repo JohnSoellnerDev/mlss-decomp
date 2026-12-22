@@ -38,9 +38,9 @@ enum AnimStatusBits
 {
     ANIM_STATUS_BIT1 = 0x0001,     /* bits 0-1: one of two exclusive statuses (anim_bit1_chance) */
     ANIM_STATUS_BIT2 = 0x0002,     /* (anim_bit2_chance) */
-    ANIM_STATUS_MOTION_A = 0x000C, /* 4: raised, 8: lowered, by factor10A (anim_set_motion_a) */
-    ANIM_STATUS_MOTION_B = 0x0030, /* 0x10: raised, 0x20: lowered, by factor10C (anim_set_motion_b) */
-    ANIM_STATUS_MOTION_C = 0x00C0, /* 0x40: raised, 0x80: lowered, by factor11C (anim_set_motion_c) */
+    ANIM_STATUS_MOTION_A = 0x000C, /* 4: raised, 8: lowered, by powScale (anim_set_motion_a) */
+    ANIM_STATUS_MOTION_B = 0x0030, /* 0x10: raised, 0x20: lowered, by defScale (anim_set_motion_b) */
+    ANIM_STATUS_MOTION_C = 0x00C0, /* 0x40: raised, 0x80: lowered, by speedScale (anim_set_motion_c) */
     ANIM_STATUS_BIT100 = 0x0100,   /* 0x100 and 0x200 exclude each other */
     ANIM_STATUS_BIT200 = 0x0200,
     ANIM_STATUS_BIT400 = 0x0400,   /* 0x400 and 0x800 exclude each other */
@@ -534,7 +534,7 @@ static inline void motion_prepare(struct ActorPart *obj)
 }
 
 /* Applies stat change A (the first of anim_set_motion_a/b/c) to a battler for 5 turns: `factor`
- * becomes factor10A (8.8, 0x100 = unchanged). A factor of 0x100 or more raises the stat (bits bit
+ * becomes powScale (8.8, 0x100 = unchanged). A factor of 0x100 or more raises the stat (bits bit
  * 2) and always works; a lower one lowers it (bits bit 3) and has to pass a roll: a party member
  * (index < 0) resists unless rand(100) <= chance, an enemy uses its susceptibility from
  * gPoseKindPct (by part[0x1C] bits 0-1): 0% never works, 100% always does, anything else needs
@@ -595,7 +595,7 @@ s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance)
 }
 
 /* Applies stat change B (the second of anim_set_motion_a/b/c) to a battler for 5 turns: `factor`
- * becomes factor10C (8.8, 0x100 = unchanged). A factor of 0x100 or more raises the stat (bits bit
+ * becomes defScale (8.8, 0x100 = unchanged). A factor of 0x100 or more raises the stat (bits bit
  * 4) and always works; a lower one lowers it (bits bit 5) and has to pass a roll: a party member
  * (index < 0) resists unless rand(100) <= chance, an enemy uses its susceptibility from
  * gPoseKindPct (by part[0x1C] bits 0-1): 0% never works, 100% always does, anything else needs
@@ -656,7 +656,7 @@ s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance)
 }
 
 /* Applies stat change C (the third of anim_set_motion_a/b/c) to a battler for 5 turns: `factor`
- * becomes factor11C (8.8, 0x100 = unchanged). A factor of 0x100 or more raises the stat (bits bit
+ * becomes speedScale (8.8, 0x100 = unchanged). A factor of 0x100 or more raises the stat (bits bit
  * 6) and always works; a lower one lowers it (bits bit 7) and has to pass a roll: a party member
  * (index < 0) resists unless rand(100) <= chance, an enemy uses its susceptibility from
  * gPoseKindPct (by part[0x1C] bits 0-1): 0% never works, 100% always does, anything else needs
@@ -745,7 +745,7 @@ void anim_bit100_release(struct ActorPart *obj)
 #define HERO_INDEX_MARIO -1
 #define HERO_INDEX_LUIGI -2
 
-/* AnimObj.stepB2 (a figure jump's vertical speed, added to its height unk18) drops by this each frame */
+/* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
 #define FIGURE_JUMP_GRAVITY 0xB3
 
 /* each hero's first animation id; a jump only starts from it */
@@ -963,7 +963,7 @@ void task_wait_control(struct TaskNode *owner)
     }
 }
 
-/* Clears the lowered flag 0x80 of ANIM_STATUS_MOTION_C in obj->bits and resets its factor (factor11C)
+/* Clears the lowered flag 0x80 of ANIM_STATUS_MOTION_C in obj->bits and resets its factor (speedScale)
  * to 0x100, unchanged, when the status is set. */
 void anim_bit80_scale11c(struct ActorPart *obj)
 {
@@ -975,7 +975,7 @@ void anim_bit80_scale11c(struct ActorPart *obj)
 }
 
 /* Clears the "lowered" bit 0x20 of the motion B status (ANIM_STATUS_MOTION_B) once it has been
- * applied, and resets the motion factor factor10C to 0x100 (8.8 fixed point: unchanged). */
+ * applied, and resets the motion factor defScale to 0x100 (8.8 fixed point: unchanged). */
 void anim_bit20_scale10c(struct ActorPart *obj)
 {
     if (obj->status & 0x20)
@@ -1135,14 +1135,14 @@ void figure_select_action(s32 slot)
 
     if (hero == NULL)
     {
-        if ((gWorld->flags2C1.byte & 8) == 0)
+        if (!gWorld->flags2C1.bits.blocksKeys)
             set_slot_value(0x15F, -1);
         return;
     }
     /* control mode (bits 1-2) must be 1 */
     if (hero->body.mode.bits.side != SIDE_HERO)
     {
-        if ((gWorld->flags2C1.byte & 8) == 0)
+        if (!gWorld->flags2C1.bits.blocksKeys)
             set_slot_value(0x15F, -1);
         return;
     }
@@ -1151,7 +1151,7 @@ void figure_select_action(s32 slot)
         (hero->id != HERO_INDEX_MARIO || SPRITE_ID(pose) == MARIO_ANIM_BASE) &&
         (hero->id != HERO_INDEX_LUIGI || SPRITE_ID(pose) == LUIGI_ANIM_BASE))
     {
-        gWorld->flags0B.bits.bit2 = 1;
+        gWorld->flags0B.bits.heroJumps = 1;
         task_create_list_4c(state_figure_wait, &hero->body);
     }
 }
@@ -1164,14 +1164,14 @@ void state_figure_wait(struct TaskNode *owner)
     struct Actor *obj = owner->obj;
     struct Sprite *sprite;
 
-    gWorld->flags0B.bits.bit2 = 1;
+    gWorld->flags0B.bits.heroJumps = 1;
     sprite = obj->sprite;
     if (!((sprite->anim == 0 || sprite->anim == 0xE || sprite->anim == 1) &&
           (obj->part->id != HERO_INDEX_MARIO || SPRITE_ID(sprite) == MARIO_ANIM_BASE) &&
           (obj->part->id != HERO_INDEX_LUIGI || SPRITE_ID(sprite) == LUIGI_ANIM_BASE)))
     {
         owner->fn = NULL;
-        gWorld->flags0B.bits.bit2 = 0;
+        gWorld->flags0B.bits.heroJumps = 0;
     }
     else
     {
@@ -1189,10 +1189,10 @@ void state_figure_begin(struct TaskNode *owner)
     struct Actor *obj = owner->obj;
     u32 (*isqrt)(u32);
 
-    gWorld->flags0B.bits.bit2 = 1;
+    gWorld->flags0B.bits.heroJumps = 1;
     if (obj->state != 0)
     {
-        gWorld->flags0B.bits.bit2 = 0;
+        gWorld->flags0B.bits.heroJumps = 0;
         owner->fn = NULL;
         return;
     }
@@ -1201,7 +1201,7 @@ void state_figure_begin(struct TaskNode *owner)
     obj->dh = ((s32)isqrt(0xB37D29) - FIGURE_JUMP_GRAVITY) / 2;
     if (obj == &gWorld->active->body)
     {
-        sprite_set_action(obj, gWorld->active->body.flags77.bits.unk77_3 ? 5 : 0xA, 0, 0);
+        sprite_set_action(obj, gWorld->active->body.flags77.bits.hitMario ? 5 : 0xA, 0, 0);
     }
     else
     {
@@ -1211,17 +1211,17 @@ void state_figure_begin(struct TaskNode *owner)
     owner->fn = state_figure_move;
 }
 
-/* A figure's jump: each frame gravity lowers stepB2 and the height (unk18) follows it. When it falls
+/* A figure's jump: each frame gravity lowers dh and the height (posZ) follows it. When it falls
    back to the ground it lands (action 6, except for gWorld->active + 8) and the task moves on to
    state_figure_limit. */
 void state_figure_move(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
-    gWorld->flags0B.bits.bit2 = 1;
+    gWorld->flags0B.bits.heroJumps = 1;
     if (obj->state != 0)
     {
-        gWorld->flags0B.bits.bit2 = 0;
+        gWorld->flags0B.bits.heroJumps = 0;
         owner->fn = NULL;
         return;
     }
@@ -1236,22 +1236,22 @@ void state_figure_move(struct TaskNode *owner)
         sprite_set_action(obj, 6, 0, 0);
     }
     obj->sprite->flags.bits.mode = 1;
-    obj->flags77.bits.phase = 1;
+    obj->flags77.bits.contact = CONTACT_JUMP;
     owner->fn = state_figure_limit;
 }
 
 /* Figure jump state, after the rise: the figure keeps falling by FIGURE_JUMP_GRAVITY per frame until it reaches
  * the height of its animation's ground (anim + 0xE0). There it is put back on the ground: the action is reset
- * (unless it's the hero marker), and the state moves on to state_figure_end. A figure whose unk4C is set is
+ * (unless it's the hero marker), and the state moves on to state_figure_end. A figure whose state is set is
  * released at once. */
 void state_figure_limit(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
-    gWorld->flags0B.bits.bit2 = 1;
+    gWorld->flags0B.bits.heroJumps = 1;
     if (obj->state != 0)
     {
-        gWorld->flags0B.bits.bit2 = 0;
+        gWorld->flags0B.bits.heroJumps = 0;
         owner->fn = NULL;
         return;
     }
@@ -1262,7 +1262,7 @@ void state_figure_limit(struct TaskNode *owner)
         return;
     }
     obj->handlers[0] = 0;
-    obj->flags77.bits.phase = 0;
+    obj->flags77.bits.contact = CONTACT_BODY;
     obj->posZ = obj->part->homeZ;
     if (obj != &gWorld->active->body)
     {
@@ -1272,17 +1272,17 @@ void state_figure_limit(struct TaskNode *owner)
 }
 
 /* Last state of a figure's action. It sets the world's busy bit (bit2) and ends at once when
-   the figure's unk4C is set. The hero marker's action comes from its flag bits; any other figure
+   the figure's state is set. The hero marker's action comes from its flag bits; any other figure
    waits until its sprite's flag 8 is set, then gets action 0. Then the busy bit is cleared and the
    task goes back to state 0. */
 void state_figure_end(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
-    gWorld->flags0B.bits.bit2 = 1;
+    gWorld->flags0B.bits.heroJumps = 1;
     if (obj->state != 0)
     {
-        gWorld->flags0B.bits.bit2 = 0;
+        gWorld->flags0B.bits.heroJumps = 0;
         owner->fn = NULL;
         return;
     }
@@ -1302,7 +1302,7 @@ void state_figure_end(struct TaskNode *owner)
         }
         sprite_set_action(obj, 0, 0, 0);
     }
-    gWorld->flags0B.bits.bit2 = 0;
+    gWorld->flags0B.bits.heroJumps = 0;
     owner->fn = NULL;
 }
 
@@ -1361,7 +1361,7 @@ void status_slots_setup(struct StatusTask *task)
             slot = obj_spawn(NULL, 0x7001, gWorld->active->body.baseX / 0x100,
                              gWorld->active->body.baseY / 0x100, 0x30, 0, 1);
             slot->drawGroup = 0xFF;
-            slot->flags78.bits.kind = 1;
+            slot->flags78.bits.shadow = 1;
             gWorld->commandBlocks[i] = slot;
         }
         if (kinds != NULL)
@@ -1805,7 +1805,7 @@ struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height,
 /* Task step of an object's jump (started by obj_motion_start): adds the object's speed to the
  * progress (0x4000 = landed). Until then the object moves in a straight line from the task's start
  * spot (in pixels; startY holds the x) to (x0, y0), at the height parabola_height gives, and its
- * sprite scales from the start scale (unk94) to 1.0. At the end it is put on (x0, y0) at height h
+ * sprite scales from the start scale (dhStep) to 1.0. At the end it is put on (x0, y0) at height h
  * with scale 1.0, and the task ends. */
 void state_motion_step(struct MotionTask *task)
 {
@@ -2240,7 +2240,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     if (obj == NULL)
     {
         obj = obj_spawn(NULL, (u16)kind, x, y, z, 0, 1);
-        obj->flags.bits.bit0 = 1;
+        obj->flags.bits.noShadow = 1;
         sprite_set_action(obj, action, 0, 0);
         obj->drawGroup = 0x80;
         *(struct Actor **)((u8 *)gWorld + 0x278) = obj;
@@ -2475,7 +2475,7 @@ void start_voice_message(struct VoiceTask *owner)
             break;
         more = text_print_char((struct TextPrinter *)voice);
     } while (more != 0);
-    gWorld->flags0B.bits.bit6 = 0;
+    gWorld->flags0B.bits.textChanged = 0;
     owner->fn = scroll_text_step;
     owner->holdTime = 90;
 }
@@ -2581,7 +2581,7 @@ void set_world_effect(s32 kind)
 }
 
 /* Sets up the display for the world effect's list window: scrolls BG2 vertically by the effect's
-   unk14 in pixels (8.8 fixed point; values below 0x40 count as 8), shows every layer inside the
+   posY in pixels (8.8 fixed point; values below 0x40 count as 8), shows every layer inside the
    windows but hides BG2 outside them, and puts window 1 on the inside of the list box of the
    effect's kind (gSlotTableX/Z: the box's tile column and row, gGaugeTableC/D: its width and
    height in tiles, one tile of frame on each side). */
@@ -3082,7 +3082,7 @@ void create_status_objects(void)
         if (gWorld->timerObj == NULL)
         {
             gWorld->timerObj = task_create_list_4c(scroll_text_step, NULL);
-            gWorld->flags0B.bits.bit6 = 1;
+            gWorld->flags0B.bits.textChanged = 1;
             windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
             gWorld->timerObj->windowLine = windowLine;
             windowLine->scroll = gBg2VOfsShadow;
@@ -3138,7 +3138,7 @@ void retract_window_panel(struct RasterNode *obj)
 
 /* Returns the marker task for world slot `index`, creating it on first use. Returns 0 if the slot has no
    figure. The marker follows the figure's panel; its speed depends on whether the second figure is
-   present, and on whether the figure has no fixed position (unkEC == -1). */
+   present, and on whether the figure has no fixed position (id == -1). */
 struct TaskNode *spawn_slot_marker(u32 index)
 {
     struct ActorPart *fig;
@@ -3449,7 +3449,7 @@ void panel_slide_step(struct TaskNode *obj)
     struct ActorPart *fig;
     u16 prevSlide;
 
-    if (gWorld->mode.bits.lo2 > 1)
+    if (gWorld->mode.bits.phase > 1)
     {
         draw_panel_values(obj);
         prevSlide = obj->y;
@@ -3525,7 +3525,7 @@ void update_slot_display(u32 index)
 
     world = gWorld;
     slotOffset = index << 2;
-    if (world->flags0B.bits.bit3)
+    if (world->flags0B.bits.hidePanels)
     {
         return;
     }
@@ -3651,7 +3651,7 @@ void clear_slot_entry(struct TaskNode *obj)
         }
         fig = gWorld->fig[slot];
         sprite = obj->obj;
-        if (!gWorld->flags2BF.bits.bit0 || (fig->status & 0x300) != 0)
+        if (!gWorld->flags2BF.bits.canDodge || (fig->status & 0x300) != 0)
         {
             translucent = 1;
         }
@@ -4023,7 +4023,7 @@ struct TaskNode *world_get_slot_object(u32 index)
     struct TaskNode *slot;
     struct TaskNode *node;
 
-    if (gWorld->flags0B.bits.bit3)
+    if (gWorld->flags0B.bits.hidePanels)
     {
         return NULL;
     }
@@ -4324,7 +4324,7 @@ void voice_message_step(struct VoiceTask *obj)
  * text does not fit, it scrolls the text by 0x40 a frame. */
 void scroll_text_step(struct VoiceTask *obj)
 {
-    if (gWorld->flags0B.bits.bit6)
+    if (gWorld->flags0B.bits.textChanged)
     {
         voice_message_step(obj);
     }
@@ -4350,7 +4350,7 @@ void start_timer_display(void)
     if (gWorld->timerObj == NULL)
     {
         gWorld->timerObj = task_create_list_4c(scroll_text_step, NULL);
-        gWorld->flags0B.bits.bit6 = 1;
+        gWorld->flags0B.bits.textChanged = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
         gWorld->timerObj->windowLine = windowLine;
         windowLine->scroll = gBg2VOfsShadow;
@@ -4445,7 +4445,7 @@ void release_sprite_state(struct TaskNode *obj)
 {
     struct Actor *sprite = obj->obj;
 
-    sprite->flags.bits.b4 = 0;
+    sprite->flags.bits.taskMoves = 0;
     if (sprite->motionLeft != 0)
     {
         if (motion_step(sprite) == 0)
@@ -4603,7 +4603,7 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
 }
 
 /* Sets the world's mode bits to 0xA0, busy-waits until the status object pointer is set,
- * then starts its motion with the active object's position (unk40/unk44) and the 0x3000/0x3800 speeds. */
+ * then starts its motion with the active object's position (baseX, baseY) and the 0x3000/0x3800 speeds. */
 u32 status_anim_wait(void)
 {
     struct Actor *held = gWorld->commandBlocks[4];
@@ -4638,14 +4638,14 @@ u32 status_anim_start(void)
     return (u32)obj_motion_start(obj, active->body.baseX - 0x2000, targetY, 0, 0x3800);
 }
 
-/* Sets the status display's word (unk18 of gWorld->statusObj) to 0x241. */
+/* Sets the status display's word (hopSpeed) to 0x241. */
 void set_status_word(void)
 {
     gWorld->statusObj->hopSpeed = 0x241;
 }
 
 /* Per-frame state while the status display waits for its slot object: updates the slots, then once the
-   object in the status slot has no pending work (unk4C == 0) clears the top three mode bits and switches
+   object in the status slot has no pending work (state == 0) clears the top three mode bits and switches
    the owner to status_slots_update for good. */
 void status_wait_slot(struct StatusTask *owner)
 {
@@ -4683,7 +4683,7 @@ s32 set_status_entry(u32 value, u8 *kinds, u32 flag)
     }
 }
 
-/* A and B press: each calls figure_select_action with slot 0 when fig1's unkEC is the matching
+/* A and B press: each calls figure_select_action with slot 0 when fig1's id is the matching
    no-slot value (-1 for A, -2 for B), otherwise with slot 1. */
 void hero_select_input(void)
 {

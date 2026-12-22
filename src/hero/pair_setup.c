@@ -184,7 +184,7 @@ void state_pair_setup_motion(struct Actor *obj)
 
 /* Ends a hero's pair move: sets hero A's (0x2027) or hero B's (0x2056) action, sets its pose mode to
    1 and, when the hero is in mode 2 or 4, sends it to its target position (whole pixels, plus its
-   offsets, 10 to the right for the World.unk7C hero and 14 for the other), 14 pixels up, at speed
+   offsets, 10 to the right for the World.motionSpeed hero and 14 for the other), 14 pixels up, at speed
    0x200. Then sets slot 0x2B and waits in hero_motion_done. */
 void pair_end_heroes(struct Actor *obj)
 {
@@ -237,7 +237,7 @@ void spawn_child_on_visible(struct Actor *obj)
     {
         child = obj_spawn(heroB->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
-        child->flags78.bits.kind = 0;
+        child->flags78.bits.shadow = 0;
         obj->child = child;
         sprite_node_take_link(child);
         if (ACTOR_ACTIVE(child))
@@ -266,7 +266,7 @@ void hero_random_walk(struct Actor *hero)
     s32 stopX;
 
     {
-        world->flagsC.bits.bit4 = 1;
+        world->flagsC.bits.showButtons = 1;
     }
     if (hero == heroA)
         set_body_part(hero, 1, 0, -0x24, 1);
@@ -375,7 +375,7 @@ void pair_repeat_countdown(struct Actor *obj)
             spawn_fall_particle(obj);
         }
     }
-    if (obj->flags.byte & ACTOR_MOTION_DONE)
+    if (obj->flags.motion.done)
     {
         if (obj == heroA && heroB->state == hero_random_walk)
         {
@@ -498,7 +498,7 @@ void pair_switch_wait(struct Actor *obj)
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(obj);
-    if (obj->flags.byte & ACTOR_MOTION_DONE)
+    if (obj->flags.motion.done)
     {
         if (obj == heroA && heroB->state == hero_random_walk)
         {
@@ -545,7 +545,7 @@ void hero_detach_wait(struct Actor *obj)
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(obj);
-    if (obj->flags.byte & ACTOR_MOTION_DONE)
+    if (obj->flags.motion.done)
     {
         obj_detach_active(obj->sprite);
         if (obj == heroA && !heroB->sprite->flags.bits.refresh)
@@ -583,7 +583,7 @@ void hero_motion_done(struct Actor *body)
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body);
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         if (body == heroA)
         {
@@ -646,7 +646,7 @@ u32 pair_begin_setup_b(struct Actor *obj)
     return 1;
 }
 
-// Averages the active partners' values into both heroes' rate, unk1E and timer, writes the pair
+// Averages the active partners' values into both heroes' rate, vy and timer, writes the pair
 // tuning to the work buffer, and starts the follow: a hero still in mode 2 when the other one
 // starts it gets set_follow_handle.
 void pair_sum_offsets(struct Actor *obj)
@@ -700,7 +700,7 @@ void pair_sum_offsets(struct Actor *obj)
 
 /* Ends a hero's follow move: sets hero A's (0x2027) or hero B's (0x2056) action and pose mode 1; when
    the hero is in mode 2 or 4, it jumps to its target (whole pixels plus its offsets, 10 to the right
-   for the World.unk7C hero and 14 for the other) with an arc 14 pixels high, at speed 0x200. Then
+   for the World.motionSpeed hero and 14 for the other) with an arc 14 pixels high, at speed 0x200. Then
    waits in end_hero_follow. */
 void follow_focus_settle(struct Actor *obj)
 {
@@ -757,7 +757,7 @@ void follow_spawn_child(struct Actor *body)
     {
         child = obj_spawn(hero_b->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
-        child->flags78.bits.kind = 0;
+        child->flags78.bits.shadow = 0;
         body->child = child;
         sprite_node_take_link(child);
         if (ACTOR_ACTIVE(child))
@@ -784,7 +784,7 @@ void follow_focus_x(struct Actor *body)
     s32 stopX;
 
     {
-        world->flagsC.bits.bit4 = 1;
+        world->flagsC.bits.showButtons = 1;
     }
     if (body == hero_a)
         set_body_part(body, 1, 0, -0x24, 1);
@@ -890,7 +890,7 @@ void follow_focus_wait(struct Actor *body)
             spawn_fall_particle(body);
         }
     }
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         if (body == hero_a)
         {
@@ -953,7 +953,7 @@ void follow_focus_end(struct Actor *body)
     struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     state_stack_advance_progress(body);
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         if (body == hero_a)
         {
@@ -1006,7 +1006,7 @@ void release_other_hero(struct Actor *body)
     struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body);
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         if (body == hero_a)
         {
@@ -1048,7 +1048,7 @@ void end_hero_follow(struct Actor *body)
     struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body);
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         if (body == hero_a)
         {

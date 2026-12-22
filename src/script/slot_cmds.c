@@ -133,7 +133,7 @@ u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd)
                 entry = WORLD_SLOT_ACTOR(idx);
             else
                 entry = WORK_SLOT_ACTOR(idx);
-            entry->unk90 = (*cmd & ARG_FRACTION_MASK) << 4;
+            entry->baseSpeed = (*cmd & ARG_FRACTION_MASK) << 4;
         }
         else
         {
@@ -143,7 +143,7 @@ u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd)
                 entry = WORLD_SLOT_ACTOR(idx);
             else
                 entry = WORK_SLOT_ACTOR(idx);
-            entry->unk90 = *cmd << 8;
+            entry->baseSpeed = *cmd << 8;
         }
         break;
     case 2:
@@ -192,8 +192,8 @@ u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd)
 }
 
 /* Script command: starts a motion on the owner's slot. Whole-pixel coordinates (cmd->unk0 set) are
- * scaled to 1/16 pixel, then the slot gets its value (cmd->unk14), its position (cmd->unk8, unkC, unk10),
- * and the motion starts; the object is flagged by bit 1 of its unkA0. */
+ * scaled to 1/16 pixel, then the slot gets its value (cmd->posY), its position (cmd->unk8, unkC, posX),
+ * and the motion starts; the object is flagged by bit 1 of its paramA0. */
 u32 owner_entry_cmds_cmd_slot_set_motion(struct BattleScript *owner, struct ScriptThread *thread,
                                          struct Cmd *cmd)
 {
@@ -274,7 +274,7 @@ u32 cmd_slot_set_step(struct BattleScript *owner, void *unused, s32 *args)
 }
 
 /* Script branch on the running script's own slot: stopped is 1 once the slot's move has ended
- * (Entry.unk94 is 0). If that differs from args[0], the script jumps to args[1] (*jump). */
+ * (Entry.dhStep is 0). If that differs from args[0], the script jumps to args[1] (*jump). */
 u32 cmd_copy_slot_flag(struct BattleScript *owner, struct ScriptThread *thread, u32 *args)
 {
     u32 stopped = 0;
@@ -291,9 +291,9 @@ u32 cmd_copy_slot_flag(struct BattleScript *owner, struct ScriptThread *thread, 
     return 1;
 }
 
-/* Restarts the slot a script owner runs on: copies the entry's base speed (unk90) into its
- * current speed (unk7C), clears unk7A, moves the slot to the position read from the command's
- * first argument and starts its motion. Sets bit 1 of dst's unkA0 flags. Returns 0. */
+/* Restarts the slot a script owner runs on: copies the entry's base speed (baseSpeed) into its
+ * current speed (motionSpeed), clears motionStart, moves the slot to the position read from the command's
+ * first argument and starts its motion. Sets bit 1 of dst's paramA0 flags. Returns 0. */
 u32 cmd_slot_restart(struct BattleScript *owner, struct ScriptThread *thread, struct Cmd *cmd)
 {
     u8 slot;
@@ -308,7 +308,7 @@ u32 cmd_slot_restart(struct BattleScript *owner, struct ScriptThread *thread, st
         entry = WORLD_SLOT_ACTOR(slot);
     else
         entry = WORK_SLOT_ACTOR(slot);
-    speed = entry->unk90;
+    speed = entry->baseSpeed;
     entry->motionSpeed = speed;
     entry->motionStart = 0;
     slot_read_pos(owner, *(s16 *)cmd, &posX, &posY, &posZ);
@@ -319,7 +319,7 @@ u32 cmd_slot_restart(struct BattleScript *owner, struct ScriptThread *thread, st
 }
 
 /* Script command: applies a state to the slot a script owner runs on. Sets the slot's sprite
- * action and flag6, then the object's state; the object keeps its previous unk20 value
+ * action and flag6, then the object's state; the object keeps its previous vz value
  * (the default 0x10 when it has no object). */
 u32 cmd_slot_set_object_state(struct BattleScript *owner, struct ScriptThread *thread,
                               struct SlotStateCmd *cmd)
@@ -457,8 +457,8 @@ u32 cmd_slot_reset_record(struct BattleScript *owner, void *unused, struct SlotR
 }
 
 /* Script command: moves the slot cmd->unk0 onto its sprite action (cmd->unk8, cmd->unk4), keeps the object's
- * shade (unk20) and clears its bit4 status, then sets its object state with cmd->unk10. When cmd->unk10 is set
- * the script's record is also linked to that slot (unkA0 bit 11). */
+ * shade (vz) and clears its bit4 status, then sets its object state with cmd->posX. When cmd->posX is set
+ * the script's record is also linked to that slot (paramA0 bit 11). */
 u32 cmd_slot_set_record_state(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd)
 {
     struct Actor *entry;
@@ -893,7 +893,7 @@ enum SlotField
     SLOT_FIELD_AC = 20,
     SLOT_FIELD_10E = 24,
     SLOT_FIELD_LOCK = 25,     /* WorldSlotObj.flags7E bits 1-2 */
-    SLOT_FIELD_WORLD_18 = 0x1F /* gWorld->unk18, no slot */
+    SLOT_FIELD_WORLD_18 = 0x1F /* gWorld->posZ, no slot */
 };
 
 /* Flags in the u16 at +0xA0 of a script object. */
@@ -990,7 +990,7 @@ u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread 
 
 /*
  * Script command: sets field cmd[2] (enum SlotField) of slot cmd[0] to cmd[1]. Field 0x1F sets
- * gWorld->unk18 instead; a slot whose lock bits are both set is left alone, and fields 9 and 11
+ * gWorld->coinGain instead; a slot whose lock bits are both set is left alone, and fields 9 and 11
  * are only written for party members.
  */
 u32 cmd_slot_set_field(void *unused0, void *unused1, u32 *cmd)
@@ -1150,8 +1150,8 @@ u32 slot_cmds_cmd_slot_set_motion(void *unused0, void *unused1, u32 *args)
 
 /* Script command 0x71: attaches the thread's slot object to slot cmd[0] at attach index cmd[1]
  * (cmd[2]: 1 sets flag 0x200 on the thread, 2 attaches as an entry). When cmd[0] > 8 it picks a
- * random slot on a side instead: side 1 for 15, side 2 otherwise. cmd[3..5] set the slot's unkA4,
- * unkA8 and unkAC unless they are -0x10000. The thread waits (its pc goes back to cmdStart) while
+ * random slot on a side instead: side 1 for 15, side 2 otherwise. cmd[3..5] set the slot's paramA4,
+ * paramA8 and timer unless they are -0x10000. The thread waits (its pc goes back to cmdStart) while
  * the slot is busy or a ko is pending; otherwise the owner gets flag 0x200 and the world's
  * countdown starts (unless the hero markers are running). */
 u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u32 *cmd)
@@ -1172,13 +1172,13 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
     }
-    if (cmd[6] != 0 && !gWorld->figMode2C0.bits.spawned && (koState = gWorld->figMode2C0.byte & 3) != 0 &&
+    if (cmd[6] != 0 && !gWorld->ko.bits.acted && (koState = gWorld->ko.byte & 3) != 0 &&
         (gWorld->flagsC.byte & 0x80) == 0 && ((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300) == 0)
     {
         if (koState != 3)
         {
             task_create_list_4c(state_setup_menu, NULL);
-            gWorld->figMode2C0.bits.mode = 3;
+            gWorld->ko.bits.state = KO_PICKING_UP;
         }
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
@@ -1205,7 +1205,7 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
             i++;
         } while (i < 8);
     }
-    gWorld->figMode2C0.bits.spawned = 1;
+    gWorld->ko.bits.acted = 1;
     if (cmd[2] & 2)
         obj_attach_entry(attachObj, &gWorld->slots[cmd[0]]->body, cmd[1]);
     else
@@ -1258,13 +1258,13 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
         thread->pc = thread->cmdStart;
         return 0;
     }
-    if (args[6] != 0 && !gWorld->figMode2C0.bits.spawned && (koState = gWorld->figMode2C0.byte & 3) != 0 &&
+    if (args[6] != 0 && !gWorld->ko.bits.acted && (koState = gWorld->ko.byte & 3) != 0 &&
         (gWorld->flagsC.byte & 0x80) == 0 && ((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300) == 0)
     {
         if (koState != 3)
         {
             task_create_list_4c(state_setup_menu, NULL);
-            gWorld->figMode2C0.bits.mode = 3;
+            gWorld->ko.bits.state = KO_PICKING_UP;
         }
         thread->pc = thread->cmdStart;
         return 0;
@@ -1291,7 +1291,7 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
             i++;
         } while (i < 8);
     }
-    gWorld->figMode2C0.bits.spawned = 1;
+    gWorld->ko.bits.acted = 1;
     if (args[2] & 2)
         obj_attach_entry(obj, &gWorld->slots[args[0]]->body, args[1]);
     else
@@ -1492,7 +1492,7 @@ u32 cmd_slot_set_bit_pair(void *unused0, struct BattleThread *thread, u32 *cmd)
     {
     case 0:
         on = arg & 1;
-        slot->body.flags77.bits.unk77_7 = on;
+        slot->body.flags77.bits.noDamage = on;
         slot->body.flags78.bits.noPopup = on;
         slot->body.flags78.bits.noPopupNext = on;
         break;
@@ -1658,7 +1658,7 @@ u32 cmd_slot_table(void *unused0, void *unused1, u32 *cmd)
 /* Script command: makes slot cmd[0] take over another slot's motion. The source is the slot in the
    low nibble of the object's byte 0xFD while the owner's slot code is 0-6, else slot code - 7. Copies
    the source's fields 0xBC-0xC2, sets the point to the source's moved by the distance between the two
-   sprites (unk38-unk40, in whole pixels), then clears unkBC. Always returns 1. */
+   sprites (baseX-baseZ, in whole pixels), then clears unkBC. Always returns 1. */
 u32 slot_follow_source(struct BattleScript *owner, struct BattleThread *thread, u32 *cmd)
 {
     u8 srcIdx;
@@ -1857,7 +1857,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
     }
     else
     {
-        gWorld->flags2BF.bits.bit5 = 1;
+        gWorld->flags2BF.bits.menuOpen = 1;
     }
     return 1;
 }
@@ -1897,7 +1897,7 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
         break;
     case 2:
         gWorld->blockedKeys = 0;
-        gWorld->flags2C1.bits.bit3 = 0;
+        gWorld->flags2C1.bits.blocksKeys = 0;
         break;
     }
     return 1;

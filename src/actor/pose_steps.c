@@ -111,11 +111,11 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[1] = obj_query_part_start_motion;
         obj->handlers[2] = obj_query_part_start_motion;
-        obj->flags77.bits.unk77_5 = 1;
+        obj->flags77.bits.skipHurt = 1;
         // mirror.bits.flip: the pose is mirrored
         effect = obj_spawn(obj->part, 0x4131, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                            obj->sprite->oam.bits.flipX, 1);
-        effect->flags.bits.bit0 = 1;
+        effect->flags.bits.noShadow = 1;
         copy_flags77_bits(obj, effect);
         effect->handler68 = on_arrive;
         effect->attack = obj->attack;
@@ -479,7 +479,7 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x410E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100,
                          obj->baseZ / 0x100 + 8, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
-        shot->flags.bits.bit0 = 1;
+        shot->flags.bits.noShadow = 1;
         copy_flags77_bits(obj, shot);
         shot->state = obj_pose_active_action1_timer8;
         shot->handler68 = on_arrive;

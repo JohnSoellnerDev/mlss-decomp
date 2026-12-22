@@ -66,7 +66,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
         orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
                           body->baseZ / 0x100, 1, 1);
         body->child = orbit;
-        orbit->flags.bits.bit0 = 1;
+        orbit->flags.bits.noShadow = 1;
         orbit->param9C = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
@@ -145,7 +145,7 @@ void orbit_nodes_a(struct Actor *body)
     dyp = (partner->baseY - body->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        !partner->mode.bits.bit7)
+        !partner->mode.bits.hurt)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -157,7 +157,7 @@ void orbit_nodes_a(struct Actor *body)
         dyp = (partner->baseY - body->targetY) / 0x100;
         dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
+            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -295,7 +295,7 @@ void orbit_nodes_b(struct Actor *body)
     dyp = (partner->baseY - body->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        !partner->mode.bits.bit7)
+        !partner->mode.bits.hurt)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -304,7 +304,7 @@ void orbit_nodes_b(struct Actor *body)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
+            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -440,7 +440,7 @@ void orbit_nodes_c(struct Actor *body)
     dyp = (partner->baseY - body->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        !partner->mode.bits.bit7)
+        !partner->mode.bits.hurt)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -449,7 +449,7 @@ void orbit_nodes_c(struct Actor *body)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
+            (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -546,10 +546,10 @@ void start_parts_after_32(struct Actor *body)
             part = &entry->body;
             find_frame_entry(part, 0);
             part->owner = body->owner;
-            part->flags77.bits.unk77_3 = 0;
-            part->flags77.bits.unk77_4 = 0;
-            part->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
-            part->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
+            part->flags77.bits.hitMario = 0;
+            part->flags77.bits.hitLuigi = 0;
+            part->flags77.bits.hitOnce = body->flags77.bits.hitOnce;
+            part->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
             part->attack = body->attack;
             part->part->flags110.bits.attack = body->part->flags110.bits.attack;
             part->param9C = body->param9C;
@@ -570,7 +570,7 @@ void start_parts_after_32(struct Actor *body)
 /* Flies the body left (0x2CC a frame) with effect 0xD1D every 6 frames. Once its sprite is past
  * the screen's left edge (x < -0x30) it jumps to 0x120 right of the focus object at y data->unkDC
  * and lets go of all its parts (off the update list, mode bit 6, partner and anim cleared). When
- * it is back at data->unkD8 it stops there, stops sound 0x11A and ends (state NULL). */
+ * it is back at data->homeX it stops there, stops sound 0x11A and ends (state NULL). */
 void drop_to_focus(struct Actor *body)
 {
     struct ActorPart *node;
@@ -597,7 +597,7 @@ void drop_to_focus(struct Actor *body)
             part = &node->body;
             obj_list_remove(part);
 
-            part->mode.bits.bit6 = 0;
+            part->mode.bits.noContact = 0;
             part->owner = 0;
             part->attack = 0;
             if (node == body->part)
@@ -697,10 +697,10 @@ void start_parts_after_16(struct Actor *body)
             part = &hero->body;
             find_frame_entry(part, 0);
             part->owner = body->owner;
-            part->flags77.bits.unk77_3 = 0;
-            part->flags77.bits.unk77_4 = 0;
-            part->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
-            part->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
+            part->flags77.bits.hitMario = 0;
+            part->flags77.bits.hitLuigi = 0;
+            part->flags77.bits.hitOnce = body->flags77.bits.hitOnce;
+            part->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
             part->attack = body->attack;
             part->part->flags110.bits.attack = body->part->flags110.bits.attack;
             part->param9C = body->param9C;
@@ -721,7 +721,7 @@ void start_parts_after_16(struct Actor *body)
 /* The same as drop_to_focus, for the second sequence: flies the body left (0x2CC a frame) with
  * effect 0xD1D every 6 frames; once its sprite is past the screen's left edge (x < -0x30) it jumps
  * to 0x120 right of the focus object at y data->unkDC and lets go of all its parts. When it is
- * back at data->unkD8 it stops there, stops sound 0x11A and ends (state NULL). */
+ * back at data->homeX it stops there, stops sound 0x11A and ends (state NULL). */
 void drop_to_focus_b(struct Actor *body)
 {
     struct ActorPart *node;
@@ -748,7 +748,7 @@ void drop_to_focus_b(struct Actor *body)
             part = &node->body;
             obj_list_remove(part);
 
-            part->mode.bits.bit6 = 0;
+            part->mode.bits.noContact = 0;
             part->owner = 0;
             part->attack = 0;
             if (node == body->part)
@@ -853,8 +853,8 @@ void spawn_trail_part(struct Actor *body)
     }
 }
 
-/* One frame of a trail's orbit around its start point: the radius (unk9C, 8.8) grows by its speed
-   (unkAE, +0x14 a frame), and the trail nodes are laid out on an ellipse around the start, trimmed
+/* One frame of a trail's orbit around its start point: the radius (param9C, 8.8) grows by its speed
+   (dx, +0x14 a frame), and the trail nodes are laid out on an ellipse around the start, trimmed
    where a node's y reaches 0x4000. The body links to its partner (or the partner's active candidate)
    when the radius reaches the partner's distance, and is released once the radius passes 0xC7. */
 void trail_follow_partner(struct Actor *body)
@@ -903,7 +903,7 @@ void trail_follow_partner(struct Actor *body)
     dyp = (partner->baseY - body->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        !partner->mode.bits.bit7)
+        !partner->mode.bits.hurt)
     {
         partner_link_update(body, partner, 0xFF);
     }
@@ -915,7 +915,7 @@ void trail_follow_partner(struct Actor *body)
         dyp = (partner->baseY - body->targetY) / 0x100;
         dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            !cand->body.mode.bits.bit7)
+            !cand->body.mode.bits.hurt)
         {
             partner_link_update(body, partner, 0xFF);
         }
@@ -928,7 +928,7 @@ void trail_follow_partner(struct Actor *body)
 }
 
 /* Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes + 15 * 0x20, saves the
- * model context's palette-owner mask (unk2A) in unk28 and sets every owner bit, starts update_layer_tiles
+ * model context's palette-owner mask (unk2A) in part and sets every owner bit, starts update_layer_tiles
  * to put them back when the owner's trail ends, and moves the body on to update_pose_if_shown. */
 void begin_tile_update(struct Actor *body)
 {

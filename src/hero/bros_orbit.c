@@ -55,16 +55,16 @@ static inline void actor_end_action(struct Actor *obj)
 
 /*
  * Starts a hero's move with the handler for the battle's current mode and the hero's status:
- * gWorld flags0C bits 7 (0x80) and 4 (0x10) pick one of four handler sets, and within a set the
+ * gWorld flagsC bits 7 (0x80) and 4 (0x10) pick one of four handler sets, and within a set the
  * hero's status bits 0x400 / 0x800 (the two statuses that swap its sprite set) pick the variant.
  * The plain case sets up hero A's (slot -1) or hero B's (slot -2) move here and arrives through
  * on_arrive. Returns 1 (handled).
  */
 s32 dispatch_slot_by_flags(struct Actor *hero)
 {
-    if ((gWorld->flagsC.byte & 0x80) != 0)
+    if (gWorld->flagsC.bits.carrying)
     {
-        if (gWorld->flagsC.bits.bit4)
+        if (gWorld->flagsC.bits.showButtons)
         {
             if ((hero->part->status & 0x400) != 0)
                 return dispatch_slot_random_jump_b(hero);
@@ -78,7 +78,7 @@ s32 dispatch_slot_by_flags(struct Actor *hero)
             return hold_decay_dispatch_slot_pause_jump(hero);
         return random_jump_dispatch_slot_random_jump(hero);
     }
-    if (gWorld->flagsC.bits.bit4)
+    if (gWorld->flagsC.bits.showButtons)
     {
         if ((hero->part->status & 0x400) != 0)
             return dispatch_slot_list(hero);
@@ -148,7 +148,7 @@ void slot_wait_then_resume(struct Actor *hero)
     }
     sprite_set_action(hero, 6, -1, 0);
     hero->sprite->flags.bits.mode = 1;
-    hero->flags77.bits.phase = 1;
+    hero->flags77.bits.contact = CONTACT_JUMP;
     {
         struct World *world = gWorld;
 
@@ -159,14 +159,14 @@ void slot_wait_then_resume(struct Actor *hero)
 
 /*
  * Sets up a hero's orbit move with the handler for the battle's current mode and the hero's
- * status, like dispatch_slot_by_flags: gWorld flags0C bit 7 (0x80) picks the handler set, and the
+ * status, like dispatch_slot_by_flags: gWorld flagsC bit 7 (0x80) picks the handler set, and the
  * hero's status bits 0x400 / 0x800 pick the variant. The plain case clears flags77 bits 5-6,
  * copies the u16 at 0x2C of the hero's gParty record (index ~slot) into its data's slotValue and
  * spawns the orbit child next (dispatch_slot_spawn_ext), ending through end_action. Returns 1.
  */
 s32 setup_slot_by_flags(struct Actor *hero)
 {
-    if ((gWorld->flagsC.byte & 0x80) != 0)
+    if (gWorld->flagsC.bits.carrying)
     {
         if ((hero->part->status & 0x400) != 0)
             return charge_release_setup_slot_state(hero);
@@ -178,8 +178,8 @@ s32 setup_slot_by_flags(struct Actor *hero)
         return jump_orbit_setup_slot_spawn(hero);
     if ((hero->part->status & 0x800) != 0)
         return list_slot_start(hero);
-    hero->flags77.bits.unk77_6 = 0;
-    hero->flags77.bits.unk77_5 = 0;
+    hero->flags77.bits.hitOnce = 0;
+    hero->flags77.bits.skipHurt = 0;
     {
         u32 *dest;
         struct BroStats *member;
@@ -231,7 +231,7 @@ void orbit_slots_spawn_orbit_child(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xF4;
     child->boxMaxY = 4;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -385,7 +385,7 @@ void hold_then_orbit(struct Actor *obj)
 }
 
 /* One frame of orbit a: swings the child around a circle above obj's base point (child angle
- * unkA0 += its speed unkA4, the speed bent by 0xC00 towards obj's facing), steps obj's
+ * paramA0 += its speed paramA4, the speed bent by 0xC00 towards obj's facing), steps obj's
  * animation 0x2025 through frames 1-5, and at step 7 releases the child (action mode 3),
  * locks obj's data and goes on to finish_orbit. */
 void orbit_position_a(struct Actor *obj)
@@ -471,7 +471,7 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -12;
     child->boxMaxY = 4;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -638,7 +638,7 @@ void hold_then_orbit_b(struct Actor *obj)
 }
 
 /* One frame of orbit b: swings the child around a circle of radius 24 above obj's base point
- * (child angle unkA0 += its speed unkA4, the speed bent towards obj's facing), steps obj's
+ * (child angle paramA0 += its speed paramA4, the speed bent towards obj's facing), steps obj's
  * animation 0x2054 through frames 1-5, and at step 9 releases the child (action mode 3), locks
  * obj's data and goes on to finish_orbit_b. */
 void orbit_position_b(struct Actor *obj)
@@ -751,7 +751,7 @@ void enter_jump_arc_fall_a(struct Actor *obj)
         return;
     sprite_set_action(obj, 6, 0x2000, 0);
     obj->sprite->flags.bits.mode = 1;
-    obj->flags77.bits.phase = 1;
+    obj->flags77.bits.contact = CONTACT_JUMP;
     obj->state = jump_arc_fall_a;
 }
 
@@ -779,7 +779,7 @@ void jump_arc_fall_a(struct Actor *obj)
     *vspeed = next;
     if (obj->posZ > obj->part->homeZ)
         return;
-    obj->flags77.bits.phase = 0;
+    obj->flags77.bits.contact = CONTACT_BODY;
     obj->posZ = obj->part->homeZ;
     sprite_set_action(obj, 8, 0x2000, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -812,7 +812,7 @@ void enter_jump_arc_fall_b(struct Actor *obj)
         return;
     sprite_set_action(obj, 6, 0x204D, 0);
     obj->sprite->flags.bits.mode = 1;
-    obj->flags77.bits.phase = 1;
+    obj->flags77.bits.contact = CONTACT_JUMP;
     obj->state = jump_arc_fall_b;
 }
 
@@ -840,7 +840,7 @@ void jump_arc_fall_b(struct Actor *obj)
     *vspeed = next;
     if (obj->posZ > obj->part->homeZ)
         return;
-    obj->flags77.bits.phase = 0;
+    obj->flags77.bits.contact = CONTACT_BODY;
     obj->posZ = obj->part->homeZ;
     sprite_set_action(obj, 8, 0x204D, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -974,7 +974,7 @@ void jump_orbit_arc_rise_a(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0x204D, 0);
         obj->sprite->flags.bits.mode = 1;
-        obj->flags77.bits.phase = 1;
+        obj->flags77.bits.contact = CONTACT_JUMP;
     }
 }
 
@@ -993,7 +993,7 @@ void jump_orbit_arc_rise_b(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0x2000, 0);
         obj->sprite->flags.bits.mode = 1;
-        obj->flags77.bits.phase = 1;
+        obj->flags77.bits.contact = CONTACT_JUMP;
     }
 }
 
@@ -1009,7 +1009,7 @@ void jump_orbit_arc_land_a(struct Actor *obj)
     obj->posZ = newH;
     if (newH <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1028,7 +1028,7 @@ void jump_orbit_arc_land_b(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1075,13 +1075,13 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xFD;
     child->boxMaxY = 3;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    child->mode.bits.bit6 = 1;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
-    child->flags.bits.bit0 = 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     jump_orbit_step_a(obj);
@@ -1223,7 +1223,7 @@ void jump_orbit_hold_a(struct Actor *obj)
 }
 
 /* One frame of jump orbit a: swings the child around a circle of radius 22 above obj's base
- * point (child angle unkA0 += its speed unkA4, the speed bent by 0xC00 towards obj's facing),
+ * point (child angle paramA0 += its speed paramA4, the speed bent by 0xC00 towards obj's facing),
  * steps obj's animation 0x2025 through frames 1-5, and at step 7 releases the child (action
  * mode 3), locks obj's data and goes on to jump_orbit_end_a. */
 void jump_orbit_circle_a(struct Actor *obj)
@@ -1278,7 +1278,7 @@ void jump_orbit_circle_a(struct Actor *obj)
 }
 
 /* Start of jump orbit b: spawns the child the actor holds at its base position (action mode 3, hit
- * box x -10/8, y -10/10, h -3/3, target x/h = unk84/unk8C, animation gAnim284, on_arrive when it
+ * box x -10/8, y -10/10, h -3/3, target x/h = targetX/targetZ, animation gAnim284, on_arrive when it
  * lands), plays sound 0x7C and runs the wind-up, jump_orbit_step_c, from step 0. */
 void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
 {
@@ -1293,13 +1293,13 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -3;
     child->boxMaxY = 3;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    child->mode.bits.bit6 = 1;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
-    child->flags.bits.bit0 = 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     jump_orbit_step_c(obj);
@@ -1688,7 +1688,7 @@ void jump_orbit_arc_rise_c(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -1707,7 +1707,7 @@ void jump_orbit_arc_rise_d(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -1725,7 +1725,7 @@ void jump_orbit_arc_land_c(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->state = jump_orbit_finish_if_pose_visible_c;
@@ -1744,7 +1744,7 @@ void jump_orbit_arc_land_d(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->state = jump_orbit_finish_if_pose_visible_d;
@@ -1790,13 +1790,13 @@ void jump_orbit_spawn_orbit_child_c(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -3;
     child->boxMaxY = 3;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    child->mode.bits.bit6 = 1;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
-    child->flags.bits.bit0 = 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     orbit_step_e(obj);
@@ -2036,13 +2036,13 @@ void hold_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -3;
     child->boxMaxY = 3;
-    child->flags77.bits.phase = 2;
+    child->flags77.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
-    child->mode.bits.bit6 = 1;
+    child->mode.bits.noContact = 1;
     child->handler68 = on_arrive;
-    child->flags.bits.bit0 = 1;
+    child->flags.bits.noShadow = 1;
     obj->timer = 0;
     set_slot_value(0x7C, -1);
     orbit_start_a(obj);
@@ -2333,8 +2333,8 @@ s32 list_slot_start(struct Actor *obj)
     u32 *slotValue;
     u8 *member;
 
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     slotValue = &obj->part->damageScale;
     member = (u8 *)gParty;
     member += (~obj->part->id) * 0x3C;
@@ -2382,8 +2382,8 @@ s32 slot_begin_a(struct Actor *obj)
 
     obj->attack = gAnim374;
     member = &gParty->bros[1];
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = member->unk2A;
     sprite_set_action(obj, 4, 0x204D, 0);
     obj->sprite->animSpeed = 0x10;
@@ -2401,8 +2401,8 @@ s32 slot_begin_b(struct Actor *obj)
 
     obj->attack = gAnim278;
     party = gParty->bros;
-    obj->flags77.bits.unk77_6 = 0;
-    obj->flags77.bits.unk77_5 = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
     obj->part->damageScale = party->unk2A;
     sprite_set_action(obj, 4, 0x2000, 0);
     obj->sprite->animSpeed = 0x30;
@@ -2488,7 +2488,7 @@ void hold_orbit_arc_rise_a(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -2507,7 +2507,7 @@ void hold_orbit_arc_rise_b(struct Actor *obj)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.phase = 1;
+            obj->flags77.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -2524,7 +2524,7 @@ void hold_orbit_arc_land_a(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x204D, 0);
         obj->state = hold_orbit_finish_if_pose_visible_a;
@@ -2543,7 +2543,7 @@ void hold_orbit_arc_land_b(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.phase = 0;
+        obj->flags77.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 8, 0x2000, 0);
         obj->state = hold_orbit_finish_if_pose_visible_b;

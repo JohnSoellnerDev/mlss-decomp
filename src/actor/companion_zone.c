@@ -8,7 +8,6 @@
 #include "struct/script.h"
 #include "struct/bits3.h"
 #include "struct/lo3_bits.h"
-#include "struct/bit4_bits.h"
 #include "stack_arg.h"
 #include "text/text_window.h"
 #include "system/ram_routines.h"
@@ -1178,7 +1177,7 @@ void obj_init_ai(s32 unused, struct FieldObj *obj)
     obj->ai.handler[1] = obj_seek_entry;
 }
 
-/* The facing direction (0-7) in unk24's low 3 bits. */
+/* The facing direction (0-7) in count's low 3 bits. */
 static inline u32 obj_facing(struct FieldObj *obj)
 {
     return ((u32)FIELD_OBJ_BYTE(obj, 0x24) << 29) >> 29;

@@ -146,7 +146,7 @@ void hero_a_spawn_node(struct Actor *body)
     struct Actor *heroA = &hero->body;
 
     step_motion(heroA);
-    if ((heroA->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (heroA->flags.motion.done)
     {
         set_slot_value(0x157, -1);
         if (ACTOR_ACTIVE(&hero->body))
@@ -220,7 +220,7 @@ after_zero:
         next_state(body);
         return;
     }
-    if ((body_a->flags.byte & ACTOR_MOTION_DONE) == 0)
+    if (!body_a->flags.motion.done)
         return;
     set_slot_value(0x158, -1);
     {
@@ -293,7 +293,7 @@ after_zero:
         fn(body);
         return;
     }
-    if (heroBody->flags.byte & ACTOR_MOTION_DONE)
+    if (heroBody->flags.motion.done)
         body->state = hero_a_release_node;
 }
 
@@ -349,7 +349,7 @@ void hero_a_prepare_step_b(struct Actor *body)
     struct Actor *body_a = &hero->body;
 
     state_stack_advance_progress(body_a);
-    if ((body_a->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (body_a->flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -381,7 +381,7 @@ void hero_a_advance_place_pair_5d20(struct Actor *body)
     u8 *mode;
 
     state_stack_advance_progress(bodyA);
-    if ((bodyA->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (bodyA->flags.motion.done)
     {
         /* hero A */
         if (ACTOR_ACTIVE(&heroA->body))
@@ -464,7 +464,7 @@ void hero_a_ready_step_6044(struct Actor *body)
     struct Actor *bodyA = &heroA->body;
 
     state_stack_advance_progress(bodyA);
-    if ((bodyA->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (bodyA->flags.motion.done)
     {
         if (ACTOR_ACTIVE(&heroA->body))
         {
@@ -493,7 +493,7 @@ void hero_a_advance_place_pair_6100(struct Actor *body)
     u8 *mode;
 
     state_stack_advance_progress(body_a);
-    if ((body_a->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (body_a->flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero_a->body))
         {
@@ -536,10 +536,10 @@ void hero_a_link_partner_62f8(struct Actor *body)
 
     partner = body->owner;
     state_stack_advance_progress(hero);
-    if ((hero->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->flags.motion.done)
     {
-        hero->cc.bits.low = 0;
-        hero->scale = 0x100;
+        hero->statusArg.bits.value = 0;
+        hero->statusExtra = 0x100;
         resolve_contact_action(hero, partner, 0, 0, (s32)(gPartShapeRow02 + 0x7C8));
         hero->count++;
         body->state = hero_a_sprite_step_18_5fcc;
@@ -555,10 +555,10 @@ void hero_a_link_partner_6364(struct Actor *body)
 
     partner = body->owner;
     state_stack_advance_progress(heroA);
-    if ((heroA->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (heroA->flags.motion.done)
     {
-        heroA->cc.bits.low = 0;
-        heroA->scale = 0x100;
+        heroA->statusArg.bits.value = 0;
+        heroA->statusExtra = 0x100;
         resolve_contact_action(heroA, partner, 0, 0, (s32)(gPartShapeRow02 + 0x6C8));
         heroA->count++;
         body->state = hero_a_begin_step_sprite_15_b;
@@ -686,7 +686,7 @@ void hero_b_spawn_node_66c8(struct Actor *body)
     struct Actor *heroB = &hero->body;
 
     step_motion(heroB);
-    if ((heroB->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (heroB->flags.motion.done)
     {
         set_slot_value(0x87, -1);
         if (ACTOR_ACTIVE(&hero->body))
@@ -748,7 +748,7 @@ void hero_b_node_input_step_67a8(struct Actor *body)
     if (!(gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
         goto after_zero;
     world_mode_set_bit5();
-    if ((gWorld->mode.bits.m2 & ~2) != 0)
+    if ((gWorld->mode.bits.pressOpen & ~2) != 0)
         goto after_zero;
     SET_TIMING_RESULT(heroBody, TIMING_MISSED);
 after_zero:
@@ -762,7 +762,7 @@ after_zero:
         nextState(body);
         return;
     }
-    if ((heroBody->flags.byte & ACTOR_MOTION_DONE) == 0)
+    if (!heroBody->flags.motion.done)
         return;
     set_slot_value(0x156, -1);
     {
@@ -825,7 +825,7 @@ void hero_b_node_input_step_b_6a3c(struct Actor *body)
     if (!(gSys.keys[1].pressed & 3))
         goto after_zero;
     world_mode_set_bit5();
-    if ((gWorld->mode.bits.m2 & ~2) != 0)
+    if ((gWorld->mode.bits.pressOpen & ~2) != 0)
         goto after_zero;
     SET_TIMING_RESULT(heroBody, TIMING_MISSED);
 after_zero:
@@ -839,7 +839,7 @@ after_zero:
         fn(body);
         return;
     }
-    if (heroBody->flags.byte & ACTOR_MOTION_DONE)
+    if (heroBody->flags.motion.done)
         body->state = hero_b_drop_node_6c40;
 }
 
@@ -901,7 +901,7 @@ void hero_b_ready_step_6d78(struct Actor *body)
     struct Actor *body_b = &hero->body;
 
     state_stack_advance_progress(body_b);
-    if ((body_b->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (body_b->flags.motion.done)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -933,7 +933,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
     u8 *mode;
 
     state_stack_advance_progress(bodyB);
-    if ((bodyB->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (bodyB->flags.motion.done)
     {
         /* hero A */
         if (ACTOR_ACTIVE(&heroA->body))
@@ -1029,7 +1029,7 @@ void hero_b_ready_step_7160(struct Actor *body)
     struct Actor *bodyB = &heroB->body;
 
     state_stack_advance_progress(bodyB);
-    if ((bodyB->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (bodyB->flags.motion.done)
     {
         if (ACTOR_ACTIVE(&heroB->body))
         {
@@ -1061,7 +1061,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
     u8 *mode;
 
     state_stack_advance_progress(bodyB);
-    if ((bodyB->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (bodyB->flags.motion.done)
     {
         /* hero A */
         if (ACTOR_ACTIVE(&heroA->body))
@@ -1116,10 +1116,10 @@ void hero_b_active_link_to_partner(struct Actor *body)
 
     partner = body->owner;
     state_stack_advance_progress(heroB);
-    if ((heroB->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (heroB->flags.motion.done)
     {
-        heroB->cc.bits.low = 0;
-        heroB->scale = 0x100;
+        heroB->statusArg.bits.value = 0;
+        heroB->statusExtra = 0x100;
         resolve_contact_action(heroB, partner, 0, 0, 0x08018105);
         heroB->count++;
         body->state = hero_b_sprite_step_18_70e8;
@@ -1136,10 +1136,10 @@ void hero_b_active_link_to_partner_alt(struct Actor *body)
 
     partner = body->owner;
     state_stack_advance_progress(hero);
-    if ((hero->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (hero->flags.motion.done)
     {
-        hero->cc.bits.low = 0;
-        hero->scale = 0x100;
+        hero->statusArg.bits.value = 0;
+        hero->statusExtra = 0x100;
         resolve_contact_action(hero, partner, 0, 0, 0x08018005);
         hero->count++;
         body->state = hero_b_sprite_step_15_6d00;

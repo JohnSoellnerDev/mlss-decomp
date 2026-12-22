@@ -122,9 +122,9 @@ void spawn_phase_child(struct Actor *obj)
             }
             child->state = approach_then_place_a;
             obj->child = child;
-            child->flags78.bits.kind = 1;
-            child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-            child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+            child->flags78.bits.shadow = 1;
+            child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+            child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -162,9 +162,9 @@ void spawn_phase_child(struct Actor *obj)
             child->state = approach_then_place_b;
             child->child = obj->child;
             obj->child = child;
-            child->flags78.bits.kind = 1;
-            child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-            child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+            child->flags78.bits.shadow = 1;
+            child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+            child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -407,7 +407,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
         break;
     }
 
-    child->flags78.bits.kind = 1;
+    child->flags78.bits.shadow = 1;
     child->child = obj->child;
     obj->child = child;
     copy_flags77_bits(obj, child);
@@ -943,8 +943,8 @@ void pose_action5_prep_then_effect(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = 4;
-        obj->flags77.bits.unk77_6 = 0;
-        obj->flags77.bits.unk77_5 = 0;
+        obj->flags77.bits.hitOnce = 0;
+        obj->flags77.bits.skipHurt = 0;
         obj->handler68 = on_arrive;
         obj_list_push_default(obj);
         obj->handlers[2] = lookup_part_b_then_prep;

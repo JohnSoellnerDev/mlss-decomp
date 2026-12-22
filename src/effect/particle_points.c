@@ -276,7 +276,7 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
             obj_spawn(obj->part, *(u16 *)&obj->paramA8, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
                       obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
         obj->child = itemSprite;
-        itemSprite->flags.bits.bit0 = 1;
+        itemSprite->flags.bits.noShadow = 1;
         itemSprite->owner = obj->owner;
         itemSprite->drawGroup = 0xFF;
         sprite_set_action(itemSprite, 0, 0, 0);
@@ -386,7 +386,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
     itemObj->posZ = itemObj->baseZ;
-    itemObj->flags78.bits.kind = 1;
+    itemObj->flags78.bits.shadow = 1;
     itemObj->owner = obj->owner;
     itemObj->motionSpeed = obj->motionSpeed;
     if (itemObj->mode.bits.side == SIDE_HERO || itemObj->mode.bits.side == SIDE_ENEMY)
@@ -634,7 +634,7 @@ void obj_state_spawn_child(struct Actor *obj)
             item = obj_spawn(data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
                              obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX, 1); /* bit 6: flipped */
             obj->child = item;
-            item->flags78.bits.kind = 0;
+            item->flags78.bits.shadow = 0;
             copy_flags77_bits(obj, item);
             item->state = obj_begin_jump_to_data;
             item->handler68 = on_arrive;
@@ -1468,17 +1468,17 @@ void fx_script_step(struct FxSpawnList *fx)
             break;
         case FX_OP_TIMED_SPRITE:
             /* only one at a time: gWorld[0xC] bit 1 is cleared by FX_OP_DISPLAY_FINISH */
-            if (!gWorld->flagsC.bits.bit1)
+            if (!gWorld->flagsC.bits.dimmed)
             {
                 draw_sprite_small(4, args[0], (s16)args[1]);
                 ((struct TaskNode *)task_create_list_40(count_down_then_stop))->timer = args[2];
-                gWorld->flagsC.bits.bit1 = 1;
+                gWorld->flagsC.bits.dimmed = 1;
             }
             args += 3;
             break;
         case FX_OP_DISPLAY_FINISH:
             display_finish(1, -1);
-            gWorld->flagsC.bits.bit1 = 0;
+            gWorld->flagsC.bits.dimmed = 0;
             break;
         case FX_OP_SPECIAL_MODE_ENTER:
             enter_special_mode(args[0]);
@@ -1658,7 +1658,7 @@ void fx_tick_move_records(struct FxMove *fx)
         {
             do
             {
-                if (child->flags.bits.bit3)
+                if (child->flags.bits.attached)
                 {
                     move_record_by_table(child, offsetTrack, sizeTrack);
                 }
@@ -2277,7 +2277,7 @@ void enter_special_mode(u32 mode)
         *(u32 *)0x06007FE0 = 0xEEEEEEEE;
         gBgPalette14Color14Shadow = irisMode;
         sys->bgPalDirty |= 0x4000;
-        gWorld->flags0B.bits.bit5 = 0;
+        gWorld->flags0B.bits.lineBuffer = 0;
     }
 }
 
@@ -2323,7 +2323,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
     if (gWorld->saved260 != 0)
     {
         offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
-        out = gWorkBuf->lines.windows[gWorld->flags0B.bits.bit5];
+        out = gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
         radiusSq = radius * radius;
         for (row = 0; row < 160; row++)
         {
@@ -2533,8 +2533,8 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
 
     if (gWorld->saved260 == 0)
         return;
-    gWorld->flags0B.bits.bit5 ^= 1;
-    rows = (u8 *)gWorkBuf->lines.windows[gWorld->flags0B.bits.bit5];
+    gWorld->flags0B.bits.lineBuffer ^= 1;
+    rows = (u8 *)gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
     pts = gWorkBuf->points;
     n = gWorld->count270;
     ((void (*)(s32, u8 *, u32))gMemRoutines)(-1, rows, 0x280);
@@ -3336,12 +3336,12 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
     ((vu16 *)dma)[5] &= 0xC5FF;
     ((vu16 *)dma)[5] &= 0x7FFF;
     ((vu16 *)dma)[5];
-    dma[0] = (u32)gWorkBuf->lines.windows[gWorld->flags0B.bits.bit5];
+    dma[0] = (u32)gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
     win0 = (vu32 *)0x04000040;
     dma[1] = (u32)win0;
     dma[2] = 0xA6600001;
     dma[2];
-    *win0 = *gWorkBuf->lines.windows[gWorld->flags0B.bits.bit5];
+    *win0 = *gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
 }
 
 /* Each frame, a stream object writes its record's entry offsets from its stream values. Once the record's
@@ -4175,7 +4175,7 @@ struct TaskNode *zoom_spin_start(s32 n)
         *slot = *(void **)&sys->irqCallback;
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
-    gWorld->flags0B.bits.bit5 = 0;
+    gWorld->flags0B.bits.lineBuffer = 0;
     task = task_create_list_4c(zoom_spin_task, NULL);
     task->x = (n > 0) ? 0 : 0x4000;
     task->y = n;
@@ -4199,12 +4199,12 @@ void copy_scroll_and_start_dma(void)
     if (((struct WorldRef *)gWorld)->unk260 != NULL)
         ((void (*)(void))gWorld->saved260)();
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    copy(gWorkBuf->lines.scroll[gWorld->flags0B.bits.bit5], (u8 *)REG_ADDR_BG0HOFS, SCROLL_LINE_SIZE);
+    copy(gWorkBuf->lines.scroll[gWorld->flags0B.bits.lineBuffer], (u8 *)REG_ADDR_BG0HOFS, SCROLL_LINE_SIZE);
     dma0 = (u8 *)REG_ADDR_DMA0SAD;
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & DMA_STOP_MASK;
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & ~DMA_ENABLE;
     *(vu16 *)(dma0 + 0xA);
-    *(vu32 *)dma0 = (u32)gWorkBuf->lines.scroll[gWorld->flags0B.bits.bit5];
+    *(vu32 *)dma0 = (u32)gWorkBuf->lines.scroll[gWorld->flags0B.bits.lineBuffer];
     *(vu32 *)(dma0 + 4) = REG_ADDR_BG0HOFS;
     *(vu32 *)(dma0 + 8) = ((DMA_ENABLE | DMA_START_HBLANK | DMA_32BIT | DMA_REPEAT | DMA_DEST_RELOAD) << 16) |
                           (SCROLL_LINE_SIZE / 4);
@@ -4270,7 +4270,7 @@ void zoom_spin_task(struct TaskNode *task)
     u16 mode;
     u16 *mat;
 
-    gWorld->flags0B.bits.bit5 ^= 1;
+    gWorld->flags0B.bits.lineBuffer ^= 1;
     flags = task->index;
     flags2 = task->index >> 4;
     speed = task->y;
@@ -4287,7 +4287,7 @@ void zoom_spin_task(struct TaskNode *task)
     top = ((0x100 - cosv - sinv) * 0x50) / 0x100;
     rows = ((cosv + 0x100 - sinv) * 0x50) / 0x100;
     step = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, cosv) - 0x100;
-    dst = (u32 *)gWorkBuf->lines.scroll[gWorld->flags0B.bits.bit5];
+    dst = (u32 *)gWorkBuf->lines.scroll[gWorld->flags0B.bits.lineBuffer];
     h0 = gBg0HOfsShadow;
     h1 = gBg1HOfsShadow;
     h2 = gBg2HOfsShadow;

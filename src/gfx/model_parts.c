@@ -164,7 +164,7 @@ s32 find_frame_entry(struct Actor *obj, s32 index)
     s32 anim;
     s16 id;
 
-    if (obj->mode.bits.bit6)
+    if (obj->mode.bits.noContact)
         return -1;
     if (obj->part == NULL)
         return -1;

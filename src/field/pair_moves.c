@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/bit1_bits.h"
 #include "struct/bit6_bits.h"
-#include "struct/bit4_bits.h"
 #include "struct/hit_entry.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"

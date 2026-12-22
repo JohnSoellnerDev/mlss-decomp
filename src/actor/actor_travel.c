@@ -92,7 +92,7 @@ void spawn_child_4059(struct Actor *obj)
                          1, 1);
         obj->child = shot;
         shot->drawGroup = 0xFF;
-        shot->flags78.bits.kind = 1;
+        shot->flags78.bits.shadow = 1;
         shot->param9C = obj->param9C;
         shot->paramA0 = obj->paramA0;
         shot->paramA4 = obj->paramA4;
@@ -132,7 +132,7 @@ void spawn_child_4059_b(struct Actor *obj)
                           obj->posZ / 0x100 + 0x32, 1, 1);
         obj->child = child;
         child->drawGroup = 0xFF;
-        child->flags78.bits.kind = 1;
+        child->flags78.bits.shadow = 1;
         child->param9C = obj->param9C;
         child->paramA0 = obj->paramA0;
         child->paramA4 = obj->paramA4;
@@ -201,8 +201,8 @@ static inline struct AffineSet *oam_affine_group_of(struct Actor *obj)
 // A spawned part takes over bits 5 and 6 of the template flags.
 static inline void copy_template_flags(struct Actor *part, struct ActorPart *data)
 {
-    part->flags77.bits.unk77_6 = data->body.flags77.bits.unk77_6;
-    part->flags77.bits.unk77_5 = data->body.flags77.bits.unk77_5;
+    part->flags77.bits.hitOnce = data->body.flags77.bits.hitOnce;
+    part->flags77.bits.skipHurt = data->body.flags77.bits.skipHurt;
 }
 
 // How far (in pixels) a jumping part lands past its owner, by its mode.
@@ -256,7 +256,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
         obj->child = shot;
 
         shot->drawGroup = 0xFF;
-        shot->flags78.bits.kind = 1;
+        shot->flags78.bits.shadow = 1;
         shot->param9C = obj->param9C;
         shot->paramA0 = obj->paramA0;
         shot->paramA4 = obj->paramA4;
@@ -305,7 +305,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
         obj->child = shot;
 
         shot->drawGroup = 0xFF;
-        shot->flags78.bits.kind = 1;
+        shot->flags78.bits.shadow = 1;
         shot->param9C = obj->param9C;
         shot->paramA0 = obj->paramA0;
         shot->paramA4 = obj->paramA4;
@@ -354,7 +354,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
         obj->child = shot;
 
         shot->drawGroup = 0xFF;
-        shot->flags78.bits.kind = 1;
+        shot->flags78.bits.shadow = 1;
         shot->param9C = obj->param9C;
         shot->paramA0 = obj->paramA0;
         shot->paramA4 = obj->paramA4;
@@ -404,7 +404,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
         obj->child = shot;
 
         shot->drawGroup = 0xFF;
-        shot->flags78.bits.kind = 1;
+        shot->flags78.bits.shadow = 1;
         shot->param9C = obj->param9C;
         shot->paramA0 = obj->paramA0;
         shot->paramA4 = obj->paramA4;
@@ -422,8 +422,8 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
 
         shot->attack = obj->attack;
         obj_list_push_arg(shot, NULL);
-        shot->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-        shot->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+        shot->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+        shot->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
         shot->state = place_effect_and_remove;
     }
 }
@@ -556,7 +556,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
                              (obj->posZ / 0x100) + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = traveler;
         traveler->u.dx = 0;
-        traveler->flags.bits.bit0 = 1;
+        traveler->flags.bits.noShadow = 1;
         traveler->targetX = traveler->baseX;
         traveler->targetY = traveler->baseY;
         traveler->targetZ = traveler->baseZ;
@@ -615,7 +615,7 @@ void travel_then_spawn_home(struct Actor *obj)
                             data->body.targetZ / 0x100, 0, 1);
         sprite_set_action(spawned, 1, 0, 0);
         spawned->drawGroup = 0xFF;
-        spawned->flags.bits.bit0 = 1;
+        spawned->flags.bits.noShadow = 1;
         spawned->mode.bits.side = SIDE_OUT;
         spawned->owner = template->owner;
         spawned->attack = template->attack;
@@ -691,7 +691,7 @@ void wait_then_spawn_walker(struct Actor *obj)
                            (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->oam.bytes[1] << 25) >> 31, 1);
         obj->child = walker;
         walker->u.dx = 0;
-        walker->flags.bits.bit0 = 1;
+        walker->flags.bits.noShadow = 1;
         walker->targetX = walker->baseX;
         walker->targetY = walker->baseY;
         walker->targetZ = walker->baseZ;
@@ -766,7 +766,7 @@ void walk_then_spawn_home(struct Actor *obj)
     spawned->sprite->flags.bits.mode = 0;
     spawned->drawGroup = 0xFF;
     spawned->owner = template->owner;
-    spawned->flags.bits.bit0 = 1;
+    spawned->flags.bits.noShadow = 1;
     spawned->attack = template->attack;
     obj_list_push_arg(spawned, NULL);
     copy_template_flags(spawned, data);
@@ -932,7 +932,7 @@ void spawn_part_by_mode(struct Actor *obj)
         part = obj_spawn(obj->part, 0x405D, x, y, obj->posZ / 0x100, 1, 1);
         obj->child = part;
         part->drawGroup = 0xFF;
-        part->flags78.bits.kind = 1;
+        part->flags78.bits.shadow = 1;
         part->param9C = obj->param9C;
         part->paramA0 = obj->paramA0;
         part->paramA4 = obj->paramA4;
@@ -1236,14 +1236,14 @@ s32 part_step_arm_timed_motion_art2_v12(struct Actor *obj)
 }
 
 /* Each frame, while the owner is not flagged 0x80 and stands at height 0, the part is linked to its
- * owner. Its timer then counts down; when it runs out, the data's unkB4 is cleared if its unk38 is 0,
+ * owner. Its timer then counts down; when it runs out, the data's attacker is cleared if its baseX is 0,
  * song 0x5E stops, and the part is released. */
 void wait_then_remove_part(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
     s32 v;
 
-    if (!owner->mode.bits.bit7 && owner->posZ == 0)
+    if (!owner->mode.bits.hurt && owner->posZ == 0)
         partner_link_update(obj, owner, 0xFF);
     if (obj->timer-- <= 0)
     {
@@ -1459,7 +1459,7 @@ void arm_wait_by_mode(struct Actor *obj, u32 defaultTimer)
     obj->savedState = set_action_by_mode;
 }
 
-/* For the object in slot 0: stops song 0x5E, clears the data record's unkB4 and moves on to
+/* For the object in slot 0: stops song 0x5E, clears the data record's attacker and moves on to
  * state_advance_pos_by_vel. Other slots do nothing. */
 void clear_record_b4(struct Actor *obj)
 {
@@ -1600,7 +1600,7 @@ void wait_release_child(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
 
-    if (!owner->mode.bits.bit7 && owner->posZ == 0)
+    if (!owner->mode.bits.hurt && owner->posZ == 0)
         partner_link_update(obj, owner, 0xFF);
     if (obj->timer-- <= 0)
     {

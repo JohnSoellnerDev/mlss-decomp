@@ -5,7 +5,6 @@
 #include "struct/bit1_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/room.h"
-#include "struct/bit4_bits.h"
 #include "struct/bit0_bits.h"
 #include "structs.h"
 #include "field/obj_child_forward.h"

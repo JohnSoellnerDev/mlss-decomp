@@ -66,7 +66,7 @@ u32 actor_init_linked(struct Actor *body)
     struct Actor *partner;
     const struct Attack *attack;
 
-    gWorld->flagsC.bits.bit4 = 1;
+    gWorld->flagsC.bits.showButtons = 1;
     body->paramA8 = 0;
     partner = body->owner;
     attack = body->attack;
@@ -77,8 +77,8 @@ u32 actor_init_linked(struct Actor *body)
     body->owner = partner;
     body->attack = attack;
     obj_list_push_default(body);
-    body->flags77.bits.unk77_5 = 0;
-    body->flags77.bits.unk77_6 = 0;
+    body->flags77.bits.skipHurt = 0;
+    body->flags77.bits.hitOnce = 0;
     body->handlers[0] = partner_link_hook;
     body->handlers[1] = contact_check;
     body->handlers[2] = contact_check;
@@ -192,16 +192,16 @@ void partner_move_a(struct Actor *body)
     if (screenY + body->boxMaxX <= 0 || screenY + body->boxMinX > 0xEF)
     {
         body->state = NULL;
-        gWorld->flagsC.bits.bit4 = 0;
+        gWorld->flagsC.bits.showButtons = 0;
         return;
     }
     if (search_frame_pairs(body, partner) == 0)
     {
         return;
     }
-    savedC8 = body->unkC8;
+    savedC8 = body->hitStatus;
     sprite_objects_obj_show_at(body, partner, (body->paramA8 << 1) + 6);
-    body->unkC8 = savedC8;
+    body->hitStatus = savedC8;
     effect_spawn_at(0x1D00, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     if ((s16)body->vy == 0)
     {
@@ -254,7 +254,7 @@ void move_until_offscreen(struct Actor *body)
     if (screenY + body->boxMaxX <= 0 || screenY + body->boxMinX > 0xEF)
     {
         body->state = NULL;
-        gWorld->flagsC.bits.bit4 = 0;
+        gWorld->flagsC.bits.showButtons = 0;
     }
 }
 
@@ -442,7 +442,7 @@ void move_progress_check(struct Actor *body)
     s32 action;
 
     state_stack_advance_progress(body);
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         item = gWorld->curEntry;
         if (item->type == 3)
@@ -489,7 +489,7 @@ void pair_choose_partner(struct Actor *body)
         for (; spawned < 2; spawned++)
         {
             child = obj_spawn_linked(body, 0x4188 + gWorld->curEntry->kind, NULL);
-            child->flags78.bits.kind = 1;
+            child->flags78.bits.shadow = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
             child->baseY = child->posY;
@@ -603,7 +603,7 @@ void partner_chase_pair_step(struct Actor *body)
     s32 height;
 
     state_stack_advance_progress(body);
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         order = 0;
         child = body->child;
@@ -681,7 +681,7 @@ void partner_step_wait(struct Actor *body)
     hero_a = &(*world)->slots[6]->body;
     target = body->owner;
     step_motion(body);
-    if (body->flags.byte & ACTOR_MOTION_DONE)
+    if (body->flags.motion.done)
     {
         switch ((*world)->curEntry->kind)
         {
@@ -1043,7 +1043,7 @@ void menu_cursor_follow(struct Actor *body)
     data->homeZ = homeH;
     data->flags110.bits.hadTurn = savedBit7;
 
-    gWorld->figMode2C0.bits.mode = 0;
+    gWorld->ko.bits.state = KO_NONE;
     set_slot_value(0x2B, -1);
     sprite_set_action(body, 5, -1, 0);
     body->sprite->flags.bits.mode = 1;
@@ -1071,7 +1071,7 @@ void pair_partner_swap(struct Actor *body)
         for (count = 0; count < 2; count++)
         {
             child = obj_spawn_linked(body, 0, NULL);
-            child->flags78.bits.kind = 1;
+            child->flags78.bits.shadow = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
             child->baseY = child->posY;
@@ -1174,7 +1174,7 @@ void pair_children_end(struct Actor *obj)
     struct Actor *child;
 
     state_stack_advance_progress(obj);
-    if (obj->flags.byte & ACTOR_MOTION_DONE)
+    if (obj->flags.motion.done)
     {
         struct Actor *last = obj->child;
 
@@ -1250,7 +1250,7 @@ window_done:
             obj->sprite->flags.bits.mode = 1;
         }
     }
-    if (obj->flags.byte & ACTOR_MOTION_DONE)
+    if (obj->flags.motion.done)
     {
         struct Actor *dataBody;
 
@@ -1299,7 +1299,7 @@ void spawn_marker_child(struct Actor *obj)
     }
     marker = obj_spawn_linked(obj, 0, NULL);
     sprite_set_action(marker, 1, 0x208D, 0);
-    marker->flags78.bits.kind = 1;
+    marker->flags78.bits.shadow = 1;
     obj->state = pair_partner_swap;
 }
 

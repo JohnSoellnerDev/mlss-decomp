@@ -32,8 +32,8 @@
 /* The child takes over bits 5 and 6 of the flag byte at +0x7F of its part. */
 static inline void copy_part_flags(struct Actor *child, struct ActorPart *part)
 {
-    child->flags77.bits.unk77_6 = part->body.flags77.bits.unk77_6;
-    child->flags77.bits.unk77_5 = part->body.flags77.bits.unk77_5;
+    child->flags77.bits.hitOnce = part->body.flags77.bits.hitOnce;
+    child->flags77.bits.skipHurt = part->body.flags77.bits.skipHurt;
 }
 
 /* When the actor's pose has flag 8, starts its chain: plays action 0xC, spawns the chain-link child
@@ -54,7 +54,7 @@ void obj_begin_chain(struct Actor *obj)
                           obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->u.dx = 0;
-        child->flags.bits.bit0 = 1;
+        child->flags.bits.noShadow = 1;
         child->targetX = child->baseX;
         child->targetY = child->baseY;
         child->targetZ = child->baseZ;
@@ -226,7 +226,7 @@ void chain_link_step(struct Actor *obj)
                       part->body.targetZ / 0x100, 0, 1);
     sprite_set_action(child, 1, 0, 0);
     child->drawGroup = 0xFF;
-    child->flags.bits.bit0 = 1;
+    child->flags.bits.noShadow = 1;
     child->mode.bits.side = SIDE_OUT;
     child->owner = partObj->owner;
     child->attack = partObj->attack;
@@ -280,7 +280,7 @@ static inline void set_rebuild_flag(struct Actor *obj)
    reaches zero the object's part timer is cleared if the part has no child, and the object is released. */
 void obj_chain_cull(struct Actor *obj)
 {
-    if ((!obj->owner->mode.bits.bit7) && obj->owner->posZ == 0)
+    if ((!obj->owner->mode.bits.hurt) && obj->owner->posZ == 0)
     {
         partner_link_update(obj, obj->owner, 0xFF);
     }

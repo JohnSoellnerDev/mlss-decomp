@@ -163,7 +163,7 @@ void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
     link->posZ = link->baseZ;
     link->drawDepth = obj->drawDepth - 1;
     link->state = NULL;
-    link->flags78.bits.kind = 3;
+    link->flags78.bits.shadow = 3;
     chainObj = obj_spawn(obj->part, 0x4033, obj->baseX / 0x100 - 8, obj->baseY / 0x100 - 4,
                          obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
     sprite_set_action(chainObj, 1, 0, 0);
@@ -226,7 +226,7 @@ void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
     link->posZ = link->baseZ;
     link->drawDepth = obj->drawDepth - 1;
     link->state = NULL;
-    link->flags78.bits.kind = 3;
+    link->flags78.bits.shadow = 3;
     chainObj = obj_spawn(obj->part, 0x4033, obj->baseX / 0x100 + 8, obj->baseY / 0x100 + 4,
                          obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
     sprite_set_action(chainObj, 1, 0, 0);
@@ -500,7 +500,7 @@ u32 obj_claim_partner(struct Actor *obj, struct Actor *partner)
     partner->owner = obj;
     partner->state = obj_place_target_b;
     obj->part->enemyState = 1;
-    if ((gWorld->flagsC.byte & 0x80) != 0)
+    if (gWorld->flagsC.bits.carrying)
     {
         entry = gWorld->fig[partner->part->id + 2];
         entry->body.drawDepth = partner->drawDepth + 1;
@@ -922,7 +922,7 @@ void screen_helpers_obj_release_when_idle(struct Actor *obj)
  * set, it clears the callback and the scene's mode113 flag so the menu can go on. */
 void obj_clear_when_unflagged(struct Actor *obj)
 {
-    if ((obj->mode.byte & 0x38) == 0)
+    if (!obj->mode.bits.hold)
     {
         obj->state = NULL;
         obj->owner->part->enemyState = 0;

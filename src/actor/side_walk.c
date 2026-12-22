@@ -85,7 +85,7 @@ void actor_spawn_effect_set_cmd(struct Actor *obj)
                 effectId = 0x16BC;
             }
             gEffectFollower = effect_from_table_obj(obj, effectId);
-            obj->flags77.bits.unk77_6 = 1;
+            obj->flags77.bits.hitOnce = 1;
             obj->handlers[0] = actor_set_speed_link;
             obj->handlers[1] = actor_link_contact_partner;
             obj->sprite->animSpeed = obj->paramA0;
@@ -128,9 +128,9 @@ void actor_spawn_lift_child(struct Actor *obj)
             shot = obj_spawn(obj->part, SPRITE_WAVE_SHOT, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
                              obj->baseZ / 256 + 11, obj->sprite->oam.bits.flipX, 1);
             obj->child = shot;
-            shot->flags78.bits.kind = 2;
-            shot->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-            shot->flags77.bits.unk77_5 = 0;
+            shot->flags78.bits.shadow = 2;
+            shot->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+            shot->flags77.bits.skipHurt = 0;
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
             shot->owner = obj->owner;
@@ -555,8 +555,8 @@ void obj_timer_exit_left(struct Actor *obj)
             sprite_set_action(obj, 5, 0, 0);
             set_slot_value(0xD2, -1);
             obj->handler68 = on_arrive;
-            obj->flags77.bits.unk77_6 = 0;
-            obj->flags77.bits.unk77_5 = 0;
+            obj->flags77.bits.hitOnce = 0;
+            obj->flags77.bits.skipHurt = 0;
             obj_list_push_default(obj);
             obj->handlers[0] = obj_lookup_part_to_drift;
             if (obj->u.dx != 0)
@@ -940,8 +940,8 @@ void obj_timer_action5_setup(struct Actor *obj)
             set_slot_value(0xD2, -1); /* plays sound 0xD2 */
             sprite_set_action(obj, 5, 0, 0);
             obj->handler68 = on_arrive;
-            obj->flags77.bits.unk77_6 = 0;
-            obj->flags77.bits.unk77_5 = 0;
+            obj->flags77.bits.hitOnce = 0;
+            obj->flags77.bits.skipHurt = 0;
             obj_list_push_default(obj);
             obj->handlers[0] = obj_lookup_part_pick_state;
             obj->state = obj_start_motion_timer;
@@ -1259,7 +1259,7 @@ void obj_pose_release_partner(struct Actor *obj)
         register u32 action asm("r2");
 
         obj_detach_active(obj->child->sprite);
-        obj->child->flags.bits.bit3 = 0;
+        obj->child->flags.bits.attached = 0;
         if (obj->paramA0 == 0)
         {
             if (obj->param9C == 0)
@@ -1279,9 +1279,9 @@ void obj_pose_release_partner(struct Actor *obj)
         obj->posZ += 0x3000;
         obj->dh = 0;
         obj->targetZ = 0x300; /* upward speed, slowed by 0x33 a frame */
-        obj->u.dx = obj->flags78.byte >> 5; /* obj_aim_at_owner puts it back */
-        obj->flags.bits.bit0 = 0;
-        obj->flags78.bits.kind = 3;
+        obj->u.dx = obj->flags78.bits.shadow; /* obj_aim_at_owner puts it back */
+        obj->flags.bits.noShadow = 0;
+        obj->flags78.bits.shadow = 3;
         obj_list_push_default(obj);
         obj->handlers[0] = obj_owner_callback_step;
         obj->handlers[2] = obj_lookup_slot_step;
@@ -1356,7 +1356,7 @@ void obj_aim_at_owner(struct Actor *obj)
     dirField = &obj->flags78.byte;
     facing <<= 5;
     *dirField = (*dirField & 0x1F) | facing;
-    obj->flags.bits.bit0 = 0;
+    obj->flags.bits.noShadow = 0;
     obj_list_remove(obj);
     obj->targetZ = obj->param9C;
     obj->targetX = obj->owner->part->homeX;
@@ -1431,7 +1431,7 @@ void obj_arc_land(struct Actor *obj)
             obj->child->posX = 0x12C00;
             obj->child->posY = obj->posY;
             obj->child->posZ = obj->posZ;
-            obj->child->flags.bits.bit3 = 1;
+            obj->child->flags.bits.attached = 1;
             obj->drawGroup = obj->owner->drawGroup;
             obj->child->drawGroup = obj->owner->drawGroup;
             obj->drawDepth = obj->owner->drawDepth;
@@ -1606,10 +1606,10 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         obj->child = companion;
         companion->drawGroup = obj->drawGroup;
         companion->drawDepth = obj->drawDepth;
-        companion->flags.bits.bit0 = 1;
+        companion->flags.bits.noShadow = 1;
         companion->state = obj_finish_if_active;
-        companion->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
-        companion->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
+        companion->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
+        companion->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
         companion->handler68 = on_arrive;
         companion->attack = obj->attack;
         companion->owner = obj->owner;
@@ -1904,8 +1904,8 @@ void obj_spawn_child_4115(struct Actor *obj)
     struct Actor *child;
 
     child = obj_spawn_linked(obj, 0x4115, NULL);
-    child->flags.bits.bit0 = 1;
-    child->flags.bits.bit3 = 1;
+    child->flags.bits.noShadow = 1;
+    child->flags.bits.attached = 1;
     child->drawDepth = obj->drawDepth + 1;
     sprite_set_action(obj, 0, 0, 0);
     obj->state = NULL;
@@ -1918,8 +1918,8 @@ void obj_spawn_child_4113(struct Actor *obj)
     struct Actor *child;
 
     child = obj_spawn_linked(obj, 0x4113, NULL);
-    child->flags.bits.bit0 = 1;
-    child->flags.bits.bit3 = 1;
+    child->flags.bits.noShadow = 1;
+    child->flags.bits.attached = 1;
     child->drawDepth = obj->drawDepth + 1;
     sprite_set_action(obj, 0, 0, 0);
     obj->state = NULL;

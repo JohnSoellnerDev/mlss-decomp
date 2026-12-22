@@ -265,7 +265,7 @@ void hero_b_step_window_4008(struct Actor *owner)
 
     if (step_reached(b_body, lead_far))
     {
-        if (gWorld->flagsC.bits.bit3)
+        if (gWorld->flagsC.bits.slowPress)
             body_speed_30(a_body, b_body, partner);
         else
             body_speed_100(a_body, b_body, partner);
@@ -283,7 +283,7 @@ void hero_b_step_window_4008(struct Actor *owner)
         else if (kind == 0x40)
             set_body_part(a_body, 0xFF000000, 0x18, 0, 0);
 
-        if (gWorld->mode.bits.hi2 != 0 && (gSys.keys[1].pressed & 1) != 0)
+        if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & 1) != 0)
         {
             body_set_pose(7, a_body, 0x2E, 0);
             obj_free_parts(b_body);
@@ -383,7 +383,7 @@ after_zero:
     if (step_reached(b_body, end))
         set_cur_flags_both(0x40000000);
 
-    if ((b_body->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (b_body->flags.motion.done)
     {
         set_slot_value(0xAF, -1);
         if (ACTOR_ACTIVE(b_body))
@@ -425,7 +425,7 @@ void hero_b_step_scaled(struct Actor *body)
             set_slot_value(0x7C, -1);
         body_a->sprite->scaleY = DIV(bZ << 8, aTop);
     }
-    if ((body_b->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (body_b->flags.motion.done)
     {
         if (ACTOR_ACTIVE(body_b))
         {
@@ -542,14 +542,14 @@ void hero_b_partner_height_4c48(struct Actor *body)
             if (timerMode > TIMING_MISSED)
             {
                 actionCode = 0x040A1189;
-                bodyB->cc.bits.low = 0;
-                bodyB->scale = 0x100;
+                bodyB->statusArg.bits.value = 0;
+                bodyB->statusExtra = 0x100;
             }
             else
             {
                 actionCode = 0x040A1089;
-                bodyB->cc.bits.low = 0;
-                bodyB->scale = 0x100;
+                bodyB->statusArg.bits.value = 0;
+                bodyB->statusExtra = 0x100;
             }
             linkResult = resolve_contact_action(bodyB, partner, 0, 0, actionCode);
             bodyB->count++;
@@ -614,7 +614,7 @@ done:
         }
     }
 
-    if ((bodyB->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (bodyB->flags.motion.done)
     {
         struct ActorPart *data;
 
@@ -700,7 +700,7 @@ void hero_b_step_scaled_flags(struct Actor *body)
         set_cur_flags_both(0x40000000);
     if (step_reached(body_b, limit_b))
         set_cur_flags_both(0x40000000);
-    if ((body_b->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (body_b->flags.motion.done)
     {
         effect_spawn_at(0x2F7D, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
         body->state = hero_b_go_to_partner_height_2;
@@ -934,14 +934,14 @@ void hero_b_step_done_6274(struct Actor *body)
             if (tmode > TIMING_MISSED)
             {
                 cb = 0x040A1389;
-                b->cc.bits.low = 0;
+                b->statusArg.bits.value = 0;
             }
             else
             {
                 cb = 0x040A1289;
-                b->cc.bits.low = 0;
+                b->statusArg.bits.value = 0;
             }
-            b->scale = 0x100;
+            b->statusExtra = 0x100;
             link = resolve_contact_action(b, partner, 0, 0, cb);
             b->count++;
             if (!(cb & 0x10000) && link == 1)
@@ -958,7 +958,7 @@ void hero_b_step_done_6274(struct Actor *body)
         }
     }
 
-    if ((b->flags.byte & ACTOR_MOTION_DONE) == 0)
+    if (!b->flags.motion.done)
         return;
 
     HERO_RETURN_HOME(a, 0x300);
@@ -1023,7 +1023,7 @@ void hero_pair_anim_set(struct Actor *body)
     struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
 
     step_motion_scaled(body_a);
-    if ((body_a->flags.byte & ACTOR_MOTION_DONE) != 0)
+    if (body_a->flags.motion.done)
     {
         set_slot_value(0xAE, -1);
         if (ACTOR_ACTIVE(body_a))
@@ -1131,7 +1131,7 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
         set_cur_flags_both(0x40000000);
     if (step_reached(b, end))
         set_cur_flags_both(0x40000000);
-    gWorld->flagsC.bits.bit6 = 1;
+    gWorld->flagsC.bits.bothReturn = 1;
 
     rate = b->motionStart;
     lead10 = -(((rate << 2) + rate) << 1) + 0x4000;
@@ -1161,14 +1161,14 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
             if (tmode > TIMING_MISSED)
             {
                 cb = 0x040A1589;
-                b->cc.bits.low = 0;
-                b->scale = 0x100;
+                b->statusArg.bits.value = 0;
+                b->statusExtra = 0x100;
             }
             else
             {
                 cb = 0x040A1489;
-                b->cc.bits.low = 0;
-                b->scale = 0x100;
+                b->statusArg.bits.value = 0;
+                b->statusExtra = 0x100;
             }
             link = resolve_contact_action(b, partner, 0, 0, cb);
             b->count++;
@@ -1186,8 +1186,8 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
         }
     }
 
-    gWorld->flagsC.bits.bit6 = 0;
-    if ((b->flags.byte & ACTOR_MOTION_DONE) != 0)
+    gWorld->flagsC.bits.bothReturn = 0;
+    if (b->flags.motion.done)
         body->state = (void (*)(struct Actor *))hero_pair_settle;
 }
 
