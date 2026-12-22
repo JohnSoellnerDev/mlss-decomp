@@ -546,6 +546,133 @@ union ActorWork
         s32 outcome; /* 1: he is gone, 2: he has gone back */
     } helperWatch;
 
+    /* the beam of a Pillar */
+    struct
+    {
+        s32 speed; /* 1/2 pixel per frame */
+    } beamShot;
+
+    /* the dark holes of Cackletta; effectTimer is hers */
+    struct
+    {
+        s32 unused[3];
+        struct Sprite *back; /* the half behind the hero who has fallen in */
+    } hole;
+
+    struct
+    {
+        s32 unused[3];
+        s32 effectTimer;
+    } holes;
+
+    /* what a Spiky Snifit throws: an item (bits 0-6), or a spiked ball if it is negative */
+    struct
+    {
+        s32 item;
+    } thrown;
+
+    /* Fawful's sweeping laser; blocks is his, hits and rise belong to a block, angle to the beam */
+    struct
+    {
+        s32 hits;
+        s32 unused[2];
+        s32 blocks; /* that have not come down yet; then effectTimer */
+    } laserSweep;
+
+    struct
+    {
+        s32 unused[3];
+        s32 rise; /* added to its height every frame */
+    } laserBlock;
+
+    struct
+    {
+        s32 unused[3];
+        s32 angle; /* 8.8, 256 for a full turn */
+    } sweepLaser;
+
+    /* Dry Bones throwing its head */
+    struct
+    {
+        s32 speed;
+        s32 delay;
+        s32 distance; /* from the heroes, in pixels */
+    } toss;
+
+    /* a Koopaling's fireball */
+    struct
+    {
+        s32 height; /* pixels */
+        s32 speed;  /* pixels per frame */
+        s32 arcHeight;
+        s32 effectTimer;
+    } wand;
+
+    /* Popple as Rookie throws him */
+    struct
+    {
+        s32 phase; /* 1 he has hit, 2 he was knocked away or missed */
+        s32 frames;
+        s32 dx;
+        s32 curve; /* negative */
+    } popple;
+
+    /* the attacker of an egg, and the egg itself */
+    struct
+    {
+        s32 delay;
+        s32 unused;
+        s32 slot; /* the enemy slot for the Sharpea in the egg, -1 none is free */
+        s32 done; /* set in the thrower when the egg is gone */
+    } egg;
+
+    /* Trunkle rolling */
+    struct
+    {
+        s32 rotation;
+    } tumble;
+
+    /* how often a Super Fly still hops on the spot */
+    struct
+    {
+        s32 unused[3];
+        s32 left;
+    } hops;
+
+    struct
+    {
+        s32 unused[3];
+        s32 noSecondHit; /* never set */
+    } sworm;
+
+    /* the two attacks of a Pestnut, in pixels and pixels per frame */
+    struct
+    {
+        s32 speed;
+        s32 aimTime;
+    } pestnutRoll;
+
+    struct
+    {
+        s32 unused;
+        s32 fromX; /* where it comes back, seen from the hero */
+        s32 speed;
+    } pestnutSneak;
+
+    /* Rookie's hammer and his fire */
+    struct
+    {
+        s32 gravity;
+        s32 unused[2];
+        s32 copies; /* how many more fly behind it */
+    } hammer;
+
+    struct
+    {
+        s32 unused[3];
+        s32 puffWait; /* frames until the next puff */
+    } fire;
+
     /* a Malibut's bubble */
     struct
     {
@@ -596,8 +723,10 @@ struct Actor
     {
         /* next object on the world's active list (gWorld->objs, contact_list_add_enemy) */
         struct Actor *activeNext;
-        /* hero bodies: the sprite they carry; companion children: their pose record */
+        /* hero bodies: the sprite they carry */
         struct Sprite *heroNode;
+        /* Cackletta's holes: where they fly */
+        const struct HoleSpot *holeSpot;
         /* pool objects (actor_spawn): the first OAM node draw_nodes_step fills for it */
         struct OamNode *oamStart;
     } link;

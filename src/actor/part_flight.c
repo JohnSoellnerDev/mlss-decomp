@@ -471,9 +471,9 @@ void part_track(struct Actor *obj)
     s32 screen[3];
     s32 spanX = obj->work.line.x - obj->targetX;
     s32 spanY = obj->work.line.y - obj->targetY;
-    register s16 *speed asm("r4") = &obj->u.dx;
 
-    obj->posX -= *speed;
+    DAMP(obj->u.dx, 0x100);
+    obj->posX -= obj->u.dx;
     obj->posY = (obj->posX - obj->work.line.x) * spanY / spanX + obj->work.line.y;
     get_screen_pos(obj, screen);
     if (screen[0] < -0x20)

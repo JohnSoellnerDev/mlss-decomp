@@ -62,7 +62,7 @@ void thunder_bros_line_up(struct Actor *self)
         path_set_speed(luigi, 0x200);
     }
     HERO_REST(luigi);
-    self->state = hero_b_end_a;
+    self->state = thunder_bros_luigi_back;
 }
 
 void thunder_bros_wait_mario(struct Actor *self)

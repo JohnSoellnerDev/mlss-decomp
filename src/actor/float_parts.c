@@ -1,5 +1,5 @@
-/* Floating parts: five linked parts above a body with their pair animations and falls, and the
- * hero helper attachments. */
+/* Attacks of Mecha-Blooper (launches the parts it is made of as Bullet Bills), Clumph (hits the ground, which
+ * sends out a half ring of dust) and Jojora (freezes the heroes). */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -35,42 +35,26 @@ static inline void body_push_part(struct Actor *body)
 
 extern const s8 gChildChainOffsetTable[];
 
-/* Spawns the five linked parts of this actor (object types 0x40EA-0x40EE, in order), each with
- * flags bits 0 and 3 set and an index 1 to 5 below the actor's own. */
-void spawn_five_children(struct Actor *body)
+/* Adds one of the five parts, which are drawn one behind the other. */
+#define ADD_PART(body, set, order)             \
+    part = actor_spawn_child(body, set, NULL); \
+    part->flags.bits.noShadow = 1;             \
+    part->flags.bits.attached = 1;             \
+    part->drawDepth = (body)->drawDepth - (order);
+
+void mecha_blooper_add_parts(struct Actor *body)
 {
     struct Actor *part;
 
-    part = actor_spawn_child(body, 0x40EA, NULL);
-    part->flags.bits.noShadow = 1;
-    part->flags.bits.attached = 1;
-    part->drawDepth = body->drawDepth - 1;
-    part = actor_spawn_child(body, 0x40EB, NULL);
-    part->flags.bits.noShadow = 1;
-    part->flags.bits.attached = 1;
-    part->drawDepth = body->drawDepth - 2;
-    part = actor_spawn_child(body, 0x40EC, NULL);
-    part->flags.bits.noShadow = 1;
-    part->flags.bits.attached = 1;
-    part->drawDepth = body->drawDepth - 3;
-    part = actor_spawn_child(body, 0x40ED, NULL);
-    part->flags.bits.noShadow = 1;
-    part->flags.bits.attached = 1;
-    part->drawDepth = body->drawDepth - 4;
-    part = actor_spawn_child(body, 0x40EE, NULL);
-    part->flags.bits.noShadow = 1;
-    part->flags.bits.attached = 1;
-    part->drawDepth = body->drawDepth - 5;
+    ADD_PART(body, 0x40EA, 1);
+    ADD_PART(body, 0x40EB, 2);
+    ADD_PART(body, 0x40EC, 3);
+    ADD_PART(body, 0x40ED, 4);
+    ADD_PART(body, 0x40EE, 5);
 }
 
-/*
- * Starts a chain of children hanging off a body: once the body's sprite is flagged, it either starts its
- * own start pose (no child) or walks down the child list to the first child with no child of its own (or
- * whose child is idle), nudges that child's position by the chain offset table, spawns the effect there,
- * gives it the body's partner and timing values, and hands it the place_beside_partner state. The body then
- * waits for the sprite to go idle.
- */
-void start_child_chain(struct Actor *body)
+/* Takes the last part that is still in place. */
+void mecha_blooper_launch_part(struct Actor *body)
 {
     struct Actor *child;
     const s8 *table;
@@ -88,7 +72,7 @@ void start_child_chain(struct Actor *body)
     {
         if (body->child == NULL)
         {
-            body->state = enter_start_pose_4;
+            body->state = mecha_blooper_rebuild_start;
         }
         else
         {
@@ -127,9 +111,9 @@ void start_child_chain(struct Actor *body)
                     child->flags.bits.noShadow = 0;
                     child->showFlags.bits.shadow = 2;
                     child->savedState = NULL;
-                    child->state = place_beside_partner;
+                    child->state = bullet_bill_rise;
                     child->motionSpeed = 0x100;
-                    body->state = clear_state_if_sprite_active;
+                    body->state = mecha_blooper_launch_end;
                     return;
                 }
                 cursor += 3;
@@ -140,18 +124,14 @@ void start_child_chain(struct Actor *body)
     }
 }
 
-/* State after place_beside_partner: runs the body's motion, dropping effect 0xE89 at its position every 7
- * frames (link counts them). Once the motion is done it joins the object list with bullet_bill_hit_by_jump /
- * bullet_bill_hit_by_hammer as handlers and vspeed 0xFE00; if its data has an effect it then moves on to the world
- * focus's x (same row and height) at speed 0x100. Goes on to draw_while_group_busy. */
-void float_above_focus(struct Actor *body)
+void bullet_bill_get_ready(struct Actor *body)
 {
     s32 toFocus;
 
     path_step(body);
-    if (body->work.vars[3]++ > 5)
+    if (body->work.wand.effectTimer++ > 5)
     {
-        body->work.vars[3] = 0;
+        body->work.wand.effectTimer = 0;
         effect_spawn_at(0xE89, POS_PX(body), body);
     }
     if (body->flags.motion.done)
@@ -162,26 +142,23 @@ void float_above_focus(struct Actor *body)
         body->u.dx = 0xFE00;
         if (body->part->hp != 0)
         {
-            /* positions are 24.8 fixed point */
             toFocus = (battle_map_camera_x(world_focus(gWorld))) - body->baseX / 0x100;
             path_set_end(body, body->baseX / 0x100 + toFocus, body->baseY / 0x100, body->baseZ / 0x100, -1);
             path_set_accel(body, 0x100, 0xC);
         }
-        body->state = draw_while_group_busy;
+        body->state = bullet_bill_launched;
     }
 }
 
-/* Runs a member of an effect group. Each step moves it and drops effect 0xE89 at its position every
-   7 frames. Once its flags bit 5 is set it stays until every other member of the group has gone idle
-   (state 0), then resets the group's sprite to action 0 and releases this body. */
-void draw_while_group_busy(struct Actor *body)
+/* The last one ends the attack. */
+void bullet_bill_launched(struct Actor *body)
 {
     struct Actor *member;
 
     path_accel_step(body);
-    if (body->work.vars[3]++ > 5)
+    if (body->work.wand.effectTimer++ > 5)
     {
-        body->work.vars[3] = 0;
+        body->work.wand.effectTimer = 0;
         effect_spawn_at(0xE89, POS_PX(body), body);
     }
     if (body->flags.motion.done)
@@ -204,28 +181,23 @@ void draw_while_group_busy(struct Actor *body)
     }
 }
 
-/* Enters the start_pose_4 state. Nothing else happens here: start_pose_4 does the work on its first run. */
-void enter_start_pose_4(struct Actor *body)
+void mecha_blooper_rebuild_start(struct Actor *body)
 {
-    body->state = start_pose_4;
+    body->state = mecha_blooper_grow_parts;
 }
 
-/* Waits for the body's child to be gone. While a child is still out, returns 0 and the body keeps
- * waiting. Once it is gone, moves the body to enter_start_pose_4 and returns 1. */
-u32 check_child_gone(struct Actor *body)
+/* Only when all parts are gone. */
+u32 mecha_blooper_rebuild(struct Actor *body)
 {
     if (body->child != NULL)
     {
         return 0;
     }
-    body->state = enter_start_pose_4;
+    body->state = mecha_blooper_rebuild_start;
     return 1;
 }
 
-/* If the body's data has its effect flag set, places the body beside its partner (48 to the right of
- * the partner's x, the same y) and starts it moving at speed 0x200. Then clears link and hands the
- * body over to float_above_focus. */
-void place_beside_partner(struct Actor *body)
+void bullet_bill_rise(struct Actor *body)
 {
     struct Actor *partner = body->target;
 
@@ -234,12 +206,11 @@ void place_beside_partner(struct Actor *body)
         path_set_end(body, partner->baseX / 0x100 + 0x48, partner->baseY / 0x100, 0x14, -1);
         path_set_speed(body, 0x200);
     }
-    body->work.vars[3] = 0;
-    body->state = float_above_focus;
+    body->work.wand.effectTimer = 0;
+    body->state = bullet_bill_get_ready;
 }
 
-/* Drops the body's state once its sprite's animation has ended, so the next step can take over. */
-void clear_state_if_sprite_active(struct Actor *body)
+void mecha_blooper_launch_end(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -247,64 +218,53 @@ void clear_state_if_sprite_active(struct Actor *body)
     }
 }
 
-/* Enter step: switches the body to start_pose_2, which sets sprite action 2 on the next frame. Returns 1
- * (step done). */
-u32 enter_start_pose_2(struct Actor *body)
+/* The arguments go to the Bullet Bill. */
+u32 mecha_blooper_launch(struct Actor *body)
 {
-    body->state = start_pose_2;
+    body->state = mecha_blooper_launch_start;
     return 1;
 }
 
-/* Part step: resets the body's savedState and its motionSpeed (0x100 = one step a frame), then starts
- * place_beside_partner. Returns 1. */
-u32 enter_place_beside_partner(struct Actor *body)
+u32 bullet_bill_launch(struct Actor *body)
 {
     body->savedState = NULL;
-    body->state = place_beside_partner;
+    body->state = bullet_bill_rise;
     body->motionSpeed = 0x100;
     return 1;
 }
 
-/* Sets the body's state handler to stop_after_index_bump, which runs on later frames. */
-void enter_stop_after_index_bump(struct Actor *body)
+void mecha_blooper_init(struct Actor *body)
 {
-    body->handler54 = stop_after_index_bump;
+    body->handler54 = mecha_blooper_set_up;
 }
 
-/* Starts pose 4 of the body: spawns its five child parts, plays sprite action 4 (argument -1 for no value), sets
-   sprite mode 1, applies the pose to the parts, clears slot 0x122 to -1, and waits in anim_stop_if_sprite_active. */
-void start_pose_4(struct Actor *body)
+void mecha_blooper_grow_parts(struct Actor *body)
 {
-    spawn_five_children(body);
+    mecha_blooper_add_parts(body);
     sprite_set_action(body, 4, -1, 0);
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     sprite_copy_pose_to_ring(body);
     play_sound(0x122, -1);
-    body->state = anim_stop_if_sprite_active;
+    body->state = mecha_blooper_rebuild_end;
 }
 
-/* Starts pose 2 of the body: plays sprite action 2 (argument -1 for no value), sets sprite mode 1,
-   and hands over to start_child_chain. */
-void start_pose_2(struct Actor *body)
+void mecha_blooper_launch_start(struct Actor *body)
 {
     sprite_set_action(body, 2, -1, 0);
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    body->state = start_child_chain;
+    body->state = mecha_blooper_launch_part;
 }
 
-/* Moves body->index on by 5, spawns the five child parts that spawn_five_children numbers below it, then
- * plays sprite action 0 and clears the state so the body stops here. */
-void stop_after_index_bump(struct Actor *body)
+void mecha_blooper_set_up(struct Actor *body)
 {
     body->drawDepth += 5;
-    spawn_five_children(body);
+    mecha_blooper_add_parts(body);
     sprite_set_action(body, 0, 0, 0);
     body->state = NULL;
 }
 
-void anim_stop_if_sprite_active(struct Actor *body)
+void mecha_blooper_rebuild_end(struct Actor *body)
 {
-    /* Waits for the sprite's animation to end; then stops the action and clears the state. */
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0, 0, 0);
@@ -312,11 +272,7 @@ void anim_stop_if_sprite_active(struct Actor *body)
     }
 }
 
-/* Once the sprite's animation has ended: plays sounds 0x8B and 0x8C, switches to action 7, spawns effect
- * 0x1E47 at the target, and spawns a child (art 0x410C) just left of it that is pushed onto the body's child
- * list, gets its own sprite node, the body's partner and five parts, and starts falling
- * (orbit_parts_falling). The body itself goes on to pose_update_b. */
-void float_parts_spawn_part_child(struct Actor *body)
+void clumph_quake_hit(struct Actor *body)
 {
     s32 i;
     struct Actor *child;
@@ -331,7 +287,7 @@ void float_parts_spawn_part_child(struct Actor *body)
                             body->baseZ / 0x100, 1, 1);
         child->child = body->child;
         body->child = child;
-        child->flags.bits.noShadow = 1; /* child->flags */
+        child->flags.bits.noShadow = 1;
         child->work.circle.radius = 0;
         child->node = draw_node_take();
         child->node->sprite = child->sprite;
@@ -342,101 +298,79 @@ void float_parts_spawn_part_child(struct Actor *body)
         child->u.dx = 0x14;
         for (i = 0; i < 5; i++)
             body_push_part(child);
-        child->state = orbit_parts_falling;
-        body->state = pose_update_b;
+        child->state = quake_dust_spread;
+        body->state = clumph_quake_end;
     }
 }
-
-typedef void (*BodyFunc)(struct Actor *body);
 
 /* The button of the hero the data belongs to. */
 #define HERO_BUTTON(data) (((data)->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON)
 
-/* Float parts falling: the parts sit on a ring around the body's base, the ring's radius being the body's height,
- * which falls under gravity. Parts that reach the ground are released from the list; a part on screen keeps the
- * body alive, and when the heroes' link is due at this height the partner (or its candidate) is linked to it. */
-void orbit_parts_falling(struct Actor *body)
-{
-    struct SpriteNode *part;
-    struct SpriteNode *prev;
-    struct Actor *partner;
-    struct Actor *cand;
-    struct ActorPart *cand_data;
-    s32 on_screen;
-    s32 part_index;
-    s32 height_px;
-    s32 angle;
-    s32 dx;
-    s32 dy;
-    s32 dist;
-    s32 x;
-    s32 y;
+/* Hurts a hero the ring just passes: within 8 pixels of its radius and less than 8 pixels up. */
+#define QUAKE_HURT(body, hero, radius)                                          \
+    dx = ((hero)->baseX - (body)->targetX) / 0x100;                             \
+    dy = ((hero)->baseY - (body)->targetY) / 0x100;                             \
+    dist = SQRT(dx * dx + dy * (dy * 4));                                       \
+    if (dist - 8 < (radius) && (radius) < dist + 8 && (hero)->baseZ <= 0x7FF && \
+        ((hero)->mode.bits.side == SIDE_HERO && !(hero)->mode.bits.hurt))       \
+        partner_link_update(body, hero, 0xFF);
 
-    body->u.dx += 0x23;
-    body->work.circle.radius += body->u.dx;
-    height_px = body->work.circle.radius / 0x100;
-    part = ACTOR_NODE(body);
-    prev = part;
-    on_screen = 0;
-    part_index = 0;
-    while (part != NULL)
-    {
-        angle = DIV((part_index * 3) << 5, 6) + 0x50;
-        x = body->targetX + height_px * (gCosineTable[angle & 0xFF] / 0x40);
-        y = body->targetY + (height_px * (gSineTable[angle & 0xFF] / 0x40)) / 2;
-        if (((battle_map_camera_x(gWorld->battleMap) << 8) - 0x1000) < x &&
-            ((battle_map_camera_x(gWorld->battleMap) << 8) + 0x10000) > x &&
-            (battle_map_camera_y(gWorld->battleMap) << 8) < y &&
-            ((battle_map_camera_y(gWorld->battleMap) << 8) + 0xC000) > y)
-        {
-            on_screen |= 1;
-        }
-        part->x = x;
-        part->y = y;
-        if (y > 0x9600)
-        {
-            part->flags.bits.hidden = 1;
-        }
-        // Landed on the floor: cut the list here and release the rest of the parts.
-        if (part->y <= 0x4000)
-        {
-            prev->next = NULL;
-            while (part != NULL)
-            {
-                part = sprite_node_release(part);
-            }
-            break;
-        }
-        part_index++;
-        prev = part;
-        part = part->next;
-    }
-    partner = body->target;
-    dx = (partner->baseX - body->targetX) / 0x100;
-    dy = (partner->baseY - body->targetY) / 0x100;
-    dist = SQRT(dx * dx + dy * (dy * 4));
-    if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
-        (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
-    {
-        partner_link_update(body, partner, 0xFF);
-    }
-    cand_data = other_active_hero(partner->part);
-    if (cand_data != NULL)
-    {
-        cand = &cand_data->body;
-        dx = (cand->baseX - body->targetX) / 0x100;
-        dy = (cand->baseY - body->targetY) / 0x100;
-        dist = SQRT(dx * dx + dy * (dy * 4));
-        if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
-            (cand->mode.bits.side == SIDE_HERO && !cand->mode.bits.hurt))
-        {
-            partner_link_update(body, cand, 0xFF);
-        }
-    }
-    if (on_screen == 0)
-    {
+/* Moves the clouds of a quake, which form a half ring of the given number, and ends it when none is on the screen. */
+#define QUAKE_SPREAD(body, accel, count)                                            \
+    struct SpriteNode *node;                                                        \
+    struct SpriteNode *prev;                                                        \
+    struct Actor *hero;                                                             \
+    struct ActorPart *other;                                                        \
+    s32 visible;                                                                    \
+    s32 i;                                                                          \
+    s32 radius;                                                                     \
+    s32 dx;                                                                         \
+    s32 dy;                                                                         \
+    s32 dist;                                                                       \
+    (body)->u.dx += (accel);                                                        \
+    (body)->work.circle.radius += (body)->u.dx;                                     \
+    radius = (body)->work.circle.radius / 0x100;                                    \
+    node = ACTOR_NODE(body);                                                        \
+    prev = node;                                                                    \
+    visible = 0;                                                                    \
+    for (i = 0; node != NULL; i++, prev = node, node = node->next)                  \
+    {                                                                               \
+        s32 angle = DIV((i * 3) << 5, count) + 0x50;                                \
+        s32 x = (body)->targetX + (gCosineTable[angle & 0xFF] / 0x40) * radius;     \
+        s32 y = (body)->targetY + ((gSineTable[angle & 0xFF] / 0x40) * radius) / 2; \
+        if ((battle_map_camera_x(gWorld->battleMap) << 8) - 0x1000 < x &&           \
+            (battle_map_camera_x(gWorld->battleMap) << 8) + 0x10000 > x &&          \
+            battle_map_camera_y(gWorld->battleMap) << 8 < y &&                      \
+            (battle_map_camera_y(gWorld->battleMap) << 8) + 0xC000 > y)             \
+            visible |= 1;                                                           \
+        node->x = x;                                                                \
+        node->y = y;                                                                \
+        if (y > 0x9600)                                                             \
+            node->flags.bits.hidden = 1;                                            \
+        if (node->y <= 0x4000)                                                      \
+        {                                                                           \
+            prev->next = NULL;                                                      \
+            while (node != NULL)                                                    \
+                node = sprite_node_release(node);                                   \
+            break;                                                                  \
+        }                                                                           \
+    }                                                                               \
+    hero = (body)->target;                                                          \
+    QUAKE_HURT(body, hero, radius);                                                 \
+    other = other_active_hero(hero->part);                                          \
+    if (other != NULL)                                                              \
+    {                                                                               \
+        hero = &other->body;                                                        \
+        QUAKE_HURT(body, hero, radius);                                             \
+    }                                                                               \
+    if (visible == 0)                                                               \
         actor_release(body);
-    }
+
+/* Six clouds on a half ring that grows faster and faster. It hurts a hero whose distance is within 8 pixels of
+ * the radius unless they are 8 pixels up. */
+void quake_dust_spread(struct Actor *body)
+{
+    QUAKE_SPREAD(body, 0x23, 6);
 }
 
 static inline void push_node_part(struct Actor *child)
@@ -448,12 +382,7 @@ static inline void push_node_part(struct Actor *child)
     child->nodes = node;
 }
 
-/* Once the current animation is done: queues sounds 0x8B and 0x8C, plays action 7, spawns effect
-   0x1E47 at the body's target point and an orbit object (0x403D) 21 px left of it, put at the head
-   of the body's child chain. The orbit draws its own sprite plus a trail of 3 sprite nodes, circles
-   slowly (vspeed 2) around where it was spawned (orbit_parts_gentle) and shares the body's attack and
-   partner. The body then waits for the end of its animation (pose_update_a). */
-void spawn_small_child(struct Actor *body)
+void clumph_slow_quake_hit(struct Actor *body)
 {
     s32 i;
     struct Actor *orbit;
@@ -479,97 +408,18 @@ void spawn_small_child(struct Actor *body)
         orbit->u.dx = 2;
         for (i = 0; i < 3; i++)
             push_node_part(orbit);
-        orbit->state = orbit_parts_gentle;
-        body->state = pose_update_a;
+        orbit->state = slow_quake_dust_spread;
+        body->state = clumph_slow_quake_end;
     }
 }
 
-/* Swings the body's parts around its base at a height that rises each frame, drops parts that
-   fall below the screen's top limit, links the body with its partner (or a candidate) when they
-   meet, and releases the body once no part is on the focus screen. */
-void orbit_parts_gentle(struct Actor *body)
+/* The same with four clouds. */
+void slow_quake_dust_spread(struct Actor *body)
 {
-    struct SpriteNode *node;
-    struct SpriteNode *prev;
-    struct Actor *partner;
-    struct Actor *cand;
-    struct ActorPart *candData;
-    s32 on_screen;
-    s32 part_index;
-    s32 height_px;
-    s32 angle;
-    s32 dx;
-    s32 dy;
-    s32 dist;
-    s32 x;
-    s32 y;
-
-    body->u.dx += 5;
-    body->work.circle.radius += body->u.dx;
-    height_px = body->work.circle.radius / 0x100;
-    node = ACTOR_NODE(body);
-    prev = node;
-    on_screen = 0;
-    part_index = 0;
-    for (; node != NULL; part_index++, prev = node, node = node->next)
-    {
-        angle = DIV((part_index * 3) << 5, 4) + 0x50;
-        x = body->targetX + (gCosineTable[angle & 0xFF] / 0x40) * height_px;
-        y = body->targetY + ((gSineTable[angle & 0xFF] / 0x40) * height_px) / 2;
-        if (((battle_map_camera_x(gWorld->battleMap) << 8) - 0x1000) < x &&
-            ((battle_map_camera_x(gWorld->battleMap) << 8) + 0x10000) > x &&
-            (battle_map_camera_y(gWorld->battleMap) << 8) < y &&
-            ((battle_map_camera_y(gWorld->battleMap) << 8) + 0xC000) > y)
-        {
-            on_screen |= 1;
-        }
-        node->x = x;
-        node->y = y;
-        if (y > 0x9600)
-        {
-            node->flags.bits.hidden = 1;
-        }
-        if (node->y <= 0x4000)
-        {
-            prev->next = NULL;
-            while (node != NULL)
-            {
-                node = sprite_node_release(node);
-            }
-            break;
-        }
-    }
-    partner = body->target;
-    dx = (partner->baseX - body->targetX) / 0x100;
-    dy = (partner->baseY - body->targetY) / 0x100;
-    dist = SQRT(dx * dx + dy * (dy * 4));
-    if (dist - 8 < height_px && height_px < dist + 8 && partner->baseZ <= 0x7FF &&
-        (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
-    {
-        partner_link_update(body, partner, 0xFF);
-    }
-    candData = other_active_hero(partner->part);
-    if (candData != NULL)
-    {
-        cand = &candData->body;
-        dx = (cand->baseX - body->targetX) / 0x100;
-        dy = (cand->baseY - body->targetY) / 0x100;
-        dist = SQRT(dx * dx + dy * (dy * 4));
-        if (dist - 8 < height_px && height_px < dist + 8 && cand->baseZ <= 0x7FF &&
-            (candData->body.mode.bits.side == SIDE_HERO && !candData->body.mode.bits.hurt))
-        {
-            partner_link_update(body, cand, 0xFF);
-        }
-    }
-    if (on_screen == 0)
-    {
-        actor_release(body);
-    }
+    QUAKE_SPREAD(body, 5, 4);
 }
 
-/* Waits for the actor's sprite animation to finish (SPRITE_ANIM_DONE), then hands the body to
- * actor_end_attack. */
-void pose_update_a(struct Actor *body)
+void clumph_slow_quake_end(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -577,16 +427,13 @@ void pose_update_a(struct Actor *body)
     }
 }
 
-/* Step handler: switch the body to start_anim4_fx_a, which starts animation 4
- * and its effect. Returns 1 so the step runs once. */
-s32 enter_start_anim4_fx_a(struct Actor *body)
+s32 clumph_slow_quake(struct Actor *body)
 {
-    body->state = start_anim4_fx_a;
+    body->state = clumph_slow_quake_start;
     return 1;
 }
 
-/* Arrival check for a body: once its sprite's current animation has finished, run actor_end_attack. */
-void pose_update_b(struct Actor *body)
+void clumph_quake_end(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -594,43 +441,34 @@ void pose_update_b(struct Actor *body)
     }
 }
 
-/* Step: switches the body to start_anim4_fx_b (its next state) and returns 1. */
-s32 enter_start_anim4_fx_b(struct Actor *body)
+s32 clumph_quake(struct Actor *body)
 {
-    body->state = start_anim4_fx_b;
+    body->state = clumph_quake_start;
     return 1;
 }
 
-/* Sets the body's sub-state to spawn_child_and_stop, which spawns the child and then stops. */
-void set_sub_state_spawn_child(struct Actor *body)
+void clumph_init(struct Actor *body)
 {
-    body->handler54 = spawn_child_and_stop;
+    body->handler54 = clumph_add_club;
 }
 
-/* Clears sound slot 0xAF, starts action 4, spawns effect 0x1E3D at the body's target
-   position, and moves the body on to start_pair_anims_a. */
-void start_anim4_fx_a(struct Actor *body)
+void clumph_slow_quake_start(struct Actor *body)
 {
     play_sound(0xAF, -1);
     sprite_set_action(body, 4, 0, 0);
     effect_spawn_at(0x1E3D, BASE_PX(body), body);
-    body->state = start_pair_anims_a;
+    body->state = clumph_slow_quake_raise;
 }
 
-/* Plays the anim-4 burst effect at the body's target point (targets are 8.8 fixed point,
- * so /0x100 gives pixels), then hands the body to start_pair_anims_b. The _a variant does the
- * same and hands over to start_pair_anims_a. */
-void start_anim4_fx_b(struct Actor *body)
+void clumph_quake_start(struct Actor *body)
 {
     play_sound(0xAF, -1);
     sprite_set_action(body, 4, 0, 0);
     effect_spawn_at(0x1E3D, BASE_PX(body), body);
-    body->state = start_pair_anims_b;
+    body->state = clumph_quake_raise;
 }
 
-/* Spawns the 0x4109 animation child of body, sets its flags 1 and 8, and marks it with index 0xFF. Then
-   body goes back to action 0 and clears its state. */
-void spawn_child_and_stop(struct Actor *body)
+void clumph_add_club(struct Actor *body)
 {
     struct Actor *child = actor_spawn_child(body, 0x4109, NULL);
 
@@ -641,9 +479,7 @@ void spawn_child_and_stop(struct Actor *body)
     body->state = NULL;
 }
 
-/* Starts the pair's animations once the body's animation has ended: animation 0x410A on the body and 0x410B
- * on its child, both with their mode bits cleared, then waits 50 frames before pair_wait_then_spawn_small. */
-void start_pair_anims_a(struct Actor *body)
+void clumph_slow_quake_raise(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -652,14 +488,11 @@ void start_pair_anims_a(struct Actor *body)
         body->sprite->flags.bits.mode = ANIM_LOOP;
         body->child->sprite->flags.bits.mode = ANIM_LOOP;
         body->timer = 0x32;
-        body->state = pair_wait_then_spawn_small;
+        body->state = clumph_slow_quake_wait;
     }
 }
 
-/* Once the body's animation has ended, starts the pair's animations (0x410A on the body, 0x410B on its
- * child), clears the mode bits of both sprites and moves on to pair_wait_then_spawn_part with no wait.
- * start_pair_anims_a does the same with a 0x32-frame wait before spawning the small child. */
-void start_pair_anims_b(struct Actor *body)
+void clumph_quake_raise(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -668,13 +501,11 @@ void start_pair_anims_b(struct Actor *body)
         body->sprite->flags.bits.mode = ANIM_LOOP;
         body->child->sprite->flags.bits.mode = ANIM_LOOP;
         body->timer = 0;
-        body->state = pair_wait_then_spawn_part;
+        body->state = clumph_quake_wait;
     }
 }
 
-/* Counts body->wait down one frame at a time. When it runs out, starts the 0x4108 animation on the body
- * and 0x4109 on its child, then switches to spawn_small_child. */
-void pair_wait_then_spawn_small(struct Actor *body)
+void clumph_slow_quake_wait(struct Actor *body)
 {
     if (body->timer > 0)
     {
@@ -684,13 +515,11 @@ void pair_wait_then_spawn_small(struct Actor *body)
     {
         sprite_set_action(body, 0, 0x4108, 0);
         sprite_set_action(body->child, 6, 0x4109, 0);
-        body->state = spawn_small_child;
+        body->state = clumph_slow_quake_hit;
     }
 }
 
-/* Counts body->wait down one frame at a time. When it runs out, sets the body and its child's
-   sprite actions and switches to float_parts_spawn_part_child. */
-void pair_wait_then_spawn_part(struct Actor *body)
+void clumph_quake_wait(struct Actor *body)
 {
     if (body->timer > 0)
     {
@@ -700,14 +529,11 @@ void pair_wait_then_spawn_part(struct Actor *body)
     {
         sprite_set_action(body, 0, 0x4108, 0);
         sprite_set_action(body->child, 6, 0x4109, 0);
-        body->state = float_parts_spawn_part_child;
+        body->state = clumph_quake_hit;
     }
 }
 
-/* Plays action 8 and starts a move to 0x38 px right of the partner, at the y of the hero
- * standing on the field (halfway between both when both are), then plays slot 0x99 and
- * goes on to step_then_effect. */
-void place_by_heroes(struct Actor *body)
+void jojora_breath_walk(struct Actor *body)
 {
     struct Actor *heroA;
     struct Actor *heroB;
@@ -726,19 +552,15 @@ void place_by_heroes(struct Actor *body)
     }
     else
     {
-        /* the midpoint, in pixels */
         y = (heroA->baseY + heroB->baseY) / 0x200;
     }
     path_set_end(body, body->target->baseX / 0x100 + 0x38, y, 0, 0x100);
     path_set_speed(body, 0x180);
     play_sound(0x99, -1);
-    body->state = step_then_effect;
+    body->state = jojora_breath_inhale;
 }
 
-/* Counts down body->wait. When it runs out, every hero on the field gets a linked
- * helper child (0x208E) that slides in and settles; then it waits 0x82 frames and
- * hands over to hero_pair_link. A special-sprite exit (kind 9) is reset first. */
-void hero_helper_spawn(struct Actor *body)
+void jojora_breath_blow(struct Actor *body)
 {
     struct Actor *hero;
     struct Actor *child;
@@ -759,20 +581,16 @@ void hero_helper_spawn(struct Actor *body)
                 child->flags.bits.noShadow = 1;
                 child->drawDepth = hero->drawDepth - 1;
                 child->sprite->scaleY = 2;
-                child->state = slide_and_settle;
+                child->state = ice_block_grow;
             }
         }
         body->timer = 0x82;
-        body->state = hero_pair_link;
+        body->state = jojora_breath_end;
     }
 }
 
-/*
- * Waits until the timer runs out, or until every on-field hero's attachment (spawned by
- * hero_helper_spawn) has finished growing, then removes those attachments with a burst
- * effect. A fully grown one (scale 0x100) also links to its hero via partner_link_update.
- */
-void hero_pair_link(struct Actor *body)
+/* Hurts every hero whose ice has reached its full height. */
+void jojora_breath_end(struct Actor *body)
 {
     struct Actor *heroA;
     struct Actor *heroB;
@@ -784,7 +602,6 @@ void hero_pair_link(struct Actor *body)
     {
         heroA = &gWorld->slots[SLOT_MARIO]->body;
         heroB = &gWorld->slots[SLOT_LUIGI]->body;
-        /* keep waiting while an attachment is still growing */
         if (heroA->mode.bits.side == SIDE_HERO && heroA->child->state != NULL)
         {
             return;
@@ -823,13 +640,8 @@ void hero_pair_link(struct Actor *body)
     body->state = enemy_go_home_when_there;
 }
 
-/*
- * Attachment grow state: a hero's attachment (spawned by hero_helper_spawn) follows the hero and
- * grows by 4 a frame until full size, then stops. Each press of that hero's button (while
- * status & 0x300 is clear) shrinks it by 0x18 with a puff effect and makes the hero hop;
- * lower_height_then_slide lands the hero and comes back here.
- */
-void slide_and_settle(struct Actor *body)
+/* Each press of the hero's button takes away 24 of the 256 and makes the hero hop. */
+void ice_block_grow(struct Actor *body)
 {
     struct ActorPart *hero;
     u16 scale;
@@ -864,18 +676,14 @@ void slide_and_settle(struct Actor *body)
     }
     effect_spawn_at(0xDF, BASE_PX(body), body);
     path_set_end(body, POS_PX(body), fullScale);
-    /* the hero hops: action 5, lifted by 2 pixels */
     body->part->body.mode.bits.hold = 0;
     sprite_set_action(&body->part->body, 5, 0, 0);
     body->part->body.mode.bits.hold = 1;
     body->part->body.posZ = body->posZ += 0x200;
-    body->state = lower_height_then_slide;
+    body->state = ice_block_land;
 }
 
-/* Drops the body by 0xCC per frame, never below the ground (z 0), and keeps its data's z in step. On
- * landing, the data's mode is cleared, action 0 is started on the sprite at +8 of the data, the mode is
- * set back to 1, and the body moves on to slide_and_settle. */
-void lower_height_then_slide(struct Actor *body)
+void ice_block_land(struct Actor *body)
 {
     s32 height;
     struct ActorPart *data;
@@ -891,14 +699,11 @@ void lower_height_then_slide(struct Actor *body)
         data->body.mode.bits.hold = 0;
         sprite_set_action(&body->part->body, 0, 0, 0);
         body->part->body.mode.bits.hold = 1;
-        body->state = slide_and_settle;
+        body->state = ice_block_grow;
     }
 }
 
-/* A helper that has finished its move to the target: when path_step reports it done, plays action 9,
- * sets the two slot values 0x118 and 0x127 to -1, spawns landing effect 0x1E8A at the target and waits 150
- * frames before hero_helper_spawn takes over. */
-void step_then_effect(struct Actor *body)
+void jojora_breath_inhale(struct Actor *body)
 {
     if (path_step(body) == 0)
     {
@@ -907,13 +712,11 @@ void step_then_effect(struct Actor *body)
         play_sound(0x127, -1);
         effect_spawn_at(0x1E8A, BASE_PX(body), body);
         body->timer = 0x96;
-        body->state = hero_helper_spawn;
+        body->state = jojora_breath_blow;
     }
 }
 
-/* Puts each hero that is standing on the field back into mode 1 (standing), then hands the
- * body over to place_by_heroes. */
-u32 reset_heroes_mode(struct Actor *body)
+u32 jojora_breath(struct Actor *body)
 {
     s32 slot;
 
@@ -924,5 +727,5 @@ u32 reset_heroes_mode(struct Actor *body)
             gWorld->slots[slot]->body.mode.bits.hold = 1;
         }
     }
-    body->state = place_by_heroes;
+    body->state = jojora_breath_walk;
 }

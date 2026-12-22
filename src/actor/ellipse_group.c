@@ -1,5 +1,5 @@
-/* Ellipse group of orbiting bodies: spiral in and out around a centre, the twin part chain and
- * the link effects. */
+/* The two attacks of the final battle in which something circles: two chained balls that Cackletta's soul, or
+ * what is left of her, swings round by a script, and the pair of rings of the Left Arm. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -15,9 +15,11 @@
 #include "battle/partner_contact.h"
 #include "actor/actor_inline.h"
 
+/* These return u8; only with s32 does the code match, which tests the two results of path_step together. */
 extern s32 path_step(struct Actor *body);
 void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
 extern s32 path_advance(struct Actor *body);
+void path_set_frames(struct Actor *body, u32 value);
 extern void path_set_speed(struct Actor *body, u32 speed);
 
 /* Ellipse radii in 1/256 pixel units, and the table index of each orbit slot. */
@@ -29,13 +31,38 @@ extern void path_set_speed(struct Actor *body, u32 speed);
 #define ELLIPSE_OFFSET_X(slot) (((gCosineTable[slot] / 0x40) * ELLIPSE_RADIUS_X) / 0x100)
 #define ELLIPSE_OFFSET_Y(slot) \
     ((((gSineTable[slot] / 0x40) * ELLIPSE_RADIUS_X) / 0x100) * ELLIPSE_RADIUS_Y / 0x100)
-extern s8 gScriptA[];
 
-/* If the body's animation has ended, the body starts action 0x19 and spawns linked parts 0x4032, 0x4031 and
- * 0x4033. The first gets the arrange_group_on_ellipse state, the third gets a chain of eight sprite nodes and
- * the place_chain_nodes state, and one more 0x4033 part is added. Then slot 0xD5 is set to -1 and the body's
- * state is cleared. */
-void build_part_chain(struct Actor *body)
+/* Swings as pairs of speed (its sign is the direction) and, for the chained balls, how high they are; 0 ends a row. */
+extern s8 gChainBallScript[];
+extern s8 gTwinOrbScript[];
+
+/* The main part looks down for a low ball and up for a high one. */
+#define LOOK_AT_BALL(part, ball)                          \
+    if ((ball)->dh < 30)                                  \
+    {                                                     \
+        if ((part)->body.sprite->anim != 0x28)            \
+            sprite_set_action(&(part)->body, 0x28, 0, 0); \
+    }                                                     \
+    else if ((part)->body.sprite->anim != 0x27)           \
+        sprite_set_action(&(part)->body, 0x27, 0, 0);
+
+/* One frame of an orb on its ellipse: the smaller its circle, the bigger its sprite. */
+#define ORB_MOVE(body)                                            \
+    scale = DIV(0x5000 - (body)->targetZ, 0x50 - (body)->dh);     \
+    sprite = (body)->sprite;                                      \
+    scale = (scale < 4) ? 4 : scale;                              \
+    sprite->scaleY = scale;                                       \
+    sprite->scaleX = scale;                                       \
+    (body)->targetX += (body)->targetY;                           \
+    trig = gCosineTable[((body)->targetX / 0x100) & 0xFF] / 0x40; \
+    offsetX = ((body)->targetZ * trig) / 0x100;                   \
+    (body)->posX = 0x2F00 - (offsetX * 0x280) / 0x100;            \
+    trig = gSineTable[((body)->targetX / 0x100) & 0xFF] / 0x40;   \
+    (body)->posY = 0x6C00 - (((body)->targetZ * trig) / 0x100);
+
+/* Two balls, and one more actor for the links of both chains: a list of nine points and its child for the
+ * tenth. */
+void chain_balls_create(struct Actor *body)
 {
     struct Actor *part;
     struct SpriteNode *node;
@@ -48,7 +75,7 @@ void build_part_chain(struct Actor *body)
         part = actor_spawn_child(body, 0x4032, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
-        part->state = arrange_group_on_ellipse;
+        part->state = chain_balls_rise;
         part = actor_spawn_child(part, 0x4031, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
@@ -67,7 +94,7 @@ void build_part_chain(struct Actor *body)
             link = node;
         }
         node->next = NULL;
-        part->state = place_chain_nodes;
+        part->state = chain_links_place;
         part = actor_spawn_child(part, 0x4033, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
@@ -77,9 +104,7 @@ void build_part_chain(struct Actor *body)
     }
 }
 
-/* Puts the body and its child on the two orbit slots of an ellipse around the group's
- * position, starts both moving there, then hands the body to settle_members_then_orbit. */
-void arrange_group_on_ellipse(struct Actor *body)
+void chain_balls_rise(struct Actor *body)
 {
     path_set_end(body, body->part->body.baseX / 0x100 - ELLIPSE_OFFSET_X(ELLIPSE_SLOT_A),
                  body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_A), 0x3C, 0x100);
@@ -87,10 +112,11 @@ void arrange_group_on_ellipse(struct Actor *body)
                  body->part->body.baseY / 0x100 - ELLIPSE_OFFSET_Y(ELLIPSE_SLOT_B), 0x3C, 0x100);
     path_set_speed(body, 0x200);
     path_set_speed(body->child, 0x200);
-    body->state = settle_members_then_orbit;
+    body->state = chain_balls_arrive;
 }
 
-void orbit_parts_step(struct Actor *body)
+/* The angles settle at the start of the swing. */
+void chain_balls_wind_up(struct Actor *body)
 {
     struct Actor *group;
     struct Actor *child;
@@ -112,14 +138,14 @@ void orbit_parts_step(struct Actor *body)
     if ((path_advance(body) << 24) != 0)
         return;
     pos = 0;
-    for (count = body->work.vars[0]; count > 0; count--)
+    for (count = body->work.script.skip; count > 0; count--)
     {
-        while ((byte = gScriptA[pos++]) != 0)
+        while ((byte = gChainBallScript[pos++]) != 0)
             ;
     }
     body->work.script.pos = pos;
     body->targetY = 0;
-    cmd = gScriptA[body->work.script.pos + 1];
+    cmd = gChainBallScript[body->work.script.pos + 1];
     switch (cmd)
     {
     case 1:
@@ -136,7 +162,7 @@ void orbit_parts_step(struct Actor *body)
         break;
     }
     body->dh = modeA;
-    cmd = gScriptA[body->work.script.pos + 1];
+    cmd = gChainBallScript[body->work.script.pos + 1];
     switch (cmd)
     {
     case 1:
@@ -153,13 +179,13 @@ void orbit_parts_step(struct Actor *body)
         break;
     }
     body->child->dh = modeB;
-    body->dy = gScriptA[body->work.script.pos] << 4;
+    body->dy = gChainBallScript[body->work.script.pos] << 4;
     body->work.script.pos += 2;
     if (body->dy < 0)
         body->u.dx = (u8)(body->targetX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
     else
         body->u.dx = (u8)(body->targetX / 0x100) > 0xBF ? 0x1C0 : 0xC0;
-    body->state = orbit_parts_sway;
+    body->state = chain_balls_swing;
 }
 
 static inline struct Actor *sway_group(struct Actor *body)
@@ -167,11 +193,9 @@ static inline struct Actor *sway_group(struct Actor *body)
     return &body->part->body;
 }
 
-/* One frame of a body that sways on its jump arc (landX is its angle, landY its swing speed):
-   moves the swing, plays the swing sound when it crosses the middle, picks the animation of the
-   member that faces the arc, places the body and its child on the group's ellipse, and when the
-   arc ends, starts the next jump from the script (or lands the group). */
-void orbit_parts_sway(struct Actor *body)
+/* A swing goes half or all the way round, and each ball low enough to hit or high enough to miss. The main part
+ * looks up or down as a warning. */
+void chain_balls_swing(struct Actor *body)
 {
     s32 poseA;
     s32 poseB;
@@ -203,46 +227,22 @@ void orbit_parts_sway(struct Actor *body)
     angle = body->targetX;
     if ((u16)(angle - 1) <= 0x57FE && body->dy < 0)
     {
-        if (body->dh < 30)
-        {
-            if (member->body.sprite->anim != 0x28)
-                sprite_set_action(&member->body, 0x28, 0, 0);
-        }
-        else if (member->body.sprite->anim != 0x27)
-            sprite_set_action(&member->body, 0x27, 0, 0);
+        LOOK_AT_BALL(member, body);
     }
 
     if ((u16)(angle - 0x2801) <= 0x57FE && body->dy > 0)
     {
-        if (body->child->dh < 30)
-        {
-            if (member->body.sprite->anim != 0x28)
-                sprite_set_action(&member->body, 0x28, 0, 0);
-        }
-        else if (member->body.sprite->anim != 0x27)
-            sprite_set_action(&member->body, 0x27, 0, 0);
+        LOOK_AT_BALL(member, body->child);
     }
 
     if (angle > 0xA800 && body->dy > 0)
     {
-        if (body->dh < 30)
-        {
-            if (member->body.sprite->anim != 0x28)
-                sprite_set_action(&member->body, 0x28, 0, 0);
-        }
-        else if (member->body.sprite->anim != 0x27)
-            sprite_set_action(&member->body, 0x27, 0, 0);
+        LOOK_AT_BALL(member, body);
     }
 
     if ((u16)(angle + 0x7FFF) <= 0x67FE && body->dy < 0)
     {
-        if (body->child->dh < 30)
-        {
-            if (member->body.sprite->anim != 0x28)
-                sprite_set_action(&member->body, 0x28, 0, 0);
-        }
-        else if (member->body.sprite->anim != 0x27)
-            sprite_set_action(&member->body, 0x27, 0, 0);
+        LOOK_AT_BALL(member, body->child);
     }
 
     body->posX = group->baseX - gCosineTable[(body->targetX / 0x100) & 0xFF] / 0x40 * 160;
@@ -263,7 +263,7 @@ void orbit_parts_sway(struct Actor *body)
     else if (body->targetX < (body->u.dx << 8))
         return;
 
-    body->dy = *(gScriptA + body->work.script.pos) << 4;
+    body->dy = *(gChainBallScript + body->work.script.pos) << 4;
     if (body->dy != 0)
     {
         if (body->dy > 0)
@@ -271,7 +271,7 @@ void orbit_parts_sway(struct Actor *body)
         else
             body->u.dx -= 0x100;
 
-        switch (gScriptA[body->work.script.pos + 1])
+        switch (gChainBallScript[body->work.script.pos + 1])
         {
         case 1:
             poseA = 0;
@@ -287,7 +287,7 @@ void orbit_parts_sway(struct Actor *body)
             break;
         }
         body->dh = poseA;
-        switch (gScriptA[body->work.script.pos + 1])
+        switch (gChainBallScript[body->work.script.pos + 1])
         {
         case 1:
             poseB = 0;
@@ -312,21 +312,16 @@ void orbit_parts_sway(struct Actor *body)
                      0x100);
         path_set_speed(body, 0x400);
         path_set_speed(body->child, 0x400);
-        body->state = land_group_with_effect;
+        body->state = chain_balls_draw_in;
     }
 }
 
-/* Moves the body and its child to their landing spot; once both have arrived, releases the body
-   and its chain of three children, and the object that owns them (data + 8) plays action 0x18
-   with its sprite mode cleared, spawns effect 0x2AB7 where it stands and waits in
-   end_anim_when_active_b. */
-void land_group_with_effect(struct Actor *body)
+void chain_balls_draw_in(struct Actor *body)
 {
     s32 bodyMoving = path_step(body);
     s32 childMoving = path_step(body->child);
     s32 negBody;
 
-    /* both path_step calls returned 0 (arrived) */
     negBody = -(u8)bodyMoving;
     if ((-(u8)childMoving | negBody) >= 0)
     {
@@ -334,21 +329,16 @@ void land_group_with_effect(struct Actor *body)
         actor_release(body->child->child);
         actor_release(body->child);
         actor_release(body);
-        /* from here on `body` is the group's owner */
         body = &body->part->body;
         sprite_set_action(body, 0x18, 0, 0);
-        /* SpriteModeBits.mode = 0 */
         body->sprite->flags.bits.mode = ANIM_LOOP;
         effect_spawn_at(0x2AB7, POS_PX(body), body);
-        body->state = end_anim_when_active_b;
+        body->state = chain_balls_end;
     }
 }
 
-extern u8 gEllipseStepScript[];
-
-void path_set_frames(struct Actor *body, u32 value);
-
-void place_chain_nodes(struct Actor *body)
+/* Five links to each ball. They start 36 pixels from the owner. */
+void chain_links_place(struct Actor *body)
 {
     struct SpriteNode *node;
     struct Actor *owner;
@@ -417,10 +407,8 @@ void place_chain_nodes(struct Actor *body)
     } while (--i >= 0);
 }
 
-/* Twin-part chain: once the sprite's animation has ended, spawns two parts that orbit a centre at (0x2F00,
- * 0x6C00) on opposite sides of a 0x5000 radius, and a trail body whose 20 sprite nodes are laid along the two
- * parts (nodes 0-9 follow partA, 10-19 partB), then waits for the end anim. */
-void build_twin_part_chain(struct Actor *body)
+/* Two orbs opposite each other and a trail of ten sprites behind each. */
+void twin_orbs_create(struct Actor *body)
 {
     struct Actor *partA;
     struct Actor *partB;
@@ -433,7 +421,7 @@ void build_twin_part_chain(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         PLAY_ONCE(body, 0x21);
-        play_sound(0x118, -1); /* plays sound 0x118 */
+        play_sound(0x118, -1);
 
         partA = actor_spawn_child(body, 0x4034, NULL);
         partA->flags.bits.noShadow = 1;
@@ -447,9 +435,8 @@ void build_twin_part_chain(struct Actor *body)
         sprite = partA->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
-        partA->state = start_script_step;
+        partA->state = twin_orbs_start;
 
-        /* partB sits half a turn (0x80 of 0x100) from partA */
         partB = actor_spawn_child(partA, 0x4034, NULL);
         partB->flags.bits.noShadow = 1;
         partB->posX =
@@ -461,9 +448,8 @@ void build_twin_part_chain(struct Actor *body)
         sprite = partB->sprite;
         sprite->scaleY = 4;
         sprite->scaleX = 4;
-        partB->state = place_members_on_orbit;
+        partB->state = twin_orbs_follow;
 
-        /* the trail's node list: 20 nodes, each placed on the part it follows */
         trail = actor_spawn_child(partB, 0x4034, NULL);
         trail->flags.bits.noShadow = 1;
         sprite = trail->sprite;
@@ -475,7 +461,6 @@ void build_twin_part_chain(struct Actor *body)
         trail->node->chain = ACTOR_NODE(trail);
         for (i = 1; i < 20; i++)
         {
-            /* flag every node whose index is not a multiple of 10 (% through the IWRAM routine) */
             if (MOD(i - 1, 10) != 0)
                 node->flags.bits.hidden = 1;
             if (i < 10)
@@ -487,47 +472,24 @@ void build_twin_part_chain(struct Actor *body)
         if (MOD(19, 10) != 0)
             node->next->flags.bits.hidden = 1;
         node->next = NULL;
-        body->state = end_anim_when_active;
+        body->state = twin_orbs_end;
     }
 }
 
-/* Starts an orbiting body's spiral-in: gEllipseStepScript holds 0-terminated scripts and body->height
-   picks one. Reads its first step (its sign is the turn direction), sets the radius to close in to
-   (sqrt(0x4C4) / 2 = 17), the angle where the step ends (the next half turn in the turn direction) and
-   the angular speed (step * 8), then hands over to move_base_toward_target. */
-void start_script_step(struct Actor *body)
+void twin_orbs_start(struct Actor *body)
 {
-    s32 scriptsToSkip;
-    u32 pos;
-    s32 step;
-    s32 byte;
+    s32 rows;
+    s32 pos;
     u8 angle;
 
     pos = 0;
-    scriptsToSkip = body->work.script.skip;
-    if (scriptsToSkip > 0)
+    for (rows = body->work.script.skip; rows > 0; rows--)
     {
-        for (;;)
-        {
-            step = (s8)gEllipseStepScript[pos];
-            pos++;
-            scriptsToSkip--;
-            if (step != 0)
-            {
-                do
-                {
-                    byte = (s8)gEllipseStepScript[pos];
-                    pos++;
-                } while (byte != 0);
-            }
-            if (scriptsToSkip <= 0)
-            {
-                break;
-            }
-        }
+        while (gTwinOrbScript[pos++] != 0)
+            ;
     }
     body->work.script.pos = pos;
-    body->dy = (s8)gEllipseStepScript[pos];
+    body->dy = gTwinOrbScript[pos];
     body->work.script.pos = pos + 1;
     body->dh = SQRT(0x4C4) / 2;
     if (body->dy < 0)
@@ -540,19 +502,12 @@ void start_script_step(struct Actor *body)
         body->u.dx = ((s8)(body->targetX / 0x100)) < 0 ? 0x180 : 0x80;
     }
     body->targetY = body->dy << 3;
-    body->state = move_base_toward_target;
+    body->state = twin_orbs_circle;
 }
 
-/*
- * Orbiting body, spiral-in phase: eases the angular speed toward the script step's (step * 16) and
- * the radius down toward speedZ; once the radius gets there, the body and its child become
- * collidable (link_to_partner_fx) and sound 0x10F starts. The sprite grows from 0 to full size
- * (min 4) as the radius closes in, and the body is placed on an ellipse around (0x2F, 0x6C),
- * stretched 2.5x horizontally. Each time the angle passes the step's end, the next script step is
- * read (once the radius has settled) and the end moves a full turn on; step 0 stops the sound and
- * switches to swing_then_draw.
- */
-void move_base_toward_target(struct Actor *body)
+/* The first orb leads. The circle around the heroes gets smaller, and once it has its final size, the orbs hurt
+ * and follow the script. */
+void twin_orbs_circle(struct Actor *body)
 {
     s32 scale;
     s32 trig;
@@ -571,25 +526,12 @@ void move_base_toward_target(struct Actor *body)
         {
             contact_list_add_enemy(body);
             contact_list_add_enemy(body->child);
-            body->child->handlers[0] = link_to_partner_fx;
-            body->handlers[0] = link_to_partner_fx;
+            body->child->handlers[0] = twin_orbs_touch;
+            body->handlers[0] = twin_orbs_touch;
             play_sound(0x10F, -1);
         }
     }
-    /* the sprite grows as the radius closes in */
-    scale = DIV(0x5000 - body->targetZ, 0x50 - body->dh);
-    sprite = body->sprite;
-    scale = (scale < 4) ? 4 : scale;
-    sprite->scaleY = scale;
-    sprite->scaleX = scale;
-    /* turn, and place the body on the ellipse */
-    body->targetX += body->targetY;
-    trig = gCosineTable[(body->targetX / 0x100) & 0xFF] / 0x40;
-    offsetX = (body->targetZ * trig) / 0x100;
-    body->posX = 0x2F00 - (offsetX * 0x280) / 0x100;
-    trig = gSineTable[(body->targetX / 0x100) & 0xFF] / 0x40;
-    body->posY = 0x6C00 - ((body->targetZ * trig) / 0x100);
-    /* wait until the angle passes the current step's end */
+    ORB_MOVE(body);
     if (body->dy < 0)
     {
         if (body->u.dx << 8 < body->targetX)
@@ -599,7 +541,7 @@ void move_base_toward_target(struct Actor *body)
         return;
     if (body->targetZ == body->dh << 8)
     {
-        body->dy = (s8)gEllipseStepScript[body->work.script.pos++];
+        body->dy = gTwinOrbScript[body->work.script.pos++];
     }
     if (body->dy > 0)
     {
@@ -613,43 +555,22 @@ void move_base_toward_target(struct Actor *body)
     {
         sound_stop_song(0x10F);
         body->u.dx = 0;
-        body->state = swing_then_draw;
+        body->state = twin_orbs_fly_off;
     }
 }
 
-/*
- * Orbiting body, spiral-out phase (after move_base_toward_target's script ends): the radius grows
- * by a step that speeds up every frame (timer, +0x33 per frame) while the body keeps turning at its
- * last angular speed. The sprite shrinks back down (min 4), and the body is placed on the same
- * ellipse around (0x2F, 0x6C). Once the radius reaches 0x50 pixels, the body, its child and the
- * child's child are released.
- */
-void swing_then_draw(struct Actor *body)
+void twin_orbs_fly_off(struct Actor *body)
 {
     s32 scale;
     s32 trig;
     s32 offsetX;
     struct Sprite *sprite;
 
-    /* timer is the outward speed in this phase */
     body->u.dx += 0x33;
     body->targetZ += body->u.dx;
     if (body->targetZ <= 0x4FFF)
     {
-        /* the sprite shrinks as the body->targetZ grows */
-        scale = DIV(0x5000 - body->targetZ, 0x50 - body->dh);
-        sprite = body->sprite;
-        scale = (scale < 4) ? 4 : scale;
-        sprite->scaleY = scale;
-        sprite->scaleX = scale;
-
-        /* turn, and place the body on the ellipse */
-        body->targetX += body->targetY;
-        trig = gCosineTable[(body->targetX / 0x100) & 0xFF] / 0x40;
-        offsetX = (body->targetZ * trig) / 0x100;
-        body->posX = 0x2F00 - (offsetX * 0x280) / 0x100;
-        trig = gSineTable[(body->targetX / 0x100) & 0xFF] / 0x40;
-        body->posY = 0x6C00 - ((body->targetZ * trig) / 0x100);
+        ORB_MOVE(body);
     }
     else
     {
@@ -685,14 +606,8 @@ static inline void copy_sprite_unk6(struct Actor *body, struct Actor *head)
     bodySpr->scaleY = headSpr->scaleY;
 }
 
-/*
- * Orbiting pair, follower's update: shifts the child's chain of trail nodes one step (each node
- * takes the next one's position; node 9 restarts at the leader's target, node 19 at this body's
- * target), toggles bit 7 of every 5th node, then puts the body half a turn round the leader's
- * ellipse (centre (0x2F, 0x6C), stretched 2.5x horizontally) at the leader's height, its sprites
- * scaled like the leader's.
- */
-void place_members_on_orbit(struct Actor *body)
+/* The other orb: half a turn behind. It also moves the trails, of which every fifth sprite blinks. */
+void twin_orbs_follow(struct Actor *body)
 {
     u32 n;
     struct Actor *leader;
@@ -706,7 +621,6 @@ void place_members_on_orbit(struct Actor *body)
     node = ACTOR_NODE(body->child);
     while (node != NULL)
     {
-        /* n % 5 */
         if (MOD(n, 5) == 0)
         {
             node->flags.bits.hidden ^= 1;
@@ -730,7 +644,6 @@ void place_members_on_orbit(struct Actor *body)
         n++;
     }
 
-    /* the leader's angle plus half a turn */
     radius = &leader->targetZ;
     trig = gCosineTable[(leader->targetX / 0x100 + 0x80) & 0xFF] / 0x40;
     offsetX = (*radius * trig) / 0x100;
@@ -742,17 +655,13 @@ void place_members_on_orbit(struct Actor *body)
     copy_sprite_unk6(body, leader);
 }
 
-/* Spawns link effect 0x2ADB at the body's position (8.8 fixed point, converted to whole pixels), then
- * links the body to its partner with partner_link_update and returns that result. */
-s32 link_to_partner_fx(struct Actor *body, struct Actor *partner, s32 kind)
+s32 twin_orbs_touch(struct Actor *body, struct Actor *partner, s32 kind)
 {
     effect_spawn_at(0x2ADB, POS_PX(body), partner);
     return partner_link_update(body, partner, kind);
 }
 
-/* Ends the body's animation once its sprite's animation has ended: resets the sprite to action 0 and clears
- * the body's state. */
-void end_anim_when_active(struct Actor *body)
+void twin_orbs_end(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -761,9 +670,7 @@ void end_anim_when_active(struct Actor *body)
     }
 }
 
-/* Same as end_anim_when_active: once the sprite's animation has ended, resets it to action 0 and clears the
- * body's state. */
-void end_anim_when_active_b(struct Actor *body)
+void chain_balls_end(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -772,10 +679,7 @@ void end_anim_when_active_b(struct Actor *body)
     }
 }
 
-/* Waits for a body and its child to stop moving. Once both have stopped, it puts each on its
-   settled orbit angle (the child's is 0x2800, the body's 0xD800), starts a 0x3C-frame motion for
-   the body and hands over to orbit_parts_step. */
-void settle_members_then_orbit(struct Actor *body)
+void chain_balls_arrive(struct Actor *body)
 {
     u32 bodyMoved;
     u32 childMoved;
@@ -790,41 +694,35 @@ void settle_members_then_orbit(struct Actor *body)
         body->targetX = 0xD800;
         body->child->targetX = 0x2800;
         path_set_frames(body, 0x3C);
-        body->state = orbit_parts_step;
+        body->state = chain_balls_wind_up;
     }
 }
 
-/* Sets the body's state to start_fx_then_twin_chain, which starts the effect and then the twin chain. */
-s32 set_state_fx_twin_chain(struct Actor *body)
+/* The argument: the row of gTwinOrbScript. */
+s32 twin_orbs(struct Actor *body)
 {
-    body->state = start_fx_then_twin_chain;
+    body->state = twin_orbs_charge;
     return 1;
 }
 
-/* Step handler: switch the body to start_fx_then_part_chain, which starts the
- * effect and then runs the part chain. Returns 1 so the step runs once. */
-s32 set_state_fx_part_chain(struct Actor *body)
+/* The argument: the row of gChainBallScript. */
+s32 chain_balls(struct Actor *body)
 {
-    body->state = start_fx_then_part_chain;
+    body->state = chain_balls_charge;
     return 1;
 }
 
-/* Body state: plays action 0x20 with the sprite's mode set to 1, spawns effect 0x2AC7 at the
-   body's position (each coordinate divided by 0x100), plays slot 0xD5, and moves on to
-   build_twin_part_chain. */
-void start_fx_then_twin_chain(struct Actor *body)
+void twin_orbs_charge(struct Actor *body)
 {
     PLAY_ONCE(body, 0x20);
     effect_spawn_at(0x2AC7, POS_PX(body), body);
     play_sound(0xD5, -1);
-    body->state = build_twin_part_chain;
+    body->state = twin_orbs_create;
 }
 
-/* Starts the body's sprite action 0x18, clears its sprite mode, spawns effect 0x2AAF at the body's
- * position, and hands the body over to build_part_chain. */
-void start_fx_then_part_chain(struct Actor *body)
+void chain_balls_charge(struct Actor *body)
 {
     PLAY_LOOP(body, 0x18);
     effect_spawn_at(0x2AAF, POS_PX(body), body);
-    body->state = build_part_chain;
+    body->state = chain_balls_create;
 }

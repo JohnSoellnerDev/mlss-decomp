@@ -5,46 +5,46 @@
 
 struct Actor;
 
-/* Floating parts: five linked parts above a body with their pair animations and falls, and the hero helper
- * attachments. */
+/* Attacks of Mecha-Blooper (launches the parts it is made of as Bullet Bills), Clumph (hits the ground, which
+ * sends out a half ring of dust) and Jojora (freezes the heroes). */
 
-void spawn_five_children(struct Actor *body);
-void start_child_chain(struct Actor *body);
-void float_above_focus(struct Actor *body);
-void draw_while_group_busy(struct Actor *body);
-void enter_start_pose_4(struct Actor *body);
-u32 check_child_gone(struct Actor *body);
-void place_beside_partner(struct Actor *body);
-void clear_state_if_sprite_active(struct Actor *body);
-u32 enter_start_pose_2(struct Actor *body);
-u32 enter_place_beside_partner(struct Actor *body);
-void enter_stop_after_index_bump(struct Actor *body);
-void start_pose_4(struct Actor *body);
-void start_pose_2(struct Actor *body);
-void stop_after_index_bump(struct Actor *body);
-void anim_stop_if_sprite_active(struct Actor *body);
-void float_parts_spawn_part_child(struct Actor *body);
-void orbit_parts_falling(struct Actor *body);
-void spawn_small_child(struct Actor *body);
-void orbit_parts_gentle(struct Actor *body);
-void pose_update_a(struct Actor *body);
-s32 enter_start_anim4_fx_a(struct Actor *body);
-void pose_update_b(struct Actor *body);
-s32 enter_start_anim4_fx_b(struct Actor *body);
-void set_sub_state_spawn_child(struct Actor *body);
-void start_anim4_fx_a(struct Actor *body);
-void start_anim4_fx_b(struct Actor *body);
-void spawn_child_and_stop(struct Actor *body);
-void start_pair_anims_a(struct Actor *body);
-void start_pair_anims_b(struct Actor *body);
-void pair_wait_then_spawn_small(struct Actor *body);
-void pair_wait_then_spawn_part(struct Actor *body);
-void place_by_heroes(struct Actor *body);
-void hero_helper_spawn(struct Actor *body);
-void hero_pair_link(struct Actor *body);
-void slide_and_settle(struct Actor *body);
-void lower_height_then_slide(struct Actor *body);
-void step_then_effect(struct Actor *body);
-u32 reset_heroes_mode(struct Actor *body);
+void mecha_blooper_add_parts(struct Actor *body);
+void mecha_blooper_launch_part(struct Actor *body);
+void bullet_bill_get_ready(struct Actor *body);
+void bullet_bill_launched(struct Actor *body);
+void mecha_blooper_rebuild_start(struct Actor *body);
+u32 mecha_blooper_rebuild(struct Actor *body);
+void bullet_bill_rise(struct Actor *body);
+void mecha_blooper_launch_end(struct Actor *body);
+u32 mecha_blooper_launch(struct Actor *body);
+u32 bullet_bill_launch(struct Actor *body);
+void mecha_blooper_init(struct Actor *body);
+void mecha_blooper_grow_parts(struct Actor *body);
+void mecha_blooper_launch_start(struct Actor *body);
+void mecha_blooper_set_up(struct Actor *body);
+void mecha_blooper_rebuild_end(struct Actor *body);
+void clumph_quake_hit(struct Actor *body);
+void quake_dust_spread(struct Actor *body);
+void clumph_slow_quake_hit(struct Actor *body);
+void slow_quake_dust_spread(struct Actor *body);
+void clumph_slow_quake_end(struct Actor *body);
+s32 clumph_slow_quake(struct Actor *body);
+void clumph_quake_end(struct Actor *body);
+s32 clumph_quake(struct Actor *body);
+void clumph_init(struct Actor *body);
+void clumph_slow_quake_start(struct Actor *body);
+void clumph_quake_start(struct Actor *body);
+void clumph_add_club(struct Actor *body);
+void clumph_slow_quake_raise(struct Actor *body);
+void clumph_quake_raise(struct Actor *body);
+void clumph_slow_quake_wait(struct Actor *body);
+void clumph_quake_wait(struct Actor *body);
+void jojora_breath_walk(struct Actor *body);
+void jojora_breath_blow(struct Actor *body);
+void jojora_breath_end(struct Actor *body);
+void ice_block_grow(struct Actor *body);
+void ice_block_land(struct Actor *body);
+void jojora_breath_inhale(struct Actor *body);
+u32 jojora_breath(struct Actor *body);
 
 #endif /* GUARD_ACTOR_FLOAT_PARTS_H */

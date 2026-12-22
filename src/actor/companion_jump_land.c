@@ -1,5 +1,6 @@
-/* Companion jump and landing: the parts' hops toward the partner, their contact effects and
- * group motion. */
+/* Attacks of Fawful (hangs a block over each hero, which keeps them from jumping, and sweeps a laser over the
+ * ground after a countdown), Dry Bones (throws its head, which comes back) and the Koopalings (fireballs that
+ * can be hit back). */
 
 #include "global.h"
 #include "struct/sprite_node.h"
@@ -21,22 +22,17 @@
 #include "globals.h"
 #include "actor/actor_inline.h"
 
-typedef void (*BodyFunc)(struct Actor *body);
+extern s8 gLaserBeamAngles;
+extern const s8 gLaserBeamWaits[];
+extern const s16 gLaserBeamSpeeds[];
 
-extern s8 gPairStartByte;
-extern const s8 gPairCountTable[];
-extern const s16 gStepSpeedTable[];
-
-/* Spawns a linked object 0x4147 above each hero standing on the field (at its target, height 0xA0, partnered
- * to the hero, going on to pose_offset_place) and counts them in data->childCount, which each one counts down
- * when it lands. Sets data->enemyState, plays action 7 and waits in spawn_pending_child for them all. */
-void spawn_hero_children(struct Actor *body)
+void fawful_laser_add_blocks(struct Actor *body)
 {
     struct Actor *hero;
     struct Actor *child;
     s32 i;
 
-    body->part->body.work.vars[3] = 0;
+    body->part->body.work.laserSweep.blocks = 0;
     for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         hero = &gWorld->slots[i]->body;
@@ -50,22 +46,20 @@ void spawn_hero_children(struct Actor *body)
             child->posY = hero->baseY;
             child->posZ = 0xA000;
             child->target = hero;
-            child->state = pose_offset_place;
-            body->part->body.work.vars[3]++;
+            child->state = laser_block_start;
+            body->part->body.work.laserSweep.blocks++;
         }
     }
     body->part->enemyState = 1;
     PLAY_ONCE(body, 7);
-    body->state = spawn_pending_child;
+    body->state = fawful_laser_add_clock;
 }
 
-/* If the body has no child yet, spawns a linked child (object 0x8031) offset by (+0x2000, +0x2000),
- * sets its action, then puts the body into action 8 and its timed_child_effects state for 20 frames. */
-void spawn_pending_child(struct Actor *body)
+void fawful_laser_add_clock(struct Actor *body)
 {
     struct Actor *child;
 
-    if (body->part->body.work.vars[3] == 0)
+    if (body->part->body.work.laserSweep.blocks == 0)
     {
         child = actor_spawn_child(body, 0x8031, NULL);
         child->flags.bits.noShadow = 1;
@@ -76,24 +70,20 @@ void spawn_pending_child(struct Actor *body)
         child->sprite->oam.bits.flipX = 0;
         sprite_set_action(body, 8, 0, 0);
         body->timer = 0;
-        body->work.vars[3] = 0x14;
+        body->work.laserSweep.blocks = 0x14;
         body->sprite->flags.bits.mode = ANIM_LOOP;
-        body->state = timed_child_effects;
+        body->state = fawful_laser_count_down;
     }
 }
 
-/* State after spawn_pending_child: spawns effect 0x227F at the target every 20 frames, and every
- * 50 frames counts the child's shown number (its sprite's current action) down by one with sound
- * 0x10A. Once it reaches 0 the child is detached, effect 0x2291 plays, this body plays action 9
- * and goes on to spawn_twelve_parts. */
-void timed_child_effects(struct Actor *body)
+void fawful_laser_count_down(struct Actor *body)
 {
-    if (body->work.vars[3] > 0)
+    if (body->work.laserSweep.blocks > 0)
     {
-        body->work.vars[3]--;
-        if (body->work.vars[3] == 0)
+        body->work.laserSweep.blocks--;
+        if (body->work.laserSweep.blocks == 0)
         {
-            body->work.vars[3] = 20;
+            body->work.laserSweep.blocks = 20;
             effect_spawn_at(0x227F, BASE_PX(body), body);
         }
     }
@@ -110,17 +100,13 @@ void timed_child_effects(struct Actor *body)
             sprite_hide(body->child->sprite);
             effect_spawn_at(0x2291, BASE_PX(body), body);
             PLAY_LOOP(body, 9);
-            body->state = spawn_twelve_parts;
+            body->state = fawful_laser_shoot;
         }
     }
 }
 
-/*
- * Once the current animation ends: effect 0x229B, the child moves to this body's spot and starts pair motion
- * (action 0, 0x4146), sound 0xD2, and a linked object 0x4145 is spawned from the child with a chain of 12
- * part nodes at its position; this body then plays action 0xA.
- */
-void spawn_twelve_parts(struct Actor *body)
+/* The beam is an actor for its bright end, and that one's child is the chain of 13 points it is drawn with. */
+void fawful_laser_shoot(struct Actor *body)
 {
     struct Actor *child;
     struct SpriteNode *prev;
@@ -136,7 +122,7 @@ void spawn_twelve_parts(struct Actor *body)
         child->posZ = body->posZ;
         sprite_set_action(child, 0, 0x4146, 0);
         child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        child->state = start_pair_motion;
+        child->state = sweep_laser_grow;
         play_sound(0xD2, -1);
         child = actor_spawn_child(child, 0x4145, NULL);
         child->flags.bits.noShadow = 1;
@@ -152,70 +138,59 @@ void spawn_twelve_parts(struct Actor *body)
         }
         prev->next = NULL;
         PLAY_LOOP(body, 0xA);
-        body->state = anim_b_then_wait;
+        body->state = fawful_laser_watch;
     }
 }
 
-/* State of the 0x4147 child spawn_hero_children drops above each hero: it flies down to just over its
- * hero's head (height 0x22 over the A-button hero, 0x26 over the other) with sound 0xA3, joins the
- * active list so tick_timer_or_remove handles the hits it takes (vspeed counts them down from the
- * value in height), and goes on to focus_follow_fall_step. */
-void pose_offset_place(struct Actor *body)
+void laser_block_start(struct Actor *body)
 {
     path_set_end(body, body->baseX / 0x100, body->baseY / 0x100,
                  (body->target->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
     path_set_speed(body, 0x300);
-    play_sound(0xA3, -1); /* plays sound 0xA3 */
+    play_sound(0xA3, -1);
     contact_list_add_enemy(body);
-    body->handlers[0] = tick_timer_or_remove;
+    body->handlers[0] = laser_block_touch;
     body->touchFlags.bits.hitOnce = 0;
     body->touchFlags.bits.skipHurt = 0;
-    body->u.dx = body->work.vars[0];
+    body->u.dx = body->work.laserSweep.hits;
     PLAY_LOOP(body, 0);
-    body->state = focus_follow_fall_step;
+    body->state = laser_block_come_down;
 }
 
-/* Bounce step while the body is in the air: path_step moves it along, and while its tick is set
- * gravity pulls the speed down and the tick follows it, which moves the body's height. When the tick
- * falls to zero the body lands and goes idle. Once path_step reports the motion over, it drops the
- * partner count and hands over to body_fall_and_land. */
-void focus_follow_fall_step(struct Actor *body)
+void laser_block_come_down(struct Actor *body)
 {
     u8 moving;
 
     moving = path_step(body);
-    if (body->work.vars[3] != 0)
+    if (body->work.laserBlock.rise != 0)
     {
         body->dh = body->dh - 0xA0;
-        body->work.vars[3] = body->work.vars[3] + body->dh;
-        if (!(body->work.vars[3] > 0))
+        body->work.laserBlock.rise = body->work.laserBlock.rise + body->dh;
+        if (!(body->work.laserBlock.rise > 0))
         {
-            body->work.vars[3] = 0;
+            body->work.laserBlock.rise = 0;
             body->dh = 0;
             sprite_set_action(body, 0, 0, 0);
         }
-        body->posZ += body->work.vars[3];
+        body->posZ += body->work.laserBlock.rise;
     }
     if (moving == 0)
     {
-        body->part->body.work.vars[3]--;
-        body->state = body_fall_and_land;
+        body->part->body.work.laserSweep.blocks--;
+        body->state = laser_block_hover;
     }
 }
 
-/* Falls under gravity (0xA0 per frame, 8.8) until the body reaches its floor height, then idles; stops the
- * partner's kind-8 animation; once the record's enemyState is clear, moves the body to height 0xA0 above its
- * target position with action 2 and continues in step_motion_or_remove. */
-void body_fall_and_land(struct Actor *body)
+void laser_block_hover(struct Actor *body)
 {
     struct Actor *partner;
 
     if (body->baseZ > ((body->targetZ >> 16) << 8) || body->dh > 0)
     {
-        if (body->work.vars[3] != 0)
+        if (body->work.laserBlock.rise != 0)
         {
-            body->posZ += body->work.vars[3];
-            body->work.vars[3] = 0;
+            body->posZ += body->work.laserBlock.rise;
+            body->work.laserBlock.rise = 0;
         }
         body->dh = body->dh - 0xA0;
         body->posZ += body->dh;
@@ -239,15 +214,11 @@ void body_fall_and_land(struct Actor *body)
         path_set_speed(body, 0x400);
         PLAY_LOOP(body, 2);
         play_sound(0xA3, -1);
-        body->state = step_motion_or_remove;
+        body->state = laser_block_leave;
     }
 }
 
-/* Hit handler of the 0x4147 block pose_offset_place puts over a hero's head, when `hitter` hits it: stops the
- * hitter's vertical speed and counts the hit off (vspeed holds the hits left). The last hit breaks it (effect
- * 0x22AB where it stands, sound 0x55) and releases it: returns -2. Otherwise it bounces up (speed and tick
- * 0x300) with action 1 and sound 0x47: returns 0. */
-s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
+s32 laser_block_touch(struct Actor *body, struct Actor *hitter, s32 kind)
 {
     hitter->dh = 0;
     if (body->u.dx > 0)
@@ -257,43 +228,38 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
     if (body->u.dx == 0)
     {
         effect_spawn_at(0x22AB, BASE_PX(body), NULL);
-        play_sound(0x55, -1); /* plays sound 0x55 */
+        play_sound(0x55, -1);
         actor_release(body);
         return -2;
     }
     body->dh = 0x300;
-    body->work.vars[3] = 0x300;
+    body->work.laserBlock.rise = 0x300;
     PLAY_LOOP(body, 1);
-    play_sound(0x47, -1); /* plays sound 0x47 */
+    play_sound(0x47, -1);
     return 0;
 }
 
-/* Starts a hero pair's motion: clears the speed, sets the tick from gPairStartByte, arranges the child nodes
- * and, once the child's animation has ended, puts both heroes in animation 1 and starts the countdown to the
- * next state (its length comes from gPairCountTable[speed]). */
-void start_pair_motion(struct Actor *body)
+void sweep_laser_grow(struct Actor *body)
 {
     struct Actor *child;
 
     body->dh = 0;
-    body->work.vars[3] = gPairStartByte << 8;
-    arrange_child_nodes(body);
+    body->work.sweepLaser.angle = gLaserBeamAngles << 8;
+    sweep_laser_stretch(body);
     if (body->child->sprite->flags.bits.animDone)
     {
         PLAY_LOOP(body, 1);
         child = body->child;
         PLAY_LOOP(child, 1);
-        body->state = countdown_then_next_state;
-        body->timer = gPairCountTable[body->dh];
-        countdown_then_next_state(body);
+        body->state = sweep_laser_wait;
+        body->timer = gLaserBeamWaits[body->dh];
+        sweep_laser_wait(body);
     }
 }
 
-/* One frame of the approach: advances tick by the speed step. When the current segment's goal is
-   reached it moves on to the next speed, counts down the wait, and after the last speed hands both
-   heroes' sprites over to the arrange state. While a hero is on the field and lined up with the
-   body, its partner link is updated. */
-void approach_heroes_step(struct Actor *body)
+/* Turns from one of gLaserBeamAngles to the next, five times. It hurts a hero less than 13 pixels up who is
+ * close to the line. */
+void sweep_laser_sweep(struct Actor *body)
 {
     s32 step;
     s8 *startBytes;
@@ -311,18 +277,18 @@ void approach_heroes_step(struct Actor *body)
     s32 toZ;
     s32 dot;
 
-    step = gStepSpeedTable[body->dh];
-    startBytes = &gPairStartByte;
+    step = gLaserBeamSpeeds[body->dh];
+    startBytes = &gLaserBeamAngles;
     nextSpeed = body->dh + 1;
     goal = startBytes[nextSpeed] << 8;
-    tick = body->work.vars[3] + step;
+    tick = body->work.sweepLaser.angle + step;
     if ((goal - tick) * step <= 0)
     {
         tick = goal;
         goal = 0x10000;
     }
-    body->work.vars[3] = tick;
-    arrange_child_nodes(body);
+    body->work.sweepLaser.angle = tick;
+    sweep_laser_stretch(body);
     for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         hero = &gWorld->slots[i]->body;
@@ -350,12 +316,12 @@ void approach_heroes_step(struct Actor *body)
     {
         if (++body->dh <= 4)
         {
-            body->state = countdown_then_next_state;
-            body->timer = gPairCountTable[body->dh];
+            body->state = sweep_laser_wait;
+            body->timer = gLaserBeamWaits[body->dh];
             if (body->timer > 0)
                 body->timer--;
             else
-                body->state = approach_heroes_step;
+                body->state = sweep_laser_sweep;
         }
         else
         {
@@ -363,15 +329,12 @@ void approach_heroes_step(struct Actor *body)
             PLAY_ONCE(body, 2);
             child = body->child;
             PLAY_ONCE(child, 2);
-            body->state = arrange_child_or_remove;
+            body->state = sweep_laser_fade;
         }
     }
 }
 
-/* Spreads the body's child part nodes out from the target point along a direction
- * given by body->tick (a 0x100-per-turn angle). Node i sits (2i+1) steps further out
- * than the last, so the parts fan out evenly on one line. */
-void arrange_child_nodes(struct Actor *body)
+void sweep_laser_stretch(struct Actor *body)
 {
     s32 angle;
     struct Actor *child;
@@ -384,7 +347,7 @@ void arrange_child_nodes(struct Actor *body)
     s32 dz;
     s32 step;
 
-    angle = body->work.vars[3];
+    angle = body->work.sweepLaser.angle;
     child = body->child;
     child->sprite->rotation = angle;
     baseX = body->baseX;
@@ -401,11 +364,9 @@ void arrange_child_nodes(struct Actor *body)
     }
 }
 
-/* Lays out the child's parts for this step. Once the child's sprite animation has finished
- * (SPRITE_ANIM_DONE), stops song 0xD2 and releases the child and this body. */
-void arrange_child_or_remove(struct Actor *body)
+void sweep_laser_fade(struct Actor *body)
 {
-    arrange_child_nodes(body);
+    sweep_laser_stretch(body);
     if (body->child->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD2);
@@ -414,9 +375,7 @@ void arrange_child_or_remove(struct Actor *body)
     }
 }
 
-/* Wait state of the approach: counts body->wait down one frame at a time, and once it has run out
- * switches the body to approach_heroes_step. */
-void countdown_then_next_state(struct Actor *body)
+void sweep_laser_wait(struct Actor *body)
 {
     if (body->timer > 0)
     {
@@ -424,13 +383,11 @@ void countdown_then_next_state(struct Actor *body)
     }
     else
     {
-        body->state = approach_heroes_step;
+        body->state = sweep_laser_sweep;
     }
 }
 
-/* Advances the body's motion one step; once path_step reports it has finished (returns 0), the body is
- * released. */
-void step_motion_or_remove(struct Actor *body)
+void laser_block_leave(struct Actor *body)
 {
     if (path_step(body) == 0)
     {
@@ -438,27 +395,23 @@ void step_motion_or_remove(struct Actor *body)
     }
 }
 
-/* Plays action 0xB on the body when its data's enemyState is 0, clears the sprite's mode bits (1-2) and
- * leaves the body waiting in stop_anim_when_shown. */
-void anim_b_then_wait(struct Actor *body)
+void fawful_laser_watch(struct Actor *body)
 {
     if (body->part->enemyState == 0)
     {
         PLAY_LOOP(body, 0xB);
-        body->state = stop_anim_when_shown;
+        body->state = fawful_laser_end;
     }
 }
 
-/* Part step: hands the body to spawn_hero_children, which spawns the hero's child objects. Returns 1 (step
- * done). */
-s32 part_step_spawn_hero_children(struct Actor *body)
+/* The argument: how often a block has to be hit until it is gone. */
+s32 fawful_laser(struct Actor *body)
 {
-    body->state = spawn_hero_children;
+    body->state = fawful_laser_add_blocks;
     return 1;
 }
 
-/* Waits until the body's animation has ended, then starts idle action 0 (sprite arg -1) and clears the state. */
-void stop_anim_when_shown(struct Actor *body)
+void fawful_laser_end(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -467,11 +420,8 @@ void stop_anim_when_shown(struct Actor *body)
     }
 }
 
-/* The partner's data is one of a pair (0x130 bytes apart). Sends the body (speed 0x600) to 2 below
-   and vars[2] pixels beside the middle of the pair's home spots when both are filled, or to the one
-   filled entry's position, at the partner's home height; then starts action 0xF and goes on with
-   start_timed_motion_if_free. */
-void move_between_poses(struct Actor *body)
+/* It stands between the rows of the two heroes. */
+void dry_bones_toss_head_approach(struct Actor *body)
 {
     struct Actor *partner = body->target;
     struct ActorPart *data = partner->part;
@@ -492,30 +442,28 @@ void move_between_poses(struct Actor *body)
     {
         if (second->id != 0)
         {
-            body->targetX = (first->homeX + second->homeX) / 2 + body->work.vars[2] * 0x100;
+            body->targetX = (first->homeX + second->homeX) / 2 + body->work.toss.distance * 0x100;
             body->targetY = (first->homeY + second->homeY) / 2 + 0x200;
         }
         else
         {
-            body->targetX = first->body.baseX + body->work.vars[2] * 0x100;
+            body->targetX = first->body.baseX + body->work.toss.distance * 0x100;
             body->targetY = first->body.baseY + 0x200;
         }
     }
     else
     {
-        body->targetX = second->body.baseX + body->work.vars[2] * 0x100;
+        body->targetX = second->body.baseX + body->work.toss.distance * 0x100;
         body->targetY = second->body.baseY + 0x200;
     }
     body->targetZ = partner->part->homeZ;
     START_MOVE(body, 0x600);
     sprite_set_action(body, 0xF, 0, 0);
-    body->state = start_timed_motion_if_free;
+    body->state = dry_bones_toss_head_aim;
 }
 
-/* If the body's animation has ended, spawns a child part that jumps toward the partner: the child copies the
- * body's callbacks and flags, its jump speed comes from the distance to the partner, and the body is reset to
- * idle with the child linked to it. */
-void spawn_child_part(struct Actor *body)
+/* The head slows down evenly and turns round at the hero. */
+void dry_bones_toss_head_release(struct Actor *body)
 {
     struct Sprite *spr = body->sprite;
     struct Actor *child;
@@ -541,13 +489,13 @@ void spawn_child_part(struct Actor *body)
                             body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;
         obj_child_flags(body, child, 1);
-        child->state = companion_jump_land_step_toward_partner;
+        child->state = thrown_head_fly;
         child->handler68 = actor_end_attack;
-        child->handler54 = reset_to_counter_state;
+        child->handler54 = thrown_head_stop;
         child->attack = body->attack;
         contact_list_add_enemy(child);
-        child->handlers[1] = contact_effect;
-        child->handlers[2] = slot_contact_effect;
+        child->handlers[1] = thrown_head_hit_by_jump;
+        child->handlers[2] = thrown_head_hit_by_hammer;
         pass_work(child, body);
         child->target = body->target;
         partnerData = child->target->part;
@@ -555,7 +503,7 @@ void spawn_child_part(struct Actor *body)
         dy = (partnerData->homeY - child->baseY) / 4;
         dz = (partnerData->homeZ - child->baseZ + 0x800) / 4;
         distance = SQRT(dx * dx + dy * dy + dz * dz);
-        child->u.dx = body->work.vars[0];
+        child->u.dx = body->work.toss.speed;
         child->dy = stop_accel(child->u.dx, distance * 4);
         play_sound(0x89, minusOne);
         sprite_set_action(body, 0x12, 0, 0);
@@ -565,12 +513,7 @@ void spawn_child_part(struct Actor *body)
     }
 }
 
-/* One frame of a part's jump toward the partner's home spot: adds the acceleration dy to the speed dx and
- * places the body that far (set_velocity_3d) from its target position, in the direction of the partner's home spot
- * seen from 0x500 above the data's position. Once the speed has come down to -vars[0] (the launch speed,
- * negated) it lands: the body inside the data (at +8) takes over attack, plays action 0x13 and waits in
- * set_state_when_shown, and this part is released. */
-void companion_jump_land_step_toward_partner(struct Actor *body)
+void thrown_head_fly(struct Actor *body)
 {
     struct ActorPart *data = body->part;
     struct Actor *partner = body->target;
@@ -587,11 +530,11 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
     body->posX = body->baseX + offsetX;
     body->posY = body->baseY + offsetY;
     body->posZ = body->baseZ + offsetZ;
-    if (*speed <= -body->work.vars[0])
+    if (*speed <= -body->work.toss.speed)
     {
         struct Actor *owner = &data->body;
 
-        owner->state = set_state_when_shown;
+        owner->state = dry_bones_toss_head_end;
         owner->handler68 = actor_end_attack;
         owner->attack = body->attack;
         sprite_set_action(owner, 0x13, 0, 0);
@@ -600,11 +543,7 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
     }
 }
 
-/* Hit from `attacker` on `target`: if jump_contact_check reports a hit (0), the damage is
-   (pow * 0.4 * powScale - defense * 0.2 * defScale) / 2, times the attacker's damageScale when that is
-   above 1.0, and at least 1. It's dealt through apply_partner_effect at the attacker's position, and the
-   target is stunned for 8 frames. Returns jump_contact_check's result. */
-s32 contact_effect(struct Actor *target, struct Actor *attacker, s32 kind)
+s32 thrown_head_hit_by_jump(struct Actor *target, struct Actor *attacker, s32 kind)
 {
     s32 contact = jump_contact_check(target, attacker, kind);
 
@@ -613,16 +552,13 @@ s32 contact_effect(struct Actor *target, struct Actor *attacker, s32 kind)
         s32 damage = counter_damage(attacker, target, attacker->part->damageScale);
 
         apply_partner_effect(attacker, target, damage, 0, attacker->posX / 0x100, attacker->posZ / 0x100, 0);
-        reset_to_counter_state(target);
+        thrown_head_stop(target);
         target->timer = 8;
     }
     return contact;
 }
 
-/* Contact handler: when other hits body (hammer_contact_check returns 0), deals other's damage to body:
-   (pow * 0.4 * powScale - defense * 0.2 * defScale) / 2, times other's damageScale when it's above
-   1.0, at least 1. Then body goes back to its counter state for 8 frames. Returns hammer_contact_check's result. */
-s32 slot_contact_effect(struct Actor *body, struct Actor *other, s32 kind)
+s32 thrown_head_hit_by_hammer(struct Actor *body, struct Actor *other, s32 kind)
 {
     s32 slot = hammer_contact_check(body, other, kind);
 
@@ -631,16 +567,13 @@ s32 slot_contact_effect(struct Actor *body, struct Actor *other, s32 kind)
         s32 damage = counter_damage(other, body, other->part->damageScale);
 
         apply_partner_effect(other, body, damage, 0, other->posX / 0x100, other->posZ / 0x100, 0);
-        reset_to_counter_state(body);
+        thrown_head_stop(body);
         body->timer = 8;
     }
     return slot;
 }
 
-/* Counts body->counter down to zero. Once it is zero and the sprite is idle (state 0), the body
-   gets its landing point from its group's position, starts its motion and turns into
-   fall_step_then_remove. */
-void counter_then_begin_motion(struct Actor *body)
+void thrown_head_wait(struct Actor *body)
 {
     if (body->timer != 0)
     {
@@ -653,14 +586,11 @@ void counter_then_begin_motion(struct Actor *body)
         MOVE_TO(body, data->body.baseX - 0xA00, data->body.baseY, data->body.baseZ + 0xD00, 0x400);
         body->dy = data->body.baseZ + 0x680;
         body->dh = 0;
-        body->state = fall_step_then_remove;
+        body->state = thrown_head_return;
     }
 }
 
-/* One frame of a falling body: its fall speed (dh) eases toward the target height and is added to posZ. Once
- * the fall ends (motionLeft is 0), the linked body (at body->data + 8) takes over with actor_end_attack and either
- * shows its landing pose or stops, and this body is released. */
-void fall_step_then_remove(struct Actor *body)
+void thrown_head_return(struct Actor *body)
 {
     u16 *fallSpeed = &body->dh;
 
@@ -675,7 +605,7 @@ void fall_step_then_remove(struct Actor *body)
         body->attack = NULL;
         if (linked->part->hp != 0)
         {
-            linked->state = set_state_when_shown;
+            linked->state = dry_bones_toss_head_end;
             sprite_set_action(linked, 0x13, 0, 0);
         }
         else
@@ -686,17 +616,14 @@ void fall_step_then_remove(struct Actor *body)
     }
 }
 
-/* Clears the body's motionLeft, then sets it to wait out its counter before counter_then_begin_motion starts
- * the motion. */
-void reset_to_counter_state(struct Actor *body)
+void thrown_head_stop(struct Actor *body)
 {
     body->motionLeft = 0;
-    body->state = counter_then_begin_motion;
+    body->state = thrown_head_wait;
     body->timer = 0;
 }
 
-/* Once body's sprite has finished its animation, body waits for its index. */
-void set_state_when_shown(struct Actor *body)
+void dry_bones_toss_head_end(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -704,31 +631,25 @@ void set_state_when_shown(struct Actor *body)
     }
 }
 
-/* When the body is free (motionLeft == 0), starts a timed motion whose action mirrors the partner's pose (0xF
- * - pose), sets the counter from vars[1], switches the state to anim_by_partner_pose and sets slot 0x62 to
- * -1. */
-void start_timed_motion_if_free(struct Actor *body)
+void dry_bones_toss_head_aim(struct Actor *body)
 {
     if (body->motionLeft == 0)
     {
         struct Actor *partner = body->target;
 
-        PLAY_THEN(body, 0xF - partner->part->id, body->work.vars[1], anim_by_partner_pose);
+        PLAY_THEN(body, 0xF - partner->part->id, body->work.toss.delay, dry_bones_toss_head_swing);
         play_sound(0x62, -1);
     }
 }
 
-/* Step: switches the body to move_between_poses, which moves it to the spot between its partner's
- * two poses. Returns 1. */
-s32 part_step_move_between_poses(struct Actor *body)
+/* The arguments: speed of the head, frames before the throw, and how far away it stands. */
+s32 dry_bones_toss_head(struct Actor *body)
 {
-    body->state = move_between_poses;
+    body->state = dry_bones_toss_head_approach;
     return 1;
 }
 
-/* Plays action 0x14 or 0x15 on the body when its partner's pose is -1 or -2 (no other pose
-   changes anything), then moves the body on to spawn_child_part. */
-void anim_by_partner_pose(struct Actor *body)
+void dry_bones_toss_head_swing(struct Actor *body)
 {
     struct Actor *partner = body->target;
 
@@ -740,14 +661,12 @@ void anim_by_partner_pose(struct Actor *body)
     {
         sprite_set_action(body, 0x15, 0, 0);
     }
-    body->state = spawn_child_part;
+    body->state = dry_bones_toss_head_release;
 }
 
-// Picks where effect 0x2622 appears relative to the body (landX/Y/Z, in pixels) from its object
-// type 0x4018-0x401E, then plays action 3 with sprite mode 1 and waits in anim4_with_effect_rate.
-void anim_by_sprite_key(struct Actor *body)
+/* The target is used for the tip of the wand here, in pixels from the actor. */
+void koopaling_fireball_raise_wand(struct Actor *body)
 {
-    /* the sprite record with its bank */
     u32 type = SPRITE_ID(body->sprite);
 
     if (type == 0x4018)
@@ -794,15 +713,11 @@ void anim_by_sprite_key(struct Actor *body)
     }
     sprite_set_action(body, 3, 0, 0);
 
-    /* sprite mode (flags bits 1-2) = 1 */
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    body->state = anim4_with_effect_rate;
+    body->state = koopaling_fireball_charge;
 }
 
-/* Once the sprite's animation has ended, stops the slot-0x116 effect, plays action 4 and clears the sprite's
- * mode. If the part has a timed effect (hp), it starts a 0x4000 / 60 step rate and clears the flag bit 5.
- * Then it clears the counter and hands over to advance_and_fx_when_ready. */
-void anim4_with_effect_rate(struct Actor *body)
+void koopaling_fireball_charge(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -814,22 +729,18 @@ void anim4_with_effect_rate(struct Actor *body)
             body->progress = 0;
             body->flags.bits.absTarget = 0;
         }
-        body->work.vars[3] = 0;
-        body->state = advance_and_fx_when_ready;
+        body->work.wand.effectTimer = 0;
+        body->state = koopaling_fireball_charging;
     }
 }
 
-/* State after anim4_with_effect_rate: steps the body's motion (path_advance_flagged) and every 13
- * frames (vars[3] counts them) spawns effect 0x2622 at its position plus its (landX, landY, landZ) pixel
- * offset. Once the motion is done it plays sound 0x85, starts action 5 in sprite mode 1 and goes on to
- * spawn_effect_child. */
-void advance_and_fx_when_ready(struct Actor *body)
+void koopaling_fireball_charging(struct Actor *body)
 {
     path_advance_flagged(body);
-    body->work.vars[3] += 1;
-    if (body->work.vars[3] > 12)
+    body->work.wand.effectTimer += 1;
+    if (body->work.wand.effectTimer > 12)
     {
-        body->work.vars[3] = 0;
+        body->work.wand.effectTimer = 0;
         effect_spawn_at(0x2622, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
                         body->posZ / 0x100 + body->targetZ, body);
     }
@@ -837,17 +748,12 @@ void advance_and_fx_when_ready(struct Actor *body)
     {
         play_sound(0x85, -1);
         sprite_set_action(body, 5, 0, 0);
-        /* sprite mode (flags bits 1-2) = 1 */
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        body->state = spawn_effect_child;
+        body->state = koopaling_fireball_shoot;
     }
 }
 
-/* State: once the animation ends, fires the shot: effect 0x263A at the body's position plus its
- * (landX, landY, landZ) pixel offset, and a linked object 0x4040 moved to the same point, with
- * showFlags bits 5-7 = 2, that runs setup_group_motion (it flies to the partner). The body then plays
- * action 6 in sprite mode 1 and waits in anim7_when_shown. */
-void spawn_effect_child(struct Actor *body)
+void koopaling_fireball_shoot(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -860,39 +766,32 @@ void spawn_effect_child(struct Actor *body)
         shot->posY += body->targetY << 8;
         shot->posZ += body->targetZ << 8;
         shot->showFlags.bits.shadow = 2;
-        shot->state = setup_group_motion;
+        shot->state = wand_fireball_start;
         sprite_set_action(body, 6, 0, 0);
-        /* sprite mode (flags bits 1-2) = 1 */
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        body->state = anim7_when_shown;
+        body->state = koopaling_fireball_end;
     }
 }
 
-/* Sets a body up as a member of a moving group: its removal and detach callbacks, then, when the
-   member has targets, places them on the partner's position and starts the group's motion. */
-void setup_group_motion(struct Actor *body)
+void wand_fireball_start(struct Actor *body)
 {
     struct Actor *partner = body->target;
 
     contact_list_add_enemy(body);
-    body->handlers[0] = link_partner_effect_remove;
-    body->handlers[2] = slot_effect_then_detach;
+    body->handlers[0] = wand_fireball_touch;
+    body->handlers[2] = wand_fireball_hit_by_hammer;
     if (body->part->hp != 0)
     {
-        s32 height = body->work.vars[0];
+        s32 height = body->work.wand.height;
 
         path_set_end(body, partner->baseX / 0x100, partner->baseY / 0x100, height, -1);
-        body->arcHeight = body->work.vars[2];
-        path_set_jump_speed(body, body->work.vars[1] << 8);
+        body->arcHeight = body->work.wand.arcHeight;
+        path_set_jump_speed(body, body->work.wand.speed << 8);
     }
-    body->state = step_then_remove_if_flagged;
+    body->state = wand_fireball_fly;
 }
 
-/* Last leg of the shot (after group_targets_then_step): steps its motion toward the partner, and once it
- * arrives plays sound 0xAD, makes the data's member resolve the hit on the partner (contact code 0x13 if the
- * member's pose is set, else 0x12), sets the partner's jumpInit to 0x193, spawns effect 0x2659 at the
- * partner, hides its own sprite and waits in remove_when_group_idle. */
-void step_and_detach_child(struct Actor *body)
+void wand_fireball_fly_back(struct Actor *body)
 {
     struct Actor *partner = body->target;
 
@@ -908,12 +807,11 @@ void step_and_detach_child(struct Actor *body)
         partner->jumpInit = 0x193;
         effect_spawn_at(0x2659, POS_PX(partner), partner);
         sprite_hide(body->sprite);
-        body->state = remove_when_group_idle;
+        body->state = wand_fireball_wait;
     }
 }
 
-/* Releases the body once its data group has gone idle (group state 0). */
-void remove_when_group_idle(struct Actor *body)
+void wand_fireball_wait(struct Actor *body)
 {
     if (body->part->body.sprite->anim == 0)
     {
@@ -921,8 +819,7 @@ void remove_when_group_idle(struct Actor *body)
     }
 }
 
-/* Steps the body's motion one frame. Once the motion is done (flags.motion.done), the body is released. */
-void step_then_remove_if_flagged(struct Actor *body)
+void wand_fireball_fly(struct Actor *body)
 {
     path_step(body);
     if (body->flags.motion.done)
@@ -931,10 +828,7 @@ void step_then_remove_if_flagged(struct Actor *body)
     }
 }
 
-/* Looks up body's slot against other. When the slot is 0 the body is done with its slot: it plays
-   effect 0x2661 at its position (in whole pixels), leaves the object list and moves on to
-   group_targets_then_step. Returns the slot. */
-s32 slot_effect_then_detach(struct Actor *body, struct Actor *other, s32 kind)
+s32 wand_fireball_hit_by_hammer(struct Actor *body, struct Actor *other, s32 kind)
 {
     s32 slot = hammer_contact_check(body, other, kind);
 
@@ -943,14 +837,12 @@ s32 slot_effect_then_detach(struct Actor *body, struct Actor *other, s32 kind)
         effect_spawn_at(0x2661, POS_PX(body), body);
         contact_list_remove(body);
         body->target = &body->part->body;
-        body->state = group_targets_then_step;
+        body->state = wand_fireball_turn_back;
     }
     return slot;
 }
 
-/* Links the body to its partner, spawns effect 0x2651 at the body's position (in whole pixels),
-   then releases the body. Returns the partner link's result. */
-s32 link_partner_effect_remove(struct Actor *body, struct Actor *partner, s32 kind)
+s32 wand_fireball_touch(struct Actor *body, struct Actor *partner, s32 kind)
 {
     s32 result = partner_link_update(body, partner, kind);
     effect_spawn_at(0x2651, POS_PX(body), body);
@@ -958,10 +850,7 @@ s32 link_partner_effect_remove(struct Actor *body, struct Actor *partner, s32 ki
     return result;
 }
 
-/* Once the body's sprite has finished its animation, starts action 7 (the
- * follow-on animation), switches the sprite back to mode 0 and returns the
- * body to state 0. */
-void anim7_when_shown(struct Actor *body)
+void koopaling_fireball_end(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
@@ -970,19 +859,16 @@ void anim7_when_shown(struct Actor *body)
     }
 }
 
-/* Hands the body over to anim_by_sprite_key: clears its counter (savedState), sets motionSpeed to 0x100 and
-   returns 1 for the caller. */
-s32 enter_anim_by_sprite_key(struct Actor *body)
+/* The arguments: height it goes for, speed and height of the arc. */
+s32 koopaling_fireball(struct Actor *body)
 {
     body->savedState = NULL;
-    body->state = anim_by_sprite_key;
+    body->state = koopaling_fireball_raise_wand;
     body->motionSpeed = 0x100;
     return 1;
 }
 
-/* If the body's data flag hp is set, places the body's targets at the partner's target point
-   (16 px up, then sets the motion offsets). Then the body goes on to step_and_detach_child. */
-void group_targets_then_step(struct Actor *body)
+void wand_fireball_turn_back(struct Actor *body)
 {
     struct Actor *partner = body->target;
 
@@ -995,5 +881,5 @@ void group_targets_then_step(struct Actor *body)
         body->arcHeight = offset;
         path_set_jump_speed(body, 0x600);
     }
-    body->state = step_and_detach_child;
+    body->state = wand_fireball_fly_back;
 }

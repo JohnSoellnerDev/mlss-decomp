@@ -1,5 +1,5 @@
-/* Traveller and walker actors that walk home from their owner, the shot children they spawn,
- * and their timed wait-and-act sequences. */
+/* Attacks of the early bosses: Bowser's fire in the first battle, Fawful, Tolstar, Hoohooros and the pillars
+ * that copy it, Dragohoho and the Hoho Stones. */
 
 #include "global.h"
 #include "struct/actor.h"
@@ -22,11 +22,85 @@
 #include "globals.h"
 #include "actor/actor_inline.h"
 
-/* Once the current animation has finished: sets owner-state flag 0x40000000 (both copies), plays
- * action 6 (looping) and sound 0x9D, and spawns object 0x405A at the actor's position, facing the
- * same way, as its child. The child plays action 0 and holds its last frame, with tag 0xFF;
- * await_child_pose then waits for it. */
-void spawn_child_405a(struct Actor *obj)
+/* How Tolstar throws; the actor's field ground keeps it. */
+enum TolstarThrow
+{
+    THROW_LOW_MARIO,
+    THROW_LOW_LUIGI,
+    THROW_HIGH_MARIO,
+    THROW_HIGH_LUIGI,
+};
+
+/* Lets the ball hop: factor / 4 of the way to the hero, overshoot included. */
+#define SPIKE_BALL_AIM(obj, factor)                                                                  \
+    (obj)->targetX = (obj)->baseX + DIV(dx * (dist + (throw_overshoot(obj) << 6)), dist) * (factor); \
+    (obj)->targetY = (obj)->baseY + DIV(dy * (dist + (throw_overshoot(obj) << 6)), dist) * (factor);
+
+/* Creates the beam of a Hoohooros or a Pillar at its eyes. */
+static inline struct Actor *beam_create(struct Actor *obj)
+{
+    struct Actor *beam;
+    struct SpriteNode *link;
+    s32 i;
+
+    beam = actor_spawn(obj->part, 0x4066, obj->posX / 0x100 - 0xA, obj->posY / 0x100,
+                       obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
+    obj->child = beam;
+    beam->u.dx = 0;
+    beam->flags.bits.noShadow = 1;
+    beam->targetX = beam->baseX;
+    beam->targetY = beam->baseY;
+    beam->targetZ = beam->baseZ;
+    beam->drawGroup = 0;
+    beam->mode.bits.side = SIDE_OUT;
+    beam->target = obj->target;
+    pass_work(beam, obj);
+    draw_node_take_for_actor(beam);
+    beam->node->layer = gWorld->affine.bits.affineNext--;
+    link = ACTOR_NODE(beam);
+    for (i = 0; i < 11; i++)
+    {
+        link->next = sprite_node_alloc(beam->posX, beam->posY, beam->posZ);
+        link = link->next;
+    }
+    link->next = NULL;
+    return beam;
+}
+
+/* Turns and stretches the beam's sprite to scale / 256 of its thickness. */
+static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
+{
+    struct OamAffineParams *affine = OAM_AFFINE(obj->node->layer);
+
+    affine->pa = dirCos;
+    affine->pb = dirSin;
+    affine->pc = -dirSin;
+    affine->pd = dirCos;
+}
+
+/* Dragohoho spits: the picture, the place of its mouth, and where the shot goes (8.8, from the hero). */
+#define SPIT_AT(obj, action, endState, mouthX, mouthZ, effect, ofsX, ofsY, ofsZ, speed)                     \
+    sprite_set_action(obj, action, 0, 0);                                                                   \
+    (obj)->state = endState;                                                                                \
+    play_sound(0x85, -1);                                                                                   \
+                                                                                                            \
+    x = (obj)->posX / 0x100;                                                                                \
+    y = (obj)->posY / 0x100;                                                                                \
+    z = (obj)->posZ / 0x100;                                                                                \
+    target = (obj)->target;                                                                                 \
+    shot = actor_spawn((obj)->part, 0x4068, x + (mouthX), y, z + (mouthZ), 1, 1);                           \
+    effect_spawn_at(effect, x, y, z, obj);                                                                  \
+    (obj)->child = shot;                                                                                    \
+    shot->drawGroup = 0xFF;                                                                                 \
+    shot->showFlags.bits.shadow = 1;                                                                        \
+    pass_work(shot, obj);                                                                                   \
+    shot->timer = 0;                                                                                        \
+    MOVE_TO(shot, target->part->homeX + (ofsX), target->part->homeY + (ofsY), target->part->homeZ + (ofsZ), \
+            speed);                                                                                         \
+    shot->attack = (obj)->attack;                                                                           \
+    contact_list_add(shot, NULL);
+
+void bowser_fire_start(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -34,19 +108,15 @@ void spawn_child_405a(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         play_sound(0x9D, -1);
         obj->sprite->flags.bits.mode = ANIM_LOOP;
-        /* bit 6 of pose->oam: facing (mirrored) */
         obj->child = actor_spawn(obj->part, 0x405A, POS_PX(obj), obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(obj->child, 0, 0, 0);
-        /* mode 1: hold the last frame */
         obj->child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->child->drawGroup = 0xFF;
-        obj->state = await_child_pose;
+        obj->state = bowser_fire_grow;
     }
 }
 
-/* Once the current animation has finished: releases the child, plays sound 0x6C and moves (speed 0x200)
- * to the part's target, playing action 2 (looping) facing the default way; turn_and_arrive follows. */
-void finish_child_and_move(struct Actor *obj)
+void bowser_fire_go_home(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -55,17 +125,11 @@ void finish_child_and_move(struct Actor *obj)
         MOVE_HOME(obj, 0x200);
         PLAY_LOOP(obj, 2);
         obj->sprite->oam.bits.flipX = 0;
-        obj->state = turn_and_arrive;
+        obj->state = bowser_fire_end;
     }
 }
 
-/*
- * State: once the pose's animation has ended, switch to action 6, play sound 0x85 (play_sound plays a
- * sound) and launch a projectile (sprite 0x4059) from 12 px left / 50 px above this actor. The projectile
- * flies at 3 px per frame to the owner's part target; remove_if_no_index makes it hit and vanish when it
- * arrives.
- */
-void spawn_child_4059(struct Actor *obj)
+void fawful_shoot_mario_fire(struct Actor *obj)
 {
     struct Actor *owner;
     struct Actor *shot;
@@ -74,7 +138,7 @@ void spawn_child_4059(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         play_sound(0x85, -1);
-        obj->state = pose_update_if_visible_g;
+        obj->state = fawful_shoot_mario_end;
         owner = obj->target;
         shot = actor_spawn(obj->part, 0x4059, obj->posX / 0x100 - 12, obj->posY / 0x100,
                            obj->posZ / 0x100 + 50, 1, 1);
@@ -82,20 +146,14 @@ void spawn_child_4059(struct Actor *obj)
         shot->drawGroup = 0xFF;
         shot->showFlags.bits.shadow = 1;
         pass_work(shot, obj);
-        /* fly to the owner part's target (absolute target, speed 3.0) */
         MOVE_TO(shot, owner->part->homeX, owner->part->homeY, owner->part->homeZ, 0x300);
         shot->attack = obj->attack;
         contact_list_add(shot, NULL);
-        shot->state = remove_if_no_index;
+        shot->state = fawful_shot_land;
     }
 }
 
-/*
- * State: once the actor's animation has ended, switches it to action 0xA, plays sound slot 0x85 and spawns a
- * type-0x4059 child 12 px left of and 50 px above it. The child copies the actor's params, moves (speed
- * 0x300) to the owner's part target and removes itself once its index is clear.
- */
-void spawn_child_4059_b(struct Actor *obj)
+void fawful_shoot_luigi_fire(struct Actor *obj)
 {
     struct Actor *target;
     struct Actor *child;
@@ -103,7 +161,7 @@ void spawn_child_4059_b(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        obj->state = pose_update_if_visible_f;
+        obj->state = fawful_shoot_luigi_end;
         play_sound(0x85, -1);
         target = obj->target;
         child = actor_spawn(obj->part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,
@@ -115,14 +173,11 @@ void spawn_child_4059_b(struct Actor *obj)
         MOVE_TO(child, target->part->homeX, target->part->homeY, target->part->homeZ, 0x300);
         child->attack = obj->attack;
         contact_list_add(child, NULL);
-        child->state = remove_if_no_index;
+        child->state = fawful_shot_land;
     }
 }
 
-/* While the object's index is 0, counts its timer down; when it runs out the object leaves
- * the list and starts moving 0x3000 to the right of its base, set to action 2 and state
- * enemy_go_home_when_there. */
-void release_then_move(struct Actor *obj)
+void fawful_ram_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
@@ -133,212 +188,101 @@ void release_then_move(struct Actor *obj)
     }
 }
 
-// A spawned part takes over bits 5 and 6 of the template flags.
-static inline void copy_template_flags(struct Actor *part, struct ActorPart *data)
+static inline void pass_part_hit_flags(struct Actor *part, struct ActorPart *data)
 {
     part->touchFlags.bits.hitOnce = data->body.touchFlags.bits.hitOnce;
     part->touchFlags.bits.skipHurt = data->body.touchFlags.bits.skipHurt;
 }
 
-// How far (in pixels) a jumping part lands past its owner, by its mode.
-static inline s32 part_jump_overshoot(struct Actor *obj)
+/* How far behind the hero a ball would land without its first hop, in pixels. */
+static inline s32 throw_overshoot(struct Actor *obj)
 {
     s32 off;
 
     switch (obj->ground)
     {
-    case 0:
+    case THROW_LOW_MARIO:
         off = 0;
         break;
-    case 1:
+    case THROW_LOW_LUIGI:
         off = 0;
         break;
-    case 2:
+    case THROW_HIGH_MARIO:
         off = 0x1A;
         break;
-    case 3:
+    case THROW_HIGH_LUIGI:
         off = 0x1E;
         break;
     }
     return off;
 }
 
-// Once the current animation has ended: switch to action 5, play sound 0x85 and launch a shot
-// (object 0x4068, with effect 0xC52) from just in front of the actor toward a fixed point near
-// the owner's target position (32 px behind, 4 px up in y, 16 px higher). The shot bursts into an
-// effect when it arrives (place_effect_and_remove).
-void spawn_child_4068_sprite(struct Actor *obj)
+void dragohoho_spit_mario_fire(struct Actor *obj)
 {
     struct Actor *shot;
     struct Actor *target;
-    s32 pixelX;
-    s32 pixelY;
-    s32 pixelH;
+    s32 x;
+    s32 y;
+    s32 z;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 5, 0, 0);
-        obj->state = pose_update_if_visible_e;
-        play_sound(0x85, -1);
-
-        // Positions are 24.8 fixed point; spawning works in whole pixels.
-        pixelX = obj->posX / 0x100;
-        pixelY = obj->posY / 0x100;
-        pixelH = obj->posZ / 0x100;
-        target = obj->target;
-        shot = actor_spawn(obj->part, 0x4068, pixelX - 12, pixelY, pixelH + 50, 1, 1);
-        effect_spawn_at(0xC52, pixelX, pixelY, pixelH, obj);
-        obj->child = shot;
-
-        shot->drawGroup = 0xFF;
-        shot->showFlags.bits.shadow = 1;
-        pass_work(shot, obj);
-        shot->timer = 0;
-
-        MOVE_TO(shot, target->part->homeX - 0x2000, target->part->homeY - 0x400, target->part->homeZ + 0x1000,
-                0x400);
-
-        shot->attack = obj->attack;
-        contact_list_add(shot, NULL);
-        shot->state = place_effect_and_remove;
+        SPIT_AT(obj, 5, dragohoho_spit_mario_end, -12, 50, 0xC52, -0x2000, -0x400, 0x1000, 0x400);
+        shot->state = dragohoho_shot_land;
     }
 }
 
-// Once the current animation has ended: switch to action 9, play sound 0x85 and launch a shot
-// (object 0x4068, with effect 0xC52) from just in front of the actor toward a fixed point near
-// the owner's target position (32 px behind, 4 px down in y, 18 px higher). The shot bursts into an
-// effect when it arrives (place_effect_and_remove).
-void spawn_child_4068_sprite_b(struct Actor *obj)
+void dragohoho_spit_luigi_fire(struct Actor *obj)
 {
     struct Actor *shot;
     struct Actor *target;
-    s32 pixelX;
-    s32 pixelY;
-    s32 pixelH;
+    s32 x;
+    s32 y;
+    s32 z;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 9, 0, 0);
-        obj->state = pose_update_if_visible_d;
-        play_sound(0x85, -1);
-
-        // Positions are 24.8 fixed point; spawning works in whole pixels.
-        pixelX = obj->posX / 0x100;
-        pixelY = obj->posY / 0x100;
-        pixelH = obj->posZ / 0x100;
-        target = obj->target;
-        shot = actor_spawn(obj->part, 0x4068, pixelX - 10, pixelY, pixelH + 40, 1, 1);
-        effect_spawn_at(0xC52, pixelX, pixelY, pixelH, obj);
-        obj->child = shot;
-
-        shot->drawGroup = 0xFF;
-        shot->showFlags.bits.shadow = 1;
-        pass_work(shot, obj);
-        shot->timer = 0;
-
-        MOVE_TO(shot, target->part->homeX - 0x2000, target->part->homeY + 0x400, target->part->homeZ + 0x1200,
-                0x400);
-
-        shot->attack = obj->attack;
-        contact_list_add(shot, NULL);
-        shot->state = place_effect_and_remove;
+        SPIT_AT(obj, 9, dragohoho_spit_luigi_end, -10, 40, 0xC52, -0x2000, 0x400, 0x1200, 0x400);
+        shot->state = dragohoho_shot_land;
     }
 }
 
-// Once the current animation has ended: switch to action 5, play sound 0x85 and launch a shot
-// (object 0x4068, with effect 0xC59) from just in front of the actor toward the owner's target
-// position, offset by (timer, vars[1], vars[2]) pixels. The shot bursts into an effect when it
-// arrives (place_effect_and_remove).
-void spawn_child_4068_sprite_c(struct Actor *obj)
+void dragohoho_stone_mario_fire(struct Actor *obj)
 {
     struct Actor *shot;
-    struct Actor *owner;
-    s32 pixelX;
-    s32 pixelY;
-    s32 pixelH;
+    struct Actor *target;
+    s32 x;
+    s32 y;
+    s32 z;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 5, 0, 0);
-        obj->state = pose_update_if_visible_c;
-        play_sound(0x85, -1);
-
-        // Positions are 24.8 fixed point; spawning works in whole pixels.
-        pixelX = obj->posX / 0x100;
-        pixelY = obj->posY / 0x100;
-        pixelH = obj->posZ / 0x100;
-        owner = obj->target;
-        shot = actor_spawn(obj->part, 0x4068, pixelX - 12, pixelY, pixelH + 50, 1, 1);
-        effect_spawn_at(0xC59, pixelX, pixelY, pixelH, obj);
-        obj->child = shot;
-
-        shot->drawGroup = 0xFF;
-        shot->showFlags.bits.shadow = 1;
-        pass_work(shot, obj);
-        shot->timer = 0;
-
-        // Fly to the owner's target, offset by the pixel offsets kept in timer/vars[1]/vars[2].
-        shot->targetX = owner->part->homeX + (obj->work.vars[0] << 8);
-        shot->targetY = owner->part->homeY + (obj->work.vars[1] << 8);
-        shot->targetZ = owner->part->homeZ + (obj->work.vars[2] << 8);
-        START_MOVE(shot, 0x300);
-
-        shot->attack = obj->attack;
-        contact_list_add(shot, NULL);
-        shot->state = place_effect_and_remove;
+        SPIT_AT(obj, 5, dragohoho_stone_mario_end, -12, 50, 0xC59, (obj->work.place.x << 8),
+                (obj->work.place.y << 8), (obj->work.place.z << 8), 0x300);
+        shot->state = dragohoho_shot_land;
     }
 }
 
-// Once the current animation has ended: switch to action 9, play sound 0x85 and launch a shot
-// (object 0x4068) from just in front of the actor toward the owner's target position, offset by
-// (timer, vars[1], vars[2]) pixels. The shot inherits skipHurt and hitOnce and bursts
-// into an effect when it arrives (place_effect_and_remove).
-void spawn_child_4068_sprite_d(struct Actor *obj)
+void dragohoho_stone_luigi_fire(struct Actor *obj)
 {
     struct Actor *shot;
-    struct Actor *owner;
-    s32 pixelX;
-    s32 pixelY;
-    s32 pixelH;
+    struct Actor *target;
+    s32 x;
+    s32 y;
+    s32 z;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 9, 0, 0);
-        obj->state = pose_update_if_visible_b;
-        play_sound(0x85, -1);
-
-        // Positions are 24.8 fixed point; spawning works in whole pixels.
-        pixelX = obj->posX / 0x100;
-        pixelY = obj->posY / 0x100;
-        pixelH = obj->posZ / 0x100;
-        owner = obj->target;
-        shot = actor_spawn(obj->part, 0x4068, pixelX - 10, pixelY, pixelH + 22, 1, 1);
-        effect_spawn_at(0xC59, pixelX, pixelY, pixelH, obj);
-        obj->child = shot;
-
-        shot->drawGroup = 0xFF;
-        shot->showFlags.bits.shadow = 1;
-        pass_work(shot, obj);
-        shot->timer = 0;
-
-        // Fly to the owner's target, offset by the pixel offsets kept in timer/vars[1]/vars[2].
-        shot->targetX = owner->part->homeX + (obj->work.vars[0] << 8);
-        shot->targetY = owner->part->homeY + (obj->work.vars[1] << 8);
-        shot->targetZ = owner->part->homeZ + (obj->work.vars[2] << 8);
-        START_MOVE(shot, 0x300);
-
-        shot->attack = obj->attack;
-        contact_list_add(shot, NULL);
+        SPIT_AT(obj, 9, dragohoho_stone_luigi_end, -10, 22, 0xC59, (obj->work.place.x << 8),
+                (obj->work.place.y << 8), (obj->work.place.z << 8), 0x300);
         pass_hit_flags(shot, obj);
-        shot->state = place_effect_and_remove;
+        shot->state = dragohoho_shot_land;
     }
 }
 
-/* Aims a traveller at its target: sets its affine rotation to the direction from the target to the
-   traveller (the template's dx/dy hold the same cos and sin), then lays its path nodes on the straight
-   line between them: at (2i - 1) / 26 of the way when it has a child to aim at, otherwise spaced at
-   the template's pace (speed, from obj->dx). Returns the length of the path. */
-s32 travel_aim_at_target(struct Actor *obj)
+/* Lays the chain between the eyes and the beam's end and turns its sprite that way. Returns the whole length
+ * while the beam still grows. */
+s32 beam_stretch(struct Actor *obj)
 {
     struct Actor *tmpl;
     struct SpriteNode *node;
@@ -353,7 +297,6 @@ s32 travel_aim_at_target(struct Actor *obj)
     s32 len;
     s32 cosScaled;
     s32 sinScaled;
-    struct OamAffineParams *affine;
     s32 pathLength;
     s32 startX;
     s32 startY;
@@ -385,11 +328,7 @@ s32 travel_aim_at_target(struct Actor *obj)
     sinScaled = DIV(dy << 8, len);
     tmpl->u.dx = cosScaled;
     tmpl->dy = sinScaled;
-    affine = OAM_AFFINE(obj->node->layer);
-    affine->pa = cosScaled;
-    affine->pb = sinScaled;
-    affine->pc = -sinScaled;
-    affine->pd = cosScaled;
+    beam_set_affine(obj, cosScaled, sinScaled);
 
     startX = obj->targetX;
     startY = obj->targetY;
@@ -438,78 +377,36 @@ s32 travel_aim_at_target(struct Actor *obj)
     return pathLength;
 }
 
-/*
- * Counts the object's step down each frame. When it runs out, spawns a traveler actor at this object's
- * spot, hands it the owner's links and parameters, links it to 11 new nodes and sends it to the owner's
- * position. The object then waits 6 frames and turns off the two slots 0x5C and 0x5E.
- */
-void wait_then_spawn_traveler(struct Actor *obj)
+void pillar_beam_shoot(struct Actor *obj)
 {
-    u16 *stepLeft;
-    u16 stepBefore;
-    struct Actor *traveler;
     struct ActorPart *ownerData;
-    struct SpriteNode *node;
-    struct SpriteNode *link;
-    s32 i;
 
-    stepLeft = &obj->timer;
-    stepBefore = *stepLeft;
-    *stepLeft = stepBefore - 1;
-    if ((s16)stepBefore <= 0)
+    if (obj->timer-- <= 0)
     {
-        traveler = actor_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
-                               (obj->posZ / 0x100) + 0x18, obj->sprite->oam.bits.flipX, 1);
-        obj->child = traveler;
-        traveler->u.dx = 0;
-        traveler->flags.bits.noShadow = 1;
-        traveler->targetX = traveler->baseX;
-        traveler->targetY = traveler->baseY;
-        traveler->targetZ = traveler->baseZ;
-        traveler->drawGroup = 0;
-        traveler->mode.bits.side = SIDE_OUT;
-        traveler->target = obj->target;
-        pass_work(traveler, obj);
-        draw_node_take_for_actor(traveler);
-        traveler->node->layer = gWorld->affine.bits.affineNext--;
-
-        link = ACTOR_NODE(traveler);
-        for (i = 0; i < 11; i++)
-        {
-            link->next = sprite_node_alloc(traveler->posX, traveler->posY, traveler->posZ);
-            link = link->next;
-        }
-        link->next = NULL;
-        traveler->state = travel_then_spawn_home;
+        beam_create(obj)->state = pillar_beam_reach;
 
         ownerData = obj->target->part;
         obj->targetX = ownerData->homeX;
         obj->targetY = ownerData->homeY;
         obj->targetZ = ownerData->homeZ;
         sprite_set_action(obj, 6, 0, 0);
-        obj->state = arrive_when_timer_done;
+        obj->state = pillar_beam_end;
         obj->timer = 6;
         play_sound(0x5C, -1);
         play_sound(0x5E, -1);
     }
 }
 
-// Moves the traveler along its path to the target (travel_aim_at_target), timer / 2 px a frame
-// (dx counts the distance). Once it has covered the path, spawns a copy of its data's template
-// (kind 0x4066, action 1) at the data's spawn point, which waits 6 frames and is removed
-// (wait_then_remove_part); the traveler itself shrinks away over 0x10 frames (settle_aim_then_finish).
-void travel_then_spawn_home(struct Actor *obj)
+void pillar_beam_reach(struct Actor *obj)
 {
     struct ActorPart *data;
     struct Actor *template;
     struct Actor *spawned;
     s32 pathLength;
-    u16 *distance;
 
-    distance = &obj->u.dx;
-    *distance = (obj->work.vars[0] << 7) + *distance;
-    pathLength = travel_aim_at_target(obj);
-    if (((s16)*distance << 1) >= pathLength)
+    obj->u.dx += obj->work.beamShot.speed << 7;
+    pathLength = beam_stretch(obj);
+    if ((obj->u.dx << 1) >= pathLength)
     {
         data = obj->part;
         template = &data->body;
@@ -522,36 +419,29 @@ void travel_then_spawn_home(struct Actor *obj)
         spawned->target = template->target;
         spawned->attack = template->attack;
         contact_list_add(spawned, NULL);
-        copy_template_flags(spawned, data);
+        pass_part_hit_flags(spawned, data);
         spawned->sprite->flags.bits.mode = ANIM_LOOP;
-        spawned->state = wait_then_remove_part;
+        spawned->state = pillar_beam_burn;
         spawned->timer = 6;
         obj->child = spawned;
         obj->timer = 0x10;
-        obj->state = settle_aim_then_finish;
+        obj->state = pillar_beam_fade;
     }
 }
 
-// The traveler's last state: keeps it on its path (travel_aim_at_target) while it shrinks away,
-// its affine matrix the data's direction (dirX, dirY) rotation scaled by 18 / step as step counts
-// down from 0x10. At step 1 it clears data->mark, stops sound 0x5E and removes itself.
-void settle_aim_then_finish(struct Actor *obj)
+/* In the last 18 frames the beam gets thinner. */
+void pillar_beam_fade(struct Actor *obj)
 {
     s32 cosScaled;
     s32 sinScaled;
-    struct OamAffineParams *group;
 
-    travel_aim_at_target(obj);
-    obj->timer = obj->timer - 1;
+    beam_stretch(obj);
+    obj->timer--;
     if (obj->timer <= 0x12)
     {
         cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
         sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
-        group = OAM_AFFINE(obj->node->layer);
-        group->pa = cosScaled;
-        group->pb = sinScaled;
-        group->pc = -sinScaled;
-        group->pd = cosScaled;
+        beam_set_affine(obj, cosScaled, sinScaled);
         if (obj->timer == 1)
         {
             obj->part->body.timer = 0;
@@ -561,14 +451,9 @@ void settle_aim_then_finish(struct Actor *obj)
     }
 }
 
-/* Counts the wait in obj->step down. When it runs out, spawns the walker next to the owner (on
-   the side of its pose's turn), gives it its pose, nodes and parameters, and aims obj at the
-   owner's position offset by a fixed step, mirrored for the second of the owner's two data
-   records. Then obj starts action 4 and sets the two slots it waited for. */
-void wait_then_spawn_walker(struct Actor *obj)
+/* The beam is a chain of 13 points. It starts 32 pixels outside the attacked hero and sweeps to the other one. */
+void hoohooros_beam_shoot(struct Actor *obj)
 {
-    u16 *counter;
-    u16 before;
     struct Actor *walker;
     struct SpriteNode *node;
     struct SpriteNode *link;
@@ -581,10 +466,7 @@ void wait_then_spawn_walker(struct Actor *obj)
     s32 dy;
     s32 i;
 
-    counter = &obj->timer;
-    before = *counter;
-    *counter = before - 1;
-    if ((s16)before <= 0)
+    if (obj->timer-- <= 0)
     {
         walker = actor_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
                              (obj->posZ / 0x100) + 0x18, obj->sprite->oam.flip.x, 1);
@@ -611,7 +493,7 @@ void wait_then_spawn_walker(struct Actor *obj)
             link = link->next;
         }
         link->next = NULL;
-        walker->state = walk_then_spawn_home;
+        walker->state = sweep_beam_reach;
 
         firstData = obj->target->part;
         if (firstData->id == PART_ID_LUIGI)
@@ -631,17 +513,13 @@ void wait_then_spawn_walker(struct Actor *obj)
         obj->targetZ = ownerData->homeZ + offsetH;
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 1;
-        obj->state = start_action5_if_idle;
+        obj->state = hoohooros_beam_close_eyes;
         play_sound(0x5C, -1);
         play_sound(0x5E, -1);
     }
 }
 
-// Walks the object 3 px a frame (dx counts the distance) along its path to the target
-// (travel_aim_at_target). Once it has covered the path, spawns a copy of its data's template
-// (kind 0x4066, action 1) at the data's spawn point, which waits 60 frames and then moves to the
-// partner (wait_then_start_motion); the walker itself shrinks away (settle_aim_then_remove).
-void walk_then_spawn_home(struct Actor *obj)
+void sweep_beam_reach(struct Actor *obj)
 {
     struct ActorPart *data;
     struct Actor *template;
@@ -649,7 +527,7 @@ void walk_then_spawn_home(struct Actor *obj)
     s32 pathLength;
 
     obj->u.dx += 0x300;
-    pathLength = travel_aim_at_target(obj);
+    pathLength = beam_stretch(obj);
     if ((obj->u.dx << 1) < pathLength)
         return;
     data = obj->part;
@@ -662,38 +540,27 @@ void walk_then_spawn_home(struct Actor *obj)
     spawned->flags.bits.noShadow = 1;
     spawned->attack = template->attack;
     contact_list_add(spawned, NULL);
-    copy_template_flags(spawned, data);
+    pass_part_hit_flags(spawned, data);
     spawned->timer = 60;
-    spawned->state = wait_then_start_motion;
+    spawned->state = sweep_beam_wait;
     obj->child = spawned;
     obj->timer = 0;
-    obj->state = settle_aim_then_remove;
+    obj->state = sweep_beam_fade;
 }
 
-// The walker's last state (after walk_then_spawn_home): keeps it on its path (travel_aim_at_target).
-// While step is non-zero (walk_then_spawn_home leaves it at 0 until it is set) it counts step down and
-// shrinks away, its affine matrix the data's direction (dirX, dirY) rotation scaled by 16 / step.
-// At step 1 it stops sound 0x5E, clears data->mark and removes the object it spawned and itself.
-void settle_aim_then_remove(struct Actor *obj)
+void sweep_beam_fade(struct Actor *obj)
 {
-    s16 *step;
     s32 cosScaled;
     s32 sinScaled;
-    struct OamAffineParams *group;
 
-    travel_aim_at_target(obj);
-    step = &obj->timer;
-    if (*step != 0)
+    beam_stretch(obj);
+    if (obj->timer != 0)
     {
-        *step = *step - 1;
-        cosScaled = DIV(obj->part->body.u.dx << 4, *step);
-        sinScaled = DIV(obj->part->body.dy << 4, *step);
-        group = OAM_AFFINE(obj->node->layer);
-        group->pa = cosScaled;
-        group->pb = sinScaled;
-        group->pc = -sinScaled;
-        group->pd = cosScaled;
-        if (*step <= 1)
+        obj->timer--;
+        cosScaled = DIV(obj->part->body.u.dx << 4, obj->timer);
+        sinScaled = DIV(obj->part->body.dy << 4, obj->timer);
+        beam_set_affine(obj, cosScaled, sinScaled);
+        if (obj->timer <= 1)
         {
             sound_stop_song(0x5E);
             obj->part->body.timer = 0;
@@ -703,10 +570,7 @@ void settle_aim_then_remove(struct Actor *obj)
     }
 }
 
-/* Counts the object's wait (step) down. Once it has run out, aims the object at its owner's part entry (the
- * entry 0x130 bytes after the owner's data, or 0x130 before it when id is -2), starts the motion at speed
- * 0x100 and hands over to save_offset_from_base. */
-void wait_then_start_motion(struct Actor *obj)
+void sweep_beam_wait(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
@@ -716,51 +580,47 @@ void wait_then_start_motion(struct Actor *obj)
         else
             entry = obj->target->part + 1;
         MOVE_TO(obj, entry->homeX, entry->homeY, entry->homeZ, 0x100);
-        obj->state = save_offset_from_base;
+        obj->state = sweep_beam_sweep;
     }
 }
 
-/* Sets slot 0xAF to -1 and plays the action for the object's mode (action 7 for modes 1 and 3, action 3 for modes 0 and 2),
-   clears the pose's mode, and waits 24 frames in wait_then_set_action before the next action. */
-void set_action_by_mode(struct Actor *obj)
+void tolstar_throw_swing(struct Actor *obj)
 {
     u16 wait;
 
     play_sound(0xAF, -1);
     switch (obj->ground)
     {
-    case 1:
+    case THROW_LOW_LUIGI:
         sprite_set_action(obj, 7, 0, 0);
         break;
-    case 0:
-    case 2:
+    case THROW_LOW_MARIO:
+    case THROW_HIGH_MARIO:
         sprite_set_action(obj, 3, 0, 0);
         break;
-    case 3:
+    case THROW_HIGH_LUIGI:
         sprite_set_action(obj, 7, 0, 0);
         break;
     }
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     switch (obj->ground)
     {
-    case 1:
+    case THROW_LOW_LUIGI:
         wait = 0x18;
         break;
-    case 0:
-    case 2:
+    case THROW_LOW_MARIO:
+    case THROW_HIGH_MARIO:
         wait = 0x18;
         break;
-    case 3:
+    case THROW_HIGH_LUIGI:
         wait = 0x18;
         break;
     }
     obj->timer = wait;
-    obj->state = wait_then_set_action;
+    obj->state = tolstar_throw_lean;
 }
 
-/* Once the actor's pose is visible: plays its action for its mode, then spawns part 0x405D to the actor's
- * left (offsets depend on the mode), hands it the actor's parameters and starts its jump. */
-void spawn_part_by_mode(struct Actor *obj)
+void tolstar_throw_release(struct Actor *obj)
 {
     s32 nearXOff = 0x1B;
     s32 xOff;
@@ -774,44 +634,44 @@ void spawn_part_by_mode(struct Actor *obj)
     {
         switch (obj->ground)
         {
-        case 1:
+        case THROW_LOW_LUIGI:
             sprite_set_action(obj, 9, 0, 0);
             break;
-        case 0:
-        case 2:
+        case THROW_LOW_MARIO:
+        case THROW_HIGH_MARIO:
             sprite_set_action(obj, 5, 0, 0);
             break;
-        case 3:
+        case THROW_HIGH_LUIGI:
             sprite_set_action(obj, 9, 0, 0);
             break;
         }
-        obj->state = pose_update_if_visible_a;
+        obj->state = tolstar_throw_end;
         play_sound(0x11A, -1);
         target = obj->target;
         switch (obj->ground)
         {
-        case 1:
+        case THROW_LOW_LUIGI:
             xOff = nearXOff;
             break;
-        case 0:
-        case 2:
+        case THROW_LOW_MARIO:
+        case THROW_HIGH_MARIO:
             xOff = 0x35;
             break;
-        case 3:
+        case THROW_HIGH_LUIGI:
             xOff = 0x1B;
             break;
         }
         x = (obj->posX / 0x100) - xOff;
         switch (obj->ground)
         {
-        case 1:
+        case THROW_LOW_LUIGI:
             yOff = -5;
             break;
-        case 0:
-        case 2:
+        case THROW_LOW_MARIO:
+        case THROW_HIGH_MARIO:
             yOff = -9;
             break;
-        case 3:
+        case THROW_HIGH_LUIGI:
             yOff = -5;
             break;
         }
@@ -824,17 +684,11 @@ void spawn_part_by_mode(struct Actor *obj)
         part->attack = obj->attack;
         part->ground = obj->ground;
         part->target = target;
-        part_jump_setup(part);
+        spike_ball_start(part);
     }
 }
 
-/*
- * Starts a part's jump toward its owner's position. The landing point is pulled out along the way
- * by the overshoot, the peak height depends on the mode (0x14 for modes 0-1, 0x37 for 2-3, in 8.8),
- * and the gravity is 0x400 or 0x600 with a scale of 1. The jump speed comes from jump_velocity,
- * and the object then runs jump_arc_step.
- */
-void part_jump_setup(struct Actor *obj)
+void spike_ball_start(struct Actor *obj)
 {
     struct Actor *target = obj->target;
     struct ActorPart *data = target->part;
@@ -847,21 +701,20 @@ void part_jump_setup(struct Actor *obj)
     s32 gravityScale;
     s32 gravity;
 
-    obj->targetX = obj->baseX + DIV(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
-    obj->targetY = obj->baseY + DIV(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 2;
+    SPIKE_BALL_AIM(obj, 2);
     obj->targetZ = target->part->homeZ;
     switch (obj->ground)
     {
-    case 0:
+    case THROW_LOW_MARIO:
         apexH = 0x14;
         break;
-    case 1:
+    case THROW_LOW_LUIGI:
         apexH = 0x14;
         break;
-    case 2:
+    case THROW_HIGH_MARIO:
         apexH = 0x37;
         break;
-    case 3:
+    case THROW_HIGH_LUIGI:
         apexH = 0x37;
         break;
     }
@@ -870,31 +723,31 @@ void part_jump_setup(struct Actor *obj)
         riseH = 1;
     switch (obj->ground)
     {
-    case 0:
+    case THROW_LOW_MARIO:
         baseGravity = 0x400;
         break;
-    case 1:
+    case THROW_LOW_LUIGI:
         baseGravity = 0x400;
         break;
-    case 2:
+    case THROW_HIGH_MARIO:
         baseGravity = 0x600;
         break;
-    case 3:
+    case THROW_HIGH_LUIGI:
         baseGravity = 0x600;
         break;
     }
     switch (obj->ground)
     {
-    case 0:
+    case THROW_LOW_MARIO:
         gravityScale = 0x100;
         break;
-    case 1:
+    case THROW_LOW_LUIGI:
         gravityScale = 0x100;
         break;
-    case 2:
+    case THROW_HIGH_MARIO:
         gravityScale = 0x100;
         break;
-    case 3:
+    case THROW_HIGH_LUIGI:
         gravityScale = 0x100;
         break;
     }
@@ -903,14 +756,10 @@ void part_jump_setup(struct Actor *obj)
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, riseH, gravity, 0x100, NULL);
     contact_list_add(obj, NULL);
-    obj->state = jump_arc_step;
+    obj->state = spike_ball_first_hop;
 }
 
-// One frame of a jump: the object moves along its velocity and rises or falls under its speed.
-// When it reaches the target height it lands on the target point and aims a new jump at its
-// owner's position (overshooting it by the mode's amount), with an apex and gravity that depend
-// on the mode. Then it switches to the landing state.
-void jump_arc_step(struct Actor *obj)
+void spike_ball_first_hop(struct Actor *obj)
 {
     struct Actor *target;
     s32 dx;
@@ -928,8 +777,7 @@ void jump_arc_step(struct Actor *obj)
         dx = (target->part->homeX - obj->baseX) / 4;
         dy = (target->part->homeY - obj->baseY) / 4;
         dist = SQRT(dx * dx + dy * dy);
-        obj->targetX = obj->baseX + DIV(dx * (dist + (part_jump_overshoot(obj) << 6)), dist) * 4;
-        obj->targetY = obj->baseY + DIV(dy * (dist + (part_jump_overshoot(obj) << 6)), dist) * 4;
+        SPIKE_BALL_AIM(obj, 4);
         obj->targetZ = target->part->homeZ;
         {
             s32 apexPx;
@@ -940,47 +788,47 @@ void jump_arc_step(struct Actor *obj)
 
             switch (obj->ground)
             {
-            case 0:
+            case THROW_LOW_MARIO:
                 apexPx = 0x14;
                 break;
-            case 1:
+            case THROW_LOW_LUIGI:
                 apexPx = 0x14;
                 break;
-            case 2:
+            case THROW_HIGH_MARIO:
                 apexPx = 0x37;
                 break;
-            case 3:
+            case THROW_HIGH_LUIGI:
                 apexPx = 0x37;
                 break;
             }
             apexH = apexPx << 8;
             switch (obj->ground)
             {
-            case 0:
+            case THROW_LOW_MARIO:
                 gravityAccel = 0x400;
                 break;
-            case 1:
+            case THROW_LOW_LUIGI:
                 gravityAccel = 0x400;
                 break;
-            case 2:
+            case THROW_HIGH_MARIO:
                 gravityAccel = 0x600;
                 break;
-            case 3:
+            case THROW_HIGH_LUIGI:
                 gravityAccel = 0x600;
                 break;
             }
             switch (obj->ground)
             {
-            case 0:
+            case THROW_LOW_MARIO:
                 gravityScale = 0x100;
                 break;
-            case 1:
+            case THROW_LOW_LUIGI:
                 gravityScale = 0x100;
                 break;
-            case 2:
+            case THROW_HIGH_MARIO:
                 gravityScale = 0x100;
                 break;
-            case 3:
+            case THROW_HIGH_LUIGI:
                 gravityScale = 0x100;
                 break;
             }
@@ -989,14 +837,11 @@ void jump_arc_step(struct Actor *obj)
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, gravity,
                                         0x100, NULL);
         }
-        obj->state = part_landing_step;
+        obj->state = spike_ball_second_hop;
     }
 }
 
-/* One frame of a falling part: speeds it up, moves it, and once its height reaches the target
- * it spawns the landing effect at its 8.8 fixed-point position, stops the landing song and
- * releases the part. */
-void part_landing_step(struct Actor *obj)
+void spike_ball_second_hop(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
     obj->posX += obj->u.dx;
@@ -1011,8 +856,7 @@ void part_landing_step(struct Actor *obj)
     }
 }
 
-/* Calls actor_end_attack for the actor when its animation has ended; otherwise does nothing. */
-void pose_update_if_visible_a(struct Actor *obj)
+void tolstar_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1020,176 +864,149 @@ void pose_update_if_visible_a(struct Actor *obj)
     }
 }
 
-/* Counts obj->timer down. When it runs out, plays sound 0x128, sets the pose for obj->mode,
- * and moves on to spawn_part_by_mode. */
-void wait_then_set_action(struct Actor *obj)
+void tolstar_throw_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
         play_sound(0x128, -1);
         switch (obj->ground)
         {
-        case 1:
+        case THROW_LOW_LUIGI:
             sprite_set_action(obj, 8, 0, 0);
             break;
-        case 0:
-        case 2:
+        case THROW_LOW_MARIO:
+        case THROW_HIGH_MARIO:
             sprite_set_action(obj, 4, 0, 0);
             break;
-        case 3:
+        case THROW_HIGH_LUIGI:
             sprite_set_action(obj, 8, 0, 0);
             break;
         }
-        obj->state = spawn_part_by_mode;
+        obj->state = tolstar_throw_release;
     }
 }
 
-/* Part step for wait mode 3: hands the part over to arm_wait_by_mode in mode 3 and reports the step as
- * taken (1). */
-s32 part_step_wait_mode_3(struct Actor *obj)
+s32 tolstar_throw_high_luigi(struct Actor *obj)
 {
-    obj->state = arm_wait_by_mode;
-    obj->ground = 3;
+    obj->state = tolstar_throw_turn;
+    obj->ground = THROW_HIGH_LUIGI;
     return 1;
 }
 
-/* Step handler: hands the arm over to arm_wait_by_mode in wait mode 2; returns 1. */
-s32 part_step_wait_mode_2(struct Actor *obj)
+s32 tolstar_throw_high_mario(struct Actor *obj)
 {
-    obj->state = arm_wait_by_mode;
-    obj->ground = 2;
+    obj->state = tolstar_throw_turn;
+    obj->ground = THROW_HIGH_MARIO;
     return 1;
 }
 
-/* Sets the wait mode to 1 and hands the actor to arm_wait_by_mode. Returns the mode. */
-s32 part_step_wait_mode_1(struct Actor *obj)
+s32 tolstar_throw_low_luigi(struct Actor *obj)
 {
     s32 mode;
 
-    obj->state = arm_wait_by_mode;
+    obj->state = tolstar_throw_turn;
     mode = 1;
     obj->ground = mode;
     return mode;
 }
 
-/* Part step for wait mode 0: hands the part over to arm_wait_by_mode in mode 0 and reports the step as
- * taken (1). */
-s32 part_step_wait_mode_0(struct Actor *obj)
+s32 tolstar_throw_low_mario(struct Actor *obj)
 {
-    obj->state = arm_wait_by_mode;
-    obj->ground = 0;
+    obj->state = tolstar_throw_turn;
+    obj->ground = THROW_LOW_MARIO;
     return 1;
 }
 
-/* Runs after wait_then_start_motion's motion: stores how far obj sits from its base position
- * (dx, dy, dh) and goes on to clear_record_b4. */
-void save_offset_from_base(struct Actor *obj)
+/* Keeps the whole way as its velocity. */
+void sweep_beam_sweep(struct Actor *obj)
 {
     obj->u.dx = obj->posX - obj->baseX;
     obj->dy = obj->posY - obj->baseY;
     obj->dh = obj->posZ - obj->baseZ;
-    obj->state = clear_record_b4;
+    obj->state = sweep_beam_past;
 }
 
-/* Once the actor's timer has run out, plays action 5, gives its child a timer of 16 frames and moves
-   the actor on to on_arrive_if_posed_b. */
-void start_action5_if_idle(struct Actor *obj)
+void hoohooros_beam_close_eyes(struct Actor *obj)
 {
     if (obj->timer == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->child->timer = 0x10;
-        obj->state = on_arrive_if_posed_b;
+        obj->state = hoohooros_beam_end;
     }
 }
 
-/* Step handler: switches the actor to its second art and reports the step as done. */
-s32 part_step_arm_timed_motion_art2_v12(struct Actor *obj)
+s32 hoohooros_beam(struct Actor *obj)
 {
-    obj->state = arm_timed_motion_art2_v12;
+    obj->state = hoohooros_beam_charge;
     return 1;
 }
 
-/* Each frame, while the owner is not flagged 0x80 and stands at height 0, the part is linked to its
- * owner. Its timer then counts down; when it runs out, the data's attacker is cleared if its baseX is 0,
- * song 0x5E stops, and the part is released. */
-void wait_then_remove_part(struct Actor *obj)
+void pillar_beam_burn(struct Actor *obj)
 {
     struct Actor *target = obj->target;
-    s32 v;
 
     if (!target->mode.bits.hurt && target->posZ == 0)
         partner_link_update(obj, target, 0xFF);
     if (obj->timer-- <= 0)
     {
-        v = (s32)obj->part->body.child;
-        if (v == 0)
-            obj->part->body.timer = v;
+        if (obj->part->body.child == NULL)
+            obj->part->body.timer = 0;
         sound_stop_song(0x5E);
         actor_release(obj);
     }
 }
 
-/* Once the actor's state timer has run out, the actor has arrived: calls actor_end_attack. */
-void arrive_when_timer_done(struct Actor *obj)
+void pillar_beam_end(struct Actor *obj)
 {
     if (obj->timer == 0)
         actor_end_attack(obj);
 }
 
-/* Part step: hands the object to arm_slot_motions, which times its slot motions on the next frame. Returns
- * 1 (step done). */
-s32 part_step_arm_slot_motions(struct Actor *obj)
+s32 pillar_beam(struct Actor *obj)
 {
-    obj->state = arm_slot_motions;
+    obj->state = pillar_beam_charge;
     return 1;
 }
 
-/* Once obj's pose has finished its animation, obj arrives. */
-void pose_update_if_visible_b(struct Actor *obj)
+void dragohoho_stone_luigi_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
         actor_end_attack(obj);
 }
 
-/* Switches the actor to the arm_timed_motion_art6_v5 state handler; the state runs on later frames. */
-s32 enter_arm_timed_motion_art6_v5(struct Actor *obj)
+s32 dragohoho_stone_luigi(struct Actor *obj)
 {
-    obj->state = arm_timed_motion_art6_v5;
+    obj->state = dragohoho_stone_luigi_turn;
     return 1;
 }
 
-/* Once the pose's animation has finished, the object arrives (actor_end_attack). */
-void pose_update_if_visible_c(struct Actor *obj)
+void dragohoho_stone_mario_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
         actor_end_attack(obj);
 }
 
-/* Switches the actor to the arm_timed_motion_art2_v5 state handler (a 5-frame action 2 motion); returns 1. */
-s32 enter_arm_timed_motion_art2_v5(struct Actor *obj)
+/* The arguments: where the stone lands, in pixels from the hero. The Hoho Stones use this too. */
+s32 dragohoho_stone_mario(struct Actor *obj)
 {
-    obj->state = arm_timed_motion_art2_v5;
+    obj->state = dragohoho_stone_mario_turn;
     return 1;
 }
 
-/* State for a visible actor playing action 9: once the pose's animation is over, runs actor_end_attack. */
-void pose_update_if_visible_d(struct Actor *obj)
+void dragohoho_spit_luigi_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
         actor_end_attack(obj);
 }
 
-/* Part step: switches the object to arm_timed_motion_art6_v5_b (sprite motion 6 for 5 frames, then begin_wait_act7_b).
- * Returns 1 (step done). */
-s32 enter_arm_timed_motion_art6_v5_b(struct Actor *obj)
+s32 dragohoho_spit_luigi(struct Actor *obj)
 {
-    obj->state = arm_timed_motion_art6_v5_b;
+    obj->state = dragohoho_spit_luigi_turn;
     return 1;
 }
 
-/* Calls actor_end_attack for the actor when its animation has ended; otherwise does nothing. */
-void pose_update_if_visible_e(struct Actor *obj)
+void dragohoho_spit_mario_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1197,17 +1014,13 @@ void pose_update_if_visible_e(struct Actor *obj)
     }
 }
 
-/* Switches the actor to the arm_timed_motion_art2_v5_b state handler; the state runs on later frames. */
-s32 enter_arm_timed_motion_art2_v5_b(struct Actor *obj)
+s32 dragohoho_spit_mario(struct Actor *obj)
 {
-    obj->state = arm_timed_motion_art2_v5_b;
+    obj->state = dragohoho_spit_mario_turn;
     return 1;
 }
 
-/* Shot arrival (state of the shot spawned by spawn_child_4068_sprite): for the object at index 0,
-   plays sound 0xAD, bursts into effect 0xC4B at the shot's position (x, y, h in 1/256 units) and
-   releases the shot. Other indexes do nothing. */
-void place_effect_and_remove(struct Actor *shot)
+void dragohoho_shot_land(struct Actor *shot)
 {
     if (shot->motionLeft == 0)
     {
@@ -1217,61 +1030,49 @@ void place_effect_and_remove(struct Actor *shot)
     }
 }
 
-s32 part_step_move_to_owner_base_3000(struct Actor *obj)
+s32 fawful_ram(struct Actor *obj)
 {
-    // Step handler: switches the part to move_to_owner_base_3000, and once that
-    // finishes, resume with reset_index_and_act2 (which then starts the release).
-    obj->state = move_to_owner_base_3000;
-    obj->handler54 = reset_index_and_act2;
+    obj->state = fawful_ram_approach;
+    obj->handler54 = fawful_ram_stop;
     return 1;
 }
 
-/* State for an object whose sprite has just played action 0xA (see spawn_child_4059_b): once the pose
-   reports its animation finished (SPRITE_ANIM_DONE), the object arrives and is removed. */
-void pose_update_if_visible_f(struct Actor *obj)
+void fawful_shoot_luigi_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
         actor_end_attack(obj);
 }
 
-/* Step: switches the actor to arm_timed_motion_art7_v3, which plays the timed arm motion; returns 1 (step
- * done). */
-s32 enter_arm_timed_motion_art7_v3(struct Actor *obj)
+s32 fawful_shoot_luigi(struct Actor *obj)
 {
-    obj->state = arm_timed_motion_art7_v3;
+    obj->state = fawful_shoot_luigi_turn;
     return 1;
 }
 
-/* Calls actor_end_attack for the actor when its pose's current animation has ended. */
-void pose_update_if_visible_g(struct Actor *obj)
+void fawful_shoot_mario_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
         actor_end_attack(obj);
 }
 
-/* Enter step: switches the object to arm_timed_motion_art2_v3, which starts timed motion 2 on the next
- * frame. Returns 1 (step done). */
-s32 enter_arm_timed_motion_art2_v3(struct Actor *obj)
+s32 fawful_shoot_mario(struct Actor *obj)
 {
-    obj->state = arm_timed_motion_art2_v3;
+    obj->state = fawful_shoot_mario_turn;
     return 1;
 }
 
-/* Once the object's index is 0, releases its slot 0xAD, plays action 1, takes it off the object list
-   and goes on to finish_if_posed. */
-void remove_if_no_index(struct Actor *obj)
+void fawful_shot_land(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         play_sound(0xAD, -1);
         sprite_set_action(obj, 1, 0, 0);
         contact_list_remove(obj);
-        obj->state = finish_if_posed;
+        obj->state = fawful_shot_burst;
     }
 }
 
-/* For the object at index 0: stops song 0x6C, sets the pose's turn bit, then calls actor_end_attack. */
-void turn_and_arrive(struct Actor *obj)
+void bowser_fire_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1281,9 +1082,7 @@ void turn_and_arrive(struct Actor *obj)
     }
 }
 
-/* Waits for the child object's pose's animation to end. Then it sets the child to action 1, clears its pose
- * mode, and waits 8 frames before moving on to wait_release_child. */
-void await_child_pose(struct Actor *obj)
+void bowser_fire_grow(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
@@ -1292,36 +1091,33 @@ void await_child_pose(struct Actor *obj)
         sprite_set_action(child, 1, 0, 0);
         obj->child->sprite->flags.bits.mode = ANIM_LOOP;
         obj->timer = 8;
-        obj->state = wait_release_child;
+        obj->state = bowser_fire_burn;
     }
 }
 
-/* Step: hands the actor over to start_move_to_owner (its next state) and returns 1. */
-s32 part_step_start_move_to_owner(struct Actor *obj)
+s32 bowser_fire(struct Actor *obj)
 {
-    obj->state = start_move_to_owner;
+    obj->state = bowser_fire_approach;
     return 1;
 }
 
-/* Sets the arm's wait timer to 8 frames for every mode, then starts a timed motion when the owner's
-   slot is -1 (motion 2) or -2 (motion 6), and moves on to set_action_by_mode. */
-void arm_wait_by_mode(struct Actor *obj)
+void tolstar_throw_turn(struct Actor *obj)
 {
     struct Actor *target = obj->target;
     u32 frames;
 
     switch (obj->ground)
     {
-    case 0:
+    case THROW_LOW_MARIO:
         frames = 8;
         break;
-    case 1:
+    case THROW_LOW_LUIGI:
         frames = 8;
         break;
-    case 2:
+    case THROW_HIGH_MARIO:
         frames = 8;
         break;
-    case 3:
+    case THROW_HIGH_LUIGI:
         frames = 8;
         break;
     }
@@ -1330,98 +1126,80 @@ void arm_wait_by_mode(struct Actor *obj)
         actor_play_timed(obj, 2, 8);
     if (target->part->id == PART_ID_LUIGI)
         actor_play_timed(obj, 6, 8);
-    obj->savedState = set_action_by_mode;
+    obj->savedState = tolstar_throw_swing;
 }
 
-/* For the object in slot 0: stops song 0x5E, clears the data record's attacker and moves on to
- * state_advance_pos_by_vel. Other slots do nothing. */
-void clear_record_b4(struct Actor *obj)
+void sweep_beam_past(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x5E);
         obj->part->body.timer = 0;
-        obj->state = state_advance_pos_by_vel;
+        obj->state = sweep_beam_move_on;
     }
 }
 
-/* Once the current animation has ended, the actor has arrived: calls actor_end_attack. */
-void on_arrive_if_posed_b(struct Actor *obj)
+void hoohooros_beam_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
         actor_end_attack(obj);
 }
 
-/* Sets the actor's timer to 12 frames, starts timed motion 2 over those 12 frames, and moves on to
- * wait_then_spawn_walker. */
-void arm_timed_motion_art2_v12(struct Actor *obj)
+void hoohooros_beam_charge(struct Actor *obj)
 {
     obj->timer = 12;
     actor_play_timed(obj, 2, 12);
-    obj->savedState = wait_then_spawn_walker;
+    obj->savedState = hoohooros_beam_shoot;
 }
 
-/* Sets the actor's timer to 24 frames, starts timed motion 4 if its owner's slot is -1 or motion 6 if it is -2,
- * then moves the actor on to wait_then_spawn_traveler. */
-void arm_slot_motions(struct Actor *obj)
+void pillar_beam_charge(struct Actor *obj)
 {
     obj->timer = 0x18;
     if (obj->target->part->id == PART_ID_MARIO)
         actor_play_timed(obj, 4, 0);
     if (obj->target->part->id == PART_ID_LUIGI)
         actor_play_timed(obj, 6, 0);
-    obj->savedState = wait_then_spawn_traveler;
+    obj->savedState = pillar_beam_shoot;
 }
 
-/* Arms a 5-frame timer and starts timed motion 6 (actor_play_timed), then moves the actor on to
-   begin_wait_act7. */
-void arm_timed_motion_art6_v5(struct Actor *obj)
+void dragohoho_stone_luigi_turn(struct Actor *obj)
 {
     obj->timer = 5;
     actor_play_timed(obj, 6, 5);
-    obj->savedState = begin_wait_act7;
+    obj->savedState = dragohoho_stone_luigi_inhale;
 }
 
-/* Arms a 5-frame timer, plays action 2 as a timed motion for those 5 frames, then moves the actor on to
- * begin_wait_act3. */
-void arm_timed_motion_art2_v5(struct Actor *obj)
+void dragohoho_stone_mario_turn(struct Actor *obj)
 {
     obj->timer = 5;
     actor_play_timed(obj, 2, 5);
-    obj->savedState = begin_wait_act3;
+    obj->savedState = dragohoho_stone_mario_inhale;
 }
 
-/* Variant of arm_timed_motion_art6_v5: arms a 5-frame timer and starts timed motion 6, then moves the
-   actor on to begin_wait_act7_b. */
-void arm_timed_motion_art6_v5_b(struct Actor *obj)
+void dragohoho_spit_luigi_turn(struct Actor *obj)
 {
     obj->timer = 5;
     actor_play_timed(obj, 6, 5);
-    obj->savedState = begin_wait_act7_b;
+    obj->savedState = dragohoho_spit_luigi_inhale;
 }
 
-/* Variant of arm_timed_motion_art2_v5: arms a 5-frame timer, plays action 2 as a timed motion for those 5 frames,
-   then moves the actor on to begin_wait_act3_b. */
-void arm_timed_motion_art2_v5_b(struct Actor *obj)
+void dragohoho_spit_mario_turn(struct Actor *obj)
 {
     obj->timer = 5;
     actor_play_timed(obj, 2, 5);
-    obj->savedState = begin_wait_act3_b;
+    obj->savedState = dragohoho_spit_mario_inhale;
 }
 
-/* Resume callback set by part_step_move_to_owner_base_3000: resets the index and timer,
-   starts sprite action 2, then hands the object to release_then_move. */
-void reset_index_and_act2(struct Actor *obj)
+/* The hit ends the run. */
+void fawful_ram_stop(struct Actor *obj)
 {
     obj->motionLeft = 0;
     obj->timer = 0;
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = release_then_move;
+    obj->state = fawful_ram_back_off;
 }
 
-/* Starts a move to a point 0x3000 to the side of the owner's base position, with the 0x20 bit set
-   in flags79, speed 0x200, then the action 2 and the slot 0x81 setting; the state then waits to begin. */
-void move_to_owner_base_3000(struct Actor *obj)
+void fawful_ram_approach(struct Actor *obj)
 {
     struct Actor *target;
 
@@ -1430,28 +1208,24 @@ void move_to_owner_base_3000(struct Actor *obj)
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x81, -1);
     obj->sprite->flags.bits.mode = ANIM_LOOP;
-    obj->state = begin_motion_wait_a;
+    obj->state = fawful_ram_charge;
 }
 
-void arm_timed_motion_art7_v3(struct Actor *obj)
+void fawful_shoot_luigi_turn(struct Actor *obj)
 {
-    /* Starts sprite action 7 as a timed motion lasting 3 frames, then waits in begin_wait_act8. */
     obj->timer = 3;
     actor_play_timed(obj, 7, 3);
-    obj->savedState = begin_wait_act8;
+    obj->savedState = fawful_shoot_luigi_charge;
 }
 
-void arm_timed_motion_art2_v3(struct Actor *obj)
+void fawful_shoot_mario_turn(struct Actor *obj)
 {
-    /* Starts timed motion 2 over 3 frames (the timer is its divisor), then the actor moves on to
-     * begin_wait_act3_c. */
     obj->timer = 3;
     actor_play_timed(obj, 2, 3);
-    obj->savedState = begin_wait_act3_c;
+    obj->savedState = fawful_shoot_mario_charge;
 }
 
-/* Releases the actor when its animation has ended; otherwise does nothing. */
-void finish_if_posed(struct Actor *obj)
+void fawful_shot_burst(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1459,10 +1233,8 @@ void finish_if_posed(struct Actor *obj)
     }
 }
 
-/* While the owner is up (not flagged 0x80, height 0) keeps linking it to this object. Counts the timer
- * down; at zero, sends the object and its child into their release actions and hands the child over to
- * finish_child_and_move. */
-void wait_release_child(struct Actor *obj)
+/* Hurts the hero in every one of 8 frames, unless they are up in the air or hurt already. */
+void bowser_fire_burn(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
@@ -1473,13 +1245,11 @@ void wait_release_child(struct Actor *obj)
         sprite_set_action(obj, 7, 0, 0);
         sprite_set_action(obj->child, 2, 0, 0);
         obj->child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = finish_child_and_move;
+        obj->state = bowser_fire_go_home;
     }
 }
 
-/* Starts the actor's move to a point beside its owner: the target is the owner's base
-   position shifted 0x4800 in X, then the motion and the walk sprite action are started. */
-void start_move_to_owner(struct Actor *obj)
+void bowser_fire_approach(struct Actor *obj)
 {
     struct Actor *target = obj->target;
 
@@ -1488,144 +1258,118 @@ void start_move_to_owner(struct Actor *obj)
     obj->targetY = target->baseY;
     obj->targetZ = target->baseZ;
     obj->flags.bits.absTarget = 1;
-    obj->motionSpeed = 0x200; /* travel speed */
-    obj->motionStart = 0;     /* travel start */
+    obj->motionSpeed = 0x200;
+    obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = begin_motion_wait_b;
+    obj->state = bowser_fire_arrive;
 }
 
-/* Moves the actor by one frame of its velocity (dx, dy, dh). */
-void state_advance_pos_by_vel(struct Actor *obj)
+void sweep_beam_move_on(struct Actor *obj)
 {
     add_velocity(obj);
 }
 
-/* Plays sprite action 7 with the pose's mode cleared, sets a 45-frame timer and waits in wait_then_act8. */
-void begin_wait_act7(struct Actor *obj)
+void dragohoho_stone_luigi_inhale(struct Actor *obj)
 {
     PLAY_LOOP(obj, 7);
     obj->timer = 0x2d;
-    obj->state = wait_then_act8;
+    obj->state = dragohoho_stone_luigi_lean;
 }
 
-/* Starts action 3, clears the pose's mode bits, and sets the timer to 0x2d for wait_then_act4 to
- * count down before it starts action 4. */
-void begin_wait_act3(struct Actor *obj)
+void dragohoho_stone_mario_inhale(struct Actor *obj)
 {
     PLAY_LOOP(obj, 3);
     obj->timer = 0x2d;
-    obj->state = wait_then_act4;
+    obj->state = dragohoho_stone_mario_lean;
 }
 
-/* Starts the wait animation (sprite action 7) and clears the pose's mode bits. The timer runs for
-   0x2D frames, then the state moves on to wait_then_act8_b. */
-void begin_wait_act7_b(struct Actor *obj)
+void dragohoho_spit_luigi_inhale(struct Actor *obj)
 {
     PLAY_LOOP(obj, 7);
     obj->timer = 0x2d;
-    obj->state = wait_then_act8_b;
+    obj->state = dragohoho_spit_luigi_lean;
 }
 
-/* Plays sprite action 3 with the pose's mode cleared, sets a 45-frame timer and waits in wait_then_act4_b. */
-void begin_wait_act3_b(struct Actor *obj)
+void dragohoho_spit_mario_inhale(struct Actor *obj)
 {
     PLAY_LOOP(obj, 3);
     obj->timer = 0x2d;
-    obj->state = wait_then_act4_b;
+    obj->state = dragohoho_spit_mario_lean;
 }
 
-/* Once the move's time left (index) is 0, stops song 0x81, puts obj on the default list, and runs a timed
- * motion of kind 3 for 0x18 frames. Then obj moves on to start_move_to_owner_b. */
-void begin_motion_wait_a(struct Actor *obj)
+void fawful_ram_charge(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
         contact_list_add_enemy(obj);
-        PLAY_THEN(obj, 3, 0x18, start_move_to_owner_b);
+        PLAY_THEN(obj, 3, 0x18, fawful_ram_run);
     }
 }
 
-/* Starts action 8, clears the pose's mode bits, and sets the timer to 0xc for wait_then_act9 to
- * count down before it starts action 9. */
-void begin_wait_act8(struct Actor *obj)
+void fawful_shoot_luigi_charge(struct Actor *obj)
 {
     PLAY_LOOP(obj, 8);
     obj->timer = 0xc;
-    obj->state = wait_then_act9;
+    obj->state = fawful_shoot_luigi_lean;
 }
 
-/* Starts the wait animation (sprite action 3) and clears the pose's mode bits. The timer runs for
-   12 frames, then the state moves on to wait_then_act5. */
-void begin_wait_act3_c(struct Actor *obj)
+void fawful_shoot_mario_charge(struct Actor *obj)
 {
     PLAY_LOOP(obj, 3);
     obj->timer = 0xc;
-    obj->state = wait_then_act5;
+    obj->state = fawful_shoot_mario_lean;
 }
 
-/* Once the move's time left (index) is 0, stops song 0x6C, sets the timer to 0x18 and runs a timed
- * motion of kind 3 with 0x20 frames. Then obj moves on to begin_wait_act4. */
-void begin_motion_wait_b(struct Actor *obj)
+void bowser_fire_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x6C);
         obj->timer = 0x18;
         actor_play_timed(obj, 3, 0x20);
-        obj->savedState = begin_wait_act4;
+        obj->savedState = bowser_fire_inhale;
     }
 }
 
-/* Counts the timer down one step per frame; once it has run out, switches the sprite to action 8 and moves
- * to spawn_child_4068_sprite_d. */
-void wait_then_act8(struct Actor *obj)
+void dragohoho_stone_luigi_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        obj->state = spawn_child_4068_sprite_d;
+        obj->state = dragohoho_stone_luigi_fire;
     }
 }
 
-/* Counts the actor's timer down; when it reaches zero, plays sprite action 4 and moves on to
- * spawn_child_4068_sprite_c. */
-void wait_then_act4(struct Actor *obj)
+void dragohoho_stone_mario_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->state = spawn_child_4068_sprite_c;
+        obj->state = dragohoho_stone_mario_fire;
     }
 }
 
-/* Counts the object's timer down each frame; when it has run out, plays sprite action 8 and hands the
-   object to spawn_child_4068_sprite_b. */
-void wait_then_act8_b(struct Actor *obj)
+void dragohoho_spit_luigi_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        obj->state = spawn_child_4068_sprite_b;
+        obj->state = dragohoho_spit_luigi_fire;
     }
 }
 
-/* Counts the timer down one step per frame; once it has run out, switches the sprite to action 4 and moves
- * to spawn_child_4068_sprite. */
-void wait_then_act4_b(struct Actor *obj)
+void dragohoho_spit_mario_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->state = spawn_child_4068_sprite;
+        obj->state = dragohoho_spit_mario_fire;
     }
 }
 
-/* Starts this actor's move to its owner's base point at speed 0x200, with the flag-0x20 bit of flags79 set,
- * sets the timer to 10 and plays action 4. Clears the pose's mode and slot 0xD5, then hands over to
- * release_then_move. */
-void start_move_to_owner_b(struct Actor *obj)
+void fawful_ram_run(struct Actor *obj)
 {
     struct Actor *target;
 
@@ -1634,46 +1378,39 @@ void start_move_to_owner_b(struct Actor *obj)
     obj->timer = 0xA;
     PLAY_LOOP(obj, 4);
     play_sound(0xD5, -1);
-    obj->state = release_then_move;
+    obj->state = fawful_ram_back_off;
 }
 
-/* Counts the actor's timer down; when it reaches zero, plays sprite action 9 and moves on to
- * spawn_child_4059_b. */
-void wait_then_act9(struct Actor *obj)
+void fawful_shoot_luigi_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 9, 0, 0);
-        obj->state = spawn_child_4059_b;
+        obj->state = fawful_shoot_luigi_fire;
     }
 }
 
-/* Counts the timer down; when it reaches zero, plays sprite action 5 and moves on to spawn_child_4059. */
-void wait_then_act5(struct Actor *obj)
+void fawful_shoot_mario_lean(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = spawn_child_4059;
+        obj->state = fawful_shoot_mario_fire;
     }
 }
 
-/* Plays sprite action 4, clears the pose's mode bits, and waits 30 frames (timer 0x1E) before
-   wait_then_act5_b moves the object on to action 5. */
-void begin_wait_act4(struct Actor *obj)
+void bowser_fire_inhale(struct Actor *obj)
 {
     PLAY_LOOP(obj, 4);
-    obj->state = wait_then_act5_b;
+    obj->state = bowser_fire_open_mouth;
     obj->timer = 0x1E;
 }
 
-/* Counts the object's timer down each frame; when it has run out, plays sprite action 5 and hands the
-   object to spawn_child_405a. */
-void wait_then_act5_b(struct Actor *obj)
+void bowser_fire_open_mouth(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = spawn_child_405a;
+        obj->state = bowser_fire_start;
     }
 }

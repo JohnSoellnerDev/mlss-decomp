@@ -1,4 +1,6 @@
-/* Actor jump, fall and pose-animation steps for owner-moved objects and timed motions. */
+/* The attacks of the Sworm, the Hammer Bro, the Parabeanie, the Super Fly, the Pestnut, the Spiny and the
+ * flight of the Gold Beanie. The `..._random` routines, which nothing uses, were to pick one of the attacks,
+ * but rand_below(1, ...) is always 0. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -17,133 +19,109 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 
-static inline void pose_set_mode_2(struct Actor *obj)
-{
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-}
-
-/* Waits on the timer; when it runs out, takes the target point from the owner's part data,
-   starts the motion (speed 0x100) and moves on to obj_wait_then_effect. */
-void obj_load_target_motion(struct Actor *obj)
+/* A mound of earth creeps to the hero. */
+void sworm_ambush_tunnel(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x100);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 8;
-        obj->state = obj_wait_then_effect;
+        obj->state = sworm_ambush_burst_out;
     }
 }
 
-/* For the first object of its group (index 0): counts the wait timer down; when it runs out, clears
-   vars[3], plays animation 9, spawns effect 0x138A, sets slot 0xAF to -1, makes obj_lookup_part_then_check
-   the object's handler, clears the saved state and timer, and moves on to obj_wait_then_state_78c. */
-void obj_wait_then_effect(struct Actor *obj)
+void sworm_ambush_burst_out(struct Actor *obj)
 {
     s32 index = obj->motionLeft;
 
     if (index == 0 && --obj->timer < 0)
     {
-        obj->work.vars[3] = 0;
+        obj->work.sworm.noSecondHit = 0;
         sprite_set_action(obj, 9, 0, 0);
         actor_spawn_hitbox(obj, 0x138A);
         play_sound(0xAF, -1);
-        obj->handlers[1] = obj_lookup_part_then_check;
+        obj->handlers[1] = sworm_hit_by_jump;
         obj->handler54 = (void(*))index;
         obj->timer = 0;
-        obj->state = obj_wait_then_state_78c;
+        obj->state = sworm_ambush_hang;
     }
 }
 
-/* Looks up a and b on the linked object (kept at data + 0x08); when the lookup finds nothing (0), it
- * runs obj_state_if_part_active on that link. Returns the lookup result. */
-s32 obj_lookup_part_then_check(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sworm_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *link = &obj->part->body;
     u32 found = enemy_hit_by_jump(link, partner, kind);
 
     if (found == 0)
     {
-        obj_state_if_part_active(link);
+        sworm_retreat(link);
     }
     return found;
 }
 
-/* Entry step: moves the actor into obj_action2_notify_then_state, which plays action 2 and then hands over
- * to the pose reset. */
-u32 obj_to_action2_notify_then_state(struct Actor *obj)
+/* It digs itself in and shoots out of the ground under the hero. */
+u32 sworm_ambush(struct Actor *obj)
 {
-    obj->state = obj_action2_notify_then_state;
+    obj->state = sworm_ambush_dig;
     return 1;
 }
 
-/* Switches the object to obj_clear_timer_action2_notify, the state that clears its timer and sends the
- * action 2 notice. */
-u32 obj_to_clear_timer_action2_notify(struct Actor *obj)
+/* It comes up in front of the hero and bites. */
+u32 sworm_bite(struct Actor *obj)
 {
-    obj->state = obj_clear_timer_action2_notify;
+    obj->state = sworm_bite_dig;
     return 1;
 }
 
-/* Sets the next state to obj_clear_timer_action2_notify, or with a 50% chance to
- * obj_action2_notify_then_state, and returns 1. */
-u32 obj_random_action2_or_clear(struct Actor *obj)
+u32 sworm_random(struct Actor *obj)
 {
-    obj->state = obj_clear_timer_action2_notify;
+    obj->state = sworm_bite_dig;
     if (rand_below(2, mt19937_next()) != 0)
     {
-        obj->state = obj_action2_notify_then_state;
+        obj->state = sworm_ambush_dig;
     }
     return 1;
 }
 
-/* Counts the object's timer down one frame. When it runs out, moves on to obj_action_a_or_b_then_state. */
-void obj_wait_then_state_78c(struct Actor *obj)
+void sworm_ambush_hang(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj->state = obj_action_a_or_b_then_state;
+        obj->state = sworm_ambush_fall;
     }
 }
 
-/* Plays action 2, sends slot value 0x38 (-1), sets the pose to hold its last frame (mode 1, see
- * pose_set_mode_2) and moves on to obj_pose_reset_target_motion. */
-void obj_action2_notify_then_state(struct Actor *obj)
+void sworm_ambush_dig(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x38, -1);
-    pose_set_mode_2(obj);
-    obj->state = obj_pose_reset_target_motion;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->state = sworm_ambush_go_under;
 }
 
-/* Clears the object's timer, plays action 2, sets slot 0x38 to -1 (no owner), sets the pose to
-   hold its last frame (mode 1), and moves on to obj_pose_reset_target_motion_b. */
-void obj_clear_timer_action2_notify(struct Actor *obj)
+void sworm_bite_dig(struct Actor *obj)
 {
     obj->timer = 0;
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x38, -1);
-    pose_set_mode_2(obj);
-    obj->state = obj_pose_reset_target_motion_b;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->state = sworm_bite_go_under;
 }
 
-/* If obj's data has its hp flag set (the part is active), moves obj on to
- * obj_state_when_pose_byte_zero. */
-void obj_state_if_part_active(struct Actor *obj)
+void sworm_retreat(struct Actor *obj)
 {
     if (obj->part->hp != 0)
     {
-        obj->state = obj_state_when_pose_byte_zero;
+        obj->state = sworm_retreat_when_calm;
     }
 }
 
-/* While the pose's animation has ended: play action 0xA if vars[3] is set, else action 0xB with effect 0x13CA
- * and the part-lookup handler. Then wait 0x18 frames and move on to obj_wait_then_notify_action2. */
-void obj_action_a_or_b_then_state(struct Actor *obj)
+void sworm_ambush_fall(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 flag = obj->work.vars[3];
+        s32 flag = obj->work.sworm.noSecondHit;
 
         if (flag != 0)
         {
@@ -153,188 +131,156 @@ void obj_action_a_or_b_then_state(struct Actor *obj)
         {
             sprite_set_action(obj, 0xB, 0, 0);
             actor_spawn_hitbox(obj, 0x13CA);
-            obj->handlers[1] = obj_lookup_part_then_check;
+            obj->handlers[1] = sworm_hit_by_jump;
             obj->handler54 = (void(*))flag;
         }
         obj->timer = 0x18;
-        obj->state = obj_wait_then_notify_action2;
+        obj->state = sworm_dig_home;
     }
 }
 
-/* When the pose's animation has ended: detach it, aim the target at the owner's target (X offset by 0x2000),
- * set the motion speed to 0x200, start the motion and wait for index 3. */
-void obj_pose_reset_target_motion(struct Actor *obj)
+void sworm_ambush_go_under(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_hide(obj->sprite);
         MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
                 0x200);
-        obj->state = obj_wait_index_then_anim3;
+        obj->state = sworm_ambush_surface;
     }
 }
 
-/* If the pose's animation has ended, takes the pose off the active list and moves obj to its owner's target
- * (32 px to the right: 0x2000 in 24.8 fixed point), then starts the motion at speed 0x200 and hands over to
- * obj_wait_index_then_anim3_b. */
-void obj_pose_reset_target_motion_b(struct Actor *obj)
+void sworm_bite_go_under(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_hide(obj->sprite);
         MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
                 0x200);
-        obj->state = obj_wait_index_then_anim3_b;
+        obj->state = sworm_bite_surface;
     }
 }
 
-/* Counts the object's timer down one frame at a time. When it runs out, plays sound 0x38, switches to sprite
-   action 2, sets pose mode 2 and moves on to obj_pose_reset_part_motion. */
-void obj_wait_then_notify_action2(struct Actor *obj)
+void sworm_dig_home(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         play_sound(0x38, -1);
-        sprite_set_action(obj, 2, 0, 0);
-        pose_set_mode_2(obj);
-        obj->state = obj_pose_reset_part_motion;
+        PLAY_ONCE(obj, 2);
+        obj->state = sworm_home_go_under;
     }
 }
 
-/* When the pose's busy flag is clear, zeroes the object's timer and moves it to
-   obj_wait_then_notify_action2. */
-void obj_state_when_pose_byte_zero(struct Actor *obj)
+void sworm_retreat_when_calm(struct Actor *obj)
 {
     if (obj->sprite->anim == 0)
     {
         obj->timer = 0;
-        obj->state = obj_wait_then_notify_action2;
+        obj->state = sworm_dig_home;
     }
 }
 
-/* Once the move has arrived (index 0), starts action 3, puts the object in link mode 2 (pose_set_mode_2)
- * and waits 8 frames in obj_to_load_target_if_active. */
-void obj_wait_index_then_anim3(struct Actor *obj)
+void sworm_ambush_surface(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 3, 0, 0);
-        pose_set_mode_2(obj);
+        PLAY_ONCE(obj, 3);
         obj->timer = 8;
-        obj->state = obj_to_load_target_if_active;
+        obj->state = sworm_ambush_surfaced;
     }
 }
 
-/* Once the object's index is 0, plays action 3, sets pose mode 2, waits 0x20 frames, then moves
-   to obj_to_state_aaa0_if_active. */
-void obj_wait_index_then_anim3_b(struct Actor *obj)
+void sworm_bite_surface(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 3, 0, 0);
-        pose_set_mode_2(obj);
+        PLAY_ONCE(obj, 3);
         obj->timer = 0x20;
-        obj->state = obj_to_state_aaa0_if_active;
+        obj->state = sworm_bite_surfaced;
     }
 }
 
-/* Once the pose's animation is done, detaches the pose and starts a move of the actor to its part's target
- * position at speed 0x400, flags bit 5 set, then waits for that move to finish (obj_wait_index_notify_anim3). */
-void obj_pose_reset_part_motion(struct Actor *obj)
+void sworm_home_go_under(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_hide(obj->sprite);
         MOVE_HOME(obj, 0x400);
-        obj->state = obj_wait_index_notify_anim3;
+        obj->state = sworm_home_surface;
     }
 }
 
-/* Once obj's pose has finished its animation, obj moves on to obj_load_target_motion. */
-void obj_to_load_target_if_active(struct Actor *obj)
+void sworm_ambush_surfaced(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->state = obj_load_target_motion;
+        obj->state = sworm_ambush_tunnel;
     }
 }
 
-/* Once the object's pose has finished its animation, moves on to obj_wait_prepare_action5_then_state. */
-void obj_to_state_aaa0_if_active(struct Actor *obj)
+void sworm_bite_surfaced(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->state = obj_wait_prepare_action5_then_state;
+        obj->state = sworm_bite_rise;
     }
 }
 
-/* Once the object's index is 0, plays sound 0xAF, starts sprite action 3, sets its pose to mode 2 and moves
- * on to obj_anim5_if_active_then_state. */
-void obj_wait_index_notify_anim3(struct Actor *obj)
+void sworm_home_surface(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         play_sound(0xAF, -1);
-        sprite_set_action(obj, 3, 0, 0);
-        pose_set_mode_2(obj);
-        obj->state = obj_anim5_if_active_then_state;
+        PLAY_ONCE(obj, 3);
+        obj->state = sworm_home_rise;
     }
 }
 
-/* Counts the wait timer down. When it runs out, the actor goes back on the default list, its handlers
- * are set to the part lookups, it plays action 5 in pose mode 2 and moves on to obj_to_state_aba4_if_active. */
-void obj_wait_prepare_action5_then_state(struct Actor *obj)
+void sworm_bite_rise(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[1] = obj_lookup_part_then_check;
-        obj->handlers[2] = obj_lookup_part_b;
-        obj->handlers[3] = obj_lookup_part_b;
+        obj->handlers[1] = sworm_hit_by_jump;
+        obj->handlers[2] = sworm_hit_by_hammer;
+        obj->handlers[3] = sworm_hit_by_hammer;
         sprite_set_action(obj, 5, 0, 0);
         play_sound(0x38, -1);
-        pose_set_mode_2(obj);
-        obj->state = obj_to_state_aba4_if_active;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->state = sworm_bite_risen;
     }
 }
 
-/* Once the object's animation has ended, plays action 5, sets the pose to mode 2 and moves on to
- * obj_anim6_pose_update_if_active. */
-void obj_anim5_if_active_then_state(struct Actor *obj)
+void sworm_home_rise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 5, 0, 0);
-        pose_set_mode_2(obj);
-        obj->state = obj_anim6_pose_update_if_active;
+        PLAY_ONCE(obj, 5);
+        obj->state = sworm_home_stand;
     }
 }
 
-/* Looks up `slot` in the linked part at data+0x08. When the lookup returns 0, the linked part's state
-   is updated if it is active (obj_state_if_part_active). Returns the lookup's result. */
-s32 obj_lookup_part_b(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sworm_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *link = &obj->part->body;
     u32 result = enemy_hit_by_hammer(link, partner, kind);
 
     if (result == 0)
     {
-        obj_state_if_part_active(link);
+        sworm_retreat(link);
     }
     return result;
 }
 
-/* Once the object's animation has ended, moves on to obj_wait_action6_then_state. */
-void obj_to_state_aba4_if_active(struct Actor *obj)
+void sworm_bite_risen(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->state = obj_wait_action6_then_state;
+        obj->state = sworm_bite_stand;
     }
 }
 
-/* Once the object's pose animation has finished, switches it to action 6 and runs actor_end_attack. */
-void obj_anim6_pose_update_if_active(struct Actor *obj)
+void sworm_home_stand(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -343,87 +289,90 @@ void obj_anim6_pose_update_if_active(struct Actor *obj)
     }
 }
 
-/* Counts the wait timer down; when it runs out, plays sprite action 6 and moves
-   on to obj_wait_action7_then_state. */
-void obj_wait_action6_then_state(struct Actor *obj)
+void sworm_bite_stand(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->timer = 0;
-        obj->state = obj_wait_action7_then_state;
+        obj->state = sworm_bite_rear_up;
     }
 }
 
-/* Counts the timer down; when it runs below zero, plays action 7, sets pose mode 2, clears the timer
- * and goes on to obj_to_state_ac38_if_active. */
-void obj_wait_action7_then_state(struct Actor *obj)
+void sworm_bite_rear_up(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        sprite_set_action(obj, 7, 0, 0);
-        pose_set_mode_2(obj);
+        PLAY_ONCE(obj, 7);
         obj->timer = 0;
-        obj->state = obj_to_state_ac38_if_active;
+        obj->state = sworm_bite_reared_up;
     }
 }
 
-/* Once the pose's animation has finished (SPRITE_ANIM_DONE), moves the object on to
- * obj_wait_action8_notify_effect. Does nothing while the animation is still playing. */
-void obj_to_state_ac38_if_active(struct Actor *obj)
+void sworm_bite_reared_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->state = obj_wait_action8_notify_effect;
+        obj->state = sworm_bite_snap;
     }
 }
 
-/* Counts the object's timer down; when it runs out, plays action 8, clears slot 0x83, sets the
- * pose to mode 2, starts effect 0x1349, switches the handler to obj_lookup_part_b, clears
- * savedState and moves on to obj_clear_timer_to_acbc_if_active. */
-void obj_wait_action8_notify_effect(struct Actor *obj)
+void sworm_bite_snap(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         play_sound(0x83, -1);
-        pose_set_mode_2(obj);
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         actor_spawn_hitbox(obj, 0x1349);
-        obj->handlers[2] = obj_lookup_part_b;
+        obj->handlers[2] = sworm_hit_by_hammer;
         obj->handler54 = NULL;
-        obj->state = obj_clear_timer_to_acbc_if_active;
+        obj->state = sworm_bite_snapped;
     }
 }
 
-/* While the pose's animation has ended, clears the object's timer and moves it to
- * obj_wait_prep_a_action6_then_state. */
-void obj_clear_timer_to_acbc_if_active(struct Actor *obj)
+void sworm_bite_snapped(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         obj->timer = 0;
-        obj->state = obj_wait_prep_a_action6_then_state;
+        obj->state = sworm_bite_end;
     }
 }
 
-/* Counts down the object's wait timer. When it runs out, takes the object off the active list,
- * switches it to action 6 and hands it to obj_wait_then_notify_action2 with an 8-frame timer. */
-void obj_wait_prep_a_action6_then_state(struct Actor *obj)
+void sworm_bite_end(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         contact_list_remove(obj);
         sprite_set_action(obj, 6, 0, 0);
         obj->timer = 8;
-        obj->state = obj_wait_then_notify_action2;
+        obj->state = sworm_dig_home;
     }
 }
 
-// Once the pose's animation has finished, throws child object 0x4138 from the object's hand at its owner's
-// target: the child gets a jump velocity aimed at that point (0x0A units in front, 4 below) and falls until
-// it lands (anim_steps_obj_fall_step). The object plays action 3 and sound 0x117, then waits in
-// obj_pose_update_if_active_c.
-void obj_spawn_child_part(struct Actor *obj)
+/* Lets go of a hammer that flies to the target. The caller has the locals child and target. */
+#define THROW_HAMMER(obj, flyState)                                                                       \
+    child = actor_spawn((obj)->part, 0x4138, (obj)->baseX / 0x100 - 0x14, (obj)->baseY / 0x100 - 1,       \
+                        (obj)->baseZ / 0x100 + 0x14, (obj)->sprite->oam.bits.flipX, 1);                   \
+    (obj)->child = child;                                                                                 \
+    obj_child_flags(obj, child, 1);                                                                       \
+    child->state = flyState;                                                                              \
+    child->handler68 = actor_end_attack;                                                                  \
+    share_attack(child, obj);                                                                             \
+    contact_list_add_enemy(child);                                                                        \
+    child->handlers[2] = hammer_hit_by_hammer;                                                            \
+    pass_work(child, obj);                                                                                \
+    child->drawGroup = 0xFF;                                                                              \
+    sprite_set_action(child, 0, 0, 0);                                                                    \
+    child->ground = (obj)->target->part->homeZ;                                                           \
+    target = (obj)->target->part;                                                                         \
+    child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,                                   \
+                                  target->homeX - (child->baseX - aimXOfs), target->homeY - child->baseY, \
+                                  child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);  \
+    (obj)->attack = NULL
+
+void hammer_bro_throw_release(struct Actor *obj)
 {
     s32 aimHOfs = 4;
     s32 aimXOfs = 0xA;
@@ -432,46 +381,16 @@ void obj_spawn_child_part(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        child = actor_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
-                            obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
-        obj->child = child;
-        obj_child_flags(obj, child, 1);
-        child->state = anim_steps_obj_fall_step;
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
-        child->handlers[2] = obj_start_move_if_zero_b;
-        pass_work(child, obj);
-        child->drawGroup = 0xFF;
-        sprite_set_action(child, 0, 0, 0);
-
-        // The child lands at the height of the owner's target and flies there.
-        child->ground = obj->target->part->homeZ;
-        target = obj->target->part;
-        child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,
-                                      target->homeX - (child->baseX - aimXOfs), target->homeY - child->baseY,
-                                      child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);
-        obj->attack = NULL;
-        sprite_set_action(obj, 3, 0, 0);
-        pose_set_mode_2(obj);
+        THROW_HAMMER(obj, hammer_fly);
+        PLAY_ONCE(obj, 3);
         play_sound(0x117, -1);
-        obj->state = obj_pose_update_if_active_c;
+        obj->state = hammer_bro_throw_end;
     }
 }
 
-/* One frame of a falling hop (set up by jump_velocity): adds dhStep to the height velocity dh, places
-   the object at its base point plus the hop offsets, and releases it once it is falling and at or
-   below its ground height. */
-void anim_steps_obj_fall_step(struct Actor *obj)
+void hammer_fly(struct Actor *obj)
 {
-    s16 *dyPtr;
-
-    obj->u.dx = obj->u.dx;
-    dyPtr = &obj->dy;
-    obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + *dyPtr;
-    obj->posZ = obj->baseZ + obj->dh;
+    HOP_FRAME(obj, 0x100);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -479,83 +398,37 @@ void anim_steps_obj_fall_step(struct Actor *obj)
     }
 }
 
-// Jump step that throws a child: the object moves by its offsets (dx, dy damped by 0xFD/0x100,
-// dh pulled by dhStep each frame), and at the top of the jump (dh <= 0) it throws a child
-// object 0x4138 at its owner's target. The child gets a jump velocity aimed at that point
-// (0x0A units in front, 4 units below) and falls until it lands; the object plays action 5
-// and keeps falling (obj_damp_step_limit).
-void obj_damp_and_spawn_child(struct Actor *obj)
+/* At the top of the jump. */
+void hammer_bro_jump_throw_release(struct Actor *obj)
 {
-    struct Actor *child;
-    struct ActorPart *part;
-    s32 *ground;
     s32 aimHOfs = 4;
     s32 aimXOfs = 0xA;
+    struct Actor *child;
+    struct ActorPart *target;
 
-    obj->u.dx = obj->u.dx * 0xFD / 0x100;
-    obj->dy = obj->dy * 0xFD / 0x100;
-    obj->dh += obj->dhStep;
-    apply_velocity(obj);
+    HOP_FRAME(obj, 0xFD);
     if (obj->dh <= 0)
     {
-        part = obj->part;
-        child = actor_spawn(part, 0x4138, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
-                            obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
-        obj->child = child;
-        obj_child_flags(obj, child, 1);
-        child->state = obj_fall_step_b;
-        child->handler68 = actor_end_attack;
-        share_attack(child, obj);
-        contact_list_add_enemy(child);
-        child->handlers[2] = obj_start_move_if_zero_b;
-        pass_work(child, obj);
-        child->drawGroup = 0xFF;
-        sprite_set_action(child, 0, 0, 0);
-
-        // The child lands at the height of the owner's target and flies there.
-        ground = &child->ground;
-        part = obj->target->part;
-        *ground = part->homeZ;
-        child->dhStep = jump_velocity(&child->u.dx, &child->dy, &child->dh,
-                                      part->homeX - (child->baseX - aimXOfs), part->homeY - child->baseY,
-                                      child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);
-        obj->attack = NULL;
-        sprite_set_action(obj, 5, 0, 0);
-        pose_set_mode_2(obj);
+        THROW_HAMMER(obj, jump_hammer_fly);
+        PLAY_ONCE(obj, 5);
         play_sound(0x117, -1);
-        obj->state = obj_damp_step_limit;
+        obj->state = hammer_bro_jump_throw_fall;
     }
 }
 
-/* One frame of a hop that has been launched and is coming down: damps the X/Y velocities,
- * applies gravity to the height and places the object. When it reaches the part's target
- * height it snaps there and hands over to obj_pose_update_if_active_b. */
-void obj_damp_step_limit(struct Actor *obj)
+void hammer_bro_jump_throw_fall(struct Actor *obj)
 {
-    obj->u.dx = obj->u.dx * 0xFD / 0x100;
-    obj->dy = obj->dy * 0xFD / 0x100;
-    obj->dh += obj->dhStep;
-    apply_velocity(obj);
+    HOP_FRAME(obj, 0xFD);
     if (obj->dh <= 0 && obj->posZ <= obj->part->homeZ)
     {
         obj->posZ = obj->part->homeZ;
-        obj->state = obj_pose_update_if_active_b;
+        obj->state = hammer_bro_jump_throw_end;
     }
 }
 
-/* One frame of a falling child (launched by the parent's hop, see obj_damp_step_limit for the hop itself):
- * applies gravity (dhStep) to the height offset dh, places the object at base + offset, and once dh has come
- * back to zero and the object is at or below its ground height, it snaps to the ground and is released. */
-void obj_fall_step_b(struct Actor *obj)
+void jump_hammer_fly(struct Actor *obj)
 {
-    s16 *dyField;
-
-    obj->u.dx = obj->u.dx;
-    dyField = &obj->dy;
-    obj->dh += obj->dhStep;
-    obj->posX = obj->baseX + obj->u.dx;
-    obj->posY = obj->baseY + *dyField;
-    obj->posZ = obj->baseZ + obj->dh;
+    HOP_FRAME(obj, 0x100);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
@@ -563,8 +436,7 @@ void obj_fall_step_b(struct Actor *obj)
     }
 }
 
-/* Once the object's pose has its done bit (0x08) set, runs actor_end_attack for the object. */
-void obj_pose_update_if_active_b(struct Actor *obj)
+void hammer_bro_jump_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -572,8 +444,7 @@ void obj_pose_update_if_active_b(struct Actor *obj)
     }
 }
 
-/* Calls actor_end_attack for the object when its pose's animation has ended. */
-void obj_pose_update_if_active_c(struct Actor *obj)
+void hammer_bro_throw_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -581,10 +452,7 @@ void obj_pose_update_if_active_c(struct Actor *obj)
     }
 }
 
-/* Looks up slot's result for obj. When it is 0, the hop stops: dx reverses and halves (a bounce), dy and
- * dh are cleared, obj moves on to anim_steps_obj_move_step_b and its sprite action is cancelled (-1).
- * Returns the lookup result. */
-s32 obj_start_move_if_zero_b(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 hammer_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = hammer_contact_check(obj, partner, kind);
 
@@ -593,63 +461,52 @@ s32 obj_start_move_if_zero_b(struct Actor *obj, struct Actor *partner, s32 kind)
         obj->u.dx = -obj->u.dx / 2;
         obj->dy = 0;
         obj->dh = 0;
-        obj->state = anim_steps_obj_move_step_b;
+        obj->state = hammer_deflected;
         sprite_set_action(obj, -1, 0, 0);
     }
     return result;
 }
 
-/* Step: switches the object to obj_start_timed_motion_4, which runs timed motion 4; returns 1 (step done). */
-u32 obj_to_start_timed_motion_4(struct Actor *obj)
+u32 hammer_bro_jump_throw(struct Actor *obj)
 {
-    obj->state = obj_start_timed_motion_4;
+    obj->state = hammer_bro_jump_throw_crouch;
     return 1;
 }
 
-/* Step: switches the object to obj_start_timed_motion_2, which runs timed motion 2; returns 1 (step done). */
-u32 obj_to_start_timed_motion_2(struct Actor *obj)
+u32 hammer_bro_throw(struct Actor *obj)
 {
-    obj->state = obj_start_timed_motion_2;
+    obj->state = hammer_bro_throw_wind_up;
     return 1;
 }
 
-/* Random choice of the object's next timed motion: sets the state to obj_start_timed_motion_2 or
- * obj_start_timed_motion_4, at random. Returns 1. */
-u32 obj_random_timed_motion_pick(struct Actor *obj)
+u32 hammer_bro_random(struct Actor *obj)
 {
     if (rand_below(1, mt19937_next()) != 0)
     {
-        obj->state = obj_start_timed_motion_2;
+        obj->state = hammer_bro_throw_wind_up;
     }
     else
     {
-        obj->state = obj_start_timed_motion_4;
+        obj->state = hammer_bro_jump_throw_crouch;
     }
     return 1;
 }
 
-/* Starts motion 4 (table 0x1B) with a 0x30-frame timer, and sets savedState to
- * obj_create_part_notify_then_state, the step that launches the object. */
-void obj_start_timed_motion_4(struct Actor *obj)
+void hammer_bro_jump_throw_crouch(struct Actor *obj)
 {
     obj->timer = 0x30;
     actor_play_timed(obj, 4, 0x1B);
-    obj->savedState = obj_create_part_notify_then_state;
+    obj->savedState = hammer_bro_jump_throw_jump;
 }
 
-/* Starts motion 2 (table 0x1B) with a 0x30-frame timer; when the timer runs out, the object moves to
- * obj_action2_pose2_then_spawn. */
-void obj_start_timed_motion_2(struct Actor *obj)
+void hammer_bro_throw_wind_up(struct Actor *obj)
 {
     obj->timer = 0x30;
     actor_play_timed(obj, 2, 0x1B);
-    obj->savedState = obj_action2_pose2_then_spawn;
+    obj->savedState = hammer_bro_throw_swing;
 }
 
-/* One frame of a falling object: moves X and height by their speeds (height speed drops by 0x5E
-   each frame), converts the 1/256-pixel position to screen pixels, and releases the object once it
-   has left the left edge (x < -16) or the bottom (y > 272). */
-void anim_steps_obj_move_step_b(struct Actor *obj)
+void hammer_deflected(struct Actor *obj)
 {
     s32 pos[3];
 
@@ -663,29 +520,21 @@ void anim_steps_obj_move_step_b(struct Actor *obj)
     }
 }
 
-/* Launches the object: jump_velocity sets its dh step from the dx/dy/dh velocity, sound 0x69 plays,
- * the sprite switches to action 4 and mode 2, then obj_damp_and_spawn_child takes over. */
-void obj_create_part_notify_then_state(struct Actor *obj)
+void hammer_bro_jump_throw_jump(struct Actor *obj)
 {
     obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x499, 0xFD, NULL);
     play_sound(0x69, -1);
-    sprite_set_action(obj, 4, 0, 0);
-    pose_set_mode_2(obj);
-    obj->state = obj_damp_and_spawn_child;
+    PLAY_ONCE(obj, 4);
+    obj->state = hammer_bro_jump_throw_release;
 }
 
-/* Starts action 2 with the pose in mode 2, then waits in obj_spawn_child_part until the pose's
- * animation is done and the child can be thrown. */
-void obj_action2_pose2_then_spawn(struct Actor *obj)
+void hammer_bro_throw_swing(struct Actor *obj)
 {
-    sprite_set_action(obj, 2, 0, 0);
-    pose_set_mode_2(obj);
-    obj->state = obj_spawn_child_part;
+    PLAY_ONCE(obj, 2);
+    obj->state = hammer_bro_throw_release;
 }
 
-/* Counts the timer down while the actor waits. When it runs out, the actor joins the default list and
- * moves to its owner's target, 0x800 above it, then waits 8 frames before the next motion step. */
-void obj_wait_target_h800_motion(struct Actor *obj)
+void parabeanie_swoop_dive(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -694,27 +543,21 @@ void obj_wait_target_h800_motion(struct Actor *obj)
                 0x200);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 8;
-        obj->state = obj_index_timer_motion_b;
+        obj->state = parabeanie_swoop_pull_up;
     }
 }
 
-// Only the object with index 0 runs this: counts its timer down; when it goes negative the object
-// takes a target 0x2800 to the right of its owner's data, starts a motion at speed 0x400 with action 2,
-// and moves to obj_index_prep_a_motion_part_b.
-void obj_index_timer_motion_b(struct Actor *obj)
+void parabeanie_swoop_pull_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
         MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ, 0x400);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_index_prep_a_motion_part_b;
+        obj->state = parabeanie_swoop_go_home;
     }
 }
 
-// Counts the timer down; when it goes negative the object takes its target from its owner's
-// data, starts a motion at speed 0x200 with action 8, turns the slot value off, sets the
-// timer to 0x18 and moves to obj_index_timer_motion_c.
-void obj_target_motion_action8_notify(struct Actor *obj)
+void parabeanie_dash_run(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
@@ -722,14 +565,11 @@ void obj_target_motion_action8_notify(struct Actor *obj)
         sprite_set_action(obj, 8, 0, 0);
         play_sound(0x81, -1);
         obj->timer = 0x18;
-        obj->state = obj_index_timer_motion_c;
+        obj->state = parabeanie_dash_back_off;
     }
 }
 
-/* For the lead part (index 0): counts down obj->timer, and when it runs out stops the song and sends
- * the object toward its owner's target, 40 px to the side (0x2800 in 1/256 px), then waits for the
- * prep state to finish. */
-void obj_index_timer_motion_c(struct Actor *obj)
+void parabeanie_dash_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
@@ -737,70 +577,60 @@ void obj_index_timer_motion_c(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
                 0x400);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_index_prep_a_motion_part;
+        obj->state = parabeanie_dash_go_home;
     }
 }
 
-/* Once obj's index is 0: takes obj off the object list, moves it to its data's target at speed 0x600, starts
- * action 2 and goes on to obj_pose_update_if_index_zero. */
-void obj_index_prep_a_motion_part(struct Actor *obj)
+void parabeanie_dash_go_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         contact_list_remove(obj);
         MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_pose_update_if_index_zero;
+        obj->state = parabeanie_dash_end;
     }
 }
 
-// For the first part (index 0): takes the object off the list, copies the part's target position, marks it
-// active, starts a motion at speed 0x600 and plays action 2. Then it waits in
-// obj_pose_update_if_index_zero_b.
-void obj_index_prep_a_motion_part_b(struct Actor *obj)
+void parabeanie_swoop_go_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         contact_list_remove(obj);
         MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_pose_update_if_index_zero_b;
+        obj->state = parabeanie_swoop_end;
     }
 }
 
-/* Step: switches the object to obj_wait_ready_notify_8d_then_state, which waits until no state is
- * busy, then sends slot 0x8D its notice. Returns 1. */
-u32 obj_to_wait_ready_notify_8d(struct Actor *obj)
+/* It lands in front of the hero and runs at them. */
+u32 parabeanie_dash(struct Actor *obj)
 {
-    obj->state = obj_wait_ready_notify_8d_then_state;
+    obj->state = parabeanie_dash_start;
     return 1;
 }
 
-/* Step handler: switch the object to obj_wait_ready_notify_8d_then_state_b,
- * which waits until ready, sends notify 0x8d, then moves to state B.
- * Returns 1 so the step runs once. */
-u32 obj_to_wait_ready_notify_8d_b(struct Actor *obj)
+/* It dives at the hero from the air. */
+u32 parabeanie_swoop(struct Actor *obj)
 {
-    obj->state = obj_wait_ready_notify_8d_then_state_b;
+    obj->state = parabeanie_swoop_start;
     return 1;
 }
 
-/* Picks at random which of the two notify-then-wait states the object enters next; always returns 1. */
-u32 obj_random_notify_pick(struct Actor *obj)
+u32 parabeanie_random(struct Actor *obj)
 {
     if (rand_below(1, mt19937_next()) != 0)
     {
-        obj->state = obj_wait_ready_notify_8d_then_state_b;
+        obj->state = parabeanie_swoop_start;
     }
     else
     {
-        obj->state = obj_wait_ready_notify_8d_then_state;
+        obj->state = parabeanie_dash_start;
     }
     return 1;
 }
 
-/* Once the object's index is 0, runs its arrival handler (actor_end_attack); otherwise does nothing. */
-void obj_pose_update_if_index_zero(struct Actor *obj)
+void parabeanie_dash_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -808,20 +638,16 @@ void obj_pose_update_if_index_zero(struct Actor *obj)
     }
 }
 
-/* Waits while the world is busy (is_unpacking). Once it is free, sends slot 0x8D its -1 value
- * (play_sound) and moves the object on to obj_target_part_motion_speed5. */
-void obj_wait_ready_notify_8d_then_state(struct Actor *obj)
+void parabeanie_dash_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
         play_sound(0x8D, -1);
-        obj->state = obj_target_part_motion_speed5;
+        obj->state = parabeanie_dash_approach;
     }
 }
 
-/* State: once the actor's index reaches 0 (it has arrived), finishes it through actor_end_attack.
- * Otherwise does nothing and waits. */
-void obj_pose_update_if_index_zero_b(struct Actor *obj)
+void parabeanie_swoop_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -829,155 +655,118 @@ void obj_pose_update_if_index_zero_b(struct Actor *obj)
     }
 }
 
-/* Waits until no state is busy. Then sets slot 0x8D to -1 and moves on to obj_target_part_motion_speed2. */
-void obj_wait_ready_notify_8d_then_state_b(struct Actor *obj)
+void parabeanie_swoop_start(struct Actor *obj)
 {
     if (!is_unpacking())
     {
         play_sound(0x8D, -1);
-        obj->state = obj_target_part_motion_speed2;
+        obj->state = parabeanie_swoop_approach;
     }
 }
 
-/* Aims the object at its owner's target (X offset by 0x2800, the 40-pixel side step), makes the target
- * absolute and a motion speed of 0x500, starts the motion, switches to sprite action 2 and moves on to
- * obj_link_partner_span_start. */
-void obj_target_part_motion_speed5(struct Actor *obj)
+void parabeanie_dash_approach(struct Actor *obj)
 {
     MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ, 0x500);
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = obj_link_partner_span_start;
+    obj->state = parabeanie_dash_descend;
 }
 
-/* Aims obj at its owner's target, 0x2800 to the side, starts a slow motion (speed 0x200), puts the sprite in
- * action 2, and then waits 24 frames in obj_anim3_timer24_then_next. */
-void obj_target_part_motion_speed2(struct Actor *obj)
+void parabeanie_swoop_approach(struct Actor *obj)
 {
     MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ, 0x200);
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = obj_anim3_timer24_then_next;
+    obj->state = parabeanie_swoop_aim;
 }
 
-#define SFX_HOP 0x8D       /* play_sound id: the obj's hop sound */
-#define HOP_DAMPING 0xFD   /* jump_velocity damp: X/Y offsets shrink by 0xFD/0x100 per frame */
-
-/* For the first object of a link pair: starts its move 0x2800 to the right of the owner's
-   target (same height), at motion speed 0x500, with sprite action 6, and hands over to
-   obj_list_setup_anim7. Other objects of the pair are left alone. */
-void obj_link_partner_span_start(struct Actor *obj)
+void parabeanie_dash_descend(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        play_sound(SFX_HOP, -1);
+        play_sound(0x8D, -1);
         MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
                 0x500);
         sprite_set_action(obj, 6, 0, 0);
-        obj->state = obj_list_setup_anim7;
+        obj->state = parabeanie_dash_land;
     }
 }
 
-/* For the first object in its chain (index 0): plays sprite action 3, sets the timer to 24 frames,
-   and waits in obj_wait_target_h800_motion until it runs out. */
-void obj_anim3_timer24_then_next(struct Actor *obj)
+void parabeanie_swoop_aim(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->timer = 0x18;
-        obj->state = obj_wait_target_h800_motion;
+        obj->state = parabeanie_swoop_dive;
     }
 }
 
-/* Stage 7 of a link pair's first object: sets slot 0x2E to -1, adds the object to the active list,
-   installs its three callbacks (two song-0x81 stop wrappers and obj_cb_lookup_link_slot), plays
-   sprite action 7 and waits 0x10 frames before obj_target_motion_action8_notify takes over. */
-void obj_list_setup_anim7(struct Actor *obj)
+void parabeanie_dash_land(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         play_sound(0x2E, -1);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = part_unlink_clear_81;
-        obj->handlers[1] = part_lookup_clear_81;
-        obj->handlers[2] = obj_cb_lookup_link_slot;
+        obj->handlers[0] = parabeanie_dash_touch;
+        obj->handlers[1] = parabeanie_dash_hit_by_jump;
+        obj->handlers[2] = parabeanie_dash_hit_by_hammer;
         sprite_set_action(obj, 7, 0, 0);
         obj->timer = 0x10;
-        obj->state = obj_target_motion_action8_notify;
+        obj->state = parabeanie_dash_run;
     }
 }
 
-/* Stops song 0x81, then looks up the link slot for obj with enemy_hit_by_hammer. */
-s32 obj_cb_lookup_link_slot(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 parabeanie_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     return enemy_hit_by_hammer(obj, partner, kind);
 }
 
-/* Stops song 0x81, then looks up the object's part (enemy_hit_by_jump). Used as an object callback. */
-s32 part_lookup_clear_81(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 parabeanie_dash_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     return enemy_hit_by_jump(obj, partner, kind);
 }
 
-/* Stops song 0x81, then calls partner_link_update(obj, a, b) and returns its result. */
-s32 part_unlink_clear_81(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 parabeanie_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     return partner_link_update(obj, partner, kind);
 }
 
-/* Starts the obj's hop to 52 pixels right of its owner's part target, landing at that target's
-   height (jump_velocity, damping HOP_DAMPING), with the hop sound and sprite action 2; the hop
-   itself goes on in obj_settle_step_roll_bounces. */
-void obj_begin_part_to_owner_x52(struct Actor *obj)
+void super_fly_hop_approach(struct Actor *obj)
 {
     s32 groundH;
 
-    obj->targetX = obj->target->part->homeX + 0x3400;
-    obj->targetY = obj->target->part->homeY;
-    obj->targetZ = groundH = obj->target->part->homeZ;
-    obj->ground = groundH;
-    obj->dhStep =
-        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      groundH - obj->baseZ, 0x400, 0x400, HOP_DAMPING, NULL);
-    play_sound(SFX_HOP, -1);
+    HOP_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY, obj->target->part->homeZ, 0x400,
+           0x400);
+    play_sound(0x8D, -1);
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = obj_settle_step_roll_bounces;
+    obj->state = super_fly_hop_approach_fly;
 }
 
-/* One frame of the obj's hop toward its owner: scales its X/Y offsets by 0xFD/0x100, adds dhStep to its
- * height offset and moves it to base + offsets. Once it falls to the ground it lands there with sprite action
- * 4, picks 0-2 extra hops (vars[3]), waits 8 frames and goes on in obj_settle_wait_bounce. */
-void obj_settle_step_roll_bounces(struct Actor *obj)
+void super_fly_hop_approach_fly(struct Actor *obj)
 {
-    obj->u.dx = obj->u.dx * 0xFD / 0x100;
-    obj->dy = obj->dy * 0xFD / 0x100;
-    obj->dh += obj->dhStep;
-    apply_velocity(obj);
+    HOP_FRAME(obj, 0xFD);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
         sprite_set_action(obj, 4, 0, 0);
-        obj->work.vars[3] = rand_below(3, mt19937_next());
+        obj->work.hops.left = rand_below(3, mt19937_next());
         obj->timer = 8;
-        obj->state = obj_settle_wait_bounce;
+        obj->state = super_fly_hop_next;
     }
 }
 
-/* State after the obj landed: waits out its timer, then hops in place again (obj_begin_settle) while vars[3],
- * the random number of extra hops left, lasts. After the last one it rejoins the default object list and hops
- * halfway to its owner's position (jump_velocity with 1/2 the distance, damping 0xFD/0x100 per frame), with
- * sound 0x8D and sprite action 3. */
-void obj_settle_wait_bounce(struct Actor *obj)
+/* It hops on the spot up to twice before it comes nearer. */
+void super_fly_hop_next(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         s32 groundH;
 
-        if (--obj->work.vars[3] >= 0)
+        if (--obj->work.hops.left >= 0)
         {
-            obj->state = obj_begin_settle;
+            obj->state = super_fly_hop_in_place;
         }
         else
         {
@@ -989,247 +778,172 @@ void obj_settle_wait_bounce(struct Actor *obj)
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, (obj->targetX - obj->baseX) / 2,
                                         (obj->targetY - obj->baseY) / 2, (groundH - obj->baseZ) / 2, 0x800,
                                         0x200, 0xFD, NULL);
-            play_sound(SFX_HOP, -1);
+            play_sound(0x8D, -1);
             sprite_set_action(obj, 3, 0, 0);
-            obj->state = obj_settle_step_land_then_bce4;
+            obj->state = super_fly_hop_halfway_fly;
         }
     }
 }
 
-/* One frame of the obj's first half-way hop toward its owner: damps its X/Y offsets by 0xFD/0x100,
- * adds dhStep to its height offset and moves it to base + offsets. Once it falls to the ground it
- * lands there with sprite action 4, waits 8 frames and hops the rest of the way in
- * obj_wait_timer_hop_then_bd88. */
-void obj_settle_step_land_then_bce4(struct Actor *obj)
+void super_fly_hop_halfway_fly(struct Actor *obj)
 {
-    obj->u.dx = obj->u.dx * 0xFD / 0x100;
-    obj->dy = obj->dy * 0xFD / 0x100;
-    obj->dh += obj->dhStep;
-    apply_velocity(obj);
+    HOP_FRAME(obj, 0xFD);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 8;
-        obj->state = obj_wait_timer_hop_then_bd88;
+        obj->state = super_fly_hop_onto_hero;
     }
 }
 
-/* State after the obj landed halfway (obj_settle_step_land_then_bce4): waits out its timer, then
- * hops the rest of the way onto its owner's position (jump_velocity, damping 0xFD/0x100 per
- * frame) with sound 0x8D and sprite action 3, and flies on in obj_settle_step_land_then_be2c. */
-void obj_wait_timer_hop_then_bd88(struct Actor *obj)
+void super_fly_hop_onto_hero(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         s32 groundH;
 
-        obj->targetX = obj->target->part->homeX;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = groundH = obj->target->part->homeZ;
-        obj->ground = groundH;
-        obj->dhStep =
-            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
-                          obj->targetY - obj->baseY, groundH - obj->baseZ, 0x800, 0x200, 0xFD, NULL);
-        play_sound(SFX_HOP, -1);
+        HOP_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x800,
+               0x200);
+        play_sound(0x8D, -1);
         sprite_set_action(obj, 3, 0, 0);
-        obj->state = obj_settle_step_land_then_be2c;
+        obj->state = super_fly_hop_onto_hero_fly;
     }
 }
 
-/* One frame of the obj's hop onto its owner's position: damps its X/Y offsets by 0xFD/0x100, adds
- * dhStep to its height offset and moves it to base + offsets. Once it falls to the ground it lands
- * there with sprite action 4, waits 16 frames and hops back to its own target point in
- * obj_wait_timer_release_hop_then_bed0. */
-void obj_settle_step_land_then_be2c(struct Actor *obj)
+void super_fly_hop_onto_hero_fly(struct Actor *obj)
 {
-    obj->u.dx = obj->u.dx * 0xFD / 0x100;
-    obj->dy = obj->dy * 0xFD / 0x100;
-    obj->dh += obj->dhStep;
-    apply_velocity(obj);
+    HOP_FRAME(obj, 0xFD);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 0x10;
-        obj->state = obj_wait_timer_release_hop_then_bed0;
+        obj->state = super_fly_hop_home;
     }
 }
 
-/* State after the obj landed on its owner (obj_settle_step_land_then_be2c): waits out its timer,
- * then leaves the object list and hops back to its own target point (its ActorPart's target
- * X/Y/H) with the hop sound and sprite action 2; obj_settle_step_land_arrive flies it there. */
-void obj_wait_timer_release_hop_then_bed0(struct Actor *obj)
+void super_fly_hop_home(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         s32 groundH;
 
         contact_list_remove(obj);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = groundH = obj->part->homeZ;
-        obj->ground = groundH;
-        obj->dhStep =
-            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
-                          obj->targetY - obj->baseY, groundH - obj->baseZ, 0x400, 0x400, HOP_DAMPING, NULL);
-        play_sound(SFX_HOP, -1);
+        HOP_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x400, 0x400);
+        play_sound(0x8D, -1);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_settle_step_land_arrive;
+        obj->state = super_fly_hop_home_fly;
     }
 }
 
-/* One settle step of a bouncing object: damps its horizontal and vertical speed
- * by 0xFD/256, adds the height step, moves it from its base position, and calls
- * actor_end_attack once it is falling and at or below the ground. */
-void obj_settle_step_land_arrive(struct Actor *obj)
+void super_fly_hop_home_fly(struct Actor *obj)
 {
-    obj->u.dx = obj->u.dx * 0xFD / 0x100;
-    obj->dy = obj->dy * 0xFD / 0x100;
-    obj->dh += obj->dhStep;
-    apply_velocity(obj);
+    HOP_FRAME(obj, 0xFD);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         actor_end_attack(obj);
     }
 }
 
-/* One frame of a settling hop: damps the X/Y offsets by HOP_DAMPING/0x100, steps the height by dhStep and places
-   the actor at its base plus the offsets. Once it is back on the ground, it waits 8 frames in obj_settle_wait_bounce. */
-void obj_settle_step(struct Actor *obj)
+void super_fly_hop_in_place_fly(struct Actor *obj)
 {
-    obj->u.dx = obj->u.dx * HOP_DAMPING / 0x100;
-    obj->dy = obj->dy * HOP_DAMPING / 0x100;
-    obj->dh += obj->dhStep;
-    apply_velocity(obj);
+    HOP_FRAME(obj, 0xFD);
     if (obj->dh <= 0 && obj->posZ <= obj->ground)
     {
         obj->timer = 8;
-        obj->state = obj_settle_wait_bounce;
+        obj->state = super_fly_hop_next;
     }
 }
 
-// Starts the object settling onto its base point: it hops to the base height on a jump arc
-// (damped by HOP_DAMPING), makes the sound 0x8D and plays action 3, then runs obj_settle_step.
-void obj_begin_settle(struct Actor *obj)
+void super_fly_hop_in_place(struct Actor *obj)
 {
     s32 groundH;
 
-    obj->targetX = obj->baseX;
-    obj->targetY = obj->baseY;
-    obj->targetZ = groundH = obj->baseZ;
-    obj->ground = groundH;
-    obj->dhStep =
-        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      groundH - obj->baseZ, 0xC00, 0x200, HOP_DAMPING, NULL);
-    play_sound(SFX_HOP, -1);
+    HOP_TO(obj, obj->baseX, obj->baseY, obj->baseZ, 0xC00, 0x200);
+    play_sound(0x8D, -1);
     sprite_set_action(obj, 3, 0, 0);
-    obj->state = obj_settle_step;
+    obj->state = super_fly_hop_in_place_fly;
 }
 
-/* Part step: switches the object to obj_wait_free_then_ba20, which waits until no state is busy and
- * then moves it on to obj_begin_part_to_owner_x52. Returns 1. */
-u32 part_step_obj_wait_free_then_ba20(struct Actor *obj)
+u32 super_fly_hop(struct Actor *obj)
 {
-    obj->state = obj_wait_free_then_ba20;
+    obj->state = super_fly_hop_start;
     return 1;
 }
 
-/* Waits until no state is busy (is_unpacking is 0), then moves the object on to
- * obj_begin_part_to_owner_x52. */
-void obj_wait_free_then_ba20(struct Actor *obj)
+void super_fly_hop_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        obj->state = obj_begin_part_to_owner_x52;
+        obj->state = super_fly_hop_approach;
     }
 }
 
-/* Wait state: counts the timer down, and when it runs out takes the owner's part target (offset 0x2C00
- * in X), sets the object moving at speed 0x400 and switches to obj_wait_index_action3_timer. */
-void obj_wait_then_follow_owner(struct Actor *obj)
+void pestnut_roll_approach(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         MOVE_TO(obj, obj->target->part->homeX + 0x2C00, obj->target->part->homeY, obj->target->part->homeZ,
                 0x400);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_wait_index_action3_timer;
+        obj->state = pestnut_roll_aim;
     }
 }
 
-/* Counts the wait timer down. When it runs out, the actor joins the default list, takes its owner's target
- * position, makes the target absolute, and moves at its own speed param (vars[0], in 8.8 fixed point) for 8
- * frames before the next state. */
-void obj_wait_then_follow_owner_speed(struct Actor *obj)
+void pestnut_roll_run(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         contact_list_add_enemy(obj);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ,
-                obj->work.vars[0] << 8);
+                obj->work.pestnutRoll.speed << 8);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 8;
-        obj->state = obj_wait_index_then_move_to_data;
+        obj->state = pestnut_roll_go_home;
     }
 }
 
-/* Waits while the object is index 0, counting its timer down. When the timer runs out it leaves the object
- * list, moves to its data's target position, starts the 0x600 motion, plays action 5 and waits for the 0x11A
- * release (obj_wait_index_release_11a). */
-void obj_wait_index_then_move_to_data(struct Actor *obj)
+void pestnut_roll_go_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         contact_list_remove(obj);
         MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = obj_wait_index_release_11a;
+        obj->state = pestnut_roll_end;
     }
 }
 
-/* State: each frame shrink the horizontal offset from the base point by 0xFD/0x100 and add dhStep to the
- * height offset. On reaching the ground: snap to it, play action 2, flip the sprite, start sound 0x11A
- * (keeping the volume), and wait 32 frames in obj_wait_then_move_to_edge. */
-void obj_drop_until_ground(struct Actor *obj)
+void pestnut_sneak_hopping(struct Actor *obj)
 {
-    obj->u.dx = obj->u.dx * 0xFD / 0x100;
-    obj->dy = obj->dy * 0xFD / 0x100;
-    obj->dh += obj->dhStep;
-    apply_velocity(obj);
+    HOP_FRAME(obj, 0xFD);
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
         sprite_set_action(obj, 2, 0, 0);
-        /* toggle POSE_MIRROR */
         obj->sprite->oam.flip.x ^= 1;
         play_sound(0x11A, -1);
         obj->timer = 32;
-        obj->state = obj_wait_then_move_to_edge;
+        obj->state = pestnut_sneak_leave;
     }
 }
 
-// Counts the timer down; when it runs out the object takes its target from the owner's data,
-// fixes targetX at 0x11000, flags itself, starts a motion at the speed in vars[2] and moves
-// on to obj_wait_then_place_at_owner with the timer at 0x14.
-void obj_wait_then_move_to_edge(struct Actor *obj)
+void pestnut_sneak_leave(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj->targetX = obj->target->part->homeX + (obj->work.vars[0] << 8);
+        obj->targetX = obj->target->part->homeX + (obj->work.pestnutSneak.unused << 8);
         obj->targetY = obj->target->part->homeY;
         obj->targetZ = obj->target->part->homeZ;
         obj->targetX = 0x11000;
-        START_MOVE(obj, obj->work.vars[2] << 8);
+        START_MOVE(obj, obj->work.pestnutSneak.speed << 8);
         obj->timer = 0x14;
-        obj->state = obj_wait_then_place_at_owner;
+        obj->state = pestnut_sneak_run;
     }
 }
 
-/* State: once the move to the edge has ended (index 0) and 20 more frames have passed, joins the
- * object list (handler obj_await_part), reappears vars[1] px right of the owner's target point and
- * walks (action 4) to 4 px right of it at speed vars[2], then goes on with obj_setup_move_to_data. */
-void obj_wait_then_place_at_owner(struct Actor *obj)
+void pestnut_sneak_run(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1238,9 +952,9 @@ void obj_wait_then_place_at_owner(struct Actor *obj)
         if (--obj->timer < 0)
         {
             contact_list_add_enemy(obj);
-            obj->handlers[1] = obj_await_part;
+            obj->handlers[1] = pestnut_sneak_hit_by_jump;
             data = obj->target->part;
-            obj->baseX = data->homeX + (obj->work.vars[1] << 8);
+            obj->baseX = data->homeX + (obj->work.pestnutSneak.fromX << 8);
             obj->posX = obj->baseX;
             obj->baseY = data->homeY;
             obj->posY = obj->baseY;
@@ -1249,20 +963,14 @@ void obj_wait_then_place_at_owner(struct Actor *obj)
             obj->targetX = data->homeX + 0x400;
             obj->targetY = data->homeY;
             obj->targetZ = data->homeZ;
-            obj->flags.bits.absTarget = 1; /* moving */
-            obj->motionSpeed = obj->work.vars[2] << 8;
-            obj->motionStart = 0;
-            start_motion(obj);
+            START_MOVE(obj, obj->work.pestnutSneak.speed << 8);
             sprite_set_action(obj, 4, 0, 0);
-            obj->state = obj_setup_move_to_data;
+            obj->state = pestnut_sneak_go_home;
         }
     }
 }
 
-/* State: once the object has finished its move (motion index 0), takes it off the object list,
-   sends it to its data part's target point as an absolute move at speed 0x400, plays action 2 and
-   hands over to obj_wait_index_pose_toggle. */
-void obj_setup_move_to_data(struct Actor *obj)
+void pestnut_sneak_go_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1270,18 +978,13 @@ void obj_setup_move_to_data(struct Actor *obj)
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
-        obj->flags.bits.absTarget = 1; /* absolute target */
-        obj->motionSpeed = 0x400;
-        obj->motionStart = 0;
-        start_motion(obj);
+        START_MOVE(obj, 0x400);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_wait_index_pose_toggle;
+        obj->state = pestnut_sneak_end;
     }
 }
 
-/* Looks up part (a, b) for obj. Saves obj's current state; if the lookup finds nothing (result 0), parks
- * obj in obj_await_part_done until its pose is no longer busy. Returns the lookup result. */
-s32 obj_await_part(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 pestnut_sneak_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result;
 
@@ -1289,14 +992,12 @@ s32 obj_await_part(struct Actor *obj, struct Actor *partner, s32 kind)
     result = enemy_hit_by_jump(obj, partner, kind);
     if (result == 0)
     {
-        obj->state = obj_await_part_done;
+        obj->state = pestnut_sneak_resume;
     }
     return result;
 }
 
-/* Waits until the pose is no longer busy, then plays sprite action 2 and resumes the state the object
- * had before it started waiting (savedState). */
-void obj_await_part_done(struct Actor *obj)
+void pestnut_sneak_resume(struct Actor *obj)
 {
     if (obj->sprite->anim == 0)
     {
@@ -1305,9 +1006,7 @@ void obj_await_part_done(struct Actor *obj)
     }
 }
 
-/* Once the actor is first in its index slot, stops song 0x11A and hands the actor to actor_end_attack.
- * Other actors do nothing. */
-void obj_wait_index_release_11a(struct Actor *obj)
+void pestnut_roll_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1316,52 +1015,45 @@ void obj_wait_index_release_11a(struct Actor *obj)
     }
 }
 
-/* Waiting state for the first object of a link pair: plays sprite action 3, arms the timer with
-   args.speed frames, then moves to obj_wait_then_follow_owner_speed. Other objects are left alone. */
-void obj_wait_index_action3_timer(struct Actor *obj)
+void pestnut_roll_aim(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->timer = obj->work.args.speed;
-        obj->state = obj_wait_then_follow_owner_speed;
+        obj->timer = obj->work.pestnutRoll.aimTime;
+        obj->state = pestnut_roll_run;
     }
 }
 
-/* Entry step: moves the actor into obj_wait_free_then_begin_drop, which waits until the state is free and
- * then starts the drop. */
-u32 sprite_state_chain_a(struct Actor *obj)
+/* It leaves the screen on the right and comes back at the hero from a given side. The arguments: unused, where
+ * it comes back, in pixels from the hero, and its speed. */
+u32 pestnut_sneak(struct Actor *obj)
 {
-    obj->state = obj_wait_free_then_begin_drop;
+    obj->state = pestnut_sneak_start;
     return 1;
 }
 
-/* Part step: switches the object to obj_wait_free_then_action2_slot, which waits until the object is not
- * busy before it moves on. Returns 1 (step done). */
-u32 sprite_state_chain_b(struct Actor *obj)
+/* The arguments: its speed and how long it takes aim. */
+u32 pestnut_roll(struct Actor *obj)
 {
-    obj->state = obj_wait_free_then_action2_slot;
+    obj->state = pestnut_roll_start;
     return 1;
 }
 
-/* Random follow-up to a sprite state: sets obj's next state to one of two waits (action 2 in a free
- * slot, or begin drop), chosen by a random draw. */
-u32 sprite_state_random_chain_a(struct Actor *obj)
+u32 pestnut_random(struct Actor *obj)
 {
     if (rand_below(1, mt19937_next()) != 0)
     {
-        obj->state = obj_wait_free_then_action2_slot;
+        obj->state = pestnut_roll_start;
     }
     else
     {
-        obj->state = obj_wait_free_then_begin_drop;
+        obj->state = pestnut_sneak_start;
     }
     return 1;
 }
 
-/* Waits for motion index 0, then stops song 0x11A and sets POSE_MIRROR to the inverse of bit 7 of the pose's
- * oam (mirrored while bit 7 is clear), and hands over to actor_end_attack. */
-void obj_wait_index_pose_toggle(struct Actor *obj)
+void pestnut_sneak_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1371,56 +1063,42 @@ void obj_wait_index_pose_toggle(struct Actor *obj)
     }
 }
 
-/* Waits until no state is busy (is_unpacking() == 0), then moves the object on to obj_begin_drop. */
-void obj_wait_free_then_begin_drop(struct Actor *obj)
+void pestnut_sneak_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        obj->state = obj_begin_drop;
+        obj->state = pestnut_sneak_hop;
     }
 }
 
-/* Waits until no state is busy (is_unpacking is 0), then moves the object on to
- * obj_action2_slot_then_wait. */
-void obj_wait_free_then_action2_slot(struct Actor *obj)
+void pestnut_roll_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        obj->state = obj_action2_slot_then_wait;
+        obj->state = pestnut_roll_curl_up;
     }
 }
 
-/* Starts a drop onto the target's ground height: records that height, computes the fall
- * (jump_velocity with no X/Y travel, air time 0x1400, gravity 0x4CC, HOP_DAMPING), plays the
- * slot 0x30 effect, then hands over to obj_drop_until_ground. */
-void obj_begin_drop(struct Actor *obj)
+void pestnut_sneak_hop(struct Actor *obj)
 {
     s32 ground_h;
 
     obj->ground = ground_h = obj->part->homeZ;
-    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, ground_h - obj->baseZ, 0x1400, 0x4CC,
-                                HOP_DAMPING, NULL);
+    obj->dhStep =
+        jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, ground_h - obj->baseZ, 0x1400, 0x4CC, 0xFD, NULL);
     play_sound(0x30, -1);
-    obj->state = obj_drop_until_ground;
+    obj->state = pestnut_sneak_hopping;
 }
 
-/* Starts the actor's action 2 with sound 0x11A (slot value -1), then waits 0x30 frames in
- * obj_wait_then_follow_owner. */
-void obj_action2_slot_then_wait(struct Actor *obj)
+void pestnut_roll_curl_up(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x11A, -1);
     obj->timer = 0x30;
-    obj->state = obj_wait_then_follow_owner;
+    obj->state = pestnut_roll_approach;
 }
 
-/*
- * State: clears world flag 0, plays action 2 and mirrors the sprite, then on a coin flip
- * (rand_below(1) is 0 or 1) either goes on to obj_random_move_b, or starts a move at speed 0x400
- * to the right, to the point at screen X 0x110 (just off the right edge) at the data's height and
- * depth, and goes on to obj_wait_index_release_data.
- */
-void obj_random_move_start(struct Actor *obj)
+void gold_beanie_flee_run(struct Actor *obj)
 {
     struct ActorPart *data;
     s32 screenX;
@@ -1430,16 +1108,14 @@ void obj_random_move_start(struct Actor *obj)
 
     set_world_flag0(0);
     sprite_set_action(obj, 2, 0, 0);
-    /* mirror the sprite */
     obj->sprite->oam.flip.x ^= 1;
     play_sound(0x82, -1);
     if ((rand_below(1, mt19937_next())) != 0)
     {
-        obj->state = obj_random_move_b;
+        obj->state = gold_beanie_flee_part_way;
     }
     else
     {
-        /* the data's target, in pixels, on the screen */
         data = obj->part;
         screenX = data->homeX / 0x100;
         screenY = data->homeY / 0x100;
@@ -1447,23 +1123,17 @@ void obj_random_move_start(struct Actor *obj)
         world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
         MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
-        obj->state = obj_wait_index_release_data;
+        obj->state = gold_beanie_flee_gone;
     }
 }
 
-/*
- * State: starts a move at speed 0x400 to a random point to the right of the data's target, at most as
- * far as the screen's right edge (screen X 0xF0), at the data's height and depth, and goes on to
- * obj_wait_index_then_slot84.
- */
-void obj_random_move_b(struct Actor *obj)
+void gold_beanie_flee_part_way(struct Actor *obj)
 {
     struct ActorPart *data;
     s32 screenX;
     s32 screenY;
     s32 screenH;
 
-    /* the data's target, in pixels, on the screen */
     data = obj->part;
     screenX = data->homeX / 0x100;
     screenY = data->homeY / 0x100;
@@ -1471,15 +1141,10 @@ void obj_random_move_b(struct Actor *obj)
     world_to_screen(&screenX, &screenY, &screenH, 0);
     MOVE_TO(obj, obj->part->homeX + rand_below(0xf0 - screenX, mt19937_next()) * 0x100, obj->part->homeY,
             obj->part->homeZ, 0x400);
-    obj->state = obj_wait_index_then_slot84;
+    obj->state = gold_beanie_flee_taunt;
 }
 
-/*
- * State: waits until the timer goes negative, then starts a move at speed 0x400 to the right, to the
- * point at screen X 0x110 (just off the right edge) at the data's height and depth, plays action 2
- * and goes on to obj_wait_index_release_data.
- */
-void obj_wait_then_move_screen(struct Actor *obj)
+void gold_beanie_flee_on(struct Actor *obj)
 {
     struct ActorPart *data;
     s32 screenX;
@@ -1489,7 +1154,6 @@ void obj_wait_then_move_screen(struct Actor *obj)
 
     if (--obj->timer < 0)
     {
-        /* the data's target, in pixels, on the screen */
         data = obj->part;
         screenX = data->homeX / 0x100;
         screenY = data->homeY / 0x100;
@@ -1498,25 +1162,22 @@ void obj_wait_then_move_screen(struct Actor *obj)
         dist = 0x110 - screenX;
         MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_wait_index_release_data;
+        obj->state = gold_beanie_flee_gone;
     }
 }
 
-/* Waits for the object at index 0: plays animation 5, sets slot 0x84 to -1, and after a 0x20-frame timer
-   moves on to obj_wait_then_move_screen. */
-void obj_wait_index_then_slot84(struct Actor *obj)
+void gold_beanie_flee_taunt(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         play_sound(0x84, -1);
         obj->timer = 0x20;
-        obj->state = obj_wait_then_move_screen;
+        obj->state = gold_beanie_flee_on;
     }
 }
 
-/* Once obj's index is 0, releases obj's data and then calls actor_end_attack(obj). */
-void obj_wait_index_release_data(struct Actor *obj)
+void gold_beanie_flee_gone(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1525,17 +1186,16 @@ void obj_wait_index_release_data(struct Actor *obj)
     }
 }
 
-/* Step: switches the object to obj_random_move_start, which starts a random move; returns 1 (step done). */
-u32 sprite_state_step_b(struct Actor *obj)
+/* It runs off the screen and is out of the battle. */
+u32 gold_beanie_flee(struct Actor *obj)
 {
-    obj->state = obj_random_move_start;
+    obj->state = gold_beanie_flee_run;
     return 1;
 }
 
-/* Counts the timer down; when it runs out, starts a sway around the base position along the line to
- * the owner's target: the phase (dx) runs from +0x200 down to -0x200 by a step (dy) that gets smaller
- * the farther away the owner's target is (about 2 + distance / 0x80 frames). */
-void obj_timer_compute_step(struct Actor *obj)
+/* It is thrown like a ball that comes to a halt and rolls back: the speed falls from 0x200 to -0x200, just so
+ * that the distance is a little more than that to the hero. */
+void spiny_roll_run(struct Actor *obj)
 {
     struct ActorPart *ownerData;
     s32 quarterX;
@@ -1555,19 +1215,14 @@ void obj_timer_compute_step(struct Actor *obj)
         quarterH = (ownerData->homeZ - obj->baseZ) / 4;
         quarterDist = SQRT(quarterX * quarterX + quarterY * quarterY + quarterH * quarterH);
         span = (quarterDist << 3) + (obj->u.dx = 0x200);
-        /* rounded -0x40000 / span */
         obj->dy = DIV((span >> 1) - 0x40000, span);
-        obj->handler54 = actor_return_to_base_steps;
+        obj->handler54 = spiny_roll_bounce_back;
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = move_states_obj_move_toward_target;
+        obj->state = spiny_roll_running;
     }
 }
 
-/* The sway obj_timer_compute_step starts: advances the offset (dx) by its step (dy) and places
- * the object that far from its base position along the line to the owner's target (8.8 units);
- * once the offset has run down to -0x200, plays action 6 and hands over to
- * obj_pose_active_release_move. */
-void move_states_obj_move_toward_target(struct Actor *obj)
+void spiny_roll_running(struct Actor *obj)
 {
     s16 x;
     s16 y;
@@ -1583,34 +1238,25 @@ void move_states_obj_move_toward_target(struct Actor *obj)
     if (obj->u.dx <= -0x200)
     {
         PLAY_ONCE(obj, 6);
-        obj->state = obj_pose_active_release_move;
+        obj->state = spiny_roll_go_home;
     }
 }
 
-/*
- * When the pose's animation has ended, the object attaches to its owner's part: it joins the default list,
- * unlinks the part when its handler runs, takes the owner part's target position and raises flags bit 0x20.
- * Then it starts motion at speed 0x200 with action 9, plays slot 0x81, waits 2 frames and moves to
- * obj_wait_index_then_release_move.
- */
-void obj_pose_active_attach_unlink(struct Actor *obj)
+void spiny_charge_run(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         contact_list_add_enemy(obj);
-        obj->handlers[0] = obj_unlink_part;
+        obj->handlers[0] = spiny_charge_touch;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x200);
         sprite_set_action(obj, 9, 0, 0);
         play_sound(0x81, -1);
         obj->timer = 2;
-        obj->state = obj_wait_index_then_release_move;
+        obj->state = spiny_charge_back_off;
     }
 }
 
-/* Object 0 of its group waits on its timer. When the timer runs out it leaves the object list, stops song
- * 0x81 and starts a move to its owner's target, 52 px to the right (0x3400, 8.8 units). Then it goes to
- * obj_wait_index_go_idle. */
-void obj_wait_index_then_release_move(struct Actor *obj)
+void spiny_charge_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
@@ -1619,13 +1265,11 @@ void obj_wait_index_then_release_move(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY, obj->target->part->homeZ,
                 0x600);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_wait_index_go_idle;
+        obj->state = spiny_charge_end;
     }
 }
 
-/* State handler: once the object's index has reached zero, it goes back to enemy_go_home_when_there (idle).
-   Does nothing while the index is set. */
-void obj_wait_index_go_idle(struct Actor *obj)
+void spiny_charge_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1633,78 +1277,64 @@ void obj_wait_index_go_idle(struct Actor *obj)
     }
 }
 
-/* Runs partner_link_update for the object and then stops song 0x81; returns the link result. */
-s32 obj_unlink_part(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 spiny_charge_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = partner_link_update(obj, partner, kind);
     sound_stop_song(0x81);
     return result;
 }
 
-// Releases an object whose animation has ended: takes it off the active list, moves it to its part's target
-// position, marks it, gives it the 0x600 motion speed and switches it to the pose-update wait state.
-void obj_pose_active_release_move(struct Actor *obj)
+void spiny_roll_go_home(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         contact_list_remove(obj);
         MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = obj_wait_index_pose_update;
+        obj->state = spiny_roll_end;
     }
 }
 
-/* Sets the actor's horizontal speed to -100 (0xFF9C) and hands it to move_states_obj_move_toward_target,
- * which walks it back to its base. */
-void actor_return_to_base_steps(struct Actor *obj)
+void spiny_roll_bounce_back(struct Actor *obj)
 {
     obj->u.dx = 0xFF9C;
-    obj->state = move_states_obj_move_toward_target;
+    obj->state = spiny_roll_running;
 }
 
-/* Step: switches the object to obj_wait_free_then_move_d, which waits until it is free and then moves;
- * returns 1 (step done). */
-u32 sprite_state_chain_c(struct Actor *obj)
+u32 spiny_charge(struct Actor *obj)
 {
-    obj->state = obj_wait_free_then_move_d;
+    obj->state = spiny_charge_start;
     return 1;
 }
 
-/* Step: switches the object to obj_wait_free_then_cd90, which waits until no state is busy before it moves to
- * its place at the owner. Returns 1. */
-u32 step_goto_wait_free_cd90(struct Actor *obj)
+u32 spiny_roll(struct Actor *obj)
 {
-    obj->state = obj_wait_free_then_cd90;
+    obj->state = spiny_roll_start;
     return 1;
 }
 
-/* Coin flip between two wait-until-free states: obj_wait_free_then_cd90 and obj_wait_free_then_move_d.
- * Always returns 1. */
-u32 sprite_state_random_chain_b(struct Actor *obj)
+u32 spiny_random(struct Actor *obj)
 {
     if (rand_below(1, mt19937_next()) != 0)
     {
-        obj->state = obj_wait_free_then_cd90;
+        obj->state = spiny_roll_start;
     }
     else
     {
-        obj->state = obj_wait_free_then_move_d;
+        obj->state = spiny_charge_start;
     }
     return 1;
 }
 
-/* Waits until the world is free (is_unpacking() is 0), then moves the object onto its owner
- * (obj_move_to_owner_x52). */
-void obj_wait_free_then_move_d(struct Actor *obj)
+void spiny_charge_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        obj->state = obj_move_to_owner_x52;
+        obj->state = spiny_charge_approach;
     }
 }
 
-/* Waits until the object's index reaches 0, then runs its actor_end_attack handler. */
-void obj_wait_index_pose_update(struct Actor *obj)
+void spiny_roll_end(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1712,87 +1342,72 @@ void obj_wait_index_pose_update(struct Actor *obj)
     }
 }
 
-/* Waits until no state is busy (is_unpacking() == 0), then moves the object on to
- * obj_move_to_owner_x32_slot. */
-void obj_wait_free_then_cd90(struct Actor *obj)
+void spiny_roll_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        obj->state = obj_move_to_owner_x32_slot;
+        obj->state = spiny_roll_approach;
     }
 }
 
-/* Starts a motion that takes the object to the owner's target point, offset 0x3400 in x (the owner's data
- * holds the target), at speed 0x400; afterwards the object waits in obj_wait_index_action7. */
-void obj_move_to_owner_x52(struct Actor *obj)
+void spiny_charge_approach(struct Actor *obj)
 {
     MOVE_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY, obj->target->part->homeZ,
             0x400);
-    obj->state = obj_wait_index_action7;
+    obj->state = spiny_charge_aim;
 }
 
-/* Starts the object moving to a point 0x2000 right of its owner's part target (the owner's slot 0x81
- * is cleared here), then switches to obj_wait_index_action3_pose. */
-void obj_move_to_owner_x32_slot(struct Actor *obj)
+void spiny_roll_approach(struct Actor *obj)
 {
     MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
             0x400);
     play_sound(0x81, -1);
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = obj_wait_index_action3_pose;
+    obj->state = spiny_roll_stop;
 }
 
-/* Waits while the object's index is not 0. Once it is 0: plays action 7, sets a 0x20-frame timer and
- * moves on to move_states_obj_timer_action8. */
-void obj_wait_index_action7(struct Actor *obj)
+void spiny_charge_aim(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->timer = 0x20;
-        obj->state = move_states_obj_timer_action8;
+        obj->state = spiny_charge_get_set;
     }
 }
 
-/* Waiting for index 0: switch the sprite to action 3, set the pose's mode to 1,
- * queue the object on the default list and move on to obj_pose_active_action4. */
-void obj_wait_index_action3_pose(struct Actor *obj)
+void spiny_roll_stop(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         PLAY_ONCE(obj, 3);
         contact_list_add_enemy(obj);
-        obj->state = obj_pose_active_action4;
+        obj->state = spiny_roll_curl_up;
     }
 }
 
-/* Counts the wait timer down; when it runs out, plays sprite action 8 and moves
-   on to obj_pose_active_attach_unlink. */
-void move_states_obj_timer_action8(struct Actor *obj)
+void spiny_charge_get_set(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        obj->state = obj_pose_active_attach_unlink;
+        obj->state = spiny_charge_run;
     }
 }
 
-/* While the pose's timed flag (0x8) is set, plays action 4, queues sound 0x62 through
-   play_sound, sets the timer to 32 and moves on to obj_timer_compute_step. */
-void obj_pose_active_action4(struct Actor *obj)
+void spiny_roll_curl_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         play_sound(0x62, -1);
         obj->timer = 0x20;
-        obj->state = obj_timer_compute_step;
+        obj->state = spiny_roll_run;
     }
 }
 
-/* Moves the object one step: its offset from its base grows 4 px a frame, to the left when the pose is
- * mirrored, to the right otherwise. Once it is 16 px past the left edge of the screen it is released. */
-void obj_screen_cull_step(struct Actor *obj)
+/* An unused shot that gets faster until it leaves the screen. */
+void unused_shot_fly(struct Actor *obj)
 {
     s32 screen[3];
 

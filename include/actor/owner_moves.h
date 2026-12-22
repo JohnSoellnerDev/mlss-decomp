@@ -5,45 +5,46 @@
 
 struct Actor;
 
-/* Hero B's last hit and knock-back of an actor, and the owner-moved object's jump, move and spawn steps. */
+/* The Lakipea, which throws an egg that turns into a Sharpea, and the Sharpea's own attack; at the top the end
+ * of Luigi's part in the Thunder Bros. */
 
-void hero_b_copy_pos(struct Actor *actor);
-void hero_b_end_a(struct Actor *obj);
-void obj_move_clamp_a(struct Actor *obj);
-void obj_start_move_a(struct Actor *obj);
-void obj_timed_move_a(struct Actor *obj);
-void obj_wait_index_a(struct Actor *obj);
-u32 part_step_obj_start_move_b(struct Actor *obj);
-void obj_start_move_b(struct Actor *obj);
-void obj_spawn_part(struct Actor *obj);
-s32 obj_lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind);
-s32 obj_lookup_part(struct Actor *obj, struct Actor *partner, s32 kind);
-void obj_spawn_child_a(struct Actor *obj);
-void obj_retarget_a(struct Actor *obj);
-void obj_handoff_b(struct Actor *obj);
-void obj_move_clamp_b(struct Actor *obj);
-void obj_start_move_c(struct Actor *obj);
-void obj_timed_move_b(struct Actor *obj);
-void owner_moves_obj_spawn_child_b(struct Actor *obj);
-void obj_retarget_b(struct Actor *obj);
-void obj_retarget_c(struct Actor *obj);
-void obj_place_finish(struct Actor *obj);
-void obj_pose_update_b(struct Actor *obj);
-void owner_moves_obj_prepare_b(struct Actor *obj);
-void obj_pose_update_if_active(struct Actor *obj);
-s32 obj_start_move_if_zero(struct Actor *obj, struct Actor *partner, s32 kind);
-u32 obj_to_wait_ready_then_anim(struct Actor *obj);
-u32 obj_to_wait_ready_then_anim_b(struct Actor *obj);
-u32 obj_choose_state_by_query(struct Actor *obj);
-void obj_wait_ready_then_anim(struct Actor *obj);
-void obj_create_part_then_action3(struct Actor *obj);
-void obj_wait_ready_then_anim_b(struct Actor *obj);
-void anim_steps_obj_move_step(struct Actor *obj);
-void obj_anim_2_6_step_a(struct Actor *obj);
-void obj_anim_2_6_step_b(struct Actor *obj);
-void obj_anim_3_7_wait_a(struct Actor *obj);
-void obj_anim_3_7_wait_b(struct Actor *obj);
-void obj_anim_4_8_wait_a(struct Actor *obj);
-void obj_anim_4_8_wait_b(struct Actor *obj);
+void thunder_adv_luigi_lands(struct Actor *actor);
+void thunder_bros_luigi_back(struct Actor *obj);
+void sharpea_dash_hopping(struct Actor *obj);
+void sharpea_dash_run(struct Actor *obj);
+void sharpea_dash_back_off(struct Actor *obj);
+void sharpea_dash_stop(struct Actor *obj);
+u32 sharpea_dash(struct Actor *obj);
+void sharpea_dash_approach(struct Actor *obj);
+void sharpea_dash_hop(struct Actor *obj);
+s32 sharpea_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
+s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind);
+void lakipea_throw_hatching_release(struct Actor *obj);
+void hatching_egg_first_hop(struct Actor *obj);
+void hatching_egg_second_hop(struct Actor *obj);
+void hatched_sharpea_hopping(struct Actor *obj);
+void hatched_sharpea_run(struct Actor *obj);
+void hatched_sharpea_back_off(struct Actor *obj);
+void lakipea_throw_plain_release(struct Actor *obj);
+void plain_egg_first_hop(struct Actor *obj);
+void plain_egg_second_hop(struct Actor *obj);
+void plain_egg_third_hop(struct Actor *obj);
+void lakipea_throw_plain_end(struct Actor *obj);
+void hatched_sharpea_uncurl(struct Actor *obj);
+void lakipea_throw_hatching_end(struct Actor *obj);
+s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
+u32 lakipea_throw_plain_start(struct Actor *obj);
+u32 lakipea_throw_hatching_start(struct Actor *obj);
+u32 lakipea_throw_egg(struct Actor *obj);
+void lakipea_throw_plain(struct Actor *obj);
+void hatched_sharpea_hop(struct Actor *obj);
+void lakipea_throw_hatching(struct Actor *obj);
+void lakipea_egg_fall(struct Actor *obj);
+void lakipea_throw_plain_look(struct Actor *obj);
+void lakipea_throw_hatching_look(struct Actor *obj);
+void lakipea_throw_plain_raise(struct Actor *obj);
+void lakipea_throw_hatching_raise(struct Actor *obj);
+void lakipea_throw_plain_swing(struct Actor *obj);
+void lakipea_throw_hatching_swing(struct Actor *obj);
 
 #endif /* GUARD_ACTOR_OWNER_MOVES_H */

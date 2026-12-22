@@ -1,5 +1,5 @@
-/* Hero B's last hit and knock-back of an actor, and the owner-moved object's jump, move and
- * spawn steps. */
+/* The Lakipea, which throws an egg that turns into a Sharpea, and the Sharpea's own attack; at the top the end
+ * of Luigi's part in the Thunder Bros. */
 
 #include "global.h"
 #include "struct/world.h"
@@ -19,9 +19,7 @@
 #include "globals.h"
 #include "actor/actor_inline.h"
 
-/* Hero B's state after its hit: steps its body, copies the body's position to its child part, and
- * once the body's motion has finished moves on to thunder_adv_wait_mario. */
-void hero_b_copy_pos(struct Actor *actor)
+void thunder_adv_luigi_lands(struct Actor *actor)
 {
     struct ActorPart *heroB = gWorld->slots[SLOT_LUIGI];
     struct Actor *body = &heroB->body;
@@ -36,9 +34,7 @@ void hero_b_copy_pos(struct Actor *actor)
     }
 }
 
-/* Runs hero B's motion step. Once the motion is done, a hero in action mode 2 or 4 goes back to its standing
- * sprite action, its mirror and sprite mode are cleared, and obj moves on to thunder_bros_wait_mario. */
-void hero_b_end_a(struct Actor *obj)
+void thunder_bros_luigi_back(struct Actor *obj)
 {
     struct Actor *body = &gWorld->slots[SLOT_LUIGI]->body;
 
@@ -55,10 +51,7 @@ void hero_b_end_a(struct Actor *obj)
     }
 }
 
-/* Moves the object one frame along the jump obj_spawn_part started: the horizontal offsets from its base grow
- * by 1/64 a frame and dh by the jump's per-frame change (dhStep). Once it comes down to its part's target
- * height it lands there, waits args.delay frames (actor_play_timed) and then goes on with obj_start_move_a. */
-void obj_move_clamp_a(struct Actor *obj)
+void sharpea_dash_hopping(struct Actor *obj)
 {
     obj->u.dx = obj->u.dx * 0x104 / 0x100;
     obj->dy = obj->dy * 0x104 / 0x100;
@@ -67,14 +60,11 @@ void obj_move_clamp_a(struct Actor *obj)
     if (obj->posZ <= obj->part->homeZ)
     {
         obj->posZ = obj->part->homeZ;
-        PLAY_THEN(obj, 3, obj->work.args.delay, obj_start_move_a);
+        PLAY_THEN(obj, 3, obj->work.args.delay, sharpea_dash_run);
     }
 }
 
-/* Starts the move: plays slot sound 0x81 (volume unchanged), aims at the owner part's position and
- * the object's base height, sets a slow motion (speed 0x200) with animation 4, then waits 0x10 frames
- * in obj_timed_move_a. */
-void obj_start_move_a(struct Actor *obj)
+void sharpea_dash_run(struct Actor *obj)
 {
     play_sound(0x81, -1);
     obj->targetX = obj->target->part->homeX;
@@ -84,13 +74,10 @@ void obj_start_move_a(struct Actor *obj)
     START_MOVE(obj, 0x200);
     PLAY_LOOP(obj, 4);
     obj->timer = 0x10;
-    obj->state = obj_timed_move_a;
+    obj->state = sharpea_dash_back_off;
 }
 
-/* While the object's index is 0, counts its timer down; when it runs out the object leaves
-   the list, turns the slot value off, starts moving 0x2800 to the right of its base at speed
-   0x400 and switches to obj_wait_index_a with action 5. */
-void obj_timed_move_a(struct Actor *obj)
+void sharpea_dash_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
@@ -98,12 +85,11 @@ void obj_timed_move_a(struct Actor *obj)
         play_sound(0x81, -1);
         MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
         sprite_set_action(obj, 5, 0, 0);
-        obj->state = obj_wait_index_a;
+        obj->state = sharpea_dash_stop;
     }
 }
 
-/* For an object at index 0: stops song 0x81, plays action 2 and waits in enemy_go_home_when_there. */
-void obj_wait_index_a(struct Actor *obj)
+void sharpea_dash_stop(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -113,65 +99,50 @@ void obj_wait_index_a(struct Actor *obj)
     }
 }
 
-/* Part step: hands the object to obj_start_move_b, which starts its move toward the owner's part on the
- * next frame. Returns 1 (step done). */
-u32 part_step_obj_start_move_b(struct Actor *obj)
+/* The argument: how long it takes aim after its hop, in frames. */
+u32 sharpea_dash(struct Actor *obj)
 {
-    obj->state = obj_start_move_b;
+    obj->state = sharpea_dash_approach;
     return 1;
 }
 
-/* Starts the object's move to the owner's part target (offset 0x2800 in X), at speed 0x200, then hands
- * over to obj_spawn_part. */
-void obj_start_move_b(struct Actor *obj)
+void sharpea_dash_approach(struct Actor *obj)
 {
     play_sound(0x81, -1);
     MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
             0x200);
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = obj_spawn_part;
+    obj->state = sharpea_dash_hop;
 }
 
-/* Second step of a part's spawn (index 0 only): stops song 0x81, plays slot 0x30, launches the part's
-   jump with jump_velocity, adds it to the default object list and hands it to obj_move_clamp_a. */
-void obj_spawn_part(struct Actor *obj)
+void sharpea_dash_hop(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
         play_sound(0x30, -1);
-        obj->dhStep =
-            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0x104, (s32 *)index);
+        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0x104, NULL);
         sprite_set_action(obj, 3, 0, 0);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = obj_lookup_part;
-        obj->handlers[2] = obj_lookup_slot;
-        obj->state = obj_move_clamp_a;
+        obj->handlers[0] = sharpea_dash_touch;
+        obj->handlers[2] = sharpea_dash_hit_by_hammer;
+        obj->state = sharpea_dash_hopping;
     }
 }
 
-/* Stops song 0x81, then returns the link slot that enemy_hit_by_hammer finds for obj with the given a and b. */
-s32 obj_lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sharpea_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     return enemy_hit_by_hammer(obj, partner, kind);
 }
 
-/* Stops song 0x81 (the part spawn song), then links partner to obj through partner_link_update with the given
- * mode. A contact handler of a part once it has spawned. */
-s32 obj_lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     return partner_link_update(obj, partner, kind);
 }
 
-/* Once the current animation is done, spawns a 0x4070 child 12 pixels above this object, wired like this one
- * (owner, partner, params), and sends it on a jump a third of the way toward the owner's part target;
- * obj_retarget_a takes it from there. This object then plays its follow-up action and waits in
- * obj_pose_update_if_active. */
-void obj_spawn_child_a(struct Actor *obj)
+void lakipea_throw_hatching_release(struct Actor *obj)
 {
     struct Actor *child;
     struct ActorPart *ownerPart;
@@ -188,15 +159,14 @@ void obj_spawn_child_a(struct Actor *obj)
                             obj->baseZ / 0x100 + 0xC, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->state = obj_retarget_a;
+        child->state = hatching_egg_first_hop;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
         contact_list_add_enemy(child);
-        child->handlers[2] = obj_start_move_if_zero;
+        child->handlers[2] = lakipea_egg_hit_by_hammer;
         pass_work(child, obj);
         child->drawGroup = 0xFF;
         sprite_set_action(child, 2, 0, 0);
-        /* the child lands at the owner's part height; jump a third of the way there */
         limitp = &child->ground;
         ownerPart = obj->target->part;
         *limitp = ownerPart->homeZ;
@@ -209,15 +179,11 @@ void obj_spawn_child_a(struct Actor *obj)
             jump_velocity(dxp, dyp, dhp, thirdX, thirdY, *limitp - child->baseZ, 0x3C00, 0x4CC, 0xFD, NULL);
         obj->attack = NULL;
         PLAY_ONCE(obj, (obj->target->part->id == PART_ID_MARIO) ? 5 : 9);
-        obj->state = obj_pose_update_if_active;
+        obj->state = lakipea_throw_hatching_end;
     }
 }
 
-/* Moves the jumping child of obj_spawn_child_a one frame (dhStep is the per-frame change of dh that
- * jump_velocity gave). When it comes down to ground it bounces with sound 0x65 (play_sound): a second
- * jump (0x1400) half way toward the owner's part target, landing at that target's height, and hands over to
- * obj_handoff_b. Like obj_retarget_b, with a lower jump. */
-void obj_retarget_a(struct Actor *obj)
+void hatching_egg_first_hop(struct Actor *obj)
 {
     struct ActorPart *ownerPart;
     s32 halfX;
@@ -235,15 +201,11 @@ void obj_retarget_a(struct Actor *obj)
         halfY = (ownerPart->homeY - obj->baseY) / 2;
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
                                     0x1400, 0x4CC, 0xFD, NULL);
-        obj->state = obj_handoff_b;
+        obj->state = hatching_egg_second_hop;
     }
 }
 
-/* Moves the jumping child one frame on the second jump obj_retarget_a started. When it comes down to ground
- * it hands over to a real actor: places entry vars[2] of table 0x16, attaches it to the owner, puts it in its
- * default action at the landing spot with owner_moves_obj_prepare_b as its state, marks the part (dy) and
- * releases itself. */
-void obj_handoff_b(struct Actor *obj)
+void hatching_egg_second_hop(struct Actor *obj)
 {
     struct ActorPart *spawned;
 
@@ -252,24 +214,20 @@ void obj_handoff_b(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        spawned = place_part_by_layout(obj->work.vars[2], 0x16, 1);
+        spawned = place_part_by_layout(obj->work.egg.slot, 0x16, 1);
         enemy_start_attack(&spawned->body, obj->target, 0);
         spawned->attackFlags.bits.hadTurn = 1;
         sprite_set_action(&spawned->body, 0, -1, 0);
         spawned->body.posX = obj->posX;
         spawned->body.posY = obj->posY;
         spawned->body.posZ = obj->posZ;
-        spawned->body.state = owner_moves_obj_prepare_b;
-        obj->part->body.work.vars[3] = 1;
+        spawned->body.state = hatched_sharpea_uncurl;
+        obj->part->body.work.egg.done = 1;
         actor_release(obj);
     }
 }
 
-/* Moves the object one frame along the jump obj_create_part_then_action3 started: the horizontal offsets from
- * its base grow by 1/64 a frame and dh by the jump's per-frame change (dhStep). Once it comes down to
- * `ground` (its data's target height) it lands there, waits args.delay frames (actor_play_timed) and then goes on
- * with obj_start_move_c. Like obj_move_clamp_a. */
-void obj_move_clamp_b(struct Actor *obj)
+void hatched_sharpea_hopping(struct Actor *obj)
 {
     obj->u.dx = obj->u.dx * 0x104 / 0x100;
     obj->dy = obj->dy * 0x104 / 0x100;
@@ -278,13 +236,11 @@ void obj_move_clamp_b(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        PLAY_THEN(obj, 3, obj->work.args.delay, obj_start_move_c);
+        PLAY_THEN(obj, 3, obj->work.args.delay, hatched_sharpea_run);
     }
 }
 
-/* Starts the object moving toward its owner's part position and its own base height at speed 0x200,
- * plays action 4, then waits 16 frames in obj_timed_move_b. */
-void obj_start_move_c(struct Actor *obj)
+void hatched_sharpea_run(struct Actor *obj)
 {
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
@@ -293,12 +249,10 @@ void obj_start_move_c(struct Actor *obj)
     START_MOVE(obj, 0x200);
     sprite_set_action(obj, 4, 0, 0);
     obj->timer = 0x10;
-    obj->state = obj_timed_move_b;
+    obj->state = hatched_sharpea_back_off;
 }
 
-/* Waits 16 frames (set by obj_start_move_c) once the object has arrived (index 0), then leaves its list and
- * moves 0x2800 px right of its base at speed 0x400, plays action 5 and waits for the move to end (enemy_go_home_when_there). */
-void obj_timed_move_b(struct Actor *obj)
+void hatched_sharpea_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
@@ -309,12 +263,7 @@ void obj_timed_move_b(struct Actor *obj)
     }
 }
 
-/* Once the current animation is done, spawns a 0x4070 child 12 pixels above this object, wired like this one
- * (owner, partner, params), and sends it on a jump a third of the way toward the owner's part target;
- * obj_retarget_b takes it from there. This object then plays its follow-up action and waits in
- * obj_pose_update_b. Unlike obj_spawn_child_a, the jump height is measured from this object's ground, not the
- * child's. */
-void owner_moves_obj_spawn_child_b(struct Actor *obj)
+void lakipea_throw_plain_release(struct Actor *obj)
 {
     struct Actor *child;
     struct ActorPart *ownerPart;
@@ -331,15 +280,14 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
                             obj->baseZ / 0x100 + 0xC, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         obj_child_flags(obj, child, 1);
-        child->state = obj_retarget_b;
+        child->state = plain_egg_first_hop;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
         contact_list_add_enemy(child);
-        child->handlers[2] = obj_start_move_if_zero;
+        child->handlers[2] = lakipea_egg_hit_by_hammer;
         pass_work(child, obj);
         child->drawGroup = 0xFF;
         sprite_set_action(child, 2, 0, 0);
-        /* the child lands at the owner's part height; jump a third of the way there */
         limitp = &child->ground;
         ownerPart = obj->target->part;
         *limitp = ownerPart->homeZ;
@@ -352,15 +300,11 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
                                       0x4CC, 0xFD, NULL);
         obj->attack = NULL;
         PLAY_ONCE(obj, (obj->target->part->id == PART_ID_MARIO) ? 5 : 9);
-        obj->state = obj_pose_update_b;
+        obj->state = lakipea_throw_plain_end;
     }
 }
 
-/* Moves the jumping child one frame (dhStep is the per-frame change of dh that jump_velocity gave). When it
- * comes down to ground it bounces with sound 0x65: a second, higher jump half way toward the owner's part
- * target, landing at that target's height, then marks the part (dy) and hands over to obj_retarget_c. Like
- * obj_retarget_a, with a 0x2800 jump instead of 0x1400. */
-void obj_retarget_b(struct Actor *obj)
+void plain_egg_first_hop(struct Actor *obj)
 {
     struct ActorPart *ownerPart;
     s32 halfX;
@@ -378,21 +322,12 @@ void obj_retarget_b(struct Actor *obj)
         halfY = (ownerPart->homeY - obj->baseY) / 2;
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
                                     0x2800, 0x4CC, 0xFD, NULL);
-        obj->part->body.work.vars[3] = 1;
-        obj->state = obj_retarget_c;
+        obj->part->body.work.egg.done = 1;
+        obj->state = plain_egg_second_hop;
     }
 }
 
-static inline void pose_set_mode_2(struct Actor *obj)
-{
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-}
-
-// One frame of a falling bounce: adds the vertical speed to dh and places the object at its base
-// plus (dx, dy, dh). When it reaches the ground it lands there and jumps again (jump_velocity)
-// toward its owner's part target, whose height becomes the new ground; obj_place_finish then
-// lands it for good.
-void obj_retarget_c(struct Actor *obj)
+void plain_egg_second_hop(struct Actor *obj)
 {
     struct ActorPart *target;
     s32 targetH;
@@ -407,14 +342,11 @@ void obj_retarget_c(struct Actor *obj)
         obj->dhStep =
             jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
                           target->homeY - obj->baseY, targetH - obj->baseZ, 0x1400, 0x4CC, 0xFD, NULL);
-        obj->state = obj_place_finish;
+        obj->state = plain_egg_third_hop;
     }
 }
 
-/* Last step of an object's placement: advances its fall offset, sets its position from the base
-   position, and when it reaches the ground spawns the landing effect at its base spot, clears
-   slot 0xAD and releases the object. */
-void obj_place_finish(struct Actor *obj)
+void plain_egg_third_hop(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;
@@ -429,8 +361,7 @@ void obj_place_finish(struct Actor *obj)
     }
 }
 
-/* Once the current animation has ended, the object has arrived: calls actor_end_attack. */
-void obj_pose_update_b(struct Actor *obj)
+void lakipea_throw_plain_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -438,18 +369,14 @@ void obj_pose_update_b(struct Actor *obj)
     }
 }
 
-// Landing step of an owner-moved object: puts it on the default object list, plays action 6, sets
-// pose link mode 2 and then waits for the spawn to finish in obj_create_part_then_action3.
-void owner_moves_obj_prepare_b(struct Actor *obj)
+void hatched_sharpea_uncurl(struct Actor *obj)
 {
     contact_list_add_enemy(obj);
-    sprite_set_action(obj, 6, 0, 0);
-    pose_set_mode_2(obj);
-    obj->state = obj_create_part_then_action3;
+    PLAY_ONCE(obj, 6);
+    obj->state = hatched_sharpea_hop;
 }
 
-/* Once the object's pose animation has finished, runs the object's arrival handler. */
-void obj_pose_update_if_active(struct Actor *obj)
+void lakipea_throw_hatching_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -457,10 +384,7 @@ void obj_pose_update_if_active(struct Actor *obj)
     }
 }
 
-/* Looks up the slot for obj (hammer_contact_check). When that returns 0, halves the object's x speed,
- * stops its y and height speed, starts the move steps (anim_steps_obj_move_step) and releases
- * the sprite action. Returns the lookup result. */
-s32 obj_start_move_if_zero(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 lakipea_egg_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = hammer_contact_check(obj, partner, kind);
 
@@ -469,57 +393,48 @@ s32 obj_start_move_if_zero(struct Actor *obj, struct Actor *partner, s32 kind)
         obj->u.dx = -obj->u.dx / 2;
         obj->dy = 0;
         obj->dh = 0;
-        obj->state = anim_steps_obj_move_step;
+        obj->state = lakipea_egg_fall;
         sprite_set_action(obj, -1, 0, 0);
     }
     return result;
 }
 
-/* Step: switches the object to obj_wait_ready_then_anim, which waits until no state is busy
- * before it starts the animation. Returns 1. */
-u32 obj_to_wait_ready_then_anim(struct Actor *obj)
+u32 lakipea_throw_plain_start(struct Actor *obj)
 {
-    obj->state = obj_wait_ready_then_anim;
+    obj->state = lakipea_throw_plain;
     return 1;
 }
 
-/* Step handler: switch the object to obj_wait_ready_then_anim_b, which waits
- * until it is ready and then plays animation B. Returns 1 so the step runs once. */
-u32 obj_to_wait_ready_then_anim_b(struct Actor *obj)
+u32 lakipea_throw_hatching_start(struct Actor *obj)
 {
-    obj->state = obj_wait_ready_then_anim_b;
+    obj->state = lakipea_throw_hatching;
     return 1;
 }
 
-/* Looks for a visible slot of kind 0x16 and keeps its index in vars[2] (-1 if there is none). The
-   object then waits for the slot's anim when one was found, and for the plain ready anim otherwise. */
-u32 obj_choose_state_by_query(struct Actor *obj)
+/* If there is room for another enemy, a Sharpea hatches where the egg lands; else the egg flies on at the hero. */
+u32 lakipea_throw_egg(struct Actor *obj)
 {
-    obj->work.vars[2] = find_enemy_slot(0x16);
-    if (obj->work.vars[2] >= 0)
+    obj->work.egg.slot = find_enemy_slot(0x16);
+    if (obj->work.egg.slot >= 0)
     {
-        obj->state = obj_wait_ready_then_anim_b;
+        obj->state = lakipea_throw_hatching;
     }
     else
     {
-        obj->state = obj_wait_ready_then_anim;
+        obj->state = lakipea_throw_plain;
     }
     return 1;
 }
 
-/* Once the object is no longer busy, moves it on to obj_anim_2_6_step_a. */
-void obj_wait_ready_then_anim(struct Actor *obj)
+void lakipea_throw_plain(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        obj->state = obj_anim_2_6_step_a;
+        obj->state = lakipea_throw_plain_look;
     }
 }
 
-// Starts a jump toward the target height from the data table when the pose's animation has ended: the new
-// ground becomes that height, jump_velocity computes the arc from the base height to it, and the object plays
-// action 3 and moves by obj_move_clamp_b until it lands.
-void obj_create_part_then_action3(struct Actor *obj)
+void hatched_sharpea_hop(struct Actor *obj)
 {
     s32 targetH;
 
@@ -529,23 +444,19 @@ void obj_create_part_then_action3(struct Actor *obj)
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, 0x1400, 0x4CC,
                                     0x104, NULL);
         sprite_set_action(obj, 3, 0, 0);
-        obj->state = obj_move_clamp_b;
+        obj->state = hatched_sharpea_hopping;
     }
 }
 
-/* Waits until no state is busy (is_unpacking), then moves the object on to obj_anim_2_6_step_b. */
-void obj_wait_ready_then_anim_b(struct Actor *obj)
+void lakipea_throw_hatching(struct Actor *obj)
 {
     if (!is_unpacking())
     {
-        obj->state = obj_anim_2_6_step_b;
+        obj->state = lakipea_throw_hatching_look;
     }
 }
 
-/* One frame of an animated object's move: advances its position by its speed and gravity (dh -= 0x5E),
- * converts x, y and height to whole pixels (rounding negatives toward zero), applies the camera
- * offset and releases the object once it has gone past the left or bottom edge of the screen. */
-void anim_steps_obj_move_step(struct Actor *obj)
+void lakipea_egg_fall(struct Actor *obj)
 {
     s32 screenPos[3];
 
@@ -559,68 +470,56 @@ void anim_steps_obj_move_step(struct Actor *obj)
     }
 }
 
-/* Sets the object's action to 2 when its owner has no target (id -1), otherwise 6, sets its pose to hold the
- * last frame (mode 1) and moves on to obj_anim_3_7_wait_a. */
-void obj_anim_2_6_step_a(struct Actor *obj)
+void lakipea_throw_plain_look(struct Actor *obj)
 {
     sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 2 : 6, 0, 0);
-    pose_set_mode_2(obj);
-    obj->state = obj_anim_3_7_wait_a;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->state = lakipea_throw_plain_raise;
 }
 
-/* Sets the object's action to 2 when its owner has no target, otherwise 6,
-   switches its pose to mode 2, and moves on to obj_anim_3_7_wait_b. */
-void obj_anim_2_6_step_b(struct Actor *obj)
+void lakipea_throw_hatching_look(struct Actor *obj)
 {
     sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 2 : 6, 0, 0);
-    pose_set_mode_2(obj);
-    obj->state = obj_anim_3_7_wait_b;
+    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->state = lakipea_throw_hatching_raise;
 }
 
-/* Once the pose's animation has ended, plays animation 3 (no target) or 7 (targeted), sets a 24-frame timer
- * and moves on to obj_anim_4_8_wait_a. */
-void obj_anim_3_7_wait_a(struct Actor *obj)
+void lakipea_throw_plain_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 3 : 7, 0, 0);
         obj->timer = 0x18;
-        obj->state = obj_anim_4_8_wait_a;
+        obj->state = lakipea_throw_plain_swing;
     }
 }
 
-/* Once the pose's animation has reached its end, plays action 3 while the owner has no target (id -1) or
- * action 7 when it has one, then waits 0x18 steps in obj_anim_4_8_wait_b. */
-void obj_anim_3_7_wait_b(struct Actor *obj)
+void lakipea_throw_hatching_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 3 : 7, 0, 0);
         obj->timer = 0x18;
-        obj->state = obj_anim_4_8_wait_b;
+        obj->state = lakipea_throw_hatching_swing;
     }
 }
 
-/* Count the object's timer down. When it runs out, play action 4 if the owner has no target
-   index (-1), else action 8, set pose mode 2 and move on to owner_moves_obj_spawn_child_b. */
-void obj_anim_4_8_wait_a(struct Actor *obj)
+void lakipea_throw_plain_swing(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 4 : 8, 0, 0);
-        pose_set_mode_2(obj);
-        obj->state = owner_moves_obj_spawn_child_b;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->state = lakipea_throw_plain_release;
     }
 }
 
-/* Counts the object's timer down. When it runs out, plays action 4 if the owner has no target index
-   (-1), else action 8, sets pose mode 2 and moves on to obj_spawn_child_a. */
-void obj_anim_4_8_wait_b(struct Actor *obj)
+void lakipea_throw_hatching_swing(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
         sprite_set_action(obj, obj->target->part->id == PART_ID_MARIO ? 4 : 8, 0, 0);
-        pose_set_mode_2(obj);
-        obj->state = obj_spawn_child_a;
+        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        obj->state = lakipea_throw_hatching_release;
     }
 }

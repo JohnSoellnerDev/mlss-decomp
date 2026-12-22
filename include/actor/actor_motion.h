@@ -110,4 +110,24 @@ s32 contact_face(struct Actor *self, struct Actor *other);
         (obj)->timer++;                                                                                  \
     }
 
+/* Jumps to a point with a horizontal speed that fades. The caller has a local s32 groundH. */
+#define HOP_TO(obj, toX, toY, toZ, rise, gravity)                                          \
+    (obj)->targetX = (toX);                                                                \
+    (obj)->targetY = (toY);                                                                \
+    (obj)->targetZ = groundH = (toZ);                                                      \
+    (obj)->ground = groundH;                                                               \
+    (obj)->dhStep =                                                                        \
+        jump_velocity(&(obj)->u.dx, &(obj)->dy, &(obj)->dh, (obj)->targetX - (obj)->baseX, \
+                      (obj)->targetY - (obj)->baseY, groundH - (obj)->baseZ, rise, gravity, 0xFD, NULL)
+
+/* Slows a speed down by factor / 256. The factor 0x100, which changes nothing, occurs too. */
+#define DAMP(speed, factor) (speed) = (speed) * (factor) / 0x100
+
+/* One frame of a jump that jump_velocity has set up; damp is the factor it was given */
+#define HOP_FRAME(obj, damp)    \
+    DAMP((obj)->u.dx, damp);    \
+    DAMP((obj)->dy, damp);      \
+    (obj)->dh += (obj)->dhStep; \
+    apply_velocity(obj)
+
 #endif /* GUARD_ACTOR_ACTOR_MOTION_H */

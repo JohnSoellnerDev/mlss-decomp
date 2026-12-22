@@ -39,7 +39,7 @@ void thunder_adv_start(struct Actor *self)
     HERO_REST(mario);
     mario->sprite->oam.bits.flipX = 0;
     HERO_END(mario);
-    self->state = hero_b_copy_pos;
+    self->state = thunder_adv_luigi_lands;
 }
 
 void thunder_adv_wait_mario(struct Actor *self)

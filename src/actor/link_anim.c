@@ -872,10 +872,7 @@ void helper_shoot_change_spot(struct Actor *obj)
         {
             obj->work.helper.spot = (obj->work.helper.spot + 1) & 1;
             HELPER_TO_SPOT(obj, obj->work.helper.spot, 0x1800);
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x300;
-            obj->motionStart = 0;
-            start_motion(obj);
+            START_MOVE(obj, 0x300);
             obj->state = helper_shoot_arrive;
             play_sound(0xD7, -1);
         }
@@ -953,10 +950,7 @@ void helper_strike_go_back(struct Actor *obj)
         contact_list_remove(obj);
         sprite_set_action(obj, 0, 0, 0);
         HELPER_TO_SPOT(obj, gSoulHelperSpot, 0x1800);
-        obj->flags.bits.absTarget = 1;
-        obj->motionSpeed = 0x300;
-        obj->motionStart = 0;
-        start_motion(obj);
+        START_MOVE(obj, 0x300);
         obj->state = helper_strike_end;
     }
 }

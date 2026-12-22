@@ -6,20 +6,20 @@
 struct Actor;
 struct Actor;
 
-/* Companion item hop: a thrown body's hop toward its target pose, its pose choice and its removal once off
- * screen. */
+/* The attacks of the Spiky Snifit: it throws a spiked ball or an item, which hops on its way when it is not
+ * aimed at the hero directly. */
 
-void spawn_child_pose(struct Actor *body);
-void child_jump_to_pose(struct Actor *body);
-void apply_velocity_step(struct Actor *body);
-s32 try_lookup_slot(struct Actor *body, struct Actor *partner, s32 kind);
-s32 finish_and_remove(struct Actor *body, struct Actor *partner, s32 kind);
-void update_pose_if_shown_b(struct Actor *body);
-u32 set_pose_mode_6_or_7(struct Actor *body);
-u32 set_pose_mode_0_or_1(struct Actor *body);
-void move_and_remove_offscreen(struct Actor *body);
-void anim2_then_play_flag1(struct Actor *body);
-void play_anim_by_flag1(struct Actor *body);
-void play_anim_by_flag2(struct Actor *body);
+void spiky_snifit_throw_release(struct Actor *body);
+void snifit_throw_start_hop(struct Actor *body);
+void snifit_throw_fly(struct Actor *body);
+s32 snifit_throw_hit_by_hammer(struct Actor *body, struct Actor *partner, s32 kind);
+s32 snifit_throw_touch_item(struct Actor *body, struct Actor *partner, s32 kind);
+void spiky_snifit_throw_end(struct Actor *body);
+u32 spiky_snifit_throw_straight(struct Actor *body);
+u32 spiky_snifit_throw_hop(struct Actor *body);
+void snifit_throw_knocked_down(struct Actor *body);
+void spiky_snifit_throw_start(struct Actor *body);
+void spiky_snifit_throw_reach_back(struct Actor *body);
+void spiky_snifit_throw_swing(struct Actor *body);
 
 #endif /* GUARD_ACTOR_COMPANION_HOP_H */

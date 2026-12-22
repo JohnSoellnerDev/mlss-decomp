@@ -87,6 +87,18 @@ static inline void get_screen_pos(const struct Actor *obj, s32 *screen)
         (obj)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
     }
 
+/* The same with the pictures of another sprite. */
+#define PLAY_SET_LOOP(obj, action, set)             \
+    {                                               \
+        sprite_set_action(obj, action, set, 0);     \
+        (obj)->sprite->flags.bits.mode = ANIM_LOOP; \
+    }
+#define PLAY_SET_ONCE(obj, action, set)                  \
+    {                                                    \
+        sprite_set_action(obj, action, set, 0);          \
+        (obj)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
+    }
+
 /* Plays an action for `frames` frames, then goes on to the state `next` */
 #define PLAY_THEN(obj, action, frames, next) \
     {                                        \

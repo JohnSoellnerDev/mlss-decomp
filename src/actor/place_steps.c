@@ -612,7 +612,7 @@ void trunkle_roll_start(struct Actor *obj)
         contact_list_add_enemy(obj);
         obj->handlers[0] = trunkle_roll_touch;
         obj->handlers[1] = trunkle_roll_hit_by_jump;
-        obj->work.spin.kind = 0;
+        obj->work.tumble.rotation = 0;
         obj->timer = 10;
         obj->state = trunkle_roll_run;
     }
@@ -620,8 +620,8 @@ void trunkle_roll_start(struct Actor *obj)
 
 void trunkle_roll_run(struct Actor *obj)
 {
-    obj->work.spin.kind += 0x1000;
-    obj->sprite->rotation = obj->work.spin.kind;
+    obj->work.tumble.rotation += 0x1000;
+    obj->sprite->rotation = obj->work.tumble.rotation;
     if (--obj->timer <= 0)
     {
         effect_spawn_at(0x2490, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0xC, obj);
@@ -647,8 +647,8 @@ void trunkle_roll_turn(struct Actor *obj)
 
 void trunkle_roll_back(struct Actor *obj)
 {
-    obj->work.spin.kind -= 0x1000;
-    obj->sprite->rotation = obj->work.spin.kind;
+    obj->work.tumble.rotation -= 0x1000;
+    obj->sprite->rotation = obj->work.tumble.rotation;
     if (--obj->timer <= 0)
     {
         effect_spawn_at(0x2499, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0xC, obj);

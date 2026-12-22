@@ -104,7 +104,7 @@ void rookie_throw_release(struct Actor *obj)
         contact_list_add_enemy(shot);
         shot->handlers[0] = popple_thrown_touch;
         shot->handlers[2] = popple_thrown_hit_by_hammer;
-        shot->work.vars[0] = 0;
+        shot->work.popple.phase = 0;
         shot->dy = timerStart;
         obj->state = rookie_throw_watch;
         shot->targetX = obj->target->part->homeX + 0x800;
@@ -118,9 +118,9 @@ void rookie_throw_release(struct Actor *obj)
         {
             ratio = 2;
         }
-        shot->work.vars[3] = -ratio;
-        shot->work.vars[1] = speed;
-        shot->work.vars[2] = -dx;
+        shot->work.popple.curve = -ratio;
+        shot->work.popple.frames = speed;
+        shot->work.popple.dx = -dx;
         shot->timer = 0;
         play_sound(0x8C, -1);
     }
@@ -129,7 +129,7 @@ void rookie_throw_release(struct Actor *obj)
 /* Popple's phase: 0 in the air, 1 he has hit, 2 he was knocked away or missed. */
 void rookie_throw_watch(struct Actor *obj)
 {
-    s32 result = gWorld->slots[0]->body.work.vars[0];
+    s32 result = gWorld->slots[0]->body.work.popple.phase;
 
     if (result != 0)
     {
@@ -157,17 +157,17 @@ void popple_thrown_fly(struct Actor *obj)
     s32 peakH;
 
     obj->dy--;
-    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    fromMid = obj->timer - obj->work.arc.frames / 2;
+    obj->posX = (obj->work.popple.dx * obj->timer) / obj->work.popple.frames + (obj->u.dx << 8);
+    fromMid = obj->timer - obj->work.popple.frames / 2;
     fromMidSq = fromMid * fromMid;
-    drop = obj->work.arc.dy * fromMidSq;
+    drop = obj->work.popple.curve * fromMidSq;
     peakH = (obj->dh << 8) + 0x4000;
     obj->posZ = drop + peakH;
     obj->timer++;
-    if (obj->timer >= obj->work.arc.frames)
+    if (obj->timer >= obj->work.popple.frames)
     {
         sprite_set_action(obj, 0, 0x40AA, 0);
-        obj->work.hop.phase = 2;
+        obj->work.popple.phase = 2;
         obj->state = enemy_go_home_when_there;
     }
 }

@@ -480,10 +480,9 @@ void ring_sweep_pass(struct Actor *obj)
     s32 travelled;
     s32 span;
     s32 drop;
-    register s32 angle asm("r1");
 
-    angle = obj->work.ringSweep.speed;
-    obj->targetX -= angle;
+    DAMP(obj->work.ringSweep.speed, 0x100);
+    obj->targetX -= obj->work.ringSweep.speed;
     startX = obj->u.dx << 8;
     travelled = startX - obj->targetX;
     span = startX - obj->work.ringSweep.x;
@@ -531,10 +530,9 @@ void ring_sweep_return(struct Actor *obj)
     s32 remX;
     s32 span;
     s32 lift;
-    register s32 speed asm("r1");
 
-    speed = obj->work.ringSweep.speed;
-    obj->targetX += speed;
+    DAMP(obj->work.ringSweep.speed, 0x100);
+    obj->targetX += obj->work.ringSweep.speed;
     endX = obj->u.dx << 8;
     remX = endX - obj->targetX;
     span = endX - obj->work.ringSweep.x;
@@ -624,9 +622,8 @@ void ring_loop_wind_up(struct Actor *obj)
 
 void ring_loop_pass(struct Actor *obj)
 {
-    register s16 *step asm("r1") = &obj->u.dx;
-
-    obj->targetX -= *step;
+    DAMP(obj->u.dx, 0x100);
+    obj->targetX -= obj->u.dx;
     RING_MOVE(obj, 0x22, obj->work.ringLoop.tilt / 0x100);
     obj->timer = (obj->timer + 4) & 0xFF;
     if (obj->targetX <= 0x7FF)
@@ -667,9 +664,8 @@ void ring_loop_turn(struct Actor *obj)
 /* Back over the other hero to the Magikoopa, where it shrinks away. */
 void ring_loop_return(struct Actor *obj)
 {
-    register s16 *speed asm("r1") = &obj->u.dx;
-
-    obj->targetX += *speed;
+    DAMP(obj->u.dx, 0x100);
+    obj->targetX += obj->u.dx;
     RING_MOVE(obj, obj->dy, obj->work.ringLoop.tilt / 0x100);
     obj->timer = (obj->timer + 2) & 0xFF;
     if (obj->targetX > obj->work.ringLoop.x - 0x3000)
