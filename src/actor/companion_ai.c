@@ -438,7 +438,7 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
     }
     if (((const struct SandCheepSensor *)obj->ai.sensor)->strikes != 0 &&
         (u8)target_in_box(parent, obj) != 0 &&
-        (parent->subA->action == ACTION_RISE || parent->subB->action == ACTION_RISE))
+        (parent->front->action == ACTION_RISE || parent->back->action == ACTION_RISE))
     {
         set_state(parent, obj, 2);
         return;
@@ -529,7 +529,7 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
         }
     }
     vx = obj->speedX;
-    target = parent->subA;
+    target = parent->front;
     obj->posX += vx + target->speedX / 4;
     obj->posY += obj->speedY + target->speedY / 4;
 }
@@ -780,7 +780,7 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
     wander = &obj->ai.params.wander;
     if (state == 0)
     {
-        obj->unk210_5 = 1;
+        obj->stopsBuried = 1;
         obj->ai.waitTimer = 0x50;
         speed = *(wander->speed + rand_below(4, mt19937_next()));
         enemy_wander_straight(obj, *(wander->length + rand_below(2, mt19937_next())), speed);
@@ -788,7 +788,7 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
     }
     else if (state == 1)
     {
-        obj->unk210_5 = 1;
+        obj->stopsBuried = 1;
         obj->ai.handler[0] = chase_active_entry;
     }
     else if (state == 2)
@@ -798,8 +798,8 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
     else if (state == 4)
     {
         speed = 0x580;
-        enemy_start_move(obj, parent->subA->posX, parent->subA->posY, speed, (u8)0);
-        target = parent->subA;
+        enemy_start_move(obj, parent->front->posX, parent->front->posY, speed, (u8)0);
+        target = parent->front;
         obj->speedX = target->posX + target->speedX * 6 - obj->posX;
         obj->speedY = target->posY + target->speedY * 6 - obj->posY;
         enemy_distance_xy(obj, target);
@@ -831,7 +831,7 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
     }
     else if (state == 7)
     {
-        obj->unk210_5 = 1;
+        obj->stopsBuried = 1;
         obj->ai.handler[0] = wait_then_box_check;
     }
     else if (state == 9)
@@ -854,12 +854,12 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
     }
     else if (state == 0xC)
     {
-        obj->unk210_5 = 0;
+        obj->stopsBuried = 0;
         obj->ai.handler[0] = sidestep_drift;
     }
     else if (state == 0xD)
     {
-        obj->unk210_5 = 0;
+        obj->stopsBuried = 0;
         obj->ai.handler[0] = hop_fall;
     }
 }
@@ -886,7 +886,7 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         obj->sprite->animSpeed = 0x30;
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = 4;
-        target = parent->subA;
+        target = parent->front;
         obj_set_dir_anim(obj, vector_dir4(target->posX - obj->posX, target->posY - obj->posY), 0);
     }
     else if (state == 2)
@@ -1056,7 +1056,7 @@ u32 target_in_box(struct Room *owner, struct FieldObj *other)
 
     enemy_load_box_mirrored(box, other, BOX_IN_SENSOR | BOX_S8,
                             OFFSET_OF(struct SandCheepSensor, strikeReach));
-    hit = boxes_overlap(box, other, owner->subA, 0x30, 0x30);
+    hit = boxes_overlap(box, other, owner->front, 0x30, 0x30);
     if ((hit << 24) != 0)
     {
         hit = 1;
@@ -1422,7 +1422,7 @@ void hit_active_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 void start_fall_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *stateOut)
 {
     obj->moveStartZ = obj->posZ + obj->zOffset;
-    obj->moveDestZ = parent->subA->posZ + parent->subA->zOffset;
+    obj->moveDestZ = parent->front->posZ + parent->front->zOffset;
     obj->moveStepZ = 0x300;
     obj->state = 4;
     obj->ai.ready = 0;
@@ -1440,12 +1440,12 @@ void fall_landing_state(struct Room *parent, struct FieldObj *obj, EnemyFn *next
 }
 
 // Starts a fall toward the parent's target: stores the start height (own posZ + dz) and the target's height
-// (parent->subA), sets the fall speed to 0x300, switches the mode to 4 and hands the state over to
+// (parent->front), sets the fall speed to 0x300, switches the mode to 4 and hands the state over to
 // fall_landing_check_1d8_alt.
 void start_fall_to_target_alt(struct Room *parent, struct FieldObj *ent, EnemyFn *nextState)
 {
     ent->moveStartZ = ent->posZ + ent->zOffset;
-    ent->moveDestZ = parent->subA->posZ + parent->subA->zOffset;
+    ent->moveDestZ = parent->front->posZ + parent->front->zOffset;
     ent->moveStepZ = 0x300;
     ent->state = 4;
     ent->ai.ready = 0;
@@ -2109,9 +2109,9 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 
     body = &obj->ai;
     shot = obj->u.enemy.body;
-    heroA = parent->subA;
+    heroA = parent->front;
     heroAZ = heroA->posZ + heroA->zOffset;
-    heroB = parent->subB;
+    heroB = parent->back;
     heroBZ = heroB->posZ + heroB->zOffset;
     higher = heroB;
     if (heroAZ >= heroBZ)
@@ -2353,7 +2353,7 @@ void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
     switch (enemy_bros_in_home(owner, obj, 0))
     {
     case -1:
-        target = owner->subA;
+        target = owner->front;
         enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct GlurpSensor, reach));
         box[0] = -box[0];
         box[3] = -box[3];
@@ -2422,8 +2422,8 @@ void ai_move_or_return(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     obj->boxWidth = 0x800;
     obj->boxHeight = 0x400;
     obj->boxDepth = 0x600;
-    if ((objs_overlap_x_1(obj, owner->subA) != 0 && objs_overlap_y_1(obj, owner->subA) != 0) ||
-        (objs_overlap_x_1(obj, owner->subB) != 0 && objs_overlap_y_1(obj, owner->subB) != 0))
+    if ((objs_overlap_x_1(obj, owner->front) != 0 && objs_overlap_y_1(obj, owner->front) != 0) ||
+        (objs_overlap_x_1(obj, owner->back) != 0 && objs_overlap_y_1(obj, owner->back) != 0))
     {
         obj->boxWidth = savedSizeX;
         obj->boxHeight = savedSizeY;

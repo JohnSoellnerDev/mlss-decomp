@@ -84,7 +84,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *obj, u8 *entry, u16 blockI
     obj->standable = 0;
     obj->spriteKindIndex = 0;
     obj->spriteExtraIndex = 0;
-    obj->unk216_1 = 0;
+    obj->hasTileMap = 0;
     obj->defaultRecord = 0;
     obj->defWord0 = 0;
     obj->defWord1.word = 0;

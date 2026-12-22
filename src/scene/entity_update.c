@@ -267,8 +267,8 @@ u8 room_test_keys(struct Room *room, u32 mode)
         struct KeyRecord *keys = room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
-            struct BroSlot *bro = room->subA->u.bro.slot;
-            if (keys->pressed & bro->button)
+            struct BroButtonState *bro = room->front->u.bro.button;
+            if (keys->pressed & bro->key)
                 return 1;
         }
         break;
@@ -278,8 +278,8 @@ u8 room_test_keys(struct Room *room, u32 mode)
         struct KeyRecord *keys = room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
-            struct BroSlot *bro = room->subB->u.bro.slot;
-            if (keys->pressed & bro->button)
+            struct BroButtonState *bro = room->back->u.bro.button;
+            if (keys->pressed & bro->key)
                 return 1;
         }
         break;
@@ -287,22 +287,22 @@ u8 room_test_keys(struct Room *room, u32 mode)
     case 2:
     {
         struct KeyRecord *keys = room->keys;
-        struct BroSlot *bro = room->subB->u.bro.slot;
-        if (keys->held & bro->switchButton)
+        struct BroButtonState *bro = room->back->u.bro.button;
+        if (keys->held & bro->switchKey)
             break;
-        bro = room->subA->u.bro.slot;
-        if (keys->pressed & bro->switchButton)
+        bro = room->front->u.bro.button;
+        if (keys->pressed & bro->switchKey)
             return 1;
         break;
     }
     case 3:
     {
         struct KeyRecord *keys = room->keys;
-        struct BroSlot *bro = room->subA->u.bro.slot;
-        if (keys->held & bro->switchButton)
+        struct BroButtonState *bro = room->front->u.bro.button;
+        if (keys->held & bro->switchKey)
             break;
-        bro = room->subB->u.bro.slot;
-        if (keys->pressed & bro->switchButton)
+        bro = room->back->u.bro.button;
+        if (keys->pressed & bro->switchKey)
             return 1;
         break;
     }

@@ -196,7 +196,7 @@ void drifter_run_unused(struct Room *room, struct FieldObj *enemy)
     {
         ai->chasesBro = 1;
     }
-    if (room->subA->zOffset == 0 && room->subB->zOffset == 0)
+    if (room->front->zOffset == 0 && room->back->zOffset == 0)
     {
         ai->chasesBro = 0;
     }
@@ -394,7 +394,7 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
             ai->chasesBro = 1;
         }
     }
-    if (room->subA->zOffset == 0 && room->subB->zOffset == 0)
+    if (room->front->zOffset == 0 && room->back->zOffset == 0)
     {
         ai->chasesBro = 0;
     }

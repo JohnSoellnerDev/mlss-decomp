@@ -365,7 +365,7 @@ void beanie_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *han
 /* Brings the hidden enemy `spawned` out on top of the spawner; 0 if it is in use already. */
 static inline u32 spawner_show_at(struct FieldObj *anchor, struct FieldObj *enemy)
 {
-    if (anchor->active || anchor->u.enemy.linkMode != 0)
+    if (anchor->active || anchor->u.enemy.afterBattle != 0)
     {
         return 0;
     }

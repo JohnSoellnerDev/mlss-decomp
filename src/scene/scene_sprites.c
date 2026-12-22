@@ -17,7 +17,7 @@
 #include "globals.h"
 #include "struct/room.h"
 #include "struct/hit_entry.h"
-#include "struct/bro_slot.h"
+#include "struct/bro_button.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
@@ -37,32 +37,32 @@ void obj_fill_sprite_entry(struct Room *obj)
     saved->maySwitch = obj->maySwitch;
     saved->playerSteers = obj->playerSteers;
     saved->leader = obj->leader;
-    saved->unk208_3 = obj->unk208_3;
+    saved->unk208_3 = obj->joinsOnTouch;
     saved->together = obj->together;
     saved->waterShots = obj->waterShots;
     saved->pairMove = obj->pairMove;
     saved->cameraTarget = obj->cameraTarget;
     saved->switching = obj->switching;
-    saved->unk208_7 = obj->unk208_7;
+    saved->unk208_7 = obj->joinsOnLeave;
     saved->keyMask = gLinkKeyMask;
 
     lead = &saved->bros[obj->leader];
     lead->room = obj->room;
-    lead->dir = obj->subA->dir;
-    lead->x = obj->subA->posX / 0x100;
-    lead->y = obj->subA->posY / 0x100;
-    lead->z = obj->subA->posZ / 0x100;
-    lead->zOffset = obj->subA->zOffset / 0x100;
+    lead->dir = obj->front->dir;
+    lead->x = obj->front->posX / 0x100;
+    lead->y = obj->front->posY / 0x100;
+    lead->z = obj->front->posZ / 0x100;
+    lead->zOffset = obj->front->zOffset / 0x100;
 
     partner = &saved->bros[obj->leader ^ 1];
     if (obj->leftBro == 0x1F)
     {
         partner->room = obj->room;
-        partner->dir = obj->subB->dir;
-        partner->x = obj->subB->posX / 0x100;
-        partner->y = obj->subB->posY / 0x100;
-        partner->z = obj->subB->posZ / 0x100;
-        partner->zOffset = obj->subB->zOffset / 0x100;
+        partner->dir = obj->back->dir;
+        partner->x = obj->back->posX / 0x100;
+        partner->y = obj->back->posY / 0x100;
+        partner->z = obj->back->posZ / 0x100;
+        partner->zOffset = obj->back->zOffset / 0x100;
     }
     else
     {

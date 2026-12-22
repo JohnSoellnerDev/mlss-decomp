@@ -530,7 +530,7 @@ struct FieldObj *bro_init(struct FieldObj *obj, s32 def, u32 index)
     obj->u.bro.unk352_4 = 0;
     obj->u.bro.unk352_5 = 0;
     obj->alwaysOnScreen = 1;
-    obj->unk210_7 = 1;
+    obj->usesFinalPriority = 1;
     obj->u.bro.canTurn = 1;
     obj->u.bro.attached = NULL;
     return obj;
@@ -621,9 +621,9 @@ void bro_end_frame(struct FieldObj *obj)
     obj->u.bro.prevSpeedX = obj->speedX;
     obj->u.bro.prevSpeedY = obj->speedY;
     obj->u.bro.wasInZone = obj->u.bro.inZone;
-    obj->u.bro.slot->prevBlockReasons = obj->u.bro.slot->blockReasons;
-    obj->u.bro.slot->prevBlocked = obj->u.bro.slot->blocked;
-    obj->u.bro.slot->blockReasons = 0;
+    obj->u.bro.button->prevBlockReasons = obj->u.bro.button->blockReasons;
+    obj->u.bro.button->prevBlocked = obj->u.bro.button->blocked;
+    obj->u.bro.button->blockReasons = 0;
 }
 
 /* Places the bro's sprite and the second one attached to him for a camera at (camX, camY). */
@@ -1116,7 +1116,7 @@ void bro_charge_hand(struct FieldObj *obj)
         spriteId = 0x1040;
     bro_set_sprite(obj, spriteId);
     offsetSet = 0;
-    if (obj->u.bro.slot->actionSet == ACTIONS_MINI)
+    if (obj->u.bro.button->actionSet == ACTIONS_MINI)
         offsetSet = 1;
     bro_attach_glow(obj, offsetSet);
     isLuigi = obj->index;
@@ -1326,15 +1326,15 @@ void bro_show_battle_hit(struct FieldObj *obj, u32 mode, u32 anim)
  * bro_restore_action_set. */
 void bro_set_action_set(struct FieldObj *unit, u32 value)
 {
-    u8 old = unit->u.bro.slot->actionSet;
+    u8 old = unit->u.bro.button->actionSet;
     if (old != value)
     {
-        if (unit->u.bro.slot->savedPos[1] == -1)
+        if (unit->u.bro.button->savedPos[1] == -1)
         {
-            unit->u.bro.slot->nextActionSet = old;
-            unit->u.bro.slot->savedPos[1] = unit->u.bro.slot->listPos[!unit->u.bro.leads];
+            unit->u.bro.button->nextActionSet = old;
+            unit->u.bro.button->savedPos[1] = unit->u.bro.button->listPos[!unit->u.bro.leads];
         }
-        unit->u.bro.slot->actionSet = value;
-        unit->u.bro.slot->listPos[!unit->u.bro.leads] = 0;
+        unit->u.bro.button->actionSet = value;
+        unit->u.bro.button->listPos[!unit->u.bro.leads] = 0;
     }
 }

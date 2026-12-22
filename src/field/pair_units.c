@@ -102,7 +102,7 @@ void bro_break_barrel_for_battle(struct Room *obj, struct FieldObj *unit)
         unit->u.bro.partner->spriteOfsY = 0;
     }
     bro_set_sprite(unit, 0x1002);
-    obj_jump_to_height(unit, 0x18, 0x75, obj->move100);
+    obj_jump_to_height(unit, 0x18, 0x75, obj->walkSpeed);
     OBJ_CALL(unit, syncFacing, 1);
     unit->spriteOfsY = 0;
     bro_attach_barrel_debris(unit);
@@ -114,15 +114,15 @@ void bro_break_barrel_for_battle(struct Room *obj, struct FieldObj *unit)
 void bros_break_barrel_for_battle(struct Room *obj)
 {
     bros_stop(obj, 1, 1);
-    obj->subB->action = obj->subA->action = BRO_BARREL_BATTLE;
-    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
-    obj->subB->spriteOfsY = obj->subA->spriteOfsY = 0;
-    bro_set_sprite(obj->subA, 0x1002);
-    obj_jump_to_height(obj->subA, 0x18, 0x75, obj->move100);
-    OBJ_CALL(obj->subA, syncFacing, 1);
-    obj->frontBro = 0;
-    bro_attach_barrel_debris(obj->subA);
-    obj->subA->u.bro.attached->animSpeed = obj->animSpeed;
+    obj->back->action = obj->front->action = BRO_BARREL_BATTLE;
+    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
+    obj->back->spriteOfsY = obj->front->spriteOfsY = 0;
+    bro_set_sprite(obj->front, 0x1002);
+    obj_jump_to_height(obj->front, 0x18, 0x75, obj->walkSpeed);
+    OBJ_CALL(obj->front, syncFacing, 1);
+    obj->drawnInFront = 0;
+    bro_attach_barrel_debris(obj->front);
+    obj->front->u.bro.attached->animSpeed = obj->animSpeed;
     play_sound(0x46, -1);
 }
 
@@ -136,7 +136,7 @@ void bro_spit_out_for_battle(struct Room *obj, struct FieldObj *unit)
     unit->state = 4;
     bro_set_sprite(unit, 0x1030);
     unit->animSpeed = unit->sprite->animSpeed = obj->animSpeed;
-    shot_start(obj->shots[0], 4, obj->subA, 0);
+    shot_start(obj->shots[0], 4, obj->front, 0);
     unit->u.bro.counter = 0x46;
     play_sound(0x56, -1); /* plays sound 0x56 */
 }

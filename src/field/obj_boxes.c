@@ -377,7 +377,7 @@ void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 coun
         for (; n != 0; n--, list++)
         {
             e = *list;
-            if (obj->index != e->index && (flag == 0 || e->unk210_5))
+            if (obj->index != e->index && (flag == 0 || e->stopsBuried))
             {
                 s32 hops;
                 u32 push;

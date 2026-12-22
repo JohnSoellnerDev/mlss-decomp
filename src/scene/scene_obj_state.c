@@ -22,7 +22,7 @@
 #include "globals.h"
 #include "struct/field_obj.h"
 #include "scene/scene_sprites.h"
-#include "struct/bro_slot.h"
+#include "struct/bro_button.h"
 
 extern void (*gFrameHandlerSlots[])(void);
 
@@ -388,7 +388,7 @@ void reset_obj_fc(struct Room *obj, s32 flag)
 void clear_208_bit1_set_351_bit6(struct Room *obj)
 {
     obj->playerSteers = 0;
-    obj->subA->u.bro.busy = 1;
+    obj->front->u.bro.busy = 1;
 }
 
 /* Releases sub A of the pair: sets playerSteers, copies the pair's base speed (move100) into sub A's
@@ -396,8 +396,8 @@ void clear_208_bit1_set_351_bit6(struct Room *obj)
 void set_208_bit1_copy_100(struct Room *obj)
 {
     obj->playerSteers = 1;
-    obj->subA->moveSpeed = obj->move100;
-    obj->subA->u.bro.busy = 0;
+    obj->front->moveSpeed = obj->walkSpeed;
+    obj->front->u.bro.busy = 0;
 }
 
 /* The sound for a button that does nothing now. */
@@ -449,19 +449,19 @@ void init_obj_slots(struct Room *obj)
 {
     s32 slot;
 
-    MEM_FILL(0, obj->slots, sizeof obj->slots);
+    MEM_FILL(0, obj->buttons, sizeof obj->buttons);
     for (slot = 0; slot < 2; slot++)
     {
-        obj->slots[slot].actionSet = ACTIONS_NORMAL;
-        obj->slots[slot].actionLists[0] = gSlotInitPtrPairs[slot * 2];
-        obj->slots[slot].actionLists[1] = gSlotInitPtrPairs[slot * 2 + 1];
-        obj->slots[slot].listPos[0] = 0;
-        obj->slots[slot].listPos[1] = 0;
-        obj->slots[slot].savedPos[0] = -1;
-        obj->slots[slot].savedPos[1] = -1;
-        obj->slots[slot].savedPosB[0] = -1;
-        obj->slots[slot].savedPosB[1] = -1;
-        obj->slots[slot].action = BUTTON_JUMP;
-        obj->slots[slot].blockReasons = 0;
+        obj->buttons[slot].actionSet = ACTIONS_NORMAL;
+        obj->buttons[slot].actionLists[0] = gSlotInitPtrPairs[slot * 2];
+        obj->buttons[slot].actionLists[1] = gSlotInitPtrPairs[slot * 2 + 1];
+        obj->buttons[slot].listPos[0] = 0;
+        obj->buttons[slot].listPos[1] = 0;
+        obj->buttons[slot].savedPos[0] = -1;
+        obj->buttons[slot].savedPos[1] = -1;
+        obj->buttons[slot].savedPosB[0] = -1;
+        obj->buttons[slot].savedPosB[1] = -1;
+        obj->buttons[slot].action = BUTTON_JUMP;
+        obj->buttons[slot].blockReasons = 0;
     }
 }

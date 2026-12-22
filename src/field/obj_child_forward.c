@@ -115,11 +115,11 @@ void bro_update_slowdown(struct FieldObj *obj)
 /* Ends talking or looking: the bro's button gets back the actions and the choice it had before. */
 void bro_restore_action_set(struct FieldObj *obj)
 {
-    if (obj->u.bro.slot->savedPos[1] != -1)
+    if (obj->u.bro.button->savedPos[1] != -1)
     {
-        obj->u.bro.slot->actionSet = obj->u.bro.slot->nextActionSet;
-        obj->u.bro.slot->listPos[!obj->u.bro.leads] = obj->u.bro.slot->savedPos[1];
-        obj->u.bro.slot->savedPos[1] = -1;
+        obj->u.bro.button->actionSet = obj->u.bro.button->nextActionSet;
+        obj->u.bro.button->listPos[!obj->u.bro.leads] = obj->u.bro.button->savedPos[1];
+        obj->u.bro.button->savedPos[1] = -1;
     }
 }
 
@@ -238,7 +238,7 @@ struct FieldObj *enemy_init(struct FieldObj *obj, u32 defId, u32 childArg)
         *childSlot = enemy_body_init(heap_alloc2(0x348, 1, gObjInitChildTag, 1), -1, childArg, defIndex, obj);
     }
     obj->u.enemy.behaves = 1;
-    obj->u.enemy.linkMode = 0;
+    obj->u.enemy.afterBattle = 0;
     if (test_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960) == 1)
     {
         obj->active = 0;
@@ -357,7 +357,7 @@ void enemy_step_toss(struct FieldObj *obj)
 void enemy_start_defeat(struct FieldObj *obj)
 {
     obj->active = 0;
-    obj->u.enemy.linkMode = 1;
+    obj->u.enemy.afterBattle = 1;
     obj->sprite->flags.bits.hold = 1;
     OBJ_CALL(obj, startBlink, 2);
     if (obj->u.enemy.body != NULL && obj->u.enemy.body->visible)
@@ -373,7 +373,7 @@ void enemy_start_defeat(struct FieldObj *obj)
 void enemy_start_recovery(struct FieldObj *obj)
 {
     obj->active = 0;
-    obj->u.enemy.linkMode = 2;
+    obj->u.enemy.afterBattle = 2;
     if (obj->u.enemy.spinStep != 0)
     {
         obj->u.enemy.spinStep = 0;
@@ -395,9 +395,9 @@ void enemy_start_recovery(struct FieldObj *obj)
 /* Lets the enemy go on once it has stopped blinking. */
 void enemy_end_blink(struct FieldObj *obj)
 {
-    if (obj->u.enemy.linkMode != 0 && obj->blinkMode == 0)
+    if (obj->u.enemy.afterBattle != 0 && obj->blinkMode == 0)
     {
-        if (obj->u.enemy.linkMode == 2)
+        if (obj->u.enemy.afterBattle == 2)
         {
             obj->active = 1;
             if (obj->u.enemy.body != NULL && obj->u.enemy.body->visible)
@@ -416,7 +416,7 @@ void enemy_end_blink(struct FieldObj *obj)
             }
             obj->u.enemy.behaves = 1;
         }
-        obj->u.enemy.linkMode = 0;
+        obj->u.enemy.afterBattle = 0;
     }
 }
 

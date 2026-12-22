@@ -5,7 +5,7 @@
 #include "struct/sprite.h"
 #include "struct/field_obj.h"
 #include "struct/water_shot.h"
-#include "struct/bro_slot.h"
+#include "struct/bro_button.h"
 #include "struct/vtable.h"
 #include "struct/stack_arg.h"
 #include "field/map_loader.h"
@@ -28,11 +28,11 @@ struct FieldMap;
 /* Inlined copy of bro_restore_action_set. */
 static inline void bro_shift_slots(struct FieldObj *obj)
 {
-    if (obj->u.bro.slot->savedPos[1] != -1)
+    if (obj->u.bro.button->savedPos[1] != -1)
     {
-        obj->u.bro.slot->actionSet = obj->u.bro.slot->nextActionSet;
-        obj->u.bro.slot->listPos[!obj->u.bro.leads] = obj->u.bro.slot->savedPos[1];
-        obj->u.bro.slot->savedPos[1] = -1;
+        obj->u.bro.button->actionSet = obj->u.bro.button->nextActionSet;
+        obj->u.bro.button->listPos[!obj->u.bro.leads] = obj->u.bro.button->savedPos[1];
+        obj->u.bro.button->savedPos[1] = -1;
     }
 }
 
@@ -358,7 +358,7 @@ void bro_scan_objs_above(struct FieldObj *obj, struct FieldObj **list, s32 count
     }
     bro_shift_slots(obj);
     if (found != NULL && !found->allowsActions)
-        obj->u.bro.slot->blockReasons |= 1;
+        obj->u.bro.button->blockReasons |= 1;
 }
 
 /* Gives the shot a new sprite after a menu or battle, an empty one while it is not active. The sprite's

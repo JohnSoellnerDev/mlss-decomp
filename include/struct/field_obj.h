@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/bro_action.h"
-#include "struct/bro_slot.h"
+#include "struct/bro_button.h"
 #include "struct/vtable.h"
 #include "struct/field_obj_class.h"
 #include "struct/script.h"
@@ -322,7 +322,7 @@ struct FieldObjBro
     s16 prevSpeedX; /* 0x362 */
     s16 prevSpeedY;
     u8 filler2A[2];
-    struct BroSlot *slot; /* 0x368 */
+    struct BroButtonState *button; /* 0x368 */
     struct Sprite *attached; /* 0x36C: a second sprite drawn with him */
     u16 attachedKind;
     s8 attachedX; /* its position relative to his */
@@ -338,7 +338,7 @@ struct FieldObjEnemy
 {
     /* 0x33C */
     u8 behaves : 1;
-    u8 linkMode : 2; /* 1, 2: its body is active in its place */
+    u8 afterBattle : 2; /* 1, 2: its body is active in its place */
     u8 stateSaved : 1; /* savedState holds the state from before the spin */
     u8 savedState : 3;
     u8 statePending : 1;
@@ -470,9 +470,9 @@ struct FieldObj
     u8 passesLedges : 1;
     u8 blockedByOpenTop : 1;
     u8 savedSolidToBros : 1; /* solidToBros as defined */
-    u8 unk210_5 : 1;
+    u8 stopsBuried : 1;
     u8 usesUpperFloor : 1; /* sees the upper floor of cells that have one */
-    u8 unk210_7 : 1;
+    u8 usesFinalPriority : 1;
     /* 0x211 */
     u8 alwaysOnScreen : 1; /* not checked for being off the screen */
     u8 unk211_1 : 7;
@@ -498,7 +498,7 @@ struct FieldObj
     u8 flipAnim1 : 1;
     u16 depthLayer : 4; /* above the y position in the draw order, 0-15 */
     /* 0x216 */
-    u8 unk216_1 : 1;
+    u8 hasTileMap : 1;
     u8 dirMode : 2; /* how many directions the sprite is drawn in */
     u8 allDirsDrawn : 1; /* no mirrored directions */
     u8 disabled : 1; /* no moves, no contacts */

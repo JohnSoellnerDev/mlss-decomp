@@ -70,7 +70,7 @@ void build_scene_children(struct Room *obj, u32 def)
                 obj_set_speeds(entry, 0x100, 0x100, 0xD2, 0xD);
             else
                 obj_set_speeds(entry, 0x200, 0x200, 0x52C, 0x75);
-            entry->u.bro.slot = &obj->slots[index];
+            entry->u.bro.button = &obj->buttons[index];
             obj->entries[index] = entry;
             break;
         case 1:
@@ -107,7 +107,7 @@ void build_scene_children(struct Room *obj, u32 def)
                 entry->active = 0;
                 entry->visible = 0;
             }
-            entry->unk210_5 = 1;
+            entry->stopsBuried = 1;
             obj->entries[index] = entry;
             if (obj->rockStart == 0)
                 obj->rockStart = index;

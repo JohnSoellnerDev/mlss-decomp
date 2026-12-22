@@ -20,7 +20,7 @@
 #include "struct/sys.h"
 #include "globals.h"
 #include "struct/party.h"
-#include "struct/bro_slot.h"
+#include "struct/bro_button.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
@@ -59,106 +59,106 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
     b4 = obj->together;
     obj->maySwitch = b4 ^ 1;
     obj->inAction = 0;
-    obj->subBApproaches = 0;
-    obj->subA->u.bro.drawnBelowAll = 0;
-    if (obj->subA->index == 0)
+    obj->backApproaches = 0;
+    obj->front->u.bro.drawnBelowAll = 0;
+    if (obj->front->index == 0)
     {
-        unit0 = obj->subA;
-        unit1 = obj->subB;
+        unit0 = obj->front;
+        unit1 = obj->back;
     }
     else
     {
-        unit1 = obj->subA;
-        unit0 = obj->subB;
+        unit1 = obj->front;
+        unit0 = obj->back;
     }
     obj->waterShots = 0;
     bros_stop_hand_sounds(obj);
     switch (mode)
     {
     case 0:
-        if (flag != 0 && bro_is_stuck(obj, obj->subB))
+        if (flag != 0 && bro_is_stuck(obj, obj->back))
         {
-            obj->subB->posX = obj->subA->posX;
-            obj->subB->posY = obj->subA->posY;
-            obj->subB->posZ = obj->subA->posZ;
-            obj->subB->zOffset = obj->subA->zOffset;
-            obj->subB->prev.posX = obj->subA->prev.posX;
-            obj->subB->prev.posY = obj->subA->prev.posY;
-            obj->subB->prev.posZ = obj->subA->prev.posZ;
-            obj->subB->prev.zOffset = obj->subA->prev.zOffset;
+            obj->back->posX = obj->front->posX;
+            obj->back->posY = obj->front->posY;
+            obj->back->posZ = obj->front->posZ;
+            obj->back->zOffset = obj->front->zOffset;
+            obj->back->prev.posX = obj->front->prev.posX;
+            obj->back->prev.posY = obj->front->prev.posY;
+            obj->back->prev.posZ = obj->front->prev.posZ;
+            obj->back->prev.zOffset = obj->front->prev.zOffset;
         }
-        BRO_SLOT_SET_ACTIONS(obj->subA->u.bro.slot, 0);
+        BRO_SLOT_SET_ACTIONS(obj->front->u.bro.button, 0);
         {
-            struct FieldObj *sub = obj->subA;
-            sub->savedMoveSpeed = obj->move100;
-            sub->moveSpeed = obj->move100;
-            sub->walkSpeed = obj->move100;
+            struct FieldObj *sub = obj->front;
+            sub->savedMoveSpeed = obj->walkSpeed;
+            sub->moveSpeed = obj->walkSpeed;
+            sub->walkSpeed = obj->walkSpeed;
         }
-        obj->subA->u.bro.joined = 0;
-        obj->subA->u.bro.busy = 0;
-        obj->subA->passesHardFloor = 1;
-        obj->subA->passesLedges = 1;
-        obj->subA->airborne = 0;
-        obj->subA->followsFloor = 1;
-        bro_set_sprite(obj->subA, obj->subA->index == 0 ? 0x1001 : 0x1002);
-        unit_reset_scale(obj->subA->sprite);
-        obj->subA->shadowOnGround = 0;
-        obj->subA->spriteOfsY = 0;
-        obj->subA->u.bro.mini = 0;
-        obj->subA->u.bro.underground = 0;
-        obj->subA->u.bro.waterFilled = 0;
-        obj->subA->u.bro.inBarrel = 0;
-        obj->subA->u.bro.onlyMeetsBoards = 0;
-        obj->subB->u.bro.insideObj = 0;
-        obj->subB->u.bro.onTileCorners = 0;
-        if (obj->subA->u.bro.slot->savedPos[0] != -1)
+        obj->front->u.bro.joined = 0;
+        obj->front->u.bro.busy = 0;
+        obj->front->passesHardFloor = 1;
+        obj->front->passesLedges = 1;
+        obj->front->airborne = 0;
+        obj->front->followsFloor = 1;
+        bro_set_sprite(obj->front, obj->front->index == 0 ? 0x1001 : 0x1002);
+        unit_reset_scale(obj->front->sprite);
+        obj->front->shadowOnGround = 0;
+        obj->front->spriteOfsY = 0;
+        obj->front->u.bro.mini = 0;
+        obj->front->u.bro.underground = 0;
+        obj->front->u.bro.waterFilled = 0;
+        obj->front->u.bro.inBarrel = 0;
+        obj->front->u.bro.onlyMeetsBoards = 0;
+        obj->back->u.bro.insideObj = 0;
+        obj->back->u.bro.onTileCorners = 0;
+        if (obj->front->u.bro.button->savedPos[0] != -1)
         {
-            obj->subA->u.bro.slot->listPos[0] = obj->subA->u.bro.slot->savedPos[0];
-            obj->subA->u.bro.slot->savedPos[0] = -1;
+            obj->front->u.bro.button->listPos[0] = obj->front->u.bro.button->savedPos[0];
+            obj->front->u.bro.button->savedPos[0] = -1;
         }
         obj->maySwitch = 1;
         obj->resumesPairMove = 0;
-        BRO_SLOT_SET_ACTIONS(obj->subB->u.bro.slot, 0);
-        obj->subB->u.bro.joined = 0;
-        obj->subB->u.bro.busy = 0;
-        obj->subB->airborne = 0;
-        obj->subB->followsFloor = 1;
-        bro_set_sprite(obj->subB, obj->subB->index == 0 ? 0x1001 : 0x1002);
-        unit_reset_scale(obj->subB->sprite);
-        obj->subB->shadowOnGround = 0;
-        obj->subB->spriteOfsY = 0;
-        obj->subB->u.bro.onTileCorners = 0;
+        BRO_SLOT_SET_ACTIONS(obj->back->u.bro.button, 0);
+        obj->back->u.bro.joined = 0;
+        obj->back->u.bro.busy = 0;
+        obj->back->airborne = 0;
+        obj->back->followsFloor = 1;
+        bro_set_sprite(obj->back, obj->back->index == 0 ? 0x1001 : 0x1002);
+        unit_reset_scale(obj->back->sprite);
+        obj->back->shadowOnGround = 0;
+        obj->back->spriteOfsY = 0;
+        obj->back->u.bro.onTileCorners = 0;
         if (obj->together)
         {
-            if (obj->subB->u.bro.slot->savedPos[0] != -1)
+            if (obj->back->u.bro.button->savedPos[0] != -1)
             {
-                obj->subB->u.bro.slot->listPos[0] = obj->subB->u.bro.slot->savedPos[0];
-                obj->subB->u.bro.slot->savedPos[0] = -1;
+                obj->back->u.bro.button->listPos[0] = obj->back->u.bro.button->savedPos[0];
+                obj->back->u.bro.button->savedPos[0] = -1;
             }
         }
-        else if (obj->subB->u.bro.slot->savedPos[0] != -1)
+        else if (obj->back->u.bro.button->savedPos[0] != -1)
         {
-            obj->subB->u.bro.slot->savedPosB[0] = obj->subB->u.bro.slot->savedPos[0];
-            obj->subB->u.bro.slot->savedPos[0] = -1;
+            obj->back->u.bro.button->savedPosB[0] = obj->back->u.bro.button->savedPos[0];
+            obj->back->u.bro.button->savedPos[0] = -1;
         }
-        obj->subB->u.bro.mini = 0;
-        obj->subB->u.bro.underground = 0;
-        obj->subB->u.bro.waterFilled = 0;
-        obj->subB->u.bro.inBarrel = 0;
-        obj->subB->u.bro.onlyMeetsBoards = 0;
+        obj->back->u.bro.mini = 0;
+        obj->back->u.bro.underground = 0;
+        obj->back->u.bro.waterFilled = 0;
+        obj->back->u.bro.inBarrel = 0;
+        obj->back->u.bro.onlyMeetsBoards = 0;
         if (obj->together)
         {
-            struct FieldObj *sub = obj->subB;
-            sub->savedMoveSpeed = obj->move100;
-            sub->moveSpeed = obj->move100;
-            sub->walkSpeed = obj->move100;
+            struct FieldObj *sub = obj->back;
+            sub->savedMoveSpeed = obj->walkSpeed;
+            sub->moveSpeed = obj->walkSpeed;
+            sub->walkSpeed = obj->walkSpeed;
         }
         break;
     case 1:
         if (unit0->u.bro.exhausted)
             bro_end_exhausted(unit0);
         find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slots, 0xC);
-        BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 5);
+        BRO_SLOT_SET_ACTIONS(unit0->u.bro.button, 5);
         unit_set_speed(unit0, 0x100 >> obj->underwater);
         unit0->u.bro.mini = 0;
         unit0->u.bro.waterFilled = 1;
@@ -167,10 +167,10 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
             obj->waterShots = 3;
         if (!obj->together && obj->leftBro == 31)
             bros_join(obj, 0);
-        if (unit0->u.bro.slot->savedPos[0] == -1)
-            unit0->u.bro.slot->savedPos[0] = unit0->u.bro.slot->listPos[0];
-        unit0->u.bro.slot->listPos[0] = 0;
-        BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 5);
+        if (unit0->u.bro.button->savedPos[0] == -1)
+            unit0->u.bro.button->savedPos[0] = unit0->u.bro.button->listPos[0];
+        unit0->u.bro.button->listPos[0] = 0;
+        BRO_SLOT_SET_ACTIONS(unit1->u.bro.button, 5);
         unit1->u.bro.underground = 0;
         unit1->u.bro.inBarrel = 0;
         unit1->u.bro.onlyMeetsBoards = 0;
@@ -182,12 +182,12 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
     case 2:
         if (unit0->u.bro.exhausted)
             bro_end_exhausted(unit0);
-        BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 0xB);
+        BRO_SLOT_SET_ACTIONS(unit0->u.bro.button, 0xB);
         unit_set_speed(unit0, 0x200 >> obj->underwater);
         unit0->u.bro.mini = 1;
         unit0->u.bro.waterFilled = 0;
         bro_set_sprite(unit0, 0x1028);
-        BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 0xB);
+        BRO_SLOT_SET_ACTIONS(unit1->u.bro.button, 0xB);
         unit1->u.bro.underground = 0;
         unit1->u.bro.inBarrel = 0;
         unit1->u.bro.onlyMeetsBoards = 0;
@@ -199,7 +199,7 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
     case 3:
         if (unit1->u.bro.exhausted)
             bro_end_exhausted(unit1);
-        BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 6);
+        BRO_SLOT_SET_ACTIONS(unit1->u.bro.button, 6);
         unit_set_speed(unit1, 0x100 >> obj->underwater);
         bro_set_sprite(unit1, 0x1043);
         unit1->u.bro.underground = 1;
@@ -211,17 +211,17 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
         unit1->u.bro.onlyMeetsBoards = 0;
         if (obj->together || unit1->u.bro.leads)
         {
-            if (unit1->u.bro.slot->savedPos[0] == -1)
-                unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->listPos[0];
+            if (unit1->u.bro.button->savedPos[0] == -1)
+                unit1->u.bro.button->savedPos[0] = unit1->u.bro.button->listPos[0];
         }
         else
         {
-            if (unit1->u.bro.slot->savedPosB[0] != -1)
-                unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->savedPosB[0];
-            unit1->u.bro.slot->savedPosB[0] = unit1->u.bro.slot->listPos[0];
+            if (unit1->u.bro.button->savedPosB[0] != -1)
+                unit1->u.bro.button->savedPos[0] = unit1->u.bro.button->savedPosB[0];
+            unit1->u.bro.button->savedPosB[0] = unit1->u.bro.button->listPos[0];
         }
-        unit1->u.bro.slot->listPos[0] = 0;
-        BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 6);
+        unit1->u.bro.button->listPos[0] = 0;
+        BRO_SLOT_SET_ACTIONS(unit0->u.bro.button, 6);
         unit0->u.bro.mini = 0;
         unit0->u.bro.waterFilled = 0;
         if (obj->together)
@@ -232,7 +232,7 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
     case 4:
         if (unit1->u.bro.exhausted)
             bro_end_exhausted(unit1);
-        BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 9);
+        BRO_SLOT_SET_ACTIONS(unit1->u.bro.button, 9);
         unit_set_speed(unit1, 0x100 >> obj->underwater);
         unit1->u.bro.underground = 0;
         unit1->u.bro.inBarrel = 1;
@@ -240,17 +240,17 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
         bro_set_sprite(unit1, 0x1046);
         if (obj->together || unit1->u.bro.leads)
         {
-            if (unit1->u.bro.slot->savedPos[0] == -1)
-                unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->listPos[0];
+            if (unit1->u.bro.button->savedPos[0] == -1)
+                unit1->u.bro.button->savedPos[0] = unit1->u.bro.button->listPos[0];
         }
         else
         {
-            if (unit1->u.bro.slot->savedPosB[0] != -1)
-                unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->savedPosB[0];
-            unit1->u.bro.slot->savedPosB[0] = unit1->u.bro.slot->listPos[0];
+            if (unit1->u.bro.button->savedPosB[0] != -1)
+                unit1->u.bro.button->savedPos[0] = unit1->u.bro.button->savedPosB[0];
+            unit1->u.bro.button->savedPosB[0] = unit1->u.bro.button->listPos[0];
         }
-        unit1->u.bro.slot->listPos[0] = 0;
-        BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 9);
+        unit1->u.bro.button->listPos[0] = 0;
+        BRO_SLOT_SET_ACTIONS(unit0->u.bro.button, 9);
         unit0->u.bro.mini = 0;
         unit0->u.bro.waterFilled = 0;
         if (obj->together)
@@ -260,17 +260,17 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
         break;
     }
     obj->flying = 0;
-    obj->subA->action = ACTION_STAND;
-    obj->subA->state = 3;
-    if (obj->together || obj->subB->action > BRO_HAND_FLAME)
+    obj->front->action = ACTION_STAND;
+    obj->front->state = 3;
+    if (obj->together || obj->back->action > BRO_HAND_FLAME)
     {
-        obj->subB->action = ACTION_STAND;
-        obj->subB->state = 3;
+        obj->back->action = ACTION_STAND;
+        obj->back->state = 3;
     }
-    unlink_d54(obj->subA->u.bro.attached);
-    unlink_d54(obj->subB->u.bro.attached);
-    bro_update_button(obj, obj->subA, 0, 0);
-    bro_update_button(obj, obj->subB, obj->together, 0);
+    unlink_d54(obj->front->u.bro.attached);
+    unlink_d54(obj->back->u.bro.attached);
+    bro_update_button(obj, obj->front, 0, 0);
+    bro_update_button(obj, obj->back, obj->together, 0);
     bros_line_up(obj, 0);
 }
 
@@ -279,92 +279,92 @@ void back_bro_update_slowdown(struct Room *pair)
 {
     u8 facing;
 
-    facing = pair->subB->heading >> 5;
-    if (pair->subA->u.bro.slowdown != 0)
+    facing = pair->back->heading >> 5;
+    if (pair->front->u.bro.slowdown != 0)
     {
-        if (pair->subA->slopeDir == 3)
+        if (pair->front->slopeDir == 3)
         {
-            if (pair->subA->u.bro.slowdown == 1)
+            if (pair->front->u.bro.slowdown == 1)
             {
-                if (pair->subB->slopeDir == 3)
+                if (pair->back->slopeDir == 3)
                 {
-                    if (pair->subA->jumpFrame == -1)
+                    if (pair->front->jumpFrame == -1)
                     {
                         if (facing == 6 || facing == 2)
-                            pair->subB->u.bro.slowdown = 0;
+                            pair->back->u.bro.slowdown = 0;
                         else
-                            pair->subB->u.bro.slowdown = 1;
+                            pair->back->u.bro.slowdown = 1;
                     }
                     else if (facing == 6 || facing == 2)
                     {
-                        pair->subB->u.bro.slowdown = pair->subA->u.bro.slowdown;
+                        pair->back->u.bro.slowdown = pair->front->u.bro.slowdown;
                     }
                     else
-                        pair->subB->u.bro.slowdown = pair->subA->u.bro.slowdown + 1;
+                        pair->back->u.bro.slowdown = pair->front->u.bro.slowdown + 1;
                 }
                 else
                 {
-                    pair->subB->u.bro.slowdown = 0;
+                    pair->back->u.bro.slowdown = 0;
                 }
             }
-            else if (pair->subB->slopeDir == 3)
+            else if (pair->back->slopeDir == 3)
             {
                 if (facing == 6 || facing == 2)
-                    pair->subB->u.bro.slowdown = 1;
+                    pair->back->u.bro.slowdown = 1;
                 else
-                    pair->subB->u.bro.slowdown = 2;
+                    pair->back->u.bro.slowdown = 2;
             }
             else
             {
-                pair->subB->u.bro.slowdown = 1;
+                pair->back->u.bro.slowdown = 1;
             }
         }
         else
         {
-            pair->subB->u.bro.slowdown = pair->subA->u.bro.slowdown;
+            pair->back->u.bro.slowdown = pair->front->u.bro.slowdown;
         }
     }
-    else if (pair->subB->slopeDir == 3)
+    else if (pair->back->slopeDir == 3)
     {
         if (facing == 6 || facing == 2)
         {
-            pair->subB->u.bro.slowdown = pair->subA->u.bro.slowdown;
+            pair->back->u.bro.slowdown = pair->front->u.bro.slowdown;
         }
         else
-            pair->subB->u.bro.slowdown = pair->subA->u.bro.slowdown + 1;
+            pair->back->u.bro.slowdown = pair->front->u.bro.slowdown + 1;
     }
     else
     {
-        pair->subB->u.bro.slowdown = 0;
+        pair->back->u.bro.slowdown = 0;
     }
 }
 
 /* A bro with at most 1 HP bends over while he stands still. */
 void bros_update_exhausted(struct Room *pair)
 {
-    if (pair->subA->u.bro.joined ||
+    if (pair->front->u.bro.joined ||
         (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) !=
             (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN))
     {
-        if (pair->subA->u.bro.exhausted)
-            bro_end_exhausted(pair->subA);
-        if (pair->subB->u.bro.exhausted)
-            bro_end_exhausted(pair->subB);
+        if (pair->front->u.bro.exhausted)
+            bro_end_exhausted(pair->front);
+        if (pair->back->u.bro.exhausted)
+            bro_end_exhausted(pair->back);
     }
     else
     {
-        if ((!pair->subA->u.bro.mini && !pair->subA->u.bro.underground && !pair->subA->u.bro.waterFilled &&
-             !pair->subA->u.bro.inBarrel) &&
-            pair->subA->action == ACTION_STAND && gParty->bros[pair->subA->index].hp <= 1)
-            bro_start_exhausted(pair->subA);
-        else if (pair->subA->u.bro.exhausted)
-            bro_end_exhausted(pair->subA);
-        if ((!pair->subB->u.bro.mini && !pair->subB->u.bro.underground && !pair->subB->u.bro.waterFilled &&
-             !pair->subB->u.bro.inBarrel) &&
-            pair->subB->action == ACTION_STAND && gParty->bros[pair->subB->index].hp <= 1)
-            bro_start_exhausted(pair->subB);
-        else if (pair->subB->u.bro.exhausted)
-            bro_end_exhausted(pair->subB);
+        if ((!pair->front->u.bro.mini && !pair->front->u.bro.underground && !pair->front->u.bro.waterFilled &&
+             !pair->front->u.bro.inBarrel) &&
+            pair->front->action == ACTION_STAND && gParty->bros[pair->front->index].hp <= 1)
+            bro_start_exhausted(pair->front);
+        else if (pair->front->u.bro.exhausted)
+            bro_end_exhausted(pair->front);
+        if ((!pair->back->u.bro.mini && !pair->back->u.bro.underground && !pair->back->u.bro.waterFilled &&
+             !pair->back->u.bro.inBarrel) &&
+            pair->back->action == ACTION_STAND && gParty->bros[pair->back->index].hp <= 1)
+            bro_start_exhausted(pair->back);
+        else if (pair->back->u.bro.exhausted)
+            bro_end_exhausted(pair->back);
     }
 }
 
@@ -383,13 +383,13 @@ void bros_step_walking(struct Room *room)
 
     if (test_flag(gSaveData->roomFlags, NULL, 0x2A2))
     {
-        room->subA->u.bro.slot->blockReasons |= 0x7F;
-        room->subB->u.bro.slot->blockReasons |= 0x7F;
+        room->front->u.bro.button->blockReasons |= 0x7F;
+        room->back->u.bro.button->blockReasons |= 0x7F;
     }
     else
     {
-        room->subA->u.bro.slot->blockReasons = 0;
-        room->subB->u.bro.slot->blockReasons = 0;
+        room->front->u.bro.button->blockReasons = 0;
+        room->back->u.bro.button->blockReasons = 0;
     }
     locked = room->entering != 0;
     if (room->phase != ROOM_IDLE)
@@ -397,12 +397,12 @@ void bros_step_walking(struct Room *room)
         if (room->entering)
         {
             bros_step_entering(room);
-            if (!room->subA->u.bro.offMap)
-                bro_settle_on_floor(room->subA, room->entries, 0, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1);
-            if (room->together && !room->subB->u.bro.offMap)
-                bro_settle_on_floor(room->subB, room->entries, 0, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1);
-            if (room->subB->prev.zOffset < 0 && room->subB->zOffset == 0)
-                room->subB->zOffset = room->subA->zOffset;
+            if (!room->front->u.bro.offMap)
+                bro_settle_on_floor(room->front, room->entries, 0, ROOM_ABOVE_WATER(room));
+            if (room->together && !room->back->u.bro.offMap)
+                bro_settle_on_floor(room->back, room->entries, 0, ROOM_ABOVE_WATER(room));
+            if (room->back->prev.zOffset < 0 && room->back->zOffset == 0)
+                room->back->zOffset = room->front->zOffset;
         }
         for (i = 2, entries = room->entries; i < room->entryCount; i++)
             obj_ride_platform(room->entries[i], room->entries);
@@ -411,42 +411,42 @@ void bros_step_walking(struct Room *room)
         obj_ride_platform(entries[0], entries);
         obj_ride_platform(entries[1], entries);
     }
-    if (room->underwater && !(room->subA->moveMode || room->subA->moveHeld) &&
-        !(room->subB->moveMode || room->subB->moveHeld))
+    if (room->underwater && !(room->front->moveMode || room->front->moveHeld) &&
+        !(room->back->moveMode || room->back->moveHeld))
     {
-        if (room->subA->action <= ACTION_WALK)
-            room->subA->u.bro.maxZ = room->subA->posZ + 0x1E00;
-        if (room->subB->action <= ACTION_WALK)
-            room->subB->u.bro.maxZ = room->subB->posZ + 0x1E00;
-        if (room->subA->action == BRO_SWIM && room->subB->action == BRO_SWIM)
+        if (room->front->action <= ACTION_WALK)
+            room->front->u.bro.maxZ = room->front->posZ + 0x1E00;
+        if (room->back->action <= ACTION_WALK)
+            room->back->u.bro.maxZ = room->back->posZ + 0x1E00;
+        if (room->front->action == BRO_SWIM && room->back->action == BRO_SWIM)
         {
-            room->subA->walkSpeed = 0x200;
-            room->subB->walkSpeed = 0x200;
+            room->front->walkSpeed = 0x200;
+            room->back->walkSpeed = 0x200;
         }
-        else if (room->subA->action <= ACTION_WALK || room->subB->action <= ACTION_WALK)
+        else if (room->front->action <= ACTION_WALK || room->back->action <= ACTION_WALK)
         {
-            room->subA->walkSpeed = 0x100;
-            room->subB->walkSpeed = 0x100;
+            room->front->walkSpeed = 0x100;
+            room->back->walkSpeed = 0x100;
         }
-        if (room->subA->moveSpeed < room->subA->walkSpeed)
+        if (room->front->moveSpeed < room->front->walkSpeed)
         {
-            room->subA->moveSpeed += 0x10;
-            if (room->subA->moveSpeed > room->subA->walkSpeed)
-                room->subA->moveSpeed = room->subA->walkSpeed;
+            room->front->moveSpeed += 0x10;
+            if (room->front->moveSpeed > room->front->walkSpeed)
+                room->front->moveSpeed = room->front->walkSpeed;
         }
-        else if (room->subA->moveSpeed > room->subA->walkSpeed)
+        else if (room->front->moveSpeed > room->front->walkSpeed)
         {
-            room->subA->moveSpeed -= 8;
-            if (room->subA->moveSpeed < room->subA->walkSpeed)
-                room->subA->moveSpeed = room->subA->walkSpeed;
+            room->front->moveSpeed -= 8;
+            if (room->front->moveSpeed < room->front->walkSpeed)
+                room->front->moveSpeed = room->front->walkSpeed;
         }
-        room->subB->moveSpeed = room->subA->moveSpeed;
+        room->back->moveSpeed = room->front->moveSpeed;
     }
     if ((room->phase >= ROOM_ENTER && room->phase <= ROOM_FILL_WATER) || room->phase == ROOM_BATTLE ||
         room->phase == ROOM_MENU || room->phase == ROOM_SAVE_MENU || room->phase == ROOM_MAP ||
         room->phase == ROOM_SHOP)
     {
-        switch (room->subA->action)
+        switch (room->front->action)
         {
         case BRO_HAMMER_SWING:
         case BRO_HAMMER_STOP_HIGH:
@@ -462,81 +462,81 @@ void bros_step_walking(struct Room *room)
         case BRO_BARREL_ENTER:
         case BRO_BARREL_ENTER_JUMP:
         case BRO_BARREL_BREAK:
-            bro_step_action(room, room->subA);
+            bro_step_action(room, room->front);
             break;
         default:
             front_bro_steer(room, room->keys);
 
-            if (room->subA->action == ACTION_FALL || room->subA->action == BRO_SWIM)
+            if (room->front->action == ACTION_FALL || room->front->action == BRO_SWIM)
             {
                 s32 floor = room->underwater ? -0x200 : 0;
 
-                if (floor != 0 && room->subA->speedZ < floor)
-                    room->subA->speedZ = floor;
+                if (floor != 0 && room->front->speedZ < floor)
+                    room->front->speedZ = floor;
             }
-            bro_step_motion(room->subA, room->entries);
-            if (room->subA->action == BRO_SWIM && !(room->subA->moveMode || room->subA->moveHeld))
+            bro_step_motion(room->front, room->entries);
+            if (room->front->action == BRO_SWIM && !(room->front->moveMode || room->front->moveHeld))
             {
-                if (room->subA->state == 4 && room->subA->sprite->flags.bits.animDone &&
-                    --room->subA->u.bro.counter == 0)
-                    room->subA->state = 5;
-                if (room->subA->posZ + room->subA->zOffset > room->subA->u.bro.maxZ)
-                    room->subA->zOffset = room->subA->u.bro.maxZ - room->subA->posZ;
+                if (room->front->state == 4 && room->front->sprite->flags.bits.animDone &&
+                    --room->front->u.bro.counter == 0)
+                    room->front->state = 5;
+                if (room->front->posZ + room->front->zOffset > room->front->u.bro.maxZ)
+                    room->front->zOffset = room->front->u.bro.maxZ - room->front->posZ;
             }
             break;
         }
         if (!room->entering)
-            bro_step_collisions(room, room->subA);
-        if (room->subA->u.bro.mini && room->subA->action <= BRO_SWIM)
+            bro_step_collisions(room, room->front);
+        if (room->front->u.bro.mini && room->front->action <= BRO_SWIM)
         {
-            hit = obj_find_hit_entry(room, room->subA);
+            hit = obj_find_hit_entry(room, room->front);
             if (hit != -1)
             {
-                if (room->subA->u.bro.attached->flags.bits.refresh ||
-                    room->subA->u.bro.attached->spriteId != 0x54)
+                if (room->front->u.bro.attached->flags.bits.refresh ||
+                    room->front->u.bro.attached->spriteId != 0x54)
                 {
-                    bro_attach_bean_sign(room->subA);
+                    bro_attach_bean_sign(room->front);
                     serial_schedule(0, 0x1E, 0);
                 }
                 if (hit & 0x80)
                 {
-                    room->subA->u.bro.attached->scaleX = 0xB3;
-                    room->subA->u.bro.attached->scaleY = 0xB3;
+                    room->front->u.bro.attached->scaleX = 0xB3;
+                    room->front->u.bro.attached->scaleY = 0xB3;
                 }
                 else
                 {
-                    room->subA->u.bro.attached->scaleX = 0x100;
-                    room->subA->u.bro.attached->scaleY = 0x100;
+                    room->front->u.bro.attached->scaleX = 0x100;
+                    room->front->u.bro.attached->scaleY = 0x100;
                 }
             }
             else
             {
-                if (!room->subA->u.bro.attached->flags.bits.refresh &&
-                    room->subA->u.bro.attached->spriteId == 0x54)
+                if (!room->front->u.bro.attached->flags.bits.refresh &&
+                    room->front->u.bro.attached->spriteId == 0x54)
                 {
-                    unlink_d54(room->subA->u.bro.attached);
+                    unlink_d54(room->front->u.bro.attached);
                     serial_enter_phase_1();
                 }
             }
         }
-        room_mark_link(room, room->subA);
+        room_mark_link(room, room->front);
         if (!room->entering)
         {
             if (!locked)
                 bros_extend_trail(room);
-            if (!room->entering && room->subA->u.bro.canTurn && room->subA->jumpFrame == -1 &&
-                !room->subA->moveMode)
-                bro_update_slowdown(room->subA);
+            if (!room->entering && room->front->u.bro.canTurn && room->front->jumpFrame == -1 &&
+                !room->front->moveMode)
+                bro_update_slowdown(room->front);
         }
         if (room->together)
         {
-            if (!(room->subB->idOverridden || room->subB->prevIdOverridden))
+            if (!(room->back->idOverridden || room->back->prevIdOverridden))
             {
-                room->subB->animSpeed = room->subB->sprite->animSpeed =
-                    (room->subB->action == ACTION_WALK) ? (room->subB->moveSpeed / 32) : room->animSpeed;
+                room->back->animSpeed = room->back->sprite->animSpeed =
+                    (room->back->action == ACTION_WALK) ? (room->back->moveSpeed / 32) : room->animSpeed;
             }
         }
-        switch (room->subB->action)
+        switch (room->back->action)
         {
         case BRO_HAMMER_SWING:
         case BRO_HAMMER_STOP_HIGH:
@@ -552,50 +552,50 @@ void bros_step_walking(struct Room *room)
         case BRO_BARREL_ENTER:
         case BRO_BARREL_ENTER_JUMP:
         case BRO_BARREL_BREAK:
-            bro_step_action(room, room->subB);
+            bro_step_action(room, room->back);
             break;
         default:
             back_bro_follow_trail(room);
 
-            if (room->subB->action == ACTION_FALL || room->subB->action == BRO_SWIM)
+            if (room->back->action == ACTION_FALL || room->back->action == BRO_SWIM)
             {
                 s32 floor = room->underwater ? -0x200 : 0;
 
-                if (floor != 0 && room->subB->speedZ < floor)
-                    room->subB->speedZ = floor;
+                if (floor != 0 && room->back->speedZ < floor)
+                    room->back->speedZ = floor;
             }
-            bro_step_motion(room->subB, room->entries);
-            if (room->subB->action == BRO_SWIM && !(room->subB->moveMode || room->subB->moveHeld))
+            bro_step_motion(room->back, room->entries);
+            if (room->back->action == BRO_SWIM && !(room->back->moveMode || room->back->moveHeld))
             {
-                if (room->subB->state == 4 && room->subB->sprite->flags.bits.animDone &&
-                    --room->subB->u.bro.counter == 0)
-                    room->subB->state = 5;
-                if (room->subB->posZ + room->subB->zOffset > room->subB->u.bro.maxZ)
-                    room->subB->zOffset = room->subB->u.bro.maxZ - room->subB->posZ;
+                if (room->back->state == 4 && room->back->sprite->flags.bits.animDone &&
+                    --room->back->u.bro.counter == 0)
+                    room->back->state = 5;
+                if (room->back->posZ + room->back->zOffset > room->back->u.bro.maxZ)
+                    room->back->zOffset = room->back->u.bro.maxZ - room->back->posZ;
             }
             break;
         }
         if (!room->together)
         {
-            bro_step_collisions(room, room->subB);
-            if (!room->entering && room->subB->u.bro.canTurn)
-                bro_update_slowdown(room->subB);
-            bro_check_dig_out(room, room->subA);
-            bro_check_dig_out(room, room->subB);
+            bro_step_collisions(room, room->back);
+            if (!room->entering && room->back->u.bro.canTurn)
+                bro_update_slowdown(room->back);
+            bro_check_dig_out(room, room->front);
+            bro_check_dig_out(room, room->back);
         }
         else if (!room->entering)
         {
-            if (room->subB->solidToBros || room->subB->stoppedByBros)
+            if (room->back->solidToBros || room->back->stoppedByBros)
             {
-                OBJ_CALL(room->subB, resolveContacts, &room->entries[room->leader], 1, 0);
+                OBJ_CALL(room->back, resolveContacts, &room->entries[room->leader], 1, 0);
             }
             if (room->pairMove == PAIR_MOVE_UNDERGROUND && room->charStart != 0)
             {
-                OBJ_CALL(room->subB, resolveContacts, &room->entries[room->charStart], room->charCount, 0);
+                OBJ_CALL(room->back, resolveContacts, &room->entries[room->charStart], room->charCount, 0);
             }
             if (room->boardStart != 0)
             {
-                OBJ_CALL(room->subB, resolveContacts, &room->entries[room->boardStart], room->boardCount, 0);
+                OBJ_CALL(room->back, resolveContacts, &room->entries[room->boardStart], room->boardCount, 0);
             }
             if (room->barrelStart != 0)
                 first = room->barrelStart;
@@ -607,77 +607,76 @@ void bros_step_walking(struct Room *room)
                 first = 0;
             if (first > 0)
             {
-                OBJ_CALL(room->subB, resolveContacts, &room->entries[first], room->entryCount - first, 0);
+                OBJ_CALL(room->back, resolveContacts, &room->entries[first], room->entryCount - first, 0);
             }
-            if (room->subB->moveHeld && room->subB->jumpFrame == -1)
+            if (room->back->moveHeld && room->back->jumpFrame == -1)
             {
-                obj_end_jump(room->subB);
-                room->subB->moveSpeed = room->subA->moveSpeed;
+                obj_end_jump(room->back);
+                room->back->moveSpeed = room->front->moveSpeed;
             }
-            OBJ_CALL(room->subB, stopAtTiles);
+            OBJ_CALL(room->back, stopAtTiles);
             fell = bros_limit_distance(room);
-            bro_settle_on_floor(room->subB, room->entries, 0, 0);
-            if (!room->subA->slopeDir && !room->subB->slopeDir &&
-                (room->subA->prev.slopeDir == 3 || room->subB->prev.slopeDir == 3))
+            bro_settle_on_floor(room->back, room->entries, 0, 0);
+            if (!room->front->slopeDir && !room->back->slopeDir &&
+                (room->front->prev.slopeDir == 3 || room->back->prev.slopeDir == 3))
             {
-                room->subB->posX = room->subB->prev.posX;
-                room->subB->posY = room->subB->prev.posY;
+                room->back->posX = room->back->prev.posX;
+                room->back->posY = room->back->prev.posY;
                 bros_line_up(room, 0);
             }
             back_bro_update_slowdown(room);
             if (fell)
-                room->subB->zOffset = 0;
-            if (room->catchUp && ((room->subB->prev.zOffset == 0 && room->subB->zOffset > 0 &&
-                                   room->subB->posZ + room->subB->zOffset <= room->subB->prev.posZ) ||
-                                  room->subA->posZ == room->subB->posZ))
+                room->back->zOffset = 0;
+            if (room->catchUp && ((room->back->prev.zOffset == 0 && room->back->zOffset > 0 &&
+                                   room->back->posZ + room->back->zOffset <= room->back->prev.posZ) ||
+                                  room->front->posZ == room->back->posZ))
                 room->catchUp = 0;
-            if (room->together && !room->subA->u.bro.queueing && room->subB->jumpFrame == -1 &&
-                room->subA->posZ + room->subA->zOffset < room->subB->posZ + room->subB->zOffset &&
-                obj_compare_depth(room->subA, room->subB))
+            if (room->together && !room->front->u.bro.queueing && room->back->jumpFrame == -1 &&
+                room->front->posZ + room->front->zOffset < room->back->posZ + room->back->zOffset &&
+                obj_compare_depth(room->front, room->back))
                 room->catchUp = 1;
-            bro_check_dig_out(room, room->subA);
+            bro_check_dig_out(room, room->front);
         }
         if (!(room->suspended || room->noContacts))
         {
-            bro_update_contacts(room, room->subA, room->changingPlaces != 0);
-            bro_update_contacts(room, room->subB, room->changingPlaces != 0);
+            bro_update_contacts(room, room->front, room->changingPlaces != 0);
+            bro_update_contacts(room, room->back, room->changingPlaces != 0);
         }
-        if (room->phase == ROOM_PLAY && (room->unk208_3 && !room->together) &&
-            room->pairMove != PAIR_MOVE_UNDERGROUND && !bro_in_mini_passage(room->subB) &&
-            (room->subA->zOffset == 0 || room->subA->standingOn != -1) &&
-            (room->subB->zOffset == 0 || room->subB->standingOn != -1) &&
-            (room->subA->posZ + room->subA->zOffset == room->subB->posZ + room->subB->zOffset ||
-             (room->subA->layers & room->subB->layers) != 0))
+        if (room->phase == ROOM_PLAY && (room->joinsOnTouch && !room->together) &&
+            room->pairMove != PAIR_MOVE_UNDERGROUND && !bro_in_mini_passage(room->back) &&
+            (room->front->zOffset == 0 || room->front->standingOn != -1) &&
+            (room->back->zOffset == 0 || room->back->standingOn != -1) &&
+            (room->front->posZ + room->front->zOffset == room->back->posZ + room->back->zOffset ||
+             (room->front->layers & room->back->layers) != 0))
         {
-            link = room->subA->u.bro.contactIndex;
-            if (link == (room->leader ^ 1) && room->subA->u.bro.prevContactIndex == link &&
-                room->subA->u.bro.contactTool == -1)
+            link = room->front->u.bro.contactIndex;
+            if (link == (room->leader ^ 1) && room->front->u.bro.prevContactIndex == link &&
+                room->front->u.bro.contactTool == -1)
             {
-                bro_restore_action_set(room->subA);
-                room->subB->u.bro.slot->actionSet = room->subA->u.bro.slot->actionSet;
-                if (room->subA->u.bro.slot->savedPosB[0] != -1)
+                bro_restore_action_set(room->front);
+                room->back->u.bro.button->actionSet = room->front->u.bro.button->actionSet;
+                if (room->front->u.bro.button->savedPosB[0] != -1)
                 {
-                    room->subA->u.bro.slot->listPos[0] = room->subA->u.bro.slot->savedPosB[0];
-                    room->subA->u.bro.slot->savedPosB[0] = 0xFF;
+                    room->front->u.bro.button->listPos[0] = room->front->u.bro.button->savedPosB[0];
+                    room->front->u.bro.button->savedPosB[0] = 0xFF;
                 }
-                if (room->subB->u.bro.slot->savedPosB[0] != -1)
+                if (room->back->u.bro.button->savedPosB[0] != -1)
                 {
-                    room->subB->u.bro.slot->listPos[0] = room->subB->u.bro.slot->savedPosB[0];
-                    room->subB->u.bro.slot->savedPosB[0] = 0xFF;
+                    room->back->u.bro.button->listPos[0] = room->back->u.bro.button->savedPosB[0];
+                    room->back->u.bro.button->savedPosB[0] = 0xFF;
                 }
                 bros_stop(room, 1, 1);
                 bros_join(room, 0);
             }
         }
-        if (!room->changingPlaces &&
-            bro_check_exit(room, room->subA, (u8)1, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1, (u8)0))
+        if (!room->changingPlaces && bro_check_exit(room, room->front, (u8)1, ROOM_ABOVE_WATER(room), (u8)0))
         {
-            struct FieldObj *a = room->subA;
+            struct FieldObj *a = room->front;
             struct FieldObj *b;
 
             a->speedY = 0;
             a->speedX = 0;
-            b = room->subB;
+            b = room->back;
             b->speedY = 0;
             b->speedX = 0;
         }
@@ -685,17 +684,17 @@ void bros_step_walking(struct Room *room)
     else
     {
         process_obj_entries(room);
-        bro_restore_action_set(room->subA);
-        bro_restore_action_set(room->subB);
+        bro_restore_action_set(room->front);
+        bro_restore_action_set(room->back);
     }
-    if (room->subA->action <= BRO_SWIM)
-        bro_update_action(room->subA, room->underwater != 0);
-    if (room->subB->action <= BRO_SWIM)
-        bro_update_action(room->subB, room->underwater != 0);
-    if (room->underwater && room->together && !(room->subA->moveMode || room->subA->moveHeld) &&
-        !(room->subB->moveMode || room->subB->moveHeld) && room->subA->action <= ACTION_WALK &&
-        room->subB->action <= ACTION_WALK &&
-        (room->subA->prev.action == BRO_SWIM || room->subB->prev.action == BRO_SWIM))
+    if (room->front->action <= BRO_SWIM)
+        bro_update_action(room->front, room->underwater != 0);
+    if (room->back->action <= BRO_SWIM)
+        bro_update_action(room->back, room->underwater != 0);
+    if (room->underwater && room->together && !(room->front->moveMode || room->front->moveHeld) &&
+        !(room->back->moveMode || room->back->moveHeld) && room->front->action <= ACTION_WALK &&
+        room->back->action <= ACTION_WALK &&
+        (room->front->prev.action == BRO_SWIM || room->back->prev.action == BRO_SWIM))
         bros_line_up(room, 0);
 }
 

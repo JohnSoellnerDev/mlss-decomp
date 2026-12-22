@@ -26,20 +26,20 @@
 #include "struct/vtable.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
-#include "struct/bro_slot.h"
+#include "struct/bro_button.h"
 
 extern const u8 gButtonScriptValues[];
 
 void bros_stop_surf(struct Room *obj)
 {
-    obj->subB->action = obj->subA->action = BRO_SURF_STOP;
+    obj->back->action = obj->front->action = BRO_SURF_STOP;
 }
 
 /* For the scripts: do the bros dash (contact tool 0x15 or 0x1C)? */
 u8 bros_dashing(struct Room *pair)
 {
     u32 hit = 0;
-    s8 kind = pair->subA->u.bro.pose;
+    s8 kind = pair->front->u.bro.pose;
     if (kind == 0x1C || kind == 0x15)
     {
         hit = 1;
@@ -52,7 +52,7 @@ u8 bros_in_whirl(struct Room *obj)
 {
     u16 *flags;
     s32 mask = ~0x180;
-    if (obj->subA->action >= BRO_SPIN_TO_WHIRL && obj->subA->action <= BRO_SPIN_WHIRL_UP)
+    if (obj->front->action >= BRO_SPIN_TO_WHIRL && obj->front->action <= BRO_SPIN_WHIRL_UP)
         return 1;
     flags = (u16 *)((u8 *)obj + 0x20A);
     *flags = mask & *flags;
@@ -62,7 +62,7 @@ u8 bros_in_whirl(struct Room *obj)
 /* 1 while the bros turn on a peg. */
 u8 bros_on_peg(struct Room *pair)
 {
-    if (pair->subA->action >= BRO_SPIN_TO_PEG && pair->subA->action <= BRO_SPIN_ON_PEG)
+    if (pair->front->action >= BRO_SPIN_TO_PEG && pair->front->action <= BRO_SPIN_ON_PEG)
         return 1;
     pair->iconsForce = 0;
     return 0;
@@ -71,11 +71,11 @@ u8 bros_on_peg(struct Room *pair)
 /* Is the high jump or the spin jump under way? */
 u8 bros_pair_jumping(struct Room *pair)
 {
-    if (pair->subA->action >= BRO_HIGH_JUMP_ON_UP && pair->subA->action <= BRO_HIGH_JUMP_HOP_DOWN)
+    if (pair->front->action >= BRO_HIGH_JUMP_ON_UP && pair->front->action <= BRO_HIGH_JUMP_HOP_DOWN)
     {
         return 1;
     }
-    if (pair->subA->action < BRO_SPIN_ON_UP || pair->subA->action > BRO_SPIN_READY)
+    if (pair->front->action < BRO_SPIN_ON_UP || pair->front->action > BRO_SPIN_READY)
     {
         return 0;
     }
@@ -85,11 +85,11 @@ u8 bros_pair_jumping(struct Room *pair)
 /* Is one of the bros doing something other than walking, jumping and using his own tool? */
 u8 bros_in_technique(struct Room *pair)
 {
-    if (pair->subA->action > BRO_HAND_FLAME)
+    if (pair->front->action > BRO_HAND_FLAME)
     {
         return 1;
     }
-    if (pair->subB->action > BRO_HAND_FLAME)
+    if (pair->back->action > BRO_HAND_FLAME)
     {
         return 1;
     }
@@ -126,9 +126,9 @@ u32 hammer_level(void *obj)
 /* The bros walk past each other to change places; when both have arrived the other one leads. */
 void bros_step_change_places(struct Room *obj)
 {
-    obj_step_move(obj->subA, obj->entries);
-    obj_step_move(obj->subB, obj->entries);
-    if (obj_move_running(obj->subA) == 0 && obj_move_running(obj->subB) == 0)
+    obj_step_move(obj->front, obj->entries);
+    obj_step_move(obj->back, obj->entries);
+    if (obj_move_running(obj->front) == 0 && obj_move_running(obj->back) == 0)
     {
         bros_switch_leader(obj);
         bros_line_up(obj, 0);
@@ -138,7 +138,7 @@ void bros_step_change_places(struct Room *obj)
 /* Unused. */
 void set_flags_208_bit3(struct Room *obj, u32 value)
 {
-    obj->unk208_3 = value;
+    obj->joinsOnTouch = value;
 }
 
 /* Stops the sounds of the glowing hands. 0xDA is stopped twice. */
@@ -154,20 +154,20 @@ void bros_stop_hand_sounds(struct Room *obj)
 /* The bro in front puts away the hammer or the hand he is using. */
 void front_bro_end_tool(struct Room *obj)
 {
-    if (obj->subA->action >= BRO_HAMMER_SWING && obj->subA->action <= BRO_HAMMER_HIT_LOW)
+    if (obj->front->action >= BRO_HAMMER_SWING && obj->front->action <= BRO_HAMMER_HIT_LOW)
     {
-        bro_end_hammer(obj->subA);
+        bro_end_hammer(obj->front);
     }
-    else if (obj->subA->action >= BRO_HAND_CHARGE && obj->subA->action <= BRO_HAND_FLAME)
+    else if (obj->front->action >= BRO_HAND_CHARGE && obj->front->action <= BRO_HAND_FLAME)
     {
-        bro_end_hand(obj->subA);
+        bro_end_hand(obj->front);
     }
 }
 
 /* What the button of the bro shows, for the scripts. */
 u8 bro_button_value(struct Room *obj, u32 idx)
 {
-    struct BroSlot *frames = obj->entries[idx]->u.bro.slot;
+    struct BroButtonState *frames = obj->entries[idx]->u.bro.button;
     u32 index = !obj->entries[idx]->u.bro.leads;
     u8 *counters = (u8 *)frames + 0x10;
     u8 value = counters[index];
@@ -181,13 +181,13 @@ void bros_refresh_buttons(struct Room *obj, u32 subMask)
 {
     if ((subMask & 1) != 0)
     {
-        bro_restore_action_set(obj->subA);
-        bro_update_button(obj, obj->subA, 0, 0);
+        bro_restore_action_set(obj->front);
+        bro_update_button(obj, obj->front, 0, 0);
     }
     if ((subMask & 2) != 0)
     {
-        bro_restore_action_set(obj->subB);
-        bro_update_button(obj, obj->subB, obj->together, 0);
+        bro_restore_action_set(obj->back);
+        bro_update_button(obj, obj->back, obj->together, 0);
     }
 }
 
@@ -196,13 +196,13 @@ void bros_reset_buttons(struct Room *obj, u32 unitMask)
 {
     if ((unitMask & 1) != 0)
     {
-        obj->subA->u.bro.slot->listPos[0] = 0;
-        bro_update_button(obj, obj->subA, 0, 0);
+        obj->front->u.bro.button->listPos[0] = 0;
+        bro_update_button(obj, obj->front, 0, 0);
     }
     if ((unitMask & 2) != 0)
     {
-        obj->subB->u.bro.slot->listPos[1] = 0;
-        bro_update_button(obj, obj->subB, obj->together, 0);
+        obj->back->u.bro.button->listPos[1] = 0;
+        bro_update_button(obj, obj->back, obj->together, 0);
     }
 }
 
@@ -211,7 +211,7 @@ void bro_load_button_icon(struct Room *room, struct FieldObj *sub)
 {
     struct UnpackJob *tiles = room->gfx->tiles[4];
     const u8 *firstTileOfs = gButtonIconTiles;
-    u32 frame = sub->u.bro.slot->action;
+    u32 frame = sub->u.bro.button->action;
     dma_copy_or_queue(tiles->dst + (firstTileOfs[frame] << 5), (void *)(0x06010DC0 + (sub->index << 10)),
                       gButtonIconSizes[frame] << 5, 0x20, 0);
 }
@@ -244,9 +244,9 @@ void bro_check_dig_out(struct Room *pair, struct FieldObj *sub)
         bro_scan_objs_above(sub, &pair->entries[2], pair->entryCount - 2);
         if (bro_in_low_passage(sub) != 0)
         {
-            if (sub->u.bro.slot->actionSet != ACTIONS_UNDERGROUND_TALK)
+            if (sub->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
             {
-                sub->u.bro.slot->blockReasons |= 1;
+                sub->u.bro.button->blockReasons |= 1;
             }
         }
     }
@@ -279,7 +279,7 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
     obj->gfxState = 0xFE;
     obj->unk291_3 = 2;
     obj->transitionToBattle = active;
-    obj->subA->u.bro.busy = obj->subB->u.bro.busy = 1;
+    obj->front->u.bro.busy = obj->back->u.bro.busy = 1;
     music_set_volume(0, 0, 0x10);
     if (active != 0)
     {
@@ -325,18 +325,18 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
         }
         if (obj->battleScrolling)
         {
-            if (obj->subB->linkIndex != -1)
+            if (obj->back->linkIndex != -1)
             {
-                e = obj->entries[obj->subB->linkIndex];
+                e = obj->entries[obj->back->linkIndex];
                 refY = e->posZ + e->zOffset;
             }
             else
             {
-                refY = obj->subB->posZ;
+                refY = obj->back->posZ;
             }
-            offX = obj->subB->posX / 0x100 - 0x78;
-            offY = (obj->subB->posY - refY) / 0x100;
-            if (obj->subB->jumpFrame != -1)
+            offX = obj->back->posX / 0x100 - 0x78;
+            offY = (obj->back->posY - refY) / 0x100;
+            if (obj->back->jumpFrame != -1)
             {
                 ofs = &obj->followBottom;
             }
@@ -431,27 +431,27 @@ void room_step_battle_transition(struct Room *obj)
         }
         if ((s8)obj->gfxState == -1)
         {
-            if (obj->subA->u.bro.joined)
+            if (obj->front->u.bro.joined)
             {
-                obj_end_move(obj->subA);
-                obj_end_jump(obj->subA);
-                obj_end_move(obj->subB);
-                obj_end_jump(obj->subB);
+                obj_end_move(obj->front);
+                obj_end_jump(obj->front);
+                obj_end_move(obj->back);
+                obj_end_jump(obj->back);
             }
-            switch (obj->subA->u.bro.slot->actionSet)
+            switch (obj->front->u.bro.button->actionSet)
             {
             case ACTIONS_WATER:
-                if (obj->subA->u.bro.joined)
+                if (obj->front->u.bro.joined)
                 {
-                    bro_drop_technique(obj, obj->subA);
+                    bro_drop_technique(obj, obj->front);
                 }
                 else
                 {
-                    bro_spit_out_for_battle(obj, obj->subA);
+                    bro_spit_out_for_battle(obj, obj->front);
                 }
                 break;
             case ACTIONS_UNDERGROUND:
-                if (obj->subA->u.bro.joined)
+                if (obj->front->u.bro.joined)
                 {
                     bro_drop_technique(obj, obj->entries[1]);
                     break;
@@ -479,11 +479,11 @@ void room_step_battle_transition(struct Room *obj)
                 bros_break_barrel_for_battle(obj);
                 break;
             case ACTIONS_MINI:
-                if (obj->subB->action > BRO_MINI_HAND_BACK)
+                if (obj->back->action > BRO_MINI_HAND_BACK)
                 {
                     bro_regrow_for_battle(obj, obj->entries[0]);
                 }
-                else if (obj->subA->u.bro.joined)
+                else if (obj->front->u.bro.joined)
                 {
                     bro_drop_technique(obj, obj->entries[0]);
                 }
@@ -525,7 +525,7 @@ void room_step_battle_transition(struct Room *obj)
         {
             unlink_d54(unit->u.bro.attached);
             obj->phase = ROOM_IDLE;
-            obj->subA->u.bro.busy = obj->subB->u.bro.busy = 0;
+            obj->front->u.bro.busy = obj->back->u.bro.busy = 0;
         }
     }
 }
@@ -559,29 +559,29 @@ static inline u32 is_member_step_state(s32 s)
 /* Lets the bros end what they were doing while the way into the battle runs. */
 void bros_step_battle_start(struct Room *pair)
 {
-    if (pair->subA->u.bro.joined)
+    if (pair->front->u.bro.joined)
     {
         bros_step_joined_battle_start(pair);
     }
     else
     {
-        if (is_member_step_state(pair->subA->action))
+        if (is_member_step_state(pair->front->action))
         {
-            bro_step_battle_start(pair, pair->subA);
+            bro_step_battle_start(pair, pair->front);
         }
         else
         {
-            pair->subA->sprite->flags.bits.hold = 1;
-            bro_step_motion(pair->subA, pair->entries);
+            pair->front->sprite->flags.bits.hold = 1;
+            bro_step_motion(pair->front, pair->entries);
         }
-        if (is_member_step_state(pair->subB->action))
+        if (is_member_step_state(pair->back->action))
         {
-            bro_step_battle_start(pair, pair->subB);
+            bro_step_battle_start(pair, pair->back);
         }
         else
         {
-            pair->subB->sprite->flags.bits.hold = 1;
-            bro_step_motion(pair->subB, pair->entries);
+            pair->back->sprite->flags.bits.hold = 1;
+            bro_step_motion(pair->back, pair->entries);
         }
     }
 }
@@ -626,7 +626,7 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
                     obj_load_record(sub->u.bro.attached, pair->rec, 0, NULL, 0);
             }
         }
-        if (obj->keys->held & sub->u.bro.slot->button)
+        if (obj->keys->held & sub->u.bro.button->key)
             break;
         if (sub->u.bro.counter <= 0x3B)
         {
@@ -753,7 +753,7 @@ void bros_step_joined_battle_start(struct Room *pair)
     u8 recordB;
     u32 spriteIndex;
 
-    switch (pair->subB->action)
+    switch (pair->back->action)
     {
     case BRO_HIGH_JUMP_ON_UP:
     case BRO_HIGH_JUMP_ON_DOWN:
@@ -787,23 +787,23 @@ void bros_step_joined_battle_start(struct Room *pair)
     case BRO_GROW_FLAT:
     case BRO_GROW_STRETCH:
     case BRO_GROW_SETTLE:
-        obj_step_jump(pair->subB);
-        bro_settle_on_floor(pair->subB, pair->entries, 0, 0);
+        obj_step_jump(pair->back);
+        bro_settle_on_floor(pair->back, pair->entries, 0, 0);
         break;
     case BRO_HIGH_JUMP_FLY_UP:
     case BRO_HIGH_JUMP_FLY_DOWN:
     case BRO_SPIN_FALL:
-        obj_step_jump(pair->subA);
-        bro_settle_on_floor(pair->subA, pair->entries, 0, 0);
-        pair->subB->onUpperFloor = pair->subA->onUpperFloor;
-        pair->subB->dir = pair->subA->dir;
-        pair->subB->heading = pair->subA->heading;
-        pair->subB->posX = pair->subA->posX;
-        pair->subB->posY = pair->subA->posY;
-        pair->subB->posZ = pair->subA->posZ;
-        pair->subB->zOffset = pair->subA->zOffset + 0x1C00;
-        pair->subB->cellX = pair->subA->cellX;
-        pair->subB->cellY = pair->subA->cellY;
+        obj_step_jump(pair->front);
+        bro_settle_on_floor(pair->front, pair->entries, 0, 0);
+        pair->back->onUpperFloor = pair->front->onUpperFloor;
+        pair->back->dir = pair->front->dir;
+        pair->back->heading = pair->front->heading;
+        pair->back->posX = pair->front->posX;
+        pair->back->posY = pair->front->posY;
+        pair->back->posZ = pair->front->posZ;
+        pair->back->zOffset = pair->front->zOffset + 0x1C00;
+        pair->back->cellX = pair->front->cellX;
+        pair->back->cellY = pair->front->cellY;
         break;
     case BRO_MINI_JUMP:
     case BRO_MINI_JUMP_BLOCKED_UP:
@@ -811,21 +811,21 @@ void bros_step_joined_battle_start(struct Room *pair)
     case BRO_MINI_JUMP_LAND:
     case BRO_MINI_JUMP_OFF_UP:
     case BRO_MINI_JUMP_OFF_DOWN:
-        obj_step_jump(pair->subA);
-        bro_settle_on_floor(pair->subA, pair->entries, 0, 0);
+        obj_step_jump(pair->front);
+        bro_settle_on_floor(pair->front, pair->entries, 0, 0);
         break;
     case BRO_MINI_BATTLE:
-        /* Advance subA's sprite animation one frame code; the code's low 7 bits pick the sprite id,
+        /* Advance front's sprite animation one frame code; the code's low 7 bits pick the sprite id,
          * bit 7 marks the last frame, which ends the pair's action. */
-        frameCode = gPairSpriteCodeTable[pair->subA->u.bro.counter / 4];
+        frameCode = gPairSpriteCodeTable[pair->front->u.bro.counter / 4];
         lastFrame = frameCode & 0x80;
-        recordA = pair->subA->sprite->anim;
-        recordB = pair->subA->sprite->frame;
+        recordA = pair->front->sprite->anim;
+        recordB = pair->front->sprite->frame;
         spriteIndex = frameCode & 0x7F;
-        bro_set_sprite(pair->subA, gPairSpriteIdTable[spriteIndex + (pair->subA->u.bro.statusIndex << 1)]);
-        obj_load_record(pair->subA->sprite, recordA, recordB, NULL, 0);
-        pair->subA->sprite->scaleY =
-            gPairSpriteIdTable[(spriteIndex + (pair->subA->u.bro.statusIndex << 1)) + 1];
+        bro_set_sprite(pair->front, gPairSpriteIdTable[spriteIndex + (pair->front->u.bro.statusIndex << 1)]);
+        obj_load_record(pair->front->sprite, recordA, recordB, NULL, 0);
+        pair->front->sprite->scaleY =
+            gPairSpriteIdTable[(spriteIndex + (pair->front->u.bro.statusIndex << 1)) + 1];
         if (lastFrame != 0)
         {
             pair->gfxState = 0;
@@ -833,36 +833,36 @@ void bros_step_joined_battle_start(struct Room *pair)
         }
         else
         {
-            pair->subA->u.bro.counter++;
+            pair->front->u.bro.counter++;
         }
         break;
     case BRO_BARREL_BREAK:
     case BRO_BARREL_BATTLE:
-        obj_step_jump(pair->subA);
-        bro_settle_on_floor(pair->subA, pair->entries, 0, 0);
-        if (pair->subA->speedZ < 0)
+        obj_step_jump(pair->front);
+        bro_settle_on_floor(pair->front, pair->entries, 0, 0);
+        if (pair->front->speedZ < 0)
         {
-            pair->subA->zOffset = pair->subA->prev.zOffset;
+            pair->front->zOffset = pair->front->prev.zOffset;
             pair->gfxState = 0;
             pair->resetsAction = 1;
         }
         break;
     case BRO_BLINK:
-        pair->subB->sprite->flags.bits.hold = 1;
-        if (((s8)pair->subA->blinkTimer) == -1)
+        pair->back->sprite->flags.bits.hold = 1;
+        if (((s8)pair->front->blinkTimer) == -1)
         {
-            pair->subB->stoppedByTiles = 1;
-            pair->subB->airborne = 0;
-            pair->subB->followsFloor = 1;
+            pair->back->stoppedByTiles = 1;
+            pair->back->airborne = 0;
+            pair->back->followsFloor = 1;
             pair->gfxState = 0;
             pair->resetsAction = 1;
         }
         break;
     default:
-        obj_step_jump(pair->subA);
-        bro_settle_on_floor(pair->subA, pair->entries, 0, 0);
-        obj_step_jump(pair->subB);
-        bro_settle_on_floor(pair->subB, pair->entries, 0, 0);
+        obj_step_jump(pair->front);
+        bro_settle_on_floor(pair->front, pair->entries, 0, 0);
+        obj_step_jump(pair->back);
+        bro_settle_on_floor(pair->back, pair->entries, 0, 0);
         break;
     }
 }

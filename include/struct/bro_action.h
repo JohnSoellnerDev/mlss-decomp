@@ -2,7 +2,7 @@
 #define GUARD_STRUCT_BRO_ACTION_H
 
 /* What a bro is doing on the map (FieldObj.action). During a technique of both, the two have the same action
- * and the comments say what the one behind (Room.subB) does. The steps of a technique follow each other, so
+ * and the comments say what the one behind (Room.back) does. The steps of a technique follow each other, so
  * the code often just counts up.
  *
  * _BLOCKED: he ran into something on the way and falls back. _BACK: he walks up to the one in front again. */
@@ -217,7 +217,7 @@ enum BroAction
 
 #define ACTION_IN(obj, first, last) ((obj)->action >= (first) && (obj)->action <= (last))
 
-/* What a bro's button does (BroSlot.action) */
+/* What a bro's button does (BroButtonState.action) */
 enum BroButton
 {
     BUTTON_JUMP,
@@ -236,7 +236,7 @@ enum BroButton
     BUTTON_NONE
 };
 
-/* The list of actions the switch button goes through (BroSlot.actionSet). Most techniques have none. */
+/* The list of actions the switch button goes through (BroButtonState.actionSet). Most techniques have none. */
 enum BroActionSet
 {
     ACTIONS_NORMAL,

@@ -55,7 +55,7 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     obj->spriteKindIndex = (v == 0x7F) ? 0xFF : v;
     v = entry[6] & 0x3F;
     obj->spriteExtraIndex = (v == 0x3F) ? 0xFF : v;
-    FIELD_OBJ_SET(obj, unk216_1, (entry[2] >> 7) & 1);
+    FIELD_OBJ_SET(obj, hasTileMap, (entry[2] >> 7) & 1);
     obj->defaultRecord = entry[7];
     obj->defWord0 = (entry[0xB] << 24) | (entry[0xA] << 16) | (entry[9] << 8) | entry[8];
     obj->defWord1.word = (entry[0xF] << 24) | (entry[0xE] << 16) | (entry[0xD] << 8) | entry[0xC];
@@ -106,7 +106,7 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     obj->standable = source->standable;
     obj->spriteKindIndex = source->spriteKindIndex;
     obj->spriteExtraIndex = source->spriteExtraIndex;
-    obj->unk216_1 = source->unk216_1;
+    obj->hasTileMap = source->hasTileMap;
     obj->defaultRecord = source->defaultRecord;
     obj->defWord0 = source->defWord0;
     obj->defWord1.word = source->defWord1.word;

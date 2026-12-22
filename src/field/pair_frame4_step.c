@@ -32,13 +32,13 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        bro_restore_action_set(obj->subA);
-        bro_update_button(obj, obj->subA, 0, 0);
+        bro_restore_action_set(obj->front);
+        bro_update_button(obj, obj->front, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        bro_restore_action_set(obj->subB);
-        bro_update_button(obj, obj->subB, obj->together, 0);
+        bro_restore_action_set(obj->back);
+        bro_update_button(obj, obj->back, obj->together, 0);
     }
 }
 
@@ -47,7 +47,7 @@ void bros_step_spin_jump(struct Room *obj)
 {
     u32 pad;
 
-    switch (obj->subB->action)
+    switch (obj->back->action)
     {
     case BRO_SPIN_ON_UP:
     case BRO_SPIN_ON_DOWN:
@@ -55,12 +55,12 @@ void bros_step_spin_jump(struct Room *obj)
     case BRO_SPIN_BLOCKED_DOWN:
     case BRO_SPIN_OFF_UP:
     case BRO_SPIN_OFF_DOWN:
-        obj_step_jump(obj->subB);
-        obj_step_move(obj->subB, obj->entries);
+        obj_step_jump(obj->back);
+        obj_step_move(obj->back, obj->entries);
         if (obj->fastMoves)
         {
-            obj_step_jump(obj->subB);
-            obj_step_move(obj->subB, obj->entries);
+            obj_step_jump(obj->back);
+            obj_step_move(obj->back, obj->entries);
         }
         break;
     case BRO_SPIN_READY:
@@ -71,188 +71,188 @@ void bros_step_spin_jump(struct Room *obj)
         dir = gDpadHeadingTable[pad];
         if (dir == 0xFF)
             break;
-        obj->subA->heading = dir;
+        obj->front->heading = dir;
         obj->savedDir = dir >> 5;
         break;
     }
     case BRO_SPIN_LIFT:
-        obj->subA->zOffset += 0x200;
+        obj->front->zOffset += 0x200;
         break;
     case BRO_SPIN_FLY:
-        obj->count251--;
+        obj->flightTime--;
         front_bro_steer(obj, obj->keys);
-        bro_step_motion(obj->subA, obj->entries);
-        if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
-            obj->savedDir = obj->subA->heading >> 5;
+        bro_step_motion(obj->front, obj->entries);
+        if (obj->front->speedX != 0 || obj->front->speedY != 0)
+            obj->savedDir = obj->front->heading >> 5;
         break;
     case BRO_SPIN_FALL:
-        obj_step_jump(obj->subA);
+        obj_step_jump(obj->front);
         break;
     case BRO_SPIN_TO_PEG:
-        obj_step_move(obj->subA, obj->entries);
+        obj_step_move(obj->front, obj->entries);
         break;
     case BRO_SPIN_FROM_PEG:
-        obj->count251--;
+        obj->flightTime--;
     case BRO_SPIN_ON_PEG:
         pad = (obj->keys->held & DPAD_ANY) >> 4;
         if (gTileCodeOffsets[pad * 2] != 0 || gTileCodeOffsets[pad * 2 + 1] != 0)
         {
             obj->spinPad = pad;
-            obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
+            obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
         }
-        if (obj->subB->action == BRO_SPIN_FROM_PEG)
+        if (obj->back->action == BRO_SPIN_FROM_PEG)
         {
-            obj->subA->speedX = obj->subA->moveSpeed * gTileCodeOffsets[obj->spinPad * 2] / 256;
-            obj->subA->speedY = obj->subA->moveSpeed * gTileCodeOffsets[obj->spinPad * 2 + 1] / 256;
-            bro_step_motion(obj->subA, obj->entries);
+            obj->front->speedX = obj->front->moveSpeed * gTileCodeOffsets[obj->spinPad * 2] / 256;
+            obj->front->speedY = obj->front->moveSpeed * gTileCodeOffsets[obj->spinPad * 2 + 1] / 256;
+            bro_step_motion(obj->front, obj->entries);
         }
         break;
     case BRO_SPIN_TO_WHIRL:
-        obj_step_move(obj->subA, obj->entries);
+        obj_step_move(obj->front, obj->entries);
         break;
     case BRO_SPIN_WHIRL_GLIDE:
         front_bro_steer(obj, obj->keys);
-        bro_step_motion(obj->subA, obj->entries);
-        if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
-            obj->savedDir = obj->subA->heading >> 5;
+        bro_step_motion(obj->front, obj->entries);
+        if (obj->front->speedX != 0 || obj->front->speedY != 0)
+            obj->savedDir = obj->front->heading >> 5;
         break;
     }
 
-    bro_resolve_room_contacts(obj, obj->subA);
-    obj_check_move_end(obj->subA);
+    bro_resolve_room_contacts(obj, obj->front);
+    obj_check_move_end(obj->front);
 
-    OBJ_CALL(obj->subA, stopAtTiles);
-    if (obj->subA->action != BRO_SPIN_LIFT)
-        bro_settle_on_floor(obj->subA, obj->entries, 0, 0);
+    OBJ_CALL(obj->front, stopAtTiles);
+    if (obj->front->action != BRO_SPIN_LIFT)
+        bro_settle_on_floor(obj->front, obj->entries, 0, 0);
 
-    if ((obj->subB->action >= BRO_SPIN_READY && obj->subB->action <= BRO_SPIN_FALL) ||
-        (obj->subB->action >= BRO_SPIN_TO_PEG && obj->subB->action <= BRO_SPIN_FROM_PEG) ||
-        (obj->subB->action >= BRO_SPIN_TO_WHIRL && obj->subB->action <= BRO_SPIN_WHIRL_GLIDE))
+    if ((obj->back->action >= BRO_SPIN_READY && obj->back->action <= BRO_SPIN_FALL) ||
+        (obj->back->action >= BRO_SPIN_TO_PEG && obj->back->action <= BRO_SPIN_FROM_PEG) ||
+        (obj->back->action >= BRO_SPIN_TO_WHIRL && obj->back->action <= BRO_SPIN_WHIRL_GLIDE))
     {
-        if (obj->subB->action > BRO_SPIN_READY)
+        if (obj->back->action > BRO_SPIN_READY)
         {
             if (--obj->spinTimer == 0)
             {
-                obj->subA->dir++;
-                if (obj->subB->action > BRO_SPIN_FROM_PEG)
+                obj->front->dir++;
+                if (obj->back->action > BRO_SPIN_FROM_PEG)
                 {
                     obj->spinTimer = 2;
                 }
                 else
                 {
-                    obj->spinTimer = obj->subA->action > BRO_SPIN_TO_PEG ? 1 : 2;
+                    obj->spinTimer = obj->front->action > BRO_SPIN_TO_PEG ? 1 : 2;
                     obj->spinTimer <<= obj->underwater;
                 }
             }
         }
-        obj->subB->onUpperFloor = obj->subA->onUpperFloor;
-        obj->subB->heading = obj->subA->heading;
-        obj->subB->dir = obj->subA->dir;
-        obj->subB->posX = obj->subA->posX;
-        obj->subB->posY = obj->subA->posY;
-        obj->subB->posZ = obj->subA->posZ;
-        obj->subB->zOffset = obj->subA->zOffset + 0x2000;
-        obj->subB->cellX = obj->subA->cellX;
-        obj->subB->cellY = obj->subA->cellY;
+        obj->back->onUpperFloor = obj->front->onUpperFloor;
+        obj->back->heading = obj->front->heading;
+        obj->back->dir = obj->front->dir;
+        obj->back->posX = obj->front->posX;
+        obj->back->posY = obj->front->posY;
+        obj->back->posZ = obj->front->posZ;
+        obj->back->zOffset = obj->front->zOffset + 0x2000;
+        obj->back->cellX = obj->front->cellX;
+        obj->back->cellY = obj->front->cellY;
     }
     else
     {
-        bro_resolve_room_contacts(obj, obj->subB);
-        obj_check_move_end(obj->subB);
+        bro_resolve_room_contacts(obj, obj->back);
+        obj_check_move_end(obj->back);
 
-        OBJ_CALL(obj->subB, stopAtTiles);
-        bro_settle_on_floor(obj->subB, obj->entries, 0, 0);
+        OBJ_CALL(obj->back, stopAtTiles);
+        bro_settle_on_floor(obj->back, obj->entries, 0, 0);
     }
 
-    switch (obj->subB->action)
+    switch (obj->back->action)
     {
     case BRO_SPIN_ON_UP:
-        if (obj->subB->speedZ < 0)
+        if (obj->back->speedZ < 0)
         {
-            if (HIT_ABOVE(obj->subB))
+            if (HIT_ABOVE(obj->back))
             {
                 u16 frames;
 
-                obj->subB->action = obj->subA->action = BRO_SPIN_BLOCKED_DOWN;
-                frames = obj->subB->moveTime;
-                obj_end_move(obj->subB);
-                obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0, frames);
-                obj->subB->state = 2;
+                obj->back->action = obj->front->action = BRO_SPIN_BLOCKED_DOWN;
+                frames = obj->back->moveTime;
+                obj_end_move(obj->back);
+                obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0, frames);
+                obj->back->state = 2;
             }
             else
             {
-                obj->subB->action = obj->subA->action = BRO_SPIN_ON_DOWN;
+                obj->back->action = obj->front->action = BRO_SPIN_ON_DOWN;
             }
         }
-        if (obj->subB->action == BRO_SPIN_BLOCKED_DOWN)
+        if (obj->back->action == BRO_SPIN_BLOCKED_DOWN)
             break;
-        if (!obj->subB->objSides && !obj->subB->tileSides)
+        if (!obj->back->objSides && !obj->back->tileSides)
             break;
-        obj->subB->action = obj->subA->action = BRO_SPIN_BLOCKED_UP;
-        obj_end_move(obj->subB);
+        obj->back->action = obj->front->action = BRO_SPIN_BLOCKED_UP;
+        obj_end_move(obj->back);
         break;
     case BRO_SPIN_ON_DOWN:
-        if (obj_move_running(obj->subB))
+        if (obj_move_running(obj->back))
             break;
-        obj->subB->shadowKind = 0;
-        obj->subB->action = obj->subA->action = BRO_SPIN_READY;
+        obj->back->shadowKind = 0;
+        obj->back->action = obj->front->action = BRO_SPIN_READY;
         break;
     case BRO_SPIN_READY:
         if (obj->fastMoves || room_test_keys(obj, 0))
         {
-            obj_jump_to_height(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
-            obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
+            obj_jump_to_height(obj->back, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+            obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                     obj->underwater ? 0xE : 8);
-            obj->subB->shadowKind = 1;
-            obj->subB->state = 2;
-            obj->subA->heading = obj->subA->dir << 5;
-            obj->subA->state = 3;
-            obj->subB->linkIndex = obj->subA->linkIndex;
-            obj->subB->action = obj->subA->action = BRO_SPIN_OFF_UP;
+            obj->back->shadowKind = 1;
+            obj->back->state = 2;
+            obj->front->heading = obj->front->dir << 5;
+            obj->front->state = 3;
+            obj->back->linkIndex = obj->front->linkIndex;
+            obj->back->action = obj->front->action = BRO_SPIN_OFF_UP;
             play_sound(0x2B, -1);
         }
         else if (room_test_keys(obj, 1))
         {
             obj->spinTimer = 2 << obj->underwater;
-            obj->spinZ = obj->subA->posZ + obj->subA->zOffset + 0xC00;
-            obj->subA->followsFloor = 0;
-            obj->subB->u.bro.canTurn = obj->subA->u.bro.canTurn = 0;
-            obj->subB->u.bro.slowdown = obj->subA->u.bro.slowdown = 0;
-            obj->subB->state = obj->subA->state = 2;
-            obj->subB->action = obj->subA->action = BRO_SPIN_LIFT;
+            obj->spinZ = obj->front->posZ + obj->front->zOffset + 0xC00;
+            obj->front->followsFloor = 0;
+            obj->back->u.bro.canTurn = obj->front->u.bro.canTurn = 0;
+            obj->back->u.bro.slowdown = obj->front->u.bro.slowdown = 0;
+            obj->back->state = obj->front->state = 2;
+            obj->back->action = obj->front->action = BRO_SPIN_LIFT;
             play_sound(0x5D, -1);
         }
         break;
     case BRO_SPIN_LIFT:
     {
-        s32 z = obj->subA->posZ;
+        s32 z = obj->front->posZ;
 
-        if (z + obj->subA->zOffset < obj->spinZ)
+        if (z + obj->front->zOffset < obj->spinZ)
             break;
-        obj->subA->zOffset = obj->spinZ - z;
-        obj->count251 = 0x30 << (((u32)ROOM_BYTE(obj, 0xFB) << 29) >> 31);
-        obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
-        obj->subA->jumpStartZ = obj->subA->posZ;
-        obj->subA->jumpStartOffset = obj->subA->zOffset;
-        obj->subA->moveSpeed = 0x200 >> (((u32)ROOM_BYTE(obj, 0xFB) << 29) >> 31);
-        obj->subA->boxHeight = obj->subA->boxHeight + obj->subB->boxHeight - 0x800;
-        obj->subA->tileBoxHeight = obj->subA->tileBoxHeight + obj->subB->tileBoxHeight - 0x800;
-        obj->subB->action = obj->subA->action = BRO_SPIN_FLY;
+        obj->front->zOffset = obj->spinZ - z;
+        obj->flightTime = 0x30 << ROOM_UNDERWATER_U32(obj);
+        obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+        obj->front->jumpStartZ = obj->front->posZ;
+        obj->front->jumpStartOffset = obj->front->zOffset;
+        obj->front->moveSpeed = 0x200 >> ROOM_UNDERWATER_U32(obj);
+        obj->front->boxHeight = obj->front->boxHeight + obj->back->boxHeight - 0x800;
+        obj->front->tileBoxHeight = obj->front->tileBoxHeight + obj->back->tileBoxHeight - 0x800;
+        obj->back->action = obj->front->action = BRO_SPIN_FLY;
         break;
     }
     case BRO_SPIN_FROM_PEG:
-        if (obj->subA->u.bro.contactIndex == -1)
+        if (obj->front->u.bro.contactIndex == -1)
         {
-            obj->subB->autoPriority = 1;
-            obj->subA->autoPriority = 1;
+            obj->back->autoPriority = 1;
+            obj->front->autoPriority = 1;
         }
     case BRO_SPIN_FLY:
-        if (!obj->fastMoves && (s8)obj->count251 != 0)
+        if (!obj->fastMoves && (s8)obj->flightTime != 0)
             break;
-        obj->subA->followsFloor = 1;
-        obj->subA->moveSpeed = obj->move100;
-        obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
-        obj->subB->action = obj->subA->action = BRO_SPIN_FALL;
+        obj->front->followsFloor = 1;
+        obj->front->moveSpeed = obj->walkSpeed;
+        obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
+        obj->back->action = obj->front->action = BRO_SPIN_FALL;
         break;
     case BRO_SPIN_FALL:
     case BRO_SPIN_WHIRL_GLIDE:
@@ -263,50 +263,50 @@ void bros_step_spin_jump(struct Room *obj)
         s32 vy;
         u32 dir;
 
-        if (obj->subA->jumpFrame != -1)
+        if (obj->front->jumpFrame != -1)
             break;
-        if (obj->subA->standingOn != -1 && obj->entries[obj->subA->standingOn]->type == 3)
+        if (obj->front->standingOn != -1 && obj->entries[obj->front->standingOn]->type == 3)
             break;
 
-        obj->subB->dir = obj->subA->dir = obj->savedDir;
+        obj->back->dir = obj->front->dir = obj->savedDir;
 
-        obj->subB->heading = obj->subA->heading = obj->savedDir << 5;
-        bro_update_slowdown(obj->subA);
-        x = obj->subB->posX / 0x100 + gDirVectors[(dir = obj->subB->dir, dir ^= 4) * 2] / 16;
+        obj->back->heading = obj->front->heading = obj->savedDir << 5;
+        bro_update_slowdown(obj->front);
+        x = obj->back->posX / 0x100 + gDirVectors[(dir = obj->back->dir, dir ^= 4) * 2] / 16;
         vy = gDirVectors[dir * 2 + 1];
-        baseY = obj->subB->posY / 0x100;
-        if (obj->subA->u.bro.slowdown)
+        baseY = obj->back->posY / 0x100;
+        if (obj->front->u.bro.slowdown)
             y = baseY + vy / 32;
         else
             y = baseY + vy / 16;
-        obj_jump_to_height(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
-        obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, x, y, 0, obj->underwater ? 0xE : 8);
-        obj->subB->shadowKind = 1;
-        obj->subB->u.bro.canTurn = obj->subA->u.bro.canTurn = 1;
-        obj->subB->speedX = obj->subB->speedY = 0;
-        obj->subA->speedX = obj->subA->speedY = 0;
-        obj->subA->boxHeight = obj->subA->boxHeight - obj->subB->boxHeight + 0x800;
-        obj->subA->tileBoxHeight = obj->subA->tileBoxHeight - obj->subB->tileBoxHeight + 0x800;
-        obj->subA->heading = obj->subA->dir << 5;
-        obj->subA->state = 3;
-        obj->subB->linkIndex = obj->subA->linkIndex;
-        obj->subB->action = obj->subA->action = BRO_SPIN_OFF_UP;
+        obj_jump_to_height(obj->back, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
+        obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, x, y, 0, obj->underwater ? 0xE : 8);
+        obj->back->shadowKind = 1;
+        obj->back->u.bro.canTurn = obj->front->u.bro.canTurn = 1;
+        obj->back->speedX = obj->back->speedY = 0;
+        obj->front->speedX = obj->front->speedY = 0;
+        obj->front->boxHeight = obj->front->boxHeight - obj->back->boxHeight + 0x800;
+        obj->front->tileBoxHeight = obj->front->tileBoxHeight - obj->back->tileBoxHeight + 0x800;
+        obj->front->heading = obj->front->dir << 5;
+        obj->front->state = 3;
+        obj->back->linkIndex = obj->front->linkIndex;
+        obj->back->action = obj->front->action = BRO_SPIN_OFF_UP;
         play_sound(0x2B, -1);
         break;
     }
     case BRO_SPIN_BLOCKED_UP:
-        if (obj->subB->speedZ < 0)
+        if (obj->back->speedZ < 0)
         {
-            obj_end_move(obj->subB);
-            obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
+            obj_end_move(obj->back);
+            obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                     obj->underwater ? 0xE : 8);
-            obj->subB->state = 2;
+            obj->back->state = 2;
         }
     case BRO_SPIN_OFF_UP:
-        if (obj->subB->speedZ < 0)
+        if (obj->back->speedZ < 0)
         {
-            obj->subB->action++;
-            obj->subA->action++;
+            obj->back->action++;
+            obj->front->action++;
         }
     case BRO_SPIN_BLOCKED_DOWN:
     case BRO_SPIN_OFF_DOWN:
@@ -314,85 +314,85 @@ void bros_step_spin_jump(struct Room *obj)
         u8 turn;
         u32 zero;
 
-        if (!obj->orderSwitched && obj_compare_depth(obj->subB, obj->subA))
+        if (!obj->orderSwitched && obj_compare_depth(obj->back, obj->front))
         {
-            obj->subB->posX = obj->subB->prev.posX & ~0xFF;
-            obj->subB->posY = obj->subB->prev.posY & ~0xFF;
-            obj->subB->zOffset += obj->subB->posZ;
-            obj->subB->posZ = obj->subB->prev.posZ;
-            obj->subB->zOffset -= obj->subB->posZ;
-            obj_end_move(obj->subB);
-            obj->subB->linkIndex = obj->subB->u.bro.prevLinkIndex;
+            obj->back->posX = obj->back->prev.posX & ~0xFF;
+            obj->back->posY = obj->back->prev.posY & ~0xFF;
+            obj->back->zOffset += obj->back->posZ;
+            obj->back->posZ = obj->back->prev.posZ;
+            obj->back->zOffset -= obj->back->posZ;
+            obj_end_move(obj->back);
+            obj->back->linkIndex = obj->back->u.bro.prevLinkIndex;
             obj->orderSwitched = 1;
         }
-        if (obj->subB->jumpFrame != -1)
+        if (obj->back->jumpFrame != -1)
             break;
         turn = 0;
-        if (obj->subB->action == BRO_SPIN_OFF_DOWN)
+        if (obj->back->action == BRO_SPIN_OFF_DOWN)
             turn = 1;
-        obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = zero = 0;
-        obj->subB->action = obj->subA->action = zero;
-        obj->subB->u.bro.joined = obj->subA->u.bro.joined = 0;
-        obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
-        obj->subB->state = 3;
-        obj_end_move(obj->subB);
-        obj->subB->heading = obj->subB->dir << 5;
+        obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = zero = 0;
+        obj->back->action = obj->front->action = zero;
+        obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
+        obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+        obj->back->state = 3;
+        obj_end_move(obj->back);
+        obj->back->heading = obj->back->dir << 5;
         obj->inAction = 0;
         if (turn)
             bros_line_up(obj, 0);
         break;
     }
     case BRO_SPIN_TO_PEG:
-        if (obj_move_running(obj->subA))
+        if (obj_move_running(obj->front))
             break;
-        obj->subB->action = obj->subA->action = BRO_SPIN_ON_PEG;
-        obj->count251 = 0x14;
+        obj->back->action = obj->front->action = BRO_SPIN_ON_PEG;
+        obj->flightTime = 0x14;
         obj->spinTimer = 1;
         break;
     case BRO_SPIN_ON_PEG:
         if ((gSys.keys[0].pressed & 0xF0) == 0)
             break;
-        obj->subB->action = obj->subA->action = BRO_SPIN_FROM_PEG;
-        obj->subA->moveSpeed = 0x300 >> obj->underwater;
-        obj->count251 = 0x40;
+        obj->back->action = obj->front->action = BRO_SPIN_FROM_PEG;
+        obj->front->moveSpeed = 0x300 >> obj->underwater;
+        obj->flightTime = 0x40;
         sound_stop_song(0x8E);
         play_sound(0x5D, -1);
         break;
     case BRO_SPIN_TO_WHIRL:
-        if (obj_move_running(obj->subA))
+        if (obj_move_running(obj->front))
             break;
-        obj->subB->action = obj->subA->action = BRO_SPIN_WHIRL_UP;
-        obj->timer26E = 8;
-        obj->speed25A = 0x80;
+        obj->back->action = obj->front->action = BRO_SPIN_WHIRL_UP;
+        obj->timer = 8;
+        obj->whirlSpeed = 0x80;
         break;
     case BRO_SPIN_WHIRL_UP:
-        obj->subA->zOffset += obj->speed25A;
-        if (obj->subA->posZ + obj->subA->zOffset >= obj->spinZ)
+        obj->front->zOffset += obj->whirlSpeed;
+        if (obj->front->posZ + obj->front->zOffset >= obj->spinZ)
         {
-            obj->subB->action = obj->subA->action = BRO_SPIN_WHIRL_GLIDE;
-            obj->subA->followsFloor = 1;
+            obj->back->action = obj->front->action = BRO_SPIN_WHIRL_GLIDE;
+            obj->front->followsFloor = 1;
             obj->entries[obj->spinEntry]->autoPriority = 1;
             obj->entries[obj->spinEntry]->updateLevels = 1;
-            obj->subB->autoPriority = 1;
-            obj->subA->autoPriority = 1;
-            obj_jump_at_speed(obj->subA, 0x11A, 10, -1);
-            obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
+            obj->back->autoPriority = 1;
+            obj->front->autoPriority = 1;
+            obj_jump_at_speed(obj->front, 0x11A, 10, -1);
+            obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
             break;
         }
-        if (obj->speed25A > 0x1FF)
+        if (obj->whirlSpeed > 0x1FF)
             break;
-        if (--obj->timer26E != 0)
+        if (--obj->timer != 0)
             break;
-        switch (obj->speed25A)
+        switch (obj->whirlSpeed)
         {
         case 0x80:
-            obj->speed25A = 0x100;
+            obj->whirlSpeed = 0x100;
             break;
         case 0x100:
-            obj->speed25A = 0x200;
+            obj->whirlSpeed = 0x200;
             break;
         }
-        obj->timer26E = 8;
+        obj->timer = 8;
         break;
     }
 }
@@ -402,30 +402,30 @@ void bros_start_bury(struct Room *obj)
 {
     bros_stop(obj, 1, 1);
     pair_shift_advance(obj, 1);
-    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_UNDERGROUND;
-    obj->subB->action = obj->subA->action = BRO_BURY_SWING;
-    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
-    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
+    obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_UNDERGROUND;
+    obj->back->action = obj->front->action = BRO_BURY_SWING;
+    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
+    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
     /* A's flags */
-    obj->subA->u.bro.underground = 1;
-    obj->subA->airborne = 1;
-    obj->subA->passesHardFloor = 0;
-    obj->subA->passesLedges = 0;
+    obj->front->u.bro.underground = 1;
+    obj->front->airborne = 1;
+    obj->front->passesHardFloor = 0;
+    obj->front->passesLedges = 0;
     /* B's flags */
-    obj->subB->shadowOnGround = 1;
-    obj->subB->airborne = 1;
-    obj->subB->u.bro.onTileCorners = 1;
+    obj->back->shadowOnGround = 1;
+    obj->back->airborne = 1;
+    obj->back->u.bro.onTileCorners = 1;
     /* the pair's flags */
     obj->maySwitch = 0;
     obj->inAction = 1;
     /* B starts its move */
-    obj->subB->state = 4;
-    bro_set_sprite(obj->subB, 0x1025);
-    obj_jump_to_height(obj->subB, 0x10, 0xEE >> obj->underwater, obj->move100);
-    obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->subA->u.bro.slot->savedPos[0] = obj->subA->u.bro.slot->listPos[0];
-    obj->subA->u.bro.slot->listPos[0] = 0;
+    obj->back->state = 4;
+    bro_set_sprite(obj->back, 0x1025);
+    obj_jump_to_height(obj->back, 0x10, 0xEE >> obj->underwater, obj->walkSpeed);
+    obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    obj->front->u.bro.button->savedPos[0] = obj->front->u.bro.button->listPos[0];
+    obj->front->u.bro.button->listPos[0] = 0;
     obj->pairMove = PAIR_MOVE_UNDERGROUND;
     play_sound(0x3C, -1);
-    obj->timer272 = !obj->underwater ? 0xA : 0x14;
+    obj->soundTimer = !obj->underwater ? 0xA : 0x14;
 }

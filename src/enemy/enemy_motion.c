@@ -1793,23 +1793,23 @@ u8 enemy_box_hits_bros(struct Room *room, struct FieldObj *other, u16 boxFmt, u1
     switch (kind)
     {
     case BOX_HIT_A:
-        if ((u8)boxes_overlap_oriented(box, other, room->subA, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, other, room->front, box[4], box[5]))
             return 1;
         return 0;
     case BOX_HIT_B:
-        if ((u8)boxes_overlap_oriented(box, other, room->subB, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, other, room->back, box[4], box[5]))
             return 1;
         return 0;
     case BOX_HIT_EITHER:
-        if ((u8)boxes_overlap_oriented(box, other, room->subA, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, other, room->front, box[4], box[5]))
             return 1;
-        if ((u8)boxes_overlap_oriented(box, other, room->subB, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, other, room->back, box[4], box[5]))
             return 1;
         return 0;
     case BOX_HIT_BOTH:
-        if (!(u8)boxes_overlap_oriented(box, other, room->subA, box[4], box[5]))
+        if (!(u8)boxes_overlap_oriented(box, other, room->front, box[4], box[5]))
             return 0;
-        if ((u8)boxes_overlap_oriented(box, other, room->subB, box[4], box[5]))
+        if ((u8)boxes_overlap_oriented(box, other, room->back, box[4], box[5]))
             return 1;
         return 0;
     }
@@ -2407,7 +2407,7 @@ void enemy_wait(void *room, struct FieldObj *enemy, EnemyFn *handler)
 void enemy_start_rush(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *behavior = &enemy->ai;
-    struct FieldObj *bro = room->subA;
+    struct FieldObj *bro = room->front;
 
     enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
     enemy_start_move(enemy, bro->posX, bro->posY, enemy->moveSpeed, (u8)0);
@@ -4219,7 +4219,7 @@ void sworm_start(void *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 0;
     enemy->allowsActions = 0;
-    enemy->unk210_5 = 1;
+    enemy->stopsBuried = 1;
     enemy->solidToBros = 0;
     enemy->stoppedByBros = 0;
     enemy->touchable = 0;
@@ -5733,7 +5733,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         cand->touchable = 1;
         cand->stoppedByBros = 1;
         cand->u.enemy.behaves = 1;
-        cand->u.enemy.linkMode = 0;
+        cand->u.enemy.afterBattle = 0;
         cand->sprite->flags.bits.hold = 0;
         cand->state = 3;
         obj_load_record(cand->sprite, 3, 0, NULL, 0);

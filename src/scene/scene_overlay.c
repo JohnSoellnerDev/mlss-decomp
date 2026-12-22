@@ -543,7 +543,7 @@ void overlay_update(struct GameOver *obj)
             {
                 obj_pack_attrs(owner);
             }
-            if (!owner->together && owner->unk208_7)
+            if (!owner->together && owner->joinsOnLeave)
             {
                 bros_join(owner, 1);
             }

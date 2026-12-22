@@ -34,7 +34,7 @@
 #include "struct/stack_arg.h"
 #include "field/map_loader.h"
 #include "system/agb_main.h"
-#include "struct/bro_slot.h"
+#include "struct/bro_button.h"
 #include "struct/field_map.h"
 #include "struct/palette_fader.h"
 #include "struct/water_shot.h"
@@ -119,7 +119,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     obj->exit = NULL;
     obj->newRoom = 0;
     obj->entering = 0;
-    obj->subBHeldBack = 0;
+    obj->backWaits = 0;
     obj->enterScript = 0;
     obj->contactKeys = 0;
     obj->savedKeyMask = 0;
@@ -136,7 +136,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     obj->restoresBg0 = 0;
     obj->startsBattle = 0;
     obj->enterMusic = -1;
-    obj->unk2B8_6 = 0;
+    obj->cameSurfing = 0;
     obj->slot = -1;
     obj->menuId = 0x3E;
     obj->opensMap = 0;
@@ -165,32 +165,32 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
     obj->jumpFollowTop = 0x26;
     obj->jumpFollowBottom = 0x6A;
     obj->leader = 0;
-    obj->unk208_3 = 1;
+    obj->joinsOnTouch = 1;
     obj->changingPlaces = 0;
     obj->together = 0;
     obj->catchUp = 0;
     obj->switching = 0;
-    obj->unk208_7 = 0;
+    obj->joinsOnLeave = 0;
     obj->firstLoad = 1;
     obj->changingPlaces = 0;
-    obj->frontBro = 1;
+    obj->drawnInFront = 1;
     obj->fastMoves = 0;
     obj->unk20A_2 = 0;
     obj->flying = 0;
     obj->prevFlying = 0;
     obj->pendingZone = 0;
     obj->leftBro = 0x1F;
-    obj->speed240 = 0x1000;
+    obj->followDistance = 0x1000;
     obj->iconsForce = 0;
     obj->iconsX = 0;
     obj->iconsY = 0;
     obj->resumesPairMove = 0;
     obj->unk20B_5 = 0;
-    obj->unk20B_6 = 0;
+    obj->dashesIn = 0;
     obj->inAction = 0;
-    obj->unk20B_1 = 1;
+    obj->shrinksOtherButton = 1;
     obj->iconSwap = 0;
-    obj->subBApproaches = 0;
+    obj->backApproaches = 0;
     obj->noCombos = 0;
     obj->tornDown = 0;
     obj->unkFA_4 = 1;
@@ -308,8 +308,8 @@ static inline s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
 void scene_obj_state_dispatch(struct Room *obj)
 {
     s32 i;
-    struct BroSlot animA;
-    struct BroSlot animB;
+    struct BroButtonState animA;
+    struct BroButtonState animB;
     u32 areaFlags;
     u32 bit;
     s32 j;
@@ -367,13 +367,13 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->maySwitch = saved->maySwitch;
             obj->playerSteers = saved->playerSteers;
             obj->leader = saved->leader;
-            obj->unk208_3 = saved->unk208_3;
+            obj->joinsOnTouch = saved->unk208_3;
             obj->together = saved->together;
             obj->waterShots = saved->waterShots;
             obj->pairMove = saved->pairMove;
             obj->cameraTarget = saved->cameraTarget;
             obj->switching = saved->switching;
-            obj->unk208_7 = saved->unk208_7;
+            obj->joinsOnLeave = saved->unk208_7;
             set_link_slot_mask(saved->keyMask);
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
@@ -400,25 +400,25 @@ void scene_obj_state_dispatch(struct Room *obj)
             struct SaveBro *bro = &saved->bros[obj->leader];
             struct SaveBro *partner;
 
-            obj->subA = obj->entries[obj->leader];
-            obj->subB = obj->entries[obj->leader ^ 1];
-            obj->subA->defaultRecord = bro->dir;
-            obj->subA->posX = bro->x << 8;
-            obj->subA->posY = bro->y << 8;
-            obj->subA->posZ = bro->z << 8;
-            obj->subA->zOffset = bro->zOffset << 8;
-            obj->subA->solidToBros = 0;
-            SET_TOUCHABLE_IF_APART(obj, obj->subA);
+            obj->front = obj->entries[obj->leader];
+            obj->back = obj->entries[obj->leader ^ 1];
+            obj->front->defaultRecord = bro->dir;
+            obj->front->posX = bro->x << 8;
+            obj->front->posY = bro->y << 8;
+            obj->front->posZ = bro->z << 8;
+            obj->front->zOffset = bro->zOffset << 8;
+            obj->front->solidToBros = 0;
+            SET_TOUCHABLE_IF_APART(obj, obj->front);
             partner = &saved->bros[obj->leader ^ 1];
             if (partner->room == obj->room)
             {
-                obj->subB->defaultRecord = partner->dir;
-                obj->subB->posX = partner->x << 8;
-                obj->subB->posY = partner->y << 8;
-                obj->subB->posZ = partner->z << 8;
-                obj->subB->zOffset = partner->zOffset << 8;
-                obj->subB->solidToBros = 0;
-                SET_TOUCHABLE_IF_APART(obj, obj->subB);
+                obj->back->defaultRecord = partner->dir;
+                obj->back->posX = partner->x << 8;
+                obj->back->posY = partner->y << 8;
+                obj->back->posZ = partner->z << 8;
+                obj->back->zOffset = partner->zOffset << 8;
+                obj->back->solidToBros = 0;
+                SET_TOUCHABLE_IF_APART(obj, obj->back);
                 obj->leftBro = 0x1F;
             }
             else
@@ -432,7 +432,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->leftBroY = partner->y << 8;
                 obj->leftBroZ = partner->z << 8;
                 obj->leftBroZOffset = partner->zOffset << 8;
-                other = obj->subB;
+                other = obj->back;
                 other->visible = 0;
                 other->active = 0;
             }
@@ -441,22 +441,22 @@ void scene_obj_state_dispatch(struct Room *obj)
                 switch (obj->pairMove)
                 {
                 case PAIR_MOVE_WATER:
-                    obj->slots[0].savedPos[0] = 0;
+                    obj->buttons[0].savedPos[0] = 0;
                     break;
                 case PAIR_MOVE_MINI:
                     break;
                 case PAIR_MOVE_UNDERGROUND:
-                    obj->slots[1].savedPos[0] = 0;
+                    obj->buttons[1].savedPos[0] = 0;
                     break;
                 case PAIR_MOVE_BARREL:
-                    obj->slots[0].savedPos[0] = 0;
+                    obj->buttons[0].savedPos[0] = 0;
                     break;
                 }
             }
             if (!obj->together)
-                obj->slots[obj->leader ^ 1].savedPosB[0] = 0;
+                obj->buttons[obj->leader ^ 1].savedPosB[0] = 0;
         }
-        obj->move100 = obj->underwater ? 0x100 : 0x200;
+        obj->walkSpeed = obj->underwater ? 0x100 : 0x200;
         obj->animSpeed = 0x10 >> obj->underwater;
         build_object_table(obj);
         obj->task.state = 1;
@@ -630,16 +630,16 @@ void scene_obj_state_dispatch(struct Room *obj)
             task->vtable = gRoomTriggerTaskClass;
             *slot = task;
         }
-        obj->subA = obj->entries[obj->leader];
-        obj->subB = obj->entries[obj->leader ^ 1];
-        obj->subA->u.bro.partner = obj->subB;
-        obj->subB->u.bro.partner = obj->subA;
-        if (obj->newRoom && (obj->subA->u.bro.slot->actionSet == ACTIONS_HIGH_JUMP ||
-                             obj->subA->u.bro.slot->actionSet == ACTIONS_SPIN_JUMP ||
-                             obj->subA->u.bro.slot->actionSet == ACTIONS_SQUASH_LUIGI ||
-                             obj->subA->u.bro.slot->actionSet == ACTIONS_SQUASH_MARIO ||
-                             obj->subA->u.bro.slot->actionSet == ACTIONS_BURN_LUIGI ||
-                             obj->subA->u.bro.slot->actionSet == ACTIONS_ZAP_MARIO ||
+        obj->front = obj->entries[obj->leader];
+        obj->back = obj->entries[obj->leader ^ 1];
+        obj->front->u.bro.partner = obj->back;
+        obj->back->u.bro.partner = obj->front;
+        if (obj->newRoom && (obj->front->u.bro.button->actionSet == ACTIONS_HIGH_JUMP ||
+                             obj->front->u.bro.button->actionSet == ACTIONS_SPIN_JUMP ||
+                             obj->front->u.bro.button->actionSet == ACTIONS_SQUASH_LUIGI ||
+                             obj->front->u.bro.button->actionSet == ACTIONS_SQUASH_MARIO ||
+                             obj->front->u.bro.button->actionSet == ACTIONS_BURN_LUIGI ||
+                             obj->front->u.bro.button->actionSet == ACTIONS_ZAP_MARIO ||
                              obj->pairMove == PAIR_MOVE_DASH || obj->pairMove == PAIR_MOVE_SYNC))
         {
             obj->pairMove = PAIR_MOVE_NONE;
@@ -656,9 +656,9 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         else if (obj->firstLoad && obj->runsEnterScript)
         {
-            obj->subB->posX = obj->subA->posX;
-            obj->subB->posY = obj->subA->posY;
-            obj->subB->posZ = obj->subA->posZ;
+            obj->back->posX = obj->front->posX;
+            obj->back->posY = obj->front->posY;
+            obj->back->posZ = obj->front->posZ;
             bros_join(obj, 1);
         }
         if ((obj->newRoom || obj->fromSave) && obj->cameraFollows)
@@ -671,8 +671,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             if (obj->newRoom)
             {
-                animA = *obj->entries[0]->u.bro.slot;
-                animB = *obj->entries[1]->u.bro.slot;
+                animA = *obj->entries[0]->u.bro.button;
+                animB = *obj->entries[1]->u.bro.button;
             }
             switch (obj->pairMove)
             {
@@ -692,75 +692,75 @@ void scene_obj_state_dispatch(struct Room *obj)
                 bros_set_pair_move(obj, obj->pairMove, 0);
                 if (animA.actionSet == ACTIONS_BARREL_RIDE)
                 {
-                    bro_set_sprite(obj->subA, 0x1045);
-                    obj->frontBro = 2;
+                    bro_set_sprite(obj->front, 0x1045);
+                    obj->drawnInFront = 2;
                     obj->orderSwitched = 0;
-                    obj->subB->posX = obj->subA->posX;
-                    obj->subB->posY = obj->subA->posY;
-                    obj->subB->posZ = obj->subA->posZ;
-                    obj->subB->zOffset = obj->subA->zOffset + 0x1700;
-                    obj->subB->action = obj->subA->action = BRO_BARREL_RIDE;
-                    obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
-                    obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
-                    obj->subB->hasShadow = 0;
+                    obj->back->posX = obj->front->posX;
+                    obj->back->posY = obj->front->posY;
+                    obj->back->posZ = obj->front->posZ;
+                    obj->back->zOffset = obj->front->zOffset + 0x1700;
+                    obj->back->action = obj->front->action = BRO_BARREL_RIDE;
+                    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
+                    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+                    obj->back->hasShadow = 0;
                 }
                 break;
             case PAIR_MOVE_SURF:
-                obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_SURF;
-                obj->subB->action = obj->subA->action = BRO_SURF;
-                obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
-                obj->subB->airborne = obj->subA->airborne = 1;
-                obj->subB->blockedByOpenTop = obj->subA->blockedByOpenTop = 0;
-                obj->subB->state = obj->subA->state = 1;
+                obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_SURF;
+                obj->back->action = obj->front->action = BRO_SURF;
+                obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+                obj->back->airborne = obj->front->airborne = 1;
+                obj->back->blockedByOpenTop = obj->front->blockedByOpenTop = 0;
+                obj->back->state = obj->front->state = 1;
                 obj->turnSpeed = 0;
-                obj->subB->heading = obj->subA->heading;
-                obj->subB->dir = obj->subA->dir;
-                bro_set_sprite(obj->subB, 0x1038);
-                bro_set_sprite(obj->subA, 0x1050);
-                obj->subA->posZ = obj->subA->zOffset = obj->subB->posZ = obj->subB->zOffset = 0;
-                obj->frontBro = 2;
+                obj->back->heading = obj->front->heading;
+                obj->back->dir = obj->front->dir;
+                bro_set_sprite(obj->back, 0x1038);
+                bro_set_sprite(obj->front, 0x1050);
+                obj->front->posZ = obj->front->zOffset = obj->back->posZ = obj->back->zOffset = 0;
+                obj->drawnInFront = 2;
                 break;
             }
             if (obj->newRoom)
             {
-                *obj->entries[0]->u.bro.slot = animA;
-                *obj->entries[1]->u.bro.slot = animB;
+                *obj->entries[0]->u.bro.button = animA;
+                *obj->entries[1]->u.bro.button = animB;
             }
         }
         else if (obj->resetsAction)
         {
             obj->pairMove = PAIR_MOVE_NONE;
-            obj_reset_jump(obj->subA);
-            if (obj->subA->zOffset > 0)
-                obj->subA->zOffset = 0;
+            obj_reset_jump(obj->front);
+            if (obj->front->zOffset > 0)
+                obj->front->zOffset = 0;
             if (obj->together)
             {
-                obj_reset_jump(obj->subB);
-                if (obj->subB->zOffset > 0)
-                    obj->subB->zOffset = 0;
+                obj_reset_jump(obj->back);
+                if (obj->back->zOffset > 0)
+                    obj->back->zOffset = 0;
             }
             bros_set_pair_move(obj, PAIR_MOVE_NONE, 0);
-            OBJ_CALL(obj->subA, syncFacing, 1);
+            OBJ_CALL(obj->front, syncFacing, 1);
             if (obj->together)
             {
-                obj->subB->posZ = obj->subA->posZ;
-                obj->subB->zOffset = obj->subA->zOffset;
-                if (obj_start_straight_move(obj->subB, 1, 0, obj->subA->posX / 256, obj->subA->posY / 256,
-                                            obj->subA->posZ / 256, obj->move100))
+                obj->back->posZ = obj->front->posZ;
+                obj->back->zOffset = obj->front->zOffset;
+                if (obj_start_straight_move(obj->back, 1, 0, obj->front->posX / 256, obj->front->posY / 256,
+                                            obj->front->posZ / 256, obj->walkSpeed))
                 {
-                    while (unit_distance(obj->subB, obj->subA) > 0x1000 || bro_is_stuck(obj, obj->subB))
+                    while (unit_distance(obj->back, obj->front) > 0x1000 || bro_is_stuck(obj, obj->back))
                     {
-                        obj_step_move(obj->subB, obj->entries);
-                        if (!obj_move_running(obj->subB))
+                        obj_step_move(obj->back, obj->entries);
+                        if (!obj_move_running(obj->back))
                             break;
                     }
-                    obj_end_move(obj->subB);
+                    obj_end_move(obj->back);
                 }
-                obj->subB->prev.posX = obj->subB->posX;
-                obj->subB->prev.posY = obj->subB->posY;
-                obj->subB->prev.posZ = obj->subB->posZ;
-                obj->subB->prev.zOffset = obj->subB->zOffset;
-                OBJ_CALL(obj->subB, syncFacing, 1);
+                obj->back->prev.posX = obj->back->posX;
+                obj->back->prev.posY = obj->back->posY;
+                obj->back->prev.posZ = obj->back->posZ;
+                obj->back->prev.zOffset = obj->back->zOffset;
+                OBJ_CALL(obj->back, syncFacing, 1);
             }
             obj->resetsAction = 0;
         }
@@ -804,7 +804,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         for (j = 0; j < 8; j++)
             obj->shots[j]->map = obj->map;
         if (obj->pairMove == PAIR_MOVE_SURF)
-            obj->subA->cellX = obj->subA->cellY = obj->subB->cellX = obj->subB->cellY = -1;
+            obj->front->cellX = obj->front->cellY = obj->back->cellX = obj->back->cellY = -1;
         if (obj->startsBattle)
         {
             music_resume(0, -1, 0x10);
@@ -834,18 +834,18 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->firstLoad = 0;
         obj->runsEnterScript = 0;
         obj->fadedOut = 0;
-        obj->slots[0].button = !ROOM_LUIGI_LEADS(obj) ? 1 : 2;
-        obj->slots[0].switchButton = !ROOM_LUIGI_LEADS(obj) ? 0x100 : 0x200;
-        bro_load_button_icon(obj, obj->subA);
-        if (obj->subA->u.bro.slot->prevBlocked)
+        obj->buttons[0].key = !ROOM_LUIGI_LEADS(obj) ? 1 : 2;
+        obj->buttons[0].switchKey = !ROOM_LUIGI_LEADS(obj) ? 0x100 : 0x200;
+        bro_load_button_icon(obj, obj->front);
+        if (obj->front->u.bro.button->prevBlocked)
             dma_copy_or_queue(obj->gfx->tiles[4]->dst + 0x1100,
-                              (void *)(obj->subA->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
-        obj->slots[1].button = !ROOM_LUIGI_LEADS(obj) ? 2 : 1;
-        obj->slots[1].switchButton = !ROOM_LUIGI_LEADS(obj) ? 0x200 : 0x100;
-        bro_load_button_icon(obj, obj->subB);
-        if (obj->subB->u.bro.slot->prevBlocked)
+                              (void *)(obj->front->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
+        obj->buttons[1].key = !ROOM_LUIGI_LEADS(obj) ? 2 : 1;
+        obj->buttons[1].switchKey = !ROOM_LUIGI_LEADS(obj) ? 0x200 : 0x100;
+        bro_load_button_icon(obj, obj->back);
+        if (obj->back->u.bro.button->prevBlocked)
             dma_copy_or_queue(obj->gfx->tiles[4]->dst + 0x1100,
-                              (void *)(obj->subB->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
+                              (void *)(obj->back->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
         obj->task.state = 15;
         if (obj->phase != ROOM_BROS_JOIN)
             obj->phase = ROOM_IDLE;
@@ -883,14 +883,15 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             s32 top;
 
-            if (obj->subA->linkIndex != -1)
-                top = obj->entries[obj->subA->linkIndex]->posZ + obj->entries[obj->subA->linkIndex]->zOffset;
+            if (obj->front->linkIndex != -1)
+                top =
+                    obj->entries[obj->front->linkIndex]->posZ + obj->entries[obj->front->linkIndex]->zOffset;
             else
-                top = obj->subA->posZ;
-            sprites_obj_set_move_target(obj, 1, 0, obj->subA->posX / 256 - 0x78,
-                                        (obj->subA->posY - top) / 256 - (obj->subA->jumpFrame != -1
-                                                                             ? obj->followBottom
-                                                                             : obj->jumpFollowBottom),
+                top = obj->front->posZ;
+            sprites_obj_set_move_target(obj, 1, 0, obj->front->posX / 256 - 0x78,
+                                        (obj->front->posY - top) / 256 - (obj->front->jumpFrame != -1
+                                                                              ? obj->followBottom
+                                                                              : obj->jumpFollowBottom),
                                         0xC00);
             obj->battleScrolling = 1;
         }

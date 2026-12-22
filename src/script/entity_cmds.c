@@ -690,8 +690,8 @@ s8 cmd_test_and_store(struct ScriptTask *owner, struct ScriptThread *thread, u32
         passed = HIT_TILE(entity) ? args[0] & 1 : (args[0] ^ 1) & 1;
         break;
     case 4:
-        passed = (SCRIPT_ROOM(owner)->subA->u.bro.contactIndex == entity->index ||
-                  SCRIPT_ROOM(owner)->subB->u.bro.contactIndex == entity->index)
+        passed = (SCRIPT_ROOM(owner)->front->u.bro.contactIndex == entity->index ||
+                  SCRIPT_ROOM(owner)->back->u.bro.contactIndex == entity->index)
                      ? args[0] & 1
                      : (args[0] ^ 1) & 1;
         break;

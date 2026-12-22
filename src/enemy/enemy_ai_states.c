@@ -205,7 +205,7 @@ void tanoomba_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
                     handler[0] = tanoomba_notice;
                     return;
                 }
-                if (bro != room->subB && room->subB->posZ == enemy->posZ)
+                if (bro != room->back && room->back->posZ == enemy->posZ)
                 {
                     handler[0] = tanoomba_notice;
                     return;
@@ -330,12 +330,12 @@ void tanoomba_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         bro = *(room->entries + activeIdx);
         if (bro->posZ != enemy->posZ)
         {
-            if (bro != room->subB && room->subB->posZ != enemy->posZ)
+            if (bro != room->back && room->back->posZ != enemy->posZ)
             {
                 *handler = tanoomba_start_return;
                 return;
             }
-            bro = room->subB;
+            bro = room->back;
         }
         if (ai->bit4)
         {
@@ -468,7 +468,7 @@ void bob_omb_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
                     *handler = bob_omb_notice;
                     return;
                 }
-                if (bro != room->subB && room->subB->posZ == enemy->posZ)
+                if (bro != room->back && room->back->posZ == enemy->posZ)
                 {
                     *handler = bob_omb_notice;
                     return;
@@ -982,7 +982,7 @@ void troopea_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 void troopea_start_dash(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
-    struct FieldObj *bro = room->subA;
+    struct FieldObj *bro = room->front;
     u16 speed;
 
     enemy->ai.homeX = enemy->posX;
@@ -1592,13 +1592,13 @@ void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     target = enemy_target_bro(room);
     mirrorX = target->posX + (target->posX - enemy->posX);
     mirrorY = target->posY + (target->posY - enemy->posY);
-    if (room->subA->action == BRO_BARREL_RIDE)
+    if (room->front->action == BRO_BARREL_RIDE)
     {
-        zTarget = room->subB->posZ + room->subB->zOffset + 0x3600;
+        zTarget = room->back->posZ + room->back->zOffset + 0x3600;
     }
     else
     {
-        zTarget = room->subA->posZ + 0x1800;
+        zTarget = room->front->posZ + 0x1800;
     }
     speed = *(rec->chaseSpeed + aiState->index);
     dx = mirrorX - enemy->posX;
@@ -3342,7 +3342,7 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 
     idx = find_active_entry(room, &idx) ? idx : room->playerSteers;
     bro = *(room->entries + idx);
-    if (room->subA->action == BRO_SWIM && room->subB->action == BRO_SWIM)
+    if (room->front->action == BRO_SWIM && room->back->action == BRO_SWIM)
     {
         if (TILE_QUERY_CONST(enemy->map, bro->posX + bro->speedX * 0x39, bro->posY + bro->speedY * 0x39,
                              &landZ, &tileB, &tileC, (u8)0, (u8)1)
@@ -3853,14 +3853,14 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     else
     {
         /* target height and speed depend on whether a brother is in state 4 */
-        if (room->subA->action != BRO_SWIM && room->subB->action != BRO_SWIM)
+        if (room->front->action != BRO_SWIM && room->back->action != BRO_SWIM)
         {
-            targetZ = room->subA->posZ + room->subA->zOffset + 0x2900;
+            targetZ = room->front->posZ + room->front->zOffset + 0x2900;
             speed = *(rec->returnSpeed + ai->index);
         }
         else
         {
-            targetZ = room->subA->posZ + room->subA->zOffset;
+            targetZ = room->front->posZ + room->front->zOffset;
             speed = *(rec->swingSpeed + ai->index);
         }
         /* the radius rates follow the speed and keep their sign */

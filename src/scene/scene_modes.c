@@ -496,9 +496,9 @@ void obj_start_battle(struct Room *obj)
     for (i = 0; i < 2; i++)
     {
         if (i == 0)
-            part = obj->subA;
+            part = obj->front;
         else
-            part = obj->subB;
+            part = obj->back;
         if (!part->spriteSave.valid)
             continue;
         part->spriteKind = part->u.bro.savedSpriteKind;
@@ -583,7 +583,7 @@ void draw_entity_sprite(struct Room *obj)
     }
     for (i = 0; i < 8; i++)
     {
-        if (obj->subB->action == gSpriteKeyTable[i])
+        if (obj->back->action == gSpriteKeyTable[i])
         {
             bros_set_pair_move(obj, PAIR_MOVE_NONE, 0);
             break;
@@ -591,7 +591,7 @@ void draw_entity_sprite(struct Room *obj)
     }
     obj_reinit(obj, obj->exit->room, obj->exit->walkIn, obj->exit->dir, posX, posY,
                obj->exit->toUpperFloor == 0 ? -1 : -2,
-               obj->subA->zOffset > 0x1E00 ? 0x1E00 : obj->subA->zOffset, 0, -3, (u8)1);
+               obj->front->zOffset > 0x1E00 ? 0x1E00 : obj->front->zOffset, 0, -3, (u8)1);
     obj->exit = NULL;
 }
 
@@ -616,11 +616,11 @@ ByteArg f;
     {
         obj->leftBro = obj->leader ^ 1;
         obj->leftBroRoom = obj->room;
-        obj->leftBroDir = obj->subB->dir;
-        obj->leftBroX = obj->subB->posX;
-        obj->leftBroY = obj->subB->posY;
-        obj->leftBroZ = obj->subB->posZ;
-        obj->leftBroZOffset = obj->subB->zOffset;
+        obj->leftBroDir = obj->back->dir;
+        obj->leftBroX = obj->back->posX;
+        obj->leftBroY = obj->back->posY;
+        obj->leftBroZ = obj->back->posZ;
+        obj->leftBroZOffset = obj->back->zOffset;
     }
     obj_destroy_children(obj);
     for (i = 0; i < 8; i++)
@@ -676,7 +676,7 @@ ByteArg f;
         obj->callbacksPending = 0;
     }
     obj->newRoom = 1;
-    obj->unk2B8_6 = 0;
+    obj->cameSurfing = 0;
     obj->room = id;
     obj->runsEnterScript = 1;
     obj->fromSave = 0;
@@ -742,8 +742,8 @@ struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA
 // entities share a palette when the object's pal flags are set.
 void update_entity_render(struct Room *obj)
 {
-    struct FieldObj *partner = obj->subB;
-    struct FieldObj *entity = obj->subA;
+    struct FieldObj *partner = obj->back;
+    struct FieldObj *entity = obj->front;
     s32 x;
     s32 y;
 
@@ -1160,7 +1160,7 @@ void apply_key_filter(struct Room *obj, u16 keepMask)
     blockMask = (~keepMask) & 0x3FF;
     oldEnableBlocked = gSys.keyMask & blockMask;
     gSys.keyMask = (~keepMask) & 0x3FF;
-    if (!obj->unkF8_5)
+    if (!obj->keysFiltered)
     {
         gSys.keys[1].held |= keepMask;
         poll_keys();
@@ -1175,7 +1175,7 @@ void apply_key_filter(struct Room *obj, u16 keepMask)
         gSys.keys[1].released = gSys.keys[0].released & blockMask;
         gSys.keys[1].fired = gSys.keys[0].fired & blockMask;
     }
-    obj->unkF8_5 = 1;
+    obj->keysFiltered = 1;
 }
 
 /* Frees the given slot if there is one (slot != -1), then finds or allocates the object slots for bank and

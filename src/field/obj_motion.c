@@ -52,7 +52,7 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->pivotEntry = -1;
     obj->state = 3;
     obj->depthLayer = 0xE;
-    obj->unk216_1 = 1;
+    obj->hasTileMap = 1;
     obj->dirMode = 0;
     obj->cellX = -1;
     obj->cellY = -1;
@@ -262,19 +262,19 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
     obj->spriteTable = table;
     if (obj->spriteSave.valid)
     {
-        sub = create_obj_de4(0, obj->spriteKind, obj->unk216_1 != 0, -1, -1, -1, obj->spriteExtra);
+        sub = create_obj_de4(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
         obj->entrySprite = find_entry_code((u32)table, obj->spriteKind);
     }
     else if (obj->spriteKindIndex != 0xFF)
     {
         obj->spriteKind = ids[obj->spriteKindIndex];
         obj->spriteExtra = extras[obj->spriteExtraIndex];
-        sub = create_obj_de4(0, obj->spriteKind, obj->unk216_1 != 0, -1, -1, -1, obj->spriteExtra);
+        sub = create_obj_de4(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
         obj->entrySprite = find_entry_code((u32)table, obj->spriteKind);
     }
     else
     {
-        sub = create_obj_de4(0, 0x8006, obj->unk216_1 != 0, -1, -1, -1, -1);
+        sub = create_obj_de4(0, 0x8006, obj->hasTileMap != 0, -1, -1, -1, -1);
         obj->spriteKind = 0x8006;
         obj->spriteExtra = (((sub->banks.byte >> 4) + 1) << 12) | sub->paletteId;
     }
@@ -359,7 +359,7 @@ void obj_load_sprite(struct FieldObj *obj)
         isDefault = 1;
     }
     obj->defaultSprite = isDefault;
-    setup_obj_10bc(obj->sprite, 0, obj->spriteKind, obj->unk216_1 != 0, -1, -1, -1, obj->spriteExtra);
+    setup_obj_10bc(obj->sprite, 0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
 }
 
 /* Starts animation `record` of the sprite, or the one for the object's direction if it is -1. mode 0: the
@@ -635,7 +635,7 @@ void obj_update_priority(struct FieldObj *obj)
 
     w = obj->tileBoxWidth >> 8;
     d = obj->tileBoxDepth >> 8;
-    if (obj->unk210_7)
+    if (obj->usesFinalPriority)
     {
         px = obj->posX / 0x100;
         py = obj->posY / 0x100;
@@ -987,7 +987,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     for (; remain != 0; remain--, list++)
     {
         other = *list;
-        if (((((obj->index != other->index) && ((flag == 0) || other->unk210_5)) && other->active) &&
+        if (((((obj->index != other->index) && ((flag == 0) || other->stopsBuried)) && other->active) &&
              ((!other->disabled) || (other->index == obj->prev.standingOn))) &&
             (other->prev.standingOn != obj->index))
         {
@@ -1349,7 +1349,7 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                 tgtFront = obj->prev.posY - (obj->tileBoxDepth - 0x100);
                 tgtBack = obj->prev.posY + 0x100;
                 z = obj->prev.posZ;
-                climb = FIELD_OBJ_BYTE(obj, 0x20D) & 0x20;
+                climb = obj->airborne << 5;
                 h = obj->tileBoxHeight;
                 tgtTop = z + obj->prev.zOffset + h;
                 curLeft = obj->posX - halfW;

@@ -225,7 +225,7 @@ s8 cmd_bros_formation(struct ScriptTask *owner, struct ScriptThread *thread, u32
     {
         struct Room *target = SCRIPT_ROOM(owner);
         u32 bit = cmds[0] - 5;
-        target->unk208_3 = bit;
+        target->joinsOnTouch = bit;
         break;
     }
     case 7:
@@ -278,8 +278,8 @@ s8 cmd_branch_if_bros(struct ScriptTask *owner, struct ScriptThread *thread, u32
         }
         break;
     case 5:
-        if (SCRIPT_ROOM(owner)->subA->u.bro.slot->actionSet == ACTIONS_BARREL ||
-            SCRIPT_ROOM(owner)->subB->u.bro.slot->actionSet == ACTIONS_BARREL)
+        if (SCRIPT_ROOM(owner)->front->u.bro.button->actionSet == ACTIONS_BARREL ||
+            SCRIPT_ROOM(owner)->back->u.bro.button->actionSet == ACTIONS_BARREL)
         {
             thread->pc = *cmds;
         }
@@ -292,7 +292,7 @@ s8 cmd_branch_if_bros(struct ScriptTask *owner, struct ScriptThread *thread, u32
         SCRIPT_ROOM(owner)->fromSave = 0;
         break;
     case 7:
-        if (SCRIPT_ROOM(owner)->unk2B8_6)
+        if (SCRIPT_ROOM(owner)->cameSurfing)
         {
             thread->pc = *cmds;
         }
@@ -433,7 +433,7 @@ s8 cmd_set_var_room_value(struct ScriptTask *owner, struct ScriptThread *thread,
         break;
     case 4:
         set_var(gFieldScript->vars, thread->vars, gSaveData->roomFlags, NULL, cmd[0],
-                SCRIPT_ROOM(owner)->timer26E);
+                SCRIPT_ROOM(owner)->timer);
         break;
     }
     return 1;
@@ -463,15 +463,15 @@ s8 cmd_set_var_entity_property(struct ScriptTask *owner, struct ScriptThread *th
         break;
     case ENTITY_PROP_TOUCHED_BY:
     {
-        struct FieldObj *subA = SCRIPT_ROOM(owner)->subA;
-        struct FieldObj *subB = SCRIPT_ROOM(owner)->subB;
-        if (subA->u.bro.contactIndex == cmd->entity)
+        struct FieldObj *front = SCRIPT_ROOM(owner)->front;
+        struct FieldObj *back = SCRIPT_ROOM(owner)->back;
+        if (front->u.bro.contactIndex == cmd->entity)
         {
-            value = subA->index;
+            value = front->index;
         }
-        else if (subB->u.bro.contactIndex == cmd->entity)
+        else if (back->u.bro.contactIndex == cmd->entity)
         {
-            value = subB->index;
+            value = back->index;
         }
         else
         {
@@ -979,7 +979,7 @@ void field_script_update_waits(struct FieldScript *script)
             watch = next;
             obj = watch->obj;
             if (obj == NULL || obj->type != FIELD_OBJ_ENEMY ||
-                (obj->u.enemy.behaves && obj->u.enemy.linkMode == 0))
+                (obj->u.enemy.behaves && obj->u.enemy.afterBattle == 0))
             {
                 if (watch->delay != 0)
                 {
@@ -1769,7 +1769,7 @@ s8 cmd_fade_screen(struct ScriptTask *owner, void *unused, u32 *args)
     case 5:
         mode = 1;
     case 4:
-        entity_camera_offset(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->subA->index, &x, &y);
+        entity_camera_offset(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->front->index, &x, &y);
         object_setup_wipe(SCRIPT_ROOM(owner), mode + 6, *args, x, y - 16);
         return 1;
     default:

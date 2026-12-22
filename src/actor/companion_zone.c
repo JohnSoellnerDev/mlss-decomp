@@ -49,7 +49,7 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         obj_halt(obj, 1);
         return;
     case 2:
-        target = owner->subA;
+        target = owner->front;
         break;
     case 0:
         target = owner->entries[0];
@@ -554,7 +554,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 
     ai = &obj->ai;
     wander = &obj->u.enemy.body->ai.params.wander;
-    target = owner->subA;
+    target = owner->front;
     switch (obj->ai.timer)
     {
     case 2:
@@ -619,8 +619,8 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             obj->ai.waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
             slot[0] = enemy_wait;
             slot[3] = obj_after_run;
-            obj->u.enemy.body->moveDestX = owner->subA->posX;
-            obj->u.enemy.body->moveDestY = owner->subA->posY;
+            obj->u.enemy.body->moveDestX = owner->front->posX;
+            obj->u.enemy.body->moveDestY = owner->front->posY;
             obj->ai.timer++;
         }
         break;
@@ -1117,7 +1117,7 @@ void zone_target_check(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     {
         obj_halt(obj, 1);
     }
-    else if ((u8)obj_target_in_reach(obj, parent->subA) == 0)
+    else if ((u8)obj_target_in_reach(obj, parent->front) == 0)
     {
         obj->ai.waitTimer = obj->ai.index;
         slot[0] = zone_timer_step;

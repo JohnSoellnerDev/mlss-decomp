@@ -288,11 +288,11 @@ void room_run_triggers(struct Task *task)
 {
     struct Room *obj;
     struct FieldObj **entries;
-    struct FieldObj *subA;
-    struct FieldObj *subB;
+    struct FieldObj *front;
+    struct FieldObj *back;
     u32 stopped;
     struct FieldObj *sub;
-    struct BroSlot *slot;
+    struct BroButtonState *slot;
     struct RoomZone *zone;
     u32 saved;
     s32 i;
@@ -320,40 +320,40 @@ void room_run_triggers(struct Task *task)
             }
             obj->fadeMode = 0;
         }
-        obj->unkF8_5 = 0;
+        obj->keysFiltered = 0;
         entries = obj->entries;
-        subA = obj->subA;
-        subB = obj->subB;
+        front = obj->front;
+        back = obj->back;
         stopped = 0;
         if (obj->fastMoves)
         {
             stopped = obj->pendingZone != 0;
-            if (subA->u.bro.slot->actionSet <= ACTIONS_LOOK)
+            if (front->u.bro.button->actionSet <= ACTIONS_LOOK)
             {
                 obj->fastMoves = 0;
-                obj->subA->u.bro.busy = 0;
-                if (obj->subB != NULL)
-                    obj->subB->u.bro.busy = 0;
+                obj->front->u.bro.busy = 0;
+                if (obj->back != NULL)
+                    obj->back->u.bro.busy = 0;
             }
             if (obj->pendingZone != 0 && !obj->fastMoves)
             {
                 field_script_start_event(obj->script, zone_script(obj->zones[obj->pendingZone != 1]),
-                                         subA->index, subA->u.bro.pose);
+                                         front->index, front->u.bro.pose);
                 obj->pendingZone = 0;
             }
         }
-        if ((ROOM_BYTE(obj, 0x208) & 2) && !stopped && !obj->changingPlaces && !subA->moveMode &&
-            !subB->moveMode)
+        if ((ROOM_BYTE(obj, 0x208) & 2) && !stopped && !obj->changingPlaces && !front->moveMode &&
+            !back->moveMode)
         {
             struct RoomZone **zones;
 
             for (i = 0, zones = obj->zones; i < 2; i++)
             {
                 if (i == 0)
-                    sub = obj->subA;
+                    sub = obj->front;
                 else
-                    sub = obj->subB;
-                slot = sub->u.bro.slot;
+                    sub = obj->back;
+                slot = sub->u.bro.button;
                 if (obj->flying)
                 {
                     saved = sub->zOffset;
@@ -372,7 +372,7 @@ void room_run_triggers(struct Task *task)
                         (hi == 1 || sub->u.bro.pose != sub->u.bro.prevPose ||
                          (obj->zones[0] != zone && obj->zones[1] != zone)))
                     {
-                        if (!obj->entering && !obj->subBApproaches &&
+                        if (!obj->entering && !obj->backApproaches &&
                             (hi == 1 || !(obj->flying || obj->prevFlying)))
                         {
                             hi = ZONE_ENDS_ACTION(zone);
@@ -402,10 +402,10 @@ void room_run_triggers(struct Task *task)
         if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER)
         {
             {
-                struct BroSlot *slot;
+                struct BroButtonState *slot;
 
-                unit = subA;
-                slot = unit->u.bro.slot;
+                unit = front;
+                slot = unit->u.bro.button;
                 i = 0;
                 while (1)
                 {
@@ -415,7 +415,7 @@ void room_run_triggers(struct Task *task)
                         switch (ent->type)
                         {
                         case 0:
-                            if (obj->unk208_3)
+                            if (obj->joinsOnTouch)
                                 break;
                         case 1:
                             if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsChars &&
@@ -530,10 +530,10 @@ void room_run_triggers(struct Task *task)
                             if (!(f & 0x10))
                                 flag = -(unit->index ^ ((f << 29) >> 31)) >> 31;
                             obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
-                            obj->subA->speedX = obj->subA->speedY = 0;
-                            if (obj->subB != NULL)
+                            obj->front->speedX = obj->front->speedY = 0;
+                            if (obj->back != NULL)
                             {
-                                obj->subB->speedX = obj->subB->speedY = 0;
+                                obj->back->speedX = obj->back->speedY = 0;
                             }
                             unit->u.bro.contactIndex = -1;
                             return;
@@ -563,8 +563,8 @@ void room_run_triggers(struct Task *task)
                         break;
                     if (i == 1)
                     {
-                        unit = obj->subB;
-                        slot = unit->u.bro.slot;
+                        unit = obj->back;
+                        slot = unit->u.bro.button;
                     }
                 }
             }
@@ -615,7 +615,7 @@ void room_draw_sprites(struct Task *task)
         for (i = 0; i < parts; i++)
         {
             flip = 0;
-            if (i == 1 && obj->unk20B_1 && !obj->together && !obj->changingPlaces)
+            if (i == 1 && obj->shrinksOtherButton && !obj->together && !obj->changingPlaces)
                 flip = 1;
             oam = room_draw_button(task, oam, idx, flip);
             idx ^= 1;
@@ -629,8 +629,8 @@ void room_draw_sprites(struct Task *task)
     }
     obj_list_pass_0a8c();
     carrier = NULL;
-    rideA = obj->subA;
-    rideB = obj->subB;
+    rideA = obj->front;
+    rideB = obj->back;
     if (rideA->spriteKind == 0x1025 || rideA->spriteKind == 0x1029)
         carrier = rideA;
     else if (rideA->spriteKind == 0x103F)
@@ -726,20 +726,20 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 part_index, u32 flip)
         x = obj->iconsX + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3];
         y = obj->iconsY + gOamPartRingOffsetTable[side * 24 + ((u32)(anim << 27) >> 28) * 3 + 1];
     }
-    if (part->u.bro.slot->blocked)
+    if (part->u.bro.button->blocked)
     {
         oam[0] = (y + 11) & 0xFF;
         oam[1] = ((x + 9) & 0x1FF) | 0x4000;
         oam[2] = (((s32)part_index << 5) + 0x7E) | 0xE000;
         oam += 4;
     }
-    pos_x = gOamPartOffsetTable[part->u.bro.slot->action * 2] + x;
-    pos_y = gOamPartOffsetTable[part->u.bro.slot->action * 2 + 1] + y;
+    pos_x = gOamPartOffsetTable[part->u.bro.button->action * 2] + x;
+    pos_y = gOamPartOffsetTable[part->u.bro.button->action * 2 + 1] + y;
     flipBit = flip ? 0x100 : 0;
-    oam[0] = flipBit | gOamPartAttrTable[part->u.bro.slot->action * 2] | (pos_y & 0xFF);
-    oam[1] = gOamPartAttrTable[part->u.bro.slot->action * 2 + 1] | (pos_x & 0x1FF);
+    oam[0] = flipBit | gOamPartAttrTable[part->u.bro.button->action * 2] | (pos_y & 0xFF);
+    oam[1] = gOamPartAttrTable[part->u.bro.button->action * 2 + 1] | (pos_x & 0x1FF);
     tile = (part_index << 5) + 0x6E;
-    if (part->u.bro.slot->action == BUTTON_LOOK && (gSys.frameCount1C & 8))
+    if (part->u.bro.button->action == BUTTON_LOOK && (gSys.frameCount1C & 8))
         tile_attr = (tile + 0x10) | 0xE000;
     else
         tile_attr = tile | 0xE000;

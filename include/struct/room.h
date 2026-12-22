@@ -6,7 +6,7 @@
 #include "struct/hit_entry.h"
 #include "struct/shape_task.h"
 #include "struct/battle_params.h"
-#include "struct/bro_slot.h"
+#include "struct/bro_button.h"
 #include "struct/sys.h"
 #include "struct/task.h"
 #include "struct/unpack_job.h"
@@ -104,7 +104,7 @@ enum RoomPhase
     ROOM_FILL_WATER, /* wait until the bro is full of water */
     ROOM_LEAVE_6,
     ROOM_CHANGE_ROOM,
-    ROOM_CHANGE_ROOM_8, /* the same after pair actions 0xA1-0xB2 */
+    ROOM_CHANGE_ROOM_SURFING, /* the same through a whirlpool */
     ROOM_UNLOAD,
     ROOM_BATTLE,
     ROOM_MENU,
@@ -143,15 +143,15 @@ struct RoomBackup
     u8 maySwitch : 1;
     u8 playerSteers : 1;
     u8 leader : 1;
-    u8 unk208_3 : 1;
+    u8 joinsOnTouch : 1;
     u8 together : 1;
     u8 switching : 1;
-    u8 unk208_7 : 1;
+    u8 joinsOnLeave : 1;
     u8 vars[0x570];
 };
 
 /* The room object: the field's manager for the current room. It holds the room's field objects
- * (entries[0] and entries[1] are the two bros, also kept in subA and subB), the room's data
+ * (entries[0] and entries[1] are the two bros, also kept in front and back), the room's data
  * tables, the hit list, the pair's shared state, the scroll and camera, and the room's tasks. */
 struct Room
 {
@@ -169,7 +169,7 @@ struct Room
     u8 *blockTable; /* count, first block id (u16), offset back to its 8-byte entries (u16) */
     struct RoomExit *exits; /* the ways out of the room */
     struct RoomExit *exit; /* the one the bros take */
-    struct RoomZone *zones[2]; /* the zone each bro (subA, subB) stands in */
+    struct RoomZone *zones[2]; /* the zone each bro (front, back) stands in */
     u32 dirtyMask;
     u16 unkF4;
     u16 unkF6;
@@ -179,7 +179,7 @@ struct Room
     u8 unkF8_2 : 1;
     u8 unkF8_3 : 1;
     u8 firstLoad : 1; /* not left since it was made */
-    u8 unkF8_5 : 1;
+    u8 keysFiltered : 1; /* apply_key_filter has run in this frame */
     u8 cameraFollows : 1; /* the camera follows entries[cameraTarget] */
     u8 savedCameraFollows : 1;
     /* 0xF9 */
@@ -205,7 +205,7 @@ struct Room
     u16 restoresColour9 : 1;
     u16 unkFD_4 : 4;
     u16 savedColour9; /* colour 9 of BG palette 15 while a fade uses it */
-    s16 move100;
+    s16 walkSpeed; /* of the bros, 8.8 */
     struct WipeCircle circleWipe; /* the fade modes 6 and 7 (object_setup_wipe) */
     s8 messageDelay; /* frames until the message window opens */
     u8 entryCount;
@@ -262,23 +262,23 @@ struct Room
     u8 filler1F9;
     u16 timer1FA;
     struct RingWipe *ringWipe; /* fade modes 3-5 */
-    struct FieldObj *subA;
-    struct FieldObj *subB;
+    struct FieldObj *front; /* the bro who leads */
+    struct FieldObj *back; /* the one who follows */
     /* 0x208 */
     u8 maySwitch : 1; /* Start switches the leading bro */
     u32 playerSteers : 1; /* 0: a script has the bros; enemies take it for the index of a bro to go for */
-    u32 leader : 1; /* index of the bro that walks in front (subA) */
-    u8 unk208_3 : 1;
+    u32 leader : 1; /* index of the bro that walks in front (front) */
+    u8 joinsOnTouch : 1; /* bros who are apart walk together again when they touch; 0: a script runs then */
     u16 together : 1; /* the two walk together; 0: only the leader moves */
     u8 catchUp : 1; /* the second bro is still above the first one and walks on */
     u16 switching : 1; /* apart only while the leader is switched */
-    u16 unk208_7 : 1;
+    u16 joinsOnLeave : 1; /* they are only apart for a passage: together again in the next room */
     /* 0x209 */
     u8 changingPlaces : 1; /* the bros run to each other's place (bros_change_places) */
     u8 iconSwap : 4; /* frame of the A and B icons changing places */
-    u8 subBApproaches : 1; /* the second bro moves up to the first one for an action of both */
+    u8 backApproaches : 1; /* the second bro moves up to the first one for an action of both */
     u8 noCombos : 1; /* actions of both bros are off here */
-    u16 frontBro : 2; /* on the same height of the screen 1: subA, 2: subB is drawn in front */
+    u16 drawnInFront : 2; /* on the same height of the screen 1: front, 2: back is drawn in front */
     /* 0x20A */
     u8 fastMoves : 1; /* the actions run at double speed */
     u8 unk20A_2 : 1;
@@ -287,16 +287,16 @@ struct Room
     u16 prevFlying : 1;
     u8 pendingZone : 2; /* 1, 2: the script of the zone the bro stands in runs once the action is over */
     u16 iconsForce : 2; /* the action icons: 1 stay on the screen, 2 stay away */
-    u16 unk20B_1 : 1;
-    u8 subBAhead : 1; /* the queue is walked from subB to subA */
+    u16 shrinksOtherButton : 1; /* apart: the icon of the bro behind is small */
+    u8 backLeads : 1; /* the queue is walked from back to front */
     u8 forceQueue : 1; /* queue a point although the bro has not moved */
     u8 resumesPairMove : 1; /* the bros met again and go back to their pairMove */
     u8 unk20B_5 : 1;
-    u8 unk20B_6 : 1;
+    u8 dashesIn : 1; /* they come into the room dashing */
     u8 inAction : 1; /* the bros are in the middle of an action */
-    struct BroSlot slots[2];
+    struct BroButtonState buttons[2];
     struct Vec2 *queue; /* motion queue, filled by bros_extend_trail */
-    s16 speed240;
+    s16 followDistance; /* between the bros, 8.8 */
     s16 iconsX; /* place of the action icons */
     s16 iconsY; /* 0, or up to 0x38 above the screen */
     /* 0x246 */
@@ -305,17 +305,17 @@ struct Room
     u8 pairMove : 3; /* enum PairMove */
     u8 savedDir : 3;
     u8 filler247;
-    s16 pixX;
-    s16 pixY;
-    s16 relX;
-    s16 relY;
-    s8 step250;
-    u8 count251;
+    s16 returnX; /* where the bro behind jumps back to, in pixels */
+    s16 returnY;
+    s16 mountX; /* from the barrel to there */
+    s16 mountY;
+    s8 curveStep; /* of the one below, who goes down like a spring */
+    u8 flightTime; /* frames left of the spin jump */
     u8 spinTimer; /* frames until the spinning bros turn on */
     u8 filler253;
     s32 spinZ; /* height the spinning bros stay at */
     u16 spinPad; /* d-pad bits they fly by */
-    s16 speed25A;
+    s16 whirlSpeed; /* of rising in a whirlwind */
     u8 spinEntry; /* entry they spin on */
     u8 filler25D[0x260 - 0x25D];
     u8 turnFrom; /* the turn while they roll: heading at its start, */
@@ -325,7 +325,7 @@ struct Room
     s16 turnSpeed; /* and how much more each frame */
     /* 0x26A */
     u16 unk26A_0 : 1;
-    u16 unk26A_1 : 1;
+    u16 leavesByWhirlpool : 1; /* it leads into another room */
     u16 braking : 1; /* the pad points against the way they roll */
     u16 lowJump : 1; /* they jumped while braking */
     u16 unk26A_4 : 2;
@@ -334,9 +334,9 @@ struct Room
     u16 waterShots : 3; /* how often the bro who drank can still spit */
     u8 pushFrames; /* frames the bros have been held up while the player steers */
     u8 filler26D;
-    s16 timer26E;
-    s16 count270;
-    u16 timer272;
+    s16 timer; /* of the step of the action that runs */
+    s16 pauseTimer; /* a second one, also a height */
+    u16 soundTimer; /* until the hammer hits */
     s16 focusX; /* 0x274: the point the camera follows, in map pixels */
     s16 focusY;
     s16 focusFloorY; /* focusY of the floor below it */
@@ -383,8 +383,8 @@ struct Room
     u8 newRoom : 1; /* the bros have just come in from another room */
     u8 enterDir : 3; /* the direction the bros come in */
     u8 entering : 1; /* they walk in from the edge of the map */
-    u8 subBHeldBack : 1; /* the second bro waits before he follows */
-    u8 unk2B8_6 : 1;
+    u8 backWaits : 1; /* the second bro waits before he follows */
+    u8 cameSurfing : 1; /* they come in through a whirlpool */
     u8 unk2B8_7 : 1;
     s8 enterMusic;
     u8 exitHeading; /* where the bros faced when the room before was left */
@@ -429,6 +429,11 @@ struct Room
 /* A byte of the room, for code that handles several of its bit fields at once */
 #define ROOM_BYTE(room, offset) (((u8 *)(room))[offset])
 
+/* underwater read from its byte, where the code of the game does so */
+#define ROOM_UNDERWATER(room) ((ROOM_BYTE(room, 0xFB) >> 2) & 1)
+#define ROOM_ABOVE_WATER(room) (((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1)
+#define ROOM_UNDERWATER_U32(room) (((u32)ROOM_BYTE(room, 0xFB) << 29) >> 31)
+
 /* Flags as whole words */
 static inline u32 room_underwater(struct Room *room)
 {
@@ -440,9 +445,9 @@ static inline u32 room_turned(struct Room *room)
     return room->turned;
 }
 
-static inline struct FieldObj *room_sub_b(struct Room *room)
+static inline struct FieldObj *room_back(struct Room *room)
 {
-    return room->subB;
+    return room->back;
 }
 
 static inline u32 room_saved_camera_follows(struct Room *room)

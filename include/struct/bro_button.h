@@ -1,18 +1,18 @@
-#ifndef GUARD_STRUCT_BRO_SLOT_H
-#define GUARD_STRUCT_BRO_SLOT_H
+#ifndef GUARD_STRUCT_BRO_BUTTON_H
+#define GUARD_STRUCT_BRO_BUTTON_H
 
 #include "global.h"
 
 /* What the button of one bro does (Room.slots, FieldObjBro.slot): the action shown by its icon, the
  * actions its switch button goes through and the place in that list. */
-struct BroSlot
+struct BroButtonState
 {
     u8 actionSet; /* enum BroActionSet: which of the lists is in use */
     u8 nextActionSet; /* set instead of actionSet while that is 1 or 2 */
     u8 action; /* enum BroButton: the chosen one; its icon is on the screen */
     u8 filler3;
-    u16 button; /* A or B */
-    u16 switchButton; /* R or L */
+    u16 key; /* A or B */
+    u16 switchKey; /* R or L */
     s8 **actionLists[2]; /* [bro is behind][actionSet]: actions, ending in -1 */
     s8 listPos[2]; /* per list */
     s8 savedPos[2]; /* listPos to go back to, -1: none */
@@ -24,4 +24,4 @@ struct BroSlot
     u8 prevBlocked : 1;
 };
 
-#endif // GUARD_STRUCT_BRO_SLOT_H
+#endif // GUARD_STRUCT_BRO_BUTTON_H
