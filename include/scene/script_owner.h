@@ -19,7 +19,7 @@ void owner_reset(struct MenuScript *owner);
 void slot_load_object(struct MenuScript *owner, u8 index);
 void slot_store_object(struct MenuScript *owner, u8 idx);
 u8 record_advance(struct MenuScript *owner, struct ScriptThread *thread);
-u32 record_dispatch(struct MenuScript *owner, struct ScriptThread *thread, u32 *args);
+s8 record_dispatch(struct MenuScript *owner, struct ScriptThread *thread, u32 *args);
 u32 cmd_set_value(struct MenuScript *owner, struct ScriptThread *thread, u32 *args, u8 caller);
 u32 cmd_slot_value_by_kind(struct MenuScript *owner, void *unused, u32 *args);
 u32 cmd_slot_op(struct MenuScript *owner, void *unused, u32 *args);

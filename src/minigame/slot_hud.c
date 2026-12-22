@@ -702,33 +702,27 @@ s32 stage_class_e0(struct SlotBoard *board)
 /* Gives a piece the look and the kind of a board value; 0 changes nothing. */
 void stage_switch_2fa0(u32 unused, struct MiniObj *piece, u32 value)
 {
-    u32 kind;
-
     if (value != 0)
     {
         value--;
         switch (value)
         {
         case 0:
-            kind = 4;
+            piece->kind = 4;
             break;
         case 1:
-            kind = 5;
+            piece->kind = 5;
             break;
         case 2:
-            kind = 6;
+            piece->kind = 6;
             break;
         case 3:
-            kind = 7;
+            piece->kind = 7;
             break;
         case 4:
-            kind = 8;
+            piece->kind = 8;
             break;
-        default:
-            goto load;
         }
-        piece->kind = kind;
-    load:
         obj_load_record(piece->sprite, value, 0, NULL, 0);
     }
 }

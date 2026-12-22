@@ -306,11 +306,13 @@ struct RoomExit *find_zone_offset(struct FieldObj *obj, struct RoomExit *e, s32 
                 return e;
             }
         }
-        if (e->last)
-            goto not_found;
-        e++;
+        if (!e->last)
+        {
+            e++;
+            continue;
+        }
+        break;
     }
-not_found:
     return NULL;
 }
 

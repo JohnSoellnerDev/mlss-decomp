@@ -406,254 +406,170 @@ u8 record_advance(struct MenuScript *owner, struct ScriptThread *thread)
 // Runs the decoded command of a script record (opcode at +0xA7, arguments in args) by
 // calling its handler. Returns the handler's result: 0 stops the record for this frame,
 // nonzero keeps running it. Unknown opcodes are skipped (1).
-u32 record_dispatch(struct MenuScript *owner, struct ScriptThread *thread, u32 *args)
+s8 record_dispatch(struct MenuScript *owner, struct ScriptThread *thread, u32 *args)
 {
-    u32 result;
-
     switch (thread->command)
     {
     case RCMD_RESET_CURSOR:
-        result = reset_cursor(owner->ctx, thread);
-        break;
+        return reset_cursor(owner->ctx, thread);
     case RCMD_RESTORE_OBJ_WORD0:
-        result = restore_obj_word0(owner->ctx, thread);
-        break;
+        return restore_obj_word0(owner->ctx, thread);
     case RCMD_SET_OBJ_WORD0_SAVED:
-        result = set_obj_word0_saved(owner->ctx, thread, args);
-        break;
+        return set_obj_word0_saved(owner->ctx, thread, args);
     case RCMD_SET_OBJ_WORD9C_FLAG:
-        result = set_obj_word9c_flag(owner->ctx, thread, args);
-        break;
+        return set_obj_word9c_flag(owner->ctx, thread, args);
     case RCMD_SET_VALUE:
-        result = cmd_set_value(owner, thread, args, owner->state->curThread);
-        break;
+        return cmd_set_value(owner, thread, args, owner->state->curThread);
     case RCMD_SET_NEXT_FLAG4:
-        result = cmd_set_next_flag4(owner, thread, args);
-        break;
+        return cmd_set_next_flag4(owner, thread, args);
     case RCMD_FIND_RECORD:
-        result = cmd_find_record(owner, thread, args, owner->state->curThread);
-        break;
+        return cmd_find_record(owner, thread, args, owner->state->curThread);
     case RCMD_RESET_NEXT_RECORD:
-        result = cmd_reset_next_record(owner, thread, args);
-        break;
+        return cmd_reset_next_record(owner, thread, args);
     case RCMD_OBJ_SETUP_GLOBAL:
-        result = cmd_obj_setup_global(owner, thread, args);
-        break;
+        return cmd_obj_setup_global(owner, thread, args);
     case RCMD_START_MOVE:
-        result = cmd_start_move(owner, thread, args);
-        break;
+        return cmd_start_move(owner, thread, args);
     case RCMD_OBJECT_OP_CUR:
-        result = cmd_object_op_cur(owner, thread, args);
-        break;
+        return cmd_object_op_cur(owner, thread, args);
     case RCMD_SET_POS_FOR_CURRENT:
-        result = cmd_set_pos_for_current(owner, thread, args);
-        break;
+        return cmd_set_pos_for_current(owner, thread, args);
     case RCMD_OBJ_OP_AE49:
-        result = cmd_obj_op_ae49(owner, thread, args);
-        break;
+        return cmd_obj_op_ae49(owner, thread, args);
     case RCMD_SET_OBJ_FLAGS_LIST2:
-        result = cmd_set_obj_flags_list2(owner, thread, args);
-        break;
+        return cmd_set_obj_flags_list2(owner, thread, args);
     case RCMD_SET_OBJECT_FLAGS_LIST:
-        result = cmd_set_object_flags_list(owner, thread, args);
-        break;
+        return cmd_set_object_flags_list(owner, thread, args);
     case RCMD_DRAW_TEXT_ITEM_RAW:
-        result = draw_text_item_raw(owner->ctx, owner->text, thread, (struct TextItemRec *)args);
-        break;
+        return draw_text_item_raw(owner->ctx, owner->text, thread, (struct TextItemRec *)args);
     case RCMD_PLACE_SPRITE:
-        result = cmd_place_sprite(owner, owner->text, thread, args);
-        break;
+        return cmd_place_sprite(owner, owner->text, thread, args);
     case RCMD_DRAW_TEXT_ITEM:
-        result = draw_text_item(owner->ctx, owner->text, thread, args);
-        break;
+        return draw_text_item(owner->ctx, owner->text, thread, args);
     case RCMD_BRANCH_IF_STATE_BIT:
-        result = branch_if_state_bit(owner->ctx, owner->text, thread, args);
-        break;
+        return branch_if_state_bit(owner->ctx, owner->text, thread, args);
     case RCMD_MAP_RECTS:
-        result = map_rects_cmd(owner->ctx, owner->text, thread, args);
-        break;
+        return map_rects_cmd(owner->ctx, owner->text, thread, args);
     case RCMD_BUMP_OR_BRANCH:
-        result = bump_or_branch_record(owner->ctx, owner->text, thread, args);
-        break;
+        return bump_or_branch_record(owner->ctx, owner->text, thread, args);
     case RCMD_SET_TEXT_WINDOW_32:
-        result = set_text_window_32(owner->ctx, owner->text, args);
-        break;
+        return set_text_window_32(owner->ctx, owner->text, args);
     case RCMD_SLOT_TARGET:
-        result = slot_target_cmd(owner->ctx, thread, args);
-        break;
+        return slot_target_cmd(owner->ctx, thread, args);
     case RCMD_SET_SLOT_PARAM:
-        result = set_slot_param(owner->ctx, thread, args);
-        break;
+        return set_slot_param(owner->ctx, thread, args);
     case RCMD_SLOT_VALUE:
-        result = slot_value_cmd(owner->ctx, thread, args);
-        break;
+        return slot_value_cmd(owner->ctx, thread, args);
     case RCMD_SET_RAMP0_IF_ZERO:
-        result = set_ramp0_if_zero(owner->ctx, thread, args);
-        break;
+        return set_ramp0_if_zero(owner->ctx, thread, args);
     case RCMD_COPY_IF_SLOT_BIT:
-        result = copy_if_slot_bit(owner->ctx, owner->text, thread, args);
-        break;
+        return copy_if_slot_bit(owner->ctx, owner->text, thread, args);
     case RCMD_STORE_IF_TEXT_BYTE:
-        result = store_if_text_byte(owner->ctx, thread, args);
-        break;
+        return store_if_text_byte(owner->ctx, thread, args);
     case RCMD_SET_VAR_FROM_TEXT_BYTE:
-        result = set_var_from_text_byte(owner->ctx, thread, (s16 *)args, owner->state->vars);
-        break;
+        return set_var_from_text_byte(owner->ctx, thread, (s16 *)args, owner->state->vars);
     case RCMD_CLEAR_LIST_ENTRY:
-        result = clear_list_entry(owner->ctx, owner->slotTable, thread, args);
-        break;
+        return clear_list_entry(owner->ctx, owner->slotTable, thread, args);
     case RCMD_AUX_ENTRY:
-        result = cmd_aux_entry(owner, thread, args);
-        break;
+        return cmd_aux_entry(owner, thread, args);
     case RCMD_BRANCH_IF_LIST_ENTRY:
-        result = branch_if_list_entry(owner->ctx, owner->slotTable, thread, args);
-        break;
+        return branch_if_list_entry(owner->ctx, owner->slotTable, thread, args);
     case RCMD_CUR_OBJ_BBF8:
-        result = cur_obj_bbf8(owner->ctx, thread, args);
-        break;
+        return cur_obj_bbf8(owner->ctx, thread, args);
     case RCMD_SET_CUR_OBJ_29:
-        result = set_cur_obj_29(owner->ctx, thread, args);
-        break;
+        return set_cur_obj_29(owner->ctx, thread, args);
     case RCMD_SET_CUR_OBJ_26_27:
-        result = set_cur_obj_26_27(owner->ctx, thread, args);
-        break;
+        return set_cur_obj_26_27(owner->ctx, thread, args);
     case RCMD_APPLY_OBJ_MODE:
-        result = apply_obj_mode(owner->ctx, thread, args);
-        break;
+        return apply_obj_mode(owner->ctx, thread, args);
     case RCMD_STORE_OBJ_BYTE_TO_VAR:
-        result = store_obj_byte_to_var(owner->ctx, thread, args, owner->state->vars);
-        break;
+        return store_obj_byte_to_var(owner->ctx, thread, args, owner->state->vars);
     case RCMD_LIST_TOGGLE:
-        result = cmd_list_toggle(owner, thread, args);
-        break;
+        return cmd_list_toggle(owner, thread, args);
     case RCMD_LATCH_WHEN_READY:
-        result = cmd_latch_when_ready(owner, thread);
-        break;
+        return cmd_latch_when_ready(owner, thread);
     case RCMD_UPDATE_OBJ_COUNTERS:
-        result = update_obj_counters(owner->ctx, thread, args);
-        break;
+        return update_obj_counters(owner->ctx, thread, args);
     case RCMD_SET_OBJ_FLAG:
-        result = set_obj_flag(owner->ctx, thread, args);
-        break;
+        return set_obj_flag(owner->ctx, thread, args);
     case RCMD_STORE_OBJ_FIELD:
-        result = cmd_store_obj_field(owner->ctx, thread, args, owner->state->vars);
-        break;
+        return cmd_store_obj_field(owner->ctx, thread, args, owner->state->vars);
     case RCMD_UPDATE_AND_STORE:
-        result = cmd_update_and_store(owner->ctx, thread, args, owner->state->vars);
-        break;
+        return cmd_update_and_store(owner->ctx, thread, args, owner->state->vars);
     case RCMD_READ_STORE:
-        result = cmd_read_store(owner->ctx, thread, args, owner->state->vars);
-        break;
+        return cmd_read_store(owner->ctx, thread, args, owner->state->vars);
     case RCMD_BINARY_OP:
-        result = binary_op_and_set_var(owner->ctx, thread, (struct BinaryOpArgs *)args, owner->state->vars,
-                                       &owner->state->localFlags, NULL);
-        break;
+        return binary_op_and_set_var(owner->ctx, thread, (struct BinaryOpArgs *)args, owner->state->vars,
+                                     &owner->state->localFlags, NULL);
     case RCMD_SET_SHADOW_BITS:
-        result = set_shadow_bits(owner->ctx, thread, args);
-        break;
+        return set_shadow_bits(owner->ctx, thread, args);
     case RCMD_SET_VAR_FROM_KEY_GROUP:
-        result =
-            set_var_from_key_group(owner->ctx, thread, (struct KeyGroupRecord *)args, owner->state->vars);
-        break;
+        return set_var_from_key_group(owner->ctx, thread, (struct KeyGroupRecord *)args, owner->state->vars);
     case RCMD_SET_VAR_FROM_KEYS:
-        result = set_var_from_keys(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
-        break;
+        return set_var_from_keys(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
     case RCMD_COPY_ON_KEY_MATCH_B:
-        result = copy_on_key_match_b(owner->ctx, thread, (struct KeyMatchRecord *)args);
-        break;
+        return copy_on_key_match_b(owner->ctx, thread, (struct KeyMatchRecord *)args);
     case RCMD_COPY_ON_KEY_MATCH_A:
-        result = copy_on_key_match_a(owner->ctx, thread, (struct KeyMatchRecord *)args);
-        break;
+        return copy_on_key_match_a(owner->ctx, thread, (struct KeyMatchRecord *)args);
     case RCMD_SET_KEY_MODE_BITS:
-        result = set_key_mode_bits(owner->ctx, thread, (u8 *)args);
-        break;
+        return set_key_mode_bits(owner->ctx, thread, (u8 *)args);
     case RCMD_CALL_B0C0:
-        result = call_b0c0(owner->ctx, thread, (u16 *)args);
-        break;
+        return call_b0c0(owner->ctx, thread, (u16 *)args);
     case RCMD_COPY_IF_CMP_MATCH:
-        result = copy_if_cmp_match(owner->ctx, thread, (struct CmpMatchRecord *)args);
-        break;
+        return copy_if_cmp_match(owner->ctx, thread, (struct CmpMatchRecord *)args);
     case RCMD_RANDOM_OBJ_PLACEMENT:
-        result = random_obj_placement(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
-        break;
+        return random_obj_placement(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
     case RCMD_PICK_RANDOM_ENTRY:
-        result = pick_random_entry(owner->ctx, thread, args);
-        break;
+        return pick_random_entry(owner->ctx, thread, args);
     case RCMD_PUSH_OBJ_ENTRY:
-        result = push_obj_entry(owner->ctx, thread, args);
-        break;
+        return push_obj_entry(owner->ctx, thread, args);
     case RCMD_SET_OBJ_WORD_98:
-        result = set_obj_word_98(owner->ctx, thread, args);
-        break;
+        return set_obj_word_98(owner->ctx, thread, args);
     case RCMD_POP_OBJ_ENTRY:
-        result = pop_obj_entry(owner->ctx, thread);
-        break;
+        return pop_obj_entry(owner->ctx, thread);
     case RCMD_COUNTER_STEP_AND_BRANCH:
-        result = counter_step_and_branch(owner->ctx, thread, (struct CounterRec *)args);
-        break;
+        return counter_step_and_branch(owner->ctx, thread, (struct CounterRec *)args);
     case RCMD_SET_OBJ_IF_CMP:
-        result = set_obj_if_cmp(owner->ctx, thread, (struct CmpRecord *)args);
-        break;
+        return set_obj_if_cmp(owner->ctx, thread, (struct CmpRecord *)args);
     case RCMD_DISPATCH_OBJ_MODE_CALL:
-        result = dispatch_obj_mode_call(owner->ctx, thread, args);
-        break;
+        return dispatch_obj_mode_call(owner->ctx, thread, args);
     case RCMD_REQUEST_IF_IDLE:
-        result = request_if_idle(owner->ctx, thread, args);
-        break;
+        return request_if_idle(owner->ctx, thread, args);
     case RCMD_SET_VAR_LANG:
-        result = cmd_set_var_lang(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
-        break;
+        return cmd_set_var_lang(owner->ctx, thread, (struct VarCmd *)args, owner->state->vars);
     case RCMD_SLOT_VALUE_BY_KIND:
-        result = cmd_slot_value_by_kind(owner, thread, args);
-        break;
+        return cmd_slot_value_by_kind(owner, thread, args);
     case RCMD_SLOT_OP:
-        result = cmd_slot_op(owner, thread, args);
-        break;
+        return cmd_slot_op(owner, thread, args);
     case RCMD_SET_SLOT_FLAG:
-        result = cmd_set_slot_flag(owner, thread, args);
-        break;
+        return cmd_set_slot_flag(owner, thread, args);
     case RCMD_SLOT_FIELD:
-        result = cmd_slot_field(owner, thread, args);
-        break;
+        return cmd_slot_field(owner, thread, args);
     case RCMD_START_MOVE_LIST:
-        result = cmd_start_move_list(owner, thread, args);
-        break;
+        return cmd_start_move_list(owner, thread, args);
     case RCMD_SET_POSITION:
-        result = cmd_set_position(owner, thread, args);
-        break;
+        return cmd_set_position(owner, thread, args);
     case RCMD_PLACE_OBJ_FLAGS3:
-        result = cmd_place_obj_flags3(owner, thread, args);
-        break;
+        return cmd_place_obj_flags3(owner, thread, args);
     case RCMD_PLACE_OBJ_SYNC:
-        result = cmd_place_obj_sync(owner, thread, args);
-        break;
+        return cmd_place_obj_sync(owner, thread, args);
     case RCMD_PLACE_OBJECT:
-        result = cmd_place_object(owner, thread, args);
-        break;
+        return cmd_place_object(owner, thread, args);
     case RCMD_PLACE_SLOT_FLAGS:
-        result = cmd_place_slot_flags(owner, thread, args);
-        break;
+        return cmd_place_slot_flags(owner, thread, args);
     case RCMD_SET_KEY_IGNORE_MASK:
-        result = set_key_ignore_mask(owner->ctx, thread, args);
-        break;
+        return set_key_ignore_mask(owner->ctx, thread, args);
     case RCMD_PUSH_HANDLE:
-        result = cmd_push_handle(owner, thread, args);
-        break;
+        return cmd_push_handle(owner, thread, args);
     case RCMD_LATCH_WHEN_FREE:
-        result = cmd_latch_when_free(owner, thread);
-        break;
+        return cmd_latch_when_free(owner, thread);
     case RCMD_SET_MODE_1:
-        result = cmd_set_mode_1(owner, thread, args);
-        break;
+        return cmd_set_mode_1(owner, thread, args);
     case RCMD_LIST_MODE:
-        result = cmd_list_mode(owner, thread, args);
-        break;
+        return cmd_list_mode(owner, thread, args);
     default:
-        goto invalid;
+        return 1;
     }
-    return (s8)result;
-invalid:
-    return 1;
 }
 
 struct PauseMenu;
@@ -1344,7 +1260,7 @@ u32 run_record(struct MenuScript *owner, struct ScriptThread *thread)
     {
         decode_stream_run(thread, words, gSaveData, owner->state->vars, &owner->state->localFlags,
                           (u32 *)advanced);
-        if ((u8)record_dispatch(owner, thread, words) == 0)
+        if (record_dispatch(owner, thread, words) == 0)
             break;
     }
     return 1;

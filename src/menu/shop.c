@@ -1553,17 +1553,14 @@ u16 *draw_party_panel(struct ShopMenu *obj, u16 *oam)
         {
             oam = draw_sprite(oam, 0, 0, 0, 0, 2, 0x220, 1, 2, 0, 0);
         }
-        if (obj->buying != 0 && (obj->shop & 1) && !(obj->gearList & 0x80))
-            goto rows;
     }
-    if (obj->count > 6)
+    if ((obj->buying == 0 || !(obj->shop & 1) || (obj->gearList & 0x80)) && obj->count > 6)
     {
         for (i = 0; i < 2; i++)
             oam = draw_sprite(oam, 0x50, i * 0x48 + ((obj->gearList & 0x80) ? 0 : 0x10), 0, 0, 0, 0x67, 0, 2,
                               0, i);
     }
 
-rows:
     if (obj->buying == 0)
     {
         s32 idx;
@@ -1791,12 +1788,9 @@ rows:
             else
                 oam = draw_decimal_sprites(8, obj->price * obj->amount, oam, 0xBB, 0x68, 4, -1, -1);
         }
-        else
-            goto stats;
     }
     if (obj->buying == 0)
         return oam;
-stats:
     if (obj->shop & 1)
     {
         u8 hi = obj->pick & 0x80;

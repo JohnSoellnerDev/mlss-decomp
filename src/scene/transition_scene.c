@@ -3647,30 +3647,23 @@ void obj_release_children_4(struct ScoreDisplay *score, u32 flags)
 /* Update of an object that only moves: gains its acceleration, moves, and stays on the ground under it. */
 s32 obj_move_dispatch(struct TransObj *obj, struct TileRing *ctx, u16 speed, u32 unused, u8 msg)
 {
-    s32 step = speed;
     s32 viewLimitY;
 
-    if (msg != TRANS_MSG_ENTER)
+    switch (msg)
     {
-        if (msg == TRANS_MSG_LEAVE)
-        {
-            goto call_fn3c;
-        }
+    case TRANS_MSG_ENTER:
+        OBJ_CALL(obj, showSprite);
+        break;
+    case TRANS_MSG_LEAVE:
+        OBJ_CALL(obj, hideSprite);
+        break;
+    default:
         trans_obj_fall(obj, speed);
         viewLimitY = view_coord(ctx, obj->pos.x) << 8;
         if (obj->pos.y > viewLimitY)
-        {
             obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
-        }
-        goto done;
+        break;
     }
-    OBJ_CALL(obj, showSprite);
-    return 0;
-
-call_fn3c:
-    OBJ_CALL(obj, hideSprite);
-
-done:
     return 0;
 }
 
@@ -3860,43 +3853,30 @@ s32 obj_check_chars(struct TransObj *obj)
     struct TransObj *other;
     s32 behind;
 
-    s32 state = obj->state;
-
-    if (state != 1)
+    switch (obj->state)
     {
-        if (state <= 1)
-        {
-            goto ret_zero;
-        }
-        if (state == 2)
-        {
-            goto ret_one;
-        }
+    case 0:
         return 0;
+    case 1:
+        behind = 0;
+        other = gHblankFxState->heroA;
+        if (obj->pos.x - other->pos.x < 0)
+        {
+            behind = 1;
+            other->state = 6;
+        }
+        other = gHblankFxState->heroB;
+        if (obj->pos.x - other->pos.x < 0)
+        {
+            behind += 1;
+            other->state = 6;
+        }
+        if (behind > 1)
+            obj->state = 2;
+        return 0;
+    case 2:
+        return 1;
     }
-    behind = 0;
-    other = gHblankFxState->heroA;
-    if (obj->pos.x - other->pos.x < 0)
-    {
-        behind = 1;
-        other->state = 6;
-    }
-    other = gHblankFxState->heroB;
-    if (obj->pos.x - other->pos.x < 0)
-    {
-        behind += 1;
-        other->state = 6;
-    }
-    if (behind > 1)
-    {
-        obj->state = 2;
-    }
-    return 0;
-
-ret_one:
-    return 1;
-
-ret_zero:
     return 0;
 }
 
@@ -4347,23 +4327,23 @@ struct TransObj *pool_find_kind1_2(struct TransScene *game, s32 kind)
     return NULL;
 }
 
+/* the first free place in the scene's object list */
+static inline s32 trans_free_slot(struct TransScene *game)
+{
+    s32 i;
+
+    for (i = 0; i < 0x100; i++)
+        if (game->objects[i] == NULL)
+            return i;
+    return -1;
+}
+
 /* Spawns an object of the kind described by spec in the first free slot of the game's object pool
    (objects, 0x100 entries), stores it there and returns it. */
 struct TransObj *pool_spawn_by_kind(struct TransScene *game, const struct TransSpawn *spawn)
 {
-    s32 i;
-    s32 slot;
+    s32 slot = trans_free_slot(game);
 
-    for (i = 0; i < 0x100; i++)
-    {
-        if (game->objects[i] == NULL)
-        {
-            slot = i;
-            goto found;
-        }
-    }
-    slot = -1;
-found:
     return game->objects[slot] = obj_spawn_by_kind(game, spawn);
 }
 

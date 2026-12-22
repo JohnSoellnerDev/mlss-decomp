@@ -1547,14 +1547,7 @@ void status_obj_step_0a54(struct Credits *obj)
                 {
                     text_printer_setup(obj->printer, obj->textTiles, 0x1E, 8, 0, 0, 1, 4, 6, 5);
                     text_set_string(obj->printer, 0, line + 7, gTrackDataPtrs[obj->textLine]);
-                    do
-                    {
-                        struct TextPrinter *printer = obj->printer;
-                        u8 *text = printer->text;
-
-                        if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
-                            printer->text = text + 3;
-                    } while (text_print_char(obj->printer) != 0);
+                    TEXT_PRINT_ALL(obj->printer);
                     obj->textLine++;
                     rows++;
                     line += 7;

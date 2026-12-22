@@ -20,4 +20,25 @@ s32 text_printer_setup(struct TextPrinter *printer, void *buf, u32 width, u8 lef
 void text_draw_glyph(u32 *dst, s32 pitch, u32 x, u32 y, u32 *font, s32 chArg, u32 color, s32 flagsArg);
 void text_set_control_handler(void (*fn)(struct TextPrinter *printer, u32 noScan));
 
+/* Prints a whole text. The command 0B 01 (FF is the prefix of a command) belongs to the speech boxes and is left out;
+   so is the line break FF 00 with TEXT_PRINT_IN_LINE. */
+#define TEXT_PRINT_ALL(printer)                                                                  \
+    do                                                                                           \
+    {                                                                                            \
+        if ((printer)->text[0] == 0xFF && (printer)->text[1] == 0x0B && (printer)->text[2] == 1) \
+            (printer)->text += 3;                                                                \
+    } while (text_print_char(printer) != 0)
+
+#define TEXT_PRINT_IN_LINE(printer)                                         \
+    do                                                                      \
+    {                                                                       \
+        if ((printer)->text[0] == 0xFF)                                     \
+        {                                                                   \
+            if ((printer)->text[1] == 0)                                    \
+                (printer)->text += 2;                                       \
+            else if ((printer)->text[1] == 0x0B && (printer)->text[2] == 1) \
+                (printer)->text += 3;                                       \
+        }                                                                   \
+    } while (text_print_char(printer) != 0)
+
 #endif /* GUARD_TEXT_TEXT_PRINTER_H */

@@ -199,19 +199,14 @@ void state_select_target(struct TaskNode *task)
             score = cand->speed * cand->speedScale / 256;
         else
             score = 0x7FFFFFFF;
-        if (score == bestScore)
+        if (score != bestScore || rand_below(++ties, mt19937_next()) != 0)
         {
-            ties++;
-            if (rand_below(ties, mt19937_next()) == 0)
-                goto take;
-        }
-        if (score > bestScore)
-        {
+            if (score <= bestScore)
+                continue;
             ties = 1;
-        take:
-            target = cand;
-            bestScore = score;
         }
+        target = cand;
+        bestScore = score;
     }
     if (target == NULL)
     {

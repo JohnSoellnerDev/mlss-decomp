@@ -1256,14 +1256,7 @@ void textbox_draw_rows(struct OptionsMenu *menu, s32 stage)
             text_printer_setup(menu->printer, menu->pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin,
                                0, 0, 1, 2, 5, 0);
             text_set_string(menu->printer, 0, top_tile + y_off, top_text + 2);
-            do
-            {
-                struct TextPrinter *printer = menu->printer;
-                u8 *text = printer->text;
-
-                if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
-                    printer->text = text + 3;
-            } while (text_print_char(menu->printer) != 0);
+            TEXT_PRINT_ALL(menu->printer);
             map_dst = menu->pageMaps + page * OPTION_PAGE_MAP;
             tile_num = 0xE001;
             for (y = 0; y < 16; y++)
@@ -1279,14 +1272,7 @@ void textbox_draw_rows(struct OptionsMenu *menu, s32 stage)
             text_printer_setup(menu->printer, menu->pageTiles + page * OPTION_PAGE_TILES, (s16)width, margin,
                                0, 0, 1, 2, 5, 0);
             text_set_string(menu->printer, 0, y_off + bottom_tile, bottom_text + 2);
-            do
-            {
-                struct TextPrinter *printer = menu->printer;
-                u8 *text = printer->text;
-
-                if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
-                    printer->text = text + 3;
-            } while (text_print_char(menu->printer) != 0);
+            TEXT_PRINT_ALL(menu->printer);
         }
     }
 }
@@ -1330,15 +1316,7 @@ void textbox_setup_tiles(struct OptionsMenu *menu)
     text = ((u8 **)(gText + 0x110EC0))[lang];
     text_printer_setup(menu->printer, menu->pageTiles, boxWidth, *margin, 0, 0, 1, 2, 5, 3);
     text_set_string(menu->printer, 0, y + 1, text + 2);
-    do
-    {
-        struct TextPrinter *printer = menu->printer;
-        u8 *data = printer->text;
-
-        /* skip a leading FF 0B 01 command */
-        if (data[0] == 0xFF && data[1] == 0x0B && data[2] == 1)
-            printer->text = data + 3;
-    } while (text_print_char(menu->printer) != 0);
+    TEXT_PRINT_ALL(menu->printer);
     map = menu->pageMaps;
     tile = 0xE001;
     for (row = 0; row < 16; row++)
@@ -1572,15 +1550,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
         text_set_string(screen->printer, 0, voiceId, track);
         offset = channel * 0x800;
         next = channel + 1;
-        do
-        {
-            struct TextPrinter *printer = screen->printer;
-            u8 *d = printer->text;
-            if (((d[0] == 0xFF) && (d[1] == 0x0B)) && (d[2] == 1))
-            {
-                printer->text = d + 3;
-            }
-        } while (text_print_char(screen->printer) != 0);
+        TEXT_PRINT_ALL(screen->printer);
         row8 = (u8 *)screen->pageMaps + offset;
         tile = 0xE001;
         for (row = 0; row < 16; row++)
@@ -1883,14 +1853,7 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
     box_w = gLangBoxSizes[gSys.lang * 2];
     text_printer_setup(screen->printer, screen->tiles, box_w, 0, 0, 0, 1, 2, 5, 0);
     text_set_string(screen->printer, 0, 0x48, text_ptr + 2);
-    do
-    {
-        struct TextPrinter *printer = screen->printer;
-        u8 *data = printer->text;
-
-        if (data[0] == 0xFF && data[1] == 0x0B && data[2] == 1)
-            printer->text = data + 3;
-    } while (text_print_char(screen->printer) != 0);
+    TEXT_PRINT_ALL(screen->printer);
     tilemap = screen->map;
     tile_num = 0xE001;
     y = 0;

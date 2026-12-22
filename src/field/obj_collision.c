@@ -46,6 +46,21 @@ extern const s16 gBoxOffsetTable[][32];
 extern const u8 gDirBits23b8[];
 extern const u8 gDirBits23c0[];
 
+/* whether an area overlaps the ground area of an object */
+static inline s32 area_hits_obj(struct FieldObj *obj, s32 left, s32 right, s32 top, s32 bottom)
+{
+    u32 width = obj->boxWidth;
+    s32 objLeft = obj->posX - (width >> 1);
+    s32 objTop;
+
+    if (left >= (s32)(objLeft + width) || right <= objLeft)
+        return 0;
+    objTop = obj->posY + obj->boxOfsY;
+    if (top <= objTop - obj->boxDepth || bottom >= objTop)
+        return 0;
+    return 1;
+}
+
 /* Looks through the objects in list for one that touches obj's contact boxes (A for the first
    box set, B for the second, both from gBoxOffsetTable) within the z range of obj. Mode 0 is the
    push test: it sets the push bits of obj and of the object it touches; mode 1 is the contact
@@ -137,55 +152,34 @@ u8 find_obj_contact(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 
             if (cur->index != obj->index && cur->active && !cur->disabled && cur->type != FIELD_OBJ_SCREEN &&
                 (cur->solidToBros || cur->touchable))
             {
-                if (cur->type == FIELD_OBJ_ENEMY)
+                if (cur->type == FIELD_OBJ_ENEMY ? area_hits_obj(cur, aLeft, aRight, aTop, aBottom)
+                                                 : area_hits_obj(cur, bLeft, bRight, bTop, bBottom))
                 {
-                    u32 w = cur->boxWidth;
-                    s32 left = cur->posX - (w >> 1);
-                    s32 top;
-
-                    if (aLeft >= (s32)(left + w) || aRight <= left)
-                        goto skip;
-                    top = cur->posY + cur->boxOfsY;
-                    if (aTop <= top - cur->boxDepth || aBottom >= top)
-                        goto skip;
-                }
-                else
-                {
-                    u32 w = cur->boxWidth;
-                    s32 left = cur->posX - (w >> 1);
-                    s32 top;
-
-                    if (bLeft >= (s32)(left + w) || bRight <= left)
-                        goto skip;
-                    top = cur->posY + cur->boxOfsY;
-                    if (bTop <= top - cur->boxDepth || bBottom >= top)
-                        goto skip;
-                }
-                curZ = cur->posZ + cur->zOffset;
-                if (zMin < curZ + cur->boxHeight && zMax > curZ)
-                {
-                    if (obj->stoppedByObjs & (mode == 0 ? cur->savedSolidToBros : cur->solidToBros))
-                        obj->objSides |= gDirBits23b8[obj->dir];
-                    pushes = cur->stoppedByBros;
-                    if (pushes & obj->solidToObjs)
-                        (*list)->objSides |= gDirBits23c0[obj->dir];
-                    if (obj->interacts)
+                    curZ = cur->posZ + cur->zOffset;
+                    if (zMin < curZ + cur->boxHeight && zMax > curZ)
                     {
-                        u32 stops = obj->stoppedByObjs;
-
-                        if ((stops & cur->touchable) && obj->u.bro.sides == 0)
+                        if (obj->stoppedByObjs & (mode == 0 ? cur->savedSolidToBros : cur->solidToBros))
+                            obj->objSides |= gDirBits23b8[obj->dir];
+                        pushes = cur->stoppedByBros;
+                        if (pushes & obj->solidToObjs)
+                            (*list)->objSides |= gDirBits23c0[obj->dir];
+                        if (obj->interacts)
                         {
-                            obj->u.bro.contactIndex = cur->index;
-                            obj->u.bro.contactChild = depth;
-                            obj->u.bro.sides = gDirBits23b8[obj->dir];
-                            obj->u.bro.contactTool = mode;
+                            u32 stops = obj->stoppedByObjs;
+
+                            if ((stops & cur->touchable) && obj->u.bro.sides == 0)
+                            {
+                                obj->u.bro.contactIndex = cur->index;
+                                obj->u.bro.contactChild = depth;
+                                obj->u.bro.sides = gDirBits23b8[obj->dir];
+                                obj->u.bro.contactTool = mode;
+                            }
                         }
+                        if (mode == 0 ? cur->savedSolidToBros : cur->solidToBros)
+                            return 1;
                     }
-                    if (mode == 0 ? cur->savedSolidToBros : cur->solidToBros)
-                        return 1;
                 }
             }
-        skip:
             if (cur->type != FIELD_OBJ_ENEMY)
                 goto next;
             child = cur->u.enemy.body;

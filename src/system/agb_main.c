@@ -1602,8 +1602,6 @@ void reset_state_0c28(void)
    already waiting, or a full queue, leaves it out. Otherwise the job is decompressed at once. */
 u32 table_register(struct UnpackJob *job)
 {
-    s32 next;
-    u32 addr;
     if (gUnpackTailRoutine == decompress_routine_tail)
     {
         if (job->state <= UNPACK_PENDING)
@@ -1620,18 +1618,13 @@ u32 table_register(struct UnpackJob *job)
                 if (gUnpackQueue[slot] == NULL)
                 {
                 found:
-                    addr = slot * sizeof(*gUnpackQueue);
-                    addr += (u32)gUnpackQueue;
-                    *(struct UnpackJob **)addr = job;
+                    gUnpackQueue[slot] = job;
                     job->state = UNPACK_QUEUED;
                     gUnpackQueueCount++;
                     return 1;
                 }
-                /* slot = (slot + 1) % UNPACK_QUEUE_SIZE */
-                next = ++slot;
-                if (slot < 0)
-                    next += UNPACK_QUEUE_SIZE - 1;
-                slot -= (next >> 5) * UNPACK_QUEUE_SIZE;
+                slot++;
+                slot %= UNPACK_QUEUE_SIZE;
             }
         }
     }
@@ -1707,9 +1700,8 @@ struct Task *task_insert(struct Task *task, u8 prio, const u8 *tag)
     }
     else
     {
-        for (;;)
+        while (1)
         {
-            /* insert before the first node with a higher priority */
             if (node->prio > prio)
             {
                 if (node->prev == NULL)
@@ -1726,20 +1718,20 @@ struct Task *task_insert(struct Task *task, u8 prio, const u8 *tag)
                 node->prev = task;
                 break;
             }
-            if (node->next == NULL)
+            if (node->next != NULL)
             {
-                /* append at the end */
-                node->next = task;
-                task->prev = node;
-                task->next = NULL;
+                node = node->next;
                 position++;
-                goto done;
+                continue;
             }
-            node = node->next;
+            /* append at the end */
+            node->next = task;
+            task->prev = node;
+            task->next = NULL;
             position++;
+            break;
         }
     }
-done:
     task->parent = gSys.current;
     task->depth = position;
     task->state = 0;

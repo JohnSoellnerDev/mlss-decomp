@@ -255,14 +255,7 @@ struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 s
     if (obj->flags.bits.hasSave)
     {
         text_set_string(obj->printer, 0, 0x2B, LANG_TEXT(0x110DE4) + 2);
-        do
-        {
-            struct TextPrinter *voice = obj->printer;
-            u8 *d = voice->text;
-
-            if (d[0] == 0xFF && d[1] == 0x0B && d[2] == 1)
-                voice->text = d + 3;
-        } while (text_print_char(obj->printer) != 0);
+        TEXT_PRINT_ALL(obj->printer);
     }
     voiceId = 0x45;
     choice = gStyleRecordPtrs[style];
@@ -298,41 +291,13 @@ done:
 
         text = area_table_lookup_081240AC(room->bros[room->leader].room);
         text_set_string(obj->printer, 0, 0, text);
-        do
-        {
-            struct TextPrinter *voice = obj->printer;
-            u8 *d = voice->text;
-            u8 c = d[0];
-
-            tr = voice;
-            if (c == 0xFF)
-            {
-                if (d[1] == 0)
-                    tr->text = d + 2;
-                else if (d[1] == 0x0B && d[2] == 1)
-                    tr->text = d + 3;
-            }
-        } while (text_print_char(tr) != 0);
+        TEXT_PRINT_IN_LINE(obj->printer);
     }
     for (k = 0; k < obj->lastChoice;)
     {
         text = area_table_lookup_081240AC(gStyleRecordPtrs[obj->style][k].exit.room);
         text_set_string(obj->printer, 0, ++k << 4, text);
-        do
-        {
-            struct TextPrinter *voice = obj->printer;
-            u8 *d = voice->text;
-            u8 c = d[0];
-
-            tr = voice;
-            if (c == 0xFF)
-            {
-                if (d[1] == 0)
-                    tr->text = d + 2;
-                else if (d[1] == 0x0B && d[2] == 1)
-                    tr->text = d + 3;
-            }
-        } while (text_print_char(tr) != 0);
+        TEXT_PRINT_IN_LINE(obj->printer);
     }
     CpuFastCopy(obj->canvas, (void *)0x06002000, 0x1800);
     map = obj->canvasBuf;

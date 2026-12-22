@@ -471,49 +471,39 @@ void ramp_values_then_remove(struct Actor *obj)
  * Releases itself once the timer runs out. */
 void link_actor_if_free(struct Actor *obj)
 {
-    struct ActorPart *heroA;
-    struct ActorPart *heroB;
-    struct Actor *bodyA;
-    struct Actor *bodyB;
-    s32 pattern;
+    struct Actor *bodyA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
 
-    heroA = gWorld->slots[HERO_SLOT_A];
-    bodyA = &heroA->body;
-    heroB = gWorld->slots[HERO_SLOT_B];
-    bodyB = &heroB->body;
     if (obj->work.shot.index == 0)
     {
-        pattern = obj->work.shot.pattern;
-        if (pattern == PAIR_SHOT_PAST_A || pattern == PAIR_SHOT_PAST_BOTH)
+        switch (obj->work.shot.pattern)
         {
-            if (!heroA->body.mode.bits.hurt && bodyA->posZ > 0x1000)
-            {
+        case PAIR_SHOT_PAST_A:
+        case PAIR_SHOT_PAST_BOTH:
+            if (!bodyA->mode.bits.hurt && bodyA->posZ > 0x1000)
                 partner_link_update(obj, bodyA, 0xFF);
-            }
-        }
-        else if (!heroA->body.mode.bits.hurt && bodyA->posZ == 0)
-        {
-            partner_link_update(obj, bodyA, 0xFF);
+            break;
+        default:
+            if (!bodyA->mode.bits.hurt && bodyA->posZ == 0)
+                partner_link_update(obj, bodyA, 0xFF);
+            break;
         }
     }
     else
     {
-        pattern = obj->work.shot.pattern;
-        switch (pattern)
+        switch (obj->work.shot.pattern)
         {
         case PAIR_SHOT_PAST_B:
         case PAIR_SHOT_PAST_BOTH:
-            if (heroB->body.mode.bits.hurt || bodyB->posZ <= 0x1000)
-                goto count_down;
-            partner_link_update(obj, bodyB, 0xFF);
-            goto count_down;
+            if (!bodyB->mode.bits.hurt && bodyB->posZ > 0x1000)
+                partner_link_update(obj, bodyB, 0xFF);
+            break;
         default:
+            if (!bodyB->mode.bits.hurt && bodyB->posZ == 0)
+                partner_link_update(obj, bodyB, 0xFF);
             break;
         }
-        if (!bodyB->mode.bits.hurt && bodyB->posZ == 0)
-            partner_link_update(obj, bodyB, 0xFF);
     }
-count_down:
     if (obj->timer-- <= 0)
         obj_release(obj);
 }

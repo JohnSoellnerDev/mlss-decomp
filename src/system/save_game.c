@@ -2217,6 +2217,22 @@ u16 *draw_list_rows(struct SaveScreen *obj, u16 *oam)
 /* A line ends at a 0 that follows an 0xFF escape. */
 #define TRACK_LINE_END(text, i) ((text)[i] == 0 && (text)[(i) - 1] == 0xFF)
 
+/* prints a track as far as TRACK_MORE says */
+#define PRINT_TRACK(printer, track)            \
+    {                                          \
+        u32 i;                                 \
+        for (i = 0; TRACK_MORE(track, i); i++) \
+            text_print_char(printer);          \
+    }
+
+/* prints a text in one line: line breaks (FF 00) are left out */
+#define TEXT_PRINT_LINE(printer)                             \
+    do                                                       \
+    {                                                        \
+        if (printer.text[0] == 0xFF && printer.text[1] == 0) \
+            printer.text += 2;                               \
+    } while (text_print_char(&printer) != 0)
+
 /* The save screen's texts, per language */
 enum SaveScreenText
 {
@@ -2260,22 +2276,16 @@ void obj_redraw_box(struct SaveScreen *obj)
         MEM_FILL(0, obj->boxTiles, 0xF20);
         if (obj->action >= SAVE_ACTION_COPY)
         {
-            u32 i;
-
             idx = ((obj->action & mode) << 2) + SAVE_TEXT_COPYING; /* or SAVE_TEXT_ERASING */
             text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
             text_set_string(&obj->boxPrinter, 0, 4, tbl[idx]);
-            for (i = 0; TRACK_MORE(tbl[idx], i); i++)
-                text_print_char(&obj->boxPrinter);
+            PRINT_TRACK(&obj->boxPrinter, tbl[idx])
         }
         else if (obj->noFreeSlotTimer != 0)
         {
-            u32 i;
-
             text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&obj->boxPrinter, 0, 4, tbl[SAVE_TEXT_NO_FREE_SLOT]);
-            for (i = 0; TRACK_MORE(tbl[SAVE_TEXT_NO_FREE_SLOT], i); i++)
-                text_print_char(&obj->boxPrinter);
+            PRINT_TRACK(&obj->boxPrinter, tbl[SAVE_TEXT_NO_FREE_SLOT])
         }
         else if (obj->nextBlock == 0xFFFF)
         {
@@ -2293,34 +2303,25 @@ void obj_redraw_box(struct SaveScreen *obj)
 
             if ((bit = obj->choice & SAVE_ASK_ERASE_AGAIN) != 0)
             {
-                u32 i;
-
                 text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
                 text_set_string(&obj->boxPrinter, 0, 4, tbl[SAVE_TEXT_ERASE_AGAIN]);
-                for (i = 0; TRACK_MORE(tbl[SAVE_TEXT_ERASE_AGAIN], i); i++)
-                    text_print_char(&obj->boxPrinter);
+                PRINT_TRACK(&obj->boxPrinter, tbl[SAVE_TEXT_ERASE_AGAIN])
                 draw_text(obj->boxTiles, 0xB, 0xC, 0x30, tbl[SAVE_TEXT_YES], 5);
                 draw_text(obj->boxTiles, 0xB, 0xC, 0x3C, tbl[SAVE_TEXT_NO], 5);
             }
             else if ((bit = obj->choice & SAVE_ASK_ERASE) != 0)
             {
-                u32 i;
-
                 text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&obj->boxPrinter, 0, 4, tbl[SAVE_TEXT_ERASE]);
-                for (i = 0; TRACK_MORE(tbl[SAVE_TEXT_ERASE], i); i++)
-                    text_print_char(&obj->boxPrinter);
+                PRINT_TRACK(&obj->boxPrinter, tbl[SAVE_TEXT_ERASE])
                 draw_text(obj->boxTiles, 0xB, 0xC, 0x30, tbl[SAVE_TEXT_YES], 5);
                 draw_text(obj->boxTiles, 0xB, 0xC, 0x3C, tbl[SAVE_TEXT_NO], 5);
             }
             else if (obj->choice != 0)
             {
-                u32 i;
-
                 text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&obj->boxPrinter, 0, 4, tbl[SAVE_TEXT_COPY_TO]);
-                for (i = 0; TRACK_MORE(tbl[SAVE_TEXT_COPY_TO], i); i++)
-                    text_print_char(&obj->boxPrinter);
+                PRINT_TRACK(&obj->boxPrinter, tbl[SAVE_TEXT_COPY_TO])
             }
             else
             {
@@ -2343,23 +2344,13 @@ void obj_redraw_box(struct SaveScreen *obj)
 
             text_printer_setup(&obj->areaPrinter, obj->areaTiles, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
             text_set_string(&obj->areaPrinter, 0, 8, tblB[SAVE_MENU_TEXT_NO_SAVE]);
-            do
-            {
-                u8 *cp = obj->areaPrinter.text;
-                if (cp[0] == 0xFF && cp[1] == 0)
-                    obj->areaPrinter.text = cp + 2;
-            } while (text_print_char(&obj->areaPrinter) != 0);
+            TEXT_PRINT_LINE(obj->areaPrinter);
         }
         else if ((obj->slotsUsed >> obj->slot) & 1)
         {
             text_printer_setup(&obj->areaPrinter, obj->areaTiles, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
             text_set_string(&obj->areaPrinter, 0, 8, area_table_lookup_081240AC(obj->infos[obj->slot].area));
-            do
-            {
-                u8 *cp = obj->areaPrinter.text;
-                if (cp[0] == 0xFF && cp[1] == 0)
-                    obj->areaPrinter.text = cp + 2;
-            } while (text_print_char(&obj->areaPrinter) != 0);
+            TEXT_PRINT_LINE(obj->areaPrinter);
         }
         dma_copy_or_queue(obj->areaTiles, obj->areaTiles - TEXT_VRAM_BASE(obj), 0x8A0, 0x20, 0);
     }
@@ -3853,23 +3844,17 @@ void status_view_redraw(struct SaveMenu *view)
                 MEM_FILL(0, view->boxTiles, 0xF20);
             if (view->nextBlock == 0xFFFF)
             {
-                u32 i;
-
                 text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
                 text_set_string(&view->printers[0], 0, 0xB, tbl[SAVE_MENU_TEXT_FAILED]);
-                for (i = 0; TRACK_MORE(tbl[SAVE_MENU_TEXT_FAILED], i); i++)
-                    text_print_char(&view->printers[0]);
+                PRINT_TRACK(&view->printers[0], tbl[SAVE_MENU_TEXT_FAILED])
             }
             else if (view->choice & 0x80)
             {
                 if (view->saving == 2 && view->timer == 0)
                 {
-                    u32 i;
-
                     text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                     text_set_string(&view->printers[0], 0, 0xB, tbl[SAVE_MENU_TEXT_SAVED]);
-                    for (i = 0; TRACK_MORE(tbl[SAVE_MENU_TEXT_SAVED], i); i++)
-                        text_print_char(&view->printers[0]);
+                    PRINT_TRACK(&view->printers[0], tbl[SAVE_MENU_TEXT_SAVED])
                 }
                 else
                 {
@@ -3899,17 +3884,13 @@ void status_view_redraw(struct SaveMenu *view)
             }
             else if (view->row & SAVE_MENU_CONFIRM)
             {
-                u32 i;
-
                 text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(
                     &view->printers[0], 0, 0xB,
                     *(u8 **)((u32)tbl + (((view->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2)));
-                for (i = 0; TRACK_MORE(
-                         *(u8 **)((u32)tbl + (((view->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2)),
-                         i);
-                     i++)
-                    text_print_char(&view->printers[0]);
+                PRINT_TRACK(
+                    &view->printers[0],
+                    *(u8 **)((u32)tbl + (((view->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2)))
                 draw_text(view->boxTiles, 0xB, 0, 0x32, tbl[SAVE_MENU_TEXT_YES], 5);
                 draw_text(view->boxTiles, 0xB, 0, 0x3F, tbl[SAVE_MENU_TEXT_NO], 5);
             }
@@ -3983,12 +3964,7 @@ void status_view_redraw(struct SaveMenu *view)
             {
                 text_printer_setup(&view->areaPrinter, view->areaTiles, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
                 text_set_string(&view->areaPrinter, 0, 8, area);
-                do
-                {
-                    u8 *cp = view->areaPrinter.text;
-                    if (cp[0] == 0xFF && cp[1] == 0)
-                        view->areaPrinter.text = cp + 2;
-                } while (text_print_char(&view->areaPrinter) != 0);
+                TEXT_PRINT_LINE(view->areaPrinter);
             }
             MEM_COPY(view->areaTiles, view->areaTiles - TEXT_VRAM_BASE(view), 0x8A0);
             view->redrawPart = REDRAW_BOX_AND_NAME;

@@ -2345,44 +2345,41 @@ s8 collide_wander_diag(struct Room *unused, struct FieldObj *obj, struct FieldOb
 
     hasY = 1;
     code = collide_boxes(obj, other, dist, chanceX, chanceY, boxFlags, boxIndex);
-    if (code != COLLIDE_DIR_NONE && (code == COLLIDE_DIR_POS_X || code == COLLIDE_DIR_NEG_X))
+    if (code == COLLIDE_DIR_NONE || (code != COLLIDE_DIR_POS_X && code != COLLIDE_DIR_NEG_X))
+        hasY = 0;
+    else if (code != COLLIDE_DIR_NEG_Y && code != COLLIDE_DIR_POS_Y)
+        hasY = 0;
+    if (hasY != 0)
     {
-        if (code != COLLIDE_DIR_NEG_Y && code != COLLIDE_DIR_POS_Y)
-            hasY = 0;
-        if (hasY != 0)
+        if (code & COLLIDE_DIR_POS_X)
         {
-            if (code & COLLIDE_DIR_POS_X)
+            if (code & COLLIDE_DIR_NEG_Y)
             {
-                if (code & COLLIDE_DIR_NEG_Y)
-                {
-                    start_move_to(obj, dist, -dist, speed, (u8)1);
-                    code = 0;
-                    goto done;
-                }
-                if (code & COLLIDE_DIR_POS_Y)
-                {
-                    start_move_to(obj, dist, dist, speed, (u8)1);
-                    code = 1;
-                }
-                goto done;
+                start_move_to(obj, dist, -dist, speed, (u8)1);
+                code = 0;
             }
-            if ((code & COLLIDE_DIR_NEG_X) == 0)
-                goto done;
+            else if (code & COLLIDE_DIR_POS_Y)
+            {
+                start_move_to(obj, dist, dist, speed, (u8)1);
+                code = 1;
+            }
+        }
+        else if (code & COLLIDE_DIR_NEG_X)
+        {
             if (code & COLLIDE_DIR_NEG_Y)
             {
                 start_move_to(obj, -dist, -dist, speed, (u8)1);
                 code = 3;
-                goto done;
             }
-            if ((code & COLLIDE_DIR_POS_Y) == 0)
-                goto done;
-            start_move_to(obj, -dist, dist, speed, (u8)1);
-            code = 2;
-            goto done;
+            else if (code & COLLIDE_DIR_POS_Y)
+            {
+                start_move_to(obj, -dist, dist, speed, (u8)1);
+                code = 2;
+            }
         }
     }
-    code = wander_diag(obj, dist, speed);
-done:
+    else
+        code = wander_diag(obj, dist, speed);
     facing = speed_heading(&obj->speedX, &obj->speedY);
     obj->heading = facing;
     sector = speed_dir8(&obj->speedX, &obj->speedY);
@@ -4389,22 +4386,22 @@ void enemy_check_entry_in_box(struct Room *ctx, struct FieldObj *obj, EnemyFn *o
     u8 slot;
     struct FieldObj *partner;
 
-    if (find_active_entry(ctx, &slot) != 0)
+    if (find_active_entry(ctx, &slot) == 0)
     {
-        partner = *(ctx->entries + slot); /* ctx->party[slot] */
-        CpuFill16(0, box, 0x10); /* fill 8 halfwords with 0 */
-        box[0] = obj->posX - 0x2000; /* left */
-        box[3] = obj->posY - 0x2000; /* top */
-        box[1] = obj->posX + 0x2000; /* right */
-        box[2] = obj->posY + 0x2000; /* bottom */
-        if (point_in_box(box, partner, 0x7FFF, 0) != 0)
-        {
-            goto found;
-        }
+        *out = setup_random_offset_state;
+        return;
     }
-    *out = setup_random_offset_state;
-    return;
-found:
+    partner = *(ctx->entries + slot); /* ctx->party[slot] */
+    CpuFill16(0, box, 0x10); /* fill 8 halfwords with 0 */
+    box[0] = obj->posX - 0x2000; /* left */
+    box[3] = obj->posY - 0x2000; /* top */
+    box[1] = obj->posX + 0x2000; /* right */
+    box[2] = obj->posY + 0x2000; /* bottom */
+    if (point_in_box(box, partner, 0x7FFF, 0) == 0)
+    {
+        *out = setup_random_offset_state;
+        return;
+    }
     *out = partner_seek_countdown_then_state;
     obj->animSpeed = 0x7F;
     obj->ai.timer = 120;
@@ -5648,35 +5645,19 @@ u8 enemy_edge_limit_check(struct Room *owner, struct FieldObj *ent, s32 h0, s32 
     switch (dir)
     {
     case 2:
-        if (h0 != 0 || h1 != 0 || h2 != 0x7FFFFFFF)
-        {
-            return 1;
-        }
-    no_floor:
-        return 0;
-    case 0:
-    case 4:
+        if (h0 == 0 && h1 == 0 && h2 == 0x7FFFFFFF)
+            return 0;
         break;
     case 6:
         if (h0 == 0x7FFFFFFF && h1 == -1 && h2 == h1)
-        {
-            goto no_floor;
-        }
+            return 0;
+    case 0:
+    case 4:
+        if (h0 == 0 && h1 == 0 && h2 == 0x7FFFFFFF)
+            return 0;
+        if (h0 == 0x2000 && h1 == -1 && h2 == h1 && ent->posX <= 0x5000)
+            return 0;
         break;
-    default:
-        return 1;
-    }
-    if (h0 == 0 && h1 == 0 && h2 == 0x7FFFFFFF)
-    {
-        goto no_floor;
-    }
-    if (h0 != 0x2000 || h1 != -1 || h2 != h1)
-    {
-        return 1;
-    }
-    if (ent->posX <= 0x5000)
-    {
-        goto no_floor;
     }
     return 1;
 }
