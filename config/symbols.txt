@@ -4047,7 +4047,7 @@
 080F1A0C cmd_place_at_entry thumb
 080F1A6C cmd_place_at_point thumb
 080F1B04 cmd_move_to_entry thumb
-080F1B58 cmd_move_to_stream_point thumb
+080F1B58 cmd_move_in_direction thumb
 080F1BE0 cmd_move_object thumb
 080F1C78 obj_entry_command thumb
 080F1CB4 obj_request_command thumb

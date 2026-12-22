@@ -1755,7 +1755,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 12:
         return cmd_set_var_from_flag(owner, thread, args, gFieldScript->vars);
     case 13:
-        return cmd_move_to_stream_point(owner, ent, thread, args);
+        return cmd_move_in_direction(owner, ent, thread, args);
     case 14:
         return cmd_move_to_entry(owner, ent, thread, args);
     case 15:

@@ -11,7 +11,7 @@ struct ScriptTask;
 struct ScriptThread;
 struct VarDirCmd;
 
-/* Effect-script state: starting and stepping effects, screen shake, motion slots and list-text placement. */
+/* The tasks that run the field's scripts, and the commands only these scripts have. */
 
 s8 cmd_show_speech_box(struct ScriptTask *owner, void *unused, u32 *args);
 s8 cmd_show_slot_sprite(struct ScriptTask *owner, void *unused, u32 *args);
@@ -47,7 +47,6 @@ void field_script_destroy(struct FieldScript *script, u32 flags);
 void side_script_update_waits(struct FieldScript *script);
 void side_script_destroy(struct FieldScript *script, u32 flags);
 struct FieldScript *side_script_init(struct FieldScript *script, u32 inCharge, u32 kind, const u8 *tag);
-/* Sets bit 1 of the script record's flags at 0xA0: a move is running (apply_stage_command finishes it). */
 void script_wait_for_move(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
                           u32 unused);
 s8 cmd_branch_if_condition(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
@@ -102,8 +101,8 @@ s8 cmd_move_beside_entry(struct ScriptTask *owner, struct FieldObj *ent, struct 
 s8 cmd_place_at_entry(struct ScriptTask *owner, struct FieldObj *entity, void *unused2, s32 *block);
 s8 cmd_place_at_point(struct ScriptTask *owner, struct FieldObj *obj, void *unused2, s32 *block);
 s8 cmd_move_to_entry(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread, s32 *block);
-s8 cmd_move_to_stream_point(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
-                            s32 *block);
+s8 cmd_move_in_direction(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread,
+                         s32 *block);
 s8 cmd_move_object(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread, s32 *block);
 
 #endif /* GUARD_EFFECT_EFFECT_STATE_H */
