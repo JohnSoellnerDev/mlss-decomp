@@ -641,7 +641,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             case 3:
             case 5:
                 /* action is the move state obj_update_state picks; unk2C the one last shown */
-                if (obj->action != obj->prev.action)
+                if (((s16)obj->action) != obj->prev.action)
                 {
                     reload = 1;
                 }
@@ -743,7 +743,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
         obj->screenZ = 0;
     }
 
-    if ((obj->flags.bytes.b20E & 0x38) == 0x38 && (obj->u.bro.contact & 4))
+    if ((obj->flags.bytes.b20E & 0x38) == 0x38 && (obj->u.bro.contact.byte & 4))
         return;
     if (!(obj->flags.bytes.b211 & 1))
     {

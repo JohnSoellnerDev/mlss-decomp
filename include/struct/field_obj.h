@@ -36,7 +36,7 @@ struct FieldObjTouchBits
     u8 unk26_0 : 1;
     u8 onUpperFloor : 1; /* stands on the cell's upper floor */
     u8 slopeDir : 2;
-    u8 layers : 2; /* the cell's collision layers */
+    u32 layers : 2; /* the cell's collision layers */
     u8 unk26_6 : 2;
 };
 
@@ -313,12 +313,101 @@ union FieldObjMove
     struct FieldObjMoveBits bits;
 } __attribute__((packed));
 
+/* FieldObjBro.contact */
+union FieldObjBroContact
+{
+    u8 byte;
+
+    struct
+    {
+        s8 index : 7; /* entry of the object touched, -1: none */
+        u8 child : 1; /* its child (FieldObjEnemy.body) is meant */
+    } __attribute__((packed)) bits;
+} __attribute__((packed));
+
+/* FieldObjBro.touch */
+struct FieldObjBroTouchBits
+{
+    /* 0x350 */
+    u8 sides : 4; /* sides the contact is on */
+    u8 kind : 2; /* 0 beside, 1 below, 2 on top of it */
+    u8 unk350_6 : 1;
+    u8 unk350_7 : 1;
+    /* 0x351 */
+    u8 prevSides : 4;
+    u8 prevKind : 2;
+    u8 unk351_6 : 1;
+    u8 unk351_7 : 1;
+    /* 0x352 */
+    u8 unk352_0 : 1;
+    u8 unk352_1 : 1;
+    u8 unk352_2 : 4;
+    u8 unk352_6 : 1;
+    u8 unk352_7 : 1;
+    /* 0x353 */
+    u8 unk353_0 : 1;
+    u8 unk353_1 : 1;
+    u8 unk353_2 : 1;
+    u8 unk353_3 : 1;
+    u8 slowdown : 2; /* walks at moveSpeed >> slowdown */
+    u8 unk353_6 : 1;
+    u8 unk353_7 : 1;
+};
+
+union FieldObjBroTouch
+{
+    struct
+    {
+        u8 b350;
+        u8 b351;
+        u8 b352;
+        u8 b353;
+    } bytes;
+    struct FieldObjBroTouchBits bits;
+};
+
+/* FieldObjBro.flags */
+struct FieldObjBroFlagBits
+{
+    /* 0x358 */
+    u8 unk358_0 : 3;
+    u8 unk358_3 : 1;
+    u16 unk358_4 : 8;
+    /* 0x359 */
+    u8 unk359_4 : 1;
+    u8 statusIndex : 3;
+    /* 0x35A */
+    u8 unk35A_0 : 1;
+    u32 onTileCorners : 1; /* obj_tile_corners_check */
+    u8 unk35A_2 : 1;
+    u8 unk35A_3 : 5;
+    /* 0x35B */
+    u8 unk35B_0 : 3;
+    u8 unk35B_3 : 1;
+    u8 unk35B_4 : 1;
+    u8 unk35B_5 : 1;
+    u8 unk35B_6 : 1;
+    u8 unk35B_7 : 1;
+};
+
+union FieldObjBroFlags
+{
+    struct
+    {
+        u8 b358;
+        u8 b359;
+        u8 b35A;
+        u8 b35B;
+    } bytes;
+    struct FieldObjBroFlagBits bits;
+};
+
 /* What only the two bros have (FIELD_OBJ_BRO). The prev fields are the frame before's
  * (obj_store_attrs). */
 struct FieldObjBro
 {
-    u8 contact; /* 0x33C, bits 0-6: entry of the object touched, bit 7: its child is meant */
-    u8 prevContact;
+    union FieldObjBroContact contact; /* 0x33C */
+    union FieldObjBroContact prevContact;
     s8 blockIndex; /* 0x33E: entry of the block hit, -1: none */
     s8 prevBlockIndex;
     u8 contactKind; /* 0x340: contactKind of the object touched */
@@ -331,17 +420,11 @@ struct FieldObjBro
     u8 zoneHeight;
     s32 slideX; /* 0x348: where the bro slid from a slanted cell */
     s32 slideY;
-    u8 touch; /* 0x350, bits 0-3: contact sides, bits 4-5: contact kind */
-    u8 flags351;
-    u8 flags352;
-    u8 flags353;
+    union FieldObjBroTouch touch; /* 0x350 */
     s8 prevLinkIndex;
     s8 counter; /* 0x355 */
     u16 savedSpriteKind; /* 0x356 */
-    u8 flags358;
-    u8 flags359;
-    u8 flags35A;
-    u8 flags35B;
+    union FieldObjBroFlags flags; /* 0x358 */
     s32 maxZ; /* 0x35C: he does not rise above it */
     u8 filler24[0x362 - 0x360];
     s16 prevSpeedX; /* 0x362 */
@@ -392,7 +475,7 @@ struct FieldObj
     s8 standingOn; /* entry of the object it rides on, -1: none */
     u8 heading; /* 0-0xFF, facing direction * 32 */
     u8 pitch;
-    s16 action; /* 0 standing, 1 walking, 2 rising, 3 falling; the bros have about 0x90 more */
+    u16 action; /* 0 standing, 1 walking, 2 rising, 3 falling; the bros have about 0x90 more */
     s16 screenX; /* screen position in pixels, without zOffset */
     s16 screenY;
     s16 screenZ; /* zOffset in pixels */
@@ -449,7 +532,7 @@ struct FieldObj
     s32 jumpSpeed; /* speedZ the jump started with */
     s32 speedZ; /* 0x258: added to zOffset each frame */
     s32 jumpFrame; /* frames since the jump started, -1 = not jumping */
-    u16 walkSpeed; /* 0x260: defaults of moveSpeed for walking and jumping */
+    s16 walkSpeed; /* 0x260: defaults of moveSpeed for walking and jumping */
     u16 airSpeed;
     s16 defaultJumpSpeed;
     s16 defaultGravity;

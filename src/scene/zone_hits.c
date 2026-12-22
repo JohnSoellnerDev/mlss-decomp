@@ -367,7 +367,7 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
     select = room->flags208;
     sel = (select << 29) >> 31;
     entry = *(room->entries + sel);
-    if (((((u32)entry->flags.bytes.b20C << 31) >> 31) & (((u32)entry->u.bro.flags352 << 28) >> 31) &
+    if (((((u32)entry->flags.bytes.b20C << 31) >> 31) & (((u32)entry->u.bro.touch.bytes.b352 << 28) >> 31) &
          (((u32)entry->flags.bytes.b20D << 30) >> 31)) == 0)
     {
         slot = room->entries;
@@ -376,7 +376,8 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
             slot++;
         }
         entry = *slot;
-        if (((((u32)entry->flags.bytes.b20C << 31) >> 31) & (((u32)entry->u.bro.flags352 << 28) >> 31)) == 0)
+        if (((((u32)entry->flags.bytes.b20C << 31) >> 31) &
+             (((u32)entry->u.bro.touch.bytes.b352 << 28) >> 31)) == 0)
         {
             return 0;
         }

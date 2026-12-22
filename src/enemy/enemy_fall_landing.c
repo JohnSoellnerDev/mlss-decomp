@@ -243,8 +243,8 @@ void enemy_update_draw_flags(struct Room *owner, struct Enemy *ent)
     sprite->animSpeed = (*flags << 30) >> 31 ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, (u32 *)ent->unk1A0);
     if ((((*flags << 29) >> 31) == 0 && ((*flags << 30) >> 31) == 0 &&
-         ((struct FieldObj *)owner->entries[0])->action == 4) ||
-        ((struct FieldObj *)owner->entries[1])->action == 4)
+         ((s16)((struct FieldObj *)owner->entries[0])->action) == 4) ||
+        ((s16)((struct FieldObj *)owner->entries[1])->action) == 4)
     {
         if (find_active_entry(owner, &broIdx) != 0)
         {
@@ -432,8 +432,9 @@ void enemy_check_owner_box(struct Room *owner, struct Enemy *ent)
     flags = &ent->unk1D8;
     sprite->animSpeed = (*flags << 30) < 0 ? 0x40 : 0x20;
     set_box_flag_1d8(owner, ent, (u32 *)ent->unk1A0);
-    if (((*flags << 29) >= 0 && (*flags << 30) >= 0 && ((struct FieldObj *)owner->entries[0])->action == 4) ||
-        ((struct FieldObj *)owner->entries[1])->action == 4)
+    if (((*flags << 29) >= 0 && (*flags << 30) >= 0 &&
+         ((s16)((struct FieldObj *)owner->entries[0])->action) == 4) ||
+        ((s16)((struct FieldObj *)owner->entries[1])->action) == 4)
     {
         if (find_active_entry(owner, &slot) != 0)
         {

@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/sprite.h"
 #include "struct/field_obj.h"
-#include "struct/pair_sub.h"
 #include "struct/tile_obj.h"
 #include "struct/lo3_bits.h"
 #include "struct/half_bit0.h"
@@ -123,7 +122,7 @@ u8 *set_low3_bits(u8 *field, u32 lo3)
 
 /* Returns the link index (bits 29-30 of the linked object's first word, 0-3), or -1 when that object's
  * flags say it has no link. *(u32 *)((u8 *)obj + 0x20) points at the linked object. */
-s32 obj_link_index(struct PairSub *obj)
+s32 obj_link_index(struct FieldObj *obj)
 {
     struct TileObj *linked = (struct TileObj *)*(u32 *)((u8 *)obj + 0x20);
 
@@ -137,28 +136,28 @@ s32 obj_link_index(struct PairSub *obj)
 /* Steps the object's tile collision, then sets its draw position (0x1C) from its own position (posZ), plus the
  * extent of the entry it is linked to (field238 indexes entries). The link is dropped once the object reaches the
  * end of that entry. */
-void update_linked_pos(struct PairSub *obj, void **entries, u32 a, u32 b)
+void update_linked_pos(struct FieldObj *obj, void **entries, u32 a, u32 b)
 {
-    struct PairSub *link;
+    struct FieldObj *link;
     s32 pos;
 
     obj_step_tile_collide((struct FieldObj *)obj, a, b);
     link = NULL;
-    if (obj->field238 != -1)
+    if (obj->linkIndex != -1)
     {
-        link = entries[obj->field238];
-        if (obj->posZ >= link->posZ + link->posZB + link->shadow274)
+        link = entries[obj->linkIndex];
+        if (obj->posZ >= link->posZ + link->zOffset + link->boxHeight)
         {
-            obj->unk29 = 0xFF;
-            obj->unk01 = -1;
-            obj->field238 = -1;
+            obj->prev.standingOn = 0xFF;
+            obj->standingOn = -1;
+            obj->linkIndex = -1;
             link = NULL;
         }
     }
     pos = obj->posZ;
     if (link != NULL)
     {
-        pos += link->posZB + link->shadow274;
+        pos += link->zOffset + link->boxHeight;
     }
     *(s32 *)((u8 *)obj + 0x1C) = pos;
 }
@@ -169,7 +168,7 @@ u8 update_if_active(struct FieldObj *obj)
 {
     u8 moved = 0;
 
-    if ((*(u16 *)&obj->flags.bytes.b20C & 0x801) == 0x801 && (obj->u.bro.flags35A & 2) == 0)
+    if ((*(u16 *)&obj->flags.bytes.b20C & 0x801) == 0x801 && (obj->u.bro.flags.bytes.b35A & 2) == 0)
     {
         *(s32 *)((u8 *)obj + 0x348) = obj->posX;
         *(s32 *)((u8 *)obj + 0x34C) = obj->posY;
@@ -180,11 +179,11 @@ u8 update_if_active(struct FieldObj *obj)
 
 /* While the object has no target (path25C == -1), every 8th frame (flags2B5 & 7 == 0) sets its
  * 2-bit facing selector from gFacingTable, indexed by dir2's top bits and type26's bits 2-3. */
-void update_facing_bits(struct PairSub *obj)
+void update_facing_bits(struct FieldObj *obj)
 {
-    if (obj->path25C == -1 && (obj->flags2B5 & 7) == 0)
+    if (obj->jumpFrame == -1 && (obj->move.bytes.b2B5 & 7) == 0)
     {
-        u32 facing = gFacingTable[((obj->dir2 >> 5) << 2) + (((u32)obj->type26.byte << 28) >> 30)];
+        u32 facing = gFacingTable[((obj->heading >> 5) << 2) + (((u32)obj->touch.bytes.b26 << 28) >> 30)];
         ((struct ObjSel353 *)obj)->sel = facing;
     }
 }
@@ -192,27 +191,28 @@ void update_facing_bits(struct PairSub *obj)
 /* Shifts the state history when a value is pending: the current state takes the previous one, the
    pending value is stored in the half of the pair the object's select bit (mode352 bit 7) doesn't use,
    and pending is cleared to -1. */
-void obj_shift_state_slots(struct PairSub *obj)
+void obj_shift_state_slots(struct FieldObj *obj)
 {
-    if (((struct SlotState *)obj->frames)->unk13 != -1)
+    if (((struct SlotState *)((u8 *)obj->u.bro.slot))->unk13 != -1)
     {
-        ((struct SlotState *)obj->frames)->unk0 = ((struct SlotState *)obj->frames)->unk1;
-        ((struct SlotState *)obj->frames)->unk10[(obj->mode352 >> 7) ^ 1] =
-            ((struct SlotState *)obj->frames)->unk13;
-        ((struct SlotState *)obj->frames)->unk13 = -1;
+        ((struct SlotState *)((u8 *)obj->u.bro.slot))->unk0 =
+            ((struct SlotState *)((u8 *)obj->u.bro.slot))->unk1;
+        ((struct SlotState *)((u8 *)obj->u.bro.slot))->unk10[(obj->u.bro.touch.bytes.b352 >> 7) ^ 1] =
+            ((struct SlotState *)((u8 *)obj->u.bro.slot))->unk13;
+        ((struct SlotState *)((u8 *)obj->u.bro.slot))->unk13 = -1;
     }
 }
 
 /* Enters stage 3 and sets the sprite: variant 0 gets 0x1001 (0x1028 when flags35B bit 3 is set),
    any other variant gets 0x1002. Then clears the timer state4 and the bit 6 flag of flags212. */
-void obj_start_state(struct PairSub *obj)
+void obj_start_state(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    ((struct Lo3Bits *)&obj->stateBits214)->lo3 = 3;
-    if (obj->byte54 == 0)
+    ((struct Lo3Bits *)&obj->flags.bytes.b214)->lo3 = 3;
+    if (obj->index == 0)
     {
-        if (obj->flags35B & 8)
+        if (obj->u.bro.flags.bytes.b35B & 8)
         {
             spriteId = 0x1028;
         }
@@ -226,18 +226,18 @@ void obj_start_state(struct PairSub *obj)
         spriteId = 0x1002;
     }
     obj_set_id((struct FieldObj *)obj, spriteId);
-    obj->state4 = 0;
-    ((struct Bit6Bits *)&obj->flags212)->bit6 = 0;
+    obj->action = 0;
+    ((struct Bit6Bits *)&obj->flags.bytes.b212)->bit6 = 0;
 }
 
 /* Starts state 4: sets the state bits at 0x214 to 4, gives the object sprite 0x1053 (0x103E when
  * byte54 is 0), and sets bit 2 of flags35A. */
-void obj_start_state_4(struct PairSub *obj)
+void obj_start_state_4(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    ((struct Lo3Bits *)&obj->stateBits214)->lo3 = 4;
-    if (obj->byte54 != 0)
+    ((struct Lo3Bits *)&obj->flags.bytes.b214)->lo3 = 4;
+    if (obj->index != 0)
     {
         spriteId = 0x1053;
     }
@@ -247,16 +247,16 @@ void obj_start_state_4(struct PairSub *obj)
         spriteId -= 0x15;
     }
     obj_set_id((struct FieldObj *)obj, spriteId);
-    obj->flags35A.byte |= 4;
+    obj->u.bro.flags.bytes.b35A |= 4;
 }
 
 // Sets the table id, after restoring the stage (stateBits214 bits 0-2) and facing (dir24 bits 0-2)
 // that the kind's own entry code may have changed. Kinds 5-9 and 10-12 run that entry code first.
-void obj_set_state_flags(struct PairSub *obj, u8 table_id)
+void obj_set_state_flags(struct FieldObj *obj, u8 table_id)
 {
-    u32 stage = ((u32)obj->stateBits214 << 29) >> 29;
-    u32 facing = obj->dir24.dir;
-    u16 kind = obj->state4;
+    u32 stage = ((u32)obj->flags.bytes.b214 << 29) >> 29;
+    u32 facing = obj->touch.bits.dir;
+    u16 kind = obj->action;
 
     if ((u16)(kind - 5) <= 4)
     {
@@ -266,18 +266,18 @@ void obj_set_state_flags(struct PairSub *obj, u8 table_id)
     {
         obj_enter_stage3_unlink((struct FieldObj *)obj);
     }
-    ((struct Lo3Bits *)&obj->stateBits214)->lo3 = stage;
-    obj->dir24.dir = facing;
+    ((struct Lo3Bits *)&obj->flags.bytes.b214)->lo3 = stage;
+    obj->touch.bits.dir = facing;
     obj_set_table_id((struct FieldObj *)obj, table_id);
 }
 
 /* Keeps the object's 3-bit state (stateBits214) and direction (dir24) fields, runs the start step for
  * kinds 5-9 or the stage-3 unlink for kinds 10-12, then sets the table id with flag 7 to value. */
-void obj_set_state_flags_alt(struct PairSub *obj, u8 value)
+void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
 {
-    u32 state = ((u32)obj->stateBits214 << 29) >> 29;
-    u32 dir = obj->dir24.dir;
-    u16 kind = obj->state4;
+    u32 state = ((u32)obj->flags.bytes.b214 << 29) >> 29;
+    u32 dir = obj->touch.bits.dir;
+    u16 kind = obj->action;
 
     if ((u16)(kind - 5) <= 4)
     {
@@ -287,24 +287,24 @@ void obj_set_state_flags_alt(struct PairSub *obj, u8 value)
     {
         obj_enter_stage3_unlink((struct FieldObj *)obj);
     }
-    ((struct Lo3Bits *)&obj->stateBits214)->lo3 = state;
-    obj->dir24.dir = dir;
+    ((struct Lo3Bits *)&obj->flags.bytes.b214)->lo3 = state;
+    obj->touch.bits.dir = dir;
     obj_set_table_id_flag7((struct FieldObj *)obj, value);
 }
 
 /* Moves an object that forwards to a child, while its bit 0 of flags20C is set: unless flags2B5's low three bits are set,
  * the position advances by the velocity (ofsX242 on x, ofsY244 on y); then motion_obj_step_motion runs, unless flags2B5
  * bit 3 is set. */
-void child_forward_obj_step_motion(struct PairSub *obj, struct CtObj **entries)
+void child_forward_obj_step_motion(struct FieldObj *obj, struct CtObj **entries)
 {
-    if (((struct Bit0 *)&obj->flags20C)->b0 != 0)
+    if (((struct Bit0 *)&obj->flags.bytes.b20C)->b0 != 0)
     {
-        if ((obj->flags2B5 & 7) == 0)
+        if ((obj->move.bytes.b2B5 & 7) == 0)
         {
-            obj->posX += obj->ofsX242;
-            obj->posY += obj->ofsY244;
+            obj->posX += obj->speedX;
+            obj->posY += obj->speedY;
         }
-        if ((obj->flags2B5 & 8) == 0)
+        if ((obj->move.bytes.b2B5 & 8) == 0)
         {
             motion_obj_step_motion((struct FieldObj *)obj);
         }
@@ -329,8 +329,8 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
 
         *childSlot = (struct FieldObj *)obj_attach_child(block, -1, childArg, defIndex, (u8 *)obj);
     }
-    ((struct SpinRecoverBits *)&obj->u.bro.contact)->b0 = 1;
-    ((struct SpinRecoverBits *)&obj->u.bro.contact)->mid12 = 0;
+    ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->b0 = 1;
+    ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->mid12 = 0;
     if (test_flag(gSaveData + 0x38C, NULL, ((*(u32 *)((u8 *)obj + 0x22C) << 10) >> 20) + 0x960) == 1)
     {
         ((struct Bit0 *)&obj->flags.bytes.b20C)->b0 = 0;
@@ -348,19 +348,19 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
    the sequence changes and puts back at its end (0x20D bit 5 in entryIndex33E bit 2, the facing dir2 in
    0x33F, and once the 3-bit state of stateBits214 in slot33C bits 4-6, bit 3 marking it saved), clears
    0x20D bit 5 and slot33C bit 0, sets state 5 and makes the object hop (height 0x40, gravity 0x20). */
-void obj_reset_movement(struct PairSub *obj)
+void obj_reset_movement(struct FieldObj *obj)
 {
-    ((struct Bits33E *)&obj->entryIndex33E)->mode = 1;
-    ((struct Bits33E *)&obj->entryIndex33E)->b2 = obj->flags20D.bits.b5 & 1;
-    obj->flags20D.bits.b5 = 0;
-    ((struct SpinRecoverBits *)&obj->slot33C.byte)->b0 = 0;
-    obj->filler33F[0] = obj->dir2;
-    if (((struct SpinRecoverBits *)&obj->slot33C.byte)->b3 == 0)
+    ((struct Bits33E *)&obj->u.bro.blockIndex)->mode = 1;
+    ((struct Bits33E *)&obj->u.bro.blockIndex)->b2 = obj->flags.bits.airborne & 1;
+    obj->flags.bits.airborne = 0;
+    ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->b0 = 0;
+    obj->u.bro.prevBlockIndex = obj->heading;
+    if (((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->b3 == 0)
     {
-        ((struct SpinRecoverBits *)&obj->slot33C.byte)->b3 = 1;
-        ((struct SpinRecoverBits *)&obj->slot33C.byte)->bits4 = (obj->stateBits214 << 29) >> 29;
+        ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->b3 = 1;
+        ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->bits4 = (obj->flags.bytes.b214 << 29) >> 29;
     }
-    ((struct Lo3Bits *)&obj->stateBits214)->lo3 = 5;
+    ((struct Lo3Bits *)&obj->flags.bytes.b214)->lo3 = 5;
     motion_obj_set_move_target((struct FieldObj *)obj, 0x40, 0x20, -1);
 }
 
@@ -422,16 +422,16 @@ void obj_update_mode(struct FieldObj *obj)
                 obj->flags.bits.airborne = savedBit5;
                 obj->heading = ((u8)obj->u.bro.prevBlockIndex);
                 obj->spriteOfsX = left;
-                ((struct Bits33CByte *)&obj->u.bro.contact)->b0 = 1;
-                if (((struct Bits33CByte *)&obj->u.bro.contact)->b7)
+                ((struct Bits33CByte *)&obj->u.bro.contact.byte)->b0 = 1;
+                if (((struct Bits33CByte *)&obj->u.bro.contact.byte)->b7)
                 {
-                    ((struct ObjBits33D *)obj)->lo3 = ((struct Bits33CByte *)&obj->u.bro.contact)->bits4;
+                    ((struct ObjBits33D *)obj)->lo3 = ((struct Bits33CByte *)&obj->u.bro.contact.byte)->bits4;
                 }
                 else
                 {
-                    ((struct ObjBits214 *)obj)->lo3 = ((struct Bits33CByte *)&obj->u.bro.contact)->bits4;
+                    ((struct ObjBits214 *)obj)->lo3 = ((struct Bits33CByte *)&obj->u.bro.contact.byte)->bits4;
                 }
-                ((struct SpinRecoverBits *)&obj->u.bro.contact)->b3 = 0;
+                ((struct SpinRecoverBits *)&obj->u.bro.contact.byte)->b3 = 0;
                 ((struct Bits33E *)(u8 *)&obj->u.bro.blockIndex)->mode = 0;
             }
             else

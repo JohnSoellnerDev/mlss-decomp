@@ -168,7 +168,7 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
             continue;
         if ((obj->posY / 0x100 >= other->posY / 0x100 ||
              obj->posZ + obj->zOffset >= other->posZ + other->zOffset + other->boxHeight) &&
-            !(obj->u.bro.flags352 & 0x40))
+            !(obj->u.bro.touch.bytes.b352 & 0x40))
         {
             if (y - 0x10 < other->sprite->y &&
                 obj->sprite->unk1F.bits.prio1 > other->sprite->unk1F.bits.prio1)
@@ -425,31 +425,31 @@ void obj_reset_anim_code(struct FieldObj *unit)
     s32 one;
 
     obj_reset_link_fields(unit);
-    ((struct Flag7Byte *)&unit->u.bro.contact)->lo7 = 0x7F;
-    ((struct Bit6Byte *)&unit->u.bro.touch)->bit6 = 0;
-    ((struct Flag7Byte *)&unit->u.bro.contact)->bit7 = 0;
-    ((struct Lo4Hi2Byte *)&unit->u.bro.touch)->lo4 = 0;
-    ((struct Lo4Hi2Byte *)&unit->u.bro.touch)->hi2 = 0;
+    ((struct Flag7Byte *)&unit->u.bro.contact.byte)->lo7 = 0x7F;
+    ((struct Bit6Byte *)&unit->u.bro.touch.bytes.b350)->bit6 = 0;
+    ((struct Flag7Byte *)&unit->u.bro.contact.byte)->bit7 = 0;
+    ((struct Lo4Hi2Byte *)&unit->u.bro.touch.bytes.b350)->lo4 = 0;
+    ((struct Lo4Hi2Byte *)&unit->u.bro.touch.bytes.b350)->hi2 = 0;
     unit->u.bro.blockIndex = 0xFF;
     unit->u.bro.contactKind = 0;
     unit->u.bro.unk342 = 0xFF;
-    ((struct Bit6Byte *)&unit->u.bro.flags353)->bit6 = 0;
-    if (unit->u.bro.flags351 & 0x80)
+    ((struct Bit6Byte *)&unit->u.bro.touch.bytes.b353)->bit6 = 0;
+    if (unit->u.bro.touch.bytes.b351 & 0x80)
         code = 2;
     else
-        code = gAttachedSpriteCodePtrTable[(unit->u.bro.flags352 >> 7) ^ 1][unit->action];
+        code = gAttachedSpriteCodePtrTable[(unit->u.bro.touch.bytes.b352 >> 7) ^ 1][((s16)unit->action)];
     one = 1;
-    ((struct Bits6Low *)&unit->u.bro.flags352)->b0 = code & one;
+    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b0 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->u.bro.flags352)->b1 = code & one;
+    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b1 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->u.bro.flags352)->b2 = code & one;
+    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b2 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->u.bro.flags352)->b3 = code & one;
+    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b3 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->u.bro.flags352)->b4 = code & one;
+    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b4 = code & one;
     code >>= 1;
-    ((struct Bits6Low *)&unit->u.bro.flags352)->b5 = code & one;
+    ((struct Bits6Low *)&unit->u.bro.touch.bytes.b352)->b5 = code & one;
 }
 
 void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s32 count, u8 flag)

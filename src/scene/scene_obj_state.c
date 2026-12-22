@@ -24,7 +24,7 @@
 #include "globals.h"
 #include "struct/sub_sprite.h"
 #include "struct/sub_anim.h"
-#include "struct/pair_sub.h"
+#include "struct/field_obj.h"
 #include "struct/key_flag_bits.h"
 #include "scene/scene_sprites.h"
 #include "struct/bro_slot.h"
@@ -478,7 +478,7 @@ void reset_obj_fc(struct Room *obj, s32 flag)
 void clear_208_bit1_set_351_bit6(struct Room *obj)
 {
     ((struct Bit1Bits *)&obj->flags208)->bit1 = 0;
-    ((struct KeyFlagBits *)&obj->subA->flags351)->bit6 = 1;
+    ((struct KeyFlagBits *)&obj->subA->u.bro.touch.bytes.b351)->bit6 = 1;
 }
 
 /* Releases sub A of the pair: sets bit 1 of flags208, copies the pair's base speed (half100) into sub A's
@@ -486,8 +486,8 @@ void clear_208_bit1_set_351_bit6(struct Room *obj)
 void set_208_bit1_copy_100(struct Room *obj)
 {
     ((struct Bit1Bits *)&obj->flags208)->bit1 = 1;
-    obj->subA->move23E = obj->move100;
-    ((struct KeyFlagBits *)&obj->subA->flags351)->bit6 = 0;
+    obj->subA->moveSpeed = obj->move100;
+    ((struct KeyFlagBits *)&obj->subA->u.bro.touch.bytes.b351)->bit6 = 0;
 }
 
 /* Plays sound 0x50 (set_slot_value with -1 queues it). */

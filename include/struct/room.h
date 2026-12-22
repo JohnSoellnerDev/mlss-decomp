@@ -125,8 +125,8 @@ struct Room
     u8 filler1F9;
     u16 timer1FA;
     void *block1FC;
-    struct PairSub *subA;
-    struct PairSub *subB;
+    struct FieldObj *subA;
+    struct FieldObj *subB;
     /* flags208-flags20B are also cleared as one word (pair_units) or halfword (pair_sub_actions) */
     u8 flags208;
     u8 flags209;

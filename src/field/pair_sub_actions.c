@@ -28,7 +28,7 @@
 #include "globals.h"
 #include "struct/pair_frames.h"
 #include "struct/pair_vtbl.h"
-#include "struct/pair_sub.h"
+#include "struct/field_obj.h"
 
 struct Bits208
 {
@@ -94,17 +94,17 @@ extern const u8 gEntryValueRemap[];
 /* Sets both sub-objects of the pair (subA and subB) to state 0xB2. */
 void set_sub_pair_state_b2(struct Room *obj)
 {
-    struct PairSub *b = obj->subB;
-    struct PairSub *a = obj->subA;
-    a->state4 = 0xB2;
-    b->state4 = 0xB2;
+    struct FieldObj *b = obj->subB;
+    struct FieldObj *a = obj->subA;
+    a->action = 0xB2;
+    b->action = 0xB2;
 }
 
 /* 1 when subA's kind byte (union f344) is 0x1C or 0x15, otherwise 0. Script condition 8 tests it. */
 u32 test_sub_a_kind_1c_15(struct Room *pair)
 {
     u32 hit = 0;
-    s8 kind = pair->subA->f344.kind;
+    s8 kind = pair->subA->u.bro.pose;
     if (kind == 0x1C || kind == 0x15)
     {
         hit = 1;
@@ -118,7 +118,7 @@ u32 wait_sub_a_state_2a_2b(struct Room *obj)
 {
     u16 *flags;
     s32 mask = ~0x180;
-    if ((u16)(obj->subA->state4 - 0x2A) <= 1)
+    if ((u16)(obj->subA->action - 0x2A) <= 1)
         return 1;
     flags = (u16 *)((u8 *)obj + 0x20A);
     *flags = mask & *flags;
@@ -131,7 +131,7 @@ u32 wait_sub_a_state_27_28(struct Room *pair)
 {
     u16 *flags;
     s32 mask = ~0x180;
-    if ((u16)(pair->subA->state4 - 0x27) <= 1)
+    if ((u16)(pair->subA->action - 0x27) <= 1)
         return 1;
     flags = (u16 *)&pair->flags20A;
     *flags = mask & *flags;
@@ -142,7 +142,7 @@ u32 wait_sub_a_state_27_28(struct Room *pair)
  * 0x1D-0x21 (B jumps over to A's spot), otherwise 0. */
 u32 is_pair_mid_jump(struct Room *pair)
 {
-    u16 state = pair->subA->state4;
+    u16 state = pair->subA->action;
     if ((u16)(state - 0x10) <= 8)
     {
         return 1;
@@ -157,11 +157,11 @@ u32 is_pair_mid_jump(struct Room *pair)
 /* Returns 1 when either sub of the pair has a state above 12, 0 when both are at 12 or below. */
 u32 is_either_sub_above_12(struct Room *pair)
 {
-    if ((s16)pair->subA->state4 > 12)
+    if ((s16)pair->subA->action > 12)
     {
         return 1;
     }
-    if ((s16)pair->subB->state4 > 12)
+    if ((s16)pair->subB->action > 12)
     {
         return 1;
     }
@@ -234,8 +234,8 @@ void reset_pair_slots(struct Room *obj)
  * states 10-12 enter the unlink stage. */
 void advance_sub_a_state(struct Room *obj)
 {
-    struct PairSub *sub = obj->subA;
-    u16 state = sub->state4;
+    struct FieldObj *sub = obj->subA;
+    u16 state = sub->action;
     if ((u16)(state - 5) <= 4)
     {
         obj_start_state(sub);
@@ -251,9 +251,9 @@ void advance_sub_a_state(struct Room *obj)
  * flags208 bit 4 is clear, or when the frame count is 0xA. */
 u32 entry_table_value(struct Room *obj, u32 idx)
 {
-    struct PairSub *entry = obj->entries[idx];
-    struct PairFrames *frames = (struct PairFrames *)entry->frames;
-    u32 mode = entry->mode352;
+    struct FieldObj *entry = obj->entries[idx];
+    struct PairFrames *frames = (struct PairFrames *)((u8 *)entry->u.bro.slot);
+    u32 mode = entry->u.bro.touch.bytes.b352;
     u32 index = (mode >> 7) ^ 1;
     u8 *counters = (u8 *)frames + 0x10;
     u8 value = counters[index];
@@ -286,12 +286,12 @@ void advance_pair_frames(struct Room *obj, u32 unitMask)
 {
     if ((unitMask & 1) != 0)
     {
-        ((struct PairFrames *)obj->subA->frames)->cnt10 = 0;
+        ((struct PairFrames *)((u8 *)obj->subA->u.bro.slot))->cnt10 = 0;
         advance_anim_frame(obj, obj->subA, 0, 0);
     }
     if ((unitMask & 2) != 0)
     {
-        ((struct PairFrames *)obj->subB->frames)->cnt11 = 0;
+        ((struct PairFrames *)((u8 *)obj->subB->u.bro.slot))->cnt11 = 0;
         advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
     }
 }
@@ -299,20 +299,20 @@ void advance_pair_frames(struct Room *obj, u32 unitMask)
 /* Queues the DMA of the current animation frame's tiles into OBJ VRAM. The frame's first tile comes
  * from gRomTileOfsA and its tile count from gRomTileOfsB; the tiles go to the sub's bank at
  * 0x06010DC0 + group54 * 0x400. */
-void dma_tile_frame(struct TileCtx *ctx, struct PairSub *sub)
+void dma_tile_frame(struct TileCtx *ctx, struct FieldObj *sub)
 {
     struct TileSrc *tileSrc = ctx->x->src;
     const u8 *firstTileOfs = gRomTileOfsA;
-    u32 frame = ((struct PairFrames *)sub->frames)->frame;
+    u32 frame = ((struct PairFrames *)((u8 *)sub->u.bro.slot))->frame;
     u8 *src = tileSrc->base + (firstTileOfs[frame] << 5);
-    u32 dst = 0x06010DC0 + (sub->byte54 << 10);
+    u32 dst = 0x06010DC0 + (sub->index << 10);
     dma_copy_or_queue(src, (void *)dst, gRomTileOfsB[frame] << 5, 0x20, 0);
 }
 
 /* Marks the link slot for entry idx as used in the low nibble of obj->linkFA. The first time a slot
  * is marked, its layer-3 entries are loaded and slot 0x53 is set. Slots that are already marked, and
  * entries with no link slot, do nothing. */
-void mark_link_entry(struct Room *obj, struct PairSub *idx)
+void mark_link_entry(struct Room *obj, struct FieldObj *idx)
 {
     struct LinkBits
     {
@@ -341,15 +341,15 @@ void mark_link_entry(struct Room *obj, struct PairSub *idx)
 /* For a sub of the pair with flags35B bit 4 set: scans its contacts from the pair's own box (at
  * +0x30, the height field10B - 2) and, when a ledge is found, sets bit 0 of its frame flags
  * (lo16), unless its frame count is 7. */
-void scan_ledge_contact(struct Room *pair, struct PairSub *sub)
+void scan_ledge_contact(struct Room *pair, struct FieldObj *sub)
 {
-    if ((sub->flags35B & 0x10) != 0)
+    if ((sub->u.bro.flags.bytes.b35B & 0x10) != 0)
     {
         obj_scan_contacts((struct TileObj *)sub, (struct TileObj **)((u8 *)pair + 0x30),
                           pair->entryCount - 2);
         if (obj_probe_ledge((struct FieldObj *)sub) != 0)
         {
-            struct PairFrames *frames = (struct PairFrames *)sub->frames;
+            struct PairFrames *frames = (struct PairFrames *)((u8 *)sub->u.bro.slot);
             if (frames->count != 7)
             {
                 frames->lo16 |= 1;
@@ -371,11 +371,11 @@ void call_9a20_pair(struct Room *obj, u32 mode)
 void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
 {
     struct Flags291 *bits;
-    struct PairSub *a;
-    struct PairSub *b;
-    struct PairSub *unit;
-    struct PairSub *src;
-    struct PairSub *e;
+    struct FieldObj *a;
+    struct FieldObj *b;
+    struct FieldObj *unit;
+    struct FieldObj *src;
+    struct FieldObj *e;
     struct PairSprite *sprite;
     struct PairCtl *ctl;
     u8 active;
@@ -400,8 +400,8 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     bits->b2 = active;
     a = obj->subA;
     b = obj->subB;
-    ((struct HalfBit6 *)&b->flags351)->bit6 = 1;
-    ((struct HalfBit6 *)&a->flags351)->bit6 = 1;
+    ((struct HalfBit6 *)&b->u.bro.touch.bytes.b351)->bit6 = 1;
+    ((struct HalfBit6 *)&a->u.bro.touch.bytes.b351)->bit6 = 1;
     set_slot_fields(0, 0, 0x10);
     if (active != 0)
     {
@@ -413,21 +413,21 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             src = obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx];
             if ((obj->flags2A8 & 0x20) != 0)
             {
-                src = src->f344.ptr;
+                src = (*(struct FieldObj **)&src->u.bro.pose);
             }
-            srcX = src->sprite->posX;
-            srcY = src->sprite->posY;
+            srcX = ((struct PairSprite *)src->sprite)->posX;
+            srcY = ((struct PairSprite *)src->sprite)->posY;
             switch ((flags << 27) >> 29)
             {
             case 1:
             case 5:
                 motion_obj_set_move_target((struct FieldObj *)unit, 0x10, -1, -1);
                 attach_sprite_mode((struct FieldObj *)unit, 0, 0);
-                ctl = (struct PairCtl *)unit->attached36C;
+                ctl = (struct PairCtl *)((struct PairSprite *)unit->u.bro.attached);
                 ((struct CtlBits12 *)&ctl->byte12)->mode = 2;
-                if (unit->half218 == 0x1001 || unit->half218 == 0x1028 || unit->half218 == 0x1002)
+                if (unit->spriteKind == 0x1001 || unit->spriteKind == 0x1028 || unit->spriteKind == 0x1002)
                 {
-                    sprite = unit->sprite;
+                    sprite = ((struct PairSprite *)unit->sprite);
                     kind = sprite->byte21;
                     phase = kind % 5;
                     obj_load_record((struct Sprite *)sprite, (u8)phase + 5, 0, NULL, 0);
@@ -436,8 +436,8 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             case 2:
                 attach_sprite_mode((struct FieldObj *)unit, 0, 1);
             offs:
-                unit->attached36C->posX = srcX + 1;
-                unit->attached36C->posY = srcY - src->byte283 + 2;
+                ((struct PairSprite *)unit->u.bro.attached)->posX = srcX + 1;
+                ((struct PairSprite *)unit->u.bro.attached)->posY = srcY - src->spriteHeight + 2;
                 break;
             case 4:
                 attach_sprite_mode((struct FieldObj *)unit, 1, 0);
@@ -451,10 +451,10 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
         }
         if ((obj->flags2A9 & 0x40) != 0)
         {
-            if (obj->subB->field238 != -1)
+            if (obj->subB->linkIndex != -1)
             {
-                e = obj->entries[obj->subB->field238];
-                refY = e->posZ + e->posZB;
+                e = obj->entries[obj->subB->linkIndex];
+                refY = e->posZ + e->zOffset;
             }
             else
             {
@@ -472,7 +472,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
                 yfix += 0xFF;
             }
             offY = yfix >> 8;
-            if (obj->subB->path25C != -1)
+            if (obj->subB->jumpFrame != -1)
             {
                 ofs = &obj->byte28D;
             }
@@ -506,10 +506,10 @@ void update_obj_pair_anim(struct Room *obj)
         u8 bit7 : 1;
     };
     struct Flags291 *bits;
-    struct PairSub *unit;
-    struct PairSub *src;
-    struct PairSub *a;
-    struct PairSub *b;
+    struct FieldObj *unit;
+    struct FieldObj *src;
+    struct FieldObj *a;
+    struct FieldObj *b;
     s32 srcX;
     s32 srcY;
     u8 f;
@@ -528,29 +528,30 @@ void update_obj_pair_anim(struct Room *obj)
         src = obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx];
         if ((obj->flags2A8 & 0x20) != 0)
         {
-            src = src->f344.ptr;
+            src = (*(struct FieldObj **)&src->u.bro.pose);
         }
-        srcX = src->sprite->posX;
-        srcY = src->sprite->posY;
+        srcX = ((struct PairSprite *)src->sprite)->posX;
+        srcY = ((struct PairSprite *)src->sprite)->posY;
         switch (((struct PairFlagBits2A9 *)obj)->st)
         {
         case 1:
         case 5:
-            if (unit->moveLeft258 < 0)
+            if (unit->speedZ < 0)
             {
                 obj_reset_move_state((struct FieldObj *)unit);
             }
-            if ((unit->attached36C->flags12.byte & 0x20) != 0)
+            if ((((struct PairSprite *)unit->u.bro.attached)->flags12.byte & 0x20) != 0)
             {
                 obj->half292 = 0;
                 obj->gfxState = 0xFF;
             }
             else
             {
-                unit->attached36C->posX = srcX + 1;
-                unit->attached36C->posY =
+                ((struct PairSprite *)unit->u.bro.attached)->posX = srcX + 1;
+                ((struct PairSprite *)unit->u.bro.attached)->posY =
                     srcY -
-                    ((struct PairSub *)obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx])->byte283 + 2;
+                    ((struct FieldObj *)obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx])->spriteHeight +
+                    2;
             }
             break;
         case 2:
@@ -561,10 +562,11 @@ void update_obj_pair_anim(struct Room *obj)
             }
             else
             {
-                unit->attached36C->posX = srcX + 1;
-                unit->attached36C->posY =
+                ((struct PairSprite *)unit->u.bro.attached)->posX = srcX + 1;
+                ((struct PairSprite *)unit->u.bro.attached)->posY =
                     srcY -
-                    ((struct PairSub *)obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx])->byte283 + 2;
+                    ((struct FieldObj *)obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx])->spriteHeight +
+                    2;
             }
             break;
         case 4:
@@ -575,7 +577,7 @@ void update_obj_pair_anim(struct Room *obj)
             }
             break;
         case 3:
-            if (unit->moveLeft258 < 0)
+            if (unit->speedZ < 0)
             {
                 obj_reset_move_state((struct FieldObj *)unit);
                 obj->half292 = 0;
@@ -588,17 +590,17 @@ void update_obj_pair_anim(struct Room *obj)
         }
         if ((s8)obj->gfxState == -1)
         {
-            if ((obj->subA->flags358 & 8) != 0)
+            if ((obj->subA->u.bro.flags.bytes.b358 & 8) != 0)
             {
                 obj_finish_move_step((struct FieldObj *)obj->subA);
                 obj_stop_motion((struct FieldObj *)obj->subA);
                 obj_finish_move_step((struct FieldObj *)obj->subB);
                 obj_stop_motion((struct FieldObj *)obj->subB);
             }
-            switch (((struct PairFrames *)obj->subA->frames)->count)
+            switch (((struct PairFrames *)((u8 *)obj->subA->u.bro.slot))->count)
             {
             case 5:
-                if ((obj->subA->flags358 & 8) != 0)
+                if ((obj->subA->u.bro.flags.bytes.b358 & 8) != 0)
                 {
                     release_unit(obj, obj->subA);
                 }
@@ -608,13 +610,13 @@ void update_obj_pair_anim(struct Room *obj)
                 }
                 break;
             case 6:
-                if ((obj->subA->flags358 & 8) != 0)
+                if ((obj->subA->u.bro.flags.bytes.b358 & 8) != 0)
                 {
                     release_unit(obj, obj->entries[1]);
                     break;
                 }
                 f = obj->flags208 & 0x10;
-                if (f != 0 || unit->byte54 == 1)
+                if (f != 0 || unit->index == 1)
                 {
                     setup_sub_unit(obj, obj->entries[1]);
                 }
@@ -638,18 +640,18 @@ void update_obj_pair_anim(struct Room *obj)
                 setup_pair_move_58(obj);
                 break;
             case 11:
-                if ((s16)obj->subB->state4 > 100)
+                if ((s16)obj->subB->action > 100)
                 {
                     set_unit_table_flags(obj, obj->entries[0]);
                 }
-                else if ((obj->subA->flags358 & 8) != 0)
+                else if ((obj->subA->u.bro.flags.bytes.b358 & 8) != 0)
                 {
                     release_unit(obj, obj->entries[0]);
                 }
                 else
                 {
                     f = obj->flags208 & 0x10;
-                    if (f != 0 || unit->byte54 == 0)
+                    if (f != 0 || unit->index == 0)
                     {
                         set_unit_table_flags(obj, obj->entries[0]);
                     }
@@ -683,12 +685,12 @@ void update_obj_pair_anim(struct Room *obj)
         }
         else
         {
-            unlink_d54((struct Sprite *)unit->attached36C);
+            unlink_d54((struct Sprite *)((struct PairSprite *)unit->u.bro.attached));
             obj->phase12A = 0;
             a = obj->subA;
             b = obj->subB;
-            ((struct Bits352 *)&b->flags351)->bit6 = 0;
-            ((struct Bits352 *)&a->flags351)->bit6 = 0;
+            ((struct Bits352 *)&b->u.bro.touch.bytes.b351)->bit6 = 0;
+            ((struct Bits352 *)&a->u.bro.touch.bytes.b351)->bit6 = 0;
         }
     }
 }
@@ -727,28 +729,28 @@ static inline u32 is_member_step_state(s32 s)
  */
 void step_sub_pair(struct Room *pair)
 {
-    if ((pair->subA->flags358 & 8) != 0)
+    if ((pair->subA->u.bro.flags.bytes.b358 & 8) != 0)
     {
         update_sub_pair_d6ec(pair);
     }
     else
     {
-        if (is_member_step_state((s16)pair->subA->state4))
+        if (is_member_step_state((s16)pair->subA->action))
         {
             step_pair_member(pair, pair->subA);
         }
         else
         {
-            pair->subA->sprite->flags12.bits.bit4 = 1;
+            ((struct PairSprite *)pair->subA->sprite)->flags12.bits.bit4 = 1;
             child_forward_obj_step_motion(pair->subA, (struct CtObj **)pair->entries);
         }
-        if (is_member_step_state((s16)pair->subB->state4))
+        if (is_member_step_state((s16)pair->subB->action))
         {
             step_pair_member(pair, pair->subB);
         }
         else
         {
-            pair->subB->sprite->flags12.bits.bit4 = 1;
+            ((struct PairSprite *)pair->subB->sprite)->flags12.bits.bit4 = 1;
             child_forward_obj_step_motion(pair->subB, (struct CtObj **)pair->entries);
         }
     }
@@ -764,7 +766,7 @@ extern const struct RecPair gRecPairs[];
 extern const u8 gKindTable14a8[];
 extern const u16 gIdTable14b4[];
 
-void step_pair_member(struct Room *obj, struct PairSub *sub)
+void step_pair_member(struct Room *obj, struct FieldObj *sub)
 {
     u32 i;
     const struct RecPair *pair;
@@ -776,7 +778,7 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
     u32 entry;
     u16 id;
 
-    switch ((s16)sub->state4)
+    switch ((s16)sub->action)
     {
     case 5:
     case 6:
@@ -785,52 +787,54 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
     case 9:
         break;
     case 10:
-        if (sub->field355 <= 0x3B)
+        if (sub->u.bro.counter <= 0x3B)
         {
-            sub->field355++;
+            sub->u.bro.counter++;
             for (pair = gRecPairs, i = 0; i < 4; i++, pair++)
             {
-                if (pair->frame == sub->field355)
-                    obj_load_record((struct Sprite *)sub->attached36C, pair->rec, 0, NULL, 0);
+                if (pair->frame == sub->u.bro.counter)
+                    obj_load_record((struct Sprite *)((struct PairSprite *)sub->u.bro.attached), pair->rec, 0,
+                                    NULL, 0);
             }
         }
-        if (*obj->keys & ((struct PairFrames *)sub->frames)->keys)
+        if (*obj->keys & ((struct PairFrames *)((u8 *)sub->u.bro.slot))->keys)
             break;
-        if (sub->field355 <= 0x3B)
+        if (sub->u.bro.counter <= 0x3B)
         {
             obj_enter_stage3_unlink((struct FieldObj *)sub);
-            ((struct Bits352 *)&sub->partner->flags351)->bit6 = 0;
+            ((struct Bits352 *)&sub->u.bro.partner->u.bro.touch.bytes.b351)->bit6 = 0;
             break;
         }
-        sub->state4 = 0xB;
-        ((struct PairVtbl *)sub->routines)
-            ->step38.fn((u8 *)sub + ((struct PairVtbl *)sub->routines)->step38.offset, 1);
-        sub->sprite->flags12.bits.mode = 1;
+        sub->action = 0xB;
+        ((struct PairVtbl *)((u8 *)sub->klass))
+            ->step38.fn((u8 *)sub + ((struct PairVtbl *)((u8 *)sub->klass))->step38.offset, 1);
+        ((struct PairSprite *)sub->sprite)->flags12.bits.mode = 1;
         break;
     case 11:
-        if (!(sub->sprite->flags12.byte & 8))
+        if (!(((struct PairSprite *)sub->sprite)->flags12.byte & 8))
             break;
         if (find_obj_contact((struct TileObj *)sub, 1, (struct TileObj **)obj->entries, obj->entryCount) ||
             probe_obj_cells((struct TileObj *)sub, 1))
-            sub->field355 = 5;
+            sub->u.bro.counter = 5;
         else
-            sub->field355 = 0x28;
-        ((struct StateLo3 *)&sub->stateBits214)->lo3 = 0;
-        sub->state4 = 0xC;
-        obj_load_record((struct Sprite *)sub->attached36C, 5, 0, NULL, 0);
-        sub->attached36C->flags12.bits.mode = 1;
+            sub->u.bro.counter = 0x28;
+        ((struct StateLo3 *)&sub->flags.bytes.b214)->lo3 = 0;
+        sub->action = 0xC;
+        obj_load_record((struct Sprite *)((struct PairSprite *)sub->u.bro.attached), 5, 0, NULL, 0);
+        ((struct PairSprite *)sub->u.bro.attached)->flags12.bits.mode = 1;
         break;
     case 12:
-        if (sub->attached36C->byte21 == 5 && (sub->attached36C->flags12.byte & 8))
-            obj_load_record((struct Sprite *)sub->attached36C, 6, 0, NULL, 0);
-        if (sub->field355 != 0 && --sub->field355 == 0)
+        if (((struct PairSprite *)sub->u.bro.attached)->byte21 == 5 &&
+            (((struct PairSprite *)sub->u.bro.attached)->flags12.byte & 8))
+            obj_load_record((struct Sprite *)((struct PairSprite *)sub->u.bro.attached), 6, 0, NULL, 0);
+        if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
             obj_enter_stage3_unlink((struct FieldObj *)sub);
-            ((struct Bits352 *)&sub->partner->flags351)->bit6 = 0;
+            ((struct Bits352 *)&sub->u.bro.partner->u.bro.touch.bytes.b351)->bit6 = 0;
         }
         break;
     case 0x3A:
-        if (--sub->field355 == 0)
+        if (--sub->u.bro.counter == 0)
         {
             obj_set_id((struct FieldObj *)sub, 0x1001);
             obj_release_oam(obj->heapBufs[0]);
@@ -839,31 +843,31 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
         }
         break;
     case 0x3E:
-        if (!(sub->sprite->flags12.byte & 8))
+        if (!(((struct PairSprite *)sub->sprite)->flags12.byte & 8))
             break;
-        ((struct StateLo3 *)&sub->stateBits214)->lo3 = 2;
-        sub->dir24.dir = 5;
+        ((struct StateLo3 *)&sub->flags.bytes.b214)->lo3 = 2;
+        sub->touch.bits.dir = 5;
         motion_obj_set_move_target((struct FieldObj *)sub, 0xC, 0x75 >> (((u32)obj->flagsFB << 29) >> 31),
                                    -1);
         obj_set_id((struct FieldObj *)sub, 0x1002);
-        sub->flags20D.bits.b5 = 0;
-        sub->field355 = 0;
-        sub->state4 = 0x3F;
+        sub->flags.bits.airborne = 0;
+        sub->u.bro.counter = 0;
+        sub->action = 0x3F;
         break;
     case 0x3F:
-        sub->field355++;
-        if (sub->field355 &
+        sub->u.bro.counter++;
+        if (sub->u.bro.counter &
             ((2 << (((u32)obj->flagsFB << 29) >> 31)) >> ((struct Bits20A *)&obj->flags20A)->b1))
-            sub->dir24.dir++;
+            sub->touch.bits.dir++;
         motion_obj_step_motion((struct FieldObj *)sub);
         update_linked_pos(sub, obj->entries, 0, 0);
-        ((struct PairVtbl *)sub->routines)
-            ->step38.fn((u8 *)sub + ((struct PairVtbl *)sub->routines)->step38.offset, 1);
-        if (sub->moveLeft258 < 0)
+        ((struct PairVtbl *)((u8 *)sub->klass))
+            ->step38.fn((u8 *)sub + ((struct PairVtbl *)((u8 *)sub->klass))->step38.offset, 1);
+        if (sub->speedZ < 0)
         {
-            sub->posZB = sub->unk40;
-            dir = sub->dir24.dir;
-            if (dir == (sub->dir2 >> 5))
+            sub->zOffset = sub->prev.zOffset;
+            dir = sub->touch.bits.dir;
+            if (dir == (sub->heading >> 5))
             {
                 obj->gfxState = 0;
                 ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
@@ -876,26 +880,27 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
     case 0x48:
         motion_obj_step_motion((struct FieldObj *)sub);
         update_linked_pos(sub, obj->entries, 0, 0);
-        ((struct PairVtbl *)sub->routines)
-            ->step38.fn((u8 *)sub + ((struct PairVtbl *)sub->routines)->step38.offset, 1);
-        if (sub->moveLeft258 < 0)
+        ((struct PairVtbl *)((u8 *)sub->klass))
+            ->step38.fn((u8 *)sub + ((struct PairVtbl *)((u8 *)sub->klass))->step38.offset, 1);
+        if (sub->speedZ < 0)
         {
-            sub->posZB = sub->unk40;
-            ((struct Bits352 *)&sub->flags351)->bit7 = 0;
+            sub->zOffset = sub->prev.zOffset;
+            ((struct Bits352 *)&sub->u.bro.touch.bytes.b351)->bit7 = 0;
             obj->gfxState = 0;
             ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
         }
         break;
     case 0x6B:
-        step = gKindTable14a8[sub->field355 / 4];
+        step = gKindTable14a8[sub->u.bro.counter / 4];
         last = step & 0x80;
-        recA = sub->sprite->byte21;
-        recB = sub->sprite->unk23;
+        recA = ((struct PairSprite *)sub->sprite)->byte21;
+        recB = ((struct PairSprite *)sub->sprite)->unk23;
         entry = step & 0x7F;
-        id = gIdTable14b4[entry + ((sub->field359 >> 5) << 1)];
+        id = gIdTable14b4[entry + ((sub->u.bro.flags.bytes.b359 >> 5) << 1)];
         obj_set_id((struct FieldObj *)sub, id);
-        obj_load_record((struct Sprite *)sub->sprite, recA, recB, NULL, 0);
-        sub->sprite->half6 = gIdTable14b4[(entry + ((sub->field359 >> 5) << 1)) + 1];
+        obj_load_record((struct Sprite *)((struct PairSprite *)sub->sprite), recA, recB, NULL, 0);
+        ((struct PairSprite *)sub->sprite)->half6 =
+            gIdTable14b4[(entry + ((sub->u.bro.flags.bytes.b359 >> 5) << 1)) + 1];
         if (last != 0)
         {
             obj->gfxState = 0;
@@ -903,11 +908,11 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
         }
         else
         {
-            sub->field355++;
+            sub->u.bro.counter++;
         }
         break;
     case 0xF:
-        if (sub->field2B4 == 0)
+        if (((s8)sub->blinkTimer) == 0)
         {
             obj->gfxState = 0;
             ((struct Bit0Only *)&obj->state246.byte)->b0 = 1;
@@ -930,9 +935,9 @@ void update_sub_pair_d6ec(struct Room *pair)
     u8 recordB;
     u32 spriteIndex;
     u16 spriteId;
-    struct PairSub *sub;
+    struct FieldObj *sub;
 
-    switch ((s16)pair->subB->state4)
+    switch ((s16)pair->subB->action)
     {
     case 0x10:
     case 0x11:
@@ -974,15 +979,15 @@ void update_sub_pair_d6ec(struct Room *pair)
     case 0x24:
         motion_obj_step_motion((struct FieldObj *)pair->subA);
         update_linked_pos(pair->subA, pair->entries, 0, 0);
-        pair->subB->type26.bits.b1 = pair->subA->type26.bits.b1;
-        pair->subB->dir24.dir = pair->subA->dir24.dir;
-        pair->subB->dir2 = pair->subA->dir2;
+        pair->subB->touch.bits.onUpperFloor = pair->subA->touch.bits.onUpperFloor;
+        pair->subB->touch.bits.dir = pair->subA->touch.bits.dir;
+        pair->subB->heading = pair->subA->heading;
         pair->subB->posX = pair->subA->posX;
         pair->subB->posY = pair->subA->posY;
         pair->subB->posZ = pair->subA->posZ;
-        pair->subB->posZB = pair->subA->posZB + 0x1C00;
-        pair->subB->link230 = pair->subA->link230;
-        pair->subB->link234 = pair->subA->link234;
+        pair->subB->zOffset = pair->subA->zOffset + 0x1C00;
+        pair->subB->cellX = ((u32)pair->subA->cellX);
+        pair->subB->cellY = ((u32)pair->subA->cellY);
         break;
     case 0x65:
     case 0x66:
@@ -996,16 +1001,17 @@ void update_sub_pair_d6ec(struct Room *pair)
     case 0x6B:
         /* Advance subA's sprite animation one frame code; the code's low 7 bits pick the sprite id,
          * bit 7 marks the last frame, which ends the pair's action. */
-        frameCode = gPairSpriteCodeTable[pair->subA->field355 / 4];
+        frameCode = gPairSpriteCodeTable[pair->subA->u.bro.counter / 4];
         lastFrame = frameCode & 0x80;
-        recordA = pair->subA->sprite->byte21;
-        recordB = pair->subA->sprite->unk23;
+        recordA = ((struct PairSprite *)pair->subA->sprite)->byte21;
+        recordB = ((struct PairSprite *)pair->subA->sprite)->unk23;
         spriteIndex = frameCode & 0x7F;
-        spriteId = gPairSpriteIdTable[spriteIndex + ((pair->subA->field359 >> 5) << 1)];
+        spriteId = gPairSpriteIdTable[spriteIndex + ((pair->subA->u.bro.flags.bytes.b359 >> 5) << 1)];
         obj_set_id((struct FieldObj *)pair->subA, spriteId);
-        obj_load_record((struct Sprite *)pair->subA->sprite, recordA, recordB, NULL, 0);
-        pair->subA->sprite->half6 =
-            gPairSpriteIdTable[(spriteIndex + ((pair->subA->field359 >> 5) << 1)) + 1];
+        obj_load_record((struct Sprite *)((struct PairSprite *)pair->subA->sprite), recordA, recordB, NULL,
+                        0);
+        ((struct PairSprite *)pair->subA->sprite)->half6 =
+            gPairSpriteIdTable[(spriteIndex + ((pair->subA->u.bro.flags.bytes.b359 >> 5) << 1)) + 1];
         if (lastFrame != 0)
         {
             pair->gfxState = 0;
@@ -1013,7 +1019,7 @@ void update_sub_pair_d6ec(struct Room *pair)
         }
         else
         {
-            pair->subA->field355++;
+            pair->subA->u.bro.counter++;
         }
         break;
     case 0x48:
@@ -1021,20 +1027,20 @@ void update_sub_pair_d6ec(struct Room *pair)
         motion_obj_step_motion((struct FieldObj *)pair->subA);
         update_linked_pos(pair->subA, pair->entries, 0, 0);
         sub = pair->subA;
-        if (sub->moveLeft258 < 0)
+        if (sub->speedZ < 0)
         {
-            sub->posZB = sub->unk40;
+            sub->zOffset = sub->prev.zOffset;
             pair->gfxState = 0;
             ((struct Bit0Only *)&pair->state246.byte)->b0 = 1;
         }
         break;
     case 0xF:
-        pair->subB->sprite->flags12.bits.bit4 = 1;
-        if (pair->subA->field2B4 == -1)
+        ((struct PairSprite *)pair->subB->sprite)->flags12.bits.bit4 = 1;
+        if (((s8)pair->subA->blinkTimer) == -1)
         {
-            pair->subB->flags20D.bits.b3 = 1;
-            pair->subB->flags20D.bits.b5 = 0;
-            pair->subB->flags20D.bits.b6 = 1;
+            pair->subB->flags.bits.stoppedByTiles = 1;
+            pair->subB->flags.bits.airborne = 0;
+            pair->subB->flags.bits.unk20D_6 = 1;
             pair->gfxState = 0;
             ((struct Bit0Only *)&pair->state246.byte)->b0 = 1;
         }

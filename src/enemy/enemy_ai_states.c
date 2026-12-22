@@ -4539,7 +4539,8 @@ void enemy_jump_partner(struct Room *owner, struct Enemy *ent, u32 *out)
         index = idx;
     *slot = index;
     partner = *(owner->entries + idx);
-    if (((struct FieldObj *)owner->subA)->action == 4 && ((struct FieldObj *)owner->subB)->action == 4)
+    if (((s16)((struct FieldObj *)owner->subA)->action) == 4 &&
+        ((s16)((struct FieldObj *)owner->subB)->action) == 4)
     {
         blocked = *((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg)) tile_query)(
                       ent->layer290, partner->posX + partner->speedX * 0x39,
@@ -5239,7 +5240,7 @@ void enemy_after_step_906c(struct Room *owner, struct Enemy *ent, u32 *next)
     target = *(owner->entries + targetIdx);
     /* the body touches a brother in state 5: fast turn rates, go on with the body step */
     if (widths_overlap_x(body, (struct Enemy *)target) != 0 &&
-        heights_overlap_y(body, (struct Enemy *)target) != 0 && target->action == 5)
+        heights_overlap_y(body, (struct Enemy *)target) != 0 && ((s16)target->action) == 5)
     {
         body->unk30E = 0x500;
         body->unk310 = 0x500;
@@ -5249,7 +5250,8 @@ void enemy_after_step_906c(struct Room *owner, struct Enemy *ent, u32 *next)
     else
     {
         /* target height and speed depend on whether a brother is in state 4 */
-        if (((struct FieldObj *)owner->subA)->action != 4 && ((struct FieldObj *)owner->subB)->action != 4)
+        if (((s16)((struct FieldObj *)owner->subA)->action) != 4 &&
+            ((s16)((struct FieldObj *)owner->subB)->action) != 4)
         {
             targetZ =
                 ((struct FieldObj *)owner->subA)->posZ + ((struct FieldObj *)owner->subA)->zOffset + 0x2900;

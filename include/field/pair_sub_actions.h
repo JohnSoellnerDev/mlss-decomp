@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-struct PairSub;
+struct FieldObj;
 struct Room;
 struct TileCtx;
 
@@ -25,14 +25,14 @@ void advance_sub_a_state(struct Room *obj);
 u32 entry_table_value(struct Room *obj, u32 idx);
 void shift_and_advance_pair_subs(struct Room *obj, u32 subMask);
 void advance_pair_frames(struct Room *obj, u32 unitMask);
-void dma_tile_frame(struct TileCtx *ctx, struct PairSub *sub);
-void mark_link_entry(struct Room *obj, struct PairSub *idx);
-void scan_ledge_contact(struct Room *pair, struct PairSub *sub);
+void dma_tile_frame(struct TileCtx *ctx, struct FieldObj *sub);
+void mark_link_entry(struct Room *obj, struct FieldObj *idx);
+void scan_ledge_contact(struct Room *pair, struct FieldObj *sub);
 void call_9a20_pair(struct Room *obj, u32 mode);
 void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag);
 void update_obj_pair_anim(struct Room *obj);
 void step_sub_pair(struct Room *pair);
-void step_pair_member(struct Room *obj, struct PairSub *sub);
+void step_pair_member(struct Room *obj, struct FieldObj *sub);
 void update_sub_pair_d6ec(struct Room *pair);
 
 #endif /* GUARD_FIELD_PAIR_SUB_ACTIONS_H */

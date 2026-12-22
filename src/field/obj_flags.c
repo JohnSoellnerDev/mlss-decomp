@@ -704,25 +704,25 @@ struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index)
     obj_init(obj, def, index);
     obj->klass = (struct FieldObjClass *)(struct FieldData *)gObjDefaultClass;
     obj->u.bro.counter = 0;
-    ((struct FieldBit7 *)&obj->u.bro.contact)->low = 0x7F;
-    ((struct FieldBit7 *)&obj->u.bro.prevContact)->low = 0x7F;
+    ((struct FieldBit7 *)&obj->u.bro.contact.byte)->low = 0x7F;
+    ((struct FieldBit7 *)&obj->u.bro.prevContact.byte)->low = 0x7F;
     obj->u.bro.blockIndex = 0xFF;
     obj->u.bro.zoneWidth = 0xE;
     obj->u.bro.zoneHeight = 7;
     obj->u.bro.contactKind = 0;
-    ((struct FieldBit6 *)&obj->u.bro.flags351)->bit6 = 0;
-    ((struct FieldBit3 *)&obj->u.bro.flags358)->bit3 = 0;
-    ((struct FieldHalf358 *)&obj->u.bro.flags358)->mid8 = 0;
-    ((struct FieldBit4 *)&obj->u.bro.flags359)->bit4 = 0;
-    ((struct FieldBits352 *)&obj->u.bro.flags352)->b0 = 0;
-    ((struct FieldBits352 *)&obj->u.bro.flags352)->b1 = 0;
-    ((struct FieldBits352 *)&obj->u.bro.flags352)->b2 = 0;
-    ((struct FieldBits352 *)&obj->u.bro.flags352)->b3 = 0;
-    ((struct FieldBits352 *)&obj->u.bro.flags352)->b4 = 0;
-    ((struct FieldBits352 *)&obj->u.bro.flags352)->b5 = 0;
+    ((struct FieldBit6 *)&obj->u.bro.touch.bytes.b351)->bit6 = 0;
+    ((struct FieldBit3 *)&obj->u.bro.flags.bytes.b358)->bit3 = 0;
+    ((struct FieldHalf358 *)&obj->u.bro.flags.bytes.b358)->mid8 = 0;
+    ((struct FieldBit4 *)&obj->u.bro.flags.bytes.b359)->bit4 = 0;
+    ((struct FieldBits352 *)&obj->u.bro.touch.bytes.b352)->b0 = 0;
+    ((struct FieldBits352 *)&obj->u.bro.touch.bytes.b352)->b1 = 0;
+    ((struct FieldBits352 *)&obj->u.bro.touch.bytes.b352)->b2 = 0;
+    ((struct FieldBits352 *)&obj->u.bro.touch.bytes.b352)->b3 = 0;
+    ((struct FieldBits352 *)&obj->u.bro.touch.bytes.b352)->b4 = 0;
+    ((struct FieldBits352 *)&obj->u.bro.touch.bytes.b352)->b5 = 0;
     set_u8_bits(&obj->flags.bytes.b211, 1);
     obj->flags.bits.unk210_7 = 1;
-    set_u8_bits(&obj->u.bro.flags353, 8);
+    set_u8_bits(&obj->u.bro.touch.bytes.b353, 8);
     obj->u.bro.attached = NULL;
     return obj;
 }
@@ -737,9 +737,9 @@ extern u8 *gSelectStateCodePtrTable[];
    unk2C is 6 or 7. */
 void obj_select_state_code(struct FieldObj *obj, u32 mode)
 {
-    s32 code = *(s8 *)(gSelectStateCodePtrTable[obj->index] + obj->action);
+    s32 code = *(s8 *)(gSelectStateCodePtrTable[obj->index] + ((s16)obj->action));
 
-    if ((u16)obj->action <= 4 || obj->action == 0xD)
+    if ((u16)((s16)obj->action) <= 4 || ((s16)obj->action) == 0xD)
     {
         switch (mode)
         {
@@ -860,19 +860,20 @@ static inline void store_mid4(u8 *p, u32 v)
 void obj_store_attrs(struct FieldObj *obj)
 {
     obj_refresh_dirty(obj);
-    store_low7(&obj->u.bro.prevContact, ((u32)obj->u.bro.contact << 25) >> 25);
-    store_bit5(&obj->u.bro.flags351, ((u32)obj->u.bro.touch << 25) >> 31);
-    merge_hi(&obj->u.bro.prevContact, ((u32)obj->u.bro.contact >> 7) << 7);
+    store_low7(&obj->u.bro.prevContact.byte, ((u32)obj->u.bro.contact.byte << 25) >> 25);
+    store_bit5(&obj->u.bro.touch.bytes.b351, ((u32)obj->u.bro.touch.bytes.b350 << 25) >> 31);
+    merge_hi(&obj->u.bro.prevContact.byte, ((u32)obj->u.bro.contact.byte >> 7) << 7);
     obj->u.bro.prevBlockIndex = ((u8)obj->u.bro.blockIndex);
     obj->u.bro.prevContactKind = obj->u.bro.contactKind;
     obj->u.bro.prevUnk342 = ((u8)obj->u.bro.unk342);
-    store_mid4(&obj->u.bro.touch, ((u32)obj->u.bro.touch << 28) >> 28);
-    store_mid2(&obj->u.bro.flags351, ((u32)obj->u.bro.touch << 26) >> 30);
+    store_mid4(&obj->u.bro.touch.bytes.b350, ((u32)obj->u.bro.touch.bytes.b350 << 28) >> 28);
+    store_mid2(&obj->u.bro.touch.bytes.b351, ((u32)obj->u.bro.touch.bytes.b350 << 26) >> 30);
     obj->u.bro.prevPose = ((u8)obj->u.bro.pose);
     obj->u.bro.prevLinkIndex = obj->linkIndex;
     obj->u.bro.prevSpeedX = obj->speedX;
     obj->u.bro.prevSpeedY = obj->speedY;
-    ((struct FieldBit7 *)&obj->u.bro.flags353)->b7 = ((struct FieldByte6 *)&obj->u.bro.flags353)->bit6;
+    ((struct FieldBit7 *)&obj->u.bro.touch.bytes.b353)->b7 =
+        ((struct FieldByte6 *)&obj->u.bro.touch.bytes.b353)->bit6;
     ((struct FieldBit7 *)&((struct FieldSpr16 *)obj->u.bro.slot)->unk17)->low =
         ((struct FieldByte7 *)&((struct FieldSpr16 *)obj->u.bro.slot)->unk16)->low;
     merge_hi(&((struct FieldSpr16 *)obj->u.bro.slot)->unk17,
@@ -891,7 +892,7 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
     s32 sx;
     s32 sy;
 
-    if ((obj->u.bro.flags352 & 0x40) != 0)
+    if ((obj->u.bro.touch.bytes.b352 & 0x40) != 0)
     {
         if ((obj->flags.bytes.b20F & 2) != 0)
         {
@@ -915,7 +916,7 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
 
     if ((obj->u.bro.attached->flags.byte & 0x20) == 0)
     {
-        if ((obj->u.bro.flags353 & 1) != 0)
+        if ((obj->u.bro.touch.bytes.b353 & 1) != 0)
         {
             obj->u.bro.attached->x = obj->sprite->x + (s8)((u8)obj->u.bro.attachedX);
             obj->u.bro.attached->y = obj->sprite->y + (s8)((u8)obj->u.bro.attachedY);
@@ -1014,7 +1015,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
     u32 dirBit;
     s32 extraFlag;
 
-    if (obj->action >= 0 && obj->action <= 3)
+    if (((s16)obj->action) >= 0 && ((s16)obj->action) <= 3)
     {
         u32 flags;
         u32 bit7;
@@ -1037,10 +1038,10 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
             if (bit7 &&
                 (((struct FieldBit3 *)&obj->flags.bytes.b214)->low3 == 2 ||
                  ((struct FieldBit3 *)&obj->flags.bytes.b214)->low3 == 3) &&
-                (obj->action == 2 || obj->action == 3))
-                frameIndex += (obj->action - 1) * 5;
+                (((s16)obj->action) == 2 || ((s16)obj->action) == 3))
+                frameIndex += (((s16)obj->action) - 1) * 5;
         }
-        if (obj->action == 1 && obj->prev.action == 0 &&
+        if (((s16)obj->action) == 1 && obj->prev.action == 0 &&
             (((struct FieldBit3 *)&obj->flags.bytes.b214)->low3 == 2 ||
              ((struct FieldBit3 *)&obj->flags.bytes.b214)->low3 == 3))
             extraFlag = 1;
@@ -1058,9 +1059,9 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
                                   (((u32)obj->touch.bytes.b24 << 29) >> 29)];
         frameIndex = attr & 0x7F;
         dirBit = attr >> 7;
-        if (obj->u.bro.flags352 & 0x80)
+        if (obj->u.bro.touch.bytes.b352 & 0x80)
         {
-            switch (obj->action)
+            switch (((s16)obj->action))
             {
             case 6:
             case 8:
@@ -1148,7 +1149,7 @@ void obj_sub_frame_update(struct FieldObj *obj, u8 force)
         }
         else
         {
-            switch (obj->action)
+            switch (((s16)obj->action))
             {
             case 11:
             case 12:
@@ -1336,7 +1337,7 @@ void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage)
         {
             obj->action = UNIT_STATE_4;
             if (obj->index == 0)
-                spriteId = (obj->u.bro.flags35B & 8) ? 0x103C : 0x103B;
+                spriteId = (obj->u.bro.flags.bytes.b35B & 8) ? 0x103C : 0x103B;
             else
                 spriteId = 0x1052;
             obj_set_id(obj, spriteId);
@@ -1366,10 +1367,10 @@ void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage)
         return;
     if (obj->prev.action != 4)
         return;
-    if (obj->action == UNIT_STATE_4)
+    if (((s16)obj->action) == UNIT_STATE_4)
         return;
     if (obj->index == 0)
-        spriteId = (obj->u.bro.flags35B & 8) ? 0x1028 : 0x1001;
+        spriteId = (obj->u.bro.flags.bytes.b35B & 8) ? 0x1028 : 0x1001;
     else
         spriteId = 0x1002;
     obj_set_id(obj, spriteId);
@@ -1385,10 +1386,10 @@ void obj_enter_stage4(struct FieldObj *obj)
     u32 spriteId;
 
     ((struct StageBits *)&obj->flags.bytes.b214)->stage = 4;
-    if (obj->action != UNIT_STATE_4)
+    if (((s16)obj->action) != UNIT_STATE_4)
     {
         if (obj->index == 0)
-            spriteId = (obj->u.bro.flags35B & 8) ? 0x103C : 0x103B;
+            spriteId = (obj->u.bro.flags.bytes.b35B & 8) ? 0x103C : 0x103B;
         else
             spriteId = 0x1052;
         obj_set_id(obj, spriteId);
@@ -1423,12 +1424,12 @@ void obj_update_stage3_id(struct FieldObj *obj)
 setDefault:
     ((struct StageBits *)&obj->flags.bytes.b214)->stage = 3;
     if (obj->index == 0)
-        spriteId = (obj->u.bro.flags35B & 8) ? 0x1028 : 0x1001;
+        spriteId = (obj->u.bro.flags.bytes.b35B & 8) ? 0x1028 : 0x1001;
     else
         spriteId = 0x1002;
     obj_set_id(obj, spriteId);
 done:
-    ((struct Bit2Byte *)&obj->u.bro.flags35A)->bit2 = 0;
+    ((struct Bit2Byte *)&obj->u.bro.flags.bytes.b35A)->bit2 = 0;
 }
 
 // Puts the bro in stage 4 and state 5 (UNIT_STATE_5): body sprite 0x1025 for Mario (variant54 0;
@@ -1442,7 +1443,7 @@ void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
 
     ((struct StageBits *)&obj->flags.bytes.b214)->stage = 4;
     if (obj->index == 0)
-        spriteId = (obj->u.bro.flags35B & 8) ? 0x1029 : 0x1025;
+        spriteId = (obj->u.bro.flags.bytes.b35B & 8) ? 0x1029 : 0x1025;
     else
         spriteId = 0x103F;
     obj_set_id(obj, spriteId);
@@ -1454,8 +1455,8 @@ void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
         set_slot_value(0x3C, -1);
     obj->action = UNIT_STATE_5;
     ((struct Bit6Byte *)&obj->flags.bytes.b212)->bit6 = 1;
-    ((struct Bit4Byte *)&obj->u.bro.flags359)->bit4 = 0;
-    ((struct Bit2Byte *)&obj->u.bro.flags353)->bit2 = 0;
+    ((struct Bit4Byte *)&obj->u.bro.flags.bytes.b359)->bit4 = 0;
+    ((struct Bit2Byte *)&obj->u.bro.touch.bytes.b353)->bit2 = 0;
 }
 
 // Puts the bro in stage 4 and state UNIT_STATE_A: body sprite 0x1026 for Mario (variant54 0;
@@ -1472,7 +1473,7 @@ void obj_enter_stage4_aux(struct FieldObj *obj)
 
     ((struct StageBits *)&obj->flags.bytes.b214)->stage = 4;
     if (obj->index == 0)
-        spriteId = (obj->u.bro.flags35B & 8) ? 0x102A : 0x1026;
+        spriteId = (obj->u.bro.flags.bytes.b35B & 8) ? 0x102A : 0x1026;
     else
         spriteId = 0x1040;
     obj_set_id(obj, spriteId);
@@ -1488,7 +1489,7 @@ void obj_enter_stage4_aux(struct FieldObj *obj)
     set_slot_value(song, -1);
     obj->action = UNIT_STATE_A;
     obj->u.bro.counter = 0;
-    ((struct Bit4Byte *)&obj->u.bro.flags359)->bit4 = 0;
+    ((struct Bit4Byte *)&obj->u.bro.flags.bytes.b359)->bit4 = 0;
 }
 
 /* Moves obj to stage 3: sets the stage bits, unlinks its aux sprite from the sprite list, picks the
@@ -1505,7 +1506,7 @@ void obj_enter_stage3_unlink(struct FieldObj *obj)
     ((struct StageBits *)&obj->flags.bytes.b214)->stage = 3;
     unlink_d54(obj->u.bro.attached);
     if (obj->index == 0)
-        spriteId = (obj->u.bro.flags35B & 8) ? 0x1028 : 0x1001;
+        spriteId = (obj->u.bro.flags.bytes.b35B & 8) ? 0x1028 : 0x1001;
     else
         spriteId = 0x1002;
     obj_set_id(obj, spriteId);
@@ -1535,7 +1536,7 @@ void obj_setup_aux_sprite(struct FieldObj *obj, u32 offsetSet)
     obj_load_record(obj->u.bro.attached, 0, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
     offsets = gAuxOffsetTable + offsetSet * 24;
-    ((struct Bit0Byte *)&obj->u.bro.flags353)->bit0 = 1;
+    ((struct Bit0Byte *)&obj->u.bro.touch.bytes.b353)->bit0 = 1;
     obj->u.bro.attachedX = offsets[((u32)obj->touch.bytes.b24 << 29 >> 29) * 3];
     obj->u.bro.attachedY = offsets[((u32)obj->touch.bytes.b24 << 29 >> 29) * 3 + 1];
     obj->u.bro.attachedDepth = offsets[((u32)obj->touch.bytes.b24 << 29 >> 29) * 3 + 2];
@@ -1561,7 +1562,7 @@ void obj_setup_aux_1045(struct FieldObj *obj)
     setup_obj_10bc(obj->u.bro.attached, 0, 0x1045, 1, -1, -1, -1, -1);
     obj_load_record(obj->u.bro.attached, 1, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
-    ((struct Bit0Byte *)&obj->u.bro.flags353)->bit0 = 1;
+    ((struct Bit0Byte *)&obj->u.bro.touch.bytes.b353)->bit0 = 1;
     obj->u.bro.attachedX = 0;
     obj->u.bro.attachedY = 0;
     obj->u.bro.attachedDepth = -4;
@@ -1592,7 +1593,7 @@ void obj_setup_aux_1054(struct FieldObj *obj)
     setup_obj_10bc(obj->u.bro.attached, 0, 0x1054, 1, -1, -1, -1, -1);
     obj_load_record(obj->u.bro.attached, 0, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
-    ((struct Bit0Byte *)&obj->u.bro.flags353)->bit0 = 1;
+    ((struct Bit0Byte *)&obj->u.bro.touch.bytes.b353)->bit0 = 1;
     obj->u.bro.attachedX = 0;
     obj->u.bro.attachedY = -16;
     obj->u.bro.attachedDepth = -4;
@@ -1624,7 +1625,7 @@ void obj_setup_aux_8004(struct FieldObj *obj)
     setup_obj_10bc(obj->u.bro.attached, 0, 0x8004, 1, -1, -1, -1, -1);
     obj_load_record(obj->u.bro.attached, 0, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
-    ((struct Bit0Byte *)&obj->u.bro.flags353)->bit0 = 1;
+    ((struct Bit0Byte *)&obj->u.bro.touch.bytes.b353)->bit0 = 1;
     obj->u.bro.attachedX = 0;
     obj->u.bro.attachedY = -32;
     obj->u.bro.attachedDepth = -4;
@@ -1656,7 +1657,7 @@ void attach_sprite_setup(struct FieldObj *obj)
     setup_obj_10bc(obj->u.bro.attached, 2, 0x800B, 1, -1, -1, -1, -1);
     obj_load_record(obj->u.bro.attached, 2, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
-    ((struct Bit0Byte *)&obj->u.bro.flags353)->bit0 = 0;
+    ((struct Bit0Byte *)&obj->u.bro.touch.bytes.b353)->bit0 = 0;
     obj->u.bro.attachedX = 0;
     obj->u.bro.attachedY = 0;
     obj->u.bro.attachedDepth = 0;
@@ -1692,7 +1693,7 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
         setup_obj_10bc(obj->u.bro.attached, 2, 0x800B, 1, -1, -1, -1, -1);
         obj_load_record(obj->u.bro.attached, anim, -1, NULL, mode);
         obj_queue_update(obj->u.bro.attached);
-        ((struct Bit0Byte *)&obj->u.bro.flags353)->bit0 = 0;
+        ((struct Bit0Byte *)&obj->u.bro.touch.bytes.b353)->bit0 = 0;
         obj->u.bro.attached->mirror.bits.flip = 0;
         aux = obj->u.bro.attached;
         aux->unk1F.bits.prio0 = ((u32)obj->sprite->unk1F.byte << 30) >> 30;
@@ -1706,9 +1707,9 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
         obj_copy_sub_fields(obj);
         obj->u.bro.savedSpriteKind = obj->spriteKind;
         facing = ((u32)obj->touch.bytes.b24 << 29) >> 29;
-        ((struct Lo3Byte *)&obj->u.bro.flags358)->lo3 = facing;
+        ((struct Lo3Byte *)&obj->u.bro.flags.bytes.b358)->lo3 = facing;
         if (obj->index == 0)
-            spriteId = (obj->u.bro.flags35B & 8) ? 0x103D : 0x1032;
+            spriteId = (obj->u.bro.flags.bytes.b35B & 8) ? 0x103D : 0x1032;
         else
             spriteId = 0x104B;
         obj_set_id(obj, spriteId);
@@ -1728,9 +1729,9 @@ void obj_set_slot_value(struct FieldObj *unit, u32 value)
         if ((*slots)->unk13 == -1)
         {
             (*slots)->prev = old;
-            (*slots)->unk13 = (*slots)->pair[(unit->u.bro.flags352 >> 7) ^ 1];
+            (*slots)->unk13 = (*slots)->pair[(unit->u.bro.touch.bytes.b352 >> 7) ^ 1];
         }
         (*slots)->value = value;
-        (*slots)->pair[(unit->u.bro.flags352 >> 7) ^ 1] = 0;
+        (*slots)->pair[(unit->u.bro.touch.bytes.b352 >> 7) ^ 1] = 0;
     }
 }

@@ -6,7 +6,7 @@
 struct ChildObj;
 struct CtObj;
 struct FieldObj;
-struct PairSub;
+struct FieldObj;
 struct TileObj;
 
 /* Base object helpers (OAM, links, positions) and the forwarding of object updates to an attached child. */
@@ -15,18 +15,18 @@ void write_oam_entry(struct TileObj *obj, u16 cam_x, u16 cam_y);
 void obj_release_oam(struct TileObj *obj);
 void save_prev_position(struct TileObj *obj);
 u8 *set_low3_bits(u8 *field, u32 lo3);
-s32 obj_link_index(struct PairSub *obj);
-void update_linked_pos(struct PairSub *obj, void **entries, u32 a, u32 b);
+s32 obj_link_index(struct FieldObj *obj);
+void update_linked_pos(struct FieldObj *obj, void **entries, u32 a, u32 b);
 u8 update_if_active(struct FieldObj *obj);
-void update_facing_bits(struct PairSub *obj);
-void obj_shift_state_slots(struct PairSub *obj);
-void obj_start_state(struct PairSub *obj);
-void obj_start_state_4(struct PairSub *obj);
-void obj_set_state_flags(struct PairSub *obj, u8 table_id);
-void obj_set_state_flags_alt(struct PairSub *obj, u8 value);
-void child_forward_obj_step_motion(struct PairSub *obj, struct CtObj **entries);
+void update_facing_bits(struct FieldObj *obj);
+void obj_shift_state_slots(struct FieldObj *obj);
+void obj_start_state(struct FieldObj *obj);
+void obj_start_state_4(struct FieldObj *obj);
+void obj_set_state_flags(struct FieldObj *obj, u8 table_id);
+void obj_set_state_flags_alt(struct FieldObj *obj, u8 value);
+void child_forward_obj_step_motion(struct FieldObj *obj, struct CtObj **entries);
 struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childArg);
-void obj_reset_movement(struct PairSub *obj);
+void obj_reset_movement(struct FieldObj *obj);
 void obj_update_mode(struct FieldObj *obj);
 void obj_refresh_child_sprite(struct FieldObj *obj);
 void obj_set_mode_4(u8 *obj);

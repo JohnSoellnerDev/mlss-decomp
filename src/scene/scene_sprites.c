@@ -24,7 +24,7 @@
 #include "struct/room.h"
 #include "struct/hit_entry.h"
 #include "struct/bro_slot.h"
-#include "struct/pair_sub.h"
+#include "struct/field_obj.h"
 
 struct Mid5FA
 {
@@ -72,21 +72,21 @@ void obj_fill_sprite_entry(struct Room *obj)
 
     lead = &field->bros[((struct Bits8 *)&obj->flags208)->b2];
     lead->room = obj->room;
-    lead->dir = obj->subA->dir24.dir;
+    lead->dir = obj->subA->touch.bits.dir;
     lead->x = obj->subA->posX / 0x100;
     lead->y = obj->subA->posY / 0x100;
     lead->z = obj->subA->posZ / 0x100;
-    lead->h = obj->subA->posZB / 0x100;
+    lead->h = obj->subA->zOffset / 0x100;
 
     partner = &field->bros[((struct SceneBitsW *)&obj->flags208)->b2 ^ 1];
     if (((struct SceneBits2D8 *)&obj->flags2D8)->lo5 == 0x1F)
     {
         partner->room = obj->room;
-        partner->dir = obj->subB->dir24.dir;
+        partner->dir = obj->subB->touch.bits.dir;
         partner->x = obj->subB->posX / 0x100;
         partner->y = obj->subB->posY / 0x100;
         partner->z = obj->subB->posZ / 0x100;
-        partner->h = obj->subB->posZB / 0x100;
+        partner->h = obj->subB->zOffset / 0x100;
     }
     else
     {

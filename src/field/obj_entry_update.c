@@ -37,7 +37,7 @@
 #include "struct/io_shadow.h"
 #include "struct/byte_bits.h"
 #include "struct/party.h"
-#include "struct/pair_sub.h"
+#include "struct/field_obj.h"
 
 /* Room.flags208, the low byte of the flag word at 0x208. */
 struct Word208Bits
