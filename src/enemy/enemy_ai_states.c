@@ -4542,32 +4542,32 @@ void enemy_jump_partner(struct Room *owner, struct Enemy *ent, u32 *out)
     if (((struct FieldObj *)owner->subA)->action == 4 && ((struct FieldObj *)owner->subB)->action == 4)
     {
         blocked = *((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg)) tile_query)(
-                      ent->layer290, partner->posX + partner->unk242 * 0x39,
-                      partner->posY + partner->unk244 * 0x39, &landZ, &tileB, &tileC, (u8)0, (u8)1) &
+                      ent->layer290, partner->posX + partner->speedX * 0x39,
+                      partner->posY + partner->speedY * 0x39, &landZ, &tileB, &tileC, (u8)0, (u8)1) &
                   0x80;
         if (blocked)
             return;
-        blocked = probe_body_hit((struct Enemy *)owner, ent, partner->posX + partner->unk242 * 0x39,
-                                 partner->posY + partner->unk244 * 0x39, landZ, 1, NULL);
+        blocked = probe_body_hit((struct Enemy *)owner, ent, partner->posX + partner->speedX * 0x39,
+                                 partner->posY + partner->speedY * 0x39, landZ, 1, NULL);
         if (blocked)
             return;
-        obj_set_or_add_pos((struct FieldObj *)body, partner->posX + partner->unk242 * 0x39,
-                           partner->posY + partner->unk244 * 0x39, landZ, 1, 0);
+        obj_set_or_add_pos((struct FieldObj *)body, partner->posX + partner->speedX * 0x39,
+                           partner->posY + partner->speedY * 0x39, landZ, 1, 0);
     }
     else
     {
         solid = *((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg)) tile_query)(
-                    ent->layer290, partner->posX + partner->unk242 * 0x20,
-                    partner->posY + partner->unk244 * 0x20, &landZ, &tileB, &tileC, (u8)0, (u8)1) &
+                    ent->layer290, partner->posX + partner->speedX * 0x20,
+                    partner->posY + partner->speedY * 0x20, &landZ, &tileB, &tileC, (u8)0, (u8)1) &
                 0x80;
         if (solid)
             return;
-        blocked = probe_body_hit((struct Enemy *)owner, ent, partner->posX + partner->unk242 * 0x20,
-                                 partner->posY + partner->unk244 * 0x20, landZ, 1, NULL);
+        blocked = probe_body_hit((struct Enemy *)owner, ent, partner->posX + partner->speedX * 0x20,
+                                 partner->posY + partner->speedY * 0x20, landZ, 1, NULL);
         if (blocked)
             return;
-        obj_set_or_add_pos((struct FieldObj *)body, partner->posX + partner->unk242 * 0x20,
-                           partner->posY + partner->unk244 * 0x20, landZ, 1, 0);
+        obj_set_or_add_pos((struct FieldObj *)body, partner->posX + partner->speedX * 0x20,
+                           partner->posY + partner->speedY * 0x20, landZ, 1, 0);
     }
     body->sprite->mirror.bits.vflip = 1;
     *(s32 *)(ai + 0x188) = partner->posY;
@@ -4613,11 +4613,11 @@ void enemy_move_checked(struct Room *owner, struct Enemy *ent, u32 *out)
     if (dy >= 0)
     {
         dy += 0xA000;
-        ent->unk18 = partner->unk18 + dy;
+        ent->unk18 = partner->zOffset + dy;
     }
     else
     {
-        ent->unk18 = partner->unk18 + 0xA000;
+        ent->unk18 = partner->zOffset + 0xA000;
     }
     rs.rec = *(struct Record **)(ai + 0x158);
     rs.sensor = *(void **)(ai + 0x15C);
@@ -5252,12 +5252,12 @@ void enemy_after_step_906c(struct Room *owner, struct Enemy *ent, u32 *next)
         if (((struct FieldObj *)owner->subA)->action != 4 && ((struct FieldObj *)owner->subB)->action != 4)
         {
             targetZ =
-                ((struct FieldObj *)owner->subA)->posZ + ((struct FieldObj *)owner->subA)->unk18 + 0x2900;
+                ((struct FieldObj *)owner->subA)->posZ + ((struct FieldObj *)owner->subA)->zOffset + 0x2900;
             speed = *(u16 *)((u8 *)((u16 *)rec + *(u16 *)(ai + 0x178)) + 0x3A);
         }
         else
         {
-            targetZ = ((struct FieldObj *)owner->subA)->posZ + ((struct FieldObj *)owner->subA)->unk18;
+            targetZ = ((struct FieldObj *)owner->subA)->posZ + ((struct FieldObj *)owner->subA)->zOffset;
             speed = *(u16 *)((u8 *)((u16 *)rec + *(u16 *)(ai + 0x178)) + 0x32);
         }
         /* the radius rates follow the speed and keep their sign */

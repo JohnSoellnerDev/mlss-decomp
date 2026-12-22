@@ -169,7 +169,7 @@ u8 update_if_active(struct FieldObj *obj)
 {
     u8 moved = 0;
 
-    if ((*(u16 *)&obj->flags20C & 0x801) == 0x801 && (obj->unk35A & 2) == 0)
+    if ((*(u16 *)&obj->flags.bytes.b20C & 0x801) == 0x801 && (obj->u.bro.flags35A & 2) == 0)
     {
         *(s32 *)((u8 *)obj + 0x348) = obj->posX;
         *(s32 *)((u8 *)obj + 0x34C) = obj->posY;
@@ -320,8 +320,8 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     u8 defIndex;
 
     obj_init(obj, defId, childArg);
-    obj->data = (struct FieldData *)gObjForwardChildClass;
-    obj->flags210.bits.b0 = 0;
+    obj->klass = (struct FieldObjClass *)(struct FieldData *)gObjForwardChildClass;
+    obj->flags.bits.climbsInAir = 0;
     if ((u8)find_def_index(defId, &defIndex, (u8 *)obj) != 0)
     {
         struct FieldObj **childSlot = (struct FieldObj **)((u8 *)obj + 0x344);
@@ -329,16 +329,16 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
 
         *childSlot = (struct FieldObj *)obj_attach_child(block, -1, childArg, defIndex, (u8 *)obj);
     }
-    ((struct SpinRecoverBits *)&obj->unk33C)->b0 = 1;
-    ((struct SpinRecoverBits *)&obj->unk33C)->mid12 = 0;
+    ((struct SpinRecoverBits *)&obj->u.bro.contact)->b0 = 1;
+    ((struct SpinRecoverBits *)&obj->u.bro.contact)->mid12 = 0;
     if (test_flag(gSaveData + 0x38C, NULL, ((*(u32 *)((u8 *)obj + 0x22C) << 10) >> 20) + 0x960) == 1)
     {
-        ((struct Bit0 *)&obj->flags20C)->b0 = 0;
-        ((struct Bit1Field *)&obj->flags20F)->b1 = 0;
+        ((struct Bit0 *)&obj->flags.bytes.b20C)->b0 = 0;
+        ((struct Bit1Field *)&obj->flags.bytes.b20F)->b1 = 0;
         if (*(struct FieldObj **)((u8 *)obj + 0x344) != NULL)
         {
-            ((struct Bit0 *)&(*(struct FieldObj **)((u8 *)obj + 0x344))->flags20C)->b0 = 0;
-            ((struct Bit1Field *)&(*(struct FieldObj **)((u8 *)obj + 0x344))->flags20F)->b1 = 0;
+            ((struct Bit0 *)&(*(struct FieldObj **)((u8 *)obj + 0x344))->flags.bytes.b20C)->b0 = 0;
+            ((struct Bit1Field *)&(*(struct FieldObj **)((u8 *)obj + 0x344))->flags.bytes.b20F)->b1 = 0;
         }
     }
     return obj;
@@ -378,61 +378,61 @@ void obj_update_mode(struct FieldObj *obj)
 {
     u32 mode;
 
-    if ((*(u32 *)&obj->flags20C & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
+    if ((*(u32 *)&obj->flags.bytes.b20C & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
     {
-        mode = ((u32)obj->unk33E << 30) >> 30;
+        mode = ((u32)((u8)obj->u.bro.blockIndex) << 30) >> 30;
         switch (mode)
         {
         case 1:
-            if (obj->unk18 <= 0)
+            if (obj->zOffset <= 0)
             {
-                obj->unk02 = 0x80;
-                obj->unk18 = 0;
-                obj->unk340 = 3;
-                ((struct Bits33E *)&obj->unk33E)->mode = 2;
+                obj->heading = 0x80;
+                obj->zOffset = 0;
+                obj->u.bro.contactKind = 3;
+                ((struct Bits33E *)(u8 *)&obj->u.bro.blockIndex)->mode = 2;
             }
             else
             {
-                obj->unk02 += 0x10;
+                obj->heading += 0x10;
             }
             break;
         case 2:
         {
-            u32 timer = obj->unk340 - 1;
+            u32 timer = obj->u.bro.contactKind - 1;
 
-            obj->unk340 = timer;
+            obj->u.bro.contactKind = timer;
             if ((timer << 24) == 0)
             {
-                obj->unk340 = 60;
-                ((struct Bits33E *)&obj->unk33E)->mode = 3;
+                obj->u.bro.contactKind = 60;
+                ((struct Bits33E *)(u8 *)&obj->u.bro.blockIndex)->mode = 3;
             }
             break;
         }
         case 3:
         {
-            u32 timer = obj->unk340 - 1;
+            u32 timer = obj->u.bro.contactKind - 1;
             s32 left;
 
-            obj->unk340 = timer;
+            obj->u.bro.contactKind = timer;
             left = (s8)timer;
             if (left == 0)
             {
-                u32 savedBit5 = (obj->unk33E << 29) >> 31;
+                u32 savedBit5 = (((u8)obj->u.bro.blockIndex) << 29) >> 31;
 
-                obj->flags20D.bits.b5 = savedBit5;
-                obj->unk02 = obj->unk33F;
-                obj->unk23A = left;
-                ((struct Bits33CByte *)&obj->unk33C)->b0 = 1;
-                if (((struct Bits33CByte *)&obj->unk33C)->b7)
+                obj->flags.bits.airborne = savedBit5;
+                obj->heading = ((u8)obj->u.bro.prevBlockIndex);
+                obj->spriteOfsX = left;
+                ((struct Bits33CByte *)&obj->u.bro.contact)->b0 = 1;
+                if (((struct Bits33CByte *)&obj->u.bro.contact)->b7)
                 {
-                    ((struct ObjBits33D *)obj)->lo3 = ((struct Bits33CByte *)&obj->unk33C)->bits4;
+                    ((struct ObjBits33D *)obj)->lo3 = ((struct Bits33CByte *)&obj->u.bro.contact)->bits4;
                 }
                 else
                 {
-                    ((struct ObjBits214 *)obj)->lo3 = ((struct Bits33CByte *)&obj->unk33C)->bits4;
+                    ((struct ObjBits214 *)obj)->lo3 = ((struct Bits33CByte *)&obj->u.bro.contact)->bits4;
                 }
-                ((struct SpinRecoverBits *)&obj->unk33C)->b3 = 0;
-                ((struct Bits33E *)&obj->unk33E)->mode = 0;
+                ((struct SpinRecoverBits *)&obj->u.bro.contact)->b3 = 0;
+                ((struct Bits33E *)(u8 *)&obj->u.bro.blockIndex)->mode = 0;
             }
             else
             {
@@ -442,13 +442,13 @@ void obj_update_mode(struct FieldObj *obj)
                 {
                 case 0:
                 case 2:
-                    obj->unk23A = 0;
+                    obj->spriteOfsX = 0;
                     break;
                 case 1:
-                    obj->unk23A = 0xFF;
+                    obj->spriteOfsX = 0xFF;
                     break;
                 case 3:
-                    obj->unk23A = 1;
+                    obj->spriteOfsX = 1;
                     break;
                 }
             }
@@ -467,19 +467,19 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
 
     ((struct HalfBit0 *)&*((u8 *)obj + 0x20C))->bit0 = 0;
     ((struct SpinRecoverBits *)((u8 *)obj + 0x33C))->mid12 = 1;
-    obj->sub->flags.bits.hold = 1;
-    refreshSlot = (struct VtEntry *)((u8 *)obj->data + 0x80);
+    obj->sprite->flags.bits.hold = 1;
+    refreshSlot = (struct VtEntry *)((u8 *)((struct FieldData *)obj->klass) + 0x80);
     refreshSlot->fn((u8 *)obj + refreshSlot->off, 2);
     child = *(struct FieldObj **)((u8 *)obj + 0x344);
-    if (child != NULL && (child->flags20F & 2) != 0)
+    if (child != NULL && (child->flags.bytes.b20F & 2) != 0)
     {
         struct FieldObj *linked;
         struct VtEntry *childRefresh;
 
         ((struct HalfBit0 *)((u8 *)child + 0x20C))->bit0 = 0;
-        (*(struct FieldObj **)((u8 *)obj + 0x344))->sub->flags.bits.hold = 1;
+        (*(struct FieldObj **)((u8 *)obj + 0x344))->sprite->flags.bits.hold = 1;
         linked = *(struct FieldObj **)((u8 *)obj + 0x344);
-        childRefresh = (struct VtEntry *)((u8 *)linked->data + 0x80);
+        childRefresh = (struct VtEntry *)((u8 *)((struct FieldData *)linked->klass) + 0x80);
         childRefresh->fn((u8 *)linked + childRefresh->off, 2);
     }
     set_flag(gSaveData + 0x38C, NULL, ((*(u32 *)((u8 *)obj + 0x22C) << 10) >> 20) + 0x960, 1);

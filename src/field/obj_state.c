@@ -40,11 +40,11 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
 
     groupStart = 0;
     flipped = 0;
-    if ((obj->flags216 & FIELD_OBJ_DIRS_MASK) != 0)
+    if ((obj->flags.bytes.b216 & FIELD_OBJ_DIRS_MASK) != 0)
     {
-        if ((obj->flags216 & FIELD_OBJ_ALL_DIRS_DRAWN) == 0)
+        if ((obj->flags.bytes.b216 & FIELD_OBJ_ALL_DIRS_DRAWN) == 0)
         {
-            if ((obj->flags216 & FIELD_OBJ_DIRS_MASK) == FIELD_OBJ_DIRS_4)
+            if ((obj->flags.bytes.b216 & FIELD_OBJ_DIRS_MASK) == FIELD_OBJ_DIRS_4)
             {
                 /* 3 frames a group */
                 s32 group = index / 4;
@@ -62,7 +62,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         }
         else
         {
-            if ((obj->flags216 & FIELD_OBJ_DIRS_MASK) == FIELD_OBJ_DIRS_4)
+            if ((obj->flags.bytes.b216 & FIELD_OBJ_DIRS_MASK) == FIELD_OBJ_DIRS_4)
             {
                 s32 group = index / 4;
                 groupStart = group << 2;
@@ -76,16 +76,16 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
                 index -= groupStart;
             }
         }
-        ((struct MoveBits *)&obj->unk24)->lo3 = index;
-        ((struct MoveBits *)&obj->unk4C)->lo3 = index;
+        ((struct MoveBits *)&obj->touch.bytes.b24)->lo3 = index;
+        ((struct MoveBits *)&obj->prev.touch.bytes.b24)->lo3 = index;
         /* [flags216 bits 2-3][flags216 bit 4][direction] */
-        attr = gFrameAttrTable[((((u32)obj->flags216 << 28) >> 30) << 4) +
-                               ((((u32)obj->flags216 << 27) >> 31) << 3) + index];
+        attr = gFrameAttrTable[((((u32)obj->flags.bytes.b216 << 28) >> 30) << 4) +
+                               ((((u32)obj->flags.bytes.b216 << 27) >> 31) << 3) + index];
         index = attr & 0x7F;
         flipped = attr >> 7;
     }
-    obj_load_record(obj->sub, groupStart + index, loadFlags, NULL, 0);
-    obj->sub->mirror.bits.flip = flipped;
+    obj_load_record(obj->sprite, groupStart + index, loadFlags, NULL, 0);
+    obj->sprite->mirror.bits.flip = flipped;
 }
 
 struct SlotBits
@@ -106,17 +106,17 @@ void obj_sync_sub_slot(struct FieldObj *obj, s32 slot)
 
     if (slot == 0)
     {
-        obj->anim220 = obj->sub->anim;
-        flip = obj->sub->mirror.bits.flip;
-        ((struct SlotBits *)&obj->flags215)->flip0 = flip;
-        ((struct SlotBits *)&obj->flags215)->has0 = 1;
+        obj->slotAnim[0] = obj->sprite->anim;
+        flip = obj->sprite->mirror.bits.flip;
+        ((struct SlotBits *)&obj->flags.bytes.b215)->flip0 = flip;
+        ((struct SlotBits *)&obj->flags.bytes.b215)->has0 = 1;
     }
     else
     {
-        obj->anim221 = obj->sub->anim;
-        flip = obj->sub->mirror.bits.flip;
-        ((struct SlotBits *)&obj->flags215)->flip1 = flip;
-        ((struct SlotBits *)&obj->flags215)->has1 = 1;
+        obj->slotAnim[1] = obj->sprite->anim;
+        flip = obj->sprite->mirror.bits.flip;
+        ((struct SlotBits *)&obj->flags.bytes.b215)->flip1 = flip;
+        ((struct SlotBits *)&obj->flags.bytes.b215)->has1 = 1;
     }
 }
 
@@ -146,7 +146,7 @@ void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
         else
         {
             /* index bits tested on the whole word */
-            if (*(u32 *)&obj->state214 & 0x1E000)
+            if (*(u32 *)&obj->flags.bytes.b214 & 0x1E000)
                 step->idx--;
         }
     }
@@ -172,26 +172,26 @@ struct StateBits214
  * from unk24, and state 3 reloads the sub's animation record. Sets bit6 at the end. */
 void obj_set_state(struct FieldObj *obj, u8 state)
 {
-    struct StateBits214 *st = (struct StateBits214 *)&obj->state214;
+    struct StateBits214 *st = (struct StateBits214 *)&obj->flags.bytes.b214;
 
     st->prev = st->cur;
     st->cur = state;
     if (st->cur > 2)
     {
         u32 v;
-        obj->unk02 = obj->unk24 << 5;
-        v = obj->state214;
+        obj->heading = obj->touch.bytes.b24 << 5;
+        v = obj->flags.bytes.b214;
         {
             register u32 mask asm("r0") = 7;
             mask &= v;
             if (mask == 3)
             {
-                struct Sprite *sub = obj->sub;
+                struct Sprite *sub = obj->sprite;
                 obj_load_record(sub, sub->anim, 0, NULL, 0);
             }
         }
     }
-    ((struct StateBits214 *)&obj->state214)->bit6 = 1;
+    ((struct StateBits214 *)&obj->flags.bytes.b214)->bit6 = 1;
 }
 
 /*
@@ -211,7 +211,7 @@ void obj_apply_state_a(struct FieldObj *obj)
     s32 flip;
     u8 idOverridden;
 
-    state = &obj->state214;
+    state = &obj->flags.bytes.b214;
     bits = *state;
     if (bits & 0x40)
     {
@@ -220,32 +220,32 @@ void obj_apply_state_a(struct FieldObj *obj)
         restored = (bits & -8) | prevState;
         *state = restored;
         if (((restored << 29) >> 29) > 2)
-            obj->unk02 = obj->unk24 << 5;
+            obj->heading = obj->touch.bytes.b24 << 5;
         *(s8 *)state &= -0x41;
     }
-    if (obj->state214 & 0x80)
+    if (obj->flags.bytes.b214 & 0x80)
     {
-        if (obj->nextId21A != obj->id218)
+        if (obj->nextSpriteKind != obj->spriteKind)
         {
-            obj->id218 = obj->nextId21A;
+            obj->spriteKind = obj->nextSpriteKind;
             obj_update_special_flag(obj);
         }
     }
-    idOverridden = obj->state214 >> 7;
-    if (obj->flags215 & 2)
-        anim = obj->anim220;
+    idOverridden = obj->flags.bytes.b214 >> 7;
+    if (obj->flags.bytes.b215 & 2)
+        anim = obj->slotAnim[0];
     else
         anim = -1;
-    slotFlags = obj->flags215;
+    slotFlags = obj->flags.bytes.b215;
     if (slotFlags & 2)
         flip = (slotFlags << 28) >> 31;
     else
         flip = -1;
     obj_refresh_anim_state(obj, idOverridden, anim, flip);
-    obj->state214 &= 0x7F;
-    *(s8 *)&obj->flags215 &= -3;
-    ((void (*)(void *, u32))((struct ObjClass *)obj->data)->fn3C)(
-        (u8 *)obj + ((struct ObjClass *)obj->data)->thisOffset38, 1);
+    obj->flags.bytes.b214 &= 0x7F;
+    *(s8 *)&obj->flags.bytes.b215 &= -3;
+    ((void (*)(void *, u32))((struct ObjClass *)((struct FieldData *)obj->klass))->fn3C)(
+        (u8 *)obj + ((struct ObjClass *)((struct FieldData *)obj->klass))->thisOffset38, 1);
 }
 
 /*
@@ -265,7 +265,7 @@ void obj_apply_state_b(struct FieldObj *obj)
     s32 anim;
     s32 flip;
 
-    state = &obj->state214;
+    state = &obj->flags.bytes.b214;
     bits = *state;
     if (bits & 0x40)
     {
@@ -274,30 +274,30 @@ void obj_apply_state_b(struct FieldObj *obj)
         restored = (bits & -8) | prevState;
         *state = restored;
         if (((restored << 29) >> 29) > 2)
-            obj->unk02 = obj->unk24 << 5;
+            obj->heading = obj->touch.bytes.b24 << 5;
         *(s8 *)state &= -0x41;
     }
-    if (obj->flags215 & 1)
+    if (obj->flags.bytes.b215 & 1)
     {
-        if (obj->prevId21C != obj->id218)
+        if (obj->prevSpriteKind != obj->spriteKind)
         {
-            obj->id218 = obj->prevId21C;
+            obj->spriteKind = obj->prevSpriteKind;
             obj_update_special_flag(obj);
         }
     }
-    idOverridden = obj->flags215 & 1;
-    if (obj->flags215 & 4)
-        anim = obj->anim221;
+    idOverridden = obj->flags.bytes.b215 & 1;
+    if (obj->flags.bytes.b215 & 4)
+        anim = obj->slotAnim[1];
     else
         anim = -1;
-    slotFlags = obj->flags215;
+    slotFlags = obj->flags.bytes.b215;
     if (slotFlags & 4)
         flip = (slotFlags << 27) >> 31;
     else
         flip = -1;
     obj_refresh_anim_state(obj, idOverridden, anim, flip);
-    ((struct SlotBits *)&obj->flags215)->bit0 = 0;
-    ((struct SlotBits *)&obj->flags215)->has1 = 0;
+    ((struct SlotBits *)&obj->flags.bytes.b215)->bit0 = 0;
+    ((struct SlotBits *)&obj->flags.bytes.b215)->has1 = 0;
 }
 
 /* Points obj at the sprite set in object-slot table entry `slot` (gObjSlotTable: kind in bits 10-13, id in
@@ -312,12 +312,12 @@ void obj_set_sprite_slot(struct FieldObj *obj, u32 slot)
     key = *(slot + gObjSlotTable);
     kind = (key >> 10) & 0xf;
     id = key & 0x3ff;
-    obj->extra21E = ((kind + 1) << 12) | id;
-    obj->sub->b1E.bits.partBank = kind;
-    obj->sub->unk1C = id;
-    obj->sub->slotMask = 0;
-    for (i = 0; i < (obj->sub->flags13.byte >> 4); i++, slot++)
+    obj->spriteExtra = ((kind + 1) << 12) | id;
+    obj->sprite->b1E.bits.partBank = kind;
+    obj->sprite->unk1C = id;
+    obj->sprite->slotMask = 0;
+    for (i = 0; i < (obj->sprite->flags13.byte >> 4); i++, slot++)
     {
-        obj->sub->slotMask |= 1 << slot;
+        obj->sprite->slotMask |= 1 << slot;
     }
 }

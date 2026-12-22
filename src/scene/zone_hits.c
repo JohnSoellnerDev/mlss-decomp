@@ -8,9 +8,6 @@
 #include "struct/room.h"
 #include "globals.h"
 
-// The facing direction (0-7) in a FieldObj.unk24 byte.
-#define FACING_DIR(bits) (((u32)(bits) << 29) >> 29)
-
 // Tests whether obj is inside the slot's zone box, then whether it overlaps the oriented
 // box against the list entry the slot points at. A negative index means the list's active
 // entry: the lead entry when the slot's flags bit 1 is set, else find_active_entry's pick.
@@ -219,33 +216,33 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
     switch (octant)
     {
     case 0: /* facing 7, 0 or 1 */
-        dir = FACING_DIR(member->unk24) - 2;
+        dir = (((u32)member->touch.bytes.b24 << 29) >> 29) - 2;
         goto above4;
     case 1: /* facing 0-2 */
-        dir = FACING_DIR(member->unk24);
+        dir = (((u32)member->touch.bytes.b24 << 29) >> 29);
         goto atmost2;
     case 2: /* facing 1-3 */
-        bits = member->unk24;
+        bits = member->touch.bytes.b24;
         low = 7;
         low &= bits;
         if (low == 0)
         {
             goto fail;
         }
-        if (FACING_DIR(bits) > 3)
+        if ((((u32)bits << 29) >> 29) > 3)
         {
             goto fail;
         }
     ok:
         return 1;
     case 3: /* facing 2-4 */
-        dir = FACING_DIR(member->unk24) - 2;
+        dir = (((u32)member->touch.bytes.b24 << 29) >> 29) - 2;
         goto atmost2;
     case 4: /* facing 3-5 */
-        dir = FACING_DIR(member->unk24) - 3;
+        dir = (((u32)member->touch.bytes.b24 << 29) >> 29) - 3;
         goto atmost2;
     case 5: /* facing 4-6 */
-        dir = FACING_DIR(member->unk24) - 4;
+        dir = (((u32)member->touch.bytes.b24 << 29) >> 29) - 4;
     atmost2:
         if (dir > 2)
         {
@@ -253,7 +250,7 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
         }
         goto ok;
     case 6: /* facing 5-7 */
-        dir = FACING_DIR(member->unk24);
+        dir = (((u32)member->touch.bytes.b24 << 29) >> 29);
     above4:
         if (dir <= 4)
         {
@@ -261,8 +258,8 @@ u32 zone_facing_entry(u8 *owner, struct SceneSlot *slot)
         }
         goto ok;
     case 7: /* facing 6, 7 or 0 */
-        bits = member->unk24;
-        if (FACING_DIR(bits) > 5)
+        bits = member->touch.bytes.b24;
+        if ((((u32)bits << 29) >> 29) > 5)
         {
             goto ok;
         }
@@ -294,8 +291,8 @@ s16 zBelow;
         self->posX / 0x100 + extents[1] >= other->posX / 0x100 &&
         self->posY / 0x100 - extents[3] <= other->posY / 0x100 &&
         self->posY / 0x100 + extents[2] >= other->posY / 0x100 &&
-        (self->posZ + self->unk18) / 0x100 - zBelow <= (other->posZ + other->unk18) / 0x100 &&
-        (self->posZ + self->unk18) / 0x100 + zAbove >= (other->posZ + other->unk18) / 0x100)
+        (self->posZ + self->zOffset) / 0x100 - zBelow <= (other->posZ + other->zOffset) / 0x100 &&
+        (self->posZ + self->zOffset) / 0x100 + zAbove >= (other->posZ + other->zOffset) / 0x100)
     {
         return 1;
     }
@@ -317,7 +314,8 @@ s16 zBelow;
     s16 back;
     s16 front;
 
-    switch (gFrameAttrTable[(((u32)self->flags216 << 28) >> 30 << 4) + FACING_DIR(self->unk24) + 8])
+    switch (gFrameAttrTable[(((u32)self->flags.bytes.b216 << 28) >> 30 << 4) +
+                            (((u32)self->touch.bytes.b24 << 29) >> 29) + 8])
     {
     case 0:
         left = hitBox[0];
@@ -348,8 +346,8 @@ s16 zBelow;
         self->posX / 0x100 + right >= other->posX / 0x100 &&
         self->posY / 0x100 - back <= other->posY / 0x100 &&
         self->posY / 0x100 + front >= other->posY / 0x100 &&
-        (self->posZ + self->unk18) / 0x100 - zBelow <= (other->posZ + other->unk18) / 0x100 &&
-        (self->posZ + self->unk18) / 0x100 + zAbove >= (other->posZ + other->unk18) / 0x100)
+        (self->posZ + self->zOffset) / 0x100 - zBelow <= (other->posZ + other->zOffset) / 0x100 &&
+        (self->posZ + self->zOffset) / 0x100 + zAbove >= (other->posZ + other->zOffset) / 0x100)
     {
         return 1;
     }
@@ -369,8 +367,8 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
     select = room->flags208;
     sel = (select << 29) >> 31;
     entry = *(room->entries + sel);
-    if (((((u32)entry->flags20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31) &
-         (((u32)entry->flags20D.byte << 30) >> 31)) == 0)
+    if (((((u32)entry->flags.bytes.b20C << 31) >> 31) & (((u32)entry->u.bro.flags352 << 28) >> 31) &
+         (((u32)entry->flags.bytes.b20D << 30) >> 31)) == 0)
     {
         slot = room->entries;
         if ((select & 4) == 0)
@@ -378,7 +376,7 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
             slot++;
         }
         entry = *slot;
-        if (((((u32)entry->flags20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31)) == 0)
+        if (((((u32)entry->flags.bytes.b20C << 31) >> 31) & (((u32)entry->u.bro.flags352 << 28) >> 31)) == 0)
         {
             return 0;
         }
@@ -417,7 +415,7 @@ u8 point_in_box(s16 *bounds, struct FieldObj *obj, s32 zMaxIn, s32 zMinIn)
         raw += 0xFF;
     }
     py = (raw << 8) >> 16;
-    z = obj->posZ + obj->unk18;
+    z = obj->posZ + obj->zOffset;
     if ((s32)z < 0)
     {
         z += 0xFF;
@@ -454,7 +452,7 @@ u8 point_in_box(s16 *bounds, struct FieldObj *obj, s32 zMaxIn, s32 zMinIn)
  * The owner argument is unused. */
 u32 slot_obj_flag_1d6(u32 owner, struct SceneSlot *slot)
 {
-    if ((slot->obj->unk1D6 & 1) != 0)
+    if ((slot->obj->ai.flags.byte & 1) != 0)
     {
         return 1;
     }
@@ -464,7 +462,7 @@ u32 slot_obj_flag_1d6(u32 owner, struct SceneSlot *slot)
 /* Zone condition: 0 when the slot's object has both unk1D6 bit 2 and bit 3 set, else 1. */
 u32 slot_obj_not_bits_2_3(u32 owner, struct SceneSlot *slot)
 {
-    u32 flags = slot->obj->unk1D6;
+    u32 flags = slot->obj->ai.flags.byte;
     u32 bit2 = (flags << 29) >> 31;
     u32 bit3 = (flags << 28) >> 31;
 
@@ -723,7 +721,7 @@ u32 slot_kind_matches(u8 *owner, struct SceneSlot *slot)
     {
         want = (((u32)owner[0x208]) << 29) >> 31;
     }
-    if ((s8)obj->unk00 == want)
+    if ((s8)((u8)obj->touchedIndex) == want)
     {
         return 1;
     }

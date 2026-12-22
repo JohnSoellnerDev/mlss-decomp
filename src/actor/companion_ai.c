@@ -68,7 +68,7 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct Enemy *ent, u32 *sta
         scale = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + 0x2D900000) / 0x100;
         dx = ((dx / scale) * 5) << 5;
         dy = ((dy / scale) * 5) << 5;
-        zTarget = partner->posZ + partner->unk18 + 0x2000;
+        zTarget = partner->posZ + partner->zOffset + 0x2000;
         start_move_2d(ent, dx, dy, 0x28, one);
         start_axis_move(ent, zTarget, 0x28, 1);
         do

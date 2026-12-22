@@ -252,7 +252,7 @@ void enemy_update_draw_flags(struct Room *owner, struct Enemy *ent)
             ((struct Flags8 *)(ai + 0x180))->bit1 = 1;
         }
     }
-    if (((struct FieldObj *)owner->subA)->unk18 == 0 && ((struct FieldObj *)owner->subB)->unk18 == 0)
+    if (((struct FieldObj *)owner->subA)->zOffset == 0 && ((struct FieldObj *)owner->subB)->zOffset == 0)
     {
         ((struct Flags8 *)(ai + 0x180))->bit1 = 0;
     }
@@ -351,7 +351,7 @@ void fall_landing_pick_1d8(struct Room *owner, struct Enemy *ent, u32 *stateOut)
     }
     /* owner->party[broIdx] */
     bro = *(owner->entries + broIdx);
-    if (ent->posZ + ent->unk18 > bro->posZ + bro->unk18 + 0x2D00)
+    if (ent->posZ + ent->unk18 > bro->posZ + bro->zOffset + 0x2D00)
     {
         return;
     }
@@ -395,7 +395,7 @@ void enemy_seek_partner_axis(struct Room *owner, struct Enemy *ent, u32 *stateOu
         scale = ((s32 (*)(s32))gMathRoutines)(dx * dx + dy * dy + 0x2D900000) / 0x100;
         dx = ((dx / scale) * 5) << 5;
         dy = ((dy / scale) * 5) << 5;
-        zTarget = partner->posZ + partner->unk18 + 0x2000;
+        zTarget = partner->posZ + partner->zOffset + 0x2000;
         start_move_2d(ent, dx, dy, 0x28, one);
         start_axis_move(ent, zTarget, 0x28, 1);
         do
@@ -452,7 +452,7 @@ void enemy_check_owner_box(struct Room *owner, struct Enemy *ent)
             }
         }
     }
-    if (((struct FieldObj *)owner->subA)->unk18 == 0 && ((struct FieldObj *)owner->subB)->unk18 == 0)
+    if (((struct FieldObj *)owner->subA)->zOffset == 0 && ((struct FieldObj *)owner->subB)->zOffset == 0)
     {
         ((struct Flags8 *)(ai + 0x180))->bit1 = 0;
     }

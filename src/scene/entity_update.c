@@ -89,14 +89,14 @@ void obj_update_entities(struct EntObj *obj)
                 if ((obj->state246 & 0x1C) != 0xC)
                 {
                     struct FieldObj *e = *slot;
-                    struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                    struct EntDesc *d = &((struct EntClass *)((struct FieldData *)e->klass))->desc;
                     d->cb(((u8 *)e) + d->viewOff, &obj->entries[((struct Bits8 *)(&obj->flags208))->b2], 1,
                           0);
                 }
                 if (((obj->flags208 & 0x10) == 0) || ((obj->state246 & 0x1C) == 0xC))
                 {
                     struct FieldObj *e = *slot;
-                    struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                    struct EntDesc *d = &((struct EntClass *)((struct FieldData *)e->klass))->desc;
                     u8 *view = ((u8 *)e) + d->viewOff;
                     u32 sel = ((struct Bits8 *)(&obj->flags208))->b2;
                     d->cb(view, &obj->entries[sel ^ 1], 1, 0);
@@ -104,7 +104,7 @@ void obj_update_entities(struct EntObj *obj)
             }
             {
                 struct FieldObj *e = *slot++;
-                struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                struct EntDesc *d = &((struct EntClass *)((struct FieldData *)e->klass))->desc;
                 d->cb(((u8 *)e) + d->viewOff, &obj->entries[2], obj->entryCount - 2, 0);
             }
             remaining--;
@@ -121,7 +121,7 @@ void obj_update_entities(struct EntObj *obj)
             if ((obj->state246 & 0x1C) == 0xC)
             {
                 struct FieldObj *e = *slot;
-                struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                struct EntDesc *d = &((struct EntClass *)((struct FieldData *)e->klass))->desc;
                 d->cb(((u8 *)e) + d->viewOff, obj->entries, 1, 0);
                 sel = 2;
                 count = obj->entryCount - 2;
@@ -133,7 +133,7 @@ void obj_update_entities(struct EntObj *obj)
             }
             {
                 struct FieldObj *e = *slot;
-                struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                struct EntDesc *d = &((struct EntClass *)((struct FieldData *)e->klass))->desc;
                 d->cb(((u8 *)e) + d->viewOff, &obj->entries[sel], count, 0);
             }
             remaining--;
@@ -160,7 +160,7 @@ void obj_update_entities(struct EntObj *obj)
             }
             {
                 struct FieldObj *e = *slot;
-                struct EntDesc *d = &((struct EntClass *)e->data)->desc;
+                struct EntDesc *d = &((struct EntClass *)((struct FieldData *)e->klass))->desc;
                 d->cb(((u8 *)e) + d->viewOff, &obj->entries[sel], count, 0);
             }
             obj_update_flags_from_child((u8 *)(*slot));
@@ -188,14 +188,14 @@ void obj_update_entities(struct EntObj *obj)
         while (remaining != 0)
         {
             struct FieldObj *e = *slot;
-            if ((((struct EntRecord *)e->sub)->kind21 == 1) &&
-                ((((struct EntRecord *)e->sub)->flags12 & 8) != 0))
+            if ((((struct EntRecord *)e->sprite)->kind21 == 1) &&
+                ((((struct EntRecord *)e->sprite)->flags12 & 8) != 0))
             {
                 obj_set_sprite_link(e, 0);
-                ((struct Lo3Bits *)(&(*slot)->state214))->lo3 = 0;
-                obj_load_record((*slot)->sub, 0, 0, NULL, 0);
-                ((struct RecBits12 *)(&((struct EntRecord *)(*slot)->sub)->flags12))->b12 = 0;
-                ((struct RecBits12 *)(&((struct EntRecord *)(*slot)->sub)->flags12))->b3 = 0;
+                ((struct Lo3Bits *)(&(*slot)->flags.bytes.b214))->lo3 = 0;
+                obj_load_record((*slot)->sprite, 0, 0, NULL, 0);
+                ((struct RecBits12 *)(&((struct EntRecord *)(*slot)->sprite)->flags12))->b12 = 0;
+                ((struct RecBits12 *)(&((struct EntRecord *)(*slot)->sprite)->flags12))->b3 = 0;
             }
             remaining--;
             slot++;
@@ -237,12 +237,12 @@ void process_obj_entries(struct EntObj *obj)
             {
                 /* virtual call: the method gets the entity adjusted by viewOff */
                 struct FieldObj *ent = *slot;
-                struct EntDesc1 *method = &((struct EntClass *)ent->data)->desc68;
+                struct EntDesc1 *method = &((struct EntClass *)((struct FieldData *)ent->klass))->desc68;
                 method->cb((u8 *)ent + method->viewOff);
             }
             {
                 struct FieldObj *ent = *slot;
-                struct EntDesc3 *method = &((struct EntClass *)ent->data)->desc70;
+                struct EntDesc3 *method = &((struct EntClass *)((struct FieldData *)ent->klass))->desc70;
                 method->cb((u8 *)ent + method->viewOff, obj->entries, 0);
             }
             obj_update_state((*slot));
@@ -276,8 +276,8 @@ u32 obj_collision_mask(struct Room *room, u32 idx)
     leftS = subject->posX - (subject->boxWidth >> 1);
     yS = subject->posY + subject->boxOfsY;
     depthS = subject->posZ;
-    if (subject->unk18 > 0 || (subject->unk18 < 0 && subject->unk40 < 0))
-        depthS += subject->unk18;
+    if (subject->zOffset > 0 || (subject->zOffset < 0 && subject->prev.zOffset < 0))
+        depthS += subject->zOffset;
     for (k = 0; k < 2; k++)
     {
         other = room->entries[k];
@@ -303,8 +303,8 @@ u32 obj_collision_mask(struct Room *room, u32 idx)
         if (hi <= 0)
             continue;
         depthO = other->posZ;
-        yO = other->unk18;
-        if (yO > 0 || (yO < 0 && other->unk40 < 0))
+        yO = other->zOffset;
+        if (yO > 0 || (yO < 0 && other->prev.zOffset < 0))
             depthO += yO;
         if (depthO <= depthS)
             hi = depthO + other->boxHeight - depthS;

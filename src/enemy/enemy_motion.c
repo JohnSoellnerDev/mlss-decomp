@@ -1028,8 +1028,8 @@ u32 position_blocked(struct Room *owner, struct Enemy *obj, u32 x, u32 y, u32 z)
         t += 0xFF;
     }
     partnerZ = t >> 8;
-    partnerW = partner->width >> 8;
-    partnerH = partner->height >> 8;
+    partnerW = partner->tileBoxWidth >> 8;
+    partnerH = partner->tileBoxDepth >> 8;
     t = px;
     if (t < 0)
     {
@@ -1053,7 +1053,7 @@ u32 position_blocked(struct Room *owner, struct Enemy *obj, u32 x, u32 y, u32 z)
     {
         return 0;
     }
-    if ((partner->flags20C & 1) == 0)
+    if ((partner->flags.bytes.b20C & 1) == 0)
     {
         return 0;
     }
@@ -5634,7 +5634,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct Enemy *ent, EnemyFn *o
     jumpHeight = *((u8 *)ai->anim158 + (variant + 0x34));
 
     // Jump high enough to clear the partner's top (posZ + unk18 is the height above ground).
-    partnerTop = partner->posZ + partner->unk18;
+    partnerTop = partner->posZ + partner->zOffset;
     entTop = ent->posZ + ent->unk18;
     if (entTop > partnerTop)
     {

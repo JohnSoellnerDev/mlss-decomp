@@ -5,7 +5,6 @@
 #include "struct/party.h"
 #include "struct/actor.h"
 #include "struct/world.h"
-#include "struct/field_obj.h"
 #include "struct/actor_part.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
@@ -174,13 +173,13 @@ void state_pair_setup_motion(struct Actor *obj)
 
     for (i = 0; i < 6; i++)
     {
-        struct FieldObj *p = (struct FieldObj *)gWorld->slots[i];
+        struct ActorPart *p = gWorld->slots[i];
 
-        if ((p->flags7E & 6) == 4)
+        if ((p->body.mode & 6) == 4)
         {
             sumX += p->unkF5;
             sumW += p->unk108;
-            sumR += p->unk106;
+            sumR += p->speed;
             count++;
         }
     }
@@ -702,13 +701,13 @@ void pair_sum_offsets(struct Actor *obj)
 
     for (i = 0; i < 6; i++)
     {
-        struct FieldObj *partner = (struct FieldObj *)gWorld->slots[i];
+        struct ActorPart *partner = gWorld->slots[i];
 
-        if ((partner->flags7E & 6) == 4)
+        if ((partner->body.mode & 6) == 4)
         {
             sumRate += partner->unkF5;
             sumUnk1E += partner->unk108;
-            sumTimer += partner->unk106;
+            sumTimer += partner->speed;
             partnerCount++;
         }
     }
