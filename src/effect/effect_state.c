@@ -213,10 +213,10 @@ s8 cmd_bros_formation(struct ScriptTask *owner, struct ScriptThread *thread, u32
     case 1:
     case 2:
     case 3:
-        set_sub_pair_mode(SCRIPT_ROOM(owner), cmd & 1, ((s32)cmd >> 1) & 1, 0);
+        bros_part(SCRIPT_ROOM(owner), cmd & 1, ((s32)cmd >> 1) & 1, 0);
         break;
     case 4:
-        follow_anchor(SCRIPT_ROOM(owner), 0);
+        bros_join(SCRIPT_ROOM(owner), 0);
         break;
     case 5:
         SCRIPT_ROOM(owner)->together = 0;
@@ -229,7 +229,7 @@ s8 cmd_bros_formation(struct ScriptTask *owner, struct ScriptThread *thread, u32
         break;
     }
     case 7:
-        follow_anchor(SCRIPT_ROOM(owner), 1);
+        bros_join(SCRIPT_ROOM(owner), 1);
         break;
     }
     return 1;
@@ -1471,7 +1471,7 @@ s8 cmd_wait_bros_action(struct ScriptTask *owner, struct ScriptThread *thread)
 s8 cmd_wait_room_transition(struct ScriptTask *owner, struct ScriptThread *thread)
 {
     u32 result;
-    if (obj_flag_291_bit0(SCRIPT_ROOM(owner)) == 0)
+    if (room_in_transition(SCRIPT_ROOM(owner)) == 0)
     {
         result = 1;
     }
@@ -1508,7 +1508,7 @@ s8 cmd_set_pair_move(struct ScriptTask *owner, void *unused, u32 *cmd)
 {
     u32 mode = *cmd;
     if (mode != 5)
-        bros_set_pair_move(SCRIPT_ROOM(owner), mode);
+        bros_set_pair_move_unstuck(SCRIPT_ROOM(owner), mode);
     return 1;
 }
 
@@ -1532,7 +1532,7 @@ s8 cmd_control_pair(struct ScriptTask *owner, void *unused, u32 *args)
         bros_surf_into_whirlpool(SCRIPT_ROOM(owner), 1);
         break;
     case 9:
-        apply_test_level(SCRIPT_ROOM(owner));
+        room_set_hammer_color(SCRIPT_ROOM(owner));
         break;
     case 10:
         front_bro_end_tool(SCRIPT_ROOM(owner));
@@ -1541,7 +1541,7 @@ s8 cmd_control_pair(struct ScriptTask *owner, void *unused, u32 *args)
         bros_stop_surf(SCRIPT_ROOM(owner));
         break;
     default:
-        pair_set_mode(SCRIPT_ROOM(owner), mode, 0);
+        bros_set_pair_move(SCRIPT_ROOM(owner), mode, 0);
         break;
     }
     return 1;

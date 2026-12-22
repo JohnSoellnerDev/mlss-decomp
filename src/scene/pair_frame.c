@@ -45,7 +45,10 @@ static inline void unit_reset_scale(struct Sprite *sprite)
     sprite->scaleX = 0x100;
 }
 
-void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
+/* Puts both bros into the state `mode` (enum PairMove): their sprites, speeds, buttons and what they can
+ * pass. PAIR_MOVE_NONE ends all of it; with `unstick` the one behind is put onto the other if he is stuck
+ * there. */
+void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
 {
     struct FieldObj *unit0;
     struct FieldObj *unit1;
@@ -73,7 +76,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     switch (mode)
     {
     case 0:
-        if (flag != 0 && overlaps_entry_lists(obj, obj->subB))
+        if (flag != 0 && bro_is_stuck(obj, obj->subB))
         {
             obj->subB->posX = obj->subA->posX;
             obj->subB->posY = obj->subA->posY;
@@ -163,7 +166,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         if (obj->waterShots == 0)
             obj->waterShots = 3;
         if (!obj->together && obj->leftBro == 31)
-            follow_anchor(obj, 0);
+            bros_join(obj, 0);
         if (unit0->u.bro.slot->savedPos[0] == -1)
             unit0->u.bro.slot->savedPos[0] = unit0->u.bro.slot->listPos[0];
         unit0->u.bro.slot->listPos[0] = 0;
@@ -266,16 +269,13 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     }
     unlink_d54(obj->subA->u.bro.attached);
     unlink_d54(obj->subB->u.bro.attached);
-    advance_anim_frame(obj, obj->subA, 0, 0);
-    advance_anim_frame(obj, obj->subB, obj->together, 0);
-    pair_turn_and_sample(obj, 0);
+    bro_update_button(obj, obj->subA, 0, 0);
+    bro_update_button(obj, obj->subB, obj->together, 0);
+    bros_line_up(obj, 0);
 }
 
-/* Sets the second bro's slowdown from the first one's. A first with slowdown 1-3 that isn't on a
- * slope of direction 3 passes it on unchanged. Otherwise, if the second is on such a slope, it gets a
- * base (0 for 0, or 1 while no jump runs; 1 for the rest) plus 1 unless it heads in direction 2 or 6;
- * if not, it gets 0 for 0-1 and 1 for 2-3. */
-void sync_mode_353(struct Room *pair)
+/* How much the stairs slow the bro behind down, so that he keeps up with the one in front. */
+void back_bro_update_slowdown(struct Room *pair)
 {
     u8 facing;
 
@@ -339,11 +339,8 @@ void sync_mode_353(struct Room *pair)
     }
 }
 
-// Per-frame step for the pair's two sub-objects. While joined is clear and the A, B and
-// D-pad keys are all enabled in gSys, a bro who is idle (not mini, underground, filled with water
-// or in a barrel, action 0, at most 1 HP) is put into state 4. Any other sub-object with exhausted set gets
-// its stage-3 id update instead.
-void update_sub_objects(struct Room *pair)
+/* A bro with at most 1 HP bends over while he stands still. */
+void bros_update_exhausted(struct Room *pair)
 {
     if (pair->subA->u.bro.joined ||
         (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT | DPAD_UP | DPAD_DOWN)) !=
@@ -359,21 +356,22 @@ void update_sub_objects(struct Room *pair)
         if ((!pair->subA->u.bro.mini && !pair->subA->u.bro.underground && !pair->subA->u.bro.waterFilled &&
              !pair->subA->u.bro.inBarrel) &&
             pair->subA->action == ACTION_STAND && gParty->bros[pair->subA->index].hp <= 1)
-            obj_start_state_4(pair->subA);
+            bro_start_exhausted(pair->subA);
         else if (pair->subA->u.bro.exhausted)
             bro_end_exhausted(pair->subA);
         if ((!pair->subB->u.bro.mini && !pair->subB->u.bro.underground && !pair->subB->u.bro.waterFilled &&
              !pair->subB->u.bro.inBarrel) &&
             pair->subB->action == ACTION_STAND && gParty->bros[pair->subB->index].hp <= 1)
-            obj_start_state_4(pair->subB);
+            bro_start_exhausted(pair->subB);
         else if (pair->subB->u.bro.exhausted)
             bro_end_exhausted(pair->subB);
     }
 }
 
-u8 try_engage_pair(struct Room *room, struct FieldObj *sub, ByteArg engage, u8 zoneFlag, ByteArg flag2);
+u8 bro_check_exit(struct Room *room, struct FieldObj *sub, ByteArg engage, u8 zoneFlag, ByteArg flag2);
 
-void pair_frame_update(struct Room *room)
+/* One frame of the bros while they do nothing together: buttons, walking, following and what they touch. */
+void bros_step_walking(struct Room *room)
 {
     s32 locked;
     s32 i;
@@ -398,20 +396,20 @@ void pair_frame_update(struct Room *room)
     {
         if (room->entering)
         {
-            update_sub_pair(room);
+            bros_step_entering(room);
             if (!room->subA->u.bro.offMap)
-                update_linked_pos(room->subA, room->entries, 0, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1);
+                bro_settle_on_floor(room->subA, room->entries, 0, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1);
             if (room->together && !room->subB->u.bro.offMap)
-                update_linked_pos(room->subB, room->entries, 0, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1);
+                bro_settle_on_floor(room->subB, room->entries, 0, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1);
             if (room->subB->prev.zOffset < 0 && room->subB->zOffset == 0)
                 room->subB->zOffset = room->subA->zOffset;
         }
         for (i = 2, entries = room->entries; i < room->entryCount; i++)
-            obj_try_ride_platform(room->entries[i], room->entries);
+            obj_ride_platform(room->entries[i], room->entries);
         obj_update_entities(room);
         process_obj_entries(room);
-        obj_try_ride_platform(entries[0], entries);
-        obj_try_ride_platform(entries[1], entries);
+        obj_ride_platform(entries[0], entries);
+        obj_ride_platform(entries[1], entries);
     }
     if (room->underwater && !(room->subA->moveMode || room->subA->moveHeld) &&
         !(room->subB->moveMode || room->subB->moveHeld))
@@ -464,10 +462,10 @@ void pair_frame_update(struct Room *room)
         case BRO_BARREL_ENTER:
         case BRO_BARREL_ENTER_JUMP:
         case BRO_BARREL_BREAK:
-            update_sub_state(room, room->subA);
+            bro_step_action(room, room->subA);
             break;
         default:
-            follow_obj_move_step(room, room->keys);
+            front_bro_steer(room, room->keys);
 
             if (room->subA->action == ACTION_FALL || room->subA->action == BRO_SWIM)
             {
@@ -476,7 +474,7 @@ void pair_frame_update(struct Room *room)
                 if (floor != 0 && room->subA->speedZ < floor)
                     room->subA->speedZ = floor;
             }
-            child_forward_obj_step_motion(room->subA, room->entries);
+            bro_step_motion(room->subA, room->entries);
             if (room->subA->action == BRO_SWIM && !(room->subA->moveMode || room->subA->moveHeld))
             {
                 if (room->subA->state == 4 && room->subA->sprite->flags.bits.animDone &&
@@ -488,7 +486,7 @@ void pair_frame_update(struct Room *room)
             break;
         }
         if (!room->entering)
-            update_sub_frame(room, room->subA);
+            bro_step_collisions(room, room->subA);
         if (room->subA->u.bro.mini && room->subA->action <= BRO_SWIM)
         {
             hit = obj_find_hit_entry(room, room->subA);
@@ -525,10 +523,10 @@ void pair_frame_update(struct Room *room)
         if (!room->entering)
         {
             if (!locked)
-                queue_sub_motion(room);
+                bros_extend_trail(room);
             if (!room->entering && room->subA->u.bro.canTurn && room->subA->jumpFrame == -1 &&
                 !room->subA->moveMode)
-                update_facing_bits(room->subA);
+                bro_update_slowdown(room->subA);
         }
         if (room->together)
         {
@@ -554,10 +552,10 @@ void pair_frame_update(struct Room *room)
         case BRO_BARREL_ENTER:
         case BRO_BARREL_ENTER_JUMP:
         case BRO_BARREL_BREAK:
-            update_sub_state(room, room->subB);
+            bro_step_action(room, room->subB);
             break;
         default:
-            anchor_frame_update(room);
+            back_bro_follow_trail(room);
 
             if (room->subB->action == ACTION_FALL || room->subB->action == BRO_SWIM)
             {
@@ -566,7 +564,7 @@ void pair_frame_update(struct Room *room)
                 if (floor != 0 && room->subB->speedZ < floor)
                     room->subB->speedZ = floor;
             }
-            child_forward_obj_step_motion(room->subB, room->entries);
+            bro_step_motion(room->subB, room->entries);
             if (room->subB->action == BRO_SWIM && !(room->subB->moveMode || room->subB->moveHeld))
             {
                 if (room->subB->state == 4 && room->subB->sprite->flags.bits.animDone &&
@@ -579,9 +577,9 @@ void pair_frame_update(struct Room *room)
         }
         if (!room->together)
         {
-            update_sub_frame(room, room->subB);
+            bro_step_collisions(room, room->subB);
             if (!room->entering && room->subB->u.bro.canTurn)
-                update_facing_bits(room->subB);
+                bro_update_slowdown(room->subB);
             bro_check_dig_out(room, room->subA);
             bro_check_dig_out(room, room->subB);
         }
@@ -616,17 +614,17 @@ void pair_frame_update(struct Room *room)
                 obj_end_jump(room->subB);
                 room->subB->moveSpeed = room->subA->moveSpeed;
             }
-            OBJ_CALL(room->subB, stepTowardGoal);
-            fell = obj_follow_step(room);
-            update_linked_pos(room->subB, room->entries, 0, 0);
+            OBJ_CALL(room->subB, stopAtTiles);
+            fell = bros_limit_distance(room);
+            bro_settle_on_floor(room->subB, room->entries, 0, 0);
             if (!room->subA->slopeDir && !room->subB->slopeDir &&
                 (room->subA->prev.slopeDir == 3 || room->subB->prev.slopeDir == 3))
             {
                 room->subB->posX = room->subB->prev.posX;
                 room->subB->posY = room->subB->prev.posY;
-                pair_turn_and_sample(room, 0);
+                bros_line_up(room, 0);
             }
-            sync_mode_353(room);
+            back_bro_update_slowdown(room);
             if (fell)
                 room->subB->zOffset = 0;
             if (room->catchUp && ((room->subB->prev.zOffset == 0 && room->subB->zOffset > 0 &&
@@ -641,11 +639,11 @@ void pair_frame_update(struct Room *room)
         }
         if (!(room->suspended || room->noContacts))
         {
-            obj_update_contacts(room, room->subA, room->changingPlaces != 0);
-            obj_update_contacts(room, room->subB, room->changingPlaces != 0);
+            bro_update_contacts(room, room->subA, room->changingPlaces != 0);
+            bro_update_contacts(room, room->subB, room->changingPlaces != 0);
         }
         if (room->phase == ROOM_PLAY && (room->unk208_3 && !room->together) &&
-            room->pairMove != PAIR_MOVE_UNDERGROUND && !obj_on_tile_18(room->subB) &&
+            room->pairMove != PAIR_MOVE_UNDERGROUND && !bro_in_mini_passage(room->subB) &&
             (room->subA->zOffset == 0 || room->subA->standingOn != -1) &&
             (room->subB->zOffset == 0 || room->subB->standingOn != -1) &&
             (room->subA->posZ + room->subA->zOffset == room->subB->posZ + room->subB->zOffset ||
@@ -655,7 +653,7 @@ void pair_frame_update(struct Room *room)
             if (link == (room->leader ^ 1) && room->subA->u.bro.prevContactIndex == link &&
                 room->subA->u.bro.contactTool == -1)
             {
-                obj_shift_state_slots(room->subA);
+                bro_restore_action_set(room->subA);
                 room->subB->u.bro.slot->actionSet = room->subA->u.bro.slot->actionSet;
                 if (room->subA->u.bro.slot->savedPosB[0] != -1)
                 {
@@ -667,12 +665,12 @@ void pair_frame_update(struct Room *room)
                     room->subB->u.bro.slot->listPos[0] = room->subB->u.bro.slot->savedPosB[0];
                     room->subB->u.bro.slot->savedPosB[0] = 0xFF;
                 }
-                update_pair_facing(room, 1, 1);
-                follow_anchor(room, 0);
+                bros_stop(room, 1, 1);
+                bros_join(room, 0);
             }
         }
         if (!room->changingPlaces &&
-            try_engage_pair(room, room->subA, (u8)1, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1, (u8)0))
+            bro_check_exit(room, room->subA, (u8)1, ((ROOM_BYTE(room, 0xFB) >> 2) ^ 1) & 1, (u8)0))
         {
             struct FieldObj *a = room->subA;
             struct FieldObj *b;
@@ -687,8 +685,8 @@ void pair_frame_update(struct Room *room)
     else
     {
         process_obj_entries(room);
-        obj_shift_state_slots(room->subA);
-        obj_shift_state_slots(room->subB);
+        bro_restore_action_set(room->subA);
+        bro_restore_action_set(room->subB);
     }
     if (room->subA->action <= BRO_SWIM)
         bro_update_action(room->subA, room->underwater != 0);
@@ -698,13 +696,11 @@ void pair_frame_update(struct Room *room)
         !(room->subB->moveMode || room->subB->moveHeld) && room->subA->action <= ACTION_WALK &&
         room->subB->action <= ACTION_WALK &&
         (room->subA->prev.action == BRO_SWIM || room->subB->prev.action == BRO_SWIM))
-        pair_turn_and_sample(room, 0);
+        bros_line_up(room, 0);
 }
 
-/* Refreshes one sub-object of a room for the frame: hands it the room's entry lists to
- * process (the held object first, when it's holding one), advances its motion and step,
- * then snaps it to the tile edge and updates its linked position. */
-void update_sub_frame(struct Room *room, struct FieldObj *bro)
+/* Stops the bro at the objects and tiles of the room and puts him on the floor. */
+void bro_step_collisions(struct Room *room, struct FieldObj *bro)
 {
     s32 firstIndex;
 
@@ -742,7 +738,7 @@ void update_sub_frame(struct Room *room, struct FieldObj *bro)
         }
     }
     obj_check_move_end(bro);
-    OBJ_CALL(bro, stepTowardGoal);
-    snap_to_tile_edge(bro);
-    update_linked_pos(bro, room->entries, 0, 0);
+    OBJ_CALL(bro, stopAtTiles);
+    bro_slip_around_corner(bro);
+    bro_settle_on_floor(bro, room->entries, 0, 0);
 }

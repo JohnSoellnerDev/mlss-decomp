@@ -39,28 +39,27 @@
 #include "struct/field_obj.h"
 #include "struct/map_tile.h"
 
-extern struct AnimGfx *gPointModelGfx; /* the point model's bitmap */
-extern s16 (*gPointModelVerts)[3];   /* its 20 vertices, x y z */
-extern u8 *gPointModelFaceOrder;         /* its 26 faces, sorted by depth */
-extern s16 *gPointModelFaceDepth;        /* the depth of each face */
-extern u8 gPointModelAngleX;          /* rotation angles about x, y and z */
-extern u8 gPointModelAngleY;
-extern u8 gPointModelAngleZ;
-extern s16 gPointModelScale;         /* scale */
-extern u8 gPointModelVblankSnap;
+extern struct AnimGfx *gBattleStarGfx; /* the point model's bitmap */
+extern s16 (*gBattleStarVerts)[3];   /* its 20 vertices, x y z */
+extern u8 *gBattleStarFaceOrder;         /* its 26 faces, sorted by depth */
+extern s16 *gBattleStarFaceDepth;        /* the depth of each face */
+extern u8 gBattleStarAngleX;          /* rotation angles about x, y and z */
+extern u8 gBattleStarAngleY;
+extern u8 gBattleStarAngleZ;
+extern s16 gBattleStarScale;         /* scale */
+extern u8 gBattleStarVblankSnap;
 extern const u8 gPointModelAnimTag[];
 extern const u8 gPointModelVertsTag[];
 extern const u8 gPointModelOrderTag[];
 extern const u8 gPointModelDepthTag[];
 extern const u16 gGradientPaletteTable[];
 extern const u16 gSlotValueTable[]; /* rows of 6 */
-extern const s16 gPointModelVertices[][3];
-extern const u8 gFaceTable[][5]; /* kind (0: triangle, else quad), then the vertex indices */
+extern const s16 gBattleStarVertices[][3];
+extern const u8 gBattleStarFaces[][5]; /* kind (0: triangle, else quad), then the vertex indices */
 
-/* Runs one step of the point-model transition (obj->gfxState): frees the old effects, allocates
- * the model buffers, sets up the gradient background, then spins, depth-sorts and draws the 26
- * faces every frame until the scale passes 0xEF, and finally frees the buffers again. */
-void update_obj_gfx_state(struct Room *obj)
+/* One frame of the star that turns out of the picture before a battle: a solid with 20 corners and 26 faces,
+ * drawn by hand into a bitmap, until it fills the screen. */
+void room_step_battle_star(struct Room *obj)
 {
     s32 n;
     u32 vtx;
@@ -96,7 +95,7 @@ void update_obj_gfx_state(struct Room *obj)
         obj->map = NULL;
         if (obj->entryTask != NULL)
         {
-            obj->entryTask->vtable = gEntryUpdateTaskClass;
+            obj->entryTask->vtable = gRoomTriggerTaskClass;
             task_remove(obj->entryTask, 3);
         }
         obj->entryTask = NULL;
@@ -119,19 +118,19 @@ void update_obj_gfx_state(struct Room *obj)
             run_pending_obj_callbacks();
             obj->callbacksPending = 0;
         }
-        STORE_NEW(gPointModelGfx, anim_load_gfx(heap_alloc2(sizeof(struct AnimGfx), 0, gPointModelAnimTag, 1),
+        STORE_NEW(gBattleStarGfx, anim_load_gfx(heap_alloc2(sizeof(struct AnimGfx), 0, gPointModelAnimTag, 1),
                                                 0xB000, 0xA800, 0xF));
-        gPointModelVerts = heap_alloc(0x78, 0, gPointModelVertsTag, 1);
-        gPointModelFaceOrder = heap_alloc(0x1A, 0, gPointModelOrderTag, 1);
-        gPointModelFaceDepth = heap_alloc(0x34, 0, gPointModelDepthTag, 1);
-        gPointModelAngleX = 0;
-        gPointModelAngleY = 0;
-        gPointModelAngleZ = 0;
-        gPointModelScale = 0;
+        gBattleStarVerts = heap_alloc(0x78, 0, gPointModelVertsTag, 1);
+        gBattleStarFaceOrder = heap_alloc(0x1A, 0, gPointModelOrderTag, 1);
+        gBattleStarFaceDepth = heap_alloc(0x34, 0, gPointModelDepthTag, 1);
+        gBattleStarAngleX = 0;
+        gBattleStarAngleY = 0;
+        gBattleStarAngleZ = 0;
+        gBattleStarScale = 0;
         obj->gfxState++;
         break;
     case 2:
-        build_gradient_table((struct GradObj *)gPointModelGfx);
+        build_gradient_table((struct GradObj *)gBattleStarGfx);
         gBgRequestPtr->bg0Vofs = 0;
         gBgRequestPtr->bg0Hofs = 0;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
@@ -147,60 +146,60 @@ void update_obj_gfx_state(struct Room *obj)
         obj->gfxState++;
         break;
     case 3:
-        if (gPointModelScale > 0xEF)
+        if (gBattleStarScale > 0xEF)
         {
             gSys.palMask = 0;
             MEM_FILL(0x03DE03DE, BG_PALETTE(0), 0x400);
             MEM_FILL(0x03DE03DE, (void *)0x05000000, 0x400);
             obj->gfxState++;
-            gPointModelScale = 0;
-            gPointModelAngleX = 0;
-            gPointModelAngleY = 0;
-            gPointModelAngleZ = 0;
+            gBattleStarScale = 0;
+            gBattleStarAngleX = 0;
+            gBattleStarAngleY = 0;
+            gBattleStarAngleZ = 0;
         }
         else
         {
-            fill_block_word((void **)gPointModelGfx, 0);
-            CpuCopy16(gPointModelVertices, gPointModelVerts, 0x78);
-            v = gPointModelVerts[0];
+            fill_block_word((void **)gBattleStarGfx, 0);
+            CpuCopy16(gBattleStarVertices, gBattleStarVerts, 0x78);
+            v = gBattleStarVerts[0];
             for (vtx = 0; vtx < 20; vtx++)
             {
-                v[1] = (gCosineTable[gPointModelAngleX] * (a = v[1]) +
-                        gSineTable[gPointModelAngleX] * (b = v[2])) /
+                v[1] = (gCosineTable[gBattleStarAngleX] * (a = v[1]) +
+                        gSineTable[gBattleStarAngleX] * (b = v[2])) /
                        0x4000;
-                v[2] = (gSineTable[gPointModelAngleX] * -a + gCosineTable[gPointModelAngleX] * b) / 0x4000;
-                v[0] = (gCosineTable[gPointModelAngleY] * (a = v[0]) -
-                        gSineTable[gPointModelAngleY] * (b = v[2])) /
+                v[2] = (gSineTable[gBattleStarAngleX] * -a + gCosineTable[gBattleStarAngleX] * b) / 0x4000;
+                v[0] = (gCosineTable[gBattleStarAngleY] * (a = v[0]) -
+                        gSineTable[gBattleStarAngleY] * (b = v[2])) /
                        0x4000;
-                v[2] = (gSineTable[gPointModelAngleY] * a + gCosineTable[gPointModelAngleY] * b) / 0x4000;
-                v[0] = (gCosineTable[gPointModelAngleZ] * (a = v[0]) -
-                        gSineTable[gPointModelAngleZ] * (b = v[1])) /
+                v[2] = (gSineTable[gBattleStarAngleY] * a + gCosineTable[gBattleStarAngleY] * b) / 0x4000;
+                v[0] = (gCosineTable[gBattleStarAngleZ] * (a = v[0]) -
+                        gSineTable[gBattleStarAngleZ] * (b = v[1])) /
                        0x4000;
-                v[1] = (gSineTable[gPointModelAngleZ] * a + gCosineTable[gPointModelAngleZ] * b) / 0x4000;
+                v[1] = (gSineTable[gBattleStarAngleZ] * a + gCosineTable[gBattleStarAngleZ] * b) / 0x4000;
                 v[2] -= 0x800;
-                v[0] = DIV(-(v[0] << 11), v[2]) * gPointModelScale / 16;
-                v[1] = DIV(-(v[1] << 11), v[2]) * gPointModelScale / 16;
+                v[0] = DIV(-(v[0] << 11), v[2]) * gBattleStarScale / 16;
+                v[1] = DIV(-(v[1] << 11), v[2]) * gBattleStarScale / 16;
                 v[0] += 0x78;
                 v[1] += 0x50;
                 v += 3;
             }
-            order = gPointModelFaceOrder;
-            depth = gPointModelFaceDepth;
-            face = gFaceTable[0];
+            order = gBattleStarFaceOrder;
+            depth = gBattleStarFaceDepth;
+            face = gBattleStarFaces[0];
             for (fc = 0; fc < 26; fc++)
             {
                 *order++ = fc;
                 if (face[0] == 0)
                 {
-                    *depth++ = (gPointModelVerts[face[1]][2] + gPointModelVerts[face[2]][2] +
-                                gPointModelVerts[face[3]][2]) /
+                    *depth++ = (gBattleStarVerts[face[1]][2] + gBattleStarVerts[face[2]][2] +
+                                gBattleStarVerts[face[3]][2]) /
                                3;
                 }
                 else
                 {
                     s16 *d = depth;
-                    s32 sum = gPointModelVerts[face[1]][2] + gPointModelVerts[face[2]][2] +
-                              gPointModelVerts[face[3]][2] + gPointModelVerts[face[4]][2];
+                    s32 sum = gBattleStarVerts[face[1]][2] + gBattleStarVerts[face[2]][2] +
+                              gBattleStarVerts[face[3]][2] + gBattleStarVerts[face[4]][2];
 
                     depth = d + 1;
                     if (sum < 0)
@@ -212,10 +211,10 @@ void update_obj_gfx_state(struct Room *obj)
             do
             {
                 swapped = FALSE;
-                order = gPointModelFaceOrder;
+                order = gBattleStarFaceOrder;
                 for (pos = 0; pos < 25; pos++)
                 {
-                    if (gPointModelFaceDepth[order[0]] > gPointModelFaceDepth[order[1]])
+                    if (gBattleStarFaceDepth[order[0]] > gBattleStarFaceDepth[order[1]])
                     {
                         u8 tmp = order[0];
 
@@ -226,43 +225,43 @@ void update_obj_gfx_state(struct Room *obj)
                     order++;
                 }
             } while (swapped);
-            order = gPointModelFaceOrder;
+            order = gBattleStarFaceOrder;
             cnt = 0;
         draw:
             idx = *order++;
-            face = gFaceTable[idx];
+            face = gBattleStarFaces[idx];
             /* Both faces are drawn with culling on; a triangle face also clears the quad flag. */
             cull2.enabled = TRUE;
             cull.enabled = TRUE;
             if (face[0] == 0)
             {
                 cull2.enabled = FALSE;
-                draw_triangle_checked(gPointModelGfx, gPointModelVerts[face[1]][0],
-                                      gPointModelVerts[face[1]][1], gPointModelVerts[face[2]][0],
-                                      gPointModelVerts[face[2]][1], gPointModelVerts[face[3]][0],
-                                      gPointModelVerts[face[3]][1], 0xF, cull);
+                draw_triangle_checked(gBattleStarGfx, gBattleStarVerts[face[1]][0],
+                                      gBattleStarVerts[face[1]][1], gBattleStarVerts[face[2]][0],
+                                      gBattleStarVerts[face[2]][1], gBattleStarVerts[face[3]][0],
+                                      gBattleStarVerts[face[3]][1], 0xF, cull);
             }
             else
-                draw_quad_face(gPointModelGfx, gPointModelVerts[face[1]][0], gPointModelVerts[face[1]][1],
-                               gPointModelVerts[face[2]][0], gPointModelVerts[face[2]][1],
-                               gPointModelVerts[face[3]][0], gPointModelVerts[face[3]][1],
-                               gPointModelVerts[face[4]][0], gPointModelVerts[face[4]][1], 8, cull2);
+                draw_quad_face(gBattleStarGfx, gBattleStarVerts[face[1]][0], gBattleStarVerts[face[1]][1],
+                               gBattleStarVerts[face[2]][0], gBattleStarVerts[face[2]][1],
+                               gBattleStarVerts[face[3]][0], gBattleStarVerts[face[3]][1],
+                               gBattleStarVerts[face[4]][0], gBattleStarVerts[face[4]][1], 8, cull2);
             if (++cnt < 26)
                 goto draw;
-            obj_call_hook_14((struct HookObj14 *)gPointModelGfx);
-            anim_dma_upload((struct DmaObj *)gPointModelGfx);
-            gPointModelVblankSnap = gSys.vblankCount;
-            gPointModelScale += gPointModelVblankSnap * 4;
-            gPointModelAngleY += gPointModelVblankSnap * 4;
-            gPointModelAngleZ += gPointModelVblankSnap * 4;
+            obj_call_hook_14((struct HookObj14 *)gBattleStarGfx);
+            anim_dma_upload((struct DmaObj *)gBattleStarGfx);
+            gBattleStarVblankSnap = gSys.vblankCount;
+            gBattleStarScale += gBattleStarVblankSnap * 4;
+            gBattleStarAngleY += gBattleStarVblankSnap * 4;
+            gBattleStarAngleZ += gBattleStarVblankSnap * 4;
         }
         break;
     case 4:
-        heap_free_b(gPointModelFaceDepth);
-        heap_free_b(gPointModelFaceOrder);
-        heap_free_b(gPointModelVerts);
-        if (gPointModelGfx != NULL)
-            obj_dma_cancel_and_free((struct DmaObj *)gPointModelGfx, 3);
+        heap_free_b(gBattleStarFaceDepth);
+        heap_free_b(gBattleStarFaceOrder);
+        heap_free_b(gBattleStarVerts);
+        if (gBattleStarGfx != NULL)
+            obj_dma_cancel_and_free((struct DmaObj *)gBattleStarGfx, 3);
         obj->inTransition = 0;
         gSys.oamHold = 0;
         obj->battle.fadeColour = 0x3DE;
@@ -272,8 +271,8 @@ void update_obj_gfx_state(struct Room *obj)
     }
 }
 
-/* Returns inTransition byte. */
-u8 obj_flag_291_bit0(struct Room *obj)
+/* Is the way into a battle still going on? */
+u8 room_in_transition(struct Room *obj)
 {
     return obj->inTransition != 0;
 }
@@ -283,7 +282,9 @@ static inline u32 zone_script(struct RoomZone *zone)
     return (zone->script[3] << 24) | (zone->script[2] << 16) | (zone->script[1] << 8) | zone->script[0];
 }
 
-void obj_update_entry(struct Task *task)
+/* Starts what the bros have set off: the script of a zone, of a character or a sign, a battle with an enemy,
+ * what comes out of a block, or a rock or barrel that breaks. Then keeps all positions for the next frame. */
+void room_run_triggers(struct Task *task)
 {
     struct Room *obj;
     struct FieldObj **entries;
@@ -358,16 +359,16 @@ void obj_update_entry(struct Task *task)
                     saved = sub->zOffset;
                     sub->zOffset = 0;
                 }
-                zone = find_table_entry(sub, obj->zoneTable);
+                zone = bro_find_zone(sub, obj->zoneTable);
                 if (obj->flying)
                     sub->zOffset = saved;
                 if (zone == NULL)
-                    zone = find_entry_containing(obj->shots[0], obj->zoneTable);
+                    zone = shot_find_zone(obj->shots[0], obj->zoneTable);
                 if (zone != NULL)
                 {
                     type = ZONE_TRIGGER(zone);
                     hi = ZONE_ALWAYS(zone);
-                    if ((type <= ZONE_INSIDE || obj_test_mode(obj, i)) &&
+                    if ((type <= ZONE_INSIDE || room_test_keys(obj, i)) &&
                         (hi == 1 || sub->u.bro.pose != sub->u.bro.prevPose ||
                          (obj->zones[0] != zone && obj->zones[1] != zone)))
                     {
@@ -428,9 +429,9 @@ void obj_update_entry(struct Task *task)
                                  ent->contactKind == 1 ||
                                  (((ent->contactKind == 2 && slot->action == BUTTON_TALK) ||
                                    (ent->contactKind == 3 && slot->action == BUTTON_LOOK)) &&
-                                  obj_test_mode(obj, i))))
+                                  room_test_keys(obj, i))))
                             {
-                                apply_anim_state(obj, unit, ent);
+                                room_start_obj_script(obj, unit, ent);
                                 i = 2;
                             }
                             break;
@@ -446,9 +447,9 @@ void obj_update_entry(struct Task *task)
                                  ent->contactKind == 1 ||
                                  (((ent->contactKind == 2 && slot->action == BUTTON_TALK) ||
                                    (ent->contactKind == 3 && slot->action == BUTTON_LOOK)) &&
-                                  obj_test_mode(obj, i))))
+                                  room_test_keys(obj, i))))
                             {
-                                apply_anim_state(obj, unit, ent);
+                                room_start_obj_script(obj, unit, ent);
                                 i = 2;
                             }
                             break;
@@ -458,7 +459,7 @@ void obj_update_entry(struct Task *task)
                             if (!unit->u.bro.meetsBlocks)
                                 break;
                             if (obj_contact_word(unit) & 1)
-                                obj_clear_mask_if_timer(ent);
+                                block_start_bump(ent);
                             if (ent->u.block.fromMap)
                             {
                                 if (ent->u.block.hitsLeft <= 0)
@@ -467,7 +468,7 @@ void obj_update_entry(struct Task *task)
                                     break;
                                 if (ent->visible)
                                 {
-                                    u8 code = obj_apply_anim_code(ent, unit->index);
+                                    u8 code = block_roll_drop(ent, unit->index);
 
                                     draw_desc_with_offset(obj, ent, ent->u.block.drop, code, 0, (u8)1);
                                     obj_build_message(obj, 0, ent->u.block.drop, ent->u.block.dropCount,
@@ -475,13 +476,13 @@ void obj_update_entry(struct Task *task)
                                 }
                                 else
                                 {
-                                    OBJ_CALL(ent, syncSpriteLink);
+                                    OBJ_CALL(ent, showSprite);
                                     play_sound(0x95, -1);
                                 }
                             }
                             else if (obj_contact_word(unit) & 1)
                             {
-                                apply_anim_state(obj, unit, ent);
+                                room_start_obj_script(obj, unit, ent);
                             }
                             break;
                         case 3:
@@ -577,12 +578,14 @@ void obj_update_entry(struct Task *task)
         OBJ_CALL(*entries, storePrevious);
     }
     for (i = 0; i < 8; i++)
-        save_prev_position(obj->shots[i]);
+        shot_store_previous(obj->shots[i]);
 }
 
 extern const u8 gCarrierTrackStepTable[];
 
-void obj_update_oam(struct Task *task)
+/* Draws the bros' button icons and the sprites of the map. The hammer's head is brought in front of what it
+ * hits. */
+void room_draw_sprites(struct Task *task)
 {
     struct Room *obj;
     u16 *oam;
@@ -614,7 +617,7 @@ void obj_update_oam(struct Task *task)
             flip = 0;
             if (i == 1 && obj->unk20B_1 && !obj->together && !obj->changingPlaces)
                 flip = 1;
-            oam = build_sprite_oam(task, oam, idx, flip);
+            oam = room_draw_button(task, oam, idx, flip);
             idx ^= 1;
         }
     }
@@ -697,10 +700,9 @@ extern const s16 gOamPartRingOffsetTable[];
 extern const s8 gOamPartOffsetTable[];
 extern const u16 gOamPartAttrTable[];
 
-/* Writes the OAM entries for one part of a pair object's sprite at oam and returns the next free
-   entry: an optional extra entry above the sprite, the sprite and its second half, and, when the
-   part is flipped, the affine matrix in the bank being built. */
-u16 *build_sprite_oam(struct Task *task, u16 *oam, u32 part_index, u32 flip)
+/* Draws the button icon of bro part_index: the cross over it if it is blocked, the action, the letter and
+ * the frame, twice as wide with `flip`. While the bros change places the two icons go around each other. */
+u16 *room_draw_button(struct Task *task, u16 *oam, u32 part_index, u32 flip)
 {
     struct Room *obj = (struct Room *)task->parent;
     struct FieldObj *part = obj->entries[part_index];
@@ -762,8 +764,11 @@ u16 *build_sprite_oam(struct Task *task, u16 *oam, u32 part_index, u32 flip)
     return oam;
 }
 
-struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
-                           ByteArg adjustArg, ByteArg flagArg)
+/* The tile at (x, y) and its heights there: floor, and bottom and top of the block above it (-1 without one,
+ * no end if the block is open at the top). Half and slanted blocks only count on their side; slopes add
+ * their height when `adjust` is set. */
+struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
+                                 ByteArg adjustArg, ByteArg flagArg)
 {
     struct MapTile *tile;
     long adjust = adjustArg.value;
@@ -869,12 +874,9 @@ struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 
     return tile;
 }
 
-/* Turns frame `frame` (group * directions + direction) of sprite entry `index` in `bank` into the
-   record to load and whether to draw it flipped. Entry word bits 29-30 give how many directions the
-   frames face (0: one, 1: four, 2/3: eight), bit 28 whether every direction has its own frame (else
-   mirrored ones share, 3 or 5 frames a group); gFrameAttrTable gives the frame within the group
-   (bits 0-6) and the flip (bit 7). A one-direction sprite loads record `frame` unflipped. */
-void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
+/* Animation and flip for number `frame` (group * directions + direction) of a sprite that is drawn in
+ * several directions, as obj_set_dir_anim numbers them. */
+void sprite_dir_anim(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
 {
     struct SpriteEntry entry;
     u32 dirMode;
@@ -924,27 +926,22 @@ void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFli
     }
 }
 
-/* Tags obj with the entry-update task class (gEntryUpdateTaskClass) and removes it from the task list of
- * the given kind. */
-void entry_update_task_remove(struct Task *task, u32 kind)
+void room_trigger_task_destroy(struct Task *task, u32 kind)
 {
-    task->vtable = gEntryUpdateTaskClass;
+    task->vtable = gRoomTriggerTaskClass;
     task_remove(task, kind);
 }
 
-/* Inserts obj as a task of the given kind, then sets its class to the entry update task class. */
-struct Task *entry_update_task_insert(struct Task *task, u8 kind, const u8 *tag)
+struct Task *room_trigger_task_init(struct Task *task, u8 kind, const u8 *tag)
 {
     task_insert(task, kind, tag);
-    task->vtable = gEntryUpdateTaskClass;
+    task->vtable = gRoomTriggerTaskClass;
     return task;
 }
 
-/* Puts obj into the task list at kind and gives it the object-update OAM task class, so its callbacks
-   run as the OAM update task. */
-struct Task *obj_update_oam_task_insert(struct Task *task, u8 kind, const u8 *tag)
+struct Task *room_sprite_task_init(struct Task *task, u8 kind, const u8 *tag)
 {
     task_insert(task, kind, tag);
-    task->vtable = gObjUpdateOamTaskClass;
+    task->vtable = gRoomSpriteTaskClass;
     return task;
 }

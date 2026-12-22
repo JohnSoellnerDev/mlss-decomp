@@ -8,7 +8,7 @@
  * like their first member:
  * - ByteArg: a u8, so a stack slot gets its value first and then the slot address.
  * - SlotFlagArg: a BLKmode one-byte aggregate, built straight in its stack slot (slot address
- *   first, then the value), as tile_query's `adjust` is (see src/minigame/slot_hud.c). */
+ *   first, then the value), as map_tile_heights's `adjust` is (see src/minigame/slot_hud.c). */
 struct SlotFlag
 {
     u8 value;

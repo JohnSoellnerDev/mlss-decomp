@@ -316,7 +316,7 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
             }
         }
         if (obj->moveHeld)
-            motion_obj_step_motion(obj);
+            obj_step_jump(obj);
     }
 }
 

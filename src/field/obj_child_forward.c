@@ -22,7 +22,7 @@ extern const u8 gObjInitChildTag[];
 extern const u8 gFacingTable[];
 
 /* Places the shot's sprite on the screen. */
-void write_oam_entry(struct WaterShot *obj, u16 camX, u16 camY)
+void shot_place_sprite(struct WaterShot *obj, u16 camX, u16 camY)
 {
     obj->sprite->x = (obj->posX / 0x100) - ((camX << 16) >> 16);
     obj->sprite->y = ((obj->posY - obj->posZ - obj->zOffset) / 0x100) - ((camY << 16) >> 16);
@@ -30,15 +30,14 @@ void write_oam_entry(struct WaterShot *obj, u16 camX, u16 camY)
 }
 
 /* Ends the shot and takes its sprite off the list. */
-void obj_release_oam(struct WaterShot *obj)
+void shot_end(struct WaterShot *obj)
 {
     unlink_d54(obj->sprite);
     obj->active = 0;
 }
 
-/* Saves the object's current position (x, y, z and height) in its previous-position fields, before the
- * position is moved, so the sweep can compare the two. */
-void save_prev_position(struct WaterShot *obj)
+/* Keeps this frame's position for the next one. */
+void shot_store_previous(struct WaterShot *obj)
 {
     obj->prevX = obj->posX;
     obj->prevY = obj->posY;
@@ -46,31 +45,29 @@ void save_prev_position(struct WaterShot *obj)
     obj->prevZOffset = obj->zOffset;
 }
 
-/* Stores the value in the low three bits (lo3) of the byte at field and returns field, so a call can wrap
- * an allocation. */
-struct WaterShot *set_low3_bits(struct WaterShot *obj, u32 lo3)
+/* Constructor of shot number `slot`. */
+struct WaterShot *shot_init(struct WaterShot *obj, u32 lo3)
 {
     obj->slot = lo3;
     return obj;
 }
 
-/* The collision layers of the map cell obj stands on, or -1 unless its floor or its block is level 3. */
-s32 obj_link_index(struct FieldObj *obj)
+/* The number of the link the object stands on (its tile has shape 3), -1 if none. */
+s32 obj_link_on_floor(struct FieldObj *obj)
 {
     if (obj->tile->floorSlope == 3 || obj->tile->blockShape == 3)
         return obj->tile->layers;
     return -1;
 }
 
-/* Steps the object's tile collision, then sets its draw position (0x1C) from its own position (posZ), plus the
- * extent of the entry it is linked to (linkIndex indexes entries). The link is dropped once the object
- * reaches the end of that entry. */
-void update_linked_pos(struct FieldObj *obj, struct FieldObj **entries, u32 a, u32 b)
+/* Puts the bro on the floor, then works out his height in the draw order: on top of what he stands on, until
+ * he is above it. */
+void bro_settle_on_floor(struct FieldObj *obj, struct FieldObj **entries, u32 a, u32 b)
 {
     struct FieldObj *link;
     s32 pos;
 
-    obj_step_tile_collide(obj, a, b);
+    bro_settle_on_tiles(obj, a, b);
     link = NULL;
     if (obj->linkIndex != -1)
     {
@@ -91,9 +88,8 @@ void update_linked_pos(struct FieldObj *obj, struct FieldObj **entries, u32 a, u
     obj->depth = pos;
 }
 
-/* Saves the object's position (posX, posY) into slideX and slideY, then takes one step toward its goal when
- * the object is active and stopped by tiles, and not frozen (onTileCorners clear). Returns 1 if it moved. */
-u8 update_if_active(struct FieldObj *obj)
+/* obj_stop_at_tiles for a bro, who can stand on the corners of tiles during a technique. */
+u8 bro_stop_at_tiles(struct FieldObj *obj)
 {
     u8 moved = 0;
 
@@ -101,14 +97,13 @@ u8 update_if_active(struct FieldObj *obj)
     {
         obj->u.bro.slideX = obj->posX;
         obj->u.bro.slideY = obj->posY;
-        moved = obj_step_toward_goal(obj);
+        moved = obj_stop_at_tiles(obj);
     }
     return moved;
 }
 
-/* While the object neither jumps nor moves by itself: how much the slope slows it down, for its heading and
- * the slope's direction. */
-void update_facing_bits(struct FieldObj *obj)
+/* How much the stairs slow the bro down, by his direction. */
+void bro_update_slowdown(struct FieldObj *obj)
 {
     if (obj->jumpFrame == -1 && obj->moveMode == 0)
     {
@@ -117,10 +112,8 @@ void update_facing_bits(struct FieldObj *obj)
     }
 }
 
-/* Shifts the state history when a value is pending: the current state takes the previous one, the pending
- * value is stored in the half of the pair the object's select bit (leads) doesn't use, and pending is cleared
- * to -1. */
-void obj_shift_state_slots(struct FieldObj *obj)
+/* Ends talking or looking: the bro's button gets back the actions and the choice it had before. */
+void bro_restore_action_set(struct FieldObj *obj)
 {
     if (obj->u.bro.slot->savedPos[1] != -1)
     {
@@ -130,9 +123,8 @@ void obj_shift_state_slots(struct FieldObj *obj)
     }
 }
 
-/* Enters stage 3 and sets the sprite: variant 0 gets 0x1001 (0x1028 when mini is set), any other variant gets
- * 0x1002. Then clears action and shadowOnGround. */
-void obj_start_state(struct FieldObj *obj)
+/* Puts the hammer away. */
+void bro_end_hammer(struct FieldObj *obj)
 {
     u32 spriteId;
 
@@ -157,9 +149,8 @@ void obj_start_state(struct FieldObj *obj)
     obj->shadowOnGround = 0;
 }
 
-/* Starts state 4: sets the state bits at 0x214 to 4, gives the object sprite 0x1053 (0x103E when
- * index is 0), and sets exhausted. */
-void obj_start_state_4(struct FieldObj *obj)
+/* The bro bends over (bro_end_exhausted). */
+void bro_start_exhausted(struct FieldObj *obj)
 {
     u32 spriteId;
 
@@ -177,16 +168,15 @@ void obj_start_state_4(struct FieldObj *obj)
     obj->u.bro.exhausted = 1;
 }
 
-// Sets the table id, after restoring the stage and direction that the kind's own entry code may have changed.
-// Kinds 5-9 and 10-12 run that entry code first.
-void obj_set_state_flags(struct FieldObj *obj, u8 table_id)
+/* obj_set_table_sprite for a bro, who puts away the tool he is using. */
+void bro_set_table_sprite(struct FieldObj *obj, u8 table_id)
 {
     u32 stage = obj->state;
     u32 facing = obj->dir;
 
     if (obj->action >= BRO_HAMMER_SWING && obj->action <= BRO_HAMMER_HIT_LOW)
     {
-        obj_start_state(obj);
+        bro_end_hammer(obj);
     }
     else if (obj->action >= BRO_HAND_CHARGE && obj->action <= BRO_HAND_FLAME)
     {
@@ -197,16 +187,15 @@ void obj_set_state_flags(struct FieldObj *obj, u8 table_id)
     obj_set_table_sprite(obj, table_id);
 }
 
-/* Keeps the object's 3-bit state and direction, runs the start step for kinds 5-9 or the stage-3 unlink for
- * kinds 10-12, then sets the table id with flag 7 to value. */
-void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
+/* The same for obj_override_table_sprite. */
+void bro_override_table_sprite(struct FieldObj *obj, u8 value)
 {
     u32 state = obj->state;
     u32 dir = obj->dir;
 
     if (obj->action >= BRO_HAMMER_SWING && obj->action <= BRO_HAMMER_HIT_LOW)
     {
-        obj_start_state(obj);
+        bro_end_hammer(obj);
     }
     else if (obj->action >= BRO_HAND_CHARGE && obj->action <= BRO_HAND_FLAME)
     {
@@ -217,9 +206,8 @@ void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
     obj_override_table_sprite(obj, value);
 }
 
-/* Moves an object that forwards to a child, while its active is set: unless a move runs, the position
- * advances by the velocity (speedX, speedY); then motion_obj_step_motion runs, unless moveHeld is set. */
-void child_forward_obj_step_motion(struct FieldObj *obj, struct FieldObj **entries)
+/* Moves the bro by his speed, and up or down if he jumps. */
+void bro_step_motion(struct FieldObj *obj, struct FieldObj **entries)
 {
     if (obj->active != 0)
     {
@@ -230,28 +218,24 @@ void child_forward_obj_step_motion(struct FieldObj *obj, struct FieldObj **entri
         }
         if (!obj->moveHeld)
         {
-            motion_obj_step_motion(obj);
+            obj_step_jump(obj);
         }
     }
 }
 
-/* Sets up an object that forwards to a child: inits it, sets its class, and when definition defId
- * is found allocates and attaches the child object (0x344). If the object's one-time story flag
- * (0x960 + the 12-bit index in bits 10-21 of 0x22C, set by obj_refresh_child_sprite) is already
- * set, the object and its child start inactive (0x20C bit 0) and hidden (0x20F bit 1). */
-struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childArg)
+/* Constructor of an enemy, with its body if its definition has one. It stays away once it has been defeated. */
+struct FieldObj *enemy_init(struct FieldObj *obj, u32 defId, u32 childArg)
 {
     u8 defIndex;
 
     obj_init(obj, defId, childArg);
-    obj->klass = &gObjForwardChildClass;
+    obj->klass = &gEnemyClass;
     obj->climbsInAir = 0;
     if (find_def_index(defId, &defIndex, obj) != 0)
     {
         struct FieldObj **childSlot = &obj->u.enemy.body;
 
-        *childSlot =
-            obj_attach_child(heap_alloc2(0x348, 1, gObjInitChildTag, 1), -1, childArg, defIndex, obj);
+        *childSlot = enemy_body_init(heap_alloc2(0x348, 1, gObjInitChildTag, 1), -1, childArg, defIndex, obj);
     }
     obj->u.enemy.behaves = 1;
     obj->u.enemy.linkMode = 0;
@@ -268,10 +252,8 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     return obj;
 }
 
-/* Starts the spin-and-recover sequence that obj_update_mode steps (spinStep 1): saves what the sequence
- * changes and puts back at its end (airborne, heading and, unless one is saved already, the state), clears
- * airborne and behaves, sets state 5 and makes the object hop (height 0x40, gravity 0x20). */
-void obj_reset_movement(struct FieldObj *obj)
+/* A bro comes out of the ground below the enemy: it is thrown up. */
+void enemy_start_toss(struct FieldObj *obj)
 {
     obj->u.enemy.spinStep = 1;
     obj->u.enemy.savedAirborne = obj->airborne & 1;
@@ -284,18 +266,12 @@ void obj_reset_movement(struct FieldObj *obj)
         obj->u.enemy.savedState = obj->state;
     }
     obj->state = 5;
-    motion_obj_set_move_target(obj, 0x40, 0x20, -1);
+    obj_jump_to_height(obj, 0x40, 0x20, -1);
 }
 
-/*
- * Steps the spin-and-recover sequence obj_reset_movement starts (spinStep), while it is active and visible:
- * 1: spin (heading's top bits are the facing, +0x10 a frame) until zOffset reaches 0, then face
- *      0x80 and wait 3 frames;
- *   2: wait, then wobble for 60 frames;
- *   3: spriteOfsX wobbles 0, -1, 0, +1; at the end everything obj_reset_movement saved is put back
- *      (airborne, heading, the state) and the sequence ends.
- */
-void obj_update_mode(struct FieldObj *obj)
+/* One frame of it: spinning up and down again, a pause, then shaking its head for a second before it goes
+ * on. */
+void enemy_step_toss(struct FieldObj *obj)
 {
     u32 mode;
 
@@ -377,28 +353,24 @@ void obj_update_mode(struct FieldObj *obj)
     }
 }
 
-/* Puts the object's sprite into its refresh state (and the attached child's too, when the child
- * has flag 2 set), then marks the sprite slot for the object's 12-bit index as in use. */
-void obj_refresh_child_sprite(struct FieldObj *obj)
+/* The bros have won: the enemy blinks away, and its game flag keeps it away. */
+void enemy_start_defeat(struct FieldObj *obj)
 {
     obj->active = 0;
     obj->u.enemy.linkMode = 1;
     obj->sprite->flags.bits.hold = 1;
-    OBJ_CALL(obj, setMotionMode, 2);
+    OBJ_CALL(obj, startBlink, 2);
     if (obj->u.enemy.body != NULL && obj->u.enemy.body->visible)
     {
         obj->u.enemy.body->active = 0;
         obj->u.enemy.body->sprite->flags.bits.hold = 1;
-        OBJ_CALL(obj->u.enemy.body, setMotionMode, 2);
+        OBJ_CALL(obj->u.enemy.body, startBlink, 2);
     }
     set_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 1);
 }
 
-/* Suspends the object: deactivates it (0x20C bit 0) and puts it in link mode 2, which
-   obj_update_flags_from_child later undoes. A move still running (0x33E bits 0-1) is ended first:
-   the object lands (0x18 = 0) and the state to restore is saved. Then vtable slot 0x80 is called
-   with 1 on the object and, if one is linked to it (0x20F bit 1), on its child, deactivated too. */
-void obj_set_mode_4(struct FieldObj *obj)
+/* The bros have fled: the enemy blinks and does nothing until enemy_end_blink. */
+void enemy_start_recovery(struct FieldObj *obj)
 {
     obj->active = 0;
     obj->u.enemy.linkMode = 2;
@@ -412,19 +384,16 @@ void obj_set_mode_4(struct FieldObj *obj)
         obj->u.enemy.pendingState = obj->u.enemy.savedState;
         obj->u.enemy.stateSaved = 0;
     }
-    OBJ_CALL(obj, setMotionMode, 1);
+    OBJ_CALL(obj, startBlink, 1);
     if (obj->u.enemy.body != NULL && obj->u.enemy.body->visible)
     {
         obj->u.enemy.body->active = 0;
-        OBJ_CALL(obj->u.enemy.body, setMotionMode, 1);
+        OBJ_CALL(obj->u.enemy.body, startBlink, 1);
     }
 }
 
-/* Ends the object's link mode (0x33C bits 1-2) unless it is busy (0x212 bits 7-8). From mode 2,
-   which obj_set_mode_4 suspends the object with, it is resumed first: it and its linked child
-   (0x20F bit 1) are reactivated (0x20C bit 0), the child takes its pending state (0x33C bit 1), the
-   object gets back the state obj_set_mode_4 saved (0x33D bit 7), and 0x33C bit 0 is set. */
-void obj_update_flags_from_child(struct FieldObj *obj)
+/* Lets the enemy go on once it has stopped blinking. */
+void enemy_end_blink(struct FieldObj *obj)
 {
     if (obj->u.enemy.linkMode != 0 && obj->blinkMode == 0)
     {
@@ -451,17 +420,15 @@ void obj_update_flags_from_child(struct FieldObj *obj)
     }
 }
 
-/* Turns obj into an attached child object: runs obj_init on it, sets the attached-child vtable, loads the
- * object definition defIndex into it, clears its flags 20C bit 0 and 20F bit 1, and links it to `linked`.
- * Returns obj. */
-struct FieldObj *obj_attach_child(struct FieldObj *obj, u32 def, u32 index, u32 defIndex,
-                                  struct FieldObj *linked)
+/* Constructor of an enemy's body. It is hidden until the enemy leaves it to it. */
+struct FieldObj *enemy_body_init(struct FieldObj *obj, u32 def, u32 index, u32 defIndex,
+                                 struct FieldObj *linked)
 {
     u8 d8;
 
     d8 = defIndex;
     obj_init(obj, def, index);
-    obj->klass = &gObjAttachedChildClass;
+    obj->klass = &gEnemyBodyClass;
     init_object_from_def(d8, linked, obj);
     obj->active = 0;
     obj->visible = 0;
@@ -469,35 +436,29 @@ struct FieldObj *obj_attach_child(struct FieldObj *obj, u32 def, u32 index, u32 
     return obj;
 }
 
-/* Updates the link position of obj, then runs the attached child's update: the child's vtable slot
- * at 0x70 is called with the child and the same arguments. */
-void forward_child_70(struct FieldObj *obj, struct FieldObj **entries, u32 cellStep)
+void enemy_update_depth(struct FieldObj *obj, struct FieldObj **entries, u32 cellStep)
 {
     u8 step;
 
     step = cellStep;
     obj_update_depth(obj, entries, step);
     if (obj->u.enemy.body != NULL)
-        OBJ_CALL(obj->u.enemy.body, updateLinkPos, entries, step);
+        OBJ_CALL(obj->u.enemy.body, updateDepth, entries, step);
 }
 
-/* Steps obj toward its goal, then calls the attached child's vtable slot at 0x68 with the child
- * and returns that result (the step's result if there is no child). */
-u32 forward_child_68(struct FieldObj *obj)
+u32 enemy_stop_at_tiles(struct FieldObj *obj)
 {
     u32 result;
 
-    result = obj_step_toward_goal(obj);
+    result = obj_stop_at_tiles(obj);
     if (obj->u.enemy.body != NULL)
     {
-        result = OBJ_CALL(obj->u.enemy.body, stepTowardGoal);
+        result = OBJ_CALL(obj->u.enemy.body, stopAtTiles);
     }
     return result;
 }
 
-/* Resolves obj's contacts against the list of objects (obj_resolve_contacts), then passes the same
- * call to the attached child through the child's vtable slot at 0x60. */
-void forward_child_60(struct FieldObj *obj, struct FieldObj **entries, s32 count, u32 flag)
+void enemy_resolve_contacts(struct FieldObj *obj, struct FieldObj **entries, s32 count, u32 flag)
 {
     u8 flag8;
 
@@ -507,22 +468,18 @@ void forward_child_60(struct FieldObj *obj, struct FieldObj **entries, s32 count
         OBJ_CALL(obj->u.enemy.body, resolveContacts, entries, count, flag8);
 }
 
-/* Clears obj's link fields, then passes the event on to its child through the child's vtable
- * slot at 0x58. */
-void forward_child_58(struct FieldObj *obj)
+void enemy_clear_contacts(struct FieldObj *obj)
 {
     obj_clear_contacts(obj);
     if (obj->u.enemy.body != NULL)
-        OBJ_CALL(obj->u.enemy.body, resetLinks);
+        OBJ_CALL(obj->u.enemy.body, clearContacts);
 }
 
-/* Runs obj's own entry step (obj_emit_entry), then passes the same call to the attached child
- * through the child's vtable slot at 0x50. If there is a child, its result is returned instead. */
-struct OamNode *forward_child_50(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **entries)
+struct OamNode *enemy_emit_shadow(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **entries)
 {
     struct OamNode *next;
 
-    next = obj_emit_entry(obj, oam, entries);
+    next = obj_emit_shadow(obj, oam, entries);
     if (obj->u.enemy.body != NULL)
     {
         next = OBJ_CALL(obj->u.enemy.body, emitShadow, oam, entries);
@@ -530,95 +487,81 @@ struct OamNode *forward_child_50(struct FieldObj *obj, struct OamNode *oam, stru
     return next;
 }
 
-/* Steps obj's animation sequence (obj_step_sequence), then passes the update to the attached child
-   through the child's vtable slot at 0x88. */
-void forward_child_88(struct FieldObj *obj)
+void enemy_step_blink(struct FieldObj *obj)
 {
-    obj_step_sequence(obj);
+    obj_step_blink(obj);
     if (obj->u.enemy.body != NULL)
-        OBJ_CALL(obj->u.enemy.body, stepSequence);
+        OBJ_CALL(obj->u.enemy.body, stepBlink);
 }
 
-/* Updates obj's cell levels, then, if obj has a child, calls the child's routine in its vtable at
-   0x48 (through the slot's offset) on the child. */
-void forward_child_48(struct FieldObj *obj)
+void enemy_update_priority(struct FieldObj *obj)
 {
-    obj_update_cell_levels(obj);
+    obj_update_priority(obj);
     if (obj->u.enemy.body != NULL)
-        OBJ_CALL(obj->u.enemy.body, updateCellLevels);
+        OBJ_CALL(obj->u.enemy.body, updatePriority);
 }
 
-/* Moves obj to the camera position (camX, camY) and passes the same update to its attached child
- * through the child's vtable slot at 0x40. */
-void forward_child_40(struct FieldObj *obj, u32 camX, u32 camY, struct FieldObj **entries)
+void enemy_place_sprite(struct FieldObj *obj, u32 camX, u32 camY, struct FieldObj **entries)
 {
     s32 x;
     s32 y;
 
     x = (s16)camX;
     y = (s16)camY;
-    obj_update_screen_pos(obj, x, y, entries);
+    obj_place_sprite(obj, x, y, entries);
     if (obj->u.enemy.body != NULL)
         OBJ_CALL(obj->u.enemy.body, placeSprite, x, y, entries);
 }
 
-// Syncs obj's sprite link, then runs the update of its attached child if the child is active.
-void forward_child_flag_20(struct FieldObj *obj)
+void enemy_show_sprite(struct FieldObj *obj)
 {
     obj_show_sprite(obj);
     if (obj->u.enemy.body != NULL && obj->u.enemy.body->active)
     {
-        OBJ_CALL(obj->u.enemy.body, syncSpriteLink);
+        OBJ_CALL(obj->u.enemy.body, showSprite);
     }
 }
 
-/* Refreshes obj's dirty state, then calls the child's storePrevious method (through the child's vtable). */
-void forward_child_28(struct FieldObj *obj)
+void enemy_store_previous(struct FieldObj *obj)
 {
-    obj_refresh_dirty(obj);
+    obj_store_previous(obj);
     if (obj->u.enemy.body != NULL)
         OBJ_CALL(obj->u.enemy.body, storePrevious);
 }
 
-/* Refreshes obj's motion state with force, then passes the same call on to its child through the
- * child's vtable slot at 0x30. */
-void forward_child_30(struct FieldObj *obj, u32 force)
+void enemy_refresh_motion(struct FieldObj *obj, u32 force)
 {
-    obj_refresh_motion_state(obj, force);
+    obj_refresh_motion(obj, force);
     if (obj->u.enemy.body != NULL)
         OBJ_CALL(obj->u.enemy.body, refreshMotion, force);
 }
 
-/* Saves the object's sub-sprite fields, then calls the attached child's slot 0x18 method on the child. */
-void forward_child_18(struct FieldObj *obj)
+void enemy_save_sprite(struct FieldObj *obj)
 {
-    obj_copy_sub_fields(obj);
+    obj_save_sprite(obj);
     if (obj->u.enemy.body != NULL)
         OBJ_CALL(obj->u.enemy.body, saveSprite);
 }
 
-// Initialises obj with obj_create_sub, then passes the same arguments on to the child object's slot-10
-// method.
-void forward_child_10(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
+void enemy_create_sprites(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
-    obj_create_sub(obj, ids, extras, table);
+    obj_build_sprite(obj, ids, extras, table);
     if (obj->u.enemy.body != NULL)
         OBJ_CALL(obj->u.enemy.body, createSprite, ids, extras, table);
 }
 
-/* Clears the object's game flag (flagId). When it starts with its body, the body becomes active and
- * syncSpriteLink runs. */
-void obj_update_child(struct FieldObj *obj)
+/* Brings a defeated enemy back: clears its game flag. */
+void enemy_revive(struct FieldObj *obj)
 {
     set_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 0);
     if (obj->u.enemy.startsWithBody)
     {
         obj->u.enemy.body->active = 1;
-        OBJ_CALL(obj, syncSpriteLink);
+        OBJ_CALL(obj, showSprite);
     }
 }
 
-static inline void obj_base_teardown(struct FieldObj *obj, u32 flags)
+static inline void obj_destroy_inl(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
@@ -627,15 +570,11 @@ static inline void obj_base_teardown(struct FieldObj *obj, u32 flags)
     }
 }
 
-/*
- * Tears down an object that forwards to a child: switches it to the forward class, tears the child down
- * through the child's destroy hook (mode 3), then does the base teardown, which frees the object when flags
- * bit 0 is set.
- */
-void obj_teardown(struct FieldObj *obj, u32 flags)
+/* Destructor, also of its body. */
+void enemy_destroy(struct FieldObj *obj, u32 flags)
 {
-    obj->klass = &gObjForwardChildClass;
+    obj->klass = &gEnemyClass;
     if (obj->u.enemy.body != NULL)
         OBJ_CALL(obj->u.enemy.body, destroy, 3);
-    obj_base_teardown(obj, flags);
+    obj_destroy_inl(obj, flags);
 }

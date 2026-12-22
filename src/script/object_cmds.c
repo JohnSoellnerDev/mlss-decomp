@@ -200,7 +200,7 @@ s8 obj_routine_entry(struct ScriptTask *owner, void *unused, s32 *args)
     u32 bit6;
     obj_set_state(entity, 0);
     obj_save_anim(entity, 0);
-    OBJ_CALL(entity, setTableIdFlag7, (u8)args[1]);
+    OBJ_CALL(entity, overrideTableSprite, (u8)args[1]);
     obj_set_dir_anim(entity, args[2], args[3]);
     entity->sprite->flags.bits.mode = ANIM_LOOP;
     bit6 = entity->sprite->oam.flip.x;
@@ -222,11 +222,11 @@ u32 cmd_place_list_entry(struct ScriptTask *owner, void *unused, struct ListEntr
     obj_save_anim(entity, 0);
     if (args->wait != 0)
     {
-        OBJ_CALL(entity, setTableId, args->tableId);
+        OBJ_CALL(entity, setTableSprite, args->tableId);
     }
     else
     {
-        OBJ_CALL(entity, setTableIdFlag7, args->tableId);
+        OBJ_CALL(entity, overrideTableSprite, args->tableId);
     }
     obj_set_dir_anim(entity, args->cell, 0);
     return flags_vars_set_obj_state(owner->ctx, &entity->ai.thread, entity->sprite, args->wait, args->flip);
@@ -267,11 +267,11 @@ s8 obj_sub_pair_command(struct ScriptTask *owner, void *unused, u32 *block)
         {
             if (SCRIPT_ROOM(owner)->together)
             {
-                swap_sub_pair(SCRIPT_ROOM(owner), block[1]);
+                bros_change_places(SCRIPT_ROOM(owner), block[1]);
             }
             else
             {
-                start_sub_pair_step(SCRIPT_ROOM(owner), block[1]);
+                room_switch_bro(SCRIPT_ROOM(owner), block[1]);
             }
         }
         stored = block[0];
@@ -328,7 +328,7 @@ s8 cmd_place_object_toggle(struct ScriptTask *owner, struct FieldObj *obj, struc
     u32 flip;
     obj_set_state(obj, 0);
     obj_save_anim(obj, 0);
-    OBJ_CALL(obj, setTableIdFlag7, (u8)*args);
+    OBJ_CALL(obj, overrideTableSprite, (u8)*args);
     obj_set_dir_anim(obj, args[1], args[2]);
     flip = obj->sprite->oam.flip.x;
     flip ^= args[3];
@@ -349,27 +349,27 @@ u32 cmd_set_obj_state_b(struct ScriptTask *owner, struct FieldObj *obj, struct S
     obj_save_anim(obj, args[3]);
     if (args[3] != 0)
     {
-        OBJ_CALL(obj, setTableId, (u8)*args);
+        OBJ_CALL(obj, setTableSprite, (u8)*args);
     }
     else
     {
-        OBJ_CALL(obj, setTableIdFlag7, (u8)*args);
+        OBJ_CALL(obj, overrideTableSprite, (u8)*args);
     }
     obj_set_dir_anim(obj, args[1], 0);
     return flags_vars_set_obj_state(owner->ctx, thread, obj->sprite, args[3], args[2]);
 }
 
-/* Command handler: *kind 0 spends the hit block obj (obj_commit_sprite), *kind 1 makes it hittable
-   again (obj_activate_sprite). Always returns 1. */
+/* Command handler: *kind 0 spends the hit block obj (block_use_up), *kind 1 makes it hittable
+   again (block_refill). Always returns 1. */
 s8 cmd_commit_or_activate(void *unused0, struct FieldObj *obj, void *unused2, u32 *kind)
 {
     switch (*kind)
     {
     case 0:
-        obj_commit_sprite(obj);
+        block_use_up(obj);
         break;
     case 1:
-        obj_activate_sprite(obj);
+        block_refill(obj);
         break;
     }
     return 1;

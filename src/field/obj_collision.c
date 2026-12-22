@@ -25,7 +25,7 @@ struct FieldMap;
    (see obj_set_dir_anim): frame in bits 0-6, drawn flipped in bit 7. */
 #define FRAME_ATTR_8DIR_MIRRORED 0x20
 
-/* Inlined copy of obj_shift_state_slots. */
+/* Inlined copy of bro_restore_action_set. */
 static inline void bro_shift_slots(struct FieldObj *obj)
 {
     if (obj->u.bro.slot->savedPos[1] != -1)
@@ -36,11 +36,11 @@ static inline void bro_shift_slots(struct FieldObj *obj)
     }
 }
 
-struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
-                           SlotFlagArg adjust, ByteArg flag);
+struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
+                                 SlotFlagArg adjust, ByteArg flag);
 extern const u16 gAttachedSpriteProtoTable[];
 
-/* find_obj_contact: per mode two boxes (rows mode * 2 and mode * 2 + 1), per direction
+/* bro_tool_hits_obj: per mode two boxes (rows mode * 2 and mode * 2 + 1), per direction
    (dir * 4) the x0, x1, y0, y1 offsets from the object's position. */
 extern const s16 gBoxOffsetTable[][32];
 extern const u8 gDirBits23b8[];
@@ -61,11 +61,10 @@ static inline s32 area_hits_obj(struct FieldObj *obj, s32 left, s32 right, s32 t
     return 1;
 }
 
-/* Looks through the objects in list for one that touches obj's contact boxes (A for the first
-   box set, B for the second, both from gBoxOffsetTable) within the z range of obj. Mode 0 is the
-   push test: it sets the push bits of obj and of the object it touches; mode 1 is the contact
-   test. Stops with 1 when a touched object asks to stop the search, else returns 0. */
-u8 find_obj_contact(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 count)
+/* Looks for an object that the bro's hammer (tool 0) or hand (1) reaches, in front of him or, for enemies, a
+ * little further. The hammer only hits while its sprite comes down. Returns 1 when it is stopped by the
+ * object. */
+u8 bro_tool_hits_obj(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 count)
 {
     s32 zMax;
     s32 zMin;
@@ -194,7 +193,9 @@ u8 find_obj_contact(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 
 extern const s16 gProbeRows[][8][6];
 extern const u8 gProbeOffsets083a2488[];
 
-u8 probe_obj_cells(struct FieldObj *obj, u32 mode)
+/* Does the bro's hammer or hand hit a wall? The hammer passes the tiles of kind 8 at the layers it can
+ * break. */
+u8 bro_tool_hits_tile(struct FieldObj *obj, u32 mode)
 {
     const s16 *rows;
     s32 zHi;
@@ -258,11 +259,11 @@ u8 probe_obj_cells(struct FieldObj *obj, u32 mode)
     {
         x = obj->posX + rows[gProbeOffsets083a2488[i * 2]];
         y = obj->posY + rows[gProbeOffsets083a2488[i * 2 + 1]];
-        tile = tile_query(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
+        tile = map_tile_heights(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
         if (zLo <= outA)
         {
             /* Byte-wide "flip then mask" test of the first layer bit: its 1 shares one hoisted register with
-               the byte arguments of tile_query above. */
+               the byte arguments of map_tile_heights above. */
             if (mode != 0 || tile->kind != 8 || ((tile->layers ^ 1) & 1))
                 return 1;
         }
@@ -275,7 +276,8 @@ u8 probe_obj_cells(struct FieldObj *obj, u32 mode)
     return 0;
 }
 
-void obj_scan_contacts(struct FieldObj *obj, struct FieldObj **list, s32 count)
+/* Looks for something above the buried bro. He cannot come out there unless it allows it. */
+void bro_scan_objs_above(struct FieldObj *obj, struct FieldObj **list, s32 count)
 {
     struct FieldObj *other;
     struct FieldObj *found;
@@ -361,7 +363,7 @@ void obj_scan_contacts(struct FieldObj *obj, struct FieldObj **list, s32 count)
 
 /* Gives the shot a new sprite after a menu or battle, an empty one while it is not active. The sprite's
  * colours use palette slot 12; the animation goes by the direction. */
-void attached_sprite_obj_setup_sprite(struct WaterShot *obj)
+void shot_create_sprite(struct WaterShot *obj)
 {
     u32 paletteSlots;
     struct Sprite *sprite;
@@ -406,7 +408,7 @@ extern const s16 gAttachedSpriteOffsetTable[];
 extern const u8 gSpriteFlipTable[];
 
 /* Starts a shot of the given kind from the bro src, in the direction the bro faces. */
-void obj_init_from_table(struct WaterShot *obj, u32 kind, struct FieldObj *src, s32 frame)
+void shot_start(struct WaterShot *obj, u32 kind, struct FieldObj *src, s32 frame)
 {
     struct Sprite *sprite;
     const u8 *shape;
@@ -475,7 +477,7 @@ void obj_init_from_table(struct WaterShot *obj, u32 kind, struct FieldObj *src, 
 
 /* One frame of a shot. Animation n + 5 is the splash of animation n; when it has ended the shot is no longer
  * active. Kind 4 splashes at once, the others fly until they hit something or reach their range. */
-void obj_advance_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
+void shot_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
 {
     s32 frame;
     u32 travelled;
@@ -490,7 +492,7 @@ void obj_advance_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
         else if (obj->kind == 4)
         {
             obj_load_record(obj->sprite, obj->sprite->anim + 5, 0, NULL, 0);
-            resolve_obj_overlap(obj, list, count);
+            shot_resolve_contacts(obj, list, count);
         }
         else
         {
@@ -501,12 +503,12 @@ void obj_advance_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
             obj->travelled = travelled;
             if ((u16)travelled > obj->range)
             {
-                obj_release_oam(obj);
+                shot_end(obj);
             }
             else
             {
-                resolve_obj_overlap(obj, list, count);
-                if (obj_snap_to_tile_walls(obj) != 0 || (((u8 *)obj)[2] & 0xF) != 0 /* objSides */)
+                shot_resolve_contacts(obj, list, count);
+                if (shot_stop_at_tiles(obj) != 0 || (((u8 *)obj)[2] & 0xF) != 0 /* objSides */)
                 {
                     obj_load_record(obj->sprite, obj->sprite->anim + 5, 0, NULL, 0);
                     if (obj->startFrame != 0)
@@ -521,13 +523,14 @@ void obj_advance_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
                     }
                     obj->sprite->flags.bits.mode = ANIM_VANISH;
                 }
-                sweep_obj_motion(obj);
+                shot_settle_on_tiles(obj);
             }
         }
     }
 }
 
-void update_footprint_level(struct WaterShot *obj)
+/* Takes the priority of the shot's sprite from the map, as obj_update_priority does. */
+void shot_update_priority(struct WaterShot *obj)
 {
     s32 x;
     s32 y;
@@ -584,7 +587,7 @@ void update_footprint_level(struct WaterShot *obj)
 
 /* Returns the first zone that contains a shot of kind 4, or NULL. A zone without a height only counts when the
  * shot is on the ground. */
-struct RoomZone *find_entry_containing(struct WaterShot *obj, struct RoomZoneTable *table)
+struct RoomZone *shot_find_zone(struct WaterShot *obj, struct RoomZoneTable *table)
 {
     s32 pointX;
     s32 pointY;
@@ -651,7 +654,8 @@ struct RoomZone *find_entry_containing(struct WaterShot *obj, struct RoomZoneTab
     return NULL;
 }
 
-void resolve_obj_overlap(struct WaterShot *obj, struct FieldObj **list, s32 count)
+/* Stops the shot at the first object it hits; one that puts up a script gets it as the leading bro's touch. */
+void shot_resolve_contacts(struct WaterShot *obj, struct FieldObj **list, s32 count)
 {
     struct FieldObj *other;
     s32 left;
@@ -838,13 +842,14 @@ void resolve_obj_overlap(struct WaterShot *obj, struct FieldObj **list, s32 coun
     }
 }
 
-/* cell_offsets as obj_snap_to_tile_walls calls it: coordinates passed as plain ints. */
+/* cell_offsets as shot_stop_at_tiles calls it: coordinates passed as plain ints. */
 typedef struct MapTile *(*CellOffsetsFn)(struct WaterShot *obj, s32 x, s32 y, s32 *outA, s32 *outB,
                                          s32 *outC);
 /* Per facing (4 bytes each): the sides to test, -1-terminated; 4-7 are the corners. */
 extern const s8 gWallSnapCommandTable[];
 
-u8 obj_snap_to_tile_walls(struct WaterShot *obj)
+/* Stops the shot at the first wall on its way. */
+u8 shot_stop_at_tiles(struct WaterShot *obj)
 {
     s32 hA, hB, hC;
     s32 prevLeft, prevRight, prevTop, prevBottom, prevZLo, prevZHi;
@@ -1306,7 +1311,7 @@ u8 obj_snap_to_tile_walls(struct WaterShot *obj)
  * Gives a shot that has moved its new ground: the top of the block below it (then it is on the upper floor)
  * or the floor of the cell.
  */
-void sweep_obj_motion(struct WaterShot *obj)
+void shot_settle_on_tiles(struct WaterShot *obj)
 {
     s32 hits[4];
     s32 groundZ;
@@ -1326,7 +1331,8 @@ void sweep_obj_motion(struct WaterShot *obj)
         register s32 z asm("r1") = obj->posZ;
         hits[3] = z + obj->zOffset;
     }
-    cell = *(u32 *)(tile_query(obj->map, obj->posX, obj->posY, &hits[0], &hits[1], &hits[2], (u8)1, (u8)1));
+    cell = *(
+        u32 *)(map_tile_heights(obj->map, obj->posX, obj->posY, &hits[0], &hits[1], &hits[2], (u8)1, (u8)1));
     if (hits[2] >= 0)
     {
         kind = (cell << 12) >> 28;
@@ -1336,8 +1342,8 @@ void sweep_obj_motion(struct WaterShot *obj)
     baseZ = hits[0];
     if (groundZ < hits[2])
         groundZ = hits[2];
-    tile_query(obj->map, obj->posX + ((obj->tileBoxWidth >> 1) - 0x100),
-               obj->posY - (obj->tileBoxDepth - 0x100), &hits[0], &hits[1], &hits[2], (u8)0, (u8)1);
+    map_tile_heights(obj->map, obj->posX + ((obj->tileBoxWidth >> 1) - 0x100),
+                     obj->posY - (obj->tileBoxDepth - 0x100), &hits[0], &hits[1], &hits[2], (u8)0, (u8)1);
     if (hits[1] >= 0 && ceilZ > hits[1])
         ceilZ = hits[1];
     if (ceilZ == 0xFFFFFF)

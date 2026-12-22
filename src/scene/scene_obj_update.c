@@ -33,8 +33,8 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
-void obj_update_mode(struct FieldObj *part);
-void write_oam_entry(struct WaterShot *obj, s32 camX, s32 camY);
+void enemy_step_toss(struct FieldObj *part);
+void shot_place_sprite(struct WaterShot *obj, s32 camX, s32 camY);
 
 /* Per-frame update of the scene object. */
 void scene_obj_update(struct Room *obj)
@@ -124,12 +124,12 @@ void scene_obj_update(struct Room *obj)
         }
         update_link_slot();
         obj_sequence_step(obj);
-        if (!obj->subA->u.bro.joined && obj_test_mode(obj, 6))
+        if (!obj->subA->u.bro.joined && room_test_keys(obj, 6))
             bros_reset_buttons(obj, 3);
         if (obj->changingPlaces || obj->resumesPairMove)
             break;
-        entity_update_obj_update_stage(obj, (u32)obj->keys);
-        obj_step_if_ready(obj, (u32)obj->keys);
+        back_bro_check_button(obj, (u32)obj->keys);
+        front_bro_check_button(obj, (u32)obj->keys);
         break;
     case ROOM_BROS_JOIN:
         obj_step_move(obj->subB, obj->entries);
@@ -141,7 +141,7 @@ void scene_obj_update(struct Room *obj)
         obj->subA->u.bro.busy = obj->subB->u.bro.busy = 0;
         obj->subB->moveSpeed = obj->subA->moveSpeed = obj->subA->walkSpeed;
         obj->together = 1;
-        pair_turn_and_sample(obj, 0);
+        bros_line_up(obj, 0);
         switch (obj->pairMove)
         {
         case PAIR_MOVE_MINI:
@@ -196,8 +196,8 @@ void scene_obj_update(struct Room *obj)
         obj->subB->u.bro.slot->switchButton = 0x200;
         obj->subA->u.bro.busy = 0;
         obj->subB->u.bro.busy = 0;
-        advance_anim_frame(obj, obj->subA, 0, 0);
-        advance_anim_frame(obj, obj->subB, 0, 0);
+        bro_update_button(obj, obj->subA, 0, 0);
+        bro_update_button(obj, obj->subB, 0, 0);
         zone = obj->zones[0];
         obj->zones[0] = obj->zones[1];
         obj->zones[1] = zone;
@@ -207,7 +207,7 @@ void scene_obj_update(struct Room *obj)
     case ROOM_FILL_WATER:
         if (--obj->timer26E > 0)
             break;
-        pair_set_mode(obj, PAIR_MOVE_WATER, 0);
+        bros_set_pair_move(obj, PAIR_MOVE_WATER, 0);
         obj->subA->u.bro.busy = 0;
         obj->subB->u.bro.busy = 0;
         obj->phase = ROOM_PLAY;
@@ -282,8 +282,8 @@ void scene_obj_update(struct Room *obj)
         {
             u8 one[1];
 
-            advance_anim_frame(obj, obj->subA, 0, 0);
-            advance_anim_frame(obj, obj->subB, 0, 0);
+            bro_update_button(obj, obj->subA, 0, 0);
+            bro_update_button(obj, obj->subB, 0, 0);
             one[0] = 1;
             obj->leader ^= 1;
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
@@ -318,7 +318,7 @@ void scene_obj_update(struct Room *obj)
         if (obj->fadedOut)
             break;
         room_step_battle_transition(obj);
-        if (obj_flag_291_bit0(obj))
+        if (room_in_transition(obj))
             break;
         obj->fadedOut = 1;
         if (!obj->transitionToBattle)
@@ -330,11 +330,11 @@ void scene_obj_update(struct Room *obj)
         return;
     }
 
-    update_sub_objects(obj);
-    step_offset_244(obj);
+    bros_update_exhausted(obj);
+    room_slide_buttons(obj);
     if (obj->phase == ROOM_PLAY)
     {
-        if (obj_test_mode(obj, 4) && !obj->changingPlaces && obj->subA->jumpFrame == -1 &&
+        if (room_test_keys(obj, 4) && !obj->changingPlaces && obj->subA->jumpFrame == -1 &&
             obj->subB->jumpFrame == -1 && obj->subA->action <= ACTION_WALK &&
             obj->subB->action <= ACTION_WALK)
         {
@@ -345,7 +345,7 @@ void scene_obj_update(struct Room *obj)
                     if (obj_compare_depth(obj->subA, obj->subB) == 0)
                     {
                         play_sound(!ROOM_LUIGI_LEADS(obj) ? 0x1B : 9, -1);
-                        swap_sub_pair(obj, 0);
+                        bros_change_places(obj, 0);
                     }
                 }
                 else
@@ -357,7 +357,7 @@ void scene_obj_update(struct Room *obj)
                         obj->subB->u.bro.slot->listPos[0] = obj->subB->u.bro.slot->savedPosB[0];
                         obj->subB->u.bro.slot->savedPosB[0] = -1;
                     }
-                    start_sub_pair_step(obj, 0);
+                    room_switch_bro(obj, 0);
                     if (obj->leftBro != 0x1F)
                     {
                         obj->subA->u.bro.slot->savedPosB[0] = obj->subA->u.bro.slot->listPos[0];
@@ -366,9 +366,9 @@ void scene_obj_update(struct Room *obj)
                 }
             }
             else
-                reset_slot_50(obj);
+                play_buzzer(obj);
         }
-        if (obj_test_mode(obj, 5) && test_flag(gSaveData->roomFlags, NULL, 0x224))
+        if (room_test_keys(obj, 5) && test_flag(gSaveData->roomFlags, NULL, 0x224))
         {
             if (!obj->inAction)
             {
@@ -377,7 +377,7 @@ void scene_obj_update(struct Room *obj)
                 obj->phase = ROOM_MENU;
             }
             else
-                reset_slot_50(obj);
+                play_buzzer(obj);
         }
     }
 
@@ -391,8 +391,8 @@ void scene_obj_update(struct Room *obj)
             {
                 if (*parts != NULL)
                 {
-                    OBJ_CALL(*parts, resetLinks);
-                    OBJ_CALL(*parts, stepSequence);
+                    OBJ_CALL(*parts, clearContacts);
+                    OBJ_CALL(*parts, stepBlink);
                 }
             }
         }
@@ -404,7 +404,7 @@ void scene_obj_update(struct Room *obj)
             for (; j != 0; j--, list++)
             {
                 if (!(*list)->disabled)
-                    obj_step_anim(*list, obj->task.runCount);
+                    block_step_anim(*list, obj->task.runCount);
             }
         }
         if (obj->walkerStart != 0)
@@ -416,7 +416,7 @@ void scene_obj_update(struct Room *obj)
             for (; j != 0; j--, parts++)
             {
                 if (!(*parts)->moveHeld)
-                    motion_obj_step_motion(*parts);
+                    obj_step_jump(*parts);
             }
         }
         if (obj->changingPlaces)
@@ -428,7 +428,7 @@ void scene_obj_update(struct Room *obj)
             else if (obj->subA->u.bro.joined)
                 bros_update(obj);
             else
-                pair_frame_update(obj);
+                bros_step_walking(obj);
         }
         bros_check_buttons(obj);
         bro_select_pose(obj->subA, obj->pairMove);
@@ -439,11 +439,11 @@ void scene_obj_update(struct Room *obj)
             s32 j = obj->enemyCount;
 
             for (; j != 0; j--, list++)
-                obj_update_mode(*list);
+                enemy_step_toss(*list);
         }
         p = obj->shots;
         for (i = 0; i < 8; i++, p++)
-            obj_advance_step(*p, obj->entries, obj->entryCount);
+            shot_step(*p, obj->entries, obj->entryCount);
     }
 
     if (!obj->inTransition || (s8)obj->gfxState <= 0)
@@ -470,7 +470,7 @@ void scene_obj_update(struct Room *obj)
             {
                 OBJ_CALL(*parts, placeSprite, obj->camX, obj->camY, obj->entries);
                 OBJ_CALL(*parts, refreshMotion, 0);
-                OBJ_CALL(*parts, updateCellLevels);
+                OBJ_CALL(*parts, updatePriority);
             }
         }
         else
@@ -480,7 +480,7 @@ void scene_obj_update(struct Room *obj)
             for (; j != 0; j--, parts++)
             {
                 OBJ_CALL(*parts, placeSprite, obj->camX, obj->camY, obj->entries);
-                OBJ_CALL(*parts, updateCellLevels);
+                OBJ_CALL(*parts, updatePriority);
             }
         }
         {
@@ -490,8 +490,8 @@ void scene_obj_update(struct Room *obj)
             j = 8;
             for (; j != 0; j--, p++)
             {
-                write_oam_entry(*p, obj->camX, obj->camY);
-                update_footprint_level(*p);
+                shot_place_sprite(*p, obj->camX, obj->camY);
+                shot_update_priority(*p);
             }
         }
     }
@@ -546,18 +546,18 @@ void scene_obj_update(struct Room *obj)
         if ((a = obj->subA->posY) / 256 < (b = obj->subB->posY) / 256 ||
             (a / 256 == b / 256 && obj->frontBro == 2))
         {
-            sync_levels_with_list(obj->subA, obj->entries, obj->entryCount);
-            sync_levels_with_list(obj->subB, obj->entries, obj->entryCount);
+            obj_sort_among(obj->subA, obj->entries, obj->entryCount);
+            obj_sort_among(obj->subB, obj->entries, obj->entryCount);
         }
         else
         {
-            sync_levels_with_list(obj->subB, obj->entries, obj->entryCount);
+            obj_sort_among(obj->subB, obj->entries, obj->entryCount);
             {
                 struct FieldObj **list = obj->entries;
 
-                sync_levels_with_list(obj->subA, obj->pairMove == PAIR_MOVE_UNDERGROUND ? list + 1 : list,
-                                      obj->pairMove == PAIR_MOVE_UNDERGROUND ? obj->entryCount - 1
-                                                                             : obj->entryCount);
+                obj_sort_among(obj->subA, obj->pairMove == PAIR_MOVE_UNDERGROUND ? list + 1 : list,
+                               obj->pairMove == PAIR_MOVE_UNDERGROUND ? obj->entryCount - 1
+                                                                      : obj->entryCount);
             }
         }
         update_entry_sprites(obj);

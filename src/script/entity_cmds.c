@@ -564,7 +564,7 @@ u32 set_obj_via_ptr(struct ScriptTask *owner, struct FieldObj *obj, struct Scrip
         obj->prevSpriteKind = obj->spriteKind;
         obj->prevIdOverridden = 1;
     }
-    OBJ_CALL(obj, setTableIdFlag7, args->methodArg);
+    OBJ_CALL(obj, overrideTableSprite, args->methodArg);
     obj_set_dir_anim(obj, args->cell, 0);
     thread->flags = thread->flags | REC_ANIM_THEN_IDLE;
     return flags_vars_set_obj_state(owner->ctx, thread, obj->sprite, args->wait, args->flip);
@@ -596,7 +596,7 @@ u32 set_list_obj_state(struct ScriptTask *owner, void *unused1, struct ListObjAr
         obj->prevSpriteKind = obj->spriteKind;
         obj->prevIdOverridden = 1;
     }
-    OBJ_CALL(obj, setTableIdFlag7, args->methodArg);
+    OBJ_CALL(obj, overrideTableSprite, args->methodArg);
     obj_set_dir_anim(obj, args->cell, 0);
     obj->ai.thread.flags = obj->ai.thread.flags | 0x200; /* flags of the script record at +0x58 */
     return flags_vars_set_obj_state(owner->ctx, &obj->ai.thread, obj->sprite, args->wait, args->flip);
@@ -604,7 +604,7 @@ u32 set_list_obj_state(struct ScriptTask *owner, void *unused1, struct ListObjAr
 
 /* Script command: args = { slot, entry, frame, unk3, unk4, flip }. Sets party sprite record `slot`
    (gPartySpriteRecs) to sprite `entry` of the owner list's record set (gRecordPtrTable), decodes `frame`
-   into that sprite's record and flip (decode_coord_mode) and flips it again when `flip` bit 0 is set.
+   into that sprite's record and flip (sprite_dir_anim) and flips it again when `flip` bit 0 is set.
    Always returns 1 (go on with the script). */
 s8 set_record_from_args(struct ScriptTask *owner, void *unused, u32 *args)
 {
@@ -620,7 +620,7 @@ s8 set_record_from_args(struct ScriptTask *owner, void *unused, u32 *args)
     u32 entry = *args++;
     rec->spriteId = ((u16 *)spriteIds)[entry];
     record = *args++;
-    decode_coord_mode((rec->spriteId >> 12) - 1, rec->spriteId & 0xFFF, record, &record, &flipped);
+    sprite_dir_anim((rec->spriteId >> 12) - 1, rec->spriteId & 0xFFF, record, &record, &flipped);
     rec->record = record;
     rec->frame = *args++;
     rec->hud = *args++;

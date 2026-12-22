@@ -36,13 +36,13 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        obj_shift_state_slots(obj->subA);
-        advance_anim_frame(obj, obj->subA, 0, 0);
+        bro_restore_action_set(obj->subA);
+        bro_update_button(obj, obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, obj->together, 0);
+        bro_restore_action_set(obj->subB);
+        bro_update_button(obj, obj->subB, obj->together, 0);
     }
 }
 
@@ -58,7 +58,7 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
     u32 dropCount;
     u32 indexHi;
 
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     sub->u.bro.underground = 0;
     sub->passesHardFloor = 1;
     sub->passesLedges = 1;
@@ -109,11 +109,11 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
         struct FieldObj *linked = obj->entries[sub->u.bro.blockIndex];
         if (linked->type == 3)
         {
-            obj_reset_movement(linked);
+            enemy_start_toss(linked);
             bro_attach_hit_star(sub);
         }
         else
-            motion_obj_set_move_target(linked, 0x30, -1, obj->move100);
+            obj_jump_to_height(linked, 0x30, -1, obj->move100);
     }
 }
 
@@ -129,14 +129,14 @@ enum MoveKind
 /* Mario jumps onto the buried Luigi, who comes out of the ground. */
 void bros_start_buried_jump(struct Room *obj)
 {
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     obj->pixX = obj->subB->posX / 0x100;
     obj->pixY = obj->subB->posY / 0x100;
     obj->subB->action = obj->subA->action = BRO_BURIED_JUMP_ON_UP;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
-    motion_obj_set_move_target(obj->subB, (obj->subA->posZ - obj->subB->posZ) / 0x100 + 20,
-                               PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
+    obj_jump_to_height(obj->subB, (obj->subA->posZ - obj->subB->posZ) / 0x100 + 20,
+                       PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
     obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
                             obj->underwater ? 18 : 12);
     obj->inAction = 1;
@@ -156,7 +156,7 @@ void bros_step_bury(struct Room *obj)
         struct FieldObj **slot;
 
         slot = &obj->subB;
-        motion_obj_step_motion(*slot);
+        obj_step_jump(*slot);
         if (!obj->noCombos)
         {
             if ((*slot)->posZ + (*slot)->zOffset < obj->subA->posZ + obj->subA->zOffset)
@@ -214,7 +214,7 @@ void bros_step_bury(struct Room *obj)
         struct FieldObj **slot;
 
         slot = &obj->subB;
-        if ((overlaps_entry_lists(obj, *slot) == 0 && (*slot)->zOffset == 0) || obj_move_running(*slot) == 0)
+        if ((bro_is_stuck(obj, *slot) == 0 && (*slot)->zOffset == 0) || obj_move_running(*slot) == 0)
         {
             struct FieldObj **slotB;
             struct FieldObj *subA4;
@@ -241,7 +241,7 @@ void bros_step_bury(struct Room *obj)
             move = 0x100 >> obj->underwater;
             subB4->moveSpeed = subA4->moveSpeed = move;
             subB4->walkSpeed = subA4->walkSpeed = move;
-            pair_turn_and_sample(obj, 0);
+            bros_line_up(obj, 0);
             if (obj->fastMoves)
                 bro_dig_out(obj, obj->subA);
         }
@@ -249,7 +249,7 @@ void bros_step_bury(struct Room *obj)
         {
             obj_step_move(*slot, obj->entries);
             obj_check_move_end(*slot);
-            update_linked_pos(*slot, obj->entries, 0, 0);
+            bro_settle_on_floor(*slot, obj->entries, 0, 0);
         }
         break;
     }
@@ -266,25 +266,25 @@ void bros_step_bury(struct Room *obj)
         ledger = obj->subA;
         if (ledger->u.bro.underground)
         {
-            obj_scan_contacts(ledger, &obj->entries[2], obj->entryCount - 2);
-            if (obj_probe_ledge(ledger) != 0)
+            bro_scan_objs_above(ledger, &obj->entries[2], obj->entryCount - 2);
+            if (bro_in_low_passage(ledger) != 0)
             {
                 if (ledger->u.bro.slot->actionSet != ACTIONS_UNDERGROUND_TALK)
                     ledger->u.bro.slot->blockReasons |= 1;
             }
         }
         slot = &obj->subB;
-        motion_obj_step_motion(*slot);
+        obj_step_jump(*slot);
         obj_step_move(*slot, obj->entries);
         if (obj->fastMoves)
         {
-            motion_obj_step_motion(*slot);
+            obj_step_jump(*slot);
             obj_step_move(*slot, obj->entries);
         }
-        bro_resolve_contacts(obj, *slot);
+        bro_resolve_room_contacts(obj, *slot);
         obj_check_move_end(*slot);
-        OBJ_CALL(*slot, stepTowardGoal);
-        update_linked_pos(*slot, obj->entries, 0, 0);
+        OBJ_CALL(*slot, stopAtTiles);
+        bro_settle_on_floor(*slot, obj->entries, 0, 0);
         switch ((*slot)->action)
         {
         case BRO_BURIED_JUMP_ON_UP:
@@ -315,7 +315,7 @@ void bros_step_bury(struct Room *obj)
             slotB = &obj->subB;
             if (obj_move_running(*slotB) != 0)
                 break;
-            motion_obj_set_move_target(*slotB, 0x14, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
+            obj_jump_to_height(*slotB, 0x14, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
             obj_start_straight_move(*slotB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
                                     obj->underwater ? 18 : 12);
             obj->subA->spriteOfsY = 0;
@@ -354,7 +354,7 @@ void bros_step_bury(struct Room *obj)
             subB4->moveSpeed = subA4->moveSpeed = move;
             subB4->walkSpeed = subA4->walkSpeed = move;
             obj->inAction = 0;
-            pair_turn_and_sample(obj, 0);
+            bros_line_up(obj, 0);
             if (obj->fastMoves)
                 bro_dig_out(obj, obj->subA);
             break;
@@ -376,7 +376,7 @@ void bro_enter_barrel(struct Room *obj, struct FieldObj *sub)
     obj_set_active(obj->entries[sub->u.bro.blockIndex], 0);
     obj_set_visible(obj->entries[sub->u.bro.blockIndex], 0);
     obj->barrelIndex = sub->u.bro.blockIndex;
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     sub->u.bro.slot->actionSet = ACTIONS_BARREL;
     sub->action = BRO_BARREL_ENTER;
     sub->u.bro.busy = 1;
@@ -398,14 +398,14 @@ void bro_enter_barrel(struct Room *obj, struct FieldObj *sub)
     sub->u.bro.counter = 4;
     bro_set_sprite(sub, 0x1045);
     obj->pairMove = PAIR_MOVE_BARREL;
-    pair_turn_and_sample(obj, 0);
+    bros_line_up(obj, 0);
     play_sound(0x38, -1);
 }
 
 /* The bro jumps out of his barrel, which breaks. */
 void bro_break_barrel(struct Room *pair, struct FieldObj *part)
 {
-    update_pair_facing(pair, 1, 1);
+    bros_stop(pair, 1, 1);
     part->action = BRO_BARREL_BREAK;
     part->u.bro.busy = 1;
     if (pair->together)
@@ -417,7 +417,7 @@ void bro_break_barrel(struct Room *pair, struct FieldObj *part)
         part->u.bro.partner->u.bro.busy = 1;
     }
     bro_set_sprite(part, 0x1002);
-    motion_obj_set_move_target(part, 0x18, 0x75, pair->move100);
+    obj_jump_to_height(part, 0x18, 0x75, pair->move100);
     bro_attach_barrel_debris(part);
     part->u.bro.attached->animSpeed = pair->animSpeed << pair->fastMoves;
     pair->inAction = 1;
@@ -427,7 +427,7 @@ void bro_break_barrel(struct Room *pair, struct FieldObj *part)
 /* The one behind breaks the barrel of the other with the hammer. */
 void bros_start_barrel_hammer(struct Room *obj)
 {
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     obj->subB->action = obj->subA->action = BRO_BARREL_SWING;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
@@ -444,7 +444,7 @@ void bros_start_barrel_hammer(struct Room *obj)
 /* The one behind jumps onto the barrel of the other. */
 void bros_start_barrel_mount(struct Room *obj)
 {
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     bro_set_sprite(obj->subA, 0x1045);
     obj->orderSwitched = 0;
     obj->pixX = obj->subB->posX / 0x100;
@@ -455,8 +455,8 @@ void bros_start_barrel_mount(struct Room *obj)
     obj->subB->action = obj->subA->action = BRO_BARREL_MOUNT_UP;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
-    motion_obj_set_move_target(obj->subB, (obj->subA->posZ - obj->subB->posZ) / 0x100 + 26,
-                               PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
+    obj_jump_to_height(obj->subB, (obj->subA->posZ - obj->subB->posZ) / 0x100 + 26,
+                       PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
     obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
                             obj->underwater ? 16 : 10);
     obj->inAction = 1;
@@ -472,9 +472,9 @@ void bros_step_barrel(struct Room *obj)
     {
         struct FieldObj **slotA;
 
-        motion_obj_step_motion(obj->subB);
+        obj_step_jump(obj->subB);
         if (obj->fastMoves)
-            motion_obj_step_motion(obj->subB);
+            obj_step_jump(obj->subB);
         if (!obj->noCombos)
         {
             if (obj->subB->posZ + obj->subB->zOffset < obj->subA->posZ + obj->subA->zOffset)
@@ -522,7 +522,7 @@ void bros_step_barrel(struct Room *obj)
         break;
     }
     case BRO_BARREL_BACK:
-        if ((overlaps_entry_lists(obj, obj->subB) == 0 && obj->subB->zOffset == 0) ||
+        if ((bro_is_stuck(obj, obj->subB) == 0 && obj->subB->zOffset == 0) ||
             obj_move_running(obj->subB) == 0)
         {
             struct FieldObj **slotB;
@@ -540,7 +540,7 @@ void bros_step_barrel(struct Room *obj)
             (*slotB)->followsFloor = 1;
             (*slotB)->u.bro.onTileCorners = 0;
             obj->inAction = 0;
-            pair_turn_and_sample(obj, 0);
+            bros_line_up(obj, 0);
             (*slotB)->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_NORMAL;
             (*slotB)->action = obj->subA->action = ACTION_STAND;
             (*slotB)->u.bro.joined = obj->subA->u.bro.joined = 0;
@@ -548,13 +548,13 @@ void bros_step_barrel(struct Room *obj)
             obj->subA->u.bro.inBarrel = 0;
             obj->subA->u.bro.slot->listPos[0] = obj->subA->u.bro.slot->savedPos[0];
             obj->subA->u.bro.slot->savedPos[0] = 0xFF;
-            advance_anim_frame(obj, obj->subA, 0, 0);
+            bro_update_button(obj, obj->subA, 0, 0);
         }
         else
         {
             obj_step_move(obj->subB, obj->entries);
             obj_check_move_end(obj->subB);
-            update_linked_pos(obj->subB, obj->entries, 0, 0);
+            bro_settle_on_floor(obj->subB, obj->entries, 0, 0);
         }
         break;
     case BRO_BARREL_HAND_CHARGE:
@@ -569,7 +569,7 @@ void bros_step_barrel(struct Room *obj)
 /* The one on the barrel jumps back to where he stood before. */
 void bros_start_barrel_dismount(struct Room *obj)
 {
-    motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
+    obj_jump_to_height(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
     obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 1, obj->relX, obj->relY, 0, obj->underwater ? 16 : 10);
     obj->subA->spriteOfsY = 0;
     obj->subB->hasShadow = 1;
@@ -597,14 +597,14 @@ void bros_step_barrel_ride(struct Room *obj)
     {
         struct FieldObj **slot = &obj->subB;
 
-        motion_obj_step_motion(*slot);
+        obj_step_jump(*slot);
         obj_step_move(*slot, obj->entries);
         break;
     }
     case BRO_BARREL_RIDE:
     {
         u32 idx = (obj->keys->held & DPAD_ANY) >> 4;
-        u8 dir = gNibbleDirTable[idx];
+        u8 dir = gDpadHeadingTable[idx];
 
         if (dir != 0xFF)
             obj->subB->heading = dir;
@@ -612,10 +612,10 @@ void bros_step_barrel_ride(struct Room *obj)
     }
     }
 
-    bro_resolve_contacts(obj, obj->subA);
+    bro_resolve_room_contacts(obj, obj->subA);
     obj_check_move_end(obj->subA);
-    OBJ_CALL(obj->subA, stepTowardGoal);
-    update_linked_pos(obj->subA, obj->entries, 0, 0);
+    OBJ_CALL(obj->subA, stopAtTiles);
+    bro_settle_on_floor(obj->subA, obj->entries, 0, 0);
 
     switch (obj->subB->action)
     {
@@ -625,9 +625,9 @@ void bros_step_barrel_ride(struct Room *obj)
         u32 kind;
         u32 record;
 
-        if (find_obj_contact(obj->subB, 0, obj->entries, obj->entryCount) == 0)
+        if (bro_tool_hits_obj(obj->subB, 0, obj->entries, obj->entryCount) == 0)
         {
-            if (probe_obj_cells(obj->subB, 0) != 0)
+            if (bro_tool_hits_tile(obj->subB, 0) != 0)
                 obj->subB->action =
                     (obj->subB->sprite->frame == 3) ? BRO_HAMMER_STOP_HIGH : BRO_HAMMER_STOP_LOW;
         }
@@ -661,7 +661,7 @@ void bros_step_barrel_ride(struct Room *obj)
             break;
         if (--(*slotB)->u.bro.counter != 0)
             break;
-        obj_start_state(*slotB);
+        bro_end_hammer(*slotB);
         (*slotB)->action = BRO_BARREL_RIDE;
         obj->subA->u.bro.busy = 0;
         break;
@@ -712,8 +712,8 @@ void bros_step_barrel_ride(struct Room *obj)
         slotB = &obj->subB;
         if (!(*slotB)->sprite->flags.bits.animDone)
             break;
-        if (find_obj_contact(*slotB, 1, obj->entries, obj->entryCount) != 0 ||
-            probe_obj_cells(*slotB, 1) != 0)
+        if (bro_tool_hits_obj(*slotB, 1, obj->entries, obj->entryCount) != 0 ||
+            bro_tool_hits_tile(*slotB, 1) != 0)
             (*slotB)->u.bro.counter = 5;
         else
             (*slotB)->u.bro.counter = 0x28;
@@ -737,10 +737,10 @@ void bros_step_barrel_ride(struct Room *obj)
         break;
     }
 
-    bro_resolve_contacts(obj, obj->subB);
+    bro_resolve_room_contacts(obj, obj->subB);
     obj_check_move_end(obj->subB);
-    OBJ_CALL(obj->subB, stepTowardGoal);
-    update_linked_pos(obj->subB, obj->entries, 0, 0);
+    OBJ_CALL(obj->subB, stopAtTiles);
+    bro_settle_on_floor(obj->subB, obj->entries, 0, 0);
 
     switch ((obj->subB)->action)
     {
@@ -790,9 +790,9 @@ void bros_step_barrel_ride(struct Room *obj)
         obj->subB->zOffset += obj->subA->zOffset - obj->subA->prev.zOffset;
         if (obj->phase != ROOM_PLAY)
             break;
-        if (obj_test_mode(obj, 0))
-            reset_slot_50(obj);
-        if (!obj_test_mode(obj, 1))
+        if (room_test_keys(obj, 0))
+            play_buzzer(obj);
+        if (!room_test_keys(obj, 1))
             break;
         switch (obj->subB->u.bro.slot->action)
         {
@@ -840,11 +840,11 @@ void bros_step_barrel_ride(struct Room *obj)
         obj->subB->state = 3;
         bro_set_sprite(obj->subA, 0x1046);
         obj->inAction = 0;
-        pair_turn_and_sample(obj, 0);
+        bros_line_up(obj, 0);
         if (obj->fastMoves)
             bro_break_barrel(obj, obj->subA);
         else
-            advance_anim_frame(obj, obj->subB, 1, 0);
+            bro_update_button(obj, obj->subB, 1, 0);
         break;
     }
 }

@@ -11,7 +11,7 @@ struct FieldObj;
 void bros_update(struct Room *obj);
 void bros_end_pair_move(struct Room *pair, u32 phase, u32 snapStuck);
 void bros_check_buttons(struct Room *obj);
-void bro_resolve_contacts(struct Room *obj, struct FieldObj *sub);
+void bro_resolve_room_contacts(struct Room *obj, struct FieldObj *sub);
 void bros_start_high_jump(struct Room *obj);
 void bros_step_high_jump(struct Room *obj);
 void bros_start_spray(struct Room *obj);

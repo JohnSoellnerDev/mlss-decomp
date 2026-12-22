@@ -46,16 +46,13 @@
 struct FieldMap;
 #include "struct/field_obj_class.h"
 
-extern const u8 gDirMask[];
+extern const u8 gDirSideMasks[];
 
 #define CT_NO_CONTACT -1
 
-/* One brother's collisions in the room, each frame: sets his collision box, bumps him against
-   the other brother, then looks for the first entity he touches in list C (or an entity's
-   partner), in the entity list (where an entity of a CtKind > 1 he walks into head-on, or
-   faces, becomes his state) and in list D. Then moves his state history on and advances his
-   animation for the new state. */
-void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntities)
+/* Looks for what a bro touches this frame: the first enemy (or its body), else the first character or sign,
+ * else the first block. Something he can talk to or look at gives his button that action while he faces it. */
+void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntities)
 {
     struct FieldObj **slot;
     struct FieldObj *entity;
@@ -77,7 +74,7 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                         : bro->posZ;
 
         if (!room->together && bro->stoppedByBros)
-            obj_push_out(bro, room->entries[bro->index ^ 1]);
+            bro_touches_obj(bro, room->entries[bro->index ^ 1]);
 
         if (bro->stoppedByObjs && !bro->u.bro.underground)
         {
@@ -88,13 +85,13 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                 for (left = room->enemyCount; left != 0; left--, slot++)
                 {
                     entity = *slot;
-                    if (obj_push_out(bro, entity))
+                    if (bro_touches_obj(bro, entity))
                     {
                         bro->u.bro.contactChild = 0;
                         break;
                     }
                     partner = entity->u.enemy.body;
-                    if (partner != NULL && partner->active && obj_push_out(bro, partner))
+                    if (partner != NULL && partner->active && bro_touches_obj(bro, partner))
                     {
                         bro->u.bro.contactChild = 1;
                         break;
@@ -119,7 +116,7 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                     slot = &room->entries[first];
                     for (left = room->charCount + room->boardCount - first + 2; left != 0; left--, slot++)
                     {
-                        if (obj_push_out(bro, *slot) && !bro->u.bro.joined)
+                        if (bro_touches_obj(bro, *slot) && !bro->u.bro.joined)
                         {
                             touched = room->entries[bro->u.bro.contactIndex];
                             if ((touched->type == 1 && bro->u.bro.meetsChars) ||
@@ -142,7 +139,7 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                                     else
                                     {
                                         // touched on the side he faces: does he overlap it along that side?
-                                        if (gDirMask[bro->heading >> 5] & (sides = bro->u.bro.sides))
+                                        if (gDirSideMasks[bro->heading >> 5] & (sides = bro->u.bro.sides))
                                         {
                                             switch (sides)
                                             {
@@ -179,7 +176,7 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
 
                     for (dLeft = room->blockCount; dLeft != 0; dLeft--, dSlot++)
                     {
-                        if (obj_push_out(bro, *dSlot))
+                        if (bro_touches_obj(bro, *dSlot))
                             break;
                     }
                 }
@@ -193,28 +190,31 @@ void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
         if (state == 2)
         {
             bro_set_action_set(bro, 1);
-            advance_anim_frame(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
+            bro_update_button(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
         }
         else if (bro->u.bro.leads && state == 3)
         {
             bro_set_action_set(bro, 2);
-            advance_anim_frame(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
+            bro_update_button(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
         }
         else
         {
             if (bro->u.bro.prevContactKind == bro->u.bro.contactKind)
                 return;
-            obj_shift_state_slots(bro);
-            advance_anim_frame(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
+            bro_restore_action_set(bro);
+            bro_update_button(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
         }
         return;
     }
-    obj_shift_state_slots(bro);
+    bro_restore_action_set(bro);
 }
 
-extern u8 gRomFacingTable[];
+extern u8 gAngleDirTable[];
 
-u32 obj_follow_step(struct Room *obj)
+/* The one in front cannot walk further away than followDistance; he pulls the other along only by the trail.
+ * Mini Mario and the buried Luigi part from the other when they push for 10 frames at a passage only they
+ * fit through. Always returns 0. */
+u32 bros_limit_distance(struct Room *obj)
 {
     u32 result;
     s32 dx;
@@ -269,7 +269,7 @@ u32 obj_follow_step(struct Room *obj)
             }
             if ((*flags) & 4)
             {
-                pair_turn_and_sample(obj, 0);
+                bros_line_up(obj, 0);
                 if ((obj->subA->posX == obj->subA->prev.posX) && (obj->subA->posY == obj->subA->prev.posY))
                 {
                     if ((((obj->subA->posZ == obj->subA->prev.posZ) && (obj->subA->zOffset == 0)) &&
@@ -282,7 +282,7 @@ u32 obj_follow_step(struct Room *obj)
                         if ((((obj->pairMove == PAIR_MOVE_MINI) ||
                               (obj->pairMove == PAIR_MOVE_UNDERGROUND)) &&
                              (((s8)count) == 10)) &&
-                            anchor_tile_matches(obj, obj->pairMove != PAIR_MOVE_MINI))
+                            front_bro_at_passage(obj, obj->pairMove != PAIR_MOVE_MINI))
                         {
                             ok = 1;
                         }
@@ -290,7 +290,7 @@ u32 obj_follow_step(struct Room *obj)
                         {
                             struct FieldObj *sub;
 
-                            set_sub_pair_mode(obj, 0, 1, 1);
+                            bros_part(obj, 0, 1, 1);
                             sub = obj->subB;
                             sub->walkSpeed = obj->move100;
                             sub->moveSpeed = obj->move100;
@@ -321,7 +321,7 @@ u32 obj_follow_step(struct Room *obj)
                 {
                     obj->subB->posX = obj->subB->prev.posX;
                     obj->subB->posY = obj->subB->prev.posY;
-                    pair_turn_and_sample(obj, 0);
+                    bros_line_up(obj, 0);
                 }
             }
         }
@@ -343,12 +343,9 @@ u32 obj_follow_step(struct Room *obj)
     return result;
 }
 
-/*
- * Points obj's lead part (subA) in direction dir (0-255, 8 sectors) and sets its move offsets: the sector's
- * unit vector from gDirVectors times its speed (8.8 fixed point), halved per step of the slow-down level in
- * bits 2-3 of subA, rounded away from 0 to a whole multiple of 0x40.
- */
-void set_dir_and_offsets(struct Room *obj, u8 dir)
+/* Sends the bro in front off in direction dir (256 steps, 8 used) at his moveSpeed, halved for each step of
+ * slowdown and rounded up to quarter pixels. */
+void front_bro_set_heading(struct Room *obj, u8 dir)
 {
     s16 *vec;
     s32 dx;
@@ -382,10 +379,8 @@ void set_dir_and_offsets(struct Room *obj, u8 dir)
     obj->subA->speedY = dy;
 }
 
-/* Steers obj's lead part (subA) from the held keys: a d-pad direction sets its move offsets. With no
- * direction held, a lead in rate 4 slides on with its saved offsets (prevSpeedX/prevSpeedY), which shrink by
- * 8 towards 0 each frame along with its speed (copied to subB); otherwise it stops. */
-void follow_obj_move_step(struct Room *obj, struct KeyRecord *keys)
+/* Steers the bro in front with the d-pad. A swimming one goes on drifting for a while without it. */
+void front_bro_steer(struct Room *obj, struct KeyRecord *keys)
 {
     struct FieldObj *lead;
     u32 zero;
@@ -403,10 +398,10 @@ void follow_obj_move_step(struct Room *obj, struct KeyRecord *keys)
     if (obj->phase == ROOM_PLAY && (zero = FIELD_OBJ_BYTE(lead, 0x351) & 0x40) == 0 && keys != NULL)
     {
         dpad = (keys->held & DPAD_ANY) >> 4;
-        dir = gNibbleDirTable[dpad];
+        dir = gDpadHeadingTable[dpad];
         if (dir != 0xFF)
         {
-            set_dir_and_offsets(obj, dir);
+            front_bro_set_heading(obj, dir);
             return;
         }
         if (lead->action == BRO_SWIM)
@@ -457,11 +452,8 @@ void follow_obj_move_step(struct Room *obj, struct KeyRecord *keys)
     obj->subA->speedY = 0;
 }
 
-/* Turns the pair's moving part to face its anchor point: if the part can move (moveMode low bits clear) and
- * the pair's flags allow it, its anchor index is advanced by its speed, and its offset and facing (8
- * directions, heading) are set from the anchor's position on the path. Otherwise the pair's facing is updated
- * instead. */
-void anchor_frame_update(struct Room *obj)
+/* Takes the bro behind to the next spot of the trail (Room.queue) and turns him the way he goes. */
+void back_bro_follow_trail(struct Room *obj)
 {
     struct FieldObj *moving;
     struct FieldObj *partner;
@@ -492,7 +484,7 @@ void anchor_frame_update(struct Room *obj)
         moving->speedY = dy;
         if (moving->speedX != 0 || moving->speedY != 0)
         {
-            dir += gRomFacingTable[arc_tan2(-dy, moving->speedX) >> 12];
+            dir += gAngleDirTable[arc_tan2(-dy, moving->speedX) >> 12];
             dir &= 7;
             moving->heading = dir << 5;
             if (moving->state > 2)
@@ -501,13 +493,13 @@ void anchor_frame_update(struct Room *obj)
     }
     else
     {
-        update_pair_facing(obj, 0, 1);
+        bros_stop(obj, 0, 1);
     }
 }
 
-/* Slides the icons' Y offset by 8 per frame: towards -0x38 while A, B, Left and Right are all disabled in
- * gSys (or iconsForce is 2), back towards 0 while any of them is enabled (or iconsForce is 1). */
-void step_offset_244(struct Room *obj)
+/* Slides the button icons off the screen while the bros' buttons and left and right do nothing, and back;
+ * iconsForce 1 and 2 show or hide them anyway. */
+void room_slide_buttons(struct Room *obj)
 {
     if (obj->iconsForce == 2 ||
         (obj->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
@@ -523,12 +515,9 @@ void step_offset_244(struct Room *obj)
     }
 }
 
-/* Stores a frame count for part `idx` of obj (obj->subs[idx]) in its frame's listPos (the slot of the other
- * bro: index !(leads)), one less than `count` if it is above 0 and that part is bro 1 or the pair doesn't
- * move together (together), and one less anyway in action 0x0A. Then queues a DMA of that frame kind's tiles
- * (gRomTileOfsB[kind] tiles from tile gRomTileOfsA[kind] of obj's animation) to OBJ VRAM 0x06010DC0 + the
- * part's index * 0x400. */
-void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count)
+/* For the scripts: puts the button of bro `idx` on action `count` and loads its icon. Lists without the spin
+ * and high jump are one shorter. */
+void bro_select_button(struct Room *obj, u32 idx, s32 count)
 {
     struct FieldObj *part = obj->entries[idx];
     struct BroSlot *frame = part->u.bro.slot;
@@ -547,18 +536,15 @@ void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count)
         count--;
     frame->listPos[!part->u.bro.leads] = count;
     tiles = obj->gfx->tiles[4];
-    tileStart = gRomTileOfsA;
+    tileStart = gButtonIconTiles;
     kind = part->u.bro.slot->action;
     /* 0x20 bytes per 4bpp tile */
     dma_copy_or_queue(tiles->dst + (tileStart[kind] << 5), (void *)(0x06010DC0 + (part->index << 10)),
-                      gRomTileOfsB[kind] << 5, 0x20, 0);
+                      gButtonIconSizes[kind] << 5, 0x20, 0);
 }
 
-/* Stops the bros pair: clears the lead's (subA) move offsets when stopLead is set, and the follower's (subB)
- * when stopFollower is set. When the pair moves together (together) the follower is then turned to face the
- * lead (one of 8 directions, via gRomFacingTable); a follower in a state above 2 gets that direction as its
- * `dir` too. */
-void update_pair_facing(struct Room *obj, u8 stopLead, u8 stopFollower)
+/* Stops the one in front and the one behind; the latter turns to the other one. */
+void bros_stop(struct Room *obj, u8 stopLead, u8 stopFollower)
 {
     struct FieldObj *follower = obj->subB;
     struct FieldObj *lead = obj->subA;
@@ -584,7 +570,7 @@ void update_pair_facing(struct Room *obj, u8 stopLead, u8 stopFollower)
             {
                 angle = arc_tan2(-dy, dx);
                 /* the angle's top 4 bits (16 sectors) map to a direction 0-7 */
-                dir = gRomFacingTable[(angle << 16) >> 28];
+                dir = gAngleDirTable[(angle << 16) >> 28];
                 follower->heading = (dir & 7) << 5;
                 if (follower->state > 2)
                     follower->dir = dir;
@@ -593,10 +579,8 @@ void update_pair_facing(struct Room *obj, u8 stopLead, u8 stopFollower)
     }
 }
 
-/* Per-frame state update for a follower: the sub-object's frame kind picks which entry routine runs (start
- * the motion, the slot or aux stage, or the sub-object's own tick). Kind 0 plays the start sound unless
- * the follower is already in its idle mode. */
-void obj_state_tick(struct Room *obj, struct FieldObj *sub)
+/* Does what the bro's button shows, for a bro on his own. */
+void bro_press_button(struct Room *obj, struct FieldObj *sub)
 {
     u32 sfxId;
 
@@ -611,7 +595,7 @@ void obj_state_tick(struct Room *obj, struct FieldObj *sub)
         else
         {
             sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
-            obj_init_motion(sub, sub->defaultJumpSpeed, sub->defaultGravity, -1);
+            obj_jump_at_speed(sub, sub->defaultJumpSpeed, sub->defaultGravity, -1);
             sub->action = ACTION_RISE;
             if (sub->index == 0)
                 sfxId = sub->u.bro.mini ? 0x2F : 0x2B;
@@ -640,14 +624,15 @@ void obj_state_tick(struct Room *obj, struct FieldObj *sub)
         bro_break_barrel(obj, sub);
         break;
     case BUTTON_NONE:
-        reset_slot_50(obj);
+        play_buzzer(obj);
         break;
     }
 }
 
-extern const struct CountRecord gSeqTable[];
+extern const struct CountRecord gHandChargeSteps[];
 
-void update_sub_state(struct Room *obj, struct FieldObj *sub)
+/* One frame of what a bro does on his own (BRO_HAMMER_SWING and on). */
+void bro_step_action(struct Room *obj, struct FieldObj *sub)
 {
     switch (sub->action)
     {
@@ -672,8 +657,8 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         obj->maySwitch = 1;
         sub->state = 3;
         bro_set_sprite(sub, 0x1001);
-        obj_release_oam(obj->shots[0]);
-        pair_turn_and_sample(obj, 0);
+        shot_end(obj->shots[0]);
+        bros_line_up(obj, 0);
         break;
     }
     case BRO_HAMMER_SWING:
@@ -685,8 +670,8 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
 
         contact = 0;
         if (!sub->u.bro.hasStruck)
-            contact = find_obj_contact(sub, 0, obj->entries, obj->entryCount);
-        if (sub->u.bro.hasStruck || contact != 0 || probe_obj_cells(sub, 0) != 0)
+            contact = bro_tool_hits_obj(sub, 0, obj->entries, obj->entryCount);
+        if (sub->u.bro.hasStruck || contact != 0 || bro_tool_hits_tile(sub, 0) != 0)
         {
             if (sub->u.bro.mini)
             {
@@ -766,7 +751,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             sub->action -= 2;
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
-            obj_start_state(sub);
+            bro_end_hammer(sub);
             sub->u.bro.partner->u.bro.busy = 0;
         }
         break;
@@ -777,7 +762,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             u32 i;
 
             sub->u.bro.counter++;
-            for (rec = gSeqTable, i = 0; i < 4; i++, rec++)
+            for (rec = gHandChargeSteps, i = 0; i < 4; i++, rec++)
             {
                 if (rec->count == sub->u.bro.counter)
                 {
@@ -790,8 +775,8 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                 }
             }
         }
-        motion_obj_step_motion(sub);
-        update_linked_pos(sub, obj->entries, 0, 0);
+        obj_step_jump(sub);
+        bro_settle_on_floor(sub, obj->entries, 0, 0);
         if ((obj->keys->held & sub->u.bro.slot->button) && sub->jumpFrame == -1)
             break;
         if (sub->jumpFrame != -1 || sub->u.bro.counter <= 0x3B)
@@ -809,7 +794,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
     case BRO_HAND_THROW:
         if (!sub->sprite->flags.bits.animDone)
             break;
-        if (find_obj_contact(sub, 1, obj->entries, obj->entryCount) || probe_obj_cells(sub, 1))
+        if (bro_tool_hits_obj(sub, 1, obj->entries, obj->entryCount) || bro_tool_hits_tile(sub, 1))
             sub->u.bro.counter = 5;
         else
             sub->u.bro.counter = 0x28;
@@ -832,7 +817,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             break;
         sub->state = 2;
         sub->dir = 5;
-        motion_obj_set_move_target(sub, 0xC, 0x75 >> obj->underwater, -1);
+        obj_jump_to_height(sub, 0xC, 0x75 >> obj->underwater, -1);
         bro_set_sprite(sub, 0x1002);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
@@ -845,13 +830,13 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         sub->u.bro.counter++;
         if (sub->u.bro.counter & ((2 << obj->underwater) >> obj->fastMoves))
             sub->dir++;
-        motion_obj_step_motion(sub);
+        obj_step_jump(sub);
         if (obj->fastMoves)
-            motion_obj_step_motion(sub);
-        update_linked_pos(sub, obj->entries, 0, 0);
+            obj_step_jump(sub);
+        bro_settle_on_floor(sub, obj->entries, 0, 0);
         if (sub->jumpFrame != -1)
             break;
-        update_pair_facing(obj, 1, 1);
+        bros_stop(obj, 1, 1);
         sub->state = 3;
         obj->inAction = 0;
         obj->maySwitch = 1;
@@ -873,17 +858,17 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         if (sub->u.bro.partner->jumpFrame != -1)
             sub->u.bro.partner->savedMoveSpeed = obj->move100;
         if (obj->together)
-            pair_turn_and_sample(obj, 0);
+            bros_line_up(obj, 0);
         sub->dir = sub->heading >> 5;
         obj->resumesPairMove = 0;
         sub->u.bro.slot->listPos[0] = sub->u.bro.slot->savedPos[0];
         sub->u.bro.slot->savedPos[0] = -1;
-        advance_anim_frame(obj, sub, 0, 0);
+        bro_update_button(obj, sub, 0, 0);
         if (!obj->together && !sub->u.bro.leads)
         {
             sub->u.bro.slot->savedPosB[0] = sub->u.bro.slot->listPos[0];
             sub->u.bro.slot->listPos[0] = 0;
-            advance_anim_frame(obj, sub, 0, 0);
+            bro_update_button(obj, sub, 0, 0);
         }
         break;
     }
@@ -891,12 +876,12 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         if (--sub->u.bro.counter != 0)
             break;
         bro_set_sprite(sub, 0x1046);
-        motion_obj_set_move_target(sub, 0x10, 0x64, obj->move100);
+        obj_jump_to_height(sub, 0x10, 0x64, obj->move100);
         sub->action = BRO_BARREL_ENTER_JUMP;
         break;
     case BRO_BARREL_ENTER_JUMP:
-        motion_obj_step_motion(sub);
-        update_linked_pos(sub, obj->entries, 0, 0);
+        obj_step_jump(sub);
+        bro_settle_on_floor(sub, obj->entries, 0, 0);
         if (sub->jumpFrame != -1)
             break;
         sub->action = ACTION_STAND;
@@ -908,13 +893,13 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         if (!obj->together)
             break;
         sub->u.bro.partner->walkSpeed = sub->u.bro.partner->moveSpeed = 0x100 >> obj->underwater;
-        pair_turn_and_sample(obj, 0);
+        bros_line_up(obj, 0);
         break;
     case BRO_BARREL_BREAK:
-        motion_obj_step_motion(sub);
+        obj_step_jump(sub);
         if (obj->fastMoves)
-            motion_obj_step_motion(sub);
-        update_linked_pos(sub, obj->entries, 0, 0);
+            obj_step_jump(sub);
+        bro_settle_on_floor(sub, obj->entries, 0, 0);
         if (obj->together && sub->u.bro.leads)
         {
             s32 dx = sub->posX - sub->u.bro.partner->posX;
@@ -928,7 +913,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             OBJ_CALL(sub, syncFacing, 1);
             if (sub->u.bro.partner->jumpFrame == -1)
             {
-                reset_sub_object(obj, sub);
+                bro_end_barrel(obj, sub);
                 obj->resumesPairMove = 0;
             }
         }
@@ -936,11 +921,8 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
     }
 }
 
-/* Puts one part of the pair (sub) back to its idle state: unlinks its aux control, clears its animation state
- * and flags, ends its partner's action, restores its speed from the owner's base speed and restarts its
- * animation. When the pair moves together (obj->together) the partner is reset the same way and
- * pair_turn_and_sample runs. */
-void reset_sub_object(struct Room *obj, struct FieldObj *sub)
+/* The bro is out of his barrel: both walk normally again. */
+void bro_end_barrel(struct Room *obj, struct FieldObj *sub)
 {
     u16 baseSpeed;
 
@@ -963,12 +945,12 @@ void reset_sub_object(struct Room *obj, struct FieldObj *sub)
     sub->walkSpeed = baseSpeed;
     sub->u.bro.slot->listPos[0] = sub->u.bro.slot->savedPos[0];
     sub->u.bro.slot->savedPos[0] = -1;
-    advance_anim_frame(obj, sub, 0, 0);
+    bro_update_button(obj, sub, 0, 0);
     if (!obj->together && !sub->u.bro.leads)
     {
         sub->u.bro.slot->savedPosB[0] = sub->u.bro.slot->listPos[0];
         sub->u.bro.slot->listPos[0] = 0;
-        advance_anim_frame(obj, sub, 0, 0);
+        bro_update_button(obj, sub, 0, 0);
     }
     sub->u.bro.partner->u.bro.busy = 0;
     if (obj->together)
@@ -976,20 +958,16 @@ void reset_sub_object(struct Room *obj, struct FieldObj *sub)
         struct FieldObj *partner;
 
         sub->u.bro.partner->action = ACTION_STAND;
-        advance_anim_frame(obj, sub->u.bro.partner, sub->u.bro.leads, 0);
+        bro_update_button(obj, sub->u.bro.partner, sub->u.bro.leads, 0);
         partner = sub->u.bro.partner;
         partner->moveSpeed = obj->move100;
         partner->walkSpeed = obj->move100;
-        pair_turn_and_sample(obj, 0);
+        bros_line_up(obj, 0);
     }
 }
 
-/* Per-frame step of the bros pair: unless obj or its lead bro (subA) is blocked or animFlag is 0, when the
- * partner (subB) is nearly still and the lead too (action <= 1, or <= 4 when underwater is set and its slot
- * has action 0) and the lead's action button was pressed (obj_test_mode 0), runs the lead's action
- * (obj_state_tick), or clears slot 0x50 when its slot is blocked. Always ends by advancing the lead's
- * animation frame. */
-void obj_step_if_ready(struct Room *obj, u32 animFlag)
+/* Reads the button of the bro in front; he has to stand, walk or swim for it. */
+void front_bro_check_button(struct Room *obj, u32 animFlag)
 {
     struct FieldObj *lead;
 
@@ -1001,26 +979,26 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
             if ((obj->underwater && lead->u.bro.slot->action == BUTTON_JUMP && lead->action <= BRO_SWIM) ||
                 obj->subA->action <= ACTION_WALK)
             {
-                if ((obj_test_mode(obj, 0) << 24) != 0)
+                if ((room_test_keys(obj, 0) << 24) != 0)
                 {
                     lead = obj->subA;
                     if (!lead->u.bro.slot->blocked)
                     {
-                        obj_state_tick(obj, lead);
+                        bro_press_button(obj, lead);
                     }
                     else
                     {
-                        reset_slot_50(obj);
+                        play_buzzer(obj);
                     }
                 }
             }
         }
     }
-    advance_anim_frame(obj, obj->subA, 0, animFlag);
+    bro_update_button(obj, obj->subA, 0, animFlag);
 }
 
 /* FieldObj.action of a bro in the pair */
-#define SUB_MODE_FOLLOW 0xD /* moves along with the pair's entries (dispatch_sub_state) */
+#define SUB_MODE_FOLLOW 0xD /* moves along with the pair's entries (bros_start_tool_technique) */
 
 /* Room.underwater read as a bit of a word */
 struct RoomUnderwater
@@ -1035,20 +1013,19 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        obj_shift_state_slots(obj->subA);
-        advance_anim_frame(obj, obj->subA, 0, 0);
+        bro_restore_action_set(obj->subA);
+        bro_update_button(obj, obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, obj->together, 0);
+        bro_restore_action_set(obj->subB);
+        bro_update_button(obj, obj->subB, obj->together, 0);
     }
 }
 
-/* Per-frame stage update for a pair object: while the pair is active and subB's frame table allows it, starts
- * the stage routine for subB's current frame (pairMove picks the entry), then advances the animation frame
- * and clears the slot when the pair's mode is 3. */
-void entity_update_obj_update_stage(struct Room *obj, u32 active)
+/* The same for the bro behind. While they walk together his jump, hammer and hand start a technique if one
+ * is chosen. */
+void back_bro_check_button(struct Room *obj, u32 active)
 {
     struct BroSlot *frames;
     u32 spriteId;
@@ -1056,14 +1033,14 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
     if (!obj->entering && !obj->inTransition && !obj->subB->moveHeld && active != 0 &&
         ((obj->underwater && obj->subB->u.bro.slot->action == BUTTON_JUMP && obj->subB->action <= BRO_SWIM) ||
          obj->subB->action <= ACTION_WALK) &&
-        obj_test_mode(obj, 1))
+        room_test_keys(obj, 1))
     {
         if (!obj->together)
         {
             if ((gSys.keyMask & 8) && obj->subB->active && !obj->subB->u.bro.slot->blocked)
-                obj_state_tick(obj, obj->subB);
+                bro_press_button(obj, obj->subB);
             else
-                reset_slot_50(obj);
+                play_buzzer(obj);
         }
         else
         {
@@ -1080,8 +1057,8 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                 else
                 {
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
-                    obj_init_motion(obj->subB, obj->subB->defaultJumpSpeed, obj->subB->defaultGravity,
-                                    obj->subB->moveSpeed);
+                    obj_jump_at_speed(obj->subB, obj->subB->defaultJumpSpeed, obj->subB->defaultGravity,
+                                      obj->subB->moveSpeed);
                     obj->subB->action = ACTION_RISE;
                     if (obj->subB->index == 0)
                         spriteId = obj->subB->u.bro.mini ? 0x2F : 0x2B;
@@ -1104,7 +1081,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                         obj->subA->u.bro.busy = 1;
                     }
                     else
-                        setup_obj_rates(obj);
+                        bros_approach(obj);
                     break;
                 case BUTTON_HAND:
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
@@ -1114,7 +1091,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                         obj->subA->u.bro.busy = 1;
                     }
                     else
-                        setup_obj_rates(obj);
+                        bros_approach(obj);
                     break;
                 case BUTTON_HIGH_JUMP:
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
@@ -1140,16 +1117,14 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
             }
         }
     }
-    advance_anim_frame(obj, obj->subB, obj->together, obj->together ? active : 0);
-    if (!obj->together && obj_test_mode(obj, 3))
-        reset_slot_50(obj);
+    bro_update_button(obj, obj->subB, obj->together, obj->together ? active : 0);
+    if (!obj->together && room_test_keys(obj, 3))
+        play_buzzer(obj);
 }
 
-/* Puts the pair into follow mode: unless noCombos is set, with B on frame entry 1 the pair's
- * offset becomes B's target in pixels (the speed along A's direction is worked out but unused).
- * Then sets inAction, subBApproaches, both parts' joined and both parts' mode
- * to SUB_MODE_FOLLOW. */
-void setup_obj_rates(struct Room *obj)
+/* The one behind walks up to the other for a technique with hammer or hand. (The speeds are worked out and
+ * not used.) */
+void bros_approach(struct Room *obj)
 {
     u8 angle;
     s32 speed;
@@ -1176,11 +1151,9 @@ void setup_obj_rates(struct Room *obj)
     obj->subB->action = obj->subA->action = SUB_MODE_FOLLOW;
 }
 
-/* Picks the pair's next state. While B is in mode 0xD it moves along with the pair's entries and keeps its
- * height equal to A's. Once subBApproaches is clear, B's current frame entry (1 or 2) and the pair's mode
- * (pairMove) choose the next state; in modes 0 and 8 it also depends on which hero leads (B's index) and on
- * that hero's story flag (0x206/0x207 for entry 1, 0x20A/0x20B for entry 2). Any state picked sets A's busy. */
-void dispatch_sub_state(struct Room *obj)
+/* Once the one behind is there, starts the technique for his hammer or hand: which one depends on who he is,
+ * on what they are doing and on the techniques they have learnt. */
+void bros_start_tool_technique(struct Room *obj)
 {
     struct FieldObj *follower;
 
@@ -1190,7 +1163,7 @@ void dispatch_sub_state(struct Room *obj)
         if (!obj_move_running(obj->subB))
             obj->subBApproaches = 0;
         obj_check_move_end(obj->subB);
-        update_linked_pos(obj->subB, obj->entries, 0, 0);
+        bro_settle_on_floor(obj->subB, obj->entries, 0, 0);
         follower = obj->subB;
         if (follower->posZ + follower->zOffset != obj->subA->posZ + obj->subA->zOffset)
             follower->zOffset = obj->subA->posZ + obj->subA->zOffset - follower->posZ;
@@ -1254,23 +1227,22 @@ void dispatch_sub_state(struct Room *obj)
     obj->subA->u.bro.busy = 1;
 }
 
-// Returns 1 if sub is blocked: by the map tiles at its corners, or by overlapping any entity in
-// list A or in lists B1/B2 (which lie back to back in entries[]); 0 if it is free.
-u8 overlaps_entry_lists(struct Room *obj, struct FieldObj *sub)
+/* Is there no room for the bro where he stands? */
+u8 bro_is_stuck(struct Room *obj, struct FieldObj *sub)
 {
     struct FieldObj **entry;
     s32 countA;
     s32 countB;
     s32 startB;
 
-    if (obj_tile_corners_check(sub))
+    if (bro_hits_tile(sub))
         return 1;
     if (obj->boardStart != 0)
     {
         entry = &obj->entries[obj->boardStart];
         for (countA = obj->boardCount; countA != 0; countA--, entry++)
         {
-            if (objects_overlap(sub, *entry))
+            if (bro_overlaps_obj(sub, *entry))
                 return 1;
         }
     }
@@ -1285,22 +1257,20 @@ u8 overlaps_entry_lists(struct Room *obj, struct FieldObj *sub)
         entry = &obj->entries[startB];
         for (countB = obj->barrelCount + obj->rockCount; countB != 0; countB--, entry++)
         {
-            if (objects_overlap(sub, *entry))
+            if (bro_overlaps_obj(sub, *entry))
                 return 1;
         }
     }
     return 0;
 }
 
-extern const u16 gRomTestTable[];
-extern const u16 gRomSlotTable[];
-extern const u8 gRomSlotValue[];
+extern const u16 gButtonSwitchFlags[];
+extern const u16 gButtonActionFlags[];
+extern const u8 gButtonActionSounds[];
 
-// Advances part `part`'s animation one frame. When `animate` is set and the part has no busy flag, it
-// steps past frames whose ROM slot test fails (the flag test in the sequence's table). A new frame
-// copies its tiles into the part's OBJ VRAM bank and plays its sound; an unchanged frame that was
-// stepped resets the slot.
-void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 animate)
+/* Shows the action of the bro's button. With `switchable` his switch button takes the next action he has
+ * learnt; the buzzer sounds if there is no other. */
+void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 animate)
 {
     struct BroSlot *frames;
     s8 *seq;
@@ -1319,8 +1289,8 @@ void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 an
         return;
     prevFrame = frames->action;
     advanced = FALSE;
-    if ((!sub->moveMode && !sub->moveHeld) && animate != 0 && obj_test_mode(obj, (bro_leads(sub) ^ 1) + 2) &&
-        test_flag(gSaveData->roomFlags, NULL, gRomTestTable[sub->index * 2 + part]))
+    if ((!sub->moveMode && !sub->moveHeld) && animate != 0 && room_test_keys(obj, (bro_leads(sub) ^ 1) + 2) &&
+        test_flag(gSaveData->roomFlags, NULL, gButtonSwitchFlags[sub->index * 2 + part]))
     {
         do
         {
@@ -1331,7 +1301,7 @@ void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 an
                 frames->listPos[part] = 0;
                 frameId = seq[0];
             }
-            slotFlag = gRomSlotTable[sub->index * 28 + part * 14 + frameId];
+            slotFlag = gButtonActionFlags[sub->index * 28 + part * 14 + frameId];
         } while (slotFlag != 0 && !test_flag(gSaveData->roomFlags, NULL, slotFlag));
         advanced = TRUE;
     }
@@ -1339,27 +1309,26 @@ void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 an
     if (frames->action != prevFrame)
     {
         gfx = *(u8 **)(*(u8 **)((u8 *)obj + 0x1C) + 0x10);
-        tileOfs = gRomTileOfsA;
+        tileOfs = gButtonIconTiles;
         frame = sub->u.bro.slot->action;
         dma_copy_or_queue(*(u8 **)(gfx + 8) + (tileOfs[frame] << 5),
-                          (void *)(0x06010DC0 + (sub->index << 10)), gRomTileOfsB[frame] << 5, 0x20, 0);
+                          (void *)(0x06010DC0 + (sub->index << 10)), gButtonIconSizes[frame] << 5, 0x20, 0);
         if (advanced)
         {
-            sound = gRomSlotValue[sub->index * 28 + part * 14 + frames->action];
+            sound = gButtonActionSounds[sub->index * 28 + part * 14 + frames->action];
             if (sound != 0)
                 play_sound(sound, -1);
         }
     }
     else if (advanced)
     {
-        reset_slot_50(obj);
+        play_buzzer(obj);
     }
 }
 
-/* Turns the follower part of a scene pair to face its leader, then fills the pair's motion queue with
-   the leader's recent path: samples step back from the leader's target toward the follower, one per
-   speed step (leadB picks which part leads). Does nothing unless together is set. */
-void pair_turn_and_sample(struct Room *pair, u32 leadB)
+/* Starts a new trail: the straight line between the bros. subBAhead 1 means that the one in front has to
+ * follow the other. */
+void bros_line_up(struct Room *pair, u32 leadB)
 {
     struct FieldObj *follower;
     struct FieldObj *leader;
@@ -1394,7 +1363,7 @@ void pair_turn_and_sample(struct Room *pair, u32 leadB)
     dy = leader->posY - follower->posY;
     if (dx != 0 || dy != 0)
     {
-        facing = gRomFacingTable[arc_tan2(-dy, dx) >> 12];
+        facing = gAngleDirTable[arc_tan2(-dy, dx) >> 12];
         follower->heading = facing << 5;
         if (follower->state > 2)
             follower->dir = facing;
@@ -1429,7 +1398,8 @@ void pair_turn_and_sample(struct Room *pair, u32 leadB)
     }
 }
 
-void queue_sub_motion(struct Room *obj)
+/* Adds the way the leading bro has walked this frame to the trail, in quarter pixels. */
+void bros_extend_trail(struct Room *obj)
 {
     struct FieldObj *mover;
     struct FieldObj *other;
@@ -1522,10 +1492,9 @@ void queue_sub_motion(struct Room *obj)
     }
 }
 
-/* Keeps the follower (subB) at the spot one spacing behind the anchor (subA), in the direction the anchor
- * faces. With allowMove, a follower more than a pixel off that spot starts a move to it instead of
- * snapping there. */
-void follow_anchor(struct Room *obj, u32 allowMove)
+/* The bros walk together again. If the one behind is not at his place, he first walks there, or stands there
+ * at once with atOnce. */
+void bros_join(struct Room *obj, u32 allowMove)
 {
     struct FieldObj *follower;
     struct FieldObj *anchor;
@@ -1574,14 +1543,12 @@ void follow_anchor(struct Room *obj, u32 allowMove)
         anchor->speedX = 0;
         anchor->speedY = 0;
         obj->together = 1;
-        pair_turn_and_sample(obj, 0);
+        bros_line_up(obj, 0);
     }
 }
 
-/* Looks at the map tile at the edge of part A in the direction it faces (the top 3 bits of PairSub.heading, 8
- * ways; diagonals never match): with mode 0 says whether that tile's kind is 0x18, otherwise whether it is
- * 0x28 or 0x38. Positions are 24.8 fixed point, tiles 16 px (0x1000). */
-u8 anchor_tile_matches(struct Room *obj, u32 mode)
+/* Does the one in front face a passage for mini Mario (underground 0) or for the buried Luigi (1)? */
+u8 front_bro_at_passage(struct Room *obj, u32 mode)
 {
     struct FieldObj *anchor;
     s32 facing;
@@ -1644,15 +1611,14 @@ u8 anchor_tile_matches(struct Room *obj, u32 mode)
     return 0;
 }
 
-/* Only while together is set: leaves pair modes 0x14-0x1C first, stores the new mode flags, lets the bros
- * pass through both parts and restarts part B's animation. */
-void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
+/* The bros walk on their own from now on. */
+void bros_part(struct Room *obj, u8 a, u8 b, u8 c)
 {
     if (obj->together)
     {
         if (obj->pairMove == PAIR_MOVE_DASH || obj->pairMove == PAIR_MOVE_SYNC ||
             obj->pairMove == PAIR_MOVE_SURF)
-            pair_set_mode(obj, PAIR_MOVE_NONE, 0);
+            bros_set_pair_move(obj, PAIR_MOVE_NONE, 0);
         obj->together = 0;
         obj->switching = a;
         obj->unk208_7 = c;
@@ -1675,16 +1641,12 @@ void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
         obj->subB->sprite->animSpeed = 0x10;
         obj->subB->u.bro.slot->savedPosB[0] = obj->subB->u.bro.slot->listPos[0];
         obj->subB->u.bro.slot->listPos[0] = 0;
-        advance_anim_frame(obj, obj->subB, 0, 0);
+        bro_update_button(obj, obj->subB, 0, 0);
     }
 }
 
-/*
- * Swaps the pair's two parts. With mode 0 each part starts gliding to the other's target, at a speed
- * of 0x200 (half of it under water); otherwise each part is set straight onto the other's
- * position. Then the pair's lead is updated, as the flags say.
- */
-void swap_sub_pair(struct Room *obj, s32 mode)
+/* The bros change places: they walk past each other, or are put there at once. */
+void bros_change_places(struct Room *obj, s32 mode)
 {
     u32 copyPos = 1;
     struct FieldObj *a;
@@ -1730,11 +1692,8 @@ void swap_sub_pair(struct Room *obj, s32 mode)
     obj->changingPlaces = 1;
 }
 
-/* Hands the lead of a pair of sub-parts over to the other one: flips the lead bit, points subA at the new
- * leader and subB at the follower, swaps their queuePos fields, gives them their animation frames (1 for the
- * leader, 2 for the follower) and snaps both to their targets. The lead is also published to the effect
- * state. */
-void select_sub_pair(struct Room *obj)
+/* Makes the bro who was behind the leader. */
+void bros_switch_leader(struct Room *obj)
 {
     u32 savedMid8;
     struct FieldObj *first;
@@ -1773,17 +1732,14 @@ void select_sub_pair(struct Room *obj)
     obj->subB->prev.posY = obj->subB->posY;
     obj->subA->u.bro.busy = 0;
     obj->subB->u.bro.busy = 0;
-    advance_anim_frame(obj, obj->subA, 0, 0);
-    advance_anim_frame(obj, obj->subB, 1, 0);
+    bro_update_button(obj, obj->subA, 0, 0);
+    bro_update_button(obj, obj->subB, 1, 0);
     obj->zones[0] = obj->zones[1] = NULL;
 }
 
-// Steps A's state slots and animation and marks both members (busy). Once all of leftBro's bits are set it
-// brings the camera onto the pair and goes to action 4: with mode 0 it pans the camera to centre on B, above
-// the floor B stands on (its linked object, or B's own height) less the camera's margin; otherwise the camera
-// follows the other member (cameraTarget ^ 1). Until then it sets object mode 2 (step 0x10 with mode 0, else
-// 1), A ignores tiles and the floor, sets noContacts and goes to action 0x11.
-void start_sub_pair_step(struct Room *obj, s32 mode)
+/* While the bros are apart: the player takes over the other bro. If he is in this room the camera pans to
+ * him, otherwise his room is loaded. */
+void room_switch_bro(struct Room *obj, s32 mode)
 {
     s32 camX;
     s32 camY;
@@ -1836,9 +1792,9 @@ void start_sub_pair_step(struct Room *obj, s32 mode)
     }
 }
 
-extern const u16 gRomLevelTable[];
+extern const u16 gHammerColors[];
 
-extern const s8 gRomAmountTable[];
+extern const s8 gEnterRoomSpeeds[];
 
 /* Ring pair: the sprite a landing member switches to (another one while it is mini). */
 static inline void pair_sub_set_land_id(struct FieldObj *sub)
@@ -1859,15 +1815,8 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
     bro_set_sprite(sub, id);
 }
 
-/*
- * While the pair is in phase 1 or 2 (phase), not busy (suspended, noContacts) and `other` isn't moving
- * (moveMode), looks for an exit at other and marks other as touched (inZone). If other isn't locked
- * (wasInZone), `engage` is set and the pair is in mode 2, the pair
- * engages: both subs shift their state slots, B is held back 60 frames (subBHeldBack) when it is along and
- * other lies in front, the object enters mode 2 (step 0x10), both subs' busy are set and the pair goes to
- * phase 7. Returns 1 when it engaged, else 0.
- */
-u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
+/* Leaves the room when the bro steps into an exit (and has not just come out of it). Returns 1 if so. */
+u32 bro_check_exit(struct Room *obj, struct FieldObj *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
 {
     struct RoomExit *exit;
     u8 zoneFlag2;
@@ -1876,15 +1825,15 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
     if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER && (!obj->suspended && !obj->noContacts) &&
         other->moveMode == 0)
     {
-        exit = find_zone_offset(other, obj->exits, &obj->exitOffsetX, &obj->exitOffsetY, zoneFlag, zoneFlag2);
+        exit = bro_find_exit(other, obj->exits, &obj->exitOffsetX, &obj->exitOffsetY, zoneFlag, zoneFlag2);
         obj->exit = exit;
         if (exit != NULL)
         {
             other->u.bro.inZone = 1;
             if (!other->u.bro.wasInZone && engage != 0 && obj->phase == ROOM_PLAY)
             {
-                obj_shift_state_slots(obj->subA);
-                obj_shift_state_slots(obj->subB);
+                bro_restore_action_set(obj->subA);
+                bro_restore_action_set(obj->subB);
                 if (obj->together && obj_compare_depth(other, other->u.bro.partner) != 0)
                 {
                     obj->subBHeldBack = 1;
@@ -1902,11 +1851,9 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
     return 0;
 }
 
-/* One frame of a paired object's movement: mode 7 is frozen while obj->turned is set. Mode 5 ramps the
- * speed up over 16 steps and sets both halves' timers; any other mode takes the speed from the terrain
- * under the lead half or from the mode's table. The move is applied to the lead half (and to the partner
- * too when it is linked), then the landing and slope checks run. */
-void pair_ring_pair_step(struct Room *obj)
+/* Puts the bros one step outside the exit they came through and lets them walk in, at the speed of what they
+ * are doing. The dash slows down by itself. */
+void bros_enter_room(struct Room *obj)
 {
     s32 speed;
     s32 moveX;
@@ -1974,7 +1921,7 @@ void pair_ring_pair_step(struct Room *obj)
         }
         else
         {
-            speed = gRomAmountTable[obj->pairMove];
+            speed = gEnterRoomSpeeds[obj->pairMove];
         }
         if (obj->underwater)
         {
@@ -2037,7 +1984,7 @@ void pair_ring_pair_step(struct Room *obj)
     obj->subA->posZ -= moveZ * 0x100;
     if (obj->pairMove != PAIR_MOVE_SURF)
     {
-        obj_step_tile_collide(obj->subA, 1, 0);
+        bro_settle_on_tiles(obj->subA, 1, 0);
     }
     obj->subA->prev.posX = obj->subA->posX;
     obj->subA->prev.posY = obj->subA->posY;
@@ -2074,7 +2021,7 @@ void pair_ring_pair_step(struct Room *obj)
             obj->subB->posX -= moveX * 0x100;
             obj->subB->posY -= moveY * 0x100;
             obj->subB->posZ -= moveZ * 0x100;
-            obj_step_tile_collide(obj->subB, 1, 0);
+            bro_settle_on_tiles(obj->subB, 1, 0);
             obj->subB->prev.posX = obj->subB->posX;
             obj->subB->prev.posY = obj->subB->posY;
             obj->subB->prev.posZ = obj->subB->posZ;
@@ -2092,7 +2039,7 @@ void pair_ring_pair_step(struct Room *obj)
                 obj_start_straight_move(obj->subB, 2, 1, moveX, moveY, moveZ, 0x10);
             }
         }
-        pair_turn_and_sample(obj, 0);
+        bros_line_up(obj, 0);
     }
     if ((obj->pairMove == PAIR_MOVE_NONE) && obj->underwater && obj->subA->zOffset > 0)
     {
@@ -2127,12 +2074,8 @@ void pair_ring_pair_step(struct Room *obj)
     }
 }
 
-/* Per-frame motion of a moving pair (entering): advances sub A along the pair's entries, and sub B too while
- * it has one (together) and B isn't held back (subBHeldBack, which timer26E counts down). `entering` stays
- * set while the leading sub is still busy. When the motion ends, each sub's pending offsets (zOffset) are
- * folded into posZ unless the pair is under water, its flags are reset, and the pair turns to face
- * (pair_turn_and_sample); otherwise the subs' screen bounds are checked. */
-void update_sub_pair(struct Room *obj)
+/* One frame of the walk into the room. The one behind can start later (subBHeldBack). */
+void bros_step_entering(struct Room *obj)
 {
     struct FieldObj *subB;
     if (!obj->entering)
@@ -2189,7 +2132,7 @@ void update_sub_pair(struct Room *obj)
             obj->subB->u.bro.offMap = 0;
             obj->subB->stoppedByTiles = 1;
             obj->subB->followsFloor = 1;
-            pair_turn_and_sample(obj, 0);
+            bros_line_up(obj, 0);
         }
         subB = obj->subB;
         obj->subA->hasShadow = 1;
@@ -2198,14 +2141,12 @@ void update_sub_pair(struct Room *obj)
     }
     else
     {
-        update_sub_bounds(obj);
+        bros_check_on_map(obj);
     }
 }
 
-/* Checks whether each bro's ground point (A always, B while together is set) lies inside the map, in pixels
- * (8.8 position minus height). Off the map sets the sub's offMap; on the map clears it and sets followsFloor
- * unless the pair is under water. B's height uses A's pending offset (zOffset). */
-void update_sub_bounds(struct Room *obj)
+/* Are the bros still outside the map? There is no floor there. */
+void bros_check_on_map(struct Room *obj)
 {
     struct FieldObj *sub;
     s32 pixelX;
@@ -2261,11 +2202,8 @@ static inline u32 test_flag_level(void)
     return level;
 }
 
-/* Reads the level set by story flags 0x203-0x205 (1-3, 0 if none). For a level, when the entry at
- * gModelCtx->palSlots[0] is kind 1 (and palSlots[1] kind 2) with sub-value 0, sets colour 1 of OBJ palette 0
- * (palette 1) in the palette shadow from gRomLevelTable[gSys.gbPlayer * 3 + level - 1] and marks that
- * OBJ palette for upload. */
-void apply_test_level(struct Room *obj)
+/* Colours the hammers of both bros after the best one they have. */
+void room_set_hammer_color(struct Room *obj)
 {
     s32 index;
     u16 entry;
@@ -2279,13 +2217,13 @@ void apply_test_level(struct Room *obj)
         entry = ctx->palSlots[0];
         if ((entry & 0x1FF) == 1 && ((entry >> 9) & 0xF) == 0)
         {
-            OBJ_PALETTE(0)[1] = gRomLevelTable[(gSys.gbPlayer * 3) + index];
+            OBJ_PALETTE(0)[1] = gHammerColors[(gSys.gbPlayer * 3) + index];
             gSys.objPalDirty = 1 | gSys.objPalDirty;
         }
         entry = ctx->palSlots[1];
         if ((entry & 0x1FF) == 2 && ((entry >> 9) & 0xF) == 0)
         {
-            OBJ_PALETTE(1)[1] = gRomLevelTable[(gSys.gbPlayer * 3) + index];
+            OBJ_PALETTE(1)[1] = gHammerColors[(gSys.gbPlayer * 3) + index];
             gSys.objPalDirty = 2 | gSys.objPalDirty;
         }
     }

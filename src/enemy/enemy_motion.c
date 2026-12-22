@@ -2605,7 +2605,7 @@ u8 enemy_move_step_5(struct FieldObj *enemy)
 }
 
 struct Room;
-/* The tile_query calls below build its byte arguments in their stack slots (see stack_arg.h). */
+/* The map_tile_heights calls below build its byte arguments in their stack slots (see stack_arg.h). */
 
 u32 enemy_move_step_z_2(struct FieldObj *enemy)
 {
@@ -2710,7 +2710,7 @@ u32 enemy_cell_blocks(struct Room *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u
     struct MapTile *tile;
 
     tile = ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, ByteArg))
-                tile_query)(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
+                map_tile_heights)(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
     if (hitFlags != NULL && (tile->kind == 1 || tile->kind == 6))
         *hitFlags |= 1;
     if (!tile->openTop)
@@ -4078,7 +4078,7 @@ void sworm_try_appear(struct Room *room, struct FieldObj *body, EnemyFn *handler
     body->posZ = height;
     if (enemy_body_blocked(room, body, body->posX, body->posY, height + body->zOffset, 1, &blocked16) == 0)
     {
-        subHit = OBJ_CALL(body, stepTowardGoal);
+        subHit = OBJ_CALL(body, stopAtTiles);
         if (subHit == 0 && (((u8)blocked16 ^ 1) & 1) != 0 &&
             enemy_on_buried_luigi(room, body, body->posX, body->posY, body->posZ + body->zOffset) == 0)
         {
@@ -4689,14 +4689,14 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     switch (dir)
     {
     case 0:
-        if ((OBJ_CALL(enemy, stepTowardGoal) & 1) == 0)
+        if ((OBJ_CALL(enemy, stopAtTiles) & 1) == 0)
             return;
         {
             s32 x = DIV(enemy->posX, 0x1000);
             s32 y = DIV(enemy->posY, 0x1000);
 
             y--;
-            tile = obj_probe_tile_heights(enemy, x, y, &h0, &h1, &h2);
+            tile = obj_tile_heights(enemy, x, y, &h0, &h1, &h2);
         }
         if (room->room == 0x81)
         {
@@ -4761,7 +4761,7 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
             break;
         return;
     case 2:
-        if ((OBJ_CALL(enemy, stepTowardGoal) & 2) == 0)
+        if ((OBJ_CALL(enemy, stopAtTiles) & 2) == 0)
             return;
         {
             s32 x = DIV(enemy->posX, 0x1000);
@@ -4769,7 +4769,7 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 
             x++;
             y = DIV(enemy->posY, 0x1000);
-            tile = obj_probe_tile_heights(enemy, x, y, &h0, &h1, &h2);
+            tile = obj_tile_heights(enemy, x, y, &h0, &h1, &h2);
         }
         if (room->room == 0x7A && enemy->posX > 0x2C3FF)
             return;
@@ -4828,14 +4828,14 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
             break;
         return;
     case 4:
-        if ((OBJ_CALL(enemy, stepTowardGoal) & 4) == 0)
+        if ((OBJ_CALL(enemy, stopAtTiles) & 4) == 0)
             return;
         {
             s32 x = DIV(enemy->posX, 0x1000);
             s32 y = DIV(enemy->posY, 0x1000);
 
             y++;
-            tile = obj_probe_tile_heights(enemy, x, y, &h0, &h1, &h2);
+            tile = obj_tile_heights(enemy, x, y, &h0, &h1, &h2);
         }
         if (room->room == 0x81)
         {
@@ -4901,7 +4901,7 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
             x--;
             y = DIV(enemy->posY, 0x1000);
             y++;
-            obj_probe_tile_heights(enemy, x, y, &h0, &h1, &h2);
+            obj_tile_heights(enemy, x, y, &h0, &h1, &h2);
         }
         if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
             return;
@@ -4912,19 +4912,19 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
             x++;
             y = DIV(enemy->posY, 0x1000);
             y++;
-            obj_probe_tile_heights(enemy, x, y, &h0, &h1, &h2);
+            obj_tile_heights(enemy, x, y, &h0, &h1, &h2);
         }
         if (h0 == 0xE000 && h1 == 0xE000 && h2 == 0x7FFFFFFF)
             return;
         break;
     case 6:
-        if ((OBJ_CALL(enemy, stepTowardGoal) & 8) == 0)
+        if ((OBJ_CALL(enemy, stopAtTiles) & 8) == 0)
             return;
         {
             s32 x = DIV(enemy->posX, 0x1000);
 
             x--;
-            tile = obj_probe_tile_heights(enemy, x, DIV(enemy->posY, 0x1000), &h0, &h1, &h2);
+            tile = obj_tile_heights(enemy, x, DIV(enemy->posY, 0x1000), &h0, &h1, &h2);
         }
         if (room->room == 0x81)
         {
@@ -5028,8 +5028,7 @@ void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, EnemyFn 
     u16 speed;
     const struct ParatroopeaParams *rec;
 
-    obj_probe_tile_heights(enemy, enemy->posX / 0x1000, enemy->posY / 0x1000, &floorH, &layerTop,
-                           &upperFloorH);
+    obj_tile_heights(enemy, enemy->posX / 0x1000, enemy->posY / 0x1000, &floorH, &layerTop, &upperFloorH);
     if (upperFloorH != -1)
     {
         floorH = upperFloorH;
@@ -5229,7 +5228,7 @@ void sharpea_fly(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     vxBits = enemy->speedX;
     if ((vxBits | (u16)enemy->speedY) != 0)
     {
-        if (tile_query(enemy->map, cornerX, cornerY, &tileA, &tileB, &tileC, zero, one)->openTop)
+        if (map_tile_heights(enemy->map, cornerX, cornerY, &tileA, &tileB, &tileC, zero, one)->openTop)
         {
             enemy->speedX = 0;
             enemy->speedY = 0;
@@ -5257,8 +5256,7 @@ void sharpea_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     u16 offset;
 
     wander = &enemy->ai.params.wander;
-    if (obj_probe_tile_heights(enemy, enemy->posX / 0x1000, enemy->posY / 0x1000, &h0, &h1, &h2)->openTop !=
-        0)
+    if (obj_tile_heights(enemy, enemy->posX / 0x1000, enemy->posY / 0x1000, &h0, &h1, &h2)->openTop != 0)
     {
         enemy->ai.bit5 = 1;
         return;
@@ -5697,8 +5695,7 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, EnemyFn *h
             return;
         if (tile->openTop)
             return;
-        tile = obj_probe_tile_heights(enemy, bro->posX / 0x1000 + tdx, enemy->posY / 0x1000 + tdy, &hA, &hB,
-                                      &hC);
+        tile = obj_tile_heights(enemy, bro->posX / 0x1000 + tdx, enemy->posY / 0x1000 + tdy, &hA, &hB, &hC);
         if (tile->openTop)
             return;
 

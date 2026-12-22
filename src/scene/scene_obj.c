@@ -237,7 +237,7 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     entryTask = obj->entryTask;
     if (entryTask != NULL)
     {
-        entryTask->vtable = gEntryUpdateTaskClass;
+        entryTask->vtable = gRoomTriggerTaskClass;
         task_remove(entryTask, 3);
     }
     if (obj->ringWipe != NULL)
@@ -590,14 +590,14 @@ void scene_obj_state_dispatch(struct Room *obj)
             case BATTLE_WON:
                 if (!obj->staysAfterWin)
                 {
-                    obj_refresh_child_sprite(e);
+                    enemy_start_defeat(e);
                     obj->suspended = 1;
                 }
                 break;
             case BATTLE_FLED:
                 if (!obj->staysAfterFlight && obj->battleEntry != 0)
                 {
-                    obj_set_mode_4(e);
+                    enemy_start_recovery(e);
                     obj->suspended = 1;
                 }
                 break;
@@ -612,14 +612,14 @@ void scene_obj_state_dispatch(struct Room *obj)
             struct FieldObj *e = obj->entries[i];
 
             if (e->visible)
-                OBJ_CALL(e, syncSpriteLink);
+                OBJ_CALL(e, showSprite);
         }
         {
             struct Task **slot = &obj->oamTask;
             struct Task *task = heap_alloc2(sizeof(struct Task), 0, gHeapTagPartA, 0);
 
             task_insert(task, 8, gHeapTagPartA);
-            task->vtable = gObjUpdateOamTaskClass;
+            task->vtable = gRoomSpriteTaskClass;
             *slot = task;
         }
         {
@@ -627,7 +627,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             struct Task *task = heap_alloc2(sizeof(struct Task), 0, gHeapTagPartB, 0);
 
             task_insert(task, 5, gHeapTagPartB);
-            task->vtable = gEntryUpdateTaskClass;
+            task->vtable = gRoomTriggerTaskClass;
             *slot = task;
         }
         obj->subA = obj->entries[obj->leader];
@@ -643,12 +643,12 @@ void scene_obj_state_dispatch(struct Room *obj)
                              obj->pairMove == PAIR_MOVE_DASH || obj->pairMove == PAIR_MOVE_SYNC))
         {
             obj->pairMove = PAIR_MOVE_NONE;
-            pair_set_mode(obj, PAIR_MOVE_NONE, 0);
+            bros_set_pair_move(obj, PAIR_MOVE_NONE, 0);
         }
         if (obj->fromSave)
         {
             if (obj->together)
-                pair_turn_and_sample(obj, 0);
+                bros_line_up(obj, 0);
         }
         else if (obj->newRoom)
         {
@@ -659,7 +659,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->subB->posX = obj->subA->posX;
             obj->subB->posY = obj->subA->posY;
             obj->subB->posZ = obj->subA->posZ;
-            follow_anchor(obj, 1);
+            bros_join(obj, 1);
         }
         if ((obj->newRoom || obj->fromSave) && obj->cameraFollows)
             camera_track_entity(obj, obj->cameraTarget, 1);
@@ -682,14 +682,14 @@ void scene_obj_state_dispatch(struct Room *obj)
             {
                 u32 saved = obj->waterShots;
 
-                pair_set_mode(obj, obj->pairMove, 0);
+                bros_set_pair_move(obj, obj->pairMove, 0);
                 obj->waterShots = saved;
                 break;
             }
             case PAIR_MOVE_MINI:
             case PAIR_MOVE_UNDERGROUND:
             case PAIR_MOVE_BARREL:
-                pair_set_mode(obj, obj->pairMove, 0);
+                bros_set_pair_move(obj, obj->pairMove, 0);
                 if (animA.actionSet == ACTIONS_BARREL_RIDE)
                 {
                     bro_set_sprite(obj->subA, 0x1045);
@@ -739,7 +739,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 if (obj->subB->zOffset > 0)
                     obj->subB->zOffset = 0;
             }
-            pair_set_mode(obj, PAIR_MOVE_NONE, 0);
+            bros_set_pair_move(obj, PAIR_MOVE_NONE, 0);
             OBJ_CALL(obj->subA, syncFacing, 1);
             if (obj->together)
             {
@@ -748,8 +748,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 if (obj_start_straight_move(obj->subB, 1, 0, obj->subA->posX / 256, obj->subA->posY / 256,
                                             obj->subA->posZ / 256, obj->move100))
                 {
-                    while (unit_distance(obj->subB, obj->subA) > 0x1000 ||
-                           overlaps_entry_lists(obj, obj->subB))
+                    while (unit_distance(obj->subB, obj->subA) > 0x1000 || bro_is_stuck(obj, obj->subB))
                     {
                         obj_step_move(obj->subB, obj->entries);
                         if (!obj_move_running(obj->subB))
@@ -851,8 +850,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         if (obj->phase != ROOM_BROS_JOIN)
             obj->phase = ROOM_IDLE;
         if (obj->startsBattle && obj->together)
-            pair_turn_and_sample(obj, 0);
-        apply_test_level(obj);
+            bros_line_up(obj, 0);
+        room_set_hammer_color(obj);
         if (obj->suspended)
         {
             if (obj->menuId != -2)

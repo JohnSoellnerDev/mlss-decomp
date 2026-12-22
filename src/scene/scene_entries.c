@@ -86,8 +86,7 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->boardCount++;
             break;
         case 3:
-            obj->entries[index] =
-                obj_init_with_child(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
+            obj->entries[index] = enemy_init(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
             if (obj->entries[index]->u.enemy.body != NULL)
                 obj->entries[index]->u.enemy.body->index = index;
             if (obj->enemyStart == 0)
@@ -115,13 +114,13 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->rockCount++;
             break;
         case 6:
-            obj->entries[index] = obj_init_flags(heap_alloc2(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
+            obj->entries[index] = overlay_obj_init(heap_alloc2(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
             if (obj->screenStart == 0)
                 obj->screenStart = index;
             obj->screenCount++;
             break;
         case 7:
-            obj->entries[index] = obj_init_state(heap_alloc2(0x350, 1, gSceneObjKind7Tag, 1), def, index);
+            obj->entries[index] = block_init(heap_alloc2(0x350, 1, gSceneObjKind7Tag, 1), def, index);
             if (obj->blockStart == 0)
                 obj->blockStart = index;
             obj->blockCount++;
@@ -147,7 +146,7 @@ void build_scene_children(struct Room *obj, u32 def)
     obj->walkerCount = obj->charCount + obj->boardCount + obj->enemyCount;
 
     for (slot = 0; slot < 8; slot++)
-        obj->shots[slot] = set_low3_bits(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
+        obj->shots[slot] = shot_init(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
 }
 
 extern const u8 gTagSblk[];
@@ -182,7 +181,7 @@ void build_object_table(struct Room *room)
         case 0:
         case 0x20:
         case 0x40:
-            item = obj_init_from_entry(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId, -1, -1);
+            item = block_init_from_map(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId, -1, -1);
             if ((type & 0x10) && item->u.block.hittable)
                 item->visible = 0;
             item->index = room->entryCount;

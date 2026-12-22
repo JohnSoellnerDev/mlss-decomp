@@ -3131,7 +3131,7 @@ void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     if (body->visible && !body->disabled && body->active)
     {
         /* method entry: s16 offset to add to the object, then the function */
-        if ((u8)OBJ_CALL(body, stepTowardGoal) == 0)
+        if ((u8)OBJ_CALL(body, stopAtTiles) == 0)
         {
             return;
         }

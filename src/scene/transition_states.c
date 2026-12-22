@@ -2959,7 +2959,7 @@ void obj_free_ddf40(struct TransStep *step, u32 flags)
     }
 }
 
-/* Empty callback: a slot in a handler table that does nothing (same as stub_nop_080514BE). */
+/* Empty callback: a slot in a handler table that does nothing (same as nop_method_1). */
 void stub_nop_0815a2a8(void)
 {
 }

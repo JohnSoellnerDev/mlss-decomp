@@ -12,12 +12,11 @@
 #include "system/interwork_glue.h"
 #include "struct/field_obj.h"
 
-/* Constructs an object of class gObjFlagsClass: the base object (obj_init, loading definition def unless it
- * is -1), then clears most of its flags (activeOffscreen is set) and depthLayer. Returns obj. */
-struct FieldObj *obj_init_flags(struct FieldObj *obj, u32 def, u32 index)
+/* Constructor of an object that a script places on the screen instead of the map. */
+struct FieldObj *overlay_obj_init(struct FieldObj *obj, u32 def, u32 index)
 {
     obj_init(obj, def, index);
-    obj->klass = &gObjFlagsClass;
+    obj->klass = &gOverlayObjClass;
     obj->solidToBros = 0;
     obj->stoppedByBros = 0;
     obj->touchable = 0;
@@ -33,9 +32,8 @@ struct FieldObj *obj_init_flags(struct FieldObj *obj, u32 def, u32 index)
     return obj;
 }
 
-/* Copies the object's position into its sprite (whole pixels from the 8.8 x and y, and the sprite's depth
- * from depthLayer) when visible is set. */
-void script_init_obj_sync_sprite_pos(struct FieldObj *obj)
+/* The object's position is one on the screen. */
+void overlay_obj_place_sprite(struct FieldObj *obj)
 {
     if (obj->visible)
     {
@@ -45,51 +43,43 @@ void script_init_obj_sync_sprite_pos(struct FieldObj *obj)
     }
 }
 
-/* Creates the object's sprite from the sprite ids, anim ids and codes (obj_create_sub), then clears the
- * sprite's two priority fields. */
-void script_init_obj_setup_sprite(struct FieldObj *obj, const u16 *spriteIds, const u16 *animIds, void *codes)
+/* Creates the object's sprite in front of everything. */
+void overlay_obj_build_sprite(struct FieldObj *obj, const u16 *spriteIds, const u16 *animIds, void *codes)
 {
     struct Sprite *sprite;
 
-    obj_create_sub(obj, spriteIds, animIds, codes);
+    obj_build_sprite(obj, spriteIds, animIds, codes);
     sprite = obj->sprite;
     sprite->priority.bits.prio1 = 0;
     sprite->priority.bits.prio0 = 0;
 }
 
-/* Empty callback: does nothing. Fills a function slot that needs a no-op. */
-void stub_nop_080514BE(void)
+void nop_method_1(void)
 {
 }
 
-/* Empty no-op: a callback slot that does nothing (same as stub_nop_080514BE). */
-void obj_script_slot_nop_1(void)
+void nop_method_2(void)
 {
 }
 
-/* Empty stub: nothing to do in this step. */
-void obj_script_slot_nop_2(void)
+void nop_method_3(void)
 {
 }
 
-/* Empty stub: nothing to do here. */
-void obj_script_slot_nop_3(void)
+void nop_method_4(void)
 {
 }
 
-/* Empty no-op: does nothing. */
-void obj_script_slot_nop_4(void)
+void nop_method_5(void)
 {
 }
 
-/* Does nothing: an empty placeholder, purpose not yet known. */
-void obj_script_slot_nop_5(void)
+void nop_method_6(void)
 {
 }
 
-/* Wander state: starts a move in a random free direction, for a random one of the two ways and at a random
- * one of the four speeds, and turns the object that way. */
-void obj_random_pick(struct Room *room, struct FieldObj *obj, EnemyFn *state)
+/* Goes off into a random free direction, for one of two times and at one of four speeds. */
+void wanderer_pick_way(struct Room *room, struct FieldObj *obj, EnemyFn *state)
 {
     u32 dist;
     s16 speed;
@@ -101,11 +91,12 @@ void obj_random_pick(struct Room *room, struct FieldObj *obj, EnemyFn *state)
     enemy_wander_straight(obj, dist, speed);
     obj->heading = speed_heading(&obj->speedX, &obj->speedY);
     obj->state = 3;
-    *state = obj_random_enter;
+    *state = wanderer_walk;
 }
 
-/* Walks one frame. At the end of the way it waits a random time and then picks the next one. */
-void obj_random_enter(struct Room *room, struct FieldObj *obj, EnemyFn *state)
+/* Walks. At the end of the way it waits for one of four times and picks the next one; near the bros it only
+ * walks on the spot. */
+void wanderer_walk(struct Room *room, struct FieldObj *obj, EnemyFn *state)
 {
     u8 moving;
 
@@ -120,25 +111,25 @@ void obj_random_enter(struct Room *room, struct FieldObj *obj, EnemyFn *state)
         obj->speedY = moving;
         obj->speedX = moving;
         *state = enemy_wait;
-        state[3] = obj_random_pick;
+        state[3] = wanderer_pick_way;
     }
 }
 
-/* Makes the object wander about. */
-void obj_bind_callbacks(struct Room *room, struct FieldObj *obj)
+/* A character that wanders about. */
+void wanderer_start(struct Room *room, struct FieldObj *obj)
 {
     enemy_load_wander_raw(obj);
-    obj->ai.state = obj_call_hook_1a0;
-    obj->ai.handler[0] = obj_random_pick;
+    obj->ai.state = wanderer_run;
+    obj->ai.handler[0] = wanderer_pick_way;
 }
 
-void obj_bind_callbacks_entry(struct Room *room, struct FieldObj *obj)
+void wanderer_start_2(struct Room *room, struct FieldObj *obj)
 {
-    obj_bind_callbacks(room, obj);
+    wanderer_start(room, obj);
 }
 
-/* Runs the object's handler. */
-void obj_call_hook_1a0(struct Room *room, struct FieldObj *obj)
+/* Runs the character's state. */
+void wanderer_run(struct Room *room, struct FieldObj *obj)
 {
     obj->ai.handler[0](room, obj, &obj->ai.handler[0]);
 }

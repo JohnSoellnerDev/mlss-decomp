@@ -125,9 +125,9 @@ extern u16 **gPartListsA[];
 extern u16 **gPartListsB[];
 extern const s16 gTileCodeOffsets[];
 extern s16 gDirVectors[];
-extern const u8 gNibbleDirTable[];
-extern const u8 gRomTileOfsA[];
-extern const u8 gRomTileOfsB[];
+extern const u8 gDpadHeadingTable[];
+extern const u8 gButtonIconTiles[];
+extern const u8 gButtonIconSizes[];
 /* [dirMode][allDirsDrawn][direction]: the frame within the group (bits 0-6) and whether it is drawn flipped
  * (bit 7). dirMode 0: the frames face one direction, 1: four, 2 and 3: eight. */
 extern const u8 gFrameAttrTable[];
@@ -168,8 +168,8 @@ extern const u8 gRoom149Layer1[];
 extern const u8 gPictureArchiveData[];
 extern u32 gMapTable[];
 extern const struct TaskDesc gDefaultTaskDesc;
-extern const u8 gEntryUpdateTaskClass[];
-extern const u8 gObjUpdateOamTaskClass[];
+extern const u8 gRoomTriggerTaskClass[];
+extern const u8 gRoomSpriteTaskClass[];
 extern const u8 gMapObjDescriptor[];
 extern const u8 gWindowChildClass[];
 extern const u8 gSubCallbacks[];

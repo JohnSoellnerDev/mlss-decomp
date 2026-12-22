@@ -32,13 +32,13 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        obj_shift_state_slots(obj->subA);
-        advance_anim_frame(obj, obj->subA, 0, 0);
+        bro_restore_action_set(obj->subA);
+        bro_update_button(obj, obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, obj->together, 0);
+        bro_restore_action_set(obj->subB);
+        bro_update_button(obj, obj->subB, obj->together, 0);
     }
 }
 
@@ -55,11 +55,11 @@ void bros_step_spin_jump(struct Room *obj)
     case BRO_SPIN_BLOCKED_DOWN:
     case BRO_SPIN_OFF_UP:
     case BRO_SPIN_OFF_DOWN:
-        motion_obj_step_motion(obj->subB);
+        obj_step_jump(obj->subB);
         obj_step_move(obj->subB, obj->entries);
         if (obj->fastMoves)
         {
-            motion_obj_step_motion(obj->subB);
+            obj_step_jump(obj->subB);
             obj_step_move(obj->subB, obj->entries);
         }
         break;
@@ -68,7 +68,7 @@ void bros_step_spin_jump(struct Room *obj)
         u8 dir;
 
         pad = (obj->keys->held & DPAD_ANY) >> 4;
-        dir = gNibbleDirTable[pad];
+        dir = gDpadHeadingTable[pad];
         if (dir == 0xFF)
             break;
         obj->subA->heading = dir;
@@ -80,13 +80,13 @@ void bros_step_spin_jump(struct Room *obj)
         break;
     case BRO_SPIN_FLY:
         obj->count251--;
-        follow_obj_move_step(obj, obj->keys);
-        child_forward_obj_step_motion(obj->subA, obj->entries);
+        front_bro_steer(obj, obj->keys);
+        bro_step_motion(obj->subA, obj->entries);
         if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
             obj->savedDir = obj->subA->heading >> 5;
         break;
     case BRO_SPIN_FALL:
-        motion_obj_step_motion(obj->subA);
+        obj_step_jump(obj->subA);
         break;
     case BRO_SPIN_TO_PEG:
         obj_step_move(obj->subA, obj->entries);
@@ -104,26 +104,26 @@ void bros_step_spin_jump(struct Room *obj)
         {
             obj->subA->speedX = obj->subA->moveSpeed * gTileCodeOffsets[obj->spinPad * 2] / 256;
             obj->subA->speedY = obj->subA->moveSpeed * gTileCodeOffsets[obj->spinPad * 2 + 1] / 256;
-            child_forward_obj_step_motion(obj->subA, obj->entries);
+            bro_step_motion(obj->subA, obj->entries);
         }
         break;
     case BRO_SPIN_TO_WHIRL:
         obj_step_move(obj->subA, obj->entries);
         break;
     case BRO_SPIN_WHIRL_GLIDE:
-        follow_obj_move_step(obj, obj->keys);
-        child_forward_obj_step_motion(obj->subA, obj->entries);
+        front_bro_steer(obj, obj->keys);
+        bro_step_motion(obj->subA, obj->entries);
         if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
             obj->savedDir = obj->subA->heading >> 5;
         break;
     }
 
-    bro_resolve_contacts(obj, obj->subA);
+    bro_resolve_room_contacts(obj, obj->subA);
     obj_check_move_end(obj->subA);
 
-    OBJ_CALL(obj->subA, stepTowardGoal);
+    OBJ_CALL(obj->subA, stopAtTiles);
     if (obj->subA->action != BRO_SPIN_LIFT)
-        update_linked_pos(obj->subA, obj->entries, 0, 0);
+        bro_settle_on_floor(obj->subA, obj->entries, 0, 0);
 
     if ((obj->subB->action >= BRO_SPIN_READY && obj->subB->action <= BRO_SPIN_FALL) ||
         (obj->subB->action >= BRO_SPIN_TO_PEG && obj->subB->action <= BRO_SPIN_FROM_PEG) ||
@@ -157,11 +157,11 @@ void bros_step_spin_jump(struct Room *obj)
     }
     else
     {
-        bro_resolve_contacts(obj, obj->subB);
+        bro_resolve_room_contacts(obj, obj->subB);
         obj_check_move_end(obj->subB);
 
-        OBJ_CALL(obj->subB, stepTowardGoal);
-        update_linked_pos(obj->subB, obj->entries, 0, 0);
+        OBJ_CALL(obj->subB, stopAtTiles);
+        bro_settle_on_floor(obj->subB, obj->entries, 0, 0);
     }
 
     switch (obj->subB->action)
@@ -198,9 +198,9 @@ void bros_step_spin_jump(struct Room *obj)
         obj->subB->action = obj->subA->action = BRO_SPIN_READY;
         break;
     case BRO_SPIN_READY:
-        if (obj->fastMoves || obj_test_mode(obj, 0))
+        if (obj->fastMoves || room_test_keys(obj, 0))
         {
-            motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
+            obj_jump_to_height(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
             obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
                                     obj->underwater ? 0xE : 8);
             obj->subB->shadowKind = 1;
@@ -211,7 +211,7 @@ void bros_step_spin_jump(struct Room *obj)
             obj->subB->action = obj->subA->action = BRO_SPIN_OFF_UP;
             play_sound(0x2B, -1);
         }
-        else if (obj_test_mode(obj, 1))
+        else if (room_test_keys(obj, 1))
         {
             obj->spinTimer = 2 << obj->underwater;
             obj->spinZ = obj->subA->posZ + obj->subA->zOffset + 0xC00;
@@ -271,7 +271,7 @@ void bros_step_spin_jump(struct Room *obj)
         obj->subB->dir = obj->subA->dir = obj->savedDir;
 
         obj->subB->heading = obj->subA->heading = obj->savedDir << 5;
-        update_facing_bits(obj->subA);
+        bro_update_slowdown(obj->subA);
         x = obj->subB->posX / 0x100 + gDirVectors[(dir = obj->subB->dir, dir ^= 4) * 2] / 16;
         vy = gDirVectors[dir * 2 + 1];
         baseY = obj->subB->posY / 0x100;
@@ -279,7 +279,7 @@ void bros_step_spin_jump(struct Room *obj)
             y = baseY + vy / 32;
         else
             y = baseY + vy / 16;
-        motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
+        obj_jump_to_height(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
         obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, x, y, 0, obj->underwater ? 0xE : 8);
         obj->subB->shadowKind = 1;
         obj->subB->u.bro.canTurn = obj->subA->u.bro.canTurn = 1;
@@ -339,7 +339,7 @@ void bros_step_spin_jump(struct Room *obj)
         obj->subB->heading = obj->subB->dir << 5;
         obj->inAction = 0;
         if (turn)
-            pair_turn_and_sample(obj, 0);
+            bros_line_up(obj, 0);
         break;
     }
     case BRO_SPIN_TO_PEG:
@@ -375,7 +375,7 @@ void bros_step_spin_jump(struct Room *obj)
             obj->entries[obj->spinEntry]->updateLevels = 1;
             obj->subB->autoPriority = 1;
             obj->subA->autoPriority = 1;
-            obj_init_motion(obj->subA, 0x11A, 10, -1);
+            obj_jump_at_speed(obj->subA, 0x11A, 10, -1);
             obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
             break;
         }
@@ -400,7 +400,7 @@ void bros_step_spin_jump(struct Room *obj)
 /* Mario hits Luigi into the ground with the hammer. */
 void bros_start_bury(struct Room *obj)
 {
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     pair_shift_advance(obj, 1);
     obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_UNDERGROUND;
     obj->subB->action = obj->subA->action = BRO_BURY_SWING;
@@ -421,7 +421,7 @@ void bros_start_bury(struct Room *obj)
     /* B starts its move */
     obj->subB->state = 4;
     bro_set_sprite(obj->subB, 0x1025);
-    motion_obj_set_move_target(obj->subB, 0x10, 0xEE >> obj->underwater, obj->move100);
+    obj_jump_to_height(obj->subB, 0x10, 0xEE >> obj->underwater, obj->move100);
     obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->subA->u.bro.slot->savedPos[0] = obj->subA->u.bro.slot->listPos[0];
     obj->subA->u.bro.slot->listPos[0] = 0;

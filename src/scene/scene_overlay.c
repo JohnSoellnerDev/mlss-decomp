@@ -545,9 +545,9 @@ void overlay_update(struct GameOver *obj)
             }
             if (!owner->together && owner->unk208_7)
             {
-                follow_anchor(owner, 1);
+                bros_join(owner, 1);
             }
-            pair_set_mode(owner, PAIR_MOVE_NONE, 0);
+            bros_set_pair_move(owner, PAIR_MOVE_NONE, 0);
             draw_entity_sprite(owner);
             owner->unkF8_2 = 1;
             gSys.tickOn = 1;

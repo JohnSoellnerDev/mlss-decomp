@@ -81,15 +81,15 @@
 03000D78 gSpawnedEffect ram
 03000D7C gSpawnedSceneObj ram
 03000D80 gFrameHandlerSlots ram
-03000D88 gPointModelGfx ram
-03000D8C gPointModelVerts ram
-03000D90 gPointModelFaceOrder ram
-03000D94 gPointModelFaceDepth ram
-03000D98 gPointModelAngleX ram
-03000D99 gPointModelAngleY ram
-03000D9A gPointModelAngleZ ram
-03000D9C gPointModelScale ram
-03000D9E gPointModelVblankSnap ram
+03000D88 gBattleStarGfx ram
+03000D8C gBattleStarVerts ram
+03000D90 gBattleStarFaceOrder ram
+03000D94 gBattleStarFaceDepth ram
+03000D98 gBattleStarAngleX ram
+03000D99 gBattleStarAngleY ram
+03000D9A gBattleStarAngleZ ram
+03000D9C gBattleStarScale ram
+03000D9E gBattleStarVblankSnap ram
 03000DA0 gMapScrollBuf ram
 03000DC0 gTileUnpackJob ram
 03000DD0 gAreaLayerCfg ram
@@ -482,7 +482,7 @@
 08025650 obj_update_entities thumb
 08025AE0 process_obj_entries thumb
 08025C18 obj_collision_mask thumb
-08025D38 obj_test_mode thumb
+08025D38 room_test_keys thumb
 08025EA8 obj_sequence_step thumb
 08025F3C obj_fill_sprite_entry thumb
 080261D4 obj_find_hit_entry thumb
@@ -510,7 +510,7 @@
 0802825C update_entity_render thumb
 080284C4 camera_track_entity thumb
 080286C0 camera_update thumb
-080289D0 apply_anim_state thumb
+080289D0 room_start_obj_script thumb
 08028B10 sprites_obj_set_move_target thumb
 08028C54 sprites_obj_step_move thumb
 08028D80 apply_key_filter thumb
@@ -552,50 +552,50 @@
 080297EC reset_obj_fc thumb
 08029818 clear_208_bit1_set_351_bit6 thumb
 08029844 set_208_bit1_copy_100 thumb
-0802988C reset_slot_50 thumb
+0802988C play_buzzer thumb
 0802989C set_0d80_slot thumb
 080298C4 reset_0d80_table thumb
 08029924 call_0d80_handlers thumb
 08029948 init_obj_slots thumb
-08029A20 pair_set_mode thumb
-0802A4FC sync_mode_353 thumb
-0802A61C update_sub_objects thumb
-0802A754 pair_frame_update thumb
-0802B668 update_sub_frame thumb
-0802B818 obj_update_contacts thumb
-0802BD40 obj_follow_step thumb
-0802BFC4 set_dir_and_offsets thumb
-0802C07C follow_obj_move_step thumb
-0802C21C anchor_frame_update thumb
-0802C3A4 step_offset_244 thumb
-0802C43C obj_anim_tick_queue_tiles thumb
-0802C4E8 update_pair_facing thumb
-0802C59C obj_state_tick thumb
-0802C788 update_sub_state thumb
-0802D308 reset_sub_object thumb
-0802D480 obj_step_if_ready thumb
-0802D558 entity_update_obj_update_stage thumb
-0802D940 setup_obj_rates thumb
-0802DA24 dispatch_sub_state thumb
-0802DC20 overlaps_entry_lists thumb
-0802DDC8 advance_anim_frame thumb
-0802DF94 pair_turn_and_sample thumb
-0802E308 queue_sub_motion thumb
-0802E4DC follow_anchor thumb
-0802E69C anchor_tile_matches thumb
-0802E768 set_sub_pair_mode thumb
-0802E868 swap_sub_pair thumb
-0802EA84 select_sub_pair thumb
-0802EC78 start_sub_pair_step thumb
-0802EDD8 try_engage_pair thumb
-0802EF2C pair_ring_pair_step thumb
-0802F4AC update_sub_pair thumb
-0802F700 update_sub_bounds thumb
-0802F848 apply_test_level thumb
+08029A20 bros_set_pair_move thumb
+0802A4FC back_bro_update_slowdown thumb
+0802A61C bros_update_exhausted thumb
+0802A754 bros_step_walking thumb
+0802B668 bro_step_collisions thumb
+0802B818 bro_update_contacts thumb
+0802BD40 bros_limit_distance thumb
+0802BFC4 front_bro_set_heading thumb
+0802C07C front_bro_steer thumb
+0802C21C back_bro_follow_trail thumb
+0802C3A4 room_slide_buttons thumb
+0802C43C bro_select_button thumb
+0802C4E8 bros_stop thumb
+0802C59C bro_press_button thumb
+0802C788 bro_step_action thumb
+0802D308 bro_end_barrel thumb
+0802D480 front_bro_check_button thumb
+0802D558 back_bro_check_button thumb
+0802D940 bros_approach thumb
+0802DA24 bros_start_tool_technique thumb
+0802DC20 bro_is_stuck thumb
+0802DDC8 bro_update_button thumb
+0802DF94 bros_line_up thumb
+0802E308 bros_extend_trail thumb
+0802E4DC bros_join thumb
+0802E69C front_bro_at_passage thumb
+0802E768 bros_part thumb
+0802E868 bros_change_places thumb
+0802EA84 bros_switch_leader thumb
+0802EC78 room_switch_bro thumb
+0802EDD8 bro_check_exit thumb
+0802EF2C bros_enter_room thumb
+0802F4AC bros_step_entering thumb
+0802F700 bros_check_on_map thumb
+0802F848 room_set_hammer_color thumb
 0802F94C bros_update thumb
 0802FAF8 bros_end_pair_move thumb
 0802FD84 bros_check_buttons thumb
-080303D8 bro_resolve_contacts thumb
+080303D8 bro_resolve_room_contacts thumb
 08030498 bros_start_high_jump thumb
 080306B4 bros_step_high_jump thumb
 08031248 bros_start_spray thumb
@@ -656,7 +656,7 @@
 0803C79C bro_load_button_icon thumb
 0803C7EC room_mark_link thumb
 0803C848 bro_check_dig_out thumb
-0803C8AC bros_set_pair_move thumb
+0803C8AC bros_set_pair_move_unstuck thumb
 0803C8B8 room_start_battle_transition thumb
 0803CB70 room_step_battle_transition thumb
 0803CF78 bros_step_battle_start thumb
@@ -669,40 +669,40 @@
 0803DE40 bros_break_barrel_for_battle thumb
 0803DF14 bro_spit_out_for_battle thumb
 0803DFB0 bro_drop_technique thumb
-0803E084 update_obj_gfx_state thumb
-0803EA04 obj_flag_291_bit0 thumb
-0803EA14 obj_update_entry thumb
-0803F510 obj_update_oam thumb
-0803F940 build_sprite_oam thumb
-0803FBB8 tile_query thumb
-0803FDD0 decode_coord_mode thumb
-0803FE80 entry_update_task_remove thumb
-0803FE94 entry_update_task_insert thumb
-0803FEB0 obj_update_oam_task_insert thumb
+0803E084 room_step_battle_star thumb
+0803EA04 room_in_transition thumb
+0803EA14 room_run_triggers thumb
+0803F510 room_draw_sprites thumb
+0803F940 room_draw_button thumb
+0803FBB8 map_tile_heights thumb
+0803FDD0 sprite_dir_anim thumb
+0803FE80 room_trigger_task_destroy thumb
+0803FE94 room_trigger_task_init thumb
+0803FEB0 room_sprite_task_init thumb
 0803FECC obj_init thumb
-08040034 obj_refresh_dirty thumb
-080400C4 motion_obj_set_move_target thumb
-08040204 obj_init_motion thumb
-080402D8 motion_obj_step_motion thumb
-08040360 obj_update_state thumb
-080403D8 obj_create_sub thumb
-080407A4 obj_update_special_flag thumb
-08040818 obj_refresh_anim_state thumb
-08040A08 obj_copy_sub_fields thumb
-08040AF4 obj_refresh_motion_state thumb
-08040C64 obj_sync_sub_state thumb
-08040D08 obj_update_screen_pos thumb
-08040FB4 obj_update_cell_levels thumb
-0804137C obj_emit_entry thumb
-080415B4 obj_load_part_shape thumb
-08041750 obj_set_part_sizes thumb
-080418FC obj_try_ride_platform thumb
+08040034 obj_store_previous thumb
+080400C4 obj_jump_to_height thumb
+08040204 obj_jump_at_speed thumb
+080402D8 obj_step_jump thumb
+08040360 obj_update_action thumb
+080403D8 obj_build_sprite thumb
+080407A4 obj_load_sprite thumb
+08040818 obj_restart_anim thumb
+08040A08 obj_save_sprite thumb
+08040AF4 obj_refresh_motion thumb
+08040C64 obj_sync_facing thumb
+08040D08 obj_place_sprite thumb
+08040FB4 obj_update_priority thumb
+0804137C obj_emit_shadow thumb
+080415B4 obj_load_boxes thumb
+08041750 obj_set_box_size thumb
+080418FC obj_ride_platform thumb
 08041A40 obj_resolve_contacts thumb
-08042010 obj_step_toward_goal thumb
+08042010 obj_stop_at_tiles thumb
 08044644 obj_settle_on_tiles thumb
-080457FC obj_probe_tile_heights thumb
-080458C4 obj_probe_ledge thumb
-080459D4 obj_step_sequence thumb
+080457FC obj_tile_heights thumb
+080458C4 bro_in_low_passage thumb
+080459D4 obj_step_blink thumb
 08045AA8 obj_start_straight_move thumb
 08045F18 obj_start_swing_move thumb
 080461C8 obj_step_move thumb
@@ -782,89 +782,89 @@
 080499CC bro_attach_hit_star thumb
 08049AC8 bro_show_battle_hit thumb
 08049BEC bro_set_action_set thumb
-08049C4C sync_levels_with_list thumb
-0804A008 find_table_entry thumb
-0804A138 find_zone_offset thumb
-0804A4DC obj_reset_anim_code thumb
-0804A5E8 obj_resolve_entry_contacts thumb
-0804B03C obj_push_out thumb
-0804B270 objects_overlap thumb
-0804B374 obj_step_tile_collide thumb
-0804D100 obj_on_tile_18 thumb
-0804D1A0 obj_tile_corners_check thumb
-0804D2E0 snap_to_tile_edge thumb
-0804D748 find_obj_contact thumb
-0804DBE4 probe_obj_cells thumb
-0804DE08 obj_scan_contacts thumb
-0804DFFC attached_sprite_obj_setup_sprite thumb
-0804E0EC obj_init_from_table thumb
-0804E350 obj_advance_step thumb
-0804E464 update_footprint_level thumb
-0804E5D8 find_entry_containing thumb
-0804E6F4 resolve_obj_overlap thumb
-0804EA7C obj_snap_to_tile_walls thumb
-0804F918 sweep_obj_motion thumb
+08049C4C obj_sort_among thumb
+0804A008 bro_find_zone thumb
+0804A138 bro_find_exit thumb
+0804A4DC bro_clear_contacts thumb
+0804A5E8 bro_resolve_contacts thumb
+0804B03C bro_touches_obj thumb
+0804B270 bro_overlaps_obj thumb
+0804B374 bro_settle_on_tiles thumb
+0804D100 bro_in_mini_passage thumb
+0804D1A0 bro_hits_tile thumb
+0804D2E0 bro_slip_around_corner thumb
+0804D748 bro_tool_hits_obj thumb
+0804DBE4 bro_tool_hits_tile thumb
+0804DE08 bro_scan_objs_above thumb
+0804DFFC shot_create_sprite thumb
+0804E0EC shot_start thumb
+0804E350 shot_step thumb
+0804E464 shot_update_priority thumb
+0804E5D8 shot_find_zone thumb
+0804E6F4 shot_resolve_contacts thumb
+0804EA7C shot_stop_at_tiles thumb
+0804F918 shot_settle_on_tiles thumb
 0804FA44 cell_offsets thumb
-0804FAA8 write_oam_entry thumb
-0804FB0C obj_release_oam thumb
-0804FB28 save_prev_position thumb
-0804FB3C set_low3_bits thumb
-0804FB50 obj_link_index thumb
-0804FB78 update_linked_pos thumb
-0804FBF0 update_if_active thumb
-0804FC44 update_facing_bits thumb
-0804FCA4 obj_shift_state_slots thumb
-0804FCE8 obj_start_state thumb
-0804FD50 obj_start_state_4 thumb
-0804FD94 obj_set_state_flags thumb
-0804FE08 obj_set_state_flags_alt thumb
-0804FE7C child_forward_obj_step_motion thumb
-0804FEDC obj_init_with_child thumb
-0804FFE0 obj_reset_movement thumb
-0805008C obj_update_mode thumb
-08050200 obj_refresh_child_sprite thumb
-080502DC obj_set_mode_4 thumb
-080503E0 obj_update_flags_from_child thumb
-080504D0 obj_attach_child thumb
-0805052C forward_child_70 thumb
-08050568 forward_child_68 thumb
-08050598 forward_child_60 thumb
-080505D8 forward_child_58 thumb
-08050608 forward_child_50 thumb
-08050640 forward_child_88 thumb
-08050670 forward_child_48 thumb
-080506A0 forward_child_40 thumb
-080506E4 forward_child_flag_20 thumb
-08050724 forward_child_28 thumb
-08050754 forward_child_30 thumb
-08050788 forward_child_18 thumb
-080507B8 forward_child_10 thumb
-080507F4 obj_update_child thumb
-08050864 obj_teardown thumb
-080508BC obj_init_state thumb
-08050954 obj_init_from_entry thumb
-08050BD4 obj_replace_sprite thumb
-08050DC4 obj_apply_pending_sprite thumb
-08050EC0 obj_apply_anim_code thumb
-08050FE4 obj_activate_sprite thumb
-08051150 obj_commit_sprite thumb
-0805121C obj_step_anim thumb
-08051344 obj_clear_mask_if_timer thumb
-0805137C script_init_obj_refresh_sprite thumb
-080513B0 obj_init_flags thumb
-08051448 script_init_obj_sync_sprite_pos thumb
-08051498 script_init_obj_setup_sprite thumb
-080514C0 stub_nop_080514BE thumb
-080514C4 obj_script_slot_nop_1 thumb
-080514C8 obj_script_slot_nop_2 thumb
-080514CC obj_script_slot_nop_3 thumb
-080514D0 obj_script_slot_nop_4 thumb
-080514D4 obj_script_slot_nop_5 thumb
-080514D8 obj_random_pick thumb
-08051570 obj_random_enter thumb
-080515F0 obj_bind_callbacks thumb
-0805161C obj_bind_callbacks_entry thumb
-08051628 obj_call_hook_1a0 thumb
+0804FAA8 shot_place_sprite thumb
+0804FB0C shot_end thumb
+0804FB28 shot_store_previous thumb
+0804FB3C shot_init thumb
+0804FB50 obj_link_on_floor thumb
+0804FB78 bro_settle_on_floor thumb
+0804FBF0 bro_stop_at_tiles thumb
+0804FC44 bro_update_slowdown thumb
+0804FCA4 bro_restore_action_set thumb
+0804FCE8 bro_end_hammer thumb
+0804FD50 bro_start_exhausted thumb
+0804FD94 bro_set_table_sprite thumb
+0804FE08 bro_override_table_sprite thumb
+0804FE7C bro_step_motion thumb
+0804FEDC enemy_init thumb
+0804FFE0 enemy_start_toss thumb
+0805008C enemy_step_toss thumb
+08050200 enemy_start_defeat thumb
+080502DC enemy_start_recovery thumb
+080503E0 enemy_end_blink thumb
+080504D0 enemy_body_init thumb
+0805052C enemy_update_depth thumb
+08050568 enemy_stop_at_tiles thumb
+08050598 enemy_resolve_contacts thumb
+080505D8 enemy_clear_contacts thumb
+08050608 enemy_emit_shadow thumb
+08050640 enemy_step_blink thumb
+08050670 enemy_update_priority thumb
+080506A0 enemy_place_sprite thumb
+080506E4 enemy_show_sprite thumb
+08050724 enemy_store_previous thumb
+08050754 enemy_refresh_motion thumb
+08050788 enemy_save_sprite thumb
+080507B8 enemy_create_sprites thumb
+080507F4 enemy_revive thumb
+08050864 enemy_destroy thumb
+080508BC block_init thumb
+08050954 block_init_from_map thumb
+08050BD4 block_create_sprites thumb
+08050DC4 block_save_sprite thumb
+08050EC0 block_roll_drop thumb
+08050FE4 block_refill thumb
+08051150 block_use_up thumb
+0805121C block_step_anim thumb
+08051344 block_start_bump thumb
+0805137C block_show_sprite thumb
+080513B0 overlay_obj_init thumb
+08051448 overlay_obj_place_sprite thumb
+08051498 overlay_obj_build_sprite thumb
+080514C0 nop_method_1 thumb
+080514C4 nop_method_2 thumb
+080514C8 nop_method_3 thumb
+080514CC nop_method_4 thumb
+080514D0 nop_method_5 thumb
+080514D4 nop_method_6 thumb
+080514D8 wanderer_pick_way thumb
+08051570 wanderer_walk thumb
+080515F0 wanderer_start thumb
+0805161C wanderer_start_2 thumb
+08051628 wanderer_run thumb
 0805163C window_create thumb
 08051754 window_state_step thumb
 08051A14 scene_update_sprites thumb
@@ -7657,10 +7657,10 @@
 081DE3C0 _free_r thumb
 081DE580 _malloc_trim_r thumb
 081DE640 strlen thumb
-081DE684 big_class_reset_free thumb
-081DE6A8 obj_attached_child_destroy thumb
-081DE6CC obj_state_destroy thumb
-081DE6F0 obj_flags_destroy thumb
+081DE684 bro_destroy thumb
+081DE6A8 enemy_body_destroy thumb
+081DE6CC block_destroy thumb
+081DE6F0 overlay_obj_destroy thumb
 081DE714 noop_methods_e400 thumb
 081DE718 noop_methods_e400_slot14 thumb
 081DE71C class_e400_destroy thumb
@@ -11202,7 +11202,7 @@
 083A0E22 gLookup14b8Ids data size=16
 083A0E38 gSlotValueByMode data size=18
 083A0E50 gSpriteKeyTable data size=10
-083A0E60 gRomFacingTable data size=10
+083A0E60 gAngleDirTable data size=10
 083A0E70 gHopCurveHeights data size=18
 083A0E88 gPairZoomStepTable data size=12
 083A0E9A gSprite06Offsets data size=13
@@ -11211,19 +11211,19 @@
 083A0F70 gRampTableGroupZero data size=62
 083A0FD2 gUnk_083A0FD2 data size=16E
 083A1140 gSlotInitPtrPairs data size=10
-083A1150 gNibbleDirTable data size=10
+083A1150 gDpadHeadingTable data size=10
 083A1160 gUnk_083A1160 data size=10
 083A1170 gFrameMaskTable data size=1C
-083A118C gDirMask data size=8
-083A1194 gRomTileOfsA data size=E
-083A11A2 gRomTileOfsB data size=E
-083A11B0 gEntryValueRemap data size=4
-083A11B4 gSeqTable data size=10
-083A11C4 gRomTestTable data size=8
-083A11CC gRomSlotTable data size=70
-083A123C gRomSlotValue data size=38
-083A1274 gRomAmountTable data size=8
-083A127C gRomLevelTable data size=C
+083A118C gDirSideMasks data size=8
+083A1194 gButtonIconTiles data size=E
+083A11A2 gButtonIconSizes data size=E
+083A11B0 gButtonScriptValues data size=4
+083A11B4 gHandChargeSteps data size=10
+083A11C4 gButtonSwitchFlags data size=8
+083A11CC gButtonActionFlags data size=70
+083A123C gButtonActionSounds data size=38
+083A1274 gEnterRoomSpeeds data size=8
+083A127C gHammerColors data size=C
 083A1288 gProbeOffsets083a1288 data size=10
 083A1298 gSpriteAnimTable2e3a data size=20
 083A12B8 gStepTable2e3a data size=24
@@ -11250,8 +11250,8 @@
 083A1538 gPairUnitStepTable data size=C
 083A1544 gPairUnitSpriteTable data size=3C
 083A1580 gUnitStatusIdTable data size=A
-083A158A gPointModelVertices data size=78
-083A1602 gFaceTable data size=82
+083A158A gBattleStarVertices data size=78
+083A1602 gBattleStarFaces data size=82
 083A1684 gGradientPaletteTable data size=20
 083A16A4 gSlotValueTable data size=24
 083A16C8 gShadowShapeTiles data size=160
@@ -16871,14 +16871,14 @@
 08CDD768 gAnimDescA data size=10
 08CDD778 gTimerDesc data size=10
 08CDD788 gSceneObjClass data size=10
-08CDD798 gEntryUpdateTaskClass data size=10
-08CDD7A8 gObjUpdateOamTaskClass data size=10
+08CDD798 gRoomTriggerTaskClass data size=10
+08CDD7A8 gRoomSpriteTaskClass data size=10
 08CDD7B8 gObjBaseClass data size=A0
-08CDD858 gObjDefaultClass data size=A0
-08CDD8F8 gObjForwardChildClass data size=A0
-08CDD998 gObjAttachedChildClass data size=A0
-08CDDA38 gObjStateClass data size=A0
-08CDDAD8 gObjFlagsClass data size=A0
+08CDD858 gBroClass data size=A0
+08CDD8F8 gEnemyClass data size=A0
+08CDD998 gEnemyBodyClass data size=A0
+08CDDA38 gBlockClass data size=A0
+08CDDAD8 gOverlayObjClass data size=A0
 08CDDB78 gWindowStateClass data size=10
 08CDDB88 gWindowSubBlockClass data size=10
 08CDDB98 gTextboxTaskClass data size=10

@@ -237,7 +237,7 @@ void destroy_obj_children(struct Room *obj)
 }
 
 /* Updates the item children of a scene object: when itemFlag is set, each of the itemCount objects
- * stored from entities[2] on gets obj_update_child. */
+ * stored from entities[2] on gets enemy_revive. */
 void process_obj_item_list(struct Room *obj)
 {
     struct FieldObj **child;
@@ -247,7 +247,7 @@ void process_obj_item_list(struct Room *obj)
     {
         child = &obj->entries[2];
         for (i = 0; i < obj->enemyCount; i++)
-            obj_update_child(*child++);
+            enemy_revive(*child++);
     }
 }
 
@@ -400,8 +400,8 @@ void set_208_bit1_copy_100(struct Room *obj)
     obj->subA->u.bro.busy = 0;
 }
 
-/* Plays sound 0x50 (play_sound with -1 queues it). */
-void reset_slot_50(struct Room *obj)
+/* The sound for a button that does nothing now. */
+void play_buzzer(struct Room *obj)
 {
     play_sound(0x50, -1);
 }

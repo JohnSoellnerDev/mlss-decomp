@@ -43,7 +43,7 @@ void bro_step_regrow(struct Room *owner, struct FieldObj *unit)
 /* The buried bro jumps out of the ground. */
 void bro_dig_out_for_battle(struct Room *obj, struct FieldObj *brother)
 {
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     brother->u.bro.underground = 0;
     brother->passesHardFloor = 1;
     brother->passesLedges = 1;
@@ -72,7 +72,7 @@ void bro_regrow_for_battle(struct Room *obj, struct FieldObj *unit)
             break;
         }
     }
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
 
     unit->state = 0;
     unit->action = BRO_MINI_BATTLE;
@@ -91,7 +91,7 @@ void bro_regrow_for_battle(struct Room *obj, struct FieldObj *unit)
 /* The bro jumps out of his barrel, which breaks. */
 void bro_break_barrel_for_battle(struct Room *obj, struct FieldObj *unit)
 {
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     unit->action = BRO_BARREL_BREAK;
     unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
@@ -102,7 +102,7 @@ void bro_break_barrel_for_battle(struct Room *obj, struct FieldObj *unit)
         unit->u.bro.partner->spriteOfsY = 0;
     }
     bro_set_sprite(unit, 0x1002);
-    motion_obj_set_move_target(unit, 0x18, 0x75, obj->move100);
+    obj_jump_to_height(unit, 0x18, 0x75, obj->move100);
     OBJ_CALL(unit, syncFacing, 1);
     unit->spriteOfsY = 0;
     bro_attach_barrel_debris(unit);
@@ -113,12 +113,12 @@ void bro_break_barrel_for_battle(struct Room *obj, struct FieldObj *unit)
 /* The same while the other stands on it. */
 void bros_break_barrel_for_battle(struct Room *obj)
 {
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     obj->subB->action = obj->subA->action = BRO_BARREL_BATTLE;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->spriteOfsY = obj->subA->spriteOfsY = 0;
     bro_set_sprite(obj->subA, 0x1002);
-    motion_obj_set_move_target(obj->subA, 0x18, 0x75, obj->move100);
+    obj_jump_to_height(obj->subA, 0x18, 0x75, obj->move100);
     OBJ_CALL(obj->subA, syncFacing, 1);
     obj->frontBro = 0;
     bro_attach_barrel_debris(obj->subA);
@@ -129,14 +129,14 @@ void bros_break_barrel_for_battle(struct Room *obj)
 /* Mario spits the water out. */
 void bro_spit_out_for_battle(struct Room *obj, struct FieldObj *unit)
 {
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     unit->action = BRO_SPIT_ALL;
     unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
     unit->state = 4;
     bro_set_sprite(unit, 0x1030);
     unit->animSpeed = unit->sprite->animSpeed = obj->animSpeed;
-    obj_init_from_table(obj->shots[0], 4, obj->subA, 0);
+    shot_start(obj->shots[0], 4, obj->subA, 0);
     unit->u.bro.counter = 0x46;
     play_sound(0x56, -1); /* plays sound 0x56 */
 }
@@ -152,7 +152,7 @@ void bro_drop_technique(struct Room *obj, struct FieldObj *unit)
     if (unit->u.bro.joined)
         unit->u.bro.partner->action = BRO_BLINK;
     for (i = 0; i < 8; i++)
-        obj_release_oam(obj->shots[i]);
+        shot_end(obj->shots[i]);
     if (unit->index == 0)
         id = 0x1001;
     else
@@ -162,6 +162,6 @@ void bro_drop_technique(struct Room *obj, struct FieldObj *unit)
     sprite->scaleY = 0x100; /* scale 1.0 */
     sprite->scaleX = 0x100;
     unit->spriteOfsY = 0;
-    OBJ_CALL(unit, setMotionMode, 1);
+    OBJ_CALL(unit, startBlink, 1);
     play_sound(0x49, -1); /* plays sound 0x49 */
 }

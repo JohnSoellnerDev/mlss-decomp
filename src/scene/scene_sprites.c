@@ -302,5 +302,5 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
         OBJ_CALL(obj->entries[i], createSprite, obj->idTable, obj->resList, obj->fader);
     }
     for (i = 0; i < 8; i++)
-        attached_sprite_obj_setup_sprite(obj->shots[i]);
+        shot_create_sprite(obj->shots[i]);
 }

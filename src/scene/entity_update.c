@@ -102,7 +102,7 @@ void obj_update_entities(struct Room *obj)
                 struct FieldObj *e = *slot;
                 OBJ_CALL(e, resolveContacts, &obj->entries[sel], count, 0);
             }
-            obj_update_flags_from_child(*slot);
+            enemy_end_blink(*slot);
             remaining--;
             slot++;
         }
@@ -175,13 +175,13 @@ void process_obj_entries(struct Room *obj)
             {
                 /* virtual call: the method gets the entity adjusted by viewOff */
                 struct FieldObj *ent = *slot;
-                OBJ_CALL(ent, stepTowardGoal);
+                OBJ_CALL(ent, stopAtTiles);
             }
             {
                 struct FieldObj *ent = *slot;
-                OBJ_CALL(ent, updateLinkPos, obj->entries, 0);
+                OBJ_CALL(ent, updateDepth, obj->entries, 0);
             }
-            obj_update_state(*slot);
+            obj_update_action(*slot);
             remaining--;
             slot++;
         }
@@ -253,12 +253,8 @@ u32 obj_collision_mask(struct Room *room, u32 idx)
     return mask;
 }
 
-/* Whether a key combination is there (sense level 2 and up):
- * 0, 1: the button of the first, second bro pressed, with neither L nor R held;
- * 2, 3: their switch button pressed, while the other bro's isn't held;
- * 4: Start pressed; 5: only Select pressed, without L or R held;
- * 6: L held and R pressed, or R held and L pressed; 7: L and R both held. */
-u8 obj_test_mode(struct Room *room, u32 mode)
+/* Whether the player asks for something (enum RoomKeys). */
+u8 room_test_keys(struct Room *room, u32 mode)
 {
     if (room->phase <= ROOM_ENTER)
         return 0;

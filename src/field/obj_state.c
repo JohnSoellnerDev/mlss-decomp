@@ -152,7 +152,7 @@ void obj_undo_override_0(struct FieldObj *obj)
     if (obj->idOverridden && obj->nextSpriteKind != obj->spriteKind)
     {
         obj->spriteKind = obj->nextSpriteKind;
-        obj_update_special_flag(obj);
+        obj_load_sprite(obj);
     }
     idOverridden = obj->idOverridden;
     if (obj->hasAnim0)
@@ -163,7 +163,7 @@ void obj_undo_override_0(struct FieldObj *obj)
         flip = obj->flipAnim0;
     else
         flip = -1;
-    obj_refresh_anim_state(obj, idOverridden, anim, flip);
+    obj_restart_anim(obj, idOverridden, anim, flip);
     obj->idOverridden = 0;
     obj->hasAnim0 = 0;
     OBJ_CALL(obj, syncFacing, 1);
@@ -187,7 +187,7 @@ void obj_undo_override_1(struct FieldObj *obj)
     if (obj->prevIdOverridden && obj->prevSpriteKind != obj->spriteKind)
     {
         obj->spriteKind = obj->prevSpriteKind;
-        obj_update_special_flag(obj);
+        obj_load_sprite(obj);
     }
     idOverridden = obj->prevIdOverridden != 0;
     if (obj->hasAnim1)
@@ -198,7 +198,7 @@ void obj_undo_override_1(struct FieldObj *obj)
         flip = obj->flipAnim1;
     else
         flip = -1;
-    obj_refresh_anim_state(obj, idOverridden, anim, flip);
+    obj_restart_anim(obj, idOverridden, anim, flip);
     obj->prevIdOverridden = 0;
     obj->hasAnim1 = 0;
 }

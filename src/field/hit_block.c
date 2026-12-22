@@ -29,13 +29,11 @@ static inline void block_reset_hits(struct FieldObj *obj)
     obj->u.block.hitTimer = -1;
 }
 
-/* Constructs an object of class gObjStateClass: the base object (obj_init, loading definition def unless it
- * is -1), then clears its state flags, sets blockId to 1 and leaves it without a hit block (body -1) or
- * pending sprite. Returns obj. */
-struct FieldObj *obj_init_state(struct FieldObj *obj, u32 def, u32 index)
+/* Constructor of a block that a script puts into the room. */
+struct FieldObj *block_init(struct FieldObj *obj, u32 def, u32 index)
 {
     obj_init(obj, def, index);
-    obj->klass = &gObjStateClass;
+    obj->klass = &gBlockClass;
     obj->u.block.hittable = 1;
     obj->u.block.look = 0;
     obj->u.block.unk33C_1 = 0;
@@ -48,10 +46,8 @@ struct FieldObj *obj_init_state(struct FieldObj *obj, u32 def, u32 index)
     return obj;
 }
 
-/* Sets up a hit block from its 6-byte map entry: places it at the entry's tile position, sets its
-   object flags and, unless its BLOCK_HIT_FLAG is already set, makes it hittable with the animation
-   set its kind (entry[0]: 0x20, 0x40 or other) picks. Remembers `blockId` and the entry. */
-struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockId, u32 def, u32 index)
+/* Constructor of block blockId of the map, from its 8-byte entry. It is empty if it has been hit before. */
+struct FieldObj *block_init_from_map(struct FieldObj *obj, u8 *entry, u16 blockId, u32 def, u32 index)
 {
     s32 x;
     s32 y;
@@ -59,7 +55,7 @@ struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockI
     u32 look;
 
     obj_init(obj, def, index);
-    obj->klass = &gObjStateClass;
+    obj->klass = &gBlockClass;
 
     /* tile position * 16 (z: * 8) plus a signed 5-bit offset packed into bytes 3-5 */
     fine = (entry[3] >> 7) | ((entry[4] << 1) & 0x1E);
@@ -117,14 +113,9 @@ struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockI
     return obj;
 }
 
-/*
- * Gives the object a new sprite. Normally (flag bit 2 clear) obj_create_sub builds it from
- * the given tables; unless the object is hidden (flag bit 0) a blank pending sprite then
- * takes over the old sprite's attributes and the two are swapped, so the old one stays
- * pending. With flag bit 2 set the sprite is replaced at once by the one its kind (flag
- * bits 3-5, gSpriteSelectAnimTable) selects, with the shadow attributes if there are any.
- */
-void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *anim_ids, void *codes)
+/* A script's block has two sprites, for before and after it is used up; the one not shown waits in
+ * pendingSprite. The others show an animation of the common block sprite. */
+void block_create_sprites(struct FieldObj *obj, const u16 *sprite_ids, const u16 *anim_ids, void *codes)
 {
     u8 bits;
     u8 fromMap;
@@ -137,7 +128,7 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
     fromMap = (bits = FIELD_OBJ_BYTE(obj, 0x33C)) & 4;
     if (fromMap == 0)
     {
-        obj_create_sub(obj, sprite_ids, anim_ids, codes);
+        obj_build_sprite(obj, sprite_ids, anim_ids, codes);
         if (obj->spriteKind == 0x8000)
             return;
         obj->u.block.pendingSprite = create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
@@ -189,27 +180,23 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
     }
     obj->sprite = spr;
     obj->spriteSave.valid = 0;
-    obj_load_part_shape(obj);
+    obj_load_boxes(obj);
 }
 
-/* Saves a sprite's attributes into the object's shadow (ObjShadow298): those of the pending
- * sprite when there is one (the object neither hidden nor replacing at once), otherwise
- * obj_copy_sub_fields saves the current sprite's. */
-void obj_apply_pending_sprite(struct FieldObj *obj)
+/* Keeps how the block looks, for block_create_sprites after a battle or a menu. */
+void block_save_sprite(struct FieldObj *obj)
 {
     if (!obj->u.block.hittable && !obj->u.block.fromMap && obj->u.block.pendingSprite != NULL)
     {
         SAVE_SPRITE(obj->spriteSave, obj->u.block.pendingSprite)
         return;
     }
-    obj_copy_sub_fields(obj);
+    obj_save_sprite(obj);
 }
 
-/* A hit block was hit: rolls its drop (drop_roll on its map entry) and keeps what the drop looks
- * like. Drops 1 and 2 given more than once make it a multi-hit block: the first hit allows
- * count - 1 more within count * 17 frames, each further hit uses one up. Any other drop keeps its
- * count. Then marks the block as hit (BLOCK_HIT_FLAG) and returns 1; 0 if nothing was rolled. */
-u32 obj_apply_anim_code(struct FieldObj *obj, u32 broIndex)
+/* The block has been hit: rolls what comes out. 1 or 2 with a count above 1 is a block that can be hit that
+ * many times within 17 frames each. Returns 0 if nothing comes out. */
+u32 block_roll_drop(struct FieldObj *obj, u32 broIndex)
 {
     u8 *mapEntry;
     u16 drop;
@@ -257,11 +244,8 @@ u32 obj_apply_anim_code(struct FieldObj *obj, u32 broIndex)
     return 0;
 }
 
-/* Makes a hit block hittable again (bit 0 of its flags at 0x33C), unless it already is. With a pending
-   sprite, that one is swapped in with the current sprite's attributes (and the old one unlinked unless
-   bit 1 of 0x20F keeps it); otherwise its kind's animation (flag bits 3-5, gSpriteSelectAnimTable)
-   is loaded, the block's hit flag cleared and its animation state reset. */
-void obj_activate_sprite(struct FieldObj *obj)
+/* Lets a used up block be hit again. */
+void block_refill(struct FieldObj *obj)
 {
     struct Sprite **pending;
     struct Sprite *swap;
@@ -296,11 +280,8 @@ void obj_activate_sprite(struct FieldObj *obj)
     }
 }
 
-/* A hit block is spent (the reverse of obj_activate_sprite): clears its hittable bit (bit 0 of its
-   flags at 0x33C) and its animation offset 0x23B. With a pending sprite, the current one is
-   unlinked and the pending one swapped in with the current sprite's attributes; otherwise the
-   current sprite loads animation 3. Does nothing when the block isn't hittable. */
-void obj_commit_sprite(struct FieldObj *obj)
+/* The block is empty. */
+void block_use_up(struct FieldObj *obj)
 {
     struct Sprite **pending;
     struct Sprite *swap;
@@ -332,16 +313,9 @@ void obj_commit_sprite(struct FieldObj *obj)
 extern const u8 gObjAnimOffsetTable[];
 extern u8 gObjAnimWaveTable[]; /* not const: its frames are tested as plain bytes */
 
-/*
- * Per-frame animation of a hit block. While it's hittable (bit 0 of its flags at 0x33C), 0x23B
- * cycles through gObjAnimOffsetTable (every 8 frames of `frame`) when idle (step bits 1-8 of 0x33E
- * all set), or follows gObjAnimWaveTable one step a frame after a hit; when the wave reaches 0 the
- * block goes idle again, and a block with bit 2 set whose timer at 0x342 has run out is spent
- * (obj_commit_sprite). The timer counts down every frame. A block that isn't hittable but has
- * bit 2 set reloads its kind's animation (flag bits 3-5, gSpriteSelectAnimTable) until its hit
- * flag is set.
- */
-void obj_step_anim(struct FieldObj *obj, u32 frame)
+/* One frame of the block: it bobs, or jumps when it has been hit. When the time for more hits is over it is
+ * used up. */
+void block_step_anim(struct FieldObj *obj, u32 frame)
 {
     if (obj->u.block.hittable)
     {
@@ -357,7 +331,7 @@ void obj_step_anim(struct FieldObj *obj, u32 frame)
             {
                 obj->u.block.bumpStep = -1;
                 if (obj->u.block.fromMap && obj->u.block.hitTimer == 0)
-                    obj_commit_sprite(obj);
+                    block_use_up(obj);
             }
         }
         if (obj->u.block.hitTimer > 0)
@@ -370,8 +344,8 @@ void obj_step_anim(struct FieldObj *obj, u32 frame)
     }
 }
 
-/* Straightens a block that is still bumping; once it is used up, nothing changes. */
-void obj_clear_mask_if_timer(struct FieldObj *obj)
+/* The block starts to jump, unless it is used up. */
+void block_start_bump(struct FieldObj *obj)
 {
     if (obj->u.block.hitsLeft != 0)
     {
@@ -380,9 +354,8 @@ void obj_clear_mask_if_timer(struct FieldObj *obj)
     }
 }
 
-/* Script init for an object: sets visible (the sprite follows x and y), queues the object's
- * sprite for a refresh (obj_queue_update) and sets shadow to 7. */
-void script_init_obj_refresh_sprite(struct FieldObj *obj)
+/* obj_show_sprite for a block. */
+void block_show_sprite(struct FieldObj *obj)
 {
     obj->visible = 1;
     obj_queue_update(obj->sprite);

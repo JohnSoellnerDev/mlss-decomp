@@ -28,7 +28,9 @@ static inline s32 obj_box_bottom(struct FieldObj *obj)
 extern const u16 gTableCornerMask;
 extern const u8 gTableDirClass[];
 
-void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 count)
+/* Brings the object's sprite into the right order with those it covers: both halves take the priority of the
+ * one they stand behind or in front of. */
+void obj_sort_among(struct FieldObj *obj, struct FieldObj **list, s32 count)
 {
     s32 i;
 
@@ -113,7 +115,7 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
 
 /* Finds the first zone the bro is in, in pixels. Zones that only need to be touched grow by the size of his
  * feet. Returns NULL when he is in none. */
-struct RoomZone *find_table_entry(struct FieldObj *obj, struct RoomZoneTable *table)
+struct RoomZone *bro_find_zone(struct FieldObj *obj, struct RoomZoneTable *table)
 {
     s32 unitX;
     s32 unitY;
@@ -181,8 +183,10 @@ struct RoomZone *find_table_entry(struct FieldObj *obj, struct RoomZoneTable *ta
     return NULL;
 }
 
-struct RoomExit *find_zone_offset(struct FieldObj *obj, struct RoomExit *e, s32 *outX, s32 *outY,
-                                  ByteArg groundedArg, ByteArg useDirArg)
+/* Finds the exit the bro stands in with his whole width, on the floor if `grounded` and facing its way if
+ * useDir; outX and outY get his place in it. (y0 is tested before it is set.) */
+struct RoomExit *bro_find_exit(struct FieldObj *obj, struct RoomExit *e, s32 *outX, s32 *outY,
+                               ByteArg groundedArg, ByteArg useDirArg)
 {
     u32 grounded = groundedArg.value;
     u32 useDir = useDirArg.value;
@@ -214,16 +218,16 @@ struct RoomExit *find_zone_offset(struct FieldObj *obj, struct RoomExit *e, s32 
     mask = 0;
     z = obj->posZ / 0x1000;
 
-    tile_query(obj->map, x0, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
+    map_tile_heights(obj->map, x0, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 1;
-    tile_query(obj->map, x1, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
+    map_tile_heights(obj->map, x1, y0, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 2;
-    tile_query(obj->map, x0, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
+    map_tile_heights(obj->map, x0, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 4;
-    tile_query(obj->map, x1, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
+    map_tile_heights(obj->map, x1, y1, &outA, &outB, &outC, (u8)0, (u8)(obj->stoppedByTiles != 0));
     if (z == outA / 0x1000 || (outC != -1 && z == outC / 0x1000))
         mask |= 8;
 
@@ -305,12 +309,8 @@ struct RoomExit *find_zone_offset(struct FieldObj *obj, struct RoomExit *e, s32 
     return NULL;
 }
 
-/*
- * Resets the unit's link and animation fields, then looks up the 6-bit code for its current state
- * (unit->action) in the table of its side of the pair (leads), or uses 2 when onlyMeetsBoards is set, and
- * stores the code's bits one by one in the unit's flags.
- */
-void obj_reset_anim_code(struct FieldObj *unit)
+/* Forgets what the bro touches, and looks up what he can touch while he does what he does now. */
+void bro_clear_contacts(struct FieldObj *unit)
 {
     u8 code;
     u8 one;
@@ -343,7 +343,9 @@ void obj_reset_anim_code(struct FieldObj *unit)
     unit->u.bro.unk352_5 = code & one;
 }
 
-void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s32 count, u8 flag)
+/* obj_resolve_contacts for a bro. Also goes through the bodies of the enemies, and notes who he touches and
+ * how. */
+void bro_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, s32 count, u8 flag)
 {
     s32 left;
     s32 top;
@@ -735,9 +737,9 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
     }
 }
 
-/* Works out on which side the box of obj touches the box of other (bits 0-3: 1, 2, 4 or 8) and how (bits 4-5:
- * 0, 1 or 2), stores both in the unit and returns them, or 0 when the boxes do not touch. */
-u8 obj_push_out(struct FieldObj *obj, struct FieldObj *other)
+/* Works out on which side the bro touches `other` (1, 2, 4, 8) and whether from below or above (0x10, 0x20),
+ * keeps both and returns them; 0 when the boxes do not touch. */
+u8 bro_touches_obj(struct FieldObj *obj, struct FieldObj *other)
 {
     s32 aw, ad, ah;
     u16 bw, bd, bh;
@@ -839,9 +841,8 @@ u8 obj_push_out(struct FieldObj *obj, struct FieldObj *other)
     return 0;
 }
 
-/* Returns 1 when the boxes of obj and other overlap in x, y and z, 0 otherwise. other has to be active and
- * solid to the bros, and obj must not stand on it. */
-u8 objects_overlap(struct FieldObj *obj, struct FieldObj *other)
+/* Is the bro inside the box of `other`, which stops him? */
+u8 bro_overlaps_obj(struct FieldObj *obj, struct FieldObj *other)
 {
     s32 aw, ad, ah, bd, bh;
     u32 bw;

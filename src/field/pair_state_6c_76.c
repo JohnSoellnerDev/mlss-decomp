@@ -38,16 +38,16 @@ enum MoveKind
     MOVE_BY_FRAMES = 2, /* arrive after a fixed number of frames */
 };
 
-u8 try_engage_pair(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
+u8 bro_check_exit(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 extern struct CellRecord gRomCellRecord[];
 extern u16 gRomCellMasks[];
 
 /* Facing, slot shift and animation step for A at the start of a pair state. */
 static inline void pair_start_anim(struct Room *obj)
 {
-    update_pair_facing(obj, 1, 1);
-    obj_shift_state_slots(obj->subA);
-    advance_anim_frame(obj, obj->subA, 0, 0);
+    bros_stop(obj, 1, 1);
+    bro_restore_action_set(obj->subA);
+    bro_update_button(obj, obj->subA, 0, 0);
 }
 
 /* Dash technique: Luigi burns Mario, who runs off. */
@@ -107,33 +107,33 @@ void bros_step_dash(struct Room *obj)
             break;
     case BRO_DASH_FALL:
 
-        set_dir_and_offsets(obj, obj->subA->heading);
-        child_forward_obj_step_motion(obj->subA, obj->entries);
+        front_bro_set_heading(obj, obj->subA->heading);
+        bro_step_motion(obj->subA, obj->entries);
         moved = 1;
         break;
     }
 
     if (obj->entering)
     {
-        update_sub_bounds(obj);
+        bros_check_on_map(obj);
         if (!obj->subA->u.bro.offMap)
-            update_linked_pos(obj->subA, obj->entries, 0, 1);
-        queue_sub_motion(obj);
+            bro_settle_on_floor(obj->subA, obj->entries, 0, 1);
+        bros_extend_trail(obj);
     }
     else
     {
         struct FieldObj **slotA = &obj->subA;
 
-        bro_resolve_contacts(obj, *slotA);
+        bro_resolve_room_contacts(obj, *slotA);
         obj_check_move_end(*slotA);
-        OBJ_CALL(*slotA, stepTowardGoal);
+        OBJ_CALL(*slotA, stopAtTiles);
         if (moved)
         {
             s32 idx;
 
-            snap_to_tile_edge(*slotA);
-            update_linked_pos(*slotA, obj->entries, 0, 0);
-            idx = obj_link_index(*slotA);
+            bro_slip_around_corner(*slotA);
+            bro_settle_on_floor(*slotA, obj->entries, 0, 0);
+            idx = obj_link_on_floor(*slotA);
             if (idx >= 0)
             {
                 u32 linked = obj->linksReported;
@@ -146,15 +146,15 @@ void bros_step_dash(struct Room *obj)
                     play_pair_sound(0x53);
                 }
             }
-            queue_sub_motion(obj);
+            bros_extend_trail(obj);
 
             if (obj->subA->u.bro.canTurn)
-                update_facing_bits(obj->subA);
+                bro_update_slowdown(obj->subA);
         }
         else
         {
             if ((s16)(*slotA)->action == BRO_DASH_LANDED)
-                update_linked_pos(*slotA, obj->entries, 0, 0);
+                bro_settle_on_floor(*slotA, obj->entries, 0, 0);
         }
     }
 
@@ -193,25 +193,25 @@ void bros_step_dash(struct Room *obj)
     case BRO_DASH_RUN:
     case BRO_DASH_SLOW_DOWN:
     case BRO_DASH_FALL:
-        anchor_frame_update(obj);
-        child_forward_obj_step_motion(obj->subB, obj->entries);
+        back_bro_follow_trail(obj);
+        bro_step_motion(obj->subB, obj->entries);
         break;
     }
 
     if (obj->entering)
     {
         if (!obj->subB->u.bro.offMap)
-            update_linked_pos(obj->subB, obj->entries, 0, 1);
+            bro_settle_on_floor(obj->subB, obj->entries, 0, 1);
     }
     else
     {
         struct FieldObj **slotB = &obj->subB;
 
-        bro_resolve_contacts(obj, *slotB);
+        bro_resolve_room_contacts(obj, *slotB);
         obj_check_move_end(*slotB);
-        OBJ_CALL(*slotB, stepTowardGoal);
-        update_linked_pos(*slotB, obj->entries, 0, 0);
-        sync_mode_353(obj);
+        OBJ_CALL(*slotB, stopAtTiles);
+        bro_settle_on_floor(*slotB, obj->entries, 0, 0);
+        back_bro_update_slowdown(obj);
         if (obj->subA->action <= BRO_DASH_CRASH_PAUSE && obj->subA->jumpFrame == -1)
             (*slotB)->jumpFrame = obj->subA->jumpFrame;
     }
@@ -287,7 +287,7 @@ void bros_step_dash(struct Room *obj)
         obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
         obj->timer26E = 4;
         obj->subA->action = obj->subB->action = BRO_DASH_SPEED_UP;
-        pair_turn_and_sample(obj, 0);
+        bros_line_up(obj, 0);
         obj->subB->state = 4;
         obj_load_record(obj->subB->u.bro.attached, 7, 0, NULL, 0);
         bro_set_sprite(obj->subA, 0x104E);
@@ -368,8 +368,9 @@ void bros_step_dash(struct Room *obj)
         }
         if (obj->phase > ROOM_PLAY)
             break;
-        if (obj_test_mode(obj, 4) || obj_test_mode(obj, 1) || obj_test_mode(obj, 2) || obj_test_mode(obj, 3))
-            reset_slot_50(obj);
+        if (room_test_keys(obj, 4) || room_test_keys(obj, 1) || room_test_keys(obj, 2) ||
+            room_test_keys(obj, 3))
+            play_buzzer(obj);
 
         if (obj->subA->posZ + obj->subA->zOffset == obj->subA->prev.posZ + obj->subA->prev.zOffset &&
             (obj->subA->zOffset == 0 || obj->subA->standingOn != -1) &&
@@ -519,8 +520,7 @@ void bros_step_dash(struct Room *obj)
     {
         struct FieldObj **slotB = &obj->subB;
 
-        if ((overlaps_entry_lists(obj, *slotB) == 0 &&
-             ((*slotB)->zOffset == 0 || (*slotB)->standingOn != -1)) ||
+        if ((bro_is_stuck(obj, *slotB) == 0 && ((*slotB)->zOffset == 0 || (*slotB)->standingOn != -1)) ||
             obj_move_running(*slotB) == 0)
         {
             if (obj_move_running(obj->subB) == 1)
@@ -535,7 +535,7 @@ void bros_step_dash(struct Room *obj)
         {
             obj_step_move(*slotB, obj->entries);
             obj_check_move_end(*slotB);
-            update_linked_pos(*slotB, obj->entries, 0, 0);
+            bro_settle_on_floor(*slotB, obj->entries, 0, 0);
         }
         break;
     }
@@ -544,10 +544,10 @@ void bros_step_dash(struct Room *obj)
     zero = 0;
     if (obj->subA->action <= BRO_DASH_CRASH_PAUSE && obj->subB->action <= BRO_DASH_CRASH_PAUSE)
     {
-        try_engage_pair(obj, obj->subA, 1, 1, zero);
+        bro_check_exit(obj, obj->subA, 1, 1, zero);
         if (FIELD_OBJ_BYTE(obj->subB, 0x35A) & 2)
         {
-            obj->subB->u.bro.onTileCorners = obj_tile_corners_check(obj->subB);
+            obj->subB->u.bro.onTileCorners = bro_hits_tile(obj->subB);
             obj->subB->airborne = obj->subB->u.bro.onTileCorners;
         }
     }
@@ -621,7 +621,7 @@ void bros_step_dash(struct Room *obj)
                     obj->subB->stoppedByTiles = 1;
                 }
                 obj->subB->hasShadow = obj->subA->hasShadow = 1;
-                pair_turn_and_sample(obj, 0);
+                bros_line_up(obj, 0);
             }
         }
     }

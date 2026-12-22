@@ -36,7 +36,7 @@ struct RoomExit
     u8 fillerB;
 };
 
-/* A box in the room that starts a script when a bro is in it (find_table_entry). A cell is 16 pixels wide,
+/* A box in the room that starts a script when a bro is in it (bro_find_zone). A cell is 16 pixels wide,
  * heights are in 8 pixels. */
 struct RoomZone
 {
@@ -79,7 +79,7 @@ struct FieldMap;
 struct RingWipe;
 struct GradientTask;
 
-/* What the bros do together (Room.pairMove, pair_set_mode) */
+/* What the bros do together (Room.pairMove, bros_set_pair_move) */
 enum PairMove
 {
     PAIR_MOVE_NONE,
@@ -274,7 +274,7 @@ struct Room
     u16 switching : 1; /* apart only while the leader is switched */
     u16 unk208_7 : 1;
     /* 0x209 */
-    u8 changingPlaces : 1; /* the bros run to each other's place (swap_sub_pair) */
+    u8 changingPlaces : 1; /* the bros run to each other's place (bros_change_places) */
     u8 iconSwap : 4; /* frame of the A and B icons changing places */
     u8 subBApproaches : 1; /* the second bro moves up to the first one for an action of both */
     u8 noCombos : 1; /* actions of both bros are off here */
@@ -295,7 +295,7 @@ struct Room
     u8 unk20B_6 : 1;
     u8 inAction : 1; /* the bros are in the middle of an action */
     struct BroSlot slots[2];
-    struct Vec2 *queue; /* motion queue, filled by queue_sub_motion */
+    struct Vec2 *queue; /* motion queue, filled by bros_extend_trail */
     s16 speed240;
     s16 iconsX; /* place of the action icons */
     s16 iconsY; /* 0, or up to 0x38 above the screen */
@@ -355,9 +355,9 @@ struct Room
     u8 followBottom;
     u8 jumpFollowTop; /* the same while he jumps */
     u8 jumpFollowBottom;
-    u8 gfxState; /* step of update_obj_gfx_state */
+    u8 gfxState; /* step of room_step_battle_star */
     /* 0x291 */
-    u8 inTransition : 1; /* the room fades out or in (update_obj_gfx_state) */
+    u8 inTransition : 1; /* the room fades out or in (room_step_battle_star) */
     u8 restoresBg0 : 1; /* the transition used BG0: savedBg0Cnt goes back into it */
     u8 transitionToBattle : 1;
     u8 unk291_3 : 3;
@@ -416,10 +416,10 @@ struct Room
     u16 scrollDuration;
     u8 scrollAngle;
     u8 filler2FF[0x304 - 0x2FF];
-    struct FieldMap *map; /* the map tile_query reads */
+    struct FieldMap *map; /* the map map_tile_heights reads */
     struct GradientTask *gradient; /* never made */
-    struct Task *oamTask; /* class gObjUpdateOamTaskClass */
-    struct Task *entryTask; /* class gEntryUpdateTaskClass */
+    struct Task *oamTask; /* class gRoomSpriteTaskClass */
+    struct Task *entryTask; /* class gRoomTriggerTaskClass */
     struct PaletteFader *fader;
     struct ShapeTask *wipe; /* the fade modes 6 and 7 */
     struct FieldScript *script; /* runs all threads but the side thread */

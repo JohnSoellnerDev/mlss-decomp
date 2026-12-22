@@ -70,10 +70,8 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     return obj;
 }
 
-/* Unless disabled is set, copies the field object's sprite block with cpu_set, works out which of its four
- * tracked values changed (bit 0: posX, bit 1: posY, bit 2: posZ, bit 3: zOffset) into `changed`, and copies
- * the sprite's position to prevSpriteX/prevSpriteY. */
-void obj_refresh_dirty(struct FieldObj *obj)
+/* Keeps this frame's position for the next one and notes which coordinates have changed. */
+void obj_store_previous(struct FieldObj *obj)
 {
     s32 dirty;
 
@@ -99,10 +97,9 @@ void obj_refresh_dirty(struct FieldObj *obj)
     }
 }
 
-/* Starts a jump: height is in pixels (-1: the default jump velocity, 0: none, 30: velocity 0x52C,
-   otherwise the starting speed that just reaches that height at this gravity), gravity -1 takes the
-   default gravity and airSpeed -1 the default air speed; the walking speed is saved for the landing. */
-void motion_obj_set_move_target(struct FieldObj *obj, s32 height, s32 gravity, s32 airSpeed)
+/* Starts a jump `height` pixels high (-1: the object's own jump, 0: a fall). gravity and airSpeed -1 take
+ * the object's own. */
+void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSpeed)
 {
     s32 *pGravity;
     s32 vel;
@@ -158,10 +155,8 @@ void motion_obj_set_move_target(struct FieldObj *obj, s32 height, s32 gravity, s
     }
 }
 
-/* Starts a jump with a given launch speed: sets gravity and jumpSpeed (-1 takes the object's defaults),
- * starts speedZ at jumpSpeed, records where the jump started, saves moveSpeed and switches it to the given
- * one (-1: airSpeed), and sets rising while rising. */
-void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpeed)
+/* The same with the launch speed instead of the height. */
+void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpeed)
 {
     s32 *pGravity;
     s32 *pVelocity;
@@ -192,11 +187,9 @@ void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpe
     obj->rising = rising;
 }
 
-/* One frame of a jump (jumpFrame >= 0; -1 means not jumping): the height (zOffset) rises by speedZ and speedZ
- * drops by gravity. The jump ends when the height reaches the ground, or, with flag 0x20 set, when it is back
- * at the height the jump started from (clamped so the object does not go below the ground); the move state is
- * then reset. */
-void motion_obj_step_motion(struct FieldObj *obj)
+/* One frame of a jump. It ends on the floor, or for an object that floats (airborne) at the height it began
+ * at. */
+void obj_step_jump(struct FieldObj *obj)
 {
     s32 *frame;
 
@@ -227,10 +220,8 @@ void motion_obj_step_motion(struct FieldObj *obj)
     }
 }
 
-/* Picks the object's animation state (action) from its jump and movement:
- * 2 or 3 while jumping (rising or falling, by height against the landing level),
- * 1 while walking, and the stored value (0) when standing still. */
-void obj_update_state(struct FieldObj *obj)
+/* Standing, walking, rising or falling, by how the object has moved. */
+void obj_update_action(struct FieldObj *obj)
 {
     s32 state;
 
@@ -254,7 +245,9 @@ void obj_update_state(struct FieldObj *obj)
     }
 }
 
-void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
+/* Creates the object's sprite from what obj_save_sprite has saved, else from its definition; 0x8006 is the
+ * sprite of an object without one. */
+void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
     struct Sprite *sub;
     u32 special;
@@ -350,14 +343,13 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     obj->sprite = sub;
     if (!obj->shapeLoaded)
     {
-        obj_load_part_shape(obj);
+        obj_load_boxes(obj);
         obj->shapeLoaded = 1;
     }
 }
 
-/* Sets defaultSprite when the object's sprite id is one of the default sprites (0x1001, 0x1002,
- * 0x1028), then reloads the object's sub-sprite with that id, unk216_1 and its extra value. */
-void obj_update_special_flag(struct FieldObj *obj)
+/* Gives the object's sprite the graphics of spriteKind. */
+void obj_load_sprite(struct FieldObj *obj)
 {
     u32 isDefault;
 
@@ -370,11 +362,9 @@ void obj_update_special_flag(struct FieldObj *obj)
     setup_obj_10bc(obj->sprite, 0, obj->spriteKind, obj->unk216_1 != 0, -1, -1, -1, obj->spriteExtra);
 }
 
-/* Reloads obj's sub-sprite animation: refreshes the sprite id (mode 0), the direction bits from the entry
- * table, picks record and flip from gFrameAttrTable when they are -1, loads the record, widens the sprite's
- * width to the graphics size (mode 1), then sets flip, the still bit (kinds 0, 2, 3, 5) and animSpeed,
- * requeues the sprite when visible is set and reloads the part shape. */
-void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
+/* Starts animation `record` of the sprite, or the one for the object's direction if it is -1. mode 0: the
+ * sprite is new. */
+void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 {
     u8 attr;
     const struct SpriteEntry *entry;
@@ -414,23 +404,18 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
         if (mode != 0 && obj->ownEntry)
             obj_alloc_entry(obj, 0xFF);
     }
-    obj_load_part_shape(obj);
+    obj_load_boxes(obj);
 }
 
-/* Saves the sub sprite's state (mirror and flag bits, animation, frame and fields) into the
- * object's spriteSave and marks the save valid, so the sprite can be rebuilt later. */
-void obj_copy_sub_fields(struct FieldObj *obj)
+/* Keeps how the sprite looks, for obj_build_sprite after a battle or a menu. */
+void obj_save_sprite(struct FieldObj *obj)
 {
     SAVE_SPRITE(obj->spriteSave, obj->sprite)
 }
 
-/*
- * Keeps a field object's animation in step with how it moves: picks its facing from its angle, reloads the
- * animation (through the vtable, keeping the sprite's mode) when the facing or the move state changed or
- * `force` is set, and tells the sprite whether the object stands still. Only for objects whose active and
- * visible are both set.
- */
-void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
+/* Turns the object the way it moves and starts its animation again when the direction or the action has
+ * changed. */
+void obj_refresh_motion(struct FieldObj *obj, u32 force)
 {
     s32 reload;
     s32 still;
@@ -475,7 +460,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             case 2:
             case 3:
             case 5:
-                /* action is the move state obj_update_state picks; prev.action the one last shown */
+                /* action is the move state obj_update_action picks; prev.action the one last shown */
                 if (obj->action != obj->prev.action)
                 {
                     reload = 1;
@@ -505,11 +490,8 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
     }
 }
 
-/* Points the field object's sub sprite at the record for its facing: with a facing mode in
- * flags216 (bits 2-3: directions, bit 4: every direction drawn, as in decode_coord_mode) the
- * record and flip come from gFrameAttrTable for the facing in dir, else the sub keeps
- * its record, unflipped. Reloads the record when it or the flip changed, or when `force` is set. */
-void obj_sync_sub_state(struct FieldObj *obj, u8 force)
+/* Shows the animation for the object's direction (gFrameAttrTable, as in obj_set_dir_anim). */
+void obj_sync_facing(struct FieldObj *obj, u8 force)
 {
     u8 record;
     u32 flip;
@@ -536,11 +518,9 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
 
 extern const s8 gMovementModeYOffsetTable[];
 
-/* Places an object on screen from its world position minus the camera (camX, camY), with a y offset
-   for its movement mode, and puts that position and depth on its sub. An object linked to another
-   (linkIndex) takes its height from that object. An object still in view is queued for the sub update
-   while its sub is linked; one out of view is unlinked from its sub (and its slot marked). */
-void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj **objs)
+/* Places the sprite for a camera at (camX, camY). Outside the screen it is taken off the draw list, and most
+ * objects stand still (disabled). */
+void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj **objs)
 {
     s16 subX;
     s16 subY;
@@ -616,9 +596,9 @@ extern const struct OamTemplate gOamEntryTemplateTable[];
 
 extern const u8 *const gTablePartRows[];
 
-/* The height of the object's base: posZ, plus posZB when it is raised or sinking below a target that is
- * too */
-static inline s32 contact_base_z(struct FieldObj *obj)
+/* The bottom of the object's box: posZ, moved by zOffset while that is above 0 (or below 0 in two frames
+ * running). */
+static inline s32 obj_contact_bottom(struct FieldObj *obj)
 {
     s32 z = obj->posZ;
 
@@ -627,7 +607,9 @@ static inline s32 contact_base_z(struct FieldObj *obj)
     return z;
 }
 
-void obj_update_cell_levels(struct FieldObj *obj)
+/* Takes the sprite's priorities from the map: the lower half from the cells the object stands on, the upper
+ * half from those behind it. */
+void obj_update_priority(struct FieldObj *obj)
 {
     u16 w;
     s32 d;
@@ -734,12 +716,9 @@ void obj_update_cell_levels(struct FieldObj *obj)
     obj->updateLevels = 0;
 }
 
-/*
- * Picks the shadow of an object (1-3 for kind 1 and 4-6 for kind 2, by how high it is above the floor; 7 and
- * 8 for kinds 3 and 4) and writes its OAM entry at the object's place on the floor, if that is on the screen.
- * Returns the next free OAM entry. The shadow is drawn right behind the object this one stands on, if any.
- */
-struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **list)
+/* Draws the object's shadow on the floor below it, smaller the higher it is, and right behind the object it
+ * stands on. Returns the next free OAM node. */
+struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **list)
 {
     u32 flags;
     s16 rise;
@@ -817,13 +796,10 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
     return oam;
 }
 
-/*
- * Loads the object's two collision boxes from its row in gTablePartRows: 7 bytes of packed 5- and 6-bit
- * fields giving sizes in pixels, stored here as 8.8 fixed point. Without a table, both boxes default to 16 x
- * 32 x 8 px. The inner box is the second box shrunk by 8 px in X and 2 px in Y for objects of type 0. (The
- * sign extension of boxOfsY tests the already scaled value, so it never fires.)
- */
-void obj_load_part_shape(struct FieldObj *obj)
+/* Loads the sizes of the object from gTablePartRows (7 bytes of packed fields for each sprite): its box for
+ * other objects, the one for tiles and the sprite's own. Without a table they are 16 x 32 x 8 pixels. The
+ * sign extension of boxOfsY tests the value after scaling it, so it never happens. */
+void obj_load_boxes(struct FieldObj *obj)
 {
     const u8 *row = gTablePartRows[obj->sprite->banks.bits.bank];
 
@@ -863,10 +839,9 @@ void obj_load_part_shape(struct FieldObj *obj)
     }
 }
 
-/* Sets the size (8.8 fixed point) of the contact object's first box (boxNo 0) or its second. A nonzero width,
- * depth or height is in pixels; zero takes the size from the object's part shape row, or from the 16 x 32 x 8
- * px default when the object has no table. */
-void obj_set_part_sizes(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 height)
+/* Sets the size of the object's box for other objects (boxNo 0) or for tiles, in pixels; 0 takes the one
+ * from the table. */
+void obj_set_box_size(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 height)
 {
     const u8 *sizeRow = gTablePartRows[obj->sprite->banks.bits.bank];
 
@@ -904,13 +879,8 @@ void obj_set_part_sizes(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 
     }
 }
 
-/*
- * Carries an object along with the platform it stands on (prev.standingOn): when the object is enabled,
- * follows the floor, is not rising and is no higher than its target height, it moves by the platform's offset
- * from its target position and is set on the platform's top. If their collision boxes then overlap in X and Y
- * and the object has no link yet, the platform becomes its link and its jump ends.
- */
-void obj_try_ride_platform(struct FieldObj *obj, struct FieldObj **list)
+/* Carries the object along with the one it stood on in the last frame. */
+void obj_ride_platform(struct FieldObj *obj, struct FieldObj **list)
 {
     struct FieldObj *platform;
     s32 objLeft;
@@ -976,6 +946,9 @@ void obj_try_ride_platform(struct FieldObj *obj, struct FieldObj **list)
     }
 }
 
+/* Stops the object at those of the list: from the side it is put back, from above it stands on the other,
+ * from below it bounces off. The loop ends at the first object that is not touched, although others may
+ * follow: the callers with long lists only test the first ones. */
 void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 count, u8 flag)
 {
     struct FieldObj *other;
@@ -1090,7 +1063,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                 break;
             }
             ovZ = objTopZ;
-            otherTopZ = contact_base_z(other);
+            otherTopZ = obj_contact_bottom(other);
             if (otherTopZ <= ovZ)
             {
                 ovZ = (otherTopZ + other->boxHeight) - ovZ;
@@ -1318,13 +1291,9 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
 
 extern const s8 gDirStepLists[][4];
 
-/*
- * Moves obj from posX/posY toward its position in the last frame and stops it at blocking map cells: for each
- * step of the direction's list it probes the cells along the edge it crosses, keeps the nearest blocking edge
- * in newX/newY, slides along the slanted corner cells (kindC 12..15) and records the blocked sides in
- * tileSides.
- */
-u32 obj_step_toward_goal(struct FieldObj *obj)
+/* Stops the object at the tiles it has run into since the last frame, or lets it slide along slanted
+ * corners, and notes the sides in tileSides, which it returns. */
+u32 obj_stop_at_tiles(struct FieldObj *obj)
 {
     s32 hBase;
     s32 hLow;
@@ -1426,7 +1395,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             end = (tgtRight - 1) / 0x1000;
                             for (; i <= end; i++)
                             {
-                                tile = obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
                                 if (pass != 0)
                                 {
                                     sub = 0;
@@ -1676,7 +1645,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             end = (tgtRight - 1) / 0x1000;
                             for (; i <= end; i++)
                             {
-                                tile = obj_probe_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
                                 if (pass != 0)
                                 {
                                     sub = 0;
@@ -1916,7 +1885,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             end = (tgtBack - 1) / 0x1000;
                             for (; i <= end; i++)
                             {
-                                tile = obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
                                 if (pass != 0)
                                 {
                                     sub = 0;
@@ -2168,7 +2137,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             end = (tgtBack - 1) / 0x1000;
                             for (; i <= end; i++)
                             {
-                                tile = obj_probe_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
                                 if (pass != 0)
                                 {
                                     sub = 0;
@@ -2405,7 +2374,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             cy = tgtFront / 0x1000 - 1;
                             if (((cx + 1) << 12) > curLeft && ((cy + 1) << 12) > curFront)
                             {
-                                tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                                 sub = 0;
                                 if (tile->floorSlope > 3u)
                                 {
@@ -2460,7 +2429,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             cy = tgtFront / 0x1000 - 1;
                             if ((cx << 12) < curRight && ((cy + 1) << 12) > curFront)
                             {
-                                tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                                 sub = 0;
                                 if (tile->floorSlope > 3u)
                                 {
@@ -2515,7 +2484,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             cy = (tgtBack - 0x100) / 0x1000 + 1;
                             if (((cx + 1) << 12) > curLeft && (cy << 12) < curBack)
                             {
-                                tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                                 sub = 0;
                                 if (tile->floorSlope > 3u)
                                 {
@@ -2570,7 +2539,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             cy = (tgtBack - 0x100) / 0x1000 + 1;
                             if ((cx << 12) < curRight && (cy << 12) < curBack)
                             {
-                                tile = obj_probe_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
                                 sub = 0;
                                 if (tile->floorSlope > 3u)
                                 {

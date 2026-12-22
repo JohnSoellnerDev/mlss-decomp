@@ -1896,7 +1896,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 89:
         return cmd_toggle_flag(owner, ent, thread, args);
     case 90:
-        obj_set_part_sizes(ent, args[0], args[1], args[3], args[2]);
+        obj_set_box_size(ent, args[0], args[1], args[3], args[2]);
         break;
     case 91:
         return cmd_commit_or_activate(owner, ent, thread, args);
@@ -2087,7 +2087,7 @@ u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, str
     case 169:
         return cmd_set_record_done(owner, thread, args);
     case 170:
-        obj_anim_tick_queue_tiles(SCRIPT_ROOM(owner), args[0], args[1]);
+        bro_select_button(SCRIPT_ROOM(owner), args[0], args[1]);
         break;
     case 162:
         SCRIPT_ROOM(owner)->iconsForce = args[0];

@@ -23,28 +23,28 @@ extern const struct ObjListClass gListClassVtable;
 extern const u8 gListNodeTag[];
 
 /* Resets the object's class to the base class; frees it when flags bit 0 is set. */
-void big_class_reset_free(struct FieldObj *obj, u32 flags)
+void bro_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-void obj_attached_child_destroy(struct FieldObj *obj, u32 flags)
+void enemy_body_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-void obj_state_destroy(struct FieldObj *obj, u32 flags)
+void block_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-void obj_flags_destroy(struct FieldObj *obj, u32 flags)
+void overlay_obj_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)

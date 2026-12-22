@@ -22,13 +22,13 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        obj_shift_state_slots(obj->subA);
-        advance_anim_frame(obj, obj->subA, 0, 0);
+        bro_restore_action_set(obj->subA);
+        bro_update_button(obj, obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, obj->together, 0);
+        bro_restore_action_set(obj->subB);
+        bro_update_button(obj, obj->subB, obj->together, 0);
     }
 }
 
@@ -42,7 +42,7 @@ void bros_start_burn(struct Room *obj)
     u16 zero;
     u32 prio;
 
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
     fb = (u8 *)(obj->subB)->u.bro.slot;
@@ -79,7 +79,7 @@ void bros_start_zap(struct Room *obj)
     u8 *rightFrames;
     u16 zero;
 
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
     rightFrames = (u8 *)(obj->subB)->u.bro.slot;
@@ -113,8 +113,8 @@ void bros_step_burn(struct Room *obj)
 {
     s32 finished = 0;
 
-    bro_resolve_contacts(obj, obj->subA);
-    bro_resolve_contacts(obj, obj->subB);
+    bro_resolve_room_contacts(obj, obj->subA);
+    bro_resolve_room_contacts(obj, obj->subB);
     switch (obj->subB->action)
     {
     case BRO_BURN_LUIGI_CHARGE:
@@ -187,7 +187,7 @@ void bros_step_burn(struct Room *obj)
         bro_set_sprite(obj->subA, obj->subA->index == 0 ? 0x1035 : 0x104E);
         unlink_d54(obj->subB->u.bro.attached);
         obj->subA->animSpeed = obj->subA->sprite->animSpeed = obj->animSpeed;
-        obj_init_motion(obj->subA, 0x52C, 0x75, -1);
+        obj_jump_at_speed(obj->subA, 0x52C, 0x75, -1);
         play_sound(obj->subA->index == 0 ? 0x11 : 0x23, -1);
         break;
     }
@@ -196,9 +196,9 @@ void bros_step_burn(struct Room *obj)
     {
         struct FieldObj **slotA = &obj->subA;
 
-        motion_obj_step_motion(*slotA);
+        obj_step_jump(*slotA);
         obj_check_move_end(*slotA);
-        update_linked_pos(*slotA, obj->entries, 0, 0);
+        bro_settle_on_floor(*slotA, obj->entries, 0, 0);
         if ((*slotA)->jumpFrame == -1)
         {
             (*slotA)->action++;
@@ -224,7 +224,7 @@ void bros_step_burn(struct Room *obj)
         if (--obj->timer26E == 0)
         {
             obj->subA->dir += 4;
-            obj_init_motion(obj->subA, 0x27A, 0x75, -1);
+            obj_jump_at_speed(obj->subA, 0x27A, 0x75, -1);
             obj->subA->state = 1;
             obj->subA->action++;
             obj->subB->action++;
@@ -235,9 +235,9 @@ void bros_step_burn(struct Room *obj)
     {
         struct FieldObj **slotA = &obj->subA;
 
-        motion_obj_step_motion(*slotA);
+        obj_step_jump(*slotA);
         obj_check_move_end(*slotA);
-        update_linked_pos(*slotA, obj->entries, 0, 0);
+        bro_settle_on_floor(*slotA, obj->entries, 0, 0);
         if ((*slotA)->jumpFrame == -1)
         {
             bro_set_sprite(*slotA, (*slotA)->index == 0 ? 0x1066 : 0x1084);
@@ -259,8 +259,7 @@ void bros_step_burn(struct Room *obj)
     {
         struct FieldObj **slotB = &obj->subB;
 
-        if ((overlaps_entry_lists(obj, *slotB) == 0 &&
-             ((*slotB)->zOffset == 0 || (*slotB)->standingOn != -1)) ||
+        if ((bro_is_stuck(obj, *slotB) == 0 && ((*slotB)->zOffset == 0 || (*slotB)->standingOn != -1)) ||
             obj_move_running(*slotB) == 0)
         {
             if (obj_move_running(obj->subB) == 1)
@@ -277,13 +276,13 @@ void bros_step_burn(struct Room *obj)
             obj->subB->followsFloor = 1;
             obj->subB->u.bro.onTileCorners = 0;
             obj->flying = 0;
-            pair_turn_and_sample(obj, 0);
+            bros_line_up(obj, 0);
         }
         else
         {
             obj_step_move(*slotB, obj->entries);
             obj_check_move_end(*slotB);
-            update_linked_pos(*slotB, obj->entries, 0, 0);
+            bro_settle_on_floor(*slotB, obj->entries, 0, 0);
         }
         break;
     }

@@ -75,12 +75,12 @@ void apply_display_state(struct Room *obj)
         {
             if ((gSys.keyMask & 0xF0) == 0xF0)
             {
-                pair_ring_pair_step(obj);
+                bros_enter_room(obj);
             }
             else if (obj->pairMove == PAIR_MOVE_DASH)
             {
                 obj->pairMove = PAIR_MOVE_NONE;
-                pair_set_mode(obj, PAIR_MOVE_NONE, 0);
+                bros_set_pair_move(obj, PAIR_MOVE_NONE, 0);
             }
         }
         obj->newRoom = 0;
@@ -273,7 +273,7 @@ void object_teardown(struct Room *obj)
     }
     if (obj->entryTask != NULL)
     {
-        obj->entryTask->vtable = gEntryUpdateTaskClass;
+        obj->entryTask->vtable = gRoomTriggerTaskClass;
         task_remove(obj->entryTask, 3);
         obj->entryTask = NULL;
     }
@@ -585,7 +585,7 @@ void draw_entity_sprite(struct Room *obj)
     {
         if (obj->subB->action == gSpriteKeyTable[i])
         {
-            pair_set_mode(obj, PAIR_MOVE_NONE, 0);
+            bros_set_pair_move(obj, PAIR_MOVE_NONE, 0);
             break;
         }
     }
@@ -627,7 +627,7 @@ ByteArg f;
         heap_free_b(obj->shots[i]);
     if (obj->entryTask != NULL)
     {
-        obj->entryTask->vtable = gEntryUpdateTaskClass;
+        obj->entryTask->vtable = gRoomTriggerTaskClass;
         task_remove(obj->entryTask, 3);
         obj->entryTask = NULL;
     }
@@ -733,8 +733,8 @@ void scene_transition_step(struct Room *obj)
     }
 }
 
-struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
-                           SlotFlagArg adjust, ByteArg flag);
+struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
+                                 SlotFlagArg adjust, ByteArg flag);
 
 // Copies the scene object's position, layer and flags into the entity it drives and refreshes
 // the entity's sprite. A fixed height (enterZ >= 0) is used as is; otherwise the height comes
@@ -765,7 +765,7 @@ void update_entity_render(struct Room *obj)
         void *tile;
 
         entity->map = obj->map;
-        tile = tile_query(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)1);
+        tile = map_tile_heights(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)1);
         if (obj->enterZ == -2)
         {
             height = outC;
@@ -793,7 +793,7 @@ void update_entity_render(struct Room *obj)
         {
             FIELD_OBJ_SET(partner, dir, entity->dir);
             obj->together = 0;
-            follow_anchor(obj, 1);
+            bros_join(obj, 1);
             OBJ_CALL(partner, refreshMotion, 1);
             obj->leftBro = 0x1f;
         }
@@ -1005,7 +1005,7 @@ void camera_update(struct Room *obj, s32 focus_idx)
 
 /* Runs the script of `other`, which the bro touched: the script's object is the bro's contact entry, it
  * gets the side of the contact as a facing (and whether it was above or below), and the bro's pose. */
-void apply_anim_state(struct Room *room, struct FieldObj *bro, struct FieldObj *other)
+void room_start_obj_script(struct Room *room, struct FieldObj *bro, struct FieldObj *other)
 {
     u8 facing = 0;
     u8 altFacing = 0;

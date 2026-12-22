@@ -2011,7 +2011,7 @@ void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 }
 
 /* AI state after ai_start_dash: moves obj's projectile (its body) by its speed each frame (obj's state goes
- * back to 0 once its animation has ended). When the projectile is hidden, its hit check (stepTowardGoal)
+ * back to 0 once its animation has ended). When the projectile is hidden, its hit check (stopAtTiles)
  * reports a hit, a tile stops it or it leaves the active layers, it is hidden and unlinked, obj's
  * allowsActions is set and the AI goes on to the next state (slot[1]). */
 void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
@@ -2029,7 +2029,7 @@ void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     shot->posY += shot->speedY;
     if (!shot->disabled)
     {
-        hit = OBJ_CALL(shot, stepTowardGoal);
+        hit = OBJ_CALL(shot, stopAtTiles);
         if (!hit && !(shot->tileContact & 1) && !(shot->tileContact & 2) && shot->active && shot->visible)
         {
             return;
@@ -2172,7 +2172,7 @@ void ai_leap_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         target = *(parent->entries + idx);
         tileX = (target->posX + target->speedX * 24) / 0x1000;
         tileY = (target->posY + target->speedY * 24) / 0x1000;
-        obj_probe_tile_heights(obj, tileX, tileY, &floorZ, &lowZ, &highZ);
+        obj_tile_heights(obj, tileX, tileY, &floorZ, &lowZ, &highZ);
         if (floorZ == 0x7FFFFFFF || (lowZ != 0x7FFFFFFF && highZ == 0x7FFFFFFF))
         {
             shot->posX = target->posX - target->speedX * 24;
@@ -2223,7 +2223,7 @@ void ai_hop_fall(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
         }
         shot->zOffset = 0;
         obj_set_active(shot, 0);
-        OBJ_CALL(shot, setMotionMode, 2);
+        OBJ_CALL(shot, startBlink, 2);
     }
     else
     {
@@ -2346,7 +2346,7 @@ void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
 
     if (!owner->entries[0]->active || !owner->entries[1]->active)
     {
-        obj_set_part_sizes(obj, 0, 0xE, 2, 8);
+        obj_set_box_size(obj, 0, 0xE, 2, 8);
         *slot = ai_wander_random;
         return;
     }
@@ -2817,7 +2817,7 @@ void companion_chase_tick(struct Room *owner, struct FieldObj *companion)
     if (bodyAi->handler[0] == NULL)
         return;
     bodyAi->handler[0](owner, body, bodyAi->handler);
-    moveResult = OBJ_CALL(body, stepTowardGoal);
+    moveResult = OBJ_CALL(body, stopAtTiles);
     if (moveResult == 0 && !body->disabled && body->active &&
         enemy_body_blocked(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1, 0) == 0)
         return;

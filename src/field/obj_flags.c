@@ -107,8 +107,8 @@ void obj_set_table_sprite(struct FieldObj *obj, u8 tableIdx)
     obj->spriteKind = newId;
     if (obj->prevSpriteKind != newId)
     {
-        obj_update_special_flag(obj);
-        obj_refresh_anim_state(obj, 1, -1, -1);
+        obj_load_sprite(obj);
+        obj_restart_anim(obj, 1, -1, -1);
     }
     obj->prevIdOverridden = 1;
 }
@@ -122,8 +122,8 @@ void obj_override_table_sprite(struct FieldObj *obj, u8 idx)
     obj->spriteKind = newId;
     if (obj->nextSpriteKind != newId)
     {
-        obj_update_special_flag(obj);
-        obj_refresh_anim_state(obj, 1, -1, -1);
+        obj_load_sprite(obj);
+        obj_restart_anim(obj, 1, -1, -1);
     }
     obj->idOverridden = 1;
 }
@@ -285,9 +285,9 @@ void obj_start_jump(struct FieldObj *obj, u32 mode, u32 value)
     s32 speed = obj->moveSpeed;
 
     if (mode == 0)
-        obj_init_motion(obj, value, -1, -1);
+        obj_jump_at_speed(obj, value, -1, -1);
     else
-        motion_obj_set_move_target(obj, value, -1, -1);
+        obj_jump_to_height(obj, value, -1, -1);
     obj->moveSpeed = speed;
     obj->moveHeld = 1;
 }
@@ -511,7 +511,7 @@ void obj_destroy(struct FieldObj *obj, u32 flags)
 struct FieldObj *bro_init(struct FieldObj *obj, s32 def, u32 index)
 {
     obj_init(obj, def, index);
-    obj->klass = &gObjDefaultClass;
+    obj->klass = &gBroClass;
     obj->u.bro.counter = 0;
     obj->u.bro.contactIndex = 0x7F;
     obj->u.bro.prevContactIndex = 0x7F;
@@ -607,7 +607,7 @@ void bro_select_pose(struct FieldObj *obj, u32 mode)
 /* Keeps what this frame found out about the bro for the next one. */
 void bro_end_frame(struct FieldObj *obj)
 {
-    obj_refresh_dirty(obj);
+    obj_store_previous(obj);
     FIELD_OBJ_SET(obj, u.bro.prevContactIndex, obj->u.bro.contactIndex);
     FIELD_OBJ_SET(obj, u.bro.prevContactByShot, obj->u.bro.contactByShot);
     obj->u.bro.prevContactChild = obj->u.bro.contactChild;
@@ -647,7 +647,7 @@ void bro_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
     }
     else
     {
-        obj_update_screen_pos(obj, camX, camY, objs);
+        obj_place_sprite(obj, camX, camY, objs);
     }
 
     if (!obj->u.bro.attached->flags.bits.refresh && obj->u.bro.attachedFollows)
@@ -662,7 +662,7 @@ void bro_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
 /* Creates the bro's two sprites, from what bro_save_sprites has saved if there is something. */
 void bro_create_sprites(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
-    obj_create_sub(obj, ids, extras, table);
+    obj_build_sprite(obj, ids, extras, table);
     if (obj->u.bro.attachedSave.valid)
     {
         obj->u.bro.attached = create_obj_de4(0, obj->u.bro.attachedKind, 1, -1, -1, -1, -1);
@@ -701,7 +701,7 @@ static inline void set_flags379_b0(u8 *p, u32 v)
 /* Saves the bro's two sprites, so that bro_create_sprites can build them again. */
 void bro_save_sprites(struct FieldObj *obj)
 {
-    obj_copy_sub_fields(obj);
+    obj_save_sprite(obj);
     if (!obj->u.bro.attached->flags.bits.refresh)
     {
         SAVE_SPRITE(obj->u.bro.attachedSave, obj->u.bro.attached)
@@ -986,7 +986,7 @@ void bro_set_sprite(struct FieldObj *obj, u16 spriteId)
         obj->defaultSprite = isDefault;
         setup_obj_10bc(obj->sprite, 0, obj->spriteKind, 1, -1, -1, -1, -1);
         obj->spriteExtra = ((obj->sprite->banks.byte >> 4) + 1) << 12 | obj->sprite->paletteId;
-        obj_refresh_anim_state(obj, 1, -1, -1);
+        obj_restart_anim(obj, 1, -1, -1);
     }
 }
 
@@ -1055,8 +1055,8 @@ void bro_swim_up(struct FieldObj *obj)
         bro_set_sprite(obj, spriteId);
     }
     else if (obj->sprite->flags.bits.hold)
-        obj_refresh_anim_state(obj, 1, -1, -1);
-    obj_init_motion(obj, obj->defaultJumpSpeed, obj->defaultGravity, -1);
+        obj_restart_anim(obj, 1, -1, -1);
+    obj_jump_at_speed(obj, obj->defaultJumpSpeed, obj->defaultGravity, -1);
     obj->u.bro.counter = 1;
     obj->action = UNIT_STATE_4;
     play_sound(0xD7, -1);
@@ -1310,7 +1310,7 @@ void bro_show_battle_hit(struct FieldObj *obj, u32 mode, u32 anim)
         obj->u.bro.attached->depth = obj->sprite->depth;
         break;
     case 1:
-        obj_copy_sub_fields(obj);
+        obj_save_sprite(obj);
         obj->u.bro.savedSpriteKind = obj->spriteKind;
         obj->u.bro.savedDir = obj->dir;
         if (obj->index == 0)
@@ -1323,7 +1323,7 @@ void bro_show_battle_hit(struct FieldObj *obj, u32 mode, u32 anim)
 }
 
 /* Changes to list `value` of actions. The first change remembers the old list and the place in it, for
- * obj_shift_state_slots. */
+ * bro_restore_action_set. */
 void bro_set_action_set(struct FieldObj *unit, u32 value)
 {
     u8 old = unit->u.bro.slot->actionSet;

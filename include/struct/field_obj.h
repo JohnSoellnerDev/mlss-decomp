@@ -28,7 +28,7 @@ enum FieldObjType
     FIELD_OBJ_BLOCK
 };
 
-/* The part of the object that is also kept from the frame before (obj_refresh_dirty copies it). */
+/* The part of the object that is also kept from the frame before (obj_store_previous copies it). */
 struct FieldObjPose
 {
     s8 touchedIndex;
@@ -264,7 +264,7 @@ struct FieldObjBro
     s8 prevContactTool;
     s8 pose; /* 0x344: which special animation he shows, 0: none */
     s8 prevPose;
-    u8 zoneWidth; /* 0x346: pixels around him checked for blocking cells (find_zone_offset) */
+    u8 zoneWidth; /* 0x346: pixels around him checked for blocking cells (bro_find_exit) */
     u8 zoneHeight;
     s32 slideX; /* 0x348: where the bro slid from a slanted cell */
     s32 slideY;
@@ -307,7 +307,7 @@ struct FieldObjBro
     u8 statusIndex : 3;
     /* 0x35A */
     u8 insideObj : 1; /* came out inside an object and has not left it yet */
-    u32 onTileCorners : 1; /* obj_tile_corners_check */
+    u32 onTileCorners : 1; /* bro_hits_tile */
     u8 exhausted : 1; /* stands bent over with 1 HP or less */
     u8 unk35A_3 : 5;
     /* 0x35B */
@@ -347,7 +347,7 @@ struct FieldObjEnemy
     u8 hidesBodyForBattle : 1; /* its body is gone after a battle */
     u8 spiked : 4; /* 1: jumping on it hurts */
     /* 0x33E */
-    u8 spinStep : 2; /* step of the spin-and-recover sequence (obj_update_mode), 0: none */
+    u8 spinStep : 2; /* step of the spin-and-recover sequence (enemy_step_toss), 0: none */
     u8 savedAirborne : 1; /* airborne from before the spin */
     u8 unk33E_3 : 1;
     u8 startsWithBody : 1; /* its body is active when it comes back */
@@ -444,13 +444,13 @@ struct FieldObj
     u16 unk20C_4 : 1;
     u8 solidToBros : 1; /* stops a bro who walks into it */
     u8 stoppedByBros : 1;
-    u8 touchable : 1; /* a bro notices touching it (obj_push_out) */
+    u8 touchable : 1; /* a bro notices touching it (bro_touches_obj) */
     /* 0x20D */
     u8 stoppedByObjs : 1;
     u8 solidToObjs : 1;
     u8 allowsActions : 1; /* a bro who touches it can still use his actions */
-    u8 stoppedByTiles : 1; /* map cells block it (obj_step_toward_goal) */
-    u8 autoPriority : 1; /* the sprite priority follows the map cell (obj_update_cell_levels) */
+    u8 stoppedByTiles : 1; /* map cells block it (obj_stop_at_tiles) */
+    u8 autoPriority : 1; /* the sprite priority follows the map cell (obj_update_priority) */
     u8 airborne : 1; /* keeps its height when the floor below it changes */
     u8 followsFloor : 1; /* stands on the floor and falls to it; moves ignore the height */
     u32 shadowKind : 3; /* size of the shadow; 1 and 2 shrink with the height */
@@ -478,7 +478,7 @@ struct FieldObj
     u8 unk211_1 : 7;
     /* 0x212 */
     u8 unk212_0 : 5;
-    u8 shapeLoaded : 1; /* obj_load_part_shape has run */
+    u8 shapeLoaded : 1; /* obj_load_boxes has run */
     u8 shadowOnGround : 1; /* has its shadow also while it stands */
     u16 blinkMode : 2; /* sequence of visible/hidden times: 0 none, 1 backward, 2 forward */
     /* 0x213 */
@@ -514,7 +514,7 @@ struct FieldObj
     u8 slotAnim[2]; /* 0x220: sprite animation saved per slot (obj_save_anim) */
     u8 spriteKindIndex; /* index into spriteKinds, 0xFF: sprite 0x8006 */
     u8 spriteExtraIndex; /* index into spriteExtras */
-    struct MapTile *hitTile; /* the map cell obj_step_toward_goal was last stopped by */
+    struct MapTile *hitTile; /* the map cell obj_stop_at_tiles was last stopped by */
     u32 defWord0; /* two words of its definition (object_defs) */
     union FieldObjDefWord1 defWord1;
     s32 cellX; /* 0x230: the position its map cell is read at, -1: posX */

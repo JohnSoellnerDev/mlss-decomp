@@ -39,7 +39,7 @@ void release_obj_resource_if_idle(struct Room *obj);
 void reset_obj_fc(struct Room *obj, s32 flag);
 void clear_208_bit1_set_351_bit6(struct Room *obj);
 void set_208_bit1_copy_100(struct Room *obj);
-void reset_slot_50(struct Room *obj);
+void play_buzzer(struct Room *obj);
 void set_0d80_slot(void (*handler)(void), u32 slot);
 void reset_0d80_table(void);
 void call_0d80_handlers(void);

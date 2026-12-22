@@ -41,9 +41,9 @@ extern s8 gPairZoomStepTable[];
 /* The same for the one in front alone. */
 static inline void pair_start_anim(struct Room *obj)
 {
-    update_pair_facing(obj, 1, 1);
-    obj_shift_state_slots(obj->subA);
-    advance_anim_frame(obj, obj->subA, 0, 0);
+    bros_stop(obj, 1, 1);
+    bro_restore_action_set(obj->subA);
+    bro_update_button(obj, obj->subA, 0, 0);
 }
 
 /* Luigi shrinks Mario with the hammer, or a mini Mario grows again. */
@@ -90,7 +90,7 @@ void bros_start_resize(struct Room *obj)
     if (obj->subA->index == 1)
         mover->dir += 4;
     bro_set_sprite(mover, 0x103F);
-    motion_obj_set_move_target(mover, 16, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
+    obj_jump_to_height(mover, 16, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
     mover->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     mover->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->pairMove = PAIR_MOVE_MINI;
@@ -130,7 +130,7 @@ void bros_start_mini_jump(struct Room *obj)
     height = ((obj->subA->posZ + obj->subA->zOffset) - (obj->subB->posZ + obj->subB->zOffset)) / 0x100 + 0x30;
     if (height > limit)
         height = limit;
-    motion_obj_set_move_target(obj->subB, height, obj->underwater ? 0x35 : 0x6B, obj->move100);
+    obj_jump_to_height(obj->subB, height, obj->underwater ? 0x35 : 0x6B, obj->move100);
     obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
                             obj->underwater ? 16 : 10);
     obj->inAction = 1;
@@ -154,15 +154,15 @@ void bros_step_mini(struct Room *obj)
         {
             struct FieldObj **slotA;
 
-            motion_obj_step_motion(obj->subB);
+            obj_step_jump(obj->subB);
             obj_step_move(obj->subB, obj->entries);
             slotA = &obj->subA;
-            motion_obj_step_motion(*slotA);
+            obj_step_jump(*slotA);
             if (obj->fastMoves)
             {
-                motion_obj_step_motion(obj->subB);
+                obj_step_jump(obj->subB);
                 obj_step_move(obj->subB, obj->entries);
-                motion_obj_step_motion(*slotA);
+                obj_step_jump(*slotA);
             }
             break;
         }
@@ -171,19 +171,19 @@ void bros_step_mini(struct Room *obj)
         {
             struct FieldObj **slotA = &obj->subA;
 
-            bro_resolve_contacts(obj, *slotA);
+            bro_resolve_room_contacts(obj, *slotA);
             obj_check_move_end(*slotA);
-            OBJ_CALL(*slotA, stepTowardGoal);
-            update_linked_pos(*slotA, obj->entries, 0, 0);
+            OBJ_CALL(*slotA, stopAtTiles);
+            bro_settle_on_floor(*slotA, obj->entries, 0, 0);
         }
 
         {
             struct FieldObj **slotB = &obj->subB;
 
             obj_check_move_end(*slotB);
-            bro_resolve_contacts(obj, *slotB);
-            OBJ_CALL(*slotB, stepTowardGoal);
-            update_linked_pos(*slotB, obj->entries, 0, 0);
+            bro_resolve_room_contacts(obj, *slotB);
+            OBJ_CALL(*slotB, stopAtTiles);
+            bro_settle_on_floor(*slotB, obj->entries, 0, 0);
 
             switch ((*slotB)->action)
             {
@@ -218,9 +218,9 @@ void bros_step_mini(struct Room *obj)
                 {
                     s32 idx = obj->subA->jumpFrame;
 
-                    if (idx == -1 && obj_test_mode(obj, 0))
+                    if (idx == -1 && room_test_keys(obj, 0))
                     {
-                        motion_obj_set_move_target(obj->subA, 0x20, 0x75, obj->move100);
+                        obj_jump_to_height(obj->subA, 0x20, 0x75, obj->move100);
                         play_sound(0x2F, idx);
                     }
                 }
@@ -236,8 +236,7 @@ void bros_step_mini(struct Room *obj)
                     obj->subB->dir = obj->subA->dir;
                     obj->subB->heading = obj->subA->heading;
                     bro_set_sprite(obj->subB, 0x104A);
-                    motion_obj_set_move_target(obj->subB, height, obj->underwater ? 0x30 : 0x61,
-                                               obj->move100);
+                    obj_jump_to_height(obj->subB, height, obj->underwater ? 0x30 : 0x61, obj->move100);
                     obj->subA->speedZ = 0;
                     if (gParty->bros[1].hp > 1)
                     {
@@ -269,7 +268,7 @@ void bros_step_mini(struct Room *obj)
                 break;
             case BRO_MINI_JUMP_LAND:
 
-                motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
+                obj_jump_to_height(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
                 obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
                                         obj->underwater ? 16 : 10);
 
@@ -308,7 +307,7 @@ void bros_step_mini(struct Room *obj)
                 obj_end_move(*slotB2);
 
                 (*slotB2)->heading = (*slotB2)->dir << 5;
-                pair_turn_and_sample(obj, 0);
+                bros_line_up(obj, 0);
                 obj->inAction = 0;
                 if (obj->fastMoves)
                     bros_start_resize(obj);
@@ -333,7 +332,7 @@ void bros_step_mini(struct Room *obj)
             partner = obj->subB;
             mover = obj->subA;
         }
-        bro_resolve_contacts(obj, partner);
+        bro_resolve_room_contacts(obj, partner);
         state = mover->action;
         if (state == BRO_GROW_STRETCH)
         {
@@ -342,13 +341,13 @@ void bros_step_mini(struct Room *obj)
         else if (state == BRO_SHRINK_SWING || state == BRO_GROW_SWING ||
                  (state == BRO_GROW_SETTLE && !mover->state))
         {
-            motion_obj_step_motion(mover);
+            obj_step_jump(mover);
             if (obj->fastMoves)
-                motion_obj_step_motion(mover);
+                obj_step_jump(mover);
             if (!obj->noCombos && mover->posZ + mover->zOffset < partner->posZ + partner->zOffset)
                 mover->zOffset = partner->posZ + partner->zOffset - mover->posZ;
         }
-        bro_resolve_contacts(obj, mover);
+        bro_resolve_room_contacts(obj, mover);
 
         switch (obj->subB->action)
         {
@@ -400,7 +399,7 @@ void bros_step_mini(struct Room *obj)
             break;
         }
         case BRO_SHRINK_BACK:
-            if ((overlaps_entry_lists(obj, obj->subB) == 0 &&
+            if ((bro_is_stuck(obj, obj->subB) == 0 &&
                  (obj->subB->zOffset == 0 || obj->subB->standingOn != -1)) ||
                 obj_move_running(obj->subB) == 0)
             {
@@ -422,14 +421,14 @@ void bros_step_mini(struct Room *obj)
                 obj->subA->u.bro.mini = 1;
                 obj->inAction = 0;
                 obj->flying = 0;
-                update_linked_pos(*slotB, obj->entries, 0, 0);
-                pair_turn_and_sample(obj, 0);
+                bro_settle_on_floor(*slotB, obj->entries, 0, 0);
+                bros_line_up(obj, 0);
             }
             else
             {
                 obj_step_move(obj->subB, obj->entries);
                 obj_check_move_end(obj->subB);
-                update_linked_pos(obj->subB, obj->entries, 0, 0);
+                bro_settle_on_floor(obj->subB, obj->entries, 0, 0);
             }
             break;
         case BRO_GROW_SWING:
@@ -510,7 +509,7 @@ void bros_step_mini(struct Room *obj)
                 mover->state = 0;
                 bro_set_sprite(mover, 0x1002);
                 mover->shadowOnGround = 0;
-                obj_init_motion(mover, 0, -1, -1);
+                obj_jump_at_speed(mover, 0, -1, -1);
                 mover->jumpStartZ = partner->posZ;
             }
             if ((u16)obj->timer26E <= 0x10)
@@ -543,7 +542,7 @@ void bros_step_mini(struct Room *obj)
             }
             break;
         case BRO_GROW_BACK:
-            if ((overlaps_entry_lists(obj, mover) == 0 && (mover->zOffset == 0 || mover->standingOn != -1)) ||
+            if ((bro_is_stuck(obj, mover) == 0 && (mover->zOffset == 0 || mover->standingOn != -1)) ||
                 obj_move_running(mover) == 0)
             {
                 if (obj_move_running(mover) == 1)
@@ -567,8 +566,8 @@ void bros_step_mini(struct Room *obj)
                 obj->maySwitch = 1;
                 obj->pairMove = PAIR_MOVE_NONE;
                 obj->resumesPairMove = 0;
-                update_linked_pos(mover, obj->entries, 0, 0);
-                pair_turn_and_sample(obj, 0);
+                bro_settle_on_floor(mover, obj->entries, 0, 0);
+                bros_line_up(obj, 0);
                 if (mover->zOffset < 0)
                     mover->zOffset = 0;
             }
@@ -576,7 +575,7 @@ void bros_step_mini(struct Room *obj)
             {
                 obj_step_move(mover, obj->entries);
                 obj_check_move_end(mover);
-                update_linked_pos(mover, obj->entries, 0, 0);
+                bro_settle_on_floor(mover, obj->entries, 0, 0);
             }
             break;
         case BRO_MINI_HAND_CHARGE:

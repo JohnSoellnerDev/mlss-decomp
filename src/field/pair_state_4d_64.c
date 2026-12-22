@@ -19,20 +19,20 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 {
     if ((which & 1) != 0)
     {
-        obj_shift_state_slots(obj->subA);
-        advance_anim_frame(obj, obj->subA, 0, 0);
+        bro_restore_action_set(obj->subA);
+        bro_update_button(obj, obj->subA, 0, 0);
     }
     if ((which & 2) != 0)
     {
-        obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, obj->together, 0);
+        bro_restore_action_set(obj->subB);
+        bro_update_button(obj, obj->subB, obj->together, 0);
     }
 }
 
 /* A hand technique the bros do not know yet: they touch each other, and nothing happens. */
 void bros_start_hand_no_effect(struct Room *obj)
 {
-    update_pair_facing(obj, 1, 1);
+    bros_stop(obj, 1, 1);
     pair_shift_advance(obj, 1);
 
     if (obj->subA->index == 0)
@@ -156,8 +156,7 @@ void bros_step_hand_no_effect(struct Room *pair)
     {
         struct FieldObj **slot = &pair->subB;
 
-        if ((overlaps_entry_lists(pair, *slot) == 0 &&
-             ((*slot)->zOffset == 0 || (*slot)->standingOn != -1)) ||
+        if ((bro_is_stuck(pair, *slot) == 0 && ((*slot)->zOffset == 0 || (*slot)->standingOn != -1)) ||
             obj_move_running(*slot) == 0)
         {
             struct FieldObj **slotB;
@@ -177,13 +176,13 @@ void bros_step_hand_no_effect(struct Room *pair)
             (*slotB)->u.bro.onTileCorners = 0;
             pair->inAction = 0;
             pair->flying = 0;
-            pair_turn_and_sample(pair, 0);
+            bros_line_up(pair, 0);
         }
         else
         {
             obj_step_move(*slot, pair->entries);
             obj_check_move_end(*slot);
-            update_linked_pos(*slot, pair->entries, 0, 0);
+            bro_settle_on_floor(*slot, pair->entries, 0, 0);
         }
         break;
     }
