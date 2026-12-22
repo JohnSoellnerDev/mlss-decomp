@@ -25,10 +25,16 @@ struct BlockRec
     struct BlockRec *prev; /* previous block in address order */
     struct BlockRec *next; /* next block in address order */
     u32 size; /* header + payload bytes */
-    u8 kind; /* 0 when the block is free, 2 for tile data, 3 for a decoded block */
+    u8 kind; /* BLOCK_* */
     u8 sub; /* bank the block belongs to */
     u16 id; /* record index within that bank */
 };
+
+/* BlockRec.kind */
+#define BLOCK_FREE 0
+#define BLOCK_SPRITE 1
+#define BLOCK_TILES 2 /* a struct UnpackJob and the tiles it unpacks */
+#define BLOCK_TILE_MAP 3 /* Sprite.tileMap */
 
 struct OamNode;
 
@@ -53,5 +59,8 @@ struct ObjListHead
     struct OamNode *oamCur; /* the next OAM node to fill this frame */
     struct OamNode *oamNodes; /* OAM_NODE_COUNT of them; the first stays the head, the last the end */
 };
+
+/* gObjLists where the code has its address as a number */
+#define OBJ_LISTS ((struct ObjListHead *)0x0203FFB8)
 
 #endif // GUARD_STRUCT_OBJ_LIST_HEAD_H

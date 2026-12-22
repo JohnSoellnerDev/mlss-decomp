@@ -18,17 +18,12 @@
 #define OBJ_SLOT_KIND(slot) (((slot) >> 10) & 0xF)
 #define OBJ_SLOT_ID(slot) ((slot) & 0x3FF)
 
-/* Sprite.flags13: the object allocated the block itself (obj_setup_blocks), so it frees it, or
- * hands it on to another object that shares it. */
-#define OBJ_OWNS_BLOCK48 4 /* block48, a kind-2 block from alloc_list_entry */
-#define OBJ_OWNS_BLOCK44 8 /* block44, a kind-3 block */
-
 /* Sprite.flags bit 5: the object is queued for a sprite refresh (obj_queue_update). */
 #define OBJ_FLAG_REFRESH 0x20
 
 extern u16 gObjTileBumpPtr;
 
-extern u16 **gBankRecordTablePtrs[];
+extern const struct AnimSet *const *const gBankRecordTablePtrs[];
 extern u8 *gPartCounts[];
 
 /* When the object's refresh flag (flags bit 5) is set, clears it and the object's lo12 field, and if the object
@@ -99,23 +94,51 @@ void unlink_d54(struct Sprite *obj)
     }
 }
 
-struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 frames, s32 size, s32 index2)
+/* A new sprite stands in the middle of the screen in its own size */
+static inline void init_sprite(struct Sprite *obj)
+{
+    MEM_FILL(0, obj, sizeof *obj);
+    obj->oam.bits.sizeFixed = 1;
+    obj->x = 0x78;
+    obj->y = 0x50;
+    obj->scaleX = 0x100;
+    obj->scaleY = 0x100;
+    obj->stretchX = 0x100;
+    obj->stretchY = 0x100;
+    obj->flags.bits.refresh = 1;
+}
+
+/* The palettes of a sprite: the brighter ones on the Game Boy Player if the bank has them */
+static inline u16 *sprite_palettes(u32 bank, u32 index)
+{
+    if (gSys.gbPlayer == 1 && gPartListsA[bank] != NULL && !(OBJ_LISTS->mode & 4))
+        return gPartListsB[bank][index];
+    else
+        return gPartListsA[bank][index];
+}
+
+/* Makes a sprite from entry `index` of a bank's sprite table and appends it to the object list. An index
+ * above 0xFFF names its own bank (bits 12-15, plus 1); -1 makes an empty sprite. With withTileMap only the
+ * tiles of the current cell are in VRAM. -1 for tiles, vramTiles and mapSize takes as much as the sprite needs,
+ * -1 for paletteId its own palettes. */
+struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 vramTiles, s32 mapSize,
+                              s32 paletteId)
 {
     struct ObjListHead *list;
     struct Sprite *obj;
-    u32 entryWord;
-    u32 none;
-    u32 recIndex;
-    u32 dataIndex;
-    u32 bank2;
-    u8 *rec;
-    u8 *dataTbl;
-    u8 *src;
-    u32 palette;
-    u16 *part;
-    u8 *base;
-    u32 perGroup;
-    u32 groups;
+    struct SpriteEntry entry;
+    u32 unpacked;
+    u32 animSetId;
+    u32 tilesId;
+    u32 paletteBank;
+    const struct AnimSet *set;
+    const union TileArchive *archive;
+    const u8 *src;
+    u32 paletteCount;
+    u16 *palettes;
+    u8 *table;
+    u32 parts;
+    u32 cells;
 
     if (index != -1)
     {
@@ -124,92 +147,73 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
             bank = ((s32)index >> 12) - 1;
             index &= 0xFFF;
         }
-        entryWord = *(u32 *)(gTableEntryRows[bank] + (index << 2));
-        none = entryWord >> 31;
-        recIndex = (entryWord << 5) >> 23;
-        dataIndex = (entryWord << 14) >> 23;
-        if (index2 == -1)
+        entry = *SPRITE_ENTRY(bank, index);
+        unpacked = entry.unpacked;
+        animSetId = entry.animSetId;
+        tilesId = entry.tilesId;
+        if (paletteId == -1)
         {
-            bank2 = bank;
-            index2 = (entryWord << 23) >> 23;
+            paletteBank = bank;
+            paletteId = entry.paletteId;
         }
-        else if ((index2 & 0xF000) != 0)
+        else if ((paletteId & 0xF000) != 0)
         {
-            bank2 = (index2 >> 12) - 1;
-            index2 &= 0xFFF;
+            paletteBank = (paletteId >> 12) - 1;
+            paletteId &= 0xFFF;
         }
         else
         {
-            bank2 = bank;
+            paletteBank = bank;
         }
-        rec = (u8 *)gBankRecordTablePtrs[bank][recIndex];
-        dataTbl = gWindowData[bank];
-        src = dataTbl + ((u32 *)dataTbl)[dataIndex];
-        palette = gPartCounts[bank2][index2];
-        if (gSys.gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
-            part = gPartListsB[bank2][index2];
-        else
-            part = gPartListsA[bank2][index2];
+        set = gBankRecordTablePtrs[bank][animSetId];
+        archive = gWindowData[bank];
+        src = archive->data + *(archive->offsets + tilesId);
+        paletteCount = gPartCounts[paletteBank][paletteId];
+        palettes = sprite_palettes(paletteBank, paletteId);
         if (tiles == -1)
         {
-            s32 minTiles = (rec[4] | ((rec[5] & 1) << 8)) + 1;
-            s32 dataTiles = (none == 0) ? read_varlen_plus1(src) >> 5 : 0;
+            s32 minTiles = ANIM_SET_TILES(set);
+            s32 dataTiles = (unpacked == 0) ? read_varlen_plus1(src) >> 5 : 0;
 
             tiles = dataTiles;
             if (tiles < minTiles)
                 tiles = minTiles;
         }
-        if (frames == -1)
+        if (vramTiles == -1)
         {
-            if (withSize == 1)
+            if (withTileMap == 1)
             {
-                frames = rec[3] >> 1;
-                frames++;
+                vramTiles = set->tileMapOffset[1] >> 1;
+                vramTiles++;
             }
             else
-                frames = tiles;
+                vramTiles = tiles;
         }
         tiles <<= 5;
-        frames <<= 5;
-        base = rec - (rec[0] | (rec[1] << 8));
-        perGroup = (rec[6] & 0x7F) + 1;
-        groups = base[0];
+        vramTiles <<= 5;
+        table = (u8 *)set - READ_U16(set->cellsOffset);
+        parts = ANIM_SET_PARTS(set);
+        cells = table[0];
 
-        if (size == -1)
-            size = perGroup * groups + 1;
-        size = (size + 3) & ~3;
-        obj = alloc_list_entry(1, 0x6C, 0, 0);
-        MEM_FILL(0, obj, 0x6C);
-        obj->oam.bits.sizeFixed = 1;
-        obj->x = 0x78;
-        obj->y = 0x50;
-        obj->scaleX = 0x100;
-        obj->scaleY = 0x100;
-        obj->stretchX = 0x100;
-        obj->stretchY = 0x100;
-        obj->flags.bits.refresh = 1;
-        obj->flags13.bits.paletteCount = palette;
+        if (mapSize == -1)
+            mapSize = parts * cells + 1;
+        mapSize = (mapSize + 3) & ~3;
+        obj = alloc_list_entry(BLOCK_SPRITE, sizeof *obj, 0, 0);
+        init_sprite(obj);
+        obj->flags13.bits.paletteCount = paletteCount;
         obj->spriteId = index;
-        obj->animSetId = recIndex;
-        obj->tilesId = dataIndex;
-        obj->paletteId = index2;
+        obj->animSetId = animSetId;
+        obj->tilesId = tilesId;
+        obj->paletteId = paletteId;
         obj->banks.bits.bank = bank;
-        obj->banks.bits.paletteBank = bank2;
-        obj->vramSize = frames;
-        obj_setup_blocks(obj, (u32)src, rec, part, tiles, withSize == 1 ? size : 0, none, 0);
+        obj->banks.bits.paletteBank = paletteBank;
+        obj->vramSize = vramTiles;
+        obj_setup_blocks(obj, src, set, palettes, tiles, withTileMap == 1 ? mapSize : 0, unpacked, 0);
     }
     else
     {
-        obj = alloc_list_entry(1, 0x6C, 0, 0);
-        MEM_FILL(0, obj, 0x6C);
-        obj->oam.bits.sizeFixed = 1;
-        obj->x = 0x78;
-        obj->y = 0x50;
-        obj->scaleX = 0x100;
-        obj->scaleY = 0x100;
-        obj->stretchX = 0x100;
-        obj->stretchY = 0x100;
-        obj->flags.bits.refresh = 1;
+        obj = alloc_list_entry(BLOCK_SPRITE, sizeof *obj, 0, 0);
+        init_sprite(obj);
         obj->spriteId = 0xFFFF;
     }
     list = &gObjLists;
@@ -228,25 +232,24 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
     return obj;
 }
 
-// Gives an object the sprite of table entry `index` in `bank` (an index above 0xFFF names its
-// own bank): frees the object's old blocks, looks up the entry's record, graphics data, palette
-// and part list, works out how many tiles and bytes the object needs, and allocates its blocks.
-void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 tiles, s32 unused, s32 size,
-                    s32 index2)
+/* Gives an existing sprite another entry of the sprite tables; the arguments are those of create_obj_de4. The
+ * blocks and palettes of the old one are given back first. */
+void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 unused,
+                    s32 mapSize, s32 paletteId)
 {
-    u32 entryWord;
-    u32 noData;
-    u32 recIndex;
-    u32 dataIndex;
-    u32 bank2;
-    u8 *rec;
-    u8 *dataTbl;
-    u8 *dataSrc;
-    u32 palette;
-    u16 *partList;
-    u8 *base;
-    u32 perGroup;
-    u32 groups;
+    struct SpriteEntry entry;
+    u32 unpacked;
+    u32 animSetId;
+    u32 tilesId;
+    u32 paletteBank;
+    const struct AnimSet *set;
+    const union TileArchive *archive;
+    const u8 *src;
+    u32 paletteCount;
+    u16 *palettes;
+    u8 *table;
+    u32 parts;
+    u32 cells;
 
     if (obj->spriteId != 0xFFFF)
     {
@@ -274,36 +277,33 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
         bank = ((s32)index >> 12) - 1;
         index &= 0xFFF;
     }
-    entryWord = *(u32 *)(gTableEntryRows[bank] + (index << 2));
-    noData = entryWord >> 31;
-    recIndex = (entryWord << 5) >> 23;
-    dataIndex = (entryWord << 14) >> 23;
-    if (index2 == -1)
+    entry = *SPRITE_ENTRY(bank, index);
+    unpacked = entry.unpacked;
+    animSetId = entry.animSetId;
+    tilesId = entry.tilesId;
+    if (paletteId == -1)
     {
-        bank2 = bank;
-        index2 = (entryWord << 23) >> 23;
+        paletteBank = bank;
+        paletteId = entry.paletteId;
     }
-    else if ((index2 & 0xF000) != 0)
+    else if ((paletteId & 0xF000) != 0)
     {
-        bank2 = (index2 >> 12) - 1;
-        index2 &= 0xFFF;
+        paletteBank = (paletteId >> 12) - 1;
+        paletteId &= 0xFFF;
     }
     else
     {
-        bank2 = bank;
+        paletteBank = bank;
     }
-    rec = (u8 *)gBankRecordTablePtrs[bank][recIndex];
-    dataTbl = gWindowData[bank];
-    dataSrc = dataTbl + ((u32 *)dataTbl)[dataIndex];
-    palette = gPartCounts[bank2][index2];
-    if (gSys.gbPlayer == 1 && gPartListsA[bank2] != NULL && !(gObjLists.mode & 4))
-        partList = gPartListsB[bank2][index2];
-    else
-        partList = gPartListsA[bank2][index2];
+    set = gBankRecordTablePtrs[bank][animSetId];
+    archive = gWindowData[bank];
+    src = archive->data + *(archive->offsets + tilesId);
+    paletteCount = gPartCounts[paletteBank][paletteId];
+    palettes = sprite_palettes(paletteBank, paletteId);
     if (tiles == -1)
     {
-        s32 minTiles = (rec[4] | ((rec[5] & 1) << 8)) + 1;
-        s32 dataTiles = (noData == 0) ? read_varlen_plus1(dataSrc) >> 5 : 0;
+        s32 minTiles = ANIM_SET_TILES(set);
+        s32 dataTiles = (unpacked == 0) ? read_varlen_plus1(src) >> 5 : 0;
 
         tiles = dataTiles;
         if (tiles < minTiles)
@@ -312,22 +312,22 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
     if (unused == -1)
         unused = 0;
     tiles <<= 5;
-    base = rec - (rec[0] | (rec[1] << 8));
-    perGroup = (rec[6] & 0x7F) + 1;
-    groups = base[0];
+    table = (u8 *)set - READ_U16(set->cellsOffset);
+    parts = ANIM_SET_PARTS(set);
+    cells = table[0];
 
-    if (size == -1)
-        size = groups * perGroup + 1;
-    size = (size + 3) & ~3;
+    if (mapSize == -1)
+        mapSize = cells * parts + 1;
+    mapSize = (mapSize + 3) & ~3;
     obj->flags.bits.mode = 0;
-    obj->flags13.bits.paletteCount = palette;
+    obj->flags13.bits.paletteCount = paletteCount;
     obj->spriteId = index;
-    obj->animSetId = recIndex;
-    obj->tilesId = dataIndex;
-    obj->paletteId = index2;
+    obj->animSetId = animSetId;
+    obj->tilesId = tilesId;
+    obj->paletteId = paletteId;
     obj->banks.bits.bank = bank;
-    obj->banks.bits.paletteBank = bank2;
-    obj_setup_blocks(obj, (u32)dataSrc, rec, partList, tiles, withSize == 1 ? size : 0, noData, 1);
+    obj->banks.bits.paletteBank = paletteBank;
+    obj_setup_blocks(obj, src, set, palettes, tiles, withTileMap == 1 ? mapSize : 0, unpacked, 1);
 }
 
 /* Releases an object: on its first release, frees the object-slot entries it holds (gObjSlotTable) unless another
@@ -373,23 +373,20 @@ void release_obj_131c(struct Sprite *obj)
 }
 
 /*
- * Finds or makes the tile block (list kind 2) of table entry `index` of `bank` (an index with
- * bits 12-15 set picks bank (bits - 1) itself). The entry word gives the record (bits 18-26)
- * and the source data in gWindowData[bank] (bits 9-17); a negative word means no entry.
- * tiles == -1 sizes the block to the larger of the record's tile count and the data's.
- * A new block gets a 0x10-byte header (refcount 1, source, data pointer) and is registered
- * for loading. An existing one is returned only when reuse is nonzero; otherwise NULL.
+ * Finds or makes the block with the unpacked tiles of a sprite (arguments as for create_obj_de4). There is none
+ * if the ROM has them unpacked. A new block is made for as many tiles as the sprite needs (or `tiles`) and
+ * its job registered; an existing one is returned only when reuse is set, otherwise NULL.
  */
 struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
 {
-    u32 entryWord;
-    u32 recIndex;
-    u32 dataIndex;
+    struct SpriteEntry entry;
+    u32 animSetId;
+    u32 tilesId;
     s32 minTiles;
     u8 bank8;
-    u8 *rec;
-    u8 *dataTbl;
-    u8 *src;
+    const struct AnimSet *set;
+    const union TileArchive *archive;
+    const u8 *src;
     struct UnpackJob *job;
 
     if ((index & 0xF000) != 0)
@@ -397,17 +394,17 @@ struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
         bank = ((s32)index >> 12) - 1;
         index &= 0xFFF;
     }
-    entryWord = *(u32 *)(gTableEntryRows[bank] + (index << 2));
-    if ((s32)entryWord >= 0)
+    entry = *SPRITE_ENTRY(bank, index);
+    if (!entry.unpacked)
     {
-        recIndex = (entryWord << 5) >> 23;
-        dataIndex = (entryWord << 14) >> 23;
-        rec = (u8 *)gBankRecordTablePtrs[bank][recIndex];
-        dataTbl = gWindowData[bank];
-        src = dataTbl + ((u32 *)dataTbl)[dataIndex];
+        animSetId = entry.animSetId;
+        tilesId = entry.tilesId;
+        set = gBankRecordTablePtrs[bank][animSetId];
+        archive = gWindowData[bank];
+        src = archive->data + *(archive->offsets + tilesId);
         if (tiles == -1)
         {
-            minTiles = (rec[4] | ((rec[5] & 1) << 8)) + 1;
+            minTiles = ANIM_SET_TILES(set);
             tiles = read_varlen_plus1(src) >> 5;
             if (tiles < minTiles)
                 tiles = minTiles;
@@ -415,10 +412,10 @@ struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
         // 32 bytes per 4bpp tile.
         tiles <<= 5;
         bank8 = bank & 0xFF;
-        job = find_list_entry(2, bank8, dataIndex);
+        job = find_list_entry(BLOCK_TILES, bank8, tilesId);
         if (job == NULL)
         {
-            job = alloc_list_entry(2, tiles + sizeof *job, bank8, dataIndex);
+            job = alloc_list_entry(BLOCK_TILES, tiles + sizeof *job, bank8, tilesId);
             MEM_FILL(0, job, tiles + sizeof *job);
             job->state = UNPACK_PENDING;
             job->src = src;
@@ -434,48 +431,45 @@ struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
 }
 
 /*
- * Finds or makes the decoded block (list kind 3) of the record behind table entry `index` of
- * `bank` (an index with bits 12-15 set picks bank (bits - 1) itself; entry word bits 18-26 give
- * the record). A record whose u16 at +2 is nonzero keeps its block prebuilt that many bytes
- * before itself. Otherwise the block is decode_e400's output: size == -1 sizes it to
- * groups * (count + 1) + 1 bytes, rounded up to a word. A new block is decoded from the record;
- * an existing one is returned only when reuse is nonzero, otherwise NULL.
+ * Finds or makes the tile map of a sprite's animation set (arguments as for create_obj_de4). A set can have it
+ * in the ROM. Otherwise decode_e400 makes it in a new block; an existing one is returned only when reuse is
+ * set, otherwise NULL.
  */
-void *lookup_or_alloc_14b8(u32 bank, u32 index, s32 size, u8 reuse)
+void *lookup_or_alloc_14b8(u32 bank, u32 index, s32 mapSize, u8 reuse)
 {
-    u8 *rec;
+    const struct AnimSet *set;
     void *block;
-    u32 recIndex;
-    u32 prebuiltOfs;
+    u32 animSetId;
+    u32 tileMapOffset;
 
     if ((index & 0xF000) != 0)
     {
         bank = ((s32)index >> 12) - 1;
         index &= 0xFFF;
     }
-    recIndex = (*(u32 *)(gTableEntryRows[bank] + (index << 2)) & 0x7FFFFFF) >> 0x12;
-    rec = (u8 *)gBankRecordTablePtrs[bank][recIndex];
-    prebuiltOfs = rec[2] | (rec[3] << 8);
-    if (prebuiltOfs == 0)
+    animSetId = SPRITE_ENTRY(bank, index)->animSetId;
+    set = gBankRecordTablePtrs[bank][animSetId];
+    tileMapOffset = READ_U16(set->tileMapOffset);
+    if (tileMapOffset == 0)
     {
-        u8 *base = rec - (rec[0] | (rec[1] << 8));
-        u32 perGroup = (rec[6] & 0x7F) + 1;
-        u32 groups = base[0];
+        u8 *table = (u8 *)set - READ_U16(set->cellsOffset);
+        u32 parts = ANIM_SET_PARTS(set);
+        u32 cells = table[0];
 
-        if (size == -1)
-            size = perGroup * groups + 1;
-        size = (size + 3) & 0xFFFFFFFC;
-        block = find_list_entry(3, bank & 0xFF, recIndex);
+        if (mapSize == -1)
+            mapSize = parts * cells + 1;
+        mapSize = (mapSize + 3) & ~3;
+        block = find_list_entry(BLOCK_TILE_MAP, bank & 0xFF, animSetId);
         if (block == NULL)
         {
-            block = alloc_list_entry(3, size, bank & 0xFF, recIndex);
-            decode_e400(block, rec);
+            block = alloc_list_entry(BLOCK_TILE_MAP, mapSize, bank & 0xFF, animSetId);
+            decode_e400(block, set);
         }
         else if (reuse == 0)
             return NULL;
     }
     else
-        block = rec - prebuiltOfs;
+        block = (u8 *)set - tileMapOffset;
     return block;
 }
 
@@ -493,7 +487,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
     u32 first;
     s32 i;
     s32 count;
-    u8 *src;
+    u16 *palettes;
     s32 n;
     u16 *slots;
 
@@ -506,7 +500,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
         index &= 0xFFF;
     }
     first = list->unk04;
-    slots = (u16 *)0x0203FFC4;
+    slots = OBJ_LISTS->palSlots;
     for (i = first; i < 16; i++)
     {
         if (slots[i] != OBJ_SLOT_FREE)
@@ -532,11 +526,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
     if (found == 0)
     {
         count = gPartCounts[bank][index];
-        if (gSys.gbPlayer == 1 && gPartListsA[bank] != NULL &&
-            !(((struct ObjListHead *)0x0203FFB8)->mode & 4))
-            src = (u8 *)gPartListsB[bank][index];
-        else
-            src = (u8 *)gPartListsA[bank][index];
+        palettes = sprite_palettes(bank, index);
         if (slot == -1)
             slot = first;
         for (n = 0; n < count; n++)
@@ -556,7 +546,7 @@ u32 find_or_alloc_obj_slots(u32 bank, u32 index, u32 shared, u32 noCopy, u32 fla
             slots[slot] = key;
             if (noCopy == 0)
             {
-                CpuCopy16(src + n * 0x20, OBJ_PALETTE(slot), 0x20);
+                CpuCopy16(palettes + n * 16, OBJ_PALETTE(slot), 0x20);
                 gSys.objPalDirty |= 1 << slot;
             }
             slot++;
@@ -656,7 +646,7 @@ struct Sprite *find_obj_1a2c(struct Sprite *obj, u32 mode)
     return NULL;
 }
 
-static inline u8 *find_block_kind(u32 kind, u8 sub, u16 id)
+static inline void *find_block_kind(u32 kind, u8 sub, u16 id)
 {
     struct BlockRec *rec = gObjLists.firstBlock;
 
@@ -669,62 +659,63 @@ static inline u8 *find_block_kind(u32 kind, u8 sub, u16 id)
     return NULL;
 }
 
-/* Gives obj its data and link blocks: shares a block with another object that uses the same data
- * (find_block_kind) or allocates one, and points obj's data at it. A link block (kind 3) holds the
- * object's offset table, or table - w when the table carries one. Without a link block, obj takes
- * a range from the bump allocator (gObjTileBumpPtr), or the range of an object sharing its data. */
-void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, u16 *partList, s32 tileBytes, s32 linkBytes,
-                      s32 inPlace, s32 noRange)
+/* Gives obj its tiles and its tile map. Both are shared with another sprite that has the same (find_block_kind),
+ * else a block is made; the ROM can have the tiles unpacked and the tile map ready. Without a tile map all the
+ * tiles get a fixed place in VRAM: the one of a sprite with the same tiles or the next free one
+ * (gObjTileBumpPtr), unless noRange is set. */
+void obj_setup_blocks(struct Sprite *obj, const u8 *tileSrc, const struct AnimSet *set, u16 *palettes,
+                      s32 tileBytes, s32 mapSize, s32 unpacked, s32 noRange)
 {
-    u8 *sharedBlk;
-    u8 *linkBlk;
-    u32 linkOffset;
+    struct UnpackJob *job;
+    u8 *tileMap;
+    u32 tileMapOffset;
     struct Sprite *sharer;
-    u8 *newBlk;
 
-    if (inPlace == 0)
+    if (!unpacked)
     {
-        sharedBlk = find_block_kind(2, obj->banks.bits.bank, obj->tilesId);
-        if (sharedBlk == NULL)
+        job = find_block_kind(BLOCK_TILES, obj->banks.bits.bank, obj->tilesId);
+        if (job == NULL)
         {
-            newBlk = alloc_list_entry(2, tileBytes + 0x10, obj->banks.bits.bank, obj->tilesId);
-            obj->tileJob = (struct UnpackJob *)newBlk;
-            obj->packedTiles = (u8 *)dataSrc;
-            obj->tiles = newBlk + 0x10;
+            struct UnpackJob *newJob =
+                alloc_list_entry(BLOCK_TILES, tileBytes + sizeof *newJob, obj->banks.bits.bank, obj->tilesId);
+
+            obj->tileJob = newJob;
+            obj->packedTiles = tileSrc;
+            obj->tiles = (u8 *)(newJob + 1);
             fill_record_08f4(obj);
             obj->flags13.bits.ownsTiles = 1;
         }
         else
         {
-            obj->tileJob = (struct UnpackJob *)sharedBlk;
-            obj->packedTiles = *(u8 **)(sharedBlk + 4);
-            obj->tiles = sharedBlk + 0x10;
+            obj->tileJob = job;
+            obj->packedTiles = job->src;
+            obj->tiles = (u8 *)(job + 1);
             obj->flags13.bits.ownsTiles = 0;
         }
     }
     else
     {
-        obj->tiles = (u8 *)dataSrc;
+        obj->tiles = (u8 *)tileSrc;
         obj->tileJob = NULL;
         obj->packedTiles = NULL;
     }
-    if (linkBytes != 0)
+    if (mapSize != 0)
     {
-        linkOffset = table[2] | (table[3] << 8);
-        if (linkOffset == 0)
+        tileMapOffset = READ_U16(set->tileMapOffset);
+        if (tileMapOffset == 0)
         {
-            linkBlk = find_block_kind(3, obj->banks.bits.bank, obj->animSetId);
-            if (linkBlk == NULL)
+            tileMap = find_block_kind(BLOCK_TILE_MAP, obj->banks.bits.bank, obj->animSetId);
+            if (tileMap == NULL)
             {
-                linkBlk = alloc_list_entry(3, linkBytes, obj->banks.bits.bank, obj->animSetId);
+                tileMap = alloc_list_entry(BLOCK_TILE_MAP, mapSize, obj->banks.bits.bank, obj->animSetId);
                 obj->flags13.bits.ownsTileMap = 1;
             }
             else
                 obj->flags13.bits.ownsTileMap = 0;
         }
         else
-            linkBlk = table - linkOffset;
-        obj->tileMap = linkBlk;
+            tileMap = (u8 *)set - tileMapOffset;
+        obj->tileMap = tileMap;
     }
     else if (noRange == 0)
     {
@@ -738,8 +729,8 @@ void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, u16 *partList,
             obj->vramOffset = sharer->vramOffset;
         obj->tileMap = NULL;
     }
-    obj->animSet = table;
-    obj->palettes = partList;
+    obj->animSet = set;
+    obj->palettes = palettes;
     obj->dmaList = NULL;
 }
 
@@ -758,7 +749,7 @@ void obj_release_blocks(struct Sprite *obj)
         if (sharer == NULL)
             release_block(obj->tileJob);
         else
-            sharer->flags13.byte |= OBJ_OWNS_BLOCK48;
+            sharer->flags13.bits.ownsTiles = 1;
     }
     if (obj->tileMap != NULL)
     {
@@ -768,7 +759,7 @@ void obj_release_blocks(struct Sprite *obj)
             if (sharer == NULL)
                 release_block(obj->tileMap);
             else
-                sharer->flags13.byte |= OBJ_OWNS_BLOCK44;
+                sharer->flags13.bits.ownsTileMap = 1;
         }
     }
     else
@@ -796,7 +787,7 @@ void *alloc_list_entry(s32 kind, u32 payloadSize, u8 sub, u16 id)
     do
     {
         blockSize = block->size;
-        if (block->kind == 0 && blockSize >= (s32)payloadSize)
+        if (block->kind == BLOCK_FREE && blockSize >= (s32)payloadSize)
         {
             if (blockSize >= payloadSize + 0x10)
             {
@@ -807,7 +798,7 @@ void *alloc_list_entry(s32 kind, u32 payloadSize, u8 sub, u16 id)
                 if (nextBlk != NULL)
                     nextBlk->prev = freeBlk;
                 freeBlk->size = block->size - payloadSize;
-                freeBlk->kind = 0;
+                freeBlk->kind = BLOCK_FREE;
                 block->next = freeBlk;
                 block->size = payloadSize;
             }
@@ -821,12 +812,12 @@ void *alloc_list_entry(s32 kind, u32 payloadSize, u8 sub, u16 id)
             payload = (u8 *)block - (block->size - 0x10);
             switch (kind)
             {
-            case 1:
+            case BLOCK_SPRITE:
                 break;
-            case 2:
-                *(u32 *)payload = 0;
+            case BLOCK_TILES:
+                ((struct UnpackJob *)payload)->state = UNPACK_DONE;
                 break;
-            case 3:
+            case BLOCK_TILE_MAP:
                 *payload = 0;
                 break;
             }
@@ -851,8 +842,8 @@ void release_block(void *node)
         rec = *(struct BlockRec **)(node - 0x10);
         prev = rec->prev;
         next = rec->next;
-        rec->kind = 0;
-        if (next != NULL && next->kind == 0)
+        rec->kind = BLOCK_FREE;
+        if (next != NULL && next->kind == BLOCK_FREE)
         {
             rec->size += next->size;
             after = next->next;
@@ -860,7 +851,7 @@ void release_block(void *node)
             if (after != NULL)
                 after->prev = rec;
         }
-        if (prev != NULL && prev->kind == 0)
+        if (prev != NULL && prev->kind == BLOCK_FREE)
         {
             prev->size += rec->size;
             after = rec->next;
@@ -903,7 +894,7 @@ struct SpriteEntry *rom_table_ptr(u32 bank, u32 index)
         bank = ((s32)index >> 12) - 1;
         index &= 0xFFF;
     }
-    return (struct SpriteEntry *)(gTableEntryRows[bank] + (index << 2));
+    return (struct SpriteEntry *)SPRITE_ENTRY(bank, index);
 }
 
 /* Queues an object whose refresh flag (OBJ_FLAG_REFRESH) is set: if it is not in the object list

@@ -1,4 +1,4 @@
-/* Sprite object-list setup, E400 record decoding, sprite stepping and the OAM writers for
+/* Sprite object-list setup, tile maps, sprite stepping and the OAM writers for
  * sprite parts. */
 
 #include "global.h"
@@ -70,9 +70,9 @@ extern void (*gRamDecompressRoutine)(const void *src, void *dst); /* the RAM cop
 
 void obj_load_record(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s32 cbArg)
 {
-    u8 *tab = obj->animSet;
-    u8 *base;
-    u8 *rec;
+    const struct AnimSet *set = obj->animSet;
+    struct CellTable *table;
+    u8 *anim;
     u8 *src;
     u32 w;
     u32 first;
@@ -81,14 +81,14 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s3
     s32 len;
     s32 step;
 
-    base = tab - (tab[0] | (tab[1] << 8));
-    w = tab[4] | (tab[5] << 8);
-    obj->byte27 = (w >> 9) + 1;
+    table = (struct CellTable *)((u8 *)set - READ_U16(set->cellsOffset));
+    w = READ_U16(set->tileCount);
+    obj->cellTiles = (w >> 9) + 1;
     obj->gfx.bits.tileCount = (u16)(w & 0x1FF) + 1;
-    obj->oam.bits.colors256 = tab[6] >> 7;
-    obj->maxParts = (tab[6] & 0x7F) + 1;
-    obj->animCount = tab[7];
-    rec = tab + (tab[id * 2 + 8] | (tab[id * 2 + 9] << 8));
+    obj->oam.bits.colors256 = set->maxParts >> 7;
+    obj->maxParts = ANIM_SET_PARTS(set);
+    obj->animCount = set->animCount;
+    anim = (u8 *)set + READ_U16(*(set->anims + id));
     obj->flags.bits.hold = 0;
     obj->flags.bits.mode = 0;
     obj->callback = cb;
@@ -101,7 +101,7 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s3
         obj->animSpeed = 0x10;
         src = obj->tileMap;
         if (src != NULL && *src != 1)
-            decode_e400(src, tab);
+            decode_e400(src, set);
         if (obj->packedTiles != NULL && obj->tileJob->state == UNPACK_PENDING &&
             (obj->gfx.bits.unpackNow || gUnpackTailRoutine != decompress_routine_tail))
         {
@@ -131,21 +131,21 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s3
     {
         obj->frame = cell;
     }
-    first = rec[0];
+    first = anim[0];
     if (first == 0)
     {
-        b = rec[1];
-        if ((b & 0xC0) != 0)
+        b = anim[1];
+        if ((b & ANIM_FLIP) != 0)
         {
-            rec = tab + (tab[(b & 0x3F) * 2 + 8] | (tab[(b & 0x3F) * 2 + 9] << 8));
+            anim = (u8 *)set + READ_U16(*(set->anims + (b & ANIM_MIRRORED)));
             obj->oam.bits.flipX = b >> 6;
             obj->oam.bits.flipY = b >> 7;
-            first = rec[0];
+            first = anim[0];
         }
     }
-    idx = obj->frame * 2 + 1;
-    obj->cell = rec[idx];
-    len = rec[idx + 1] << 4;
+    idx = ANIM_FRAME(obj->frame);
+    obj->cell = anim[idx];
+    len = anim[idx + 1] << 4;
     step = obj->animSpeed;
     if (step < 0)
         step = -step;
@@ -153,104 +153,103 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, SpriteCallback cb, s3
     obj->anim = id;
     obj->frameCount = first;
     obj->animTime = 0;
-    obj->animData = rec;
-    obj->cellData = base + (base[obj->cell * 2 + 1] | (base[obj->cell * 2 + 2] << 8));
+    obj->animData = anim;
+    obj->cellData = (u8 *)table + READ_U16(*(table->cells + obj->cell));
     obj->gfx.bits.loaded = 1;
 }
 
 extern const u8 gKindTag[];
 extern const u8 gE400RecordSizes[];
 
-/* Decodes an E400 tile block: each of its entries is a list of records (kind selects the record layout
-   and how the value is read). Each record's value is mapped through the entry's ranges (start, length,
-   output offset) into one output row, with a stride between rows. out is the first output row, src the
-   block's header; the result is written to out. */
-void decode_e400(u8 *out, u8 *src)
+/* Makes the tile map of an animation set in out: a 1, then for each cell a row with the place of each of its
+ * parts' tiles among the tiles that are copied to VRAM for the cell. After the parts, whose size depends on their
+ * format, a cell lists these tiles as runs: the first tile (2 bytes) and how many. */
+void decode_e400(u8 *out, const struct AnimSet *set)
 {
-    u8 *block;
+    struct CellTable *table;
     s32 stride;
-    s32 entry_count;
-    u16 *ranges;
-    u16 *range_dst;
-    u16 *range;
-    s32 entry;
-    s32 rec;
-    s32 range_i;
-    s32 range_j;
-    u8 *p;
-    u8 *q;
-    s32 n;
-    u32 kind;
-    s32 recSize;
-    s32 m;
-    u8 *next;
-    u16 acc;
-    s32 v;
+    s32 cellCount;
+    u16 *runs;
+    u16 *newRun;
+    u16 *run;
+    s32 cell;
+    s32 part;
+    s32 i;
+    s32 j;
+    u8 *parts;
+    u8 *tiles;
+    s32 partCount;
+    u32 format;
+    s32 partSize;
+    s32 runCount;
+    u8 *nextRow;
+    u16 place;
+    s32 tile;
 
-    block = src - (src[0] | (src[1] << 8));
-    stride = (src[6] & 0x7F) + 1;
-    entry_count = block[0];
-    ranges = heap_alloc(0x300, 0, gKindTag, 0);
+    table = (struct CellTable *)((u8 *)set - READ_U16(set->cellsOffset));
+    stride = ANIM_SET_PARTS(set);
+    cellCount = table->count;
+    runs = heap_alloc(0x300, 0, gKindTag, 0);
     *out++ = 1;
-    for (entry = 0; entry < entry_count; entry++)
+    for (cell = 0; cell < cellCount; cell++)
     {
-        p = block + (block[entry * 2 + 1] | (block[entry * 2 + 2] << 8));
-        n = *p++;
-        if (n & 0x80)
+        parts = (u8 *)table + READ_U16(*(table->cells + cell));
+        partCount = *parts++;
+        if (partCount & 0x80)
         {
-            n &= 0x7F;
-            p += n * 6;
-            n = *p++;
+            partCount &= 0x7F;
+            parts += partCount * 6;
+            partCount = *parts++;
         }
-        kind = *p++;
-        recSize = gE400RecordSizes[kind];
-        q = p + n * recSize;
-        m = *q++;
-        acc = 0;
-        range_dst = ranges;
-        next = out + stride;
-        for (range_i = 0; range_i < m; range_i++, q += 3, range_dst += 3)
+        format = *parts++;
+        partSize = gE400RecordSizes[format];
+        tiles = parts + partCount * partSize;
+        runCount = *tiles++;
+        place = 0;
+        newRun = runs;
+        nextRow = out + stride;
+        for (i = 0; i < runCount; i++, tiles += 3, newRun += 3)
         {
-            range_dst[0] = q[0] | (q[1] << 8);
-            range_dst[1] = q[2];
-            range_dst[2] = acc;
-            acc += q[2];
+            newRun[0] = READ_U16(tiles);
+            newRun[1] = tiles[2];
+            newRun[2] = place;
+            place += tiles[2];
         }
-        for (rec = 0; rec < n; rec++, p += recSize)
+        for (part = 0; part < partCount; part++, parts += partSize)
         {
-            switch (kind)
+            switch (format)
             {
             case 0:
-                v = p[4] + ((p[5] & 3) << 8);
+                tile = parts[4] + ((parts[5] & 3) << 8);
                 break;
             case 1:
-                v = p[3] + ((p[4] & 1) << 8);
+                tile = parts[3] + ((parts[4] & 1) << 8);
                 break;
             case 3:
-                v = p[2] + ((p[3] & 1) << 8);
+                tile = parts[2] + ((parts[3] & 1) << 8);
                 break;
             case 4:
-                v = p[2] & 0x7F;
+                tile = parts[2] & 0x7F;
                 break;
             case 2:
             case 5:
-                v = p[2];
+                tile = parts[2];
                 break;
             }
-            range = ranges;
-            for (range_j = 0; range_j < m; range_j++, range += 3)
+            run = runs;
+            for (j = 0; j < runCount; j++, run += 3)
             {
-                if (v >= range[0] && v < range[0] + range[1])
+                if (tile >= run[0] && tile < run[0] + run[1])
                 {
-                    out[rec] = v - range[0] + range[2];
+                    out[part] = tile - run[0] + run[2];
                     break;
                 }
             }
         }
-        out = next;
+        out = nextRow;
     }
-    if (ranges != NULL)
-        heap_free_a(ranges);
+    if (runs != NULL)
+        heap_free_a(runs);
 }
 
 static inline SpriteCallback sprite_callback(struct Sprite *s)
@@ -263,7 +262,7 @@ static inline SpriteCallback sprite_callback(struct Sprite *s)
  * (mode 2), and the sprite's callback runs. */
 void sprite_step_e6a0(struct Sprite *s)
 {
-    u8 *table;
+    u8 *anim;
     s32 count;
     s32 frame;
     s32 time;
@@ -279,7 +278,7 @@ void sprite_step_e6a0(struct Sprite *s)
     {
         wasDone = s->flags.bits.animDone;
         s->flags.bits.animDone = 0;
-        table = s->animData;
+        anim = s->animData;
         count = s->frameCount;
         time = s->animTime;
         left = s->frameTime;
@@ -312,9 +311,9 @@ void sprite_step_e6a0(struct Sprite *s)
                     s->flags.bits.animDone = wasDone ^ 1;
                 }
             }
-            idx = frame * 2 + 1;
-            cell = table[idx];
-            left += table[idx + 1] << 4;
+            idx = ANIM_FRAME(frame);
+            cell = anim[idx];
+            left += anim[idx + 1] << 4;
         }
         store = 1;
         if (s->flags.bits.animDone)
@@ -323,8 +322,8 @@ void sprite_step_e6a0(struct Sprite *s)
             {
                 s->flags.bits.hold = 1;
                 frame = count - 1;
-                idx = frame * 2 + 1;
-                cell = table[idx];
+                idx = ANIM_FRAME(frame);
+                cell = anim[idx];
                 left = 1;
                 time = 0;
             }
@@ -336,9 +335,10 @@ void sprite_step_e6a0(struct Sprite *s)
         }
         if (store)
         {
-            u8 *base = s->animSet - (s->animSet[0] | (s->animSet[1] << 8));
+            struct CellTable *table =
+                (struct CellTable *)((u8 *)s->animSet - READ_U16(s->animSet->cellsOffset));
 
-            s->cellData = base + (base[cell * 2 + 1] | (base[cell * 2 + 2] << 8));
+            s->cellData = (u8 *)table + READ_U16(*(table->cells + cell));
             s->animTime = time;
             s->frameTime = left;
             s->frame = frame;
@@ -496,17 +496,17 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
                         s16 q;
                         u16 a;
 
-                        v = cur[2] | (cur[3] << 8);
+                        v = READ_U16(((struct CellAffine *)cur)->scaleX);
                         q = DIV(0x01000000, obj->scaleX * v);
                         if (obj->oam.bits.flipX)
                             q = -q;
                         affA.sx = q;
-                        v = cur[4] | (cur[5] << 8);
+                        v = READ_U16(((struct CellAffine *)cur)->scaleY);
                         q = DIV(0x01000000, obj->scaleY * v);
                         if (obj->oam.bits.flipY)
                             q = -q;
                         affA.sy = q;
-                        v = cur[0] | (cur[1] << 8);
+                        v = READ_U16(((struct CellAffine *)cur)->rotation);
                         if (obj->oam.bits.flipX)
                             v = -v;
                         if (obj->oam.bits.flipY)

@@ -2,15 +2,16 @@
 #define GUARD_GFX_SPRITE_PARTS_H
 
 #include "global.h"
+#include "struct/anim_set.h"
 
 struct Sprite;
 struct OamNode;
 
-/* Sprite object-list setup, E400 record decoding, sprite stepping and the OAM writers for sprite parts. */
+/* Sprite object-list setup, tile maps, sprite stepping and the OAM writers for sprite parts. */
 
 void setup_sprite_buffers(u8 mask);
 void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(struct Sprite *, s32), s32 cbArg);
-void decode_e400(u8 *out, u8 *src);
+void decode_e400(u8 *out, const struct AnimSet *set);
 void sprite_step_e6a0(struct Sprite *s);
 struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count);
 

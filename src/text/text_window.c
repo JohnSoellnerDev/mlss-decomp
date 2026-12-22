@@ -718,7 +718,8 @@ void text_window_open(void)
 {
     u8 **boxSlot;
     void *box;
-    u8 *gfxRecord;
+    const u8 *gfxRecord;
+    const union TileArchive *archive;
     u32 bufSize;
     u8 *gfxBuf;
 
@@ -729,8 +730,8 @@ void text_window_open(void)
     *boxSlot = box;
     MEM_FILL(0, box, 0x34);
     text_state_alloc();
-    gfxRecord = gWindowData[7];
-    gfxRecord = gfxRecord + *(u32 *)(gfxRecord + 0xC);
+    archive = gWindowData[7];
+    gfxRecord = archive->data + archive->offsets[3];
     bufSize = read_varlen_plus1(gfxRecord);
     gfxBuf = heap_alloc_raw(1, bufSize, gTagWindowBuf);
     gRamDecompressRoutine(gfxRecord, gfxBuf);

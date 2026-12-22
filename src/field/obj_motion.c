@@ -275,7 +275,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
 {
     struct Sprite *sub;
     u32 special;
-    u32 *entry;
+    const struct SpriteEntry *entry;
     u8 record;
     s32 frame;
     u32 flip;
@@ -309,9 +309,9 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         special = 1;
     obj->defaultSprite = special;
     obj->entryAllocated = 0;
-    entry = (u32 *)(gTableEntryRows[sub->banks.bits.bank] + (sub->spriteId << 2));
-    obj->dirMode = (*entry << 1) >> 30;
-    obj->allDirsDrawn = (*entry << 3) >> 31;
+    entry = SPRITE_ENTRY(sub->banks.bits.bank, sub->spriteId);
+    obj->dirMode = entry->dirMode;
+    obj->allDirsDrawn = entry->allDirsDrawn;
     frame = -1;
     if (obj->spriteSave.valid)
     {
@@ -401,17 +401,17 @@ void obj_update_special_flag(struct FieldObj *obj)
 void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 {
     u8 attr;
-    u32 *entry;
+    const struct SpriteEntry *entry;
 
     if (mode == 0)
     {
         obj->entrySprite = find_entry_code((u32)obj->spriteTable, SPRITE_ID(obj->sprite));
         obj->entryAllocated = 0;
     }
-    entry = (u32 *)(gTableEntryRows[obj->sprite->banks.bits.bank] + (obj->sprite->spriteId << 2));
+    entry = SPRITE_ENTRY(obj->sprite->banks.bits.bank, obj->sprite->spriteId);
 
-    obj->dirMode = (*entry << 1) >> 30;
-    obj->allDirsDrawn = (*entry << 3) >> 31;
+    obj->dirMode = entry->dirMode;
+    obj->allDirsDrawn = entry->allDirsDrawn;
     attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
     if (record == -1)
         record = attr & 0x7F;

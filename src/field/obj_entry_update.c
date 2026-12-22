@@ -913,15 +913,15 @@ struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 
    (bits 0-6) and the flip (bit 7). A one-direction sprite loads record `frame` unflipped. */
 void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip)
 {
-    u32 entryWord;
+    struct SpriteEntry entry;
     u32 dirMode;
     u32 allDirsDrawn;
     s32 groupStart;
     u8 attr;
 
-    entryWord = *(u32 *)(gTableEntryRows[bank] + (index << 2));
-    dirMode = (entryWord << 1) >> 30;
-    allDirsDrawn = (entryWord << 3) >> 31;
+    entry = *SPRITE_ENTRY(bank, index);
+    dirMode = entry.dirMode;
+    allDirsDrawn = entry.allDirsDrawn;
     if (dirMode != 0)
     {
         // Split frame into the group's first record and the direction (four-direction ones doubled).

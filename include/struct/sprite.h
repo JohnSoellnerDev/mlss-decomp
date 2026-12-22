@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_SPRITE_H
 
 #include "global.h"
+#include "struct/anim_set.h"
 #include "struct/unpack_job.h"
 
 /* Sprite.flags: the animation has reached its end (SpriteFlagsBits.animDone) */
@@ -147,7 +148,7 @@ struct Sprite
     u8 animCount; /* animations in the set */
     u8 frameCount; /* frames of the current animation */
     u8 maxParts; /* most parts any cell has */
-    u8 byte27;
+    u8 cellTiles; /* most tiles any cell has */
     union SpriteGfx gfx;
     s16 frameTime; /* time left on the frame, 0x10 per screen frame at normal speed */
     s16 animTime; /* time since the animation started */
@@ -155,13 +156,13 @@ struct Sprite
     u16 vramSize;
     u8 filler32[0x34 - 0x32];
     struct OamNode *oamNodes; /* its first entry in the frame's OAM list */
-    u8 *animSet;
-    u8 *animData; /* the current animation: frame count, then cell and duration of each frame */
+    const struct AnimSet *animSet;
+    u8 *animData; /* the current animation (see ANIM_FRAME) */
     u8 *cellData; /* the parts of the current cell */
     u8 *tileMap; /* where each cell's tiles went (decode_e400): 1 once it is filled */
     struct UnpackJob *tileJob; /* the unpacking of packedTiles to tiles */
     u8 *tiles;
-    u8 *packedTiles; /* NULL once they are unpacked */
+    const u8 *packedTiles; /* NULL once they are unpacked */
     u16 *palettes;
     u8 *dmaList; /* the tiles the last frame asked to copy */
     SpriteCallback callback; /* called by sprite_step_e6a0 with the sprite and callbackArg */
