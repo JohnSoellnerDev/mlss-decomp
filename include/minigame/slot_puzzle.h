@@ -29,6 +29,24 @@
 
 #define SPRITE_BARREL_GAME 0x5009
 
+/* The kinds of objects in the game's list (MiniObj.kind) */
+enum BarrelObjKind
+{
+    BARREL_OBJ_MARIO,
+    BARREL_OBJ_LUIGI,
+    BARREL_OBJ_BINK,
+    BARREL_OBJ_CHEERING_BINK,
+    BARREL_OBJ_COLOR1, /* the barrels: two are equal when their kinds are */
+    BARREL_OBJ_COLOR2,
+    BARREL_OBJ_COLOR3,
+    BARREL_OBJ_COLOR4,
+    BARREL_OBJ_COLOR5,
+    BARREL_OBJ_MARKS = 10,
+    BARREL_OBJ_ROW_MARK,
+    BARREL_OBJ_COLUMN_MARK,
+    BARREL_OBJ_CLOCK
+};
+
 /* The animations of SPRITE_BARREL_GAME; the first ones are the barrels by their color. */
 enum BarrelAnim
 {
@@ -51,6 +69,7 @@ enum BarrelStep
 
 #define SE_BARREL_ROW_CLEARED 0x7A
 #define SE_BARREL_COLUMN_CLEARED 0x7B
+#define SE_BINK_TALK 0x93
 #define SE_BARREL_SLIDE 0x97 /* repeats until it is stopped */
 #define SE_BARREL_THROW 0xA7
 
@@ -236,8 +255,8 @@ void barrel_board_slide_down(struct BarrelBoard *board, s32 col);
 void barrel_board_draw_scores(struct BarrelBoard *board);
 void barrel_board_show_scores(struct BarrelBoard *board);
 void barrel_board_hide_scores(struct BarrelBoard *board);
-void barrel_mario_step(struct BarrelBro *cursor, struct BarrelBoard *board);
-void barrel_luigi_step(struct BarrelBro *cursor, struct BarrelBoard *board);
+void barrel_mario_step(struct BarrelBro *bro, struct BarrelBoard *board);
+void barrel_luigi_step(struct BarrelBro *bro, struct BarrelBoard *board);
 struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjList *list);
 void barrel_marks_step(struct BarrelMarks *marks, struct BarrelBoard *board, u32 x, u32 y);
 struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *tag);
@@ -251,12 +270,12 @@ void barrel_game_destroy(struct BarrelGame *game, u32 flag);
 void barrel_marks_hide(struct BarrelMarks *marks);
 void barrel_marks_show(struct BarrelMarks *marks);
 void barrel_marks_destroy(struct BarrelMarks *marks, u32 flags);
-void barrel_luigi_go_home(struct BarrelBro *cursor);
-void barrel_luigi_destroy(struct BarrelBro *cursor, u32 flags);
-struct BarrelBro *barrel_luigi_init(struct BarrelBro *cursor);
-void barrel_mario_go_home(struct BarrelBro *cursor);
-void barrel_mario_destroy(struct BarrelBro *cursor, u32 flags);
-struct BarrelBro *barrel_mario_init(struct BarrelBro *cursor);
+void barrel_luigi_go_home(struct BarrelBro *bro);
+void barrel_luigi_destroy(struct BarrelBro *bro, u32 flags);
+struct BarrelBro *barrel_luigi_init(struct BarrelBro *bro);
+void barrel_mario_go_home(struct BarrelBro *bro);
+void barrel_mario_destroy(struct BarrelBro *bro, u32 flags);
+struct BarrelBro *barrel_mario_init(struct BarrelBro *bro);
 void barrel_board_stop_sound(struct BarrelBoard *board);
 void barrel_board_start_sound(struct BarrelBoard *board);
 void barrel_board_reset_score(struct BarrelBoard *board);

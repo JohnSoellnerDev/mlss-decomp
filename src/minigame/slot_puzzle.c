@@ -1,5 +1,4 @@
-/* Slot puzzle minigame: the 6x6 grid of sliding tiles, its HUD counters, cursor and bonus phase
- * objects. */
+/* The barrel game: its board, the two brothers, the setup and the menu. */
 
 #include "global.h"
 #include "struct/lang_text.h"
@@ -30,6 +29,9 @@ extern const s16 gBarrelLabelRows[];
 /* The BG map with the scores and the clock. Off screen it has the labels in each language (4x2 tiles at row
  * gBarrelLabelRows[lang]) and the digits 0 to 9 (1x2 tiles, from (16, 20) on). */
 #define HUD_MAP ((u16 *)(VRAM + 0x7000))
+
+/* The BG map of the cells' lights */
+#define CELL_MAP ((u16 *)(VRAM + 0x7800))
 
 static inline void draw_hud_digit(s32 digit, s32 x, s32 y)
 {
@@ -99,12 +101,13 @@ struct BarrelBoard *barrel_board_init(struct BarrelBoard *board, struct MiniObjL
     s32 i;
     s32 j;
 
-    board->bink = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelBink, 0), 2);
+    board->bink = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelBink, 0), BARREL_OBJ_BINK);
     mini_obj_list_append(list, board->bink);
     mini_obj_create_sprite(board->bink, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK, 2);
     mini_obj_set_pos(board->bink, 0xD000, 0, 0x4C00);
     board->bink->depth = 0x100;
-    board->cheeringBink = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelView, 0), 3);
+    board->cheeringBink =
+        mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelView, 0), BARREL_OBJ_CHEERING_BINK);
     mini_obj_list_append(list, board->cheeringBink);
     mini_obj_create_sprite(board->cheeringBink, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_BINK_CHEER, 3);
     mini_obj_set_pos(board->cheeringBink, 0xFA00, 0, 0x9000);
@@ -301,7 +304,7 @@ static inline void grid_draw_cells(s32 mx, s32 my, s32 w, s32 h, s32 tile)
     {
         for (j = 0; j < w; j++)
         {
-            u16 *p = (u16 *)(0x06007800 + (my + i * 2) * 64 + (mx + j * 2) * 2);
+            u16 *p = BG_MAP_AT(CELL_MAP, mx + j * 2, my + i * 2);
 
             p[0] = tl;
             p[1] = tr;
@@ -319,19 +322,19 @@ static inline void barrel_set_color(struct MiniObj *piece, u8 value)
         switch (value)
         {
         case 1:
-            piece->kind = 4;
+            piece->kind = BARREL_OBJ_COLOR1;
             break;
         case 2:
-            piece->kind = 5;
+            piece->kind = BARREL_OBJ_COLOR2;
             break;
         case 3:
-            piece->kind = 6;
+            piece->kind = BARREL_OBJ_COLOR3;
             break;
         case 4:
-            piece->kind = 7;
+            piece->kind = BARREL_OBJ_COLOR4;
             break;
         case 5:
-            piece->kind = 8;
+            piece->kind = BARREL_OBJ_COLOR5;
             break;
         }
         sprite_set_anim(piece->sprite, value - 1, 0, 0, 0);
@@ -622,7 +625,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
             {
                 for (col = 0; col < BARREL_BOARD_SIZE; col++)
                 {
-                    board->pieces[row][col]->kind = 8;
+                    board->pieces[row][col]->kind = BARREL_OBJ_COLOR5;
                     ROLL_BARREL(board->pieces[row][col]);
                     mini_obj_move_to(board->pieces[row][col], 0xA600, 0, BARREL_Y(row),
                                      (BARREL_BOARD_SIZE - col) * 16, (u8)0);
@@ -654,7 +657,7 @@ void barrel_board_step(struct BarrelBoard *board, struct MiniObjList *list)
             {
                 for (row = 0; row < BARREL_BOARD_SIZE; row++)
                 {
-                    board->pieces[row][col]->kind = 8;
+                    board->pieces[row][col]->kind = BARREL_OBJ_COLOR5;
                     ROLL_BARREL(board->pieces[row][col]);
                     mini_obj_move_to(board->pieces[row][col], BARREL_X(col), 0, BARREL_BELOW_SCREEN_Y,
                                      (BARREL_BOARD_SIZE - row) * 16, (u8)0);
@@ -884,132 +887,129 @@ void barrel_board_hide_scores(struct BarrelBoard *board)
     copy_map_tiles_4x2(HUD_MAP, 6, 0, 2, 15);
 }
 
+/* These gates are closed while a brother pushes his line. */
+#define BARREL_GATE_MARIO 1
+#define BARREL_GATE_LUIGI 2
+
+#define MAY_SLIDE(bro) (((u8)(bro)->flags ^ BARREL_BRO_NO_SLIDE) & BARREL_BRO_NO_SLIDE)
+
+#define WALK_TO_LINE(bro, x, y, direction)                 \
+    mini_obj_move_to(&(bro)->base, x, 0, y, 8, (u8)FALSE); \
+    (bro)->base.anim = MINI_BRO_WALK;                      \
+    (bro)->base.frame = direction;                         \
+    mini_obj_run_script(&(bro)->base);                     \
+    (bro)->moves++
+
 /* One frame of Mario: LEFT and RIGHT walk to another column, UP and DOWN slide the column while A is held.
-   An arrow at the column shows the slide until gate flag 1. */
-void barrel_mario_step(struct BarrelBro *cursor, struct BarrelBoard *board)
+   An arrow at the column shows the slide while he pushes. */
+void barrel_mario_step(struct BarrelBro *bro, struct BarrelBoard *board)
 {
-    mini_obj_keep_frame(&cursor->base);
-    mini_obj_run_script(&cursor->base);
-    if (script_gate_is_closed(1))
-        copy_map_tiles_2x2(BOARD_MAP, 30, 2, cursor->line * 2 + 8, 4);
-    if (mini_obj_is_done(&cursor->base) && !(board->flags & BARREL_BOARD_LOCKED))
+    mini_obj_keep_frame(&bro->base);
+    mini_obj_run_script(&bro->base);
+    if (script_gate_is_closed(BARREL_GATE_MARIO))
+        copy_map_tiles_2x2(BOARD_MAP, 30, 2, bro->line * 2 + 8, 4);
+    if (mini_obj_is_done(&bro->base) && !(board->flags & BARREL_BOARD_LOCKED))
     {
-        if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->flags ^ 1) & 1))
+        if ((gSys.keys[0].held & A_BUTTON) && MAY_SLIDE(bro))
         {
-            cursor->base.frame = 4;
+            bro->base.frame = MINI_BRO_DOWN;
             if (!board_is_moving(board))
             {
                 if (gSys.keys[0].pressed & DPAD_UP)
                 {
-                    barrel_board_slide_up(board, cursor->line);
-                    copy_map_tiles_2x2(BOARD_MAP, 30, 4, cursor->line * 2 + 8, 4);
-                    mini_obj_start_script(&cursor->base, gBarrelMarioPushUpScript);
+                    barrel_board_slide_up(board, bro->line);
+                    copy_map_tiles_2x2(BOARD_MAP, 30, 4, bro->line * 2 + 8, 4);
+                    mini_obj_start_script(&bro->base, gBarrelMarioPushUpScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_DOWN)
                 {
-                    barrel_board_slide_down(board, cursor->line);
-                    copy_map_tiles_2x2(BOARD_MAP, 30, 6, cursor->line * 2 + 8, 4);
-                    mini_obj_start_script(&cursor->base, gBarrelMarioPushDownScript);
+                    barrel_board_slide_down(board, bro->line);
+                    copy_map_tiles_2x2(BOARD_MAP, 30, 6, bro->line * 2 + 8, 4);
+                    mini_obj_start_script(&bro->base, gBarrelMarioPushDownScript);
                 }
             }
         }
-        else if (!(cursor->flags & BARREL_BRO_NO_MOVE))
+        else if (!(bro->flags & BARREL_BRO_NO_MOVE))
         {
             if (gSys.keys[0].held & DPAD_LEFT)
             {
-                if (cursor->line > 0)
+                if (bro->line > 0)
                 {
-                    cursor->line--;
-                    mini_obj_move_to(&cursor->base, (cursor->line << 12) + 0x4800, 0, 0x2400, 8, (u8)0);
-                    cursor->base.anim = 1;
-                    cursor->base.frame = 6;
-                    mini_obj_run_script(&cursor->base);
-                    cursor->moves++;
+                    bro->line--;
+                    WALK_TO_LINE(bro, BARREL_MARIO_X(bro->line), BARREL_MARIO_Y, MINI_BRO_LEFT);
                 }
             }
             else if (gSys.keys[0].held & DPAD_RIGHT)
             {
-                if (cursor->line <= 4)
+                if (bro->line < BARREL_BOARD_SIZE - 1)
                 {
-                    cursor->line++;
-                    mini_obj_move_to(&cursor->base, (cursor->line << 12) + 0x4800, 0, 0x2400, 8, (u8)0);
-                    cursor->base.anim = 1;
-                    cursor->base.frame = 2;
-                    mini_obj_run_script(&cursor->base);
-                    cursor->moves++;
+                    bro->line++;
+                    WALK_TO_LINE(bro, BARREL_MARIO_X(bro->line), BARREL_MARIO_Y, MINI_BRO_RIGHT);
                 }
             }
             else
             {
-                cursor->base.frame = 4;
+                bro->base.frame = MINI_BRO_DOWN;
             }
         }
     }
-    mini_obj_update_frame(&cursor->base);
+    mini_obj_update_frame(&bro->base);
 }
 
 /* One frame of Luigi: UP and DOWN walk to another row, LEFT and RIGHT slide the row while A is held. An
-   arrow at the row shows the slide until gate flag 2. */
-void barrel_luigi_step(struct BarrelBro *cursor, struct BarrelBoard *board)
+   arrow at the row shows the slide while he pushes. */
+void barrel_luigi_step(struct BarrelBro *bro, struct BarrelBoard *board)
 {
-    mini_obj_keep_frame(&cursor->base);
-    mini_obj_run_script(&cursor->base);
-    if (script_gate_is_closed(2))
-        copy_map_tiles_2x2(BOARD_MAP, 2, 20, 6, cursor->line * 2 + 6);
-    if (mini_obj_is_done(&cursor->base) && !(board->flags & BARREL_BOARD_LOCKED))
+    mini_obj_keep_frame(&bro->base);
+    mini_obj_run_script(&bro->base);
+    if (script_gate_is_closed(BARREL_GATE_LUIGI))
+        copy_map_tiles_2x2(BOARD_MAP, 2, 20, 6, bro->line * 2 + 6);
+    if (mini_obj_is_done(&bro->base) && !(board->flags & BARREL_BOARD_LOCKED))
     {
-        if ((gSys.keys[0].held & A_BUTTON) && (((u8)cursor->flags ^ 1) & 1))
+        if ((gSys.keys[0].held & A_BUTTON) && MAY_SLIDE(bro))
         {
-            cursor->base.frame = 2;
+            bro->base.frame = MINI_BRO_RIGHT;
             if (!board_is_moving(board))
             {
                 if (gSys.keys[0].pressed & DPAD_LEFT)
                 {
-                    barrel_board_slide_left(board, cursor->line);
-                    copy_map_tiles_2x2(BOARD_MAP, 4, 20, 6, cursor->line * 2 + 6);
-                    mini_obj_start_script(&cursor->base, gBarrelLuigiPushLeftScript);
+                    barrel_board_slide_left(board, bro->line);
+                    copy_map_tiles_2x2(BOARD_MAP, 4, 20, 6, bro->line * 2 + 6);
+                    mini_obj_start_script(&bro->base, gBarrelLuigiPushLeftScript);
                 }
                 else if (gSys.keys[0].pressed & DPAD_RIGHT)
                 {
-                    barrel_board_slide_right(board, cursor->line);
-                    copy_map_tiles_2x2(BOARD_MAP, 6, 20, 6, cursor->line * 2 + 6);
-                    mini_obj_start_script(&cursor->base, gBarrelLuigiPushRightScript);
+                    barrel_board_slide_right(board, bro->line);
+                    copy_map_tiles_2x2(BOARD_MAP, 6, 20, 6, bro->line * 2 + 6);
+                    mini_obj_start_script(&bro->base, gBarrelLuigiPushRightScript);
                 }
             }
         }
-        else if (!(cursor->flags & BARREL_BRO_NO_MOVE))
+        else if (!(bro->flags & BARREL_BRO_NO_MOVE))
         {
             if (gSys.keys[0].held & DPAD_UP)
             {
-                if (cursor->line > 0)
+                if (bro->line > 0)
                 {
-                    cursor->line--;
-                    mini_obj_move_to(&cursor->base, 0x3000, 0, (cursor->line << 12) + 0x3C00, 8, (u8)0);
-                    cursor->base.anim = 1;
-                    cursor->base.frame = 0;
-                    mini_obj_run_script(&cursor->base);
-                    cursor->moves++;
+                    bro->line--;
+                    WALK_TO_LINE(bro, BARREL_LUIGI_X, BARREL_LUIGI_Y(bro->line), MINI_BRO_UP);
                 }
             }
             else if (gSys.keys[0].held & DPAD_DOWN)
             {
-                if (cursor->line <= 4)
+                if (bro->line < BARREL_BOARD_SIZE - 1)
                 {
-                    cursor->line++;
-                    mini_obj_move_to(&cursor->base, 0x3000, 0, (cursor->line << 12) + 0x3C00, 8, (u8)0);
-                    cursor->base.anim = 1;
-                    cursor->base.frame = 4;
-                    mini_obj_run_script(&cursor->base);
-                    cursor->moves++;
+                    bro->line++;
+                    WALK_TO_LINE(bro, BARREL_LUIGI_X, BARREL_LUIGI_Y(bro->line), MINI_BRO_DOWN);
                 }
             }
             else
             {
-                cursor->base.frame = 2;
+                bro->base.frame = MINI_BRO_RIGHT;
             }
         }
     }
-    mini_obj_update_frame(&cursor->base);
+    mini_obj_update_frame(&bro->base);
 }
 
 /* Makes the two bars that mark the cursors' row and column, hidden at first. */
@@ -1017,16 +1017,18 @@ struct BarrelMarks *barrel_marks_init(struct BarrelMarks *marks, struct MiniObjL
 {
     struct Sprite *sprite;
 
-    mini_obj_init(&marks->base, 0xA);
+    mini_obj_init(&marks->base, BARREL_OBJ_MARKS);
     marks->base.vtable = gClassBarrelMarks;
-    marks->row = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelRowMark, 0), 0xB);
+    marks->row =
+        mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelRowMark, 0), BARREL_OBJ_ROW_MARK);
     mini_obj_list_append(list, marks->row);
     mini_obj_create_sprite(marks->row, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_ROW_MARK, 2);
     marks->row->pos.x = 0x6E00;
     sprite = marks->row->sprite;
     sprite->flags.bits.hold = 1;
 
-    marks->column = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelColumnMark, 0), 0xC);
+    marks->column = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBarrelColumnMark, 0),
+                                  BARREL_OBJ_COLUMN_MARK);
     mini_obj_list_append(list, marks->column);
     mini_obj_create_sprite(marks->column, 4, SPRITE_BARREL_GAME, 0, BARREL_ANIM_COLUMN_MARK, 2);
     marks->column->pos.z = 0x5C00;
@@ -1083,23 +1085,65 @@ extern const u8 gBarrelPalettes[];
 extern const u8 gBarrelCellPalette[];
 extern const u8 gBarrelCellPaletteBright[];
 
-/* Sprite of a HUD figure: sprite id, frame table and frame mode 2. */
-static inline void barrel_bro_set_sprite(struct BarrelBro *sprite, u32 id)
+/* barrel_mario_init, barrel_luigi_init, barrel_clock_init and barrel_draw_task_init, inline */
+static inline void bro_set_sprite(struct BarrelBro *bro, u32 spriteId)
 {
-    mini_obj_create_sprite(&sprite->base, 0, id, 1, 0, 3);
-    mini_obj_set_records(&sprite->base, gSpriteFrameBaseByMode);
-    sprite->base.frame = 2;
-    mini_obj_update_frame(&sprite->base);
+    mini_obj_create_sprite(&bro->base, 0, spriteId, 1, 0, 3);
+    mini_obj_set_records(&bro->base, gSpriteFrameBaseByMode);
+    bro->base.frame = MINI_BRO_RIGHT;
+    mini_obj_update_frame(&bro->base);
 }
 
-/* Makes the slot puzzle: graphics, backgrounds and palettes, the text window, the two brothers, the bars,
+static inline struct BarrelBro *mario_init(struct BarrelBro *mario)
+{
+    mini_obj_init(&mario->base, BARREL_OBJ_MARIO);
+    mario->base.vtable = gClassBarrelMario;
+    bro_set_sprite(mario, SPRITE_MINI_MARIO);
+    mario->base.pos.x = BARREL_MARIO_X(0);
+    mario->base.pos.z = BARREL_MARIO_Y;
+    mario->line = 0;
+    mario->moves = 0;
+    mario->flags = 0;
+    return mario;
+}
+
+static inline struct BarrelBro *luigi_init(struct BarrelBro *luigi)
+{
+    mini_obj_init(&luigi->base, BARREL_OBJ_LUIGI);
+    luigi->base.vtable = gClassBarrelLuigi;
+    bro_set_sprite(luigi, SPRITE_MINI_LUIGI);
+    luigi->base.pos.x = BARREL_LUIGI_X;
+    luigi->base.pos.z = BARREL_LUIGI_Y(0);
+    luigi->line = 0;
+    luigi->moves = 0;
+    luigi->flags = 0;
+    return luigi;
+}
+
+static inline struct BarrelClock *clock_init(struct BarrelClock *clock)
+{
+    mini_obj_init(&clock->base, BARREL_OBJ_CLOCK);
+    clock->base.vtable = gClassBarrelClock;
+    barrel_clock_wind_up(clock);
+    barrel_clock_hide(clock);
+    return clock;
+}
+
+static inline struct MiniDrawTask *draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
+{
+    task_insert(&drawTask->task, prio, tag);
+    drawTask->task.vtable = gClassBarrelDrawTask;
+    drawTask->scrollY = 0;
+    drawTask->scrollX = 0;
+    return drawTask;
+}
+
+/* Makes the game: graphics, backgrounds and palettes, the text window, the two brothers, the bars,
    the clock and the board. On the first visit it greets the player and offers the tutorial first. */
 struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *tag)
 {
     u16 found;
     u32 zero;
-    s32 spriteId;
-    u16 soundId;
     struct MiniDrawTask *task;
 
     task_insert(&game->task, prio, tag);
@@ -1117,42 +1161,27 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     }
     if (game_flag_get(0x1F3) != 0)
         game->flags |= BARREL_GAME_WON;
-    // tiles and palettes of the marks 0x1001, 0x1002, 0x105F, 0x107D, 0x105D, 0x107B and 0x5009
-    spriteId = 0x1001;
-    sprite_load_tiles(0, spriteId, -1, 1);
-    sprite_load_tile_map(0, spriteId, -1, 1);
-    obj_palettes_load(0, spriteId, 0, 0, 0, &found, -1);
-    spriteId++;
-    sprite_load_tiles(0, spriteId, -1, 1);
-    sprite_load_tile_map(0, spriteId, -1, 1);
-    obj_palettes_load(0, spriteId, 0, 0, 0, &found, -1);
-    spriteId += 0x5D;
-    sprite_load_tiles(0, spriteId, -1, 1);
-    sprite_load_tile_map(0, spriteId, -1, 1);
-    spriteId += 0x1E;
-    sprite_load_tiles(0, spriteId, -1, 1);
-    sprite_load_tile_map(0, spriteId, -1, 1);
-    spriteId -= 0x20;
-    sprite_load_tiles(0, spriteId, -1, 1);
-    sprite_load_tile_map(0, spriteId, -1, 1);
-    spriteId += 0x1E;
-    sprite_load_tiles(0, spriteId, -1, 1);
-    sprite_load_tile_map(0, spriteId, -1, 1);
-    spriteId = 0x5009;
-    sprite_load_tiles(4, spriteId, -1, 1);
-    sprite_load_tile_map(4, spriteId, -1, 1);
-    obj_palettes_load(4, spriteId, 0, 0, 0, &found, -1);
+    // the brothers, their cheers and their other poses, then the barrels and Bink
+    LOAD_SPRITE(0, SPRITE_MINI_MARIO);
+    obj_palettes_load(0, SPRITE_MINI_MARIO, 0, 0, 0, &found, -1);
+    LOAD_SPRITE(0, SPRITE_MINI_LUIGI);
+    obj_palettes_load(0, SPRITE_MINI_LUIGI, 0, 0, 0, &found, -1);
+    LOAD_SPRITE(0, SPRITE_MINI_MARIO_YES);
+    LOAD_SPRITE(0, SPRITE_MINI_LUIGI_YES);
+    LOAD_SPRITE(0, SPRITE_MINI_MARIO_NOD);
+    LOAD_SPRITE(0, SPRITE_MINI_LUIGI_NOD);
+    LOAD_SPRITE(4, SPRITE_BARREL_GAME);
+    obj_palettes_load(4, SPRITE_BARREL_GAME, 0, 0, 0, &found, -1);
 
     game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagBarrelObjs, 0));
     game->window =
         dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBarrelWindow, 0), 1, 2, 0x17, 0xE);
-    soundId = 0x93;
-    game->window->soundId = soundId;
+    dialog_set_sound(game->window, SE_BINK_TALK);
     // backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
     // + 0x6800 (BG3) and + 0x7800 (BG0, cleared)
     vram_load_packed(gBarrelTiles, (void *)VRAM);
-    vram_load_packed(gBarrelHudMap, (void *)(VRAM + 0x7000));
-    vram_load_packed(gBarrelBoardMap, (void *)(VRAM + 0x6800));
+    vram_load_packed(gBarrelHudMap, HUD_MAP);
+    vram_load_packed(gBarrelBoardMap, BOARD_MAP);
     vram_load_packed(gBarrelCellTiles, (void *)(VRAM + 0x4000));
     if (gSys.gbPlayer == 1)
     {
@@ -1165,52 +1194,33 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
         vram_load_packed(gBarrelCellPalette, BG_PALETTE(15));
     }
     zero = 0;
-    cpu_set(&zero, (void *)(VRAM + 0x7800),
+    cpu_set(&zero, CELL_MAP,
             CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x800 / 4); // fill 0x200 words
-    /* shadows of the display registers, written by address */
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(15);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(14);
     REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(13);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
                       DISPCNT_OBJ_ON;
 
-    task = heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagBarrelDrawTask, 0);
-    task_insert(&task->task, 8, gHeapTagBarrelDrawTask);
-    task->task.vtable = gClassBarrelDrawTask;
-    task->scrollY = 0;
-    task->scrollX = 0;
+    task = draw_task_init(heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagBarrelDrawTask, 0), 8,
+                          gHeapTagBarrelDrawTask);
     game->drawTask = task;
     task->task.parent = &game->task;
     game->state = BARREL_GAME_START;
     game->step = 0;
-    // the two brothers
     {
         struct MiniObjList *list = game->objs;
-        struct BarrelBro *cursor = heap_new(sizeof(struct BarrelBro), 0, gHeapTagBarrelMario, 0);
-        mini_obj_init(&cursor->base, 0);
-        cursor->base.vtable = gClassBarrelMario;
-        barrel_bro_set_sprite(cursor, 0x1001);
-        cursor->base.pos.x = 0x4800;
-        cursor->base.pos.z = 0x2400;
-        cursor->line = 0;
-        cursor->moves = 0;
-        cursor->flags = 0;
-        game->mario = cursor;
-        mini_obj_list_append(list, &cursor->base);
+        struct BarrelBro *mario = mario_init(heap_new(sizeof(struct BarrelBro), 0, gHeapTagBarrelMario, 0));
+
+        game->mario = mario;
+        mini_obj_list_append(list, &mario->base);
     }
     {
         struct MiniObjList *list = game->objs;
-        struct BarrelBro *cursor = heap_new(sizeof(struct BarrelBro), 0, gHeapTagBarrelLuigi, 0);
-        mini_obj_init(&cursor->base, 1);
-        cursor->base.vtable = gClassBarrelLuigi;
-        barrel_bro_set_sprite(cursor, 0x1002);
-        cursor->base.pos.x = 0x3000;
-        cursor->base.pos.z = 0x3C00;
-        cursor->line = 0;
-        cursor->moves = 0;
-        cursor->flags = 0;
-        game->luigi = cursor;
-        mini_obj_list_append(list, &cursor->base);
+        struct BarrelBro *luigi = luigi_init(heap_new(sizeof(struct BarrelBro), 0, gHeapTagBarrelLuigi, 0));
+
+        game->luigi = luigi;
+        mini_obj_list_append(list, &luigi->base);
     }
     {
         struct MiniObjList *list = game->objs;
@@ -1221,11 +1231,9 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     }
     {
         struct MiniObjList *list = game->objs;
-        struct BarrelClock *clock = heap_new(sizeof(struct BarrelClock), 0, gHeapTagBarrelClock, 0);
-        mini_obj_init(&clock->base, 0xD);
-        clock->base.vtable = gClassBarrelClock;
-        barrel_clock_wind_up(clock);
-        barrel_clock_hide(clock);
+        struct BarrelClock *clock =
+            clock_init(heap_new(sizeof(struct BarrelClock), 0, gHeapTagBarrelClock, 0));
+
         game->clock = clock;
         mini_obj_list_append(list, &clock->base);
     }
@@ -1244,7 +1252,7 @@ struct BarrelGame *barrel_game_init(struct BarrelGame *game, u8 prio, const u8 *
     return game;
 }
 
-/* One frame of the slot puzzle. */
+/* One frame of the game. */
 void barrel_game_step(struct BarrelGame *game)
 {
     rand_scaled(0, 2);

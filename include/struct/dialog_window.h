@@ -93,4 +93,10 @@ struct DialogWindow
     s16 soundId; /* the typing sound */
 };
 
+/* The sound that plays while the text is typed */
+static inline void dialog_set_sound(struct DialogWindow *win, u16 sound)
+{
+    win->soundId = sound;
+}
+
 #endif // GUARD_STRUCT_DIALOG_WINDOW_H

@@ -1,5 +1,4 @@
-/* Slot puzzle HUD: the bonus screen counting phase, the HUD sprite objects and slide parts, and
- * the countdown. */
+/* The barrel game: tutorial and play, and the small functions of its objects. */
 
 #include "global.h"
 #include "struct/lang_text.h"
@@ -404,9 +403,7 @@ void barrel_game_play(struct BarrelGame *game)
     sprites_step_anims();
 }
 
-/* Draws the object list into OAM: sorts it (sprites_draw, then the copied sprite pass
- * hook gSortOamNodes), writes its entries through the copied emit hook gWriteOamNodes, and keeps
- * the OAM write cursor in gSys.oamCur for the next vblank DMA. */
+/* Draws the sprites of the frame: sorts them, then writes them to the OAM buffer. */
 void barrel_draw_task_step(void)
 {
     sprites_draw();
@@ -475,27 +472,27 @@ void barrel_luigi_go_home(struct BarrelBro *bro)
 }
 
 /* Destroys Luigi. */
-void barrel_luigi_destroy(struct BarrelBro *cursor, u32 flags)
+void barrel_luigi_destroy(struct BarrelBro *bro, u32 flags)
 {
-    cursor->base.vtable = gClassBarrelLuigi;
-    mini_obj_destroy(&cursor->base, flags);
+    bro->base.vtable = gClassBarrelLuigi;
+    mini_obj_destroy(&bro->base, flags);
 }
 
 /* Makes Luigi, at the first row. */
-struct BarrelBro *barrel_luigi_init(struct BarrelBro *cursor)
+struct BarrelBro *barrel_luigi_init(struct BarrelBro *bro)
 {
-    mini_obj_init(&cursor->base, 1);
-    cursor->base.vtable = gClassBarrelLuigi;
-    mini_obj_create_sprite(&cursor->base, 0, 0x1002, 1, 0, 3);
-    mini_obj_set_records(&cursor->base, gSpriteFrameBaseByMode);
-    cursor->base.frame = 2;
-    mini_obj_update_frame(&cursor->base);
-    cursor->base.pos.x = 0x3000;
-    cursor->base.pos.z = 0x3C00;
-    cursor->line = 0;
-    cursor->moves = 0;
-    cursor->flags = 0;
-    return cursor;
+    mini_obj_init(&bro->base, BARREL_OBJ_LUIGI);
+    bro->base.vtable = gClassBarrelLuigi;
+    mini_obj_create_sprite(&bro->base, 0, SPRITE_MINI_LUIGI, 1, 0, 3);
+    mini_obj_set_records(&bro->base, gSpriteFrameBaseByMode);
+    bro->base.frame = MINI_BRO_RIGHT;
+    mini_obj_update_frame(&bro->base);
+    bro->base.pos.x = BARREL_LUIGI_X;
+    bro->base.pos.z = BARREL_LUIGI_Y(0);
+    bro->line = 0;
+    bro->moves = 0;
+    bro->flags = 0;
+    return bro;
 }
 
 /* Sends Mario back to the first column, where he turns around. */
@@ -505,27 +502,27 @@ void barrel_mario_go_home(struct BarrelBro *bro)
 }
 
 /* Destroys Mario. */
-void barrel_mario_destroy(struct BarrelBro *cursor, u32 flags)
+void barrel_mario_destroy(struct BarrelBro *bro, u32 flags)
 {
-    cursor->base.vtable = gClassBarrelMario;
-    mini_obj_destroy(&cursor->base, flags);
+    bro->base.vtable = gClassBarrelMario;
+    mini_obj_destroy(&bro->base, flags);
 }
 
 /* Makes Mario, at the first column. */
-struct BarrelBro *barrel_mario_init(struct BarrelBro *cursor)
+struct BarrelBro *barrel_mario_init(struct BarrelBro *bro)
 {
-    mini_obj_init(&cursor->base, 0);
-    cursor->base.vtable = gClassBarrelMario;
-    mini_obj_create_sprite(&cursor->base, 0, 0x1001, 1, 0, 3);
-    mini_obj_set_records(&cursor->base, gSpriteFrameBaseByMode);
-    cursor->base.frame = 2;
-    mini_obj_update_frame(&cursor->base);
-    cursor->base.pos.x = 0x4800;
-    cursor->base.pos.z = 0x2400;
-    cursor->line = 0;
-    cursor->moves = 0;
-    cursor->flags = 0;
-    return cursor;
+    mini_obj_init(&bro->base, BARREL_OBJ_MARIO);
+    bro->base.vtable = gClassBarrelMario;
+    mini_obj_create_sprite(&bro->base, 0, SPRITE_MINI_MARIO, 1, 0, 3);
+    mini_obj_set_records(&bro->base, gSpriteFrameBaseByMode);
+    bro->base.frame = MINI_BRO_RIGHT;
+    mini_obj_update_frame(&bro->base);
+    bro->base.pos.x = BARREL_MARIO_X(0);
+    bro->base.pos.z = BARREL_MARIO_Y;
+    bro->line = 0;
+    bro->moves = 0;
+    bro->flags = 0;
+    return bro;
 }
 
 /* Stops the sliding sound if it is playing. */
@@ -597,19 +594,19 @@ void barrel_board_set_color(u32 unused, struct MiniObj *piece, u32 value)
         switch (value)
         {
         case 0:
-            piece->kind = 4;
+            piece->kind = BARREL_OBJ_COLOR1;
             break;
         case 1:
-            piece->kind = 5;
+            piece->kind = BARREL_OBJ_COLOR2;
             break;
         case 2:
-            piece->kind = 6;
+            piece->kind = BARREL_OBJ_COLOR3;
             break;
         case 3:
-            piece->kind = 7;
+            piece->kind = BARREL_OBJ_COLOR4;
             break;
         case 4:
-            piece->kind = 8;
+            piece->kind = BARREL_OBJ_COLOR5;
             break;
         }
         sprite_set_anim(piece->sprite, value, 0, NULL, 0);
@@ -648,7 +645,7 @@ void barrel_clock_destroy(struct BarrelClock *clock, u32 flags)
 /* Makes the clock, not visible yet. */
 struct BarrelClock *barrel_clock_init(struct BarrelClock *clock)
 {
-    mini_obj_init(&clock->base, 0xD);
+    mini_obj_init(&clock->base, BARREL_OBJ_CLOCK);
     clock->base.vtable = gClassBarrelClock;
     barrel_clock_wind_up(clock);
     barrel_clock_hide(clock);
