@@ -1,13 +1,6 @@
 /* Hit blocks: their state-class constructor, drops, hittable sprite swaps and per-frame animation. */
 
 #include "global.h"
-#include "struct/vt_slot.h"
-#include "struct/mode3.h"
-#include "struct/bit0.h"
-#include "struct/flags20_c.h"
-#include "struct/sprite_flags.h"
-#include "struct/obj_move_word.h"
-#include "struct/bits33_c.h"
 #include "structs.h"
 #include "field/hit_block.h"
 #include "field/obj_motion.h"
@@ -18,162 +11,57 @@
 #include "text/text_window.h"
 #include "field/obj_flags.h"
 #include "struct/sprite.h"
-#include "struct/obj_vtable.h"
 #include "globals.h"
 #include "struct/field_obj.h"
-
-struct ObjTimer
-{
-    u8 filler0[0x23B];
-    u8 unk23B;
-    u8 filler23C[0x33E - 0x23C];
-    u16 unk33E;
-    s16 timer340;
-};
-
-struct Mid8Bits
-{
-    u16 b0 : 1;
-    u16 mid : 8;
-    u16 rest : 7;
-};
-
-struct Mid4At6
-{
-    u16 lo6 : 6;
-    u16 mid4 : 4;
-    u16 rest : 6;
-};
-
-/* animation step counter in bits 1-8 of the halfword at 0x33E */
-struct AnimStepP
-{
-    u16 b0 : 1;
-    s16 step : 8;
-    u16 rest : 7;
-};
-
-/* a sprite's attributes saved in its object (obj_save_sprite_attrs, obj_copy_sub_fields) so a
- * new sprite can take them over; each field names the Sprite offset it is saved from */
-struct ObjShadow298
-{
-    u8 filler0[0x298];
-    u8 active : 1;   /* the fields below hold a saved sprite */
-    u8 mirror : 1;   /* 0x11 bit 6 */
-    u8 b23 : 2;      /* 0x1F bits 0-1 */
-    u8 b45 : 2;      /* 0x1F bits 2-3 */
-    u8 b67 : 2;      /* 0x12 bits 1-2 */
-    u8 b0 : 1;       /* 0x12 bit 3 */
-    u8 b1 : 1;       /* 0x12 bit 4 */
-    u8 rest299 : 6;
-    u8 filler29A;
-    u8 unk29B;       /* 0x21 */
-    u8 unk29C;       /* 0x23 */
-    u8 filler29D;
-    u16 unk29E;      /* 0x2A */
-    u16 unk2A0;      /* 0x2C */
-    u16 unk2A2;      /* 0x04 */
-    u16 unk2A4;      /* 0x06 */
-};
-
-/* object flag bits at 0x33C that obj_replace_sprite tests */
-#define OBJ_FLAG_HIDDEN 1 /* no pending sprite takes over the old one's attributes */
-#define OBJ_FLAG_REPLACE_NOW 4 /* the sprite is replaced at once, no pending sprite */
-
-/* animation level in bits 10-16 of the word at 0x33C (a hit block: how many of its drop it gave) */
-struct ObjAnimWord33C
-{
-    u8 filler0[0x33C];
-    u32 lo10 : 10;
-    u32 level : 7;
-    u32 rest : 15;
-};
-
-/* animation frame in bits 6-9 of the halfword at 0x33C (a hit block: what its drop looks like, drop_roll
- * bits 0-3) */
-struct ObjAnimHalf33C
-{
-    u8 filler0[0x33C];
-    u16 lo6 : 6;
-    u16 frame : 4;
-    u16 rest : 6;
-};
-
-/* a hit block's repeat hits (obj_apply_anim_code) */
-struct ObjTimers340
-{
-    u8 filler0[0x340];
-    s16 timer340; /* hits left */
-    s16 timer342; /* frames left for the next hit, -1 before the first one */
-    u16 unk344;
-};
-
-struct ObjInitS
-{
-    u8 filler0[0x23B];
-    u8 unk23B;
-    u8 filler23C[0x338 - 0x23C];
-    struct ObjVtable *vtable;
-    u8 flags;
-    u8 filler33D;
-    u16 mask;
-    s16 timer340;
-    u16 timerB342;
-    s16 unk344;     /* hit block: its id (BLOCK_HIT_FLAG), -1 for none */
-    u32 unk348;     /* hit block: its 6-byte map entry (obj_init_from_entry) */
-    u32 unk34C;     /* pending sprite (obj_activate_sprite) */
-};
-
-/* the object's pending sprite (ObjInitS.unk34C), built in the background and swapped in later */
-#define OBJ_PENDING_SPRITE(obj) ((obj)->u.block.pendingSprite)
 
 /* the game's flags (test_flag, set_flag) */
 #define GAME_FLAGS (gSaveData + 0x38C)
 /* game flag set once the map's hit block `id` has been hit */
 #define BLOCK_HIT_FLAG(id) ((u16)((id) + 0x1360))
+/* pairs of sprite and animation, by FieldObjBlock.look */
 extern const u16 gSpriteSelectAnimTable[];
+
+/* Puts a block back to its state before the first hit. */
+static inline void block_reset_hits(struct FieldObj *obj)
+{
+    obj->spriteOfsY = 0;
+    obj->u.block.bumpStep = -1;
+    obj->u.block.hitsLeft = 1;
+    obj->u.block.hitTimer = -1;
+}
 
 /* Constructs an object of class gObjStateClass: the base object (obj_init, loading definition def
  * unless it is -1), then clears its state flags, sets the mask bits 1-8, timer340 to 1 and leaves
  * it without a hit block (unk344 -1) or pending sprite. Returns obj. */
-u32 obj_init_state(struct FieldObj *obj, u32 def, u32 index)
+struct FieldObj *obj_init_state(struct FieldObj *obj, u32 def, u32 index)
 {
-    struct ObjInitS *self;
-    u16 mask;
-
     obj_init(obj, def, index);
-    self = (struct ObjInitS *)obj;
     obj->klass = &gObjStateClass;
-    ((struct Bits33C *)&self->flags)->b0 = 1;
-    ((struct Bits33C *)&self->flags)->mid3 = 0;
-    ((struct Bits33C *)&self->flags)->b1 = 0;
-    ((struct Bits33C *)&self->flags)->b2 = 0;
-    ((struct Mid4At6 *)&self->flags)->mid4 = 0;
-    self->unk23B = 0;
-    mask = self->mask;
-    self->mask = mask | 0x1FE;
-    self->timer340 = 1;
-    self->timerB342 = 0xFFFF;
-    self->unk344 = -1;
-    self->unk348 = 0;
-    self->unk34C = 0;
-    return (u32)obj;
+    obj->u.block.hittable = 1;
+    obj->u.block.look = 0;
+    obj->u.block.unk33C_1 = 0;
+    obj->u.block.fromMap = 0;
+    obj->u.block.drop = 0;
+    block_reset_hits(obj);
+    obj->u.block.blockId = -1;
+    obj->u.block.mapEntry = NULL;
+    obj->u.block.pendingSprite = NULL;
+    return obj;
 }
 
 /* Sets up a hit block from its 6-byte map entry: places it at the entry's tile position, sets its
    object flags and, unless its BLOCK_HIT_FLAG is already set, makes it hittable with the animation
    set its kind (entry[0]: 0x20, 0x40 or other) picks. Remembers `blockId` and the entry. */
-u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b)
+struct FieldObj *obj_init_from_entry(struct FieldObj *obj, u8 *entry, u16 blockId, u32 def, u32 index)
 {
     s32 x;
     s32 y;
     s32 z;
     s32 fine;
-    u32 animSet;
-    u16 mask;
+    u32 look;
 
-    obj_init((struct FieldObj *)obj, a, b);
-    ((struct FieldObj *)obj)->klass = &gObjStateClass;
+    obj_init(obj, def, index);
+    obj->klass = &gObjStateClass;
 
     /* tile position * 16 (z: * 8) plus a signed 5-bit offset packed into bytes 3-5 */
     fine = (entry[3] >> 7) | ((entry[4] << 1) & 0x1E);
@@ -182,58 +70,54 @@ u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b)
     y = ((entry[2] << 4) + ((entry[5] & 1) ? fine | -0x20 : fine)) << 8;
     fine = entry[5] >> 1;
     z = (((entry[3] & 0x7F) << 3) + ((entry[5] & 0x20) ? fine | -0x20 : fine)) << 8;
-    obj_set_or_add_pos((struct FieldObj *)obj, x, y, z, 0, 0);
+    obj_set_or_add_pos(obj, x, y, z, 0, 0);
 
-    ((struct Bits8 *)(obj + 0x20F))->b1 = 1;
-    ((struct Bits8 *)(obj + 0x20F))->b2 = 1;
-    ((struct Flags20C *)(obj + 0x20C))->mid = 0;
-    ((struct Flags20C *)(obj + 0x20C))->b4 = 0;
-    ((struct Flags20C *)(obj + 0x20C))->bit5 = 1;
-    ((struct Flags20C *)(obj + 0x20C))->bit6 = 1;
-    ((struct Flags20C *)(obj + 0x20C))->bit7 = 1;
-    ((struct Bits8 *)(obj + 0x20D))->b0 = 0;
-    ((struct Bits8 *)(obj + 0x20D))->b1 = 0;
-    ((struct Bits8 *)(obj + 0x20D))->b3 = 0;
-    ((struct Bits8 *)(obj + 0x20D))->b4 = 1;
-    ((struct Bits8 *)(obj + 0x20D))->b5 = 0;
-    ((struct Bits8 *)(obj + 0x20D))->b6 = 0;
-    ((struct ObjMoveWord *)(obj + 0x20C))->mv = 3;
-    ((struct Bits8 *)(obj + 0x20E))->b2 = 1;
-    ((struct Bits33C *)(obj + 0x20E))->mid3 = 7;
-    ((struct Bits8 *)(obj + 0x20E))->b7 = 0;
-    obj[0x222] = 0;
-    obj[0x223] = 0;
-    ((struct Bits8 *)(obj + 0x216))->b1 = 0;
-    obj[0x55] = 0;
-    *(u32 *)(obj + 0x228) = 0;
-    *(u32 *)(obj + 0x22C) = 0;
-    ((struct Bits8 *)(obj + 0x20C))->b0 = 1;
-    ((struct Bits8 *)(obj + 0x20F))->b0 = 0;
-    ((struct Mode3 *)(obj + 0x214))->mode = 1;
+    obj->visible = 1;
+    obj->fixedPriority = 1;
+    obj->contactKind = 0;
+    obj->unk20C_4 = 0;
+    obj->solidToBros = 1;
+    obj->stoppedByBros = 1;
+    obj->touchable = 1;
+    obj->stoppedByObjs = 0;
+    obj->solidToObjs = 0;
+    obj->stoppedByTiles = 0;
+    obj->autoPriority = 1;
+    obj->airborne = 0;
+    obj->unk20D_6 = 0;
+    obj->priority = 3;
+    obj->unk20E_2 = 1;
+    obj->type = FIELD_OBJ_BLOCK;
+    obj->unk20E_7 = 0;
+    obj->spriteKindIndex = 0;
+    obj->spriteExtraIndex = 0;
+    obj->unk216_1 = 0;
+    obj->defaultRecord = 0;
+    obj->defWord0 = 0;
+    obj->defWord1.word = 0;
+    obj->active = 1;
+    obj->unk20F_0 = 0;
+    obj->state = 1;
 
     if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(blockId)) == 0)
     {
-        /* not hit yet: hittable, animation set (gSpriteSelectAnimTable) by kind */
-        animSet = entry[0] == 0x20 ? 2 : entry[0] == 0x40;
-        ((struct Bits33C *)&((struct ObjInitS *)obj)->flags)->mid3 = animSet;
-        ((struct Bits33C *)&((struct ObjInitS *)obj)->flags)->b0 = 1;
+        /* not hit yet */
+        look = entry[0] == 0x20 ? 2 : entry[0] == 0x40;
+        obj->u.block.look = look;
+        obj->u.block.hittable = 1;
     }
     else
     {
-        ((struct Bits33C *)&((struct ObjInitS *)obj)->flags)->b0 = 0;
+        obj->u.block.hittable = 0;
     }
-    ((struct Bits33C *)&((struct ObjInitS *)obj)->flags)->b1 = 0;
-    ((struct Bits33C *)&((struct ObjInitS *)obj)->flags)->b2 = 1;
-    ((struct Mid4At6 *)&((struct ObjInitS *)obj)->flags)->mid4 = 0;
-    ((struct ObjInitS *)obj)->unk23B = 0;
-    mask = ((struct ObjInitS *)obj)->mask;
-    ((struct ObjInitS *)obj)->mask = mask | 0x1FE;
-    ((struct ObjInitS *)obj)->timer340 = 1;
-    ((struct ObjInitS *)obj)->timerB342 = 0xFFFF;
-    ((struct ObjInitS *)obj)->unk344 = blockId;
-    ((struct ObjInitS *)obj)->unk348 = (u32)entry;
-    ((struct ObjInitS *)obj)->unk34C = 0;
-    return (u32)obj;
+    obj->u.block.unk33C_1 = 0;
+    obj->u.block.fromMap = 1;
+    obj->u.block.drop = 0;
+    block_reset_hits(obj);
+    obj->u.block.blockId = blockId;
+    obj->u.block.mapEntry = entry;
+    obj->u.block.pendingSprite = NULL;
+    return obj;
 }
 
 /*
@@ -245,9 +129,8 @@ u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b)
  */
 void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *anim_ids, void *codes)
 {
-    u8 *flags;
-    u8 f;
-    u8 replace_now;
+    u8 bits;
+    u8 fromMap;
     struct Sprite *swap;
     struct Sprite *spr;
     u32 sel;
@@ -255,35 +138,30 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
     u32 width;
     u8 *gfx;
 
-    flags = ((u8 *)obj) + 0x33C;
-    replace_now = (f = *flags) & 4;
-    if (replace_now == 0)
+    fromMap = (bits = FIELD_OBJ_BYTE(obj, 0x33C)) & 4;
+    if (fromMap == 0)
     {
         obj_create_sub(obj, sprite_ids, anim_ids, codes);
-        if (*(u16 *)(((u8 *)obj) + 0x218) == 0x8000)
-        {
+        if (obj->spriteKind == 0x8000)
             return;
-        }
-        OBJ_PENDING_SPRITE(obj) = create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
-        obj_load_record(OBJ_PENDING_SPRITE(obj), 3, -1, NULL, replace_now);
-        if (*flags & 1)
-        {
+        obj->u.block.pendingSprite = create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
+        obj_load_record(obj->u.block.pendingSprite, 3, -1, NULL, fromMap);
+        if (obj->u.block.hittable)
             return;
-        }
-        OBJ_PENDING_SPRITE(obj)->depth = obj->sprite->depth;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio2 = obj->sprite->priority.bits.prio2;
-        OBJ_PENDING_SPRITE(obj)->priority.bits.prio3 = obj->sprite->priority.bits.prio3;
-        swap = OBJ_PENDING_SPRITE(obj);
-        OBJ_PENDING_SPRITE(obj) = obj->sprite;
+        obj->u.block.pendingSprite->depth = obj->sprite->depth;
+        obj->u.block.pendingSprite->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
+        obj->u.block.pendingSprite->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
+        obj->u.block.pendingSprite->priority.bits.prio2 = obj->sprite->priority.bits.prio2;
+        obj->u.block.pendingSprite->priority.bits.prio3 = obj->sprite->priority.bits.prio3;
+        swap = obj->u.block.pendingSprite;
+        obj->u.block.pendingSprite = obj->sprite;
         obj->sprite = swap;
         return;
     }
-    if (f & 1)
+    if (obj->u.block.hittable)
     {
-        sel = gSpriteSelectAnimTable[(((u32)f << 26) >> 29) * 2];
-        anim = gSpriteSelectAnimTable[(((u32)f << 26) >> 29) * 2 + 1];
+        sel = gSpriteSelectAnimTable[(((u32)bits << 26) >> 29) * 2];
+        anim = gSpriteSelectAnimTable[(((u32)bits << 26) >> 29) * 2 + 1];
     }
     else
     {
@@ -291,8 +169,8 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
         anim = 3;
     }
     spr = create_obj_de4(2, sel, 0, -1, -1, -1, -1);
-    ((struct Lo4Bits *)(((u8 *)obj) + 0x216))->b23 = 0;
-    ((struct Bits8 *)(((u8 *)obj) + 0x216))->b4 = 0;
+    obj->dirMode = 0;
+    obj->allDirsDrawn = 0;
     obj_load_record(spr, anim, -1, NULL, 0);
     /* widen the sprite to its graphics' size */
     gfx = *(u8 **)((u8 *)spr + 0x48);
@@ -304,10 +182,10 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
             spr->gfx.bits.tileCount = width;
         }
     }
-    if (((struct ObjShadow298 *)obj)->active)
+    if (obj->spriteSave.valid)
     {
-        spr->priority.bits.prio0 = ((struct ObjShadow298 *)obj)->b23;
-        spr->priority.bits.prio1 = ((struct ObjShadow298 *)obj)->b45;
+        spr->priority.bits.prio0 = obj->spriteSave.prio0;
+        spr->priority.bits.prio1 = obj->spriteSave.prio1;
     }
     else
     {
@@ -315,7 +193,7 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
         spr->priority.bits.prio0 = 1;
     }
     obj->sprite = spr;
-    ((struct ObjShadow298 *)obj)->active = 0;
+    obj->spriteSave.valid = 0;
     obj_load_part_shape(obj);
 }
 
@@ -324,28 +202,14 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
  * obj_copy_sub_fields saves the current sprite's. */
 void obj_apply_pending_sprite(struct FieldObj *obj)
 {
-    struct ObjShadow298 *saved;
-    u8 **pending;
+    struct Sprite **pending;
 
-    saved = (struct ObjShadow298 *)obj;
-    if ((((u8 *)obj)[0x33C] & (OBJ_FLAG_HIDDEN | OBJ_FLAG_REPLACE_NOW)) == 0)
+    if (!obj->u.block.hittable && !obj->u.block.fromMap)
     {
-        pending = (u8 **)&OBJ_PENDING_SPRITE(obj);
+        pending = &obj->u.block.pendingSprite;
         if (*pending != NULL)
         {
-            saved->mirror = ((*pending)[0x11] << 25) >> 31;
-            saved->b23 = ((*pending)[0x1F] << 30) >> 30;
-            saved->b45 = ((*pending)[0x1F] << 28) >> 30;
-            saved->b67 = ((u32)(*pending)[0x12] << 29) >> 30;
-            saved->b0 = ((*pending)[0x12] << 28) >> 31;
-            saved->b1 = ((*pending)[0x12] << 27) >> 31;
-            saved->unk29B = (*pending)[0x21];
-            saved->unk29C = (*pending)[0x23];
-            saved->unk29E = *(u16 *)(*pending + 0x2A);
-            saved->unk2A0 = *(u16 *)(*pending + 0x2C);
-            saved->unk2A2 = *(u16 *)(*pending + 4);
-            saved->unk2A4 = *(u16 *)(*pending + 6);
-            saved->active = 1;
+            SAVE_SPRITE(obj->spriteSave, *pending)
             return;
         }
     }
@@ -356,49 +220,49 @@ void obj_apply_pending_sprite(struct FieldObj *obj)
  * like. Drops 1 and 2 given more than once make it a multi-hit block: the first hit allows
  * count - 1 more within count * 17 frames, each further hit uses one up. Any other drop keeps its
  * count. Then marks the block as hit (BLOCK_HIT_FLAG) and returns 1; 0 if nothing was rolled. */
-u32 obj_apply_anim_code(u8 *obj, u32 arg)
+u32 obj_apply_anim_code(struct FieldObj *obj, u32 broIndex)
 {
     u8 *mapEntry;
     u16 drop;
     u32 count;
-    u32 look;
+    u32 kind;
 
-    mapEntry = *(u8 **)(obj + 0x348);
+    mapEntry = obj->u.block.mapEntry;
     /* the rolled drop: its look in bits 0-3, bit 4 = rolled, its count in bits 5-11 */
-    drop = drop_roll((mapEntry[7] << 8) | mapEntry[6], mapEntry[0], arg);
+    drop = drop_roll((mapEntry[7] << 8) | mapEntry[6], mapEntry[0], broIndex);
     count = (drop >> 5) & 0x7F;
-    look = drop & 0xF;
-    ((struct ObjAnimHalf33C *)obj)->frame = look;
+    kind = drop & 0xF;
+    obj->u.block.drop = kind;
     if (drop & 0x10)
     {
-        if (((struct ObjAnimHalf33C *)obj)->frame != 0 && ((struct ObjAnimHalf33C *)obj)->frame <= 2)
+        if (obj->u.block.drop != 0 && obj->u.block.drop <= 2)
         {
             if (count > 1)
             {
-                if (((struct ObjTimers340 *)obj)->timer342 == -1)
+                if (obj->u.block.hitTimer == -1)
                 {
-                    ((struct ObjTimers340 *)obj)->timer342 = count * 17;
-                    ((struct ObjTimers340 *)obj)->timer340 = count - 1;
+                    obj->u.block.hitTimer = count * 17;
+                    obj->u.block.hitsLeft = count - 1;
                 }
-                else if (--((struct ObjTimers340 *)obj)->timer340 == 0)
+                else if (--obj->u.block.hitsLeft == 0)
                 {
-                    ((struct ObjTimers340 *)obj)->timer342 = 0;
+                    obj->u.block.hitTimer = 0;
                 }
             }
             else
             {
-                ((struct ObjTimers340 *)obj)->timer340 = 0;
-                ((struct ObjTimers340 *)obj)->timer342 = 0;
+                obj->u.block.hitsLeft = 0;
+                obj->u.block.hitTimer = 0;
             }
-            ((struct ObjAnimWord33C *)obj)->level = 0;
+            obj->u.block.dropCount = 0;
         }
         else
         {
-            ((struct ObjAnimWord33C *)obj)->level = count;
-            ((struct ObjTimers340 *)obj)->timer340 = 0;
-            ((struct ObjTimers340 *)obj)->timer342 = 0;
+            obj->u.block.dropCount = count;
+            obj->u.block.hitsLeft = 0;
+            obj->u.block.hitTimer = 0;
         }
-        set_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344)), 1);
+        set_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(obj->u.block.blockId), 1);
         return 1;
     }
     return 0;
@@ -408,56 +272,38 @@ u32 obj_apply_anim_code(u8 *obj, u32 arg)
    sprite, that one is swapped in with the current sprite's attributes (and the old one unlinked unless
    bit 1 of 0x20F keeps it); otherwise its kind's animation (flag bits 3-5, gSpriteSelectAnimTable)
    is loaded, the block's hit flag cleared and its animation state reset. */
-void obj_activate_sprite(u8 *obj)
+void obj_activate_sprite(struct FieldObj *obj)
 {
-    u8 *blockFlags;
-    u8 armed;
-    u16 mask;
-    struct ObjInitS *block;
     struct Sprite **pending;
-    struct Sprite **current;
     struct Sprite *swap;
 
-    blockFlags = obj + 0x33C;
-    if (*blockFlags & 1)
-    {
+    if (obj->u.block.hittable)
         return;
-    }
-    armed = *blockFlags | 1;
-    *blockFlags = armed;
-    pending = (struct Sprite **)(obj + 0x34C);
+    obj->u.block.hittable = 1;
+    pending = &obj->u.block.pendingSprite;
     if (*pending != NULL)
     {
-        ((struct Bits33C *)blockFlags)->mid3 = 0;
-        current = (struct Sprite **)(obj + 0x294);
-        unlink_d54(*current);
+        obj->u.block.look = 0;
+        unlink_d54(obj->sprite);
         obj_queue_update(*pending);
-        (*pending)->depth = (*current)->depth;
-        (*pending)->priority.bits.prio0 = (*current)->priority.bits.prio0;
-        (*pending)->priority.bits.prio1 = (*current)->priority.bits.prio1;
-        (*pending)->priority.bits.prio2 = (*current)->priority.bits.prio2;
-        (*pending)->priority.bits.prio3 = (*current)->priority.bits.prio3;
+        (*pending)->depth = obj->sprite->depth;
+        (*pending)->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
+        (*pending)->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
+        (*pending)->priority.bits.prio2 = obj->sprite->priority.bits.prio2;
+        (*pending)->priority.bits.prio3 = obj->sprite->priority.bits.prio3;
         swap = *pending;
-        *pending = *current;
-        *current = swap;
-        if (obj[0x20F] & 2)
-        {
+        *pending = obj->sprite;
+        obj->sprite = swap;
+        if (obj->visible)
             return;
-        }
         unlink_d54(swap);
     }
     else
     {
-        obj_load_record(*(void **)(obj + 0x294), gSpriteSelectAnimTable[(((u32)armed << 26) >> 29) * 2 + 1],
-                        1, NULL, 0);
-        set_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344)), 0);
-        block = (struct ObjInitS *)obj;
-        ((struct Mid4At6 *)&block->flags)->mid4 = 0;
-        block->unk23B = 0;
-        mask = block->mask;
-        block->mask = mask | 0x1FE;
-        block->timer340 = 1;
-        block->timerB342 = 0xFFFF;
+        obj_load_record(obj->sprite, gSpriteSelectAnimTable[obj->u.block.look * 2 + 1], 1, NULL, 0);
+        set_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(obj->u.block.blockId), 0);
+        obj->u.block.drop = 0;
+        block_reset_hits(obj);
     }
 }
 
@@ -465,37 +311,32 @@ void obj_activate_sprite(u8 *obj)
    flags at 0x33C) and its animation offset 0x23B. With a pending sprite, the current one is
    unlinked and the pending one swapped in with the current sprite's attributes; otherwise the
    current sprite loads animation 3. Does nothing when the block isn't hittable. */
-void obj_commit_sprite(u8 *obj)
+void obj_commit_sprite(struct FieldObj *obj)
 {
     struct Sprite **pending;
-    struct Sprite **current;
     struct Sprite *swap;
 
-    if ((obj[0x33C] & 1) == 0)
-    {
+    if (!obj->u.block.hittable)
         return;
-    }
-    ((struct Bit0 *)(obj + 0x33C))->b0 = 0;
-    ((struct ObjTimer *)obj)->unk23B = 0;
-    pending = (struct Sprite **)(obj + 0x34C);
+    obj->u.block.hittable = 0;
+    obj->spriteOfsY = 0;
+    pending = &obj->u.block.pendingSprite;
     if (*pending != NULL)
     {
-        current = (struct Sprite **)(obj + 0x294);
-        unlink_d54(*current);
+        unlink_d54(obj->sprite);
         obj_queue_update(*pending);
-        (*pending)->depth = (*current)->depth;
-        (*pending)->priority.bits.prio0 = (*current)->priority.bits.prio0;
-        (*pending)->priority.bits.prio1 = (*current)->priority.bits.prio1;
-        (*pending)->priority.bits.prio2 = (*current)->priority.bits.prio2;
-        (*pending)->priority.bits.prio3 = (*current)->priority.bits.prio3;
+        (*pending)->depth = obj->sprite->depth;
+        (*pending)->priority.bits.prio0 = obj->sprite->priority.bits.prio0;
+        (*pending)->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
+        (*pending)->priority.bits.prio2 = obj->sprite->priority.bits.prio2;
+        (*pending)->priority.bits.prio3 = obj->sprite->priority.bits.prio3;
         swap = *pending;
-        *pending = *current;
-        *current = swap;
+        *pending = obj->sprite;
+        obj->sprite = swap;
     }
     else
     {
-        /* *pending is NULL here: the last argument is 0 */
-        obj_load_record(*(void **)(obj + 0x294), 3, 0, NULL, (u32)*pending);
+        obj_load_record(obj->sprite, 3, 0, NULL, 0);
     }
 }
 
@@ -511,68 +352,43 @@ extern u8 gObjAnimWaveTable[]; /* not const: its frames are tested as plain byte
  * bit 2 set reloads its kind's animation (flag bits 3-5, gSpriteSelectAnimTable) until its hit
  * flag is set.
  */
-void obj_step_anim(u8 *obj, u32 frame)
+void obj_step_anim(struct FieldObj *obj, u32 frame)
 {
-    struct ObjInitS *block;
-    u8 *blockFlags;
-    u16 *mask;
-    struct AnimStepP *anim;
-    s16 *timer;
-
-    block = (struct ObjInitS *)obj;
-    blockFlags = obj + 0x33C;
-    if (*blockFlags & 1)
+    if (obj->u.block.hittable)
     {
-        mask = (u16 *)(obj + 0x33E);
-        anim = (struct AnimStepP *)mask;
-        /* step a running animation wave, or show the offset frame when idle */
-        if ((*mask & 0x1FE) == 0x1FE)
+        if (obj->u.block.bumpStep == -1)
         {
-            block->unk23B = gObjAnimOffsetTable[(frame >> 3) & 3];
+            obj->spriteOfsY = gObjAnimOffsetTable[(frame >> 3) & 3];
         }
-        else if (anim->step >= 0)
+        else if (obj->u.block.bumpStep >= 0)
         {
-            anim->step++;
-            block->unk23B = gObjAnimWaveTable[anim->step];
-            if (block->unk23B == 0)
+            obj->u.block.bumpStep++;
+            obj->spriteOfsY = gObjAnimWaveTable[obj->u.block.bumpStep];
+            if (obj->spriteOfsY == 0)
             {
-                *mask |= 0x1FE;
-                if (*blockFlags & 4)
-                {
-                    if (*(s16 *)(obj + 0x342) == 0)
-                    {
-                        obj_commit_sprite(obj);
-                    }
-                }
+                obj->u.block.bumpStep = -1;
+                if (obj->u.block.fromMap && obj->u.block.hitTimer == 0)
+                    obj_commit_sprite(obj);
             }
         }
-        timer = (s16 *)(obj + 0x342);
-        if (*timer > 0)
-        {
-            (*timer)--;
-        }
+        if (obj->u.block.hitTimer > 0)
+            obj->u.block.hitTimer--;
     }
-    else if (*blockFlags & 4)
+    else if (obj->u.block.fromMap)
     {
-        if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344))) == 0)
-        {
-            obj_load_record(*(void **)(obj + 0x294),
-                            gSpriteSelectAnimTable[(((u32)*blockFlags << 26) >> 29) * 2 + 1], 0, NULL, 0);
-        }
+        if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(obj->u.block.blockId)) == 0)
+            obj_load_record(obj->sprite, gSpriteSelectAnimTable[obj->u.block.look * 2 + 1], 0, NULL, 0);
     }
 }
 
 /* While the object's timer (timer340) is running, clears its flag byte unk23B and the mid field of
  * unk33E. Once the timer has run out, nothing changes. */
-void obj_clear_mask_if_timer(u8 *obj)
+void obj_clear_mask_if_timer(struct FieldObj *obj)
 {
-    struct ObjTimer *o;
-
-    o = (struct ObjTimer *)obj;
-    if (o->timer340 != 0)
+    if (obj->u.block.hitsLeft != 0)
     {
-        o->unk23B = 0;
-        ((struct Mid8Bits *)&o->unk33E)->mid = 0;
+        obj->spriteOfsY = 0;
+        obj->u.block.bumpStep = 0;
     }
 }
 
@@ -580,12 +396,7 @@ void obj_clear_mask_if_timer(u8 *obj)
  * sprite for a refresh (obj_queue_update) and sets unk23D to 7. */
 void script_init_obj_refresh_sprite(struct FieldObj *obj)
 {
-    struct FieldObj *o;
-    int flags;
-
-    o = obj;
-
-    o->visible = 1;
-    obj_queue_update(o->sprite);
-    o->icon = 7;
+    obj->visible = 1;
+    obj_queue_update(obj->sprite);
+    obj->icon = 7;
 }

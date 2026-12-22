@@ -168,36 +168,52 @@ struct FieldObjFlagWord
     u32 unk20F_3 : 5;
 };
 
-struct SpriteSaveBits
-{
-    u8 valid : 1;
-    u8 flip : 1; /* Sprite 0x11 bit 6 */
-    u8 prio0 : 2; /* 0x1F bits 0-1 */
-    u8 prio1 : 2; /* 0x1F bits 2-3 */
-    u8 bits12 : 2; /* 0x12 bits 1-2 */
-    u8 bit12_3 : 1;
-    u8 bit12_4 : 1;
-    u8 rest1 : 6;
-} __attribute__((packed));
-
 /* State of a sprite, kept while the sprite is gone. */
 struct SpriteSave
 {
-    union
-    {
-        u8 bytes[2];
-        struct SpriteSaveBits bits;
-    } __attribute__((packed)) flags;
-
+    u8 valid : 1;
+    u16 flipX : 1;
+    u16 prio0 : 2;
+    u16 prio1 : 2;
+    u16 mode : 2;
+    u16 animDone : 1;
+    u16 hold : 1;
+    u16 unused1 : 6;
     u8 filler2;
     u8 anim;
     u8 frame;
     u8 filler5;
-    u16 unk2A; /* the Sprite field at that offset */
-    u16 unk2C;
-    u16 unk04;
-    u16 unk06;
+    u16 frameTime;
+    u16 animTime;
+    u16 scaleX;
+    u16 scaleY;
 };
+
+/* Keeps the state of a sprite in a SpriteSave. */
+#define SAVE_SPRITE(save, sprite)               \
+    {                                           \
+        u32 bits_;                              \
+                                                \
+        bits_ = (sprite)->oam.bits.flipX;       \
+        (save).flipX = bits_;                   \
+        bits_ = (sprite)->priority.bits.prio0;  \
+        (save).prio0 = bits_;                   \
+        bits_ = (sprite)->priority.bits.prio1;  \
+        (save).prio1 = bits_;                   \
+        bits_ = (sprite)->flags.bits.mode;      \
+        (save).mode = bits_;                    \
+        bits_ = (sprite)->flags.bits.animDone;  \
+        (save).animDone = bits_;                \
+        bits_ = (sprite)->flags.bits.hold;      \
+        (save).hold = bits_;                    \
+        (save).anim = (sprite)->anim;           \
+        (save).frame = (sprite)->frame;         \
+        (save).frameTime = (sprite)->frameTime; \
+        (save).animTime = (sprite)->animTime;   \
+        (save).scaleX = (sprite)->scaleX;       \
+        (save).scaleY = (sprite)->scaleY;       \
+        (save).valid = 1;                       \
+    }
 
 /* What only the two bros have (FIELD_OBJ_BRO). The prev fields are the frame before's
  * (obj_store_attrs). */
@@ -248,7 +264,7 @@ struct FieldObjBro
     s8 counter; /* 0x355 */
     u16 savedSpriteKind; /* 0x356 */
     /* 0x358 */
-    u8 unk358_0 : 3;
+    u8 savedDir : 3;
     u8 unk358_3 : 1;
     u16 unk358_4 : 8;
     /* 0x359 */
@@ -319,16 +335,22 @@ struct FieldObjBody
     struct FieldObj *enemy; /* 0x344: the object it belongs to */
 };
 
+/* What only hit blocks have (FIELD_OBJ_BLOCK, hit_block.c) */
 struct FieldObjBlock
 {
-    u8 flags;
-    u8 unk33D;
-    u16 mask; /* 0x33E */
-    s16 timer; /* 0x340 */
-    u16 timerB;
-    s16 unk344;
-    u8 fillerA[2];
-    u32 unk348;
+    /* 0x33C */
+    u8 hittable : 1;
+    u8 unk33C_1 : 1;
+    u8 fromMap : 1; /* made from an entry of the room's block table */
+    u8 look : 3; /* its sprite and animation: row of gSpriteSelectAnimTable */
+    u16 drop : 4; /* what its drop looks like (drop_roll bits 0-3) */
+    u32 dropCount : 7;
+    s16 bumpStep : 8; /* step of the wave it makes when hit, -1: not moving */
+    u16 unk33E_9 : 7;
+    s16 hitsLeft; /* 0x340 */
+    s16 hitTimer; /* frames left for the next hit, -1: not hit yet */
+    s16 blockId; /* 0x344: its story flag is 0x1360 + blockId; -1: none */
+    u8 *mapEntry; /* 0x348: its 8 bytes in the block table */
     struct Sprite *pendingSprite; /* built in the background, shown once it is loaded */
 };
 

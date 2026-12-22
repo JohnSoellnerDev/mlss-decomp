@@ -32,29 +32,6 @@ struct Flags213Dirty
     u8 hi3 : 3;
 };
 
-/* the sub sprite's state saved in its field object (obj_copy_sub_fields) so the sprite can
- * be rebuilt from it later; each comment names the Sprite field it is saved from */
-struct SubSpriteSave
-{
-    u8 filler0[0x298];
-    u8 valid : 1;  /* the fields below hold a saved state */
-    u8 mirror : 1; /* 0x11 bit 6 */
-    u8 lo1F : 2;   /* 0x1F bits 0-1 */
-    u8 mid1F : 2;  /* 0x1F bits 2-3 */
-    u8 pair12 : 2; /* 0x12 bits 1-2 */
-    u8 bit12_3 : 1; /* 0x12 bit 3 */
-    u8 still : 1;   /* 0x12 bit 4: the object stands still */
-    u8 rest299 : 6;
-    u8 filler29A;
-    u8 anim;       /* 0x21: the record obj_load_record loaded */
-    u8 frame;      /* 0x23 */
-    u8 filler29D;
-    u16 unk2A;     /* 0x2A */
-    u16 unk2C;     /* 0x2C */
-    u16 unk04;     /* 0x04 */
-    u16 unk06;     /* 0x06 */
-};
-
 extern const u8 gSpriteFacingTable[];
 
 /* Constructor of a field object (0x33C bytes): installs the base class's vtable, sets the
@@ -330,7 +307,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     obj->spriteKinds = ids;
     obj->spriteExtras = extras;
     obj->spriteTable = table;
-    if (obj->spriteSave.flags.bits.valid)
+    if (obj->spriteSave.valid)
     {
         sub = create_obj_de4(0, obj->spriteKind, ((flags = FIELD_OBJ_BYTE(obj, 0x216)) >> 1) & 1, -1, -1, -1,
                              obj->spriteExtra);
@@ -359,11 +336,11 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
     obj->dirMode = (*entry << 1) >> 30;
     obj->allDirsDrawn = (*entry << 3) >> 31;
     frame = -1;
-    if (obj->spriteSave.flags.bits.valid)
+    if (obj->spriteSave.valid)
     {
         record = obj->spriteSave.anim;
         frame = obj->spriteSave.frame;
-        flip = obj->spriteSave.flags.bits.flip;
+        flip = obj->spriteSave.flipX;
     }
     else if ((((u8 *)entry)[3] & 0x60) && obj->defaultRecord <= 7)
     {
@@ -391,22 +368,22 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
             sub->gfx.bits.tileCount = width;
     }
     sub->oam.bits.flipX = flip;
-    if (obj->spriteSave.flags.bits.valid)
+    if (obj->spriteSave.valid)
     {
-        bits = obj->spriteSave.flags.bits.prio0;
+        bits = obj->spriteSave.prio0;
         sub->priority.bits.prio0 = bits;
-        bits = obj->spriteSave.flags.bits.prio1;
+        bits = obj->spriteSave.prio1;
         sub->priority.bits.prio1 = bits;
-        bits = obj->spriteSave.flags.bits.bits12;
+        bits = obj->spriteSave.mode;
         sub->flags.bits.mode = bits;
-        bits = obj->spriteSave.flags.bits.bit12_3;
+        bits = obj->spriteSave.animDone;
         sub->flags.bits.animDone = bits;
-        bits = obj->spriteSave.flags.bits.bit12_4;
+        bits = obj->spriteSave.hold;
         sub->flags.bits.hold = bits;
-        sub->frameTime = obj->spriteSave.unk2A;
-        sub->animTime = obj->spriteSave.unk2C;
-        sub->scaleX = obj->spriteSave.unk04;
-        sub->scaleY = obj->spriteSave.unk06;
+        sub->frameTime = obj->spriteSave.frameTime;
+        sub->animTime = obj->spriteSave.animTime;
+        sub->scaleX = obj->spriteSave.scaleX;
+        sub->scaleY = obj->spriteSave.scaleY;
     }
     else
     {
@@ -414,7 +391,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         sub->priority.bits.prio0 = 1;
     }
     sub->animSpeed = obj->animSpeed;
-    obj->spriteSave.flags.bits.valid = 0;
+    obj->spriteSave.valid = 0;
     kind = FIELD_OBJ_BYTE(obj, 0x214) & 7;
     if (kind == 0 || kind == 2 || kind == 3 || kind == 5)
         sub->flags.bits.hold = 1;
@@ -497,33 +474,8 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 }
 
 /* Saves the sub sprite's state (mirror and flag bits, animation, frame and fields) into the
- * object's SubSpriteSave at 0x298 and marks the save valid, so the sprite can be rebuilt later. */
-void obj_copy_sub_fields(struct FieldObj *obj)
-{
-    struct SubSpriteSave *save;
-    u32 bits;
-
-    save = (struct SubSpriteSave *)obj;
-    bits = obj->sprite->oam.bits.flipX;
-    save->mirror = bits;
-    bits = obj->sprite->priority.bits.prio0;
-    save->lo1F = bits;
-    bits = obj->sprite->priority.bits.prio1;
-    save->mid1F = bits;
-    bits = obj->sprite->flags.bits.mode;
-    save->pair12 = bits;
-    bits = obj->sprite->flags.bits.animDone;
-    save->bit12_3 = bits;
-    bits = obj->sprite->flags.bits.hold;
-    save->still = bits;
-    save->anim = obj->sprite->anim;
-    save->frame = obj->sprite->frame;
-    save->unk2A = obj->sprite->frameTime;
-    save->unk2C = obj->sprite->animTime;
-    save->unk04 = obj->sprite->scaleX;
-    save->unk06 = obj->sprite->scaleY;
-    save->valid = 1;
-}
+ * object's spriteSave and marks the save valid, so the sprite can be rebuilt later. */
+void obj_copy_sub_fields(struct FieldObj *obj){ SAVE_SPRITE(obj -> spriteSave, obj->sprite) }
 
 #define FIELD_FLAG216_NO_UPDATE 0x20 /* obj_update_state and obj_refresh_motion_state skip it */
 #define FIELD_FLAG216_FACING_MODE 0xC
@@ -682,7 +634,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
         obj->screenZ = 0;
     }
 
-    if (obj->type == 7 && (obj->u.block.flags & 4))
+    if (obj->type == FIELD_OBJ_BLOCK && obj->u.block.fromMap)
         return;
     if (!obj->unk211_0)
     {

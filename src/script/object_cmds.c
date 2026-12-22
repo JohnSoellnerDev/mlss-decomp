@@ -398,10 +398,10 @@ u32 cmd_commit_or_activate(void *unused0, struct FieldObj *obj, void *unused2, u
     switch (*kind)
     {
     case 0:
-        obj_commit_sprite((u8 *)obj);
+        obj_commit_sprite(obj);
         break;
     case 1:
-        obj_activate_sprite((u8 *)obj);
+        obj_activate_sprite(obj);
         break;
     }
     return 1;

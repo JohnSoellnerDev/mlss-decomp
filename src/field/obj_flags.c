@@ -823,25 +823,24 @@ void obj_place_sprite(struct FieldObj *obj, u16 camX, u16 camY, void *objs)
 void init_pos_obj_refresh_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
 {
     obj_create_sub(obj, ids, extras, table);
-    if (obj->u.bro.attachedSave.flags.bits.valid)
+    if (obj->u.bro.attachedSave.valid)
     {
         obj->u.bro.attached = create_obj_de4(0, obj->u.bro.attachedKind, 1, -1, -1, -1, -1);
         obj_load_record(obj->u.bro.attached, obj->u.bro.attachedSave.anim, -1, NULL, 0);
         obj_load_record(obj->u.bro.attached, obj->u.bro.attachedSave.anim, obj->u.bro.attachedSave.frame,
                         NULL, 0);
         obj_queue_update(obj->u.bro.attached);
-        obj->u.bro.attached->oam.bits.flipX = obj->u.bro.attachedSave.flags.bits.flip;
-        obj->u.bro.attached->priority.bits.prio0 = obj->u.bro.attachedSave.flags.bits.prio0;
-        obj->u.bro.attached->priority.bits.prio1 = obj->u.bro.attachedSave.flags.bits.prio1;
-        obj->u.bro.attached->flags.bits.mode = obj->u.bro.attachedSave.flags.bytes[0] >> 6;
-        obj->u.bro.attached->flags.bits.animDone =
-            (((u32)obj->u.bro.attachedSave.flags.bytes[1] << 31) >> 31);
-        obj->u.bro.attached->flags.bits.hold = (((u32)obj->u.bro.attachedSave.flags.bytes[1] << 30) >> 31);
-        obj->u.bro.attached->frameTime = obj->u.bro.attachedSave.unk2A;
-        obj->u.bro.attached->animTime = obj->u.bro.attachedSave.unk2C;
-        obj->u.bro.attached->scaleX = obj->u.bro.attachedSave.unk04;
-        obj->u.bro.attached->scaleY = obj->u.bro.attachedSave.unk06;
-        obj->u.bro.attachedSave.flags.bits.valid = 0;
+        obj->u.bro.attached->oam.bits.flipX = obj->u.bro.attachedSave.flipX;
+        obj->u.bro.attached->priority.bits.prio0 = obj->u.bro.attachedSave.prio0;
+        obj->u.bro.attached->priority.bits.prio1 = obj->u.bro.attachedSave.prio1;
+        obj->u.bro.attached->flags.bits.mode = obj->u.bro.attachedSave.mode;
+        obj->u.bro.attached->flags.bits.animDone = obj->u.bro.attachedSave.animDone;
+        obj->u.bro.attached->flags.bits.hold = obj->u.bro.attachedSave.hold;
+        obj->u.bro.attached->frameTime = obj->u.bro.attachedSave.frameTime;
+        obj->u.bro.attached->animTime = obj->u.bro.attachedSave.animTime;
+        obj->u.bro.attached->scaleX = obj->u.bro.attachedSave.scaleX;
+        obj->u.bro.attached->scaleY = obj->u.bro.attachedSave.scaleY;
+        obj->u.bro.attachedSave.valid = 0;
     }
     else
     {
@@ -867,22 +866,7 @@ void obj_copy_sprite_attrs(struct FieldObj *obj)
     obj_copy_sub_fields(obj);
     if (!obj->u.bro.attached->flags.bits.refresh)
     {
-        set_flags378_b1(&obj->u.bro.attachedSave.flags.bytes[0],
-                        obj->u.bro.attached->oam.bits.flipX); // unk11 bit 6
-        obj->u.bro.attachedSave.flags.bits.prio0 = obj->u.bro.attached->priority.bits.prio0; // unk1F bits 0-1
-        obj->u.bro.attachedSave.flags.bits.prio1 = obj->u.bro.attached->priority.bits.prio1; // unk1F bits 2-3
-        obj->u.bro.attachedSave.flags.bits.bits12 = obj->u.bro.attached->flags.bits.mode; // unk12 bits 1-2
-        set_flags379_b0(&obj->u.bro.attachedSave.flags.bytes[1],
-                        obj->u.bro.attached->flags.bits.animDone); // unk12 bit 3
-        obj->u.bro.attachedSave.flags.bits.bit12_4 =
-            (obj->u.bro.attached->flags.byte << 27) >> 31; // unk12 bit 4
-        obj->u.bro.attachedSave.anim = obj->u.bro.attached->anim;
-        obj->u.bro.attachedSave.frame = obj->u.bro.attached->frame;
-        obj->u.bro.attachedSave.unk2A = obj->u.bro.attached->frameTime;
-        obj->u.bro.attachedSave.unk2C = obj->u.bro.attached->animTime;
-        obj->u.bro.attachedSave.unk04 = obj->u.bro.attached->scaleX;
-        obj->u.bro.attachedSave.unk06 = obj->u.bro.attached->scaleY;
-        set_u8_bits(&obj->u.bro.attachedSave.flags.bytes[0], 1); // the save is valid
+        SAVE_SPRITE(obj->u.bro.attachedSave, obj->u.bro.attached)
     }
 }
 
@@ -1566,7 +1550,7 @@ void attach_sprite_mode(struct FieldObj *obj, u32 mode, u32 anim)
         obj_copy_sub_fields(obj);
         obj->u.bro.savedSpriteKind = obj->spriteKind;
         facing = obj->dir;
-        obj->u.bro.unk358_0 = facing;
+        obj->u.bro.savedDir = facing;
         if (obj->index == 0)
             spriteId = obj->u.bro.unk35B_3 ? 0x103D : 0x1032;
         else

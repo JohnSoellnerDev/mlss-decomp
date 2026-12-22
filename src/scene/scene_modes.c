@@ -113,71 +113,6 @@ struct SceneFlagBits208
     u8 hi_208 : 5;
 };
 
-/* the sprite of a party member in the scene (BattlePart.sprite294) */
-struct BattleSprite
-{
-    u8 filler0[0x4];
-    u16 half4;
-    u16 half6;
-    u8 filler8[0x11 - 0x8];
-    u8 lo11 : 6;
-    u8 bit6_11 : 1;
-    u8 bit7_11 : 1;
-    u8 bit0_12 : 1;
-    u8 field1_12 : 2;
-    u8 bit3_12 : 1;
-    u8 bit4_12 : 1;
-    u8 hi12 : 3;
-    u8 filler13[0x1F - 0x13];
-    u8 field0_1F : 2;
-    u8 field2_1F : 2;
-    u8 hi1F : 4;
-    u8 filler20;
-    u8 byte21;
-    u8 filler22;
-    u8 byte23;
-    u8 filler24[0x2A - 0x24];
-    u16 half2A;
-    u16 half2C;
-};
-
-/* a party member of the scene (Room.sub200 / sub204) with the sprite state it saved, which
- * obj_start_battle puts back before the battle */
-struct BattlePart
-{
-    u8 filler0[0x24];
-    u8 low3_24 : 3;
-    u8 rest24 : 5;
-    u8 filler25[0x212 - 0x25];
-    u8 lo212 : 5;
-    u8 bit5_212 : 1;
-    u8 hi212 : 2;
-    u8 filler213[0x218 - 0x213];
-    u16 half218;
-    u8 filler21A[0x294 - 0x21A];
-    struct BattleSprite *sprite294;
-    u16 saved : 1; /* bits 1-7 of 0x298, 0x299 and 0x29B-0x2A5 hold saved sprite state */
-    u16 bit1_298 : 1;
-    u16 field2_298 : 2;
-    u16 field4_298 : 2;
-    u16 field6_298 : 2;
-    u16 bit0_299 : 1;
-    u16 bit1_299 : 1;
-    u16 rest299 : 6;
-    u8 filler29A;
-    u8 byte29B;
-    u8 byte29C;
-    u8 filler29D;
-    u16 half29E;
-    u16 half2A0;
-    u16 half2A2;
-    u16 half2A4;
-    u8 filler2A6[0x356 - 0x2A6];
-    u16 half356;
-    u8 low3_358 : 3;
-    u8 rest358 : 5;
-};
-
 extern const u8 gTagBtl[];
 
 extern const u8 gTagSign[];
@@ -732,7 +667,7 @@ u32 bit5Of2A9;
 
 void obj_start_battle(struct Room *obj)
 {
-    struct BattlePart *part;
+    struct FieldObj *part;
     s32 i;
 
     serial_link_disable();
@@ -749,27 +684,27 @@ void obj_start_battle(struct Room *obj)
     for (i = 0; i < 2; i++)
     {
         if (i == 0)
-            part = (struct BattlePart *)obj->subA;
+            part = obj->subA;
         else
-            part = (struct BattlePart *)obj->subB;
-        if (!part->saved)
+            part = obj->subB;
+        if (!part->spriteSave.valid)
             continue;
-        part->half218 = part->half356;
-        part->low3_24 = part->low3_358;
-        part->sprite294->bit6_11 = part->bit1_298;
-        part->sprite294->field0_1F = part->field2_298;
-        part->sprite294->field2_1F = part->field4_298;
-        part->sprite294->field1_12 = part->field6_298;
-        part->sprite294->bit3_12 = part->bit0_299;
-        part->sprite294->bit4_12 = part->bit1_299;
-        part->sprite294->byte21 = part->byte29B;
-        part->sprite294->byte23 = part->byte29C;
-        part->sprite294->half2A = part->half29E;
-        part->sprite294->half2C = part->half2A0;
-        part->sprite294->half4 = part->half2A2;
-        part->sprite294->half6 = part->half2A4;
-        part->saved = 0;
-        part->bit5_212 = 0;
+        part->spriteKind = part->u.bro.savedSpriteKind;
+        part->dir = part->u.bro.savedDir;
+        part->sprite->oam.flip.x = part->spriteSave.flipX;
+        part->sprite->priority.bits.prio0 = part->spriteSave.prio0;
+        part->sprite->priority.bits.prio1 = part->spriteSave.prio1;
+        part->sprite->flags.bits.mode = part->spriteSave.mode;
+        part->sprite->flags.bits.animDone = part->spriteSave.animDone;
+        part->sprite->flags.bits.hold = part->spriteSave.hold;
+        part->sprite->anim = part->spriteSave.anim;
+        part->sprite->frame = part->spriteSave.frame;
+        part->sprite->frameTime = part->spriteSave.frameTime;
+        part->sprite->animTime = part->spriteSave.animTime;
+        part->sprite->scaleX = part->spriteSave.scaleX;
+        part->sprite->scaleY = part->spriteSave.scaleY;
+        part->spriteSave.valid = 0;
+        part->shapeLoaded = 0;
     }
     object_teardown(obj);
     if (obj->map304 != NULL)

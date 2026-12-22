@@ -509,7 +509,7 @@ void scene_obj_update(struct Room *obj)
             for (; j != 0; j--, list++)
             {
                 if (!(*list)->disabled)
-                    obj_step_anim((u8 *)(*list), obj->task.runCount);
+                    obj_step_anim(*list, obj->task.runCount);
             }
         }
         if (obj->motionStart != 0)

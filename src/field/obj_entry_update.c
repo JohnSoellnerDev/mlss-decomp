@@ -549,33 +549,29 @@ void obj_update_entry(u8 *task)
                 }
                 break;
             case 7:
-                if ((*(u32 *)(((u8 *)ent) + 0x33C) & 0x01FE0001) != 0x01FE0001)
+                if (!ent->u.block.hittable || ent->u.block.bumpStep != -1)
                     break;
                 if (!(unit[0x352] & 4))
                     break;
                 if ((((u32) * (u16 *)(unit + 0x24) << 23) >> 30) & 1)
-                    obj_clear_mask_if_timer((u8 *)ent);
-                if (((u8 *)ent)[0x33C] & 4)
+                    obj_clear_mask_if_timer(ent);
+                if (ent->u.block.fromMap)
                 {
-                    if (*(s16 *)(((u8 *)ent) + 0x340) <= 0)
+                    if (ent->u.block.hitsLeft <= 0)
                         break;
                     if (!((((u32) * (u16 *)(unit + 0x24) << 23) >> 30) & 1))
                         break;
                     if (((u8 *)ent)[0x20F] & 2)
                     {
-                        u8 code = obj_apply_anim_code((u8 *)ent, unit[0x54]);
+                        u8 code = obj_apply_anim_code(ent, unit[0x54]);
 
-                        draw_desc_with_offset(obj, ent, ((u32) * (u16 *)(((u8 *)ent) + 0x33C) << 22) >> 28,
-                                              code, 0, (u8)1);
-                        obj_build_message(obj, 0, ((u32) * (u16 *)(((u8 *)ent) + 0x33C) << 22) >> 28,
-                                          (*(u32 *)(((u8 *)ent) + 0x33C) << 15) >> 25,
-                                          *(s16 *)(*(u8 **)(((u8 *)ent) + 0x294) + 2) < 0x40);
+                        draw_desc_with_offset(obj, ent, ent->u.block.drop, code, 0, (u8)1);
+                        obj_build_message(obj, 0, ent->u.block.drop, ent->u.block.dropCount,
+                                          ent->sprite->y < 0x40);
                     }
                     else
                     {
-                        u8 *tbl = *(u8 **)(((u8 *)ent) + 0x338);
-
-                        ((void (*)(void *)) * (u32 *)(tbl + 0x24))(((u8 *)ent) + *(s16 *)(tbl + 0x20));
+                        OBJ_CALL(ent, syncSpriteLink);
                         set_slot_value(0x95, -1);
                     }
                 }
@@ -679,10 +675,9 @@ tail:
     blocks = entries + 32;
     for (; n != 0; n--, entries++)
     {
-        u8 *o = *entries;
-        u8 *tbl = *(u8 **)(o + 0x338);
+        struct FieldObj *o = (struct FieldObj *)*entries;
 
-        ((void (*)(void *)) * (u32 *)(tbl + 0x2C))(o + *(s16 *)(tbl + 0x28));
+        OBJ_CALL(o, storePrevious);
     }
     for (i = 0; i < 8; i++)
         save_prev_position((struct TileObj *)blocks[i]);

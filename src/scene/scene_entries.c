@@ -11,10 +11,6 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "scene/scene_entries.h"
-#include "struct/ent_desc10.h"
-#include "struct/ent_desc.h"
-#include "struct/ent_desc1.h"
-#include "struct/ent_desc3.h"
 #include "globals.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
@@ -146,8 +142,7 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->count6++;
             break;
         case 7:
-            obj->entries[index] =
-                (struct FieldObj *)obj_init_state(heap_alloc2(0x350, 1, gSceneObjKind7Tag, 1), def, index);
+            obj->entries[index] = obj_init_state(heap_alloc2(0x350, 1, gSceneObjKind7Tag, 1), def, index);
             if (obj->animStart == 0)
                 obj->animStart = index;
             obj->animCount++;
@@ -208,9 +203,8 @@ void build_object_table(struct Room *room)
         case 0:
         case 0x20:
         case 0x40:
-            item = (struct FieldObj *)obj_init_from_entry(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId,
-                                                          -1, -1);
-            if ((type & 0x10) && (item->u.enemy.unk33C_0))
+            item = obj_init_from_entry(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId, -1, -1);
+            if ((type & 0x10) && item->u.block.hittable)
                 item->visible = 0;
             item->index = room->entryCount;
             room->entries[room->entryCount] = item;
