@@ -18,7 +18,6 @@
 #include "hero/world_mode.h"
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
-#include "structs.h"
 #include "hero/pair_arrive.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"

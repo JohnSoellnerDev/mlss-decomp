@@ -15,7 +15,6 @@
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
-#include "structs.h"
 #include "system/mt19937.h"
 #include "globals.h"
 #include "actor/actor_inline.h"

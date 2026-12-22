@@ -8,7 +8,6 @@
 #include "struct/sprite.h"
 #include "struct/oam_node.h"
 #include "struct/contact_bits.h"
-#include "structs.h"
 #include "field/obj_flags.h"
 #include "field/obj_motion.h"
 #include "gfx/sprite_parts.h"

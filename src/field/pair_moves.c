@@ -7,7 +7,6 @@
 #include "struct/vt_slot.h"
 #include "struct/pair_vt_slot.h"
 #include "struct/sprite.h"
-#include "structs.h"
 #include "field/map_loader.h"
 #include "hero/hero_follow.h"
 #include "scene/scene_sprites.h"
@@ -385,7 +384,7 @@ void pair_state_step(struct Room *obj)
                 subB->action = 0x41;
             }
             subB = *slotB;
-            if ((((struct Input24Half *)&FIELD_OBJ_BYTE(subB, 0x24))->b7 & 1) || (subB->tileContact & 1))
+            if ((FIELD_OBJ_CONTACT(subB) & 1) || (subB->tileContact & 1))
             {
                 obj->subA->action = 0x43;
                 subB->action = 0x43;
@@ -1070,7 +1069,7 @@ void pair_b_state_step(struct Room *obj)
                 part->action = 0x52;
             }
             part = *slot;
-            if ((((struct Input24Half *)&FIELD_OBJ_BYTE(part, 0x24))->b7 & 1) || (part->tileContact & 1))
+            if ((FIELD_OBJ_CONTACT(part) & 1) || (part->tileContact & 1))
             {
                 obj->subA->action = 0x54;
                 part->action = 0x54;

@@ -18,7 +18,6 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "field/obj_motion.h"
-#include "structs.h"
 #include "field/obj_settle_on_tiles.h"
 #include "globals.h"
 

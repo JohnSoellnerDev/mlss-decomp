@@ -3,7 +3,7 @@
 
 #include "struct/game_vars.h"
 #include "global.h"
-#include "structs.h"
+#include "struct/battle_entry.h"
 #include "struct/area_entry.h"
 #include "struct/gear8_row.h"
 #include "struct/gear_row.h"
@@ -151,7 +151,7 @@ extern const u8 gPartBScriptWindowLayout[];
 extern const u8 gPartCScriptWindowLayout[];
 extern s16 gOffsetRows[];
 extern struct IoShadow *gBgRequestPtr; /* points at the I/O register shadows at 0x02000000 */
-extern const u32 gTableEntryRows[];
+extern const u32 gTableEntryRows[]; /* addresses of the banks' sprite tables (struct SpriteEntry) */
 extern u8 *gWindowData[];
 extern u16 **gPartListsA[];
 extern u16 **gPartListsB[];

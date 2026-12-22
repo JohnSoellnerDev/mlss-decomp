@@ -4,7 +4,6 @@
 #include "struct/field_obj.h"
 #include "struct/motion_bits.h"
 #include "struct/sprite.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "field/obj_move.h"
 #include "system/link_window.h"

@@ -15,7 +15,6 @@
 #include "scene/sprite_nodes.h"
 #include "system/agb_main.h"
 #include "text/window.h"
-#include "structs.h"
 #include "scene/scene_overlay.h"
 #include "system/save_game.h"
 #include "system/ram_routines.h"
@@ -46,6 +45,12 @@ struct MapWindow
     struct Task *block;
     struct FieldMap *map;
     struct PaletteFader *fader;          /* fades the screen in and out */
+};
+
+struct Pos16
+{
+    u16 x;
+    u16 y;
 };
 
 extern struct Pos16 gWindowSpritePoints[];

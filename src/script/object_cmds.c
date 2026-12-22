@@ -4,7 +4,6 @@
 #include "struct/flags8.h"
 #include "struct/script.h"
 #include "struct/method_entry.h"
-#include "structs.h"
 #include "field/hit_block.h"
 #include "field/obj_state.h"
 #include "scene/scene_obj_state.h"

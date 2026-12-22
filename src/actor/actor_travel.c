@@ -17,7 +17,6 @@
 #include "script/slot_values.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
@@ -391,7 +390,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
 s32 travel_aim_at_target(struct Actor *obj)
 {
     struct Actor *tmpl;
-    struct PathNode *node;
+    struct SpriteNode *node;
     s32 fromX;
     s32 fromY;
     s32 fromH;
@@ -453,11 +452,11 @@ s32 travel_aim_at_target(struct Actor *obj)
         s32 ofsY = endY - startY;
         s32 ofsH = endH - startH;
 
-        for (node = (struct PathNode *)&obj->nodes, odd = 1; node != NULL; node = node->next, odd += 2)
+        for (node = ACTOR_NODE(obj), odd = 1; node != NULL; node = node->next, odd += 2)
         {
             node->x = startX + DIV(ofsX * odd, 0x1A);
             node->y = startY + DIV(ofsY * odd, 0x1A);
-            node->h = startH + DIV(ofsH * odd, 0x1A);
+            node->z = startH + DIV(ofsH * odd, 0x1A);
         }
     }
     else
@@ -478,11 +477,11 @@ s32 travel_aim_at_target(struct Actor *obj)
         stepY *= speed;
         stepH *= speed;
         dist *= 13;
-        for (node = (struct PathNode *)&obj->nodes, odd = 1; node != NULL; node = node->next, odd += 2)
+        for (node = ACTOR_NODE(obj), odd = 1; node != NULL; node = node->next, odd += 2)
         {
             node->x = startX + DIV(stepX * odd, dist);
             node->y = startY + DIV(stepY * odd, dist);
-            node->h = startH + DIV(stepH * odd, dist);
+            node->z = startH + DIV(stepH * odd, dist);
         }
     }
     return pathLength;

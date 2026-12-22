@@ -4,7 +4,6 @@
 #include "struct/game_mode.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "effect/effect_scene.h"
 #include "gfx/sprite_parts.h"

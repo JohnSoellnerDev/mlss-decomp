@@ -5,7 +5,6 @@
 
 struct FieldObj;
 struct Room;
-struct TileCtx;
 
 /* Pair state checks and helpers, sub-action start and stop, the pair's animation update and the step of
  * both members. */
@@ -25,7 +24,7 @@ void advance_sub_a_state(struct Room *obj);
 u32 entry_table_value(struct Room *obj, u32 idx);
 void shift_and_advance_pair_subs(struct Room *obj, u32 subMask);
 void advance_pair_frames(struct Room *obj, u32 unitMask);
-void dma_tile_frame(struct TileCtx *ctx, struct FieldObj *sub);
+void dma_tile_frame(struct Room *room, struct FieldObj *sub);
 void mark_link_entry(struct Room *obj, struct FieldObj *idx);
 void scan_ledge_contact(struct Room *pair, struct FieldObj *sub);
 void call_9a20_pair(struct Room *obj, u32 mode);

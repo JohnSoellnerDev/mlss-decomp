@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/actor_part.h"
-#include "structs.h"
 #include "math/motion.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"

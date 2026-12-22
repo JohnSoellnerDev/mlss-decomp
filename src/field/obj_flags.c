@@ -7,7 +7,6 @@
 #include "struct/sprite.h"
 #include "menu/menu_objects.h"
 #include "scene/obj_blocks.h"
-#include "structs.h"
 #include "field/obj_flags.h"
 #include "gfx/sprite_parts.h"
 #include "system/agb_main.h"

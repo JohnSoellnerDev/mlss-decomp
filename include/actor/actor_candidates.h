@@ -5,7 +5,6 @@
 
 struct Actor;
 struct ActorPart;
-struct Rec;
 struct TaskNode;
 
 /* the follower effect_from_table_obj last spawned (the attack hitbox) */

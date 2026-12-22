@@ -13,7 +13,6 @@
 #include "system/save_game.h"
 #include "system/agb_main.h"
 #include "menu/menu_objects.h"
-#include "structs.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "scene/scene_obj.h"

@@ -11,7 +11,6 @@
 #include "struct/sys.h"
 #include "text/text_window.h"
 #include "scene/scene_modes.h"
-#include "structs.h"
 #include "effect/effect_state.h"
 #include "field/map_loader.h"
 #include "field/obj_flags.h"

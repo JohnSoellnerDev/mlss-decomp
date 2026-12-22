@@ -6,7 +6,6 @@
 #include "struct/actor_part.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/companion_hero_seek.h"

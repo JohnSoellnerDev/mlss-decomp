@@ -5,7 +5,6 @@
 #include "struct/vt_slot.h"
 #include "struct/mode3.h"
 #include "struct/child_obj.h"
-#include "structs.h"
 #include "enemy/enemy_motion.h"
 #include "field/obj_motion.h"
 #include "field/obj_script_init.h"

@@ -13,7 +13,6 @@
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "struct/actor_part.h"

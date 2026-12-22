@@ -6,7 +6,6 @@
 #include "struct/actor.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"

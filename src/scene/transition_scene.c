@@ -10,7 +10,6 @@
 #include "struct/game_mode.h"
 #include "struct/vt_slot.h"
 #include "struct/sprite.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "effect/effect_scene.h"
 #include "scene/obj_blocks.h"

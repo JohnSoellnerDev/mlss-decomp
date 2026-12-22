@@ -38,4 +38,14 @@ struct BattleGfxSizes
     u32 : 2;
 };
 
+/* The place of an enemy on the battle field (gRomMotionTable) */
+struct MotionEntry
+{
+    s32 x : 10;
+    s32 y : 10;
+    s32 z : 10;
+    u32 flag : 1;
+    u32 bit31 : 1;
+};
+
 #endif // GUARD_STRUCT_BATTLE_ENTRY_H

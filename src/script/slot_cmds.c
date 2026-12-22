@@ -16,7 +16,6 @@
 #include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_objects.h"
-#include "structs.h"
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
 #include "battle/battle_end.h"

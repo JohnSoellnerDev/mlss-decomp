@@ -4,7 +4,6 @@
 #include "struct/script.h"
 #include "struct/room.h"
 #include "struct/vt_slot.h"
-#include "structs.h"
 #include "effect/effect_state.h"
 #include "field/hit_block.h"
 #include "field/map_loader.h"
@@ -33,26 +32,6 @@
 #include "scene/scene_modes.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
-
-struct AttrBits
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 b3 : 1;
-    u8 b4 : 1;
-    u8 b5 : 1;
-    u8 b6 : 1;
-    u8 b7 : 1;
-};
-
-struct PackObj
-{
-    u8 filler0[0x20];
-    u8 *attrPtr;
-    u8 filler24[0x208 - 0x24];
-    struct AttrBits attrs;
-};
 
 /* Room.flags208 read as a word and masked to the field that says which lead is in front
    (bits 15-16): 0x8000 means lead 1, 0x10000 means lead 2 */
@@ -603,43 +582,37 @@ void scene_obj_update(struct Room *obj)
     clamp_camera_to_map(obj->map, obj->camX, obj->camY);
     if (obj->messageDue)
     {
-        u8 *text = (u8 *)obj->table + 0x27C;
+        u8 *text = obj->gfx->message;
 
         show_text_window((u32)obj->effect31C, !(obj->messageAtBottom) ? 4 : 0x74, text, 0);
         obj->messageDue = 0;
     }
 }
 
-/* Saves the scene object's state into its save block (attrPtr): copies the 0x574-byte work buffer
-   at gSaveData (cpu_set, 0x15D words) to attrPtr + 4, puts attrs bits 0-4 into the block's
-   flag byte as bits 1-5 (bits 6 and 7 stay where they are) and sets bit 0 to mark the block as
-   holding a copy. obj_pack_attrs does the reverse. */
-void scene_obj_return_copy(struct PackObj *obj)
+/* Takes a copy of the game's variables and of the room's flags that go with them. */
+void scene_obj_return_copy(struct Room *obj)
 {
-    CpuCopy32(gSaveData, obj->attrPtr + 4, 0x574);
-    ((struct AttrBits *)obj->attrPtr)->b1 = obj->attrs.b0;
-    ((struct AttrBits *)obj->attrPtr)->b2 = obj->attrs.b1;
-    ((struct AttrBits *)obj->attrPtr)->b3 = obj->attrs.b2;
-    ((struct AttrBits *)obj->attrPtr)->b4 = obj->attrs.b3;
-    ((struct AttrBits *)obj->attrPtr)->b5 = obj->attrs.b4;
-    ((struct AttrBits *)obj->attrPtr)->b6 = (u8)(*(u8 *)&obj->attrs << 1) >> 7;
-    ((struct AttrBits *)obj->attrPtr)->b7 = obj->attrs.b7;
-    ((struct AttrBits *)obj->attrPtr)->b0 = 1;
+    CpuCopy32(gSaveData, (u8 *)obj->backup + 4, 0x574);
+    obj->backup->maySwitch = obj->maySwitch;
+    obj->backup->playerSteers = obj->playerSteers;
+    obj->backup->leader = obj->leader;
+    obj->backup->unk208_3 = obj->unk208_3;
+    obj->backup->together = obj->together;
+    obj->backup->switching = (u8)(ROOM_BYTE(obj, 0x208) << 1) >> 7;
+    obj->backup->unk208_7 = obj->unk208_7;
+    obj->backup->taken = 1;
 }
 
-/* Restores the scene object's state from its save block (attrPtr), the reverse of
-   scene_obj_return_copy: copies the 0x15D words at attrPtr + 4 back into the work buffer at
-   gSaveData, takes the block's flag bits 1-5 back into attrs bits 0-4 and its bits 6-7 into
-   attrs bits 6-7, and clears bit 0: the block no longer holds a copy. */
-void obj_pack_attrs(struct PackObj *obj)
+/* Goes back to the copy scene_obj_return_copy took. */
+void obj_pack_attrs(struct Room *obj)
 {
-    CpuCopy32(obj->attrPtr + 4, gSaveData, 0x574); /* 32-bit words, 0x15D of them */
-    obj->attrs.b0 = (*obj->attrPtr << 30) >> 31;
-    obj->attrs.b1 = (*obj->attrPtr << 29) >> 31;
-    obj->attrs.b2 = (*obj->attrPtr << 28) >> 31;
-    obj->attrs.b3 = (*obj->attrPtr << 27) >> 31;
-    obj->attrs.b4 = (*obj->attrPtr << 26) >> 31;
-    obj->attrs.b6 = (u8)(*obj->attrPtr << 1) >> 7;
-    obj->attrs.b7 = ((u32)*obj->attrPtr << 24) >> 31;
-    ((struct AttrBits *)obj->attrPtr)->b0 = 0;
+    CpuCopy32((u8 *)obj->backup + 4, gSaveData, 0x574);
+    obj->maySwitch = obj->backup->maySwitch;
+    obj->playerSteers = obj->backup->playerSteers;
+    obj->leader = obj->backup->leader;
+    obj->unk208_3 = obj->backup->unk208_3;
+    obj->together = obj->backup->together;
+    obj->switching = obj->backup->switching;
+    obj->unk208_7 = obj->backup->unk208_7;
+    obj->backup->taken = 0;
 }

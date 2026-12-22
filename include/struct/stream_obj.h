@@ -7,7 +7,7 @@ struct StreamObj
 {
     u8 filler0[0x4 - 0x0];
     void (*state)();
-    struct Rec *rec;
+    void *owner; /* the sprite it made, or the actor its effects belong to */
     u16 *stream;
     s16 unk10;
     u16 unk12;

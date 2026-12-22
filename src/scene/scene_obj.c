@@ -9,7 +9,6 @@
 #include "struct/save_file.h"
 #include "struct/area_entry.h"
 #include "struct/scene_bits20_a.h"
-#include "structs.h"
 #include "field/obj_child_forward.h"
 #include "field/pair_sub_actions.h"
 #include "menu/menu_objects.h"
@@ -113,8 +112,8 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     REG_BUF_DISPCNT = 0;
     *(u8 **)(((u8 *)o) + 0xD0) = (u8 *)&gSys.keys[1];
 
-    obj->table = heap_alloc2(0x2C0, 1, gHeapTagObjBuf1c, 1);
-    obj->attr20 = heap_alloc2(0x574, 1, gHeapTagObjBuf20, 1);
+    obj->gfx = heap_alloc2(sizeof(struct RoomGfx), 1, gHeapTagObjBuf1c, 1);
+    obj->backup = heap_alloc2(0x574, 1, gHeapTagObjBuf20, 1);
     STORE_NEW(obj->queue, heap_alloc(0x1000, 1, gHeapTagObjBuf23c, 1));
     obj->blocks = heap_alloc(0x400, 1, gHeapTagObjBuf24, 1);
 
@@ -274,8 +273,8 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
         obj_release_parts(obj->map, 3);
     }
     destroy_obj_children(obj);
-    heap_free_b(obj->table);
-    heap_free_b(obj->attr20);
+    heap_free_b(obj->gfx);
+    heap_free_b(obj->backup);
     heap_free_b(obj->queue);
     heap_free_b(obj->blocks);
     if (obj->effect31C != NULL)
@@ -422,7 +421,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->subA->zOffset = bro->zOffset << 8;
             obj->subA->solidToBros = 0;
             obj->subA->stoppedByBros = ((struct FieldObjFlagWord *)obj->subA)->touchable =
-                ((struct SceneBitsW *)&ROOM_BYTE(obj, 0x208))->b4 ^ 1;
+                (((u32)ROOM_BYTE(obj, 0x208) << 27) >> 31) ^ 1;
             partner = &saved->bros[obj->leader ^ 1];
             if (partner->room == obj->room)
             {
@@ -433,7 +432,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->subB->zOffset = partner->zOffset << 8;
                 obj->subB->solidToBros = 0;
                 obj->subB->stoppedByBros = ((struct FieldObjFlagWord *)obj->subB)->touchable =
-                    ((struct SceneBitsW *)&ROOM_BYTE(obj, 0x208))->b4 ^ 1;
+                    (((u32)ROOM_BYTE(obj, 0x208) << 27) >> 31) ^ 1;
                 obj->leftBro = 0x1F;
             }
             else
@@ -869,15 +868,15 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->fadedOut = 0;
         obj->slots[0].button = !ROOM_LUIGI_LEADS(obj) ? 1 : 2;
         obj->slots[0].switchButton = !ROOM_LUIGI_LEADS(obj) ? 0x100 : 0x200;
-        dma_tile_frame((struct TileCtx *)obj, obj->subA);
+        dma_tile_frame(obj, obj->subA);
         if (obj->subA->u.bro.slot->prevBlocked)
-            dma_copy_or_queue(*(u8 **)(*(u8 **)((u8 *)obj->table + 0x10) + 8) + 0x1100,
+            dma_copy_or_queue((u8 *)obj->gfx->tiles[4]->dst + 0x1100,
                               (void *)(obj->subA->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
         obj->slots[1].button = !ROOM_LUIGI_LEADS(obj) ? 2 : 1;
         obj->slots[1].switchButton = !ROOM_LUIGI_LEADS(obj) ? 0x200 : 0x100;
-        dma_tile_frame((struct TileCtx *)obj, obj->subB);
+        dma_tile_frame(obj, obj->subB);
         if (obj->subB->u.bro.slot->prevBlocked)
-            dma_copy_or_queue(*(u8 **)(*(u8 **)((u8 *)obj->table + 0x10) + 8) + 0x1100,
+            dma_copy_or_queue((u8 *)obj->gfx->tiles[4]->dst + 0x1100,
                               (void *)(obj->subB->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
         obj->task.state = 15;
         if (obj->phase != ROOM_BROS_JOIN)

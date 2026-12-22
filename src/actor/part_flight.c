@@ -12,7 +12,6 @@
 #include "actor/actor_candidates.h"
 #include "gfx/sprite_list.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"

@@ -4,7 +4,6 @@
 #include "struct/room.h"
 #include "struct/pair_vt_slot.h"
 #include "struct/vt_slot.h"
-#include "structs.h"
 #include "field/pair_steps.h"
 #include "hero/hero_follow.h"
 #include "field/obj_child_forward.h"
@@ -195,7 +194,7 @@ void pair_frame4_step(struct Room *obj)
         {
             struct FieldObj *sub = obj->subB;
 
-            if (((((u32) * (u16 *)&FIELD_OBJ_BYTE(sub, 0x24)) << 23) >> 30) & 1 || sub->tileContact & 1)
+            if ((FIELD_OBJ_CONTACT(sub) & 1) || (sub->tileContact & 1))
             {
                 u16 frames;
 

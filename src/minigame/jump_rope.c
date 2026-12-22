@@ -17,7 +17,7 @@
 #include "struct/obj_list.h"
 #include "struct/child_obj.h"
 #include "struct/obj_vtable.h"
-#include "structs.h"
+#include "struct/triple.h"
 #include "gfx/sprite_parts.h"
 #include "minigame/jump_rope.h"
 #include "scene/obj_blocks.h"

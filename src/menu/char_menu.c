@@ -13,7 +13,6 @@
 #include "struct/gear8_row.h"
 #include "struct/sprite.h"
 #include "struct/area_entry.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "field/map_loader.h"
 #include "menu/char_menu.h"

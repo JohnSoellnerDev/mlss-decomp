@@ -10,7 +10,6 @@
 #include "struct/sys.h"
 #include "struct/scene_bits20_a.h"
 #include "struct/script.h"
-#include "structs.h"
 #include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "field/obj_tweens.h"

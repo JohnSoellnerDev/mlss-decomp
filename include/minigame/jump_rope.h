@@ -2,6 +2,7 @@
 #define GUARD_MINIGAME_JUMP_ROPE_H
 
 #include "global.h"
+#include "struct/triple.h"
 #include "stack_arg.h"
 
 struct DialogWindow;

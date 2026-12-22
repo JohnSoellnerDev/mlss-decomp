@@ -18,7 +18,6 @@
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"
-#include "structs.h"
 #include "battle/battle_display.h"
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"

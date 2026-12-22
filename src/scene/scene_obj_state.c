@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/sprite.h"
-#include "structs.h"
+#include "stack_arg.h"
 #include "system/ram_routines.h"
 #include "field/map_loader.h"
 #include "field/obj_child_forward.h"
@@ -23,12 +23,6 @@
 #include "struct/field_obj.h"
 #include "scene/scene_sprites.h"
 #include "struct/bro_slot.h"
-
-struct DmaSource
-{
-    u8 filler0[8];
-    void *data;
-};
 
 extern void (*gFrameHandlerSlots[])(void);
 
@@ -272,7 +266,7 @@ void process_obj_item_list(struct Room *obj)
 }
 
 /* Resolves each id in obj->idTable to its tile block (found or decompressed by lookup_or_alloc_14b8)
- * and stores the block pointers in obj->table->ids15C. The counterpart of load_id_table_13b4, which
+ * and stores the block pointers in obj->gfx->ids15C. The counterpart of load_id_table_13b4, which
  * fills ids5C for the other table. */
 void resolve_ids_14b8(struct Room *obj)
 {
@@ -281,11 +275,11 @@ void resolve_ids_14b8(struct Room *obj)
 
     p = obj->idTable;
     for (i = 0; i < obj->idCount; i++, p++)
-        obj->table->ids15C[i] = lookup_or_alloc_14b8(0, *p, -1, 1);
+        obj->gfx->roomTileMaps[i] = lookup_or_alloc_14b8(0, *p, -1, 1);
 }
 
 /* Loads the id table of the given bank into obj: reads the bank's id list, then finds or decompresses
- * the tile block of each id into obj->table->ids5C. The decompression queue is off while the blocks
+ * the tile block of each id into obj->gfx->ids5C. The decompression queue is off while the blocks
  * are looked up, so they are unpacked at once, and it is switched back on afterwards. */
 void load_id_table_13b4(struct Room *obj, u16 bank)
 {
@@ -296,7 +290,7 @@ void load_id_table_13b4(struct Room *obj, u16 bank)
     gUnpackTailRoutine = NULL;
     idPtr = obj->idTable;
     for (i = 0; i < obj->idCount; i++, idPtr++)
-        obj->table->ids5C[i] = lookup_or_alloc_13b4(0, *idPtr, -1, 1);
+        obj->gfx->roomTiles[i] = lookup_or_alloc_13b4(0, *idPtr, -1, 1);
     gUnpackTailRoutine = decompress_routine_tail;
 }
 
@@ -304,38 +298,34 @@ void load_id_table_13b4(struct Room *obj, u16 bank)
    load_table_13b4) into OBJ VRAM at 0x06010400 and 0x060108C0. */
 void queue_tile_dmas(struct Room *obj)
 {
-    dma_copy_or_queue(obj->table->unk0->data, (void *)0x06010400, 0x4C0, 0x20, 0);
-    dma_copy_or_queue(obj->table->unk0C->data, (void *)0x060108C0, 0x500, 0x20, 0);
+    dma_copy_or_queue(obj->gfx->tiles[0]->dst, (void *)0x06010400, 0x4C0, 0x20, 0);
+    dma_copy_or_queue(obj->gfx->tiles[3]->dst, (void *)0x060108C0, 0x500, 0x20, 0);
 }
 
 /* Finds or decodes the records of the 11 ids in gLookup14b8Ids (bank 0, reused when already
- * loaded) with lookup_or_alloc_14b8 and keeps them in obj->table->ids2C. */
+ * loaded) with lookup_or_alloc_14b8 and keeps them in obj->gfx->ids2C. */
 void load_table_14b8(struct Room *obj)
 {
     const u16 *id = gLookup14b8Ids;
     s32 i;
 
     for (i = 0; i < 11; id++, i++)
-        obj->table->ids2C[i] = lookup_or_alloc_14b8(0, *id, -1, 1);
+        obj->gfx->tileMaps[i] = lookup_or_alloc_14b8(0, *id, -1, 1);
 }
 
 /* Finds or makes the tile blocks of the 11 ids in gLookup13b4Ids (bank 0, reused when already
- * there) and keeps them as the first 11 pointers of obj->table. table_register decompresses them
+ * there) and keeps them as the first 11 pointers of obj->gfx. table_register decompresses them
  * at once meanwhile (gUnpackTailRoutine = 0), then goes back to queuing loads. */
 void load_table_13b4(struct Room *obj)
 {
     const u16 *id;
     s32 i;
-    u8 *table;
 
     gUnpackTailRoutine = NULL;
     id = gLookup13b4Ids;
     for (i = 0; i < 11; id++, i++)
     {
-        void *block = lookup_or_alloc_13b4(0, *id, -1, 1);
-
-        table = (u8 *)obj->table;
-        *(void **)(table + (i << 2)) = block;
+        obj->gfx->tiles[i] = lookup_or_alloc_13b4(0, *id, -1, 1);
     }
     gUnpackTailRoutine = decompress_routine_tail;
 }
@@ -344,16 +334,15 @@ void load_table_13b4(struct Room *obj)
    seen from the camera (camX, camY). */
 void update_entry_sprites(struct Room *obj)
 {
-    struct SceneTable *table = obj->table;
-    struct EntrySlot *entry = table->entries25C;
+    struct RoomPopup *popup = obj->gfx->popups;
     s32 i;
 
-    for (i = 0; i < 4; i++, entry++)
+    for (i = 0; i < 4; i++, popup++)
     {
-        if ((entry->sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
+        if ((popup->sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
         {
-            entry->sprite->x = entry->x - obj->camX;
-            entry->sprite->y = entry->y - obj->camY;
+            popup->sprite->x = popup->x - obj->camX;
+            popup->sprite->y = popup->y - obj->camY;
         }
     }
 }
@@ -361,19 +350,19 @@ void update_entry_sprites(struct Room *obj)
 /* Takes the object's four table sprites off the sprite list, skipping any that already are off it. */
 void unlink_entry_sprites(struct Room *obj)
 {
-    struct SceneTable *table = obj->table;
+    struct RoomGfx *gfx = obj->gfx;
     struct Sprite *sprite;
 
-    sprite = table->entries25C[0].sprite;
+    sprite = gfx->popups[0].sprite;
     if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
         unlink_d54(sprite);
-    sprite = table->entries25C[1].sprite;
+    sprite = gfx->popups[1].sprite;
     if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
         unlink_d54(sprite);
-    sprite = table->entries25C[2].sprite;
+    sprite = gfx->popups[2].sprite;
     if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
         unlink_d54(sprite);
-    sprite = table->entries25C[3].sprite;
+    sprite = gfx->popups[3].sprite;
     if ((sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
         unlink_d54(sprite);
 }

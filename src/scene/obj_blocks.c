@@ -1,7 +1,6 @@
 /* Object list slots and data blocks: allocation, lookup, release and the per-frame object update. */
 
 #include "global.h"
-#include "structs.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"
@@ -397,7 +396,7 @@ void release_obj_131c(struct Sprite *obj)
  * A new block gets a 0x10-byte header (refcount 1, source, data pointer) and is registered
  * for loading. An existing one is returned only when reuse is nonzero; otherwise NULL.
  */
-void *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
+struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
 {
     u32 entryWord;
     u32 recIndex;
@@ -407,7 +406,7 @@ void *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
     u8 *rec;
     u8 *dataTbl;
     u8 *src;
-    void *entry;
+    struct UnpackJob *job;
 
     if ((index & 0xF000) != 0)
     {
@@ -432,20 +431,20 @@ void *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
         // 32 bytes per 4bpp tile.
         tiles <<= 5;
         bank8 = bank & 0xFF;
-        entry = find_list_entry(2, bank8, dataIndex);
-        if (entry == NULL)
+        job = find_list_entry(2, bank8, dataIndex);
+        if (job == NULL)
         {
-            entry = alloc_list_entry(2, tiles + 0x10, bank8, dataIndex);
-            MEM_FILL(0, entry, tiles + 0x10);
-            *(u32 *)entry = 1;
-            *(u8 **)(entry + 4) = src;
-            *(u8 **)(entry + 8) = entry + 0x10;
-            *(u32 *)(entry + 0xC) = 0;
-            table_register(entry);
+            job = alloc_list_entry(2, tiles + sizeof *job, bank8, dataIndex);
+            MEM_FILL(0, job, tiles + sizeof *job);
+            job->state = UNPACK_PENDING;
+            job->src = src;
+            job->dst = job + 1;
+            job->unkC = 0;
+            table_register(job);
         }
         else if (reuse == 0)
             return NULL;
-        return entry;
+        return job;
     }
     return NULL;
 }
@@ -925,14 +924,14 @@ u16 obj_lists_fill_free(u32 kind, u32 id)
 /* Returns the address of entry `index` of ROM table `bank` (4-byte entries). An index with bits 12-15
    set, like a sprite id 0x2xxx, names its own bank instead: bank = (index >> 12) - 1, and index
    keeps its low 12 bits. */
-u32 rom_table_ptr(u32 bank, u32 index)
+struct SpriteEntry *rom_table_ptr(u32 bank, u32 index)
 {
     if (index & 0xF000)
     {
         bank = ((s32)index >> 12) - 1;
         index &= 0xFFF;
     }
-    return gTableEntryRows[bank] + (index << 2);
+    return (struct SpriteEntry *)(gTableEntryRows[bank] + (index << 2));
 }
 
 /* Queues an object whose refresh flag (OBJ_FLAG_REFRESH) is set: if it is not in the object list

@@ -12,7 +12,7 @@
 #include "hero/hero_follow.h"
 #include "field/obj_boxes.h"
 #include "field/obj_child_forward.h"
-#include "structs.h"
+#include "stack_arg.h"
 #include "field/obj_motion.h"
 #include "field/pair_moves.h"
 #include "gfx/sprite_parts.h"
@@ -39,7 +39,6 @@
 #include "field/obj_tile_collide.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/pair_anim_src.h"
 #include "struct/ct_list_method.h"
 #include "struct/sprite.h"
 #include "struct/field_obj.h"
@@ -243,18 +242,6 @@ update_state:
     }
     obj_shift_state_slots(bro);
 }
-
-struct FollowSrc
-{
-    u8 filler0[8];
-    u8 *tiles;
-};
-
-struct FollowAnim
-{
-    u8 filler0[0x10];
-    struct FollowSrc *src10;
-};
 
 extern u8 gRomFacingTable[];
 
@@ -588,7 +575,7 @@ void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count)
     struct BroSlot *frame = part->u.bro.slot;
     const u8 *tileStart;
     u32 kind;
-    struct FollowSrc *src;
+    struct UnpackJob *tiles;
 
     if (part->u.bro.leads)
     {
@@ -603,11 +590,11 @@ void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count)
             count--;
     }
     frame->listPos[!part->u.bro.leads] = count;
-    src = ((struct FollowAnim *)obj->table)->src10;
+    tiles = obj->gfx->tiles[4];
     tileStart = gRomTileOfsA;
     kind = part->u.bro.slot->action;
     /* 0x20 bytes per 4bpp tile */
-    dma_copy_or_queue(src->tiles + (tileStart[kind] << 5), (void *)(0x06010DC0 + (part->index << 10)),
+    dma_copy_or_queue((u8 *)tiles->dst + (tileStart[kind] << 5), (void *)(0x06010DC0 + (part->index << 10)),
                       gRomTileOfsB[kind] << 5, 0x20, 0);
 }
 

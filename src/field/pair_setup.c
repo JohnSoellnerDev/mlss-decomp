@@ -3,7 +3,7 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/pair_vt_slot.h"
-#include "structs.h"
+#include "stack_arg.h"
 #include "field/map_loader.h"
 #include "field/obj_motion.h"
 #include "field/pair_setup.h"
@@ -145,10 +145,8 @@ void probe_sub_pair_target(struct Room *obj, u8 flag)
 {
     struct FieldObj *sub0;
     struct FieldObj *sub1;
-    struct PairEntry *entry;
-    u8 *base;
+    struct FieldObj *entry;
     u32 flags20B;
-    s32 entryOffset;
     s32 targetX;
     s32 targetY;
 
@@ -156,9 +154,7 @@ void probe_sub_pair_target(struct Room *obj, u8 flag)
     obj->subA->action = 0xA8;
     sub1->action = 0xA8;
     sub0 = obj->subA;
-    entryOffset = (FIELD_OBJ_BYTE(sub0, 0x33C) << 25) >> 23;
-    base = (u8 *)obj + 0x28;
-    entry = *(struct PairEntry **)(base + entryOffset);
+    entry = obj->entries[sub0->u.bro.contactIndex];
     targetX = entry->posX / 0x100;
     targetY = entry->posY / 0x100;
     contacts_obj_start_move(sub0, 1, 0, targetX, targetY, 0, 0x200);

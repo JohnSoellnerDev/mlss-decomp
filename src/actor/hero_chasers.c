@@ -7,7 +7,6 @@
 #include "scene/scene_setup.h"
 #include "effect/effect_scene.h"
 #include "system/ram_routines.h"
-#include "structs.h"
 #include "globals.h"
 #include "actor/hero_chasers.h"
 #include "struct/sprite.h"

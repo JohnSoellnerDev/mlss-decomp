@@ -666,4 +666,22 @@ struct FieldObj
 /* A byte that several flags are in */
 #define FIELD_OBJ_BYTE(obj, offset) (((u8 *)(obj))[offset])
 
+/* The halfword with FieldObj.objContact, for code that takes the field as a word */
+struct FieldObjContacts
+{
+    u32 dir : 3;
+    u32 objSides : 4;
+    u32 objContact : 2;
+    u32 rest : 7;
+} __attribute__((packed, aligned(2)));
+
+#define FIELD_OBJ_CONTACT(obj) (((struct FieldObjContacts *)&FIELD_OBJ_BYTE(obj, 0x24))->objContact)
+
+/* A value of FieldObjBro.counter and the animation that starts when it is reached */
+struct CountRecord
+{
+    u16 count;
+    u16 record;
+};
+
 #endif // GUARD_STRUCT_FIELD_OBJ_H

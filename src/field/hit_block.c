@@ -1,7 +1,6 @@
 /* Hit blocks: their state-class constructor, drops, hittable sprite swaps and per-frame animation. */
 
 #include "global.h"
-#include "structs.h"
 #include "field/hit_block.h"
 #include "field/obj_motion.h"
 #include "gfx/sprite_parts.h"

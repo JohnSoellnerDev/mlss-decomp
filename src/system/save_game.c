@@ -17,14 +17,12 @@
 #include "struct/party_sprite_rec.h"
 #include "struct/obj_list.h"
 #include "struct/task_obj.h"
-#include "struct/anim_obj.h"
 #include "struct/save_screen.h"
 #include "struct/save_slot_info.h"
 #include "system/ram_routines.h"
 #include "system/agb_main.h"
 #include "system/save_slot.h"
 #include "system/save_game.h"
-#include "structs.h"
 #include "menu/menu_objects.h"
 #include "menu/party_stats.h"
 #include "scene/obj_blocks.h"
@@ -3654,9 +3652,8 @@ void screen_setup_sprites(struct SaveMenu *obj)
         {
             if (obj->slot.sprites[k].spriteId != 0 && (obj->slot.bros == 2 || obj->slot.bros == k))
             {
-                find_or_alloc_obj_slots(
-                    0, ((struct RomTableEntry *)rom_table_ptr(0, obj->slot.sprites[k].spriteId))->tiles, 0, 0,
-                    0, (u8 *)obj + 0x60, -1);
+                find_or_alloc_obj_slots(0, rom_table_ptr(0, obj->slot.sprites[k].spriteId)->paletteId, 0, 0,
+                                        0, (u8 *)obj + 0x60, -1);
                 obj->unk2C[k] = create_obj_de4(0, obj->slot.sprites[k].spriteId, 1, -1, -1, -1, -1);
                 obj_load_record(obj->unk2C[k], obj->slot.sprites[k].record, -1, NULL, 0);
                 obj_load_record(obj->unk2C[k], obj->slot.sprites[k].record, obj->slot.sprites[k].frame, NULL,
@@ -3720,9 +3717,8 @@ void screen_setup_sprites(struct SaveMenu *obj)
             }
             else
             {
-                find_or_alloc_obj_slots(
-                    0, ((struct RomTableEntry *)rom_table_ptr(0, gPartySpriteRecs[k].spriteId))->tiles, 0, 0,
-                    0, (u8 *)obj + 0x60, -1);
+                find_or_alloc_obj_slots(0, rom_table_ptr(0, gPartySpriteRecs[k].spriteId)->paletteId, 0, 0, 0,
+                                        (u8 *)obj + 0x60, -1);
                 obj->unk34[k] = create_obj_de4(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
                 obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, -1, NULL, 0);
                 obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, NULL,

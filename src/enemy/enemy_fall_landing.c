@@ -8,7 +8,7 @@
 #include "struct/mode3.h"
 #include "struct/record.h"
 #include "struct/sprite.h"
-#include "structs.h"
+#include "stack_arg.h"
 #include "system/ram_routines.h"
 #include "actor/companion_ai.h"
 #include "enemy/enemy_fall_landing.h"

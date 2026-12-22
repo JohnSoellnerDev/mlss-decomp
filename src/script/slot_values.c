@@ -24,7 +24,6 @@
 #include "script/scene_task.h"
 #include "script/slot_values.h"
 #include "effect/particle_points.h"
-#include "structs.h"
 #include "actor/actor_candidates.h"
 #include "menu/result_screen.h"
 #include "text/text_window.h"

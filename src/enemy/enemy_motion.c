@@ -22,7 +22,6 @@
 #include "field/obj_move.h"
 #include "field/obj_state.h"
 #include "scene/zone_hits.h"
-#include "structs.h"
 #include "stack_arg.h"
 #include "enemy/enemy_ai_states.h"
 #include "field/obj_settle_on_tiles.h"

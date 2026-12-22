@@ -7,7 +7,6 @@
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/spline_path.h"
-#include "structs.h"
 #include "actor/pose_steps.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_objects.h"

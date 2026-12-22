@@ -2,7 +2,6 @@
  * the DMA object destructor. */
 
 #include "global.h"
-#include "structs.h"
 #include "gfx/triangle_raster.h"
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"

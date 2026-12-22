@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/script.h"
 #include "struct/room.h"
-#include "structs.h"
 #include "field/map_loader.h"
 #include "field/obj_entry_update.h"
 #include "field/obj_flags.h"
@@ -29,24 +28,6 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_slot.h"
-
-struct TileSrc
-{
-    u8 filler0[8];
-    u8 *base;
-};
-
-struct TileCtxX
-{
-    u8 filler0[0x10];
-    struct TileSrc *src;
-};
-
-struct TileCtx
-{
-    u8 filler0[0x1C];
-    struct TileCtxX *x;
-};
 
 extern const u8 gEntryValueRemap[];
 
@@ -255,12 +236,12 @@ void advance_pair_frames(struct Room *obj, u32 unitMask)
 /* Queues the DMA of the current animation frame's tiles into OBJ VRAM. The frame's first tile comes
  * from gRomTileOfsA and its tile count from gRomTileOfsB; the tiles go to the sub's bank at
  * 0x06010DC0 + group54 * 0x400. */
-void dma_tile_frame(struct TileCtx *ctx, struct FieldObj *sub)
+void dma_tile_frame(struct Room *room, struct FieldObj *sub)
 {
-    struct TileSrc *tileSrc = ctx->x->src;
+    struct UnpackJob *tiles = room->gfx->tiles[4];
     const u8 *firstTileOfs = gRomTileOfsA;
     u32 frame = sub->u.bro.slot->action;
-    u8 *src = tileSrc->base + (firstTileOfs[frame] << 5);
+    u8 *src = (u8 *)tiles->dst + (firstTileOfs[frame] << 5);
     u32 dst = 0x06010DC0 + (sub->index << 10);
     dma_copy_or_queue(src, (void *)dst, gRomTileOfsB[frame] << 5, 0x20, 0);
 }

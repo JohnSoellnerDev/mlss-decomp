@@ -4,7 +4,6 @@
 #include "struct/room.h"
 #include "struct/vt_slot.h"
 #include "struct/pair_vt_slot.h"
-#include "structs.h"
 #include "field/pair_ab_step.h"
 #include "field/pair_state_4d_64.h"
 #include "field/pair_steps.h"
@@ -248,9 +247,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                     struct FieldObj **slotB2 = &obj->subB;
                     struct FieldObj *subB2 = *slotB2;
 
-                    if (subB2->speedZ < 0 &&
-                        ((((struct Input24Half *)&FIELD_OBJ_BYTE(subB2, 0x24))->b7 & 1) ||
-                         (subB2->tileContact & 1)))
+                    if (subB2->speedZ < 0 && ((FIELD_OBJ_CONTACT(subB2) & 1) || (subB2->tileContact & 1)))
                     {
                         u16 frames;
 

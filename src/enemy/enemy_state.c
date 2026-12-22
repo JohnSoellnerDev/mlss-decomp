@@ -4,7 +4,6 @@
 #include "math/motion.h"
 #include "struct/sprite.h"
 #include "struct/script.h"
-#include "structs.h"
 #include "enemy/enemy_state.h"
 #include "field/obj_state.h"
 #include "scene/zone_hits.h"

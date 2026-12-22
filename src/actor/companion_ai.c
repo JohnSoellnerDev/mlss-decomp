@@ -20,7 +20,6 @@
 #include "stack_arg.h"
 #include "field/obj_state.h"
 #include "text/text_window.h"
-#include "structs.h"
 #include "enemy/enemy_fall_landing.h"
 #include "field/obj_settle_on_tiles.h"
 #include "field/obj_motion.h"

@@ -9,8 +9,7 @@
 #include "struct/sprite.h"
 #include "struct/io_shadow.h"
 #include "struct/sys.h"
-#include "struct/anim_obj.h"
-#include "structs.h"
+#include "stack_arg.h"
 #include "field/map_loader.h"
 #include "field/obj_flags.h"
 #include "hero/hero_follow.h"
@@ -436,7 +435,7 @@ static inline void set_battle_scrolling(u8 *flags, u32 on)
 void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *lead, struct FieldObj *other,
                                  ByteArg flag)
 {
-    struct EntrySlot *entry;
+    struct RoomPopup *popup;
 
     u8 f = flag.value;
     s32 i;
@@ -444,11 +443,11 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
 
     sound_stop_all();
     refresh_bg_layer(obj->effect31C);
-    entry = obj->table->entries25C;
-    for (i = 0; i < 4; i++, entry++)
+    popup = obj->gfx->popups;
+    for (i = 0; i < 4; i++, popup++)
     {
-        if (!entry->sprite->flags.bits.refresh)
-            unlink_d54(entry->sprite);
+        if (!popup->sprite->flags.bits.refresh)
+            unlink_d54(popup->sprite);
     }
     obj->messageDelay = 0;
     obj->messageDue = 0;
@@ -1042,33 +1041,15 @@ void camera_update(struct Room *obj, s32 focus_idx)
         obj->scrollY = obj->mapHeight - 160;
 }
 
-struct AnimActor
-{
-    u8 filler0[0x31C];
-    u32 anim;
-};
-
-struct AnimSrc
-{
-    u8 filler0[0x22C];
-    u32 word;
-};
-
-/* Sets effect vars 0x2F (index) and 0x31 (facing, or altFacing + 7 when altFacing isn't 0) for
- * the owner's object `index`, turning it to `facing` if `turn` and it allows that, then registers
- * the slot with `arg` and keeps `action`. */
-
-/* Starts an effect entry for `obj` through register_effect_entry: the entry index is the signed
- * 7-bit field in animC, the one-hot direction in mode's low 4 bits (1, 2, 4, 8) becomes facing 4,
- * 6, 0 or 2 (obj_set_stage's 0-7), and mode's bits 4-5 (1, 2) become the alternative 2 or 1. animB
- * is passed along as the action: when animA is 3 it becomes 0x19, and when animA is -1 actions 7,
- * 9 and 10 become 0, and 12 and 14 become 11. Action 0x10 doesn't turn the entry's object. */
-void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimSrc *src)
+/* Runs the script of `other`, which the bro touched: the script's object is the bro's contact entry, it
+ * gets the side of the contact as a facing (and whether it was above or below), and the bro's pose. */
+void apply_anim_state(struct Room *room, struct FieldObj *bro, struct FieldObj *other)
 {
     u8 facing = 0;
     u8 altFacing = 0;
+    u32 sides = bro->u.bro.sides;
 
-    switch (((u32)obj->mode << 28) >> 28)
+    switch (sides)
     {
     case 1:
         facing = 4;
@@ -1083,7 +1064,7 @@ void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimS
         break;
     }
 
-    switch (((u32)obj->mode << 26) >> 30)
+    switch (bro->u.bro.kind)
     {
     case 1:
         altFacing = 2;
@@ -1093,30 +1074,30 @@ void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimS
         break;
     }
 
-    if (obj->animA == 3)
+    if (bro->u.bro.contactTool == 3)
     {
-        obj->animB = 0x19;
+        bro->u.bro.pose = 0x19;
     }
     else
     {
-        switch ((s8)(obj->animB - 7))
+        switch ((s8)(bro->u.bro.pose - 7))
         {
         case 0:
         case 2:
         case 3:
-            if (obj->animA == -1)
-                obj->animB = 0;
+            if (bro->u.bro.contactTool == -1)
+                bro->u.bro.pose = 0;
             break;
         case 5:
         case 7:
-            if (obj->animA == -1)
-                obj->animB = 0xB;
+            if (bro->u.bro.contactTool == -1)
+                bro->u.bro.pose = 0xB;
             break;
         }
     }
 
-    register_effect_entry((struct FieldScript *)actor->anim, (s8)(obj->animC << 1) >> 1, src->word, facing,
-                          altFacing, (s8)obj->animB != 0x10, (s8)obj->animB);
+    register_effect_entry(room->effect31C, bro->u.bro.contactIndex, other->defWord1.word, facing, altFacing,
+                          bro->u.bro.pose != 0x10, bro->u.bro.pose);
 }
 
 /* Starts scrolling the view to (targetX, targetY), relative to the current scroll when relative is 1,

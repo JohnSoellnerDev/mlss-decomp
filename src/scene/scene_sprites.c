@@ -5,7 +5,7 @@
 #include "struct/script.h"
 #include "struct/save_ctl.h"
 #include "struct/save_file.h"
-#include "structs.h"
+#include "stack_arg.h"
 #include "field/obj_collision.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
@@ -143,19 +143,6 @@ u32 obj_find_hit_entry(struct Room *obj, struct FieldObj *entry)
     return -1;
 }
 
-struct DescSlot
-{
-    struct Sprite *rec;
-    s16 x;
-    s16 y;
-};
-
-struct DescHolder
-{
-    u8 filler0[0x25C];
-    struct DescSlot slots[4];
-};
-
 extern u8 gSlotByCount[];
 
 /* Shows a description entry for `count` (1-4) of obj: uses the holder slot whose record has flags12 bit 5 set,
@@ -164,7 +151,7 @@ extern u8 gSlotByCount[];
 void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused,
                            ByteArg flagArg)
 {
-    struct DescSlot *slot;
+    struct RoomPopup *slot;
     s32 i;
     s32 bestOrder;
     s32 recordId;
@@ -177,9 +164,9 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
     recordId = count - 1;
     for (i = 0; i < 4; i++)
     {
-        if (((struct DescHolder *)obj->table)->slots[i].rec->flags.bits.refresh)
+        if (obj->gfx->popups[i].sprite->flags.bits.refresh)
         {
-            slot = &((struct DescHolder *)obj->table)->slots[i];
+            slot = &obj->gfx->popups[i];
             break;
         }
     }
@@ -188,20 +175,20 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
         bestOrder = -1;
         for (i = 0; i < 4; i++)
         {
-            if (((struct DescHolder *)obj->table)->slots[i].rec->frame > bestOrder)
+            if (obj->gfx->popups[i].sprite->frame > bestOrder)
             {
-                slot = &((struct DescHolder *)obj->table)->slots[i];
-                bestOrder = ((struct DescHolder *)obj->table)->slots[i].rec->frame;
+                slot = &obj->gfx->popups[i];
+                bestOrder = obj->gfx->popups[i].sprite->frame;
             }
         }
     }
     x /= 256;
     y = (y - z - h) / 256;
-    obj_load_record(slot->rec, recordId, 0, NULL, 0);
-    obj_queue_update(slot->rec);
-    slot->rec->flags.bits.mode = 2;
-    slot->rec->depth = 0x800 - y;
-    slot->rec->priority.bits.prio0 = 1;
+    obj_load_record(slot->sprite, recordId, 0, NULL, 0);
+    obj_queue_update(slot->sprite);
+    slot->sprite->flags.bits.mode = 2;
+    slot->sprite->depth = 0x800 - y;
+    slot->sprite->priority.bits.prio0 = 1;
     slot->x = x;
     slot->y = y;
     if (playSound)
@@ -210,7 +197,7 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
 
 extern u8 *gPrefixPtr;
 
-// Writes the "got an item" message for a block's drop into the text buffer (obj->unk1C + 0x27C):
+// Writes the "got an item" message for a block's drop into the text buffer (RoomGfx.message):
 // the prefix string, then the drop's name in the current language (kinds 4-11: the item's name
 // from gItemTable; kinds 12 and up: an entry of gStringTable12; kinds 0-3 have no message), then
 // the control codes FF 0C 1E FF 0A. The name's first string is skipped; its second is copied.
@@ -252,7 +239,7 @@ check:
     if (name != NULL)
     {
         refresh_bg_layer(obj->effect31C);
-        dst = (u8 *)obj->table + 0x27C;
+        dst = obj->gfx->message;
         prefix = gPrefixPtr;
         ch = *prefix;
         if (ch != 0)
@@ -317,13 +304,13 @@ void obj_load_resources(struct Room *obj, u16 id)
  * sets up the 8 attached sprites. */
 void sprites_obj_setup_sprites(struct Room *obj, u16 def)
 {
-    void *sprite;
+    struct Sprite *sprite;
     s32 i;
 
     for (i = 0; i < 4; i++)
     {
         sprite = create_obj_de4(0, 0x8009, 1, -1, -1, -1, -1);
-        *(void **)((u8 *)obj->table + 0x25C + i * 8) = sprite;
+        obj->gfx->popups[i].sprite = sprite;
         obj_load_record(sprite, 0, -1, NULL, 0);
     }
 

@@ -2,7 +2,6 @@
    and volume LFOs, and the command queue the game posts song requests to. */
 
 #include "global.h"
-#include "structs.h"
 #include "sound/sound_driver.h"
 
 struct SndTrack

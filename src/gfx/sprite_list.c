@@ -22,7 +22,6 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "text/text_window.h"
-#include "structs.h"
 #include "battle/battle_display.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_parts.h"

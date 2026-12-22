@@ -14,7 +14,6 @@
 #include "gfx/sprite_objects.h"
 #include "hero/bros_node_carry.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_parts.h"
 #include "hero/body_steps.h"

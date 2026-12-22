@@ -26,7 +26,6 @@ struct ObjParams;
 struct ObjStripRec;
 struct Particle;
 struct PosObj;
-struct Rec;
 struct ScrollObj;
 struct ScrollSlot;
 struct SlotSource;

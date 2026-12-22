@@ -1,7 +1,6 @@
 /* Builds a scene object's entries from its object definition and block table. */
 
 #include "global.h"
-#include "structs.h"
 #include "field/hit_block.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_flags.h"

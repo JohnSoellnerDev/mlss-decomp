@@ -12,7 +12,6 @@
 #include "struct/text_obj.h"
 #include "struct/sys.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "effect/particle_points.h"
 #include "gfx/sprite_parts.h"
 #include "system/link_window.h"

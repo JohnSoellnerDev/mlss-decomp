@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/bro_stats.h"
 #include "struct/party.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "script/party_rewards.h"
 #include "system/agb_main.h"

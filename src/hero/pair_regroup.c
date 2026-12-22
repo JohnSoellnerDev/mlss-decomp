@@ -17,7 +17,6 @@
 #include "hero/body_steps.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
-#include "structs.h"
 #include "gfx/sprite_list.h"
 #include "hero.h"
 #include "hero/body_speed.h"

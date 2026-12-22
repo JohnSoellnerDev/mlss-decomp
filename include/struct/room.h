@@ -7,6 +7,7 @@
 #include "struct/battle_params.h"
 #include "struct/bro_slot.h"
 #include "struct/task.h"
+#include "struct/unpack_job.h"
 
 struct RoomExit;
 struct RoomZone;
@@ -51,14 +52,48 @@ enum RoomPhase
     ROOM_SWITCH_ROOM /* the other bro takes the lead in the room he was left in */
 };
 
+/* A sprite that shows for a moment what a bro got, and its place on the map */
+struct RoomPopup
+{
+    struct Sprite *sprite;
+    u16 x;
+    u16 y;
+};
+
+/* The graphics a room keeps loaded: tiles and cell maps of the sprites every room uses, and of those its own
+ * list (Room.idTable) names. */
+struct RoomGfx
+{
+    struct UnpackJob *tiles[11];
+    u8 *tileMaps[12];
+    struct UnpackJob *roomTiles[64];
+    u8 *roomTileMaps[64];
+    struct RoomPopup popups[4];
+    u8 message[0x44]; /* the text that names an item from a block */
+};
+
+/* A copy of the game's variables (gSaveData) and of the bits at Room.maySwitch (scene_obj_return_copy) */
+struct RoomBackup
+{
+    u8 taken : 1;
+    u8 maySwitch : 1;
+    u8 playerSteers : 1;
+    u8 leader : 1;
+    u8 unk208_3 : 1;
+    u8 together : 1;
+    u8 switching : 1;
+    u8 unk208_7 : 1;
+    u8 vars[0x570];
+};
+
 /* The room object: the field's manager for the current room. It holds the room's field objects
  * (entries[0] and entries[1] are the two bros, also kept in subA and subB), the room's data
  * tables, the hit list, the pair's shared state, the scroll and camera, and the room's tasks. */
 struct Room
 {
     struct Task task;
-    struct SceneTable *table;
-    void *attr20;
+    struct RoomGfx *gfx;
+    struct RoomBackup *backup;
     u8 *blocks;
     struct FieldObj *entries[32]; /* the room's field objects (bros, items, enemies, entities) */
     struct WaterShot *shots[8]; /* the water the bros spit out */

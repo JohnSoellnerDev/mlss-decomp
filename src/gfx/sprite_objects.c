@@ -21,7 +21,6 @@
 #include "struct/task_node.h"
 #include "struct/map_obj.h"
 #include "struct/battle_map.h"
-#include "structs.h"
 #include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
@@ -2282,18 +2281,6 @@ s32 find_slot_by_kind(s32 kind)
     return -1;
 }
 
-struct SubInner
-{
-    u8 filler0[8];
-    void *block8;
-};
-
-struct SubState
-{
-    u8 filler0[0x48];
-    struct SubInner *inner48;
-};
-
 struct SlideData
 {
     u8 filler0[4];
@@ -3023,7 +3010,7 @@ void task_run_parts(struct TaskNode *task)
             return;
         }
     }
-    gWorld->scene = lookup_or_alloc_13b4(0, 0x700A, -1, 1);
+    gWorld->scene = (struct Scene *)lookup_or_alloc_13b4(0, 0x700A, -1, 1);
     task->fn = task_spawn_objects;
     task->timer = 0;
     queue_display_entry(2, picture_entry(gTileHalfTable[54]), (void *)0x06016800, 0x200, 0, 0);
@@ -3225,14 +3212,11 @@ void task_free_blocks(struct TaskNode *task)
     {
         struct World **world = &gWorld;
 
-        release_block(((struct SubState *)(*world)->scene)->inner48->block8);
+        release_block(((struct Sprite *)(*world)->scene)->tileJob->dst);
         set_flags_2_3((struct Task *)(*world)->cur);
-        ((struct TileWindow *)(*world)->tileWindow)->tileHeaps[0] =
-            create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
-        ((struct TileWindow *)(*world)->tileWindow)->tileHeaps[1] =
-            create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
-        setup_bg_entry((*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->tileWindow + 0x288)), 0, 0x7000,
-                       0xF);
+        (*world)->tileWindow->tileHeaps[0] = create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
+        (*world)->tileWindow->tileHeaps[1] = create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
+        setup_bg_entry((*world)->cur, 0, 2, 0xF, (*world)->tileWindow->tilemap, 0, 0x7000, 0xF);
         (*world)->turnFlags.bits.menuOpen = 0;
         reset_root_params((*world)->cur, gTaskPickTable[(*world)->battle].script);
         task->fn = (void *)state_clear_mode_bit;

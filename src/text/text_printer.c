@@ -4,7 +4,6 @@
 
 #include <string.h>
 #include "global.h"
-#include "structs.h"
 #include "struct/text_printer.h"
 #include "text/text_printer.h"
 #include "system/umull_high.h"

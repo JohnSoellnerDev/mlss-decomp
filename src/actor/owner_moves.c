@@ -15,7 +15,6 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
-#include "structs.h"
 #include "effect/particle_points.h"
 #include "globals.h"
 #include "actor/actor_inline.h"

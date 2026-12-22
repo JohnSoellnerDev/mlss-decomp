@@ -2,6 +2,7 @@
  * field object parts. */
 
 #include "global.h"
+#include "scene/scene_modes.h"
 #include "struct/script.h"
 #include "struct/room.h"
 #include "struct/room_zone.h"
@@ -10,7 +11,7 @@
 #include "struct/oam_node.h"
 #include "struct/sys.h"
 #include "struct/task_obj.h"
-#include "structs.h"
+#include "stack_arg.h"
 #include "system/ram_routines.h"
 #include "field/hit_block.h"
 #include "field/map_loader.h"
@@ -304,10 +305,6 @@ static inline u32 zone_script(struct RoomZone *zone)
     return (zone->script[3] << 24) | (zone->script[2] << 16) | (zone->script[1] << 8) | zone->script[0];
 }
 
-u8 object_mode_check(void *obj);
-void apply_anim_state(void *actor, void *obj, void *src);
-void obj_reset_sprites_and_state(void *obj, u32 mode, void *lead, void *other, ByteArg flag);
-
 void obj_update_entry(struct Task *task)
 {
     struct Room *obj;
@@ -331,7 +328,7 @@ void obj_update_entry(struct Task *task)
     obj = (struct Room *)task->parent;
     if (obj->inTransition)
         goto tail;
-    if (obj->fadeMode != 0 && !object_mode_check(obj))
+    if (obj->fadeMode != 0 && !(u8)object_mode_check(obj))
     {
         switch (obj->fadeMode)
         {
@@ -480,13 +477,13 @@ void obj_update_entry(struct Task *task)
                     break;
                 if (!(unit->u.bro.meetsBlocks))
                     break;
-                if ((((u32) * (u16 *)((u8 *)unit + 0x24) << 23) >> 30) & 1)
+                if ((FIELD_OBJ_CONTACT(unit) & 1))
                     obj_clear_mask_if_timer(ent);
                 if (ent->u.block.fromMap)
                 {
                     if (ent->u.block.hitsLeft <= 0)
                         break;
-                    if (!((((u32) * (u16 *)((u8 *)unit + 0x24) << 23) >> 30) & 1))
+                    if (!((FIELD_OBJ_CONTACT(unit) & 1)))
                         break;
                     if (ent->visible)
                     {
@@ -502,7 +499,7 @@ void obj_update_entry(struct Task *task)
                         set_slot_value(0x95, -1);
                     }
                 }
-                else if ((((u32) * (u16 *)((u8 *)unit + 0x24) << 23) >> 30) & 1)
+                else if ((FIELD_OBJ_CONTACT(unit) & 1))
                 {
                     apply_anim_state(obj, unit, ent);
                 }
@@ -727,6 +724,15 @@ void obj_update_oam(struct Task *task)
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     gSys.oamCur = oam;
 }
+
+/* An entry of the shadow OAM (gSys.oam). The fourth halfword of each entry holds one affine parameter. */
+struct ShadowOamEntry
+{
+    u16 attr0;
+    u16 attr1;
+    u32 attr2 : 16;
+    u32 affine : 16;
+};
 
 /* gSys seen from the start of a shadow OAM bank: gSys + bank * 0x400 */
 struct SysOamBank

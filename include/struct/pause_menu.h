@@ -191,4 +191,13 @@ struct PauseMenu
     void *labelGfx[2]; /* rendered label tiles, 0x20-aligned inside */
 };
 
+/* A place on the world map (gLayoutTable) */
+struct LayoutPos
+{
+    u8 x;
+    u8 y;
+    u8 text; /* its name */
+    u8 filler3;
+};
+
 #endif // GUARD_STRUCT_PAUSE_MENU_H

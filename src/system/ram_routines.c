@@ -3,7 +3,6 @@
    current scanline and turn arc_tan2 into a byte angle. */
 
 #include "global.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 

@@ -13,7 +13,6 @@
 #include "gfx/sprite_list.h"
 #include "gfx/sprite_objects.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "battle/partner_contact.h"
 
 extern s32 step_motion(struct Actor *body);

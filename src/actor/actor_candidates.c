@@ -10,7 +10,6 @@
 #include "struct/world.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/slot_entry.h"
-#include "structs.h"
 #include "math/motion.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"

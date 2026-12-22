@@ -23,7 +23,7 @@
 #include "struct/script.h"
 #include "struct/scroll_obj.h"
 #include "struct/light_ctx.h"
-#include "structs.h"
+#include "struct/triple.h"
 #include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
@@ -2300,8 +2300,8 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
  * Does nothing unless savedIrq is set. */
 void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
 {
-    struct RecXYZ *points;
-    struct RecXYZ swap;
+    struct Triple *points;
+    struct Triple swap;
     s32 count;
     s32 reverseOrder;
     s32 i;
@@ -2334,8 +2334,8 @@ void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
  * camera). */
 void rotate_point_list_shifted(s32 angle)
 {
-    struct RecXYZ *points;
-    struct RecXYZ swap;
+    struct Triple *points;
+    struct Triple swap;
     s32 cosine;
     s32 sine;
     s32 y;
@@ -2371,7 +2371,7 @@ void rotate_point_list_shifted(s32 angle)
 /* While the special (iris) mode is on, turns its point list by angle (0-255) in the x/z plane. */
 void rotate_point_list_y(s32 angle)
 {
-    struct RecXYZ *points;
+    struct Triple *points;
     s32 cosine;
     s32 sine;
     s32 x;
@@ -2400,8 +2400,8 @@ void rotate_point_list_y(s32 angle)
  * camera). */
 void rotate_point_list(s32 angle)
 {
-    struct RecXYZ *points;
-    struct RecXYZ swap;
+    struct Triple *points;
+    struct Triple swap;
     s32 cosine;
     s32 sine;
     s32 x;
@@ -2437,9 +2437,9 @@ void rotate_point_list(s32 angle)
 void rasterize_outline_rows(s32 x, s32 y, s32 z)
 {
     u8 *rows;
-    struct RecXYZ *pts;
-    struct RecXYZ *p;
-    struct RecXYZ cur;
+    struct Triple *pts;
+    struct Triple *p;
+    struct Triple cur;
     u32 n;
     s32 prevX;
     s32 prevY;
@@ -2830,7 +2830,7 @@ struct EffectNode
     u8 filler1C[0x28 - 0x1C];
 };
 
-/* Offset in gWorkBuf of the special mode's RecXYZ point list (World.pointCount entries). */
+/* Offset in gWorkBuf of the special mode's point list (World.pointCount entries). */
 #define WORKBUF_SPECIAL_POINTS 0x52F0
 
 /* IRQ callback slot the special mode uses (set_irq_callback). */
@@ -2863,7 +2863,7 @@ void stream_next_halfword(struct StreamObj *obj)
 /* While the special mode is on, moves each of its points by (dx, dy, dz) whole pixels. */
 void add_offset_to_records(s32 dx, s32 dy, s32 dz)
 {
-    struct RecXYZ *points;
+    struct Triple *points;
     s32 count;
     s32 i;
 
@@ -2884,7 +2884,7 @@ void add_offset_to_records(s32 dx, s32 dy, s32 dz)
    point in whole pixels, stored as 8.8 fixed point. */
 void load_records_from_stream(s16 *stream)
 {
-    struct RecXYZ *points;
+    struct Triple *points;
     s32 count;
     s32 i;
 
@@ -2935,6 +2935,21 @@ struct EffectNode *effect_node_spawn_type3(s32 count, s32 x, s32 y, s32 z)
     return nodes;
 }
 
+struct ScrollSlot
+{
+    u8 filler0[0x10];
+    u16 unk10;
+    s16 unk12;
+    u8 filler14[2];
+    u16 unk16;
+};
+
+struct SlotSource
+{
+    u8 filler0[0x10];
+    u16 unk10;
+};
+
 /* Fills a scroll slot's fields: fixed 400 at +0x10, the source's +0x10 value negated into +0x12, fixed 500 at +0x16.
    Returns 1. The second argument is unused. */
 s32 scroll_slot_fill_fixed(struct ScrollSlot *dst, s32 unused, struct SlotSource *src)
@@ -2944,6 +2959,25 @@ s32 scroll_slot_fill_fixed(struct ScrollSlot *dst, s32 unused, struct SlotSource
     dst->unk16 = 0x1F4;
     return 1;
 }
+
+struct ObjParamSrc
+{
+    s16 a;
+    s16 b;
+    s16 c;
+};
+
+struct ObjParams
+{
+    u8 filler0[8];
+    u32 unk8;
+    u8 filler0C[4];
+    u16 unk10;
+    u16 unk12;
+    u16 unk14;
+    u16 unk16;
+    u16 unk18;
+};
 
 /* Fills p's three random fields from one mt19937 word: each is scaled by the matching src value
    (a, b, c) with a random 0x100..0x1FF factor, and the leftover byte goes to unk14. Returns 1 or 2
@@ -3072,12 +3106,12 @@ void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
 }
 
 /* Spawns the object named by the stream (stream[0] = id, stream[1] = signed argument), updates its
- * sprite, keeps it in obj->rec, and hands obj to release_or_update_rec, which it runs at once. */
+ * sprite, keeps it in obj->owner, and hands obj to release_or_update_rec, which it runs at once. */
 void start_obj_from_stream(struct StreamObj *obj)
 {
     struct Sprite *handle = spawn_obj_by_id(obj->stream[0], (s16)obj->stream[1], 2, 1);
     sprite_entry_update(handle);
-    obj->rec = (struct Rec *)handle;
+    obj->owner = handle;
     obj->state = release_or_update_rec;
     release_or_update_rec(obj);
 }
@@ -3203,15 +3237,15 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
    flags12 bit 3 is set, it releases the record's node and stops the stream object (state 0). */
 void release_or_update_rec(struct StreamObj *obj)
 {
-    struct Rec *rec = obj->rec;
-    u32 doneFlag = ((struct Sprite *)rec)->flags.byte & SPRITE_ANIM_DONE;
+    struct Sprite *sprite = obj->owner;
+    u32 doneFlag = sprite->flags.byte & SPRITE_ANIM_DONE;
     if (doneFlag == 0)
     {
-        write_entry_offsets_camera((u16 *)rec, (s16)obj->unk12, (s16)obj->unk14, obj->unk16, 0);
+        write_entry_offsets_camera((u16 *)sprite, (s16)obj->unk12, (s16)obj->unk14, obj->unk16, 0);
     }
     else
     {
-        obj_release_node((struct Sprite *)rec);
+        obj_release_node(sprite);
         obj->state = NULL;
     }
 }
@@ -3227,7 +3261,7 @@ void run_command_stream(struct StreamObj *obj)
         do
         {
             cmd = obj->stream;
-            effect_spawn_at(cmd[0], (s16)obj->unk12, (s16)obj->unk14, obj->unk16, (struct Actor *)obj->rec);
+            effect_spawn_at(cmd[0], (s16)obj->unk12, (s16)obj->unk14, obj->unk16, obj->owner);
             obj->unk10 = cmd[1];
             obj->stream = cmd + 2;
         } while (obj->unk10 == 0);

@@ -7,7 +7,6 @@
 #include "struct/actor_part.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
-#include "structs.h"
 #include "actor/actor_candidates.h"
 #include "actor/fall_states.h"
 #include "gfx/sprite_objects.h"

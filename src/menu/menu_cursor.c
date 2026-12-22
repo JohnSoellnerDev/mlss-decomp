@@ -11,7 +11,6 @@
 #include "struct/party_sprite_rec.h"
 #include "struct/item_entry.h"
 #include "struct/obj_list.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "menu/char_menu.h"
@@ -1565,9 +1564,8 @@ void window_obj_create_sprites(struct PauseMenu *obj)
         }
         else
         {
-            find_or_alloc_obj_slots(
-                0, ((struct RomTableEntry *)rom_table_ptr(0, gPartySpriteRecs[k].spriteId))->tiles, 0, 0, 0,
-                &obj->slotMask, -1);
+            find_or_alloc_obj_slots(0, rom_table_ptr(0, gPartySpriteRecs[k].spriteId)->paletteId, 0, 0, 0,
+                                    &obj->slotMask, -1);
             obj->bros[k] = create_obj_de4(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
             obj_load_record(obj->bros[k], gPartySpriteRecs[k].record, -1, NULL, 0);
             obj_load_record(obj->bros[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, NULL, 0);

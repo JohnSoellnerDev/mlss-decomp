@@ -3,7 +3,6 @@
 
 #include "global.h"
 
-struct AnimObj;
 struct RasterNode;
 struct TaskNode;
 struct Actor;

@@ -9,7 +9,6 @@
 #include "struct/iris_obj.h"
 #include "struct/game_mode.h"
 #include "struct/sys.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "minigame/jump_rope.h"
 #include "minigame/slot_puzzle.h"

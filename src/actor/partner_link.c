@@ -9,7 +9,6 @@
 #include "actor/actor_motion.h"
 #include "actor/partner_link.h"
 #include "gfx/sprite_objects.h"
-#include "structs.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "system/agb_main.h"

@@ -20,7 +20,6 @@
 #include "scene/sprite_nodes.h"
 #include "system/save_game.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "hero/hero_follow.h"
 #include "scene/pair_frame.h"
@@ -533,9 +532,9 @@ void overlay_update(struct OverlayObj *obj)
             *wait = zero;
             owner->startsBattle = 0;
             owner->tornDown = 0;
-            if ((*(*((u8 **)&owner->attr20))) & 1)
+            if (owner->backup->taken)
             {
-                obj_pack_attrs((struct PackObj *)owner);
+                obj_pack_attrs(owner);
             }
             if ((!owner->together && owner->unk208_7))
             {
@@ -1486,10 +1485,10 @@ void map_scene_update(struct MapScene *obj)
                     obj->tweens[2].t -= 0x62;
                     if (obj->tweens[2].t < 0)
                     {
-                        struct Lo4Bits *f = (struct Lo4Bits *)&obj->sprites[6]->priority.byte;
+                        struct Sprite *sprite = obj->sprites[6];
 
-                        f->b23 = 0;
-                        f->lo2 = 0;
+                        sprite->priority.bits.prio1 = 0;
+                        sprite->priority.bits.prio0 = 0;
                     }
                     obj->tweens[2].y -= obj->tweens[2].t;
                     obj->tweens[2].scaleX += 5;

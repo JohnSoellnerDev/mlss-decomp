@@ -4,7 +4,6 @@
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "struct/actor.h"
-#include "structs.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 #include "actor/anim_steps.h"

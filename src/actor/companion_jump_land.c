@@ -10,7 +10,6 @@
 #include "struct/actor_part.h"
 #include "struct/actor_touch_flags.h"
 #include "struct/sprite.h"
-#include "structs.h"
 #include "math/motion.h"
 #include "system/ram_routines.h"
 #include "actor/companion_jump_land.h"

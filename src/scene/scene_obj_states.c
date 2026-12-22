@@ -18,7 +18,6 @@
 #include "effect/particle_points.h"
 #include "actor/actor_candidates.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"

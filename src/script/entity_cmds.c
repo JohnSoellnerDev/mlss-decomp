@@ -9,7 +9,6 @@
 #include "struct/method_entry.h"
 #include "field/obj_state.h"
 #include "text/text_window.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "effect/effect_state.h"
 #include "field/obj_entry_update.h"

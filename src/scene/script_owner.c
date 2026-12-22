@@ -9,7 +9,6 @@
 #include "struct/script.h"
 #include "struct/slot_entry.h"
 #include "struct/obj_list.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "scene/obj_blocks.h"
 #include "scene/scene_modes.h"

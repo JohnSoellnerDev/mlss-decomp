@@ -17,7 +17,6 @@
 #include "system/agb_main.h"
 #include "battle/partner_contact.h"
 #include "gfx/sprite_list.h"
-#include "structs.h"
 #include "battle/battle_display.h"
 #include "system/mt19937.h"
 #include "globals.h"

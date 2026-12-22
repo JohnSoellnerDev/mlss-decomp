@@ -22,7 +22,6 @@
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
-#include "structs.h"
 #include "hero/object_states.h"
 #include "globals.h"
 #include "hero/hero_moves.h"

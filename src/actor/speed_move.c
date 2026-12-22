@@ -6,7 +6,6 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "structs.h"
 #include "actor/actor_motion.h"
 #include "actor/speed_move.h"
 #include "effect/particle_points.h"

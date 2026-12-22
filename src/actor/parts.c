@@ -7,7 +7,6 @@
 #include "struct/sprite.h"
 #include "struct/spline_path.h"
 #include "struct/actor_touch_flags.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/parts.h"
 #include "effect/particle_points.h"

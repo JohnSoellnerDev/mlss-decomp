@@ -9,7 +9,6 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sys.h"
-#include "structs.h"
 #include "actor/actor_candidates.h"
 #include "actor/float_parts.h"
 #include "effect/particle_points.h"

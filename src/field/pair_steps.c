@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "structs.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_motion.h"
 #include "field/pair_ab_step.h"
@@ -25,7 +24,6 @@
 #include "gfx/sprite_parts.h"
 #include "field/obj_flags.h"
 #include "field/obj_entry_update.h"
-#include "struct/pair_anim_src.h"
 #include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
@@ -325,7 +323,7 @@ void update_sub_pair_layers(struct Room *obj)
         if (blockedBy & obj->subA->u.bro.slot->blockReasons)
         {
             if (!obj->subA->u.bro.slot->prevBlocked)
-                dma_copy_or_queue(obj->table->src10->tiles + 0x1100,
+                dma_copy_or_queue((u8 *)obj->gfx->tiles[4]->dst + 0x1100,
                                   (void *)(0x06010FC0 + (obj->subA->index << 10)), 0x80, 0x20, 0);
             obj->subA->u.bro.slot->blocked = 1;
         }
@@ -334,7 +332,7 @@ void update_sub_pair_layers(struct Room *obj)
         if (blockedBy & obj->subB->u.bro.slot->blockReasons)
         {
             if (!obj->subB->u.bro.slot->prevBlocked)
-                dma_copy_or_queue(obj->table->src10->tiles + 0x1100,
+                dma_copy_or_queue((u8 *)obj->gfx->tiles[4]->dst + 0x1100,
                                   (void *)(0x06010FC0 + (obj->subB->index << 10)), 0x80, 0x20, 0);
             obj->subB->u.bro.slot->blocked = 1;
         }

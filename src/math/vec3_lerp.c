@@ -3,7 +3,6 @@
  * getters. */
 
 #include "global.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "math/vec3_lerp.h"
 #include "struct/mini_obj.h"

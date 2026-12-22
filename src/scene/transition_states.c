@@ -14,7 +14,6 @@
 #include "scene/obj_blocks.h"
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "minigame/jump_rope.h"
 #include "scene/transition_scene.h"
 #include "scene/transition_states.h"
@@ -448,8 +447,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
 
             ((struct TransWindow *)game->window)->unkA2 = valA2;
         }
-        win_set_layout(game->window, LANG_TEXT(0x11C518), 0x35,
-                       0x3D);
+        win_set_layout(game->window, LANG_TEXT(0x11C518), 0x35, 0x3D);
         step->base.state++;
         break;
 

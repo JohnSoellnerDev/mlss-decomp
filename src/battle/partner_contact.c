@@ -6,7 +6,6 @@
 #include "struct/actor.h"
 #include "struct/action_part.h"
 #include "struct/actor_part.h"
-#include "struct/anim_obj.h"
 #include "actor/actor_candidates.h"
 #include "battle/partner_contact.h"
 #include "gfx/model_parts.h"

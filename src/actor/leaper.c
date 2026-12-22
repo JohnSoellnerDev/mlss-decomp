@@ -4,7 +4,6 @@
 #include "struct/iris_buf.h"
 #include "struct/sprite.h"
 #include "struct/game_state.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"

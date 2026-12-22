@@ -14,21 +14,21 @@
 #define TILE_WINDOW_MAP_WIDTH 32
 #define TILE_WINDOW_MAP_CELLS (TILE_WINDOW_MAP_WIDTH * 20)
 
-// One window's rectangle of tiles. Byte 5 (the top bits of size): bit 6 picks the tilemap,
-// bit 7 is set once its tiles are allocated.
 struct TileHeap;
 
+// One window's rectangle of tiles.
 struct TileSlot
 {
-    u8 value;    // left column of the rectangle in the tilemap
-    u8 unk1;     // top row
-    u8 maxTiles; // width in tiles (0: the slot is unused)
-    u8 unk3;     // height in tiles
-    u16 size;    // bits 0-13: width * height
-    u16 end;     // cells from pos to the rectangle's last one, plus 1
-    u16 pos;     // cell of the top left corner (tilemap * 0x280 + row * 32 + column)
-    u8 filler0A[2];
-    u8 *block;   // the tile graphics in VRAM (0: none allocated)
+    u8 column; // of the top left cell in the tilemap
+    u8 row;
+    u8 width;  // in tiles (0: the slot is unused)
+    u8 height; // in tiles
+    u16 tiles : 14; // width * height
+    u16 map : 1;    // which of the two tilemaps it is on
+    u16 allocated : 1;
+    u16 len;   // cells from pos to the rectangle's last one, plus 1
+    u16 pos;   // cell of the top left corner
+    u8 *block; // the tile graphics in VRAM (NULL: none allocated)
     u8 *spare;
 };
 

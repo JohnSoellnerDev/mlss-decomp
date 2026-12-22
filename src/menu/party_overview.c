@@ -11,7 +11,6 @@
 #include "system/ram_routines.h"
 #include "menu/party_stats.h"
 #include "text/text_window.h"
-#include "structs.h"
 #include "struct/item_entry.h"
 #include "globals.h"
 #include "menu/party_overview.h"

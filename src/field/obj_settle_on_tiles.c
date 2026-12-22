@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/field_bits24.h"
-#include "structs.h"
 #include "field/map_loader.h"
 #include "field/obj_flags.h"
 #include "field/obj_motion.h"

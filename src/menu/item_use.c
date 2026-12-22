@@ -5,7 +5,6 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/bro_stats.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "menu/item_use.h"
 #include "system/mt19937.h"

@@ -12,7 +12,6 @@
 #include "gfx/sprite_objects.h"
 #include "hero/pair_scan.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "hero/body_speed.h"
 #include "hero/body_steps.h"
 #include "hero/world_mode.h"

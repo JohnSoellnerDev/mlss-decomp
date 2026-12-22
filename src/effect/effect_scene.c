@@ -12,7 +12,6 @@
 #include "effect/banner_effects.h"
 #include "effect/effect_scene.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "scene/sprite_nodes.h"

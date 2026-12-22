@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/task_obj.h"
 #include "struct/fade.h"
-#include "structs.h"
 #include "menu/fade_prompt.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"

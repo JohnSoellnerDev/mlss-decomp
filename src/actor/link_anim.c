@@ -17,7 +17,6 @@
 #include "system/agb_main.h"
 #include "pair_shot.h"
 #include "gfx/sprite_list.h"
-#include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
@@ -526,7 +525,7 @@ count_down:
  * left of the screen edge (x < -8 px) is parked at x = 0x10000. The return value is never set. */
 s32 update_positions_to_target(struct Actor *obj)
 {
-    struct PathNode *node;
+    struct SpriteNode *node;
     s32 fromX;
     s32 fromY;
     s32 fromH;
@@ -587,11 +586,11 @@ s32 update_positions_to_target(struct Actor *obj)
         s32 ofsH = endH - startH;
 
         /* the object's own position (posX, posY, posZ) is the list head; the nodes follow in obj->nodes */
-        for (node = (struct PathNode *)&obj->nodes, weight = 1; node != NULL; node = node->next, weight += 2)
+        for (node = ACTOR_NODE(obj), weight = 1; node != NULL; node = node->next, weight += 2)
         {
             node->x = startX + DIV(ofsX * weight, 0x1A);
             node->y = startY + DIV(ofsY * weight, 0x1A);
-            node->h = startH + DIV(ofsH * weight, 0x1A);
+            node->z = startH + DIV(ofsH * weight, 0x1A);
             if (node->x / 0x100 < -8)
                 node->x = 0x10000;
         }

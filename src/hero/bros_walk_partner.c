@@ -20,7 +20,6 @@
 #include "hero/world_mode.h"
 #include "system/ram_routines.h"
 #include "gfx/model_parts.h"
-#include "structs.h"
 #include "hero/bros_timing.h"
 #include "hero/pair_to_partner.h"
 #include "hero/hero_inline.h"

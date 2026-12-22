@@ -2,6 +2,7 @@
 #define GUARD_MATH_VEC3_LERP_H
 
 #include "global.h"
+#include "struct/triple.h"
 
 struct MiniObj;
 struct Triple;

@@ -22,7 +22,6 @@
 #include "system/agb_main.h"
 #include "agb/libagbsyscall.h"
 #include "menu/draw_sprite_inline.h"
-#include "structs.h"
 #include "menu/char_menu.h"
 #include "system/save_game.h"
 #include "struct/obj_list_head.h"

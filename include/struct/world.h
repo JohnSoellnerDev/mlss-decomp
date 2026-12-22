@@ -288,7 +288,7 @@ struct World
     struct BattleScript *cur;
     struct PaletteFader *fader; /* sprite slots of the menus, and the fade of the palettes */
     struct BattleMap *battleMap;
-    void *tileWindow;
+    struct TileWindow *tileWindow;
     struct RasterNode *rasterList;
     struct RasterNode *rasterCur;
     void (*frameHook)(void);

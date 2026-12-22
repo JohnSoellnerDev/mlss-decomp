@@ -4,9 +4,6 @@
 #include "global.h"
 #include "stack_arg.h"
 
-struct AnimActor;
-struct AnimObj;
-struct AnimSrc;
 struct FieldObj;
 struct Room;
 
@@ -37,7 +34,7 @@ void scene_transition_step(struct Room *obj);
 void update_entity_render(struct Room *obj);
 void camera_track_entity(struct Room *obj, s32 idx, u32 snap);
 void camera_update(struct Room *obj, s32 focus_idx);
-void apply_anim_state(struct AnimActor *actor, struct AnimObj *obj, struct AnimSrc *src);
+void apply_anim_state(struct Room *room, struct FieldObj *bro, struct FieldObj *other);
 void sprites_obj_set_move_target(struct Room *obj, u32 mode, u32 relative, s32 targetX, s32 targetY,
                                  s32 speed);
 void sprites_obj_step_move(struct Room *obj);

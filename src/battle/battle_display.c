@@ -6,12 +6,10 @@
 #include "struct/party.h"
 #include "struct/bros_attack.h"
 #include "struct/world.h"
-#include "struct/anim_obj.h"
 #include "struct/oam_node.h"
 #include "struct/status_obj.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
-#include "structs.h"
 #include "actor/actor_candidates.h"
 #include "battle/battle_display.h"
 #include "gfx/sprite_objects.h"
@@ -689,8 +687,6 @@ void anim_bit100_release(struct ActorPart *obj)
         }
     }
 }
-
-/* AnimObj.index of the two heroes: the bitwise NOT of their gParty index */
 
 /* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
 #define FIGURE_JUMP_GRAVITY 0xB3

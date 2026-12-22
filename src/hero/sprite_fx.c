@@ -18,7 +18,6 @@
 #include "actor/actor_candidates.h"
 #include "hero/world_mode.h"
 #include "hero/body_steps.h"
-#include "structs.h"
 #include "hero/body_speed.h"
 #include "hero/hero_inline.h"
 #include "hero/pair_anim_start.h"

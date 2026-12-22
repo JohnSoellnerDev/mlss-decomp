@@ -13,7 +13,6 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
-#include "structs.h"
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
 #include "struct/world.h"

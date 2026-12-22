@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "structs.h"
 #include "field/obj_flags.h"
 #include "gfx/sprite_parts.h"
 #include "hero/hero_follow.h"

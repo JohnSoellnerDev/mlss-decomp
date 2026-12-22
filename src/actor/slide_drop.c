@@ -6,7 +6,6 @@
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
-#include "structs.h"
 #include "actor/actor_candidates.h"
 #include "actor/slide_drop.h"
 #include "gfx/sprite_objects.h"

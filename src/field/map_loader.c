@@ -34,7 +34,15 @@ extern const struct MapLayoutSet gColumnTable[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];
 extern const u8 gHeapTagObjBgLayers[];
-extern const u16 gTblMapLayers[];
+
+/* gTblMapLayers, per map: the indices into gLayerSets of its layers 1 and 2 */
+struct MapLayerPair
+{
+    u16 layer1;
+    u16 layer2;
+};
+
+extern const struct MapLayerPair gTblMapLayers[];
 extern const u32 gLayerSets[];
 extern const u32 gLayer3Sets[];
 extern const u8 gLayouts[];
@@ -713,13 +721,13 @@ void load_map_tilemap_layers(struct FieldMap *obj, u32 mode)
     base = (const u8 *)gLayerSets;
     sets = gLayerSets;
     map = gAreaLayerCfg.metatileSet;
-    layers = (const struct MapLayerPair *)gTblMapLayers;
+    layers = gTblMapLayers;
     src = (const u16 *)(base + sets[layers[map].layer1]);
     for (i = 0; i <= 0x7FF; i++)
     {
         ((u16 *)obj->metatiles)[i] = src[i];
     }
-    src = (const u16 *)(base + sets[((const struct MapLayerPair *)gTblMapLayers)[map].layer2]);
+    src = (const u16 *)(base + sets[gTblMapLayers[map].layer2]);
     for (i = 0; i <= 0x7FF; i++)
     {
         ((u16 *)obj->metatiles)[0x800 + i] = src[i];
@@ -938,6 +946,21 @@ extern const u8 gHeapTagObjBuf68[];
 extern const u8 gHeapTagObjBuf70[];
 extern const u8 gHeapTagObjBuf78[];
 extern struct AreaEntry gCurAreaEntry;
+
+struct SelRecord
+{
+    u8 animIndex;
+    u8 metatileIndex;
+    u8 chunkIndex0;
+    u8 chunkSet;
+    u8 filler4;
+    u8 spriteIndex;
+    u8 filler6;
+    u8 waveFlags;
+    u8 origin;
+    u8 bgBits;
+    u8 fillerA[0x2];
+};
 
 extern const struct SelRecord gSelTable[];
 extern const u8 gObjectPalettesA[];
@@ -1534,13 +1557,13 @@ void copy_map_layers_12(struct MapPicture *obj, u32 unused)
     setBase = (const u8 *)gLayerSets;
     setOffsets = gLayerSets;
     mapId = gCurAreaEntry.metatileSet;
-    layerPairs = (const struct MapLayerPair *)gTblMapLayers;
+    layerPairs = gTblMapLayers;
     layer = (const u16 *)(setBase + setOffsets[layerPairs[mapId].layer1]);
     for (i = 0; i <= 0x7FF; i++)
     {
         ((u16 *)obj->metatiles)[i] = layer[i];
     }
-    layer = (const u16 *)(setBase + setOffsets[((const struct MapLayerPair *)gTblMapLayers)[mapId].layer2]);
+    layer = (const u16 *)(setBase + setOffsets[gTblMapLayers[mapId].layer2]);
     for (i = 0; i <= 0x7FF; i++)
     {
         ((u16 *)obj->metatiles)[0x800 + i] = layer[i];
@@ -4207,14 +4230,13 @@ void load_layer12_tiles(struct MenuMap *obj, u32 unused)
     set_base = (const u8 *)gLayerSets;
     set_offsets = gLayerSets;
     map_id = gAreaLayerCfg.metatileSet;
-    layer_pairs = (const struct MapLayerPair *)gTblMapLayers;
+    layer_pairs = gTblMapLayers;
     tiles = (const u16 *)(set_base + set_offsets[layer_pairs[map_id].layer1]);
     for (i = 0; i <= 0x7FF; i++)
     {
         ((u16 *)obj->metatiles)[i] = tiles[i];
     }
-    tiles =
-        (const u16 *)(set_base + set_offsets[((const struct MapLayerPair *)gTblMapLayers)[map_id].layer2]);
+    tiles = (const u16 *)(set_base + set_offsets[gTblMapLayers[map_id].layer2]);
     for (i = 0; i <= 0x7FF; i++)
     {
         ((u16 *)obj->metatiles)[0x800 + i] = tiles[i];

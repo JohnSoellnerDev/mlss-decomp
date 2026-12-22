@@ -5,7 +5,6 @@
 #include "effect/effect_scene.h"
 #include "scene/scene_setup.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "actor/pickup_collect.h"
 #include "scene/transition_states.h"
 #include "scene/transition_scene.h"

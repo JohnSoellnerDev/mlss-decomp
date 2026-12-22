@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "structs.h"
 #include "field/obj_motion.h"
 #include "field/pair_steps.h"
 #include "gfx/sprite_parts.h"

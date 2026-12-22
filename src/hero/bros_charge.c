@@ -17,7 +17,6 @@
 #include "hero/bros_charge.h"
 #include "hero/bros_orbit.h"
 #include "system/agb_main.h"
-#include "structs.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"

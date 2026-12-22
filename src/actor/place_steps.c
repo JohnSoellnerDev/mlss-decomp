@@ -14,7 +14,6 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "actor/actor_candidates.h"
-#include "structs.h"
 #include "battle/battle_display.h"
 #include "battle/partner_contact.h"
 #include "gfx/model_parts.h"
