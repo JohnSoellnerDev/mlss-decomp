@@ -324,14 +324,16 @@ void obj_jump_arc(struct Actor *obj)
         obj->timer++;
         if (obj->timer == obj->work.arc.frames / 2)
         {
-            register u32 variant asm("r2");
-
             if (obj->targetY == 1)
-                variant = 0x2000;
+            {
+                sprite_set_action(obj, 6, SPRITE_MARIO, 0);
+                obj->sprite->flags.bits.mode = 1;
+            }
             else
-                variant = 0x204D;
-            sprite_set_action(obj, 6, variant, 0);
-            obj->sprite->flags.bits.mode = 1;
+            {
+                sprite_set_action(obj, 6, SPRITE_LUIGI, 0);
+                obj->sprite->flags.bits.mode = 1;
+            }
         }
         if (obj->timer > obj->work.arc.frames)
         {
@@ -487,14 +489,16 @@ void obj_jump_arc_fly(struct Actor *obj)
     child->posZ = obj->posZ;
     if (obj->timer == obj->work.arc.frames / 2)
     {
-        register u32 animId asm("r2");
-
         if (obj->targetY == 1)
-            animId = 0x2000;
+        {
+            sprite_set_action(obj, 6, SPRITE_MARIO, 0);
+            obj->sprite->flags.bits.mode = 1;
+        }
         else
-            animId = 0x204D;
-        sprite_set_action(obj, 6, animId, 0);
-        obj->sprite->flags.bits.mode = 1;
+        {
+            sprite_set_action(obj, 6, SPRITE_LUIGI, 0);
+            obj->sprite->flags.bits.mode = 1;
+        }
     }
     if (obj->timer > obj->work.arc.frames)
     {

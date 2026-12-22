@@ -166,7 +166,7 @@ void marker_flag100_update(struct ActorPart *obj)
  */
 void marker_flag1_update(struct ActorPart *obj)
 {
-    register struct Sprite *sprite asm("r6");
+    struct Sprite *sprite;
     if (--obj->markTimer == 0)
     {
         obj->markFrame++;
@@ -182,7 +182,7 @@ void marker_flag1_update(struct ActorPart *obj)
         struct OamNode *oam = gModelCtx->oamCur;
         struct OamNode *ring;
         struct OamNode *ringPrev;
-        register struct Sprite **cache asm("r5");
+        struct Sprite **cache;
         s32 top;
         s32 rest;
         s32 screenY;
@@ -196,14 +196,15 @@ void marker_flag1_update(struct ActorPart *obj)
         if (obj->markFrame <= 4)
         {
             screenY = rest - obj->markFrame;
+            oam->attr0 = screenY & 0xFF;
         }
         else
         {
-            register s32 low asm("r0") = top - 0x10;
+            s32 low = top - 0x10;
 
             screenY = low + obj->markFrame;
+            oam->attr0 = screenY & 0xFF;
         }
-        oam->attr0 = screenY & 0xFF;
         oam->attr1 = (obj->setup->ofsX + sprite->x - 3) & 0x1FF;
         oam->attr2 = 0xB899;
         cache = &obj->lowestPose;

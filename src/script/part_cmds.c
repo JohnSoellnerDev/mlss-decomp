@@ -345,24 +345,18 @@ void cmd_slot_clear_flag2(struct BattleScript *script, struct BattleThread *thre
    it must have no busy bits (0xFF7). When every part passes, node's level mode (0x1000) is cleared. */
 void cmd_part_scan(struct BattleScript *script, struct BattleThread *node, u8 idx)
 {
-    struct BattleThread *part;
     s32 i;
-    s32 canClear;
-    u16 levelBit;
-    u16 busyMask;
+    u32 canClear;
     s32 nodeLevel;
     s32 partLevel;
+    struct BattleThread *part = script->state->parts;
 
-    part = script->state->parts;
     canClear = 1;
-    i = 0;
-    levelBit = BATTLE_SCRIPT_WAIT_LEVEL;
-    busyMask = 0xFF7;
-    for (; i <= 5; i++, part++)
+    for (i = 0; i <= 5; i++, part++)
     {
         if (part != node)
         {
-            if (levelBit & part->thread.flags)
+            if (part->thread.flags & BATTLE_SCRIPT_WAIT_LEVEL)
             {
                 nodeLevel = node->level;
                 partLevel = part->level;
@@ -372,15 +366,10 @@ void cmd_part_scan(struct BattleScript *script, struct BattleThread *node, u8 id
                     break;
                 }
             }
-            else
+            else if (part->thread.flags & 0xFF7)
             {
-                register u32 busy asm("r0") = busyMask & part->thread.flags;
-
-                if (busy)
-                {
-                    canClear = 0;
-                    break;
-                }
+                canClear = 0;
+                break;
             }
         }
     }

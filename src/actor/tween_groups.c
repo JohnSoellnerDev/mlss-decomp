@@ -1431,10 +1431,10 @@ void obj_wait_children_done(struct Banner *banner)
  * when flags bit 0 is set. The register variable pins the group in r5, which the match needs. */
 void obj_run_children3_free(struct Banner *banner, u32 flags)
 {
-    register struct MiniObj **slot asm("r4") = banner->parts;
-    obj_run_behavior(banner->parts[0]);
-    obj_run_behavior(slot[1]);
-    obj_run_behavior(banner->parts[2]);
+    s32 i;
+
+    for (i = 0; i < 3; i++)
+        obj_run_behavior(banner->parts[i]);
     if (flags & 1)
     {
         heap_free_b(banner);

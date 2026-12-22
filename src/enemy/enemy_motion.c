@@ -3840,16 +3840,15 @@ void aim_and_box_state(struct Room *owner, struct FieldObj *ent)
 {
     u8 entryIdx[4];
     s16 box[8];
-    struct FieldObjAi *sub;
-    register struct FieldObj *target asm("r6");
+    struct FieldObj *target;
     s32 heading;
     s16 *sensor;
     s32 v;
     s16 *boxPtr;
     s8 *rect;
     EnemyFn *handler;
+    struct FieldObjAi *sub = &ent->ai;
 
-    sub = &ent->ai;
     if (find_active_entry(owner, entryIdx) == 0)
     {
         entryIdx[0] = owner->leader;
