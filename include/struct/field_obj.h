@@ -532,7 +532,7 @@ struct FieldObj
     u8 autoPriority : 1; /* the sprite priority follows the map cell (obj_update_priority) */
     u8 airborne : 1; /* keeps its height when the floor below it changes */
     u8 followsFloor : 1; /* stands on the floor and falls to it; moves ignore the height */
-    u32 shadowKind : 3; /* size of the shadow; 1 and 2 shrink with the height */
+    u32 shadowKind : 3; /* enum ShadowKind */
     /* 0x20E */
     u32 activeOffscreen : 1; /* goes on moving when it is off the screen */
     u8 type : 3; /* enum FieldObjType */
@@ -781,6 +781,28 @@ static inline u32 obj_contact_word(struct FieldObj *obj)
     return obj->objContact;
 }
 
+enum ObjContact /* FieldObj.objContact */
+{
+    OBJ_ABOVE = 1,
+    OBJ_BELOW = 2, /* it stands on it */
+};
+
+enum ShadowKind /* FieldObj.shadowKind */
+{
+    SHADOW_NONE,
+    SHADOW_SMALL,
+    SHADOW_LARGE,
+    SHADOW_SMALL_FIXED, /* the same at every height */
+    SHADOW_LARGE_FIXED,
+};
+
+/* FieldObj.spriteKindIndex, .entry and .entrySprite: none */
+#define NO_SPRITE_KIND 0xFF
+#define NO_ENTRY 0xFF
+#define NO_ENTRY_SPRITE 0xFFFF
+
+#define SPRITE_PLACEHOLDER 0x8006 /* the sprite of an object without one */
+
 enum TileContact /* FieldObj.tileContact */
 {
     TILE_ABOVE = 1, /* blocked by a cell above it */
@@ -791,7 +813,7 @@ enum TileContact /* FieldObj.tileContact */
 #define HIT_TILE_Z(obj) (((obj)->tileContact & TILE_ABOVE) || ((obj)->tileContact & TILE_BELOW))
 
 /* Something is above the object: another object or a map cell */
-#define HIT_ABOVE(obj) ((obj_contact(obj) & 1) || ((obj)->tileContact & 1))
+#define HIT_ABOVE(obj) ((obj_contact(obj) & OBJ_ABOVE) || ((obj)->tileContact & TILE_ABOVE))
 
 /* A value of FieldObjBro.counter and the animation that starts when it is reached */
 #endif // GUARD_STRUCT_FIELD_OBJ_H

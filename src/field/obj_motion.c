@@ -20,9 +20,24 @@
 #include "struct/map_tile.h"
 #include "struct/bro_sprite.h"
 
-/* FieldObj.active and .visible, tested together */
+/* The word of the bit fields active, shadowKind and visible */
+#define OBJ_FLAGS(obj) (*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C))
 #define OBJ_FLAG_ACTIVE (1 << 0)
+#define OBJ_SHADOW_KIND (7 << 15)
 #define OBJ_FLAG_VISIBLE (1 << 25)
+
+/* SpriteEntry.dirMode is not 0. */
+#define SPRITE_HAS_DIRS(entry) (((u8 *)entry)[3] & 0x60)
+
+/* FieldObj.shadow. The first two are three pictures each, for heights up to 10, up to 20 and above 20 pixels. */
+enum ShadowPicture
+{
+    SHADOW_PIC_NONE,
+    SHADOW_PIC_SMALL,
+    SHADOW_PIC_LARGE = SHADOW_PIC_SMALL + 3,
+    SHADOW_PIC_SMALL_FIXED = SHADOW_PIC_LARGE + 3,
+    SHADOW_PIC_LARGE_FIXED,
+};
 
 /* FieldObj.dir as obj_resolve_contacts reads it: from a halfword */
 struct DirHalf
@@ -58,10 +73,10 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     obj->linkIndex = -1;
     obj->animSpeed = 0x10;
     obj->shadow = 0;
-    obj->entrySprite = 0xFFFF;
-    obj->entry = 0xFF;
+    obj->entrySprite = NO_ENTRY_SPRITE;
+    obj->entry = NO_ENTRY;
     obj->savedGravity = -1;
-    obj_set_speeds(obj, 0x200, 0x200, 0x52C, 0x75);
+    obj_set_speeds(obj, PIXELS(2), PIXELS(2), DEFAULT_JUMP_SPEED, DEFAULT_GRAVITY);
     if (def != -1)
     {
         obj_load_def(def, index, obj);
@@ -72,25 +87,19 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
 /* Keeps this frame's position for the next one and notes which coordinates have changed. */
 void obj_store_previous(struct FieldObj *obj)
 {
-    s32 dirty;
+    s32 moved;
 
     if (!obj->disabled)
     {
-        CpuCopy32(obj, &obj->prev, 0x28);
-        dirty = obj->prev.posX != obj->posX;
+        CpuCopy32(obj, &obj->prev, sizeof(struct FieldObjPose));
+        moved = obj->prev.posX != obj->posX;
         if (obj->prev.posY != obj->posY)
-        {
-            dirty |= 2;
-        }
+            moved |= OBJ_MOVED_Y;
         if (obj->prev.posZ != obj->posZ)
-        {
-            dirty |= 4;
-        }
+            moved |= OBJ_MOVED_Z;
         if (obj->prev.zOffset != obj->zOffset)
-        {
-            dirty |= 8;
-        }
-        obj->moved = dirty;
+            moved |= OBJ_MOVED_OFFSET;
+        obj->moved = moved;
         obj->prevSpriteX = obj->sprite->x;
         obj->prevSpriteY = obj->sprite->y;
     }
@@ -100,47 +109,39 @@ void obj_store_previous(struct FieldObj *obj)
  * the object's own. */
 void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSpeed)
 {
-    s32 *pGravity = &obj->gravity;
-    s32 vel;
-    s32 dist;
-    s32 rising;
+    s32 speed;
+    s32 fallen;
 
-    if (gravity == -1)
-        *pGravity = obj->defaultGravity;
-    else
-        *pGravity = gravity;
+    obj->gravity = gravity == -1 ? obj->defaultGravity : gravity;
     if (height == -1)
         obj->jumpSpeed = obj->speedZ = obj->defaultJumpSpeed;
     else if (height == 0)
         obj->jumpSpeed = obj->speedZ = 0;
     else if (height == 30)
-        obj->jumpSpeed = obj->speedZ = 0x52C;
+        obj->jumpSpeed = obj->speedZ = DEFAULT_JUMP_SPEED;
     else
     {
         /* Add up the speeds of a fall from rest until it covers the height, then take off the
            part of the last frame that overshoots it. */
-        height <<= 8;
-        vel = 0;
-        dist = 0;
+        height *= 0x100;
+        speed = 0;
+        fallen = 0;
         do
         {
-            vel += obj->gravity;
-            dist += vel;
-        } while (dist < height);
-        dist -= height;
-        if (dist > 0)
+            speed += obj->gravity;
+            fallen += speed;
+        } while (fallen < height);
+        fallen -= height;
+        if (fallen > 0)
         {
-            dist <<= 8;
-            dist /= vel;
-            vel -= obj->gravity * dist / 0x100;
+            fallen *= 0x100;
+            fallen /= speed;
+            speed -= obj->gravity * fallen / 0x100;
         }
-        obj->jumpSpeed = vel;
-        obj->speedZ = vel;
+        obj->jumpSpeed = speed;
+        obj->speedZ = speed;
     }
-    rising = 0;
-    if (obj->speedZ > 0)
-        rising = 1;
-    obj->rising = rising;
+    obj->rising = obj->speedZ > 0;
     obj->jumpFrame = 0;
     obj->jumpStartZ = obj->posZ + obj->zOffset;
     obj->jumpStartOffset = obj->zOffset;
@@ -156,19 +157,8 @@ void obj_jump_to_height(struct FieldObj *obj, s32 height, s32 gravity, s32 airSp
 /* The same with the launch speed instead of the height. */
 void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpeed)
 {
-    s32 *pGravity = &obj->gravity;
-    s32 *pVelocity;
-    s32 rising;
-
-    if (gravity == -1)
-        *pGravity = obj->defaultGravity;
-    else
-        *pGravity = gravity;
-    pVelocity = &obj->jumpSpeed;
-    if (velocity == -1)
-        *pVelocity = obj->defaultJumpSpeed;
-    else
-        *pVelocity = velocity;
+    obj->gravity = gravity == -1 ? obj->defaultGravity : gravity;
+    obj->jumpSpeed = velocity == -1 ? obj->defaultJumpSpeed : velocity;
     obj->speedZ = obj->jumpSpeed;
     obj->jumpFrame = 0;
     obj->jumpStartZ = obj->posZ + obj->zOffset;
@@ -178,19 +168,16 @@ void obj_jump_at_speed(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airS
         obj->moveSpeed = obj->airSpeed;
     else
         obj->moveSpeed = airSpeed;
-    rising = 0;
-    if (obj->speedZ > 0)
-        rising = 1;
-    obj->rising = rising;
+    obj->rising = obj->speedZ > 0;
 }
 
 /* One frame of a jump. It ends on the floor, or for an object that floats (airborne) at the height it began
  * at. */
 void obj_step_jump(struct FieldObj *obj)
 {
-    s32 *frame = &obj->jumpFrame;
+    s32 *jumpFrame = &obj->jumpFrame;
 
-    if (*frame >= 0)
+    if (*jumpFrame >= 0)
     {
         obj->zOffset += obj->speedZ;
         obj->speedZ -= obj->gravity;
@@ -212,15 +199,13 @@ void obj_step_jump(struct FieldObj *obj)
             }
             return;
         }
-        *frame += 1;
+        ++*jumpFrame;
     }
 }
 
 /* Standing, walking, rising or falling, by how the object has moved. */
 void obj_update_action(struct FieldObj *obj)
 {
-    s32 state;
-
     if (obj->active && !obj->disabled)
     {
         if (obj->jumpFrame >= 0)
@@ -230,114 +215,118 @@ void obj_update_action(struct FieldObj *obj)
             else
                 obj->action = ACTION_FALL;
         }
-        else if (obj->speedX || (state = obj->speedY))
-        {
+        else if (obj->speedX || obj->speedY)
             obj->action = ACTION_WALK;
-        }
         else
-        {
-            obj->action = state;
-        }
+            obj->action = ACTION_STAND;
     }
+}
+
+/* Mario, Luigi or mini Mario as they stand, walk and jump */
+static inline u32 is_bro_sprite(struct FieldObj *obj)
+{
+    u32 isBro = FALSE;
+
+    if ((u16)(obj->spriteKind - BRO_SPRITE_MARIO) <= BRO_SPRITE_LUIGI - BRO_SPRITE_MARIO ||
+        obj->spriteKind == BRO_SPRITE_MINI_MARIO)
+        isBro = TRUE;
+    return isBro;
 }
 
 /* Creates the object's sprite from what obj_save_sprite has saved, else from its definition; 0x8006 is the
  * sprite of an object without one. */
-void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, void *table)
+void obj_build_sprite(struct FieldObj *obj, const u16 *kinds, const u16 *extras, void *table)
 {
-    struct Sprite *sub;
-    u32 special;
+    struct Sprite *sprite;
+
     const struct SpriteEntry *entry;
-    u8 record;
+    u8 anim;
     s32 frame;
     u32 flip;
     u8 attr;
 
-    obj->spriteKinds = ids;
+    obj->spriteKinds = kinds;
     obj->spriteExtras = extras;
     obj->spriteTable = table;
     if (obj->spriteSave.valid)
     {
-        sub = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
+        sprite = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
         obj->entrySprite = palette_anim_find((u32)table, obj->spriteKind);
     }
-    else if (obj->spriteKindIndex != 0xFF)
+    else if (obj->spriteKindIndex != NO_SPRITE_KIND)
     {
-        obj->spriteKind = ids[obj->spriteKindIndex];
+        obj->spriteKind = kinds[obj->spriteKindIndex];
         obj->spriteExtra = extras[obj->spriteExtraIndex];
-        sub = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
+        sprite = sprite_new(0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
         obj->entrySprite = palette_anim_find((u32)table, obj->spriteKind);
     }
     else
     {
-        sub = sprite_new(0, 0x8006, obj->hasTileMap != 0, -1, -1, -1, -1);
-        obj->spriteKind = 0x8006;
-        obj->spriteExtra = (((sub->banks.byte >> 4) + 1) << 12) | sub->paletteId;
+        sprite = sprite_new(0, SPRITE_PLACEHOLDER, obj->hasTileMap != 0, -1, -1, -1, -1);
+        obj->spriteKind = SPRITE_PLACEHOLDER;
+        obj->spriteExtra = (((sprite->banks.byte >> 4) + 1) << 12) | sprite->paletteId;
     }
-    special = 0;
-    if ((u16)(obj->spriteKind - BRO_SPRITE_MARIO) <= 1 || obj->spriteKind == BRO_SPRITE_MINI_MARIO)
-        special = 1;
-    obj->defaultSprite = special;
+    obj->defaultSprite = is_bro_sprite(obj);
     obj->entryAllocated = 0;
-    entry = SPRITE_ENTRY(sub->banks.bits.bank, sub->spriteId);
+    entry = SPRITE_ENTRY(sprite->banks.bits.bank, sprite->spriteId);
     obj->dirMode = entry->dirMode;
     obj->allDirsDrawn = entry->allDirsDrawn;
     frame = -1;
     if (obj->spriteSave.valid)
     {
-        record = obj->spriteSave.anim;
+        anim = obj->spriteSave.anim;
         frame = obj->spriteSave.frame;
         flip = obj->spriteSave.flipX;
     }
-    else if ((((u8 *)entry)[3] & 0x60) && obj->defaultRecord <= 7)
+    else if ((SPRITE_HAS_DIRS(entry)) && obj->defaultRecord <= 7)
     {
-        u32 dir = obj->defaultRecord;
+        u32 dir = obj->defaultRecord; /* without a direction: the animation */
 
         obj->dir = dir;
         obj->heading = DIR8_HEADING(obj->dir);
         attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
-        record = attr & 0x7F;
+        anim = attr & 0x7F;
         flip = attr >> 7;
     }
     else
     {
-        record = obj->defaultRecord;
+        anim = obj->defaultRecord;
         flip = 0;
     }
-    sprite_set_anim(sub, record, -1, NULL, 0);
+    sprite_set_anim(sprite, anim, -1, NULL, 0);
     if (frame != -1)
-        sprite_set_anim(sub, record, frame, NULL, 0);
-    if (sub->tileJob != NULL)
+        sprite_set_anim(sprite, anim, frame, NULL, 0);
+    if (sprite->tileJob != NULL)
     {
-        s32 width = read_packed_length(sub->tileJob->src) >> 5;
+        s32 width = read_packed_length(sprite->tileJob->src) >> 5;
 
-        if (width > sub->gfx.bits.tileCount)
-            sub->gfx.bits.tileCount = width;
+        if (width > sprite->gfx.bits.tileCount)
+            sprite->gfx.bits.tileCount = width;
     }
-    sub->oam.bits.flipX = flip;
+    sprite->oam.bits.flipX = flip;
     if (obj->spriteSave.valid)
     {
-        sub->priority.bits.prio0 = obj->spriteSave.prio0;
-        sub->priority.bits.prio1 = obj->spriteSave.prio1;
-        sub->flags.bits.mode = obj->spriteSave.mode;
-        sub->flags.bits.animDone = obj->spriteSave.animDone;
-        sub->flags.bits.hold = obj->spriteSave.hold;
-        sub->frameTime = obj->spriteSave.frameTime;
-        sub->animTime = obj->spriteSave.animTime;
-        sub->scaleX = obj->spriteSave.scaleX;
-        sub->scaleY = obj->spriteSave.scaleY;
+        sprite->priority.bits.prio0 = obj->spriteSave.prio0;
+        sprite->priority.bits.prio1 = obj->spriteSave.prio1;
+        sprite->flags.bits.mode = obj->spriteSave.mode;
+        sprite->flags.bits.animDone = obj->spriteSave.animDone;
+        sprite->flags.bits.hold = obj->spriteSave.hold;
+        sprite->frameTime = obj->spriteSave.frameTime;
+        sprite->animTime = obj->spriteSave.animTime;
+        sprite->scaleX = obj->spriteSave.scaleX;
+        sprite->scaleY = obj->spriteSave.scaleY;
     }
     else
     {
-        sub->priority.bits.prio1 = 1;
-        sub->priority.bits.prio0 = 1;
+        sprite->priority.bits.prio1 = 1;
+        sprite->priority.bits.prio0 = 1;
     }
-    sub->animSpeed = obj->animSpeed;
+    sprite->animSpeed = obj->animSpeed;
     obj->spriteSave.valid = 0;
-    if (!obj->state || obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK ||
+    if (obj->state == OBJ_STATE_STILL || obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK ||
         obj->state == OBJ_STATE_TURN_STILL)
-        sub->flags.bits.hold = 1;
-    obj->sprite = sub;
+        sprite->flags.bits.hold = 1;
+    obj->sprite = sprite;
     if (!obj->shapeLoaded)
     {
         obj_load_boxes(obj);
@@ -348,19 +337,13 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
 /* Gives the object's sprite the graphics of spriteKind. */
 void obj_load_sprite(struct FieldObj *obj)
 {
-    u32 isDefault = 0;
-
-    if ((u16)(obj->spriteKind - BRO_SPRITE_MARIO) <= 1 || obj->spriteKind == BRO_SPRITE_MINI_MARIO)
-    {
-        isDefault = 1;
-    }
-    obj->defaultSprite = isDefault;
+    obj->defaultSprite = is_bro_sprite(obj);
     sprite_change(obj->sprite, 0, obj->spriteKind, obj->hasTileMap != 0, -1, -1, -1, obj->spriteExtra);
 }
 
 /* Starts animation `record` of the sprite, or the one for the object's direction if it is -1. mode 0: the
  * sprite is new. */
-void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
+void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 anim, s32 flip)
 {
     u8 attr;
     const struct SpriteEntry *entry;
@@ -375,11 +358,11 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
     obj->dirMode = entry->dirMode;
     obj->allDirsDrawn = entry->allDirsDrawn;
     attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
-    if (record == -1)
-        record = attr & 0x7F;
+    if (anim == -1)
+        anim = attr & 0x7F;
     if (flip == -1)
         flip = attr >> 7;
-    sprite_set_anim(obj->sprite, record, mode == 1 ? -1 : 0, NULL, 0);
+    sprite_set_anim(obj->sprite, anim, mode == 1 ? -1 : 0, NULL, 0);
     if (mode == 1 && obj->sprite->tileJob != NULL)
     {
         s32 width = read_packed_length(obj->sprite->tileJob->src) / 32;
@@ -388,18 +371,18 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
             obj->sprite->gfx.bits.tileCount = width;
     }
     obj->sprite->oam.bits.flipX = flip;
-    if (!obj->state || obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK ||
+    if (obj->state == OBJ_STATE_STILL || obj->state == OBJ_STATE_WALK || obj->state == OBJ_STATE_TURN_WALK ||
         obj->state == OBJ_STATE_TURN_STILL)
         obj->sprite->flags.bits.hold = 1;
     obj->sprite->animSpeed = obj->animSpeed;
     if (obj->visible)
     {
-        u32 pair = obj->sprite->flags.bits.mode;
+        u32 animMode = obj->sprite->flags.bits.mode;
 
         sprite_enlist(obj->sprite);
-        obj->sprite->flags.bits.mode = pair;
+        obj->sprite->flags.bits.mode = animMode;
         if (mode != 0 && obj->ownEntry)
-            obj_alloc_entry(obj, 0xFF);
+            obj_alloc_entry(obj, NO_ENTRY);
     }
     obj_load_boxes(obj);
 }
@@ -416,69 +399,51 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
 {
     s32 reload;
     s32 still;
-    u32 dir;
-    u32 facing;
-    u8 *facingTable;
 
     if (obj->active && obj->visible && !obj->disabled)
     {
         if (obj->state >= OBJ_STATE_TURN_WALK)
         {
-            /* 16 directions from the angle's high nibble; the second half of the table is
-               for every facing mode but 4 */
-            facingTable = (u8 *)gSpriteFacingTable;
-            dir = obj->heading >> 4;
+            /* the closest of the drawn directions for each of 16 headings: four of them (dirMode 1), then eight */
+            const u8 *closestDirs = gSpriteFacingTable;
+            u32 heading = obj->heading >> 4;
+
             if (obj->dirMode != 1)
-            {
-                dir += 0x10;
-            }
-            facing = facingTable[dir];
-            obj->dir = facing;
+                heading += 16;
+            FIELD_OBJ_SET(obj, dir, closestDirs[heading]);
         }
         reload = force;
         still = 0;
         switch (obj->state)
         {
-        case 0:
-        case 1:
-        case 4:
+        case OBJ_STATE_STILL:
+        case OBJ_STATE_PLAY:
+        case OBJ_STATE_TURN_PLAY:
             if (obj->dir != obj->prev.dir)
-            {
                 reload = 1;
-            }
             if (obj->state == OBJ_STATE_STILL)
-            {
                 still = 1;
-            }
             break;
-        case 2:
-        case 3:
-        case 5:
-            /* action is the move state obj_update_action picks; prev.action the one last shown */
+        case OBJ_STATE_WALK:
+        case OBJ_STATE_TURN_WALK:
+        case OBJ_STATE_TURN_STILL:
+
             if (obj->action != obj->prev.action)
-            {
                 reload = 1;
-            }
             else if (obj->dir != obj->prev.dir)
-            {
                 reload = 1;
-            }
             if (obj->speedX == 0 && obj->speedY == 0)
-            {
                 still = 1;
-            }
             else if (obj->state == OBJ_STATE_TURN_STILL)
-            {
                 still = 1;
-            }
             break;
         }
         if (reload != 0)
         {
-            u32 savedPair = obj->sprite->flags.bits.mode;
+            u32 animMode = obj->sprite->flags.bits.mode;
 
             OBJ_CALL(obj, syncFacing, 1);
-            obj->sprite->flags.bits.mode = savedPair;
+            obj->sprite->flags.bits.mode = animMode;
         }
         obj->sprite->flags.bits.hold = still;
     }
@@ -487,25 +452,25 @@ void obj_refresh_motion(struct FieldObj *obj, u32 force)
 /* Shows the animation for the object's direction (gFrameAttrTable, as in obj_set_dir_anim). */
 void obj_sync_facing(struct FieldObj *obj, u8 force)
 {
-    u8 record;
+    u8 anim;
     u32 flip;
     u8 attr;
 
     if (!obj->dirMode)
     {
-        record = obj->sprite->anim;
+        anim = obj->sprite->anim;
         flip = 0;
     }
     else
     {
         /* [dirMode][allDirsDrawn][facing] */
         attr = gFrameAttrTable[(obj->dirMode << 4) + (obj->allDirsDrawn << 3) + obj->dir];
-        record = attr & 0x7F;
+        anim = attr & 0x7F;
         flip = attr >> 7;
     }
-    if (obj->sprite->anim != record || obj->sprite->oam.bits.flipX != flip || force != 0)
+    if (obj->sprite->anim != anim || obj->sprite->oam.bits.flipX != flip || force != 0)
     {
-        sprite_set_anim(obj->sprite, record, 0, NULL, 0);
+        sprite_set_anim(obj->sprite, anim, 0, NULL, 0);
         obj->sprite->oam.bits.flipX = flip;
     }
 }
@@ -516,20 +481,19 @@ extern const s8 gMovementModeYOffsetTable[];
  * objects stand still (disabled). */
 void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj **objs)
 {
-    s16 subX;
-    s16 subY;
-    u32 pair;
-    u8 unlinked;
+    s16 spriteX;
+    s16 spriteY;
+    u32 mode;
 
-    if (obj->spriteKindIndex == 0xFF)
+    if (obj->spriteKindIndex == NO_SPRITE_KIND)
         return;
     obj->screenX = TO_PIXELS(obj->posX) - camX;
     obj->screenY = TO_PIXELS(obj->posY - obj->posZ) - camY - gMovementModeYOffsetTable[obj->shadowKind];
-    subX = obj->screenX + obj->spriteOfsX;
-    subY = obj->screenY - TO_PIXELS(obj->zOffset) + gMovementModeYOffsetTable[obj->shadowKind] +
-           (s16)(obj->spriteOfsY + 1);
-    obj->sprite->x = subX;
-    obj->sprite->y = subY;
+    spriteX = obj->screenX + obj->spriteOfsX;
+    spriteY = obj->screenY - TO_PIXELS(obj->zOffset) + gMovementModeYOffsetTable[obj->shadowKind] +
+              (s16)(obj->spriteOfsY + 1);
+    obj->sprite->x = spriteX;
+    obj->sprite->y = spriteY;
     obj->sprite->depth = (obj->depthLayer << 12) | (0x800 - TO_PIXELS(obj->posY));
     if ((u32)obj->shadowKind <= 2)
     {
@@ -547,28 +511,29 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
 
     if (obj->type == FIELD_OBJ_BLOCK && obj->u.block.fromMap)
         return;
-    if (obj->alwaysOnScreen || (subX >= -16 - obj->spriteWidth && subX <= obj->spriteWidth + 0x100 &&
-                                subY <= obj->spriteHeight + 0xD0 &&
-                                (obj->screenY <= subY || obj->screenY >= -16 - obj->spriteHeight)))
+    if (obj->alwaysOnScreen ||
+        (spriteX >= -16 - obj->spriteWidth && spriteX <= obj->spriteWidth + SCREEN_WIDTH + 16 &&
+         spriteY <= obj->spriteHeight + SCREEN_HEIGHT + 48 &&
+         (obj->screenY <= spriteY || obj->screenY >= -16 - obj->spriteHeight)))
     {
         obj->disabled = 0;
         if (obj->visible && obj->sprite->flags.bits.hidden)
         {
             obj->updateLevels = 1;
-            pair = obj->sprite->flags.bits.mode;
+            mode = obj->sprite->flags.bits.mode;
             sprite_enlist(obj->sprite);
-            obj->sprite->flags.bits.mode = pair;
-            if (obj->entry != 0xFF)
+            obj->sprite->flags.bits.mode = mode;
+            if (obj->entry != NO_ENTRY)
                 palette_anim_resume(obj->spriteTable, obj->entry);
         }
         return;
     }
     obj->disabled = (u8)obj->activeOffscreen ^ 1;
-    if (obj->visible && ((unlinked = obj->sprite->flags.byte & 0x20) == 0))
+    if (obj->visible && !obj->sprite->flags.bits.hidden)
     {
-        if (obj->entry != 0xFF)
+        if (obj->entry != NO_ENTRY)
             palette_anim_pause(obj->spriteTable, obj->entry);
-        obj->shadow = unlinked;
+        obj->shadow = 0;
         sprite_delist(obj->sprite);
     }
 }
@@ -602,16 +567,16 @@ static inline s32 obj_contact_bottom(struct FieldObj *obj)
  * half from those behind it. */
 void obj_update_priority(struct FieldObj *obj)
 {
-    u16 w;
-    s32 d;
+    u16 width;
+    s32 depth;
     s32 x;
     s32 y;
     s32 i;
-    s32 end;
-    s32 yEnd;
-    s32 hi;
-    s32 lo;
-    s32 v;
+    s32 last;
+    s32 lastY;
+    s32 upper;
+    s32 lower;
+
     struct MapTile *tile;
 
     if (!obj->autoPriority || !obj->visible)
@@ -622,18 +587,18 @@ void obj_update_priority(struct FieldObj *obj)
         obj->posZ == obj->prev.posZ && obj->zOffset == obj->prev.zOffset)
         return;
 
-    w = obj->tileBoxWidth >> 8;
-    d = obj->tileBoxDepth >> 8;
+    width = TO_PIXELS(obj->tileBoxWidth);
+    depth = TO_PIXELS(obj->tileBoxDepth);
     if (obj->usesFinalPriority)
     {
-        s32 px = TO_PIXELS(obj->posX);
-        s32 py = TO_PIXELS(obj->posY);
+        s32 centreX = TO_PIXELS(obj->posX);
+        s32 frontY = TO_PIXELS(obj->posY);
 
-        end = (px + ((w >> 1) - 1)) / 16;
-        yEnd = (py - d) / 16;
-        for (y = py / 16; y >= yEnd; y--)
+        last = (centreX + ((width >> 1) - 1)) / 16;
+        lastY = (frontY - depth) / 16;
+        for (y = frontY / 16; y >= lastY; y--)
         {
-            for (x = (px - (w >> 1)) / 16; x <= end; x++)
+            for (x = (centreX - (width >> 1)) / 16; x <= last; x++)
             {
                 tile = field_map_tile_at(obj->map, x, y);
                 if (tile->prioFinal)
@@ -656,51 +621,46 @@ void obj_update_priority(struct FieldObj *obj)
         x = obj->posX;
         y = obj->posY;
     }
-    x /= 0x1000;
-    y /= 0x1000;
+    x = TO_CELL(x);
+    y = TO_CELL(y);
     tile = field_map_tile_at(obj->map, x, y);
     if (obj->onUpperFloor)
     {
-        hi = tile->prioTop;
-        lo = hi;
-        obj->shadowPriority = hi;
+        obj->shadowPriority = lower = upper = tile->prioTop;
     }
     else
     {
-        hi = tile->prio;
-        lo = hi;
-        i = TO_CELL(obj->posX - PIXELS(w >> 1));
-        end = TO_CELL(obj->posX + PIXELS((w >> 1) - 1));
-        for (; i <= end; i++)
+        lower = upper = tile->prio;
+        i = TO_CELL(obj->posX - PIXELS(width >> 1));
+        last = TO_CELL(obj->posX + PIXELS((width >> 1) - 1));
+        for (; i <= last; i++)
         {
             tile = field_map_tile_at(obj->map, i, y);
-            if (tile->top == 0 && (u32)tile->prio > lo)
+            if (tile->top == 0 && (u32)tile->prio > lower)
             {
-                hi = tile->prio;
-                lo = hi;
+                lower = upper = tile->prio;
                 x = i;
                 if (tile->prioFinal)
                     break;
             }
         }
-        obj->shadowPriority = hi;
+        obj->shadowPriority = upper;
         y = TO_CELL(obj->posY);
-        end = TO_CELL(obj->posY - obj->zOffset) - 1;
+        last = TO_CELL(obj->posY - obj->zOffset) - 1;
         for (;;)
         {
             y--;
             tile = field_map_tile_at(obj->map, x, y);
-            v = tile->prio;
-            if (lo > v)
-                lo = v;
-            if (y <= end)
+            if (lower > tile->prio)
+                lower = tile->prio;
+            if (y <= last)
                 break;
-            if (hi > v)
-                hi = v;
+            if (upper > tile->prio)
+                upper = tile->prio;
         }
     }
-    obj->sprite->priority.bits.prio0 = lo > 0 ? lo : 2;
-    obj->sprite->priority.bits.prio1 = hi > 0 ? hi : 2;
+    obj->sprite->priority.bits.prio0 = lower > 0 ? lower : 2;
+    obj->sprite->priority.bits.prio1 = upper > 0 ? upper : 2;
     if (obj->shadowPriority < obj->sprite->priority.bits.prio1)
         obj->shadowPriority = obj->sprite->priority.bits.prio1;
     obj->updateLevels = 0;
@@ -708,40 +668,40 @@ void obj_update_priority(struct FieldObj *obj)
 
 /* Draws the object's shadow on the floor below it, smaller the higher it is, and right behind the object it
  * stands on. Returns the next free OAM node. */
-struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **list)
+struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *node, struct FieldObj **list)
 {
-    u32 flags = *(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C);
-    s16 rise;
-    struct Sprite *shape;
+    u32 flags = OBJ_FLAGS(obj);
+    s16 height;
+    struct Sprite *below;
     s32 prio;
 
     if ((flags & (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE)) != (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE) ||
         obj->disabled)
-        return oam;
+        return node;
 
-    if ((flags & 0x38000) && obj->hasShadow &&
+    if ((flags & OBJ_SHADOW_KIND) && obj->hasShadow &&
         ((obj->shadowOnGround && obj->zOffset >= 0) ||
-         (obj->zOffset > 0 && (((flags << 14) >> 29) > 2 || obj->standingOn == -1))))
+         (obj->zOffset > 0 && (((flags << 14) >> 29) > SHADOW_LARGE || obj->standingOn == -1))))
     {
         switch ((u32)obj->shadowKind)
         {
-        case 1:
-        case 2:
-            rise = TO_PIXELS(obj->zOffset) - obj->screenZ;
-            if (rise <= 10)
-                obj->shadow = 1;
-            else if (rise <= 20)
-                obj->shadow = 2;
+        case SHADOW_SMALL:
+        case SHADOW_LARGE:
+            height = TO_PIXELS(obj->zOffset) - obj->screenZ;
+            if (height <= 10)
+                obj->shadow = SHADOW_PIC_SMALL;
+            else if (height <= 20)
+                obj->shadow = SHADOW_PIC_SMALL + 1;
             else
-                obj->shadow = 3;
-            if ((*(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C) & 0x38000) == 0x10000)
-                obj->shadow += 3;
+                obj->shadow = SHADOW_PIC_SMALL + 2;
+            if ((OBJ_FLAGS(obj) & OBJ_SHADOW_KIND) == SHADOW_LARGE << 15)
+                obj->shadow += SHADOW_PIC_LARGE - SHADOW_PIC_SMALL;
             break;
-        case 3:
-            obj->shadow = 7;
+        case SHADOW_SMALL_FIXED:
+            obj->shadow = SHADOW_PIC_SMALL_FIXED;
             break;
-        case 4:
-            obj->shadow = 8;
+        case SHADOW_LARGE_FIXED:
+            obj->shadow = SHADOW_PIC_LARGE_FIXED;
             break;
         }
     }
@@ -755,33 +715,33 @@ struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *oam, struc
         s16 x = gOamEntryTemplateTable[obj->shadow - 1].dx + obj->screenX;
         s16 y = obj->screenY - obj->screenZ + (s8)gOamEntryTemplateTable[obj->shadow - 1].dy;
 
-        if (x >= -16 && x <= 256 && y >= -16 && y <= 0xB0)
+        if (x >= -16 && x <= SCREEN_WIDTH + 16 && y >= -16 && y <= SCREEN_HEIGHT + 16)
         {
             if (obj->linkIndex >= 0)
-                shape = list[obj->linkIndex]->sprite;
+                below = list[obj->linkIndex]->sprite;
             else
-                shape = NULL;
+                below = NULL;
             prio = obj->shadowPriority;
-            if (shape != NULL)
+            if (below != NULL)
             {
-                if (prio > shape->priority.bits.prio0)
-                    prio = shape->priority.bits.prio0;
-                if (prio > shape->priority.bits.prio1)
-                    prio = shape->priority.bits.prio1;
-                oam->key = shape->oamNodes->key - 1;
+                if (prio > below->priority.bits.prio0)
+                    prio = below->priority.bits.prio0;
+                if (prio > below->priority.bits.prio1)
+                    prio = below->priority.bits.prio1;
+                node->key = below->oamNodes->key - 1;
             }
             else
             {
-                oam->key = (prio << 30) | 0x3FFFC000;
+                node->key = (prio << 30) | 0x3FFFC000;
             }
-            oam->attr0 = gOamEntryTemplateTable[obj->shadow - 1].attr0 | (y & 0xFF);
-            oam->attr1 = gOamEntryTemplateTable[obj->shadow - 1].attr1 | (x & 0x1FF);
-            oam->attr2 = (prio << 10) | 0xF000 | gOamEntryTemplateTable[obj->shadow - 1].attr2;
-            oam->attr3 = 0;
-            oam = oam->next;
+            node->attr0 = gOamEntryTemplateTable[obj->shadow - 1].attr0 | (y & 0xFF);
+            node->attr1 = gOamEntryTemplateTable[obj->shadow - 1].attr1 | (x & 0x1FF);
+            node->attr2 = (prio << 10) | 0xF000 | gOamEntryTemplateTable[obj->shadow - 1].attr2;
+            node->attr3 = 0;
+            node = node->next;
         }
     }
-    return oam;
+    return node;
 }
 
 /* Loads the sizes of the object from gTablePartRows (7 bytes of packed fields for each sprite): its box for
@@ -793,16 +753,16 @@ void obj_load_boxes(struct FieldObj *obj)
 
     if (row != NULL)
     {
-        row += obj->sprite->spriteId * 7;
-        obj->boxWidth = ((((row[0] >> 3) << 1) & 0x3F) + 2) * 0x100;
-        obj->boxHeight = ((((row[0] << 3) | (row[1] >> 5)) & 0x3F) + 1) * 0x100;
-        obj->boxDepth = ((((row[1] << 1) | (row[2] >> 7)) & 0x3F) + 1) * 0x100;
-        obj->tileBoxWidth = ((((row[2] >> 2) << 1) & 0x3F) + 2) * 0x100;
-        obj->tileBoxHeight = ((((row[2] << 4) | (row[3] >> 4)) & 0x3F) + 1) * 0x100;
-        obj->tileBoxDepth = ((((row[3] << 2) | (row[4] >> 6)) & 0x3F) + 1) * 0x100;
-        obj->boxOfsY = (row[4] & 0x3F) * 0x100;
-        obj->spriteWidth = (((row[5] >> 3) << 1) & 0x3F) + 2;
-        obj->spriteHeight = (((row[5] << 3) | (row[6] >> 5)) & 0x3F) + 1;
+        row += obj->sprite->spriteId * SIZE_ROW_LENGTH;
+        obj->boxWidth = PIXELS(ROW_BOX_WIDTH(row));
+        obj->boxHeight = PIXELS(ROW_BOX_HEIGHT(row));
+        obj->boxDepth = PIXELS(ROW_BOX_DEPTH(row));
+        obj->tileBoxWidth = PIXELS(ROW_TILE_BOX_WIDTH(row));
+        obj->tileBoxHeight = PIXELS(ROW_TILE_BOX_HEIGHT(row));
+        obj->tileBoxDepth = PIXELS(ROW_TILE_BOX_DEPTH(row));
+        obj->boxOfsY = PIXELS(ROW_BOX_OFS_Y(row));
+        obj->spriteWidth = ROW_SPRITE_WIDTH(row);
+        obj->spriteHeight = ROW_SPRITE_HEIGHT(row);
         if (obj->boxOfsY & 0x20)
             obj->boxOfsY |= 0xC0;
     }
@@ -827,33 +787,29 @@ void obj_load_boxes(struct FieldObj *obj)
     }
 }
 
-/* Sets the size of the object's box for other objects (boxNo 0) or for tiles, in pixels; 0 takes the one
+/* Sets the size of the object's box for other objects or for tiles, in pixels; 0 takes the one
  * from the table. */
-void obj_set_box_size(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 height)
+void obj_set_box_size(struct FieldObj *obj, u32 box, u8 width, u8 depth, u8 height)
 {
-    const u8 *sizeRow = gTablePartRows[obj->sprite->banks.bits.bank];
+    const u8 *row = gTablePartRows[obj->sprite->banks.bits.bank];
 
-    if (sizeRow != NULL)
+    if (row != NULL)
     {
-        sizeRow += obj->sprite->spriteId * 7;
-        if (boxNo == 0)
+        row += obj->sprite->spriteId * SIZE_ROW_LENGTH;
+        if (box == BOX_FOR_OBJS)
         {
-            obj->boxWidth = width ? PIXELS(width) : ((((sizeRow[0] >> 3) << 1) & 0x3F) + 2) * 0x100;
-            obj->boxHeight =
-                height ? PIXELS(height) : ((((sizeRow[0] << 3) | (sizeRow[1] >> 5)) & 0x3F) + 1) * 0x100;
-            obj->boxDepth =
-                depth ? PIXELS(depth) : ((((sizeRow[1] << 1) | (sizeRow[2] >> 7)) & 0x3F) + 1) * 0x100;
+            obj->boxWidth = width ? PIXELS(width) : PIXELS(ROW_BOX_WIDTH(row));
+            obj->boxHeight = height ? PIXELS(height) : PIXELS(ROW_BOX_HEIGHT(row));
+            obj->boxDepth = depth ? PIXELS(depth) : PIXELS(ROW_BOX_DEPTH(row));
         }
         else
         {
-            obj->tileBoxWidth = width ? PIXELS(width) : ((((sizeRow[2] >> 2) << 1) & 0x3F) + 2) * 0x100;
-            obj->tileBoxHeight =
-                height ? PIXELS(height) : ((((sizeRow[2] << 4) | (sizeRow[3] >> 4)) & 0x3F) + 1) * 0x100;
-            obj->tileBoxDepth =
-                depth ? PIXELS(depth) : ((((sizeRow[3] << 2) | (sizeRow[4] >> 6)) & 0x3F) + 1) * 0x100;
+            obj->tileBoxWidth = width ? PIXELS(width) : PIXELS(ROW_TILE_BOX_WIDTH(row));
+            obj->tileBoxHeight = height ? PIXELS(height) : PIXELS(ROW_TILE_BOX_HEIGHT(row));
+            obj->tileBoxDepth = depth ? PIXELS(depth) : PIXELS(ROW_TILE_BOX_DEPTH(row));
         }
     }
-    else if (boxNo == 0)
+    else if (box == BOX_FOR_OBJS)
     {
         obj->boxWidth = width ? PIXELS(width) : PIXELS(16);
         obj->boxHeight = height ? PIXELS(height) : PIXELS(32);
@@ -881,15 +837,8 @@ void obj_ride_platform(struct FieldObj *obj, struct FieldObj **list)
     u16 objDepth;
     u16 platformDepth;
 
-    if (!obj->active)
-        return;
-    if (obj->disabled)
-        return;
-    if (obj->prev.standingOn == -1)
-        return;
-    if (!obj->followsFloor)
-        return;
-    if (obj->jumpFrame > 0)
+    if (!obj->active || obj->disabled || obj->prev.standingOn == -1 || !obj->followsFloor ||
+        obj->jumpFrame > 0)
         return;
     if (obj->posZ + obj->zOffset > obj->prev.posZ + obj->prev.zOffset)
         return;
@@ -937,168 +886,134 @@ void obj_ride_platform(struct FieldObj *obj, struct FieldObj **list)
 /* Stops the object at those of the list: from the side it is put back, from above it stands on the other,
  * from below it bounces off. The loop ends at the first object that is not touched, although others may
  * follow: the callers with long lists only test the first ones. */
-void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 count, u8 flag)
+void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 count, u8 buried)
 {
     s32 objLeft;
     s32 objPosY;
-    s32 objTopZ;
-    s32 remain;
+    s32 objBottom;
+    s32 remaining;
     u32 byBros;
-    if (!obj->active)
-    {
+    if (!obj->active || obj->disabled)
         return;
-    }
-    if (obj->disabled)
-    {
-        return;
-    }
     byBros = obj->stoppedByBros;
 
     if (!(byBros | obj->stoppedByObjs))
         return;
     objLeft = obj->posX - (obj->boxWidth >> 1);
     objPosY = obj->posY;
-    objTopZ = obj->posZ;
+    objBottom = obj->posZ;
     if ((obj->zOffset > 0) || ((obj->zOffset < 0) && (obj->prev.zOffset < 0)))
-    {
-        objTopZ += obj->zOffset;
-    }
+        objBottom += obj->zOffset;
     if (obj->stoppedByObjs)
-    {
-        remain = count;
-    }
+        remaining = count;
     else
-    {
-        remain = 2;
-    }
-    for (; remain != 0; remain--, list++)
+        remaining = 2;
+    for (; remaining != 0; remaining--, list++)
     {
         struct FieldObj *other = *list;
 
-        if (((((obj->index != other->index) && ((flag == 0) || other->stopsBuried)) && other->active) &&
+        if (((((obj->index != other->index) && ((buried == 0) || other->stopsBuried)) && other->active) &&
              ((!other->disabled) || (other->index == obj->prev.standingOn))) &&
             (other->prev.standingOn != obj->index))
         {
-            u8 touch;
-            u16 otherW;
-            u16 otherH;
-            u16 objW;
-            u16 objH;
-            u32 sideOther;
-            u32 kind;
-            u32 kindOther;
-            u8 ctact;
+            u8 stopsOther;
+            u16 otherWidth;
+            u16 otherDepth;
+            u16 objWidth;
+            u16 objDepth;
+            u32 otherSide;
+            u32 contact;
+            u32 otherContact;
+            u8 stopsObj;
             u32 side;
             u32 dir;
             s32 otherLeft;
-            s32 otherTopZ;
-            s32 objY;
+            s32 otherBottom;
+            s32 prevFront;
             s32 otherY;
             s32 objCoord; /* first the Y of the box (posY + boxOfsY), later its height in the last frame */
-            s32 ov;
-            s32 ovZ;
-            s32 tgtX;
-            s32 otherTgtX;
-            s32 otherTgtY;
-            s32 objPart;
-            s32 otherPart;
-            s32 v;
+            s32 overlap;
+            s32 overlapZ; /* later the prevY of the last frame */
+            s32 prevX;
+            s32 otherPrevX;
+            s32 otherPrevY;
+            s32 objOfsY;
+            s32 otherOfsY;
+            s32 stop;
             if (!other->type)
             {
-                ctact = obj->stoppedByBros & other->solidToObjs;
-                touch = other->stoppedByObjs & obj->solidToBros;
+                stopsObj = obj->stoppedByBros & other->solidToObjs;
+                stopsOther = other->stoppedByObjs & obj->solidToBros;
             }
             else
             {
-                ctact = obj->stoppedByObjs & other->solidToObjs;
-                touch = other->stoppedByObjs & obj->solidToObjs;
+                stopsObj = obj->stoppedByObjs & other->solidToObjs;
+                stopsOther = other->stoppedByObjs & obj->solidToObjs;
             }
-            if (!ctact)
-            {
+            if (!stopsObj)
                 continue;
-            }
-            otherW = other->boxWidth;
-            otherLeft = other->posX - (otherW >> 1);
-            objW = obj->boxWidth;
+            /* do the boxes overlap? */
+            otherWidth = other->boxWidth;
+            otherLeft = other->posX - (otherWidth >> 1);
+            objWidth = obj->boxWidth;
             if (otherLeft < objLeft)
-            {
-                ov = (otherLeft + otherW) - objLeft;
-            }
+                overlap = (otherLeft + otherWidth) - objLeft;
             else
-            {
-                ov = (objLeft + objW) - otherLeft;
-            }
-            if (ov <= 0)
-            {
+                overlap = (objLeft + objWidth) - otherLeft;
+            if (overlap <= 0)
                 break;
-            }
-            otherPart = other->boxOfsY;
-            otherH = other->boxDepth;
-            otherY = other->posY + otherPart;
-            objPart = obj->boxOfsY;
-            objH = obj->boxDepth;
-            objCoord = objPosY + objPart;
+            otherOfsY = other->boxOfsY;
+            otherDepth = other->boxDepth;
+            otherY = other->posY + otherOfsY;
+            objOfsY = obj->boxOfsY;
+            objDepth = obj->boxDepth;
+            objCoord = objPosY + objOfsY;
             if (otherY > objCoord)
-            {
-                ov = objCoord - (otherY - otherH);
-            }
+                overlap = objCoord - (otherY - otherDepth);
             else
-            {
-                ov = otherY - (objCoord - objH);
-            }
-            if (ov <= 0)
-            {
+                overlap = otherY - (objCoord - objDepth);
+            if (overlap <= 0)
                 break;
-            }
-            ovZ = objTopZ;
-            otherTopZ = obj_contact_bottom(other);
-            if (otherTopZ <= ovZ)
-            {
-                ovZ = (otherTopZ + other->boxHeight) - ovZ;
-            }
+            overlapZ = objBottom;
+            otherBottom = obj_contact_bottom(other);
+            if (otherBottom <= overlapZ)
+                overlapZ = (otherBottom + other->boxHeight) - overlapZ;
             else
-            {
-                ovZ = (ovZ + obj->boxHeight) - otherTopZ;
-            }
-            if (ovZ < 0)
-            {
+                overlapZ = (overlapZ + obj->boxHeight) - otherBottom;
+            if (overlapZ < 0)
                 break;
-            }
+            /* above or below: as it was in the last frame */
             side = 0;
-            sideOther = 0;
-            kind = 0;
-            kindOther = 0;
+            otherSide = 0;
+            contact = 0;
+            otherContact = 0;
             if (obj->prev.standingOn == other->index)
             {
-                kind = 2;
-                kindOther = 1;
+                contact = OBJ_BELOW;
+                otherContact = OBJ_ABOVE;
             }
             else
             {
                 objCoord = obj->prev.posZ + obj->prev.zOffset;
-                if ((objCoord + obj->boxHeight) <= otherTopZ)
+                if ((objCoord + obj->boxHeight) <= otherBottom)
                 {
-                    kind = 1;
-                    kindOther = 2;
+                    contact = OBJ_ABOVE;
+                    otherContact = OBJ_BELOW;
                 }
-                else if (objCoord >= (otherTopZ + other->boxHeight))
+                else if (objCoord >= (otherBottom + other->boxHeight))
                 {
-                    kind = 2;
-                    kindOther = 1;
+                    contact = OBJ_BELOW;
+                    otherContact = OBJ_ABOVE;
                 }
             }
-            if (kind == 2)
+            if (contact == OBJ_BELOW)
             {
                 if (obj->prev.standingOn != other->index)
-                {
-                    obj->zOffset = (obj->zOffset + ovZ) & 0xFFFFFF00;
-                }
+                    obj->zOffset = (obj->zOffset + overlapZ) & ~0xFF;
                 obj->linkIndex = other->index;
                 obj->standingOn = other->index;
                 if (obj->moveHeld)
-                {
                     obj_end_jump(obj);
-                }
                 else if (obj->jumpFrame >= 0)
                 {
                     obj->jumpFrame = -1;
@@ -1107,164 +1022,142 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                     obj->moveSpeed = obj->savedMoveSpeed;
                 }
             }
-            else if (kind == 1)
+            else if (contact == OBJ_ABOVE)
             {
-                if ((obj->prev.objContact != 1) && (other->prev.standingOn != obj->index))
+                if ((obj->prev.objContact != OBJ_ABOVE) && (other->prev.standingOn != obj->index))
                 {
-                    obj->zOffset -= ovZ;
+                    obj->zOffset -= overlapZ;
                     if ((obj->jumpFrame >= 0) && (obj->speedZ > 0))
-                    {
                         obj->speedZ = -obj->speedZ;
-                    }
                 }
             }
             else
             {
-                s32 y = obj->prev.posY;
-                s32 oy = other->prev.posY;
-                tgtX = obj->prev.posX;
-                otherTgtX = other->prev.posX;
-                ovZ = y;
-                otherTgtY = oy;
-                if ((tgtX == otherTgtX) && (ovZ == otherTgtY))
+                s32 prevY = obj->prev.posY;
+                s32 otherPrevFront = other->prev.posY;
+                prevX = obj->prev.posX;
+                otherPrevX = other->prev.posX;
+                overlapZ = prevY;
+                otherPrevY = otherPrevFront;
+                /* The side: from the direction if both were at the same place. For left and right it is the wrong
+                   one. */
+                if ((prevX == otherPrevX) && (overlapZ == otherPrevY))
                 {
                     dir = (u8)((struct DirHalf *)obj)->dir & 7;
-                    if (dir <= 1)
+                    if (dir <= DIR8_UP_RIGHT)
                     {
-                        side = 1;
-                        sideOther = 4;
+                        side = OBJ_SIDE_UP;
+                        otherSide = OBJ_SIDE_DOWN;
                     }
-                    else if (dir <= 2)
+                    else if (dir <= DIR8_RIGHT)
                     {
-                        side = 8;
-                        sideOther = 2;
+                        side = OBJ_SIDE_LEFT;
+                        otherSide = OBJ_SIDE_RIGHT;
                     }
-                    else if (dir <= 5)
+                    else if (dir <= DIR8_DOWN_LEFT)
                     {
-                        side = 4;
-                        sideOther = 1;
+                        side = OBJ_SIDE_DOWN;
+                        otherSide = OBJ_SIDE_UP;
                     }
-                    else if (dir <= 6)
+                    else if (dir <= DIR8_LEFT)
                     {
-                        side = 2;
-                        sideOther = 8;
+                        side = OBJ_SIDE_RIGHT;
+                        otherSide = OBJ_SIDE_LEFT;
                     }
                     else
                     {
-                        side = 1;
-                        sideOther = 4;
+                        side = OBJ_SIDE_UP;
+                        otherSide = OBJ_SIDE_DOWN;
                     }
                 }
                 else
                 {
-                    objY = y + objPart;
-                    if (((objY - objH) < (oy += otherPart)) && (objY > (oy - otherH)))
+                    prevFront = prevY + objOfsY;
+                    if (((prevFront - objDepth) < (otherPrevFront += otherOfsY)) &&
+                        (prevFront > (otherPrevFront - otherDepth)))
                     {
-                        if (tgtX < otherTgtX)
+                        if (prevX < otherPrevX)
                         {
-                            side = 2;
-                            sideOther = 8;
+                            side = OBJ_SIDE_RIGHT;
+                            otherSide = OBJ_SIDE_LEFT;
                         }
                         else
                         {
-                            side = 8;
-                            sideOther = 2;
+                            side = OBJ_SIDE_LEFT;
+                            otherSide = OBJ_SIDE_RIGHT;
                         }
                     }
-                    else if (ovZ > otherTgtY)
+                    else if (overlapZ > otherPrevY)
                     {
-                        side = 1;
-                        sideOther = 4;
+                        side = OBJ_SIDE_UP;
+                        otherSide = OBJ_SIDE_DOWN;
                     }
                     else
                     {
-                        side = 4;
-                        sideOther = 1;
+                        side = OBJ_SIDE_DOWN;
+                        otherSide = OBJ_SIDE_UP;
                     }
                 }
-                if (side == 8)
+                /* back to the other's edge, but no further than it came from */
+                if (side == OBJ_SIDE_LEFT)
                 {
-                    if (obj->posX < tgtX)
+                    if (obj->posX < prevX)
                     {
-                        v = other->posX + ((otherW + objW) >> 1);
-                        if (v > tgtX)
-                        {
-                            v = tgtX;
-                        }
-                        if (v > obj->posX)
-                        {
-                            obj->posX = v;
-                        }
+                        stop = other->posX + ((otherWidth + objWidth) >> 1);
+                        if (stop > prevX)
+                            stop = prevX;
+                        if (stop > obj->posX)
+                            obj->posX = stop;
                     }
                 }
-                else if (side == 2)
+                else if (side == OBJ_SIDE_RIGHT)
                 {
-                    if (obj->posX > tgtX)
+                    if (obj->posX > prevX)
                     {
-                        v = other->posX - ((otherW + objW) >> 1);
-                        if (v < tgtX)
-                        {
-                            v = tgtX;
-                        }
-                        if (v < obj->posX)
-                        {
-                            obj->posX = v;
-                        }
+                        stop = other->posX - ((otherWidth + objWidth) >> 1);
+                        if (stop < prevX)
+                            stop = prevX;
+                        if (stop < obj->posX)
+                            obj->posX = stop;
                     }
                 }
-                else if (side == 1)
+                else if (side == OBJ_SIDE_UP)
                 {
-                    if (obj->posY < ovZ)
+                    if (obj->posY < overlapZ)
                     {
-                        v = other->posY + ((objH + otherPart) - objPart);
-                        if (v > ovZ)
-                        {
-                            v = ovZ;
-                        }
-                        if (v > obj->posY)
-                        {
-                            obj->posY = v;
-                        }
+                        stop = other->posY + ((objDepth + otherOfsY) - objOfsY);
+                        if (stop > overlapZ)
+                            stop = overlapZ;
+                        if (stop > obj->posY)
+                            obj->posY = stop;
                     }
                 }
-                else if (obj->posY > ovZ)
+                else if (obj->posY > overlapZ)
                 {
-                    v = other->posY + ((otherPart - otherH) - objPart);
-                    if (v < ovZ)
-                    {
-                        v = ovZ;
-                    }
-                    if (v < obj->posY)
-                    {
-                        obj->posY = v;
-                    }
+                    stop = other->posY + ((otherOfsY - otherDepth) - objOfsY);
+                    if (stop < overlapZ)
+                        stop = overlapZ;
+                    if (stop < obj->posY)
+                        obj->posY = stop;
                 }
             }
-            if (ctact)
+            if (stopsObj)
             {
                 obj->objSides |= side;
-                obj->objContact |= kind;
-                if (obj->touchedIndex == (-1))
-                {
+                obj->objContact |= contact;
+                if (obj->touchedIndex == -1)
                     obj->touchedIndex = other->index;
-                }
                 if (!other->type)
-                {
                     obj->touchedBro = 1;
-                }
                 else
-                {
                     obj->touchedObj = 1;
-                }
             }
-            if (touch)
+            if (stopsOther)
             {
-                other->objSides |= sideOther;
-                other->objContact |= kindOther;
-                if (obj->touchedIndex == (-1))
-                {
+                other->objSides |= otherSide;
+                other->objContact |= otherContact;
+                if (obj->touchedIndex == -1)
                     obj->touchedIndex = other->index;
-                }
                 other->touchedObj = 1;
             }
         }
@@ -1277,257 +1170,425 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
     }
 }
 
+/* What obj_stop_at_tiles looks at next: the cells along one edge of the object's box or the one at a corner */
+enum TileStep
+{
+    STEPS_END = -1,
+    STEP_BACK,
+    STEP_FRONT,
+    STEP_LEFT,
+    STEP_RIGHT,
+    STEP_BACK_LEFT,
+    STEP_BACK_RIGHT,
+    STEP_FRONT_LEFT,
+    STEP_FRONT_RIGHT,
+};
+
+/* The steps for each of the eight directions of the move */
 extern const s8 gDirStepLists[][4];
 
-/* Stops the object at the tiles it has run into since the last frame, or lets it slide along slanted
- * corners, and notes the sides in tileSides, which it returns. */
+/* The axes on which a tile has stopped the object */
+#define STOPPED_X (1 << 0)
+#define STOPPED_Y (1 << 1)
+
+/* Adds what a slope (`slopes`: the tile has one) rises up to where the object is, to `height`, that of its lower end.
+ * `margin` is how far above the object it may be without stopping it. An object that floats sees a step of four
+ * pixels. The first one is for cells beside each other (cell i in x), the second one for cells behind each other (cell
+ * i in y; `towards`: the slope that rises to the object), the third for one at a corner. */
+#define ADD_SLOPE_X(slopes, shape, height, margin)                  \
+    if (slopes)                                                     \
+    {                                                               \
+        if (obj->airborne && !obj->climbsInAir)                     \
+            height += PIXELS(4);                                    \
+        else if (tile->layers & obj->layers)                        \
+            margin = ONE_CELL;                                      \
+        else if (CELLS(i) <= obj->posX && CELLS(i + 1) > obj->posX) \
+        {                                                           \
+            if (shape == TILE_RISES_RIGHT)                          \
+                height += IN_CELL(obj->posX);                       \
+            else if (shape == TILE_RISES_LEFT)                      \
+                height += ONE_CELL - IN_CELL(obj->posX);            \
+        }                                                           \
+        else                                                        \
+            margin = obj->tileBoxWidth >> 1;                        \
+    }                                                               \
+    else if (tile->layers & obj->layers)                            \
+    margin = ONE_CELL
+
+#define ADD_SLOPE_Y(slopes, shape, towards, height, margin)                    \
+    if (slopes)                                                                \
+    {                                                                          \
+        if (obj->airborne && !obj->climbsInAir)                                \
+            height += PIXELS(4);                                               \
+        else if (tile->layers & obj->layers)                                   \
+            margin = ONE_CELL;                                                 \
+        else if (CELLS(i) <= obj->posY && CELLS(i + 1) >= (obj->posY & ~0xFF)) \
+        {                                                                      \
+            if (shape == TILE_RISES_BACK)                                      \
+                height += ONE_CELL - IN_CELL(obj->posY);                       \
+            else if (shape == towards)                                         \
+                height += ONE_CELL;                                            \
+        }                                                                      \
+        else                                                                   \
+            margin = obj->tileBoxDepth;                                        \
+    }                                                                          \
+    else if (tile->layers & obj->layers)                                       \
+    margin = ONE_CELL
+
+#define ADD_SLOPE_CORNER(slopes, height, margin) \
+    if (slopes)                                  \
+    {                                            \
+        if (obj->airborne && !obj->climbsInAir)  \
+            height += PIXELS(4);                 \
+        else if (tile->layers & obj->layers)     \
+            margin = ONE_CELL;                   \
+    }                                            \
+    else if (tile->layers & obj->layers)         \
+    margin = ONE_CELL
+
+/* The floor of the tile is higher than the object was and is, or it is a hard one. */
+#define FLOOR_STOPS(margin)                                                                \
+    ((floor - margin > obj->prev.posZ && floor - margin > bottom) ||                       \
+     (!obj->passesHardFloor && floor == obj->prev.posZ && tile->floorSlope == TILE_HARD && \
+      tile->kind == TILE_KIND_HARD))
+
+/* The block above the floor is as high as the object. */
+#define BLOCK_STOPS(margin)                                                                          \
+    ((blockBottom >= 0 && blockBottom < top && blockTop - margin > bottom && blockBottom < oldTop && \
+      blockTop - margin > obj->prev.posZ) ||                                                         \
+     (!obj->passesHardFloor && blockTop == obj->prev.posZ && tile->kind == TILE_KIND_HARD &&         \
+      tile->blockShape == TILE_HARD))
+
+/* Ledges stop everything but the objects that may pass them. */
+#define LEDGE_STOPS(tile) (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
+
+/* An object that floats does not leave the floor it is above. */
+#define FLOATS_OVER_EDGE \
+    (obj->airborne && floor < obj->prev.posZ && !(obj->climbsInAir && tile->layers & obj->layers))
+
+/* The object was or is between two x or y. */
+#define CROSSES_X(x0, x1) ((x0 < oldRight && x1 > left) || (x1 > oldLeft && x0 < right))
+#define CROSSES_Y(y0, y1) ((y0 < oldFront && y1 > back) || (y1 > oldBack && y0 < front))
+
+/* Where the object has to be so that an edge of its box is at x or y */
+#define X_FOR_LEFT(x) ((x) + (obj->tileBoxWidth >> 1))
+#define X_FOR_RIGHT(x) ((x) - (obj->tileBoxWidth >> 1))
+#define Y_FOR_BACK(y) ((y) + (obj->tileBoxDepth - ONE_PIXEL))
+#define Y_FOR_FRONT(y) ((y) - ONE_PIXEL)
+
+#define STOP_AT(axis, side) \
+    stopped |= axis;        \
+    obj->hitTile = tile;    \
+    obj->tileSides |= side
+
+#define STOP_BACK_AT(y)                  \
+    {                                    \
+        stopY = Y_FOR_BACK(y);           \
+        STOP_AT(STOPPED_Y, OBJ_SIDE_UP); \
+    }
+#define STOP_FRONT_AT(y)                   \
+    {                                      \
+        stopY = Y_FOR_FRONT(y);            \
+        STOP_AT(STOPPED_Y, OBJ_SIDE_DOWN); \
+    }
+#define STOP_LEFT_AT(x)                    \
+    {                                      \
+        stopX = X_FOR_LEFT(x);             \
+        STOP_AT(STOPPED_X, OBJ_SIDE_LEFT); \
+    }
+#define STOP_RIGHT_AT(x)                    \
+    {                                       \
+        stopX = X_FOR_RIGHT(x);             \
+        STOP_AT(STOPPED_X, OBJ_SIDE_RIGHT); \
+    }
+
+/* A corner of the object's box is in the solid half of a cell that is cut slantwise: it goes to the slant, half of the
+ * way in x and half in y. SLIDE_BACK_AT_LEFT: the object moves to the back, its left corner is in the block. */
+#define SLIDE(x, y, side)            \
+    stopX = x;                       \
+    stopY = y;                       \
+    stopped = STOPPED_X | STOPPED_Y; \
+    obj->hitTile = tile;             \
+    obj->tileSides |= side
+
+#define SLIDE_BACK_AT_LEFT()                                                                         \
+    if (y1 - back - (left - x0) > 0)                                                                 \
+    {                                                                                                \
+        s32 inX = left - x0;                                                                         \
+        s32 y0 = y1 - ONE_CELL;                                                                      \
+        s32 inY = back - y0;                                                                         \
+                                                                                                     \
+        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + x0 + (obj->tileBoxWidth >> 1),                      \
+              inY + (ONE_CELL - inY - inX) / 2 + y0 + (obj->tileBoxDepth - ONE_PIXEL), OBJ_SIDE_UP); \
+    }
+#define SLIDE_BACK_AT_RIGHT()                                                             \
+    if (y1 - back - (x1 - right) > 0)                                                     \
+    {                                                                                     \
+        s32 y0 = y1 - ONE_CELL;                                                           \
+        s32 inX = right - x0;                                                             \
+        s32 inY = back - y0;                                                              \
+                                                                                          \
+        SLIDE(inY + (inX - inY) / 2 + x0 - (obj->tileBoxWidth >> 1),                      \
+              inX + (inY - inX) / 2 + y0 + (obj->tileBoxDepth - ONE_PIXEL), OBJ_SIDE_UP); \
+    }
+#define SLIDE_FRONT_AT_LEFT()                                                                                \
+    if ((front - y0) - (left - x0) > 0)                                                                      \
+    {                                                                                                        \
+        s32 inY = front - y0;                                                                                \
+        s32 inX = left - x0;                                                                                 \
+                                                                                                             \
+        SLIDE(inY + (inX - inY) / 2 + x0 + (obj->tileBoxWidth >> 1), inX + (inY - inX) / 2 + y0 - ONE_PIXEL, \
+              OBJ_SIDE_DOWN);                                                                                \
+    }
+#define SLIDE_FRONT_AT_RIGHT()                                                   \
+    if ((front - y0) - (x1 - right) > 0)                                         \
+    {                                                                            \
+        s32 inY = front - y0;                                                    \
+        s32 inX = right - x0;                                                    \
+                                                                                 \
+        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + x0 - (obj->tileBoxWidth >> 1),  \
+              inY + (ONE_CELL - inY - inX) / 2 + y0 - ONE_PIXEL, OBJ_SIDE_DOWN); \
+    }
+#define SLIDE_LEFT_AT_BACK()                                                                           \
+    if ((x1 - left) - (back - y0) > 0)                                                                 \
+    {                                                                                                  \
+        s32 inY = back - y0;                                                                           \
+        s32 x0 = x1 - ONE_CELL;                                                                        \
+        s32 inX = left - x0;                                                                           \
+                                                                                                       \
+        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + (obj->tileBoxWidth >> 1) + x0,                        \
+              inY + (ONE_CELL - inY - inX) / 2 + (obj->tileBoxDepth - ONE_PIXEL) + y0, OBJ_SIDE_LEFT); \
+    }
+#define SLIDE_LEFT_AT_FRONT()                                                                                \
+    if ((x1 - left) - (y1 - front) > 0)                                                                      \
+    {                                                                                                        \
+        s32 x0 = x1 - ONE_CELL;                                                                              \
+        s32 inX = left - x0;                                                                                 \
+        s32 inY = front - y0;                                                                                \
+                                                                                                             \
+        SLIDE(inY + (inX - inY) / 2 + x0 + (obj->tileBoxWidth >> 1), inX + (inY - inX) / 2 + y0 - ONE_PIXEL, \
+              OBJ_SIDE_LEFT);                                                                                \
+    }
+#define SLIDE_RIGHT_AT_BACK()                                                                \
+    if ((right - x0) - (back - y0) > 0)                                                      \
+    {                                                                                        \
+        s32 inX = right - x0;                                                                \
+        s32 inY = back - y0;                                                                 \
+                                                                                             \
+        SLIDE(inY + (inX - inY) / 2 + x0 - (obj->tileBoxWidth >> 1),                         \
+              inX + (inY - inX) / 2 + y0 + (obj->tileBoxDepth - ONE_PIXEL), OBJ_SIDE_RIGHT); \
+    }
+#define SLIDE_RIGHT_AT_FRONT()                                                    \
+    if ((right - x0) - (y1 - front) > 0)                                          \
+    {                                                                             \
+        s32 inX = right - x0;                                                     \
+        s32 inY = front - y0;                                                     \
+                                                                                  \
+        SLIDE(inX + (ONE_CELL - inX - inY) / 2 + x0 - (obj->tileBoxWidth >> 1),   \
+              inY + (ONE_CELL - inY - inX) / 2 + y0 - ONE_PIXEL, OBJ_SIDE_RIGHT); \
+    }
+
+/* The cell (col, row) at a corner of the box; only its y stops the object. */
+#define STOP_AT_CORNER_CELL(touches, stop)                                                    \
+    tile = obj_tile_heights(obj, col, row, &floor, &blockBottom, &blockTop);                  \
+    margin = 0;                                                                               \
+    ADD_SLOPE_CORNER(tile->floorSlope > 3u, floor, margin);                                   \
+    if (floor - margin > obj->prev.posZ && floor - margin > bottom && touches)                \
+    {                                                                                         \
+        stop;                                                                                 \
+    }                                                                                         \
+    else if (obj->usesUpperFloor)                                                             \
+    {                                                                                         \
+        margin = 0;                                                                           \
+        ADD_SLOPE_CORNER(BLOCK_SLOPES(tile), blockTop, margin);                               \
+        if (blockBottom >= 0 && blockBottom < oldTop && blockTop - margin > obj->prev.posZ && \
+            blockBottom < top && blockTop - margin > bottom && touches)                       \
+        {                                                                                     \
+            stop;                                                                             \
+        }                                                                                     \
+    }
+
+/* The angle of the object's last step, -1 without one */
+static inline s32 move_angle(struct FieldObj *obj)
+{
+    if (obj->posY == obj->prev.posY && obj->posX == obj->prev.posX)
+        return -1;
+    return arc_tan2(obj->prev.posY - obj->posY, obj->posX - obj->prev.posX);
+}
+
+/* One of the eight directions for an angle: the odd ones for everything that is not along an axis */
+static inline s32 to_dir8(s32 angle)
+{
+    s32 dir = angle >> 13;
+
+    if (angle & 0x3FFF)
+        dir |= 1;
+    return dir;
+}
+
+/* Stops the object at the tiles it has run into since the last frame, or lets it slide along slanted corners, and
+ * notes the sides in tileSides, which it returns. The first pass takes the cells the box was in (parts of a cell can be
+ * solid), the second one those beyond. old*: the edges of the box in the last frame. */
 u32 obj_stop_at_tiles(struct FieldObj *obj)
 {
-    s32 hBase;
-    s32 hLow;
-    s32 hHigh;
+    s32 floor;
+    s32 blockBottom;
+    s32 blockTop;
     s32 dir;
-    s32 tgtLeft;
-    s32 tgtRight;
-    s32 tgtFront;
-    s32 tgtBack;
-    s32 tgtTop;
-    s32 curLeft;
-    s32 curRight;
-    s32 curFront;
-    s32 curBack;
-    s32 curBase;
-    s32 curTop;
-    u32 h;
+    s32 oldLeft;
+    s32 oldRight;
+    s32 oldBack;
+    s32 oldFront;
+    s32 oldTop;
+    s32 left;
+    s32 right;
+    s32 back;
+    s32 front;
+    s32 bottom;
+    s32 top;
+    u32 height;
     s32 z;
-    s32 idx;
-    u32 climb;
+
+    u32 floats;
     s32 i;
 
     if (obj->active && !obj->disabled && obj->stoppedByTiles)
     {
-        s32 x = obj->posX;
-        s32 tx = obj->prev.posX;
-        s32 y = obj->posY;
-        s32 ty = obj->prev.posY;
-
-        if (x != tx || y != ty)
+        if (obj->posX != obj->prev.posX || obj->posY != obj->prev.posY)
         {
-            if (y == ty && x == tx)
-                dir = -1;
-            else
-                dir = arc_tan2(ty - y, x - tx);
+            dir = move_angle(obj);
             if (dir != -1)
             {
                 s32 pass;
-                const s8 *list;
-                s32 newX;
-                s32 newY;
-                u32 flags;
+                const s8 *steps;
+                s32 stopX;
+                s32 stopY;
+                u32 stopped;
                 s32 step;
-                u32 w = obj->tileBoxWidth;
-                u32 halfW = w >> 1;
+                u32 boxWidth = obj->tileBoxWidth;
+                u32 halfWidth = boxWidth >> 1;
 
-                tgtLeft = obj->prev.posX - halfW;
-                tgtRight = tgtLeft + w;
-                tgtFront = obj->prev.posY - (obj->tileBoxDepth - ONE_PIXEL);
-                tgtBack = obj->prev.posY + 0x100;
+                oldLeft = obj->prev.posX - halfWidth;
+                oldRight = oldLeft + boxWidth;
+                oldBack = obj->prev.posY - (obj->tileBoxDepth - ONE_PIXEL);
+                oldFront = obj->prev.posY + ONE_PIXEL;
                 z = obj->prev.posZ;
-                climb = obj->airborne << 5;
-                h = obj->tileBoxHeight;
-                tgtTop = z + obj->prev.zOffset + h;
-                curLeft = obj->posX - halfW;
-                curRight = curLeft + w;
-                curFront = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
-                curBack = curFront + obj->tileBoxDepth;
-                curBase = obj->posZ;
-                if (!climb)
-                    curBase += obj->zOffset;
-                curTop = curBase + h;
+                floats = obj->airborne << 5; /* only 0 or not */
+                height = obj->tileBoxHeight;
+                oldTop = z + obj->prev.zOffset + height;
+                left = obj->posX - halfWidth;
+                right = left + boxWidth;
+                back = obj->posY - (obj->tileBoxDepth - ONE_PIXEL);
+                front = back + obj->tileBoxDepth;
+                bottom = obj->posZ;
+                if (!floats)
+                    bottom += obj->zOffset;
+                top = bottom + height;
                 obj->hitTile = NULL;
-                idx = dir >> 13;
-                if (dir & 0x3FFF)
-                    idx |= 1;
-                dir = idx;
+                dir = to_dir8(dir);
 
                 for (pass = 0; pass < 2; pass++)
                 {
-                    list = gDirStepLists[dir];
+                    steps = gDirStepLists[dir];
                     for (;;)
                     {
-                        newX = obj->posX;
-                        newY = obj->posY;
-                        flags = 0;
-                        step = *list++;
-                        if (step > 3 && (pass == 0 || HIT_TILE(obj)))
+                        stopX = obj->posX;
+                        stopY = obj->posY;
+                        stopped = 0;
+                        step = *steps++;
+                        if (step > STEP_RIGHT && (pass == 0 || HIT_TILE(obj)))
                             break;
                         switch (step)
                         {
-                        case 0:
+                        case STEP_BACK:
                         {
                             s32 row;
                             s32 end;
                             struct MapTile *tile;
-                            s32 sub;
+                            s32 margin;
                             s32 x0;
                             s32 x1;
                             s32 y1;
                             s32 ok;
 
-                            i = TO_CELL(tgtLeft);
-                            row = TO_CELL(tgtFront) - pass;
-                            end = TO_CELL(tgtRight - 1);
+                            i = TO_CELL(oldLeft);
+                            row = TO_CELL(oldBack) - pass;
+                            end = TO_CELL(oldRight - 1);
                             for (; i <= end; i++)
                             {
-                                tile = obj_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, i, row, &floor, &blockBottom, &blockTop);
                                 if (pass != 0)
                                 {
-                                    sub = 0;
-                                    if (tile->floorSlope > 3u)
-                                    {
-                                        if (obj->airborne && !obj->climbsInAir)
-                                            hBase += 0x400;
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
-                                        else if (CELLS(i) <= obj->posX && CELLS(i + 1) > obj->posX)
-                                        {
-                                            if (tile->floorSlope == 4)
-                                                hBase += IN_CELL(obj->posX);
-                                            else if (tile->floorSlope == 5)
-                                                hBase += ONE_CELL - IN_CELL(obj->posX);
-                                        }
-                                        else
-                                            sub = obj->tileBoxWidth >> 1;
-                                    }
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                    if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                        (!obj->passesHardFloor && hBase == obj->prev.posZ &&
-                                         tile->floorSlope == 1 && tile->kind == 1))
+                                    margin = 0;
+                                    ADD_SLOPE_X(tile->floorSlope > 3u, tile->floorSlope, floor, margin);
+                                    if (FLOOR_STOPS(margin))
                                     {
                                         s32 edge = CELLS(row + 1);
 
-                                        if (edge > curFront)
+                                        if (edge > back)
                                         {
-                                            newY = edge + (obj->tileBoxDepth - ONE_PIXEL);
-                                            flags |= 2;
-                                            obj->hitTile = tile;
-                                            obj->tileSides |= OBJ_SIDE_UP;
+                                            STOP_BACK_AT(edge);
                                             break;
                                         }
                                     }
                                 }
                                 if (obj->usesUpperFloor)
                                 {
-                                    sub = 0;
+                                    margin = 0;
                                     if (pass != 0)
                                     {
-                                        if ((u32)tile->blockShape - 4 <= 2)
-                                        {
-                                            if (obj->airborne && !obj->climbsInAir)
-                                                hHigh += 0x400;
-                                            else if (tile->layers & obj->layers)
-                                                sub = 0x1000;
-                                            else if (CELLS(i) <= obj->posX && CELLS(i + 1) > obj->posX)
-                                            {
-                                                if (tile->blockShape == 4)
-                                                    hHigh += IN_CELL(obj->posX);
-                                                else if (tile->blockShape == 5)
-                                                    hHigh += ONE_CELL - IN_CELL(obj->posX);
-                                            }
-                                            else
-                                                sub = obj->tileBoxWidth >> 1;
-                                        }
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
+                                        ADD_SLOPE_X(BLOCK_SLOPES(tile), tile->blockShape, blockTop, margin);
                                     }
-                                    if ((pass != 0 || tile->blockShape > 7) &&
-                                        ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase &&
-                                          hLow < tgtTop && hHigh - sub > obj->prev.posZ) ||
-                                         (!obj->passesHardFloor && hHigh == obj->prev.posZ &&
-                                          tile->kind == 1 && tile->blockShape == 1)))
+                                    if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
+                                        BLOCK_STOPS(margin))
                                     {
                                         x0 = CELLS(i);
                                         x1 = CELLS(i + 1);
                                         y1 = CELLS(row + 1);
-                                        if (tile->blockShape == 14 && i == TO_CELL(tgtLeft))
+                                        if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(oldLeft))
                                         {
-                                            if (y1 - curFront - (curLeft - x0) > 0)
-                                            {
-                                                s32 a = curLeft - x0;
-                                                s32 y0 = y1 - 0x1000;
-                                                s32 b = curFront - y0;
-
-                                                newX =
-                                                    a + (0x1000 - a - b) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                                newY = b + (0x1000 - b - a) / 2 + y0 +
-                                                       (obj->tileBoxDepth - ONE_PIXEL);
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_UP;
-                                            }
+                                            SLIDE_BACK_AT_LEFT();
                                         }
-                                        else if (tile->blockShape == 12 && i == end)
+                                        else if (tile->blockShape == BLOCK_BACK_RIGHT && i == end)
                                         {
-                                            if (y1 - curFront - (x1 - curRight) > 0)
-                                            {
-                                                s32 y0 = y1 - 0x1000;
-                                                s32 a = curRight - x0;
-                                                s32 b = curFront - y0;
-
-                                                newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                                newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - ONE_PIXEL);
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_UP;
-                                            }
+                                            SLIDE_BACK_AT_RIGHT();
                                         }
-                                        else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
+                                        else if (LEDGE_STOPS(tile))
                                         {
                                             ok = pass;
                                             switch ((u32)tile->blockShape)
                                             {
-                                            case 8:
-                                                y1 -= 0x800;
+                                            case BLOCK_BACK_HALF:
+                                                y1 -= ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
-                                            case 9:
+                                            case BLOCK_FRONT_HALF:
                                                 break;
-                                            case 10:
-                                                x0 += 0x800;
+                                            case BLOCK_RIGHT_HALF:
+                                                x0 += ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
-                                            case 11:
-                                                x1 -= 0x800;
+                                            case BLOCK_LEFT_HALF:
+                                                x1 -= ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
                                             }
-                                            if (ok &&
-                                                ((x0 < tgtRight && x1 > curLeft) ||
-                                                 (x1 > tgtLeft && x0 < curRight)) &&
-                                                y1 <= tgtFront && y1 > curFront)
+                                            if (ok && CROSSES_X(x0, x1) && y1 <= oldBack && y1 > back)
                                             {
-                                                newY = y1 + (obj->tileBoxDepth - ONE_PIXEL);
-                                                flags |= 2;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_UP;
+                                                STOP_BACK_AT(y1);
                                             }
                                         }
                                     }
                                 }
-                                if (obj->airborne && hBase < obj->prev.posZ &&
-                                    !(obj->climbsInAir && tile->layers & obj->layers))
+                                if (FLOATS_OVER_EDGE)
                                 {
-                                    if (hLow == -1 || hHigh != obj->prev.posZ)
+                                    if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
                                     {
                                         s32 edge = CELLS(row + 1);
 
-                                        if (edge > curFront)
+                                        if (edge > back)
                                         {
-                                            newY = edge + (obj->tileBoxDepth - ONE_PIXEL);
-                                            flags |= 2;
-                                            obj->hitTile = tile;
-                                            obj->tileSides |= OBJ_SIDE_UP;
+                                            STOP_BACK_AT(edge);
                                             break;
                                         }
                                     }
@@ -1536,62 +1597,33 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         x0 = CELLS(i);
                                         x1 = CELLS(i + 1);
                                         y1 = CELLS(row + 1);
-                                        if (tile->blockShape == 13 && i == TO_CELL(tgtLeft))
+                                        if (tile->blockShape == BLOCK_FRONT_RIGHT && i == TO_CELL(oldLeft))
                                         {
-                                            if (y1 - curFront - (curLeft - x0) > 0)
-                                            {
-                                                s32 a = curLeft - x0;
-                                                s32 y0 = y1 - 0x1000;
-                                                s32 b = curFront - y0;
-
-                                                newX =
-                                                    a + (0x1000 - a - b) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                                newY = b + (0x1000 - b - a) / 2 + y0 +
-                                                       (obj->tileBoxDepth - ONE_PIXEL);
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_UP;
-                                            }
+                                            SLIDE_BACK_AT_LEFT();
                                         }
-                                        else if (tile->blockShape == 15 && i == end)
+                                        else if (tile->blockShape == BLOCK_FRONT_LEFT && i == end)
                                         {
-                                            if (y1 - curFront - (x1 - curRight) > 0)
-                                            {
-                                                s32 y0 = y1 - 0x1000;
-                                                s32 a = curRight - x0;
-                                                s32 b = curFront - y0;
-
-                                                newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                                newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - ONE_PIXEL);
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_UP;
-                                            }
+                                            SLIDE_BACK_AT_RIGHT();
                                         }
                                         else
                                         {
                                             switch ((u32)tile->blockShape)
                                             {
-                                            case 9:
-                                                y1 -= 0x800;
+                                            case BLOCK_FRONT_HALF:
+                                                y1 -= ONE_CELL / 2;
                                                 break;
-                                            case 10:
-                                                x1 -= 0x800;
+                                            case BLOCK_RIGHT_HALF:
+                                                x1 -= ONE_CELL / 2;
                                                 break;
-                                            case 11:
-                                                x0 += 0x800;
+                                            case BLOCK_LEFT_HALF:
+                                                x0 += ONE_CELL / 2;
                                                 break;
                                             default:
                                                 continue;
                                             }
-                                            if (((x0 < tgtRight && x1 > curLeft) ||
-                                                 (x1 > tgtLeft && x0 < curRight)) &&
-                                                y1 <= tgtFront && y1 > curFront)
+                                            if (CROSSES_X(x0, x1) && y1 <= oldBack && y1 > back)
                                             {
-                                                newY = y1 + (obj->tileBoxDepth - ONE_PIXEL);
-                                                flags |= 2;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_UP;
+                                                STOP_BACK_AT(y1);
                                             }
                                         }
                                     }
@@ -1599,170 +1631,93 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
-                        case 1:
+                        case STEP_FRONT:
                         {
                             s32 row;
                             s32 end;
                             struct MapTile *tile;
-                            s32 sub;
+                            s32 margin;
                             s32 x0;
                             s32 x1;
                             s32 y0;
                             s32 ok;
 
-                            i = TO_CELL(tgtLeft);
-                            row = TO_CELL(tgtBack - 1) + pass;
-                            end = TO_CELL(tgtRight - 1);
+                            i = TO_CELL(oldLeft);
+                            row = TO_CELL(oldFront - 1) + pass;
+                            end = TO_CELL(oldRight - 1);
                             for (; i <= end; i++)
                             {
-                                tile = obj_tile_heights(obj, i, row, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, i, row, &floor, &blockBottom, &blockTop);
                                 if (pass != 0)
                                 {
-                                    sub = 0;
-                                    if (tile->floorSlope > 3u)
+                                    margin = 0;
+                                    ADD_SLOPE_X(tile->floorSlope > 3u, tile->floorSlope, floor, margin);
+                                    if (FLOOR_STOPS(margin))
                                     {
-                                        if (obj->airborne && !obj->climbsInAir)
-                                            hBase += 0x400;
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
-                                        else if (CELLS(i) <= obj->posX && CELLS(i + 1) > obj->posX)
+                                        s32 edge = CELLS(row);
+                                        if (edge < front)
                                         {
-                                            if (tile->floorSlope == 4)
-                                                hBase += IN_CELL(obj->posX);
-                                            else if (tile->floorSlope == 5)
-                                                hBase += ONE_CELL - IN_CELL(obj->posX);
-                                        }
-                                        else
-                                            sub = obj->tileBoxWidth >> 1;
-                                    }
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                    if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                        (!obj->passesHardFloor && hBase == obj->prev.posZ &&
-                                         tile->floorSlope == 1 && tile->kind == 1))
-                                    {
-                                        s32 edge;
-
-                                        edge = CELLS(row);
-                                        if (edge < curBack)
-                                        {
-                                            newY = edge - 0x100;
-                                            flags |= 2;
-                                            obj->hitTile = tile;
-                                            obj->tileSides |= OBJ_SIDE_DOWN;
+                                            STOP_FRONT_AT(edge);
                                             break;
                                         }
                                     }
                                 }
                                 if (obj->usesUpperFloor)
                                 {
-                                    sub = 0;
+                                    margin = 0;
                                     if (pass != 0)
                                     {
-                                        if ((u32)tile->blockShape - 4 <= 2)
-                                        {
-                                            if (obj->airborne && !obj->climbsInAir)
-                                                hHigh += 0x400;
-                                            else if (tile->layers & obj->layers)
-                                                sub = 0x1000;
-                                            else if (CELLS(i) <= obj->posX && CELLS(i + 1) > obj->posX)
-                                            {
-                                                if (tile->blockShape == 4)
-                                                    hHigh += IN_CELL(obj->posX);
-                                                else if (tile->blockShape == 5)
-                                                    hHigh += ONE_CELL - IN_CELL(obj->posX);
-                                            }
-                                            else
-                                                sub = obj->tileBoxWidth >> 1;
-                                        }
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
+                                        ADD_SLOPE_X(BLOCK_SLOPES(tile), tile->blockShape, blockTop, margin);
                                     }
-                                    if ((pass != 0 || tile->blockShape > 7) &&
-                                        ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase &&
-                                          hLow < tgtTop && hHigh - sub > obj->prev.posZ) ||
-                                         (!obj->passesHardFloor && hHigh == obj->prev.posZ &&
-                                          tile->kind == 1 && tile->blockShape == 1)))
+                                    if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
+                                        BLOCK_STOPS(margin))
                                     {
                                         x0 = CELLS(i);
                                         x1 = CELLS(i + 1);
                                         y0 = CELLS(row);
-                                        if (tile->blockShape == 15 && i == TO_CELL(tgtLeft))
+                                        if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(oldLeft))
                                         {
-                                            if ((curBack - y0) - (curLeft - x0) > 0)
-                                            {
-                                                s32 a = curBack - y0;
-                                                s32 b = curLeft - x0;
-
-                                                newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                                newY = b + (a - b) / 2 + y0 - 0x100;
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_DOWN;
-                                            }
+                                            SLIDE_FRONT_AT_LEFT();
                                         }
-                                        else if (tile->blockShape == 13 && i == end)
+                                        else if (tile->blockShape == BLOCK_FRONT_RIGHT && i == end)
                                         {
-                                            if ((curBack - y0) - (x1 - curRight) > 0)
-                                            {
-                                                s32 a = curBack - y0;
-                                                s32 b = curRight - x0;
-
-                                                newX =
-                                                    b + (0x1000 - b - a) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                                newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_DOWN;
-                                            }
+                                            SLIDE_FRONT_AT_RIGHT();
                                         }
-                                        else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
+                                        else if (LEDGE_STOPS(tile))
                                         {
                                             ok = pass;
                                             switch ((u32)tile->blockShape)
                                             {
-                                            case 8:
+                                            case BLOCK_BACK_HALF:
                                                 break;
-                                            case 9:
-                                                y0 += 0x800;
+                                            case BLOCK_FRONT_HALF:
+                                                y0 += ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
-                                            case 10:
-                                                x0 += 0x800;
+                                            case BLOCK_RIGHT_HALF:
+                                                x0 += ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
-                                            case 11:
-                                                x1 -= 0x800;
+                                            case BLOCK_LEFT_HALF:
+                                                x1 -= ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
                                             }
-                                            if (ok &&
-                                                ((x0 < tgtRight && x1 > curLeft) ||
-                                                 (x1 > tgtLeft && x0 < curRight)) &&
-                                                y0 >= tgtBack && y0 < curBack)
+                                            if (ok && CROSSES_X(x0, x1) && y0 >= oldFront && y0 < front)
                                             {
-                                                newY = y0 - 0x100;
-                                                flags |= 2;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_DOWN;
+                                                STOP_FRONT_AT(y0);
                                             }
                                         }
                                     }
                                 }
-                                if (obj->airborne && hBase < obj->prev.posZ &&
-                                    !(obj->climbsInAir && tile->layers & obj->layers))
+                                if (FLOATS_OVER_EDGE)
                                 {
-                                    if (hLow == -1 || hHigh != obj->prev.posZ)
+                                    if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
                                     {
-                                        s32 edge;
-
-                                        edge = CELLS(row);
-                                        if (edge < curBack)
+                                        s32 edge = CELLS(row);
+                                        if (edge < front)
                                         {
-                                            newY = edge - 0x100;
-                                            flags |= 2;
-                                            obj->hitTile = tile;
-                                            obj->tileSides |= OBJ_SIDE_DOWN;
+                                            STOP_FRONT_AT(edge);
                                             break;
                                         }
                                     }
@@ -1771,59 +1726,33 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         x0 = CELLS(i);
                                         x1 = CELLS(i + 1);
                                         y0 = CELLS(row);
-                                        if (tile->blockShape == 12 && i == TO_CELL(tgtLeft))
+                                        if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(oldLeft))
                                         {
-                                            if ((curBack - y0) - (curLeft - x0) > 0)
-                                            {
-                                                s32 a = curBack - y0;
-                                                s32 b = curLeft - x0;
-
-                                                newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                                newY = b + (a - b) / 2 + y0 - 0x100;
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_DOWN;
-                                            }
+                                            SLIDE_FRONT_AT_LEFT();
                                         }
-                                        else if (tile->blockShape == 14 && i == end)
+                                        else if (tile->blockShape == BLOCK_BACK_LEFT && i == end)
                                         {
-                                            if ((curBack - y0) - (x1 - curRight) > 0)
-                                            {
-                                                s32 a = curBack - y0;
-                                                s32 b = curRight - x0;
-
-                                                newX =
-                                                    b + (0x1000 - b - a) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                                newY = a + (0x1000 - a - b) / 2 + y0 - 0x100;
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_DOWN;
-                                            }
+                                            SLIDE_FRONT_AT_RIGHT();
                                         }
                                         else
                                         {
                                             switch ((u32)tile->blockShape)
                                             {
-                                            case 8:
-                                                y0 += 0x800;
+                                            case BLOCK_BACK_HALF:
+                                                y0 += ONE_CELL / 2;
                                                 break;
-                                            case 10:
-                                                x1 -= 0x800;
+                                            case BLOCK_RIGHT_HALF:
+                                                x1 -= ONE_CELL / 2;
                                                 break;
-                                            case 11:
-                                                x0 += 0x800;
+                                            case BLOCK_LEFT_HALF:
+                                                x0 += ONE_CELL / 2;
                                                 break;
                                             default:
                                                 continue;
                                             }
-                                            if (((x0 < tgtRight && x1 > curLeft) ||
-                                                 (x1 > tgtLeft && x0 < curRight)) &&
-                                                y0 >= tgtBack && y0 < curBack)
+                                            if (CROSSES_X(x0, x1) && y0 >= oldFront && y0 < front)
                                             {
-                                                newY = y0 - 0x100;
-                                                flags |= 2;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_DOWN;
+                                                STOP_FRONT_AT(y0);
                                             }
                                         }
                                     }
@@ -1831,173 +1760,94 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
-                        case 2:
+                        case STEP_LEFT:
                         {
-                            s32 col = TO_CELL(tgtLeft) - pass;
+                            s32 col = TO_CELL(oldLeft) - pass;
                             s32 end;
                             struct MapTile *tile;
-                            s32 sub;
+                            s32 margin;
                             s32 x1;
                             s32 y0;
                             s32 y1;
                             s32 ok;
 
-                            i = TO_CELL(tgtFront);
-                            end = TO_CELL(tgtBack - 1);
+                            i = TO_CELL(oldBack);
+                            end = TO_CELL(oldFront - 1);
                             for (; i <= end; i++)
                             {
-                                tile = obj_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, col, i, &floor, &blockBottom, &blockTop);
                                 if (pass != 0)
                                 {
-                                    sub = 0;
-                                    if (tile->floorSlope > 3u)
+                                    margin = 0;
+                                    ADD_SLOPE_Y(tile->floorSlope > 3u, tile->floorSlope, TILE_RISES_RIGHT,
+                                                floor, margin);
+                                    if (FLOOR_STOPS(margin))
                                     {
-                                        if (obj->airborne && !obj->climbsInAir)
-                                            hBase += 0x400;
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
-                                        else if (CELLS(i) <= obj->posY && CELLS(i + 1) >= (obj->posY & ~0xFF))
+                                        s32 edge = CELLS(col + 1);
+                                        if (edge > left)
                                         {
-                                            if (tile->floorSlope == 6)
-                                                hBase += ONE_CELL - IN_CELL(obj->posY);
-                                            else if (tile->floorSlope == 4)
-                                                hBase += 0x1000;
-                                        }
-                                        else
-                                            sub = obj->tileBoxDepth;
-                                    }
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                    if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                        (!obj->passesHardFloor && hBase == obj->prev.posZ &&
-                                         tile->floorSlope == 1 && tile->kind == 1))
-                                    {
-                                        s32 edge;
-
-                                        edge = CELLS(col + 1);
-                                        if (edge > curLeft)
-                                        {
-                                            newX = edge + (obj->tileBoxWidth >> 1);
-                                            flags |= 1;
-                                            obj->hitTile = tile;
-                                            obj->tileSides |= OBJ_SIDE_LEFT;
+                                            STOP_LEFT_AT(edge);
                                             break;
                                         }
                                     }
                                 }
                                 if (obj->usesUpperFloor)
                                 {
-                                    sub = 0;
+                                    margin = 0;
                                     if (pass != 0)
                                     {
-                                        if ((u32)tile->blockShape - 4 <= 2)
-                                        {
-                                            if (obj->airborne && !obj->climbsInAir)
-                                                hHigh += 0x400;
-                                            else if (tile->layers & obj->layers)
-                                                sub = 0x1000;
-                                            else if (CELLS(i) <= obj->posY &&
-                                                     CELLS(i + 1) >= (obj->posY & ~0xFF))
-                                            {
-                                                if (tile->blockShape == 6)
-                                                    hHigh += ONE_CELL - IN_CELL(obj->posY);
-                                                else if (tile->blockShape == 4)
-                                                    hHigh += 0x1000;
-                                            }
-                                            else
-                                                sub = obj->tileBoxDepth;
-                                        }
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
+                                        ADD_SLOPE_Y(BLOCK_SLOPES(tile), tile->blockShape, TILE_RISES_RIGHT,
+                                                    blockTop, margin);
                                     }
-                                    if ((pass != 0 || tile->blockShape > 7) &&
-                                        ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase &&
-                                          hLow < tgtTop && hHigh - sub > obj->prev.posZ) ||
-                                         (!obj->passesHardFloor && hHigh == obj->prev.posZ &&
-                                          tile->kind == 1 && tile->blockShape == 1)))
+                                    if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
+                                        BLOCK_STOPS(margin))
                                     {
                                         y0 = CELLS(i);
                                         y1 = CELLS(i + 1);
                                         x1 = CELLS(col + 1);
-                                        if (tile->blockShape == 14 && i == TO_CELL(tgtFront))
+                                        if (tile->blockShape == BLOCK_BACK_LEFT && i == TO_CELL(oldBack))
                                         {
-                                            if ((x1 - curLeft) - (curFront - y0) > 0)
-                                            {
-                                                s32 a = curFront - y0;
-                                                s32 x0 = x1 - 0x1000;
-                                                s32 b = curLeft - x0;
-
-                                                newX =
-                                                    b + (0x1000 - b - a) / 2 + (obj->tileBoxWidth >> 1) + x0;
-                                                newY = a + (0x1000 - a - b) / 2 +
-                                                       (obj->tileBoxDepth - ONE_PIXEL) + y0;
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_LEFT;
-                                            }
+                                            SLIDE_LEFT_AT_BACK();
                                         }
-                                        else if (tile->blockShape == 15 && i == end)
+                                        else if (tile->blockShape == BLOCK_FRONT_LEFT && i == end)
                                         {
-                                            if ((x1 - curLeft) - (y1 - curBack) > 0)
-                                            {
-                                                s32 x0 = x1 - 0x1000;
-                                                s32 b = curLeft - x0;
-                                                s32 a = curBack - y0;
-
-                                                newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                                newY = b + (a - b) / 2 + y0 - 0x100;
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_LEFT;
-                                            }
+                                            SLIDE_LEFT_AT_FRONT();
                                         }
-                                        else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
+                                        else if (LEDGE_STOPS(tile))
                                         {
                                             ok = pass;
                                             switch ((u32)tile->blockShape)
                                             {
-                                            case 8:
-                                                y1 -= 0x800;
+                                            case BLOCK_BACK_HALF:
+                                                y1 -= ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
-                                            case 9:
-                                                y0 += 0x800;
+                                            case BLOCK_FRONT_HALF:
+                                                y0 += ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
-                                            case 10:
+                                            case BLOCK_RIGHT_HALF:
                                                 break;
-                                            case 11:
-                                                x1 -= 0x800;
+                                            case BLOCK_LEFT_HALF:
+                                                x1 -= ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
                                             }
-                                            if (ok &&
-                                                ((y0 < tgtBack && y1 > curFront) ||
-                                                 (y1 > tgtFront && y0 < curBack)) &&
-                                                x1 <= tgtLeft && x1 > curLeft)
+                                            if (ok && CROSSES_Y(y0, y1) && x1 <= oldLeft && x1 > left)
                                             {
-                                                newX = x1 + (obj->tileBoxWidth >> 1);
-                                                flags |= 1;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_LEFT;
+                                                STOP_LEFT_AT(x1);
                                             }
                                         }
                                     }
                                 }
-                                if (obj->airborne && hBase < obj->prev.posZ &&
-                                    !(obj->climbsInAir && tile->layers & obj->layers))
+                                if (FLOATS_OVER_EDGE)
                                 {
-                                    if (hLow == -1 || hHigh != obj->prev.posZ)
+                                    if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
                                     {
-                                        s32 edge;
-
-                                        edge = CELLS(col + 1);
-                                        if (edge > curLeft)
+                                        s32 edge = CELLS(col + 1);
+                                        if (edge > left)
                                         {
-                                            newX = edge + (obj->tileBoxWidth >> 1);
-                                            flags |= 1;
-                                            obj->hitTile = tile;
-                                            obj->tileSides |= OBJ_SIDE_LEFT;
+                                            STOP_LEFT_AT(edge);
                                             break;
                                         }
                                     }
@@ -2006,62 +1856,33 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         y0 = CELLS(i);
                                         y1 = CELLS(i + 1);
                                         x1 = CELLS(col + 1);
-                                        if (tile->blockShape == 13 && i == TO_CELL(tgtFront))
+                                        if (tile->blockShape == BLOCK_FRONT_RIGHT && i == TO_CELL(oldBack))
                                         {
-                                            if ((x1 - curLeft) - (curFront - y0) > 0)
-                                            {
-                                                s32 a = curFront - y0;
-                                                s32 x0 = x1 - 0x1000;
-                                                s32 b = curLeft - x0;
-
-                                                newX =
-                                                    b + (0x1000 - b - a) / 2 + (obj->tileBoxWidth >> 1) + x0;
-                                                newY = a + (0x1000 - a - b) / 2 +
-                                                       (obj->tileBoxDepth - ONE_PIXEL) + y0;
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_LEFT;
-                                            }
+                                            SLIDE_LEFT_AT_BACK();
                                         }
-                                        else if (tile->blockShape == 12 && i == end)
+                                        else if (tile->blockShape == BLOCK_BACK_RIGHT && i == end)
                                         {
-                                            if ((x1 - curLeft) - (y1 - curBack) > 0)
-                                            {
-                                                s32 x0 = x1 - 0x1000;
-                                                s32 b = curLeft - x0;
-                                                s32 a = curBack - y0;
-
-                                                newX = a + (b - a) / 2 + x0 + (obj->tileBoxWidth >> 1);
-                                                newY = b + (a - b) / 2 + y0 - 0x100;
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_LEFT;
-                                            }
+                                            SLIDE_LEFT_AT_FRONT();
                                         }
                                         else
                                         {
                                             switch ((u32)tile->blockShape)
                                             {
-                                            case 8:
-                                                y0 += 0x800;
+                                            case BLOCK_BACK_HALF:
+                                                y0 += ONE_CELL / 2;
                                                 break;
-                                            case 9:
-                                                y1 -= 0x800;
+                                            case BLOCK_FRONT_HALF:
+                                                y1 -= ONE_CELL / 2;
                                                 break;
-                                            case 10:
-                                                x1 -= 0x800;
+                                            case BLOCK_RIGHT_HALF:
+                                                x1 -= ONE_CELL / 2;
                                                 break;
                                             default:
                                                 continue;
                                             }
-                                            if (((y0 < tgtBack && y1 > curFront) ||
-                                                 (y1 > tgtFront && y0 < curBack)) &&
-                                                x1 <= tgtLeft && x1 > curLeft)
+                                            if (CROSSES_Y(y0, y1) && x1 <= oldLeft && x1 > left)
                                             {
-                                                newX = x1 + (obj->tileBoxWidth >> 1);
-                                                flags |= 1;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_LEFT;
+                                                STOP_LEFT_AT(x1);
                                             }
                                         }
                                     }
@@ -2069,174 +1890,94 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
-                        case 3:
+                        case STEP_RIGHT:
                         {
-                            s32 col = TO_CELL(tgtRight - 1) + pass;
+                            s32 col = TO_CELL(oldRight - 1) + pass;
                             s32 end;
                             struct MapTile *tile;
-                            s32 sub;
+                            s32 margin;
                             s32 x0;
                             s32 y0;
                             s32 y1;
                             s32 ok;
 
-                            i = TO_CELL(tgtFront);
-                            end = TO_CELL(tgtBack - 1);
+                            i = TO_CELL(oldBack);
+                            end = TO_CELL(oldFront - 1);
                             for (; i <= end; i++)
                             {
-                                tile = obj_tile_heights(obj, col, i, &hBase, &hLow, &hHigh);
+                                tile = obj_tile_heights(obj, col, i, &floor, &blockBottom, &blockTop);
                                 if (pass != 0)
                                 {
-                                    sub = 0;
-                                    if (tile->floorSlope > 3u)
+                                    margin = 0;
+                                    ADD_SLOPE_Y(tile->floorSlope > 3u, tile->floorSlope, TILE_RISES_LEFT,
+                                                floor, margin);
+                                    if (FLOOR_STOPS(margin))
                                     {
-                                        if (obj->airborne && !obj->climbsInAir)
-                                            hBase += 0x400;
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
-                                        else if (CELLS(i) <= obj->posY && CELLS(i + 1) >= (obj->posY & ~0xFF))
+                                        s32 edge = CELLS(col);
+                                        if (edge < right)
                                         {
-                                            if (tile->floorSlope == 6)
-                                                hBase += ONE_CELL - IN_CELL(obj->posY);
-                                            else if (tile->floorSlope == 5)
-                                                hBase += 0x1000;
-                                        }
-                                        else
-                                            sub = obj->tileBoxDepth;
-                                    }
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                    if ((hBase - sub > obj->prev.posZ && hBase - sub > curBase) ||
-                                        (!obj->passesHardFloor && hBase == obj->prev.posZ &&
-                                         tile->floorSlope == 1 && tile->kind == 1))
-                                    {
-                                        s32 edge;
-
-                                        edge = CELLS(col);
-                                        if (edge < curRight)
-                                        {
-                                            newX = edge - (obj->tileBoxWidth >> 1);
-                                            flags |= 1;
-                                            obj->hitTile = tile;
-                                            obj->tileSides |= OBJ_SIDE_RIGHT;
+                                            STOP_RIGHT_AT(edge);
                                             break;
                                         }
                                     }
                                 }
                                 if (obj->usesUpperFloor)
                                 {
-                                    sub = 0;
+                                    margin = 0;
                                     if (pass != 0)
                                     {
-                                        if ((u32)tile->blockShape - 4 <= 2)
-                                        {
-                                            if (obj->airborne && !obj->climbsInAir)
-                                                hHigh += 0x400;
-                                            else if (tile->layers & obj->layers)
-                                                sub = 0x1000;
-                                            else if (CELLS(i) <= obj->posY &&
-                                                     CELLS(i + 1) >= (obj->posY & ~0xFF))
-                                            {
-                                                if (tile->blockShape == 6)
-                                                    hHigh += ONE_CELL - IN_CELL(obj->posY);
-                                                else if (tile->blockShape == 5)
-                                                    hHigh += 0x1000;
-                                            }
-                                            else
-                                                sub = obj->tileBoxDepth;
-                                        }
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
+                                        ADD_SLOPE_Y(BLOCK_SLOPES(tile), tile->blockShape, TILE_RISES_LEFT,
+                                                    blockTop, margin);
                                     }
-                                    if ((pass != 0 || tile->blockShape > 7) &&
-                                        ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase &&
-                                          hLow < tgtTop && hHigh - sub > obj->prev.posZ) ||
-                                         (!obj->passesHardFloor && hHigh == obj->prev.posZ &&
-                                          tile->kind == 1 && tile->blockShape == 1)))
+                                    if ((pass != 0 || tile->blockShape >= BLOCK_BACK_HALF) &&
+                                        BLOCK_STOPS(margin))
                                     {
                                         y0 = CELLS(i);
                                         y1 = CELLS(i + 1);
                                         x0 = CELLS(col);
-                                        if (tile->blockShape == 12 && i == TO_CELL(tgtFront))
+                                        if (tile->blockShape == BLOCK_BACK_RIGHT && i == TO_CELL(oldBack))
                                         {
-                                            if ((curRight - x0) - (curFront - y0) > 0)
-                                            {
-                                                s32 a;
-                                                s32 b;
-
-                                                a = curRight - x0;
-                                                b = curFront - y0;
-                                                newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                                newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - ONE_PIXEL);
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_RIGHT;
-                                            }
+                                            SLIDE_RIGHT_AT_BACK();
                                         }
-                                        else if (tile->blockShape == 13 && i == end)
+                                        else if (tile->blockShape == BLOCK_FRONT_RIGHT && i == end)
                                         {
-                                            if ((curRight - x0) - (y1 - curBack) > 0)
-                                            {
-                                                s32 a;
-                                                s32 b;
-
-                                                a = curRight - x0;
-                                                b = curBack - y0;
-                                                newX =
-                                                    a + (0x1000 - a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                                newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_RIGHT;
-                                            }
+                                            SLIDE_RIGHT_AT_FRONT();
                                         }
-                                        else if (obj->passesLedges || (tile->kind != 5 && tile->kind != 7))
+                                        else if (LEDGE_STOPS(tile))
                                         {
                                             ok = pass;
                                             switch ((u32)tile->blockShape)
                                             {
-                                            case 8:
-                                                y1 -= 0x800;
+                                            case BLOCK_BACK_HALF:
+                                                y1 -= ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
-                                            case 9:
-                                                y0 += 0x800;
+                                            case BLOCK_FRONT_HALF:
+                                                y0 += ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
-                                            case 10:
-                                                x0 += 0x800;
+                                            case BLOCK_RIGHT_HALF:
+                                                x0 += ONE_CELL / 2;
                                                 ok = 1;
                                                 break;
-                                            case 11:
+                                            case BLOCK_LEFT_HALF:
                                                 break;
                                             }
-                                            if (ok &&
-                                                ((y0 < tgtBack && y1 > curFront) ||
-                                                 (y1 > tgtFront && y0 < curBack)) &&
-                                                x0 >= tgtRight && x0 < curRight)
+                                            if (ok && CROSSES_Y(y0, y1) && x0 >= oldRight && x0 < right)
                                             {
-                                                newX = x0 - (obj->tileBoxWidth >> 1);
-                                                flags |= 1;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_RIGHT;
+                                                STOP_RIGHT_AT(x0);
                                             }
                                         }
                                     }
                                 }
-                                if (obj->airborne && hBase < obj->prev.posZ &&
-                                    !(obj->climbsInAir && tile->layers & obj->layers))
+                                if (FLOATS_OVER_EDGE)
                                 {
-                                    if (hLow == -1 || hHigh != obj->prev.posZ)
+                                    if (blockBottom == NO_HEIGHT || blockTop != obj->prev.posZ)
                                     {
-                                        s32 edge;
-
-                                        edge = CELLS(col);
-                                        if (edge < curRight)
+                                        s32 edge = CELLS(col);
+                                        if (edge < right)
                                         {
-                                            newX = edge - (obj->tileBoxWidth >> 1);
-                                            flags |= 1;
-                                            obj->hitTile = tile;
-                                            obj->tileSides |= OBJ_SIDE_RIGHT;
+                                            STOP_RIGHT_AT(edge);
                                             break;
                                         }
                                     }
@@ -2245,63 +1986,33 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                                         y0 = CELLS(i);
                                         y1 = CELLS(i + 1);
                                         x0 = CELLS(col);
-                                        if (tile->blockShape == 15 && i == TO_CELL(tgtFront))
+                                        if (tile->blockShape == BLOCK_FRONT_LEFT && i == TO_CELL(oldBack))
                                         {
-                                            if ((curRight - x0) - (curFront - y0) > 0)
-                                            {
-                                                s32 a;
-                                                s32 b;
-
-                                                a = curRight - x0;
-                                                b = curFront - y0;
-                                                newX = b + (a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                                newY = a + (b - a) / 2 + y0 + (obj->tileBoxDepth - ONE_PIXEL);
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_RIGHT;
-                                            }
+                                            SLIDE_RIGHT_AT_BACK();
                                         }
-                                        else if (tile->blockShape == 14 && i == end)
+                                        else if (tile->blockShape == BLOCK_BACK_LEFT && i == end)
                                         {
-                                            if ((curRight - x0) - (y1 - curBack) > 0)
-                                            {
-                                                s32 a;
-                                                s32 b;
-
-                                                a = curRight - x0;
-                                                b = curBack - y0;
-                                                newX =
-                                                    a + (0x1000 - a - b) / 2 + x0 - (obj->tileBoxWidth >> 1);
-                                                newY = b + (0x1000 - b - a) / 2 + y0 - 0x100;
-                                                flags = 3;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_RIGHT;
-                                            }
+                                            SLIDE_RIGHT_AT_FRONT();
                                         }
                                         else
                                         {
                                             switch ((u32)tile->blockShape)
                                             {
-                                            case 8:
-                                                y0 += 0x800;
+                                            case BLOCK_BACK_HALF:
+                                                y0 += ONE_CELL / 2;
                                                 break;
-                                            case 9:
-                                                y1 -= 0x800;
+                                            case BLOCK_FRONT_HALF:
+                                                y1 -= ONE_CELL / 2;
                                                 break;
-                                            case 11:
-                                                x0 += 0x800;
+                                            case BLOCK_LEFT_HALF:
+                                                x0 += ONE_CELL / 2;
                                                 break;
                                             default:
                                                 continue;
                                             }
-                                            if (((y0 < tgtBack && y1 > curFront) ||
-                                                 (y1 > tgtFront && y0 < curBack)) &&
-                                                x0 >= tgtRight && x0 < curRight)
+                                            if (CROSSES_Y(y0, y1) && x0 >= oldRight && x0 < right)
                                             {
-                                                newX = x0 - (obj->tileBoxWidth >> 1);
-                                                flags |= 1;
-                                                obj->hitTile = tile;
-                                                obj->tileSides |= OBJ_SIDE_RIGHT;
+                                                STOP_RIGHT_AT(x0);
                                             }
                                         }
                                     }
@@ -2309,235 +2020,75 @@ u32 obj_stop_at_tiles(struct FieldObj *obj)
                             }
                             break;
                         }
-                        case 4:
+                        case STEP_BACK_LEFT:
                         {
-                            s32 cx = TO_CELL(tgtLeft) - 1;
-                            s32 cy = TO_CELL(tgtFront) - 1;
+                            s32 col = TO_CELL(oldLeft) - 1;
+                            s32 row = TO_CELL(oldBack) - 1;
                             struct MapTile *tile;
-                            s32 sub;
+                            s32 margin;
 
-                            if (CELLS(cx + 1) > curLeft && CELLS(cy + 1) > curFront)
+                            if (CELLS(col + 1) > left && CELLS(row + 1) > back)
                             {
-                                tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                                sub = 0;
-                                if (tile->floorSlope > 3u)
-                                {
-                                    if (obj->airborne && !obj->climbsInAir)
-                                        hBase += 0x400;
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                }
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                                if (hBase - sub > obj->prev.posZ && hBase - sub > curBase &&
-                                    CELLS(cy + 1) > curFront)
-                                {
-                                    newY = CELLS(cy + 1) + (obj->tileBoxDepth - ONE_PIXEL);
-                                    flags |= 2;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_UP;
-                                    break;
-                                }
-                                if (obj->usesUpperFloor)
-                                {
-                                    sub = 0;
-                                    if ((u32)tile->blockShape - 4 <= 2)
-                                    {
-                                        if (obj->airborne && !obj->climbsInAir)
-                                            hHigh += 0x400;
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
-                                    }
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                    if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ &&
-                                        hLow < curTop && hHigh - sub > curBase && CELLS(cy + 1) > curFront)
-                                    {
-                                        newY = CELLS(cy + 1) + (obj->tileBoxDepth - ONE_PIXEL);
-                                        flags |= 2;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_UP;
-                                    }
-                                }
+                                STOP_AT_CORNER_CELL(CELLS(row + 1) > back, STOP_BACK_AT(CELLS(row + 1)));
                             }
                             break;
                         }
-                        case 5:
+                        case STEP_BACK_RIGHT:
                         {
-                            s32 cx = TO_CELL(tgtRight - ONE_PIXEL) + 1;
+                            s32 col = TO_CELL(oldRight - ONE_PIXEL) + 1;
                             struct MapTile *tile;
-                            s32 sub;
-                            s32 cy = TO_CELL(tgtFront) - 1;
+                            s32 margin;
+                            s32 row = TO_CELL(oldBack) - 1;
 
-                            if (CELLS(cx) < curRight && CELLS(cy + 1) > curFront)
+                            if (CELLS(col) < right && CELLS(row + 1) > back)
                             {
-                                tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                                sub = 0;
-                                if (tile->floorSlope > 3u)
-                                {
-                                    if (obj->airborne && !obj->climbsInAir)
-                                        hBase += 0x400;
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                }
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                                if (hBase - sub > obj->prev.posZ && hBase - sub > curBase &&
-                                    CELLS(cy + 1) > curFront)
-                                {
-                                    newY = CELLS(cy + 1) + (obj->tileBoxDepth - ONE_PIXEL);
-                                    flags |= 2;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_UP;
-                                    break;
-                                }
-                                if (obj->usesUpperFloor)
-                                {
-                                    sub = 0;
-                                    if ((u32)tile->blockShape - 4 <= 2)
-                                    {
-                                        if (obj->airborne && !obj->climbsInAir)
-                                            hHigh += 0x400;
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
-                                    }
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                    if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ &&
-                                        hLow < curTop && hHigh - sub > curBase && CELLS(cy + 1) > curFront)
-                                    {
-                                        newY = CELLS(cy + 1) + (obj->tileBoxDepth - ONE_PIXEL);
-                                        flags |= 2;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_UP;
-                                    }
-                                }
+                                STOP_AT_CORNER_CELL(CELLS(row + 1) > back, STOP_BACK_AT(CELLS(row + 1)));
                             }
                             break;
                         }
-                        case 6:
+                        case STEP_FRONT_LEFT:
                         {
-                            s32 cx = TO_CELL(tgtLeft) - 1;
-                            s32 cy = TO_CELL(tgtBack - ONE_PIXEL) + 1;
+                            s32 col = TO_CELL(oldLeft) - 1;
+                            s32 row = TO_CELL(oldFront - ONE_PIXEL) + 1;
                             struct MapTile *tile;
-                            s32 sub;
+                            s32 margin;
 
-                            if (CELLS(cx + 1) > curLeft && CELLS(cy) < curBack)
+                            if (CELLS(col + 1) > left && CELLS(row) < front)
                             {
-                                tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                                sub = 0;
-                                if (tile->floorSlope > 3u)
-                                {
-                                    if (obj->airborne && !obj->climbsInAir)
-                                        hBase += 0x400;
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                }
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                                if (hBase - sub > obj->prev.posZ && hBase - sub > curBase &&
-                                    CELLS(cy) < curBack)
-                                {
-                                    newY = CELLS(cy) - ONE_PIXEL;
-                                    flags |= 2;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_DOWN;
-                                    break;
-                                }
-                                if (obj->usesUpperFloor)
-                                {
-                                    sub = 0;
-                                    if ((u32)tile->blockShape - 4 <= 2)
-                                    {
-                                        if (obj->airborne && !obj->climbsInAir)
-                                            hHigh += 0x400;
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
-                                    }
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                    if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ &&
-                                        hLow < curTop && hHigh - sub > curBase && CELLS(cy) < curBack)
-                                    {
-                                        newY = CELLS(cy) - ONE_PIXEL;
-                                        flags |= 2;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_DOWN;
-                                    }
-                                }
+                                STOP_AT_CORNER_CELL(CELLS(row) < front, STOP_FRONT_AT(CELLS(row)));
                             }
                             break;
                         }
-                        case 7:
+                        case STEP_FRONT_RIGHT:
                         {
-                            s32 cx = TO_CELL(tgtRight - ONE_PIXEL) + 1;
+                            s32 col = TO_CELL(oldRight - ONE_PIXEL) + 1;
                             struct MapTile *tile;
-                            s32 sub;
-                            s32 cy = TO_CELL(tgtBack - ONE_PIXEL) + 1;
+                            s32 margin;
+                            s32 row = TO_CELL(oldFront - ONE_PIXEL) + 1;
 
-                            if (CELLS(cx) < curRight && CELLS(cy) < curBack)
+                            if (CELLS(col) < right && CELLS(row) < front)
                             {
-                                tile = obj_tile_heights(obj, cx, cy, &hBase, &hLow, &hHigh);
-                                sub = 0;
-                                if (tile->floorSlope > 3u)
-                                {
-                                    if (obj->airborne && !obj->climbsInAir)
-                                        hBase += 0x400;
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                }
-                                else if (tile->layers & obj->layers)
-                                    sub = 0x1000;
-                                if (hBase - sub > obj->prev.posZ && hBase - sub > curBase &&
-                                    CELLS(cy) < curBack)
-                                {
-                                    newY = CELLS(cy) - ONE_PIXEL;
-                                    flags |= 2;
-                                    obj->hitTile = tile;
-                                    obj->tileSides |= OBJ_SIDE_DOWN;
-                                    break;
-                                }
-                                if (obj->usesUpperFloor)
-                                {
-                                    sub = 0;
-                                    if ((u32)tile->blockShape - 4 <= 2)
-                                    {
-                                        if (obj->airborne && !obj->climbsInAir)
-                                            hHigh += 0x400;
-                                        else if (tile->layers & obj->layers)
-                                            sub = 0x1000;
-                                    }
-                                    else if (tile->layers & obj->layers)
-                                        sub = 0x1000;
-                                    if (hLow >= 0 && hLow < tgtTop && hHigh - sub > obj->prev.posZ &&
-                                        hLow < curTop && hHigh - sub > curBase && CELLS(cy) < curBack)
-                                    {
-                                        newY = CELLS(cy) - ONE_PIXEL;
-                                        flags |= 2;
-                                        obj->hitTile = tile;
-                                        obj->tileSides |= OBJ_SIDE_DOWN;
-                                    }
-                                }
+                                STOP_AT_CORNER_CELL(CELLS(row) < front, STOP_FRONT_AT(CELLS(row)));
                             }
                             break;
                         }
                         }
-                        if (flags & 1)
+                        if (stopped & STOPPED_X)
                         {
                             u32 width;
 
-                            obj->posX = newX;
+                            obj->posX = stopX;
                             width = obj->tileBoxWidth;
-                            curLeft = newX - (width >> 1);
-                            curRight = curLeft + width;
+                            left = stopX - (width >> 1);
+                            right = left + width;
                         }
-                        if (flags & 2)
+                        if (stopped & STOPPED_Y)
                         {
-                            obj->posY = newY;
-                            curFront = newY - (obj->tileBoxDepth - ONE_PIXEL);
-                            curBack = curFront + obj->tileBoxDepth;
+                            obj->posY = stopY;
+                            back = stopY - (obj->tileBoxDepth - ONE_PIXEL);
+                            front = back + obj->tileBoxDepth;
                         }
-                        if (*list == -1)
+                        if (*steps == STEPS_END)
                             break;
                     }
                 }

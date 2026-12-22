@@ -10,6 +10,7 @@
 #include "field/map_loader.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_collision.h"
+#include "field/obj_motion.h"
 #include "gfx/sprite_parts.h"
 #include "scene/obj_blocks.h"
 #include "globals.h"
@@ -439,13 +440,13 @@ void shot_start(struct WaterShot *obj, u32 kind, struct FieldObj *src, s32 frame
     obj->zOffset = obj->prevZOffset = src->zOffset + gAttachedSpriteZOffsetTable[kind];
 
     /* hit box: six 6-bit extents packed into the part shape row */
-    shape = &gPartShapeRow00[obj->sprite->spriteId * 7];
-    obj->boxWidth = ((((shape[0] >> 3) << 1) & 0x3F) + 2) * 0x100;
-    obj->boxHeight = ((((shape[0] << 3) | (shape[1] >> 5)) & 0x3F) + 1) * 0x100;
-    obj->boxDepth = ((((shape[1] << 1) | (shape[2] >> 7)) & 0x3F) + 1) * 0x100;
-    obj->tileBoxWidth = ((((shape[2] >> 2) << 1) & 0x3F) + 2) * 0x100;
-    obj->tileBoxHeight = ((((shape[2] << 4) | (shape[3] >> 4)) & 0x3F) + 1) * 0x100;
-    obj->tileBoxDepth = ((((shape[3] << 2) | (shape[4] >> 6)) & 0x3F) + 1) * 0x100;
+    shape = &gPartShapeRow00[obj->sprite->spriteId * SIZE_ROW_LENGTH];
+    obj->boxWidth = PIXELS(ROW_BOX_WIDTH(shape));
+    obj->boxHeight = PIXELS(ROW_BOX_HEIGHT(shape));
+    obj->boxDepth = PIXELS(ROW_BOX_DEPTH(shape));
+    obj->tileBoxWidth = PIXELS(ROW_TILE_BOX_WIDTH(shape));
+    obj->tileBoxHeight = PIXELS(ROW_TILE_BOX_HEIGHT(shape));
+    obj->tileBoxDepth = PIXELS(ROW_TILE_BOX_DEPTH(shape));
 
     /* speed along the facing direction, and the distance limit */
     obj->speed = gAttachedSpriteSpeedTable[kind];

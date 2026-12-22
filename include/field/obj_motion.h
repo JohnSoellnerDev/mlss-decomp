@@ -4,11 +4,33 @@
 #include "global.h"
 
 struct FieldObj;
-struct FieldObj;
 struct OamNode;
 
 /* The base class of the objects on the map (struct FieldObj): set-up, jumps, animation, boxes, shadow and
  * contacts. */
+
+/* The sizes of a sprite in pixels, SIZE_ROW_LENGTH bytes of packed fields: 5 bits for a width (half of it, less one),
+ * 6 for a height or depth (less one). The box is the one for other objects, the tile box the one for the map. */
+#define SIZE_ROW_LENGTH 7
+#define ROW_BOX_WIDTH(row) ((((row[0] >> 3) << 1) & 0x3F) + 2)
+#define ROW_BOX_HEIGHT(row) ((((row[0] << 3) | (row[1] >> 5)) & 0x3F) + 1)
+#define ROW_BOX_DEPTH(row) ((((row[1] << 1) | (row[2] >> 7)) & 0x3F) + 1)
+#define ROW_TILE_BOX_WIDTH(row) ((((row[2] >> 2) << 1) & 0x3F) + 2)
+#define ROW_TILE_BOX_HEIGHT(row) ((((row[2] << 4) | (row[3] >> 4)) & 0x3F) + 1)
+#define ROW_TILE_BOX_DEPTH(row) ((((row[3] << 2) | (row[4] >> 6)) & 0x3F) + 1)
+#define ROW_BOX_OFS_Y(row) (row[4] & 0x3F)
+#define ROW_SPRITE_WIDTH(row) ((((row[5] >> 3) << 1) & 0x3F) + 2)
+#define ROW_SPRITE_HEIGHT(row) ((((row[5] << 3) | (row[6] >> 5)) & 0x3F) + 1)
+
+/* A jump 30 pixels high, as the bros do it */
+#define DEFAULT_GRAVITY 0x75
+#define DEFAULT_JUMP_SPEED 0x52C
+
+enum ObjBox /* for obj_set_box_size */
+{
+    BOX_FOR_OBJS,
+    BOX_FOR_TILES,
+};
 
 struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index);
 void obj_store_previous(struct FieldObj *obj);
@@ -28,9 +50,9 @@ void obj_place_sprite(struct FieldObj *obj, s16 camX, s16 camY, struct FieldObj 
 void obj_update_priority(struct FieldObj *obj);
 struct OamNode *obj_emit_shadow(struct FieldObj *obj, struct OamNode *oam, struct FieldObj **list);
 void obj_load_boxes(struct FieldObj *obj);
-void obj_set_box_size(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 height);
+void obj_set_box_size(struct FieldObj *obj, u32 box, u8 width, u8 depth, u8 height);
 void obj_ride_platform(struct FieldObj *obj, struct FieldObj **list);
-void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 count, u8 flag);
+void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 count, u8 buried);
 u32 obj_stop_at_tiles(struct FieldObj *obj);
 
 #endif /* GUARD_FIELD_OBJ_MOTION_H */
