@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/part_template.h"
 
-/* A Bros Attack: gStatusRowA (Mario) and gStatusRowB (Luigi), indexed by World.brosAttack */
+/* A Bros Attack: gMarioBrosAttacks (Mario) and gLuigiBrosAttacks (Luigi), indexed by World.brosAttack */
 struct BrosAttack
 {
     struct Attack attack;

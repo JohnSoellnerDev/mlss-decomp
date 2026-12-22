@@ -182,7 +182,7 @@ void seek_hero(struct Actor *body)
         s32 dx16;
         s32 dy8;
 
-        heroBody = &gWorld->slots[HERO_SLOT_A + i]->body;
+        heroBody = &gWorld->slots[SLOT_MARIO + i]->body;
         if (heroBody->mode.bits.side != SIDE_HERO)
             continue;
         if (heroBody->baseZ < 0)
@@ -255,8 +255,8 @@ void seek_hero(struct Actor *body)
  * switches to place_at_focus_y. */
 void fall_and_release(struct Actor *body)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *partner = body->owner;
 
     body->posZ += body->dh;
@@ -428,7 +428,7 @@ void start_anim4_fx(struct Actor *body)
  * follow_hero_anim. */
 void start_anim_by_hero(struct Actor *body)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *partner = body->owner;
 
     if (body->work.vars[0] != 0)
@@ -452,7 +452,7 @@ void start_anim_by_hero(struct Actor *body)
  * and the partner is still alive: player A's partner plays action 4, anyone else's plays action 7. */
 void start_anim_by_partner(struct Actor *body)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *partner = body->owner;
 
     if (body->sprite->flags.bits.animDone)
@@ -504,8 +504,8 @@ void fx_then_stop(struct Actor *body)
 void choose_hero_target(struct Actor *body)
 {
     u8 unused[4];
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = body->owner;
 
     state_stack_advance_progress(body);
@@ -591,7 +591,7 @@ void spawn_child_anim(struct Actor *body)
  * and the state becomes start_anim_by_partner. */
 void follow_hero_anim(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *hero_a = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *partner = body->owner;
 
     if (body->work.vars[0] == 0 || body->sprite->flags.bits.animDone)
@@ -760,9 +760,9 @@ void start_anim10(struct Actor *body)
  * caster's partner; then waits for the strikes to end (wait_child_idle). */
 void attach_to_heroes(struct Actor *body)
 {
-    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *heroA = gWorld->slots[SLOT_MARIO];
     struct Actor *bodyA = &heroA->body;
-    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *heroB = gWorld->slots[SLOT_LUIGI];
     struct Actor *bodyB = &heroB->body;
     struct Actor *strike;
     void (*firstState)(struct Actor *body);
@@ -966,8 +966,8 @@ void wander_step(struct Actor *body)
     void (*launch)(struct Actor *body);
     s32 delay;
 
-    heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    heroA = &gWorld->slots[SLOT_MARIO]->body;
+    heroB = &gWorld->slots[SLOT_LUIGI]->body;
     state_stack_advance_progress(body);
     if (body->flags.motion.done)
     {

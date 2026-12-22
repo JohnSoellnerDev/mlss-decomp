@@ -101,9 +101,9 @@ void link_actor_pair_start(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         obj->timer = 0x20;
-        heroA = gWorld->slots[HERO_SLOT_A];
+        heroA = gWorld->slots[SLOT_MARIO];
         bodyA = &heroA->body;
-        heroB = gWorld->slots[HERO_SLOT_B];
+        heroB = gWorld->slots[SLOT_LUIGI];
         bodyB = &heroB->body;
         heroA->body.mode.bits.hurt = 0;
         heroB->body.mode.bits.hurt = 0;
@@ -211,8 +211,8 @@ void countdown_spawn_pair_link(struct Actor *obj)
         muzzleA->state = remove_if_no_child;
         muzzleB->state = remove_if_no_child;
 
-        heroA = &gWorld->slots[HERO_SLOT_A]->body;
-        heroB = &gWorld->slots[HERO_SLOT_B]->body;
+        heroA = &gWorld->slots[SLOT_MARIO]->body;
+        heroB = &gWorld->slots[SLOT_LUIGI]->body;
         // Where the lines from the muzzle to each hero cross the left edge x = -0x1000.
         originX = obj->posX - 0x1A00;
         originY = obj->posY + 0x500;
@@ -346,8 +346,8 @@ void unlink_actor_pair(struct Actor *shot)
         return;
     music_set_volume(1, 0xFF, 0);
     gWorld->battleMap->animLock = zero;
-    bodyA = &gWorld->slots[HERO_SLOT_A]->body;
-    bodyB = &gWorld->slots[HERO_SLOT_B]->body;
+    bodyA = &gWorld->slots[SLOT_MARIO]->body;
+    bodyB = &gWorld->slots[SLOT_LUIGI]->body;
     if (bodyA->state == actor_link_anim_steps)
     {
         bodyA->state = gBodyACallbackSave;
@@ -468,8 +468,8 @@ void ramp_values_then_remove(struct Actor *obj)
  * Releases itself once the timer runs out. */
 void link_actor_if_free(struct Actor *obj)
 {
-    struct Actor *bodyA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *bodyA = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *bodyB = &gWorld->slots[SLOT_LUIGI]->body;
 
     if (obj->work.shot.index == 0)
     {
@@ -790,7 +790,7 @@ void pick_side_random_then_anim(struct Actor *obj)
                 tries++;
                 hero++;
                 hero &= 1;
-            } while (gWorld->slots[hero + HERO_SLOT_A]->body.part->hp == 0 && tries <= 2);
+            } while (gWorld->slots[hero + SLOT_MARIO]->body.part->hp == 0 && tries <= 2);
             if (tries > 2)
                 hero = 0;
             obj->work.turn.side = hero;
@@ -937,7 +937,7 @@ void set_pose_halfword_and_link(struct Actor *obj)
     obj->sprite->rotation += 0x1200;
     if (obj->motionLeft == 0)
     {
-        shooter = &gWorld->slots[gPartnerSlotIndex + HERO_SLOT_A]->body;
+        shooter = &gWorld->slots[gPartnerSlotIndex + SLOT_MARIO]->body;
         if (gLinkShotTarget != NULL)
         {
             resolve_contact_action(shooter, gLinkShotTarget, gLinkShotTarget->posX / 0x100,
@@ -1340,7 +1340,7 @@ void snap_to_world_slot(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *hero = gWorld->slots[obj->work.turn.side + HERO_SLOT_A]->body.part;
+        struct ActorPart *hero = gWorld->slots[obj->work.turn.side + SLOT_MARIO]->body.part;
 
         obj->posX = hero->homeX + 0x3800;
         obj->posY = hero->homeY + 0x200;

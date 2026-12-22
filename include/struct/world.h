@@ -18,11 +18,11 @@ struct DrawNode;
 struct Sprite;
 
 /* World.slots[] entries of the two heroes; 0-5 are the party slots before them */
-#define HERO_SLOT_A 6
-#define HERO_SLOT_B 7
+#define SLOT_MARIO 6
+#define SLOT_LUIGI 7
 /* The bro of a hero (ActorPart), by his place among the heroes' figures or by his slot */
 #define OTHER_HERO(part) (gWorld->fig[(part)->id + 2])
-#define OTHER_HERO_SLOT(part) (gWorld->slots[(part)->id + HERO_SLOT_B + 1])
+#define OTHER_HERO_SLOT(part) (gWorld->slots[(part)->id + SLOT_LUIGI + 1])
 
 /* The blocks of the battle menu (World.command) */
 enum BattleCommand
@@ -258,13 +258,14 @@ struct World
     struct TaskNode *lateTasks; /* run at the end of the frame */
     struct TaskNode *frameTasks;
     struct Actor *objs;
-    /* 0-5: party slots (in battle the six enemy parts), HERO_SLOT_A/B: the two heroes */
+    /* 0-5: party slots (in battle the six enemy parts), SLOT_MARIO/B: the two heroes */
     struct ActorPart *slots[8];
     struct Actor *layers; /* bodies of the parts in play, linked by next */
     struct ActorPart *active; /* the battler whose turn it is */
-    struct ActorPart *fig[2]; /* the two heroes: slots[HERO_SLOT_A] and [HERO_SLOT_B] */
+    struct ActorPart *fig[2]; /* the two heroes: slots[SLOT_MARIO] and [SLOT_LUIGI] */
     struct ActorPart savedPart; /* what place_part_in_slot keeps of a slot while it fills it anew */
-    struct BrosAttack *brosAttackRows; /* gStatusRowA or gStatusRowB, the bros attacks of the active hero */
+    struct BrosAttack
+        *brosAttackRows; /* gMarioBrosAttacks or gLuigiBrosAttacks, the bros attacks of the active hero */
     struct Actor *target;
     u16 *shadows[8]; /* pictures of the shadows on the ground (ActorShowFlagsBits.shadow) */
     u8 filler1E0[0x1F0 - 0x1E0];

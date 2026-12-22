@@ -110,8 +110,8 @@ void actor_spawn_lift_child(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        heroA = gWorld->slots[HERO_SLOT_A];
-        if (!(gWorld->slots[HERO_SLOT_B]->body.mode.bits.side == SIDE_HERO ||
+        heroA = gWorld->slots[SLOT_MARIO];
+        if (!(gWorld->slots[SLOT_LUIGI]->body.mode.bits.side == SIDE_HERO ||
               heroA->body.mode.bits.side == SIDE_HERO))
         {
             sprite_set_action(obj, 0, 0, 0);
@@ -158,9 +158,9 @@ void actor_random_partner_link(struct Actor *obj)
     struct Actor *baseA;
     struct Actor *baseB;
 
-    heroA = gWorld->slots[HERO_SLOT_A];
+    heroA = gWorld->slots[SLOT_MARIO];
     baseA = &heroA->body;
-    baseB = &gWorld->slots[HERO_SLOT_B]->body;
+    baseB = &gWorld->slots[SLOT_LUIGI]->body;
     anyOnField = 0;
     do
     {
@@ -494,8 +494,8 @@ void obj_fall_and_launch(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0, 0);
-        heroA = &gWorld->slots[HERO_SLOT_A]->body;
-        if (gWorld->slots[HERO_SLOT_B]->body.part->id >= 0 || heroA->part->id >= 0)
+        heroA = &gWorld->slots[SLOT_MARIO]->body;
+        if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || heroA->part->id >= 0)
         {
             obj->u.dx = 1;
             obj->targetX = 0x7800;
@@ -625,8 +625,8 @@ void obj_fall_and_launch_b(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0, 0);
-        heroA = &gWorld->slots[HERO_SLOT_A]->body;
-        if (gWorld->slots[HERO_SLOT_B]->body.part->id >= 0 || heroA->part->id >= 0)
+        heroA = &gWorld->slots[SLOT_MARIO]->body;
+        if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || heroA->part->id >= 0)
         {
             obj->u.dx = 1;
             obj->targetX = 0x8000;

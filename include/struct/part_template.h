@@ -30,8 +30,8 @@ enum DodgeKind
     DODGE_HAMMER = 2
 };
 
-/* What every attack starts with (Actor.attack). The heroes' solo attacks are just this: gAnim278 (Mario) and
- * gAnim374 (Luigi), indexed by World.soloAttack. */
+/* What every attack starts with (Actor.attack). The heroes' solo attacks are just this: gMarioSoloAttacks (Mario) and
+ * gLuigiSoloAttacks (Luigi), indexed by World.soloAttack. */
 struct Attack
 {
     const u16 *codes; /* the reaction codes of a target that is hit, [0]: the kind of the attack */

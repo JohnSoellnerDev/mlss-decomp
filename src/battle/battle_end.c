@@ -173,7 +173,7 @@ void state_update_hero_markers(struct TaskNode *owner)
         if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
             play_sound(SE_KEY_BLOCKED, -1);
 
-        hero = gWorld->slots[HERO_SLOT_A];
+        hero = gWorld->slots[SLOT_MARIO];
         if (hero == NULL || hero->body.part == NULL || hero->body.mode.bits.side != SIDE_HERO)
         {
             if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & A_BUTTON))
@@ -205,7 +205,7 @@ void state_update_hero_markers(struct TaskNode *owner)
             }
         }
 
-        hero = gWorld->slots[HERO_SLOT_B];
+        hero = gWorld->slots[SLOT_LUIGI];
         if (hero == NULL || hero->body.part == NULL || hero->body.mode.bits.side != SIDE_HERO)
         {
             if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & B_BUTTON))
@@ -443,8 +443,8 @@ void state_hero_fx_dispatch(struct TaskNode *owner)
 
     broIndex = ~gWorld->fig[0]->id;
     hero = &gParty->bros[broIndex];
-    hero->hp = gWorld->slots[broIndex + HERO_SLOT_A]->hp;
-    hero->bp = gWorld->slots[broIndex + HERO_SLOT_A]->bp;
+    hero->hp = gWorld->slots[broIndex + SLOT_MARIO]->hp;
+    hero->bp = gWorld->slots[broIndex + SLOT_MARIO]->bp;
     if (hero->hp == 0)
     {
         hero->hp = 1;
@@ -453,8 +453,8 @@ void state_hero_fx_dispatch(struct TaskNode *owner)
     {
         broIndex = ~gWorld->fig[1]->id;
         hero = &gParty->bros[broIndex];
-        hero->hp = gWorld->slots[broIndex + HERO_SLOT_A]->hp;
-        hero->bp = gWorld->slots[broIndex + HERO_SLOT_A]->bp;
+        hero->hp = gWorld->slots[broIndex + SLOT_MARIO]->hp;
+        hero->bp = gWorld->slots[broIndex + SLOT_MARIO]->bp;
         if (hero->hp == 0)
         {
             hero->hp = 1;

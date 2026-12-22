@@ -30,183 +30,182 @@
 /* Once hero A is idle (state 0), give hero B its default rate and clear its
    active flag if B is on the field, then switch this body to hero B's
    active animation. */
-void hero_b_set_rate_if_idle(struct Actor *body)
+void hero_b_set_rate_if_idle(struct Actor *self)
 {
-    struct Actor *bodyA;
-    struct Actor *bodyB;
+    struct Actor *mario;
+    struct Actor *luigi;
 
-    bodyA = &gWorld->slots[HERO_SLOT_A]->body;
-    bodyB = &gWorld->slots[HERO_SLOT_B]->body;
-    if (bodyA->state == 0)
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    if (mario->state == 0)
     {
-        if (ACTOR_ACTIVE(bodyB))
+        if (ACTOR_ACTIVE(luigi))
         {
-            bodyB->motionStart = DIV(PATH_END, 0x10);
-            bodyB->progress = 0;
-            bodyB->flags.bits.absTarget = 0;
+            luigi->motionStart = DIV(PATH_END, 0x10);
+            luigi->progress = 0;
+            luigi->flags.bits.absTarget = 0;
         }
-        body->state = hero_b_active_anim_pair;
+        self->state = hero_b_active_anim_pair;
     }
 }
 
 /* State step: advances hero B's progress; once that step is done it plays sound 0xAF, starts hero B's action
  * 1 (0x2063) and puts hero A (if active) back in action 0, unflipped, then goes on in hero_b_anim_a_and_rate. */
-void hero_b_active_anim_pair(struct Actor *body)
+void hero_b_active_anim_pair(struct Actor *self)
 {
-    struct ActorPart *hero_b;
-    struct Actor *body_a;
-    struct Actor *body_b;
+    struct ActorPart *luigiPart;
+    struct Actor *mario;
+    struct Actor *luigi;
 
-    body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    hero_b = gWorld->slots[HERO_SLOT_B];
-    body_b = &hero_b->body;
-    state_stack_advance_progress(body_b);
-    if (hero_b->body.flags.motion.done)
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigiPart = gWorld->slots[SLOT_LUIGI];
+    luigi = &luigiPart->body;
+    state_stack_advance_progress(luigi);
+    if (luigiPart->body.flags.motion.done)
     {
         play_sound(0xAF, -1);
-        if (ACTOR_ACTIVE(&hero_b->body))
+        if (ACTOR_ACTIVE(&luigiPart->body))
         {
-            sprite_set_action(body_b, 1, 0x2063, 0);
-            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(luigi, 1, 0x2063, 0);
+            luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 0, -1, 0);
-            body_a->sprite->oam.bits.flipX = 0;
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 0, -1, 0);
+            mario->sprite->oam.bits.flipX = 0;
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        body->state = hero_b_anim_a_and_rate;
+        self->state = hero_b_anim_a_and_rate;
     }
 }
 
 /* Once hero B's sprite sets flag bit 3 (its animation ended): B (if active) starts action 0xA
    (0x2063) and a new progress over 20 frames (0x4000 / 20 a frame), and this body goes on in
    hero_b_pair_step_1948. */
-void hero_b_anim_a_and_rate(struct Actor *body)
+void hero_b_anim_a_and_rate(struct Actor *self)
 {
-    struct Actor *body_b;
+    struct Actor *luigi;
 
-    body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    if (body_b->sprite->flags.bits.animDone)
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    if (luigi->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            sprite_set_action(body_b, 0xA, 0x2063, 0);
-            body_b->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(luigi, 0xA, 0x2063, 0);
+            luigi->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            START_PATH(body_b, 20);
+            START_PATH(luigi, 20);
         }
-        SET_TIMING_RESULT(body_b, TIMING_PENDING);
-        body->state = hero_b_pair_step_1948;
+        SET_TIMING_RESULT(luigi, TIMING_PENDING);
+        self->state = hero_b_pair_step_1948;
     }
 }
 
 /* Hero B steps in the pair: frame and layer values when the step starts, a body part and pose on
    the B key inside the window, the reached step or the A/B keys end it; then the rate for the
    next state. */
-void hero_b_pair_step_1948(struct Actor *body)
+void hero_b_pair_step_1948(struct Actor *self)
 {
-    struct Actor *hero_a;
-    struct Actor *hero_b;
-    struct Actor *partner;
-    s32 step_end;
-    s32 step_start;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
+    s32 stepEnd;
+    s32 stepStart;
     s32 tmode;
 
-    hero_a = &gWorld->slots[HERO_SLOT_A]->body;
-    hero_b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    step_end = PATH_END;
-    step_start = 0;
-    state_stack_advance_progress(hero_b);
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
+    stepEnd = PATH_END;
+    stepStart = 0;
+    state_stack_advance_progress(luigi);
 
-    if (hero_b->progress < step_end)
+    if (luigi->progress < stepEnd)
     {
-        hero_b->flags.bits.absTarget = 0;
+        luigi->flags.bits.absTarget = 0;
     }
 
-    if (TIMING_RESULT(hero_b) == TIMING_PENDING)
+    if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(hero_b, step_start, 20, hero_a, hero_b, partner);
-        PRESS_WINDOW(hero_b, step_start, step_end, hero_b, B_BUTTON, 0, 0x14, 3, 0, -0x28, hero_a, hero_b,
-                     partner);
+        PRESS_SLOW_DOWN(luigi, stepStart, 20, mario, luigi, target);
+        PRESS_WINDOW(luigi, stepStart, stepEnd, luigi, B_BUTTON, 0, 0x14, 3, 0, -0x28, mario, luigi, target);
     }
-    if (TIMING_RESULT(hero_b) == TIMING_PENDING)
+    if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        PRESS_MISSED(hero_b, step_end, hero_b, B_BUTTON, 0, -0x28, hero_a, hero_b, partner);
+        PRESS_MISSED(luigi, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(hero_b);
-    if (tmode != TIMING_PENDING && step_in_window(hero_b, step_start, step_end) && tmode > TIMING_MISSED)
+    tmode = TIMING_RESULT(luigi);
+    if (tmode != TIMING_PENDING && step_in_window(luigi, stepStart, stepEnd) && tmode > TIMING_MISSED)
     {
-        SET_TIMING_RESULT(hero_b, TIMING_PENDING);
-        enter_state(body, hero_b_set_step_rate_and_release);
+        SET_TIMING_RESULT(luigi, TIMING_PENDING);
+        enter_state(self, hero_b_set_step_rate_and_release);
         return;
     }
 
-    if (!hero_b->flags.motion.done)
+    if (!luigi->flags.motion.done)
         return;
 
-    if (ACTOR_ACTIVE(hero_b))
+    if (ACTOR_ACTIVE(luigi))
     {
-        sprite_set_action(hero_b, 6, 0x2063, 0);
-        hero_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(luigi, 6, 0x2063, 0);
+        luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    if (ACTOR_ACTIVE(hero_b))
+    if (ACTOR_ACTIVE(luigi))
     {
-        START_PATH(hero_b, 7);
+        START_PATH(luigi, 7);
     }
-    body->state = hero_a_active_fx_anim_next;
+    self->state = hero_a_active_fx_anim_next;
 }
 
 /* Attack step: waits for hero B's timed progress to finish. Then plays sound 0x7E, starts hero A's
  * action 9 (art 0x2034) if it can still act, spawns effect 0 on hero A and moves on to
  * hero_b_slot_anim_rate_next. */
-void hero_a_active_fx_anim_next(struct Actor *body)
+void hero_a_active_fx_anim_next(struct Actor *self)
 {
-    struct ActorPart *hero_a;
-    struct ActorPart *hero_b;
-    struct Actor *body_a;
+    struct ActorPart *marioPart;
+    struct ActorPart *luigiPart;
+    struct Actor *mario;
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    body_a = &hero_a->body;
-    hero_b = gWorld->slots[HERO_SLOT_B];
-    state_stack_advance_progress(&hero_b->body);
-    if (hero_b->body.flags.motion.done)
+    marioPart = gWorld->slots[SLOT_MARIO];
+    mario = &marioPart->body;
+    luigiPart = gWorld->slots[SLOT_LUIGI];
+    state_stack_advance_progress(&luigiPart->body);
+    if (luigiPart->body.flags.motion.done)
     {
         play_sound(0x7E, -1);
-        if (ACTOR_ACTIVE(&hero_a->body))
+        if (ACTOR_ACTIVE(&marioPart->body))
         {
-            sprite_set_action(body_a, 9, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, 9, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        effect_spawn_at(0, POS_PX(body_a), body_a);
-        body->state = hero_b_slot_anim_rate_next;
+        effect_spawn_at(0, POS_PX(mario), mario);
+        self->state = hero_b_slot_anim_rate_next;
     }
 }
 
 /* Attack step: once hero B's animation has ended, plays sound 0xAF and, if hero B can still act,
  * starts its action 7 (art 0x2063) and a 35-frame timed progress (rate 0x4000 / 35). Then
  * hero_a_follow_partner_target waits for that progress to finish. */
-void hero_b_slot_anim_rate_next(struct Actor *body)
+void hero_b_slot_anim_rate_next(struct Actor *self)
 {
-    struct Actor *body_b;
+    struct Actor *luigi;
 
-    body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    if (body_b->sprite->flags.bits.animDone)
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    if (luigi->sprite->flags.bits.animDone)
     {
         play_sound(0xAF, -1);
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            sprite_set_action(body_b, 7, 0x2063, 0);
-            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(luigi, 7, 0x2063, 0);
+            luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            START_PATH(body_b, 35);
+            START_PATH(luigi, 35);
         }
-        body->state = hero_a_follow_partner_target;
+        self->state = hero_a_follow_partner_target;
     }
 }
 
@@ -215,36 +214,36 @@ void hero_b_slot_anim_rate_next(struct Actor *body)
  * and, if hero A can still act, sends it to 10 px left of the target (body->partner) and starts
  * its looping action 0xA. visible_place_hero_a_active_link_partner hits the target on arrival.
  */
-void hero_a_follow_partner_target(struct Actor *body)
+void hero_a_follow_partner_target(struct Actor *self)
 {
-    struct ActorPart *hero_a;
-    struct ActorPart *hero_b;
-    struct Actor *body_a;
-    struct Actor *body_b;
+    struct ActorPart *marioPart;
+    struct ActorPart *luigiPart;
+    struct Actor *mario;
+    struct Actor *luigi;
     struct Actor *target;
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    body_a = &hero_a->body;
-    hero_b = gWorld->slots[HERO_SLOT_B];
-    body_b = &hero_b->body;
-    target = body->owner;
-    state_stack_advance_progress(body_b);
-    if (hero_b->body.flags.motion.done)
+    marioPart = gWorld->slots[SLOT_MARIO];
+    mario = &marioPart->body;
+    luigiPart = gWorld->slots[SLOT_LUIGI];
+    luigi = &luigiPart->body;
+    target = self->owner;
+    state_stack_advance_progress(luigi);
+    if (luigiPart->body.flags.motion.done)
     {
         play_sound(0x7E, -1);
-        effect_spawn_at(0, POS_PX(body_a), body_a);
-        if (ACTOR_ACTIVE(&hero_a->body))
+        effect_spawn_at(0, POS_PX(mario), mario);
+        if (ACTOR_ACTIVE(&marioPart->body))
         {
-            place_targets(body_a, target->baseX / 0x100 + target->ofsX - 0xA,
+            place_targets(mario, target->baseX / 0x100 + target->ofsX - 0xA,
                           target->baseY / 0x100 + target->ofsY, 0, -1);
-            set_motion_start(body_a, 0x400);
+            set_motion_start(mario, 0x400);
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 0xA, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 0xA, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        body->state = visible_place_hero_a_active_link_partner;
+        self->state = visible_place_hero_a_active_link_partner;
     }
 }
 
@@ -252,27 +251,27 @@ void hero_a_follow_partner_target(struct Actor *body)
    0x63 and hits the target (resolve_contact_action), counting the hit. Spawns effect 0x6E3 on the
    target if it is still standing, starts hero A's action 0xB and moves on to
    hero_a_visible_place_on_target. */
-void visible_place_hero_a_active_link_partner(struct Actor *body)
+void visible_place_hero_a_active_link_partner(struct Actor *self)
 {
-    struct ActorPart *hero_a;
-    struct Actor *body_a;
+    struct ActorPart *marioPart;
+    struct Actor *mario;
     struct Actor *target;
     s32 x;
     s32 y;
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    body_a = &hero_a->body;
-    target = body->owner;
-    step_motion(body_a);
-    if (hero_a->body.flags.motion.done)
+    marioPart = gWorld->slots[SLOT_MARIO];
+    mario = &marioPart->body;
+    target = self->owner;
+    step_motion(mario);
+    if (marioPart->body.flags.motion.done)
     {
         play_sound(0x63, -1);
-        body_a->statusArg.bits.value = 0;
-        body_a->statusExtra = 0x100;
-        resolve_contact_action(body_a, target, 0, 0,
+        mario->statusArg.bits.value = 0;
+        mario->statusExtra = 0x100;
+        resolve_contact_action(mario, target, 0, 0,
                                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES |
                                    HIT_REACHES | HIT_POPUP_ON_GROUND);
-        body_a->count++;
+        mario->count++;
         /* still has hp, or can't be defeated */
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
@@ -280,12 +279,12 @@ void visible_place_hero_a_active_link_partner(struct Actor *body)
             y = target->baseY / 0x100 + target->ofsY;
             effect_spawn_at(0x6E3, x, y, 0x10, target);
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 0xB, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, 0xB, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        body->state = hero_a_visible_place_on_target;
+        self->state = hero_a_visible_place_on_target;
     }
 }
 
@@ -293,31 +292,31 @@ void visible_place_hero_a_active_link_partner(struct Actor *body)
    (targetZ 0) that can still act gets hero_pair_place_and_finish as its own state. A hero A in the
    air hops back to 58 px left of its target, 8 px above it, at speed 0x500 (if it can still act),
    and this body moves on to hero_a_wide_step_finish. */
-void hero_a_visible_place_on_target(struct Actor *body)
+void hero_a_visible_place_on_target(struct Actor *self)
 {
-    struct ActorPart *hero_a;
-    struct Actor *body_a;
+    struct ActorPart *marioPart;
+    struct Actor *mario;
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    body_a = &hero_a->body;
-    if (body_a->sprite->flags.bits.animDone)
+    marioPart = gWorld->slots[SLOT_MARIO];
+    mario = &marioPart->body;
+    if (mario->sprite->flags.bits.animDone)
     {
-        if (body_a->baseZ == 0)
+        if (mario->baseZ == 0)
         {
-            if (ACTOR_ACTIVE(&hero_a->body))
-                body_a->state = hero_pair_place_and_finish;
+            if (ACTOR_ACTIVE(&marioPart->body))
+                mario->state = hero_pair_place_and_finish;
         }
         else
         {
-            if (ACTOR_ACTIVE(&hero_a->body))
+            if (ACTOR_ACTIVE(&marioPart->body))
             {
-                place_targets(body_a, body_a->baseX / 0x100 + body_a->ofsX - 0x3A,
-                              body_a->baseY / 0x100 + body_a->ofsY, 0, -1);
-                body_a->arcHeight = body_a->baseZ / 0x100 + 8;
-                set_motion_offsets(body_a, 0x500);
+                place_targets(mario, mario->baseX / 0x100 + mario->ofsX - 0x3A,
+                              mario->baseY / 0x100 + mario->ofsY, 0, -1);
+                mario->arcHeight = mario->baseZ / 0x100 + 8;
+                set_motion_offsets(mario, 0x500);
             }
-            SET_TIMING_RESULT(body_a, TIMING_PENDING);
-            body->state = hero_a_wide_step_finish;
+            SET_TIMING_RESULT(mario, TIMING_PENDING);
+            self->state = hero_a_wide_step_finish;
         }
     }
 }
@@ -325,26 +324,26 @@ void hero_a_visible_place_on_target(struct Actor *body)
 /* Steps hero A's motion. When it passes the point ground / dhStep of the way (0x4000 = all of it), hero A
  * starts action 6; when the motion has finished, action 8 and effect 0x33 at its position, and the state goes
  * on with hero_a_sprite_active_anim8_to_2520. */
-void hero_a_wide_step_finish(struct Actor *body)
+void hero_a_wide_step_finish(struct Actor *self)
 {
-    struct Actor *body_a;
+    struct Actor *mario;
 
-    body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    step_motion(body_a);
-    if (arc_mark_reached(body_a) && ACTOR_ACTIVE(body_a))
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    step_motion(mario);
+    if (arc_mark_reached(mario) && ACTOR_ACTIVE(mario))
     {
-        HERO_SET_ACTION(body_a, HERO_FALL);
-        body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        HERO_SET_ACTION(mario, HERO_FALL);
+        mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    if (body_a->flags.motion.done)
+    if (mario->flags.motion.done)
     {
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, HERO_LAND, SPRITE_MARIO, 0);
-            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, HERO_LAND, SPRITE_MARIO, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        effect_spawn_at(0x33, POS_PX(body_a), body_a);
-        body->state = hero_a_sprite_active_anim8_to_2520;
+        effect_spawn_at(0x33, POS_PX(mario), mario);
+        self->state = hero_a_sprite_active_anim8_to_2520;
     }
 }
 
@@ -352,219 +351,219 @@ void hero_a_wide_step_finish(struct Actor *body)
 // only in body mode 2 or 4) are put at their data's target (8.8 fixed point), start moving at
 // speed 0x400, take the standing action (SPRITE_MARIO_REST unposed, SPRITE_LUIGI_REST posed) facing along their span,
 // and hand over to finish_rebuild_checked.
-void hero_pair_place_and_finish(struct Actor *body)
+void hero_pair_place_and_finish(struct Actor *self)
 {
-    struct ActorPart *hero_a;
-    struct Actor *body_a;
-    struct Actor *body_b;
+    struct ActorPart *marioPart;
+    struct Actor *mario;
+    struct Actor *luigi;
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    body_a = &hero_a->body;
-    body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    if (body_a->sprite->flags.bits.animDone)
+    marioPart = gWorld->slots[SLOT_MARIO];
+    mario = &marioPart->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    if (mario->sprite->flags.bits.animDone)
     {
         // Hero A: place at the target and start moving.
-        if (ACTOR_ACTIVE(&hero_a->body))
+        if (ACTOR_ACTIVE(&marioPart->body))
         {
-            HERO_WALK_HOME(body_a, 0x400);
+            HERO_WALK_HOME(mario, 0x400);
         }
         // Standing action, mirrored when span.a >= span.b.
-        HERO_REST_AND_END(body_a);
+        HERO_REST_AND_END(mario);
 
         // Hero B: the same.
-        HERO_RETURN_HOME(body_b, 0x400);
+        HERO_RETURN_HOME(luigi, 0x400);
     }
 }
 
 /* Hero B (if it is active on the field) takes action 2 (0x2063) with sprite mode 1 and starts a new
    progress over 2 frames (rate 0x4000 / 2); the state goes on with hero_b_active_set_a_step_rate. */
-void hero_b_set_step_rate_and_release(struct Actor *body)
+void hero_b_set_step_rate_and_release(struct Actor *self)
 {
-    struct ActorPart *hero_b;
-    struct Actor *body_b;
+    struct ActorPart *luigiPart;
+    struct Actor *luigi;
 
-    hero_b = gWorld->slots[HERO_SLOT_B];
-    body_b = &hero_b->body;
-    if (ACTOR_ACTIVE(&hero_b->body))
+    luigiPart = gWorld->slots[SLOT_LUIGI];
+    luigi = &luigiPart->body;
+    if (ACTOR_ACTIVE(&luigiPart->body))
     {
-        sprite_set_action(body_b, 2, 0x2063, 0);
-        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(luigi, 2, 0x2063, 0);
+        luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    if (ACTOR_ACTIVE(body_b))
+    if (ACTOR_ACTIVE(luigi))
     {
-        START_PATH(body_b, 2);
+        START_PATH(luigi, 2);
     }
-    body->state = hero_b_active_set_a_step_rate;
+    self->state = hero_b_active_set_a_step_rate;
 }
 
 /* Steps hero B's progress; once it has finished, sets slot 0x7C (play_sound), restarts an
    active hero A's progress over 24 frames (rate 0x4000 / 0x18), keeps the low 12 bits of A's
    timer and goes on with hero_a_step_c2850. */
-void hero_b_active_set_a_step_rate(struct Actor *body)
+void hero_b_active_set_a_step_rate(struct Actor *self)
 {
-    struct ActorPart *hero_a;
-    struct ActorPart *hero_b;
-    struct Actor *body_a;
+    struct ActorPart *marioPart;
+    struct ActorPart *luigiPart;
+    struct Actor *mario;
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    body_a = &hero_a->body;
-    hero_b = gWorld->slots[HERO_SLOT_B];
-    state_stack_advance_progress(&hero_b->body);
-    if (hero_b->body.flags.motion.done)
+    marioPart = gWorld->slots[SLOT_MARIO];
+    mario = &marioPart->body;
+    luigiPart = gWorld->slots[SLOT_LUIGI];
+    state_stack_advance_progress(&luigiPart->body);
+    if (luigiPart->body.flags.motion.done)
     {
         play_sound(0x7C, -1);
-        if (ACTOR_ACTIVE(&hero_a->body))
+        if (ACTOR_ACTIVE(&marioPart->body))
         {
-            START_PATH(body_a, 0x18);
+            START_PATH(mario, 0x18);
         }
-        SET_TIMING_RESULT(body_a, TIMING_PENDING);
-        body->state = hero_a_step_c2850;
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        self->state = hero_a_step_c2850;
     }
 }
 
 /* Hero A steps while the world mode bits 6-7 are set: sprite height from the progress, frame and
    layer values at the start of the step, a body part and pose on the A key, then the next state. */
-void hero_a_step_c2850(struct Actor *body)
+void hero_a_step_c2850(struct Actor *self)
 {
-    struct Actor *heroA;
-    struct Actor *heroB;
-    struct Actor *partner;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
     s32 end;
     s32 zero;
     s32 full;
     s32 tmode;
 
-    heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    heroB = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
     end = PATH_END;
     zero = 0;
     full = PATH_END;
-    state_stack_advance_progress(heroA);
-    heroA->sprite->scaleY = 0x110 - heroA->progress / 0x40;
+    state_stack_advance_progress(mario);
+    mario->sprite->scaleY = 0x110 - mario->progress / 0x40;
 
     if (gWorld->mode.bits.advance != ADVANCE_NONE)
     {
-        if (heroA->progress < end)
+        if (mario->progress < end)
         {
-            heroA->flags.bits.absTarget = 0;
+            mario->flags.bits.absTarget = 0;
         }
 
-        if (TIMING_RESULT(heroA) == TIMING_PENDING)
+        if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
-            if (gWorld->mode.bits.advance != ADVANCE_NONE && step_reached(heroA, 0))
+            if (gWorld->mode.bits.advance != ADVANCE_NONE && step_reached(mario, 0))
             {
                 if (gWorld->brosFlags.bits.slowPress)
-                    body_speed_20(heroA, heroB, partner);
+                    body_speed_20(mario, luigi, target);
                 else
-                    body_speed_100(heroA, heroB, partner);
+                    body_speed_100(mario, luigi, target);
                 sprite_objects_draw_obj_tiles(0x4C, 0xC);
             }
 
-            if (step_in_window(heroA, zero, full))
+            if (step_in_window(mario, zero, full))
             {
                 if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
-                    set_body_part(heroA, 1, 0x18, 0, 0);
+                    set_body_part(mario, 1, 0x18, 0, 0);
                 else if (gWorld->mode.bits.advance == ADVANCE_HINT)
-                    set_body_part(heroA, 0xFF000000, 0x18, 0, 0);
+                    set_body_part(mario, 0xFF000000, 0x18, 0, 0);
                 if ((gSys.keys[1].pressed & 1) != 0)
                 {
-                    body_set_pose(7, heroA, 0x16, 0);
-                    obj_free_parts(heroA);
-                    world_mode_set_bit4();
+                    body_set_pose(7, mario, 0x16, 0);
+                    obj_free_parts(mario);
+                    press_mark_a_done();
                     if ((gWorld->mode.bits.pressOpen & ~1) == 0)
                     {
-                        body_speed_reset(heroA, heroB, partner);
+                        body_speed_reset(mario, luigi, target);
                         display_flush();
                     }
-                    SET_TIMING_RESULT(heroA, TIMING_HIT);
+                    SET_TIMING_RESULT(mario, TIMING_HIT);
                 }
             }
 
-            if (TIMING_RESULT(heroA) == TIMING_PENDING)
+            if (TIMING_RESULT(mario) == TIMING_PENDING)
             {
-                if (step_reached(heroA, end))
+                if (step_reached(mario, end))
                 {
-                    world_mode_set_bit4();
-                    SET_TIMING_RESULT(heroA, TIMING_MISSED);
-                    body_speed_reset(heroA, heroB, partner);
+                    press_mark_a_done();
+                    SET_TIMING_RESULT(mario, TIMING_MISSED);
+                    body_speed_reset(mario, luigi, target);
                     display_flush();
-                    obj_free_parts(heroA);
+                    obj_free_parts(mario);
                 }
                 else
                 {
-                    if (heroA->progress <= end && ((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
+                    if (mario->progress <= end && ((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
                     {
-                        world_mode_set_bit4();
+                        press_mark_a_done();
                         if ((gWorld->mode.bits.pressOpen & ~1) == 0)
                         {
-                            SET_TIMING_RESULT(heroA, TIMING_MISSED);
-                            body_speed_reset(heroA, heroB, partner);
+                            SET_TIMING_RESULT(mario, TIMING_MISSED);
+                            body_speed_reset(mario, luigi, target);
                             display_flush();
-                            obj_free_parts(heroA);
-                            body_set_pose(6, heroA, 0x16, 0);
+                            obj_free_parts(mario);
+                            body_set_pose(6, mario, 0x16, 0);
                         }
                     }
                 }
             }
         }
-        tmode = TIMING_RESULT(heroA);
-        if (tmode != TIMING_PENDING && step_in_window(heroA, zero, full) && tmode > TIMING_MISSED)
+        tmode = TIMING_RESULT(mario);
+        if (tmode != TIMING_PENDING && step_in_window(mario, zero, full) && tmode > TIMING_MISSED)
         {
-            SET_TIMING_RESULT(heroA, TIMING_PENDING);
-            enter_state(body, hero_pair_mode_and_ready_anims);
+            SET_TIMING_RESULT(mario, TIMING_PENDING);
+            enter_state(self, hero_pair_mode_and_ready_anims);
             return;
         }
     }
-    if (!heroA->flags.motion.done)
+    if (!mario->flags.motion.done)
         return;
-    heroA->sprite->scaleY = 0x100;
-    if (ACTOR_ACTIVE(heroA))
+    mario->sprite->scaleY = 0x100;
+    if (ACTOR_ACTIVE(mario))
     {
-        sprite_set_action(heroA, 2, 0x2034, 0);
-        heroA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(mario, 2, 0x2034, 0);
+        mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    if (ACTOR_ACTIVE(heroB))
+    if (ACTOR_ACTIVE(luigi))
     {
-        sprite_set_action(heroB, 0xC, 0x2063, 0);
-        heroB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(luigi, 0xC, 0x2063, 0);
+        luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    body->state = hero_b_sprite_active_anim3_to_2f20;
+    self->state = hero_b_sprite_active_anim3_to_2f20;
 }
 
 /* Once hero B's animation has finished: sound 0xAF, an active hero B plays action 0xB (0x2063), and
    an active hero A gets a fresh step of 10 frames (rate 0x4000 / 10, progress 0). Hero A's step marks
    (timer bits 12-15) are cleared and hero_a_step_window_2fec runs the step. */
-void hero_b_visible_anim_b_rate_a(struct Actor *body)
+void hero_b_visible_anim_b_rate_a(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (heroB->sprite->flags.bits.animDone)
+    if (luigi->sprite->flags.bits.animDone)
     {
         play_sound(0xAF, -1);
-        if (ACTOR_ACTIVE(heroB))
+        if (ACTOR_ACTIVE(luigi))
         {
-            sprite_set_action(heroB, 0xB, 0x2063, 0);
-            heroB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(luigi, 0xB, 0x2063, 0);
+            luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        if (ACTOR_ACTIVE(heroA))
+        if (ACTOR_ACTIVE(mario))
         {
-            START_PATH(heroA, 0xA);
+            START_PATH(mario, 0xA);
         }
-        SET_TIMING_RESULT(heroA, TIMING_PENDING);
-        body->state = hero_a_step_window_2fec;
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        self->state = hero_a_step_window_2fec;
     }
 }
 
 /* Hero A steps through the window: frame and layer values at the marks around the end of the
    step, a body part and pose for hero B on the B key, then the partner target, height and the
    next state. */
-void hero_a_step_window_2fec(struct Actor *body)
+void hero_a_step_window_2fec(struct Actor *self)
 {
-    struct Actor *heroA;
-    struct Actor *heroB;
-    struct Actor *partner;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
     s32 stepEnd;
     s32 stepMid;
     s32 rate;
@@ -573,170 +572,170 @@ void hero_a_step_window_2fec(struct Actor *body)
     s32 height;
     s32 timerMode;
 
-    heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    heroB = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
     stepEnd = PATH_END;
     stepMid = PATH_END;
-    state_stack_advance_progress(heroA);
-    rate = heroA->motionStart;
+    state_stack_advance_progress(mario);
+    rate = mario->motionStart;
     leadStep = stepEnd - rate * 10;
     stepLo = stepEnd - (rate << 3);
     stepEnd += rate << 1;
 
-    if (heroA->progress < stepEnd)
+    if (mario->progress < stepEnd)
     {
-        heroA->flags.bits.absTarget = 0;
+        mario->flags.bits.absTarget = 0;
     }
 
-    if (TIMING_RESULT(heroA) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(heroA, leadStep, 20, heroA, heroB, partner);
-        PRESS_WINDOW(heroA, stepLo, stepEnd, heroB, B_BUTTON, 0x14, 0, 1, 0, -0x28, heroA, heroB, partner);
+        PRESS_SLOW_DOWN(mario, leadStep, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, stepLo, stepEnd, luigi, B_BUTTON, 0x14, 0, 1, 0, -0x28, mario, luigi, target);
     }
-    if (TIMING_RESULT(heroA) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(heroA, stepEnd, heroB, B_BUTTON, 0, -0x28, heroA, heroB, partner);
+        PRESS_MISSED(mario, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    timerMode = TIMING_RESULT(heroA);
-    if (timerMode != TIMING_PENDING && step_in_window(heroA, stepMid, stepEnd) && timerMode > TIMING_MISSED)
+    timerMode = TIMING_RESULT(mario);
+    if (timerMode != TIMING_PENDING && step_in_window(mario, stepMid, stepEnd) && timerMode > TIMING_MISSED)
     {
-        SET_TIMING_RESULT(heroA, TIMING_PENDING);
-        enter_state(body, hero_a_place_on_partner_offset);
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        enter_state(self, hero_a_place_on_partner_offset);
         return;
     }
 
-    if (!heroA->flags.motion.done)
+    if (!mario->flags.motion.done)
         return;
 
     play_sound(0x7D, -1);
-    if (ACTOR_ACTIVE(heroA))
+    if (ACTOR_ACTIVE(mario))
     {
-        place_targets(heroA, partner->baseX / 0x100 + partner->ofsX - 10,
-                      partner->baseY / 0x100 + partner->ofsY + 3,
-                      partner->baseZ / 0x100 + partner->ofsZ - 0x15, -1);
-        if (partner == &partner->part->body)
+        place_targets(mario, target->baseX / 0x100 + target->ofsX - 10,
+                      target->baseY / 0x100 + target->ofsY + 3, target->baseZ / 0x100 + target->ofsZ - 0x15,
+                      -1);
+        if (target == &target->part->body)
         {
-            height = partner->ofsZ;
+            height = target->ofsZ;
         }
         else
         {
-            find_frame_entry(partner, 0);
-            height = partner->boxMaxZ;
+            find_frame_entry(target, 0);
+            height = target->boxMaxZ;
         }
-        height += partner->baseZ / 0x100;
+        height += target->baseZ / 0x100;
         height += DIV(0x19, height * height / 0x40 - 5);
-        heroA->arcHeight = height;
-        set_motion_offsets(heroA, 0x600);
+        mario->arcHeight = height;
+        set_motion_offsets(mario, 0x600);
     }
-    if (ACTOR_ACTIVE(heroA))
+    if (ACTOR_ACTIVE(mario))
     {
-        sprite_set_action(heroA, 4, 0x2034, 0);
-        heroA->sprite->flags.bits.mode = ANIM_LOOP;
+        sprite_set_action(mario, 4, 0x2034, 0);
+        mario->sprite->flags.bits.mode = ANIM_LOOP;
     }
-    SET_TIMING_RESULT(heroA, TIMING_PENDING);
-    body->state = hero_a_step_sprite_anim5_to_3754;
+    SET_TIMING_RESULT(mario, TIMING_PENDING);
+    self->state = hero_a_step_sprite_anim5_to_3754;
 }
 
 /* Moves hero A until its motion is done, then resolves its contact with the partner: plays sound
    slot 0x63, resets its scale, spawns effect 0x6E3 on the partner if it is showing (display
    timer or staysUp), and, if A is active, sends it to a spot just off its home position
    and plays its action 5 before handing over to hero_a_active_fx_anim_ready. */
-void hero_a_active_link_place_finish(struct Actor *body)
+void hero_a_active_link_place_finish(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *partner = body->owner;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *target = self->owner;
 
-    step_motion(body_a);
-    if (body_a->flags.motion.done)
+    step_motion(mario);
+    if (mario->flags.motion.done)
     {
         play_sound(0x63, -1);
-        body_a->statusArg.bits.value = 0;
-        body_a->statusExtra = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0,
+        mario->statusArg.bits.value = 0;
+        mario->statusExtra = 0x100;
+        resolve_contact_action(mario, target, 0, 0,
                                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES |
                                    HIT_REACHES | HIT_POPUP_ON_BODY);
-        body_a->count++;
-        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
+        mario->count++;
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
-            s32 x = partner->baseX / 0x100 + partner->ofsX + 4;
-            s32 y = partner->baseY / 0x100 + partner->ofsY;
+            s32 x = target->baseX / 0x100 + target->ofsX + 4;
+            s32 y = target->baseY / 0x100 + target->ofsY;
 
-            effect_spawn_at(0x6E3, x, y, 0x10, partner);
+            effect_spawn_at(0x6E3, x, y, 0x10, target);
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            place_targets(body_a, body_a->part->homeX / 0x100 + 9, body_a->part->homeY / 0x100 + 0x10,
-                          body_a->part->homeZ / 0x100, -1);
-            body_a->arcHeight = body_a->baseZ / 0x100 + 0x20;
-            set_motion_offsets(body_a, 0x400);
+            place_targets(mario, mario->part->homeX / 0x100 + 9, mario->part->homeY / 0x100 + 0x10,
+                          mario->part->homeZ / 0x100, -1);
+            mario->arcHeight = mario->baseZ / 0x100 + 0x20;
+            set_motion_offsets(mario, 0x400);
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 5, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 5, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        body->state = hero_a_active_fx_anim_ready;
+        self->state = hero_a_active_fx_anim_ready;
     }
 }
 
 /* Moves hero A along the hop hero_a_active_link_place_finish started; when it lands, plays sound
    0x2E and spawns effect 0x1E where A stands, gives A (if active) action 8 of sprite 0x2034 and
    hands over to hero_pair_place_and_finish_alt. */
-void hero_a_active_fx_anim_ready(struct Actor *body)
+void hero_a_active_fx_anim_ready(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    step_motion(body_a);
-    if (body_a->flags.motion.done)
+    step_motion(mario);
+    if (mario->flags.motion.done)
     {
         play_sound(0x2E, -1);
-        effect_spawn_at(0x1E, POS_PX(body_a), body_a);
-        if (ACTOR_ACTIVE(body_a))
+        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 8, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, 8, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        body->state = hero_pair_place_and_finish_alt;
+        self->state = hero_pair_place_and_finish_alt;
     }
 }
 
 /* Once hero A's animation has finished, sends each active hero (A first, then B) back to its home
    spot, gives it its idle pose facing along its span, and hands it to enter_finish_rebuild. */
-void hero_pair_place_and_finish_alt(struct Actor *body)
+void hero_pair_place_and_finish_alt(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (body_a->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_WALK_HOME(body_a, 0x400);
+            HERO_WALK_HOME(mario, 0x400);
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_SET_REST(body_a);
-            body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            HERO_SET_REST(mario);
+            mario->sprite->oam.bits.flipX = PATH_GOES_LEFT(mario);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_END_ACTION(body_a);
+            HERO_END_ACTION(mario);
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_WALK_HOME(body_b, 0x400);
+            HERO_WALK_HOME(luigi, 0x400);
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_SET_REST(body_b);
-            body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
-            body_b->sprite->flags.bits.mode = ANIM_LOOP;
+            HERO_SET_REST(luigi);
+            luigi->sprite->oam.bits.flipX = PATH_GOES_LEFT(luigi);
+            luigi->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_END_ACTION(body_b);
+            HERO_END_ACTION(luigi);
         }
     }
 }
@@ -744,181 +743,179 @@ void hero_pair_place_and_finish_alt(struct Actor *body)
 /* Sets the top two bits of the world's mode byte and hero A's sprite field 0x06 to 0x100, plays
    action 3 of sprite 0x2034 on hero A and action 0xC of sprite 0x2063 on hero B (each in play mode 1,
    if that hero is active), then hands over to hero_b_sprite_active_anim3_to_3bec. */
-void hero_pair_mode_and_ready_anims(struct Actor *body)
+void hero_pair_mode_and_ready_anims(struct Actor *self)
 {
-    struct Actor *body_a;
-    struct Actor *body_b;
+    struct Actor *mario;
+    struct Actor *luigi;
 
     gWorld->mode.bits.advance = ADVANCE_RUNNING;
-    body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    body_a->sprite->scaleY = 0x100;
-    if (ACTOR_ACTIVE(body_a))
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    mario->sprite->scaleY = 0x100;
+    if (ACTOR_ACTIVE(mario))
     {
-        sprite_set_action(body_a, 3, 0x2034, 0);
-        body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(mario, 3, 0x2034, 0);
+        mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    if (ACTOR_ACTIVE(body_b))
+    if (ACTOR_ACTIVE(luigi))
     {
-        sprite_set_action(body_b, 0xC, 0x2063, 0);
-        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(luigi, 0xC, 0x2063, 0);
+        luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    body->state = hero_b_sprite_active_anim3_to_3bec;
+    self->state = hero_b_sprite_active_anim3_to_3bec;
 }
 
 /* Once hero B's animation has finished: plays sound 0xAF, gives B (if active) action 0xB of sprite
    0x2063, restarts A's progress (if A is active) at a rate that runs it out in 10 frames, keeps the
    low 12 bits of A's timer and hands over to hero_a_walk_to_partner_3cb8. */
-void hero_b_visible_anim_b_rate_a_alt(struct Actor *body)
+void hero_b_visible_anim_b_rate_a_alt(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (body_b->sprite->flags.bits.animDone)
+    if (luigi->sprite->flags.bits.animDone)
     {
         play_sound(0xAF, -1);
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            sprite_set_action(body_b, 0xB, 0x2063, 0);
-            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(luigi, 0xB, 0x2063, 0);
+            luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
             /* 0x4000 is a whole run, spread over 10 frames */
-            START_PATH(body_a, 0xA);
+            START_PATH(mario, 0xA);
         }
-        SET_TIMING_RESULT(body_a, TIMING_PENDING);
-        body->state = hero_a_walk_to_partner_3cb8;
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        self->state = hero_a_walk_to_partner_3cb8;
     }
 }
 
 /* Hero A walks to the partner: frame and layer values at the marks before the end of the step,
    a body part and pose for hero B on the B key, then the partner target and the next state. */
-void hero_a_walk_to_partner_3cb8(struct Actor *body)
+void hero_a_walk_to_partner_3cb8(struct Actor *self)
 {
-    struct Actor *hero_a;
-    struct Actor *hero_b;
-    struct Actor *partner;
-    s32 step_end;
-    s32 step_start;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
+    s32 stepEnd;
+    s32 stepStart;
     s32 rate;
     s32 lead10;
     s32 lead8;
-    s32 timer_mode;
+    s32 timerMode;
 
-    hero_a = &gWorld->slots[HERO_SLOT_A]->body;
-    hero_b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    step_end = PATH_END;
-    step_start = PATH_END;
-    state_stack_advance_progress(hero_a);
-    rate = hero_a->motionStart;
-    lead10 = step_end - rate * 10;
-    lead8 = step_end - (rate << 3);
-    step_end += rate << 1;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
+    stepEnd = PATH_END;
+    stepStart = PATH_END;
+    state_stack_advance_progress(mario);
+    rate = mario->motionStart;
+    lead10 = stepEnd - rate * 10;
+    lead8 = stepEnd - (rate << 3);
+    stepEnd += rate << 1;
 
-    if (hero_a->progress < step_end)
+    if (mario->progress < stepEnd)
     {
-        hero_a->flags.bits.absTarget = 0;
+        mario->flags.bits.absTarget = 0;
     }
 
-    if (TIMING_RESULT(hero_a) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(hero_a, lead10, 20, hero_a, hero_b, partner);
-        PRESS_WINDOW(hero_a, lead8, step_end, hero_b, B_BUTTON, 0x18, 0, 1, 0, -0x28, hero_a, hero_b,
-                     partner);
+        PRESS_SLOW_DOWN(mario, lead10, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, lead8, stepEnd, luigi, B_BUTTON, 0x18, 0, 1, 0, -0x28, mario, luigi, target);
     }
-    if (TIMING_RESULT(hero_a) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(hero_a, step_end, hero_b, B_BUTTON, 0, -0x28, hero_a, hero_b, partner);
+        PRESS_MISSED(mario, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    timer_mode = TIMING_RESULT(hero_a);
-    if (timer_mode != TIMING_PENDING && step_in_window(hero_a, step_start, step_end) &&
-        timer_mode > TIMING_MISSED)
+    timerMode = TIMING_RESULT(mario);
+    if (timerMode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd) && timerMode > TIMING_MISSED)
     {
-        SET_TIMING_RESULT(hero_a, TIMING_PENDING);
-        enter_state(body, hero_a_jitter_place_near_partner);
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        enter_state(self, hero_a_jitter_place_near_partner);
         return;
     }
 
-    if (!hero_a->flags.motion.done)
+    if (!mario->flags.motion.done)
         return;
 
     play_sound(0x7D, -1);
-    if (ACTOR_ACTIVE(hero_a))
+    if (ACTOR_ACTIVE(mario))
     {
-        place_targets(hero_a, partner->baseX / 0x100 + partner->ofsX - 10,
-                      partner->baseY / 0x100 + partner->ofsY + 3,
-                      partner->baseZ / 0x100 + partner->ofsZ - 0x15, -1);
-        set_motion_start(hero_a, 0x600);
+        place_targets(mario, target->baseX / 0x100 + target->ofsX - 10,
+                      target->baseY / 0x100 + target->ofsY + 3, target->baseZ / 0x100 + target->ofsZ - 0x15,
+                      -1);
+        set_motion_start(mario, 0x600);
     }
-    if (ACTOR_ACTIVE(hero_a))
+    if (ACTOR_ACTIVE(mario))
     {
-        sprite_set_action(hero_a, 5, 0x2034, 0);
-        hero_a->sprite->flags.bits.mode = ANIM_LOOP;
+        sprite_set_action(mario, 5, 0x2034, 0);
+        mario->sprite->flags.bits.mode = ANIM_LOOP;
     }
-    body->state = hero_a_active_link_place_finish_alt;
+    self->state = hero_a_active_link_place_finish_alt;
 }
 
 /* Hero A's jump has landed on the partner: resolve the hit (count it, spark effect 0x6F7 on the
    partner if it is still standing or busy), then, if hero A is still in play, send it jumping back to
    its home position (action 5) and go on to hero_a_active_fx_anim_ready_alt. */
-void hero_a_active_link_place_finish_alt(struct Actor *body)
+void hero_a_active_link_place_finish_alt(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *partner = body->owner;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *target = self->owner;
 
-    step_motion(body_a);
-    if (body_a->flags.motion.done)
+    step_motion(mario);
+    if (mario->flags.motion.done)
     {
         play_sound(0x63, -1);
-        body_a->statusArg.bits.value = 0;
-        body_a->statusExtra = 0x100;
-        resolve_contact_action(body_a, partner, 0, 0,
+        mario->statusArg.bits.value = 0;
+        mario->statusExtra = 0x100;
+        resolve_contact_action(mario, target, 0, 0,
                                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES |
                                    HIT_REACHES | HIT_POPUP_ON_BODY);
-        body_a->count++;
-        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
+        mario->count++;
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
-            s32 sparkX = partner->baseX / 0x100 + partner->ofsX + 6;
-            s32 sparkY = partner->baseY / 0x100 + partner->ofsY;
+            s32 sparkX = target->baseX / 0x100 + target->ofsX + 6;
+            s32 sparkY = target->baseY / 0x100 + target->ofsY;
 
-            effect_spawn_at(0x6F7, sparkX, sparkY, 0x14, partner);
+            effect_spawn_at(0x6F7, sparkX, sparkY, 0x14, target);
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            place_targets(body_a, body_a->part->homeX / 0x100 + 9, body_a->part->homeY / 0x100 + 0x10,
-                          body_a->part->homeZ / 0x100, -1);
-            body_a->arcHeight = body_a->baseZ / 0x100 + 0x20;
-            set_motion_offsets(body_a, 0x400);
+            place_targets(mario, mario->part->homeX / 0x100 + 9, mario->part->homeY / 0x100 + 0x10,
+                          mario->part->homeZ / 0x100, -1);
+            mario->arcHeight = mario->baseZ / 0x100 + 0x20;
+            set_motion_offsets(mario, 0x400);
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 5, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 5, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        body->state = hero_a_active_fx_anim_ready_alt;
+        self->state = hero_a_active_fx_anim_ready_alt;
     }
 }
 
 /* Hero A's jump back home: moves hero A until the motion is done, then plays the landing sound 0x2E and
  * effect 0x1E at its feet, takes landing action 8 (images 0x2034) in play mode 1 if it is still in play (mode
  * 2 or 4), and goes on to hero_pair_place_and_finish_alt2. */
-void hero_a_active_fx_anim_ready_alt(struct Actor *body)
+void hero_a_active_fx_anim_ready_alt(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    step_motion(body_a);
-    if (body_a->flags.motion.done)
+    step_motion(mario);
+    if (mario->flags.motion.done)
     {
         play_sound(0x2E, -1);
-        effect_spawn_at(0x1E, POS_PX(body_a), body_a);
-        if (ACTOR_ACTIVE(body_a))
+        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 8, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, 8, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        body->state = hero_pair_place_and_finish_alt2;
+        self->state = hero_pair_place_and_finish_alt2;
     }
 }
 
@@ -926,43 +923,43 @@ void hero_a_active_fx_anim_ready_alt(struct Actor *body)
 // only in body mode 2 or 4) are put at their data's target (8.8 fixed point), start moving at
 // speed 0x400, take the standing action (SPRITE_MARIO_REST unposed, SPRITE_LUIGI_REST posed) facing along their span,
 // and hand over to finish_rebuild_checked.
-void hero_pair_place_and_finish_alt2(struct Actor *body)
+void hero_pair_place_and_finish_alt2(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (body_a->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
         // Hero A: place at the target and start moving.
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_WALK_HOME(body_a, 0x400);
+            HERO_WALK_HOME(mario, 0x400);
         }
         // Standing action, mirrored when span.a >= span.b.
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_SET_REST(body_a);
-            body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            HERO_SET_REST(mario);
+            mario->sprite->oam.bits.flipX = PATH_GOES_LEFT(mario);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_END_ACTION(body_a);
+            HERO_END_ACTION(mario);
         }
         // Hero B: the same.
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_WALK_HOME(body_b, 0x400);
+            HERO_WALK_HOME(luigi, 0x400);
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_SET_REST(body_b);
-            body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
-            body_b->sprite->flags.bits.mode = ANIM_LOOP;
+            HERO_SET_REST(luigi);
+            luigi->sprite->oam.bits.flipX = PATH_GOES_LEFT(luigi);
+            luigi->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_END_ACTION(body_b);
+            HERO_END_ACTION(luigi);
         }
     }
 }
@@ -975,40 +972,40 @@ extern s8 gJitterRange1[];
 /* Spawns effect 0x2FE6 at hero A and sends hero A jumping (speed 0x600, pose 0x2034) to just beside and
    below the partner's top; the jump's height is the partner's top height plus 0x90 / (h * h / 0x40 + 12).
    Clears hero A's flag bits above the repeat count, then goes on to hero_a_step_window_c491c. */
-void hero_a_place_on_partner_offset(struct Actor *body)
+void hero_a_place_on_partner_offset(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *partner = body->owner;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *target = self->owner;
     s32 height;
 
-    effect_spawn_at(0x2FE6, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100 + 8, body_a);
-    if (ACTOR_ACTIVE(body_a))
+    effect_spawn_at(0x2FE6, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100 + 8, mario);
+    if (ACTOR_ACTIVE(mario))
     {
-        place_targets(body_a, (partner->baseX / 0x100) + partner->ofsX - 10,
-                      (partner->baseY / 0x100) + partner->ofsY + 3,
-                      (partner->baseZ / 0x100) + partner->ofsZ - 0x15, -1);
-        /* the partner's own top: its offset when it is its data's main body, else its frame's */
-        if (partner == &partner->part->body)
+        place_targets(mario, (target->baseX / 0x100) + target->ofsX - 10,
+                      (target->baseY / 0x100) + target->ofsY + 3,
+                      (target->baseZ / 0x100) + target->ofsZ - 0x15, -1);
+        /* the target's own top: its offset when it is its data's main self, else its frame's */
+        if (target == &target->part->body)
         {
-            height = partner->ofsZ;
+            height = target->ofsZ;
         }
         else
         {
-            find_frame_entry(partner, 0);
-            height = partner->boxMaxZ;
+            find_frame_entry(target, 0);
+            height = target->boxMaxZ;
         }
-        height += partner->baseZ / 0x100;
+        height += target->baseZ / 0x100;
         height += DIV(0x90, (height * height) / 0x40 + 0xc);
-        body_a->arcHeight = height;
-        set_motion_offsets(body_a, 0x600);
+        mario->arcHeight = height;
+        set_motion_offsets(mario, 0x600);
     }
-    if (ACTOR_ACTIVE(body_a))
+    if (ACTOR_ACTIVE(mario))
     {
-        sprite_set_action(body_a, 4, 0x2034, 0);
-        body_a->sprite->flags.bits.mode = ANIM_LOOP;
+        sprite_set_action(mario, 4, 0x2034, 0);
+        mario->sprite->flags.bits.mode = ANIM_LOOP;
     }
-    SET_TIMING_RESULT(body_a, TIMING_PENDING);
-    body->state = hero_a_step_window_c491c;
+    SET_TIMING_RESULT(mario, TIMING_PENDING);
+    self->state = hero_a_step_window_c491c;
 }
 
 /* Reset the contact bits and scale, then start the contact action on the partner. */
@@ -1022,11 +1019,11 @@ static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 hit)
 /* Hero A steps through the timing window: frames and poses change at the window marks, the A key in the
  * window sets a pose, a window hit links the partner and spawns an effect, then, once the sprite's animation
  * has ended, moves the hero to its next state. */
-void hero_a_step_window_c491c(struct Actor *body)
+void hero_a_step_window_c491c(struct Actor *self)
 {
-    struct Actor *heroA;
-    struct Actor *heroB;
-    struct Actor *partner;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
     s32 end;
     s32 full;
     s32 rate;
@@ -1036,80 +1033,80 @@ void hero_a_step_window_c491c(struct Actor *body)
     s32 link;
     s32 tmode;
 
-    heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    heroB = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
     end = PATH_END;
     full = PATH_END;
-    step_motion(heroA);
-    rate = heroA->motionStart;
+    step_motion(mario);
+    rate = mario->motionStart;
     lead10 = end - rate * 10;
     lead6 = end - rate * 6;
     end += rate << 2;
 
-    if (heroA->progress < end)
-        heroA->flags.bits.absTarget = 0;
+    if (mario->progress < end)
+        mario->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(heroA) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(heroA, lead10, 20, heroA, heroB, partner);
-        PRESS_WINDOW(heroA, lead6, end, heroA, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, heroA, heroB, partner);
+        PRESS_SLOW_DOWN(mario, lead10, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, lead6, end, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario, luigi, target);
     }
-    if (TIMING_RESULT(heroA) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(heroA, end, heroA, A_BUTTON, 0x14, -0x14, heroA, heroB, partner);
+        PRESS_MISSED(mario, end, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(heroA);
+    tmode = TIMING_RESULT(mario);
 
-    if (tmode != TIMING_PENDING && step_in_window(heroA, full, end))
+    if (tmode != TIMING_PENDING && step_in_window(mario, full, end))
     {
         if (tmode > TIMING_MISSED)
         {
             hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_PIERCES | HIT_REACHES |
                   HIT_POPUP_ON_BODY;
-            link = link_partner(heroA, partner, hit);
+            link = link_partner(mario, target, hit);
         }
         else
         {
             hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_PIERCES | HIT_REACHES |
                   HIT_POPUP_ON_BODY;
-            link = link_partner(heroA, partner, hit);
+            link = link_partner(mario, target, hit);
         }
-        heroA->count++;
+        mario->count++;
         if (!(hit & HIT_PIERCES) && link == 1)
         {
-            obj_slot_update(heroA);
+            obj_slot_update(mario);
             return;
         }
         if (tmode > TIMING_MISSED)
-            effect_spawn_at(0x2E7A, POS_PX(heroA), partner);
+            effect_spawn_at(0x2E7A, POS_PX(mario), target);
         else
-            effect_spawn_at(0x6F7, heroA->posX / 0x100 + 4, heroA->posY / 0x100, heroA->posZ / 0x100 + 0x14,
-                            partner);
-        SET_TIMING_RESULT(heroA, TIMING_PENDING);
-        heroA->flags.bits.absTarget = 1;
+            effect_spawn_at(0x6F7, mario->posX / 0x100 + 4, mario->posY / 0x100, mario->posZ / 0x100 + 0x14,
+                            target);
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        mario->flags.bits.absTarget = 1;
     }
 
-    if (heroA->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(heroA))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(heroA, 5, 0x2034, 0);
-            heroA->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 5, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        SET_TIMING_RESULT(heroA, TIMING_PENDING);
-        body->state = hero_a_step_pose_c5054;
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        self->state = hero_a_step_pose_c5054;
     }
 }
 
 /* Hero A step with pose: the marks of the step set the window for hero A's pose on the A key, then
    at the end of the step it links the partner, sets hero A's pose and place targets, and hands
    over to hero_a_active_fx_anim_ready_b. */
-void hero_a_step_pose_c5054(struct Actor *body)
+void hero_a_step_pose_c5054(struct Actor *self)
 {
-    struct Actor *heroA;
-    struct Actor *heroB;
-    struct Actor *partner;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
     s32 stepEnd;
     s32 stepStart;
     s32 rate;
@@ -1119,103 +1116,103 @@ void hero_a_step_pose_c5054(struct Actor *body)
     s32 linked;
     s32 tmode;
 
-    heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    heroB = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
     stepEnd = PATH_END;
     stepStart = PATH_END;
-    step_motion(heroA);
-    rate = heroA->motionStart;
+    step_motion(mario);
+    rate = mario->motionStart;
     lead10 = stepEnd - rate * 10;
     lead6 = stepEnd - rate * 6;
     stepEnd += rate << 2;
 
-    if (heroA->progress < stepEnd)
-        heroA->flags.bits.absTarget = 0;
+    if (mario->progress < stepEnd)
+        mario->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(heroA) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(heroA, lead10, 20, heroA, heroB, partner);
-        PRESS_WINDOW(heroA, lead6, stepEnd, heroA, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, heroA, heroB, partner);
+        PRESS_SLOW_DOWN(mario, lead10, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, lead6, stepEnd, mario, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, mario, luigi, target);
     }
-    if (TIMING_RESULT(heroA) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(heroA, stepEnd, heroA, A_BUTTON, 0x14, -0x14, heroA, heroB, partner);
+        PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    tmode = TIMING_RESULT(heroA);
+    tmode = TIMING_RESULT(mario);
 
-    if (tmode != TIMING_PENDING && step_in_window(heroA, stepStart, stepEnd))
+    if (tmode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd))
     {
         if (tmode > TIMING_MISSED)
         {
             hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_PIERCES | HIT_REACHES |
                   HIT_POPUP_ON_BODY;
-            linked = link_partner(heroA, partner, hit);
+            linked = link_partner(mario, target, hit);
         }
         else
         {
             hit = HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_PIERCES | HIT_REACHES |
                   HIT_POPUP_ON_BODY;
-            linked = link_partner(heroA, partner, hit);
+            linked = link_partner(mario, target, hit);
         }
-        heroA->count++;
+        mario->count++;
         if (!(hit & HIT_PIERCES) && linked == 1)
         {
-            obj_slot_update(heroA);
+            obj_slot_update(mario);
             return;
         }
         if (tmode > TIMING_MISSED)
-            effect_spawn_at(0x2E7A, POS_PX(heroA), partner);
+            effect_spawn_at(0x2E7A, POS_PX(mario), target);
         else
-            effect_spawn_at(0x6F7, heroA->posX / 0x100 + 4, heroA->posY / 0x100, heroA->posZ / 0x100 + 0x14,
-                            partner);
-        SET_TIMING_RESULT(heroA, TIMING_PENDING);
-        heroA->flags.bits.absTarget = 1;
+            effect_spawn_at(0x6F7, mario->posX / 0x100 + 4, mario->posY / 0x100, mario->posZ / 0x100 + 0x14,
+                            target);
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        mario->flags.bits.absTarget = 1;
     }
 
-    if (step_reached(heroA, PATH_END))
+    if (step_reached(mario, PATH_END))
         play_sound(0x55, -1);
 
-    if (heroA->flags.motion.done)
+    if (mario->flags.motion.done)
     {
         play_sound(0x63, -1);
-        if (ACTOR_ACTIVE(heroA))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(heroA, 5, 0x2034, 0);
-            heroA->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 5, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(heroA))
+        if (ACTOR_ACTIVE(mario))
         {
-            struct ActorPart *data = heroA->part;
+            struct ActorPart *data = mario->part;
 
-            place_targets(heroA, data->homeX / 0x100 + 9, data->homeY / 0x100 + 0x10, data->homeZ / 0x100,
+            place_targets(mario, data->homeX / 0x100 + 9, data->homeY / 0x100 + 0x10, data->homeZ / 0x100,
                           -1);
-            heroA->arcHeight = heroA->baseZ / 0x100 + 0x20;
-            set_motion_offsets(heroA, 0x400);
+            mario->arcHeight = mario->baseZ / 0x100 + 0x20;
+            set_motion_offsets(mario, 0x400);
         }
-        body->state = hero_a_active_fx_anim_ready_b;
+        self->state = hero_a_active_fx_anim_ready_b;
     }
 }
 
 /* Attack step: runs hero A's motion; once it has arrived, plays sound 0x2E, spawns effect 0x1E at
  * hero A, starts its action 7 (art 0x2034) if it can still act, and moves on to
  * hero_pair_place_and_finish_alt3. */
-void hero_a_active_fx_anim_ready_b(struct Actor *body)
+void hero_a_active_fx_anim_ready_b(struct Actor *self)
 {
-    struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero->body;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
 
-    step_motion(body_a);
-    if (hero->body.flags.motion.done)
+    step_motion(mario);
+    if (marioPart->body.flags.motion.done)
     {
         play_sound(0x2E, -1);
-        effect_spawn_at(0x1E, POS_PX(body_a), body_a);
-        if (ACTOR_ACTIVE(body_a))
+        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 7, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, 7, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        body->state = hero_pair_place_and_finish_alt3;
+        self->state = hero_pair_place_and_finish_alt3;
     }
 }
 
@@ -1225,83 +1222,83 @@ void hero_a_active_fx_anim_ready_b(struct Actor *body)
  * Each hero on the field gets the walk action (SPRITE_LUIGI_REST if it has a pose, else SPRITE_MARIO_REST),
  * faces the way it walks, and then hands over to the finish-rebuild state.
  */
-void hero_pair_place_and_finish_alt3(struct Actor *body)
+void hero_pair_place_and_finish_alt3(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (body_a->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(&hero_a->body))
+        if (ACTOR_ACTIVE(&marioPart->body))
         {
-            HERO_WALK_HOME(body_a, 0x400);
+            HERO_WALK_HOME(mario, 0x400);
         }
-        HERO_REST_AND_END(body_a);
-        HERO_RETURN_HOME(body_b, 0x400);
+        HERO_REST_AND_END(mario);
+        HERO_RETURN_HOME(luigi, 0x400);
     }
 }
 
 /* Gives hero A its jitter for this repeat (from gJitterTable1 for the first four, random within
    gJitterRange1 after that), spawns effect 0x2FE6 at hero A, moves hero A to just beside and below
    the partner's top and gives it pose 0x2034, then goes on to hero_a_jitter_step_5ca4. */
-void hero_a_jitter_place_near_partner(struct Actor *body)
+void hero_a_jitter_place_near_partner(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct Actor *partner = body->owner;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
+    struct Actor *target = self->owner;
     s32 repeat;
-    s32 jitter_x;
-    s32 jitter_y;
+    s32 jitterX;
+    s32 jitterY;
 
-    repeat = TIMING_COUNT(body_a);
+    repeat = TIMING_COUNT(mario);
     if (repeat <= 3)
     {
-        hero_a->body.dy = gJitterTable1[repeat * 2];
-        hero_a->body.dh = gJitterTable1[TIMING_COUNT(body_a) * 2 + 1];
+        marioPart->body.dy = gJitterTable1[repeat * 2];
+        marioPart->body.dh = gJitterTable1[TIMING_COUNT(mario) * 2 + 1];
     }
     else
     {
         s8 *box = gJitterRange1;
 
         if (box[0] < box[2])
-            jitter_x = box[0] + rand_below(box[2] - box[0], mt19937_next());
+            jitterX = box[0] + rand_below(box[2] - box[0], mt19937_next());
         else
-            jitter_x = box[2] + rand_below(box[0] - box[2], mt19937_next());
-        hero_a->body.dy = jitter_x;
+            jitterX = box[2] + rand_below(box[0] - box[2], mt19937_next());
+        marioPart->body.dy = jitterX;
 
         if (box[1] < box[3])
-            jitter_y = box[1] + rand_below(box[3] - box[1], mt19937_next());
+            jitterY = box[1] + rand_below(box[3] - box[1], mt19937_next());
         else
-            jitter_y = box[3] + rand_below(box[1] - box[3], mt19937_next());
-        body_a->dh = jitter_y;
+            jitterY = box[3] + rand_below(box[1] - box[3], mt19937_next());
+        mario->dh = jitterY;
     }
-    effect_spawn_at(0x2FE6, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100 + 8, body_a);
-    if (ACTOR_ACTIVE(body_a))
+    effect_spawn_at(0x2FE6, mario->posX / 0x100, mario->posY / 0x100, mario->posZ / 0x100 + 8, mario);
+    if (ACTOR_ACTIVE(mario))
     {
-        place_targets(body_a, (partner->baseX / 0x100) + partner->ofsX - 10,
-                      (partner->baseY / 0x100) + partner->ofsY + 3,
-                      (partner->baseZ / 0x100) + partner->ofsZ - 0x15, -1);
-        set_motion_start(body_a, 0x600);
+        place_targets(mario, (target->baseX / 0x100) + target->ofsX - 10,
+                      (target->baseY / 0x100) + target->ofsY + 3,
+                      (target->baseZ / 0x100) + target->ofsZ - 0x15, -1);
+        set_motion_start(mario, 0x600);
     }
-    if (ACTOR_ACTIVE(body_a))
+    if (ACTOR_ACTIVE(mario))
     {
-        sprite_set_action(body_a, 4, 0x2034, 0);
-        body_a->sprite->flags.bits.mode = ANIM_LOOP;
+        sprite_set_action(mario, 4, 0x2034, 0);
+        mario->sprite->flags.bits.mode = ANIM_LOOP;
     }
-    SET_TIMING_RESULT(body_a, TIMING_PENDING);
-    body->state = hero_a_jitter_step_5ca4;
+    SET_TIMING_RESULT(mario, TIMING_PENDING);
+    self->state = hero_a_jitter_step_5ca4;
 }
 
 /* Hero A's jitter step: its progress advances, and inside the jittered window (stepLo..stepEnd) the
    keys set the top nibble of its timer, a pending command (low 12 bits kept). A pending command with a
    high enough value links it to its partner (hero_a_jitter_link_partner); otherwise the step ends and
    the hero switches to the timer pose state. */
-void hero_a_jitter_step_5ca4(struct Actor *body)
+void hero_a_jitter_step_5ca4(struct Actor *self)
 {
-    struct Actor *body_a;
-    struct Actor *body_b;
-    struct Actor *partner;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
     s32 stepEnd;
     s32 stepMid;
     s32 rate;
@@ -1309,47 +1306,47 @@ void hero_a_jitter_step_5ca4(struct Actor *body)
     s32 stepLo;
     s32 timerMode;
 
-    body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
     stepEnd = PATH_END;
     stepMid = PATH_END;
-    step_motion(body_a);
-    rate = body_a->motionStart;
+    step_motion(mario);
+    rate = mario->motionStart;
     leadStep = stepEnd - rate * 10;
-    stepLo = body_a->dy * rate + stepEnd;
-    stepEnd += body_a->dh * rate;
+    stepLo = mario->dy * rate + stepEnd;
+    stepEnd += mario->dh * rate;
 
-    if (body_a->progress < stepEnd)
-        body_a->flags.bits.absTarget = 0;
+    if (mario->progress < stepEnd)
+        mario->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(body_a) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(body_a, leadStep, 20, body_a, body_b, partner);
-        PRESS_WINDOW(body_a, stepLo, stepEnd, body_a, 1, 0, 0x14, 2, 0x14, -0x14, body_a, body_b, partner);
-        if (TIMING_RESULT(body_a) == TIMING_PENDING)
+        PRESS_SLOW_DOWN(mario, leadStep, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, stepLo, stepEnd, mario, 1, 0, 0x14, 2, 0x14, -0x14, mario, luigi, target);
+        if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
-            PRESS_MISSED(body_a, stepEnd, body_a, 1, 0x14, -0x14, body_a, body_b, partner);
+            PRESS_MISSED(mario, stepEnd, mario, 1, 0x14, -0x14, mario, luigi, target);
         }
     }
 
-    timerMode = TIMING_RESULT(body_a);
-    if (timerMode != TIMING_PENDING && step_in_window(body_a, stepMid, stepEnd) && timerMode > TIMING_MISSED)
+    timerMode = TIMING_RESULT(mario);
+    if (timerMode != TIMING_PENDING && step_in_window(mario, stepMid, stepEnd) && timerMode > TIMING_MISSED)
     {
-        SET_TIMING_RESULT(body_a, TIMING_PENDING);
-        enter_state(body, hero_a_jitter_link_partner);
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        enter_state(self, hero_a_jitter_link_partner);
         return;
     }
 
-    if (body_a->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 5, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 5, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        SET_TIMING_RESULT(body_a, TIMING_PENDING);
-        body->state = hero_pair_timer_pose_6344;
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        self->state = hero_pair_timer_pose_6344;
     }
 }
 
@@ -1363,77 +1360,75 @@ extern s8 gJitterRange2[];
    timer mode 2, the end mark sets timer mode 1, and once the timer runs out the jitter link is
    taken. Otherwise it sets the link slots and, when hero A is active, spawns the contact effect
    at the partner and sets the next state. */
-void hero_pair_timer_pose_6344(struct Actor *body)
+void hero_pair_timer_pose_6344(struct Actor *self)
 {
-    struct Actor *hero_a;
-    struct Actor *hero_b;
-    struct Actor *partner;
-    s32 step_end;
-    s32 step_start;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
+    s32 stepEnd;
+    s32 stepStart;
     s32 rate;
     s32 lead10;
     s32 lo;
     s32 x;
     s32 y;
-    s32 timer_mode;
+    s32 timerMode;
 
-    hero_a = &gWorld->slots[HERO_SLOT_A]->body;
-    hero_b = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    step_end = PATH_END;
-    step_motion(hero_a);
-    rate = hero_a->motionStart;
-    lead10 = step_end - rate * 10;
-    lo = hero_a->dy * rate + step_end;
-    step_end += hero_a->dh * rate;
-    step_start = PATH_END;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
+    stepEnd = PATH_END;
+    step_motion(mario);
+    rate = mario->motionStart;
+    lead10 = stepEnd - rate * 10;
+    lo = mario->dy * rate + stepEnd;
+    stepEnd += mario->dh * rate;
+    stepStart = PATH_END;
 
-    if (hero_a->progress < step_end)
-        hero_a->flags.bits.absTarget = 0;
+    if (mario->progress < stepEnd)
+        mario->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(hero_a) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(hero_a, lead10, 20, hero_a, hero_b, partner);
-        PRESS_WINDOW(hero_a, lo, step_end, hero_a, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, hero_a, hero_b,
-                     partner);
+        PRESS_SLOW_DOWN(mario, lead10, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, lo, stepEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi, target);
     }
-    if (TIMING_RESULT(hero_a) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(hero_a, step_end, hero_a, A_BUTTON, 0x14, -0x14, hero_a, hero_b, partner);
+        PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    timer_mode = TIMING_RESULT(hero_a);
-    if (timer_mode != TIMING_PENDING && step_in_window(hero_a, step_start, step_end) &&
-        timer_mode > TIMING_MISSED)
+    timerMode = TIMING_RESULT(mario);
+    if (timerMode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd) && timerMode > TIMING_MISSED)
     {
-        SET_TIMING_RESULT(hero_a, TIMING_PENDING);
-        enter_state(body, hero_a_jitter_link_partner);
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        enter_state(self, hero_a_jitter_link_partner);
         return;
     }
 
-    if (step_reached(hero_a, PATH_END))
+    if (step_reached(mario, PATH_END))
         play_sound(0x55, -1);
 
-    if (hero_a->flags.motion.done)
+    if (mario->flags.motion.done)
     {
         play_sound(0x63, -1);
-        hero_a->statusArg.bits.value = 0;
-        hero_a->statusExtra = 0x100;
-        resolve_contact_action(hero_a, partner, 0, 0,
+        mario->statusArg.bits.value = 0;
+        mario->statusExtra = 0x100;
+        resolve_contact_action(mario, target, 0, 0,
                                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_PIERCES |
                                    HIT_REACHES | HIT_POPUP_ON_BODY);
-        hero_a->count++;
-        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
+        mario->count++;
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
-            x = partner->baseX / 0x100 + partner->ofsX + 6;
-            y = partner->baseY / 0x100 + partner->ofsY;
-            effect_spawn_at(0x70B, x, y, 0x14, partner);
+            x = target->baseX / 0x100 + target->ofsX + 6;
+            y = target->baseY / 0x100 + target->ofsY;
+            effect_spawn_at(0x70B, x, y, 0x14, target);
         }
-        if (ACTOR_ACTIVE(hero_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(hero_a, 6, 0x2034, 0);
-            hero_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, 6, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        body->state = hero_a_sprite_active_place_target;
+        self->state = hero_a_sprite_active_place_target;
     }
 }
 
@@ -1441,53 +1436,53 @@ void hero_pair_timer_pose_6344(struct Actor *body)
  * plays action 5 / 0x2034 with sprite mode 0 and jumps (speed 0x400) to 9 px right of and 16 px
  * below its data's target, its arc peaking 32 px above the target height; then goes on to
  * hero_a_active_step_fx_anim. */
-void hero_a_sprite_active_place_target(struct Actor *body)
+void hero_a_sprite_active_place_target(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
     struct ActorPart *data;
     s32 x;
 
-    if (body_a->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(&hero_a->body))
+        if (ACTOR_ACTIVE(&marioPart->body))
         {
-            sprite_set_action(body_a, 5, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 5, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
             /* the target is 8.8 fixed point */
-            data = body_a->part;
+            data = mario->part;
             x = data->homeX / 0x100 + 9;
-            place_targets(body_a, x, data->homeY / 0x100 + 16, data->homeZ / 0x100, -1);
-            body_a->arcHeight = body_a->baseZ / 0x100 + 32;
-            set_motion_offsets(body_a, 0x400);
+            place_targets(mario, x, data->homeY / 0x100 + 16, data->homeZ / 0x100, -1);
+            mario->arcHeight = mario->baseZ / 0x100 + 32;
+            set_motion_offsets(mario, 0x400);
         }
-        body->state = hero_a_active_step_fx_anim;
+        self->state = hero_a_active_step_fx_anim;
     }
 }
 
 /* Hero pair state: moves hero A along the jump hero_a_sprite_active_place_target started; when it
  * lands, plays sound 0x2E, spawns effect 0x1E where A stands, gives A (while active on the field)
  * action 7 / 0x2034 with sprite mode 1, and goes on to jitter_place_a_hero_pair_place_both_finish. */
-void hero_a_active_step_fx_anim(struct Actor *body)
+void hero_a_active_step_fx_anim(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
 
-    step_motion(body_a);
-    if (hero_a->body.flags.motion.done)
+    step_motion(mario);
+    if (marioPart->body.flags.motion.done)
     {
         play_sound(0x2E, -1);
         /* the position is 8.8 fixed point */
-        effect_spawn_at(0x1E, POS_PX(body_a), body_a);
-        if (ACTOR_ACTIVE(body_a))
+        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 7, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, 7, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        body->state = jitter_place_a_hero_pair_place_both_finish;
+        self->state = jitter_place_a_hero_pair_place_both_finish;
     }
 }
 
@@ -1497,43 +1492,43 @@ void hero_a_active_step_fx_anim(struct Actor *body)
  * speed 0x400), sets the standing action (posed when it has a pose), faces it along its span,
  * clears its sprite mode and hands it to enter_finish_rebuild.
  */
-void jitter_place_a_hero_pair_place_both_finish(struct Actor *body)
+void jitter_place_a_hero_pair_place_both_finish(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (body_a->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
         /* hero A */
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_WALK_HOME(body_a, 0x400);
+            HERO_WALK_HOME(mario, 0x400);
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_SET_REST(body_a);
-            body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            HERO_SET_REST(mario);
+            mario->sprite->oam.bits.flipX = PATH_GOES_LEFT(mario);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_END_ACTION(body_a);
+            HERO_END_ACTION(mario);
         }
 
         /* hero B */
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_WALK_HOME(body_b, 0x400);
+            HERO_WALK_HOME(luigi, 0x400);
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_SET_REST(body_b);
-            body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
-            body_b->sprite->flags.bits.mode = ANIM_LOOP;
+            HERO_SET_REST(luigi);
+            luigi->sprite->oam.bits.flipX = PATH_GOES_LEFT(luigi);
+            luigi->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_END_ACTION(body_b);
+            HERO_END_ACTION(luigi);
         }
     }
 }
@@ -1541,11 +1536,11 @@ void jitter_place_a_hero_pair_place_both_finish(struct Actor *body)
 /* Hero A's link step: marks the partner as linked, jitters hero A (a fixed table for the first few frames,
  * then random offsets within the jitter range), resolves the contact with the partner, spawns the spark
  * effect when the partner is hit or grounded, and hands the body on to the place-or-next state. */
-void hero_a_jitter_link_partner(struct Actor *body)
+void hero_a_jitter_link_partner(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct Actor *partner = body->owner;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
+    struct Actor *target = self->owner;
     struct ActorPart *data;
     s32 raw;
     s32 jitterIdx;
@@ -1555,14 +1550,14 @@ void hero_a_jitter_link_partner(struct Actor *body)
     s32 y;
     s32 tx;
     s32 ty;
-    partner->part->battleFlags.bits.staysUp = 1;
-    raw = hero_a->body.u.timing + 1;
-    hero_a->body.u.timing = raw;
+    target->part->battleFlags.bits.staysUp = 1;
+    raw = marioPart->body.u.timing + 1;
+    marioPart->body.u.timing = raw;
     jitterIdx = raw & 0xFFF;
     if (jitterIdx <= 4)
     {
-        hero_a->body.dy = gJitterTable2[jitterIdx * 2];
-        hero_a->body.dh = gJitterTable2[(TIMING_COUNT(&hero_a->body) * 2) + 1];
+        marioPart->body.dy = gJitterTable2[jitterIdx * 2];
+        marioPart->body.dh = gJitterTable2[(TIMING_COUNT(&marioPart->body) * 2) + 1];
     }
     else
     {
@@ -1575,7 +1570,7 @@ void hero_a_jitter_link_partner(struct Actor *body)
         {
             jx = range[2] + rand_below(range[0] - range[2], mt19937_next());
         }
-        hero_a->body.dy = jx;
+        marioPart->body.dy = jx;
         if (range[1] < range[3])
         {
             jy = range[1] + rand_below(range[3] - range[1], mt19937_next());
@@ -1584,28 +1579,28 @@ void hero_a_jitter_link_partner(struct Actor *body)
         {
             jy = range[3] + rand_below(range[1] - range[3], mt19937_next());
         }
-        body_a->dh = jy;
+        mario->dh = jy;
     }
-    body_a->statusArg.bits.value = 0;
-    body_a->statusExtra = 0x100;
-    resolve_contact_action(body_a, partner, 0, 0,
+    mario->statusArg.bits.value = 0;
+    mario->statusExtra = 0x100;
+    resolve_contact_action(mario, target, 0, 0,
                            HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_PIERCES |
                                HIT_REACHES | HIT_POPUP_ON_BODY);
-    body_a->count++;
-    data = partner->part;
+    mario->count++;
+    data = target->part;
     if ((data->hp > 0) || data->battleFlags.bits.staysUp)
     {
-        tx = partner->baseX;
+        tx = target->baseX;
         if (tx < 0)
         {
             tx += 0xFF;
         }
         x = tx;
-        x = (x >> 8) + partner->ofsX;
-        ty = partner->baseY;
+        x = (x >> 8) + target->ofsX;
+        ty = target->baseY;
         if (ty < 0)
         {
-            if (body_a)
+            if (mario)
             {
                 ty += 0xFF;
             }
@@ -1614,15 +1609,15 @@ void hero_a_jitter_link_partner(struct Actor *body)
                 ty += 0xFF;
             }
         }
-        y = (ty >> 8) + partner->ofsY;
-        effect_spawn_at(0x2E93, x, y, 0, partner);
+        y = (ty >> 8) + target->ofsY;
+        effect_spawn_at(0x2E93, x, y, 0, target);
     }
-    if ((body_a->mode.bits.side == SIDE_HERO) || (body_a->mode.bits.side == SIDE_ENEMY))
+    if ((mario->mode.bits.side == SIDE_HERO) || (mario->mode.bits.side == SIDE_ENEMY))
     {
-        sprite_set_action(body_a, 6, 0x2034, 0);
-        body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(mario, 6, 0x2034, 0);
+        mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    body->state = hero_a_phase_place_or_next;
+    self->state = hero_a_phase_place_or_next;
 }
 
 /*
@@ -1631,39 +1626,39 @@ void hero_a_jitter_link_partner(struct Actor *body)
  * for this level; otherwise sends hero A back up beside its data's target spot (32 above the ground,
  * speed 0x400) with action 5, keeps the repeat count and goes on to hero_pair_timer_step_080c7104.
  */
-void hero_a_phase_place_or_next(struct Actor *body)
+void hero_a_phase_place_or_next(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
     struct ActorPart *data;
     s32 limit;
     s32 x;
 
-    if (body_a->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
         limit = gPhaseTable[gWorld->turnFlags.bits.brosLevel];
-        if (limit != 0 && limit <= TIMING_COUNT(&hero_a->body))
+        if (limit != 0 && limit <= TIMING_COUNT(&marioPart->body))
         {
-            if (ACTOR_ACTIVE(body))
-                body->state = hero_a_clear_partner_flag_anim;
+            if (ACTOR_ACTIVE(self))
+                self->state = hero_a_clear_partner_flag_anim;
         }
         else
         {
-            if (ACTOR_ACTIVE(body_a))
+            if (ACTOR_ACTIVE(mario))
             {
-                data = body_a->part;
+                data = mario->part;
                 x = data->homeX / 0x100 + 9;
-                place_targets(body_a, x, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
-                body_a->arcHeight = body_a->baseZ / 0x100 + 0x20;
-                set_motion_offsets(body_a, 0x400);
+                place_targets(mario, x, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
+                mario->arcHeight = mario->baseZ / 0x100 + 0x20;
+                set_motion_offsets(mario, 0x400);
             }
-            if (ACTOR_ACTIVE(body_a))
+            if (ACTOR_ACTIVE(mario))
             {
-                sprite_set_action(body_a, 5, 0x2034, 0);
-                body_a->sprite->flags.bits.mode = ANIM_LOOP;
+                sprite_set_action(mario, 5, 0x2034, 0);
+                mario->sprite->flags.bits.mode = ANIM_LOOP;
             }
-            SET_TIMING_RESULT(body_a, TIMING_PENDING);
-            body->state = hero_pair_timer_step_080c7104;
+            SET_TIMING_RESULT(mario, TIMING_PENDING);
+            self->state = hero_pair_timer_step_080c7104;
         }
     }
 }
@@ -1671,11 +1666,11 @@ void hero_a_phase_place_or_next(struct Actor *body)
 /* Hero pair timer step, the B-side variant: the marks of hero A's step set the window for hero B's
    pose on the B key, then at the end of the step it stops the partner, starts hero B's next
    action and hands over to hero_pair_b_advance_place_finish. */
-void hero_pair_timer_step_080c7104(struct Actor *body)
+void hero_pair_timer_step_080c7104(struct Actor *self)
 {
-    struct Actor *heroA;
-    struct Actor *heroB;
-    struct Actor *partner;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
     s32 stepEnd;
     s32 stepStart;
     s32 rate;
@@ -1684,146 +1679,146 @@ void hero_pair_timer_step_080c7104(struct Actor *body)
     s32 oldMode;
     s32 tmode;
 
-    heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    heroB = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
     stepEnd = PATH_END;
-    step_motion(heroA);
-    oldMode = TIMING_RESULT(heroA) & 0xF;
-    rate = heroA->motionStart;
+    step_motion(mario);
+    oldMode = TIMING_RESULT(mario) & 0xF;
+    rate = mario->motionStart;
     lead20 = stepEnd - rate * 20;
-    stepLo = heroA->dy * rate + stepEnd;
-    stepEnd += heroA->dh * rate;
+    stepLo = mario->dy * rate + stepEnd;
+    stepEnd += mario->dh * rate;
     stepStart = PATH_END;
 
-    if (heroA->progress < stepEnd)
-        heroA->flags.bits.absTarget = 0;
+    if (mario->progress < stepEnd)
+        mario->flags.bits.absTarget = 0;
 
-    if ((TIMING_RESULT(heroA) & 0xF) == 0)
+    if ((TIMING_RESULT(mario) & 0xF) == 0)
     {
-        if (step_reached(heroA, lead20))
+        if (step_reached(mario, lead20))
         {
             if (gWorld->brosFlags.bits.slowPress)
-                body_speed_20(heroA, heroB, partner);
+                body_speed_20(mario, luigi, target);
             else
-                body_speed_100(heroA, heroB, partner);
+                body_speed_100(mario, luigi, target);
             sprite_objects_draw_obj_tiles(0x4C, 0xC);
         }
 
-        if (step_in_window(heroA, stepLo, stepEnd))
+        if (step_in_window(mario, stepLo, stepEnd))
         {
-            set_body_part(heroB, 2, 0x18, -0x18, 0);
+            set_body_part(luigi, 2, 0x18, -0x18, 0);
             if ((gSys.keys[1].pressed & 2) != 0)
             {
-                body_set_pose(2, heroB, 0, -0x28);
-                obj_free_parts(heroB);
-                world_mode_set_bit5();
-                if (!world_mode_other_keys(2))
+                body_set_pose(2, luigi, 0, -0x28);
+                obj_free_parts(luigi);
+                press_mark_b_done();
+                if (!press_others_open(2))
                 {
-                    body_speed_reset(heroA, heroB, partner);
+                    body_speed_reset(mario, luigi, target);
                     display_flush();
                 }
-                SET_TIMING_RESULT(heroA, TIMING_HIT);
+                SET_TIMING_RESULT(mario, TIMING_HIT);
             }
         }
 
-        if (TIMING_RESULT(heroA) == TIMING_PENDING)
+        if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
-            if (step_reached(heroA, stepEnd))
+            if (step_reached(mario, stepEnd))
             {
-                world_mode_set_bit5();
-                SET_TIMING_RESULT(heroA, TIMING_MISSED);
-                body_speed_reset(heroA, heroB, partner);
+                press_mark_b_done();
+                SET_TIMING_RESULT(mario, TIMING_MISSED);
+                body_speed_reset(mario, luigi, target);
                 display_flush();
-                obj_free_parts(heroB);
+                obj_free_parts(luigi);
             }
-            else if (heroA->progress <= stepEnd && (gSys.keys[1].pressed & 3) != 0)
+            else if (mario->progress <= stepEnd && (gSys.keys[1].pressed & 3) != 0)
             {
-                world_mode_set_bit5();
-                if (!world_mode_other_keys(2))
+                press_mark_b_done();
+                if (!press_others_open(2))
                 {
-                    SET_TIMING_RESULT(heroA, TIMING_MISSED);
-                    body_speed_reset(heroA, heroB, partner);
+                    SET_TIMING_RESULT(mario, TIMING_MISSED);
+                    body_speed_reset(mario, luigi, target);
                     display_flush();
-                    obj_free_parts(heroB);
-                    body_set_pose(6, heroB, 0, -0x28);
+                    obj_free_parts(luigi);
+                    body_set_pose(6, luigi, 0, -0x28);
                 }
             }
         }
     }
-    tmode = TIMING_RESULT(heroA);
-    if (tmode != TIMING_PENDING && step_in_window(heroA, stepStart, stepEnd) && tmode > TIMING_MISSED)
+    tmode = TIMING_RESULT(mario);
+    if (tmode != TIMING_PENDING && step_in_window(mario, stepStart, stepEnd) && tmode > TIMING_MISSED)
     {
-        SET_TIMING_RESULT(heroA, TIMING_PENDING);
-        enter_state(body, hero_a_jitter_fx_b_step_start);
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        enter_state(self, hero_a_jitter_fx_b_step_start);
         return;
     }
 
-    if (TIMING_RESULT(heroA) == TIMING_MISSED && TIMING_RESULT(heroA) != oldMode &&
-        heroA->progress < stepEnd && ACTOR_ACTIVE(heroB))
+    if (TIMING_RESULT(mario) == TIMING_MISSED && TIMING_RESULT(mario) != oldMode &&
+        mario->progress < stepEnd && ACTOR_ACTIVE(luigi))
     {
-        sprite_set_action(heroB, 8, 0x2063, 0);
-        heroB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(luigi, 8, 0x2063, 0);
+        luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
 
-    if (heroA->flags.motion.done)
+    if (mario->flags.motion.done)
     {
         play_sound(0x59, -1);
-        partner->part->battleFlags.bits.staysUp = 0;
-        if (partner->part->hp == 0)
-            obj_stop(partner);
-        effect_spawn_at(0x1E, POS_PX(heroA), heroA);
-        if (ACTOR_ACTIVE(heroA))
+        target->part->battleFlags.bits.staysUp = 0;
+        if (target->part->hp == 0)
+            obj_stop(target);
+        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(heroA, 7, 0x2034, 0);
-            heroA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, 7, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        if (ACTOR_ACTIVE(heroB))
+        if (ACTOR_ACTIVE(luigi))
         {
-            START_PATH(heroB, 0x2F);
+            START_PATH(luigi, 0x2F);
         }
-        body->state = hero_pair_b_advance_place_finish;
+        self->state = hero_pair_b_advance_place_finish;
     }
 }
 
 /* Advances hero B's progress; once it is done, sends each active hero of the pair back to its
  * home spot, gives it its idle pose facing along its span, and hands it to enter_finish_rebuild. */
-void hero_pair_b_advance_place_finish(struct Actor *body)
+void hero_pair_b_advance_place_finish(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(body_b);
-    if (body_b->flags.motion.done)
+    state_stack_advance_progress(luigi);
+    if (luigi->flags.motion.done)
     {
-        if (ACTOR_ACTIVE(&hero_a->body))
+        if (ACTOR_ACTIVE(&marioPart->body))
         {
-            HERO_WALK_HOME(body_a, 0x400);
+            HERO_WALK_HOME(mario, 0x400);
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_SET_REST(body_a);
-            body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            HERO_SET_REST(mario);
+            mario->sprite->oam.bits.flipX = PATH_GOES_LEFT(mario);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            HERO_END_ACTION(body_a);
+            HERO_END_ACTION(mario);
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_WALK_HOME(body_b, 0x400);
+            HERO_WALK_HOME(luigi, 0x400);
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_SET_REST(body_b);
-            body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
-            body_b->sprite->flags.bits.mode = ANIM_LOOP;
+            HERO_SET_REST(luigi);
+            luigi->sprite->oam.bits.flipX = PATH_GOES_LEFT(luigi);
+            luigi->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            HERO_END_ACTION(body_b);
+            HERO_END_ACTION(luigi);
         }
     }
 }
@@ -1834,21 +1829,21 @@ void hero_pair_b_advance_place_finish(struct Actor *body)
  * 0x2FE6 just left of A, gives B action 4 and starts a 4-step motion for B, then goes on to
  * hero_a_place_near_partner_if_b_active.
  */
-void hero_a_jitter_fx_b_step_start(struct Actor *body)
+void hero_a_jitter_fx_b_step_start(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 frame;
     s32 jitterX;
     s32 jitterY;
 
     /* timer bits 0-11: frames in this state */
-    frame = TIMING_COUNT(body_a);
+    frame = TIMING_COUNT(mario);
     if (frame <= 3)
     {
-        hero_a->body.dy = gJitterTable1[frame * 2];
-        hero_a->body.dh = gJitterTable1[TIMING_COUNT(body_a) * 2 + 1];
+        marioPart->body.dy = gJitterTable1[frame * 2];
+        marioPart->body.dh = gJitterTable1[TIMING_COUNT(mario) * 2 + 1];
     }
     else
     {
@@ -1858,27 +1853,27 @@ void hero_a_jitter_fx_b_step_start(struct Actor *body)
             jitterX = box[0] + rand_below(box[2] - box[0], mt19937_next());
         else
             jitterX = box[2] + rand_below(box[0] - box[2], mt19937_next());
-        hero_a->body.dy = jitterX;
+        marioPart->body.dy = jitterX;
 
         if (box[1] < box[3])
             jitterY = box[1] + rand_below(box[3] - box[1], mt19937_next());
         else
             jitterY = box[3] + rand_below(box[1] - box[3], mt19937_next());
-        body_a->dh = jitterY;
+        mario->dh = jitterY;
     }
-    effect_spawn_at(0x2FE6, body_a->posX / 0x100 - 4, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
-    if (ACTOR_ACTIVE(body_b))
+    effect_spawn_at(0x2FE6, mario->posX / 0x100 - 4, mario->posY / 0x100, mario->posZ / 0x100, mario);
+    if (ACTOR_ACTIVE(luigi))
     {
-        sprite_set_action(body_b, 4, 0x2063, 0);
-        body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(luigi, 4, 0x2063, 0);
+        luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    if (ACTOR_ACTIVE(body_b))
+    if (ACTOR_ACTIVE(luigi))
     {
         /* progress runs to 0x4000 in 4 steps */
-        START_PATH(body_b, 4);
+        START_PATH(luigi, 4);
     }
-    SET_TIMING_RESULT(body_b, TIMING_PENDING);
-    body->state = hero_a_place_near_partner_if_b_active;
+    SET_TIMING_RESULT(luigi, TIMING_PENDING);
+    self->state = hero_a_place_near_partner_if_b_active;
 }
 
 /* Steps hero B's state stack and hero A's motion. Once hero B's flags bit 5 (active) is set: if hero A
@@ -1886,93 +1881,91 @@ void hero_a_jitter_fx_b_step_start(struct Actor *body)
  * ofsX/ofsY/ofsZ plus (-10, +3, -21) pixels at speed 0x600, and plays action 4 of 0x2034 (looping)
  * when it still is; then keeps the low 12 bits of hero A's timer and goes on to
  * hero_a_jitter_step_alt_7d58. */
-void hero_a_place_near_partner_if_b_active(struct Actor *body)
+void hero_a_place_near_partner_if_b_active(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *a_body = &hero_a->body;
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    struct Actor *b_body = &hero_b->body;
-    struct Actor *partner = body->owner;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
+    struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
+    struct Actor *luigi = &luigiPart->body;
+    struct Actor *target = self->owner;
 
-    state_stack_advance_progress(b_body);
-    step_motion(a_body);
-    if (hero_b->body.flags.motion.done)
+    state_stack_advance_progress(luigi);
+    step_motion(mario);
+    if (luigiPart->body.flags.motion.done)
     {
-        if (ACTOR_ACTIVE(&hero_a->body))
+        if (ACTOR_ACTIVE(&marioPart->body))
         {
-            place_targets(a_body, partner->baseX / 256 + partner->ofsX - 10,
-                          partner->baseY / 256 + partner->ofsY + 3, partner->baseZ / 256 + partner->ofsZ - 21,
+            place_targets(mario, target->baseX / 256 + target->ofsX - 10,
+                          target->baseY / 256 + target->ofsY + 3, target->baseZ / 256 + target->ofsZ - 21,
                           -1);
-            set_motion_start(a_body, 0x600);
+            set_motion_start(mario, 0x600);
         }
-        if (ACTOR_ACTIVE(a_body))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(a_body, 4, 0x2034, 0);
-            a_body->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 4, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        SET_TIMING_RESULT(a_body, TIMING_PENDING);
-        body->state = hero_a_jitter_step_alt_7d58;
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        self->state = hero_a_jitter_step_alt_7d58;
     }
 }
 
 /* Hero A jitter step (the alternate layout): the step window is widened by the jitter
    offsets; B key or A key inside it sets the pose and the timer, a reached step ends it,
    and the link to the partner (or the pair step) comes next. */
-void hero_a_jitter_step_alt_7d58(struct Actor *body)
+void hero_a_jitter_step_alt_7d58(struct Actor *self)
 {
-    struct Actor *a_body;
-    struct Actor *b_body;
-    struct Actor *partner;
-    s32 step_end;
-    s32 step_full;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
+    s32 stepEnd;
+    s32 stepFull;
     s32 rate;
-    s32 lead_step;
-    s32 step_lo;
-    s32 timer_mode;
+    s32 leadStep;
+    s32 stepLo;
+    s32 timerMode;
 
-    a_body = &gWorld->slots[HERO_SLOT_A]->body;
-    b_body = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    step_end = PATH_END;
-    step_full = PATH_END;
-    step_motion(a_body);
-    rate = a_body->motionStart;
-    lead_step = step_end - rate * 12;
-    step_lo = a_body->dy * rate + step_end;
-    step_end += a_body->dh * rate;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
+    stepEnd = PATH_END;
+    stepFull = PATH_END;
+    step_motion(mario);
+    rate = mario->motionStart;
+    leadStep = stepEnd - rate * 12;
+    stepLo = mario->dy * rate + stepEnd;
+    stepEnd += mario->dh * rate;
 
-    if (a_body->progress < step_end)
-        a_body->flags.bits.absTarget = 0;
+    if (mario->progress < stepEnd)
+        mario->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(a_body) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(a_body, lead_step, 20, a_body, b_body, partner);
-        PRESS_WINDOW(a_body, step_lo, step_end, a_body, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, a_body, b_body,
-                     partner);
+        PRESS_SLOW_DOWN(mario, leadStep, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, stepLo, stepEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi, target);
     }
-    if (TIMING_RESULT(a_body) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(a_body, step_end, a_body, A_BUTTON, 0x14, -0x14, a_body, b_body, partner);
+        PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    /* a timer mode above 1 inside the window links to the partner */
-    timer_mode = TIMING_RESULT(a_body);
-    if (timer_mode != TIMING_PENDING && step_in_window(a_body, step_full, step_end) &&
-        timer_mode > TIMING_MISSED)
+    /* a timer mode above 1 inside the window links to the target */
+    timerMode = TIMING_RESULT(mario);
+    if (timerMode != TIMING_PENDING && step_in_window(mario, stepFull, stepEnd) && timerMode > TIMING_MISSED)
     {
-        SET_TIMING_RESULT(a_body, TIMING_PENDING);
-        enter_state(body, hero_a_jitter_link_partner);
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        enter_state(self, hero_a_jitter_link_partner);
         return;
     }
 
-    if (a_body->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(a_body))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(a_body, 5, 0x2034, 0);
-            a_body->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 5, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        SET_TIMING_RESULT(a_body, TIMING_PENDING);
-        body->state = hero_a_pair_step_83f8;
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        self->state = hero_a_pair_step_83f8;
     }
 }
 
@@ -1980,120 +1973,118 @@ void hero_a_jitter_step_alt_7d58(struct Actor *body)
    inside it sets the pose and the timer, a reached step ends it, and a timer mode above 1
    links to the partner. Otherwise the A hero's contact is resolved and the partner flag
    is cleared, with a spark effect when the partner has the matching flags. */
-void hero_a_pair_step_83f8(struct Actor *body)
+void hero_a_pair_step_83f8(struct Actor *self)
 {
-    struct Actor *a_body;
-    struct Actor *b_body;
-    struct Actor *partner;
-    s32 step_end;
-    s32 step_full;
+    struct Actor *mario;
+    struct Actor *luigi;
+    struct Actor *target;
+    s32 stepEnd;
+    s32 stepFull;
     s32 rate;
-    s32 lead_step;
-    s32 step_lo;
-    s32 fx_x;
-    s32 fx_y;
-    s32 timer_mode;
+    s32 leadStep;
+    s32 stepLo;
+    s32 fxX;
+    s32 fxY;
+    s32 timerMode;
 
-    a_body = &gWorld->slots[HERO_SLOT_A]->body;
-    b_body = &gWorld->slots[HERO_SLOT_B]->body;
-    partner = body->owner;
-    step_end = PATH_END;
-    step_full = PATH_END;
-    step_motion(a_body);
-    rate = a_body->motionStart;
-    lead_step = step_end - rate * 12;
-    step_lo = a_body->dy * rate + step_end;
-    step_end += a_body->dh * rate;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    target = self->owner;
+    stepEnd = PATH_END;
+    stepFull = PATH_END;
+    step_motion(mario);
+    rate = mario->motionStart;
+    leadStep = stepEnd - rate * 12;
+    stepLo = mario->dy * rate + stepEnd;
+    stepEnd += mario->dh * rate;
 
-    if (a_body->progress < step_end)
-        a_body->flags.bits.absTarget = 0;
+    if (mario->progress < stepEnd)
+        mario->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(a_body) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_SLOW_DOWN(a_body, lead_step, 20, a_body, b_body, partner);
-        PRESS_WINDOW(a_body, step_lo, step_end, a_body, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, a_body, b_body,
-                     partner);
+        PRESS_SLOW_DOWN(mario, leadStep, 20, mario, luigi, target);
+        PRESS_WINDOW(mario, stepLo, stepEnd, mario, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, mario, luigi, target);
     }
-    if (TIMING_RESULT(a_body) == TIMING_PENDING)
+    if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        PRESS_MISSED(a_body, step_end, a_body, A_BUTTON, 0x14, -0x14, a_body, b_body, partner);
+        PRESS_MISSED(mario, stepEnd, mario, A_BUTTON, 0x14, -0x14, mario, luigi, target);
     }
-    /* a timer mode above 1 inside the window links to the partner */
-    timer_mode = TIMING_RESULT(a_body);
-    if (timer_mode != TIMING_PENDING && step_in_window(a_body, step_full, step_end) &&
-        timer_mode > TIMING_MISSED)
+    /* a timer mode above 1 inside the window links to the target */
+    timerMode = TIMING_RESULT(mario);
+    if (timerMode != TIMING_PENDING && step_in_window(mario, stepFull, stepEnd) && timerMode > TIMING_MISSED)
     {
-        SET_TIMING_RESULT(a_body, TIMING_PENDING);
-        enter_state(body, hero_a_jitter_link_partner);
+        SET_TIMING_RESULT(mario, TIMING_PENDING);
+        enter_state(self, hero_a_jitter_link_partner);
         return;
     }
 
-    if (a_body->flags.motion.done)
+    if (mario->flags.motion.done)
     {
-        a_body->statusArg.bits.value = 0;
-        a_body->statusExtra = 0x100;
-        resolve_contact_action(a_body, partner, 0, 0,
+        mario->statusArg.bits.value = 0;
+        mario->statusExtra = 0x100;
+        resolve_contact_action(mario, target, 0, 0,
                                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_PIERCES |
                                    HIT_REACHES | HIT_POPUP_ON_BODY);
-        a_body->count++;
-        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
+        mario->count++;
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
-            fx_x = partner->baseX / 0x100 + partner->ofsX + 4;
-            fx_y = partner->baseY / 0x100 + partner->ofsY;
-            effect_spawn_at(0x70B, fx_x, fx_y, 0x18, partner);
+            fxX = target->baseX / 0x100 + target->ofsX + 4;
+            fxY = target->baseY / 0x100 + target->ofsY;
+            effect_spawn_at(0x70B, fxX, fxY, 0x18, target);
         }
-        body->state = hero_a_clear_partner_flag_anim;
+        self->state = hero_a_clear_partner_flag_anim;
     }
 }
 
 /* Once hero A's animation has finished: gives A (if active) action 5 of sprite 0x2034, then sends it
    to a spot just off its home position (9 px right, 0x10 px down) with its height 0x20 px above its
    target, at speed 0x400, and hands over to hero_a_active_step_fx_anim_alt. */
-void hero_a_sprite_active_place_target_alt(struct Actor *body)
+void hero_a_sprite_active_place_target_alt(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
     struct ActorPart *data;
     s32 x;
 
-    if (body_a->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(&hero_a->body))
+        if (ACTOR_ACTIVE(&marioPart->body))
         {
-            sprite_set_action(body_a, 5, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 5, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            data = body_a->part;
+            data = mario->part;
             x = data->homeX / 0x100 + 9;
-            place_targets(body_a, x, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
-            body_a->arcHeight = body_a->baseZ / 0x100 + 0x20;
-            set_motion_offsets(body_a, 0x400);
+            place_targets(mario, x, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
+            mario->arcHeight = mario->baseZ / 0x100 + 0x20;
+            set_motion_offsets(mario, 0x400);
         }
-        body->state = hero_a_active_step_fx_anim_alt;
+        self->state = hero_a_active_step_fx_anim_alt;
     }
 }
 
 /* Moves hero A until its motion is done, then plays sound slot 0x2E, spawns effect 0x1E at A's position,
  * gives A (if active) action 7 of sprite 0x2034 in play mode 1 and hands over to
  * jitter_place_a_hero_pair_place_both_finish_alt. */
-void hero_a_active_step_fx_anim_alt(struct Actor *body)
+void hero_a_active_step_fx_anim_alt(struct Actor *self)
 {
-    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
-    struct Actor *body_a = &hero_a->body;
+    struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
+    struct Actor *mario = &marioPart->body;
 
-    step_motion(body_a);
-    if (hero_a->body.flags.motion.done)
+    step_motion(mario);
+    if (marioPart->body.flags.motion.done)
     {
         play_sound(0x2E, -1);
-        effect_spawn_at(0x1E, POS_PX(body_a), body_a);
-        if (ACTOR_ACTIVE(body_a))
+        effect_spawn_at(0x1E, POS_PX(mario), mario);
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 7, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, 7, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        body->state = jitter_place_a_hero_pair_place_both_finish_alt;
+        self->state = jitter_place_a_hero_pair_place_both_finish_alt;
     }
 }
 
@@ -2103,125 +2094,125 @@ void hero_a_active_step_fx_anim_alt(struct Actor *body)
  * speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it along
  * its span, clears its sprite mode, clears its state and hands it to enter_finish_rebuild.
  */
-void jitter_place_a_hero_pair_place_both_finish_alt(struct Actor *body)
+void jitter_place_a_hero_pair_place_both_finish_alt(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (body_a->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
         /* hero A */
-        HERO_RETURN_HOME(body_a, 0x400);
+        HERO_RETURN_HOME(mario, 0x400);
 
         /* hero B */
-        HERO_RETURN_HOME(body_b, 0x400);
+        HERO_RETURN_HOME(luigi, 0x400);
     }
 }
 
 /* Clears the partner's bit 1 in its data's battleFlags and stops the partner when its hp is 0. Then, if hero A is
  * active, starts action 6 of sprite 0x2034 in play mode 1, and hands the body over to
  * hero_a_sprite_active_place_target_alt. */
-void hero_a_clear_partner_flag_anim(struct Actor *body)
+void hero_a_clear_partner_flag_anim(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *partner = body->owner;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *target = self->owner;
 
-    partner->part->battleFlags.bits.staysUp = 0;
-    if (partner->part->hp == 0)
-        obj_stop(partner);
-    if (ACTOR_ACTIVE(body_a))
+    target->part->battleFlags.bits.staysUp = 0;
+    if (target->part->hp == 0)
+        obj_stop(target);
+    if (ACTOR_ACTIVE(mario))
     {
-        sprite_set_action(body_a, 6, 0x2034, 0);
-        body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_action(mario, 6, 0x2034, 0);
+        mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
-    body->state = hero_a_sprite_active_place_target_alt;
+    self->state = hero_a_sprite_active_place_target_alt;
 }
 
 /* Once hero B's sprite has flag 8 set: if hero B's mode bits 1-2 are 1 or 2 (it is on the field), starts
    animation 3 (0x2063) on hero B and sets its sprite mode to 1. Then hands this body over to
    hero_b_visible_anim_b_rate_a_alt. hero_pair_pose_a_anim is the same step for hero A. */
-void hero_b_sprite_active_anim3_to_3bec(struct Actor *body)
+void hero_b_sprite_active_anim3_to_3bec(struct Actor *self)
 {
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (body_b->sprite->flags.bits.animDone)
+    if (luigi->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            sprite_set_action(body_b, 3, 0x2063, 0);
-            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(luigi, 3, 0x2063, 0);
+            luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        body->state = hero_b_visible_anim_b_rate_a_alt;
+        self->state = hero_b_visible_anim_b_rate_a_alt;
     }
 }
 
-void hero_a_step_sprite_anim5_to_3754(struct Actor *body)
+void hero_a_step_sprite_anim5_to_3754(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
-    step_motion(body_a);
-    if (body_a->sprite->flags.bits.animDone)
+    step_motion(mario);
+    if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 5, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_LOOP;
+            sprite_set_action(mario, 5, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
-        body->state = hero_a_active_link_place_finish;
+        self->state = hero_a_active_link_place_finish;
     }
 }
 
 /* Once player B's sprite has finished its animation, and B is active on the field, plays
  * action 3 (sprite 0x2063) and sets the sprite's mode to 1; then moves on to
  * hero_b_visible_anim_b_rate_a. */
-void hero_b_sprite_active_anim3_to_2f20(struct Actor *body)
+void hero_b_sprite_active_anim3_to_2f20(struct Actor *self)
 {
-    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (body_b->sprite->flags.bits.animDone)
+    if (luigi->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(body_b))
+        if (ACTOR_ACTIVE(luigi))
         {
-            sprite_set_action(body_b, 3, 0x2063, 0);
-            body_b->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(luigi, 3, 0x2063, 0);
+            luigi->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        body->state = hero_b_visible_anim_b_rate_a;
+        self->state = hero_b_visible_anim_b_rate_a;
     }
 }
 
-void hero_a_sprite_active_anim8_to_2520(struct Actor *body)
+void hero_a_sprite_active_anim8_to_2520(struct Actor *self)
 {
-    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     /* Hero A's animation has finished. If A is still on the field, it starts
        action 8 of sprite 0x2034 and clears its sprite mode bits. Then this
        state hands over to hero_pair_place_and_finish. */
-    if (body_a->sprite->flags.bits.animDone)
+    if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(body_a))
+        if (ACTOR_ACTIVE(mario))
         {
-            sprite_set_action(body_a, 8, 0x2034, 0);
-            body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+            sprite_set_action(mario, 8, 0x2034, 0);
+            mario->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
-        body->state = hero_pair_place_and_finish;
+        self->state = hero_pair_place_and_finish;
     }
 }
 
 /* Steps hero B's body motion. Once its flag 0x20 is set (the motion is done), the state moves on to
    hero_b_set_rate_if_idle. */
-void hero_b_step_active_to_176c(struct Actor *body)
+void hero_b_step_active_to_176c(struct Actor *self)
 {
-    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
 
-    step_motion(&hero_b->body);
-    if (hero_b->body.flags.motion.done)
-        body->state = hero_b_set_rate_if_idle;
+    step_motion(&luigiPart->body);
+    if (luigiPart->body.flags.motion.done)
+        self->state = hero_b_set_rate_if_idle;
 }
 
 /* Starts a bros move with hero_pair_pose_setup_place_finish. */
-u32 hero_pair_start_store_pose(struct Actor *body)
+u32 hero_pair_start_store_pose(struct Actor *self)
 {
-    START_PAIR_MOVE(body, hero_pair_pose_setup_place_finish);
+    START_HERO_ATTACK(self, hero_pair_pose_setup_place_finish);
     return 1;
 }
 
@@ -2231,10 +2222,10 @@ u32 hero_pair_start_store_pose(struct Actor *body)
  * left/up of its own, plays their arrive poses (A: 0x2034, B: 0x2063), lets A finish through
  * enter_finish_flag and hands over to hero_b_wait_idle.
  */
-void hero_pair_pose_setup_place_finish(struct Actor *body)
+void hero_pair_pose_setup_place_finish(struct Actor *self)
 {
-    struct Actor *body_a;
-    struct Actor *body_b;
+    struct Actor *mario;
+    struct Actor *luigi;
     struct ActorPart *data;
     s32 x;
 
@@ -2242,42 +2233,42 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     gWorld->mode.bits.advance =
         ((gParty->bros[1].hintHammer >> 1) & 1) + ((gParty->bros[1].advancedHammer >> 1) & 1) * 2;
 
-    body_a = &gWorld->slots[HERO_SLOT_A]->body;
-    body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    body_b->drawDepth = body_a->drawDepth - 0x10;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    luigi->drawDepth = mario->drawDepth - 0x10;
     play_sound(0x53, -1);
 
     /* A walks to its data target, 8 pixels right and 16 down */
-    if (ACTOR_ACTIVE(body_a))
+    if (ACTOR_ACTIVE(mario))
     {
-        data = body_a->part;
+        data = mario->part;
         x = data->homeX / 0x100 + 8;
-        place_targets(body_a, x, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
-        set_motion_start(body_a, 0x200);
+        place_targets(mario, x, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
+        set_motion_start(mario, 0x200);
     }
-    if (ACTOR_ACTIVE(body_a))
+    if (ACTOR_ACTIVE(mario))
     {
-        sprite_set_action(body_a, 0, 0x2034, 0);
-        body_a->sprite->flags.bits.mode = ANIM_LOOP;
+        sprite_set_action(mario, 0, 0x2034, 0);
+        mario->sprite->flags.bits.mode = ANIM_LOOP;
     }
-    if (ACTOR_ACTIVE(body_a))
+    if (ACTOR_ACTIVE(mario))
     {
-        body_a->state = NULL;
-        enter_finish_flag(body_a);
+        mario->state = NULL;
+        enter_finish_flag(mario);
     }
 
     /* B walks to its data target, 10 pixels left and 16 up */
-    if (ACTOR_ACTIVE(body_b))
+    if (ACTOR_ACTIVE(luigi))
     {
-        data = body_b->part;
+        data = luigi->part;
         x = data->homeX / 0x100 - 10;
-        place_targets(body_b, x, data->homeY / 0x100 - 0x10, data->homeZ / 0x100, -1);
-        set_motion_start(body_b, 0x200);
+        place_targets(luigi, x, data->homeY / 0x100 - 0x10, data->homeZ / 0x100, -1);
+        set_motion_start(luigi, 0x200);
     }
-    if (ACTOR_ACTIVE(body_b))
+    if (ACTOR_ACTIVE(luigi))
     {
-        sprite_set_action(body_b, 0, 0x2063, 0);
-        body_b->sprite->flags.bits.mode = ANIM_LOOP;
+        sprite_set_action(luigi, 0, 0x2063, 0);
+        luigi->sprite->flags.bits.mode = ANIM_LOOP;
     }
-    body->state = hero_b_wait_idle;
+    self->state = hero_b_wait_idle;
 }

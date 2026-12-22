@@ -37,8 +37,8 @@
         {                                                                                                  \
             body_set_pose(pose, presser, poseX, poseY);                                                    \
             obj_free_parts(presser);                                                                       \
-            world_mode_add_key(key);                                                                       \
-            if (!world_mode_other_keys(key))                                                               \
+            press_mark_done(key);                                                                          \
+            if (!press_others_open(key))                                                                   \
             {                                                                                              \
                 body_speed_reset(a, b, partner);                                                           \
                 display_flush();                                                                           \
@@ -51,7 +51,7 @@
 #define PRESS_MISSED(mover, end, presser, key, poseX, poseY, a, b, partner) \
     if (step_reached(mover, end))                                           \
     {                                                                       \
-        world_mode_add_key(key);                                            \
+        press_mark_done(key);                                               \
         SET_TIMING_RESULT(mover, TIMING_MISSED);                            \
         body_speed_reset(a, b, partner);                                    \
         display_flush();                                                    \
@@ -61,8 +61,8 @@
     {                                                                       \
         if ((gSys.keys[1].pressed & (key)) || (gSys.keys[1].pressed & 3))   \
         {                                                                   \
-            world_mode_add_key(key);                                        \
-            if (!world_mode_other_keys(key))                                \
+            press_mark_done(key);                                           \
+            if (!press_others_open(key))                                    \
             {                                                               \
                 SET_TIMING_RESULT(mover, TIMING_MISSED);                    \
                 body_speed_reset(a, b, partner);                            \

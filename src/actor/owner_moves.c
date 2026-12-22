@@ -23,7 +23,7 @@
  * once the body's motion has finished moves on to hero_b_start_step32_then_next. */
 void hero_b_copy_pos(struct Actor *actor)
 {
-    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *heroB = gWorld->slots[SLOT_LUIGI];
     struct Actor *body = &heroB->body;
 
     step_motion_checked(body);
@@ -40,7 +40,7 @@ void hero_b_copy_pos(struct Actor *actor)
  * sprite action, its mirror and sprite mode are cleared, and obj moves on to hero_b_step16_when_a_free. */
 void hero_b_end_a(struct Actor *obj)
 {
-    struct Actor *body = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *body = &gWorld->slots[SLOT_LUIGI]->body;
 
     step_motion(body);
     if (body->flags.motion.done)

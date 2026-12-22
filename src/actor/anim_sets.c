@@ -33,7 +33,7 @@ void spawn_actor_children(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         for (i = 0; i < 2; i++)
         {
-            bro = gWorld->slots[i + HERO_SLOT_A];
+            bro = gWorld->slots[i + SLOT_MARIO];
             children[i] =
                 obj_spawn(obj->part, 0x4047, bro->body.part->homeX / 0x100, bro->body.part->homeY / 0x100,
                           bro->body.part->homeZ / 0x100 + 0x28, 0, 1);
@@ -137,13 +137,13 @@ void link_actors_when_ready(struct Actor *obj)
 {
     struct Actor *hero;
 
-    hero = &gWorld->slots[HERO_SLOT_A]->body;
+    hero = &gWorld->slots[SLOT_MARIO]->body;
     if (hero->part->hp != 0 && hero->posZ <= 0 && obj->u.dx == 0)
     {
         partner_link_update(obj, hero, 0xFF);
         obj->u.dx = 1;
     }
-    hero = &gWorld->slots[HERO_SLOT_B]->body;
+    hero = &gWorld->slots[SLOT_LUIGI]->body;
     if (hero->part->hp != 0 && hero->posZ <= 0 && obj->dy == 0)
     {
         partner_link_update(obj, hero, 0xFF);

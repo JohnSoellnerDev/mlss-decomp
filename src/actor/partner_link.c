@@ -1034,9 +1034,9 @@ s32 actor_unlink_partners_and_release(struct Actor *obj, struct Actor *partner, 
     part = obj->owner->part;
     effect_spawn_at(0x1C19, HOME_PX(part), obj);
     play_sound(0x40, -1);
-    entryA = gWorld->slots[HERO_SLOT_A];
+    entryA = gWorld->slots[SLOT_MARIO];
     heroA = &entryA->body;
-    entryB = gWorld->slots[HERO_SLOT_B];
+    entryB = gWorld->slots[SLOT_LUIGI];
     heroB = &entryB->body;
     if (entryA->body.mode.bits.side == SIDE_HERO)
     {

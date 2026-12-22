@@ -708,8 +708,8 @@ void figure_pair_step(struct TaskNode *obj)
     }
 }
 
-extern struct BrosAttack gStatusRowA[];
-extern struct BrosAttack gStatusRowB[];
+extern struct BrosAttack gMarioBrosAttacks[];
+extern struct BrosAttack gLuigiBrosAttacks[];
 
 /* Fills the target menus for the current battler: the two-entry status list (list0, with the
    hero-only entries), the status rows the party can pick (list1 with the affordable count) and the
@@ -773,9 +773,9 @@ void state_select_targets(struct TaskNode *obj)
         gWorld->soloAttacks[i++] = 2;
     gWorld->soloCount = i;
     party_entry = &gParty->bros[side];
-    rows = gStatusRowA;
+    rows = gMarioBrosAttacks;
     if (side != 0)
-        rows = gStatusRowB;
+        rows = gLuigiBrosAttacks;
     n_unaffordable = 0;
     n_list1 = 0;
     if (has_hero_a && has_hero_b)
@@ -1103,7 +1103,8 @@ void hero_select_step(struct TaskNode *owner)
         gWorld->active->body.touchFlags.menu.inList = 1;
         set_world_mode_byte(3);
         set_world_effect(LIST_BROS);
-        gWorld->brosAttackRows = (gWorld->active == gWorld->slots[HERO_SLOT_A]) ? gStatusRowA : gStatusRowB;
+        gWorld->brosAttackRows =
+            (gWorld->active == gWorld->slots[SLOT_MARIO]) ? gMarioBrosAttacks : gLuigiBrosAttacks;
         queue_obj_upload_entry();
         owner->fn = hero_select_pick_step;
         break;
@@ -1136,8 +1137,8 @@ void hero_select_step(struct TaskNode *owner)
 
 /* Confirms the hero's target: when pick_target_by_input is done, takes the figure on side 2 under the
  * target cursor (or else the leftmost one), shows its name, stores the target, and sets the hero's
- * animation row from the chosen command in attackFlags bits 0-4. Animation tables: gAnim278
- * is Mario's (list[6]), gAnim374 Luigi's. */
+ * animation row from the chosen command in attackFlags bits 0-4. Animation tables: gMarioSoloAttacks
+ * is Mario's (list[6]), gLuigiSoloAttacks Luigi's. */
 void hero_select_target(void)
 {
     struct ActorPart *hero;
@@ -1189,10 +1190,10 @@ void hero_select_target(void)
         newFlags &= oldFlags;
         newFlags |= animRow;
         *flags110 = newFlags;
-        if (hero == gWorld->slots[HERO_SLOT_A])
-            attack = gAnim278 + ((newFlags << 27) >> 27);
+        if (hero == gWorld->slots[SLOT_MARIO])
+            attack = gMarioSoloAttacks + ((newFlags << 27) >> 27);
         else
-            attack = gAnim374 + ((newFlags << 27) >> 27);
+            attack = gLuigiSoloAttacks + ((newFlags << 27) >> 27);
         hero->body.attack = attack;
         gWorld->targetMode = SIDE_ENEMY;
         play_sound(0x77, -1);
@@ -1800,9 +1801,9 @@ void hero_marker_sync(void)
 
         if (m == NULL)
             return;
-        figp = &gWorld->slots[HERO_SLOT_A];
+        figp = &gWorld->slots[SLOT_MARIO];
         if (actor_side(&(*figp)->body) != SIDE_OUT || (*figp)->attackFlags.bits.untargetable)
-            figp = &gWorld->slots[HERO_SLOT_B];
+            figp = &gWorld->slots[SLOT_LUIGI];
         m->x = (*figp)->body.baseX + ((*figp)->setup->ofsX << 8);
         m->y = (*figp)->body.baseY + ((*figp)->setup->ofsY << 8);
         m->z = (*figp)->body.baseZ + 0x2000;

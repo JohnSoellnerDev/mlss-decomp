@@ -37,7 +37,7 @@ void spawn_hero_children(struct Actor *body)
     s32 i;
 
     body->part->body.work.vars[3] = 0;
-    for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
+    for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         hero = &gWorld->slots[i]->body;
         if (hero->mode.bits.side == SIDE_HERO)
@@ -336,7 +336,7 @@ void approach_heroes_step(struct Actor *body)
     }
     body->work.vars[3] = tick;
     arrange_child_nodes(body);
-    for (i = HERO_SLOT_A; i <= HERO_SLOT_B; i++)
+    for (i = SLOT_MARIO; i <= SLOT_LUIGI; i++)
     {
         hero = &gWorld->slots[i]->body;
         if (hero->mode.bits.side == SIDE_HERO)

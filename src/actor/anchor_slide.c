@@ -820,8 +820,8 @@ void spawn_child_chain(struct Actor *obj)
  * timer_down_then_step. */
 void wait_scene_objects_then_timer(struct Actor *obj)
 {
-    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
-    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *heroA = gWorld->slots[SLOT_MARIO];
+    struct ActorPart *heroB = gWorld->slots[SLOT_LUIGI];
 
     if (heroA->body.mode.bits.side != SIDE_HERO && heroB->body.mode.bits.side != SIDE_HERO)
         obj->timer = 0;

@@ -35,25 +35,25 @@
 #define MOTION_RATE(frames) ((frames) != 0 ? DIV(PATH_END, (frames)) : 0x4000)
 
 /* Starts a bros move with state_pair_setup_motion. */
-u32 pair_begin_setup(struct Actor *obj)
+u32 pair_begin_setup(struct Actor *self)
 {
-    START_PAIR_MOVE(obj, state_pair_setup_motion);
+    START_HERO_ATTACK(self, state_pair_setup_motion);
     return 1;
 }
 
 /* Fills in the pair motion tuning from obj's rate, timer and data: the motion kind, the short/long
    move switches, the rate ratio, the particle delays, the frame counts and the particle count. */
-static inline void pair_setup_tuning(struct Actor *obj)
+static inline void pair_setup_tuning(struct Actor *self)
 {
     s32 speed;
     s32 over;
     s32 quarter;
 
-    if (obj->part->speed >= obj->vz)
+    if (self->part->speed >= self->vz)
         FLEE.speedFactor = 3;
     else
         FLEE.speedFactor = 2;
-    speed = (obj->part->speed << 8) / obj->vz * FLEE.speedFactor / 256;
+    speed = (self->part->speed << 8) / self->vz * FLEE.speedFactor / 256;
     FLEE.runBase = 0;
     FLEE.runRandom = 1;
     if (speed > 8)
@@ -69,17 +69,17 @@ static inline void pair_setup_tuning(struct Actor *obj)
     {
         s32 *ratio = &FLEE.speedRatio;
 
-        *ratio = ((obj->part->speed << 8) / obj->vz + 0x100) / 256;
+        *ratio = ((self->part->speed << 8) / self->vz + 0x100) / 256;
     }
     if (FLEE.speedRatio > 4)
         FLEE.speedRatio = 4;
     if (FLEE.speedRatio <= 0)
         FLEE.speedRatio = 1;
-    quarter = obj->part->level / 4;
+    quarter = self->part->level / 4;
     FLEE.coinDelay = 16 - quarter;
     if (FLEE.coinDelay < 4)
         FLEE.coinDelay = 4;
-    FLEE.coinDelayRange = 10 - (obj->vx - obj->part->level);
+    FLEE.coinDelayRange = 10 - (self->vx - self->part->level);
     if (FLEE.coinDelayRange < 4)
         FLEE.coinDelayRange = 4;
     if (FLEE.coinDelayRange > 14)
@@ -87,28 +87,28 @@ static inline void pair_setup_tuning(struct Actor *obj)
     {
         s32 *const base = &FLEE.stumbleFrames;
 
-        *base = (obj->part->stache << 8) / ((s16)obj->vy + obj->vx * 51 / 256) * 70 / 256 + 50;
+        *base = (self->part->stache << 8) / ((s16)self->vy + self->vx * 51 / 256) * 70 / 256 + 50;
     }
-    FLEE.stumbleStep = obj->part->stache - (s16)obj->vy;
+    FLEE.stumbleStep = self->part->stache - (s16)self->vy;
     if (FLEE.stumbleStep < 4)
         FLEE.stumbleStep = 4;
     if (FLEE.stumbleStep > 8)
         FLEE.stumbleStep = 8;
-    over = obj->vx - obj->part->level;
+    over = self->vx - self->part->level;
     if (over < 0)
         over = 0;
-    FLEE.stumbleCoins = obj->part->level / 2 + over * (obj->part->level * 25 + 0xC0) / 256;
-    if (obj->part->level < FLEE.stumbleCoins)
-        FLEE.stumbleCoins = obj->part->level;
+    FLEE.stumbleCoins = self->part->level / 2 + over * (self->part->level * 25 + 0xC0) / 256;
+    if (self->part->level < FLEE.stumbleCoins)
+        FLEE.stumbleCoins = self->part->level;
 }
 
 /* Pair state after the setup: averages rate, speed and timer of the party members in mode 4 into
    both heroes, fills in the motion tuning, sends the other hero (if it is in mode 2) to
    start_random_handle and continues with pair_end_heroes. */
-void state_pair_setup_motion(struct Actor *obj)
+void state_pair_setup_motion(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 count = 0;
     s32 sumX = 0;
     s32 sumW = 0;
@@ -131,87 +131,87 @@ void state_pair_setup_motion(struct Actor *obj)
         }
     }
     rate = DIV(sumX, count);
-    heroB->vx = rate;
-    heroA->vx = rate;
+    luigi->vx = rate;
+    mario->vx = rate;
     timer = DIV(sumW, count);
-    heroB->vy = timer;
-    heroA->vy = timer;
+    luigi->vy = timer;
+    mario->vy = timer;
     timer2 = DIV(sumR, count);
-    heroB->vz = timer2;
-    heroA->vz = timer2;
+    luigi->vz = timer2;
+    mario->vz = timer2;
 
-    pair_setup_tuning(obj);
-    if (obj == heroA && heroB->mode.bits.side == SIDE_HERO)
+    pair_setup_tuning(self);
+    if (self == mario && luigi->mode.bits.side == SIDE_HERO)
     {
-        heroB->state = start_random_handle;
+        luigi->state = start_random_handle;
     }
-    if (obj == heroB && heroA->mode.bits.side == SIDE_HERO)
+    if (self == luigi && mario->mode.bits.side == SIDE_HERO)
     {
-        heroA->state = start_random_handle;
+        mario->state = start_random_handle;
     }
-    obj->state = pair_end_heroes;
+    self->state = pair_end_heroes;
 }
 
 /* Ends a hero's pair move: sets hero A's (0x2027) or hero B's (0x2056) action, sets its pose mode to
    1 and, when the hero is in mode 2 or 4, sends it to its target position (whole pixels, plus its
    offsets, 10 to the right for the World.motionSpeed hero and 14 for the other), 14 pixels up, at speed
    0x200. Then sets slot 0x2B and waits in hero_motion_done. */
-void pair_end_heroes(struct Actor *obj)
+void pair_end_heroes(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct ActorPart *hero7C;
 
-    if (obj == heroA)
+    if (self == mario)
     {
-        sprite_set_action(obj, 1, 0x2027, 0);
+        sprite_set_action(self, 1, 0x2027, 0);
     }
-    if (obj == heroB)
+    if (self == luigi)
     {
-        sprite_set_action(obj, 1, 0x2056, 0);
+        sprite_set_action(self, 1, 0x2056, 0);
     }
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     hero7C = gWorld->active;
-    if (obj == &hero7C->body)
+    if (self == &hero7C->body)
     {
         if (ACTOR_ACTIVE(&hero7C->body))
         {
-            place_targets(obj, obj->baseX / 0x100 + hero7C->body.ofsX + 10,
-                          obj->baseY / 0x100 + hero7C->body.ofsY, 0, -1);
-            hero7C->body.arcHeight = obj->baseZ / 0x100 + 0xe;
-            set_motion_offsets(obj, 0x200);
+            place_targets(self, self->baseX / 0x100 + hero7C->body.ofsX + 10,
+                          self->baseY / 0x100 + hero7C->body.ofsY, 0, -1);
+            hero7C->body.arcHeight = self->baseZ / 0x100 + 0xe;
+            set_motion_offsets(self, 0x200);
         }
     }
-    else if (ACTOR_ACTIVE(obj))
+    else if (ACTOR_ACTIVE(self))
     {
-        place_targets(obj, obj->baseX / 0x100 + obj->ofsX + 0xe, obj->baseY / 0x100 + obj->ofsY, 0, -1);
-        obj->arcHeight = obj->baseZ / 0x100 + 0xe;
-        set_motion_offsets(obj, 0x200);
+        place_targets(self, self->baseX / 0x100 + self->ofsX + 0xe, self->baseY / 0x100 + self->ofsY, 0, -1);
+        self->arcHeight = self->baseZ / 0x100 + 0xe;
+        set_motion_offsets(self, 0x200);
     }
     play_sound(0x2b, -1);
-    obj->state = hero_motion_done;
+    self->state = hero_motion_done;
 }
 
 /* While the actor is visible, spawns its child from hero B's data, links it to
  * the actor, and makes it fall if its mode is 2 or 4. Then resets the actor's
  * random walk. */
-void spawn_child_on_visible(struct Actor *obj)
+void spawn_child_on_visible(struct Actor *self)
 {
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(heroB->part, 0x2089, 0, -0x40, -1, 0, 1);
+        child = obj_spawn(luigi->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
         child->showFlags.bits.shadow = 0;
-        obj->child = child;
+        self->child = child;
         sprite_node_take_link(child);
         if (ACTOR_ACTIVE(child))
         {
             child->state = sprite_nodes_fall;
         }
-        hero_random_walk_reset(obj);
+        hero_random_walk_reset(self);
     }
 }
 
@@ -223,89 +223,90 @@ static inline void *walk_focus(void)
 /* One frame of a hero walking on its own (the random walk before it detaches): drops dust particles at
    random intervals, speeds up the walk when its key is held, scrolls it left and stops it at the focus
    object's position, then sets it to wait for detach. */
-void hero_random_walk(struct Actor *hero)
+void hero_random_walk(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 particleDelay;
     u32 rnd;
     s32 stopX;
 
     gWorld->brosFlags.bits.showButtons = 1;
-    if (hero == heroA)
-        set_body_part(hero, 1, 0, -0x24, 1);
+    if (self == mario)
+        set_body_part(self, 1, 0, -0x24, 1);
     else
-        set_body_part(hero, 2, 0, -0x24, 1);
+        set_body_part(self, 2, 0, -0x24, 1);
 
     particleDelay = FLEE.coinDelay + rand_below(FLEE.coinDelayRange, mt19937_next());
-    if (particleDelay < (u32)hero->work.flee.frames)
+    if (particleDelay < (u32)self->work.flee.frames)
     {
-        hero->work.flee.frames = 0;
-        spawn_fall_particle(hero);
+        self->work.flee.frames = 0;
+        spawn_fall_particle(self);
     }
-    hero->work.flee.frames++;
+    self->work.flee.frames++;
 
-    if ((hero == heroA && (gSys.keys[1].pressed & 1) != 0) ||
-        (hero == heroB && (gSys.keys[1].pressed & 2) != 0))
+    if ((self == mario && (gSys.keys[1].pressed & 1) != 0) ||
+        (self == luigi && (gSys.keys[1].pressed & 2) != 0))
     {
         rnd = rand_below(FLEE.speedFactor, mt19937_next());
-        hero->work.flee.x -=
+        self->work.flee.x -=
             (s32)((FLEE.runBase * 1.4 +
                    FLEE.runRandom *
-                       (rnd * 0.5 + 0.3 + ((hero->part->speed << 8) / hero->vz) * FLEE.speedFactor / 0x100)) *
+                       (rnd * 0.5 + 0.3 + ((self->part->speed << 8) / self->vz) * FLEE.speedFactor / 0x100)) *
                   256.0);
-        if (hero->sprite->anim != 2)
-            sprite_set_action(hero, 2, 0, 0);
+        if (self->sprite->anim != 2)
+            sprite_set_action(self, 2, 0, 0);
     }
-    if (hero->sprite->flags.bits.animDone)
-        sprite_set_action(hero, 1, 0, 0);
-    hero->work.flee.x -= 0x19;
+    if (self->sprite->flags.bits.animDone)
+        sprite_set_action(self, 1, 0, 0);
+    self->work.flee.x -= 0x19;
 
-    hero->posX -= 0x200;
-    if (hero->posX < hero->work.flee.x)
-        hero->posX = hero->work.flee.x;
+    self->posX -= 0x200;
+    if (self->posX < self->work.flee.x)
+        self->posX = self->work.flee.x;
 
     stopX = obj_last_x(walk_focus()) * 0x100 + 0xC00;
-    if (stopX >= hero->posX)
+    if (stopX >= self->posX)
     {
-        hero->posX = stopX;
-        obj_free_parts(hero);
-        if (ACTOR_ACTIVE(hero))
+        self->posX = stopX;
+        obj_free_parts(self);
+        if (ACTOR_ACTIVE(self))
         {
-            s32 offsetY = hero->sprite->y;
+            s32 offsetY = self->sprite->y;
 
-            place_targets(hero, obj_last_x(walk_focus()) - 0xC, obj_last_y(walk_focus()) + offsetY, 0, -1);
-            set_motion_start(hero, 0x200);
+            place_targets(self, obj_last_x(walk_focus()) - 0xC, obj_last_y(walk_focus()) + offsetY, 0, -1);
+            set_motion_start(self, 0x200);
         }
-        hero->state = hero_detach_wait;
+        self->state = hero_detach_wait;
     }
 }
 
 // Ends a hero's pair move: frees its parts, plays action 3 and, in modes 2 and 4, restarts its motion with a
 // random duration (MOTION_RATE draws the random duration twice: once for the zero check, once for the
 // division). Then counts down the falling particles.
-void pair_finish_handle(struct Actor *obj)
+void pair_finish_handle(struct Actor *self)
 {
-    obj_free_parts(obj);
-    if (obj == &gWorld->slots[HERO_SLOT_A]->body)
+    obj_free_parts(self);
+    if (self == &gWorld->slots[SLOT_MARIO]->body)
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(self, 3, 0, 0);
     }
     else
     {
-        sprite_set_action(obj, 3, 0, 0);
+        sprite_set_action(self, 3, 0, 0);
     }
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     play_sound(0x2e, -1);
-    if (ACTOR_ACTIVE(obj))
+    if (ACTOR_ACTIVE(self))
     {
-        obj->motionStart = MOTION_RATE(FLEE.stumbleFrames + rand_below(3, mt19937_next()) * FLEE.stumbleStep);
-        obj->progress = 0;
-        obj->flags.bits.absTarget = 0;
+        self->motionStart =
+            MOTION_RATE(FLEE.stumbleFrames + rand_below(3, mt19937_next()) * FLEE.stumbleStep);
+        self->progress = 0;
+        self->flags.bits.absTarget = 0;
     }
-    obj->work.flee.frames = 0;
-    obj->work.flee.stumbles = FLEE.stumbleCoins;
-    obj->state = pair_repeat_countdown;
+    self->work.flee.frames = 0;
+    self->work.flee.stumbles = FLEE.stumbleCoins;
+    self->state = pair_repeat_countdown;
 }
 
 // Plays animation `anim` on the hero's sprite (sprite_set_action mode 1).
@@ -323,72 +324,73 @@ static inline void play_sound_default(u32 id)
 // State after pair_finish_handle: runs the motion, dropping a coin (spawn_fall_particle) every
 // 2-5 frames until `repeats` runs out. When the motion is done, hands the partner (if it is
 // walking) to pair_finish_handle, and sends this hero back to hero_random_walk.
-void pair_repeat_countdown(struct Actor *obj)
+void pair_repeat_countdown(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *curA;
     struct Actor *curB;
 
-    state_stack_advance_progress(obj);
-    if (obj->work.flee.stumbles != 0)
+    state_stack_advance_progress(self);
+    if (self->work.flee.stumbles != 0)
     {
-        if (--obj->work.flee.frames <= 0)
+        if (--self->work.flee.frames <= 0)
         {
-            obj->work.flee.frames = rand_below(4, mt19937_next()) + 2;
-            obj->work.flee.stumbles--;
-            spawn_fall_particle(obj);
+            self->work.flee.frames = rand_below(4, mt19937_next()) + 2;
+            self->work.flee.stumbles--;
+            spawn_fall_particle(self);
         }
     }
-    if (obj->flags.motion.done)
+    if (self->flags.motion.done)
     {
-        if (obj == heroA && heroB->state == hero_random_walk)
+        if (self == heroA && heroB->state == hero_random_walk)
         {
             heroB->state = pair_finish_handle;
         }
-        if (obj == heroB && heroA->state == hero_random_walk)
+        if (self == heroB && heroA->state == hero_random_walk)
         {
             heroA->state = pair_finish_handle;
         }
-        curA = &gWorld->slots[HERO_SLOT_A]->body;
-        curB = &gWorld->slots[HERO_SLOT_B]->body;
+        curA = &gWorld->slots[SLOT_MARIO]->body;
+        curB = &gWorld->slots[SLOT_LUIGI]->body;
 
-        if (obj == curA)
+        if (self == curA)
         {
-            hero_play_anim(obj, HERO_A_WALK_ANIM);
+            hero_play_anim(self, HERO_A_WALK_ANIM);
         }
-        if (obj == curB)
+        if (self == curB)
         {
-            hero_play_anim(obj, HERO_B_WALK_ANIM);
+            hero_play_anim(self, HERO_B_WALK_ANIM);
         }
-        obj->sprite->flags.bits.mode = ANIM_LOOP;
-        obj->work.flee.x = obj->baseX;
-        obj->work.flee.frames = 0;
-        obj->motionStart = 0;
-        obj->state = hero_random_walk;
+        self->sprite->flags.bits.mode = ANIM_LOOP;
+        self->work.flee.x = self->baseX;
+        self->work.flee.frames = 0;
+        self->motionStart = 0;
+        self->state = hero_random_walk;
         play_sound_default(SOUND_PAIR_END);
     }
 }
 
 // When the actor is in pair mode 2 or 4, starts a new motion lasting FLEE.stumbleFrames plus 0-2 times
 // FLEE.stumbleStep frames; then waits in pair_switch_wait.
-void start_random_handle(struct Actor *obj)
+void start_random_handle(struct Actor *self)
 {
-    if (ACTOR_ACTIVE(obj))
+    if (ACTOR_ACTIVE(self))
     {
-        obj->motionStart = MOTION_RATE(FLEE.stumbleFrames + rand_below(3, mt19937_next()) * FLEE.stumbleStep);
-        obj->progress = 0;
-        obj->flags.bits.absTarget = 0;
+        self->motionStart =
+            MOTION_RATE(FLEE.stumbleFrames + rand_below(3, mt19937_next()) * FLEE.stumbleStep);
+        self->progress = 0;
+        self->flags.bits.absTarget = 0;
     }
-    obj->state = pair_switch_wait;
+    self->state = pair_switch_wait;
 }
 
 /* Steps every falling particle in the actor's slot list: moves it by its velocity and applies
  * gravity (0x66 a frame). On landing (z reaches 0) it bounces at half speed and half height, and
  * a particle whose bounce is too small (vz <= 0xFF) is taken off the list and released. */
-void sprite_nodes_fall(struct Actor *actor)
+void sprite_nodes_fall(struct Actor *self)
 {
-    struct SpriteNode *prev = actor->node->chain;
+    struct SpriteNode *prev = self->node->chain;
     struct SpriteNode *particle;
     while (1)
     {
@@ -422,7 +424,7 @@ void sprite_nodes_fall(struct Actor *actor)
  * 0x180-0x2FF, y speed -0x4C..0x4C, rising at 0x280-0x3FF (sprite_nodes_fall makes it fall and
  * bounce). The coin joins the list of obj's child, and the coin sound (0x2C) plays.
  */
-void spawn_fall_particle(struct Actor *obj)
+void spawn_fall_particle(struct Actor *self)
 {
     s32 speedBase = 0x180;
 
@@ -433,15 +435,15 @@ void spawn_fall_particle(struct Actor *obj)
 
         gParty->coins--;
         coin = sprite_node_alloc_default();
-        coin->x = obj->baseX + 0x600;
-        coin->y = obj->baseY;
-        coin->z = obj->baseZ + (obj->ofsZ - 0x16) * 0x100;
+        coin->x = self->baseX + 0x600;
+        coin->y = self->baseY;
+        coin->z = self->baseZ + (self->ofsZ - 0x16) * 0x100;
         coin->vx = rand_below(speedBase, mt19937_next());
         coin->vx += speedBase;
         coin->vy = 0x4C - rand_below(0x99, mt19937_next());
         coin->vz = rand_below(speedBase, mt19937_next());
         coin->vz += 0x280;
-        head = obj->child->node->chain;
+        head = self->child->node->chain;
         coin->next = head->next;
         head->next = coin;
         play_sound(0x2C, -1);
@@ -450,137 +452,137 @@ void spawn_fall_particle(struct Actor *obj)
 
 /* Waits for the pair's switch to finish: once this object's flag 0x20 is set, the other hero (if it is
    still walking randomly) is sent to pair_finish_handle, and this object moves on to pair_end_heroes. */
-void pair_switch_wait(struct Actor *obj)
+void pair_switch_wait(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(obj);
-    if (obj->flags.motion.done)
+    state_stack_advance_progress(self);
+    if (self->flags.motion.done)
     {
-        if (obj == heroA && heroB->state == hero_random_walk)
+        if (self == mario && luigi->state == hero_random_walk)
         {
-            heroB->state = pair_finish_handle;
+            luigi->state = pair_finish_handle;
         }
-        if (obj == heroB && heroA->state == hero_random_walk)
+        if (self == luigi && mario->state == hero_random_walk)
         {
-            heroA->state = pair_finish_handle;
+            mario->state = pair_finish_handle;
         }
-        obj->state = pair_end_heroes;
+        self->state = pair_end_heroes;
     }
 }
 
 /* Restarts an actor's random walk: sets the walk sprite action for hero A
  * (0x2027) or hero B (0x2056), clears the pose mode and the clock, loads the
  * walk time from targetX, and moves to hero_random_walk. */
-void hero_random_walk_reset(struct Actor *obj)
+void hero_random_walk_reset(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (obj == heroA)
+    if (self == mario)
     {
-        sprite_set_action(obj, 1, 0x2027, 0);
+        sprite_set_action(self, 1, 0x2027, 0);
     }
-    if (obj == heroB)
+    if (self == luigi)
     {
-        sprite_set_action(obj, 1, 0x2056, 0);
+        sprite_set_action(self, 1, 0x2056, 0);
     }
-    obj->sprite->flags.bits.mode = ANIM_LOOP;
-    obj->work.flee.x = obj->baseX;
-    obj->work.flee.frames = 0;
-    obj->motionStart = 0;
-    obj->state = hero_random_walk;
+    self->sprite->flags.bits.mode = ANIM_LOOP;
+    self->work.flee.x = self->baseX;
+    self->work.flee.frames = 0;
+    self->motionStart = 0;
+    self->state = hero_random_walk;
     play_sound(0x3F, -1);
 }
 
 /* Waits for the actor to leave its hold (flag 0x20 in flags79). Then releases its pose and, when it was
  * one of the two heroes and the other hero is not held, gets that hero moving again: a random walk if it
  * has a child, otherwise the pair ends. Afterwards the actor waits for its child to be released. */
-void hero_detach_wait(struct Actor *obj)
+void hero_detach_wait(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(obj);
-    if (obj->flags.motion.done)
+    step_motion(self);
+    if (self->flags.motion.done)
     {
-        obj_detach_active(obj->sprite);
-        if (obj == heroA && !heroB->sprite->flags.bits.refresh)
+        obj_detach_active(self->sprite);
+        if (self == mario && !luigi->sprite->flags.bits.refresh)
         {
-            if (heroB->child != NULL)
+            if (luigi->child != NULL)
             {
-                hero_random_walk_reset(heroB);
+                hero_random_walk_reset(luigi);
             }
             else
             {
-                pair_end_heroes(heroB);
+                pair_end_heroes(luigi);
             }
         }
-        if (obj == heroB && !heroA->sprite->flags.bits.refresh)
+        if (self == luigi && !mario->sprite->flags.bits.refresh)
         {
-            if (heroA->child != NULL)
+            if (mario->child != NULL)
             {
-                hero_random_walk_reset(heroA);
+                hero_random_walk_reset(mario);
             }
             else
             {
-                pair_end_heroes(heroA);
+                pair_end_heroes(mario);
             }
         }
-        obj->state = child_release_when_empty;
+        self->state = child_release_when_empty;
     }
 }
 
 /* Steps the hero body's motion. When the motion-done bit (0x20 in flags79) is set, stops the
  * action of hero A or hero B if this body is one of them, and moves the body on to
  * spawn_child_on_visible. */
-void hero_motion_done(struct Actor *body)
+void hero_motion_done(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(body);
-    if (body->flags.motion.done)
+    step_motion(self);
+    if (self->flags.motion.done)
     {
-        if (body == heroA)
+        if (self == mario)
         {
-            sprite_set_action(body, 0, 0, 0);
+            sprite_set_action(self, 0, 0, 0);
         }
-        if (body == heroB)
+        if (self == luigi)
         {
-            sprite_set_action(body, 0, 0, 0);
+            sprite_set_action(self, 0, 0, 0);
         }
-        body->state = spawn_child_on_visible;
+        self->state = spawn_child_on_visible;
     }
 }
 
 /* Once the child's slot list has no sprite nodes left (head->next is NULL), releases the child,
  * clears obj->child and ends this state (state 0). Otherwise waits. */
-void child_release_when_empty(struct Actor *obj)
+void child_release_when_empty(struct Actor *self)
 {
-    if (obj->child->node->chain->next == NULL)
+    if (self->child->node->chain->next == NULL)
     {
-        obj_release(obj->child);
-        obj->child = NULL;
-        obj->state = NULL;
+        obj_release(self->child);
+        self->child = NULL;
+        self->state = NULL;
     }
 }
 
 /* Starts a bros move with pair_sum_offsets. */
-u32 pair_begin_setup_b(struct Actor *obj)
+u32 pair_begin_setup_b(struct Actor *self)
 {
-    START_PAIR_MOVE(obj, pair_sum_offsets);
+    START_HERO_ATTACK(self, pair_sum_offsets);
     return 1;
 }
 
 // Averages the active partners' values into both heroes' rate, vy and timer, writes the pair
 // tuning to the work buffer, and starts the follow: a hero still in mode 2 when the other one
 // starts it gets set_follow_handle.
-void pair_sum_offsets(struct Actor *obj)
+void pair_sum_offsets(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 partnerCount = 0;
     s32 sumRate = 0;
     s32 sumUnk1E = 0;
@@ -603,66 +605,66 @@ void pair_sum_offsets(struct Actor *obj)
         }
     }
     avgRate = DIV(sumRate, partnerCount);
-    heroB->vx = avgRate;
-    heroA->vx = avgRate;
+    luigi->vx = avgRate;
+    mario->vx = avgRate;
     avgUnk1E = DIV(sumUnk1E, partnerCount);
-    heroB->vy = avgUnk1E;
-    heroA->vy = avgUnk1E;
+    luigi->vy = avgUnk1E;
+    mario->vy = avgUnk1E;
     avgTimer = DIV(sumTimer, partnerCount);
-    heroB->vz = avgTimer;
-    heroA->vz = avgTimer;
+    luigi->vz = avgTimer;
+    mario->vz = avgTimer;
     *&FLEE.speedFactor = 0;
     FLEE.speedRatio = -0x14;
     FLEE.coinDelay = 0xB3;
-    FLEE.coinDelayRange = obj->part->level - obj->vx;
-    if (obj == heroA && heroB->mode.bits.side == SIDE_HERO)
+    FLEE.coinDelayRange = self->part->level - self->vx;
+    if (self == mario && luigi->mode.bits.side == SIDE_HERO)
     {
-        heroB->state = set_follow_handle;
+        luigi->state = set_follow_handle;
     }
-    if (obj == heroB && heroA->mode.bits.side == SIDE_HERO)
+    if (self == luigi && mario->mode.bits.side == SIDE_HERO)
     {
-        heroA->state = set_follow_handle;
+        mario->state = set_follow_handle;
     }
-    obj->state = follow_focus_settle;
+    self->state = follow_focus_settle;
 }
 
 /* Ends a hero's follow move: sets hero A's (0x2027) or hero B's (0x2056) action and pose mode 1; when
    the hero is in mode 2 or 4, it jumps to its target (whole pixels plus its offsets, 10 to the right
    for the World.motionSpeed hero and 14 for the other) with an arc 14 pixels high, at speed 0x200. Then
    waits in end_hero_follow. */
-void follow_focus_settle(struct Actor *obj)
+void follow_focus_settle(struct Actor *self)
 {
-    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *hero7C;
 
-    if (obj == heroA)
+    if (self == mario)
     {
-        sprite_set_action(obj, 1, 0x2027, 0);
+        sprite_set_action(self, 1, 0x2027, 0);
     }
-    if (obj == heroB)
+    if (self == luigi)
     {
-        sprite_set_action(obj, 1, 0x2056, 0);
+        sprite_set_action(self, 1, 0x2056, 0);
     }
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     hero7C = &gWorld->active->body;
-    if (obj == hero7C)
+    if (self == hero7C)
     {
         if (ACTOR_ACTIVE(hero7C))
         {
-            place_targets(obj, obj->baseX / 0x100 + hero7C->ofsX + 10, obj->baseY / 0x100 + hero7C->ofsY, 0,
-                          -1);
-            hero7C->arcHeight = obj->baseZ / 0x100 + 14;
-            set_motion_offsets(obj, 0x200);
+            place_targets(self, self->baseX / 0x100 + hero7C->ofsX + 10, self->baseY / 0x100 + hero7C->ofsY,
+                          0, -1);
+            hero7C->arcHeight = self->baseZ / 0x100 + 14;
+            set_motion_offsets(self, 0x200);
         }
     }
-    else if (ACTOR_ACTIVE(obj))
+    else if (ACTOR_ACTIVE(self))
     {
-        place_targets(obj, obj->baseX / 0x100 + obj->ofsX + 14, obj->baseY / 0x100 + obj->ofsY, 0, -1);
-        obj->arcHeight = obj->baseZ / 0x100 + 14;
-        set_motion_offsets(obj, 0x200);
+        place_targets(self, self->baseX / 0x100 + self->ofsX + 14, self->baseY / 0x100 + self->ofsY, 0, -1);
+        self->arcHeight = self->baseZ / 0x100 + 14;
+        set_motion_offsets(self, 0x200);
     }
-    obj->state = end_hero_follow;
+    self->state = end_hero_follow;
 }
 
 static inline void *focus_obj(void)
@@ -672,23 +674,23 @@ static inline void *focus_obj(void)
 
 /* If the body's animation has ended, spawns its follow child (object 0x2089) from hero B's data, links it as
  * body->child, and falls to the ground if its mode says it is airborne. Then resets the body's follow state. */
-void follow_spawn_child(struct Actor *body)
+void follow_spawn_child(struct Actor *self)
 {
-    struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *child;
 
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        child = obj_spawn(hero_b->part, 0x2089, 0, -0x40, -1, 0, 1);
+        child = obj_spawn(luigi->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
         child->showFlags.bits.shadow = 0;
-        body->child = child;
+        self->child = child;
         sprite_node_take_link(child);
         if (ACTOR_ACTIVE(child))
         {
             child->state = sprite_nodes_fall;
         }
-        reset_follow_state(body);
+        reset_follow_state(self);
     }
 }
 
@@ -699,85 +701,85 @@ void follow_spawn_child(struct Actor *body)
  * hero B) is pressed. Once it reaches 12 pixels right of the focus object, it walks to 0x30 pixels
  * left of it and goes on to release_other_hero.
  */
-void follow_focus_x(struct Actor *body)
+void follow_focus_x(struct Actor *self)
 {
-    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 speed;
     s32 stopX;
 
     gWorld->brosFlags.bits.showButtons = 1;
-    if (body == hero_a)
-        set_body_part(body, 1, 0, -0x24, 1);
+    if (self == mario)
+        set_body_part(self, 1, 0, -0x24, 1);
     else
-        set_body_part(body, 2, 0, -0x24, 1);
+        set_body_part(self, 2, 0, -0x24, 1);
     /* a falling particle every 16-19 frames */
-    if ((rand_below(4, mt19937_next()) + 0x10) < (u32)body->work.flee.frames)
+    if ((rand_below(4, mt19937_next()) + 0x10) < (u32)self->work.flee.frames)
     {
-        body->work.flee.frames = 0;
-        spawn_fall_particle(body);
+        self->work.flee.frames = 0;
+        spawn_fall_particle(self);
     }
-    body->work.flee.frames++;
+    self->work.flee.frames++;
     /* the hero's button pushes the limit 4 pixels further and plays the push action */
-    if ((body == hero_a && (gSys.keys[1].pressed & 1) != 0) ||
-        (body == hero_b && (gSys.keys[1].pressed & 2) != 0))
+    if ((self == mario && (gSys.keys[1].pressed & 1) != 0) ||
+        (self == luigi && (gSys.keys[1].pressed & 2) != 0))
     {
-        body->work.flee.x -= 0x400;
-        if (body->sprite->anim != 2)
-            sprite_set_action(body, 2, 0, 0);
+        self->work.flee.x -= 0x400;
+        if (self->sprite->anim != 2)
+            sprite_set_action(self, 2, 0, 0);
     }
-    if (body->sprite->flags.bits.animDone)
-        sprite_set_action(body, 1, 0, 0);
-    body->work.flee.x -= 0x19;
+    if (self->sprite->flags.bits.animDone)
+        sprite_set_action(self, 1, 0, 0);
+    self->work.flee.x -= 0x19;
     /* slide left, but not past the limit */
-    speed = ((body->part->speed / ((body->vz * 0x99) / 0x100)) + 1.2) * 256.0;
-    body->posX -= speed;
-    if (body->posX < body->work.flee.x)
-        body->posX = body->work.flee.x;
+    speed = ((self->part->speed / ((self->vz * 0x99) / 0x100)) + 1.2) * 256.0;
+    self->posX -= speed;
+    if (self->posX < self->work.flee.x)
+        self->posX = self->work.flee.x;
 
     stopX = obj_last_x(focus_obj()) * 0x100 + 0xC00;
-    if (stopX >= body->posX)
+    if (stopX >= self->posX)
     {
-        body->posX = stopX;
-        obj_free_parts(body);
-        if (ACTOR_ACTIVE(body))
+        self->posX = stopX;
+        obj_free_parts(self);
+        if (ACTOR_ACTIVE(self))
         {
-            s32 offsetY = body->sprite->y;
+            s32 offsetY = self->sprite->y;
 
-            place_targets(body, obj_last_x(focus_obj()) - 0x30, obj_last_y(focus_obj()) + offsetY, 0, -1);
-            set_motion_start(body, 0x200);
+            place_targets(self, obj_last_x(focus_obj()) - 0x30, obj_last_y(focus_obj()) + offsetY, 0, -1);
+            set_motion_start(self, 0x200);
         }
-        body->state = release_other_hero;
+        self->state = release_other_hero;
     }
 }
 
 // Hero state when a push is knocked back: frees the hero's parts, plays the knock-back action 3 and
 // starts the hop's progress window (0 to 0x4000 in data->stache + 100 - level frames, or at once when
 // that is 0). Picks 2-4 falling particles for follow_focus_wait, which runs the hop.
-void prepare_follow_focus(struct Actor *body)
+void prepare_follow_focus(struct Actor *self)
 {
-    obj_free_parts(body);
-    if (body == &gWorld->slots[HERO_SLOT_A]->body)
+    obj_free_parts(self);
+    if (self == &gWorld->slots[SLOT_MARIO]->body)
     {
-        sprite_set_action(body, 3, 0, 0);
+        sprite_set_action(self, 3, 0, 0);
     }
     else
     {
-        sprite_set_action(body, 3, 0, 0);
+        sprite_set_action(self, 3, 0, 0);
     }
-    body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     /* on the field (mode bits 1-2 are 1 or 2) */
-    if (ACTOR_ACTIVE(body))
+    if (ACTOR_ACTIVE(self))
     {
-        s32 frames = body->part->stache + 100;
+        s32 frames = self->part->stache + 100;
 
-        body->motionStart = (frames != body->vy) ? DIV(PATH_END, frames - body->vy) : 0x4000;
-        body->progress = 0;
-        body->flags.bits.absTarget = 0;
+        self->motionStart = (frames != self->vy) ? DIV(PATH_END, frames - self->vy) : 0x4000;
+        self->progress = 0;
+        self->flags.bits.absTarget = 0;
     }
-    body->work.flee.frames = 0;
-    body->work.flee.stumbles = rand_below(3, mt19937_next()) + 2;
-    body->state = follow_focus_wait;
+    self->work.flee.frames = 0;
+    self->work.flee.stumbles = rand_below(3, mt19937_next()) + 2;
+    self->state = follow_focus_wait;
 }
 
 static inline void set_hero_anim(struct Actor *body, u32 anim)
@@ -789,114 +791,114 @@ static inline void set_hero_anim(struct Actor *body, u32 anim)
 // falling particles, one every 4-7 frames. When the hop ends, the other hero is knocked back too if it is
 // still pushing, this hero plays its push animation (0x2027 hero A, 0x2056 hero B), its limit restarts at
 // targetX, and it goes back to pushing (follow_focus_x).
-void follow_focus_wait(struct Actor *body)
+void follow_focus_wait(struct Actor *self)
 {
-    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 delay;
 
-    state_stack_advance_progress(body);
-    if (body->work.flee.stumbles != 0)
+    state_stack_advance_progress(self);
+    if (self->work.flee.stumbles != 0)
     {
-        delay = body->work.flee.frames - 1;
-        body->work.flee.frames = delay;
+        delay = self->work.flee.frames - 1;
+        self->work.flee.frames = delay;
         if (delay <= 0)
         {
-            body->work.flee.frames = rand_below(4, mt19937_next()) + 4;
-            body->work.flee.stumbles--;
-            spawn_fall_particle(body);
+            self->work.flee.frames = rand_below(4, mt19937_next()) + 4;
+            self->work.flee.stumbles--;
+            spawn_fall_particle(self);
         }
     }
-    if (body->flags.motion.done)
+    if (self->flags.motion.done)
     {
-        if (body == hero_a && hero_b->state == follow_focus_x)
+        if (self == mario && luigi->state == follow_focus_x)
         {
-            hero_b->state = prepare_follow_focus;
+            luigi->state = prepare_follow_focus;
         }
-        if (body == hero_b && hero_a->state == follow_focus_x)
+        if (self == luigi && mario->state == follow_focus_x)
         {
-            hero_a->state = prepare_follow_focus;
+            mario->state = prepare_follow_focus;
         }
         {
-            struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
-            struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
+            struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+            struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-            if (body == hero_a)
+            if (self == mario)
             {
-                set_hero_anim(body, 0x2027);
+                set_hero_anim(self, 0x2027);
             }
-            if (body == hero_b)
+            if (self == luigi)
             {
-                set_hero_anim(body, 0x2056);
+                set_hero_anim(self, 0x2056);
             }
         }
-        body->sprite->flags.bits.mode = ANIM_LOOP;
-        body->work.flee.x = body->baseX;
-        body->work.flee.frames = 0;
-        body->motionStart = 0;
-        body->state = follow_focus_x;
+        self->sprite->flags.bits.mode = ANIM_LOOP;
+        self->work.flee.x = self->baseX;
+        self->work.flee.frames = 0;
+        self->motionStart = 0;
+        self->state = follow_focus_x;
     }
 }
 
 /* For a body in follow mode (mode & 6 is 2 or 4), sets its handle to 0x4000 / (target - level), where target
  * is data->stache + 100 (0x4000 when they are equal), clears progress and flags bit 5, then moves the body on
  * to follow_focus_end. */
-void set_follow_handle(struct Actor *body)
+void set_follow_handle(struct Actor *self)
 {
-    if (ACTOR_ACTIVE(body))
+    if (ACTOR_ACTIVE(self))
     {
-        s32 target = body->part->stache + 0x64;
+        s32 target = self->part->stache + 0x64;
 
-        body->motionStart = (target != body->vy) ? DIV(PATH_END, target - body->vy) : 0x4000;
-        body->progress = 0;
-        body->flags.bits.absTarget = 0;
+        self->motionStart = (target != self->vy) ? DIV(PATH_END, target - self->vy) : 0x4000;
+        self->progress = 0;
+        self->flags.bits.absTarget = 0;
     }
-    body->state = follow_focus_end;
+    self->state = follow_focus_end;
 }
 
 /* Ends the approach to the focus: state_stack_advance_progress runs the motion, and once it finishes the
  * other hero, if it is still sliding in (follow_focus_x), is set to prepare_follow_focus. This hero then
  * moves on to follow_focus_settle. */
-void follow_focus_end(struct Actor *body)
+void follow_focus_end(struct Actor *self)
 {
-    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    state_stack_advance_progress(body);
-    if (body->flags.motion.done)
+    state_stack_advance_progress(self);
+    if (self->flags.motion.done)
     {
-        if (body == hero_a && hero_b->state == follow_focus_x)
+        if (self == mario && luigi->state == follow_focus_x)
         {
-            hero_b->state = prepare_follow_focus;
+            luigi->state = prepare_follow_focus;
         }
-        if (body == hero_b && hero_a->state == follow_focus_x)
+        if (self == luigi && mario->state == follow_focus_x)
         {
-            hero_a->state = prepare_follow_focus;
+            mario->state = prepare_follow_focus;
         }
-        body->state = follow_focus_settle;
+        self->state = follow_focus_settle;
     }
 }
 
 /* Ends a follow: hero A or B goes back to its idle action (0x2027 / 0x2056), its sprite's mode is
  * cleared to 0, and the body starts follow_focus_x from its targetX. */
-void reset_follow_state(struct Actor *body)
+void reset_follow_state(struct Actor *self)
 {
-    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    if (body == hero_a)
+    if (self == mario)
     {
-        sprite_set_action(body, 1, 0x2027, 0);
+        sprite_set_action(self, 1, 0x2027, 0);
     }
-    if (body == hero_b)
+    if (self == luigi)
     {
-        sprite_set_action(body, 1, 0x2056, 0);
+        sprite_set_action(self, 1, 0x2056, 0);
     }
-    body->sprite->flags.bits.mode = ANIM_LOOP;
-    body->work.flee.x = body->baseX;
-    body->work.flee.frames = 0;
-    body->motionStart = 0;
-    body->state = follow_focus_x;
+    self->sprite->flags.bits.mode = ANIM_LOOP;
+    self->work.flee.x = self->baseX;
+    self->work.flee.frames = 0;
+    self->motionStart = 0;
+    self->state = follow_focus_x;
 }
 
 /*
@@ -904,72 +906,72 @@ void reset_follow_state(struct Actor *body)
  * (reset_follow_state if it is carrying a child, otherwise follow_focus_settle), and this body goes on
  * to drop_child_when_empty.
  */
-void release_other_hero(struct Actor *body)
+void release_other_hero(struct Actor *self)
 {
-    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(body);
-    if (body->flags.motion.done)
+    step_motion(self);
+    if (self->flags.motion.done)
     {
-        if (body == hero_a && hero_b->state != NULL)
+        if (self == mario && luigi->state != NULL)
         {
-            if (hero_b->child != NULL)
+            if (luigi->child != NULL)
             {
-                reset_follow_state(hero_b);
+                reset_follow_state(luigi);
             }
             else
             {
-                follow_focus_settle(hero_b);
+                follow_focus_settle(luigi);
             }
         }
-        if (body == hero_b && hero_a->state != NULL)
+        if (self == luigi && mario->state != NULL)
         {
-            if (hero_a->child != NULL)
+            if (mario->child != NULL)
             {
-                reset_follow_state(hero_a);
+                reset_follow_state(mario);
             }
             else
             {
-                follow_focus_settle(hero_a);
+                follow_focus_settle(mario);
             }
         }
-        body->state = drop_child_when_empty;
+        self->state = drop_child_when_empty;
     }
 }
 
 /* Hero state at the end of a follow move (see follow_focus_settle): steps the motion, and once the body has
  * arrived it resets the hero's action to 0 and goes on to follow_spawn_child. */
-void end_hero_follow(struct Actor *body)
+void end_hero_follow(struct Actor *self)
 {
-    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
-    struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    step_motion(body);
-    if (body->flags.motion.done)
+    step_motion(self);
+    if (self->flags.motion.done)
     {
-        if (body == hero_a)
+        if (self == mario)
         {
-            sprite_set_action(body, 0, 0, 0);
+            sprite_set_action(self, 0, 0, 0);
         }
-        if (body == hero_b)
+        if (self == luigi)
         {
-            sprite_set_action(body, 0, 0, 0);
+            sprite_set_action(self, 0, 0, 0);
         }
-        body->state = follow_spawn_child;
+        self->state = follow_spawn_child;
     }
 }
 
 /* Once a hero's child has no sprite nodes left in its list, releases the child, clears the
    hero's child pointer and stops its state handler. */
-void drop_child_when_empty(struct Actor *body)
+void drop_child_when_empty(struct Actor *self)
 {
-    struct Actor *child = body->child;
+    struct Actor *child = self->child;
 
     if (child->node->chain->next == NULL)
     {
         obj_release(child);
-        body->child = NULL;
-        body->state = NULL;
+        self->child = NULL;
+        self->state = NULL;
     }
 }

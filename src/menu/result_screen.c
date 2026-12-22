@@ -2094,8 +2094,8 @@ void state_menu_open_wait(struct TaskNode *owner)
             music_stop(1);
             partyIndex = ~gWorld->fig[0]->id;
             member = &gParty->bros[partyIndex];
-            member->hp = gWorld->slots[partyIndex + HERO_SLOT_A]->hp;
-            member->bp = gWorld->slots[partyIndex + HERO_SLOT_A]->bp;
+            member->hp = gWorld->slots[partyIndex + SLOT_MARIO]->hp;
+            member->bp = gWorld->slots[partyIndex + SLOT_MARIO]->bp;
             if (member->hp == 0)
             {
                 member->hp = 1;
@@ -2104,8 +2104,8 @@ void state_menu_open_wait(struct TaskNode *owner)
             {
                 partyIndex = ~gWorld->fig[1]->id;
                 member = &gParty->bros[partyIndex];
-                member->hp = gWorld->slots[partyIndex + HERO_SLOT_A]->hp;
-                member->bp = gWorld->slots[partyIndex + HERO_SLOT_A]->bp;
+                member->hp = gWorld->slots[partyIndex + SLOT_MARIO]->hp;
+                member->bp = gWorld->slots[partyIndex + SLOT_MARIO]->bp;
                 if (member->hp == 0)
                 {
                     member->hp = 1;
@@ -2285,7 +2285,7 @@ void state_marker_show(struct TaskNode *owner)
     }
     else if (!(u8)is_state_busy())
     {
-        struct ActorPart *hero = gWorld->slots[gWorld->soloCount + HERO_SLOT_A];
+        struct ActorPart *hero = gWorld->slots[gWorld->soloCount + SLOT_MARIO];
         struct Actor *pose = &hero->body;
         struct Sprite *marker;
         s32 y;
@@ -2318,7 +2318,7 @@ void state_marker_reset(struct TaskNode *owner)
     else
     {
         obj_detach_active(owner->obj);
-        sprite_set_action(&gWorld->slots[gWorld->brosCount + HERO_SLOT_A]->body, gWorld->brosCount ? 1 : 4,
+        sprite_set_action(&gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body, gWorld->brosCount ? 1 : 4,
                           gWorld->brosCount ? 0x204E : 0x2001, 0);
         owner->timer = 0x10;
         enter_task_state(owner, state_marker_place_hero);
@@ -2336,7 +2336,7 @@ void state_marker_place_hero(struct TaskNode *owner)
     }
     else
     {
-        struct ActorPart *hero = gWorld->slots[gWorld->brosCount + HERO_SLOT_A];
+        struct ActorPart *hero = gWorld->slots[gWorld->brosCount + SLOT_MARIO];
         struct Actor *pose = &hero->body;
         struct Sprite *marker = owner->obj;
         s32 y;
@@ -2368,7 +2368,7 @@ void state_marker_text_place(struct TaskNode *owner)
     }
     else
     {
-        struct Actor *body = &gWorld->slots[gWorld->soloCount + HERO_SLOT_A]->body;
+        struct Actor *body = &gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body;
         struct Sprite *marker = owner->obj;
         s32 y;
 
@@ -2415,7 +2415,7 @@ void state_marker_gfx_place(struct TaskNode *owner)
     }
     else
     {
-        struct ActorPart *hero = gWorld->slots[gWorld->brosCount + HERO_SLOT_A];
+        struct ActorPart *hero = gWorld->slots[gWorld->brosCount + SLOT_MARIO];
         struct Actor *pose = &hero->body;
         struct Sprite *marker = owner->obj;
         s32 y;
@@ -2451,7 +2451,7 @@ void state_hero_anim_notify(struct TaskNode *owner)
         struct Actor *hero;
 
         obj_release_node(owner->obj);
-        hero = &gWorld->slots[gWorld->brosCount + HERO_SLOT_A]->body;
+        hero = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
         sprite_set_action(hero, 3, gWorld->brosCount ? 0x2067 : 0x2038, 0);
         hero->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner->fn = state_hero_anim_when_active;
@@ -2466,11 +2466,11 @@ void state_hero_anim_when_active(struct TaskNode *owner)
 {
     struct Actor *body;
 
-    body = &gWorld->slots[gWorld->brosCount + HERO_SLOT_A]->body;
+    body = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
     if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, gWorld->brosCount ? 1 : 4, gWorld->brosCount ? 0x204E : 0x2001, 0);
-        body = &gWorld->slots[gWorld->soloCount + HERO_SLOT_A]->body;
+        body = &gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body;
         sprite_set_action(body, 3, 0, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner->fn = state_hero_sprite_check;
@@ -2489,8 +2489,8 @@ void state_heroes_anim_stop(struct TaskNode *owner)
     }
     else
     {
-        sprite_set_action(&gWorld->slots[gWorld->soloCount + HERO_SLOT_A]->body, -1, -1, 0);
-        sprite_set_action(&gWorld->slots[gWorld->brosCount + HERO_SLOT_A]->body, -1, -1, 0);
+        sprite_set_action(&gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body, -1, -1, 0);
+        sprite_set_action(&gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body, -1, -1, 0);
         gWorld->displayFlags.bits.perfect = 0;
         owner->fn = state_check_slots;
     }
@@ -2722,7 +2722,7 @@ void menu_open_setup(void)
    reports flag 8, then sets a timer of 8 and hands over to state_heroes_anim_stop. */
 void state_hero_sprite_check(struct TaskNode *owner)
 {
-    struct ActorPart *hero = gWorld->slots[gWorld->soloCount + HERO_SLOT_A];
+    struct ActorPart *hero = gWorld->slots[gWorld->soloCount + SLOT_MARIO];
 
     if (hero->body.sprite->flags.bits.animDone)
     {
@@ -2742,7 +2742,7 @@ void state_hero_anim_then_notify(struct TaskNode *owner)
     }
     else
     {
-        sprite_set_action(&gWorld->slots[gWorld->soloCount + HERO_SLOT_A]->body, 2, 0, 0);
+        sprite_set_action(&gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body, 2, 0, 0);
         owner->timer = 0x20;
         enter_task_state(owner, state_marker_gfx_place);
         play_sound(gWorld->soloCount ? 0x103 : 0xF3, -1);

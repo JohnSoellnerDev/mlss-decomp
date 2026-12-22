@@ -195,7 +195,7 @@ void obj_spawn_child_from_table(struct Actor *obj)
     s32 slot;
 
     slot = gStepSequenceTable[gWaveSeqStep + gWaveSeqRow * 6];
-    target = &gWorld->slots[slot + HERO_SLOT_A]->body;
+    target = &gWorld->slots[slot + SLOT_MARIO]->body;
     child = obj_spawn(obj->part, 0x40E8, target->part->homeX / 0x100, target->part->homeY / 0x100 + 4,
                       target->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
@@ -250,8 +250,8 @@ void obj_spawn_child_seq(struct Actor *obj)
         }
         if (pick != 0)
         {
-            partner_a = &gWorld->slots[HERO_SLOT_A]->body;
-            partner_b = &gWorld->slots[HERO_SLOT_B]->body;
+            partner_a = &gWorld->slots[SLOT_MARIO]->body;
+            partner_b = &gWorld->slots[SLOT_LUIGI]->body;
             child = obj_spawn(obj->part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
                               obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
@@ -540,9 +540,9 @@ void obj_land_random_target(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0x40E7, 0);
-        /* gWorld->slots[HERO_SLOT_A] and [7] are the two heroes */
-        heroA = &gWorld->slots[HERO_SLOT_A]->body;
-        heroB = &gWorld->slots[HERO_SLOT_B]->body;
+        /* gWorld->slots[SLOT_MARIO] and [7] are the two heroes */
+        heroA = &gWorld->slots[SLOT_MARIO]->body;
+        heroB = &gWorld->slots[SLOT_LUIGI]->body;
         if (mt19937_next() & 1)
         {
             obj->targetY = heroA->part->homeY;
@@ -1058,7 +1058,7 @@ void obj_index_zero_count(struct Actor *obj)
  * current one) and waits in obj_index_action_1c. */
 void obj_setup_motion_slot(struct Actor *obj)
 {
-    struct ActorPart *slotObj = gWorld->slots[HERO_SLOT_A + (obj->work.turn.side & 1)];
+    struct ActorPart *slotObj = gWorld->slots[SLOT_MARIO + (obj->work.turn.side & 1)];
 
     obj->targetX = slotObj->body.part->homeX + 0x2000;
     obj->targetY = slotObj->body.part->homeY;

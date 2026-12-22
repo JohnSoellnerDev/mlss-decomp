@@ -12,7 +12,7 @@
 /* Starts a bros move: `obj`, the body of the hero whose turn it is, goes on with the state `next`. The hero's
  * jumpScale counts for the hits, both heroes get obj's owner and attack, and the paths and speeds of the three
  * bodies start fresh. */
-#define START_PAIR_MOVE(obj, next)                        \
+#define START_HERO_ATTACK(obj, next)                      \
     {                                                     \
         struct BroStats *stats = HERO_STATS((obj)->part); \
         struct Actor *heroA;                              \
@@ -21,8 +21,8 @@
         const struct Attack *attack;                      \
                                                           \
         (obj)->part->damageScale = stats->jumpScale;      \
-        heroA = &gWorld->slots[HERO_SLOT_A]->body;        \
-        heroB = &gWorld->slots[HERO_SLOT_B]->body;        \
+        heroA = &gWorld->slots[SLOT_MARIO]->body;         \
+        heroB = &gWorld->slots[SLOT_LUIGI]->body;         \
         partner = (obj)->owner;                           \
         heroB->owner = partner;                           \
         heroA->owner = partner;                           \

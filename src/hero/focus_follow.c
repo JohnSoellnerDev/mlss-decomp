@@ -40,12 +40,12 @@ struct LayerTileTask
     struct Actor *owner;
 };
 
-static inline void push_sprite_node(struct Actor *child)
+static inline void push_sprite_node(struct Actor *self)
 {
-    struct SpriteNode *node = sprite_node_alloc(child->baseX, child->baseY, child->baseZ);
+    struct SpriteNode *node = sprite_node_alloc(self->baseX, self->baseY, self->baseZ);
 
-    node->next = child->nodes;
-    child->nodes = node;
+    node->next = self->nodes;
+    self->nodes = node;
 }
 
 /* Once action 0x13 (anim_13_fx_then_spawn) is done: sets slots 0x8B and 0x8C, plays action 0x14,
@@ -54,34 +54,34 @@ static inline void push_sprite_node(struct Actor *child)
    starting at its target point), circles around where it was spawned (orbit_nodes_a) and shares
    the body's anim and partner. The body then waits for the end of its animation
    (pose_update_if_active_a). Variant b (0x403C, 8 nodes) is focus_follow_spawn_orbit_child_b. */
-void focus_follow_spawn_orbit_child_a(struct Actor *body)
+void focus_follow_spawn_orbit_child_a(struct Actor *self)
 {
     s32 i;
     struct Actor *orbit;
 
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
         play_sound(0x8B, -1);
         play_sound(0x8C, -1);
-        sprite_set_action(body, 0x14, 0, 0);
-        effect_spawn_at(0x28DF, BASE_PX(body), body);
-        orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
-                          body->baseZ / 0x100, 1, 1);
-        body->child = orbit;
+        sprite_set_action(self, 0x14, 0, 0);
+        effect_spawn_at(0x28DF, BASE_PX(self), self);
+        orbit = obj_spawn(self->part, 0x403D, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
+                          self->baseZ / 0x100, 1, 1);
+        self->child = orbit;
         orbit->flags.bits.noShadow = 1;
         orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
-        orbit->attack = body->attack;
-        orbit->owner = body->owner;
+        orbit->attack = self->attack;
+        orbit->owner = self->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
         orbit->u.dx = 0;
         for (i = 0; i < 4; i++)
             push_sprite_node(orbit);
         orbit->state = orbit_nodes_a;
-        body->state = pose_update_if_active_a;
+        self->state = pose_update_if_active_a;
     }
 }
 
@@ -95,7 +95,7 @@ static inline s32 orbit_node_angle(s32 i, s32 count)
    A node that falls to 0x4000 or lower ends the chain and releases the rest. Then the partner (mode
    bit 7 clear) and the active candidate (mode & 0x86 == 2) each link to the body when they sit on the
    ring's band, and the body releases once the radius passes 0xC7. */
-void orbit_nodes_a(struct Actor *body)
+void orbit_nodes_a(struct Actor *self)
 {
     struct SpriteNode *node;
     struct SpriteNode *prev;
@@ -108,17 +108,17 @@ void orbit_nodes_a(struct Actor *body)
     s32 dyp;
     s32 dist;
 
-    body->u.dx += 0xC;
-    body->work.circle.radius += body->u.dx;
-    radius = body->work.circle.radius / 0x100;
-    node = ACTOR_NODE(body);
+    self->u.dx += 0xC;
+    self->work.circle.radius += self->u.dx;
+    radius = self->work.circle.radius / 0x100;
+    node = ACTOR_NODE(self);
     prev = node;
     i = 0;
     while (node != NULL)
     {
         angle = orbit_node_angle(i, 5);
-        node->x = body->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = body->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
+        node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
+        node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y > 0x8C00)
         {
             node->flags.bits.hidden = 1;
@@ -137,69 +137,69 @@ void orbit_nodes_a(struct Actor *body)
         node = node->next;
     }
 
-    partner = body->owner;
-    dxp = (partner->baseX - body->targetX) / 0x100;
-    dyp = (partner->baseY - body->targetY) / 0x100;
+    partner = self->owner;
+    dxp = (partner->baseX - self->targetX) / 0x100;
+    dyp = (partner->baseY - self->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.hurt)
     {
-        partner_link_update(body, partner, 0xFF);
+        partner_link_update(self, partner, 0xFF);
     }
     cand = active_candidate(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
-        dxp = (partner->baseX - body->targetX) / 0x100;
-        dyp = (partner->baseY - body->targetY) / 0x100;
+        dxp = (partner->baseX - self->targetX) / 0x100;
+        dyp = (partner->baseY - self->targetY) / 0x100;
         dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
             (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
         {
-            partner_link_update(body, partner, 0xFF);
+            partner_link_update(self, partner, 0xFF);
         }
     }
     if (radius > 0xC7)
     {
-        obj_release(body);
+        obj_release(self);
     }
 }
 
 /* Waits for the sprite's current animation to finish (SPRITE_ANIM_DONE), then hands the body to
  * on_arrive. */
-void pose_update_if_active_a(struct Actor *body)
+void pose_update_if_active_a(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        on_arrive(body);
+        on_arrive(self);
     }
 }
 
 /* Entry step: moves the hero into the set_anim_12 state, which plays sprite action 0x12. */
-u32 enter_set_anim_12(struct Actor *body)
+u32 enter_set_anim_12(struct Actor *self)
 {
-    body->state = set_anim_12;
+    self->state = set_anim_12;
     return 1;
 }
 
 /* Plays sprite action 0x12 on body, then moves it on to anim_13_fx_then_spawn. */
-void set_anim_12(struct Actor *body)
+void set_anim_12(struct Actor *self)
 {
-    sprite_set_action(body, 0x12, 0, 0);
-    body->state = anim_13_fx_then_spawn;
+    sprite_set_action(self, 0x12, 0, 0);
+    self->state = anim_13_fx_then_spawn;
 }
 
 /* Once the previous animation (action 0x12, set_anim_12) has ended: starts action 0x13, spawns effect
  * 0x2841 at the body's target point, sets slot 0x10C, and moves on to focus_follow_spawn_orbit_child_a,
  * which waits for action 0x13 to end. */
-void anim_13_fx_then_spawn(struct Actor *body)
+void anim_13_fx_then_spawn(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0x13, 0, 0);
-        effect_spawn_at(0x2841, BASE_PX(body), body);
+        sprite_set_action(self, 0x13, 0, 0);
+        effect_spawn_at(0x2841, BASE_PX(self), self);
         play_sound(0x10C, -1);
-        body->state = focus_follow_spawn_orbit_child_a;
+        self->state = focus_follow_spawn_orbit_child_a;
     }
 }
 
@@ -208,33 +208,33 @@ void anim_13_fx_then_spawn(struct Actor *body)
    The orbit draws its own sprite plus a trail of 8 sprite nodes from the node pool, circles around
    where it was spawned (orbit_nodes_b) and shares the body's anim and partner. The body then waits
    for the end of its animation (pose_update_if_active_b). Variant a: focus_follow_spawn_orbit_child_a. */
-void focus_follow_spawn_orbit_child_b(struct Actor *body)
+void focus_follow_spawn_orbit_child_b(struct Actor *self)
 {
     struct Actor *orbit;
     s32 i;
 
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
         play_sound(0x8B, -1);
         play_sound(0x8C, -1);
-        sprite_set_action(body, 0x11, 0, 0);
-        effect_spawn_at(0x28C6, BASE_PX(body), body);
-        orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
-                          body->baseZ / 0x100, 1, 1);
-        body->child = orbit;
+        sprite_set_action(self, 0x11, 0, 0);
+        effect_spawn_at(0x28C6, BASE_PX(self), self);
+        orbit = obj_spawn(self->part, 0x403C, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
+                          self->baseZ / 0x100, 1, 1);
+        self->child = orbit;
         orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
-        orbit->attack = body->attack;
-        orbit->owner = body->owner;
+        orbit->attack = self->attack;
+        orbit->owner = self->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
         orbit->u.dx = 0;
         for (i = 0; i < 8; i++)
             push_sprite_node(orbit);
         orbit->state = orbit_nodes_b;
-        body->state = pose_update_if_active_b;
+        self->state = pose_update_if_active_b;
     }
 }
 
@@ -242,7 +242,7 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
 // A node that falls to 0x4000 or lower ends the chain and releases the rest. Then the partner, or the
 // active candidate, links to the body when it sits on the ring's band and the body releases once the
 // radius passes 0xC7.
-void orbit_nodes_b(struct Actor *body)
+void orbit_nodes_b(struct Actor *self)
 {
     struct SpriteNode *node;
     struct SpriteNode *prev;
@@ -255,17 +255,17 @@ void orbit_nodes_b(struct Actor *body)
     s32 dyp;
     s32 dist;
 
-    body->u.dx += 0x19;
-    body->work.circle.radius += body->u.dx;
-    radius = body->work.circle.radius / 0x100;
-    node = ACTOR_NODE(body);
+    self->u.dx += 0x19;
+    self->work.circle.radius += self->u.dx;
+    radius = self->work.circle.radius / 0x100;
+    node = ACTOR_NODE(self);
     prev = node;
     i = 0;
     while (node != NULL)
     {
         angle = orbit_node_angle(i, 9);
-        node->x = body->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = body->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
+        node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
+        node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y > 0x8C00)
         {
             node->flags.bits.hidden = 1;
@@ -284,14 +284,14 @@ void orbit_nodes_b(struct Actor *body)
         node = node->next;
     }
 
-    partner = body->owner;
-    dxp = (partner->baseX - body->targetX) / 0x100;
-    dyp = (partner->baseY - body->targetY) / 0x100;
+    partner = self->owner;
+    dxp = (partner->baseX - self->targetX) / 0x100;
+    dyp = (partner->baseY - self->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.hurt)
     {
-        partner_link_update(body, partner, 0xFF);
+        partner_link_update(self, partner, 0xFF);
     }
     cand = active_candidate(partner->part);
     if (cand != NULL)
@@ -300,48 +300,48 @@ void orbit_nodes_b(struct Actor *body)
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
             (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
         {
-            partner_link_update(body, partner, 0xFF);
+            partner_link_update(self, partner, 0xFF);
         }
     }
     if (radius > 0xC7)
     {
-        obj_release(body);
+        obj_release(self);
     }
 }
 
 /* Hero step: once the hero's sprite has finished its animation, the hero arrives. */
-void pose_update_if_active_b(struct Actor *body)
+void pose_update_if_active_b(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        on_arrive(body);
+        on_arrive(self);
     }
 }
 
 /* Switches the hero to set_anim_0f (plays sprite action 0xF on the next step); returns 1. */
-u32 enter_set_anim_0f(struct Actor *body)
+u32 enter_set_anim_0f(struct Actor *self)
 {
-    body->state = set_anim_0f;
+    self->state = set_anim_0f;
     return 1;
 }
 
 /* Plays sprite action 0xF on body, then moves body on to anim_10_fx_then_child. */
-void set_anim_0f(struct Actor *body)
+void set_anim_0f(struct Actor *self)
 {
-    sprite_set_action(body, 0xF, 0, 0);
-    body->state = anim_10_fx_then_child;
+    sprite_set_action(self, 0xF, 0, 0);
+    self->state = anim_10_fx_then_child;
 }
 
 /* Once the sprite's animation has finished: starts action 0x10, spawns effect 0x2829 at the body's target
  * position, plays sound 0x10C and moves on to focus_follow_spawn_orbit_child_b. */
-void anim_10_fx_then_child(struct Actor *body)
+void anim_10_fx_then_child(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0x10, 0, 0);
-        effect_spawn_at(0x2829, BASE_PX(body), body);
+        sprite_set_action(self, 0x10, 0, 0);
+        effect_spawn_at(0x2829, BASE_PX(self), self);
         play_sound(0x10C, -1);
-        body->state = focus_follow_spawn_orbit_child_b;
+        self->state = focus_follow_spawn_orbit_child_b;
     }
 }
 
@@ -350,33 +350,33 @@ void anim_10_fx_then_child(struct Actor *body)
    with a trail of 8 sprite nodes starting at its target point. The orbit circles around where it
    was spawned (orbit_nodes_c) and shares the body's anim and partner; the body then waits for the
    end of its animation (pose_update_if_active_c). */
-void focus_follow_spawn_orbit_child_c(struct Actor *body)
+void focus_follow_spawn_orbit_child_c(struct Actor *self)
 {
     struct Actor *orbit;
     s32 i;
 
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
         play_sound(0x8B, -1);
         play_sound(0x8C, -1);
-        sprite_set_action(body, 0xE, 0, 0);
-        effect_spawn_at(0x28AD, BASE_PX(body), body);
-        orbit = obj_spawn(body->part, 0x403C, body->baseX / 0x100 - 0x32, body->baseY / 0x100,
-                          body->baseZ / 0x100, 1, 1);
-        body->child = orbit;
+        sprite_set_action(self, 0xE, 0, 0);
+        effect_spawn_at(0x28AD, BASE_PX(self), self);
+        orbit = obj_spawn(self->part, 0x403C, self->baseX / 0x100 - 0x32, self->baseY / 0x100,
+                          self->baseZ / 0x100, 1, 1);
+        self->child = orbit;
         orbit->work.circle.radius = 0;
         orbit->node = sprite_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
-        orbit->attack = body->attack;
-        orbit->owner = body->owner;
+        orbit->attack = self->attack;
+        orbit->owner = self->owner;
         orbit->targetX = orbit->posX;
         orbit->targetY = orbit->posY;
         orbit->u.dx = 0;
         for (i = 0; i < 8; i++)
             push_sprite_node(orbit);
         orbit->state = orbit_nodes_c;
-        body->state = pose_update_if_active_c;
+        self->state = pose_update_if_active_c;
     }
 }
 
@@ -384,7 +384,7 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
 // A node that falls to 0x4000 or lower ends the chain and releases the rest. Then the partner, or the
 // active candidate, links to the body when it sits on the ring's band and the body releases once the
 // radius passes 0xC7.
-void orbit_nodes_c(struct Actor *body)
+void orbit_nodes_c(struct Actor *self)
 {
     struct SpriteNode *node;
     struct SpriteNode *prev;
@@ -397,17 +397,17 @@ void orbit_nodes_c(struct Actor *body)
     s32 dyp;
     s32 dist;
 
-    body->u.dx += 0x19;
-    body->work.circle.radius += body->u.dx;
-    radius = body->work.circle.radius / 0x100;
-    node = ACTOR_NODE(body);
+    self->u.dx += 0x19;
+    self->work.circle.radius += self->u.dx;
+    radius = self->work.circle.radius / 0x100;
+    node = ACTOR_NODE(self);
     prev = node;
     i = 0;
     while (node != NULL)
     {
         angle = orbit_node_angle(i, 9);
-        node->x = body->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = body->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
+        node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
+        node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y > 0x8C00)
         {
             node->flags.bits.hidden = 1;
@@ -426,14 +426,14 @@ void orbit_nodes_c(struct Actor *body)
         node = node->next;
     }
 
-    partner = body->owner;
-    dxp = (partner->baseX - body->targetX) / 0x100;
-    dyp = (partner->baseY - body->targetY) / 0x100;
+    partner = self->owner;
+    dxp = (partner->baseX - self->targetX) / 0x100;
+    dyp = (partner->baseY - self->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.hurt)
     {
-        partner_link_update(body, partner, 0xFF);
+        partner_link_update(self, partner, 0xFF);
     }
     cand = active_candidate(partner->part);
     if (cand != NULL)
@@ -442,49 +442,49 @@ void orbit_nodes_c(struct Actor *body)
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
             (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.hurt))
         {
-            partner_link_update(body, partner, 0xFF);
+            partner_link_update(self, partner, 0xFF);
         }
     }
     if (radius > 0xC7)
     {
-        obj_release(body);
+        obj_release(self);
     }
 }
 
 /* Once the sprite's animation has finished, the hero body arrives (on_arrive). */
-void pose_update_if_active_c(struct Actor *body)
+void pose_update_if_active_c(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        on_arrive(body);
+        on_arrive(self);
     }
 }
 
 /* Step handler: switch the hero to set_anim_0c, which plays the animation
  * for this state. Returns 1 so the step runs once. */
-u32 enter_set_anim_0c(struct Actor *body)
+u32 enter_set_anim_0c(struct Actor *self)
 {
-    body->state = set_anim_0c;
+    self->state = set_anim_0c;
     return 1;
 }
 
 /* Plays sprite action 0xC on the hero body, then hands it to anim_0d_fx_then_spawn_c. */
-void set_anim_0c(struct Actor *body)
+void set_anim_0c(struct Actor *self)
 {
-    sprite_set_action(body, 0xC, 0, 0);
-    body->state = anim_0d_fx_then_spawn_c;
+    sprite_set_action(self, 0xC, 0, 0);
+    self->state = anim_0d_fx_then_spawn_c;
 }
 
 /* Once the sprite's animation has ended, plays action 0xD, spawns effect 0x2811 at the body's target
  * position, silences slot 0x10C, and moves on to focus_follow_spawn_orbit_child_c. */
-void anim_0d_fx_then_spawn_c(struct Actor *body)
+void anim_0d_fx_then_spawn_c(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0xD, 0, 0);
-        effect_spawn_at(0x2811, BASE_PX(body), body);
+        sprite_set_action(self, 0xD, 0, 0);
+        effect_spawn_at(0x2811, BASE_PX(self), self);
         play_sound(0x10C, -1);
-        body->state = focus_follow_spawn_orbit_child_c;
+        self->state = focus_follow_spawn_orbit_child_c;
     }
 }
 
@@ -492,68 +492,68 @@ void anim_0d_fx_then_spawn_c(struct Actor *body)
 // each frame (step_vector gives the offset in quarter units and the distance). On arrival it
 // plays sound 0xD5 and action 3, snaps 0x50 px right of the partner's target and goes on to
 // start_parts_after_32.
-void focus_follow_step_toward_partner(struct Actor *body)
+void focus_follow_step_toward_partner(struct Actor *self)
 {
     s16 offset[2];
     s16 *offsetY;
-    struct Actor *partner;
+    struct Actor *target;
     s32 startX;
     s32 dist;
 
-    body->timer += 1;
+    self->timer += 1;
     offsetY = &offset[1];
-    partner = body->owner;
-    startX = body->targetX - 0x5000;
-    dist = step_vector(&offset[0], offsetY, partner->baseX - startX, partner->baseY - body->targetY,
-                       body->timer << 7);
-    body->posX = body->targetX + (offset[0] << 2);
-    body->posY = body->targetY + (*offsetY << 2);
-    if ((body->timer << 7) >= dist)
+    target = self->owner;
+    startX = self->targetX - 0x5000;
+    dist = step_vector(&offset[0], offsetY, target->baseX - startX, target->baseY - self->targetY,
+                       self->timer << 7);
+    self->posX = self->targetX + (offset[0] << 2);
+    self->posY = self->targetY + (*offsetY << 2);
+    if ((self->timer << 7) >= dist)
     {
         play_sound(0xD5, -1);
-        sprite_set_action(body, 3, 0, 0);
-        body->timer = 0;
-        partner = body->owner;
-        body->posX = partner->baseX + 0x5000;
-        body->posY = partner->baseY;
-        body->state = start_parts_after_32;
+        sprite_set_action(self, 3, 0, 0);
+        self->timer = 0;
+        target = self->owner;
+        self->posX = target->baseX + 0x5000;
+        self->posY = target->baseY;
+        self->state = start_parts_after_32;
     }
 }
 
 /* After 32 steps, starts every part of the hero chain from the lead body's animation
  * and flags, then moves the lead body on to drop_to_focus. */
-void start_parts_after_32(struct Actor *body)
+void start_parts_after_32(struct Actor *self)
 {
     struct ActorPart *entry;
     struct Actor *part;
 
-    if (++body->timer > 0x1F)
+    if (++self->timer > 0x1F)
     {
-        sprite_set_action(body, 5, 0, 0);
+        sprite_set_action(self, 5, 0, 0);
         play_sound(0x11A, -1);
-        entry = body->part->link;
+        entry = self->part->link;
         while (1)
         {
             part = &entry->body;
             find_frame_entry(part, 0);
-            part->owner = body->owner;
+            part->owner = self->owner;
             part->touchFlags.bits.hitMario = 0;
             part->touchFlags.bits.hitLuigi = 0;
-            pass_hit_flags(part, body);
-            part->attack = body->attack;
-            part->part->attackFlags.bits.attack = body->part->attackFlags.bits.attack;
-            part->work.vars[0] = body->work.vars[0];
-            part->work.vars[1] = body->work.vars[1];
-            part->work.vars[2] = body->work.vars[2];
+            pass_hit_flags(part, self);
+            part->attack = self->attack;
+            part->part->attackFlags.bits.attack = self->part->attackFlags.bits.attack;
+            part->work.vars[0] = self->work.vars[0];
+            part->work.vars[1] = self->work.vars[1];
+            part->work.vars[2] = self->work.vars[2];
             obj_list_push_default(part);
             part->handlers[1] = lookup_part_or_wait;
             part->handlers[2] = NULL;
-            if (entry == body->part)
+            if (entry == self->part)
                 break;
             entry = entry->link;
         }
-        body->timer = 0;
-        body->state = drop_to_focus;
+        self->timer = 0;
+        self->state = drop_to_focus;
     }
 }
 
@@ -561,26 +561,26 @@ void start_parts_after_32(struct Actor *body)
  * left edge (x < -0x30) it jumps to 0x120 right of the focus object at y data->homeY and lets go of all its
  * parts (off the update list, mode bit 6, partner and anim cleared). When it is back at data->homeX it stops
  * there, stops sound 0x11A and ends (state NULL). */
-void drop_to_focus(struct Actor *body)
+void drop_to_focus(struct Actor *self)
 {
     struct ActorPart *node;
     struct Actor *part;
     s32 stopX;
     s32 clear;
 
-    body->posX -= 0x2CC;
-    body->timer += 1;
-    if (body->timer > 5)
+    self->posX -= 0x2CC;
+    self->timer += 1;
+    if (self->timer > 5)
     {
-        body->timer = 0;
-        effect_spawn_at(0xD1D, BASE_PX(body), body);
+        self->timer = 0;
+        effect_spawn_at(0xD1D, BASE_PX(self), self);
     }
-    if (body->sprite->x < -0x30)
+    if (self->sprite->x < -0x30)
     {
-        body->posX = (obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
-        body->posY = body->part->homeY;
-        /* the parts form a ring that ends at the body's own record */
-        node = body->part->link;
+        self->posX = (obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
+        self->posY = self->part->homeY;
+        /* the parts form a ring that ends at the self's own record */
+        node = self->part->link;
         clear = ~0x40;
         for (;;)
         {
@@ -590,22 +590,22 @@ void drop_to_focus(struct Actor *body)
             part->mode.bits.noContact = 0;
             part->owner = 0;
             part->attack = 0;
-            if (node == body->part)
+            if (node == self->part)
             {
                 break;
             }
             node = node->link;
         }
     }
-    if (body->baseX >= body->part->homeX)
+    if (self->baseX >= self->part->homeX)
     {
-        stopX = body->part->homeX;
-        if (stopX >= body->posX)
+        stopX = self->part->homeX;
+        if (stopX >= self->posX)
         {
-            body->posX = stopX;
-            sprite_set_action(body, -1, 0, 0);
+            self->posX = stopX;
+            sprite_set_action(self, -1, 0, 0);
             sound_stop_song(0x11A);
-            body->state = NULL;
+            self->state = NULL;
         }
     }
 }
@@ -635,32 +635,32 @@ void load_obj_palette_picture(s32 entry, s32 picture)
 /* State: walks the body from its start (centerX, centerY) in a straight line, 0x200 position units
  * further each frame, to the spot PARTNER_SIDE_OFFSET right of its partner's target. On arrival it
  * plays the arrival sound, switches to action 3, snaps there and goes on to start_parts_after_16. */
-void approach_partner(struct Actor *body)
+void approach_partner(struct Actor *self)
 {
     s16 offset[2];
     s16 *offsetY;
-    struct Actor *partner;
+    struct Actor *target;
     s32 fromX;
     s32 distance;
 
-    body->timer += 1;
+    self->timer += 1;
     offsetY = &offset[1];
-    partner = body->owner;
-    fromX = body->targetX - PARTNER_SIDE_OFFSET;
+    target = self->owner;
+    fromX = self->targetX - PARTNER_SIDE_OFFSET;
     /* step_vector works in quarter units: offset and distance are 1/4 of the real ones */
-    distance = step_vector(&offset[0], offsetY, partner->baseX - fromX, partner->baseY - body->targetY,
-                           body->timer << 7);
-    body->posX = body->targetX + (offset[0] << 2);
-    body->posY = body->targetY + (*offsetY << 2);
-    if ((body->timer << 7) >= distance)
+    distance = step_vector(&offset[0], offsetY, target->baseX - fromX, target->baseY - self->targetY,
+                           self->timer << 7);
+    self->posX = self->targetX + (offset[0] << 2);
+    self->posY = self->targetY + (*offsetY << 2);
+    if ((self->timer << 7) >= distance)
     {
         play_sound(SE_PARTNER_ARRIVE, -1);
-        sprite_set_action(body, 3, 0, 0);
-        body->timer = 0;
-        partner = body->owner;
-        body->posX = partner->baseX + PARTNER_SIDE_OFFSET;
-        body->posY = partner->baseY;
-        body->state = start_parts_after_16;
+        sprite_set_action(self, 3, 0, 0);
+        self->timer = 0;
+        target = self->owner;
+        self->posX = target->baseX + PARTNER_SIDE_OFFSET;
+        self->posY = target->baseY;
+        self->state = start_parts_after_16;
     }
 }
 
@@ -668,38 +668,38 @@ void approach_partner(struct Actor *body)
    cleared, and every hero in the chain (from data->first to data) takes over its body part from this body: the
    part copies the body's partner, flags, animation and timing, joins the object list, and runs the lookup on
    each step. Then the body moves on to drop_to_focus_b. */
-void start_parts_after_16(struct Actor *body)
+void start_parts_after_16(struct Actor *self)
 {
     struct ActorPart *hero;
     struct Actor *part;
 
-    if (++body->timer > 0x0F)
+    if (++self->timer > 0x0F)
     {
-        sprite_set_action(body, 5, 0, 0);
+        sprite_set_action(self, 5, 0, 0);
         play_sound(0x11A, -1);
-        hero = body->part->link;
+        hero = self->part->link;
         while (1)
         {
             part = &hero->body;
             find_frame_entry(part, 0);
-            part->owner = body->owner;
+            part->owner = self->owner;
             part->touchFlags.bits.hitMario = 0;
             part->touchFlags.bits.hitLuigi = 0;
-            pass_hit_flags(part, body);
-            part->attack = body->attack;
-            part->part->attackFlags.bits.attack = body->part->attackFlags.bits.attack;
-            part->work.vars[0] = body->work.vars[0];
-            part->work.vars[1] = body->work.vars[1];
-            part->work.vars[2] = body->work.vars[2];
+            pass_hit_flags(part, self);
+            part->attack = self->attack;
+            part->part->attackFlags.bits.attack = self->part->attackFlags.bits.attack;
+            part->work.vars[0] = self->work.vars[0];
+            part->work.vars[1] = self->work.vars[1];
+            part->work.vars[2] = self->work.vars[2];
             obj_list_push_default(part);
             part->handlers[1] = lookup_part_or_wait;
             part->handlers[2] = NULL;
-            if (hero == body->part)
+            if (hero == self->part)
                 break;
             hero = hero->link;
         }
-        body->timer = 0;
-        body->state = drop_to_focus_b;
+        self->timer = 0;
+        self->state = drop_to_focus_b;
     }
 }
 
@@ -707,26 +707,26 @@ void start_parts_after_16(struct Actor *body)
  * every 6 frames; once its sprite is past the screen's left edge (x < -0x30) it jumps to 0x120 right of the
  * focus object at y data->homeY and lets go of all its parts. When it is back at data->homeX it stops there,
  * stops sound 0x11A and ends (state NULL). */
-void drop_to_focus_b(struct Actor *body)
+void drop_to_focus_b(struct Actor *self)
 {
     struct ActorPart *node;
     struct Actor *part;
     s32 stopX;
     s32 clear;
 
-    body->posX -= 0x2CC;
-    body->timer += 1;
-    if (body->timer > 5)
+    self->posX -= 0x2CC;
+    self->timer += 1;
+    if (self->timer > 5)
     {
-        body->timer = 0;
-        effect_spawn_at(0xD1D, BASE_PX(body), body);
+        self->timer = 0;
+        effect_spawn_at(0xD1D, BASE_PX(self), self);
     }
-    if (body->sprite->x < -0x30)
+    if (self->sprite->x < -0x30)
     {
-        body->posX = (obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
-        body->posY = body->part->homeY;
-        /* the parts form a ring that ends at the body's own record */
-        node = body->part->link;
+        self->posX = (obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
+        self->posY = self->part->homeY;
+        /* the parts form a ring that ends at the self's own record */
+        node = self->part->link;
         clear = ~0x40;
         for (;;)
         {
@@ -736,22 +736,22 @@ void drop_to_focus_b(struct Actor *body)
             part->mode.bits.noContact = 0;
             part->owner = 0;
             part->attack = 0;
-            if (node == body->part)
+            if (node == self->part)
             {
                 break;
             }
             node = node->link;
         }
     }
-    if (body->baseX >= body->part->homeX)
+    if (self->baseX >= self->part->homeX)
     {
-        stopX = body->part->homeX;
-        if (stopX >= body->posX)
+        stopX = self->part->homeX;
+        if (stopX >= self->posX)
         {
-            body->posX = stopX;
-            sprite_set_action(body, -1, 0, 0);
+            self->posX = stopX;
+            sprite_set_action(self, -1, 0, 0);
             sound_stop_song(0x11A);
-            body->state = NULL;
+            self->state = NULL;
         }
     }
 }
@@ -803,22 +803,22 @@ typedef void (*BodyFunc)(struct Actor *);
 /* Once the sprite's animation has ended: switches to action 0xB, spawns effect 0xD5F at the target and a
  * trail child up and to the left of it that gets the body's partner and 19 sprite parts and follows the
  * partner (trail_follow_partner). The body goes on to begin_tile_update, and sound 0x8C plays. */
-void spawn_trail_part(struct Actor *body)
+void spawn_trail_part(struct Actor *self)
 {
     struct Actor *trail;
     struct SpriteNode *node;
     s32 i;
 
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0xB, 0, 0);
-        effect_spawn_at(0xD5F, BASE_PX(body), body);
-        trail = obj_spawn(body->part, 0, body->baseX / 0x100 - 0x14, body->baseY / 0x100 - 8,
-                          body->baseZ / 0x100, 1, 1);
-        body->child = trail;
+        sprite_set_action(self, 0xB, 0, 0);
+        effect_spawn_at(0xD5F, BASE_PX(self), self);
+        trail = obj_spawn(self->part, 0, self->baseX / 0x100 - 0x14, self->baseY / 0x100 - 8,
+                          self->baseZ / 0x100, 1, 1);
+        self->child = trail;
         trail->work.circle.radius = 0;
-        trail->attack = body->attack;
-        trail->owner = body->owner;
+        trail->attack = self->attack;
+        trail->owner = self->owner;
         trail->targetX = trail->posX;
         trail->targetY = trail->posY;
         trail->u.dx = 0;
@@ -829,7 +829,7 @@ void spawn_trail_part(struct Actor *body)
             trail->nodes = node;
         }
         trail->state = trail_follow_partner;
-        body->state = begin_tile_update;
+        self->state = begin_tile_update;
         play_sound(0x8C, -1); /* plays sound 0x8C */
     }
 }
@@ -838,7 +838,7 @@ void spawn_trail_part(struct Actor *body)
    (dx, +0x14 a frame), and the trail nodes are laid out on an ellipse around the start, trimmed
    where a node's y reaches 0x4000. The body links to its partner (or the partner's active candidate)
    when the radius reaches the partner's distance, and is released once the radius passes 0xC7. */
-void trail_follow_partner(struct Actor *body)
+void trail_follow_partner(struct Actor *self)
 {
     struct SpriteNode *node;
     struct SpriteNode *prev;
@@ -851,17 +851,17 @@ void trail_follow_partner(struct Actor *body)
     s32 dyp;
     s32 dist;
 
-    body->u.dx += 0x14;
-    body->work.circle.radius += body->u.dx;
-    radius = body->work.circle.radius / 0x100;
-    node = ACTOR_NODE(body);
+    self->u.dx += 0x14;
+    self->work.circle.radius += self->u.dx;
+    radius = self->work.circle.radius / 0x100;
+    node = ACTOR_NODE(self);
     prev = node;
     i = 0;
     while (node != NULL)
     {
         angle = DIV(i * 0x60, 0x14) + 0x50;
-        node->x = body->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = body->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
+        node->x = self->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
+        node->y = self->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y <= 0x4000)
         {
             prev->next = NULL;
@@ -876,45 +876,45 @@ void trail_follow_partner(struct Actor *body)
         node = node->next;
     }
 
-    partner = body->owner;
-    dxp = (partner->baseX - body->targetX) / 0x100;
-    dyp = (partner->baseY - body->targetY) / 0x100;
+    partner = self->owner;
+    dxp = (partner->baseX - self->targetX) / 0x100;
+    dyp = (partner->baseY - self->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.hurt)
     {
-        partner_link_update(body, partner, 0xFF);
+        partner_link_update(self, partner, 0xFF);
     }
     cand = active_candidate(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
-        dxp = (partner->baseX - body->targetX) / 0x100;
-        dyp = (partner->baseY - body->targetY) / 0x100;
+        dxp = (partner->baseX - self->targetX) / 0x100;
+        dyp = (partner->baseY - self->targetY) / 0x100;
         dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
             !cand->body.mode.bits.hurt)
         {
-            partner_link_update(body, partner, 0xFF);
+            partner_link_update(self, partner, 0xFF);
         }
     }
     if (radius > 0xC7)
     {
         sound_stop_song(0x8C);
-        obj_release(body);
+        obj_release(self);
     }
 }
 
 /* Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes[15], saves
  * who uses OBJ palette 15 and marks it as used by all, starts update_layer_tiles to put them back when the
  * owner's trail ends, and moves the body on to update_pose_if_shown. */
-void begin_tile_update(struct Actor *body)
+void begin_tile_update(struct Actor *self)
 {
     MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
-    task_create_list_48(update_layer_tiles, body);
-    body->state = update_pose_if_shown;
+    task_create_list_48(update_layer_tiles, self);
+    self->state = update_pose_if_shown;
 }
 
 /* Saves the hero's current state as its sub-state, then looks up the part. If nothing is found, the hero waits in
@@ -932,125 +932,125 @@ s32 lookup_part_or_wait(struct Actor *body, struct Actor *partner, s32 kind)
 
 /* Step that moves the hero body on to start_anim6_then_effect (sprite action 6, then its effect). Returns
  * 1 (step done). */
-u32 hero_step_start_anim6(struct Actor *body)
+u32 hero_step_start_anim6(struct Actor *self)
 {
-    body->state = start_anim6_then_effect;
+    self->state = start_anim6_then_effect;
     return 1;
 }
 
 /* Hero step: switches the body to start_approach_anim2, which starts the approach animation (action 2) and
  * then hands over to approach_partner; returns 1 (step done). */
-u32 hero_step_start_approach(struct Actor *body)
+u32 hero_step_start_approach(struct Actor *self)
 {
-    body->state = start_approach_anim2;
+    self->state = start_approach_anim2;
     return 1;
 }
 
 /* Entry step: moves the hero into reset_anim2_then_9c85, which plays sprite action 2 and resets the
  * counter. */
-u32 hero_step_reset_anim2(struct Actor *body)
+u32 hero_step_reset_anim2(struct Actor *self)
 {
-    body->state = reset_anim2_then_9c85;
+    self->state = reset_anim2_then_9c85;
     return 1;
 }
 
 /* Hero step: once the hero's sprite has finished its animation, the hero arrives. */
-void update_pose_if_shown(struct Actor *body)
+void update_pose_if_shown(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
-        on_arrive(body);
+    if (self->sprite->flags.bits.animDone)
+        on_arrive(self);
 }
 
 /* Plays sprite action 6 on the body, then waits in effect_0d26_then_wait until the sprite is shown and
  * spawns effect 0xD26. */
-void start_anim6_then_effect(struct Actor *body)
+void start_anim6_then_effect(struct Actor *self)
 {
-    sprite_set_action(body, 6, 0, 0);
-    body->state = effect_0d26_then_wait;
+    sprite_set_action(self, 6, 0, 0);
+    self->state = effect_0d26_then_wait;
 }
 
 /* Starts approach_partner: plays action 2, resets the step counter and takes the body's current target
  * as the start of the walk. */
-void start_approach_anim2(struct Actor *body)
+void start_approach_anim2(struct Actor *self)
 {
-    sprite_set_action(body, 2, 0, 0);
-    body->timer = 0;
-    body->targetX = body->baseX;
-    body->targetY = body->baseY;
-    body->state = approach_partner;
+    sprite_set_action(self, 2, 0, 0);
+    self->timer = 0;
+    self->targetX = self->baseX;
+    self->targetY = self->baseY;
+    self->state = approach_partner;
 }
 
 /* Runs the body's sub-state once a frame. When the body's state changes during that call, the new state
  * becomes the sub-state and this function stays as the state. When the sprite's anim runs out, plays action 5
  * and hands control to the sub-state. */
-void run_sub_state(struct Actor *body)
+void run_sub_state(struct Actor *self)
 {
-    BodyFunc prevState = body->state;
+    BodyFunc prevState = self->state;
 
-    if (body->savedState != NULL)
-        body->savedState(body);
-    if (prevState != body->state)
+    if (self->savedState != NULL)
+        self->savedState(self);
+    if (prevState != self->state)
     {
-        body->savedState = body->state;
-        body->state = run_sub_state;
+        self->savedState = self->state;
+        self->state = run_sub_state;
     }
-    if (body->sprite->anim == 0)
+    if (self->sprite->anim == 0)
     {
-        sprite_set_action(body, 5, 0, 0);
-        body->state = body->savedState;
+        sprite_set_action(self, 5, 0, 0);
+        self->state = self->savedState;
     }
 }
 
 /* Starts the approach animation (sprite action 2): the counter restarts, the start position is set
    to the target, and the state moves on to focus_follow_step_toward_partner. Same as start_approach_anim2. */
-void reset_anim2_then_9c85(struct Actor *body)
+void reset_anim2_then_9c85(struct Actor *self)
 {
-    sprite_set_action(body, 2, 0, 0);
-    body->timer = 0;
-    body->targetX = body->baseX;
-    body->targetY = body->baseY;
-    body->state = focus_follow_step_toward_partner;
+    sprite_set_action(self, 2, 0, 0);
+    self->timer = 0;
+    self->targetX = self->baseX;
+    self->targetY = self->baseY;
+    self->state = focus_follow_step_toward_partner;
 }
 
 /* Once the sprite's animation has ended: plays action 7, spawns effect 0xD26 at the body's target position
  * and waits in anim8_when_shown. */
-void effect_0d26_then_wait(struct Actor *body)
+void effect_0d26_then_wait(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 7, 0, 0);
-        effect_spawn_at(0xD26, BASE_PX(body), body);
-        body->state = anim8_when_shown;
+        sprite_set_action(self, 7, 0, 0);
+        effect_spawn_at(0xD26, BASE_PX(self), self);
+        self->state = anim8_when_shown;
     }
 }
 
 /* Waits until the body's sprite shows its pose, then plays action 8 and moves on to anim9_when_shown. */
-void anim8_when_shown(struct Actor *body)
+void anim8_when_shown(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 8, 0, 0);
-        body->state = anim9_when_shown;
+        sprite_set_action(self, 8, 0, 0);
+        self->state = anim9_when_shown;
     }
 }
 
 /* Once the sprite's animation has ended: plays action 9 and waits in anim10_when_shown. */
-void anim9_when_shown(struct Actor *body)
+void anim9_when_shown(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 9, 0, 0);
-        body->state = anim10_when_shown;
+        sprite_set_action(self, 9, 0, 0);
+        self->state = anim10_when_shown;
     }
 }
 
 /* Once the sprite's animation has ended, plays action 0xA of the launch sequence (after anim9_when_shown) and
  * hands over to spawn_trail_part. */
-void anim10_when_shown(struct Actor *body)
+void anim10_when_shown(struct Actor *self)
 {
-    if (body->sprite->flags.bits.animDone)
+    if (self->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, 0xA, 0, 0);
-        body->state = spawn_trail_part;
+        sprite_set_action(self, 0xA, 0, 0);
+        self->state = spawn_trail_part;
     }
 }

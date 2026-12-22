@@ -2053,7 +2053,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
 
     action = mode;
     obj = gWorld->cursorObj;
-    if (gWorld->active == gWorld->slots[HERO_SLOT_B])
+    if (gWorld->active == gWorld->slots[SLOT_LUIGI])
     {
         action += 1;
     }

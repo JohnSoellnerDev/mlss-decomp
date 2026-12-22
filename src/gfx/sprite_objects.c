@@ -713,9 +713,9 @@ void draw_obj_pose(struct Actor *obj)
             {
                 gWorld->brosFlags.bits.carrying = 0;
                 if (ring->id == PART_ID_MARIO)
-                    gWorld->slots[HERO_SLOT_B]->body.state = obj_start_pose;
+                    gWorld->slots[SLOT_LUIGI]->body.state = obj_start_pose;
                 else
-                    gWorld->slots[HERO_SLOT_A]->body.state = obj_start_pose;
+                    gWorld->slots[SLOT_MARIO]->body.state = obj_start_pose;
             }
             add_late_task(obj_step_task, gWorld)->obj = obj;
             shift = ring->id + 1;
@@ -842,9 +842,9 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     {
         (*worldSlot)->brosFlags.bits.carrying = 0;
         if (ring->id == PART_ID_MARIO)
-            (*worldSlot)->slots[HERO_SLOT_B]->body.state = obj_start_pose;
+            (*worldSlot)->slots[SLOT_LUIGI]->body.state = obj_start_pose;
         else
-            (*worldSlot)->slots[HERO_SLOT_A]->body.state = obj_start_pose;
+            (*worldSlot)->slots[SLOT_MARIO]->body.state = obj_start_pose;
     }
 }
 
@@ -984,7 +984,7 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
         }
         else
         {
-            if (part == OBJ_SLOT_PART(gWorld->slots[HERO_SLOT_A]))
+            if (part == OBJ_SLOT_PART(gWorld->slots[SLOT_MARIO]))
                 levelBit = 1;
             else
                 levelBit = 2;
@@ -2884,23 +2884,23 @@ void sprite_update_parts(struct TaskNode *task)
     case 0:
         place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
         place_part_in_slot(7, -2, 0x28, 0x7C, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[HERO_SLOT_A];
-        gWorld->fig[1] = gWorld->slots[HERO_SLOT_B];
+        gWorld->fig[0] = gWorld->slots[SLOT_MARIO];
+        gWorld->fig[1] = gWorld->slots[SLOT_LUIGI];
         break;
     case 1:
         place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
         place_part_in_slot(7, -2, 0x28, 0x7C, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[HERO_SLOT_A];
-        gWorld->fig[1] = gWorld->slots[HERO_SLOT_B];
+        gWorld->fig[0] = gWorld->slots[SLOT_MARIO];
+        gWorld->fig[1] = gWorld->slots[SLOT_LUIGI];
         break;
     case 2:
         place_part_in_slot(6, -1, 0x2F, 0x73, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[HERO_SLOT_A];
+        gWorld->fig[0] = gWorld->slots[SLOT_MARIO];
         gWorld->fig[1] = NULL;
         break;
     case 3:
         place_part_in_slot(7, -2, 0x2F, 0x73, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[HERO_SLOT_B];
+        gWorld->fig[0] = gWorld->slots[SLOT_LUIGI];
         gWorld->fig[1] = NULL;
         break;
     }
@@ -3140,7 +3140,7 @@ void task_state_machine(struct TaskNode *task)
 
         gWorld->mode.bits.phase = 1;
         task->obj = (void *)(u32)busy; /* NULL */
-        part = !gWorld->status.bits.luigiLeads ? gWorld->slots[HERO_SLOT_A] : gWorld->slots[HERO_SLOT_B];
+        part = !gWorld->status.bits.luigiLeads ? gWorld->slots[SLOT_MARIO] : gWorld->slots[SLOT_LUIGI];
         partObj = &part->body;
         if (part->body.mode.bits.side == SIDE_HERO)
         {
@@ -4823,13 +4823,13 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
 
                 sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
 
-                if (obj != &gWorld->slots[HERO_SLOT_A]->body)
+                if (obj != &gWorld->slots[SLOT_MARIO]->body)
                 {
-                    part = gWorld->slots[HERO_SLOT_A]->body.sprite;
+                    part = gWorld->slots[SLOT_MARIO]->body.sprite;
                 }
                 else
                 {
-                    part = gWorld->slots[HERO_SLOT_B]->body.sprite;
+                    part = gWorld->slots[SLOT_LUIGI]->body.sprite;
                 }
 
                 defImage = SPRITE_ID(part);

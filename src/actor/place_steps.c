@@ -95,8 +95,8 @@ void spawn_phase_child(struct Actor *obj)
             obj->dy = 1;
         else
             obj->dy = 0;
-        first = &gWorld->slots[HERO_SLOT_A]->body;
-        second = &gWorld->slots[HERO_SLOT_B]->body;
+        first = &gWorld->slots[SLOT_MARIO]->body;
+        second = &gWorld->slots[SLOT_LUIGI]->body;
         if (obj->u.dx == 0 || obj->u.dx == 2)
         {
             s32 heightBias;
@@ -211,7 +211,7 @@ void approach_then_place_a(struct Actor *obj)
         }
         else
         {
-            other = gWorld->slots[HERO_SLOT_B];
+            other = gWorld->slots[SLOT_LUIGI];
             obj->targetX = obj->owner->part->homeX + 0x2000;
             obj->targetY = other->body.part->homeY;
             obj->targetZ = obj->posZ;
@@ -286,7 +286,7 @@ void approach_then_place_b(struct Actor *obj)
         }
         else
         {
-            other = gWorld->slots[HERO_SLOT_A];
+            other = gWorld->slots[SLOT_MARIO];
             obj->targetX = obj->owner->part->homeX + 0x2000;
             obj->targetY = other->body.part->homeY;
             obj->targetZ = obj->posZ;
@@ -470,8 +470,8 @@ void periodic_spawn_step(struct Actor *obj)
     struct ActorPart *bro1;
     struct ActorPart *bro2;
 
-    bro1 = gWorld->slots[HERO_SLOT_A];
-    bro2 = gWorld->slots[HERO_SLOT_B];
+    bro1 = gWorld->slots[SLOT_MARIO];
+    bro2 = gWorld->slots[SLOT_LUIGI];
     if (bro1->body.motionLeft == 0 && bro2->body.motionLeft == 0)
     {
         if (--obj->targetZ <= 0)
@@ -688,7 +688,7 @@ void loop_targets_then_move(struct Actor *obj)
                 world = gWorld;
                 candIdx = (*candToggle + 1) & 1;
                 *candToggle = candIdx;
-                target = &world->slots[candIdx + HERO_SLOT_A]->body;
+                target = &world->slots[candIdx + SLOT_MARIO]->body;
                 hp = target->part->hp;
                 deadCand = 1;
                 if (hp != 0)

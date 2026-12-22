@@ -717,8 +717,8 @@ void place_by_heroes(struct Actor *body)
     struct Actor *heroB;
     s32 y;
 
-    heroA = &gWorld->slots[HERO_SLOT_A]->body;
-    heroB = &gWorld->slots[HERO_SLOT_B]->body;
+    heroA = &gWorld->slots[SLOT_MARIO]->body;
+    heroB = &gWorld->slots[SLOT_LUIGI]->body;
     sprite_set_action(body, 8, 0, 0);
     if (heroA->mode.bits.side != SIDE_HERO)
     {
@@ -755,7 +755,7 @@ void hero_helper_spawn(struct Actor *body)
     }
     if (--body->timer <= 0)
     {
-        for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
+        for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
         {
             hero = &gWorld->slots[slot]->body;
             if (hero->mode.bits.side == SIDE_HERO)
@@ -787,8 +787,8 @@ void hero_pair_link(struct Actor *body)
 
     if (--body->timer > 0)
     {
-        heroA = &gWorld->slots[HERO_SLOT_A]->body;
-        heroB = &gWorld->slots[HERO_SLOT_B]->body;
+        heroA = &gWorld->slots[SLOT_MARIO]->body;
+        heroB = &gWorld->slots[SLOT_LUIGI]->body;
         /* keep waiting while an attachment is still growing */
         if (heroA->mode.bits.side == SIDE_HERO && heroA->child->state != NULL)
         {
@@ -800,7 +800,7 @@ void hero_pair_link(struct Actor *body)
         }
     }
     sprite_set_action(body, 0xB, 0, 0);
-    for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
+    for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
         hero = &gWorld->slots[slot]->body;
         if (hero->mode.bits.side == SIDE_HERO)
@@ -922,7 +922,7 @@ u32 reset_heroes_mode(struct Actor *body)
 {
     s32 slot;
 
-    for (slot = HERO_SLOT_A; slot <= HERO_SLOT_B; slot++)
+    for (slot = SLOT_MARIO; slot <= SLOT_LUIGI; slot++)
     {
         if (gWorld->slots[slot]->body.mode.bits.side == SIDE_HERO)
         {

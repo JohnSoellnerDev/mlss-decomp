@@ -110,7 +110,7 @@ void sprite_frame_update(void)
 
     if (gWorld->brosFlags.bits.carrying)
     {
-        struct ActorPart *leadHero = gWorld->slots[HERO_SLOT_A];
+        struct ActorPart *leadHero = gWorld->slots[SLOT_MARIO];
         struct Actor *src;
         struct Actor *dst;
         struct Sprite *spr;
@@ -120,7 +120,7 @@ void sprite_frame_update(void)
             struct ActorPart *followHero;
 
             src = &leadHero->body;
-            followHero = gWorld->slots[HERO_SLOT_B];
+            followHero = gWorld->slots[SLOT_LUIGI];
             dst = &followHero->body;
             spr = dst->sprite;
             if (SPRITE_ID(spr) == 0x206D)
@@ -151,7 +151,7 @@ void sprite_frame_update(void)
         {
             struct ActorPart *followHero;
 
-            followHero = gWorld->slots[HERO_SLOT_B];
+            followHero = gWorld->slots[SLOT_LUIGI];
             src = &followHero->body;
             dst = &leadHero->body;
             spr = dst->sprite;
@@ -321,10 +321,10 @@ void update_slot_sprites(void)
             bit++;
         }
         pal = (u8 *)((bit << 5) + palBase);
-        hero = gWorld->slots[HERO_SLOT_A];
+        hero = gWorld->slots[SLOT_MARIO];
         if (hero->body.sprite != obj)
         {
-            hero = gWorld->slots[HERO_SLOT_B];
+            hero = gWorld->slots[SLOT_LUIGI];
             if (hero->status & STATUS_POISON)
             {
                 MEM_COPY(map_table_palette(0x19), pal, 0x20);

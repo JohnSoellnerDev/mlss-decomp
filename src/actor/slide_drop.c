@@ -732,8 +732,8 @@ void actor_link_partners_jump(struct Actor *obj)
         }
         else
         {
-            struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
-            struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
+            struct Actor *heroA = &gWorld->slots[SLOT_MARIO]->body;
+            struct Actor *heroB = &gWorld->slots[SLOT_LUIGI]->body;
 
             if (heroA->part->hp != 0)
                 partner_link_update(obj, heroA, 0xFF);

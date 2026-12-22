@@ -65,8 +65,8 @@ void obj_spawn_part_start(struct Actor *obj)
     child->u.dx = child->baseX / 0x100;
     child->dy = child->baseY / 0x100;
     child->dh = child->baseZ / 0x100;
-    a = &gWorld->slots[HERO_SLOT_A]->body;
-    bPart = gWorld->slots[HERO_SLOT_B]->body.part;
+    a = &gWorld->slots[SLOT_MARIO]->body;
+    bPart = gWorld->slots[SLOT_LUIGI]->body.part;
     if (bPart->id >= 0 || a->part->id >= 0)
     {
         part = a->part;

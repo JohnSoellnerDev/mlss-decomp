@@ -109,7 +109,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
     {
     case 0:
     case 1:
-        obj->owner = &gWorld->slots[followMode + HERO_SLOT_A]->body;
+        obj->owner = &gWorld->slots[followMode + SLOT_MARIO]->body;
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
         obj_list_push_default(obj);
@@ -127,8 +127,8 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         obj->touchFlags.bits.skipHurt = 0;
         obj_list_push_default(obj);
         centreX = &obj->targetX;
-        first = gWorld->slots[HERO_SLOT_A];
-        second = gWorld->slots[HERO_SLOT_B];
+        first = gWorld->slots[SLOT_MARIO];
+        second = gWorld->slots[SLOT_LUIGI];
         *centreX = (first->body.baseX + second->body.baseX) / 2;
         obj->targetY = (first->body.baseY + second->body.baseY) / 2;
         obj->targetZ = (obj->baseX - obj->targetX) / 0x100;

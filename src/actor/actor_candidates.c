@@ -669,9 +669,9 @@ void arbitrate_candidates(struct Actor *owner)
     s32 scoreB;
 
     ownerPose = owner->sprite;
-    candA = gWorld->slots[HERO_SLOT_A];
+    candA = gWorld->slots[SLOT_MARIO];
     actorA = &candA->body;
-    candB = gWorld->slots[HERO_SLOT_B];
+    candB = gWorld->slots[SLOT_LUIGI];
     actorB = &candB->body;
     if (actorA->mode.bits.side == SIDE_HERO)
         actorA->sprite->depth = ownerPose->depth - 2;
@@ -706,14 +706,14 @@ void arbitrate_candidates(struct Actor *owner)
     owner->node = NULL;
 }
 
-/* Ends the candidate pair (gWorld->slots[HERO_SLOT_A] and candB) that obj was waiting on: nothing changes
+/* Ends the candidate pair (gWorld->slots[SLOT_MARIO] and candB) that obj was waiting on: nothing changes
  * while either record is still locked (on the heroes' side) with an active actor; otherwise both records'
  * counters and their ownDepth flags are cleared and obj's routine is dropped. */
 void clear_candidate_pair(struct Actor *obj)
 {
-    struct ActorPart *recA = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *recA = gWorld->slots[SLOT_MARIO];
     struct Actor *actorA = &recA->body;
-    struct ActorPart *recB = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *recB = gWorld->slots[SLOT_LUIGI];
     struct Actor *actorB = &recB->body;
 
     if (recA->body.mode.bits.side == SIDE_HERO && actorA->state != NULL)
@@ -1331,8 +1331,8 @@ s32 step_vector(u16 *outX, u16 *outY, s32 dx, s32 dy, s32 speed)
  * then the object moves on to arbitrate_candidates. */
 void mark_candidate_pair(struct Actor *obj)
 {
-    struct ActorPart *candA = gWorld->slots[HERO_SLOT_A];
-    struct ActorPart *candB = gWorld->slots[HERO_SLOT_B];
+    struct ActorPart *candA = gWorld->slots[SLOT_MARIO];
+    struct ActorPart *candB = gWorld->slots[SLOT_LUIGI];
 
     if (candA->body.mode.bits.side == SIDE_HERO)
     {
