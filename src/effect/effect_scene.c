@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/vec2.h"
-#include "struct/dma_channel.h"
 #include "struct/child_obj.h"
 #include "struct/effect_obj.h"
 #include "struct/tile_ring.h"
@@ -635,16 +634,10 @@ u32 tile_col_entry(struct TileRing *obj, u32 x)
     return obj->surfaces[(s16)((x >> 3) % obj->mapW)];
 }
 
-/* Copies the object's 0x800-byte tilemap to VRAM at vramDest with DMA3 (32-bit words, enabled).
- * Returns the DMA control register. */
-u32 dma3_copy_tilemap(struct TileRing *obj)
+/* Copies the object's 0x800-byte tilemap to VRAM at vramDest with DMA3. */
+void dma3_copy_tilemap(struct TileRing *obj)
 {
-    struct DmaChannel *dma = (struct DmaChannel *)REG_ADDR_DMA3SAD;
-
-    dma->sad = (u32)obj;
-    dma->dad = obj->vramDest;
-    dma->cnt.word = 0x84000200;
-    return dma->cnt.word;
+    DmaCopy32(3, obj, obj->vramDest, 0x800);
 }
 
 /* Frees the object's two tile buffers (mapBuf and the per-column surface table surfaces), if
@@ -812,12 +805,12 @@ void init_bg_gfx(struct EffectWorld *scene)
     u8 *tiles = heap_alloc(read_varlen_plus1(packed), 1, gBgDecompBufferTag, 0);
 
     gRamDecompressRoutine(packed, tiles);
-    cpu_fast_set(tiles, (void *)VRAM, 0x8000 / 4);
+    CpuFastCopy(tiles, (void *)VRAM, 0x8000);
     if (tiles != NULL)
     {
         heap_free_a(tiles);
     }
-    cpu_fast_set(gScenePaletteA, gBgPaletteShadow, 0x200 / 4);
+    CpuFastCopy(gScenePaletteA, gBgPaletteShadow, 0x200);
     *(u16 *)gBgPaletteShadow = 0x190; /* backdrop colour */
     {
         /* the BG1CNT and BG3CNT shadows */

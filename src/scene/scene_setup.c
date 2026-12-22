@@ -679,14 +679,14 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     packedGfx = gSceneBgGfxPack + 0x81F4;
     unpacked = heap_alloc(read_varlen_plus1(packedGfx), 1, gHeapTagSceneUnpack, 0);
     gRamDecompressRoutine(packedGfx, unpacked);
-    cpu_fast_set(unpacked, (void *)0x06000000, 0x2000);
+    CpuFastCopy(unpacked, (void *)0x06000000, 0x8000);
     if (unpacked != NULL)
         heap_free_a(unpacked);
 
     if (gSys.gbPlayer == 1)
-        cpu_fast_set(gScenePaletteB, gBgPaletteShadow, 0x80);
+        CpuFastCopy(gScenePaletteB, gBgPaletteShadow, 0x200);
     else
-        cpu_fast_set(gScenePaletteA, gBgPaletteShadow, 0x80);
+        CpuFastCopy(gScenePaletteA, gBgPaletteShadow, 0x200);
     *(u16 *)gBgPaletteShadow = 0x190;
 
     for (pal = 0; pal <= 15; pal++)
@@ -733,7 +733,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         }
     }
 
-    cpu_fast_set(gSceneTilemap, (void *)0x0600C000, 0x400);
+    CpuFastCopy(gSceneTilemap, (void *)0x0600C000, 0x1000);
     gSys.bgPalDirty |= 0x7FFF;
 
     {

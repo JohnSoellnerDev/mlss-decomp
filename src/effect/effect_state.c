@@ -909,7 +909,7 @@ void show_text_window(u32 unused, u16 y, u8 *text, u16 width)
     {
         pal += 0x20;
     }
-    cpu_fast_set(pal, gBgPalette15Shadow, 8);
+    CpuFastCopy(pal, gBgPalette15Shadow, 0x20);
     gSys.bgPalDirty |= 0x8000;
     draw_text_box(gEffectTextHolder, 4, x, top, width, lines, 0, 0x803, 0, text - 2);
 }
@@ -1074,9 +1074,6 @@ void update_setup_bg_layer(struct FieldScript *script, u16 screenOfs, u16 charOf
                               (u32)&state->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)]);
 }
 
-/* CpuSet control: fill `count` halfwords with the value at src (bit 24: fixed source). */
-#define CPU_SET_FILL_16(count) (0x01000000 | (count))
-
 /* Clears the script state for a new room: threads 0-2, the held objects, the room's flags and 8-bit variables, the
    watches, the motions and the shake. */
 void reset_effect_state(struct FieldScript *script)
@@ -1094,10 +1091,10 @@ void reset_effect_state(struct FieldScript *script)
         thread++;
     }
     zero = 0;
-    cpu_set((void *)&zero, gEffectState->heldObj, CPU_SET_FILL_16(1));
+    cpu_set((void *)&zero, gEffectState->heldObj, CPU_SET_SRC_FIXED | 2 / 2);
     MEM_FILL(0, gSaveData->roomFlags, 8);
     zero = 0;
-    cpu_set((void *)&zero, gSaveData->roomVars8, CPU_SET_FILL_16(0x10));
+    cpu_set((void *)&zero, gSaveData->roomVars8, CPU_SET_SRC_FIXED | 0x20 / 2);
     gEffectState->eventsOverlap = 0;
     gEffectState->brosMarked = 0;
     {

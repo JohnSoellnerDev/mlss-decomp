@@ -30,7 +30,7 @@ void init_party_state(void)
     vu16 zero;
 
     for (i = 0; i < 2; i++)
-        cpu_set(&gPartyDefaultRecords[i], &gParty->bros[i], 0x1E);
+        CpuCopy16(&gPartyDefaultRecords[i], &gParty->bros[i], 0x3C);
     if (!(gParty->bros[0].gear[1] & 0x80))
     {
         const struct GearRow *rowTable = gRowTable;
@@ -50,7 +50,7 @@ void init_party_state(void)
 
     /* fill mode (bit 24), 8 halfwords */
     zero = 0;
-    cpu_set((void *)&zero, gParty->sprites, 0x1000008);
+    cpu_set((void *)&zero, gParty->sprites, CPU_SET_SRC_FIXED | 0x10 / 2);
     gPartySpriteRecs = gParty->sprites;
     gParty->coins = 0;
 

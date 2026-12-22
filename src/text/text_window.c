@@ -31,27 +31,8 @@ extern u8 tile_column_copy[];
 extern u8 tile_shift_column[];
 extern const u8 gHeapTagTiles[];
 
-// One DMA3 transfer of 0x20 words (8x32 units): source, destination, control, then read the control back.
-static inline void box_dma_copy(vu32 *dma, u8 *src, u8 *dst)
-{
-    dma[0] = (u32)src;
-    dma[1] = (u32)dst;
-    dma[2] = 0x84000008;
-    (void)dma[2];
-}
-
-/* box_dma_copy as a macro: the source is stored before the destination is computed. */
-#define BOX_DMA_COPY(dma, src, dst) \
-    {                               \
-        (dma)[0] = (u32)(src);      \
-        (dma)[1] = (u32)(dst);      \
-        (dma)[2] = 0x84000008;      \
-        (void)(dma)[2];             \
-    }
-
 void draw_obj_dma_tiles(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
-    vu32 *dma;
     u8 *src;
     u8 *buf;
     u32 wp1;
@@ -60,11 +41,10 @@ void draw_obj_dma_tiles(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 
     src = holder->obj->frameTiles;
     wp1 = (u8)(w + 1);
     buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
-    dma = (vu32 *)REG_ADDR_DMA3SAD;
 
-    box_dma_copy(dma, src + 0xC0, buf);
-    BOX_DMA_COPY(dma, src + 0xE0, buf + 0x20);
-    BOX_DMA_COPY(dma, src + 0x40, buf + 0x40);
+    DmaCopy32(3, src + 0xC0, buf, 0x20);
+    DmaCopy32(3, src + 0xE0, buf + 0x20, 0x20);
+    DmaCopy32(3, src + 0x40, buf + 0x40, 0x20);
     fn = (void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy));
     {
         u32 left = ((u32)x << 16) >> 16;
@@ -72,24 +52,24 @@ void draw_obj_dma_tiles(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 
         fn(target, buf, left, (u16)(((s32)(y << 16) >> 16) + 4), wp1, 3);
     }
 
-    box_dma_copy(dma, src + 0x40, buf);
-    box_dma_copy(dma, src + 0x100, buf + 0x20);
-    box_dma_copy(dma, src + 0x120, buf + 0x40);
+    DmaCopy32(3, src + 0x40, buf, 0x20);
+    DmaCopy32(3, src + 0x100, buf + 0x20, 0x20);
+    DmaCopy32(3, src + 0x120, buf + 0x40, 0x20);
     ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(
         target, buf, (u16)((w - 3) * 8 + ((x << 16) >> 16)), (u16)(((s32)(y << 16) >> 16) + 4), wp1, 3);
 
     ((void (*)())(gTileShiftCodeRam + (tile_column_copy - tile_shift_copy)))(
         target, buf, 0x18, (u16)(((s32)(y << 16) >> 16) + 4), wp1, (u16)(w - 5));
 
-    box_dma_copy(dma, src + 0x140, buf);
-    box_dma_copy(dma, src + 0x160, buf + 0x20);
-    box_dma_copy(dma, src + 0x60, buf + 0x40);
+    DmaCopy32(3, src + 0x140, buf, 0x20);
+    DmaCopy32(3, src + 0x160, buf + 0x20, 0x20);
+    DmaCopy32(3, src + 0x60, buf + 0x40, 0x20);
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
         target, buf, ((u32)x << 16) >> 16, (u16)(((y << 16) >> 16) + (h - 1) * 8 - 4), wp1, 3);
 
-    box_dma_copy(dma, src + 0x60, buf);
-    box_dma_copy(dma, src + 0x180, buf + 0x20);
-    box_dma_copy(dma, src + 0x1A0, buf + 0x40);
+    DmaCopy32(3, src + 0x60, buf, 0x20);
+    DmaCopy32(3, src + 0x180, buf + 0x20, 0x20);
+    DmaCopy32(3, src + 0x1A0, buf + 0x40, 0x20);
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
         target, buf, (u16)((w - 3) * 8 + ((x << 16) >> 16)), (u16)(((s32)(y << 16) >> 16) + (h - 1) * 8 - 4),
         wp1, 3);
@@ -97,11 +77,11 @@ void draw_obj_dma_tiles(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 
     ((void (*)())(gTileShiftCodeRam + (tile_column_copy - tile_shift_copy)))(
         target, buf, 0x18, (u16)(((s32)(y << 16) >> 16) + (h - 1) * 8 - 4), wp1, (u16)(w - 5));
 
-    box_dma_copy(dma, src + 0x80, buf);
+    DmaCopy32(3, src + 0x80, buf, 0x20);
     ((void (*)())(gTileShiftCodeRam + (tile_shift_column - tile_shift_copy)))(
         target, buf, ((u32)x << 16) >> 16, (u16)(((y << 16) >> 16) + 0xC), wp1, (u16)(h - 3));
 
-    box_dma_copy(dma, src + 0xA0, buf);
+    DmaCopy32(3, src + 0xA0, buf, 0x20);
     ((void (*)())(gTileShiftCodeRam + (tile_shift_column - tile_shift_copy)))(
         target, buf, (u16)(((s32)(x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)(y << 16) >> 16) + 0xC), wp1,
         (u16)(h - 3));
@@ -114,7 +94,6 @@ extern u8 tile_shift_copy_wide[];
 
 void upload_box_frame(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
-    vu32 *dma;
     u8 *src;
     u8 *buf;
     u32 wp1;
@@ -124,11 +103,10 @@ void upload_box_frame(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w,
     src = holder->obj->frameTiles;
     wp1 = (u8)(w + 1);
     buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
-    dma = (vu32 *)REG_ADDR_DMA3SAD;
 
-    BOX_DMA_COPY(dma, src + 0x320, buf);
-    BOX_DMA_COPY(dma, src + 0x340, buf + 0x20);
-    BOX_DMA_COPY(dma, src + 0x1C0, buf + 0x40);
+    DmaCopy32(3, src + 0x320, buf, 0x20);
+    DmaCopy32(3, src + 0x340, buf + 0x20, 0x20);
+    DmaCopy32(3, src + 0x1C0, buf + 0x40, 0x20);
     {
         void (*upload)() = (void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy));
         u32 left = ((u32)x << 16) >> 16;
@@ -136,61 +114,61 @@ void upload_box_frame(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w,
         upload(target, buf, left, ((u32)y << 16) >> 16, wp1, 3);
     }
 
-    BOX_DMA_COPY(dma, src + 0x300, buf);
+    DmaCopy32(3, src + 0x300, buf, 0x20);
     ((void (*)())gTileShiftCodeRam)(target, buf, ((u32)x << 16) >> 16, (u16)(((y << 16) >> 16) + 8), wp1);
 
-    BOX_DMA_COPY(dma, src + 0x3E0, buf);
-    BOX_DMA_COPY(dma, src + 0x400, buf + 0x20);
-    BOX_DMA_COPY(dma, src + 0x220, buf + 0x40);
+    DmaCopy32(3, src + 0x3E0, buf, 0x20);
+    DmaCopy32(3, src + 0x400, buf + 0x20, 0x20);
+    DmaCopy32(3, src + 0x220, buf + 0x40, 0x20);
     ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(
         target, buf, ((u32)x << 16) >> 16, (u16)(((s32)(y << 16) >> 16) + (h - 1) * 8), wp1, 3);
 
-    BOX_DMA_COPY(dma, src + 0x3C0, buf);
+    DmaCopy32(3, src + 0x3C0, buf, 0x20);
     ((void (*)())gTileShiftCodeRam)(target, buf, ((u32)x << 16) >> 16, (u16)(((y << 16) >> 16) + (h - 2) * 8),
                                     wp1);
 
-    BOX_DMA_COPY(dma, src + 0x200, buf);
-    BOX_DMA_COPY(dma, src + 0x360, buf + 0x20);
-    BOX_DMA_COPY(dma, src + 0x380, buf + 0x40);
+    DmaCopy32(3, src + 0x200, buf, 0x20);
+    DmaCopy32(3, src + 0x360, buf + 0x20, 0x20);
+    DmaCopy32(3, src + 0x380, buf + 0x40, 0x20);
     fn = (void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy));
     col = (w - 3) * 8;
     fn(target, buf, (u16)(((x << 16) >> 16) + col), ((u32)y << 16) >> 16, wp1, 3);
 
-    BOX_DMA_COPY(dma, src + 0x3A0, buf);
+    DmaCopy32(3, src + 0x3A0, buf, 0x20);
     ((void (*)())gTileShiftCodeRam)(target, buf, (u16)(((s32)(x << 16) >> 16) + (w - 1) * 8),
                                     (u16)(((s32)(y << 16) >> 16) + 8), wp1);
 
-    BOX_DMA_COPY(dma, src + 0x260, buf);
-    BOX_DMA_COPY(dma, src + 0x420, buf + 0x20);
-    BOX_DMA_COPY(dma, src + 0x440, buf + 0x40);
+    DmaCopy32(3, src + 0x260, buf, 0x20);
+    DmaCopy32(3, src + 0x420, buf + 0x20, 0x20);
+    DmaCopy32(3, src + 0x440, buf + 0x40, 0x20);
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
         target, buf, (u16)(((s32)(x << 16) >> 16) + col), (u16)(((y << 16) >> 16) + (h - 1) * 8), wp1, 3);
 
-    BOX_DMA_COPY(dma, src + 0x460, buf);
+    DmaCopy32(3, src + 0x460, buf, 0x20);
     ((void (*)())gTileShiftCodeRam)(target, buf, (u16)(((s32)(x << 16) >> 16) + (w - 1) * 8),
                                     (u16)(((s32)(y << 16) >> 16) + (h - 2) * 8), wp1);
 
-    BOX_DMA_COPY(dma, src + 0x280, buf);
-    BOX_DMA_COPY(dma, src + 0x2A0, buf + 0x20);
+    DmaCopy32(3, src + 0x280, buf, 0x20);
+    DmaCopy32(3, src + 0x2A0, buf + 0x20, 0x20);
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_copy_wide - (u32)tile_shift_copy)))(
         target, buf, ((u32)x << 16) >> 16, (u16)(((s32)(y << 16) >> 16) + 0x10), wp1, 2,
         (u16)((u32)(h - 3) >> 1));
 
-    BOX_DMA_COPY(dma, src + 0x1C0, buf);
-    BOX_DMA_COPY(dma, src + 0x1E0, buf + 0x20);
-    BOX_DMA_COPY(dma, src + 0x200, buf + 0x40);
+    DmaCopy32(3, src + 0x1C0, buf, 0x20);
+    DmaCopy32(3, src + 0x1E0, buf + 0x20, 0x20);
+    DmaCopy32(3, src + 0x200, buf + 0x40, 0x20);
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_merge - (u32)tile_shift_copy)))(
         target, buf, (u16)(((s32)(x << 16) >> 16) + 0x18), ((u32)y << 16) >> 16, wp1, 3, (u16)((w - 4) / 3));
 
-    BOX_DMA_COPY(dma, src + 0x220, buf);
-    BOX_DMA_COPY(dma, src + 0x240, buf + 0x20);
-    BOX_DMA_COPY(dma, src + 0x260, buf + 0x40);
+    DmaCopy32(3, src + 0x220, buf, 0x20);
+    DmaCopy32(3, src + 0x240, buf + 0x20, 0x20);
+    DmaCopy32(3, src + 0x260, buf + 0x40, 0x20);
     ((void (*)())(gTileShiftCodeRam + (tile_shift_merge - tile_shift_copy)))(
         target, buf, (u16)(((x << 16) >> 16) + 0x18), (u16)(((y << 16) >> 16) + (h - 1) * 8), wp1, 3,
         (u16)((w - 4) / 3));
 
-    BOX_DMA_COPY(dma, src + 0x2C0, buf);
-    BOX_DMA_COPY(dma, src + 0x2E0, buf + 0x20);
+    DmaCopy32(3, src + 0x2C0, buf, 0x20);
+    DmaCopy32(3, src + 0x2E0, buf + 0x20, 0x20);
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_copy_wide - (u32)tile_shift_copy)))(
         target, buf, (u16)(((s32)(x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)(y << 16) >> 16) + 0x10), wp1,
         2, (u16)((u32)(h - 3) >> 1));
@@ -200,7 +178,6 @@ void upload_box_frame(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w,
 
 void dma_tile_upload(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, u8 h)
 {
-    vu32 *dma;
     u8 *src;
     u8 *buf;
     u32 wp1;
@@ -208,28 +185,27 @@ void dma_tile_upload(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, 
     src = holder->obj->frameTiles;
     wp1 = (u8)(w + 1);
     buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
-    dma = (vu32 *)REG_ADDR_DMA3SAD;
 
-    box_dma_copy(dma, src + 0x480, buf);
-    BOX_DMA_COPY(dma, src + 0x4A0, buf + 0x20);
+    DmaCopy32(3, src + 0x480, buf, 0x20);
+    DmaCopy32(3, src + 0x4A0, buf + 0x20, 0x20);
     ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(
         target, buf, ((u32)x << 16) >> 16, ((u32)y << 16) >> 16, wp1, 2);
 
-    box_dma_copy(dma, src + 0x4A0, buf);
-    box_dma_copy(dma, src + 0x4C0, buf + 0x20);
+    DmaCopy32(3, src + 0x4A0, buf, 0x20);
+    DmaCopy32(3, src + 0x4C0, buf + 0x20, 0x20);
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
         target, buf, (u16)((w - 2) * 8 + ((x << 16) >> 16)), ((u32)y << 16) >> 16, wp1, 2);
 
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(
         target, buf, 0x10, ((u32)y << 16) >> 16, wp1, (u16)(w - 3));
 
-    box_dma_copy(dma, src + 0x540, buf);
-    box_dma_copy(dma, src + 0x560, buf + 0x20);
+    DmaCopy32(3, src + 0x540, buf, 0x20);
+    DmaCopy32(3, src + 0x560, buf + 0x20, 0x20);
     ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(
         target, buf, ((u32)x << 16) >> 16, (u16)((h - 1) * 8 + ((y << 16) >> 16)), wp1, 2);
 
-    box_dma_copy(dma, src + 0x560, buf);
-    box_dma_copy(dma, src + 0x580, buf + 0x20);
+    DmaCopy32(3, src + 0x560, buf, 0x20);
+    DmaCopy32(3, src + 0x580, buf + 0x20, 0x20);
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(
         target, buf, (u16)((w - 2) * 8 + ((s32)(x << 16) >> 16)), (u16)((h - 1) * 8 + ((y << 16) >> 16)), wp1,
         2);
@@ -237,11 +213,11 @@ void dma_tile_upload(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, 
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_column_copy - (u32)tile_shift_copy)))(
         target, buf, 0x10, (u16)((h - 1) * 8 + ((y << 16) >> 16)), wp1, (u16)(w - 3));
 
-    box_dma_copy(dma, src + 0x4E0, buf);
+    DmaCopy32(3, src + 0x4E0, buf, 0x20);
     ((void (*)())(gTileShiftCodeRam + (tile_shift_column - tile_shift_copy)))(
         target, buf, ((u32)x << 16) >> 16, (u16)(((s32)(y << 16) >> 16) + 8), wp1, (u16)(h - 2));
 
-    box_dma_copy(dma, src + 0x520, buf);
+    DmaCopy32(3, src + 0x520, buf, 0x20);
     ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_column - (u32)tile_shift_copy)))(
         target, buf, (u16)(((x << 16) >> 16) + (w - 1) * 8), (u16)(((s32)(y << 16) >> 16) + 8), wp1,
         (u16)(h - 2));
@@ -804,7 +780,6 @@ void text_window_open(void)
     u8 *gfxRecord;
     u32 bufSize;
     u8 *gfxBuf;
-    vu32 *dma3;
 
     load_engine_block();
     text_set_control_handler(text_stream_step);
@@ -819,11 +794,7 @@ void text_window_open(void)
     bufSize = read_varlen_plus1(gfxRecord);
     gfxBuf = heap_alloc_raw(1, bufSize, gTagWindowBuf);
     gRamDecompressRoutine(gfxRecord, gfxBuf);
-    dma3 = (vu32 *)REG_ADDR_DMA3SAD;
-    dma3[0] = (u32)gfxBuf;
-    dma3[1] = 0x06010000;
-    dma3[2] = 0x840000A0;
-    dma3[2];
+    DmaCopy32(3, gfxBuf, 0x06010000, 0x280);
     heap_free(gfxBuf);
 }
 
@@ -1481,7 +1452,6 @@ u32 decode_stream_run(struct ScriptThread *thread, u32 *out, struct GameVars *un
  * above reads as 0. */
 u8 test_flag(u32 *localFlags, u32 *threadFlags, u16 flag)
 {
-    u32 *word;
     u32 bit;
 
     if (flag <= 0x1B5F)
@@ -1622,7 +1592,7 @@ void alloc_var_block(void)
     size -= (u32)routine;
     block = heap_alloc_raw(0, size, gVarBlockTag);
     *dst = block;
-    cpu_set(routine, block, (size & 0x3FFFFF) >> 1);
+    CpuCopy16(routine, block, size);
 }
 
 /* Counts down game variable `id`, one of the u16 ones (0x1CD8-0x1D17); it stays at 0 once it's there.

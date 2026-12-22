@@ -885,7 +885,6 @@ static inline void copy_lang_tiles(u32 x, u32 y, u32 dstOff)
 struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
 {
     s32 best;
-    u32 zero;
     u32 slots;
     s32 i;
     void *list;
@@ -925,8 +924,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
     *((vu16 *)reg) = (gBg2VOfsShadow = 0);
     vram_load_packed(gScoreLabelsMultilangMarioLuigiFaces, (void *)0x06000000);
     vram_load_packed(gRingSceneScreenMap6800, (void *)0x06006800);
-    zero = 0;
-    cpu_fast_set(&zero, (void *)0x06007800, 0x01000200);
+    CpuFastFill(0, (void *)0x06007800, 0x800);
     if (gSys.gbPlayer == 1)
     {
         vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = (u16 *)gBgPaletteShadow);

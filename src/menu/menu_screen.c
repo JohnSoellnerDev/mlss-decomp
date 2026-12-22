@@ -485,11 +485,11 @@ void menu_list_build(struct ShopMenu *menu)
     s32 entry;
 
     fillWord = -1;
-    cpu_set(&fillWord, menu->entries, 0x05000040);
+    cpu_set(&fillWord, menu->entries, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x100 / 4);
     fillWord = -1;
-    cpu_set(&fillWord, menu->ids, 0x05000080);
+    cpu_set(&fillWord, menu->ids, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
     fillWord = -1;
-    cpu_set(&fillWord, menu->prices, 0x05000080);
+    cpu_set(&fillWord, menu->prices, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
     menu->itemCount = build_menu_list(menu->entries, 3, 0);
     menu->gear = menu->entries + menu->itemCount;
     menu->gearCount = char_menu_list(0, menu->gear, 1);

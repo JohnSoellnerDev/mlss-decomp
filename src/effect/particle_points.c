@@ -8,7 +8,6 @@
 #include "struct/battle_work.h"
 #include "struct/vec2.h"
 #include "struct/party.h"
-#include "struct/dma_channel.h"
 #include "struct/battle_params.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
@@ -2218,7 +2217,6 @@ void enter_special_mode(u32 mode)
 void leave_special_mode(void)
 {
     void (*savedIrq)(void) = gWorld->savedIrq;
-    struct DmaChannel *dma;
     if (savedIrq != NULL)
     {
         REG_BUF_BLDCNT = gWorld->effectState.bldCnt;
@@ -2229,10 +2227,7 @@ void leave_special_mode(void)
         gWorld->savedWinOut = 0;
         gWorld->savedIrq = NULL;
         MEM_FILL(0, (u8 *)0x0600F000, 0x500);
-        dma = (struct DmaChannel *)0x040000B0;
-        *&dma->cnt.half.control &= 0xC5FF;
-        *&dma->cnt.half.control &= 0x7FFF;
-        dma->cnt.half.control;
+        DmaStop(0);
     }
 }
 
@@ -3197,18 +3192,11 @@ void update_scroll_shadows(struct ScrollObj *obj)
  * copied again by the CPU. */
 void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 {
-    vu32 *dma;
-
     gWorld->savedIrq();
-    dma = (vu32 *)0x040000B0;
-    ((vu16 *)dma)[5] &= 0xC5FF;
-    ((vu16 *)dma)[5] &= 0x7FFF;
-    ((vu16 *)dma)[5];
-    dma[0] = (u32)gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
-    dma[1] = (u32)(vu32 *)0x04000040;
-    dma[2] = 0xA6600001;
-    dma[2];
-    *(vu32 *)0x04000040 = *gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
+    DmaStop(0);
+    DmaSet(0, gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer], REG_ADDR_WIN0H,
+           DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
+    *(vu32 *)REG_ADDR_WIN0H = *gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
 }
 
 /* Each frame, a stream object writes its record's entry offsets from its stream values. Once the record's
@@ -4027,20 +4015,13 @@ struct TaskNode *zoom_spin_start(s32 n)
  * HBlank it copies the next line's 16 bytes into the scroll registers. */
 void copy_scroll_and_start_dma(void)
 {
-    u8 *dma0;
     if (gWorld->savedIrq != NULL)
         gWorld->savedIrq();
     MEM_COPY(gWorkBuf->lines.scroll[gWorld->displayFlags.bits.lineBuffer], (u8 *)REG_ADDR_BG0HOFS,
              SCROLL_LINE_SIZE);
-    dma0 = (u8 *)REG_ADDR_DMA0SAD;
-    *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & DMA_STOP_MASK;
-    *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & ~DMA_ENABLE;
-    *(vu16 *)(dma0 + 0xA);
-    *(vu32 *)dma0 = (u32)gWorkBuf->lines.scroll[gWorld->displayFlags.bits.lineBuffer];
-    *(vu32 *)(dma0 + 4) = REG_ADDR_BG0HOFS;
-    *(vu32 *)(dma0 + 8) = ((DMA_ENABLE | DMA_START_HBLANK | DMA_32BIT | DMA_REPEAT | DMA_DEST_RELOAD) << 16) |
-                          (SCROLL_LINE_SIZE / 4);
-    *(vu32 *)(dma0 + 8);
+    DmaStop(0);
+    DmaSet(0, gWorkBuf->lines.scroll[gWorld->displayFlags.bits.lineBuffer], REG_ADDR_BG0HOFS,
+           DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, SCROLL_LINE_SIZE / 4));
 }
 
 /* Ends the per-scanline scroll effect started by zoom_spin_start: stops the HBlank
@@ -4048,10 +4029,7 @@ void copy_scroll_and_start_dma(void)
  * BG tiles and puts the RAM scroll copies (BG2 VOFS reset to 0) back in the registers. */
 void apply_bg_scroll_shadows(void)
 {
-    u8 *dma0 = (u8 *)REG_ADDR_DMA0SAD;
-    *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & DMA_STOP_MASK;
-    *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & ~DMA_ENABLE;
-    *(vu16 *)(dma0 + 0xA);
+    DmaStop(0);
     set_irq_callback(2, gWorld->savedIrq);
     gBg2VOfsShadow = 0;
     load_vram_tiles(gWorld->tileWindow);
@@ -4631,7 +4609,7 @@ u8 *set_text_buffer(u8 *buf)
     dst = (u8 *)(((u32)buf + 3) & -4);
     src = rect_fill_routine;
     size = var_block_routine - src;
-    cpu_set(src, dst, (size << 10) >> 11);
+    CpuCopy16(src, dst, size);
     gRectFillRoutinePtr = dst;
     return dst + size;
 }
@@ -4654,7 +4632,7 @@ u8 *iwram_copy_var_routines(u8 *buf)
     dst = (u8 *)(((u32)buf + 3) & -4);
     src = var_block_routines;
     size = var_block_routine - src;
-    cpu_set(src, dst, (size << 10) >> 11);
+    CpuCopy16(src, dst, size);
     gVarBlockRoutineBase = dst;
     gRectFillRoutinePtr = dst + (off = rect_fill_routine - src);
     return dst + size;
@@ -5305,13 +5283,6 @@ void node_list_mark_owned(struct OwnedNode *head, void *key)
     }
 }
 
-static inline void dma_ctrl_stop(u8 *base)
-{
-    *(vu16 *)(base + 0xA) &= 0xC5FF;
-    *(vu16 *)(base + 0xA) &= 0x7FFF;
-    *(vu16 *)(base + 0xA);
-}
-
 /* Stops the DMA that streams the window line table (channel gLineScrollDmaChannel), frees the table, and
  * restores the interrupt callback that start_dma_window replaced. */
 void stop_dma_channel(void)
@@ -5321,32 +5292,28 @@ void stop_dma_channel(void)
     switch (gLineScrollDmaChannel)
     {
     case 0:
-        dma_ctrl_stop((u8 *)REG_ADDR_DMA0SAD);
+        DmaStop(0);
         break;
     case 1:
-        dma_ctrl_stop((u8 *)REG_ADDR_DMA1SAD);
+        DmaStop(1);
         break;
     case 2:
-        dma_ctrl_stop((u8 *)REG_ADDR_DMA2SAD);
+        DmaStop(2);
         break;
     case 3:
-        dma_ctrl_stop((u8 *)REG_ADDR_DMA3SAD);
+        DmaStop(3);
         break;
     }
     set_irq_callback(2, gPrevVBlankCallback);
     REG_BUF_DISPCNT &= ~(DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
 }
 
-static inline void dma_window_start(u8 *base)
-{
-    *(vu16 *)(base + 0xA) &= 0xC5FF;
-    *(vu16 *)(base + 0xA) &= 0x7FFF;
-    *(vu16 *)(base + 0xA);
-    *(vu32 *)base = (u32)gWindowLineTable + ((gWindowLineBank * 5) << 7);
-    *(vu32 *)(base + 4) = 0x04000040;
-    *(vu32 *)(base + 8) = 0xA6600001;
-    *(vu32 *)(base + 8);
-}
+#define WINDOW_DMA_START(channel)                                                             \
+    {                                                                                         \
+        DmaStop(channel);                                                                     \
+        DmaSet(channel, (u32)gWindowLineTable + ((gWindowLineBank * 5) << 7), REG_ADDR_WIN0H, \
+               DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));                              \
+    }
 
 /* VBlank callback of the scanline window effect: runs the callback it replaced, restarts the
    HBlank DMA on the chosen channel to stream the finished bank of the line table into
@@ -5361,16 +5328,16 @@ void start_dma_window(void)
     switch (gLineScrollDmaChannel)
     {
     case 0:
-        dma_window_start((u8 *)REG_ADDR_DMA0SAD);
+        WINDOW_DMA_START(0);
         break;
     case 1:
-        dma_window_start((u8 *)REG_ADDR_DMA1SAD);
+        WINDOW_DMA_START(1);
         break;
     case 2:
-        dma_window_start((u8 *)REG_ADDR_DMA2SAD);
+        WINDOW_DMA_START(2);
         break;
     case 3:
-        dma_window_start((u8 *)REG_ADDR_DMA3SAD);
+        WINDOW_DMA_START(3);
         break;
     }
     winRegs = (vu32 *)REG_ADDR_WIN0H;
@@ -5667,25 +5634,15 @@ void line_scroll_start(s32 first, s32 last)
    gLineScrollFirstCol on DMA0, then flips to the other bank for the next frame. */
 void start_dma0_line_copy(void)
 {
-    struct DmaChannel *dma = (struct DmaChannel *)0x040000B0;
-    s32 rows4;
-    u32 sad;
-    u32 dad;
+    u32 src;
+    u32 dst;
+    s32 size;
 
-    *&dma->cnt.half.control &= 0xC5FF;
-    *&dma->cnt.half.control &= 0x7FFF;
-    dma->cnt.half.control;
-    sad = (u32)gLineScrollBuf +
-          ((((rows4 = gLineScrollColCount << 2) + gLineScrollColCount) << 7) * gLineScrollBank);
-    dad = (gLineScrollFirstCol << 2) + REG_ADDR_BG0HOFS;
-    dma->sad = sad;
-    dma->dad = dad;
-    if (rows4 < 0)
-    {
-        rows4 += 3;
-    }
-    dma->cnt.word = (rows4 >> 2) | 0xA6600000;
-    dma->cnt.word;
+    DmaStop(0);
+    src = (u32)gLineScrollBuf + ((gLineScrollColCount * 5) << 7) * gLineScrollBank;
+    size = gLineScrollColCount * 4;
+    dst = gLineScrollFirstCol * 4 + REG_ADDR_BG0HOFS;
+    DmaSet(0, src, dst, DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, size / 4));
     gLineScrollBank ^= 1;
 }
 
@@ -5711,7 +5668,7 @@ void load_engine_block(void)
     textOff = driverOff + ((u32)umull_high - (u32)iwram_overlay);
     size = textOff + (var_block_routine - rect_fill_routine);
     *block = heap_alloc_raw(0, size, gEngineBlockTag);
-    cpu_set(tile_shift_copy, *block, ((driverOff << 9) >> 11) | 0x04000000);
+    CpuCopy32(tile_shift_copy, *block, driverOff);
     text_printer_init(*block + driverOff, gDriverParams);
     set_text_buffer(*block + textOff);
 }

@@ -281,7 +281,6 @@ void fill_block_word(void **dstSlot, u32 value)
     register u32 nibble asm("r3") = value;
     register u32 word asm("r1");
     u32 shifted;
-    u32 fillWord;
 
     word = (nibble << 4) | nibble;
     shifted = nibble << 8;
@@ -296,8 +295,7 @@ void fill_block_word(void **dstSlot, u32 value)
     word |= shifted;
     shifted = nibble << 28;
     word |= shifted;
-    fillWord = word;
-    cpu_fast_set(&fillWord, *dstSlot, 0x01001400);
+    CpuFastFill(word, *dstSlot, 0x5000);
 }
 
 /* Calls the object's hook (at +0x14) with the object's x and y; the hook's third argument is x again. */

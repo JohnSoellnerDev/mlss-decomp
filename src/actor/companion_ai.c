@@ -2804,9 +2804,9 @@ void obj_load_anim_table(struct FieldObj *obj)
 
     params = ((s16 *)&obj->ai.params);
     src = obj->ai.rec;
-    cpu_set(src, params, 4); /* 4 halfwords */
+    CpuCopy16(src, params, 8); /* 4 halfwords */
     src += 8;
-    cpu_set(src, &obj->ai.params.wander.animSpeed[0], 4);
+    CpuCopy16(src, &obj->ai.params.wander.animSpeed[0], 8);
     src += 8;
     params[8] = src[0];
     params[9] = src[1];
@@ -3254,7 +3254,7 @@ void load_anim_tables(struct FieldObj *obj)
         childTbl = NULL;
     childTbl = ((s16 *)&child->ai.params);
     rec = obj->ai.rec;
-    cpu_set(rec, objTbl, 4);
+    CpuCopy16(rec, objTbl, 8);
     rec += 8;
     objTbl[4] = rec[0];
     objTbl[5] = rec[1];
@@ -3263,11 +3263,11 @@ void load_anim_tables(struct FieldObj *obj)
     rec++;
     objTbl[7] = rec[0];
     rec++;
-    cpu_set(rec, childTbl, 4);
+    CpuCopy16(rec, childTbl, 8);
     rec += 8;
-    cpu_set(rec, &child->ai.params.wander.jumpGravity[0], 4);
+    CpuCopy16(rec, &child->ai.params.wander.jumpGravity[0], 8);
     rec += 8;
-    cpu_set(rec, &child->ai.params.wander.hopHeight[0], 4);
+    CpuCopy16(rec, &child->ai.params.wander.hopHeight[0], 8);
     rec += 8;
     objTbl[20] = rec[0];
     objTbl[21] = rec[1];

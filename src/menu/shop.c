@@ -361,7 +361,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
         obj->task.state = 2;
         break;
     case 2:
-        cpu_set(obj->work, (void *)0x06010400, (obj->gfxSize / 4 & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->work, (void *)0x06010400, obj->gfxSize);
         heap_free(obj->work);
         obj->task.state = 3;
         break;
@@ -392,7 +392,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
         obj->task.state = 7;
         break;
     case 7:
-        cpu_set(obj->work, (void *)(obj->vramEnd + 0x06000000), (obj->mapSize / 4 & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->work, (void *)(obj->vramEnd + 0x06000000), obj->mapSize);
         heap_free(obj->work);
         obj->vramEnd += obj->mapSize;
         if (MOD(obj->vramEnd, 0x800) != 0)
@@ -429,7 +429,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
             obj->packed = (const void *)rom_table_entry(0x32, &len);
         else
             obj->packed = (const void *)rom_table_entry(0x33, &len);
-        cpu_set(obj->packed, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->packed, (void *)0x02000080, len);
         gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0VOFS = gBg1HOfsShadow = 0;
         REG_BUF_BG1VOFS = gBg2HOfsShadow = 0;

@@ -1737,7 +1737,8 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
         vram_load_packed(gSlotPuzzleGfxSolo, gBgPalette15Shadow);
     }
     zero = 0;
-    cpu_set(&zero, (void *)(VRAM + 0x7800), 0x05000200); // fill 0x200 words
+    cpu_set(&zero, (void *)(VRAM + 0x7800),
+            CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x800 / 4); // fill 0x200 words
     /* shadows of the display registers, written by address */
     REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(15);
     REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(14);

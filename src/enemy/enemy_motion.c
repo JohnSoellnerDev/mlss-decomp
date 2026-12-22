@@ -1654,12 +1654,12 @@ void reset_record_fields(struct FieldObj *obj)
     mask = (s32)maskWord >> 16;
     if ((mask & 1) != 0)
     {
-        cpu_set(src, obj->ai.params.wander.wait, 4);
+        CpuCopy16(src, obj->ai.params.wander.wait, 8);
         src += 8;
     }
     if ((mask & 2) != 0)
     {
-        cpu_set(src, fields, 4); /* wanderDist */
+        CpuCopy16(src, fields, 8); /* wanderDist */
         src += 8;
     }
     if ((mask & 4) != 0)
@@ -1677,12 +1677,12 @@ void reset_record_fields(struct FieldObj *obj)
     }
     if ((mask & 8) != 0)
     {
-        cpu_set(src, obj->ai.params.wander.jumpSpeed, 4);
+        CpuCopy16(src, obj->ai.params.wander.jumpSpeed, 8);
         src += 8;
     }
     if ((mask & 0x10) != 0)
     {
-        cpu_set(src, obj->ai.params.wander.jumpGravity, 4);
+        CpuCopy16(src, obj->ai.params.wander.jumpGravity, 8);
         src += 8;
     }
     if ((mask & 0x20) != 0)
@@ -4529,14 +4529,12 @@ void enemy_check_entry_in_box(struct Room *ctx, struct FieldObj *obj, EnemyFn *o
 {
     s16 box[8];
     u8 slot;
-    u16 zero;
     struct FieldObj *partner;
 
     if (find_active_entry(ctx, &slot) != 0)
     {
         partner = *(ctx->entries + slot); /* ctx->party[slot] */
-        zero = 0;
-        cpu_set(&zero, box, 0x01000008); /* fill 8 halfwords with 0 */
+        CpuFill16(0, box, 0x10); /* fill 8 halfwords with 0 */
         box[0] = obj->posX - 0x2000; /* left */
         box[3] = obj->posY - 0x2000; /* top */
         box[1] = obj->posX + 0x2000; /* right */

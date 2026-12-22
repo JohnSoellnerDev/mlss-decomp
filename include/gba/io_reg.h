@@ -316,15 +316,18 @@
 #define TIMER_ENABLE 0x0080
 
 // REG_DMAxCNT_H bits
+#define DMA_DEST_FIXED 0x0040
 #define DMA_DEST_RELOAD 0x0060 // destination: increment, back to the start on each repeat
+#define DMA_SRC_FIXED 0x0100
 #define DMA_REPEAT 0x0200
 #define DMA_32BIT 0x0400
 #define DMA_START_HBLANK 0x2000
 #define DMA_DREQ_ON 0x0800 // game pak DRQ (DMA3 only)
 #define DMA_START_MASK 0x3000 // start timing: now, VBlank, HBlank or special
 #define DMA_ENABLE 0x8000
-// Clearing these (then DMA_ENABLE) stops a repeating DMA, as DmaStop does.
-#define DMA_STOP_MASK (u16) ~(DMA_START_MASK | DMA_DREQ_ON | DMA_REPEAT)
+// REG_DMAxCNT of a DMA that writes the next `count` units at every HBlank
+#define DMA_EACH_HBLANK(flags, count) \
+    (((DMA_ENABLE | DMA_START_HBLANK | DMA_REPEAT | (flags)) << 16) | (count))
 
 // Key bits, as in REG_KEYINPUT (there 0 means pressed).
 #define A_BUTTON 0x0001

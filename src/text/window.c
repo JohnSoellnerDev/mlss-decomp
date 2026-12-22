@@ -633,7 +633,6 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
     vu16 *bg;
     vu16 *ofs;
     u32 aligned;
-    u32 zeroWord;
     task_insert(&menu->task, prio, tag);
     menu->task.vtable = gDescTextbox;
     gBldCntShadow = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
@@ -657,14 +656,14 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
     MEM_FILL(0, &menu->window, 8);
     buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, buf);
-    cpu_fast_set(buf, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) >> 2) & 0x1FFFFF);
+    CpuFastCopy(buf, (void *)0x06000000, (u32)read_varlen_plus1(gSharedBg083a26d4));
     gRamDecompressRoutine(gOptionsMenuSheet, buf);
-    cpu_fast_set(buf, (void *)0x06010000, (read_varlen_plus1(gOptionsMenuSheet) >> 2) & 0x1FFFFF);
+    CpuFastCopy(buf, (void *)0x06010000, (u32)read_varlen_plus1(gOptionsMenuSheet));
     if (mode == 0)
     {
         u16 *row;
         s32 count;
-        cpu_fast_set(gTextboxFrameTilemap, buf, 0x200);
+        CpuFastCopy(gTextboxFrameTilemap, buf, 0x800);
         for (row = ((u16 *)buf) + 0xA0, count = 4; count != 0; count--, row += 0x60)
         {
             u16 *a;
@@ -683,7 +682,7 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
             }
         }
 
-        cpu_fast_set(buf, (void *)0x0600D800, 0x200);
+        CpuFastCopy(buf, (void *)0x0600D800, 0x800);
     }
     if (buf != NULL)
     {
@@ -700,13 +699,13 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
     }
     if (gSys.gbPlayer == 0)
     {
-        cpu_fast_set(gTextboxObjPaletteA, gObjPaletteShadow, 0x10);
-        cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
+        CpuFastCopy(gTextboxObjPaletteA, gObjPaletteShadow, 0x40);
+        CpuFastCopy(gPaletteRomA, gBgPaletteShadow, 0x1E0);
     }
     else
     {
-        cpu_fast_set(gTextboxObjPaletteB, gObjPaletteShadow, 0x10);
-        cpu_fast_set(gPaletteRomB, gBgPaletteShadow, 0x78);
+        CpuFastCopy(gTextboxObjPaletteB, gObjPaletteShadow, 0x40);
+        CpuFastCopy(gPaletteRomB, gBgPaletteShadow, 0x1E0);
     }
     if (mode == 1)
     {
@@ -740,9 +739,8 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
             }
         }
     }
-    cpu_fast_set(map, (void *)0x0600D000, 0x200);
-    zeroWord = 0;
-    cpu_fast_set(&zeroWord, (void *)0x06004000, 0x01000008);
+    CpuFastCopy(map, (void *)0x0600D000, 0x800);
+    CpuFastFill(0, (void *)0x06004000, 0x20);
     load_tiles_and_voice(menu, 0);
     MEM_FILL(0, menu->pageTiles, 0xE100);
     textbox_draw_rows(menu, 1);
@@ -1248,7 +1246,7 @@ void load_tiles_and_voice(struct OptionsMenu *menu, u32 queue)
     }
     else
     {
-        cpu_fast_set(menu->itemTiles, (void *)0x06001000, 0x800);
+        CpuFastCopy(menu->itemTiles, (void *)0x06001000, 0x2000);
     }
 }
 
@@ -1519,7 +1517,6 @@ void textbox_emit_oam(struct Task *task)
 /* Opens the format screen and draws its five pages. */
 struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8 *data)
 {
-    u32 zero;
     u8 *track;
     s32 rowAdd;
     s32 next;
@@ -1566,7 +1563,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8
     screen->windowMap = heap_alloc(0x800, 1, gTagWinMap, 0);
     gfx = heap_alloc(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, gfx);
-    cpu_fast_set(gfx, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) << 9) >> 11);
+    CpuFastCopy(gfx, (void *)0x06000000, read_varlen_plus1(gSharedBg083a26d4));
     if (gfx != NULL)
     {
         heap_free_a(gfx);
@@ -1577,7 +1574,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8
         map[0x167 + i] = 0x106C + i;
     }
 
-    cpu_fast_set(map, (void *)0x0600E800, 0x200);
+    CpuFastCopy(map, (void *)0x0600E800, 0x800);
     if (map != NULL)
     {
         heap_free_a(map);
@@ -1591,11 +1588,11 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8
     screen->cursor->y = 0x5A;
     if (gSys.gbPlayer == 0)
     {
-        cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
+        CpuFastCopy(gPaletteRomA, gBgPaletteShadow, 0x1E0);
     }
     else
     {
-        cpu_fast_set(gPaletteRomB, gBgPaletteShadow, 0x78);
+        CpuFastCopy(gPaletteRomB, gBgPaletteShadow, 0x1E0);
     }
     *(u16 *)gBgPaletteShadow = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
@@ -1605,8 +1602,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8
     screen->textBuf = heap_alloc(0x12C1F, 1, gTagTextBuf, 1);
     screen->pageTiles = (void *)((((u32)screen->textBuf) + 0x1F) & 0xFFFFFFE0);
     screen->pageMaps = heap_alloc(0x2800, 1, gTagBwsw, 1);
-    zero = 0;
-    cpu_fast_set(&zero, (void *)0x06004000, 0x01000008);
+    CpuFastFill(0, (void *)0x06004000, 0x20);
     track = heap_alloc(0x100, 0, gTagTrack, 0);
     for (channel = 0; channel < 5; channel = next)
     {
@@ -1616,7 +1612,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8
         trackSrc = ((u32 *)gLangTrackPtrs[channel])[lang];
         track[0] = 0xFF;
         track[1] = 0x35;
-        cpu_set(((u8 *)trackSrc) + 2, track + 2, 0x7F);
+        CpuCopy16(((u8 *)trackSrc) + 2, track + 2, 0xFE);
         text_printer_setup(screen->printer, screen->pageTiles + (channel * FORMAT_PAGE_TILES), (s16)boxW, 0,
                            0, 0, 1, 2, 5, 3);
         text_set_string(screen->printer, 0, voiceId, track);
@@ -1647,8 +1643,8 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, u8
     }
 
     heap_free_a(track);
-    cpu_fast_set(screen->pageTiles, (void *)0x06004020, 0xF00);
-    cpu_fast_set(screen->pageMaps, (void *)0x06002000, 0x200);
+    CpuFastCopy(screen->pageTiles, (void *)0x06004020, 0x3C00);
+    CpuFastCopy(screen->pageMaps, (void *)0x06002000, 0x800);
     p = &gBg0CntShadow;
     *p = 0x406;
     p++;
@@ -1898,7 +1894,6 @@ void textbox_step(struct FormatScreen *screen)
 /* Opens the notice that saving in Mario Bros. failed. */
 struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const u8 *tag)
 {
-    u32 zero_word;
     void *tiles;
     struct Sys *sys;
     u32 lang_idx;
@@ -1926,16 +1921,16 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
     screen->windowMap = heap_alloc(0x800, 1, gTagWinMap, 0);
     tiles = heap_alloc(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, tiles);
-    cpu_fast_set(tiles, (void *)0x06000000, (read_varlen_plus1(gSharedBg083a26d4) << 9) >> 11);
+    CpuFastCopy(tiles, (void *)0x06000000, read_varlen_plus1(gSharedBg083a26d4));
     if (tiles != NULL)
         heap_free_a(tiles);
     if (gSys.gbPlayer == 0)
     {
-        cpu_fast_set(gPaletteRomA, gBgPaletteShadow, 0x78);
+        CpuFastCopy(gPaletteRomA, gBgPaletteShadow, 0x1E0);
     }
     else
     {
-        cpu_fast_set(gPaletteRomB, gBgPaletteShadow, 0x78);
+        CpuFastCopy(gPaletteRomB, gBgPaletteShadow, 0x1E0);
     }
     *(u16 *)gBgPaletteShadow = 0x7FFF;
     sys = &gSys;
@@ -1946,8 +1941,7 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
     screen->textBuf = heap_alloc(0x1001F, 1, gTagTextBuf, 1);
     screen->tiles = (void *)(((u32)screen->textBuf + 0x1F) & 0xFFFFFFE0);
     screen->map = heap_alloc(0x2000, 1, gTagBwsw, 1);
-    zero_word = 0;
-    cpu_fast_set(&zero_word, (void *)0x06004000, 0x01000008);
+    CpuFastFill(0, (void *)0x06004000, 0x20);
     lang_idx = sys->lang == LANG_NONE ? 0 : sys->lang;
     text_ptr = ((const struct LangText *)(gText + 0x110DD0))->text[lang_idx];
     box_w = gLangBoxSizes[sys->lang * 2];
@@ -1975,8 +1969,8 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
         }
         tilemap += margin + 2;
     }
-    cpu_fast_set(aligned_gfx, (void *)0x06004020, 0x1000);
-    cpu_fast_set(screen->map, (void *)0x06002000, 0x200);
+    CpuFastCopy(aligned_gfx, (void *)0x06004020, 0x4000);
+    CpuFastCopy(screen->map, (void *)0x06002000, 0x800);
     p = &gBg0CntShadow;
     *p = 0x406;
     p++;

@@ -80,7 +80,7 @@ void obj_refresh_dirty(struct FieldObj *obj)
 
     if (!obj->disabled)
     {
-        cpu_set(obj, &obj->prev, 0x0400000A);
+        CpuCopy32(obj, &obj->prev, 0x28);
         dirty = obj->prev.posX != obj->posX;
         if (obj->prev.posY != obj->posY)
         {

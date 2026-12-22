@@ -872,10 +872,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
             obj->redraw = mode;
             set_irq_callback(2, NULL);
             {
-                vu16 *dma = (vu16 *)0x040000B0;
-                dma[5] &= 0xC5FF;
-                dma[5] &= 0x7FFF;
-                dma[5];
+                DmaStop(0);
             }
             obj->slideSpeed = 1;
             obj->slidePhase = 0;
@@ -1109,7 +1106,6 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
     struct Room *room;
     struct BgLayer *volatile *layers;
     struct Sprite *sprite;
-    vu16 *dma;
 
     room = (struct Room *)obj->task.parent;
     if (obj->statusState != 0)
@@ -1143,10 +1139,7 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
             (*layers)[2].on = 1;
             obj->redraw = 2;
             set_irq_callback(2, NULL);
-            dma = (vu16 *)0x040000B0;
-            dma[5] &= 0xC5FF;
-            dma[5] &= 0x7FFF;
-            dma[5];
+            DmaStop(0);
             obj->slideSpeed = 1;
             obj->slidePhase = 0;
             obj->statusState = 0;

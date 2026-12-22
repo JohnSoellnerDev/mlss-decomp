@@ -15,7 +15,6 @@
 #include "struct/sys.h"
 #include "struct/party.h"
 #include "struct/party_sprite_rec.h"
-#include "struct/dma_channel.h"
 #include "struct/obj_list.h"
 #include "struct/task_obj.h"
 #include "struct/anim_obj.h"
@@ -105,7 +104,7 @@ void state_load(void)
     struct SaveFile *save = gSaveImageBuf;
 
     gParty = heap_alloc2(0x1BC, 1, gPartyStateTag, 0);
-    cpu_set(&save->slots[CUR_SAVE_SLOT].party, gParty, 0xDE);
+    CpuCopy16(&save->slots[CUR_SAVE_SLOT].party, gParty, 0x1BC);
     gPartySpriteRecs = gParty->sprites;
 }
 
@@ -178,7 +177,7 @@ u8 save_data_verify(void)
         else
         {
             zero = 0;
-            cpu_set(&zero, &save->slots[i], 0x050001BE);
+            cpu_set(&zero, &save->slots[i], CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x6F8 / 4);
         }
     }
 
@@ -186,7 +185,7 @@ u8 save_data_verify(void)
     if (save->damaged & 1)
     {
         zero = 0;
-        cpu_fast_set(&zero, save, 0x01000800);
+        cpu_fast_set(&zero, save, CPU_SET_SRC_FIXED | 0x2000 / 4);
         save->magic[0] = 'M';
         save->magic[1] = 'A';
         save->magic[2] = 'L';
@@ -223,7 +222,7 @@ u8 save_data_verify(void)
 
                     save->slotsUsed &= ~(1 << i);
                     zero = clear;
-                    cpu_set(&zero, &save->slots[i], 0x050001BE);
+                    cpu_set(&zero, &save->slots[i], CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x6F8 / 4);
                 }
             }
         }
@@ -381,7 +380,6 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
 void save_slot(u32 mode)
 {
     struct SaveFile *save;
-    u32 zero;
     s32 i;
 
     save = gSaveImageBuf;
@@ -399,7 +397,7 @@ void save_slot(u32 mode)
             save_slot_store();
             save->slots[CUR_SAVE_SLOT].playTime = gSys.playTime;
             /* 0xDE halfwords: the whole 0x1BC-byte party block */
-            cpu_set(gParty, &save->slots[CUR_SAVE_SLOT].party, 0xDE);
+            CpuCopy16(gParty, &save->slots[CUR_SAVE_SLOT].party, 0x1BC);
         }
         save->slotsUsed |= 1 << CUR_SAVE_SLOT;
         save->slots[CUR_SAVE_SLOT].index = CUR_SAVE_SLOT;
@@ -413,8 +411,7 @@ void save_slot(u32 mode)
     else
     {
         /* 32-bit fill of 0x1BE words: the whole 0x6F8-byte slot */
-        zero = 0;
-        cpu_set(&zero, &save->slots[CUR_SAVE_SLOT], 0x050001BE);
+        CpuFill32(0, &save->slots[CUR_SAVE_SLOT], 0x6F8);
         save->slotsUsed &= ~(1 << CUR_SAVE_SLOT);
     }
 }
@@ -549,14 +546,10 @@ void init_save_buffer(void)
     s32 headerSum;
     struct SaveFile *save;
     struct ScoreRecord *record;
-    u32 zero;
     s32 i;
-    struct DmaChannel *dma1;
-    struct DmaChannel *dma2;
 
     save = gSaveImageBuf;
-    zero = 0;
-    cpu_fast_set(&zero, save, 0x01000800); /* fill 0x800 words */
+    CpuFastFill(0, save, 0x2000); /* fill 0x800 words */
     save->magic[0] = 'M';
     save->magic[1] = 'A';
     save->magic[2] = 'L';
@@ -583,14 +576,8 @@ void init_save_buffer(void)
     slot_reset(0);
     slot_reset(1);
     /* clear repeat and start timing, then the enable bit */
-    dma1 = (struct DmaChannel *)0x040000BC;
-    *&dma1->cnt.half.control = dma1->cnt.half.control & 0xC5FF;
-    *&dma1->cnt.half.control = dma1->cnt.half.control & 0x7FFF;
-    dma1->cnt.half.control;
-    dma2 = (struct DmaChannel *)0x040000C8;
-    *&dma2->cnt.half.control = dma2->cnt.half.control & 0xC5FF;
-    *&dma2->cnt.half.control = dma2->cnt.half.control & 0x7FFF;
-    dma2->cnt.half.control;
+    DmaStop(1);
+    DmaStop(2);
 }
 
 /* Writes sizeBytes of the save buffer (gSaveImageBuf, 8-byte blocks) to EEPROM from firstBlock, then
@@ -844,7 +831,6 @@ u32 save_game_flush_dma_off(u32 mode, u8 fill)
     vu16 savedDispstat;
     u16 data[4];
     u8 slots[2];
-    u32 zero;
     u32 mask;
     u16 *p;
     u16 pattern;
@@ -913,8 +899,7 @@ u32 save_game_flush_dma_off(u32 mode, u8 fill)
     }
     if (tries != 5)
     {
-        zero = 0;
-        cpu_set(&zero, (void *)gSaveImageBuf, 0x05000800);
+        CpuFill32(0, (void *)gSaveImageBuf, 0x2000);
     }
     if (mask != 0)
     {
@@ -1325,7 +1310,7 @@ void save_screen_task(struct SaveScreen *obj)
     }
     case 2:
         refresh_hud_tiles(obj->bufCC);
-        cpu_set(obj->bufCC, (void *)0x06010400, (obj->sizeD0 / 4 & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->bufCC, (void *)0x06010400, obj->sizeD0);
         heap_free(obj->bufCC);
         obj->task.state = 3;
         break;
@@ -1405,7 +1390,7 @@ void save_screen_task(struct SaveScreen *obj)
             obj->dataC8 = (u8 *)rom_table_entry(0x2B, &obj->sizeD4);
         else
             obj->dataC8 = (u8 *)rom_table_entry(0x2C, &obj->sizeD4);
-        cpu_set(obj->dataC8, (void *)0x02000080, (obj->sizeD4 / 4 & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->dataC8, (void *)0x02000080, obj->sizeD4);
         {
             struct Sys *sys2 = &gSys;
             s32 all = 0xFFFF;
@@ -1559,7 +1544,7 @@ void save_screen_task(struct SaveScreen *obj)
             {
                 struct Sys *sys;
 
-                cpu_set(&obj->rows100[obj->slotFA], &obj->rows100[obj->order154[obj->unkFB - 1]], 0x04000007);
+                CpuCopy32(&obj->rows100[obj->slotFA], &obj->rows100[obj->order154[obj->unkFB - 1]], 0x1C);
                 for (i = 0; i < 2; i++)
                 {
                     if (obj->rows100[obj->order154[obj->unkFB - 1]].sprites[i].spriteId != 0 &&
@@ -1639,8 +1624,8 @@ void save_screen_task(struct SaveScreen *obj)
             {
                 obj->timerEC |= 0xFFFF;
                 gSaveSlotCtl.bits.slot = obj->order154[obj->unkFB - 1];
-                cpu_set(&obj->save48->slots[obj->slotFA].room,
-                        &obj->save48->slots[obj->order154[obj->unkFB - 1]].room, 0x378);
+                CpuCopy16(&obj->save48->slots[obj->slotFA].room,
+                          &obj->save48->slots[obj->order154[obj->unkFB - 1]].room, 0x6F0);
                 save_slot(2);
                 obj->blockE8 = 0;
                 sound_dma_reset();
@@ -1683,7 +1668,6 @@ void save_screen_task(struct SaveScreen *obj)
     case 20:
     {
         u32 zero;
-        vu32 *dma;
         struct Sys *sys;
         s32 dirty;
 
@@ -1723,11 +1707,7 @@ void save_screen_task(struct SaveScreen *obj)
         gSaveSlotCtl.bits.slot = obj->slotFA;
         gSaveSlotCtl.bits.bit1 = 0;
         zero = 0;
-        dma = (vu32 *)0x040000D4;
-        dma[0] = (u32)&zero;
-        dma[1] = (u32)&obj->save48->slots[obj->slotFA].room;
-        dma[2] = 0x850001BC;
-        dma[2];
+        DmaSet(3, &zero, &obj->save48->slots[obj->slotFA].room, 0x850001BC);
         if (obj != NULL)
             close_screen(obj, 3);
         state_load();
@@ -2378,7 +2358,6 @@ void obj_redraw_box(struct SaveScreen *obj)
 void update_entry_flags(struct SaveScreen *obj)
 {
     s32 k;
-    u16 src;
 
     obj->unk157 = 0;
     obj->unkF3 = 0;
@@ -2391,8 +2370,7 @@ void update_entry_flags(struct SaveScreen *obj)
         {
             obj->order154[*count] = k;
             (*count)++;
-            src = 0;
-            cpu_set(&src, &obj->rows100[k], 0x0100000E);
+            CpuFill16(0, &obj->rows100[k], 0x1C);
             obj->rows100[k].minutes = 0;
             if (obj->save48->slots[k].index == 0xFF)
                 obj->rows100[k].area = 0xFFFF;
@@ -2733,7 +2711,7 @@ s32 unpack_to_block(const u8 *src, void *dst, u32 direct)
             u32 copyBytes = size;
             if (size < 0)
                 copyBytes = size + 3;
-            cpu_set(unpacked, dst, ((copyBytes << 9) >> 11) | 0x04000000);
+            CpuCopy32(unpacked, dst, copyBytes);
         }
         heap_free(unpacked);
     }
@@ -2946,7 +2924,7 @@ void save_menu_step(struct SaveMenu *obj)
         obj->task.state = 2;
         break;
     case 2:
-        cpu_set(obj->unk98, (void *)0x06010400, (obj->unk90 / 4 & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->unk98, (void *)0x06010400, obj->unk90);
         heap_free(obj->unk98);
         obj->task.state = 3;
         break;
@@ -2983,7 +2961,7 @@ void save_menu_step(struct SaveMenu *obj)
         obj->task.state = 7;
         break;
     case 7:
-        cpu_set(obj->unk98, (void *)(obj->unkA0 + 0x06000000), (obj->unk9C / 4 & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->unk98, (void *)(obj->unkA0 + 0x06000000), obj->unk9C);
         heap_free(obj->unk98);
         obj->unkA0 += obj->unk9C;
         if (MOD(obj->unkA0, 0x800) != 0)
@@ -3025,7 +3003,7 @@ void save_menu_step(struct SaveMenu *obj)
             obj->unk94 = (const u8 *)rom_table_entry(0x2B, &len);
         else
             obj->unk94 = (const u8 *)rom_table_entry(0x2C, &len);
-        cpu_set(obj->unk94, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->unk94, (void *)0x02000080, len);
         gSys.bgPalDirty = 0xFFFF;
         {
             vu16 *ofs = &gBg0VOfsShadow;

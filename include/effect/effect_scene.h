@@ -29,7 +29,7 @@ void obj_build_tile_table(struct TileRing *obj);
 u32 scan_classify_rows_down(struct TileRing *obj, u32 x, u32 y);
 u32 scan_classify_rows_up(struct TileRing *obj, u32 x, u32 y);
 u32 tile_col_entry(struct TileRing *obj, u32 x);
-u32 dma3_copy_tilemap(struct TileRing *obj);
+void dma3_copy_tilemap(struct TileRing *obj);
 void obj_free_tile_bufs(struct TileRing *obj);
 void obj_free_tiles(struct TileRing *obj, u32 flags);
 struct TileRing *obj_clear_tile_ptrs(struct TileRing *obj);

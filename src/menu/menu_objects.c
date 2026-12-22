@@ -228,7 +228,7 @@ struct PaletteFader *menu_obj_init(struct PaletteFader *obj, u8 kind, const u8 *
     obj->task.vtable = gMenuTableVtable;
     obj->palettes = heap_alloc(0x400, 0, gMenuObjBufTag, 0);
     obj->routines = heap_alloc(0x258, 0, gMenuObjBuf2Tag, 0);
-    cpu_set(menu_obj_routine, obj->routines, 0x04000096); /* 0x96 words */
+    CpuCopy32(menu_obj_routine, obj->routines, 0x258); /* 0x96 words */
     obj->blendRows = obj->routines;
     obj->blend = obj->routines + 0x88;
     obj->blendSlot = obj->routines + 0x13C;
@@ -237,7 +237,7 @@ struct PaletteFader *menu_obj_init(struct PaletteFader *obj, u8 kind, const u8 *
     entryWords = (count << 3) - count; /* sizeof(struct PaletteSlot) / 4 per entry */
     obj->slots = heap_alloc(entryWords << 2, 0, gMenuObjTableTag, 0);
     zero = 0;
-    cpu_set(src, obj->slots, ((entryWords << 1) & 0x001FFFFF) | 0x01000000); /* fill halfwords with 0 */
+    cpu_set(src, obj->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));
     obj->fadeFlags = 0;
     obj->fadeColour = 0;
     obj->fadeFrames = 0;
@@ -329,8 +329,8 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
         e->colours = heap_alloc(0x20, 0, gSpriteBufTagFirst, 0);
     }
     obj->colourIndex = (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].rows.bits.row << 4);
-    cpu_set(gBgPaletteShadow + (obj->colourIndex << 1), obj->palettes + (obj->colourIndex << 1), 0x04000008);
-    cpu_set(gBgPaletteShadow + (obj->colourIndex << 1), obj->slots[slot].colours, 0x04000008);
+    CpuCopy32(gBgPaletteShadow + (obj->colourIndex << 1), obj->palettes + (obj->colourIndex << 1), 0x20);
+    CpuCopy32(gBgPaletteShadow + (obj->colourIndex << 1), obj->slots[slot].colours, 0x20);
     if (obj->slots[slot].kind.bits.mode & 6)
     {
         {
@@ -343,11 +343,11 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
         {
             if (gSys.gbPlayer == 0)
             {
-                cpu_set(anims[idx]->altColours[0], obj->slots[slot].altColours, 0x04000008);
+                CpuCopy32(anims[idx]->altColours[0], obj->slots[slot].altColours, 0x20);
             }
             else
             {
-                cpu_set(anims[idx]->altColours[1], obj->slots[slot].altColours, 0x04000008);
+                CpuCopy32(anims[idx]->altColours[1], obj->slots[slot].altColours, 0x20);
             }
             if (obj->slots[slot].rows.bits.first == obj->slots[slot].altRow.bits.last)
             {
@@ -358,11 +358,11 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
                 }
                 if (gSys.gbPlayer == 0)
                 {
-                    cpu_set(anims[idx]->altColours2[0], obj->slots[slot].altColours2, 0x04000008);
+                    CpuCopy32(anims[idx]->altColours2[0], obj->slots[slot].altColours2, 0x20);
                 }
                 else
                 {
-                    cpu_set(anims[idx]->altColours2[1], obj->slots[slot].altColours2, 0x04000008);
+                    CpuCopy32(anims[idx]->altColours2[1], obj->slots[slot].altColours2, 0x20);
                 }
             }
             else
@@ -374,7 +374,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
         {
             obj->colourIndex =
                 (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].altRow.bits.last << 4);
-            cpu_set(gBgPaletteShadow + (obj->colourIndex << 1), obj->slots[slot].altColours, 0x04000008);
+            CpuCopy32(gBgPaletteShadow + (obj->colourIndex << 1), obj->slots[slot].altColours, 0x20);
             if (obj->slots[slot].rows.bits.first != 0xF &&
                 obj->slots[slot].rows.bits.first != obj->slots[slot].rows.bits.row)
             {
@@ -385,7 +385,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
                 }
                 obj->colourIndex =
                     (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].rows.bits.first << 4);
-                cpu_set(gBgPaletteShadow + (obj->colourIndex << 1), obj->slots[slot].altColours2, 0x04000008);
+                CpuCopy32(gBgPaletteShadow + (obj->colourIndex << 1), obj->slots[slot].altColours2, 0x20);
             }
             else
             {
@@ -418,7 +418,7 @@ u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette
         (obj->slots[slotIndex].kind.bits.isObj << 8) + (obj->slots[slotIndex].rows.bits.row << 4);
     if (restorePalette != 0)
     {
-        cpu_set(obj->slots[slotIndex].colours, gBgPaletteShadow + (obj->colourIndex << 1), 0x04000008);
+        CpuCopy32(obj->slots[slotIndex].colours, gBgPaletteShadow + (obj->colourIndex << 1), 0x20);
         if (obj->slots[slotIndex].kind.bits.isObj)
         {
             gSys.objPalDirty |= 1 << obj->slots[slotIndex].rows.bits.row;
@@ -510,7 +510,7 @@ void display_start_fade(struct PaletteFader *obj, u8 mode, u16 colour, u32 frame
     obj->fadeObjRows = objMask;
     obj->extraSrc = extraSrc;
     obj->extraDst = extraDst;
-    cpu_set(gBgPaletteShadow, obj->palettes, 0x04000100);
+    CpuCopy32(gBgPaletteShadow, obj->palettes, 0x400);
     if ((*flags & PALETTE_FADE_OUT) != 0)
     {
         return;
@@ -671,7 +671,7 @@ void menu_table_update(struct PaletteFader *obj)
             if (e->altRow.bits.last < e->extraTimer)
                 e->extraTimer = e->rows.bits.first;
             e->timer = rem;
-            cpu_set(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
+            CpuCopy32(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x20);
             if (e->kind.bits.isObj)
                 gSys.objPalDirty |= 1 << e->rows.bits.row;
             else
@@ -699,7 +699,7 @@ void menu_table_update(struct PaletteFader *obj)
                 e->direction = -1;
             e->extraTimer += e->direction;
             e->timer = 0;
-            cpu_set(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
+            CpuCopy32(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x20);
             if (e->kind.bits.isObj)
                 gSys.objPalDirty |= 1 << e->rows.bits.row;
             else
@@ -719,17 +719,17 @@ void menu_table_update(struct PaletteFader *obj)
                 switch (DIV(e->timer, e->frames))
                 {
                 case 1:
-                    cpu_set(e->altColours, PAL_ROW(obj, obj->palettes), 0x04000008);
+                    CpuCopy32(e->altColours, PAL_ROW(obj, obj->palettes), 0x20);
                     break;
                 case 2:
                     if (e->altColours2 == NULL)
-                        cpu_set(e->colours, PAL_ROW(obj, obj->palettes), 0x04000008);
+                        CpuCopy32(e->colours, PAL_ROW(obj, obj->palettes), 0x20);
                     else
-                        cpu_set(e->altColours2, PAL_ROW(obj, obj->palettes), 0x04000008);
+                        CpuCopy32(e->altColours2, PAL_ROW(obj, obj->palettes), 0x20);
                     break;
                 case 0:
                 case 3:
-                    cpu_set(e->colours, PAL_ROW(obj, obj->palettes), 0x04000008);
+                    CpuCopy32(e->colours, PAL_ROW(obj, obj->palettes), 0x20);
                     e->timer = 0;
                     break;
                 }
@@ -740,7 +740,7 @@ void menu_table_update(struct PaletteFader *obj)
                     if (e->extra.bits.b != 0)
                         PAL_ROW(obj, obj->palettes)[e->extra.bits.b] = colors[1];
                 }
-                cpu_set(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
+                CpuCopy32(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x20);
                 if (e->kind.bits.isObj)
                     gSys.objPalDirty |= 1 << e->rows.bits.row;
                 else
@@ -892,7 +892,7 @@ void menu_table_update(struct PaletteFader *obj)
                     if (e->extra.bits.b != 0)
                         PAL_ROW(obj, obj->palettes)[e->extra.bits.b] = colors[1];
                 }
-                cpu_set(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
+                CpuCopy32(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x20);
                 if (e->kind.bits.isObj)
                     gSys.objPalDirty |= 1 << e->rows.bits.row;
                 else
@@ -1107,7 +1107,6 @@ void obj_draw_tile_rows(struct PaletteFader *obj, u8 *src, u8 *dst, u16 level, u
     s32 inRun;
     s32 bitIndex;
     s32 row;
-    u16 value;
 
     runStart = 0;
     inRun = FALSE;
@@ -1154,8 +1153,7 @@ void obj_draw_tile_rows(struct PaletteFader *obj, u8 *src, u8 *dst, u16 level, u
     {
         if (fill)
         {
-            value = colour;
-            cpu_set(&value, obj->extraDst, 0x010000A0);
+            CpuFill16(colour, obj->extraDst, 0x140);
         }
         else
         {
@@ -1279,9 +1277,9 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, u8 *a
     ((u8 *)obj->unk1C)[0x12] = spriteAttr;
     ((struct SprHead *)obj->unk1C)->w0 = 0x50;
     ((struct SprHead *)obj->unk1C)->w2 = 0x78;
-    cpu_fast_set(gScreenBgTilesBlock0, (void *)0x06000000, 0x1E0);
-    cpu_fast_set(gScreenBgTilesBlock1, (void *)0x06001000, 0x160);
-    cpu_set(gScreenBgPalette, gBgPaletteShadow, 0x04000008);
+    CpuFastCopy(gScreenBgTilesBlock0, (void *)0x06000000, 0x780);
+    CpuFastCopy(gScreenBgTilesBlock1, (void *)0x06001000, 0x580);
+    CpuCopy32(gScreenBgPalette, gBgPaletteShadow, 0x20);
     gSys.bgPalDirty = 0xFF;
     REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(2);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;

@@ -302,7 +302,7 @@ void load_anim_tables_plain(struct FieldObj *obj)
 
     tbl = obj->ai.params.table;
     rec = obj->ai.rec;
-    cpu_set(rec, tbl, 4);
+    CpuCopy16(rec, tbl, 8);
     rec += 8;
     tbl[WANDER_ANIM_SPEED] = rec[0];
     tbl[WANDER_ANIM_SPEED + 1] = rec[1];
@@ -311,7 +311,7 @@ void load_anim_tables_plain(struct FieldObj *obj)
     rec += 1;
     tbl[WANDER_ANIM_SPEED + 3] = rec[0];
     rec += 1;
-    cpu_set(rec, (u8 *)obj + 0x110, 4);
+    CpuCopy16(rec, (u8 *)obj + 0x110, 8);
     rec += 8;
     tbl[WANDER_WAIT] = rec[0];
     tbl[WANDER_WAIT + 1] = rec[1];
@@ -835,7 +835,7 @@ void obj_init_from_link(struct FieldObj *obj)
     obj->hasShadow = 1;
 
     rec = obj->ai.rec;
-    cpu_set(rec + 0x1C, &obj->ai.params.wander.jumpSpeed[0], 4);
+    CpuCopy16(rec + 0x1C, &obj->ai.params.wander.jumpSpeed[0], 8);
     tbl[WANDER_JUMP_GRAVITY] = rec[0x24];
     tbl[WANDER_JUMP_GRAVITY + 1] = rec[0x25];
     tbl[WANDER_JUMP_GRAVITY + 2] = rec[0x26];
@@ -848,7 +848,7 @@ void obj_init_from_link(struct FieldObj *obj)
     tbl[WANDER_WAIT + 1] = rec[0x2D];
     tbl[WANDER_WAIT + 2] = rec[0x2E];
     tbl[WANDER_WAIT + 3] = rec[0x2F];
-    cpu_set(rec + 0x30, tbl, 4);
+    CpuCopy16(rec + 0x30, tbl, 8);
 }
 
 // Starts one stage (mode 0, 1 or 2) of the object's run animation: picks one of the four

@@ -123,10 +123,7 @@ void update_obj_gfx_state(struct Room *obj)
         load_dirty_blocks(obj, 0xFFFF, 0xFFFF);
         set_0d80_slot(NULL, 0);
         {
-            vu16 *dma = (vu16 *)REG_ADDR_DMA0SAD;
-            dma[5] = dma[5] & 0xC5FF;
-            dma[5] = dma[5] & 0x7FFF;
-            dma[5];
+            DmaStop(0);
         }
         obj->gfxState++;
         break;
@@ -159,7 +156,7 @@ void update_obj_gfx_state(struct Room *obj)
         gBgRequestPtr->bg0Vofs = 0;
         gBgRequestPtr->bg0Hofs = 0;
         gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
-        cpu_set(gGradientPaletteTable, gBgPalette15Shadow, 0x04000008);
+        CpuCopy32(gGradientPaletteTable, gBgPalette15Shadow, 0x20);
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;
         if ((obj->together || obj->switching))
@@ -185,7 +182,7 @@ void update_obj_gfx_state(struct Room *obj)
         else
         {
             fill_block_word((void **)gPointModelGfx, 0);
-            cpu_set(gPointModelVertices, gPointModelVerts, 0x3C);
+            CpuCopy16(gPointModelVertices, gPointModelVerts, 0x78);
             v = gPointModelVerts[0];
             for (vtx = 0; vtx < 20; vtx++)
             {

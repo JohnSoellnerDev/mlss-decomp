@@ -122,7 +122,7 @@ void flush_dirty_blocks(struct Room *obj)
         do
         {
             if (obj->dirtyMask & 1)
-                cpu_fast_set(block, shadow, 8);
+                CpuFastCopy(block, shadow, 0x20);
             block += 0x20;
             shadow += 0x20;
             obj->dirtyMask >>= 1;
@@ -148,7 +148,7 @@ void load_dirty_blocks(struct Room *obj, u32 maskHi, u16 maskLo)
     {
         if (mask & 1)
         {
-            cpu_fast_set(shadow, blocks, 8);
+            CpuFastCopy(shadow, blocks, 0x20);
             obj->dirtyMask |= bit;
         }
         shadow += 0x20;

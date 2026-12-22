@@ -629,7 +629,7 @@ void window_obj_step(struct PauseMenu *obj)
         obj->task.state = 2;
         break;
     case 2:
-        cpu_set(obj->work, (void *)0x06010400, ((obj->gfxSize / 4) & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->work, (void *)0x06010400, obj->gfxSize);
         heap_free(obj->work);
         obj->task.state = 3;
         break;
@@ -674,7 +674,7 @@ void window_obj_step(struct PauseMenu *obj)
         obj->task.state = 8;
         break;
     case 8:
-        cpu_set(obj->work, (void *)(obj->vramEnd + 0x06000000), ((obj->mapSize / 4) & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->work, (void *)(obj->vramEnd + 0x06000000), obj->mapSize);
         heap_free(obj->work);
         obj->vramEnd += obj->mapSize;
         if (UMOD(obj->vramEnd, 0x800) != 0)
@@ -724,7 +724,7 @@ void window_obj_step(struct PauseMenu *obj)
             obj->packed = (void *)rom_table_entry(0x13, &size);
         else
             obj->packed = (void *)rom_table_entry(0x14, &size);
-        cpu_set(obj->packed, (void *)0x02000080, ((size / 4) & 0x1FFFFF) | 0x04000000);
+        CpuCopy32(obj->packed, (void *)0x02000080, size);
         gSys.bgPalDirty = 0xFFFF;
         gBg0VOfsShadow = 0xE0;
         (&REG_BUF_BG1HOFS)[0] = obj->layers[2].x = 0;
@@ -758,7 +758,7 @@ void window_obj_step(struct PauseMenu *obj)
         {
             if (obj->mapPicture->phase != 0)
                 break;
-            cpu_set(obj->mapPicture->paletteBuf, gBgPalette7Shadow, 0x04000028);
+            CpuCopy32(obj->mapPicture->paletteBuf, gBgPalette7Shadow, 0xA0);
             gSys.bgPalDirty = 0xFFFF;
         }
         gUnpackTailRoutine = decompress_routine_tail;
@@ -828,13 +828,8 @@ void window_obj_step(struct PauseMenu *obj)
         {
             if (obj->page == PAUSE_PAGE_GEAR)
             {
-                vu16 *dmaRegs;
-
                 set_irq_callback(2, NULL);
-                dmaRegs = (vu16 *)0x040000B0;
-                dmaRegs[5] &= ~(0x3000 | 0x0800 | 0x0200);
-                dmaRegs[5] &= ~0x8000;
-                dmaRegs[5];
+                DmaStop(0);
             }
             *(u16 *)gBgPaletteShadow = 0;
             gSys.bgPalDirty = 1;

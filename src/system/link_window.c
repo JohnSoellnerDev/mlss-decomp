@@ -146,15 +146,12 @@ void link_window_open(u32 mode)
  * allocated, and clears that bit so a second call does nothing. */
 void serial_free_buffers(void)
 {
-    u32 zero;
-
     if (gSaveSlotCtl.bits.serial)
     {
         free_var_block();
         free_flag_block();
         anim_global_free();
-        zero = 0;
-        cpu_set(&zero, &gSaveSlotCtl, 0x05000001);
+        CpuFill32(0, &gSaveSlotCtl, 4);
         gSaveSlotCtl.bits.serial = 0;
     }
 }
@@ -257,7 +254,7 @@ struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *dat
             bit >>= 1;
         }
     }
-    cpu_fast_set(tile, (void *)(index + 0x06010000), 8);
+    CpuFastCopy(tile, (void *)(index + 0x06010000), 0x20);
     if (tile != NULL)
     {
         heap_free_a(tile);

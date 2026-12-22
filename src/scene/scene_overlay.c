@@ -117,10 +117,10 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     slots = 0;
     src = (void *)rom_table_entry(0x25, NULL);
     gRamDecompressRoutine(src, gfx);
-    cpu_fast_set(gfx, (void *)0x06004000, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
+    CpuFastCopy(gfx, (void *)0x06004000, read_varlen_plus1(src));
     src = (void *)rom_table_entry(0x2D, NULL);
     gRamDecompressRoutine(src, gfx);
-    cpu_fast_set(gfx, (void *)0x0600C800, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
+    CpuFastCopy(gfx, (void *)0x0600C800, read_varlen_plus1(src));
     src = (void *)rom_table_entry(gSys.gbPlayer == 0 ? 0x2B : 0x2C, &size);
     {
         u32 n = (size / 4) & 0x1FFFFF;
@@ -129,11 +129,11 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     }
     gSys.bgPalDirty = 0xFFFF;
     gRamDecompressRoutine(gGameOverTextEnEs, gfx);
-    cpu_fast_set(gfx, (void *)0x06010000, (read_varlen_plus1(gGameOverTextEnEs) / 4) & 0x1FFFFF);
+    CpuFastCopy(gfx, (void *)0x06010000, read_varlen_plus1(gGameOverTextEnEs));
     src = (void *)rom_table_entry(6, NULL);
     gRamDecompressRoutine(src, gfx);
     refresh_hud_tiles(gfx);
-    cpu_fast_set(gfx, (void *)0x06010400, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
+    CpuFastCopy(gfx, (void *)0x06010400, read_varlen_plus1(src));
     gUnpackTailRoutine = NULL;
     if (gfx != NULL)
         heap_free_a(gfx);
@@ -256,7 +256,7 @@ next:
     voiceId += 0x1A;
     goto next;
 done:
-    cpu_fast_set(obj->tiles24, (void *)0x06000000, 0x800);
+    CpuFastCopy(obj->tiles24, (void *)0x06000000, 0x2000);
     MEM_FILL(0, obj->tiles24, 0x1800);
     text_printer_setup(obj->heap2C, obj->tiles24, 0x20, 0x20, 0, 0, 1, 2, 0xB, 3);
     if (obj->flags34.bits.hasSave)
@@ -301,7 +301,7 @@ done:
             }
         } while ((u16)text_print_char(tr) != 0);
     }
-    cpu_fast_set(obj->tiles24, (void *)0x06002000, 0x600);
+    CpuFastCopy(obj->tiles24, (void *)0x06002000, 0x1800);
     map = obj->heap20;
     tile = 0xE000;
     MEM_FILL(0, map, 0x400);
@@ -316,16 +316,16 @@ done:
         map += 16;
         row = nextRow;
     } while (row < 16);
-    cpu_fast_set(obj->heap20, (void *)0x0600C000, 0x100);
+    CpuFastCopy(obj->heap20, (void *)0x0600C000, 0x400);
     map = obj->heap20;
     tile = 0xE100;
     MEM_FILL(0, map, 0x180);
     for (row = 0; row < 6; row++)
         for (x = 0; x < 32; x++)
             *map++ = tile++;
-    cpu_fast_set(obj->heap20 + obj->sel36 * 0x80, (void *)0x0600C400, 0x20);
+    CpuFastCopy(obj->heap20 + obj->sel36 * 0x80, (void *)0x0600C400, 0x80);
     gUnpackTailRoutine = decompress_routine_tail;
-    cpu_fast_set(gSys.gbPlayer == 0 ? gOverlayPalB : gOverlayPalA, gObjPalette12Shadow, 8);
+    CpuFastCopy(gSys.gbPlayer == 0 ? gOverlayPalB : gOverlayPalA, gObjPalette12Shadow, 0x20);
     gSys.objPalDirty = 0xFFFF;
     *(u16 *)gBgPaletteShadow = 0;
     gSys.bgPalDirty |= 1;
@@ -653,7 +653,6 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     u8 *block;
     struct ScoreRecord *record;
     vu16 *reg;
-    u32 fill;
 
     task_insert(&obj->task, prio, tag);
     obj->task.vtable = gSceneStepClass;
@@ -695,14 +694,12 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     obj->unk30 = 0xFFFFDD00;
     block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
     gRamDecompressRoutine(gNintendoLogo, block);
-    cpu_fast_set(block, (void *)0x06008000, (read_varlen_plus1(gNintendoLogo) >> 2) & 0x1FFFFF);
-    cpu_fast_set(gSceneBgMapA, (void *)0x0600E000, 0x140);
-    fill = 0;
-    cpu_fast_set(&fill, (void *)0x0600E500, 0x010000C0);
+    CpuFastCopy(block, (void *)0x06008000, (u32)read_varlen_plus1(gNintendoLogo));
+    CpuFastCopy(gSceneBgMapA, (void *)0x0600E000, 0x500);
+    CpuFastFill(0, (void *)0x0600E500, 0x300);
     gRamDecompressRoutine(gDeveloperLogoCorporationMap, block);
-    cpu_fast_set(block, (void *)0x0600C000,
-                 (read_varlen_plus1(gDeveloperLogoCorporationMap) >> 2) & 0x1FFFFF);
-    cpu_fast_set(gSceneBgMapB, (void *)0x0600E800, 0x140);
+    CpuFastCopy(block, (void *)0x0600C000, (u32)read_varlen_plus1(gDeveloperLogoCorporationMap));
+    CpuFastCopy(gSceneBgMapB, (void *)0x0600E800, 0x500);
     heap_free_b(block);
     gUnpackTailRoutine = decompress_routine_tail;
     record = ptr_03000ffc_plus_1ff8();
@@ -719,7 +716,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     reg += 5;
     *reg = 99;
     obj->unk20 = 0x6300;
-    cpu_fast_set(gScenePalette, (void *)(reg + 0x37), 8);
+    CpuFastCopy(gScenePalette, (void *)(reg + 0x37), 0x20);
     *(u16 *)0x02000080 = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
     sprite_update_cd0(obj->sprite40);
@@ -796,7 +793,7 @@ void scene_step(struct LogoScene *obj)
         {
             obj_release_slots(obj->sprite40);
             obj_release_slots(obj->sprite44);
-            cpu_fast_set(gTextboxScenePalette, gBgPaletteShadow, 8);
+            CpuFastCopy(gTextboxScenePalette, gBgPaletteShadow, 0x20);
             gSys.bgPalDirty = 0xFFFF;
             gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
             sprite_update_cd0(obj->sprite48);
@@ -1019,12 +1016,12 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     gUnpackTailRoutine = NULL;
     block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
     gRamDecompressRoutine(gTitleSkyCopyright, block);
-    cpu_fast_set(block, (void *)0x06000000, (read_varlen_plus1(gTitleSkyCopyright) >> 2) & 0x1FFFFF);
+    CpuFastCopy(block, (void *)0x06000000, (u32)read_varlen_plus1(gTitleSkyCopyright));
     gRamDecompressRoutine(gSharedBg083a61ec, block);
-    cpu_fast_set(block, (void *)0x06004000, (read_varlen_plus1(gSharedBg083a61ec) >> 2) & 0x1FFFFF);
-    cpu_fast_set(gMapStartBg0Map, (void *)0x0600C000, 0x140);
-    cpu_fast_set(gMapStartBg1Map, (void *)0x0600D000, 0x400);
-    cpu_fast_set(gMapStartBg2Map, (void *)0x0600C800, 0x138);
+    CpuFastCopy(block, (void *)0x06004000, (u32)read_varlen_plus1(gSharedBg083a61ec));
+    CpuFastCopy(gMapStartBg0Map, (void *)0x0600C000, 0x500);
+    CpuFastCopy(gMapStartBg1Map, (void *)0x0600D000, 0x1000);
+    CpuFastCopy(gMapStartBg2Map, (void *)0x0600C800, 0x4E0);
     heap_free_b(block);
     init_obj_09a8(0, 0, 0, 0);
     first = (u16 *)gMapStartFirstObjectByLang;
@@ -1077,7 +1074,7 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     {
         palette = gMapPaletteA;
     }
-    cpu_fast_set(palette, gBgPaletteShadow, 0x70);
+    CpuFastCopy(palette, gBgPaletteShadow, 0x1C0);
     *(u16 *)gBgPaletteShadow = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
     gSys.objPalDirty = -1;
@@ -1220,13 +1217,6 @@ void map_obj_draw_obj_setup_sprites(struct MapScene *obj, u32 count)
     obj->tweens[0].scaleX = 0x100;
     obj->tweens[0].scaleY = 0x100;
     sio_multi_setup();
-}
-
-static inline void dma_cnt_stop(u8 *base)
-{
-    *(vu16 *)(base + 0xA) &= 0xC5FF;
-    *(vu16 *)(base + 0xA) &= 0x7FFF;
-    *(vu16 *)(base + 0xA);
 }
 
 /* HBlank interrupt: moves the map's four scroll layers one step, sets each scanline's BG1 horizontal
@@ -1780,7 +1770,7 @@ void map_scene_update(struct MapScene *obj)
         if (obj != NULL)
         {
             obj->task.vtable = gMapSceneClass;
-            dma_cnt_stop((u8 *)0x040000B0);
+            DmaStop(0);
             set_irq_callback(2, NULL);
             if (obj->digits != NULL)
                 task_remove(obj->digits, 3);
@@ -1920,17 +1910,13 @@ u8 *set_obj_digits(u8 *obj, u8 kind, u8 *unusedTag, u32 value, u8 small)
  * from its task list. */
 void map_scene_free(struct MapObj *obj, u32 kind)
 {
-    vu16 *dma0;
     struct Sys *sys;
     u32 bits;
     u16 zero;
     u16 oldFlags;
 
     obj->posH = (s32)gMapSceneClass;
-    dma0 = (vu16 *)REG_ADDR_DMA0SAD;
-    dma0[5] = dma0[5] & 0xC5FF;
-    dma0[5] = dma0[5] & 0x7FFF;
-    dma0[5];
+    DmaStop(0);
     set_irq_callback(2, NULL);
     if (obj->unkB8 != NULL)
     {

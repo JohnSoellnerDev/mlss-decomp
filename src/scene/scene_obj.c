@@ -353,8 +353,6 @@ void scene_obj_state_dispatch(struct Room *obj)
     {
     case 0:
     {
-        struct Sys *sys;
-
         *(u16 *)gBgPaletteShadow = obj->fadeColour;
         *(u16 *)0x05000000 = *(volatile u16 *)((u8 *)obj + 0x128);
         REG_BUF_DISPCNT = 0;
@@ -483,8 +481,6 @@ void scene_obj_state_dispatch(struct Room *obj)
     }
     case 1:
     {
-        struct Sys *sys;
-
         REG_BUF_DISPCNT = 0;
         gSys.palMask = 0;
         text_window_open();
@@ -493,7 +489,6 @@ void scene_obj_state_dispatch(struct Room *obj)
     }
     case 2:
     {
-        struct Sys *sys;
         void **slot;
 
         REG_BUF_DISPCNT = 0;
@@ -595,7 +590,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             void *buf = heap_alloc(read_varlen_plus1(gOtherBg083a07c0), 1, gHeapTagSceneGfx, 0);
 
             gRamDecompressRoutine(gOtherBg083a07c0, buf);
-            cpu_fast_set(buf, (void *)0x0600C000, (read_varlen_plus1(gOtherBg083a07c0) << 9) >> 11);
+            CpuFastCopy(buf, (void *)0x0600C000, read_varlen_plus1(gOtherBg083a07c0));
             if (buf != NULL)
                 heap_free_a(buf);
             dma_copy_or_queue(gSceneObjState13Tilemap, (void *)0x0600F000, 0x500, 0x20, 0);

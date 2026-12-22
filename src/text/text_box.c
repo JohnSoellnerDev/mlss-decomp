@@ -149,7 +149,7 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
         src = gRomPaletteStatus;
         if (gSys.gbPlayer)
             src += 0x20;
-        cpu_fast_set(src, (u16 *)0x02000080 + palette * 16, 8);
+        CpuFastCopy(src, (u16 *)0x02000080 + palette * 16, 0x20);
         gSys.bgPalDirty |= 1 << palette;
     }
 }
@@ -177,7 +177,6 @@ u8 **langTable;
     u32 size;
     s16 sx;
     s16 sy;
-    vu32 *dma;
 
     if (width == 0)
         width = lang_table_pair(holder, langTable) >> 16;
@@ -256,11 +255,8 @@ u8 **langTable;
     }
     else
     {
-        dma = (vu32 *)REG_ADDR_DMA3SAD;
-        dma[0] = tileBuf;
-        dma[1] = tileBuf - obj->bufferOffset;
-        dma[2] = (u32)((width + 1) * 4 * (height + 1) * 8) >> 2 | 0x84000000;
-        dma[2];
+        DmaSet(3, tileBuf, tileBuf - obj->bufferOffset,
+               (u32)((width + 1) * 4 * (height + 1) * 8) >> 2 | ((DMA_ENABLE | DMA_32BIT) << 16));
     }
 }
 
@@ -281,7 +277,6 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     u8 line;
     s16 sx;
     s16 sy;
-    vu32 *dma;
 
     if (width == 0)
         width = text_run_layout(holder, text, 0) >> 16;
@@ -365,11 +360,8 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     }
     else
     {
-        dma = (vu32 *)REG_ADDR_DMA3SAD;
-        dma[0] = tiles;
-        dma[1] = tiles - obj->bufferOffset;
-        dma[2] = (u32)((width + 1) * 4 * (height + 1) * 8) >> 2 | 0x84000000;
-        dma[2];
+        DmaSet(3, tiles, tiles - obj->bufferOffset,
+               (u32)((width + 1) * 4 * (height + 1) * 8) >> 2 | ((DMA_ENABLE | DMA_32BIT) << 16));
     }
 }
 

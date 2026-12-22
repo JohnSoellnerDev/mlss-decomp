@@ -61,7 +61,6 @@ struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charB
                                     u16 palette, s32 pool, ByteArg hasSpans)
 {
     u32 spans = hasSpans.value;
-    u32 zero;
     s32 i;
     s32 j;
     u16 *map;
@@ -82,8 +81,7 @@ struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charB
     else
         obj->tilesBlock = heap_alloc_raw(1, 0x201F, gHeapTagTilemapBuf);
     obj->tiles = (u32 *)(((u32)obj->tilesBlock + 0x1F) & ~0x1F);
-    zero = 0;
-    cpu_fast_set(&zero, obj->tiles, 0x01000800);
+    CpuFastFill(0, obj->tiles, 0x2000);
     obj->hasSpans = spans;
     if (spans != 0)
     {
@@ -105,8 +103,8 @@ struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charB
             map[i * 32 + j] = (i * 16 + j) | (palette << 12);
     }
     palette_fade16(obj, 0x1F, 0x1F, 0x1F);
-    cpu_fast_set(gJumpRopeFillTile, obj->charBase + 0x2000, 8);
-    cpu_fast_set(obj->tiles, obj->charBase, 0x800);
+    CpuFastCopy(gJumpRopeFillTile, obj->charBase + 0x2000, 0x20);
+    CpuFastCopy(obj->tiles, obj->charBase, 0x2000);
     obj->scrollX = -0x38;
     obj->scrollY = -0x10;
     switch (layer)
@@ -135,7 +133,7 @@ struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charB
     size = (u32)frame_9slice_tiles - (u32)fill_rect_4bpp_clip;
     obj->codeBlock = heap_alloc_raw(0, size + 3, gHeapTagTilemapTable);
     code = (u8 *)(((u32)obj->codeBlock + 3) & ~3);
-    cpu_set(fill_rect_4bpp_clip, code, 0x04000000 | ((size / 4) & 0x1FFFFF));
+    CpuCopy32(fill_rect_4bpp_clip, code, size);
     obj->code = code;
     return obj;
 }
@@ -195,15 +193,15 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     src = gRomPaletteStatus;
     if (gSys.gbPlayer)
         src += 0x20;
-    cpu_fast_set(src, pal, 8);
+    CpuFastCopy(src, pal, 0x20);
     win->tilesBlock = heap_alloc_raw(1, 0x301F, gHeapTagWindowTiles);
     if (win->tilesBlock == NULL)
         return win;
     win->frame.tiles = (u8 *)(((u32)win->tilesBlock + 0x1F) & ~0x1F);
     zero = 0;
-    cpu_fast_set(&zero, win->frame.tiles, 0x01000C00);
+    cpu_fast_set(&zero, win->frame.tiles, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_set(&zero, &win->printer, 0x05000005);
+    cpu_set(&zero, &win->printer, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x14 / 4);
     map = win->mapBase;
     attr = palette << 12;
     for (i = 0; i < 0x400; i++)
@@ -213,8 +211,8 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
         for (j = 0; j < 32; j++)
             map[i * 32 + j] = (i * 32 + j) | (palette << 12);
     }
-    cpu_fast_set(tiles, charBase, 0xC00);
-    cpu_fast_set(gJumpRopeFillTile, win->charBase + 0x3000, 8);
+    CpuFastCopy(tiles, charBase, 0x3000);
+    CpuFastCopy(gJumpRopeFillTile, win->charBase + 0x3000, 0x20);
     switch (layer)
     {
     case 0:
@@ -241,7 +239,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     size = (u32)umull_high - (u32)iwram_overlay;
     win->printerBlock = heap_alloc_raw(0, size, gHeapTagWindowBig);
     zero = 0;
-    cpu_fast_set(&zero, win->printerBlock, 0x01000000 | ((size / 4) & 0x1FFFFF));
+    cpu_fast_set(&zero, win->printerBlock, CPU_SET_SRC_FIXED | (size / 4 & 0x1FFFFF));
     text_printer_init(win->printerBlock, gDriverParams);
     text_set_control_handler(text_stream_step);
     codeSize = (u32)gSceneBgGfxPack - (u32)frame_9slice_tiles;
@@ -249,7 +247,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     if (win->codeBlock == NULL)
         return win;
     code = (u8 *)(((u32)win->codeBlock + 3) & ~3);
-    cpu_set(frame_9slice_tiles, code, 0x04000000 | ((codeSize / 4) & 0x1FFFFF));
+    CpuCopy32(frame_9slice_tiles, code, codeSize);
     win->code = code;
     lookup_or_alloc_13b4(2, 0x8003, -1, 1);
     lookup_or_alloc_14b8(2, 0x8003, -1, 1);
@@ -272,14 +270,13 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
  */
 void window_build_tiles(struct DialogWindow *win, u32 (*gfx)[8])
 {
-    u32 zero = 0;
     u32(*dst)[8];
     s32 i;
     s32 j;
 
-    cpu_set(&zero, win->frame.frameTiles, 0x05000048);
-    cpu_fast_set(gfx[1], win->frame.frameTiles, 8);
-    cpu_fast_set(gfx[2], win->frame.frameTiles[4], 8);
+    CpuFill32(0, win->frame.frameTiles, 0x120);
+    CpuFastCopy(gfx[1], win->frame.frameTiles, 0x20);
+    CpuFastCopy(gfx[2], win->frame.frameTiles[4], 0x20);
     dst = win->frame.frameTiles;
     for (i = 0; i < 8; i++)
     {
@@ -296,7 +293,7 @@ void window_build_tiles(struct DialogWindow *win, u32 (*gfx)[8])
     }
     for (i = 0; i < 8; i++)
         dst[7][i] = dst[6][7 - i];
-    cpu_fast_set(gfx[0], dst[8], 8);
+    CpuFastCopy(gfx[0], dst[8], 0x20);
 }
 
 /* Windows stay 4 px inside the 240x160 screen. */
@@ -903,10 +900,7 @@ s32 obj_flush_anim(struct DialogWindow *win)
 /* Clears the window's tile buffer and hides the cursor and the tail. */
 void obj_release_tiles(struct DialogWindow *win)
 {
-    u32 zero;
-
-    zero = 0;
-    cpu_fast_set(&zero, win->frame.tiles, 0x01000C00);
+    CpuFastFill(0, win->frame.tiles, 0x3000);
     obj_release_slots(win->cursor);
     obj_release_slots(win->tail);
 }
@@ -1097,7 +1091,7 @@ void palette_fade16(struct TileCanvas *canvas, u32 red, u32 green, u32 blue)
         out += 2;
         step += 2;
     } while ((s32)step <= 15);
-    cpu_fast_set(colors, canvas->palette, 8);
+    CpuFastCopy(colors, canvas->palette, 0x20);
 }
 
 /* Draws a line one pixel wide on the canvas; `line` is its two end points. */
@@ -1157,10 +1151,7 @@ void rom_offset_call_h(struct TileCanvas *canvas, u32 rect, u16 color)
 /* Clears the canvas' tile buffer. */
 void obj_clear_buffer(struct TileCanvas *canvas)
 {
-    u32 zero;
-
-    zero = 0;
-    cpu_fast_set(&zero, canvas->tiles, 0x01000800);
+    CpuFastFill(0, canvas->tiles, 0x2000);
 }
 
 /* Copies the canvas' tiles to VRAM and sets the scroll position of its layer. */
@@ -1341,7 +1332,7 @@ static inline struct Rope *rope_path_init(struct Rope *obj, u32 gravity, u32 dam
     p = heap_alloc_raw(0, size + 3, gHeapTagRaw);
     obj->codeBlock = p;
     code = ((u32)p + 3) & ~3;
-    cpu_set(path_step_main, (void *)code, ((size / 4) & 0x1FFFFF) | 0x4000000);
+    CpuCopy32(path_step_main, (void *)code, size);
     obj->code = (void *)code;
     for (i = 0; i < ROPE_POINTS; i++)
     {
@@ -2968,7 +2959,7 @@ struct Rope *path_init(struct Rope *obj, u32 gravity, u32 damping, u32 segmentLe
     block = heap_alloc_raw(0, size + 3, gHeapTagRaw);
     obj->codeBlock = block;
     code_start = ((u32)block + 3) & ~3;
-    cpu_set(path_step_main, (void *)code_start, ((size / 4) & 0x1FFFFF) | 0x4000000);
+    CpuCopy32(path_step_main, (void *)code_start, size);
     obj->code = (void *)code_start;
     for (i = 0; i < ROPE_POINTS; i++)
     {
@@ -5507,17 +5498,10 @@ struct PairPart *init_vt_08cdebc8(struct PairPart *obj, u32 kind, s32 distance, 
  * BG3HOFS/BG3VOFS, then starts DMA channel 0 to feed the remaining rows to BG3HOFS on each scanline. */
 void start_hblank_scroll_dma(void)
 {
-    u16 *rows;
-    vu32 *dma;
-
-    *(vu16 *)REG_ADDR_BG3HOFS = ((u16 *)gHBlankScrollRows)[0];
-    *(vu16 *)REG_ADDR_BG3VOFS = ((u16 *)gHBlankScrollRows)[1];
-    rows = gHBlankScrollRows;
-    dma = (vu32 *)(REG_ADDR_BG3VOFS + 0x92);
-    REG_DMA0CNT_H = 0;
-    dma[0] = (u32)(rows + 2);
-    dma[1] = REG_ADDR_BG3HOFS;
-    dma[2] = 0xA6600001;
+    REG_BG3HOFS = ((u16 *)gHBlankScrollRows)[0];
+    REG_BG3VOFS = ((u16 *)gHBlankScrollRows)[1];
+    DMA_START(0, (u16 *)gHBlankScrollRows + 2, REG_ADDR_BG3HOFS,
+              DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));
 }
 
 /* Points the task's class (offset 0x18) at gClassEb80, then removes it from the task list. flags as for

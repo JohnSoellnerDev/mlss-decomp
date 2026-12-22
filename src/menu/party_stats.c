@@ -708,13 +708,7 @@ u16 *draw_bro_levels(struct PauseMenu *screen, u16 *oam)
  * (0x04000040) on every line (repeat, destination fixed). */
 void window_irq_callback(void)
 {
-    vu32 *dma = (vu32 *)REG_ADDR_DMA0SAD;
-    vu16 *cntH = (vu16 *)REG_ADDR_DMA0CNT_H;
-
-    *cntH = 0;
-    dma[0] = (u32)gWinLineTablePtr;
-    dma[1] = 0x04000040;
-    dma[2] = 0xA2400001;
+    DMA_START(0, gWinLineTablePtr, REG_ADDR_WIN0H, DMA_EACH_HBLANK(DMA_DEST_FIXED, 1));
 }
 
 /* Adds a window child to the task list at priority kind, gives it the window child class and returns it. */

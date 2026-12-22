@@ -392,15 +392,8 @@ void irq_hblank_fx_bg(void)
 
         if (fx->waterLine != 0 && scanline >= gHblankTablePtr->waterLine)
         {
-            vu32 *dma = &REG_DMA0SAD;
-            vu16 *hofs;
-
-            dma[0] = (u32)fx->waterPalette;
-            dma[1] = BG_PLTT;
-            dma[2] = 0x84000020; /* enable, 32-bit, 0x20 words: 64 colours */
-            dma[2];
-            hofs = &REG_BG1HOFS;
-            *hofs = (fx->scroll.x >> 8) + fx->waveOffsets[scanline];
+            DmaCopy32(0, fx->waterPalette, BG_PLTT, 0x80);
+            REG_BG1HOFS = (fx->scroll.x >> 8) + fx->waveOffsets[scanline];
         }
         if (((gHblankFxState->cam->flags.byte ^ CAM_FLAG_ON) & CAM_FLAG_ON) != 0)
         {
@@ -428,15 +421,8 @@ void irq_hblank_fx_blend(void)
 
         if (fx->waterLine != 0 && scanline >= gHblankTablePtr->waterLine)
         {
-            vu32 *dma = &REG_DMA0SAD;
-            vu16 *hofs;
-
-            dma[0] = (u32)fx->waterPalette;
-            dma[1] = BG_PLTT;
-            dma[2] = 0x84000020; /* enable, 32-bit, 0x20 words: 64 colours */
-            dma[2];
-            hofs = &REG_BG1HOFS;
-            *hofs = (fx->scroll.x >> 8) + fx->waveOffsets[scanline];
+            DmaCopy32(0, fx->waterPalette, BG_PLTT, 0x80);
+            REG_BG1HOFS = (fx->scroll.x >> 8) + fx->waveOffsets[scanline];
         }
         if (scanline <= (s16)gHblankTablePtr->barLines)
         {
@@ -609,13 +595,13 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, u8 *d
     src = gSceneBgGfxPack + 0x81F4;
     buf = heap_alloc(read_varlen_plus1(src), 1, gHeapTagWork, 0);
     gRamDecompressRoutine(src, buf);
-    cpu_fast_set(buf, (void *)0x06000000, 0x2000);
+    CpuFastCopy(buf, (void *)0x06000000, 0x8000);
     if (buf != NULL)
     {
         heap_free_a(buf);
     }
     /* the palette shadow at 0x02000080 */
-    cpu_fast_set(gScenePaletteA, (void *)0x02000080, 0x80);
+    CpuFastCopy(gScenePaletteA, (void *)0x02000080, 0x200);
     *(u16 *)0x02000080 = zero;
     for (i = 0; i < 0x80; i++)
     {
@@ -623,7 +609,7 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, u8 *d
         *c = palette_scale2(*c);
     }
 
-    cpu_fast_set(gSceneTilemap, (void *)0x06009000, 0x400);
+    CpuFastCopy(gSceneTilemap, (void *)0x06009000, 0x1000);
     gSys.bgPalDirty |= 0xFF;
     for (j = 0; j < 0x40; j++)
     {
@@ -4589,13 +4575,7 @@ s32 pool_first_free_slot_3(struct TransScene *game)
  */
 void game_dma3_scroll(struct TransScene *scene)
 {
-    vu32 *dma3;
-
-    dma3 = (vu32 *)0x040000D4;
-    dma3[0] = (u32)scene->cam;
-    dma3[1] = (u32)gHblankTablePtr->lines;
-    dma3[2] = 0x84000140;
-    dma3[2];
+    DmaCopy32(3, scene->cam, gHblankTablePtr->lines, 0x500);
     if (OBJ_CALL(scene->step, run, scene) == 0 && scene != NULL)
     {
         transition_exit(scene, 3);

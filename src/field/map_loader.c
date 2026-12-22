@@ -85,17 +85,17 @@ void *extra;
     tileBuf = &obj->tileBuf;
     *tileBuf = heap_alloc(0x2000, 1, gHeapTagObjBgLayers, 0);
     zero = 0;
-    cpu_fast_set(&zero, *bgBuf, 0x01000C00);
+    cpu_fast_set(&zero, *bgBuf, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *tilemap, 0x01000C00);
+    cpu_fast_set(&zero, *tilemap, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *metatiles, 0x01000A00);
+    cpu_fast_set(&zero, *metatiles, CPU_SET_SRC_FIXED | 0x2800 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *grid, 0x01000400);
+    cpu_fast_set(&zero, *grid, CPU_SET_SRC_FIXED | 0x1000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *gridTiles, 0x01000100);
+    cpu_fast_set(&zero, *gridTiles, CPU_SET_SRC_FIXED | 0x400 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *tileBuf, 0x01000800);
+    cpu_fast_set(&zero, *tileBuf, CPU_SET_SRC_FIXED | 0x2000 / 4);
     map_obj_draw_load_map_state(obj, obj->selector & 0x7FFF);
     obj->baseX[2] = 0;
     obj->baseY[2] = 0;
@@ -338,10 +338,8 @@ void init_obj_bg_layers(struct FieldMap *obj)
     tileBuf = &obj->tileBuf;
     *tileBuf = heap_alloc(0x2000, 1, gHeapTagObjBgLayers, 0);
     {
-        u32 fill = zero;
-
         // Fill 0x800 words (8 KiB) with 0.
-        cpu_fast_set(&fill, *tileBuf, 0x1000800);
+        CpuFastFill(zero, *tileBuf, 0x2000);
     }
     layerOrder = gAreaLayerCfg.flags & 0x60;
     bg1Priority = 0;
@@ -448,7 +446,7 @@ void map_obj_slots_obj_state_step(struct FieldMap *obj)
         state = gTileUnpackJob.state;
         if (state != 0)
             break;
-        cpu_fast_set(obj->tileBuf, (void *)0x06004000, 0x800);
+        CpuFastCopy(obj->tileBuf, (void *)0x06004000, 0x2000);
         gTileUnpackJob.state = state;
         if (gLoadList[tileset * 4 + 1] != NO_TILE_PART)
         {
@@ -463,7 +461,7 @@ void map_obj_slots_obj_state_step(struct FieldMap *obj)
         state = gTileUnpackJob.state;
         if (state != 0)
             break;
-        cpu_fast_set(obj->tileBuf, (void *)0x06006000, 0x800);
+        CpuFastCopy(obj->tileBuf, (void *)0x06006000, 0x2000);
         gTileUnpackJob.state = state;
         if (gLoadList[tileset * 4 + 2] != NO_TILE_PART)
         {
@@ -481,7 +479,7 @@ void map_obj_slots_obj_state_step(struct FieldMap *obj)
     case 3:
         if (gTileUnpackJob.state != 0)
             break;
-        cpu_fast_set(obj->tileBuf, (void *)0x06008000, 0x800);
+        CpuFastCopy(obj->tileBuf, (void *)0x06008000, 0x2000);
         obj->phase++;
         break;
     case 4:
@@ -1397,11 +1395,11 @@ struct MapPicture *obj_init_task_and_buffers(struct MapPicture *obj, u8 prio, u8
     obj->paletteBuf = heap_alloc(0x200, 1, gHeapTagObjBuf78, 0);
     /* fill each buffer with zero words (cpu_fast_set: bit 24 = fill, low bits = word count) */
     zero = clear;
-    cpu_fast_set(&zero, obj->bgBuf, 0x01000000 | (0x3000 / 4));
+    cpu_fast_set(&zero, obj->bgBuf, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = clear;
-    cpu_fast_set(&zero, obj->tileBuf, 0x01000000 | (0x6000 / 4));
+    cpu_fast_set(&zero, obj->tileBuf, CPU_SET_SRC_FIXED | 0x6000 / 4);
     zero = clear;
-    cpu_fast_set(&zero, obj->paletteBuf, 0x01000000 | (0x200 / 4));
+    cpu_fast_set(&zero, obj->paletteBuf, CPU_SET_SRC_FIXED | 0x200 / 4);
     gCurAreaEntry = *&gAreaEntryTable[obj->selector & 0x7FFF];
     obj->scrollX[2] = clear;
     obj->scrollX[1] = clear;
@@ -1683,7 +1681,7 @@ void obj_copy_rom_block(struct MapPicture *obj)
         palettes = gMapPalettesA;
         offsets = (const u32 *)gMapPalettesA;
     }
-    cpu_fast_set(palettes + offsets[gRomBlockTable[gCurAreaEntry.palette]], obj->paletteBuf, 0x78);
+    CpuFastCopy(palettes + offsets[gRomBlockTable[gCurAreaEntry.palette]], obj->paletteBuf, 0x1E0);
 }
 
 /* Rebuilds the map's track and metatile tile buffers: allocates both, clears them to zero, sets up the
@@ -1696,9 +1694,9 @@ void obj_rebuild_map_tiles(struct MapPicture *obj)
     map->tilemap = heap_alloc(0x3000, 1, gHeapTagObjBuf6c, 0);
     map->metatiles = heap_alloc(0x2800, 1, gHeapTagObjBuf74, 0);
     zero = 0;
-    cpu_fast_set(&zero, map->tilemap, 0x01000C00);
+    cpu_fast_set(&zero, map->tilemap, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, map->metatiles, 0x01000A00);
+    cpu_fast_set(&zero, map->metatiles, CPU_SET_SRC_FIXED | 0x2800 / 4);
     obj_setup_track_layouts(obj);
     copy_map_layers_12(obj, 0);
     redraw_track_tiles(obj);
@@ -1816,7 +1814,7 @@ void copy_rom_block_fixed_dst(struct FieldMap *obj)
         palettes = gMapPalettesA;
         offsets = (const u32 *)gMapPalettesA;
     }
-    cpu_fast_set(palettes + offsets[gRomBlockTable[gAreaLayerCfg.palette]], gBgPaletteShadow, 0x78);
+    CpuFastCopy(palettes + offsets[gRomBlockTable[gAreaLayerCfg.palette]], gBgPaletteShadow, 0x1E0);
     gSys.bgPalDirty = 0x7FFF;
 }
 
@@ -1913,7 +1911,6 @@ void obj_read_track_entry(struct FieldMap *obj, u16 track, u16 *outA, u16 *outB)
  * into that block, frees its VRAM staging buffer at +0xA4 if it has one, then zero-fills the block. */
 void obj_clear_vram(struct FieldMap *obj)
 {
-    u32 zero;
     void *staging;
 
     dma_cancel_request(VRAM);
@@ -1922,8 +1919,7 @@ void obj_clear_vram(struct FieldMap *obj)
     {
         heap_free_a(staging);
     }
-    zero = 0;
-    cpu_fast_set(&zero, (void *)VRAM, 0x01002000);
+    CpuFastFill(0, (void *)VRAM, 0x8000);
 }
 
 /* Empty destroy hook: nothing to free for this object type. */
@@ -1981,13 +1977,13 @@ void *spriteCtx;
     obj->metatiles = heap_alloc(0x800, 1, gHeapTagMapObjBuf44, 0);
     obj->tileBuf = heap_alloc(0x2000, 1, gHeapTagMapObjBuf40, 0);
     zero = 0;
-    cpu_fast_set(&zero, obj->bgBuf, 0x01000800);
+    cpu_fast_set(&zero, obj->bgBuf, CPU_SET_SRC_FIXED | 0x2000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, obj->tilemap, 0x01000200);
+    cpu_fast_set(&zero, obj->tilemap, CPU_SET_SRC_FIXED | 0x800 / 4);
     zero = 0;
-    cpu_fast_set(&zero, obj->metatiles, 0x01000200);
+    cpu_fast_set(&zero, obj->metatiles, CPU_SET_SRC_FIXED | 0x800 / 4);
     zero = 0;
-    cpu_fast_set(&zero, obj->tileBuf, 0x01000800);
+    cpu_fast_set(&zero, obj->tileBuf, CPU_SET_SRC_FIXED | 0x2000 / 4);
     obj->phase = -4;
     obj->selector = selector;
     obj->groundX = x;
@@ -2077,7 +2073,7 @@ void map_obj_update(struct BattleMap *obj)
         status = gTileUnpackJob.state;
         if (status != 0)
             break;
-        cpu_fast_set(obj->tileBuf, (void *)0x06000000, 0x800);
+        CpuFastCopy(obj->tileBuf, (void *)0x06000000, 0x2000);
         obj->phase++;
         gTileUnpackJob.state = status;
         part = gTblAnim[animIndex].part1;
@@ -2090,7 +2086,7 @@ void map_obj_update(struct BattleMap *obj)
     case -2:
         if (gTileUnpackJob.state != 0)
             break;
-        cpu_fast_set(obj->tileBuf, (void *)0x06002000, 0x800);
+        CpuFastCopy(obj->tileBuf, (void *)0x06002000, 0x2000);
         obj->phase++;
         break;
     case -1:
@@ -2159,16 +2155,17 @@ void map_obj_draw(struct BattleMap *obj)
         offsets = (const u32 *)gObjectPalettesB;
     }
     /* each palette set starts with a table of offsets from its start */
-    cpu_fast_set(palettes + offsets[gPalIndexTable[gSelTable[obj->selector].chunkIndex0]], gBgPaletteShadow,
-                 0x40);
+    CpuFastCopy(palettes + offsets[gPalIndexTable[gSelTable[obj->selector].chunkIndex0]], gBgPaletteShadow,
+                0x100);
     sys_words()->unk2 = 0x7FFF;
 }
 
 extern const u32 gObjectTilesets[];
 extern const u32 gMetatileSets[];
 extern const u32 gSpriteTable[];
-extern void *gBg3LineBufA;
-extern void *gBg3LineBufB;
+/* The scroll position (x, y) of the layer that waves on each of the 160 scanlines */
+extern u16 *gBg3LineBufA;
+extern u16 *gBg3LineBufB; /* the copy the HBlank DMA reads */
 extern const u8 gHeapTagDisplayBufA[];
 extern const u8 gHeapTagDisplayBufB[];
 
@@ -3239,17 +3236,12 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
 
 void line_scroll_init(struct FieldMap *obj)
 {
-    u8 *initFlag = &obj->lineScrollOn;
-    u8 flag = *initFlag;
-
-    if (flag == 0)
+    if (obj->lineScrollOn == 0)
     {
+        u16 i;
         u32 slot = gAreaLayerCfg.lineScroll;
         const struct BgSlotEntry *table;
         const struct BgSlotEntry *e;
-        u16 i;
-        void **lineBufA;
-        void **lineBufB;
 
         slot &= 0x1F;
         table = gBgSlotTable;
@@ -3261,17 +3253,14 @@ void line_scroll_init(struct FieldMap *obj)
         obj->waveBottom = e->val587;
         obj->waveSpeed = e->val588;
         obj->waveMode = e->flag;
-        obj->wavePhase = flag;
-        *initFlag = 1;
-        lineBufA = &gBg3LineBufA;
-        *lineBufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
-        lineBufB = &gBg3LineBufB;
-        *lineBufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
-        for (i = 0; i <= 0x9F; i++)
+        obj->wavePhase = 0;
+        obj->lineScrollOn = 1;
+        gBg3LineBufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
+        gBg3LineBufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
+        for (i = 0; i < 160; i++)
         {
-            ((u16 *)gBg3LineBufA)[i * 2] = ((u16 *)gBg3LineBufB)[i * 2] = obj->screenX[obj->waveLayer];
-            ((u16 *)gBg3LineBufA)[i * 2 + 1] = ((u16 *)gBg3LineBufB)[i * 2 + 1] =
-                obj->screenY[obj->waveLayer];
+            gBg3LineBufA[i * 2] = gBg3LineBufB[i * 2] = obj->screenX[obj->waveLayer];
+            gBg3LineBufA[i * 2 + 1] = gBg3LineBufB[i * 2 + 1] = obj->screenY[obj->waveLayer];
         }
         update_scanline_offsets(obj);
         set_0d80_slot(line_scroll_frame_slot, 0);
@@ -3286,40 +3275,28 @@ void line_scroll_init(struct FieldMap *obj)
  */
 void map_obj_init_display(struct FieldMap *obj)
 {
-    u8 *initFlag = &obj->lineScrollOn;
-    u8 flag = *initFlag;
-
-    if (flag == 0)
+    if (obj->lineScrollOn == 0)
     {
-        u8 *index = &obj->waveLayer;
-        u8 two = 2;
-        u8 zero;
         u16 i;
-        void **lineBufA;
-        void **lineBufB;
 
-        *index = two;
-        zero = 0;
+        obj->waveLayer = 2;
         obj->waveFreq = 3;
-        obj->waveAmp = flag;
+        obj->waveAmp = 0;
         obj->waveFreqY = 6;
-        obj->waveAmpY = flag;
-        obj->waveSpeed = two;
+        obj->waveAmpY = 0;
+        obj->waveSpeed = 2;
         obj->waveSpeedY = 8;
-        obj->wavePhase = flag;
-        obj->wavePhaseY = flag;
+        obj->wavePhase = 0;
+        obj->wavePhaseY = 0;
         obj->waveMode = 3;
-        *initFlag = 1;
-        obj->waveGrowTimer = zero;
-        lineBufA = &gBg3LineBufA;
-        *lineBufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
-        lineBufB = &gBg3LineBufB;
-        *lineBufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
-        for (i = 0; i <= 0x9F; i++)
+        obj->lineScrollOn = 1;
+        obj->waveGrowTimer = 0;
+        gBg3LineBufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
+        gBg3LineBufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
+        for (i = 0; i < 160; i++)
         {
-            ((u16 *)gBg3LineBufA)[i * 2] = ((u16 *)gBg3LineBufB)[i * 2] = obj->screenX[obj->waveLayer];
-            ((u16 *)gBg3LineBufA)[i * 2 + 1] = ((u16 *)gBg3LineBufB)[i * 2 + 1] =
-                obj->screenY[obj->waveLayer];
+            gBg3LineBufA[i * 2] = gBg3LineBufB[i * 2] = obj->screenX[obj->waveLayer];
+            gBg3LineBufA[i * 2 + 1] = gBg3LineBufB[i * 2 + 1] = obj->screenY[obj->waveLayer];
         }
         update_scanline_offsets(obj);
         set_0d80_slot(bg3_line_scroll_frame, 0);
@@ -3338,54 +3315,47 @@ extern const struct BgViewEntry gBgViewTable[];
 extern const u8 gHeapTagBgViewSmall[];
 extern const u8 gHeapTagBgViewLarge[];
 
+/* Lets the screen lines above the map's line 152 wave. */
+#define WAVE_RANGE_UPDATE(obj)                                \
+    if (obj->screenY[obj->waveLayer] < 152)                   \
+    {                                                         \
+        obj->waveTop = 0;                                     \
+        obj->waveBottom = 152 - obj->screenY[obj->waveLayer]; \
+    }                                                         \
+    else                                                      \
+    {                                                         \
+        obj->waveTop = 160;                                   \
+        obj->waveBottom = 0;                                  \
+    }
+
 /* Starts the object's line-scroll display the first time it runs: sets the scroll index and limits,
    then fills both line-scroll buffers (gBg3LineBufA / gBg3LineBufB) from the per-layer scroll targets. */
 void map_obj_init_display_b(struct FieldMap *obj)
 {
     struct FieldMap *map = obj;
-    u8 *initFlag = &map->lineScrollOn;
-    u8 flag = *initFlag;
 
-    if (flag == 0)
+    if (map->lineScrollOn == 0)
     {
-        u8 *layerIdx = &map->waveLayer;
-        u8 two = 2;
-        u8 zero;
         u16 i;
-        void **lineBufA;
-        void **lineBufB;
 
-        *layerIdx = two;
-        zero = 0;
+        map->waveLayer = 2;
         map->waveFreq = 3;
-        map->waveAmp = two;
+        map->waveAmp = 2;
         map->waveFreqY = 6;
         map->waveAmpY = 4;
         map->waveSpeed = 2;
         map->waveSpeedY = 8;
-        map->wavePhase = flag;
-        map->wavePhaseY = flag;
+        map->wavePhase = 0;
+        map->wavePhaseY = 0;
         map->waveMode = 2;
-        *initFlag = 1;
-        if (map->screenY[*layerIdx] <= 0x97)
+        map->lineScrollOn = 1;
+        WAVE_RANGE_UPDATE(map);
+        gBg3LineBufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
+        gBg3LineBufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
+        for (i = 0; i < 160; i++)
         {
-            map->waveTop = zero;
-            map->waveBottom = -104 - map->screenY[*layerIdx];
-        }
-        else
-        {
-            map->waveTop = 0xA0;
-            map->waveBottom = zero;
-        }
-        lineBufA = &gBg3LineBufA;
-        *lineBufA = heap_alloc(0x500, 1, gHeapTagDisplayBufA, 0);
-        lineBufB = &gBg3LineBufB;
-        *lineBufB = heap_alloc(0x500, 0, gHeapTagDisplayBufB, 0);
-        for (i = 0; i <= 0x9F; i++)
-        {
-            ((u16 *)gBg3LineBufA)[i * 2] = ((u16 *)gBg3LineBufB)[i * 2] = map->screenX[map->waveLayer];
-            ((u16 *)gBg3LineBufA)[i * 2 + 1] = ((u16 *)gBg3LineBufB)[i * 2 + 1] =
-                map->screenY[map->waveLayer];
+            gBg3LineBufA[i * 2] = gBg3LineBufB[i * 2] = map->screenX[map->waveLayer];
+            gBg3LineBufA[i * 2 + 1] = gBg3LineBufB[i * 2 + 1] = map->screenY[map->waveLayer];
         }
         update_scanline_offsets(map);
         set_0d80_slot(bg3_line_scroll_frame, 0);
@@ -3410,7 +3380,7 @@ void update_scanline_offsets(struct FieldMap *obj)
     u32 base;
 
     base = loader->screenX[loader->waveLayer] + (loader->screenY[loader->waveLayer] << 16);
-    scanlines = gBg3LineBufA;
+    scanlines = (u32 *)gBg3LineBufA;
     for (k = 0; k <= 0x9F; k++)
         scanlines[k] = base;
 
@@ -3420,7 +3390,7 @@ void update_scanline_offsets(struct FieldMap *obj)
     {
         for (i = loader->waveTop; i <= loader->waveBottom; i++)
         {
-            ((u16 *)gBg3LineBufA)[i * 2] =
+            gBg3LineBufA[i * 2] =
                 loader->screenX[loader->waveLayer] +
                 SCAN_WAVE(i + phaseA + loader->screenY[loader->waveLayer], loader->waveFreq, loader->waveAmp);
         }
@@ -3431,45 +3401,27 @@ void update_scanline_offsets(struct FieldMap *obj)
 
         for (j = loader->waveTop; j <= loader->waveBottom; j++)
         {
-            ((u16 *)gBg3LineBufA)[j * 2 + 1] =
+            gBg3LineBufA[j * 2 + 1] =
                 loader->screenY[loader->waveLayer] +
                 SCAN_WAVE(j + phaseA + loader->screenY[loader->waveLayer], loader->waveFreq, loader->waveAmp);
         }
     }
     else if (loader->waveMode == 2)
     {
-        if (loader->screenY[loader->waveLayer] <= 0x97)
-        {
-            loader->waveTop = 0;
-            loader->waveBottom = -104 - loader->screenY[loader->waveLayer];
-        }
-        else
-        {
-            loader->waveTop = 0xA0;
-            loader->waveBottom = 0;
-        }
+        WAVE_RANGE_UPDATE(loader);
         for (i = loader->waveTop; i <= loader->waveBottom; i++)
         {
-            ((u16 *)gBg3LineBufA)[i * 2] =
+            gBg3LineBufA[i * 2] =
                 loader->screenX[loader->waveLayer] +
                 SCAN_WAVE(i + phaseA + loader->screenY[loader->waveLayer], loader->waveFreq, loader->waveAmp);
-            ((u16 *)gBg3LineBufA)[i * 2 + 1] = loader->screenY[loader->waveLayer] +
-                                               SCAN_WAVE(i + phaseB + loader->screenY[loader->waveLayer],
-                                                         loader->waveFreqY, loader->waveAmpY);
+            gBg3LineBufA[i * 2 + 1] = loader->screenY[loader->waveLayer] +
+                                      SCAN_WAVE(i + phaseB + loader->screenY[loader->waveLayer],
+                                                loader->waveFreqY, loader->waveAmpY);
         }
     }
     else
     {
-        if (loader->screenY[loader->waveLayer] <= 0x97)
-        {
-            loader->waveTop = 0;
-            loader->waveBottom = -104 - loader->screenY[loader->waveLayer];
-        }
-        else
-        {
-            loader->waveTop = 0xA0;
-            loader->waveBottom = 0;
-        }
+        WAVE_RANGE_UPDATE(loader);
         if (++loader->waveGrowTimer > 0x1D)
         {
             loader->waveGrowTimer = 0;
@@ -3480,12 +3432,12 @@ void update_scanline_offsets(struct FieldMap *obj)
         }
         for (i = loader->waveTop; i <= loader->waveBottom; i++)
         {
-            ((u16 *)gBg3LineBufA)[i * 2] =
+            gBg3LineBufA[i * 2] =
                 loader->screenX[loader->waveLayer] +
                 SCAN_WAVE(i + phaseA + loader->screenY[loader->waveLayer], loader->waveFreq, loader->waveAmp);
-            ((u16 *)gBg3LineBufA)[i * 2 + 1] = loader->screenY[loader->waveLayer] +
-                                               SCAN_WAVE(i + phaseB + loader->screenY[loader->waveLayer],
-                                                         loader->waveFreqY, loader->waveAmpY);
+            gBg3LineBufA[i * 2 + 1] = loader->screenY[loader->waveLayer] +
+                                      SCAN_WAVE(i + phaseB + loader->screenY[loader->waveLayer],
+                                                loader->waveFreqY, loader->waveAmpY);
         }
     }
 
@@ -3500,21 +3452,12 @@ void bg3_line_scroll_frame(void)
 {
     vu16 *bgOffsetRegs = (vu16 *)0x04000014;
     u32 bg3Hofs = (u32)&bgOffsetRegs[4];
-    void **lineBufSlot = &gBg3LineBufB;
-    u16 *lineBuf = *lineBufSlot;
+    u16 *lines = gBg3LineBufB;
 
-    bgOffsetRegs[4] = lineBuf[0];
-    bgOffsetRegs[5] = lineBuf[1];
-    cpu_fast_set(gBg3LineBufA, lineBuf, 0xA0);
-    {
-        vu32 *dma = (vu32 *)0x040000B0;
-        vu16 *cnt = (vu16 *)0x040000BA;
-
-        *cnt = 0;
-        dma[0] = (u32)*lineBufSlot + 2;
-        dma[1] = bg3Hofs;
-        dma[2] = 0xA6400001;
-    }
+    bgOffsetRegs[4] = lines[0];
+    bgOffsetRegs[5] = lines[1];
+    CpuFastCopy(gBg3LineBufA, lines, 0x280);
+    DMA_START(0, gBg3LineBufB + 1, bg3Hofs, DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_FIXED, 1));
 }
 
 /* Per-frame line scroll: writes the first line's BG HOFS/VOFS from the current line-scroll buffer to the
@@ -3524,21 +3467,13 @@ void line_scroll_frame_slot(void)
 {
     u32 index = gAreaLayerCfg.lineScroll & 0x1F;
     u32 bgOffset = gBgSlotTable[index].index << 2;
-    vu16 *bgHofs = (vu16 *)(0x04000014 + bgOffset);
-    void **slot = &gBg3LineBufB;
-    u16 *lineTab = *slot;
+    vu16 *hofs = (vu16 *)(REG_ADDR_BG1HOFS + bgOffset);
+    u16 *lines = gBg3LineBufB;
 
-    *bgHofs = lineTab[0];
-    *(vu16 *)(bgOffset + 0x04000016) = lineTab[1];
-    cpu_fast_set(gBg3LineBufA, lineTab, 0xA0);
-    {
-        vu32 *dma = (vu32 *)0x040000B0;
-        vu16 *cnt = (vu16 *)0x040000BA;
-        *cnt = 0;
-        dma[0] = (u32)*slot + 2;
-        dma[1] = (u32)bgHofs;
-        dma[2] = 0xA6400001;
-    }
+    *hofs = lines[0];
+    *(vu16 *)(bgOffset + REG_ADDR_BG1VOFS) = lines[1];
+    CpuFastCopy(gBg3LineBufA, lines, 0x280);
+    DMA_START(0, gBg3LineBufB + 1, hofs, DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_FIXED, 1));
 }
 
 /* Stops the line scroll: turns off HBlank DMA0 (DMA0CNT_H), drops its frame callback, frees both
@@ -3558,18 +3493,8 @@ void obj_stop_line_scroll(struct FieldMap *obj)
    that copies the buffer to the BG palette on every scanline, so the palette can change per line. */
 void copy_palette_head_dma(void)
 {
-    vu16 *bgPalette = (vu16 *)0x05000000;
-    u16 *lineColours = gBg3GradientLines;
-
-    *bgPalette = *lineColours;
-    {
-        vu32 *dma = (vu32 *)0x040000B0;
-        vu16 *dmaCntH = (vu16 *)0x040000BA;
-        *dmaCntH = 0;
-        dma[0] = (u32)(lineColours + 1);
-        dma[1] = (u32)bgPalette;
-        dma[2] = 0xA2400001;
-    }
+    *(vu16 *)BG_PLTT = *gBg3GradientLines;
+    DMA_START(0, gBg3GradientLines + 1, BG_PLTT, DMA_EACH_HBLANK(DMA_DEST_FIXED, 1));
 }
 
 /* Empty no-op: does nothing. Fills a function slot that needs a callback which does nothing. */
@@ -3729,11 +3654,11 @@ u32 init_bg_view(u8 *obj, u8 mode)
         return 0;
     *(void **)(obj + 4) = heap_alloc(0x200, 1, gHeapTagBgViewSmall, 0);
     fillValue = gBgViewTable[mode].unk0;
-    cpu_fast_set(&fillValue, *(void **)(obj + 4), 0x01000080);
+    cpu_fast_set(&fillValue, *(void **)(obj + 4), CPU_SET_SRC_FIXED | 0x200 / 4);
     dma_copy_or_queue(*(void **)(obj + 4), (void *)0x06003E00, 0x200, 0x20, 2);
     *(void **)obj = heap_alloc(0x500, 1, gHeapTagBgViewLarge, 0);
     fillValue = 0;
-    cpu_fast_set(&fillValue, *(void **)obj, 0x01000140);
+    cpu_fast_set(&fillValue, *(void **)obj, CPU_SET_SRC_FIXED | 0x500 / 4);
     pattern = gBgViewTable[mode].unk4;
     for (y = 0; y <= 9; y++)
     {
@@ -3897,13 +3822,13 @@ struct MenuMap *init_map_obj(struct MenuMap *obj, u8 kind, u32 data, u16 selecto
     tileBuf = &obj->tileBuf;
     *tileBuf = heap_alloc(0x2000, 1, gHeapTagMapBufA4, 0);
     zero = 0;
-    cpu_fast_set(&zero, *bgBuf, 0x01000C00);
+    cpu_fast_set(&zero, *bgBuf, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *tilemap, 0x01000C00);
+    cpu_fast_set(&zero, *tilemap, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *metatiles, 0x01000A00);
+    cpu_fast_set(&zero, *metatiles, CPU_SET_SRC_FIXED | 0x2800 / 4);
     zero = 0;
-    cpu_fast_set(&zero, *tileBuf, 0x01000800);
+    cpu_fast_set(&zero, *tileBuf, CPU_SET_SRC_FIXED | 0x2000 / 4);
     phase = 0xFFFB;
     obj->phase = phase;
     obj->selector = selector;
@@ -3971,7 +3896,7 @@ void map_obj_loader_step(struct MenuMap *obj)
             break;
         parts = gLoadList;
         if (parts[tileset * 4 + 0] != NO_TILE_PART)
-            cpu_fast_set(obj->tileBuf, (void *)0x06004000, 0x800);
+            CpuFastCopy(obj->tileBuf, (void *)0x06004000, 0x2000);
         gTileUnpackJob.state = state;
         if (gLoadList[tileset * 4 + 1] != NO_TILE_PART)
         {
@@ -3992,7 +3917,7 @@ void map_obj_loader_step(struct MenuMap *obj)
             break;
         parts = gLoadList;
         if (parts[tileset * 4 + 1] != NO_TILE_PART)
-            cpu_fast_set(obj->tileBuf, (void *)0x06006000, 0x800);
+            CpuFastCopy(obj->tileBuf, (void *)0x06006000, 0x2000);
         gTileUnpackJob.state = state;
         if (gLoadList[tileset * 4 + 2] != NO_TILE_PART)
         {
@@ -4016,7 +3941,7 @@ void map_obj_loader_step(struct MenuMap *obj)
             break;
         parts = gLoadList;
         if (parts[tileset * 4 + 2] != NO_TILE_PART)
-            cpu_fast_set(obj->tileBuf, (void *)0x06008000, 0x800);
+            CpuFastCopy(obj->tileBuf, (void *)0x06008000, 0x2000);
         obj->phase++;
         break;
     }
@@ -4072,7 +3997,7 @@ void upload_map_palettes(struct MenuMap *obj)
         {
             const u8 *src = palettes + (pal * 32);
             register u8 *shadow asm("r2") = gBgPaletteShadow;
-            cpu_fast_set(src, (u8 *)((pal * 32) + (u32)shadow), 32 / 4);
+            CpuFastCopy(src, (u8 *)((pal * 32) + (u32)shadow), 32);
         }
     }
 

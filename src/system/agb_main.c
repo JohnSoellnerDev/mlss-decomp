@@ -2,7 +2,6 @@
  * and serial link setup. */
 
 #include "global.h"
-#include "struct/dma_regs.h"
 #include "struct/sys.h"
 #include "struct/reset_info.h"
 #include "struct/task_data.h"
@@ -125,9 +124,10 @@ void agb_main(void)
     REG_WAITCNT = 0x4014;
     tmp = 0;
     cpu_set(&tmp, (void *)0x03000000,
-            0x05000000 | ((((*((const u32 *)(((u32)gRomBootWords) + 4))) - 0x03000200) / 4) & 0x1FFFFF));
+            CPU_SET_SRC_FIXED | CPU_SET_32BIT |
+                ((((const u32 *)gRomBootWords)[1] - 0x03000200) / 4 & 0x1FFFFF));
     tmp = 0;
-    cpu_set(&tmp, (void *)0x02000000, 0x0500FFFE);
+    cpu_set(&tmp, (void *)0x02000000, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x3FFF8 / 4);
     SYS_INIT->gbPlayer = gResetInfo.gbPlayer;
     gSys.maySleep = 0;
     REG_IME = 0;
@@ -136,8 +136,8 @@ void agb_main(void)
     REG_DISPCNT = DISPCNT_FORCED_BLANK;
     REG_BUF_DISPCNT = DISPCNT_FORCED_BLANK;
     tmp = (u32)irq_nop;
-    cpu_set(&tmp, gIrqHandlerTable, 0x0500000E);
-    cpu_set(irq_handler, gIrqHandlerCode, 0x180);
+    cpu_set(&tmp, gIrqHandlerTable, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x38 / 4);
+    CpuCopy16(irq_handler, gIrqHandlerCode, 0x300);
     gIrqHandlerTable[2] = (u32)vblank_irq_callback;
     gSys.irqCallback = irq_nop;
     *((u32 *)0x03007FFC) = (u32)gIrqHandlerCode;
@@ -145,7 +145,7 @@ void agb_main(void)
     p = heap_alloc(0x800, 1, gHeapTags + 8, 0);
     gSys.dmaQueue = p;
     tmp = 0;
-    cpu_set(&tmp, p, 0x05000200);
+    cpu_set(&tmp, p, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x800 / 4);
     oam = (u64 *)gSys.oam;
     for (i = 0x100; i != 0; i--)
     {
@@ -331,11 +331,7 @@ void vblank_irq_callback(void)
     copy_shadow_to_io();
     if (!gSys.cpuCopy)
     {
-        struct DmaRegs *dma3 = DMA3_REGS;
-        dma3->src = (u32)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
-        dma3->dst = OAM;
-        dma3->ctl = 0x84000100; /* enable, 32-bit, 0x100 words */
-        dma3->ctl;
+        DmaCopy32(3, gSys.oam[gSys.oamBank ^ gSys.oamSwap], OAM, 0x400);
     }
     else
     {
@@ -357,7 +353,6 @@ void vblank_irq_callback(void)
  * dirty masks. Bits 0-15 are the BG palettes, bits 16-31 the OBJ palettes. */
 void flush_palette_blocks(void)
 {
-    struct DmaRegs *dma3;
     u32 dirty;
     u8 *src;
     u8 *dst;
@@ -376,11 +371,7 @@ void flush_palette_blocks(void)
             {
                 if ((dirty & 1) != 0)
                 {
-                    dma3 = DMA3_REGS;
-                    dma3->src = (u32)src;
-                    dma3->dst = (u32)dst;
-                    dma3->ctl = 0x84000008; /* enable, 32-bit, 8 words: one palette */
-                    dma3->ctl;
+                    DmaCopy32(3, src, dst, 0x20);
                 }
                 src += 0x20;
                 dst += 0x20;
@@ -397,7 +388,7 @@ void flush_palette_blocks(void)
             do
             {
                 if ((dirty & 1) != 0)
-                    cpu_fast_set(src, dst, 8);
+                    CpuFastCopy(src, dst, 0x20);
                 src += 0x20;
                 dst += 0x20;
                 dirty >>= 1;
@@ -420,28 +411,16 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
             }
             else
             {
-                struct DmaRegs *dma3;
-
-                dma3 = DMA3_REGS;
-                dma3->src = (u32)src;
-                dma3->dst = (u32)dst;
-                dma3->ctl = (len >> 2) | 0x84000000;
-                dma3->ctl;
+                DmaCopy32(3, src, dst, len);
             }
         }
         else if (gSys.cpuCopy)
         {
-            cpu_set(src, dst, (len / 2) & 0x1FFFFF);
+            CpuCopy16(src, dst, len);
         }
         else
         {
-            struct DmaRegs *dma3;
-
-            dma3 = DMA3_REGS;
-            dma3->src = (u32)src;
-            dma3->dst = (u32)dst;
-            dma3->ctl = (len >> 1) | 0x80000000;
-            dma3->ctl;
+            DmaCopy16(3, src, dst, len);
         }
     }
     else
@@ -511,18 +490,12 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
         else if (gSys.cpuCopy)
         {
             fill = value;
-            cpu_set((void *)&fill, dst, 0x01000000 | ((len / 2) & 0x1FFFFF));
+            cpu_set((void *)&fill, dst, CPU_SET_SRC_FIXED | ((len / 2) & 0x1FFFFF));
         }
         else
         {
-            struct DmaRegs *dma3;
-
             fill = value;
-            dma3 = DMA3_REGS;
-            dma3->src = (u32)&fill;
-            dma3->dst = (u32)dst;
-            dma3->ctl = (len >> 1) | 0x81000000;
-            dma3->ctl;
+            DmaSet(3, &fill, dst, ((DMA_ENABLE | DMA_SRC_FIXED) << 16) | len / 2);
         }
     }
     else
@@ -618,20 +591,14 @@ void dma_queue_drain(void)
 
     if (!gSys.cpuCopy)
     {
-        struct DmaRegs *dma3;
         u32 n;
-        u16 *fp;
 
         e = gSys.dmaQueue;
         for (n = gSys.dmaCount; n != 0 && !((REG_DISPSTAT ^ 1) & 1); n--, e++)
         {
-            dma3 = DMA3_REGS;
             if (e->queued == 0)
             {
-                dma3->src = e->unk0;
-                dma3->dst = e->dst;
-                dma3->ctl = e->unkC;
-                dma3->ctl;
+                DmaSet(3, e->unk0, e->dst, e->unkC);
             }
             else if (e->is32 != 0)
             {
@@ -639,12 +606,10 @@ void dma_queue_drain(void)
             }
             else
             {
-                fp = &fill;
+                u16 *fp = &fill;
+
                 *fp = e->unk0;
-                dma3->src = (u32)fp;
-                dma3->dst = e->dst;
-                dma3->ctl = e->unkC;
-                dma3->ctl;
+                DmaSet(3, fp, e->dst, e->unkC);
             }
             if (e->flag21 == 0)
                 e->dst = 0;
@@ -662,7 +627,7 @@ void dma_queue_drain(void)
                 if (e->is32 != 0)
                     MEM_COPY((void *)e->unk0, (void *)e->dst, e->len);
                 else
-                    cpu_set((void *)e->unk0, (void *)e->dst, e->len / 2);
+                    CpuCopy16((void *)e->unk0, (void *)e->dst, e->len);
             }
             else
             {
@@ -673,7 +638,7 @@ void dma_queue_drain(void)
                 else
                 {
                     fill = e->unk0;
-                    cpu_set(&fill, (void *)e->dst, (e->len / 2) | 0x01000000);
+                    cpu_set(&fill, (void *)e->dst, CPU_SET_SRC_FIXED | e->len / 2);
                 }
             }
             if (e->flag21 == 0)
@@ -853,35 +818,14 @@ void update_key_state(u32 keys, u32 slot)
     rec->held = now;
 }
 
-/* Stops all four DMA channels: clears the enable and repeat bits of each control register (dma[5] is
- * DMAxCNT_H), sets gSys.resetting first, then calls soft_reset(0xFC). */
+/* Stops all four DMA channels and restarts the game. */
 void dma_stop_and_reset(void)
 {
     gSys.resetting = 1;
-    {
-        vu16 *dma = (vu16 *)REG_ADDR_DMA0SAD;
-        dma[5] &= 0xC5FF;
-        dma[5] &= 0x7FFF;
-        dma[5];
-    }
-    {
-        vu16 *dma = (vu16 *)REG_ADDR_DMA1SAD;
-        dma[5] &= 0xC5FF;
-        dma[5] &= 0x7FFF;
-        dma[5];
-    }
-    {
-        vu16 *dma = (vu16 *)REG_ADDR_DMA2SAD;
-        dma[5] &= 0xC5FF;
-        dma[5] &= 0x7FFF;
-        dma[5];
-    }
-    {
-        vu16 *dma = (vu16 *)REG_ADDR_DMA3SAD;
-        dma[5] &= 0xC5FF;
-        dma[5] &= 0x7FFF;
-        dma[5];
-    }
+    DmaStop(0);
+    DmaStop(1);
+    DmaStop(2);
+    DmaStop(3);
     soft_reset(0xFC);
 }
 
@@ -988,7 +932,7 @@ void init_heaps(void)
     heap = &end;
     top = (u32 *)&gRomBootWords[1];
     start = (u32)heap + 0x200;
-    cpu_set(&fill, heap, (((*top - start) << 9) >> 11) | 0x05000000);
+    cpu_set(&fill, heap, CPU_SET_SRC_FIXED | CPU_SET_32BIT | ((u32)(*top - start) / 4 & 0x1FFFFF));
     heap->prev = NULL;
     heap->next = NULL;
     heap->size = (*top - start) | HEAP_BLOCK_FREE;
@@ -998,7 +942,7 @@ void init_heaps(void)
     tag3 = heap->tag[3] = HEAP_FREE_TAG[3];
     fill = 0;
     heap2 = &gHeapBase;
-    cpu_set(&fill, heap2, 0x0500FCDE);
+    cpu_set(&fill, heap2, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x3F378 / 4);
     heap2->prev = NULL;
     heap2->next = NULL;
     heap2->size = 0x3F378 | HEAP_BLOCK_FREE;
@@ -1128,13 +1072,11 @@ void heap_free_b(void *block)
 void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear)
 {
     void *block;
-    u32 zero;
 
     block = heap_alloc_raw(pool, size, tag);
     if (clear != 0)
     {
-        zero = 0;
-        cpu_set(&zero, block, 0x05000000 | ((size / 4) & 0x1FFFFF));
+        CpuFill32(0, block, size);
     }
     return block;
 }
@@ -1143,13 +1085,11 @@ void *heap_alloc(u32 size, u32 pool, const u8 *tag, u8 clear)
 void *heap_alloc2(u32 size, u32 pool, const u8 *tag, u8 clear)
 {
     void *block;
-    u32 zero;
 
     block = heap_alloc_raw(pool, size, tag);
     if (clear != 0)
     {
-        zero = 0;
-        cpu_set(&zero, block, 0x05000000 | ((size / 4) & 0x1FFFFF));
+        CpuFill32(0, block, size);
     }
     return block;
 }
@@ -1169,13 +1109,6 @@ void init_sys_defaults(void)
     set_vcount_mode(0, 0x64);
 }
 
-static inline void dma_clear_enable(struct DmaRegs *dma)
-{
-    ((vu16 *)&dma->ctl)[1] = ((vu16 *)&dma->ctl)[1] & 0xC5FF;
-    ((vu16 *)&dma->ctl)[1] = ((vu16 *)&dma->ctl)[1] & 0x7FFF;
-    (void)((vu16 *)&dma->ctl)[1];
-}
-
 /* Sets the VCOUNT interrupt mode: mode 1 turns the VCOUNT interrupt on at scanline `line`
    (DISPSTAT: line in bits 8-15, enable in bit 5), anything else turns it off. Runs only when
    the mode or the line changes, and marks the system busy. */
@@ -1185,8 +1118,8 @@ void set_vcount_mode(u32 mode, u32 line)
 
     if (mode != gSys.vcountMode || (mode == 1 && gSys.vcountMode == 1 && line != gSys.vcountLine))
     {
-        dma_clear_enable((struct DmaRegs *)0x040000BC);
-        dma_clear_enable((struct DmaRegs *)0x040000C8);
+        DmaStop(1);
+        DmaStop(2);
         if (gSys.vcountMode == 1)
         {
             REG_IME = 0;
@@ -1762,7 +1695,7 @@ void load_rom_table(void)
     gRamDecompressRoutine = (void (*)(const void *, void *))buf;
     if (len < 0)
         len += 3;
-    cpu_set(decompress_routine, buf, ((((u32)len) << 9) >> 11) | 0x04000000);
+    CpuCopy32(decompress_routine, buf, (u32)len);
     gUnpackTailRoutine = decompress_routine_tail;
     gUnpackQueueHead = 0;
     gUnpackQueueCount = 0;
@@ -2018,18 +1951,18 @@ void serial_link_init(void)
     gSerialLinkState =
         heap_alloc2(sizeof(struct LinkState), 0, (const u8 *)0x081DE8A8, 0); /* gHeapTags + 0x50 */
     zero = 0;
-    cpu_set(&zero, gSerialLinkState, 0x05000062);
+    cpu_set(&zero, gSerialLinkState, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x188 / 4);
     gLinkTransferBuf =
         heap_alloc2(sizeof(struct LinkBuf), 0, (const u8 *)0x081DE8AC, 0); /* gHeapTags + 0x54 */
     zero = 0;
-    cpu_set(&zero, gLinkTransferBuf, 0x05000015);
+    cpu_set(&zero, gLinkTransferBuf, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x54 / 4);
     code = &gSerialLinkState->code;
     size1 = (u32)irq_handler_2_end - (u32)irq_handler_2;
     size2 = (u32)gIrqHandler3End - (u32)irq_handler_3;
     *code = heap_alloc((size1 + size2) / 4 * 4, 0, (const u8 *)0x081DE8B4, 0); /* gHeapTags + 0x5C */
     gSerialLinkState->code2 = gSerialLinkState->code + size1 / 4;
-    cpu_set(irq_handler_2, gSerialLinkState->code, ((size1 / 4) & 0x1FFFFF) | 0x4000000);
-    cpu_set(irq_handler_3, gSerialLinkState->code2, ((size2 / 4) & 0x1FFFFF) | 0x4000000);
+    CpuCopy32(irq_handler_2, gSerialLinkState->code, size1);
+    CpuCopy32(irq_handler_3, gSerialLinkState->code2, size2);
     gSerialLinkState->sendPos = 0x17;
     gSerialLinkState->recvPos = 0x17;
     gSerialLinkState->packet = &gSerialLinkState->sendBufs[0];
@@ -2156,7 +2089,7 @@ void serial_packet_checksum_write(void)
     {
         struct LinkState *state = gSerialLinkState;
         state->packet->checksum = zero;
-        cpu_set(gLinkTransferBuf->send, state->packet->data, 0x04000004);
+        CpuCopy32(gLinkTransferBuf->send, state->packet->data, 0x10);
     }
     words = (u16 *)gSerialLinkState->packet;
     sum = 0;
@@ -2178,7 +2111,6 @@ u8 move_complete_records(u8 *base)
     s32 word;
     u16 *rec;
     u32 sum;
-    u32 zeroWord;
     u8 ready;
 
     ready = ((u8 (*)(void))gSerialLinkState->code)();
@@ -2193,11 +2125,10 @@ u8 move_complete_records(u8 *base)
                 sum += rec[word];
             if ((s16)sum == -13)
             {
-                cpu_set(rec + 2, base + recIdx * 16, 0x04000004);
+                CpuCopy32(rec + 2, base + recIdx * 16, 0x10);
                 gSerialLinkState->received |= 1 << recIdx;
             }
-            zeroWord = 0;
-            cpu_set(&zeroWord, rec + 2, 0x05000004);
+            CpuFill32(0, rec + 2, 0x10);
         }
     }
     gSerialLinkState->connected |= gSerialLinkState->received;
@@ -2292,7 +2223,7 @@ struct Task *obj_init_gfx(struct Task *obj, u8 kind, u8 *taskData, void *data)
     gfx->unk24 = 0;
     zero = 0;
     gfx->unk28 = zero;
-    cpu_fast_set(gObjInitBgPalette, gBgPaletteShadow, 0x80);
+    CpuFastCopy(gObjInitBgPalette, gBgPaletteShadow, 0x200);
     dma_copy_or_queue(gObjInitBgTiles, (void *)0x06008000, 0x4000, 0x20, 0);
     dma_copy_or_queue(gScreenMapObjInit, (void *)0x06000000, 0x500, 0x20, 0);
     flags = sys->palMask;
@@ -2420,7 +2351,6 @@ void anim_state_step(struct PictureTask *task)
 void serial_link_enable(void)
 {
     struct Sys *base = &gSys;
-    u32 zero;
 
     if (base->gbPlayer == 1)
     {
@@ -2453,8 +2383,7 @@ void serial_link_enable(void)
         // external shift clock
         ((struct BitB0 *)REG_ADDR_SIOCNT)->b0 = 0;
         gSerialLinkBits.phase = GBPLAYER_HANDSHAKE;
-        zero = 0;
-        cpu_set(&zero, &gSerialHandshake, 0x05000003); // fill 3 words with 0
+        CpuFill32(0, &gSerialHandshake, 0xC); // fill 3 words with 0
         REG_IME = 0;
         REG_SIOCNT = REG_SIOCNT | SIO_START;
         REG_IME = 1;
@@ -2554,7 +2483,7 @@ void serial_irq_handler(void)
         {
             gSerialHandshake.count = 0;
             zero = 0;
-            cpu_set(&zero, &gSerialHandshake, 0x05000003);
+            cpu_set(&zero, &gSerialHandshake, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0xC / 4);
             gSerialLinkBits.phase = GBPLAYER_HANDSHAKE;
         }
         else
@@ -2571,7 +2500,7 @@ void serial_irq_handler(void)
         {
             gSerialHandshake.count = 0;
             zero = 0;
-            cpu_set(&zero, &gSerialHandshake, 0x05000003);
+            cpu_set(&zero, &gSerialHandshake, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0xC / 4);
             gSerialLinkBits.phase = GBPLAYER_HANDSHAKE;
         }
         else
@@ -2588,7 +2517,7 @@ void serial_irq_handler(void)
         {
             gSerialHandshake.count = 0;
             zero = 0;
-            cpu_set(&zero, &gSerialHandshake, 0x05000003);
+            cpu_set(&zero, &gSerialHandshake, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0xC / 4);
             gSerialLinkBits.phase = GBPLAYER_HANDSHAKE;
         }
         if (!gSerialLinkBits.on)
@@ -2794,8 +2723,7 @@ void serial_start_phase_2(void)
 /* Forgets the running rumble. */
 void serial_clear_timer(void)
 {
-    u32 zero = 0;
-    cpu_set(&zero, &gLinkTimerSchedule, 0x05000002);
+    CpuFill32(0, &gLinkTimerSchedule, 8);
 }
 
 /* Serial timeout (timer 3 IRQ): with interrupts held off, turns off the timer 3 and serial interrupts and ends the

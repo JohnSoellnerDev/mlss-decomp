@@ -57,13 +57,6 @@ struct PackObj
 /* Room.flags208 read as a word and masked to the field that says which lead is in front
    (bits 15-16): 0x8000 means lead 1, 0x10000 means lead 2 */
 
-static inline void dma_cnt_stop(u8 *base)
-{
-    *(vu16 *)(base + 0xA) &= 0xC5FF;
-    *(vu16 *)(base + 0xA) &= 0x7FFF;
-    *(vu16 *)(base + 0xA);
-}
-
 /* returns 1 when bits 0-1 of flagsF9 are set, else 0; the result is wider than a byte, so a
    caller that only tests it narrows it to u8 first */
 void obj_update_mode(struct FieldObj *part);
@@ -266,7 +259,7 @@ void scene_obj_update(struct Room *obj)
             if ((u8)object_mode_check(obj))
                 break;
             set_0d80_slot(NULL, 0);
-            dma_cnt_stop((u8 *)0x040000B0);
+            DmaStop(0);
             obj->fadedOut = 1;
             break;
         }
@@ -623,7 +616,7 @@ void scene_obj_update(struct Room *obj)
    holding a copy. obj_pack_attrs does the reverse. */
 void scene_obj_return_copy(struct PackObj *obj)
 {
-    cpu_set(gSaveData, obj->attrPtr + 4, 0x0400015D);
+    CpuCopy32(gSaveData, obj->attrPtr + 4, 0x574);
     ((struct AttrBits *)obj->attrPtr)->b1 = obj->attrs.b0;
     ((struct AttrBits *)obj->attrPtr)->b2 = obj->attrs.b1;
     ((struct AttrBits *)obj->attrPtr)->b3 = obj->attrs.b2;
@@ -640,7 +633,7 @@ void scene_obj_return_copy(struct PackObj *obj)
    attrs bits 6-7, and clears bit 0: the block no longer holds a copy. */
 void obj_pack_attrs(struct PackObj *obj)
 {
-    cpu_set(obj->attrPtr + 4, gSaveData, 0x0400015D); /* 32-bit words, 0x15D of them */
+    CpuCopy32(obj->attrPtr + 4, gSaveData, 0x574); /* 32-bit words, 0x15D of them */
     obj->attrs.b0 = (*obj->attrPtr << 30) >> 31;
     obj->attrs.b1 = (*obj->attrPtr << 29) >> 31;
     obj->attrs.b2 = (*obj->attrPtr << 28) >> 31;

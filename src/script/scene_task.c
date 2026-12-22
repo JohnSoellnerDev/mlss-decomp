@@ -235,7 +235,7 @@ void task_slot_write(struct BattleScript *script, u8 slot, u32 pc)
             part->savedSwitchValue = part->thread.switchValue;
             part->savedWaitTimer = part->thread.waitTimer;
             part->savedLoopDepth = part->thread.loopDepth;
-            cpu_set(part->thread.loopCounters, part->savedLoopCounters, 0x20);
+            CpuCopy16(part->thread.loopCounters, part->savedLoopCounters, 0x40);
         }
         else
         {
@@ -500,7 +500,7 @@ u32 node_step(struct BattleScript *script, struct BattleThread *thread)
             thread->thread.waitTimer = thread->savedWaitTimer;
             savedLoopDepth = thread->savedLoopDepth;
             thread->thread.loopDepth = savedLoopDepth;
-            cpu_set(thread->savedLoopCounters, thread->thread.loopCounters, 0x20);
+            CpuCopy16(thread->savedLoopCounters, thread->thread.loopCounters, 0x40);
             if ((u8)(script->state->curThread - 1) < 12)
             {
                 if (script->state->curThread - 1 <= 7)

@@ -37,7 +37,6 @@ extern const u8 *gRomAllocTags[];
  * mask is kept in gSpriteHandlerMask for the teardown. */
 void setup_sprite_buffers(u8 mask)
 {
-    u32 zeroWord;
     s32 i;
 
     gSpriteSortRoutine = heap_alloc_raw(0,
@@ -45,23 +44,18 @@ void setup_sprite_buffers(u8 mask)
                                             ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END) +
                                             ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END),
                                         gHeapTagSpriteBuffers);
-    cpu_set(sprite_pass_hook, gSpriteSortRoutine,
-            ((ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END) / 4) & 0x1FFFFF) | 0x4000000);
+    CpuCopy32(sprite_pass_hook, gSpriteSortRoutine, ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END));
     gSpriteEmitRoutine = (void *)(gSpriteSortRoutine + ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END));
-    cpu_set(sprite_emit_hook, gSpriteEmitRoutine,
-            ((ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END) / 4) & 0x1FFFFF) | 0x4000000);
+    CpuCopy32(sprite_emit_hook, gSpriteEmitRoutine, ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END));
     gSpriteThirdRoutine = (void *)(gSpriteEmitRoutine + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END));
-    cpu_set(sprite_hook_c, gSpriteThirdRoutine,
-            ((ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END) / 4) & 0x1FFFFF) | 0x4000000);
-    zeroWord = 0;
-    cpu_set(&zeroWord, gSpriteCmdHandlers, 0x05000006);
+    CpuCopy32(sprite_hook_c, gSpriteThirdRoutine, ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END));
+    CpuFill32(0, gSpriteCmdHandlers, 0x18);
     for (i = 0; i < 6; i++)
     {
         if ((mask >> i) & 1)
         {
             gSpriteCmdHandlers[i] = (u32)heap_alloc_raw(0, gRomAllocSizes[i], gRomAllocTags[i]);
-            cpu_set((void *)gRomDefaults[i], (void *)gSpriteCmdHandlers[i],
-                    (gRomAllocSizes[i] / 4) | 0x4000000);
+            CpuCopy32((void *)gRomDefaults[i], (void *)gSpriteCmdHandlers[i], gRomAllocSizes[i]);
             gSpriteCmdHandlers[i] = gSpriteCmdHandlers[i] + 1;
         }
         else
@@ -441,7 +435,7 @@ static inline void load_palettes(struct Sprite *obj)
             bit++;
             mask >>= 1;
         }
-        cpu_set(obj->palettes + j * 16, (u8 *)0x02000280 + bit * 32, 0x04000008);
+        CpuCopy32(obj->palettes + j * 16, (u8 *)0x02000280 + bit * 32, 0x20);
         gSys.objPalDirty |= 1 << bit;
         bit++;
         mask >>= 1;
@@ -469,9 +463,7 @@ u32 obj_gfx_step(struct Sprite *obj, u32 value, u32 ctr)
 
             if (rest > 0)
             {
-                vu32 zero = 0;
-
-                cpu_fast_set((void *)&zero, obj->tiles + used, (((u32)rest << 9) >> 11) | 0x01000000);
+                CpuFastFill(0, obj->tiles + used, (u32)rest);
                 obj->gfx.bits.tileCount = used / 32;
             }
             table_register(obj->tileJob);

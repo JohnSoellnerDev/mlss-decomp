@@ -74,7 +74,7 @@ u8 *text_printer_init(u8 *ramBuf, u32 *fonts)
     }
     romBase = (u32)iwram_overlay;
     size = (u32)umull_high - romBase;
-    cpu_set((void *)romBase, ramBuf, (size << 10) >> 11);
+    CpuCopy16((void *)romBase, ramBuf, size);
     gTextRoutines[0] = (u32)ramBuf;
     gTextRoutines[1] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_1);
     gTextRoutines[2] = (u32)ramBuf - (romBase - (u32)iwram_text_routine_2);
