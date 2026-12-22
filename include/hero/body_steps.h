@@ -30,7 +30,9 @@ done:
 /* A mark that may lie outside of the path is moved to its start or end. */
 #define CLAMP_TO_PATH(x) \
     if (x < 0)           \
+    {                    \
         x = 0;           \
+    }                    \
     if (x > 0x7FFF)      \
     {                    \
         x = 0x7FFF;      \
@@ -38,7 +40,7 @@ done:
 
 static inline u32 step_reached(struct Actor *a, s32 x)
 {
-    CLAMP_TO_PATH(x);
+    CLAMP_TO_PATH(x)
     return step_reached_at(a, x);
 }
 
@@ -54,7 +56,7 @@ static inline u32 step_covers(struct Actor *a, s32 x)
 
 static inline u8 step_reached_byte(struct Actor *a, s32 x)
 {
-    CLAMP_TO_PATH(x);
+    CLAMP_TO_PATH(x)
     return step_covers(a, x);
 }
 

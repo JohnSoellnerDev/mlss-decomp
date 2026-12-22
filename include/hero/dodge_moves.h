@@ -194,7 +194,8 @@ enum HammerPose
             ACTOR_PLAY_FROM(bro, HAMMER_POSE_RAISE, picture, 3); \
     }
 
-/* Counts on; when the button is let go before the hammer is up it goes down again, with `downFrames` frames a\n * picture. */
+/* Counts on; when the button is let go before the hammer is up it goes down again, with `downFrames` frames a
+ * picture. */
 #define HAMMER_RAISE_STEP(bro, PLAY, frames, downFrames, lowerState, holdState) \
     {                                                                           \
         if (bro->timer != (frames) * 4)                                         \
@@ -246,7 +247,8 @@ enum HammerPose
         bro->timer -= frames;                                                    \
     }
 
-/* The bro holds the hammer up: it starts to shake after `sagTime` frames and drops it after `dropTime`, unless it\n * wears the gear for a firm grip. */
+/* The bro holds the hammer up: it starts to shake after `sagTime` frames and drops it after `dropTime`, unless it
+ * wears the gear for a firm grip. */
 #define HAMMER_TIRE(bro, PLAY, dropTime, sagTime, speed, finishState) \
     {                                                                 \
         if (bro->timer > (dropTime) - 1)                              \

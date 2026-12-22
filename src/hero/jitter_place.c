@@ -542,6 +542,7 @@ void knockback_adv_weak_return(struct Actor *self)
 
 /* PICK_NEXT_WINDOW as it is compiled here */
 #define PICK_NEXT_KNOCKBACK(mario, startField, known, first, range) \
+    do                                                              \
     {                                                               \
         s32 round = TIMING_COUNT(mario);                            \
                                                                     \
@@ -552,7 +553,7 @@ void knockback_adv_weak_return(struct Actor *self)
         }                                                           \
         else                                                        \
             PICK_RANDOM_WINDOW(mario, startField, range)            \
-    }
+    } while (0)
 
 /* Mario's kicks, for PICK_NEXT_KNOCKBACK */
 extern const s8 gKnockbackKickFirst[][2];
@@ -833,53 +834,14 @@ void knockback_adv_kick(struct Actor *self)
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
     struct Actor *mario = &marioPart->body;
     struct Actor *target = self->target;
-    struct ActorPart *part;
-    s32 timing;
-    s32 round;
-    s32 x;
-    s32 y;
-    s32 tx;
-    s32 ty;
 
     target->part->battleFlags.bits.staysUp = 1;
-    timing = mario->u.timing + 1;
-    mario->u.timing = timing;
-    round = timing & 0xFFF;
-    if (round < 5)
-    {
-        mario->dy = gKnockbackBatFirst[round][0];
-        mario->dh = gKnockbackBatFirst[0][TIMING_COUNT(mario) * 2 + 1];
-    }
-    else
-        PICK_RANDOM_WINDOW(mario, marioPart->body.dy, gKnockbackBatRange)
+    mario->u.timing++;
+    PICK_NEXT_KNOCKBACK(mario, marioPart->body.dy, 5, gKnockbackBatFirst, gKnockbackBatRange);
     HIT_TARGET(mario, target,
                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_PIERCES | HIT_REACHES |
                    HIT_POPUP_ON_BODY);
-    part = target->part;
-    if ((part->hp > 0) || part->battleFlags.bits.staysUp)
-    {
-        tx = target->baseX;
-        if (tx < 0)
-        {
-            tx += 0xFF;
-        }
-        x = tx;
-        x = (x >> 8) + target->ofsX;
-        ty = target->baseY;
-        if (ty < 0)
-        {
-            if (mario)
-            {
-                ty += 0xFF;
-            }
-            else
-            {
-                ty += 0xFF;
-            }
-        }
-        y = (ty >> 8) + target->ofsY;
-        effect_spawn_at(0x2E93, x, y, 0, target);
-    }
+    SPAWN_HIT_EFFECT_AT(0x2E93, target, 0, 0);
     HERO_PLAY_ONCE(mario, 6, SPRITE_MARIO_KNOCKBACK);
     self->state = knockback_adv_rebound;
 }
