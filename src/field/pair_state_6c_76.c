@@ -416,7 +416,7 @@ void bros_step_dash(struct Room *obj)
         obj->back->action = obj->front->action = BRO_DASH_CRASH_PAUSE;
         obj->timer = 20;
         OBJ_CALL(obj->front, syncFacing, 1);
-        serial_schedule(0, 20, 0);
+        rumble_start(0, 20, 0);
         break;
 
     case BRO_DASH_CRASH_PAUSE:

@@ -36,11 +36,11 @@ struct TextHolder *init_text_obj(struct TextHolder *holder, u32 regionBase, u32 
     gTextBoxState->cancelKeys = 2;
     gTextBoxState->skipKeys = 1;
     gTextBoxState->cancelChoice = 1;
-    holder->obj = heap_alloc_raw(1, 0x1BC, gTextObjTag);
+    holder->obj = heap_alloc_block(1, 0x1BC, gTextObjTag);
     MEM_FILL(0, holder->obj, 0x1BC);
-    table = heap_alloc2(0x10, 1, gTextTableTag, 0);
+    table = heap_new(0x10, 1, gTextTableTag, 0);
     holder->heap = build_record_chain(table, regionBase, regionSize, recordCount);
-    block = (u32)heap_alloc_raw(1, regionSize + 0x20, gTextBlockTag);
+    block = (u32)heap_alloc_block(1, regionSize + 0x20, gTextBlockTag);
     holder->obj->textBlock = (u8 *)block;
     aligned = (block + 0x1F) & 0xFFFFFFE0;
     holder->obj->bufferOffset = aligned - regionBase;
@@ -88,7 +88,7 @@ void release_obj_parts(struct TextHolder *holder, u32 keep)
     }
     if (keep & 1)
     {
-        heap_free_b(holder);
+        heap_delete(holder);
     }
 }
 

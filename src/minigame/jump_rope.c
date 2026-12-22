@@ -72,15 +72,15 @@ struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charB
     obj->codeBlock = NULL;
     obj->code = NULL;
     if (pool == 0)
-        obj->tilesBlock = heap_alloc_raw(0, 0x201F, gHeapTagTilemapBuf);
+        obj->tilesBlock = heap_alloc_block(0, 0x201F, gHeapTagTilemapBuf);
     else
-        obj->tilesBlock = heap_alloc_raw(1, 0x201F, gHeapTagTilemapBuf);
+        obj->tilesBlock = heap_alloc_block(1, 0x201F, gHeapTagTilemapBuf);
     obj->tiles = (u32 *)(((u32)obj->tilesBlock + 0x1F) & ~0x1F);
     CpuFastFill(0, obj->tiles, 0x2000);
     obj->hasSpans = spans;
     if (spans != 0)
     {
-        obj->spansBlock = heap_alloc_raw(0, 0x403, gHeapTagTilemapExtra);
+        obj->spansBlock = heap_alloc_block(0, 0x403, gHeapTagTilemapExtra);
         obj->spans = (u32 *)(((u32)obj->spansBlock + 3) & ~3);
     }
     charBlock = charBlock <= 0 ? 0 : charBlock > 3 ? 3 : charBlock;
@@ -126,7 +126,7 @@ struct TileCanvas *tilemap_obj_init(struct TileCanvas *obj, u16 layer, u16 charB
         break;
     }
     size = (u32)frame_9slice_tiles - (u32)fill_rect_4bpp_clip;
-    obj->codeBlock = heap_alloc_raw(0, size + 3, gHeapTagTilemapTable);
+    obj->codeBlock = heap_alloc_block(0, size + 3, gHeapTagTilemapTable);
     code = (u8 *)(((u32)obj->codeBlock + 3) & ~3);
     CpuCopy32(fill_rect_4bpp_clip, code, size);
     obj->code = code;
@@ -158,7 +158,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     text_state_alloc();
     win->tilesBlock = NULL;
     win->frame.tiles = NULL;
-    win->frame.frameTiles = heap_alloc_raw(1, 0x120, gHeapTagWindowText);
+    win->frame.frameTiles = heap_alloc_block(1, 0x120, gHeapTagWindowText);
     window_build_tiles(win, gWindowTileGraphics);
     win->frame.y = 0;
     win->frame.x = 0;
@@ -188,7 +188,7 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
     if (gSys.gbPlayer)
         src += 0x20;
     CpuFastCopy(src, win->palette, 0x20);
-    win->tilesBlock = heap_alloc_raw(1, 0x301F, gHeapTagWindowTiles);
+    win->tilesBlock = heap_alloc_block(1, 0x301F, gHeapTagWindowTiles);
     if (win->tilesBlock == NULL)
         return win;
     win->frame.tiles = (u8 *)(((u32)win->tilesBlock + 0x1F) & ~0x1F);
@@ -231,13 +231,13 @@ struct DialogWindow *window_obj_setup(struct DialogWindow *win, u16 layer, u16 c
         break;
     }
     size = (u32)umull_high - (u32)iwram_overlay;
-    win->printerBlock = heap_alloc_raw(0, size, gHeapTagWindowBig);
+    win->printerBlock = heap_alloc_block(0, size, gHeapTagWindowBig);
     zero = 0;
     cpu_fast_set(&zero, win->printerBlock, CPU_SET_SRC_FIXED | (size / 4 & 0x1FFFFF));
     text_printer_init(win->printerBlock, gDriverParams);
     text_set_control_handler(text_stream_step);
     codeSize = (u32)gSceneBgGfxPack - (u32)frame_9slice_tiles;
-    win->codeBlock = heap_alloc_raw(0, codeSize + 3, gHeapTagWindowTiles);
+    win->codeBlock = heap_alloc_block(0, codeSize + 3, gHeapTagWindowTiles);
     if (win->codeBlock == NULL)
         return win;
     code = (u8 *)(((u32)win->codeBlock + 3) & ~3);
@@ -970,7 +970,7 @@ void window_destroy(struct DialogWindow *win, u32 flags)
         heap_free(win->frame.frameTiles);
     text_state_free();
     if ((flags & 1) != 0)
-        heap_free_b(win);
+        heap_delete(win);
 }
 
 /* A drawing routine in the canvas' RAM copy of the code */
@@ -1134,7 +1134,7 @@ void obj_free_pair_bufs(struct TileCanvas *canvas, u32 flag)
         heap_free(canvas->spansBlock);
     heap_free(canvas->tilesBlock);
     if ((flag & 1) != 0)
-        heap_free_b(canvas);
+        heap_delete(canvas);
 }
 
 /* Refreshes an object after its flags change: releases or updates its sprites (bit 0x2 of the halfword at
@@ -1227,13 +1227,13 @@ void obj_update_anim_state(struct MiniObj *obj)
 struct FourChildObj *obj_create_four_children(struct FourChildObj *obj, struct MiniObjList *list)
 {
     obj->vtable = gClassEb28;
-    obj->childA = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagFourChild0, 0), 3);
+    obj->childA = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagFourChild0, 0), 3);
     mini_obj_list_append(list, obj->childA);
-    obj->childB = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagFourChild1, 0), 4);
+    obj->childB = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagFourChild1, 0), 4);
     mini_obj_list_append(list, obj->childB);
-    obj->childC = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagFourChild2, 0), 5);
+    obj->childC = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagFourChild2, 0), 5);
     mini_obj_list_append(list, obj->childC);
-    obj->childD = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagFourChild3, 0), 6);
+    obj->childD = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagFourChild3, 0), 6);
     mini_obj_list_append(list, obj->childD);
     mini_obj_create_sprite(obj->childA, 4, 0x5002, 0, 1, 3);
     mini_obj_create_sprite(obj->childB, 4, 0x5002, 0, 2, 3);
@@ -1286,7 +1286,7 @@ static inline struct Rope *rope_path_init(struct Rope *obj, u32 gravity, u32 dam
     u32 code;
     s32 i;
 
-    p = heap_alloc_raw(0, size + 3, gHeapTagRaw);
+    p = heap_alloc_block(0, size + 3, gHeapTagRaw);
     obj->codeBlock = p;
     code = ((u32)p + 3) & ~3;
     CpuCopy32(path_step_main, (void *)code, size);
@@ -1349,7 +1349,7 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
     obj->task.vtable = gClassEaf8;
     timer_init_default(&obj->wait);
     timer_set(&obj->wait, 0x20);
-    anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnimData, 0), 8, gAnimData, 0, 0x20);
+    anim_task_start(heap_new(sizeof(struct ScreenFade), 0, gAnimData, 0), 8, gAnimData, 0, 0x20);
     obj->phase = 0;
     obj->step = 0;
     write_var(0x1CD8, 0);
@@ -1384,32 +1384,32 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
         vram_load_packed(gUnidentifiedDitherStrip082151f9, BG_PALETTE(0));
     else
         vram_load_packed(gUnidentifiedDitherStrip08215106, BG_PALETTE(0));
-    obj->objs = mini_obj_list_init(heap_alloc2(sizeof(struct MiniObjList), 0, gHeapTagList, 0));
+    obj->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagList, 0));
     {
         u16 soundId;
         struct DialogWindow *window =
-            window_obj_setup(heap_alloc2(sizeof(struct DialogWindow), 0, gHeapTagWindow, 0), 1, 2, 0x17, 0xD);
+            window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindow, 0), 1, 2, 0x17, 0xD);
 
         obj->window = window;
         soundId = 0x6E;
         window->soundId = 0;
         window->soundId = soundId;
     }
-    obj->canvas = tilemap_obj_init(heap_alloc2(sizeof(struct TileCanvas), 0, gHeapTagTilemap, 0), 2, 3, 0x1D,
+    obj->canvas = tilemap_obj_init(heap_new(sizeof(struct TileCanvas), 0, gHeapTagTilemap, 0), 2, 3, 0x1D,
                                    0xE, 0, (u8)0);
     tilemap_write_entry(obj->canvas, 1, 4, 4, 4);
     tilemap_write_entry(obj->canvas, 2, 0x10, 6, 0);
     tilemap_write_entry(obj->canvas, 3, 0x1F, 0x1A, 0);
     tilemap_write_entry(obj->canvas, 4, 0, 0, 0x1F);
-    drawTask = heap_alloc2(sizeof(struct MiniDrawTask), 0, gTaskData2, 0);
+    drawTask = heap_new(sizeof(struct MiniDrawTask), 0, gTaskData2, 0);
     task_insert(&drawTask->task, 8, gTaskData2);
     drawTask->task.vtable = gClassEb10;
     drawTask->scrollY = 0;
     drawTask->scrollX = 0;
     obj->drawTask = drawTask;
     drawTask->task.parent = &obj->task;
-    obj->banner = banner_init(heap_alloc2(sizeof(struct Banner), 0, gHeapTagGroup5005, 0));
-    obj->view = scroller_init(heap_alloc2(sizeof(struct Scroller), 0, gHeapTagCam, 0), 8);
+    obj->banner = banner_init(heap_new(sizeof(struct Banner), 0, gHeapTagGroup5005, 0));
+    obj->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagCam, 0), 8);
     scroller_set_pos(obj->view, 0x800, 0x2000);
     scroller_step(obj->view);
     REG_BUF_BG3CNT = 0xE03;
@@ -1438,33 +1438,33 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
     sprite_load_tile_map(4, 0x5001, -1, 1);
     obj_palettes_load(4, 0x5001, 0, 0, 0, &slots, -1);
     obj->children =
-        obj_create_four_children(heap_alloc2(sizeof(struct FourChildObj), 0, gHeapTagFour, 0), obj->objs);
-    obj->missMarks = miss_marks_init(heap_alloc2(sizeof(struct MissMarks), 0, gHeapTagGroup5001, 0));
+        obj_create_four_children(heap_new(sizeof(struct FourChildObj), 0, gHeapTagFour, 0), obj->objs);
+    obj->missMarks = miss_marks_init(heap_new(sizeof(struct MissMarks), 0, gHeapTagGroup5001, 0));
     if (obj->flags & 0x20)
     {
         {
             struct MiniObjList *list1 = obj->objs;
             mini_obj_list_append(
                 list1, obj->turners[0] = rope_turner_init(
-                           heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagChildA, 0), gObjScript08215644));
+                           heap_new(sizeof(struct MiniObj), 0, gHeapTagChildA, 0), gObjScript08215644));
         }
         {
             struct MiniObjList *list2 = obj->objs;
             mini_obj_list_append(
                 list2, obj->turners[1] = rope_turner_init(
-                           heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagChildB, 0), gObjScript08215652));
+                           heap_new(sizeof(struct MiniObj), 0, gHeapTagChildB, 0), gObjScript08215652));
         }
         {
             struct MiniObjList *list3 = obj->objs;
             mini_obj_list_append(list3, &(obj->brothers[0] = rope_brother_init(
-                                              heap_alloc2(sizeof(struct RopeBrother), 0, gHeapTagChildC, 0),
+                                              heap_new(sizeof(struct RopeBrother), 0, gHeapTagChildC, 0),
                                               0x1001, gObjScript0821532a))
                                              ->base);
         }
         {
             struct MiniObjList *list4 = obj->objs;
             mini_obj_list_append(list4, &(obj->brothers[1] = rope_brother_init(
-                                              heap_alloc2(sizeof(struct RopeBrother), 0, gHeapTagChildD, 0),
+                                              heap_new(sizeof(struct RopeBrother), 0, gHeapTagChildD, 0),
                                               0x1002, gObjScript08215338))
                                              ->base);
         }
@@ -1476,31 +1476,31 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
             struct MiniObjList *list1 = obj->objs;
             mini_obj_list_append(
                 list1, obj->turners[0] = rope_turner_init(
-                           heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagChildA, 0), gObjScript08215660));
+                           heap_new(sizeof(struct MiniObj), 0, gHeapTagChildA, 0), gObjScript08215660));
         }
         {
             struct MiniObjList *list2 = obj->objs;
             mini_obj_list_append(
                 list2, obj->turners[1] = rope_turner_init(
-                           heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagChildB, 0), gObjScript0821566e));
+                           heap_new(sizeof(struct MiniObj), 0, gHeapTagChildB, 0), gObjScript0821566e));
         }
         {
             struct MiniObjList *list3 = obj->objs;
             mini_obj_list_append(list3, &(obj->brothers[0] = rope_brother_init(
-                                              heap_alloc2(sizeof(struct RopeBrother), 0, gHeapTagChildC, 0),
+                                              heap_new(sizeof(struct RopeBrother), 0, gHeapTagChildC, 0),
                                               0x1001, gObjScript08215306))
                                              ->base);
         }
         {
             struct MiniObjList *list4 = obj->objs;
             mini_obj_list_append(list4, &(obj->brothers[1] = rope_brother_init(
-                                              heap_alloc2(sizeof(struct RopeBrother), 0, gHeapTagChildD, 0),
+                                              heap_new(sizeof(struct RopeBrother), 0, gHeapTagChildD, 0),
                                               0x1002, gObjScript08215318))
                                              ->base);
         }
         obj_set_child_tables(obj, gObjScript08215346, gObjScript08215352);
     }
-    p = (s32 *)rope_path_init(heap_alloc2(sizeof(struct Rope), 0, gHeapTagPath, 0), 0x20, 0xE8, 0x600);
+    p = (s32 *)rope_path_init(heap_new(sizeof(struct Rope), 0, gHeapTagPath, 0), 0x20, 0xE8, 0x600);
     obj->rope = (struct Rope *)p;
     ax = obj->turners[0]->pos.x;
     az = obj->turners[0]->pos.z;
@@ -1556,7 +1556,7 @@ void obj_end_sequence(struct RopeJump *obj, u32 flags)
     if (path != NULL)
     {
         heap_free(path->codeBlock);
-        heap_free_b(path);
+        heap_delete(path);
     }
     if (obj->missMarks != NULL)
         miss_marks_destroy(obj->missMarks, 3);
@@ -1578,7 +1578,7 @@ void obj_end_sequence(struct RopeJump *obj, u32 flags)
     if (objs != NULL)
         MINI_OBJ_DELETE(objs);
     obj_run_callbacks();
-    set_flags_2_3(obj->task.parent);
+    task_resume(obj->task.parent);
     timer_destroy(&obj->wait, 2);
     task_remove(&obj->task, flags);
 }
@@ -1851,12 +1851,12 @@ void obj_panel_sequence(struct RopeJump *obj)
         {
             mini_obj_list_append(
                 obj->objs,
-                panel_sprite_init(heap_alloc2(sizeof(struct MiniObj), 1, gHeapTagPanelSprite, 0), busy,
+                panel_sprite_init(heap_new(sizeof(struct MiniObj), 1, gHeapTagPanelSprite, 0), busy,
                                   obj->brothers[0]->base.pos.x, obj->brothers[0]->base.pos.y - 0x2000,
                                   obj->brothers[0]->base.pos.z));
             mini_obj_list_append(
                 obj->objs,
-                panel_sprite_init(heap_alloc2(sizeof(struct MiniObj), 1, gHeapTagPanelSprite, 0), busy,
+                panel_sprite_init(heap_new(sizeof(struct MiniObj), 1, gHeapTagPanelSprite, 0), busy,
                                   obj->brothers[1]->base.pos.x, obj->brothers[1]->base.pos.y - 0x2000,
                                   obj->brothers[1]->base.pos.z));
             mini_obj_wait(&obj->brothers[0]->base, 0x3C);
@@ -2030,7 +2030,7 @@ void obj_panel_sequence(struct RopeJump *obj)
         if (mini_obj_is_done(&obj->brothers[0]->base))
         {
             timer_set(&obj->wait, 0x20);
-            anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnimData, 0), 8, gAnimData, 1, 0x20);
+            anim_task_start(heap_new(sizeof(struct ScreenFade), 0, gAnimData, 0), 8, gAnimData, 1, 0x20);
             obj->phase = 6;
         }
         break;
@@ -2732,7 +2732,7 @@ void obj_class_eb28_free(struct FourChildObj *obj, u32 free_flag)
     obj->vtable = gClassEb28;
     if (free_flag & 1)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 
@@ -2869,7 +2869,7 @@ void path_free(struct Rope *obj, u32 free_flag)
     heap_free(obj->codeBlock);
     if (free_flag & 1)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 
@@ -2882,7 +2882,7 @@ struct Rope *path_init(struct Rope *obj, u32 gravity, u32 damping, u32 segmentLe
     u32 code_start;
     s32 i;
 
-    block = heap_alloc_raw(0, size + 3, gHeapTagRaw);
+    block = heap_alloc_block(0, size + 3, gHeapTagRaw);
     obj->codeBlock = block;
     code_start = ((u32)block + 3) & ~3;
     CpuCopy32(path_step_main, (void *)code_start, size);
@@ -3187,11 +3187,11 @@ struct PlayerPair *create_obj_group_main(struct PlayerPair *group, struct MiniOb
     group->score = 0;
     group->catchable = 0;
     group->turnSpeed = 0x10;
-    group->parts[0] = grid_ebc8_init(heap_alloc2(sizeof(struct PairPart), 0, gHeapTagGridObjA, 0), 0, -18, 0);
+    group->parts[0] = grid_ebc8_init(heap_new(sizeof(struct PairPart), 0, gHeapTagGridObjA, 0), 0, -18, 0);
     mini_obj_list_append(objList, &group->parts[0]->base);
-    group->parts[1] = grid_ebc8_init(heap_alloc2(sizeof(struct PairPart), 0, gHeapTagGridObjB, 0), 1, 18, 1);
+    group->parts[1] = grid_ebc8_init(heap_new(sizeof(struct PairPart), 0, gHeapTagGridObjB, 0), 1, 18, 1);
     mini_obj_list_append(objList, &group->parts[1]->base);
-    group->middle = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagGridObjC, 0), 2);
+    group->middle = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagGridObjC, 0), 2);
     mini_obj_list_append(objList, group->middle);
     mini_obj_create_sprite(group->middle, 4, 0x5006, 0, 0, 2);
     group->middle->sprite->flags.bits.hold = 1;
@@ -3199,13 +3199,13 @@ struct PlayerPair *create_obj_group_main(struct PlayerPair *group, struct MiniOb
     group->parts[0]->base.sprite->flags.bits.hold = 1;
     do
     {
-        group->loadedMarks[0] = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, followerTag, 0), 7);
+        group->loadedMarks[0] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, followerTag, 0), 7);
         mini_obj_list_append(objList, group->loadedMarks[0]);
         mini_obj_create_sprite(group->loadedMarks[0], 4, 0x5006, 0, 10, 2);
         mini_obj_hide(group->loadedMarks[0]);
         mini_obj_create_sprite(&group->parts[1]->base, 4, 0x5006, 0, 3, 2);
         group->parts[1]->base.sprite->flags.bits.hold = 1;
-        group->loadedMarks[1] = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, followerTag, 0), 7);
+        group->loadedMarks[1] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, followerTag, 0), 7);
         mini_obj_list_append(objList, group->loadedMarks[1]);
         mini_obj_create_sprite(group->loadedMarks[1], 4, 0x5006, 0, 10, 2);
         mini_obj_hide(group->loadedMarks[1]);
@@ -3344,14 +3344,14 @@ void grid_lines_obj_step_motion(struct PlayerPair *obj, void *region, struct Min
         }
         if ((keys->pressed & R_BUTTON) && part_has_flag(obj->parts[0], PART_LOADED))
         {
-            proj = obj_init_projectile(heap_alloc2(sizeof(struct Shot), 0, gHeapTagProjectile, 0),
+            proj = obj_init_projectile(heap_new(sizeof(struct Shot), 0, gHeapTagProjectile, 0),
                                        &obj->parts[0]->base.pos, &obj->pos, SHOT_FIRED);
             mini_obj_list_append(list, &proj->base);
             obj_set_speed_from(proj, obj->parts[0]);
         }
         else if ((keys->pressed & L_BUTTON) && part_has_flag(obj->parts[1], PART_LOADED))
         {
-            proj = obj_init_projectile(heap_alloc2(sizeof(struct Shot), 0, gHeapTagProjectile, 0),
+            proj = obj_init_projectile(heap_new(sizeof(struct Shot), 0, gHeapTagProjectile, 0),
                                        &obj->parts[1]->base.pos, &obj->pos, SHOT_FIRED);
             mini_obj_list_append(list, &proj->base);
             obj_set_speed_from(proj, obj->parts[1]);
@@ -3743,7 +3743,7 @@ u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struc
             child_states_obj_orbit_step(obj);
         if (++obj->stateTimer > 29)
         {
-            proj = obj_init_projectile(heap_alloc2(sizeof(struct Shot), 0, gHeapTagProjectile, 0),
+            proj = obj_init_projectile(heap_new(sizeof(struct Shot), 0, gHeapTagProjectile, 0),
                                        &obj->base.pos, obj->shotTarget, obj->shotKind);
             mini_obj_list_append(list, &proj->base);
             if (obj->hits > 1)
@@ -3809,7 +3809,7 @@ u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struc
         }
         else if ((obj->hitTimer & 7) == 1)
         {
-            trail = heap_alloc2(sizeof(struct MiniObj), 1, gHeapTagRingShotSub, 0);
+            trail = heap_new(sizeof(struct MiniObj), 1, gHeapTagRingShotSub, 0);
             mini_obj_list_append(list, obj_init_sprite_offset(trail, &obj->base.pos,
                                                               (gSineTable[obj->angle & 0xFF] / 0x40) << 3,
                                                               (gCosineTable[obj->angle & 0xFF] / 0x40) << 3));
@@ -3879,10 +3879,10 @@ u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struc
    x 0xE0, y 0xA0 (positions in 8.8 fixed point), with 0x1C20 frames to fill, and places them. */
 struct TimeBar *obj_init_counter(struct TimeBar *bar)
 {
-    bar->icon = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagProjectile, 0), 0);
+    bar->icon = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagProjectile, 0), 0);
     mini_obj_create_sprite(bar->icon, 4, 0x5006, 0, 0xE, 2);
     bar->icon->pos.y = 0xA0 << 8;
-    bar->label = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagCounterB, 0), 0);
+    bar->label = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagCounterB, 0), 0);
     mini_obj_create_sprite(bar->label, 4, 0x5006, 0, gCounterSpriteRecordByLang[gSys.lang], 2);
     bar->label->pos.x = 0xE0 << 8;
     bar->label->pos.y = 0xA0 << 8;
@@ -4237,7 +4237,7 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag
     screen->task.vtable = gClassEb68;
     timer_init_default(&screen->wait);
     timer_set(&screen->wait, 0x20);
-    anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 0, 0x20);
+    anim_task_start(heap_new(sizeof(struct ScreenFade), 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 0, 0x20);
     screen->stage = RING_GAME_START;
     screen->step = 0;
     screen->stepTime = 0;
@@ -4264,26 +4264,26 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag
     sprite_load_tiles(3, 0x415A, -1, 1);
     sprite_load_tile_map(3, 0x415A, -1, 1);
     obj_palettes_load(3, 0x40CF, 0, 0, 0, &slots, -1);
-    screen->objs = mini_obj_list_init(heap_alloc2(sizeof(struct MiniObjList), 0, gHeapTagScreenEmpty, 0));
+    screen->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagScreenEmpty, 0));
     {
-        struct DialogWindow *window = window_obj_setup(
-            heap_alloc2(sizeof(struct DialogWindow), 0, gHeapTagScreenObj, 0), 1, 2, 0x17, 0xD);
+        struct DialogWindow *window =
+            window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagScreenObj, 0), 1, 2, 0x17, 0xD);
         screen->window = window;
         winPrio = 0x6F;
         window->soundId = winPrio;
     }
-    task = heap_alloc2(sizeof(struct MiniDrawTask), 0, gHeapTagScreenTask, 0);
+    task = heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagScreenTask, 0);
     task_insert(&task->task, 8, gHeapTagScreenTask);
     task->task.vtable = gClassEb80;
     task->scrollY = 0;
     task->scrollX = 0;
     screen->drawTask = task;
     task->task.parent = &screen->task;
-    screen->banner = banner_init(heap_alloc2(sizeof(struct Banner), 0, gHeapTagScreenGroup5005, 0));
-    screen->region = heap_alloc2(4, 0, gHeapTagScreenSlot, 0);
-    screen->timeBar = obj_init_counter(heap_alloc2(sizeof(struct TimeBar), 0, gHeapTagScreenCounter, 0));
+    screen->banner = banner_init(heap_new(sizeof(struct Banner), 0, gHeapTagScreenGroup5005, 0));
+    screen->region = heap_new(4, 0, gHeapTagScreenSlot, 0);
+    screen->timeBar = obj_init_counter(heap_new(sizeof(struct TimeBar), 0, gHeapTagScreenCounter, 0));
     screen->scoreLabel =
-        number_label_init(heap_alloc2(sizeof(struct NumberLabel), 0, gHeapTagScreenGroup500b, 0));
+        number_label_init(heap_new(sizeof(struct NumberLabel), 0, gHeapTagScreenGroup500b, 0));
     vram_load_packed(gTerrainTilesRocksRipples08216e6f, (void *)0x06000000);
     vram_load_packed(gGridScreenMap7000, (void *)0x06007000);
     vram_load_packed(gGridScreenMap7800, (void *)0x06007800);
@@ -4294,10 +4294,9 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag
     REG_BUF_BG2CNT = 0x2E02;
     REG_BUF_BG3CNT = 0x2F03;
     REG_BUF_DISPCNT = 0x1E40;
-    screen->pair =
-        create_obj_group_main(heap_alloc2(sizeof(struct PlayerPair), 0, gHeapTagScreenGroupMain, 0),
-                              screen->objs, 0x8000, 0, 0x8000);
-    screen->view = scroller_init(heap_alloc2(sizeof(struct Scroller), 0, gHeapTagScreenGroup500b, 0), 4);
+    screen->pair = create_obj_group_main(heap_new(sizeof(struct PlayerPair), 0, gHeapTagScreenGroupMain, 0),
+                                         screen->objs, 0x8000, 0, 0x8000);
+    screen->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagScreenGroup500b, 0), 4);
     obj_update_children(screen);
     for (i = 0; i < 0x100; i++)
     {
@@ -4338,7 +4337,7 @@ void obj_destroy_all(struct RingGame *screen, u32 freeMem)
     }
     if (screen->pair != NULL)
     {
-        heap_free_b(screen->pair);
+        heap_delete(screen->pair);
     }
     if (screen->scoreLabel != NULL)
     {
@@ -4355,11 +4354,11 @@ void obj_destroy_all(struct RingGame *screen, u32 freeMem)
         {
             MINI_OBJ_DELETE(timeBar->icon);
         }
-        heap_free_b(timeBar);
+        heap_delete(timeBar);
     }
     if (screen->region != NULL)
     {
-        heap_free_b(screen->region);
+        heap_delete(screen->region);
     }
     if (screen->banner != NULL)
     {
@@ -4380,7 +4379,7 @@ void obj_destroy_all(struct RingGame *screen, u32 freeMem)
         MINI_OBJ_DELETE(objs);
     }
     obj_run_callbacks();
-    set_flags_2_3(screen->task.parent);
+    task_resume(screen->task.parent);
     timer_destroy(&screen->wait, 2);
     task_remove(&screen->task, freeMem);
 }
@@ -4555,7 +4554,7 @@ void child_states_obj_run_stage(struct RingGame *s)
             break;
         obj_release_and_flush(s->window, 0);
         timer_set(&s->wait, 0x20);
-        anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
+        anim_task_start(heap_new(sizeof(struct ScreenFade), 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
         s->stage = RING_GAME_FADE_OUT;
         break;
     }
@@ -4601,7 +4600,7 @@ void obj_run_phases(struct RingGame *s)
             slot = s->orbiters;
             slot = (struct Orbiter **)((u8 *)slot + ofs);
             *slot =
-                obj_init_bullet(heap_alloc2(sizeof(struct Orbiter), 0, gHeapTagRingItem, 0), 0x8000, 0x8000,
+                obj_init_bullet(heap_new(sizeof(struct Orbiter), 0, gHeapTagRingItem, 0), 0x8000, 0x8000,
                                 (s->stepTime << 8) / RING_ORBITERS, 0x5A, 0x50, RING_ORBITERS - s->stepTime);
             mini_obj_list_append(list, &(*slot)->base);
             s->stepTime = s->stepTime + 1;
@@ -4808,7 +4807,7 @@ void obj_run_substates(struct RingGame *obj)
         else
         {
             mini_obj_list_append(obj->objs,
-                                 &obj_init_bullet(heap_alloc2(sizeof(struct Orbiter), 0, gHeapTagRingItem, 0),
+                                 &obj_init_bullet(heap_new(sizeof(struct Orbiter), 0, gHeapTagRingItem, 0),
                                                   0x8000, 0x8000, (obj->stepTime << 8) / RING_ORBITERS, 0x5A,
                                                   0x50, RING_ORBITERS - obj->stepTime)
                                       ->base);
@@ -4932,7 +4931,7 @@ void obj_run_substates(struct RingGame *obj)
             break;
         obj_release_and_flush(obj->window, 0);
         timer_set(&obj->wait, 0x20);
-        anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
+        anim_task_start(heap_new(sizeof(struct ScreenFade), 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
         obj->stage = RING_GAME_FADE_OUT;
         break;
     }
@@ -5144,7 +5143,7 @@ void child_states_obj_state4_if_flag8(struct RingGame *obj)
 void obj_helpers_c0f8(u8 *obj, u32 flags)
 {
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Empty callback: does nothing. */
@@ -5187,7 +5186,7 @@ void obj_children_destroy(struct TimeBar *bar, u32 freeObj)
     if (child != NULL)
         MINI_OBJ_DELETE(child);
     if (freeObj & 1)
-        heap_free_b(bar);
+        heap_delete(bar);
 }
 
 /* If obj's sprite holds (flags bit 4), takes obj out of the list and calls its vtable's
@@ -5333,7 +5332,7 @@ void obj_clear_flags_6c(struct PlayerPair *pair)
 void obj_free_if_flag_bit0(u8 *obj, u32 flag)
 {
     if (flag & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Destroys a big object of the gClassEbc8 class: switches its class, then mini_obj_destroy (which frees

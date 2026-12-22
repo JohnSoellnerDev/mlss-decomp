@@ -74,14 +74,14 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
     case WIPE_STAR_OPEN:
     case WIPE_STAR_CLOSE:
         obj->vertexCount = 10;
-        obj->buffer = heap_alloc_raw(1, 10 * sizeof(struct Vec2), gHeapTagWipePoints);
+        obj->buffer = heap_alloc_block(1, 10 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
         wipe_step(obj);
         break;
     case WIPE_CROSS_OPEN:
     case WIPE_CROSS_CLOSE:
         obj->vertexCount = 8;
-        obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagWipePoints);
+        obj->buffer = heap_alloc_block(1, 8 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
         WIPE_VERTS(obj)[1].x = FX8(SCREEN_WIDTH / 2);
         WIPE_VERTS(obj)[1].y = 0;
@@ -96,7 +96,7 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
     case WIPE_DIAGONAL_OPEN:
     case WIPE_DIAGONAL_CLOSE:
         obj->vertexCount = 8;
-        obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagWipePoints);
+        obj->buffer = heap_alloc_block(1, 8 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
         WIPE_VERTS(obj)[0].x = 0;
         WIPE_VERTS(obj)[0].y = 0;
@@ -115,7 +115,7 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
     case WIPE_SWEEP_OPEN:
     case WIPE_SWEEP_CLOSE:
         obj->vertexCount = 4;
-        obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagWipePoints);
+        obj->buffer = heap_alloc_block(1, 4 * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
         WIPE_VERTS(obj)[0].x = 0;
         WIPE_VERTS(obj)[0].y = 0;
@@ -128,7 +128,7 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
     case WIPE_SPIN_OPEN:
     case WIPE_SPIN_CLOSE:
         obj->vertexCount = 4;
-        obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagWipePoints);
+        obj->buffer = heap_alloc_block(1, 4 * sizeof(struct Vec2), gHeapTagWipePoints);
     case WIPE_ROUND_OPEN:
     case WIPE_ROUND_CLOSE:
     case WIPE_EYE_OPEN:
@@ -141,7 +141,7 @@ struct WipeTask *wipe_init(struct WipeTask *obj, u8 taskKind, const u8 *tag, u8 
     case WIPE_FUNCTION_BACKWARDS:
     case WIPE_FUNCTION:
         obj->vertexCount = ((u8 (*)(s32))obj->shape)(-1);
-        obj->buffer = heap_alloc_raw(1, obj->vertexCount * sizeof(struct Vec2), gHeapTagWipePoints);
+        obj->buffer = heap_alloc_block(1, obj->vertexCount * sizeof(struct Vec2), gHeapTagWipePoints);
         obj->time.left = duration;
         ((u32 (*)(struct WipeTask *))wipe_step)(obj);
         return obj;

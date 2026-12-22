@@ -58,7 +58,7 @@ void battle_begin_rounds(struct TaskNode *task)
     s32 listCount;
     s32 slot;
 
-    serial_link_enable();
+    gbplayer_link_open();
     for (i = 0; i < 8; i++)
     {
         part = gWorld->slots[i];

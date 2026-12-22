@@ -45,7 +45,7 @@ extern struct ResetInfo gResetInfo;
 extern struct Sys gSys;
 extern u8 gSysLang;
 extern u8 gFlowState;
-extern void (*gUnpackTailRoutine)(void);
+extern void (*gUnpackMode)(void);
 extern u8 gUnpackQueueCount;
 extern struct UnpackJob *gUnpackQueue[]; /* unpack queue: jobs waiting to decompress */
 extern u16 gLinkKeyMask;

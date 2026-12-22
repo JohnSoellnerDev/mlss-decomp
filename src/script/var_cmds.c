@@ -685,7 +685,7 @@ u32 request_if_idle(void *ctx, void *unused, u32 *rec)
 
     if (flag == 0)
     {
-        serial_schedule(rec[0], rec[1], rec[2]);
+        rumble_start(rec[0], rec[1], rec[2]);
     }
     return 1;
 }
@@ -699,16 +699,16 @@ u32 dispatch_obj_mode_call(void *ctx, void *unused, u32 *mode_ptr)
     switch (mode)
     {
     case 0:
-        dma_stop_and_reset();
+        restart_game();
         break;
     case 1:
-        serial_start_phase_2();
+        rumble_start_endless();
         break;
     case 2:
-        serial_clear_phase();
+        rumble_stop();
         break;
     case 3:
-        serial_enter_phase_1();
+        rumble_brake();
         break;
     }
     return 1;
@@ -1160,7 +1160,7 @@ u32 set_ramp0_if_zero(void *ctx, void *unused, u32 *rec)
 
     if (flag == 0)
     {
-        set_ramp0_target(rec[1], rec[0]);
+        sound_set_volume(rec[1], rec[0]);
     }
     return 1;
 }
@@ -1228,7 +1228,7 @@ u32 set_slot_param(void *ctx, void *unused, u32 *args)
         music_set_volume(args[0], args[2], args[1]);
         break;
     case 3:
-        set_slot_fields_45(args[0], args[2], args[1]);
+        music_set_tick_length(args[0], args[2], args[1]);
         break;
     }
     return 1;

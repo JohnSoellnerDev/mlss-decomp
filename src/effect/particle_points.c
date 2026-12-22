@@ -1088,7 +1088,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
     sprite->oam.flip.x = flipX;
     model->sprite = sprite;
     total = count;
-    out = heap_alloc_raw(1, (count * 3 + stateWords) << 2, gPairFxTag);
+    out = heap_alloc_block(1, (count * 3 + stateWords) << 2, gPairFxTag);
     model->data = out;
     while (stateWords-- != 0)
         *out++ = *state++;
@@ -2564,7 +2564,7 @@ struct ChainLink *chain_create(s32 count, s32 x, s32 y, s32 z)
     struct ChainLink *links;
     s32 i;
 
-    links = heap_alloc_raw(1, count * sizeof(struct ChainLink), gTagYbtb);
+    links = heap_alloc_block(1, count * sizeof(struct ChainLink), gTagYbtb);
     for (i = 0; i < count; i++)
     {
         links[i].x = x;
@@ -2842,8 +2842,8 @@ struct ViewModel *view_model_build(struct ViewModel *model, struct ModelFace *tr
         model_add_vertex(verts, tris[i].v[1], &n);
         model_add_vertex(verts, tris[i].v[2], &n);
     }
-    model->vertices = heap_alloc_raw(1, n << 4, gTagObj3A);
-    model->faces = heap_alloc_raw(1, count << 4, gTagObj3A);
+    model->vertices = heap_alloc_block(1, n << 4, gTagObj3A);
+    model->faces = heap_alloc_block(1, count << 4, gTagObj3A);
     model->faceCount = count;
     model->vertexCount = n;
     model->tile = tile;
@@ -3053,7 +3053,7 @@ void view_model_free(struct ViewModel *model, u32 flags)
     heap_free(model->faces);
     if (flags & 1)
     {
-        heap_free_b(model);
+        heap_delete(model);
     }
 }
 
@@ -3073,8 +3073,8 @@ struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tr
         model_add_vertex(vertList, tris[i].v[1], &vertCount);
         model_add_vertex(vertList, tris[i].v[2], &vertCount);
     }
-    model->vertices = heap_alloc_raw(1, vertCount << 4, gTagObj3B);
-    model->faces = heap_alloc_raw(1, count << 4, gTagObj3B);
+    model->vertices = heap_alloc_block(1, vertCount << 4, gTagObj3B);
+    model->faces = heap_alloc_block(1, count << 4, gTagObj3B);
     model->faceCount = count;
     model->vertexCount = vertCount;
     model->palette = palette;
@@ -3224,7 +3224,7 @@ void spin_model_free(struct SpinModel *model, u32 flags)
     heap_free(model->faces);
     if (flags & 1)
     {
-        heap_free_b(model);
+        heap_delete(model);
     }
 }
 
@@ -4000,10 +4000,10 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
         vertCount = mesh_add_vertex(verts, tris[i].v[1], vertCount);
         vertCount = mesh_add_vertex(verts, tris[i].v[2], vertCount);
     }
-    mesh = heap_alloc_raw(1,
-                          vertCount * sizeof(struct MeshVertex) +
-                              (size = count * sizeof(struct MeshFace) + sizeof(struct SpinMesh)),
-                          gTagObj3C);
+    mesh = heap_alloc_block(1,
+                            vertCount * sizeof(struct MeshVertex) +
+                                (size = count * sizeof(struct MeshFace) + sizeof(struct SpinMesh)),
+                            gTagObj3C);
     mesh->faceCount = count;
     mesh->vertexCount = vertCount;
     mesh->parent = parent;
@@ -4189,7 +4189,7 @@ struct LightCtx *light_ctx_get_or_alloc(void)
 {
     if (gLightShadeCtx == NULL)
     {
-        gLightShadeCtx = heap_alloc_raw(1, sizeof(struct LightCtx), gTagOb3l);
+        gLightShadeCtx = heap_alloc_block(1, sizeof(struct LightCtx), gTagOb3l);
         MEM_FILL(0, gLightShadeCtx, 0x60);
         gLightShadeCtx->min = -0x10;
         gLightShadeCtx->max = 0x10;
@@ -4590,7 +4590,7 @@ u8 line_window_start(s32 dmaChannel, u32 layers)
         REG_BUF_WINOUT = layers ^ 0x3F;
         REG_BUF_WIN0V = 0xA0;
         REG_BUF_WIN1V = 0xA0;
-        gWindowLineTable = heap_alloc_raw(1, 0xA0 << 3, gWindowBufTag);
+        gWindowLineTable = heap_alloc_block(1, 0xA0 << 3, gWindowBufTag);
         gWindowLineBank = 0;
         gWindowLinePrevVBlank = gSys.irqCallback;
         set_irq_callback(2, line_window_vblank);
@@ -4688,7 +4688,7 @@ void line_scroll_start(s32 first, s32 last)
     }
     gLineScrollFirstCol = first;
     gLineScrollColCount = last - first + 1;
-    gLineScrollBuf = heap_alloc_raw(1, (gLineScrollColCount * 5) << 8, gTagYwav);
+    gLineScrollBuf = heap_alloc_block(1, (gLineScrollColCount * 5) << 8, gTagYwav);
     MEM_FILL(0, gLineScrollBuf, (gLineScrollColCount * 5) << 8);
     gLineScrollBank = 0;
     set_irq_callback(2, line_scroll_vblank);
@@ -4725,7 +4725,7 @@ void load_engine_block(void)
     driverOff = menu_obj_routine - tile_shift_copy;
     textOff = driverOff + ((u32)umull_high - (u32)iwram_overlay);
     size = textOff + (var_block_routine - rect_fill_routine);
-    *block = heap_alloc_raw(0, size, gEngineBlockTag);
+    *block = heap_alloc_block(0, size, gEngineBlockTag);
     CpuCopy32(tile_shift_copy, *block, driverOff);
     text_printer_init(*block + driverOff, gDriverParams);
     rect_fill_load(*block + textOff);

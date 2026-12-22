@@ -2097,7 +2097,7 @@ void battle_end_finish(struct TaskNode *owner)
                     member->hp = 1;
                 }
             }
-            serial_link_disable();
+            gbplayer_link_close();
             owner->fn = NULL;
         }
     }
@@ -2552,7 +2552,7 @@ void game_over_wipe_start(struct TaskNode *owner)
         gWorkBuf->before.wipeCircle.x = pose->baseX / 0x100;
         gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / 0x100 - 8;
         gWorkBuf->before.wipeCircle.radius = 0xF0;
-        task = heap_alloc2(0x44, 0, gSceneTable0820218c, 0);
+        task = heap_new(0x44, 0, gSceneTable0820218c, 0);
         world->screen.wipe = wipe_init(task, 7, gSceneTable0820218c, WIPE_CIRCLE_CLOSE, 360,
                                        &gWorkBuf->before.wipeCircle, 0, 0x37, game_over_wipe_done);
         owner->fn = game_over_prepare_bg;

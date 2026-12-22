@@ -76,7 +76,7 @@ void init_party_state(void)
     gParty->gearCount[gParty->bros[1].gear[1]] = 1;
     gParty->gearOrder[0] = gParty->bros[0].gear[1];
     gParty->gearOrder[1] = gParty->bros[1].gear[1];
-    set_play_time(0);
+    start_play_time(0);
 }
 
 /* Grants a reward of the given kind to the party: kinds 8, 9 and 12 add to the party's money (x1, x5, x10

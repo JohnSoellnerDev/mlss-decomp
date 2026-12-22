@@ -189,7 +189,7 @@ struct Sprite *sprite_new(u32 bank, u32 index, u32 withTileMap, s32 tiles, s32 v
         if (tiles == -1)
         {
             s32 minTiles = ANIM_SET_TILES(set);
-            s32 dataTiles = (unpacked == 0) ? read_varlen_plus1(src) >> 5 : 0;
+            s32 dataTiles = (unpacked == 0) ? read_packed_length(src) >> 5 : 0;
 
             tiles = dataTiles;
             if (tiles < minTiles)
@@ -288,7 +288,7 @@ void sprite_change(struct Sprite *obj, u32 bank, u32 index, u32 withTileMap, s32
     if (tiles == -1)
     {
         s32 minTiles = ANIM_SET_TILES(set);
-        s32 dataTiles = (unpacked == 0) ? read_varlen_plus1(src) >> 5 : 0;
+        s32 dataTiles = (unpacked == 0) ? read_packed_length(src) >> 5 : 0;
 
         tiles = dataTiles;
         if (tiles < minTiles)
@@ -355,7 +355,7 @@ struct UnpackJob *sprite_load_tiles(u32 bank, u32 index, s32 tiles, u8 reuse)
         if (tiles == -1)
         {
             minTiles = ANIM_SET_TILES(set);
-            tiles = read_varlen_plus1(src) >> 5;
+            tiles = read_packed_length(src) >> 5;
             if (tiles < minTiles)
                 tiles = minTiles;
         }

@@ -67,13 +67,13 @@ struct ShopMenu *menu_screen_init(struct ShopMenu *obj, u32 prio, const u8 *tag,
     obj->keySettings->interval = 8;
     obj->buying = buying;
     obj->shop = shop;
-    subTask = heap_alloc2(sizeof(struct Task), 0, gScreenTagTask, 1);
+    subTask = heap_new(sizeof(struct Task), 0, gScreenTagTask, 1);
     task_insert(subTask, 8, gScreenTagTask);
     subTask->vtable = gSubCallbacks;
     obj->child = subTask;
-    menuBlock = heap_alloc2(sizeof(struct PaletteFader), 0, gScreenTagMenu, 1);
+    menuBlock = heap_new(sizeof(struct PaletteFader), 0, gScreenTagMenu, 1);
     obj->fader = menu_obj_init(menuBlock, 8, gScreenTagMenu, 8);
-    obj->spline = clear_anim_record(heap_alloc2(0x10, 0, gScreenTagAnim, 1));
+    obj->spline = clear_anim_record(heap_new(0x10, 0, gScreenTagAnim, 1));
     obj->child->parent = &obj->task;
     obj->fader->task.parent = &obj->task;
     return obj;
@@ -101,57 +101,57 @@ void menu_screen_destroy(struct ShopMenu *obj, u32 mode)
     }
     if (obj->textMap != NULL)
     {
-        heap_free_a(obj->textMap);
+        heap_delete_array(obj->textMap);
     }
     if (obj->buying == 0)
     {
         if (obj->prices != NULL)
         {
-            heap_free_a(obj->prices);
+            heap_delete_array(obj->prices);
         }
         if (obj->ids != NULL)
         {
-            heap_free_a(obj->ids);
+            heap_delete_array(obj->ids);
         }
         last = obj->entries;
         if (last != NULL)
         {
-            heap_free_a(last);
+            heap_delete_array(last);
         }
     }
     else if (obj->shop & 1)
     {
         if (obj->gearPrices != NULL)
         {
-            heap_free_a(obj->gearPrices);
+            heap_delete_array(obj->gearPrices);
         }
         if (obj->gearCPrices != NULL)
         {
-            heap_free_a(obj->gearCPrices);
+            heap_delete_array(obj->gearCPrices);
         }
         if (obj->gear != NULL)
         {
-            heap_free_a(obj->gear);
+            heap_delete_array(obj->gear);
         }
         last = obj->gearC;
         if (last != NULL)
         {
-            heap_free_a(last);
+            heap_delete_array(last);
         }
     }
     else
     {
         if (obj->prices != NULL)
         {
-            heap_free_a(obj->prices);
+            heap_delete_array(obj->prices);
         }
         last = obj->entries;
         if (last != NULL)
         {
-            heap_free_a(last);
+            heap_delete_array(last);
         }
     }
-    heap_free_b(obj->spline);
+    heap_delete(obj->spline);
     obj->spline = NULL;
     if (obj->fader != NULL)
     {
@@ -225,9 +225,9 @@ void menu_screen_state_step(struct ShopMenu *obj)
         obj->value = 0;
         if (obj->buying == 0)
         {
-            obj->entries = heap_alloc(0x100, 1, gMenuListBlockATag, 1);
-            obj->ids = heap_alloc(0x200, 1, gMenuListBlockBTag, 1);
-            obj->prices = heap_alloc(0x200, 1, gMenuListBlockCTag, 1);
+            obj->entries = heap_new_array(0x100, 1, gMenuListBlockATag, 1);
+            obj->ids = heap_new_array(0x200, 1, gMenuListBlockBTag, 1);
+            obj->prices = heap_new_array(0x200, 1, gMenuListBlockCTag, 1);
             menu_list_build(obj);
             menu_cursor_update(obj);
         }
@@ -274,10 +274,10 @@ void menu_screen_state_step(struct ShopMenu *obj)
                 s32 nB = 0;
                 s32 mark = 0;
 
-                obj->gearC = heap_alloc(obj->count, 1, gMenuListBFlagsTag, 1);
-                obj->gear = heap_alloc(obj->count, 1, gMenuListCFlagsTag, 1);
-                obj->gearCPrices = heap_alloc(obj->count * 2, 1, gMenuListBValuesTag, 1);
-                obj->gearPrices = heap_alloc(obj->count * 2, 1, gMenuListCValuesTag, 1);
+                obj->gearC = heap_new_array(obj->count, 1, gMenuListBFlagsTag, 1);
+                obj->gear = heap_new_array(obj->count, 1, gMenuListCFlagsTag, 1);
+                obj->gearCPrices = heap_new_array(obj->count * 2, 1, gMenuListBValuesTag, 1);
+                obj->gearPrices = heap_new_array(obj->count * 2, 1, gMenuListCValuesTag, 1);
                 for (j = 0; tables.list[obj->shop][j] != stop; j++)
                 {
                     if (tables.list[obj->shop][j] > -1)
@@ -316,8 +316,8 @@ void menu_screen_state_step(struct ShopMenu *obj)
                 s32 n = 0;
                 s32 mark = 0;
 
-                obj->entries = heap_alloc(obj->count, 1, gMenuListAFlagsTag, 1);
-                obj->prices = heap_alloc(obj->count * 2, 1, gMenuListAValuesTag, 1);
+                obj->entries = heap_new_array(obj->count, 1, gMenuListAFlagsTag, 1);
+                obj->prices = heap_new_array(obj->count * 2, 1, gMenuListAValuesTag, 1);
                 for (j = 0; tables.list[obj->shop][j] != stop; j++)
                 {
                     if (tables.list[obj->shop][j] > -1)
@@ -342,17 +342,17 @@ void menu_screen_state_step(struct ShopMenu *obj)
             }
         }
         obj->broPick = 0;
-        obj->textMap = heap_alloc(0x800, 1, gMenuTilesTag, 1);
+        obj->textMap = heap_new_array(0x800, 1, gMenuTilesTag, 1);
         dma_copy_or_queue(obj->textMap, (void *)0x0600D000, 0x800, 0x20, 1);
         obj->task.state = 1;
         break;
     }
     case 1:
-        gUnpackTailRoutine = NULL;
+        gUnpackMode = NULL;
         gSys.palMask = 0;
         obj->packed = rom_table_entry(0, NULL);
-        obj->gfxSize = read_varlen_plus1(obj->packed);
-        obj->work = heap_alloc_raw(1, obj->gfxSize, gTagRawBlock);
+        obj->gfxSize = read_packed_length(obj->packed);
+        obj->work = heap_alloc_block(1, obj->gfxSize, gTagRawBlock);
         gRamDecompressRoutine(obj->packed, obj->work);
         obj->packed = rom_table_entry(gSys.lang + 1, NULL);
         unpack_to_block(obj->packed, obj->work + 0x1400, 0);
@@ -373,7 +373,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
         break;
     case 5:
         obj->script =
-            owner_create(heap_alloc2(sizeof(struct MenuScript), 0, gMenuOwnerTag, 0), 7, gMenuOwnerTag);
+            owner_create(heap_new(sizeof(struct MenuScript), 0, gMenuOwnerTag, 0), 7, gMenuOwnerTag);
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x4000);
         obj->textHeap =
@@ -385,8 +385,8 @@ void menu_screen_state_step(struct ShopMenu *obj)
     case 6:
         obj->vramEnd = 0;
         obj->packed = rom_table_entry(0x31, NULL);
-        obj->mapSize = read_varlen_plus1(obj->packed);
-        obj->work = heap_alloc_raw(1, obj->mapSize, gTagRawBlock);
+        obj->mapSize = read_packed_length(obj->packed);
+        obj->work = heap_alloc_block(1, obj->mapSize, gTagRawBlock);
         gRamDecompressRoutine(obj->packed, obj->work);
         obj->task.state = 7;
         break;
@@ -459,7 +459,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
     case 10:
         if (gUnpackQueueCount != 0)
             break;
-        gUnpackTailRoutine = decompress_routine_tail;
+        gUnpackMode = decompress_routine_tail;
         obj->redraw = 1;
         obj->task.state = 11;
         break;
@@ -633,7 +633,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
             obj->keySettings->interval = obj->savedKeyInterval;
             if (obj != NULL)
                 menu_screen_destroy(obj, 3);
-            set_flags_2_3(obj->task.parent);
+            task_resume(obj->task.parent);
         }
         break;
     }

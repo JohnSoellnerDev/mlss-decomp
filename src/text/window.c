@@ -96,18 +96,18 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, const u8 *tag
             break;
         }
     }
-    block = heap_alloc2(sizeof(struct Task), 0, gWindowCreateBlockTag, 1);
+    block = heap_new(sizeof(struct Task), 0, gWindowCreateBlockTag, 1);
     task_insert(block, 8, gWindowCreateBlockTag);
     block->vtable = gWindowSubBlockClass;
     window->block = block;
     block->parent = &window->task;
-    set_flag_2_2(block);
-    fader = menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gWindowCreateBlock2Tag, 0), 8,
+    task_pause(block);
+    fader = menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gWindowCreateBlock2Tag, 0), 8,
                           gWindowCreateBlock2Tag, 8);
     window->fader = fader;
     fader->task.parent = &window->task;
-    set_flag_2_2(&fader->task);
-    map = field_map_init(heap_alloc2(sizeof(struct FieldMap), 0, gWindowCreateSpriteTag, 0), 8,
+    task_pause(&fader->task);
+    map = field_map_init(heap_new(sizeof(struct FieldMap), 0, gWindowCreateSpriteTag, 0), 8,
                          gWindowCreateSpriteTag, window->mapLayout, window->scrollX, window->scrollY,
                          window->fader);
     window->map = map;
@@ -146,7 +146,7 @@ void window_state_step(struct MapWindow *window)
         window->marker = sprite_new(0, 0x80FD, 1, -1, -1, -1, -1);
         sprite_set_anim(window->marker, 0, -1, NULL, 0);
         window->marker->priority.bits.prio0 = 2;
-        set_flags_2_3(window->block);
+        task_resume(window->block);
         field_map_get_layer_size(window->map, 2, &window->mapWidth, &window->mapHeight);
         window->task.state = 1;
         break;
@@ -155,7 +155,7 @@ void window_state_step(struct MapWindow *window)
         {
             break;
         }
-        set_flags_2_3(&window->fader->task);
+        task_resume(&window->fader->task);
         sprite_turn_on(window->marker);
         window->scrollX = window->markerX - 0x78;
         window->scrollY = window->markerY - 0x58;
@@ -202,7 +202,7 @@ void window_state_step(struct MapWindow *window)
         {
             break;
         }
-        set_flags_2_3(window->task.parent);
+        task_resume(window->task.parent);
         if (window != NULL)
         {
             window->task.vtable = gWindowStateClass;
@@ -604,24 +604,24 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     frame_update();
     gSys.keys[0].interval = 8;
     menu->languageOnly = mode;
-    serial_link_enable();
-    child = heap_alloc2(sizeof(struct Task), 0, gTagOtdr, 0);
+    gbplayer_link_open();
+    child = heap_new(sizeof(struct Task), 0, gTagOtdr, 0);
     task_insert(child, 8, gTagOtdr);
     child->vtable = gDescChild;
     menu->oamTask = child;
     child->parent = &menu->task;
     menu->item = 0;
     menu->timer = 0x10;
-    menu->windowMap = heap_alloc(0x800, 1, gTagWinMap, 0);
+    menu->windowMap = heap_new_array(0x800, 1, gTagWinMap, 0);
     menu->lang = gSys.lang;
     menu->options = (gSys.easySleep | (gSys.rumble << 1)) | (gSaveImageBuf->opts.autoSleep << 2);
     menu->inputDelay = 0;
     MEM_FILL(0, &menu->window, 8);
-    buf = heap_alloc(0x8000, 1, gTagDecomp, 0);
+    buf = heap_new_array(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, buf);
-    CpuFastCopy(buf, (void *)0x06000000, read_varlen_plus1(gSharedBg083a26d4));
+    CpuFastCopy(buf, (void *)0x06000000, read_packed_length(gSharedBg083a26d4));
     gRamDecompressRoutine(gOptionsMenuSheet, buf);
-    CpuFastCopy(buf, (void *)0x06010000, read_varlen_plus1(gOptionsMenuSheet));
+    CpuFastCopy(buf, (void *)0x06010000, read_packed_length(gOptionsMenuSheet));
     if (mode == 0)
     {
         u16 *row;
@@ -649,7 +649,7 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     }
     if (buf != NULL)
     {
-        heap_free_a(buf);
+        heap_delete_array(buf);
     }
     sprites_init(0x3000, 8, 0, 0x80);
     menu->cursor = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
@@ -676,14 +676,14 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     }
     gSys.objPalDirty = 0xFFFF;
     gSys.bgPalDirty = 0xFFFF;
-    menu->printerCode = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
+    menu->printerCode = heap_new_array(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
     text_printer_init(menu->printerCode, gDriverParams);
-    menu->printer = heap_alloc2(sizeof(struct TextPrinter), 0, gTagVoice, 1);
-    menu->textBuf = heap_alloc(0x0001C21F, 1, gTagTextBuf, 1);
+    menu->printer = heap_new(sizeof(struct TextPrinter), 0, gTagVoice, 1);
+    menu->textBuf = heap_new_array(0x0001C21F, 1, gTagTextBuf, 1);
     aligned = (((u32)menu->textBuf) + 0x1F) & (~0x1F);
     menu->itemTiles = (void *)aligned;
     menu->pageTiles = (void *)(aligned + 0xE100);
-    menu->pageMaps = heap_alloc(0xF00, 1, gTagBwsw, 1);
+    menu->pageMaps = heap_new_array(0xF00, 1, gTagBwsw, 1);
     {
         u16 *row;
         s32 i;
@@ -722,7 +722,7 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     frame_update();
     if (mode == 0)
     {
-        serial_link_enable();
+        gbplayer_link_open();
     }
     else
     {
@@ -993,7 +993,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
             gSys.rumble = 1;
             menu->inputDelay = 0x10;
-            serial_schedule(0, 0x10, 0);
+            rumble_start(0, 0x10, 0);
             play_sound(0x60, -1);
             menu->task.state = OPTIONS_SELECT;
             break;
@@ -1098,22 +1098,22 @@ void textbox_task_step(struct OptionsMenu *menu)
                 if (menu->oamTask != NULL)
                     task_remove(menu->oamTask, 3);
                 if (menu->windowMap != NULL)
-                    heap_free_a(menu->windowMap);
+                    heap_delete_array(menu->windowMap);
                 if (menu->textBuf != NULL)
-                    heap_free_a(menu->textBuf);
+                    heap_delete_array(menu->textBuf);
                 if (menu->pageMaps != NULL)
-                    heap_free_a(menu->pageMaps);
+                    heap_delete_array(menu->pageMaps);
                 if (menu->printerCode != NULL)
-                    heap_free_a(menu->printerCode);
-                heap_free_b(menu->printer);
+                    heap_delete_array(menu->printerCode);
+                heap_delete(menu->printer);
                 if (!menu->languageOnly)
-                    serial_link_disable();
+                    gbplayer_link_close();
                 gSys.keys[0].interval = 2;
                 REG_BUF_DISPCNT = 0;
                 REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
                 task_remove(&menu->task, 3);
             }
-            scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 3);
+            scene_start_task(heap_new(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 3);
             return;
         }
         window_anim_step(&menu->window);
@@ -1126,22 +1126,22 @@ void textbox_task_step(struct OptionsMenu *menu)
             if (menu->oamTask != NULL)
                 task_remove(menu->oamTask, 3);
             if (menu->windowMap != NULL)
-                heap_free_a(menu->windowMap);
+                heap_delete_array(menu->windowMap);
             if (menu->textBuf != NULL)
-                heap_free_a(menu->textBuf);
+                heap_delete_array(menu->textBuf);
             if (menu->pageMaps != NULL)
-                heap_free_a(menu->pageMaps);
+                heap_delete_array(menu->pageMaps);
             if (menu->printerCode != NULL)
-                heap_free_a(menu->printerCode);
-            heap_free_b(menu->printer);
+                heap_delete_array(menu->printerCode);
+            heap_delete(menu->printer);
             if (!menu->languageOnly)
-                serial_link_disable();
+                gbplayer_link_close();
             gSys.keys[0].interval = 2;
             REG_BUF_DISPCNT = 0;
             REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
             task_remove(&menu->task, 3);
         }
-        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 0);
+        scene_start_task(heap_new(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 0);
         return;
     }
     sprites_step_anims();
@@ -1486,7 +1486,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     {
         gSys.lang = 1;
     }
-    child = heap_alloc2(sizeof(struct Task), 0, gTagBoxTask, 0);
+    child = heap_new(sizeof(struct Task), 0, gTagBoxTask, 0);
     task_insert(child, 8, gTagBoxTask);
     child->vtable = gTaskDescrBox;
     screen->oamTask = child;
@@ -1494,15 +1494,15 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     screen->answerNo = 1;
     screen->nextBlock = 0;
     screen->timer = 0x10;
-    screen->windowMap = heap_alloc(0x800, 1, gTagWinMap, 0);
-    gfx = heap_alloc(0x8000, 1, gTagDecomp, 0);
+    screen->windowMap = heap_new_array(0x800, 1, gTagWinMap, 0);
+    gfx = heap_new_array(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, gfx);
-    CpuFastCopy(gfx, (void *)0x06000000, read_varlen_plus1(gSharedBg083a26d4));
+    CpuFastCopy(gfx, (void *)0x06000000, read_packed_length(gSharedBg083a26d4));
     if (gfx != NULL)
     {
-        heap_free_a(gfx);
+        heap_delete_array(gfx);
     }
-    map = heap_alloc(0x800, 1, gTagMapTmp, 1);
+    map = heap_new_array(0x800, 1, gTagMapTmp, 1);
     for (i = 0; i < 16; i++)
     {
         map[0x167 + i] = 0x106C + i;
@@ -1511,7 +1511,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     CpuFastCopy(map, (void *)0x0600E800, 0x800);
     if (map != NULL)
     {
-        heap_free_a(map);
+        heap_delete_array(map);
     }
     sprites_init(0x2000, 8, 0, 0);
     sprite = sprite_new(5, 0x6005, 1, -1, -1, -1, -1);
@@ -1530,14 +1530,14 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
     }
     BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
-    screen->printerCode = heap_alloc(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
+    screen->printerCode = heap_new_array(((u32)umull_high) - ((u32)iwram_overlay), 0, gTagDriver081e37c4, 1);
     text_printer_init(screen->printerCode, gDriverParams);
-    screen->printer = heap_alloc2(sizeof(struct TextPrinter), 0, gTagVoice, 1);
-    screen->textBuf = heap_alloc(0x12C1F, 1, gTagTextBuf, 1);
+    screen->printer = heap_new(sizeof(struct TextPrinter), 0, gTagVoice, 1);
+    screen->textBuf = heap_new_array(0x12C1F, 1, gTagTextBuf, 1);
     screen->pageTiles = (void *)((((u32)screen->textBuf) + 0x1F) & 0xFFFFFFE0);
-    screen->pageMaps = heap_alloc(0x2800, 1, gTagBwsw, 1);
+    screen->pageMaps = heap_new_array(0x2800, 1, gTagBwsw, 1);
     CpuFastFill(0, (void *)0x06004000, 0x20);
-    track = heap_alloc(0x100, 0, gTagTrack, 0);
+    track = heap_new_array(0x100, 0, gTagTrack, 0);
     for (channel = 0; channel < 5; channel = next)
     {
         lang = gSys.lang;
@@ -1568,7 +1568,7 @@ struct FormatScreen *textbox_open_scene(struct FormatScreen *screen, u8 prio, co
         }
     }
 
-    heap_free_a(track);
+    heap_delete_array(track);
     CpuFastCopy(screen->pageTiles, (void *)0x06004020, 0x3C00);
     CpuFastCopy(screen->pageMaps, (void *)0x06002000, 0x800);
     REG_BUF_BG0CNT = 0x406;
@@ -1594,14 +1594,14 @@ void textbox_free(struct FormatScreen *screen, u32 taskKind)
     if (screen->oamTask)
         task_remove(screen->oamTask, 3);
     if (screen->windowMap)
-        heap_free_a(screen->windowMap);
+        heap_delete_array(screen->windowMap);
     if (screen->textBuf)
-        heap_free_a(screen->textBuf);
+        heap_delete_array(screen->textBuf);
     if (screen->pageMaps)
-        heap_free_a(screen->pageMaps);
+        heap_delete_array(screen->pageMaps);
     if (screen->printerCode)
-        heap_free_a(screen->printerCode);
-    heap_free_b(screen->printer);
+        heap_delete_array(screen->printerCode);
+    heap_delete(screen->printer);
     sprites_free();
     gSys.oamSwap = 0;
     gSys.cpuCopy = 0;
@@ -1800,7 +1800,7 @@ void textbox_step(struct FormatScreen *screen)
             break;
         if (screen != NULL)
             textbox_free(screen, 3);
-        scene_create(heap_alloc2(0x4C, 0, gTagSceneObj, 0), 8, gTagSceneKind);
+        scene_create(heap_new(0x4C, 0, gTagSceneObj, 0), 8, gTagSceneKind);
         return;
     }
     sprites_step_anims();
@@ -1827,12 +1827,12 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
     REG_BUF_DISPCNT = 0;
     frame_update();
     screen->timer = 0xF0;
-    screen->windowMap = heap_alloc(0x800, 1, gTagWinMap, 0);
-    tiles = heap_alloc(0x8000, 1, gTagDecomp, 0);
+    screen->windowMap = heap_new_array(0x800, 1, gTagWinMap, 0);
+    tiles = heap_new_array(0x8000, 1, gTagDecomp, 0);
     gRamDecompressRoutine(gSharedBg083a26d4, tiles);
-    CpuFastCopy(tiles, (void *)0x06000000, read_varlen_plus1(gSharedBg083a26d4));
+    CpuFastCopy(tiles, (void *)0x06000000, read_packed_length(gSharedBg083a26d4));
     if (tiles != NULL)
-        heap_free_a(tiles);
+        heap_delete_array(tiles);
     if (gSys.gbPlayer == 0)
     {
         CpuFastCopy(gPaletteRomA, BG_PALETTE(0), 0x1E0);
@@ -1843,12 +1843,12 @@ struct NoticeScreen *textbox_create(struct NoticeScreen *screen, u32 kind, const
     }
     BG_PALETTE(0)[0] = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
-    screen->printerCode = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
+    screen->printerCode = heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver081e37c4, 1);
     text_printer_init(screen->printerCode, gDriverParams);
-    screen->printer = heap_alloc2(sizeof(struct TextPrinter), 0, gTagVoice, 1);
-    screen->textBuf = heap_alloc(0x1001F, 1, gTagTextBuf, 1);
+    screen->printer = heap_new(sizeof(struct TextPrinter), 0, gTagVoice, 1);
+    screen->textBuf = heap_new_array(0x1001F, 1, gTagTextBuf, 1);
     screen->tiles = (void *)(((u32)screen->textBuf + 0x1F) & 0xFFFFFFE0);
-    screen->map = heap_alloc(0x2000, 1, gTagBwsw, 1);
+    screen->map = heap_new_array(0x2000, 1, gTagBwsw, 1);
     CpuFastFill(0, (void *)0x06004000, 0x20);
     lang_idx = gSys.lang == LANG_NONE ? 0 : gSys.lang;
     text_ptr = ((const struct LangText *)(gText + 0x110DD0))->text[lang_idx];
@@ -1924,19 +1924,19 @@ void textbox_update(struct NoticeScreen *screen)
         {
             screen->task.vtable = gTextboxTaskClass;
             if (screen->windowMap != NULL)
-                heap_free_a(screen->windowMap);
+                heap_delete_array(screen->windowMap);
             if (screen->textBuf != NULL)
-                heap_free_a(screen->textBuf);
+                heap_delete_array(screen->textBuf);
             if (screen->map != NULL)
-                heap_free_a(screen->map);
+                heap_delete_array(screen->map);
             if (screen->printerCode != NULL)
-                heap_free_a(screen->printerCode);
-            heap_free_b(screen->printer);
+                heap_delete_array(screen->printerCode);
+            heap_delete(screen->printer);
             REG_BUF_DISPCNT = 0;
             REG_BUF_BLDCNT = 0;
             task_remove(&screen->task, 3);
         }
-        scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 2);
+        scene_start_task(heap_new(0xE4, 0, gTagSceneObj, 0), 8, gTagSceneObj, 2);
         break;
     }
     }
@@ -1958,14 +1958,14 @@ void textbox_task_free(struct NoticeScreen *screen, u32 kind)
 {
     screen->task.vtable = gTextboxTaskClass;
     if (screen->windowMap != NULL)
-        heap_free_a(screen->windowMap);
+        heap_delete_array(screen->windowMap);
     if (screen->textBuf != NULL)
-        heap_free_a(screen->textBuf);
+        heap_delete_array(screen->textBuf);
     if (screen->map != NULL)
-        heap_free_a(screen->map);
+        heap_delete_array(screen->map);
     if (screen->printerCode != NULL)
-        heap_free_a(screen->printerCode);
-    heap_free_b(screen->printer);
+        heap_delete_array(screen->printerCode);
+    heap_delete(screen->printer);
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
     task_remove(&screen->task, kind);
@@ -2016,16 +2016,16 @@ void textbox_free_disable_link(struct OptionsMenu *menu, u32 taskKind)
     if (menu->oamTask != NULL)
         task_remove(menu->oamTask, 3);
     if (menu->windowMap != NULL)
-        heap_free_a(menu->windowMap);
+        heap_delete_array(menu->windowMap);
     if (menu->textBuf != NULL)
-        heap_free_a(menu->textBuf);
+        heap_delete_array(menu->textBuf);
     if (menu->pageMaps != NULL)
-        heap_free_a(menu->pageMaps);
+        heap_delete_array(menu->pageMaps);
     if (menu->printerCode != NULL)
-        heap_free_a(menu->printerCode);
-    heap_free_b(menu->printer);
+        heap_delete_array(menu->printerCode);
+    heap_delete(menu->printer);
     if (!menu->languageOnly)
-        serial_link_disable();
+        gbplayer_link_close();
     gSys.keys[0].interval = 2;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;

@@ -34,11 +34,11 @@ extern const u16 gSharedTileMapSprites[];
 
 /* Unloads the scene in obj: disables the serial link, resets slot 0, tears down the object and its
  * text window, releases its resource parts, clears the IRQ callback, and switches the decompression
- * unpack mode (gUnpackTailRoutine) back to queuing jobs. The object is left in state 1; scene_setup is
+ * unpack mode (gUnpackMode) back to queuing jobs. The object is left in state 1; scene_setup is
  * given its old slot, then the slot is cleared to -1. */
 void room_start_minigame(struct Room *obj)
 {
-    serial_link_disable();
+    gbplayer_link_close();
     music_stop(0);
     room_tear_down(obj);
     text_window_close();
@@ -49,8 +49,8 @@ void room_start_minigame(struct Room *obj)
     }
     set_irq_callback(2, NULL);
     obj->task.state = 1;
-    if (gUnpackTailRoutine == NULL)
-        gUnpackTailRoutine = decompress_routine_tail;
+    if (gUnpackMode == NULL)
+        gUnpackMode = decompress_routine_tail;
     scene_setup(obj->minigame);
     obj->minigame = -1;
 }
@@ -82,15 +82,15 @@ void room_request_save_menu(struct Room *obj)
 }
 
 /* Enters scene mode 2: sets the scene's 2-2 flag, switches the scene to state 2 and the flow to
- * gFlowState 2, makes sure block loads are queued (gUnpackTailRoutine = decompress_routine_tail), opens the menu
+ * gFlowState 2, makes sure block loads are queued (gUnpackMode = decompress_routine_tail), opens the menu
  * object for state12C >> 2, and stores 0xF8 in the top bits of state12C (its low two bits kept). */
 void room_open_menu_after_battle(struct Room *obj)
 {
-    set_flag_2_2(&obj->task);
+    task_pause(&obj->task);
     obj->task.state = 2;
     gFlowState = 2;
-    if (gUnpackTailRoutine == NULL)
-        gUnpackTailRoutine = decompress_routine_tail;
+    if (gUnpackMode == NULL)
+        gUnpackMode = decompress_routine_tail;
     create_menu_object(obj->menuId, 0);
     obj->menuId = 0x3e;
 }
@@ -233,7 +233,7 @@ void room_destroy_entries(struct Room *obj)
         }
     }
     for (j = 0; j < 8; j++)
-        heap_free_b(obj->shots[j]);
+        heap_delete(obj->shots[j]);
 }
 
 /* Updates the item children of a scene object: when itemFlag is set, each of the itemCount objects
@@ -273,11 +273,11 @@ void room_load_tiles(struct Room *obj, u16 bank)
     s32 i;
 
     obj->idTable = (u16 *)bank_data_6bit(bank, &obj->idCount);
-    gUnpackTailRoutine = NULL;
+    gUnpackMode = NULL;
     idPtr = obj->idTable;
     for (i = 0; i < obj->idCount; i++, idPtr++)
         obj->gfx->roomTiles[i] = sprite_load_tiles(0, *idPtr, -1, 1);
-    gUnpackTailRoutine = decompress_routine_tail;
+    gUnpackMode = decompress_routine_tail;
 }
 
 /* Queues the DMA of the scene's two OBJ tile blocks (table->unk0 and table->unk0C, set by
@@ -301,19 +301,19 @@ void room_load_shared_tile_maps(struct Room *obj)
 
 /* Finds or makes the tile blocks of the 11 ids in gSharedTileSprites (bank 0, reused when already
  * there) and keeps them as the first 11 pointers of obj->gfx. submit_unpack_job decompresses them
- * at once meanwhile (gUnpackTailRoutine = 0), then goes back to queuing loads. */
+ * at once meanwhile (gUnpackMode = 0), then goes back to queuing loads. */
 void room_load_shared_tiles(struct Room *obj)
 {
     const u16 *id;
     s32 i;
 
-    gUnpackTailRoutine = NULL;
+    gUnpackMode = NULL;
     id = gSharedTileSprites;
     for (i = 0; i < 11; id++, i++)
     {
         obj->gfx->tiles[i] = sprite_load_tiles(0, *id, -1, 1);
     }
-    gUnpackTailRoutine = decompress_routine_tail;
+    gUnpackMode = decompress_routine_tail;
 }
 
 /* Moves the scene's four entry sprites that are still on the sprite list to their map positions

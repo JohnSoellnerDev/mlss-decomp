@@ -66,9 +66,9 @@ void tile_ring_init_packed(struct TileRing *ring, const void *packedMap, s16 map
 
     ring->srcMap = (u16 *)packedMap;
     pMapBuf = &ring->mapBuf;
-    *pMapBuf = heap_alloc(mapH * mapW * 2, 1, gHeapTagTileRing, 0);
+    *pMapBuf = heap_new_array(mapH * mapW * 2, 1, gHeapTagTileRing, 0);
     pColTable = &ring->surfaces;
-    *pColTable = heap_alloc(mapW * 4, 1, gHeapTagTileRing, 0);
+    *pColTable = heap_new_array(mapW * 4, 1, gHeapTagTileRing, 0);
     gRamDecompressRoutine(packedMap, ring->mapBuf);
     ring->srcMap = ring->mapBuf;
     ring->vramDest = vramDest;
@@ -504,12 +504,12 @@ void tile_ring_free_buffers(struct TileRing *ring)
 {
     if (ring->mapBuf != NULL)
     {
-        heap_free_a(ring->mapBuf);
+        heap_delete_array(ring->mapBuf);
         ring->mapBuf = NULL;
     }
     if (ring->surfaces != NULL)
     {
-        heap_free_a(ring->surfaces);
+        heap_delete_array(ring->surfaces);
         ring->surfaces = NULL;
     }
 }
@@ -520,7 +520,7 @@ void tile_ring_destroy(struct TileRing *ring, u32 flags)
     tile_ring_free_buffers(ring);
     if (flags & 1)
     {
-        heap_free_b(ring);
+        heap_delete(ring);
     }
 }
 
@@ -593,12 +593,12 @@ struct EffectScene *effect_scene_init(struct EffectScene *scene, u8 prio, const 
 
     task_insert(&scene->task, prio, tag);
     scene->task.vtable = &gEffectSceneClass;
-    frameTask = heap_alloc2(sizeof(struct Task), 1, gHeapTagObjectPass, 0);
+    frameTask = heap_new(sizeof(struct Task), 1, gHeapTagObjectPass, 0);
     task_insert(frameTask, 8, gHeapTagObjectPass);
     frameTask->vtable = &gObjectPassTaskClass;
     scene->frameTask = frameTask;
     frameTask->parent = &scene->task;
-    scene->state = effect_state_init(heap_alloc2(sizeof(struct EffectState), 1, gHeapTagEffectState, 0));
+    scene->state = effect_state_init(heap_new(sizeof(struct EffectState), 1, gHeapTagEffectState, 0));
     scene->camera.x = 0;
     scene->camera.y = 0;
     scene->unk40 = 0;
@@ -612,13 +612,13 @@ struct EffectScene *effect_scene_init(struct EffectScene *scene, u8 prio, const 
 void effect_scene_load_bg(struct EffectScene *scene)
 {
     const u8 *packed = gSceneBgGfxPack + 0x81F4;
-    u8 *tiles = heap_alloc(read_varlen_plus1(packed), 1, gHeapTagEffectBg, 0);
+    u8 *tiles = heap_new_array(read_packed_length(packed), 1, gHeapTagEffectBg, 0);
 
     gRamDecompressRoutine(packed, tiles);
     CpuFastCopy(tiles, (void *)VRAM, 0x8000);
     if (tiles != NULL)
     {
-        heap_free_a(tiles);
+        heap_delete_array(tiles);
     }
     CpuFastCopy(gScenePaletteA, BG_PALETTE(0), 0x200);
     BG_PALETTE(0)[0] = 0x190; /* backdrop colour */
@@ -793,7 +793,7 @@ void effect_child_destroy(struct EffectChild *child, u32 flags)
     }
     if (flags & 1)
     {
-        heap_free_b(child);
+        heap_delete(child);
     }
 }
 
@@ -830,17 +830,17 @@ s32 effect_state_step(struct EffectState *state, struct EffectScene *scene)
             register const u8 *tilemap asm("r1");
 
             scene->tilesA =
-                tile_ring_clear_buffers(heap_alloc2(sizeof(struct TileRing), 1, gHeapTagEffectTilesA, 0));
+                tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagEffectTilesA, 0));
             tilemap = gSceneBgGfxPack + 4;
             tile_ring_init_packed(scene->tilesA, tilemap, 0xE0, 0x20, 0, 0, 0x0600B800, 0);
             scene->tilesB =
-                tile_ring_clear_buffers(heap_alloc2(sizeof(struct TileRing), 1, gHeapTagEffectTilesB, 0));
+                tile_ring_clear_buffers(heap_new(sizeof(struct TileRing), 1, gHeapTagEffectTilesB, 0));
             tilemap = gSceneBgGfxPack + 0x2F34;
             tile_ring_init_packed(scene->tilesB, tilemap, 0xE0, 0x20, 0, 0, 0x0600E800, 0);
         }
         effect_scene_load_bg(scene);
         scene->child =
-            effect_ground_child_init(heap_alloc2(sizeof(struct EffectChild), 1, gHeapTagEffectChild, 0),
+            effect_ground_child_init(heap_new(sizeof(struct EffectChild), 1, gHeapTagEffectChild, 0),
                                      &gEffectChildInit, scene->tilesA, 0x14);
         OBJ_CALL(scene->child, createSprite, 1);
         OBJ_CALL(scene->child, refreshSprite, 1);
@@ -873,7 +873,7 @@ void effect_state_destroy(struct EffectState *state, u32 flags)
     state->klass = &gEffectStateBaseClass;
     if (flags & 1)
     {
-        heap_free_b(state);
+        heap_delete(state);
     }
 }
 
@@ -895,7 +895,7 @@ void effect_idle_state_destroy(struct EffectState *state, u32 flags)
     state->klass = &gEffectStateBaseClass;
     if (flags & 1)
     {
-        heap_free_b(state);
+        heap_delete(state);
     }
 }
 
@@ -917,7 +917,7 @@ void effect_state_base_destroy(struct EffectState *state, u32 flags)
     state->klass = &gEffectStateBaseClass;
     if (flags & 1)
     {
-        heap_free_b(state);
+        heap_delete(state);
     }
 }
 
@@ -945,7 +945,7 @@ void obj_list_owner_destroy(struct ObjListOwner *owner, u32 flags)
     }
     if (flags & 1)
     {
-        heap_free_b(owner);
+        heap_delete(owner);
     }
 }
 
@@ -953,7 +953,7 @@ void obj_list_owner_destroy(struct ObjListOwner *owner, u32 flags)
 struct ObjListOwner *obj_list_owner_init(struct ObjListOwner *owner)
 {
     owner->klass = &gObjListOwnerClass;
-    owner->list = obj_list_init(heap_alloc2(sizeof(struct ObjList), 1, gHeapTagOwnedList, 0));
+    owner->list = obj_list_init(heap_new(sizeof(struct ObjList), 1, gHeapTagOwnedList, 0));
     return owner;
 }
 
@@ -967,7 +967,7 @@ void base_obj_destroy(struct BaseObj *obj, u32 flags)
     obj->klass = &gBaseObjClass;
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 
@@ -1079,7 +1079,7 @@ void level6_game_over_banner_destroy(struct DropBanner *banner, u32 flags)
     sprite_delete(banner->parts[0].sprite);
     if (flags & 1)
     {
-        heap_free_b(banner);
+        heap_delete(banner);
     }
 }
 
@@ -1175,7 +1175,7 @@ void slide_banner_destroy(struct SlideBanner *banner, u32 flags)
     }
     if (flags & 1)
     {
-        heap_free_b(banner);
+        heap_delete(banner);
     }
 }
 
@@ -1262,7 +1262,7 @@ void zoom_banner_destroy(struct ZoomBanner *banner, u32 flags)
     sprite_delete(banner->sprite);
     if (flags & 1)
     {
-        heap_free_b(banner);
+        heap_delete(banner);
     }
 }
 
@@ -1288,6 +1288,6 @@ void game_over_banner_destroy(struct DropBanner *banner, u32 flags)
     sprite_delete(banner->parts[0].sprite);
     if (flags & 1)
     {
-        heap_free_b(banner);
+        heap_delete(banner);
     }
 }

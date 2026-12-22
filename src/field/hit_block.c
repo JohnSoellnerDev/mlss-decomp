@@ -162,7 +162,7 @@ void block_create_sprites(struct FieldObj *obj, const u16 *sprite_ids, const u16
     /* widen the sprite to its graphics' size */
     if (spr->tileJob != NULL)
     {
-        width = read_varlen_plus1(spr->tileJob->src) >> 5;
+        width = read_packed_length(spr->tileJob->src) >> 5;
         if (width > spr->gfx.bits.tileCount)
         {
             spr->gfx.bits.tileCount = width;

@@ -491,7 +491,7 @@ void obj_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Constructor of a bro. */

@@ -65,7 +65,7 @@ void room_build_entries(struct Room *obj, u32 def)
         switch (kind)
         {
         case 0:
-            entry = bro_init(heap_alloc2(sizeof(struct FieldObj), 1, gHeapTagItemKind0, 1), def, index);
+            entry = bro_init(heap_new(sizeof(struct FieldObj), 1, gHeapTagItemKind0, 1), def, index);
             if (obj->underwater)
                 obj_set_speeds(entry, 0x100, 0x100, 0xD2, 0xD);
             else
@@ -74,19 +74,19 @@ void room_build_entries(struct Room *obj, u32 def)
             obj->entries[index] = entry;
             break;
         case 1:
-            obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind1, 1), def, index);
+            obj->entries[index] = obj_init(heap_new(0x33C, 1, gHeapTagItemKind1, 1), def, index);
             if (obj->charStart == 0)
                 obj->charStart = index;
             obj->charCount++;
             break;
         case 2:
-            obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind2, 1), def, index);
+            obj->entries[index] = obj_init(heap_new(0x33C, 1, gHeapTagItemKind2, 1), def, index);
             if (obj->boardStart == 0)
                 obj->boardStart = index;
             obj->boardCount++;
             break;
         case 3:
-            obj->entries[index] = enemy_init(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
+            obj->entries[index] = enemy_init(heap_new(0x348, 1, gSceneObjKind3Tag, 1), def, index);
             if (obj->entries[index]->u.enemy.body != NULL)
                 obj->entries[index]->u.enemy.body->index = index;
             if (obj->enemyStart == 0)
@@ -94,13 +94,13 @@ void room_build_entries(struct Room *obj, u32 def)
             obj->enemyCount++;
             break;
         case 4:
-            obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gSceneObjKind4Tag, 1), def, index);
+            obj->entries[index] = obj_init(heap_new(0x33C, 1, gSceneObjKind4Tag, 1), def, index);
             if (obj->barrelStart == 0)
                 obj->barrelStart = index;
             obj->barrelCount++;
             break;
         case 5:
-            entry = obj_init(heap_alloc2(0x33C, 1, gSceneObjKind5Tag, 1), def, index);
+            entry = obj_init(heap_new(0x33C, 1, gSceneObjKind5Tag, 1), def, index);
             // Its story flag (0x1160 + id) set: start with these bits cleared.
             if (test_flag(gSaveData->roomFlags, NULL, entry->defWord1.bits.flagId + 0x1160) == 1)
             {
@@ -114,13 +114,13 @@ void room_build_entries(struct Room *obj, u32 def)
             obj->rockCount++;
             break;
         case 6:
-            obj->entries[index] = overlay_obj_init(heap_alloc2(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
+            obj->entries[index] = overlay_obj_init(heap_new(0x33C, 1, gSceneObjKind6Tag, 1), def, index);
             if (obj->screenStart == 0)
                 obj->screenStart = index;
             obj->screenCount++;
             break;
         case 7:
-            obj->entries[index] = block_init(heap_alloc2(0x350, 1, gSceneObjKind7Tag, 1), def, index);
+            obj->entries[index] = block_init(heap_new(0x350, 1, gSceneObjKind7Tag, 1), def, index);
             if (obj->blockStart == 0)
                 obj->blockStart = index;
             obj->blockCount++;
@@ -146,7 +146,7 @@ void room_build_entries(struct Room *obj, u32 def)
     obj->walkerCount = obj->charCount + obj->boardCount + obj->enemyCount;
 
     for (slot = 0; slot < 8; slot++)
-        obj->shots[slot] = shot_init(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
+        obj->shots[slot] = shot_init(heap_new(0x4C, 1, gSceneObjItemTag, 1), slot);
 }
 
 extern const u8 gTagSblk[];
@@ -181,7 +181,7 @@ void room_build_blocks(struct Room *room)
         case 0:
         case 0x20:
         case 0x40:
-            item = block_init_from_map(heap_alloc2(0x350, 1, gTagSblk, 1), block, blockId, -1, -1);
+            item = block_init_from_map(heap_new(0x350, 1, gTagSblk, 1), block, blockId, -1, -1);
             if ((type & 0x10) && item->u.block.hittable)
                 item->visible = 0;
             item->index = room->entryCount;

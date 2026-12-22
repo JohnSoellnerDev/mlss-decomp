@@ -455,7 +455,7 @@ void obj_phase_count_b(struct SlotGame *game)
             break;
         obj_release_and_flush(game->window, 0);
         timer_set(&game->timer, 0x20);
-        anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnim9fc0, 0), 8, gAnim9fc0, 1, 0x20);
+        anim_task_start(heap_new(sizeof(struct ScreenFade), 0, gAnim9fc0, 0), 8, gAnim9fc0, 1, 0x20);
         game->state = SLOT_GAME_FADE_OUT;
         break;
     }
@@ -488,7 +488,7 @@ void obj_destroy_task(struct SlotGame *game, u32 flag)
     write_var(0x1CE2, game->board->bestScore);
     if (game->board != NULL)
     {
-        heap_free_b(game->board);
+        heap_delete(game->board);
     }
     if (game->view != NULL)
     {
@@ -503,7 +503,7 @@ void obj_destroy_task(struct SlotGame *game, u32 flag)
     if (game->objs != NULL)
         MINI_OBJ_DELETE(game->objs);
     obj_run_callbacks();
-    set_flags_2_3(game->task.parent);
+    task_resume(game->task.parent);
     timer_destroy(&game->timer, 2);
     task_remove(&game->task, flag);
 }
@@ -696,7 +696,7 @@ void free_if_bit0_c(void *ptr, u32 flags)
 {
     if (flags & 1)
     {
-        heap_free_b(ptr);
+        heap_delete(ptr);
     }
 }
 

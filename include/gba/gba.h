@@ -19,6 +19,8 @@
 // The BIOS's interrupt check flags: IRQ handlers set the IRQ_* bit of the interrupt they served,
 // and VBlankIntrWait / IntrWait wait for it.
 #define INTR_CHECK (*(u16 *)(IWRAM_END - 8))
+// The address of the interrupt handler, called by the BIOS.
+#define INTR_VECTOR (*(void **)(IWRAM_END - 4))
 
 // The only two inline assembly statements allowed in C (see CONTRIBUTING.md), because the
 // original C had them through the Nintendo SDK's macros:

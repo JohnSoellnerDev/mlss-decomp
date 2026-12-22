@@ -178,7 +178,7 @@ void sprites_init(u16 vramEnd, u8 firstPalette, u8 firstAffine, u8 routines)
     for (i = 0; i < 16; i++)
         list->palSlots[i] |= OBJ_SLOT_FREE;
     list->oamNodes =
-        heap_alloc(OAM_NODE_COUNT * sizeof(struct OamNode), (routines >> 7) ^ 1, gHeapTagSpriteNodes, 0);
+        heap_new_array(OAM_NODE_COUNT * sizeof(struct OamNode), (routines >> 7) ^ 1, gHeapTagSpriteNodes, 0);
     sprite_routines_init(routines);
     oam_nodes_link(list->oamNodes, OAM_NODE_COUNT);
 }

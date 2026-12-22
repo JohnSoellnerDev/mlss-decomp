@@ -567,7 +567,7 @@ static inline void banner_part_init(struct Banner *banner, s32 i)
     struct MiniObj **parts = banner->parts;
     struct MiniObj **part = &(*&parts)[i];
 
-    *part = obj = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagBannerPart, 0), 0);
+    *part = obj = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBannerPart, 0), 0);
     obj->sprite = sprite_new(4, 0x5005, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->sprite, 0, -1, NULL, 0);
     sprite_turn_on(obj->sprite);
@@ -636,7 +636,7 @@ struct MissMarks *miss_marks_init(struct MissMarks *marks)
             struct MiniObj **children = marks->marks[0];
 
             STORE_NEW(children[row * 3 + col],
-                      obj = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagMissMark, 0), 0));
+                      obj = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagMissMark, 0), 0));
             obj->sprite = sprite_new(4, 0x5001, 0, -1, -1, -1, -1);
             sprite_set_anim(obj->sprite, row + 0x10, -1, NULL, 0);
             sprite_turn_on(obj->sprite);
@@ -681,8 +681,8 @@ struct NumberLabel *number_label_init(struct NumberLabel *number)
     children = number->parts;
     for (i = 0; i <= 3; i++)
     {
-        STORE_NEW(children[i], child = mini_obj_init(
-                                   heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagNumberLabelPart, 0), 0));
+        STORE_NEW(children[i],
+                  child = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagNumberLabelPart, 0), 0));
         child->sprite = sprite_new(4, 0x500B, 0, -1, -1, -1, -1);
         sprite_set_anim(child->sprite, 0, -1, NULL, 0);
         sprite_turn_on(child->sprite);
@@ -873,7 +873,7 @@ void scroller_destroy(void *mem, u32 flags)
 {
     if (flags & 1)
     {
-        heap_free_b(mem);
+        heap_delete(mem);
     }
 }
 
@@ -938,7 +938,7 @@ void timer_destroy(void *block, u32 flags)
 {
     if (flags & 1)
     {
-        heap_free_b(block);
+        heap_delete(block);
     }
 }
 
@@ -1035,7 +1035,7 @@ void number_label_destroy(struct NumberLabel *number, u32 flags)
         mini_obj_delete(number->parts[i]);
     if ((flags & 1) != 0)
     {
-        heap_free_b(number);
+        heap_delete(number);
     }
 }
 
@@ -1101,7 +1101,7 @@ void miss_marks_destroy(struct MissMarks *obj, u32 flags)
     }
     if ((flags & 1) != 0)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 
@@ -1160,7 +1160,7 @@ void banner_destroy(struct Banner *banner, u32 flags)
         mini_obj_delete(banner->parts[i]);
     if (flags & 1)
     {
-        heap_free_b(banner);
+        heap_delete(banner);
     }
 }
 
@@ -1180,7 +1180,7 @@ void mini_obj_list_destroy(struct MiniObjList *list, u32 flags)
     mini_obj_list_clear(list);
     if ((flags & 1) != 0)
     {
-        heap_free_b(list);
+        heap_delete(list);
     }
 }
 
@@ -1349,7 +1349,7 @@ void mini_obj_destroy(struct MiniObj *obj, u32 flags)
     obj->vtable = gMiniObjBaseClass;
     if ((flags & 1) != 0)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 
@@ -1466,7 +1466,7 @@ void mini_obj_list_base_destroy(struct MiniObjList *list, u32 flags)
     mini_obj_list_clear(list);
     if ((flags & 1) != 0)
     {
-        heap_free_b(list);
+        heap_delete(list);
     }
 }
 
@@ -1483,7 +1483,7 @@ void mini_obj_base_destroy(struct MiniObj *obj, u32 flags)
     obj->vtable = gMiniObjBaseClass;
     if ((flags & 1) != 0)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 
@@ -1510,8 +1510,8 @@ void palette_fill(u16 color)
    buffer is freed. */
 void vram_load_packed(const u8 *src, void *dst)
 {
-    u32 len = read_varlen_plus1(src);
-    void *buf = heap_alloc_raw(1, len, gPackedGfxBufferTag);
+    u32 len = read_packed_length(src);
+    void *buf = heap_alloc_block(1, len, gPackedGfxBufferTag);
 
     gRamDecompressRoutine(src, buf);
     dma_copy_or_queue(buf, dst, len, 0x10, 2);

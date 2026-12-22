@@ -180,7 +180,7 @@ void state_free(void)
 {
     if (gParty != NULL)
     {
-        heap_free_a(gParty);
+        heap_delete_array(gParty);
     }
     gParty = NULL;
 }
@@ -191,7 +191,7 @@ void state_load(void)
 {
     struct SaveFile *save = gSaveImageBuf;
 
-    gParty = heap_alloc2(sizeof(struct Party), 1, gPartyStateTag, 0);
+    gParty = heap_new(sizeof(struct Party), 1, gPartyStateTag, 0);
     CpuCopy16(&save->slots[CUR_SAVE_SLOT].data.party, gParty, sizeof(struct Party));
     gPartySpriteRecs = gParty->sprites;
 }
@@ -217,7 +217,7 @@ u8 save_data_verify(void)
     {
         return 0;
     }
-    gSaveImageBuf = heap_alloc(sizeof(struct SaveFile), 1, gSaveHeapTag, 1);
+    gSaveImageBuf = heap_new_array(sizeof(struct SaveFile), 1, gSaveHeapTag, 1);
     savedIe = REG_IE;
     REG_IME = 0;
     REG_IE = 0;
@@ -346,11 +346,11 @@ static inline u8 stop_song_slots(u8 *dst)
     u8 flags = 0;
     if ((u8)music_is_playing(0) == 1)
         flags = 1;
-    dst[0] = gSys.songSlot[0];
+    dst[0] = gSys.musicSong[0];
     music_stop(0);
     if ((u8)music_is_playing(1) == 1)
         flags |= 2;
-    dst[1] = gSys.songSlot[1];
+    dst[1] = gSys.musicSong[1];
     music_stop(1);
     sound_dma_reset();
     return flags;
@@ -616,11 +616,11 @@ static inline u32 stop_sound_slots(u8 *dst)
     u32 flags = 0;
     if ((u8)music_is_playing(0) == 1)
         flags = 1;
-    dst[0] = gSys.songSlot[0];
+    dst[0] = gSys.musicSong[0];
     music_stop(0);
     if ((u8)music_is_playing(1) == 1)
         flags |= 2;
-    dst[1] = gSys.songSlot[1];
+    dst[1] = gSys.musicSong[1];
     music_stop(1);
     sound_dma_reset();
     return flags;
@@ -1039,11 +1039,11 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
         playingMask = 0;
         if ((u8)music_is_playing(0) == 1)
             playingMask = 1;
-        songs[0] = gSys.songSlot[0];
+        songs[0] = gSys.musicSong[0];
         music_stop(0);
         if ((u8)music_is_playing(1) == 1)
             playingMask |= 2;
-        songs[1] = gSys.songSlot[1];
+        songs[1] = gSys.musicSong[1];
         music_stop(1);
         sound_dma_reset();
         gEraseSongMask = playingMask;
@@ -1210,11 +1210,11 @@ u32 sound_slots_save_reset(u8 *saved_songs)
     u32 playing = 0;
     if ((u8)music_is_playing(0) == 1)
         playing = 1;
-    saved_songs[0] = gSys.songSlot[0];
+    saved_songs[0] = gSys.musicSong[0];
     music_stop(0);
     if ((u8)music_is_playing(1) == 1)
         playing |= 2;
-    saved_songs[1] = gSys.songSlot[1];
+    saved_songs[1] = gSys.musicSong[1];
     music_stop(1);
     sound_dma_reset();
     return playing;
@@ -1227,11 +1227,11 @@ u32 stash_sound_slots(u8 *dst, u32 value)
     u32 active = 0;
     if ((u8)music_is_playing(0) == 1)
         active = 1;
-    dst[0] = gSys.songSlot[0];
+    dst[0] = gSys.musicSong[0];
     music_set_volume(0, 0, value);
     if ((u8)music_is_playing(1) == 1)
         active |= 2;
-    dst[1] = gSys.songSlot[1];
+    dst[1] = gSys.musicSong[1];
     music_set_volume(1, 0, value);
     return active;
 }
@@ -1266,9 +1266,9 @@ struct SaveScreen *open_screen(struct SaveScreen *obj, u8 kind, const u8 *tag, u
     obj->keys->interval = 8;
     drawTask = &obj->drawTask;
     *drawTask =
-        create_child_task(heap_alloc2(sizeof(struct Task), 0, gOpenScreenTaskTag, 0), 8, gOpenScreenTaskTag);
+        create_child_task(heap_new(sizeof(struct Task), 0, gOpenScreenTaskTag, 0), 8, gOpenScreenTaskTag);
     faderSlot = &obj->fader;
-    fader = menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gOpenScreenObjTag, 1), 8,
+    fader = menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gOpenScreenObjTag, 1), 8,
                           gOpenScreenObjTag, 8);
     *faderSlot = fader;
     (*drawTask)->parent = &obj->task;
@@ -1297,7 +1297,7 @@ void close_screen(struct SaveScreen *screen, u32 kind)
         owner_destroy(screen->script, 3);
     sprites_free();
     if (screen->textMap != NULL)
-        heap_free_a(screen->textMap);
+        heap_delete_array(screen->textMap);
     if (screen->fader != NULL)
         menu_obj_free(screen->fader, 3);
     if (screen->drawTask != NULL)
@@ -1330,19 +1330,19 @@ void save_screen_task(struct SaveScreen *obj)
         obj->step = 0;
         obj->slotsUsed = obj->save->slotsUsed;
         update_entry_flags(obj);
-        obj->textMap = heap_alloc(0x800, 1, gSaveTileBufTag, 1);
+        obj->textMap = heap_new_array(0x800, 1, gSaveTileBufTag, 1);
         obj->task.state = 1;
         break;
     case 1:
     {
         struct Sys *sys;
 
-        gUnpackTailRoutine = NULL;
+        gUnpackMode = NULL;
         sys = &gSys;
         sys->palMask = 0;
         obj->packed = rom_table_entry(6, NULL);
-        obj->objTilesSize = read_varlen_plus1(obj->packed);
-        obj->unpacked = heap_alloc_raw(1, obj->objTilesSize, gSaveUnpackBufTag);
+        obj->objTilesSize = read_packed_length(obj->packed);
+        obj->unpacked = heap_alloc_block(1, obj->objTilesSize, gSaveUnpackBufTag);
         gRamDecompressRoutine(obj->packed, obj->unpacked);
         obj->task.state = 2;
         break;
@@ -1445,8 +1445,8 @@ void save_screen_task(struct SaveScreen *obj)
             obj->step = 1;
             break;
         }
-        STORE_NEW(obj->script, owner_create(heap_alloc2(sizeof(struct MenuScript), 0, gSaveScreenOwnerTag, 0),
-                                            7, gSaveScreenOwnerTag));
+        STORE_NEW(obj->script, owner_create(heap_new(sizeof(struct MenuScript), 0, gSaveScreenOwnerTag, 0), 7,
+                                            gSaveScreenOwnerTag));
         obj->script->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x20);
         obj->tileHeap =
@@ -1698,13 +1698,13 @@ void save_screen_task(struct SaveScreen *obj)
         obj->keys->delay = obj->savedKeyDelay;
         obj->keys->interval = obj->savedKeyInterval;
         text_window_close();
-        gUnpackTailRoutine = decompress_routine_tail;
+        gUnpackMode = decompress_routine_tail;
         if (obj->action != SAVE_ACTION_NONE)
         {
             if (obj != NULL)
                 close_screen(obj, 3);
             serial_free_buffers();
-            scene_start_task(heap_alloc2(0xE4, 0, gSaveFinishSceneTag, 0), 8, gSaveFinishSceneTag, 1);
+            scene_start_task(heap_new(0xE4, 0, gSaveFinishSceneTag, 0), 8, gSaveFinishSceneTag, 1);
             break;
         }
         if ((obj->slotsUsed >> obj->slot) & 1)
@@ -1715,7 +1715,7 @@ void save_screen_task(struct SaveScreen *obj)
                 close_screen(obj, 3);
             load_save_slot();
             state_load();
-            set_play_time(obj->save->slots[gSaveSlotCtl.bits.slot].data.playTime);
+            start_play_time(obj->save->slots[gSaveSlotCtl.bits.slot].data.playTime);
             link_window_open(1);
             break;
         }
@@ -2525,7 +2525,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     s32 fontIdx;
     s32 nextX;
 
-    fonts = table_085213b8(1);
+    fonts = get_font(1);
     y = ((fonts[0][0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
@@ -2737,23 +2737,23 @@ u32 vram_tile_index(u32 addr)
     return ((addr - charBase) << 17) >> 22;
 }
 
-/* Unpacks the packed data at src into heap memory; the unpacked size comes first (read_varlen_plus1). Without
+/* Unpacks the packed data at src into heap memory; the unpacked size comes first (read_packed_length). Without
  * direct, it unpacks into a temporary heap block and copies that to dst with a 32-bit CpuSet, then frees it. With
  * direct, it unpacks into a new heap block that is not handed back, so the caller only gets the size. Returns the
  * unpacked size. */
 s32 unpack_to_block(const u8 *src, void *dst, u32 direct)
 {
-    s32 size = read_varlen_plus1(src);
+    s32 size = read_packed_length(src);
     u32 copyBytes;
     if (direct != 0)
     {
-        dst = heap_alloc_raw(1, size, gUnpackTag);
+        dst = heap_alloc_block(1, size, gUnpackTag);
         gRamDecompressRoutine(src, dst);
         return size;
     }
     else
     {
-        void *unpacked = heap_alloc_raw(1, size, gUnpackTag);
+        void *unpacked = heap_alloc_block(1, size, gUnpackTag);
         gRamDecompressRoutine(src, unpacked);
         copyBytes = size;
         if (size < 0)
@@ -2803,11 +2803,11 @@ void *menu_obj_open(struct SaveMenu *obj, u32 kind, const u8 *tag, s32 b)
     frame_update();
     gSys.oamSwap = 1;
     gSys.cpuCopy = 1;
-    child = heap_alloc2(sizeof(struct Task), 0, gMenuChildTaskTag, 1);
+    child = heap_new(sizeof(struct Task), 0, gMenuChildTaskTag, 1);
     task_insert(child, 8, gMenuChildTaskTag);
     child->vtable = gSaveMenuChildClass;
     obj->drawTask = child;
-    menuMem = heap_alloc2(0x5C, 0, gMenuChildObjTag, 1);
+    menuMem = heap_new(0x5C, 0, gMenuChildObjTag, 1);
     menu = menu_obj_init(menuMem, 8, gMenuChildObjTag, 8);
     obj->fader = menu;
     obj->drawTask->parent = &obj->task;
@@ -2830,7 +2830,7 @@ void screen_obj_free(struct SaveMenu *screen, u32 taskKind)
         owner_destroy(screen->script, 3);
     sprites_free();
     if (screen->map != NULL)
-        heap_free_a(screen->map);
+        heap_delete_array(screen->map);
     if (screen->fader != NULL)
         menu_obj_free(screen->fader, 3);
     if (screen->drawTask != NULL)
@@ -2872,7 +2872,7 @@ void save_menu_step(struct SaveMenu *obj)
         }
         else
         {
-            fonts = table_085213b8(3);
+            fonts = get_font(3);
             if (obj->saveFile->slots[CUR_SAVE_SLOT].index == 0xFF)
             {
                 tables = gLangTracksB[gSys.lang];
@@ -2938,7 +2938,7 @@ void save_menu_step(struct SaveMenu *obj)
         obj->unk65 = 0;
         obj->unk66 = 4;
         obj->timer = 0;
-        obj->map = heap_alloc(0x800, 1, gSaveMenuTextTag, 1);
+        obj->map = heap_new_array(0x800, 1, gSaveMenuTextTag, 1);
         obj->rowY[0] = 0x2E;
         obj->rowY[1] = 0x3B;
         for (i = 0; track_at(tracks, 0, i)[0] != 0 || track_at(tracks, 0, i)[-1] == 0xFF; i++)
@@ -2956,11 +2956,11 @@ void save_menu_step(struct SaveMenu *obj)
         break;
     }
     case SAVE_MENU_UNPACK_TILES:
-        gUnpackTailRoutine = NULL;
+        gUnpackMode = NULL;
         gSys.palMask = 0;
         obj->packed = rom_table_entry(6, NULL);
-        obj->objTilesSize = read_varlen_plus1(obj->packed);
-        obj->unpacked = heap_alloc_raw(1, obj->objTilesSize, gSaveMenuGfxTag);
+        obj->objTilesSize = read_packed_length(obj->packed);
+        obj->unpacked = heap_alloc_block(1, obj->objTilesSize, gSaveMenuGfxTag);
         gRamDecompressRoutine(obj->packed, obj->unpacked);
         refresh_hud_tiles(obj->unpacked);
         obj->task.state = SAVE_MENU_LOAD_TILES;
@@ -2982,8 +2982,8 @@ void save_menu_step(struct SaveMenu *obj)
     {
         struct MenuScript *owner;
 
-        owner = owner_create(heap_alloc2(sizeof(struct MenuScript), 0, gSaveMenuOwnerTag, 0), 7,
-                             gSaveMenuOwnerTag);
+        owner =
+            owner_create(heap_new(sizeof(struct MenuScript), 0, gSaveMenuOwnerTag, 0), 7, gSaveMenuOwnerTag);
         obj->script = owner;
         owner->task.parent = &obj->task;
         MEM_FILL(0, (void *)0x06008000, 0x4000);
@@ -2997,8 +2997,8 @@ void save_menu_step(struct SaveMenu *obj)
     case SAVE_MENU_UNPACK_BG:
         obj->vramEnd = 0;
         obj->packed = rom_table_entry(0x25, NULL);
-        obj->bgSize = read_varlen_plus1(obj->packed);
-        obj->unpacked = heap_alloc_raw(1, obj->bgSize, gSaveMenuGfxTag);
+        obj->bgSize = read_packed_length(obj->packed);
+        obj->unpacked = heap_alloc_block(1, obj->bgSize, gSaveMenuGfxTag);
         gRamDecompressRoutine(obj->packed, obj->unpacked);
         obj->packed = rom_table_entry(gSys.lang + 0x26, NULL);
         unpack_to_block(obj->packed, obj->unpacked + 0x1400, 0);
@@ -3261,15 +3261,15 @@ void save_menu_step(struct SaveMenu *obj)
         gSys.keyMask = obj->savedKeyMask;
         obj->keys->delay = obj->savedKeyDelay;
         obj->keys->interval = obj->savedKeyInterval;
-        gUnpackTailRoutine = decompress_routine_tail;
+        gUnpackMode = decompress_routine_tail;
         if (obj != NULL)
             screen_obj_free(obj, 3);
         if (row == SAVE_MENU_ROW_TITLE)
         {
-            dma_stop_and_reset();
+            restart_game();
             break;
         }
-        set_flags_2_3(state);
+        task_resume(state);
         break;
     }
     }
@@ -3303,7 +3303,7 @@ u32 save_menu_update(struct SaveMenu *menu)
             }
             else
             {
-                fontTables = table_085213b8(3);
+                fontTables = get_font(3);
                 if ((menu->saveFile->slotsUsed >> CUR_SAVE_SLOT) & 1)
                 {
                     menu->nextBlock = (CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS) + 2;

@@ -497,7 +497,7 @@ void node_list_destroy(struct ObjList *obj, u32 flags)
     node_list_clear(obj);
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 
@@ -695,7 +695,7 @@ void shadow_sprite_destroy(struct ShadowSprite *self, u32 flags)
     shadow_sprite_release_shadow(self);
     if (flags & 1)
     {
-        heap_free_b(self);
+        heap_delete(self);
     }
 }
 
@@ -778,7 +778,7 @@ void screen_fade_destroy(struct ScreenFade *obj, u32 flags)
     obj->vtable = gScreenFadeClass;
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 

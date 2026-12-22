@@ -69,7 +69,7 @@ void link_window_open(u32 mode)
     void *scene;
     s32 speed;
 
-    scene = heap_alloc2(0x324, 0, gHeapTagLinkWindow, 0);
+    scene = heap_new(0x324, 0, gHeapTagLinkWindow, 0);
     speed = -1;
     if (mode == 0)
     {
@@ -125,13 +125,13 @@ void start_scene_or_textbox(void)
 {
     if (gSys.keys[0].held == 0x307)
     {
-        void *scene = heap_alloc2(0x4C, 0, gHeapTagTextboxScene, 0);
+        void *scene = heap_new(0x4C, 0, gHeapTagTextboxScene, 0);
 
         textbox_open_scene(scene, 8, gHeapTagTextboxScene);
     }
     else
     {
-        void *scene = heap_alloc2(0x4C, 0, gHeapTagSceneCreate, 0);
+        void *scene = heap_new(0x4C, 0, gHeapTagSceneCreate, 0);
 
         scene_create(scene, 8, gHeapTagSceneCreate);
     }
@@ -173,7 +173,7 @@ struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, const u
     obj->palette = pal >> 4;
     obj->priority = arg7;
     color = pal & 0xF;
-    tile = heap_alloc(0x20, 0, gTagCgdw, 0);
+    tile = heap_new_array(0x20, 0, gTagCgdw, 0);
     out = tile;
     bitRow = gLowBitMasks8;
     for (row = 0; row < 8; row++, bitRow++)
@@ -194,7 +194,7 @@ struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, const u
     CpuFastCopy(tile, (void *)(index + 0x06010000), 0x20);
     if (tile != NULL)
     {
-        heap_free_a(tile);
+        heap_delete_array(tile);
     }
     return obj;
 }
@@ -658,7 +658,7 @@ void anim_set_gfx(struct ScreenTimer *timer, u16 firstTile, u8 palette)
     timer->tile = firstTile;
     if (firstTile != SCREEN_TIMER_NO_TILE)
     {
-        size = read_varlen_plus1(gFontGlyphParts);
+        size = read_packed_length(gFontGlyphParts);
         dma_copy_or_queue(timer->glyphs, (void *)(firstTile + 0x06010000), size, 0x20, 0);
     }
     timer->palette = palette;
@@ -670,7 +670,7 @@ void anim_task_free(struct ScreenTimer *timer, u32 prio)
     timer->task.vtable = gTimerDesc;
     if (timer->glyphs != NULL)
     {
-        heap_free_a(timer->glyphs);
+        heap_delete_array(timer->glyphs);
     }
     task_remove(&timer->task, prio);
 }
@@ -681,7 +681,7 @@ struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u8 prio, const u
 {
     task_insert(&timer->task, prio, tag);
     timer->task.vtable = gTimerDesc;
-    timer->glyphs = heap_alloc(read_varlen_plus1(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
+    timer->glyphs = heap_new_array(read_packed_length(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
     gRamDecompressRoutine(gFontGlyphParts, timer->glyphs);
     timer->tile = 0;
     timer->minutes = 0;
@@ -708,9 +708,9 @@ void anim_global_create(u32 prio)
 {
     if (gCurObj == NULL)
     {
-        gCurObj = anim_task_create(heap_alloc2(sizeof(struct ScreenTimer), 0, gHeapTagAnimTask, 0), prio,
+        gCurObj = anim_task_create(heap_new(sizeof(struct ScreenTimer), 0, gHeapTagAnimTask, 0), prio,
                                    gHeapTagAnimTask);
-        set_flag_2_2(&gCurObj->task);
+        task_pause(&gCurObj->task);
     }
 }
 
@@ -723,12 +723,12 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
 {
     void *buf;
 
-    canvas->bitmap = heap_alloc(2 * CANVAS_TILES_SIZE, 1, gHeapTagAnimGfxBig, 1);
+    canvas->bitmap = heap_new_array(2 * CANVAS_TILES_SIZE, 1, gHeapTagAnimGfxBig, 1);
     canvas->tiles = canvas->bitmap + CANVAS_TILES_SIZE;
-    canvas->spans = heap_alloc(0x280, 0, gHeapTagAnimGfxMid, 1);
+    canvas->spans = heap_new_array(0x280, 0, gHeapTagAnimGfxMid, 1);
     {
         u32 size = gRamRoutinesRomEnd - canvas_tiles_routine;
-        buf = heap_alloc(size, 0, gHeapTagAnimTableA, 0);
+        buf = heap_new_array(size, 0, gHeapTagAnimTableA, 0);
         canvas->makeTiles = buf;
         size >>= 2;
         size &= 0x1FFFFF;
@@ -737,7 +737,7 @@ struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8
     }
     {
         u32 size = CLEAR_SPANS_ROUTINE_END - clear_spans_routine;
-        buf = heap_alloc(size, 0, gHeapTagAnimTableB, 0);
+        buf = heap_new_array(size, 0, gHeapTagAnimTableB, 0);
         canvas->clearSpans = buf;
         size >>= 2;
         size &= 0x1FFFFF;

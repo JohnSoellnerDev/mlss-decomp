@@ -125,7 +125,7 @@ struct Fade *fade_start(struct Fade *obj, u8 kind, const u8 *tag)
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gFadeClass;
     obj->unk1C = 0;
-    task = obj_callback_18_task_insert(heap_alloc2(sizeof(struct Task), 0, gHeapTagHdrw, 0), 8, gHeapTagHasd);
+    task = obj_callback_18_task_insert(heap_new(sizeof(struct Task), 0, gHeapTagHdrw, 0), 8, gHeapTagHasd);
     obj->drawTask = task;
     task->parent = &obj->task;
     obj->choice = 0;

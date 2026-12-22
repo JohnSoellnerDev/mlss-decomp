@@ -66,7 +66,7 @@ void draw_obj_dma_tiles(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 
 
     src = holder->obj->frameTiles;
     stride = w + 1;
-    buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
+    buf = heap_alloc_block(1, 0x80, gHeapTagTiles);
 
     LOAD_TILE(0, 6);
     LOAD_TILE(1, 7);
@@ -109,7 +109,7 @@ void upload_box_frame(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w,
 
     src = holder->obj->frameTiles;
     stride = w + 1;
-    buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
+    buf = heap_alloc_block(1, 0x80, gHeapTagTiles);
 
     LOAD_TILE(0, 25);
     LOAD_TILE(1, 26);
@@ -172,7 +172,7 @@ void dma_tile_upload(struct TextHolder *holder, u32 target, s16 x, s16 y, u8 w, 
 
     src = holder->obj->frameTiles;
     stride = w + 1;
-    buf = heap_alloc_raw(1, 0x80, gHeapTagTiles);
+    buf = heap_alloc_block(1, 0x80, gHeapTagTiles);
 
     LOAD_TILE(0, 36);
     LOAD_TILE(1, 37);
@@ -344,7 +344,7 @@ void *init_slot_table(struct SlotTable *table)
     s32 v;
     struct Sprite *obj;
 
-    entry = (table->entries = heap_alloc_raw(1, 0x40, gTagSlots));
+    entry = (table->entries = heap_alloc_block(1, 0x40, gTagSlots));
     MEM_FILL(0, entry, 0x40);
     obj_palettes_load(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
     count = SLOT_TABLE_COUNT;
@@ -685,7 +685,7 @@ void text_state_free(void)
 void text_state_alloc(void)
 {
     struct TextInsert **statePtr = &gTextInsertState;
-    struct TextInsert *state = heap_alloc_raw(1, sizeof(struct TextInsert), gTagTextState);
+    struct TextInsert *state = heap_alloc_block(1, sizeof(struct TextInsert), gTagTextState);
 
     *statePtr = state;
     MEM_FILL(0, state, sizeof(struct TextInsert));
@@ -723,14 +723,14 @@ void text_window_open(void)
     load_engine_block();
     text_set_control_handler(text_stream_step);
     boxSlot = (u8 **)&gTextBoxState;
-    box = heap_alloc_raw(1, 0x34, gTagWindow);
+    box = heap_alloc_block(1, 0x34, gTagWindow);
     *boxSlot = box;
     MEM_FILL(0, box, 0x34);
     text_state_alloc();
     archive = gTileArchives[7];
     gfxRecord = archive->data + archive->offsets[3];
-    bufSize = read_varlen_plus1(gfxRecord);
-    gfxBuf = heap_alloc_raw(1, bufSize, gTagWindowBuf);
+    bufSize = read_packed_length(gfxRecord);
+    gfxBuf = heap_alloc_block(1, bufSize, gTagWindowBuf);
     gRamDecompressRoutine(gfxRecord, gfxBuf);
     DmaCopy32(3, gfxBuf, 0x06010000, 0x280);
     heap_free(gfxBuf);
@@ -791,7 +791,7 @@ void free_ptr_pair(void **slot, u32 flags)
     heap_free(*slot);
     if (flags & 1)
     {
-        heap_free_b(slot);
+        heap_delete(slot);
     }
 }
 
@@ -1102,7 +1102,7 @@ void free_text_pair(struct TileHeap *heap, u32 flags)
     }
     if (flags & 1)
     {
-        heap_free_b(heap);
+        heap_delete(heap);
     }
 }
 
@@ -1121,7 +1121,7 @@ struct TileHeap *build_record_chain(struct TileHeap *state, u32 start, u32 size,
     if (size != 0 && count != 0)
     {
         bytes = count * sizeof(struct TileHeapBlock);
-        state->records = heap_alloc_raw(1, bytes, gRecordChainTag);
+        state->records = heap_alloc_block(1, bytes, gRecordChainTag);
         MEM_FILL(0, state->records, bytes);
         state->free = state->records;
         state->records->next = NULL;
@@ -1493,7 +1493,7 @@ void alloc_var_block(void)
 
     size = (u32)tile_shift_copy;
     size -= (u32)var_block_routine;
-    block = heap_alloc_raw(0, size, gVarBlockTag);
+    block = heap_alloc_block(0, size, gVarBlockTag);
     *dst = block;
     CpuCopy16(var_block_routine, block, size);
 }
@@ -1655,7 +1655,7 @@ void alloc_flag_block(void)
 {
     struct GameVars **dst = &gSaveData;
     u32 size = sizeof(struct GameVars);
-    void *block = heap_alloc_raw(1, size, gFlagBlockTag);
+    void *block = heap_alloc_block(1, size, gFlagBlockTag);
 
     *dst = block;
     MEM_FILL(0, block, size);
@@ -1700,21 +1700,21 @@ u32 apply_obj_mode(void *unused0, void *unused1, s32 *args)
     case 0:
         gCurObj->shown = 0;
         if (!(gCurObj->shown | gCurObj->stopped))
-            set_flag_2_2(&gCurObj->task);
+            task_pause(&gCurObj->task);
         break;
     case 1:
         gCurObj->shown = 1;
         anim_set_gfx(gCurObj, gCurObj->tile, gCurObj->palette);
-        set_flags_2_3(&gCurObj->task);
+        task_resume(&gCurObj->task);
         break;
     case 2:
         gCurObj->stopped = 0;
-        set_flags_2_3(&gCurObj->task);
+        task_resume(&gCurObj->task);
         break;
     case 3:
         gCurObj->stopped = 1;
         if (!(gCurObj->shown | gCurObj->stopped))
-            set_flag_2_2(&gCurObj->task);
+            task_pause(&gCurObj->task);
         break;
     }
     return 1;

@@ -128,11 +128,11 @@ struct ScorePanel *obj_create_group(struct ScorePanel *obj, struct MiniObjList *
     for (i = 0; i < 3; i++)
     {
         STORE_NEW(obj->digits[0][i],
-                  mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagGroupChild, 0), 8));
+                  mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagGroupChild, 0), 8));
         mini_obj_list_append(list, obj->digits[0][i]);
         mini_obj_create_sprite(obj->digits[0][i], 4, 0x5007, 0, 0x11, 3);
         row = obj->digits[1];
-        STORE_NEW(row[i], mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagGroupChild, 0), 8));
+        STORE_NEW(row[i], mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagGroupChild, 0), 8));
         mini_obj_list_append(list, row[i]);
         mini_obj_create_sprite(row[i], 4, 0x5007, 0, 0x11, 3);
         obj->digits[0][i]->pos.x = (i << 12) + 0x4000;
@@ -438,9 +438,9 @@ struct Bar *obj_create_pair_children(struct Bar *bar, struct MiniObjList *list)
 {
     mini_obj_init(&bar->base, 0);
     bar->base.vtable = gPairClass;
-    bar->left = pair_part_init(heap_alloc2(sizeof(struct BarEnd), 0, gHeapTagPairPart, 0), 1, 0x5000);
+    bar->left = pair_part_init(heap_new(sizeof(struct BarEnd), 0, gHeapTagPairPart, 0), 1, 0x5000);
     mini_obj_list_append(list, &bar->left->base);
-    bar->right = pair_part_init(heap_alloc2(sizeof(struct BarEnd), 0, gHeapTagPairPartB, 0), 0, 0xA000);
+    bar->right = pair_part_init(heap_new(sizeof(struct BarEnd), 0, gHeapTagPairPartB, 0), 0, 0xA000);
     mini_obj_list_append(list, &bar->right->base);
     mini_obj_create_sprite(&bar->base, 4, 0x5007, 0, 2, 2);
     bar->y1 = 0;
@@ -537,13 +537,13 @@ struct Catcher *obj_create_stack(struct Catcher *catcher, struct MiniObjList *li
 
     mini_obj_init(&catcher->base, 2);
     catcher->base.vtable = gStackClass;
-    catcher->upper = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagStackPart1, 0), 3);
+    catcher->upper = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStackPart1, 0), 3);
     mini_obj_list_append(list, catcher->upper);
     mini_obj_create_sprite(catcher->upper, 4, 0x5007, 0, 3, 2);
-    catcher->lower = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagStackPart2, 0), 4);
+    catcher->lower = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStackPart2, 0), 4);
     mini_obj_list_append(list, catcher->lower);
     mini_obj_create_sprite(catcher->lower, 4, 0x5007, 0, 4, 2);
-    catcher->side = mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagStackPart3, 0), 5);
+    catcher->side = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagStackPart3, 0), 5);
     mini_obj_list_append(list, catcher->side);
     if (x > 0x7800)
     {
@@ -856,8 +856,8 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     timer_init_default(&game->timer);
     game->flags = 0;
     timer_set(&game->timer, 0x20);
-    anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gHeapTagAnimTaskData, 0), 8,
-                    gHeapTagAnimTaskData, 0, 0x20);
+    anim_task_start(heap_new(sizeof(struct ScreenFade), 0, gHeapTagAnimTaskData, 0), 8, gHeapTagAnimTaskData,
+                    0, 0x20);
     game->bestScore = 200;
     game_flag_set(0x1ED, 0);
     write_var(0x1CDD, 0);
@@ -866,12 +866,12 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     {
         best = 200;
     }
-    game->objs = mini_obj_list_init(heap_alloc2(sizeof(struct MiniObjList), 0, gHeapTagListBlock, 0));
-    game->window = window_obj_setup(heap_alloc2(sizeof(struct DialogWindow), 0, gHeapTagWindow08217bbc, 0), 1,
-                                    2, 0x17, 0xD);
+    game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagListBlock, 0));
+    game->window = window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindow08217bbc, 0), 1, 2,
+                                    0x17, 0xD);
     winPrio = 0x70;
     game->window->soundId = winPrio;
-    game->pausePanel = scroller_init(heap_alloc2(sizeof(struct Scroller), 0, gHeapTagTween, 0), 8);
+    game->pausePanel = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagTween, 0), 8);
     scroller_set_pos(game->pausePanel, 0, -0xA000);
     scroller_step(game->pausePanel);
     reg = (u16 *)(&REG_BUF_BG2CNT);
@@ -902,7 +902,7 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     sprite_load_tiles(4, 0x5007, -1, 1);
     sprite_load_tile_map(4, 0x5007, -1, 1);
     obj_palettes_load(4, 0x5007, 0, 0, 0, &slots, -1);
-    drawTask = heap_alloc2(sizeof(struct MiniDrawTask), 0, gHeapTagTaskPart, 0);
+    drawTask = heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagTaskPart, 0);
     task_insert(&drawTask->task, 8, gHeapTagTaskPart);
     drawTask->task.vtable = gPartClass;
     drawTask->scrollY = 0;
@@ -915,24 +915,23 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     game->rightIsOpen = 0;
     mini_obj_list_append(game->objs,
                          &(game->bar = obj_create_pair_children(
-                               heap_alloc2(sizeof(struct Bar), 0, gHeapTagPairChildren, 0), game->objs))
+                               heap_new(sizeof(struct Bar), 0, gHeapTagPairChildren, 0), game->objs))
                               ->base);
     mini_obj_list_append(game->objs, &(game->leftCatcher = obj_create_stack(
-                                           heap_alloc2(sizeof(struct Catcher), 0, gHeapTagStackA, 0),
-                                           game->objs, 0, 0x8000, 0x80))
+                                           heap_new(sizeof(struct Catcher), 0, gHeapTagStackA, 0), game->objs,
+                                           0, 0x8000, 0x80))
                                           ->base);
     mini_obj_list_append(game->objs, &(game->rightCatcher = obj_create_stack(
-                                           heap_alloc2(sizeof(struct Catcher), 0, gHeapTagStackB, 0),
-                                           game->objs, 0xF000, 0x8000, -0x80))
+                                           heap_new(sizeof(struct Catcher), 0, gHeapTagStackB, 0), game->objs,
+                                           0xF000, 0x8000, -0x80))
                                           ->base);
     game->scores =
-        obj_create_group(heap_alloc2(sizeof(struct ScorePanel), 0, gHeapTagTween, 0), game->objs, best);
-    countdown = heap_alloc2(sizeof(struct Countdown), 0, gHeapTagPair, 0);
+        obj_create_group(heap_new(sizeof(struct ScorePanel), 0, gHeapTagTween, 0), game->objs, best);
+    countdown = heap_new(sizeof(struct Countdown), 0, gHeapTagPair, 0);
     list = game->objs;
     for (i = 0; i < 2; i++)
     {
-        countdown->digits[i] =
-            mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSceneBlock, 0), 9);
+        countdown->digits[i] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagSceneBlock, 0), 9);
         mini_obj_list_append(list, countdown->digits[i]);
         mini_obj_create_sprite(countdown->digits[i], 4, 0x5007, 0, 0x1B, 3);
         child = countdown->digits[i];
@@ -943,13 +942,13 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     obj_set_wait_60(countdown);
     obj_update_anim_pair(countdown, 1, 0);
     game->timeLeft = countdown;
-    mini_obj_list_append(game->objs, game->host = mini_obj_init(
-                                         heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSpriteA, 0), 7));
+    mini_obj_list_append(
+        game->objs, game->host = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagSpriteA, 0), 7));
     mini_obj_create_sprite(game->host, 4, 0x5007, 0, 0xA, 2);
     game->host->pos.x = 0x12000;
     game->host->pos.y = 0x7000;
     mini_obj_list_append(game->objs, (game->bonusLabel = mini_obj_init(
-                                          heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSpriteB, 0), 0xA)));
+                                          heap_new(sizeof(struct MiniObj), 0, gHeapTagSpriteB, 0), 0xA)));
     mini_obj_create_sprite(game->bonusLabel, 4, 0x5007, 0, 0x25, 2);
     game->bonusLabel->depth = 0x100;
     game->bonusLabel->pos.x = 0x7800;
@@ -1330,7 +1329,7 @@ void obj_spawn_phase(struct StackGame *game)
                 if (++game->spawnCount > 15)
                     game->spawnCount = 0;
                 mini_obj_list_append(
-                    game->objs, &puff_init(heap_alloc2(sizeof(struct Ball), 0, gHeapTagPuff, 0), kind)->base);
+                    game->objs, &puff_init(heap_new(sizeof(struct Ball), 0, gHeapTagPuff, 0), kind)->base);
             }
         }
         if (stack_part_idle(game->leftCatcher) && stack_part_idle(game->rightCatcher))
@@ -1535,7 +1534,7 @@ void obj_step_stage4(struct StackGame *game)
         {
             obj_release_and_flush(game->window, 0);
             timer_set(&game->timer, 0x20);
-            anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gHeapTagAnimTaskData, 0), 8,
+            anim_task_start(heap_new(sizeof(struct ScreenFade), 0, gHeapTagAnimTaskData, 0), 8,
                             gHeapTagAnimTaskData, 1, 0x20);
             game->stage = STACK_STAGE_FADE_OUT;
         }
@@ -1611,11 +1610,11 @@ void obj_destroy_parts(struct StackGame *game, u32 flags)
     game->task.vtable = gStageClass;
     if (game->timeLeft != NULL)
     {
-        heap_free_b(game->timeLeft);
+        heap_delete(game->timeLeft);
     }
     if (game->scores != NULL)
     {
-        heap_free_b(game->scores);
+        heap_delete(game->scores);
     }
     if (game->drawTask != NULL)
         task_delete(&game->drawTask->task);
@@ -1630,7 +1629,7 @@ void obj_destroy_parts(struct StackGame *game, u32 flags)
     if (game->objs != NULL)
         MINI_OBJ_DELETE(game->objs);
     obj_run_callbacks();
-    set_flags_2_3(game->task.parent);
+    task_resume(game->task.parent);
     timer_destroy(&game->timer, 2);
     task_remove(&game->task, flags);
 }
@@ -1813,7 +1812,7 @@ void obj_free_flag_e924(void *obj, u32 flags)
 {
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 
@@ -1840,7 +1839,7 @@ void obj_free_flag_e976(void *p, u32 flags)
 {
     if (flags & 1)
     {
-        heap_free_b(p);
+        heap_delete(p);
     }
 }
 
@@ -1852,8 +1851,7 @@ struct Countdown *obj_init_pair_e990(struct Countdown *countdown, struct MiniObj
 
     for (i = 0; i < 2; i++)
     {
-        countdown->digits[i] =
-            mini_obj_init(heap_alloc2(sizeof(struct MiniObj), 0, gHeapTagSceneBlock, 0), 9);
+        countdown->digits[i] = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagSceneBlock, 0), 9);
         mini_obj_list_append(list, countdown->digits[i]);
         mini_obj_create_sprite(countdown->digits[i], 4, 0x5007, 0, 0x1B, 3);
         digit = countdown->digits[i];

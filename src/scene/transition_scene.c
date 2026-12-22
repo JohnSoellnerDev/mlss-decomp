@@ -125,8 +125,6 @@ struct CamObj
     s32 unk53C;
 };
 
-#define IRQ_SLOT_HBLANK 4 /* set_irq_callback */
-
 struct HblankTable
 {
     s16 waterLine;               /* first scanline of the water effect (water line plus its bob) */
@@ -422,7 +420,7 @@ void cam_free(struct CamObj *cam, u32 flags)
     }
     if ((flags & 1) != 0)
     {
-        heap_free_b(cam);
+        heap_delete(cam);
     }
 }
 
@@ -589,13 +587,13 @@ static inline u16 palette_half(const u16 *c)
 /* the transition scene's score sprite group into *slot */
 static inline void transition_score_create(struct ScoreDisplay **slot)
 {
-    *slot = sprite_group4_init(heap_alloc2(0x20, 1, gHeapTagScor, 0));
+    *slot = sprite_group4_init(heap_new(0x20, 1, gHeapTagScor, 0));
 }
 
 /* creates the transition scene's child task (class gClassE430) into *slot */
 static inline void transition_task_create(struct Task **slot, struct Task *scene)
 {
-    struct Task *task = heap_alloc2(sizeof(struct Task), 1, gHeapTagOtkd, 0);
+    struct Task *task = heap_new(sizeof(struct Task), 1, gHeapTagOtkd, 0);
 
     ((void (*)(void *, u8, const void *))task_insert)(task, 8, gHeapTagOtkd);
     task->vtable = gClassE430;
@@ -606,7 +604,7 @@ static inline void transition_task_create(struct Task **slot, struct Task *scene
 /* creates the transition scene's class gClassE4c0 object into *slot */
 static inline void transition_phaz_create(struct TransStep **slot)
 {
-    struct TransStep *obj = heap_alloc2(sizeof(struct TransStep), 1, gHeapTagPhaz, 0);
+    struct TransStep *obj = heap_new(sizeof(struct TransStep), 1, gHeapTagPhaz, 0);
 
     obj_reset_e920(obj);
     obj->klass = &gClassE4c0;
@@ -661,12 +659,12 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
     REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(17);
 
     src = gSceneBgGfxPack + 0x81F4;
-    buf = heap_alloc(read_varlen_plus1(src), 1, gHeapTagWork, 0);
+    buf = heap_new_array(read_packed_length(src), 1, gHeapTagWork, 0);
     gRamDecompressRoutine(src, buf);
     CpuFastCopy(buf, (void *)0x06000000, 0x8000);
     if (buf != NULL)
     {
-        heap_free_a(buf);
+        heap_delete_array(buf);
     }
     /* the palette shadow at 0x02000080 */
     CpuFastCopy(gScenePaletteA, BG_PALETTE(0), 0x200);
@@ -685,10 +683,10 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
     }
     cam = &game->cam;
 
-    *cam = obj_init_ext_fields(heap_alloc2(sizeof(struct CamObj), 0, gHeapTagLigh, 0));
+    *cam = obj_init_ext_fields(heap_new(sizeof(struct CamObj), 0, gHeapTagLigh, 0));
     gSys.oamSwap = 1;
     transition_score_create(&game->score);
-    gHblankTablePtr = heap_alloc_raw(1, sizeof(struct HblankTable), gHeapTagHbwk);
+    gHblankTablePtr = heap_alloc_block(1, sizeof(struct HblankTable), gHeapTagHbwk);
     transition_phaz_create(&game->step);
     for (k = 0; k < 0xA0; k++)
     {
@@ -701,7 +699,7 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
 
 /* Tears down the transition scene (its destructor): stops music slot 0, turns the hblank
    interrupt and its handler off, frees the scene's objects, score sprites, child task, camera
-   and hblank line table, resumes the task it paused (set_flags_2_3), frees its tile buffers
+   and hblank line table, resumes the task it paused (task_resume), frees its tile buffers
    and removes its own task. */
 void transition_exit(struct TransScene *scene, u32 task)
 {
@@ -737,7 +735,7 @@ void transition_exit(struct TransScene *scene, u32 task)
     heap_free(gHblankTablePtr);
     gSys.bgPalDirty = 0xFFFF;
     gSys.oamSwap = 0;
-    set_flags_2_3(scene->task.parent);
+    task_resume(scene->task.parent);
     obj_run_callbacks();
     for (i = 2; i >= 0; i--)
         tile_ring_destroy(&scene->tileBufs[i], 2);
@@ -816,8 +814,8 @@ void scene_init_objects(struct TransScene *scene)
     tile_ring_init_packed(&scene->tileBufs[2], gSceneLayerSetupTable[scene->level].mapBack, 0x60, 0x20, 0, 0,
                           0x0600F000, NULL);
 
-    STORE_NEW(scene->banner, obj_create_group_e4a0(heap_alloc2(0x4C, 1, gHeapTagGroupA, 0)));
-    STORE_NEW(scene->endBanner, obj_create_group_e714(heap_alloc2(0x60, 1, gHeapTagGroupB, 0)));
+    STORE_NEW(scene->banner, obj_create_group_e4a0(heap_new(0x4C, 1, gHeapTagGroupA, 0)));
+    STORE_NEW(scene->endBanner, obj_create_group_e714(heap_new(0x60, 1, gHeapTagGroupB, 0)));
     scene->window = NULL;
 
     if (scene->level > 3)
@@ -1177,60 +1175,60 @@ struct TransObj *obj_spawn_by_kind(struct TransScene *scene, const struct TransS
     {
     case TRANS_KIND_HERO_A:
         heapTag = gHeapTagSpawnE8e0A;
-        obj = set_class_e8e0_ex(heap_alloc2(sizeof(struct TransObj), 1, heapTag, 0), spawn, 0);
+        obj = set_class_e8e0_ex(heap_new(sizeof(struct TransObj), 1, heapTag, 0), spawn, 0);
         OBJ_CALL(obj, update, 0, 0, 0, TRANS_MSG_CREATED);
         return obj;
     case TRANS_KIND_HERO_B:
         heapTag = gHeapTagSpawnE8e0B;
-        obj = set_class_e8e0_ex(heap_alloc2(sizeof(struct TransObj), 1, heapTag, 0), spawn, 0);
+        obj = set_class_e8e0_ex(heap_new(sizeof(struct TransObj), 1, heapTag, 0), spawn, 0);
         OBJ_CALL(obj, update, 0, 0, 0, TRANS_MSG_CREATED);
         return obj;
     case TRANS_KIND_LIGHT_CHASER:
-        obj = obj_init_e8a0(heap_alloc2(0x44, 1, gHeapTagSpawnE8a0, 0), spawn, 0);
+        obj = obj_init_e8a0(heap_new(0x44, 1, gHeapTagSpawnE8a0, 0), spawn, 0);
         return obj;
     case TRANS_KIND_CLOUD:
-        obj = set_class_e820_ex(heap_alloc2(0x40, 1, gHeapTagSpawnE820, 0), spawn, 0);
+        obj = set_class_e820_ex(heap_new(0x40, 1, gHeapTagSpawnE820, 0), spawn, 0);
         obj_finish_sprites(obj);
         return obj;
     case TRANS_KIND_DROPPER_A:
-        obj = set_class_e7e0_ex(heap_alloc2(0x44, 1, gHeapTagSpawnE7e0, 0), spawn, 0);
+        obj = set_class_e7e0_ex(heap_new(0x44, 1, gHeapTagSpawnE7e0, 0), spawn, 0);
         return obj;
     case TRANS_KIND_DROPPER_B:
-        obj = set_class_e7a0_ex(heap_alloc2(0x44, 1, gHeapTagSpawnE7a0, 0), spawn, 0);
+        obj = set_class_e7a0_ex(heap_new(0x44, 1, gHeapTagSpawnE7a0, 0), spawn, 0);
         return obj;
     case TRANS_KIND_WALKER:
-        obj = set_class_e760_ex(heap_alloc2(0x3C, 1, gSpawnTagKoum, 0), spawn, 0);
+        obj = set_class_e760_ex(heap_new(0x3C, 1, gSpawnTagKoum, 0), spawn, 0);
         return obj;
     case TRANS_KIND_FLYER:
-        obj = set_class_e720_ex(heap_alloc2(0x3C, 1, gSpawnTagKoub, 0), spawn, 0);
+        obj = set_class_e720_ex(heap_new(0x3C, 1, gSpawnTagKoub, 0), spawn, 0);
         return obj;
     case TRANS_KIND_COIN:
-        obj = set_class_e6e0_ex(heap_alloc2(0x38, 1, gSpawnTagCoin, 0), spawn, 0);
+        obj = set_class_e6e0_ex(heap_new(0x38, 1, gSpawnTagCoin, 0), spawn, 0);
         return obj;
     case TRANS_KIND_COIN_16:
         /* shares kind 8's heap tag */
-        obj = set_class_e6a0_ex(heap_alloc2(0x38, 1, gSpawnTagCoin, 0), spawn, 0);
+        obj = set_class_e6a0_ex(heap_new(0x38, 1, gSpawnTagCoin, 0), spawn, 0);
         return obj;
     case TRANS_KIND_COIN_GOAL:
-        obj = set_class_e660_ex(heap_alloc2(0x38, 1, gSpawnTagCgoa, 0), spawn, 0);
+        obj = set_class_e660_ex(heap_new(0x38, 1, gSpawnTagCgoa, 0), spawn, 0);
         return obj;
     case TRANS_KIND_SIGN_A:
-        obj = obj_init_e620(heap_alloc2(0x3C, 1, gSpawnTagJump, 0), spawn, 0);
+        obj = obj_init_e620(heap_new(0x3C, 1, gSpawnTagJump, 0), spawn, 0);
         return obj;
     case TRANS_KIND_SIGN_B:
-        obj = set_class_e5e0_ex(heap_alloc2(0x38, 1, gSpawnTagJumb, 0), spawn, 0);
+        obj = set_class_e5e0_ex(heap_new(0x38, 1, gSpawnTagJumb, 0), spawn, 0);
         return obj;
     case TRANS_KIND_LEAPER:
-        obj = set_class_e5a0_ex(heap_alloc2(0x38, 1, gSpawnTagPuku, 0), spawn, 0);
+        obj = set_class_e5a0_ex(heap_new(0x38, 1, gSpawnTagPuku, 0), spawn, 0);
         return obj;
     case TRANS_KIND_BATTERY:
-        obj = set_class_e520_ex(heap_alloc2(0x40, 1, gSpawnTagDenc, 0), spawn, 0);
+        obj = set_class_e520_ex(heap_new(0x40, 1, gSpawnTagDenc, 0), spawn, 0);
         return obj;
     case TRANS_KIND_LAMP:
-        obj = set_class_e560_ex(heap_alloc2(0x3C, 1, gSpawnTagLamp, 0), spawn, 0);
+        obj = set_class_e560_ex(heap_new(0x3C, 1, gSpawnTagLamp, 0), spawn, 0);
         return obj;
     case TRANS_KIND_FLAME:
-        obj = set_class_e4e0_ex(heap_alloc2(0x38, 1, gSpawnTagFlam, 0), spawn, 0);
+        obj = set_class_e4e0_ex(heap_new(0x38, 1, gSpawnTagFlam, 0), spawn, 0);
         return obj;
     default:
         return NULL;
@@ -2993,7 +2991,7 @@ s32 transition_setup(struct TransStep *prevStep, struct TransScene *scene)
     {
         OBJ_CALL(prevStep, destroy, 3);
     }
-    scene->step = obj_init_e4a0(heap_alloc2(sizeof(struct TransIrisStep), 1, gTransitionTagPhaz, 0));
+    scene->step = obj_init_e4a0(heap_new(sizeof(struct TransIrisStep), 1, gTransitionTagPhaz, 0));
     return 1;
 }
 
@@ -3064,7 +3062,7 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
         if (obj_anim_e620(scene->banner) == 2) /* banner gone */
         {
             OBJ_CALL(&step->base, destroy, 3);
-            next = heap_alloc2(sizeof(struct TransStep), 1, gTransitionTagPhaz, 0);
+            next = heap_new(sizeof(struct TransStep), 1, gTransitionTagPhaz, 0);
             obj_reset_e920(next);
             next->klass = &gClassE480;
             scene->step = next;
@@ -3089,12 +3087,12 @@ s32 transition_spawn_child(struct TransStep *step, struct TransScene *scene)
         {
             OBJ_CALL(step, destroy, 3);
             scene->step = transition_children_obj_init_scan_pool(
-                heap_alloc2(sizeof(struct TransLevelEndStep), 1, gTransitionTagPhaz, 0), scene);
+                heap_new(sizeof(struct TransLevelEndStep), 1, gTransitionTagPhaz, 0), scene);
         }
         else if (stepResult == 2)
         {
             OBJ_CALL(step, destroy, 3);
-            child = heap_alloc2(0x18, 1, gTransitionTagPhaz, 0);
+            child = heap_new(0x18, 1, gTransitionTagPhaz, 0);
             obj_reset_e920(child);
             child->klass = &gClassE440;
             scene->step = child;
@@ -3252,7 +3250,7 @@ s32 transition_children_transition_step_d(struct TransLevelEndStep *step, struct
             return 0;
         }
         trans_fade_step_call(step);
-        nextStep = heap_alloc2(sizeof(struct TransStep), 1, gTransitionTagPhaz, 0);
+        nextStep = heap_new(sizeof(struct TransStep), 1, gTransitionTagPhaz, 0);
         obj_reset_e920(nextStep);
         nextStep->klass = &gClassE4c0;
         scene->step = nextStep;
@@ -3274,7 +3272,7 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
             scene->heroA->sprite->rotation = 0;
             scene->heroB->sprite->rotation = 0;
             step->group =
-                obj_create_group_e890(heap_alloc2(sizeof(struct FinalBanner), 1, gTransitionTagClea, 0));
+                obj_create_group_e890(heap_new(sizeof(struct FinalBanner), 1, gTransitionTagClea, 0));
             step->base.state = 3;
             break;
         }
@@ -3403,7 +3401,7 @@ void obj_free_slots_flag(struct FinalBanner *obj, u32 freeFlags)
             sprite_delete(obj->parts[i]);
     }
     if (freeFlags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Shows the nine parts of the end banner. */
@@ -3429,7 +3427,7 @@ void obj_release_children_9(struct EndBanner *obj, u32 flags)
             sprite_delete(obj->parts[i]);
     }
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Releases the five parts of the banner at the start of a level. */
@@ -3453,7 +3451,7 @@ void obj_release_children_5(struct SlideBanner *obj, u32 flags)
             sprite_delete(obj->parts[i]);
     }
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Refreshes the sprite of each of the object's five child pointers (+0x04, +0x08, +0x0C, +0x10, +0x14)
@@ -3478,7 +3476,7 @@ void obj_free_ptr_fields_c(struct PopBanner *obj, u32 flags)
             sprite_delete(obj->parts[i]);
     }
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Hides the counter's marker and stops its effect. */
@@ -3547,7 +3545,7 @@ void obj_release_children_4(struct ScoreDisplay *score, u32 flags)
     sprite_delete(score->marker);
     if (flags & 1)
     {
-        heap_free_b(score);
+        heap_delete(score);
     }
 }
 
@@ -4204,7 +4202,7 @@ struct TransObj *set_class_e8e0_ex(struct TransObj *obj, const struct TransSpawn
  * and frees what the end banner holds. */
 void transition_child_init(struct TransScene *scene)
 {
-    struct TransLevelEndStep *step = heap_alloc2(sizeof(struct TransLevelEndStep), 1, gTransitionTagPhaz, 0);
+    struct TransLevelEndStep *step = heap_new(sizeof(struct TransLevelEndStep), 1, gTransitionTagPhaz, 0);
 
     scene->step = transition_children_obj_init_scan_pool(step, scene);
     obj_free_ptr_fields_d(scene->endBanner);
@@ -4303,7 +4301,7 @@ void obj_class_e920_free(struct TransStep *step, u32 flags)
     step->klass = &gReleaseVtableE920;
     if (flags & 1)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -4327,7 +4325,7 @@ void obj_class_e920_free_2(struct TransStep *step, u32 flags)
     step->klass = &gReleaseVtableE920;
     if (flags & 1)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -4342,7 +4340,7 @@ void obj_class_e920_free_3(struct TransStep *step, u32 flags)
     step->klass = &gReleaseVtableE920;
     if (flags & 1)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -4366,7 +4364,7 @@ void obj_class_e920_free_4(struct TransStep *step, u32 flags)
     step->klass = &gReleaseVtableE920;
     if (flags & 1)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -4381,7 +4379,7 @@ void obj_class_e920_free_5(struct TransStep *step, u32 flags)
     step->klass = &gReleaseVtableE920;
     if (flags & 1)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -4539,7 +4537,7 @@ void obj_reset(struct TransObj *obj, u32 flags)
     obj_release_sprite(obj);
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 

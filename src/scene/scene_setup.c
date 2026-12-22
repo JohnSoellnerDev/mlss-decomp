@@ -65,27 +65,27 @@ void scene_setup(s32 scene)
         gGameMode.shade = 0;
         gGameMode.alpha = 8;
         gGameMode.keepBlend = 0;
-        state = heap_alloc2(0x1F34, 1, gHeapTagSceneKind0, 0);
+        state = heap_new(0x1F34, 1, gHeapTagSceneKind0, 0);
         scene_init_display(state, 8, gHeapTagSceneKind0);
         break;
     case 1:
         sprites_init(0, 0, 0, 0);
-        state = heap_alloc2(0x70, 0, gHeapTagSceneKind1, 0);
+        state = heap_new(0x70, 0, gHeapTagSceneKind1, 0);
         obj_scene_init(state, 8, gHeapTagSceneKind1);
         break;
     case 2:
         sprites_init(0, 0, 0, 0);
-        state = heap_alloc2(0x70, 0, gHeapTagSceneKind2, 0);
+        state = heap_new(0x70, 0, gHeapTagSceneKind2, 0);
         scene_init_kind2(state, 8, gHeapTagSceneKind2);
         break;
     case 3:
         sprites_init(0, 0, 0, 0);
-        state = heap_alloc2(0x54, 0, gHeapTagSceneKind3, 0);
+        state = heap_new(0x54, 0, gHeapTagSceneKind3, 0);
         scene_build_hud(state, 8, gHeapTagSceneKind3);
         break;
     case 4:
         sprites_init(0, 0, 0, 0);
-        state = heap_alloc2(0x494, 0, gHeapTagSceneKind4, 0);
+        state = heap_new(0x494, 0, gHeapTagSceneKind4, 0);
         obj_init_screen(state, 8, gHeapTagSceneKind4);
         break;
     }
@@ -143,7 +143,7 @@ struct IrisObj *obj_init_table(struct IrisObj *iris)
     iris->scale = 0x10000;
     iris->unk40 = 0;
     iris->targetScale = 0x10000;
-    table = heap_alloc(0x1C8, 1, gHeapTagObjTableBuf, 0);
+    table = heap_new_array(0x1C8, 1, gHeapTagObjTableBuf, 0);
     iris->rows = table;
     emptyRow = 0xEF;
     for (row = 0x9F; row >= 0; row--)
@@ -462,11 +462,11 @@ void obj_destroy_iris(struct IrisObj *iris, u32 freeFlags)
     }
     if (iris->rows != NULL)
     {
-        heap_free_a(iris->rows);
+        heap_delete_array(iris->rows);
     }
     if ((freeFlags & 1) != 0)
     {
-        heap_free_b(iris);
+        heap_delete(iris);
     }
 }
 
@@ -639,7 +639,7 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
 
     {
         struct Task **slot = &scene->drawTask;
-        struct Task *task = heap_alloc2(sizeof(struct Task), 1, gHeapTagSceneTask, 0);
+        struct Task *task = heap_new(sizeof(struct Task), 1, gHeapTagSceneTask, 0);
 
         task_insert(task, 8, gHeapTagSceneTask);
         task->vtable = gSceneDisplayClass;
@@ -657,11 +657,11 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
     REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(29);
 
     packedGfx = gSceneBgGfxPack + 0x81F4;
-    unpacked = heap_alloc(read_varlen_plus1(packedGfx), 1, gHeapTagSceneUnpack, 0);
+    unpacked = heap_new_array(read_packed_length(packedGfx), 1, gHeapTagSceneUnpack, 0);
     gRamDecompressRoutine(packedGfx, unpacked);
     CpuFastCopy(unpacked, (void *)0x06000000, 0x8000);
     if (unpacked != NULL)
-        heap_free_a(unpacked);
+        heap_delete_array(unpacked);
 
     if (gSys.gbPlayer == 1)
         CpuFastCopy(gScenePaletteB, BG_PALETTE(0), 0x200);
@@ -739,17 +739,17 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
         src++;
     }
 
-    gIrisHblankBuf = heap_alloc_raw(0, sizeof(struct IrisBuf), gHeapTagScrollBuf);
+    gIrisHblankBuf = heap_alloc_block(0, sizeof(struct IrisBuf), gHeapTagScrollBuf);
     {
         struct IrisObj **slot = &scene->light;
 
-        *slot = obj_init_table(heap_alloc2(sizeof(struct IrisObj), 0, gHeapTagSceneTable, 0));
+        *slot = obj_init_table(heap_new(sizeof(struct IrisObj), 0, gHeapTagSceneTable, 0));
     }
     gSys.oamSwap = 1;
     scene->counter = NULL;
     {
         struct TransStep **slot = &scene->step;
-        struct TransStep *step = heap_alloc2(sizeof(struct TransStep), 1, gHeapTagSceneObjB, 0);
+        struct TransStep *step = heap_new(sizeof(struct TransStep), 1, gHeapTagSceneObjB, 0);
 
         obj_reset_e400(step);
         step->klass = &gTransitionClassDf60;
@@ -788,7 +788,7 @@ void scene_teardown(struct GameState *state, u32 flags)
     heap_free(gIrisHblankBuf);
     gSys.bgPalDirty = 0xFFFF;
     gSys.oamSwap = 0;
-    set_flags_2_3(state->task.parent);
+    task_resume(state->task.parent);
     obj_run_callbacks();
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP;
     for (i = 2; i >= 0; i--)
@@ -853,11 +853,10 @@ void scene_build_state(struct GameState *scene)
                           (gSceneStateTable_083CCAC0[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600E800,
                           gSceneStateTable_083CCAC0[scene->level].surfacesB);
 
-    STORE_NEW(scene->title, obj_init_timer(heap_alloc2(0x20, 1, gHeapTagTimer, 0)));
+    STORE_NEW(scene->title, obj_init_timer(heap_new(0x20, 1, gHeapTagTimer, 0)));
     STORE_NEW(scene->clearBanner,
-              slide_banner_init(heap_alloc2(sizeof(struct SlideBanner), 1, gHeapTagBounds, 0)));
-    STORE_NEW(scene->counter,
-              obj_create_digits(heap_alloc2(sizeof(struct DigitCounter), 1, gHeapTagDigits, 0)));
+              slide_banner_init(heap_new(sizeof(struct SlideBanner), 1, gHeapTagBounds, 0)));
+    STORE_NEW(scene->counter, obj_create_digits(heap_new(sizeof(struct DigitCounter), 1, gHeapTagDigits, 0)));
     if (gGameMode.level > 5)
         obj_set_value(scene->counter, scene->score);
 
@@ -865,8 +864,8 @@ void scene_build_state(struct GameState *scene)
     *window = NULL;
     if ((scene->flags & GAME_FLAG_BG0) == 0)
     {
-        *window = window_obj_setup(heap_alloc2(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2,
-                                   0x1C, 0xD);
+        *window =
+            window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
         soundId = 0x6F;
 
         (*window)->soundId = soundId;
@@ -1333,63 +1332,63 @@ struct TransObj *obj_create(void *unused, const struct TransSpawn *spawn)
     {
     case TRANS_KIND_HERO_A:
         heapTag = gHeapTagObjKind0;
-        obj = obj_create_e3c0(heap_alloc2(sizeof(struct TransObj), 1, heapTag, 0), spawn, 0);
+        obj = obj_create_e3c0(heap_new(sizeof(struct TransObj), 1, heapTag, 0), spawn, 0);
         OBJ_CALL(obj, update, NULL, 0, NULL, TRANS_MSG_CREATED);
         return obj;
     case TRANS_KIND_HERO_B:
         heapTag = gHeapTagObjKind1;
-        obj = obj_create_e3c0(heap_alloc2(sizeof(struct TransObj), 1, heapTag, 0), spawn, 0);
+        obj = obj_create_e3c0(heap_new(sizeof(struct TransObj), 1, heapTag, 0), spawn, 0);
         OBJ_CALL(obj, update, NULL, 0, NULL, TRANS_MSG_CREATED);
         return obj;
     case TRANS_KIND_LIGHT_CHASER:
-        obj = trans_light_chaser_init(heap_alloc2(0x44, 1, gHeapTagObjKind2, 0), spawn, 0);
+        obj = trans_light_chaser_init(heap_new(0x44, 1, gHeapTagObjKind2, 0), spawn, 0);
         return obj;
     case TRANS_KIND_CLOUD:
-        obj = set_class_e300_ex(heap_alloc2(0x40, 1, gHeapTagObjKind4, 0), spawn, 0);
+        obj = set_class_e300_ex(heap_new(0x40, 1, gHeapTagObjKind4, 0), spawn, 0);
         transition_states_obj_setup_sprites(obj);
         return obj;
     case TRANS_KIND_DROPPER_A:
-        obj = obj_create_e2c0(heap_alloc2(0x44, 1, gHeapTagObjKind5, 0), spawn, 0);
+        obj = obj_create_e2c0(heap_new(0x44, 1, gHeapTagObjKind5, 0), spawn, 0);
         return obj;
     case TRANS_KIND_DROPPER_B:
-        obj = obj_create_e280(heap_alloc2(0x44, 1, gHeapTagObjKind6, 0), spawn, 0);
+        obj = obj_create_e280(heap_new(0x44, 1, gHeapTagObjKind6, 0), spawn, 0);
         return obj;
     case TRANS_KIND_WALKER:
-        obj = obj_create_e240_random(heap_alloc2(0x3C, 1, gHeapTagObjKind7, 0), spawn, 0);
+        obj = obj_create_e240_random(heap_new(0x3C, 1, gHeapTagObjKind7, 0), spawn, 0);
         return obj;
     case TRANS_KIND_FLYER:
-        obj = obj_create_e200(heap_alloc2(0x3C, 1, gHeapTagObjKind9, 0), spawn, 0);
+        obj = obj_create_e200(heap_new(0x3C, 1, gHeapTagObjKind9, 0), spawn, 0);
         return obj;
     case TRANS_KIND_COIN:
-        obj = set_class_e1c0_ex(heap_alloc2(0x38, 1, gHeapTagObjKind8, 0), spawn, 0);
+        obj = set_class_e1c0_ex(heap_new(0x38, 1, gHeapTagObjKind8, 0), spawn, 0);
         return obj;
     case TRANS_KIND_COIN_16:
         /* shares kind 8's heap tag */
-        obj = set_class_e180_ex(heap_alloc2(0x38, 1, gHeapTagObjKind8, 0), spawn, 0);
+        obj = set_class_e180_ex(heap_new(0x38, 1, gHeapTagObjKind8, 0), spawn, 0);
         return obj;
     case TRANS_KIND_COIN_GOAL:
-        obj = set_class_e140_ex(heap_alloc2(0x38, 1, gHeapTagObjE140, 0), spawn, 0);
+        obj = set_class_e140_ex(heap_new(0x38, 1, gHeapTagObjE140, 0), spawn, 0);
         return obj;
     case TRANS_KIND_SIGN_A:
-        obj = trans_sign_init(heap_alloc2(0x3C, 1, gHeapTagObjE100, 0), spawn, 0);
+        obj = trans_sign_init(heap_new(0x3C, 1, gHeapTagObjE100, 0), spawn, 0);
         return obj;
     case TRANS_KIND_SIGN_B:
-        obj = set_class_e0c0_ex(heap_alloc2(0x38, 1, gHeapTagObjE0c0, 0), spawn, 0);
+        obj = set_class_e0c0_ex(heap_new(0x38, 1, gHeapTagObjE0c0, 0), spawn, 0);
         return obj;
     case TRANS_KIND_LEAPER:
-        obj = trans_leaper_init(heap_alloc2(0x40, 1, gHeapTagObjE080, 0), spawn, 0);
+        obj = trans_leaper_init(heap_new(0x40, 1, gHeapTagObjE080, 0), spawn, 0);
         return obj;
     case TRANS_KIND_BATTERY:
-        obj = set_class_e000_ex(heap_alloc2(0x40, 1, gHeapTagObjE000, 0), spawn, 0);
+        obj = set_class_e000_ex(heap_new(0x40, 1, gHeapTagObjE000, 0), spawn, 0);
         return obj;
     case TRANS_KIND_LAMP:
-        obj = set_class_e040_ex(heap_alloc2(0x3C, 1, gHeapTagObjE040, 0), spawn, 0);
+        obj = set_class_e040_ex(heap_new(0x3C, 1, gHeapTagObjE040, 0), spawn, 0);
         return obj;
     case TRANS_KIND_FLAME:
-        obj = set_class_dfc0_ex(heap_alloc2(0x38, 1, gHeapTagObjDfc0, 0), spawn, 0);
+        obj = set_class_dfc0_ex(heap_new(0x38, 1, gHeapTagObjDfc0, 0), spawn, 0);
         return obj;
     case TRANS_KIND_FOCUS:
-        obj = set_class_df80_ex(heap_alloc2(0x3C, 1, gHeapTagObjDf80, 0), spawn, 0);
+        obj = set_class_df80_ex(heap_new(0x3C, 1, gHeapTagObjDf80, 0), spawn, 0);
         return obj;
     case 3:
     case 10:

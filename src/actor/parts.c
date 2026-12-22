@@ -398,7 +398,7 @@ void boomerang_loop_start(struct Actor *obj)
 {
     s32 i;
 
-    gActorSplinePath = clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagBoomerangPath, 0));
+    gActorSplinePath = clear_anim_record(heap_new(sizeof(struct SplinePath), 0, gHeapTagBoomerangPath, 0));
     gBoomerangPathPoints[0][0] = obj->baseX / 0x100;
     gBoomerangPathPoints[0][1] = obj->baseZ / 0x100;
     for (i = 1; i <= 4; i++)
@@ -429,7 +429,7 @@ void boomerang_loop_fly(struct Actor *obj)
     }
     else
     {
-        heap_free_b(gActorSplinePath);
+        heap_delete(gActorSplinePath);
         obj->timer = 0;
         obj->state = boomerang_loop_turn;
     }

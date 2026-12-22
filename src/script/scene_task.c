@@ -38,7 +38,7 @@ struct BattleScript *owner_init_state(struct BattleScript *script, u8 prio, cons
     task_insert(&script->task, prio, tag);
     script->task.vtable = gObjTaskHandler;
     size = sizeof *state;
-    state = heap_alloc_raw(1, size, gOwnerStateTag);
+    state = heap_alloc_block(1, size, gOwnerStateTag);
     script->state = state;
     MEM_FILL(0, state, size);
     set_script_commands(gSaveData, SCRIPT_COMMANDS_BATTLE);
@@ -78,7 +78,7 @@ void free_task_state(struct BattleScript *script, u32 kind)
     if (table != NULL)
     {
         heap_free(table->entries);
-        heap_free_b(table);
+        heap_delete(table);
         script->slotTable = NULL;
     }
     if (script->state != NULL)

@@ -15,6 +15,12 @@
     }
 #define CpuFill16(value, dst, size) CPU_FILL(value, dst, size, 16)
 #define CpuFill32(value, dst, size) CPU_FILL(value, dst, size, 32)
+// CpuFill32 with a variable of the caller that holds the value
+#define CpuFillFrom(var, value, dst, size)                                               \
+    {                                                                                    \
+        var = value;                                                                     \
+        cpu_set(&var, dst, CPU_SET_SRC_FIXED | CPU_SET_32BIT | ((size) / 4 & 0x1FFFFF)); \
+    }
 
 #define CPU_COPY(src, dst, size, bit) cpu_set(src, dst, CPU_SET_##bit##BIT | ((size) / (bit / 8) & 0x1FFFFF))
 #define CpuCopy16(src, dst, size) CPU_COPY(src, dst, size, 16)
@@ -62,6 +68,22 @@
         dmaRegs[5] &= ~(DMA_START_MASK | DMA_DREQ_ON | DMA_REPEAT); \
         dmaRegs[5] &= ~DMA_ENABLE;                                  \
         dmaRegs[5];                                                 \
+    }
+
+// Switches an interrupt (IRQ_*) on or off and forgets a pending one.
+#define IRQ_ON(irq)      \
+    {                    \
+        REG_IME = 0;     \
+        REG_IE |= (irq); \
+        REG_IF |= (irq); \
+        REG_IME = 1;     \
+    }
+#define IRQ_OFF(irq)      \
+    {                     \
+        REG_IME = 0;      \
+        REG_IE &= ~(irq); \
+        REG_IF |= (irq);  \
+        REG_IME = 1;      \
     }
 
 #endif // GUARD_GBA_MACRO_H

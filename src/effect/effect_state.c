@@ -653,7 +653,7 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
         *(u16 *)(copy + 8) = (u32)script - (u32)taskStart + gFieldScriptClass.thisOffset;
     }
 
-    gFieldScript = heap_alloc_raw(1, sizeof(struct FieldScriptState), gHeapTagFieldScript);
+    gFieldScript = heap_alloc_block(1, sizeof(struct FieldScriptState), gHeapTagFieldScript);
     MEM_FILL(0, gFieldScript, sizeof(struct FieldScriptState));
     gSaveData->cmdHasExtraArg = gTextExtraFlagPtrs[SCRIPT_COMMANDS_FIELD];
     gSaveData->cmdArgCount = gTextCountPtrs[SCRIPT_COMMANDS_FIELD];
@@ -879,11 +879,11 @@ void field_script_init_text(struct FieldScript *script, u16 screenOfs, u16 charO
     REG_BUF_BG0HOFS = zero = 0;
     REG_BUF_BG0VOFS = zero;
     REG_BUF_BG0CNT = (((screenOfs >> 11) & 0x1F) << 8) | (((charOfs >> 14) & 3) << 2);
-    gFieldText = init_text_obj(heap_alloc2(sizeof(struct TextHolder), 0, gHeapTagFieldText, zero),
+    gFieldText = init_text_obj(heap_new(sizeof(struct TextHolder), 0, gHeapTagFieldText, zero),
                                0x06000020 + charOfs, 0x4AE0, 6);
     MEM_FILL(0x01800180, (void *)(0x06000000 + screenOfs), 0x800);
     MEM_FILL(0, (void *)(0x06000000 + charOfs), 0x20);
-    mapBuf = heap_alloc_raw(1, 0x800, gHeapTagFieldTextMap);
+    mapBuf = heap_alloc_block(1, 0x800, gHeapTagFieldTextMap);
     gFieldScript->mapBuf = mapBuf;
     MEM_FILL(0x01800180, mapBuf, 0x800);
     flags_vars_setup_bg_layer(gFieldText, 0, 0xF, gFieldScript->mapBuf, 2, 0x180,
@@ -1187,8 +1187,7 @@ void field_script_init_sprites(struct FieldScript *script, u16 timerTile, u8 tim
 {
     gCurObj->tile = timerTile;
     gCurObj->palette = timerPalette;
-    gFieldTextSprites =
-        init_slot_table(heap_alloc2(sizeof(struct SlotTable), 0, gHeapTagFieldTextSprites, 0));
+    gFieldTextSprites = init_slot_table(heap_new(sizeof(struct SlotTable), 0, gHeapTagFieldTextSprites, 0));
 }
 
 /* Ends what entry idx of the room is doing for its script and starts script `pc` in its thread. */
@@ -1269,7 +1268,7 @@ void field_script_destroy(struct FieldScript *script, u32 flags)
     }
     if (flags & 1)
     {
-        heap_free_b(script);
+        heap_delete(script);
     }
 }
 
@@ -1305,7 +1304,7 @@ void side_script_destroy(struct FieldScript *script, u32 flags)
         task_remove(&script->base->task, 0);
     }
     if (flags & 1)
-        heap_free_b(script);
+        heap_delete(script);
 }
 
 /* Constructor of the task that runs the side thread; inCharge as for field_script_init. */

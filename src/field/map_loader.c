@@ -269,12 +269,12 @@ struct FieldMap *field_map_init(struct FieldMap *obj, u8 kind, const u8 *tag, u1
     obj->selector = selector;
     obj->startX = x;
     obj->startY = y;
-    STORE_NEW(obj->bgBuf, heap_alloc(0x3000, 1, gHeapTagFieldMapBg, 0));
-    STORE_NEW(obj->tilemap, heap_alloc(0x3000, 1, gHeapTagFieldMapTilemap, 0));
-    STORE_NEW(obj->metatiles, heap_alloc(0x2800, 1, gHeapTagFieldMapMetatiles, 0));
-    STORE_NEW(obj->grid, heap_alloc(0x1000, 1, gHeapTagFieldMapGrid, 0));
-    STORE_NEW(obj->gridTiles, heap_alloc(0x400, 1, gHeapTagFieldMapGridTiles, 0));
-    STORE_NEW(obj->tileBuf, heap_alloc(0x2000, 1, gHeapTagFieldMapTiles, 0));
+    STORE_NEW(obj->bgBuf, heap_new_array(0x3000, 1, gHeapTagFieldMapBg, 0));
+    STORE_NEW(obj->tilemap, heap_new_array(0x3000, 1, gHeapTagFieldMapTilemap, 0));
+    STORE_NEW(obj->metatiles, heap_new_array(0x2800, 1, gHeapTagFieldMapMetatiles, 0));
+    STORE_NEW(obj->grid, heap_new_array(0x1000, 1, gHeapTagFieldMapGrid, 0));
+    STORE_NEW(obj->gridTiles, heap_new_array(0x400, 1, gHeapTagFieldMapGridTiles, 0));
+    STORE_NEW(obj->tileBuf, heap_new_array(0x2000, 1, gHeapTagFieldMapTiles, 0));
     zero = 0;
     cpu_fast_set(&zero, obj->bgBuf, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
@@ -394,27 +394,27 @@ void field_map_destroy(struct FieldMap *obj, u32 mode)
     dma_cancel_request(0x06000000);
     if (obj->tileBuf != NULL)
     {
-        heap_free_a(obj->tileBuf);
+        heap_delete_array(obj->tileBuf);
     }
     if (obj->gridTiles != NULL)
     {
-        heap_free_a(obj->gridTiles);
+        heap_delete_array(obj->gridTiles);
     }
     if (obj->grid != NULL)
     {
-        heap_free_a(obj->grid);
+        heap_delete_array(obj->grid);
     }
     if (obj->metatiles != NULL)
     {
-        heap_free_a(obj->metatiles);
+        heap_delete_array(obj->metatiles);
     }
     if (obj->tilemap != NULL)
     {
-        heap_free_a(obj->tilemap);
+        heap_delete_array(obj->tilemap);
     }
     if (obj->bgBuf != NULL)
     {
-        heap_free_a(obj->bgBuf);
+        heap_delete_array(obj->bgBuf);
     }
     task_remove((struct Task *)obj, mode);
 }
@@ -424,7 +424,7 @@ void field_map_reload_vram(struct FieldMap *obj)
 {
     obj->phase = 0xFFFB;
     obj->loaded = 1;
-    STORE_NEW(obj->tileBuf, heap_alloc(0x2000, 1, gHeapTagFieldMapTiles, 0));
+    STORE_NEW(obj->tileBuf, heap_new_array(0x2000, 1, gHeapTagFieldMapTiles, 0));
     CpuFastFill(0, obj->tileBuf, 0x2000);
     set_map_bg_controls();
 }
@@ -1359,9 +1359,9 @@ struct MapPicture *map_picture_init(struct MapPicture *obj, u8 prio, const u8 *t
     obj->startX = 0;
     obj->startY = 0;
     obj->palette = palette;
-    obj->bgBuf = heap_alloc(0x3000, 1, gHeapTagMapPictureBg, 0);
-    obj->tileBuf = heap_alloc(0x6000, 1, gHeapTagMapPictureTiles, 0);
-    obj->paletteBuf = heap_alloc(0x200, 1, gHeapTagMapPicturePalette, 0);
+    obj->bgBuf = heap_new_array(0x3000, 1, gHeapTagMapPictureBg, 0);
+    obj->tileBuf = heap_new_array(0x6000, 1, gHeapTagMapPictureTiles, 0);
+    obj->paletteBuf = heap_new_array(0x200, 1, gHeapTagMapPicturePalette, 0);
     zero = 0;
     cpu_fast_set(&zero, obj->bgBuf, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
@@ -1573,8 +1573,8 @@ void map_picture_draw(struct MapPicture *obj)
 {
     u32 zero;
 
-    STORE_NEW(obj->tilemap, heap_alloc(0x3000, 1, gHeapTagMapPictureTilemap, 0));
-    STORE_NEW(obj->metatiles, heap_alloc(0x2800, 1, gHeapTagMapPictureMetatiles, 0));
+    STORE_NEW(obj->tilemap, heap_new_array(0x3000, 1, gHeapTagMapPictureTilemap, 0));
+    STORE_NEW(obj->metatiles, heap_new_array(0x2800, 1, gHeapTagMapPictureMetatiles, 0));
     zero = 0;
     cpu_fast_set(&zero, obj->tilemap, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
@@ -1584,11 +1584,11 @@ void map_picture_draw(struct MapPicture *obj)
     map_picture_draw_layers(obj);
     if (obj->metatiles != NULL)
     {
-        heap_free_a(obj->metatiles);
+        heap_delete_array(obj->metatiles);
     }
     if (obj->tilemap != NULL)
     {
-        heap_free_a(obj->tilemap);
+        heap_delete_array(obj->tilemap);
     }
 }
 
@@ -1598,15 +1598,15 @@ void map_picture_destroy(struct MapPicture *obj, u32 kind)
     obj->task.vtable = gMapPictureClass;
     if (obj->paletteBuf != NULL)
     {
-        heap_free_a(obj->paletteBuf);
+        heap_delete_array(obj->paletteBuf);
     }
     if (obj->tileBuf != NULL)
     {
-        heap_free_a(obj->tileBuf);
+        heap_delete_array(obj->tileBuf);
     }
     if (obj->bgBuf != NULL)
     {
-        heap_free_a(obj->bgBuf);
+        heap_delete_array(obj->bgBuf);
     }
     task_remove((struct Task *)obj, kind);
 }
@@ -1767,7 +1767,7 @@ void field_map_clear_vram(struct FieldMap *obj)
     dma_cancel_request(VRAM);
     if (obj->tileBuf != NULL)
     {
-        heap_free_a(obj->tileBuf);
+        heap_delete_array(obj->tileBuf);
     }
     CpuFastFill(0, (void *)VRAM, 0x8000);
 }
@@ -1806,10 +1806,10 @@ struct BattleMap *battle_bg_init(struct BattleMap *obj, u8 kind, const u8 *tag, 
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gBattleMapClass;
     obj->fader = fader;
-    obj->bgBuf = heap_alloc(0x2000, 1, gHeapTagBattleBgMap, 0);
-    obj->tilemap = heap_alloc(0x800, 1, gHeapTagBattleBgTilemap, 0);
-    obj->metatiles = heap_alloc(0x800, 1, gHeapTagBattleBgMetatiles, 0);
-    obj->tileBuf = heap_alloc(0x2000, 1, gHeapTagBattleBgTiles, 0);
+    obj->bgBuf = heap_new_array(0x2000, 1, gHeapTagBattleBgMap, 0);
+    obj->tilemap = heap_new_array(0x800, 1, gHeapTagBattleBgTilemap, 0);
+    obj->metatiles = heap_new_array(0x800, 1, gHeapTagBattleBgMetatiles, 0);
+    obj->tileBuf = heap_new_array(0x2000, 1, gHeapTagBattleBgTiles, 0);
     zero = 0;
     cpu_fast_set(&zero, obj->bgBuf, CPU_SET_SRC_FIXED | 0x2000 / 4);
     zero = 0;
@@ -2077,13 +2077,13 @@ void battle_bg_destroy(struct BattleMap *obj, u32 kind)
     obj->task.vtable = gBattleMapClass;
     dma_cancel_request(0x06000000);
     if (obj->tileBuf != NULL)
-        heap_free_a(obj->tileBuf);
+        heap_delete_array(obj->tileBuf);
     if (obj->metatiles != NULL)
-        heap_free_a(obj->metatiles);
+        heap_delete_array(obj->metatiles);
     if (obj->tilemap != NULL)
-        heap_free_a(obj->tilemap);
+        heap_delete_array(obj->tilemap);
     if (obj->bgBuf != NULL)
-        heap_free_a(obj->bgBuf);
+        heap_delete_array(obj->bgBuf);
     task_remove(&obj->task, kind);
 }
 
@@ -2650,8 +2650,8 @@ struct GradientTask *map_gradient_init(struct GradientTask *obj, u8 kind, const 
     obj->task.vtable = gMapGradientClass;
     obj->active = 0;
     tableIdx = mapId * 3;
-    gGradientColors = heap_alloc(0x280, 1, gHeapTagGradientColors, 0);
-    gGradientLines = heap_alloc(0x280, 0, gHeapTagGradientLines, 0);
+    gGradientColors = heap_new_array(0x280, 1, gHeapTagGradientColors, 0);
+    gGradientLines = heap_new_array(0x280, 0, gHeapTagGradientLines, 0);
     if (gMapGradientLineTable[tableIdx] != 0xFF)
     {
         if (gSys.gbPlayer == 1)
@@ -2726,8 +2726,8 @@ void field_map_start_waves(struct FieldMap *obj)
         obj->waveMode = table[slot].mode;
         obj->wavePhase = 0;
         obj->lineScrollOn = 1;
-        gWaveLines = heap_alloc(0x500, 1, gHeapTagWaveLines, 0);
-        gWaveLinesShown = heap_alloc(0x500, 0, gHeapTagWaveLinesShown, 0);
+        gWaveLines = heap_new_array(0x500, 1, gHeapTagWaveLines, 0);
+        gWaveLinesShown = heap_new_array(0x500, 0, gHeapTagWaveLinesShown, 0);
         for (i = 0; i < 160; i++)
         {
             gWaveLines[i * 2] = gWaveLinesShown[i * 2] = obj->screenX[obj->waveLayer];
@@ -2757,8 +2757,8 @@ void field_map_start_growing_waves(struct FieldMap *obj)
         obj->waveMode = 3;
         obj->lineScrollOn = 1;
         obj->waveGrowTimer = 0;
-        gWaveLines = heap_alloc(0x500, 1, gHeapTagWaveLines, 0);
-        gWaveLinesShown = heap_alloc(0x500, 0, gHeapTagWaveLinesShown, 0);
+        gWaveLines = heap_new_array(0x500, 1, gHeapTagWaveLines, 0);
+        gWaveLinesShown = heap_new_array(0x500, 0, gHeapTagWaveLinesShown, 0);
         for (i = 0; i < 160; i++)
         {
             gWaveLines[i * 2] = gWaveLinesShown[i * 2] = obj->screenX[obj->waveLayer];
@@ -2801,8 +2801,8 @@ void field_map_start_full_waves(struct FieldMap *obj)
         obj->waveMode = 2;
         obj->lineScrollOn = 1;
         WAVE_RANGE_UPDATE(obj);
-        gWaveLines = heap_alloc(0x500, 1, gHeapTagWaveLines, 0);
-        gWaveLinesShown = heap_alloc(0x500, 0, gHeapTagWaveLinesShown, 0);
+        gWaveLines = heap_new_array(0x500, 1, gHeapTagWaveLines, 0);
+        gWaveLinesShown = heap_new_array(0x500, 0, gHeapTagWaveLinesShown, 0);
         for (i = 0; i < 160; i++)
         {
             gWaveLines[i * 2] = gWaveLinesShown[i * 2] = obj->screenX[obj->waveLayer];
@@ -2924,9 +2924,9 @@ void field_map_stop_waves(struct FieldMap *obj)
     *(vu16 *)0x040000BA = 0;
     set_vblank_handler(NULL, 0);
     if (gWaveLinesShown != NULL)
-        heap_free_a(gWaveLinesShown);
+        heap_delete_array(gWaveLinesShown);
     if (gWaveLines != NULL)
-        heap_free_a(gWaveLines);
+        heap_delete_array(gWaveLines);
     obj->lineScrollOn = 0;
 }
 
@@ -2950,9 +2950,9 @@ void map_gradient_destroy(struct GradientTask *obj, u32 taskKind)
     set_vblank_handler(NULL, 0);
     obj->active = 0;
     if (gGradientLines != NULL)
-        heap_free_a(gGradientLines);
+        heap_delete_array(gGradientLines);
     if (gGradientColors != NULL)
-        heap_free_a(gGradientColors);
+        heap_delete_array(gGradientColors);
     task_remove(&obj->task, taskKind);
 }
 
@@ -3064,11 +3064,11 @@ u32 ring_wipe_start(struct RingWipe *wipe, u8 mode)
 
     if (wipe->active)
         return 0;
-    STORE_NEW(wipe->tiles, heap_alloc(0x200, 1, gHeapTagRingWipeTiles, 0));
+    STORE_NEW(wipe->tiles, heap_new_array(0x200, 1, gHeapTagRingWipeTiles, 0));
     fill = gRingWipes[mode].fill;
     cpu_fast_set(&fill, wipe->tiles, CPU_SET_SRC_FIXED | 0x200 / 4);
     dma_copy_or_queue(wipe->tiles, (void *)0x06003E00, 0x200, 0x20, 2);
-    STORE_NEW(wipe->map, heap_alloc(0x500, 1, gHeapTagRingWipeMap, 0));
+    STORE_NEW(wipe->map, heap_new_array(0x500, 1, gHeapTagRingWipeMap, 0));
     fill = 0;
     cpu_fast_set(&fill, wipe->map, CPU_SET_SRC_FIXED | 0x500 / 4);
     rings = gRingWipes[mode].rings;
@@ -3099,9 +3099,9 @@ static inline void end_ring_wipe(struct RingWipe *wipe)
 {
     wipe->active = 0;
     if (wipe->tiles != NULL)
-        heap_free_a(wipe->tiles);
+        heap_delete_array(wipe->tiles);
     if (wipe->map != NULL)
-        heap_free_a(wipe->map);
+        heap_delete_array(wipe->map);
     if (gRingWipes[wipe->mode].uncovers)
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
 }
@@ -3166,7 +3166,7 @@ void ring_wipe_end(struct RingWipe *wipe)
 void ring_wipe_destroy(struct RingWipe *wipe, u32 destroyFlags)
 {
     if (destroyFlags & 1)
-        heap_free_b(wipe);
+        heap_delete(wipe);
 }
 
 /* Constructor of struct RingWipe. */
@@ -3185,10 +3185,10 @@ struct MenuMap *menu_map_init(struct MenuMap *obj, u8 kind, const u8 *tag, u16 s
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gMenuMapClass;
     obj->menu = menu;
-    STORE_NEW(obj->bgBuf, heap_alloc(0x3000, 1, gHeapTagMenuMapBg, 0));
-    STORE_NEW(obj->tilemap, heap_alloc(0x3000, 1, gHeapTagMenuMapTilemap, 0));
-    STORE_NEW(obj->metatiles, heap_alloc(0x2800, 1, gHeapTagMenuMapMetatiles, 0));
-    STORE_NEW(obj->tileBuf, heap_alloc(0x2000, 1, gHeapTagMenuMapTiles, 0));
+    STORE_NEW(obj->bgBuf, heap_new_array(0x3000, 1, gHeapTagMenuMapBg, 0));
+    STORE_NEW(obj->tilemap, heap_new_array(0x3000, 1, gHeapTagMenuMapTilemap, 0));
+    STORE_NEW(obj->metatiles, heap_new_array(0x2800, 1, gHeapTagMenuMapMetatiles, 0));
+    STORE_NEW(obj->tileBuf, heap_new_array(0x2000, 1, gHeapTagMenuMapTiles, 0));
     zero = 0;
     cpu_fast_set(&zero, obj->bgBuf, CPU_SET_SRC_FIXED | 0x3000 / 4);
     zero = 0;
@@ -3538,19 +3538,19 @@ void menu_map_destroy(struct MenuMap *obj, u32 kind)
     dma_cancel_request(0x06000000);
     if (obj->tileBuf != NULL)
     {
-        heap_free_a(obj->tileBuf);
+        heap_delete_array(obj->tileBuf);
     }
     if (obj->metatiles != NULL)
     {
-        heap_free_a(obj->metatiles);
+        heap_delete_array(obj->metatiles);
     }
     if (obj->tilemap != NULL)
     {
-        heap_free_a(obj->tilemap);
+        heap_delete_array(obj->tilemap);
     }
     if (obj->bgBuf != NULL)
     {
-        heap_free_a(obj->bgBuf);
+        heap_delete_array(obj->bgBuf);
     }
     task_remove((struct Task *)obj, kind);
 }

@@ -410,7 +410,7 @@ void setup_bg_entry(struct BattleScript *script, u8 idx, u8 layer, u8 pal, void 
     text = script->texts[idx];
     script->bgText = text;
     flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);
-    script->slotTable = init_obj_slot_table(heap_alloc2(sizeof(struct SlotTable), 0, gLayerEntryTag, 0));
+    script->slotTable = init_obj_slot_table(heap_new(sizeof(struct SlotTable), 0, gLayerEntryTag, 0));
 }
 
 /* Makes a text holder over the region [regionBase, regionBase + regionSize) with recordCount
@@ -423,7 +423,7 @@ struct TileHeap *create_text_entry(struct BattleScript *script, u8 idx, u32 regi
 
     slot = script->texts;
     slot = (struct TextHolder **)((u8 *)slot + ofs);
-    *slot = init_text_obj(heap_alloc2(8, 0, gTextEntryTag, 0), regionBase, regionSize, recordCount);
+    *slot = init_text_obj(heap_new(8, 0, gTextEntryTag, 0), regionBase, regionSize, recordCount);
     return load_u32(*slot);
 }
 
@@ -555,6 +555,6 @@ void heap_free_owner(struct HeapOwner *owner, u32 flags)
     heap_free(owner->block);
     if (flags & 1)
     {
-        heap_free_b(owner);
+        heap_delete(owner);
     }
 }

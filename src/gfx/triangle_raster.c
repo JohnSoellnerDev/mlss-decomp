@@ -320,22 +320,22 @@ void canvas_destroy(struct Canvas *canvas, u32 flags)
     CANCEL_CHUNK(canvas, 3);
     if (canvas->clearSpans != NULL)
     {
-        heap_free_a(canvas->clearSpans);
+        heap_delete_array(canvas->clearSpans);
     }
     if (canvas->makeTiles != NULL)
     {
-        heap_free_a(canvas->makeTiles);
+        heap_delete_array(canvas->makeTiles);
     }
     if (canvas->spans != NULL)
     {
-        heap_free_a(canvas->spans);
+        heap_delete_array(canvas->spans);
     }
     if (canvas->bitmap != NULL)
     {
-        heap_free_a(canvas->bitmap);
+        heap_delete_array(canvas->bitmap);
     }
     if (flags & 1)
     {
-        heap_free_b(canvas);
+        heap_delete(canvas);
     }
 }

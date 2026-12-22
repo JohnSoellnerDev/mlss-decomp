@@ -180,7 +180,7 @@ static inline void shot_drop(struct Actor *obj)
     {                                                                                                      \
         s32 i;                                                                                             \
                                                                                                            \
-        gActorSplinePath = clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, heapTag, 0));       \
+        gActorSplinePath = clear_anim_record(heap_new(sizeof(struct SplinePath), 0, heapTag, 0));          \
         points[0][0] = (obj)->baseX / 0x100;                                                               \
         points[0][1] = (obj)->baseY / 0x100;                                                               \
         for (i = 1; i <= 4; i++)                                                                           \

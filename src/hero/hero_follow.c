@@ -603,7 +603,7 @@ extern const struct GlowStep gHandChargeSteps[];
             (unit)->u.bro.hasStruck = 1;                                                              \
             if (entry->type == FIELD_OBJ_ROCK)                                                        \
             {                                                                                         \
-                serial_schedule(0, 0xF, 0);                                                           \
+                rumble_start(0, 0xF, 0);                                                              \
                 play_sound(SOUND_BARREL_BREAK, -1);                                                   \
             }                                                                                         \
         }                                                                                             \

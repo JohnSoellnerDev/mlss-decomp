@@ -150,12 +150,12 @@ void menu_obj_step(struct DebugMenu *obj)
                 break;
             case 1:
                 menu_obj_release(obj);
-                screen = heap_alloc2(0x54, 0, gMenuDescSmall, 0);
+                screen = heap_new(0x54, 0, gMenuDescSmall, 0);
                 screen_obj_setup(screen, 8, gMenuDescSmall);
                 break;
             case 2:
                 menu_obj_release(obj);
-                screen = heap_alloc2(0x164, 0, gMenuDescLarge, 0);
+                screen = heap_new(0x164, 0, gMenuDescLarge, 0);
                 open_screen(screen, 8, gMenuDescLarge, 0xFFFF);
                 break;
             }
@@ -231,11 +231,11 @@ struct DebugMenu *menu_obj_init_sprite_fade(struct DebugMenu *obj, u8 kind, cons
     obj->task.vtable = gMenuVtable;
     obj->cursor = 0;
     obj->state = 0;
-    view = heap_alloc2(sizeof(struct Task), 0, gTagSdrw, 0);
+    view = heap_new(sizeof(struct Task), 0, gTagSdrw, 0);
     task_insert(view, 8, gTagSdrw);
     view->vtable = gClassDd28;
     obj->view = view;
-    obj->fader = menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gTagFade, 0), 8, gTagFade, 1);
+    obj->fader = menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gTagFade, 0), 8, gTagFade, 1);
     obj->view->parent = &obj->task;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return obj;
@@ -261,8 +261,8 @@ struct PaletteFader *menu_obj_init(struct PaletteFader *obj, u8 kind, const u8 *
 
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gMenuTableVtable;
-    obj->palettes = heap_alloc(0x400, 0, gMenuObjBufTag, 0);
-    obj->routines = heap_alloc(0x258, 0, gMenuObjBuf2Tag, 0);
+    obj->palettes = heap_new_array(0x400, 0, gMenuObjBufTag, 0);
+    obj->routines = heap_new_array(0x258, 0, gMenuObjBuf2Tag, 0);
     CpuCopy32(menu_obj_routine, obj->routines, 0x258); /* 0x96 words */
     obj->blendRows = obj->routines;
     obj->blend = obj->routines + 0x88;
@@ -270,7 +270,7 @@ struct PaletteFader *menu_obj_init(struct PaletteFader *obj, u8 kind, const u8 *
     obj->slotCount = entryCount;
     obj->takenRows = 0;
     entryWords = entryCount * 7; /* sizeof(struct PaletteSlot) / 4 per entry */
-    obj->slots = heap_alloc(entryWords << 2, 0, gMenuObjTableTag, 0);
+    obj->slots = heap_new_array(entryWords << 2, 0, gMenuObjTableTag, 0);
     zero = 0;
     cpu_set(src, obj->slots, CPU_SET_SRC_FIXED | (entryWords * 4 / 2 & 0x1FFFFF));
     obj->fadeFlags = 0;
@@ -361,7 +361,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
     {
         struct PaletteSlot *e = (struct PaletteSlot *)(slot * sizeof(struct PaletteSlot) + (u32)obj->slots);
 
-        e->colours = heap_alloc(0x20, 0, gSpriteBufTagFirst, 0);
+        e->colours = heap_new_array(0x20, 0, gSpriteBufTagFirst, 0);
     }
     obj->colourIndex = (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].rows.bits.row << 4);
     CpuCopy32(BG_PALETTE(0) + obj->colourIndex, obj->palettes + obj->colourIndex, 0x20);
@@ -371,7 +371,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
         {
             struct PaletteSlot *e = &obj->slots[slot];
 
-            e->altColours = heap_alloc(0x20, 0, gSpriteBufTagSecond, 0);
+            e->altColours = heap_new_array(0x20, 0, gSpriteBufTagSecond, 0);
         }
         if (obj->slots[slot].altRow.bits.last == obj->slots[slot].rows.bits.row ||
             obj->slots[slot].kind.bits.isObj)
@@ -389,7 +389,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
                 {
                     struct PaletteSlot *e = &obj->slots[slot];
 
-                    e->altColours2 = heap_alloc(0x20, 0, gSpriteBufTagThird, 0);
+                    e->altColours2 = heap_new_array(0x20, 0, gSpriteBufTagThird, 0);
                 }
                 if (gSys.gbPlayer == 0)
                 {
@@ -416,7 +416,7 @@ u8 sprite_alloc(struct PaletteFader *obj, u8 mode, u16 key, u8 attr, u16 unused4
                 {
                     struct PaletteSlot *e = &obj->slots[slot];
 
-                    e->altColours2 = heap_alloc(0x20, 0, gSpriteBufTagThird, 0);
+                    e->altColours2 = heap_new_array(0x20, 0, gSpriteBufTagThird, 0);
                 }
                 obj->colourIndex =
                     (obj->slots[slot].kind.bits.isObj << 8) + (obj->slots[slot].rows.bits.first << 4);
@@ -467,16 +467,16 @@ u32 menu_entry_refresh(struct PaletteFader *obj, u8 slotIndex, u8 restorePalette
     {
         if (obj->slots[slotIndex].altColours2 != NULL)
         {
-            heap_free_a(obj->slots[slotIndex].altColours2);
+            heap_delete_array(obj->slots[slotIndex].altColours2);
         }
         if (obj->slots[slotIndex].altColours != NULL)
         {
-            heap_free_a(obj->slots[slotIndex].altColours);
+            heap_delete_array(obj->slots[slotIndex].altColours);
         }
     }
     if (obj->slots[slotIndex].colours != NULL)
     {
-        heap_free_a(obj->slots[slotIndex].colours);
+        heap_delete_array(obj->slots[slotIndex].colours);
     }
     obj->slots[slotIndex].kind.bits.state = 0;
     obj->slots[slotIndex].kind.bits.isObj = 0;
@@ -638,18 +638,18 @@ static inline void fader_free(struct PaletteFader *obj, u32 taskKind)
             if (entry->kind.bits.mode & 6)
             {
                 if (entry->altColours2 != NULL)
-                    heap_free_b(entry->altColours2);
-                heap_free_b(entry->altColours);
+                    heap_delete(entry->altColours2);
+                heap_delete(entry->altColours);
             }
-            heap_free_b(entry->colours);
+            heap_delete(entry->colours);
         }
     }
     if (obj->slots != NULL)
-        heap_free_a(obj->slots);
+        heap_delete_array(obj->slots);
     if (obj->routines != NULL)
-        heap_free_a(obj->routines);
+        heap_delete_array(obj->routines);
     if (obj->palettes != NULL)
-        heap_free_a(obj->palettes);
+        heap_delete_array(obj->palettes);
     task_remove(&obj->task, taskKind);
 }
 
@@ -1244,12 +1244,12 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const
     obj->cursor = 0;
     obj->unk24 = 0;
     obj->unk22 = 0;
-    child = heap_alloc2(sizeof(struct PalTestToggle), 0, gScreenChildTag, 0);
+    child = heap_new(sizeof(struct PalTestToggle), 0, gScreenChildTag, 0);
     task_insert(&child->task, 8, gScreenChildTaskTag);
     child->task.vtable = gScreenChildClass;
     child->on = 0;
     obj->toggle = child;
-    menu = heap_alloc2(0x5C, 0, gScreenMenuTag, 0);
+    menu = heap_new(0x5C, 0, gScreenMenuTag, 0);
     obj->fader = menu_obj_init(menu, 8, gScreenMenuTag, 0x10);
     obj->toggle->task.parent = &obj->task;
     sprites_init(0, 0, 0, 0);

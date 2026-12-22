@@ -27,28 +27,28 @@ void bro_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 void enemy_body_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 void block_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 void overlay_obj_destroy(struct FieldObj *obj, u32 flags)
 {
     obj->klass = &gObjBaseClass;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 void noop_methods_e400(void)
@@ -64,7 +64,7 @@ void class_e400_destroy(struct TransStep *step, u32 flags)
 {
     step->klass = &gClassE400;
     if (flags & 1)
-        heap_free_b(step);
+        heap_delete(step);
 }
 
 void noop_methods_e920(void)
@@ -80,7 +80,7 @@ void class_e920_destroy(struct TransStep *step, u32 flags)
 {
     step->klass = &gReleaseVtableE920;
     if (flags & 1)
-        heap_free_b(step);
+        heap_delete(step);
 }
 
 void effect_ground_child_destroy(struct EffectChild *child, u32 flags)
@@ -101,7 +101,7 @@ struct ObjList *obj_list_init(struct ObjList *list)
 /* Appends a new node for obj at the end of the list. */
 void obj_list_append(struct ObjList *list, struct BaseObj *obj)
 {
-    struct ObjListNode *node = heap_alloc2(sizeof(struct ObjListNode), 1, gListNodeTag, 0);
+    struct ObjListNode *node = heap_new(sizeof(struct ObjListNode), 1, gListNodeTag, 0);
     struct ClassObjCopy copy;
 
     base_obj_init(&node->obj);
@@ -140,12 +140,12 @@ void obj_list_clear(struct ObjList *list, u32 flags)
         if (node != NULL)
         {
             node->obj.klass = &gBaseObjClass;
-            heap_free_b(node);
+            heap_delete(node);
         }
     }
     list->tail = NULL;
     list->head = NULL;
     list->count = 0;
     if (flags & 1)
-        heap_free_b(list);
+        heap_delete(list);
 }

@@ -309,7 +309,7 @@ void kiss_fly(struct Actor *obj)
     }
     else
     {
-        heap_free_b(gActorSplinePath);
+        heap_delete(gActorSplinePath);
         actor_release(obj);
     }
 }
@@ -356,7 +356,7 @@ u32 starkiss_kiss(struct Actor *obj)
 void kiss_burst(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, BASE_PX(obj), obj);
-    heap_free_b(gActorSplinePath);
+    heap_delete(gActorSplinePath);
     actor_release(obj);
 }
 
@@ -364,7 +364,7 @@ void kiss_burst_on_hero(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, BASE_PX(obj), obj);
     obj->state = NULL;
-    heap_free_b(gActorSplinePath);
+    heap_delete(gActorSplinePath);
     actor_release(obj);
 }
 

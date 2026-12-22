@@ -79,7 +79,7 @@ struct Sys
     struct Task *current;
     u8 taskCount;
     u8 filler19[0x1C - 0x19];
-    u32 frameCount1C;          /* counts every frame */
+    u32 updateCount;          /* counts every frame */
     u32 frameCount;
     u32 playTime;              /* play time in frames; counts while tickOn is set */
     struct KeyRecord keys[4];  /* [0]: the pad, [1]: the keys the game reads */
@@ -118,32 +118,32 @@ struct Sys
     u8 soundOn : 1;
     u8 vcountMode : 2; /* 1: the VCOUNT interrupt is on (set_vcount_mode) */
     u16 vcountLine : 7; /* its scanline */
-    /* Fades in progress, stepped once a frame by update_meter_ramps. */
-    u8 songVolRamping : 1; /* player 0 volume */
-    u8 slot0VolRamping : 1; /* player 1 volume */
-    u8 slot1VolRamping : 1; /* player 2 volume */
-    u8 slot0WordRamping : 1; /* player 1 word (sound command 8) */
-    u8 slot1WordRamping : 1; /* player 2 word */
+    /* Fades in progress, stepped once a frame by sound_step_fades. */
+    u8 soundVolRamping : 1; /* player 0 volume */
+    u8 music0VolRamping : 1; /* player 1 volume */
+    u8 music1VolRamping : 1; /* player 2 volume */
+    u8 music0TickRamping : 1; /* player 1 word (sound command 8) */
+    u8 music1TickRamping : 1; /* player 2 word */
     u8 rampUnk7 : 1;
     u8 filler88E[0x890 - 0x88E];
     /* Levels are 8.8 fixed point: the high byte goes to the sound driver. */
-    u16 songVol;
-    u8 songVolPeriod; /* frames the fade takes */
-    u8 songVolCount; /* frames done */
-    u16 songVolTarget;
-    s16 songVolStep; /* added each frame */
-    u16 songSlot[2]; /* song playing on players 1 and 2 */
-    u16 slotVol[2];
-    u16 slotSavedVol[2]; /* volume to restore when the slot restarts */
-    u16 slotWord[2]; /* default 0x4B00 */
-    u8 slotVolPeriod[2];
-    u8 slotVolCount[2];
-    u16 slotVolTarget[2];
-    s16 slotVolStep[2];
-    u8 slotWordPeriod[2];
-    u8 slotWordCount[2];
-    u16 slotWordTarget[2];
-    s16 slotWordStep[2];
+    u16 soundVol;
+    u8 soundVolPeriod; /* frames the fade takes */
+    u8 soundVolCount; /* frames done */
+    u16 soundVolTarget;
+    s16 soundVolStep; /* added each frame */
+    u16 musicSong[2]; /* song playing on players 1 and 2 */
+    u16 musicVol[2];
+    u16 musicSavedVol[2]; /* volume to restore when the slot restarts */
+    u16 musicTickLength[2]; /* default 0x4B00 */
+    u8 musicVolPeriod[2];
+    u8 musicVolCount[2];
+    u16 musicVolTarget[2];
+    s16 musicVolStep[2];
+    u8 musicTickPeriod[2];
+    u8 musicTickCount[2];
+    u16 musicTickTarget[2];
+    s16 musicTickStep[2];
     u8 lang; /* enum Language */
     u8 vblankCount;
     u8 filler8C2[0x8C4 - 0x8C2];

@@ -57,7 +57,7 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     s32 fontIdx;
     s32 nextX;
 
-    fonts = table_085213b8(3);
+    fonts = get_font(3);
     y = ((fonts[0][0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
@@ -94,7 +94,7 @@ void draw_text_number(u8 *base, u8 maxTiles, u16 x, u16 y, s32 value, u8 palette
     s32 glyph;
 
     if (font == NULL)
-        font = *table_085213b8(3);
+        font = *get_font(3);
     y = ((font[0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
@@ -313,7 +313,7 @@ s32 measure_text(u32 index, const u8 *text, s32 spacing)
     s32 c;
 
     total = 0;
-    fontTable = *table_085213b8(index);
+    fontTable = *get_font(index);
     for (;;)
     {
         c = *text++;

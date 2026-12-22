@@ -2273,7 +2273,7 @@ void battle_setup_start(struct TaskNode *task)
         sys->palMask = 0;
     }
     slot = &gWorld->fader;
-    *slot = menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gHeapTagBattleFader, 0), 8,
+    *slot = menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagBattleFader, 0), 8,
                           gHeapTagBattleFader, 8);
     gWorld->tally = 0;
     gWorld->uploadState = 0x10;
@@ -2309,7 +2309,7 @@ void battle_setup_start(struct TaskNode *task)
     }
     set_irq_callback(2, battle_vblank);
     STORE_NEW(gWorld->tileWindow,
-              tile_window_init(heap_alloc2(sizeof(struct TileWindow), 0, gHeapTagTileWindow, 0)));
+              tile_window_init(heap_new(sizeof(struct TileWindow), 0, gHeapTagTileWindow, 0)));
     battle_create_sprites();
     battle_fill_palettes();
     task->fn = battle_setup_load_map;
@@ -2331,7 +2331,7 @@ void battle_setup_load_map(struct TaskNode *task)
             battle_map_destroy(gWorld->battleMap, 3);
         }
         slot = &gWorld->battleMap;
-        mem = heap_alloc2(0x77C, 0, gHeapTagBattleMap, 0);
+        mem = heap_new(0x77C, 0, gHeapTagBattleMap, 0);
         map = battle_map_init(mem, 9, gHeapTagBattleMap, gWorld->background, 0x10, 0x50, (u32)gWorld->fader);
         *slot = map;
         task->fn = battle_setup_pick_battle;
@@ -2383,9 +2383,9 @@ void battle_setup_pick_battle(struct TaskNode *task)
         free_task_state(gWorld->cur, 3);
     }
     slot = &gWorld->cur;
-    stateMem = heap_alloc2(0x34, 0, gHeapTagBattleScript, 0);
+    stateMem = heap_new(0x34, 0, gHeapTagBattleScript, 0);
     *slot = owner_init_state(stateMem, 7, gHeapTagBattleScript);
-    set_flag_2_2(&gWorld->cur->task);
+    task_pause(&gWorld->cur->task);
     first = &gBattles[gWorld->battle];
     gWorld->pickedBattle = first;
     pickWeight = first->flags & BATTLE_CHANCE;
@@ -2673,7 +2673,7 @@ void battle_setup_start_script(struct TaskNode *task)
     if (busy == 0)
     {
         sprite_block_free(gWorld->screen.sprite->tileJob->dst);
-        set_flags_2_3(&gWorld->cur->task);
+        task_resume(&gWorld->cur->task);
         gWorld->tileWindow->tileHeaps[0] = create_text_entry(gWorld->cur, 0, 0x06004020, 0x3FE0, 0xC);
         gWorld->tileWindow->tileHeaps[1] = create_text_entry(gWorld->cur, 1, 0x060082C0, 0x3D40, 0xC);
         setup_bg_entry(gWorld->cur, 0, 2, 0xF, gWorld->tileWindow->tilemap, 0, 0x7000, 0xF);
@@ -3285,7 +3285,7 @@ void load_slot_effects(s32 slot)
 /* The scripts go on, and so does the battle. */
 void battle_opening_end(struct TaskNode *task)
 {
-    set_flags_2_3(&gWorld->cur->task);
+    task_resume(&gWorld->cur->task);
     task->fn = battle_begin_rounds;
     task->fn(task);
 }
@@ -3307,7 +3307,7 @@ void battle_setup_wait_script(struct TaskNode *task)
     if (gWorld->turnFlags.bits.menuOpen)
     {
         gWorld->turnFlags.bits.menuOpen = 0;
-        set_flag_2_2(&gWorld->cur->task);
+        task_pause(&gWorld->cur->task);
         task->fn = battle_setup_load_effects;
         task->fn(task);
     }
@@ -3690,7 +3690,7 @@ void queue_tile_upload(u32 mode, void *packed, void *dst, s32 size, void *unpack
     entry->mode = mode;
     entry->dst = dst;
     entry->srcOffset = srcOffset;
-    entry->tiles = (size < 0 ? read_varlen_plus1(packed) : size) >> 5;
+    entry->tiles = (size < 0 ? read_packed_length(packed) : size) >> 5;
     entry->job.src = packed;
     if (mode != UPLOAD_NONE)
     {

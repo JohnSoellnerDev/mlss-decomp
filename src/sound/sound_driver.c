@@ -166,17 +166,17 @@ struct TrackClass
 };
 
 extern struct Voice gSndVoiceSlots[];
-extern const u8 gKeyValueTable[];
+extern const u8 gKeyNoiseFreqs[];
 extern const u8 gPsgWaveTable[];
 extern const u8 gWaveVolumeCodes[];
 /* A song: the mask of the tracks it uses (bit n = track n), then for each of them the offset of its data
    from the song's start */
-extern const u16 *const gSongTableLo[];
-extern const u16 *const gSongTableId[];
-extern struct TrackClass *const gReleaseTable[]; /* per track */
+extern const u16 *const gMusicTable[];
+extern const u16 *const gSoundTable[];
+extern struct TrackClass *const gTrackClasses[]; /* per track */
 extern const u16 gPsgFreqTable[];
 extern const u16 gToneProgramOffsets[];
-extern struct TrackClass gTrackClassDefault; /* does nothing */
+extern struct TrackClass gTrackClassSilent; /* does nothing */
 
 #define SOUND_INFO (*(struct SoundInfo **)0x03007FF0)
 
@@ -186,7 +186,7 @@ static inline struct SoundInfo *sound_info(void)
 }
 
 /* Restarts the volume LFO: it waits volDelay frames first. */
-void lfo_vol_clear_phase(struct SndTrack *track)
+void lfo_vol_reset(struct SndTrack *track)
 {
     track->status &= ~(TRACK_VOL_LFO_RUNS | TRACK_VOL_LFO_DOWN);
     track->volCounter = track->volDelay;
@@ -340,7 +340,7 @@ void voice_set_volume(struct SndTrack *track)
 }
 
 /* Releases the track's voice. */
-void voice_set_flag_40(struct SndTrack *track)
+void voice_release(struct SndTrack *track)
 {
     gSndVoiceSlots[track->voice].flags |= VOICE_RELEASED;
 }
@@ -397,15 +397,15 @@ u32 pitch_to_psg_freq(u16 pitch)
     return (u16)(0x800 - (lo + (delta >> 8)));
 }
 
-/* Maps a key (note) to its CGB channel value from gKeyValueTable: the lowest keys (up to 0x14)
+/* Maps a key (note) to its CGB channel value from gKeyNoiseFreqs: the lowest keys (up to 0x14)
  * all use 0xD7, keys above 0x50 give 0. */
-u32 key_to_cgb_value(s32 key)
+u32 key_to_noise_freq(s32 key)
 {
     if (key <= 0x14)
         return 0xD7;
     if (key > 0x50)
         return 0;
-    return gKeyValueTable[key - 0x15];
+    return gKeyNoiseFreqs[key - 0x15];
 }
 
 /* Copies one 16-byte PSG wave pattern from gPsgWaveTable into channel 3's wave RAM. */
@@ -442,19 +442,19 @@ void cgb_set_freq(struct SndTrack *track)
 }
 
 /* Sets the noise channel's frequency from the track's key. */
-void cgb_set_key_value(struct SndTrack *track)
+void cgb_set_noise_freq(struct SndTrack *track)
 {
-    SOUND_INFO->cgb[CGB_CHANNEL_NOISE].freq = (u8)key_to_cgb_value(track->key);
+    SOUND_INFO->cgb[CGB_CHANNEL_NOISE].freq = (u8)key_to_noise_freq(track->key);
 }
 
 /* Releases the track's CGB channel. */
-void cgb_begin_release(struct SndTrack *track)
+void cgb_release(struct SndTrack *track)
 {
     SOUND_INFO->cgb[track->voice & 3].phase = CGB_RELEASE;
 }
 
 /* Starts a note on the track's CGB channel, if the track's program has a tone for its key. */
-void cgb_load_tone(struct SndTrack *track)
+void cgb_note_on(struct SndTrack *track)
 {
     struct ToneEntry *tone = find_tone(track->program, track->key);
 
@@ -472,7 +472,7 @@ void cgb_load_tone(struct SndTrack *track)
 }
 
 /* Starts a note on the wave channel; its pattern is only loaded when it is another one than before. */
-void cgb_select_wave(struct SndTrack *track)
+void cgb_wave_note_on(struct SndTrack *track)
 {
     struct ToneEntry *tone = find_tone(track->program, track->key);
 
@@ -513,7 +513,7 @@ void cgb_update_volume(struct SndTrack *track)
 }
 
 /* Sets up the track's CGB channel again. */
-void cgb_update_track(struct SndTrack *track)
+void cgb_update(struct SndTrack *track)
 {
     cgb_set_freq(track);
     cgb_update_volume(track);
@@ -686,12 +686,12 @@ void cgb_update_all(void)
 }
 
 /* What the tracks do that have no voice */
-void noop_callback_0819C078(void)
+void track_no_voice(void)
 {
 }
 
 /* Starts the sound driver: player 0 is active, all tracks are silent. */
-void m4a_sound_init(struct SoundInfo *info)
+void sound_players_init(struct SoundInfo *info)
 {
     s32 player, i;
 
@@ -737,12 +737,12 @@ void track_key_off(u32 idx, struct SndTrack *track)
     if (track->status & TRACK_KEYED_OFF)
         return;
     if (track->status & TRACK_NOTE_ON)
-        gReleaseTable[track->voice]->noteOff(track);
+        gTrackClasses[track->voice]->noteOff(track);
     track->status |= TRACK_KEYED_OFF;
 }
 
 /* Stops a player. */
-void player_key_off(u32 player)
+void player_stop(u32 player)
 {
     s32 i;
     struct SndTrack *track;
@@ -756,7 +756,7 @@ void player_key_off(u32 player)
 }
 
 /* Sets the tempo at which a player's tracks tick once a frame. */
-void sound_info_set_4a4(u32 player, u32 length)
+void player_set_tick_length(u32 player, u32 length)
 {
     SOUND_INFO->tickLength[player] = length;
 }
@@ -770,11 +770,11 @@ void player_start(u32 player, u32 songId)
     const u16 *song;
     u8 *base;
 
-    player_key_off(player);
-    sound_info_set_4a4(player, 0x4B);
+    player_stop(player);
+    player_set_tick_length(player, 0x4B);
     SOUND_INFO->playerFlags[player] |= PLAYER_ACTIVE;
     SOUND_INFO->playerFlags[player] &= ~2;
-    song = gSongTableLo[songId];
+    song = gMusicTable[songId];
     base = (u8 *)song;
     track = SOUND_INFO->players[player].tracks;
     trackMask = *song++;
@@ -790,7 +790,7 @@ void player_start(u32 player, u32 songId)
 }
 
 /* Lets a stopped player go on. */
-void player_enable(u32 player)
+void player_resume(u32 player)
 {
     SOUND_INFO->playerFlags[player] |= PLAYER_ACTIVE;
 }
@@ -808,7 +808,7 @@ void player_set_volume(u32 player, u32 vol)
         {
             track = &SOUND_INFO->players[player].tracks[i];
             if ((track->status & TRACK_ACTIVE) && !(track->status & TRACK_KEYED_OFF))
-                gReleaseTable[i]->setVolume(track);
+                gTrackClasses[i]->setVolume(track);
         }
     }
 }
@@ -816,7 +816,7 @@ void player_set_volume(u32 player, u32 vol)
 /* Starts a song on player 0, on the tracks it uses; the other ones go on. */
 void song_play(u32 id)
 {
-    const u16 *song = gSongTableId[id];
+    const u16 *song = gSoundTable[id];
     u8 *base = (u8 *)song;
     u16 trackMask = *song++;
     s32 i;
@@ -879,10 +879,10 @@ void process_cmd_queue(void)
             player_start(CMD_PLAYER(cmd), CMD_VALUE(cmd));
             break;
         case SOUND_CMD_PLAYER_STOP:
-            player_key_off(CMD_PLAYER(cmd));
+            player_stop(CMD_PLAYER(cmd));
             break;
         case SOUND_CMD_PLAYER_RESUME:
-            player_enable(CMD_PLAYER(cmd));
+            player_resume(CMD_PLAYER(cmd));
             break;
         case SOUND_CMD_PLAYER_VOLUME:
             player_set_volume(CMD_PLAYER(cmd), CMD_VALUE(cmd));
@@ -897,7 +897,7 @@ void process_cmd_queue(void)
             stop_all_tracks();
             break;
         case SOUND_CMD_PLAYER_TICK_LENGTH:
-            sound_info_set_4a4(CMD_PLAYER(cmd), CMD_VALUE(cmd));
+            player_set_tick_length(CMD_PLAYER(cmd), CMD_VALUE(cmd));
             break;
         }
     }
@@ -1006,7 +1006,7 @@ next_tick:
             {
                 if (track->status & TRACK_VOL_LFO)
                 {
-                    lfo_vol_clear_phase(track);
+                    lfo_vol_reset(track);
                 }
                 if (track->status & TRACK_PITCH_LFO)
                 {
@@ -1186,12 +1186,12 @@ void players_update(void)
                     if (used & (1 << i))
                     {
                         track->status |= TRACK_KEYED_OFF;
-                        track_step(track, &gTrackClassDefault, SOUND_INFO->tickLength[player]);
+                        track_step(track, &gTrackClassSilent, SOUND_INFO->tickLength[player]);
                     }
                     else
                     {
                         used |= 1 << i;
-                        cls = gReleaseTable[i];
+                        cls = gTrackClasses[i];
                         if (track->status & TRACK_KEYED_OFF)
                         {
                             track->status &= ~TRACK_KEYED_OFF;
@@ -1222,13 +1222,13 @@ u32 queue_player_start(u32 player, u32 song)
 }
 
 /* Stops a player. */
-u32 queue_player_key_off(u32 player)
+u32 queue_player_stop(u32 player)
 {
     return cmd_queue_push((player << 8) | SOUND_CMD(SOUND_CMD_PLAYER_STOP));
 }
 
 /* Lets a stopped player go on. */
-u32 queue_player_enable(u32 player)
+u32 queue_player_resume(u32 player)
 {
     return cmd_queue_push((player << 8) | SOUND_CMD(SOUND_CMD_PLAYER_RESUME));
 }
@@ -1258,7 +1258,7 @@ u32 queue_stop_all(void)
 }
 
 /* Sets the tempo at which a player's tracks tick once a frame. */
-u32 queue_player_word(s32 player, s32 level)
+u32 queue_player_tick_length(s32 player, s32 level)
 {
     return cmd_queue_push((player << 8) | SOUND_CMD(SOUND_CMD_PLAYER_TICK_LENGTH) | level);
 }
@@ -1288,7 +1288,7 @@ u32 active_player_mask(void)
 }
 
 /* The tracks of player 0 that play a song (bit n = track n), up to the first one that plays another one */
-u32 sound_player0_tracks_on_song(u32 song)
+u32 sound_tracks_of_song(u32 song)
 {
     u32 mask = 0;
     struct SoundInfo *si = sound_info();

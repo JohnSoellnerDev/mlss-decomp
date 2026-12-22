@@ -232,13 +232,12 @@ s32 transition_setup_scene(struct TransStep *step, struct GameState *scene)
             REG_BUF_BLDY = 0;
         }
         obj_clear_flag_01(scene->light);
-        scene->step = obj_init_find_type13(
-            heap_alloc2(sizeof(struct TransTutorialStep), 1, gHeapTagTransitionSprite, 0));
+        scene->step =
+            obj_init_find_type13(heap_new(sizeof(struct TransTutorialStep), 1, gHeapTagTransitionSprite, 0));
     }
     else
     {
-        scene->step =
-            obj_init_basic(heap_alloc2(sizeof(struct TransIrisStep), 1, gHeapTagTransitionBasic, 0));
+        scene->step = obj_init_basic(heap_new(sizeof(struct TransIrisStep), 1, gHeapTagTransitionBasic, 0));
     }
     return 1;
 }
@@ -323,11 +322,11 @@ s32 transition_step_a(struct TransIrisStep *step, struct GameState *game)
         {
             obj_clear_flag_01(game->light);
             game->step = obj_init_find_type13(
-                heap_alloc2(sizeof(struct TransTutorialStep), 1, gHeapTagTransitionSprite, 0));
+                heap_new(sizeof(struct TransTutorialStep), 1, gHeapTagTransitionSprite, 0));
         }
         else
         {
-            playStep = heap_alloc2(sizeof(struct TransPlayStep), 1, gHeapTagTransitionRec, 0);
+            playStep = heap_new(sizeof(struct TransPlayStep), 1, gHeapTagTransitionRec, 0);
             obj_reset_e400(&playStep->base);
             playStep->base.klass = &gTransitionClassDf20;
             playStep->irisRadius = 0;
@@ -365,7 +364,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
 
                 game_var_write(0x1D, 1);
                 OBJ_CALL(&step->base, destroy, 3);
-                next = heap_alloc2(sizeof(struct TransClearStep), 1, gHeapTagTransitionObjDec0, 0);
+                next = heap_new(sizeof(struct TransClearStep), 1, gHeapTagTransitionObjDec0, 0);
                 obj_reset_e400(&next->base);
                 next->base.klass = &gTransitionClassDec0;
                 next->banner = NULL;
@@ -375,7 +374,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
             {
                 OBJ_CALL(&step->base, destroy, 3);
                 game->step = transition_states_obj_init_scan_pool(
-                    heap_alloc2(sizeof(struct TransLevelEndStep), 1, gHeapTagScanPoolObj, 0), game);
+                    heap_new(sizeof(struct TransLevelEndStep), 1, gHeapTagScanPoolObj, 0), game);
             }
         }
         else if (status == 2)
@@ -385,7 +384,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
 
             game_var_write(0x1D, 1);
             OBJ_CALL(&step->base, destroy, 3);
-            next = heap_alloc2(sizeof(struct TransClearStep), 1, gHeapTagTransitionObjDec0, 0);
+            next = heap_new(sizeof(struct TransClearStep), 1, gHeapTagTransitionObjDec0, 0);
             obj_reset_e400(&next->base);
             next->base.klass = &gTransitionClassDec0;
             next->banner = NULL;
@@ -404,8 +403,8 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
             else
                 game_var_write(0x1D, 0);
             OBJ_CALL(&step->base, destroy, 3);
-            game->step = obj_init_alloc(
-                heap_alloc2(sizeof(struct TransGameOverStep), 1, gHeapTagTransitionObjDea0, 0));
+            game->step =
+                obj_init_alloc(heap_new(sizeof(struct TransGameOverStep), 1, gHeapTagTransitionObjDea0, 0));
             return 1;
         }
         break;
@@ -420,8 +419,8 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
     case 2:
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         STORE_NEW(game->window,
-                  window_obj_setup(heap_alloc2(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2,
-                                   0x1C, 0xD));
+                  window_obj_setup(heap_new(sizeof(struct DialogWindow), 0, gHeapTagWindowObj, 0), 0, 2, 0x1C,
+                                   0xD));
         /* the constant in a variable: a plain constant store adds the field offset first */
         soundId = 0x6F;
 
@@ -1166,11 +1165,11 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
                 if ((digit = c->digits[j]) != NULL)
                     sprite_delete(digit);
             }
-            heap_free_b(counter);
+            heap_delete(counter);
         }
         game->counter = NULL;
         OBJ_CALL(&step->base, destroy, 3);
-        clearStep = heap_alloc2(sizeof(struct TransClearStep), 1, gHeapTagTransitionObjDec0, 0);
+        clearStep = heap_new(sizeof(struct TransClearStep), 1, gHeapTagTransitionObjDec0, 0);
         obj_reset_e400(&clearStep->base);
         clearStep->base.klass = &gTransitionClassDec0;
         clearStep->banner = NULL;
@@ -1187,7 +1186,6 @@ extern const u8 gHeapTagTransitionAux[];
 
 #define BLDCNT_DARKEN_ALL 0xDF // darken BG0-3 and sprites
 #define BLDY_BLACK 0x1F // as dark as it goes
-#define IRQ_SLOT_HBLANK 4    // set_irq_callback
 
 extern const u8 gHeapTagTransitionObjDf60[];
 
@@ -1357,7 +1355,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
             return 0;
         }
         OBJ_CALL(&step->base, destroy, 3);
-        setupStep = heap_alloc2(sizeof(struct TransStep), 1, gHeapTagTransitionObjDf60, 0);
+        setupStep = heap_new(sizeof(struct TransStep), 1, gHeapTagTransitionObjDf60, 0);
 
         obj_reset_e400(setupStep);
         setupStep->klass = &gTransitionClassDf60;
@@ -1412,8 +1410,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
         else
             obj_set_sprite_kind(scene->heroB, 0xC);
         if (GAME_LEVEL == 1 || GAME_LEVEL == 6)
-            step->banner =
-                zoom_banner_init(heap_alloc2(sizeof(struct ZoomBanner), 1, gHeapTagTransitionAux, 0));
+            step->banner = zoom_banner_init(heap_new(sizeof(struct ZoomBanner), 1, gHeapTagTransitionAux, 0));
         else
             slide_banner_start(scene->clearBanner);
         step->base.state++;
@@ -1595,7 +1592,7 @@ void transition_states_obj_destroy(struct TransGameOverStep *step, u32 flags)
     step->base.klass = &gClassE400;
     if (flags & 1)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -1612,12 +1609,12 @@ struct TransStep *obj_init_alloc(struct TransGameOverStep *step)
     step->banner = NULL;
     if (gGameMode.level <= 5)
     {
-        buf = heap_alloc2(sizeof(struct DropBanner), 1, gHeapTagObjInitBuf, 0);
+        buf = heap_new(sizeof(struct DropBanner), 1, gHeapTagObjInitBuf, 0);
         step->banner = game_over_banner_init(buf);
     }
     else
     {
-        buf = heap_alloc2(sizeof(struct DropBanner), 1, gHeapTagObjInitBuf, 0);
+        buf = heap_new(sizeof(struct DropBanner), 1, gHeapTagObjInitBuf, 0);
         step->level6Banner = level6_game_over_banner_init(buf);
     }
     return &step->base;
@@ -1697,7 +1694,7 @@ void obj_release_child(struct SlideSprite *title, u32 flags)
     }
     if (flags & 1)
     {
-        heap_free_b(title);
+        heap_delete(title);
     }
 }
 
@@ -1804,7 +1801,7 @@ void obj_release_all(struct DigitCounter *counter, u32 flags)
     }
     if (flags & 1)
     {
-        heap_free_b(counter);
+        heap_delete(counter);
     }
 }
 
@@ -2877,7 +2874,7 @@ void obj_free_ddec0(struct TransStep *step, u32 flags)
     step->klass = &gClassE400;
     if ((flags & 1) != 0)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -2901,7 +2898,7 @@ void obj_free_ddee0(struct TransStep *step, u32 flags)
     step->klass = &gClassE400;
     if ((flags & 1) != 0)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -2916,7 +2913,7 @@ void obj_free_ddf00(struct TransStep *step, u32 flags)
     step->klass = &gClassE400;
     if ((flags & 1) != 0)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -2931,7 +2928,7 @@ void obj_free_ddf20(struct TransStep *step, u32 flags)
     step->klass = &gClassE400;
     if ((flags & 1) != 0)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -2955,7 +2952,7 @@ void obj_free_ddf40(struct TransStep *step, u32 flags)
     step->klass = &gClassE400;
     if ((flags & 1) != 0)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 
@@ -2970,7 +2967,7 @@ void obj_free_ddf60(struct TransStep *step, u32 free_flag)
     step->klass = &gClassE400;
     if ((free_flag & 1) != 0)
     {
-        heap_free_b(step);
+        heap_delete(step);
     }
 }
 

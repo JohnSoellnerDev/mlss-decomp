@@ -23,7 +23,7 @@ struct TileWindow *tile_window_init(struct TileWindow *win)
     u16 *tilemap;
     struct SpanNode *spans;
 
-    tilemap = heap_alloc_raw(1, TILE_WINDOW_MAP_SIZE, gHeapTagTileWindowMap);
+    tilemap = heap_alloc_block(1, TILE_WINDOW_MAP_SIZE, gHeapTagTileWindowMap);
     win->tilemap = tilemap;
     MEM_FILL(0, tilemap, TILE_WINDOW_MAP_SIZE);
     MEM_FILL(0, win, sizeof win->slots);
@@ -596,6 +596,6 @@ void tile_window_destroy(struct TileWindow *win, u32 flags)
     heap_free(win->tilemap);
     if (flags & 1)
     {
-        heap_free_b(win);
+        heap_delete(win);
     }
 }

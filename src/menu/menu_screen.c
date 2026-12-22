@@ -597,7 +597,7 @@ void menu_screen_open(u32 buying, u32 shop)
 {
     void *block;
 
-    block = heap_alloc2(0xC8, 0, gScreenTagOpen, 0);
+    block = heap_new(0xC8, 0, gScreenTagOpen, 0);
     menu_screen_init(block, 8, gScreenTagOpen, buying, shop, -2);
 }
 
@@ -834,15 +834,16 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     music_stop(0);
     frame_update();
     MEM_FILL(0, obj->sparks, 0xC0);
-    gStatusScrollObj = heap_alloc2(sizeof(struct CreditsBands), 0, gTagIwramPtr, 1);
+    gStatusScrollObj = heap_new(sizeof(struct CreditsBands), 0, gTagIwramPtr, 1);
     gStatusScrollObj->flags.on = 1;
-    STORE_NEW(obj->textDriver, heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
+    STORE_NEW(obj->textDriver,
+              heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
     text_printer_init(obj->textDriver, gDriverParams);
-    STORE_NEW(obj->printer, heap_alloc2(sizeof(struct TextPrinter), 0, gTagSmall, 1));
-    STORE_NEW(obj->textBuf, heap_alloc(0xF1F, 0, gTagGfx288, 1));
+    STORE_NEW(obj->printer, heap_new(sizeof(struct TextPrinter), 0, gTagSmall, 1));
+    STORE_NEW(obj->textBuf, heap_new_array(0xF1F, 0, gTagGfx288, 1));
     obj->textTiles = (u8 *)(((u32)obj->textBuf + 0x1F) & ~0x1F);
 
-    tilemap = heap_alloc(0x800, 1, gTagTilemap, 1);
+    tilemap = heap_new_array(0x800, 1, gTagTilemap, 1);
     p = tilemap;
     tile = 0xF000;
     for (row = 32; row != 0; row--)
@@ -853,16 +854,16 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     }
     MEM_COPY(tilemap, (void *)0x0600F800, 0x800);
     if (tilemap != NULL)
-        heap_free_a(tilemap);
+        heap_delete_array(tilemap);
     MEM_FILL(0, (void *)0x06008000, 0x7800);
     sprites_init(0, 0, 0, 0x80);
-    gUnpackTailRoutine = NULL;
+    gUnpackMode = NULL;
 
-    obj->tilesSize = read_varlen_plus1(gLangPackedPtrs[gSysLang]);
-    STORE_NEW(obj->tiles, heap_alloc(obj->tilesSize, 1, gTagUnpack, 1));
+    obj->tilesSize = read_packed_length(gLangPackedPtrs[gSysLang]);
+    STORE_NEW(obj->tiles, heap_new_array(obj->tilesSize, 1, gTagUnpack, 1));
     gRamDecompressRoutine(gLangPackedPtrs[gSysLang], obj->tiles);
 
-    STORE_NEW(obj->banks[0], heap_alloc(0xA000, 1, gTagBanks, 1));
+    STORE_NEW(obj->banks[0], heap_new_array(0xA000, 1, gTagBanks, 1));
     STORE_NEW(obj->banks[1], obj->banks[0] + 0x2000);
     STORE_NEW(obj->banks[2], obj->banks[1] + 0x2000);
     STORE_NEW(obj->banks[3], obj->banks[2] + 0x2000);
@@ -902,17 +903,17 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
         obj->spriteY[i] = gRomObjPairs[i * 2 + 1] << 8;
         obj->spriteAction[i] = 0;
     }
-    gUnpackTailRoutine = decompress_routine_tail;
+    gUnpackMode = decompress_routine_tail;
 
     STORE_NEW(obj->drawTask,
-              credits_draw_task_init(heap_alloc2(sizeof(struct Task), 0, gTagChild, 0), 8, gTagChild));
+              credits_draw_task_init(heap_new(sizeof(struct Task), 0, gTagChild, 0), 8, gTagChild));
     obj->drawTask->parent = &obj->task;
     STORE_NEW(obj->fader,
-              menu_obj_init(heap_alloc2(sizeof(struct PaletteFader), 0, gTagMenu, 0), 8, gTagMenu, 8));
+              menu_obj_init(heap_new(sizeof(struct PaletteFader), 0, gTagMenu, 0), 8, gTagMenu, 8));
     obj->fader->task.parent = &obj->task;
-    set_flag_2_2(&obj->fader->task);
-    STORE_NEW(obj->map, menu_map_init(heap_alloc2(sizeof(struct MenuMap), 0, gTagMap, 0), 8, gTagMap, 0x207,
-                                      0, 0, obj->fader));
+    task_pause(&obj->fader->task);
+    STORE_NEW(obj->map, menu_map_init(heap_new(sizeof(struct MenuMap), 0, gTagMap, 0), 8, gTagMap, 0x207, 0,
+                                      0, obj->fader));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gRomPaletteStatus;
     if (gSys.gbPlayer)
@@ -1016,7 +1017,7 @@ void status_obj_step_0a54(struct Credits *obj)
                 REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON;
                 break;
             case CREDITS_BLEND_END:
-                dma_stop_and_reset();
+                restart_game();
                 break;
             case CREDITS_BLEND_BG0_OUT:
                 REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
@@ -1117,7 +1118,7 @@ void status_obj_step_0a54(struct Credits *obj)
             gBgRequestPtr->outBg3 = 1;
             gBgRequestPtr->outObj = 1;
             gBgRequestPtr->outEff = 1;
-            set_flags_2_3(&obj->fader->task);
+            task_resume(&obj->fader->task);
             REG_BUF_DISPCNT |=
                 DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
             obj->task.state = CREDITS_RUNNING;
@@ -2102,13 +2103,13 @@ void destroy_status_obj(struct Credits *obj, u32 taskKind)
 {
     obj->task.vtable = gClassStatusObj;
     sprites_free();
-    heap_free_b(obj->textDriver);
-    heap_free_b(obj->printer);
+    heap_delete(obj->textDriver);
+    heap_delete(obj->printer);
     if (obj->textBuf != NULL)
     {
-        heap_free_a(obj->textBuf);
+        heap_delete_array(obj->textBuf);
     }
-    heap_free_b(gStatusScrollObj);
+    heap_delete(gStatusScrollObj);
     if (obj->fader != NULL)
     {
         menu_obj_free(obj->fader, 3);

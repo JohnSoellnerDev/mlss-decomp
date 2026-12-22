@@ -53,7 +53,7 @@ struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, struct Ba
     task_insert(owner, kind, tag);
     owner->vtable = gTypeB;
     gWorkBuf = (struct BattleWork *)params;
-    mt19937_seed(gSys.mt, gSys.frameCount1C);
+    mt19937_seed(gSys.mt, gSys.updateCount);
     gSys.keyMask = 0x3FF;
     gSys.dpadTurns = 0;
     gSys.swapUpDown = 0;
@@ -120,7 +120,7 @@ void owner_release(struct Task *owner, u32 mode)
         heap_free(gWorkBuf);
         gWorkBuf = NULL;
     }
-    set_flags_2_3(owner->parent);
+    task_resume(owner->parent);
     gSys.noPoll = 0;
     task_remove(owner, mode);
 }
@@ -139,10 +139,10 @@ void world_init(void)
     s32 i;
     struct BattleParams *hdr;
 
-    gWorld = heap_alloc_raw(0, sizeof(struct World), gWorldTag);
+    gWorld = heap_alloc_block(0, sizeof(struct World), gWorldTag);
     MEM_FILL(0, gWorld, 0x3A8);
     gWorld->params = (struct BattleParams *)gWorkBuf;
-    gWorkBuf = heap_alloc_raw(1, sizeof(struct BattleWork), gEffectTag);
+    gWorkBuf = heap_alloc_block(1, sizeof(struct BattleWork), gEffectTag);
     MEM_FILL(0, gWorkBuf, sizeof(struct BattleWork));
     gWorld->params->menu = 0xFFFE;
     gWorld->tileBank = (u8 *)((u32)(WORK_TILES + 0x1F) & ~0x1F);

@@ -312,7 +312,7 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
         sprite_set_anim(sub, record, frame, NULL, 0);
     if (sub->tileJob != NULL)
     {
-        s32 width = read_varlen_plus1(sub->tileJob->src) >> 5;
+        s32 width = read_packed_length(sub->tileJob->src) >> 5;
 
         if (width > sub->gfx.bits.tileCount)
             sub->gfx.bits.tileCount = width;
@@ -385,7 +385,7 @@ void obj_restart_anim(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
     sprite_set_anim(obj->sprite, record, mode == 1 ? -1 : 0, NULL, 0);
     if (mode == 1 && obj->sprite->tileJob != NULL)
     {
-        s32 width = read_varlen_plus1(obj->sprite->tileJob->src) / 32;
+        s32 width = read_packed_length(obj->sprite->tileJob->src) / 32;
 
         if (width > obj->sprite->gfx.bits.tileCount)
             obj->sprite->gfx.bits.tileCount = width;

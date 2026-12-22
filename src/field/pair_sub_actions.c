@@ -281,7 +281,7 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
     music_set_volume(0, 0, 0x10);
     if (active != 0)
     {
-        set_flag_2_2(&obj->script->base->task);
+        task_pause(&obj->script->base->task);
         if (obj->battleStart != BATTLE_START_TOUCH)
         {
             unit = obj->entries[obj->battleBro];

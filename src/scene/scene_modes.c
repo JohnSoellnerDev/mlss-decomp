@@ -104,7 +104,7 @@ void room_restore_display(struct Room *obj)
     {
         anim_set_gfx(gCurObj, gCurObj->tile, gCurObj->palette);
     }
-    set_flags_2_3(&gCurObj->task);
+    task_resume(&gCurObj->task);
 }
 
 /* Switches the scene object to a display mode (fadeMode).
@@ -203,7 +203,7 @@ void room_start_circle_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16
         pos = y;
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
         obj->circleWipe.radius = SQRT(dist_x * dist_x + dist_y * dist_y);
-        STORE_NEW(obj->wipe, wipe_init(heap_alloc2(sizeof(struct WipeTask), 0, gTagWipe, 0), 1, gTagWipe,
+        STORE_NEW(obj->wipe, wipe_init(heap_new(sizeof(struct WipeTask), 0, gTagWipe, 0), 1, gTagWipe,
                                        mode - 6 + WIPE_CIRCLE_OPEN, duration, &obj->circleWipe, 3, 0x3E,
                                        room_circle_wipe_done));
         obj->fadeColour = 0;
@@ -294,9 +294,9 @@ void room_tear_down(struct Room *obj)
         obj->fader = NULL;
     }
     // each of these holds its task node first
-    set_flag_2_2(&obj->script->base->task);
-    set_flag_2_2(&obj->sideScript->base->task);
-    set_flag_2_2(&obj->task);
+    task_pause(&obj->script->base->task);
+    task_pause(&obj->sideScript->base->task);
+    task_pause(&obj->task);
     for (i = 0; i < obj->entryCount; i++)
     {
         OBJ_CALL(obj->entries[i], saveSprite);
@@ -311,19 +311,19 @@ void room_tear_down(struct Room *obj)
  * with the signed field in state12C bits 2-7. */
 void room_open_menu(struct Room *obj)
 {
-    set_flag_2_2(&gCurObj->task);
-    serial_link_disable();
-    obj->timer1FA = gSys.slotVol[0];
+    task_pause(&gCurObj->task);
+    gbplayer_link_close();
+    obj->timer1FA = gSys.musicVol[0];
     music_set_volume(0, 0x80, 8);
     obj->restoresVolume = 1;
     room_tear_down(obj);
     field_map_clear_vram(obj->map);
-    set_flag_2_2(&obj->map->task);
+    task_pause(&obj->map->task);
     set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 2;
-    if (gUnpackTailRoutine == NULL)
-        gUnpackTailRoutine = decompress_routine_tail; /* queue decompression jobs */
+    if (gUnpackMode == NULL)
+        gUnpackMode = decompress_routine_tail; /* queue decompression jobs */
     create_menu_object(obj->menuId, 0);
 }
 
@@ -332,19 +332,19 @@ void room_open_menu(struct Room *obj)
  * opens the save menu. */
 void room_open_save_menu(struct Room *obj)
 {
-    set_flag_2_2(&gCurObj->task);
-    serial_link_disable();
-    obj->timer1FA = gSys.slotVol[0];
+    task_pause(&gCurObj->task);
+    gbplayer_link_close();
+    obj->timer1FA = gSys.musicVol[0];
     music_set_volume(0, 0x80, 8);
     obj->restoresVolume = 1;
     room_tear_down(obj);
     field_map_clear_vram(obj->map);
-    set_flag_2_2(&obj->map->task);
+    task_pause(&obj->map->task);
     set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 2;
-    if (gUnpackTailRoutine == NULL)
-        gUnpackTailRoutine = decompress_routine_tail;
+    if (gUnpackMode == NULL)
+        gUnpackMode = decompress_routine_tail;
     create_menu_object(-1, 1);
 }
 
@@ -356,8 +356,8 @@ void room_open_map(struct Room *obj)
 {
     void *window;
 
-    serial_link_disable();
-    obj->timer1FA = gSys.slotVol[0];
+    gbplayer_link_close();
+    obj->timer1FA = gSys.musicVol[0];
     music_set_volume(0, 0x80, 8);
     obj->restoresVolume = 1;
     room_tear_down(obj);
@@ -369,9 +369,9 @@ void room_open_map(struct Room *obj)
     set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 2;
-    if (gUnpackTailRoutine == NULL)
-        gUnpackTailRoutine = decompress_routine_tail; /* queue decompression jobs */
-    window = heap_alloc2(0x4C, 0, gTagSign, 0);
+    if (gUnpackMode == NULL)
+        gUnpackMode = decompress_routine_tail; /* queue decompression jobs */
+    window = heap_new(0x4C, 0, gTagSign, 0);
     window_create(window, 8, gTagSign, obj->room);
 }
 
@@ -381,8 +381,8 @@ void room_open_map(struct Room *obj)
  * queued jobs and opens the shop that room_request_shop asked for. */
 void room_open_shop(struct Room *obj)
 {
-    serial_link_disable();
-    obj->timer1FA = gSys.slotVol[0];
+    gbplayer_link_close();
+    obj->timer1FA = gSys.musicVol[0];
     music_set_volume(0, 0x80, 8);
     obj->restoresVolume = 1;
     room_tear_down(obj);
@@ -394,8 +394,8 @@ void room_open_shop(struct Room *obj)
     set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 2;
-    if (gUnpackTailRoutine == NULL)
-        gUnpackTailRoutine = decompress_routine_tail; /* queue decompression jobs */
+    if (gUnpackMode == NULL)
+        gUnpackMode = decompress_routine_tail; /* queue decompression jobs */
     menu_screen_open(obj->shopBuying, obj->shop);
 }
 
@@ -481,7 +481,7 @@ void room_start_battle(struct Room *obj)
     struct FieldObj *part;
     s32 i;
 
-    serial_link_disable();
+    gbplayer_link_close();
     obj->battle.opening = obj->battleStart;
     if (obj->together)
         obj->battle.party = obj->leader;
@@ -526,9 +526,9 @@ void room_start_battle(struct Room *obj)
     set_irq_callback(2, NULL);
     obj->task.state = 2;
     gFlowState = 1;
-    if (gUnpackTailRoutine == NULL)
-        gUnpackTailRoutine = decompress_routine_tail;
-    effect_start(heap_alloc2(sizeof(struct Task), 0, gTagBtl, 0), 8, gTagBtl, &obj->battle);
+    if (gUnpackMode == NULL)
+        gUnpackMode = decompress_routine_tail;
+    effect_start(heap_new(sizeof(struct Task), 0, gTagBtl, 0), 8, gTagBtl, &obj->battle);
 }
 
 /* Calls each child entity's destroy method with code 3 (the loop room_destroy_entries has, inlined). */
@@ -610,7 +610,7 @@ ByteArg f;
     s32 i;
 
     bros_stop_hand_sounds(obj);
-    serial_link_disable();
+    gbplayer_link_close();
     if (keep == 1 && !obj->together && !obj->switching && obj->leftBro == 31)
     {
         obj->leftBro = obj->leader ^ 1;
@@ -623,7 +623,7 @@ ByteArg f;
     }
     obj_destroy_children(obj);
     for (i = 0; i < 8; i++)
-        heap_free_b(obj->shots[i]);
+        heap_delete(obj->shots[i]);
     if (obj->entryTask != NULL)
     {
         obj->entryTask->vtable = gRoomTriggerTaskClass;
@@ -659,8 +659,8 @@ ByteArg f;
     }
     set_irq_callback(2, NULL);
     // each of these holds its task node first
-    set_flag_2_2(&obj->script->base->task);
-    set_flag_2_2(&obj->sideScript->base->task);
+    task_pause(&obj->script->base->task);
+    task_pause(&obj->sideScript->base->task);
     obj->entering = flag;
     obj->enterDir = dir;
     obj->enterX = x;
@@ -691,7 +691,7 @@ void room_start_game_over(struct Room *obj)
     u8 gameOverKind;
     void *block;
 
-    serial_link_disable();
+    gbplayer_link_close();
     if (obj->gameOver)
     {
         room_tear_down(obj);
@@ -706,9 +706,9 @@ void room_start_game_over(struct Room *obj)
     gameOverKind = read_var(0x1BE5);
     if (gameOverKind != 0)
     {
-        set_flag_2_2(&obj->task);
+        task_pause(&obj->task);
         obj->task.state = 2;
-        block = heap_alloc2(0x68, 0, gTagOver, 0);
+        block = heap_new(0x68, 0, gTagOver, 0);
         overlay_init(block, 8, gTagOver, gameOverKind);
     }
     else
@@ -726,7 +726,7 @@ void room_start_game_over(struct Room *obj)
         }
         else
         {
-            block = heap_alloc2(0x164, 0, gTagLoad, 0);
+            block = heap_new(0x164, 0, gTagLoad, 0);
             open_screen(block, 8, gTagLoad, 0);
         }
     }
@@ -1237,10 +1237,10 @@ void room_start_ending(struct Room *scene)
 {
     void *endObj;
 
-    serial_link_disable();
+    gbplayer_link_close();
     if (scene != NULL)
         room_destroy(scene, 3);
-    endObj = heap_alloc2(0x4AC, 0, gTagEndd, 0);
+    endObj = heap_new(0x4AC, 0, gTagEndd, 0);
     status_obj_init(endObj, 8, gTagEndd);
 }
 
@@ -1262,11 +1262,11 @@ void room_start_next_battle(struct Room *obj)
     void *effect;
     obj->battle.battle = obj->battle.nextBattle;
     obj->battle.nextBattle = 0xFFFF;
-    set_flag_2_2(&obj->task);
+    task_pause(&obj->task);
     obj->task.state = 2;
     gFlowState = 1;
-    if (gUnpackTailRoutine == NULL)
-        gUnpackTailRoutine = decompress_routine_tail;
-    effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
+    if (gUnpackMode == NULL)
+        gUnpackMode = decompress_routine_tail;
+    effect = heap_new(0x1C, 0, gTagBtl, 0);
     effect_start(effect, 8, gTagBtl, &obj->battle);
 }

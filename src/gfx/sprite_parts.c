@@ -83,11 +83,11 @@ void sprite_routines_init(u8 mask)
 {
     s32 i;
 
-    gSortOamNodes = heap_alloc_raw(0,
-                                   ROUTINE_SIZE(oam_nodes_sort_routine, SORT_ROUTINE_END) +
-                                       ROUTINE_SIZE(oam_nodes_write_routine, WRITE_ROUTINE_END) +
-                                       ROUTINE_SIZE(oam_nodes_clear_routine, LINK_ROUTINE_END),
-                                   gHeapTagOamRoutines);
+    gSortOamNodes = heap_alloc_block(0,
+                                     ROUTINE_SIZE(oam_nodes_sort_routine, SORT_ROUTINE_END) +
+                                         ROUTINE_SIZE(oam_nodes_write_routine, WRITE_ROUTINE_END) +
+                                         ROUTINE_SIZE(oam_nodes_clear_routine, LINK_ROUTINE_END),
+                                     gHeapTagOamRoutines);
     CpuCopy32(oam_nodes_sort_routine, gSortOamNodes, ROUTINE_SIZE(oam_nodes_sort_routine, SORT_ROUTINE_END));
     gWriteOamNodes = (void *)(gSortOamNodes + ROUTINE_SIZE(oam_nodes_sort_routine, SORT_ROUTINE_END));
     CpuCopy32(oam_nodes_write_routine, gWriteOamNodes,
@@ -100,7 +100,7 @@ void sprite_routines_init(u8 mask)
     {
         if ((mask >> i) & 1)
         {
-            gDrawPartsRoutines[i] = heap_alloc_raw(0, gDrawPartsSizes[i], gHeapTagsDrawParts[i]);
+            gDrawPartsRoutines[i] = heap_alloc_block(0, gDrawPartsSizes[i], gHeapTagsDrawParts[i]);
             CpuCopy32(gDrawPartsRomRoutines[i], gDrawPartsRoutines[i], gDrawPartsSizes[i]);
             gDrawPartsRoutines[i] = (DrawPartsFn *)((u8 *)gDrawPartsRoutines[i] + THUMB_BIT);
         }
@@ -150,14 +150,14 @@ void sprite_set_anim(struct Sprite *sprite, u32 id, s32 frame, SpriteCallback cb
         if (src != NULL && *src != 1)
             sprite_make_tile_map(src, set);
         if (sprite->packedTiles != NULL && sprite->tileJob->state == UNPACK_PENDING &&
-            (sprite->gfx.bits.unpackNow || gUnpackTailRoutine != decompress_routine_tail))
+            (sprite->gfx.bits.unpackNow || gUnpackMode != decompress_routine_tail))
         {
             s32 size;
             s32 n;
             s32 d;
 
             size = sprite->gfx.bits.tileCount << 5;
-            n = read_varlen_plus1(sprite->packedTiles);
+            n = read_packed_length(sprite->packedTiles);
             d = size - n;
             if (d > 0)
             {
@@ -233,7 +233,7 @@ void sprite_make_tile_map(u8 *out, const struct AnimSet *set)
     table = (struct CellTable *)((u8 *)set - READ_U16(set->cellsOffset));
     stride = ANIM_SET_PARTS(set);
     cellCount = table->count;
-    runs = heap_alloc(0x300, 0, gHeapTagTileRuns, 0);
+    runs = heap_new_array(0x300, 0, gHeapTagTileRuns, 0);
     *out++ = 1;
     for (cell = 0; cell < cellCount; cell++)
     {
@@ -293,7 +293,7 @@ void sprite_make_tile_map(u8 *out, const struct AnimSet *set)
         out = nextRow;
     }
     if (runs != NULL)
-        heap_free_a(runs);
+        heap_delete_array(runs);
 }
 
 static inline SpriteCallback sprite_callback(struct Sprite *s)
@@ -459,7 +459,7 @@ struct OamNode *sprite_draw(struct Sprite *sprite, struct OamNode *node, u8 *cou
         if (sprite->tileJob->state == UNPACK_PENDING)
         {
             s32 size = sprite->gfx.bits.tileCount * 32;
-            s32 used = read_varlen_plus1(sprite->packedTiles);
+            s32 used = read_packed_length(sprite->packedTiles);
             s32 rest = size - used;
 
             if (rest > 0)

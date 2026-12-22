@@ -726,7 +726,7 @@ void goomdiver_swim_follow_path(struct Actor *obj)
     {
         obj->posX = gSplinePathX;
         obj->posY = gSplinePathY;
-        heap_free_b(gActorSplinePath);
+        heap_delete(gActorSplinePath);
         obj->state = goomdiver_swim_aim;
     }
 }
@@ -811,7 +811,7 @@ s32 goomdiver_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         return missed;
     }
-    heap_free_b(gActorSplinePath);
+    heap_delete(gActorSplinePath);
     target = obj->target;
     bro_attack_hit(target, obj, obj->posX / 0x100, obj->posZ / 0x100,
                    HIT_BY(target) | HIT_HAMMER | HIT_COUNTER);

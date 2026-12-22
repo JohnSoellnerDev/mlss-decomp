@@ -57,18 +57,18 @@
 03000BD4 gSysLinkModeByte ram
 03000C0C gSysLang ram
 03000C24 gFlowState ram
-03000C28 gUnpackStatusFlag ram
-03000C6C gUnpackBootWord ram
-03000C78 gUnpackTailRoutine ram
+03000C28 gUnpackBusy ram
+03000C6C gIwramHeapEnd ram
+03000C78 gUnpackMode ram
 03000C80 gUnpackQueueCount ram
 03000C84 gRamDecompressRoutine ram
 03000C88 gUnpackQueue ram
 03000D08 gUnpackQueueHead ram
-03000D0C gSerialLinkState ram
-03000D10 gLinkTransferBuf ram
-03000D18 gSerialLinkBits ram
-03000D28 gLinkTimerSchedule ram
-03000D30 gSerialHandshake ram
+03000D0C gMultiLink ram
+03000D10 gMultiLinkBuf ram
+03000D18 gGbPlayerLink ram
+03000D28 gRumbleTimer ram
+03000D30 gGbPlayerHandshake ram
 03000D3C gLinkKeyMask ram
 03000D40 gSaveSlotCtl ram
 03000D44 gCurObj ram
@@ -313,27 +313,27 @@
 080187BC copy_shadow_to_io thumb
 0801882C poll_keys thumb
 08018934 update_key_state thumb
-080189D8 dma_stop_and_reset thumb
-08018A5C stub_nop_08018A5C thumb
-08018A60 set_play_time thumb
+080189D8 restart_game thumb
+08018A5C sys_unused_nop thumb
+08018A60 start_play_time thumb
 08018A7C sleep_until_key thumb
 08018B00 oam_affine_identity_init thumb
 08018B88 irq_nop thumb
 08018B8C set_irq_callback thumb
 08018BD4 init_heaps thumb
 08018C7C heap_free thumb
-08018D00 heap_alloc_raw thumb
-08018DB0 heap_free_a thumb
-08018DBC heap_free_b thumb
-08018DC8 heap_alloc thumb
-08018E00 heap_alloc2 thumb
-08018E38 init_sys_defaults thumb
+08018D00 heap_alloc_block thumb
+08018DB0 heap_delete_array thumb
+08018DBC heap_delete thumb
+08018DC8 heap_new_array thumb
+08018E00 heap_new thumb
+08018E38 sound_init thumb
 08018E9C set_vcount_mode thumb
-08018FD8 update_meter_ramps thumb
+08018FD8 sound_step_fades thumb
 0801931C music_play thumb
 080193C8 music_set_volume thumb
-08019474 set_slot_fields_45 thumb
-0801951C set_ramp0_target thumb
+08019474 music_set_tick_length thumb
+0801951C sound_set_volume thumb
 0801959C sound_is_playing thumb
 080195B0 sound_stop_all thumb
 080195BC sound_stop_song thumb
@@ -342,50 +342,50 @@
 08019624 music_current_song thumb
 0801963C music_stop thumb
 08019664 music_resume thumb
-080196A8 flag_88c_handler_a thumb
-080196D0 flag_88c_handler_b thumb
+080196A8 sound_update thumb
+080196D0 sound_flip_buffer thumb
 080196F4 sound_dma_reset thumb
-08019758 sound_stop_all_reset thumb
+08019758 sound_turn_off thumb
 0801978C recip_fixed16 thumb
 080197A4 fixed_div_8_8 thumb
 080197BC fixed_mul_8_8 thumb
 080197D8 decimal_digits thumb
-080197F4 reset_state_0c28 thumb
+080197F4 unpack_reset thumb
 0801981C submit_unpack_job thumb
-080198C4 read_varlen_plus1 thumb
-08019954 load_rom_table thumb
+080198C4 read_packed_length thumb
+08019954 unpack_init thumb
 080199BC task_insert thumb
 08019A78 run_tasks thumb
 08019BB4 task_is_linked thumb
-08019BD8 obj_list_set_flags_3 thumb
-08019BFC obj_list_update_flags thumb
-08019C30 set_flags_2_3 thumb
-08019C40 set_flag_2_2 thumb
+08019BD8 tasks_resume_all thumb
+08019BFC tasks_pause_all thumb
+08019C30 task_resume thumb
+08019C40 task_pause thumb
 08019C50 task_remove thumb
-08019CB8 serial_link_init thumb
-08019E6C serial_link_shutdown thumb
-08019F38 serial_frame thumb
-0801A170 serial_packet_checksum_write thumb
-0801A1E8 move_complete_records thumb
-0801A2B4 serial_link_update thumb
-0801A350 serial_flag6_if_active thumb
-0801A368 obj_init_gfx thumb
-0801A448 anim_state_step thumb
-0801A55C serial_link_enable thumb
-0801A6C4 serial_link_disable thumb
-0801A760 serial_irq_handler thumb
-0801AA20 serial_check_packet thumb
-0801AA84 serial_make_packet thumb
-0801ABFC serial_schedule thumb
-0801AC90 serial_timer_tick thumb
-0801AD50 serial_enter_phase_1 thumb
-0801AD94 serial_clear_phase thumb
-0801ADD4 serial_start_phase_2 thumb
-0801AE30 serial_clear_timer thumb
-0801AE50 serial_timeout thumb
-0801AEB4 serial_slot_bits thumb
-0801AEF0 serial_rx_error thumb
-0801AF2C init_vt_08cdd748_reset thumb
+08019CB8 multi_link_open thumb
+08019E6C multi_link_close thumb
+08019F38 multi_link_frame thumb
+0801A170 multi_link_build_packet thumb
+0801A1E8 multi_link_receive thumb
+0801A2B4 multi_link_vblank thumb
+0801A350 multi_link_request_send thumb
+0801A368 gbplayer_logo_create thumb
+0801A448 gbplayer_logo_update thumb
+0801A55C gbplayer_link_open thumb
+0801A6C4 gbplayer_link_close thumb
+0801A760 gbplayer_serial_irq thumb
+0801AA20 gbplayer_check_packet thumb
+0801AA84 gbplayer_make_packet thumb
+0801ABFC rumble_start thumb
+0801AC90 rumble_tick thumb
+0801AD50 rumble_brake thumb
+0801AD94 rumble_stop thumb
+0801ADD4 rumble_start_endless thumb
+0801AE30 rumble_reset thumb
+0801AE50 gbplayer_timeout_irq thumb
+0801AEB4 gbplayer_rumble_bits thumb
+0801AEF0 gbplayer_checksum_wrong thumb
+0801AF2C gbplayer_logo_destroy thumb
 0801AF64 save_slot_store thumb
 0801AF70 link_window_open thumb
 0801AFB4 serial_free_buffers thumb
@@ -6998,7 +6998,7 @@
 081990E4 spawn_fx_white_twinkle_pair_spread thumb
 08199120 spawn_fx_blue_spark_circle5_spread thumb
 08199160 spawn_fx_blue_flash_shrink thumb
-0819919C table_085213b8 thumb
+0819919C get_font thumb
 081991AC iwram_fill data size=7C
 08199228 iwram_copy data size=CC
 081992F4 iwram_sqrt data size=10C dup=iwram_math_start
@@ -7042,7 +7042,7 @@
 0819B510 sound_driver_init thumb
 0819B6A6 sound_dma_flip thumb
 0819B6D4 sound_buffer_kick thumb
-0819B768 lfo_vol_clear_phase thumb
+0819B768 lfo_vol_reset thumb
 0819B77C lfo_vol_step thumb
 0819B7C0 lfo_vol_value thumb
 0819B7EC lfo_pitch_reset thumb
@@ -7051,33 +7051,33 @@
 0819B870 voice_set_pitch thumb
 0819B8C0 track_note_on thumb
 0819B908 voice_set_volume thumb
-0819B994 voice_set_flag_40 thumb
+0819B994 voice_release thumb
 0819B9AC voice_update thumb
 0819B9C0 find_tone thumb
 0819B9FC sound_hw_init thumb
 0819BA40 pitch_to_psg_freq thumb
-0819BA88 key_to_cgb_value thumb
+0819BA88 key_to_noise_freq thumb
 0819BAB0 psg_wave_load thumb
 0819BB0C cgb_set_freq thumb
-0819BB70 cgb_set_key_value thumb
-0819BB94 cgb_begin_release thumb
-0819BBB8 cgb_load_tone thumb
-0819BC04 cgb_select_wave thumb
+0819BB70 cgb_set_noise_freq thumb
+0819BB94 cgb_release thumb
+0819BBB8 cgb_note_on thumb
+0819BC04 cgb_wave_note_on thumb
 0819BC4C cgb_update_pan thumb
 0819BC8C cgb_update_volume thumb
-0819BCCC cgb_update_track thumb
+0819BCCC cgb_update thumb
 0819BCE8 cgb_env_level thumb
 0819BD58 cgb_sequencer thumb
 0819BFEC cgb_wave_step thumb
 0819C05C cgb_update_all thumb
-0819C078 noop_callback_0819C078 thumb
-0819C07C m4a_sound_init thumb
+0819C078 track_no_voice thumb
+0819C07C sound_players_init thumb
 0819C114 track_init thumb
 0819C144 track_key_off thumb
-0819C180 player_key_off thumb
-0819C1CC sound_info_set_4a4 thumb
+0819C180 player_stop thumb
+0819C1CC player_set_tick_length thumb
 0819C1E4 player_start thumb
-0819C270 player_enable thumb
+0819C270 player_resume thumb
 0819C28C player_set_volume thumb
 0819C300 song_play thumb
 0819C364 song_stop thumb
@@ -7088,15 +7088,15 @@
 0819C938 players_update thumb
 0819CA30 sound_tick thumb
 0819CA44 queue_player_start thumb
-0819CA58 queue_player_key_off thumb
-0819CA70 queue_player_enable thumb
+0819CA58 queue_player_stop thumb
+0819CA70 queue_player_resume thumb
 0819CA88 queue_player_volume thumb
 0819CAA4 queue_song_play thumb
 0819CABC queue_song_stop thumb
 0819CAD4 queue_stop_all thumb
-0819CAE4 queue_player_word thumb
+0819CAE4 queue_player_tick_length thumb
 0819CB00 active_player_mask thumb
-0819CB90 sound_player0_tracks_on_song thumb
+0819CB90 sound_tracks_of_song thumb
 0819CC00 gMusic00UnusedByRooms data size=2
 0819CC04 gSfx000PabLowSound data size=2
 0819CC08 gMusic01UnusedByRooms data size=5C9
@@ -7680,12 +7680,12 @@
 081DE858 gHeapTags data size=6C
 081DE880 gHeapTagBootTextbox data
 081DE888 gHeapTagBootScene data
-081DE890 gHeapTagBootGfx data
+081DE890 gHeapTagGbPlayerLogo data
 081DE898 gHeapTagBootFree data
-081DE8C4 gObjInitBgPalette data size=200
-081DEAC4 gObjInitBgTiles data size=2800
+081DE8C4 gGbPlayerLogoPalette data size=200
+081DEAC4 gGbPlayerLogoTiles data size=2800
 081E12C4 gObjInitBgMaps data size=1800
-081E2AC4 gScreenMapObjInit data size=500
+081E2AC4 gGbPlayerLogoTilemap data size=500
 081E2FC4 gGsysDebugNames data size=4AC
 081E3470 gHeapTagTextboxScene data size=8
 081E3478 gHeapTagSceneCreate data size=8
@@ -8264,15 +8264,15 @@
 0821BD1E gBrosAttackAndEnemyNames data size=1D46
 0821DA64 gVoiceTrackClass data size=1C
 0821DA80 gPsgFreqTable data size=CC
-0821DB4C gKeyValueTable data size=3C
+0821DB4C gKeyNoiseFreqs data size=3C
 0821DB88 gPsgTrackClassTable data size=70
 0821DBF8 gCgbFreqRegTable data size=10
 0821DC08 gCgbEnvelopeRegTable data size=10
 0821DC18 gCgbLengthRegTable data size=10
 0821DC28 gWaveVolumeCodes data size=4
-0821DC2C gTrackClassDefault data size=24
-0821DC50 gSongTableLo data size=D0
-0821DD20 gSongTableId data size=58C
+0821DC2C gTrackClassSilent data size=24
+0821DC50 gMusicTable data size=D0
+0821DD20 gSoundTable data size=58C
 0821E2AC gToneProgramOffsets data size=20A
 0821E4B6 gToneEntryTable data size=788
 0821EC3E gPsgWaveTable data size=40
@@ -16642,7 +16642,7 @@
 08A80B38 gMinigameHudLabelsMultilang data size=AD9
 08A81614 gFontAltScriptGlyphs data size=1CF
 08A817E4 gUnseenObj08a817e4 data size=873
-08A82058 gReleaseTable data size=30
+08A82058 gTrackClasses data size=30
 08A82088 gToneTable data size=3B0
 08A82438 gSample000Prog195Music23 data size=29C0
 08A84DF8 gSample001Prog194Music28 data size=5440
@@ -16866,7 +16866,7 @@
 08CDD420 __malloc_current_mallinfo data size=314
 08CDD734 _impure_ptr data size=4
 08CDD738 gDefaultTaskDesc data size=10
-08CDD748 gObjHandler data size=10
+08CDD748 gGbPlayerLogoTaskDesc data size=10
 08CDD758 gClassD758 data size=10
 08CDD768 gAnimDescA data size=10
 08CDD778 gTimerDesc data size=10

@@ -329,7 +329,7 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
             ((struct T3dVertex *)end)->normal.vtable = gAppearCallback10Class;
             ((struct T3dVertex *)end)->pos.vtable = gAppearCallback10Class;
         }
-        heap_free_a((u8 *)*verticesSlot - 4);
+        heap_delete_array((u8 *)*verticesSlot - 4);
         *verticesSlot = NULL;
     }
     block = (u8 *)*facesSlot;
@@ -341,7 +341,7 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
             end -= sizeof(struct T3dFace);
             ((struct T3dFace *)end)->normal.vtable = gAppearCallback10Class;
         }
-        heap_free_a((u8 *)*facesSlot - 4);
+        heap_delete_array((u8 *)*facesSlot - 4);
         *facesSlot = NULL;
     }
     world->vtable = gAppearCallback40Class;
@@ -350,7 +350,7 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
     rot->vtable = gAppearCallback10Class;
     scale->vtable = gAppearCallback10Class;
     if (flags & 1)
-        heap_free_b(node);
+        heap_delete(node);
 }
 
 extern const u8 gHeapTagT3dv[];
@@ -376,7 +376,7 @@ void t3d_load_nodes(struct T3dNode *node, s32 nVerts, u32 *verts, s32 nFaces, u1
     s32 count;
 
     node->vertexCount = nVerts;
-    node->vertices = heap_alloc_raw(1, nVerts * sizeof(struct T3dVertex), gHeapTagT3dv);
+    node->vertices = heap_alloc_block(1, nVerts * sizeof(struct T3dVertex), gHeapTagT3dv);
     for (i = 0; i < node->vertexCount; i++)
     {
         node->vertices[i].pos.x = ((s32 *)verts[i])[0];
@@ -386,7 +386,7 @@ void t3d_load_nodes(struct T3dNode *node, s32 nVerts, u32 *verts, s32 nFaces, u1
         node->vertices[i].faceCount = 0;
     }
     node->faceCount = nFaces;
-    node->faces = heap_alloc_raw(1, nFaces * sizeof(struct T3dFace), gHeapTagT3dp);
+    node->faces = heap_alloc_block(1, nFaces * sizeof(struct T3dFace), gHeapTagT3dp);
     for (i = 0; i < node->faceCount; i++)
     {
         node->faces[i].unkA = faces[i][3];
@@ -548,7 +548,7 @@ struct T3dModel *t3d_model_new(struct T3dModel *model)
     modelMat->vtable = gAppearCallback40Class;
     mat4_set_identity(modelMat);
 
-    camera = heap_alloc2(sizeof(struct T3dCamera), 1, gHeapTagT3dc, 0);
+    camera = heap_new(sizeof(struct T3dCamera), 1, gHeapTagT3dc, 0);
     vec = &camera->vecs[0];
     vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
@@ -566,7 +566,7 @@ struct T3dModel *t3d_model_new(struct T3dModel *model)
     mat4_set_identity(matrix);
     model->camera = camera;
 
-    light = heap_alloc2(sizeof(struct T3dLight), 1, gHeapTagT3dl, 0);
+    light = heap_new(sizeof(struct T3dLight), 1, gHeapTagT3dl, 0);
     vec = &light->vecs[0];
     vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
@@ -582,7 +582,7 @@ struct T3dModel *t3d_model_new(struct T3dModel *model)
     model->light = light;
 
     model->nodeCount = 0;
-    model->root = t3d_f_init(heap_alloc2(sizeof(struct T3dNode), 1, gHeapTagT3df, 0));
+    model->root = t3d_f_init(heap_new(sizeof(struct T3dNode), 1, gHeapTagT3df, 0));
     return model;
 }
 
@@ -601,7 +601,7 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
         camera->vecs[2].vtable = gAppearCallback10Class;
         camera->vecs[1].vtable = gAppearCallback10Class;
         camera->vecs[0].vtable = gAppearCallback10Class;
-        heap_free_b(camera);
+        heap_delete(camera);
         model->camera = NULL;
     }
     light = model->light;
@@ -613,7 +613,7 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
         light->vecs[2].vtable = gAppearCallback10Class;
         light->vecs[1].vtable = gAppearCallback10Class;
         light->vecs[0].vtable = gAppearCallback10Class;
-        heap_free_b(light);
+        heap_delete(light);
         model->light = NULL;
     }
     if (model->root != NULL)
@@ -624,7 +624,7 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
     }
     model->matrix.vtable = gAppearCallback40Class;
     if (flags & 1)
-        heap_free_b(model);
+        heap_delete(model);
 }
 
 /* Updates the model's nodes: their matrices start from the camera's, or from the identity without a camera. */
@@ -735,7 +735,7 @@ void t3d_l_release(struct T3dLight *obj, u32 flags)
     for (i = 2; i >= 0; i--)
         obj->vecs[i].vtable = gAppearCallback10Class;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Constructor of a light: its vectors zero, its matrix identity. */
@@ -774,7 +774,7 @@ void t3d_c_release(struct T3dCamera *obj, u32 flags)
     for (i = 3; i >= 0; i--)
         obj->vecs[i].vtable = gAppearCallback10Class;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Constructor of a camera: its vectors zero, its matrix identity. */
@@ -966,7 +966,7 @@ void obj_callback_40_free(struct Mat4 *obj, u32 flags)
 {
     obj->vtable = gAppearCallback40Class;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Fills all 16 words of the matrix from the arguments, in order (e0 first, e15 last), and sets its
@@ -1234,7 +1234,7 @@ void obj_callback_10_free(struct Vec3Obj *obj, u32 flags)
 {
     obj->vtable = gAppearCallback10Class;
     if (flags & 1)
-        heap_free_b(obj);
+        heap_delete(obj);
 }
 
 /* Copies the vector src into dst, and tags dst with the Vec3 callback class (gAppearCallback10Class).

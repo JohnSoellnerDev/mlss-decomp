@@ -1114,12 +1114,12 @@ void create_menu_object(u32 slot, u32 flag)
 {
     if (flag == 0)
     {
-        void *window = heap_alloc2(0x260, 0, gPartyMenuObjTag, 0);
+        void *window = heap_new(0x260, 0, gPartyMenuObjTag, 0);
         window_obj_init(window, 8, gPartyMenuObjTag, slot, -2, flag);
     }
     else
     {
-        void *menu = heap_alloc2(0x128, 0, gMenuObjTagFlagged, 0);
+        void *menu = heap_new(0x128, 0, gMenuObjTagFlagged, 0);
         menu_obj_open(menu, 8, gMenuObjTagFlagged, -2);
     }
 }

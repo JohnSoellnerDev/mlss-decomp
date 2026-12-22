@@ -85,7 +85,7 @@ void room_step_battle_star(struct Room *obj)
     case 0:
         gSys.oamHold = 1;
         gBgRequestPtr->bg0On = 0;
-        set_flag_2_2(&obj->script->base->task);
+        task_pause(&obj->script->base->task);
         if (obj->fader != NULL)
             menu_obj_free(obj->fader, 3);
         obj->fader = NULL;
@@ -121,11 +121,11 @@ void room_step_battle_star(struct Room *obj)
             sprites_free();
             obj->callbacksPending = 0;
         }
-        STORE_NEW(gBattleStarGfx, canvas_init(heap_alloc2(sizeof(struct Canvas), 0, gPointModelAnimTag, 1),
+        STORE_NEW(gBattleStarGfx, canvas_init(heap_new(sizeof(struct Canvas), 0, gPointModelAnimTag, 1),
                                               0xB000, 0xA800, 0xF));
-        gBattleStarVerts = heap_alloc(0x78, 0, gPointModelVertsTag, 1);
-        gBattleStarFaceOrder = heap_alloc(0x1A, 0, gPointModelOrderTag, 1);
-        gBattleStarFaceDepth = heap_alloc(0x34, 0, gPointModelDepthTag, 1);
+        gBattleStarVerts = heap_new_array(0x78, 0, gPointModelVertsTag, 1);
+        gBattleStarFaceOrder = heap_new_array(0x1A, 0, gPointModelOrderTag, 1);
+        gBattleStarFaceDepth = heap_new_array(0x34, 0, gPointModelDepthTag, 1);
         gBattleStarAngleX = 0;
         gBattleStarAngleY = 0;
         gBattleStarAngleZ = 0;
@@ -260,16 +260,16 @@ void room_step_battle_star(struct Room *obj)
         }
         break;
     case 4:
-        heap_free_b(gBattleStarFaceDepth);
-        heap_free_b(gBattleStarFaceOrder);
-        heap_free_b(gBattleStarVerts);
+        heap_delete(gBattleStarFaceDepth);
+        heap_delete(gBattleStarFaceOrder);
+        heap_delete(gBattleStarVerts);
         if (gBattleStarGfx != NULL)
             canvas_destroy(gBattleStarGfx, 3);
         obj->inTransition = 0;
         gSys.oamHold = 0;
         obj->battle.fadeColour = 0x3DE;
         if (!obj->transitionToBattle)
-            set_flags_2_3(&obj->script->base->task);
+            task_resume(&obj->script->base->task);
         break;
     }
 }
@@ -731,7 +731,7 @@ u16 *room_draw_button(struct Task *task, u16 *oam, u32 part_index, u32 flip)
     oam[0] = flipBit | gOamPartAttrTable[part->u.bro.button->action * 2] | (pos_y & 0xFF);
     oam[1] = gOamPartAttrTable[part->u.bro.button->action * 2 + 1] | (pos_x & 0x1FF);
     tile = (part_index << 5) + 0x6E;
-    if (part->u.bro.button->action == BUTTON_LOOK && (gSys.frameCount1C & 8))
+    if (part->u.bro.button->action == BUTTON_LOOK && (gSys.updateCount & 8))
         tile_attr = (tile + 0x10) | 0xE000;
     else
         tile_attr = tile | 0xE000;

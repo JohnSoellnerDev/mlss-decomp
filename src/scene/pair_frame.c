@@ -496,7 +496,7 @@ void bros_step_walking(struct Room *room)
                     room->front->u.bro.attached->spriteId != 0x54)
                 {
                     bro_attach_bean_sign(room->front);
-                    serial_schedule(0, 0x1E, 0);
+                    rumble_start(0, 0x1E, 0);
                 }
                 if (hit & 0x80)
                 {
@@ -515,7 +515,7 @@ void bros_step_walking(struct Room *room)
                     room->front->u.bro.attached->spriteId == 0x54)
                 {
                     sprite_delist(room->front->u.bro.attached);
-                    serial_enter_phase_1();
+                    rumble_brake();
                 }
             }
         }

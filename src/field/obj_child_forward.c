@@ -236,7 +236,7 @@ struct FieldObj *enemy_init(struct FieldObj *obj, u32 defId, u32 childArg)
     {
         struct FieldObj **childSlot = &obj->u.enemy.body;
 
-        *childSlot = enemy_body_init(heap_alloc2(0x348, 1, gObjInitChildTag, 1), -1, childArg, defIndex, obj);
+        *childSlot = enemy_body_init(heap_new(0x348, 1, gObjInitChildTag, 1), -1, childArg, defIndex, obj);
     }
     obj->u.enemy.behaves = 1;
     obj->u.enemy.afterBattle = 0;
@@ -567,7 +567,7 @@ static inline void obj_destroy_inl(struct FieldObj *obj, u32 flags)
     obj->klass = &gObjBaseClass;
     if (flags & 1)
     {
-        heap_free_b(obj);
+        heap_delete(obj);
     }
 }
 
