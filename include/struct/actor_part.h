@@ -104,7 +104,9 @@ struct ActorPart
     union ActorPartFlags110Byte flags110;
     union ActorPartFlags111Byte flags111;
     u8 shakeFrame; /* frames into gAnimStepTable, the shaking of status bit 8 */
-    u8 heldItem; /* 0x80 | id of the item stolen by obj_random_slot_link_then_next, 0xFF none */
+    /* a byte for the routines of the enemy: a phase or a count its objects share, or what it stole
+     * (obj_random_slot_link_then_next: 0x80 | item, 0xFF nothing) */
+    u8 enemyState;
     s32 damageScale; /* 8.8 multiplier on the damage dealt, used only above 1.0 */
     struct Sprite *lowestPose; /* the sprite of the ring drawn lowest (find_lowest_order_pose) */
     u16 speedScale; /* 8.8 multiplier set by status bits 6-7 */

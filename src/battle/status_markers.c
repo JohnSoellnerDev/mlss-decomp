@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/scene.h"
-#include "struct/effect.h"
 #include "struct/menu.h"
 #include "struct/sprite.h"
 #include "battle/status_markers.h"
@@ -362,7 +361,7 @@ void marker_cursor_update(struct MarkerObj *obj)
     s16 sel = (s8)obj->subframe;
     struct MarkerLink *link;
 
-    if (!gWorld->figMode2C0.bits.bit3 && (gWorld->word2B0 & 0x3F) == 0x20)
+    if (!gWorld->figMode2C0.bits.bit3 && (gWorld->frameCount & 0x3F) == 0x20)
     {
         s32 mask = (obj->flags11E & 0xFC) >> 2;
         u8 off;
@@ -405,7 +404,7 @@ void marker_cursor_update(struct MarkerObj *obj)
         }
         sel &= 1;
         bob = 0;
-        if ((gWorld->word2B0 & 0x3F) < 0x20)
+        if ((gWorld->frameCount & 0x3F) < 0x20)
         {
             bob = 1;
         }

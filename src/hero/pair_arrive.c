@@ -90,7 +90,7 @@ void hero_pair_place_offset(struct Actor *body)
     u8 set0_bit;
     u32 mode_bits;
 
-    gWorld->unk0E = 4;
+    gWorld->brosMove = 4;
     world = gWorld;
     set0_bit = gParty->bros[1].flags2 & 1;
     mode_bits = (set0_bit + ((((struct PartyFlags44 *)gParty)->set3 & 1) << 1)) << 6;

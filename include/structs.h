@@ -158,12 +158,6 @@ struct EntrySlot
     u16 y;
 };
 
-struct Flags79Bit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
-} __attribute__((packed));
-
 struct Frame
 {
     u8 filler0[0x2];
@@ -225,14 +219,6 @@ struct HalfBit6
     u16 lo : 6;
     u16 bit6 : 1;
     u16 hi : 9;
-};
-
-/* An entry of the world's layer list: the sprites drawn on the background layers. */
-struct HeroLayer
-{
-    struct HeroLayer *next;
-    u8 filler4[0x08 - 0x04];
-    struct Sprite *sprite;
 };
 
 struct HeroSysKeys
@@ -501,14 +487,6 @@ struct SceneTable
     struct EntrySlot entries25C[4];
 };
 
-struct Scroll
-{
-    u8 filler0[0x8];
-    struct Sprite *sprite8;
-    u8 fillerC[0x4];
-    s32 pos10;
-};
-
 struct ScrollSlot
 {
     u8 filler0[0x10];
@@ -566,13 +544,6 @@ struct SlotSource
 {
     u8 filler0[0x10];
     u16 unk10;
-};
-
-struct SpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
 };
 
 /* gSys[0x888]: bits 1-2 select the language set (see scene/scene_overlay.c) */

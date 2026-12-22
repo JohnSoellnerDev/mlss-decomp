@@ -358,7 +358,7 @@ void hold_then_orbit(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->unk9 & 0xF0) == 0x10)
+            if ((gWorld->busyKinds & 0xF0) == 0x10)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -608,7 +608,7 @@ void hold_then_orbit_b(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->unk9 & 0xF0) == 0x10)
+            if ((gWorld->busyKinds & 0xF0) == 0x10)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -1199,7 +1199,7 @@ void jump_orbit_hold_a(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->unk9 & 0xF0) == 0x10)
+            if ((gWorld->busyKinds & 0xF0) == 0x10)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -1416,7 +1416,7 @@ void jump_orbit_hold_b(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->unk9 & 0xF0) == 0x10)
+            if ((gWorld->busyKinds & 0xF0) == 0x10)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -1926,7 +1926,7 @@ void hold_wait_a(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->unk9 & 0xF0) == 0x10)
+            if ((gWorld->busyKinds & 0xF0) == 0x10)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -2172,7 +2172,7 @@ void hold_wait_b(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->unk9 & 0xF0) == 0x10)
+            if ((gWorld->busyKinds & 0xF0) == 0x10)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;

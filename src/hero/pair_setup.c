@@ -100,11 +100,11 @@ static inline void pair_setup_tuning(struct Actor *obj)
     s32 over;
     s32 quarter;
 
-    if (obj->part->speed >= obj->subTimer)
+    if (obj->part->speed >= obj->vz)
         PAIR_TUNING->unk5470 = 3;
     else
         PAIR_TUNING->unk5470 = 2;
-    speed = (obj->part->speed << 8) / obj->subTimer * PAIR_TUNING->unk5470 / 256;
+    speed = (obj->part->speed << 8) / obj->vz * PAIR_TUNING->unk5470 / 256;
     PAIR_TUNING->unk5498 = 0;
     PAIR_TUNING->unk549C = 1;
     if (speed > 8)
@@ -120,7 +120,7 @@ static inline void pair_setup_tuning(struct Actor *obj)
     {
         s32 *ratio = &PAIR_TUNING->unk5474;
 
-        *ratio = ((obj->part->speed << 8) / obj->subTimer + 0x100) / 256;
+        *ratio = ((obj->part->speed << 8) / obj->vz + 0x100) / 256;
     }
     if (PAIR_TUNING->unk5474 > 4)
         PAIR_TUNING->unk5474 = 4;
@@ -130,7 +130,7 @@ static inline void pair_setup_tuning(struct Actor *obj)
     PAIR_TUNING->unk5478 = 16 - quarter;
     if (PAIR_TUNING->unk5478 < 4)
         PAIR_TUNING->unk5478 = 4;
-    PAIR_TUNING->unk547C = 10 - (obj->rate - obj->part->level);
+    PAIR_TUNING->unk547C = 10 - (obj->vx - obj->part->level);
     if (PAIR_TUNING->unk547C < 4)
         PAIR_TUNING->unk547C = 4;
     if (PAIR_TUNING->unk547C > 14)
@@ -138,14 +138,14 @@ static inline void pair_setup_tuning(struct Actor *obj)
     {
         s32 *const base = &PAIR_FRAMES_BASE;
 
-        *base = (obj->part->stache << 8) / ((s16)obj->unk1E + obj->rate * 51 / 256) * 70 / 256 + 50;
+        *base = (obj->part->stache << 8) / ((s16)obj->vy + obj->vx * 51 / 256) * 70 / 256 + 50;
     }
-    PAIR_TUNING->framesStep = obj->part->stache - (s16)obj->unk1E;
+    PAIR_TUNING->framesStep = obj->part->stache - (s16)obj->vy;
     if (PAIR_TUNING->framesStep < 4)
         PAIR_TUNING->framesStep = 4;
     if (PAIR_TUNING->framesStep > 8)
         PAIR_TUNING->framesStep = 8;
-    over = obj->rate - obj->part->level;
+    over = obj->vx - obj->part->level;
     if (over < 0)
         over = 0;
     PAIR_TUNING->particleCount = obj->part->level / 2 + over * (obj->part->level * 25 + 0xC0) / 256;
@@ -182,14 +182,14 @@ void state_pair_setup_motion(struct Actor *obj)
         }
     }
     rate = DIV(sumX, count);
-    heroB->rate = rate;
-    heroA->rate = rate;
+    heroB->vx = rate;
+    heroA->vx = rate;
     timer = DIV(sumW, count);
-    heroB->unk1E = timer;
-    heroA->unk1E = timer;
+    heroB->vy = timer;
+    heroA->vy = timer;
     timer2 = DIV(sumR, count);
-    heroB->subTimer = timer2;
-    heroA->subTimer = timer2;
+    heroB->vz = timer2;
+    heroA->vz = timer2;
 
     pair_setup_tuning(obj);
     if (obj == heroA && heroB->mode.bits.side == SIDE_HERO)
@@ -308,7 +308,7 @@ void hero_random_walk(struct Actor *hero)
         rnd = rand_below(*(s32 *)(gWorkBuf + 0x5470), mt19937_next());
         hero->param9C -= (s32)((*(s32 *)(gWorkBuf + 0x5498) * 1.4 +
                                 *(s32 *)(gWorkBuf + 0x549C) * (rnd * 0.5 + 0.3 +
-                                                               ((hero->part->speed << 8) / hero->subTimer) *
+                                                               ((hero->part->speed << 8) / hero->vz) *
                                                                    *(s32 *)(gWorkBuf + 0x5470) / 0x100)) *
                                256.0);
         if (hero->sprite->anim != 2)
@@ -697,19 +697,19 @@ void pair_sum_offsets(struct Actor *obj)
         }
     }
     avgRate = DIV(sumRate, partnerCount);
-    heroB->rate = avgRate;
-    heroA->rate = avgRate;
+    heroB->vx = avgRate;
+    heroA->vx = avgRate;
     avgUnk1E = DIV(sumUnk1E, partnerCount);
-    heroB->unk1E = avgUnk1E;
-    heroA->unk1E = avgUnk1E;
+    heroB->vy = avgUnk1E;
+    heroA->vy = avgUnk1E;
     avgTimer = DIV(sumTimer, partnerCount);
-    heroB->subTimer = avgTimer;
-    heroA->subTimer = avgTimer;
+    heroB->vz = avgTimer;
+    heroA->vz = avgTimer;
     *(s32 *)(gWorkBuf + 0x5470) = 0;
     ctx = gWorkBuf;
     *(s32 *)(ctx + 0x5474) = -0x14;
     *(s32 *)(ctx + 0x5478) = 0xB3;
-    *(s32 *)(ctx + 0x547C) = obj->part->level - obj->rate;
+    *(s32 *)(ctx + 0x547C) = obj->part->level - obj->vx;
     if (obj == heroA && heroB->mode.bits.side == SIDE_HERO)
     {
         heroB->state = set_follow_handle;
@@ -835,7 +835,7 @@ void follow_focus_x(struct Actor *body)
     body->param9C -= 0x19;
 
     /* slide left, but not past the limit */
-    speed = ((body->part->speed / ((body->subTimer * 0x99) / 0x100)) + 1.2) * 256.0;
+    speed = ((body->part->speed / ((body->vz * 0x99) / 0x100)) + 1.2) * 256.0;
     body->posX -= speed;
     if (body->posX < body->param9C)
         body->posX = body->param9C;
@@ -877,7 +877,7 @@ void prepare_follow_focus(struct Actor *body)
     {
         s32 frames = body->part->stache + 100;
 
-        body->motionStart = (frames != (s16)body->unk1E) ? DIV(PATH_END, frames - (s16)body->unk1E) : 0x4000;
+        body->motionStart = (frames != (s16)body->vy) ? DIV(PATH_END, frames - (s16)body->vy) : 0x4000;
         body->progress = 0;
         body->flags.bits.absTarget = 0;
     }
@@ -960,7 +960,7 @@ void set_follow_handle(struct Actor *body)
     {
         s32 target = body->part->stache + 0x64;
 
-        body->motionStart = (target != (s16)body->unk1E) ? DIV(PATH_END, target - (s16)body->unk1E) : 0x4000;
+        body->motionStart = (target != (s16)body->vy) ? DIV(PATH_END, target - (s16)body->vy) : 0x4000;
         body->progress = 0;
         body->flags.bits.absTarget = 0;
     }

@@ -19,6 +19,7 @@
 #include "text/text_window.h"
 #include "battle/battle_inline.h"
 #include "struct/sys.h"
+#include "struct/status_row.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
 #include "globals.h"
@@ -63,7 +64,7 @@ struct WorkResults
 
 /* Runs one frame of the world's object chain: draws the objects that have a pose, steps every object's motion and
  * runs its state handler (clearing its motion fields once the state ends). Returns the mask of the modes of the
- * objects drawn or still running a state, also kept in the top nibble of gWorld->unk9. */
+ * objects drawn or still running a state, also kept in the top nibble of gWorld->busyKinds. */
 u32 process_object_chain(void)
 {
     struct World *world;
@@ -143,7 +144,7 @@ u32 process_object_chain(void)
     }
     world = gWorld;
     shifted = modes << 4;
-    world->unk9 = (world->unk9 & 0xF) | shifted;
+    world->busyKinds = (world->busyKinds & 0xF) | shifted;
     return modes;
 }
 
@@ -171,23 +172,23 @@ void world_mode_step(struct StateOwner *owner)
     curObj->body.flags77.bits.unk77_6 = 0;
     curObj->body.flags77.bits.unk77_5 = 0;
     world = gWorld;
-    if (world->mode346 == 1)
+    if (world->command == 1)
     {
-        steps = ((world->heroSel & 0x7F) / 3) + 1;
-        world->phase8 = steps | (steps << 2);
+        steps = ((world->brosAttack & 0x7F) / 3) + 1;
+        world->attackKinds = steps | (steps << 2);
         part = *(struct ActorPart **)(actor + 0x28);
         fc = part->bp;
         if ((gWorld->flags2BF.byte >> 6) <= 1)
-            step = ((u8 *)gWorld->unk1B8)[gWorld->heroSel * 24 + 0x10];
+            step = gWorld->brosAttackRows[gWorld->brosAttack].costEarly;
         else
-            step = ((u8 *)gWorld->unk1B8)[gWorld->heroSel * 24 + 0x11];
+            step = gWorld->brosAttackRows[gWorld->brosAttack].cost;
         part->bp = fc - step;
     }
     else
     {
-        world->phase8 = (world->sel347 & 0x7F) + 1;
+        world->attackKinds = (world->soloAttack & 0x7F) + 1;
         if (gWorld->active->id == -2)
-            gWorld->phase8 <<= 2;
+            gWorld->attackKinds <<= 2;
     }
     owner->callback = (u32)state_update_hero_markers;
     set_cur_flags(8);
@@ -203,8 +204,8 @@ void state_update_hero_markers(struct StateOwner *owner)
 
     modes = process_object_chain();
     if (!(modes & 2))
-        gWorld->heroSel = 0xFF;
-    if (gWorld->flags2BF.bits.bit0 && (modes & 4) && gWorld->heroSel == 0xFF)
+        gWorld->brosAttack = 0xFF;
+    if (gWorld->flags2BF.bits.bit0 && (modes & 4) && gWorld->brosAttack == 0xFF)
     {
         if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
             set_slot_value(SE_KEY_BLOCKED, -1);
@@ -224,16 +225,16 @@ void state_update_hero_markers(struct StateOwner *owner)
             case 3:
                 if (!(hero->status & 0x1000))
                 {
-                    if (gWorld->phase8 == 0)
-                        gWorld->phase8 = 1;
+                    if (gWorld->attackKinds == 0)
+                        gWorld->attackKinds = 1;
                     dispatch_slot_by_flags(&hero->body);
                 }
                 break;
             case 2:
                 if (test_flag(gSaveData->roomFlags, NULL, 0x230) && !(hero->status & 0x2000))
                 {
-                    if (gWorld->phase8 == 0)
-                        gWorld->phase8 = 2;
+                    if (gWorld->attackKinds == 0)
+                        gWorld->attackKinds = 2;
                     hero->body.paramA8 = 1;
                     setup_slot_by_flags(&hero->body);
                 }
@@ -256,16 +257,16 @@ void state_update_hero_markers(struct StateOwner *owner)
             case 3:
                 if (!(hero->status & 0x1000))
                 {
-                    if (gWorld->phase8 == 0)
-                        gWorld->phase8 = 4;
+                    if (gWorld->attackKinds == 0)
+                        gWorld->attackKinds = 4;
                     dispatch_slot_by_flags(&hero->body);
                 }
                 break;
             case 2:
                 if (test_flag(gSaveData->roomFlags, NULL, 0x230) && !(hero->status & 0x2000))
                 {
-                    if (gWorld->phase8 == 0)
-                        gWorld->phase8 = 8;
+                    if (gWorld->attackKinds == 0)
+                        gWorld->attackKinds = 8;
                     hero->body.paramA8 = 2;
                     setup_slot_by_flags(&hero->body);
                 }
@@ -391,8 +392,8 @@ void state_choose_hero(struct StateOwner *owner)
             }
             if (pick != 0)
             {
-                gWorld->hero33F = pick - 1;
-                gWorld->hero340 = -pick + 2;
+                gWorld->soloCount = pick - 1;
+                gWorld->brosCount = -pick + 2;
                 owner->callback = (u32)state_queue_texts;
             }
             else
@@ -431,7 +432,7 @@ void state_check_slots(struct StateOwner *owner)
         return;
     }
     world = gWorld;
-    if (world->unk4 == 0 || world->unk5 == 0)
+    if (world->heroesLeft == 0 || world->enemiesLeft == 0)
     {
         owner->callback = (u32)state_wait_free_slots;
         return;
@@ -475,7 +476,7 @@ void state_wait_free_slots(u32 *owner)
     {
         return;
     }
-    if ((world->flagsC.byte & 0x80) && world->unk5 == 0)
+    if ((world->flagsC.byte & 0x80) && world->enemiesLeft == 0)
     {
         if (!((world->fig[0]->status | world->fig[1]->status) & 0x300))
         {
@@ -484,7 +485,7 @@ void state_wait_free_slots(u32 *owner)
             return;
         }
     }
-    if (gWorld->mode346 == 2)
+    if (gWorld->command == 2)
     {
         set_mark_state(0, 0);
         set_mark_state(1, 0);
@@ -524,8 +525,8 @@ void state_hero_fx_dispatch(struct StateOwner *owner)
             hero->hp = 1;
         }
     }
-    byte4 = gWorld->unk4;
-    if (byte4 == 0 || gWorld->unk5 == 0)
+    byte4 = gWorld->heroesLeft;
+    if (byte4 == 0 || gWorld->enemiesLeft == 0)
     {
         next = (void (*)(struct StateOwner *))state_effect_mode_2;
         if (byte4 != 0)
@@ -584,7 +585,7 @@ void state_play_result_effects(struct StateOwner *owner)
     bonus = tens * 12;
     sure = (item1 == 0x20) | (item2 == 0x20);
 
-    for (i = 0; i < gWorld->count3A6; i++)
+    for (i = 0; i < gWorld->beatenKinds; i++)
     {
         template = &gPartTemplates[((struct WorkResults *)gWorkBuf)->enemyIds[i]];
         for (count = ((struct WorkResults *)gWorkBuf)->enemyCounts[i]; count > 0; count--)
@@ -630,7 +631,7 @@ void state_fig_flags_reset(struct StateOwner *owner)
 
     if (!(busyModes & 2))
     {
-        gWorld->heroSel = HERO_SEL_NONE;
+        gWorld->brosAttack = HERO_SEL_NONE;
     }
     if (busyModes != 0)
     {

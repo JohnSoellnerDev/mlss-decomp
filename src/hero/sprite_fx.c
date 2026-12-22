@@ -2809,7 +2809,7 @@ void hero_pair_place_finish_ab(struct Actor *body)
     struct Actor *bodyB;
     struct ActorPart *data;
 
-    gWorld->unk0E = 5;
+    gWorld->brosMove = 5;
     /* world mode bits 6-7 from bit 0 of Luigi's flag sets 3 and 6 */
     gWorld->mode.bits.hi2 = (gParty->bros[1].flags3 & 1) + (gParty->bros[1].flags6 & 1) * 2;
     bodyA = &(gWorld->slots[HERO_SLOT_A])->body;

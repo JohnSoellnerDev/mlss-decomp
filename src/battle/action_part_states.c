@@ -682,8 +682,8 @@ void ease_step(struct Actor *obj)
         obj->targetX = dest->homeX;
         obj->targetY = dest->homeY;
         obj->targetZ = dest->homeZ;
-        obj->rate = obj->baseX;
-        obj->unk1E = obj->baseY;
+        obj->vx = obj->baseX;
+        obj->vy = obj->baseY;
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
         steps = SQRT(dx * dx + dy * dy) / 0x100;
@@ -769,8 +769,8 @@ void timed_effect_then_step(struct Actor *obj)
     }
 
     /* x, y move linearly with progress; height is level * (progress - apex)^2 */
-    obj->posX = (obj->u.dx * *(progress = &obj->dhStep)) / *(apex = &obj->dh) + obj->rate;
-    obj->posY = (obj->dy * *progress) / *apex + (s16)obj->unk1E;
+    obj->posX = (obj->u.dx * *(progress = &obj->dhStep)) / *(apex = &obj->dh) + obj->vx;
+    obj->posY = (obj->dy * *progress) / *apex + (s16)obj->vy;
     fromApex = *progress / 0x100 - *apex;
     dist = fromApex * fromApex;
     obj->posZ = obj->paramA8 * dist;
@@ -863,7 +863,7 @@ void linear_step_then_arrive(struct Actor *obj)
         z = part->homeZ;
         obj->baseZ = z;
         obj->posZ = z;
-        animFlag = part->heldItem;
+        animFlag = part->enemyState;
         if (animFlag != 0)
         {
             sprite_set_action(obj, obj->sprite->anim + 4, 0, 0);
@@ -950,7 +950,7 @@ u32 link_and_start_action_from_flags(struct Actor *obj)
         while (((s16)(1 ^ (newBits >> action))) & 1)
             action++;
         sprite_set_action(obj, action, 0x4136, 0);
-        obj->part->heldItem = 1;
+        obj->part->enemyState = 1;
         set_slot_value(0xA3, -1);
     }
     return 0;
@@ -1033,7 +1033,7 @@ void hero_marker_reset(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     obj->sprite->flags.bits.mode = 1;
-    obj->part->heldItem = 0;
+    obj->part->enemyState = 0;
     obj->state = start_move_to_fixed_target;
 }
 

@@ -165,7 +165,7 @@ u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd)
         }
         else if (idx == 0x10)
         {
-            obj = gWorld->obj278->obj;
+            obj = gWorld->cursorObj->sprite;
         }
         else if (idx <= 0x12)
         {
@@ -173,7 +173,7 @@ u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd)
         }
         else if (idx == 0x13)
         {
-            obj = gWorld->marker368;
+            obj = gWorld->markerSprite;
         }
         else
         {
@@ -615,7 +615,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cm
         }
         else if (slot == 16)
         {
-            obj = gWorld->obj278->obj;
+            obj = gWorld->cursorObj->sprite;
         }
         else if (slot <= 18)
         {
@@ -623,7 +623,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cm
         }
         else if (slot == 19)
         {
-            obj = gWorld->marker368;
+            obj = gWorld->markerSprite;
         }
         else
         {
@@ -643,7 +643,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cm
         }
         else if (slot == 16)
         {
-            obj = gWorld->obj278->obj;
+            obj = gWorld->cursorObj->sprite;
         }
         else if (slot <= 18)
         {
@@ -651,7 +651,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cm
         }
         else if (slot == 19)
         {
-            obj = gWorld->marker368;
+            obj = gWorld->markerSprite;
         }
         else
         {
@@ -697,7 +697,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 16)
         {
-            obj = gWorld->obj278->obj;
+            obj = gWorld->cursorObj->sprite;
         }
         else if (slot <= 18)
         {
@@ -705,7 +705,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 19)
         {
-            obj = gWorld->marker368;
+            obj = gWorld->markerSprite;
         }
         else
         {
@@ -729,7 +729,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 16)
         {
-            obj = gWorld->obj278->obj;
+            obj = gWorld->cursorObj->sprite;
         }
         else if (slot <= 18)
         {
@@ -737,7 +737,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 19)
         {
-            obj = gWorld->marker368;
+            obj = gWorld->markerSprite;
         }
         else
         {
@@ -836,7 +836,7 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
     switch (cmd->unk4)
     {
     case 0:
-        value = gWorld->unk2BB;
+        value = gWorld->round;
         break;
     case 1: /* the actor's id: an enemy's own, a hero's party index + 6 */
     {
@@ -863,7 +863,7 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
         value = gWorld->active->slot;
         break;
     case 5:
-        value = gWorld->unk2B6;
+        value = gWorld->battle;
         break;
     case 6:
         value = world_frame_index(owner);
@@ -872,7 +872,7 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
         value = world_frame_index_b(owner);
         break;
     case 8:
-        value = gWorld->active->heldItem;
+        value = gWorld->active->enemyState;
         break;
     case 9: /* bit 1 of gWorld's contact flags at +0x2C1 */
         value = gWorld->flags2C1.bits.stage;
@@ -961,7 +961,7 @@ static inline struct Actor *slot_entity(s32 idx)
  * Script command: sets variable cmd[0] (set_var) to a value of slot cmd[2], picked by cmd[1]:
  * 0-2: its entity's x, y or height in whole pixels (slots 0-7 are gWorld's, 8 and up gWorkBuf's),
  * 3: the halfword at +0xEC of the slot, 4-6: its x, y or z in gRomMotionTable for the current
- * layout (gWorld->unk1C[1]), 7-9: the same plus the slot's offsets (bytes 4-6 of its data at +0xE4).
+ * layout (gWorld->pickedBattle[1]), 7-9: the same plus the slot's offsets (bytes 4-6 of its data at +0xE4).
  */
 u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread *thread, s32 *cmd, u32 *vars)
 {
@@ -995,24 +995,24 @@ u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread 
         value = gWorld->slots[cmd[2]]->id;
         break;
     case 4:
-        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].x;
+        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].x;
         break;
     case 5:
-        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].y;
+        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].y;
         break;
     case 6:
-        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].z;
+        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].z;
         break;
     case 7:
-        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].x +
+        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].x +
                 *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 4);
         break;
     case 8:
-        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].y +
+        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].y +
                 *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 5);
         break;
     case 9:
-        value = gRomMotionTable[gWorld->unk1C[1]][cmd[2]].z +
+        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].z +
                 *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 6);
         break;
     }
@@ -1255,11 +1255,11 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
     if ((s32)cmd[5] > -0x10000)
         slot->body.paramA4 = cmd[5];
     world = gWorld;
-    if (world->callback24 != (void (*)(void))state_update_hero_markers)
+    if (world->stateTask.fn != (void (*)(struct TaskNode *))state_update_hero_markers)
     {
         owner_state_set_flags(owner, 0x200);
-        world->unk30 = 10;
-        world->callback24 = (void (*)(void))state_countdown_then_clear;
+        world->stateTask.timer = 10;
+        world->stateTask.fn = (void (*)(struct TaskNode *))state_countdown_then_clear;
     }
     return 0;
 }
@@ -1341,12 +1341,12 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
     if ((s32)args[5] > -0x10000)
         slot->body.paramA4 = args[5];
     world = gWorld;
-    if (world->callback24 != (void (*)(void))state_update_hero_markers)
+    if (world->stateTask.fn != (void (*)(struct TaskNode *))state_update_hero_markers)
     {
         flag = 0x200;
         owner->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= flag;
-        world->unk30 = 10;
-        world->callback24 = (void (*)(void))state_countdown_then_clear;
+        world->stateTask.timer = 10;
+        world->stateTask.fn = (void (*)(struct TaskNode *))state_countdown_then_clear;
     }
     return 0;
 }
@@ -1908,7 +1908,7 @@ u32 cmd_set_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
 }
 
 /* Script command: cmd[0] bit 0 clear only sets gWorld bit 0x2BF.5. With it set, when bit 2 is set or
-   gWorld->unk4 is nonzero, saves both palette shadows (0x400 bytes) at gWorkBuf + 0x3AF0, sets bit
+   gWorld->heroesLeft is nonzero, saves both palette shadows (0x400 bytes) at gWorkBuf + 0x3AF0, sets bit
    0x2BF.3 and fades the whole screen out over 16 frames, to white with bit 1 or else to black;
    otherwise opens the menu (menu_open_setup). */
 u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
@@ -1920,7 +1920,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
     flags = *cmd;
     if ((flags & 1) != 0)
     {
-        if ((flags & 4) != 0 || gWorld->unk4 != 0)
+        if ((flags & 4) != 0 || gWorld->heroesLeft != 0)
         {
             MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gBgPaletteShadow, gWorkBuf + 0x3AF0, 0x400);
             gWorld->flags2BF.bits.bit3 = 1;
@@ -1952,7 +1952,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
  * current turn's display: releases the status display and the marker, respawns the linked and
  * timer children, resets the active object's sprite, sends each battle figure that still has hp
  * back to its home spot (obj_track_target) and hands gWorld back to state_update_hero_markers.
- * 2 clears gWorld->unk2B4 and bit 3 of the byte at 0x2C1. Always returns 1 (done). */
+ * 2 clears gWorld->blockedKeys and bit 3 of the byte at 0x2C1. Always returns 1 (done). */
 u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
 {
     u8 *fig;
@@ -1960,7 +1960,7 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
     switch (*cmd)
     {
     case 0:
-        gWorld->slot350[0] = gWorld->slot350[1] = 0x80;
+        gWorld->lastTarget[0] = gWorld->lastTarget[1] = 0x80;
         break;
     case 1:
         state_status_release(gWorld->statusObj);
@@ -1968,7 +1968,7 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
         spawn_linked_children();
         spawn_timer_child();
         sprite_set_action(&gWorld->active->body, 0, 0, 0);
-        gWorld->mode346 = 0xFF;
+        gWorld->command = 0xFF;
         fig = (u8 *)gWorld->fig[0];
         if (fig != NULL && *(s16 *)(fig + 0xF6) != 0)
         {
@@ -1979,10 +1979,10 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
         {
             obj_track_target((struct Actor *)(fig + 8));
         }
-        gWorld->callback24 = (void (*)(void))state_update_hero_markers;
+        gWorld->stateTask.fn = (void (*)(struct TaskNode *))state_update_hero_markers;
         break;
     case 2:
-        gWorld->unk2B4 = 0;
+        gWorld->blockedKeys = 0;
         *((s8 *)gWorld + 0x2C1) &= -9;
         break;
     }

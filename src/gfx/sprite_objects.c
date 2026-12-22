@@ -7,7 +7,6 @@
 #include "struct/party.h"
 #include "struct/oam_node.h"
 #include "struct/bro_attack_flags.h"
-#include "struct/flags76_bits.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/actor.h"
@@ -1713,7 +1712,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
         gWorld->flags0B.bits.bit0 = 1;
         if (gWorld->mode.bits.hi2 == 3)
         {
-            switch (gWorld->unk0E)
+            switch (gWorld->brosMove)
             {
             case 0:
                 ((struct BroAttackFlags *)gParty)->done0 |= 1;
@@ -1780,7 +1779,7 @@ u32 hero_select_index(void)
     count = 0;
     if (gWorld->active->id == -1)
     {
-        switch (gWorld->pick34A[1][0])
+        switch (gWorld->lastPick[1][0])
         {
         case 0:
             count = (u16)inc_counter(counterIds[0] + 0x1CD8);
@@ -1798,7 +1797,7 @@ u32 hero_select_index(void)
     }
     else
     {
-        switch (gWorld->pick34A[1][1])
+        switch (gWorld->lastPick[1][1])
         {
         case 0:
             count = (u16)inc_counter(counterIds[4] + 0x1CD8);
@@ -1818,7 +1817,7 @@ u32 hero_select_index(void)
         return 0;
     if (gWorld->active->id == -1)
     {
-        switch (gWorld->pick34A[1][0])
+        switch (gWorld->lastPick[1][0])
         {
         case 0:
             if (indices[0] != 0 && !(gParty->bros[0].flags2 & 1) &&
@@ -1856,7 +1855,7 @@ u32 hero_select_index(void)
     }
     else
     {
-        switch (gWorld->pick34A[1][1])
+        switch (gWorld->lastPick[1][1])
         {
         case 0:
             if (indices[4] != 0 && !(gParty->bros[1].flags2 & 1) &&
@@ -3047,7 +3046,7 @@ void task_wait_poll_flag(struct TaskNode *task)
         }
         slot = &gWorld->focus24C;
         mem = heap_alloc2(0x77C, 0, gMapObjTag, 0);
-        mode = gWorld->unk2B8;
+        mode = gWorld->background;
         mapObj = create_map_object(mem, 9, (u32)gMapObjTag, mode, 0x10, 0x50, (u32)gWorld->menu248);
         *slot = mapObj;
         task->fn = task_init_map;
@@ -3098,23 +3097,23 @@ void task_init_map(struct TaskNode *task)
     stateMem = heap_alloc2(0x34, 0, gMapTableTag, 0);
     *slot = (struct BattleScript *)owner_init_state(stateMem, 7, (u8 *)gMapTableTag);
     set_flag_2_2((struct Task *)gWorld->cur);
-    pickTable = (u8 *)gTaskPickTable + (gWorld->unk2B6 << 5);
-    gWorld->unk1C = pickTable;
+    pickTable = (u8 *)gTaskPickTable + (gWorld->battle << 5);
+    gWorld->pickedBattle = pickTable;
     pickWeight = pickTable[0] & 0x7F;
     pickLeft = 0x64;
     while (pickWeight < rand_below(pickLeft, mt19937_next()))
     {
-        gWorld->unk2B6++;
-        gWorld->unk1C += 0x20;
+        gWorld->battle++;
+        gWorld->pickedBattle += 0x20;
         pickLeft -= pickWeight;
         if (pickLeft < 0)
         {
             pickLeft = 0;
         }
-        pickWeight = gWorld->unk1C[0] & 0x7F;
+        pickWeight = gWorld->pickedBattle[0] & 0x7F;
     }
 
-    pickEntry = gWorld->unk1C;
+    pickEntry = gWorld->pickedBattle;
     maskPtr = &gTaskPickMaskTable[pickEntry[2]];
     partTiles = gWorld->partGfx;
     parts = (struct PartSlot *)(pickEntry + 8);
@@ -3169,11 +3168,11 @@ done2:
     }
 done3:
 
-    if (gWorld->unk2B9 != 3)
+    if (gWorld->party != 3)
     {
         ensure_code_entry(gPartSetupB.spriteId);
     }
-    if (gWorld->unk2B9 != 2)
+    if (gWorld->party != 2)
     {
         ensure_code_entry(gPartSetupA.spriteId);
     }
@@ -3197,7 +3196,7 @@ void sprite_update_parts(struct TaskNode *task)
 
     if ((u8)is_state_busy())
         return;
-    slots = ((struct PartBlock *)gWorld->unk1C)->slots;
+    slots = ((struct PartBlock *)gWorld->pickedBattle)->slots;
     for (i = 0; i < 6; i++)
     {
         if ((slots[i].flags & 1) == 0)
@@ -3215,7 +3214,7 @@ void sprite_update_parts(struct TaskNode *task)
             }
         }
     }
-    switch (gWorld->unk2B9)
+    switch (gWorld->party)
     {
     case 0:
         place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
@@ -3400,7 +3399,7 @@ void task_load_part_codes(struct TaskNode *task)
         }
         ensure_code_entry(0x7001);
         ensure_code_entry(0x2083);
-        if (gWorld->unk2B9 != 3)
+        if (gWorld->party != 3)
         {
             s32 j;
 
@@ -3428,7 +3427,7 @@ void task_load_part_codes(struct TaskNode *task)
                 ensure_code_entry(gActionCodes[1][j][2]);
             }
         }
-        if (gWorld->unk2B9 != 2)
+        if (gWorld->party != 2)
         {
             s32 k;
 
@@ -3489,7 +3488,7 @@ void task_free_blocks(struct TaskNode *task)
                        (void *)(*(u32 *)((*world)->slot4 + 0x288)), busy, 0x7000, 0xF);
         (*world)->flags2BF.bits.bit5 = 0;
         reset_root_params((struct BattleScript *)(*world)->cur,
-                          *(u32 *)(task_pick_table() + paramOffset + ((*world)->unk2B6 << 5)));
+                          *(u32 *)(task_pick_table() + paramOffset + ((*world)->battle << 5)));
         task->fn = (void *)state_clear_mode_bit;
     }
 }
@@ -3512,7 +3511,7 @@ void task_state_machine(struct TaskNode *task)
 
         gWorld->mode.bits.lo2 = 1;
         task->obj = (void *)(u32)busy; /* NULL */
-        part = (!gWorld->status.bits.bit0 ? gWorld->slots[6] : gWorld->slots[7]);
+        part = (!gWorld->status.bits.luigiLeads ? gWorld->slots[6] : gWorld->slots[7]);
         partObj = (u8 *)part + 8;
         if (part->body.mode.bits.side == SIDE_HERO)
         {
@@ -3523,7 +3522,7 @@ void task_state_machine(struct TaskNode *task)
         {
             goto wait_entry;
         }
-        stateIndex = gWorld->unk2BA;
+        stateIndex = gWorld->opening;
         if (stateIndex > 5)
         {
             goto default_entry;
@@ -3893,7 +3892,7 @@ void state_random_step(struct SpriteTask *task)
     number_popup(damage, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + obj->ofsZ, 1, 0xB,
                  NULL);
     anim = gActionCodes[0][1][2];
-    if (gWorld->status.bits.bit0)
+    if (gWorld->status.bits.luigiLeads)
     {
         anim++;
     }
@@ -4236,7 +4235,7 @@ void sprite_load_tables(u32 index)
 
     effectIndex = ((u8 *)gWorld->curEntry)[2];
     ensure_code_entry(effectIndex + 0x4188);
-    effectIndex = gWorld->item349;
+    effectIndex = gWorld->item;
     load_table_entries(gEffectCodeTable[effectIndex]);
     load_table_entries(gEffectCodeTable[effectIndex]);
     preload = gSpriteLoadList;

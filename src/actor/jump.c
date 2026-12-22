@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/obj_flags77.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "structs.h"

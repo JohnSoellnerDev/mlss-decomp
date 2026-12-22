@@ -4,9 +4,11 @@
 #include "global.h"
 #include "struct/actor_part.h"
 #include "struct/dialog_voice.h"
+#include "struct/task_node.h"
 
 struct Actor;
-struct TaskNode;
+struct BattleParams;
+struct StatusRow;
 struct BlockListEntry;
 struct DispEntry;
 struct DrawNode;
@@ -15,6 +17,23 @@ struct Sprite;
 /* World.slots[] entries of the two heroes; 0-5 are the party slots before them */
 #define HERO_SLOT_A 6
 #define HERO_SLOT_B 7
+
+/* The blocks of the battle menu (World.command) */
+enum BattleCommand
+{
+    COMMAND_SOLO = 0,
+    COMMAND_BROS = 1,
+    COMMAND_ITEM = 2,
+    COMMAND_FLEE = 3
+};
+
+/* The lists behind the first three */
+enum BattleList
+{
+    LIST_SOLO = 0,
+    LIST_BROS = 1,
+    LIST_ITEMS = 2
+};
 
 /* World.mode as bits */
 struct WorldModeBits
@@ -150,7 +169,7 @@ union WorldAffineByte
 /* World.status as bits */
 struct WorldStatusBits
 {
-    u8 bit0 : 1;
+    u8 luigiLeads : 1; /* see struct BattleParams */
     u8 : 2;
     u8 count : 3; /* status icons (u16 entries at gWorkBuf + WORK_STATUS_ICONS) */
     u8 keyBit0 : 1;
@@ -166,32 +185,28 @@ union WorldStatusByte
 struct World
 {
     struct Scene *scene;
-    u8 unk4;
-    u8 unk5;
+    u8 heroesLeft; /* 0: the battle is lost */
+    u8 enemiesLeft; /* 0: the battle is won */
     u8 filler6;
     union WorldAffineByte affine;
-    u8 phase8 : 4;
-    u8 phase8Hi : 4;
-    u8 unk9;
+    u8 attackKinds : 4; /* 2 bits per hero: the last attack was 1 jump, 2 hammer, 3 hand */
+    u8 unused8 : 4;
+    u8 busyKinds; /* bits 4-7: what process_object_chain found running */
     union WorldModeByte mode;
     union WorldFlags0BByte flags0B;
     union WorldFlagsCByte flagsC; /* bit 3 picks the slow frame setup */
     union WorldFlagsByte flags;
-    u8 unk0E;
+    u8 brosMove; /* 0-7: which kind of bros move runs */
     u8 fillerF;
     u8 holdTimer;
     u8 filler11;
     u16 flags12;
-    u16 recMask;
+    u16 spriteSlots; /* bit n: sprites[n] is taken */
     u16 expGain;
     u16 coinGain;
     u8 filler1A[0x1C - 0x1A];
-    u8 *unk1C;
-    u32 stateTask;
-    void (*callback24)(void);
-    u8 filler28[0x30 - 0x28];
-    u16 unk30;
-    u8 filler32[0x3C - 0x32];
+    u8 *pickedBattle; /* its 32-byte entry of gTaskPickTable */
+    struct TaskNode stateTask; /* runs the state functions of the battle */
     struct TaskNode *taskFree; /* the pool of free nodes for the task lists and rasterList */
     struct TaskNode *list40;
     struct TaskNode *list44;
@@ -205,8 +220,8 @@ struct World
     struct ActorPart *active; /* the battler whose turn it is */
     struct ActorPart *fig[2]; /* the two heroes: slots[HERO_SLOT_A] and [HERO_SLOT_B] */
     struct ActorPart savedPart; /* what place_part_in_slot keeps of a slot while it fills it anew */
-    u32 unk1B8;
-    struct Actor *target1BC;
+    struct StatusRow *brosAttackRows; /* gStatusRowA or gStatusRowB, the bros attacks of the active hero */
+    struct Actor *target;
     u16 *frames[8];
     u8 filler1E0[0x1F0 - 0x1E0];
     u8 *tileBank;
@@ -235,65 +250,71 @@ struct World
     u8 count270; /* number of special-mode points (RecXYZ at gWorkBuf + 0x52F0) */
     u8 filler271[0x274 - 0x271];
     struct TaskNode *scrollBlock;
-    struct TaskNode *obj278; /* the result screen's cursor */
+    struct Actor *cursorObj; /* place_world_object: the target cursor, or the arrow on the level-up screen */
     struct TaskNode *marks[2];
     struct TaskNode *slotObjs[2];
     struct WorldEffect *effect;
     struct VoiceTask *timerObj;
     u8 filler294[0x29C - 0x294];
     struct DialogVoice voice29C;
-    u32 word2B0;
-    u16 unk2B4;
-    u16 unk2B6;
-    u8 unk2B8;
-    u8 unk2B9;
-    u8 unk2BA;
-    u8 unk2BB;
+    u32 frameCount;
+    u16 blockedKeys; /* keys that only buzz */
+    u16 battle; /* these five: see struct BattleParams */
+    u8 background;
+    u8 party;
+    u8 opening;
+    u8 round; /* 1 at the start, one more once everybody had a turn */
     u8 uploadState;
     u8 mode2BD;
     union WorldStatusByte status;
     union WorldFlags2BFByte flags2BF; /* bits 6-7: press-count tier */
     union WorldFigMode2C0Byte figMode2C0;
     union WorldFlags2C1Byte flags2C1;
-    u8 cmd2C2[2][3];
-    u8 cmdA2C8[2][3];
-    u8 cmdB2CE[2][3];
+    /* the lists of the battle menu (enum BattleList): first entry shown, row of the cursor in the 5
+     * shown, and both of each hero's last turn */
+    s8 listScroll[3];
+    s8 listRow[3];
+    s8 savedScroll[2][3];
+    s8 savedRow[2][3];
     u16 timer2D4;
     s16 timer2D6;
-    struct Effect *oldEffect;
+    struct BattleParams *params;
     struct ActionEntry *curEntry;
     u32 partGfx[3];
     u16 unk2EC;
     u16 unk2EE;
-    u32 word2F0;
+    void *objHook; /* reset_obj_hook gets it at the end */
     u32 pending2F4;
-    u8 flag2F8;
+    u8 paused; /* nonzero: the state and the objects do not run */
     u8 stateByte;
     u8 filler2FA[0x2FC - 0x2FA];
-    struct Actor *table2FC[5];
+    struct Actor *commandBlocks[5]; /* the blocks of the battle menu, on a ring over the hero */
     struct StatusTask *statusObj;
-    u16 counter314;
-    u16 scroll316;
-    u32 levels318;
-    u8 table31C[4];
-    u8 table320[3];
-    u8 table323[9];
-    u8 table32C[18];
-    u8 cursorB33E;
-    u8 hero33F;
-    u8 hero340;
-    u8 count2;
-    u8 cursor342;
-    u8 count343;
-    u8 cursor344;
-    u8 unk345;
-    u8 mode346;
-    u8 sel347;
-    u8 heroSel;
-    u8 item349;
-    u8 pick34A[3][2];
-    u8 slot350[2];
-    s8 cursor352;
+    u16 blockRadius;
+    u16 blockAngle;
+    u32 brosLevels; /* 2 bits per bros attack: the level picked for it */
+    /* the entries of the battle menu and of its lists */
+    u8 commands[4]; /* enum BattleCommand */
+    u8 soloAttacks[3]; /* 0 jump, 1 hammer, 2 hand */
+    u8 brosAttacks[9]; /* rows of brosAttackRows */
+    u8 items[18]; /* rows of gItemTable */
+    u8 commandCount; /* how many of each */
+    u8 soloCount;
+    u8 brosCount;
+    u8 itemCount;
+    /* the entry under the cursor; bit 7: not picked yet */
+    u8 commandCursor;
+    u8 soloCursor;
+    u8 brosCursor;
+    u8 itemCursor;
+    /* what was picked: an entry of commands, ... (0xFF: none) */
+    u8 command;
+    u8 soloAttack;
+    u8 brosAttack;
+    u8 item;
+    u8 lastPick[3][2]; /* each hero's last pick, per list */
+    u8 lastTarget[2]; /* and the slot of its last target; 0x80: none */
+    s8 targetSlot;
     u8 filler353;
     s16 scrollStartX;
     s16 scrollStartY;
@@ -303,17 +324,17 @@ struct World
     u16 scrollProgress;
     u8 filler360[0x364 - 0x360];
     struct DrawNode *node364;
-    struct Sprite *marker368;
-    struct Sprite *obj36C;
+    struct Sprite *markerSprite;
+    struct Sprite *panelSprite;
     struct TaskNode *digitObj;
     struct TaskNode *listOut;
-    void *spriteChain;
-    void *scrollObj37C;
+    struct Actor *ringObj; /* level-up screen: twelve sprites on a growing circle */
+    struct Actor *arrowsObj; /* level-up screen: the arrows beside the rows */
     struct DisplayEntry *entry380[6];
     u32 unk398[3];
     u8 state3A4;
     u8 unk3A5;
-    u8 count3A6;
+    u8 beatenKinds; /* kinds of enemies in WorkHits: beaten and out of their slots */
     u8 filler3A7;
 };
 

@@ -393,10 +393,10 @@ void place_chain_nodes(struct Actor *body)
     node = (struct SpriteNode *)&body->nodes;
     owner = &body->part->body;
     other = owner->child;
-    other->rate += 6;
-    if (other->rate > 0x100)
-        other->rate = 0x100;
-    progress = other->rate;
+    other->vx += 6;
+    if (other->vx > 0x100)
+        other->vx = 0x100;
+    progress = other->vx;
 
     dx = other->posX - owner->posX;
     dy = other->posY - owner->posY;
@@ -844,7 +844,7 @@ void settle_members_then_orbit(struct Actor *body)
     u32 childMoved;
     s32 bodyBusy;
 
-    body->rate = 0;
+    body->vx = 0;
     bodyMoved = step_motion(body);
     childMoved = step_motion(body->child);
     bodyBusy = -(u8)bodyMoved;

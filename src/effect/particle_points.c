@@ -7,13 +7,13 @@
 #include "struct/vec2.h"
 #include "struct/party.h"
 #include "struct/dma_channel.h"
+#include "struct/battle_params.h"
 #include "struct/world.h"
 #include "struct/action_entry.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
 #include "struct/flags78_bits.h"
 #include "struct/item_entry.h"
-#include "struct/obj_flags76.h"
 #include "struct/actor_part.h"
 #include "struct/frame_rec.h"
 #include "struct/frame_obj.h"
@@ -231,7 +231,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         value |= mirror;
         pose->oam.bytes[1] = value;
         obj->state = obj_slot_spawn_child_anim9;
-        itemCode = &obj->part->heldItem;
+        itemCode = &obj->part->enemyState;
         code = *itemCode;
         if ((code & 0x80) && code != 0xFF)
         {
@@ -246,7 +246,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
 }
 
 /* Item thief, after running off with its loot (unless a message is up, and only for index 0):
- * if obj_random_slot_link_then_next got nothing (heldItem 0xFF), clears heldItem and plays action
+ * if obj_random_slot_link_then_next got nothing (enemyState 0xFF), clears enemyState and plays action
  * 0x13; otherwise plays action 9 and sound 0xA3 (set_slot_value) and spawns the stolen item's sprite
  * (spawnLeft, set by obj_timer_pair_move_then_e640) above its head, facing the same way. Then waits
  * 0x30 frames in obj_timer_release_child_start_motion, which drops the sprite and walks back. */
@@ -262,10 +262,10 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
     {
         return;
     }
-    if (obj->part->heldItem == 0xFF)
+    if (obj->part->enemyState == 0xFF)
     {
         /* index is 0 here: nothing held any more */
-        obj->part->heldItem = obj->motionLeft;
+        obj->part->enemyState = obj->motionLeft;
         sprite_set_action(obj, 0x13, 0, 0);
     }
     else
@@ -313,7 +313,7 @@ void obj_timer_release_child_start_motion(struct Actor *obj)
 }
 
 /* Hit handler of an item thief: steals one of the party's mushrooms (item ids 0-2) and holds it
- * in data->heldItem (0x80 | id, or 0xFF when the party has none). The pick is weighted: each
+ * in data->enemyState (0x80 | id, or 0xFF when the party has none). The pick is weighted: each
  * owned kind replaces the earlier pick with odds weight / (sum of weights so far), weights 70, 25
  * and 5. Then it runs the owner's handler68 and drops the hit object back to the ground. */
 u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
@@ -352,11 +352,11 @@ u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
     if (item != -1)
     {
         change_item_count(item, -1);
-        obj->part->heldItem = item | 0x80;
+        obj->part->enemyState = item | 0x80;
     }
     else
     {
-        obj->part->heldItem = 0xFF;
+        obj->part->enemyState = 0xFF;
     }
     if (obj->owner->handler68 != NULL)
     {
@@ -424,7 +424,7 @@ void obj_rebuild_after_motion(struct Actor *item)
     step_motion(item);
     if (item->flags.bits.absTarget)
     {
-        effect_spawn_at(gEffectCodeTable[(*pw)->item349], owner->posX / 0x100, owner->posY / 0x100 + 2,
+        effect_spawn_at(gEffectCodeTable[(*pw)->item], owner->posX / 0x100, owner->posY / 0x100 + 2,
                         owner->posZ / 0x100 - 2, owner);
         t = (*pw)->curEntry->type - 1;
         switch (t)
@@ -635,7 +635,7 @@ void obj_state_spawn_child(struct Actor *obj)
     {
         struct ActorPart *data = obj->part;
 
-        if (data->heldItem & 0x80)
+        if (data->enemyState & 0x80)
         {
             struct Actor *item;
 
@@ -894,14 +894,14 @@ void obj_wait_link_then_timer(struct Actor *obj)
 }
 
 /* Ends the object's state (it goes to obj_finish_now) and gives back the item it holds, if any: the
-   item's count goes up by one and heldItem is cleared. Used when a stolen item is released early. */
+   item's count goes up by one and enemyState is cleared. Used when a stolen item is released early. */
 s32 obj_unlink_release_code(struct Actor *obj)
 {
     obj->state = obj_finish_now;
-    if (obj->part->heldItem & 0x80)
+    if (obj->part->enemyState & 0x80)
     {
-        change_item_count(obj->part->heldItem & 0x7F, 1);
-        obj->part->heldItem = 0;
+        change_item_count(obj->part->enemyState & 0x7F, 1);
+        obj->part->enemyState = 0;
     }
     return 1;
 }
@@ -1073,13 +1073,13 @@ void obj_finish_now(struct Actor *obj)
     obj_release(obj);
 }
 
-/* If the object holds an item (heldItem bit 7 set and not 0xFF), points its codeId at that item's
+/* If the object holds an item (enemyState bit 7 set and not 0xFF), points its codeId at that item's
  * effect code (0x4188 + the item's fx, the third byte of its gItemTable row), loads that code entry
  * and waits until the object is not busy. Otherwise it has nothing to load and clears the state. */
 void obj_load_code_entry_then_wait(struct Actor *obj)
 {
-    u8 *heldItem = &obj->part->heldItem;
-    u32 held = *heldItem;
+    u8 *enemyState = &obj->part->enemyState;
+    u32 held = *enemyState;
     void (*nextState)(struct Actor *);
 
     if ((held & 0x80) == 0)
@@ -1094,7 +1094,7 @@ void obj_load_code_entry_then_wait(struct Actor *obj)
     {
         u32 indexMask = 0x7F;
         u32 *codeIdSlot = &obj->paramA8;
-        u32 codeId = (gItemTable[indexMask & *(volatile u8 *)heldItem].icon & 7) + 0x4188;
+        u32 codeId = (gItemTable[indexMask & *(volatile u8 *)enemyState].icon & 7) + 0x4188;
 
         *codeIdSlot = codeId;
         ensure_code_entry(codeId);
@@ -1103,12 +1103,12 @@ void obj_load_code_entry_then_wait(struct Actor *obj)
     obj->state = nextState;
 }
 
-/* Makes the item the actor holds (data->heldItem: bit 7 set, bits 0-6 its gItemTable index, 0xFF none) the
+/* Makes the item the actor holds (data->enemyState: bit 7 set, bits 0-6 its gItemTable index, 0xFF none) the
    world's current item (gWorld 0x349 index, 0x2DC row pointer), loads its sprite tables and moves on to
    obj_action10_pose_mode. With no item the state is cleared. */
 void obj_select_code_entry_world(struct Actor *obj)
 {
-    u32 itemIndex = obj->part->heldItem;
+    u32 itemIndex = obj->part->enemyState;
     void (*next)(struct Actor *);
 
     if ((itemIndex & 0x80) == 0)
@@ -1122,7 +1122,7 @@ void obj_select_code_entry_world(struct Actor *obj)
     else
     {
         itemIndex = itemIndex & 0x7F;
-        gWorld->item349 = itemIndex;
+        gWorld->item = itemIndex;
         *(u8 **)&gWorld->curEntry = (u8 *)gItemTable + (itemIndex << 4);
         sprite_load_tables(itemIndex);
         obj->motionSpeed = 0x100;
@@ -4671,16 +4671,16 @@ u8 world_entry_ready(void)
     return 0;
 }
 
-/* Calls display_start_fade on the world's entry248 with the count from gWorld->obj2D8's unkA (0 when there
-   is no obj2D8), then sets gSys's pending word at 0x884 to -1. */
+/* Calls display_start_fade on the world's entry248 with the fade colour of the battle's parameters
+   (0 when there are none), then sets gSys's pending word at 0x884 to -1. */
 void run_obj_entry(u32 arg)
 {
-    struct VtObjRef *obj;
+    struct BattleParams *obj;
     u32 n;
-    obj = (struct VtObjRef *)gWorld->oldEffect;
+    obj = gWorld->params;
     n = 0;
     if (obj != NULL)
-        n = obj->unkA;
+        n = obj->fadeColour;
     display_start_fade((void *)gWorld->menu248, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     {
         struct Sys *base = &gSys;
@@ -4711,18 +4711,18 @@ u8 poll_flag_bd0(void)
     return 0;
 }
 
-/* Fills the shadow buffer gBgPaletteShadow with the fill value of the obj2D8 object (0 when there is none):
+/* Fills the shadow buffer gBgPaletteShadow with the fade colour of the battle's parameters (0 when there are none):
    a fill of 0x200, then a fill of 0x400 with the value repeated in both halves of a word. Afterwards
    resets the sys block's unk2 and unk0 to 0xFFFF and -1, and its unk884 to -1. */
 void clear_ewram_from_obj(void)
 {
-    struct VtObjRef *obj;
+    struct BattleParams *obj;
     u32 fillValue;
 
-    obj = (struct VtObjRef *)gWorld->oldEffect;
+    obj = gWorld->params;
     fillValue = 0;
     if (obj != NULL)
-        fillValue = obj->unkA;
+        fillValue = obj->fadeColour;
     ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gBgPaletteShadow, 0x200);
     fillValue |= fillValue << 16;
     ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gBgPaletteShadow, 0x400);

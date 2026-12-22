@@ -7,7 +7,7 @@
    6-bit "open" sets and three "done" sets packed without gaps (the fourth set crosses a word boundary). */
 struct BroAttackFlags
 {
-    u32 levels0; /* 2 bits per bros attack: its level (World.levels318) */
+    u32 levels0; /* 2 bits per bros attack: its level (World.brosLevels) */
     u8 filler4[4];
     u32 lo : 12;
     u32 open0 : 6;

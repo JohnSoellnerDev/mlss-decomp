@@ -2,6 +2,7 @@
 
 #include "global.h"
 #include "struct/sprite.h"
+#include "struct/battle_params.h"
 #include "struct/world.h"
 #include "struct/slot.h"
 #include "struct/script.h"
@@ -833,7 +834,7 @@ s8 run_node_command(struct BattleScript *script, struct BattleThread *thread, u3
     case 0x8C:
         return slot_follow_source(script, thread, args);
     case 0x8D:
-        ((u16 *)gWorld->oldEffect)[3] = args[0];
+        gWorld->params->scriptValue = args[0];
         return 1;
     case 0x8E:
         return cmd_set_ctx_fields(script, &thread->thread, args);
@@ -1073,7 +1074,7 @@ u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
         }
         else if (idx == 0x10)
         {
-            obj = gWorld->obj278->obj;
+            obj = gWorld->cursorObj->sprite;
         }
         else if (idx <= 0x12)
         {
@@ -1081,7 +1082,7 @@ u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
         }
         else if (idx == 0x13)
         {
-            obj = gWorld->marker368;
+            obj = gWorld->markerSprite;
         }
         else
         {

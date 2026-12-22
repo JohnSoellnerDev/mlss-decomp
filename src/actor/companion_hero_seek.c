@@ -64,7 +64,7 @@ void spawn_two_children(struct Actor *body)
         child->state = childInit;
         childInit(child);
         child->link.heroNode = (struct Sprite *)gPoseTable[0];          /* hero 0's first pose record */
-        child->subTimer = 0;
+        child->vz = 0;
 
         child = obj_spawn_linked(body, childArt, NULL);
         child->flags.bits.bit0 = 1;
@@ -72,7 +72,7 @@ void spawn_two_children(struct Actor *body)
         child->state = childInit;
         childInit(child);
         child->link.heroNode = (struct Sprite *)gPoseTable[18];         /* hero 1's first pose record */
-        child->subTimer = 1;
+        child->vz = 1;
 
         set_slot_value(0x15D, -1);
         effect_spawn_at(0x2C7D, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
@@ -172,8 +172,8 @@ void init_random_timer(struct Actor *body)
     body->paramA8 = 0;
     sprite_set_action(body, 0, 0x40C0, 0);
     body->sprite->flags.bits.mode = 1;
-    body->rate = rand_below(0, mt19937_next()) + 0x14;
-    body->unk1E = 0;
+    body->vx = rand_below(0, mt19937_next()) + 0x14;
+    body->vy = 0;
     body->drawGroup = 0x7F;
     body->state = hide_and_reset_slot;
 }
@@ -243,7 +243,7 @@ void seek_hero(struct Actor *body)
     }
     if (body->flags.byte & ACTOR_MOTION_DONE)
     {
-        if (body->rate != 0)
+        if (body->vx != 0)
         {
             u8 *poseList = (u8 *)body->link.heroNode;
             u32 count = 1;
@@ -259,15 +259,15 @@ void seek_hero(struct Actor *body)
 
                     if (rand_below(count, rnd) == 0)
                     {
-                        u32 poseOff = (*entry << 2) + body->subTimer * 0x48;
+                        u32 poseOff = (*entry << 2) + body->vz * 0x48;
                         body->link.heroNode = (struct Sprite *)*(u32 *)(poseOff + poseTable);
                     }
                     entry++;
                     count++;
                 } while (*entry != 0xFF);
             }
-            body->rate--;
-            body->unk1E = 0;
+            body->vx--;
+            body->vy = 0;
             moveMode = body->mode.byte & 6;
             if (moveMode == 2 || moveMode == 4)
                 body->state = follow_focus_then_pose;
@@ -986,7 +986,7 @@ void start_wander_timers(struct Actor *body)
         }
         period = rand_below(20, mt19937_next()) + 70;
         phase = rand_below(period, mt19937_next());
-        body->rate = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
+        body->vx = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
         half = period / 2;
         phaseB = phase - half;
         if (phase < half)
@@ -994,8 +994,8 @@ void start_wander_timers(struct Actor *body)
             phaseB = phase + half;
         }
         phase = phaseB;
-        body->unk1E = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
-        body->subTimer = rand_below(15, mt19937_next()) + 35;
+        body->vy = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
+        body->vz = rand_below(15, mt19937_next()) + 35;
         body->state = wander_step;
     }
 }
@@ -1019,57 +1019,57 @@ void wander_step(struct Actor *body)
     state_stack_advance_progress(body);
     if (body->flags.byte & ACTOR_MOTION_DONE)
     {
-        if ((u8)body->rate != 0)
+        if ((u8)body->vx != 0)
         {
-            body->rate = body->rate - 1;
+            body->vx = body->vx - 1;
         }
-        else if (body->rate & 0xFF00)
+        else if (body->vx & 0xFF00)
         {
-            body->rate = body->rate - 0x100;
+            body->vx = body->vx - 0x100;
             delay = rand_below(20, mt19937_next()) + 70;
-            body->rate = delay + body->rate;
+            body->vx = delay + body->vx;
             delay = rand_below(15, mt19937_next()) + 35;
-            body->subTimer = delay + body->subTimer;
+            body->vz = delay + body->vz;
             body->owner = heroA;
             shot = obj_spawn_linked(body, 0x40C4, NULL);
             launch = set_focus_pos_a;
             shot->state = launch;
             launch(shot);
         }
-        if ((u8)body->unk1E != 0)
+        if ((u8)body->vy != 0)
         {
-            body->unk1E = body->unk1E - 1;
+            body->vy = body->vy - 1;
         }
-        else if ((s16)body->unk1E & 0xFF00)
+        else if ((s16)body->vy & 0xFF00)
         {
-            body->unk1E = body->unk1E - 0x100;
+            body->vy = body->vy - 0x100;
             delay = rand_below(20, mt19937_next()) + 70;
-            body->unk1E = delay + body->unk1E;
+            body->vy = delay + body->vy;
             delay = rand_below(15, mt19937_next()) + 35;
-            body->subTimer = delay + body->subTimer;
+            body->vz = delay + body->vz;
             body->owner = heroB;
             shot = obj_spawn_linked(body, 0x40C4, NULL);
             launch = set_focus_pos_b;
             shot->state = launch;
             launch(shot);
         }
-        rawFrames = body->subTimer;
-        frames = body->subTimer;
+        rawFrames = body->vz;
+        frames = body->vz;
         if (frames != 0)
         {
-            body->subTimer = rawFrames - 1;
+            body->vz = rawFrames - 1;
         }
-        else if (body->rate != 0 && (s16)body->unk1E != 0)
+        else if (body->vx != 0 && (s16)body->vy != 0)
         {
             delay = rand_below(15, mt19937_next()) + 35;
-            body->subTimer = delay + body->subTimer;
+            body->vz = delay + body->vz;
             body->owner = NULL;
             shot = obj_spawn_linked(body, 0x40C4, NULL);
             launch = set_focus_pos_c;
             shot->state = launch;
             launch(shot);
         }
-        if ((body->rate | (s16)body->unk1E | body->subTimer) == 0)
+        if ((body->vx | (s16)body->vy | body->vz) == 0)
         {
             body->state = free_data_done;
         }

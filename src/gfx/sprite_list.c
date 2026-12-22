@@ -69,9 +69,9 @@ void sprite_frame_update(void)
         u32 bit = 1 << i;
 
         if (!(((struct FrameRecTable *)gWorld->menu248)->recs[i].flags & 3))
-            gWorld->recMask &= ~bit;
+            gWorld->spriteSlots &= ~bit;
         else
-            gWorld->recMask |= bit;
+            gWorld->spriteSlots |= bit;
     }
 
     for (i = 0; i < 8; i++)
@@ -764,10 +764,10 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
         anim_copy_state(&gWorld->savedPart, h);
     }
     if (h->body.mode.bits.side == 1)
-        gWorld->unk4++;
+        gWorld->heroesLeft++;
     else if (h->body.mode.bits.side == 2)
-        gWorld->unk5++;
-    set_state_word_1780((void *)gWorld->cur, gWorld->unk5);
+        gWorld->enemiesLeft++;
+    set_state_word_1780((void *)gWorld->cur, gWorld->enemiesLeft);
     if (mode < 0)
     {
         switch (h->gearEffect[1])
@@ -810,11 +810,11 @@ void release_object(struct ActorPart *part)
 
         if (modeBits == 2)
         {
-            gWorld->unk4--;
+            gWorld->heroesLeft--;
         }
         else if (modeBits == 4)
         {
-            gWorld->unk5--;
+            gWorld->enemiesLeft--;
         }
         child = &part->body;
         if (child != NULL)
@@ -825,7 +825,7 @@ void release_object(struct ActorPart *part)
                 child = child->child;
             } while (child != NULL);
         }
-        set_state_word_1780((void *)gWorld->cur, gWorld->unk5);
+        set_state_word_1780((void *)gWorld->cur, gWorld->enemiesLeft);
         bits->mode = 3;
         bits->kind = 0;
         if (part->gearEffect[2] == 0x1D)
@@ -864,7 +864,7 @@ u32 place_from_table(s32 slot, s32 mode, s32 flag)
             }
         }
         {
-            u32 layout = ((struct SpriteInfo *)gWorld->unk1C)->unk1;
+            u32 layout = ((struct SpriteInfo *)gWorld->pickedBattle)->unk1;
             u8 *motion = (u8 *)gRomMotionTable[0] + (((layout << 1) + layout) << 3) + (slot << 2);
             result = place_part_in_slot(slot, mode, (*(u16 *)motion << 22) >> 22,
                                         ((s32)(*(u32 *)motion << 12)) >> 22,
@@ -907,7 +907,7 @@ void alloc_slot_for_node(struct TaskNode *task)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(gWorld->recMask >> i)) ^ 1) & 1) == 0)
+        if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0)
         {
             rec = (u8 *)(i * 0x1C + (u32)((struct TileSheetTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
@@ -918,9 +918,9 @@ void alloc_slot_for_node(struct TaskNode *task)
         }
     }
     freeSlot = 0;
-    while ((gWorld->recMask >> freeSlot) & 1)
+    while ((gWorld->spriteSlots >> freeSlot) & 1)
         freeSlot++;
-    gWorld->recMask |= 1 << freeSlot;
+    gWorld->spriteSlots |= 1 << freeSlot;
     sprite_alloc((struct MenuTable *)gWorld->menu248, freeSlot, entryKey, (palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->fn = NULL;
 }
@@ -960,7 +960,7 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
-        if (((((u16)(gWorld->recMask >> i)) ^ 1) & 1) == 0)
+        if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0)
         {
             rec = (u8 *)(i * 0x1C + (u32)((struct TileSheetTable *)gWorld->menu248)->records);
             if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
@@ -973,9 +973,9 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
         }
     }
     freeSlot = 0;
-    while ((gWorld->recMask >> freeSlot) & 1)
+    while ((gWorld->spriteSlots >> freeSlot) & 1)
         freeSlot++;
-    gWorld->recMask |= 1 << freeSlot;
+    gWorld->spriteSlots |= 1 << freeSlot;
     sprite_alloc((struct MenuTable *)gWorld->menu248, freeSlot, key, (palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->fn = NULL;
 }

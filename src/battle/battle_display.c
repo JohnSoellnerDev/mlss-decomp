@@ -1311,7 +1311,7 @@ void state_figure_end(struct AnimTask *owner)
  * else plus kindBase; without a table every slot is kind 5), creating the slot object where there is
  * none, and releases the slots past task->count. A slot the lock has picked up goes back into its place
  * first. Sets the scroll step for the slots shown. */
-/* World.table2FC[4] (0x30C) as its own array so status_slots_setup emits base + 0x30C before indexing. */
+/* World.commandBlocks[4] (0x30C) as its own array so status_slots_setup emits base + 0x30C before indexing. */
 struct WorldHeld
 {
     u8 filler0[0x30C];
@@ -1348,22 +1348,22 @@ void status_slots_setup(struct StatusTask *task)
             if (kind == picked->param9C)
                 break;
         }
-        if (gWorld->table2FC[i] != NULL)
-            obj_release(gWorld->table2FC[i]);
-        gWorld->table2FC[i] = picked;
+        if (gWorld->commandBlocks[i] != NULL)
+            obj_release(gWorld->commandBlocks[i]);
+        gWorld->commandBlocks[i] = picked;
         ((struct WorldHeld *)gWorld)->held[(gWorld->affine.byte >> 5) - 5] = NULL;
         gWorld->affine.bits.hi3 = i + 1;
     }
     for (i = 0; i < count; i++)
     {
-        slot = gWorld->table2FC[i];
+        slot = gWorld->commandBlocks[i];
         if (slot == NULL)
         {
             slot = obj_spawn(NULL, 0x7001, gWorld->active->body.baseX / 0x100,
                              gWorld->active->body.baseY / 0x100, 0x30, 0, 1);
             slot->drawGroup = 0xFF;
             slot->flags78.bits.kind = 1;
-            gWorld->table2FC[i] = slot;
+            gWorld->commandBlocks[i] = slot;
         }
         if (kinds != NULL)
             kind = kinds[i];
@@ -1378,13 +1378,13 @@ void status_slots_setup(struct StatusTask *task)
     }
     for (i = count; i < 4; i++)
     {
-        if (gWorld->table2FC[i] != NULL)
-            obj_release(gWorld->table2FC[i]);
-        gWorld->table2FC[i] = NULL;
+        if (gWorld->commandBlocks[i] != NULL)
+            obj_release(gWorld->commandBlocks[i]);
+        gWorld->commandBlocks[i] = NULL;
     }
     task->shown = count;
-    gWorld->counter314 = 0;
-    gWorld->scroll316 = DIV(gWorld->statusObj->index << 8, count);
+    gWorld->blockRadius = 0;
+    gWorld->blockAngle = DIV(gWorld->statusObj->index << 8, count);
     task->fn = state_status_wait_slot;
 }
 
@@ -1462,10 +1462,10 @@ void state_status_wait_slot(struct StatusTask *owner)
 
     status_slots_update(owner);
     world = gWorld;
-    if (((world->counter314 += 0x400) << 16) > 0x1FFF0000)
+    if (((world->blockRadius += 0x400) << 16) > 0x1FFF0000)
     {
-        world->counter314 = 0x2000;
-        if ((gWorld->table2FC[gWorld->statusObj->index])->state != NULL)
+        world->blockRadius = 0x2000;
+        if ((gWorld->commandBlocks[gWorld->statusObj->index])->state != NULL)
         {
             owner->fn = status_wait_slot;
         }
@@ -1489,16 +1489,16 @@ void state_status_release(struct StatusTask *owner)
         ;
     status_slots_update(owner);
     owner->fn = state_status_release;
-    if (((gWorld->counter314 -= 0x400) << 16) <= 0)
+    if (((gWorld->blockRadius -= 0x400) << 16) <= 0)
     {
         for (i = 0; i < 5; i++)
         {
-            slot = gWorld->table2FC[i];
+            slot = gWorld->commandBlocks[i];
             if (slot != NULL)
             {
                 ((struct MotionTask *)slot->state)->fn = NULL;
                 obj_release(slot);
-                gWorld->table2FC[i] = NULL;
+                gWorld->commandBlocks[i] = NULL;
             }
         }
         if (gWorld->statusObj != NULL)
@@ -1541,9 +1541,9 @@ void status_slots_update(struct StatusTask *owner)
     activeX = active->body.posX;
     activeY = active->body.posY;
     timer = owner->shown;
-    counter = (s16)world->counter314;
+    counter = (s16)world->blockRadius;
     statusSlot = world->statusObj->index;
-    scroll = (s16)world->scroll316;
+    scroll = (s16)world->blockAngle;
 
     scrollTarget = DIV(statusSlot << 8, timer);
     delta = (scrollTarget - scroll) & 0xFF;
@@ -1572,7 +1572,7 @@ void status_slots_update(struct StatusTask *owner)
         }
     }
     scroll &= 0xFF;
-    gWorld->scroll316 = scroll;
+    gWorld->blockAngle = scroll;
     if (timer > 1)
     {
         gSys.keys[1].interval = 8;
@@ -1584,7 +1584,7 @@ void status_slots_update(struct StatusTask *owner)
 
     for (i = 0; i < 4; i++)
     {
-        slot = gWorld->table2FC[i];
+        slot = gWorld->commandBlocks[i];
         if (slot == NULL)
         {
             continue;
@@ -1598,19 +1598,19 @@ void status_slots_update(struct StatusTask *owner)
         case 1:
             fig = gWorld->fig[0];
             if (fig->body.mode.bits.side != SIDE_HERO || gWorld->fig[1]->body.mode.bits.side != 1 ||
-                gWorld->hero340 == 0 || (fig->status & 0x300) != 0 || (gWorld->fig[1]->status & 0x300) != 0)
+                gWorld->brosCount == 0 || (fig->status & 0x300) != 0 || (gWorld->fig[1]->status & 0x300) != 0)
             {
                 state = 1;
             }
             break;
         case 2:
-            if (gWorld->count2 == 0 || (active->status & 0x8000) != 0)
+            if (gWorld->itemCount == 0 || (active->status & 0x8000) != 0)
             {
                 state = 1;
             }
             break;
         case 3:
-            if ((*gWorld->unk1C & 0x80) != 0 ||
+            if ((*gWorld->pickedBattle & 0x80) != 0 ||
                 (gWorld->fig[0]->body.mode.bits.side == 1 && (gWorld->fig[0]->status & 0x300) != 0) ||
                 (gWorld->fig[1]->body.mode.bits.side == 1 && (gWorld->fig[1]->status & 0x300) != 0))
             {
@@ -1726,7 +1726,7 @@ void oam_link_slot_entries(void)
     entry = gModelCtx->oamCur;
     for (i = 0; i < 5; i++)
     {
-        slot = gWorld->table2FC[i];
+        slot = gWorld->commandBlocks[i];
         if (slot != NULL)
         {
             pic = slot->sprite;
@@ -1886,7 +1886,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
     sel = cursor & 0x7F;
     if (gWorld->affine.bits.hi3 == 0)
     {
-        if (gWorld->table2FC[sel] == NULL || gWorld->table2FC[sel]->state == NULL)
+        if (gWorld->commandBlocks[sel] == NULL || gWorld->commandBlocks[sel]->state == NULL)
         {
             if (gWorld->active->body.baseZ == 0)
             {
@@ -1898,14 +1898,14 @@ s32 status_cursor_step(u32 cursor, u32 count)
                         next = sel - 1;
                     }
                     sel = next;
-                    gWorld->scroll316 -= 1;
+                    gWorld->blockAngle -= 1;
                     set_slot_value(0x78, -1);
                 }
                 if ((gSys.keys[1].fired & DPAD_RIGHT) != 0 && count != 1)
                 {
                     next = count - 1;
                     sel = (sel < next) ? sel + 1 : 0;
-                    gWorld->scroll316 += 1;
+                    gWorld->blockAngle += 1;
                     set_slot_value(0x78, -1);
                 }
             }
@@ -1930,7 +1930,7 @@ s32 slot_marker_step(u32 slot)
     s32 speed;
 
     world = gWorld;
-    block = world->table2FC[slot];
+    block = world->commandBlocks[slot];
     if (world->affine.bits.hi3 != 0)
     {
         return 0;
@@ -2370,13 +2370,13 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     switch (slot)
     {
     case 0:
-        count = gWorld->hero33F;
+        count = gWorld->soloCount;
         break;
     case 1:
-        count = gWorld->hero340;
+        count = gWorld->brosCount;
         break;
     case 2:
-        count = gWorld->count2;
+        count = gWorld->itemCount;
         break;
     default:
         break;
@@ -2384,8 +2384,8 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
     count = (s16)count;
     if (count > 5)
     {
-        top = (s8)gWorld->cmd2C2[1][slot];
-        index = index - (s8)gWorld->cmd2C2[0][slot];
+        top = gWorld->listRow[slot];
+        index = index - gWorld->listScroll[slot];
         if (index < 0)
         {
             index += count;
@@ -2399,7 +2399,7 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
             index = top;
         }
     }
-    gWorld->cmd2C2[1][slot] = index;
+    gWorld->listRow[slot] = index;
     if (highlighted != 0)
     {
         mode = modeBase + 9;
@@ -2674,15 +2674,15 @@ void draw_world_effect_rows(struct WorldEffect *obj)
     switch (kind)
     {
     case 0:
-        count = gWorld->hero33F;
+        count = gWorld->soloCount;
         obj->count = count;
         break;
     case 1:
-        count = gWorld->hero340;
+        count = gWorld->brosCount;
         obj->count = count;
         break;
     case 2:
-        count = gWorld->count2;
+        count = gWorld->itemCount;
         obj->count = count;
         break;
     }
@@ -2690,7 +2690,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
     {
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, bank, 0x10E0);
     }
-    scroll = (s8)gWorld->cmd2C2[0][kind];
+    scroll = gWorld->listScroll[kind];
 
     do
     {
@@ -2723,12 +2723,12 @@ void draw_world_effect_rows(struct WorldEffect *obj)
         case 1:
         {
             struct ActorPart *active = gWorld->active;
-            struct Unit24 *rec = &((struct Unit24 *)gWorld->unk1B8)[item];
+            struct Unit24 *rec = &((struct Unit24 *)gWorld->brosAttackRows)[item];
             u32 pal;
             u32 y;
             u32 frame;
 
-            if ((gWorld->levels318 >> (item << 1)) & 2)
+            if ((gWorld->brosLevels >> (item << 1)) & 2)
             {
                 frame = rec->unk11;
             }
@@ -2863,7 +2863,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                 {
                     u32 pixels;
 
-                    LIST_PIXELS(pixels, gWorld->hero33F);
+                    LIST_PIXELS(pixels, gWorld->soloCount);
                     height = pixels + 8;
                     units = height >> 3;
                     break;
@@ -2872,7 +2872,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                 {
                     u32 pixels;
 
-                    LIST_PIXELS(pixels, gWorld->hero340);
+                    LIST_PIXELS(pixels, gWorld->brosCount);
                     height = pixels + 8;
                     units = height >> 3;
                     break;
@@ -2881,7 +2881,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                 {
                     u32 pixels;
 
-                    LIST_PIXELS(pixels, gWorld->count2);
+                    LIST_PIXELS(pixels, gWorld->itemCount);
                     height = pixels + 8;
                     units = height >> 3;
                     break;
@@ -2914,21 +2914,21 @@ void draw_obj_display(struct WorldEffect *list)
     s32 sel;
 
     kind = list->kind & 0xF;
-    scroll = &gWorld->cmd2C2[0][kind];
+    scroll = &gWorld->listScroll[kind];
     switch (kind)
     {
     case 0:
-        sel = gWorld->count343 & 0x7F;
+        sel = gWorld->soloCursor & 0x7F;
         break;
     case 1:
     {
         u16 *oam;
         s32 top;
 
-        sel = gWorld->cursor344 & 0x7F;
+        sel = gWorld->brosCursor & 0x7F;
         oam = gSys.oamCur;
         top = gSlotTableZ[1] * 8;
-        *oam++ = (((s8)gWorld->cmd2C2[1][1] * 11 + top + 6) & 0xFF) | 0x4000;
+        *oam++ = ((gWorld->listRow[1] * 11 + top + 6) & 0xFF) | 0x4000;
         *oam++ = ((gSlotTableX[1] * 8 + 0x68) & 0x1FF) | 0x8000;
         *oam++ = 0xD09D;
         oam++;
@@ -2942,7 +2942,7 @@ void draw_obj_display(struct WorldEffect *list)
         s32 i;
 
         oam = gSys.oamCur;
-        shown = gWorld->count2;
+        shown = gWorld->itemCount;
         if (shown > 5)
             shown = 5;
         for (i = 0; i < shown; i++)
@@ -2951,16 +2951,16 @@ void draw_obj_display(struct WorldEffect *list)
             s32 idx = *scroll + i;
             u32 icon;
 
-            if (idx >= gWorld->count2)
-                idx -= gWorld->count2;
-            icon = gItemTable[gWorld->table32C[idx]].icon;
+            if (idx >= gWorld->itemCount)
+                idx -= gWorld->itemCount;
+            icon = gItemTable[gWorld->items[idx]].icon;
             *oam++ = (y + 0x21) & 0xFF;
             *oam++ = 0x6E;
             *oam = (icon + 0xA8) | (((icon == 5 || icon == 7) ? 1 : 0) + 11) << 12;
             oam += 2;
         }
         gSys.oamCur = oam;
-        sel = gWorld->unk345 & 0x7F;
+        sel = gWorld->itemCursor & 0x7F;
         break;
     }
     }
@@ -2982,7 +2982,7 @@ void draw_obj_display(struct WorldEffect *list)
         *oam++ = 0xB0A7;
         oam++;
         gSys.oamCur = oam;
-        if ((s8)gWorld->cmd2C2[1][kind] == 0)
+        if (gWorld->listRow[kind] == 0)
         {
             if (*scroll == (s16)list->count - 1 && sel == 0)
                 return;
@@ -2997,7 +2997,7 @@ void draw_obj_display(struct WorldEffect *list)
                 set_world_effect(list->kind);
             }
         }
-        else if ((s8)gWorld->cmd2C2[1][kind] == 4)
+        else if (gWorld->listRow[kind] == 4)
         {
             if (sel < *scroll && sel + (s16)list->count - 5 == *scroll)
             {
@@ -3319,7 +3319,7 @@ void draw_panel_values(struct TaskNode *obj)
         u16 idx;
         s32 sel;
 
-        if ((gWorld->word2B0 & 0x3F) == 0x20)
+        if ((gWorld->frameCount & 0x3F) == 0x20)
         {
             do
             {
@@ -3341,7 +3341,7 @@ void draw_panel_values(struct TaskNode *obj)
             u32 tileAttr;
 
             oam++;
-            if ((gWorld->word2B0 & 0x3F) < 0x20)
+            if ((gWorld->frameCount & 0x3F) < 0x20)
                 bob = 1;
             bobAttr = ((y - 8 + (s8)((sel & 1) ? bob << 1 : -(bob << 1))) & 0xFF) | 0x8000;
             *p = bobAttr;
@@ -3825,7 +3825,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
     {
         if (gSys.keys[1].fired & 0x10)
         {
-            target = gWorld->target1BC;
+            target = gWorld->target;
         }
     }
     else
@@ -3912,7 +3912,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & 0x20)
         {
-            if (target == gWorld->target1BC)
+            if (target == gWorld->target)
             {
                 target = NULL;
             }
@@ -4003,18 +4003,6 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
     actor->body.owner = target;
     return 1;
 }
-
-struct MarkerPos
-{
-    u8 filler0[0x10];
-    s32 unk10;
-    s32 unk14;
-    s32 unk18;
-    u8 filler1C[0x84 - 0x1C];
-    s32 unk84;
-    s32 unk88;
-    s32 unk8C;
-};
 
 /* Releases the objects of both battle-slot markers and clears their entries in gWorld->slotObjs. */
 void release_slot_objects(void)
@@ -4462,13 +4450,13 @@ void queue_obj_upload_entry(void)
    and clears gWorld->markerObj. Does nothing when there is no marker. */
 void release_marker_object(void)
 {
-    struct Actor *marker = (struct Actor *)gWorld->obj278;
+    struct Actor *marker = gWorld->cursorObj;
 
     if (marker != NULL)
     {
         marker->motionLeft = 0;
         obj_release(marker);
-        gWorld->obj278 = NULL;
+        gWorld->cursorObj = NULL;
     }
 }
 
@@ -4504,14 +4492,14 @@ void place_at_active(struct TaskNode *obj)
  * in both of the marker's position copies (the 0x10.. and the 0x84.. fields). */
 void set_marker_position(s32 x, s32 y, s32 z)
 {
-    struct MarkerPos *marker = (struct MarkerPos *)gWorld->obj278;
+    struct Actor *marker = gWorld->cursorObj;
 
-    marker->unk84 = x << 8;
-    marker->unk10 = x << 8;
-    marker->unk88 = y << 8;
-    marker->unk14 = y << 8;
-    marker->unk8C = z << 8;
-    marker->unk18 = z << 8;
+    marker->targetX = x << 8;
+    marker->posX = x << 8;
+    marker->targetY = y << 8;
+    marker->posY = y << 8;
+    marker->targetZ = z << 8;
+    marker->posZ = z << 8;
 }
 
 /* Returns x moved right by 4 for each hex digit of value (at least one digit), i.e. where a
@@ -4640,7 +4628,7 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
  * then starts its motion with the active object's position (unk40/unk44) and the 0x3000/0x3800 speeds. */
 u32 status_anim_wait(void)
 {
-    struct Actor *held = gWorld->table2FC[4];
+    struct Actor *held = gWorld->commandBlocks[4];
 
     gWorld->affine.bits.hi3 = 5;
     while (held == NULL)
@@ -4657,7 +4645,7 @@ u32 status_anim_start(void)
 {
     struct World *world = gWorld;
     s32 offset = world->statusObj->index * sizeof(struct Actor *);
-    struct Actor **entry = world->table2FC;
+    struct Actor **entry = world->commandBlocks;
     struct Actor *obj, *empty;
     struct ActorPart *active;
     s32 targetY;
@@ -4667,7 +4655,7 @@ u32 status_anim_start(void)
     active = world->active;
     targetY = active->body.baseY - 0x800;
     empty = NULL;
-    world->table2FC[4] = obj;
+    world->commandBlocks[4] = obj;
     *entry = empty;
     return (u32)obj_motion_start(obj, active->body.baseX - 0x2000, targetY, 0, 0x3800);
 }
@@ -4684,7 +4672,7 @@ void set_status_word(void)
 void status_wait_slot(struct StatusTask *owner)
 {
     status_slots_update(owner);
-    if ((gWorld->table2FC[gWorld->statusObj->index])->state == NULL)
+    if ((gWorld->commandBlocks[gWorld->statusObj->index])->state == NULL)
     {
         gWorld->affine.bits.hi3 = 0;
         owner->fn = status_slots_update;
@@ -4786,11 +4774,11 @@ void child_slide_to_bg2(struct VoiceTask *obj)
     }
 }
 
-/* Status display countdown: each frame takes 0x400 off gWorld->counter314. While it is still above zero the
+/* Status display countdown: each frame takes 0x400 off gWorld->blockRadius. While it is still above zero the
    status slots are updated; when it runs out it is reset, the status slots are set up again and updated. */
 void countdown_world_counter(struct StatusTask *obj)
 {
-    s16 *counter = &gWorld->counter314;
+    s16 *counter = &gWorld->blockRadius;
 
     if ((*counter -= 0x400) > 0)
     {

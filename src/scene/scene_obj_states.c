@@ -25,7 +25,6 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 #include "struct/world_entry.h"
-#include "struct/kind_bits.h"
 #include "struct/scene.h"
 #include "struct/actor.h"
 #include "struct/task_node.h"
@@ -789,7 +788,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj_list_remove(obj);
-        obj->part->heldItem--;
+        obj->part->enemyState--;
         obj->state = obj_wait_scene_mode;
     }
 }
@@ -873,7 +872,7 @@ void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz
     childA->drawDepth = obj->drawDepth - 1;
     childB->paramA8 = 0;
     childA->paramA8 = 1;
-    obj->part->heldItem += 2;
+    obj->part->enemyState += 2;
     if (stage != 0)
     {
         childB->flags78.bits.kind = stage - 1;
@@ -981,7 +980,7 @@ void obj_start_anim4_if_active(struct Actor *obj)
  * obj_wait_scene_b4_then_anim4. */
 void obj_wait_scene_mode(struct Actor *obj)
 {
-    if (obj->part->heldItem == 0)
+    if (obj->part->enemyState == 0)
     {
         obj->timer = 0x10;
         obj->state = obj_wait_scene_b4_then_anim4;
@@ -1146,11 +1145,11 @@ void obj_start_scene_move(struct Actor *obj)
 }
 
 /* State entry: switches the object to obj_place_fixed_a and clears the scene's mode byte
- * (data->heldItem), then returns 1 to go on. */
+ * (data->enemyState), then returns 1 to go on. */
 u32 sprite_state_pair_c(struct Actor *obj)
 {
     obj->state = obj_place_fixed_a;
-    obj->part->heldItem = 0;
+    obj->part->enemyState = 0;
     return 1;
 }
 
@@ -1461,7 +1460,7 @@ void obj_set_scene_state(struct Actor *obj)
     struct ActorPart *ownerData;
 
     ownerData = obj->owner->part;
-    if (obj->part->heldItem != 0)
+    if (obj->part->enemyState != 0)
     {
         obj->u.dx = ownerData->homeX / 0x100 + 0x2E;
         place_targets(obj, ownerData->homeX / 0x100 + 0x2E, ownerData->homeY / 0x100 - 2,
@@ -1506,7 +1505,7 @@ void obj_track_scene_part(struct Actor *obj)
     }
     if (step_motion(obj) == 0)
     {
-        sprite_set_action(obj, obj->part->heldItem + 4, 0, 0);
+        sprite_set_action(obj, obj->part->enemyState + 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_anim_mode5_timer3;
     }
@@ -1525,10 +1524,10 @@ void obj_timer_anim_6(struct Actor *obj)
         obj->timer--;
         if (obj->timer == 0)
         {
-            sprite_set_action(obj, obj->part->heldItem + 6, 0, 0);
+            sprite_set_action(obj, obj->part->enemyState + 6, 0, 0);
             obj->sprite->flags.bits.mode = 1;
             obj->sprite->animSpeed = 6;
-            modeByte = obj->part->heldItem;
+            modeByte = obj->part->enemyState;
             effectId = 0x18A6;
             if (modeByte != 0)
             {
@@ -1553,10 +1552,10 @@ void obj_place_part_mode_anim7(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, obj->part->heldItem + 7, 0, 0);
+        sprite_set_action(obj, obj->part->enemyState + 7, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->sprite->animSpeed = 0x10;
-        mode = obj->part->heldItem;
+        mode = obj->part->enemyState;
         effect = 0x27F5;
         if (mode != 0)
         {
@@ -1664,9 +1663,9 @@ void obj_setup_motion_from_scene(struct Actor *obj)
     obj->targetX = target->homeX;
     obj->targetY = target->homeY;
     obj->targetZ = 0x800;
-    obj->rate = obj->baseX / 0x100;
-    obj->unk1E = obj->baseY / 0x100;
-    obj->subTimer = obj->baseZ / 0x100;
+    obj->vx = obj->baseX / 0x100;
+    obj->vy = obj->baseY / 0x100;
+    obj->vz = obj->baseZ / 0x100;
     dx = obj->targetX - obj->baseX;
     dy = obj->targetY - obj->baseY;
     dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
@@ -1700,8 +1699,8 @@ void obj_setup_motion_from_scene(struct Actor *obj)
  * it is released. */
 void obj_motion_step_a(struct Actor *obj)
 {
-    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + (obj->rate << 8);
-    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + ((s16)obj->unk1E << 8);
+    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + (obj->vx << 8);
+    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + ((s16)obj->vy << 8);
     obj->posZ += obj->arcHeight;
     obj->arcHeight = obj->arcHeight - 0xCC;
     obj->sprite->rotation += 0xB4C;
@@ -1724,8 +1723,8 @@ void obj_motion_step_a(struct Actor *obj)
  * hands over to obj_place_sprite_part. */
 void obj_motion_step_b(struct Actor *obj)
 {
-    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + (obj->rate << 8);
-    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + ((s16)obj->unk1E << 8);
+    obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + (obj->vx << 8);
+    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + ((s16)obj->vy << 8);
     obj->sprite->rotation -= 0xB4C;
     obj->timer++;
     if (obj->dh <= obj->timer)
@@ -1790,17 +1789,17 @@ u32 obj_query_contact_step(struct Actor *obj, struct Actor *other, u32 kind)
     slot = obj->param9C;
     if (slot > 2)
     {
-        table = gWorld->unk1C;
+        table = gWorld->pickedBattle;
         motion = &((struct MotionEntry(*)[6])gRomMotionTable[0])[table[1]][slot];
         part = (struct Actor *)place_part_in_slot(slot, *(u16 *)(table + (slot << 2) + 8), motion->x,
                                                   motion->y, motion->z, motion->flag, contact);
         ((u8 *)part)[0x7E] |= 6;
-        gWorld->unk5 -= 1;
+        gWorld->enemiesLeft -= 1;
         obj->targetX = ((struct ListItem *)part)->targetX;
         obj->targetY = ((struct ListItem *)part)->targetY;
         obj->targetZ = ((struct ListItem *)part)->targetZ;
-        obj->rate = obj->baseX / 0x100;
-        obj->unk1E = obj->baseY / 0x100;
+        obj->vx = obj->baseX / 0x100;
+        obj->vy = obj->baseY / 0x100;
         dx = obj->targetX - obj->baseX;
         dy = obj->targetY - obj->baseY;
         dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
@@ -1822,7 +1821,7 @@ u32 obj_query_contact_step(struct Actor *obj, struct Actor *other, u32 kind)
         obj->dy = dy / 0x100;
         obj->dh = steps;
         obj->timer = 0;
-        obj->part->heldItem = 1;
+        obj->part->enemyState = 1;
         obj->state = obj_motion_step_b;
     }
     return 0;
@@ -1887,7 +1886,7 @@ void obj_anim_mode5_timer3(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, obj->part->heldItem + 5, 0, 0);
+        sprite_set_action(obj, obj->part->enemyState + 5, 0, 0);
         obj->timer = 3;
         obj->state = obj_timer_anim_6;
         set_slot_value(0x8A, -1);
@@ -1899,7 +1898,7 @@ void obj_anim_mode5_timer3(struct Actor *obj)
 u32 sprite_state_chain_f(struct Actor *obj)
 {
     obj->state = obj_anim_slot_15_16;
-    obj->part->heldItem = 0;
+    obj->part->enemyState = 0;
     return 1;
 }
 
@@ -1907,7 +1906,7 @@ u32 sprite_state_chain_f(struct Actor *obj)
 u32 sprite_state_scene_mode4(struct Actor *obj)
 {
     obj->state = obj_set_scene_state;
-    obj->part->heldItem = 4;
+    obj->part->enemyState = 4;
     return 1;
 }
 
@@ -1916,7 +1915,7 @@ u32 sprite_state_scene_mode4(struct Actor *obj)
 u32 sprite_state_scene_mode0(struct Actor *obj)
 {
     obj->state = obj_set_scene_state;
-    obj->part->heldItem = 0;
+    obj->part->enemyState = 0;
     return 1;
 }
 

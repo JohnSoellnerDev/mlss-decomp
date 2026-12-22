@@ -362,13 +362,6 @@ void hero_b_step_reach_13a4(struct Actor *body)
 #define HERO_ACTION_ARG_POSE 0x204D
 #define HERO_ACTION_ARG_NO_POSE 0x2000
 
-/* Actor.flags78 bits 5-7. */
-struct Hero78Bits
-{
-    u8 lo : 5;
-    u8 hi : 3;
-};
-
 /* Pair-move state: steps both heroes until hero A has caught up with hero B (A's X at or past
    B's). Then both heroes still on the field take their jump actions, hero A's destination is
    set 0x30 units above the partner (its position plus its offsets), the low 12 bits of timer2

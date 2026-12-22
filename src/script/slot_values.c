@@ -13,8 +13,8 @@
 #include "struct/cam_target.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/battle_params.h"
 #include "struct/world.h"
-#include "struct/effect.h"
 #include "struct/sys.h"
 #include "actor/actor_motion.h"
 #include "battle/battle_display.h"
@@ -235,25 +235,25 @@ u32 world_frame_index(struct BattleScript *owner)
     if (gWorld->statusObj == NULL)
         return -1;
     index = gWorld->statusObj->index;
-    entry = gWorld->table2FC[index];
+    entry = gWorld->commandBlocks[index];
     if (entry == NULL)
         return -1;
     if (gWorld->active->body.owner != NULL)
     {
-        if (gWorld->callback24 != (void *)state_hero_menu_plain)
+        if (gWorld->stateTask.fn != (void *)state_hero_menu_plain)
             return -1;
         return ((struct Cam *)gWorld->active)->target->ptr28[0xF4] + 0x11;
     }
     if (entry->param9C == 5)
         return 0x10;
-    if ((gWorld->count343 & 0x80) == 0)
-        return gWorld->count343 + 4;
-    if ((gWorld->cursor344 & 0x80) == 0)
-        return gWorld->cursor344 + 7;
-    if ((gWorld->unk345 & 0x80) == 0)
-        return gWorld->unk345 + 0x19;
-    if ((gWorld->cursor342 & 0x80) == 0)
-        return gWorld->cursor342;
+    if ((gWorld->soloCursor & 0x80) == 0)
+        return gWorld->soloCursor + 4;
+    if ((gWorld->brosCursor & 0x80) == 0)
+        return gWorld->brosCursor + 7;
+    if ((gWorld->itemCursor & 0x80) == 0)
+        return gWorld->itemCursor + 0x19;
+    if ((gWorld->commandCursor & 0x80) == 0)
+        return gWorld->commandCursor;
     return -1;
 }
 
@@ -267,18 +267,18 @@ u32 world_frame_index_b(struct BattleScript *owner)
     if (gWorld->statusObj == NULL)
         return -1;
     index = gWorld->statusObj->index;
-    entry = gWorld->table2FC[index];
+    entry = gWorld->commandBlocks[index];
     if (entry == NULL)
         return -1;
     if (gWorld->active->body.owner != NULL)
     {
-        if (gWorld->callback24 != (void *)state_hero_menu_plain)
+        if (gWorld->stateTask.fn != (void *)state_hero_menu_plain)
             return -1;
         return ((struct Cam *)gWorld->active)->target->ptr28[0xF4] + 0x11;
     }
     if (entry->param9C == 5)
         return 0x10;
-    if ((gWorld->cursor344 & 0x80) == 0)
+    if ((gWorld->brosCursor & 0x80) == 0)
         return gWorld->flags2BF.byte >> 6;
     return -1;
 }
@@ -370,9 +370,9 @@ static inline void bro_recalc_both(void)
 
 u32 change_item_count(u8 index, s16 amount)
 {
-    u8 *entry = gWorld->table32C;
+    u8 *entry = gWorld->items;
     u8 *counters = gParty->items;
-    s16 left = gWorld->count2;
+    s16 left = gWorld->itemCount;
     u8 *counter;
     for (; left != 0; left--, entry++)
     {
@@ -387,8 +387,8 @@ u32 change_item_count(u8 index, s16 amount)
         counter = counters + index;
         if (left == 0)
         {
-            left = gWorld->count2;
-            entry = gWorld->table32C + left;
+            left = gWorld->itemCount;
+            entry = gWorld->items + left;
             for (; left != 0; left--, entry--)
             {
                 if ((*entry) < index)
@@ -407,7 +407,7 @@ u32 change_item_count(u8 index, s16 amount)
                 *entry = index;
             }
             *counter = 0;
-            gWorld->count2++;
+            gWorld->itemCount++;
         }
         if (((*counter) + amount) > 99)
         {
@@ -435,7 +435,7 @@ u32 change_item_count(u8 index, s16 amount)
                 entry++;
             } while (left != 0);
             counters[index] = 0;
-            gWorld->count2--;
+            gWorld->itemCount--;
         }
         if (gItemTable[index].icon == 0)
         {
@@ -458,7 +458,7 @@ void record_slot_hit(struct ActorPart *slot, struct World *world)
         return;
     gWorld->expGain += slot->template->exp;
     gWorld->coinGain += slot->template->coins;
-    for (i = 0; i < gWorld->count3A6; i++)
+    for (i = 0; i < gWorld->beatenKinds; i++)
     {
         if (slot->id == ((struct WorkHits *)gWorkBuf)->hitKeys[i])
         {
@@ -468,11 +468,11 @@ void record_slot_hit(struct ActorPart *slot, struct World *world)
         }
     }
     /* not listed yet: i is the first free entry */
-    if (gWorld->count3A6 < 4)
+    if (gWorld->beatenKinds < 4)
     {
         ((struct WorkHits *)gWorkBuf)->hitKeys[i] = slot->id;
         ((struct WorkHits *)gWorkBuf)->hitCounts[i] = 1;
-        gWorld->count3A6++;
+        gWorld->beatenKinds++;
     }
 }
 
@@ -486,7 +486,7 @@ void set_cur_flags_pending(u32 bits)
     if ((gWorld->pending2F4 & bits) != 0)
     {
         gWorld->pending2F4 ^= bits;
-        gWorld->flag2F8 = 1;
+        gWorld->paused = 1;
     }
 }
 
@@ -943,7 +943,7 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
 u32 world_state_copy(void *unused0, struct ScriptThread *thread)
 {
     if ((u8)display_fade_running((struct MenuTable *)gWorld->menu248) != 0 || world_entry_ready() != 0 ||
-        gWorld->flags2BF.bits.bit5 || gWorld->word2F0 != 0)
+        gWorld->flags2BF.bits.bit5 || gWorld->objHook != 0)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -1041,7 +1041,7 @@ u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
     u32 layout;
 
     ((void (*)(struct ActorPart *))record_slot_hit)(slot);
-    slotInfo = gWorld->unk1C;
+    slotInfo = gWorld->pickedBattle;
     layout = slotInfo[1];
     motion = (u8 *)gRomMotionTable[0] + (((layout << 1) + layout) << 3) + (args[0] << 2);
     place_part_in_slot(args[0], *(u16 *)((args[0] << 2) + slotInfo + 8), (*(u16 *)motion << 22) >> 22,
@@ -1076,19 +1076,19 @@ u32 cmd_world_set_byte350(void *unused0, void *unused1, u32 *block)
 {
     u16 idx = *block++ - 6;
     if (*block++ == 0)
-        gWorld->slot350[idx] = *block;
+        gWorld->lastTarget[idx] = *block;
     return 1;
 }
 
 /* Command 0x83 (see the command switch in script/object_cmds.c): block holds {flag, value}. When flag is
- * 0, stores value in gWorld->effect->unk8 and clears unkA. Returns 1. */
+ * 0, the battle goes on with battle `value`: stores it in nextBattle and clears fadeColour. Returns 1. */
 u32 cmd_effect_set(void *unused0, void *unused1, u32 *block)
 {
     u32 flag = *block++;
     if (flag == 0)
     {
-        gWorld->oldEffect->unk8 = *block;
-        gWorld->oldEffect->unkA = flag;
+        gWorld->params->nextBattle = *block;
+        gWorld->params->fadeColour = flag;
     }
     return 1;
 }
@@ -1130,7 +1130,7 @@ u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
         u32 shift = (*args++ - 7) << 1;
         u32 v;
         u8 *flags;
-        gWorld->levels318 = (gWorld->levels318 & ~(3 << shift)) | ((*args - 1) << shift);
+        gWorld->brosLevels = (gWorld->brosLevels & ~(3 << shift)) | ((*args - 1) << shift);
         v = *args - 1;
         flags = &gWorld->flags2BF.byte;
         v <<= 6;
@@ -1430,37 +1430,30 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
     return 1;
 }
 
-struct EffectMode
-{
-    u8 filler0[5];
-    u8 mode : 2;
-};
-
-/* Script command 0x6C: sets the effect's 2-bit mode from the command's first argument: mode 0 when
-   bit 0 is set, otherwise mode 1 when bit 1 is set and mode 2 when it isn't. Then makes the world
-   apply the hero stats again (state_apply_hero_stats). */
+/* Script command 0x6C: ends the battle. Its result comes from the command's first argument: won when bit 0
+   is set, otherwise fled when bit 1 is set, else lost. The battle goes on with state_apply_hero_stats. */
 u32 cmd_effect_mode(void *obj, void *unused, u32 *args)
 {
-    u8 *effect = (u8 *)gWorld->oldEffect;
+    struct BattleParams *params = gWorld->params;
     u32 op = *args;
-    u32 mode;
+    u32 result;
 
     if ((((u8)op ^ 1) & 1) != 0)
     {
         u32 bit = op & 2;
 
-        mode = 2;
+        result = BATTLE_LOST;
         if (bit != 0)
         {
-            mode = 1;
+            result = BATTLE_FLED;
         }
     }
     else
     {
-        mode = 0;
+        result = BATTLE_WON;
     }
-    ((struct EffectMode *)effect)->mode = mode;
-    *(void **)&gWorld->callback24 = state_apply_hero_stats;
+    params->result = result;
+    gWorld->stateTask.fn = (void (*)(struct TaskNode *))state_apply_hero_stats;
     return 1;
 }
 

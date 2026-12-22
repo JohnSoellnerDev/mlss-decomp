@@ -90,7 +90,7 @@ void hero_pair_place_then_a_clear(struct Actor *body)
     u8 set0_bit;
     u32 mode_bits;
 
-    gWorld->unk0E = 0;
+    gWorld->brosMove = 0;
     world = gWorld;
     set0_bit = gParty->bros[0].flags2 & 1;
     mode_bits = (set0_bit + ((((struct PartyFlags *)gParty)->set3 & 1) << 1)) << 6;

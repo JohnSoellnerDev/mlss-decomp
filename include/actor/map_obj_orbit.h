@@ -4,38 +4,38 @@
 #include "global.h"
 
 struct Actor;
-struct MapObj;
+struct Actor;
 
 /* Orbit actors: the wait, move and slide states of map objects, and the chain head's orbit, slide and drop
  * moves. */
 
-void map_view_map_obj_setup_sprites(struct MapObj *obj);
-void slide_in_step(struct MapObj *obj);
-void slide_out_step(struct MapObj *obj);
-void map_obj_hide_step(struct MapObj *obj);
-u32 set_obj_callback_0805e648(struct MapObj *obj);
-void map_obj_begin_move(struct MapObj *obj);
-void map_obj_wait_index(struct MapObj *obj);
-void map_obj_wait_ready(struct MapObj *obj);
-void map_obj_place_and_count(struct MapObj *obj);
-void map_obj_count_down(struct MapObj *obj);
-void map_obj_action5_spawn(struct MapObj *obj);
-void map_obj_orbit_out(struct MapObj *obj);
-void map_obj_aim_down(struct MapObj *obj);
-void map_obj_orbit_wait(struct MapObj *obj);
-void map_obj_fall(struct MapObj *obj);
-void map_obj_slide_left(struct MapObj *obj);
-void map_obj_orbit_dy_down(struct MapObj *obj);
-void map_obj_orbit_dy_reset(struct MapObj *obj);
-void map_obj_slide_by_angle(struct MapObj *obj);
-void map_obj_orbit_dh_down(struct MapObj *obj);
-void map_obj_orbit_dh_reset(struct MapObj *obj);
-void map_obj_slide_drop(struct MapObj *obj);
-void map_obj_slide_fast_left(struct MapObj *obj);
-void map_obj_orbit_dh_hold(struct MapObj *obj);
-void map_obj_orbit_dh_turn(struct MapObj *obj);
-void map_obj_slide_in_x(struct MapObj *obj);
-void map_obj_drift_y(struct MapObj *obj);
+void map_view_map_obj_setup_sprites(struct Actor *obj);
+void slide_in_step(struct Actor *obj);
+void slide_out_step(struct Actor *obj);
+void map_obj_hide_step(struct Actor *obj);
+u32 set_obj_callback_0805e648(struct Actor *obj);
+void map_obj_begin_move(struct Actor *obj);
+void map_obj_wait_index(struct Actor *obj);
+void map_obj_wait_ready(struct Actor *obj);
+void map_obj_place_and_count(struct Actor *obj);
+void map_obj_count_down(struct Actor *obj);
+void map_obj_action5_spawn(struct Actor *obj);
+void map_obj_orbit_out(struct Actor *obj);
+void map_obj_aim_down(struct Actor *obj);
+void map_obj_orbit_wait(struct Actor *obj);
+void map_obj_fall(struct Actor *obj);
+void map_obj_slide_left(struct Actor *obj);
+void map_obj_orbit_dy_down(struct Actor *obj);
+void map_obj_orbit_dy_reset(struct Actor *obj);
+void map_obj_slide_by_angle(struct Actor *obj);
+void map_obj_orbit_dh_down(struct Actor *obj);
+void map_obj_orbit_dh_reset(struct Actor *obj);
+void map_obj_slide_drop(struct Actor *obj);
+void map_obj_slide_fast_left(struct Actor *obj);
+void map_obj_orbit_dh_hold(struct Actor *obj);
+void map_obj_orbit_dh_turn(struct Actor *obj);
+void map_obj_slide_in_x(struct Actor *obj);
+void map_obj_drift_y(struct Actor *obj);
 void map_obj_drift_x(struct Actor *obj);
 void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 angle, s32 tilt);
 void map_obj_place_from_offsets(struct Actor *obj);

@@ -76,7 +76,7 @@ void hero_pair_place_both_tracked(struct Actor *body)
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
 
-    world->unk0E = 7;
+    world->brosMove = 7;
     /* world mode bits 6-7 from bit 0 of Luigi's flag sets 4 and 7 */
     gWorld->mode.bits.hi2 = (gParty->bros[1].flags4 & 1) + (gParty->bros[1].flags7 & 1) * 2;
     set_slot_value(0x53, -1);

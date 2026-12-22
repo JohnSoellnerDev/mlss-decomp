@@ -2,7 +2,6 @@
 #define GUARD_ACTOR_ACTOR_INLINE_H
 
 #include "global.h"
-#include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor.h"
 

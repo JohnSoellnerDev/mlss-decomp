@@ -2438,7 +2438,7 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     s32 ty;
     s32 x;
 
-    gWorld->unk0E = 6;
+    gWorld->brosMove = 6;
     world = gWorld;
     party = (struct PoseRecord *)gParty;
     lowFlag = (party->byte46 >> 3) & 1;

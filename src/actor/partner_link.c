@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor.h"
 #include "struct/world.h"

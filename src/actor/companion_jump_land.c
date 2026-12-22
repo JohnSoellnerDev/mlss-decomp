@@ -66,7 +66,7 @@ void spawn_hero_children(struct Actor *body)
             body->part->body.paramA8++;
         }
     }
-    body->part->heldItem = 1;
+    body->part->enemyState = 1;
     sprite_set_action(body, 7, 0, 0);
     body->sprite->flags.bits.mode = 1;
     body->state = spawn_pending_child;
@@ -266,7 +266,7 @@ void body_fall_and_land(struct Actor *body)
         sprite_set_action(partner, 0, 0, 0);
         partner->state = NULL;
     }
-    if (body->part->heldItem == 0)
+    if (body->part->enemyState == 0)
     {
         obj_list_remove(body);
         place_targets(body, body->baseX / 0x100, body->baseY / 0x100, 0xA0, 0x100);
@@ -407,7 +407,7 @@ void approach_heroes_step(struct Actor *body)
         }
         else
         {
-            body->part->heldItem = 0;
+            body->part->enemyState = 0;
             sprite_set_action(body, 2, 0, 0);
             body->sprite->flags.bits.mode = 1;
             child = body->child;
@@ -496,7 +496,7 @@ void step_motion_or_remove(struct Actor *body)
    leaves the body waiting in stop_anim_when_shown. */
 void anim_b_then_wait(struct Actor *body)
 {
-    if (body->part->heldItem == 0)
+    if (body->part->enemyState == 0)
     {
         struct Sprite *spr;
 

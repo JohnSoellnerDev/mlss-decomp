@@ -1132,7 +1132,7 @@ void hero_b_on_object(struct Actor *body)
     u32 flagBit31;
     u32 modeBits;
 
-    gWorld->unk0E = 1;
+    gWorld->brosMove = 1;
     world = gWorld;
     flagBit13 = ((*(u32 *)((u8 *)gParty + 8) << 14) >> 27) & 1;
     fieldLow = ((u8 *)gParty)[0xB] >> 6;

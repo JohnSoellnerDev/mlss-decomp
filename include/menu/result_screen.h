@@ -6,7 +6,6 @@
 
 struct Chance;
 struct DisplayEntry;
-struct Figure;
 struct ResultOwner;
 struct StateOwner;
 

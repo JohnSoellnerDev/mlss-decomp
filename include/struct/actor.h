@@ -95,13 +95,14 @@ struct Actor
     s32 posX;
     s32 posY;
     s32 posZ; /* drawn height: baseZ + dh while an arc runs */
-    s16 rate;
-    u16 unk1E;
-    s16 subTimer;
-    s16 fxLife;
+    /* speed and life of its own point of the list (ACTOR_NODE); most routines use them as counters */
+    s16 vx;
+    s16 vy;
+    s16 vz;
+    s16 life;
     u16 count;
     u16 timer2;
-    struct ActorPart *part; /* pool objects: obj_spawn's parent; the owner's own object sits at part + 8 */
+    struct ActorPart *part; /* the battler it belongs to; pool objects: obj_spawn's parent */
     struct Actor *owner;
     /* pool objects: the next object of the same owner, chained from the owner's object */
     struct Actor *child;
@@ -217,5 +218,9 @@ struct PathEnds
     }
 /* the way to the target leads left (or straight up or down): its sprite is to be mirrored */
 #define PATH_GOES_LEFT(actor) (PATH_ENDS((actor)->targetX)->from >= PATH_ENDS((actor)->targetX)->to)
+
+/* An actor starts its own list of extra sprite positions: nodes, posX, posY, posZ and the fields up to timer2 are
+ * laid out like a struct SpriteNode */
+#define ACTOR_NODE(actor) ((struct SpriteNode *)&(actor)->nodes)
 
 #endif // GUARD_STRUCT_ACTOR_H

@@ -3,7 +3,6 @@
 
 #include "global.h"
 
-struct Figure;
 struct ModeBlock;
 struct Sprite;
 

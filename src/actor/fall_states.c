@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
-#include "struct/obj_flags77.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor_part.h"
 #include "struct/draw_node.h"
@@ -421,7 +420,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     trail->node = node;
     node->sprite = trail->sprite;
     node->chain = &trail->nodes;
-    trail->fxLife = 20;
+    trail->life = 20;
     trail->timer = 1;
     trail->paramA8 = 5;
     ownerPart = owner->part;
@@ -493,14 +492,14 @@ void obj_child_trail_update(struct Actor *obj)
             tail->next = node;
         }
     }
-    while (child->fxLife == 0 && child->nodes != NULL)
+    while (child->life == 0 && child->nodes != NULL)
     {
         child->timer--;
         head = child->nodes;
         *(struct SpriteNode *)&child->nodes = *head;
         sprite_node_release(head);
     }
-    if (child->fxLife == 0)
+    if (child->life == 0)
     {
         obj_release(child);
         obj_release(obj);

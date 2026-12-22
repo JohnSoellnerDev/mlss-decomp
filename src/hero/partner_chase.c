@@ -84,8 +84,8 @@ u32 actor_init_linked(struct Actor *body)
     body->handlers[2] = contact_check;
     body->handlers[3] = contact_check;
     body->jumpInit = 0x1AA8;
-    body->rate = 0x200;
-    body->unk1E = 0;
+    body->vx = 0x200;
+    body->vy = 0;
     /* the test only reads the partner's slot; both arms store the same value */
     if (partner->part->id == -1)
     {
@@ -152,15 +152,15 @@ void pick_random_partner(struct Actor *body)
     {
         place_targets(body, body->baseX / 0x100 + 100, body->baseY / 0x100, 0, -1);
     }
-    set_motion_start(body, body->rate);
-    body->rate += 0x4C;
-    if (body->rate > 0x380)
+    set_motion_start(body, body->vx);
+    body->vx += 0x4C;
+    if (body->vx > 0x380)
     {
-        body->rate = 0x380;
+        body->vx = 0x380;
     }
     sprite_set_action(body, 0xA, 0, 0);
     body->sprite->oam.bits.flipX = 0;
-    body->subTimer = 10;
+    body->vz = 10;
     body->state = partner_move_a;
 }
 
@@ -183,10 +183,10 @@ void partner_move_a(struct Actor *body)
     partner = body->owner;
 
     step_motion_d(body);
-    if (--body->subTimer < 0)
+    if (--body->vz < 0)
     {
         effect_spawn_at(0x1CF0, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-        body->subTimer = 10;
+        body->vz = 10;
     }
     screenY = body->sprite->x;
     if (screenY + body->boxMaxX <= 0 || screenY + body->boxMinX > 0xEF)
@@ -203,21 +203,21 @@ void partner_move_a(struct Actor *body)
     sprite_objects_obj_show_at(body, partner, (body->paramA8 << 1) + 6);
     body->unkC8 = savedC8;
     effect_spawn_at(0x1D00, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-    if ((s16)body->unk1E == 0)
+    if ((s16)body->vy == 0)
     {
         if (heroB->mode.bits.side == SIDE_HERO)
         {
-            body->unk1E = 1;
+            body->vy = 1;
         }
     }
     else
     {
         if (heroA->mode.bits.side == SIDE_HERO)
         {
-            body->unk1E = 0;
+            body->vy = 0;
         }
     }
-    partner = ((s16)body->unk1E == 0) ? heroA : heroB;
+    partner = ((s16)body->vy == 0) ? heroA : heroB;
     body->owner = partner;
     if (partner != NULL)
     {
@@ -227,14 +227,14 @@ void partner_move_a(struct Actor *body)
     {
         place_targets(body, body->baseX / 0x100 - 0x64, body->baseY / 0x100, 0, -1);
     }
-    set_motion_start(body, body->rate);
-    body->rate += 0x4C;
-    if (body->rate > 0x380)
+    set_motion_start(body, body->vx);
+    body->vx += 0x4C;
+    if (body->vx > 0x380)
     {
-        body->rate = 0x380;
+        body->vx = 0x380;
     }
     body->sprite->oam.bits.flipX = 1;
-    body->subTimer = 10;
+    body->vz = 10;
     body->state = move_until_offscreen;
 }
 
@@ -245,10 +245,10 @@ void move_until_offscreen(struct Actor *body)
     s32 screenY;
 
     step_motion_d(body);
-    if (--body->subTimer < 0)
+    if (--body->vz < 0)
     {
         effect_spawn_at(0x1CE7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-        body->subTimer = 10;
+        body->vz = 10;
     }
     screenY = body->sprite->x;
     if (screenY + body->boxMaxX <= 0 || screenY + body->boxMinX > 0xEF)
@@ -281,11 +281,11 @@ s32 contact_check(struct Actor *body, struct Actor *other, u32 kind)
     }
     if (other->part->id == -1)
     {
-        body->unk1E = 0;
+        body->vy = 0;
     }
     else
     {
-        body->unk1E = 1;
+        body->vy = 1;
     }
     if (other->baseX < body->baseX)
     {
@@ -293,7 +293,7 @@ s32 contact_check(struct Actor *body, struct Actor *other, u32 kind)
     }
     else
     {
-        rate = body->rate;
+        rate = body->vx;
         speed = rate + 0x4C;
         if (speed > 0x380)
             speed = 0x380;
@@ -981,7 +981,7 @@ void child_launch(struct Actor *item)
     if (item->sprite->flags.bits.animDone)
     {
         effects = gEffectCodeTable;
-        effect_spawn_at(effects[(world->pick34A[2])[(~world->active->id)]], target->posX / 0x100,
+        effect_spawn_at(effects[(world->lastPick[2])[(~world->active->id)]], target->posX / 0x100,
                         target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
         action = 0x2052;
         if (target == hero_a)

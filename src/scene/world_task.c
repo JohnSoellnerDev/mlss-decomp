@@ -23,8 +23,7 @@
 #include "globals.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "struct/world_slot_rec.h"
-#include "struct/world_state.h"
+#include "struct/battle_params.h"
 #include "struct/task.h"
 #include "struct/room.h"
 
@@ -78,8 +77,8 @@ struct WorldSys
 // Sound played for a key the world doesn't take right now
 // (set_slot_value queues a song and sets its volume, -1: the current one).
 #define SE_KEY_BLOCKED 0x15F
-
-#define WORLD ((struct WorldState *)gWorld)
+// The usual battle music (set_slot_target)
+#define SONG_BATTLE 0xA
 
 /* Starts the battle task (start_battle_block passes its battle parameters): inserts the task,
  * keeps the parameters in gWorkBuf, reseeds the random generator, resets the system's display
@@ -131,8 +130,8 @@ void owner_release(u8 *owner, u32 mode)
 {
     u8 *sys;
     vu16 *scroll;
-    u8 *obj;
-    struct WorldState *world;
+    struct Actor *obj;
+    struct World *world;
 
     ((struct Task *)owner)->vtable = gTypeB;
     gSys.keys[1].delay = 10;
@@ -140,16 +139,16 @@ void owner_release(u8 *owner, u32 mode)
     if (gWorld != NULL)
     {
         release_timer_tiles();
-        world = WORLD;
-        set_irq_callback(2, world->savedIrq2);
-        world = WORLD;
-        obj = world->objList;
+        world = gWorld;
+        set_irq_callback(2, world->frameHook);
+        world = gWorld;
+        obj = world->layers;
         if (obj != NULL)
         {
             do
             {
-                obj_release((struct Actor *)obj);
-                obj = *(u8 **)obj;
+                obj_release(obj);
+                obj = obj->next;
             } while (obj != NULL);
         }
         if (gWorld->cur != NULL)
@@ -160,8 +159,8 @@ void owner_release(u8 *owner, u32 mode)
             menu_obj_free((void *)gWorld->menu248, 3);
         if (gWorld->slot4 != NULL)
             restore_display(gWorld->slot4, 3);
-        if (WORLD->objHook != NULL)
-            reset_obj_hook(WORLD->objHook, 3);
+        if (gWorld->objHook != NULL)
+            reset_obj_hook(gWorld->objHook, 3);
         scroll = &gBg0HOfsShadow;
         *scroll++ = 0;
         *scroll++ = 0;
@@ -200,25 +199,25 @@ extern const u8 gEffectTag[];
 void world_init(void)
 {
     s32 i;
-    struct WorldSlotRec *hdr;
+    struct BattleParams *hdr;
 
     gWorld = heap_alloc_raw(0, 0x3A8, gWorldTag);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorld, 0x3A8);
-    WORLD->unk2D8 = (struct WorldSlotRec *)gWorkBuf;
+    gWorld->params = (struct BattleParams *)gWorkBuf;
     gWorkBuf = heap_alloc_raw(1, 0x8E5C, gEffectTag);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorkBuf, 0x8E5C);
-    ((struct WorldSlotRec *)gWorld->oldEffect)->unk6 = 0xFFFE;
+    gWorld->params->scriptValue = 0xFFFE;
     gWorld->tileBank = (u8 *)((u32)(gWorkBuf + 0x548F) & ~0x1F);
     for (i = 0; i < 8; i++)
-        WORLD->parts[i] = (struct ActorPart *)(gWorkBuf + i * 0x130);
-    WORLD->state = task_init_sprites;
+        gWorld->slots[i] = (struct ActorPart *)(gWorkBuf + i * 0x130);
+    gWorld->stateTask.fn = (void (*)(struct TaskNode *))task_init_sprites;
     gWorldFrameFunc = world_tick;
-    hdr = (struct WorldSlotRec *)gWorld->oldEffect;
-    gWorld->unk2B6 = hdr->unk0;
-    gWorld->unk2B9 = hdr->unk5_2;
-    gWorld->unk2B8 = hdr->unk2;
-    gWorld->unk2BA = hdr->unk4;
-    gWorld->status.bits.bit0 = hdr->unk5_4;
+    hdr = gWorld->params;
+    gWorld->battle = hdr->battle;
+    gWorld->party = hdr->party;
+    gWorld->background = hdr->background;
+    gWorld->opening = hdr->opening;
+    gWorld->status.bits.luigiLeads = hdr->luigiLeads;
     init_obj_09a8(0x400, 0, 0, 0xAA);
     gObjLists.mode |= 1;
     gObjLists.mode |= 2;
@@ -239,11 +238,11 @@ void world_main_frame(void)
     vcount_store(&vcount);
     poll_keys();
     WORLD_SYS->busy79 = 1;
-    if (gSys.keys[0].pressed & gWorld->unk2B4)
+    if (gSys.keys[0].pressed & gWorld->blockedKeys)
         set_slot_value(SE_KEY_BLOCKED, -1);
     if ((gWorld->flags2C1.byte & 8) == 0 && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
         set_slot_value(SE_KEY_BLOCKED, -1);
-    ((u8 *)gWorld)[7] |= 0x1F; // WORLD->unk7, written as a byte so it matches
+    gWorld->affine.bits.affineNext = 0x1F;
     if (gSys.palMask != 0 && gWorld->holdTimer != 0)
     {
         gWorld->holdTimer--;
@@ -257,10 +256,10 @@ void world_main_frame(void)
     if (gWorld->slot4 != NULL)
         free_slot_blocks(gWorld->slot4);
     sprite_frame_update();
-    run_task_list(&WORLD->taskLists[0]);
+    run_task_list(&gWorld->list40);
     update_sprite_list();
     obj_list_pass_0a8c();
-    run_task_list(&WORLD->taskLists[1]);
+    run_task_list(&gWorld->list44);
     run_task_list(&gWorld->taskList);
     draw_sprite_nodes();
     if (gModelCtx->oamUsed != 0)
@@ -278,7 +277,7 @@ void world_main_frame(void)
     gSys.oamCur = emit_active_parts_oam(gSys.oamCur);
     update_obj_list();
     update_slot_sprites();
-    if (gWorld->flag2F8 == 0)
+    if (gWorld->paused == 0)
     {
         struct ActorPart **parts;
         u16 scale;
@@ -295,7 +294,7 @@ void world_main_frame(void)
             gWorld->status.bits.keyBit1 = tmp;
         }
         // Every object's sprite back to full size.
-        parts = WORLD->parts;
+        parts = gWorld->slots;
         scale = 0x100;
         if (parts[0] != NULL && parts[0]->body.sprite != NULL)
             parts[0]->body.sprite->stretchY = scale;
@@ -313,13 +312,13 @@ void world_main_frame(void)
             parts[6]->body.sprite->stretchY = scale;
         if (parts[7] != NULL && parts[7]->body.sprite != NULL)
             parts[7]->body.sprite->stretchY = scale;
-        WORLD->state(&gWorld->stateTask);
+        gWorld->stateTask.fn(&gWorld->stateTask);
         update_active_objs();
-        gWorld->word2B0++;
+        gWorld->frameCount++;
     }
     run_task_list(&gWorld->list4C);
     refresh_sprite_display(vcount);
-    if (WORLD->state == NULL)
+    if (gWorld->stateTask.fn == NULL)
     {
         set_irq_callback(3, NULL);
         gWorldFrameFunc = NULL;
@@ -362,35 +361,33 @@ void world_run_callback(u8 *owner)
     }
 }
 
-/* Once the world entry is no longer ready, sets slot 1's target from the world's entry record: its level
- * if positive, the default 0xA when the level is -1 or the entry type calls for it, otherwise resets the
- * slot. Then clears the owner's wait counter. */
+/* Once the fade that opens the battle is over, starts its music: the song of the battle's parameters if
+ * it names one, the usual song for -1 (for -2 and -3 only when it isn't playing yet), none for 0.
+ * Then clears the owner's wait counter. */
 void owner_wait_entry(u8 *owner)
 {
-    u8 *entryRec;
-    u8 entryType;
-    s32 level;
+    struct BattleParams *params;
+    u8 kind;
+    s32 music;
 
     if (world_entry_ready() == 0)
     {
-        entryRec = (u8 *)gWorld->oldEffect;
-        entryType = entryRec[3];
-        level = ((s8 *)entryRec)[3];
-        if (level > 0)
+        params = gWorld->params;
+        kind = (u8)params->music;
+        music = params->music;
+        if (music > 0)
         {
-            set_slot_target(1, level, -1);
+            set_slot_target(1, music, -1);
         }
-        else if (level == -1 || ((u8)(entryType + 3) <= 1 && sys_table_898(1) != 0xA))
+        else if (music == -1 || ((u8)(kind + 3) <= 1 && sys_table_898(1) != SONG_BATTLE))
         {
-            set_slot_target(1, 0xA, -1);
+            set_slot_target(1, SONG_BATTLE, -1);
         }
         else
         {
-            entryRec = (u8 *)gWorld->oldEffect;
-            if (((s8 *)entryRec)[3] == 0)
-            {
+            params = gWorld->params;
+            if (params->music == 0)
                 slot_reset(1);
-            }
         }
         *(u32 *)(owner + 4) = 0;
     }

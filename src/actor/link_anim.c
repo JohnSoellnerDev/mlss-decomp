@@ -8,7 +8,6 @@
 #include "struct/sprite.h"
 #include "struct/world.h"
 #include "struct/actor_part.h"
-#include "struct/obj_flags77.h"
 #include "struct/sys.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
@@ -1220,7 +1219,7 @@ void timer_reset_pos_and_cb(struct Actor *obj)
 }
 
 /* Callback set by the shot's approach (see its caller): with no target left, the object stops calling
- * itself and sets its main object's body param9C to 2 and its heldItem byte to 2. */
+ * itself and sets its main object's body param9C to 2 and its enemyState byte to 2. */
 void end_without_target(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
@@ -1230,7 +1229,7 @@ void end_without_target(struct Actor *obj)
         obj->state = NULL;
         mainObj = obj->part;
         mainObj->body.param9C = 2;
-        mainObj->heldItem = 2;
+        mainObj->enemyState = 2;
     }
 }
 
@@ -1588,7 +1587,7 @@ u32 check_and_place(struct Actor *obj, struct Actor *slot)
     effect_spawn_at(0x2AA6, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     obj_release(obj);
     obj->part->body.param9C = 1;
-    obj->part->heldItem = 1;
+    obj->part->enemyState = 1;
     return -1;
 }
 

@@ -76,7 +76,7 @@ void hero_pair_place_mirror(struct Actor *body)
     struct Actor *heroB;
     struct ActorPart *data;
 
-    gWorld->unk0E = 2;
+    gWorld->brosMove = 2;
     /* world mode bits 6-7 from bit 0 of Mario's flag sets 3 and 6 */
     gWorld->mode.bits.hi2 = (gParty->bros[0].flags3 & 1) + (gParty->bros[0].flags6 & 1) * 2;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;

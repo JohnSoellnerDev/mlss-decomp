@@ -1846,7 +1846,7 @@ void hero_pair_pose_b_mode(struct Actor *body)
     struct Actor *body_b;
     struct Actor *partner;
 
-    gWorld->unk0E = 3;
+    gWorld->brosMove = 3;
     gWorld->mode.bits.hi2 = (gParty->bros[0].flags4 & 1) + (gParty->bros[0].flags7 & 1) * 2;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
