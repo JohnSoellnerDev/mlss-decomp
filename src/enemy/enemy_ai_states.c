@@ -1592,7 +1592,7 @@ void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     target = enemy_target_bro(room);
     mirrorX = target->posX + (target->posX - enemy->posX);
     mirrorY = target->posY + (target->posY - enemy->posY);
-    if ((s16)room->subA->action == 0x55)
+    if (room->subA->action == 0x55)
     {
         zTarget = room->subB->posZ + room->subB->zOffset + 0x3600;
     }
@@ -3342,7 +3342,7 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 
     idx = find_active_entry(room, &idx) ? idx : room->playerSteers;
     bro = *(room->entries + idx);
-    if (((s16)room->subA->action) == 4 && ((s16)room->subB->action) == 4)
+    if (room->subA->action == 4 && room->subB->action == 4)
     {
         if (TILE_QUERY_CONST(enemy->map, bro->posX + bro->speedX * 0x39, bro->posY + bro->speedY * 0x39,
                              &landZ, &tileB, &tileC, (u8)0, (u8)1)
@@ -3842,7 +3842,7 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     }
     bro = *(room->entries + targetIdx);
     /* the body touches a brother in state 5: fast turn rates, go on with the body step */
-    if (objs_overlap_x_1(body, bro) != 0 && objs_overlap_y_1(body, bro) != 0 && ((s16)bro->action) == 5)
+    if (objs_overlap_x_1(body, bro) != 0 && objs_overlap_y_1(body, bro) != 0 && bro->action == 5)
     {
         body->stretchXStep = 0x500;
         body->stretchYStep = 0x500;
@@ -3852,7 +3852,7 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     else
     {
         /* target height and speed depend on whether a brother is in state 4 */
-        if (((s16)room->subA->action) != 4 && ((s16)room->subB->action) != 4)
+        if (room->subA->action != 4 && room->subB->action != 4)
         {
             targetZ = room->subA->posZ + room->subA->zOffset + 0x2900;
             speed = *(rec->returnSpeed + ai->index);

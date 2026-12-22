@@ -476,7 +476,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             case 3:
             case 5:
                 /* action is the move state obj_update_state picks; prev.action the one last shown */
-                if (((s16)obj->action) != obj->prev.action)
+                if (obj->action != obj->prev.action)
                 {
                     reload = 1;
                 }

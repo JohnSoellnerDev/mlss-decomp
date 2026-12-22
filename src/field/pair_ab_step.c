@@ -162,9 +162,9 @@ void pair_ab_step_59_6a(struct Room *obj)
 {
     struct BroSlot *fm;
 
-    if ((s16)obj->subB->action > 100)
+    if (obj->subB->action > 100)
     {
-        switch ((s16)obj->subB->action)
+        switch (obj->subB->action)
         {
         case 0x65:
         case 0x66:
@@ -244,7 +244,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                     }
                 }
 
-                if ((s16)obj->subB->action != 0x65)
+                if (obj->subB->action != 0x65)
                     break;
                 if (obj->subA->jumpFrame != -1 && obj->subB->jumpFrame != -1 &&
                     obj->subB->posZ + obj->subB->zOffset <= obj->subA->posZ + obj->subA->zOffset)
@@ -368,7 +368,7 @@ void pair_ab_step_59_6a(struct Room *obj)
         }
         pair_call_entry_routine(obj, mover);
 
-        switch ((s16)obj->subB->action)
+        switch (obj->subB->action)
         {
         case 0x59:
         {
@@ -604,12 +604,12 @@ void pair_ab_step_59_6a(struct Room *obj)
             pair_b_state_4d_64_step(obj);
             break;
         }
-        if ((u16)(obj->subB->action - 0x59) <= 1)
+        if (obj->subB->action >= 0x59 && obj->subB->action <= 0x5A)
         {
             if (--obj->timer272 == 0)
                 play_sound(0, -1);
         }
-        else if ((u16)(obj->subB->action - 0x5C) <= 3)
+        else if (obj->subB->action >= 0x5C && obj->subB->action <= 0x5F)
         {
             if (--obj->timer272 == 0)
                 play_sound(0xD6, -1);

@@ -54,7 +54,7 @@ u8 wait_sub_a_state_2a_2b(struct Room *obj)
 {
     u16 *flags;
     s32 mask = ~0x180;
-    if ((u16)(obj->subA->action - 0x2A) <= 1)
+    if (obj->subA->action >= 0x2A && obj->subA->action <= 0x2B)
         return 1;
     flags = (u16 *)((u8 *)obj + 0x20A);
     *flags = mask & *flags;
@@ -65,7 +65,7 @@ u8 wait_sub_a_state_2a_2b(struct Room *obj)
  * returns 0. */
 u8 wait_sub_a_state_27_28(struct Room *pair)
 {
-    if ((u16)(pair->subA->action - 0x27) <= 1)
+    if (pair->subA->action >= 0x27 && pair->subA->action <= 0x28)
         return 1;
     pair->iconsForce = 0;
     return 0;
@@ -90,11 +90,11 @@ u8 is_pair_mid_jump(struct Room *pair)
 /* Returns 1 when either sub of the pair has a state above 12, 0 when both are at 12 or below. */
 u8 is_either_sub_above_12(struct Room *pair)
 {
-    if ((s16)pair->subA->action > 12)
+    if (pair->subA->action > 12)
     {
         return 1;
     }
-    if ((s16)pair->subB->action > 12)
+    if (pair->subB->action > 12)
     {
         return 1;
     }
@@ -503,7 +503,7 @@ void update_obj_pair_anim(struct Room *obj)
                 setup_pair_move_58(obj);
                 break;
             case 11:
-                if ((s16)obj->subB->action > 100)
+                if (obj->subB->action > 100)
                 {
                     set_unit_table_flags(obj, obj->entries[0]);
                 }
@@ -594,7 +594,7 @@ void step_sub_pair(struct Room *pair)
     }
     else
     {
-        if (is_member_step_state((s16)pair->subA->action))
+        if (is_member_step_state(pair->subA->action))
         {
             step_pair_member(pair, pair->subA);
         }
@@ -603,7 +603,7 @@ void step_sub_pair(struct Room *pair)
             pair->subA->sprite->flags.bits.hold = 1;
             child_forward_obj_step_motion(pair->subA, pair->entries);
         }
-        if (is_member_step_state((s16)pair->subB->action))
+        if (is_member_step_state(pair->subB->action))
         {
             step_pair_member(pair, pair->subB);
         }
@@ -636,7 +636,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
     u8 dir;
     u32 entry;
 
-    switch ((s16)sub->action)
+    switch (sub->action)
     {
     case 5:
     case 6:
@@ -783,7 +783,7 @@ void update_sub_pair_d6ec(struct Room *pair)
     u8 recordB;
     u32 spriteIndex;
 
-    switch ((s16)pair->subB->action)
+    switch (pair->subB->action)
     {
     case 0x10:
     case 0x11:

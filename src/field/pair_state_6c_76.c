@@ -96,7 +96,7 @@ void pair_state_6c_76_step(struct Room *obj)
         obj->subB->stoppedByTiles = 0;
     }
 
-    switch ((s16)obj->subA->action)
+    switch (obj->subA->action)
     {
     case 0x6C:
     case 0x6D:
@@ -162,7 +162,8 @@ void pair_state_6c_76_step(struct Room *obj)
         }
     }
 
-    if (((u16)(obj->subA->action - 0x6F) <= 2 || obj->subA->action == 0x75) && obj->subA->jumpFrame >= 0)
+    if (((obj->subA->action >= 0x6F && obj->subA->action <= 0x71) || obj->subA->action == 0x75) &&
+        obj->subA->jumpFrame >= 0)
     {
         obj->subA->state = 3;
         obj->subA->action = 0x74;
@@ -175,7 +176,7 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj *a = obj->subA;
 
-        if ((s16)a->action == 0x74 && a->jumpFrame == -1)
+        if (a->action == 0x74 && a->jumpFrame == -1)
         {
             a->speedY = 0;
             a->speedX = 0;
@@ -183,7 +184,7 @@ void pair_state_6c_76_step(struct Room *obj)
         }
     }
 
-    switch ((s16)obj->subB->action)
+    switch (obj->subB->action)
     {
     case 0x6C:
     case 0x6D:
@@ -214,12 +215,12 @@ void pair_state_6c_76_step(struct Room *obj)
         OBJ_CALL(*slotB, stepTowardGoal);
         update_linked_pos(*slotB, obj->entries, 0, 0);
         sync_mode_353(obj);
-        if ((s16)obj->subA->action <= 0x73 && obj->subA->jumpFrame == -1)
+        if (obj->subA->action <= 0x73 && obj->subA->jumpFrame == -1)
             (*slotB)->jumpFrame = obj->subA->jumpFrame;
     }
 
     mode = 0;
-    switch ((s16)obj->subB->action)
+    switch (obj->subB->action)
     {
     case 0x6C:
         if (obj->timer26E < 60)
@@ -306,7 +307,7 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj *a = obj->subA;
 
-        if ((s16)a->action <= 0x73)
+        if (a->action <= 0x73)
         {
             if (obj->fastMoves)
             {
@@ -319,7 +320,7 @@ void pair_state_6c_76_step(struct Room *obj)
             else if (--obj->timer26E == 0)
             {
                 a = obj->subA;
-                a->moveSpeed += ((s16)obj->subB->action == 0x6F ? 0x100 : -0x100) >> obj->underwater;
+                a->moveSpeed += (obj->subB->action == 0x6F ? 0x100 : -0x100) >> obj->underwater;
                 {
                     struct FieldObj *a3;
 
@@ -447,7 +448,7 @@ void pair_state_6c_76_step(struct Room *obj)
                         mode = 3;
                 }
 
-                if ((s16)obj->subB->action == 0x72)
+                if (obj->subB->action == 0x72)
                 {
                     bro_set_sprite(obj->subA, 0x1049);
                     unlink_d54(obj->subB->u.bro.attached);
@@ -461,7 +462,7 @@ void pair_state_6c_76_step(struct Room *obj)
             else if (state == 0x6F)
                 mode = 3;
         }
-        else if ((s16)obj->subB->action == 0x70)
+        else if (obj->subB->action == 0x70)
         {
             u16 mask = obj->keys->held & DPAD_ANY;
 
@@ -481,7 +482,7 @@ void pair_state_6c_76_step(struct Room *obj)
             if (obj->keys->held & obj->subA->u.bro.slot->button)
                 mode = 1;
         }
-        if ((s16)obj->subB->action <= 0x70 && obj->subA->slopeDir)
+        if (obj->subB->action <= 0x70 && obj->subA->slopeDir)
             mode = 1;
         break;
 
@@ -544,7 +545,7 @@ void pair_state_6c_76_step(struct Room *obj)
     }
 
     zero = 0;
-    if ((s16)obj->subA->action <= 0x73 && (s16)obj->subB->action <= 0x73)
+    if (obj->subA->action <= 0x73 && obj->subB->action <= 0x73)
     {
         try_engage_pair(obj, obj->subA, 1, 1, zero);
         if (FIELD_OBJ_BYTE(obj->subB, 0x35A) & 2)
@@ -553,7 +554,7 @@ void pair_state_6c_76_step(struct Room *obj)
             obj->subB->airborne = obj->subB->u.bro.onTileCorners;
         }
     }
-    if ((s16)obj->subA->action == 0x75 && (s16)obj->subB->action == 0x75)
+    if (obj->subA->action == 0x75 && obj->subB->action == 0x75)
         mode = 3;
 
     if ((obj->phase <= ROOM_PLAY || obj->phase == ROOM_MENU) && mode != 0)
@@ -628,7 +629,7 @@ void pair_state_6c_76_step(struct Room *obj)
         }
     }
 
-    if ((u16)(obj->subB->action - 0x6F) <= 2)
+    if (obj->subB->action >= 0x6F && obj->subB->action <= 0x71)
         obj->subB->sprite->animSpeed = obj->subB->moveSpeed / 16;
     else
         obj->subB->sprite->animSpeed = obj->animSpeed;

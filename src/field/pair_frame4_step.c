@@ -46,7 +46,7 @@ void pair_frame4_step(struct Room *obj)
 {
     u32 pad;
 
-    switch ((s16)obj->subB->action)
+    switch (obj->subB->action)
     {
     case 0x1D:
     case 0x1E:
@@ -99,7 +99,7 @@ void pair_frame4_step(struct Room *obj)
             obj->spinPad = pad;
             obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
         }
-        if ((s16)obj->subB->action == 0x29)
+        if (obj->subB->action == 0x29)
         {
             obj->subA->speedX = obj->subA->moveSpeed * gTileCodeOffsets[obj->spinPad * 2] / 256;
             obj->subA->speedY = obj->subA->moveSpeed * gTileCodeOffsets[obj->spinPad * 2 + 1] / 256;
@@ -121,25 +121,25 @@ void pair_frame4_step(struct Room *obj)
     obj_check_move_end(obj->subA);
 
     OBJ_CALL(obj->subA, stepTowardGoal);
-    if ((s16)obj->subA->action != 0x22)
+    if (obj->subA->action != 0x22)
         update_linked_pos(obj->subA, obj->entries, 0, 0);
 
     if ((obj->subB->action >= 0x21 && obj->subB->action <= 0x24) ||
         (obj->subB->action >= 0x27 && obj->subB->action <= 0x29) ||
         (obj->subB->action >= 0x2A && obj->subB->action <= 0x2C))
     {
-        if ((s16)obj->subB->action > 0x21)
+        if (obj->subB->action > 0x21)
         {
             if (--obj->spinTimer == 0)
             {
                 obj->subA->dir++;
-                if ((s16)obj->subB->action > 0x29)
+                if (obj->subB->action > 0x29)
                 {
                     obj->spinTimer = 2;
                 }
                 else
                 {
-                    obj->spinTimer = (s16)obj->subA->action > 0x27 ? 1 : 2;
+                    obj->spinTimer = obj->subA->action > 0x27 ? 1 : 2;
                     obj->spinTimer <<= obj->underwater;
                 }
             }
@@ -163,7 +163,7 @@ void pair_frame4_step(struct Room *obj)
         update_linked_pos(obj->subB, obj->entries, 0, 0);
     }
 
-    switch ((s16)obj->subB->action)
+    switch (obj->subB->action)
     {
     case 0x1D:
         if (obj->subB->speedZ < 0)
@@ -183,7 +183,7 @@ void pair_frame4_step(struct Room *obj)
                 obj->subB->action = obj->subA->action = 0x1E;
             }
         }
-        if ((s16)obj->subB->action == 0x20)
+        if (obj->subB->action == 0x20)
             break;
         if (!obj->subB->objSides && !obj->subB->tileSides)
             break;
@@ -327,7 +327,7 @@ void pair_frame4_step(struct Room *obj)
         if (obj->subB->jumpFrame != -1)
             break;
         turn = 0;
-        if ((s16)obj->subB->action == 0x26)
+        if (obj->subB->action == 0x26)
             turn = 1;
         obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = zero = 0;
         obj->subB->action = obj->subA->action = zero;

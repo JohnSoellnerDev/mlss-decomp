@@ -328,7 +328,7 @@ void obj_reset_anim_code(struct FieldObj *unit)
     if (unit->u.bro.onlyMeetsBoards)
         code = 2;
     else
-        code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1][(s16)unit->action];
+        code = gAttachedSpriteCodePtrTable[(FIELD_OBJ_BYTE(unit, 0x352) >> 7) ^ 1][unit->action];
     one = 1;
     unit->u.bro.meetsChars = code & one;
     code >>= 1;

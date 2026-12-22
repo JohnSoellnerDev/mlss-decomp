@@ -512,7 +512,7 @@ void obj_update_entry(struct Task *task)
                                 else
                                     mode = BATTLE_START_STOMP;
                             }
-                            else if ((u16)(unit->action - 8) <= 1)
+                            else if (unit->action >= 8 && unit->action <= 9)
                                 mode = BATTLE_START_HAMMER;
                             else
                             {
@@ -633,9 +633,11 @@ void obj_update_oam(struct Task *task)
         carrier = rideA;
     else if (rideB->spriteKind == 0x1025 || rideB->spriteKind == 0x103F)
         carrier = rideB;
-    if (carrier && ((u16)(carrier->action - 8) <= 1 || (u16)(carrier->action - 0x59) <= 6 ||
-                    (u16)(carrier->action - 0x3B) <= 1 || (u16)(carrier->action - 0x80) <= 3 ||
-                    (u16)(carrier->action - 0x88) <= 3))
+    if (carrier && ((carrier->action >= 8 && carrier->action <= 9) ||
+                    (carrier->action >= 0x59 && carrier->action <= 0x5F) ||
+                    (carrier->action >= 0x3B && carrier->action <= 0x3C) ||
+                    (carrier->action >= 0x80 && carrier->action <= 0x83) ||
+                    (carrier->action >= 0x88 && carrier->action <= 0x8B)))
     {
         kind = carrier->dir;
         if (kind > 1)
@@ -644,7 +646,7 @@ void obj_update_oam(struct Task *task)
             {
                 if (carrier->sprite->anim > 4 || carrier->sprite->frame > 4)
                 {
-                    if ((u16)(carrier->action - 8) <= 1)
+                    if (carrier->action >= 8 && carrier->action <= 9)
                     {
                         target = obj->entries[carrier->u.bro.contactIndex];
                     }

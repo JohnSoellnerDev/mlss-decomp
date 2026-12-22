@@ -409,7 +409,7 @@ void follow_obj_move_step(struct Room *obj, struct KeyRecord *keys)
             set_dir_and_offsets(obj, dir);
             return;
         }
-        if (((s16)lead->action) == 4)
+        if (lead->action == 4)
         {
             lead->speedX = lead->u.bro.prevSpeedX;
             obj->subA->speedY = obj->subA->u.bro.prevSpeedY;
@@ -649,7 +649,7 @@ extern const struct CountRecord gSeqTable[];
 
 void update_sub_state(struct Room *obj, struct FieldObj *sub)
 {
-    switch ((s16)sub->action)
+    switch (sub->action)
     {
     case 0x3A:
     {
@@ -740,7 +740,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         }
         if (sub->sprite->flags.bits.animDone)
             sub->action = 7;
-        if (((s16)sub->action) == 5)
+        if (sub->action == 5)
             break;
         sprite = sub->sprite;
         record = sprite->anim;
@@ -763,7 +763,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
     case 7:
     case 8:
     case 9:
-        if (((s16)sub->action) > 7)
+        if (sub->action > 7)
             sub->action -= 2;
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
@@ -997,10 +997,10 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
     if (!obj->entering && !obj->inTransition)
     {
         lead = obj->subA;
-        if (!lead->moveHeld && animFlag != 0 && ((s16)obj->subB->action) <= 4)
+        if (!lead->moveHeld && animFlag != 0 && obj->subB->action <= 4)
         {
-            if ((obj->underwater && lead->u.bro.slot->action == 0 && ((s16)lead->action) <= 4) ||
-                ((s16)obj->subA->action) <= 1)
+            if ((obj->underwater && lead->u.bro.slot->action == 0 && lead->action <= 4) ||
+                obj->subA->action <= 1)
             {
                 if ((obj_test_mode(obj, 0) << 24) != 0)
                 {
@@ -1055,8 +1055,8 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
     u32 spriteId;
 
     if (!obj->entering && !obj->inTransition && !obj->subB->moveHeld && active != 0 &&
-        ((obj->underwater && obj->subB->u.bro.slot->action == 0 && (s16)obj->subB->action <= 4) ||
-         (s16)obj->subB->action <= 1) &&
+        ((obj->underwater && obj->subB->u.bro.slot->action == 0 && obj->subB->action <= 4) ||
+         obj->subB->action <= 1) &&
         obj_test_mode(obj, 1))
     {
         if (!obj->together)
@@ -1091,7 +1091,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     play_sound(spriteId, -1);
                 }
             }
-            else if (obj->subA->action <= 1)
+            else if (obj->subA->action == 0 || obj->subA->action == 1)
             {
                 switch (frames->action)
                 {
@@ -1185,7 +1185,7 @@ void dispatch_sub_state(struct Room *obj)
 {
     struct FieldObj *follower;
 
-    if ((s16)obj->subB->action == SUB_MODE_FOLLOW)
+    if (obj->subB->action == SUB_MODE_FOLLOW)
     {
         obj_step_move(obj->subB, obj->entries);
         if (!obj_move_running(obj->subB))

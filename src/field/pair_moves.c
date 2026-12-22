@@ -156,7 +156,7 @@ extern u16 gTableKindHalf[];
  * runs out. */
 void pair_state_step(struct Room *obj)
 {
-    switch ((s16)obj->subA->action)
+    switch (obj->subA->action)
     {
     case 0x3B:
     {
@@ -370,7 +370,7 @@ void pair_state_step(struct Room *obj)
         break;
     }
     }
-    if ((u16)(obj->subA->action - 0x3B) <= 1)
+    if (obj->subA->action >= 0x3B && obj->subA->action <= 0x3C)
     {
         if (--obj->timer272 == 0)
             play_sound(0x38, -1);
@@ -492,7 +492,7 @@ void pair_b_jump_onto_a_51(struct Room *obj)
  */
 void pair_state_a_49_4c(struct Room *obj)
 {
-    switch ((s16)obj->subA->action)
+    switch (obj->subA->action)
     {
     case 0x49:
     {
@@ -619,7 +619,7 @@ void pair_b_state_step(struct Room *obj)
 {
     struct FieldObj **slotB;
 
-    switch ((s16)obj->subB->action)
+    switch (obj->subB->action)
     {
     case 0x51:
     case 0x52:
@@ -650,7 +650,7 @@ void pair_b_state_step(struct Room *obj)
     OBJ_CALL(obj->subA, stepTowardGoal);
     update_linked_pos(obj->subA, obj->entries, 0, 0);
 
-    switch ((s16)obj->subB->action)
+    switch (obj->subB->action)
     {
     case 5:
     {
@@ -774,7 +774,7 @@ void pair_b_state_step(struct Room *obj)
     OBJ_CALL(obj->subB, stepTowardGoal);
     update_linked_pos(obj->subB, obj->entries, 0, 0);
 
-    switch ((s16)(obj->subB)->action)
+    switch ((obj->subB)->action)
     {
     case 0x51:
     {

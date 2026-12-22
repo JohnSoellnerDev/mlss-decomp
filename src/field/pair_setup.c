@@ -255,7 +255,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             case 4:
             case 5:
             case 6:
-                if ((s16)obj->subB->action == 0xA7)
+                if (obj->subB->action == 0xA7)
                 {
                     s32 spd = obj->subA->moveSpeed;
                     s32 slowed;
@@ -274,7 +274,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 {
                     if (obj->timer26E == 0 && obj->subA->moveSpeed > 0x18)
                     {
-                        if ((s16)obj->subA->action == 0xA4)
+                        if (obj->subA->action == 0xA4)
                         {
                             u16 *row = &gCellPatternKeyTable[obj->subA->dir * 4];
                             s32 j;
@@ -289,7 +289,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                                 }
                             }
                         }
-                        else if ((u16)(obj->subA->action - 0xA5) <= 1)
+                        else if (obj->subA->action >= 0xA5 && obj->subA->action <= 0xA6)
                         {
                             u8 dirv = *(gNibbleDirTable + ((obj->keys->held & DPAD_ANY) >> 4));
 
@@ -297,7 +297,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                                 obj->subA->dir = dirv >> 5;
                         }
                     }
-                    if ((s16)obj->subA->action == 0xA4 && obj->turnAngle == 0)
+                    if (obj->subA->action == 0xA4 && obj->turnAngle == 0)
                         obj->subA->heading = obj->subA->dir << 5;
                     obj->braking = 0;
                     if (obj->subA->moveSpeed > 0xFF && obj->turnAngle == 0)
@@ -317,7 +317,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                             }
                         }
                     }
-                    if ((s16)obj->subA->action == 0xA4 && !obj->braking)
+                    if (obj->subA->action == 0xA4 && !obj->braking)
                     {
                         obj->subA->moveSpeed += 0x19;
                         if (obj->subA->moveSpeed > 0x300)
@@ -362,7 +362,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 obj->subA->speedX = obj->subA->moveSpeed * gSineTable[obj->subA->heading] / 0x4000;
                 obj->subA->speedY = -obj->subA->moveSpeed * gCosineTable[obj->subA->heading] / 0x4000;
                 child_forward_obj_step_motion(obj->subA, obj->entries);
-                switch ((s16)obj->subB->action)
+                switch (obj->subB->action)
                 {
                 case 0xA5:
                     if (obj->subA->speedZ < 0)
@@ -384,11 +384,11 @@ void pair_state_a1_b2_step(struct Room *obj)
                         obj->subB->action = obj->subA->action = 0xA5;
                     break;
                 }
-                if ((s16)obj->subA->action == obj->subA->prev.action && obj->subA->dir == obj->subA->prev.dir)
+                if (obj->subA->action == obj->subA->prev.action && obj->subA->dir == obj->subA->prev.dir)
                     break;
                 OBJ_CALL(obj->subA, syncFacing, 1);
                 OBJ_CALL(obj->subB, syncFacing, 1);
-                if ((s16)obj->subA->action != 0xA7)
+                if (obj->subA->action != 0xA7)
                     break;
                 obj->subA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -559,13 +559,13 @@ void pair_state_a1_b2_step(struct Room *obj)
             }
         }
         if ((obj->phase <= ROOM_PLAY || obj->phase == ROOM_CHANGE_ROOM || obj->phase == ROOM_MENU) &&
-            !obj->entering && (s16)obj->subB->action > 0xA3 && (s16)obj->subB->action <= 0xA7)
+            !obj->entering && obj->subB->action > 0xA3 && obj->subB->action <= 0xA7)
         {
             saved18 = obj->subA->zOffset;
             obj->subA->zOffset = 0;
             f = OBJ_CALL(obj->subA, stepTowardGoal);
             obj->subA->zOffset = saved18;
-            if ((s16)obj->subB->action == 0xA4 && f != 0)
+            if (obj->subB->action == 0xA4 && f != 0)
             {
                 if (((obj->subA->dir ^ 1) & 1) != 0)
                 {
@@ -640,10 +640,10 @@ void pair_state_a1_b2_step(struct Room *obj)
             one = 1;
             if (obj->subA->zOffset < 0)
                 obj->subA->zOffset = 0;
-            if ((s16)obj->subA->action == 0xA4)
+            if (obj->subA->action == 0xA4)
                 try_engage_pair(obj, obj->subA, 1, 1, one);
         }
-        if ((s16)obj->subB->action <= 0xAB)
+        if (obj->subB->action <= 0xAB)
         {
             obj->subB->posX = obj->subA->posX;
             obj->subB->posY = obj->subA->posY;

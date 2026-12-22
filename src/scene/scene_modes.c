@@ -583,7 +583,7 @@ void draw_entity_sprite(struct Room *obj)
     }
     for (i = 0; i < 8; i++)
     {
-        if ((s16)obj->subB->action == gSpriteKeyTable[i])
+        if (obj->subB->action == gSpriteKeyTable[i])
         {
             pair_set_mode(obj, PAIR_MOVE_NONE, 0);
             break;

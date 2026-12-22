@@ -408,7 +408,7 @@ struct FieldObj
     s8 standingOn; /* entry of the object it rides on, -1: none */
     u8 heading; /* 0-0xFF, facing direction * 32 */
     u8 pitch;
-    u16 action; /* 0 standing, 1 walking, 2 rising, 3 falling; the bros have about 0x90 more */
+    s16 action; /* 0 standing, 1 walking, 2 rising, 3 falling; the bros have about 0x90 more */
     s16 screenX; /* screen position in pixels, without zOffset */
     s16 screenY;
     s16 screenZ; /* zOffset in pixels */

@@ -70,7 +70,7 @@ extern const u16 gTableEntries904d[];
  * hands the pair back to the normal states. */
 void pair_b_state_4d_64_step(struct Room *pair)
 {
-    switch ((s16)pair->subB->action)
+    switch (pair->subB->action)
     {
     case 0x4D:
     case 0x61:
@@ -83,7 +83,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
 
             pair->timer26E++;
             count = 4;
-            if ((s16)pair->subB->action == 0x90)
+            if (pair->subB->action == 0x90)
                 entry = gTableEntries904d;
             else
                 entry = gTableEntriesOther4d;

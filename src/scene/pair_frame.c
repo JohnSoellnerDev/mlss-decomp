@@ -259,7 +259,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     obj->flying = 0;
     obj->subA->action = 0;
     obj->subA->state = 3;
-    if (obj->together || (s16)obj->subB->action > 12)
+    if (obj->together || obj->subB->action > 12)
     {
         obj->subB->action = 0;
         obj->subB->state = 3;
@@ -366,13 +366,13 @@ void update_sub_objects(struct Room *pair)
     {
         if ((!pair->subA->u.bro.mini && !pair->subA->u.bro.underground && !pair->subA->u.bro.waterFilled &&
              !pair->subA->u.bro.inBarrel) &&
-            ((s16)pair->subA->action) == 0 && gParty->bros[pair->subA->index].hp <= 1)
+            pair->subA->action == 0 && gParty->bros[pair->subA->index].hp <= 1)
             obj_start_state_4(pair->subA);
         else if (pair->subA->u.bro.exhausted)
             bro_end_exhausted(pair->subA);
         if ((!pair->subB->u.bro.mini && !pair->subB->u.bro.underground && !pair->subB->u.bro.waterFilled &&
              !pair->subB->u.bro.inBarrel) &&
-            ((s16)pair->subB->action) == 0 && gParty->bros[pair->subB->index].hp <= 1)
+            pair->subB->action == 0 && gParty->bros[pair->subB->index].hp <= 1)
             obj_start_state_4(pair->subB);
         else if (pair->subB->u.bro.exhausted)
             bro_end_exhausted(pair->subB);
@@ -424,16 +424,16 @@ void pair_frame_update(struct Room *room)
     if (room->underwater && !(room->subA->moveMode || room->subA->moveHeld) &&
         !(room->subB->moveMode || room->subB->moveHeld))
     {
-        if (((s16)room->subA->action) <= 1)
+        if (room->subA->action <= 1)
             room->subA->u.bro.maxZ = room->subA->posZ + 0x1E00;
-        if (((s16)room->subB->action) <= 1)
+        if (room->subB->action <= 1)
             room->subB->u.bro.maxZ = room->subB->posZ + 0x1E00;
-        if (((s16)room->subA->action) == 4 && ((s16)room->subB->action) == 4)
+        if (room->subA->action == 4 && room->subB->action == 4)
         {
             room->subA->walkSpeed = 0x200;
             room->subB->walkSpeed = 0x200;
         }
-        else if (((s16)room->subA->action) <= 1 || ((s16)room->subB->action) <= 1)
+        else if (room->subA->action <= 1 || room->subB->action <= 1)
         {
             room->subA->walkSpeed = 0x100;
             room->subB->walkSpeed = 0x100;
@@ -456,7 +456,7 @@ void pair_frame_update(struct Room *room)
         room->phase == ROOM_MENU || room->phase == ROOM_SAVE_MENU || room->phase == ROOM_MAP ||
         room->phase == ROOM_SHOP)
     {
-        switch ((s16)room->subA->action)
+        switch (room->subA->action)
         {
         case 5:
         case 6:
@@ -488,7 +488,7 @@ void pair_frame_update(struct Room *room)
                 }
             }
             child_forward_obj_step_motion(room->subA, room->entries);
-            if (((s16)room->subA->action) == 4 && !(room->subA->moveMode || room->subA->moveHeld))
+            if (room->subA->action == 4 && !(room->subA->moveMode || room->subA->moveHeld))
             {
                 if (room->subA->state == 4 && room->subA->sprite->flags.bits.animDone &&
                     --room->subA->u.bro.counter == 0)
@@ -500,7 +500,7 @@ void pair_frame_update(struct Room *room)
         }
         if (!room->entering)
             update_sub_frame(room, room->subA);
-        if (room->subA->u.bro.mini && ((s16)room->subA->action) <= 4)
+        if (room->subA->u.bro.mini && room->subA->action <= 4)
         {
             hit = obj_find_hit_entry(room, room->subA);
             if (hit != -1)
@@ -549,10 +549,10 @@ void pair_frame_update(struct Room *room)
             if (!(s->idOverridden || s->prevIdOverridden))
             {
                 s->animSpeed = s->sprite->animSpeed =
-                    (((s16)s->action) == 1) ? (s->moveSpeed / 32) : room->animSpeed;
+                    (s->action == 1) ? (s->moveSpeed / 32) : room->animSpeed;
             }
         }
-        switch ((s16)room->subB->action)
+        switch (room->subB->action)
         {
         case 5:
         case 6:
@@ -584,7 +584,7 @@ void pair_frame_update(struct Room *room)
                 }
             }
             child_forward_obj_step_motion(room->subB, room->entries);
-            if (((s16)room->subB->action) == 4 && !(room->subB->moveMode || room->subB->moveHeld))
+            if (room->subB->action == 4 && !(room->subB->moveMode || room->subB->moveHeld))
             {
                 if (room->subB->state == 4 && room->subB->sprite->flags.bits.animDone &&
                     --room->subB->u.bro.counter == 0)
@@ -714,13 +714,13 @@ void pair_frame_update(struct Room *room)
         obj_shift_state_slots(room->subA);
         obj_shift_state_slots(room->subB);
     }
-    if (((s16)room->subA->action) <= 4)
+    if (room->subA->action <= 4)
         bro_update_action(room->subA, room->underwater != 0);
-    if (((s16)room->subB->action) <= 4)
+    if (room->subB->action <= 4)
         bro_update_action(room->subB, room->underwater != 0);
     if (room->underwater && room->together && !(room->subA->moveMode || room->subA->moveHeld) &&
-        !(room->subB->moveMode || room->subB->moveHeld) && ((s16)room->subA->action) <= 1 &&
-        ((s16)room->subB->action) <= 1 && (room->subA->prev.action == 4 || room->subB->prev.action == 4))
+        !(room->subB->moveMode || room->subB->moveHeld) && room->subA->action <= 1 &&
+        room->subB->action <= 1 && (room->subA->prev.action == 4 || room->subB->prev.action == 4))
         pair_turn_and_sample(room, 0);
 }
 

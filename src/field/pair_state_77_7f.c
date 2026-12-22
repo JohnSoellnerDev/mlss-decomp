@@ -118,8 +118,8 @@ void pair_state_7a_7f(struct Room *obj)
 
     if (obj->phase > ROOM_ENTER)
     {
-        if ((u16)(obj->subA->action - 0x7A) <= 1 && (s16)obj->subB->action > 0x79 &&
-            (s16)obj->subB->action <= 0x7B)
+        if ((obj->subA->action >= 0x7A && obj->subA->action <= 0x7B) && obj->subB->action > 0x79 &&
+            obj->subB->action <= 0x7B)
         {
             u16 ofsX = 0;
             u16 ofsY = 0;
@@ -148,7 +148,7 @@ void pair_state_7a_7f(struct Room *obj)
                 obj->subA->action = obj->subB->action = 0x7A;
             }
         }
-        else if ((s16)obj->subA->action == 0x7D || (s16)obj->subB->action == 0x7D)
+        else if (obj->subA->action == 0x7D || obj->subB->action == 0x7D)
         {
             anchor_frame_update(obj);
         }
@@ -164,9 +164,9 @@ void pair_state_7a_7f(struct Room *obj)
             u8 zero = 0;
             u8 engaged;
 
-            engaged = try_engage_pair(obj, obj->subA, (s16)obj->subA->action == 0x7B, 1, zero);
+            engaged = try_engage_pair(obj, obj->subA, obj->subA->action == 0x7B, 1, zero);
             if (engaged == 0)
-                try_engage_pair(obj, obj->subB, (s16)obj->subA->action == 0x7B, 1, engaged);
+                try_engage_pair(obj, obj->subB, obj->subA->action == 0x7B, 1, engaged);
         }
         {
             struct FieldObj *lead;
@@ -174,7 +174,7 @@ void pair_state_7a_7f(struct Room *obj)
             s32 x;
             s32 y;
 
-            if ((s16)obj->subB->action == 0x7C || (s16)obj->subB->action > 0x7D)
+            if (obj->subB->action == 0x7C || obj->subB->action > 0x7D)
             {
                 lead = obj->subB;
                 follow = obj->subA;
@@ -196,7 +196,7 @@ void pair_state_7a_7f(struct Room *obj)
             y = follow->posY;
             pair_call_entry_routine(obj, follow);
             OBJ_CALL(follow, stepTowardGoal);
-            if ((s16)follow->action == 0x7D && HIT_TILE(follow))
+            if (follow->action == 0x7D && HIT_TILE(follow))
             {
                 follow->posX = lead->posX;
                 follow->posY = lead->posY;
@@ -216,12 +216,12 @@ void pair_state_7a_7f(struct Room *obj)
        goes back to 0x7C and stops. */
     settle = 0;
 
-    switch ((s16)obj->subA->action)
+    switch (obj->subA->action)
     {
     case 0x7C:
         if (obj->subA->jumpFrame == -1)
             obj->subA->action = 0x7E;
-        else if ((s16)obj->subB->action == 0x7D)
+        else if (obj->subB->action == 0x7D)
             queue_sub_motion(obj);
         break;
     case 0x7D:
@@ -237,12 +237,12 @@ void pair_state_7a_7f(struct Room *obj)
         break;
     }
 
-    switch ((s16)obj->subB->action)
+    switch (obj->subB->action)
     {
     case 0x7C:
         if (obj->subB->jumpFrame == -1)
             obj->subB->action = 0x7E;
-        else if ((s16)obj->subA->action == 0x7D)
+        else if (obj->subA->action == 0x7D)
             queue_sub_motion(obj);
         break;
     case 0x7D:
@@ -258,7 +258,7 @@ void pair_state_7a_7f(struct Room *obj)
         break;
     }
 
-    if ((s16)obj->subA->action == 0x7E && (s16)obj->subB->action == 0x7E)
+    if (obj->subA->action == 0x7E && obj->subB->action == 0x7E)
     {
         settle = 2;
     }
@@ -268,7 +268,7 @@ void pair_state_7a_7f(struct Room *obj)
     }
     else if (obj->phase <= ROOM_PLAY)
     {
-        switch ((s16)obj->subB->action)
+        switch (obj->subB->action)
         {
         case 0x77:
             if (obj->timer26E <= 0x3B)
@@ -413,7 +413,7 @@ void pair_state_7a_7f(struct Room *obj)
                     obj->subB->u.bro.insideObj = 0;
             }
 
-            if ((s16)obj->subA->action > 0x7B || (s16)obj->subB->action > 0x7B)
+            if (obj->subA->action > 0x7B || obj->subB->action > 0x7B)
             {
                 slotB = &obj->subB;
                 bro_set_sprite(*slotB, 0x1002);

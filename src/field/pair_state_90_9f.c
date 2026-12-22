@@ -118,7 +118,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
 
     pair_call_entry_routine(obj, obj->subA);
     pair_call_entry_routine(obj, obj->subB);
-    switch ((s16)obj->subB->action)
+    switch (obj->subB->action)
     {
     case 0x90:
     case 0x98:
@@ -131,7 +131,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
 
             obj->timer26E++;
             count = 4;
-            if ((s16)obj->subB->action == 0x90)
+            if (obj->subB->action == 0x90)
                 entry = gTableEntries90;
             else
                 entry = gTableEntries98;

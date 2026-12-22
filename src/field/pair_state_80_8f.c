@@ -102,7 +102,7 @@ void pair_b_state_80_8f(struct Room *obj)
             obj->timer26E++;
     }
 
-    switch ((s16)obj->subB->action)
+    switch (obj->subB->action)
     {
     case 0x80:
     case 0x88:

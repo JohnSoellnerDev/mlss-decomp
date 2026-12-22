@@ -545,9 +545,9 @@ extern u8 *gSelectStateCodePtrTable[];
  * prevContactTool is set, or the previous action is 6 or 7. */
 void bro_select_pose(struct FieldObj *obj, u32 mode)
 {
-    s32 code = *(s8 *)(gSelectStateCodePtrTable[obj->index] + ((s16)obj->action));
+    s32 code = *(s8 *)(gSelectStateCodePtrTable[obj->index] + obj->action);
 
-    if (obj->action <= 4 || ((s16)obj->action) == 0xD)
+    if ((obj->action >= 0 && obj->action <= 4) || obj->action == 0xD)
     {
         switch (mode)
         {
@@ -715,7 +715,7 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
     u32 dirBit;
     s32 extraFlag;
 
-    if (((s16)obj->action) >= 0 && obj->action <= 3)
+    if (obj->action >= 0 && obj->action <= 3)
     {
         extraFlag = 0;
         if (!obj->dirMode)
@@ -730,9 +730,9 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
             dirBit = attr >> 7;
             if (obj->defaultSprite && (obj->state == 2 || obj->state == 3) &&
                 (obj->action == 2 || obj->action == 3))
-                frameIndex += (((s16)obj->action) - 1) * 5;
+                frameIndex += (obj->action - 1) * 5;
         }
-        if (((s16)obj->action) == 1 && obj->prev.action == 0 && (obj->state == 2 || obj->state == 3))
+        if (obj->action == 1 && obj->prev.action == 0 && (obj->state == 2 || obj->state == 3))
             extraFlag = 1;
         if (obj->sprite->anim != frameIndex || obj->sprite->oam.bits.flipX != dirBit || force != 0)
         {
@@ -747,7 +747,7 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
         dirBit = attr >> 7;
         if (obj->u.bro.leads)
         {
-            switch ((s16)obj->action)
+            switch (obj->action)
             {
             case 6:
             case 8:
@@ -835,7 +835,7 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
         }
         else
         {
-            switch ((s16)obj->action)
+            switch (obj->action)
             {
             case 11:
             case 12:
@@ -1029,7 +1029,7 @@ void bro_update_action(struct FieldObj *obj, u8 switchStage)
         return;
     if (obj->prev.action != 4)
         return;
-    if (((s16)obj->action) == UNIT_STATE_4)
+    if (obj->action == UNIT_STATE_4)
         return;
     if (obj->index == 0)
         spriteId = obj->u.bro.mini ? 0x1028 : 0x1001;
@@ -1045,7 +1045,7 @@ void bro_swim_up(struct FieldObj *obj)
     u32 spriteId;
 
     obj->state = 4;
-    if (((s16)obj->action) != UNIT_STATE_4)
+    if (obj->action != UNIT_STATE_4)
     {
         if (obj->index == 0)
             spriteId = obj->u.bro.mini ? 0x103C : 0x103B;
