@@ -88,7 +88,7 @@ slide_out:
     if ((s32)obj->unk0C < (240 << 8))
         return 0;
     release_obj_131c(obj->unk04);
-    obj->unk04 = 0;
+    obj->unk04 = NULL;
     return 2;
 }
 
@@ -1268,25 +1268,25 @@ s32 obj_step_ddf00(struct TransDf00 *obj, struct DdfGame *game)
         game_set_chars_active((struct GameState *)game, 0);
         if (game->unk1F24 == 0)
             write_var(0x1CDF, 1);
-        if (game->win != 0)
+        if (game->win != NULL)
             window_destroy(game->win, 3);
-        game->win = 0;
+        game->win = NULL;
         counter = game->counter;
         next = &game->next;
-        if (counter != 0)
+        if (counter != NULL)
         {
             register struct DdfCounter *c asm("r4") = counter;
             void *digit;
 
-            if ((digit = c->digit[0]) != 0)
+            if ((digit = c->digit[0]) != NULL)
                 release_obj_131c(digit);
-            if ((digit = c->digit[1]) != 0)
+            if ((digit = c->digit[1]) != NULL)
                 release_obj_131c(digit);
-            if ((digit = c->digit[2]) != 0)
+            if ((digit = c->digit[2]) != NULL)
                 release_obj_131c(digit);
             heap_free_b(counter);
         }
-        game->counter = 0;
+        game->counter = NULL;
         obj->sub->fn0C((u8 *)obj + obj->sub->offset8, 3);
         rec = heap_alloc2(0x18, 1, gHeapTagTransitionObjDec0, 0);
         obj_reset_e400(rec);
@@ -1729,7 +1729,7 @@ u32 transition_step_c(struct TransRecC *trans, struct TransGame *scene)
             *reg = *shadow;
             *(u16 *)gBgPaletteShadow = keepBlend;
         }
-        if (trans->aux != 0)
+        if (trans->aux != NULL)
             obj_release_child_free_b(trans->aux, 3);
         trans_c_table_call(trans);
         return 0;
@@ -1838,7 +1838,7 @@ u32 transition_states_transition_step_d(struct TransRecD *trans, struct TransGam
         /* fall through */
     case 6:
         /* remove the HBlank handler again */
-        set_irq_callback(IRQ_SLOT_HBLANK, 0);
+        set_irq_callback(IRQ_SLOT_HBLANK, NULL);
         REG_IME = 0;
         reg = &gDispStatShadow;
         *reg &= ~DISPSTAT_HBLANK_IRQ;
@@ -1975,7 +1975,7 @@ struct TransSlotObj *obj_init_find_type13(struct TransSlotObj *obj)
     obj->unk04 = (s32)gTransitionClassDf00;
     obj->unk08.word = 0;
     obj->unk1C.word = 0;
-    obj->klass30 = 0;
+    obj->klass30 = NULL;
     obj->unk38 = 0;
     game = gGamePtr;
     i = 0;
@@ -1989,7 +1989,7 @@ struct TransSlotObj *obj_init_find_type13(struct TransSlotObj *obj)
         }
         poolSlot++;
     }
-    found = 0;
+    found = NULL;
 done:
     obj->unk4C = found;
     return obj;
@@ -2059,13 +2059,13 @@ void obj_update_digits(struct TransSlotObj *obj)
 
     digitRec = (void *)obj->unk00.word;
     hundreds = obj->unk1C.word / 0x64;
-    obj_load_record(digitRec, hundreds + (s32)obj->klass30, 0, 0, 0);
+    obj_load_record(digitRec, hundreds + (s32)obj->klass30, 0, NULL, 0);
     digitRec = (void *)obj->unk04;
     tens = (obj->unk1C.word / 0xA) % 0xA;
-    obj_load_record(digitRec, tens + (s32)obj->klass30, 0, 0, 0);
+    obj_load_record(digitRec, tens + (s32)obj->klass30, 0, NULL, 0);
     digitRec = (void *)obj->unk08.word;
     ones = obj->unk1C.word % 0xA;
-    obj_load_record(digitRec, ones + (s32)obj->klass30, 0, 0, 0);
+    obj_load_record(digitRec, ones + (s32)obj->klass30, 0, NULL, 0);
 }
 
 /* Clears the 32-bit word of the object's unk20 field (the half-word pair at 0x20). */
@@ -2195,7 +2195,7 @@ s32 obj_byte24_is_zero(struct TransObj *obj)
 void obj_init_timed_state(struct TransObj *obj)
 {
     obj->speedY = -gGamePtr->jumpSpeed;
-    obj_load_record(obj->sprite, 2, 0, 0, 0);
+    obj_load_record(obj->sprite, 2, 0, NULL, 0);
     obj->slot34.pair.unk36 = 0xA;
     obj->state = 2;
 }
@@ -2361,7 +2361,7 @@ void obj_sync_sprite_scroll(struct TransObj *obj, struct CamPos *cam)
 
     sprite_set_pos_rel_cam(obj, cam);
     sprite = obj->slot34.sprite;
-    if (sprite != 0)
+    if (sprite != NULL)
     {
         s32 camX = cam->x;
 
@@ -2456,7 +2456,7 @@ void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct CamPos *
 
     sprite_set_pos_rel_cam(obj, cam);
     sprite = obj->slot34.sprite;
-    if (sprite != 0)
+    if (sprite != NULL)
     {
         s32 camX = cam->x;
 
@@ -2475,10 +2475,10 @@ void transition_states_obj_sync_sprite_pos(struct TransObj *obj, struct CamPos *
 void set_class_e100(struct TransObj *obj, u32 flags)
 {
     obj->behavior = gClassE100;
-    if (obj->slot34.child != 0)
+    if (obj->slot34.child != NULL)
     {
         release_obj_131c((struct Sprite *)obj->slot34.child);
-        obj->slot34.child = 0;
+        obj->slot34.child = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -2640,7 +2640,7 @@ void set_class_e380(struct TransObj *obj, u32 arg)
 
     obj->behavior = gClassE380;
     child = obj->slot34.child;
-    if (child != 0)
+    if (child != NULL)
     {
         vt = child->behavior;
         vt->fn0C((u8 *)child + vt->thisOffset, 3);
@@ -2701,7 +2701,7 @@ struct TransObj *set_class_e1c0_ex(struct TransObj *obj, u32 arg, u16 kind)
  * 30-frame countdown (unk34 pair's unk36) is set and the state byte is written as 4. */
 void obj_enter_state4(struct TransObj *obj)
 {
-    if (obj_get_sprite(obj) != 0)
+    if (obj_get_sprite(obj) != NULL)
     {
         obj_set_sprite_kind(obj, 1);
         obj_get_sprite(obj)->rotation = 0;
@@ -2747,7 +2747,7 @@ void obj_start_fall(struct TransObj *obj, s32 speed)
    sprite's frame; then it sets the 30-frame countdown (unk34 pair's unk36) and the state byte to 2. */
 void obj_enter_state2(struct TransObj *obj)
 {
-    if (obj_get_sprite(obj) != 0)
+    if (obj_get_sprite(obj) != NULL)
     {
         obj_set_sprite_kind(obj, 1);
         obj_get_sprite(obj)->rotation = 0;
@@ -2798,7 +2798,7 @@ void obj_init_from_pair_a(struct TransObj *obj, struct ObjPair *src)
 void obj_update_sub_pos_e280(struct TransObj *obj, struct CamPos *cam)
 {
     sprite_set_pos_rel_cam(obj, cam);
-    if (obj->slot40.pos != 0)
+    if (obj->slot40.pos != NULL)
     {
         obj->slot40.pos->x = obj_get_sprite(obj)->x;
         obj->slot40.pos->y = obj_get_sprite(obj)->y;
@@ -2863,10 +2863,10 @@ void obj_create_sprite_c0(struct TransObj *obj)
 void obj_reset_e280(struct TransObj *obj, u32 flags)
 {
     obj->behavior = gClassE280;
-    if (obj->slot40.sub != 0)
+    if (obj->slot40.sub != NULL)
     {
         release_obj_131c((struct Sprite *)obj->slot40.sub);
-        obj->slot40.sub = 0;
+        obj->slot40.sub = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -2883,8 +2883,8 @@ struct TransObj *obj_create_e280(struct TransObj *obj, void *record, u16 kind)
     obj->slot34.pair.kind = kind;
     obj->state = 0;
     obj->slot34.pair.unk36 = 0;
-    obj->slot40.sub = 0;
-    obj->slot3C.child = 0;
+    obj->slot40.sub = NULL;
+    obj->slot3C.child = NULL;
     obj_create_sprite_c0(obj);
     obj->slot40.sub = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct Sprite *)obj->slot40.sub, 0x1B, -1, NULL, 0);
@@ -2918,7 +2918,7 @@ void obj_update_sub_pos_e2c0(struct TransObj *obj, struct CamPos *cam)
     struct Sprite *sprite;
 
     sprite_set_pos_rel_cam(obj, cam);
-    if (obj->slot40.sub != 0)
+    if (obj->slot40.sub != NULL)
     {
         sprite = obj_get_sprite(obj);
         obj->slot40.sub->unk00 = sprite->x;
@@ -2932,10 +2932,10 @@ void obj_update_sub_pos_e2c0(struct TransObj *obj, struct CamPos *cam)
 void obj_reset_e2c0(struct TransObj *obj, u32 flags)
 {
     obj->behavior = gClassE2c0;
-    if (obj->slot40.sub != 0)
+    if (obj->slot40.sub != NULL)
     {
         release_obj_131c((struct Sprite *)obj->slot40.sub);
-        obj->slot40.sub = 0;
+        obj->slot40.sub = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -2953,8 +2953,8 @@ struct TransObj *obj_create_e2c0(struct TransObj *obj, void *record, u16 kind)
     obj->state = 0;
     obj->slot34.pair.unk36 = 0;
     obj->slot38.word = 0;
-    obj->slot40.sub = 0;
-    obj->slot3C.child = 0;
+    obj->slot40.sub = NULL;
+    obj->slot3C.child = NULL;
     obj_create_sprite(obj, 0);
     obj->slot40.sub = (struct SubObj *)create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record((struct Sprite *)obj->slot40.sub, 0x1B, -1, NULL, 0);
@@ -3129,11 +3129,11 @@ void obj_teardown_e3c0(struct TransObj *obj, u32 arg)
     const struct ClassVt *vt;
 
     obj->behavior = gClassE3c0;
-    if (obj->slot3C.child != 0)
+    if (obj->slot3C.child != NULL)
     {
         obj_release_sprite(obj->slot3C.child);
         child = obj->slot3C.child;
-        if (child != 0)
+        if (child != NULL)
         {
             vt = child->behavior;
             vt->fn0C((u8 *)child + vt->thisOffset, 3);
@@ -3152,7 +3152,7 @@ struct TransObj *obj_create_e3c0(struct TransObj *obj, void *record, u16 flags)
     obj->slot34.pair.kind = 0;
     obj->slot34.pair.unk36 = flags;
     obj->slot40.half = 0;
-    obj->slot3C.child = 0;
+    obj->slot3C.child = NULL;
     obj->unk44 = 0;
     obj_create_sprite(obj, 0);
     return obj;
@@ -3226,21 +3226,21 @@ struct TransObj *pool_find_kind2(struct GameState *game, s32 kind, s32 sub)
     do
     {
         obj = entry[0];
-        if (obj != 0 && obj->kind == kind && obj->unk26 == sub)
+        if (obj != NULL && obj->kind == kind && obj->unk26 == sub)
             return obj;
         obj = entry[1];
-        if (obj != 0 && obj->kind == kind && obj->unk26 == sub)
+        if (obj != NULL && obj->kind == kind && obj->unk26 == sub)
             return obj;
         obj = entry[2];
-        if (obj != 0 && obj->kind == kind && obj->unk26 == sub)
+        if (obj != NULL && obj->kind == kind && obj->unk26 == sub)
             return obj;
         obj = entry[3];
-        if (obj != 0 && obj->kind == kind && obj->unk26 == sub)
+        if (obj != NULL && obj->kind == kind && obj->unk26 == sub)
             return obj;
         entry += 4;
         i += 4;
     } while (i <= 0xFF);
-    return 0;
+    return NULL;
 }
 
 /* Returns the first object in the game's pool (256 slots at objects) whose kind (kind) is kind, or 0. */
@@ -3253,11 +3253,11 @@ struct TransObj *pool_find_by_kind(struct GameState *game, s32 kind)
     for (; i <= 0xFF; i++)
     {
         obj = slot[0];
-        if (obj != 0 && obj->kind == kind)
+        if (obj != NULL && obj->kind == kind)
             return obj;
         slot++;
     }
-    return 0;
+    return NULL;
 }
 
 /* Creates an object from record in the first free slot of the game's object pool (objects, 0x100
@@ -3269,7 +3269,7 @@ void *pool_spawn_from_record(struct GameState *game, void *record)
 
     for (i = 0; i < 0x100; i++)
     {
-        if (game->objects[i] == 0)
+        if (game->objects[i] == NULL)
         {
             slot = i;
             goto found;
@@ -3291,7 +3291,7 @@ s32 pool_first_free_slot(struct GameState *game)
     entry = game->objects;
     for (; slot <= 0xFF; slot++)
     {
-        if (entry[0] == 0)
+        if (entry[0] == NULL)
             return slot;
         entry++;
     }
@@ -3320,7 +3320,7 @@ void transition_end_check(struct GameState *game)
     const struct SceneVt *vtable = transition->unk04;
     s32 done = vtable->unk14((u8 *)transition + vtable->unk10, game);
 
-    if (done == 0 && game != 0)
+    if (done == 0 && game != NULL)
     {
         scene_teardown((struct SceneState *)game, 3);
     }

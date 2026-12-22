@@ -119,9 +119,9 @@ void actor_spawn_child_4072(struct Actor *obj)
         child->drawGroup = obj->drawGroup;
         child->flags.bits.bit3 = 0;
         obj_list_push_default(child);
-        child->handlers[0] = 0;
+        child->handlers[0] = NULL;
         child->handlers[2] = obj_find_slot;
-        child->state = 0;
+        child->state = NULL;
         child->param9C = 0;
         /* hops left, sprite variant */
         obj->targetX = 3;

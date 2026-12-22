@@ -56,9 +56,9 @@ s32 pair_start_pose_then_place(struct Actor *body)
     anim = body->anim;
     hero_b_body->anim = anim;
     hero_a_body->anim = anim;
-    partner->savedState = 0;
-    hero_b_body->savedState = 0;
-    hero_a_body->savedState = 0;
+    partner->savedState = NULL;
+    hero_b_body->savedState = NULL;
+    hero_a_body->savedState = NULL;
     partner->motionSpeed = 0x100;
     hero_b_body->motionSpeed = 0x100;
     hero_a_body->motionSpeed = 0x100;
@@ -182,7 +182,7 @@ void hero_a_step_16_b_idle_alt(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
-    if (gWorld->slots[HERO_SLOT_B]->body.state == 0)
+    if (gWorld->slots[HERO_SLOT_B]->body.state == NULL)
     {
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -725,7 +725,7 @@ void hero_pair_finish_b_place_a_action(void)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
         set_slot_value(0x2B, -1);
@@ -754,7 +754,7 @@ void hero_pair_finish_b_place_a_action(void)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             start_action_4(body_a);
         }
     }
@@ -1317,7 +1317,7 @@ void hero_pair_finish_b_place_a_action_copy(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
         set_slot_value(0x2B, -1);
@@ -1345,7 +1345,7 @@ void hero_pair_finish_b_place_a_action_copy(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             start_action_4(body_a);
         }
     }

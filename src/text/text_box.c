@@ -105,13 +105,13 @@ void release_obj_parts(struct TextHolder *holder, u32 keep)
     struct TextObj *obj;
     u8 *base;
     s32 index;
-    if (holder->records != 0)
+    if (holder->records != NULL)
     {
         free_text_pair(holder->records, 3);
     }
-    holder->records = 0;
+    holder->records = NULL;
     obj = holder->obj;
-    if (obj != 0)
+    if (obj != NULL)
     {
         index = 0;
         base = (u8 *)obj;
@@ -131,12 +131,12 @@ void release_obj_parts(struct TextHolder *holder, u32 keep)
             }
         }
 
-        if (holder->obj->textBlock != 0)
+        if (holder->obj->textBlock != NULL)
         {
             heap_free(holder->obj->textBlock);
         }
         heap_free(holder->obj);
-        holder->obj = 0;
+        holder->obj = NULL;
     }
     if (keep & 1)
     {
@@ -245,7 +245,7 @@ u8 **langTable;
     slot->unk42_b1 = 1;
     slot->unk42_b2 = 0;
     slot->unk42_b3 = 0;
-    slot->unk28 = 0;
+    slot->unk28 = NULL;
     slot->unk3A = 0;
     slot->tall = 0;
     slot->size16 = 0;
@@ -344,7 +344,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     slot->unk42_b1 = 1;
     slot->unk42_b2 = 0;
     slot->unk42_b3 = 0;
-    slot->unk28 = 0;
+    slot->unk28 = NULL;
     slot->unk3A = 0;
     slot->tall = 0;
     slot->size16 = 0;
@@ -720,7 +720,7 @@ u16 text_layer_step(struct TextHolder *holder)
         case 10:
             if (mode & 1)
                 mode = 0;
-            if (slot->unk28 == 0)
+            if (slot->unk28 == NULL)
             {
                 if (slot->flags & 0x800)
                 {
@@ -751,7 +751,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 break;
             }
             printer->text = slot->unk28;
-            slot->unk28 = 0;
+            slot->unk28 = NULL;
             goto loop;
         }
     flush:

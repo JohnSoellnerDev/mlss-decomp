@@ -262,10 +262,10 @@ u32 apply_object_command(u8 *owner, u8 *obj, u32 unused, s32 *args)
             ((struct ObjCmdBits *)obj)->b214_13 = 0xE;
             break;
         case 1:
-            obj_step_index((struct FieldObj *)obj, 0, 0);
+            obj_step_index((struct FieldObj *)obj, NULL, 0);
             break;
         case 2:
-            obj_step_index((struct FieldObj *)obj, 0, 1);
+            obj_step_index((struct FieldObj *)obj, NULL, 1);
             break;
         }
         break;
@@ -1571,7 +1571,7 @@ u32 set_entity_mode_and_link(void *unused0, struct Entity *entity, void *unused2
     args++;
     rec->unk158 = *args++;
     rec->unk15C = *args;
-    if (entity->link344 != 0)
+    if (entity->link344 != NULL)
     {
         entity->link344->unk1B0 = rec->unk158;
         entity->link344->unk1B4 = rec->unk15C;
@@ -1647,7 +1647,7 @@ u32 set_motion_slot(void *unused0, struct Entity *obj, void *unused2, u32 *cmd)
     slot->xBase = 0;
     slot->y = 0;
     slot->x = 0;
-    if (obj != 0)
+    if (obj != NULL)
         slot->unk1C = obj->unk54 + 4;
     else
         slot->unk1C = gEffectState[0x548];

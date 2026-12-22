@@ -447,7 +447,7 @@ void obj_wait_action8_notify_effect(struct Actor *obj)
         pose_set_mode_2(obj);
         effect_from_table_obj(obj, 0x1349);
         obj->handlers[2] = obj_lookup_part_b;
-        obj->handler54 = 0;
+        obj->handler54 = NULL;
         obj->state = obj_clear_timer_to_acbc_if_active;
     }
 }
@@ -522,8 +522,8 @@ void obj_spawn_child_part(struct Actor *obj)
         child->dhStep =
             jump_velocity(&child->dx, &child->dy, &child->dh, target->targetX - (child->baseX - aimXOfs),
                           target->targetY - child->baseY, child->ground - (child->baseZ - aimHOfs), 0x5C00,
-                          0x466, 0x100, 0);
-        obj->anim = 0;
+                          0x466, 0x100, NULL);
+        obj->anim = NULL;
         sprite_set_action(obj, 3, 0, 0);
         pose_set_mode_2(obj);
         set_slot_value(0x117, -1);
@@ -600,8 +600,8 @@ void obj_damp_and_spawn_child(struct Actor *obj)
         *ground = part->targetH;
         child->dhStep = jump_velocity(&child->dx, &child->dy, &child->dh,
                                       part->targetX - (child->baseX - aimXOfs), part->targetY - child->baseY,
-                                      child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, 0);
-        obj->anim = 0;
+                                      child->ground - (child->baseZ - aimHOfs), 0x5C00, 0x466, 0x100, NULL);
+        obj->anim = NULL;
         sprite_set_action(obj, 5, 0, 0);
         pose_set_mode_2(obj);
         set_slot_value(0x117, -1);
@@ -773,7 +773,7 @@ void anim_steps_obj_move_step_b(struct Actor *obj)
  * the sprite switches to action 4 and mode 2, then obj_damp_and_spawn_child takes over. */
 void obj_create_part_notify_then_state(struct Actor *obj)
 {
-    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x499, 0xFD, 0);
+    obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x499, 0xFD, NULL);
     set_slot_value(0x69, -1);
     sprite_set_action(obj, 4, 0, 0);
     pose_set_mode_2(obj);
@@ -1133,7 +1133,7 @@ void obj_begin_part_to_owner_x52(struct Actor *obj)
     obj->ground = groundH;
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      groundH - obj->baseZ, 0x400, 0x400, HOP_DAMPING, 0);
+                      groundH - obj->baseZ, 0x400, 0x400, HOP_DAMPING, NULL);
     set_slot_value(SFX_HOP, -1);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_settle_step_roll_bounces;
@@ -1187,7 +1187,7 @@ void obj_settle_wait_bounce(struct Actor *obj)
             obj->ground = groundH;
             obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, (obj->targetX - obj->baseX) / 2,
                                         (obj->targetY - obj->baseY) / 2, (groundH - obj->baseZ) / 2, 0x800,
-                                        0x200, 0xFD, 0);
+                                        0x200, 0xFD, NULL);
             set_slot_value(SFX_HOP, -1);
             sprite_set_action(obj, 3, 0, 0);
             obj->state = obj_settle_step_land_then_bce4;
@@ -1232,7 +1232,7 @@ void obj_wait_timer_hop_then_bd88(struct Actor *obj)
         obj->targetZ = (groundH = ownerData->targetH);
         obj->ground = groundH;
         obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
-                                    obj->targetY - obj->baseY, groundH - obj->baseZ, 0x800, 0x200, 0xFD, 0);
+                                    obj->targetY - obj->baseY, groundH - obj->baseZ, 0x800, 0x200, 0xFD, NULL);
         set_slot_value(SFX_HOP, -1);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = obj_settle_step_land_then_be2c;
@@ -1278,7 +1278,7 @@ void obj_wait_timer_release_hop_then_bed0(struct Actor *obj)
         obj->ground = groundH;
         obj->dhStep =
             jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                          groundH - obj->baseZ, 0x400, 0x400, HOP_DAMPING, 0);
+                          groundH - obj->baseZ, 0x400, 0x400, HOP_DAMPING, NULL);
         set_slot_value(SFX_HOP, -1);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_settle_step_land_arrive;
@@ -1331,7 +1331,7 @@ void obj_begin_settle(struct Actor *obj)
     obj->ground = groundH;
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      groundH - obj->baseZ, 0xC00, 0x200, HOP_DAMPING, 0);
+                      groundH - obj->baseZ, 0xC00, 0x200, HOP_DAMPING, NULL);
     set_slot_value(SFX_HOP, -1);
     sprite_set_action(obj, 3, 0, 0);
     obj->state = obj_settle_step;
@@ -1698,7 +1698,7 @@ void obj_begin_drop(struct Actor *obj)
 
     obj->ground = (ground_h = obj->part->targetH);
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, ground_h - obj->baseZ, 0x1400, 0x4CC,
-                                HOP_DAMPING, 0);
+                                HOP_DAMPING, NULL);
     set_slot_value(0x30, -1);
     obj->state = obj_drop_until_ground;
 }

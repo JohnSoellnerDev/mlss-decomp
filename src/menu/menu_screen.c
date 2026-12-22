@@ -756,7 +756,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
         heap_free_a(tilemap);
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06008000, 0x7800);
     init_obj_09a8(0, 0, 0, 0x80);
-    gUnpackTailRoutine = 0;
+    gUnpackTailRoutine = NULL;
 
     obj->packedSize = read_varlen_plus1(gLangPackedPtrs[gSysLang]);
     {
@@ -1110,7 +1110,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
 
                     if (idx == 0x11)
                         obj_load_record((struct Sprite *)obj->objs[0x11],
-                                        (1 - test_flag(gSaveData + 0x38C, 0, 0x297)) * 3, 0, NULL, 0);
+                                        (1 - test_flag(gSaveData + 0x38C, NULL, 0x297)) * 3, 0, NULL, 0);
                     sprite_update_cd0((struct Sprite *)obj->objs[idx]);
                     obj->objs[idx]->shift14 <<= gRomObjRecords[idx * 6 + 5];
                     switch (idx)
@@ -1576,7 +1576,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
         if (obj->unk25C == 0xA000)
         {
             *(u16 *)0x040000BA = 0;
-            set_irq_callback(2, 0);
+            set_irq_callback(2, NULL);
         }
     }
 
@@ -2132,20 +2132,20 @@ void destroy_status_obj(struct StatusObj *obj, u32 taskKind)
     run_pending_obj_callbacks();
     heap_free_b(obj->driver);
     heap_free_b(obj->small);
-    if (obj->gfx != 0)
+    if (obj->gfx != NULL)
     {
         heap_free_a(obj->gfx);
     }
     heap_free_b(gStatusScrollObj);
-    if (obj->menu != 0)
+    if (obj->menu != NULL)
     {
         menu_obj_free(obj->menu, 3);
     }
-    if (obj->map != 0)
+    if (obj->map != NULL)
     {
         destroy_map_obj_loader(obj->map, 3);
     }
-    if (obj->ptr2C0 != 0)
+    if (obj->ptr2C0 != NULL)
     {
         task_remove(obj->ptr2C0, 3);
     }

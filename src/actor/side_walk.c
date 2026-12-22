@@ -314,7 +314,7 @@ void actor_countdown_then_timer(struct Actor *obj)
         obj->param9C--;
         if (obj->param9C <= 0)
         {
-            nextState = 0;
+            nextState = NULL;
         }
         else
         {
@@ -511,7 +511,7 @@ void obj_stop_clear_state(struct Actor *obj)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->sprite->animSpeed = 0x10;
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1080,7 +1080,7 @@ void obj_init_pair_motion(struct Actor *obj)
 {
     u8 *flags;
 
-    gEffectFollower = 0;
+    gEffectFollower = NULL;
     obj->drawGroup = (obj->owner)->drawGroup;
     (obj->child)->drawGroup = (obj->owner)->drawGroup;
     sprite_set_action(obj, 3, 0, 0);
@@ -1206,7 +1206,7 @@ void obj_setup_partner_pose(struct Actor *obj)
         obj->state = obj_reset_when_index_zero;
         return;
     }
-    if ((obj->owner)->handler68 != 0)
+    if ((obj->owner)->handler68 != NULL)
     {
         (obj->owner)->handler68(obj->owner);
     }
@@ -1288,7 +1288,7 @@ void obj_owner_release_motion(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
         sprite_entry_update((obj->owner)->sprite);
-        (obj->owner)->state = 0;
+        (obj->owner)->state = NULL;
         partner_link_update(obj, obj->owner, 0xFF);
         if (obj->param9C == 0)
         {
@@ -1510,7 +1510,7 @@ void obj_arc_land(struct Actor *obj)
             /* landed: restore the value obj_aim_at_owner saved in phase */
             (obj->owner)->posZ = (obj->owner)->part->targetH;
             obj->param9C = obj->targetZ;
-            (obj->owner)->state = 0;
+            (obj->owner)->state = NULL;
             partner_link_update(obj, obj->owner, 0xFF);
             sprite_entry_update((obj->child)->sprite);
             if (obj->param9C == 0)
@@ -1704,7 +1704,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
             return;
         }
         obj_list_remove(obj);
-        if ((obj->owner)->handler68 != 0)
+        if ((obj->owner)->handler68 != NULL)
         {
             (obj->owner)->handler68(obj->owner);
         }
@@ -1727,7 +1727,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         companion->anim = obj->anim;
         companion->owner = obj->owner;
         gEffectFollower = effect_from_table_obj(companion, 0x173E);
-        companion->handlers[2] = 0;
+        companion->handlers[2] = NULL;
 
         /* walk to 0x40 pixels right of the owner's part */
         obj->targetX = (obj->owner)->part->targetX + 0x4000;
@@ -1757,7 +1757,7 @@ void obj_idle_when_active(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & 8)
     {
-        (obj->owner)->state = 0;
+        (obj->owner)->state = NULL;
         sprite_set_action(obj, 7, 0, 0);
         obj->state = wait_for_index;
     }
@@ -1799,7 +1799,7 @@ u32 obj_owner_callback_step(struct Actor *obj)
 {
     void (*callback)(struct Actor *) = (obj->owner)->handler68;
 
-    if (callback != 0)
+    if (callback != NULL)
     {
         callback(obj->owner);
     }
@@ -1850,8 +1850,8 @@ void obj_sync_child_reset(struct Actor *obj)
     child->posZ = obj->posZ;
     if (obj->motionLeft == 0)
     {
-        obj->state = 0;
-        child->state = 0;
+        obj->state = NULL;
+        child->state = NULL;
     }
 }
 
@@ -1860,8 +1860,8 @@ void obj_reset_when_index_zero(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->state = 0;
-        (obj->child)->state = 0;
+        obj->state = NULL;
+        (obj->child)->state = NULL;
     }
 }
 
@@ -2020,12 +2020,12 @@ void obj_spawn_child_4115(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = obj_spawn_linked(obj, 0x4115, 0);
+    child = obj_spawn_linked(obj, 0x4115, NULL);
     child->flags.bits.bit0 = 1;
     child->flags.bits.bit3 = 1;
     child->drawDepth = obj->drawDepth + 1;
     sprite_set_action(obj, 0, 0, 0);
-    obj->state = 0;
+    obj->state = NULL;
 }
 
 /* Spawns child object 0x4113 linked to obj, sets flags 1 and 8 on it, gives it obj's byte75 + 1,
@@ -2034,12 +2034,12 @@ void obj_spawn_child_4113(struct Actor *obj)
 {
     struct Actor *child;
 
-    child = obj_spawn_linked(obj, 0x4113, 0);
+    child = obj_spawn_linked(obj, 0x4113, NULL);
     child->flags.bits.bit0 = 1;
     child->flags.bits.bit3 = 1;
     child->drawDepth = obj->drawDepth + 1;
     sprite_set_action(obj, 0, 0, 0);
-    obj->state = 0;
+    obj->state = NULL;
 }
 
 /* For the object in slot 0: plays sprite action 9 and the effect 0x1E8A at its base position, then moves it on

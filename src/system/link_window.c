@@ -179,7 +179,7 @@ void serial_alloc_buffers(u32 unused)
 void serial_realloc_buffers(void)
 {
     serial_free_buffers();
-    if (gTextBoxState != 0)
+    if (gTextBoxState != NULL)
     {
         text_window_close();
     }
@@ -260,7 +260,7 @@ struct AnimFrameRec *init_vt_08cdd758(struct AnimFrameRec *obj, u8 kind, u8 *dat
         }
     }
     cpu_fast_set(tile, (void *)(index + 0x06010000), 8);
-    if (tile != 0)
+    if (tile != NULL)
     {
         heap_free_a(tile);
     }
@@ -282,7 +282,7 @@ u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
     s32 near;
     s32 far;
 
-    if (obj->points != 0)
+    if (obj->points != NULL)
     {
         sumX = 0;
         sumY = 0;
@@ -327,7 +327,7 @@ u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
             obj->pos = obj->count << 16;
             *out_x = obj->points[obj->count - 1].x << 8;
             *out_y = ((s16 *)obj->points)[obj->count * 2 - 1] << 8;
-            obj->points = 0;
+            obj->points = NULL;
             return 0;
         }
         return 1;
@@ -544,7 +544,7 @@ void anim_tick(struct AnimTick *obj)
     set_blend_shadow((u32)obj, obj->mode, obj->counter, obj->duration);
     if (obj->counter >= obj->duration)
     {
-        if (obj != 0)
+        if (obj != NULL)
         {
             obj->desc = gAnimDescA;
             task_remove((struct ListNode *)obj, 3);
@@ -574,7 +574,7 @@ struct AnimTask *anim_task_start(struct AnimTask *task, u32 prio, const void *an
     {
         set_blend_shadow((u32)task, mode, 1, 1);
         copy_shadow_to_io();
-        if (task != 0)
+        if (task != NULL)
         {
             anim_task_stop(task, 3);
         }
@@ -755,7 +755,7 @@ void anim_set_gfx(struct AnimTask *timer, u16 firstTile, u8 palette)
 void anim_task_free(struct AnimTask *task, u32 prio)
 {
     task->unk18 = gTimerDesc;
-    if (task->unk1C != 0)
+    if (task->unk1C != NULL)
     {
         heap_free_a(task->unk1C);
     }
@@ -789,17 +789,17 @@ struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data)
  * it) and clears the pointer. Does nothing when there is no timer. */
 void anim_global_free(void)
 {
-    if (gCurObj != 0)
+    if (gCurObj != NULL)
     {
         anim_task_free(gCurObj, 3);
-        gCurObj = 0;
+        gCurObj = NULL;
     }
 }
 
 // Creates the on-screen timer task gCurObj at priority prio if there is none yet, then sets its flag bits.
 void anim_global_create(u32 prio)
 {
-    if (gCurObj == 0)
+    if (gCurObj == NULL)
     {
         gCurObj = anim_task_create(heap_alloc2(0x2C, 0, gHeapTagAnimTask, 0), (u8)prio, gHeapTagAnimTask);
         set_flag_2_2(gCurObj);

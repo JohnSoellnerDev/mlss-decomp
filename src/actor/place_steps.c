@@ -881,7 +881,7 @@ void keep_index_then_wait(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -922,7 +922,7 @@ void stop_when_pose_active_b(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -959,7 +959,7 @@ void stop_when_pose_active_c(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1002,7 +1002,7 @@ void phase_wait_idle(struct Actor *obj)
     if (obj->dx <= 0)
     {
         set_obj_target((struct MapObj *)((struct ActorCands *)gWorld)->item, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1011,7 +1011,7 @@ void phase_wait_idle(struct Actor *obj)
  * menu_cursor_place_step, spawns effect 0x23DE at its base position and plays sound 0x46. */
 void child_gone_place_notify(struct Actor *obj)
 {
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         sprite_set_action(obj, 0x10, 0, 0);
         obj->state = menu_cursor_place_step;
@@ -1104,7 +1104,7 @@ void stop_when_pose_active_d(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 

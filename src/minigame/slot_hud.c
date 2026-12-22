@@ -929,7 +929,7 @@ void stage_switch_2fa0(u32 unused, struct StageSwitch *sw, u32 mode)
         }
         sw->state = state;
     load:
-        obj_load_record(sw->unk10, mode, 0, 0, 0);
+        obj_load_record(sw->unk10, mode, 0, NULL, 0);
     }
 }
 

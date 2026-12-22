@@ -369,7 +369,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
                 }
                 else
                 {
-                    SLOT_AT(obj, slot).buf14 = 0;
+                    SLOT_AT(obj, slot).buf14 = NULL;
                 }
             }
             else
@@ -389,7 +389,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
                 }
                 else
                 {
-                    SLOT_AT(obj, slot).buf14 = 0;
+                    SLOT_AT(obj, slot).buf14 = NULL;
                 }
             }
         }
@@ -457,18 +457,18 @@ u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette)
     hasAltPalettes &= palMode;
     if (hasAltPalettes != 0)
     {
-        if (slot->buf14 != 0)
+        if (slot->buf14 != NULL)
         {
             heap_free_a(slot->buf14);
         }
-        if (menu_entry_at(obj, slotOffset)->buf10 != 0)
+        if (menu_entry_at(obj, slotOffset)->buf10 != NULL)
         {
             heap_free_a(menu_entry_at(obj, slotOffset)->buf10);
         }
     }
     clearEntries = obj->entries2C;
     clearOffset = ((slotIndex << 3) - slotIndex) << 2;
-    if (((struct TableEntry *)(clearOffset + (u32)clearEntries))->tiles0C != 0)
+    if (((struct TableEntry *)(clearOffset + (u32)clearEntries))->tiles0C != NULL)
     {
         heap_free_a(((struct TableEntry *)(clearOffset + (u32)clearEntries))->tiles0C);
     }
@@ -545,8 +545,8 @@ void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, 
         return;
     }
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
-    obj_draw_tile_rows((struct PaletteFadeObj *)obj, 0, gBgPaletteShadow, 0, obj->unk36, colour, 1);
-    obj_draw_tile_rows((struct PaletteFadeObj *)obj, 0, gObjPaletteShadow, 0, obj->unk38, colour, 1);
+    obj_draw_tile_rows((struct PaletteFadeObj *)obj, NULL, gBgPaletteShadow, 0, obj->unk36, colour, 1);
+    obj_draw_tile_rows((struct PaletteFadeObj *)obj, NULL, gObjPaletteShadow, 0, obj->unk38, colour, 1);
     gSys.bgPalDirty |= obj->unk36;
     gSys.objPalDirty |= obj->unk38;
 }
@@ -1352,7 +1352,7 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind)
         {
             if (ENTRY_BITS0_R(entry)->mid3 & 6)
             {
-                if (entry->buf14 != 0)
+                if (entry->buf14 != NULL)
                 {
                     heap_free_b(entry->buf14);
                 }
@@ -1361,15 +1361,15 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind)
             heap_free_b(entry->tiles0C);
         }
     }
-    if (menu->entries2C != 0)
+    if (menu->entries2C != NULL)
     {
         heap_free_a(menu->entries2C);
     }
-    if (menu->buf20 != 0)
+    if (menu->buf20 != NULL)
     {
         heap_free_a(menu->buf20);
     }
-    if (menu->buf1C != 0)
+    if (menu->buf1C != NULL)
     {
         heap_free_a(menu->buf1C);
     }
@@ -1410,7 +1410,7 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, u8 *a
     init_obj_09a8(0, 0, 0, 0);
     sprite = create_obj_de4(0, 0x1001, 0, -1, -1, -1, -1);
     obj->unk1C = sprite;
-    obj_load_record(sprite, 4, -1, 0, 0);
+    obj_load_record(sprite, 4, -1, NULL, 0);
     sprite_update_cd0(obj->unk1C);
     spriteAttr = ((u8 *)obj->unk1C)[0x12];
     spriteAttr = (spriteAttr & -7) | 2;
@@ -1486,15 +1486,15 @@ cursor_done:
     }
     if (gSys.keys[0].pressed & START_BUTTON)
     {
-        if (screen != 0)
+        if (screen != NULL)
         {
             screen->unk18 = gScreenObjClass;
             run_pending_obj_callbacks();
-            if (screen->unk50 != 0)
+            if (screen->unk50 != NULL)
             {
                 menu_obj_free(screen->unk50, 3);
             }
-            if (screen->unk4C != 0)
+            if (screen->unk4C != NULL)
             {
                 task_remove((struct ListNode *)screen->unk4C, 3);
             }
@@ -1536,11 +1536,11 @@ void screen_obj_release(struct PalTestScreen *obj, u32 kind)
 {
     obj->unk18 = gScreenObjClass;
     run_pending_obj_callbacks();
-    if (obj->unk50 != 0)
+    if (obj->unk50 != NULL)
     {
         menu_obj_free(obj->unk50, 3);
     }
-    if (obj->unk4C != 0)
+    if (obj->unk4C != NULL)
     {
         task_remove((struct ListNode *)obj->unk4C, 3);
     }

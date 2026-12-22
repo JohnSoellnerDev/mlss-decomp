@@ -103,7 +103,7 @@ next:
         fontIdx = 0;
     else
     {
-        if (fonts[fontIdx] == 0)
+        if (fonts[fontIdx] == NULL)
             goto check;
         glyph = *text++;
     }
@@ -310,12 +310,12 @@ void apply_offset_row(struct PartObj *obj, u32 row)
     s32 srcOfs;
     s32 dstOfs;
 
-    if (obj == 0)
+    if (obj == NULL)
     {
         return;
     }
     sprite = obj->sprite;
-    if (sprite == 0)
+    if (sprite == NULL)
     {
         return;
     }
@@ -489,11 +489,11 @@ void list_replace_active(struct Sprite *node, struct Sprite *replacement)
     struct Sprite *next = node->next;
     struct Sprite *prev = node->prev;
 
-    node->next = 0;
-    node->prev = 0;
+    node->next = NULL;
+    node->prev = NULL;
     replacement->next = next;
     replacement->prev = prev;
-    if (prev != 0)
+    if (prev != NULL)
     {
         prev->next = replacement;
     }
@@ -501,7 +501,7 @@ void list_replace_active(struct Sprite *node, struct Sprite *replacement)
     {
         gModelCtx->first = replacement;
     }
-    if (next != 0)
+    if (next != NULL)
     {
         next->prev = replacement;
     }
@@ -518,7 +518,7 @@ void list_insert_before_active(struct Sprite *node, struct Sprite *other)
 {
     struct Sprite *prev;
 
-    if (node == 0)
+    if (node == NULL)
     {
         return;
     }
@@ -531,7 +531,7 @@ void list_insert_before_active(struct Sprite *node, struct Sprite *other)
         return;
     }
     prev = other->prev;
-    if (prev != 0)
+    if (prev != NULL)
     {
         prev->next = node;
     }
@@ -551,7 +551,7 @@ void list_append_active(struct Sprite *node)
 {
     struct Sprite *tail;
 
-    if (node == 0)
+    if (node == NULL)
     {
         return;
     }
@@ -564,7 +564,7 @@ void list_append_active(struct Sprite *node)
         return;
     }
     tail = gModelCtx->last;
-    if (tail != 0)
+    if (tail != NULL)
     {
         tail->next = node;
     }
@@ -583,7 +583,7 @@ void list_push_active(struct Sprite *node)
 {
     struct Sprite *head;
 
-    if (node == 0)
+    if (node == NULL)
     {
         return;
     }
@@ -596,7 +596,7 @@ void list_push_active(struct Sprite *node)
         return;
     }
     head = gModelCtx->first;
-    if (head != 0)
+    if (head != NULL)
     {
         head->prev = node;
     }
@@ -617,7 +617,7 @@ void list_remove_active(struct Sprite *node)
     struct Sprite *next;
     struct Sprite *prev;
 
-    if (node == 0)
+    if (node == NULL)
     {
         return;
     }
@@ -631,7 +631,7 @@ void list_remove_active(struct Sprite *node)
             return;
         }
     }
-    if (prev != 0)
+    if (prev != NULL)
     {
         prev->next = next;
     }
@@ -639,7 +639,7 @@ void list_remove_active(struct Sprite *node)
     {
         gModelCtx->first = next;
     }
-    if (next != 0)
+    if (next != NULL)
     {
         next->prev = prev;
     }
@@ -648,8 +648,8 @@ void list_remove_active(struct Sprite *node)
         gModelCtx->last = prev;
     }
     node->mirror.bits.bit4 = 0;
-    node->prev = 0;
-    node->next = 0;
+    node->prev = NULL;
+    node->next = NULL;
     gModelCtx->count--;
 }
 

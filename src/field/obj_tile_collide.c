@@ -140,7 +140,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
     tzb = obj->unk40;
     if (curX != goalX || obj->posY != obj->tgtY || z != tz || obj->unk18 != tzb || cellStep != 0)
     {
-        bestTile = 0;
+        bestTile = NULL;
         bestB = 0x00FFFFFF;
         bestC = 0;
         kindA = 0;

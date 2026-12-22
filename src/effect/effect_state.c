@@ -541,7 +541,7 @@ u32 apply_record_setting(void *unused0, void *unused1, u32 *cmds)
             u32 id =
                 (((u32)record[0xF] << 24) | (record[0xE] << 16) | (record[0xD] << 8) | record[0xC]) >> 10;
 
-            set_flag(0, 0, (id + 0x960), *cmds);
+            set_flag(NULL, NULL, (id + 0x960), *cmds);
         }
     }
     else
@@ -642,23 +642,23 @@ u32 set_var_from_entry(u8 *owner, u8 *thread, s16 *cmd, u8 *vars)
     switch (*(u32 *)((u8 *)cmd + 4))
     {
     case 0:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0],
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, NULL, cmd[0],
                 *(u16 *)(*(u8 **)(owner + 0x14) + 0x124));
         break;
     case 1:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0],
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, NULL, cmd[0],
                 *(s16 *)(*(u8 **)(owner + 0x14) + 0x27E));
         break;
     case 2:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0],
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, NULL, cmd[0],
                 *(s16 *)(*(u8 **)(owner + 0x14) + 0x280));
         break;
     case 3:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0],
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, NULL, cmd[0],
                 *(*(u8 **)(owner + 0x14) + 0x26B) >> 5);
         break;
     case 4:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0],
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, NULL, cmd[0],
                 *(s16 *)(*(u8 **)(owner + 0x14) + 0x26E));
         break;
     }
@@ -763,7 +763,7 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
         value = obj_collision_mask((struct Room *)(*(u8 **)(owner + 0x14)), cmd->entity);
         break;
     }
-    set_var(vars, dst + 0x18, gSaveData + 0x38C, 0, cmd->var, value);
+    set_var(vars, dst + 0x18, gSaveData + 0x38C, NULL, cmd->var, value);
     return 1;
 }
 
@@ -837,7 +837,7 @@ u32 set_state_slot(u8 *owner, u8 *obj, u8 *thread, u32 *cmds)
     watch->expect = *cmds++;
     watch->delay = *cmds++;
     watch->arg = *cmds;
-    if (obj != 0)
+    if (obj != NULL)
     {
         watch->obj = obj;
     }
@@ -887,7 +887,7 @@ void step_object_effects(u8 **obj)
     while (done == 0)
     {
         decode_stream_run(thread, cmd, gSaveData, gEffectState + 0x4B0, gSaveData + 0x38C, done);
-        if (((u8)obj_command_dispatch(owner, 0, (struct ScriptThread *)thread, cmd)) == 0)
+        if (((u8)obj_command_dispatch(owner, NULL, (struct ScriptThread *)thread, cmd)) == 0)
         {
             break;
         }
@@ -946,8 +946,8 @@ u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u8 *data)
     *(u32 *)(vars + 0x568) = gTextModePtrs[0];
     *(u32 *)(vars + 0x56C) = gTextHalfPtrs[0];
 
-    gEffectTextHolder = 0;
-    gEffectSlotTable = 0;
+    gEffectTextHolder = NULL;
+    gEffectSlotTable = NULL;
     curObj = gCurObj;
     curObj[0x27] = 0;
     curObj[0x26] = 0;
@@ -983,7 +983,7 @@ void update_object_effects(u8 **obj)
                 while (done == 0)
                 {
                     decode_stream_run(thread, cmd, gSaveData, gEffectState + 0x4B0, gSaveData + 0x38C, done);
-                    if ((u8)obj_command_dispatch(owner, 0, (struct ScriptThread *)thread, cmd) == 0)
+                    if ((u8)obj_command_dispatch(owner, NULL, (struct ScriptThread *)thread, cmd) == 0)
                     {
                         break;
                     }
@@ -1169,7 +1169,7 @@ void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 va
     *(u16 *)(entry + 0x242) = zero;
     if (varArg != 0)
     {
-        set_var(gEffectState + 0x4B0, 0, gSaveData + 0x38C, 0, 0x31, varArg + 7);
+        set_var(gEffectState + 0x4B0, NULL, gSaveData + 0x38C, NULL, 0x31, varArg + 7);
     }
     else
     {
@@ -1177,9 +1177,9 @@ void register_effect_entry(u32 *owner, u8 memberIdx, u32 script, u8 stage, u8 va
         {
             obj_set_stage((struct FieldObj *)entry, stage);
         }
-        set_var(gEffectState + 0x4B0, 0, gSaveData + 0x38C, 0, 0x31, stage);
+        set_var(gEffectState + 0x4B0, NULL, gSaveData + 0x38C, NULL, 0x31, stage);
     }
-    set_var(gEffectState + 0x4B0, 0, gSaveData + 0x38C, 0, 0x2F, memberIdx);
+    set_var(gEffectState + 0x4B0, NULL, gSaveData + 0x38C, NULL, 0x2F, memberIdx);
     register_effect_slot((u8 *)(*owner), (u32)(gEffectState + 0xA8), startArgs);
     ((struct EffectState *)gEffectState)->scriptId = scriptId;
 }
@@ -1541,15 +1541,15 @@ void free_effect_state(void *p)
 {
     heap_free(*(u8 **)(gEffectState + 0x4AC));
     *(u32 *)(gEffectState + 0x4AC) = 0;
-    if (gEffectTextHolder != 0)
+    if (gEffectTextHolder != NULL)
     {
         release_obj_parts((struct TextHolder *)gEffectTextHolder, 3);
-        gEffectTextHolder = 0;
+        gEffectTextHolder = NULL;
     }
-    if (gEffectSlotTable != 0)
+    if (gEffectSlotTable != NULL)
     {
         free_ptr_pair((void **)gEffectSlotTable, 3);
-        gEffectSlotTable = 0;
+        gEffectSlotTable = NULL;
     }
 }
 
@@ -1619,7 +1619,7 @@ void start_effect_slot(u32 *owner, u32 script, u8 arg, u16 scriptId)
     }
     startArgs[0] = START_THREAD_1_OR_2;
     startArgs[1] = script;
-    set_var(state + EFFECT_SCRIPT_VARS, 0, gSaveData + 0x38C, 0, EFFECT_VAR_START_ARG, arg);
+    set_var(state + EFFECT_SCRIPT_VARS, NULL, gSaveData + 0x38C, NULL, EFFECT_VAR_START_ARG, arg);
     register_effect_slot((u8 *)(*owner), (u32)(*pstate + EFFECT_SLOT_SIZE), startArgs);
     *(u16 *)(*pstate + EFFECT_SCRIPT_ID) = scriptId;
 }
@@ -1877,7 +1877,7 @@ u32 set_var_from_halfwords(struct OwnerObj *owner, u8 *dst, s16 *args, u8 *value
 {
     u8 *target = dst + 0x18;
     u8 *vars = gSaveData + 0x38C;
-    set_var(value, target, vars, 0, args[0], owner->room->half11E);
+    set_var(value, target, vars, NULL, args[0], owner->room->half11E);
     return 1;
 }
 
@@ -1898,7 +1898,7 @@ u32 set_var_from_point(struct OwnerObj *owner, u8 *thread, s32 *args, u8 *state)
     tile = (void *)tile_ptr_at(owner->room->map304, ((s16 *)args)[4], ((s16 *)args)[6]);
     slot = thread + 0x18;
     vars = gSaveData + 0x38C;
-    set_var(state, slot, vars, 0, args[0], (u32)tile);
+    set_var(state, slot, vars, NULL, args[0], (u32)tile);
     return 1;
 }
 
@@ -1927,7 +1927,7 @@ u32 cmd_set_var_direction(struct OwnerObj *owner, u8 *dst, struct VarDirCmd *cmd
     }
     slot = dst + 0x18;
     saveFlags = gSaveData + 0x38C;
-    set_var(var_mid, slot, saveFlags, 0, cmd->var, direction);
+    set_var(var_mid, slot, saveFlags, NULL, cmd->var, direction);
     return 1;
 }
 
@@ -2119,14 +2119,14 @@ u32 obj_set_bit0_208(struct OwnerObj *owner, void *unused, u32 *flag)
 // args[0], stores args[1] in *dst. Always returns 1.
 u32 obj_status_check_copy(void *unused0, u32 *dst, u32 *args)
 {
-    u32 found = build_menu_list(0, 3, 0);
+    u32 found = build_menu_list(NULL, 3, 0);
     u32 match;
     u32 expect;
     if (found == 0)
     {
-        found = char_menu_list(0, 0, 1);
+        found = char_menu_list(0, NULL, 1);
         if (found == 0)
-            found = char_menu_list(1, 0, 1);
+            found = char_menu_list(1, NULL, 1);
     }
     match = 0;
     if (found == 0)
@@ -2314,7 +2314,7 @@ u32 set_flag_from_row(void *unused0, void *unused1, s32 *args)
     flags = flags >> 1;
     flag = flags + (0x720 << 16);
     flag = flag >> 16;
-    set_flag(0, 0, flag, *((u8 *)args + 4));
+    set_flag(NULL, NULL, flag, *((u8 *)args + 4));
     return 1;
 }
 

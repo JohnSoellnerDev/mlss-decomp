@@ -330,7 +330,7 @@ void frame_update(void)
             dst->attr3 = src->attr3;
         }
     }
-    if (gSerialLinkState == 0 && gSys.noPoll == 0)
+    if (gSerialLinkState == NULL && gSys.noPoll == 0)
         poll_keys();
 }
 
@@ -1048,7 +1048,7 @@ void heap_free(void *p)
     struct HeapBlock *after;
     s32 k;
 
-    if (p == 0)
+    if (p == NULL)
         return;
     blk = (struct HeapBlock *)p - 1;
     prev = blk->prev;
@@ -1056,20 +1056,20 @@ void heap_free(void *p)
     blk->size = blk->size | HEAP_BLOCK_FREE;
     for (k = 0; k < 4; k++)
         blk->tag[k] = HEAP_FREE_TAG[k];
-    if (next != 0 && (next->size & HEAP_BLOCK_FREE) != 0)
+    if (next != NULL && (next->size & HEAP_BLOCK_FREE) != 0)
     {
         blk->size = blk->size + (next->size & ~1);
         after = next->next;
         blk->next = after;
-        if (after != 0)
+        if (after != NULL)
             after->prev = blk;
     }
-    if (prev != 0 && (prev->size & HEAP_BLOCK_FREE) != 0)
+    if (prev != NULL && (prev->size & HEAP_BLOCK_FREE) != 0)
     {
         prev->size = prev->size + (blk->size & ~1);
         after = blk->next;
         prev->next = after;
-        if (after != 0)
+        if (after != NULL)
             after->prev = prev;
     }
 }
@@ -1739,7 +1739,7 @@ void reset_state_0c28(void)
     dst = &gUnpackBootWord;
     romWord = (const u8 *)gRomBootWords + 4;
     *dst = *(const u32 *)romWord;
-    gUnpackTailRoutine = 0;
+    gUnpackTailRoutine = NULL;
 }
 
 /* Submits a decompression job. When jobs are queued (gUnpackTailRoutine), a job not queued yet goes into
@@ -1846,12 +1846,12 @@ struct ListNode *task_insert(struct ListNode *task, u8 prio, const u8 *tag)
     task->desc = (void *)&gDefaultTaskDesc;
     position = 0;
     node = gSys.listHead;
-    if (node == 0)
+    if (node == NULL)
     {
         /* the list is empty */
         gSys.listHead = task;
-        task->prev = 0;
-        task->next = 0;
+        task->prev = NULL;
+        task->next = NULL;
     }
     else
     {
@@ -1860,10 +1860,10 @@ struct ListNode *task_insert(struct ListNode *task, u8 prio, const u8 *tag)
             /* unk1 is the node's priority: insert before the first node with a higher one */
             if (node->unk1 > prio)
             {
-                if (node->prev == 0)
+                if (node->prev == NULL)
                 {
                     gSys.listHead = task;
-                    task->prev = 0;
+                    task->prev = NULL;
                 }
                 else
                 {
@@ -1874,12 +1874,12 @@ struct ListNode *task_insert(struct ListNode *task, u8 prio, const u8 *tag)
                 node->prev = task;
                 break;
             }
-            if (node->next == 0)
+            if (node->next == NULL)
             {
                 /* append at the end */
                 node->next = task;
                 task->prev = node;
-                task->next = 0;
+                task->next = NULL;
                 position++;
                 goto done;
             }
@@ -1973,14 +1973,14 @@ void run_tasks(void)
 u32 task_is_linked(struct ListNode *task)
 {
     struct ListNode *node = gSys.listHead;
-    if (node != 0)
+    if (node != NULL)
     {
         do
         {
             if (node == task)
                 return 1;
             node = node->next;
-        } while (node != 0);
+        } while (node != NULL);
     }
     return 0;
 }
@@ -1990,7 +1990,7 @@ u32 task_is_linked(struct ListNode *task)
 void obj_list_set_flags_3(void)
 {
     struct ListNode *task = gSys.listHead;
-    if (task != 0)
+    if (task != NULL)
     {
         do
         {
@@ -1999,7 +1999,7 @@ void obj_list_set_flags_3(void)
             flags |= 2;
             task->unk2 = flags;
             task = task->next;
-        } while (task != 0);
+        } while (task != NULL);
     }
 }
 
@@ -2009,7 +2009,7 @@ void obj_list_update_flags(void)
 {
     struct ListNode *task = gSys.listHead;
 
-    for (; task != 0; task = task->next)
+    for (; task != NULL; task = task->next)
     {
         if (((struct TaskHeader *)task)->prio != 0 && ((struct TaskHeader *)task)->prio != 0xFF)
         {
@@ -2044,15 +2044,15 @@ void set_flag_2_2(u8 *p)
 void task_remove(struct ListNode *task, u32 flags)
 {
     task->desc = (void *)&gDefaultTaskDesc;
-    if (task->next != 0)
+    if (task->next != NULL)
         task->next->prev = task->prev;
-    if (task->prev == 0)
+    if (task->prev == NULL)
         gSys.listHead = task->next;
     else
         task->prev->next = task->next;
     gSys.taskCount--;
     if (gSys.current == task)
-        gSys.current = 0;
+        gSys.current = NULL;
     if (gSys.iter == task)
         gSys.iter = task->next;
     if ((flags & 1) != 0)
@@ -2136,8 +2136,8 @@ void serial_link_shutdown(void)
     heap_free(*(void **)((u8 *)gSerialLinkState + 0x180));
     heap_free(gSerialLinkState);
     REG_IME = 0;
-    gSerialLinkState = 0;
-    gLinkTransferBuf = 0;
+    gSerialLinkState = NULL;
+    gLinkTransferBuf = NULL;
     gSys.waitIntr = 0;
     REG_IME = 1;
 }
@@ -2284,7 +2284,7 @@ u8 move_complete_records(u8 *base)
 void serial_link_update(void)
 {
     struct LinkState *link = gSerialLinkState;
-    if (link != 0)
+    if (link != NULL)
     {
         u32 isParent = link->unk0;
         if (isParent != 0)

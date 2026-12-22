@@ -609,7 +609,7 @@ void random_jump_orbit_end_b(struct Actor *obj)
     u16 prevStep;
 
     data = (struct ActorData *)obj->part;
-    if (data != 0)
+    if (data != NULL)
     {
         data->lock = 0;
     }
@@ -661,7 +661,7 @@ void random_jump_orbit_end_a(struct Actor *obj)
     u16 step;
 
     data = (struct ActorData *)obj->part;
-    if (data != 0)
+    if (data != NULL)
     {
         data->lock = 0;
     }
@@ -907,7 +907,7 @@ void finish_if_pose_visible_g(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -918,7 +918,7 @@ void finish_if_pose_visible_h(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1236,7 +1236,7 @@ void charge_release_orbit_circle_a(struct Actor *obj)
         obj->sprite->flags.bits.mode = 0;
         obj->timer = 0;
         obj->state = step_end_action_b;
-        if (obj->part != 0)
+        if (obj->part != NULL)
             ((struct DataLockBits *)&obj->part->unk111)->locked = 1;
     }
     else
@@ -1467,7 +1467,7 @@ void charge_release_orbit_circle_b(struct Actor *obj)
         obj->sprite->flags.bits.hold = 0;
         obj->timer = 0;
         obj->state = step_end_action_a;
-        if (obj->part != 0)
+        if (obj->part != NULL)
             ((struct DataLockBits *)&obj->part->unk111)->locked = 1;
     }
     else
@@ -1485,7 +1485,7 @@ void step_end_action_a(struct Actor *obj)
     u16 previousStep;
 
     data = obj->part;
-    if (data != 0)
+    if (data != NULL)
     {
         ((struct DataLockBits *)&data->unk111)->locked = 0;
     }
@@ -1541,7 +1541,7 @@ void step_end_action_b(struct Actor *obj)
     u16 prevStep;
 
     data = obj->part;
-    if (data != 0)
+    if (data != NULL)
     {
         ((struct DataLockBits *)&data->unk111)->locked = 0;
     }
@@ -1814,7 +1814,7 @@ void charge_release_finish_if_pose_visible_a(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1825,7 +1825,7 @@ void charge_release_finish_if_pose_visible_b(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -2059,7 +2059,7 @@ void hold_decay_orbit_step_a(struct Actor *obj)
         obj->sprite->flags.bits.mode = 0;
         obj->timer = 0;
         obj->state = step_end_action_19;
-        if (obj->part != 0)
+        if (obj->part != NULL)
             ((struct DataLockBits *)&obj->part->unk111)->locked = 1;
     }
     else
@@ -2327,7 +2327,7 @@ void step_end_action_23(struct Actor *obj)
     u16 step;
 
     data = obj->part;
-    if (data != 0)
+    if (data != NULL)
     {
         ((struct DataLockBits *)&data->unk111)->locked = 0;
     }
@@ -2380,7 +2380,7 @@ void step_end_action_19(struct Actor *obj)
     u16 previousStep;
 
     data = obj->part;
-    if (data != 0)
+    if (data != NULL)
     {
         ((struct DataLockBits *)&data->unk111)->locked = 0;
     }
@@ -2694,7 +2694,7 @@ void hold_decay_finish_if_pose_visible_a(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -2705,6 +2705,6 @@ void hold_decay_finish_if_pose_visible_b(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }

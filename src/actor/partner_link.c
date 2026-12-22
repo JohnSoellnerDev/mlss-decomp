@@ -88,7 +88,7 @@ void jump_obj_pose_active_clear_state(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -126,7 +126,7 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
         }
         else
         {
-            obj->state = 0;
+            obj->state = NULL;
         }
     }
 }
@@ -376,7 +376,7 @@ void obj_timer_place_sprite_index_zero(struct Actor *obj)
     if (index == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -430,7 +430,7 @@ void actor_idle_reset_alt(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -486,7 +486,7 @@ void actor_drift_left_release(struct Actor *obj)
  * action 8 and moves the actor to actor_stop_when_pose_active. Does nothing while the child is still there. */
 void actor_action8_if_no_child(struct Actor *obj)
 {
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->state = actor_stop_when_pose_active;
@@ -590,7 +590,7 @@ void actor_stop_when_pose_active(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_END)
     {
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1050,7 +1050,7 @@ void actor_effect_then_clear_index(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1142,7 +1142,7 @@ u32 actor_unlink_partners_and_release(struct Actor *obj)
     {
         partner_link_update(obj, (struct Actor *)heroB, 0xFF);
     }
-    obj->state = 0;
+    obj->state = NULL;
     obj_release(obj);
     return 0;
 }
@@ -1193,7 +1193,7 @@ void actor_countdown_release_partners(struct Actor *obj)
                 }
             }
         }
-        obj->state = 0;
+        obj->state = NULL;
         obj_release(obj);
     }
 }
@@ -1225,7 +1225,7 @@ void actor_idle_when_pose_active(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 

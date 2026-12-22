@@ -92,7 +92,7 @@ void update_world_objects(void)
     for (i = 6; i > 0; slot++, i--)
     {
         unit = *slot;
-        if (unit == 0 || (unit->mode7E & 6) != 4)
+        if (unit == NULL || (unit->mode7E & 6) != 4)
         {
             continue;
         }
@@ -133,7 +133,7 @@ void update_world_objects(void)
     for (i = 0; i < 2; i++, slot++)
     {
         unit = *slot;
-        if (unit != 0 && (unit->mode7E & 6) == 2 && (unit->flags122 & 0x40) != 0)
+        if (unit != NULL && (unit->mode7E & 6) == 2 && (unit->flags122 & 0x40) != 0)
         {
             if ((unit->flags11E & 0x400) != 0)
             {
@@ -183,7 +183,7 @@ void marker_flag100_update(struct MarkerObj *obj)
         }
     }
     link = obj->link;
-    if (link->poseList != 0 && link->poseList->attr3 == 0)
+    if (link->poseList != NULL && link->poseList->attr3 == 0)
     {
         hidden = link->flags12 & 0x20;
         if (hidden == 0)
@@ -207,7 +207,7 @@ void marker_flag100_update(struct MarkerObj *obj)
             yB = obj->data->unk4 + link->unk0;
             sprB->attr1 = (gMarkerOffsetYTable[otherIdx] + yB) & 0x1FF;
             sprB->attr2 = 0xB89C;
-            if (obj->poseCache == 0)
+            if (obj->poseCache == NULL)
             {
                 obj->poseCache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
             }
@@ -476,7 +476,7 @@ void marker_flag400_update(struct MarkerObj *obj)
         obj->timer = gTable400Timer[(s8)obj->frame];
     }
     link = obj->link;
-    if (link->poseList != 0 && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
+    if (link->poseList != NULL && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
     {
         bank = 0;
         mask = link->mask14;
@@ -554,7 +554,7 @@ void marker_flag800_update(struct MarkerObj *obj)
         }
     }
     link = obj->link;
-    if (link->poseList != 0 && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
+    if (link->poseList != NULL && link->poseList->attr3 == 0 && (link->flags12 & 0x20) == 0)
     {
         bank = 0;
         mask = link->mask14;

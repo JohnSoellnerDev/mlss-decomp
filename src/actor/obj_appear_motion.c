@@ -204,7 +204,7 @@ void appear_motion_obj_fall_step(struct Actor *obj)
     {
         /* back where it started: done */
         obj_list_remove(obj);
-        obj->state = 0;
+        obj->state = NULL;
         sound_stop_song(0xDB);
     }
 }
@@ -248,7 +248,7 @@ void appear_motion_obj_orbit_step(struct Actor *obj)
     if ((u32)(obj->ground + 0x10000) > 0x20000)
     {
         obj_list_remove(obj);
-        obj->state = 0;
+        obj->state = NULL;
         sound_stop_song(0xDB);
     }
 }

@@ -345,7 +345,7 @@ void map_obj_action5_spawn(struct MapObj *obj)
         ((struct Flags79Bit0 *)&holder->flags79)->bit0 = 1;
         holder->tag = obj->tag;
         holder->unk75 = 0x7F;
-        holder->state = 0;
+        holder->state = NULL;
 
         piece0 = (struct MapObj *)obj_spawn((struct ActorPart *)holder->part, 0x412F,
                                             obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,

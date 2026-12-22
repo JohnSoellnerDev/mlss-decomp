@@ -50,7 +50,7 @@ void obj_spawn_part_chain(struct Actor *obj)
         sprite_set_action(obj, (-((struct ActionPart *)obj->owner->part)->kind != 1) ? 8 : 5, 0, 0);
         ((struct ActionFlagBits *)&obj->sprite->flags)->mode = 1;
         companion =
-            obj_spawn_linked(obj, (-((struct ActionPart *)obj->owner->part)->kind != 1) ? 0x40A8 : 0x40A7, 0);
+            obj_spawn_linked(obj, (-((struct ActionPart *)obj->owner->part)->kind != 1) ? 0x40A8 : 0x40A7, NULL);
         companion->posX = companion->baseX = obj->baseX - 0x1B00;
         companion->posY = companion->baseY = obj->baseY + 0x200;
         companion->posZ = companion->baseZ = obj->baseZ + 0xF00;
@@ -111,7 +111,7 @@ void obj_layout_node_chain(struct Actor *obj)
     stepY = anchor->unk8 - targetY;
     stepZ = anchor->unkC - baseZ;
     node = (struct SpriteNode *)&obj->nodes;
-    if (node != 0)
+    if (node != NULL)
     {
         accZ = stepZ;
         accY = stepY;
@@ -125,7 +125,7 @@ void obj_layout_node_chain(struct Actor *obj)
             accZ += stepZ;
             accY += stepY;
             accX += stepX;
-        } while (node != 0);
+        } while (node != NULL);
     }
 }
 
@@ -151,7 +151,7 @@ void obj_place_at_owner_target(struct Actor *obj)
  * last frame and hands over to obj_stop_anim_if_active. Does nothing while a child is attached. */
 void obj_anim_6_or_9_unless_held(struct Actor *obj)
 {
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         s32 kind = -((struct ActionPart *)obj->owner->part)->kind;
         s32 anim = 6;
@@ -237,7 +237,7 @@ void obj_stop_anim_if_active(struct Actor *obj)
     if (((struct ActionRecord *)obj->sprite)->flags & 8)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -587,7 +587,7 @@ void obj_anim6_spawn_child(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         effect_spawn_at(0x270E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        child = obj_spawn_linked(obj, 0x4040, 0);
+        child = obj_spawn_linked(obj, 0x4040, NULL);
         /* positions are in 1/256 pixels */
         x = child->baseX - 0x400;
         child->baseX = x;
@@ -672,7 +672,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
     part = obj->child;
     if (part == NULL)
     {
-        part = obj_spawn_linked(obj, 0x4040, 0);
+        part = obj_spawn_linked(obj, 0x4040, NULL);
         /* positions are in 1/256 pixels */
         x = part->baseX + 0x400;
         part->baseX = x;
@@ -869,8 +869,8 @@ void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz
     ofsY = dy;
     ofsZ = dz;
     stage = level;
-    childA = obj_spawn_linked(obj, 0x4041, 0);
-    childB = obj_spawn_linked(obj, 0x4042, 0);
+    childA = obj_spawn_linked(obj, 0x4041, NULL);
+    childB = obj_spawn_linked(obj, 0x4042, NULL);
     /* (s16)ofs << 8: whole pixels to 8.8 */
     x = childA->baseX + ((ofsX << 16) >> 8);
     childA->baseX = x;
@@ -1064,7 +1064,7 @@ void obj_phase_countdown(struct Actor *obj)
     if (obj->flags.byte & 0x20)
     {
         obj_release(obj);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1089,7 +1089,7 @@ void obj_place_scene_target(struct Actor *obj)
  * obj_place_scene_target. Plays song 0xAD at its last volume. */
 void obj_link_owner_part(struct Actor *obj)
 {
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                                obj->owner->part->slot != -1 ? 0x13 : 0x12);
@@ -1136,7 +1136,7 @@ void world_set_link_callback(void (*callback)(struct Actor *obj))
         linked->linkCallback = callback;
     }
     linked = gWorld->fig[1];
-    if (linked != 0 && (linked->ctrl & 6) == 2)
+    if (linked != NULL && (linked->ctrl & 6) == 2)
     {
         linked->linkCallback = callback;
     }
@@ -1242,7 +1242,7 @@ void obj_release_when_idle_a(struct Actor *obj)
     if (moving == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->state = 0;
+        obj->state = NULL;
         sound_stop_song(0x11B);
     }
 }
@@ -1347,7 +1347,7 @@ void obj_anim6_owner_flag(struct Actor *obj)
  * obj_release_when_idle_b. */
 void obj_place_scene_hold(struct Actor *obj)
 {
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         place_targets(obj, obj->part->targetX / 0x100, obj->part->targetY / 0x100, obj->part->targetH / 0x100,
                       0x100);
@@ -1390,7 +1390,7 @@ void obj_idle_anim_3(struct Actor *obj)
 void obj_detach_from_scene(struct Actor *obj)
 {
     sprite_set_action(obj, -1, -1, 0);
-    obj->state = 0;
+    obj->state = NULL;
     partner_link_update((struct Actor *)((u8 *)gWorld->slots[0] + 8), obj, 0xFF);
 }
 
@@ -1401,7 +1401,7 @@ void obj_release_when_idle_c(struct Actor *obj)
     if (moving == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1425,7 +1425,7 @@ void obj_wait_world_then_flags(struct Actor *obj)
     }
     if (obj->paramA8 > 2)
     {
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1460,7 +1460,7 @@ void obj_release_when_idle_b(struct Actor *obj)
     if (moving == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->state = 0;
+        obj->state = NULL;
         sound_stop_song(0x11B);
     }
 }
@@ -1618,7 +1618,7 @@ void obj_scene_move_or_stop(struct Actor *obj)
         else
         {
             sprite_set_action(obj, -1, -1, 0);
-            obj->state = 0;
+            obj->state = NULL;
         }
     }
 }
@@ -1656,7 +1656,7 @@ void obj_spawn_child(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0x18, 0, 0);
-        thrown = obj_spawn_linked(obj, 0x403E, 0);
+        thrown = obj_spawn_linked(obj, 0x403E, NULL);
         thrown->baseX = thrown->baseX - 0xC00;
         thrown->posX = thrown->baseX;
         thrown->baseY = thrown->baseY + 0x200;

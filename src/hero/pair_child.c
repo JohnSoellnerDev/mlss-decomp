@@ -43,7 +43,7 @@ void hero_a_step16_when_b_idle(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
-    if (gWorld->slots[HERO_SLOT_B]->body.state == 0)
+    if (gWorld->slots[HERO_SLOT_B]->body.state == NULL)
     {
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -73,7 +73,7 @@ void hero_a_spawn_child(struct Actor *body)
             sprite_set_action(body_a, 0, 0x2036, 0);
             body_a->sprite->flags.bits.mode = 1;
         }
-        child = obj_spawn_linked(body_a, 0x208A, 0);
+        child = obj_spawn_linked(body_a, 0x208A, NULL);
         child->flags.bits.bit0 = 1;
         child->flags.bits.bit2 = 1;
         child->sprite->unkE = body_a->sprite->unkE + 3;
@@ -485,7 +485,7 @@ void hero_pair_place_both_finish_sprite(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(bodyB->mode))
         {
-            bodyB->state = 0;
+            bodyB->state = NULL;
             enter_finish_rebuild(bodyB);
         }
 
@@ -515,7 +515,7 @@ void hero_pair_place_both_finish_sprite(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(bodyA->mode))
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
     }
@@ -536,7 +536,7 @@ void hero_a_spawn_linked_child(struct Actor *body)
 
     ((struct HeroDataFlagBits *)&partner->part->unk111)->partnerLinked = 1;
     body_a->paramA0 = body_a->paramA0 - 1;
-    child = obj_spawn_linked(body_a, 0, 0);
+    child = obj_spawn_linked(body_a, 0, NULL);
     /* drawn right above hero A, 14 px ahead and 16 px up */
     child->drawDepth = body_a->drawDepth + 1;
     child->posX += 0xE00;
@@ -692,7 +692,7 @@ after_zero:
             {
                 body_set_pose(2, hero_b, 0, -0x28);
             }
-            hero_a->state = 0;
+            hero_a->state = NULL;
             if (((hero_a->child)->mode & 6) == 2 || ((hero_a->child)->mode & 6) == 4)
                 (hero_a->child)->state = hero_b_anim_and_step_rate8;
             return;
@@ -1120,7 +1120,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
         effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY,
                         0, partner);
     obj_release(body);
-    if (body_a->child != 0)
+    if (body_a->child != NULL)
         return;
     if (body_a->paramA0 > 0)
         return;
@@ -1148,7 +1148,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     }
     if (HERO_MODE_ACTIVE(body_b->mode))
     {
-        body_b->state = 0;
+        body_b->state = NULL;
         enter_finish_rebuild(body_b);
     }
 
@@ -1171,7 +1171,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     }
     if (HERO_MODE_ACTIVE(body_a->mode))
     {
-        body_a->state = 0;
+        body_a->state = NULL;
         enter_finish_rebuild(body_a);
     }
 }
@@ -1208,7 +1208,7 @@ void hero_body_blend_to_a(struct Actor *body)
     for (;;)
     {
         node = node->child;
-        if (node->child == 0)
+        if (node->child == NULL)
             break;
     }
     if (body != node)
@@ -1342,7 +1342,7 @@ void hero_a_spawn_child_counted(struct Actor *body)
 
     if (body_a->paramA0 <= 0)
     {
-        if ((body_a->child)->state == 0)
+        if ((body_a->child)->state == NULL)
         {
             if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
             {
@@ -1354,7 +1354,7 @@ void hero_a_spawn_child_counted(struct Actor *body)
     {
         set_slot_value(0x9C, -1);
         body_a->paramA0 = body_a->paramA0 - 1;
-        spawned = obj_spawn_linked(body_a, 0x208A, 0);
+        spawned = obj_spawn_linked(body_a, 0x208A, NULL);
         spawned->posX += 0xE00;
         spawned->posZ += 0x1000;
         spawned->flags.bits.bit0 = 0;
@@ -1513,7 +1513,7 @@ after_zero:
             {
                 body_set_pose(2, heroB, 0, -0x28);
             }
-            heroA->state = 0;
+            heroA->state = NULL;
             if (HERO_MODE_ACTIVE(heroA->child->mode))
                 (heroA->child)->state = hero_b_anim_and_step_rate8_alt;
             return;
@@ -2395,7 +2395,7 @@ void hero_pair_place_both_rebuild(void)
         }
         if ((hero_b->mode & 6) == 2 || (hero_b->mode & 6) == 4)
         {
-            hero_b->state = 0;
+            hero_b->state = NULL;
             enter_finish_rebuild(hero_b);
         }
         if ((hero_a->mode & 6) == 2 || (hero_a->mode & 6) == 4)
@@ -2431,7 +2431,7 @@ void hero_pair_place_both_rebuild(void)
         }
         if ((hero_a->mode & 6) == 2 || (hero_a->mode & 6) == 4)
         {
-            hero_a->state = 0;
+            hero_a->state = NULL;
             enter_finish_rebuild(hero_a);
         }
     }
@@ -2741,7 +2741,7 @@ void hero_pair_place_both_rebuild_alt(void)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
@@ -2773,7 +2773,7 @@ void hero_pair_place_both_rebuild_alt(void)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
     }
@@ -2951,7 +2951,7 @@ void body_advance_end_if_active(struct Actor *body)
     state_stack_advance_progress(body);
     if (body->flags.byte & 0x20)
     {
-        body->state = 0;
+        body->state = NULL;
     }
 }
 
@@ -2966,7 +2966,7 @@ void body_anim_next_then_end(struct Actor *body)
     {
         sprite_set_action(body, sprite->anim + 1, 0, 0);
         body->sprite->flags.bits.mode = 0;
-        body->state = 0;
+        body->state = NULL;
     }
 }
 

@@ -267,7 +267,7 @@ void obj_track_target(struct Actor *obj)
     {
         sprite_set_action(obj, none, none, 0);
         obj->sprite->mirror.bits.flip = 0;
-        obj->handlers[0] = 0;
+        obj->handlers[0] = NULL;
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -334,7 +334,7 @@ void obj_arrive_check(struct Actor *obj)
         sprite_set_action(obj, -1, -1, 0);
         /* bit 6: flipped horizontally (obj_track_target sets it when walking left) */
         obj->sprite->mirror.bits.flip = 0;
-        obj->handlers[0] = 0;
+        obj->handlers[0] = NULL;
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -386,7 +386,7 @@ void obj_slot_update(struct Actor *obj)
     if (*slot == -1)
     {
         second = (struct Rec *)obj->part;
-        if (gWorld->fig[1] != 0)
+        if (gWorld->fig[1] != NULL)
             first = (struct Rec *)gWorld->slots[*slot + 8];
         else
             first = NULL;
@@ -394,7 +394,7 @@ void obj_slot_update(struct Actor *obj)
     else
     {
         first = (struct Rec *)obj->part;
-        if (gWorld->fig[1] != 0)
+        if (gWorld->fig[1] != NULL)
             second = (struct Rec *)gWorld->slots[*slot + 8];
         else
             second = NULL;
@@ -1145,7 +1145,7 @@ void on_arrive(struct Actor *obj)
     }
     obj_list_remove(obj);
     obj->handler68 = NULL;
-    obj->handler54 = 0;
+    obj->handler54 = NULL;
     obj->state = NULL;
     obj->anim = NULL;
     obj->owner = NULL;
@@ -1579,7 +1579,7 @@ void timed_motion_done(struct Actor *obj)
     {
         ((struct Pose *)obj->sprite)->amount20 = 0x10;
         obj->state = obj->savedState;
-        obj->savedState = 0;
+        obj->savedState = NULL;
     }
 }
 
@@ -1597,7 +1597,7 @@ void place_part_sprite(struct Actor *actor)
                         (struct Actor *)&pose->filler8);
     }
     pose->unk54 = 0;
-    actor->node = 0;
+    actor->node = NULL;
 }
 
 /* Queued task: stops the object unless its pose's status111 bit 1 is set (the record is still in use). */
@@ -1609,7 +1609,7 @@ void stop_unless_flagged(struct Actor *obj)
     if (flagged == 0)
     {
         obj_stop((struct Actor *)pose->filler8);
-        obj->node = 0;
+        obj->node = NULL;
     }
 }
 
@@ -1987,7 +1987,7 @@ void finish_rebuild(struct Actor *obj)
             obj->sprite->flags.bits.mode = 0;
         }
         obj->state = obj->savedState;
-        obj->savedState = 0;
+        obj->savedState = NULL;
     }
 }
 
@@ -2074,7 +2074,7 @@ void finish_if_flagged(struct Actor *obj)
     if (obj->flags.byte & 0x20)
     {
         obj->state = obj->savedState;
-        obj->savedState = 0;
+        obj->savedState = NULL;
     }
 }
 
@@ -2095,7 +2095,7 @@ void finish_rebuild_checked(struct Actor *obj)
             obj->sprite->flags.bits.mode = 0;
         }
         obj->state = obj->savedState;
-        obj->savedState = 0;
+        obj->savedState = NULL;
     }
 }
 
@@ -2299,7 +2299,7 @@ void spawn_pose_child(struct Actor *obj)
     child->drawGroup = 0xFF;
     effect_spawn_at(0xBDA, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     sprite_set_action(obj, 3, 0, 0);
-    obj->anim = 0;
+    obj->anim = NULL;
     obj->state = on_arrive_if_posed;
 }
 
@@ -2579,9 +2579,9 @@ void spawn_child_with_offsets(struct Actor *obj)
         child->dy = divFn(-dx * dx + v1 / 2, v1);
         set_slot_value(0x89, -1);
         sprite_set_action(obj, 5, 0, 0);
-        obj->anim = 0;
-        obj->state = 0;
-        obj->handler68 = 0;
+        obj->anim = NULL;
+        obj->state = NULL;
+        obj->handler68 = NULL;
     }
 }
 
@@ -2614,7 +2614,7 @@ void offset_and_move_child(struct Actor *obj)
         spawner->handler68 = on_arrive;
         spawner->anim = obj->anim;
         sprite_set_action(spawner, 6, 0, 0);
-        obj->anim = 0;
+        obj->anim = NULL;
         obj_release(obj);
     }
 }
@@ -2900,7 +2900,7 @@ void wait_then_spawn_part(struct Actor *obj)
             obj->targetZ = (ownerPart->targetH + obj->baseZ) / 2;
             obj->dhStep =
                 jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
-                              obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200, 0x100, 0);
+                              obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200, 0x100, NULL);
             set_slot_value(0x8D, -1);
             obj->state = drift_settle;
         }
@@ -2946,7 +2946,7 @@ void wait_then_spawn_part_short(struct Actor *obj)
         obj->targetZ = owner->part->targetH;
         obj->dhStep =
             jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                          obj->targetZ - obj->baseZ, 0x400, 0x200, 0x100, 0);
+                          obj->targetZ - obj->baseZ, 0x400, 0x200, 0x100, NULL);
         set_slot_value(0x8D, -1);
         obj->state = drift_settle_short;
     }
@@ -3252,7 +3252,7 @@ void start_drift(struct Actor *obj)
     obj->targetY = owner->part->targetY;
     obj->targetZ = obj->part->targetH;
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
-                                obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x400, 0x100, 0);
+                                obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x400, 0x100, NULL);
     set_slot_value(0x8D, -1);
     obj->state = drift_step;
 }
@@ -3441,7 +3441,7 @@ void move_toward_owner(struct Actor *obj)
 /* Clears the object's state for good: with no state set, the object's per-frame step does nothing. */
 void state_clear_0808a8c8(struct Actor *obj)
 {
-    obj->state = 0;
+    obj->state = NULL;
 }
 
 /* Idle state, the second copy: does nothing each frame, so the object stays put until its next state is

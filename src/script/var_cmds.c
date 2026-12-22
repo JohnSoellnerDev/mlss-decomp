@@ -383,7 +383,7 @@ u32 cmd_update_and_store(void *ctx, struct ScriptObj *obj, s32 *cmd, u32 mid)
 
     if (var_id >= 0)
     {
-        set_var((u8 *)mid, (u8 *)obj + 0x18, 0, 0, var_id, ok);
+        set_var((u8 *)mid, (u8 *)obj + 0x18, NULL, NULL, var_id, ok);
     }
     return 1;
 }
@@ -442,7 +442,7 @@ u32 cmd_read_store(void *ctx, struct ScriptObj *obj, u32 *args, u32 mid)
             value = 0;
         }
     }
-    set_var((u8 *)mid, (u8 *)obj + 0x18, 0, 0, varIndex, value);
+    set_var((u8 *)mid, (u8 *)obj + 0x18, NULL, NULL, varIndex, value);
     return 1;
 }
 
@@ -743,7 +743,7 @@ u32 cmd_set_var_lang(void *ctx, struct ScriptObj *script, struct VarCmd *cmd, u3
     {
         lang = gSys.lang;
     }
-    set_var((u8 *)midSlots, (u8 *)script + 0x18, 0, 0, cmd->index, lang);
+    set_var((u8 *)midSlots, (u8 *)script + 0x18, NULL, NULL, cmd->index, lang);
     return 1;
 }
 
@@ -849,7 +849,7 @@ u32 random_obj_placement(void *ctx, struct ScriptObj *obj, struct VarCmd *cmd, u
     u32 rnd = mt19937_next();
     s32 pick = rand_below(range, rnd);
 
-    set_var((u8 *)mid, (u8 *)obj + 0x18, 0, 0, cmd->index, pick);
+    set_var((u8 *)mid, (u8 *)obj + 0x18, NULL, NULL, cmd->index, pick);
     return 1;
 }
 
@@ -938,7 +938,7 @@ u32 copy_on_key_match_b(void *ctx, u32 *out, struct KeyMatchRecord *rec)
    Returns 1. */
 u32 set_var_from_keys(void *ctx, struct ScriptObj *script, struct VarCmd *cmd, u32 midSlots)
 {
-    set_var((u8 *)midSlots, (u8 *)script + 0x18, 0, 0, cmd->index, gSys.keys[0].fired);
+    set_var((u8 *)midSlots, (u8 *)script + 0x18, NULL, NULL, cmd->index, gSys.keys[0].fired);
     return 1;
 }
 
@@ -960,7 +960,7 @@ u32 set_var_from_key_group(void *ctx, struct ScriptObj *obj, struct KeyGroupReco
     {
         keys = 0;
     }
-    set_var((u8 *)mid, (u8 *)obj + 0x18, 0, 0, src->index, keys);
+    set_var((u8 *)mid, (u8 *)obj + 0x18, NULL, NULL, src->index, keys);
     return 1;
 }
 
@@ -1105,7 +1105,7 @@ u32 cmd_store_obj_field(void *ctx, struct ScriptObj *obj, u32 *args, u32 vars)
         value = partyMember->maxBp;
         break;
     }
-    set_var((u8 *)vars, (u8 *)obj + 0x18, 0, 0, varIndex, value);
+    set_var((u8 *)vars, (u8 *)obj + 0x18, NULL, NULL, varIndex, value);
     return 1;
 }
 
@@ -1118,16 +1118,16 @@ u32 store_obj_byte_to_var(void *ctx, struct ScriptObj *obj, u32 *args, u32 vars)
     switch (field)
     {
     case 0:
-        set_var((u8 *)vars, (u8 *)obj + 0x18, 0, 0, *args, *(s8 *)(gCurObj + 0x22));
+        set_var((u8 *)vars, (u8 *)obj + 0x18, NULL, NULL, *args, *(s8 *)(gCurObj + 0x22));
         break;
     case 1:
-        set_var((u8 *)vars, (u8 *)obj + 0x18, 0, 0, *args, *(s8 *)(gCurObj + 0x23));
+        set_var((u8 *)vars, (u8 *)obj + 0x18, NULL, NULL, *args, *(s8 *)(gCurObj + 0x23));
         break;
     case 2:
-        set_var((u8 *)vars, (u8 *)obj + 0x18, 0, 0, *args, *(s8 *)(gCurObj + 0x25));
+        set_var((u8 *)vars, (u8 *)obj + 0x18, NULL, NULL, *args, *(s8 *)(gCurObj + 0x25));
         break;
     case 3:
-        set_var((u8 *)vars, (u8 *)obj + 0x18, 0, 0, *args, *(s8 *)(gCurObj + 0x24));
+        set_var((u8 *)vars, (u8 *)obj + 0x18, NULL, NULL, *args, *(s8 *)(gCurObj + 0x24));
         break;
     }
     return 1;
@@ -1238,7 +1238,7 @@ u32 clear_list_entry(void *ctx, struct SlotListEntry **list, u32 *unused, u32 *i
  * (the cursor byte at +0x30 of gTextBoxState). */
 u32 set_var_from_text_byte(void *ctx, struct ScriptObj *obj, s16 *varIndex, u32 midSlot)
 {
-    set_var((u8 *)midSlot, (u8 *)obj + 0x18, 0, 0, *varIndex, gTextBoxState[0x30]);
+    set_var((u8 *)midSlot, (u8 *)obj + 0x18, NULL, NULL, *varIndex, gTextBoxState[0x30]);
     return 1;
 }
 
@@ -1575,7 +1575,7 @@ void update_owner_objects(u8 *owner)
         state = obj + 0x58;
         if (*(u16 *)(state + 0xA0) & 0x1B6)
             continue;
-        set_var((gEffectState + 0x4B0), obj + 0x70, gSaveData + 0x38C, 0, 0x33, i);
+        set_var((gEffectState + 0x4B0), obj + 0x70, gSaveData + 0x38C, NULL, 0x33, i);
         objPtr = *objs;
         if ((state[0xA0] ^ 1) & 1)
             continue;

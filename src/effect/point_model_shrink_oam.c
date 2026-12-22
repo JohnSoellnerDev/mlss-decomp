@@ -1735,7 +1735,7 @@ void spawn_obj_point_shrink_wide_54b8(u32 x, u32 y, u32 z, u32 flag)
  * flag goes to both flag arguments of fx_obj_spawn. */
 void spawn_obj_point_fixed_53c4(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_point_fixed_53c4, 0x207c, 9, 0, 1, flag, flag, 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_point_fixed_53c4, 0x207c, 9, 0, 1, flag, flag, NULL, 0);
 }
 
 /* Spawns the shrinking point effect at (x, y, z): its update is obj_point_shrink200_52b0 (one sprite

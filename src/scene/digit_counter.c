@@ -34,9 +34,9 @@ struct DigitObj *obj_create_digits(struct DigitObj *obj)
     struct Sprite **digit;
 
     obj->unk1C = 0;
-    obj->unk08 = 0;
-    obj->unk04 = 0;
-    obj->unk00 = 0;
+    obj->unk08 = NULL;
+    obj->unk04 = NULL;
+    obj->unk00 = NULL;
     obj->unk20 = 0;
     obj->unk24 = 0;
     obj->unk28 = 0;

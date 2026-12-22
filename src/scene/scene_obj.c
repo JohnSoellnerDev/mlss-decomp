@@ -54,12 +54,12 @@ void run_pending_obj_callbacks(void)
 {
     void *buf = gObjLists.buf3C;
 
-    if (buf != 0)
+    if (buf != NULL)
     {
         heap_free_a(buf);
     }
     release_timers_0908();
-    gModelCtx = 0;
+    gModelCtx = NULL;
 }
 
 /* Flag bits of struct Room (init_scene_obj sets them up). */
@@ -499,29 +499,29 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     struct Sys *sys;
 
     obj->klass = gSceneObjClass;
-    if (obj->menu314 != 0)
+    if (obj->menu314 != NULL)
     {
         menu_obj_free(obj->menu314, 3);
     }
-    if (obj->task30C != 0)
+    if (obj->task30C != NULL)
     {
         task_remove(obj->task30C, 3);
     }
     entryTask = (void *)obj->task310;
-    if (entryTask != 0)
+    if (entryTask != NULL)
     {
         entryTask->klass = gEntryUpdateTaskClass;
         task_remove((struct ListNode *)entryTask, 3);
     }
-    if (obj->block1FC != 0)
+    if (obj->block1FC != NULL)
     {
         free_block_if_bit0(obj->block1FC, 3);
     }
-    if (obj->mapView != 0)
+    if (obj->mapView != NULL)
     {
         map_view_map_obj_destroy(obj->mapView, 3);
     }
-    if (obj->map304 != 0)
+    if (obj->map304 != NULL)
     {
         obj_release_parts(obj->map304, 3);
     }
@@ -530,17 +530,17 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     heap_free_b(obj->attr20);
     heap_free_b(obj->queue);
     heap_free_b(obj->blocks);
-    if (obj->effect31C != 0)
+    if (obj->effect31C != NULL)
     {
         teardown_effect_task((void *)obj->effect31C, 3);
     }
-    if (obj->taskSlot != 0)
+    if (obj->taskSlot != NULL)
     {
         task_slot_release(obj->taskSlot, 3);
     }
     free_effect_state(obj->effect31C);
     run_pending_obj_callbacks();
-    set_irq_callback(2, 0);
+    set_irq_callback(2, NULL);
     sys = &gSys;
     sys->unk88A_5 = 0;
     task_remove((struct ListNode *)obj, flags);
@@ -785,7 +785,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         SCENE_MEMBER(obj, 0x121, SceneBits121).mid2 = 0;
         SCENE_MEMBER(obj, 0x121, SceneBits121).b4 = 0;
         SCENE_MEMBER(obj, 0x121, SceneBits121).b5 = 0;
-        if (gUnpackTailRoutine == 0)
+        if (gUnpackTailRoutine == NULL)
             gUnpackTailRoutine = decompress_routine_tail;
         if (obj->map304 != NULL)
         {
@@ -1201,7 +1201,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         SCENE_MEMBER(obj, 0x12C, SceneBits12C).hi6 = 0x3E;
         release_obj_resource_if_idle(obj);
         serial_link_enable();
-        gUnpackTailRoutine = 0;
+        gUnpackTailRoutine = NULL;
         gFlowState = 0;
         break;
     case 14:

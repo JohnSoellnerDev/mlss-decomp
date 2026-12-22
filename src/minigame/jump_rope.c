@@ -140,15 +140,15 @@ struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charB
     u32 size;
     u8 *code;
 
-    obj->tilesBlock = 0;
-    obj->tiles = 0;
-    obj->extraBlock = 0;
-    obj->extra = 0;
-    obj->charBase = 0;
-    obj->mapBase = 0;
-    obj->palette = 0;
-    obj->codeBlock = 0;
-    obj->code = 0;
+    obj->tilesBlock = NULL;
+    obj->tiles = NULL;
+    obj->extraBlock = NULL;
+    obj->extra = NULL;
+    obj->charBase = NULL;
+    obj->mapBase = NULL;
+    obj->palette = NULL;
+    obj->codeBlock = NULL;
+    obj->code = NULL;
     if (pool == 0)
         obj->tilesBlock = heap_alloc_raw(0, 0x201F, gHeapTagTilemapBuf);
     else
@@ -643,11 +643,11 @@ void win_draw_text(s32 *win, u8 *src, s32 x, s32 y, u32 flags)
     win_set_layout(win, src, boxX, boxY);
     if ((flags & 0xF0) == 0x10)
     {
-        obj_load_record((void *)win[1], 4, -1, 0, 0);
+        obj_load_record((void *)win[1], 4, -1, NULL, 0);
     }
     else
     {
-        obj_load_record((void *)win[1], 2, -1, 0, 0);
+        obj_load_record((void *)win[1], 2, -1, NULL, 0);
     }
     if ((flags & 0xF00) == 0x100)
     {
@@ -745,7 +745,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     win->unk14 = 0xC;
                     win->unk15 = 0x14;
                     win->unk5C = 0;
-                    win->unk58 = 0;
+                    win->unk58 = NULL;
                     win->count = 0;
                     win->idx = win->maxIdx;
                     win->text++;
@@ -780,14 +780,14 @@ u32 obj_dialog_step(struct DialogObj *win)
                         sound_stop_song(win->soundId);
                         win->soundOn = 0;
                     }
-                    if (win->unk58 == 0)
+                    if (win->unk58 == NULL)
                     {
                         obj_release_slots((struct Sprite *)win->sprite);
                         win->state = DIALOG_DONE;
                         return DIALOG_BUSY;
                     }
                     win->text = win->unk58;
-                    win->unk58 = 0;
+                    win->unk58 = NULL;
                     continue;
                 case DLG_ALIGN:
                 {
@@ -1410,7 +1410,7 @@ void obj_update_anim_state(struct GridObj *obj)
                 goto skip_record;
             sprite = obj->base.unk10;
             dirRecords = gFrameRecordOffsets + 4;
-            obj_load_record(sprite, dirRecords[obj->base.unk52] + (gKeyRecOffsets + 1)[mode], 0, 0, 0);
+            obj_load_record(sprite, dirRecords[obj->base.unk52] + (gKeyRecOffsets + 1)[mode], 0, NULL, 0);
             if (obj->base.unk56 == 0)
                 *&((struct GridSprite *)obj->base.unk10)->attr12 |= 0x10;
         }
@@ -3032,7 +3032,7 @@ void obj_phase4_child_setup(struct Phase4Sub *sub, u32 score)
 
     obj_set_table_fields(&sub->unk8->base, (void *)gPhase4ChildETable[idx - 2]);
     idx -= 2;
-    obj_load_record(sub->unkC->base.unk10, gLoadRecordIds[idx], -1, 0, 0);
+    obj_load_record(sub->unkC->base.unk10, gLoadRecordIds[idx], -1, NULL, 0);
     obj_update_sprites(&sub->unkC->base);
     obj_set_table_fields(&sub->unkC->base, (void *)gObjScript08216806);
 }
@@ -3271,7 +3271,7 @@ void obj_place_child(struct GridObj *obj, u32 mode, u32 angle, s32 *center, u32 
         if (obj->base.unk56 != 4)
         {
             obj->base.unk56 = 4;
-            obj_load_record(obj->base.unk10, anim + 1, 0, 0, 0);
+            obj_load_record(obj->base.unk10, anim + 1, 0, NULL, 0);
         }
         // blink: hidden while bit 1 of the counter is set
         if (((obj->counter << 16) >> 17) & 1)
@@ -3292,7 +3292,7 @@ void obj_place_child(struct GridObj *obj, u32 mode, u32 angle, s32 *center, u32 
     }
     else if (mode != obj->base.unk58)
     {
-        obj_load_record(obj->base.unk10, anim, 0, 0, 0);
+        obj_load_record(obj->base.unk10, anim, 0, NULL, 0);
         obj->base.unk56 = mode;
         if (mode == 0)
         {
@@ -4113,7 +4113,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         if (hubMode == ORBITER_HUB_ENDING)
         {
             obj_list_unlink(list, &obj->base);
-            if (obj != 0)
+            if (obj != NULL)
                 ((struct VtA *)obj->base.unkC)->fn((u8 *)obj + ((struct VtA *)obj->base.unkC)->thisOff, 3);
             return 0;
         }
@@ -4145,7 +4145,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         if (hubMode == ORBITER_HUB_ENDING)
         {
             obj_list_unlink(list, &obj->base);
-            if (obj != 0)
+            if (obj != NULL)
                 ((struct VtA *)obj->base.unkC)->fn((u8 *)obj + ((struct VtA *)obj->base.unkC)->thisOff, 3);
             return 0;
         }
@@ -4197,7 +4197,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         if (++obj->hitTimer > 59)
         {
             obj_list_unlink(list, &obj->base);
-            if (obj != 0)
+            if (obj != NULL)
                 ((struct VtA *)obj->base.unkC)->fn((u8 *)obj + ((struct VtA *)obj->base.unkC)->thisOff, 3);
             return 0;
         }
@@ -4210,7 +4210,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         if (hub->mode == ORBITER_HUB_ENDING)
         {
             obj_list_unlink(list, &obj->base);
-            if (obj != 0)
+            if (obj != NULL)
                 ((struct VtA *)obj->base.unkC)->fn((u8 *)obj + ((struct VtA *)obj->base.unkC)->thisOff, 3);
             return 0;
         }
@@ -4225,7 +4225,7 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         if (hub->mode == ORBITER_HUB_ENDING)
         {
             obj_list_unlink(list, &obj->base);
-            if (obj != 0)
+            if (obj != NULL)
                 ((struct VtA *)obj->base.unkC)->fn((u8 *)obj + ((struct VtA *)obj->base.unkC)->thisOff, 3);
             return 0;
         }
@@ -4712,52 +4712,52 @@ void obj_destroy_all(struct ChildStatesObj *screen, u32 freeMem)
     struct ObjB *childTask;
 
     screen->vtbl = (void *)gClassEb68;
-    set_irq_callback(2, 0);
+    set_irq_callback(2, NULL);
     REG_DMA0CNT_H = 0;
-    if (screen->tween != 0)
+    if (screen->tween != NULL)
     {
         free_if_bit0(screen->tween, 3);
     }
-    if (screen->controls != 0)
+    if (screen->controls != NULL)
     {
         heap_free_b(screen->controls);
     }
-    if (screen->group500B != 0)
+    if (screen->group500B != NULL)
     {
         obj_run_children_free(screen->group500B, 3);
     }
     counter = screen->counter;
-    if (counter != 0)
+    if (counter != NULL)
     {
-        if (counter->unk10 != 0)
+        if (counter->unk10 != NULL)
         {
             counter->unk10->vt->fn((u8 *)counter->unk10 + counter->unk10->vt->thisOff, 3);
         }
-        if (counter->unkC != 0)
+        if (counter->unkC != NULL)
         {
             counter->unkC->vt->fn((u8 *)counter->unkC + counter->unkC->vt->thisOff, 3);
         }
         heap_free_b(counter);
     }
-    if (screen->region != 0)
+    if (screen->region != NULL)
     {
         heap_free_b(screen->region);
     }
-    if (screen->group5005 != 0)
+    if (screen->group5005 != NULL)
     {
         obj_run_children3_free(screen->group5005, 3);
     }
     childTask = screen->childTask;
-    if (childTask != 0)
+    if (childTask != NULL)
     {
         childTask->vt->fn((u8 *)childTask + childTask->vt->thisOff, 3);
     }
-    if (screen->window != 0)
+    if (screen->window != NULL)
     {
         window_destroy(screen->window, 3);
     }
     list = screen->list;
-    if (list != 0)
+    if (list != NULL)
     {
         list->vt->fn((u8 *)list + list->vt->thisOff, 3);
     }
@@ -4821,7 +4821,7 @@ void child_states_obj_run_state(struct ChildStatesObj *screen)
             blend += 2; /* shadow of REG_BLDY */
             *blend = 0;
         }
-        if (screen != 0)
+        if (screen != NULL)
         {
             screen->vtbl->fn((u8 *)screen + screen->vtbl->thisOff, 3);
         }
@@ -5729,9 +5729,9 @@ void obj_init_fields_8c_load(u8 *obj, u32 a1, u16 a2)
     *(u16 *)(obj + 0x8E) = zero;
     *(u16 *)(obj + 0x8C) = 4;
     if (*(u16 *)(obj + 0x98) > 1)
-        obj_load_record(*(void **)(obj + 0x10), 0x13, 0, 0, zero);
+        obj_load_record(*(void **)(obj + 0x10), 0x13, 0, NULL, zero);
     else
-        obj_load_record(*(void **)(obj + 0x10), 0x10, 0, 0, zero);
+        obj_load_record(*(void **)(obj + 0x10), 0x10, 0, NULL, zero);
 }
 
 /* Moves an orbiting object around its centre once its current motion is done: the
@@ -5812,7 +5812,7 @@ void obj_set_speed_from(u8 *proj, u8 *src)
     *srcFlags = cleared;
     set_slot_value(0x4C, -1);
     *(u32 *)(proj + 0x80) = 0x78;
-    obj_load_record(*(void **)(proj + 0x10), 0xB, 0, 0, zero);
+    obj_load_record(*(void **)(proj + 0x10), 0xB, 0, NULL, zero);
     vy = *(s32 *)(src + 0x7C);
     *(s32 *)(proj + 0x70) = -vy * (*(s32 *)(src + 0x78) >> 3);
     *(s32 *)(proj + 0x78) = vy * (*(s32 *)(src + 0x74) >> 3);

@@ -285,7 +285,7 @@ u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
             return box;
         }
     }
-    return 0;
+    return NULL;
 }
 
 struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s32 *outX, s32 *outY,

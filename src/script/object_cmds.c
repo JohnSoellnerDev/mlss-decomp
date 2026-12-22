@@ -506,7 +506,7 @@ u32 cmd_set_var_from_flag(void *unused0, u8 *dst, s32 *args, u8 *value)
     }
     target = dst + 0x18;
     vars = gSaveData + 0x38C;
-    set_var(value, target, vars, 0, args[0], *(u16 *)(base + 0xA0) & 1);
+    set_var(value, target, vars, NULL, args[0], *(u16 *)(base + 0xA0) & 1);
     return 1;
 }
 
@@ -597,7 +597,7 @@ u32 cmd_find_slot(u8 *owner, u8 *objRef, u32 *out, u32 *rec, u32 kindArg, u32 co
     kind = kindArg;
     count = countArg;
     entry = (u32 *)(*(u32 *)(owner + 0x14) + 0x28);
-    if (objRef != 0)
+    if (objRef != NULL)
     {
         kind = objRef[0x54] + 4;
     }

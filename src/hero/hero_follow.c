@@ -587,7 +587,7 @@ void follow_obj_move_step(struct FollowObj *obj, u16 *keys)
     if ((lead->flags2B5 & 7) != 0)
         return;
     /* zero: bit 6 of flags351, which is clear inside this block */
-    if (obj->unk12A == 2 && (zero = lead->flags351 & 0x40) == 0 && keys != 0)
+    if (obj->unk12A == 2 && (zero = lead->flags351 & 0x40) == 0 && keys != NULL)
     {
         dpad = (*keys & 0xF0) >> 4;
         dir = gNibbleDirTable[dpad];
@@ -1557,7 +1557,7 @@ void dispatch_sub_state(struct Room *obj)
         {
             if (obj->subB->byte54 == 0)
             {
-                if (test_flag(gSaveData + 0x38C, 0, 0x206))
+                if (test_flag(gSaveData + 0x38C, NULL, 0x206))
                 {
                     pair_start_state_3b(obj);
                     break;
@@ -1565,7 +1565,7 @@ void dispatch_sub_state(struct Room *obj)
             }
             else
             {
-                if (test_flag(gSaveData + 0x38C, 0, 0x207))
+                if (test_flag(gSaveData + 0x38C, NULL, 0x207))
                 {
                     pair_ab_jump_start(obj);
                     break;
@@ -1586,14 +1586,14 @@ void dispatch_sub_state(struct Room *obj)
         {
             if (obj->subB->byte54 == 0)
             {
-                if (test_flag(gSaveData + 0x38C, 0, 0x20A))
+                if (test_flag(gSaveData + 0x38C, NULL, 0x20A))
                     pair_begin_state_6c(obj);
                 else
                     pair_state_90_start(obj);
             }
             else
             {
-                if (test_flag(gSaveData + 0x38C, 0, 0x20B))
+                if (test_flag(gSaveData + 0x38C, NULL, 0x20B))
                     pair_state_77_start(obj);
                 else
                     pair_start_linked_parts(obj);
@@ -1689,7 +1689,7 @@ void advance_anim_frame(struct Room *obj, struct PairSub *sub, u32 part, u32 ani
     prevFrame = frames->cur;
     advanced = FALSE;
     if ((sub->flags2B5 & 0xF) == 0 && animate != 0 && obj_test_mode(obj, ((sub->mode352 >> 7) ^ 1) + 2) &&
-        test_flag(gSaveData + 0x38C, 0, gRomTestTable[sub->byte54 * 2 + part]))
+        test_flag(gSaveData + 0x38C, NULL, gRomTestTable[sub->byte54 * 2 + part]))
     {
         do
         {
@@ -1701,7 +1701,7 @@ void advance_anim_frame(struct Room *obj, struct PairSub *sub, u32 part, u32 ani
                 frameId = seq[0];
             }
             slotFlag = gRomSlotTable[sub->byte54 * 28 + part * 14 + (s8)frameId];
-        } while (slotFlag != 0 && !test_flag(gSaveData + 0x38C, 0, slotFlag));
+        } while (slotFlag != 0 && !test_flag(gSaveData + 0x38C, NULL, slotFlag));
         advanced = TRUE;
     }
     frames->cur = seq[(s8)frames->pos[part]];
@@ -2306,7 +2306,7 @@ u32 try_engage_pair(struct Room *obj, struct PairSub *other, u8 engage, u8 zoneF
         zone = find_zone_offset((struct FieldObj *)other, obj->e0, &obj->zoneOffX, &obj->zoneOffY, zoneFlag,
                                 zoneFlag2);
         obj->e4 = zone;
-        if (zone != 0)
+        if (zone != NULL)
         {
             otherFlags = other->flags353;
             otherFlags |= 0x40;

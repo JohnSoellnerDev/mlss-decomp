@@ -513,7 +513,7 @@ void obj_wave_rise_stop(struct Actor *obj)
         sprite_set_action(obj, 0, 0, 0);
         obj->posZ = 0;
         obj->sprite->rotation = 0;
-        obj->state = 0;
+        obj->state = NULL;
         sound_stop_song(0x6C);
     }
 }
@@ -564,7 +564,7 @@ void obj_wave_fall_stop(struct Actor *obj)
         sprite_set_action(obj, 0, 0, 0);
         obj->posZ = 0;
         obj->sprite->rotation = 0;
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1099,7 +1099,7 @@ void obj_idle_when_index_zero(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1143,7 +1143,7 @@ void obj_random_pick_start(struct Actor *obj)
     {
         sprite_set_action(obj, 0x1B, 0, 0);
         obj->paramA8 = mt19937_next() & 1;
-        gEffectFollower = 0;
+        gEffectFollower = NULL;
         obj_list_push_default(obj);
         obj->handlers[2] = obj_lookup_part_move;
         obj->state = obj_setup_motion_slot;
@@ -1198,7 +1198,7 @@ void obj_timer_end_idle(struct Actor *obj)
         if ((s16)obj->timer <= 0)
         {
             sprite_set_action(obj, 0x15, 0, 0);
-            obj->state = 0;
+            obj->state = NULL;
         }
     }
 }
@@ -1374,7 +1374,7 @@ void obj_table_step(struct Actor *obj)
     if (gWaveSeqStep > 3 || gStepSequenceTable[gWaveSeqRow * 6 + gWaveSeqStep] == 0xFF)
     {
         sprite_set_action(obj, 8, 0, 0);
-        next = 0;
+        next = NULL;
     }
     else
     {
@@ -1448,7 +1448,7 @@ void obj_pose_idle(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1546,14 +1546,14 @@ void obj_pose_idle_b(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
 /* Clears the object's state, so it has no step to run (it sits idle). */
 void actor_wave_steps(struct Actor *obj)
 {
-    obj->state = 0;
+    obj->state = NULL;
 }
 
 /* Starts motion 15: sprite action 0x15, moves towards (0xF0 << 7, 0xD0 << 7) at speed 0x100 from
@@ -1680,7 +1680,7 @@ void obj_pose_idle_c(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1793,7 +1793,7 @@ void anim7_then_idle(struct Actor *obj)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = wait_for_index;
-        obj->owner->state = 0;
+        obj->owner->state = NULL;
     }
 }
 
@@ -1866,7 +1866,7 @@ u32 obj_cb_link_or_wait(struct Actor *obj, struct Actor *b)
 u32 finish_owner_pose(struct Actor *obj)
 {
     sound_stop_song(0xD2);
-    if (obj->owner->handler68 != 0)
+    if (obj->owner->handler68 != NULL)
     {
         obj->owner->handler68(obj->owner);
     }

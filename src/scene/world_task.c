@@ -337,8 +337,8 @@ void world_main_frame(void)
     refresh_sprite_display(vcount);
     if (WORLD->state == NULL)
     {
-        set_irq_callback(3, 0);
-        gWorldFrameFunc = 0;
+        set_irq_callback(3, NULL);
+        gWorldFrameFunc = NULL;
     }
 }
 
@@ -358,7 +358,7 @@ void world_tick(void)
     state(stateObj);
     run_task_list(((u8 *)gWorld) + 0x4C);
     refresh_sprite_display(vcount);
-    if (*&gWorld->focus24C != 0)
+    if (*&gWorld->focus24C != NULL)
     {
         gWorldFrameFunc = world_main_frame;
     }
@@ -369,9 +369,9 @@ void world_tick(void)
 void world_run_callback(u8 *owner)
 {
     gWorldFrameFunc();
-    if (gWorldFrameFunc == 0)
+    if (gWorldFrameFunc == NULL)
     {
-        if (owner != 0)
+        if (owner != NULL)
         {
             owner_release(owner, 3);
         }

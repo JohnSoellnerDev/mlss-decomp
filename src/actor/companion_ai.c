@@ -1470,7 +1470,7 @@ void entity_mode_36(struct Enemy *parent, struct Enemy *obj)
     obj->homeDZ = obj->unk18;
     obj->unk198 = run_state_handler;
     obj->unk1A0[0] = reset_to_home;
-    obj->unk1A0[1] = 0;
+    obj->unk1A0[1] = NULL;
 }
 
 /* One move step, then one z step. On a cell of type 2 the enemy's mode is set to 5 first. When the

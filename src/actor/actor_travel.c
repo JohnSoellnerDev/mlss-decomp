@@ -119,7 +119,7 @@ void spawn_child_4059(struct Actor *obj)
         shot->motionStart = 0;
         start_motion(shot);
         shot->anim = obj->anim;
-        obj_list_push_arg(shot, 0);
+        obj_list_push_arg(shot, NULL);
         shot->state = remove_if_no_index;
     }
 }
@@ -160,7 +160,7 @@ void spawn_child_4059_b(struct Actor *obj)
         child->motionStart = 0;
         start_motion(child);
         child->anim = obj->anim;
-        obj_list_push_arg(child, 0);
+        obj_list_push_arg(child, NULL);
         child->state = remove_if_no_index;
     }
 }
@@ -299,7 +299,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
         start_motion(shot);
 
         shot->anim = obj->anim;
-        obj_list_push_arg(shot, 0);
+        obj_list_push_arg(shot, NULL);
         shot->state = place_effect_and_remove;
     }
 }
@@ -348,7 +348,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
         start_motion(shot);
 
         shot->anim = obj->anim;
-        obj_list_push_arg(shot, 0);
+        obj_list_push_arg(shot, NULL);
         shot->state = place_effect_and_remove;
     }
 }
@@ -398,7 +398,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
         start_motion(shot);
 
         shot->anim = obj->anim;
-        obj_list_push_arg(shot, 0);
+        obj_list_push_arg(shot, NULL);
         shot->state = place_effect_and_remove;
     }
 }
@@ -448,7 +448,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
         start_motion(shot);
 
         shot->anim = obj->anim;
-        obj_list_push_arg(shot, 0);
+        obj_list_push_arg(shot, NULL);
         shot->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         shot->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
         shot->state = place_effect_and_remove;
@@ -655,7 +655,7 @@ void travel_then_spawn_home(struct Actor *obj)
         ((struct ActionBits *)&spawned->mode)->mode = 3;
         spawned->owner = template->owner;
         spawned->anim = template->anim;
-        obj_list_push_arg(spawned, 0);
+        obj_list_push_arg(spawned, NULL);
         copy_template_flags(spawned, data);
         spawned->sprite->flags.bits.mode = 0;
         spawned->state = wait_then_remove_part;
@@ -808,7 +808,7 @@ void walk_then_spawn_home(struct Actor *obj)
     spawned->owner = template->owner;
     spawned->flags.bits.bit0 = 1;
     spawned->anim = template->anim;
-    obj_list_push_arg(spawned, 0);
+    obj_list_push_arg(spawned, NULL);
     copy_template_flags(spawned, data);
     spawned->timer = 60;
     spawned->state = wait_then_start_motion;
@@ -1066,8 +1066,8 @@ void part_jump_setup(struct Actor *obj)
     gravity = baseGravity * gravityScale / 0x100;
     obj->dhStep =
         jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
-                      obj->targetZ - obj->baseZ, riseH, gravity, 0x100, 0);
-    obj_list_push_arg(obj, 0);
+                      obj->targetZ - obj->baseZ, riseH, gravity, 0x100, NULL);
+    obj_list_push_arg(obj, NULL);
     obj->state = jump_arc_step;
 }
 
@@ -1158,7 +1158,7 @@ void jump_arc_step(struct Actor *obj)
             gravity = gravityAccel * gravityScale / 0x100;
             obj->dhStep =
                 jump_velocity(&obj->dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
-                              obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, gravity, 0x100, 0);
+                              obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, gravity, 0x100, NULL);
         }
         obj->state = part_landing_step;
     }

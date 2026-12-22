@@ -601,9 +601,9 @@ void obj_spawn_child_sprite(struct Actor *obj)
         shot->anim = obj->anim;
         shot->owner = obj->owner;
         obj_list_push_default(shot);
-        shot->handlers[1] = 0;
-        shot->handlers[2] = 0;
-        shot->handlers[3] = 0;
+        shot->handlers[1] = NULL;
+        shot->handlers[2] = NULL;
+        shot->handlers[3] = NULL;
         shot->drawGroup = 3;
         /* start point in pixels; targetX/Y become the flight vector (8.8 fixed point) */
         shot->dx = shot->baseX / 0x100;
@@ -669,9 +669,9 @@ void obj_spawn_child_glide(struct Actor *obj)
         child->anim = obj->anim;
         child->owner = obj->owner;
         obj_list_push_default(child);
-        child->handlers[1] = 0;
-        child->handlers[2] = 0;
-        child->handlers[3] = 0;
+        child->handlers[1] = NULL;
+        child->handlers[2] = NULL;
+        child->handlers[3] = NULL;
         child->drawGroup = 3;
 
         // Start (dx, dy, dh, whole units) and target (8.8 fixed point) of the flight.
@@ -728,7 +728,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
     struct Actor *thrown;
 
     thrown = obj->child;
-    if (thrown == 0)
+    if (thrown == NULL)
     {
         set_slot_value(0xAE, -1);
         effect_spawn_at(0xC95, obj->param9C, obj->paramA0 + 2, obj->baseZ / 256, obj);

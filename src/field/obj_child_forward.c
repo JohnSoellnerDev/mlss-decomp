@@ -149,7 +149,7 @@ void update_linked_pos(struct PairSub *obj, void **entries, u32 a, u32 b)
     s32 pos;
 
     obj_step_tile_collide((struct FieldObj *)obj, a, b);
-    link = 0;
+    link = NULL;
     if (obj->field238 != -1)
     {
         link = entries[obj->field238];
@@ -158,11 +158,11 @@ void update_linked_pos(struct PairSub *obj, void **entries, u32 a, u32 b)
             obj->unk29 = 0xFF;
             obj->unk01 = -1;
             obj->field238 = -1;
-            link = 0;
+            link = NULL;
         }
     }
     pos = obj->posZ;
-    if (link != 0)
+    if (link != NULL)
     {
         pos += link->posZB + link->shadow274;
     }
@@ -337,7 +337,7 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     }
     ((struct SpinRecoverBits *)&obj->unk33C)->b0 = 1;
     ((struct SpinRecoverBits *)&obj->unk33C)->mid12 = 0;
-    if (test_flag(gSaveData + 0x38C, 0, ((*(u32 *)((u8 *)obj + 0x22C) << 10) >> 20) + 0x960) == 1)
+    if (test_flag(gSaveData + 0x38C, NULL, ((*(u32 *)((u8 *)obj + 0x22C) << 10) >> 20) + 0x960) == 1)
     {
         ((struct Bit0 *)&obj->flags20C)->b0 = 0;
         ((struct Bit1Field *)&obj->flags20F)->b1 = 0;
@@ -488,7 +488,7 @@ void obj_refresh_child_sprite(struct FieldObj *obj)
         childRefresh = (struct VtEntry *)((u8 *)linked->data + 0x80);
         childRefresh->fn((u8 *)linked + childRefresh->off, 2);
     }
-    set_flag(gSaveData + 0x38C, 0, ((*(u32 *)((u8 *)obj + 0x22C) << 10) >> 20) + 0x960, 1);
+    set_flag(gSaveData + 0x38C, NULL, ((*(u32 *)((u8 *)obj + 0x22C) << 10) >> 20) + 0x960, 1);
 }
 
 struct Mid2At1
@@ -844,7 +844,7 @@ void obj_update_child(struct ChildObj *obj)
 {
     struct ObjVtable *vtable;
 
-    set_flag(gSaveData + 0x38C, 0, obj->unk22C_10 + 0x960, 0);
+    set_flag(gSaveData + 0x38C, NULL, obj->unk22C_10 + 0x960, 0);
     if (obj->flags & 0x10)
     {
         ((u8 *)obj->child)[0x20C] |= 1;

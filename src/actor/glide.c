@@ -764,7 +764,7 @@ void obj_child_timer_finish(struct Actor *obj)
         partObj = (struct Actor *)((u8 *)obj->part + 8);
         partObj->handler68 = on_arrive;
         partObj->anim = obj->anim;
-        obj->anim = 0;
+        obj->anim = NULL;
         if (partObj->part->hp == 0)
         {
             obj_stop(partObj);
@@ -1078,7 +1078,7 @@ void obj_idle_check_motion(struct Actor *obj)
    then sets obj's sprite action to 0 and clears its state. */
 void obj_spawn_effect_child(struct Actor *obj)
 {
-    struct Actor *child = obj_spawn_linked(obj, 0x4095, 0);
+    struct Actor *child = obj_spawn_linked(obj, 0x4095, NULL);
     u8 *childFlags;
     s32 flags;
     s32 count;
@@ -1090,7 +1090,7 @@ void obj_spawn_effect_child(struct Actor *obj)
     count = obj->drawDepth;
     child->drawDepth = count - 2;
     sprite_set_action(obj, 0, 0, 0);
-    obj->state = 0;
+    obj->state = NULL;
 }
 
 /* Chain step: when the object's index is 0, plays animation action 0 and moves to wait_for_index. */

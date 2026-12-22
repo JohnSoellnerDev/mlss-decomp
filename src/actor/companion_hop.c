@@ -182,7 +182,7 @@ void child_jump_to_pose(struct Actor *body)
     }
     body->dhStep = jump_velocity(&body->dx, &body->dy, &body->dh, body->targetX - body->baseX,
                                  body->targetY - body->baseY, body->targetZ - body->baseZ, riseHeight,
-                                 gravity, 0x100, 0);
+                                 gravity, 0x100, NULL);
     body->state = apply_velocity_step;
 }
 

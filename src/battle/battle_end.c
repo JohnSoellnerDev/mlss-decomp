@@ -256,7 +256,7 @@ void state_update_hero_markers(struct StateOwner *owner)
                 }
                 break;
             case 2:
-                if (test_flag(gSaveData + 0x38C, 0, 0x230) && !(hero->bits11E & 0x2000))
+                if (test_flag(gSaveData + 0x38C, NULL, 0x230) && !(hero->bits11E & 0x2000))
                 {
                     if (gWorld->phase8 == 0)
                         gWorld->phase8 = 2;
@@ -288,7 +288,7 @@ void state_update_hero_markers(struct StateOwner *owner)
                 }
                 break;
             case 2:
-                if (test_flag(gSaveData + 0x38C, 0, 0x230) && !(hero->bits11E & 0x2000))
+                if (test_flag(gSaveData + 0x38C, NULL, 0x230) && !(hero->bits11E & 0x2000))
                 {
                     if (gWorld->phase8 == 0)
                         gWorld->phase8 = 8;

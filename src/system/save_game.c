@@ -95,11 +95,11 @@ u32 area_table_lookup_081240AC(u16 entry)
 /* Frees the party block (gParty) if it is allocated, and clears the pointer. */
 void state_free(void)
 {
-    if (gParty != 0)
+    if (gParty != NULL)
     {
         heap_free_a(gParty);
     }
-    gParty = 0;
+    gParty = NULL;
 }
 
 /* Loads the party for the selected save slot: allocates gParty (0x1BC bytes) and copies the
@@ -130,7 +130,7 @@ u8 save_data_verify(void)
     {
         return 0;
     }
-    if (gSaveImageBuf != 0)
+    if (gSaveImageBuf != NULL)
     {
         return 0;
     }
@@ -1284,14 +1284,14 @@ void close_screen(struct SaveScreen *screen, u32 kind)
     gSys.oamSwap = 0;
     gSys.oamBank = 0;
     gSys.cpuCopy = 0;
-    if (screen->auxObj160 != 0)
+    if (screen->auxObj160 != NULL)
         owner_destroy(screen->auxObj160, 3);
     run_pending_obj_callbacks();
-    if (screen->heapBlock54 != 0)
+    if (screen->heapBlock54 != NULL)
         heap_free_a(screen->heapBlock54);
-    if (screen->childObj15C != 0)
+    if (screen->childObj15C != NULL)
         menu_obj_free((struct MenuTable *)screen->childObj15C, 3);
-    if (screen->childTask158 != 0)
+    if (screen->childTask158 != NULL)
         task_remove((struct ListNode *)screen->childTask158, 3);
     task_remove((struct ListNode *)screen, kind);
 }
@@ -1332,10 +1332,10 @@ void save_screen_task(struct SaveScreen *obj)
     {
         struct Sys *sys;
 
-        gUnpackTailRoutine = 0;
+        gUnpackTailRoutine = NULL;
         sys = &gSys;
         sys->palMask = 0;
-        obj->dataC8 = (u8 *)rom_table_entry(6, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(6, NULL);
         obj->sizeD0 = read_varlen_plus1(obj->dataC8);
         obj->bufCC = heap_alloc_raw(1, obj->sizeD0, gSaveUnpackBufTag);
         gRamDecompressRoutine(obj->dataC8, obj->bufCC);
@@ -1377,11 +1377,11 @@ void save_screen_task(struct SaveScreen *obj)
         *ofs = 0;
         ofs -= 1;
         *ofs = 0;
-        obj->dataC8 = (u8 *)rom_table_entry(0x25, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(0x25, NULL);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x8000);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
         sys = &gSys;
-        obj->dataC8 = (u8 *)rom_table_entry(sys->lang + 0x26, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(sys->lang + 0x26, NULL);
         unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06001400), 0);
         obj->vramD8 += obj->sizeD4;
         if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
@@ -1390,21 +1390,21 @@ void save_screen_task(struct SaveScreen *obj)
         break;
     }
     case 8:
-        obj->dataC8 = (u8 *)rom_table_entry(0x2F, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(0x2F, NULL);
         obj->vramDA = obj->vramD8;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
         obj->vramD8 += obj->sizeD4;
         if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
             obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
-        obj->dataC8 = (u8 *)rom_table_entry(0x2E, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(0x2E, NULL);
         obj->vramDC = obj->vramD8;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
         obj->vramD8 += obj->sizeD4;
         if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->vramD8, 0x800) != 0)
             obj->vramD8 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->vramD8, 0x800) * 0x800 + 0x800;
-        obj->dataC8 = (u8 *)rom_table_entry(0x2E, 0);
+        obj->dataC8 = (u8 *)rom_table_entry(0x2E, NULL);
         obj->vramDE = obj->vramD8;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramD8 + 0x06000000), 0x800);
         obj->sizeD4 = unpack_to_block(obj->dataC8, (void *)(obj->vramD8 + 0x06000000), 0);
@@ -2116,7 +2116,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
     {
         find_or_alloc_obj_slots(5, 0x6003, 0, 0, 0, &obj->palMask4C, -1);
         obj->cursor1C = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-        obj_load_record(obj->cursor1C, 0, -1, 0, 0);
+        obj_load_record(obj->cursor1C, 0, -1, NULL, 0);
         sprite_update_cd0(obj->cursor1C);
         obj->cursor1C->x = (obj->slotFA << 5) + 0x20;
         obj->cursor1C->y = 0x16;
@@ -2133,7 +2133,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
     else if (*flag == 1)
     {
         obj->unk38[obj->timerEC] = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-        obj_load_record(obj->unk38[obj->timerEC], obj->timerEC + 3, -1, 0, 0);
+        obj_load_record(obj->unk38[obj->timerEC], obj->timerEC + 3, -1, NULL, 0);
         sprite_update_cd0(obj->unk38[obj->timerEC]);
         obj->unk38[obj->timerEC]->x = tableA.w[obj->timerEC];
         obj->unk38[obj->timerEC]->y = tableB.w[obj->timerEC];
@@ -2163,9 +2163,9 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                 {
                     obj->slotSprites20[i * 2 + k] =
                         create_obj_de4(0, obj->rows100[i].ent[k].kind, 1, -1, -1, -1, -1);
-                    obj_load_record(obj->slotSprites20[i * 2 + k], obj->rows100[i].ent[k].record, -1, 0, 0);
+                    obj_load_record(obj->slotSprites20[i * 2 + k], obj->rows100[i].ent[k].record, -1, NULL, 0);
                     obj_load_record(obj->slotSprites20[i * 2 + k], obj->rows100[i].ent[k].record,
-                                    obj->rows100[i].ent[k].frame, 0, 0);
+                                    obj->rows100[i].ent[k].frame, NULL, 0);
                     sprite_update_cd0(obj->slotSprites20[i * 2 + k]);
                     obj->slotSprites20[i * 2 + k]->x = 0xBC - k * 0x28;
                     obj->slotSprites20[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
@@ -2187,7 +2187,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                     {
                         find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, &obj->palMask4C, -1);
                         obj->slotSprites20[i * 2 + k] = create_obj_de4(5, 0x6006, 1, -1, -1, -1, -1);
-                        obj_load_record(obj->slotSprites20[i * 2 + k], k, -1, 0, 0);
+                        obj_load_record(obj->slotSprites20[i * 2 + k], k, -1, NULL, 0);
                         sprite_update_cd0(obj->slotSprites20[i * 2 + k]);
                         obj->slotSprites20[i * 2 + k]->x = 0xBC - k * 0x28;
                         obj->slotSprites20[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
@@ -2592,7 +2592,7 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
             fontIdx = 0;
         else
         {
-            if (fonts[fontIdx] == 0)
+            if (fonts[fontIdx] == NULL)
                 continue;
             ch = *text++;
         }
@@ -2817,7 +2817,7 @@ u32 rom_table_entry(u32 idx, u32 *len_out)
     u32 off = idx << 2;
     u32 base = (u32)gRomUnpackOffsetTable;
     u32 entry = *(u32 *)(base + off) + base;
-    if (len_out != 0)
+    if (len_out != NULL)
     {
         u32 base4 = base + 4;
         *len_out = *(u32 *)(base4 + off) + base - entry;
@@ -2875,14 +2875,14 @@ void screen_obj_free(struct MenuHost *screen, u32 taskKind)
     gSys.oamSwap = 0;
     gSys.oamBank = 0;
     gSys.cpuCopy = 0;
-    if (screen->owner != 0)
+    if (screen->owner != NULL)
         owner_destroy(screen->owner, 3);
     run_pending_obj_callbacks();
-    if (screen->unkC8 != 0)
+    if (screen->unkC8 != NULL)
         heap_free_a(screen->unkC8);
-    if (screen->menu != 0)
+    if (screen->menu != NULL)
         menu_obj_free(screen->menu, 3);
-    if (screen->child != 0)
+    if (screen->child != NULL)
         task_remove(screen->child, 3);
     task_remove((struct ListNode *)screen, taskKind);
 }
@@ -2957,7 +2957,7 @@ void save_menu_step(struct SaveMenu *obj)
                     }
                     else
                     {
-                        if (fonts[font] == 0)
+                        if (fonts[font] == NULL)
                             continue;
                         code = *text++;
                     }
@@ -3013,10 +3013,10 @@ void save_menu_step(struct SaveMenu *obj)
     {
         u8 *sys;
 
-        gUnpackTailRoutine = 0;
+        gUnpackTailRoutine = NULL;
         sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
-        obj->unk94 = (const u8 *)rom_table_entry(6, 0);
+        obj->unk94 = (const u8 *)rom_table_entry(6, NULL);
         obj->unk90 = read_varlen_plus1(obj->unk94);
         obj->unk98 = heap_alloc_raw(1, obj->unk90, gSaveMenuGfxTag);
         gRamDecompressRoutine(obj->unk94, obj->unk98);
@@ -3053,11 +3053,11 @@ void save_menu_step(struct SaveMenu *obj)
     }
     case 6:
         obj->unkA0 = 0;
-        obj->unk94 = (const u8 *)rom_table_entry(0x25, 0);
+        obj->unk94 = (const u8 *)rom_table_entry(0x25, NULL);
         obj->unk9C = read_varlen_plus1(obj->unk94);
         obj->unk98 = heap_alloc_raw(1, obj->unk9C, gSaveMenuGfxTag);
         gRamDecompressRoutine(obj->unk94, obj->unk98);
-        obj->unk94 = (const u8 *)rom_table_entry(gSys.lang + 0x26, 0);
+        obj->unk94 = (const u8 *)rom_table_entry(gSys.lang + 0x26, NULL);
         unpack_to_block(obj->unk94, obj->unk98 + 0x1400, 0);
         obj->state = 7;
         break;
@@ -3077,7 +3077,7 @@ void save_menu_step(struct SaveMenu *obj)
         memcpy(keys, gTileBlockKeys + 1, 2);
         for (i = 0; i < 2; i++)
         {
-            obj->unk94 = (const u8 *)rom_table_entry(keys[i], 0);
+            obj->unk94 = (const u8 *)rom_table_entry(keys[i], NULL);
             obj->unkC0[i] = obj->unkA0;
             ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->unkA0 + 0x06000000), 0x800);
             obj->unk9C = unpack_to_block(obj->unk94, (void *)(obj->unkA0 + 0x06000000), 0);
@@ -3085,7 +3085,7 @@ void save_menu_step(struct SaveMenu *obj)
             if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->unkA0, 0x800) != 0)
                 obj->unkA0 = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unkA0, 0x800) * 0x800 + 0x800;
         }
-        obj->unk94 = (const u8 *)rom_table_entry(keys[1], 0);
+        obj->unk94 = (const u8 *)rom_table_entry(keys[1], NULL);
         obj->unkC0[2] = obj->unkA0;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->unkA0 + 0x06000000), 0x800);
         obj->unk9C = unpack_to_block(obj->unk94, (void *)(obj->unkA0 + 0x06000000), 0);
@@ -3438,7 +3438,7 @@ u32 save_menu_update(struct SaveMenu *menu)
                         }
                         else
                         {
-                            if (fontTables[font] == 0)
+                            if (fontTables[font] == NULL)
                             {
                                 continue;
                             }
@@ -3474,7 +3474,7 @@ u32 save_menu_update(struct SaveMenu *menu)
                         }
                         else
                         {
-                            if (fontTables[font] == 0)
+                            if (fontTables[font] == NULL)
                             {
                                 continue;
                             }
@@ -3750,7 +3750,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     obj->unk40->flags.bits.hold = 1;
 
     obj->unk44 = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-    obj_load_record(obj->unk44, 8, -1, 0, 0);
+    obj_load_record(obj->unk44, 8, -1, NULL, 0);
     sprite_update_cd0(obj->unk44);
     obj->unk44->x = 0x20;
     obj->unk44->y = 0xC0;
@@ -3767,7 +3767,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     for (i = 0; i < 4; i++)
     {
         obj->unk48[i] = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
-        obj_load_record(obj->unk48[i], i + 2, -1, 0, 0);
+        obj_load_record(obj->unk48[i], i + 2, -1, NULL, 0);
         sprite_update_cd0(obj->unk48[i]);
         obj->unk48[i]->x = tmplA.w[i];
         obj->unk48[i]->y = tmplB.w[i];
@@ -3805,8 +3805,8 @@ void screen_setup_sprites(struct SaveMenu *obj)
                     0, ((struct RomTableEntry *)rom_table_ptr(0, obj->unk70[k].spriteId))->tiles, 0, 0, 0,
                     (u8 *)obj + 0x60, -1);
                 obj->unk2C[k] = create_obj_de4(0, obj->unk70[k].spriteId, 1, -1, -1, -1, -1);
-                obj_load_record(obj->unk2C[k], obj->unk70[k].record, -1, 0, 0);
-                obj_load_record(obj->unk2C[k], obj->unk70[k].record, obj->unk70[k].frame, 0, 0);
+                obj_load_record(obj->unk2C[k], obj->unk70[k].record, -1, NULL, 0);
+                obj_load_record(obj->unk2C[k], obj->unk70[k].record, obj->unk70[k].frame, NULL, 0);
                 sprite_update_cd0(obj->unk2C[k]);
                 obj->unk2C[k]->x = 0xBC - k * 0x28;
                 obj->unk2C[k]->y = 0x68;
@@ -3825,7 +3825,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
             {
                 find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, (u8 *)obj + 0x60, -1);
                 obj->unk2C[k] = create_obj_de4(5, 0x6006, 0, -1, -1, -1, -1);
-                obj_load_record(obj->unk2C[k], k, -1, 0, 0);
+                obj_load_record(obj->unk2C[k], k, -1, NULL, 0);
                 sprite_update_cd0(obj->unk2C[k]);
                 obj->unk2C[k]->x = 0xBC - k * 0x28;
                 obj->unk2C[k]->y = 0x68;
@@ -3851,7 +3851,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
             {
                 find_or_alloc_obj_slots(5, 0x6002, 0, 0, 0, (u8 *)obj + 0x60, -1);
                 obj->unk34[k] = create_obj_de4(5, 0x6006, 0, -1, -1, -1, -1);
-                obj_load_record(obj->unk34[k], k, -1, 0, 0);
+                obj_load_record(obj->unk34[k], k, -1, NULL, 0);
                 sprite_update_cd0(obj->unk34[k]);
                 obj->unk34[k]->x = 0xBC - k * 0x28;
                 obj->unk34[k]->y = 0xB4;
@@ -3870,8 +3870,8 @@ void screen_setup_sprites(struct SaveMenu *obj)
                     0, ((struct RomTableEntry *)rom_table_ptr(0, gPartySpriteRecs[k].spriteId))->tiles, 0, 0,
                     0, (u8 *)obj + 0x60, -1);
                 obj->unk34[k] = create_obj_de4(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
-                obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, -1, 0, 0);
-                obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, 0, 0);
+                obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, -1, NULL, 0);
+                obj_load_record(obj->unk34[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame, NULL, 0);
                 sprite_update_cd0(obj->unk34[k]);
                 obj->unk34[k]->x = 0xBC - k * 0x28;
                 obj->unk34[k]->y = 0xB4;
@@ -4041,7 +4041,7 @@ void status_view_redraw(struct StatusView *view)
 
     if (mode == 1)
     {
-        void *area = 0;
+        void *area = NULL;
         u8 **tbl = gLangTracksB[gSys.lang];
 
         if (view->unk68 != 2)
@@ -4186,7 +4186,7 @@ void status_view_redraw(struct StatusView *view)
             }
             else if (!(view->flagsB0 & 1))
                 area = (void *)area_table_lookup_081240AC(view->unk82);
-            if (area != 0)
+            if (area != NULL)
             {
                 text_printer_setup((struct TextPrinter *)view->voice4, view->bufB, 0x17, 0, 0, 0, 0, 2, 0xB,
                                    4);

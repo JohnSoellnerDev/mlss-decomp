@@ -67,9 +67,9 @@ s32 hero_pair_start_pose_done(struct Actor *body)
     anim = body->anim;
     bodyB->anim = anim;
     bodyA->anim = anim;
-    partner->savedState = 0;
-    bodyB->savedState = 0;
-    bodyA->savedState = 0;
+    partner->savedState = NULL;
+    bodyB->savedState = NULL;
+    bodyA->savedState = NULL;
     partner->motionSpeed = 0x100;
     bodyB->motionSpeed = 0x100;
     bodyA->motionSpeed = 0x100;
@@ -346,7 +346,7 @@ void hero_a_release_node(struct Actor *body)
 
     set_slot_value(0xAD, -1); /* plays sound 0xAD */
     obj_release_node((struct Sprite *)body_a->link.heroNode);
-    body_a->link.heroNode = 0;
+    body_a->link.heroNode = NULL;
     if (HERO_MODE_ACTIVE(hero->body.mode))
     {
         sprite_set_action(body_a, 2, 0x2026, 0);
@@ -470,7 +470,7 @@ void hero_a_advance_place_pair_5d20(struct Actor *body)
         mode = &bodyA->mode;
         if ((*mode & 6) == 2 || (*mode & 6) == 4)
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
 
@@ -510,7 +510,7 @@ void hero_a_advance_place_pair_5d20(struct Actor *body)
         }
         if ((*mode & 6) == 2 || (*mode & 6) == 4)
         {
-            bodyB->state = 0;
+            bodyB->state = NULL;
             enter_finish_rebuild(bodyB);
         }
     }
@@ -755,9 +755,9 @@ s32 hero_pair_pose_start_63d0(struct Actor *body)
     anim = body->anim;
     heroB->anim = anim;
     heroA->anim = anim;
-    partner->savedState = 0;
-    heroB->savedState = 0;
-    heroA->savedState = 0;
+    partner->savedState = NULL;
+    heroB->savedState = NULL;
+    heroA->savedState = NULL;
     partner->motionSpeed = 0x100;
     heroB->motionSpeed = 0x100;
     heroA->motionSpeed = 0x100;
@@ -1041,7 +1041,7 @@ void hero_b_drop_node_6c40(struct Actor *body)
     sound_stop_song(0x156);
     set_slot_value(0x9B, -1);
     obj_release_node((struct Sprite *)heroB->link.heroNode);
-    heroB->link.heroNode = 0;
+    heroB->link.heroNode = NULL;
     if (HERO_MODE_ACTIVE(hero->body.mode))
     {
         sprite_set_action(heroB, 2, 0x2055, 0);
@@ -1166,7 +1166,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         mode = &bodyA->mode;
         if (HERO_MODE_ACTIVE(*mode))
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
 
@@ -1206,7 +1206,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(*mode))
         {
-            bodyB->state = 0;
+            bodyB->state = NULL;
             enter_finish_rebuild(bodyB);
         }
     }
@@ -1345,7 +1345,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         mode = &bodyA->mode;
         if ((*mode & 6) == 2 || (*mode & 6) == 4)
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
 
@@ -1385,7 +1385,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         }
         if ((*mode & 6) == 2 || (*mode & 6) == 4)
         {
-            bodyB->state = 0;
+            bodyB->state = NULL;
             enter_finish_rebuild(bodyB);
         }
     }

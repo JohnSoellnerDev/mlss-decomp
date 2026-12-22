@@ -58,7 +58,7 @@ void spawn_actor_children(struct Actor *obj)
             obj_list_push_default(children[i]);
             children[i]->handlers[0] = step_countdown_notify_or_place;
             children[i]->timer = obj->param9C;
-            children[i]->state = 0;
+            children[i]->state = NULL;
             effect_spawn_at(0x24C2, children[i]->posX / 0x100, children[i]->posY / 0x100,
                             children[i]->posZ / 0x100, children[i]);
         }

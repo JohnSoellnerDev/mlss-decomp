@@ -377,7 +377,7 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
         if (obj->screenGfx[i] != NULL)
             heap_free_a(obj->screenGfx[i]);
     }
-    if (test_flag(gSaveData + 0x38C, 0, 0x225) << 24 != 0)
+    if (test_flag(gSaveData + 0x38C, NULL, 0x225) << 24 != 0)
     {
         if (obj->flags151 == 0xFF && obj->sub28 != NULL)
             obj_free_buffers_and_remove((u8 *)obj->sub28, 3);
@@ -494,7 +494,7 @@ void window_obj_step(struct WindowObj *obj)
         {
             obj->state14F = 0;
             obj->cursor189 = 0;
-            obj->count18A = test_flag(gSaveData + 0x38C, 0, 0x225) ? 4 : 3;
+            obj->count18A = test_flag(gSaveData + 0x38C, NULL, 0x225) ? 4 : 3;
         }
         else
         {
@@ -508,7 +508,7 @@ void window_obj_step(struct WindowObj *obj)
                 obj->cursor189 = 0;
                 break;
             }
-            obj->count18A = test_flag(gSaveData + 0x38C, 0, 0x225) ? 4 : 3;
+            obj->count18A = test_flag(gSaveData + 0x38C, NULL, 0x225) ? 4 : 3;
         }
         obj->unk164 = 1;
         obj->unk167 = 0;
@@ -557,7 +557,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->b1BD = 0;
         obj->sub156 = 0;
         obj->b1BE = 0;
-        if (test_flag(gSaveData + 0x38C, 0, 0x225) && obj->flags151 == 0xFF)
+        if (test_flag(gSaveData + 0x38C, NULL, 0x225) && obj->flags151 == 0xFF)
         {
             void **fonts = (void **)table_085213b8(1);
             u8 *text;
@@ -744,7 +744,7 @@ void window_obj_step(struct WindowObj *obj)
                                                0x7000, 0xF, 0);
         obj->redraw152 = 3;
         screen_pending_redraw((struct MenuScreen *)obj);
-        if (!test_flag(gSaveData + 0x38C, 0, 0x225) || obj->flags151 != 0xFF)
+        if (!test_flag(gSaveData + 0x38C, NULL, 0x225) || obj->flags151 != 0xFF)
             obj->state = 7;
         else
             obj->state = 6;
@@ -802,9 +802,9 @@ void window_obj_step(struct WindowObj *obj)
             *slot = heap_alloc(0x800, 1, gTagMscr, 1);
             if (i == 10)
             {
-                if (test_flag(gSaveData + 0x38C, 0, 0x220))
+                if (test_flag(gSaveData + 0x38C, NULL, 0x220))
                     i = 11;
-                if (test_flag(gSaveData + 0x38C, 0, 0x222))
+                if (test_flag(gSaveData + 0x38C, NULL, 0x222))
                     i++;
             }
             obj->packed170 = (void *)rom_table_entry(ids[i + 3], NULL);
@@ -849,7 +849,7 @@ void window_obj_step(struct WindowObj *obj)
     case 11:
         if (gUnpackQueueCount != 0)
             break;
-        if (test_flag(gSaveData + 0x38C, 0, 0x225) && obj->flags151 == 0xFF)
+        if (test_flag(gSaveData + 0x38C, NULL, 0x225) && obj->flags151 == 0xFF)
         {
             if (obj->sub28->phase != 0)
                 break;

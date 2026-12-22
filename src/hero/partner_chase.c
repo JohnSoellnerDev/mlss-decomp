@@ -103,7 +103,7 @@ u32 actor_init_linked(struct Actor *body)
     body->paramA8 = 0;
     partner = body->owner;
     anim = body->anim;
-    if (body->handler68 != 0)
+    if (body->handler68 != NULL)
     {
         body->handler68(body);
     }
@@ -140,7 +140,7 @@ u32 actor_init_linked(struct Actor *body)
 // which then grows by 0x4C up to 0x380. Starts action 0xA and waits 10 frames in partner_move_a.
 void pick_random_partner(struct Actor *body)
 {
-    struct Actor *partner = 0;
+    struct Actor *partner = NULL;
     struct Actor *candidate;
     s32 count = 0;
     s32 slot;
@@ -177,7 +177,7 @@ void pick_random_partner(struct Actor *body)
         }
     }
     body->owner = partner;
-    if (partner != 0)
+    if (partner != NULL)
     {
         place_targets(body, partner->baseX / 0x100, partner->baseY / 0x100, 0, -1);
     }
@@ -224,7 +224,7 @@ void partner_move_a(struct Actor *body)
     screenY = body->sprite->x;
     if (screenY + body->boxMaxX <= 0 || screenY + body->boxMinX > 0xEF)
     {
-        body->state = 0;
+        body->state = NULL;
         ((struct WorldFlagBits *)&gWorld->flagsC.byte)->moving = 0;
         return;
     }
@@ -252,7 +252,7 @@ void partner_move_a(struct Actor *body)
     }
     partner = ((s16)body->unk1E == 0) ? heroA : heroB;
     body->owner = partner;
-    if (partner != 0)
+    if (partner != NULL)
     {
         place_targets(body, partner->baseX / 0x100, partner->baseY / 0x100, 0, -1);
     }
@@ -286,7 +286,7 @@ void move_until_offscreen(struct Actor *body)
     screenY = body->sprite->x;
     if (screenY + body->boxMaxX <= 0 || screenY + body->boxMinX > 0xEF)
     {
-        body->state = 0;
+        body->state = NULL;
         ((struct WorldFlagBits *)&gWorld->flagsC.byte)->moving = 0;
     }
 }
@@ -397,9 +397,9 @@ u32 pair_begin(struct Actor *body)
     anim = body->anim;
     hero_b_body->anim = anim;
     hero_a_body->anim = anim;
-    partner->savedState = 0;
-    hero_b_body->savedState = 0;
-    hero_a_body->savedState = 0;
+    partner->savedState = NULL;
+    hero_b_body->savedState = NULL;
+    hero_a_body->savedState = NULL;
     partner->motionSpeed = 0x100;
     hero_b_body->motionSpeed = 0x100;
     hero_a_body->motionSpeed = 0x100;
@@ -554,7 +554,7 @@ void pair_choose_partner(struct Actor *body)
         modePtr = &body->mode;
         for (; spawned < 2; spawned++)
         {
-            child = obj_spawn_linked(body, 0x4188 + gWorld->curEntry->kind, 0);
+            child = obj_spawn_linked(body, 0x4188 + gWorld->curEntry->kind, NULL);
             child->flags78 = (child->flags78 & 0x1F) | 0x20;
             child->posX += 0x1000;
             child->baseX = child->posX;
@@ -1157,7 +1157,7 @@ void pair_partner_swap(struct Actor *body)
     {
         for (count = 0; count < 2; count++)
         {
-            child = obj_spawn_linked(body, 0, 0);
+            child = obj_spawn_linked(body, 0, NULL);
             ((struct Flags78Bits *)&child->flags78)->kind = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
@@ -1274,14 +1274,14 @@ void pair_children_end(struct Actor *obj)
     {
         struct Actor *last = obj->child;
 
-        while (last->child != 0)
+        while (last->child != NULL)
         {
             last = last->child;
         }
         obj_release(last);
         set_slot_value(0xAE, -1);
         child = obj->child;
-        while (child != 0)
+        while (child != NULL)
         {
             struct Actor *partner = child->owner;
 
@@ -1307,7 +1307,7 @@ void pair_children_end(struct Actor *obj)
             child->state = child_hold_settle;
             child = child->child;
         }
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1393,7 +1393,7 @@ void spawn_marker_child(struct Actor *obj)
         sprite_set_action(obj, 1, action, 0);
         obj->sprite->flags.bits.mode = 1;
     }
-    marker = obj_spawn_linked(obj, 0, 0);
+    marker = obj_spawn_linked(obj, 0, NULL);
     sprite_set_action(marker, 1, 0x208D, 0);
     marker->flags78 = (marker->flags78 & 0x1F) | 0x20;
     obj->state = pair_partner_swap;
@@ -1421,7 +1421,7 @@ void wait_motion_end(struct Actor *obj)
     if (moving == 0)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1438,7 +1438,7 @@ void pair_countdown_spawn(struct Actor *obj)
     }
     else
     {
-        obj_spawn_linked(obj, 0x208C, 0);
+        obj_spawn_linked(obj, 0x208C, NULL);
         obj->child->drawDepth = obj->drawDepth - 1;
         sprite_set_action(obj->child, 0, 0, 0);
         obj->state = child_visible_check;
@@ -1545,6 +1545,6 @@ void heroes_release_anim_when_visible(struct Actor *obj)
     {
         sprite_set_action(heroA, -1, -1, 0);
         sprite_set_action(heroB, -1, -1, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }

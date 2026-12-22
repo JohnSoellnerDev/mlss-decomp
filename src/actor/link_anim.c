@@ -375,7 +375,7 @@ void unlink_actor_pair(struct Actor *shot)
         set_slot_value(0x54, -1);
         *linkTimer = 0xA;
     }
-    if (shot->child != 0)
+    if (shot->child != NULL)
         return;
     set_slot_fields(1, 0xFF, 0);
     ((u8 *)gWorld->focus24C)[0x770] = zero;
@@ -394,7 +394,7 @@ void unlink_actor_pair(struct Actor *shot)
     gChildCallbackCountA = zero;
     gChildCallbackCountB = zero;
     child = bodyA->child;
-    while (child != 0)
+    while (child != NULL)
     {
         if (child->state == actor_link_anim_steps)
         {
@@ -404,7 +404,7 @@ void unlink_actor_pair(struct Actor *shot)
         child = child->child;
     }
     child = bodyB->child;
-    while (child != 0)
+    while (child != NULL)
     {
         if (child->state == actor_link_anim_steps)
         {
@@ -413,7 +413,7 @@ void unlink_actor_pair(struct Actor *shot)
         }
         child = child->child;
     }
-    shot->state = 0;
+    shot->state = NULL;
 }
 
 // State of a fired pair shot (mode: which hero it flies at, unkA0: the PairShotPattern): moves
@@ -923,7 +923,7 @@ void spawn_child_4030_with_nodes(struct Actor *obj)
             *slot = sprite_node_alloc(child->posX, child->posY, child->posZ);
             slot = &(*slot)->next;
         }
-        *slot = 0;
+        *slot = NULL;
         obj->state = scroll_and_cull;
     }
 }
@@ -970,7 +970,7 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
     velX = &obj->motionSpeed;
     velY = &obj->motionStart;
     wait = &obj->timer;
-    while (child != 0)
+    while (child != NULL)
     {
         if (child->dh == 0x2222)
             obj_release(child);
@@ -979,7 +979,7 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
     effect_spawn_at(0x2A6E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     rnd = mt19937_next();
     pick = rnd & 3;
-    gLinkShotTarget = 0;
+    gLinkShotTarget = NULL;
     walk = obj->part->link;
     slotBase = obj->part->slot;
     for (i = 0; i < pick + 1; i++)
@@ -1109,7 +1109,7 @@ void finish_when_no_target(struct Actor *obj)
             obj->posZ = 0x1800;
         else
             obj->posZ = 0x1800;
-        obj->state = 0;
+        obj->state = NULL;
         gModeCounter = 1;
         set_slot_value(0x55, -1);
     }
@@ -1153,7 +1153,7 @@ void toggle_mode_until_timer_done(struct Actor *obj)
         }
         else
         {
-            obj->state = 0;
+            obj->state = NULL;
         }
     }
 }
@@ -1218,9 +1218,9 @@ void start_child_at_main(struct Actor *obj)
         sprite_set_action(obj, 0x11, 0, 0);
         obj->state = mode_counter_tick;
         obj->param9C = 0;
-        if (obj->child == 0)
+        if (obj->child == NULL)
         {
-            obj->state = 0;
+            obj->state = NULL;
         }
         else
         {
@@ -1289,7 +1289,7 @@ void end_without_target(struct Actor *obj)
     {
         struct ActorPart *mainObj;
 
-        obj->state = 0;
+        obj->state = NULL;
         mainObj = obj->part;
         mainObj->body.param9C = 2;
         mainObj->heldItem = 2;
@@ -1321,7 +1321,7 @@ void mode_counter_tick(struct Actor *obj)
             gModeCounter = 0;
         else
             gModeCounter++;
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1365,7 +1365,7 @@ void anim0_clear_cb_if_active(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1387,7 +1387,7 @@ u32 destroy_sprite_entry(struct Actor *obj, void *partner)
     obj_list_remove(obj);
     obj_release(obj);
     child = obj->part->body.child;
-    while (child != 0)
+    while (child != NULL)
     {
         if (child->dh == 0x2222)
             obj_release(child);
@@ -1405,7 +1405,7 @@ void scroll_queue_and_cull(struct Actor *obj)
 
     obj->posX = carry - 0x280;
     node = obj->nodes;
-    if (node != 0)
+    if (node != NULL)
     {
         do
         {
@@ -1414,7 +1414,7 @@ void scroll_queue_and_cull(struct Actor *obj)
             node->x = carry;
             carry = prev;
             node = node->next;
-        } while (node != 0);
+        } while (node != NULL);
     }
     {
         s32 y = obj->posX;
@@ -1504,7 +1504,7 @@ void anim0_clear_cb_if_active_b(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 

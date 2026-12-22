@@ -101,12 +101,12 @@ void fade_end(struct Fade *fade)
 {
     *(vu16 *)0x02000050 = fade->unk2C;
     *(vu16 *)0x02000054 = fade->unk2A;
-    if (fade->unk24 != 0)
+    if (fade->unk24 != NULL)
     {
         obj_callback_18_task_remove(fade->unk24, 3);
     }
-    fade->unk24 = 0;
-    if (fade != 0)
+    fade->unk24 = NULL;
+    if (fade != NULL)
     {
         fade->cb18 = gFadeClass;
         task_remove((struct ListNode *)fade, 3);

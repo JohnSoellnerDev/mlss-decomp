@@ -68,8 +68,8 @@ void obj_spawn_part_start(struct Actor *obj)
     obj_list_push_default(child);
     child->drawGroup = obj->drawGroup;
     child->handlers[0] = obj_link_place_remove;
-    child->handlers[1] = 0;
-    child->handlers[2] = 0;
+    child->handlers[1] = NULL;
+    child->handlers[2] = NULL;
     child->dx = child->baseX / 0x100;
     child->dy = child->baseY / 0x100;
     child->dh = child->baseZ / 0x100;
@@ -485,7 +485,7 @@ void part_arc_land_spawn(struct Actor *obj)
     {
         if (obj->posZ <= 0x1000)
         {
-            if (obj->owner->handler68 != 0)
+            if (obj->owner->handler68 != NULL)
             {
                 obj->owner->handler68(obj->owner);
             }
@@ -659,10 +659,10 @@ void obj_timer_remove(struct Actor *obj)
  * plays sprite action 6, counts the timer down, unlinks from the owner, and drifts on. */
 void obj_child_lost_recover(struct Actor *obj)
 {
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         sound_stop_song(0x83);
-        obj->owner->state = 0;
+        obj->owner->state = NULL;
         sprite_entry_update(obj->sprite);
         sprite_entry_update(obj->owner->sprite);
         sprite_set_action(obj, 6, 0, 0);
@@ -939,12 +939,12 @@ void obj_spawn_child_append(struct Actor *obj)
                             obj->baseZ / 0x100 + 4, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
         tail = obj->child;
-        if (tail != 0)
+        if (tail != NULL)
         {
             do
             {
                 tail = tail->child;
-            } while (tail != 0);
+            } while (tail != NULL);
         }
         tail->child = spawned;
         ((struct Flags78Bits *)&spawned->flags78)->kind = 1;

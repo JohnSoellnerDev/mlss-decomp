@@ -393,7 +393,7 @@ void sprite_step_e6a0(void *spr)
 tail:
     hook = s->callback5C;
     cb = hook;
-    if (cb != 0)
+    if (cb != NULL)
     {
         if ((s->flags29.byte & 2) != 0 || (s->flags.byte & 0x28) == 8)
         {
@@ -962,7 +962,7 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 {
                     s32 palIdx = part->byte5 >> 4;
                     s32 tile;
-                    if (tilePtr == 0)
+                    if (tilePtr == NULL)
                     {
                         tile = part->tile | ((part->byte5 & 3) << 8);
                     }
@@ -975,7 +975,7 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 }
             }
 
-            if (tilePtr != 0)
+            if (tilePtr != NULL)
             {
                 tilePtr++;
             }
@@ -1208,7 +1208,7 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 {
                     s32 palIdx = part->form >> 4;
                     s32 tile;
-                    if (tilePtr == 0)
+                    if (tilePtr == NULL)
                     {
                         tile = part->tile | ((part->flags & 1) << 8);
                     }
@@ -1221,7 +1221,7 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 }
             }
 
-            if (tilePtr != 0)
+            if (tilePtr != NULL)
             {
                 tilePtr++;
             }
@@ -1413,7 +1413,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 {
                     s32 palIdx = partFlags & 3;
                     s32 tile;
-                    if (tilePtr == 0)
+                    if (tilePtr == NULL)
                     {
                         tile = part->tile;
                     }
@@ -1426,7 +1426,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 }
             }
 
-            if (tilePtr != 0)
+            if (tilePtr != NULL)
             {
                 tilePtr++;
             }
@@ -1619,7 +1619,7 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
 
                 {
                     s32 tile;
-                    if (tilePtr == 0)
+                    if (tilePtr == NULL)
                     {
                         tile = part->tile | ((flags & 1) << 8);
                     }
@@ -1632,7 +1632,7 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
                 }
             }
 
-            if (tilePtr != 0)
+            if (tilePtr != NULL)
             {
                 tilePtr++;
             }
@@ -1821,7 +1821,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
                     node = node->next;
                 }
             }
-            if (tilePtr != 0)
+            if (tilePtr != NULL)
             {
                 tilePtr++;
             }
@@ -1999,7 +1999,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
                 }
                 {
                     s32 tile = b2;
-                    if (tilePtr != 0)
+                    if (tilePtr != NULL)
                     {
                         tile = *tilePtr;
                     }
@@ -2007,7 +2007,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
                     nodeIn = nodeIn->next;
                 }
             }
-            if (tilePtr != 0)
+            if (tilePtr != NULL)
             {
                 tilePtr++;
             }

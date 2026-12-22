@@ -224,7 +224,7 @@ void task_update(u8 *task)
         {
             if (hudEntry[0xE] != 0)
             {
-                slot_pos_offset(task, hudEntry[0xC], &x, &y, 0);
+                slot_pos_offset(task, hudEntry[0xC], &x, &y, NULL);
                 if (hudEntry[0xC] <= 7)
                     slotObj = ((u8 *)gWorld->slots[hudEntry[0xC]]) + 8;
                 else
@@ -407,7 +407,7 @@ void cmd_update_kind(u8 *owner, u8 *arg, u8 kind)
     else
         entry = (u8 *)((struct { u8 data[0xD0]; } *)(gWorkBuf + 0x980) + kind - 8);
     obj = *(struct Sprite **)(entry + 8);
-    if (obj != 0)
+    if (obj != NULL)
     {
         if (obj->flags.bits.mode != 1)
             obj->flags.bits.mode = 1;
@@ -911,7 +911,7 @@ s8 run_node_command(u8 *owner, u8 *node, u32 *buf)
     case 0x89:
         return cmd_slot_start_table(owner, node, buf);
     case 0x8A:
-        effect_spawn_at(buf[0], buf[1], buf[2], buf[3], 0);
+        effect_spawn_at(buf[0], buf[1], buf[2], buf[3], NULL);
         return 1;
     case 0x8B:
         return cmd_slot_place(owner, node, buf);
@@ -1123,7 +1123,7 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
             entry = WORLD_SLOT_ENTRY(idx);
         else
             entry = WORK_SLOT_ENTRY(idx);
-        if (entry->obj8 != 0)
+        if (entry->obj8 != NULL)
         {
             value = *args;
             if (value & ARG_FRACTION)
@@ -1185,9 +1185,9 @@ u32 entry_value_command(struct Owner *owner, void *unused, u32 *args)
         }
         else
         {
-            obj = 0;
+            obj = NULL;
         }
-        if (obj != 0)
+        if (obj != NULL)
         {
             value = *args & 3;
             ((struct ObjBits1F *)obj)->a = value;

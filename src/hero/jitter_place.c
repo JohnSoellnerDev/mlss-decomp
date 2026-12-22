@@ -534,7 +534,7 @@ void hero_pair_place_and_finish(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
 
@@ -575,7 +575,7 @@ void hero_pair_place_and_finish(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
     }
@@ -1376,7 +1376,7 @@ void hero_pair_place_and_finish_alt2(struct Actor *body)
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
 
@@ -1409,7 +1409,7 @@ void hero_pair_place_and_finish_alt2(struct Actor *body)
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
     }
@@ -1851,7 +1851,7 @@ void hero_pair_place_and_finish_alt3(struct Actor *body)
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
@@ -1879,7 +1879,7 @@ void hero_pair_place_and_finish_alt3(struct Actor *body)
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
     }
@@ -2367,7 +2367,7 @@ void jitter_place_a_hero_pair_place_both_finish(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
 
@@ -2408,7 +2408,7 @@ void jitter_place_a_hero_pair_place_both_finish(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
     }
@@ -3321,7 +3321,7 @@ void jitter_place_a_hero_pair_place_both_finish_alt(struct Actor *body)
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
 
@@ -3362,7 +3362,7 @@ void jitter_place_a_hero_pair_place_both_finish_alt(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
     }
@@ -3496,9 +3496,9 @@ u32 hero_pair_start_store_pose(struct Actor *body)
     anim = body->anim;
     body_b->anim = anim;
     body_a->anim = anim;
-    partner->savedState = 0;
-    body_b->savedState = 0;
-    body_a->savedState = 0;
+    partner->savedState = NULL;
+    body_b->savedState = NULL;
+    body_a->savedState = NULL;
     partner->motionSpeed = 0x100;
     body_b->motionSpeed = 0x100;
     body_a->motionSpeed = 0x100;
@@ -3577,7 +3577,7 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
-        body_a->state = 0;
+        body_a->state = NULL;
         enter_finish_flag(body_a);
     }
 

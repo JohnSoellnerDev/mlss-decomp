@@ -152,7 +152,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     {
         struct ObjAux *link = (struct ObjAux *)target->anim;
 
-        if (link != 0 && (flags & 6) == 0 && (((u8 *)link)[9] & 0x80) == 0)
+        if (link != NULL && (flags & 6) == 0 && (((u8 *)link)[9] & 0x80) == 0)
         {
             return 2;
         }
@@ -546,11 +546,11 @@ u32 partner_link_update(struct Actor *obj, struct Actor *partner, u32 mode)
             return 1;
         }
     }
-    if (obj->anim != 0 && (((struct ObjAux *)obj->anim)->unk8 & 0x80) != 0 && obj->handler54 != 0)
+    if (obj->anim != NULL && (((struct ObjAux *)obj->anim)->unk8 & 0x80) != 0 && obj->handler54 != NULL)
         obj->state = obj->handler54;
-    if (partner->child != 0)
+    if (partner->child != NULL)
         obj_release(partner->child);
-    if (partner->handlers[0] != 0)
+    if (partner->handlers[0] != NULL)
         ((void (*)(void *, void *, u32))partner->handlers[0])(partner, obj, 0);
     return 1;
 }
@@ -1500,10 +1500,10 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
         case 0x102:
             mult =
                 (((u32)rand_below(3, mt19937_next()) * 0.1 + 0.9) *
-                     (1 - test_flag(gSaveData + 0x38C, 0, 0x204)) +
+                     (1 - test_flag(gSaveData + 0x38C, NULL, 0x204)) +
                  ((u32)rand_below(3, mt19937_next()) * 0.2 + 0.8) *
-                     (test_flag(gSaveData + 0x38C, 0, 0x204) - test_flag(gSaveData + 0x38C, 0, 0x205)) +
-                 ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) * test_flag(gSaveData + 0x38C, 0, 0x205)) *
+                     (test_flag(gSaveData + 0x38C, NULL, 0x204) - test_flag(gSaveData + 0x38C, NULL, 0x205)) +
+                 ((u32)rand_below(3, mt19937_next()) * 0.25 + 0.8) * test_flag(gSaveData + 0x38C, NULL, 0x205)) *
                 256.0;
             break;
         case 0x202:
@@ -1515,10 +1515,10 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
         case 0x103:
             mult =
                 (((u32)rand_below(3, mt19937_next()) * 0.15 + 1.0) *
-                     (1 - test_flag(gSaveData + 0x38C, 0, 0x204)) +
+                     (1 - test_flag(gSaveData + 0x38C, NULL, 0x204)) +
                  ((u32)rand_below(3, mt19937_next()) * 0.23 + 0.9) *
-                     (test_flag(gSaveData + 0x38C, 0, 0x204) - test_flag(gSaveData + 0x38C, 0, 0x205)) +
-                 ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) * test_flag(gSaveData + 0x38C, 0, 0x205)) *
+                     (test_flag(gSaveData + 0x38C, NULL, 0x204) - test_flag(gSaveData + 0x38C, NULL, 0x205)) +
+                 ((u32)rand_below(3, mt19937_next()) * 0.3 + 0.8) * test_flag(gSaveData + 0x38C, NULL, 0x205)) *
                 256.0;
             break;
         case 0x203:

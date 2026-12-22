@@ -86,9 +86,9 @@ u32 pair_begin_setup(struct Actor *obj)
     anim = obj->anim;
     bodyB->anim = anim;
     bodyA->anim = anim;
-    partner->savedState = 0;
-    bodyB->savedState = 0;
-    bodyA->savedState = 0;
+    partner->savedState = NULL;
+    bodyB->savedState = NULL;
+    bodyA->savedState = NULL;
     partner->motionSpeed = 0x100;
     heroB->body.motionSpeed = 0x100;
     heroA->body.motionSpeed = 0x100;
@@ -475,7 +475,7 @@ void sprite_nodes_fall(struct Actor *actor)
 next:
     particle = prev->next;
 
-    if (particle == 0)
+    if (particle == NULL)
     {
         return;
     }
@@ -593,7 +593,7 @@ void hero_detach_wait(struct Actor *obj)
         obj_detach_active(obj->sprite);
         if (obj == heroA && !heroB->sprite->flags.bits.refresh)
         {
-            if (heroB->child != 0)
+            if (heroB->child != NULL)
             {
                 hero_random_walk_reset(heroB);
             }
@@ -604,7 +604,7 @@ void hero_detach_wait(struct Actor *obj)
         }
         if (obj == heroB && !heroA->sprite->flags.bits.refresh)
         {
-            if (heroA->child != 0)
+            if (heroA->child != NULL)
             {
                 hero_random_walk_reset(heroA);
             }
@@ -647,8 +647,8 @@ void child_release_when_empty(struct Actor *obj)
     if (*obj->child->node->chain == NULL)
     {
         obj_release(obj->child);
-        obj->child = 0;
-        obj->state = 0;
+        obj->child = NULL;
+        obj->state = NULL;
     }
 }
 
@@ -676,9 +676,9 @@ u32 pair_begin_setup_b(struct Actor *obj)
     anim = obj->anim;
     bodyB->anim = anim;
     bodyA->anim = anim;
-    partner->savedState = 0;
-    bodyB->savedState = 0;
-    bodyA->savedState = 0;
+    partner->savedState = NULL;
+    bodyB->savedState = NULL;
+    bodyA->savedState = NULL;
     partner->motionSpeed = 0x100;
     heroB->body.motionSpeed = 0x100;
     heroA->body.motionSpeed = 0x100;
@@ -1088,9 +1088,9 @@ void release_other_hero(struct Actor *body)
     {
         if (body == hero_a)
         {
-            if (hero_b->state != 0)
+            if (hero_b->state != NULL)
             {
-                if (hero_b->child != 0)
+                if (hero_b->child != NULL)
                 {
                     reset_follow_state(hero_b);
                 }
@@ -1102,9 +1102,9 @@ void release_other_hero(struct Actor *body)
         }
         if (body == hero_b)
         {
-            if (hero_a->state != 0)
+            if (hero_a->state != NULL)
             {
-                if (hero_a->child != 0)
+                if (hero_a->child != NULL)
                 {
                     reset_follow_state(hero_a);
                 }
@@ -1148,7 +1148,7 @@ void drop_child_when_empty(struct Actor *body)
     struct SpriteNode *head = (struct SpriteNode *)child->node->chain;
     struct SpriteNode *afterHead = head->next;
 
-    if (afterHead == 0)
+    if (afterHead == NULL)
     {
         obj_release(child);
         body->child = (struct Actor *)afterHead;

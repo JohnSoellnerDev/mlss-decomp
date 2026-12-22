@@ -171,7 +171,7 @@ void world_link_a_setup(struct LinkObj *obj, u16 moveToTarget)
     s32 anim;
     s32 i;
 
-    link = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4031, 0);
+    link = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4031, NULL);
     anim = (obj->unk9C != 0) ? 2 : 3;
     sprite_set_action((struct Actor *)link, anim, 0, 0);
     link->pixX = obj->posX / 0x100 - 0x1C;
@@ -235,7 +235,7 @@ void world_link_b_setup(struct LinkObj *obj, u16 moveToTarget)
     s32 anim;
     s32 i;
 
-    link = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4032, 0);
+    link = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4032, NULL);
     anim = (obj->unk9C != 0) ? 2 : 3;
     sprite_set_action((struct Actor *)link, anim, 0, 0);
     link->pixX = obj->posX / 0x100 + 0x20;
@@ -321,7 +321,7 @@ void obj_spawn_effect_part(struct LinkObj *obj)
     {
         sprite_set_action((struct Actor *)obj, 0x1F, 0, 0);
         obj->pose->flags.bits.mode = 1;
-        piece = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4036, 0);
+        piece = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4036, NULL);
         piece->y = piece->posX = gModeStartX[*(sceneMode = &obj->scene->mode)] << 8;
         piece->z = piece->posY = gModeStartY[*sceneMode] << 8;
         piece->dz = piece->posZ = gSceneStartHeights[*sceneMode] << 8;

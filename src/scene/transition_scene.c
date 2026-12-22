@@ -145,7 +145,7 @@ void *obj_init_ext_fields(void *obj)
     cam->unk518 = 0;
     cam->unk51C = 0;
     cam->unk520 = 0;
-    cam->unk524 = 0;
+    cam->unk524 = NULL;
     cam->unk528 = 0;
     cam->unk52C = 0x50;
     cam->unk530 = 0x10000;
@@ -414,7 +414,7 @@ void stub_nop_0815a8a8(void)
    flags is set. */
 void cam_free(struct CamObj *cam, u32 flags)
 {
-    if (cam->unk524 != 0)
+    if (cam->unk524 != NULL)
     {
         release_obj_131c(cam->unk524);
     }
@@ -707,7 +707,7 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     buf = heap_alloc(read_varlen_plus1(src), 1, gHeapTagWork, 0);
     gRamDecompressRoutine(src, buf);
     cpu_fast_set(buf, (void *)0x06000000, 0x2000);
-    if (buf != 0)
+    if (buf != NULL)
     {
         heap_free_a(buf);
     }
@@ -755,26 +755,26 @@ void transition_exit(struct HblankFxState *scene, u32 task)
 
     scene->unk18 = gClassE420;
     slot_reset(0);
-    set_irq_callback(2, 0);
+    set_irq_callback(2, NULL);
     REG_IME = 0;
     gDispStatShadow &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
     REG_IF |= IRQ_HBLANK;
     REG_IME = 1;
-    set_irq_callback(IRQ_SLOT_HBLANK, 0);
+    set_irq_callback(IRQ_SLOT_HBLANK, NULL);
     scene_free_objects((struct TransScene *)scene);
     child = scene->unk1CB8;
-    if (child != 0)
+    if (child != NULL)
     {
         obj_release_children_4(child, 3);
     }
     child = scene->unk1EA4;
-    if (child != 0)
+    if (child != NULL)
     {
         task_remove(child, 3);
     }
     cam = (struct CamObj *)scene->unk1CBC;
-    if (cam != 0)
+    if (cam != NULL)
     {
         cam_free(cam, 3);
     }
@@ -912,7 +912,7 @@ void scene_init_objects(struct TransScene *scene)
         objRecord += 0x10;
     }
     for (; i < 0x100; i++)
-        scene->objects[i] = 0;
+        scene->objects[i] = NULL;
 
     scene->heroA = scene->objects[0];
     scene->heroB = scene->objects[1];
@@ -930,7 +930,7 @@ void scene_init_objects(struct TransScene *scene)
     *groupSlot = obj_create_group_e4a0(heap_alloc2(0x4C, 1, gHeapTagGroupA, 0));
     groupSlot = &scene->group9;
     *groupSlot = obj_create_group_e714(heap_alloc2(0x60, 1, gHeapTagGroupB, 0));
-    scene->window = 0;
+    scene->window = NULL;
 
     if (scene->level > 3)
         ((struct GameModeFlags *)gGameMode)->bit5 = 0;
@@ -964,31 +964,31 @@ void scene_free_objects(struct TransScene *scene)
     for (i = 0; i < 0x100; i++)
     {
         obj = scene->objects[i];
-        if (obj != 0)
+        if (obj != NULL)
         {
             table = obj->behavior;
             table->fn0C((u8 *)obj + table->thisOffset, 3);
         }
-        scene->objects[i] = 0;
+        scene->objects[i] = NULL;
     }
 
     slot = &scene->banner;
-    if (*slot != 0)
+    if (*slot != NULL)
     {
         obj_release_children_5(*slot, 3);
-        *slot = 0;
+        *slot = NULL;
     }
     slot = &scene->group9;
-    if (*slot != 0)
+    if (*slot != NULL)
     {
         obj_release_children_9(*slot, 3);
-        *slot = 0;
+        *slot = NULL;
     }
     slot = &scene->window;
-    if (*slot != 0)
+    if (*slot != NULL)
     {
         window_destroy(*slot, 3);
-        *slot = 0;
+        *slot = NULL;
     }
     obj_free_tile_bufs(&scene->tileBufs[0]);
     obj_free_tile_bufs(&scene->tileBufs[1]);
@@ -1084,7 +1084,7 @@ s32 transition_scene_step(struct TransScene *game)
             {
                 obj->flags2E |= 1;
                 ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, 0, 0, &game->scrollX,
+                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0, &game->scrollX,
                              3);
             }
         }
@@ -1097,7 +1097,7 @@ s32 transition_scene_step(struct TransScene *game)
             {
                 *flags &= 0xFE;
                 ((const struct StepVt *)obj->behavior)
-                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, 0, 0, &game->scrollX,
+                    ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0, &game->scrollX,
                              4);
             }
         }
@@ -1116,7 +1116,7 @@ s32 transition_scene_step(struct TransScene *game)
             else
                 obj->slot34.pair.kind = (game->scrollX - cam.x) * 3 / 2;
             ((const struct StepVt *)obj->behavior)
-                ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, 0, 0, &game->scrollX, 0);
+                ->update((u8 *)obj + ((const struct StepVt *)obj->behavior)->off10, NULL, 0, &game->scrollX, 0);
             break;
         case 5:
             if (*flags & 1)
@@ -1653,19 +1653,19 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileObj *view, s16 speed, u32
     obj_apply_092c(obj, view, speed);
     if (obj_get_sprite(obj) != NULL && (obj->slot34.pair.unk36 & 1))
     {
-        if (obj->slot3C.child != 0)
+        if (obj->slot3C.child != NULL)
         {
             const struct KlassInit *klass = obj->slot3C.child->behavior;
 
             if (klass->fn14((u8 *)obj->slot3C.child + klass->thisOffset10, (u32)view, speed, cmd_arg, 0) != 0)
             {
-                if (obj->slot3C.child != 0)
+                if (obj->slot3C.child != NULL)
                 {
                     const struct ClassVt *table = obj->slot3C.child->behavior;
 
                     table->fn0C((u8 *)obj->slot3C.child + table->thisOffset, 3);
                 }
-                obj->slot3C.child = 0;
+                obj->slot3C.child = NULL;
             }
             else
             {
@@ -1705,8 +1705,8 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, void *record, u16 class
     obj->state = DROP_STATE_IDLE;
     obj->slot34.pair.unk36 = 0;
     obj->slot38.word = 0;
-    obj->slot40.sprite = 0;
-    obj->slot3C.sprite = 0;
+    obj->slot40.sprite = NULL;
+    obj->slot3C.sprite = NULL;
     obj_create_sprite(obj, 0);
 
     obj->slot3C.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
@@ -1824,8 +1824,8 @@ struct TransObj *set_class_e7a0_ex(struct TransObj *obj, void *record, u16 class
     obj->slot34.pair.kind = classIdx;
     obj->state = 0;
     obj->slot34.pair.unk36 = 0;
-    obj->slot40.sprite = 0;
-    obj->slot3C.sprite = 0;
+    obj->slot40.sprite = NULL;
+    obj->slot3C.sprite = NULL;
     obj_finish_sprites_c0(obj);
 
     obj->slot3C.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
@@ -2576,7 +2576,7 @@ struct TransObj *obj_init_e8a0(struct TransObj *obj, u32 rec, u16 param)
     obj->state = 0;
     obj->slot40.bytes.unk40 = 0;
     obj->slot40.bytes.unk41 = 0;
-    obj->slot38.sprite = 0;
+    obj->slot38.sprite = NULL;
     obj->slot3C.pair.hi = 0;
     obj_create_sprite(obj, 0);
     child = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
@@ -3256,7 +3256,7 @@ struct Group5 *sprite_group5_init(struct Group5 *group)
     {
         part = create_obj_de4(4, 0x5005, 0, unset, unset, unset, unset);
         group->parts04[i] = part;
-        obj_load_record(part, i, unset, 0, 0);
+        obj_load_record(part, i, unset, NULL, 0);
         ((struct Part *)group->parts04[i])->unk00 = (i << 4) + 0x58;
         ((struct Part *)group->parts04[i])->unk02 = 0x3C;
         group->unk22[i] = 0;
@@ -3340,7 +3340,7 @@ struct Anim *obj_create_group_e4a0(struct Anim *banner)
     {
         part = create_obj_de4(4, 0x5005, 0, none, none, none, none);
         ((struct Group5 *)banner)->parts04[i] = part;
-        obj_load_record(part, i, none, 0, 0);
+        obj_load_record(part, i, none, NULL, 0);
         ((struct Part *)((struct Group5 *)banner)->parts04[i])->unk00 = (banner->pos38 >> 8) + (i << 4);
         ((struct Part *)((struct Group5 *)banner)->parts04[i])->unk02 = banner->pos3C >> 8;
         banner->unk22[i] = 0;
@@ -3440,7 +3440,7 @@ struct Group9 *obj_create_group_e714(struct Group9 *group)
             next = index + 1;
         }
         ((struct Part *)group->parts04[index])->unk02 = 0x3C;
-        obj_load_record(group->parts04[index], index + 0xA, -1, 0, zero);
+        obj_load_record(group->parts04[index], index + 0xA, -1, NULL, zero);
         group->unk28[index] = zero;
         group->unk3A[index] = (index << 2) + index; /* index * 5 */
         group->unk4C[index] = zero;
@@ -3499,7 +3499,7 @@ struct GrowGroup5 *obj_create_group_e890(struct GrowGroup5 *group)
         group->parts00[i] = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
         ((struct Part *)group->parts00[i])->unk00 = (i << 4) + 0x50;
         ((struct Part *)group->parts00[i])->unk02 = 0x3C;
-        obj_load_record(group->parts00[i], i + 5, -1, 0, 0);
+        obj_load_record(group->parts00[i], i + 5, -1, NULL, 0);
         sprite_update_cd0(group->parts00[i]);
         group->unk14[i] = 0;
         group->unk28[i] = i * 5;
@@ -3700,7 +3700,7 @@ s32 transition_spawn_child(struct TransitionStep *obj, u8 *game)
     void *child;
     s32 stepResult;
 
-    if (obj->unk00 == 0)
+    if (obj->unk00 == NULL)
     {
         stepResult = transition_scene_step((struct TransScene *)game);
         if (stepResult == 1)
@@ -3744,32 +3744,32 @@ void *transition_children_obj_init_scan_pool(struct TransitionStep *step, u8 *ga
     struct Obj9 *group;
     void **sprites;
 
-    step->unk00 = 0;
+    step->unk00 = NULL;
     step->klass04 = (void *)gClassE460;
-    step->unk10 = 0;
-    step->unk14 = 0;
-    *(void **)&step->filler18 = 0;
+    step->unk10 = NULL;
+    step->unk14 = NULL;
+    *(void **)&step->filler18 = NULL;
     step->unk08 = pool_find_kind((struct TransScene *)game, 0xC);
     step->child0C = pool_find_kind((struct TransScene *)game, 0xD);
     group = ((struct TransScene *)game)->group9;
     sprites = &group->unk04;
-    if (group->unk04 != 0)
+    if (group->unk04 != NULL)
         sprite_update_cd0(group->unk04);
-    if (sprites[1] != 0)
+    if (sprites[1] != NULL)
         sprite_update_cd0(sprites[1]);
-    if (group->unk0C != 0)
+    if (group->unk0C != NULL)
         sprite_update_cd0(group->unk0C);
-    if (group->unk10 != 0)
+    if (group->unk10 != NULL)
         sprite_update_cd0(group->unk10);
-    if (group->unk14 != 0)
+    if (group->unk14 != NULL)
         sprite_update_cd0(group->unk14);
-    if (group->unk18 != 0)
+    if (group->unk18 != NULL)
         sprite_update_cd0(group->unk18);
-    if (group->unk1C != 0)
+    if (group->unk1C != NULL)
         sprite_update_cd0(group->unk1C);
-    if (group->unk20 != 0)
+    if (group->unk20 != NULL)
         sprite_update_cd0(group->unk20);
-    if (group->unk24 != 0)
+    if (group->unk24 != NULL)
         sprite_update_cd0(group->unk24);
     return step;
 }
@@ -4049,12 +4049,12 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
  * rest is cleared. Returns obj. */
 struct TransitionStep *obj_init_e4a0(struct TransitionStep *obj)
 {
-    obj->unk00 = 0;
+    obj->unk00 = NULL;
     obj->klass04 = (void *)gClassE4a0;
-    obj->unk08 = 0;
-    obj->child0C = 0;
+    obj->unk08 = NULL;
+    obj->child0C = NULL;
     obj->unk10 = (void *)0x7E00;
-    obj->unk14 = 0;
+    obj->unk14 = NULL;
     return obj;
 }
 
@@ -4062,22 +4062,22 @@ struct TransitionStep *obj_init_e4a0(struct TransitionStep *obj)
 void obj_reset_e920(struct TransitionStep *obj)
 {
     obj->klass04 = (void *)gReleaseVtableE920;
-    obj->unk00 = 0;
+    obj->unk00 = NULL;
 }
 
 /* Releases each of the object's five owned sub-objects that is set, and frees the object's own
  * memory when bit 0 of freeFlags is set. */
 void obj_free_slots_flag(struct TransitionStep *obj, u32 freeFlags)
 {
-    if (obj->unk00 != 0)
+    if (obj->unk00 != NULL)
         release_obj_131c(obj->unk00);
-    if (obj->klass04 != 0)
+    if (obj->klass04 != NULL)
         release_obj_131c(obj->klass04);
-    if (obj->unk08 != 0)
+    if (obj->unk08 != NULL)
         release_obj_131c(obj->unk08);
-    if (obj->child0C != 0)
+    if (obj->child0C != NULL)
         release_obj_131c(obj->child0C);
-    if (obj->unk10 != 0)
+    if (obj->unk10 != NULL)
         release_obj_131c(obj->unk10);
     if (freeFlags & 1)
         heap_free_b(obj);
@@ -4089,23 +4089,23 @@ void obj_free_ptr_fields_d(struct Obj9 *obj)
 {
     void **parts = &obj->unk04;
 
-    if (obj->unk04 != 0)
+    if (obj->unk04 != NULL)
         sprite_update_cd0(obj->unk04);
-    if (parts[1] != 0)
+    if (parts[1] != NULL)
         sprite_update_cd0(parts[1]);
-    if (obj->unk0C != 0)
+    if (obj->unk0C != NULL)
         sprite_update_cd0(obj->unk0C);
-    if (obj->unk10 != 0)
+    if (obj->unk10 != NULL)
         sprite_update_cd0(obj->unk10);
-    if (obj->unk14 != 0)
+    if (obj->unk14 != NULL)
         sprite_update_cd0(obj->unk14);
-    if (obj->unk18 != 0)
+    if (obj->unk18 != NULL)
         sprite_update_cd0(obj->unk18);
-    if (obj->unk1C != 0)
+    if (obj->unk1C != NULL)
         sprite_update_cd0(obj->unk1C);
-    if (obj->unk20 != 0)
+    if (obj->unk20 != NULL)
         sprite_update_cd0(obj->unk20);
-    if (obj->unk24 != 0)
+    if (obj->unk24 != NULL)
         sprite_update_cd0(obj->unk24);
 }
 
@@ -4115,23 +4115,23 @@ void obj_release_children_9(struct Obj9 *obj, u32 flags)
 {
     void **p = &obj->unk04;
 
-    if (obj->unk04 != 0)
+    if (obj->unk04 != NULL)
         release_obj_131c(obj->unk04);
-    if (p[1] != 0)
+    if (p[1] != NULL)
         release_obj_131c(p[1]);
-    if (obj->unk0C != 0)
+    if (obj->unk0C != NULL)
         release_obj_131c(obj->unk0C);
-    if (obj->unk10 != 0)
+    if (obj->unk10 != NULL)
         release_obj_131c(obj->unk10);
-    if (obj->unk14 != 0)
+    if (obj->unk14 != NULL)
         release_obj_131c(obj->unk14);
-    if (obj->unk18 != 0)
+    if (obj->unk18 != NULL)
         release_obj_131c(obj->unk18);
-    if (obj->unk1C != 0)
+    if (obj->unk1C != NULL)
         release_obj_131c(obj->unk1C);
-    if (obj->unk20 != 0)
+    if (obj->unk20 != NULL)
         release_obj_131c(obj->unk20);
-    if (obj->unk24 != 0)
+    if (obj->unk24 != NULL)
         release_obj_131c(obj->unk24);
     if (flags & 1)
         heap_free_b(obj);
@@ -4155,15 +4155,15 @@ void obj_release_children_5(struct TransitionStep *obj, u32 flags)
 {
     void **links = &obj->klass04;
 
-    if (obj->klass04 != 0)
+    if (obj->klass04 != NULL)
         release_obj_131c(obj->klass04);
-    if (links[1] != 0)
+    if (links[1] != NULL)
         release_obj_131c(links[1]);
-    if (obj->child0C != 0)
+    if (obj->child0C != NULL)
         release_obj_131c(obj->child0C);
-    if (obj->unk10 != 0)
+    if (obj->unk10 != NULL)
         release_obj_131c(obj->unk10);
-    if (obj->unk14 != 0)
+    if (obj->unk14 != NULL)
         release_obj_131c(obj->unk14);
     if (flags & 1)
         heap_free_b(obj);
@@ -4188,15 +4188,15 @@ void obj_free_ptr_fields_c(struct TransitionStep *obj, u32 flags)
 {
     void **p = &obj->klass04;
 
-    if (obj->klass04 != 0)
+    if (obj->klass04 != NULL)
         release_obj_131c(obj->klass04);
-    if (p[1] != 0)
+    if (p[1] != NULL)
         release_obj_131c(p[1]);
-    if (obj->child0C != 0)
+    if (obj->child0C != NULL)
         release_obj_131c(obj->child0C);
-    if (obj->unk10 != 0)
+    if (obj->unk10 != NULL)
         release_obj_131c(obj->unk10);
-    if (obj->unk14 != 0)
+    if (obj->unk14 != NULL)
         release_obj_131c(obj->unk14);
     if (flags & 1)
         heap_free_b(obj);
@@ -4303,15 +4303,15 @@ void obj_store_nonneg_u16_18(struct TransObj *obj, s16 value)
  * c0C), then frees the block itself when flags bit 0 is set. */
 void obj_release_children_4(struct ChildPtrs *children, u32 flags)
 {
-    if (children->c00 != 0)
+    if (children->c00 != NULL)
     {
         release_obj_131c(children->c00);
     }
-    if (children->c04 != 0)
+    if (children->c04 != NULL)
     {
         release_obj_131c(children->c04);
     }
-    if (children->c08 != 0)
+    if (children->c08 != NULL)
     {
         release_obj_131c(children->c08);
     }
@@ -4540,7 +4540,7 @@ struct TransObj *set_class_e5e0_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 void transition_children_obj_sync_sprite_pos(struct TransObj *obj, struct CamPos *cam)
 {
     sprite_set_pos_rel_cam(obj, cam);
-    if (obj->slot34.sprite != 0)
+    if (obj->slot34.sprite != NULL)
     {
         obj->slot34.sprite->x = (-cam->x + obj->posX) >> 8;
         obj->slot34.sprite->y = (-cam->y + obj->posY) >> 8;
@@ -4552,10 +4552,10 @@ void transition_children_obj_sync_sprite_pos(struct TransObj *obj, struct CamPos
 void set_class_e620(struct TransObj *obj, u32 flags)
 {
     obj->behavior = gClassE620;
-    if (obj->slot34.child != 0)
+    if (obj->slot34.child != NULL)
     {
         release_obj_131c((struct Sprite *)obj->slot34.child);
-        obj->slot34.child = 0;
+        obj->slot34.child = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -4710,7 +4710,7 @@ void set_class_e8a0(struct TransObj *obj, u32 flags)
 
     obj->behavior = gClassE8a0;
     child = obj->slot34.child;
-    if (child != 0)
+    if (child != NULL)
     {
         const struct ClassVt *vt = child->behavior;
 
@@ -4814,7 +4814,7 @@ void obj_set_dir_to_char_a(struct TransObj *obj)
 {
     struct TransObj *leadChar;
 
-    if (obj_get_sprite(obj) != 0)
+    if (obj_get_sprite(obj) != NULL)
     {
         obj_set_sprite_kind(obj, 0x16);
         obj_get_sprite(obj)->rotation = 0;
@@ -4857,12 +4857,12 @@ struct TransObj *set_class_e760_ex(struct TransObj *obj, u32 recAddr, u16 kind)
 void obj_sync_sprites_a(struct TransObj *obj, struct CamPos *cam)
 {
     sprite_set_pos_rel_cam(obj, cam);
-    if (obj->slot3C.sprite != 0)
+    if (obj->slot3C.sprite != NULL)
     {
         obj->slot3C.sprite->x = (-cam->x + obj->posX) >> 8;
         obj->slot3C.sprite->y = ((-cam->y + obj->slot38.word) >> 8) + 8;
     }
-    if (obj->slot40.sprite != 0)
+    if (obj->slot40.sprite != NULL)
     {
         obj->slot40.sprite->x = obj_get_sprite(obj)->x;
         obj->slot40.sprite->y = obj_get_sprite(obj)->y;
@@ -4883,15 +4883,15 @@ void obj_finish_sprites_c0(struct TransObj *obj)
 void set_class_e7a0(struct TransObj *obj, u32 flags)
 {
     obj->behavior = gClassE7a0;
-    if (obj->slot40.child != 0)
+    if (obj->slot40.child != NULL)
     {
         release_obj_131c((struct Sprite *)obj->slot40.child);
-        obj->slot40.child = 0;
+        obj->slot40.child = NULL;
     }
-    if (obj->slot3C.child != 0)
+    if (obj->slot3C.child != NULL)
     {
         release_obj_131c((struct Sprite *)obj->slot3C.child);
-        obj->slot3C.child = 0;
+        obj->slot3C.child = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -4902,12 +4902,12 @@ void set_class_e7a0(struct TransObj *obj, u32 flags)
 void obj_sync_sprites_b(struct TransObj *obj, struct CamPos *cam)
 {
     sprite_set_pos_rel_cam(obj, cam);
-    if (obj->slot40.sprite != 0)
+    if (obj->slot40.sprite != NULL)
     {
         obj->slot40.sprite->x = obj_get_sprite(obj)->x;
         obj->slot40.sprite->y = obj_get_sprite(obj)->y;
     }
-    if (obj->slot3C.sprite != 0)
+    if (obj->slot3C.sprite != NULL)
     {
         obj->slot3C.sprite->x = (-cam->x + obj->posX) >> 8;
         obj->slot3C.sprite->y = ((-cam->y + obj->slot38.word) >> 8) + 8;
@@ -4918,15 +4918,15 @@ void obj_sync_sprites_b(struct TransObj *obj, struct CamPos *cam)
 void set_class_e7e0(struct TransObj *obj, u32 flags)
 {
     obj->behavior = gClassE7e0;
-    if (obj->slot40.child != 0)
+    if (obj->slot40.child != NULL)
     {
         release_obj_131c((struct Sprite *)obj->slot40.child);
-        obj->slot40.child = 0;
+        obj->slot40.child = NULL;
     }
-    if (obj->slot3C.child != 0)
+    if (obj->slot3C.child != NULL)
     {
         release_obj_131c((struct Sprite *)obj->slot3C.child);
-        obj->slot3C.child = 0;
+        obj->slot3C.child = NULL;
     }
     obj_reset(obj, flags);
 }
@@ -5015,11 +5015,11 @@ void set_class_e8e0(struct TransObj *obj, u32 flags)
     struct TransObj *child;
 
     obj->behavior = gTransitionChildVtableE8e0;
-    if (obj->slot3C.child != 0)
+    if (obj->slot3C.child != NULL)
     {
         obj_release_sprite(obj->slot3C.child);
         child = obj->slot3C.child;
-        if (child != 0)
+        if (child != NULL)
         {
             const struct ClassVt *vt = child->behavior;
 
@@ -5073,11 +5073,11 @@ struct TransObj *pool_find_kind1_2(struct GameState *game, s32 kind)
     for (; i <= 0xFF; i++)
     {
         obj = slot[0];
-        if (obj != 0 && obj->kind == kind)
+        if (obj != NULL && obj->kind == kind)
             return obj;
         slot++;
     }
-    return 0;
+    return NULL;
 }
 
 /* Spawns an object of the kind described by spec in the first free slot of the game's object pool
@@ -5089,7 +5089,7 @@ void *pool_spawn_by_kind(struct GameState *game, u8 *spec)
 
     for (i = 0; i < 0x100; i++)
     {
-        if (game->objects[i] == 0)
+        if (game->objects[i] == NULL)
         {
             slot = i;
             goto found;
@@ -5108,7 +5108,7 @@ s32 pool_first_free_slot_3(struct GameState *game)
 
     for (slot = 0; slot < 0x100; slot++)
     {
-        if (game->objects[slot] == 0)
+        if (game->objects[slot] == NULL)
             return slot;
     }
     return -1;
@@ -5317,7 +5317,7 @@ struct Sprite *obj_get_sprite(struct TransObj *obj)
 /* Releases the object's sprite slots, if it has a sprite. */
 void obj_free_sprite_slots(struct TransObj *obj)
 {
-    if (obj->sprite != 0)
+    if (obj->sprite != NULL)
     {
         obj_release_slots(obj->sprite);
     }
@@ -5326,7 +5326,7 @@ void obj_free_sprite_slots(struct TransObj *obj)
 /* Advances the object's sprite animation, if it has a sprite. */
 void obj_update_sprite(struct TransObj *obj)
 {
-    if (obj->sprite != 0)
+    if (obj->sprite != NULL)
     {
         sprite_update_cd0(obj->sprite);
     }
@@ -5349,7 +5349,7 @@ void obj_set_sprite_kind(struct TransObj *obj, s16 kind)
 {
     struct Sprite *sprite = obj->sprite;
 
-    if (sprite != 0)
+    if (sprite != NULL)
     {
         if (sprite->anim != kind)
         {
@@ -5362,7 +5362,7 @@ void obj_set_sprite_kind(struct TransObj *obj, s16 kind)
  * pixels (>> 8). */
 void sprite_set_pos_rel_cam(struct TransObj *obj, struct CamPos *cam)
 {
-    if (obj->sprite != 0)
+    if (obj->sprite != NULL)
     {
         obj->sprite->x = (-cam->x + obj->posX) >> 8;
         obj->sprite->y = (-cam->y + obj->posY) >> 8;
@@ -5395,10 +5395,10 @@ void obj_move_by_speed(struct TransObj *obj, s32 extraY)
  * Objects without a sprite are skipped. */
 void obj_release_sprite(struct TransObj *obj)
 {
-    if (obj->sprite != 0)
+    if (obj->sprite != NULL)
     {
         release_obj_131c(obj->sprite);
-        obj->sprite = 0;
+        obj->sprite = NULL;
     }
 }
 

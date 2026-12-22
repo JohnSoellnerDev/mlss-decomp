@@ -193,7 +193,7 @@ struct IrisObj *obj_init_table(struct IrisObj *obj)
     obj->count = 0;
     obj->unk20 = 0;
     *(u16 *)&obj->unk24 = 0;
-    obj->field28.sub28 = 0;
+    obj->field28.sub28 = NULL;
     obj->flags = 0;
     obj->field30.radius = 0x50;
     obj->base = 0x10000;
@@ -539,11 +539,11 @@ void obj_apply_flag_offsets(struct IrisObj *obj)
    bit 0 of freeFlags is set. */
 void obj_destroy_iris(struct IrisObj *obj, u32 freeFlags)
 {
-    if (obj->field28.sub28 != 0)
+    if (obj->field28.sub28 != NULL)
     {
         release_obj_131c(obj->field28.sub28);
     }
-    if (obj->rows != 0)
+    if (obj->rows != NULL)
     {
         heap_free_a(obj->rows);
     }
@@ -718,12 +718,12 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     scene->unk1F1C = 0x1F4;
     scene->unk1F21 = 0;
     scene->unk1F22 = 0;
-    scene->iris = 0;
+    scene->iris = NULL;
     scene->unk1CC6 = 0;
-    scene->obj1C98 = 0;
-    scene->obj1C9C = 0;
-    scene->timer = 0;
-    scene->bounds = 0;
+    scene->obj1C98 = NULL;
+    scene->obj1C9C = NULL;
+    scene->timer = NULL;
+    scene->bounds = NULL;
     scene->unk1F24 = read_var(0x1CDF);
     scene->unk1F26 = read_var(0x1CE0);
     scene->unk1F28 = 0;
@@ -753,7 +753,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     unpacked = heap_alloc(read_varlen_plus1(packedGfx), 1, gHeapTagSceneUnpack, 0);
     gRamDecompressRoutine(packedGfx, unpacked);
     cpu_fast_set(unpacked, (void *)0x06000000, 0x2000);
-    if (unpacked != 0)
+    if (unpacked != NULL)
         heap_free_a(unpacked);
 
     if (gSys.linkMode == 1)
@@ -841,7 +841,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         *slot = obj_init_table(heap_alloc2(0x44, 0, gHeapTagSceneTable, 0));
     }
     gSys.oamSwap = 1;
-    scene->digits = 0;
+    scene->digits = NULL;
     {
         void **slot = &scene->transition;
         void *trans = heap_alloc2(8, 1, gHeapTagSceneObjB, 0);
@@ -967,7 +967,7 @@ void scene_build_state(struct SceneState *scene)
         obj_set_value((struct TransSlotObj *)scene->digits, scene->unk1F2C);
 
     dst = (void **)&scene->window;
-    *dst = 0;
+    *dst = NULL;
     if ((scene->flags & 4) == 0)
     {
         *dst = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
@@ -992,7 +992,7 @@ void scene_build_state(struct SceneState *scene)
         objIndex++;
     }
     for (; objIndex <= 0xFF; objIndex++)
-        scene->objs[objIndex] = 0;
+        scene->objs[objIndex] = NULL;
 
     scene->obj1C98 = scene->objs[0];
     scene->obj1C9C = scene->objs[1];
@@ -1183,32 +1183,32 @@ void scene_release_objects(struct GameState *state)
     for (i = 0; i < 0x100; i++)
     {
         obj = state->objects[i];
-        if (obj != 0)
+        if (obj != NULL)
         {
             vtable = obj->table;
             vtable->release((u8 *)obj + vtable->off8, 3);
         }
-        state->objects[i] = 0;
+        state->objects[i] = NULL;
     }
-    if (state->mainObj != 0)
+    if (state->mainObj != NULL)
     {
         obj_release_all(state->mainObj, 3);
-        state->mainObj = 0;
+        state->mainObj = NULL;
     }
-    if (state->unk1CA0 != 0)
+    if (state->unk1CA0 != NULL)
     {
         obj_release_child(state->unk1CA0, 3);
-        state->unk1CA0 = 0;
+        state->unk1CA0 = NULL;
     }
-    if (state->unk1CA4 != 0)
+    if (state->unk1CA4 != NULL)
     {
         obj_release_two_children(state->unk1CA4, 3);
-        state->unk1CA4 = 0;
+        state->unk1CA4 = NULL;
     }
-    if (state->window != 0)
+    if (state->window != NULL)
     {
         window_destroy(state->window, 3);
-        state->window = 0;
+        state->window = NULL;
     }
     obj_free_tile_bufs((struct TileObj *)state->tileBufs[0]);
     obj_free_tile_bufs((struct TileObj *)state->tileBufs[1]);
@@ -1280,7 +1280,7 @@ s32 transition_scene_update(struct GameState *game)
             {
                 obj->flags2E |= 1;
                 ((struct ChildTable *)obj->behavior)
-                    ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, 0, 0, (u32)&game->camX,
+                    ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, NULL, 0, (u32)&game->camX,
                              3);
             }
         }
@@ -1293,7 +1293,7 @@ s32 transition_scene_update(struct GameState *game)
             {
                 *flags &= 0xFE;
                 ((struct ChildTable *)obj->behavior)
-                    ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, 0, 0, (u32)&game->camX,
+                    ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, NULL, 0, (u32)&game->camX,
                              4);
             }
         }
@@ -1312,7 +1312,7 @@ s32 transition_scene_update(struct GameState *game)
             else
                 obj->slot34.pair.kind = (game->camX - cam.x) * 3 / 2;
             ((struct ChildTable *)obj->behavior)
-                ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, 0, 0, (u32)&game->camX, 0);
+                ->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, NULL, 0, (u32)&game->camX, 0);
             break;
         case 5:
             if (*flags & 1)
@@ -1953,19 +1953,19 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
     obj_step_by_speed((struct TransObj *)hero, (u32)view, speed);
     if (obj_get_sprite((struct TransObj *)hero) != NULL && (hero->flags & CHAR_FLAG_HURT))
     {
-        if (hero->child != 0)
+        if (hero->child != NULL)
         {
             struct ChildTable *childTable = ((struct ChildObj *)hero->child)->table;
 
             if (childTable->update(hero->child + childTable->off10, view, speed, childArg, 0) != 0)
             {
-                if (hero->child != 0)
+                if (hero->child != NULL)
                 {
                     struct ChildTable *table = ((struct ChildObj *)hero->child)->table;
 
                     table->release(hero->child + table->off8, 3);
                 }
-                hero->child = 0;
+                hero->child = NULL;
             }
             else
             {

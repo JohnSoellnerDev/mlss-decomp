@@ -84,13 +84,13 @@ struct BigObj *obj_init_big(struct BigObj *obj, u32 kind)
     u32 *words;
     u16 *halves;
 
-    obj->base.unk8 = 0;
-    obj->base.unk4 = 0;
+    obj->base.unk8 = NULL;
+    obj->base.unk4 = NULL;
     obj->base.unk0 = kind;
     obj->base.unkC = gClassEac8;
     obj->base.unk40 = 1;
-    obj->base.unk14 = 0;
-    obj->base.unk10 = 0;
+    obj->base.unk14 = NULL;
+    obj->base.unk10 = NULL;
     words = &obj->base.unk18;
     obj->base.unk18 = 0;
     words[1] = 0;
@@ -104,7 +104,7 @@ struct BigObj *obj_init_big(struct BigObj *obj, u32 kind)
     words[1] = 0;
     words[2] = 0;
     obj->base.unk3C = 0;
-    obj->base.unk44 = 0;
+    obj->base.unk44 = NULL;
     halves = (u16 *)(words + 6);
     halves[0] = 0;
     halves += 3;
@@ -127,7 +127,7 @@ struct BigObj *obj_init_big(struct BigObj *obj, u32 kind)
     halves[0] = 0;
     obj->base.jumpCurve = 0;
     obj->base.jumpPeak = 0;
-    obj->base.unk64 = 0;
+    obj->base.unk64 = NULL;
     obj->unk68 = (u32)gBigObjTag;
     return obj;
 }
@@ -146,10 +146,10 @@ void update_obj_sprite_pos(struct GroupObj *obj, u32 camX, u32 camY)
     s32 height;
 
     spriteA = obj->unk10;
-    if (spriteA != 0)
+    if (spriteA != NULL)
     {
         spriteB = obj->unk14;
-        if (spriteB != 0)
+        if (spriteB != NULL)
         {
             screenX = (obj->unk18 >> 8) - camX;
             spriteB->x = screenX;
@@ -189,19 +189,19 @@ void obj_set_anim_from_offset(struct GroupObj *obj)
     if (obj->unk3C < -0x1400)
     {
         if (*((u8 *)obj->unk14 + 0x21) != 2)
-            obj_load_record(obj->unk14, 2, 0, 0, 0);
+            obj_load_record(obj->unk14, 2, 0, NULL, 0);
         sprite_update_cd0(obj->unk14);
     }
     else if (obj->unk3C < -0xA00)
     {
         if (*((u8 *)obj->unk14 + 0x21) != 1)
-            obj_load_record(obj->unk14, 1, 0, 0, 0);
+            obj_load_record(obj->unk14, 1, 0, NULL, 0);
         sprite_update_cd0(obj->unk14);
     }
     else if (obj->unk3C < 0)
     {
         if (*((u8 *)obj->unk14 + 0x21) != 0)
-            obj_load_record(obj->unk14, 0, 0, 0, 0);
+            obj_load_record(obj->unk14, 0, 0, NULL, 0);
         sprite_update_cd0(obj->unk14);
     }
     else
@@ -282,10 +282,10 @@ void obj_update_frame_flags(struct BigObj *obj)
     s32 mask;
 
     recordTable = obj->base.unk64;
-    if (recordTable == 0)
+    if (recordTable == NULL)
         goto done;
     frames = (u8 *)obj->unk68;
-    if (frames == 0)
+    if (frames == NULL)
         goto done;
     if (obj->base.unk56 == obj->base.unk58 && obj->base.unk52 == obj->base.unk54)
         goto done;
@@ -298,7 +298,7 @@ void obj_update_frame_flags(struct BigObj *obj)
         register u32 frame asm("r3") = frames[obj->base.unk52];
         mask = 0x7F;
         mirror = frame >> 7;
-        obj_load_record(obj->base.unk10, (mask & frame) + recordTable[mode], 0, 0, 0);
+        obj_load_record(obj->base.unk10, (mask & frame) + recordTable[mode], 0, NULL, 0);
     }
     ((struct SpriteBits11 *)(obj->base.unk10 + 0x11))->bit6 = mirror;
     if (obj->base.unk56 != 0)
@@ -306,7 +306,7 @@ void obj_update_frame_flags(struct BigObj *obj)
     ((struct SpriteBits12 *)(obj->base.unk10 + 0x12))->bit4 = 1;
 
 done:
-    if (obj->base.unk14 != 0)
+    if (obj->base.unk14 != NULL)
         obj_set_anim_from_offset(&obj->base);
 }
 
@@ -318,7 +318,7 @@ u32 obj_script_step(struct GroupObj *obj)
     s32 sin;
     s32 cos;
 
-    if (obj->unk44 == 0)
+    if (obj->unk44 == NULL)
         return 1;
     for (;;)
     {
@@ -424,12 +424,12 @@ u32 obj_script_step(struct GroupObj *obj)
                 setup_obj_10bc(obj->unk10, ((s16 *)obj->unk44)[obj->unk48],
                                ((s16 *)obj->unk44)[obj->unk48 + 1], ((s16 *)obj->unk44)[obj->unk48 + 2], -1,
                                -1, -1, -1);
-                obj_load_record(obj->unk10, ((s16 *)obj->unk44)[obj->unk48 + 3], -1, 0, 0);
+                obj_load_record(obj->unk10, ((s16 *)obj->unk44)[obj->unk48 + 3], -1, NULL, 0);
                 sprite_update_cd0(obj->unk10);
                 obj->unk48 += 4;
                 break;
             case 14:
-                obj_load_record(obj->unk10, ((s16 *)obj->unk44)[obj->unk48++], -1, 0, 0);
+                obj_load_record(obj->unk10, ((s16 *)obj->unk44)[obj->unk48++], -1, NULL, 0);
                 sprite_update_cd0(obj->unk10);
                 break;
             case 15:
@@ -534,7 +534,7 @@ u32 obj_script_step(struct GroupObj *obj)
                     obj->unk40 = 0;
                     continue;
                 }
-                obj_load_record(obj->unk10, *((u8 *)obj->unk10 + 0x21), -1, 0, 0);
+                obj_load_record(obj->unk10, *((u8 *)obj->unk10 + 0x21), -1, NULL, 0);
                 sprite_update_cd0(obj->unk10);
                 ((struct Sprite *)obj->unk10)->flags.bits.mode = 1;
             }
@@ -660,7 +660,7 @@ u32 *create_obj_group_5005(u32 *table)
         obj = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup5005Tag, 0), 0);
         *entry = (u32)obj;
         obj->base.unk10 = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
-        obj_load_record(obj->base.unk10, 0, -1, 0, zero);
+        obj_load_record(obj->base.unk10, 0, -1, NULL, zero);
         sprite_update_cd0(obj->base.unk10);
         *((u8 *)obj->base.unk10 + 0x1F) = 0;
         *((u16 *)(obj->base.unk10 + 0xE)) = zero;
@@ -710,7 +710,7 @@ void obj_init_pair(struct PairBanner *banner, u32 level)
     {
         load_pair_record(banner->unk8->unk10, gAnimLangPairChildB);
         set_pair_child_table(banner->unk8, gObjScript08213964);
-        obj_load_record(banner->unkC->unk10, level + 0x44, 0, 0, 0);
+        obj_load_record(banner->unkC->unk10, level + 0x44, 0, NULL, 0);
         set_pair_child_table(banner->unkC, gObjScript08213964);
     }
 }
@@ -759,7 +759,7 @@ u32 *create_obj_group_5001(u32 *table)
             obj = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup5001Tag, 0), 0);
             *slot_ptr = (u32)obj;
             obj->base.unk10 = create_obj_de4(4, 0x5001, 0, -1, -1, -1, -1);
-            obj_load_record(obj->base.unk10, row + 0x10, -1, 0, 0);
+            obj_load_record(obj->base.unk10, row + 0x10, -1, NULL, 0);
             sprite_update_cd0(obj->base.unk10);
             attr = (struct SpriteAttr1F *)(obj->base.unk10 + 0x1F);
             flag = 1;
@@ -768,7 +768,7 @@ u32 *create_obj_group_5001(u32 *table)
             attr->field2 = flag;
             attr->field0 = flag;
             *((u16 *)(obj->base.unk10 + 0xE)) = 0;
-            obj->base.unk14 = 0;
+            obj->base.unk14 = NULL;
             set_pair_child_table((struct GroupObj *)(*slot_ptr),
                                  *((u8 **)(((u8 *)gObjGroup5001Classes) + offset)));
         }
@@ -837,7 +837,7 @@ struct BigObj *create_obj_group_500b(struct BigObj *obj)
         one = 1;
         children[i] = (u32)child;
         child->base.unk10 = create_obj_de4(4, 0x500B, 0, -one, -one, -one, -one);
-        obj_load_record(child->base.unk10, 0, -one, 0, 0);
+        obj_load_record(child->base.unk10, 0, -one, NULL, 0);
         sprite_update_cd0(child->base.unk10);
         attr = (struct SpriteAttr1F *)(0x1F + child->base.unk10);
         attr->field6 = 1;
@@ -845,12 +845,12 @@ struct BigObj *create_obj_group_500b(struct BigObj *obj)
         attr->field2 = 1;
         attr->field0 = 1;
         *((u16 *)(child->base.unk10 + 0xE)) = 0;
-        child->base.unk14 = 0;
+        child->base.unk14 = NULL;
         set_pair_child_table((struct GroupObj *)children[i],
                              *((u8 **)(((u8 *)gObjGroup500bClasses) + classOfs)));
     }
 
-    obj_load_record(((struct GroupObj *)obj->base.unkC)->unk10, gAnimLangChildC[gSys.lang], 0, 0, 0);
+    obj_load_record(((struct GroupObj *)obj->base.unkC)->unk10, gAnimLangChildC[gSys.lang], 0, NULL, 0);
     obj_refresh_children(&obj->base);
     return obj;
 }
@@ -890,12 +890,12 @@ void obj_init_children_classes(struct GroupObj **children, u8 flagged)
     }
     if (flagged)
     {
-        obj_load_record(children[3]->unk10, gAnimLangChildCFlagged[gSys.lang], 0, 0, 0);
+        obj_load_record(children[3]->unk10, gAnimLangChildCFlagged[gSys.lang], 0, NULL, 0);
         big_obj_set_fields_18(children[3], 0x3C00, -0x1000, 0);
     }
     else
     {
-        obj_load_record(children[3]->unk10, gAnimLangChildC[gSys.lang], 0, 0, 0);
+        obj_load_record(children[3]->unk10, gAnimLangChildC[gSys.lang], 0, NULL, 0);
     }
 }
 
@@ -1158,7 +1158,7 @@ u8 obj_children_done(struct GroupObj **obj)
     u32 state;
 
     child = obj[0];
-    if (child->unk44 == 0)
+    if (child->unk44 == NULL)
     {
         goto set0;
     }
@@ -1174,7 +1174,7 @@ u8 obj_children_done(struct GroupObj **obj)
         return 0;
     }
     child = obj[1];
-    if (child->unk44 == 0)
+    if (child->unk44 == NULL)
     {
         goto set1;
     }
@@ -1190,7 +1190,7 @@ u8 obj_children_done(struct GroupObj **obj)
         return 0;
     }
     child = obj[2];
-    if (child->unk44 == 0)
+    if (child->unk44 == NULL)
     {
         goto set2;
     }
@@ -1206,7 +1206,7 @@ u8 obj_children_done(struct GroupObj **obj)
         return 0;
     }
     child = obj[3];
-    if (child->unk44 == 0)
+    if (child->unk44 == NULL)
     {
         goto set3;
     }
@@ -1286,12 +1286,12 @@ void obj_load_scaled_anims(struct GroupObj *obj, u32 value)
     div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
     mod = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424);
     digit = div(mod(value, 1000), 100);
-    obj_load_record(obj->unk8->unk10, digit, 0, 0, 0);
+    obj_load_record(obj->unk8->unk10, digit, 0, NULL, 0);
     digit = MATH_ROUTINE(s32 (*)(s32, s32),
                          iwram_div)(MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(value, 100), 10);
-    obj_load_record(obj->unk4->unk10, digit, 0, 0, 0);
+    obj_load_record(obj->unk4->unk10, digit, 0, NULL, 0);
     digit = MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(value, 10);
-    obj_load_record(((struct GroupObj *)obj->unk0)->unk10, digit, 0, 0, 0);
+    obj_load_record(((struct GroupObj *)obj->unk0)->unk10, digit, 0, NULL, 0);
 }
 
 /* Sets up the object's four child sprites (its first four words, each a child pointer). Each child is
@@ -1499,7 +1499,7 @@ void obj_init_single(struct GroupObj *obj)
     obj->unk0 = 1;
     sprite = obj->unk4->unk10;
     anim = gAnimLangSingleChild[gSys.lang];
-    obj_load_record(sprite, anim, 0, 0, 0);
+    obj_load_record(sprite, anim, 0, NULL, 0);
     child = obj->unk4;
     child->unk44 = gObjScript08213936;
     child->unk48 = 0;
@@ -1566,7 +1566,7 @@ void obj_list_update_pos(struct GroupObjList *list, u32 camX, u32 camY)
 {
     struct GroupObj *node = list->head;
 
-    while (node != 0)
+    while (node != NULL)
     {
         update_obj_sprite_pos(node, camX, camY);
         node = node->unk8;
@@ -1588,9 +1588,9 @@ void tween_groups_obj_destroy(struct GroupObj *obj, u32 flags)
 /* Sets obj up as an empty list: both links cleared, tween-group vtable installed. Returns obj. */
 void *obj_init_empty(struct GroupObj *obj)
 {
-    obj->unk4 = 0;
+    obj->unk4 = NULL;
     obj->unk0 = 0;
-    obj->unk8 = 0;
+    obj->unk8 = NULL;
     obj->unkC = gTweenGroupVtable;
     return obj;
 }
@@ -1695,7 +1695,7 @@ void obj_set_table_fields(struct GroupObj *obj, void *table)
  * Otherwise 0. */
 u8 obj_is_done(struct GroupObj *obj)
 {
-    if (obj->unk44 == 0)
+    if (obj->unk44 == NULL)
     {
         return 1;
     }
@@ -1710,11 +1710,11 @@ u8 obj_is_done(struct GroupObj *obj)
  * are. */
 void obj_release_sprites(struct GroupObj *obj)
 {
-    if (obj->unk10 != 0)
+    if (obj->unk10 != NULL)
     {
         obj_release_slots(obj->unk10);
     }
-    if (obj->unk14 != 0)
+    if (obj->unk14 != NULL)
     {
         obj_release_slots(obj->unk14);
     }
@@ -1723,11 +1723,11 @@ void obj_release_sprites(struct GroupObj *obj)
 /* Refreshes the object's two sprites (unk10 and unk14), each only when it is set. */
 void obj_update_sprites(struct GroupObj *obj)
 {
-    if (obj->unk10 != 0)
+    if (obj->unk10 != NULL)
     {
         sprite_update_cd0(obj->unk10);
     }
-    if (obj->unk14 != 0)
+    if (obj->unk14 != NULL)
     {
         sprite_update_cd0(obj->unk14);
     }
@@ -1755,7 +1755,7 @@ void obj_create_sprite_14(struct GroupObj *obj, u32 bank, u32 spriteIndex, u32 w
                           u32 prio)
 {
     obj->unk14 = create_obj_de4(bank, spriteIndex, withSize, -1, -1, -1, -1);
-    obj_load_record(obj->unk14, recordId, -1, 0, 0);
+    obj_load_record(obj->unk14, recordId, -1, NULL, 0);
     sprite_update_cd0(obj->unk14);
     ((struct Sprite *)obj->unk14)->unk1F.bits.prio0 = prio & 3;
     ((struct Sprite *)obj->unk14)->unkE = 0xFFFF;
@@ -1768,7 +1768,7 @@ void obj_create_sprite_10(struct GroupObj *obj, u32 bank, u32 index, u32 withSiz
     /* Creates the object's sprite from a bank/index pair, loads its animation
        record, and gives all four of its parts the same priority. */
     obj->unk10 = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
-    obj_load_record(obj->unk10, anim, -1, 0, 0);
+    obj_load_record(obj->unk10, anim, -1, NULL, 0);
     sprite_update_cd0(obj->unk10);
     bits = (struct Prio4Bits *)&((struct Sprite *)obj->unk10)->unk1F.byte;
     bits->f6 = prio;
@@ -1776,7 +1776,7 @@ void obj_create_sprite_10(struct GroupObj *obj, u32 bank, u32 index, u32 withSiz
     bits->f2 = prio;
     bits->f0 = prio;
     ((struct Sprite *)obj->unk10)->unkE = 0;
-    obj->unk14 = 0;
+    obj->unk14 = NULL;
 }
 
 /* Points the object at its frame table (gFrameRecordOffsets or gSpriteFrameBaseByMode), which the
@@ -1791,11 +1791,11 @@ void obj_set_frame_table(struct GroupObj *obj, void *table)
 void obj_destroy_sprites(struct GroupObj *obj, u32 flags)
 {
     obj->unkC = gClassEac8;
-    if (obj->unk10 != 0)
+    if (obj->unk10 != NULL)
     {
         release_obj_131c(obj->unk10);
     }
-    if (obj->unk14 != 0)
+    if (obj->unk14 != NULL)
     {
         release_obj_131c(obj->unk14);
     }
@@ -1825,7 +1825,7 @@ s32 obj_list_count_value(struct GroupObjList *list, u32 kind)
     struct GroupObj *node = list->head;
     u32 count = 0;
 
-    while (node != 0)
+    while (node != NULL)
     {
         if (node->unk0 == kind)
         {
@@ -1840,35 +1840,35 @@ s32 obj_list_count_value(struct GroupObjList *list, u32 kind)
  * count and the tail or head when it was the last), then runs that node's behaviour. */
 void obj_list_drain(struct GroupObjList *list)
 {
-    while (list->head != 0)
+    while (list->head != NULL)
     {
         struct GroupObj *node = list->head;
         struct GroupObj *prev = node->unk4;
 
-        if (prev != 0)
+        if (prev != NULL)
         {
-            if (node->unk8 != 0)
+            if (node->unk8 != NULL)
             {
                 prev->unk8 = node->unk8;
                 node->unk8->unk4 = node->unk4;
             }
             else
             {
-                prev->unk8 = 0;
+                prev->unk8 = NULL;
                 list->tail = node->unk4;
             }
         }
         else
         {
-            if (node->unk8 != 0)
+            if (node->unk8 != NULL)
             {
                 node->unk8->unk4 = prev;
                 list->head = node->unk8;
             }
             else
             {
-                list->tail = 0;
-                list->head = 0;
+                list->tail = NULL;
+                list->head = NULL;
             }
         }
         list->count--;
@@ -1883,34 +1883,34 @@ void obj_list_remove_call(struct GroupObjList *list, struct GroupObj *node)
 {
     struct GroupObj *prev = node->unk4;
 
-    if (prev != 0)
+    if (prev != NULL)
     {
-        if (node->unk8 != 0)
+        if (node->unk8 != NULL)
         {
             prev->unk8 = node->unk8;
             node->unk8->unk4 = node->unk4;
         }
         else
         {
-            prev->unk8 = 0;
+            prev->unk8 = NULL;
             list->tail = node->unk4;
         }
     }
     else
     {
-        if (node->unk8 != 0)
+        if (node->unk8 != NULL)
         {
             node->unk8->unk4 = prev;
             list->head = node->unk8;
         }
         else
         {
-            list->tail = 0;
-            list->head = 0;
+            list->tail = NULL;
+            list->head = NULL;
         }
     }
     list->count--;
-    if (node != 0)
+    if (node != NULL)
     {
         struct ObjClass *cls = (struct ObjClass *)node->unkC;
 
@@ -1924,30 +1924,30 @@ void obj_list_unlink(struct GroupObjList *list, struct GroupObj *node)
 {
     struct GroupObj *prev = node->unk4;
 
-    if (prev != 0)
+    if (prev != NULL)
     {
-        if (node->unk8 != 0)
+        if (node->unk8 != NULL)
         {
             prev->unk8 = node->unk8;
             node->unk8->unk4 = node->unk4;
         }
         else
         {
-            prev->unk8 = 0;
+            prev->unk8 = NULL;
             list->tail = node->unk4;
         }
     }
     else
     {
-        if (node->unk8 != 0)
+        if (node->unk8 != NULL)
         {
             node->unk8->unk4 = prev;
             list->head = node->unk8;
         }
         else
         {
-            list->tail = 0;
-            list->head = 0;
+            list->tail = NULL;
+            list->head = NULL;
         }
     }
     list->count--;
@@ -1959,7 +1959,7 @@ void list_insert(struct GroupObjList *list, struct GroupObj *obj)
 {
     struct GroupObj *cur = list->head;
 
-    while (cur != 0)
+    while (cur != NULL)
     {
         if (cur == obj)
         {
@@ -1967,10 +1967,10 @@ void list_insert(struct GroupObjList *list, struct GroupObj *obj)
         }
         cur = cur->unk8;
     }
-    if (list->head == 0)
+    if (list->head == NULL)
     {
-        obj->unk8 = 0;
-        obj->unk4 = 0;
+        obj->unk8 = NULL;
+        obj->unk4 = NULL;
         list->tail = obj;
         list->head = obj;
     }
@@ -1978,7 +1978,7 @@ void list_insert(struct GroupObjList *list, struct GroupObj *obj)
     {
         list->tail->unk8 = obj;
         obj->unk4 = list->tail;
-        obj->unk8 = 0;
+        obj->unk8 = NULL;
         list->tail = obj;
     }
     list->count++;
@@ -2001,9 +2001,9 @@ void list_destroy(struct GroupObj *list, u32 flags)
 void init_vt_08cdead8(struct GroupObj *obj)
 {
     obj->unkC = gClassEad8;
-    obj->unk4 = 0;
+    obj->unk4 = NULL;
     obj->unk0 = 0;
-    obj->unk8 = 0;
+    obj->unk8 = NULL;
 }
 
 /* Switches the object to the gClassEae8 class, then frees the object when flags bit 0 is set. */
@@ -2021,8 +2021,8 @@ void obj_class_eae8_free(struct GroupObj *obj, u32 flags)
 void init_vt_08cdeae8(struct GroupObj *obj, u32 value)
 {
     obj->unkC = gClassEae8;
-    obj->unk8 = 0;
-    obj->unk4 = 0;
+    obj->unk8 = NULL;
+    obj->unk4 = NULL;
     obj->unk0 = value;
 }
 

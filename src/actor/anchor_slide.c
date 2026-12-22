@@ -385,7 +385,7 @@ void step_child_chain(struct Actor *obj)
     s32 unit = 0x100;
     s32 i = 0;
 
-    while (node != 0)
+    while (node != NULL)
     {
         if (gChainNodeProgressA[i] != 0)
         {
@@ -426,7 +426,7 @@ void step_child_chain_b(struct Actor *obj)
     s32 unit = 0x100;
     s32 i = 0;
 
-    while (node != 0)
+    while (node != NULL)
     {
         if (gChainNodeProgressB[i] != 0)
         {
@@ -491,14 +491,14 @@ void spawn_orbit_chain(struct Actor *obj)
     obj->child = a;
     a->drawGroup = obj->drawGroup;
     a->flags.bits.bit0 = 1;
-    a->state = 0;
+    a->state = NULL;
 
     b = obj_spawn(obj->part, 0x414D, obj->posX / 0x100 - 0x1C, obj->posY / 0x100, obj->posZ / 0x100 + 0x28,
                   ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
     a->child = b;
     b->drawGroup = obj->drawGroup;
     b->flags.bits.bit0 = 1;
-    b->state = 0;
+    b->state = NULL;
 
     c = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
                   ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
@@ -525,8 +525,8 @@ void spawn_orbit_chain(struct Actor *obj)
         link = &node->next;
         gChainNodeProgressA[i] = 0;
     }
-    node->next = 0;
-    c->state = 0;
+    node->next = NULL;
+    c->state = NULL;
     c->timer = 0;
 
     d = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8,
@@ -558,8 +558,8 @@ void spawn_orbit_chain(struct Actor *obj)
         link = &node->next;
         gChainNodeProgressB[j] = 0;
     }
-    node->next = 0;
-    d->state = 0;
+    node->next = NULL;
+    d->state = NULL;
     d->timer = 0;
     obj->timer = 0;
 
@@ -850,7 +850,7 @@ void spawn_child_chain(struct Actor *obj)
             link->targetX = obj->baseX;
             link->targetY = obj->baseY - 0xA00;
         }
-        link->child = 0;
+        link->child = NULL;
         obj->paramA0 = 0;
         obj->paramA8 = 0x30;
         obj->state = count_frames_then_timer;
@@ -1214,7 +1214,7 @@ u32 notify_effect_unlink_finish(struct Actor *obj)
     part = (obj->owner)->part;
     effect_spawn_at(0x226E, part->targetX / 0x100, part->targetY / 0x100, part->targetH / 0x100, obj);
     partner_link_update(obj, obj->owner, 0xFF);
-    obj->state = 0;
+    obj->state = NULL;
     obj_release(obj);
     return 0;
 }
@@ -1227,7 +1227,7 @@ void wait_counter_then_finish(struct Actor *obj)
     obj->targetX = framesLeft;
     if (framesLeft <= 0)
     {
-        obj->state = 0;
+        obj->state = NULL;
         obj_release(obj);
     }
 }
@@ -1268,7 +1268,7 @@ void pose_action0_then_idle(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1327,7 +1327,7 @@ void wait_child_then_next(struct Actor *obj)
 {
     s32 timer;
 
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         sound_stop_song(0xD5);
         obj->state = action6_effect_event;
@@ -1366,7 +1366,7 @@ void finish_child_chain(struct Actor *obj)
     obj_release(child2);
     obj_release(child1);
     sound_stop_song(0x5E);
-    obj->state = 0;
+    obj->state = NULL;
 }
 
 /* Plays sprite action 2 and effect 0x22C0 at the object's base position, then hands over to
@@ -1386,7 +1386,7 @@ void wait_timer_then_stop(struct Actor *obj)
     obj->timer = remaining;
     if ((s16)remaining <= 0)
     {
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1436,7 +1436,7 @@ void stop_when_pose_active(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1458,7 +1458,7 @@ void wait_child_then_count(struct Actor *obj)
 {
     s32 frames;
 
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         obj->state = action6_effect_event;
         return;

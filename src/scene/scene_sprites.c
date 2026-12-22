@@ -272,7 +272,7 @@ struct FcBits
 // Sets unkFC bit 1 to flag and starts the message timer (unk10A) at 20.
 void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
 {
-    u8 *name = 0;
+    u8 *name = NULL;
     u8 *entry;
     u32 offset;
     u32 table;
@@ -304,7 +304,7 @@ void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
         name = *(u8 **)names[lang];
     }
 check:
-    if (name != 0)
+    if (name != NULL)
     {
         refresh_bg_layer((u32)obj->effect31C);
         dst = (u8 *)obj->table + 0x27C;
@@ -381,7 +381,7 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
     {
         sprite = create_obj_de4(0, 0x8009, 1, -1, -1, -1, -1);
         *(void **)((u8 *)obj->table + 0x25C + i * 8) = sprite;
-        obj_load_record(sprite, 0, -1, 0, 0);
+        obj_load_record(sprite, 0, -1, NULL, 0);
     }
 
     {
@@ -395,7 +395,7 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
 
         other ^= 1;
         e = obj->entries[other];
-        if (e != 0)
+        if (e != NULL)
         {
             struct EntDesc10 *desc = &e->info->desc10;
             desc->cb((u8 *)e + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);

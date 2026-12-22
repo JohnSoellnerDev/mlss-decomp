@@ -54,9 +54,9 @@ s32 hero_pair_start_c(struct Actor *body)
     anim = body->anim;
     heroB->anim = anim;
     heroA->anim = anim;
-    partner->savedState = 0;
-    heroB->savedState = 0;
-    heroA->savedState = 0;
+    partner->savedState = NULL;
+    heroB->savedState = NULL;
+    heroA->savedState = NULL;
     partner->motionSpeed = 0x100;
     heroB->motionSpeed = 0x100;
     heroA->motionSpeed = 0x100;
@@ -114,7 +114,7 @@ void hero_pair_place_mirror(struct Actor *body)
     }
     if ((heroB->mode & 6) == 2 || (heroB->mode & 6) == 4)
     {
-        heroB->state = 0;
+        heroB->state = NULL;
         enter_finish_rebuild(heroB);
     }
 

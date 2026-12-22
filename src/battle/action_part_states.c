@@ -418,7 +418,7 @@ void wait_move_then_clear(struct Actor *obj)
     {
         sprite_set_action(obj, -1, -1, 0);
         sound_stop_song(0x11B);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -486,7 +486,7 @@ void end_action_clear(struct Actor *obj)
     if (((struct ActionRecord *)obj->sprite)->flags & 8)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -843,7 +843,7 @@ void timed_effect_then_step(struct Actor *obj)
         left = (--obj->arcHeight);
         if (left == 0)
         {
-            trail = obj_spawn_linked(obj, SPRITE_FLYER_TRAIL, 0);
+            trail = obj_spawn_linked(obj, SPRITE_FLYER_TRAIL, NULL);
             ((struct HalfBit0 *)&trail->flags.byte)->bit0 = 1;
             trail->paramA8 = left;
             trail->drawDepth = obj->drawDepth + 1;
@@ -1078,7 +1078,7 @@ u32 mark_chain_then_state(struct Actor *obj)
     result = lookup_part(obj);
     if (result == 0)
     {
-        for (node = obj->child; node != 0; node = node->child)
+        for (node = obj->child; node != NULL; node = node->child)
         {
             node->paramA8 = 1;
         }
@@ -1096,7 +1096,7 @@ void end_action_clear_b(struct Actor *obj)
     if (((struct ActionFlagBits *)&((struct ActionRecord *)obj->sprite)->flags)->bit3)
     {
         sprite_set_action(obj, -1, -1, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 

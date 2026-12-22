@@ -407,11 +407,11 @@ void update_slot_sprites(void)
     void (*copy)(u8 *, u8 *, u32);
     u32 idx;
 
-    if (test_flag(gSaveData + 0x38C, 0, 0x205) == 0)
+    if (test_flag(gSaveData + 0x38C, NULL, 0x205) == 0)
     {
-        if (test_flag(gSaveData + 0x38C, 0, 0x204) == 0)
+        if (test_flag(gSaveData + 0x38C, NULL, 0x204) == 0)
         {
-            level = test_flag(gSaveData + 0x38C, 0, 0x203) != 0;
+            level = test_flag(gSaveData + 0x38C, NULL, 0x203) != 0;
         }
         else
         {
@@ -1401,7 +1401,7 @@ void sprite_entry_update(struct Sprite *ent)
     }
     else
     {
-        if (ent->unk54 == 0)
+        if (ent->unk54 == NULL)
         {
             return;
         }
@@ -1590,8 +1590,8 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
     ((struct PoolBits77 *)child)->bit5 = ((struct PoolBits77 *)src)->bit5;
     child->anim = src->anim;
     child->owner = src->owner;
-    child->state = 0;
-    child->handler68 = 0;
+    child->state = NULL;
+    child->handler68 = NULL;
     child->motionSpeed = src->motionSpeed;
     child->param9C = src->param9C;
     child->paramA0 = src->paramA0;
@@ -1773,7 +1773,7 @@ void obj_release(struct Actor *obj)
                 ((struct PoolFlags *)stateFlags)->mode = 0;
             }
         }
-        obj->handler54 = 0;
+        obj->handler54 = NULL;
     }
 }
 

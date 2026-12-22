@@ -96,9 +96,9 @@ u32 pair_arrive_hero_pair_start_b(struct Actor *body)
     anim = body->anim;
     body_b->anim = anim;
     body_a->anim = anim;
-    partner->savedState = 0;
-    body_b->savedState = 0;
-    body_a->savedState = 0;
+    partner->savedState = NULL;
+    body_b->savedState = NULL;
+    body_a->savedState = NULL;
     partner->motionSpeed = 0x100;
     body_b->motionSpeed = 0x100;
     body_a->motionSpeed = 0x100;
@@ -778,7 +778,7 @@ done:
         }
         if (HERO_MODE_ACTIVE(bodyA->mode))
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
         set_slot_value(0x2B, -1);
@@ -791,7 +791,7 @@ done:
         }
         if (HERO_MODE_ACTIVE(bodyB->mode))
         {
-            bodyB->state = 0;
+            bodyB->state = NULL;
             start_action_4(bodyB);
         }
     }
@@ -1103,7 +1103,7 @@ void hero_b_arrive_59a8(struct Actor *body)
             }
             if (BODY_ON_FIELD(a))
             {
-                a->state = 0;
+                a->state = NULL;
                 enter_finish_rebuild(a);
             }
         }
@@ -1391,7 +1391,7 @@ after_zero:
     }
     if (BODY_ON_FIELD(a))
     {
-        a->state = 0;
+        a->state = NULL;
         enter_finish_rebuild(a);
     }
     set_slot_value(0x2B, -1);
@@ -1403,7 +1403,7 @@ after_zero:
     }
     if (BODY_ON_FIELD(b))
     {
-        b->state = 0;
+        b->state = NULL;
         start_action_4(b);
     }
 }
@@ -1689,7 +1689,7 @@ void hero_pair_settle(void)
         }
         if (HERO_MODE_ACTIVE(hero_a->mode))
         {
-            hero_a->state = 0;
+            hero_a->state = NULL;
             start_action_4(hero_a);
         }
         set_slot_value(0x2B, -1);
@@ -1702,7 +1702,7 @@ void hero_pair_settle(void)
         }
         if (HERO_MODE_ACTIVE(hero_b->mode))
         {
-            hero_b->state = 0;
+            hero_b->state = NULL;
             start_action_4(hero_b);
         }
     }

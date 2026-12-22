@@ -149,12 +149,12 @@ void world_objects_tick(u32 *owner)
         parts = parts + 0x58; /* WORLD->parts */
         part = *(u8 **)(parts + off);
         callback = *(void (**)(u8 *))(part + 0x70);
-        if (callback != 0)
+        if (callback != NULL)
         {
             callback(part + 8);
         }
         /* WorldPart.gfx: the actor has a sprite */
-        if (*(void **)(part + 0x10) != 0)
+        if (*(void **)(part + 0x10) != NULL)
         {
             obj_list_remove((struct Actor *)(part + 8));
             *(u16 *)(part + 0xB6) = zero;
@@ -777,9 +777,9 @@ void state_camera(struct StateOwner *owner)
         {
             bro1 = (u8 *)gWorld->fig[0];
             bro2 = (u8 *)gWorld->fig[1];
-            if (bro1 != 0 && ((struct ObjMode7E *)bro1)->mode == 1)
+            if (bro1 != NULL && ((struct ObjMode7E *)bro1)->mode == 1)
                 *(u32 *)(bro1 + 0x74) = busy; /* 0 */
-            if (bro2 != 0 && ((struct ObjMode7E *)bro2)->mode == 1)
+            if (bro2 != NULL && ((struct ObjMode7E *)bro2)->mode == 1)
                 *(u32 *)(bro2 + 0x74) = 0;
             gWorld->figMode2C0.bits.spawned = 0;
             noop_stub_080826AC();
@@ -1088,7 +1088,7 @@ void state_select_targets(struct FigObj *obj)
     for (i = 0; i < 8; i++)
     {
         other = (u8 *)gWorld->slots[i];
-        if (other + 8 != 0 && ((other[0x7E] & 6) == 2 || (other[0x7E] & 6) == 4))
+        if (other + 8 != NULL && ((other[0x7E] & 6) == 2 || (other[0x7E] & 6) == 4))
         {
             anim_ensure_pose((struct AnimObj *)other);
             if (((struct Battler *)other)->slot == SLOT_HERO_B)
@@ -1100,25 +1100,25 @@ void state_select_targets(struct FigObj *obj)
     gWorld->figMode2C0.bits.bit3 = 0;
     i = 0;
     gWorld->table31C[i++] = 0;
-    if (gWorld->fig[0] != 0 && gWorld->fig[1] != 0 && test_flag(gSaveData + 0x38C, 0, 0x232))
+    if (gWorld->fig[0] != NULL && gWorld->fig[1] != NULL && test_flag(gSaveData + 0x38C, NULL, 0x232))
         gWorld->table31C[i++] = 1;
-    if (test_flag(gSaveData + 0x38C, 0, 0x234))
+    if (test_flag(gSaveData + 0x38C, NULL, 0x234))
         gWorld->table31C[i++] = 3;
-    if (test_flag(gSaveData + 0x38C, 0, 0x233))
+    if (test_flag(gSaveData + 0x38C, NULL, 0x233))
         gWorld->table31C[i++] = 2;
     gWorld->cursorB33E = i;
     i = 0;
     gWorld->table320[i++] = 0;
-    if (test_flag(gSaveData + 0x38C, 0, 0x203))
+    if (test_flag(gSaveData + 0x38C, NULL, 0x203))
         gWorld->table320[i++] = 1;
     if (side == 0)
     {
-        if (test_flag(gSaveData + 0x38C, 0, 0x208))
+        if (test_flag(gSaveData + 0x38C, NULL, 0x208))
             gWorld->table320[i++] = 2;
     }
     else
     {
-        if (test_flag(gSaveData + 0x38C, 0, 0x209))
+        if (test_flag(gSaveData + 0x38C, NULL, 0x209))
             gWorld->table320[i++] = 2;
     }
     gWorld->hero33F = i;
@@ -1221,7 +1221,7 @@ void figure_vectors_setup(struct StateOwner *owner)
     {
         world = (struct FigWorld *)gWorld;
         bro = (struct Battler *)world->fig[i];
-        if (bro == 0)
+        if (bro == NULL)
             continue;
         if (bro->mode != 1)
             continue;
@@ -1246,7 +1246,7 @@ void figure_vectors_setup(struct StateOwner *owner)
                 slot_set_vec(slot, x, y, 0, i);
             }
         }
-        else if (world->fig[1] != 0)
+        else if (world->fig[1] != NULL)
         {
             if (world->cur == (u8 *)bro)
             {
@@ -1293,15 +1293,15 @@ void figure_status_enter(struct StateOwner *owner)
     u32 paletteIndex;
     void (*copy)(u8 *, u8 *, u32);
 
-    if (gWorld->fig[0] != 0 && (((u8 *)gWorld->fig[0])[0x81] & 0x10) != 0)
+    if (gWorld->fig[0] != NULL && (((u8 *)gWorld->fig[0])[0x81] & 0x10) != 0)
         return;
-    if (gWorld->fig[1] != 0 && (((u8 *)gWorld->fig[1])[0x81] & 0x10) != 0)
+    if (gWorld->fig[1] != NULL && (((u8 *)gWorld->fig[1])[0x81] & 0x10) != 0)
         return;
     for (i = 0; i < 2; i++)
     {
         world = (struct FigWorld *)gWorld;
         bro = (struct Battler *)world->fig[i];
-        if (bro != 0 && bro->mode == 1)
+        if (bro != NULL && bro->mode == 1)
         {
             if ((u8 *)bro == world->cur)
                 sprite_set_action((struct Actor *)(&bro->body), 1, -1, 0);
@@ -1568,7 +1568,7 @@ void hero_select_target(void)
     hero = (struct Fig *)gWorld->active;
     if ((u8)pick_target_by_input(hero, 2) != 0)
     {
-        target = 0;
+        target = NULL;
         i = 0;
         sys = &gSys;
         for (; i < 8; i++)
@@ -1583,7 +1583,7 @@ void hero_select_target(void)
                 target = fig;
                 break;
             }
-            if (target != 0 && fig->x40 / 0x100 + ((struct FigSub *)fig->body)->unk4 >=
+            if (target != NULL && fig->x40 / 0x100 + ((struct FigSub *)fig->body)->unk4 >=
                                    target->x40 / 0x100 + ((struct FigSub *)target->body)->unk4)
                 continue;
             target = fig;
@@ -1823,7 +1823,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                 s32 i;
                 u32 ***tab;
 
-                best = 0;
+                best = NULL;
                 i = 0;
                 row = (struct StatusRow *)&gSys;
                 for (; i < 8; i++)
@@ -1838,7 +1838,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                         best = obj;
                         break;
                     }
-                    if (best != 0 && obj->x40 / 0x100 + ((struct FigSub *)obj->body)->unk4 >=
+                    if (best != NULL && obj->x40 / 0x100 + ((struct FigSub *)obj->body)->unk4 >=
                                          best->x40 / 0x100 + ((struct FigSub *)best->body)->unk4)
                         continue;
                     best = obj;
@@ -2317,7 +2317,7 @@ void hero_marker_create(struct MenuOwner *owner)
     if (world->mode2BD & 0x80)
     {
         cand = (struct Fig *)active_candidate((struct Rec *)world->active);
-        if (cand != 0)
+        if (cand != NULL)
         {
             sprite = (struct Sprite *)spawn_obj_by_id(0x7001, ((struct Actor *)gWorld->obj278)->sprite->anim,
                                                       2, 1);

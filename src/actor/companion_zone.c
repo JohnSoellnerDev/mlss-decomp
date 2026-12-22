@@ -614,7 +614,7 @@ void obj_seek_entry(struct Room *owner, struct Enemy *obj, void **slot)
                 }
             }
             z = obj->posZ + obj->unk18 + 0x300;
-            blocked = probe_body_hit((struct Enemy *)owner, obj->body, aimX, aimY, z, 1, 0);
+            blocked = probe_body_hit((struct Enemy *)owner, obj->body, aimX, aimY, z, 1, NULL);
             if (blocked == 0)
             {
                 obj_start_walk(owner, obj, 0, 1);
@@ -1345,10 +1345,10 @@ void obj_load_kind_record(s32 unused, struct Enemy *obj, void **handler)
     switch (kind)
     {
     case 0:
-        obj_load_record(obj->sprite, 6, -1, 0, kind);
+        obj_load_record(obj->sprite, 6, -1, NULL, kind);
         break;
     case 1:
-        obj_load_record(obj->sprite, 7, -1, 0, 0);
+        obj_load_record(obj->sprite, 7, -1, NULL, 0);
         break;
     }
     obj->unk214.bits.mode = 1;
@@ -1434,7 +1434,7 @@ void zone_pick_handler(void *owner, struct Enemy *obj, void **out)
     u8 entry;
     void *handler;
 
-    if (obj->body == 0)
+    if (obj->body == NULL)
     {
         handler = entry_switch_handler;
     }

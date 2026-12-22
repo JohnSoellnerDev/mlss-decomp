@@ -38,7 +38,7 @@ void obj_drop_land_stop(struct Actor *obj)
     if (obj->dh <= 0)
     {
         obj_spawn_aimed_child_pair(obj);
-        obj->anim = 0;
+        obj->anim = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_drop_clamp_to_limit;
@@ -99,7 +99,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         child->drawGroup = 0xFF;
         sprite_set_action(child, 0, 0, 0);
         child->timer = 2;
-        obj->anim = 0;
+        obj->anim = NULL;
         sprite_set_action(obj, 15, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_pose_active_idle_arrive;
@@ -262,7 +262,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     child->drawGroup = 0xFF;
     sprite_set_action(child, 0, 0, 0);
     child->timer = 2;
-    obj->anim = 0;
+    obj->anim = NULL;
     sprite_set_action(obj, 0xF, 0, 0);
     pose_set_mode_one(obj);
     obj->state = obj_settle_step_land_slot69;
@@ -334,9 +334,9 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
         obj->timer = 2;
         // Afterimage: a sprite showing the object's current frame where the object is.
         ghost = create_obj_de4(0, 0x417E, 1, -1, -1, -1, -1);
-        obj_load_record(ghost, 0, -1, 0, zero);
+        obj_load_record(ghost, 0, -1, NULL, zero);
         sprite_update_cd0(ghost);
-        obj_load_record(ghost, 0, obj->sprite->frame, 0, zero);
+        obj_load_record(ghost, 0, obj->sprite->frame, NULL, zero);
         ((struct FxRec *)ghost)->unk0 = ((struct FxRec *)obj->sprite)->unk0;
         ((struct FxRec *)ghost)->unk2 = ((struct FxRec *)obj->sprite)->unk2;
         ((struct FxRec *)ghost)->unkE = obj->sprite->unkE;
@@ -390,9 +390,9 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
         obj->timer = 2;
         // Afterimage: a sprite showing the object's current frame where the object is.
         ghost = create_obj_de4(0, 0x417E, 1, -1, -1, -1, -1);
-        obj_load_record(ghost, 0, -1, 0, 0);
+        obj_load_record(ghost, 0, -1, NULL, 0);
         sprite_update_cd0(ghost);
-        obj_load_record(ghost, 0, obj->sprite->frame, 0, 0);
+        obj_load_record(ghost, 0, obj->sprite->frame, NULL, 0);
         ((struct FxRec *)ghost)->unk0 = ((struct FxRec *)obj->sprite)->unk0;
         ((struct FxRec *)ghost)->unk2 = ((struct FxRec *)obj->sprite)->unk2;
         ((struct FxRec *)ghost)->unkE = obj->sprite->unkE;
@@ -456,7 +456,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
     child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     child->anim = obj->anim;
-    obj_list_push_arg(child, 0);
+    obj_list_push_arg(child, NULL);
     child->state = obj_child_trail_update;
 }
 
@@ -539,7 +539,7 @@ void fx_task_tick_release(struct FxTask *task)
     if ((s16)count > 9)
     {
         release_obj_131c(task->unk8);
-        task->unk4 = 0;
+        task->unk4 = NULL;
     }
 }
 
@@ -575,7 +575,7 @@ void obj_begin_fall_to_owner(struct Actor *obj)
     *ground = targetH;
     obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, ownerPart->targetX - obj->baseX,
                                 ownerPart->targetY - (obj->baseY + offY), targetH - (obj->baseZ + offH),
-                                0x4800, obj->param9C, 0x100, 0);
+                                0x4800, obj->param9C, 0x100, NULL);
     obj->state = obj_fall_spawn_fx_then_finish;
 }
 
@@ -594,7 +594,7 @@ void obj_begin_fall_to_owner_alt(struct Actor *obj)
     /* ground + 0x18 is obj->dy: the arc's Y velocity is reached through the ground pointer */
     obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->targetX - obj->baseX,
                                 data->targetY - (obj->baseY + offY), targetH - (obj->baseZ + offH), 0x4800,
-                                obj->param9C, 0x100, 0);
+                                obj->param9C, 0x100, NULL);
     obj->state = obj_timed_spawn_child;
 }
 
@@ -666,7 +666,7 @@ u32 obj_slot_found_recoil_kids(struct Actor *obj, struct Actor *slot)
         obj->dx = -obj->dx / 2;
         obj->dy = found;
         obj->dh = found;
-        if (obj->child != 0)
+        if (obj->child != NULL)
         {
             (obj->child)->timer = 8;
         }
@@ -818,7 +818,7 @@ void obj_active_part_action_e_then_d43c(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, 0);
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
         set_slot_value(0x69, -1);
         sprite_set_action(obj, 0xE, 0, 0);
         pose_set_mode_one(obj);
@@ -878,7 +878,7 @@ void obj_active_drop_to_ground_then_cf58(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         obj->ground = obj->part->targetH;
-        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, 0);
+        obj->dhStep = jump_velocity(&obj->dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
         sprite_set_action(obj, 0xB, 0, 0);
         pose_set_mode_one(obj);
         obj->state = obj_drop_land_stop;
@@ -904,7 +904,7 @@ void obj_active_pair_action_c_then_e2f8(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         obj_spawn_aimed_child_pair(obj);
-        obj->anim = 0;
+        obj->anim = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
         pose_set_mode_one(obj);
         obj->state = obj_pose_active_idle_arrive_b;

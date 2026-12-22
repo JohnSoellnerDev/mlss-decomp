@@ -46,7 +46,7 @@ void sprite_update_cd0(struct Sprite *obj)
     {
         obj->flags.bits.refresh = 0;
         obj->flags.bits.mode = 0;
-        if (obj->unk54 != 0)
+        if (obj->unk54 != NULL)
         {
             result = find_or_alloc_obj_slots(obj->b1E.byte >> 4, obj->unk1C,
                                              ((u32)obj->flags29.byte << 27) >> 31, 1, 1, &obj->slotMask, -1);

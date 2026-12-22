@@ -223,7 +223,7 @@ void obj_pose_active_stop(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -390,7 +390,7 @@ void obj_place_sprite_and_finish(struct Actor *obj)
 /* Final state of a parts object: clears its state so the object's update does nothing further. */
 void actor_parts_steps(struct Actor *obj)
 {
-    obj->state = 0;
+    obj->state = NULL;
 }
 
 /* Switches the object to sprite action 3 and makes its next state obj_spawn_part_sprite. */
@@ -434,7 +434,7 @@ void obj_timer_up_then_idle(struct Actor *obj)
     }
     if (obj->sprite->flags.byte & 8)
     {
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -453,7 +453,7 @@ void parts_obj_pose_active_clear_state(struct Actor *obj)
 {
     if (obj->sprite->flags.byte & POSE_FLAG_ANIM_DONE)
     {
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -1036,7 +1036,7 @@ void obj_move_place_cull(struct Actor *obj)
 /* State handler: once the object's child is gone, resets its sprite action and moves to wait_for_index. */
 void obj_no_sprite_idle(struct Actor *obj)
 {
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = wait_for_index;

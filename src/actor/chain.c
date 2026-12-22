@@ -85,7 +85,7 @@ void obj_begin_chain(struct Actor *obj)
             *nextLink = node;
             nextLink = &node->next;
         }
-        *nextLink = 0;
+        *nextLink = NULL;
         child->state = chain_link_step;
         ownerPart = obj->owner->part;
         obj->targetX = ownerPart->targetX;
@@ -239,7 +239,7 @@ void chain_link_step(struct Actor *obj)
     ((struct ActionBits *)&child->mode)->mode = 3;
     child->owner = partObj->owner;
     child->anim = partObj->anim;
-    obj_list_push_arg(child, 0);
+    obj_list_push_arg(child, NULL);
     copy_part_flags(child, part);
     child->sprite->flags.bits.mode = 0;
     child->state = obj_chain_cull;
@@ -303,7 +303,7 @@ void obj_chain_cull(struct Actor *obj)
     obj->timer = t - 1;
     if ((t << 16) <= 0)
     {
-        if (obj->part->body.child == 0)
+        if (obj->part->body.child == NULL)
         {
             obj->part->body.timer = 0;
         }
@@ -316,7 +316,7 @@ void obj_chain_cull(struct Actor *obj)
  * and places again, otherwise it goes idle. */
 void obj_chain_wait(struct Actor *obj)
 {
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         sound_stop_song(0x10B);
         sprite_set_action(obj, 0xD, 0, 0);
@@ -665,7 +665,7 @@ void obj_free_place_remove(struct Actor *obj)
 void obj_free_clear_remove(struct Actor *obj)
 {
     effect_spawn_at(0x12CD, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    obj->state = 0;
+    obj->state = NULL;
     heap_free_b(gBuildAnimRecord);
     obj_release(obj);
 }
@@ -908,7 +908,7 @@ void obj_sync_target_place(struct Actor *obj)
     s32 landX;
     s32 landY;
 
-    if (obj->child == 0)
+    if (obj->child == NULL)
     {
         landX = obj->targetX;
         obj->posX = landX;
@@ -965,7 +965,7 @@ void obj_counter_release(struct Actor *obj)
 
         sub->handler68 = on_arrive;
         sub->anim = obj->anim;
-        obj->anim = 0;
+        obj->anim = NULL;
         if (sub->part->hp != 0)
         {
             sprite_set_action(obj, 0, 0, 0);

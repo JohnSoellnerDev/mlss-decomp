@@ -797,7 +797,7 @@ u8 *find_entry_containing(struct TileObj *obj, u8 *table)
             return entry;
         }
     }
-    return 0;
+    return NULL;
 }
 
 void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)

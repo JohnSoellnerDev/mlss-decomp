@@ -370,7 +370,7 @@ void hero_pair_place_action_both(void)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             start_action_4(body_b);
         }
         set_slot_value(0x2B, -1);
@@ -398,7 +398,7 @@ void hero_pair_place_action_both(void)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             start_action_4(body_a);
         }
     }
@@ -1346,7 +1346,7 @@ void active_targets_hero_pair_place_finish_b(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
 
@@ -1375,7 +1375,7 @@ void active_targets_hero_pair_place_finish_b(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
     }
@@ -1395,7 +1395,7 @@ void hero_b_active_hand_over(void)
     {
         if (HERO_MODE_ACTIVE(hero_a->body.mode))
             body_a->state = hero_a_active_copy_pos_fx;
-        body_b->state = 0;
+        body_b->state = NULL;
     }
 }
 
@@ -1429,7 +1429,7 @@ void hero_b_progress_end(void)
             body_b->sprite->flags.bits.mode = 0;
         }
         body_b->sprite->flags.bits.hold = 1;
-        body_b->state = 0;
+        body_b->state = NULL;
     }
 }
 
@@ -1507,9 +1507,9 @@ u32 pair_start_pose(struct Actor *body)
     anim = body->anim;
     body_b->anim = anim;
     body_a->anim = anim;
-    partner->savedState = 0;
-    body_b->savedState = 0;
-    body_a->savedState = 0;
+    partner->savedState = NULL;
+    body_b->savedState = NULL;
+    body_a->savedState = NULL;
     partner->motionSpeed = 0x100;
     body_b->motionSpeed = 0x100;
     body_a->motionSpeed = 0x100;
@@ -1571,7 +1571,7 @@ void hero_b_on_object(struct Actor *body)
     }
     if (HERO_MODE_ACTIVE(bodyB->mode))
     {
-        bodyB->state = 0;
+        bodyB->state = NULL;
         enter_finish_rebuild(bodyB);
     }
 

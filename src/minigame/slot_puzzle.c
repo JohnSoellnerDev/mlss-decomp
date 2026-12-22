@@ -535,7 +535,7 @@ void owner_update_children(struct HudCounter *obj, void *list)
                 child->base.unk52 = 1;
                 piece_set_value(child, obj->grid[row][col]);
                 obj->slots[row][col] = child;
-                obj_load_record(obj->sprite0->base.unk10, 6, 0, 0, 0);
+                obj_load_record(obj->sprite0->base.unk10, 6, 0, NULL, 0);
                 ((struct PieceSprite *)obj->sprite0->base.unk10)->mode2 = 1;
             }
             if (++obj->unkC0[2] > 5)
@@ -569,7 +569,7 @@ void owner_update_children(struct HudCounter *obj, void *list)
         {
             obj->unkE8 &= ~0x200;
             obj->unkC0[0] = obj->unkC0[1] = obj->unkC0[2] = 0;
-            obj_load_record(obj->sprite0->base.unk10, 5, 0, 0, 0);
+            obj_load_record(obj->sprite0->base.unk10, 5, 0, NULL, 0);
         }
     }
     else if (obj->unkE8 & 0x40)
@@ -614,18 +614,18 @@ void owner_update_children(struct HudCounter *obj, void *list)
             if (result == 1)
             {
                 set_slot_value(0xA7, -1);
-                obj_load_record(obj->sprite0->base.unk10, 6, 0, 0, 0);
+                obj_load_record(obj->sprite0->base.unk10, 6, 0, NULL, 0);
                 ((struct PieceSprite *)obj->sprite0->base.unk10)->mode2 = 1;
             }
             else if (result == 2)
             {
                 obj->unkE8 &= ~0x7F;
-                obj_load_record(obj->sprite0->base.unk10, 5, 0, 0, 0);
+                obj_load_record(obj->sprite0->base.unk10, 5, 0, NULL, 0);
                 grid_draw_cells(8, 5, 6, 6, 0);
             }
             else if (((struct PieceSprite *)obj->sprite0->base.unk10)->animDone)
             {
-                obj_load_record(obj->sprite0->base.unk10, 7, 0, 0, 0);
+                obj_load_record(obj->sprite0->base.unk10, 7, 0, NULL, 0);
             }
         }
         else
@@ -668,18 +668,18 @@ void owner_update_children(struct HudCounter *obj, void *list)
             if (result == 1)
             {
                 set_slot_value(0xA7, -1);
-                obj_load_record(obj->sprite0->base.unk10, 6, 0, 0, 0);
+                obj_load_record(obj->sprite0->base.unk10, 6, 0, NULL, 0);
                 ((struct PieceSprite *)obj->sprite0->base.unk10)->mode2 = 1;
             }
             else if (result == 2)
             {
                 obj->unkE8 &= ~0x7F;
-                obj_load_record(obj->sprite0->base.unk10, 5, 0, 0, 0);
+                obj_load_record(obj->sprite0->base.unk10, 5, 0, NULL, 0);
                 grid_draw_cells(8, 5, 6, 6, 0);
             }
             else if (((struct PieceSprite *)obj->sprite0->base.unk10)->animDone)
             {
-                obj_load_record(obj->sprite0->base.unk10, 7, 0, 0, 0);
+                obj_load_record(obj->sprite0->base.unk10, 7, 0, NULL, 0);
             }
         }
     }
@@ -937,7 +937,7 @@ void obj_setup_row_slots_a(struct SlotObj *obj, s32 group)
         srcOfs = col * 4;
         srcOfs += row;
         src = (void **)(cells + srcOfs);
-        if (cur == 0 && *src != 0)
+        if (cur == 0 && *src != NULL)
         {
             obj_setup_slot(*src, (col << 12) + 0x3600, 0, (group << 12) + 0x3A00, 8, (u8)cur);
             *dst = *src;
@@ -988,7 +988,7 @@ void obj_setup_row_slots_b(struct SlotObj *obj, s32 group)
         void **next;
 
         cur = (u32)*a;
-        if (cur == 0 && *s != 0)
+        if (cur == 0 && *s != NULL)
         {
             obj_setup_slot(*s, order, 0, shift + 0x3A00, 8, (u8)cur);
             *a = *s;
@@ -1043,7 +1043,7 @@ void obj_setup_row_slots_c(struct SlotObj *obj, s32 group)
     for (i = 4; i >= 0; i--)
     {
         cur = (u32)pair->a;
-        if (cur == 0 && (next = pair->b) != 0)
+        if (cur == 0 && (next = pair->b) != NULL)
         {
             obj_setup_slot(next, shift + 0x4600, 0, order, 8, (u8)cur);
             pair->a = pair->b;
@@ -1104,7 +1104,7 @@ void obj_fill_slot_group(struct SlotObj *obj, s32 group)
     for (; i >= 0; i--)
     {
         occupant = (u32)pair->b;
-        if (occupant == 0 && pair->a != 0)
+        if (occupant == 0 && pair->a != NULL)
         {
             obj_setup_slot(pair->a, slotShift + 0x4600, 0, order, 8, (u8)occupant);
             pair->b = pair->a;

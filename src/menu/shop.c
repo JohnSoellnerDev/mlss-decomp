@@ -106,74 +106,74 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
     *(u16 *)0x02000050 = 0; /* BLDCNT */
     dma_cancel_request(0x0600D000);
     run_pending_obj_callbacks();
-    if (obj->owner24 != 0)
+    if (obj->owner24 != NULL)
     {
         owner_destroy(obj->owner24, 3);
     }
-    if (obj->block38 != 0)
+    if (obj->block38 != NULL)
     {
         heap_free_a(obj->block38);
     }
     if (obj->flagsBD == 0)
     {
-        if (obj->unk58 != 0)
+        if (obj->unk58 != NULL)
         {
             heap_free_a(obj->unk58);
         }
-        if (obj->unk54 != 0)
+        if (obj->unk54 != NULL)
         {
             heap_free_a(obj->unk54);
         }
         last = obj->unk40;
-        if (last != 0)
+        if (last != NULL)
         {
             heap_free_a(last);
         }
     }
     else if (obj->flagsBE & 1)
     {
-        if (obj->unk50 != 0)
+        if (obj->unk50 != NULL)
         {
             heap_free_a(obj->unk50);
         }
-        if (obj->unk4C != 0)
+        if (obj->unk4C != NULL)
         {
             heap_free_a(obj->unk4C);
         }
-        if (obj->unk48 != 0)
+        if (obj->unk48 != NULL)
         {
             heap_free_a(obj->unk48);
         }
         last = obj->unk44;
-        if (last != 0)
+        if (last != NULL)
         {
             heap_free_a(last);
         }
     }
     else
     {
-        if (obj->unk58 != 0)
+        if (obj->unk58 != NULL)
         {
             heap_free_a(obj->unk58);
         }
         last = obj->unk40;
-        if (last != 0)
+        if (last != NULL)
         {
             heap_free_a(last);
         }
     }
     heap_free_b(obj->anim28);
-    obj->anim28 = 0;
-    if (obj->sub20 != 0)
+    obj->anim28 = NULL;
+    if (obj->sub20 != NULL)
     {
         menu_obj_free((struct MenuTable *)obj->sub20, 3);
     }
-    obj->sub20 = 0;
-    if (obj->sub1C != 0)
+    obj->sub20 = NULL;
+    if (obj->sub1C != NULL)
     {
         task_remove((struct ListNode *)obj->sub1C, 3);
     }
-    obj->sub1C = 0;
+    obj->sub1C = NULL;
     task_remove((struct ListNode *)obj, mode);
 }
 
@@ -224,10 +224,10 @@ void menu_screen_state_step(struct MenuObj *obj)
         obj->rowC5 = 0;
         obj->priceB2 = 0;
         obj->amountC2 = 1;
-        if (test_flag(gSaveData + 0x38C, 0, 0x237 + obj->flagsBE))
+        if (test_flag(gSaveData + 0x38C, NULL, 0x237 + obj->flagsBE))
         {
             obj->newBF = 1;
-            set_flag(gSaveData + 0x38C, 0, 0x237 + obj->flagsBE, 0);
+            set_flag(gSaveData + 0x38C, NULL, 0x237 + obj->flagsBE, 0);
         }
         else
         {
@@ -251,7 +251,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             tables = gMenuStageTables;
             for (k = 5; k > 0; k--)
             {
-                if (test_flag(gSaveData + 0x38C, 0, 0x227 + k))
+                if (test_flag(gSaveData + 0x38C, NULL, 0x227 + k))
                 {
                     if (k == 5)
                         stop = -100;
@@ -364,14 +364,14 @@ void menu_screen_state_step(struct MenuObj *obj)
     {
         u8 *sys;
 
-        gUnpackTailRoutine = 0;
+        gUnpackTailRoutine = NULL;
         sys = (u8 *)&gSys;
         *(u32 *)(sys + 0x884) = 0;
-        obj->data98 = (const void *)rom_table_entry(0, 0);
+        obj->data98 = (const void *)rom_table_entry(0, NULL);
         obj->size94 = read_varlen_plus1(obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->size94, gTagRawBlock);
         gRamDecompressRoutine(obj->data98, obj->buf9C);
-        obj->data98 = (const void *)rom_table_entry(sys[0x8C0] + 1, 0);
+        obj->data98 = (const void *)rom_table_entry(sys[0x8C0] + 1, NULL);
         unpack_to_block(obj->data98, obj->buf9C + 0x1400, 0);
         obj->state0 = 2;
         break;
@@ -401,7 +401,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         break;
     case 6:
         obj->vramA4 = 0;
-        obj->data98 = (const void *)rom_table_entry(0x31, 0);
+        obj->data98 = (const void *)rom_table_entry(0x31, NULL);
         obj->sizeA0 = read_varlen_plus1(obj->data98);
         obj->buf9C = heap_alloc_raw(1, obj->sizeA0, gTagRawBlock);
         gRamDecompressRoutine(obj->data98, obj->buf9C);
@@ -425,7 +425,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             memcpy(ids, gMenuRowIds + 1, 9);
             for (i = 0; i < 9; i++)
             {
-                obj->data98 = (const void *)rom_table_entry(ids[i], 0);
+                obj->data98 = (const void *)rom_table_entry(ids[i], NULL);
                 obj->vram7C[i] = obj->vramA4;
                 ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)(obj->vramA4 + 0x06000000), 0x800);
                 obj->sizeA0 = unpack_to_block(obj->data98, (void *)(obj->vramA4 + 0x06000000), 0);
@@ -669,7 +669,7 @@ void menu_screen_state_step(struct MenuObj *obj)
             ((struct SysKeyMask *)(sys + 0x78))->keys = obj->keyMask8E;
             obj->keys3C->repeatDelay8 = obj->repeatDelay90;
             obj->keys3C->repeatRate9 = obj->repeatRate91;
-            if (obj != 0)
+            if (obj != NULL)
                 menu_screen_destroy(obj, 3);
             set_flags_2_3(obj->parent14);
         }

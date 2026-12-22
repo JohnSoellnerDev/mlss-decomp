@@ -2335,35 +2335,35 @@ void spawn_tbl_6afc(u32 x, u32 y, u32 z, u32 flag)
  * goes in both flag words. */
 void spawn_cb_ae89(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_place_point_c, 0x417A, 0, 0, 1, flag, flag, 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_place_point_c, 0x417A, 0, 0, 1, flag, flag, NULL, 0);
 }
 
 /* Spawns the point effect (attr 0x4179) at x, y, z with callback obj_place_point_b; flag is passed as both
  * of the spawn's flag arguments. */
 void spawn_cb_ad95(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_place_point_b, 0x4179, 0, 0, 1, flag, flag, 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_place_point_b, 0x4179, 0, 0, 1, flag, flag, NULL, 0);
 }
 
 /* Spawns the point effect (attr 0x4178) at x, y, z with callback obj_place_point; flag is passed as
  * both of the spawn's flag arguments. */
 void spawn_cb_aca1(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_place_point, 0x4178, 0, 0, 1, flag, flag, 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_place_point, 0x4178, 0, 0, 1, flag, flag, NULL, 0);
 }
 
 /* Spawns a point-model effect at (x, y, z) that runs obj_fixed_point_b; flag
  * goes in both flag words. */
 void spawn_cb_ab9d(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_fixed_point_b, 0x4179, 0, 0, 1, flag, flag, 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_fixed_point_b, 0x4179, 0, 0, 1, flag, flag, NULL, 0);
 }
 
 /* Spawns a point-model effect at (x, y, z) that runs obj_fixed_point; flag
  * goes in both flag words. */
 void spawn_cb_aa99(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_fixed_point, 0x4178, 0, 0, 1, flag, flag, 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_fixed_point, 0x4178, 0, 0, 1, flag, flag, NULL, 0);
 }
 
 /* Spawns a sliding point effect (1 point, delay 9, key 0x416B) at x, y, z with obj_slide_point as its
@@ -3327,7 +3327,7 @@ void spawn_tbl_6534(u32 x, u32 y, u32 z, u32 flag)
 /* Spawns a fixed point effect (obj_fixed_point_df7c) at the given position. */
 void spawn_cb_df7d(u32 posX, u32 posY, u32 posZ, u32 flag)
 {
-    fx_obj_spawn(posX, posY, posZ, 0, obj_fixed_point_df7c, 0x415B, 5, 0, 1, flag, 0, 0, 0);
+    fx_obj_spawn(posX, posY, posZ, 0, obj_fixed_point_df7c, 0x415B, 5, 0, 1, flag, 0, NULL, 0);
 }
 
 // Spawns the fixed point effect obj_fixed_point_de6c (1 point, attr 0x4159, mode 5, no start data) at x, y,
@@ -3335,7 +3335,7 @@ void spawn_cb_df7d(u32 posX, u32 posY, u32 posZ, u32 flag)
 // flag goes to the first flag argument of fx_obj_spawn; the second is 0.
 void spawn_cb_de6d(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_fixed_point_de6c, 0x4159, 5, 0, 1, flag, 0, 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_fixed_point_de6c, 0x4159, 5, 0, 1, flag, 0, NULL, 0);
 }
 
 /* Spawns a zoom-model8 point object at (x, y, z) that runs obj_zoom_model8_dbf0. The angle
@@ -3446,7 +3446,7 @@ void spawn_tbl_6490(u32 x, u32 y, u32 z, u32 flag)
  * passed as both of the spawn's flag arguments. */
 void spawn_cb_ca55(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 3, obj_point_fixed_ca54, 0x416A, 0, 0, 1, flag, flag, 0, 0);
+    fx_obj_spawn(x, y, z, 3, obj_point_fixed_ca54, 0x416A, 0, 0, 1, flag, flag, NULL, 0);
 }
 
 // Spawns the model-8 zoom effect at (x, y, z), with 8 points that start from the
@@ -3575,7 +3575,7 @@ void spawn_tbl_63f0(u32 x, u32 y, u32 z, u32 flags)
  * (x, y, z). flag is passed as fx_obj_spawn's first flag argument; the second is 0. */
 void spawn_cb_a99d(u32 x, u32 y, u32 z, u32 flag)
 {
-    fx_obj_spawn(x, y, z, 0, obj_point_static_oam_160_a99c, 0x415B, 5, 0, 1, flag, 0, 0, 0);
+    fx_obj_spawn(x, y, z, 0, obj_point_static_oam_160_a99c, 0x415B, 5, 0, 1, flag, 0, NULL, 0);
 }
 
 /* Spawns the zoom-and-slide effect obj_model8_zoom_xslide_a770 (8 points, start table

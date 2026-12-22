@@ -173,7 +173,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     gRamDecompressRoutine(src, gfx);
     refresh_hud_tiles(gfx);
     cpu_fast_set(gfx, (void *)0x06010400, (read_varlen_plus1(src) / 4) & 0x1FFFFF);
-    gUnpackTailRoutine = 0;
+    gUnpackTailRoutine = NULL;
     if (gfx != NULL)
         heap_free_a(gfx);
     init_obj_09a8(0x4000, 0, 0, 0);
@@ -550,11 +550,11 @@ void overlay_update(struct OverlayObj *obj)
         if (obj->timer1C == 0)
         {
             slot_reset(1);
-            if (obj != 0)
+            if (obj != NULL)
             {
                 overlay_delete(obj, 3);
             }
-            if (obj->owner14 != 0)
+            if (obj->owner14 != NULL)
             {
                 obj_teardown_subs(obj->owner14, 3);
             }
@@ -587,7 +587,7 @@ void overlay_update(struct OverlayObj *obj)
             s32 zero;
 
             slot_reset(1);
-            if (obj != 0)
+            if (obj != NULL)
             {
                 overlay_delete(obj, 3);
             }
@@ -680,15 +680,15 @@ void textbox_draw_oam(struct TextBoxObj *obj)
 void overlay_free(struct OverlayObj *obj, u32 flags)
 {
     obj->vtable = (void *)gOverlayVtable;
-    if (obj->task30 != 0)
+    if (obj->task30 != NULL)
     {
         task_remove(obj->task30, 3);
     }
-    if (obj->heap20 != 0)
+    if (obj->heap20 != NULL)
     {
         heap_free_a(obj->heap20);
     }
-    if (obj->heap28 != 0)
+    if (obj->heap28 != NULL)
     {
         heap_free_a(obj->heap28);
     }
@@ -734,7 +734,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
     *(const u8 **)(child + 0x18) = gSceneChildClass;
     obj->child3C = child;
     *(struct LogoScene **)(child + 0x14) = obj;
-    gUnpackTailRoutine = 0;
+    gUnpackTailRoutine = NULL;
     init_obj_09a8(0, 0, 0, 0x80);
     ((struct {
         u8 lo2 : 2;
@@ -1097,7 +1097,7 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     obj->parts[0] = 0;
     for (i = 1; i < 6; i++)
         obj->parts[i] = 0xFF;
-    gUnpackTailRoutine = 0;
+    gUnpackTailRoutine = NULL;
     block = heap_alloc(0x8000, 1, gGfxWorkBlockTag, 0);
     gRamDecompressRoutine(gTitleSkyCopyright, block);
     cpu_fast_set(block, (void *)0x06000000, (read_varlen_plus1(gTitleSkyCopyright) >> 2) & 0x1FFFFF);
@@ -1112,11 +1112,11 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     code = first[gSys.lang];
     tbl = (u16 *)gMapStartObjectTable;
     obj->sprites[0] = create_obj_de4(0, code, tbl[1], -1, -1, -1, -1);
-    obj_load_record(obj->sprites[0], 0, -1, 0, 0);
+    obj_load_record(obj->sprites[0], 0, -1, NULL, 0);
     for (i = 1; i < 9; i++)
     {
         *(obj->sprites + i) = create_obj_de4(0, tbl[i * 2], tbl[(i * 2) + 1], -1, -1, -1, -1);
-        obj_load_record(*(obj->sprites + i), 0, -1, 0, 0);
+        obj_load_record(*(obj->sprites + i), 0, -1, NULL, 0);
     }
 
     if (mode == 0)

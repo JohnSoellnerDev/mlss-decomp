@@ -1412,7 +1412,7 @@ void hero_a_sprite_active_place_finish(void)
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
     }
@@ -1436,7 +1436,7 @@ void hero_pair_find_partner(struct Actor *body)
     s32 best_score;
     s32 slot;
 
-    if (target == 0 || (target->mode & 6) != 4)
+    if (target == NULL || (target->mode & 6) != 4)
     {
         u32 seen = 0;
         s32 k = 0;
@@ -1939,7 +1939,7 @@ void pair_scan_hero_pair_place_both_finish(struct Actor *self)
         }
         if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
         {
-            bodyB->state = 0;
+            bodyB->state = NULL;
             enter_finish_rebuild(bodyB);
         }
 
@@ -1977,7 +1977,7 @@ void pair_scan_hero_pair_place_both_finish(struct Actor *self)
         }
         if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
     }
@@ -2115,7 +2115,7 @@ void pair_scan_hero_pair_place_both_finish_alt(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(bodyB->mode))
         {
-            bodyB->state = 0;
+            bodyB->state = NULL;
             enter_finish_rebuild(bodyB);
         }
 
@@ -2153,7 +2153,7 @@ void pair_scan_hero_pair_place_both_finish_alt(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(bodyA->mode))
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
     }
@@ -2234,9 +2234,9 @@ u32 hero_pair_init_pose_partner(struct Actor *body)
     anim = body->anim;
     heroB->anim = anim;
     heroA->anim = anim;
-    partner->savedState = 0;
-    heroB->savedState = 0;
-    heroA->savedState = 0;
+    partner->savedState = NULL;
+    heroB->savedState = NULL;
+    heroA->savedState = NULL;
     partner->motionSpeed = 0x100;
     heroB->motionSpeed = 0x100;
     heroA->motionSpeed = 0x100;
@@ -2286,7 +2286,7 @@ void hero_pair_pose_b_mode(struct Actor *body)
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
-        body_b->state = 0;
+        body_b->state = NULL;
         enter_finish_rebuild(body_b);
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)

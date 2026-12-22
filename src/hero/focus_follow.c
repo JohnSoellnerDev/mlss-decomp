@@ -155,7 +155,7 @@ void orbit_nodes_a(struct Actor *body)
     cx = &body->targetX;
     cy = &body->targetY;
     i = 0;
-    while (node != 0)
+    while (node != NULL)
     {
         angle = orbit_node_angle(i, 5);
         cosT = gCosineTable[angle & 0xFF];
@@ -169,13 +169,13 @@ void orbit_nodes_a(struct Actor *body)
         }
         if (node->y <= 0x4000)
         {
-            prev->next = 0;
-            if (node != 0)
+            prev->next = NULL;
+            if (node != NULL)
             {
                 do
                 {
                     node = sprite_node_release(node);
-                } while (node != 0);
+                } while (node != NULL);
             }
             break;
         }
@@ -196,7 +196,7 @@ void orbit_nodes_a(struct Actor *body)
         partner_link_update(body, partner, 0xFF);
     }
     cand = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
-    if (cand != 0)
+    if (cand != NULL)
     {
         partner = &cand->body;
         dxp = (partner->baseX - *cx) / 0x100;
@@ -322,7 +322,7 @@ void orbit_nodes_b(struct Actor *body)
     cx = &body->targetX;
     cy = &body->targetY;
     i = 0;
-    while (node != 0)
+    while (node != NULL)
     {
         angle = orbit_node_angle(i, 9);
         cosT = gCosineTable[angle & 0xFF];
@@ -337,13 +337,13 @@ void orbit_nodes_b(struct Actor *body)
         }
         if (node->y <= 0x4000)
         {
-            prev->next = 0;
-            if (node != 0)
+            prev->next = NULL;
+            if (node != NULL)
             {
                 do
                 {
                     node = sprite_node_release(node);
-                } while (node != 0);
+                } while (node != NULL);
             }
             break;
         }
@@ -364,7 +364,7 @@ void orbit_nodes_b(struct Actor *body)
         partner_link_update(body, partner, 0xFF);
     }
     cand = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
-    if (cand != 0)
+    if (cand != NULL)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
@@ -485,7 +485,7 @@ void orbit_nodes_c(struct Actor *body)
     cx = &body->targetX;
     cy = &body->targetY;
     i = 0;
-    while (node != 0)
+    while (node != NULL)
     {
         angle = orbit_node_angle(i, 9);
         cosT = gCosineTable[angle & 0xFF];
@@ -500,13 +500,13 @@ void orbit_nodes_c(struct Actor *body)
         }
         if (node->y <= 0x4000)
         {
-            prev->next = 0;
-            if (node != 0)
+            prev->next = NULL;
+            if (node != NULL)
             {
                 do
                 {
                     node = sprite_node_release(node);
-                } while (node != 0);
+                } while (node != NULL);
             }
             break;
         }
@@ -527,7 +527,7 @@ void orbit_nodes_c(struct Actor *body)
         partner_link_update(body, partner, 0xFF);
     }
     cand = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
-    if (cand != 0)
+    if (cand != NULL)
     {
         partner = &cand->body;
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
@@ -645,7 +645,7 @@ void start_parts_after_32(struct Actor *body)
             part->paramA4 = body->paramA4;
             obj_list_push_default(part);
             part->handlers[1] = lookup_part_or_wait;
-            part->handlers[2] = 0;
+            part->handlers[2] = NULL;
             if (entry == body->part)
                 break;
             entry = entry->link;
@@ -709,7 +709,7 @@ void drop_to_focus(struct Actor *body)
             body->posX = stopX;
             sprite_set_action(body, -1, 0, 0);
             sound_stop_song(0x11A);
-            body->state = 0;
+            body->state = NULL;
         }
     }
 }
@@ -809,7 +809,7 @@ void start_parts_after_16(struct Actor *body)
             part->paramA4 = body->paramA4;
             obj_list_push_default(part);
             part->handlers[1] = lookup_part_or_wait;
-            part->handlers[2] = 0;
+            part->handlers[2] = NULL;
             if (hero == body->part)
                 break;
             hero = hero->link;
@@ -892,13 +892,13 @@ void update_layer_tiles(struct LayerTileTask *task)
     u32 tile;
     s32 i;
 
-    if (owner->child != 0)
+    if (owner->child != NULL)
     {
         refresh_slot_flags();
         tile = 0x200;
         /* the trail object itself starts like a node (its nodes, then its position) */
         node = (struct TileNode *)&(owner->child)->nodes;
-        while (node != 0)
+        while (node != NULL)
         {
             place_layer_tile(node->x / 0x100, node->y / 0x100, node->z / 0x100, 0, tile);
             tile += 2;
@@ -990,20 +990,20 @@ void trail_follow_partner(struct Actor *body)
     centerX = &body->targetX;
     centerY = &body->targetY;
     i = 0;
-    while (node != 0)
+    while (node != NULL)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 0x14) + 0x50;
         node->x = body->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
         node->y = *centerY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y <= 0x4000)
         {
-            prev->next = 0;
-            if (node != 0)
+            prev->next = NULL;
+            if (node != NULL)
             {
                 do
                 {
                     node = sprite_node_release(node);
-                } while (node != 0);
+                } while (node != NULL);
             }
             break;
         }
@@ -1022,7 +1022,7 @@ void trail_follow_partner(struct Actor *body)
         partner_link_update(body, partner, 0xFF);
     }
     cand = (struct ActorPart *)active_candidate((struct Rec *)partner->part);
-    if (cand != 0)
+    if (cand != NULL)
     {
         partner = &cand->body;
         dxp = (partner->baseX - *centerX) / 0x100;
@@ -1123,7 +1123,7 @@ void run_sub_state(struct Actor *body)
 {
     BodyFunc prevState = body->state;
 
-    if (body->savedState != 0)
+    if (body->savedState != NULL)
         body->savedState(body);
     if (prevState != body->state)
     {

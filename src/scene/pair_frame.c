@@ -526,7 +526,7 @@ void pair_frame_update(struct CtPair *room)
     s32 link;
     struct CtObj **entries;
 
-    if (test_flag(gSaveData + 0x38C, 0, 0x2A2))
+    if (test_flag(gSaveData + 0x38C, NULL, 0x2A2))
     {
         anim_set_lo7(room->subs[0]->anim368, 0x7F);
         anim_set_lo7(room->subs[1]->anim368, 0x7F);

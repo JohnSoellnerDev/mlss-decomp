@@ -409,11 +409,11 @@ void obj_pose_active_callback_clear_link(struct Actor *obj)
     {
         void (*onArrive)(struct Actor *) = obj->handler68;
 
-        if (onArrive != 0)
+        if (onArrive != NULL)
         {
             onArrive(obj);
         }
-        obj->anim = 0;
+        obj->anim = NULL;
     }
 }
 
@@ -786,7 +786,7 @@ void obj_pose_active_action0_clear(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 

@@ -882,7 +882,7 @@ void state_hero_marker_end(struct AnimTask *owner)
 
         sprite_set_action((struct Actor *)pic, -1, -1, 0);
         ((struct AnimFlags *)&obj->flags)->bit5 = 0;
-        owner->state = 0;
+        owner->state = NULL;
         index = obj->index;
         song = 0xF5;
         if (index == HERO_INDEX_MARIO)
@@ -930,7 +930,7 @@ void state_hero_marker_begin(struct AnimTask *owner)
     else
     {
         ((struct AnimFlags *)&obj->flags)->bit5 = 0;
-        owner->state = 0;
+        owner->state = NULL;
     }
 }
 
@@ -945,7 +945,7 @@ void state_hero_marker_end_quiet(struct AnimTask *owner)
     {
         sprite_set_action((struct Actor *)pic, -1, -1, 0);
         ((struct AnimFlags *)&obj->flags)->bit5 = 0;
-        owner->state = 0;
+        owner->state = NULL;
     }
 }
 
@@ -1029,7 +1029,7 @@ void task_wait_control(struct AnimTask *owner)
     else
     {
         ((struct AnimFlags *)&obj->flags)->bit5 = 0;
-        owner->state = 0;
+        owner->state = NULL;
     }
 }
 
@@ -1247,7 +1247,7 @@ void state_figure_wait(struct AnimTask *owner)
            POSE_ANIM_ID(sprite) == MARIO_ANIM_BASE) &&
           (heroIndex != HERO_INDEX_LUIGI || POSE_ANIM_ID(sprite) == LUIGI_ANIM_BASE)))
     {
-        owner->state = 0;
+        owner->state = NULL;
         gWorld->flags0B.bits.bit2 = 0;
     }
     else
@@ -1270,7 +1270,7 @@ void state_figure_begin(struct AnimTask *owner)
     if (obj->unk4C != 0)
     {
         gWorld->flags0B.bits.bit2 = 0;
-        owner->state = 0;
+        owner->state = NULL;
         return;
     }
     set_slot_value(0x2B, -1);
@@ -1299,7 +1299,7 @@ void state_figure_move(struct AnimTask *owner)
     if (obj->unk4C != 0)
     {
         gWorld->flags0B.bits.bit2 = 0;
-        owner->state = 0;
+        owner->state = NULL;
         return;
     }
     obj->stepB2 -= FIGURE_JUMP_GRAVITY;
@@ -1329,7 +1329,7 @@ void state_figure_limit(struct AnimTask *owner)
     if (obj->unk4C != 0)
     {
         gWorld->flags0B.bits.bit2 = 0;
-        owner->state = 0;
+        owner->state = NULL;
         return;
     }
     obj->stepB2 -= FIGURE_JUMP_GRAVITY;
@@ -1360,7 +1360,7 @@ void state_figure_end(struct AnimTask *owner)
     if (obj->unk4C != 0)
     {
         gWorld->flags0B.bits.bit2 = 0;
-        owner->state = 0;
+        owner->state = NULL;
         return;
     }
     if (obj == (struct AnimObj *)(gWorld->active + 8))
@@ -1380,7 +1380,7 @@ void state_figure_end(struct AnimTask *owner)
         sprite_set_action((struct Actor *)obj, 0, 0, 0);
     }
     gWorld->flags0B.bits.bit2 = 0;
-    owner->state = 0;
+    owner->state = NULL;
 }
 
 /* Lays out the battle status slots for the task: slot i gets the kind from task->kinds (0x7F: kind 4,
@@ -1598,7 +1598,7 @@ void state_status_wait_slot(struct BattleOwner *owner)
     {
         world->counter314 = 0x2000;
         statusSlot = gWorld->table2FC[((struct StatusObj *)gWorld->statusObj)->index];
-        if (statusSlot->owner != 0)
+        if (statusSlot->owner != NULL)
         {
             owner->state = (void (*)(struct BattleOwner *))status_wait_slot;
         }
@@ -1620,7 +1620,7 @@ void state_status_release(struct BattleOwner *owner)
     s32 counter;
     s32 i;
 
-    while (owner == 0)
+    while (owner == NULL)
         ;
     status_slots_update(owner);
     owner->state = state_status_release;
@@ -1631,17 +1631,17 @@ void state_status_release(struct BattleOwner *owner)
         for (i = 0; i < 5; i++)
         {
             slot = gWorld->table2FC[i];
-            if (slot != 0)
+            if (slot != NULL)
             {
-                slot->owner->state = 0;
+                slot->owner->state = NULL;
                 obj_release((struct Actor *)slot);
-                gWorld->table2FC[i] = 0;
+                gWorld->table2FC[i] = NULL;
             }
         }
-        if (gWorld->statusObj != 0)
+        if (gWorld->statusObj != NULL)
         {
-            owner->state = 0;
-            gWorld->statusObj = 0;
+            owner->state = NULL;
+            gWorld->statusObj = NULL;
         }
         gSys.keys[1].interval = 4;
     }
@@ -1723,7 +1723,7 @@ void status_slots_update(struct BattleOwner *owner)
     for (i = 0; i < 4; i++)
     {
         slot = gWorld->table2FC[i];
-        if (slot == 0)
+        if (slot == NULL)
         {
             continue;
         }
@@ -1869,7 +1869,7 @@ void oam_link_slot_entries(void)
     for (i = 0; i < 5; i++)
     {
         slot = gWorld->table2FC[i];
-        if (slot != 0)
+        if (slot != NULL)
         {
             pic = slot->pic;
             kind = pic->kind;
@@ -1926,7 +1926,7 @@ struct BattleOwner *obj_motion_start(struct BattleObj *obj, s32 x, s32 y, s32 he
     s32 (*divide)(s32, s32);
 
     motion = obj->owner;
-    if (motion == 0)
+    if (motion == NULL)
     {
         motion = (struct BattleOwner *)task_create_list_4c(state_motion_step, obj);
         obj->owner = motion;
@@ -1977,8 +1977,8 @@ void state_motion_step(struct BattleOwner *task)
         obj->z = obj->h;
         obj->pic->scaleX = 0x100;
         obj->pic->scaleY = 0x100;
-        task->state = 0;
-        obj->owner = 0;
+        task->state = NULL;
+        obj->owner = NULL;
     }
     else
     {
@@ -2030,9 +2030,9 @@ s32 status_cursor_step(u32 cursor, u32 count)
     sel = cursor & 0x7F;
     if ((gWorld->affine.byte & 0xE0) == 0)
     {
-        if (gWorld->table2FC[sel] == NULL || gWorld->table2FC[sel]->owner == 0)
+        if (gWorld->table2FC[sel] == NULL || gWorld->table2FC[sel]->owner == NULL)
         {
-            if (((struct ActiveObj *)gWorld->active)->action48 == 0)
+            if (((struct ActiveObj *)gWorld->active)->action48 == NULL)
             {
                 if ((gSys.keys[1].fired & DPAD_LEFT) != 0 && count != 1)
                 {
@@ -2402,9 +2402,9 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     {
         action += 1;
     }
-    if (obj == 0)
+    if (obj == NULL)
     {
-        obj = (struct BattleObj *)obj_spawn(0, (u16)kind, x, y, z, 0, 1);
+        obj = (struct BattleObj *)obj_spawn(NULL, (u16)kind, x, y, z, 0, 1);
         *((u8 *)obj + 0x79) |= 1;
         sprite_set_action((struct Actor *)obj, action, 0, 0);
         *((u8 *)obj + 0x74) = 0x80;
@@ -2728,13 +2728,13 @@ void set_world_effect(s32 kind)
     struct WorldEffect *effect;
 
     effect = gWorld->effect;
-    if (effect != 0)
+    if (effect != NULL)
     {
         effect->fn = (void (*)(void))draw_world_effect_rows;
     }
     else
     {
-        effect = (struct WorldEffect *)task_create_list_48(draw_world_effect_rows, 0);
+        effect = (struct WorldEffect *)task_create_list_48(draw_world_effect_rows, NULL);
         effect->kind = -1;
     }
     world = gWorld;
@@ -2954,7 +2954,7 @@ void draw_world_effect_rows(struct EffRow *obj)
             }
             y = (row * 0xB + 1);
             draw_text(bank, 0xC, 0, y, (u8 *)(*(u32 *)rec->names[gSys.lang]), pal);
-            vram_slots_draw_number(bank, 0xC, 0x60, y, frame, pal, 1, 0);
+            vram_slots_draw_number(bank, 0xC, 0x60, y, frame, pal, 1, NULL);
             break;
         }
         case 2:
@@ -2976,7 +2976,7 @@ void draw_world_effect_rows(struct EffRow *obj)
             {
                 struct Fig *fig = (struct Fig *)gWorld->fig[slot];
 
-                if (fig == 0)
+                if (fig == NULL)
                 {
                     continue;
                 }
@@ -3048,7 +3048,7 @@ void draw_world_effect_rows(struct EffRow *obj)
             }
             y = (row * 0xB + 1);
             draw_text(bank, 0xF, 8, y, *gItemTable[item].names[gSys.lang], pal);
-            vram_slots_draw_number(bank, 0xF, 0x78, y, heroValue, pal, 1, 0);
+            vram_slots_draw_number(bank, 0xF, 0x78, y, heroValue, pal, 1, NULL);
             break;
         }
         }
@@ -3250,7 +3250,7 @@ void slide_window_panel(struct BattlePanel *obj)
     else if ((s16)height > 0x18)
     {
         obj->unk14 = 0x20;
-        if (gWorld->timerObj != 0)
+        if (gWorld->timerObj != NULL)
         {
             release_tile_slot(world_slot4(), 4);
             release_tile_slot(world_slot4(), 5);
@@ -3288,10 +3288,10 @@ void setup_status_panel(void)
     set_tile_slot(world_slot4(), 0, zero, 0xD, zero, 0x12, 3);
     draw_slot_frame(world_slot4(), 1, 0, 0);
     draw_slot_text(world_slot4(), 0, 7, 6, (void *)zero, 0x91);
-    slideOut = raster_line_add(bg_slide_out, 0, 0);
+    slideOut = raster_line_add(bg_slide_out, 0, NULL);
     slideOut->unk14 = 0x18;
-    ((struct BattlePanel *)raster_line_add(bg_slide_timer, 2, 0))->unk8 = slideOut;
-    ((struct BattlePanel *)raster_line_add(bg_restore_while_busy, 0x18, 0))->unk8 = slideOut;
+    ((struct BattlePanel *)raster_line_add(bg_slide_timer, 2, NULL))->unk8 = slideOut;
+    ((struct BattlePanel *)raster_line_add(bg_restore_while_busy, 0x18, NULL))->unk8 = slideOut;
 }
 
 static inline __typeof__(gWorld->timerObj) get_world_timerObj(void)
@@ -3308,11 +3308,11 @@ void create_status_objects(void)
     struct BattlePanel *windowLine;
     s32 flags;
 
-    if (get_world_timerObj() == 0)
+    if (get_world_timerObj() == NULL)
     {
-        if (gWorld->timerObj == 0)
+        if (gWorld->timerObj == NULL)
         {
-            timerTask = (struct BattlePanel *)task_create_list_4c(scroll_text_step, 0);
+            timerTask = (struct BattlePanel *)task_create_list_4c(scroll_text_step, NULL);
             gWorld->timerObj = timerTask;
             flags = gWorld->flags0B.byte;
             flags |= 0x40;
@@ -3323,7 +3323,7 @@ void create_status_objects(void)
             *(vu16 *)0x02000048 = 0x3F3F;
             *(vu16 *)0x0200004A = 0x3F3B;
         }
-        ((struct BattlePanel *)raster_line_add(retract_window_panel, 0x88, 0))->unk14 = 0x18;
+        ((struct BattlePanel *)raster_line_add(retract_window_panel, 0x88, NULL))->unk14 = 0x18;
     }
 }
 
@@ -3349,7 +3349,7 @@ void retract_window_panel(struct BattlePanel *obj)
     obj->unk14 = height;
     if ((s16)height <= 0)
     {
-        obj->unk4 = 0;
+        obj->unk4 = NULL;
     }
     else
     {
@@ -3379,17 +3379,17 @@ struct BattlePanel *spawn_slot_marker(u32 index)
     struct BattlePanel *marker;
 
     fig = (struct Fig *)gWorld->fig[index];
-    if (fig == 0)
+    if (fig == NULL)
     {
-        return 0;
+        return NULL;
     }
-    if (gWorld->marks[index] != 0)
+    if (gWorld->marks[index] != NULL)
     {
         return gWorld->marks[index];
     }
     marker = (struct BattlePanel *)list_add_task((struct TaskNode **)((u8 *)gWorld + 0x48), panel_slide_step);
     marker->unk8 = fig;
-    if (gWorld->fig[1] == 0)
+    if (gWorld->fig[1] == NULL)
     {
         marker->unk12 = 0x20;
     }
@@ -3691,7 +3691,7 @@ void panel_slide_step(struct BattlePanel *obj)
         {
             obj->unk14 = prevSlide - 4;
             child = obj->unk8;
-            if (child != 0 && ((struct Bits7E *)&child->unk7E)->mode != 1)
+            if (child != NULL && ((struct Bits7E *)&child->unk7E)->mode != 1)
             {
                 child->unk10[1] = prevSlide + 0x14;
             }
@@ -3720,7 +3720,7 @@ void panel_slide_end(struct BattlePanel *obj)
     {
         obj->unk14 = prevSlide + 4;
         child = obj->unk8;
-        if (child != 0 && ((struct Bits7E *)&child->unk7E)->mode != 1)
+        if (child != NULL && ((struct Bits7E *)&child->unk7E)->mode != 1)
         {
             child->unk10[1] = prevSlide + 0x1C;
         }
@@ -3732,13 +3732,13 @@ void panel_slide_end(struct BattlePanel *obj)
     markSlot = &gWorld->marks[0];
     if (obj->unk8 == (*markSlot)->unk8)
     {
-        *markSlot = 0;
+        *markSlot = NULL;
     }
     else
     {
-        gWorld->marks[1] = 0;
+        gWorld->marks[1] = NULL;
     }
-    obj->unk4 = 0;
+    obj->unk4 = NULL;
 }
 
 /* Keeps figure slot `index`'s display object in step with the world's state byte. The slot's object is
@@ -3769,7 +3769,7 @@ void update_slot_display(u32 index)
         u8 *slots = (u8 *)world + 0x284;
         slot = *(struct BattlePanel **)(slots + slotOffset);
     }
-    if (slot != 0)
+    if (slot != NULL)
     {
         obj = slot;
     }
@@ -3783,7 +3783,7 @@ void update_slot_display(u32 index)
         *(struct BattlePanel **)(slotBase + slotOffset) = created;
         obj = created;
     }
-    if (obj == 0)
+    if (obj == NULL)
     {
         return;
     }
@@ -3813,7 +3813,7 @@ void update_slot_display(u32 index)
     {
         return;
     }
-    if (obj->unk8 != 0)
+    if (obj->unk8 != NULL)
     {
         rec = obj->unk8;
     }
@@ -3873,16 +3873,16 @@ void clear_slot_entry(struct BattlePanel *obj)
     if ((gWorld->flags0B.byte & 0x80) != 0)
     {
         marker = gWorld->slotObjs[slot];
-        if (marker != 0)
+        if (marker != NULL)
         {
             obj_release_node(marker->unk8);
-            gWorld->slotObjs[slot] = 0;
-            marker->unk4 = 0;
+            gWorld->slotObjs[slot] = NULL;
+            marker->unk4 = NULL;
         }
     }
     else
     {
-        if (gWorld->slotObjs[slot] == 0)
+        if (gWorld->slotObjs[slot] == NULL)
         {
             return;
         }
@@ -3903,11 +3903,11 @@ void clear_slot_entry(struct BattlePanel *obj)
         }
         slotIdx = slot;
         marker = gWorld->slotObjs[slotIdx];
-        if (marker != 0)
+        if (marker != NULL)
         {
             obj_release_node(marker->unk8);
-            gWorld->slotObjs[slot] = 0;
-            marker->unk4 = 0;
+            gWorld->slotObjs[slot] = NULL;
+            marker->unk4 = NULL;
         }
     }
 }
@@ -3925,11 +3925,11 @@ void step_slot_object(struct BattlePanel *obj)
     {
         slot = obj->unk16 & 1;
         slotObj = gWorld->slotObjs[slot];
-        if (slotObj != 0)
+        if (slotObj != NULL)
         {
             obj_release_node(slotObj->unk8);
-            gWorld->slotObjs[slot] = 0;
-            slotObj->unk4 = 0;
+            gWorld->slotObjs[slot] = NULL;
+            slotObj->unk4 = NULL;
         }
     }
     else
@@ -3984,7 +3984,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
 
     if (mode == 3)
     {
-        if (target == 0)
+        if (target == NULL)
         {
             if (gSys.keys[1].fired & 0x80)
             {
@@ -3993,7 +3993,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & 0x40)
         {
-            target = 0;
+            target = NULL;
         }
     }
     else if (mode == 1)
@@ -4001,9 +4001,9 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         self = fig_handle(actor);
         if (target == self && (gSys.keys[1].fired & 0x40))
         {
-            target = 0;
+            target = NULL;
         }
-        else if (target == 0)
+        else if (target == NULL)
         {
             if (gSys.keys[1].fired & 0x80)
             {
@@ -4012,7 +4012,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & 0xF0)
         {
-            if ((struct Fig *)gWorld->fig[1] != 0 && target == fig_handle((struct Fig *)gWorld->fig[0]))
+            if ((struct Fig *)gWorld->fig[1] != NULL && target == fig_handle((struct Fig *)gWorld->fig[0]))
             {
                 if ((((struct Fig *)gWorld->fig[1])->unk7E & 6) == 2)
                 {
@@ -4029,14 +4029,14 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
     {
         if (gSys.keys[1].fired & 0x40)
         {
-            target = 0;
+            target = NULL;
         }
         else if (gSys.keys[1].fired & 0x80)
         {
             target = fig_handle(actor);
         }
     }
-    else if (target == 0)
+    else if (target == NULL)
     {
         if (gSys.keys[1].fired & 0x10)
         {
@@ -4050,8 +4050,8 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
 
         bestBehindScore = 0;
         bestScore = 0x7FFFFFFF;
-        bestBehind = 0;
-        bestAhead = 0;
+        bestBehind = NULL;
+        bestAhead = NULL;
 
         if (gSys.keys[1].fired & 0x40)
         {
@@ -4131,7 +4131,7 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
         {
             if (target == (struct Fig *)gWorld->target1BC)
             {
-                target = 0;
+                target = NULL;
             }
             else
             {
@@ -4209,11 +4209,11 @@ u32 pick_target_by_input(struct Fig *actor, s32 mode)
             }
         }
 
-        if (bestAhead != 0)
+        if (bestAhead != NULL)
         {
             target = fig_handle(bestAhead);
         }
-        else if (bestBehind != 0)
+        else if (bestBehind != NULL)
         {
             target = fig_handle(bestBehind);
         }
@@ -4247,18 +4247,18 @@ void release_slot_objects(void)
 {
     struct BattlePanel *slot = gWorld->slotObjs[0];
 
-    if (slot != 0)
+    if (slot != NULL)
     {
         obj_release_node(slot->unk8);
-        gWorld->slotObjs[0] = 0;
-        slot->unk4 = 0;
+        gWorld->slotObjs[0] = NULL;
+        slot->unk4 = NULL;
     }
     slot = gWorld->slotObjs[1];
-    if (slot != 0)
+    if (slot != NULL)
     {
         obj_release_node(slot->unk8);
-        gWorld->slotObjs[1] = 0;
-        slot->unk4 = 0;
+        gWorld->slotObjs[1] = NULL;
+        slot->unk4 = NULL;
     }
 }
 
@@ -4267,11 +4267,11 @@ void release_slot_object(u32 index)
 {
     struct BattlePanel *slot = gWorld->slotObjs[index];
 
-    if (slot != 0)
+    if (slot != NULL)
     {
         obj_release_node(slot->unk8);
-        gWorld->slotObjs[index] = 0;
-        slot->unk4 = 0;
+        gWorld->slotObjs[index] = NULL;
+        slot->unk4 = NULL;
     }
 }
 
@@ -4285,10 +4285,10 @@ struct BattlePanel *world_get_slot_object(u32 index)
 
     if (gWorld->flags0B.byte & 8)
     {
-        return 0;
+        return NULL;
     }
     slot = gWorld->slotObjs[index];
-    if (slot != 0)
+    if (slot != NULL)
     {
         return slot;
     }
@@ -4312,7 +4312,7 @@ void update_slot_markers(void)
     {
         release_slot_object(0);
     }
-    if (gWorld->fig[1] != 0)
+    if (gWorld->fig[1] != NULL)
     {
         if ((((struct Fig *)gWorld->fig[1])->unk7E & 6) == 2)
         {
@@ -4338,7 +4338,7 @@ void slot_mark_set_panel_callback(u32 index)
 {
     struct BattlePanel *mark = gWorld->marks[index];
 
-    if (mark != 0)
+    if (mark != NULL)
     {
         mark->unk4 = panel_slide_end;
     }
@@ -4347,11 +4347,11 @@ void slot_mark_set_panel_callback(u32 index)
 // Points each existing slot marker's callback (unk4) at panel_slide_end, so the panel slides closed.
 void set_mark_callbacks(void)
 {
-    if (gWorld->marks[0] != 0)
+    if (gWorld->marks[0] != NULL)
     {
         gWorld->marks[0]->unk4 = panel_slide_end;
     }
-    if (gWorld->marks[1] != 0)
+    if (gWorld->marks[1] != NULL)
     {
         gWorld->marks[1]->unk4 = panel_slide_end;
     }
@@ -4365,7 +4365,7 @@ void set_mark_state(u32 index, u32 state)
     struct BattlePanel *mark = gWorld->marks[index];
     void *callback;
 
-    if (mark != 0)
+    if (mark != NULL)
     {
         if ((s16)mark->unk16 != state)
         {
@@ -4414,9 +4414,9 @@ void spawn_slot_markers(void)
    hardware registers; once it is idle, clears this object's handler (unk4). */
 void bg_restore_while_busy(struct BattlePanel *obj)
 {
-    if (((struct BattlePanel *)obj->unk8)->unk4 == 0)
+    if (((struct BattlePanel *)obj->unk8)->unk4 == NULL)
     {
-        obj->unk4 = 0;
+        obj->unk4 = NULL;
     }
     else
     {
@@ -4435,7 +4435,7 @@ void bg_slide_timer(struct BattlePanel *obj)
     obj->unk10 = remaining;
     if ((s16)remaining > 0x17)
     {
-        obj->unk4 = 0;
+        obj->unk4 = NULL;
     }
     else
     {
@@ -4453,7 +4453,7 @@ void bg_slide_out(struct BattlePanel *obj)
     obj->unk14 = offset;
     if ((s16)offset <= 0)
     {
-        obj->unk4 = 0;
+        obj->unk4 = NULL;
     }
     else
     {
@@ -4468,13 +4468,13 @@ void battle_bg_scroll_callback(struct BattlePanel *obj)
 {
     *(vs16 *)REG_ADDR_BG2VOFS = -0x1A;
     REG_BG3VOFS = gBg3VOfsShadow - 0x20;
-    obj->unk4 = 0;
+    obj->unk4 = NULL;
 }
 
 /* Adds the slide_window_panel raster line at line 0x86 (the timer window's line) and clears its unk14. */
 void spawn_timer_child(void)
 {
-    struct BattlePanel *child = raster_line_add(slide_window_panel, 0x86, 0);
+    struct BattlePanel *child = raster_line_add(slide_window_panel, 0x86, NULL);
 
     child->unk14 = 0;
 }
@@ -4483,10 +4483,10 @@ void spawn_timer_child(void)
  * to it. */
 void spawn_linked_children(void)
 {
-    struct BattlePanel *first = raster_line_add(bg_slide_in, 0, 0);
+    struct BattlePanel *first = raster_line_add(bg_slide_in, 0, NULL);
 
     first->unk14 = 0;
-    ((struct BattlePanel *)raster_line_add(bg_restore_after_sprite, 0x18, 0))->unk8 = first;
+    ((struct BattlePanel *)raster_line_add(bg_restore_after_sprite, 0x18, NULL))->unk8 = first;
 }
 
 /* Clears the world's effect object if one is running: unlinks it, clears its state pointer
@@ -4495,10 +4495,10 @@ void clear_world_effect(void)
 {
     struct BattlePanel *effect = (struct BattlePanel *)gWorld->effect;
 
-    if (effect != 0)
+    if (effect != NULL)
     {
-        gWorld->effect = 0;
-        effect->unk4 = 0;
+        gWorld->effect = NULL;
+        effect->unk4 = NULL;
         release_tile_slot(gWorld->slot4, 2);
         release_tile_slot(gWorld->slot4, 3);
     }
@@ -4529,16 +4529,16 @@ void copy_gauge_tiles(struct BattlePanel *obj)
  * gWorld->timerObj. */
 void timer_object_state_db08(struct BattlePanel *obj)
 {
-    obj->unkC->unk4 = 0;
-    obj->unk4 = 0;
-    gWorld->timerObj = 0;
+    obj->unkC->unk4 = NULL;
+    obj->unk4 = NULL;
+    gWorld->timerObj = NULL;
 }
 
 /* Frees the two tile slots of the timer panel and points the timer task at timer_object_state_db08, so it
  * is removed on its next run. Does nothing when no timer task exists. */
 void release_timer_tiles(void)
 {
-    if (gWorld->timerObj != 0)
+    if (gWorld->timerObj != NULL)
     {
         release_tile_slot(gWorld->slot4, 4);
         release_tile_slot(gWorld->slot4, 5);
@@ -4619,9 +4619,9 @@ void start_timer_display(void)
     struct BattlePanel *timerTask;
     struct BattlePanel *windowLine;
 
-    if (gWorld->timerObj == 0)
+    if (gWorld->timerObj == NULL)
     {
-        timerTask = (struct BattlePanel *)task_create_list_4c(scroll_text_step, 0);
+        timerTask = (struct BattlePanel *)task_create_list_4c(scroll_text_step, NULL);
         gWorld->timerObj = timerTask;
         gWorld->flags0B.bits.bit6 = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
@@ -4708,11 +4708,11 @@ void release_marker_object(void)
 {
     struct WorldObj *marker = (struct WorldObj *)gWorld->obj278;
 
-    if (marker != 0)
+    if (marker != NULL)
     {
         marker->handle80 = 0;
         obj_release((struct Actor *)marker);
-        gWorld->obj278 = 0;
+        gWorld->obj278 = NULL;
     }
 }
 
@@ -4731,7 +4731,7 @@ void release_sprite_state(struct BattlePanel *obj)
             return;
         }
     }
-    obj->unk4 = 0;
+    obj->unk4 = NULL;
 }
 
 /* Puts the target cursor (sprite 0x7001) on the active figure: 4 px left of its x and 0x18 above its
@@ -4910,7 +4910,7 @@ u32 status_anim_start(void)
     obj = *entry;
     active = (struct Fig *)world->active;
     targetY = active->y44 - 0x800;
-    empty = 0;
+    empty = NULL;
     world->table2FC[4] = obj;
     *entry = empty;
     return (u32)obj_motion_start(obj, active->x40 - 0x2000, targetY, 0, 0x3800);
@@ -4931,7 +4931,7 @@ void status_wait_slot(struct BattlePanel *owner)
 
     status_slots_update((struct BattleOwner *)owner);
     statusSlot = gWorld->table2FC[((struct StatusObj *)gWorld->statusObj)->index];
-    if (statusSlot->owner == 0)
+    if (statusSlot->owner == NULL)
     {
         gWorld->affine.byte &= 0x1F;
         owner->unk4 = status_slots_update;
@@ -4945,9 +4945,9 @@ s32 set_status_entry(u32 value, struct BattlePanel *dst, u32 flag)
     struct BattlePanel *obj;
 
     obj = gWorld->statusObj;
-    if (obj == 0)
+    if (obj == NULL)
     {
-        obj = (struct BattlePanel *)task_create_list_4c(0, 0);
+        obj = (struct BattlePanel *)task_create_list_4c(NULL, NULL);
         gWorld->statusObj = obj;
         obj->unk12 = value;
         obj->unk14 = flag;
@@ -4996,9 +4996,9 @@ void hero_select_input(void)
  * the handler (obj->unk4). Either way it restores BG2 and BG3 vertical offsets from their RAM copies. */
 void bg_restore_after_sprite(struct BattlePanel *obj)
 {
-    if (((struct BattlePanel *)obj->unk8)->unk4 == 0)
+    if (((struct BattlePanel *)obj->unk8)->unk4 == NULL)
     {
-        obj->unk4 = 0;
+        obj->unk4 = NULL;
     }
     REG_BG2VOFS = gBg2VOfsShadow;
     REG_BG3VOFS = gBg3VOfsShadow;
@@ -5060,5 +5060,5 @@ void bg_slide_offset_callback(struct BattlePanel *obj)
 {
     REG_BG2VOFS = gBg2VOfsShadow + obj->unk14;
     REG_BG3VOFS = gBg3VOfsShadow + obj->unk14;
-    obj->unk4 = 0;
+    obj->unk4 = NULL;
 }

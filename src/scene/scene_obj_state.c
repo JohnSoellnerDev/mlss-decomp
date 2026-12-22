@@ -89,14 +89,14 @@ void unload_scene(struct Room *obj)
     slot_reset(0);
     object_teardown(obj);
     text_window_close();
-    if (obj->map304 != 0)
+    if (obj->map304 != NULL)
     {
         obj_release_parts(obj->map304, 3);
-        obj->map304 = 0;
+        obj->map304 = NULL;
     }
-    set_irq_callback(2, 0);
+    set_irq_callback(2, NULL);
     obj->state = 1;
-    if (gUnpackTailRoutine == 0)
+    if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;
     scene_setup(obj->slot);
     obj->slot = -1;
@@ -144,7 +144,7 @@ void enter_scene_mode2(struct Room *obj)
     set_flag_2_2((u8 *)obj);
     obj->state = 2;
     gFlowState = 2;
-    if (gUnpackTailRoutine == 0)
+    if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;
     create_menu_object((s8)obj->state12C >> 2, 0);
     obj->state12C = (obj->state12C & 3) | 0xF8;
@@ -297,7 +297,7 @@ void destroy_obj_children(struct Room *obj)
     {
         struct Entity *e = obj->entries[i];
 
-        if (e != 0)
+        if (e != NULL)
         {
             struct EntryProc *p = (struct EntryProc *)e->unk338;
 
@@ -351,7 +351,7 @@ void load_id_table_13b4(struct Room *obj, u16 bank)
     s32 i;
 
     obj->idTable = (u16 *)bank_data_6bit(bank, &obj->idCount);
-    gUnpackTailRoutine = 0;
+    gUnpackTailRoutine = NULL;
     idPtr = obj->idTable;
     for (i = 0; i < obj->idCount; i++, idPtr++)
         obj->table->ids5C[i] = lookup_or_alloc_13b4(0, *idPtr, -1, 1);
@@ -386,7 +386,7 @@ void load_table_13b4(struct Room *obj)
     s32 i;
     u8 *table;
 
-    gUnpackTailRoutine = 0;
+    gUnpackTailRoutine = NULL;
     id = gLookup13b4Ids;
     for (i = 0; i < 11; id++, i++)
     {
@@ -517,16 +517,16 @@ void reset_0d80_table(void)
     s32 i;
 
     for (i = 0; i < 2; i++)
-        slots[i] = 0;
+        slots[i] = NULL;
     set_irq_callback(2, frameHandler);
 }
 
 /* Per-frame IRQ callback: runs each frame-handler slot of gFrameHandlerSlots (0, then 1) that is set. */
 void call_0d80_handlers(void)
 {
-    if (gFrameHandlerSlots[0] != 0)
+    if (gFrameHandlerSlots[0] != NULL)
         gFrameHandlerSlots[0]();
-    if (gFrameHandlerSlots[1] != 0)
+    if (gFrameHandlerSlots[1] != NULL)
         gFrameHandlerSlots[1]();
 }
 

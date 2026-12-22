@@ -125,7 +125,7 @@ void hold_orbit_finish_if_pose_visible_c(struct Actor *obj)
     if ((obj->sprite)->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -136,7 +136,7 @@ void hold_orbit_finish_if_pose_visible_d(struct Actor *obj)
     if ((obj->sprite)->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -305,7 +305,7 @@ void hold_orbit_finish_if_pose_visible_e(struct Actor *obj)
     if ((obj->sprite)->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -316,7 +316,7 @@ void finish_if_pose_visible_f(struct Actor *obj)
     if ((obj->sprite)->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -500,7 +500,7 @@ void random_jump_finish_if_pose_visible_a(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -511,7 +511,7 @@ void random_jump_finish_if_pose_visible_b(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -710,7 +710,7 @@ void random_jump_finish_if_pose_visible_c(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, HERO_ACTION_STAND, LUIGI_ANIM_BASE, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -721,6 +721,6 @@ void random_jump_finish_if_pose_visible_d(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, HERO_ACTION_STAND, MARIO_ANIM_BASE, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }

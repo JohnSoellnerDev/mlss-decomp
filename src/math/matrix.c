@@ -300,7 +300,7 @@ struct T3dF *t3d_f_init(struct T3dF *f)
     f->unk0 = 0;
     f->unk4 = 0;
     f->count8 = 0;
-    f->root = 0;
+    f->root = NULL;
     v->y = 0;
     v->z = 0;
     v2->x = 0;
@@ -309,8 +309,8 @@ struct T3dF *t3d_f_init(struct T3dF *f)
     v3->x = 0;
     v3->y = 0;
     v3->z = 0;
-    f->unkD4 = 0;
-    f->unkDC = 0;
+    f->unkD4 = NULL;
+    f->unkDC = NULL;
     f->unkD0 = 0;
     f->unkD8 = 0;
     return f;
@@ -624,7 +624,7 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
     struct T3dC *t3dc = model->unk0;
     struct T3dL *t3dl;
 
-    if (t3dc != 0)
+    if (t3dc != NULL)
     {
         struct Mat4 *t3dcMat = &t3dc->unk58;
 
@@ -634,10 +634,10 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
         t3dc->unk1C.cb10 = gAppearCallback10Class;
         t3dc->unk8.cb10 = gAppearCallback10Class;
         heap_free_b(t3dc);
-        model->unk0 = 0;
+        model->unk0 = NULL;
     }
     t3dl = model->unk4;
-    if (t3dl != 0)
+    if (t3dl != NULL)
     {
         struct Mat4 *t3dlMat = &t3dl->unk40;
 
@@ -646,13 +646,13 @@ void t3d_model_free(struct T3dModel *model, u32 flags)
         t3dl->unk18.cb10 = gAppearCallback10Class;
         t3dl->unk4.cb10 = gAppearCallback10Class;
         heap_free_b(t3dl);
-        model->unk4 = 0;
+        model->unk4 = NULL;
     }
-    if (model->unkC != 0)
+    if (model->unkC != NULL)
     {
         t3d_node_free(model->unkC, 3);
         model->unk8 = 0;
-        model->unkC = 0;
+        model->unkC = NULL;
     }
     model->unk10.cb40 = gAppearCallback40Class;
     if (flags & 1)
@@ -715,11 +715,11 @@ void t3d_f_walk(struct T3dF *t3d)
 {
     struct T3dNode *node = t3d->root;
 
-    if (node != 0)
+    if (node != NULL)
     {
-        if (node->child4 != 0)
+        if (node->child4 != NULL)
             tree_walk_children(node->child4);
-        if (node->child8 != 0)
+        if (node->child8 != NULL)
             tree_walk_children(node->child8);
     }
 }
@@ -729,7 +729,7 @@ void t3d_f_append_node(struct T3dF *f, struct T3dNode *node)
 {
     struct T3dNode *root = f->root;
 
-    if (root == 0)
+    if (root == NULL)
     {
         f->root = node;
         node->prev0 = root;
@@ -738,18 +738,18 @@ void t3d_f_append_node(struct T3dF *f, struct T3dNode *node)
     {
         struct T3dNode *cur = root->child8;
 
-        if (cur == 0)
+        if (cur == NULL)
         {
             root->child8 = node;
             f->root->child8->prev0 = f->root;
         }
         else
         {
-            if (cur->child4 != 0)
+            if (cur->child4 != NULL)
             {
                 do
                     cur = cur->child4;
-                while (cur->child4 != 0);
+                while (cur->child4 != NULL);
             }
             cur->child4 = node;
             node->prev0 = cur->prev0;
@@ -850,9 +850,9 @@ struct T3dC *t3d_c_init(struct T3dC *t3dc)
  * node itself must not be null. */
 void tree_walk_children(struct T3dNode *node)
 {
-    if (node->child4 != 0)
+    if (node->child4 != NULL)
         tree_walk_children(node->child4);
-    if (node->child8 != 0)
+    if (node->child8 != NULL)
         tree_walk_children(node->child8);
 }
 

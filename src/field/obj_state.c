@@ -135,7 +135,7 @@ void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
 {
     struct IdxWord214 *step = (struct IdxWord214 *)obj;
 
-    if (src != 0)
+    if (src != NULL)
     {
         step->idx = ((struct IdxWord214 *)src)->idx;
         if (advance)

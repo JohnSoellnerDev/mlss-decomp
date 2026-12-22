@@ -2180,7 +2180,7 @@ void enemy_approach_bro(struct Room *owner, struct Enemy *ent, u32 *state_out)
     ent->unk20D.bits.bit2 = 0;
     obj_set_or_add_pos((struct FieldObj *)body, ent->posX, ent->posY, (ent->posZ + ent->unk18) + 0x1800, 1,
                        0);
-    if (probe_body_hit((struct Enemy *)owner, body, body->posX, body->posY, body->posZ + body->unk18, 1, 0) !=
+    if (probe_body_hit((struct Enemy *)owner, body, body->posX, body->posY, body->posZ + body->unk18, 1, NULL) !=
         0)
     {
         enemy_start_move(owner, ent, state_out);
@@ -2509,7 +2509,7 @@ void enemy_wait_b_runner(struct Room *owner, struct Enemy *ent)
     handler(owner, ent, handlerSlot);
     handlerSlot = bodyAi + 0x148;
     handler = *(void (**)(struct Room *, struct Enemy *, u8 *))handlerSlot;
-    if (handler != 0)
+    if (handler != NULL)
     {
         handler(owner, ent, handlerSlot);
     }
@@ -2586,7 +2586,7 @@ void enemy_idle_runner(struct Room *owner, struct Enemy *ent)
     handler(owner, ent, handlerSlot);
     bodySlot = bodyAi + 0x148;
     handler = *(void (**)(struct Room *, struct Enemy *, u8 *))bodySlot;
-    if (handler != 0)
+    if (handler != NULL)
     {
         handler(owner, ent, bodySlot);
     }
@@ -2653,7 +2653,7 @@ void enemy_idle_update(struct Room *owner, struct Enemy *ent)
         void (*bodyHandler)(struct Room *, struct Enemy *, u8 *) =
             *(void (**)(struct Room *, struct Enemy *, u8 *))bodySlot;
 
-        if (bodyHandler != 0)
+        if (bodyHandler != NULL)
         {
             bodyHandler(owner, ent, bodySlot);
         }
@@ -2835,7 +2835,7 @@ void enemy_body_contact(struct Room *owner, struct Enemy *ent, u32 *state_out)
         *state_out = 0;
         return;
     }
-    if (probe_body_hit((struct Enemy *)owner, body, body->posX, body->posY, body->posZ + body->unk18, 1, 0) !=
+    if (probe_body_hit((struct Enemy *)owner, body, body->posX, body->posY, body->posZ + body->unk18, 1, NULL) !=
         0)
     {
         obj_set_sprite_link((struct FieldObj *)body, 0);
@@ -3428,7 +3428,7 @@ void enemy_after_contact(struct Room *owner, struct Enemy *ent, struct StateOut 
 
     if ((body->unk20C & 1) == 0)
     {
-        state_out->state = 0;
+        state_out->state = NULL;
         return;
     }
     if (body->sprite->flags.byte & 0x10)
@@ -3440,7 +3440,7 @@ void enemy_after_contact(struct Room *owner, struct Enemy *ent, struct StateOut 
         ent->unk20D.bits.bit2 = 1;
         obj_set_sprite_link((struct FieldObj *)body, 0);
         obj_set_active((struct FieldObj *)body, 0);
-        state_out->state = 0;
+        state_out->state = NULL;
         return;
     }
     obj_drift_with_cap_step(body);
@@ -3505,7 +3505,7 @@ void enemy_stop_tracking_b(struct Room *owner, struct Enemy *ent)
     ((struct Flags8 *)&ent->unk33E)->bit4 = 1;
     ent->body->unk20D.bits.bit2 = 0;
     ((struct Flags8 *)&ent->unk2B6)->bit6 = 1;
-    ent->body->unk1A0[0] = 0;
+    ent->body->unk1A0[0] = NULL;
     ((struct Flags8 *)&ent->unk33D)->bit3 = 1;
     enemy_setup_wait_b(owner, ent);
 }
@@ -3816,7 +3816,7 @@ void enemy_chase_partner(struct Room *owner, struct Enemy *ent, struct StateOut 
     s32 hi;
     u32 party_idx;
     struct Enemy *partner;
-    struct Enemy *anchor = 0;
+    struct Enemy *anchor = NULL;
     s32 attempt;
     u8 blocked;
 
@@ -4561,7 +4561,7 @@ void enemy_jump_partner(struct Room *owner, struct Enemy *ent, u32 *out)
         if (blocked)
             return;
         blocked = probe_body_hit((struct Enemy *)owner, ent, partner->posX + partner->unk242 * 0x39,
-                                 partner->posY + partner->unk244 * 0x39, landZ, 1, 0);
+                                 partner->posY + partner->unk244 * 0x39, landZ, 1, NULL);
         if (blocked)
             return;
         obj_set_or_add_pos((struct FieldObj *)body, partner->posX + partner->unk242 * 0x39,
@@ -4576,7 +4576,7 @@ void enemy_jump_partner(struct Room *owner, struct Enemy *ent, u32 *out)
         if (solid)
             return;
         blocked = probe_body_hit((struct Enemy *)owner, ent, partner->posX + partner->unk242 * 0x20,
-                                 partner->posY + partner->unk244 * 0x20, landZ, 1, 0);
+                                 partner->posY + partner->unk244 * 0x20, landZ, 1, NULL);
         if (blocked)
             return;
         obj_set_or_add_pos((struct FieldObj *)body, partner->posX + partner->unk242 * 0x20,
@@ -4637,7 +4637,7 @@ void enemy_move_checked(struct Room *owner, struct Enemy *ent, u32 *out)
     ent->unk2DC = *(u16 *)((u8 *)rs.rec + 0x30);
     wait = *(u16 *)((u8 *)rs.rec + 0x2E);
     *(u16 *)(ai + 0x17A) = wait;
-    blocked = tile_blocks_move((struct Enemy *)owner, ent->posX, ent->posY, ent->posZ, ent->unk272[4], 1, 0);
+    blocked = tile_blocks_move((struct Enemy *)owner, ent->posX, ent->posY, ent->posZ, ent->unk272[4], 1, NULL);
     if (blocked != 0)
     {
         out[0] = (u32)enemy_fall_end_state;

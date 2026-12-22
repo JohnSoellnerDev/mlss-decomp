@@ -220,7 +220,7 @@ u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b)
     ((struct Bits8 *)(obj + 0x20F))->b0 = 0;
     ((struct Mode3 *)(obj + 0x214))->mode = 1;
 
-    if (test_flag(GAME_FLAGS, 0, BLOCK_HIT_FLAG(blockId)) == 0)
+    if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(blockId)) == 0)
     {
         /* not hit yet: hittable, animation set (gSpriteSelectAnimTable) by kind */
         animSet = entry[0] == 0x20 ? 2 : entry[0] == 0x40;
@@ -407,7 +407,7 @@ u32 obj_apply_anim_code(u8 *obj, u32 arg)
             ((struct ObjTimers340 *)obj)->timer340 = 0;
             ((struct ObjTimers340 *)obj)->timer342 = 0;
         }
-        set_flag(GAME_FLAGS, 0, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344)), 1);
+        set_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344)), 1);
         return 1;
     }
     return 0;
@@ -458,8 +458,8 @@ void obj_activate_sprite(u8 *obj)
     else
     {
         obj_load_record(*(void **)(obj + 0x294), gSpriteSelectAnimTable[(((u32)armed << 26) >> 29) * 2 + 1],
-                        1, 0, 0);
-        set_flag(GAME_FLAGS, 0, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344)), 0);
+                        1, NULL, 0);
+        set_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344)), 0);
         block = (struct ObjInitS *)obj;
         ((struct Mid4At6 *)&block->flags)->mid4 = 0;
         block->unk23B = 0;
@@ -504,7 +504,7 @@ void obj_commit_sprite(u8 *obj)
     else
     {
         /* *pending is NULL here: the last argument is 0 */
-        obj_load_record(*(void **)(obj + 0x294), 3, 0, 0, (u32)*pending);
+        obj_load_record(*(void **)(obj + 0x294), 3, 0, NULL, (u32)*pending);
     }
 }
 
@@ -563,10 +563,10 @@ void obj_step_anim(u8 *obj, u32 frame)
     }
     else if (*blockFlags & 4)
     {
-        if (test_flag(GAME_FLAGS, 0, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344))) == 0)
+        if (test_flag(GAME_FLAGS, NULL, BLOCK_HIT_FLAG(*(u16 *)(obj + 0x344))) == 0)
         {
             obj_load_record(*(void **)(obj + 0x294),
-                            gSpriteSelectAnimTable[(((u32)*blockFlags << 26) >> 29) * 2 + 1], 0, 0, 0);
+                            gSpriteSelectAnimTable[(((u32)*blockFlags << 26) >> 29) * 2 + 1], 0, NULL, 0);
         }
     }
 }

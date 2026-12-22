@@ -180,11 +180,11 @@ void call_faf8_pair(struct Room *pair, u32 phase)
 u32 test_flag_stage(void *obj)
 {
     u32 stage;
-    if (test_flag(gSaveData + 0x38C, 0, 0x205) == 0)
+    if (test_flag(gSaveData + 0x38C, NULL, 0x205) == 0)
     {
-        if (test_flag(gSaveData + 0x38C, 0, 0x204) == 0)
+        if (test_flag(gSaveData + 0x38C, NULL, 0x204) == 0)
         {
-            stage = test_flag(gSaveData + 0x38C, 0, 0x203) != 0;
+            stage = test_flag(gSaveData + 0x38C, NULL, 0x203) != 0;
         }
         else
         {

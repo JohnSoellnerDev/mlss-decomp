@@ -643,16 +643,16 @@ void obj_update_entry(u8 *task)
                 if (test_flag_stage(obj) <= (*(u32 *)(ent + 0x22C) & 3))
                     break;
                 ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
-                obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
+                obj_load_record(*(void **)(ent + 0x294), 1, 0, NULL, 0);
                 (*(struct Sprite **)(ent + 0x294))->flags.bits.mode = 2;
                 obj_set_active((struct FieldObj *)ent, 0);
-                set_flag(gSaveData + 0x38C, 0, ((*(u32 *)(ent + 0x22C) << 10) >> 20) + 0x1160, 1);
+                set_flag(gSaveData + 0x38C, NULL, ((*(u32 *)(ent + 0x22C) << 10) >> 20) + 0x1160, 1);
                 break;
             case 4:
                 if (*(s8 *)(unit + 0x342) != 0)
                     break;
                 ((struct SubLo3 *)(ent + 0x214))->lo3 = 1;
-                obj_load_record(*(void **)(ent + 0x294), 1, 0, 0, 0);
+                obj_load_record(*(void **)(ent + 0x294), 1, 0, NULL, 0);
                 (*(struct Sprite **)(ent + 0x294))->flags.bits.mode = 1;
                 obj_set_active((struct FieldObj *)ent, 0);
                 break;
@@ -746,7 +746,7 @@ void obj_update_oam(u8 *ent)
             ((struct ObjFlags209 *)obj)->dirty = 0;
     }
     obj_list_pass_0a8c();
-    carrier = 0;
+    carrier = NULL;
     rideA = *(u8 **)(obj + 0x200);
     rideB = *(u8 **)(obj + 0x204);
     if (*(u16 *)(rideA + 0x218) == 0x1025 || *(u16 *)(rideA + 0x218) == 0x1029)

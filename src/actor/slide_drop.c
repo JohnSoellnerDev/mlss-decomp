@@ -331,7 +331,7 @@ void actor_setup_part_wait(struct Actor *obj)
         (obj->child)->posX = obj->baseX + 0x2200;
         (obj->child)->posY = obj->baseY;
         (obj->child)->state = part_drift_right;
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -473,7 +473,7 @@ void actor_idle_reset(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -709,7 +709,7 @@ void actor_start_motion_wait(struct Actor *obj)
             obj->flags.bits.absTarget = 1;
             start_motion(obj);
             obj_list_push_default(obj);
-            obj->handlers[0] = 0;
+            obj->handlers[0] = NULL;
             obj->timer = 15;
             if (obj->dx == 0)
                 obj->handlers[2] = actor_lookup_slot_wait;

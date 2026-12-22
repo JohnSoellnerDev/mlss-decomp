@@ -66,7 +66,7 @@ void hero_a_step_16_b_idle(struct Actor *body)
     struct Actor *body_a = &hero_a->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
-    if (body_b->state == 0)
+    if (body_b->state == NULL)
     {
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
@@ -536,7 +536,7 @@ void pair_finish_and_rebuild(struct Actor *body)
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
 
@@ -565,7 +565,7 @@ void pair_finish_and_rebuild(struct Actor *body)
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
     }
@@ -637,7 +637,7 @@ void pair_regroup(struct Actor *body)
                 ((struct ObjFlags *)entry->obj)->flags = 0x10;
         }
     }
-    spawned = obj_spawn_linked(body_a, 0, 0);
+    spawned = obj_spawn_linked(body_a, 0, NULL);
     spawned->flags.bits.bit0 = 1;
     spawned->flags.bits.bit2 = 1;
     last_place = partner->part->counter;
@@ -1207,7 +1207,7 @@ done:
     }
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
-        body_b->state = 0;
+        body_b->state = NULL;
         enter_finish_rebuild(body_b);
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
@@ -1227,7 +1227,7 @@ done:
     }
     if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
     {
-        body_a->state = 0;
+        body_a->state = NULL;
         enter_finish_rebuild(body_a);
     }
 }

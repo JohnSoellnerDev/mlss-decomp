@@ -112,7 +112,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
     if (curX != goalX || obj->posY != obj->tgtY || z != tz || obj->unk18 != tzb || cellStep != 0)
     {
         found = 0;
-        bestTile = 0;
+        bestTile = NULL;
         bestC = 0;
         kindA = 0;
         kindC = 0;

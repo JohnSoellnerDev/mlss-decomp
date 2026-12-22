@@ -211,7 +211,7 @@ void pair_end_place_both_a(struct Actor *body)
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
 
@@ -238,7 +238,7 @@ void pair_end_place_both_a(struct Actor *body)
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
     }
@@ -471,7 +471,7 @@ void hero_b_step_reach_13a4(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_b->mode))
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
 
@@ -497,7 +497,7 @@ void hero_b_step_reach_13a4(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
     }
@@ -1207,7 +1207,7 @@ void hero_pair_attach_2dac(struct Actor *body)
             if (fx_id != 0)
             {
                 /* the item's effect object starts at the partner's position */
-                fx_obj = obj_spawn_linked(body_a, fx_id, 0);
+                fx_obj = obj_spawn_linked(body_a, fx_id, NULL);
                 fx_obj->posX = partner->posX + (partner->ofsX << 8);
                 fx_obj->posY = partner->posY + (partner->ofsY << 8);
                 fx_obj->posZ = partner->posZ + (partner->ofsZ << 8);
@@ -1422,7 +1422,7 @@ void hero_pair_finish(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(bodyB->mode))
         {
-            bodyB->state = 0;
+            bodyB->state = NULL;
             enter_finish_rebuild(bodyB);
         }
 
@@ -1460,7 +1460,7 @@ void hero_pair_finish(struct Actor *body)
         }
         if (HERO_MODE_ACTIVE(bodyA->mode))
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
     }
@@ -1616,7 +1616,7 @@ void hero_pair_end_when_idle(struct Actor *body)
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
 
-    if (body_a->state == 0 && body_b->state == 0)
+    if (body_a->state == NULL && body_b->state == NULL)
     {
         release_slot4_tiles();
         obj_release(body);

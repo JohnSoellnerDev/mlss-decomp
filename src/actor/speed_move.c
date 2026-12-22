@@ -40,7 +40,7 @@ void spawn_child_and_arm(struct Actor *obj)
         child->drawDepth = obj->drawDepth - 1;
         childFlags = &child->flags.byte;
         *childFlags |= 8;
-        child->state = 0;
+        child->state = NULL;
         sprite_set_action(obj, 2, 0x40B4, 0);
         sprite_set_action(obj->child, 2, 0, 0);
         obj_detach_active(gWorld->slots[0]->body.sprite);
@@ -256,7 +256,7 @@ void wait_timer_then_place(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0x40AA, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -437,7 +437,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->owner = obj->owner;
         obj_list_push_default(leftA);
         leftA->handlers[0] = bind_part_then_step;
-        leftA->handlers[1] = 0;
+        leftA->handlers[1] = NULL;
         leftA->timer = 0x3C;
         leftA->state = timer_then_step_2b35;
 
@@ -466,7 +466,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->owner = obj->owner;
         obj_list_push_default(leftB);
         leftB->handlers[0] = roll_action_chance;
-        leftB->handlers[1] = 0;
+        leftB->handlers[1] = NULL;
 
         rightB = obj_spawn(obj->part, 0x40BA, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, 0, 1);
         leftB->child = rightB;
@@ -584,7 +584,7 @@ void move_by_speed_xy(struct Actor *obj)
         if (obj->posZ <= 0)
         {
             obj->posZ = obj->part->targetH;
-            obj->state = 0;
+            obj->state = NULL;
         }
     }
 }

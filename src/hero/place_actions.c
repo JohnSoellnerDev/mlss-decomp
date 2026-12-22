@@ -383,7 +383,7 @@ void hero_pair_link_fx(struct Actor *self)
         }
         if ((a->mode & 6) == 2 || (a->mode & 6) == 4)
         {
-            a->state = 0;
+            a->state = NULL;
             start_action_4(a);
         }
         if ((b->mode & 6) == 2 || (b->mode & 6) == 4)
@@ -395,7 +395,7 @@ void hero_pair_link_fx(struct Actor *self)
         }
         if ((b->mode & 6) == 2 || (b->mode & 6) == 4)
         {
-            b->state = 0;
+            b->state = NULL;
             start_action_4(b);
         }
     }
@@ -715,7 +715,7 @@ void hero_b_pair_finish(void)
         mode = &body->mode;
         if ((*mode & 6) == 2 || (*mode & 6) == 4)
         {
-            body->state = 0;
+            body->state = NULL;
             enter_finish_rebuild(body);
         }
     }
@@ -1077,7 +1077,7 @@ void hero_a_pair_finish(void)
         mode = &hero_a->mode;
         if (HERO_MODE_ACTIVE(*mode))
         {
-            hero_a->state = 0;
+            hero_a->state = NULL;
             enter_finish_rebuild(hero_a);
         }
     }
@@ -1196,7 +1196,7 @@ void hero_a_stop_anim_if_active(struct Actor *body)
         sprite_set_action(heroA, 0, 0xFFFFFFFF, 0);
         heroA->sprite->mirror.bits.flip = 0;
         heroA->sprite->flags.bits.mode = 0;
-        heroA->state = 0;
+        heroA->state = NULL;
     }
 }
 
@@ -1211,6 +1211,6 @@ void hero_b_stop_anim_if_active(struct Actor *body)
         sprite_set_action(heroB, 0, 0xFFFFFFFF, 0);
         heroB->sprite->mirror.bits.flip = 0;
         heroB->sprite->flags.bits.mode = 0;
-        heroB->state = 0;
+        heroB->state = NULL;
     }
 }

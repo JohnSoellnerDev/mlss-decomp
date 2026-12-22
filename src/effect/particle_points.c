@@ -176,7 +176,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
     if ((s16)timer < 0)
     {
         sound_stop_song(0x126);
-        (obj->owner)->state = 0;
+        (obj->owner)->state = NULL;
         data = (obj->owner)->part;
         if (data->slot == -1)
         {
@@ -217,7 +217,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         *targetX += 0x4000;
         /* never true: keeps the register vars live as the original's */
         if (targetH == dst)
-            targetH = 0;
+            targetH = NULL;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
@@ -301,10 +301,10 @@ void obj_timer_release_child_start_motion(struct Actor *obj)
     obj->timer = timer;
     if ((s16)timer < 0)
     {
-        if (obj->child != 0)
+        if (obj->child != NULL)
         {
             obj_release(obj->child);
-            obj->child = 0;
+            obj->child = NULL;
         }
         obj->targetX = (data = obj->part)->targetX;
         obj->targetY = data->targetY;
@@ -364,7 +364,7 @@ u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
     {
         obj->part->heldItem = 0xFF;
     }
-    if ((obj->owner)->handler68 != 0)
+    if ((obj->owner)->handler68 != NULL)
     {
         (obj->owner)->handler68(obj->owner);
     }
@@ -387,7 +387,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     s32 heightSq;
 
     item = world->curEntry; /* the item being used */
-    itemObj = obj_spawn_linked(obj, 0x4188 + item->kind, 0);
+    itemObj = obj_spawn_linked(obj, 0x4188 + item->kind, NULL);
     itemObj->baseZ += obj->ofsZ << 8;
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
@@ -699,7 +699,7 @@ void obj_state_spawn_child(struct Actor *obj)
             item->drawGroup = 0xFF;
             sprite_set_action(item, 0, 0, 0);
         }
-        obj->anim = 0;
+        obj->anim = NULL;
         sprite_set_action(obj, 0xC, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_pose_active_arrive;
@@ -794,7 +794,7 @@ void obj_begin_move_pair(struct Actor *obj)
     *pTargetX += 0x4000;
     /* never true: only keeps the pointers in r1-r3 */
     if (pTargetH == pLast)
-        pTargetH = 0;
+        pTargetH = NULL;
     obj->flags.bits.absTarget = 1;
     obj->motionSpeed = obj->paramA0 << 8;
     obj->motionStart = 0;
@@ -892,7 +892,7 @@ void obj_timer_release_move_pair(struct Actor *obj)
             *targetH = ((obj->owner)->part)->targetH;
             *targetX += 0x4000;
             if (targetH == lastSet)
-                targetH = 0;
+                targetH = NULL;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x200;
             obj->motionStart = 0;
@@ -964,7 +964,7 @@ void obj_begin_jump_to_data(struct Actor *obj)
 
     *ground = targetH;
     obj->dhStep = jump_velocity(&obj->dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->targetX - obj->baseX,
-                                data->targetY - obj->baseY, targetH - obj->baseZ, 0x2800, 0x7CC, 0xFD, 0);
+                                data->targetY - obj->baseY, targetH - obj->baseZ, 0x2800, 0x7CC, 0xFD, NULL);
     obj->state = obj_fall_settle_step;
 }
 
@@ -1132,11 +1132,11 @@ void obj_load_code_entry_then_wait(struct Actor *obj)
 
     if ((held & 0x80) == 0)
     {
-        nextState = 0;
+        nextState = NULL;
     }
     else if (held == 0xFF)
     {
-        nextState = 0;
+        nextState = NULL;
     }
     else
     {
@@ -1161,11 +1161,11 @@ void obj_select_code_entry_world(struct Actor *obj)
 
     if ((itemIndex & 0x80) == 0)
     {
-        next = 0;
+        next = NULL;
     }
     else if (itemIndex == 0xFF)
     {
-        next = 0;
+        next = NULL;
     }
     else
     {
@@ -1343,28 +1343,28 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
     u32 attr;
 
     if (type == 0)
-        return 0;
-    if (owner != 0)
+        return NULL;
+    if (owner != NULL)
         mirror = owner->sprite->mirror.bits.flip;
     else
         mirror = 0;
     switch (type)
     {
     case FX_OP_OWNER_DETACH:
-        if (owner == 0)
-            return 0;
-        if (owner->part == 0)
-            return 0;
-        if (owner->sprite == 0)
-            return 0;
+        if (owner == NULL)
+            return NULL;
+        if (owner->part == NULL)
+            return NULL;
+        if (owner->sprite == NULL)
+            return NULL;
         obj_detach_active(owner->sprite);
         break;
     case FX_OP_OWNER_DONE:
-        if (owner == 0)
-            return 0;
+        if (owner == NULL)
+            return NULL;
         data = owner->part;
-        if (data == 0)
-            return 0;
+        if (data == NULL)
+            return NULL;
         ((struct DataFlags111 *)data)->bit0 = 0;
         task_list_remove((struct RingNode *)data);
         set_cur_flags_pending(0x2000);
@@ -1390,7 +1390,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         {
         case 0:
         case 1:
-            return 0;
+            return NULL;
         case 5:
             return effect_spawn_at(cursor[0], mirror ? x - cursor[1] : x + cursor[1], y + cursor[2],
                                    h + cursor[3], owner);
@@ -1422,7 +1422,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             owner->sprite->callback5C = flush_pending_count;
             owner->sprite->flags29.bits.bit1 = 0;
             owner->sprite->data60 = (s32)owner->part;
-            return 0;
+            return NULL;
         case 9:
             routine = start_obj_frame;
             goto start;
@@ -1430,9 +1430,9 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             routine = stream_next_halfword;
             goto start;
         case 11:
-            if (owner != 0)
+            if (owner != NULL)
                 upload_strip_from_rec((struct StripObj *)owner->sprite, (struct StripRec *)cursor);
-            return 0;
+            return NULL;
         default:
             for (;;)
                 ;
@@ -1450,7 +1450,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
                 local.delay = 0;
                 local.state = routine;
                 routine(&local);
-                if (local.state != 0)
+                if (local.state != NULL)
                 {
                     task = (struct FxTaskData *)task_create_list_40(local.state);
                     link = task->link;
@@ -1463,7 +1463,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         }
         break;
     }
-    return 0;
+    return NULL;
 }
 
 /*
@@ -1488,7 +1488,7 @@ void fx_script_step(struct FxSpawnList *fx)
             fx->active = 0;
             return;
         case FX_WAIT_OWNER_IDLE:
-            if (fx->owner != 0 && fx->owner->state != 0 && ((struct ObjFlags76 *)fx->owner)->mode != 3)
+            if (fx->owner != NULL && fx->owner->state != NULL && ((struct ObjFlags76 *)fx->owner)->mode != 3)
                 return;
             break;
         case FX_WAIT_NOT_BUSY:
@@ -1496,7 +1496,7 @@ void fx_script_step(struct FxSpawnList *fx)
                 return;
             break;
         case FX_WAIT_OWNER_LANDED:
-            if (fx->owner != 0 && ((struct ObjFlags76 *)fx->owner)->mode != 3 &&
+            if (fx->owner != NULL && ((struct ObjFlags76 *)fx->owner)->mode != 3 &&
                 fx->owner->posZ != (fx->owner->part)->targetH)
                 return;
             break;
@@ -1506,11 +1506,11 @@ void fx_script_step(struct FxSpawnList *fx)
         switch (op)
         {
         case FX_OP_OWNER_DONE:
-            if (fx->owner != 0)
+            if (fx->owner != NULL)
             {
                 struct ActorPart *data = fx->owner->part;
 
-                if (data != 0)
+                if (data != NULL)
                 {
                     ((struct DataFlags111 *)data)->bit0 = 0;
                     task_list_remove((struct RingNode *)data);
@@ -1519,7 +1519,7 @@ void fx_script_step(struct FxSpawnList *fx)
             }
             break;
         case FX_OP_OWNER_DETACH:
-            if (fx->owner != 0 && fx->owner->part != 0)
+            if (fx->owner != NULL && fx->owner->part != NULL)
                 obj_detach_active(fx->owner->sprite);
             break;
         case FX_OP_TIMED_SPRITE:
@@ -1593,7 +1593,7 @@ void fx_script_step(struct FxSpawnList *fx)
             args += 3;
             break;
         case FX_OP_STRIP_UPLOAD_OWNER:
-            if (fx->owner != 0)
+            if (fx->owner != NULL)
                 upload_strip_from_rec((struct StripObj *)fx->owner->sprite, (struct StripRec *)args);
             args += 3;
             break;
@@ -1644,14 +1644,14 @@ void fx_spawn_list_step(struct FxSpawnList *fx)
 
         if (type == 0xFFFD)
         {
-            effect_spawn_at(type, (s16)rec[1], (s16)rec[2], (s16)rec[3], 0);
+            effect_spawn_at(type, (s16)rec[1], (s16)rec[2], (s16)rec[3], NULL);
         }
         else
         {
             s32 x = fx->baseX;
             struct Actor *owner = fx->owner;
 
-            if (owner != 0 && (owner->sprite->mirror.byte & 0x40))
+            if (owner != NULL && (owner->sprite->mirror.byte & 0x40))
             {
                 x -= (s16)rec[1];
             }
@@ -1707,10 +1707,10 @@ void fx_tick_move_records(struct FxMove *fx)
     actionTrack = fx->h;
     move_record_by_table((struct StreamObj *)owner, offsetTrack, sizeTrack);
     /* an owner that is its data's own object also moves its children and the data's record list */
-    if (owner->part != 0 && (u8 *)owner->part + 8 == (u8 *)owner)
+    if (owner->part != NULL && (u8 *)owner->part + 8 == (u8 *)owner)
     {
         child = owner->child;
-        if (child != 0)
+        if (child != NULL)
         {
             do
             {
@@ -1719,11 +1719,11 @@ void fx_tick_move_records(struct FxMove *fx)
                     move_record_by_table((struct StreamObj *)child, offsetTrack, sizeTrack);
                 }
                 child = child->child;
-            } while (child != 0);
+            } while (child != NULL);
         }
         listHead = (struct MoveNode *)owner->part;
         first = listHead->next;
-        if (first != 0)
+        if (first != NULL)
         {
             cur = first;
             if (cur != listHead)
@@ -2716,7 +2716,7 @@ void advance_path(struct StreamObj *obj)
     {
         add_obj_target_offset(gWorld->focus24C, -(s16)obj->unk12, -(s16)obj->unk14);
         gWorld->flags.bits.bit1 = 0;
-        obj->state = 0;
+        obj->state = NULL;
     }
     else
     {
@@ -2770,7 +2770,7 @@ void show_frame_pair(u32 index)
         roundedSize += 0x1F;
     }
     gSys.bgPalDirty |= (0xFF00 >> (8 - (roundedSize >> 5))) & 0xFF00;
-    task_push_list_50(copy_bg_block_flipped, 0);
+    task_push_list_50(copy_bg_block_flipped, NULL);
 }
 
 /* Takes down the picture show_frame_pair put up (gWorld->tile26C): copies the colours it saved at
@@ -2803,10 +2803,10 @@ void frame_copy_fade_clear(void)
     }
     sys->bgPalDirty |= (0xFF00 >> (8 - (palSize >> 5))) & ~0xFF;
     scroll = gWorld->scrollBlock;
-    if (scroll != 0)
+    if (scroll != NULL)
     {
         scroll->unk4 = 0;
-        gWorld->scrollBlock = 0;
+        gWorld->scrollBlock = NULL;
         scrollOfs = &gBg2HOfsShadow;
         *scrollOfs = 0;
         scrollOfs += 1;
@@ -2925,12 +2925,12 @@ void upload_strip_from_rec(struct StripObj *obj, struct StripRec *rec)
     s32 srcOfs;
     s32 dstOfs;
 
-    if (obj == 0)
+    if (obj == NULL)
     {
         return;
     }
     dst = obj->dst;
-    if (dst == 0)
+    if (dst == NULL)
     {
         return;
     }
@@ -2976,7 +2976,7 @@ void upload_obj_strip(struct ObjStripRec *obj)
 void set_scroll_slot(s32 x, s32 y)
 {
     struct ScrollBlock *block = gWorld->scrollBlock;
-    if (block == 0)
+    if (block == NULL)
     {
         block = (struct ScrollBlock *)task_create_list_40(update_scroll_shadows);
     }
@@ -3032,7 +3032,7 @@ void stream_next_halfword(struct StreamObj *obj)
 
     if (world->flags.byte & 2)
     {
-        obj->state = 0;
+        obj->state = NULL;
     }
     else
     {
@@ -3244,7 +3244,7 @@ void advance_z(struct PosObj *obj, struct FallParams *params)
 void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack)
 {
     struct Rec *rec = obj->rec;
-    if (rec == 0)
+    if (rec == NULL)
     {
         return;
     }
@@ -3344,7 +3344,7 @@ void count_down_then_stop(struct StreamObj *obj)
     else
     {
         display_pause();
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -3436,7 +3436,7 @@ void release_or_update_rec(struct StreamObj *obj)
     else
     {
         obj_release_node((struct Sprite *)rec);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -3460,7 +3460,7 @@ void run_command_stream(struct StreamObj *obj)
         u16 timer = obj->unk10;
         if (obj->unk10 < 0)
         {
-            obj->state = 0;
+            obj->state = NULL;
         }
         else
         {
@@ -4111,7 +4111,7 @@ void spin_cell_grid(struct CellObj *obj)
         if (obj)
         {
             obj->vtable = gCellVtable;
-            if (obj->unk1C != 0)
+            if (obj->unk1C != NULL)
             {
                 *obj->unk1C = 0;
             }
@@ -4154,7 +4154,7 @@ void spin_cell_grid(struct CellObj *obj)
 void reset_obj_hook(struct CellObj *obj, u32 kind)
 {
     obj->vtable = gCellVtable;
-    if (obj->unk1C != 0)
+    if (obj->unk1C != NULL)
     {
         *obj->unk1C = 0;
     }
@@ -4170,7 +4170,7 @@ struct CellObj *cell_obj_init_task(struct CellObj *obj, u32 kind, u8 *data, u32 
     task_insert((struct ListNode *)obj, kind, data);
     obj->vtable = gCellVtable;
     obj->unk20 = 0;
-    obj->unk1C = 0;
+    obj->unk1C = NULL;
     obj->unk22 = unk22arg;
     byte = &obj->unk24;
     *byte = (unk24arg & 0xF) | 0xC0;
@@ -4267,7 +4267,7 @@ struct SpinTask *zoom_spin_start(s32 n)
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
     gWorld->flags0B.bits.bit5 = 0;
-    task = (struct SpinTask *)task_create_list_4c(zoom_spin_task, 0);
+    task = (struct SpinTask *)task_create_list_4c(zoom_spin_task, NULL);
     task->unk12 = (n > 0) ? 0 : 0x4000;
     task->unk14 = n;
     if (n < 0)
@@ -4298,7 +4298,7 @@ void copy_scroll_and_start_dma(void)
     void (*copy)(u8 *, u8 *, u32);
     u8 **workBuf;
     u8 *dma0;
-    if (((struct WorldRef *)gWorld)->unk260 != 0)
+    if (((struct WorldRef *)gWorld)->unk260 != NULL)
         ((void (*)(void))((struct WorldRef *)gWorld)->unk260)();
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     workBuf = &gWorkBuf;
@@ -4326,7 +4326,7 @@ void apply_bg_scroll_shadows(void)
     set_irq_callback(2, ((struct WorldRef *)gWorld)->unk260);
     gBg2VOfsShadow = 0;
     load_vram_tiles(gWorld->slot4);
-    ((struct WorldRef *)gWorld)->unk260 = 0;
+    ((struct WorldRef *)gWorld)->unk260 = NULL;
     REG_BG0HOFS = gBg0HOfsShadow;
     REG_BG1HOFS = gBg1HOfsShadow;
     REG_BG2HOFS = gBg2HOfsShadow;
@@ -4383,7 +4383,7 @@ void zoom_spin_task(struct SpinTask *task)
     if ((speed > 0 && angle > 0x3F) || (speed < 0 && angle <= 0))
     {
         set_irq_callback(2, apply_bg_scroll_shadows);
-        task->callback = 0;
+        task->callback = NULL;
         return;
     }
     sinv = gSineTable[angle & 0xFF] / 64;
@@ -4402,7 +4402,7 @@ void zoom_spin_task(struct SpinTask *task)
     v2 = gBg2VOfsShadow;
     v3 = gBg3VOfsShadow;
     /* The line counter reuses the task variable: the task is not needed any more. */
-    for (task = 0; (s32)task < rows; task = (struct SpinTask *)((s32)task + 1))
+    for (task = NULL; (s32)task < rows; task = (struct SpinTask *)((s32)task + 1))
     {
         t = (((s32)task - top) * step) / 0x100 - top;
         vofs = (flags & 1) ? (t + v0) & 0xFFFF : 0x1000 - (s32)task;
@@ -4744,7 +4744,7 @@ void run_obj_entry(u32 arg)
     u32 n;
     obj = (struct VtObjRef *)gWorld->oldEffect;
     n = 0;
-    if (obj != 0)
+    if (obj != NULL)
         n = obj->unkA;
     display_start_fade((void *)gWorld->menu248, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     {
@@ -4786,7 +4786,7 @@ void clear_ewram_from_obj(void)
 
     obj = (struct VtObjRef *)gWorld->oldEffect;
     fillValue = 0;
-    if (obj != 0)
+    if (obj != NULL)
         fillValue = obj->unkA;
     ((void (*)(u32, void *, u32))gMemRoutines)(fillValue, gBgPaletteShadow, 0x200);
     fillValue |= fillValue << 16;
@@ -4907,10 +4907,10 @@ u8 *set_text_buffer(u8 *buf)
     u32 size;
     u8 *dst;
     u8 *src;
-    if (buf == 0)
+    if (buf == NULL)
     {
         gRectFillRoutinePtr = rect_fill_routine;
-        return 0;
+        return NULL;
     }
     dst = (u8 *)(((u32)buf + 3) & -4);
     src = rect_fill_routine;
@@ -4930,10 +4930,10 @@ u8 *iwram_copy_var_routines(u8 *buf)
     u32 size;
     u32 off;
 
-    if (buf == 0)
+    if (buf == NULL)
     {
         gVarBlockRoutineBase = var_block_routines;
-        return 0;
+        return NULL;
     }
     dst = (u8 *)(((u32)buf + 3) & -4);
     src = var_block_routines;
@@ -5229,7 +5229,7 @@ struct OamNode *spin_mesh_emit_oam(struct SpinMesh *mesh, struct OamNode *oam, s
     struct Sys *sys = &gSys;
     u8 *mats = gModelOamMatrices;
 
-    if (gLightShadeCtx == 0)
+    if (gLightShadeCtx == NULL)
         return oam;
     for (; mesh != NULL; mesh = mesh->next)
     {
@@ -5473,7 +5473,7 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
     i = gLightShadeCtx->end;
     while (i-- != gLightShadeCtx->start)
     {
-        if (gLightShadeCtx->src[i] == 0)
+        if (gLightShadeCtx->src[i] == NULL)
             slot = i;
         else if (gLightShadeCtx->src[i] == pal && gLightShadeCtx->shade[i] == shade)
             return i;
@@ -5520,7 +5520,7 @@ s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
 void light_ctx_free(void)
 {
     heap_free(gLightShadeCtx);
-    gLightShadeCtx = 0;
+    gLightShadeCtx = NULL;
 }
 
 /* Clears the 16 source-palette pointers (src) of the PalSlots table, so every OBJ palette slot is free. */
@@ -5539,23 +5539,23 @@ struct OwnedNode *node_list_remove_owned(struct OwnedNode *head, void *key)
     struct OwnedNode *next;
     struct OwnedNode *prev;
 
-    if (key == 0)
+    if (key == NULL)
     {
         struct OwnedNode *all;
 
         all = head;
-        if (all != 0)
+        if (all != NULL)
         {
             do
             {
                 next = all->next;
                 heap_free(all);
                 all = next;
-            } while (all != 0);
+            } while (all != NULL);
         }
-        return 0;
+        return NULL;
     }
-    for (cur = head; cur != 0; cur = cur->next)
+    for (cur = head; cur != NULL; cur = cur->next)
     {
         if (key == cur->owner)
         {
@@ -5566,13 +5566,13 @@ struct OwnedNode *node_list_remove_owned(struct OwnedNode *head, void *key)
             cur->mark = 0xFF;
         }
     }
-    prev = 0;
-    for (node = head; node != 0; node = next)
+    prev = NULL;
+    for (node = head; node != NULL; node = next)
     {
         next = node->next;
         if ((s8)node->mark < 0)
         {
-            if (prev != 0)
+            if (prev != NULL)
             {
                 prev->next = next;
             }
@@ -5592,7 +5592,7 @@ void node_list_mark_owned(struct OwnedNode *head, void *key)
 {
     struct OwnedNode *node;
 
-    for (node = head; node != 0; node = node->next)
+    for (node = head; node != NULL; node = node->next)
     {
         if (key == node->owner)
         {
@@ -5619,7 +5619,7 @@ void stop_dma_channel(void)
     s32 channel;
 
     heap_free(gWindowLineTable);
-    gWindowLineTable = 0;
+    gWindowLineTable = NULL;
     channel = gLineScrollDmaChannel;
     switch (channel)
     {
@@ -5842,7 +5842,7 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
     u32 vblankCbOffset;
 
     lineTable = gWindowLineTable;
-    if (lineTable != 0)
+    if (lineTable != NULL)
     {
         started = 0;
     }
@@ -5932,7 +5932,7 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 void line_scroll_stop(void)
 {
     heap_free(gLineScrollBuf);
-    set_irq_callback(2, 0);
+    set_irq_callback(2, NULL);
 }
 
 /* Starts the per-column scroll effect: clamps the first and last of the four

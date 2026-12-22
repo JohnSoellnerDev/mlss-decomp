@@ -37,16 +37,16 @@ struct PartObj *init_sprite_object(struct PartObj *obj)
     win->tilemap = (u16 *)tilemap;
     MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, tilemap, TILE_WINDOW_MAP_SIZE);
     MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, (u8 *)win, sizeof(win->slots));
-    win->dirtySpans = 0;
+    win->dirtySpans = NULL;
     spans = win->freeSpans = win->spanPool;
     for (i = TILE_WINDOW_SPAN_COUNT - 2; i >= 0; i--)
         win->spanPool[i].next = &win->spanPool[i + 1];
-    spans[TILE_WINDOW_SPAN_COUNT - 1].next = 0;
-    win->unk27C = 0;
+    spans[TILE_WINDOW_SPAN_COUNT - 1].next = NULL;
+    win->unk27C = NULL;
     win->freeNodes = win->nodePool;
     for (i = TILE_WINDOW_NODE_COUNT - 2; i >= 0; i--)
         win->nodePool[i].next = &win->nodePool[i + 1];
-    win->nodePool[TILE_WINDOW_NODE_COUNT - 1].next = 0;
+    win->nodePool[TILE_WINDOW_NODE_COUNT - 1].next = NULL;
     return (struct PartObj *)win;
 }
 
@@ -130,7 +130,7 @@ void set_tile_slot(u8 *obj, u8 idx, u32 tilemap, u32 column, u32 row, u32 width,
     bit6 = ((struct TileSlotFlags *)slot)->bit6;
     slot->pos = (bit6 * 5 << 7) + (row << 5) + column;
     slot->end = ((height - 1) << 5) + width;
-    slot->block = 0;
+    slot->block = NULL;
 }
 
 /* Adds the span [start, start + len) to the object's sorted list of spans, merging it into any span
@@ -138,11 +138,11 @@ void set_tile_slot(u8 *obj, u8 idx, u32 tilemap, u32 column, u32 row, u32 width,
 void insert_span(u8 *obj, s32 start, s32 len)
 {
     s32 end = start + len;
-    struct SpanNode *prev = 0;
+    struct SpanNode *prev = NULL;
     struct SpanNode *node = *(struct SpanNode **)(obj + 0x1F4);
     struct SpanNode *freeNode;
 
-    if (node == 0 || end < node->start)
+    if (node == NULL || end < node->start)
     {
         goto alloc;
     }
@@ -154,7 +154,7 @@ void insert_span(u8 *obj, s32 start, s32 len)
         }
         prev = node;
         node = node->next;
-        if (node == 0)
+        if (node == NULL)
         {
             goto alloc;
         }
@@ -174,7 +174,7 @@ merge:
 alloc:
     freeNode = *(struct SpanNode **)(obj + 0x1F0);
     *(struct SpanNode **)(obj + 0x1F0) = freeNode->next;
-    if (prev != 0)
+    if (prev != NULL)
     {
         prev->next = freeNode;
     }
@@ -213,7 +213,7 @@ void alloc_tile_slot(u8 *obj, u8 idx, u8 palette)
         ((u8 *)slot)[5] = flags;
         sel = ((u32)flags << 25) >> 31;
         size = ((u32)slot->size << 18) >> 18;
-        if (slot->spare == 0)
+        if (slot->spare == NULL)
         {
             slot->spare = slot->block;
         }
@@ -547,7 +547,7 @@ void draw_slot_number(u8 *obj, u8 idx, u32 x, u32 y, u32 value, u8 palette, u32 
     struct TileSlot *slot = slot_at(obj, idx);
 
     alloc_tile_slot(obj, idx, palette >> 4);
-    vram_slots_draw_number(slot->block, slot->maxTiles, x, y, value, palette, align, 0);
+    vram_slots_draw_number(slot->block, slot->maxTiles, x, y, value, palette, align, NULL);
 }
 
 /* Draws text into tile slot slotIdx of the window obj at pixel (x, y). The slot's tiles are
@@ -556,7 +556,7 @@ void draw_slot_text(u8 *window, u8 slotIdx, u32 x, u32 y, u8 *text, u8 color)
 {
     struct TileSlot *slot;
 
-    if (text != 0)
+    if (text != NULL)
     {
         slot = slot_at(window, slotIdx);
         alloc_tile_slot(window, slotIdx, color >> 4);
@@ -580,7 +580,7 @@ void release_tile_slot(u8 *obj, u8 idx)
 
     if (slot->maxTiles != 0)
     {
-        if (slot->spare != 0)
+        if (slot->spare != NULL)
         {
             block = slot->block;
             if (block == NULL)
@@ -617,7 +617,7 @@ void flush_copy_queue(struct TileWindow *win)
     struct SpanNode *span;
     u32 mapVram;
 
-    while ((span = win->dirtySpans) != 0)
+    while ((span = win->dirtySpans) != NULL)
     {
         /* Cells 0-0x27F are the first tilemap; the second one lives at a different VRAM address. */
         if (span->start <= TILE_WINDOW_MAP_CELLS - 1)

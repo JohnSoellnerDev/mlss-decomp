@@ -336,7 +336,7 @@ u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u3
     case OBJ_MSG_START:
         obj->unk30->unk34((u8 *)obj + obj->unk30->unk30);
         sprite = obj->unk34;
-        if (sprite != 0)
+        if (sprite != NULL)
             sprite->unk12.bits.bit5 = 0;
         obj->unk24 = E0E0_WATCH_HEROES;
         return OBJ_KEEP;
@@ -378,7 +378,7 @@ u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u3
             return OBJ_KEEP;
         return OBJ_DONE;
     case E0E0_TRIGGERED:
-        if (obj->unk34 != 0)
+        if (obj->unk34 != NULL)
             obj_set_sprite_kind(obj, 0x2F);
         else
             obj_set_sprite_kind(obj, 0x3C);

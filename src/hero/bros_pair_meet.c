@@ -47,9 +47,9 @@ u32 hero_pair_start(struct Actor *body)
     anim = (u32)body->anim;
     hero_b_body->anim = (const u8 *)anim;
     hero_a_body->anim = (const u8 *)anim;
-    partner->savedState = 0;
-    hero_b_body->savedState = 0;
-    hero_a_body->savedState = 0;
+    partner->savedState = NULL;
+    hero_b_body->savedState = NULL;
+    hero_a_body->savedState = NULL;
     partner->motionSpeed = 0x100;
     hero_b_body->motionSpeed = 0x100;
     hero_a_body->motionSpeed = 0x100;
@@ -395,7 +395,7 @@ void hero_pair_place_finish(struct Actor *body)
         }
         if ((body_a->mode & 6) == 2 || (body_a->mode & 6) == 4)
         {
-            body_a->state = 0;
+            body_a->state = NULL;
             enter_finish_rebuild(body_a);
         }
 
@@ -436,7 +436,7 @@ void hero_pair_place_finish(struct Actor *body)
         }
         if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
         {
-            body_b->state = 0;
+            body_b->state = NULL;
             enter_finish_rebuild(body_b);
         }
     }
@@ -705,9 +705,9 @@ u32 pair_meet_hero_pair_start_b(struct Actor *body)
     anim = body->anim;
     body_b->anim = anim;
     body_a->anim = anim;
-    partner->savedState = 0;
-    body_b->savedState = 0;
-    body_a->savedState = 0;
+    partner->savedState = NULL;
+    body_b->savedState = NULL;
+    body_a->savedState = NULL;
     partner->motionSpeed = 0x100;
     body_b->motionSpeed = 0x100;
     body_a->motionSpeed = 0x100;
@@ -1218,7 +1218,7 @@ void hero_pair_place_b_then_a(struct Actor *body)
         mode = &bodyB->mode;
         if ((*mode & 6) == 2 || (*mode & 6) == 4)
         {
-            bodyB->state = 0;
+            bodyB->state = NULL;
             enter_finish_rebuild(bodyB);
         }
 
@@ -1258,7 +1258,7 @@ void hero_pair_place_b_then_a(struct Actor *body)
         }
         if ((*mode & 6) == 2 || (*mode & 6) == 4)
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
     }

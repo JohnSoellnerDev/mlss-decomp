@@ -1537,7 +1537,7 @@ u32 cmd_push_handle(struct Owner *owner, u32 unused, u32 *args)
     u32 handle;
 
     handle = (u32)create_obj_de4(0, args[0], 1, -1, -1, -1, -1);
-    obj_load_record((void *)handle, 0, -1, 0, 0);
+    obj_load_record((void *)handle, 0, -1, NULL, 0);
     state = owner->unk24;
     state->handles[((struct HandleCount *)&state->busy9A2)->count++] = handle;
     ((struct HandleCount *)&owner->unk24->busy9A2)->busy = 1;
@@ -1874,7 +1874,7 @@ void clear_slot_marks(struct Owner *owner)
 
         do
         {
-            if (slot->obj != 0)
+            if (slot->obj != NULL)
                 slot->obj->animSpeed = 0;
             slot++;
             remaining--;
@@ -1920,10 +1920,10 @@ void owner_destroy(struct Owner *owner, u32 arg)
         free_ptr_pair((void **)owner->aux, 3);
         owner->aux = 0;
     }
-    if (owner->entry != 0)
+    if (owner->entry != NULL)
     {
         release_obj_parts((struct TextHolder *)owner->entry, 3);
-        owner->entry = 0;
+        owner->entry = NULL;
     }
     heap_free(owner->unk24);
     vars = (struct VarBlockText *)gSaveData;
@@ -1945,7 +1945,7 @@ struct Owner *owner_create(struct Owner *owner, u32 prio, u8 *arg)
 
     task_insert((struct ListNode *)owner, prio, arg);
     owner->type = (u32)gOwnerTypeCreateDestroy;
-    owner->entry = 0;
+    owner->entry = NULL;
     owner->aux = 0;
     state = heap_alloc_raw(1, 0x9A8, gStateTag);
     owner->unk24 = (struct OwnerState *)state;

@@ -179,9 +179,9 @@ void release_timers_0908(void)
     u32 *handler;
 
     heap_free(gSpriteSortRoutine);
-    gSpriteSortRoutine = 0;
-    gSpriteEmitRoutine = 0;
-    gSpriteThirdRoutine = 0;
+    gSpriteSortRoutine = NULL;
+    gSpriteEmitRoutine = NULL;
+    gSpriteThirdRoutine = NULL;
     for (i = 0; i < SPRITE_CMD_HANDLER_COUNT; i++)
     {
         if ((gSpriteHandlerMask >> i) & 1)

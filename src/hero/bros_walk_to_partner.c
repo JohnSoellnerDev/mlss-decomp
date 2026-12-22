@@ -57,9 +57,9 @@ u32 pair_heroes_with_partner(struct Actor *body)
     anim = (u32)body->anim;
     bodyB->anim = (const u8 *)anim;
     bodyA->anim = (const u8 *)anim;
-    partner->savedState = 0;
-    bodyB->savedState = 0;
-    bodyA->savedState = 0;
+    partner->savedState = NULL;
+    bodyB->savedState = NULL;
+    bodyA->savedState = NULL;
     partner->motionSpeed = 0x100;
     bodyB->motionSpeed = 0x100;
     bodyA->motionSpeed = 0x100;
@@ -512,7 +512,7 @@ void hero_pair_place_finish_t3cc(struct Actor *body)
         }
         if ((hero_a->mode & 6) == 2 || (hero_a->mode & 6) == 4)
         {
-            hero_a->state = 0;
+            hero_a->state = NULL;
             enter_finish_rebuild(hero_a);
         }
         if ((hero_b->mode & 6) == 2 || (hero_b->mode & 6) == 4)
@@ -536,7 +536,7 @@ void hero_pair_place_finish_t3cc(struct Actor *body)
         }
         if ((hero_b->mode & 6) == 2 || (hero_b->mode & 6) == 4)
         {
-            hero_b->state = 0;
+            hero_b->state = NULL;
             enter_finish_rebuild(hero_b);
         }
     }
@@ -560,7 +560,7 @@ void hero_a_link_when_ready(struct Actor *body)
 
     heroBody = &gWorld->slots[HERO_SLOT_A]->body;
     partner = body->owner;
-    if (partner->state == 0 && partner->baseZ > 0x800)
+    if (partner->state == NULL && partner->baseZ > 0x800)
     {
         partner->owner = body;
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
@@ -739,7 +739,7 @@ reached_done:
         }
         if ((hero_b_body->mode & 6) == 2 || (hero_b_body->mode & 6) == 4)
         {
-            hero_b_body->state = 0;
+            hero_b_body->state = NULL;
             enter_finish_rebuild(hero_b_body);
         }
     }
@@ -791,7 +791,7 @@ void hero_a_end_anim_clear(struct Actor *body)
             heroBody->sprite->mirror.bits.flip = 0;
             heroBody->sprite->flags.bits.mode = 0;
         }
-        body->state = 0;
+        body->state = NULL;
         body->drawGroup = 0;
     }
 }
@@ -850,7 +850,7 @@ void step_motion_then_end(struct Actor *body)
     step_motion(body);
     if (body->flags.byte & BODY_FLAG_MOTION_DONE)
     {
-        body->state = 0;
+        body->state = NULL;
         body->drawGroup = 0;
     }
 }
@@ -885,9 +885,9 @@ u32 hero_pair_setup_pose(struct Actor *body)
     anim = (u32)body->anim;
     body_b->anim = (const u8 *)anim;
     body_a->anim = (const u8 *)anim;
-    partner->savedState = 0;
-    body_b->savedState = 0;
-    body_a->savedState = 0;
+    partner->savedState = NULL;
+    body_b->savedState = NULL;
+    body_a->savedState = NULL;
     partner->motionSpeed = 0x100;
     body_b->motionSpeed = 0x100;
     body_a->motionSpeed = 0x100;
@@ -1363,7 +1363,7 @@ void hero_pair_place_both_finish_t399(void)
         }
         if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
 
@@ -1401,7 +1401,7 @@ void hero_pair_place_both_finish_t399(void)
         }
         if ((bodyB->mode & 6) == 2 || (bodyB->mode & 6) == 4)
         {
-            bodyB->state = 0;
+            bodyB->state = NULL;
             enter_finish_rebuild(bodyB);
         }
     }
@@ -1420,7 +1420,7 @@ void hero_b_link_when_ready(struct Actor *body)
 
     hero = &gWorld->slots[HERO_SLOT_B]->body;
     target = body->owner;
-    if (target->state == 0 && target->baseZ > 0x800)
+    if (target->state == NULL && target->baseZ > 0x800)
     {
         target->owner = body;
         if ((target->mode & 6) == 2 || (target->mode & 6) == 4)
@@ -1590,7 +1590,7 @@ check:
         }
         if ((bodyA->mode & 6) == 2 || (bodyA->mode & 6) == 4)
         {
-            bodyA->state = 0;
+            bodyA->state = NULL;
             enter_finish_rebuild(bodyA);
         }
     }
@@ -1642,7 +1642,7 @@ void hero_b_release(struct Actor *body)
             heroBody->sprite->mirror.bits.flip = 0;
             heroBody->sprite->flags.bits.mode = 0;
         }
-        body->state = 0;
+        body->state = NULL;
         body->drawGroup = 0;
     }
 }
@@ -1701,7 +1701,7 @@ void body_step_then_end(struct Actor *body)
     step_motion(body);
     if (body->flags.byte & 0x20)
     {
-        body->state = 0;
+        body->state = NULL;
         body->drawGroup = 0;
     }
 }

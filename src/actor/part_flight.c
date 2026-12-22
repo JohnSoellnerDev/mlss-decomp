@@ -95,7 +95,7 @@ void motion_end(struct Part *obj)
     if (moving == 0)
     {
         sprite_set_action((struct Actor *)obj, -1, -1, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -125,9 +125,9 @@ void part_launch_a(struct Part *obj)
         shot->link = target;
         ((struct Flags76Bits *)&target->flags76)->bit7 = 0;
         obj_list_push_default((struct Actor *)shot);
-        shot->handler5C = 0;
-        shot->handler60 = 0;
-        shot->handler64 = 0;
+        shot->handler5C = NULL;
+        shot->handler60 = NULL;
+        shot->handler64 = NULL;
         shot->kind74 = 3;
 
         // During the flight velA/velB/velH hold the start point in pixels and
@@ -166,9 +166,9 @@ void part_launch_b(struct Part *obj)
         shot->link6C = obj->link6C;
         shot->link = obj->link;
         obj_list_push_default((struct Actor *)shot);
-        shot->handler5C = 0;
-        shot->handler60 = 0;
-        shot->handler64 = 0;
+        shot->handler5C = NULL;
+        shot->handler60 = NULL;
+        shot->handler64 = NULL;
         shot->kind74 = 3;
 
         // Start point in pixels, and the distance (1/256 px) from there to the target.
@@ -199,7 +199,7 @@ void part_flight_a(struct Part *shot)
     {
         set_slot_value(0xAD, -1);
         shot->stepH = jump_velocity(&shot->velA, &shot->velB, &shot->velH, -0xC800,
-                                    -(shot->targetB * 0xC800) / shot->targetA, 0, 0x3000, 0x400, 0x100, 0);
+                                    -(shot->targetB * 0xC800) / shot->targetA, 0, 0x3000, 0x400, 0x100, NULL);
         shot->state = part_settle;
     }
 }
@@ -218,7 +218,7 @@ void part_flight_b(struct Part *shot)
     if (shot->height <= 0x5FF)
     {
         shot->stepH = jump_velocity(&shot->velA, &shot->velB, &shot->velH, -0xA000,
-                                    -(shot->targetB * 0xA000) / shot->targetA, 0, 0x3800, 0x280, 0x100, 0);
+                                    -(shot->targetB * 0xA000) / shot->targetA, 0, 0x3800, 0x280, 0x100, NULL);
         shot->state = part_fall;
     }
 }
@@ -242,7 +242,7 @@ void part_fall(struct Part *shot)
         shot->posB = shot->owner->unk44;
         shot->height = shot->owner->unk48;
         shot->stepH = jump_velocity(&shot->velA, &shot->velB, &shot->velH, shot->owner->baseH - 0xE900, 0x500,
-                                    0x2300, 0x4000, 0x280, 0x100, 0);
+                                    0x2300, 0x4000, 0x280, 0x100, NULL);
         obj_list_remove((struct Actor *)shot);
         shot->state = part_sink;
     }
@@ -308,7 +308,7 @@ void part_stop(struct Part *obj)
     if (obj->sprite->flags12 & 8)
     {
         sprite_set_action((struct Actor *)obj, 0, 0, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -584,7 +584,7 @@ void part_owner_watch(struct Part *obj)
 
             obj->sprite->flags12 = flags | 0x10;
         }
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -659,7 +659,7 @@ void part_offscreen(struct Part *obj)
  * and moves on to wait_for_index. */
 void part_unlinked_idle(struct Part *obj)
 {
-    if (obj->next == 0)
+    if (obj->next == NULL)
     {
         sprite_set_action((struct Actor *)obj, 0xD, 0, 0);
         obj->state = (void (*)(struct Part *))wait_for_index;
@@ -703,7 +703,7 @@ void part_setup_sprite(struct Part *obj)
    and slot value 0x117 to -1, then goes on to part_anim_wait. */
 void part_motion_wait(struct Part *obj)
 {
-    if (obj->cand80 == 0)
+    if (obj->cand80 == NULL)
     {
         sound_stop_song(0x6C);
         if (obj->flag9C == 0)
@@ -785,14 +785,14 @@ void part_refresh_tiles(struct PartTileTask *task)
     s32 i;
 
     part = task->part;
-    if (part->next != 0)
+    if (part->next != NULL)
     {
         tile = 0x200;
         refresh_slot_flags();
-        for (chain = part->next; chain != 0; chain = chain->next)
+        for (chain = part->next; chain != NULL; chain = chain->next)
         {
             /* the chain itself starts like a node (spriteNodes, then its position) */
-            for (node = (struct SpriteNode *)&chain->spriteNodes; node != 0; node = node->next)
+            for (node = (struct SpriteNode *)&chain->spriteNodes; node != NULL; node = node->next)
             {
                 place_layer_tile(node->x / 0x100, node->y / 0x100, node->z / 0x100, 1, tile);
                 tile += 2;
@@ -896,20 +896,20 @@ void part_update_nodes(struct Part *obj)
     centerX = &obj->targetA;
     centerY = &obj->targetB;
     i = 0;
-    while (node != 0)
+    while (node != NULL)
     {
         angle = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(i * 0x60, 0x14) + 0x50;
         node->x = obj->targetA + radius * (gCosineTable[angle & 0xFF] / 0x40);
         node->y = *centerY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y <= 0x4000)
         {
-            prev->next = 0;
-            if (node != 0)
+            prev->next = NULL;
+            if (node != NULL)
             {
                 do
                 {
                     node = sprite_node_release(node);
-                } while (node != 0);
+                } while (node != NULL);
             }
             break;
         }
@@ -929,7 +929,7 @@ void part_update_nodes(struct Part *obj)
         obj->limA0 = 1;
     }
     cand = (struct Part *)active_candidate((struct Rec *)partner->owner);
-    if (cand != 0)
+    if (cand != NULL)
     {
         partner = (struct Part *)((u8 *)cand + 8);
         dxp = (partner->baseA - *centerX) / 0x100;

@@ -71,7 +71,7 @@ void obj_update_anim_pair(struct DigitPair *obj, u8 snap, u8 tick)
         {
             obj->prev[i] = digit[i];
             obj->shown[i] = digit[i];
-            obj_load_record(obj->digits[i]->unk10, digit[i] + 0x1B, 0, 0, 0);
+            obj_load_record(obj->digits[i]->unk10, digit[i] + 0x1B, 0, NULL, 0);
             obj_set_fields_18(obj->digits[i], obj->digits[i]->unk18, 0x3000, 0);
         }
     }
@@ -86,7 +86,7 @@ void obj_update_anim_pair(struct DigitPair *obj, u8 snap, u8 tick)
                     obj->prev[i] = obj->shown[i];
                     if (--obj->shown[i] < 0)
                         obj->shown[i] = 9;
-                    obj_load_record(obj->digits[i]->unk10, obj->shown[i] + 0x1B, 0, 0, 0);
+                    obj_load_record(obj->digits[i]->unk10, obj->shown[i] + 0x1B, 0, NULL, 0);
                     obj_set_fields_18(obj->digits[i], obj->digits[i]->unk18, 0x2000, 0);
                     obj_setup_slot(obj->digits[i], obj->digits[i]->unk18, 0x3000, 0, 6, (u8)1);
                 }
@@ -167,10 +167,10 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
         for (i = 0; i < 3; i++)
         {
             obj->counters[0].shown[i] = obj->counters[0].prev[i] = digitsA[i];
-            obj_load_record(obj->digits[0][i]->unk10, digitsA[i] + 0x11, 0, 0, 0);
+            obj_load_record(obj->digits[0][i]->unk10, digitsA[i] + 0x11, 0, NULL, 0);
             obj_set_fields_18(obj->digits[0][i], obj->digits[0][i]->unk18, 0x1800, 0);
             obj->counters[1].shown[i] = obj->counters[1].prev[i] = digitsB[i];
-            obj_load_record(obj->digits[1][i]->unk10, digitsB[i] + 0x11, 0, 0, 0);
+            obj_load_record(obj->digits[1][i]->unk10, digitsB[i] + 0x11, 0, NULL, 0);
             obj_set_fields_18(obj->digits[1][i], obj->digits[1][i]->unk18, 0x1800, 0);
         }
     }
@@ -185,7 +185,7 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
                     obj->counters[0].prev[i] = obj->counters[0].shown[i];
                     if (++obj->counters[0].shown[i] > 9)
                         obj->counters[0].shown[i] = 0;
-                    obj_load_record(obj->digits[0][i]->unk10, obj->counters[0].shown[i] + 0x11, 0, 0, 0);
+                    obj_load_record(obj->digits[0][i]->unk10, obj->counters[0].shown[i] + 0x11, 0, NULL, 0);
                     obj_set_fields_18(obj->digits[0][i], obj->digits[0][i]->unk18, 0x800, 0);
                     obj_setup_slot(obj->digits[0][i], obj->digits[0][i]->unk18, 0x1800, 0, 6, (u8)1);
                 }
@@ -199,7 +199,7 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
                     obj->counters[1].prev[i] = obj->counters[1].shown[i];
                     if (++obj->counters[1].shown[i] > 9)
                         obj->counters[1].shown[i] = 0;
-                    obj_load_record(obj->digits[1][i]->unk10, obj->counters[1].shown[i] + 0x11, 0, 0, 0);
+                    obj_load_record(obj->digits[1][i]->unk10, obj->counters[1].shown[i] + 0x11, 0, NULL, 0);
                     obj_set_fields_18(obj->digits[1][i], obj->digits[1][i]->unk18, 0x800, 0);
                     obj_setup_slot(obj->digits[1][i], obj->digits[1][i]->unk18, 0x1800, 0, 6, (u8)1);
                 }
@@ -448,7 +448,7 @@ struct ChildObj *obj_create_pair_children(struct ChildObj *obj, void *partList)
     list_insert(partList, &obj->part70->base);
     obj_create_sprite_10((struct GroupObj *)obj, 4, 0x5007, 0, 2, 2);
     obj->unk78 = 0;
-    *&obj->part74 = 0;
+    *&obj->part74 = NULL;
     obj->unk80 = 0;
     obj->unk7C = 0;
     obj->unk88 = 0;
@@ -856,7 +856,7 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
         if (y - r > 0xA000)
         {
             obj_list_unlink(list, &ball->base);
-            if (ball != 0)
+            if (ball != NULL)
                 ((const struct ChaseClass *)ball->base.unkC)
                     ->destroy((u8 *)ball + ((const struct ChaseClass *)ball->base.unkC)->thisOffset, 3);
         }
@@ -870,7 +870,7 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
         {
             points = ball->points;
             obj_list_unlink(list, &ball->base);
-            if (ball != 0)
+            if (ball != NULL)
                 ((const struct ChaseClass *)ball->base.unkC)
                     ->destroy((u8 *)ball + ((const struct ChaseClass *)ball->base.unkC)->thisOffset, 3);
             return (s8)gChaseReturnTable[points];
@@ -1090,7 +1090,7 @@ void obj_step_stages(struct StageObj *game)
         *blend = 0;     /* BLDCNT */
         blend += 2;
         *blend = 0;     /* BLDY */
-        if (game != 0)
+        if (game != NULL)
             game->cls->behavior((u8 *)game + game->cls->thisOffset, 3);
         return;
     default:
@@ -1118,7 +1118,7 @@ void obj_step_children(struct ChildObj *obj)
     s32 bits;
 
     node = *(struct ChildObj **)obj->unk1C;
-    if (node == 0)
+    if (node == NULL)
         goto place;
     do
     {
@@ -1196,7 +1196,7 @@ void obj_step_children(struct ChildObj *obj)
             break;
         }
         node = next;
-    } while (node != 0);
+    } while (node != NULL);
 
 place:
     obj_place_children((struct DigitPanel *)obj->placed38, 0);
@@ -1523,7 +1523,7 @@ void obj_step_stage4(struct StageObj *obj)
 
     chaseCount = 0;
     node = *(struct ChildObj **)obj->children;
-    while (node != 0)
+    while (node != NULL)
     {
         next = node->next;
         if (node->kind == 6)
@@ -1785,7 +1785,7 @@ void obj_destroy_parts(struct EffectObj *obj, u32 flags)
         heap_free_b((void *)obj->unk38);
     }
     owner = (struct EffectObj *)obj->unk20;
-    if (owner != 0)
+    if (owner != NULL)
     {
         cls = (struct ClassA *)owner->unk18;
         cls->update((u32)owner + cls->thisOffset, 3);
@@ -1799,7 +1799,7 @@ void obj_destroy_parts(struct EffectObj *obj, u32 flags)
         window_destroy((void *)obj->unk28, 3);
     }
     sprite = (struct EffectObj *)obj->unk1C;
-    if (sprite != 0)
+    if (sprite != NULL)
     {
         sprite_cls = sprite->unk0C;
         sprite_cls->update((u32)sprite + sprite_cls->thisOffset, 3);

@@ -238,7 +238,7 @@ void hold_decay_finish_if_pose_visible_c(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -249,7 +249,7 @@ void hold_decay_finish_if_pose_visible_d(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -473,7 +473,7 @@ void charge_release_finish_if_pose_visible_c(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -483,7 +483,7 @@ void charge_release_finish_if_pose_visible_d(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -707,7 +707,7 @@ void visible_action_204d(struct Actor *obj)
     if (obj->sprite->flags.byte & POSE_ANIM_DONE)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
-        obj->state = 0;
+        obj->state = NULL;
     }
 }
 
@@ -720,6 +720,6 @@ void visible_action_2000(struct Actor *body)
     if (body->sprite->flags.byte & HERO_SPRITE_ANIM_DONE)
     {
         sprite_set_action(body, 0, 0x2000, 0);
-        body->state = 0;
+        body->state = NULL;
     }
 }

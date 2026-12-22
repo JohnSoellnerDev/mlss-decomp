@@ -105,8 +105,8 @@ void class_e9a0_destroy(void *obj, u32 flags)
 struct ObjList *obj_list_init(struct ObjList *list)
 {
     list->vtable = gListClassVtable;
-    list->tail = 0;
-    list->head = 0;
+    list->tail = NULL;
+    list->head = NULL;
     list->count = 0;
     return list;
 }
@@ -119,18 +119,18 @@ void obj_list_append(struct ObjList *list, void *obj)
 
     obj_set_class_ea88_keep(&node->obj);
     copy.vtable = node->obj.vtable;
-    if (list->tail == 0 && list->head == 0)
+    if (list->tail == NULL && list->head == NULL)
     {
         list->tail = node;
         list->head = node;
-        node->prev = 0;
+        node->prev = NULL;
         node->next = node;
     }
     else
     {
         list->tail->next = node;
         node->prev = list->tail;
-        node->next = 0;
+        node->next = NULL;
         list->tail = node;
     }
     list->count++;
@@ -144,19 +144,19 @@ void obj_list_clear(struct ObjList *list, u32 flags)
     struct ObjListNode *node;
 
     list->vtable = gListClassVtable;
-    for (node = list->head; node != 0; node = node->next)
+    for (node = list->head; node != NULL; node = node->next)
     {
         struct VtEntry *vt = node->obj.vtable;
         u8 *self = (u8 *)&node->obj;
         vt[1].fn(self + vt[1].off, 2);
-        if (node != 0)
+        if (node != NULL)
         {
             node->obj.vtable = gClassEa88;
             heap_free_b(node);
         }
     }
-    list->tail = 0;
-    list->head = 0;
+    list->tail = NULL;
+    list->head = NULL;
     list->count = 0;
     if (flags & 1)
         heap_free_b(list);
