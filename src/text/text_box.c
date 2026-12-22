@@ -120,9 +120,9 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
     {
         struct TextObj *obj = holder->obj;
 
-        obj->bgCnt = (u16 *)0x02000008 + layer;
-        obj->bgHofs = (u16 *)0x02000010 + layer * 2;
-        obj->bgVofs = (u16 *)0x02000012 + layer * 2;
+        obj->bgCnt = (u16 *)&REG_BUF_BG0CNT + layer;
+        obj->bgHofs = (u16 *)&REG_BUF_BG0HOFS + layer * 2;
+        obj->bgVofs = (u16 *)&REG_BUF_BG0VOFS + layer * 2;
         obj->bgLayer = layer;
     }
     holder->obj->palette = palette;
@@ -788,7 +788,7 @@ void clear_active_slot_rects(struct TextHolder *holder)
     curState = holder->obj;
     if (curState->flags.byte & 4)
     {
-        REG_BUF_DISPCNT ^= 0x2000;
+        REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
         *curState->bgHofs = 0;
         *curState->bgVofs = 0;
         curState->scrollY = 0;
@@ -834,7 +834,7 @@ void clear_slot_rect(struct TextHolder *holder, u16 slot)
         {
             if (curState->flags.bits.scrolling & one)
             {
-                REG_BUF_DISPCNT ^= 0x2000;
+                REG_BUF_DISPCNT ^= DISPCNT_WIN0_ON;
                 *curState->bgHofs = 0;
                 *curState->bgVofs = 0;
                 curState->scrollY = 0;
@@ -944,11 +944,11 @@ void set_box_and_flags(struct TextHolder *holder, u8 mode, s16 x, s16 y, s16 spe
         *state->bgHofs = 0;
         *state->bgVofs = 0;
         /* DISPCNT: enable window 0; WIN0H/WIN0V, WININ and WINOUT are shadowed at 0x02000040+ */
-        REG_BUF_DISPCNT |= 0x2000;
-        *(u16 *)0x02000040 = (state->boxX0 << 8) | state->boxX1;
-        *(u16 *)0x02000044 = (state->boxY0 << 8) | state->boxY1;
-        *(vu16 *)0x02000048 = 0x3F;
-        *(vu16 *)0x0200004A = 0x3E;
+        REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;
+        REG_BUF_WIN0H = (state->boxX0 << 8) | state->boxX1;
+        REG_BUF_WIN0V = (state->boxY0 << 8) | state->boxY1;
+        REG_BUF_WININ = WIN_ALL_LAYERS;
+        REG_BUF_WINOUT = WIN_BG1 | WIN_BG2 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS;
     }
 }
 

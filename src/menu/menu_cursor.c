@@ -183,7 +183,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             MEM_COPY(obj->pageMaps[1], (void *)(obj->vramEnd + 0x06000800), 0x800);
             MEM_COPY(obj->pageMaps[2], (void *)(obj->vramEnd + 0x06001000), 0x800);
             obj->dispcnt = 0x3C40;
-            gWinInShadow = 0x1B;
+            gWinInShadow = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             obj->transActive = 1;
             obj->layers->state = 1;
             obj->layers[1].charBase = obj->vramEnd;
@@ -224,7 +224,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->bgBase[5] = obj->vramEnd + 0x1000;
             obj->bgBase[6] = obj->vramEnd + 0x1800;
             obj->dispcnt = 0x3C40;
-            gWinInShadow = 0x1B;
+            gWinInShadow = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ;
             obj->transActive = 1;
             obj->layers->state = 1;
             obj->layers[1].charBase = obj->bgBase[obj->gearBro + 3];
@@ -265,7 +265,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->bgBase[5] = obj->vramEnd + 0x1000;
             obj->bgBase[6] = obj->vramEnd + 0x1800;
             obj->dispcnt = 0x3C40;
-            gWinInShadow = 0x19;
+            gWinInShadow = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             obj->transActive = 1;
             obj->layers->state = 1;
             obj->layers[1].charBase = obj->bgBase[obj->statusBro * 2 + 4];
@@ -333,7 +333,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
                 obj->layers[3].stepBack = -0x14;
                 obj->layers[3].on = 0;
             }
-            gWinInShadow = 0x18;
+            gWinInShadow = WIN_BG3 | WIN_OBJ;
             obj->slideSpeed = 1;
             obj->slidePhase = 0;
             obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
@@ -849,9 +849,9 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
             obj->busy = 1;
             obj->page = PAUSE_SLIDE_GEAR;
             obj->dispcnt = 0x3E40;
-            *(u16 *)0x02000040 = 0xF0; /* WIN0H shadow */
-            REG_BUF_WININ = 0x19; /* WININ shadow */
-            REG_BUF_WINOUT = 0x1F; /* WINOUT shadow */
+            REG_BUF_WIN0H = WIN_RANGE(0, 240);
+            REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
+            REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             obj->transActive = 1;
             set_slot_value(0x61, -1);
             obj->layers->state = 3;
@@ -1120,9 +1120,9 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
             obj->busy = 1;
             obj->page = PAUSE_SLIDE_STATUS;
             obj->dispcnt = 0x3E40;
-            *(vu16 *)0x02000040 = 0xF0;
-            *(vu16 *)0x02000048 = 0x19;
-            *(vu16 *)0x0200004A = 0x1F;
+            REG_BUF_WIN0H = WIN_RANGE(0, 240);
+            REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
+            REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             obj->transActive = 1;
             set_slot_value(0x61, -1);
             layers = &obj->layers;
@@ -1160,8 +1160,8 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
                 obj->statusBro ^= 1;
                 obj_load_record(obj->bro, obj->statusBro + 1, -1, NULL, 0);
                 sprite_update_cd0(obj->bro);
-                *(vu16 *)0x0200000C = ((obj->bgBase[obj->statusBro * 2 + 4] >> 11) << 8) | 2;
-                *(vu16 *)0x0200000A = ((obj->bgBase[obj->statusBro * 2 + 3] >> 11) << 8) | 2;
+                REG_BUF_BG2CNT = ((obj->bgBase[obj->statusBro * 2 + 4] >> 11) << 8) | 2;
+                REG_BUF_BG1CNT = ((obj->bgBase[obj->statusBro * 2 + 3] >> 11) << 8) | 2;
                 obj->redraw = 1;
             }
         }

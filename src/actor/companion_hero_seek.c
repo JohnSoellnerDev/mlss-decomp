@@ -225,7 +225,7 @@ void seek_hero(struct Actor *body)
         link->x = body->sprite->x;
         link->y = body->sprite->y;
         link->depth = heroBody->sprite->depth - 1;
-        gBldAlphaShadow = 0x1000;
+        gBldAlphaShadow = BLDALPHA_BLEND(0, 16);
         body->owner = heroBody;
         heroBody->owner = body;
         heroBody->motionSpeed = body->motionSpeed;
@@ -312,7 +312,7 @@ void place_at_focus_y(struct Actor *body)
 
     if (body->owner->child == NULL)
     {
-        gBldAlphaShadow = 0x808; /* EVB 8, EVA 8 */
+        gBldAlphaShadow = BLDALPHA_BLEND(8, 8);
         sprite_set_action(body, 0, gActionCodes[world->brosFlags.bits.carrying][0][0] + ~body->part->id, 0);
         body->sprite->flags.bits.hold = 1;
         body->baseZ = body->posZ = ((obj_last_y((*pworld)->battleMap) << 16) >> 8) + body->part->homeY;

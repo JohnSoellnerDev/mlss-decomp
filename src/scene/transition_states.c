@@ -229,20 +229,20 @@ s32 transition_setup_scene(struct TransStep *step, struct GameState *scene)
         mode = scene->flags & 2;
         if (mode != 0)
         {
-            *(vu16 *)0x02000000 |= 0x400;
-            *(vu16 *)0x02000000 |= 0x2000;
-            *(vu16 *)0x02000048 = 0x3F;
-            *(vu16 *)0x0200004A = 0x1F;
-            *(vu16 *)0x02000050 = 0x3F44;
-            *(vu16 *)0x02000052 = 0x1008;
+            REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
+            REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;
+            REG_BUF_WININ = WIN_ALL_LAYERS;
+            REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
+            REG_BUF_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL;
+            REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 16);
             gWin0HShadow = 0;
-            *(vu16 *)0x02000044 = 0xA0;
+            REG_BUF_WIN0V = WIN_RANGE(0, 160);
         }
         else
         {
-            *(vu16 *)0x02000000 &= 0xFBFF;
-            *(vu16 *)0x02000050 = 0;
-            *(vu16 *)0x02000054 = 0;
+            REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
+            REG_BUF_BLDCNT = 0;
+            REG_BUF_BLDY = 0;
         }
         obj_clear_flag_01(scene->light);
         scene->step = obj_init_find_type13(heap_alloc2(0x50, 1, gHeapTagTransitionSprite, 0));
@@ -277,24 +277,25 @@ s32 transition_step_a(struct TransIrisStep *step, struct GameState *game)
         skip_flag = game->flags & 2;
         if (skip_flag != 0)
         {
-            *(vu16 *)0x02000000 |= 0x400;
-            *(vu16 *)0x02000000 |= 0x2000;
-            *(vu16 *)0x02000048 = 0x3F;
-            *(vu16 *)0x0200004A = 0x1F;
-            *(vu16 *)0x02000050 = 0x3F44;
-            *(vu16 *)0x02000052 = 0x1008;
-            *(vu16 *)0x02000040 = 0;
-            *(vu16 *)0x02000044 = 0xA0;
+            REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
+            REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;
+            REG_BUF_WININ = WIN_ALL_LAYERS;
+            REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
+            REG_BUF_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL;
+            REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 16);
+            REG_BUF_WIN0H = 0;
+            REG_BUF_WIN0V = WIN_RANGE(0, 160);
         }
         else
         {
-            *(vu16 *)0x02000000 &= 0xFBFF;
-            *(vu16 *)0x02000050 = 0;
-            *(vu16 *)0x02000054 = 0;
+            REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
+            REG_BUF_BLDCNT = 0;
+            REG_BUF_BLDY = 0;
         }
         step->base.state++;
     case 1:
-        REG_BUF_DISPCNT |= 0x1B40;
+        REG_BUF_DISPCNT |=
+            DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
         obj_create_sprite_record(game->title);
         step->base.state++;
     case 2:
@@ -434,14 +435,14 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
 
     case 1:
         obj_free_tile_bufs(&game->tileBufs[2]);
-        reg = (vu16 *)0x02000000;
-        *reg &= 0xFEFF;
+        reg = &REG_BUF_DISPCNT;
+        *reg &= ~DISPCNT_BG0_ON;
         game->flags &= 0xFFFF & ~GAME_FLAG_BG0;
         step->base.state++;
         break;
 
     case 2:
-        *(vu16 *)0x02000000 |= 0x100;
+        REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         win = &game->window;
         *win = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindowObj, 0), 0, 2, 0x1C, 0xD);
         {
@@ -465,7 +466,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
             }
             else if (status == 2 || status == 999)
             {
-                *(vu16 *)0x02000000 &= 0xFEFF;
+                REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
                 step->base.state++;
             }
         }
@@ -475,7 +476,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         if (game->window != NULL)
             window_destroy(game->window, 3);
         game->window = NULL;
-        *(vu16 *)0x02000000 &= 0xFEFF;
+        REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
         step->base.state++;
         break;
 
@@ -483,8 +484,8 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         obj_setup_tiles(&game->tileBufs[2], gSceneStateTable_083CCAC0[game->level].mapBack, 0x60, 0x20, 0, 0,
                         0x0600E000, 0);
         dma3_copy_tilemap(&game->tileBufs[2]);
-        gBg0CntShadow = 0x1C03;
-        *(vu16 *)0x02000000 |= 0x100;
+        gBg0CntShadow = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
+        REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         game->flags |= GAME_FLAG_BG0;
         step->base.state = 0;
         break;
@@ -497,13 +498,13 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         gIrisHblankBuf->barLines = 0;
         REG_IME = 0;
         gDispStatShadow &= 0xFFEF;
-        REG_IE &= 0xFFFD;
+        REG_IE &= ~IRQ_HBLANK;
         REG_IF |= 2;
         REG_IME = 1;
         set_irq_callback(4, hblank_iris_window);
         REG_IME = 0;
         gDispStatShadow |= 0x10;
-        REG_IE |= 2;
+        REG_IE |= IRQ_HBLANK;
         REG_IF |= 2;
         REG_IME = 1;
         step->base.state = 0xB;
@@ -604,13 +605,13 @@ static inline void ddf_hblank_iris(void)
 {
     REG_IME = 0;
     gDispStatShadow &= 0xFFEF;
-    REG_IE &= 0xFFFD;
+    REG_IE &= ~IRQ_HBLANK;
     REG_IF |= 2;
     REG_IME = 1;
     set_irq_callback(4, hblank_iris_window);
     REG_IME = 0;
     gDispStatShadow |= 0x10;
-    REG_IE |= 2;
+    REG_IE |= IRQ_HBLANK;
     REG_IF |= 2;
     REG_IME = 1;
 }
@@ -620,13 +621,13 @@ static inline void ddf_hblank_line(void)
 {
     REG_IME = 0;
     gDispStatShadow &= 0xFFEF;
-    REG_IE &= 0xFFFD;
+    REG_IE &= ~IRQ_HBLANK;
     REG_IF |= 2;
     REG_IME = 1;
     set_irq_callback(4, irq_hblank_line);
     REG_IME = 0;
     gDispStatShadow |= 0x10;
-    REG_IE |= 2;
+    REG_IE |= IRQ_HBLANK;
     REG_IF |= 2;
     REG_IME = 1;
 }
@@ -661,8 +662,9 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
         obj_clear_flag_01(game->light);
         obj_set_flag_08(game->light, 0);
         game->light->flags |= 0x20;
-        *(vu16 *)0x02000000 |= 0x1B40;
-        *(vu16 *)0x02000008 &= 0xFFFC;
+        REG_BUF_DISPCNT |=
+            DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+        REG_BUF_BG0CNT &= ~BGCNT_PRIORITY_MASK;
         step->base.state = 0x14;
     case 0x14:
         step->timer = 0x3C;
@@ -2864,20 +2866,20 @@ void set_win_blend_shadow(void *unused, s32 mode)
        off and writes mode into the BLDCNT and BLDALPHA shadows (gBldCntShadow). */
     if (mode != 0)
     {
-        *(vu16 *)0x02000000 |= 0x400;
-        *(vu16 *)0x02000000 |= 0x2000;
-        *(vu16 *)0x02000048 = 0x3F;
-        *(vu16 *)0x0200004A = 0x1F;
-        *(vu16 *)0x02000050 = 0x3F44;
-        *(vu16 *)0x02000052 = 0x1008;
-        *(vu16 *)0x02000040 = 0;
-        *(vu16 *)0x02000044 = 0xA0;
+        REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
+        REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;
+        REG_BUF_WININ = WIN_ALL_LAYERS;
+        REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
+        REG_BUF_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_ALL;
+        REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 16);
+        REG_BUF_WIN0H = 0;
+        REG_BUF_WIN0V = WIN_RANGE(0, 160);
     }
     else
     {
-        *(vu16 *)0x02000000 &= 0xFBFF;
-        *(vu16 *)0x02000050 = 0;
-        *(vu16 *)0x02000054 = 0;
+        REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
+        REG_BUF_BLDCNT = 0;
+        REG_BUF_BLDY = 0;
     }
 }
 

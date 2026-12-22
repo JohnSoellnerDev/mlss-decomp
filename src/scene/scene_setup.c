@@ -667,14 +667,14 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         task->parent = &scene->task;
     }
     gGamePtr = scene;
-    *(vu16 *)0x02000050 = 0xDF;
-    REG_BLDCNT = *(vu16 *)0x02000050;
-    *(vu16 *)0x02000054 = 0x1F;
-    REG_BLDY = *(vu16 *)0x02000054;
+    REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
+    REG_BLDCNT = REG_BUF_BLDCNT;
+    REG_BUF_BLDY = 0x1F;
+    REG_BLDY = REG_BUF_BLDY;
     *(u16 *)0x04000000 = REG_BUF_DISPCNT & 0xFBFF;
-    *(vu16 *)0x0200000A = 0x1701;
-    *(vu16 *)0x0200000C = 0x5801;
-    *(vu16 *)0x0200000E = 0x1D02;
+    REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(23);
+    REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(24) | BGCNT_TXT512x256;
+    REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(29);
 
     packedGfx = gSceneBgGfxPack + 0x81F4;
     unpacked = heap_alloc(read_varlen_plus1(packedGfx), 1, gHeapTagSceneUnpack, 0);
@@ -896,7 +896,7 @@ void scene_build_state(struct GameState *scene)
     }
     else
     {
-        gBg0CntShadow = 0x1C03;
+        gBg0CntShadow = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
         obj_setup_tiles(&scene->tileBufs[2], gSceneStateTable_083CCAC0[scene->level].mapBack, 0x60, 0x20, 0,
                         0, 0x0600E000, 0);
     }

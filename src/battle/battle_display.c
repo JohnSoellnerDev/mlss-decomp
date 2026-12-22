@@ -2557,8 +2557,8 @@ void update_world_effect_windows(void)
     }
     REG_BG2HOFS = 0;
     REG_BG2VOFS = scrollY - 3;
-    REG_WININ = 0x3F3F;
-    REG_WINOUT = 0x3F3B;
+    REG_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
+    REG_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
     win = (vu16 *)REG_ADDR_WIN1H;
     *win = ((gSlotTableX[kind] + gGaugeTableC[kind] - 1) << 3) | ((gSlotTableX[kind] + 1) << 11);
     win += 2;
@@ -3039,8 +3039,8 @@ void create_status_objects(void)
             windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
             gWorld->timerObj->windowLine = windowLine;
             windowLine->scroll = gBg2VOfsShadow;
-            *(vu16 *)0x02000048 = 0x3F3F;
-            *(vu16 *)0x0200004A = 0x3F3B;
+            REG_BUF_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
+            REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
         }
         raster_line_add(retract_window_panel, 0x88, NULL)->slide = 0x18;
     }
@@ -4300,8 +4300,8 @@ void start_timer_display(void)
         windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
         gWorld->timerObj->windowLine = windowLine;
         windowLine->scroll = gBg2VOfsShadow;
-        *(vu16 *)0x02000048 = 0x3F3F;
-        *(vu16 *)0x0200004A = 0x3F3B;
+        REG_BUF_WININ = WIN_ALL_LAYERS | WIN_OTHER(WIN_ALL_LAYERS);
+        REG_BUF_WINOUT = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
     }
 }
 

@@ -218,7 +218,10 @@
 #define REG_IME (*(vu16 *)REG_ADDR_IME)
 
 // REG_DISPCNT bits
+#define DISPCNT_MODE_1 0x0001 // BG2 can be rotated and scaled (in mode 0 none)
+#define DISPCNT_MODE_2 0x0002 // BG2 and BG3 can
 #define DISPCNT_OBJ_1D_MAP 0x0040
+#define DISPCNT_FORCED_BLANK 0x0080 // white screen, VRAM free for the CPU
 #define DISPCNT_BG0_ON 0x0100
 #define DISPCNT_BG1_ON 0x0200
 #define DISPCNT_BG2_ON 0x0400
@@ -251,6 +254,8 @@
 #define BLDCNT_TGT1_BG3 0x0008
 #define BLDCNT_TGT1_OBJ 0x0010
 #define BLDCNT_TGT1_BD 0x0020
+#define BLDCNT_TGT1_BG_ALL 0x000F
+#define BLDCNT_TGT1_ALL 0x003F // BG0-3, sprites and the backdrop
 #define BLDCNT_EFFECT_BLEND 0x0040 // alpha blend with the second targets (REG_BLDALPHA)
 #define BLDCNT_EFFECT_LIGHTEN 0x0080 // towards white by REG_BLDY
 #define BLDCNT_EFFECT_DARKEN 0x00C0 // towards black by REG_BLDY
@@ -268,10 +273,19 @@
 // REG_WINxH / REG_WINxV: first pixel/line in the high byte, the one after the last in the low byte
 #define WIN_RANGE(start, end) (((start) << 8) | (end))
 // REG_WININ / REG_WINOUT: what shows in a window (bits 0-5 one window, bits 8-13 the other)
+#define WIN_BG0 0x0001
+#define WIN_BG1 0x0002
+#define WIN_BG2 0x0004
+#define WIN_BG3 0x0008
+#define WIN_BG_ALL 0x000F
+#define WIN_OBJ 0x0010
+#define WIN_EFFECTS 0x0020
 #define WIN_ALL_LAYERS 0x003F // BG0-3, sprites and colour effects
+#define WIN_OTHER(layers) ((layers) << 8) // window 1 in REG_WININ, the sprite window in REG_WINOUT
 
 // REG_DISPSTAT bits
 #define DISPSTAT_HBLANK_FLAG 0x2 // read-only: set while the LCD is in horizontal blank
+#define DISPSTAT_VBLANK_IRQ 0x08
 #define DISPSTAT_HBLANK_IRQ 0x10
 #define DISPSTAT_VCOUNT_IRQ 0x20 // interrupt when VCOUNT reaches the line in bits 8-15
 #define DISPSTAT_VCOUNT_SHIFT 8
@@ -282,6 +296,8 @@
 #define IRQ_VCOUNT 0x04
 #define IRQ_TIMER3 0x40
 #define IRQ_SERIAL 0x80
+#define IRQ_KEYPAD 0x1000
+#define IRQ_GAMEPAK 0x2000 // the cartridge was pulled out
 
 // REG_SIOCNT bits (normal mode)
 #define SIO_INTERNAL_CLOCK 0x0001 // shift clock: 0 = external (the other GBA drives it)

@@ -636,7 +636,7 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
     u32 zeroWord;
     task_insert(&menu->task, prio, tag);
     menu->task.vtable = gDescTextbox;
-    gBldCntShadow = 0xBF;
+    gBldCntShadow = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     gBldYShadow = 0x10;
     *((u16 *)(((u8 *)(&gBldYShadow)) - 0x54)) = 0;
     frame_update();
@@ -785,13 +785,13 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, u8 *tag, u32
     *(ofs++) = 0;
     if (mode == 0)
     {
-        REG_BUF_DISPCNT = 0x1C40;
+        REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
         set_slot_target(0, 0x1E, -1);
         set_slot_fields(0, 0xFF, 0x10);
     }
     else
     {
-        REG_BUF_DISPCNT = 0x3240;
+        REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_OBJ_ON | DISPCNT_WIN0_ON;
         REG_BUF_BLDY = 0;
     }
     return menu;
@@ -1002,7 +1002,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             gBgRequestPtr->win0On = 1;
             menu->window.closing = 1;
             menu->window.step = 7;
-            REG_BUF_DISPCNT &= 0xFEFF;
+            REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
             set_slot_value(0x60, -1);
             menu->task.state = OPTIONS_SELECT;
             break;
@@ -1017,7 +1017,7 @@ void textbox_task_step(struct OptionsMenu *menu)
         {
             menu->cursor->x = menu->promptX + 6;
             menu->cursor->y = menu->promptY + 7;
-            REG_BUF_DISPCNT |= 0x100;
+            REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         }
         break;
 
@@ -1031,7 +1031,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             gBgRequestPtr->win0On = 1;
             menu->window.closing = 1;
             menu->window.step = 7;
-            REG_BUF_DISPCNT &= 0xFEFF;
+            REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
             gSys.rumble = 1;
             menu->inputDelay = 0x10;
             serial_schedule(0, 0x10, 0);
@@ -1051,7 +1051,7 @@ void textbox_task_step(struct OptionsMenu *menu)
         {
             menu->cursor->x = menu->promptX + 6;
             menu->cursor->y = menu->promptY + 7;
-            REG_BUF_DISPCNT |= 0x100;
+            REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         }
         break;
 
@@ -1065,7 +1065,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             gBgRequestPtr->win0On = 1;
             menu->window.closing = 1;
             menu->window.step = 7;
-            REG_BUF_DISPCNT &= 0xFEFF;
+            REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
             set_slot_value(0x60, -1);
             menu->task.state = OPTIONS_SELECT;
             break;
@@ -1082,7 +1082,7 @@ void textbox_task_step(struct OptionsMenu *menu)
         {
             menu->cursor->x = menu->promptX + 6;
             menu->cursor->y = menu->promptY + 7;
-            REG_BUF_DISPCNT |= 0x100;
+            REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         }
         break;
 
@@ -1119,7 +1119,7 @@ void textbox_task_step(struct OptionsMenu *menu)
         else if (anim == 7)
             dma_copy_or_queue(menu->pageMaps, (void *)0x0600C000, OPTION_PAGE_MAP * 2, 0x20, 0);
         else if (anim == 0)
-            REG_BUF_DISPCNT |= 0x100;
+            REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         break;
 
     case OPTIONS_CLOSE:
@@ -1151,7 +1151,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                     serial_link_disable();
                 gSys.keys[0].interval = 2;
                 REG_BUF_DISPCNT = 0;
-                REG_BUF_BLDCNT = 0x10;
+                REG_BUF_BLDCNT = BLDCNT_TGT1_OBJ;
                 task_remove(&menu->task, 3);
             }
             scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 3);
@@ -1179,7 +1179,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                 serial_link_disable();
             gSys.keys[0].interval = 2;
             REG_BUF_DISPCNT = 0;
-            gBldCntShadow = 0x10;
+            gBldCntShadow = BLDCNT_TGT1_OBJ;
             task_remove(&menu->task, 3);
         }
         scene_start_task(heap_alloc2(0xE4, 0, gTagSceneObj, 0), 8, (u8 *)gTagSceneObj, 0);
@@ -1824,7 +1824,7 @@ void textbox_step(struct FormatScreen *screen)
             gBgRequestPtr->outBg3 = 1;
             gBgRequestPtr->outObj = 1;
             gBgRequestPtr->outEff = 0;
-            REG_BUF_DISPCNT |= 0x400;
+            REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
             sys = &gSys;
             sys->resetCombo = 0;
             sys->soundOn = 0;
@@ -1845,7 +1845,7 @@ void textbox_step(struct FormatScreen *screen)
             dma_copy_or_queue(screen->pageMaps + 4 * FORMAT_PAGE_MAP, (void *)0x06002000, FORMAT_PAGE_MAP * 2,
                               0, 0x20);
             screen->timer = 0xF0;
-            REG_BUF_DISPCNT &= 0xFBFF;
+            REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
             screen->task.state = FORMAT_FAILED;
             break;
         }
@@ -2150,7 +2150,7 @@ void textbox_free_disable_link(struct OptionsMenu *menu, u32 taskKind)
         serial_link_disable();
     gSys.keys[0].interval = 2;
     REG_BUF_DISPCNT = 0;
-    gBldCntShadow = 0x10;
+    gBldCntShadow = BLDCNT_TGT1_OBJ;
     task_remove(&menu->task, taskKind);
 }
 

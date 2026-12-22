@@ -1516,7 +1516,8 @@ void save_screen_task(struct SaveScreen *obj)
                 obj->unkEE = 1;
                 update_entry_flags(obj);
                 obj->dispcntE6 = 0x1D40;
-                REG_BUF_DISPCNT = 0x1D40;
+                REG_BUF_DISPCNT =
+                    DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
                 sound_driver_init();
                 sys = &gSys;
                 sys->maySleep = 1;
@@ -1545,7 +1546,8 @@ void save_screen_task(struct SaveScreen *obj)
                 update_entry_flags(obj);
                 gBg2CntShadow = ((obj->vramDC >> 11) & 0x1F) << 8 | 2;
                 obj->dispcntE6 = 0x1D40;
-                REG_BUF_DISPCNT = 0x1D40;
+                REG_BUF_DISPCNT =
+                    DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
                 sound_driver_init();
                 sys = &gSys;
                 sys->maySleep = 1;
@@ -3053,7 +3055,7 @@ void save_menu_step(struct SaveMenu *obj)
             bg += 2;
             *bg = 0x1E;
         }
-        gWinOutShadow = 0x1F;
+        gWinOutShadow = WIN_BG_ALL | WIN_OBJ;
         if (obj->slotEmpty != 0)
         {
             gBg2CntShadow = (((obj->unkC0[1] >> 11) & 0x1F) << 8) | 2;
@@ -3129,12 +3131,14 @@ void save_menu_step(struct SaveMenu *obj)
                     {
                         gBg2CntShadow = ((obj->unkC0[2] >> 11) << 8) | 2;
                         obj->dispcnt = 0x1D40;
-                        REG_BUF_DISPCNT = 0x1D40;
+                        REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON |
+                                          DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
                     }
                     else
                     {
                         obj->dispcnt = 0x1940;
-                        REG_BUF_DISPCNT = 0x1940;
+                        REG_BUF_DISPCNT =
+                            DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
                     }
                     obj->slotEmpty = 0;
                 }
@@ -3144,12 +3148,14 @@ void save_menu_step(struct SaveMenu *obj)
                     {
                         gBg2CntShadow = ((obj->unkC0[2] >> 11) << 8) | 2;
                         obj->dispcnt = 0x1D40;
-                        REG_BUF_DISPCNT = 0x1D40;
+                        REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON |
+                                          DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
                     }
                     else
                     {
                         obj->dispcnt = 0x1940;
-                        REG_BUF_DISPCNT = 0x1940;
+                        REG_BUF_DISPCNT =
+                            DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
                     }
                     obj->unk2C[0]->y = 0xB4;
                     obj->unk2C[1]->y = 0xB4;
@@ -3439,16 +3445,16 @@ u32 save_menu_update(struct SaveMenu *menu)
                     {
                         menu->slot.area = 0;
                         gWin0HShadow = (0x20 << 8) | (menu->unkB4 + 0x20);
-                        gWin0VShadow = 0x8090;
+                        gWin0VShadow = WIN_RANGE(128, 144);
                         REG_WIN0H = (0x20 << 8) | (menu->unkB4 + 0x20);
-                        REG_WIN0V = 0x8090;
+                        REG_WIN0V = WIN_RANGE(128, 144);
                     }
                     else
                     {
                         gWin0HShadow = (0x20 << 8) | (menu->width2 + 0x20);
-                        gWin0VShadow = 0x8090;
+                        gWin0VShadow = WIN_RANGE(128, 144);
                         REG_WIN0H = (0x20 << 8) | (menu->width2 + 0x20);
-                        REG_WIN0V = 0x8090;
+                        REG_WIN0V = WIN_RANGE(128, 144);
                     }
                     win = &gWinInShadow;
                     *win = 0x1E;

@@ -130,7 +130,7 @@ u32 screen_wave_frame(struct PauseMenu *screen)
         if (scroll_y > 0x60 && *counter > 0x1A)
         {
             screen->busy = 0;
-            gBg0CntShadow = 0x1A08;
+            gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
             scroll_y = 0;
             blend = &gBldCntShadow;
             *blend++ = 0;
@@ -670,7 +670,7 @@ void start_sub_obj_display(struct PauseMenu *ctx)
 {
     gSys.palMask = -1;
     display_start_fade(ctx->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
-    *(vu16 *)0x02000000 = ctx->dispcnt;
+    REG_BUF_DISPCNT = ctx->dispcnt;
     ctx->busy = 1;
 }
 
@@ -693,7 +693,7 @@ void window_v_shadow_set(void *unused, s16 value, u8 index)
     }
     else
     {
-        ((vu16 *)0x02000044)[index] = ((0xA0 - magnitude) << 8) | 0xA0;
+        (&REG_BUF_WIN0V)[index] = ((0xA0 - magnitude) << 8) | 0xA0;
     }
 }
 

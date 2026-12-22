@@ -99,8 +99,8 @@ struct TaskObj *obj_callback_18_task_insert(struct TaskObj *obj, u8 kind, const 
  * fade's task callback and removes the fade task. */
 void fade_end(struct Fade *fade)
 {
-    *(vu16 *)0x02000050 = fade->unk2C;
-    *(vu16 *)0x02000054 = fade->unk2A;
+    REG_BUF_BLDCNT = fade->unk2C;
+    REG_BUF_BLDY = fade->unk2A;
     if (fade->unk24 != NULL)
     {
         obj_callback_18_task_remove(fade->unk24, 3);
@@ -136,11 +136,11 @@ struct Fade *fade_start(struct Fade *obj, u8 kind, u8 *data)
     task->task.parent = &obj->task;
     obj->unk28 = 0;
     obj->unk2E = 0x1000;
-    obj->unk2C = *(vu16 *)0x02000050;
-    *(vu16 *)0x02000050 = 0xFF;
-    obj->unk2A = *(vu16 *)0x02000054;
-    *(vu16 *)0x02000054 = 0x10;
-    *(vu16 *)0x02000000 = 0x1140;
+    obj->unk2C = REG_BUF_BLDCNT;
+    REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
+    obj->unk2A = REG_BUF_BLDY;
+    REG_BUF_BLDY = 0x10;
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return obj;
 }
 

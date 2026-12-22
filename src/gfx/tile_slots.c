@@ -54,8 +54,6 @@ void load_vram_tiles(void *p)
     gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }
 
-#define DISPCNT_SHADOW 0x02000000
-
 extern u32 gSavedDispcnt;
 
 static inline struct TileSlot *slot_at(u8 *obj, u32 idx)
@@ -672,7 +670,7 @@ void reset_display(u32 a)
  * obj itself when flags bit 0 is set. */
 void restore_display(u8 *obj, u32 flags)
 {
-    *(u16 *)DISPCNT_SHADOW = gSavedDispcnt;
+    REG_BUF_DISPCNT = gSavedDispcnt;
     heap_free(*(void **)(obj + 0x288));
     if (flags & 1)
     {

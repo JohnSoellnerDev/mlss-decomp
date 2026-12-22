@@ -273,9 +273,9 @@ void *extra;
         bg3Priority = 1;
         break;
     }
-    *(vu16 *)0x0200000A = bg1Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(0)) | BGCNT_CHARBASE(1));
-    *(vu16 *)0x0200000C = bg2Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(2)) | BGCNT_CHARBASE(1));
-    *(vu16 *)0x0200000E = bg3Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(4)) | BGCNT_CHARBASE(1));
+    REG_BUF_BG1CNT = bg1Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(0)) | BGCNT_CHARBASE(1));
+    REG_BUF_BG2CNT = bg2Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(2)) | BGCNT_CHARBASE(1));
+    REG_BUF_BG3CNT = bg3Priority | ((BGCNT_TXT512x256 | BGCNT_SCREENBASE(4)) | BGCNT_CHARBASE(1));
     obj->loaded = 0;
     return obj;
 }
@@ -365,9 +365,9 @@ void init_obj_bg_layers(struct FieldMap *obj)
         bg3Priority = 1;
         break;
     }
-    *(vu16 *)0x0200000A = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
-    *(vu16 *)0x0200000C = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
-    *(vu16 *)0x0200000E = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
+    REG_BUF_BG1CNT = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
+    REG_BUF_BG2CNT = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
+    REG_BUF_BG3CNT = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
 }
 
 /* Clamps the camera target (x, y) to the map's pixel size, given a 240x160 screen. Stores the
@@ -1785,12 +1785,12 @@ u16 count_area_entries(void)
  * registers each frame: the three x values masked to 9 bits and the three y values as bytes. */
 void write_scroll_shadows(struct FieldMap *obj)
 {
-    *(vu16 *)0x02000014 = 0x1FF & obj->screenX[0];
-    *(vu16 *)0x02000018 = 0x1FF & obj->screenX[1];
+    REG_BUF_BG1HOFS = 0x1FF & obj->screenX[0];
+    REG_BUF_BG2HOFS = 0x1FF & obj->screenX[1];
     gBg3HOfsShadow = 0x1FF & obj->screenX[2];
-    *(vu16 *)0x02000016 = *(u8 *)&obj->screenY[0];
-    *(vu16 *)0x0200001A = *(u8 *)&obj->screenY[1];
-    *(vu16 *)0x0200001E = *(u8 *)&obj->screenY[2];
+    REG_BUF_BG1VOFS = *(u8 *)&obj->screenY[0];
+    REG_BUF_BG2VOFS = *(u8 *)&obj->screenY[1];
+    REG_BUF_BG3VOFS = *(u8 *)&obj->screenY[2];
 }
 
 static inline struct SysWords *sys_words(void)
@@ -2028,8 +2028,8 @@ void *spriteCtx;
     obj->backY = (((s16)obj->groundY * obj->scaleY) >> 2) + obj->baseY;
     bgIndex0 = gSelTable[obj->selector].bgBits >> 4;
     bgIndex1 = gSelTable[obj->selector].bgBits & 0xF;
-    *(vu16 *)0x02000008 = gBgShadowBits[bgIndex0] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(26));
-    *(vu16 *)0x0200000A = gBgShadowBits[bgIndex1] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(28));
+    REG_BUF_BG0CNT = gBgShadowBits[bgIndex0] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(26));
+    REG_BUF_BG1CNT = gBgShadowBits[bgIndex1] | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(28));
     return obj;
 }
 
@@ -3746,7 +3746,7 @@ u32 init_bg_view(u8 *obj, u8 mode)
         }
     }
     dma_copy_or_queue(*(void **)obj, (void *)0x06003000, 0x500, 0x20, 2);
-    gBg0CntShadow = 0x600;
+    gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(6);
     scroll = &gBg0HOfsShadow;
     *scroll = 0;
     scroll++;
@@ -3769,7 +3769,7 @@ static inline void map_view_free_bufs(u8 *obj)
     if (*(void **)obj != NULL)
         heap_free_a(*(void **)obj);
     if (gBgViewTable[obj[0xB]].unkC != 0)
-        gBg0CntShadow = 0x1508;
+        gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
 }
 
 u32 map_view_transition_step(u8 *obj)
@@ -3845,7 +3845,7 @@ void map_obj_free_bufs(u8 *view)
     if (*(void **)view != NULL)
         heap_free_a(*(void **)view);
     if (gBgViewTable[view[0xB]].unkC != 0)
-        gBg0CntShadow = 0x1508;
+        gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(21);
 }
 
 /* Destructor helper: frees the heap block when bit 0 of the destroy flags is set. */
@@ -3933,9 +3933,9 @@ struct MenuMap *init_map_obj(struct MenuMap *obj, u8 kind, u32 data, u16 selecto
         bg3Priority = 1;
         break;
     }
-    *(vu16 *)0x0200000A = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
-    *(vu16 *)0x0200000C = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
-    *(vu16 *)0x0200000E = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
+    REG_BUF_BG1CNT = bg1Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(0) | BGCNT_CHARBASE(1));
+    REG_BUF_BG2CNT = bg2Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(2) | BGCNT_CHARBASE(1));
+    REG_BUF_BG3CNT = bg3Priority | (BGCNT_TXT512x256 | BGCNT_SCREENBASE(4) | BGCNT_CHARBASE(1));
     return obj;
 }
 

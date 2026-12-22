@@ -92,9 +92,9 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
 
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gOverlayVtable;
-    *(vu16 *)0x02000050 = 0xFF;
-    *(vu16 *)0x02000054 = 0x10;
-    *(vu16 *)0x02000000 = 0;
+    REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
+    REG_BUF_BLDY = 0x10;
+    REG_BUF_DISPCNT = 0;
     frame_update();
     choice = gStyleRecordPtrs[style];
     gSys.tickOn = 0;
@@ -329,14 +329,14 @@ done:
     gSys.objPalDirty = 0xFFFF;
     *(u16 *)gBgPaletteShadow = 0;
     gSys.bgPalDirty |= 1;
-    *(vu16 *)0x02000050 = 0xFF;
-    *(vu16 *)0x02000054 = 0x10;
-    *(vu16 *)0x0200000C = 0x1802;
-    *(vu16 *)0x0200000E = 0x1906;
-    *(vu16 *)0x0200001A = gBg2HOfsShadow = 0;
-    *(vu16 *)0x0200001E = gBg3HOfsShadow = 0;
+    REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
+    REG_BUF_BLDY = 0x10;
+    REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
+    REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(25);
+    REG_BUF_BG2VOFS = gBg2HOfsShadow = 0;
+    REG_BUF_BG3VOFS = gBg3HOfsShadow = 0;
     set_slot_target(1, 0x1E, -1);
-    REG_BUF_DISPCNT = 0x1C40;
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
     return obj;
 }
 
@@ -732,7 +732,7 @@ struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const void *tag)
      } *)&obj->flags1D)
         ->b0 = 1;
     obj->task.state = 0;
-    REG_BUF_DISPCNT = 0x1140;
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return obj;
 }
 
@@ -780,7 +780,7 @@ void scene_step(struct LogoScene *obj)
         if (--obj->unk1C == 0)
         {
             obj->unk1C = 0x10;
-            gBldCntShadow = 0xBF;
+            gBldCntShadow = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
             gBldYShadow = 0;
             obj->task.state = 3;
         }
@@ -798,7 +798,7 @@ void scene_step(struct LogoScene *obj)
             obj_release_slots(obj->sprite44);
             cpu_fast_set(gTextboxScenePalette, gBgPaletteShadow, 8);
             gSys.bgPalDirty = 0xFFFF;
-            gBg0CntShadow = 0x1D0C;
+            gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(29);
             sprite_update_cd0(obj->sprite48);
             obj->sprite48->flags.bits.hold = 1;
             obj->unk1C = 0x10;
@@ -1059,15 +1059,16 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
         map_obj_draw_obj_setup_sprites(obj, mode);
     }
     gUnpackTailRoutine = decompress_routine_tail;
-    *(vu16 *)0x02000050 = 0xBF;
-    *(vu16 *)0x02000054 = 0x10;
-    *(vu16 *)0x02000008 = 0x1802;
-    *(vu16 *)0x0200000A = 0x5A03;
-    *(vu16 *)0x0200000C = 0x5984;
-    *(vu16 *)0x02000010 = 0;
-    *(vu16 *)0x02000012 = 0;
-    *(vu16 *)0x02000014 = 0;
-    *(vu16 *)0x02000016 = 0;
+    REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
+    REG_BUF_BLDY = 0x10;
+    REG_BUF_BG0CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
+    REG_BUF_BG1CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(26) | BGCNT_TXT512x256;
+    REG_BUF_BG2CNT =
+        BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_256COLOR | BGCNT_SCREENBASE(25) | BGCNT_TXT512x256;
+    REG_BUF_BG0HOFS = 0;
+    REG_BUF_BG0VOFS = 0;
+    REG_BUF_BG1HOFS = 0;
+    REG_BUF_BG1VOFS = 0;
     if (gSys.gbPlayer == 0)
     {
         palette = gMapPaletteB;
@@ -1085,12 +1086,13 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     if (mode == 0)
     {
         obj->fadeNext = 0;
-        REG_BUF_DISPCNT |= 0x1241;
+        REG_BUF_DISPCNT |= DISPCNT_MODE_1 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;
     }
     else
     {
         obj->fadeNext = 2;
-        REG_BUF_DISPCNT |= 0x1741;
+        REG_BUF_DISPCNT |= DISPCNT_MODE_1 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON |
+                           DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
     }
     return obj;
 }
@@ -1119,18 +1121,18 @@ void scene_reset_sprites(struct MapScene *obj)
     obj->y = 0x8C00;
     obj->canSkip = 0;
     /* plain addresses: reload turns each address load into `adds rX, #d` of the previous one */
-    *(u16 *)0x02000018 = 0;
-    *(u16 *)0x0200001A = 0;
-    *(u16 *)0x02000020 = 0x100;
-    *(u16 *)0x02000022 = 0;
-    *(u16 *)0x02000024 = 0;
-    *(u16 *)0x02000026 = 0x100;
-    *(u32 *)0x02000028 = 0;
-    *(u32 *)0x0200002C = 0;
-    gBg0CntShadow = 0x1802;
-    *(u16 *)0x02000010 = 0;
-    *(u16 *)0x02000012 = 0;
-    REG_BUF_DISPCNT |= 0x100;
+    REG_BUF_BG2HOFS = 0;
+    REG_BUF_BG2VOFS = 0;
+    REG_BUF_BG2PA = 0x100;
+    REG_BUF_BG2PB = 0;
+    REG_BUF_BG2PC = 0;
+    REG_BUF_BG2PD = 0x100;
+    REG_BUF_BG2X = 0;
+    REG_BUF_BG2Y = 0;
+    gBg0CntShadow = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
+    REG_BUF_BG0HOFS = 0;
+    REG_BUF_BG0VOFS = 0;
+    REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
     obj->tweens[0].y = 0;
     obj->tweens[0].scaleX = 0x100;
     obj->tweens[0].scaleY = 0x100;
@@ -1206,14 +1208,14 @@ void map_obj_draw_obj_setup_sprites(struct MapScene *obj, u32 count)
     gBgRequestPtr->outBg3 = 1;
     gBgRequestPtr->outObj = 1;
     gBgRequestPtr->outEff = 1;
-    *(u16 *)0x02000018 = 0;
-    *(u16 *)0x0200001A = 0;
-    *(u16 *)0x02000020 = 0x100;
-    *(u16 *)0x02000022 = 0;
-    *(u16 *)0x02000024 = 0;
-    *(u16 *)0x02000026 = 0x100;
-    *(u32 *)0x02000028 = 0;
-    *(u32 *)0x0200002C = 0;
+    REG_BUF_BG2HOFS = 0;
+    REG_BUF_BG2VOFS = 0;
+    REG_BUF_BG2PA = 0x100;
+    REG_BUF_BG2PB = 0;
+    REG_BUF_BG2PC = 0;
+    REG_BUF_BG2PD = 0x100;
+    REG_BUF_BG2X = 0;
+    REG_BUF_BG2Y = 0;
     obj->tweens[0].y = 0;
     obj->tweens[0].scaleX = 0x100;
     obj->tweens[0].scaleY = 0x100;
@@ -1349,7 +1351,7 @@ void map_scene_update(struct MapScene *obj)
                     if (obj->sprites[5]->flags.bits.animDone)
                     {
                         obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
-                        REG_BUF_DISPCNT |= 0x400;
+                        REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
                         obj->tweens[0].t = 0xA00;
                         obj->tweens[0].y = 0x9100;
                         obj->tweens[0].scaleX = 0x33;
@@ -1416,12 +1418,12 @@ void map_scene_update(struct MapScene *obj)
                         obj->sprites[5]->flags.bits.hold = 1;
                         obj_release_slots(obj->sprites[6]);
                         obj->parts[0] = -1;
-                        gBg0CntShadow = 0x1802;
+                        gBg0CntShadow = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(24);
                         bg = &gBg0HOfsShadow;
                         *bg = 0;
                         bg++;
                         *bg = 0;
-                        REG_BUF_DISPCNT |= 0x100;
+                        REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
                         if (!obj->closing)
                         {
                             obj->timer = 60;
@@ -1444,7 +1446,8 @@ void map_scene_update(struct MapScene *obj)
                     obj->tweens[0].scaleY = obj->tweens[0].scaleX;
                     if (obj->tweens[0].scaleX > 0xFF)
                     {
-                        gBg2CntShadow = 0x5985;
+                        gBg2CntShadow = BGCNT_PRIORITY(1) | BGCNT_CHARBASE(1) | BGCNT_256COLOR |
+                                        BGCNT_SCREENBASE(25) | BGCNT_TXT512x256;
                         obj->tweens[0].scaleX = 0x100;
                         obj->parts[1] = 1;
                         obj->tweens[0].t = 0;
@@ -1461,12 +1464,12 @@ void map_scene_update(struct MapScene *obj)
                 obj->affSrc.sy = DIV(0x10000, obj->tweens[0].scaleY);
                 obj->affSrc.scrY = obj->tweens[0].y / 256;
                 bg_affine_set(&obj->affSrc, &obj->affDst, 1);
-                *(vu16 *)0x02000020 = obj->affDst.pa;
-                *(vu16 *)0x02000022 = obj->affDst.pb;
-                *(vu16 *)0x02000024 = obj->affDst.pc;
-                *(vu16 *)0x02000026 = obj->affDst.pd;
-                *(vu32 *)0x02000028 = obj->affDst.dx;
-                *(vu32 *)0x0200002C = obj->affDst.dy;
+                REG_BUF_BG2PA = obj->affDst.pa;
+                REG_BUF_BG2PB = obj->affDst.pb;
+                REG_BUF_BG2PC = obj->affDst.pc;
+                REG_BUF_BG2PD = obj->affDst.pd;
+                REG_BUF_BG2X = obj->affDst.dx;
+                REG_BUF_BG2Y = obj->affDst.dy;
                 break;
             }
             case 2:
@@ -1549,7 +1552,7 @@ void map_scene_update(struct MapScene *obj)
 
             obj->timer--;
             /* a plain address (not gBldYShadow): this store makes CSE forget the flags byte */
-            *(vu16 *)0x02000054 = 0x10 - obj->timer;
+            REG_BUF_BLDY = 0x10 - obj->timer;
             t = obj->timer;
             if (t == 0)
             {
@@ -1557,7 +1560,8 @@ void map_scene_update(struct MapScene *obj)
                 obj->fadeNext = 1;
                 obj->timer = 0x10;
                 scene_reset_sprites(obj);
-                REG_BUF_DISPCNT |= 0x1741;
+                REG_BUF_DISPCNT |= DISPCNT_MODE_1 | DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON |
+                                   DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
             }
         }
         break;
@@ -1732,8 +1736,8 @@ void map_scene_update(struct MapScene *obj)
     case 5:
         if (gSys.keys[0].pressed & 9)
         {
-            *(vu16 *)0x02000050 = 0xBF;
-            *(vu16 *)0x02000054 = 0;
+            REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
+            REG_BUF_BLDY = 0;
             obj->timer = 0x10;
             set_slot_value(0x60, -1);
             set_slot_fields(0, 0, 0x10);
@@ -1994,7 +1998,7 @@ void sio_send_callback(void)
 void sio_reset_and_ack(void)
 {
     REG_IME = 0;
-    REG_IE = REG_IE & 0xFF7F;
+    REG_IE &= ~IRQ_SERIAL;
     REG_IF = REG_IF | 0x80;
     REG_IME = 1;
     REG_IME = 0;
@@ -2014,7 +2018,7 @@ void sio_multi_setup(void)
     REG_SIOMLT_SEND = 0xFEFE;
     REG_IME = 1;
     REG_IME = 0;
-    REG_IE = REG_IE | 0x80;
+    REG_IE |= IRQ_SERIAL;
     REG_IF = REG_IF | 0x80;
     REG_IME = 1;
 }

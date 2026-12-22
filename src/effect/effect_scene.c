@@ -779,7 +779,7 @@ void effect_release_cls980(struct EffectObj *obj, u32 kind)
 
 /* Constructor for an effect object: links it into the task list with gClassE980, allocates a 0x1C-byte
  * child linked both ways to it (class gFrameUpdateClass), gives it an 8-byte block at unk20, clears its
- * counters, and writes 0xDF and 0x1F to the two halfword registers at 0x02000050. */
+ * counters, and fades the screen to black (BLDCNT and BLDY). */
 struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
 {
     struct EffectObj *child;
@@ -796,8 +796,8 @@ struct EffectObj *effect_ctor_cls980(struct EffectObj *obj, u8 kind, void *data)
     obj->unk28 = 0;
     obj->unk40 = 0;
     obj->unk44 = 0;
-    *(vu16 *)0x02000050 = 0xdf;
-    *(vu16 *)0x02000054 = 0x1f;
+    REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
+    REG_BUF_BLDY = 0x1f;
     return obj;
 }
 
@@ -822,10 +822,10 @@ void init_bg_gfx(struct EffectWorld *scene)
     {
         /* the BG1CNT and BG3CNT shadows */
 
-        *(vu16 *)0x0200000A = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
-        *(vu16 *)0x0200000E = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
+        REG_BUF_BG1CNT = BGCNT_SCREENBASE(23) | BGCNT_PRIORITY(1);
+        REG_BUF_BG3CNT = BGCNT_SCREENBASE(29) | BGCNT_PRIORITY(2);
     }
-    *(vu16 *)0x02000000 |= DISPCNT_BG1_ON | DISPCNT_BG3_ON; /* DISPCNT shadow */
+    REG_BUF_DISPCNT |= DISPCNT_BG1_ON | DISPCNT_BG3_ON;
     gSys.bgPalDirty |= 0x7FFF;
 }
 

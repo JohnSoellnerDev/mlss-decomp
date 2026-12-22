@@ -431,21 +431,21 @@ void menu_screen_state_step(struct ShopMenu *obj)
             obj->packed = (const void *)rom_table_entry(0x33, &len);
         cpu_set(obj->packed, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
         gSys.bgPalDirty = 0xFFFF;
-        *(vu16 *)0x02000012 = gBg1HOfsShadow = 0;
-        *(vu16 *)0x02000016 = gBg2HOfsShadow = 0;
-        *(vu16 *)0x0200001A = gBg3HOfsShadow = 0;
+        REG_BUF_BG0VOFS = gBg1HOfsShadow = 0;
+        REG_BUF_BG1VOFS = gBg2HOfsShadow = 0;
+        REG_BUF_BG2VOFS = gBg3HOfsShadow = 0;
         gBg3VOfsShadow = gBg3VOfsShadow = 0;
-        *(vu16 *)0x02000008 = 0x1A08;
-        *(vu16 *)0x0200000E = ((obj->bgBase[0] >> 11) & 0x1F) << 8 | 2;
+        REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
+        REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) & 0x1F) << 8 | 2;
         if (obj->buying == 0)
         {
-            *(vu16 *)0x0200000C = ((obj->bgBase[8] >> 11) & 0x1F) << 8 | 2;
+            REG_BUF_BG2CNT = ((obj->bgBase[8] >> 11) & 0x1F) << 8 | 2;
             obj->dispcnt = 0x1D40;
         }
         else if (obj->shop & 1)
         {
-            *(vu16 *)0x0200000C = ((obj->bgBase[2] >> 11) & 0x1F) << 8 | 2;
-            *(vu16 *)0x0200000A = ((obj->bgBase[6] >> 11) & 0x1F) << 8 | 2;
+            REG_BUF_BG2CNT = ((obj->bgBase[2] >> 11) & 0x1F) << 8 | 2;
+            REG_BUF_BG1CNT = ((obj->bgBase[6] >> 11) & 0x1F) << 8 | 2;
             obj->dispcnt = 0x1F40;
         }
         else

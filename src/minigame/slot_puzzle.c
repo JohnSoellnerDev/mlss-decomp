@@ -1746,10 +1746,11 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     zero = 0;
     cpu_set(&zero, (void *)(VRAM + 0x7800), 0x05000200); // fill 0x200 words
     /* shadows of the display registers, written by address */
-    *(u16 *)0x02000008 = 0xF04;  // BG0CNT: priority 0, tiles 0x4000, map 0x7800
-    REG_BUF_BG2CNT = 0xE02;  // BG2CNT: priority 2, tiles 0, map 0x7000
-    REG_BUF_BG3CNT = 0xD03;  // BG3CNT: priority 3, tiles 0, map 0x6800
-    REG_BUF_DISPCNT = 0x1F40; // DISPCNT: mode 0, 1D sprites, BG0-3 and sprites on
+    REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(15);
+    REG_BUF_BG2CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(14);
+    REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(13);
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON |
+                      DISPCNT_OBJ_ON;
 
     {
         struct HudTask *task = heap_alloc2(0x24, 0, gHeapTagHudTask, 0);

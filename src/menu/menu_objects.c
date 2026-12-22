@@ -200,7 +200,7 @@ struct MenuSpriteObj *menu_obj_init_sprite_fade(struct MenuSpriteObj *obj, u8 ki
     obj->child20 = sprite;
     obj->child24 = menu_obj_init(heap_alloc2(0x5C, 0, gTagFade, 0), 8, gTagFade, 1);
     obj->child20->parent14 = obj;
-    *(vu16 *)0x02000000 = 0x1140;
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return obj;
 }
 
@@ -1283,8 +1283,8 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, u8 *a
     cpu_fast_set(gScreenBgTilesBlock1, (void *)0x06001000, 0x160);
     cpu_set(gScreenBgPalette, gBgPaletteShadow, 0x04000008);
     gSys.bgPalDirty = 0xFF;
-    *(vu16 *)0x0200000A = 0x201;
-    *(vu16 *)0x02000000 = 0x1340;
+    REG_BUF_BG1CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(2);
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_OBJ_ON;
     return obj;
 }
 

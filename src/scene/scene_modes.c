@@ -217,7 +217,7 @@ u16 y;
     gSys.bgPalDirty |= 0x8000;
     gBgRequestPtr->bg0Vofs = 0;
     gBgRequestPtr->bg0Hofs = 0;
-    gBg0CntShadow = 0x190C;
+    gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(25);
     gBgRequestPtr->bg0On = 1;
     obj->fadeMode = mode;
 }

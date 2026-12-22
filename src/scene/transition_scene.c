@@ -440,12 +440,12 @@ void irq_hblank_fx_blend(void)
         }
         if (scanline <= (s16)gHblankTablePtr->barLines)
         {
-            REG_BLDCNT = 0xDF; /* everything, brightness decrease */
+            REG_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
             REG_BLDY = 0x1F;
         }
         else if (scanline > 0xA0 - (s16)gHblankTablePtr->barLines)
         {
-            REG_BLDCNT = 0xDF;
+            REG_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
             REG_BLDY = 0x1F;
         }
         else if (((gHblankFxState->cam->flags.byte ^ CAM_FLAG_ON) & CAM_FLAG_ON) != 0)
@@ -458,7 +458,8 @@ void irq_hblank_fx_blend(void)
             REG_BG2HOFS = gHblankTablePtr->lines[scanline].scrollX;
             REG_BG2VOFS = gHblankTablePtr->lines[scanline].scrollY;
             REG_BLDALPHA = gHblankTablePtr->lines[scanline].blend;
-            REG_BLDCNT = 0x1F44; /* BG2 alpha-blended over BG0-3 and OBJ */
+            REG_BLDCNT = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
+                         BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ;
         }
     }
 }
@@ -600,10 +601,10 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, u8 *d
         p[-0x2A] |= 0x1B40;
     }
     /* BG0-BG3 control shadows */
-    *(vu16 *)0x02000008 = 0x1E03;
-    *(vu16 *)0x0200000A = 0x1400;
-    *(vu16 *)0x0200000C = 0x5201;
-    *(vu16 *)0x0200000E = 0x1102;
+    REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(30);
+    REG_BUF_BG1CNT = BGCNT_PRIORITY(0) | BGCNT_SCREENBASE(20);
+    REG_BUF_BG2CNT = BGCNT_PRIORITY(1) | BGCNT_SCREENBASE(18) | BGCNT_TXT512x256;
+    REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_SCREENBASE(17);
 
     src = gSceneBgGfxPack + 0x81F4;
     buf = heap_alloc(read_varlen_plus1(src), 1, gHeapTagWork, 0);
@@ -1262,7 +1263,8 @@ void update_bg_scroll_shadows(struct Task *task)
     gBg0HOfsShadow = bg0ScrollX;
     bg0ScrollY = (game->bg3OffsetY + *(vs32 *)&game->scroll.y) / 4 >> 8;
     gBg0VOfsShadow = bg0ScrollY;
-    gBldCntShadow = 0x1F44;
+    gBldCntShadow = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
+                    BLDCNT_TGT2_BG2 | BLDCNT_TGT2_BG3 | BLDCNT_TGT2_OBJ;
 }
 
 /* Runs one command on an object: 1 calls its class hook, 5 arms the timer and switches the
@@ -3526,8 +3528,8 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         distB = scene->heroB->pos.x - scene->scroll.x;
         if (distA <= 0x103FF || distB <= 0x103FF)
             break;
-        *(vu16 *)0x02000050 = 0xDF;
-        *(vu16 *)0x02000054 = 0x1F;
+        REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
+        REG_BUF_BLDY = 0x1F;
         step->fade = 0;
         gHblankTablePtr->barLines = 0;
         REG_IME = 0;
@@ -3555,15 +3557,15 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
             break;
         if (gGameMode.keepBlend)
         {
-            *(vu16 *)0x02000050 = 0;
-            *(vu16 *)0x02000054 = 0;
+            REG_BUF_BLDCNT = 0;
+            REG_BUF_BLDY = 0;
         }
         else
         {
-            *(vu16 *)0x02000050 = 0xDF;
-            REG_BLDCNT = *(vu16 *)0x02000050;
-            *(vu16 *)0x02000054 = 0x1F;
-            REG_BLDY = *(vu16 *)0x02000054;
+            REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
+            REG_BLDCNT = REG_BUF_BLDCNT;
+            REG_BUF_BLDY = 0x1F;
+            REG_BLDY = REG_BUF_BLDY;
         }
         OBJ_CALL(&step->base, destroy, 3);
         return 0;
@@ -3571,8 +3573,8 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
         transition_scene_step(scene);
         if (obj_timer_ea04(step->group) == 0)
             break;
-        *(vu16 *)0x02000050 = 0xDF;
-        *(vu16 *)0x02000054 = 0x1F;
+        REG_BUF_BLDCNT = BLDCNT_TGT1_BG_ALL | BLDCNT_TGT1_OBJ | BLDCNT_EFFECT_DARKEN;
+        REG_BUF_BLDY = 0x1F;
         step->fade = 0;
         gHblankTablePtr->barLines = 0;
         REG_IME = 0;

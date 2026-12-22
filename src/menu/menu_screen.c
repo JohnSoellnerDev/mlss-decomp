@@ -797,7 +797,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     obj->palCount[0] = 0;
     obj->palLen[1] = 0;
     obj->palLen[0] = 0;
-    gBg0CntShadow = 0x1F08;
+    gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(31);
     return obj;
 }
 
@@ -883,19 +883,19 @@ void status_obj_step_0a54(struct StatusObj *obj)
             case 1:
                 break;
             case 2:
-                REG_BUF_DISPCNT &= 0xFDFF;
+                REG_BUF_DISPCNT &= ~DISPCNT_BG1_ON;
                 break;
             case 3:
-                REG_BUF_DISPCNT &= 0xFBFF;
+                REG_BUF_DISPCNT &= ~DISPCNT_BG2_ON;
                 break;
             case 4:
-                REG_BUF_DISPCNT = 0x1040;
+                REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_OBJ_ON;
                 break;
             case 5:
                 dma_stop_and_reset();
                 break;
             case 6:
-                REG_BUF_DISPCNT &= 0xFEFF;
+                REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
                 break;
             case 7:
                 obj->objs[0]->oam.bits.objMode = 0;
@@ -995,7 +995,8 @@ void status_obj_step_0a54(struct StatusObj *obj)
             gBgRequestPtr->outObj = 1;
             gBgRequestPtr->outEff = 1;
             set_flags_2_3(obj->menu);
-            REG_BUF_DISPCNT |= 0x1740;
+            REG_BUF_DISPCNT |=
+                DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_OBJ_ON;
             obj->task.state = 1;
         }
         break;
@@ -1122,14 +1123,14 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     {
                         gBgRequestPtr->eva = 0x10;
                         gBgRequestPtr->evb = 0;
-                        REG_BUF_DISPCNT |= 0x400;
+                        REG_BUF_DISPCNT |= DISPCNT_BG2_ON;
                         obj->mode23 = 2;
                     }
                     else
                     {
                         gBgRequestPtr->eva = 0;
                         gBgRequestPtr->evb = 0x10;
-                        REG_BUF_DISPCNT |= 0x200;
+                        REG_BUF_DISPCNT |= DISPCNT_BG1_ON;
                         obj->mode23 = 3;
                     }
                     obj->timer24 = obj->timerLen26 = obj->curRec->a;
@@ -1184,8 +1185,8 @@ void status_obj_step_0a54(struct StatusObj *obj)
                 {
                     u32 bg = gStatusBgSetupTable[obj->curRec->a * 4];
 
-                    ((u16 *)0x02000010)[bg * 2] = gStatusBgSetupTable[obj->curRec->a * 4 + 1];
-                    ((u16 *)0x02000012)[bg * 2] = gStatusBgSetupTable[obj->curRec->a * 4 + 2];
+                    (&REG_BUF_BG0HOFS)[bg * 2] = gStatusBgSetupTable[obj->curRec->a * 4 + 1];
+                    (&REG_BUF_BG0VOFS)[bg * 2] = gStatusBgSetupTable[obj->curRec->a * 4 + 2];
                     switch (obj->curRec->a)
                     {
                     case 0:
@@ -1226,7 +1227,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                         gStatusScrollObj->flags.bits.b2 = 0;
                     else if (bg == 2)
                         gStatusScrollObj->flags.bits.mode3 = 0;
-                    ((u16 *)0x02000008)[bg] = gStatusBgSetupTable[obj->curRec->a * 4 + 3];
+                    (&REG_BUF_BG0CNT)[bg] = gStatusBgSetupTable[obj->curRec->a * 4 + 3];
                     REG_BUF_DISPCNT |= 0x100 << bg;
                     break;
                 }
@@ -1447,7 +1448,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
     {
         s32 v = obj->unk260;
 
-        *(u16 *)0x0200001C = v / 256;
+        REG_BUF_BG3HOFS = v / 256;
         obj->unk260 = v - 0x80;
     }
 

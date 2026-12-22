@@ -2194,8 +2194,9 @@ void enter_special_mode(u32 mode)
         gWorld->tile26E = gWinOutShadow;
         sys = &gSys;
         gWorld->savedIrq = sys->irqCallback;
-        gBldCntShadow = 0x3744;
-        gWinOutShadow = 0x3F3B;
+        gBldCntShadow = BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BG1 |
+                        BLDCNT_TGT2_BG2 | BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD;
+        gWinOutShadow = WIN_BG0 | WIN_BG1 | WIN_BG3 | WIN_OBJ | WIN_EFFECTS | WIN_OTHER(WIN_ALL_LAYERS);
         gWin0HShadow = (u32)savedIrq; /* 0 */
         set_irq_callback(2, reset_display_step);
         MEM_FILL(0, (u8 *)gWorkBuf->lines.windows, 4);
@@ -2222,9 +2223,9 @@ void leave_special_mode(void)
     struct DmaChannel *dma;
     if (savedIrq != NULL)
     {
-        *(vu16 *)0x02000050 = gWorld->tile26C;
-        *(vu16 *)0x0200004A = gWorld->tile26E;
-        *(vu16 *)0x02000040 = 0xF0;
+        REG_BUF_BLDCNT = gWorld->tile26C;
+        REG_BUF_WINOUT = gWorld->tile26E;
+        REG_BUF_WIN0H = WIN_RANGE(0, 240);
         set_irq_callback(2, savedIrq);
         gWorld->tile26C = 0;
         gWorld->tile26E = 0;
@@ -3962,9 +3963,9 @@ void bg2_setup_text_layer(s32 n)
     s32 i;
     struct Sys *sys;
 
-    *(vu16 *)0x0200000C = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
-    *(vu16 *)0x02000018 = 0;
-    *(vu16 *)0x0200001A = 8;
+    REG_BUF_BG2CNT = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
+    REG_BUF_BG2HOFS = 0;
+    REG_BUF_BG2VOFS = 8;
     // two tilemap entries per word
     for (i = 0; i < 0x150; i++)
     {
@@ -4342,10 +4343,9 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     struct OamNode *oam;
 
     offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
-    /* BG control and scroll shadows, written as plain EWRAM addresses. */
-    bgcnt = ((u16 *)0x02000008)[layer];
+    bgcnt = ((u16 *)&REG_BUF_BG0CNT)[layer];
     {
-        s32 scrollX = ((u16 *)0x02000010)[layer * 2] + 4;
+        s32 scrollX = ((u16 *)&REG_BUF_BG0HOFS)[layer * 2] + 4;
         s32 px = x + scrollX;
 
         /* Rounds toward zero like a division by 8. */
@@ -4354,7 +4354,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
         col = px >> 3;
     }
     {
-        s32 scrollY = ((u16 *)0x02000012)[layer * 2] + 4;
+        s32 scrollY = ((u16 *)&REG_BUF_BG0VOFS)[layer * 2] + 4;
 
         row = (y + scrollY) / 8;
     }
@@ -5336,7 +5336,7 @@ void stop_dma_channel(void)
         break;
     }
     set_irq_callback(2, gPrevVBlankCallback);
-    *(vu16 *)0x02000000 &= 0x9FFF;
+    REG_BUF_DISPCNT &= ~(DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
 }
 
 static inline void dma_window_start(u8 *base)
@@ -5544,7 +5544,7 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
     }
     else
     {
-        *(vu16 *)0x02000000 |= DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
+        REG_BUF_DISPCNT |= DISPCNT_WIN0_ON | DISPCNT_WIN1_ON;
         winIn = &gWinInShadow;
         *winIn = (layers << 8) | layers;
         winIn++;
@@ -5594,7 +5594,7 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
 
         for (; col < last; col++)
         {
-            *(u32 *)dst = ((u32 *)0x02000010)[col];
+            *(u32 *)dst = ((u32 *)&REG_BUF_BG0HOFS)[col];
             dst += 2;
         }
     }
@@ -5606,21 +5606,20 @@ void line_scroll_fill_wave(s32 phase, s32 lines, s32 start, s32 amp, s32 freq)
         end = gLineScrollFirstCol + gLineScrollColCount;
         for (j = gLineScrollFirstCol; j < end; j++)
         {
-            src = (u16 *)0x02000010 + j * 2;
+            src = (u16 *)&REG_BUF_BG0HOFS + j * 2;
             *dst = *src;
             src++;
             *++dst = *src - off;
             dst++;
         }
     }
-    /* DISPCNT shadow: enable window 0, then the WININ/WINOUT, WIN0H/WIN0V, BLDCNT and BLDY shadows */
-    *(u16 *)0x02000000 |= 0x2000;
-    *(u16 *)0x02000048 = 0x3F;
-    *(u16 *)0x0200004A = 0x1F;
-    *(u16 *)0x02000040 = 0xF0;
-    *(u16 *)0x02000044 = (lines << 8) | 0xA0;
-    *(u16 *)0x02000050 = 0xCE;
-    *(u16 *)0x02000054 = 2;
+    REG_BUF_DISPCNT |= DISPCNT_WIN0_ON;
+    REG_BUF_WININ = WIN_ALL_LAYERS;
+    REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
+    REG_BUF_WIN0H = WIN_RANGE(0, 240);
+    REG_BUF_WIN0V = (lines << 8) | 0xA0;
+    REG_BUF_BLDCNT = BLDCNT_TGT1_BG1 | BLDCNT_TGT1_BG2 | BLDCNT_TGT1_BG3 | BLDCNT_EFFECT_DARKEN;
+    REG_BUF_BLDY = 2;
 }
 
 /* Stops the line-scroll effect: frees its line buffer (gLineScrollBuf) and clears the IRQ 2 callback. */

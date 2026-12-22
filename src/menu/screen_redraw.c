@@ -456,7 +456,7 @@ u32 bg_layer_step(struct PauseMenu *screen, struct BgLayer *layer, u8 bg)
             *disp |= 0x100 << bg;
             layer->on = 1;
         }
-        ((u16 *)0x02000008)[bg] = ((layer->charBase >> 11) << 8) | 2 | ((bank >> 14) << 2);
+        (&REG_BUF_BG0CNT)[bg] = ((layer->charBase >> 11) << 8) | 2 | ((bank >> 14) << 2);
         break;
     }
     case 3:
@@ -514,7 +514,7 @@ void menu_transition_step(struct PauseMenu *obj)
             cnt--;
             *cnt = ((obj->bgBase[1] >> 11) << 8) | 2;
         }
-        gBg0CntShadow = 0x1A08;
+        gBg0CntShadow = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
         obj->dispcnt = 0x1D40;
         obj->transActive = 0;
         break;
@@ -543,9 +543,9 @@ void menu_transition_step(struct PauseMenu *obj)
         obj->layers[1].pos = 0;
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0;
-        *(vu16 *)0x0200000E = ((obj->bgBase[0] >> 11) << 8) | 3;
-        *(vu16 *)0x0200000C = ((obj->layers[1].charBase >> 11) << 8) | 2;
-        *(vu16 *)0x0200000A = ((obj->layers[2].charBase >> 11) << 8) | 2;
+        REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) << 8) | 3;
+        REG_BUF_BG2CNT = ((obj->layers[1].charBase >> 11) << 8) | 2;
+        REG_BUF_BG1CNT = ((obj->layers[2].charBase >> 11) << 8) | 2;
         obj->dispcnt = 0x1F40;
         obj->transActive = 0;
         break;
@@ -575,7 +575,7 @@ void menu_transition_step(struct PauseMenu *obj)
             set_irq_callback(2, window_irq_callback);
             REG_IME = 0;
             gDispStatShadow |= 8;
-            REG_IE |= 1;
+            REG_IE |= IRQ_VBLANK;
             REG_IF |= 1;
             REG_IME = 1;
             break;
@@ -611,7 +611,7 @@ void menu_transition_step(struct PauseMenu *obj)
             set_irq_callback(2, window_irq_callback);
             REG_IME = 0;
             gDispStatShadow |= 8;
-            REG_IE |= 1;
+            REG_IE |= IRQ_VBLANK;
             REG_IF |= 1;
             REG_IME = 1;
             break;
@@ -629,9 +629,9 @@ void menu_transition_step(struct PauseMenu *obj)
         obj->layers[1].pos = 0;
         obj->layers[0].x = 0;
         obj->layers[0].pos = 0;
-        *(vu16 *)0x0200000E = ((obj->bgBase[0] >> 11) << 8) | 3;
-        *(vu16 *)0x0200000C = ((obj->layers[1].charBase >> 11) << 8) | 2;
-        *(vu16 *)0x0200000A = ((obj->layers[2].charBase >> 11) << 8) | 2;
+        REG_BUF_BG3CNT = ((obj->bgBase[0] >> 11) << 8) | 3;
+        REG_BUF_BG2CNT = ((obj->layers[1].charBase >> 11) << 8) | 2;
+        REG_BUF_BG1CNT = ((obj->layers[2].charBase >> 11) << 8) | 2;
         obj->dispcnt = 0x7F40;
         obj->transActive = 0;
         break;

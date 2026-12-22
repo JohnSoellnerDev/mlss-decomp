@@ -131,10 +131,10 @@ void agb_main(void)
     SYS_INIT->gbPlayer = gResetInfo.gbPlayer;
     gSys.maySleep = 0;
     REG_IME = 0;
-    REG_IE = 0x2000;
+    REG_IE = IRQ_GAMEPAK;
     REG_IME = 1;
-    REG_DISPCNT = 0x80;
-    *((vu16 *)0x02000000) = 0x80;
+    REG_DISPCNT = DISPCNT_FORCED_BLANK;
+    REG_BUF_DISPCNT = DISPCNT_FORCED_BLANK;
     tmp = (u32)irq_nop;
     cpu_set(&tmp, gIrqHandlerTable, 0x0500000E);
     cpu_set(irq_handler, gIrqHandlerCode, 0x180);
@@ -191,7 +191,7 @@ void agb_main(void)
     load_rom_table();
     REG_IME = 0;
     gDispStatShadow |= 8;
-    REG_IE |= 1;
+    REG_IE |= IRQ_VBLANK;
     REG_IF |= 1;
     REG_IME = 1;
     *((vu16 *)gBgPaletteShadow) = 0x7FFF;
@@ -908,12 +908,12 @@ void sleep_until_key(void)
     u16 ie;
 
     dispcnt = *(vu16 *)EWRAM_START;
-    REG_DISPCNT = 0x80;
+    REG_DISPCNT = DISPCNT_FORCED_BLANK;
     *(vu16 *)EWRAM_START = REG_DISPCNT;
     REG_KEYCNT = 0x8304;
     REG_IME = 0;
     ie = REG_IE;
-    REG_IE = 0x3000;
+    REG_IE = IRQ_KEYPAD | IRQ_GAMEPAK;
     REG_IF = 0;
     REG_IME = 1;
     sound_bias_off();
@@ -1191,7 +1191,7 @@ void set_vcount_mode(u32 mode, u32 line)
         {
             REG_IME = 0;
             gDispStatShadow &= 0xFFDF;
-            REG_IE &= 0xFFFB;
+            REG_IE &= ~IRQ_VCOUNT;
             REG_IF |= 4;
             REG_IME = 1;
         }
@@ -1203,7 +1203,7 @@ void set_vcount_mode(u32 mode, u32 line)
             gDispStatShadow &= 0xFF;
             dispstat = (line << 8) | 0x20;
             gDispStatShadow = dispstat | gDispStatShadow;
-            REG_IE |= 4;
+            REG_IE |= IRQ_VCOUNT;
             REG_IF |= 4;
             REG_IME = mode;
             gSys.vcountLine = line;
@@ -2299,10 +2299,10 @@ struct Task *obj_init_gfx(struct Task *obj, u8 kind, u8 *taskData, void *data)
     sys->palMask = flags | (mask = 0xFFFF);
     sys->bgPalDirty = mask | sys->bgPalDirty;
     frame_update();
-    *(vu16 *)0x02000050 = 0xBF; /* BLDCNT shadow */
+    REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
     gBldYShadow = 0x10;
-    *(vu16 *)0x02000008 = 0x88; /* BG0CNT shadow */
-    *(vu16 *)0x02000000 = 0x140; /* DISPCNT shadow */
+    REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_256COLOR | BGCNT_SCREENBASE(0);
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON;
     return obj;
 }
 
@@ -2600,7 +2600,7 @@ void serial_irq_handler(void)
     case GBPLAYER_TIMED_OUT:
     default:
         REG_IME = 0;
-        REG_IE &= 0xFF7F;
+        REG_IE &= ~IRQ_SERIAL;
         REG_IME = 1;
         return;
     }

@@ -727,12 +727,12 @@ void window_obj_step(struct PauseMenu *obj)
         cpu_set(obj->packed, (void *)0x02000080, ((size / 4) & 0x1FFFFF) | 0x04000000);
         gSys.bgPalDirty = 0xFFFF;
         gBg0VOfsShadow = 0xE0;
-        ((vu16 *)0x02000014)[0] = obj->layers[2].x = 0;
-        ((vu16 *)0x02000014)[1] = obj->layers[2].pos = 0;
-        ((vu16 *)0x02000014)[2] = obj->layers[1].x = 0;
-        ((vu16 *)0x02000014)[3] = obj->layers[1].pos = 0;
-        ((vu16 *)0x02000014)[4] = obj->layers->x = 0;
-        ((vu16 *)0x02000014)[5] = obj->layers->pos = 0x60;
+        (&REG_BUF_BG1HOFS)[0] = obj->layers[2].x = 0;
+        (&REG_BUF_BG1HOFS)[1] = obj->layers[2].pos = 0;
+        (&REG_BUF_BG1HOFS)[2] = obj->layers[1].x = 0;
+        (&REG_BUF_BG1HOFS)[3] = obj->layers[1].pos = 0;
+        (&REG_BUF_BG1HOFS)[4] = obj->layers->x = 0;
+        (&REG_BUF_BG1HOFS)[5] = obj->layers->pos = 0x60;
         gBg0CntShadow = (obj->bgBase[2] >> 11) << 8;
         gBg3CntShadow = ((obj->bgBase[0] >> 11) << 8) | 3;
         (&gBg3CntShadow)[-1] = ((obj->bgBase[1] >> 11) << 8) | 2;
