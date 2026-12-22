@@ -95,10 +95,8 @@ void swing_bros_weak_return(struct Actor *self)
     {
         play_sound(0x53, -1);
 
-        /* hero B */
         HERO_RETURN_HOME(luigi, 0x400);
 
-        /* hero A */
         HERO_RETURN_HOME(mario, 0x400);
     }
 }

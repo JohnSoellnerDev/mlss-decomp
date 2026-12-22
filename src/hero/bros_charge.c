@@ -205,7 +205,6 @@ void random_jump_orbit_step_b(struct Actor *self)
                 sprite_set_action(self, 0, 0x2025, 2);
             }
         }
-        /* pose->hold = 1 */
         poseFlags = (u8 *)self->sprite + 0x12;
         *poseFlags = *poseFlags | 0x10;
         self->timer -= 3;
@@ -425,7 +424,6 @@ void random_jump_orbit_step_d(struct Actor *self)
             if (self->sprite->frame > 2)
                 sprite_set_action(self, 0, ANIM_ORBIT_WINDUP, 2);
         }
-        /* pose->hold = 1 */
         poseFlags = (u8 *)self->sprite + 0x12;
         *poseFlags = *poseFlags | 0x10;
         self->timer -= 2;

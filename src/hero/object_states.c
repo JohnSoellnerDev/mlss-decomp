@@ -38,13 +38,7 @@ void hero_a_mode_place_finish(struct Actor *self)
         path_set_end(mario, AIM_X(mario) - 0x1E, AIM_Y(mario), 0, -1);
         path_set_speed(mario, 0x300);
     }
-    if (ACTOR_ACTIVE(mario))
-    {
-        HERO_SET_REST(mario);
-        /* face by its span: mirrored unless span.a < span.b */
-        mario->sprite->oam.bits.flipX = PATH_GOES_LEFT(mario);
-        mario->sprite->flags.bits.mode = ANIM_LOOP;
-    }
+    HERO_REST(mario);
     mario->sprite->oam.bits.flipX = 0;
     HERO_END(mario);
     self->state = hero_b_copy_pos;
@@ -103,7 +97,6 @@ void hero_b_step_window_d72e4(struct Actor *self)
     {
         luigi->flags.bits.absTarget = 0;
     }
-    /* The marks before the end of the step only count while no timer mode is set. */
     do
     {
         if (TIMING_RESULT(luigi) != TIMING_PENDING)
@@ -152,7 +145,6 @@ void hero_b_active_place_at_partner(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x11F, -1);
-        /* mode bits 1-2 are 2 or 4 while the self is on the field */
         HERO_PLAY_LOOP(luigi, 0xE, 0x2066);
         if (luigi->child != NULL)
         {
@@ -175,8 +167,6 @@ void hero_b_link_partner_child_fx(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    s32 x;
-    s32 y;
 
     path_step(luigi);
     luigi->child->posX = luigi->posX;
@@ -191,12 +181,7 @@ void hero_b_link_partner_child_fx(struct Actor *self)
                                HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_THUNDER |
                                    HIT_PIERCES | HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
         luigi->count++;
-        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
-        {
-            x = AIM_X(target);
-            y = AIM_Y(target);
-            effect_spawn_at(0x6C4, x, y, 0, target);
-        }
+        SPAWN_HIT_EFFECT_AT(0x6C4, target, 0, 0);
         HERO_PLAY_ONCE(luigi, 0xF, 0x2066);
         if (luigi->child != NULL)
         {
@@ -233,22 +218,8 @@ void hero_pair_active_place_a_finish(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x53, -1);
-        HERO_GO_HOME(mario, 0x400);
-        if (ACTOR_ACTIVE(mario))
-        {
-            HERO_SET_REST(mario);
-            mario->sprite->oam.bits.flipX = PATH_GOES_LEFT(mario);
-            mario->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        HERO_END(mario);
-        HERO_GO_HOME(luigi, 0x400);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_SET_REST(luigi);
-            luigi->sprite->oam.bits.flipX = PATH_GOES_LEFT(luigi);
-            luigi->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        HERO_END(luigi);
+        HERO_RETURN_HOME(mario, 0x400);
+        HERO_RETURN_HOME(luigi, 0x400);
     }
 }
 
@@ -262,7 +233,6 @@ void hero_pair_spawn_fx_anim_next(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     effect_spawn_at(0x2FE6, POS_PX(self), self);
-    /* mode bits 1-2 are 2 or 4 while the self is on the field */
     HERO_PLAY_ONCE(mario, 2, 0x2024);
     HERO_PLAY_ONCE(luigi, 0xC, 0x2066);
     if (luigi->child != NULL)
@@ -477,7 +447,6 @@ void hero_pair_active_finish_both(struct Actor *self)
         obj_release(luigi->child);
         play_sound(0x53, -1);
 
-        /* hero A */
         HERO_GO_HOME(mario, 0x400);
         if (ACTOR_ACTIVE(mario))
         {
@@ -487,7 +456,6 @@ void hero_pair_active_finish_both(struct Actor *self)
         }
         HERO_END(mario);
 
-        /* hero B */
         HERO_GO_HOME(luigi, 0x400);
         if (ACTOR_ACTIVE(luigi))
         {
@@ -523,13 +491,7 @@ void hero_b_link_a(struct Actor *self)
                            HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_THUNDER | HIT_PIERCES |
                                HIT_LOWERS_DEF | HIT_POPUP_ON_GROUND);
     luigi->count++;
-    head = self->part;
-    if (head->hp > 0 || head->battleFlags.bits.staysUp)
-    {
-        s32 x = AIM_X(self);
-        s32 y = AIM_Y(self);
-        effect_spawn_at(0x6C4, x, y, 0, self);
-    }
+    SPAWN_HIT_EFFECT_AT(0x6C4, self, 0, 0);
     self->work.partner.joined = 0;
     head = self->part;
     if (head->link != NULL)
@@ -646,18 +608,15 @@ void heroes_step(struct Actor *self)
     {
         play_sound(0x53, -1);
 
-        /* hero A */
         HERO_GO_HOME(mario, 0x400);
         if (ACTOR_ACTIVE(mario))
         {
             HERO_SET_REST(mario);
-            /* mirror unless the move goes right (low half of targetX = start x, high half = target x) */
             mario->sprite->oam.bits.flipX = (span = (s16 *)&mario->targetX)[0] >= span[1];
             mario->sprite->flags.bits.mode = ANIM_LOOP;
         }
         HERO_END(mario);
 
-        /* hero B */
         HERO_GO_HOME(luigi, 0x400);
         if (ACTOR_ACTIVE(luigi))
         {
@@ -677,7 +636,6 @@ void hero_b_link_b(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *hitObj = self;
     struct ActorPart *part;
-    struct ActorPart *head;
 
     if (self->part->template->reaction.byte & REACTION_AVOIDS_HAMMER)
     {
@@ -686,13 +644,7 @@ void hero_b_link_b(struct Actor *self)
                                HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_THUNDER |
                                    HIT_PIERCES | HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
         luigi->count++;
-        head = self->part;
-        if (head->hp > 0 || head->battleFlags.bits.staysUp)
-        {
-            s32 x = AIM_X(self);
-            s32 y = AIM_Y(self);
-            effect_spawn_at(0x6C4, x, y, 0, self);
-        }
+        SPAWN_HIT_EFFECT_AT(0x6C4, self, 0, 0);
         self->state = NULL;
         return;
     }
@@ -702,15 +654,8 @@ void hero_b_link_b(struct Actor *self)
                            HIT_LUIGI | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(6) | HIT_THUNDER | HIT_PIERCES |
                                HIT_REACHES | HIT_LOWERS_POW | HIT_POPUP_ON_GROUND);
     luigi->count++;
-    head = self->part;
-    if (head->hp > 0 || head->battleFlags.bits.staysUp)
-    {
-        s32 x = AIM_X(self);
-        s32 y = AIM_Y(self);
-        effect_spawn_at(0x6C4, x, y, 0, self);
-    }
+    SPAWN_HIT_EFFECT_AT(0x6C4, self, 0, 0);
 
-    /* A multi-part actor moves as a whole: knock back its root part instead. */
     if (self->part->link != NULL)
     {
         struct ActorPart *walk;

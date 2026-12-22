@@ -197,10 +197,8 @@ void mario_hand_weak_return(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        /* hero A */
         HERO_RETURN_HOME(mario, 0x400);
 
-        /* hero B */
         HERO_RETURN_HOME(luigi, 0x400);
     }
 }
@@ -263,11 +261,9 @@ void mario_hand_good_hit(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        SET_HIT_STATUS(mario, 0, 0x100);
-        resolve_contact_action(mario, target, 0, 0,
-                               HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_STEP(1) | HIT_FIRE | HIT_PIERCES |
-                                   HIT_POPUP_ON_GROUND);
-        mario->count++;
+        HIT_TARGET(mario, target,
+                   HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_STEP(1) | HIT_FIRE | HIT_PIERCES |
+                       HIT_POPUP_ON_GROUND);
         self->state = mario_hand_good_rest;
     }
 }
@@ -281,11 +277,9 @@ void mario_hand_weak_hit(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        SET_HIT_STATUS(mario, 0, 0x100);
-        resolve_contact_action(mario, target, 0, 0,
-                               HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_STEP(0) | HIT_FIRE | HIT_PIERCES |
-                                   HIT_POPUP_ON_GROUND);
-        mario->count++;
+        HIT_TARGET(mario, target,
+                   HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_STEP(0) | HIT_FIRE | HIT_PIERCES |
+                       HIT_POPUP_ON_GROUND);
         self->state = mario_hand_weak_rest;
     }
 }
@@ -458,26 +452,9 @@ void luigi_hand_weak_return(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        /* hero A */
-        HERO_GO_HOME(mario, 0x400);
-        if (ACTOR_ACTIVE(mario))
-        {
-            HERO_SET_REST(mario);
-            /* face left unless the move goes right */
-            mario->sprite->oam.bits.flipX = PATH_GOES_LEFT(mario);
-            mario->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        HERO_END(mario);
+        HERO_RETURN_HOME(mario, 0x400);
 
-        /* hero B */
-        HERO_GO_HOME(luigi, 0x400);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_SET_REST(luigi);
-            luigi->sprite->oam.bits.flipX = PATH_GOES_LEFT(luigi);
-            luigi->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        HERO_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x400);
     }
 }
 
@@ -526,25 +503,9 @@ void luigi_hand_good_return(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        /* hero A */
-        HERO_GO_HOME(mario, 0x400);
-        if (ACTOR_ACTIVE(mario))
-        {
-            HERO_SET_REST(mario);
-            mario->sprite->oam.bits.flipX = PATH_GOES_LEFT(mario);
-            mario->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        HERO_END(mario);
+        HERO_RETURN_HOME(mario, 0x400);
 
-        /* hero B */
-        HERO_GO_HOME(luigi, 0x400);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_SET_REST(luigi);
-            luigi->sprite->oam.bits.flipX = PATH_GOES_LEFT(luigi);
-            luigi->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        HERO_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x400);
     }
 }
 
@@ -557,11 +518,9 @@ void luigi_hand_good_hit(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        SET_HIT_STATUS(luigi, 0, 0x100);
-        resolve_contact_action(luigi, target, 0, 0,
-                               HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_STEP(1) | HIT_THUNDER | HIT_PIERCES |
-                                   HIT_POPUP_ON_GROUND);
-        luigi->count++;
+        HIT_TARGET(luigi, target,
+                   HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_STEP(1) | HIT_THUNDER | HIT_PIERCES |
+                       HIT_POPUP_ON_GROUND);
         self->state = luigi_hand_good_rest;
     }
 }
@@ -575,11 +534,9 @@ void luigi_hand_weak_hit(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        SET_HIT_STATUS(luigi, 0, 0x100);
-        resolve_contact_action(luigi, target, 0, 0,
-                               HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_STEP(0) | HIT_THUNDER | HIT_PIERCES |
-                                   HIT_POPUP_ON_GROUND);
-        luigi->count++;
+        HIT_TARGET(luigi, target,
+                   HIT_LUIGI | HIT_HAND | HIT_SOLO | HIT_STEP(0) | HIT_THUNDER | HIT_PIERCES |
+                       HIT_POPUP_ON_GROUND);
         self->state = luigi_hand_weak_rest;
     }
 }

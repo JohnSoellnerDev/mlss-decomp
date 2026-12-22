@@ -317,8 +317,6 @@ void pair_place_targets(struct Actor *self)
     struct Actor *luigi;
     u8 *modeA;
 
-    /* Hero A: the setup and its mode check, then the pose and finish steps, are each grouped in a
-     * do-while(0) block; hero A is skipped unless its mode bits 1-2 are 2. */
     do
     {
         marioPart = gWorld->slots[SLOT_MARIO];
@@ -536,7 +534,6 @@ void partner_chase_pair_step(struct Actor *self)
                 if (ACTOR_ACTIVE(child))
                 {
                     path_set_end(child, AIM_X(self) + 4, AIM_Y(self), AIM_Z(self) - 8, -1);
-                    /* a hero's own self (embedded at Hero + 8) uses its Z offset */
                     if (self == &self->part->body)
                     {
                         height = self->ofsZ;
@@ -557,7 +554,6 @@ void partner_chase_pair_step(struct Actor *self)
                 path_set_end(child, AIM_X(partner) + 4, AIM_Y(partner), AIM_Z(partner) - 8, -1);
                 JUMP_ON_TOP(child, partner, 0x640, 0x28, 0x480);
             }
-            /* handle / (1 - order * handle * 18 / 0x4000), 1.14 fixed point */
             child->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
                 child->motionStart << 14, 0x4000 - order++ * child->motionStart * 18, 1);
             child->state = partner_step_wait;
@@ -642,7 +638,6 @@ void state_partner_action8(struct Actor *self)
                 }
                 if (target->mode.bits.side == SIDE_HERO)
                 {
-                    // the same action in each brother's animation set
                     action = 0x2051;
                     if (target == mario)
                     {
@@ -748,7 +743,6 @@ void hero_start_move(struct Actor *self)
 
     if (self->mode.bits.side == SIDE_HERO)
     {
-        // the same action in each brother's animation set
         action = ANIM_SET_HERO_B + 0x17;
         if (self == mario)
         {
@@ -775,7 +769,6 @@ void step_motion_arrive(struct Actor *self)
     {
         if (self->mode.bits.side == SIDE_HERO)
         {
-            // the landing animation in each brother's set
             action = ANIM_SET_HERO_B + 1;
             if (self == mario)
             {
@@ -806,7 +799,6 @@ void child_visible_check(struct Actor *self)
         play_sound(0x9F, -1);
         if (self->mode.bits.side == SIDE_HERO)
         {
-            // the same action in each brother's animation set
             action = ANIM_SET_HERO_B + 1;
             if (self == mario)
             {
@@ -814,7 +806,6 @@ void child_visible_check(struct Actor *self)
             }
             ACTOR_PLAY_ONCE(self, 5, action);
         }
-        // the partner is the other brother: it uses the other animation set
         sprite_set_action(self->target, 1, self == mario ? ANIM_SET_HERO_B + 1 : ANIM_SET_HERO_A + 1, 0);
         self->target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         sprite_set_action(self->child, 1, 0x208C, 0);

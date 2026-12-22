@@ -61,16 +61,11 @@ void mario_hammer_arrive(struct Actor *self)
 
 void mario_hammer_raised(struct Actor *self)
 {
-    /* Once the sprite's animation is over, starts the slow step. If the marioPart is active on the field, first
-     * sets its rate to 0x4000 / 4, resets its progress, and clears the active flag. */
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
 
     if (marioPart->body.sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(&marioPart->body))
-        {
-            START_PATH(&marioPart->body, 4);
-        }
+        HERO_START_PATH(&marioPart->body, 4);
         self->state = mario_hammer_hold;
     }
 }
@@ -129,11 +124,9 @@ void mario_hammer_weak_hit(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x7E, -1);
-        SET_HIT_STATUS(mario, 0, 0x100);
-        resolve_contact_action(mario, target, 0, 0,
-                               HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
-                                   HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
-        mario->count++;
+        HIT_TARGET(mario, target,
+                   HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
+                       HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         self->state = mario_hammer_weak_rest;
     }
 }
@@ -170,10 +163,8 @@ void mario_hammer_weak_return(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        /* hero A */
         HERO_RETURN_HOME(mario, 0x400);
 
-        /* hero B */
         HERO_RETURN_HOME(luigi, 0x400);
     }
 }
@@ -196,11 +187,9 @@ void mario_hammer_good_hit(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x7D, -1);
-        SET_HIT_STATUS(mario, 0, 0x100);
-        resolve_contact_action(mario, target, 0, 0,
-                               HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
-                                   HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
-        mario->count++;
+        HIT_TARGET(mario, target,
+                   HIT_MARIO | HIT_HAMMER | HIT_SOLO | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
+                       HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         self->state = mario_hammer_good_rest;
     }
 }
@@ -224,11 +213,7 @@ void mario_hammer_good_end(struct Actor *self)
     if (mario->sprite->flags.bits.animDone)
     {
         HERO_STAND(mario);
-        if (ACTOR_ACTIVE(mario))
-        {
-            /* progress counts up to 0x4000 at rate per frame */
-            START_PATH(mario, 2);
-        }
+        HERO_START_PATH(mario, 2);
         self->state = mario_hammer_good_return;
     }
 }
@@ -368,11 +353,9 @@ void luigi_hammer_weak_hit(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x7E, -1);
-        SET_HIT_STATUS(luigi, 0, 0x100);
-        resolve_contact_action(luigi, target, 0, 0,
-                               HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
-                                   HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
-        luigi->count++;
+        HIT_TARGET(luigi, target,
+                   HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
+                       HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         self->state = luigi_hammer_weak_rest;
     }
 }
@@ -432,11 +415,9 @@ void luigi_hammer_good_hit(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x7D, -1);
-        SET_HIT_STATUS(luigi, 0, 0x100);
-        resolve_contact_action(luigi, target, 0, 0,
-                               HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
-                                   HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
-        luigi->count++;
+        HIT_TARGET(luigi, target,
+                   HIT_LUIGI | HIT_HAMMER | HIT_SOLO | HIT_STEP(1) | HIT_AS_HAMMER | HIT_PIERCES |
+                       HIT_AVOIDED_WAITS | HIT_POPUP_ON_GROUND);
         self->state = luigi_hammer_good_rest;
     }
 }
@@ -473,10 +454,8 @@ void luigi_hammer_good_return(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        /* hero B */
         HERO_RETURN_HOME(luigi, 0x400);
 
-        /* hero A */
         HERO_RETURN_HOME(mario, 0x400);
     }
 }

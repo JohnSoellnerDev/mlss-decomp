@@ -5,29 +5,29 @@
 
 struct Actor;
 
-/* Hero A's jump onto hero B and the place actions that finish a pair attack, including the new partner
- * pick. */
+/* Bounce Bros. in the advanced form: Mario joins Luigi in the air. B when they land sends each of them against
+ * an enemy of his own, with a press for each; without it they jump on the target together. */
 
-void hero_a_place_at_b(struct Actor *self);
-void hero_a_join_b(struct Actor *self);
-void hero_b_step_frames_7954(struct Actor *self);
-void hero_b_settle_on_partner(struct Actor *self);
-void hero_a_follow_b(struct Actor *self);
-void hero_pair_link_fx(struct Actor *self);
-void hero_pair_settle_b(struct Actor *self);
-void hero_pair_confirm_85ec(struct Actor *self);
-void hero_b_place_at_target(struct Actor *self);
-void hero_b_pair_finish(struct Actor *self);
-void hero_a_pick_partner(struct Actor *self);
-void hero_a_approach_91e0(struct Actor *self);
-void hero_a_place_at_target(struct Actor *self);
-void hero_a_pair_finish(struct Actor *self);
-void hero_a_step_slot_anim(struct Actor *self);
-void hero_b_step_slot_anim(struct Actor *self);
-void hero_a_anim_by_pose(struct Actor *self);
-void hero_b_advance_anim(struct Actor *self);
-void hero_b_stop_anim(struct Actor *self);
-void hero_a_stop_anim_if_active(struct Actor *self);
-void hero_b_stop_anim_if_active(struct Actor *self);
+void bounce_adv_mario_jump(struct Actor *self);
+void bounce_adv_mario_join(struct Actor *self);
+void bounce_adv_land(struct Actor *self);
+void bounce_adv_joint_jump(struct Actor *self);
+void bounce_adv_joint_fly(struct Actor *self);
+void bounce_adv_joint_hit(struct Actor *self);
+void bounce_adv_split(struct Actor *self);
+void bounce_adv_luigi_fly(struct Actor *self);
+void bounce_adv_luigi_return(struct Actor *self);
+void bounce_adv_luigi_drop(struct Actor *self);
+void bounce_adv_mario_aim(struct Actor *self);
+void bounce_adv_mario_fly(struct Actor *self);
+void bounce_adv_mario_return(struct Actor *self);
+void bounce_adv_mario_drop(struct Actor *self);
+void bounce_adv_mario_land(struct Actor *self);
+void bounce_adv_luigi_land(struct Actor *self);
+void bounce_bros_mario_wind_up(struct Actor *self);
+void bounce_bros_get_ready(struct Actor *self);
+void bounce_bros_luigi_arrive(struct Actor *self);
+void bounce_adv_mario_end(struct Actor *self);
+void bounce_adv_luigi_end(struct Actor *self);
 
 #endif /* GUARD_HERO_PLACE_ACTIONS_H */

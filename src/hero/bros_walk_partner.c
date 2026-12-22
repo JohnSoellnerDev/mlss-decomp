@@ -84,8 +84,6 @@ void splash_bros_pair_dive(struct Actor *self)
     s32 leadStep5;
     s32 leadStep7;
     s32 timerMode;
-    u32 hit;
-    s32 linkResult;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -116,31 +114,10 @@ void splash_bros_pair_dive(struct Actor *self)
 
     if (timerMode != TIMING_PENDING && step_in_window(mario, fullProgress, end))
     {
-        if (timerMode > TIMING_MISSED)
-        {
-            hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(5) | HIT_AS_JUMP | HIT_REACHES |
-                  HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            SET_HIT_STATUS(mario, 0, 0x100);
-        }
-        else
-        {
-            hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_AS_JUMP | HIT_REACHES |
-                  HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            SET_HIT_STATUS(mario, 0, 0x100);
-        }
-        linkResult = resolve_contact_action(mario, target, 0, 0, hit);
-        mario->count++;
-        if (!(hit & HIT_PIERCES) && linkResult == 1)
-        {
-            hero_start_return(mario);
-            return;
-        }
-        if (timerMode > TIMING_MISSED)
-            effect_spawn_at(0x2E47, POS_PX(mario), target);
-        else
-            effect_spawn_at(0x70B, POS_PX(mario), target);
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        mario->flags.bits.absTarget = 1;
+        PRESS_HIT(mario, target, timerMode,
+                  HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
+                      HIT_POPUP_ON_BODY,
+                  4, 5, 0x70B, 0x2E47);
     }
 
     luigi->posX = mario->posX;
@@ -184,7 +161,6 @@ void splash_bros_luigi_leap(struct Actor *self)
     {
         if (ACTOR_ACTIVE(luigi))
         {
-            // A's target, 8.8 fixed point rounded toward 0, plus A's offsets.
             path_set_end(luigi, AIM_X(mario), AIM_Y(mario), mario->baseZ / 0x100 - 0x1E, -1);
             SET_JUMP_ARC(luigi, mario->baseZ / 0x100 + 0x14, 0x800);
         }
@@ -207,7 +183,6 @@ void splash_bros_luigi_catch(struct Actor *self)
         HERO_START_PATH(luigi, 20);
         spriteA = mario->sprite;
         sprite_set_action(luigi, 2, 0x205F, spriteA->frame);
-        // A's art (spriteId) with the low nibble of vy plus one in bits 12-15.
         sprite_set_action(mario, spriteA->anim, SPRITE_ID(spriteA), spriteA->frame);
         self->state = splash_bros_pair_hang;
     }
@@ -231,7 +206,6 @@ void splash_adv_turn_back(struct Actor *self)
         *progress -= (mario->motionStart * mario->motionSpeed) / 0x80;
     }
     path_step(mario);
-    // A's position and its target are no longer on the same side of B's target X.
     if ((mario->posX - luigi->baseX) * (mario->baseX - luigi->baseX) <= 0)
     {
         mario->posX = luigi->baseX;
@@ -252,7 +226,6 @@ void splash_adv_drop_start(struct Actor *self)
     {
         if (ACTOR_ACTIVE(mario))
         {
-            // B's target, 8.8 fixed point rounded toward 0, plus B's offsets.
             path_set_end(mario, AIM_PX(luigi) - 8, -1);
             SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x300);
         }
@@ -422,7 +395,6 @@ void splash_adv_launch(struct Actor *self)
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, AIM_PX(target) + 0x3C, -1);
-        // The target's top: its own z offset if it is its object's main self, else its frame's.
         JUMP_ON_TOP(mario, target, 0x1000, 0x40, 0x600);
     }
     HERO_PLAY_LOOP(mario, 9, 0x2030);
@@ -466,13 +438,6 @@ void splash_adv_dive_start(struct Actor *self)
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = splash_adv_dive;
     }
-}
-
-/* Reset the contact bits and scale, then start the contact action on the partner. */
-static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 hit)
-{
-    SET_HIT_STATUS(a, 0, 0x100);
-    return resolve_contact_action(a, partner, 0, 0, hit);
 }
 
 void splash_adv_dive(struct Actor *self)
@@ -520,13 +485,13 @@ void splash_adv_dive(struct Actor *self)
         {
             hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(8) | HIT_AS_JUMP | HIT_PIERCES |
                   HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            linked = link_partner(mario, target, hit);
+            linked = hit_target(mario, target, hit);
         }
         else
         {
             hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(7) | HIT_AS_JUMP | HIT_PIERCES |
                   HIT_REACHES | HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            linked = link_partner(mario, target, hit);
+            linked = hit_target(mario, target, hit);
         }
         mario->count++;
         if (!(hit & HIT_PIERCES) && linked == 1)
@@ -574,7 +539,6 @@ void splash_adv_tumble(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     path_step(mario);
-    /* a third of 0x4000 */
     if (step_reached(mario, 0x1555) && ACTOR_ACTIVE(mario))
     {
         ACTOR_PLAY_LOOP(mario, 9, 0x2030);
@@ -602,10 +566,8 @@ void splash_adv_return(struct Actor *self)
     {
         play_sound(0x53, -1);
 
-        /* hero B */
         HERO_RETURN_HOME(luigi, 0x400);
 
-        /* hero A */
         HERO_RETURN_HOME(mario, 0x400);
     }
 }
@@ -683,14 +645,13 @@ void swing_bros_line_up(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
 
-    gWorld->brosMove = 1;
+    gWorld->brosMove = BROS_SWING;
     gWorld->mode.bits.advance =
         ((gParty->bros[0].hintJump >> 1) & 1) + (((u32)gParty->bros[0].advancedJump >> 1) & 1) * 2;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     play_sound(0x53, -1);
 
-    /* hero B: walk to the object, play the arrive action and rebuild */
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, obj_last_x(tracked_obj()) + 0x50, obj_last_y(tracked_obj()) + 0x6E, 0, -1);
@@ -698,7 +659,6 @@ void swing_bros_line_up(struct Actor *self)
     }
     HERO_REST_AND_END(luigi);
 
-    /* hero A: walk to the object and play the arrive action */
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, obj_last_x(tracked_obj()) + 0x28, obj_last_y(tracked_obj()) + 0x6E, 0, -1);

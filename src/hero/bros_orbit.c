@@ -2414,8 +2414,6 @@ void hold_orbit_arc_land_b(struct Actor *self)
 
 void hold_orbit_finish_if_pose_visible_a(struct Actor *self)
 {
-    /* Once the pose's animation is done, plays sprite action 0 with image SPRITE_LUIGI (the standing pose) and
-     * clears the state. */
     if (self->sprite->flags.bits.animDone)
     {
         sprite_set_action(self, HERO_STAND, SPRITE_LUIGI, 0);

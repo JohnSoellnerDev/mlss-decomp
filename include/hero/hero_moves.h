@@ -2,6 +2,7 @@
 #define GUARD_HERO_HERO_MOVES_H
 
 #include "actor/actor_candidates.h"
+#include "battle/partner_contact.h"
 #include "effect/particle_points.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
@@ -48,6 +49,18 @@
     {                                                                           \
         if ((target)->part->hp > 0 || (target)->part->battleFlags.bits.staysUp) \
             SPAWN_EFFECT_ON(effect, target);                                    \
+    }
+
+/* The same at the height z, dx pixels to the right */
+#define SPAWN_HIT_EFFECT_AT(effect, target, dx, z)                              \
+    {                                                                           \
+        if ((target)->part->hp > 0 || (target)->part->battleFlags.bits.staysUp) \
+        {                                                                       \
+            s32 aimX = AIM_X(target) + (dx);                                    \
+            s32 aimY = AIM_Y(target);                                           \
+                                                                                \
+            effect_spawn_at(effect, aimX, aimY, z, target);                     \
+        }                                                                       \
     }
 
 /* Bends the path the actor has just got (path_set_end) into a jump onto the target's top. The higher that
@@ -197,11 +210,41 @@
         }                                                            \
     }
 
+/* The same with a jump of any height and speed; `land` ends the action (hero_jump, hero_crouch_and_jump) */
+#define HERO_JUMP_HOME_BY(body, height, speed, land)       \
+    {                                                      \
+        if (ACTOR_ACTIVE(body))                            \
+        {                                                  \
+            path_set_end(body, HOME_PX((body)->part), -1); \
+            SET_JUMP_ARC(body, height, speed);             \
+        }                                                  \
+        if (ACTOR_ACTIVE(body))                            \
+        {                                                  \
+            (body)->state = NULL;                          \
+            land(body);                                    \
+        }                                                  \
+    }
+
 /* What the actor's next hit does if it inflicts a status: how likely in percent, and how strong (8.8) */
 #define SET_HIT_STATUS(actor, percent, amount)     \
     {                                              \
         (actor)->statusArg.bits.value = (percent); \
         (actor)->statusExtra = (amount);           \
+    }
+
+/* The actor strikes its target (hits: HIT_ flags). Returns 1 when it gets hurt itself, by spikes or fire. */
+static inline s32 hit_target(struct Actor *actor, struct Actor *target, u32 hits)
+{
+    SET_HIT_STATUS(actor, 0, 0x100);
+    return resolve_contact_action(actor, target, 0, 0, hits);
+}
+
+/* The same when what comes of it does not matter to the attack */
+#define HIT_TARGET(actor, target, hits)                    \
+    {                                                      \
+        SET_HIT_STATUS(actor, 0, 0x100);                   \
+        resolve_contact_action(actor, target, 0, 0, hits); \
+        (actor)->count++;                                  \
     }
 
 /* Heavy or light gravity (Red and Green Peppers) changes how fast a solo attack goes, in percent */

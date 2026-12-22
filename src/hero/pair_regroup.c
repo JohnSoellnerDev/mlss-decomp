@@ -187,7 +187,6 @@ void swing_bros_missed_hop(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    struct ActorPart *targetData;
     u32 result;
 
     path_step(luigi);
@@ -216,11 +215,7 @@ void swing_bros_missed_hop(struct Actor *self)
             }
             else
             {
-                targetData = target->part;
-                if (targetData->hp > 0 || targetData->battleFlags.bits.staysUp)
-                {
-                    SPAWN_EFFECT_ON(0x6E3, target);
-                }
+                SPAWN_HIT_EFFECT(0x6E3, target);
                 HERO_PLAY_ONCE(luigi, 0, 0x2005);
                 luigi->sprite->oam.bits.flipX = 1;
                 self->state = swing_bros_missed_hit;
@@ -259,10 +254,8 @@ void swing_bros_missed_return(struct Actor *self)
         luigi->posZ = 0;
         play_sound(0x53, -1);
 
-        // Hero B.
         HERO_RETURN_HOME(luigi, 0x400);
 
-        // Hero A.
         HERO_RETURN_HOME(mario, 0x400);
     }
 }
@@ -383,7 +376,6 @@ void swing_bros_spin_slow(struct Actor *self)
 
     SWING_BROS_SPIN(self, mario, luigi, 0x1400, 0x1E00, swing_bros_throw_slow);
 
-    /* out of laps: next pose for both heroes, then the faster round */
     play_sound(0x116, -1);
     HERO_PLAY_LOOP(mario, 3, 0x2032);
     HERO_PLAY_LOOP(luigi, 3, 0x2061);

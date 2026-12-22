@@ -39,7 +39,7 @@ void splash_bros_line_up(struct Actor *self)
     struct Actor *luigi;
     struct ActorPart *data;
 
-    gWorld->brosMove = 0;
+    gWorld->brosMove = BROS_SPLASH;
     gWorld->mode.bits.advance = (gParty->bros[0].hintJump & 1) + (gParty->bros[0].advancedJump & 1) * 2;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -210,9 +210,7 @@ void splash_bros_spring(struct Actor *self)
     play_sound(0x2B, -1);
     if (ACTOR_ACTIVE(mario))
     {
-        // Land on the target's target position (8.8 fixed point, rounded toward 0).
         path_set_end(mario, AIM_PX(target), -1);
-        // The target's top: its own z offset if it is its object's main self, else its frame's.
         JUMP_ON_TOP(mario, target, 0xE10, 0x3C, 0x566);
     }
     SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -229,8 +227,6 @@ void splash_bros_low_drop(struct Actor *self)
     s32 rate;
     s32 lead10;
     s32 lead7;
-    u32 hit;
-    s32 linked;
     s32 timingMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -260,31 +256,10 @@ void splash_bros_low_drop(struct Actor *self)
 
     if (timingMode != TIMING_PENDING && step_in_window(mario, stepFull, stepEnd))
     {
-        if (timingMode > TIMING_MISSED)
-        {
-            hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_AS_JUMP | HIT_REACHES |
-                  HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            SET_HIT_STATUS(mario, 0, 0x100);
-        }
-        else
-        {
-            hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_AS_JUMP | HIT_REACHES |
-                  HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            SET_HIT_STATUS(mario, 0, 0x100);
-        }
-        linked = resolve_contact_action(mario, target, 0, 0, hit);
-        mario->count++;
-        if (!(hit & HIT_PIERCES) && linked == 1)
-        {
-            hero_start_return(mario);
-            return;
-        }
-        if (timingMode > TIMING_MISSED)
-            effect_spawn_at(0x2E10, POS_PX(mario), target);
-        else
-            effect_spawn_at(0x6E3, POS_PX(mario), target);
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        mario->flags.bits.absTarget = 1;
+        PRESS_HIT(mario, target, timingMode,
+                  HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
+                      HIT_POPUP_ON_BODY,
+                  0, 1, 0x6E3, 0x2E10);
     }
 
     if (step_reached(mario, PATH_END))
@@ -322,9 +297,7 @@ void splash_bros_soar(struct Actor *self)
     play_sound(0x2B, -1);
     if (ACTOR_ACTIVE(mario))
     {
-        // A's own target position (8.8 fixed point, rounded toward 0) plus its offsets.
         path_set_end(mario, AIM_X(mario), AIM_Y(mario), 0, -1);
-        // The arc peaks 0x32 above the target height.
         mario->arcHeight = mario->baseZ / 0x100 + 0x32;
         path_set_jump_speed(mario, 0x800);
     }
@@ -468,8 +441,6 @@ void splash_bros_solo_dive(struct Actor *self)
     s32 leadNear;
     s32 leadFar;
     s32 timerMode;
-    u32 hit;
-    s32 linkResult;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -499,31 +470,10 @@ void splash_bros_solo_dive(struct Actor *self)
 
     if (timerMode != TIMING_PENDING && step_in_window(mario, stepFull, stepEnd))
     {
-        if (timerMode > TIMING_MISSED)
-        {
-            hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(3) | HIT_AS_JUMP | HIT_REACHES |
-                  HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            SET_HIT_STATUS(mario, 0, 0x100);
-        }
-        else
-        {
-            hit = HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_AS_JUMP | HIT_REACHES |
-                  HIT_LANDS_ON | HIT_POPUP_ON_BODY;
-            SET_HIT_STATUS(mario, 0, 0x100);
-        }
-        linkResult = resolve_contact_action(mario, target, 0, 0, hit);
-        mario->count++;
-        if (!(hit & HIT_PIERCES) && linkResult == 1)
-        {
-            hero_start_return(mario);
-            return;
-        }
-        if (timerMode > TIMING_MISSED)
-            effect_spawn_at(0x2E29, POS_PX(mario), target);
-        else
-            effect_spawn_at(0x6F7, POS_PX(mario), target);
-        SET_TIMING_RESULT(mario, TIMING_PENDING);
-        mario->flags.bits.absTarget = 1;
+        PRESS_HIT(mario, target, timerMode,
+                  HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_AS_JUMP | HIT_REACHES | HIT_LANDS_ON |
+                      HIT_POPUP_ON_BODY,
+                  2, 3, 0x6F7, 0x2E29);
     }
 
     if (step_reached(mario, PATH_END))
@@ -557,7 +507,6 @@ void splash_bros_luigi_walk(struct Actor *self)
 
     if (ACTOR_ACTIVE(luigi))
     {
-        // Partner's target, 8.8 fixed point rounded toward 0, plus its offset.
         path_set_end(luigi, AIM_X(target), AIM_Y(target), 0, -1);
         path_set_speed(luigi, 0x200);
     }

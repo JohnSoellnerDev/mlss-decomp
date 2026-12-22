@@ -3,6 +3,8 @@
 
 #include "global.h"
 #include "struct/world.h"
+#include "system/interwork_glue.h"
+#include "system/mt19937.h"
 #include "globals.h"
 
 static inline void *tracked_obj(void)
@@ -14,5 +16,14 @@ static inline void *focus_obj(void)
 {
     return gWorld->battleMap;
 }
+
+/* A random number from the lower of the two on, below the higher */
+#define RAND_BETWEEN(result, a, b)                                \
+    {                                                             \
+        if ((a) < (b))                                            \
+            result = (a) + rand_below((b) - (a), mt19937_next()); \
+        else                                                      \
+            result = (b) + rand_below((a) - (b), mt19937_next()); \
+    }
 
 #endif // GUARD_HERO_HERO_INLINE_H

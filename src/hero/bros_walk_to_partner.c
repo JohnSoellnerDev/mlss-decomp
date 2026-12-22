@@ -84,15 +84,12 @@ void mario_jump_leap(struct Actor *self)
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
-    /* sprite flags bit 3: the animation has finished */
     if (mario->sprite->flags.bits.animDone)
     {
         play_sound(0x2B, -1);
-        /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_PX(target), -1);
-            /* the target's own self uses its offset, a part its current frame */
             JUMP_ON_TOP(mario, target, 0x5A4, 0x26, 0x680);
         }
         HERO_ACT_ONCE(mario, HERO_JUMP);
@@ -201,7 +198,6 @@ void mario_jump_weak_bounce(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(mario) - 0x2E, AIM_Y(mario), 0, -1);
@@ -220,10 +216,8 @@ void mario_jump_weak_land(struct Actor *self)
     path_step(mario);
     if (arc_mark_reached(mario))
     {
-        /* mode bits 1-2 are 2 or 4 while the self is on the field */
         HERO_ACT_ONCE(mario, HERO_FALL);
     }
-    /* flags bit 5: path_step has reached the end of the motion */
     if (mario->flags.motion.done)
     {
         play_sound(0x2E, -1); /* plays sound 0x2E */
@@ -261,7 +255,6 @@ void mario_jump_good_hit(struct Actor *self)
     if (target->state == NULL && target->baseZ > 0x800)
     {
         target->target = self;
-        /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(target))
         {
             target->state = mario_jump_target_hit;
@@ -304,10 +297,8 @@ void mario_jump_good_bounce(struct Actor *self)
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
     {
-        /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(mario))
         {
-            /* the data's target, from 8.8 fixed point to pixels */
             path_set_end(mario, HOME_PX(mario->part), -1);
             SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x16, 0x833);
         }
@@ -367,10 +358,8 @@ void mario_jump_target_sink(struct Actor *self)
         }
         return;
     }
-    /* mode bits 1-2 are 2 or 4 while the self is on the field */
     if (ACTOR_ACTIVE(self))
     {
-        /* the data's target, from 8.8 fixed point to pixels */
         HERO_WALK_HOME(self, 0x100);
     }
     self->state = mario_jump_target_return;
@@ -447,15 +436,12 @@ void luigi_jump_leap(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
 
-    /* sprite flags bit 3: the animation has finished */
     if (luigi->sprite->flags.bits.animDone)
     {
         play_sound(0x2B, -1);
-        /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_PX(target), -1);
-            /* the target's own self uses its offset, a part its current frame */
             JUMP_ON_TOP(luigi, target, 0x6E4, 0x2A, 0x680);
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
@@ -550,10 +536,8 @@ void luigi_jump_weak_bounce(struct Actor *self)
     path_advance_flagged(luigi);
     if (luigi->flags.motion.done)
     {
-        /* mode bits 1-2 are 2 or 4 while the self is on the field */
         if (ACTOR_ACTIVE(luigi))
         {
-            /* targetX / 0x100, rounded towards 0 */
             path_set_end(luigi, AIM_X(luigi) - 0x38, AIM_Y(luigi), 0, -1);
             SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0x10, 0x600);
         }
@@ -591,12 +575,8 @@ void luigi_jump_weak_return(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->flags.bits.animDone)
     {
-        // Hero A: place at the target and start moving.
-        HERO_GO_HOME(mario, 0x399);
-        // Standing action, mirrored when span.a >= span.b.
-        HERO_REST_AND_END(mario);
+        HERO_RETURN_HOME(mario, 0x399);
 
-        // Hero B: the same.
         HERO_RETURN_HOME(luigi, 0x399);
     }
 }
@@ -712,10 +692,8 @@ void luigi_jump_target_sink(struct Actor *self)
         }
         return;
     }
-    /* mode bits 1-2 are 2 or 4 while the self is on the field */
     if (ACTOR_ACTIVE(self))
     {
-        /* the data's target, from 8.8 fixed point to pixels */
         HERO_WALK_HOME(self, 0x100);
     }
     self->state = luigi_jump_target_return;

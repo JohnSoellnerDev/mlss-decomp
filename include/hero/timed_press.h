@@ -51,6 +51,24 @@
     PRESS_WINDOW_SHOWN(mover, start, end, presser, key, key, promptX, promptY, pose, poseX, poseY, a, b,   \
                        partner)
 
+/* The same without a word over the hero */
+#define PRESS_WINDOW_QUIET(mover, start, end, presser, key, promptX, promptY, a, b, partner) \
+    if (step_in_window(mover, start, end))                                                   \
+    {                                                                                        \
+        set_body_part(presser, key, promptX, promptY, 0);                                    \
+        if (gSys.keys[1].pressed & (key))                                                    \
+        {                                                                                    \
+            obj_free_parts(presser);                                                         \
+            press_mark_done(key);                                                            \
+            if (!press_others_open(key))                                                     \
+            {                                                                                \
+                body_speed_reset(a, b, partner);                                             \
+                display_flush();                                                             \
+            }                                                                                \
+            SET_TIMING_RESULT(mover, TIMING_HIT);                                            \
+        }                                                                                    \
+    }
+
 /* The window before a run of presses: the first one only counts as a hit, and the button stays on the screen */
 #define PRESS_FIRST(mover, start, end, presser, key, promptX, promptY) \
     if (step_in_window(mover, start, end))                             \
@@ -195,6 +213,38 @@
                 obj_free_parts(presser);                                  \
             }                                                             \
         }                                                                 \
+    }
+
+/* The blow after such a window: a hit counts as step `goodStep` of the attack and shows `goodEffect`, a miss as
+ * `weakStep` with `weakEffect`; `hits` are the other HIT_ flags. Leaves the state when the hero is hurt by it. */
+#define PRESS_HIT(hero, target, press, hits, weakStep, goodStep, weakEffect, goodEffect) \
+    {                                                                                    \
+        s32 hit;                                                                         \
+        s32 contact;                                                                     \
+                                                                                         \
+        if ((press) > TIMING_MISSED)                                                     \
+        {                                                                                \
+            hit = (hits) | HIT_STEP(goodStep);                                           \
+            SET_HIT_STATUS(hero, 0, 0x100);                                              \
+        }                                                                                \
+        else                                                                             \
+        {                                                                                \
+            hit = (hits) | HIT_STEP(weakStep);                                           \
+            SET_HIT_STATUS(hero, 0, 0x100);                                              \
+        }                                                                                \
+        contact = resolve_contact_action(hero, target, 0, 0, hit);                       \
+        (hero)->count++;                                                                 \
+        if (!(hit & HIT_PIERCES) && contact == 1)                                        \
+        {                                                                                \
+            hero_start_return(hero);                                                     \
+            return;                                                                      \
+        }                                                                                \
+        if ((press) > TIMING_MISSED)                                                     \
+            effect_spawn_at(goodEffect, POS_PX(hero), target);                           \
+        else                                                                             \
+            effect_spawn_at(weakEffect, POS_PX(hero), target);                           \
+        SET_TIMING_RESULT(hero, TIMING_PENDING);                                         \
+        (hero)->flags.bits.absTarget = 1;                                                \
     }
 
 /* The one press of a solo attack: `key` between the progresses `start` and `end`. Nothing slows down or shows the

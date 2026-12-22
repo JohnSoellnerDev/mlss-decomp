@@ -5,18 +5,19 @@
 
 struct Actor;
 
-/* Starts the pair pose and the hero A rate and move steps that lead into the pair's sprite effects. */
+/* Chopper Bros. (gMarioBrosAttacks[3]), first part: Mario hammers Luigi into the ground (A), who then burrows
+ * along under him; sprite_fx.c goes on with Mario's jump. */
 
 s32 chopper_bros_start(struct Actor *self);
-void hero_pair_place_mirror(struct Actor *self);
-void hero_a_rate_wait(struct Actor *self);
-void hero_a_rate_anim(struct Actor *self);
-void hero_a_move_ba294(struct Actor *self);
-void hero_pair_anim_start(struct Actor *self);
-void hero_b_sprite_fx_partner_target(struct Actor *self);
-void hero_b_active_link_partner(struct Actor *self);
-void hero_b_sprite_place_height(struct Actor *self);
-void hero_pair_place_finish_b_sprite(struct Actor *self);
-void hero_pair_fx_anim_a_b(struct Actor *self);
+void chopper_bros_line_up(struct Actor *self);
+void chopper_bros_wait_luigi(struct Actor *self);
+void chopper_bros_raise_hammer(struct Actor *self);
+void chopper_bros_hammer_luigi(struct Actor *self);
+void chopper_bros_missed_start(struct Actor *self);
+void chopper_bros_missed_dash(struct Actor *self);
+void chopper_bros_missed_hit(struct Actor *self);
+void chopper_bros_missed_recoil(struct Actor *self);
+void chopper_bros_missed_return(struct Actor *self);
+void chopper_bros_bury_luigi(struct Actor *self);
 
 #endif /* GUARD_HERO_PAIR_ANIM_START_H */

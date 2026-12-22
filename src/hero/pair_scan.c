@@ -112,7 +112,6 @@ void hero_b_step_c94a0(struct Actor *self)
     {
         PRESS_MISSED(luigi, stepEnd, luigi, B_BUTTON, 0, -0x28, mario, luigi, target);
     }
-    /* a timer mode above 1 inside the window starts the step-2 animation */
     timerMode = TIMING_RESULT(luigi);
     if (timerMode != TIMING_PENDING && step_in_window(luigi, stepStart, stepEnd) && timerMode > TIMING_MISSED)
     {
@@ -198,15 +197,10 @@ void hero_b_step_link_partner_fx(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x63, -1);
-        SET_HIT_STATUS(mario, 0, 0x100);
-        resolve_contact_action(mario, target, 0, 0,
-                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(0) |
-                                   HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-        mario->count++;
-        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
-        {
-            effect_spawn_at(0, AIM_X(target), AIM_Y(target), 0, target);
-        }
+        HIT_TARGET(mario, target,
+                   HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(0) | HIT_PIERCES |
+                       HIT_REACHES | HIT_POPUP_ON_BODY);
+        SPAWN_HIT_EFFECT_AT(0, target, 0, 0);
         HERO_PLAY_ONCE(mario, 0xB, 0x2034);
         self->state = hero_a_sprite_active_target_or_next;
     }
@@ -542,11 +536,9 @@ void hero_pair_follow_ae14(struct Actor *self)
     if (mario->work.press.stage <= 0)
         target->part->battleFlags.bits.staysUp = 1;
     body_set_pose(2, luigi, 0, -0x30);
-    SET_HIT_STATUS(mario, 0, 0x100);
-    resolve_contact_action(mario, target, 0, 0,
-                           HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) | HIT_PIERCES |
-                               HIT_REACHES | HIT_POPUP_ON_BODY);
-    mario->count++;
+    HIT_TARGET(mario, target,
+               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) | HIT_PIERCES |
+                   HIT_REACHES | HIT_POPUP_ON_BODY);
     if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
     {
         switch (self->sprite->anim)
@@ -1128,11 +1120,7 @@ void hero_pair_anim_b_rate10(struct Actor *self)
         play_sound(0x88, -1);
         HERO_PLAY_LOOP(mario, 6, 0x2035);
         HERO_PLAY_LOOP(luigi, 6, 0x2064);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            // Motion over 10 frames: progress runs to 0x4000 in steps of rate.
-            START_PATH(luigi, 10);
-        }
+        HERO_START_PATH(luigi, 10);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = hero_pair_b_step_cc7a0;
     }
@@ -1170,7 +1158,6 @@ void hero_pair_b_step_cc7a0(struct Actor *self)
     {
         PRESS_MISSED(luigi, stepFull, mario, A_BUTTON, -0x28, -0x18, mario, luigi, target);
     }
-    /* a timer mode above 1 inside the window starts the rate-8 animation */
     timerMode = TIMING_RESULT(luigi);
     if (timerMode != TIMING_PENDING && step_in_window(luigi, stepStart, stepFull) &&
         timerMode > TIMING_MISSED)
@@ -1203,11 +1190,9 @@ void hero_pair_link_b_fx_rate20(struct Actor *self)
     {
         play_sound(0x63, -1);
         target->part->battleFlags.bits.staysUp = 0;
-        SET_HIT_STATUS(luigi, 0, 0x100);
-        resolve_contact_action(luigi, target, 0, 0,
-                               HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(2) |
-                                   HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
-        luigi->count++;
+        HIT_TARGET(luigi, target,
+                   HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(2) | HIT_AS_HAMMER |
+                       HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
             s32 x = (target->baseX / 256) + target->ofsX;
@@ -1229,15 +1214,12 @@ void pair_scan_hero_pair_place_both_finish(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     path_advance_flagged(luigi);
-    /* flags bit 5: the motion has finished */
     if (luigi->flags.motion.done)
     {
         play_sound(0x53, -1);
 
-        /* Hero B: back home (pixels, rounded towards zero), idle pose, done. */
         HERO_RETURN_HOME(luigi, 0x400);
 
-        /* Hero A: the same. */
         HERO_RETURN_HOME(mario, 0x400);
     }
 }
@@ -1252,11 +1234,7 @@ void hero_pair_anim7_b_rate8(struct Actor *self)
 
     HERO_PLAY_ONCE(mario, 7, 0x2035);
     HERO_PLAY_ONCE(luigi, 7, 0x2064);
-    if (ACTOR_ACTIVE(luigi))
-    {
-        // Motion over 8 frames: progress runs to 0x4000 in steps of rate.
-        START_PATH(luigi, 8);
-    }
+    HERO_START_PATH(luigi, 8);
     self->state = hero_pair_link_b_fx_rate20_alt;
 }
 
@@ -1315,10 +1293,8 @@ void pair_scan_hero_pair_place_both_finish_alt(struct Actor *self)
     {
         play_sound(0x53, -1);
 
-        /* hero B */
         HERO_RETURN_HOME(luigi, 0x400);
 
-        /* hero A */
         HERO_RETURN_HOME(mario, 0x400);
     }
 }
@@ -1381,7 +1357,7 @@ void hero_pair_pose_b_mode(struct Actor *self)
     struct Actor *luigi;
     struct Actor *target;
 
-    gWorld->brosMove = 3;
+    gWorld->brosMove = BROS_FIRE;
     gWorld->mode.bits.advance = (gParty->bros[0].hintHand & 1) + (gParty->bros[0].advancedHand & 1) * 2;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;

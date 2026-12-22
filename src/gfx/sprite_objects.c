@@ -1564,35 +1564,35 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
         {
             switch (gWorld->brosMove)
             {
-            case 0:
+            case BROS_SPLASH:
                 gParty->bros[0].advancedJump |= 1;
                 gParty->bros[0].hintJump &= ~1;
                 break;
-            case 1:
+            case BROS_SWING:
                 gParty->bros[0].advancedJump |= 2;
                 gParty->bros[0].hintJump &= ~2;
                 break;
-            case 2:
+            case BROS_CHOPPER:
                 gParty->bros[0].advancedHammer |= 1;
                 gParty->bros[0].hintHammer &= ~1;
                 break;
-            case 3:
+            case BROS_FIRE:
                 gParty->bros[0].advancedHand |= 1;
                 gParty->bros[0].hintHand &= ~1;
                 break;
-            case 4:
+            case BROS_BOUNCE:
                 gParty->bros[1].advancedJump |= 1;
                 gParty->bros[1].hintJump &= ~1;
                 break;
-            case 5:
+            case BROS_KNOCKBACK:
                 gParty->bros[1].advancedHammer |= 1;
                 gParty->bros[1].hintHammer &= ~1;
                 break;
-            case 6:
+            case BROS_CYCLONE:
                 gParty->bros[1].advancedHammer |= 2;
                 gParty->bros[1].hintHammer &= ~2;
                 break;
-            case 7:
+            case BROS_THUNDER:
                 gParty->bros[1].advancedHand |= 1;
                 gParty->bros[1].hintHand &= ~1;
                 break;

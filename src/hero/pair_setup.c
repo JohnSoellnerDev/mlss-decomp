@@ -767,7 +767,6 @@ void prepare_follow_focus(struct Actor *self)
         sprite_set_action(self, 3, 0, 0);
     }
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    /* on the field (mode bits 1-2 are 1 or 2) */
     if (ACTOR_ACTIVE(self))
     {
         s32 frames = self->part->stache + 100;

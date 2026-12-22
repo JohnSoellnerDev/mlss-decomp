@@ -307,15 +307,9 @@ void hero_b_active_link_partner_anchor(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x55, -1);
-        SET_HIT_STATUS(luigi, 0, 0x100);
-        resolve_contact_action(luigi, target, 0, 0,
-                               HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES |
-                                   HIT_POPUP_ON_GROUND);
-        luigi->count++;
-        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
-        {
-            effect_spawn_at(0x7D, AIM_X(target), AIM_Y(target), 0, target);
-        }
+        HIT_TARGET(luigi, target,
+                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
+        SPAWN_HIT_EFFECT_AT(0x7D, target, 0, 0);
         HERO_PLAY_ONCE(luigi, 2, 0x2065);
         self->state = hero_b_finish_child_anim9_alt;
     }
@@ -336,25 +330,9 @@ void hero_pair_place_both_finish_sprite(struct Actor *self)
     {
         play_sound(0x53, -1);
 
-        /* hero B */
-        HERO_GO_HOME(luigi, 0x400);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            HERO_SET_REST(luigi);
-            luigi->sprite->oam.bits.flipX = PATH_GOES_LEFT(luigi);
-            luigi->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        HERO_END(luigi);
+        HERO_RETURN_HOME(luigi, 0x400);
 
-        /* hero A */
-        HERO_GO_HOME(mario, 0x400);
-        if (ACTOR_ACTIVE(mario))
-        {
-            HERO_SET_REST(mario);
-            mario->sprite->oam.bits.flipX = PATH_GOES_LEFT(mario);
-            mario->sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        HERO_END(mario);
+        HERO_RETURN_HOME(mario, 0x400);
     }
 }
 
@@ -543,7 +521,6 @@ void hero_b_match_partner(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         HERO_PLAY_ONCE(mario, 3, 0x2036);
-        // 270 px in 8.8 fixed point.
         luigi->posX += 0x10E00;
         luigi->baseX = luigi->posX;
         luigi->baseY = luigi->posY = target->posY;
@@ -576,15 +553,9 @@ void hero_b_partner_link_fx(struct Actor *self)
     {
         target->part->battleFlags.bits.staysUp = 0;
         play_sound(0x63, -1); /* plays sound 0x63 */
-        SET_HIT_STATUS(luigi, 0, 0x100);
-        resolve_contact_action(luigi, target, 0, 0,
-                               HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES |
-                                   HIT_POPUP_ON_GROUND);
-        luigi->count++;
-        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
-        {
-            effect_spawn_at(0x7D, AIM_X(target), AIM_Y(target), 0, target);
-        }
+        HIT_TARGET(luigi, target,
+                   HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(1) | HIT_PIERCES | HIT_POPUP_ON_GROUND);
+        SPAWN_HIT_EFFECT_AT(0x7D, target, 0, 0);
         HERO_PLAY_ONCE(luigi, 2, 0x2065);
         self->state = hero_b_finish_child_anim9;
     }
@@ -639,7 +610,6 @@ void hero_pair_place_partner_height(struct Actor *self)
         if (ACTOR_ACTIVE(self))
         {
             path_set_end(self, AIM_PX(target) - 10, -1);
-            /* the target's own top: its offset when it is its data's main self, else its frame's */
             JUMP_ON_TOP(self, target, 0x400, 0x20, 0x800);
         }
         self->sprite->oam.bits.flipX = 1;
@@ -728,8 +698,7 @@ void hero_a_release_body_cf9f4(struct Actor *self)
                            HIT_MARIO | HIT_HAND | HIT_BROS_ATTACK | HIT_STEP(2) | HIT_FIRE | HIT_PIERCES |
                                HIT_REACHES | HIT_POISONS_SHORT | HIT_POPUP_ON_BODY);
     self->count++;
-    if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
-        effect_spawn_at(0x6A, AIM_X(target), AIM_Y(target), 0, target);
+    SPAWN_HIT_EFFECT_AT(0x6A, target, 0, 0);
     obj_release(self);
     if (mario->child != NULL)
         return;
@@ -890,7 +859,6 @@ void hero_a_spawn_child_counted(struct Actor *self)
         self->sprite->oam.bits.flipX = 0;
         HERO_PLAY_ONCE(luigi, 0, 0x2054);
         newest = mario->child;
-        /* it jumps to 6 pixels right of B's target, 12 up */
         if (ACTOR_ACTIVE(newest))
         {
             path_set_end(newest, (luigi->baseX / 256) + luigi->ofsX + 6, (luigi->baseY / 256) + luigi->ofsY,
@@ -1124,7 +1092,6 @@ void hero_a_child_link_partner_fx(struct Actor *self)
         mario->child->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
-            /* positions are 24.8 fixed point */
             effect_spawn_at(0x7D, (target->baseX / 256) + target->ofsX, (target->baseY / 256) + target->ofsY,
                             0, target);
         }
@@ -1163,11 +1130,8 @@ void body_place_at_partner_target(struct Actor *self)
         play_sound(0x7D, -1);
         if (ACTOR_ACTIVE(self))
         {
-            /* positions are 24.8 fixed point */
-
             path_set_end(self, (target->baseX / 256) + target->ofsX, (target->baseY / 256) + target->ofsY,
                          (target->baseZ / 256) + target->ofsZ - 10, -1);
-            /* the target's top: its own z offset if it is its object's main self, else its frame's */
             JUMP_ON_TOP(self, target, 0x400, 0x20, 0x800);
         }
         self->sprite->oam.bits.flipX = 1;
@@ -1417,7 +1381,6 @@ void hero_a_step_scaled_fx(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x2E, -1);
-        /* positions are 8.8 fixed point, rounded toward 0 */
         x = mario->posX / 0x100;
         y = mario->posY;
         if (y < 0)
@@ -1617,7 +1580,6 @@ void hero_a_step_scaled_fx_pose(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x65, -1);
-        /* positions are 8.8 fixed point, rounded toward 0 */
         x = mario->posX / 0x100;
         y = mario->posY;
         if (y < 0)
@@ -1709,7 +1671,6 @@ void body_link_partner_fx_slot9d(struct Actor *self)
         self->count++;
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
-            /* effect position: the target's target (8.8 fixed point) plus its offset */
             switch (self->sprite->anim)
             {
             case 3:

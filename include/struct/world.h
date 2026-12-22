@@ -50,6 +50,19 @@ enum BrosAdvance
     ADVANCE_RUNNING = 3 /* it is the advanced form */
 };
 
+/* World.brosMove: the Bros. Attack that runs, for remembering that its advanced form is known */
+enum BrosMove
+{
+    BROS_SPLASH,
+    BROS_SWING,
+    BROS_CHOPPER,
+    BROS_FIRE,
+    BROS_BOUNCE,
+    BROS_KNOCKBACK,
+    BROS_CYCLONE,
+    BROS_THUNDER
+};
+
 /* World.mode as bits */
 struct WorldModeBits
 {
@@ -240,7 +253,7 @@ struct World
     union WorldDisplayFlagsByte displayFlags;
     union WorldBrosFlagsByte brosFlags;
     union WorldFlagsByte flags;
-    u8 brosMove; /* 0-7: which kind of bros move runs */
+    u8 brosMove; /* enum BrosMove */
     u8 fillerF;
     u8 holdTimer;
     u8 filler11;

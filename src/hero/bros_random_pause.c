@@ -441,7 +441,6 @@ void charge_release_finish_if_pose_visible_c(struct Actor *self)
 
 void charge_release_finish_if_pose_visible_d(struct Actor *self)
 {
-    /* Once the pose's animation has played out, switch the actor to animation 0x2000 and clear its state. */
     if (self->sprite->flags.bits.animDone)
     {
         sprite_set_action(self, HERO_STAND, SPRITE_MARIO, 0);
