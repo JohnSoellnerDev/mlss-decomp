@@ -3,15 +3,12 @@
 #include "global.h"
 #include "struct/hero_work.h"
 #include "struct/actor_part.h"
-#include "struct/hero_flag_bits.h"
 #include "struct/world.h"
 #include "struct/sys.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
 #include "struct/hero_span.h"
-#include "struct/hero_cc_bits.h"
 #include "struct/obj_flags.h"
-#include "struct/cc_bits.h"
 #include "struct/hero_data_flag_bits.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
@@ -558,14 +555,6 @@ void pair_finish_and_rebuild(struct Actor *body)
         }
     }
 }
-
-struct HeroLowFlagBits
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 unk3 : 5;
-};
 
 static inline void copy_pose_offsets(struct Actor *src, struct Actor *dst)
 {

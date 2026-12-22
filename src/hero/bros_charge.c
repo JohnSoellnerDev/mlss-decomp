@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/actor.h"
-#include "struct/flags79_bits.h"
 #include "struct/actor_data.h"
 #include "struct/action_bits.h"
 #include "struct/sys.h"
@@ -25,7 +24,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-#include "struct/pose_mode.h"
 
 #define ACTOR_ACTION_MASK 0x38  /* Actor.flags76 bits 3-5: set when the action must end */
 #define ANIM_ORBIT_CHARGE 0x2025 /* sprite_set_action arg: the orbit's charge animation (frames 0-3) */

@@ -23,63 +23,6 @@ struct ActionBit6
     u8 high : 1;
 };
 
-struct ActorFlagByte
-{
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 rest : 4;
-};
-
-struct ActorFlags79
-{
-    u8 bit0 : 1;
-    u8 unk1 : 4;
-    u8 bit5 : 1;
-    u8 unk6 : 2;
-};
-
-struct ActorFlags79Bits
-{
-    u8 bit0 : 1;
-    u8 low : 2;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
-struct ActorModeBits
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 high : 1;
-};
-
-struct ActorPoseFlagBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 high : 5;
-};
-
-struct ActorSprite
-{
-    s16 unk0;
-    u8 filler2[0x4];
-    s16 scale;
-    u8 filler8[0x4];
-    s16 unkC;
-    u8 fillerE[0x3];
-    u8 unk11;
-    u8 flags;
-    u8 filler13[0xE];
-    u8 kind;
-    u8 filler22[0x2];
-};
-
 struct AnimFlags
 {
     u8 low2 : 2;
@@ -180,28 +123,6 @@ struct Bit7Bits
     u8 bit7 : 1;
 };
 
-struct Bits10
-{
-    u8 b0 : 1;
-    u8 b1_5 : 5;
-    u8 b6_7 : 2;
-} __attribute__((packed));
-
-struct Bits12Field
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-};
-
-struct Bits29
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 b2_4 : 3;
-    u8 b5 : 1;
-    u8 b6_7 : 2;
-} __attribute__((packed));
-
 struct Bits352
 {
     u8 lo6 : 6;
@@ -270,22 +191,10 @@ struct BobbingState
     u16 useAlt : 1;
 };
 
-struct ByteBit0
-{
-    u8 bit0 : 1;
-    u8 hi : 7;
-};
-
 struct CamPos
 {
     s32 x;
     s32 y;
-};
-
-struct ChildFlagBits
-{
-    u8 first : 1;
-    u8 rest : 7;
 };
 
 /* a count355 value and the record to load when the counter reaches it */
@@ -348,13 +257,6 @@ struct EntrySlot
     u16 y;
 };
 
-struct FlagBit5
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 high : 2;
-};
-
 struct FlagPairs
 {
     u8 b01 : 2;
@@ -368,13 +270,6 @@ struct Flags79Bit0
     u8 bit0 : 1;
     u8 unk1 : 7;
 } __attribute__((packed));
-
-struct FlagsBits
-{
-    u8 unk0 : 5;
-    u8 rebuild : 1;
-    u8 unk6 : 2;
-};
 
 struct FlagsPhase
 {
@@ -450,13 +345,6 @@ struct Half20A
     u16 rest : 7;
 };
 
-struct HalfBit2
-{
-    u16 lo : 2;
-    u16 bit2 : 1;
-    u16 hi : 13;
-};
-
 struct HalfBit3
 {
     u16 lo : 3;
@@ -486,22 +374,6 @@ struct HandleCount
     u8 count : 7;
 } __attribute__((packed));
 
-struct HeroActiveBits
-{
-    u8 unk0 : 1;
-    u8 unk1 : 4;
-    u8 active : 1;
-    u8 unk6 : 2;
-} __attribute__((packed));
-
-struct HeroChildFlagBits
-{
-    u8 bit0 : 1;
-    u8 unk1 : 1;
-    u8 bit2 : 1;
-    u8 unk3 : 5;
-};
-
 struct HeroEffectDesc
 {
     u8 filler0[0x1C];
@@ -522,25 +394,12 @@ struct HeroFlag111Bits
     u8 unk2 : 6;
 };
 
-struct HeroKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
-};
-
 /* An entry of the world's layer list: the sprites drawn on the background layers. */
 struct HeroLayer
 {
     struct HeroLayer *next;
     u8 filler4[0x08 - 0x04];
     struct Sprite *sprite;
-};
-
-struct HeroSpriteFlag4Bits
-{
-    u8 unk0 : 4;
-    u8 bit4 : 1;
-    u8 unk5 : 3;
 };
 
 struct HeroSysKeys
@@ -573,24 +432,10 @@ struct Input24Half
     u32 hi : 7;
 } __attribute__((packed, aligned(2)));
 
-/* The item counts in gParty, indexed by item id. */
-struct ItemCounts
-{
-    u8 filler0[0x8A];
-    u8 count[1];
-};
-
 struct KeyWord
 {
     u16 low : 10;
     u16 high : 6;
-};
-
-struct LayerSetupRec
-{
-    u8 filler0[0x1C];
-    u16 unk1C;
-    u8 filler1E[2];
 };
 
 struct LayoutPos
@@ -605,12 +450,6 @@ struct LineScroll
 {
     s16 y;
     s16 x;
-};
-
-struct Lo2Bits
-{
-    u8 lo2 : 2;
-    u8 rest : 6;
 };
 
 struct Lo3
@@ -687,13 +526,6 @@ struct MapPose
     u8 flags;
 };
 
-struct ModeBits12
-{
-    u8 b0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 /* one entry of the motion table: three signed 10-bit values and a flag */
 struct MotionEntry
 {
@@ -723,21 +555,6 @@ struct OamAffineParams
     vu16 pc : 16;
     u8 filler18[0x6];
     vu16 pd : 16;
-};
-
-struct ObjCore
-{
-    u8 filler0[0xC];
-    u16 unk0C;
-    u8 filler0E[4];
-    u8 unk12;
-};
-
-struct ObjFlags79Bit0
-{
-    u8 filler0[0x79];
-    u8 bit0 : 1;
-    u8 rest : 7;
 };
 
 struct ObjPair
@@ -826,26 +643,11 @@ struct PoseHoldBit
     u8 high : 3;
 };
 
-struct PoseModeBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 rest : 5;
-};
-
 struct RecXYZ
 {
     s32 x;
     s32 y;
     s32 z;
-};
-
-struct RomBox
-{
-    s16 left;
-    s16 bottom;
-    s16 right;
-    s16 top;
 };
 
 /* A ROM table entry (rom_table_ptr): bits 0-8 are the object's tile count. */
@@ -913,25 +715,6 @@ struct SceneBitsW
     u32 b6 : 1;
     u32 b7 : 1;
 } __attribute__((packed));
-
-struct SceneFlag79Bits
-{
-    u8 unk0 : 5;
-    u8 bit5 : 1;
-    u8 unk6 : 2;
-};
-
-struct SceneSprite
-{
-    u8 filler0[0x04];
-    u16 unk4;
-    u16 unk6;
-    u8 filler8[0x11 - 0x08];
-    u8 unk11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 unk20;
-};
 
 struct SceneStateEntry
 {
@@ -1054,37 +837,10 @@ struct SpriteBits
     u8 unk3 : 5;
 };
 
-struct SpriteListItem
-{
-    struct SpriteListItem *next;
-    u8 filler4[0x08 - 0x04];
-    struct Sprite *sprite;
-};
-
 struct StateLo3
 {
     u8 lo3 : 3;
     u8 rest : 5;
-};
-
-struct StepCcBits
-{
-    u8 low : 7;
-    u8 high : 1;
-} __attribute__((packed));
-
-struct SubBits11
-{
-    u8 filler0[0x11];
-    u8 lo6 : 6;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-struct SysDisplay
-{
-    u16 unk0;
-    u16 dispcnt;
 };
 
 /* gSys[0x888]: bits 1-2 select the language set (see scene/scene_overlay.c) */
@@ -1092,35 +848,6 @@ struct SysFlags888View
 {
     u8 filler0[0x888];
     u8 flags888;
-};
-
-struct SysHead
-{
-    u16 unk0;
-    u16 unk2;
-};
-
-struct SysHead0
-{
-    u16 unk0;
-};
-
-struct SysKeys2A
-{
-    u8 filler0[0x2A];
-    u16 keys;
-};
-
-struct SysKeys3E
-{
-    u8 filler0[0x3E];
-    u16 keys;
-};
-
-struct SysOam
-{
-    u8 filler0[0x880];
-    u16 *oamPtr;
 };
 
 struct TextFlags
@@ -1157,14 +884,6 @@ struct WindowSlide
     u8 state;
     u8 fillerD[0x14 - 0xD];
     struct SlideLayer layers[3];
-};
-
-/* World byte 7: the next free OAM affine matrix, counted down. */
-struct WorldAffineBits
-{
-    u8 filler0[0x7];
-    u8 affineNext : 5;
-    u8 hi3 : 3;
 };
 
 struct WorldLink

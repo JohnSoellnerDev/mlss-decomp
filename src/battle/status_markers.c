@@ -36,12 +36,6 @@ struct MarkerData
     u8 unkC;
 };
 
-struct MarkerDataU6
-{
-    u8 filler0[6];
-    u8 unk6;
-};
-
 struct MarkerObj
 {
     u32 self0;

@@ -16,13 +16,6 @@
 #include "structs.h"
 #include "battle/partner_contact.h"
 
-struct FlagBit1
-{
-    u8 lo : 1;
-    u8 bit1 : 1;
-    u8 hi : 6;
-};
-
 struct MemberData
 {
     u8 filler0[0x1C];
@@ -407,12 +400,6 @@ void land_group_with_effect(struct Actor *body)
         body->state = end_anim_when_active_b;
     }
 }
-
-struct BodyFlag0Bits
-{
-    u8 bit0 : 1;
-    u8 hi : 7;
-};
 
 extern u8 gEllipseStepScript[];
 

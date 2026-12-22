@@ -168,14 +168,6 @@ struct ObjAi
     u8 flags17E;      /* obj->flags1D6 */
 };
 
-struct Spr
-{
-    u8 filler0[0x11];
-    u8 flags11;
-    u8 filler12[0x21 - 0x12];
-    u8 record21;
-};
-
 /* gFrameAttrTable[kind * 16 + direction + 8]: the way an object of that kind faces */
 
 enum Facing

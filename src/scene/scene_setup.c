@@ -8,7 +8,6 @@
 #include "struct/game_mode_flags.h"
 #include "struct/sys.h"
 #include "struct/child_obj.h"
-#include "struct/sprite_bits1_f.h"
 #include "struct/char_obj.h"
 #include "struct/cam_target.h"
 #include "structs.h"

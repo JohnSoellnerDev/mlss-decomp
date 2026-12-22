@@ -14,7 +14,6 @@
 #include "struct/actor_flags77_byte.h"
 #include "struct/slot_table.h"
 #include "struct/flags78_bits.h"
-#include "struct/flags79_bits.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
@@ -65,12 +64,6 @@ struct StatusBits110
 {
     u8 low5 : 5;
     u8 high3 : 3;
-} __attribute__((packed));
-
-struct LinkBitsCC
-{
-    u8 low7 : 7;
-    u8 bit7 : 1;
 } __attribute__((packed));
 
 /* Springs the object toward its record's target on x and h: the distance from the base point / 32

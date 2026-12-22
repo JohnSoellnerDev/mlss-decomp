@@ -7,7 +7,6 @@
 #include "struct/field_obj.h"
 #include "struct/field_bits24.h"
 #include "struct/flags216_bits.h"
-#include "struct/bits1_f.h"
 #include "struct/stage_bits.h"
 #include "struct/bit2_byte.h"
 #include "struct/bit6_byte.h"
@@ -1273,13 +1272,6 @@ struct Bit4Byte
 struct Lo3Byte
 {
     u8 lo3 : 3;
-    u8 rest : 5;
-};
-
-struct Mode12Byte
-{
-    u8 lo1 : 1;
-    u8 mode : 2;
     u8 rest : 5;
 };
 

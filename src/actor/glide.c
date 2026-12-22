@@ -5,7 +5,6 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "struct/actor_flags77.h"
 #include "actor/actor_motion.h"
 #include "actor/glide.h"
 #include "gfx/sprite_objects.h"

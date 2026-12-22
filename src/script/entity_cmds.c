@@ -533,13 +533,6 @@ struct Track
 
 extern void *const gEntityModeDataTable[];
 
-struct SubFlags
-{
-    u8 bit0 : 1;
-    u8 mid : 2;
-    u8 rest : 5;
-};
-
 /* Bitfield view of the Entity flag bytes at +0x130 and +0x137 (set_entity_field). */
 struct EntityBits130
 {
@@ -558,13 +551,6 @@ struct Mid5Half
     u16 mid5 : 5;
     u16 rest : 6;
 };
-
-struct Sub11Bits
-{
-    u8 lo2 : 2;
-    u8 mid2 : 2;
-    u8 rest : 4;
-} __attribute__((packed));
 
 struct EntityFlagBits
 {

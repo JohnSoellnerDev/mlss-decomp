@@ -3190,7 +3190,6 @@ struct AimSub
 };
 struct Room;
 struct FieldObj;
-struct MapTile;
 /* The tile_query calls below build its byte arguments in their stack slots (see stack_arg.h). */
 
 /* Runs one frame of a z move: adds zSpeed to dz while the move has frames left, and counts one frame off.
@@ -4430,27 +4429,11 @@ struct Flags12b
     u8 rest : 4;
 };
 
-struct Flags214
-{
-    u8 low3 : 3;
-    u8 bit3 : 1;
-    u8 bit4 : 1;
-    u8 bit5 : 1;
-    u8 high2 : 2;
-};
-
 struct Flags33E
 {
     u8 low4 : 4;
     u8 bit4 : 1;
     u8 high3 : 3;
-};
-
-struct Flags210
-{
-    u8 low5 : 5;
-    u8 bit5 : 1;
-    u8 high2 : 2;
 };
 
 /* Where each table of EnemyMoveTable.words starts; a move adds a random pick to it. */
@@ -6698,13 +6681,6 @@ struct HoverRec
 
 /* Behavior.flags / Actor.flags1D6: a move started by start_move_to is in progress */
 #define ENEMY_AI_MOVING 0x10
-
-struct ByteLo2
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1;
-    u8 rest : 5;
-};
 
 struct Byte56
 {

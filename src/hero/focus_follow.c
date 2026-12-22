@@ -32,12 +32,6 @@ struct TileNode
     s32 z;
 };
 
-struct HeroFlag0Bits
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
-};
-
 struct Flags77Packed
 {
     u8 unk0 : 3;

@@ -926,14 +926,6 @@ struct CmdRec
 
 struct ScreenView;
 
-/* A Slot with its flags byte (0x3C) seen as bits. */
-struct SlotFlagBits
-{
-    u8 filler0[0x3C];
-    u8 b0 : 1;
-    u8 rest : 7;
-};
-
 struct StatsCtx;
 struct FlagRec;
 

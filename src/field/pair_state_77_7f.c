@@ -5,7 +5,6 @@
 #include "struct/lo3_bits.h"
 #include "struct/pair_sprite.h"
 #include "struct/pair_vt_slot.h"
-#include "struct/mid3_bits.h"
 #include "structs.h"
 #include "field/map_loader.h"
 #include "field/pair_steps.h"

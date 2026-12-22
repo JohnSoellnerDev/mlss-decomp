@@ -631,13 +631,6 @@ void slot_set_timer(s16 index, u32 timer)
     obj->motionSpeed = 0;
 }
 
-struct Bit5Of79
-{
-    u8 lo5 : 5;
-    u8 b5 : 1;
-    u8 hi2 : 2;
-};
-
 /* Sets the position of slot object idx: slots 0-7 are found through the world's slot table, the rest in
  * the work buffer. x, y and z are stored in 8.8 fixed point, flag goes to bit 5 of flag79. */
 void slot_set_vec(idx, x, y, z, flag) s16 idx;

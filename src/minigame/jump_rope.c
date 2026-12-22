@@ -670,12 +670,6 @@ void win_draw_text(s32 *win, u8 *src, s32 x, s32 y, u32 flags)
             : ((x >= (win[WIN_X] + ((win[WIN_W] - 2) * 8))) ? (win[WIN_X] + ((win[WIN_W] - 2) * 8)) : (x));
 }
 
-struct DlgInput
-{
-    u8 filler0[2];
-    u16 keys; // newly pressed
-};
-
 #define DLG_KEYS_PREVIOUS 0x60 // left, up
 #define DLG_KEYS_NEXT 0x90 // right, down
 

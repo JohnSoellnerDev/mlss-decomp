@@ -977,8 +977,6 @@ void text_mode_update(u32 unused, u32 sound, u32 mode)
     }
 }
 
-struct TextHolder;
-
 /* Fills a rectangle of the text object's tile map (32 tiles a row) with consecutive tile
  * numbers. The first tile takes the palette of the text's slot and the column of the record
  * at obj (its address in the text buffer); x, y, width and height are in pixels and become

@@ -210,13 +210,6 @@ void obj_place_children(struct DigitPanel *obj, u8 flag)
     }
 }
 
-struct RawKeys
-{
-    u8 filler0[0x28];
-    u16 keys;
-    u16 keys2A;
-};
-
 extern const u8 gStackClass[];
 extern const u8 gHeapTagStackPart1[];
 extern const u8 gHeapTagStackPart2[];

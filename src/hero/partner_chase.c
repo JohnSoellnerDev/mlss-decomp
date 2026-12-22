@@ -28,7 +28,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-#include "struct/map_entry.h"
 
 struct ActionModeBits
 {
@@ -36,13 +35,6 @@ struct ActionModeBits
     u8 mode : 2;
     u8 action : 3;
     u8 unk6 : 2;
-};
-
-struct ActiveBits
-{
-    u8 lo5 : 5;
-    u8 active : 1;
-    u8 hi2 : 2;
 };
 
 // The item being used in battle.

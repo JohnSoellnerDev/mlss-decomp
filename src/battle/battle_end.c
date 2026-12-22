@@ -27,19 +27,6 @@
 #include "struct/world_part.h"
 #include "struct/bro_stats.h"
 
-struct ChooseBit0
-{
-    u8 b0 : 1;
-    u8 rest : 7;
-};
-
-struct ChooseBit4
-{
-    u8 lo : 4;
-    u8 b4 : 1;
-    u8 rest : 3;
-};
-
 /* sound played when a hero marker can't be used (the buzzer) */
 #define SE_KEY_BLOCKED 0x15F
 

@@ -31,7 +31,6 @@
 #include "struct/sys.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
-#include "struct/bro_stats_block.h"
 #include "struct/window_child.h"
 #include "struct/map_loader_obj.h"
 #include "struct/window_obj.h"

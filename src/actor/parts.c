@@ -8,7 +8,6 @@
 #include "struct/spline_path.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor_flags77_byte.h"
-#include "struct/flags79_bits.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/parts.h"

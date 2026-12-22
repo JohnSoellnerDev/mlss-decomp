@@ -41,14 +41,6 @@ struct Flags213Bits
     u8 hi2 : 2;
 };
 
-struct SubBits1F
-{
-    u8 filler0[0x1F];
-    u8 lo2 : 2;
-    u8 mid2 : 2;
-    u8 hi4 : 4;
-};
-
 struct Flags213Dirty
 {
     u8 bit0 : 1;

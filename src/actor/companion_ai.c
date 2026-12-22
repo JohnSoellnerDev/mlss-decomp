@@ -2671,7 +2671,6 @@ struct BoxVol
 
 struct Room;
 struct Enemy;
-struct State;
 
 /* Starts the companion's seek AI: loads sprite record 9, eases both motion axes
  * (A and B) to 0x10 at speed 1, unlinks the sprite, clears its state flags and

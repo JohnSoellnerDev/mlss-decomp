@@ -33,7 +33,6 @@
 #include "gfx/sprite_parts.h"
 #include "field/obj_flags.h"
 #include "field/obj_entry_update.h"
-#include "struct/cell24_bits.h"
 #include "struct/pair_mode_bits.h"
 #include "struct/pair_anim_src.h"
 #include "globals.h"
@@ -519,19 +518,6 @@ struct Bit3Set
     u8 bit3 : 1;
     u8 rest : 4;
 };
-
-struct Mid3
-{
-    u8 lo2 : 2;
-    u8 mid3 : 3;
-    u8 hi3 : 3;
-} __attribute__((packed));
-
-struct Hi3
-{
-    u8 lo5 : 5;
-    u8 hi3 : 3;
-} __attribute__((packed));
 
 /* Byte views copied bit by bit between the two subs. */
 struct PackedBit1

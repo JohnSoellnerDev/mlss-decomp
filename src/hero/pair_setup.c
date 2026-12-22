@@ -20,7 +20,6 @@
 #include "globals.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
-#include "struct/map_entry.h"
 #include "struct/hero_data.h"
 
 // Animations heroA and heroB play when they go back to hero_random_walk (sprite_set_action mode 1).
@@ -894,14 +893,6 @@ void follow_focus_x(struct Actor *body)
         body->state = release_other_hero;
     }
 }
-
-/* Actor.flags as follow_focus_wait sees it: bit 5 is set once the hop's progress is done. */
-struct FollowFlagBits
-{
-    u8 unk0 : 5;
-    u8 progressDone : 1;
-    u8 unk6 : 2;
-};
 
 // Hero state when a push is knocked back: frees the hero's parts, plays the knock-back action 3 and
 // starts the hop's progress window (0 to 0x4000 in data->unk108 + 100 - level frames, or at once when

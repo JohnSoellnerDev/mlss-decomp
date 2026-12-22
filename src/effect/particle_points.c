@@ -12,7 +12,6 @@
 #include "struct/actor.h"
 #include "struct/flags78_bits.h"
 #include "struct/item_entry.h"
-#include "struct/obj_flags79.h"
 #include "struct/obj_flags76.h"
 #include "struct/actor_part.h"
 #include "struct/frame_rec.h"
@@ -636,21 +635,6 @@ struct FxTaskData
     s16 y;
     s16 h;
     u32 unk18;
-};
-
-struct PoseBits1E
-{
-    u8 filler0[0x1E];
-    u8 palette : 4;
-    u8 hi4 : 4;
-};
-
-struct PoseBits29
-{
-    u8 filler0[0x29];
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 hi6 : 6;
 };
 
 struct RingNode;

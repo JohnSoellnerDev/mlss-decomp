@@ -10,7 +10,6 @@
 #include "struct/world.h"
 #include "struct/actor_part.h"
 #include "struct/obj_flags77.h"
-#include "struct/flags79_bits.h"
 #include "struct/sys.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
@@ -52,12 +51,6 @@ void countdown_set_anim_0b_place_part(struct Actor *obj)
         }
     }
 }
-
-struct LinkBlock
-{
-    u8 filler0[0x7E];
-    u8 flags;
-};
 
 // While link_actor_pair_start holds both heroes (until unlink_actor_pair): the states of hero
 // A and hero B, the states of their child chains (16 each), and how many of those are saved.
@@ -170,12 +163,6 @@ struct Bf8_1_2
     u8 lo : 1;
     u8 f : 2;
     u8 hi : 5;
-};
-
-struct Bf8_0_1
-{
-    u8 f : 1;
-    u8 hi : 7;
 };
 
 // Takes a draw node from the pool for `child` and gives it the next OAM layer.

@@ -5,7 +5,6 @@
 #include "struct/pair_sub.h"
 #include "struct/save_ctl.h"
 #include "struct/area_entry.h"
-#include "struct/sys_bits88_a.h"
 #include "struct/scene_bits20_a.h"
 #include "structs.h"
 #include "field/obj_child_forward.h"
@@ -38,7 +37,6 @@
 #include "struct/bro_slot.h"
 
 extern const u8 gSceneObjClass[];
-struct MapObj;
 extern const u8 gTagTask[];
 extern const u8 gTagEffect[];
 extern const u8 gHeapTagObjBuf1c[];
@@ -546,7 +544,6 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     task_remove((struct ListNode *)obj, flags);
 }
 
-struct MapLayers;
 extern const u8 gHeapTagMenuObj[];
 extern const u8 gHeapTagMapObj[];
 extern const u8 gHeapTagSceneView[];

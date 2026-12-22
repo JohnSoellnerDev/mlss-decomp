@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/world.h"
-#include "struct/flags79_bits.h"
 #include "struct/flags77_bits.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"

@@ -6,8 +6,6 @@
 #include "struct/hero_work.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
-#include "struct/cc_bits.h"
-#include "struct/body_flag_bits.h"
 #include "struct/world.h"
 #include "struct/sys.h"
 #include "struct/actor.h"

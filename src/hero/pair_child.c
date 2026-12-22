@@ -3,15 +3,12 @@
 #include "global.h"
 #include "struct/hero_work.h"
 #include "struct/actor_part.h"
-#include "struct/hero_flag_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/sys.h"
 #include "struct/sprite.h"
 #include "struct/hero_span.h"
-#include "struct/hero_cc_bits.h"
 #include "struct/hero_data_flag_bits.h"
-#include "struct/cc_bits.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_list.h"
@@ -560,12 +557,6 @@ void hero_a_spawn_linked_child(struct Actor *body)
     HERO_WORK(body_a->child)->timing = HERO_WORK(body_a->child)->timing & 0xFFF;
     body->state = hero_a_child_window_eb9c;
 }
-
-struct HeroBit0
-{
-    u8 bit0 : 1;
-    u8 unk1 : 7;
-} __attribute__((packed));
 
 /* Hero A's child steps through a window: speed and layer changes at the first mark, a body part
    and the B key for hero B inside the window, the end mark, then hero B's pose or the next state. */
@@ -1924,13 +1915,6 @@ struct DataConnectBits
     u8 lo1 : 1;
     u8 connect : 1;
     u8 hi : 6;
-};
-
-struct ActiveBit
-{
-    u8 lo5 : 5;
-    u8 active : 1;
-    u8 hi : 2;
 };
 
 /* Hero A jumps onto hero B's head: plays sound 0x2B (set_slot_value queues a sound

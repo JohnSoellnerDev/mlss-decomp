@@ -2313,7 +2313,6 @@ extern const u8 gHeapTagDisplayBufB[];
 extern const struct BgSlotEntry gBgSlotTable[];
 
 extern const void *gAnimListTable[];
-struct MenuTable;
 extern const u16 gMetatileIndexTable[][2];
 extern const u16 gChunkSetTable[][2];
 

@@ -16,7 +16,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-#include "struct/pose_mode.h"
 
 /* Jump set-up for the party member in slot -1 (gParty entry 0; called by
  * dispatch_slot_random_jump_a): animation gAnim278, copies the member's u16 at +0x2A into

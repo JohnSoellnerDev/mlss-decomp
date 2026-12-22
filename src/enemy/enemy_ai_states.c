@@ -583,13 +583,6 @@ void enemy_partner_walk_step(struct Room *owner, struct Enemy *ent, void **out)
     step_pos_xy_plain(ent);
 }
 
-struct Flag210
-{
-    u8 lo4 : 4;
-    u8 bit4 : 1;
-    u8 rest : 3;
-};
-
 struct Home
 {
     u8 filler0[0x158];
@@ -638,7 +631,6 @@ struct Flag2B6
 };
 
 struct Room;
-struct State;
 struct FieldObj;
 
 struct __attribute__((packed)) Facing3

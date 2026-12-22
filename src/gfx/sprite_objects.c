@@ -17,7 +17,6 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/bits12.h"
-#include "struct/bits1_f.h"
 #include "struct/task_data.h"
 #include "struct/sprite_state.h"
 #include "struct/sprite.h"
@@ -67,13 +66,6 @@ struct PopupNode
     u8 filler14[2];
     u16 life;   /* frames left in the current step (rise, then fade) */
     s16 kind;   /* OBJ palette (POPUP_PAL_*) */
-};
-
-struct PopupDirtyBits
-{
-    u8 unk0 : 1;
-    u8 bit1 : 1;
-    u8 unk2 : 6;
 };
 
 struct SpriteRing;
@@ -1458,20 +1450,6 @@ struct SpriteNode;
    (slot: -1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) ((obj)->part->slot + 2)
 
-struct Lo77
-{
-    u8 lo3 : 3;
-    u8 hi5 : 5;
-};
-
-struct Bits13
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    u8 hi4 : 4;
-};
-
 struct Bits76
 {
     u8 lo3 : 3;
@@ -2586,13 +2564,6 @@ struct TwBit4
     u8 lo : 4;
     u8 b4 : 1;
     u8 rest : 3;
-};
-
-struct TwBit5
-{
-    u8 lo : 5;
-    u8 b5 : 1;
-    u8 rest : 2;
 };
 
 /* A part's graphics info; tileBlockList is its list in the tile-block list table (load_table_entries). */

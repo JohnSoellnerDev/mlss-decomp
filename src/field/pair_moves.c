@@ -155,13 +155,6 @@ struct BitsB4
     u8 bit7 : 1;
 };
 
-struct BitsMid246
-{
-    u8 lo2 : 2;
-    u8 mid : 3;
-    u8 hi : 3;
-};
-
 enum MoveKind
 {
     MOVE_BY_SPEED = 1,  /* a fixed step every frame */

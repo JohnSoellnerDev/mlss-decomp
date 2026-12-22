@@ -6,7 +6,6 @@
 #include "struct/actor_flags77_byte.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "struct/flags79_bit5.h"
 #include "struct/spline_path.h"
 #include "structs.h"
 #include "actor/pose_steps.h"

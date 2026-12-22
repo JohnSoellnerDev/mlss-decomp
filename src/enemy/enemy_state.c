@@ -273,16 +273,6 @@ struct Bits1D6
     u8 rest : 6;
 };
 
-/* obj + 0x138: the area the enemy stays in (unk138-unk13E), at route + 0x38. */
-struct EnemyArea
-{
-    u8 filler0[0x38];
-    s16 top;
-    s16 bottom;
-    s16 left;
-    s16 right;
-};
-
 /* The sides of the area, in the order obj_random_offset tries them. */
 enum Side
 {

@@ -43,12 +43,6 @@ extern const s8 gRowsMode1[];
 extern const s16 gAnimIndexMode3[];
 extern const s8 gRowsMode3[];
 
-struct Bits0
-{
-    u8 bit0 : 1;
-    u8 hi7 : 7;
-};
-
 /* Sets the part's position to (x, y) on the 240x160 screen. The part's size comes from its size bits
  * (unk0 and unk2 bits 14-15) through the w and h tables. A point outside the screen, with the
  * part's half-size margin, sets obj->unk6 = 1 and leaves the position alone. Otherwise the 9-bit x

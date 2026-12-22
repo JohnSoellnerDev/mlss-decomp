@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/actor_cands.h"
 #include "struct/actor.h"
-#include "struct/actor_flags77.h"
 #include "struct/actor_cand.h"
 #include "struct/world.h"
 #include "struct/actor_part.h"
@@ -105,14 +104,6 @@ void spawn_child_8031(struct Actor *obj)
         obj->paramA8 = 10;
     }
 }
-
-struct Bits77
-{
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
 
 extern const s32 gAimTargetX[];
 extern const s32 gAimTargetY[];

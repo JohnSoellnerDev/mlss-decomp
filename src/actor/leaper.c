@@ -38,13 +38,6 @@ enum
     OBJ_MISSED = 2,   // left behind by the bros
 };
 
-struct SpriteMode11
-{
-    u8 low2 : 2;
-    u8 mode : 2;
-    u8 high : 4;
-};
-
 /* Class E080 object (made by obj_init_e080): a sprite with a hidden overlay sprite at the
    screen centre. */
 struct E080Obj

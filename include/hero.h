@@ -2,24 +2,13 @@
 #define GUARD_HERO_H
 
 #include "global.h"
-#include "struct/cc_bits.h"
 #include "struct/hero_data_flag_bits.h"
-#include "struct/hero_flag_bits.h"
 #include "struct/hero_span.h"
-#include "struct/hero_sprite_bits.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "struct/hero_data.h"
 #include "struct/world.h"
-
-/* An entry of World.sprites */
-struct HeroSpriteLink
-{
-    struct HeroSpriteLink *next;
-    u8 filler4[0x08 - 0x04];
-    struct Sprite *sprite;
-};
 
 extern struct World *gWorld;
 

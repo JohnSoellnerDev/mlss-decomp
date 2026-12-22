@@ -4,12 +4,9 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/hero_work.h"
-#include "struct/hero_sprite_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
-#include "struct/hero_flag_bits.h"
-#include "struct/hero_cc_bits.h"
 #include "struct/sys.h"
 #include "struct/actor_part.h"
 #include "struct/hero_span.h"
@@ -1039,20 +1036,6 @@ void hero_a_active_follow_b_aux(struct Actor *body)
         body->state = hero_a_step_threshold_c16c;
     }
 }
-
-struct StepFlagBits
-{
-    u8 unk0 : 5;
-    u8 active : 1;
-    u8 unk6 : 2;
-} __attribute__((packed));
-
-struct StepSpriteBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 unk3 : 5;
-} __attribute__((packed));
 
 /* Reset the contact bits and scale, then start the contact action on the partner. */
 static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 cb)

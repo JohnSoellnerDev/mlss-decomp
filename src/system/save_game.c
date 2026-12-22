@@ -17,7 +17,6 @@
 #include "struct/dma_channel.h"
 #include "struct/obj_list.h"
 #include "struct/task_obj.h"
-#include "struct/bits1_f.h"
 #include "struct/anim_obj.h"
 #include "struct/save_screen.h"
 #include "struct/save_slot_info.h"
@@ -3894,16 +3893,6 @@ void screen_setup_sprites(struct SaveMenu *obj)
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
 }
-
-/* Key input settings at gKeySettings (also used as a byte array by other files). */
-struct KeyBlock
-{
-    u8 filler0[8];
-    u8 repeatDelay8;
-    u8 repeatRate9;
-    u8 filler10[0x3C - 0x0A];
-    u16 enableMask3C;
-};
 
 struct StatusCtx
 {

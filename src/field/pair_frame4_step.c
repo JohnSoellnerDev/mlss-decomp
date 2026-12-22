@@ -10,7 +10,6 @@
 #include "struct/bit2_bits.h"
 #include "struct/pair_sprite.h"
 #include "struct/pair_vt_slot.h"
-#include "struct/mid3_bits.h"
 #include "struct/bit0_bits.h"
 #include "struct/bits45.h"
 #include "struct/pair_vtbl.h"
@@ -29,16 +28,6 @@
 #include "struct/sys.h"
 #include "globals.h"
 #include "struct/pair_sub.h"
-#include "struct/cell24_bits.h"
-
-/* bit 1 of the sub object byte +0x26 */
-struct Type26Bits
-{
-    u8 filler0[0x26];
-    u8 bit0 : 1;
-    u8 bit1 : 1;
-    u8 rest : 6;
-};
 
 /* bits 15-17 of the word at +0x20C of a sub object: its move mode */
 struct Sub20CBits

@@ -10,7 +10,6 @@
 #include "menu/item_use.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
-#include "struct/bro_stats_block.h"
 #include "struct/item_entry.h"
 #include "globals.h"
 

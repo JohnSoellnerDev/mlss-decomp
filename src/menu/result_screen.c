@@ -10,7 +10,6 @@
 #include "struct/world_obj.h"
 #include "struct/sys.h"
 #include "struct/world.h"
-#include "struct/sprite_bits1_f.h"
 #include "struct/figure.h"
 #include "struct/item_entry.h"
 #include "struct/level_up_buf.h"
@@ -524,13 +523,6 @@ void state_display_entry_draw(struct DisplayEntry *entry)
         entry->state(entry);
     }
 }
-
-/* The word at 4 in a hero's gParty record: experience in its low 24 bits (struct BroStats). */
-struct PartyExp
-{
-    u32 exp : 24;
-    u32 hi : 8;
-};
 
 /* The experience of the hero `fig` shows: party member 0 for anim -1, else member 1. */
 static inline u32 fig_hero_exp(struct Figure *fig)
@@ -2186,8 +2178,6 @@ struct OrbitRoot
     u8 filler44[0x9C - 0x44];
     s32 scale;
 };
-
-struct MapObj;
 
 struct Scene;
 /* gMapTable entry `id` (an offset from gMapTable), plus `frame` words */

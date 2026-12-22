@@ -58,12 +58,6 @@ struct Bits33CByte
     u8 b7 : 1;
 } __attribute__((packed));
 
-struct ObjByte29
-{
-    u8 filler0[0x29];
-    u8 unk29;
-};
-
 struct ObjBits214
 {
     u8 filler0[0x214];

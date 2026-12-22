@@ -6,7 +6,6 @@
 #include "struct/pair_sprite.h"
 #include "struct/bits2_a9.h"
 #include "struct/bits20_a.h"
-#include "struct/sprite_bit4.h"
 #include "structs.h"
 #include "field/map_loader.h"
 #include "field/obj_entry_update.h"

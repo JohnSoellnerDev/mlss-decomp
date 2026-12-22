@@ -1,7 +1,6 @@
 /* Actor jump, fall and pose-animation steps for owner-moved objects and timed motions. */
 
 #include "global.h"
-#include "struct/actor_flag_bits.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "struct/actor.h"

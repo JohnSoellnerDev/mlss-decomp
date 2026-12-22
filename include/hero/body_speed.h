@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/hero_sprite.h"
 #include "struct/world.h"
 
 extern struct World *gWorld;

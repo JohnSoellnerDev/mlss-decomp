@@ -7,12 +7,9 @@
 #include "struct/actor_part.h"
 #include "struct/world.h"
 #include "struct/actor.h"
-#include "struct/hero_sprite_bits.h"
-#include "struct/hero_flag_bits.h"
 #include "struct/sys.h"
 #include "struct/hero_span.h"
 #include "struct/sprite.h"
-#include "struct/hero_cc_bits.h"
 #include "actor/actor_candidates.h"
 #include "hero/bros_timing.h"
 #include "system/ram_routines.h"
@@ -390,13 +387,6 @@ after_zero:
     if ((heroA->flags.byte & ACTOR_MOTION_DONE) != 0)
         body->state = hero_b_sprite_grow_a_place;
 }
-
-struct HeroSpriteFlagBits
-{
-    u8 unk0 : 4;
-    u8 bit4 : 1;
-    u8 unk5 : 3;
-};
 
 /* Grows hero B's sprite back to full size (0x10 a frame). Once it is full: if A's unk9C is 1, A goes
    on in hero_b_ready_a_place_anim; otherwise A takes jump frame 8, plays sound 0x2B and jumps in an

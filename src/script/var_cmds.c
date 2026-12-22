@@ -178,8 +178,6 @@ struct BinaryOpArgs
     u32 operand;
 };
 
-struct TextHolder;
-
 /* Script command: set or clear one of a hero's 9 per-hero flags. args: 0 (anything else does
    nothing), 1 to clear or 0 to set, index 0-8 for Mario or 9-17 for Luigi. Index i is bit i % 3
    of 6-bit set i / 3. The three sets lie just before the open0-2/done0-2 sets of BroAttackFlags

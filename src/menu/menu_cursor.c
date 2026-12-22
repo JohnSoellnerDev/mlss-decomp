@@ -8,7 +8,6 @@
 #include "struct/menu_parent.h"
 #include "struct/item_entry.h"
 #include "struct/obj_list.h"
-#include "struct/bits1_f.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "gfx/sprite_parts.h"

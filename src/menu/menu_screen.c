@@ -884,16 +884,6 @@ struct StatusRec
     u16 c;
 };
 
-/* The flag byte of struct StatusScroll on its own, read and written as a byte. */
-struct StatusScrollFlags
-{
-    u8 on : 1;
-    u8 b1 : 1;
-    u8 b2 : 1;
-    u8 mode3 : 2;
-    u8 rest : 3;
-} __attribute__((packed));
-
 /* The palette dirty bits at the start of gSys: one bit per obj palette, then one per bg palette. */
 struct PalDirty
 {

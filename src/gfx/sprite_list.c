@@ -560,15 +560,6 @@ struct PoolBits76
     u8 rest : 5;
 };
 
-struct PoolBits77
-{
-    u8 filler0[0x77];
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 struct RecFlags12
 {
     u8 lo4 : 4;

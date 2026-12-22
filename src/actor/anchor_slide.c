@@ -9,7 +9,6 @@
 #include "struct/flags77_bits.h"
 #include "struct/draw_node.h"
 #include "struct/flags76_bits.h"
-#include "struct/flags79_bit5.h"
 #include "struct/actor_part.h"
 #include "struct/obj_flag_bits.h"
 #include "struct/scene_world.h"

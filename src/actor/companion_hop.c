@@ -17,16 +17,6 @@
 
 struct Actor;
 
-/* Actor.flags77 bits, read through the body pointer */
-struct StyleBits
-{
-    u8 filler0[0x77];
-    u8 low : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
 typedef void (*BodyFunc)(struct Actor *);
 
 /* When the body's sprite has flag 8, plays its launch action and effect at the target, spawns its child

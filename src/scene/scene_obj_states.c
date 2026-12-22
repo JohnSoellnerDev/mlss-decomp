@@ -447,13 +447,6 @@ void obj_wave_step_a(struct Actor *obj)
     obj->motionSpeed--;
 }
 
-struct SpriteUnk11Bits
-{
-    u8 unk0 : 6;
-    u8 bit6 : 1;
-    u8 unk7 : 1;
-};
-
 struct SceneSignedCount
 {
     u8 filler0[0x75];
@@ -558,12 +551,6 @@ void obj_countdown_then_place(struct Actor *obj)
         }
     }
 }
-
-struct Flag79Low
-{
-    u8 bit0 : 1;
-    u8 rest : 7;
-};
 
 /*
  * Once the sprite's current animation has ended: plays action 6 (mode 1), spawns effect 0x270E on
