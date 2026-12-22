@@ -87,14 +87,13 @@ void hero_b_begin_step_16(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    s32 a_state = (s32)body_a->state;
 
-    if (a_state == 0)
+    if ((s32)body_a->state == 0)
     {
         if (ACTOR_ACTIVE(body_b))
         {
             body_b->motionStart = DIV(PATH_END, 0x10);
-            body_b->progress = a_state;
+            body_b->progress = 0;
             body_b->flags.bits.absTarget = 0;
         }
         body->state = hero_b_advance_anim;
@@ -1101,13 +1100,13 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
 
     gWorld->flagsC.bits.bothReturn = 0;
     if (b->flags.motion.done)
-        body->state = (void (*)(struct Actor *))hero_pair_settle;
+        body->state = hero_pair_settle;
 }
 
 /* Once hero B's sprite has flag 8 set, each active hero jumps back to its home position
    (an arc 0x28 above it, duration 0x7CC) and starts action 4; sound 0x2B plays in between.
    (song_play_at_volume would fit set_slot_value: it queues a song and sets player 0's volume.) */
-void hero_pair_settle(void)
+void hero_pair_settle(struct Actor *obj)
 {
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;

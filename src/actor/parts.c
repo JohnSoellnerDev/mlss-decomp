@@ -117,7 +117,6 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
     struct Actor *shot;
     s32 spanX;
     s32 spanY;
-    s32 root;
     s32 duration;
     s32 halfTime;
     s32 steepness;
@@ -145,8 +144,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         shot->dh = shot->baseZ / 0x100;
         spanX = shot->targetX - (shot->u.dx << 8);
         spanY = shot->targetY - (shot->dy << 8);
-        root = SQRT(spanX * spanX + spanY * spanY);
-        duration = root / 0x100;
+        duration = SQRT(spanX * spanX + spanY * spanY) / 0x100;
         halfTime = duration / 2;
         steepness = 0x4000 / (halfTime * halfTime);
         if (steepness == 1)
@@ -317,14 +315,12 @@ void obj_restart_action6(struct Actor *obj)
  * mode 1, spawns effect 0x1089 at its base position and hands over to obj_timer_up_then_idle. */
 void parts_obj_wait_ready_place_sprite(struct Actor *obj)
 {
-    u32 busy = is_state_busy();
-
-    if (busy == 0)
+    if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         effect_spawn_at(0x1089, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        obj->timer = busy;
+        obj->timer = 0;
         obj->state = obj_timer_up_then_idle;
     }
 }
@@ -481,7 +477,6 @@ void obj_active_place_then_wait(struct Actor *obj)
 void parts_obj_spawn_child_b(struct Actor *obj)
 {
     struct Actor *shot;
-    s32 variant;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -505,15 +500,14 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         shot->owner = obj->owner;
         obj_list_push_default(shot);
         shot->drawGroup = obj->drawGroup;
-        variant = obj->work.aim.variant;
-        if (variant == 0)
+        if (obj->work.aim.variant == 0)
         {
             shot->u.dx = (shot->baseX - obj->owner->part->homeX) / 0x100;
             shot->dy = (shot->baseY - obj->owner->part->homeY) / 0x100;
             shot->targetX = shot->baseX;
             shot->targetY = shot->baseY;
             shot->work.vars[0] = 0x500;
-            shot->timer = variant;
+            shot->timer = 0;
             shot->work.vars[1] = 0x500;
             shot->state = obj_wait_then_slide_and_finish;
             set_slot_value(0x117, -1);

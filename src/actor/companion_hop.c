@@ -183,9 +183,8 @@ void apply_velocity_step(struct Actor *body)
     if (body->targetZ >= body->posZ)
     {
         /* the sprite's kind: unk16, plus the low 4 bits of vy as bits 12-15, plus 0x1000 */
-        u32 spriteKind = SPRITE_ID(body->sprite);
 
-        if (spriteKind == 0x40D7)
+        if (SPRITE_ID(body->sprite) == 0x40D7)
             set_slot_value(0x6A, -1);
         else
             set_slot_value(0x6A, -1);
@@ -207,14 +206,12 @@ void apply_velocity_step(struct Actor *body)
    cleared, and it leaves the object list. Returns 0 in either case. */
 s32 try_lookup_slot(struct Actor *body, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(body, partner, kind);
-
-    if (found == 0)
+    if (lookup_slot(body, partner, kind) == 0)
     {
         body->state = move_and_remove_offscreen;
-        body->u.dx = body->u.dx / 2;
-        body->dy = found;
-        body->dh = found;
+        body->u.dx /= 2;
+        body->dy = 0;
+        body->dh = 0;
         obj_list_remove(body);
     }
     return 0;

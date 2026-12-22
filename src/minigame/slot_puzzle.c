@@ -942,7 +942,7 @@ void obj_setup_row_slots_a(struct SlotObj *obj, s32 group)
     else
     {
         obj_release_slot_97((struct HudObj *)obj);
-        obj->slotsA8[group] = (void *)spawned;
+        obj->slotsA8[group] = NULL;
         obj->flagsE8 &= 0xFF80;
     }
 }
@@ -997,7 +997,7 @@ void obj_setup_row_slots_b(struct SlotObj *obj, s32 group)
     else
     {
         obj_release_slot_97((struct HudObj *)obj);
-        obj->slotsA8[group] = (void *)spawned;
+        obj->slotsA8[group] = NULL;
         obj->flagsE8 &= 0xFF80;
     }
 }
@@ -1058,7 +1058,7 @@ void obj_setup_row_slots_c(struct SlotObj *obj, s32 group)
 
         obj_release_slot_97((struct HudObj *)obj);
         counts = (u8 *)obj + 0xC0;
-        *(u32 *)(counts + ofs) = spawned;
+        *(u32 *)(counts + ofs) = 0;
         obj->flagsE8 &= 0xFF80;
     }
 }
@@ -1119,7 +1119,7 @@ void obj_fill_slot_group(struct SlotObj *obj, s32 group)
 
         obj_release_slot_97((struct HudObj *)obj);
         counters = (u8 *)obj + 0xC0;
-        *(u32 *)(counters + groupOfs) = spawned;
+        *(u32 *)(counters + groupOfs) = 0;
         obj->flagsE8 &= 0xFF80;
     }
 }

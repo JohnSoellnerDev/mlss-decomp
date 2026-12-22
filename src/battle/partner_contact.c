@@ -412,7 +412,6 @@ s32 partner_link_update(struct Actor *obj, struct Actor *partner, s32 kind)
     s32 amount;
     s32 t;
     s32 effect;
-    s32 remaining;
     s32 power;
     s32 powerScale;
     s32 resist;
@@ -462,11 +461,10 @@ s32 partner_link_update(struct Actor *obj, struct Actor *partner, s32 kind)
     apply_partner_effect(obj, partner, amount, effect, partner->posX / 0x100, partner->posZ / 0x100, 0);
     if (!partner->part->flags111.bits.bit1)
     {
-        remaining = partner->part->hp;
-        if (remaining == 0)
+        if (partner->part->hp == 0)
         {
             obj_stop(partner);
-            partner->part->status = remaining;
+            partner->part->status = 0;
             return 1;
         }
     }
@@ -490,7 +488,6 @@ u32 hero_random_offset(struct Actor *obj)
 {
     struct ActorPart *state = obj->part;
     s32 amount;
-    s32 remaining;
 
     if (state->turns.b.byte0 & 7)
         amount = rand_below(5, mt19937_next()) + 2;
@@ -504,11 +501,10 @@ u32 hero_random_offset(struct Actor *obj)
         state->hp -= amount;
     if (!state->flags111.bits.bit1)
     {
-        remaining = state->hp;
-        if (remaining == 0)
+        if (state->hp == 0)
         {
             obj_stop(obj);
-            state->status = remaining;
+            state->status = 0;
         }
     }
     obj->damage = amount;

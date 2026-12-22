@@ -961,14 +961,13 @@ s32 wave_obj_dispatch_by_mode(struct Actor *item, struct Actor *unit, s32 kind)
 {
     s32 itemKind = item->targetZ;
     s32 hp;
-    s32 popupKind;
 
     switch (itemKind)
     {
     case 0:
         hp = menu_cursor_pos(unit->part->hp, unit->part->maxHp, 8);
-        popupKind = signed_byte_e4(unit->part);
-        popup_digit_spawn(hp - unit->part->hp, unit->baseX / 0x100, unit->baseY / 0x100, popupKind, 1);
+        popup_digit_spawn(hp - unit->part->hp, unit->baseX / 0x100, unit->baseY / 0x100,
+                          signed_byte_e4(unit->part), 1);
         unit->part->hp = hp;
         effect_spawn_at(0xF93, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseZ / 0x100, unit);
         break;
@@ -1228,16 +1227,14 @@ u32 obj_step_motion_start_15(struct Actor *obj)
    bit 5) and starts the motion; its next state is obj_motion_start_prep. */
 void obj_setup_part_motion(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         obj->targetX = obj->owner->part->homeX + 0x3000;
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
         obj->flags.bits.absTarget = 1;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->state = obj_motion_start_prep;
     }
@@ -1513,9 +1510,7 @@ void obj_motion_start_15(struct Actor *obj)
    0x280 and then waits in release_part_when_idle until the part is free. */
 void obj_motion_start_prep(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         obj_list_push_default(obj);
         obj->handlers[0] = arm_wait;
@@ -1525,7 +1520,7 @@ void obj_motion_start_prep(struct Actor *obj)
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
         obj->flags.bits.absTarget = 1;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->state = release_part_when_idle;
     }
@@ -1616,9 +1611,7 @@ void obj_pose_idle_c(struct Actor *obj)
    (0xA800, 0x6800) at speed 0x199, then waits in anim25_when_idle. */
 void obj_motion_start_24(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0x24, 0, 0);
         obj->targetX = 0xA800;
@@ -1626,7 +1619,7 @@ void obj_motion_start_24(struct Actor *obj)
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x199;
         obj->flags.bits.absTarget = 1;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->state = anim25_when_idle;
     }

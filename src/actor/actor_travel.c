@@ -148,9 +148,7 @@ void spawn_child_4059_b(struct Actor *obj)
  * wait_for_index. */
 void release_then_move(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         if (--obj->timer <= 0)
         {
@@ -160,7 +158,7 @@ void release_then_move(struct Actor *obj)
             obj->targetZ = obj->baseZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x600;
-            obj->motionStart = index;
+            obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
             obj->sprite->flags.bits.mode = 0;
@@ -673,7 +671,7 @@ void wait_then_spawn_walker(struct Actor *obj)
 
         firstData = obj->owner->part;
         if (firstData->id == PART_ID_LUIGI)
-            firstData = firstData - 1;
+            firstData--;
         secondData = firstData + 1;
         dy = -0x20;
         move_step(&offsetX, &offsetY, &offsetH, 0xE, dy, 0, 0x2000);
@@ -1122,7 +1120,7 @@ void wait_then_set_action(struct Actor *obj)
  * taken (1). */
 s32 part_step_wait_mode_3(struct Actor *obj)
 {
-    obj->state = (void (*)(struct Actor *))arm_wait_by_mode;
+    obj->state = arm_wait_by_mode;
     obj->ground = 3;
     return 1;
 }
@@ -1130,7 +1128,7 @@ s32 part_step_wait_mode_3(struct Actor *obj)
 /* Step handler: hands the arm over to arm_wait_by_mode in wait mode 2; returns 1. */
 s32 part_step_wait_mode_2(struct Actor *obj)
 {
-    obj->state = (void (*)(struct Actor *))arm_wait_by_mode;
+    obj->state = arm_wait_by_mode;
     obj->ground = 2;
     return 1;
 }
@@ -1140,7 +1138,7 @@ s32 part_step_wait_mode_1(struct Actor *obj)
 {
     s32 mode;
 
-    obj->state = (void (*)(struct Actor *))arm_wait_by_mode;
+    obj->state = arm_wait_by_mode;
     mode = 1;
     obj->ground = mode;
     return mode;
@@ -1150,7 +1148,7 @@ s32 part_step_wait_mode_1(struct Actor *obj)
  * taken (1). */
 s32 part_step_wait_mode_0(struct Actor *obj)
 {
-    obj->state = (void (*)(struct Actor *))arm_wait_by_mode;
+    obj->state = arm_wait_by_mode;
     obj->ground = 0;
     return 1;
 }
@@ -1381,26 +1379,27 @@ s32 part_step_start_move_to_owner(struct Actor *obj)
 
 /* Sets the arm's wait timer to 8 frames for every mode, then starts a timed motion when the owner's
    slot is -1 (motion 2) or -2 (motion 6), and moves on to set_action_by_mode. */
-void arm_wait_by_mode(struct Actor *obj, u32 defaultTimer)
+void arm_wait_by_mode(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
+    u32 frames;
 
     switch (obj->ground)
     {
     case 0:
-        defaultTimer = 8;
+        frames = 8;
         break;
     case 1:
-        defaultTimer = 8;
+        frames = 8;
         break;
     case 2:
-        defaultTimer = 8;
+        frames = 8;
         break;
     case 3:
-        defaultTimer = 8;
+        frames = 8;
         break;
     }
-    obj->timer = defaultTimer;
+    obj->timer = frames;
     if (owner->part->id == PART_ID_MARIO)
         motion_timed(obj, 2, 8);
     if (owner->part->id == PART_ID_LUIGI)
@@ -1412,12 +1411,10 @@ void arm_wait_by_mode(struct Actor *obj, u32 defaultTimer)
  * state_advance_pos_by_vel. Other slots do nothing. */
 void clear_record_b4(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         sound_stop_song(0x5E);
-        obj->part->body.timer = index;
+        obj->part->body.timer = 0;
         obj->state = state_advance_pos_by_vel;
     }
 }

@@ -144,7 +144,7 @@ void obj_replace_sprite(struct FieldObj *obj, const u16 *sprite_ids, const u16 *
         if (obj->spriteKind == 0x8000)
             return;
         obj->u.block.pendingSprite = create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
-        obj_load_record(obj->u.block.pendingSprite, 3, -1, NULL, fromMap);
+        obj_load_record(obj->u.block.pendingSprite, 3, -1, NULL, 0);
         if (obj->u.block.hittable)
             return;
         obj->u.block.pendingSprite->depth = obj->sprite->depth;

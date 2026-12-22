@@ -103,9 +103,7 @@ void obj_start_move_a(struct Actor *obj)
    0x400 and switches to obj_wait_index_a with action 5. */
 void obj_timed_move_a(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         if (--obj->timer <= 0)
         {
@@ -116,7 +114,7 @@ void obj_timed_move_a(struct Actor *obj)
             obj->targetZ = obj->baseZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
-            obj->motionStart = index;
+            obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 5, 0, 0);
             obj->state = obj_wait_index_a;
@@ -343,9 +341,7 @@ void obj_start_move_c(struct Actor *obj)
  * moves 0x2800 px right of its base at speed 0x400, plays action 5 and waits for the move to end (wait_for_index). */
 void obj_timed_move_b(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         if (--obj->timer <= 0)
         {
@@ -355,7 +351,7 @@ void obj_timed_move_b(struct Actor *obj)
             obj->targetZ = obj->baseZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
-            obj->motionStart = index;
+            obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 5, 0, 0);
             obj->state = wait_for_index;

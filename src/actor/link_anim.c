@@ -1447,14 +1447,12 @@ void remove_object_b(struct Actor *obj)
  * tick_mode_and_remove_when_low run the countdown and remove it when it runs out. */
 void init_timer_slot(struct Actor *obj)
 {
-    u32 target = obj->motionLeft;
-
-    if (target == 0)
+    if (obj->motionLeft == 0)
     {
         obj->work.fall.speed = 0x100;
         obj->targetZ = 0x10;
         obj->timer = 1;
-        obj->dh = target;
+        obj->dh = 0;
         obj->state = tick_mode_and_remove_when_low;
         set_slot_value(0x9C, -1);
     }

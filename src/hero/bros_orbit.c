@@ -240,11 +240,8 @@ void orbit_slots_spawn_orbit_child(struct Actor *obj)
    and hands over to orbit_slots_orbit_step_b, which winds back down. */
 void orbit_slots_orbit_step_a(struct Actor *obj)
 {
-    s32 actionEnded;
-
     obj->state = orbit_slots_orbit_step_a;
-    actionEnded = poll_action_end(obj);
-    if (actionEnded == 0)
+    if (poll_action_end(obj) == 0)
     {
         if (obj->timer == 0)
             sprite_set_action(obj, 0, 0x2025, 0);
@@ -270,7 +267,7 @@ void orbit_slots_orbit_step_a(struct Actor *obj)
         {
             sprite_set_action(obj, 1, 0, 0);
             obj->sprite->flags.bits.mode = 0;
-            obj->timer = actionEnded;
+            obj->timer = 0;
             obj->state = hold_then_orbit;
         }
         obj->sprite->flags.bits.hold = 1;
@@ -326,12 +323,9 @@ void orbit_slots_orbit_step_b(struct Actor *obj)
    cancels with action 4. */
 void hold_then_orbit(struct Actor *obj)
 {
-    s32 held;
-
     if (poll_action_end(obj) != 0)
         return;
-    held = gSys.keys[1].held & obj->work.swing.button;
-    if (held == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         struct Actor *child;
 
@@ -342,7 +336,7 @@ void hold_then_orbit(struct Actor *obj)
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1;
         obj->state = orbit_position_a;
-        obj->timer = held;
+        obj->timer = 0;
         return;
     }
     if (obj->timer > 49)
@@ -475,11 +469,8 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *obj)
    timer (scaled by 3) to orbit_slots_orbit_step_d, which winds the animation back down. */
 void orbit_slots_orbit_step_c(struct Actor *obj)
 {
-    s32 actionEnded;
-
     obj->state = orbit_slots_orbit_step_c;
-    actionEnded = poll_action_end(obj);
-    if (actionEnded == 0)
+    if (poll_action_end(obj) == 0)
     {
         if (obj->timer == 0)
             sprite_set_action(obj, 0, 0x2054, 0);
@@ -506,7 +497,7 @@ void orbit_slots_orbit_step_c(struct Actor *obj)
             /* fully wound up */
             sprite_set_action(obj, 1, 0, 0);
             obj->sprite->flags.bits.mode = 0;
-            obj->timer = actionEnded;
+            obj->timer = 0;
             obj->state = hold_then_orbit_b;
         }
         obj->sprite->flags.bits.hold = 1;
@@ -567,12 +558,9 @@ static inline void clear_switches(struct Actor *obj)
  * flag 0x40000000. Past 0x1D frames the pose's hold bit is cleared. */
 void hold_then_orbit_b(struct Actor *obj)
 {
-    u32 held;
-
     if (poll_action_end(obj) != 0)
         return;
-    held = gSys.keys[1].held & obj->work.swing.button;
-    if (held == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         struct Actor *child;
 
@@ -583,7 +571,7 @@ void hold_then_orbit_b(struct Actor *obj)
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
         obj->state = orbit_position_b;
-        obj->timer = held;
+        obj->timer = 0;
         return;
     }
     if (obj->timer > 0x2C)
@@ -1152,15 +1140,12 @@ void jump_orbit_step_b(struct Actor *obj)
  * frames the pose's hold bit is cleared. */
 void jump_orbit_hold_a(struct Actor *obj)
 {
-    u32 held;
-
     if (obj->mode.byte & MODE_HOLD)
     {
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->work.swing.button;
-    if (held == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         struct Actor *child;
 
@@ -1171,7 +1156,7 @@ void jump_orbit_hold_a(struct Actor *obj)
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
         obj->state = jump_orbit_circle_a;
-        obj->timer = held;
+        obj->timer = 0;
         return;
     }
     if (obj->timer > 0x17)
@@ -1372,15 +1357,12 @@ void jump_orbit_step_d(struct Actor *obj)
  * frames the pose's hold bit is cleared. */
 void jump_orbit_hold_b(struct Actor *obj)
 {
-    u32 held;
-
     if (obj->mode.byte & MODE_HOLD)
     {
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->work.swing.button;
-    if (held == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         struct Actor *child;
 
@@ -1391,7 +1373,7 @@ void jump_orbit_hold_b(struct Actor *obj)
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
         obj->state = jump_orbit_circle_b;
-        obj->timer = held;
+        obj->timer = 0;
         return;
     }
     if (obj->timer > 0x15)
@@ -1518,11 +1500,8 @@ void jump_orbit_end_action_if_pose_visible(struct Actor *obj)
    as the callback. */
 s32 jump_orbit_setup_slot_spawn(struct Actor *obj)
 {
-    u32 *damageScale;
-
     clear_switches(obj);
-    damageScale = &obj->part->damageScale;
-    *damageScale = gParty->bros[~obj->part->id].hammerScale;
+    obj->part->damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = jump_orbit_dispatch_slot_spawn;
     obj->handler68 = end_action;
     return 1;
@@ -1866,15 +1845,13 @@ void orbit_wait_c(struct Actor *obj)
 void hold_wait_a(struct Actor *obj)
 {
     struct Actor *child;
-    u32 held;
 
     if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->work.swing.button;
-    if (held == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         obj->work.swing.wait = 1;
         child = obj->child;
@@ -1883,7 +1860,7 @@ void hold_wait_a(struct Actor *obj)
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1;
         obj->state = hold_orbit_circle_a;
-        obj->timer = held;
+        obj->timer = 0;
         return;
     }
     if (obj->timer > 0x63)
@@ -2112,15 +2089,13 @@ void hold_countdown_a(struct Actor *obj)
 void hold_wait_b(struct Actor *obj)
 {
     struct Actor *child;
-    u32 heldButtons;
 
     if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
     }
-    heldButtons = gSys.keys[1].held & obj->work.swing.button;
-    if (heldButtons == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         obj->work.swing.wait = 1;
         child = obj->child;
@@ -2129,7 +2104,7 @@ void hold_wait_b(struct Actor *obj)
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.hold = 1;
         obj->state = hold_orbit_circle_b;
-        obj->timer = heldButtons;
+        obj->timer = 0;
         return;
     }
     if (obj->timer > 89)
@@ -2293,12 +2268,9 @@ void hold_release(struct Actor *obj)
  * end_action as the callback. Returns 1. */
 s32 list_slot_start(struct Actor *obj)
 {
-    u32 *damageScale;
-
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    damageScale = &obj->part->damageScale;
-    *damageScale = gParty->bros[~obj->part->id].hammerScale;
+    obj->part->damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = dispatch_slot_orbit;
     obj->handler68 = end_action;
     return 1;

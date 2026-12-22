@@ -46,7 +46,6 @@
  * objects drawn or still running a state, also kept in gWorld->busyKinds. */
 u32 process_object_chain(void)
 {
-    struct World *world;
     struct Actor *obj;
     u32 modes;
 
@@ -120,8 +119,7 @@ u32 process_object_chain(void)
             obj = obj->next;
         } while (obj != NULL);
     }
-    world = gWorld;
-    world->busyKinds = modes;
+    gWorld->busyKinds = modes;
     return modes;
 }
 

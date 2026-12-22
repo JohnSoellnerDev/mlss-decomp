@@ -35,14 +35,12 @@ void obj_setup_world_links(struct Actor *obj)
 {
     struct Actor *link;
     struct Actor *owner;
-    u32 zero;
 
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x1C, 0, 0);
         link = &gWorld->slots[2]->body;
         link->part->enemyState = 0;
-        zero = 0;
         link->owner = obj->owner;
         link->work.vars[0] = obj->work.vars[0];
         link->work.vars[1] = obj->work.vars[1];
@@ -52,7 +50,7 @@ void obj_setup_world_links(struct Actor *obj)
             world_link_a_setup(link, obj->part->enemyState & 1);
         }
         link = &gWorld->slots[3]->body;
-        link->part->enemyState = zero;
+        link->part->enemyState = 0;
         owner = obj->owner;
         link->owner = owner;
         link->work.vars[0] = obj->work.vars[0];
@@ -76,7 +74,6 @@ void obj_setup_world_links(struct Actor *obj)
  * (obj_link_to_partner); the hold sound 0x120 stops and obj waits for the release animation. */
 void obj_timer_release_hold(struct Actor *obj)
 {
-    struct Actor *owner;
     u16 timer;
 
     obj->part->enemyState = 1;
@@ -89,8 +86,7 @@ void obj_timer_release_hold(struct Actor *obj)
     {
         obj->state = obj_wait_target_anim6;
         obj = obj->child->child; /* from here on: the held object */
-        owner = obj->owner;
-        obj->drawDepth = owner->drawDepth - 1;
+        obj->drawDepth = obj->owner->drawDepth - 1;
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         effect_spawn_at(0x2ABF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -146,12 +142,10 @@ void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
     struct DrawNode *spriteNode;
     struct SpriteNode *tail;
     struct SpriteNode *node;
-    s32 anim;
     s32 i;
 
     link = obj_spawn_linked(obj, 0x4031, NULL);
-    anim = (obj->work.vars[0] != 0) ? 2 : 3;
-    sprite_set_action(link, anim, 0, 0);
+    sprite_set_action(link, (obj->work.vars[0] != 0) ? 2 : 3, 0, 0);
     link->vx = obj->baseX / 0x100 - 0x1C;
     link->vy = obj->baseY / 0x100 - 8;
     link->vz = obj->baseZ / 0x100 + 0x20;
@@ -209,12 +203,10 @@ void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
     struct DrawNode *spriteNode;
     struct SpriteNode *tail;
     struct SpriteNode *node;
-    s32 anim;
     s32 i;
 
     link = obj_spawn_linked(obj, 0x4032, NULL);
-    anim = (obj->work.vars[0] != 0) ? 2 : 3;
-    sprite_set_action(link, anim, 0, 0);
+    sprite_set_action(link, (obj->work.vars[0] != 0) ? 2 : 3, 0, 0);
     link->vx = obj->baseX / 0x100 + 0x20;
     link->vy = obj->baseY / 0x100 + 8;
     link->vz = obj->baseZ / 0x100 + 0x20;
@@ -320,8 +312,6 @@ void obj_circle_step(struct Actor *obj)
     s32 *angleOut;
     s32 angle;
     s32 index;
-    s32 cosv;
-    s32 sinv;
     s32 cur;
     s32 next;
     s32 mask;
@@ -343,10 +333,8 @@ void obj_circle_step(struct Actor *obj)
     }
     index = angle >> 8;
     mask = 0xFF;
-    cosv = gCosineTable[index & mask];
-    obj->posX = (cosv / 0x40) * 0x18 + 0x5000;
-    sinv = gSineTable[index & mask];
-    obj->posY = (sinv / 0x40) * 0x10 + 0x6C00;
+    obj->posX = ((gCosineTable[index & mask]) / 0x40) * 0x18 + 0x5000;
+    obj->posY = ((gSineTable[index & mask]) / 0x40) * 0x10 + 0x6C00;
     angleOut = &obj->ground;
     cur = *angleIn;
     if (obj->part->enemyState != 0)
@@ -767,9 +755,7 @@ void obj_timer_show(struct Actor *obj)
  * stops the sprite action, sets its animation speed to 0x10 and drops the callback. */
 void obj_close_if_free(struct Actor *obj)
 {
-    u8 busy = step_motion(obj);
-
-    if (busy == 0)
+    if (step_motion(obj) == 0)
     {
         gWorld->flagsC.bits.carrying = 1;
         sprite_set_action(obj, -1, -1, 0);
@@ -784,10 +770,9 @@ void obj_close_if_free(struct Actor *obj)
  * owner's vars[3] is set to the step result (0). */
 void obj_begin_when_free(struct Actor *obj)
 {
-    u32 done = step_motion(obj);
     struct Actor *owner;
 
-    if (done == 0)
+    if (step_motion(obj) == 0)
     {
         owner = obj->owner;
         obj->state = obj_clear_when_unflagged;
@@ -798,7 +783,7 @@ void obj_begin_when_free(struct Actor *obj)
             owner->part->body.state = obj_remove_target;
             owner->part->enemyState = 1;
         }
-        owner->work.vars[3] = done;
+        owner->work.vars[3] = 0;
     }
 }
 
@@ -806,11 +791,9 @@ void obj_begin_when_free(struct Actor *obj)
  * the scene mode to 0 and parks both callbacks on callback_noop_idle. */
 void obj_reset_when_free(struct Actor *obj)
 {
-    u8 moving = step_motion(obj->child->child);
-
-    if (moving == 0)
+    if (step_motion(obj->child->child) == 0)
     {
-        obj->part->enemyState = moving;
+        obj->part->enemyState = 0;
         obj->savedState = callback_noop_idle;
         obj->state = callback_noop_idle;
     }
@@ -820,9 +803,7 @@ void obj_reset_when_free(struct Actor *obj)
  * wait runs out, obj's callback becomes obj_remove_target; until then it goes back to obj_begin_wait. */
 void obj_wait_then_callback(struct Actor *obj)
 {
-    struct Actor *target = obj->child->child;
-
-    if (target->sprite->flags.bits.animDone)
+    if (obj->child->child->sprite->flags.bits.animDone)
     {
         obj->work.vars[1] -= 1;
         obj->state = (obj->work.vars[1] != 0) ? obj_begin_wait : obj_remove_target;

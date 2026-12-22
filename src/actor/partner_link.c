@@ -372,9 +372,7 @@ s32 obj_link_owner(struct Actor *obj, struct Actor *partner, s32 kind)
  * motion to end in actor_release_when_free and plays sound 0xD5. */
 void actor_begin_offset_motion(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->targetX = obj->u.dx << 8;
@@ -382,7 +380,7 @@ void actor_begin_offset_motion(struct Actor *obj)
         obj->targetZ = obj->dh << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x300;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->state = actor_release_when_free;
         set_slot_value(0xD5, -1);

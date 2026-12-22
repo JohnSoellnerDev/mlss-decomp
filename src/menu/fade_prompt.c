@@ -52,7 +52,7 @@ void fade_tick(struct Fade *obj)
             if ((s8)cursor > 1)
             {
                 // up is 0 here: wrap round to the first choice
-                obj->unk28 = up;
+                obj->unk28 = 0;
             }
         }
     }

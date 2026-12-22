@@ -53,13 +53,13 @@ void obj_wait_then_effect(struct Actor *obj)
     {
         if (--obj->timer < 0)
         {
-            obj->work.vars[3] = index;
+            obj->work.vars[3] = 0;
             sprite_set_action(obj, 9, 0, 0);
             effect_from_table_obj(obj, 0x138A);
             set_slot_value(0xAF, -1);
             obj->handlers[1] = obj_lookup_part_then_check;
             obj->handler54 = (void(*))index;
-            obj->timer = index;
+            obj->timer = 0;
             obj->state = obj_wait_then_state_78c;
         }
     }
@@ -225,11 +225,9 @@ void obj_wait_then_notify_action2(struct Actor *obj)
    obj_wait_then_notify_action2. */
 void obj_state_when_pose_byte_zero(struct Actor *obj)
 {
-    u8 busy = obj->sprite->anim;
-
-    if (busy == 0)
+    if (obj->sprite->anim == 0)
     {
-        obj->timer = busy;
+        obj->timer = 0;
         obj->state = obj_wait_then_notify_action2;
     }
 }
@@ -629,8 +627,8 @@ s32 obj_start_move_if_zero_b(struct Actor *obj, struct Actor *partner, s32 kind)
     if (result == 0)
     {
         obj->u.dx = -obj->u.dx / 2;
-        obj->dy = result;
-        obj->dh = result;
+        obj->dy = 0;
+        obj->dh = 0;
         obj->state = anim_steps_obj_move_step_b;
         sprite_set_action(obj, -1, 0, 0);
     }
@@ -749,9 +747,7 @@ void obj_wait_target_h800_motion(struct Actor *obj)
 // and moves to obj_index_prep_a_motion_part_b.
 void obj_index_timer_motion_b(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         if (--obj->timer < 0)
         {
@@ -760,7 +756,7 @@ void obj_index_timer_motion_b(struct Actor *obj)
             obj->targetZ = obj->part->homeZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
-            obj->motionStart = index;
+            obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
             obj->state = obj_index_prep_a_motion_part_b;
@@ -794,9 +790,7 @@ void obj_target_motion_action8_notify(struct Actor *obj)
  * prep state to finish. */
 void obj_index_timer_motion_c(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         if (--obj->timer < 0)
         {
@@ -806,7 +800,7 @@ void obj_index_timer_motion_c(struct Actor *obj)
             obj->targetZ = obj->owner->part->homeZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x400;
-            obj->motionStart = index;
+            obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
             obj->state = obj_index_prep_a_motion_part;
@@ -818,9 +812,7 @@ void obj_index_timer_motion_c(struct Actor *obj)
  * (flags bit 5 set), starts action 2 and goes on to obj_pose_update_if_index_zero. */
 void obj_index_prep_a_motion_part(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         obj_list_remove(obj);
         obj->targetX = obj->part->homeX;
@@ -828,7 +820,7 @@ void obj_index_prep_a_motion_part(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x600;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_pose_update_if_index_zero;
@@ -840,9 +832,7 @@ void obj_index_prep_a_motion_part(struct Actor *obj)
 // in obj_pose_update_if_index_zero_b.
 void obj_index_prep_a_motion_part_b(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         obj_list_remove(obj);
         obj->targetX = obj->part->homeX;
@@ -850,7 +840,7 @@ void obj_index_prep_a_motion_part_b(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x600;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_pose_update_if_index_zero_b;
@@ -970,9 +960,7 @@ void obj_target_part_motion_speed2(struct Actor *obj)
    obj_list_setup_anim7. Other objects of the pair are left alone. */
 void obj_link_partner_span_start(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         struct ActorPart *data;
 
@@ -982,7 +970,7 @@ void obj_link_partner_span_start(struct Actor *obj)
         obj->targetZ = data->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x500;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 6, 0, 0);
         obj->state = obj_list_setup_anim7;
@@ -1321,9 +1309,7 @@ void obj_wait_then_follow_owner_speed(struct Actor *obj)
    and waits for the 0x11A release (obj_wait_index_release_11a). */
 void obj_wait_index_then_move_to_data(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         struct ActorPart *data;
 
@@ -1335,7 +1321,7 @@ void obj_wait_index_then_move_to_data(struct Actor *obj)
             obj->targetZ = data->homeZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x600;
-            obj->motionStart = index;
+            obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 5, 0, 0);
             obj->state = obj_wait_index_release_11a;
@@ -1405,9 +1391,7 @@ void obj_wait_then_move_to_edge(struct Actor *obj)
  * walks (action 4) to 4 px right of it at speed vars[2], then goes on with obj_setup_move_to_data. */
 void obj_wait_then_place_at_owner(struct Actor *obj)
 {
-    s32 moving = obj->motionLeft;
-
-    if (moving == 0)
+    if (obj->motionLeft == 0)
     {
         struct ActorPart *data;
         s32 startX;
@@ -1433,7 +1417,7 @@ void obj_wait_then_place_at_owner(struct Actor *obj)
             obj->targetZ = data->homeZ;
             obj->flags.bits.absTarget = 1; /* moving */
             obj->motionSpeed = obj->work.vars[2] << 8;
-            obj->motionStart = moving;
+            obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 4, 0, 0);
             obj->state = obj_setup_move_to_data;
@@ -1446,9 +1430,7 @@ void obj_wait_then_place_at_owner(struct Actor *obj)
    hands over to obj_wait_index_pose_toggle. */
 void obj_setup_move_to_data(struct Actor *obj)
 {
-    s32 motion = obj->motionLeft;
-
-    if (motion == 0)
+    if (obj->motionLeft == 0)
     {
         struct ActorPart *part;
 
@@ -1458,7 +1440,7 @@ void obj_setup_move_to_data(struct Actor *obj)
         obj->targetZ = part->homeZ;
         obj->flags.bits.absTarget = 1; /* absolute target */
         obj->motionSpeed = 0x400;
-        obj->motionStart = motion;
+        obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_wait_index_pose_toggle;
@@ -1625,7 +1607,6 @@ void obj_random_move_start(struct Actor *obj)
     s32 screenY;
     s32 screenH;
     s32 dist;
-    s32 coin;
     struct Sprite *pose;
     s32 poseFlags;
     s32 mirror;
@@ -1643,8 +1624,7 @@ void obj_random_move_start(struct Actor *obj)
     cleared |= mirror;
     pose->oam.bytes[1] = cleared;
     set_slot_value(0x82, -1);
-    coin = rand_below(1, mt19937_next());
-    if (coin != 0)
+    if ((rand_below(1, mt19937_next())) != 0)
     {
         obj->state = obj_random_move_b;
     }
@@ -1662,7 +1642,7 @@ void obj_random_move_start(struct Actor *obj)
         obj->targetZ = obj->part->homeZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x400;
-        obj->motionStart = coin;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->state = obj_wait_index_release_data;
     }
@@ -1849,9 +1829,7 @@ void obj_pose_active_attach_unlink(struct Actor *obj)
  * flags bit 5 set. Then it goes to obj_wait_index_go_idle. */
 void obj_wait_index_then_release_move(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         struct ActorPart *ownerData;
 
@@ -1864,7 +1842,7 @@ void obj_wait_index_then_release_move(struct Actor *obj)
             obj->targetZ = ownerData->homeZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x600;
-            obj->motionStart = index;
+            obj->motionStart = 0;
             start_motion(obj);
             sprite_set_action(obj, 2, 0, 0);
             obj->state = obj_wait_index_go_idle;

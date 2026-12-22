@@ -217,12 +217,12 @@ void hero_a_walk_to_partner_then_pair(struct Actor *body)
     }
 
     if (body_a->flags.motion.done)
-        body->state = (void (*)(struct Actor *))hero_pair_place_action_both;
+        body->state = hero_pair_place_action_both;
 }
 
 /* Waits for hero A's animation to end, then sends hero B home in an arc 0x28 above its home target
    and starts B's action 4; plays sound 0x2B and does the same for hero A. */
-void hero_pair_place_action_both(void)
+void hero_pair_place_action_both(struct Actor *obj)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
@@ -345,7 +345,7 @@ void hero_b_active_start_step(struct Actor *body)
         sprite_set_action(body_b, 2, 0x205F, sprite_a->frame);
         // A's art (unk16) with the low nibble of vy plus one in bits 12-15.
         sprite_set_action(body_a, sprite_a->anim, SPRITE_ID(sprite_a), sprite_a->frame);
-        body->state = (void (*)(struct Actor *))hero_b_active_hand_over;
+        body->state = hero_b_active_hand_over;
     }
 }
 
@@ -970,7 +970,7 @@ void active_targets_hero_pair_place_finish_b(struct Actor *body)
 
 /* Advances hero B's motion. When that motion has finished (flags 0x20), hero A is handed over to
  * hero_a_active_copy_pos_fx if it is drawn (active), and hero B's state is cleared. */
-void hero_b_active_hand_over(void)
+void hero_b_active_hand_over(struct Actor *obj)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
@@ -1001,7 +1001,7 @@ void hero_b_ready_chain(struct Actor *body)
 /* Steps hero B's body. Once its progress passes 0x1FFF, plays sound 0x53; when
  * the body is in mode 2 or 4, switches its sprite to action 1 (0x205F) and sets
  * the sprite's flag bit 4, then returns the body to state 0. */
-void hero_b_progress_end(void)
+void hero_b_progress_end(struct Actor *obj)
 {
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;

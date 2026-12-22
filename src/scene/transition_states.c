@@ -239,8 +239,8 @@ s32 transition_setup_scene(struct TransStep *step, struct GameState *scene)
         else
         {
             *(vu16 *)0x02000000 &= 0xFBFF;
-            *(vu16 *)0x02000050 = mode;
-            *(vu16 *)0x02000054 = mode;
+            *(vu16 *)0x02000050 = 0;
+            *(vu16 *)0x02000054 = 0;
         }
         obj_clear_flag_01(scene->light);
         scene->step = obj_init_find_type13(heap_alloc2(0x50, 1, gHeapTagTransitionSprite, 0));
@@ -287,8 +287,8 @@ s32 transition_step_a(struct TransIrisStep *step, struct GameState *game)
         else
         {
             *(vu16 *)0x02000000 &= 0xFBFF;
-            *(vu16 *)0x02000050 = skip_flag;
-            *(vu16 *)0x02000054 = skip_flag;
+            *(vu16 *)0x02000050 = 0;
+            *(vu16 *)0x02000054 = 0;
         }
         step->base.state++;
     case 1:
@@ -2910,8 +2910,8 @@ void set_win_blend_shadow(void *unused, s32 mode)
     else
     {
         *(vu16 *)0x02000000 &= 0xFBFF;
-        *(vu16 *)0x02000050 = mode;
-        *(vu16 *)0x02000054 = mode;
+        *(vu16 *)0x02000050 = 0;
+        *(vu16 *)0x02000054 = 0;
     }
 }
 

@@ -96,7 +96,7 @@ void spawn_pending_child(struct Actor *body)
         sprite_set_action(child, 5, 0, 0);
         child->sprite->oam.bits.flipX = 0;
         sprite_set_action(body, 8, 0, 0);
-        body->timer = childCount;
+        body->timer = 0;
         body->work.vars[3] = 0x14;
         body->sprite->flags.bits.mode = 0;
         body->state = timed_child_effects;
@@ -827,10 +827,10 @@ void counter_then_begin_motion(struct Actor *body)
             body->targetZ = data->body.baseZ + 0xD00;
             body->flags.bits.absTarget = 1;
             body->motionSpeed = 0x400;
-            body->motionStart = spriteState;
+            body->motionStart = 0;
             start_motion(body);
             body->dy = data->body.baseZ + 0x680;
-            body->dh = spriteState;
+            body->dh = 0;
             body->state = fall_step_then_remove;
         }
     }

@@ -605,7 +605,7 @@ s32 obj_query_link_slot_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 
     if (slot == 0)
     {
-        obj->motionLeft = slot;
+        obj->motionLeft = 0;
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 0x1E;
         obj->state = obj_timer_down_then_idle;
@@ -825,9 +825,7 @@ void obj_pose_active_timer_action7_effect(struct Actor *obj)
  * distance and peaks 16 px up (0x1000) halfway; obj_arc_step_timer flies it. */
 void obj_wait_ready_setup_motion(struct Actor *obj)
 {
-    s32 busy = is_state_busy();
-
-    if (busy == 0)
+    if (is_state_busy() == 0)
     {
         s32 distX;
         s32 distY;
@@ -862,7 +860,7 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
         obj->work.arc.frames = frames;
         obj->work.arc.dx = distX;
         obj->work.arc.dy = distY;
-        obj->timer = busy;
+        obj->timer = 0;
         sprite_set_action(obj, 5, 0, 0);
         effect_spawn_at(0x120A, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = obj_arc_step_timer;
@@ -961,9 +959,7 @@ void obj_timer_expired_set_motion(struct Actor *obj)
    obj_index_zero_set_motion_b. */
 void obj_index_zero_set_motion(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->targetX = obj->owner->part->homeX;
@@ -971,7 +967,7 @@ void obj_index_zero_set_motion(struct Actor *obj)
         obj->targetZ = obj->dh << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x100;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->state = obj_index_zero_set_motion_b;
     }
@@ -1046,9 +1042,7 @@ s32 obj_wait_step_setup_motion(struct Actor *obj)
  * flags bit 0x20, start a motion at speed 0x200 and move on to obj_index_zero_action9_then_idle. */
 void obj_index_zero_set_motion_b(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->targetX = obj->u.dx << 8;
@@ -1056,7 +1050,7 @@ void obj_index_zero_set_motion_b(struct Actor *obj)
         obj->targetZ = obj->dh << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->state = obj_index_zero_action9_then_idle;
     }

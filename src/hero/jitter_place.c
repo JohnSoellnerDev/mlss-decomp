@@ -34,17 +34,15 @@ void hero_b_set_rate_if_idle(struct Actor *body)
 {
     struct Actor *bodyA;
     struct Actor *bodyB;
-    s32 aState;
 
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     bodyB = &gWorld->slots[HERO_SLOT_B]->body;
-    aState = (s32)bodyA->state;
-    if (aState == 0)
+    if ((s32)bodyA->state == 0)
     {
         if (ACTOR_ACTIVE(bodyB))
         {
             bodyB->motionStart = DIV(PATH_END, 0x10);
-            bodyB->progress = aState;
+            bodyB->progress = 0;
             bodyB->flags.bits.absTarget = 0;
         }
         body->state = hero_b_active_anim_pair;

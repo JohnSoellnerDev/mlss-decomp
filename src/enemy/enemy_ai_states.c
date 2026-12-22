@@ -3927,12 +3927,12 @@ void enemy_align_body_to_partner(struct Room *owner, struct FieldObj *ent, Enemy
             ay = -ay;
         if (ax >= ay)
         {
-            obj_load_record(body->sprite, 0xB, -1, NULL, cell);
+            obj_load_record(body->sprite, 0xB, -1, NULL, 0);
             body->sprite->oam.bits.flipX = (u32)body->speedX >> 31;
         }
         else
         {
-            obj_load_record(body->sprite, 9, -1, NULL, cell);
+            obj_load_record(body->sprite, 9, -1, NULL, 0);
             body->tileBoxWidth = 0x10;
             body->boxWidth = 0x10;
             body->tileBoxHeight = 6;

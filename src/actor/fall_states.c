@@ -514,8 +514,8 @@ s32 obj_slot_found_recoil(struct Actor *obj, struct Actor *partner, s32 kind)
     if (found == 0)
     {
         obj->u.dx = -obj->u.dx / 2;
-        obj->dy = found;
-        obj->dh = found;
+        obj->dy = 0;
+        obj->dh = 0;
         obj->state = obj_fall_spawn_fx_offscreen;
         sprite_set_action(obj, 0, 0, 0);
     }
@@ -607,8 +607,8 @@ s32 obj_slot_found_recoil_kids(struct Actor *obj, struct Actor *partner, s32 kin
     if (found == 0)
     {
         obj->u.dx = -obj->u.dx / 2;
-        obj->dy = found;
-        obj->dh = found;
+        obj->dy = 0;
+        obj->dh = 0;
         if (obj->child != NULL)
         {
             obj->child->timer = 8;

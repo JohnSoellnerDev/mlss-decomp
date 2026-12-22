@@ -1246,8 +1246,8 @@ void obj_step_stage2(struct StageObj *obj)
             {
                 win_draw_text(obj->sprite,
                               (u8 *)((const struct LangText *)(gText + 0x11C824))->text[gSys.lang],
-                              obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, r);
-                obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, r);
+                              obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, 0);
+                obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, 0);
                 obj->substate = 3;
             }
             else
@@ -1266,8 +1266,8 @@ void obj_step_stage2(struct StageObj *obj)
         {
             obj_release_and_flush(obj->sprite, 0);
             win_draw_text(obj->sprite, (u8 *)((const struct LangText *)(gText + 0x11C838))->text[gSys.lang],
-                          obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, r);
-            obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, r);
+                          obj->target->base.sprite->x - 8, obj->target->base.sprite->y - 0x10, 0);
+            obj_load_record(obj->target->base.sprite, 0xB, 0, NULL, 0);
             obj->substate = 4;
         }
         break;
@@ -1276,7 +1276,7 @@ void obj_step_stage2(struct StageObj *obj)
         if (r == 0)
         {
             obj_release_and_flush(obj->sprite, 0);
-            obj_load_record(obj->target->base.sprite, 0xA, 0, NULL, r);
+            obj_load_record(obj->target->base.sprite, 0xA, 0, NULL, 0);
             obj_setup_slot(obj->target, 0x12000, 0x7000, 0, 0x1E, (u8)1);
             obj->substate = 5;
         }

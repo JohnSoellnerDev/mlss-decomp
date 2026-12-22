@@ -883,14 +883,12 @@ void action16_when_index_zero(struct Actor *obj)
  * actor's base position, then moves on to advance_offset_then_notify. */
 void begin_fx_wait(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0x13, 0, 0);
         effect_spawn_at(0x2222, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = advance_offset_then_notify;
-        obj->u.dx = index;
+        obj->u.dx = 0;
     }
 }
 

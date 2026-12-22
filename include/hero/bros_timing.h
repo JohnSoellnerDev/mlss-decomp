@@ -16,7 +16,7 @@ void hero_a_sprite_place_at_b(struct Actor *body);
 void hero_a_step_wait_press(struct Actor *body);
 void hero_b_sprite_grow_a_place(struct Actor *body);
 void hero_a_step_end_82ec(struct Actor *body);
-void hero_pair_finish_b_place_a_action(void);
+void hero_pair_finish_b_place_a_action(struct Actor *obj);
 void hero_b_ready_a_place_anim(struct Actor *body);
 void hero_a_wait_reach_rate(struct Actor *body);
 void hero_a_active_place_partner_z(struct Actor *body);

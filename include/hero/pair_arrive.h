@@ -25,6 +25,6 @@ void hero_a_go_to_b_target(struct Actor *body);
 void hero_pair_anim_set(struct Actor *body);
 void hero_b_go_to_partner_aux(struct Actor *body);
 void hero_b_step_to_partner_6da0(struct Actor *body);
-void hero_pair_settle(void);
+void hero_pair_settle(struct Actor *obj);
 
 #endif /* GUARD_HERO_PAIR_ARRIVE_H */

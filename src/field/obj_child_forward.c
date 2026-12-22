@@ -353,7 +353,7 @@ void obj_update_mode(struct FieldObj *obj)
 
                 obj->airborne = savedBit5;
                 obj->heading = obj->u.enemy.savedHeading;
-                obj->spriteOfsX = left;
+                obj->spriteOfsX = 0;
                 obj->u.enemy.unk33C_0 = 1;
                 if (obj->u.enemy.statePending)
                 {

@@ -1435,7 +1435,7 @@ void hero_a_child_link_partner_fx(struct Actor *body)
             effect_spawn_at(0x7D, (partner->baseX / 256) + partner->ofsX,
                             (partner->baseY / 256) + partner->ofsY, 0, partner);
         }
-        body->state = (void (*)(struct Actor *))hero_a_child_remove;
+        body->state = hero_a_child_remove;
     }
 }
 
@@ -2333,7 +2333,7 @@ void body_finish_object(struct Actor *body)
 }
 
 /* Releases the child object of hero A (the state hero A's step sets when its child should go). */
-void hero_a_child_remove(void)
+void hero_a_child_remove(struct Actor *obj)
 {
     obj_release(gWorld->slots[HERO_SLOT_A]->body.child);
 }

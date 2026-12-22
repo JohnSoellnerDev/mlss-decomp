@@ -224,7 +224,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         poseByte = pose->oam.bytes[1];
         mirror = ((u32)poseByte << 25) >> 31;
         mirror = mirror ^ 1;
-        mirror = mirror << 6;
+        mirror <<= 6;
         value = -0x41;
         value &= poseByte;
         value |= mirror;
@@ -375,12 +375,10 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     struct World *world = gWorld;
     struct Actor *receiver = obj->owner;
     struct Actor *itemObj;
-    const struct ItemEntry *item;
     s32 height;
     s32 heightSq;
 
-    item = world->usedItem; /* the item being used */
-    itemObj = obj_spawn_linked(obj, 0x4188 + item->icon, NULL);
+    itemObj = obj_spawn_linked(obj, 0x4188 + world->usedItem->icon, NULL);
     itemObj->baseZ += obj->ofsZ << 8;
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
@@ -418,15 +416,13 @@ void obj_rebuild_after_motion(struct Actor *item)
     struct World **pw = &gWorld;
     struct Actor *owner = item->owner;
     s32 cursor;
-    s32 t;
 
     step_motion(item);
     if (item->flags.bits.absTarget)
     {
         effect_spawn_at(gEffectCodeTable[(*pw)->item], owner->posX / 0x100, owner->posY / 0x100 + 2,
                         owner->posZ / 0x100 - 2, owner);
-        t = (*pw)->usedItem->kind - 1;
-        switch (t)
+        switch ((*pw)->usedItem->kind - 1)
         {
         case 0: /* HP */
             cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, gWorld->usedItem->amount);
@@ -462,13 +458,13 @@ void obj_rebuild_after_motion(struct Actor *item)
         case 12: /* stat boost A */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posZ / 0x100 - 2,
                             owner);
-            anim_set_motion_a(owner->part, (gWorld->usedItem->amount + 0x100), 0xC8);
+            anim_set_motion_a(owner->part, gWorld->usedItem->amount + 0x100, 0xC8);
             anim_bit400_step(owner->part, 0xC8);
             break;
         case 13: /* stat boost B */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posZ / 0x100 - 2,
                             owner);
-            anim_set_motion_b(owner->part, (gWorld->usedItem->amount + 0x100), 0xC8);
+            anim_set_motion_b(owner->part, gWorld->usedItem->amount + 0x100, 0xC8);
             anim_chance_start(owner->part, 0xC8);
             break;
         default:
@@ -671,7 +667,7 @@ void obj_fall_settle_step(struct Actor *obj)
     }
     obj->dy = scaled >> 8;
 
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     height = obj->baseZ + obj->dh;
@@ -921,7 +917,7 @@ void obj_lower_height_512(struct Actor *obj)
 {
     if (obj->posZ > 0x200)
     {
-        obj->posZ = obj->posZ - 0x200;
+        obj->posZ -= 0x200;
     }
     else
     {
@@ -945,9 +941,9 @@ void obj_arrive_toggle_pose(struct Actor *obj)
         flags = pose->oam.bytes[1];
         bit = ((u32)flags << 25) >> 31;
         bit = bit ^ 1;
-        bit = bit << 6;
+        bit <<= 6;
         cleared = -0x41 & flags;
-        cleared = cleared | bit;
+        cleared |= bit;
         pose->oam.bytes[1] = cleared;
         on_arrive(obj);
     }
@@ -1106,7 +1102,7 @@ void obj_select_code_entry_world(struct Actor *obj)
     }
     else
     {
-        itemIndex = itemIndex & 0x7F;
+        itemIndex &= 0x7F;
         gWorld->item = itemIndex;
         gWorld->usedItem = &gItemTable[itemIndex];
         sprite_load_tables(itemIndex);
@@ -1180,9 +1176,7 @@ void obj_wait_idle_then_action12(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        u32 busy = is_state_busy();
-
-        if (busy == 0)
+        if (is_state_busy() == 0)
         {
             obj_spawn_linked_child_jump(obj);
             obj->attack = NULL;
@@ -1611,14 +1605,12 @@ void fx_tick_move_records(struct FxMove *fx)
     struct ActorPart *listHead;
     struct ActorPart *first;
     struct ActorPart *cur;
-    s32 frame;
     s32 timer;
     s32 offsetTrack;
     s32 sizeTrack;
     s32 actionTrack;
 
-    frame = (s16)(fx->timer = fx->timer + 1);
-    if (frame == 1)
+    if (((s16)(fx->timer = fx->timer + 1)) == 1)
     {
         u16 *script = fx->script;
 
@@ -1675,7 +1667,7 @@ void fx_tick_move_records(struct FxMove *fx)
         }
         else if (key[2] < timer)
         {
-            fx->x = fx->x + 3;
+            fx->x += 3;
         }
     }
     if (sizeTrack != 0)
@@ -1688,7 +1680,7 @@ void fx_tick_move_records(struct FxMove *fx)
         }
         else if (key[2] < timer)
         {
-            fx->y = fx->y + 3;
+            fx->y += 3;
         }
     }
     if (actionTrack != 0)
@@ -1704,7 +1696,7 @@ void fx_tick_move_records(struct FxMove *fx)
             }
             else
             {
-                fx->h = fx->h + 2;
+                fx->h += 2;
             }
         }
         else if (key[0] == timer)
@@ -1742,11 +1734,11 @@ u32 spawn_random_particle(struct Particle *obj, s16 *src)
 
     rnd = mt19937_next();
     elev = rnd & 0xFF;
-    rnd = rnd >> 8;
+    rnd >>= 8;
     vert = elev * elev;
     horiz = SQRT(~(vert * vert));
     heading = rnd & 0xFF;
-    rnd = rnd >> 8;
+    rnd >>= 8;
     v = gCosineTable[heading & 0xFF];
     if (v < 0)
     {
@@ -1770,7 +1762,7 @@ u32 spawn_random_particle(struct Particle *obj, s16 *src)
     }
     dirY = t >> 8;
     dist = (rnd & 0xFF) + src[0];
-    rnd = rnd >> 8;
+    rnd >>= 8;
     if ((rnd & 1) != 0)
     {
         vert = -vert;
@@ -1854,9 +1846,9 @@ void step_particle(struct Particle *obj, s16 *params)
     s32 trig;
     s32 radius;
 
-    obj->posH = obj->posH - obj->dh;
-    obj->x = obj->x + obj->dx;
-    obj->y = obj->y + params[3];
+    obj->posH -= obj->dh;
+    obj->x += obj->dx;
+    obj->y += params[3];
 
     scaled = obj->dh * params[4];
     if (scaled < 0)
@@ -1897,7 +1889,7 @@ void step_particle(struct Particle *obj, s16 *params)
         scaled += 0xFF;
     }
     obj->posY = scaled >> 8;
-    obj->timer = obj->timer - 1;
+    obj->timer--;
 }
 
 /* Rotates the pair (*a, *b) by the table angle; cos/sin are scaled down to 1.0 = 0x100. */
@@ -1944,7 +1936,6 @@ void start_obj_frame(struct FrameObj *obj)
     void (*copy)(u8 *, u8 *, u32);
     s32 palEntry;
     u32 palEntryOfs;
-    s32 zero;
 
     queue_display_entry(
         2, (void *)(gPictureArchiveData + *(u32 *)(gPictureArchiveData + (entries[rec->index] << 2))),
@@ -1964,11 +1955,10 @@ void start_obj_frame(struct FrameObj *obj)
                 *(u32 *)(gPictureArchiveData + (*(u16 *)((u8 *)entries + palEntryOfs) << 2))),
          gObjPalette15Shadow, 0x20);
     gSys.objPalDirty |= 1 << 15;
-    zero = 0;
     gWorld->palette15Users++;
-    obj->pose = (struct FramePose *)zero;
+    obj->pose = (struct FramePose *)0;
     obj->delay = rec->delay;
-    obj->zero18 = zero;
+    obj->zero18 = 0;
     obj->callback = (u32)effect_obj_frame;
 }
 
@@ -2257,8 +2247,8 @@ void leave_special_mode(void)
         gWorld->savedIrq = NULL;
         MEM_FILL(0, (u8 *)0x0600F000, 0x500);
         dma = (struct DmaChannel *)0x040000B0;
-        *&dma->cnt.half.control = dma->cnt.half.control & 0xC5FF;
-        *&dma->cnt.half.control = dma->cnt.half.control & 0x7FFF;
+        *&dma->cnt.half.control &= 0xC5FF;
+        *&dma->cnt.half.control &= 0x7FFF;
         dma->cnt.half.control;
     }
 }
@@ -2290,7 +2280,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
 
             /* half width of the circle on this row: sqrt(r^2 - dy^2) */
             half = y - row;
-            half = half * half;
+            half *= half;
             half = radiusSq - half;
             if (half <= 0)
             {
@@ -3127,13 +3117,13 @@ void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
         const s16 *offset = &gDeltaTable[offsetTrack];
         if (sprite->oam.bytes[1] & 0x40)
         {
-            sprite->x = sprite->x - offset[0];
+            sprite->x -= offset[0];
         }
         else
         {
-            sprite->x = sprite->x + offset[0];
+            sprite->x += offset[0];
         }
-        sprite->y = sprite->y + offset[1];
+        sprite->y += offset[1];
     }
     if (sizeTrack != 0)
     {
@@ -3241,8 +3231,8 @@ void update_scroll_shadows(struct ScrollObj *obj)
     s32 py;
     s32 hofs;
     s32 vofs;
-    obj->posX = obj->posX + obj->speedX;
-    obj->posY = obj->posY + obj->speedY;
+    obj->posX += obj->speedX;
+    obj->posY += obj->speedY;
     px = (s16)obj->posX;
     if (px < 0)
     {
@@ -3265,7 +3255,6 @@ void update_scroll_shadows(struct ScrollObj *obj)
 void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 {
     vu32 *dma;
-    vu32 *win0;
 
     gWorld->savedIrq();
     dma = (vu32 *)0x040000B0;
@@ -3273,11 +3262,10 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
     ((vu16 *)dma)[5] &= 0x7FFF;
     ((vu16 *)dma)[5];
     dma[0] = (u32)gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
-    win0 = (vu32 *)0x04000040;
-    dma[1] = (u32)win0;
+    dma[1] = (u32)(vu32 *)0x04000040;
     dma[2] = 0xA6600001;
     dma[2];
-    *win0 = *gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
+    *(vu32 *)0x04000040 = *gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
 }
 
 /* Each frame, a stream object writes its record's entry offsets from its stream values. Once the record's
@@ -3288,7 +3276,7 @@ void release_or_update_rec(struct StreamObj *obj)
     u32 doneFlag = ((struct Sprite *)rec)->flags.byte & SPRITE_ANIM_DONE;
     if (doneFlag == 0)
     {
-        write_entry_offsets_camera((u16 *)rec, (s16)obj->unk12, (s16)obj->unk14, obj->unk16, doneFlag);
+        write_entry_offsets_camera((u16 *)rec, (s16)obj->unk12, (s16)obj->unk14, obj->unk16, 0);
     }
     else
     {
@@ -4029,7 +4017,6 @@ void bg2_setup_text_layer(s32 n)
     // the shadows of BG2CNT (gBg2CntShadow), BG2HOFS and BG2VOFS
     s32 i;
     struct Sys *sys;
-    u16 allBanks;
 
     *(vu16 *)0x0200000C = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
     *(vu16 *)0x02000018 = 0;
@@ -4046,8 +4033,7 @@ void bg2_setup_text_layer(s32 n)
     dma_copy_or_queue(WORK_TILES, (void *)(VRAM + 0xF000), 0x540, 0x20, 0);
     MEM_COPY(gPaletteGrayPink, gBgPalette8Shadow, 0x20);
     sys = &gSys;
-    allBanks = 0xFFFF;
-    sys->bgPalDirty = allBanks;
+    sys->bgPalDirty = 0xFFFF;
     sys->palMask = -1; /* reload every palette */
 }
 
@@ -4675,7 +4661,7 @@ draw_run:
     {
         goto next_row;
     }
-    x = x + len;
+    x += len;
     len = *(data++);
     if (len == 0)
     {
@@ -5388,12 +5374,9 @@ static inline void dma_ctrl_stop(u8 *base)
  * restores the interrupt callback that start_dma_window replaced. */
 void stop_dma_channel(void)
 {
-    s32 channel;
-
     heap_free(gWindowLineTable);
     gWindowLineTable = NULL;
-    channel = gLineScrollDmaChannel;
-    switch (channel)
+    switch (gLineScrollDmaChannel)
     {
     case 0:
         dma_ctrl_stop((u8 *)REG_ADDR_DMA0SAD);
@@ -5610,10 +5593,8 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
     vu16 *winIn;
     vu16 *winV;
     u32 started;
-    void *lineTable;
 
-    lineTable = gWindowLineTable;
-    if (lineTable != NULL)
+    if (gWindowLineTable != NULL)
     {
         started = 0;
     }
@@ -5629,7 +5610,7 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
         winV++;
         *winV = 0xA0;
         gWindowLineTable = heap_alloc_raw(1, 0xA0 << 3, gWindowBufTag);
-        gWindowLineBank = (u32)lineTable;
+        gWindowLineBank = 0;
         gPrevVBlankCallback = (void *)gSys.irqCallback;
         set_irq_callback(2, start_dma_window);
         if (dmaChannel > 3)
@@ -5762,7 +5743,7 @@ void start_dma0_line_copy(void)
     {
         rows4 += 3;
     }
-    dma->cnt.word = ((rows4 >> 2) | 0xA6600000);
+    dma->cnt.word = (rows4 >> 2) | 0xA6600000;
     dma->cnt.word;
     gLineScrollBank ^= 1;
 }

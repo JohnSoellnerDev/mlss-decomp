@@ -105,17 +105,14 @@ void obj_timer_wave_state(struct Actor *obj)
     }
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 variant;
-
         if (obj->work.turn.side == 0)
             sound_stop_song(0x11B);
         else
             sound_stop_song(0x11B);
-        variant = obj->work.turn.side;
-        if (variant == 0)
+        if (obj->work.turn.side == 0)
         {
             sprite_set_action(obj, 3, 0, 0);
-            obj->timer = variant;
+            obj->timer = 0;
         }
         else
         {
@@ -231,9 +228,7 @@ void actor_slide_left_to_target(struct Actor *obj)
  * start point (dx, dy, baseH, in 8.8 fixed point) and starts the motion; then waits for the part to finish. */
 void actor_wait_child_then_move(struct Actor *obj)
 {
-    u32 grandchild = (u32)obj->child->child;
-
-    if (grandchild == 0)
+    if ((u32)obj->child->child == 0)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->child->posX = 0x10000;
@@ -242,7 +237,7 @@ void actor_wait_child_then_move(struct Actor *obj)
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x166;
-        obj->motionStart = grandchild;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->state = actor_setup_part_wait;
     }
@@ -375,9 +370,7 @@ void actor_wait_then_action_d(struct Actor *obj)
    its owner's part target, plays sound slot 0x81 and goes on in actor_start_countdown. */
 void actor_drop_to_ground(struct Actor *obj)
 {
-    s32 variant = obj->work.turn.side;
-
-    if (variant != 0)
+    if (obj->work.turn.side != 0)
     {
         if (!obj->sprite->flags.bits.animDone)
             return;
@@ -388,7 +381,7 @@ void actor_drop_to_ground(struct Actor *obj)
         obj->targetZ -= 0x80;
         if (obj->posZ > 0)
             return;
-        obj->posZ = variant;
+        obj->posZ = 0;
     }
     sprite_set_action(obj, 3, 0, 0);
     obj->targetX = obj->owner->part->homeX + 0x4000;
@@ -535,11 +528,9 @@ void actor_start_entry(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 mode = obj->work.turn.side;
-
-        if (mode == 0)
+        if (obj->work.turn.side == 0)
         {
-            obj->timer = mode;
+            obj->timer = 0;
             sprite_set_action(obj, 6, 0, 0);
             obj->state = actor_scroll_out_left;
             obj_list_push_default(obj);

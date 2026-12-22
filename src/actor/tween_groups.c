@@ -720,7 +720,6 @@ u32 *create_obj_group_5001(u32 *table)
     s32 row;
     s32 col;
     s32 slot;
-    int flag;
     s32 offset;
     u32 *slots;
     u32 *slot_ptr;
@@ -740,8 +739,7 @@ u32 *create_obj_group_5001(u32 *table)
             obj->base.sprite = create_obj_de4(4, 0x5001, 0, -1, -1, -1, -1);
             obj_load_record(obj->base.sprite, row + 0x10, -1, NULL, 0);
             sprite_update_cd0(obj->base.sprite);
-            flag = 1;
-            sprite_set_priorities(obj->base.sprite, flag);
+            sprite_set_priorities(obj->base.sprite, 1);
             obj->base.sprite->depth = 0;
             obj->base.unk14 = NULL;
             set_pair_child_table((struct GroupObj *)(*slot_ptr),
@@ -797,7 +795,6 @@ struct BigObj *create_obj_group_500b(struct BigObj *obj)
     s32 i;
     s32 classOfs;
     s32 found;
-    int one;
     u32 *children;
     struct BigObj *child;
     lookup_or_alloc_13b4(4, 0x500B, -1, 1);
@@ -808,10 +805,9 @@ struct BigObj *create_obj_group_500b(struct BigObj *obj)
     {
         classOfs = i << 2;
         child = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup500bTag, 0), 0);
-        one = 1;
         children[i] = (u32)child;
-        child->base.sprite = create_obj_de4(4, 0x500B, 0, -one, -one, -one, -one);
-        obj_load_record(child->base.sprite, 0, -one, NULL, 0);
+        child->base.sprite = create_obj_de4(4, 0x500B, 0, -1, -1, -1, -1);
+        obj_load_record(child->base.sprite, 0, -1, NULL, 0);
         sprite_update_cd0(child->base.sprite);
         sprite_set_priorities(child->base.sprite, 1);
         child->base.sprite->depth = 0;
@@ -1192,15 +1188,6 @@ struct Triples
 {
     u32 unk0;
     struct GroupObj *kids[2][3];
-};
-
-/* The four 2-bit priority fields of a sprite's attribute byte (Sprite.unk1F). */
-struct Prio4Bits
-{
-    u8 f0 : 2;
-    u8 f2 : 2;
-    u8 f4 : 2;
-    u8 f6 : 2;
 };
 
 extern const u8 gTweenGroupVtable[];
@@ -1716,8 +1703,6 @@ void obj_create_sprite_14(struct GroupObj *obj, u32 bank, u32 spriteIndex, u32 w
 
 void obj_create_sprite_10(struct GroupObj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio)
 {
-    struct Prio4Bits *bits;
-
     /* Creates the object's sprite from a bank/index pair, loads its animation
        record, and gives all four of its parts the same priority. */
     obj->sprite = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
@@ -1811,7 +1796,7 @@ void obj_list_drain(struct GroupObjList *list)
         {
             if (node->unk8 != NULL)
             {
-                node->unk8->unk4 = prev;
+                node->unk8->unk4 = 0;
                 list->head = node->unk8;
             }
             else
@@ -1849,7 +1834,7 @@ void obj_list_remove_call(struct GroupObjList *list, struct GroupObj *node)
     {
         if (node->unk8 != NULL)
         {
-            node->unk8->unk4 = prev;
+            node->unk8->unk4 = 0;
             list->head = node->unk8;
         }
         else
@@ -1890,7 +1875,7 @@ void obj_list_unlink(struct GroupObjList *list, struct GroupObj *node)
     {
         if (node->unk8 != NULL)
         {
-            node->unk8->unk4 = prev;
+            node->unk8->unk4 = 0;
             list->head = node->unk8;
         }
         else

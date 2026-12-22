@@ -336,8 +336,7 @@ void obj_aim_at_owner_then_wait(struct Actor *obj)
    object list with the arc-flight / link-lookup callbacks and waits 1-4 frames before following. */
 void obj_wait_slot_then_follow(struct Actor *obj)
 {
-    u32 framesLeft = obj->motionLeft;
-    if (framesLeft == 0)
+    if (obj->motionLeft == 0)
     {
         sound_stop_song(0x11C);
         sprite_set_action(obj, 4, 0, 0);
@@ -346,7 +345,7 @@ void obj_wait_slot_then_follow(struct Actor *obj)
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1; /* target is absolute, not relative to the current position */
         obj->motionSpeed = 0x200;
-        obj->motionStart = framesLeft;
+        obj->motionStart = 0;
         start_motion(obj);
         obj_list_push_default(obj);
         obj->handlers[0] = actor_arc_flight_callback;
@@ -361,8 +360,7 @@ void obj_wait_slot_then_follow(struct Actor *obj)
    there and goes back to following. */
 void obj_follow_owner_step(struct Actor *obj)
 {
-    u32 index = obj->motionLeft;
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         if (--obj->timer < 0)
         {
@@ -399,7 +397,7 @@ void obj_follow_owner_step(struct Actor *obj)
             obj->work.arc.frames = distPx;
             obj->work.arc.dx = toTargetX;
             obj->work.arc.dy = toTargetY;
-            obj->timer = index;
+            obj->timer = 0;
             obj->state = part_arc_land_spawn;
         }
         else
@@ -409,7 +407,7 @@ void obj_follow_owner_step(struct Actor *obj)
             obj->targetZ = obj->baseZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x200;
-            obj->motionStart = index;
+            obj->motionStart = 0;
             start_motion(obj);
             obj->state = obj_restart_follow;
         }
@@ -603,7 +601,7 @@ s32 obj_find_link_or_wait(struct Actor *obj, struct Actor *partner, s32 kind)
     if (found == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj->motionLeft = found;
+        obj->motionLeft = 0;
         obj->targetX = 0x14;
         obj->state = obj_count_then_wait;
         result = 0;
@@ -650,15 +648,14 @@ void actor_landing_idle(struct Actor *obj)
  * right (8.8 fixed point), sets the follow flag and restarts its motion with the follow step. */
 void obj_restart_follow(struct Actor *obj)
 {
-    u32 index = obj->motionLeft;
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         obj->targetX = obj->owner->part->homeX + 0x1600;
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->state = obj_follow_owner_step;
     }
@@ -841,8 +838,7 @@ void obj_child_arc_land(struct Actor *obj)
 // the owner's target, flags it, starts its motion and switches it to obj_wait_index_then_dx.
 void obj_wait_free_action5(struct Actor *obj)
 {
-    s32 busy = is_state_busy();
-    if (busy == 0)
+    if (is_state_busy() == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->targetX = obj->owner->part->homeX + 0x3800;
@@ -850,7 +846,7 @@ void obj_wait_free_action5(struct Actor *obj)
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
-        obj->motionStart = busy;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->timer = obj->work.vars[0];
         set_slot_value(0x81, -1);

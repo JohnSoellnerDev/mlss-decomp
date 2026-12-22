@@ -57,7 +57,7 @@ void hero_pair_place_both_rebuild_alt(void);
 void body_fx_then_place_on_partner(struct Actor *body);
 void body_link_partner_fx_slot9d(struct Actor *body);
 void body_finish_object(struct Actor *body);
-void hero_a_child_remove(void);
+void hero_a_child_remove(struct Actor *obj);
 void body_advance_end_if_active(struct Actor *body);
 void body_anim_next_then_end(struct Actor *body);
 void body_step_if_near_hero_a(struct Actor *body);

@@ -511,8 +511,8 @@ s32 part_check_contact(struct Actor *obj, struct Actor *partner, s32 kind)
     if (contact == 0)
     {
         obj->u.dx /= 2;
-        obj->dy = contact;
-        obj->dh = contact;
+        obj->dy = 0;
+        obj->dh = 0;
         sprite_set_action(obj, 1, 0, 0);
         set_slot_value(0x11F, -1);
         sprite_set_action(&obj->part->body, 0xC, 0, 0);
@@ -951,7 +951,7 @@ void part_fade_2(struct Actor *obj)
  * to part_fade_2. */
 void part_fade_3(struct Actor *obj)
 {
-    obj->sprite->rotation = obj->sprite->rotation + 0x1400;
+    obj->sprite->rotation += 0x1400;
     if (++obj->work.vars[3] >= obj->work.vars[2])
     {
         obj->timer++;
@@ -1013,15 +1013,14 @@ void obj_init_unindexed(struct Actor *obj)
  * over to obj_init_unindexed. */
 void obj_start_motion_when_idle(struct Actor *obj)
 {
-    s32 busy = is_state_busy();
-    if (busy == 0)
+    if (is_state_busy() == 0)
     {
         obj->targetX = obj->work.vars[2] << 8;
         obj->targetY = 0x6A00;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x280;
-        obj->motionStart = busy;
+        obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 9, 0, 0);
         obj->state = obj_init_unindexed;

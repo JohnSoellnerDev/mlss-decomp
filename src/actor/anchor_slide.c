@@ -328,12 +328,10 @@ void hover_bob_step(struct Actor *obj)
 void settle_to_data_target(struct Actor *obj)
 {
     struct ActorPart *part;
-    s32 index;
 
     obj->timer += 0x800;
     obj->sprite->rotation = obj->timer;
-    index = obj->motionLeft;
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->sprite->rotation = 0x8000;
@@ -342,7 +340,7 @@ void settle_to_data_target(struct Actor *obj)
         obj->targetZ = part->homeZ + 0x2000;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x500;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         set_slot_value(0x8B, -1);
         obj->state = link_owner_then_wait;
@@ -1102,12 +1100,11 @@ void chain_then_wait_counters(struct Actor *obj)
  * moving to wait_timer_then_stop. */
 void link_owner_then_wait(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
     struct Actor *owner;
 
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
-        obj->sprite->rotation = index;
+        obj->sprite->rotation = 0;
         owner = obj->owner;
         resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
                                owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
@@ -1131,9 +1128,9 @@ s32 lookup_then_slide(struct Actor *obj, struct Actor *partner, s32 kind)
         obj->targetZ = 0xC000;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x500;
-        obj->motionStart = lookup;
+        obj->motionStart = 0;
         start_motion(obj);
-        obj->timer = lookup;
+        obj->timer = 0;
         set_slot_value(0xA7, -1);
         obj->state = settle_to_data_target;
         result = 0;
@@ -1211,8 +1208,7 @@ void finish_when_index_zero(struct Actor *obj)
  * 0x300, starts the move and moves on to wait_index_then_timer. */
 void settle_to_owner_data(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         s32 *targetX = &obj->targetX;
         struct ActorPart *part = obj->owner->part;
@@ -1221,7 +1217,7 @@ void settle_to_owner_data(struct Actor *obj)
         obj->targetZ = part->homeZ + 0x8000;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x300;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         obj->state = wait_index_then_timer;
     }

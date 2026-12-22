@@ -33,14 +33,13 @@ void hero_b_step_rate_16_when_a_idle(struct Actor *body)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
-    u32 a_state = (u32)hero_a->body.state;
 
-    if (a_state == 0)
+    if ((u32)hero_a->body.state == 0)
     {
         if (ACTOR_ACTIVE(&hero_b->body))
         {
             hero_b->body.motionStart = DIV(PATH_END, 0x10);
-            hero_b->body.progress = a_state;
+            hero_b->body.progress = 0;
             hero_b->body.flags.bits.absTarget = 0;
         }
         body->state = hero_pair_b_active_slot_anim_next;
@@ -1154,7 +1153,7 @@ void hero_a_active_place_target_anim(struct Actor *body)
    while hero A is in mode 2 or 4, sends it back to its data's target point, gives it its standing
    action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose index) facing by its span, clears its state and
    rebuilds it with enter_finish_rebuild. */
-void hero_a_sprite_active_place_finish(void)
+void hero_a_sprite_active_place_finish(struct Actor *obj)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
@@ -1722,7 +1721,7 @@ void hero_pair_anim_a_wait(struct Actor *body)
             sprite_set_action(body_a, 0xA, 0x2035, 0);
             body_a->sprite->flags.bits.mode = 0;
         }
-        body->state = (void (*)(struct Actor *))hero_a_sprite_active_place_finish;
+        body->state = hero_a_sprite_active_place_finish;
     }
 }
 

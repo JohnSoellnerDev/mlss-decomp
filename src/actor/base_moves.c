@@ -91,16 +91,14 @@ void obj_begin_approach(struct Actor *obj)
 // idles there (action 5) until the owner releases it; the other objects do nothing.
 void obj_begin_idle_at_base(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ - 0x3000;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x280;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 5, 0, 0);
         obj_list_push_default(obj);
@@ -175,16 +173,15 @@ void obj_begin_move_to_params(struct Actor *obj)
 {
     /* When index is 0, takes the move target from params 9C/A0/A4 (in whole units, stored 8.8), sets the
        move flag and speed 0x300, starts the motion, plays sprite action 6 and waits in obj_wait_action7. */
-    s32 idx = obj->motionLeft;
 
-    if (idx == 0)
+    if (obj->motionLeft == 0)
     {
         obj->targetX = obj->work.place.x << 8;
         obj->targetY = obj->work.place.y << 8;
         obj->targetZ = obj->work.place.z << 8;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x300;
-        obj->motionStart = idx;
+        obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->oam.bits.flipX = 0;
@@ -237,16 +234,14 @@ void obj_count_timer_then_move(struct Actor *obj)
    on to obj_action3_begin. */
 void obj_begin_hover_at_base(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ - 0x3000;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x280;
-        obj->motionStart = index;
+        obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = obj_action3_begin;
@@ -689,10 +684,8 @@ void obj_spawn_child_glide(struct Actor *obj)
 void obj_spawn_child_when_none(struct Actor *obj)
 {
     struct Actor *spawned;
-    struct Actor *thrown;
 
-    thrown = obj->child;
-    if (thrown == NULL)
+    if (obj->child == NULL)
     {
         set_slot_value(0xAE, -1);
         effect_spawn_at(0xC95, obj->work.place.x, obj->work.place.y + 2, obj->baseZ / 256, obj);

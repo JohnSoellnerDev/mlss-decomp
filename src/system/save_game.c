@@ -2175,7 +2175,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                     }
                     else
                     {
-                        obj->slotSprites20[i * 2 + k] = (void *)bit;
+                        obj->slotSprites20[i * 2 + k] = NULL;
                     }
                 }
             }
@@ -2388,7 +2388,7 @@ void update_entry_flags(struct SaveScreen *obj)
         {
             obj->order154[*count] = k;
             (*count)++;
-            src = visible;
+            src = 0;
             cpu_set(&src, &obj->rows100[k], 0x0100000E);
             obj->rows100[k].minutes = 0;
             if (obj->save48->slots[k].index == 0xFF)
@@ -2498,7 +2498,6 @@ void save_slot_info(struct SaveSlotInfo *info, u8 slotIndex)
 {
     struct SaveFile *save = gSaveImageBuf;
     u32 t;
-    u32 leader;
 
     info->level[0] = save->slots[slotIndex].party.bros[0].level;
     info->level[1] = save->slots[slotIndex].party.bros[1].level;
@@ -4256,7 +4255,7 @@ u8 save_menu_fade_poll(struct SaveMenu *obj)
 
     if (running == 0)
     {
-        obj->fading = running;
+        obj->fading = 0;
         return 0;
     }
     return 1;

@@ -671,7 +671,6 @@ void state_partner_action8(struct Actor *body)
     s32 action;
     s32 points;
     const u16 *effects;
-    u8 *table;
     s32 index;
 
     if (target->sprite->flags.bits.animDone)
@@ -741,9 +740,8 @@ void state_partner_action8(struct Actor *body)
 
         effects = gEffectCodeTable;
         index = ~gWorld->active->id;
-        table = gWorld->lastPick[LIST_ITEMS];
-        effect_spawn_at(effects[table[index]], target->posX / 0x100, target->posY / 0x100 + 2,
-                        target->posZ / 0x100 - 2, target);
+        effect_spawn_at(effects[(gWorld->lastPick[LIST_ITEMS])[index]], target->posX / 0x100,
+                        target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
 
         switch (gWorld->usedItem->kind)
         {
@@ -926,12 +924,10 @@ void child_launch(struct Actor *item)
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *target = item->owner;
     s32 action;
-    const u16 *effects;
 
     if (item->sprite->flags.bits.animDone)
     {
-        effects = gEffectCodeTable;
-        effect_spawn_at(effects[gWorld->lastPick[2][(~gWorld->active->id)]], target->posX / 0x100,
+        effect_spawn_at(gEffectCodeTable[gWorld->lastPick[2][(~gWorld->active->id)]], target->posX / 0x100,
                         target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
         action = 0x2052;
         if (target == hero_a)

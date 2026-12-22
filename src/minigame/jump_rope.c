@@ -3697,7 +3697,7 @@ struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, stru
     else
     {
         obj_create_sprite_10(&obj->base, 4, 0x5006, 0, 9, 2);
-        obj->unk6C = fromPlayer;
+        obj->unk6C = 0;
         obj->unk70 = (cosValue * 0xD0) >> 8;
         obj->unk78 = (sinValue * 0xD0) >> 8;
     }

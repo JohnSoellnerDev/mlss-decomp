@@ -1003,13 +1003,11 @@ void end_hero_follow(struct Actor *body)
 void drop_child_when_empty(struct Actor *body)
 {
     struct Actor *child = body->child;
-    struct SpriteNode *head = (struct SpriteNode *)child->node->chain;
-    struct SpriteNode *afterHead = head->next;
 
-    if (afterHead == NULL)
+    if (((struct SpriteNode *)child->node->chain)->next == NULL)
     {
         obj_release(child);
-        body->child = (struct Actor *)afterHead;
-        body->state = (void (*)(struct Actor *))afterHead;
+        body->child = NULL;
+        body->state = NULL;
     }
 }

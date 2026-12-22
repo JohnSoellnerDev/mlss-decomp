@@ -662,7 +662,7 @@ void hero_a_z_cross_link_fx(struct Actor *body)
 // put at their data's target (8.8 fixed point), start moving at speed 0x400, take the standing
 // action (SPRITE_MARIO_REST unposed, SPRITE_LUIGI_REST posed) facing along their span, and hand over to
 // finish_rebuild_checked.
-void hero_pair_place_finish_a_sprite(void)
+void hero_pair_place_finish_a_sprite(struct Actor *obj)
 {
     struct ActorPart *hero_b;
     struct Actor *body_a;
@@ -2581,7 +2581,7 @@ void hero_a_wait_visible_anim_33(struct Actor *body)
             sprite_set_action(body_a, 6, 0x2033, 0);
             body_a->sprite->flags.bits.mode = 0;
         }
-        body->state = (void (*)(struct Actor *))hero_pair_place_finish_a_sprite;
+        body->state = hero_pair_place_finish_a_sprite;
     }
 }
 
@@ -2632,7 +2632,7 @@ void hero_b_active_fx(struct Actor *body)
     {
         set_slot_value(0x2E, -1);
         effect_spawn_at(0x1E, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
-        body->state = (void (*)(struct Actor *))hero_pair_place_finish_b_sprite;
+        body->state = hero_pair_place_finish_b_sprite;
     }
 }
 
@@ -2686,16 +2686,13 @@ void hero_a_active_anim_none(struct Actor *body)
  * otherwise the body moves on to that linked state. */
 void owner_take_link_state(struct Actor *body)
 {
-    s32 link;
-
-    link = body->work.partner.joined;
-    if (link == 0)
+    if (body->work.partner.joined == 0)
     {
         body->part->flags111.bits.bit1 = 0;
         if (body->part->hp == 0)
             obj_stop(body);
         else
-            body->state = (void (*)(struct Actor *))link;
+            body->state = NULL;
     }
 }
 

@@ -436,7 +436,7 @@ void hero_pair_confirm_85ec(struct Actor *body)
         body_speed_reset(a, b, partner);
         display_flush();
         if (ACTOR_ACTIVE(b))
-            b->state = (void (*)(struct Actor *))hero_b_pair_finish;
+            b->state = hero_b_pair_finish;
         return;
     }
 
@@ -545,7 +545,7 @@ void hero_b_place_at_target(struct Actor *body)
  * at speed 0x400, with action 0 and animation SPRITE_MARIO_REST (SPRITE_LUIGI_REST when its data has a pose), facing the
  * way it jumps; then it clears its state and rebuilds.
  */
-void hero_b_pair_finish(void)
+void hero_b_pair_finish(struct Actor *obj)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *body = &hero->body;
@@ -692,7 +692,7 @@ void hero_a_approach_91e0(struct Actor *body)
         body_speed_reset(a, b, partner);
         display_flush();
         if (ACTOR_ACTIVE(&hero->body))
-            a->state = (void (*)(struct Actor *))hero_a_pair_finish;
+            a->state = hero_a_pair_finish;
         return;
     }
 
@@ -797,7 +797,7 @@ void hero_a_place_at_target(struct Actor *body)
 /* Hero A's jump step: once A lands (step_motion_checked sets the motion-done flag), plays
    sound 0x53 and, while A is active, sends it back to its home position (data->target),
    makes it stand (mirrored unless spanA < spanB) and hands it to enter_finish_rebuild. */
-void hero_a_pair_finish(void)
+void hero_a_pair_finish(struct Actor *obj)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
     struct Actor *hero_a = &hero->body;

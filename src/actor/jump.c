@@ -198,9 +198,8 @@ void actor_aim_and_count(struct Actor *obj)
 void actor_jump_to_target_a(struct Actor *obj)
 {
     struct Actor *child = obj->child;
-    s32 childHit = child->work.vars[0];
 
-    if (childHit != 0)
+    if ((child->work.vars[0]) != 0)
     {
         obj->work.fall.speed = 0x300;
         obj->work.fall.gravity = 0x66;
@@ -242,7 +241,7 @@ void actor_jump_to_target_a(struct Actor *obj)
         obj->work.fall.gravity = 0x28;
         obj->work.arc.dx = distX;
         obj->work.arc.dy = distY;
-        obj->timer = childHit;
+        obj->timer = 0;
         obj->state = obj_jump_arc;
     }
 }
@@ -253,9 +252,8 @@ void actor_jump_to_target_a(struct Actor *obj)
 void actor_jump_to_target_b(struct Actor *obj)
 {
     struct Actor *child = obj->child;
-    s32 childHit = child->work.vars[0];
 
-    if (childHit != 0)
+    if ((child->work.vars[0]) != 0)
     {
         obj->work.fall.speed = 0x300;
         obj->work.fall.gravity = 0x66;
@@ -291,7 +289,7 @@ void actor_jump_to_target_b(struct Actor *obj)
         obj->work.fall.gravity = 0x28;
         obj->work.arc.dx = distX;
         obj->work.arc.dy = distY;
-        obj->timer = childHit;
+        obj->timer = 0;
         obj->state = obj_jump_arc;
     }
 }
@@ -874,12 +872,10 @@ void obj_fall_to_idle(struct Actor *obj)
  * the state). */
 void obj_index_zero_clear_state(struct Actor *obj)
 {
-    s32 index = obj->motionLeft;
-
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = (void (*)(struct Actor *))index;
+        obj->state = NULL;
     }
 }
 

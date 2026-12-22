@@ -980,14 +980,14 @@ done:
         }
         effect_spawn_at(0x33, heroBody->posX / 0x100, heroBody->posY / 0x100, heroBody->posZ / 0x100,
                         heroBody);
-        body->state = (void (*)(struct Actor *))hero_pair_place_both_finish_t399;
+        body->state = hero_pair_place_both_finish_t399;
     }
 }
 
 // Once hero B's sprite has flag 8 set, both heroes (each only in body mode 2 or 4) are put at
 // their data's target (8.8 fixed point), start moving at speed 0x399, take the standing action
 // (0x2002 unposed, 0x204F posed) facing along their span, and hand over to finish_rebuild_checked.
-void hero_pair_place_both_finish_t399(void)
+void hero_pair_place_both_finish_t399(struct Actor *obj)
 {
     struct Actor *bodyA;
     struct Actor *bodyB;

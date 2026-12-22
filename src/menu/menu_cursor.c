@@ -518,7 +518,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
             if (obj->reelStat == obj->reelPrev)
             {
                 if (++obj->reelStat > 5)
-                    obj->reelStat = mode;
+                    obj->reelStat = 0;
             }
         }
     }

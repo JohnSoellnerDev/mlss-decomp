@@ -989,7 +989,7 @@ void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFli
     else
     {
         *outRecord = frame;
-        *outFlip = dirMode;
+        *outFlip = 0;
     }
 }
 

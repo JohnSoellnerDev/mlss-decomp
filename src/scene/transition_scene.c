@@ -2750,7 +2750,7 @@ void obj_update_sprites_e130(struct ScoreDisplay *obj)
         timer = (u8)timer;
         if (timer == 0)
         {
-            obj->effect = timer;
+            obj->effect = 0;
         }
         else
         {
@@ -3232,7 +3232,6 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
     struct SlideBanner *banner;
     struct Sprite **parts;
     s32 offsetX;
-    const struct ClassVt *cls;
     struct TransStep *next;
 
     transition_scene_step(scene);
@@ -3430,7 +3429,6 @@ s32 transition_children_transition_step_d(struct TransLevelEndStep *step, struct
 {
     vu16 *bldReg;
     struct TransStep *nextStep;
-    const struct KlassUpdate *update;
 
     switch (step->base.state)
     {
@@ -3515,7 +3513,6 @@ s32 transition_step_e(struct TransEndStep *step, struct TransScene *scene)
 {
     s32 distA;
     s32 distB;
-    const struct ClassVt *cls;
 
     switch (step->base.state)
     {

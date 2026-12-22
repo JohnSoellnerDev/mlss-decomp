@@ -121,7 +121,6 @@ u32 obj_behavior_e360(struct TransObj *obj, struct TileRing *ground, u16 gravity
         return 0;
     case LIGHT_CHASER_CHASE:
     {
-        struct E0E0Table *heroClass;
         s32 dx;
         s32 dy;
         s32 dist;

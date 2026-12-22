@@ -2218,11 +2218,11 @@ void serial_link_update(void)
         {
             if (link->unk9 == 0)
             {
-                REG_IME = isParent;
+                REG_IME = 0;
                 *(vu16 *)0x03007FF8 = *(vu16 *)0x03007FF8 | IRQ_SERIAL; /* INTR_CHECK, BIOS IntrWait flags */
                 REG_IME = 1;
             }
-            gSerialLinkState->unk9 = isParent;
+            gSerialLinkState->unk9 = 0;
         }
     }
 }

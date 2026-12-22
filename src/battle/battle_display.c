@@ -3491,7 +3491,7 @@ void update_slot_display(u32 index)
     else
     {
         created = list_add_task(&world->taskList, step_slot_object);
-        created->obj = slot;
+        created->obj = 0;
         created->index = 0;
         slotBase = (u8 *)gWorld->slotObjs;
         *(struct TaskNode **)(slotBase + slotOffset) = created;

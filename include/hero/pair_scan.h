@@ -30,7 +30,7 @@ void hero_b_step_window_cb508(struct Actor *body);
 void hero_b_step_in_range_pose_fx(struct Actor *body);
 void hero_b_sprite_active_place_finish(struct Actor *body);
 void hero_a_active_place_target_anim(struct Actor *body);
-void hero_a_sprite_active_place_finish(void);
+void hero_a_sprite_active_place_finish(struct Actor *obj);
 void hero_pair_find_partner(struct Actor *body);
 u32 partner_scan_flags(struct Actor *body);
 void hero_pair_prepare_anim(struct Actor *body);

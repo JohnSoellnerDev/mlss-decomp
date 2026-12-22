@@ -34,7 +34,7 @@ void hero_b_move_to_partner_step(struct Actor *body);
 void hero_b_arm_full_step(struct Actor *body);
 void hero_b_advance_and_place(struct Actor *body);
 void hero_b_step_end_fx(struct Actor *body);
-void hero_pair_place_both_finish_t399(void);
+void hero_pair_place_both_finish_t399(struct Actor *obj);
 void hero_b_link_when_ready(struct Actor *body);
 void hero_b_begin_step_rate6(struct Actor *body);
 void hero_b_place_at_data_target(struct Actor *body);

@@ -627,7 +627,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
 
         if (busy == 0)
         {
-            *(u16 *)gBgPaletteShadow = busy;
+            *(u16 *)gBgPaletteShadow = 0;
             gSys.bgPalDirty = 1;
             gSys.keyMask = obj->savedKeyMask;
             obj->keySettings->delay = obj->savedKeyDelay;

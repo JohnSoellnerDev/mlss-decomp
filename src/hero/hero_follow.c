@@ -564,7 +564,7 @@ void step_offset_244(struct Room *obj)
         (obj->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
     {
         if (obj->iconsY > -0x38)
-            obj->iconsY = obj->iconsY - 8;
+            obj->iconsY -= 8;
     }
     else
     {
@@ -572,7 +572,7 @@ void step_offset_244(struct Room *obj)
             (obj->iconsForce == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) != 0))
         {
             if (obj->iconsY < 0)
-                obj->iconsY = obj->iconsY + 8;
+                obj->iconsY += 8;
         }
     }
 }
@@ -706,7 +706,7 @@ extern const struct CountRecord gSeqTable[];
 
 void update_sub_state(struct Room *obj, struct FieldObj *sub)
 {
-    switch (((s16)sub->action))
+    switch ((s16)sub->action)
     {
     case 0x3A:
     {
@@ -737,7 +737,6 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
     {
         u8 contact;
         struct FieldObj *entry;
-        u32 kind;
         u32 record;
         struct Sprite *sprite;
 

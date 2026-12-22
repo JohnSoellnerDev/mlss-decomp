@@ -95,11 +95,9 @@ void world_begin_scene(struct TaskNode *task)
  * bits 2 and the current flags, and moves the task on to world_objects_tick. */
 void state_prepare_world(struct TaskNode *task)
 {
-    u8 ready;
     s32 bro;
 
-    ready = world_entry_ready();
-    if (ready == 0)
+    if (world_entry_ready() == 0)
     {
         load_vram_tiles(gWorld->slot4);
         set_text_ptrs(0);
@@ -113,7 +111,7 @@ void state_prepare_world(struct TaskNode *task)
         MEM_FILL(0x33333333, (void *)0x06017600, 0x200);
         gWorld->mode.bits.phase = 2;
         set_cur_flags_both(1);
-        gWorld->params->fadeColour = ready;
+        gWorld->params->fadeColour = 0;
         task->fn = world_objects_tick; /* the task's state */
     }
 }
@@ -545,14 +543,12 @@ void state_camera(struct TaskNode *owner)
     struct ActorPart *battler;
     struct ActorPart *bro1;
     struct ActorPart *bro2;
-    u32 busy;
     s32 mask;
     s32 off;
     void (*next)(struct TaskNode *);
 
     battler = gWorld->active;
-    busy = (u8)is_state_busy();
-    if (busy != 0)
+    if (((u8)is_state_busy()) != 0)
         return;
     if (battler->body.mode.bits.side == SIDE_ENEMY)
     {
@@ -1393,7 +1389,6 @@ void hero_select_pick_step(struct TaskNode *owner)
     u8 kind;
     u16 cost;
     s32 need;
-    s32 up;
 
     active = gWorld->active;
     hero_select_input();
@@ -1420,8 +1415,7 @@ void hero_select_pick_step(struct TaskNode *owner)
 
     cursor = gWorld->brosCursor & 0x7F;
     last = gWorld->brosCount - 1;
-    up = gSys.keys[1].fired & 0x40;
-    if (up)
+    if (gSys.keys[1].fired & 0x40)
     {
         if (last != 0)
             set_slot_value(0x5F, -1);
@@ -1666,7 +1660,7 @@ void hero_select_frame(struct TaskNode *owner)
 
         gWorld->itemCursor = cursor;
         update_slot_marker(cursor, 2, 1, 0);
-        gWorld->cursorObj->sprite->priority.byte = (zero = 0);
+        gWorld->cursorObj->sprite->priority.byte = zero = 0;
         show_slot4_text_left(gItemTable[item].names[gSys.lang][1]);
     }
     markStep = slot_marker_step(gWorld->commandCursor & 0x7F);

@@ -3338,8 +3338,7 @@ void task_free_blocks(struct TaskNode *task)
         set_flags_2_3((struct Task *)(*world)->cur);
         *(u32 *)((*world)->slot4 + 0x280) = create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
         *(u32 *)((*world)->slot4 + 0x284) = create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
-        setup_bg_entry((*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->slot4 + 0x288)), busy, 0x7000,
-                       0xF);
+        setup_bg_entry((*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->slot4 + 0x288)), 0, 0x7000, 0xF);
         (*world)->flags2BF.bits.menuOpen = 0;
         reset_root_params((*world)->cur, gTaskPickTable[(*world)->battle].script);
         task->fn = (void *)state_clear_mode_bit;
@@ -3779,7 +3778,7 @@ void state_wait_arrival(struct SpriteTask *task)
         head->flags111.bits.bit0 = 1;
         task_create_list_4c(task_release_obj, obj);
         task->next = state_wait_flag;
-        task->timer = hp;
+        task->timer = 0;
         gWorld->ko.bits.state = KO_DOWN;
         gWorld->ko.bits.hero = ~obj->part->id;
     }
@@ -4162,7 +4161,7 @@ void state_spawn_object(struct SpriteTask *task)
 
         release_block(node->tileJob->dst);
         node = create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
-        obj_load_record(node, 0, -1, NULL, busy);
+        obj_load_record(node, 0, -1, NULL, 0);
         gWorld->scene = (struct Scene *)node;
         task->next = (TaskFunc)task_free_blocks;
     }
@@ -4475,7 +4474,7 @@ void refresh_sprite_display(u8 startLine)
                 break;
             case UPLOAD_DMA: /* at the next VBlank */
                 dma_copy_or_queue((u8 *)upload->unpackBuf + upload->srcOffset, (void *)upload->dstAddr,
-                                  (((s16)upload->tileInfo) >> 2) << 5, 0x20, state);
+                                  (((s16)upload->tileInfo) >> 2) << 5, 0x20, 0);
                 break;
             case UPLOAD_NONE:
                 break;

@@ -386,14 +386,14 @@ void hero_a_step_end_82ec(struct Actor *body)
     }
 
     if (body_a->flags.motion.done)
-        body->state = (void (*)(struct Actor *))hero_pair_finish_b_place_a_action;
+        body->state = hero_pair_finish_b_place_a_action;
 }
 
 /* Once hero A's sprite sets flag bit 3: hero B (if active) walks back to its data's target position
    (speed 0x300), with its move animation (SPRITE_MARIO_REST for slot -1, else SPRITE_LUIGI_REST), facing along its span,
    and goes on in enter_finish_rebuild. Sound 0x2B plays, and hero A (if active) jumps back to its
    data's target position in an arc 0x28 above its target height and starts action 4. */
-void hero_pair_finish_b_place_a_action(void)
+void hero_pair_finish_b_place_a_action(struct Actor *obj)
 {
     struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
@@ -906,5 +906,5 @@ void hero_b_move_to_partner_pose(struct Actor *body)
     {
         HERO_REST_POSE(body_b);
     }
-    body->state = (void (*)(struct Actor *))hero_b_progress_end;
+    body->state = hero_b_progress_end;
 }

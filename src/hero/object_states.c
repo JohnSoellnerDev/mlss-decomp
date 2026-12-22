@@ -63,15 +63,14 @@ void hero_b_start_step32_then_next(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    u32 stateA = (u32)body_a->state;
 
-    if (stateA == 0)
+    if ((u32)body_a->state == 0)
     {
         set_slot_value(0x2E, -1);
         if (ACTOR_ACTIVE(body_b))
         {
             body_b->motionStart = DIV(PATH_END, 0x20);
-            body_b->progress = stateA; /* 0 */
+            body_b->progress = 0; /* 0 */
             body_b->flags.bits.absTarget = 0;
         }
         if (ACTOR_ACTIVE(body_a))

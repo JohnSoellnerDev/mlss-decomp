@@ -168,22 +168,18 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
     u16 *ea;
     s32 *tbl2;
     u8 idx;
-    s8 zone;
     s32 pick;
     s32 dx;
     s32 dy;
     s32 ax;
     s32 ay;
-    u32 rnd;
     u8 pick2;
-    u32 face;
     s32 four;
     struct Bits3 *fb;
 
     table = obj->ai.params.wander.speed;
     sensor = obj->ai.sensor;
-    zone = zone_point_code(parent, obj, 0);
-    if (zone != -1)
+    if (zone_point_code(parent, obj, 0) != -1)
     {
         if (find_active_entry(parent, &idx) != 0)
             pick = idx;
@@ -195,8 +191,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
 
             if (lo <= entry->posZ + entry->zOffset && (sensor->unk1A << 8) >= entry->posZ + entry->zOffset)
             {
-                rnd = mt19937_next();
-                pick2 = rand_below(4, rnd);
+                pick2 = rand_below(4, mt19937_next());
                 tbl2 = &obj->moveStartX;
                 ea = &table[pick2];
                 obj->moveSpeed = ea[0];
@@ -225,8 +220,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
                     fb->field0 = ((~dy) >> 31) & four;
                 }
                 obj_load_record(obj->sprite, obj->sprite->anim, -1, NULL, 0);
-                face = obj->dir >> 1;
-                obj_set_cell_coord(obj, face, 0);
+                obj_set_cell_coord(obj, obj->dir >> 1, 0);
                 obj_halt(obj, 0);
             }
         }
@@ -241,10 +235,6 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
 void enter_zone_move(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot)
 {
     u16 *params;
-    u8 scaling;
-    u32 rnd;
-    u32 choice;
-    u16 frames;
 
     {
         register u32 ofs asm("r0") = 0x100;
@@ -254,15 +244,11 @@ void enter_zone_move(struct Room *unused, struct FieldObj *obj, EnemyFn *handler
     if (!obj->ai.bit2) /* stretch not started yet */
     {
         obj_set_sprite_link(obj, 1);
-        rnd = mt19937_next();
-        choice = rand_below(4, rnd);
-        frames = params[choice + 20];
-        obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, frames);
+        obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, (params[(rand_below(4, mt19937_next())) + 20]));
         obj_advance_axes(obj);
         obj->ai.bit2 = 1;
     }
-    scaling = obj_flags_2b5_30_set(obj);
-    if (scaling == 0)
+    if (obj_flags_2b5_30_set(obj) == 0)
     {
         obj_clear_flags_2b5_30(obj);
         obj->touchable = 1;
@@ -281,23 +267,16 @@ void enter_zone_move(struct Room *unused, struct FieldObj *obj, EnemyFn *handler
 void enter_zone_entry(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot)
 {
     u16 *params;
-    u8 squashing;
-    u32 rnd;
-    u32 choice;
-    u16 frames;
 
     params = obj->ai.params.table;
     if (!obj->ai.bit2) /* squash not started yet */
     {
-        rnd = mt19937_next();
-        choice = rand_below(4, rnd);
-        frames = params[choice + WANDER_WAIT];
-        obj_set_motion_a_08046AA4(obj, TWEEN_TIMED, 0, 0x10, frames);
+        obj_set_motion_a_08046AA4(obj, TWEEN_TIMED, 0, 0x10,
+                                  (params[(rand_below(4, mt19937_next())) + WANDER_WAIT]));
         obj_advance_axes(obj);
         obj->ai.bit2 = 1;
     }
-    squashing = obj_flags_2b5_30_set(obj);
-    if (squashing == 0)
+    if (obj_flags_2b5_30_set(obj) == 0)
     {
         obj_clear_flags_2b5_30(obj);
         obj_set_sprite_link(obj, 0);
@@ -357,7 +336,6 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
     s32 deltaX;
     s32 deltaY;
     s32 absDeltaX;
-    s32 absDeltaY;
     s32 dist;
     s32 edgeX;
     s32 edgeY;
@@ -375,8 +353,7 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
     deltaX = targetX - objX;
     absDeltaX = deltaX < 0 ? -deltaX : deltaX;
     deltaY = targetY - objY;
-    absDeltaY = deltaY < 0 ? -deltaY : deltaY;
-    if (absDeltaX >= absDeltaY)
+    if (absDeltaX >= (deltaY < 0 ? -deltaY : deltaY))
     {
         dist = deltaX;
         if ((dist < 0 ? -dist : dist) <= 0x3000)
@@ -492,9 +469,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     struct FieldObjAi *base58;
     u16 *table;
     u8 idx;
-    s32 roll;
     s32 dir;
-    s32 quadrant;
     s32 (*div)(s32, s32);
     s32 dx;
     s32 dy;
@@ -502,9 +477,6 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     s32 aimY;
     s32 z;
     u8 blocked;
-    u8 stepped;
-    s32 pickA;
-    s32 pickB;
     u16 wanderA;
     s16 wanderB;
 
@@ -516,8 +488,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         target = *(owner->entries + idx);
         if ((u8)obj_near(obj, target) != 0)
         {
-            roll = rand_below(100, mt19937_next());
-            if ((roll & 1) != 0)
+            if (((rand_below(100, mt19937_next())) & 1) != 0)
             {
                 div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
                 dx = target->posX - obj->posX;
@@ -526,8 +497,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
                     dir = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
                 else
                     dir = -1;
-                quadrant = div(dir, 2);
-                switch (quadrant)
+                switch (div(dir, 2))
                 {
                 case 0:
                     aimX = obj->posX - 0x600;
@@ -580,19 +550,16 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             if (blocked == 0)
             {
                 obj_start_walk(owner, obj, 0, 1);
-                base58->timer = blocked; /* obj->unk1D4 = 0 */
+                base58->timer = 0; /* obj->unk1D4 = 0 */
                 *slot = obj_run_step;
                 return;
             }
         }
     }
-    stepped = step_pos_xy_c(obj);
-    if (stepped == 0)
+    if (step_pos_xy_c(obj) == 0)
     {
-        pickA = rand_below(2, mt19937_next());
-        wanderA = table[pickA + WANDER_LENGTH];
-        pickB = rand_below(4, mt19937_next());
-        wanderB = table[pickB];
+        wanderA = table[(rand_below(2, mt19937_next())) + WANDER_LENGTH];
+        wanderB = table[(rand_below(4, mt19937_next()))];
         wander_to_edge(obj, wanderA, wanderB);
     }
 }
@@ -653,7 +620,6 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     s32 dist;
     s32 z;
     s16 scale;
-    u8 *aiFlags;
     struct FieldObj *body;
     ByteArg zero = { 0 };
 
@@ -911,7 +877,6 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
     struct FieldObj *target;
     u16 *params;
     u8 activeIdx;
-    s32 pick;
     s32 targetIdx;
     s32 dx;
     s32 dy;
@@ -922,8 +887,7 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
     struct Bits3 *dirBits;
 
     params = obj->ai.params.table;
-    pick = rand_below(4, mt19937_next());
-    obj->sprite->animSpeed = params[pick + WANDER_ANIM_SPEED];
+    obj->sprite->animSpeed = params[(rand_below(4, mt19937_next())) + WANDER_ANIM_SPEED];
     obj->state = 1;
     if (face_target != 0)
     {
@@ -1041,7 +1005,7 @@ void obj_place_linked(struct FieldObj *obj, u8 alt)
     }
     else
     {
-        obj_load_record(linked->sprite, 0xD, -1, NULL, alt);
+        obj_load_record(linked->sprite, 0xD, -1, NULL, 0);
     }
     sprite_step_e6a0(linked->sprite);
     obj_set_active(linked, 1);

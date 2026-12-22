@@ -187,7 +187,6 @@ void spawn_phase_child(struct Actor *obj)
 void approach_then_place_a(struct Actor *obj)
 {
     struct ActorPart *other;
-    s32 index;
 
     if (obj->work.roll.side == 0)
     {
@@ -205,8 +204,7 @@ void approach_then_place_a(struct Actor *obj)
         }
         obj->timer = 10;
     }
-    index = obj->motionLeft;
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         if (obj->work.roll.side == 0)
         {
@@ -220,7 +218,7 @@ void approach_then_place_a(struct Actor *obj)
             obj->targetZ = obj->posZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = obj->work.roll.speed;
-            obj->motionStart = index;
+            obj->motionStart = 0;
             start_motion(obj);
             obj->state = place_then_wait_slide_a;
         }
@@ -264,7 +262,6 @@ void slide_fire_then_finish(struct Actor *obj)
 void approach_then_place_b(struct Actor *obj)
 {
     struct ActorPart *other;
-    s32 index;
 
     if (obj->work.roll.side == 0)
     {
@@ -282,8 +279,7 @@ void approach_then_place_b(struct Actor *obj)
         }
         obj->timer = 10;
     }
-    index = obj->motionLeft;
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         if (obj->work.roll.side == 0)
         {
@@ -297,7 +293,7 @@ void approach_then_place_b(struct Actor *obj)
             obj->targetZ = obj->posZ;
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = obj->work.roll.speed;
-            obj->motionStart = index;
+            obj->motionStart = 0;
             start_motion(obj);
             obj->state = place_then_wait_slide_b;
         }
@@ -508,13 +504,12 @@ void periodic_spawn_step(struct Actor *obj)
 void menu_cursor_place_step(struct Actor *obj)
 {
     s32 newHp;
-    s32 popupKind;
 
     if (obj->sprite->flags.bits.animDone)
     {
         newHp = menu_cursor_pos(obj->part->hp, obj->part->maxHp, 0xA);
-        popupKind = signed_byte_e4(obj->part);
-        popup_digit_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, popupKind, 1);
+        popup_digit_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100,
+                          signed_byte_e4(obj->part), 1);
         obj->part->hp = newHp;
         sprite_set_action(obj, 0, 0, 0);
         obj->state = phase_wait_idle;
@@ -792,8 +787,6 @@ void move_speed280_then_wait(struct Actor *obj)
    stop_when_pose_active_b. */
 void drift_back_then_index(struct Actor *obj)
 {
-    s32 index;
-
     obj->work.vars[0] += -0x1000;
     obj->sprite->rotation = obj->work.vars[0];
     if (--obj->timer <= 0)
@@ -801,11 +794,10 @@ void drift_back_then_index(struct Actor *obj)
         effect_spawn_at(0x2499, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0xC, obj);
         obj->timer = 0xA;
     }
-    index = obj->motionLeft;
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
-        obj->posZ = index;
-        obj->sprite->rotation = index;
+        obj->posZ = 0;
+        obj->sprite->rotation = 0;
         sprite_set_action(obj, 0xC, 0, 0);
         obj->state = stop_when_pose_active_b;
     }

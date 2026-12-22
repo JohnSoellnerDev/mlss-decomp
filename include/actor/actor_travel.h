@@ -61,7 +61,7 @@ void remove_if_no_index(struct Actor *obj);
 void turn_and_arrive(struct Actor *obj);
 void await_child_pose(struct Actor *obj);
 s32 part_step_start_move_to_owner(struct Actor *obj);
-void arm_wait_by_mode(struct Actor *obj, u32 defaultTimer);
+void arm_wait_by_mode(struct Actor *obj);
 void clear_record_b4(struct Actor *obj);
 void on_arrive_if_posed_b(struct Actor *obj);
 void arm_timed_motion_art2_v12(struct Actor *obj);

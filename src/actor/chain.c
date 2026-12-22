@@ -712,7 +712,6 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
     struct Actor *child;
     s32 deltaX;
     s32 deltaY;
-    s32 distance;
     s32 frames;
     s32 curve;
 
@@ -742,8 +741,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             child->dh = child->baseZ / 0x100;
             deltaX = child->targetX - (child->u.dx << 8);
             deltaY = child->targetY - (child->dy << 8);
-            distance = SQRT(deltaX * deltaX + deltaY * deltaY);
-            frames = distance / 0x133;
+            frames = SQRT(deltaX * deltaX + deltaY * deltaY) / 0x133;
             /* height = 0x3000 - curve * (t - frames / 2)^2 (obj_arc_motion_step) */
             curve = 0x3000 / ((frames / 2) * (frames / 2));
             if (curve == 1)

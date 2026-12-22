@@ -19,7 +19,7 @@ void hero_b_active_place_finish(struct Actor *body);
 void hero_a_place_jump_arc(struct Actor *body);
 void hero_a_jump_step_bc114(struct Actor *body);
 void hero_a_z_cross_link_fx(struct Actor *body);
-void hero_pair_place_finish_a_sprite(void);
+void hero_pair_place_finish_a_sprite(struct Actor *obj);
 void hero_b_fx_anim_reset(struct Actor *body);
 void hero_b_active_place_action(struct Actor *body);
 void hero_a_ready_place_mode(struct Actor *body);

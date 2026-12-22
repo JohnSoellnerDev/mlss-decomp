@@ -677,12 +677,9 @@ void random_jump_end_action_if_pose_visible(struct Actor *obj)
    random_jump_dispatch_slot_spawn with end_action as the callback. Returns 1. */
 u32 random_jump_setup_slot_spawn(struct Actor *obj)
 {
-    u32 *damageScale;
-
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    damageScale = &obj->part->damageScale;
-    *damageScale = gParty->bros[~obj->part->id].hammerScale;
+    obj->part->damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = random_jump_dispatch_slot_spawn;
     obj->handler68 = end_action;
     return 1;
@@ -1050,21 +1047,18 @@ void charge_release_hold_release_a(struct Actor *obj)
    busy bit is cleared after 25 frames held. */
 void charge_release_hold_idle_a(struct Actor *obj)
 {
-    u32 held;
-
     if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->work.swing.button;
-    if (held == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         obj->work.swing.wait = rand_below(5, mt19937_next()) + 0xA;
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->state = charge_release_timer_start_orbit_a;
-        obj->timer = held;
+        obj->timer = 0;
         return;
     }
     if (obj->timer > 0x31)
@@ -1271,21 +1265,18 @@ void hold_release_b(struct Actor *obj)
  * then plays action 4 (result 0xC0 / 12), any other kind plays action 5. */
 void charge_release_hold_idle_b(struct Actor *obj)
 {
-    u32 held;
-
     if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->work.swing.button;
-    if (held == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         obj->work.swing.wait = rand_below(5, mt19937_next()) + 0xA;
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->state = charge_release_timer_start_orbit_b;
-        obj->timer = held;
+        obj->timer = 0;
         return;
     }
     if (obj->timer > 0x2C)
@@ -1492,12 +1483,9 @@ void charge_release_end_action_if_busy(struct Actor *obj)
  * charge_release_dispatch_slot_spawn. Returns 1. */
 s32 charge_release_setup_slot_state(struct Actor *obj)
 {
-    u32 *damageScale;
-
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    damageScale = &obj->part->damageScale;
-    *damageScale = gParty->bros[~obj->part->id].hammerScale;
+    obj->part->damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = charge_release_dispatch_slot_spawn;
     obj->handler68 = end_action;
     return 1;
@@ -1811,21 +1799,18 @@ void hold_release_c(struct Actor *obj)
 // action 4.
 void hold_decay_hold_idle_a(struct Actor *obj)
 {
-    u32 held;
-
     if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->work.swing.button;
-    if (held == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         obj->work.swing.wait = rand_below(5, mt19937_next()) + 10;
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->state = hold_decay_timer_start_orbit_a;
-        obj->timer = held;
+        obj->timer = 0;
         return;
     }
     if (obj->timer > 49)
@@ -2053,20 +2038,18 @@ void hold_decay_hold_release_a(struct Actor *obj)
  * then plays action 4 (result 0xC0 / 12), any other kind plays action 5. */
 void hold_decay_hold_idle_b(struct Actor *obj)
 {
-    u32 held;
     if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
     }
-    held = gSys.keys[1].held & obj->work.swing.button;
-    if (held == 0)
+    if ((gSys.keys[1].held & obj->work.swing.button) == 0)
     {
         obj->work.swing.wait = rand_below(5, mt19937_next()) + 10;
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 0;
         obj->state = hold_decay_timer_start_orbit_b;
-        obj->timer = held;
+        obj->timer = 0;
         return;
     }
     if (obj->timer > 0x2C)
@@ -2274,12 +2257,9 @@ void hold_decay_end_action_if_busy(struct Actor *obj)
    spawn-and-decay state. Always returns 1. */
 u32 hold_decay_setup_slot_state(struct Actor *obj)
 {
-    u32 *damageScale;
-
     obj->flags77.bits.hitOnce = 0;
     obj->flags77.bits.skipHurt = 0;
-    damageScale = &obj->part->damageScale;
-    *damageScale = gParty->bros[~obj->part->id].hammerScale;
+    obj->part->damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = hold_decay_dispatch_slot_spawn;
     obj->handler68 = end_action;
     return 1;

@@ -16,7 +16,7 @@ void hero_pair_anim_start(struct Actor *body);
 void hero_b_sprite_fx_partner_target(struct Actor *body);
 void hero_b_active_link_partner(struct Actor *body);
 void hero_b_sprite_place_height(struct Actor *body);
-void hero_pair_place_finish_b_sprite(void);
+void hero_pair_place_finish_b_sprite(struct Actor *obj);
 void hero_pair_fx_anim_a_b(struct Actor *body);
 
 #endif /* GUARD_HERO_PAIR_ANIM_START_H */

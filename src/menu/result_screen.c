@@ -1182,7 +1182,6 @@ void state_figure_land(struct TaskNode *owner)
     struct ActorPart *fig;
     struct Sprite *widget;
     struct TaskNode *task;
-    s32 langOffset = 0x8C0;
     u32 labelId;
     u8 language;
     s32 points;
@@ -2721,7 +2720,7 @@ void state_marker_place_hero(struct TaskNode *owner)
         s32 y;
 
         /* signedTimer is 0 here */
-        obj_load_record(marker, 1, -1, NULL, signedTimer);
+        obj_load_record(marker, 1, -1, NULL, 0);
         sprite_entry_update(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
         x = pose->baseX;
@@ -2832,7 +2831,7 @@ void state_marker_gfx_place(struct TaskNode *owner)
 
         obj_setup_load(marker, 0x8004);
         /* signedTimer is 0 here */
-        obj_load_record(marker, 0, -1, NULL, signedTimer);
+        obj_load_record(marker, 0, -1, NULL, 0);
         sprite_entry_update(marker);
         /* positions are in 1/256 pixels; the screen y is y - z */
         x = pose->baseX;
@@ -3058,7 +3057,7 @@ void state_menu_alloc_scene(struct TaskNode *owner)
         gWorkBuf->before.wipeCentre[2] = 0xF0;
         task = heap_alloc2(0x44, 0, gSceneTable0820218c, 0);
         world->scene = (struct Scene *)spawn_kind_sprite(task, 7, gSceneTable0820218c, 15, 360,
-                                                         (u32)gWorkBuf->before.wipeCentre, signedTimer, 0x37,
+                                                         (u32)gWorkBuf->before.wipeCentre, 0, 0x37,
                                                          (void (*)(u32))menu_init_clear);
         owner->fn = state_menu_clear_vram;
     }
@@ -3172,7 +3171,7 @@ void state_menu_scroll_begin(struct TaskNode *owner)
     }
     else
     {
-        owner->step = timer;
+        owner->step = 0;
         owner->fn = state_menu_scroll_stop;
     }
 }
@@ -3454,7 +3453,7 @@ void state_fx_step_counter(struct TaskNode *owner)
     {
         if (owner->y++ > 7)
         {
-            owner->timer = masked;
+            owner->timer = 0;
             owner->fn = state_draw_value_step;
         }
     }
@@ -3544,7 +3543,7 @@ void state_load_record_when_free(struct TaskNode *owner)
         {
             void *obj = spawn_obj_by_id(0x7002, 0, 0, 0);
 
-            obj_load_record(obj, 0, -1, NULL, busy);
+            obj_load_record(obj, 0, -1, NULL, 0);
             display_pause();
             owner->fn = state_heroes_walk_to_end;
         }

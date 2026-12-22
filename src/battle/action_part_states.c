@@ -732,7 +732,6 @@ void timed_effect_then_step(struct Actor *obj)
 {
     struct Actor *trail;
     struct Sprite *rec;
-    s32 left;
     s32 dist;
     s32 fromApex;
     s32 anim;
@@ -741,12 +740,11 @@ void timed_effect_then_step(struct Actor *obj)
 
     if (obj->ground != 0)
     {
-        left = --obj->arcHeight;
-        if (left == 0)
+        if (--obj->arcHeight == 0)
         {
             trail = obj_spawn_linked(obj, SPRITE_FLYER_TRAIL, NULL);
             trail->flags.bits.noShadow = 1;
-            trail->work.vars[3] = left;
+            trail->work.vars[3] = 0;
             trail->drawDepth = obj->drawDepth + 1;
             /* the afterimage copies the pose the flyer is showing */
             rec = obj->sprite;
@@ -846,7 +844,6 @@ void linear_step_then_arrive(struct Actor *obj)
     s32 x;
     s32 y;
     s32 z;
-    u8 animFlag;
 
     obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + obj->targetX;
     obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + obj->targetY;
@@ -864,8 +861,7 @@ void linear_step_then_arrive(struct Actor *obj)
         z = part->homeZ;
         obj->baseZ = z;
         obj->posZ = z;
-        animFlag = part->enemyState;
-        if (animFlag != 0)
+        if (part->enemyState != 0)
         {
             sprite_set_action(obj, obj->sprite->anim + 4, 0, 0);
             obj->sprite->flags.bits.mode = 1;
@@ -875,8 +871,7 @@ void linear_step_then_arrive(struct Actor *obj)
         else
         {
             sprite_set_action(obj, -1, -1, 0);
-            /* animFlag is 0 here: no state */
-            obj->state = (void (*)(struct Actor *))(u32)animFlag;
+            obj->state = NULL;
         }
     }
 }

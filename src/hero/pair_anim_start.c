@@ -82,14 +82,13 @@ void hero_a_rate_wait(struct Actor *body)
 {
     struct Actor *bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
-    u32 bStateValue = (u32)bodyB->state;
 
-    if (bStateValue == 0)
+    if ((u32)bodyB->state == 0)
     {
         if (ACTOR_ACTIVE(bodyA))
         {
             bodyA->motionStart = DIV(PATH_END, 0x10);
-            bodyA->progress = bStateValue;
+            bodyA->progress = 0;
             bodyA->flags.bits.absTarget = 0;
         }
         body->state = hero_a_active_anim_24;
@@ -305,7 +304,7 @@ void hero_b_sprite_place_height(struct Actor *body)
 
 /* Once hero B's animation has finished, sends each active hero (B first, then A) back to its home
    spot, gives it its idle pose facing along its span, and hands it to enter_finish_rebuild. */
-void hero_pair_place_finish_b_sprite(void)
+void hero_pair_place_finish_b_sprite(struct Actor *obj)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;

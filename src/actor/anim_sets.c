@@ -227,13 +227,10 @@ void spawn_child_4048_aim(struct Actor *obj)
 // ground (effect 0x2541, action 0) and stays there without a state.
 void update_pose_index(struct Actor *obj)
 {
-    s32 framesLeft;
-
     obj->sprite->rotation = obj->work.vars[1];
-    framesLeft = obj->motionLeft;
-    if (framesLeft == 0)
+    if (obj->motionLeft == 0)
     {
-        obj->sprite->rotation = framesLeft;
+        obj->sprite->rotation = 0;
         if (obj->work.vars[0] > 2)
         {
             place_effect_at_base(obj, 0x254E);
@@ -688,17 +685,14 @@ s32 step_countdown_notify_or_place(struct Actor *obj, struct Actor *other, s32 k
    to -1; otherwise it sets slot 0xA8 to -1. */
 void step_timer_anim_then_remove(struct Actor *obj)
 {
-    s16 wait;
-
     if (--obj->work.vars[0] <= 0)
     {
         obj->work.vars[0] = 0x3C;
         obj->timer--;
         sprite_set_action(obj, obj->timer, 0, 0);
-        wait = obj->timer;
-        if (wait == 0)
+        if (obj->timer == 0)
         {
-            obj->part->body.work.vars[2] = wait;
+            obj->part->body.work.vars[2] = 0;
             obj_release(obj);
             set_slot_value(0x10A, -1);
         }
