@@ -537,7 +537,7 @@ void fill_slot(u8 *obj, u8 idx, u32 colors)
     u32 nibble;
     u32 pattern;
 
-    alloc_tile_slot(obj, idx, (u8)(colors >> 4));
+    alloc_tile_slot(obj, idx, (colors >> 4));
     nibble = colors & 0xF;
     pattern = (nibble << 4) + nibble;
     pattern += pattern << 8;
@@ -552,7 +552,7 @@ void draw_slot_number(u8 *obj, u8 idx, u32 x, u32 y, u32 value, u8 palette, u32 
     struct TileSlot *slot = slot_at(obj, idx);
 
     alloc_tile_slot(obj, idx, palette >> 4);
-    vram_slots_draw_number(slot->block, slot->maxTiles, (u16)x, (u16)y, value, palette, align, 0);
+    vram_slots_draw_number(slot->block, slot->maxTiles, x, y, value, palette, align, 0);
 }
 
 /* Draws text into tile slot slotIdx of the window obj at pixel (x, y). The slot's tiles are
@@ -565,7 +565,7 @@ void draw_slot_text(u8 *window, u8 slotIdx, u32 x, u32 y, u8 *text, u8 color)
     {
         slot = slot_at(window, slotIdx);
         alloc_tile_slot(window, slotIdx, color >> 4);
-        draw_text(slot->block, slot->maxTiles, (u16)x, (u16)y, text, color);
+        draw_text(slot->block, slot->maxTiles, x, y, text, color);
     }
 }
 

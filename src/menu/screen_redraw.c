@@ -139,11 +139,11 @@ u16 *obj_draw_scroll_list(struct ScrollWindow *obj, u16 *oam)
     {
         /* raised by 8 with flag 0x222 and by 16 more with flag 0x220 */
         oam = draw_sprite(oam, 0x60,
-                          0x20 - test_flag(gSaveData + 0x38C, (u8 *)0, 0x220) * 16
-                              - test_flag(gSaveData + 0x38C, (u8 *)0, 0x222) * 8,
+                          0x20 - test_flag(gSaveData + 0x38C, 0, 0x220) * 16
+                              - test_flag(gSaveData + 0x38C, 0, 0x222) * 8,
                           0, 2, 2, 0x260, 2, 2, 0, 0);
         if (test_flag(gSaveData + 0x38C, 0, 0x220))
-            oam = draw_sprite(oam, 0x60, 0x30 - test_flag(gSaveData + 0x38C, (u8 *)0, 0x222) * 16, 0, 2, 2, 0x268, 2, 2, 0, 0);
+            oam = draw_sprite(oam, 0x60, 0x30 - test_flag(gSaveData + 0x38C, 0, 0x222) * 16, 0, 2, 2, 0x268, 2, 2, 0, 0);
         if (test_flag(gSaveData + 0x38C, 0, 0x222))
             oam = draw_sprite(oam, 0x60, 0x38, 0, 2, 2, 0x270, 2, 2, 0, 0);
     }
@@ -819,14 +819,14 @@ void menu_transition_step(struct MenuScreen *obj)
     if (test_flag(gSaveData + 0x38C, 0, 0x226))
     {
         ofs = &gBg0HOfsShadow;
-        *ofs = (u8)(u16)obj->layers[3].x;
+        *ofs = (u8)obj->layers[3].x;
         ofs++;
-        *ofs = (u8)(u16)obj->layers[3].pos;
+        *ofs = (u8)obj->layers[3].pos;
     }
     ofs = &gBg1HOfsShadow;
-    *ofs = (u8)(u16)obj->layers[2].x;
+    *ofs = (u8)obj->layers[2].x;
     ofs++;
-    *ofs = (u8)(u16)obj->layers[2].pos;
+    *ofs = (u8)obj->layers[2].pos;
     ofs++;
     *ofs = (u8)obj->layers[1].x;
     ofs++;

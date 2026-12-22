@@ -44,11 +44,11 @@ void spawn_child_pose(struct Actor *body)
 
     if (body->sprite->flags.byte & 8)
     {
-        if (((u32)body->ground & 2) == 0)
+        if ((body->ground & 2) == 0)
             sprite_set_action(body, 6, 0, 0);
         else
             sprite_set_action(body, 8, 0, 0);
-        body->state = (void (*)(struct Actor *))update_pose_if_shown_b;
+        body->state = update_pose_if_shown_b;
         if (body->param9C < 0)
             effect_spawn_at(0xF69, body->baseX / 0x100, body->baseY / 0x100,
                             body->baseZ / 0x100, body);
@@ -64,8 +64,8 @@ void spawn_child_pose(struct Actor *body)
             child = obj_spawn(body->part, (body->param9C & 0x7F) + 0x4188, spawnX, spawnY, spawnZ, 1, 1);
         body->child = child;
         child->owner = body->owner;
-        child->handler68 = (void (*)(struct Actor *))(BodyFunc)on_arrive;
-        child->anim = (const u8 *)(u32)body->anim;
+        child->handler68 = on_arrive;
+        child->anim = body->anim;
         obj_list_push_default(child);
         child->drawGroup = 0xFF;
         ((struct StyleBits *)child)->bit6 = ((struct StyleBits *)body)->bit6;
@@ -74,18 +74,18 @@ void spawn_child_pose(struct Actor *body)
         child->paramA0 = body->paramA0;
         child->paramA4 = body->paramA4;
         child->paramA8 = body->paramA8;
-        child->ground = (u32)body->ground;
+        child->ground = body->ground;
         if (body->param9C < 0)
         {
-            child->handlers[2] = (void *)(BodyFunc)try_lookup_slot;
+            child->handlers[2] = try_lookup_slot;
             child->flags78 = (child->flags78 & 0x1F) | 0x20;
             set_slot_value(0x85, -1);
         }
         else
         {
-            child->handlers[0] = (void *)(BodyFunc)finish_and_remove;
-            child->handlers[1] = (void *)(BodyFunc)finish_and_remove;
-            child->handlers[2] = (void *)(BodyFunc)try_lookup_slot;
+            child->handlers[0] = finish_and_remove;
+            child->handlers[1] = finish_and_remove;
+            child->handlers[2] = try_lookup_slot;
             child->flags78 = (child->flags78 & 0x1F) | 0x20;
             set_slot_value(0x85, -1);
         }
@@ -108,9 +108,9 @@ void child_jump_to_pose(struct Actor *body)
     s32 riseHeight;
     s32 gravity;
 
-    if (((u32)body->ground & 4) == 0)
+    if ((body->ground & 4) == 0)
     {
-        switch ((s32)(u32)body->ground & 3)
+        switch (body->ground & 3)
         {
         case 0:
             arcBias = -0x20;
@@ -128,7 +128,7 @@ void child_jump_to_pose(struct Actor *body)
     }
     else
     {
-        switch ((s32)(u32)body->ground & 3)
+        switch (body->ground & 3)
         {
         case 0:
             arcBias = 0x28;
@@ -147,7 +147,7 @@ void child_jump_to_pose(struct Actor *body)
     body->targetX = body->baseX + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * ((arcBias << 6) + dist), dist) * 4;
     body->targetY = body->baseY + MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dy * ((arcBias << 6) + dist), dist) * 4;
     body->targetZ = partner->part->targetH + 0x400;
-    switch ((s32)(u32)body->ground & 3)
+    switch (body->ground & 3)
     {
     case 0:
         peakZ = 0x38;
@@ -165,7 +165,7 @@ void child_jump_to_pose(struct Actor *body)
     riseHeight = (peakZ << 8) - body->baseZ;
     if (riseHeight <= 0)
         riseHeight = 1;
-    switch ((s32)(u32)body->ground & 3)
+    switch (body->ground & 3)
     {
     case 0:
         gravity = 0x500;
@@ -180,9 +180,9 @@ void child_jump_to_pose(struct Actor *body)
         gravity = 0x400;
         break;
     }
-    body->dhStep = jump_velocity(&body->dx, &body->dy, (s16 *)&body->dh, body->targetX - body->baseX,
+    body->dhStep = jump_velocity(&body->dx, &body->dy, &body->dh, body->targetX - body->baseX,
                                 body->targetY - body->baseY, body->targetZ - body->baseZ, riseHeight, gravity, 0x100, 0);
-    body->state = (void (*)(struct Actor *))apply_velocity_step;
+    body->state = apply_velocity_step;
 }
 
 /* One frame of a spawned item's hop: adds gravity (unk94) to the z speed (unkB2), moves by the
@@ -191,10 +191,10 @@ void child_jump_to_pose(struct Actor *body)
    from the start position, the second releases the item. */
 void apply_velocity_step(struct Actor *body)
 {
-    body->dh += (u32)body->dhStep;
+    body->dh += body->dhStep;
     body->posX += body->dx;
     body->posY += body->dy;
-    body->posZ += (s16)(u16)body->dh;
+    body->posZ += body->dh;
     if (body->param9C < 0)
         body->sprite->rotation += 0xA00;
     if (body->targetZ >= body->posZ)
@@ -206,13 +206,13 @@ void apply_velocity_step(struct Actor *body)
             set_slot_value(0x6A, -1);
         else
             set_slot_value(0x6A, -1);
-        if (!((u32)body->ground & 4))
+        if (!(body->ground & 4))
         {
             body->ground |= 4;
             body->posX = body->targetX;
             body->posY = body->targetY;
             body->posZ = body->targetZ;
-            body->state = (void (*)(struct Actor *))child_jump_to_pose;
+            body->state = child_jump_to_pose;
         }
         else
             obj_release(body);
@@ -228,7 +228,7 @@ u32 try_lookup_slot(struct Actor *body, struct Actor *arg)
 
     if (found == 0)
     {
-        body->state = (void (*)(struct Actor *))move_and_remove_offscreen;
+        body->state = move_and_remove_offscreen;
         body->dx = body->dx / 2;
         body->dy = found;
         body->dh = found;
@@ -260,8 +260,8 @@ void update_pose_if_shown_b(struct Actor *body)
    Its unk98 is 7 unless the partner has no pose offset (-1), in which case it is 6. Always returns 1. */
 u32 set_pose_mode_6_or_7(struct Actor *body)
 {
-    body->state = (void (*)(struct Actor *))anim2_then_play_flag1;
-    body->handler68 = (void (*)(struct Actor *))(BodyFunc)on_arrive;
+    body->state = anim2_then_play_flag1;
+    body->handler68 = on_arrive;
     if ((body->owner)->part->slot == -1)
         body->ground = 6;
     else
@@ -275,8 +275,8 @@ u32 set_pose_mode_0_or_1(struct Actor *body)
 {
     u32 mode;
 
-    body->state = (void (*)(struct Actor *))anim2_then_play_flag1;
-    body->handler68 = (void (*)(struct Actor *))(BodyFunc)on_arrive;
+    body->state = anim2_then_play_flag1;
+    body->handler68 = on_arrive;
     mode = 1;
     if ((body->owner)->part->slot == -1)
         body->ground = 0;
@@ -292,7 +292,7 @@ void move_and_remove_offscreen(struct Actor *body)
     s32 screen[3];
 
     body->posX = body->baseX + body->dx;
-    body->posZ = body->baseZ + (s16)(u16)body->dh;
+    body->posZ = body->baseZ + body->dh;
     body->dh -= 0x5E;
     screen[0] = body->posX / 0x100;
     screen[1] = body->posY / 0x100;
@@ -308,7 +308,7 @@ void move_and_remove_offscreen(struct Actor *body)
 void anim2_then_play_flag1(struct Actor *body)
 {
     sprite_set_action(body, 2, 0, 0);
-    body->state = (void (*)(struct Actor *))play_anim_by_flag1;
+    body->state = play_anim_by_flag1;
 }
 
 /* Waits for the body's sprite flag 8 (set when its animation ends), then starts action 3, or 4 when
@@ -317,12 +317,12 @@ void play_anim_by_flag1(struct Actor *body)
 {
     if (body->sprite->flags.byte & 8)
     {
-        if (!((u32)body->ground & 1))
+        if (!(body->ground & 1))
             sprite_set_action(body, 3, 0, 0);
         else
             sprite_set_action(body, 4, 0, 0);
         set_slot_value(0x88, -1);
-        body->state = (void (*)(struct Actor *))play_anim_by_flag2;
+        body->state = play_anim_by_flag2;
     }
 }
 
@@ -332,10 +332,10 @@ void play_anim_by_flag2(struct Actor *body)
 {
     if (body->sprite->flags.byte & 8)
     {
-        if (!((u32)body->ground & 2))
+        if (!(body->ground & 2))
             sprite_set_action(body, 5, 0, 0);
         else
             sprite_set_action(body, 7, 0, 0);
-        body->state = (void (*)(struct Actor *))spawn_child_pose;
+        body->state = spawn_child_pose;
     }
 }

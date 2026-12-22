@@ -177,7 +177,7 @@ void release_timers_0908(void)
     s32 i;
     u32 *handler;
 
-    heap_free((void *)gSpriteSortRoutine);
+    heap_free(gSpriteSortRoutine);
     gSpriteSortRoutine = 0;
     gSpriteEmitRoutine = 0;
     gSpriteThirdRoutine = 0;
@@ -220,7 +220,7 @@ void init_obj_09a8(u16 a0, u8 a1, u8 a2, u8 a3)
     obj->firstBlock = aux;
     for (i = 0; i < 16; i++)
         obj->palSlots[i] |= OBJ_SLOT_FREE;
-    obj->buf3C = heap_alloc(0xA28, ((u32)a3 >> 7) ^ 1, gHeapTagSpriteNodes, 0);
+    obj->buf3C = heap_alloc(0xA28, (a3 >> 7) ^ 1, gHeapTagSpriteNodes, 0);
     setup_sprite_buffers(a3);
     init_node_list(obj->buf3C, 0x82);
 }
@@ -245,7 +245,7 @@ void obj_list_pass_0a8c(void)
     {
         rangeNext = list->rangeEnd;
         palNext = list->unk06;
-        oamPos = *(u32 *)((u8 *)list->buf3C + 0x10);
+        oamPos = *(u32 *)(list->buf3C + 0x10);
         do
         {
             if (obj->flags29.byte & 0x40)

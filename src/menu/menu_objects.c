@@ -101,7 +101,7 @@ void menu_obj_step(struct MenuSpriteObj *obj)
             switch (choice) {
             case 0:
                 obj->state1D = 1;
-                display_start_fade((struct MenuTable *)obj->child24, 4, 0, 0x10, 0x7FFF, 0xFFFF, choice, choice);
+                display_start_fade(obj->child24, 4, 0, 0x10, 0x7FFF, 0xFFFF, choice, choice);
                 break;
             case 1:
                 menu_obj_release(obj);
@@ -214,8 +214,8 @@ struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u
     obj->buf20 = heap_alloc(0x258, 0, gMenuObjBuf2Tag, 0);
     cpu_set(menu_obj_routine, obj->buf20, 0x04000096); /* 0x96 words */
     obj->unk50 = obj->buf20;
-    obj->unk54 = (u8 *)obj->buf20 + 0x88;
-    obj->unk58 = (u8 *)obj->buf20 + 0x13C;
+    obj->unk54 = obj->buf20 + 0x88;
+    obj->unk58 = obj->buf20 + 0x13C;
     obj->count24 = count;
     obj->flags28 = 0;
     entryWords = (count << 3) - count; /* sizeof(struct TableEntry) / 4 per entry */
@@ -315,7 +315,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
     e->tiles0C = heap_alloc(0x20, 0, gSpriteBufTagFirst, 0);
   }
   obj->u4C = (((struct TableBits0Packed *) (&SLOT_AT(obj, slot).byte0))->bit2 << 8) + (((struct TableNibPacked *) (&SLOT_AT(obj, slot).byte1))->lo4 << 4);
-  cpu_set(gBgPaletteShadow + (obj->u4C << 1), ((u8 *) obj->buf1C) + (obj->u4C << 1), 0x04000008);
+  cpu_set(gBgPaletteShadow + (obj->u4C << 1), obj->buf1C + (obj->u4C << 1), 0x04000008);
   cpu_set(gBgPaletteShadow + (obj->u4C << 1), SLOT_AT(obj, slot).tiles0C, 0x04000008);
   {
     struct TableEntry *e = SLOT_PTR(obj, slot);
@@ -329,7 +329,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
       e->buf10 = heap_alloc(0x20, 0, gSpriteBufTagSecond, 0);
       e2 = SLOT_PTR(obj, slot);
       new_var = 0x20;
-      if ((((u32) (e2->byte2 << 28)) == ((u32) (e2->byte1 << 28))) || (((bits = SLOT_AT(obj, slot).byte0) & 4) != 0))
+      if ((((e2->byte2 << 28)) == ((e2->byte1 << 28))) || (((bits = SLOT_AT(obj, slot).byte0) & 4) != 0))
       {
         if (gSys.linkMode == 0)
         {
@@ -360,7 +360,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
       else
       {
         struct TableEntry *e3;
-        obj->u4C = ((((u32) (bits << 29)) >> 31) << 8) + (((struct TableNibPacked *) (&e2->byte2))->lo4 << 4);
+        obj->u4C = ((((bits << 29)) >> 31) << 8) + (((struct TableNibPacked *) (&e2->byte2))->lo4 << 4);
         cpu_set(gBgPaletteShadow + (obj->u4C << 1), SLOT_AT(obj, slot).buf10, 0x04000008);
         e3 = SLOT_PTR(obj, slot);
         if (((e3->byte1 & 0xF0) != 0xF0) && (((struct TableNibPacked *) (&e3->byte1))->hi4 != ((struct TableNibPacked *) (&e3->byte1))->lo4))
@@ -507,8 +507,8 @@ void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, 
         return;
     }
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
-    obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)0, gBgPaletteShadow, 0, obj->unk36, colour, 1);
-    obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)0, gObjPaletteShadow, 0, obj->unk38, colour, 1);
+    obj_draw_tile_rows((struct PaletteFadeObj *)obj, 0, gBgPaletteShadow, 0, obj->unk36, colour, 1);
+    obj_draw_tile_rows((struct PaletteFadeObj *)obj, 0, gObjPaletteShadow, 0, obj->unk38, colour, 1);
     gSys.bgPalDirty |= obj->unk36;
     gSys.objPalDirty |= obj->unk38;
 }
@@ -911,9 +911,9 @@ void menu_table_update(struct MenuTable *obj)
     obj->unk4A += *(s8 *)&obj->unk48;
     if (MATH_ROUTINE(s32 (*)(s32, s32), iwram_math_08199424)(obj->unk4A << 5, obj->unk34) == 0) {
         obj_draw_tile_rows((struct PaletteFadeObj *)obj, obj->buf1C, gBgPaletteShadow,
-            (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk4A << 5, obj->unk34), obj->unk36, obj->unk30, 0);
-        obj_draw_tile_rows((struct PaletteFadeObj *)obj, (u8 *)((u32)obj->buf1C + 0x200), gObjPaletteShadow,
-            (u16)MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk4A << 5, obj->unk34), obj->unk38, obj->unk30, 0);
+            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk4A << 5, obj->unk34), obj->unk36, obj->unk30, 0);
+        obj_draw_tile_rows((struct PaletteFadeObj *)obj, (obj->buf1C + 0x200), gObjPaletteShadow,
+            MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(obj->unk4A << 5, obj->unk34), obj->unk38, obj->unk30, 0);
         gSys.bgPalDirty |= obj->unk36;
         gSys.objPalDirty |= obj->unk38;
     }
@@ -1332,7 +1332,7 @@ cursor_done:
             run_pending_obj_callbacks();
             if (screen->unk50 != 0)
             {
-                menu_obj_free((struct MenuTable *)screen->unk50, 3);
+                menu_obj_free(screen->unk50, 3);
             }
             if (screen->unk4C != 0)
             {
@@ -1359,7 +1359,7 @@ void run_frame_hooks(void)
     update_obj_list();
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C,
-        (u8 *)gObjLists.buf3C + 0xA14);
+        gObjLists.buf3C + 0xA14);
     list = &gObjLists;
     oam = gSpriteEmitRoutine(list->buf3C, oam);
     *oam_slot = oam;

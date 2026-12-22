@@ -49,10 +49,10 @@ void setup_sprite_buffers(u8 mask)
                                         gHeapTagSpriteBuffers);
     cpu_set(sprite_pass_hook, gSpriteSortRoutine,
             ((ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END) / 4) & 0x1FFFFF) | 0x4000000);
-    gSpriteEmitRoutine = (void *)((u8 *)gSpriteSortRoutine + ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END));
+    gSpriteEmitRoutine = (void *)(gSpriteSortRoutine + ROUTINE_SIZE(sprite_pass_hook, SPRITE_PASS_HOOK_END));
     cpu_set(sprite_emit_hook, gSpriteEmitRoutine,
             ((ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END) / 4) & 0x1FFFFF) | 0x4000000);
-    gSpriteThirdRoutine = (void *)((u8 *)gSpriteEmitRoutine + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END));
+    gSpriteThirdRoutine = (void *)(gSpriteEmitRoutine + ROUTINE_SIZE(sprite_emit_hook, SPRITE_EMIT_HOOK_END));
     cpu_set(sprite_hook_c, gSpriteThirdRoutine,
             ((ROUTINE_SIZE(sprite_hook_c, SPRITE_HOOK_C_END) / 4) & 0x1FFFFF) | 0x4000000);
     zeroWord = 0;
@@ -389,7 +389,7 @@ void sprite_step_e6a0(void *spr)
         *p22 = frame;
     }
 tail:
-    hook = (void (*)(void *, s32))s->callback5C;
+    hook = s->callback5C;
     cb = hook;
     if (cb != 0)
     {
@@ -791,7 +791,7 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj,
                 }
             }
             {
-                const u8 *sz = gOamSizeTable + ((((u32)f1.v >> 6) << 3) + (((u32)part->byte3 >> 6) << 1));
+                const u8 *sz = gOamSizeTable + (((f1.v >> 6) << 3) + ((part->byte3 >> 6) << 1));
                 w = sz[0];
                 h = sz[1];
             }
@@ -915,7 +915,7 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj,
                 }
 
                 {
-                    s32 palIdx = (u32)part->byte5 >> 4;
+                    s32 palIdx = part->byte5 >> 4;
                     s32 tile;
                     if (tilePtr == 0) {
                         tile = part->tile | ((part->byte5 & 3) << 8);
@@ -1007,7 +1007,7 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj,
                 }
             }
             {
-                const u8 *sizeEntry = gOamSizeTable + (((u32)part->flags >> 4) << 1);
+                const u8 *sizeEntry = gOamSizeTable + ((part->flags >> 4) << 1);
                 width = sizeEntry[0];
                 height = sizeEntry[1];
             }
@@ -1119,13 +1119,13 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj,
                     oam->attr1 = (rot << 9) | sizeBits | xLow;
                 } else {
                     s32 sizeBits = part->flags & 0x30;
-                    s32 hvFlags = (u8)(part->form & 4) ^ (((struct RecObjCtrl *)obj)->hflip << 2);
-                    hvFlags |= (u8)(part->form & 8) ^ (((struct RecObjCtrl *)obj)->vflip << 3);
+                    s32 hvFlags = (part->form & 4) ^ (((struct RecObjCtrl *)obj)->hflip << 2);
+                    hvFlags |= (part->form & 8) ^ (((struct RecObjCtrl *)obj)->vflip << 3);
                     node->attr1 = ((sizeBits | hvFlags) << 10) | (posX & 0x1FF);
                 }
 
                 {
-                    s32 palIdx = (u32)part->form >> 4;
+                    s32 palIdx = part->form >> 4;
                     s32 tile;
                     if (tilePtr == 0) {
                         tile = part->tile | ((part->flags & 1) << 8);
@@ -1272,7 +1272,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj,
                 (*ctr)++;
 
                 if (oamMode != 0) {
-                    u8 form = (u32)partFlags >> 2;
+                    u8 form = partFlags >> 2;
                     slotIdx = (form & 3) ^ (((struct RecObjCtrl *)obj)->hflip
                                             | (((struct RecObjCtrl *)obj)->vflip << 1));
                     if (slotTable[slotIdx] == -1) {
@@ -1601,11 +1601,11 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
       {
         y = (-y) - h;
       }
-      if ((*((u16 *) (&obj->rotation))) != 0)
+      if ((*((&obj->rotation))) != 0)
       {
         s32 hw = w / 2;
         s32 hh = h / 2;
-        s32 ang = ((*((u16 *) (&obj->rotation))) >> 8) & 0xFF;
+        s32 ang = ((*((&obj->rotation))) >> 8) & 0xFF;
         s32 cx = x + hw;
         s32 cy = y + hh;
         x = (((cx * gCosineTable[ang]) + (cy * gSineTable[ang])) / 0x4000) - hw;
@@ -1644,7 +1644,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
         {
           if (slotTable[slotKey] == (-1))
           {
-            slotTable[slotKey] = (u8) slotNext;
+            slotTable[slotKey] = slotNext;
             slotNext++;
             ((struct RecObjCtrl *) obj)->slots++;
           }
@@ -1654,7 +1654,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
         oam->attr0 = ((((*((u16 *) (&obj->unk10.byte))) & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
         if (mode != 0)
         {
-          node->attr1 = ((b1 & 0xC0) << 8) | (((s32) slotTable[slotKey]) << 9) | (x & 0x1FF);
+          node->attr1 = ((b1 & 0xC0) << 8) | (slotTable[slotKey] << 9) | (x & 0x1FF);
         }
         else
         {
@@ -1670,7 +1670,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
           {
             tile = *tilePtr;
           }
-          oam->attr2 = (pal | prio) | (((*((u16 *) (&obj->rangeStart))) >> 5) + tile);
+          oam->attr2 = (pal | prio) | (((*((&obj->rangeStart))) >> 5) + tile);
           node = node->next;
         }
       }
@@ -1747,7 +1747,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
       b1 = part->y;
       b2 = part->tile;
       {
-        const u8 *sz = gOamSizeTable + (((((u32) b0) >> 6) << 3) + ((((u32) b1) >> 6) << 1));
+        const u8 *sz = gOamSizeTable + (((b0 >> 6) << 3) + ((b1 >> 6) << 1));
         w = sz[0];
         h = sz[1];
       }
@@ -1831,7 +1831,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
         {
           if (slotTable[slotKey] == (-1))
           {
-            slotTable[slotKey] = (u8) slotNext;
+            slotTable[slotKey] = slotNext;
             slotNext++;
             ((struct RecObjCtrl *)obj)->slots++;
           }
@@ -1841,7 +1841,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
         oam->attr0 = ((((*((u16 *) (&obj->unk10.byte))) & 0x3C00) | ((b0 & 0xC0) << 8)) | (mode << 8)) | (y & 0xFF);
         if (mode != 0)
         {
-          nodeIn->attr1 = ((b1 & 0xC0) << 8) | (((s32) slotTable[slotKey]) << 9) | (x & 0x1FF);
+          nodeIn->attr1 = ((b1 & 0xC0) << 8) | (slotTable[slotKey] << 9) | (x & 0x1FF);
         }
         else
         {
@@ -1853,7 +1853,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
           {
             tile = *tilePtr;
           }
-          oam->attr2 = (pal | prio) | (((*((u16 *) (&obj->rangeStart))) >> 5) + tile);
+          oam->attr2 = (pal | prio) | (((*((&obj->rangeStart))) >> 5) + tile);
           nodeIn = nodeIn->next;
         }
       }

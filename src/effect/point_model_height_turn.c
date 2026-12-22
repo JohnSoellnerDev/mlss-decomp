@@ -320,7 +320,7 @@ void obj_drift_y_60c0(struct Point1Obj *obj)
     s32 tmp;
     s32 offs;
 
-    words = (s32 *)obj->data;
+    words = obj->data;
     height = *words++;
     speed = *words++;
     rec = obj->rec;
@@ -382,7 +382,7 @@ void obj_drift_y_60c0(struct Point1Obj *obj)
     height += speed;
     rec->unk4 = 96;
     rec->unk6 = 192;
-    words = (s32 *)obj->data;
+    words = obj->data;
     *words++ = height;
     *words = speed;
 }
@@ -410,7 +410,7 @@ void obj_drift_y_3060(struct Point1Obj *obj)
     s32 base;
     s32 ofs;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     height = *state++;
     velocity = *state++;
     rec = obj->rec;
@@ -474,7 +474,7 @@ void obj_drift_y_3060(struct Point1Obj *obj)
     height += velocity;
     rec->unk4 = 48; /* scale x */
     rec->unk6 = 96; /* scale y */
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = height;
     *state = velocity;
 }
@@ -500,7 +500,7 @@ void obj_drift_y_1830(struct Point1Obj *obj)
     s32 base;
     s32 offset;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     drift = *state++;
     driftSpeed = *state++;
     rec = obj->rec;
@@ -562,7 +562,7 @@ void obj_drift_y_1830(struct Point1Obj *obj)
     drift += driftSpeed;
     rec->unk4 = 24;
     rec->unk6 = 48;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = drift;
     *state = driftSpeed;
 }
@@ -591,7 +591,7 @@ void obj_fall_y_60c0(struct Point1Obj *obj)
     s32 base;
     s32 ofs;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     fall = *state++;
     fallSpeed = *state++;
     rec = obj->rec;
@@ -654,7 +654,7 @@ void obj_fall_y_60c0(struct Point1Obj *obj)
     fallSpeed += 0x40;
     rec->unk4 = 96;
     rec->unk6 = 192;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = fall;
     *state = fallSpeed;
 }
@@ -683,7 +683,7 @@ void obj_fall_y_3060(struct Point1Obj *obj)
     s32 base;
     s32 ofs;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     fall = *state++;
     fallSpeed = *state++;
     rec = obj->rec;
@@ -746,7 +746,7 @@ void obj_fall_y_3060(struct Point1Obj *obj)
     fallSpeed += 0x40;
     rec->unk4 = 48;
     rec->unk6 = 96;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = fall;
     *state = fallSpeed;
 }
@@ -775,7 +775,7 @@ void obj_fall_y_1830(struct Point1Obj *obj)
     s32 base;
     s32 ofs;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     fall = *state++;
     fallSpeed = *state++;
     rec = obj->rec;
@@ -838,7 +838,7 @@ void obj_fall_y_1830(struct Point1Obj *obj)
     fallSpeed += 0x40;
     rec->unk4 = 24;
     rec->unk6 = 48;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = fall;
     *state = fallSpeed;
 }
@@ -870,7 +870,7 @@ void obj_tilt_zoom8_6128(struct Point1Obj *obj)
     s32 t;
     s32 pos;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     scale = *state++;
     scaleSpeed = *state++;
     rec = obj->rec;
@@ -935,7 +935,7 @@ void obj_tilt_zoom8_6128(struct Point1Obj *obj)
     scaleSpeed = (scaleSpeed * 8 - scaleSpeed) / 8;
     rec->unk4 = 0x200;
     rec->unk6 = 0x200;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = scale;
     *state = scaleSpeed;
 }
@@ -1078,7 +1078,7 @@ void obj_tilt_zoom8_6560(struct Point1Obj *obj)
     s32 t;
     s32 pos;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     scale = *state++;
     scaleSpeed = *state++;
     rec = obj->rec;
@@ -1143,7 +1143,7 @@ void obj_tilt_zoom8_6560(struct Point1Obj *obj)
     scaleSpeed = (scaleSpeed * 7) / 8;
     rec->unk4 = 0x200;
     rec->unk6 = 0x200;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = scale;
     *state = scaleSpeed;
 }

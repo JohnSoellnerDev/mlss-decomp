@@ -112,7 +112,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         /* the owner's position in pixels (8.8 fixed point, rounded toward zero) */
         x = owner->posX / 0x100;
         y = owner->posY / 0x100;
-        child = obj_spawn((struct ActorPart *)obj->part, childKind, x, y, 0, ((u32)((struct ActionRecord *)obj->sprite)->unk11 << 25) >> 31, 1);
+        child = obj_spawn(obj->part, childKind, x, y, 0, ((u32)((struct ActionRecord *)obj->sprite)->unk11 << 25) >> 31, 1);
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
         ((struct ActionFlagBits *)&((struct ActionRecord *)child->sprite)->flags)->mode = 1;
@@ -216,7 +216,7 @@ void start_part_place_list(struct Actor *obj)
         record->display = obj->paramA4;
         set_slot_value(0x112, -1);
         obj_list_push_default(obj);
-        obj->handlers[2] = (void *)link_to_slot;
+        obj->handlers[2] = link_to_slot;
     }
 }
 
@@ -292,7 +292,7 @@ void start_part_offset_effect(struct Actor *obj)
         sprite_set_action(obj, 0xC, 0, 0);
         obj->drawDepth = obj->owner->drawDepth - 1;
         effect_from_table_obj(obj, 0x1830);
-        obj->handlers[2] = (void *)action_handler_return_minus1;
+        obj->handlers[2] = action_handler_return_minus1;
         set_slot_value(0x86, -1);
         obj->state = wait_move_then_place;
     }
@@ -803,8 +803,8 @@ void ease_step(struct Actor *obj)
         obj->timer = 0x100;
         sprite_set_action(obj, 5, 0, 0);
         obj_list_push_default(obj);
-        obj->handlers[0] = (void *)link_and_start_action_from_flags;
-        obj->handlers[1] = (void *)mark_chain_then_state;
+        obj->handlers[0] = link_and_start_action_from_flags;
+        obj->handlers[1] = mark_chain_then_state;
         obj->arcHeight = 3;
         obj->ground = 4;
         obj->state = timed_effect_then_step;
@@ -841,7 +841,7 @@ void timed_effect_then_step(struct Actor *obj)
 
     if (obj->ground != 0)
     {
-        left = (s16)(--obj->arcHeight);
+        left = (--obj->arcHeight);
         if (left == 0)
         {
             trail = obj_spawn_linked(obj, SPRITE_FLYER_TRAIL, 0);
@@ -1054,7 +1054,7 @@ u32 link_and_start_action_from_flags(struct Actor *obj)
     partner_link_update(obj, owner, 0xFF);
     obj->state = timed_effect_then_step;
     newBits &= *partFlags & 0xF000;
-    hit = (u32)newBits << 16;
+    hit = newBits << 16;
     if (hit != 0)
     {
         newBits = hit >> 28;
@@ -1162,7 +1162,7 @@ void hero_marker_arrive(struct Actor *obj)
         obj->baseY = obj->posY;
         obj->posZ = ((struct ActionPart *)obj->owner->part)->targetZ + 0x800;
         obj->baseZ = obj->posZ;
-        obj_detach_active(((struct ActionRecord *)obj->sprite));
+        obj_detach_active(obj->sprite);
         sound_stop_song(0x119);
         obj->state = obj_wait_motion_spawn_part;
     }
@@ -1178,11 +1178,11 @@ void obj_wait_motion_spawn_part(struct Actor *obj)
     if (busy == 0)
     {
         sprite_set_action(obj, 0x10, 0, 0);
-        sprite_entry_update((struct Sprite *)((struct ActionRecord *)obj->sprite));
+        sprite_entry_update(obj->sprite);
         ((struct ActionFlagBits *)&((struct ActionRecord *)obj->sprite)->flags)->mode = 1;
         effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
         obj_list_push_default(obj);
-        obj->handlers[2] = (void *)obj_lookup_link_or_move;
+        obj->handlers[2] = obj_lookup_link_or_move;
         set_slot_value(0xD5, -1);
         obj->state = obj_start_anim11_if_active;
     }

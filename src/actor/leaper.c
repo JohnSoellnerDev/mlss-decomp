@@ -75,7 +75,7 @@ struct E080Obj *obj_init_e080(struct E080Obj *obj, u32 initArg, u16 kind)
     obj->overlay->unkE = 0x13;
 
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f0 = (u32)(sprite->unk1F.byte << 30) >> 30;
+    obj->overlay->unk1F.bits.f0 = (sprite->unk1F.byte << 30) >> 30;
     sprite = obj_get_sprite(obj);
     obj->overlay->unk1F.bits.f2 = (sprite->unk1F.byte & 0xC) >> 2;
     sprite = obj_get_sprite(obj);
@@ -143,11 +143,11 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         case LEAPER_IDLE:
             break;
         case LEAPER_SWAY:
-            obj->posX += (s16)obj->velX;
+            obj->posX += obj->velX;
             phase = obj->phase;
             obj->velX = gCosineTable[(u8)phase] / 64 * 2 / 3;
             obj->phase = (phase + 1) & 0xFF;
-            if ((s16)obj->velX > 0)
+            if (obj->velX > 0)
                 obj_get_sprite(obj)->unk11.bits.bit6 = 1;
             else
                 obj_get_sprite(obj)->unk11.bits.bit6 = 0;
@@ -164,14 +164,14 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
             obj->velX += obj->phase;
             dv = (s16)gravity + obj->fallAccel;
             obj->velY = obj->velY + dv;
-            obj->posX += (s16)obj->velX;
+            obj->posX += obj->velX;
             obj->posY += (s16)obj->velY;
             if ((s16)obj->velY > 0) {
                 obj_get_sprite(obj)->unk1F.bits.f0 = 2;
                 obj_get_sprite(obj)->unk1F.bits.f2 = 2;
                 obj_get_sprite(obj)->unk1F.bits.f4 = 2;
                 obj_get_sprite(obj)->unk1F.bits.f6 = 2;
-            } else if ((s32)(obj->posY >> 8) < *(s16 *)gIrisHblankBuf) {
+            } else if ((obj->posY >> 8) < *(s16 *)gIrisHblankBuf) {
                 if ((((u8)obj->flags ^ 1) & 1) != 0) {
                     /* first time above the surface: show the splash */
                     obj->splash->unk12.bits.bit5 = 0;

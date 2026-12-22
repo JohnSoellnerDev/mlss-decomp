@@ -472,39 +472,39 @@ s16 view_coord(struct TileObj *obj, s32 pos)
         {
             s32 top = SURFACE_ROW(surface) * 8;
 
-            return (s16)(top + x % 8);
+            return (top + x % 8);
         }
     case SURFACE_SLOPE_FLIPPED: /* 8 to 1 */
         {
             s32 top = SURFACE_ROW(surface) * 8 + 8;
 
-            return (s16)(top - x % 8);
+            return (top - x % 8);
         }
     case SURFACE_SLOPE2_B_FLIPPED: /* 8 to 5 */
         {
             s32 top = SURFACE_ROW(surface) * 8;
             s32 rise = x % 8 / 2 - 8;
 
-            return (s16)(top - rise);
+            return (top - rise);
         }
     case SURFACE_SLOPE2_A_FLIPPED: /* 4 to 1 */
         {
             s32 top = SURFACE_ROW(surface) * 8 + 4;
 
-            return (s16)(top - x % 8 / 2);
+            return (top - x % 8 / 2);
         }
     case SURFACE_SLOPE2_A: /* 0 to 3 */
         {
             s32 top = SURFACE_ROW(surface) * 8;
 
-            return (s16)(top + x % 8 / 2);
+            return (top + x % 8 / 2);
         }
     case SURFACE_SLOPE2_B: /* 4 to 7 */
         {
             s32 top = SURFACE_ROW(surface) * 8;
             s32 drop = x % 8 / 2 + 4;
 
-            return (s16)(top + drop);
+            return (top + drop);
         }
     }
     return SURFACE_ROW(surface) * 8;
@@ -544,39 +544,39 @@ s16 scan_special_run(struct TileObj *obj, s32 xpos, s32 ypos)
         {
             s32 top = SURFACE_ROW(surface) * 8;
 
-            return (s16)(top + x % 8);
+            return (top + x % 8);
         }
     case SURFACE_SLOPE_FLIPPED: /* 8 to 1 */
         {
             s32 top = SURFACE_ROW(surface) * 8 + 8;
 
-            return (s16)(top - x % 8);
+            return (top - x % 8);
         }
     case SURFACE_SLOPE2_B_FLIPPED: /* 8 to 5 */
         {
             s32 top = SURFACE_ROW(surface) * 8;
             s32 rise = x % 8 / 2 - 8;
 
-            return (s16)(top - rise);
+            return (top - rise);
         }
     case SURFACE_SLOPE2_A_FLIPPED: /* 4 to 1 */
         {
             s32 top = SURFACE_ROW(surface) * 8 + 4;
 
-            return (s16)(top - x % 8 / 2);
+            return (top - x % 8 / 2);
         }
     case SURFACE_SLOPE2_A: /* 0 to 3 */
         {
             s32 top = SURFACE_ROW(surface) * 8;
 
-            return (s16)(top + x % 8 / 2);
+            return (top + x % 8 / 2);
         }
     case SURFACE_SLOPE2_B: /* 4 to 7 */
         {
             s32 top = SURFACE_ROW(surface) * 8;
             s32 drop = x % 8 / 2 + 4;
 
-            return (s16)(top + drop);
+            return (top + drop);
         }
     }
     return SURFACE_ROW(surface) * 8;
@@ -618,7 +618,7 @@ s32 view_angle(struct TileObj *obj, s32 x, s32 y)
     s32 dx = ((y - x) << 8) >> 16;
     s32 dy = rowY - (s16)rowX;
 
-    return ((u32)arc_tan2(dx, (s16)dy) << 16) >> 24;
+    return (arc_tan2(dx, (s16)dy) << 16) >> 24;
 }
 
 /* Fills the per-column surface table (tiles80C) with obj_classify_row's entry
@@ -631,7 +631,7 @@ void obj_build_tile_table(struct TileObj *obj)
 
     for (col = 0; col < obj->tileWidth; col++)
     {
-        table = (u32 *)obj->tiles80C;
+        table = obj->tiles80C;
         entry = (u32 *)(col * 4 + (u32)table);
         *entry = obj_classify_row(obj, col);
     }
@@ -797,7 +797,7 @@ void update_objects_frame(void)
     update_obj_list();
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C,
-        (u8 *)gObjLists.buf3C + 0xA14);
+        gObjLists.buf3C + 0xA14);
     list = &gObjLists;
     oam = gSpriteEmitRoutine(list->buf3C, oam);
     *oamCur = oam;

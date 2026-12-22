@@ -222,7 +222,7 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
     if (boxX < 0)
     {
         if ((flags & 3) == 2)
-            boxX = (s16)((s16)tailX % 8);
+            boxX = ((s16)tailX % 8);
         else
             boxX = 0;
     }
@@ -233,7 +233,7 @@ u32 place_list_text(struct OwnerObj *owner, void *unused, u32 *args)
         {
             tmp = 0xD0 - tmp;
             if ((flags & 3) == 2)
-                wrapX = tmp + ((s16)((s16)tailX % 8) - 8);
+                wrapX = tmp + (((s16)tailX % 8) - 8);
             else
                 wrapX = tmp;
             boxX = wrapX;
@@ -336,7 +336,7 @@ u32 claim_effect_slot(u8 *owner, void *unused, u32 *args)
     {
         args[5] = gClaimKindTable[args[1]];
     }
-    slot = (u8)claim_table_slot(gEffectSlotTable, (u8)args[0], (u8)args[1], (u8)args[2],
+    slot = claim_table_slot(gEffectSlotTable, (u8)args[0], (u8)args[1], (u8)args[2],
                                 *(s16 *)((u8 *)args + 0xC), *(s16 *)((u8 *)args + 0x10), (u8)args[5]);
     /* 0x3F: no free slot */
     if (slot != 0x3F)
@@ -458,21 +458,21 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
         }
         break;
     case 5:
-        if (*(u8 *)(*(u8 **)(*(u8 **)(OWNER_PAIR(owner) + 0x200) + 0x368)) == 9
-            || *(u8 *)(*(u8 **)(*(u8 **)(OWNER_PAIR(owner) + 0x204) + 0x368)) == 9)
+        if (*(*(u8 **)(*(u8 **)(OWNER_PAIR(owner) + 0x200) + 0x368)) == 9
+            || *(*(u8 **)(*(u8 **)(OWNER_PAIR(owner) + 0x204) + 0x368)) == 9)
         {
             *next = *cmds;
         }
         break;
     case 6:
-        if ((*(u8 *)(OWNER_PAIR(owner) + 0xF8) & 2) != 0)
+        if ((*(OWNER_PAIR(owner) + 0xF8) & 2) != 0)
         {
             *next = *cmds;
         }
         ((struct Bit1Bits *)(OWNER_PAIR(owner) + 0xF8))->bit1 = 0;
         break;
     case 7:
-        if ((*(u8 *)(OWNER_PAIR(owner) + 0x2B8) & 0x40) != 0)
+        if ((*(OWNER_PAIR(owner) + 0x2B8) & 0x40) != 0)
         {
             *next = *cmds;
         }
@@ -490,13 +490,13 @@ u32 check_object_condition(u8 *owner, u32 *next, u32 *cmds)
         }
         break;
     case 10:
-        if ((*(u8 *)(OWNER_PAIR(owner) + 0xF8) & 4) != 0)
+        if ((*(OWNER_PAIR(owner) + 0xF8) & 4) != 0)
         {
             *next = *cmds;
         }
         break;
     case 11:
-        if ((*(u8 *)(OWNER_PAIR(owner) + 0xF8) & 4) == 0)
+        if ((*(OWNER_PAIR(owner) + 0xF8) & 4) == 0)
         {
             *next = *cmds;
         }
@@ -530,7 +530,7 @@ u32 apply_record_setting(void *unused0, void *unused1, u32 *cmds)
         {
             u32 id = (((u32)record[0xF] << 24) | (record[0xE] << 16) | (record[0xD] << 8) | record[0xC]) >> 10;
 
-            set_flag(0, 0, (u16)(id + 0x960), *(u8 *)cmds);
+            set_flag(0, 0, (id + 0x960), *cmds);
         }
     }
     else
@@ -606,7 +606,7 @@ u32 entity_setup_set_flag_bit(u8 *owner, void *unused, u32 *cmds)
         break;
     }
     case 3:
-        ((struct FlagBits6 *)(scene + 0x26A))->bit6 = *(u8 *)cmds;
+        ((struct FlagBits6 *)(scene + 0x26A))->bit6 = *cmds;
         break;
     }
     return 1;
@@ -630,7 +630,7 @@ u32 set_var_from_entry(u8 *owner, u8 *thread, s16 *cmd, u8 *vars)
         set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0], *(s16 *)(*(u8 **)(owner + 0x14) + 0x280));
         break;
     case 3:
-        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0], *(u8 *)(*(u8 **)(owner + 0x14) + 0x26B) >> 5);
+        set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0], *(*(u8 **)(owner + 0x14) + 0x26B) >> 5);
         break;
     case 4:
         set_var(gEffectState + 0x4B0, thread + 0x18, gSaveData + 0x38C, 0, cmd[0], *(s16 *)(*(u8 **)(owner + 0x14) + 0x26E));
@@ -687,7 +687,7 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
         value = (*(s32 *)(entity + 0x14) + *(s32 *)(entity + 0x18)) / 0x100;
         break;
     case ENTITY_PROP_FACING:
-        value = ((u32)*(u8 *)(entity + 0x24) << 29) >> 29;
+        value = ((u32)*(entity + 0x24) << 29) >> 29;
         break;
     case ENTITY_PROP_HERO_BYTE54:
     {
@@ -708,11 +708,11 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
         break;
     }
     case ENTITY_PROP_BYTE0:
-        value = *(u8 *)entity;
+        value = *entity;
         break;
     case ENTITY_PROP_UNK23E:
     {
-        s32 raw = ((s32)*(u16 *)(entity + 0x23E)) << 16;
+        s32 raw = (*(u16 *)(entity + 0x23E)) << 16;
 
         value = raw >> 24;
         if (value == 0)
@@ -728,7 +728,7 @@ u32 set_var_from_source(u8 *owner, u8 *dst, struct EntityPropCmd *cmd, u8 *vars)
         entity_camera_offset((struct Room *)(*(u8 **)(owner + 0x14)), cmd->entity, &other, &value);
         break;
     case ENTITY_PROP_SPRITE_UNK23:
-        value = *(u8 *)(*(u8 **)(entity + 0x294) + 0x23);
+        value = *(*(u8 **)(entity + 0x294) + 0x23);
         break;
     case ENTITY_PROP_TABLE_VALUE:
         value = (u8)entry_table_value((struct Room *)(*(u8 **)(owner + 0x14)), cmd->entity);
@@ -861,7 +861,7 @@ void step_object_effects(u8 **obj)
   while (done == 0)
   {
     decode_stream_run(thread, cmd, gSaveData, gEffectState + 0x4B0, gSaveData + 0x38C, done);
-    if (((u8) obj_command_dispatch(owner, (u8 *)0, (struct ScriptThread *)thread, cmd)) == 0)
+    if (((u8) obj_command_dispatch(owner, 0, (struct ScriptThread *)thread, cmd)) == 0)
     {
       break;
     }
@@ -905,7 +905,7 @@ u8 *init_effect_state(u8 *self, u32 inCharge, u32 kind, u8 *data)
         *(u8 **)(task + 0x18) = (u8 *)vtblCopy;
         copy = (u8 *)vtblCopy;
         taskStart = task - 4;
-        *(u16 *)(copy + 8) = (u16)((u32)self - (u32)taskStart + *(u16 *)(gTaskTemplate + 8));
+        *(u16 *)(copy + 8) = ((u32)self - (u32)taskStart + *(u16 *)(gTaskTemplate + 8));
     }
 
     gEffectState = heap_alloc_raw(1, 0x560, gEffectStateTag);
@@ -956,7 +956,7 @@ void update_object_effects(u8 **obj)
                 while (done == 0)
                 {
                     decode_stream_run(thread, cmd, gSaveData, gEffectState + 0x4B0, gSaveData + 0x38C, done);
-                    if ((u8)obj_command_dispatch(owner, (u8 *)0, (struct ScriptThread *)thread, cmd) == 0)
+                    if ((u8)obj_command_dispatch(owner, 0, (struct ScriptThread *)thread, cmd) == 0)
                     {
                         break;
                     }
@@ -970,9 +970,9 @@ void update_object_effects(u8 **obj)
     update_owner_objects(*obj);
     step_bobbing_offset(obj);
     advance_motion_slots(obj);
-    if (*(u8 *)(*(u8 **)(gEffectTextHolder + 4) + 0x1B2) != 0)
+    if (*(*(u8 **)(gEffectTextHolder + 4) + 0x1B2) != 0)
     {
-        *(u8 *)(*(u8 **)(gEffectTextHolder + 4) + 0x1B2) = text_layer_step((struct TextHolder *)gEffectTextHolder);
+        *(*(u8 **)(gEffectTextHolder + 4) + 0x1B2) = text_layer_step((struct TextHolder *)gEffectTextHolder);
         update_box_and_scroll((struct ObjWithState *)gEffectTextHolder);
     }
 }
@@ -1212,7 +1212,7 @@ void reset_effect_state(void *effect)
     zero = 0;
     cpu_set((void *)&zero, gSaveData + 0x53C, CPU_SET_FILL_16(0x10));
     ((s8 *)gEffectState)[0x55A] &= ~0x01;
-    ((s8 *)gEffectState)[0x55A] &= 0x3F;
+    gEffectState[0x55A] &= 0x3F;
     {
         u8 *state = gEffectState;
         *(u32 *)(state + 0x550) = 0;
@@ -1275,7 +1275,7 @@ void update_object_states(u8 **task)
         obj_thread = *obj_slot + 0x58;
         if ((*(u16 *)(obj_thread + 0xA0) & 0x84) == 0)
         {
-            if ((*(u16 *)(obj_thread + 0xA0) & 2) && (u8)obj_flags_2b5_07_set((struct FieldObj *)(*obj_slot)) == 0)
+            if ((*(u16 *)(obj_thread + 0xA0) & 2) && obj_flags_2b5_07_set((struct FieldObj *)(*obj_slot)) == 0)
                 *(u16 *)(obj_thread + 0xA0) ^= 2;
             if ((*(u16 *)(obj_thread + 0xA0) & 0x40) && (u8)flag_2b5_bit3((struct FieldObj *)(*obj_slot)) == 0)
                 *(u16 *)(obj_thread + 0xA0) ^= 0x40;
@@ -1416,9 +1416,9 @@ void advance_motion_slots(u8 **task)
                     slot->xBase = slot->x & pixelMask;
                 }
                 slot->x = slot->x + slot->vx;
-                if (((s32)slot->xLim << 8) <= slot->x)
+                if ((slot->xLim << 8) <= slot->x)
                 {
-                    slot->x = (s32)slot->xLim << 8;
+                    slot->x = slot->xLim << 8;
                     arrived = 1;
                 }
             }
@@ -1429,9 +1429,9 @@ void advance_motion_slots(u8 **task)
                     slot->xBase = slot->x & pixelMask;
                 }
                 slot->x = slot->x + slot->vx;
-                if (((s32)slot->xLim << 8) >= slot->x)
+                if ((slot->xLim << 8) >= slot->x)
                 {
-                    slot->x = (s32)slot->xLim << 8;
+                    slot->x = slot->xLim << 8;
                     arrived = 1;
                 }
             }
@@ -1442,10 +1442,10 @@ void advance_motion_slots(u8 **task)
                     slot->yBase = slot->y & pixelMask;
                 }
                 slot->y = slot->y + slot->vy;
-                if (((s32)slot->yLim << 8) <= slot->y)
+                if ((slot->yLim << 8) <= slot->y)
                 {
-                    slot->y = (s32)slot->yLim << 8;
-                    arrived = (s16)(arrived | 2);
+                    slot->y = slot->yLim << 8;
+                    arrived = (arrived | 2);
                 }
             }
             else
@@ -1455,10 +1455,10 @@ void advance_motion_slots(u8 **task)
                     slot->yBase = slot->y & pixelMask;
                 }
                 slot->y = slot->y + slot->vy;
-                if (((s32)slot->yLim << 8) >= slot->y)
+                if ((slot->yLim << 8) >= slot->y)
                 {
-                    slot->y = (s32)slot->yLim << 8;
-                    arrived = (s16)(arrived | 2);
+                    slot->y = slot->yLim << 8;
+                    arrived = (arrived | 2);
                 }
             }
             switch (i)
@@ -1477,13 +1477,13 @@ void advance_motion_slots(u8 **task)
                 {
                     dx += 0xFF;
                 }
-                dxPixels = ((s32)((u32)dx << 8)) >> 16;   /* (s16)(dx / 0x100) */
+                dxPixels = ((dx << 8)) >> 16;   /* (s16)(dx / 0x100) */
                 dy = slot->y - slot->yBase;
                 if (dy < 0)
                 {
                     dy += 0xFF;
                 }
-                dyPixels = ((s32)((u32)dy << 8)) >> 16;
+                dyPixels = ((dy << 8)) >> 16;
                 offset_obj_pos_by_mode((struct TrackObj *)obj, kind, dxPixels, dyPixels);
             }
             }
@@ -1577,7 +1577,7 @@ void start_effect_slot(u32 *owner, u32 script, u8 arg, u16 scriptId)
         {
             return;
         }
-        if ((*(u8 *)(state + EFFECT_FLAGS_55A) & 1) == 0)
+        if ((*(state + EFFECT_FLAGS_55A) & 1) == 0)
         {
             return;
         }
@@ -1615,7 +1615,7 @@ void teardown_effect_task(u8 *handle, u32 flags)
         *(u8 **)(record + 0x18) = (u8 *)localTask;
         dst = (u8 *)localTask;
         base = record - 4;
-        *(u16 *)(dst + 8) = (u16)((u32)handle - (u32)base + *(u16 *)(gTaskTemplate + 8));
+        *(u16 *)(dst + 8) = (handle - base + *(u16 *)(gTaskTemplate + 8));
     }
 
     text_window_close();
@@ -1789,7 +1789,7 @@ u32 clear_effect_bit_54a(void *owner, void *ent, void *thread, u32 *args)
     u32 flag = *args++;
     if (flag == 0)
     {
-        u16 *flags = (u16 *)((u8 *)gEffectState + 0x54A);
+        u16 *flags = (u16 *)(gEffectState + 0x54A);
         u32 mask = 1 << *args;
         *flags &= ~mask;
     }
@@ -1826,7 +1826,7 @@ u32 setup_effect_record(struct OwnerObj *owner, void *unused, s32 *args)
     {
         s32 index = *args;
 
-        record->obj = (u8 *)*(owner->room->entries + index);
+        record->obj = *(owner->room->entries + index);
     }
     return 1;
 }
@@ -1838,7 +1838,7 @@ u32 set_var_from_halfwords(struct OwnerObj *owner, u8 *dst, s16 *args, u8 *value
 {
     u8 *target = dst + 0x18;
     u8 *vars = gSaveData + 0x38C;
-    set_var(value, target, vars, (u8 *)0, args[0], owner->room->half11E);
+    set_var(value, target, vars, 0, args[0], owner->room->half11E);
     return 1;
 }
 
@@ -1859,7 +1859,7 @@ u32 set_var_from_point(struct OwnerObj *owner, u8 *thread, s32 *args, u8 *state)
     tile = (void *)tile_ptr_at(owner->room->map304, ((s16 *)args)[4], ((s16 *)args)[6]);
     slot = thread + 0x18;
     vars = gSaveData + 0x38C;
-    set_var(state, slot, vars, (u8 *)0, ((s16 *)args)[0], (u32)tile);
+    set_var(state, slot, vars, 0, args[0], (u32)tile);
     return 1;
 }
 
@@ -1888,7 +1888,7 @@ u32 cmd_set_var_direction(struct OwnerObj *owner, u8 *dst, struct VarDirCmd *cmd
     }
     slot = dst + 0x18;
     saveFlags = gSaveData + 0x38C;
-    set_var(var_mid, slot, saveFlags, (u8 *)0, cmd->var, direction);
+    set_var(var_mid, slot, saveFlags, 0, cmd->var, direction);
     return 1;
 }
 
@@ -1923,7 +1923,7 @@ u32 list_query_copy_word(struct OwnerObj *owner, u32 *record)
 u32 list_probe_copy_word(struct OwnerObj *owner, u32 *dst)
 {
     u32 result;
-    if ((u8)obj_flag_291_bit0(owner->room) == 0)
+    if (obj_flag_291_bit0(owner->room) == 0)
     {
         result = 1;
     }
@@ -2078,14 +2078,14 @@ u32 obj_set_bit0_208(struct OwnerObj *owner, void *unused, u32 *flag)
 // args[0], stores args[1] in *dst. Always returns 1.
 u32 obj_status_check_copy(void *unused0, u32 *dst, u32 *args)
 {
-    u32 found = (u8)build_menu_list(0, 3, 0);
+    u32 found = build_menu_list(0, 3, 0);
     u32 match;
     u32 expect;
     if (found == 0)
     {
-        found = (u8)char_menu_list(0, 0, 1);
+        found = char_menu_list(0, 0, 1);
         if (found == 0)
-            found = (u8)char_menu_list(1, 0, 1);
+            found = char_menu_list(1, 0, 1);
     }
     match = 0;
     if (found == 0)
@@ -2279,7 +2279,7 @@ u32 set_flag_from_row(void *unused0, void *unused1, s32 *args)
  * into dst[0] and returns 0; otherwise returns 1. */
 u32 effect_idle_copy_word(void *unused, u32 *dst, u32 *args)
 {
-    if ((*(u16 *)((u8 *)gEffectState + 0x55E) & 0x603F) != 0)
+    if ((*(u16 *)(gEffectState + 0x55E) & 0x603F) != 0)
     {
         dst[0] = dst[5];
         return 0;
@@ -2657,7 +2657,7 @@ u32 obj_motion_command(void *unused0, void *obj, void *thread, u32 *args)
     {
         obj_set_move(obj, mode, args[0]);
         {
-            u16 *thread_flags = (u16 *)((u8 *)thread + 0xA0);
+            u16 *thread_flags = (thread + 0xA0);
             s16 bits = 0x42;
             bits |= *thread_flags;
             *thread_flags = bits;
@@ -2684,7 +2684,7 @@ u32 probe_object_entry(struct OwnerObj *owner, void *ent, void *rec, s32 *block)
     s32 *entry = *(s32 **)(base + 0x28);
     u32 result;
     u32 started = contacts_obj_start_move(ent, 2, 0, (entry[3] >> 8) + block[1], (entry[4] >> 8) + block[2], (entry[5] >> 8) + block[3], 1);
-    if ((u8)started == 0)
+    if (started == 0)
     {
         result = 1;
     }
@@ -2763,7 +2763,7 @@ u32 probe_object_entry_plain(struct OwnerObj *owner, void *ent, void *rec, s32 *
     s32 *entry = *(s32 **)(base + 0x28);
     u32 result;
     u32 started = contacts_obj_start_move(ent, 1, 0, entry[3] >> 8, entry[4] >> 8, entry[5] >> 8, 0);
-    if ((u8)started == 0)
+    if (started == 0)
     {
         result = 1;
     }
@@ -2792,9 +2792,9 @@ u32 unpack_and_set_flags(struct OwnerObj *owner, void *obj, void *third, s32 *bl
         s32 speed = *block;
         *block = (speed & 0x40) ? ((speed & 0xF) << 4) : (speed << 8);
         if (*block != 0)
-            set_half_23e(obj, (s16)*block);
+            set_half_23e(obj, *block);
     }
-    contacts_obj_start_move(obj, flags & 3, 1, x, y, z, ((u16 *)block)[0]);
+    contacts_obj_start_move(obj, flags & 3, 1, x, y, z, block[0]);
     set_flag_a0_2(owner, obj, third, 0);
     return 0;
 }
@@ -2815,10 +2815,10 @@ u32 scale_and_probe_block(struct OwnerObj *owner, void *obj, void *rec, s32 *blo
         s32 value = block[5];
         block[5] = (value & 0x40) ? ((value & 0xF) << 4) : (value << 8);
         if (block[5] != 0)
-            set_half_23e(obj, (s16)block[5]);
+            set_half_23e(obj, block[5]);
     }
     hit = contacts_obj_start_move(obj, (block[1] >> 1) & 3, block[1] & 1, block[2], block[3], block[4], ((u16 *)block)[10]);
-    if ((u8)hit == 0)
+    if (hit == 0)
     {
         result = 1;
     }

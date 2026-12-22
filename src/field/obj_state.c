@@ -108,14 +108,14 @@ void obj_sync_sub_slot(struct FieldObj *obj, s32 slot)
     if (slot == 0)
     {
         obj->anim220 = obj->sub->anim;
-        flip = ((u32)obj->sub->mirror.byte << 25) >> 31;
+        flip = (obj->sub->mirror.byte << 25) >> 31;
         ((struct SlotBits *)&obj->flags215)->flip0 = flip;
         ((struct SlotBits *)&obj->flags215)->has0 = 1;
     }
     else
     {
         obj->anim221 = obj->sub->anim;
-        flip = ((u32)obj->sub->mirror.byte << 25) >> 31;
+        flip = (obj->sub->mirror.byte << 25) >> 31;
         ((struct SlotBits *)&obj->flags215)->flip1 = flip;
         ((struct SlotBits *)&obj->flags215)->has1 = 1;
     }
@@ -217,10 +217,10 @@ void obj_apply_state_a(struct FieldObj *obj)
     if (bits & 0x40)
     {
         /* state changed: cur = prev */
-        prevState = ((u32)(bits << 26)) >> 29;
+        prevState = ((bits << 26)) >> 29;
         restored = (bits & -8) | prevState;
         *state = restored;
-        if (((u32)(restored << 29) >> 29) > 2)
+        if (((restored << 29) >> 29) > 2)
             obj->unk02 = obj->unk24 << 5;
         *(s8 *)state &= -0x41;
     }
@@ -270,10 +270,10 @@ void obj_apply_state_b(struct FieldObj *obj)
     if (bits & 0x40)
     {
         /* state changed: cur = prev */
-        prevState = ((u32)(bits << 26)) >> 29;
+        prevState = ((bits << 26)) >> 29;
         restored = (bits & -8) | prevState;
         *state = restored;
-        if (((u32)(restored << 29) >> 29) > 2)
+        if (((restored << 29) >> 29) > 2)
             obj->unk02 = obj->unk24 << 5;
         *(s8 *)state &= -0x41;
     }
@@ -292,7 +292,7 @@ void obj_apply_state_b(struct FieldObj *obj)
         anim = -1;
     slotFlags = obj->flags215;
     if (slotFlags & 4)
-        flip = ((u32)(slotFlags << 27)) >> 31;
+        flip = ((slotFlags << 27)) >> 31;
     else
         flip = -1;
     obj_refresh_anim_state(obj, idOverridden, anim, flip);

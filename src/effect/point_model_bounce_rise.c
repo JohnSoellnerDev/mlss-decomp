@@ -51,14 +51,14 @@ void obj_bounce_zoom_point_a(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     scale = *data++;
     scaleStep = *data++;
     height = *data++;
     fallVel = *data++;
     bounce = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -141,7 +141,7 @@ void obj_bounce_zoom_point_a(struct PointObj *obj)
         }
         fallVel = bounce << 8;
     }
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = scale;
     *data++ = scaleStep;
     *data++ = height;
@@ -177,14 +177,14 @@ void obj_bounce_zoom_point_b(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     scale = *data++;
     scaleStep = *data++;
     height = *data++;
     fallVel = *data++;
     bounce = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -271,7 +271,7 @@ void obj_bounce_zoom_point_b(struct PointObj *obj)
         fallVel = bounce << 8;
     }
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = scale;
     *data++ = scaleStep;
     *data++ = height;
@@ -313,14 +313,14 @@ void obj_bounce_zoom_model10(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     scale = *data++;
     scaleStep = *data++;
     height = *data++;
     fallVel = *data++;
     bounce = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -403,7 +403,7 @@ void obj_bounce_zoom_model10(struct PointObj *obj)
         }
         fallVel = bounce << 8;
     }
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = scale;
     *data++ = scaleStep;
     *data++ = height;
@@ -433,7 +433,7 @@ void obj_bounce_point_plain(struct Point1Obj *obj)
     s32 tmp;
     s32 offs;
 
-    words = (s32 *)obj->data;
+    words = obj->data;
     height = *words++;
     speed = *words++;
     bounce = *words++;
@@ -502,7 +502,7 @@ void obj_bounce_point_plain(struct Point1Obj *obj)
         }
         speed = bounce << 8;
     }
-    words = (s32 *)obj->data;
+    words = obj->data;
     *words++ = height;
     *words++ = speed;
     *words = bounce;

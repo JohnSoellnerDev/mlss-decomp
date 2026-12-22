@@ -236,7 +236,7 @@ static inline s32 move_obj_height(struct MoveObj *o, s32 tm)
     }
     else
     {
-        h = o->baseH - ((s16)o->velH * tm) / 0x1000;
+        h = o->baseH - (o->velH * tm) / 0x1000;
     }
     return h;
 }
@@ -253,8 +253,8 @@ u32 glide_step_to_base(u8 *obj)
     if ((s16)mover->timer > 0)
     {
         remaining = (s16)mover->timer;
-        mover->posY = mover->baseX - ((s16)mover->velX * remaining) / 0x1000;
-        mover->posZ = mover->baseY - ((s16)mover->velY * remaining) / 0x1000;
+        mover->posY = mover->baseX - (mover->velX * remaining) / 0x1000;
+        mover->posZ = mover->baseY - (mover->velY * remaining) / 0x1000;
         mover->posZB = move_obj_height(mover, remaining);
         return 0;
     }
@@ -340,8 +340,8 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
  * they close; the axis with the shortest time to contact wins. */
 s32 contact_face(struct Actor *self, struct Actor *other)
 {
-    s8 *selfBox = (s8 *)&self->boxMinX;
-    s8 *otherBox = (s8 *)&other->boxMinX;
+    s8 *selfBox = &self->boxMinX;
+    s8 *otherBox = &other->boxMinX;
     s32 face;
     s32 selfLo;
     s32 selfHi;

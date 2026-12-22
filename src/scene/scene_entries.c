@@ -99,19 +99,19 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->entries[index] = entry;
             break;
         case 1:
-            obj->entries[index] = (struct SceneItem *)obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind1, 1), def, index);
+            obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind1, 1), def, index);
             if (obj->first1 == 0)
                 obj->first1 = index;
             obj->count1++;
             break;
         case 2:
-            obj->entries[index] = (struct SceneItem *)obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind2, 1), def, index);
+            obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gHeapTagItemKind2, 1), def, index);
             if (obj->listAStart == 0)
                 obj->listAStart = index;
             obj->listACount++;
             break;
         case 3:
-            obj->entries[index] = (struct SceneItem *)obj_init_with_child(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
+            obj->entries[index] = obj_init_with_child(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
             if (((struct SceneItem *)obj->entries[index])->child != 0)
                 ((struct SceneItem *)obj->entries[index])->child->index54 = index;
             if (obj->modeStart == 0)
@@ -119,7 +119,7 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->modeCount++;
             break;
         case 4:
-            obj->entries[index] = (struct SceneItem *)obj_init(heap_alloc2(0x33C, 1, gSceneObjKind4Tag, 1), def, index);
+            obj->entries[index] = obj_init(heap_alloc2(0x33C, 1, gSceneObjKind4Tag, 1), def, index);
             if (obj->listB1Start == 0)
                 obj->listB1Start = index;
             obj->listB1Count++;
@@ -171,7 +171,7 @@ void build_scene_children(struct Room *obj, u32 def)
     obj->motionCount = obj->count1 + obj->listACount + obj->modeCount;
 
     for (slot = 0; slot < 8; slot++)
-        obj->heapBufs[slot] = (void *)set_low3_bits(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
+        obj->heapBufs[slot] = set_low3_bits(heap_alloc2(0x4C, 1, gSceneObjItemTag, 1), slot);
 }
 
 extern const u8 gTagSblk[];
@@ -221,7 +221,7 @@ void build_object_table(struct Room *room)
             ((struct HitFlagsView *)room)->hits[room->hitCount].flags.blocked = test_flag(gSaveData + 0x38C, 0, blockId + 0x1360);
             room->hits[room->hitCount].tileX = block[1];
             room->hits[room->hitCount].tileY = block[2];
-            room->hits[room->hitCount].tileZ = tag = (block[3] & 0x7F) + ((((block[5] & 0x20) ? 0xFFFFFFE0 : 0) | (u8)(block[5] >> 1)) >> 3);
+            room->hits[room->hitCount].tileZ = tag = (block[3] & 0x7F) + ((((block[5] & 0x20) ? 0xFFFFFFE0 : 0) | (block[5] >> 1)) >> 3);
             room->hits[room->hitCount].half4 = blockId;
             room->hits[room->hitCount].data = block;
             room->hitCount++;

@@ -52,12 +52,12 @@ void obj_spring_turn_points_2eb8(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     scale = *data++;
     spring = *data++;
     springVel = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -139,7 +139,7 @@ void obj_spring_turn_points_2eb8(struct PointObj *obj)
     }
     spring += springVel;
     springVel -= spring / 0x80;
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = scale;
     *data++ = spring;
     *data = springVel;
@@ -181,12 +181,12 @@ void obj_spring_turn_points_3120(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     scale = *data++;
     spring = *data++;
     springVel = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -268,7 +268,7 @@ void obj_spring_turn_points_3120(struct PointObj *obj)
     }
     spring += springVel;
     springVel -= spring / 0x80;
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = scale;
     *data++ = spring;
     *data = springVel;
@@ -308,12 +308,12 @@ void obj_spring_turn_points_3388(struct PointObj *obj)
     s32 tmp;
     s32 ofs;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     zoom = *state++;
     angle = *state++;
     angleVel = *state++;
     pt.oam = obj->rec->model;
-    rowCount = block_flag_byte((struct PartObj *)obj->rec);
+    rowCount = block_flag_byte(obj->rec);
     modelSaved = 0;
     oam_list_rows_b(pt.oam, rowCount);
     py = &pt.y;
@@ -397,7 +397,7 @@ void obj_spring_turn_points_3388(struct PointObj *obj)
     /* spring: the angle accelerates back towards 0 */
     angle += angleVel;
     angleVel -= angle / 0x80;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = zoom;
     *state++ = angle;
     *state = angleVel;
@@ -436,12 +436,12 @@ void obj_spring_turn_points_35f0(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     scale = *data++;
     spring = *data++;
     springVel = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -523,7 +523,7 @@ void obj_spring_turn_points_35f0(struct PointObj *obj)
     }
     spring += springVel;
     springVel -= spring / 0x80;
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = scale;
     *data++ = spring;
     *data = springVel;
@@ -552,12 +552,12 @@ void obj_scroll_point_3858(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     drift = *data++;
     scale = *data++;
     rec = obj->rec;
     pt.oam = rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)rec);
+    pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -614,7 +614,7 @@ void obj_scroll_point_3858(struct PointObj *obj)
     scale += 8;
     rec->unk4 = scale;
     rec->unk6 = scale;
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = drift;
     *data = scale;
 }
@@ -647,14 +647,14 @@ void obj_scroll_bounce_point_3978(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     drift = *data++;
     bounce = *data++;
     bounceVel = *data++;
     scale = *data++;
     rec = obj->rec;
     pt.oam = rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)rec);
+    pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -718,7 +718,7 @@ void obj_scroll_bounce_point_3978(struct PointObj *obj)
     scale += 4;
     rec->unk4 = scale;
     rec->unk6 = scale;
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = drift;
     *data++ = bounce;
     *data++ = bounceVel;
@@ -759,12 +759,12 @@ void obj_grow_turn_points_3ac0(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     scale = *data++;
     angle = *data++;
     height = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -847,7 +847,7 @@ void obj_grow_turn_points_3ac0(struct PointObj *obj)
     scale += 0x100;
     angle += 4;
     height -= 0x100;
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = scale;
     *data++ = angle;
     *data = height;
@@ -884,13 +884,13 @@ void obj_damped_zoom_turn_points_3d24(struct PointObj *obj)
     s32 t;
     s32 pos;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     scale = *state++;
     scaleStep = *state++;
     yaw = *state++;
     yOffset = *state++;
     pt.oam = obj->rec->model;
-    attr = block_flag_byte((struct PartObj *)obj->rec);
+    attr = block_flag_byte(obj->rec);
     modelSaved = 0;
     oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
@@ -972,7 +972,7 @@ void obj_damped_zoom_turn_points_3d24(struct PointObj *obj)
     scaleStep = (scaleStep * 7) / 8;
     yaw += 8;
     yOffset -= 0x200;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = scale;
     *state++ = scaleStep;
     *state++ = yaw;
@@ -1004,12 +1004,12 @@ void obj_bounce_point_3fb0(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     height = *data++;
     velocity = *data++;
     launch = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -1073,7 +1073,7 @@ void obj_bounce_point_3fb0(struct PointObj *obj)
         }
         velocity = launch << 8;
     }
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = height;
     *data++ = velocity;
     *data = launch;
@@ -1105,12 +1105,12 @@ void obj_bounce_point_40dc(struct PointObj *obj)
     s32 tmp;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     height = *data++;
     heightVel = *data++;
     rebound = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -1174,7 +1174,7 @@ void obj_bounce_point_40dc(struct PointObj *obj)
         }
         heightVel = rebound << 8;
     }
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = height;
     *data++ = heightVel;
     *data = rebound;

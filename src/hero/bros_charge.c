@@ -133,7 +133,7 @@ void random_jump_spawn_orbit_child_a(struct Actor *obj)
 
     child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
-    act = (u8 *)&child->mode;
+    act = &child->mode;
     *act = *act | 6; // action mode 3
     child->boxMinX = 0xF6;
     child->boxMaxX = 8;
@@ -145,7 +145,7 @@ void random_jump_spawn_orbit_child_a(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->anim = gAnim284;
-    act = (u8 *)&child->mode;
+    act = &child->mode;
     *act = *act | 0x40;
     child->handler68 = on_arrive;
     child->flags.bits.bit0 = 1;
@@ -378,7 +378,7 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
 
     child = obj_spawn(obj->part, 0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, 0, 1);
     obj->child = child;
-    act = (u8 *)&child->mode;
+    act = &child->mode;
     *act = *act | 6; // action mode 3
     child->boxMinX = 0xF6;
     child->boxMaxX = 8;
@@ -390,7 +390,7 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->anim = gAnim284;
-    act = (u8 *)&child->mode;
+    act = &child->mode;
     *act = *act | 0x40;
     child->handler68 = on_arrive;
     child->flags.bits.bit0 = 1;
@@ -729,7 +729,7 @@ u32 random_jump_setup_slot_spawn(struct Actor *obj)
 
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    slotValue = (u32 *)&obj->part->damageScale;
+    slotValue = &obj->part->damageScale;
     member = (u8 *)gParty;
     partyIndex = ~obj->part->slot;
     member = member + 0x3C * partyIndex;
@@ -826,7 +826,7 @@ void hold_orbit_arc_rise_f(struct Actor *obj)
     if (obj->dh <= 0)
     {
         obj->state = arc_land_f;
-        if ((u8)try_park_in_slot(obj) == 0)
+        if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, HERO_ACTION_FALL, LUIGI_ANIM_BASE, 0);
             obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
@@ -846,7 +846,7 @@ void hold_orbit_arc_rise_e(struct Actor *obj)
     if (obj->dh <= 0)
     {
         obj->state = hold_orbit_arc_land_e;
-        if ((u8)try_park_in_slot(obj) == 0)
+        if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             obj->sprite->flags.bits.mode = 1;
@@ -2608,11 +2608,11 @@ void hold_decay_jump_timer_arc_b(struct Actor *obj)
 void hold_decay_arc_rise_a(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posZ = obj->baseZ + (s16)obj->dh;
-    if ((s16)obj->dh <= 0)
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->dh <= 0)
     {
         obj->state = hold_decay_arc_land_a;
-        if ((u8)try_park_in_slot(obj) == 0)
+        if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             ((struct PoseMode *)obj->sprite)->mode = 1;
@@ -2627,11 +2627,11 @@ void hold_decay_arc_rise_a(struct Actor *obj)
 void hold_decay_arc_rise_b(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posZ = obj->baseZ + (s16)obj->dh;
-    if ((s16)obj->dh <= 0)
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->dh <= 0)
     {
         obj->state = hold_decay_arc_land_b;
-        if ((u8)try_park_in_slot(obj) == 0)
+        if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             ((struct PoseMode *)obj->sprite)->mode = 1;
@@ -2647,7 +2647,7 @@ void hold_decay_arc_land_a(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->dhStep;
-    height = obj->baseZ + (s16)obj->dh;
+    height = obj->baseZ + obj->dh;
     obj->posZ = height;
     if (height <= obj->part->targetH)
     {
@@ -2667,7 +2667,7 @@ void hold_decay_arc_land_b(struct Actor *obj)
     s32 newH;
 
     obj->dh += obj->dhStep;
-    newH = obj->baseZ + (s16)obj->dh;
+    newH = obj->baseZ + obj->dh;
     obj->posZ = newH;
     if (newH <= obj->part->targetH)
     {

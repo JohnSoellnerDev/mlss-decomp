@@ -758,7 +758,7 @@ struct AnimTask *anim_task_create(void *obj, u32 prio, const void *data)
     void *glyphs;
     struct AnimTask *task;
 
-    task_insert(obj, (u8)prio, data);
+    task_insert(obj, prio, data);
     task = obj;
     task->unk18 = gTimerDesc;
     glyphs = heap_alloc(read_varlen_plus1(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
@@ -790,7 +790,7 @@ void anim_global_create(u32 prio)
     if (gCurObj == 0)
     {
         gCurObj = anim_task_create(heap_alloc2(0x2C, 0, gHeapTagAnimTask, 0), (u8)prio, gHeapTagAnimTask);
-        set_flag_2_2((u8 *)gCurObj);
+        set_flag_2_2(gCurObj);
     }
 }
 

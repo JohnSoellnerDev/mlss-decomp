@@ -189,7 +189,7 @@ void probe_sub_pair_target(struct Room *obj, u8 flag)
     obj->subA->state4 = 0xA8;
     sub1->state4 = 0xA8;
     sub0 = obj->subA;
-    entryOffset = ((s32)(sub0->slot33C.byte << 25)) >> 23;
+    entryOffset = ((sub0->slot33C.byte << 25)) >> 23;
     base = (u8 *)obj + 0x28;
     entry = *(struct PairEntry **)(base + entryOffset);
     targetX = entry->posX / 0x100;
@@ -345,12 +345,12 @@ void pair_state_a1_b2_step(struct Room *obj)
             {
                 if ((obj->slotUse.bytes[0] & 4) != 0)
                 {
-                    obj_init_motion((struct FieldObj *)obj->subA, 0x200, 0x3F, (s16)obj->subA->move23E);
+                    obj_init_motion((struct FieldObj *)obj->subA, 0x200, 0x3F, obj->subA->move23E);
                     ((struct Bits8 *)&obj->slotUse.bytes[0])->b3 = 1;
                 }
                 else
                 {
-                    obj_init_motion((struct FieldObj *)obj->subA, 0x3F8, 0x3F, (s16)obj->subA->move23E);
+                    obj_init_motion((struct FieldObj *)obj->subA, 0x3F8, 0x3F, obj->subA->move23E);
                     ((struct Bits8 *)&obj->slotUse.bytes[0])->b3 = 0;
                 }
                 set_slot_value(0x2B, -1);
@@ -366,7 +366,7 @@ void pair_state_a1_b2_step(struct Room *obj)
     case 6:
         if ((s16)obj->subB->state4 == 0xA7)
         {
-            s32 spd = (s16)obj->subA->move23E;
+            s32 spd = obj->subA->move23E;
             s32 slowed;
 
             if (((struct Lo3BitsU *)&obj->subA->dir24)->lo3 == (obj->subA->dir2 >> 5))
@@ -374,7 +374,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             else
                 slowed = spd - 0x80;
             obj->subA->move23E = slowed;
-            if ((s16)obj->subA->move23E < 0)
+            if (obj->subA->move23E < 0)
                 obj->subA->move23E = 0;
         }
         if (obj->timer26E > 0)
@@ -385,7 +385,7 @@ void pair_state_a1_b2_step(struct Room *obj)
             goto L_668;
         if (obj->timer26E != 0)
             goto L_54e;
-        if ((s16)obj->subA->move23E <= 0x18)
+        if (obj->subA->move23E <= 0x18)
             goto L_54e;
         if ((s16)obj->subA->state4 == 0xA4)
         {
@@ -413,7 +413,7 @@ L_54e:
         if ((s16)obj->subA->state4 == 0xA4 && (s8)obj->field261 == 0)
             obj->subA->dir2 = *(u8 *)&obj->subA->dir24 << 5;
         ((struct Bits8 *)&obj->slotUse.bytes[0])->b2 = 0;
-        if ((s16)obj->subA->move23E > 0xFF && (s8)obj->field261 == 0)
+        if (obj->subA->move23E > 0xFF && (s8)obj->field261 == 0)
         {
             u16 *row = &gCellSpeedKeyTable[((struct Lo3BitsP *)&obj->subA->dir24)->lo3 * 3];
             s32 j;
@@ -424,7 +424,7 @@ L_54e:
                 {
                     ((struct Bits8 *)&obj->slotUse.bytes[0])->b2 = 1;
                     obj->subA->move23E -= 12;
-                    if ((s16)obj->subA->move23E <= 0xFF)
+                    if (obj->subA->move23E <= 0xFF)
                         obj->subA->move23E = 0x100;
                     break;
                 }
@@ -435,12 +435,12 @@ L_54e:
         if ((obj->slotUse.bytes[0] & 4) != 0)
             goto L_668;
         obj->subA->move23E += 0x19;
-        if ((s16)obj->subA->move23E > 0x300)
+        if (obj->subA->move23E > 0x300)
             obj->subA->move23E = 0x300;
 L_668:
         if ((s8)obj->field261 == 0)
             goto L_7ca;
-        obj->field268 = arc_tan2((s16)obj->subA->move23E, 0x1D);
+        obj->field268 = arc_tan2(obj->subA->move23E, 0x1D);
         if ((s8)obj->field261 < 0)
             obj->field268 = -obj->field268;
         oldTurn = obj->field264;
@@ -466,9 +466,9 @@ L_668:
             else if (oldTurn > -0x3555 && (s32)obj->field264 <= -0x3555)
                 PART_BITS(obj->subA)->cell24.lo3 = obj->field260 / 32 - 2;
         }
-        if ((s8)obj->field261 > 0 && ((s32)(s8)obj->field261 << 8) <= (s32)obj->field264)
+        if ((s8)obj->field261 > 0 && ((s8)obj->field261 << 8) <= (s32)obj->field264)
             goto L_788;
-        if ((s8)obj->field261 < 0 && ((s32)(s8)obj->field261 << 8) >= (s32)obj->field264)
+        if ((s8)obj->field261 < 0 && ((s8)obj->field261 << 8) >= (s32)obj->field264)
             goto L_788;
         goto L_7ca;
 L_788:
@@ -478,8 +478,8 @@ L_788:
         obj->field268 = 0;
         obj->field264 = 0;
 L_7ca:
-        obj->subA->ofsX242 = (s16)obj->subA->move23E * gSineTable[obj->subA->dir2] / 0x4000;
-        obj->subA->ofsY244 = -(s16)obj->subA->move23E * gCosineTable[obj->subA->dir2] / 0x4000;
+        obj->subA->ofsX242 = obj->subA->move23E * gSineTable[obj->subA->dir2] / 0x4000;
+        obj->subA->ofsY244 = -obj->subA->move23E * gCosineTable[obj->subA->dir2] / 0x4000;
         child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
         switch ((s16)obj->subB->state4)
         {
@@ -573,10 +573,10 @@ L_7ca:
         if (obj->timer26E > 0xFFF)
         {
             obj->subA->move23E -= 8;
-            if ((s16)obj->subA->move23E <= 7)
+            if (obj->subA->move23E <= 7)
                 obj->subA->move23E = 8;
-            obj->subA->ofsX242 = (s16)obj->subA->move23E * gSineTable[obj->subA->dir2] / 0x4000;
-            obj->subA->ofsY244 = -(s16)obj->subA->move23E * gCosineTable[obj->subA->dir2] / 0x4000;
+            obj->subA->ofsX242 = obj->subA->move23E * gSineTable[obj->subA->dir2] / 0x4000;
+            obj->subA->ofsY244 = -obj->subA->move23E * gCosineTable[obj->subA->dir2] / 0x4000;
         }
         obj->timer26E += obj->subA->move23E;
         child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));

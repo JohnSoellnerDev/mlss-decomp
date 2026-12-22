@@ -166,7 +166,7 @@ struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charB
     screenBlock = screenBlock <= 0 ? 0 : screenBlock > 31 ? 31 : screenBlock;
     palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
     obj->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
-    obj->mapBase = (u16 *)((u8 *)0x06000000 + screenBlock * 0x800);
+    obj->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
     obj->palette = (u8 *)0x02000080 + palette * 0x20;
     map = obj->mapBase;
     for (i = 0; i < 0x400; i++)
@@ -177,7 +177,7 @@ struct TilemapObj *tilemap_obj_init(struct TilemapObj *obj, u16 layer, u16 charB
             map[i * 32 + j] = (i * 16 + j) | (palette << 12);
     }
     palette_fade16((u8 *)obj, 0x1F, 0x1F, 0x1F);
-    cpu_fast_set((void *)gJumpRopeFillTile, obj->charBase + 0x2000, 8);
+    cpu_fast_set(gJumpRopeFillTile, obj->charBase + 0x2000, 8);
     cpu_fast_set(obj->tiles, obj->charBase, 0x800);
     obj->unk24 = -0x38;
     obj->unk28 = -0x10;
@@ -265,7 +265,7 @@ s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 p
     src = gRomPaletteStatus;
     if (gSys.linkMode)
         src += 0x20;
-    cpu_fast_set((void *)src, pal, 8);
+    cpu_fast_set(src, pal, 8);
     win[7] = (s32)heap_alloc_raw(1, 0x301F, gHeapTagWindowTiles);
     if (win[7] == 0)
         return win;
@@ -284,7 +284,7 @@ s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 p
             map[i * 32 + j] = (i * 32 + j) | (palette << 12);
     }
     cpu_fast_set(tiles, charBase, 0xC00);
-    cpu_fast_set((void *)gJumpRopeFillTile, (u8 *)win[14] + 0x3000, 8);
+    cpu_fast_set(gJumpRopeFillTile, (u8 *)win[14] + 0x3000, 8);
     switch (layer)
     {
     case 0:
@@ -433,8 +433,8 @@ void window_layout_plain(s32 *win, u8 *src, s32 x, s32 y)
     win[WIN_MAX_IDX] = 0;
     win[WIN_STATE] = 0;
     obj_release_slots((void *)win[WIN_SPRITE]);
-    *(s16 *)win[WIN_SCROLL_X] = -(s16)win[WIN_X];
-    *(s16 *)win[WIN_SCROLL_Y] = -(s16)win[WIN_Y];
+    *(s16 *)win[WIN_SCROLL_X] = -win[WIN_X];
+    *(s16 *)win[WIN_SCROLL_Y] = -win[WIN_Y];
     obj_flush_tiles((u8 *)win);
 }
 
@@ -508,7 +508,7 @@ void win_set_layout(s32 *win, u8 *src, s32 x, s32 y)
                        (((0x20 - win[WIN_W]) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 2);
     text_set_string((struct TextPrinter *)(win + WIN_VOICE), 0, 6, src + 2);
     // Calls the RAM copy of frame_9slice_tiles_routine.
-    ((void (*)(void *))(win[WIN_FRAME_ROUTINE] + ((u32)frame_9slice_tiles_routine - (u32)frame_9slice_tiles)))((u8 *)win + 0x20);
+    ((void (*)(void *))(win[WIN_FRAME_ROUTINE] + (frame_9slice_tiles_routine - frame_9slice_tiles)))((u8 *)win + 0x20);
     win[WIN_WAIT] = 0;
     win[WIN_BRANCH_RET] = 0;
     win[WIN_COUNT] = 0;
@@ -516,8 +516,8 @@ void win_set_layout(s32 *win, u8 *src, s32 x, s32 y)
     win[WIN_MAX_IDX] = 0;
     win[WIN_STATE] = 0;
     obj_release_slots((void *)win[WIN_SPRITE]);
-    *(s16 *)win[WIN_SCROLL_X] = -(s16)win[WIN_X];
-    *(s16 *)win[WIN_SCROLL_Y] = -(s16)win[WIN_Y];
+    *(s16 *)win[WIN_SCROLL_X] = -win[WIN_X];
+    *(s16 *)win[WIN_SCROLL_Y] = -win[WIN_Y];
     obj_flush_tiles((u8 *)win);
 }
 
@@ -737,7 +737,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                     return DIALOG_BUSY;
                 case DLG_PAGE:
                     obj_release_slots((struct Sprite *)win->sprite);
-                    ((void (*)(void *))((u32)win->unk4C + ((u32)frame_9slice_tiles_routine - (u32)frame_9slice_tiles)))((u8 *)win + 0x20);
+                    ((void (*)(void *))(win->unk4C + (frame_9slice_tiles_routine - frame_9slice_tiles)))((u8 *)win + 0x20);
                     win->unk14 = 0xC;
                     win->unk15 = 0x14;
                     win->unk5C = 0;
@@ -808,7 +808,7 @@ u32 obj_dialog_step(struct DialogObj *win)
                         x = (((win->unk34 - 1) << 16) >> 13) - width - 4;
                         break;
                     }
-                    text_set_string((struct TextPrinter *)((u8 *)win + 8), 0, (u8)x, (void *)win->text);
+                    text_set_string((struct TextPrinter *)((u8 *)win + 8), 0, x, (void *)win->text);
                     continue;
                 }
                 case DLG_WAIT:
@@ -1121,9 +1121,9 @@ void rom_offset_call_a(u8 *obj, u32 arg)
     u32 mode;
 
     mode = (u16)arg;
-    if (*(u8 *)(obj + 0x34) != 0)
+    if (*(obj + 0x34) != 0)
     {
-        draw = (void (*)(void *, void *, u32))(*(u8 **)(obj + 0x20) + ((u32)span_fill_rows - (u32)fill_rect_4bpp_clip));
+        draw = (void (*)(void *, void *, u32))(*(u8 **)(obj + 0x20) + (span_fill_rows - fill_rect_4bpp_clip));
         draw(*(void **)(obj + 4), *(void **)(obj + 0xc), mode);
     }
 }
@@ -1134,9 +1134,9 @@ void rom_offset_call_b(u8 *obj, u32 base)
        0x20, offset to the routine span_extents_line) three times at base, base + 8 and base + 0x10. */
     u32 routineOffset;
 
-    if (*(u8 *)(obj + 0x34) != 0)
+    if (*(obj + 0x34) != 0)
     {
-        routineOffset = (u32)span_extents_line - (u32)fill_rect_4bpp_clip;
+        routineOffset = span_extents_line - fill_rect_4bpp_clip;
         ((void (*)(void *, u32))(*(u8 **)(obj + 0x20) + routineOffset))(*(void **)(obj + 0xc), base);
         ((void (*)(void *, u32))(*(u8 **)(obj + 0x20) + routineOffset))(*(void **)(obj + 0xc), base + 8);
         ((void (*)(void *, u32))(*(u8 **)(obj + 0x20) + routineOffset))(*(void **)(obj + 0xc), base + 0x10);
@@ -1150,7 +1150,7 @@ void rom_offset_call_c(u8 *obj)
 {
     void (*fn)(void *, u32, s32);
 
-    if (*(u8 *)(obj + 0x34) != 0)
+    if (*(obj + 0x34) != 0)
     {
         fn = (void (*)(void *, u32, s32))(*(u8 **)(obj + 0x20) + ((u32)gFillRectHelperRoutine - (u32)fill_rect_4bpp_clip));
         fn(*(void **)(obj + 0xc), 10000, -10000);
@@ -1333,7 +1333,7 @@ void obj_refresh_flags(u8 *obj, s32 value)
     u32 flags;
     u8 *sprite;
 
-    flags = (u32)*(u16 *)(obj + 0x6C) << 16;
+    flags = *(u16 *)(obj + 0x6C) << 16;
     if (flags != 0)
     {
         if (((flags >> 17) & 1) != 0)
@@ -1395,14 +1395,14 @@ void obj_update_anim_state(struct GridObj *obj)
             dirRecords = gFrameRecordOffsets + 4;
             obj_load_record(sprite, dirRecords[obj->base.unk52] + (gKeyRecOffsets + 1)[mode], 0, 0, 0);
             if (obj->base.unk56 == 0)
-                *(u8 *)&((struct GridSprite *)obj->base.unk10)->attr12 |= 0x10;
+                *&((struct GridSprite *)obj->base.unk10)->attr12 |= 0x10;
         }
 skip_record:
         ;
     }
     if (obj->base.unk20 <= 0x87FF)
     {
-        *(u8 *)&((struct GridSprite *)obj->base.unk10)->prio1F |= 3;
+        *&((struct GridSprite *)obj->base.unk10)->prio1F |= 3;
     }
     else
     {
@@ -1589,7 +1589,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
         winPrio = 0x6E;
         // the window's sound id is cleared, then set
         *(u16 *)((u8 *)window + 0xA2) = 0;
-        *(u16 *)((u8 *)window + 0xA2) = winPrio;
+        *(u16 *)(window + 0xA2) = winPrio;
     }
     obj->unk44 = tilemap_obj_init(heap_alloc2(0x38, 0, gHeapTagTilemap, 0), 2, 3, 0x1D, 0xE, 0, (u8)0);
     tilemap_write_entry(obj->unk44, 1, 4, 4, 4);
@@ -1707,7 +1707,7 @@ struct Phase4Obj *scene_init_kind2(struct Phase4Obj *obj, u8 prio, const void *t
             *(s32 *)((u8 *)py + off) = y - 0x800;
             p[i * 3 + 2] = (bz - az) * i / 14 + az;
         }
-        obj_list_update_pos(list, 0, *(u32 *)((u8 *)cam + 0x1C));
+        obj_list_update_pos(list, 0, *(u32 *)(cam + 0x1C));
     }
     *(u16 *)gBgPaletteShadow = 0;
     reg = (u16 *)&gSys;
@@ -1725,7 +1725,7 @@ void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
     struct VtSlot *slot;
 
     obj->cls = (const struct RopeJumpClass *)gClassEaf8;
-    write_var(0x1CDE, (u16)obj->unk5C);
+    write_var(0x1CDE, obj->unk5C);
     if (obj->unk5C > 1)
         tween_groups_set_flag_bit(0x1F4, 1);
     path = obj->path40;
@@ -1741,7 +1741,7 @@ void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
     {
         /* the child's class at +0x10, its destructor slot at +8 */
         slot = (struct VtSlot *)(*(u8 **)(child + 0x10) + 8);
-        ((void (*)(void *, u32))slot->fn)(child + slot->offset, 3);
+        slot->fn(child + slot->offset, 3);
     }
     if (obj->unk3C != NULL)
         free_if_bit0(obj->unk3C, 3);
@@ -1751,7 +1751,7 @@ void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
     if (child != NULL)
     {
         slot = (struct VtSlot *)(*(u8 **)(child + 0x18) + 0x10);
-        ((void (*)(void *, u32))slot->fn)(child + slot->offset, 3);
+        slot->fn(child + slot->offset, 3);
     }
     if (obj->unk44 != NULL)
         obj_free_pair_bufs(obj->unk44, 3);
@@ -1761,7 +1761,7 @@ void obj_end_sequence(struct Phase4Obj *obj, u32 flags)
     if (child != NULL)
     {
         slot = (struct VtSlot *)(*(u8 **)(child + 0xC) + 8);
-        ((void (*)(void *, u32))slot->fn)(child + slot->offset, 3);
+        slot->fn(child + slot->offset, 3);
     }
     obj_run_callbacks();
     set_flags_2_3(obj->unk14);
@@ -2071,7 +2071,7 @@ void obj_panel_sequence(u8 *p)
         switch (obj->unk5C)
         {
         case 1:
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C8B0), textB[0], textB[1], flagB);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C8B0), textB[0], textB[1], flagB);
             if (obj->flags & 0x80)
             {
                 obj->flags &= ~0x80;
@@ -2081,22 +2081,22 @@ void obj_panel_sequence(u8 *p)
             obj->state = 0xC;
             break;
         case 2:
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C8C4), textB[0], textB[1], flagB);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C8C4), textB[0], textB[1], flagB);
             obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
             obj->state = 0xC;
             break;
         case 3:
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C8D8), textB[0], textB[1], flagB);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C8D8), textB[0], textB[1], flagB);
             obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
             obj->state = 0xC;
             break;
         case 4:
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C8EC), textB[0], textB[1], flagB);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C8EC), textB[0], textB[1], flagB);
             obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
             obj->state = 0xC;
             break;
         case 5:
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C900), textB[0], textB[1], flagB);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C900), textB[0], textB[1], flagB);
             obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
             obj->state = 0xE;
             break;
@@ -2109,21 +2109,21 @@ void obj_panel_sequence(u8 *p)
     case 8:
         if (!obj_is_done(&obj->unk20->base))
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C040), textB[0], textB[1], flagB);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C040), textB[0], textB[1], flagB);
         obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
         obj->state = 9;
         break;
     case 9:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C054), textA[0], textA[1], flagA);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C054), textA[0], textA[1], flagA);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->state = 10;
         break;
     case 10:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C07C), textB[0], textB[1], flagB);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C07C), textB[0], textB[1], flagB);
         obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
         obj_init_class_38fa(&obj->unk20->base, 0x3C);
         obj_init_class_38fa(&obj->unk24->base, 0x3C);
@@ -2137,7 +2137,7 @@ void obj_panel_sequence(u8 *p)
 
         if (busy != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C090), textA[0], textA[1], flagA);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C090), textA[0], textA[1], flagA);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->flags &= ~0x40;
         obj->state = busy;
@@ -2172,21 +2172,21 @@ void obj_panel_sequence(u8 *p)
     case 2:
         if (!obj_is_done(&obj->unk20->base))
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C0A4), textA[0], textA[1], flagA);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C0A4), textA[0], textA[1], flagA);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->state = 3;
         break;
     case 3:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C0B8), textB[0], textB[1], flagB);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C0B8), textB[0], textB[1], flagB);
         obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
         obj->state = 4;
         break;
     case 4:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C0CC), textA[0], textA[1], flagA);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C0CC), textA[0], textA[1], flagA);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->state = 1;
         break;
@@ -2217,7 +2217,7 @@ void obj_panel_sequence(u8 *p)
     case 5:
         if (!obj_is_done(&obj->unk20->base))
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C1E4), textA[0], textA[1], flagA);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C1E4), textA[0], textA[1], flagA);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->state = 6;
         break;
@@ -2262,7 +2262,7 @@ void obj_panel_sequence(u8 *p)
     case 0xF:
         if (!obj_is_done(&obj->unk20->base))
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C914), textB[0], textB[1], flagA);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C914), textB[0], textB[1], flagA);
         obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
         obj->state = 0xC;
         break;
@@ -2401,7 +2401,7 @@ void obj_key_state_update(struct Phase4Obj *obj)
     case 1:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C0E0), turner_a_pos[0], turner_a_pos[1], 1);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C0E0), turner_a_pos[0], turner_a_pos[1], 1);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->flags &= ~1;
         obj->state = 2;
@@ -2429,21 +2429,21 @@ void obj_key_state_update(struct Phase4Obj *obj)
     case 4:
         if (!obj_is_done(&obj->unk20->base))
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C0F4), turner_b_pos[0], turner_b_pos[1], 1);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C0F4), turner_b_pos[0], turner_b_pos[1], 1);
         obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
         obj->state = 6;
         break;
     case 5:
         if (!obj_is_done(&obj->unk24->base))
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C108), turner_b_pos[0], turner_b_pos[1], 2);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C108), turner_b_pos[0], turner_b_pos[1], 2);
         obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
         obj->state = 1;
         break;
     case 6:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C11C), turner_a_pos[0], turner_a_pos[1], 2);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C11C), turner_a_pos[0], turner_a_pos[1], 2);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->state = 7;
         break;
@@ -2470,21 +2470,21 @@ void obj_key_state_update(struct Phase4Obj *obj)
     case 9:
         if (!obj_is_done(&obj->unk24->base))
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C0F4), turner_b_pos[0], turner_b_pos[1], 2);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C0F4), turner_b_pos[0], turner_b_pos[1], 2);
         obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
         obj->state = 11;
         break;
     case 10:
         if (!obj_is_done(&obj->unk20->base))
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C130), turner_b_pos[0], turner_b_pos[1], 1);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C130), turner_b_pos[0], turner_b_pos[1], 1);
         obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
         obj->state = 6;
         break;
     case 11:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C144), turner_a_pos[0], turner_a_pos[1], 1);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C144), turner_a_pos[0], turner_a_pos[1], 1);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->state = 12;
         break;
@@ -2502,13 +2502,13 @@ void obj_key_state_update(struct Phase4Obj *obj)
         obj->flags &= ~5;
         if (obj->unk20->counter != 0)
         {
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 1);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 1);
             obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
             obj->state = 12;
         }
         else
         {
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 1);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 1);
             obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
             obj->state = 14;
         }
@@ -2517,7 +2517,7 @@ void obj_key_state_update(struct Phase4Obj *obj)
     case 14:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C158), turner_a_pos[0], turner_a_pos[1], 2);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C158), turner_a_pos[0], turner_a_pos[1], 2);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->state = 15;
         break;
@@ -2535,13 +2535,13 @@ void obj_key_state_update(struct Phase4Obj *obj)
         obj->flags &= ~5;
         if (obj->unk24->counter != 0)
         {
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 2);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 2);
             obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
             obj->state = 15;
         }
         else
         {
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 2);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 2);
             obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
             obj->state = 17;
         }
@@ -2550,7 +2550,7 @@ void obj_key_state_update(struct Phase4Obj *obj)
     case 17:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C194), turner_a_pos[0], turner_a_pos[1], 0);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C194), turner_a_pos[0], turner_a_pos[1], 0);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->state = 18;
         break;
@@ -2568,13 +2568,13 @@ void obj_key_state_update(struct Phase4Obj *obj)
         obj->flags &= ~0xD;
         if (obj->unk20->counter != 0 || obj->unk24->counter != 0)
         {
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 0);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C180), turner_b_pos[0], turner_b_pos[1], 0);
             obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
             obj->state = 18;
         }
         else
         {
-            win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 0);
+            win_draw_text(obj->win48, LANG_TEXT(0x11C16C), turner_b_pos[0], turner_b_pos[1], 0);
             obj_set_table_fields(&obj->unk2C->base, (void *)gObjScript0821567c);
             obj->state = 20;
         }
@@ -2584,7 +2584,7 @@ void obj_key_state_update(struct Phase4Obj *obj)
     case 20:
         if (obj_flush_anim(obj->win48) != 0)
             break;
-        win_draw_text(obj->win48, (u8 *)LANG_TEXT(0x11C1A8), turner_a_pos[0], turner_a_pos[1], 0);
+        win_draw_text(obj->win48, LANG_TEXT(0x11C1A8), turner_a_pos[0], turner_a_pos[1], 0);
         obj_set_table_fields(&obj->unk28->base, (void *)gObjScript0821567c);
         obj->state = 21;
         break;
@@ -2901,8 +2901,8 @@ void obj_frame_update(struct GridObj *obj)
  * sectors, gives the direction in dir52 (gDirTab maps the sector to a direction). */
 void obj_set_dir_to_point(u32 unused0, struct GridObj *obj, s32 x, s32 y)
 {
-    s32 dx = (s32)((u32)(obj->base.unk18 - x) << 8) >> 16;
-    s32 dy = (s32)((u32)(obj->base.unk20 - y) << 8) >> 16;
+    s32 dx = ((obj->base.unk18 - x) << 8) >> 16;
+    s32 dy = (s32)((obj->base.unk20 - y) << 8) >> 16;
     u32 angle = (u16)arc_tan2(dx, dy);
     u32 sector = (angle + 0x1000) >> 13;
     obj->base.unk52 = gDirTab[sector];
@@ -2944,7 +2944,7 @@ void obj_copy_end_points(struct GridObj *obj)
         points[42] = endX;
         points[43] = endY;
         points[44] = endZ;
-        ((void (*)(void *))(*(u32 *)((u8 *)points + 0x234) + ((u32)path_step_main_routine - (u32)path_step_main)))(points);
+        ((void (*)(void *))(*(u32 *)((u8 *)points + 0x234) + (path_step_main_routine - path_step_main)))(points);
     }
 }
 
@@ -3086,7 +3086,7 @@ struct GridObj *init_vt_08cdeb58(struct GridObj *obj, u32 anim, u32 x, u32 y, u3
 s32 avg_fields_sdiv15_a(void *rope)
 {
     s32 sum = 0;
-    struct AvgSample *samples = (struct AvgSample *)((u8 *)rope + 8);
+    struct AvgSample *samples = (rope + 8);
     s32 i;
 
     for (i = 0; i < 15; i++)
@@ -3099,7 +3099,7 @@ s32 avg_fields_sdiv15_a(void *rope)
 s32 avg_fields_sdiv15_b(void *rope)
 {
     s32 sum = 0;
-    struct AvgSample *points = (struct AvgSample *)rope;
+    struct AvgSample *points = rope;
     s32 i;
 
     for (i = 0; i < 15; i++)
@@ -3117,7 +3117,7 @@ u32 path_step_loop_call(struct GridObj *obj, u32 x, u32 y, u32 z, u32 dist)
     args[0] = x;
     args[1] = y;
     args[2] = z;
-    r = ((u32 (*)(void *, u32 *, u32))(*(u32 *)((u8 *)obj + 0x234) + ((u32)path_step_loop - (u32)path_step_main)))(obj, args, dist * dist);
+    r = ((u32 (*)(void *, u32 *, u32))(*(u32 *)((u8 *)obj + 0x234) + (path_step_loop - path_step_main)))(obj, args, dist * dist);
     return (-r | r) >> 31;
 }
 
@@ -3125,7 +3125,7 @@ u32 path_step_loop_call(struct GridObj *obj, u32 x, u32 y, u32 z, u32 dist)
    path234, called with the path object. */
 void path_step_main_call(struct GridObj *obj)
 {
-    ((void (*)(void *))(*(u32 *)((u8 *)obj + 0x234) + ((u32)path_step_main_routine - (u32)path_step_main)))(obj);
+    ((void (*)(void *))(*(u32 *)((u8 *)obj + 0x234) + (path_step_main_routine - path_step_main)))(obj);
 }
 
 /* Frees the path's copied path_step_main block (path230); when bit 0 of free_flag is set, also frees the object itself. */
@@ -3218,7 +3218,7 @@ void obj_place_child(struct GridObj *obj, u32 mode, u32 angle, s32 *center, u32 
             obj_load_record(obj->base.unk10, anim + 1, 0, 0, 0);
         }
         // blink: hidden while bit 1 of the counter is set
-        if (((s32)((u32)obj->counter << 16) >> 17) & 1)
+        if (((obj->counter << 16) >> 17) & 1)
         {
             obj_release_sprites(&obj->base);
         }
@@ -3228,7 +3228,7 @@ void obj_place_child(struct GridObj *obj, u32 mode, u32 angle, s32 *center, u32 
         }
         left = obj->counter - 1;
         obj->counter = left;
-        if ((s32)((u32)left << 16) <= 0)
+        if ((left << 16) <= 0)
         {
             obj->counter = 0;
             obj_update_sprites(&obj->base);
@@ -3699,10 +3699,10 @@ struct ProjObj *obj_init_projectile(struct ProjObj *obj, struct PosXY *src, stru
     s32 cosValue;
 
     obj_init_big((struct BigObj *)obj, 5);
-    obj->base.unkC = (void *)gClassEbb8;
-    dx = (s32)((u32)(dst->x - src->x) << 8) >> 16;
-    dy = (s32)((u32)(dst->y - src->y) << 8) >> 16;
-    angle = ((u32)arc_tan2(dx, dy) << 16) >> 24;
+    obj->base.unkC = gClassEbb8;
+    dx = (s32)((dst->x - src->x) << 8) >> 16;
+    dy = ((dst->y - src->y) << 8) >> 16;
+    angle = (arc_tan2(dx, dy) << 16) >> 24;
     obj->unk7C = angle;
     sinValue = gSineTable[angle] / 0x40;
     cosValue = gCosineTable[angle] / 0x40;
@@ -3780,8 +3780,8 @@ void obj_line_bounce_step(struct ProjObj *shot, struct GridLinesObj *pair, void 
         {
             set_slot_value(0x36, -1);
             shot->unk80 = 120;
-            obj_load_record((struct Sprite *)shot->base.unk10, 8, 0, NULL, 0);
-            obj_load_record((struct Sprite *)((struct SubObj *)pair->unk8->base.unk10), 0, 0, NULL, 0);
+            obj_load_record(shot->base.unk10, 8, 0, NULL, 0);
+            obj_load_record(pair->unk8->base.unk10, 0, 0, NULL, 0);
             ((struct SubObj *)pair->unk8->base.unk10)->unk12.bits.mode = 1;
             dx = pair->lineB.x - pair->lineA.x;
             dy = pair->lineB.y - pair->lineA.y;
@@ -3934,7 +3934,7 @@ u8 obj_check_contact(struct ProjObj *shot, struct GridPart *target)
                 part_clear_flag(target, 1);
                 play_sound(0x4C);
                 shot->unk80 = 0x78;
-                obj_load_record((struct Sprite *)shot->base.unk10, 0xB, 0, NULL, 0);
+                obj_load_record(shot->base.unk10, 0xB, 0, NULL, 0);
                 angle = target->unk7C;
                 shot->unk70 = -angle * (target->unk78 >> 3);
                 shot->unk78 = angle * (target->unk74 >> 3);
@@ -4054,12 +4054,12 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
             if (obj->hits > 1)
             {
                 obj_set_fields_18(&proj->base, obj->base.unk18 + (proj->unk70 << 3), 0, obj->base.unk20 + (proj->unk78 << 3));
-                obj_load_record((struct Sprite *)obj->base.unk10, 0x11, 0, NULL, 0);
+                obj_load_record(obj->base.unk10, 0x11, 0, NULL, 0);
             }
             else
             {
                 obj_set_fields_18(&proj->base, obj->base.unk18 + (proj->unk70 << 4), 0, obj->base.unk20 + (proj->unk78 << 4));
-                obj_load_record((struct Sprite *)obj->base.unk10, 5, 0, NULL, 0);
+                obj_load_record(obj->base.unk10, 5, 0, NULL, 0);
             }
             ((struct NodeAttr *)&((struct OrbiterSprite *)obj->base.unk10)->attr)->mode = 1;
             obj->state = ORBITER_FIRED;
@@ -4080,9 +4080,9 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         {
             obj->idleTime = rand_scaled(0, 0x80);
             if (obj->hits > 1)
-                obj_load_record((struct Sprite *)obj->base.unk10, 0x11, 0, NULL, 0);
+                obj_load_record(obj->base.unk10, 0x11, 0, NULL, 0);
             else
-                obj_load_record((struct Sprite *)obj->base.unk10, 5, 0, NULL, 0);
+                obj_load_record(obj->base.unk10, 5, 0, NULL, 0);
             ((struct NodeAttr *)&((struct OrbiterSprite *)obj->base.unk10)->attr)->bit4 = 1;
             obj->state = ORBITER_ORBIT;
         }
@@ -4093,9 +4093,9 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         hub->hitCountA++;
         hub->hitCountB++;
         if (obj->hits > 1)
-            obj_load_record((struct Sprite *)obj->base.unk10, 0x12, 0, NULL, 0);
+            obj_load_record(obj->base.unk10, 0x12, 0, NULL, 0);
         else
-            obj_load_record((struct Sprite *)obj->base.unk10, 6, 0, NULL, 0);
+            obj_load_record(obj->base.unk10, 6, 0, NULL, 0);
         // Fly out to twice the orbit's radius over 60 frames.
         obj_setup_slot(obj, obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
                        obj->centerY + (((gCosineTable[obj->angle & 0xFF] / 0x40) * obj->radiusY) << 1), 60, zeroFlag);
@@ -4155,9 +4155,9 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         obj->idleTime = rand_scaled(0, 0x80);
         obj_update_sprites(&obj->base);
         if (obj->hits > 1)
-            obj_load_record((struct Sprite *)obj->base.unk10, 0x11, 0, NULL, 0);
+            obj_load_record(obj->base.unk10, 0x11, 0, NULL, 0);
         else
-            obj_load_record((struct Sprite *)obj->base.unk10, 5, 0, NULL, 0);
+            obj_load_record(obj->base.unk10, 5, 0, NULL, 0);
         ((struct NodeAttr *)&((struct OrbiterSprite *)obj->base.unk10)->attr)->bit4 = 1;
         // Start at twice the orbit's radius and move back onto it over 60 frames.
         obj_set_fields_18(&obj->base, obj->centerX + (((gSineTable[obj->angle & 0xFF] / 0x40) * obj->radiusX) << 1), 0,
@@ -4167,8 +4167,8 @@ u8 obj_node_update(struct Orbiter *obj, struct OrbiterHub *hub, u32 turn, void *
         obj->state = ORBITER_APPEAR;
         break;
     }
-    ((struct OrbiterSprite *)obj->base.unk10)->rotation = arc_tan2((s32)((hub->y - obj->base.unk20) << 8) >> 16,
-                                     (s32)((hub->x - obj->base.unk18) << 8) >> 16);
+    ((struct OrbiterSprite *)obj->base.unk10)->rotation = arc_tan2(((hub->y - obj->base.unk20) << 8) >> 16,
+                                     ((hub->x - obj->base.unk18) << 8) >> 16);
     if (obj->state == ORBITER_ORBIT)
         return 1;
     return 0;
@@ -4233,10 +4233,10 @@ void obj_counter_step(struct TimeBar *bar)
         switch (mode)
         {
         case 0:
-            obj_load_record((struct Sprite *)((struct SubObj *)bar->icon->base.unk10), 0xE, 0, NULL, mode);
+            obj_load_record((struct Sprite *)bar->icon->base.unk10, 0xE, 0, NULL, mode);
             break;
         case 1:
-            obj_load_record((struct Sprite *)((struct SubObj *)bar->icon->base.unk10), 0x14, 0, NULL, 0);
+            obj_load_record((struct Sprite *)bar->icon->base.unk10, 0x14, 0, NULL, 0);
             break;
         }
     }
@@ -4567,7 +4567,7 @@ struct ChildStatesObj *obj_init_screen(struct ChildStatesObj *screen, u8 prio, c
         void *window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagScreenObj, 0), 1, 2, 0x17, 0xD);
         screen->window = window;
         winPrio = 0x6F;
-        *(u16 *)((u8 *)window + 0xA2) = winPrio;
+        *(u16 *)(window + 0xA2) = winPrio;
     }
     task = heap_alloc2(0x24, 0, gHeapTagScreenTask, 0);
     task_insert((struct ListNode *)task, 8, gHeapTagScreenTask);
@@ -4837,8 +4837,8 @@ void child_states_obj_run_stage(struct PhaseScreen *s)
     u32 *flags;
     s32 result;
 
-    pos[0] = (*(s16 **)(*(u8 **)((u8 *)s->counter + 0xC) + 0x10))[0];
-    pos[1] = (*(s16 **)(*(u8 **)((u8 *)s->counter + 0xC) + 0x10))[1] - 0x18;
+    pos[0] = (*(s16 **)(*(u8 **)(s->counter + 0xC) + 0x10))[0];
+    pos[1] = (*(s16 **)(*(u8 **)(s->counter + 0xC) + 0x10))[1] - 0x18;
     flag = 0;
     switch (s->phase)
     {
@@ -4849,22 +4849,22 @@ void child_states_obj_run_stage(struct PhaseScreen *s)
         flags = &s->flags;
         if (*flags & 1)
         {
-            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C6F8), pos[0], pos[1], flag);
+            win_draw_text(s->window, LANG_TEXT(0x11C6F8), pos[0], pos[1], flag);
             s->phase = 1;
             break;
         }
         if (*flags & 2)
         {
-            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C978), pos[0], pos[1], flag);
+            win_draw_text(s->window, LANG_TEXT(0x11C978), pos[0], pos[1], flag);
         }
         else
         {
-            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C964), pos[0], pos[1], flag);
+            win_draw_text(s->window, LANG_TEXT(0x11C964), pos[0], pos[1], flag);
             if (*flags & 0x10)
             {
                 *flags &= ~0x10;
-                *(u32 *)((u8 *)s->window + 0x6C) = 2;
-                *(u32 *)((u8 *)s->window + 0x68) = 2;
+                *(u32 *)(s->window + 0x6C) = 2;
+                *(u32 *)(s->window + 0x68) = 2;
             }
         }
         s->phase = 2;
@@ -4886,12 +4886,12 @@ void child_states_obj_run_stage(struct PhaseScreen *s)
         case 2:
         case 0x3E7:
             obj_release_and_flush(s->window, 0);
-            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C7E8), pos[0], pos[1], flag);
+            win_draw_text(s->window, LANG_TEXT(0x11C7E8), pos[0], pos[1], flag);
             s->phase = 4;
             break;
         case 3:
             obj_release_and_flush(s->window, 0);
-            win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C734), pos[0], pos[1], flag);
+            win_draw_text(s->window, LANG_TEXT(0x11C734), pos[0], pos[1], flag);
             s->controls->unk50 = 3;
             s->phase = 3;
             break;
@@ -5021,7 +5021,7 @@ void obj_run_phases(struct PhaseScreen *s)
         if (++s->phaseTimer <= 0x3C)
             break;
         s->flags |= 4;
-        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C784), x, y, textFlag);
+        win_draw_text(s->window, LANG_TEXT(0x11C784), x, y, textFlag);
         s->phase = 9;
         break;
     case 9:
@@ -5037,7 +5037,7 @@ void obj_run_phases(struct PhaseScreen *s)
             break;
         if (++s->phaseTimer < 0x3C)
             break;
-        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C798), x, y, textFlag);
+        win_draw_text(s->window, LANG_TEXT(0x11C798), x, y, textFlag);
         s->phase = 0xB;
         break;
     case 11:
@@ -5058,14 +5058,14 @@ void obj_run_phases(struct PhaseScreen *s)
             break;
         s->phaseTimer = 0;
         obj_release_and_flush(s->window, 0);
-        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C7AC), x, y, textFlag);
+        win_draw_text(s->window, LANG_TEXT(0x11C7AC), x, y, textFlag);
         s->phase = 0xE;
         break;
     case 14:
         if (obj_flush_anim(s->window) != 0)
             break;
         obj_release_and_flush(s->window, 0);
-        win_draw_text(s->window, (u8 *)LANG_TEXT(0x11C7C0), x, y, textFlag);
+        win_draw_text(s->window, LANG_TEXT(0x11C7C0), x, y, textFlag);
         s->controls->unk50 = 2;
         s->phase = 0xF;
         break;
@@ -5206,14 +5206,14 @@ void obj_run_substates(u8 *obj)
                 if (!get_flag_bit(0x1EF))
                 {
                     tween_groups_set_flag_bit(0x1EF, 1);
-                    win_draw_text(*(void **)(obj + 0x38), (u8 *)LANG_TEXT(0x11C7FC),
+                    win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C7FC),
                                   (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
                                   (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
                     *(u32 *)(obj + 0x478) = 0xB;
                 }
                 else
                 {
-                    win_draw_text(*(void **)(obj + 0x38), (u8 *)LANG_TEXT(0x11C810),
+                    win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C810),
                                   (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
                                   (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
                     *(u32 *)(obj + 0x478) = 7;
@@ -5221,7 +5221,7 @@ void obj_run_substates(u8 *obj)
             }
             else
             {
-                win_draw_text(*(void **)(obj + 0x38), (u8 *)LANG_TEXT(0x11C1BC),
+                win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C1BC),
                               (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
                               (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
                 *(u32 *)(obj + 0x478) = 7;
@@ -5241,7 +5241,7 @@ void obj_run_substates(u8 *obj)
     case 7:
         if (obj_flush_anim(*(void **)(obj + 0x38)) == 0 && obj_children_done(*(void **)(obj + 0x6C)))
         {
-            win_draw_text(*(void **)(obj + 0x38), (u8 *)LANG_TEXT(0x11C98C),
+            win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C98C),
                           (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
                           (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
             *(u32 *)(obj + 0x478) = 8;
@@ -5286,7 +5286,7 @@ void obj_run_substates(u8 *obj)
     case 10:
         if (!obj_children_done(*(void **)(obj + 0x6C)))
             break;
-        win_draw_text(*(void **)(obj + 0x38), (u8 *)LANG_TEXT(0x11C7E8),
+        win_draw_text(*(void **)(obj + 0x38), LANG_TEXT(0x11C7E8),
                       (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[0] + 8,
                       (*(s16 **)(*(u8 **)(*(u8 **)(obj + 0x3C) + 0xC) + 0x10))[1] - 0x10, 0);
         obj_clear_flag490_8(obj);
@@ -5503,7 +5503,7 @@ void child_states_obj_list_pass_store(void)
     void *listHead;
 
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     objList = &gObjLists;
     emitFn = &gSpriteEmitRoutine;
     listHead = objList->buf3C;
@@ -5619,7 +5619,7 @@ struct GroupObj *obj_init_sprite_offset(struct GroupObj *obj, s32 *pos, s32 offX
     obj_init_big((struct BigObj *)obj, 6);
     obj->unkC = gClassEb98;
     obj_create_sprite_10(obj, 3, 0x415A, 0, 0, 2);
-    sprite = (struct SpriteAttr12 *)obj->unk10;
+    sprite = obj->unk10;
     sprite->mode = 1;
     obj_set_fields_18(obj, pos[0] - offX, pos[1], pos[2] - offZ);
     return obj;
@@ -5805,7 +5805,7 @@ void start_hblank_scroll_dma(void)
 
     *(vu16 *)REG_ADDR_BG3HOFS = ((u16 *)gHBlankScrollRows)[0];
     *(vu16 *)REG_ADDR_BG3VOFS = ((u16 *)gHBlankScrollRows)[1];
-    rows = (u16 *)gHBlankScrollRows;
+    rows = gHBlankScrollRows;
     dma = (vu32 *)(REG_ADDR_BG3VOFS + 0x92);
     REG_DMA0CNT_H = 0;
     dma[0] = (u32)(rows + 2);

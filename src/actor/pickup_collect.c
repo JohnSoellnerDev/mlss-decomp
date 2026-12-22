@@ -78,7 +78,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case OBJ_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return OBJ_KEEP;
-        obj->velX = ((s32)gGamePtr->charA->x + ((struct CharSpeedS *)gGamePtr->charA)->unk14 * 90 - obj->x) / 90;
+        obj->velX = (gGamePtr->charA->x + ((struct CharSpeedS *)gGamePtr->charA)->unk14 * 90 - obj->x) / 90;
         obj->velY = 0xFE70;
         obj->state = PICKUP_LANDING;
         return OBJ_KEEP;
@@ -90,7 +90,7 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case PICKUP_COLLECTED: {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
@@ -135,14 +135,14 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
         } else {
             return OBJ_KEEP;
         }
-        if ((s32)hero->x - obj->x > 0x3000 && (game->flags & 0x20) != 0)
+        if (hero->x - obj->x > 0x3000 && (game->flags & 0x20) != 0)
             return OBJ_MISSED;
         return OBJ_KEEP;
     }
     case PICKUP_LEAVING: {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
@@ -155,14 +155,14 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case PICKUP_LANDING: {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
-        if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8) {
-            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
+        if (obj->y > (view_coord(ctx, obj->x) << 16) >> 8) {
+            obj->y = (view_coord(ctx, obj->x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
         return OBJ_KEEP;
@@ -195,7 +195,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case OBJ_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return OBJ_KEEP;
-        obj->velX = ((s32)gGamePtr->charA->x + ((struct CharSpeedS *)gGamePtr->charA)->unk14 * 90 - obj->x) / 90;
+        obj->velX = (gGamePtr->charA->x + ((struct CharSpeedS *)gGamePtr->charA)->unk14 * 90 - obj->x) / 90;
         obj->velY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LANDING;
         return OBJ_KEEP;
@@ -207,7 +207,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case PICKUP_COLLECTED: {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
@@ -248,7 +248,7 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case PICKUP_LEAVING: {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
@@ -262,15 +262,15 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     case PICKUP_LANDING: {
         s32 fall;
 
-        obj->velX = (u16)obj->velX + obj->accelX;
+        obj->velX = obj->velX + obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
         obj->velY = obj->velY + fall;
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->y > (s32)(view_coord(ctx, obj->x) << 16) >> 8) {
-            obj->y = (s32)(view_coord(ctx, obj->x) << 16) >> 8;
+        if (obj->y > (view_coord(ctx, obj->x) << 16) >> 8) {
+            obj->y = (view_coord(ctx, obj->x) << 16) >> 8;
             obj->state = PICKUP_WAITING;
         }
         return OBJ_KEEP;

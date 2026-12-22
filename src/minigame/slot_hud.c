@@ -176,7 +176,7 @@ void obj_phase_slide_a(struct SlideHud *obj)
     register s32 y asm("r5");
     u32 flag;
 
-    spot = (s16 *)obj->board->child0->unk10;
+    spot = obj->board->child0->unk10;
     x = spot[0];
     {
         register s32 raw asm("r0") = spot[1];
@@ -372,7 +372,7 @@ void obj_phase_count_b(struct SlideHud *obj)
     s32 text_y;
     u32 text_flags;
 
-    spot_pos = (s16 *)obj->board->child0->unk10;
+    spot_pos = obj->board->child0->unk10;
     text_x = spot_pos[0];
     text_y = spot_pos[1] - 0x18;
     text_flags = 0;
@@ -644,7 +644,7 @@ void slot_hud_obj_list_pass_store(void)
 
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C,
-        (u8 *)gObjLists.buf3C + 0xA14);
+        gObjLists.buf3C + 0xA14);
     list = &gObjLists;
     emitHook = &gSpriteEmitRoutine;
     listBuf = list->buf3C;
@@ -753,7 +753,7 @@ struct HudSprite *init_vt_08cdec88(struct HudSprite *obj)
     obj->base.unk20 = 0x3C00;
     obj->unk6C = 0;
     obj->unk70 = 0;
-    *(u16 *)&obj->unk74 = 0;
+    *&obj->unk74 = 0;
     return obj;
 }
 
@@ -792,7 +792,7 @@ struct HudSprite *init_vt_08cdec98(struct HudSprite *obj)
     obj->base.unk20 = 0x2400;
     obj->unk6C = 0;
     obj->unk70 = 0;
-    *(u16 *)&obj->unk74 = 0;
+    *&obj->unk74 = 0;
     return obj;
 }
 

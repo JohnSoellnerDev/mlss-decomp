@@ -348,7 +348,7 @@ void vblank_irq_callback(void)
         dma3->src = (u32)gSys.oam[gSys.oamBank ^ gSys.oamSwap];
         dma3->dst = OAM;
         dma3->ctl = 0x84000100; /* enable, 32-bit, 0x100 words */
-        (void)dma3->ctl;
+        dma3->ctl;
     }
     else
     {
@@ -378,7 +378,7 @@ void flush_palette_blocks(void)
 
     if (gSys.palMask == 0)
         return;
-    dirty = ((u32)gSys.objPalDirty << 16) | gSys.bgPalDirty;
+    dirty = (gSys.objPalDirty << 16) | gSys.bgPalDirty;
     dirty &= gSys.palMask;
     if (gSys.cpuCopy == 0)
     {
@@ -394,7 +394,7 @@ void flush_palette_blocks(void)
                     dma3->src = (u32)src;
                     dma3->dst = (u32)dst;
                     dma3->ctl = 0x84000008; /* enable, 32-bit, 8 words: one palette */
-                    (void)dma3->ctl;
+                    dma3->ctl;
                 }
                 src += 0x20;
                 dst += 0x20;
@@ -440,7 +440,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
                 dma3->src = (u32)src;
                 dma3->dst = (u32)dst;
                 dma3->ctl = (len >> 2) | 0x84000000;
-                (void)dma3->ctl;
+                dma3->ctl;
             }
         }
         else if (gSys.cpuCopy)
@@ -455,7 +455,7 @@ u32 dma_copy_or_queue(const void *src, void *dst, u32 len, u32 unit, u32 flags)
             dma3->src = (u32)src;
             dma3->dst = (u32)dst;
             dma3->ctl = (len >> 1) | 0x80000000;
-            (void)dma3->ctl;
+            dma3->ctl;
         }
     }
     else
@@ -536,7 +536,7 @@ u32 dma_fill_or_queue(u32 value, void *dst, u32 len, u32 unit, u32 flags)
             dma3->src = (u32)&fill;
             dma3->dst = (u32)dst;
             dma3->ctl = (len >> 1) | 0x81000000;
-            (void)dma3->ctl;
+            dma3->ctl;
         }
     }
     else
@@ -644,7 +644,7 @@ void dma_queue_drain(void)
                 dma3->src = e->unk0;
                 dma3->dst = e->dst;
                 dma3->ctl = e->unkC;
-                (void)dma3->ctl;
+                dma3->ctl;
             }
             else if (e->is32 != 0)
             {
@@ -657,7 +657,7 @@ void dma_queue_drain(void)
                 dma3->src = (u32)fp;
                 dma3->dst = e->dst;
                 dma3->ctl = e->unkC;
-                (void)dma3->ctl;
+                dma3->ctl;
             }
             if (e->flag21 == 0)
                 e->dst = 0;
@@ -783,7 +783,7 @@ void poll_keys(void)
     s32 turn;
     u8 prev;
 
-    keys = (u16)(gSys.keys[0].held & gSys.keyMask);
+    keys = (gSys.keys[0].held & gSys.keyMask);
     dpad[0] = (keys >> 6) & 1;
     dpad[1] = (keys >> 4) & 1;
     dpad[2] = (keys >> 7) & 1;
@@ -876,25 +876,25 @@ void dma_stop_and_reset(void)
         vu16 *dma = (vu16 *)REG_ADDR_DMA0SAD;
         dma[5] &= 0xC5FF;
         dma[5] &= 0x7FFF;
-        (void)dma[5];
+        dma[5];
     }
     {
         vu16 *dma = (vu16 *)REG_ADDR_DMA1SAD;
         dma[5] &= 0xC5FF;
         dma[5] &= 0x7FFF;
-        (void)dma[5];
+        dma[5];
     }
     {
         vu16 *dma = (vu16 *)REG_ADDR_DMA2SAD;
         dma[5] &= 0xC5FF;
         dma[5] &= 0x7FFF;
-        (void)dma[5];
+        dma[5];
     }
     {
         vu16 *dma = (vu16 *)REG_ADDR_DMA3SAD;
         dma[5] &= 0xC5FF;
         dma[5] &= 0x7FFF;
-        (void)dma[5];
+        dma[5];
     }
     soft_reset(0xFC);
 }
@@ -1493,7 +1493,7 @@ void set_slot_target(u32 slot, u32 song, s32 volume)
             }
             else
             {
-                set_slot_fields(slot, (u8)volume, 0);
+                set_slot_fields(slot, volume, 0);
             }
             gSys.slotWord[slot] = 0x4B00;
         }
@@ -1582,7 +1582,7 @@ void set_ramp0_target(u8 level, u8 period)
 u32 sound_is_playing(u32 kind)
 {
     s32 trackMask = sound_player0_tracks_on_song(kind);
-    return ((u32)(-trackMask) | (u32)trackMask) >> 31;
+    return ((-trackMask) | (u32)trackMask) >> 31;
 }
 
 /* Stops every sound: queues the stop-all command for the sound driver (see queue_stop_all). */
@@ -1606,7 +1606,7 @@ void set_slot_value(u32 id, s32 volume)
         return;
     if (gSys.songVol == 0)
         volume = 0xFF;
-    set_ramp0_target((u8)volume, 0);
+    set_ramp0_target(volume, 0);
 }
 
 /* 1 when the player one above `slot` (bit slot + 1 of active_player_mask) has a playing track, else 0. */
@@ -1640,7 +1640,7 @@ void slot_set_mode(u32 slot, u32 volume, u8 frames)
         if (volume == 0)
             volume = 0xFF;
     }
-    set_slot_fields(slot, (u8)volume, frames);
+    set_slot_fields(slot, volume, frames);
 }
 
 /* Sound flag handler: when bit 0 of gSys.unk88C is set, ticks the sound and kicks the sound buffer. */
@@ -1700,7 +1700,7 @@ s16 recip_fixed16(s16 x)
 /* Divides two 8.8 fixed-point numbers: returns num / den, also in 8.8 (num is shifted up 8 bits first). */
 s16 fixed_div_8_8(s16 num, s16 den)
 {
-    return ((s32)num << 8) / den;
+    return (num << 8) / den;
 }
 
 /* Multiplies two 8.8 fixed-point values and returns the product in 8.8 format. */
@@ -1886,13 +1886,13 @@ struct ListNode *task_insert(struct ListNode *task, u8 prio, const u8 *tag)
 done:
     task->unk14 = gSys.current;
     ((struct TaskHeader *)task)->depth = position;
-    ((struct TaskHeader *)task)->unk0 = 0;
+    task->unk0 = 0;
     ((struct TaskHeader *)task)->prio = prio;
     ((struct TaskHeader *)task)->active = 1;
     ((struct TaskHeader *)task)->ranThisFrame = 1;
     ((struct TaskHeader *)task)->unk2_2 = 1;
     ((struct TaskHeader *)task)->unk2_6 = 0;
-    ((struct TaskHeader *)task)->unk4 = 0;
+    task->unk4 = 0;
     for (j = 0; j < 4; j++)
         task->unk8[j] = tag[j];
     gSys.taskCount++;
@@ -1934,7 +1934,7 @@ void run_tasks(void)
                             }
                             if (gSys.current != NULL)
                             {
-                                ((struct TaskHeader *)task)->unk4++;
+                                task->unk4++;
                                 ((struct TaskHeader *)task)->ranThisFrame = 1;
                             }
                         }
@@ -1944,7 +1944,7 @@ void run_tasks(void)
                             desc->run((u8 *)task + desc->thisOffset);
                             if (gSys.current != NULL)
                             {
-                                ((struct TaskHeader *)task)->unk4++;
+                                task->unk4++;
                                 if (++((struct TaskHeader *)task)->unk2_6 >= ((struct TaskHeader *)task)->unk2_2)
                                     ((struct TaskHeader *)task)->ranThisFrame = 1;
                                 else
@@ -2070,11 +2070,11 @@ void serial_link_init(void)
     u32 **code;
 
     REG_IME = 0;
-    REG_IE = REG_IE & (u16)~IRQ_TIMER3;
+    REG_IE = REG_IE & ~IRQ_TIMER3;
     REG_IF = REG_IF | IRQ_TIMER3;
     REG_IME = 1;
     REG_IME = 0;
-    REG_IE = REG_IE & (u16)~IRQ_SERIAL;
+    REG_IE = REG_IE & ~IRQ_SERIAL;
     REG_IF = REG_IF | IRQ_SERIAL;
     REG_IME = 1;
     REG_RCNT = 0;
@@ -2114,11 +2114,11 @@ void serial_link_init(void)
 void serial_link_shutdown(void)
 {
     REG_IME = 0;
-    REG_IE = REG_IE & (u16)~IRQ_TIMER3;
+    REG_IE = REG_IE & ~IRQ_TIMER3;
     REG_IF = REG_IF | IRQ_TIMER3;
     REG_IME = 1;
     REG_IME = 0;
-    REG_IE = REG_IE & (u16)~IRQ_SERIAL;
+    REG_IE = REG_IE & ~IRQ_SERIAL;
     REG_IF = REG_IF | IRQ_SERIAL;
     REG_IME = 1;
     REG_IME = 0;
@@ -2159,7 +2159,7 @@ void serial_frame(void)
             if (!sio.si)
             {
                 REG_IME = 0;
-                REG_IE = REG_IE & (u16)~IRQ_SERIAL;
+                REG_IE = REG_IE & ~IRQ_SERIAL;
                 REG_IF = REG_IF | IRQ_SERIAL;
                 REG_IME = 1;
                 set_irq_callback(0, *(void **)((u8 *)link + 0x184));
@@ -2359,8 +2359,8 @@ struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void 
   zero = 0;
   gfx->unk28 = zero;
   cpu_fast_set(gObjInitBgPalette, gBgPaletteShadow, 0x80);
-  dma_copy_or_queue((void *) gObjInitBgTiles, (void *) 0x06008000, 0x4000, 0x20, 0);
-  dma_copy_or_queue((void *) gScreenMapObjInit, (void *) 0x06000000, 0x500, 0x20, 0);
+  dma_copy_or_queue(gObjInitBgTiles, (void *) 0x06008000, 0x4000, 0x20, 0);
+  dma_copy_or_queue(gScreenMapObjInit, (void *) 0x06000000, 0x500, 0x20, 0);
   flags = sys->palMask;
   sys->palMask = flags | (mask = 0xFFFF);
   sys->bgPalDirty = mask | (sys->bgPalDirty);
@@ -2450,8 +2450,8 @@ void anim_state_step(struct PictureTask *task)
                 task->handler = (void *)gObjHandler;
                 sys = &gSys;
                 sys->resetCombo = 1; /* SysBits88A.bit3 */
-                *(vu16 *)&REG_BUF_DISPCNT = 0;
-                *(vu16 *)&REG_BUF_BLDCNT = 0;
+                *&REG_BUF_DISPCNT = 0;
+                *&REG_BUF_BLDCNT = 0;
                 task_remove((struct ListNode *)task, 3);
             }
             if (task->onDone != NULL)
@@ -2500,11 +2500,11 @@ void serial_link_enable(void)
         ((struct LinkStateBits *)gSerialLinkBits)->b0 = 1;
         // both IRQs off and acknowledged while the link is set up
         REG_IME = 0;
-        REG_IE = REG_IE & (u16)~IRQ_TIMER3;
+        REG_IE = REG_IE & ~IRQ_TIMER3;
         REG_IF = REG_IF | IRQ_TIMER3;
         REG_IME = 1;
         REG_IME = 0;
-        REG_IE = REG_IE & (u16)~IRQ_SERIAL;
+        REG_IE = REG_IE & ~IRQ_SERIAL;
         REG_IF = REG_IF | IRQ_SERIAL;
         REG_IME = 1;
         REG_RCNT = 0;
@@ -2546,11 +2546,11 @@ void serial_link_disable(void)
         ((struct LinkStateBits *)gSerialLinkBits)->b1_3 = 0;
         ((struct LinkStateBits *)gSerialLinkBits)->b4_5 = 0;
         REG_IME = 0;
-        REG_IE = REG_IE & (u16)~IRQ_TIMER3;
+        REG_IE = REG_IE & ~IRQ_TIMER3;
         REG_IF = REG_IF | IRQ_TIMER3;
         REG_IME = 1;
         REG_IME = 0;
-        REG_IE = REG_IE & (u16)~IRQ_SERIAL;
+        REG_IE = REG_IE & ~IRQ_SERIAL;
         REG_IF = REG_IF | IRQ_SERIAL;
         REG_IME = 1;
         REG_IME = 0;

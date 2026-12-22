@@ -104,7 +104,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct PairSub *sub)
         obj_build_message(obj, 1, dropItem, dropCount, sub->sprite->posY <= 0x3F);
         if (dropGiven)
         {
-            set_flag(gSaveData + 0x38C, 0, (u16)(block->half4 + 0x1360), 1);
+            set_flag(gSaveData + 0x38C, 0, (block->half4 + 0x1360), 1);
             if (!(block->flags & 1))
             {
                 u32 *tile = (u32 *)tile_ptr_at(obj->map304, block->tileX, block->tileY);
@@ -309,7 +309,7 @@ void pair_state_step(struct Room *obj)
         ((struct ByteBit6 *)&(*slotB)->flags20D)->bit6 = 0;
         if (!(((u8 *)obj)[0x209] & 0x40))
             contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100, (*slotA)->posY / 0x100,
-                (*slotA)->posZ / 0x100, (u16)obj->move100);
+                (*slotA)->posZ / 0x100, obj->move100);
         subB2 = obj->subB;
         subA2 = obj->subA;
         subA2->state4 = 0x3D;
@@ -460,7 +460,7 @@ void pair_state_step(struct Room *obj)
             if (stuck != 0)
                 break;
             motion_obj_set_move_target((struct FieldObj *)(*slotB), 0x14, PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31), obj->move100);
-            contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_FRAMES, 0, (s16)(u16)obj->pixX, (s16)(u16)obj->pixY, 0,
+            contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_FRAMES, 0, (s16)obj->pixX, (s16)obj->pixY, 0,
                 (obj->flagsFB & PAIR_SLOW_JUMP) ? 18 : 12);
             slotA = &obj->subA;
             (*slotA)->field23B = 0;
@@ -674,8 +674,8 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     slotB = &obj->subB;
     obj->pixX = (*slotB)->posX / 0x100;
     obj->pixY = (*slotB)->posY / 0x100;
-    obj->relX = (u16)obj->pixX - (*slotA)->posX / 0x100;
-    obj->relY = (u16)obj->pixY - (*slotA)->posY / 0x100;
+    obj->relX = obj->pixX - (*slotA)->posX / 0x100;
+    obj->relY = obj->pixY - (*slotA)->posY / 0x100;
     framesB = (struct PairFrames *)(*slotB)->frames;
     framesA = (struct PairFrames *)(*slotA)->frames;
     framesA->count = 10;
@@ -758,11 +758,11 @@ void pair_state_a_49_4c(struct Room *obj)
         struct PairSub *subB2;
         u16 timer;
 
-        timer = (u16)obj->timer26E;
+        timer = obj->timer26E;
         obj->timer26E = timer - 1;
         if (((u8 *)obj)[0x20A] & 2)
             obj->timer26E = timer - 2;
-        if ((s16)(u16)obj->timer26E > 0)
+        if ((s16)obj->timer26E > 0)
             break;
         slotB = &obj->subB;
         ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
@@ -781,7 +781,7 @@ void pair_state_a_49_4c(struct Room *obj)
         subB->move260 = obj->move100;
         if (!(((u8 *)obj)[0x209] & 0x40))
             contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100, (*slotA)->posY / 0x100,
-                (*slotA)->posZ / 0x100, (u16)obj->move100);
+                (*slotA)->posZ / 0x100, obj->move100);
         subB2 = obj->subB;
         subA2 = obj->subA;
         subA2->state4 = 0x4B;
@@ -1017,10 +1017,10 @@ void pair_b_state_step(struct Room *obj)
             rec = gCountRecordTable;
             for (i = 0; i < 4; i++, rec++)
             {
-                if (rec->count == (s8)obj->subB->field355)
+                if (rec->count == obj->subB->field355)
                 {
                     obj_load_record((struct Sprite *)obj->subB->attached36C, rec->record, 0, NULL, 0);
-                    if ((s8)obj->subB->field355 == 0x3B)
+                    if (obj->subB->field355 == 0x3B)
                     {
                         sound_stop_song(obj->subB->byte54 == 0 ? 0x157 : 0x87);
                         set_slot_value(obj->subB->byte54 == 0 ? 0x158 : 0x156, -1);
@@ -1033,7 +1033,7 @@ void pair_b_state_step(struct Room *obj)
         if (*keys & ((struct PairFrames *)(*slotB)->frames)->keys)
             break;
         subB = *slotB;
-        if ((s8)subB->field355 <= 0x3B)
+        if (subB->field355 <= 0x3B)
         {
             obj_enter_stage3_unlink((struct FieldObj *)subB);
             (*slotB)->state4 = 0x55;

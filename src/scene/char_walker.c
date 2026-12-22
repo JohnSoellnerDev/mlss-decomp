@@ -147,7 +147,7 @@ void obj_track_char_a(struct CharTracker *obj)
         speedNow = heroSpeed;
         if (speedNow == 0)
         {
-            if ((s32)((u32)hero->x - obj->unk04) <= 0x3BFF)
+            if ((s32)(hero->x - obj->unk04) <= 0x3BFF)
                 obj->unk38 = 2;
         }
         else if ((s16)obj->unk14 >= speedNow)

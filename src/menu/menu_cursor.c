@@ -87,7 +87,7 @@ u8 screen_helpers_obj_state_step(struct WindowObj *obj)
         }
         return 0;
     }
-    if (obj->flags151 != 0xFF && (u8)state_mode(obj->owner24) == 0)
+    if (obj->flags151 != 0xFF && state_mode(obj->owner24) == 0)
     {
         clear_slot_marks(obj->owner24);
         return 2;
@@ -515,7 +515,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
     mode = obj->mode198;
     if (mode == 0)
     {
-        if ((u8)(++obj->timer19B % 6) == 0)
+        if ((++obj->timer19B % 6) == 0)
         {
             obj->pickPrev19A = obj->pick199;
             obj->pick199 = mt19937_next() % 6;
@@ -593,7 +593,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
             if (gItemTable[obj->list8C[obj->symbol18B[obj->place194] & 0x7F]].kind == 0xA)
             {
                 /* the reel: stop at a stat that is not maxed out yet */
-                if (!parent->flags208.bits.sameArea && (s8)parent->flags208.bits.side == obj->mark196)
+                if (!parent->flags208.bits.sameArea && parent->flags208.bits.side == obj->mark196)
                 {
                     obj->pick199 = 0xFF;
                 }
@@ -805,7 +805,7 @@ u8 menu_reel_state1(struct WindowObj *obj)
     }
 
     /* L and R: the previous or next place */
-    if ((u16)(obj->keys180->newKeys2 & 0x200))
+    if ((obj->keys180->newKeys2 & 0x200))
     {
         if (obj->place194 == 1)
             obj_release_slots(obj->icon40);
@@ -883,7 +883,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
         else
         {
             struct Sprite *page = obj->page3C;
-            if ((page->flags.byte & 8) || (page->frame == 0 && (s8)page->animSpeed < 0))
+            if ((page->flags.byte & 8) || (page->frame == 0 && page->animSpeed < 0))
             {
                 obj->mode1A0 = 0;
                 obj->side19F ^= 1;
@@ -931,7 +931,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                     set_slot_value(0x50, -1);
                 }
             }
-            else if ((u16)(obj->keys180->newKeys2 & 2))
+            else if ((obj->keys180->newKeys2 & 2))
             {
                 obj->sel19E = obj->sel19E & 0x7F;
                 gBg1CntShadow = ((obj->h1C8[6] >> 11) << 8) | 2;
@@ -994,12 +994,12 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
             }
             else
             {
-                if ((u16)(obj->keys180->repeatKeys6 & 0x40))
+                if ((obj->keys180->repeatKeys6 & 0x40))
                 {
                     u8 before = obj->sel19E;
-                    if ((u8)menu_flag(0x220))
+                    if (menu_flag(0x220))
                     {
-                        if ((u8)menu_flag(0x222))
+                        if (menu_flag(0x222))
                         {
                             if (obj->sel19E == 0)
                             {
@@ -1026,15 +1026,15 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
                 else if (obj->keys180->repeatKeys6 & 0x80)
                 {
                     u8 before = obj->sel19E;
-                    if ((u8)menu_flag(0x220))
+                    if (menu_flag(0x220))
                     {
-                        if ((u8)menu_flag(0x222) && obj->sel19E == 2)
+                        if (menu_flag(0x222) && obj->sel19E == 2)
                         {
                             obj->sel19E = 0;
                             obj->redraw152 = 1;
                             obj->redraw153 = 1;
                         }
-                        else if (!(u8)menu_flag(0x222) && obj->sel19E == 1)
+                        else if (!menu_flag(0x222) && obj->sel19E == 1)
                         {
                             obj->sel19E = 0;
                             obj->redraw152 = 1;
@@ -1121,7 +1121,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
     {
         if (obj->b1BD == 2)
         {
-            display_start_fade((struct MenuTable *)obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+            display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
             obj->sub156 = 1;
             obj->state14F = 10;
             obj->blend17E = 0x3E40;
@@ -1159,7 +1159,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
         else
         {
             sprite = obj->page3C;
-            if ((sprite->flags.byte & 8) || (sprite->frame == 0 && (s8)sprite->animSpeed < 0))
+            if ((sprite->flags.byte & 8) || (sprite->frame == 0 && sprite->animSpeed < 0))
             {
                 obj->b1BD = 0;
                 obj->b1BC ^= 1;
@@ -1255,7 +1255,7 @@ s32 obj_sprite_refresh(struct WindowObj *obj)
             obj_release_slots(group->lists[3]);
         if (group->lists[4] != 0)
             obj_release_slots(group->lists[4]);
-        display_start_fade((struct MenuTable *)obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
+        display_start_fade(obj->menu20, 4, 0, 8, 0xFFFF, 0xFFFF, 0, 0);
         obj->sub156 = 1;
         obj->state14F = 0xC;
         if (test_flag(gSaveData + 0x38C, 0, 0x226))
@@ -1478,7 +1478,7 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
         }
 
         find_or_alloc_obj_slots(7, 0x80B4, 0, 0, 0, obj->slots, -1);
-        if ((u16)(read_var(0x1B9A) & 0x80) != 0)
+        if ((read_var(0x1B9A) & 0x80) != 0)
         {
             u8 bit = 1;
             s32 j;
@@ -1657,5 +1657,5 @@ void window_obj_create_sprites(struct SpriteWindow *obj)
     update_obj_list();
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C,
-        (u8 *)gObjLists.buf3C + 0xA14);
+        gObjLists.buf3C + 0xA14);
 }

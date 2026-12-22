@@ -212,7 +212,7 @@ l_e604:
 l_e62a:
     if ((flags & 0x40000) != 0)
     {
-        target->state = (void (*)(struct Actor *))candidates_countdown_then_state;
+        target->state = candidates_countdown_then_state;
     }
     body_set_pose(6, actor, -0x20, -0x18);
     if (((flags >> 8) & 0xF) == 1)
@@ -278,7 +278,7 @@ strength:
         {
             struct ActionDrops *drops = data;
 
-            if (drops->weight0 <= (s32)rand_below(drops->weight0 + drops->weight1, mt19937_next()))
+            if (drops->weight0 <= rand_below(drops->weight0 + drops->weight1, mt19937_next()))
             {
                 ((struct PartnerState *)target->part)->rewardFlags = (((struct PartnerState *)target->part)->rewardFlags & ~0x180) | 0x100;
                 apply_slot_reward(drops->item0, 1);
@@ -415,7 +415,7 @@ strength:
         }
 
     l_e99e:
-        if ((u32)roll < (u32)cap)
+        if (roll < (u32)cap)
         {
             effect = 2;
             flags = (flags & 0xFFFFFCFF) | (effect << 8);
@@ -534,13 +534,13 @@ u32 partner_link_update(struct Actor *obj, struct Actor *partner, u32 mode)
         partner->dh = effect;
     }
     apply_partner_effect(obj, partner, amount, effect, partner->posX / 0x100, partner->posZ / 0x100, 0);
-    if ((((struct PartnerState *)partner->part)->unk111 & 2) == 0)
+    if ((partner->part->unk111 & 2) == 0)
     {
         remaining = ((struct PartnerState *)partner->part)->unkF6;
         if (remaining == 0)
         {
             obj_stop(partner);
-            ((struct PartnerState *)partner->part)->unk11E = remaining;
+            partner->part->unk11E = remaining;
             return 1;
         }
     }
@@ -821,7 +821,7 @@ static inline s32 plain_damage(struct Actor *obj, struct Actor *target, s32 mult
     s32 attack = ((struct ActionPart *)obj->part)->attack;
     s32 m = mult;
     u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
-    s32 defense = ((struct ActionPart *)target->part)->defense;
+    s32 defense = target->part->defense;
     u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
     s32 damage;
 
@@ -857,7 +857,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 kind = (action >> 8) & 0xF;
             s32 attack = ((struct ActionPart *)obj->part)->attack;
             u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
-            s32 defense = ((struct ActionPart *)target->part)->defense;
+            s32 defense = target->part->defense;
             u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
@@ -927,7 +927,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 kind = (action >> 8) & 0xF;
             s32 attack = ((struct ActionPart *)obj->part)->attack;
             u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
-            s32 defense = ((struct ActionPart *)target->part)->defense;
+            s32 defense = target->part->defense;
             u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
@@ -997,7 +997,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 kind = (action >> 8) & 0xF;
             s32 attack = ((struct ActionPart *)obj->part)->attack;
             u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
-            s32 defense = ((struct ActionPart *)target->part)->defense;
+            s32 defense = target->part->defense;
             u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
@@ -1076,7 +1076,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 kind = (action >> 8) & 0xF;
             s32 attack = ((struct ActionPart *)obj->part)->attack;
             u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
-            s32 defense = ((struct ActionPart *)target->part)->defense;
+            s32 defense = target->part->defense;
             u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
@@ -1137,7 +1137,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 kind = (action >> 8) & 0xF;
             s32 attack = ((struct ActionPart *)obj->part)->attack;
             u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
-            s32 defense = ((struct ActionPart *)target->part)->defense;
+            s32 defense = target->part->defense;
             u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
@@ -1214,7 +1214,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 kind = (action >> 8) & 0xF;
             s32 attack = ((struct ActionPart *)obj->part)->attack;
             u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
-            s32 defense = ((struct ActionPart *)target->part)->defense;
+            s32 defense = target->part->defense;
             u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
@@ -1287,7 +1287,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 kind = (action >> 8) & 0xF;
             s32 attack = ((struct ActionPart *)obj->part)->attack;
             u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
-            s32 defense = ((struct ActionPart *)target->part)->defense;
+            s32 defense = target->part->defense;
             u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
@@ -1322,10 +1322,10 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 0x4C;
                 break;
             case 2:
-                scale = ((u32)rand_below(4, mt19937_next()) + 1) * 0x40;
+                scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
                 break;
             case 3:
-                scale = ((u32)rand_below(4, mt19937_next()) + 1) * 0x40;
+                scale = (rand_below(4, mt19937_next()) + 1) * 0x40;
                 break;
             default:
                 scale = 0x100;
@@ -1342,7 +1342,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 kind = (action >> 8) & 0xF;
             s32 attack = ((struct ActionPart *)obj->part)->attack;
             u16 attackScale = ((struct ActionPart *)obj->part)->attackScale;
-            s32 defense = ((struct ActionPart *)target->part)->defense;
+            s32 defense = target->part->defense;
             u16 defenseScale = ((struct ActionPart *)target->part)->defenseScale;
             s32 factor;
             s32 damage;
@@ -1429,7 +1429,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             mult = 0;
         attack = part->attack;
         attackScale = part->attackScale;
-        defense = ((struct ActionPart *)target->part)->defense;
+        defense = target->part->defense;
         defenseScale = ((struct ActionPart *)target->part)->defenseScale;
         damage = attack * 0x66;
         damage = damage * attackScale / 0x100;

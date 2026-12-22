@@ -95,8 +95,8 @@ extern const u8 gFacingTable[];
    bank from flags0 and the sprite's priority from its Y position. */
 void write_oam_entry(struct TileObj *obj, u16 cam_x, u16 cam_y)
 {
-    ((struct Sprite *)obj->unk44)->x = (obj->unk8 / 0x100) - ((s32)((u32)cam_x << 16) >> 16);
-    ((struct Sprite *)obj->unk44)->y = ((obj->unkC - obj->unk10 - obj->unk14) / 0x100) - ((s32)((u32)cam_y << 16) >> 16);
+    ((struct Sprite *)obj->unk44)->x = (obj->unk8 / 0x100) - ((cam_x << 16) >> 16);
+    ((struct Sprite *)obj->unk44)->y = ((obj->unkC - obj->unk10 - obj->unk14) / 0x100) - ((cam_y << 16) >> 16);
     ((struct Sprite *)obj->unk44)->unkE = ((((u32)*(u16 *)obj << 21) >> 28) << 12) | (0x800 - (obj->unkC / 0x100));
 }
 
@@ -298,7 +298,7 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     obj_init(obj, defId, childArg);
     obj->data = (struct FieldData *)gObjForwardChildClass;
     obj->flags210.bits.b0 = 0;
-    if ((u8)find_def_index((u16)defId, &defIndex, (u8 *)obj) != 0) {
+    if ((u8)find_def_index(defId, &defIndex, (u8 *)obj) != 0) {
         struct FieldObj **childSlot = (struct FieldObj **)((u8 *)obj + 0x344);
         void *block = heap_alloc2(0x348, 1, gObjInitChildTag, 1);
 
@@ -330,7 +330,7 @@ void obj_reset_movement(struct PairSub *obj)
     ((struct FieldObj *)obj)->unk33F = obj->dir2;
     if (((struct SpinRecoverBits *)&obj->slot33C.byte)->b3 == 0) {
         ((struct SpinRecoverBits *)&obj->slot33C.byte)->b3 = 1;
-        ((struct SpinRecoverBits *)&obj->slot33C.byte)->bits4 = ((u32)obj->stateBits214 << 29) >> 29;
+        ((struct SpinRecoverBits *)&obj->slot33C.byte)->bits4 = (obj->stateBits214 << 29) >> 29;
     }
     ((struct Lo3Bits *)&obj->stateBits214)->lo3 = 5;
     motion_obj_set_move_target((struct FieldObj *)obj, 0x40, 0x20, -1);
@@ -380,7 +380,7 @@ void obj_update_mode(struct FieldObj *obj)
             obj->unk340 = timer;
             left = (s8)timer;
             if (left == 0) {
-                u32 savedBit5 = ((u32)obj->unk33E << 29) >> 31;
+                u32 savedBit5 = (obj->unk33E << 29) >> 31;
 
                 ((struct Bit5 *)((u8 *)obj + 0x20D))->bit5 = savedBit5;
                 obj->unk02 = obj->unk33F;
@@ -484,16 +484,16 @@ void obj_set_mode_4(u8 *obj)
     {
         ((struct Lo4Bits *)(obj + 0x33E))->lo2 = 0;
         *(u32 *)(obj + 0x18) = 0;
-        flag = ((u32)obj[0x33E] << 29) >> 31;
+        flag = (obj[0x33E] << 29) >> 31;
         ((struct Bits8 *)(obj + 0x20D))->b5 = flag;
         obj[2] = obj[0x33F];
         obj[0x23A] = 0;
-        savedState = ((u32)obj[0x33C] << 25) >> 29;
+        savedState = (obj[0x33C] << 25) >> 29;
         ((struct ObjLink33C *)obj)->saved = savedState;
         ((struct Bits8 *)(obj + 0x33C))->b3 = 0;
     }
     slot = (struct VtSlot *)((u8 *)((struct ChildObj *)obj)->unk338 + 0x80);
-    ((u32 (*)())slot->fn)(obj + slot->offset, 1);
+    slot->fn(obj + slot->offset, 1);
     child = ((struct ChildObj *)obj)->child;
     if (child != NULL && (((u8 *)child)[0x20F] & 2))
     {
@@ -503,7 +503,7 @@ void obj_set_mode_4(u8 *obj)
         ((struct Bit0 *)((u8 *)child + 0x20C))->b0 = 0;
         linked = ((struct ChildObj *)obj)->child;
         childSlot = (struct VtSlot *)((u8 *)linked->unk338 + 0x80);
-        ((u32 (*)())childSlot->fn)((u8 *)linked + childSlot->offset, 1);
+        childSlot->fn((u8 *)linked + childSlot->offset, 1);
     }
 }
 
@@ -581,7 +581,7 @@ void forward_child_70(u8 *obj, u32 a, u32 b)
     if (child != NULL)
     {
         slot = (struct VtSlot *)((u8 *)child->unk338 + 0x70);
-        ((u32 (*)())slot->fn)((u8 *)child + slot->offset, a, b8);
+        slot->fn((u8 *)child + slot->offset, a, b8);
     }
 }
 
@@ -617,7 +617,7 @@ void forward_child_60(u8 *obj, u32 list, u32 count, u32 flag)
     if (child != NULL)
     {
         entry = (struct VtSlot *)((u8 *)child->unk338 + 0x60);
-        ((u32 (*)())entry->fn)((u8 *)child + entry->offset, list, count, flag8);
+        entry->fn((u8 *)child + entry->offset, list, count, flag8);
     }
 }
 
@@ -633,7 +633,7 @@ void forward_child_58(u8 *obj)
     if (child != NULL)
     {
         entry = (struct VtSlot *)((u8 *)child->unk338 + 0x58);
-        ((u32 (*)())entry->fn)((u8 *)child + entry->offset);
+        entry->fn((u8 *)child + entry->offset);
     }
 }
 
@@ -667,7 +667,7 @@ void forward_child_88(u8 *obj)
     if (child != NULL)
     {
         entry = (struct VtSlot *)((u8 *)child->unk338 + 0x88);
-        ((u32 (*)())entry->fn)((u8 *)child + entry->offset);
+        entry->fn((u8 *)child + entry->offset);
     }
 }
 
@@ -683,7 +683,7 @@ void forward_child_48(u8 *obj)
     if (child != NULL)
     {
         entry = &child->unk338->slot48;
-        ((u32 (*)())entry->fn)((u8 *)child + entry->offset);
+        entry->fn((u8 *)child + entry->offset);
     }
 }
 
@@ -703,7 +703,7 @@ void forward_child_40(u8 *obj, u32 camX, u32 camY, u32 objs)
     if (child != NULL)
     {
         entry = (struct VtSlot *)((u8 *)child->unk338 + 0x40);
-        ((u32 (*)())entry->fn)((u8 *)child + entry->offset, x, y, objs);
+        entry->fn((u8 *)child + entry->offset, x, y, objs);
     }
 }
 
@@ -736,7 +736,7 @@ void forward_child_28(u8 *obj)
     if (child != NULL)
     {
         vtable = child->unk338;
-        ((u32 (*)())vtable->slot28.fn)((u8 *)child + vtable->slot28.offset);
+        vtable->slot28.fn((u8 *)child + vtable->slot28.offset);
     }
 }
 
@@ -752,7 +752,7 @@ void forward_child_30(u8 *obj, u32 force)
     if (child != NULL)
     {
         vt = child->unk338;
-        ((u32 (*)())vt->slot30.fn)((u8 *)child + vt->slot30.offset, force);
+        vt->slot30.fn((u8 *)child + vt->slot30.offset, force);
     }
 }
 
@@ -767,7 +767,7 @@ void forward_child_18(u8 *obj)
     if (child != NULL)
     {
         vt = child->unk338;
-        ((u32 (*)())vt->slot18.fn)((u8 *)child + vt->slot18.offset);
+        vt->slot18.fn((u8 *)child + vt->slot18.offset);
     }
 }
 
@@ -782,7 +782,7 @@ void forward_child_10(u8 *obj, u32 a, u32 b, u32 d)
     if (child != NULL)
     {
         vt = child->unk338;
-        ((u32 (*)())vt->slot10.fn)((u8 *)child + vt->slot10.offset, a, b, d);
+        vt->slot10.fn((u8 *)child + vt->slot10.offset, a, b, d);
     }
 }
 
@@ -826,7 +826,7 @@ void obj_teardown(u8 *obj, u32 flags)
     if (child != NULL)
     {
         vt = child->unk338;
-        ((u32 (*)())vt->slot8.fn)((u8 *)child + vt->slot8.offset, 3);
+        vt->slot8.fn((u8 *)child + vt->slot8.offset, 3);
     }
     obj_base_teardown(obj, flags);
 }

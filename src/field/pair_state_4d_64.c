@@ -29,7 +29,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, obj->subB, ((obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -77,7 +77,7 @@ void init_sub_pair(struct Room *obj)
     ((struct Bits8 *)&obj->flags20B)->b7 = 1;
     ((struct Bits8 *)&obj->flags20A)->b3 = 1;
 
-    ((struct Lo3Bits *)&(*partA)->dir24)->lo3 = ((u32)*(u8 *)&(*partB)->dir24 << 29) >> 29;
+    ((struct Lo3Bits *)&(*partA)->dir24)->lo3 = (*(u8 *)&(*partB)->dir24 << 29) >> 29;
     ((struct Lo3Bits *)&(*partB)->stateBits214)->lo3 = 4;
 
     obj_set_id((struct FieldObj *)(*partB), (*partA)->byte54 == 0 ? 0x1040 : 0x1026);

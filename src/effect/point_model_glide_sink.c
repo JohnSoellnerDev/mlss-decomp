@@ -497,11 +497,11 @@ void obj_fall_accel_fd84(struct PointObj *obj)
     s32 offs;
     u32 cursorSaved;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     yOffset = *data++;
     speed = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -557,7 +557,7 @@ void obj_fall_accel_fd84(struct PointObj *obj)
     }
     yOffset += speed;
     speed += 0x80;
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = yOffset;
     *data = speed;
 }
@@ -586,12 +586,12 @@ void obj_rec_x_drift_fe90(struct PointObj *obj)
     s32 pos;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     yOffset = *data++;
     drift = *data++;
     rec = obj->rec;
     pt.oam = rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)rec);
+    pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -647,7 +647,7 @@ void obj_rec_x_drift_fe90(struct PointObj *obj)
     }
     drift += 8;
     rec->unkC = (obj->flags & 0x80) ? -drift << 8 : drift << 8;
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = yOffset;
     *data = drift;
 }
@@ -672,11 +672,11 @@ void obj_fall_accel_ffc0(struct PointObj *obj)
     s32 offset;
     u32 modelSaved;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     fall = *state++;
     fallSpeed = *state++;
     pt.oam = obj->rec->model;
-    attr = block_flag_byte((struct PartObj *)obj->rec);
+    attr = block_flag_byte(obj->rec);
     modelSaved = 0;
     oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
@@ -732,7 +732,7 @@ void obj_fall_accel_ffc0(struct PointObj *obj)
     }
     fall += fallSpeed;
     fallSpeed += 0x80;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = fall;
     *state = fallSpeed;
 }
@@ -760,11 +760,11 @@ void obj_fall_accel_00cc(struct PointObj *obj)
     s32 offs;
     u32 cursorSaved;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     yOffset = *data++;
     speed = *data++;
     pt.oam = obj->rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)obj->rec);
+    pieceCount = block_flag_byte(obj->rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -820,7 +820,7 @@ void obj_fall_accel_00cc(struct PointObj *obj)
     }
     yOffset += speed;
     speed += 0x80;
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = yOffset;
     *data = speed;
 }
@@ -850,12 +850,12 @@ void obj_rec_x_drift_01d8(struct PointObj *obj)
     s32 pos;
     s32 offs;
 
-    data = (s32 *)obj->data;
+    data = obj->data;
     yOffset = *data++;
     drift = *data++;
     rec = obj->rec;
     pt.oam = rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)rec);
+    pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -911,7 +911,7 @@ void obj_rec_x_drift_01d8(struct PointObj *obj)
     }
     drift += 8;
     rec->unkC = (obj->flags & 0x80) ? -drift << 8 : drift << 8;
-    data = (s32 *)obj->data;
+    data = obj->data;
     *data++ = yOffset;
     *data = drift;
 }
@@ -957,7 +957,7 @@ void obj_zoom_spin8_0308(struct PointObj *obj)
     spin = *data++;
     rec = obj->rec;
     pt.oam = rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)rec);
+    pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -1075,7 +1075,7 @@ void obj_zoom_spin8_0578(struct PointObj *obj)
     spin = *data++;
     rec = obj->rec;
     pt.oam = rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)rec);
+    pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -1191,7 +1191,7 @@ void obj_zoom_spin8_07fc(struct PointObj *obj)
     yaw = *state++;
     rec = obj->rec;
     pt.oam = rec->model;
-    attr = block_flag_byte((struct PartObj *)rec);
+    attr = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b(pt.oam, attr);
     py = &pt.y;

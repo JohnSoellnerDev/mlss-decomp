@@ -622,7 +622,7 @@ void follow_obj_move_step(struct FollowObj *obj, u16 *keys)
                 if (obj->partA->offY > 0)
                     obj->partA->offY = 0;
             }
-            obj->partA->speed = (u16)obj->partA->speed - 8;
+            obj->partA->speed = obj->partA->speed - 8;
             if (obj->partA->speed < 0)
                 obj->partA->speed = 0;
             obj->partB->speed = obj->partA->speed;
@@ -1239,7 +1239,7 @@ void obj_step_if_ready(struct FollowObj *obj, u32 animFlag)
             goto advance;
     }
     pressed = obj_test_mode((struct Room *)obj, 0);
-    if (((u32)pressed << 24) == 0)
+    if ((pressed << 24) == 0)
         goto advance;
     lead = obj->partA;
     frame = lead->frame;
@@ -1374,7 +1374,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, obj->subB, ((obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -1414,7 +1414,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                 else
                 {
                     obj->subB->field239 = obj->subB->sprite->prio20 = obj->flagsFB >> 3;
-                    obj_init_motion((struct FieldObj *)obj->subB, obj->subB->unk264, obj->subB->unk266, (s16)obj->subB->move23E);
+                    obj_init_motion((struct FieldObj *)obj->subB, obj->subB->unk264, obj->subB->unk266, obj->subB->move23E);
                     obj->subB->state4 = 2;
                     if (obj->subB->byte54 == 0)
                         spriteId = (obj->subB->flags35B & 8) ? 0x2F : 0x2B;
@@ -1834,7 +1834,7 @@ void queue_sub_motion(struct Room *obj)
         }
         x = mover->unk34;
         y = mover->unk38;
-        for (count = ((s16)mover->move23E >> ((struct SubSlow353Bits *)&mover->flags353)->slow353) / 64; count != 0; count--)
+        for (count = (mover->move23E >> ((struct SubSlow353Bits *)&mover->flags353)->slow353) / 64; count != 0; count--)
         {
             x += stepX;
             y += stepY;
@@ -2069,10 +2069,10 @@ void swap_sub_pair(struct Room *obj, s32 mode)
     {
         ((struct Bit3Bits *)&obj->subA->stateBits214)->lo3 = 2;
         ((struct Bit3Bits *)&obj->subB->stateBits214)->lo3 = 2;
-        contacts_obj_start_move((struct MoveObj *)obj->subA, 1, 0, obj->subB->posX / 256, obj->subB->posY / 256, 0, (u16)(0x200 >> ((struct PairFlagBits32 *)obj)->faBit10));
+        contacts_obj_start_move((struct MoveObj *)obj->subA, 1, 0, obj->subB->posX / 256, obj->subB->posY / 256, 0, (0x200 >> ((struct PairFlagBits32 *)obj)->faBit10));
         ((struct Bits8 *)&obj->subA->flags2B6)->b6 = 1;
         ((struct Bits8 *)&obj->subA->flags2B6)->b7 = 1;
-        contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, obj->subA->posX / 256, obj->subA->posY / 256, 0, (u16)(0x200 >> ((struct PairFlagBits32 *)obj)->faBit10));
+        contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, obj->subA->posX / 256, obj->subA->posY / 256, 0, (0x200 >> ((struct PairFlagBits32 *)obj)->faBit10));
         ((struct Bits8 *)&obj->subB->flags2B6)->b6 = 1;
         ((struct Bits8 *)&obj->subB->flags2B6)->b7 = 1;
         ((struct Mid4Bits *)&obj->flags209)->mid4 = 1;
@@ -2170,7 +2170,7 @@ void start_sub_pair_step(struct Room *obj, s32 mode)
 
             if (obj->subB->field238 != -1)
             {
-                struct Entry *standOn = ((struct Entry *)obj->entries[obj->subB->field238]);
+                struct Entry *standOn = obj->entries[obj->subB->field238];
 
                 floor = standOn->e14 + standOn->e18;
             }

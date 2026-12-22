@@ -2,31 +2,31 @@
 #define GUARD_GLOBALS_H
 
 #include "global.h"
+#include "structs.h"
+#include "struct/area_entry.h"
+#include "struct/gear8_row.h"
+#include "struct/gear_row.h"
+#include "struct/item_entry.h"
+#include "struct/layer3_info.h"
+#include "struct/level_exp.h"
+#include "struct/part_template.h"
+#include "struct/symbol_entry.h"
+#include "struct/text_row12.h"
+#include "struct/tile_info.h"
+#include "struct/vt_entry.h"
 
-struct AreaEntry;
 struct EepromType;
 struct GameState;
-struct Gear8Row;
-struct GearRow;
 struct IoShadow;
-struct ItemEntry;
-struct Layer3Info;
-struct LevelExp;
-struct MotionEntry;
 struct ObjListHead;
-struct PartTemplate;
 struct PartySpriteRec;
 struct Party;
 union SaveSlotCtl;
 struct SaveCtl;
 struct SplinePath;
-struct SymbolEntry;
 struct Sys;
 struct TaskDesc;
-struct TextRow12;
-struct TileInfo;
 struct UnpackJob;
-struct VtEntry;
 struct World;
 
 /* Variables and tables that several modules share. Each module that is the only user of a

@@ -154,7 +154,7 @@ void owner_release(u8 *owner, u32 mode)
     ((struct TaskOwner *)owner)->type = (void *)gTypeB;
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 2;
-    if (((u8 *)gWorld) != NULL)
+    if (gWorld != NULL)
     {
         release_timer_tiles();
         world = WORLD;
@@ -169,11 +169,11 @@ void owner_release(u8 *owner, u32 mode)
                 obj = *(u8 **)obj;
             } while (obj != NULL);
         }
-        if ((void *)gWorld->cur != NULL)
+        if (gWorld->cur != NULL)
             free_task_state((void *)gWorld->cur, 3);
         if (gWorld->focus24C != NULL)
             destroy_map_obj(gWorld->focus24C, 3);
-        if ((void *)gWorld->menu248 != NULL)
+        if (gWorld->menu248 != NULL)
             menu_obj_free((void *)gWorld->menu248, 3);
         if (gWorld->slot4 != NULL)
             restore_display(gWorld->slot4, 3);
@@ -219,7 +219,7 @@ void world_init(void)
     struct WorldSlotRec *hdr;
 
     gWorld = heap_alloc_raw(0, 0x3A8, gWorldTag);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, ((u8 *)gWorld), 0x3A8);
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorld, 0x3A8);
     WORLD->unk2D8 = (struct WorldSlotRec *)gWorkBuf;
     gWorkBuf = heap_alloc_raw(1, 0x8E5C, gEffectTag);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorkBuf, 0x8E5C);
@@ -357,7 +357,7 @@ void world_tick(void)
     state(stateObj);
     run_task_list(((u8 *)gWorld) + 0x4C);
     refresh_sprite_display(vcount);
-    if (*(u32 *)&gWorld->focus24C != 0)
+    if (*&gWorld->focus24C != 0)
     {
         gWorldFrameFunc = world_main_frame;
     }
@@ -386,7 +386,7 @@ void owner_wait_entry(u8 *owner)
     u8 entryType;
     s32 level;
 
-    if ((u8)world_entry_ready() == 0)
+    if (world_entry_ready() == 0)
     {
         entryRec = (u8 *)gWorld->oldEffect;
         entryType = entryRec[3];

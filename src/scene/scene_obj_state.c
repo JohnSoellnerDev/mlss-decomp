@@ -227,7 +227,7 @@ void set_obj_fc_state(struct Room *obj, s32 value)
    set_obj_fc_state) is 1 or 2. Other modes do nothing. */
 void call_7380_for_state(struct Room *obj)
 {
-    s32 mode = ((u32)(*(u8 *)&obj->flagsFC) << 25) >> 28;
+    s32 mode = ((u32)(*&obj->flagsFC) << 25) >> 28;
 
     switch (mode)
     {
@@ -261,7 +261,7 @@ void sync_and_draw_obj(struct Room *obj, u32 loadBlocks, u32 p2, u16 p3, u16 p5,
     }
     obj->unkF4 = p5;
     obj->unkF6 = p6;
-    display_start_fade(obj->menu314, (u8)loadBlocks, (u16)p3, (u16)p2, p5, p6,
+    display_start_fade(obj->menu314, loadBlocks, p3, (u16)p2, p5, p6,
         (p5 & 1) ? (s32)gBg3GradientColors : 0, (p5 & 1) ? (s32)gBg3GradientLines : 0);
 }
 
@@ -294,7 +294,7 @@ void destroy_obj_children(struct Room *obj)
 
     for (i = 0; i < obj->entryCount; i++)
     {
-        struct Entity *e = (struct Entity *)obj->entries[i];
+        struct Entity *e = obj->entries[i];
 
         if (e != 0)
         {
@@ -340,7 +340,7 @@ void resolve_ids_14b8(struct Room *obj)
 
     p = obj->idTable;
     for (i = 0; i < obj->idCount; i++, p++)
-        obj->table->ids15C[i] = (void *)lookup_or_alloc_14b8(0, *p, -1, 1);
+        obj->table->ids15C[i] = lookup_or_alloc_14b8(0, *p, -1, 1);
 }
 
 /* Loads the id table of the given bank into obj: reads the bank's id list, then finds or decompresses
@@ -355,7 +355,7 @@ void load_id_table_13b4(struct Room *obj, u16 bank)
     gUnpackTailRoutine = 0;
     idPtr = obj->idTable;
     for (i = 0; i < obj->idCount; i++, idPtr++)
-        obj->table->ids5C[i] = (void *)lookup_or_alloc_13b4(0, *idPtr, -1, 1);
+        obj->table->ids5C[i] = lookup_or_alloc_13b4(0, *idPtr, -1, 1);
     gUnpackTailRoutine = decompress_routine_tail;
 }
 
@@ -376,7 +376,7 @@ void load_table_14b8(struct Room *obj)
     s32 i;
 
     for (i = 0; i < 11; id++, i++)
-        obj->table->ids2C[i] = (void *)lookup_or_alloc_14b8(0, *id, -1, 1);
+        obj->table->ids2C[i] = lookup_or_alloc_14b8(0, *id, -1, 1);
 }
 
 /* Finds or makes the tile blocks of the 11 ids in gLookup13b4Ids (bank 0, reused when already
@@ -392,7 +392,7 @@ void load_table_13b4(struct Room *obj)
     id = gLookup13b4Ids;
     for (i = 0; i < 11; id++, i++)
     {
-        void *block = (void *)lookup_or_alloc_13b4(0, *id, -1, 1);
+        void *block = lookup_or_alloc_13b4(0, *id, -1, 1);
 
         table = (u8 *)obj->table;
         *(void **)(table + (i << 2)) = block;
@@ -412,8 +412,8 @@ void update_entry_sprites(struct Room *obj)
     {
         if ((entry->sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
         {
-            entry->sprite->x = entry->x - *(u16 *)&obj->camX;
-            entry->sprite->y = entry->y - *(u16 *)&obj->camY;
+            entry->sprite->x = entry->x - *&obj->camX;
+            entry->sprite->y = entry->y - *&obj->camY;
         }
     }
 }

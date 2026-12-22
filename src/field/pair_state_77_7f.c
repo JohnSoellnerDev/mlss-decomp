@@ -48,7 +48,7 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
     if (which > 1)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, obj->subB, ((obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -580,7 +580,7 @@ void pair_state_7a_7f(struct Room *obj)
         struct PairSub *b0 = *slotB;
         struct PairSub **slotA = &obj->subA;
         struct PairSub *a0 = *slotA;
-        u16 *move = (u16 *)&obj->move100;
+        u16 *move = &obj->move100;
         u8 zero8;
         u16 zero16;
 

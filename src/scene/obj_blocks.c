@@ -428,7 +428,7 @@ void *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
         {
             minTiles = (rec[4] | ((rec[5] & 1) << 8)) + 1;
             tiles = read_varlen_plus1(src) >> 5;
-            if ((s32)tiles < (s32)minTiles)
+            if (tiles < (s32)minTiles)
                 tiles = minTiles;
         }
         // 32 bytes per 4bpp tile.
@@ -440,9 +440,9 @@ void *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
             entry = alloc_list_entry(2, tiles + 0x10, bank8, dataIndex);
             ((void (*)(u32, void *, u32))gMemRoutines)(0, entry, tiles + 0x10);
             *(u32 *)entry = 1;
-            *(u8 **)((u8 *)entry + 4) = src;
-            *(u8 **)((u8 *)entry + 8) = (u8 *)entry + 0x10;
-            *(u32 *)((u8 *)entry + 0xC) = 0;
+            *(u8 **)(entry + 4) = src;
+            *(u8 **)(entry + 8) = entry + 0x10;
+            *(u32 *)(entry + 0xC) = 0;
             table_register(entry);
         }
         else if (reuse == 0)
@@ -877,7 +877,7 @@ void release_block(void *node)
 
     if (node != NULL)
     {
-        rec = *(struct BlockRec **)((u8 *)node - 0x10);
+        rec = *(struct BlockRec **)(node - 0x10);
         prev = rec->prev;
         next = rec->next;
         rec->kind = 0;

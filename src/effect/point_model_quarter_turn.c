@@ -55,7 +55,7 @@ void obj_zoom_fall6_0a80(struct PointObj *obj)
     ySpeed = *state++;
     rec = obj->rec;
     pt.oam = rec->model;
-    attr = block_flag_byte((struct PartObj *)rec);
+    attr = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
@@ -175,7 +175,7 @@ void obj_zoom_quarter_spin8_0d14(struct PointObj *obj)
     spin = *state++;
     rec = obj->rec;
     pt.oam = rec->model;
-    attr = block_flag_byte((struct PartObj *)rec);
+    attr = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
@@ -300,7 +300,7 @@ void obj_zoom_quarter_spin8_0f78(struct PointObj *obj)
     spin = *data++;
     rec = obj->rec;
     pt.oam = rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)rec);
+    pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -418,7 +418,7 @@ void obj_zoom_tilt_rise8_11dc(struct PointObj *obj)
     spin = *words++;
     rec = obj->rec;
     pt.oam = rec->model;
-    attr = block_flag_byte((struct PartObj *)rec);
+    attr = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
@@ -524,7 +524,7 @@ void obj_zoom_quarter10_1440(struct PointObj *obj)
     scaleSpeed = *state++;
     rec = obj->rec;
     pt.oam = rec->model;
-    attr = block_flag_byte((struct PartObj *)rec);
+    attr = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b(pt.oam, attr);
     py = &pt.y;
@@ -621,7 +621,7 @@ void obj_zoom_tilt10_1620(struct PointObj *self)
     speed = *cursor++;
     rec = obj->rec;
     l.oam = rec->model;
-    blockFlags = block_flag_byte((struct PartObj *)rec);
+    blockFlags = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b(l.oam, blockFlags);
     yPtr = &l.y;
@@ -719,7 +719,7 @@ void obj_zoom_quarter_spin8_1804(struct PointObj *obj)
     angle = *data++;
     rec = obj->rec;
     pt.oam = rec->model;
-    pieceCount = block_flag_byte((struct PartObj *)rec);
+    pieceCount = block_flag_byte(rec);
     cursorSaved = 0;
     oam_list_rows_b(pt.oam, pieceCount);
     py = &pt.y;
@@ -831,7 +831,7 @@ void obj_zoom_tilt_rise8_1a5c(struct PointObj *obj)
     yaw = *words++;
     rec = obj->rec;
     pt.oam = rec->model;
-    oamFlags = block_flag_byte((struct PartObj *)rec);
+    oamFlags = block_flag_byte(rec);
     modelSaved = 0;
     oam_list_rows_b(pt.oam, oamFlags);
     pY = &pt.y;

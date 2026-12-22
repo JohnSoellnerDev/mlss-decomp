@@ -127,7 +127,7 @@ void obj_random_pick(u32 owner, u8 *obj, u32 *state)
     if (vxRaw | *vy)
     {
         /* 256-step heading, rounded */
-        heading = ((u16)angle_of_vector16(*(s16 *)(obj + 0x242), *(s16 *)(obj + 0x244)) + 0x10) >> 8;
+        heading = (angle_of_vector16(*(s16 *)(obj + 0x242), *(s16 *)(obj + 0x244)) + 0x10) >> 8;
     }
     else
     {
@@ -149,7 +149,7 @@ void obj_random_enter(struct Enemy *owner, u8 *obj, u32 *state)
     u16 wait;
 
     moving = step_pos_xy_c((struct Enemy *)obj);
-    if ((u8)zone_overlap_code(owner, (struct Enemy *)obj, 0) != 0)
+    if (zone_overlap_code(owner, (struct Enemy *)obj, 0) != 0)
     {
         ((struct Mode3 *)(obj + 0x214))->mode = 4;
     }

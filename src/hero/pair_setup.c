@@ -231,16 +231,16 @@ void pair_end_heroes(struct Actor *obj)
     if (obj == &hero7C->body) {
         mode = hero7C->body.mode & 6;
         if (mode == 2 || mode == 4) {
-            place_targets(obj, obj->baseX / 0x100 + (s8)(u8)hero7C->body.ofsX + 10,
-                          obj->baseY / 0x100 + (s8)(u8)hero7C->body.ofsY, 0, -1);
+            place_targets(obj, obj->baseX / 0x100 + (s8)hero7C->body.ofsX + 10,
+                          obj->baseY / 0x100 + (s8)hero7C->body.ofsY, 0, -1);
             hero7C->body.arcHeight = obj->baseZ / 0x100 + 0xe;
             set_motion_offsets(obj, 0x200);
         }
     } else {
         mode = obj->mode & 6;
         if (mode == 2 || mode == 4) {
-            place_targets(obj, obj->baseX / 0x100 + (s8)(u8)obj->ofsX + 0xe,
-                          obj->baseY / 0x100 + (s8)(u8)obj->ofsY, 0, -1);
+            place_targets(obj, obj->baseX / 0x100 + obj->ofsX + 0xe,
+                          obj->baseY / 0x100 + obj->ofsY, 0, -1);
             obj->arcHeight = obj->baseZ / 0x100 + 0xe;
             set_motion_offsets(obj, 0x200);
         }
@@ -301,7 +301,7 @@ void hero_random_walk(struct Actor *hero)
         set_body_part(hero, 2, 0, -0x24, 1);
 
     particleDelay = *(s32 *)(gWorkBuf + 0x5478) + rand_below(*(s32 *)(gWorkBuf + 0x547C), mt19937_next());
-    if ((u32)particleDelay < (u32)hero->paramA0)
+    if (particleDelay < (u32)hero->paramA0)
     {
         hero->paramA0 = 0;
         spawn_fall_particle(hero);
@@ -504,7 +504,7 @@ void spawn_fall_particle(struct Actor *obj)
         coin = sprite_node_alloc_default();
         coin->x = obj->baseX + 0x600;
         coin->y = obj->baseY;
-        coin->z = obj->baseZ + ((s8)(u8)obj->ofsZ - 0x16) * 0x100;
+        coin->z = obj->baseZ + ((s8)obj->ofsZ - 0x16) * 0x100;
         coin->vx = rand_below(speedBase, mt19937_next());
         coin->vx += speedBase;
         coin->vy = 0x4C - rand_below(0x99, mt19937_next());
@@ -700,10 +700,10 @@ void pair_sum_offsets(struct Actor *obj)
     *(s32 *)(ctx + 0x5478) = 0xB3;
     *(s32 *)(ctx + 0x547C) = obj->part->unkF5 - obj->rate;
     if (obj == heroA && (heroB->mode & 6) == 2) {
-        heroB->state = (void (*)(struct Actor *))set_follow_handle;
+        heroB->state = set_follow_handle;
     }
     if (obj == heroB && (heroA->mode & 6) == 2) {
-        heroA->state = (void (*)(struct Actor *))set_follow_handle;
+        heroA->state = set_follow_handle;
     }
     obj->state = follow_focus_settle;
 }
@@ -730,8 +730,8 @@ void follow_focus_settle(struct Actor *obj)
     if (obj == hero7C) {
         mode = hero7C->mode & 6;
         if (mode == 2 || mode == 4) {
-            s32 x = obj->baseX / 0x100 + (s8)(u8)hero7C->ofsX + 10;
-            s32 y = obj->baseY / 0x100 + (s8)(u8)hero7C->ofsY;
+            s32 x = obj->baseX / 0x100 + (s8)hero7C->ofsX + 10;
+            s32 y = obj->baseY / 0x100 + hero7C->ofsY;
             s16 height;
 
             place_targets(obj, x, y, 0, -1);
@@ -742,8 +742,8 @@ void follow_focus_settle(struct Actor *obj)
     } else {
         mode = obj->mode & 6;
         if (mode == 2 || mode == 4) {
-            s32 x = obj->baseX / 0x100 + (s8)(u8)obj->ofsX + 14;
-            s32 y = obj->baseY / 0x100 + (s8)(u8)obj->ofsY;
+            s32 x = obj->baseX / 0x100 + obj->ofsX + 14;
+            s32 y = obj->baseY / 0x100 + obj->ofsY;
             s16 height;
 
             place_targets(obj, x, y, 0, -1);
@@ -752,7 +752,7 @@ void follow_focus_settle(struct Actor *obj)
             set_motion_offsets(obj, 0x200);
         }
     }
-    obj->state = (void (*)(struct Actor *))end_hero_follow;
+    obj->state = end_hero_follow;
 }
 
 static inline void *focus_obj(void)
@@ -779,7 +779,7 @@ void follow_spawn_child(struct Actor *body)
         childMode = child->mode & 6;
         if (childMode == 2 || childMode == 4)
         {
-            child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))sprite_nodes_fall;
+            child->state = sprite_nodes_fall;
         }
         reset_follow_state(body);
     }
@@ -813,7 +813,7 @@ void follow_focus_x(struct Actor *body)
 
     /* a falling particle every 16-19 frames */
     particleDelay = rand_below(4, mt19937_next()) + 0x10;
-    if ((u32)particleDelay < (u32)body->paramA0)
+    if (particleDelay < (u32)body->paramA0)
     {
         body->paramA0 = 0;
         spawn_fall_particle(body);
@@ -833,7 +833,7 @@ void follow_focus_x(struct Actor *body)
     body->param9C -= 0x19;
 
     /* slide left, but not past the limit */
-    speed = (s32)(((double)(((struct HeroData *)body->part)->unk106 / ((body->subTimer * 0x99) / 0x100)) + 1.2) * 256.0);
+    speed = (((((struct HeroData *)body->part)->unk106 / ((body->subTimer * 0x99) / 0x100)) + 1.2) * 256.0);
     body->posX -= speed;
     if (body->posX < body->param9C)
         body->posX = body->param9C;
@@ -852,7 +852,7 @@ void follow_focus_x(struct Actor *body)
             place_targets(body, x, y, 0, -1);
             set_motion_start(body, 0x200);
         }
-        body->state = (void (*)(struct Actor *))release_other_hero;
+        body->state = release_other_hero;
     }
 }
 
@@ -882,7 +882,7 @@ void prepare_follow_focus(struct Actor *body)
     /* on the field (mode bits 1-2 are 1 or 2) */
     if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
     {
-        s32 frames = ((struct HeroData *)body->part)->unk108 + 100;
+        s32 frames = body->part->unk108 + 100;
 
         body->motionStart = (frames != (s16)body->unk1E)
             ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, frames - (s16)body->unk1E)
@@ -892,7 +892,7 @@ void prepare_follow_focus(struct Actor *body)
     }
     body->paramA0 = 0;
     body->paramA4 = rand_below(3, mt19937_next()) + 2;
-    body->state = (void (*)(struct Actor *))follow_focus_wait;
+    body->state = follow_focus_wait;
 }
 
 static inline void set_hero_anim(struct Actor *body, u32 anim)
@@ -926,16 +926,16 @@ void follow_focus_wait(struct Actor *body)
     {
         if (body == hero_a)
         {
-            if ((void (*)(struct Actor *))hero_b->state == follow_focus_x)
+            if (hero_b->state == follow_focus_x)
             {
-                hero_b->state = (void (*)(struct Actor *))prepare_follow_focus;
+                hero_b->state = prepare_follow_focus;
             }
         }
         if (body == hero_b)
         {
-            if ((void (*)(struct Actor *))hero_a->state == follow_focus_x)
+            if (hero_a->state == follow_focus_x)
             {
-                hero_a->state = (void (*)(struct Actor *))prepare_follow_focus;
+                hero_a->state = prepare_follow_focus;
             }
         }
         {
@@ -956,7 +956,7 @@ void follow_focus_wait(struct Actor *body)
         body->param9C = body->baseX;
         body->paramA0 = 0;
         body->motionStart = 0;
-        body->state = (void (*)(struct Actor *))follow_focus_x;
+        body->state = follow_focus_x;
     }
 }
 
@@ -967,7 +967,7 @@ void set_follow_handle(struct Actor *body)
 {
     if ((body->mode & 6) == 2 || (body->mode & 6) == 4)
     {
-        s32 target = ((struct HeroData *)body->part)->unk108 + 0x64;
+        s32 target = body->part->unk108 + 0x64;
 
         body->motionStart = (target != (s16)body->unk1E)
             ? MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x4000, target - (s16)body->unk1E)
@@ -975,7 +975,7 @@ void set_follow_handle(struct Actor *body)
         body->progress = 0;
         body->flags.bits.absTarget = 0;
     }
-    body->state = (void (*)(struct Actor *))follow_focus_end;
+    body->state = follow_focus_end;
 }
 
 /* Ends the approach to the focus: state_stack_advance_progress runs the motion, and once it finishes (flags bit 5)
@@ -991,19 +991,19 @@ void follow_focus_end(struct Actor *body)
     {
         if (body == hero_a)
         {
-            if ((void (*)(struct Actor *))hero_b->state == follow_focus_x)
+            if (hero_b->state == follow_focus_x)
             {
-                hero_b->state = (void (*)(struct Actor *))prepare_follow_focus;
+                hero_b->state = prepare_follow_focus;
             }
         }
         if (body == hero_b)
         {
-            if ((void (*)(struct Actor *))hero_a->state == follow_focus_x)
+            if (hero_a->state == follow_focus_x)
             {
-                hero_a->state = (void (*)(struct Actor *))prepare_follow_focus;
+                hero_a->state = prepare_follow_focus;
             }
         }
-        body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))follow_focus_settle;
+        body->state = follow_focus_settle;
     }
 }
 
@@ -1026,7 +1026,7 @@ void reset_follow_state(struct Actor *body)
     body->param9C = body->baseX;
     body->paramA0 = 0;
     body->motionStart = 0;
-    body->state = (void (*)(struct Actor *))follow_focus_x;
+    body->state = follow_focus_x;
 }
 
 /*
@@ -1044,7 +1044,7 @@ void release_other_hero(struct Actor *body)
     {
         if (body == hero_a)
         {
-            if ((void (*)(struct Actor *))hero_b->state != 0)
+            if (hero_b->state != 0)
             {
                 if (hero_b->child != 0)
                 {
@@ -1058,7 +1058,7 @@ void release_other_hero(struct Actor *body)
         }
         if (body == hero_b)
         {
-            if ((void (*)(struct Actor *))hero_a->state != 0)
+            if (hero_a->state != 0)
             {
                 if (hero_a->child != 0)
                 {
@@ -1070,7 +1070,7 @@ void release_other_hero(struct Actor *body)
                 }
             }
         }
-        body->state = (void (*)(struct Actor *))drop_child_when_empty;
+        body->state = drop_child_when_empty;
     }
 }
 
@@ -1092,7 +1092,7 @@ void end_hero_follow(struct Actor *body)
         {
             sprite_set_action(body, 0, 0, 0);
         }
-        body->state = (void (*)(struct Actor *))follow_spawn_child;
+        body->state = follow_spawn_child;
     }
 }
 
@@ -1108,6 +1108,6 @@ void drop_child_when_empty(struct Actor *body)
     {
         obj_release(child);
         body->child = (struct Actor *)afterHead;
-        body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))afterHead;
+        body->state = (void (*)(struct Actor *))afterHead;
     }
 }

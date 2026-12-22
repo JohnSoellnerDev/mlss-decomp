@@ -371,7 +371,7 @@ u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCm
     obj = slotEntry->obj8;
     obj->animSpeed = prevShade;
     ((struct StatusBits *)&obj->flags.byte)->bit4 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, (struct FlagRec *)obj, *(u8 *)&cmd->state, 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, (struct FlagRec *)obj, *(u8 *)&cmd->state, 0);
 }
 
 /* Script command on the running script's own slot: sets the slot's sprite action, reloads its
@@ -435,7 +435,7 @@ u32 cmd_slot_apply_state(struct Owner *owner, void *script, struct SlotActionWai
         entry = WORK_SLOT_ENTRY(idx);
     obj = entry->obj8;
     ((struct StatusBits *)&obj->flags.byte)->bit4 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, script, (struct FlagRec *)obj, cmd->wait, 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, script, (struct FlagRec *)obj, cmd->wait, 0);
 }
 
 
@@ -490,7 +490,7 @@ u32 cmd_slot_set_record_state(struct Owner *owner, u8 *dst, struct Cmd *cmd)
         ((struct ScriptSlotNibbles *)dst)->linkedSlot = cmd->unk0;
     }
     dst = (u8 *)owner->unk2C + ((cmd->unk0 << 8) + 0x700);
-    refresh_slot_view(owner, (s16)cmd->unk0);
+    refresh_slot_view(owner, cmd->unk0);
     if ((s32)cmd->unk0 <= 7)
         entry = WORLD_SLOT_ENTRY(cmd->unk0);
     else
@@ -588,7 +588,7 @@ u32 cmd_slot_reload_flagged(struct Owner *owner, void *unused, struct SlotReload
 {
     struct Entry *entry;
 
-    refresh_slot_view(owner, *(s16 *)&cmd->slot);
+    refresh_slot_view(owner, *&cmd->slot);
     if ((s32)cmd->slot <= 7)
         entry = WORLD_SLOT_ENTRY(cmd->slot);
     else
@@ -848,7 +848,7 @@ u32 cmd_set_var_from_source(struct Owner *owner, u8 *thread, struct Cmd *cmd, u8
         break;
     case 1: /* the actor's id: an enemy's own, a hero's party index + 6 */
         {
-            s16 *actorIndex = (s16 *)((u8 *)gWorld->active + 0xEC);
+            s16 *actorIndex = (s16 *)(gWorld->active + 0xEC);
             if (*actorIndex >= 0)
                 value = *actorIndex;
             else
@@ -1708,7 +1708,7 @@ u32 cmd_world_slot(u32 unused0, u32 unused1, u32 *cmd)
         {
             release_block((void *)old);
         }
-        block = (u32)lookup_or_alloc_13b4(*(u16 *)gPartTemplates[args[1]].tiles, value, -1, 1);
+        block = (u32)lookup_or_alloc_13b4(*gPartTemplates[args[1]].tiles, value, -1, 1);
         gWorld->partGfx[args[0]] = block;
         break;
     case 1:
@@ -2045,7 +2045,7 @@ u32 list_slot_ops_cmd_world_mode(u32 unused0, u32 unused1, s32 *cmd)
         gWorld->slot350[0] = gWorld->slot350[1] = 0x80;
         break;
     case 1:
-        state_status_release((struct BattleOwner *)gWorld->statusObj);
+        state_status_release(gWorld->statusObj);
         release_marker_object();
         spawn_linked_children();
         spawn_timer_child();

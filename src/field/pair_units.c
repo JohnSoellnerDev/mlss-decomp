@@ -151,7 +151,7 @@ void setup_unit_move(struct Room *obj, struct PairSub *unit)
     motion_obj_set_move_target((struct FieldObj *)unit, 0x18, 0x75, obj->move100);
     table = (struct PairVtbl *)unit->routines;
     self = (u8 *)unit + table->step38.offset;
-    method = (void (*)(void *, u32))table->step38.fn;
+    method = table->step38.fn;
     method(self, 1);
     unit->field23B = 0;
     obj_setup_aux_1045((struct FieldObj *)unit);
@@ -194,7 +194,7 @@ void setup_pair_move_58(struct Room *obj)
     {
         struct PairVtbl *table = (struct PairVtbl *)obj->subA->routines;
         u8 *self = (u8 *)obj->subA + table->step38.offset;
-        void (*method)(void *, u32) = (void (*)(void *, u32))table->step38.fn;
+        void (*method)(void *, u32) = table->step38.fn;
         method(self, 1);
     }
     *(u32 *)&obj->flags208 &= 0xFFFE7FFF;

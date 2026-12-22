@@ -136,7 +136,7 @@ u32 process_object_chain(void)
                             obj->sprite8[0x20] = 0x10;
                         }
                         ((struct ChainBit5 *)&obj->flags79)->b5 = 0;
-                        *(u16 *)&obj->unk7A = 0;
+                        *&obj->unk7A = 0;
                         *(u16 *)&obj->ctrl7E = 0;
                         obj->handle80 = 0;
                         obj->unk84 = 0;
@@ -196,13 +196,13 @@ void world_mode_step(struct StateOwner *owner)
         return;
     curObj = (struct WorldObj *)gWorld->active;
     actor = (u8 *)curObj + 8;
-    ((void (*)(u8 *))((u32 *)*(u32 **)(actor + 0x6C))[1])(actor);
+    ((void (*)(u8 *))(*(u32 **)(actor + 0x6C))[1])(actor);
     ((struct FlagBits56 *)&curObj->flags7F)->b6 = 0;
     ((struct FlagBits56 *)&curObj->flags7F)->b5 = 0;
     world = gWorld;
     if (world->mode346 == 1)
     {
-        steps = (u8)((world->heroSel & 0x7F) / 3) + 1;
+        steps = ((world->heroSel & 0x7F) / 3) + 1;
         world->phase8 = steps | (steps << 2);
         part = *(struct WorldPart **)(actor + 0x28);
         fc = part->unkFC;
@@ -455,7 +455,7 @@ void state_check_slots(struct StateOwner *owner)
     s32 i;
     u32 mode;
 
-    if ((u16)read_entry_half_1a0((void *)gWorld->cur, ((struct WorldObj *)gWorld->active)->unkF4) != 0)
+    if (read_entry_half_1a0((void *)gWorld->cur, ((struct WorldObj *)gWorld->active)->unkF4) != 0)
     {
         return;
     }
@@ -547,7 +547,7 @@ void state_hero_fx_dispatch(struct StateOwner *owner)
     {
         hero->hp = 1;
     }
-    if ((struct WorldObj *)gWorld->fig[1] != NULL)
+    if (gWorld->fig[1] != NULL)
     {
         broIndex = ~((struct WorldObj *)gWorld->fig[1])->animIndex;
         hero = &gParty->bros[broIndex];
@@ -646,7 +646,7 @@ void state_play_result_effects(struct StateOwner *owner)
         add_random_symbol_200();
 
     for (i = 0; i < gWorld->status.bits.count; i++)
-        give_reward((u8)(((struct WorkResults *)gWorkBuf)->rewards[i] >> 7),
+        give_reward((((struct WorkResults *)gWorkBuf)->rewards[i] >> 7),
                     ((struct WorkResults *)gWorkBuf)->rewards[i] & 0x7F,
                     ((struct WorkResults *)gWorkBuf)->rewardFlags[i]);
 

@@ -39,7 +39,7 @@ void obj_bounce_reverse_point(struct Point1Obj *obj)
     s32 pos;
     s32 t;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     hopX = *state++;
     speedX = *state++;
     hopY = *state++;
@@ -109,7 +109,7 @@ void obj_bounce_reverse_point(struct Point1Obj *obj)
     }
     hopY += speedY;
     hopY += 0x80;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = hopX;
     *state++ = speedX;
     *state++ = hopY;
@@ -141,7 +141,7 @@ void obj_swing_point(struct Point1Obj *obj)
     s32 pos;
     s32 t;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     swingX = *state++;
     swingY = *state++;
     speedX = *state++;
@@ -219,7 +219,7 @@ void obj_swing_point(struct Point1Obj *obj)
     t >>= 8;
     speedY -= t;
     swingY += speedY;
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = swingX;
     *state++ = swingY;
     *state++ = speedX;
@@ -765,7 +765,7 @@ void obj_bounce_turn_point(struct Point1Obj *obj)
     s32 base;
     s32 whole;
 
-    state = (s32 *)obj->data;
+    state = obj->data;
     xOff = *state++;
     xVel = *state++;
     yOff = *state++;
@@ -850,7 +850,7 @@ void obj_bounce_turn_point(struct Point1Obj *obj)
     } else {
         rec->unkC = angle << 8;
     }
-    state = (s32 *)obj->data;
+    state = obj->data;
     *state++ = xOff;
     *state++ = xVel;
     *state++ = yOff;

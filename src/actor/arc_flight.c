@@ -60,14 +60,14 @@ void obj_spawn_part_start(struct Actor *obj)
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
         child->flags77.bits.unk77_5 = obj->flags77.bits.unk77_5;
     }
-    child->handler68 = (void (*)(struct Actor *))(void (*)(struct Actor *))on_arrive;
+    child->handler68 = on_arrive;
     do {
-        child->anim = (const u8 *)(s32)obj->anim;
+        child->anim = obj->anim;
         child->owner = obj->owner;
     } while (0);
     obj_list_push_default(child);
     child->drawGroup = obj->drawGroup;
-    child->handlers[0] = (void (*)(struct Actor *))(s32 (*)(struct Actor *, u32))obj_link_place_remove;
+    child->handlers[0] = obj_link_place_remove;
     child->handlers[1] = 0;
     child->handlers[2] = 0;
     child->dx = child->baseX / 0x100;
@@ -106,8 +106,8 @@ void obj_spawn_part_start(struct Actor *obj)
     child->paramA8 = dy;
     child->timer = 0;
     child->targetZ = 8;
-    child->state = (void (*)(struct Actor *))(void (*)(struct Actor *))part_arc_move;
-    obj->state = (void (*)(struct Actor *))(void (*)(struct Actor *))obj_start_countdown_action9;
+    child->state = part_arc_move;
+    obj->state = obj_start_countdown_action9;
     set_slot_value(0x128, -1);
 }
 
@@ -132,10 +132,10 @@ void part_arc_move(struct Actor *obj)
     s32 halfFrames;
     s32 curve;
 
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s32)obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s32)obj->dy << 8);
+    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
+    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
     fromApex = (s16)obj->timer - obj->paramA0 / 2;
-    obj->posZ = (fromApex * fromApex) * obj->param9C + ((s32)obj->targetZ << 8) + ((s32)obj->dh << 8);
+    obj->posZ = (fromApex * fromApex) * obj->param9C + (obj->targetZ << 8) + (obj->dh << 8);
     obj->timer++;
     if (obj->posZ < 0)
     {
@@ -229,7 +229,7 @@ void obj_countdown_step(struct Actor *obj)
             if (obj->paramA4 > 0)
             {
                 sprite_set_action(obj, 7, 0, 0);
-                obj->state = (void (*)(struct Actor *))obj_spawn_part_start;
+                obj->state = obj_spawn_part_start;
             }
             else
             {
@@ -327,7 +327,7 @@ void obj_reset_to_spawn(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 7, 0, 0);
-        obj->state = (void (*)(struct Actor *))obj_spawn_part_start;
+        obj->state = obj_spawn_part_start;
     }
 }
 
@@ -404,8 +404,8 @@ void obj_follow_owner_step(struct Actor *obj)
             obj->dx = base_to_px(obj->baseX);
             obj->dy = base_to_px(obj->baseY);
             obj->dh = base_to_px(obj->baseZ);
-            toTargetX = obj->targetX - ((s32)obj->dx << 8);
-            toTargetY = obj->targetY - ((s32)obj->dy << 8);
+            toTargetX = obj->targetX - (obj->dx << 8);
+            toTargetY = obj->targetY - (obj->dy << 8);
                           dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(toTargetX * toTargetX + toTargetY * toTargetY);
             if (dist < 0)
             {
@@ -474,11 +474,11 @@ void part_arc_land_spawn(struct Actor *obj)
     s32 variant;
     s32 ownerAltMode;
 
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s32)obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s32)obj->dy << 8);
+    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
+    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
     fromApex = (s16)obj->timer - obj->paramA0 / 2;
     apexHeight = 0x3000;
-    obj->posZ = (fromApex * fromApex) * obj->param9C + (((s32)obj->dh << 8) + apexHeight);
+    obj->posZ = (fromApex * fromApex) * obj->param9C + ((obj->dh << 8) + apexHeight);
     obj->timer++;
     if ((s16)obj->timer >= obj->paramA0 / 2)
     {
@@ -601,13 +601,13 @@ void part_arc_land_spawn(struct Actor *obj)
  * start it plays action 7 and waits in wait_for_index. */
 void obj_drift_step(struct Actor *obj)
 {
-    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dx << 8);
-    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + ((s16)obj->dy << 8);
+    obj->posX = (obj->paramA4 * (s16)obj->timer) / obj->paramA0 + (obj->dx << 8);
+    obj->posY = (obj->paramA8 * (s16)obj->timer) / obj->paramA0 + (obj->dy << 8);
     {
         s32 fromPeak = (s16)obj->timer - obj->paramA0 / 2;
         s32 fromPeakSq = fromPeak * fromPeak;
         s32 drop = obj->param9C * fromPeakSq;
-        s32 peakH = ((s16)obj->dh << 8) + 0x3000;
+        s32 peakH = (obj->dh << 8) + 0x3000;
         obj->posZ = drop + peakH;
     }
     obj->timer--;
@@ -825,7 +825,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->dx = child->baseX / 0x100;
         child->dy = child->baseY / 0x100;
         child->dh = child->baseZ / 0x100;
-        dx = child->targetX - ((s16)child->dx << 8);
+        dx = child->targetX - (child->dx << 8);
         dy = child->targetY - (child->dy << 8);
         dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(dx * dx + dy * dy);
 
@@ -865,11 +865,11 @@ void obj_child_arc_land(struct Actor *obj)
     s32 ph;
 
     obj->sprite->rotation += obj->targetZ;
-    obj->posX = obj->paramA4 * (s16)obj->timer / obj->paramA0 + ((s16)obj->dx << 8);
-    obj->posY = obj->paramA8 * (s16)obj->timer / obj->paramA0 + ((s16)obj->dy << 8);
+    obj->posX = obj->paramA4 * (s16)obj->timer / obj->paramA0 + (obj->dx << 8);
+    obj->posY = obj->paramA8 * (s16)obj->timer / obj->paramA0 + (obj->dy << 8);
     fromMid = (s16)obj->timer - obj->paramA0 / 2;
     drop = (fromMid * fromMid) * obj->param9C;
-    peakH = ((s16)obj->dh << 8) + 0x3000;
+    peakH = (obj->dh << 8) + 0x3000;
     obj->posZ = drop + peakH;
     obj->timer++;
     if (base_to_px(obj->posZ) <= 8)
@@ -978,7 +978,7 @@ void obj_timer_dx_steps(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
     }
     obj->dx--;
-    if ((s16)obj->dx > 0)
+    if (obj->dx > 0)
     {
         return;
     }
@@ -1178,7 +1178,7 @@ void obj_dx_timer_then_action7(struct Actor *obj)
     if (obj->sprite->flags.byte & 8)
     {
         obj->dx--;
-        if ((s16)obj->dx <= 0)
+        if (obj->dx <= 0)
         {
             sprite_set_action(obj, 7, 0, 0);
             obj->state = obj_spawn_child_append;

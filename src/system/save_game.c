@@ -135,7 +135,7 @@ u8 save_data_verify(void)
   {
     return 0;
   }
-  gSaveImageBuf = (u8 *) heap_alloc(0x2000, 1, gSaveHeapTag, 1);
+  gSaveImageBuf = heap_alloc(0x2000, 1, gSaveHeapTag, 1);
   savedIe = REG_IE;
   REG_IME = 0;
   REG_IE = 0;
@@ -601,12 +601,12 @@ void init_save_buffer(void)
     slot_reset(1);
     /* clear repeat and start timing, then the enable bit */
     dma1 = (struct DmaChannel *)0x040000BC;
-    *(u16 *)&dma1->cnt.half.control = dma1->cnt.half.control & 0xC5FF;
-    *(u16 *)&dma1->cnt.half.control = dma1->cnt.half.control & 0x7FFF;
+    *&dma1->cnt.half.control = dma1->cnt.half.control & 0xC5FF;
+    *&dma1->cnt.half.control = dma1->cnt.half.control & 0x7FFF;
     dma1->cnt.half.control;
     dma2 = (struct DmaChannel *)0x040000C8;
-    *(u16 *)&dma2->cnt.half.control = dma2->cnt.half.control & 0xC5FF;
-    *(u16 *)&dma2->cnt.half.control = dma2->cnt.half.control & 0x7FFF;
+    *&dma2->cnt.half.control = dma2->cnt.half.control & 0xC5FF;
+    *&dma2->cnt.half.control = dma2->cnt.half.control & 0x7FFF;
     dma2->cnt.half.control;
 }
 
@@ -1215,7 +1215,7 @@ u32 stash_sound_slots(u8 *dst, u32 value)
     if ((u8)slot_bit_test(0) == 1)
         active = 1;
     dst[0] = gSys.songSlot[0];
-    value = (u8)value;
+    value = value;
     set_slot_fields(0, 0, value);
     if ((u8)slot_bit_test(1) == 1)
         active |= 2;
@@ -1734,7 +1734,7 @@ void save_screen_task(struct SaveScreen *obj)
         dma[0] = (u32)&zero;
         dma[1] = (u32)((struct SaveFile *)obj->save48)->slots[obj->slotFA].data.bytes;
         dma[2] = 0x850001BC;
-        (void)dma[2];
+        dma[2];
         if (obj != NULL)
             close_screen(obj, 3);
         state_load();
@@ -1822,7 +1822,7 @@ u8 obj_anim_step(struct AnimObj *obj)
         cursor = &obj->cursor;
         if (*cursor != 0)
         {
-            mode = (s8 *)&obj->unkFB;
+            mode = &obj->unkFB;
             if (*mode != 0)
             {
                 if ((bit = *mode & 0x10) != 0)
@@ -1938,7 +1938,7 @@ u8 obj_anim_step(struct AnimObj *obj)
             set_slot_value(0x61, -1);
             if (*(s8 *)&obj->unkFB != 0)
             {
-                *(s8 *)&obj->unkFB = 0;
+                *&obj->unkFB = 0;
                 obj->sprite->x = 0x22;
                 obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
             }
@@ -1959,9 +1959,9 @@ u8 obj_anim_step(struct AnimObj *obj)
     }
     else
     {
-        flags = (s8 *)&obj->unkFB;
+        flags = &obj->unkFB;
         selecting = *flags & 0x30;
-        sel = (u8 *)flags;
+        sel = flags;
         if (selecting != 0)
         {
             if ((obj->keys->pressed & 0x80) != 0)
@@ -2107,7 +2107,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         obj->cursor1C = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
         obj_load_record(obj->cursor1C, 0, -1, 0, 0);
         sprite_update_cd0(obj->cursor1C);
-        obj->cursor1C->x = ((s8)obj->slotFA << 5) + 0x20;
+        obj->cursor1C->x = (obj->slotFA << 5) + 0x20;
         obj->cursor1C->y = 0x16;
         obj->cursor1C->unkE = 0xEFFF;
         obj->cursor1C->unk1F.bits.prio0 = 0;
@@ -2199,7 +2199,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         update_obj_list();
         obj_list_pass_0a8c();
         gSpriteSortRoutine(gObjLists.buf3C,
-            (u8 *)gObjLists.buf3C + 0xA14);
+            gObjLists.buf3C + 0xA14);
         obj->busyF2 = zero;
         obj->timerEC = zero;
     }
@@ -2282,14 +2282,14 @@ void obj_redraw_box(struct SaveScreen *obj)
 
             text_printer_setup(&obj->boxPrinter, obj->tiles58, 0xB, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&obj->boxPrinter, 0, 0xB, tblB[7]);
-            for (i = 0; ((u8 *)tbl[7])[i] != 0 || ((u8 *)tblB[7])[i - 1] == 0xFF; i++)
+            for (i = 0; ((u8 *)tbl[7])[i] != 0 || tblB[7][i - 1] == 0xFF; i++)
                 text_print_char(&obj->boxPrinter);
         }
         else
         {
             s8 bit;
 
-            if ((bit = (u8)obj->unkFB & 0x20) != 0)
+            if ((bit = obj->unkFB & 0x20) != 0)
             {
                 u32 i;
 
@@ -2300,7 +2300,7 @@ void obj_redraw_box(struct SaveScreen *obj)
                 draw_text(obj->tiles58, 0xB, 0xC, 0x30, tbl[12], 5);
                 draw_text(obj->tiles58, 0xB, 0xC, 0x3C, tbl[13], 5);
             }
-            else if ((bit = (u8)obj->unkFB & 0x10) != 0)
+            else if ((bit = obj->unkFB & 0x10) != 0)
             {
                 u32 i;
 
@@ -2311,7 +2311,7 @@ void obj_redraw_box(struct SaveScreen *obj)
                 draw_text(obj->tiles58, 0xB, 0xC, 0x30, tbl[12], 5);
                 draw_text(obj->tiles58, 0xB, 0xC, 0x3C, tbl[13], 5);
             }
-            else if ((u8)obj->unkFB != 0)
+            else if (obj->unkFB != 0)
             {
                 u32 i;
 
@@ -2327,7 +2327,7 @@ void obj_redraw_box(struct SaveScreen *obj)
                 for (row = 0; row <= 3; row++)
                 {
                     if (((obj->slotsUsedF1 >> obj->slotFA) & 1) != 0 || row == 0 || row == 3)
-                        draw_text(obj->tiles58, 0xB, 0, (u16)(row * 12 + 4), tbl[row], 5);
+                        draw_text(obj->tiles58, 0xB, 0, (row * 12 + 4), tbl[row], 5);
                 }
             }
         }
@@ -2373,10 +2373,10 @@ void obj_redraw_box(struct SaveScreen *obj)
     {
         obj->tiles58 = (u8 *)free_list_alloc((void *)obj->entry60, 0xF20) + OWNER_VRAM_BASE(obj);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->tiles58, 0xF20);
-        fill_tile_rect(obj->heapBlock54, 0x20, 0x20, 0xB, 0xB, (u16)(vram_tile_index((u32)(obj->tiles58 - OWNER_VRAM_BASE(obj))) | 0xE000), 1);
+        fill_tile_rect(obj->heapBlock54, 0x20, 0x20, 0xB, 0xB, (vram_tile_index((u32)(obj->tiles58 - OWNER_VRAM_BASE(obj))) | 0xE000), 1);
         obj->unk5C = (u8 *)free_list_alloc((void *)obj->entry60, 0x8A0) + OWNER_VRAM_BASE(obj);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk5C, 0x8A0);
-        fill_tile_rect(obj->heapBlock54, 0x20, 0x78, 0x17, mode, (u16)(vram_tile_index((u32)(obj->unk5C - OWNER_VRAM_BASE(obj))) | 0xE000), 1);
+        fill_tile_rect(obj->heapBlock54, 0x20, 0x78, 0x17, mode, (vram_tile_index((u32)(obj->unk5C - OWNER_VRAM_BASE(obj))) | 0xE000), 1);
     }
 
     obj->unkEE = 0;
@@ -2441,7 +2441,7 @@ void update_screen(struct SaveScreen *obj)
         update_obj_list();
         obj_list_pass_0a8c();
         gSpriteSortRoutine(gObjLists.buf3C,
-            (u8 *)gObjLists.buf3C + 0xA14);
+            gObjLists.buf3C + 0xA14);
         oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
         oam = draw_list_rows(menu, oam);
         gSys.oamCur = oam;
@@ -2523,8 +2523,8 @@ void save_slot_info(void *info, u8 slotIndex)
     ((u8 *)info)[0x14] = saved[0x60];
     ((u8 *)info)[0x15] = saved[0x9C];
     *(long long *)info = *(long long *)(saved + 0xA8);
-    *(long long *)((u8 *)info + 8) = *(long long *)(saved + 0xB0);
-    *(u16 *)((u8 *)info + 0x10) = *(u16 *)(saved + 0xB8);
+    *(long long *)(info + 8) = *(long long *)(saved + 0xB0);
+    *(u16 *)(info + 0x10) = *(u16 *)(saved + 0xB8);
     t = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(*(u32 *)(playTime = (playTimeBase = base + 0x700) + off), 216000);
     if (t > 0x63)
     {
@@ -2540,8 +2540,8 @@ void save_slot_info(void *info, u8 slotIndex)
     w = slotIndex * 0x6F8;
     slotBase = base + w;
     t = ((u32)slotBase[0x14] << 28) >> 31;
-    *(u16 *)((u8 *)info + 0x12) = *(u16 *)(base + (t * 12 + w) + 0x18);
-    status = ((s32)(slotBase[0x14] << 26) < 0 || (s32)(slotBase[0x16] << 29) < 0) ? 2 : ((u32)slotBase[0x14] << 28) >> 31;
+    *(u16 *)(info + 0x12) = *(u16 *)(base + (t * 12 + w) + 0x18);
+    status = ((slotBase[0x14] << 26) < 0 || (slotBase[0x16] << 29) < 0) ? 2 : ((u32)slotBase[0x14] << 28) >> 31;
     ((u8 *)info)[0x18] = status;
 }
 
@@ -2743,7 +2743,7 @@ void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile
             nextTileY = tileY + 1;
             if (tileX < width)
             {
-                u16 *rowStart = (u16 *)((u32)(tileY << 6) + (u32)map);
+                u16 *rowStart = (u16 *)((tileY << 6) + (u32)map);
                 do
                 {
                     if (flag == 0)
@@ -3040,7 +3040,7 @@ void save_menu_step(struct SaveMenu *obj)
         obj->unk98 = heap_alloc_raw(1, obj->unk9C, gSaveMenuGfxTag);
         gRamDecompressRoutine(obj->unk94, obj->unk98);
         obj->unk94 = (const u8 *)rom_table_entry(gSys.lang + 0x26, 0);
-        unpack_to_block(obj->unk94, (u8 *)obj->unk98 + 0x1400, 0);
+        unpack_to_block(obj->unk94, obj->unk98 + 0x1400, 0);
         obj->state = 7;
         break;
     case 7:
@@ -3086,9 +3086,9 @@ void save_menu_step(struct SaveMenu *obj)
             u8 *sys = (u8 *)&gSys;
 
             if ((sys[0x888] & 6) == 0)
-                obj->unk94 = (const u8 *)rom_table_entry(0x2B, (u32 *)&len);
+                obj->unk94 = (const u8 *)rom_table_entry(0x2B, &len);
             else
-                obj->unk94 = (const u8 *)rom_table_entry(0x2C, (u32 *)&len);
+                obj->unk94 = (const u8 *)rom_table_entry(0x2C, &len);
         }
         cpu_set(obj->unk94, (void *)0x02000080, (len / 4 & 0x1FFFFF) | 0x04000000);
         {
@@ -3875,7 +3875,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     update_obj_list();
     obj_list_pass_0a8c();
     gSpriteSortRoutine(gObjLists.buf3C,
-        (u8 *)gObjLists.buf3C + 0xA14);
+        gObjLists.buf3C + 0xA14);
 }
 
 /* Key input settings at gKeySettings (also used as a byte array by other files). */
@@ -4031,7 +4031,7 @@ void status_view_redraw(struct StatusView *view)
 
                 text_printer_setup((struct TextPrinter *)view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 9, 4);
                 text_set_string((struct TextPrinter *)view->voice, 0, 0xB, tbl[7]);
-                for (i = 0; p = (u8 *)tbl[7] + i, p[0] != 0 || p[-1] == 0xFF; i++)
+                for (i = 0; p = tbl[7] + i, p[0] != 0 || p[-1] == 0xFF; i++)
                     text_print_char((struct TextPrinter *)view->voice);
             }
             else if (view->flagsAE & 0x80)
@@ -4043,7 +4043,7 @@ void status_view_redraw(struct StatusView *view)
 
                     text_printer_setup((struct TextPrinter *)view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
                     text_set_string((struct TextPrinter *)view->voice, 0, 0xB, tbl[6]);
-                    for (i = 0; p = (u8 *)tbl[6] + i, p[0] != 0 || p[-1] == 0xFF; i++)
+                    for (i = 0; p = tbl[6] + i, p[0] != 0 || p[-1] == 0xFF; i++)
                         text_print_char((struct TextPrinter *)view->voice);
                 }
                 else
@@ -4077,7 +4077,7 @@ void status_view_redraw(struct StatusView *view)
                 u32 i;
 
                 text_printer_setup((struct TextPrinter *)view->voice, view->bufA, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string((struct TextPrinter *)view->voice, 0, 0xB, *(void **)((u32)tbl + ((u8)((view->unkAD & 0x7F) + 3) << 2)));
+                text_set_string((struct TextPrinter *)view->voice, 0, 0xB, *(void **)((u32)tbl + (((view->unkAD & 0x7F) + 3) << 2)));
                 for (i = 0; TRACK_MORE(*(void **)((u32)tbl + ((u8)((view->unkAD & 0x7F) + 3) << 2)), i); i++)
                     text_print_char((struct TextPrinter *)view->voice);
                 draw_text(view->bufA, 0xB, 0, 0x32, tbl[8], 5);
@@ -4428,7 +4428,7 @@ void status_screen_update(struct StatusCtx *ctx)
             update_obj_list();
             obj_list_pass_0a8c();
             gSpriteSortRoutine(gObjLists.buf3C,
-                (u8 *)gObjLists.buf3C + 0xA14);
+                gObjLists.buf3C + 0xA14);
             oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
             oam = member_panel_draw(view, oam);
             gSys.oamCur = oam;

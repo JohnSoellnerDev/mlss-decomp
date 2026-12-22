@@ -162,11 +162,11 @@ u32 dispatch_slot_random_jump_a(struct Actor *obj)
 void hold_decay_arc_rise_c(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posZ = obj->baseZ + (s16)obj->dh;
-    if ((s16)obj->dh <= 0)
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->dh <= 0)
     {
         obj->state = hold_decay_arc_land_c;
-        if ((u8)try_park_in_slot(obj) == 0)
+        if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             ((struct PoseMode *)obj->sprite)->mode = 1;
@@ -181,11 +181,11 @@ void hold_decay_arc_rise_c(struct Actor *obj)
 void hold_decay_arc_rise_d(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posZ = obj->baseZ + (s16)obj->dh;
-    if ((s16)obj->dh <= 0)
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->dh <= 0)
     {
         obj->state = hold_decay_arc_land_d;
-        if ((u8)try_park_in_slot(obj) == 0)
+        if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             ((struct PoseMode *)obj->sprite)->mode = 1;
@@ -201,7 +201,7 @@ void hold_decay_arc_land_c(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->dhStep;
-    height = obj->baseZ + (s16)obj->dh;
+    height = obj->baseZ + obj->dh;
     obj->posZ = height;
     if (height <= obj->part->targetH)
     {
@@ -221,7 +221,7 @@ void hold_decay_arc_land_d(struct Actor *obj)
     s32 newH;
 
     obj->dh += obj->dhStep;
-    newH = obj->baseZ + (s16)obj->dh;
+    newH = obj->baseZ + obj->dh;
     obj->posZ = newH;
     if (newH <= obj->part->targetH)
     {
@@ -394,11 +394,11 @@ u32 dispatch_slot_random_jump_b(struct Actor *obj)
 void hold_decay_arc_rise_e(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posZ = obj->baseZ + (s16)obj->dh;
-    if ((s16)obj->dh <= 0)
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->dh <= 0)
     {
         obj->state = hold_decay_arc_land_e;
-        if ((u8)try_park_in_slot(obj) == 0)
+        if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             ((struct PoseMode *)obj->sprite)->mode = 1;
@@ -414,11 +414,11 @@ void hold_decay_arc_rise_e(struct Actor *obj)
 void hold_decay_arc_rise_f(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posZ = obj->baseZ + (s16)obj->dh;
-    if ((s16)obj->dh <= 0)
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->dh <= 0)
     {
         obj->state = charge_release_arc_land_d;
-        if ((u8)try_park_in_slot(obj) == 0)
+        if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             ((struct PoseMode *)obj->sprite)->mode = 1;
@@ -434,7 +434,7 @@ void hold_decay_arc_land_e(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->dhStep;
-    height = obj->baseZ + (s16)obj->dh;
+    height = obj->baseZ + obj->dh;
     obj->posZ = height;
     if (height <= obj->part->targetH)
     {
@@ -454,7 +454,7 @@ void charge_release_arc_land_d(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->dhStep;
-    height = obj->baseZ + (s16)obj->dh;
+    height = obj->baseZ + obj->dh;
     obj->posZ = height;
     if (height <= obj->part->targetH)
     {
@@ -626,11 +626,11 @@ u32 dispatch_slot_random_pause_jump(struct Actor *obj)
 void charge_release_arc_rise_c(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posZ = obj->baseZ + (s16)obj->dh;
-    if ((s16)obj->dh <= 0)
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->dh <= 0)
     {
         obj->state = charge_release_arc_land_c;
-        if ((u8)try_park_in_slot(obj) == 0)
+        if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, 6, 0x204D, 0);
             ((struct PoseMode *)obj->sprite)->mode = 1;
@@ -645,11 +645,11 @@ void charge_release_arc_rise_c(struct Actor *obj)
 void charge_release_arc_rise_d(struct Actor *obj)
 {
     obj->dh += obj->dhStep;
-    obj->posZ = obj->baseZ + (s16)obj->dh;
-    if ((s16)obj->dh <= 0)
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->dh <= 0)
     {
         obj->state = jump_arc_land;
-        if ((u8)try_park_in_slot(obj) == 0)
+        if (try_park_in_slot(obj) == 0)
         {
             sprite_set_action(obj, 6, 0x2000, 0);
             ((struct PoseMode *)obj->sprite)->mode = 1;
@@ -666,7 +666,7 @@ void charge_release_arc_land_c(struct Actor *obj)
     s32 newH;
 
     obj->dh += obj->dhStep;
-    newH = obj->baseZ + (s16)obj->dh;
+    newH = obj->baseZ + obj->dh;
     obj->posZ = newH;
     if (newH <= obj->part->targetH)
     {
@@ -686,7 +686,7 @@ void jump_arc_land(struct Actor *obj)
     s32 height;
 
     obj->dh += obj->dhStep;
-    height = obj->baseZ + (s16)obj->dh;
+    height = obj->baseZ + obj->dh;
     obj->posZ = height;
     if (height <= obj->part->targetH)
     {
@@ -694,7 +694,7 @@ void jump_arc_land(struct Actor *obj)
         obj->posZ = obj->part->targetH;
         sprite_set_action(obj, 8, 0x2000, 0);
         ((struct PoseMode *)obj->sprite)->mode = 1;
-        obj->state = (void (*)(struct Actor *))visible_action_2000;
+        obj->state = visible_action_2000;
     }
 }
 

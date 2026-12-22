@@ -58,7 +58,7 @@ u32 obj_set_motion_a_08046AA4(obj, mode, relative, value, speed)
     {
         sub = obj->sub;
         offset = (s16)value;
-        value = (u16)(offset + sub->unk04);
+        value = (offset + sub->unk04);
     }
     obj->axisACur = obj->sub->unk04;
     obj->axisATarget = value;
@@ -102,7 +102,7 @@ u32 obj_set_motion_b(obj, mode, relative, value, speed)
     {
         sub = obj->sub;
         offset = (s16)value;
-        value = (u16)(offset + sub->scale);
+        value = (offset + sub->scale);
     }
     obj->axisBCur = obj->sub->scale;
     obj->axisBTarget = value;
@@ -144,12 +144,12 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
     {
         sub = obj->sub;
         offset = (s16)value;
-        value = (u16)(offset + sub->unk08);
+        value = (offset + sub->unk08);
     }
     obj->axisACur = obj->sub->unk08;
     obj->axisATarget = value;
-    cur = (s16 *)&obj->axisCCur;
-    target = (s16 *)&obj->axisCTarget;
+    cur = &obj->axisCCur;
+    target = &obj->axisCTarget;
     now = *cur;
     goal = *target;
     if (now == goal)
@@ -185,7 +185,7 @@ u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 v
     {
         sub = obj->sub;
         offset = (s16)value;
-        value = (u16)(offset + sub->unk0A);
+        value = (offset + sub->unk0A);
     }
     obj->axisDCur = obj->sub->unk0A;
     obj->axisDTarget = value;
@@ -223,12 +223,12 @@ void obj_advance_axes(struct FieldObj *obj)
             obj->sub->unk04 += obj->axisAStep;
             if ((s16)obj->axisAStep > 0)
             {
-                if ((s16)obj->sub->unk04 > (s16)obj->axisATarget)
+                if (obj->sub->unk04 > (s16)obj->axisATarget)
                     obj->sub->unk04 = obj->axisATarget;
             }
             else
             {
-                if ((s16)obj->sub->unk04 < (s16)obj->axisATarget)
+                if (obj->sub->unk04 < (s16)obj->axisATarget)
                     obj->sub->unk04 = obj->axisATarget;
             }
         }
@@ -243,12 +243,12 @@ void obj_advance_axes(struct FieldObj *obj)
             obj->sub->scale += obj->axisBStep;
             if ((s16)obj->axisBStep > 0)
             {
-                if ((s16)obj->sub->scale > (s16)obj->axisBTarget)
+                if (obj->sub->scale > (s16)obj->axisBTarget)
                     obj->sub->scale = obj->axisBTarget;
             }
             else
             {
-                if ((s16)obj->sub->scale < (s16)obj->axisBTarget)
+                if (obj->sub->scale < (s16)obj->axisBTarget)
                     obj->sub->scale = obj->axisBTarget;
             }
         }
@@ -263,12 +263,12 @@ void obj_advance_axes(struct FieldObj *obj)
             obj->sub->unk08 += obj->axisCStep;
             if ((s16)obj->axisCStep > 0)
             {
-                if ((s16)obj->sub->unk08 > (s16)obj->axisCTarget)
+                if (obj->sub->unk08 > (s16)obj->axisCTarget)
                     obj->sub->unk08 = obj->axisCTarget;
             }
             else
             {
-                if ((s16)obj->sub->unk08 < (s16)obj->axisCTarget)
+                if (obj->sub->unk08 < (s16)obj->axisCTarget)
                     obj->sub->unk08 = obj->axisCTarget;
             }
         }
@@ -283,12 +283,12 @@ void obj_advance_axes(struct FieldObj *obj)
             obj->sub->unk0A += obj->axisDStep;
             if ((s16)obj->axisDStep > 0)
             {
-                if ((s16)obj->sub->unk0A > (s16)obj->axisDTarget)
+                if (obj->sub->unk0A > (s16)obj->axisDTarget)
                     obj->sub->unk0A = obj->axisDTarget;
             }
             else
             {
-                if ((s16)obj->sub->unk0A < (s16)obj->axisDTarget)
+                if (obj->sub->unk0A < (s16)obj->axisDTarget)
                     obj->sub->unk0A = obj->axisDTarget;
             }
         }
@@ -317,7 +317,7 @@ void obj_advance_axes(struct FieldObj *obj)
         else if ((obj->flags2B6 & 0x30) == TWEEN_TIMED << 4)
         {
             obj->axisECount++;
-            offset = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->axisETarget - (s16)obj->axisEBase) * obj->axisECount, obj->axisESpeed);
+            offset = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((obj->axisETarget - obj->axisEBase) * obj->axisECount, obj->axisESpeed);
             obj->axisEOffset = offset;
             obj->sub->rotation = obj->axisEBase + offset;
         }

@@ -171,11 +171,11 @@ void obj_restore_counter_tiles(struct EffectObj *obj)
     src[2] = tile2;
     src[3] = tile3;
     src += 0x20;
-    *(vu16 *)src = tile4;
+    *src = tile4;
     src++;
-    *(vu16 *)src = tile5;
+    *src = tile5;
     src++;
-    *(vu16 *)src = tile6;
+    *src = tile6;
     src++;
     *(vu16 *)src = tile7;
 }
@@ -1092,7 +1092,7 @@ void obj_fill_slot_group(struct SlotObj *obj, s32 group)
         {
             obj_setup_slot(pair->a, slotShift + 0x4600, 0, order, 8, (u8)occupant);
             pair->b = pair->a;
-            *(u16 *)((u8 *)pair->b + 0x50) = row;
+            *(u16 *)(pair->b + 0x50) = row;
             pair->a = (void *)occupant;
             spawned++;
         }
@@ -1588,14 +1588,14 @@ void obj_update_sprite_mode(struct SlotObj *obj, struct SlotOwner *owner, u32 x,
         switch (obj->mode)
         {
         case 5:
-            ((struct SpriteFlags12 *)((u8 *)obj->childA->base.unk10 + 0x12))->bit4 = 0;
-            ((struct SpriteFlags12 *)((u8 *)obj->childB->base.unk10 + 0x12))->bit4 = 0;
-            ((struct SpriteFlags12 *)((u8 *)obj->childA->base.unk10 + 0x12))->mode = 0;
-            ((struct SpriteFlags12 *)((u8 *)obj->childB->base.unk10 + 0x12))->mode = 0;
+            ((struct SpriteFlags12 *)(obj->childA->base.unk10 + 0x12))->bit4 = 0;
+            ((struct SpriteFlags12 *)(obj->childB->base.unk10 + 0x12))->bit4 = 0;
+            ((struct SpriteFlags12 *)(obj->childA->base.unk10 + 0x12))->mode = 0;
+            ((struct SpriteFlags12 *)(obj->childB->base.unk10 + 0x12))->mode = 0;
             break;
         case 0:
-            ((struct SpriteFlags12 *)((u8 *)obj->childA->base.unk10 + 0x12))->mode = 1;
-            ((struct SpriteFlags12 *)((u8 *)obj->childB->base.unk10 + 0x12))->mode = 1;
+            ((struct SpriteFlags12 *)(obj->childA->base.unk10 + 0x12))->mode = 1;
+            ((struct SpriteFlags12 *)(obj->childB->base.unk10 + 0x12))->mode = 1;
             break;
         }
     }
@@ -1724,7 +1724,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
         void *window = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagHudWindow, 0), 1, 2, 0x17, 0xE);
         scene->window = window;
         winPrio = 0x93;
-        *(u16 *)((u8 *)window + 0xA2) = winPrio;
+        *(u16 *)(window + 0xA2) = winPrio;
     }
 
     // backgrounds: tiles at VRAM + 0 (BG2, BG3) and + 0x4000 (BG0), maps at + 0x7000 (BG2),
@@ -1753,7 +1753,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     *(u16 *)0x02000000 = 0x1F40; // DISPCNT: mode 0, 1D sprites, BG0-3 and sprites on
 
     {
-        struct HudTask *task = (struct HudTask *)heap_alloc2(0x24, 0, gHeapTagHudTask, 0);
+        struct HudTask *task = heap_alloc2(0x24, 0, gHeapTagHudTask, 0);
         task_insert((struct ListNode *)task, 8, gHeapTagHudTask);
         task->classPtr = gClassTask;
         task->unk20 = 0;
@@ -1814,7 +1814,7 @@ struct HudScene *scene_build_hud(struct HudScene *scene, u8 prio, u8 *taskArg)
     scene->limit = 9;
     tween_groups_set_flag_bit(0x1EC, 0);
     write_var(0x1CDC, 0);
-    ((struct HudCounterObj *)scene->hud)->value = (u16)read_var(0x1CE2);
+    ((struct HudCounterObj *)scene->hud)->value = read_var(0x1CE2);
     if (((struct HudCounterObj *)scene->hud)->value <= 8)
         ((struct HudCounterObj *)scene->hud)->value = 9;
     obj_list_update_pos(scene->list, 0, 0);
@@ -1895,7 +1895,7 @@ void slot_hud_obj_run_stage(struct SlotObj *obj)
 
     obj_script_step(obj->scriptA);
     obj_script_step(obj->scriptB);
-    anchor = (s16 *)obj->board->child0->base.unk10;
+    anchor = obj->board->child0->base.unk10;
     textX = anchor[0];
     textY = anchor[1] - 0x18;
     drawFlags = 0;

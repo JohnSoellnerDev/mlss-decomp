@@ -142,7 +142,7 @@ void obj_pick_next_state(void *ctx, struct Enemy *obj, u32 *handlers)
     }
     else
     {
-        done = (done | *(u8 *)((u8 *)obj + 0x1BE)) & 0xFF;
+        done = (done | *((u8 *)obj + 0x1BE)) & 0xFF;
     }
     if (done != 0)
     {
@@ -182,7 +182,7 @@ void obj_find_active_state(void *ctx, struct Enemy *obj, u32 *out)
     {
         member = ((u32)((u8 *)ctx)[0x208] << 29) >> 31;
     }
-    target = (struct Enemy *)((u32 *)((u8 *)ctx + 0x28))[member];
+    target = (struct Enemy *)((u32 *)(ctx + 0x28))[member];
     axis = gFrameAttrTable[(((u32)obj->unk216 << 28) >> 30 << 4) + (((u32)obj->unk24 << 29) >> 29) + 8];
     switch (axis)
     {
@@ -257,7 +257,7 @@ void obj_begin_glide(void *ctx, struct Enemy *obj, u32 *handlers)
     if (obj->unk1D2 != 0)
     {
         handlers[0] = (u32)tick_fire;
-        obj->unk1AC = (void (*)())(u32)advance_handler_slot;
+        obj->unk1AC = advance_handler_slot;
         obj->unk1D6 = (obj->unk1D6 | 2) & clearBit0Mask;
     }
     else
@@ -671,7 +671,7 @@ void obj_random_facing_target(struct Enemy *obj)
     u16 palette;
 
     speeds = obj->wanderDist;
-    obj->moveFrames = (s32)obj->unk130[rand_below(2, mt19937_next())] << 8;
+    obj->moveFrames = obj->unk130[rand_below(2, mt19937_next())] << 8;
     rnd = rand_below(4, mt19937_next());
     sprite = obj->sprite;
     pick = rnd;
@@ -700,16 +700,16 @@ void obj_random_facing_target(struct Enemy *obj)
     switch (((u32)obj->unk24 << 29) >> 29)
     {
     case DIR8_UP:
-        obj->targetY = (s32)*(s16 *)((u8 *)speeds + 0x38) << 8;
+        obj->targetY = *(s16 *)((u8 *)speeds + 0x38) << 8;
         break;
     case DIR8_RIGHT:
-        obj->targetX = (s32)*(s16 *)((u8 *)speeds + 0x3E) << 8;
+        obj->targetX = *(s16 *)((u8 *)speeds + 0x3E) << 8;
         break;
     case DIR8_DOWN:
-        obj->targetY = (s32)*(s16 *)((u8 *)speeds + 0x3A) << 8;
+        obj->targetY = *(s16 *)((u8 *)speeds + 0x3A) << 8;
         break;
     case DIR8_LEFT:
-        obj->targetX = (s32)*(s16 *)((u8 *)speeds + 0x3C) << 8;
+        obj->targetX = *(s16 *)((u8 *)speeds + 0x3C) << 8;
         break;
     }
 }
@@ -855,7 +855,7 @@ void obj_random_orbit_offset(struct Enemy *obj, struct Enemy *center)
         cur = *sectorWeights;
     }
     total = (u8)(sector * 32 - 0x40 + center->unk2 + rand_below(0x20, mt19937_next()) - 0x10);
-    radiusX = *(s16 *)((u8 *)radii + ((u32)rand_below(4, mt19937_next()) << 1)) << 4;
+    radiusX = *(s16 *)((u8 *)radii + (rand_below(4, mt19937_next()) << 1)) << 4;
     radiusY = radiusX;
     moveBack->backX = center->posX / 0x100 + (gCosineTable[total & 0xFF] * radiusX) / 0x4000;
     moveBack->backY = center->posY / 0x100 + (gSineTable[total & 0xFF] * radiusY) / 0x4000;
@@ -933,11 +933,11 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
         u16 stepX;
         u16 stepY;
 
-        stepX = *(u16 *)&obj->unk2D8;
-        stepY = *(u16 *)&obj->unk2DA;
+        stepX = *&obj->unk2D8;
+        stepY = *&obj->unk2DA;
         if ((stepX | stepY) != 0)
         {
-            obj->unk2 = (u32)((u16)angle_of_vector16(obj->unk2D8, obj->unk2DA) + 0x10) >> 8;
+            obj->unk2 = (u32)(angle_of_vector16(obj->unk2D8, obj->unk2DA) + 0x10) >> 8;
         }
         else
         {
@@ -986,11 +986,11 @@ void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY
     obj->targetY = targetY;
 
     quarterX = (targetX - obj->posX) / 4;
-    velX = (s16 *)&obj->vx;
+    velX = &obj->vx;
     *velX = quarterX;
     obj->unk2D8 = quarterX;
     quarterY = (targetY - obj->posY) / 4;
-    velY = (s16 *)&obj->vy;
+    velY = &obj->vy;
     *velY = quarterY;
     obj->unk2DA = quarterY;
 
@@ -1000,11 +1000,11 @@ void obj_start_move_quarter(struct Enemy *obj, u8 mode, s32 targetX, s32 targetY
     obj->unk2E0 = ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(len, (s16)obj->unk23E) << 2;
     obj->moveFrames = len << 2;
     obj->steps = 0;
-    rawVelX = *(u16 *)velX;
-    rawVelY = *(u16 *)velY;
+    rawVelX = *velX;
+    rawVelY = *velY;
     if ((rawVelX | rawVelY) != 0)
     {
-        obj->unk2 = (u32)((u16)angle_of_vector16(*velX, *velY) + 0x10) >> 8;
+        obj->unk2 = (u32)(angle_of_vector16(*velX, *velY) + 0x10) >> 8;
     }
     else
     {

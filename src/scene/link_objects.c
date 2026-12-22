@@ -66,7 +66,7 @@ void obj_setup_world_links(struct LinkObj *obj)
         zero = 0;
         link->owner = obj->owner;
         link->unk9C = obj->unk9C;
-        link->unkA0 = (s32)obj->unkA0;
+        link->unkA0 = obj->unkA0;
         link->velocity = obj->velocity;
         if (((struct SpriteBits *)&link->action)->mode == 2)
         {
@@ -77,7 +77,7 @@ void obj_setup_world_links(struct LinkObj *obj)
         owner = obj->owner;
         link->owner = owner;
         link->unk9C = obj->unk9C;
-        link->unkA0 = (s32)obj->unkA0;
+        link->unkA0 = obj->unkA0;
         link->velocity = obj->velocity;
         if (obj->scene->mode == 3)
         {
@@ -170,7 +170,7 @@ void world_link_a_setup(struct LinkObj *obj, u16 moveToTarget)
     s32 anim;
     s32 i;
 
-    link = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4031, (struct Actor *)0);
+    link = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4031, 0);
     anim = (obj->unk9C != 0) ? 2 : 3;
     sprite_set_action((struct Actor *)link, anim, 0, 0);
     link->pixX = obj->posX / 0x100 - 0x1C;
@@ -233,7 +233,7 @@ void world_link_b_setup(struct LinkObj *obj, u16 moveToTarget)
     s32 anim;
     s32 i;
 
-    link = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4032, (struct Actor *)0);
+    link = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4032, 0);
     anim = (obj->unk9C != 0) ? 2 : 3;
     sprite_set_action((struct Actor *)link, anim, 0, 0);
     link->pixX = obj->posX / 0x100 + 0x20;
@@ -317,7 +317,7 @@ void obj_spawn_effect_part(struct LinkObj *obj)
     {
         sprite_set_action((struct Actor *)obj, 0x1F, 0, 0);
         obj->pose->flags.bits.mode = 1;
-        piece = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4036, (struct Actor *)0);
+        piece = (struct LinkObj *)obj_spawn_linked((struct Actor *)obj, 0x4036, 0);
         piece->y = piece->posX = gModeStartX[*(sceneMode = &obj->scene->mode)] << 8;
         piece->z = piece->posY = gModeStartY[*sceneMode] << 8;
         piece->dz = piece->posZ = gSceneStartHeights[*sceneMode] << 8;
@@ -411,7 +411,7 @@ u32 obj_partner_step(struct LinkObj *obj, struct LinkObj *other)
     set_motion_start((struct Actor *)obj, gSlotMotion[obj->slot]);
     obj->scene->mode ^= 1;
     obj->callback = obj_finish_motion;
-    ((u16 *)&obj->slot)[0] = ((u16 *)&obj->slot)[0] + 1; // one more knock
+    (&obj->slot)[0] = (&obj->slot)[0] + 1; // one more knock
     if (obj->slot >= obj->unk9C)
     {
         sprite_set_action((struct Actor *)obj, 3, 0, 0);
@@ -686,7 +686,7 @@ u32 obj_attach_to_scene(struct LinkObj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -698,7 +698,7 @@ u32 obj_attach_to_scene(struct LinkObj *obj)
     scene->mode = 2;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;
-    scene->copyA8 = (s32)obj->unkA0;
+    scene->copyA8 = obj->unkA0;
     scene->copyAC = obj->velocity;
     scene->cb54 = (void (*)(struct LinkObj *))screen_helpers_obj_show_at;
     return 1;
@@ -712,7 +712,7 @@ u32 scene_attach_mode1(struct LinkObj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -724,7 +724,7 @@ u32 scene_attach_mode1(struct LinkObj *obj)
     scene->mode = 1;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;
-    scene->copyA8 = (s32)obj->unkA0;
+    scene->copyA8 = obj->unkA0;
     scene->copyAC = obj->velocity;
     scene->cb54 = (void (*)(struct LinkObj *))screen_helpers_obj_show_at;
     return 1;
@@ -743,7 +743,7 @@ u32 scene_attach_mode3(struct LinkObj *obj)
 
     if (obj->unk9C != 0)
     {
-        owner = (struct Owner *)((u8 *)((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
+        owner = (struct Owner *)(((struct LinkWorldEntries *)gWorld)->entries[*(s16 *)&obj->owner->entry->slot + 2] + 8);
     }
     else
     {
@@ -755,7 +755,7 @@ u32 scene_attach_mode3(struct LinkObj *obj)
     scene->mode = 3;
     scene->entry = obj->owner;
     scene->copyA4 = obj->unk9C;
-    scene->copyA8 = (s32)obj->unkA0;
+    scene->copyA8 = obj->unkA0;
     scene->copyAC = obj->velocity;
     scene->cb54 = (void (*)(struct LinkObj *))screen_helpers_obj_show_at;
     return 1;
@@ -846,7 +846,7 @@ void obj_wait_then_callback(struct LinkObj *obj)
     if (target->pose->flags.byte & 8)
     {
         obj->unkA0 -= 1;
-        obj->callback = ((s32)obj->unkA0 != 0) ? (void (*)(struct LinkObj *))obj_begin_wait : obj_remove_target;
+        obj->callback = (obj->unkA0 != 0) ? (void (*)(struct LinkObj *))obj_begin_wait : obj_remove_target;
     }
 }
 

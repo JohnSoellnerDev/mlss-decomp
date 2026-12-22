@@ -188,7 +188,7 @@ static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shap
     u8 flip;
 
     memcpy(heights, gTimeTemplate, sizeof(heights));
-    if ((s16)y < 0 && (s16)y < heights[shape][size])
+    if ((s16)y < 0 && y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;
     attrX = x & 0x1FF;
@@ -615,7 +615,7 @@ void screen_view_update(struct ViewOwner *owner)
 
         update_obj_list();
         obj_list_pass_0a8c();
-        gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+        gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
         oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
         if (!(screen->slide->state % 2))
         {
@@ -660,7 +660,7 @@ void tilemap_fill_block(void *unused, u16 *map, s32 x, s32 y, s32 w, s32 h, u16 
     {
         for (j = x; j < w; j++)
         {
-            row = (u16 *)((u32)(i << 6) + (u32)map);
+            row = (u16 *)((i << 6) + (u32)map);
             if (mode == 0)
             {
                 row[j] = mode;
@@ -1206,7 +1206,7 @@ u16 *draw_sprite(oam, x, y, mode, shape, size, tile, prio, palette, flipH, flipV
     u8 flip;
 
     memcpy(heights, gTimeTemplate, sizeof(heights));
-    if ((s16)y < 0 && (s16)y < heights[shape][size])
+    if (y < 0 && y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;
     attrX = x & 0x1FF;

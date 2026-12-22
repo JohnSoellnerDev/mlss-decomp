@@ -274,7 +274,7 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
             return;
         }
         OBJ_PENDING_SPRITE(obj) = create_obj_de4(0, 0x8000, 0, -1, -1, -1, -1);
-        obj_load_record((struct Sprite *)OBJ_PENDING_SPRITE(obj), 3, -1, NULL, replace_now);
+        obj_load_record(OBJ_PENDING_SPRITE(obj), 3, -1, NULL, replace_now);
         if (*flags & 1)
         {
             return;
@@ -302,13 +302,13 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
     spr = create_obj_de4(2, sel, 0, -1, -1, -1, -1);
     ((struct Lo4Bits *)(obj + 0x216))->b23 = 0;
     ((struct Bits8 *)(obj + 0x216))->b4 = 0;
-    obj_load_record((struct Sprite *)spr, anim, -1, NULL, 0);
+    obj_load_record(spr, anim, -1, NULL, 0);
     /* widen the sprite to its graphics' size */
     gfx = *(u8 **)((u8 *)spr + 0x48);
     if (gfx != NULL)
     {
         width = read_varlen_plus1(*(void **)(gfx + 4)) >> 5;
-        if ((s32)width > (s32)((struct SpriteW28 *)spr)->width)
+        if ((s32)width > ((struct SpriteW28 *)spr)->width)
         {
             ((struct SpriteW28 *)spr)->width = width;
         }
@@ -342,12 +342,12 @@ void obj_apply_pending_sprite(u8 *obj)
         pending = (u8 **)&OBJ_PENDING_SPRITE(obj);
         if (*pending != NULL)
         {
-            saved->mirror = ((u32)(*pending)[0x11] << 25) >> 31;
-            saved->b23 = ((u32)(*pending)[0x1F] << 30) >> 30;
-            saved->b45 = ((u32)(*pending)[0x1F] << 28) >> 30;
+            saved->mirror = ((*pending)[0x11] << 25) >> 31;
+            saved->b23 = ((*pending)[0x1F] << 30) >> 30;
+            saved->b45 = ((*pending)[0x1F] << 28) >> 30;
             saved->b67 = ((u32)(*pending)[0x12] << 29) >> 30;
-            saved->b0 = ((u32)(*pending)[0x12] << 28) >> 31;
-            saved->b1 = ((u32)(*pending)[0x12] << 27) >> 31;
+            saved->b0 = ((*pending)[0x12] << 28) >> 31;
+            saved->b1 = ((*pending)[0x12] << 27) >> 31;
             saved->unk29B = (*pending)[0x21];
             saved->unk29C = (*pending)[0x23];
             saved->unk29E = *(u16 *)(*pending + 0x2A);

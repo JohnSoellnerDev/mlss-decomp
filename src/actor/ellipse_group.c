@@ -68,14 +68,14 @@ void build_part_chain(struct Actor *body)
     {
         sprite_set_action(body, 0x19, 0, 0);
         body->sprite->flags.bits.mode = 0;
-        part = obj_spawn_linked(body, 0x4032, (struct Actor *)0);
+        part = obj_spawn_linked(body, 0x4032, 0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         part->flags.bits.bit1 = 1;
-        part->state = (void *)arrange_group_on_ellipse;
-        part = obj_spawn_linked(part, 0x4031, (struct Actor *)0);
+        part->state = arrange_group_on_ellipse;
+        part = obj_spawn_linked(part, 0x4031, 0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         part->flags.bits.bit1 = 1;
-        part = obj_spawn_linked(part, 0x4033, (struct Actor *)0);
+        part = obj_spawn_linked(part, 0x4033, 0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         part->flags.bits.bit1 = 1;
         obj_list_push_default(part);
@@ -91,8 +91,8 @@ void build_part_chain(struct Actor *body)
             link = &node->next;
         }
         node->next = 0;
-        part->state = (void *)place_chain_nodes;
-        part = obj_spawn_linked(part, 0x4033, (struct Actor *)0);
+        part->state = place_chain_nodes;
+        part = obj_spawn_linked(part, 0x4033, 0);
         part->flags78 = (part->flags78 & 0x1F) | 0x40;
         part->flags.bits.bit1 = 1;
         obj_list_push_default(part);
@@ -113,7 +113,7 @@ void arrange_group_on_ellipse(struct Actor *body)
                   0x3C, 0x100);
     set_motion_start(body, 0x200);
     set_motion_start(body->child, 0x200);
-    body->state = (void *)settle_members_then_orbit;
+    body->state = settle_members_then_orbit;
 }
 
 void orbit_parts_step(struct Actor *body)
@@ -196,7 +196,7 @@ void orbit_parts_step(struct Actor *body)
         body->dx = (u8)(body->targetX / 0x100) <= 0xC0 ? -0x40 : 0xC0;
     else
         body->dx = (u8)(body->targetX / 0x100) > 0xBF ? 0x1C0 : 0xC0;
-    body->state = (void *)orbit_parts_sway;
+    body->state = orbit_parts_sway;
 }
 
 static inline struct Actor *sway_group(struct Actor *body)
@@ -243,7 +243,7 @@ void orbit_parts_sway(struct Actor *body)
     angle = body->targetX;
     if ((u16)(angle - 1) <= 0x57FE && body->dy < 0)
     {
-        if ((s16)body->dh < 30)
+        if (body->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
                 sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
@@ -257,7 +257,7 @@ void orbit_parts_sway(struct Actor *body)
 
     if ((u16)(angle - 0x2801) <= 0x57FE && body->dy > 0)
     {
-        if ((s16)(body->child)->dh < 30)
+        if ((body->child)->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
                 sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
@@ -271,7 +271,7 @@ void orbit_parts_sway(struct Actor *body)
 
     if (angle > 0xA800 && body->dy > 0)
     {
-        if ((s16)body->dh < 30)
+        if (body->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
                 sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
@@ -285,7 +285,7 @@ void orbit_parts_sway(struct Actor *body)
 
     if ((u16)(angle + 0x7FFF) <= 0x67FE && body->dy < 0)
     {
-        if ((s16)(body->child)->dh < 30)
+        if ((body->child)->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
                 sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
@@ -299,21 +299,21 @@ void orbit_parts_sway(struct Actor *body)
 
     body->posX = group->baseX - gCosineTable[(body->targetX / 0x100) & 0xFF] / 0x40 * 160;
     body->posY = group->baseY - gSineTable[(body->targetX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
-    body->posZ = (body->posZ * 0xF3 + (s16)body->dh * 0xD00) / 0x100;
+    body->posZ = (body->posZ * 0xF3 + body->dh * 0xD00) / 0x100;
 
     (body->child)->targetX = ((body->child)->targetX * 0xCC + (body->targetX - 0x8000) * 0x34) / 0x100;
     (body->child)->posX = group->baseX - gCosineTable[((body->child)->targetX / 0x100) & 0xFF] / 0x40 * 160;
     (body->child)->posY = group->baseY - gSineTable[((body->child)->targetX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
-    (body->child)->posZ = ((body->child)->posZ * 0xF3 + (s16)(body->child)->dh * 0xD00) / 0x100;
+    (body->child)->posZ = ((body->child)->posZ * 0xF3 + (body->child)->dh * 0xD00) / 0x100;
 
     if (body->dy < 0)
     {
-        if (((s16)body->dx << 8) < body->targetX)
+        if ((body->dx << 8) < body->targetX)
             return;
     }
     else
     {
-        if (body->targetX < ((s16)body->dx << 8))
+        if (body->targetX < (body->dx << 8))
             return;
     }
 
@@ -365,7 +365,7 @@ void orbit_parts_sway(struct Actor *body)
         place_targets(body->child, body->part->body.baseX / 0x100, body->part->body.baseY / 0x100, 0x20, 0x100);
         set_motion_start(body, 0x400);
         set_motion_start(body->child, 0x400);
-        body->state = (void *)land_group_with_effect;
+        body->state = land_group_with_effect;
     }
 }
 
@@ -402,7 +402,7 @@ void land_group_with_effect(struct Actor *body)
         bits &= flags;
         sprite->flags.byte = bits;
         effect_spawn_at(0x2AB7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-        body->state = (void *)end_anim_when_active_b;
+        body->state = end_anim_when_active_b;
     }
 }
 
@@ -436,9 +436,9 @@ void place_chain_nodes(struct Actor *body)
     owner = &(body->part)->body;
     other = owner->child;
     other->rate += 6;
-    if ((s16)other->rate > 0x100)
+    if (other->rate > 0x100)
         other->rate = 0x100;
-    progress = (s16)other->rate;
+    progress = other->rate;
 
     dx = other->posX - owner->posX;
     dy = other->posY - owner->posY;
@@ -506,7 +506,7 @@ void build_twin_part_chain(struct Actor *body)
         body->sprite->flags.bits.mode = 1;
         set_slot_value(0x118, -1); /* plays sound 0x118 */
 
-        partA = obj_spawn_linked(body, 0x4034, (struct Actor *)0);
+        partA = obj_spawn_linked(body, 0x4034, 0);
         partA->flags.bits.bit0 = 1;
         angle = &partA->targetX;
         *angle = 0x4000;
@@ -518,10 +518,10 @@ void build_twin_part_chain(struct Actor *body)
         sprite = partA->sprite;
         sprite->scale = 4;
         sprite->unk04 = 4;
-        partA->state = (void (*))(u32)start_script_step;
+        partA->state = (void (*))start_script_step;
 
         /* partB sits half a turn (0x80 of 0x100) from partA */
-        partB = obj_spawn_linked(partA, 0x4034, (struct Actor *)0);
+        partB = obj_spawn_linked(partA, 0x4034, 0);
         partB->flags.bits.bit0 = 1;
         partB->posX = 0x2F00 - (*radius * (gCosineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
         partB->posY = 0x6C00 - (*radius * (gSineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
@@ -529,10 +529,10 @@ void build_twin_part_chain(struct Actor *body)
         sprite = partB->sprite;
         sprite->scale = 4;
         sprite->unk04 = 4;
-        partB->state = (void (*))(u32)place_members_on_orbit;
+        partB->state = (void (*))place_members_on_orbit;
 
         /* the trail's node list: 20 nodes, each placed on the part it follows */
-        trail = obj_spawn_linked(partB, 0x4034, (struct Actor *)0);
+        trail = obj_spawn_linked(partB, 0x4034, 0);
         trail->flags.bits.bit0 = 1;
         sprite = trail->sprite;
         sprite->scale = 4;
@@ -556,7 +556,7 @@ void build_twin_part_chain(struct Actor *body)
         if (MATH_ROUTINE(u32 (*)(u32, u32), iwram_math_08199424)(19, 10) != 0)
             node->next->flags.bits.hidden = 1;
         node->next = NULL;
-        body->state = (void (*))(u32)end_anim_when_active;
+        body->state = end_anim_when_active;
     }
 }
 
@@ -603,7 +603,7 @@ void start_script_step(struct Actor *body)
     /* gMathRoutines + 0 is the square root */
     root = ((s32 (*)(s32))gMathRoutines)(0x4C4);
     body->dh = root / 2;
-    if ((s16)body->dy < 0)
+    if (body->dy < 0)
     {
         angle = body->targetX / 0x100;
         body->dx = angle <= 0x80 ? -0x80 : 0x80;
@@ -613,8 +613,8 @@ void start_script_step(struct Actor *body)
         signedAngle = (s8)(body->targetX / 0x100);
         body->dx = signedAngle < 0 ? 0x180 : 0x80;
     }
-    body->targetY = (s16)body->dy << 3;
-    body->state = (void (*))(u32)move_base_toward_target;
+    body->targetY = body->dy << 3;
+    body->state = move_base_toward_target;
 }
 
 /*
@@ -636,26 +636,26 @@ void move_base_toward_target(struct Actor *body)
     s32 stretchedX;
     struct Sprite *sprite;
 
-    body->targetY = (body->targetY * 0xF8 + (s16)body->dy * 0x80) / 0x100;
-    if (body->targetZ != (s16)body->dh << 8)
+    body->targetY = (body->targetY * 0xF8 + body->dy * 0x80) / 0x100;
+    if (body->targetZ != body->dh << 8)
     {
-        body->targetZ = (body->targetZ * 0xF8 + (s16)body->dh * 0x800) / 0x100;
-        if (body->targetZ - ((s16)body->dh << 8) < 0x100)
+        body->targetZ = (body->targetZ * 0xF8 + body->dh * 0x800) / 0x100;
+        if (body->targetZ - (body->dh << 8) < 0x100)
         {
-            body->targetZ = (s16)body->dh << 8;
+            body->targetZ = body->dh << 8;
         }
-        if (body->targetZ == (s16)body->dh << 8)
+        if (body->targetZ == body->dh << 8)
         {
             obj_list_push_default(body);
             obj_list_push_default(body->child);
-            body->child->handlers[0] = (void *)(u32)link_to_partner_fx;
-            body->handlers[0] = (void *)(u32)link_to_partner_fx;
+            body->child->handlers[0] = link_to_partner_fx;
+            body->handlers[0] = link_to_partner_fx;
             set_slot_value(0x10F, -1);
         }
     }
 
     /* the sprite grows as the radius closes in */
-    scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5000 - body->targetZ, 0x50 - (s16)body->dh);
+    scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5000 - body->targetZ, 0x50 - body->dh);
     sprite = body->sprite;
     scale = (scale < 4) ? 4 : scale;
     sprite->scale = scale;
@@ -682,25 +682,25 @@ void move_base_toward_target(struct Actor *body)
     body->posY = 0x6C00 - (product / 0x100);
 
     /* wait until the angle passes the current step's end */
-    if ((s16)body->dy < 0)
+    if (body->dy < 0)
     {
-        if ((s16)body->dx << 8 < body->targetX)
+        if (body->dx << 8 < body->targetX)
             return;
     }
     else
     {
-        if (body->targetX < (s16)body->dx << 8)
+        if (body->targetX < body->dx << 8)
             return;
     }
-    if (body->targetZ == (s16)body->dh << 8)
+    if (body->targetZ == body->dh << 8)
     {
         body->dy = (s8)gEllipseStepScript[body->paramA8++];
     }
-    if ((s16)body->dy > 0)
+    if (body->dy > 0)
     {
         body->dx += 0x100;
     }
-    else if ((s16)body->dy < 0)
+    else if (body->dy < 0)
     {
         body->dx -= 0x100;
     }
@@ -708,7 +708,7 @@ void move_base_toward_target(struct Actor *body)
     {
         sound_stop_song(0x10F);
         body->dx = 0;
-        body->state = (void (*))(u32)swing_then_draw;
+        body->state = swing_then_draw;
     }
 }
 
@@ -732,12 +732,12 @@ void swing_then_draw(struct Actor *body)
 
     /* timer is the outward speed in this phase */
     body->dx += 0x33;
-    radius = body->targetZ + (s16)body->dx;
+    radius = body->targetZ + body->dx;
     body->targetZ = radius;
     if (radius <= 0x4FFF)
     {
         /* the sprite shrinks as the radius grows */
-        scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5000 - radius, 0x50 - (s16)body->dh);
+        scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5000 - radius, 0x50 - body->dh);
         sprite = body->sprite;
         scale = (scale < 4) ? 4 : scale;
         sprite->scale = scale;
@@ -926,14 +926,14 @@ void settle_members_then_orbit(struct Actor *body)
         body->targetX = 0xD800;
         body->child->targetX = 0x2800;
         set_motion_from_value(body, 0x3C);
-        body->state = (void (*))(u32)orbit_parts_step;
+        body->state = orbit_parts_step;
     }
 }
 
 /* Sets the body's state to start_fx_then_twin_chain, which starts the effect and then the twin chain. */
 s32 set_state_fx_twin_chain(struct Actor *body)
 {
-    body->state = (void (*))(u32)start_fx_then_twin_chain;
+    body->state = start_fx_then_twin_chain;
     return 1;
 }
 
@@ -941,7 +941,7 @@ s32 set_state_fx_twin_chain(struct Actor *body)
  * effect and then runs the part chain. Returns 1 so the step runs once. */
 s32 set_state_fx_part_chain(struct Actor *body)
 {
-    body->state = (void (*))(u32)start_fx_then_part_chain;
+    body->state = start_fx_then_part_chain;
     return 1;
 }
 
@@ -954,7 +954,7 @@ void start_fx_then_twin_chain(struct Actor *body)
     body->sprite->flags.bits.mode = 1;
     effect_spawn_at(0x2AC7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     set_slot_value(0xD5, -1);
-    body->state = (void (*))(u32)build_twin_part_chain;
+    body->state = build_twin_part_chain;
 }
 
 /* Starts the body's sprite action 0x18, clears its sprite mode, spawns effect 0x2AAF at the body's
@@ -964,5 +964,5 @@ void start_fx_then_part_chain(struct Actor *body)
     sprite_set_action(body, 0x18, 0, 0);
     body->sprite->flags.bits.mode = 0;
     effect_spawn_at(0x2AAF, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-    body->state = (void (*)(struct Actor *))(u32)build_part_chain;
+    body->state = build_part_chain;
 }

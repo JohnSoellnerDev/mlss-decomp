@@ -262,7 +262,7 @@ void part_sink(struct Part *part)
     {
         set_slot_value(0xAE, -1);
         sprite_set_action((struct Actor *)((u8 *)part->owner + 8), 0xD, 0, 0);
-        ((struct Flags11Bits *)((u8 *)part->owner->posA + 0x11))->bit6 = 0;
+        ((struct Flags11Bits *)(part->owner->posA + 0x11))->bit6 = 0;
         part->owner->ownerState = part_rest_idle;
         obj_release((struct Actor *)part);
     }
@@ -464,8 +464,8 @@ void part_launch_c(struct Part *obj)
         shot->link6C = obj->link6C;
         shot->link = obj->link;
         obj_list_push_default((struct Actor *)shot);
-        shot->handler5C = (void *)part_check_contact;
-        shot->handler60 = (void *)part_check_contact;
+        shot->handler5C = part_check_contact;
+        shot->handler60 = part_check_contact;
         shot->kind74 = obj->kind74;
         shot->timer = 0;
         shot->flag9C = obj->flag9C;
@@ -879,7 +879,7 @@ void part_update_nodes(struct Part *obj)
     s32 dist;
     u16 *radiusSpeed;
 
-    radiusSpeed = (u16 *)&obj->velA;
+    radiusSpeed = &obj->velA;
     *radiusSpeed += 0x14;
     obj->flag9C += obj->velA;
     radius = obj->flag9C / 0x100;
@@ -1042,7 +1042,7 @@ void obj_appear_sprite(struct Actor *obj)
 /* Init for an appear object with no pending entry (unk80 == 0): starts sprite action 0xA and sets its callback to obj_appear_sprite. */
 void obj_init_unindexed(struct Actor *obj)
 {
-    if ((u32)obj->motionLeft == 0)
+    if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = obj_appear_sprite;

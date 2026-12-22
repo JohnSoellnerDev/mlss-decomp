@@ -537,7 +537,7 @@ void menu_cursor_update(struct MenuList *menu)
         rows = (const u8 *)gRowTableC;
         menu->indexB4 = rows[menu->items40[menu->cursorC4 & 0x7F] * 20 + 0xE];
     }
-    menu->valueB0 = menu_item_value(menu, 0, (u8)menu->indexB4, (u8)menu->kindB6, 1);
+    menu->valueB0 = menu_item_value(menu, 0, menu->indexB4, menu->kindB6, 1);
 }
 
 /* Builds the menu's entry lists: the items (gItemTable), then the gRowTable and gRowTableC rows
@@ -553,11 +553,11 @@ void menu_list_build(struct MenuList *menu)
     cpu_set(&fillWord, menu->ids54, 0x05000080);
     fillWord = -1;
     cpu_set(&fillWord, menu->values58, 0x05000080);
-    menu->firstAA = (u8)build_menu_list(menu->items40, 3, 0);
+    menu->firstAA = build_menu_list(menu->items40, 3, 0);
     menu->rows48 = menu->items40 + menu->firstAA;
-    menu->countAE = (u8)char_menu_list(0, menu->rows48, 1);
+    menu->countAE = char_menu_list(0, menu->rows48, 1);
     menu->rowsC44 = menu->rows48 + menu->countAE;
-    menu->countAC = (u8)char_menu_list(1, menu->rowsC44, 1);
+    menu->countAC = char_menu_list(1, menu->rowsC44, 1);
     menu->countA8 = menu->countAC + (menu->firstAA + menu->countAE);
     for (entry = 0; entry < menu->countA8; entry++)
     {
@@ -603,7 +603,7 @@ void obj_view_frame(struct ViewOwner *ctx)
         }
         update_obj_list();
         obj_list_pass_0a8c();
-        gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+        gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
         oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
         oam = draw_party_panel((struct MenuObj *)view, oam);
         gSys.oamCur = oam;
@@ -718,12 +718,12 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     gStatusScrollObj = heap_alloc2(0x514, 0, gTagIwramPtr, 1);
     gStatusScrollObj->flags.bits.on = 1;
     {
-        void **dst = (void **)&obj->driver;
+        void **dst = &obj->driver;
         *dst = heap_alloc((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1);
     }
     text_printer_init(obj->driver, gDriverParams);
     {
-        void **dst = (void **)&obj->small;
+        void **dst = &obj->small;
         *dst = heap_alloc2(0x14, 0, gTagSmall, 1);
     }
     {
@@ -780,7 +780,7 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gRomGfxBank2, obj->banks[2], 0xD80);
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0x10001, obj->banks[3], 0x800);
     MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy)(gLangTilePtrs[gSysLang], obj->langTiles, gLangTileBytes[gSysLang]);
-    for (t = 0; t < (u32)(gLangTileBytes[gSysLang] >> 1); t++)
+    for (t = 0; t < (gLangTileBytes[gSysLang] >> 1); t++)
     {
         obj->langTiles[t] &= 0xFFF;
         obj->langTiles[t] |= 0x1000;
@@ -817,13 +817,13 @@ struct StatusObj *status_obj_init(struct StatusObj *obj, u8 kind, u8 *data)
     *slot = child;
     *(struct StatusObj **)(child + 0x14) = obj;
     {
-        void **dst = (void **)&obj->menu;
+        void **dst = &obj->menu;
         *dst = menu_obj_init(heap_alloc2(0x5C, 0, gTagMenu, 0), 8, gTagMenu, 8);
     }
-    *(struct StatusObj **)((u8 *)obj->menu + 0x14) = obj;
+    *(struct StatusObj **)(obj->menu + 0x14) = obj;
     set_flag_2_2(obj->menu);
     {
-        void **dst = (void **)&obj->map;
+        void **dst = &obj->map;
         *dst = init_map_obj(heap_alloc2(0xA5C, 0, gTagMap, 0), 8, (u32)gTagMap, 0x207, 0, 0, (u32)obj->menu);
     }
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
@@ -1038,7 +1038,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
     switch (obj->state0)
     {
     case 0:
-        if (*(s16 *)((u8 *)obj->map + 0x1C) == 0)
+        if (*(s16 *)(obj->map + 0x1C) == 0)
         {
             struct Sys *sys = &gSys;
 
@@ -1094,7 +1094,7 @@ void status_obj_step_0a54(struct StatusObj *obj)
                     u32 idx = obj->curRec->a;
 
                     if (idx == 0x11)
-                        obj_load_record((struct Sprite *)obj->objs[0x11], (1 - test_flag(gSaveData + 0x38C, (u8 *)0, 0x297)) * 3, 0, NULL, 0);
+                        obj_load_record((struct Sprite *)obj->objs[0x11], (1 - test_flag(gSaveData + 0x38C, 0, 0x297)) * 3, 0, NULL, 0);
                     sprite_update_cd0((struct Sprite *)obj->objs[idx]);
                     obj->objs[idx]->shift14 <<= gRomObjRecords[idx * 6 + 5];
                     switch (idx)
@@ -1991,14 +1991,14 @@ void gauge_oam_fill(struct GaugeCtx *ctx)
             group->count--;
             sprite->attr0 = group->x;
             sprite->attr1 = group->y;
-            sprite->attr2 = (0x16 - (u8)(group->count / 6)) | 0x1000;
+            sprite->attr2 = (0x16 - (group->count / 6)) | 0x1000;
             sprite->attr3 = 0;
             sprite->key = 1;
             sprite = sprite->next;
         }
     }
     list->oamCur = sprite;
-    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oamPos = gSpriteEmitRoutine(gObjLists.buf3C, oamPos);
     sys = &gSys;
     sys->oamCur = oamPos;
@@ -2022,7 +2022,7 @@ void status_hblank_scroll_irq(void)
      * and gBg0VOfsShadow (BG Y) follows its high byte. */
     if (gBandSlideState == 0)
     {
-        *(vu16 *)&gBandSlideCounter += 0x80;
+        *&gBandSlideCounter += 0x80;
         gBg0VOfsShadow = (*(vu16 *)&gBandSlideCounter >> 8) - 0x90;
     }
     REG_DMA0CNT_H = 0;

@@ -292,7 +292,7 @@ void pair_state_6c_76_step(struct Room *obj)
     switch ((s16)obj->subB->state4)
     {
     case 0x6C:
-        if ((s16)obj->timer26E < 60)
+        if (obj->timer26E < 60)
         {
             struct CellRecord *row;
             u32 i;
@@ -301,14 +301,14 @@ void pair_state_6c_76_step(struct Room *obj)
             row = gRomCellRecord;
             for (i = 0; i < 4; i++, row++)
             {
-                if (row->tick == (s16)obj->timer26E)
+                if (row->tick == obj->timer26E)
                 {
                     struct PairSub *a;
 
                     obj_load_record((struct Sprite *)obj->subB->attached36C, row->rec, 0, NULL, 0);
                     a = obj->subA;
                     a->field239 = a->sprite->prio20 = row->value;
-                    if ((s16)obj->timer26E == 59)
+                    if (obj->timer26E == 59)
                     {
                         sound_stop_song(0x157);
                         play_pair_sound(0x158);
@@ -327,7 +327,7 @@ void pair_state_6c_76_step(struct Room *obj)
 
             if (*keys & ((struct PairFrames *)(*slotB)->frames)->keys)
                 break;
-            if ((s16)obj->timer26E < 60)
+            if (obj->timer26E < 60)
             {
                 sound_stop_song(0x157);
                 mode = 3;
@@ -361,7 +361,7 @@ void pair_state_6c_76_step(struct Room *obj)
             b2->state4 = 0x6E;
         }
         obj_load_record((struct Sprite *)(*slotB)->attached36C, 5, 0, NULL, 0);
-        ((struct ModeBits12 *)&((struct PairAux *)(*slotB)->attached36C)->flags12)->mode = 1;
+        ((struct ModeBits12 *)&(*slotB)->attached36C->flags12)->mode = 1;
         break;
     }
 
@@ -785,7 +785,7 @@ void pair_state_6c_76_step(struct Room *obj)
                     struct PairSub *a = *slotA;
 
                     contacts_obj_start_move((struct MoveObj *)b, MOVE_BY_SPEED, 0, a->posX / 0x100, a->posY / 0x100,
-                                            a->posZ / 0x100, (u16)obj->move100);
+                                            a->posZ / 0x100, obj->move100);
                 }
                 {
                     struct PairSub *b = *slotB;

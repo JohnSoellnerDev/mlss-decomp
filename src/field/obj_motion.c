@@ -975,7 +975,7 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
         {
         case 1:
         case 2:
-            rise = obj->unk18 / 0x100 - (u16)obj->unkA;
+            rise = obj->unk18 / 0x100 - obj->unkA;
             if (rise <= 10)
                 obj->unk23D = 1;
             else if (rise <= 20)
@@ -1000,12 +1000,12 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
 
     if (obj->unk23D != 0)
     {
-        x = (u16)(gOamEntryTemplateTable[obj->unk23D - 1].dx + (u16)obj->screenX);
-        y = (u16)((u16)obj->screenY - (u16)obj->unkA + (s8)gOamEntryTemplateTable[obj->unk23D - 1].dy);
+        x = (gOamEntryTemplateTable[obj->unk23D - 1].dx + obj->screenX);
+        y = (obj->screenY - obj->unkA + (s8)gOamEntryTemplateTable[obj->unk23D - 1].dy);
         if (x >= -16 && x <= 256 && y >= -16 && y <= 0xB0)
         {
-            if ((s8)(u8)obj->linkIndex >= 0)
-                shape = (struct PartShapeSrc *)list[(s8)(u8)obj->linkIndex]->sub;
+            if (obj->linkIndex >= 0)
+                shape = (struct PartShapeSrc *)list[obj->linkIndex]->sub;
             else
                 shape = NULL;
             prio = obj->unk23C;
@@ -1696,23 +1696,23 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                     if (pass != 0)
                     {
                         sub = 0;
-                        if ((u16)tile->kindA > 3u)
+                        if (tile->kindA > 3u)
                         {
                             if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hBase += 0x400;
-                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                            else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
                             {
-                                if ((u16)tile->kindA == 4)
+                                if (tile->kindA == 4)
                                     hBase += obj->posX & 0xF00;
-                                else if ((u16)tile->kindA == 5)
+                                else if (tile->kindA == 5)
                                     hBase += 0x1000 - (obj->posX & 0xF00);
                             }
                             else
                                 sub = obj->width >> 1;
                         }
-                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                        else if (tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if ((hBase - sub > obj->unk3C && hBase - sub > curBase)
                             || (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 && tile->shape == 1))
@@ -1739,19 +1739,19 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             {
                                 if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                     hHigh += 0x400;
-                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                else if (tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
                                 else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
                                 {
-                                    if ((u16)tile->kindC == 4)
+                                    if (tile->kindC == 4)
                                         hHigh += obj->posX & 0xF00;
-                                    else if ((u16)tile->kindC == 5)
+                                    else if (tile->kindC == 5)
                                         hHigh += 0x1000 - (obj->posX & 0xF00);
                                 }
                                 else
                                     sub = obj->width >> 1;
                             }
-                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                            else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
                         if ((pass != 0 || tile->kindC > 7)
@@ -1762,7 +1762,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             x0 = i << 12;
                             x1 = (i + 1) << 12;
                             y1 = (row + 1) << 12;
-                            if ((u16)tile->kindC == 14 && i == tgtLeft / 0x1000)
+                            if (tile->kindC == 14 && i == tgtLeft / 0x1000)
                             {
                                 if (y1 - curFront - (curLeft - x0) > 0)
                                 {
@@ -1780,7 +1780,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     STEP_SIDES(obj)->sides |= 1;
                                 }
                             }
-                            else if ((u16)tile->kindC == 12 && i == end)
+                            else if (tile->kindC == 12 && i == end)
                             {
                                 if (y1 - curFront - (x1 - curRight) > 0)
                                 {
@@ -1851,7 +1851,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             x0 = i << 12;
                             x1 = (i + 1) << 12;
                             y1 = (row + 1) << 12;
-                            if ((u16)tile->kindC == 13 && i == tgtLeft / 0x1000)
+                            if (tile->kindC == 13 && i == tgtLeft / 0x1000)
                             {
                                 if (y1 - curFront - (curLeft - x0) > 0)
                                 {
@@ -1869,7 +1869,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     STEP_SIDES(obj)->sides |= 1;
                                 }
                             }
-                            else if ((u16)tile->kindC == 15 && i == end)
+                            else if (tile->kindC == 15 && i == end)
                             {
                                 if (y1 - curFront - (x1 - curRight) > 0)
                                 {
@@ -1937,23 +1937,23 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                     if (pass != 0)
                     {
                         sub = 0;
-                        if ((u16)tile->kindA > 3u)
+                        if (tile->kindA > 3u)
                         {
                             if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hBase += 0x400;
-                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                            else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
                             {
-                                if ((u16)tile->kindA == 4)
+                                if (tile->kindA == 4)
                                     hBase += obj->posX & 0xF00;
-                                else if ((u16)tile->kindA == 5)
+                                else if (tile->kindA == 5)
                                     hBase += 0x1000 - (obj->posX & 0xF00);
                             }
                             else
                                 sub = obj->width >> 1;
                         }
-                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                        else if (tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if ((hBase - sub > obj->unk3C && hBase - sub > curBase)
                             || (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 && tile->shape == 1))
@@ -1980,19 +1980,19 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             {
                                 if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                     hHigh += 0x400;
-                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                else if (tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
                                 else if ((i << 12) <= obj->posX && ((i + 1) << 12) > obj->posX)
                                 {
-                                    if ((u16)tile->kindC == 4)
+                                    if (tile->kindC == 4)
                                         hHigh += obj->posX & 0xF00;
-                                    else if ((u16)tile->kindC == 5)
+                                    else if (tile->kindC == 5)
                                         hHigh += 0x1000 - (obj->posX & 0xF00);
                                 }
                                 else
                                     sub = obj->width >> 1;
                             }
-                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                            else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
                         if ((pass != 0 || tile->kindC > 7)
@@ -2003,7 +2003,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             x0 = i << 12;
                             x1 = (i + 1) << 12;
                             y0 = row << 12;
-                            if ((u16)tile->kindC == 15 && i == tgtLeft / 0x1000)
+                            if (tile->kindC == 15 && i == tgtLeft / 0x1000)
                             {
                                 if ((curBack - y0) - (curLeft - x0) > 0)
                                 {
@@ -2019,7 +2019,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     STEP_SIDES(obj)->sides |= 4;
                                 }
                             }
-                            else if ((u16)tile->kindC == 13 && i == end)
+                            else if (tile->kindC == 13 && i == end)
                             {
                                 if ((curBack - y0) - (x1 - curRight) > 0)
                                 {
@@ -2088,7 +2088,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             x0 = i << 12;
                             x1 = (i + 1) << 12;
                             y0 = row << 12;
-                            if ((u16)tile->kindC == 12 && i == tgtLeft / 0x1000)
+                            if (tile->kindC == 12 && i == tgtLeft / 0x1000)
                             {
                                 if ((curBack - y0) - (curLeft - x0) > 0)
                                 {
@@ -2104,7 +2104,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     STEP_SIDES(obj)->sides |= 4;
                                 }
                             }
-                            else if ((u16)tile->kindC == 14 && i == end)
+                            else if (tile->kindC == 14 && i == end)
                             {
                                 if ((curBack - y0) - (x1 - curRight) > 0)
                                 {
@@ -2170,23 +2170,23 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                     if (pass != 0)
                     {
                         sub = 0;
-                        if ((u16)tile->kindA > 3u)
+                        if (tile->kindA > 3u)
                         {
                             if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                 hBase += 0x400;
-                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                            else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
                             {
-                                if ((u16)tile->kindA == 6)
+                                if (tile->kindA == 6)
                                     hBase += 0x1000 - (obj->posY & 0xF00);
-                                else if ((u16)tile->kindA == 4)
+                                else if (tile->kindA == 4)
                                     hBase += 0x1000;
                             }
                             else
                                 sub = obj->height;
                         }
-                        else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                        else if (tile->mode & STEP_BITS(obj)->art)
                             sub = 0x1000;
                         if ((hBase - sub > obj->unk3C && hBase - sub > curBase)
                             || (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 && tile->shape == 1))
@@ -2213,19 +2213,19 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             {
                                 if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
                                     hHigh += 0x400;
-                                else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                                else if (tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
                                 else if ((i << 12) <= obj->posY && ((i + 1) << 12) >= (obj->posY & ~0xFF))
                                 {
-                                    if ((u16)tile->kindC == 6)
+                                    if (tile->kindC == 6)
                                         hHigh += 0x1000 - (obj->posY & 0xF00);
-                                    else if ((u16)tile->kindC == 4)
+                                    else if (tile->kindC == 4)
                                         hHigh += 0x1000;
                                 }
                                 else
                                     sub = obj->height;
                             }
-                            else if ((u32)tile->mode & STEP_BITS(obj)->art)
+                            else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                         }
                         if ((pass != 0 || tile->kindC > 7)
@@ -2236,7 +2236,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             y0 = i << 12;
                             y1 = (i + 1) << 12;
                             x1 = (col + 1) << 12;
-                            if ((u16)tile->kindC == 14 && i == tgtFront / 0x1000)
+                            if (tile->kindC == 14 && i == tgtFront / 0x1000)
                             {
                                 if ((x1 - curLeft) - (curFront - y0) > 0)
                                 {
@@ -2254,7 +2254,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     STEP_SIDES(obj)->sides |= 8;
                                 }
                             }
-                            else if ((u16)tile->kindC == 15 && i == end)
+                            else if (tile->kindC == 15 && i == end)
                             {
                                 if ((x1 - curLeft) - (y1 - curBack) > 0)
                                 {
@@ -2325,7 +2325,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             y0 = i << 12;
                             y1 = (i + 1) << 12;
                             x1 = (col + 1) << 12;
-                            if ((u16)tile->kindC == 13 && i == tgtFront / 0x1000)
+                            if (tile->kindC == 13 && i == tgtFront / 0x1000)
                             {
                                 if ((x1 - curLeft) - (curFront - y0) > 0)
                                 {
@@ -2343,7 +2343,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     STEP_SIDES(obj)->sides |= 8;
                                 }
                             }
-                            else if ((u16)tile->kindC == 12 && i == end)
+                            else if (tile->kindC == 12 && i == end)
                             {
                                 if ((x1 - curLeft) - (y1 - curBack) > 0)
                                 {

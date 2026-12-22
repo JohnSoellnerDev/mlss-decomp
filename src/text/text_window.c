@@ -202,7 +202,7 @@ void dma_tile_upload(struct ObjWithState *obj, u32 target, s16 x, s16 y, u8 w, u
 
     box_dma_copy(dma, src + 0x480, buf);
     BOX_DMA_COPY(dma, src + 0x4A0, buf + 0x20);
-    ((void (*)())(gTileShiftCodeRam + ((u32)tile_shift_upload - (u32)tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, ((u32)y << 16) >> 16, wp1, 2);
+    ((void (*)())(gTileShiftCodeRam + (tile_shift_upload - tile_shift_copy)))(target, buf, ((u32)x << 16) >> 16, ((u32)y << 16) >> 16, wp1, 2);
 
     box_dma_copy(dma, src + 0x4A0, buf);
     box_dma_copy(dma, src + 0x4C0, buf + 0x20);
@@ -257,7 +257,7 @@ void set_obj_fields(u32 unused0, struct TextSlot *rec, u32 unused2, u32 unused3,
                 }
                 else
                 {
-                    rec->ofsY = (u32)row << 3;
+                    rec->ofsY = row << 3;
                 }
                 rec->ofsY -= 8;
                 style = TEXT_SLOT_STYLE(flags);
@@ -411,7 +411,7 @@ void *init_slot_table(void **tablePtr)
         v = 0;
         ((u8 *)obj)[0x1F] = 0;
         obj_load_record(obj, 0, -1, 0, v);
-        next = ((u32)count << 16) + 0xFFFF0000;
+        next = (count << 16) + 0xFFFF0000;
         v = next;
         entry += 0x10;
         count = v >> 16;
@@ -497,7 +497,7 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode)
     lineStartX = printer.x;
     lineStartY = printer.y;
     TEXT_FLAGS(&printer)->bit5 = 1;
-    ch = *(u8 *)printer.text;
+    ch = *printer.text;
     for (;;)
     {
         if (maxRight < printer.x)
@@ -522,12 +522,12 @@ u32 layout_text_run(struct TextPrinter printer, u32 mode)
         }
         if (ch == 0xFF)
         {
-            ctrlByte = ((u8 *)printer.text)[1];
+            ctrlByte = printer.text[1];
             if ((ctrlByte & 0xE0) == 0)
                 ctrlCode = ctrlByte & 0x1F;
             else
                 ctrlCode = 0;
-            ch = ((u8 *)printer.text)[2];
+            ch = printer.text[2];
             printer.text = (u8 *)printer.text + 2;
             text_run_command(&printer, 1);
             if (ctrlCode == 0x11 && ch == 1)
@@ -637,22 +637,22 @@ void text_stream_step(struct TextStream *st, u32 advance)
     switch (code)
     {
     case TEXT_CODE_ITEM_NAME:
-        state = (struct TextStreamState *)gTextInsertState;
+        state = gTextInsertState;
         state->returnCursor = (u32)st->cursor;
-        st->cursor = text_copy_entry((char *)state->insert, *state->itemId);
+        st->cursor = text_copy_entry(state->insert, *state->itemId);
         break;
     case TEXT_CODE_NUMBER:
-        state = (struct TextStreamState *)gTextInsertState;
+        state = gTextInsertState;
         state->returnCursor = (u32)st->cursor;
         st->cursor = format_decimal(state->insert, 0, *state->number);
         break;
     case TEXT_CODE_NUMBER_WIDTH:
-        state = (struct TextStreamState *)gTextInsertState;
+        state = gTextInsertState;
         state->returnCursor = (u32)st->cursor;
         st->cursor = format_decimal(state->insert, arg, *state->number);
         break;
     case TEXT_CODE_RETURN:
-        state = (struct TextStreamState *)gTextInsertState;
+        state = gTextInsertState;
         if (state->returnCursor != 0)
         {
             st->cursor = (u8 *)state->returnCursor;
@@ -682,7 +682,7 @@ void *format_decimal(void *dst, u16 width, s32 value)
         else
         {
             *(u8 *)dst = '-';
-            p = (u8 *)dst + 1;
+            p = dst + 1;
         }
         value = -value;
     }
@@ -738,7 +738,7 @@ char *text_copy_entry(char *dst, u16 idx)
     u8 *out;
 
     src = gItemTable[idx & 0xFF].names[gSys.lang][0];
-    out = (u8 *)dst;
+    out = dst;
     while (*src != 0)
     {
         *out = *src;
@@ -824,7 +824,7 @@ void text_window_open(void)
     dma3[0] = (u32)gfxBuf;
     dma3[1] = 0x06010000;
     dma3[2] = 0x840000A0;
-    (void)dma3[2];
+    dma3[2];
     heap_free(gfxBuf);
 }
 
@@ -832,7 +832,7 @@ void text_window_open(void)
  * draw order: 0x7FFF - y, so lower sprites are drawn in front. */
 void update_slot_bounds(u8 **table, u8 idx)
 {
-    u32 off = (u8)idx << 4;
+    u32 off = idx << 4;
     u8 *base = *table;
     struct SlotSprite *obj;
     struct SlotEntry *entry;
@@ -884,7 +884,7 @@ u32 slot_countdown(u8 **table, u32 idx)
 /* Frees slot entry `idx` of a slot table: releases the sprite slots held by its object, then marks the entry unused. */
 void slot_obj_clear(u8 **table, u8 idx)
 {
-    u32 offset = (u8)idx << 4;
+    u32 offset = idx << 4;
     struct SlotEntry *entry = (struct SlotEntry *)(*table + offset);
 
     obj_release_slots((struct Sprite *)entry->obj);
@@ -1075,7 +1075,7 @@ void bump_record(struct SlotState *st, u16 k)
     struct __attribute__((packed)) { u8 low : 2; u8 pending : 1; u8 counter : 4; u8 high : 1; } *rec;
 
     table = st->unk4;
-    flags = (s32)table[0x1B2] >> k;
+    flags = table[0x1B2] >> k;
     if ((((u8)flags ^ 1) & 1) != 0)
         return;
     rec = (void *)(table + k * 0x4C + 0x42);
@@ -1328,7 +1328,7 @@ u16 angle_of_vector16(s32 x, s32 y)
     {
         absY = -absY;
     }
-    return (u16)(arc_tan2((s16)absX, (s16)absY) + 0x5000);
+    return (arc_tan2((s16)absX, (s16)absY) + 0x5000);
 }
 
 /* Sets bit `bitIndex` in one of party member `slot`'s bit fields: `field` 0 is the 6-bit field in its
@@ -1528,7 +1528,7 @@ void set_flag(u8 *table, u8 *tableB, u16 flag, u8 value)
 
     if (flag <= 0x1B5F)
     {
-        word = (u32 *)((u8 *)gSaveData + 0x20 + ((flag >> 5) << 2));
+        word = (u32 *)(gSaveData + 0x20 + ((flag >> 5) << 2));
     }
     else if (flag <= 0x1B7F)
     {
@@ -1768,7 +1768,7 @@ u32 get_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index)
     offset = index - 61;
     if (offset <= 0x1B8F)
     {
-        return (u8)test_flag(flagsA, flagsB, offset);
+        return test_flag(flagsA, flagsB, offset);
     }
     if (offset > 0x1D17)
     {
@@ -1776,7 +1776,7 @@ u32 get_var(u8 *mid, u8 *low, u8 *flagsA, u8 *flagsB, s16 index)
     }
     else
     {
-        value = (u16)read_var(offset);
+        value = read_var(offset);
     }
     return value;
 }
@@ -1848,7 +1848,7 @@ u32 apply_obj_mode(u32 unused0, u32 unused1, s32 *args)
         break;
     case 1:
         ((struct ObjFlags28 *)gCurObj)->bit0 = 1;
-        anim_set_gfx((struct AnimTask *)gCurObj, *(u16 *)(gCurObj + 0x20), ((struct ObjFlags28 *)gCurObj)->pal);
+        anim_set_gfx(gCurObj, *(u16 *)(gCurObj + 0x20), ((struct ObjFlags28 *)gCurObj)->pal);
         set_flags_2_3(gCurObj);
         break;
     case 2:

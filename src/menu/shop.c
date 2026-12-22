@@ -1032,7 +1032,7 @@ u8 menu_amount_input(struct MenuObj *obj)
  * BG1 while no entry is chosen. Returns 0 otherwise. */
 u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
 {
-    struct MenuParent *parent = (struct MenuParent *)obj->parent14;
+    struct MenuParent *parent = obj->parent14;
     u8 *carried[2];
     u32 chosen;
 
@@ -1176,7 +1176,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct MenuObj *obj)
                 set_slot_value(0x5F, -1);
             }
         }
-        else if ((chosen = (u8)(obj->cursorC4 & 0x80)) != 0)
+        else if ((chosen = (obj->cursorC4 & 0x80)) != 0)
         {
             struct MenuKeys *input = obj->keys3C;
             u16 keys = input->newKeys2;
@@ -1460,7 +1460,7 @@ void menu_sprites_init(struct MenuObj *obj)
     obj->hand30->flags12.bits.prio = 2;
     update_obj_list();
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
 }
 
 /* Draws the shop panel's sprites and numbers: the hand with the icon of the entry it carries,
@@ -1513,7 +1513,7 @@ u16 *draw_party_panel(struct MenuObj *obj, u16 *oam)
                 {
                     s32 wears = (obj->kindB6 >> j) & 1;
 
-                    if ((u8)wears)
+                    if (wears)
                         oam = draw_sprite(oam, 0xD9 + j * 3, 8 + j * 8, 0, 1, 0, 0x25C + j * 2, 2, 2, 0, 0);
                 }
             }
@@ -1649,7 +1649,7 @@ rows:
                 rowTile = 0x1DA;
             }
             oam = draw_decimal_sprites(0x11, obj->unk58[idx], oam, 0x88, row * 11 + 0x14, 3, -1, -1);
-            y = (s16)(row * 11 + 0x18);
+            y = (row * 11 + 0x18);
             oam = draw_sprite(oam, 0x1C, y, 0, 0, 0, rowTile, 2, 2, 0, 0);
             if (role == 3)
             {
@@ -1712,19 +1712,19 @@ rows:
                     icon = 0x1DA + gRowTable[item].wearers11;
                 }
                 oam = draw_decimal_sprites(0x11, price, oam, 0x88, listRow * 11 + 4, 3, -1, -1);
-                oam = draw_sprite(oam, 0x1C, (s16)(listRow * 11 + 8), 0, 0, 0, icon, 2, 2, 0, 0);
+                oam = draw_sprite(oam, 0x1C, (listRow * 11 + 8), 0, 0, 0, icon, 2, 2, 0, 0);
                 /* Both bros wear it: two markers; one bro: one marker. */
                 if (role == 3)
                 {
                     for (i = 0; i < 2; i++)
-                        oam = draw_sprite(oam, 0xE + i * 6, (s16)(listRow * 11 + 8), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
+                        oam = draw_sprite(oam, 0xE + i * 6, (listRow * 11 + 8), 0, 0, 0, 0xF0 + i, 2, 2, 0, 0);
                 }
                 else if (role != 0)
                 {
-                    oam = draw_sprite(oam, 0x14, (s16)(listRow * 11 + 8), 0, 0, 0, role + 0xEF, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0x14, (listRow * 11 + 8), 0, 0, 0, role + 0xEF, 2, 2, 0, 0);
                 }
                 if (obj->unk40[idx] & 0x80)
-                    oam = draw_sprite(oam, 0xC, (s16)(listRow * 11 + 8), 0, 1, 0, 0xF7, 2, 2, 0, 0);
+                    oam = draw_sprite(oam, 0xC, (listRow * 11 + 8), 0, 1, 0, 0xF7, 2, 2, 0, 0);
                 idx++;
                 if (idx >= obj->countA8)
                     idx = 0;
@@ -1745,7 +1745,7 @@ rows:
             s32 y;
 
             oam = draw_decimal_sprites(0x11, obj->unk58[idx], oam, 0x88, row * 11 + 0x14, 3, -1, -1);
-            y = (s16)(row * 11 + 0x18);
+            y = (row * 11 + 0x18);
             oam = draw_sprite(oam, 0x1C, y, 0, 0, 0, 0x1C8 + gItemTable[item].tile1, 2, 2, 0, 0);
             if (obj->unk40[idx] & 0x80)
                 oam = draw_sprite(oam, 0xC, y, 0, 1, 0, 0xF7, 2, 2, 0, 0);

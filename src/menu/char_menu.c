@@ -350,7 +350,7 @@ struct WindowObj *window_obj_init(struct WindowObj *obj, u32 prio, u8 *arg, u32 
     obj->keys180->repeatRate9 = 8;
     REG_BUF_DISPCNT = 0;
     REG_BUF_BLDCNT = 0;
-    child = (struct WindowChild *)heap_alloc2(0x1C, 0, gMenuChildTag, 1);
+    child = heap_alloc2(0x1C, 0, gMenuChildTag, 1);
     task_insert((struct ListNode *)child, 8, gMenuChildTag);
     child->cls18 = gWindowChildClass;
     obj->child1C = child;
@@ -378,7 +378,7 @@ void screen_obj_destroy(struct WindowObj *obj, u32 flags)
         if (obj->screenGfx[i] != NULL)
             heap_free_a(obj->screenGfx[i]);
     }
-    if (test_flag((u8 *)gSaveData + 0x38C, 0, 0x225) << 24 != 0)
+    if (test_flag(gSaveData + 0x38C, 0, 0x225) << 24 != 0)
     {
         if (obj->flags151 == 0xFF && obj->sub28 != NULL)
             obj_free_buffers_and_remove((u8 *)obj->sub28, 3);
@@ -452,11 +452,11 @@ void window_obj_step(struct WindowObj *obj)
     case 0:
         MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, (void *)0x06000000, 0x10000);
         {
-            void **slot = (void **)&obj->ptr220;
+            void **slot = &obj->ptr220;
             *slot = heap_alloc(0x800, 1, gTagMmsb, 1);
         }
         {
-            void **slot = (void **)&obj->lineTable;
+            void **slot = &obj->lineTable;
             *slot = heap_alloc(0x140, 1, gTagMrst, 1);
         }
         gWinLineTableBase = gWinLineTablePtr = obj->lineTable;
@@ -487,7 +487,7 @@ void window_obj_step(struct WindowObj *obj)
             *slot = heap_alloc(0x40, 1, gTagMbgw, 1);
         }
         {
-            void **slot = (void **)&obj->buf158;
+            void **slot = &obj->buf158;
             *slot = heap_alloc(0x300, 1, gTagMevd, 1);
         }
         if (obj->flags151 == 0xFF)
@@ -714,7 +714,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->work174 = heap_alloc_raw(1, obj->size16C, gTagWork);
         gRamDecompressRoutine(obj->packed170, obj->work174);
         obj->packed170 = (void *)rom_table_entry(gSys.lang + 1, NULL);
-        unpack_to_block(obj->packed170, (u8 *)obj->work174 + 0x1400, 0);
+        unpack_to_block(obj->packed170, obj->work174 + 0x1400, 0);
         obj->state = 2;
         break;
     case 2:
@@ -757,7 +757,7 @@ void window_obj_step(struct WindowObj *obj)
         obj->work174 = heap_alloc_raw(1, obj->size178, gTagWork);
         gRamDecompressRoutine(obj->packed170, obj->work174);
         obj->packed170 = (void *)rom_table_entry(gSys.lang + 0xE, NULL);
-        unpack_to_block(obj->packed170, (u8 *)obj->work174 + 0x3800, 0);
+        unpack_to_block(obj->packed170, obj->work174 + 0x3800, 0);
         obj->state = 8;
         break;
     case 8:
@@ -901,7 +901,7 @@ void window_obj_step(struct WindowObj *obj)
         }
         break;
     case 19:
-        if ((u8)state_mode(obj->owner24) == 1)
+        if (state_mode(obj->owner24) == 1)
         {
             obj->state = 14;
             begin_state_mode(obj->owner24, (u32)gSelTableA[obj->flags151].script4);

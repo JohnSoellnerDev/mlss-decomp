@@ -559,7 +559,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             ((struct Bit6 *)&(*slotB)->flags20D)->bit6 = 0;
             if (!(obj->flags209 & 0x40))
                 contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100, (*slotA)->posY / 0x100,
-                    ((*slotA)->posZ + (*slotA)->posZB) / 0x100, (u16)obj->move100);
+                    ((*slotA)->posZ + (*slotA)->posZB) / 0x100, obj->move100);
             subB2 = obj->subB;
             subA2 = obj->subA;
             subA2->state4 = 0x5B;
@@ -731,7 +731,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 {
                     ((struct Bit6 *)&mover->flags20D)->bit6 = 0;
                     contacts_obj_start_move((struct MoveObj *)mover, MOVE_BY_SPEED, 0, partner->posX / 0x100, partner->posY / 0x100,
-                        (partner->posZ + partner->posZB) / 0x100, (u16)obj->move100);
+                        (partner->posZ + partner->posZB) / 0x100, obj->move100);
                 }
                 partner->state4 = 0x60;
                 mover->state4 = 0x60;

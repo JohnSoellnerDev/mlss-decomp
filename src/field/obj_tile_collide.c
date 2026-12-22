@@ -994,10 +994,10 @@ u8 obj_on_tile_18(struct TileObj *obj)
         return 0;
     map = &obj->layer290;
     layer = *map;
-    tile = (u8 *)tile_ptr_at(layer, (s16)(obj->unk34 / 0x1000), (s16)(obj->unk38 / 0x1000));
+    tile = (u8 *)tile_ptr_at(layer, (obj->unk34 / 0x1000), (obj->unk38 / 0x1000));
     if ((*tile & TILE_KIND_MASK) == 0x18)
         return 1;
-    tile = (u8 *)tile_ptr_at(*map, (s16)(obj->unk34 / 0x1000), (s16)((obj->unk38 - obj->unk27C) / 0x1000));
+    tile = (u8 *)tile_ptr_at(*map, (obj->unk34 / 0x1000), ((obj->unk38 - obj->unk27C) / 0x1000));
     if ((*tile & TILE_KIND_MASK) != 0x18)
         return 0;
     return 1;

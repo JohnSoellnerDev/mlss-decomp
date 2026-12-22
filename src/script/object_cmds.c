@@ -128,7 +128,7 @@ u32 obj_state_entry(struct OwnerObj *owner, void *unused, u32 *args)
         struct { u8 pad[0xF8]; u16 flags; } *fo = (void *)target;
         fo->flags |= 0x200;
     }
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)target + 0x58), (struct FlagRec *)target->sub294, (u8)args[3], (u8)args[2]);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)target + 0x58), (struct FlagRec *)target->sub294, args[3], args[2]);
 }
 
 /* Sets an object's state from its setup block: block[0] is its cell coordinate, block[2]
@@ -147,7 +147,7 @@ u32 obj_state_direct(struct OwnerObj *owner, struct Entity *obj, u8 *dst, s32 *b
         struct { u8 pad[0xA0]; u16 flags; } *fo = (void *)dst;
         fo->flags |= 0x200;
     }
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, (struct FlagRec *)obj->sub294, (u8)block[2], (u8)block[1]);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, (struct FlagRec *)obj->sub294, block[2], block[1]);
 }
 
 /* Command: resets the object in slot args[0] of the owner's list to state 0 at cell args[1] (load flags
@@ -186,7 +186,7 @@ u32 obj_state_entry_plain(struct OwnerObj *owner, void *unused, u32 *block)
         ((struct Flags8 *)&obj->unk215)->bit0 = 0;
     else
         ((struct Flags8 *)&obj->unk214)->bit7 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), (struct FlagRec *)obj->sub294, (u8)block[3], (u8)block[2]);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), (struct FlagRec *)obj->sub294, block[3], block[2]);
 }
 
 /* Script command: entry args[0] of the owner's object list is set to state 0 and synced; its placement
@@ -202,7 +202,7 @@ u32 obj_routine_entry(struct OwnerObj *owner, void *unused, s32 *args)
     obj_set_state((struct FieldObj *)entity, 0);
     obj_sync_sub_slot((struct FieldObj *)entity, 0);
     method = (struct MethodEntry *)(entity->unk338 + 0x90);
-    ((ObjMethod)method->fn)((u8 *)entity + method->offset, (u8)args[1]);
+    method->fn((u8 *)entity + method->offset, (u8)args[1]);
     obj_set_cell_coord((struct FieldObj *)entity, args[2], args[3]);
     entity->sub294->unk12.bits.mode = 0;
     {
@@ -228,15 +228,15 @@ u32 cmd_place_list_entry(struct OwnerObj *owner, void *unused, struct ListEntryA
     if (args->unk10 != 0)
     {
         struct MethodEntry *method = (struct MethodEntry *)(entity->unk338 + 0x98);
-        ((ObjMethod)method->fn)((u8 *)entity + method->offset, args->unk4);
+        method->fn((u8 *)entity + method->offset, args->unk4);
     }
     else
     {
         struct MethodEntry *method = (struct MethodEntry *)(entity->unk338 + 0x90);
-        ((ObjMethod)method->fn)((u8 *)entity + method->offset, args->unk4);
+        method->fn((u8 *)entity + method->offset, args->unk4);
     }
     obj_set_cell_coord((struct FieldObj *)entity, args->unk8, 0);
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)entity + 0x58), (struct FlagRec *)entity->sub294, (u8)args->unk10, (u8)args->unkC);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)entity + 0x58), (struct FlagRec *)entity->sub294, args->unk10, args->unkC);
 }
 
 /* Command handler: reads an entry index (u32) from the command block, then sets that entry's object state to the byte after it. */
@@ -245,7 +245,7 @@ u32 obj_set_state_entry(struct OwnerObj *owner, void *unused, u32 *block)
     u32 index = *block++;
     u32 list = (u32)owner->room;
     u32 base = index * 4 + list;
-    obj_set_state(*(void **)(base + 0x28), *(u8 *)block);
+    obj_set_state(*(void **)(base + 0x28), *block);
     return 1;
 }
 
@@ -331,7 +331,7 @@ u32 cmd_set_obj_state(struct OwnerObj *owner, struct Entity *obj, u8 *dst, u32 *
         ((struct Flags8 *)&obj->unk215)->bit0 = 0;
     else
         ((struct Flags8 *)&obj->unk214)->bit7 = 0;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, (struct FlagRec *)obj->sub294, (u8)args[2], (u8)args[1]);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)dst, (struct FlagRec *)obj->sub294, args[2], args[1]);
 }
 
 /* Script command place-object-toggle: sets the object to state 0 and saves its animation in sub-slot 0,
@@ -343,7 +343,7 @@ u32 cmd_place_object_toggle(struct OwnerObj *owner, struct Entity *obj, u8 *dst,
     obj_set_state((struct FieldObj *)obj, 0);
     obj_sync_sub_slot((struct FieldObj *)obj, 0);
     method = (struct MethodEntry *)(obj->unk338 + 0x90);
-    ((ObjMethod)method->fn)((u8 *)obj + method->offset, *(u8 *)args);
+    method->fn((u8 *)obj + method->offset, *(u8 *)args);
     obj_set_cell_coord((struct FieldObj *)obj, args[1], args[2]);
     {
         u32 flip = obj->sub294->unk11.bits.bit6;
@@ -376,7 +376,7 @@ u32 cmd_set_obj_state_b(u8 *owner, u8 *obj, u32 *dst, u32 *args)
         ((void (*)(void *, u32))*(void **)(method + 4))(obj + *(s16 *)method, ((u8 *)args)[0]);
     }
     obj_set_cell_coord((struct FieldObj *)obj, args[1], 0);
-    return (u8)flags_vars_set_obj_state(owner + 0x1C, (struct ScriptObj *)dst, *(void **)(obj + 0x294), ((u8 *)args)[0xC], ((u8 *)args)[8]);
+    return flags_vars_set_obj_state(owner + 0x1C, (struct ScriptObj *)dst, *(void **)(obj + 0x294), ((u8 *)args)[0xC], ((u8 *)args)[8]);
 }
 
 /* Command handler: *kind 0 spends the hit block obj (obj_commit_sprite), *kind 1 makes it hittable
@@ -453,7 +453,7 @@ u32 copy_word(void *unused, u32 *dst, u32 *src)
 /* Effect script command: if the id of the last started script (u16 at gEffectState + 0x54C) equals args[0], copies args[1] to *out. Always returns 1. */
 u32 cmd_copy_if_equal(void *ctx, u32 *out, u32 *args)
 {
-    u32 cur = *(u16 *)((u8 *)gEffectState + 0x54C);
+    u32 cur = *(u16 *)(gEffectState + 0x54C);
     u32 expect = *args++;
     if (cur == expect)
         *out = *args;
@@ -485,7 +485,7 @@ u32 cmd_set_var_from_flag(void *unused0, u8 *dst, s32 *args, u8 *value)
     }
     target = dst + 0x18;
     vars = gSaveData + 0x38C;
-    set_var(value, target, vars, (u8 *)0, ((s16 *)args)[0], *(u16 *)(base + 0xA0) & 1);
+    set_var(value, target, vars, 0, args[0], *(u16 *)(base + 0xA0) & 1);
     return 1;
 }
 
@@ -584,7 +584,7 @@ u32 cmd_find_slot(u8 *owner, u8 *objRef, u32 *out, u32 *rec, u32 kindArg, u32 co
         count = 1;
     }
     n = count;
-    if ((s16)n > 0)
+    if (n > 0)
     {
         do
         {
@@ -594,7 +594,7 @@ u32 cmd_find_slot(u8 *owner, u8 *objRef, u32 *out, u32 *rec, u32 kindArg, u32 co
                 *out = *(u32 *)((u8 *)out + 0x14);
                 return 0;
             }
-            next = ((u32)n << 16) - 0x10000;
+            next = (n << 16) - 0x10000;
             entry++;
             n = next >> 16;
         } while (next > 0);
@@ -671,7 +671,7 @@ void thread_toggle_flag40_unless_2b5(u32 unused, u8 *obj, u8 *thread)
 /* Toggles the thread's flag 0x02 (its flags are at 0xA0) unless obj_flags_2b5_07_set holds for obj. */
 void thread_toggle_flag02_unless_07(u32 unused, u8 *obj, u8 *thread)
 {
-    if ((u8)obj_flags_2b5_07_set((struct FieldObj *)obj) == 0)
+    if (obj_flags_2b5_07_set((struct FieldObj *)obj) == 0)
     {
         *(u16 *)(thread + 0xA0) ^= 2;
     }

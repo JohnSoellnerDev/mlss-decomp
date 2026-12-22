@@ -270,7 +270,7 @@ void refresh_sprite_state(void)
                 entry = (u8 *)(i * 0x1C + *(u32 *)(table + 0x2C));
                 if ((entry[1] & 0xF) == 0xD && (entry[0] & 3) != 0)
                 {
-                    menu_entry_refresh((struct MenuTable *)table, (u8)i, 0);
+                    menu_entry_refresh((struct MenuTable *)table, i, 0);
                     break;
                 }
             }

@@ -445,7 +445,7 @@ struct ChildObj *obj_create_pair_children(struct ChildObj *obj, void *partList)
     list_insert(partList, &obj->part70->base);
     obj_create_sprite_10((struct GroupObj *)obj, 4, 0x5007, 0, 2, 2);
     obj->unk78 = 0;
-    *(s32 *)&obj->part74 = 0;
+    *&obj->part74 = 0;
     obj->unk80 = 0;
     obj->unk7C = 0;
     obj->unk88 = 0;
@@ -940,7 +940,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   obj->children = obj_init_empty(heap_alloc2(0x10, 0, gHeapTagListBlock, 0));
   obj->sprite = window_obj_setup(heap_alloc2(0xA4, 0, gHeapTagWindow08217bbc, 0), 1, 2, 0x17, 0xD);
   winPrio = 0x70;
-  *((u16 *) (((u8 *) obj->sprite) + 0xA2)) = winPrio;
+  *((u16 *) (obj->sprite + 0xA2)) = winPrio;
   obj->shadowSrc = obj_clear(heap_alloc2(0x30, 0, gHeapTagTween, 0), 8);
   obj_set_pos(obj->shadowSrc, 0, -0xA000);
   obj_tween_step(obj->shadowSrc);
@@ -957,7 +957,7 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
   zero = 0;
   cpu_fast_set(&zero, (void *) 0x06007800, 0x01000200);
   off = 0x888;
-  if (((*(((u8 *) ((struct RawKeys *)&gSys)) + off)) & 6) == 2)
+  if (((*(((u8 *) (&gSys)) + off)) & 6) == 2)
   {
     vram_load_packed(gUnidentifiedDitherStrip08219e45, reg = (u16 *)gBgPaletteShadow);
   }
@@ -1045,7 +1045,7 @@ void obj_step_stages(struct StageObj *game)
         game->stage = STACK_STAGE_FADE_IN;
         break;
     case STACK_STAGE_FADE_IN:
-        if ((u8)timer_tick((struct Timer *)(&game->timer4C)))
+        if (timer_tick((struct Timer *)(&game->timer4C)))
             game->stage = STACK_STAGE_INTRO;
         break;
     case STACK_STAGE_INTRO:
@@ -1061,7 +1061,7 @@ void obj_step_stages(struct StageObj *game)
         obj_tween_state((struct EffectObj *)game);
         break;
     case STACK_STAGE_FADE_OUT:
-        if ((u8)timer_tick((struct Timer *)(&game->timer4C)))
+        if (timer_tick((struct Timer *)(&game->timer4C)))
             game->stage = STACK_STAGE_EXIT;
         break;
     case STACK_STAGE_EXIT:
@@ -1113,7 +1113,7 @@ void obj_step_children(struct ChildObj *obj)
             obj_move_child_step(node);
             break;
         case 6:
-            points = obj_chase_step((void *)node, (void *)obj->unk1C, (struct ChaseLine *)obj->unk2C, (struct ChildPart *)obj->table, obj->part34);
+            points = obj_chase_step((void *)node, (void *)obj->unk1C, (struct ChaseLine *)obj->unk2C, obj->table, obj->part34);
             if (points == (s8)gChaseReturnTable[2])
             {
                 obj->unk64 += 60;
@@ -1252,9 +1252,9 @@ void obj_step_stage2(struct StageObj *obj)
         }
         break;
     case 2:
-        if ((u8)obj_is_done(&obj->target->base))
+        if (obj_is_done(&obj->target->base))
         {
-            r = (u8)get_flag_bit(0x1F1);
+            r = get_flag_bit(0x1F1);
             if (r == 0)
             {
                 off = 0x8C0;
@@ -1293,7 +1293,7 @@ void obj_step_stage2(struct StageObj *obj)
         }
         break;
     case 5:
-        if ((u8)obj_is_done(&obj->target->base))
+        if (obj_is_done(&obj->target->base))
             obj->substate = 6;
         break;
     case 6:
@@ -1307,21 +1307,21 @@ void obj_step_stage2(struct StageObj *obj)
         }
         break;
     case 7:
-        if ((u8)obj_is_done(&obj->part30->base))
+        if (obj_is_done(&obj->part30->base))
         {
             obj_init_class_38fa(&obj->part30->base, 0x1E);
             obj->substate = 8;
         }
         break;
     case 8:
-        if ((u8)obj_is_done(&obj->part30->base))
+        if (obj_is_done(&obj->part30->base))
         {
             obj->substate = 9;
             obj_init_class_38fa(&obj->part30->base, 0x40);
         }
         break;
     case 9:
-        if ((u8)obj_is_done(&obj->part30->base))
+        if (obj_is_done(&obj->part30->base))
         {
             obj->substate = 10;
             obj_init_class_38fa(&obj->part30->base, 0x1E);
@@ -1334,7 +1334,7 @@ void obj_step_stage2(struct StageObj *obj)
         }
         break;
     case 10:
-        if ((u8)obj_is_done(&obj->part30->base))
+        if (obj_is_done(&obj->part30->base))
         {
             obj->stage = 3;
             obj->substate = 0;
@@ -1527,7 +1527,7 @@ void obj_step_stage4(struct StageObj *obj)
         obj->substate = 1;
         break;
     case 1:
-        if ((u8)obj_is_done(&obj->part30->base))
+        if (obj_is_done(&obj->part30->base))
         {
             flag88_slot97_clear(obj->partA);
             obj_init_class_38fa(&obj->part30->base, 0x3C);
@@ -1535,7 +1535,7 @@ void obj_step_stage4(struct StageObj *obj)
         }
         break;
     case 2:
-        if ((u8)obj_is_done(&obj->part30->base))
+        if (obj_is_done(&obj->part30->base))
         {
             if (chaseCount == 0)
                 obj->substate = 3;
@@ -1551,7 +1551,7 @@ void obj_step_stage4(struct StageObj *obj)
         }
         break;
     case 4:
-        if ((u8)obj_is_done(&obj->target->base))
+        if (obj_is_done(&obj->target->base))
         {
             if (obj->lastCount < obj->placed38->unk18)
             {
@@ -1562,7 +1562,7 @@ void obj_step_stage4(struct StageObj *obj)
             if (obj->placed38->unk50 != 0)
             {
                 write_var(0x1CE3, obj->placed38->unk34);
-                r = (u8)get_flag_bit(0x1F1);
+                r = get_flag_bit(0x1F1);
                 if (!r)
                 {
                     tween_groups_set_flag_bit(0x1F1, 1);
@@ -1617,7 +1617,7 @@ void obj_step_stage4(struct StageObj *obj)
         }
         break;
     case 5:
-        if ((u8)obj_is_done(&obj->target->base))
+        if (obj_is_done(&obj->target->base))
             obj->substate = 6;
         break;
     case 6:
@@ -1708,7 +1708,7 @@ void obj_frame_callback(void)
 
     obj_list_pass_0a8c();
     gSpriteSortRoutine((list = &gObjLists)->buf3C,
-        (u8 *)list->buf3C + 0xA14);
+        list->buf3C + 0xA14);
     hook = &gSpriteEmitRoutine;
     head = list->buf3C;
     base = &gSys;
@@ -1744,19 +1744,19 @@ void obj_destroy_parts(struct EffectObj *obj, u32 flags)
     {
         free_if_bit0((void *)obj->unk40, 3);
     }
-    if ((u32)obj->unk28 != 0)
+    if (obj->unk28 != 0)
     {
         window_destroy((void *)obj->unk28, 3);
     }
     sprite = (struct EffectObj *)obj->unk1C;
     if (sprite != 0)
     {
-        sprite_cls = (struct ClassB *)sprite->unk0C;
+        sprite_cls = sprite->unk0C;
         sprite_cls->update((u32)sprite + sprite_cls->thisOffset, 3);
     }
     obj_run_callbacks();
     set_flags_2_3((u8 *)obj->unk14);
-    free_if_bit0_b((void *)&obj->unk4C, 2);
+    free_if_bit0_b(&obj->unk4C, 2);
     task_remove((struct ListNode *)obj, flags);
 }
 
@@ -1772,11 +1772,11 @@ void obj_destroy_ec08(struct GroupObj *obj, u32 flags)
 struct EffectObj *init_vt_08cdec08(struct EffectObj *puff, u32 kind)
 {
     obj_init_big((struct BigObj *)puff, 6);
-    puff->unk0C = (void *)(u32)gParticleClass;
+    puff->unk0C = (void *)gParticleClass;
     puff->unk74 = kind;
     puff->unk78 = 0;
     obj_create_sprite_10((struct GroupObj *)puff, 4, 0x5007, 0, kind + 5, 2);
-    puff->unk7C = (s32)gPuffBaseTable[puff->unk74] << 8;
+    puff->unk7C = gPuffBaseTable[puff->unk74] << 8;
     puff->unk18 = rand_scaled(0x58, 0x98) << 8;
     puff->unk1C = 0xFFFFF800;
     puff->unk20 = 0;
@@ -1905,7 +1905,7 @@ void obj_destroy_ec38(struct GroupObj *obj, u32 flags)
 struct EffectObj *init_vt_08cdec38(struct EffectObj *part, u32 frame, u32 x)
 {
     obj_init_big((struct BigObj *)part, 1);
-    part->unk0C = (void *)(u32)gPairPartClass;
+    part->unk0C = (void *)gPairPartClass;
     obj_create_sprite_10((struct GroupObj *)part, 4, 0x5007, 0, frame, 2);
     part->unk70 = 0;
     part->unk6C = 0;
@@ -1926,15 +1926,15 @@ void obj_clear_class_flag50(struct EffectObj *obj)
 void obj_timer_clamp_18(struct EffectObj *obj, s32 delta)
 {
     obj->unk18 += delta;
-    if ((s32)obj->unk18 < 0)
+    if (obj->unk18 < 0)
     {
         obj->unk18 = 0;
     }
-    if ((s32)obj->unk18 > 0x3E7)
+    if (obj->unk18 > 0x3E7)
     {
         obj->unk18 = 0x3E7;
     }
-    if ((s32)obj->unk34 < (s32)obj->unk18)
+    if ((s32)obj->unk34 < obj->unk18)
     {
         obj->unk34 = obj->unk18;
         obj->unk50 = 1;
@@ -1953,7 +1953,7 @@ void obj_free_flag_e924(void *obj, u32 flags)
 /* Returns 1 when the effect's unk18 is clear and both of its child objects (unk0 and unk4) report done, else 0. */
 u32 obj_both_children_done(struct EffectObj *obj)
 {
-    if ((u32)obj->unk18 == 0)
+    if (obj->unk18 == 0)
     {
         if (obj_is_done((void *)obj->unk00))
         {

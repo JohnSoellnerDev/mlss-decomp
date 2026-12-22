@@ -134,7 +134,7 @@ u32 register_effect_slot(u8 *owner, u32 unused, u32 *args)
             u8 *list;
             reset_obj_params_b(owner + 0x1C, (struct ScriptObj *)slot, *args, 0, 1, 0xFF);
             list = *(u8 **)(owner + 0x14);
-            if (((u8 *)*(u8 **)(list + 0x28))[0x20D] & 1)
+            if ((*(u8 **)(list + 0x28))[0x20D] & 1)
             {
                 {
                     u8 *broMask = gEffectState + 0x55A;
@@ -143,9 +143,9 @@ u32 register_effect_slot(u8 *owner, u32 unused, u32 *args)
                     bro <<= 6;
                     *broMask = (*broMask & 0x3F) | bro;
                 }
-                ((struct FlagBit0 *)((u8 *)*(u8 **)(list + 0x28) + 0x20D))->bit0 = 0;
+                ((struct FlagBit0 *)(*(u8 **)(list + 0x28) + 0x20D))->bit0 = 0;
             }
-            if (((u8 *)*(u8 **)(list + 0x2C))[0x20D] & 1)
+            if ((*(u8 **)(list + 0x2C))[0x20D] & 1)
             {
                 {
                     u8 *broMask = gEffectState + 0x55A;
@@ -154,7 +154,7 @@ u32 register_effect_slot(u8 *owner, u32 unused, u32 *args)
                     bro <<= 6;
                     *broMask = (*broMask & 0x3F) | bro;
                 }
-                ((struct FlagBit0 *)((u8 *)*(u8 **)(list + 0x2C) + 0x20D))->bit0 = 0;
+                ((struct FlagBit0 *)(*(u8 **)(list + 0x2C) + 0x20D))->bit0 = 0;
             }
             kind &= gEffectState[0x55A];
             if (kind == 0)
@@ -262,10 +262,10 @@ u32 apply_object_command(u8 *owner, u8 *obj, u32 unused, s32 *args)
             ((struct ObjCmdBits *)obj)->b214_13 = 0xE;
             break;
         case 1:
-            obj_step_index((struct FieldObj *)obj, (struct FieldObj *)0, 0);
+            obj_step_index((struct FieldObj *)obj, 0, 0);
             break;
         case 2:
-            obj_step_index((struct FieldObj *)obj, (struct FieldObj *)0, 1);
+            obj_step_index((struct FieldObj *)obj, 0, 1);
             break;
         }
         break;
@@ -767,7 +767,7 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
 
 static inline void set_bit6_f8(void *host, u32 v)
 {
-    ((struct Flags8 *)((u8 *)host + 0xF8))->bit6 = v;
+    ((struct Flags8 *)(host + 0xF8))->bit6 = v;
 }
 
 /* Script command: chooses the entity the camera follows. args[0] is the entity index (the camera
@@ -783,11 +783,11 @@ u32 set_host_flags(struct OwnerObj *owner, void *unused1, u32 *args)
     }
     else
     {
-        u32 leadIndex = ((u32)*(u8 *)((u8 *)owner->room + SCENE_LEAD_FLAGS) << 29) >> 31;
+        u32 leadIndex = ((u32)*((u8 *)owner->room + SCENE_LEAD_FLAGS) << 29) >> 31;
         ((struct Mid5Half *)((u8 *)owner->room + SCENE_CAMERA_TARGET))->mid5 = leadIndex;
         set_bit6_f8(owner->room, args[1]);
     }
-    if ((*(u8 *)((u8 *)owner->room + SCENE_CAMERA_FLAGS) & SCENE_CAMERA_FOLLOW) != 0)
+    if ((*((u8 *)owner->room + SCENE_CAMERA_FLAGS) & SCENE_CAMERA_FOLLOW) != 0)
         camera_track_entity(owner->room, ((u32)*(u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27, 0);
     *(u32 *)(gEffectState + 0x530) = ((u32)*(u16 *)((u8 *)owner->room + SCENE_CAMERA_TARGET) << 22) >> 27;
     return 1;
@@ -834,10 +834,10 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct Entity *obj, struct Record *r
         }
     }
     method = (struct MethodEntry *)(obj->unk338 + 0x90);
-    ((ObjMethod)method->fn)((u8 *)obj + method->offset, args->methodArg);
+    method->fn((u8 *)obj + method->offset, args->methodArg);
     obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
     rec->unkA0 = rec->unkA0 | REC_ANIM_THEN_IDLE;
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, (struct FlagRec *)obj->sub294, *(u8 *)&args->wait, args->flip);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, (struct FlagRec *)obj->sub294, *&args->wait, args->flip);
 }
 
 /* Arguments of set_list_obj_state's script command. */
@@ -873,10 +873,10 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
         }
     }
     method = (struct MethodEntry *)(obj->unk338 + 0x90);
-    ((ObjMethod)method->fn)((u8 *)obj + method->offset, args->methodArg);
+    method->fn((u8 *)obj + method->offset, args->methodArg);
     obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
     obj->unkF8 = obj->unkF8 | 0x200; /* flags of the script record at +0x58 */
-    return (u8)flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), (struct FlagRec *)obj->sub294, *(u8 *)&args->wait, args->flip);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), (struct FlagRec *)obj->sub294, *&args->wait, args->flip);
 }
 
 
@@ -916,7 +916,7 @@ u32 set_record_from_args(struct OwnerObj *owner, void *unused, u32 *args)
     u32 entry = *args++;
     rec->spriteId = ((u16 *)spriteIds)[entry];
     record = *args++;
-    decode_coord_mode(((u32)rec->spriteId >> 12) - 1, rec->spriteId & 0xFFF, record, &record, &flipped);
+    decode_coord_mode((rec->spriteId >> 12) - 1, rec->spriteId & 0xFFF, record, &record, &flipped);
     rec->record = record;
     rec->frame = *args++;
     rec->hud = *args++;
@@ -950,7 +950,7 @@ u32 set_effect_key(struct OwnerObj *owner, struct Entity *ent, void *rec, u32 *a
     else
     {
         apply_key_filter(owner->room, ((struct EffectKeyState *)gEffectState)->keys[0]);
-        ((struct EffectKeyState *)gEffectState)->keySet = (u32)-((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
+        ((struct EffectKeyState *)gEffectState)->keySet = -((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
         ((struct EffectKeyState *)gEffectState)->mode = (u32)-((struct EffectKeyState *)gEffectState)->keys[0] >> 31;
     }
     return 1;
@@ -980,17 +980,17 @@ u32 cmd_test_and_store(struct OwnerObj *owner, u32 *out, u32 *args)
         passed = (test[0] & 1) == ((u32)entity->unk20F << 30) >> 31;
         break;
     case 1:
-        passed = (record->unkA0 & 1) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
+        passed = (record->unkA0 & 1) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 2:
-        passed = ((((u32)entity->byte24 << 25) >> 28) | (((u32)*(u16 *)&entity->byte24 << 23) >> 30)) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
+        passed = ((((u32)entity->byte24 << 25) >> 28) | (((u32)*(u16 *)&entity->byte24 << 23) >> 30)) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 3:
-        passed = (entity->unk25 & 0x78) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
+        passed = (entity->unk25 & 0x78) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 4:
-        passed = ((s32)(((struct Entity *)owner->room->subA)->unk33C << 25) >> 25 == entity->unk54
-            || (s32)(((struct Entity *)owner->room->subB)->unk33C << 25) >> 25 == entity->unk54) ? test[0] & 1 : ((u8)test[0] ^ 1) & 1;
+        passed = ((((struct Entity *)owner->room->subA)->unk33C << 25) >> 25 == entity->unk54
+            || (((struct Entity *)owner->room->subB)->unk33C << 25) >> 25 == entity->unk54) ? test[0] & 1 : (test[0] ^ 1) & 1;
         break;
     case 5:
         passed = (test[0] & 1) == ((u32)entity->unk20C << 31) >> 31;
@@ -1084,7 +1084,7 @@ u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u8 *record, stru
     }
     started = cell_motion_obj_move_toward_target((struct FieldObj *)ent, (((s32)args->flags >> 2) & 3) + MOTION_BY_SPEED,
         ((s32)args->flags >> 1) & 1, x, y, z, skip_x << 8, skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100,
-        args->unk10, *(u16 *)&args->speed, (args->flags & 1) ? 1 : -1, -1);
+        args->unk10, *&args->speed, (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
         set_flag_a0_2(owner, ent, record, 0);
@@ -1162,7 +1162,7 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct
     }
     started = cell_motion_obj_move_toward_target((struct FieldObj *)ent, (((s32)args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z,
         skip_x << 8, skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unkC,
-        *(u16 *)&args->speed, (args->flags & 1) ? 1 : -1, args->slot);
+        *&args->speed, (args->flags & 1) ? 1 : -1, args->slot);
     if (started != 0)
     {
         set_flag_a0_2(owner, ent, record, 0);
@@ -1184,12 +1184,12 @@ u32 apply_stage_command(struct OwnerObj *owner, struct Entity *obj, struct Recor
     if ((rec->unkA0 & REC_MOVE_RUNNING) != 0)
     {
         obj_finish_move_step((struct FieldObj *)obj);
-        rec->unkA0 = rec->unkA0 & (u16)~REC_MOVE_RUNNING;
+        rec->unkA0 = rec->unkA0 & ~REC_MOVE_RUNNING;
     }
     if ((rec->unkA0 & REC_MOTION_RUNNING) != 0)
     {
         obj_stop_motion((struct FieldObj *)obj);
-        rec->unkA0 = rec->unkA0 & (u16)~REC_MOTION_RUNNING;
+        rec->unkA0 = rec->unkA0 & ~REC_MOTION_RUNNING;
     }
     switch ((s32)*args++)
     {
@@ -1391,24 +1391,24 @@ u32 set_box_fields(void *unused0, struct Entity *entity, void *unused2, u32 *cmd
         if (v & PARAM_FRACTION)
             params->unk108[0] = v & PARAM_FRACTION_MASK;
         else
-            *(s16 *)&params->unk108[0] = v << 4;
+            *&params->unk108[0] = v << 4;
         arg++;
         v = *arg;
         if (v & PARAM_FRACTION)
             params->unk108[1] = v & PARAM_FRACTION_MASK;
         else
-            *(s16 *)&params->unk108[1] = v << 4;
+            *&params->unk108[1] = v << 4;
         arg++;
         v = *arg;
         if (v & PARAM_FRACTION)
             params->unk108[2] = v & PARAM_FRACTION_MASK;
         else
-            *(s16 *)&params->unk108[2] = v << 4;
+            *&params->unk108[2] = v << 4;
         v = arg[1];
         if (v & PARAM_FRACTION)
             params->unk108[3] = v & PARAM_FRACTION_MASK;
         else
-            *(s16 *)&params->unk108[3] = v << 4;
+            *&params->unk108[3] = v << 4;
         break;
     case 1:
         v = *arg;
@@ -1556,7 +1556,7 @@ u32 set_entity_mode_and_link(void *unused0, struct Entity *entity, void *unused2
     }
     else
     {
-        rec->unkA0 = rec->unkA0 & (u16)~REC_MODE_SET;
+        rec->unkA0 = rec->unkA0 & ~REC_MODE_SET;
     }
     args++;
     rec->unk158 = *args++;

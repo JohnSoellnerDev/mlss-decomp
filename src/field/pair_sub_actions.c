@@ -180,11 +180,11 @@ void call_faf8_pair(struct Room *pair, u32 phase)
 u32 test_flag_stage(void *obj)
 {
     u32 stage;
-    if (test_flag((u8 *)gSaveData + 0x38C, 0, 0x205) == 0)
+    if (test_flag(gSaveData + 0x38C, 0, 0x205) == 0)
     {
-        if (test_flag((u8 *)gSaveData + 0x38C, 0, 0x204) == 0)
+        if (test_flag(gSaveData + 0x38C, 0, 0x204) == 0)
         {
-            stage = test_flag((u8 *)gSaveData + 0x38C, 0, 0x203) != 0;
+            stage = test_flag(gSaveData + 0x38C, 0, 0x203) != 0;
         }
         else
         {
@@ -204,9 +204,9 @@ void refresh_sub_pair_lists(struct Room *obj)
 {
     advance_obj_motion((struct FieldObj *)obj->subA, (struct ShapeRef **)obj->entries);
     advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)obj->entries);
-    if ((u8)obj_flags_2b5_07_set((struct FieldObj *)obj->subA) == 0)
+    if (obj_flags_2b5_07_set((struct FieldObj *)obj->subA) == 0)
     {
-        if ((u8)obj_flags_2b5_07_set((struct FieldObj *)obj->subB) == 0)
+        if (obj_flags_2b5_07_set((struct FieldObj *)obj->subB) == 0)
         {
             select_sub_pair(obj);
             pair_turn_and_sample(obj, 0);
@@ -324,7 +324,7 @@ void mark_link_entry(struct Room *obj, struct PairSub *idx)
         if ((used & bit) == 0)
         {
             u32 value;
-            layer3_entries_by_attr(obj->map304, (u16)linkIdx);
+            layer3_entries_by_attr(obj->map304, linkIdx);
             value = linkMask->low;
             value |= bit;
             linkMask->low = value;
@@ -341,7 +341,7 @@ void scan_ledge_contact(struct Room *pair, struct PairSub *sub)
     if ((sub->flags35B & 0x10) != 0)
     {
         obj_scan_contacts((struct TileObj *)sub, (struct TileObj **)((u8 *)pair + 0x30), pair->entryCount - 2);
-        if ((u8)obj_probe_ledge((struct FieldObj *)sub) != 0)
+        if (obj_probe_ledge((struct FieldObj *)sub) != 0)
         {
             struct PairFrames *frames = (struct PairFrames *)sub->frames;
             if (frames->count != 7)
@@ -801,7 +801,7 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
         ((struct CtlBits12 *)&((struct PairCtl *)sub->attached36C)->byte12)->mode = 1;
         break;
     case 12:
-        if (((struct PairCtl *)sub->attached36C)->byte21 == 5 && (((struct PairCtl *)sub->attached36C)->byte12 & 8))
+        if (sub->attached36C->byte21 == 5 && (((struct PairCtl *)sub->attached36C)->byte12 & 8))
             obj_load_record((struct Sprite *)sub->attached36C, 6, 0, NULL, 0);
         if (sub->field355 != 0 && --sub->field355 == 0)
         {

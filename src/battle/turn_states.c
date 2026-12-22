@@ -72,7 +72,7 @@ void world_begin_scene(u32 *task)
         }
         part->unk10E = 0;
     }
-    if ((u8 *)gWorld->fig[1] != NULL)
+    if (gWorld->fig[1] != NULL)
     {
         hero = (u8 *)gWorld->fig[1];
         if (hero[0x12B] == 8)
@@ -216,7 +216,7 @@ void state_select_target(u32 *task)
     }
     for (i = 0; i < 8; i++)
     {
-        cand = (u8 *)((struct WorldPart *)gWorld->slots[i]);
+        cand = (u8 *)gWorld->slots[i];
         ctrl = cand[0x7E] & 6;
         if (ctrl != 2 && ctrl != 4)
             continue;
@@ -248,7 +248,7 @@ void state_select_target(u32 *task)
 
         for (j = 0; j < 8; j++)
         {
-            cand = (u8 *)((struct WorldPart *)gWorld->slots[j]);
+            cand = (u8 *)gWorld->slots[j];
             if ((cand[0x7E] & 6) != 6)
                 cand[0x110] &= 0x7F;
         }
@@ -641,7 +641,7 @@ void state_wait_menu(struct StateOwner *owner)
     }
     sprite_load_active_tables();
     /* status bits 0-1, and the low byte of the countdown word after it (timer0) */
-    if ((((struct Battler *)battler)->status & 3) != 0 && (*(u8 *)(battler + 0x120) & 7) != 1)
+    if ((((struct Battler *)battler)->status & 3) != 0 && (*(battler + 0x120) & 7) != 1)
     {
         battler += 8;
         hero_random_offset((struct Actor *)battler);
@@ -1099,7 +1099,7 @@ void state_select_targets(struct FigObj *obj)
     gWorld->figMode2C0.bits.bit3 = 0;
     i = 0;
     gWorld->table31C[i++] = 0;
-    if ((u8 *)gWorld->fig[0] != 0 && (u8 *)gWorld->fig[1] != 0 && test_flag(gSaveData + 0x38C, 0, 0x232))
+    if (gWorld->fig[0] != 0 && gWorld->fig[1] != 0 && test_flag(gSaveData + 0x38C, 0, 0x232))
         gWorld->table31C[i++] = 1;
     if (test_flag(gSaveData + 0x38C, 0, 0x234))
         gWorld->table31C[i++] = 3;
@@ -1292,9 +1292,9 @@ void figure_status_enter(struct StateOwner *owner)
     u32 paletteIndex;
     void (*copy)(u8 *, u8 *, u32);
 
-    if ((u8 *)gWorld->fig[0] != 0 && (((u8 *)gWorld->fig[0])[0x81] & 0x10) != 0)
+    if (gWorld->fig[0] != 0 && (((u8 *)gWorld->fig[0])[0x81] & 0x10) != 0)
         return;
-    if ((u8 *)gWorld->fig[1] != 0 && (((u8 *)gWorld->fig[1])[0x81] & 0x10) != 0)
+    if (gWorld->fig[1] != 0 && (((u8 *)gWorld->fig[1])[0x81] & 0x10) != 0)
         return;
     for (i = 0; i < 2; i++)
     {
@@ -1526,7 +1526,7 @@ void hero_select_step(struct MenuOwner *owner)
         queue_mark_display();
         break;
     case 3:
-        state_status_release((struct BattleOwner *)((struct Panel *)gWorld->statusObj));
+        state_status_release(gWorld->statusObj);
         release_marker_object();
         command &= gWorld->figMode2C0.byte;
         next_state = (void (*)(struct MenuOwner *))state_setup_menu;
@@ -1589,7 +1589,7 @@ void hero_select_target(void)
         nameTable = (u32 ***)target->tableF0;
         show_slot4_text_centered((void *)(*(*nameTable)[sys->lang]));
         status_anim_start();
-        set_status_entry(1, (struct BattlePanel *)(0), 0);
+        set_status_entry(1, (0), 0);
         clear_world_effect();
         refresh_world_object((struct WorldObj *)target, 0xD);
         set_world_mode_byte(2);
@@ -1807,7 +1807,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
     {
         u16 bits = active->h11E >> 12;
 
-        if (sel > 2 ? !(bits & (sel <= 5 ? 2 : 4)) : ((u8)bits ^ 1) & 1)
+        if (sel > 2 ? !(bits & (sel <= 5 ? 2 : 4)) : (bits ^ 1) & 1)
         {
             if ((u8)pick_target_by_input(active, 2) != 0)
             {
@@ -1842,7 +1842,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                 clear_world_effect();
                 refresh_world_object((struct WorldObj *)best, 0xD);
                 status_anim_start();
-                set_status_entry(1, (struct BattlePanel *)(0), 0);
+                set_status_entry(1, (0), 0);
                 set_world_mode_byte(5);
                 ((struct FigRowBits *)&active->flags110)->row = sel + 3;
                 gWorld->mode2BD = 2;
@@ -1981,7 +1981,7 @@ void hero_select_frame(struct MenuOwner *owner)
         gWorld->unk345 = cursor;
         update_slot_marker(cursor, 2, 1, 0);
         ((struct Actor *)gWorld->obj278)->sprite->unk1F.byte = (zero = 0);
-        show_slot4_text_left((void *)gItemTable[item].names[gSys.lang][1]);
+        show_slot4_text_left(gItemTable[item].names[gSys.lang][1]);
     }
     markStep = slot_marker_step(gWorld->cursor342 & 0x7F);
     itemCounts = gParty->items;
@@ -2134,7 +2134,7 @@ void hero_select_frame(struct MenuOwner *owner)
         }
 
         status_anim_start();
-        set_status_entry(1, (struct BattlePanel *)(0), 0);
+        set_status_entry(1, (0), 0);
         clear_world_effect();
         if (target != NULL)
         {
@@ -2210,7 +2210,7 @@ void hero_marker_sync(void)
                 m = m->next;
             }
             figSlot++;
-            next = ((u32)n << 16) + 0xFFFF0000;
+            next = (n << 16) + 0xFFFF0000;
             n = next >> 16;
         } while (next != 0);
     }
@@ -2255,7 +2255,7 @@ void hero_marker_create(struct MenuOwner *owner)
     s32 i;
 
     hero = (struct Actor *)gWorld->obj278;
-    marker = (u32)hero->motionLeft;
+    marker = hero->motionLeft;
     if (marker != 0)
         return;
     figSlot = (struct Fig **)gWorld->slots;
@@ -2314,7 +2314,7 @@ void hero_marker_create(struct MenuOwner *owner)
             sprite->x = (cand->x40 / 0x100) + 0x20;
             sprite->y = (cand->y44 / 0x100) - 4;
             sprite->frame = ((struct Actor *)gWorld->obj278)->sprite->frame;
-            sprite->unk2A = (u16)((struct Actor *)gWorld->obj278)->sprite->unk2A + 1;
+            sprite->unk2A = ((struct Actor *)gWorld->obj278)->sprite->unk2A + 1;
             gWorld->marker368 = (u8 *)sprite;
         }
         owner->state = (void (*)(struct MenuOwner *))state_hero_menu_marker;
@@ -2491,7 +2491,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             ((struct WorkBufSaved *)gWorkBuf)->saved = (void (*)(struct MenuOwner *))state_stop_menu_obj;
             owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
             for (i = 0; i < 8; i++)
-                ((struct ByteBits *)((u8 *)((struct Fig *)gWorld->slots[i]) + 0x122))->b6 = 0;
+                ((struct ByteBits *)((u8 *)gWorld->slots[i] + 0x122))->b6 = 0;
             gWorld->figMode2C0.bits.bit3 = 1;
         }
         else
@@ -2500,10 +2500,10 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_active_obj_release;
             owner->state = (void (*)(struct MenuOwner *))state_free_saved_list;
             for (i = 0; i < 8; i++)
-                ((struct ByteBits *)((u8 *)((struct Fig *)gWorld->slots[i]) + 0x122))->b6 = 0;
+                ((struct ByteBits *)((u8 *)gWorld->slots[i] + 0x122))->b6 = 0;
             gWorld->figMode2C0.bits.bit3 = 1;
         }
-        state_status_release((struct BattleOwner *)((struct Panel *)gWorld->statusObj));
+        state_status_release((struct BattleOwner *)gWorld->statusObj);
         release_marker_object();
         spawn_linked_children();
         spawn_timer_child();
@@ -2625,7 +2625,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
                 sprite_entry_update((struct Sprite *)gWorld->marker368);
                 gWorld->marker368[0x23] = 0;
                 /* draw the marker just above the leader's sprite */
-                *(u16 *)(gWorld->marker368 + 0x2A) = (u16)((struct Actor *)gWorld->obj278)->sprite->unk2A + 1;
+                *(u16 *)(gWorld->marker368 + 0x2A) = ((struct Actor *)gWorld->obj278)->sprite->unk2A + 1;
             }
         }
         hero_marker_sync();
@@ -2663,7 +2663,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             for (i = 0; i < 8; i++)
                 ((struct FlagBits56 *)&((struct WorldObj *)gWorld->slots[i])->flags122)->b6 = 0;
             gWorld->figMode2C0.bits.bit3 = 1;
-            state_status_release((struct BattleOwner *)gWorld->statusObj);
+            state_status_release(gWorld->statusObj);
             release_marker_object();
             spawn_linked_children();
             spawn_timer_child();

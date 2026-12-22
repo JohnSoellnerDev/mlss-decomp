@@ -318,14 +318,14 @@ void scene_obj_update(struct Room *obj)
             if (((struct ScenePart *)obj->subB)->byte54 == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                pair_sub_jump_state_3e(obj, (struct PairSub *)obj->subB);
+                pair_sub_jump_state_3e(obj, obj->subB);
             }
             break;
         case 4:
             if (((struct ScenePart *)obj->subB)->byte54 == 1)
             {
                 MEMBER(obj, 0x20B, SceneBits8).b4 = 1;
-                pair_part_start_move(obj, (struct PairSub *)obj->subB);
+                pair_part_start_move(obj, obj->subB);
                 MEMBER(obj->subA, 0x351, SceneBits8).b6 = 1;
             }
             break;
@@ -706,7 +706,7 @@ void scene_obj_update(struct Room *obj)
         }
         if (((struct ScenePart *)obj->subA)->link01 != -1)
         {
-            linked = (struct ScenePart *)obj->entries[((struct ScenePart *)obj->subA)->link01];
+            linked = obj->entries[((struct ScenePart *)obj->subA)->link01];
             lvl = (u8)(linked->sprite294->mid2 > linked->sprite294->lo2
                 ? linked->sprite294->lo2
                 : linked->sprite294->mid2);
@@ -725,7 +725,7 @@ void scene_obj_update(struct Room *obj)
         }
         if (((struct ScenePart *)obj->subB)->link01 != -1)
         {
-            linked = (struct ScenePart *)obj->entries[((struct ScenePart *)obj->subB)->link01];
+            linked = obj->entries[((struct ScenePart *)obj->subB)->link01];
             lvl = (u8)(linked->sprite294->mid2 > linked->sprite294->lo2
                 ? linked->sprite294->lo2
                 : linked->sprite294->mid2);
@@ -783,10 +783,10 @@ void scene_obj_return_copy(struct PackObj *obj)
 {
     cpu_set(gSaveData, obj->attrPtr + 4, 0x0400015D);
     ((struct AttrBits *)obj->attrPtr)->b1 = ((u32)*(u8 *)&obj->attrs << 31) >> 31;
-    ((struct AttrBits *)obj->attrPtr)->b2 = ((u32)*(u8 *)&obj->attrs << 30) >> 31;
-    ((struct AttrBits *)obj->attrPtr)->b3 = ((u32)*(u8 *)&obj->attrs << 29) >> 31;
-    ((struct AttrBits *)obj->attrPtr)->b4 = ((u32)*(u8 *)&obj->attrs << 28) >> 31;
-    ((struct AttrBits *)obj->attrPtr)->b5 = ((u32)*(u8 *)&obj->attrs << 27) >> 31;
+    ((struct AttrBits *)obj->attrPtr)->b2 = (*(u8 *)&obj->attrs << 30) >> 31;
+    ((struct AttrBits *)obj->attrPtr)->b3 = (*(u8 *)&obj->attrs << 29) >> 31;
+    ((struct AttrBits *)obj->attrPtr)->b4 = (*(u8 *)&obj->attrs << 28) >> 31;
+    ((struct AttrBits *)obj->attrPtr)->b5 = (*(u8 *)&obj->attrs << 27) >> 31;
     ((struct AttrBits *)obj->attrPtr)->b6 = (u8)(*(u8 *)&obj->attrs << 1) >> 7;
     ((struct AttrBits *)obj->attrPtr)->b7 = ((u32)*(u8 *)&obj->attrs << 24) >> 31;
     ((struct AttrBits *)obj->attrPtr)->b0 = 1;
@@ -799,11 +799,11 @@ void scene_obj_return_copy(struct PackObj *obj)
 void obj_pack_attrs(struct PackObj *obj)
 {
     cpu_set(obj->attrPtr + 4, gSaveData, 0x0400015D); /* 32-bit words, 0x15D of them */
-    obj->attrs.b0 = ((u32)*obj->attrPtr << 30) >> 31;
-    obj->attrs.b1 = ((u32)*obj->attrPtr << 29) >> 31;
-    obj->attrs.b2 = ((u32)*obj->attrPtr << 28) >> 31;
-    obj->attrs.b3 = ((u32)*obj->attrPtr << 27) >> 31;
-    obj->attrs.b4 = ((u32)*obj->attrPtr << 26) >> 31;
+    obj->attrs.b0 = (*obj->attrPtr << 30) >> 31;
+    obj->attrs.b1 = (*obj->attrPtr << 29) >> 31;
+    obj->attrs.b2 = (*obj->attrPtr << 28) >> 31;
+    obj->attrs.b3 = (*obj->attrPtr << 27) >> 31;
+    obj->attrs.b4 = (*obj->attrPtr << 26) >> 31;
     obj->attrs.b6 = (u8)(*obj->attrPtr << 1) >> 7;
     obj->attrs.b7 = ((u32)*obj->attrPtr << 24) >> 31;
     ((struct AttrBits *)obj->attrPtr)->b0 = 0;

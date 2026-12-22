@@ -358,7 +358,7 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
     block = (u8 *)*facesSlot;
     if (block != NULL) {
         end = block + ((u32 *)block)[-1] * 0x24;
-        while ((u8 *)*(void **)facesSlot != end) {
+        while (*(void **)facesSlot != end) {
             end -= 0x24;
             ((struct Vec3 *)(end + 0x10))->cb10 = gAppearCallback10Class;
         }

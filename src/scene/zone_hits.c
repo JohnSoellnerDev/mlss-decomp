@@ -22,7 +22,7 @@ u8 zone_hit_sub_full(u8 *list, struct SceneSlot *slot)
     s32 index;
     struct FieldObj *entry;
 
-    if ((u8)point_in_box(box, obj, 0x7FFF, 0) == 0)
+    if (point_in_box(box, obj, 0x7FFF, 0) == 0)
     {
         return 0;
     }
@@ -63,7 +63,7 @@ u8 zone_hit_sub_offsets(u8 *owner, struct SceneSlot *slot)
     s32 index;
     struct FieldObj *entry;
 
-    if ((u8)point_in_box(bounds, obj, 0x7FFF, 0) == 0)
+    if (point_in_box(bounds, obj, 0x7FFF, 0) == 0)
     {
         return 0;
     }
@@ -124,7 +124,7 @@ u8 zone_hit_box_full(u8 *list, struct SceneSlot *slot)
     {
         entry = *(struct FieldObj **)(list + 0x28 + (((s8 *)box)[12] << 2));
     }
-    if ((u8)point_in_box(box, entry, 0x7FFF, 0) == 0)
+    if (point_in_box(box, entry, 0x7FFF, 0) == 0)
     {
         return 0;
     }
@@ -166,7 +166,7 @@ u8 zone_hit_box_offsets(u8 *owner, struct SceneSlot *slot)
         entryIdx = ((s8 *)bounds)[12];
     }
     target = *(struct FieldObj **)(owner + 0x28 + (entryIdx << 2));
-    if ((u8)point_in_box(bounds, target, 0x7FFF, 0) == 0)
+    if (point_in_box(bounds, target, 0x7FFF, 0) == 0)
     {
         return 0;
     }
@@ -361,7 +361,7 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
     void **slot;
 
     select = room->flags208;
-    sel = ((u32)select << 29) >> 31;
+    sel = (select << 29) >> 31;
     entry = *(room->entries + sel);
     if (((((u32)entry->flags20C << 31) >> 31) & (((u32)entry->unk352 << 28) >> 31)
          & (((u32)entry->flags20D.byte << 30) >> 31)) == 0)

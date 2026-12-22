@@ -78,7 +78,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, obj->subB, ((obj->flags208 << 27) >> 31), 0);
     }
 }
 
@@ -145,8 +145,8 @@ void pair_frame4_step(struct Room *obj)
         }
         if ((s16)obj->subB->state4 == 0x29)
         {
-            obj->subA->ofsX242 = (s16)obj->subA->move23E * gTileCodeOffsets[obj->field258 * 2] / 256;
-            obj->subA->ofsY244 = (s16)obj->subA->move23E * gTileCodeOffsets[obj->field258 * 2 + 1] / 256;
+            obj->subA->ofsX242 = obj->subA->move23E * gTileCodeOffsets[obj->field258 * 2] / 256;
+            obj->subA->ofsY244 = obj->subA->move23E * gTileCodeOffsets[obj->field258 * 2 + 1] / 256;
             child_forward_obj_step_motion(obj->subA, (struct CtObj **)obj->entries);
         }
         break;

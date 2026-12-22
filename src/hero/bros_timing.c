@@ -55,15 +55,15 @@ s32 pair_start_pose_then_place(struct Actor *body)
     hero_b_body->owner = partner;
     hero_a_body->owner = partner;
     anim = body->anim;
-    hero_b_body->anim = (const u8 *)(void *)anim;
-    hero_a_body->anim = (const u8 *)(void *)anim;
+    hero_b_body->anim = anim;
+    hero_a_body->anim = anim;
     partner->savedState = 0;
     hero_b_body->savedState = 0;
     hero_a_body->savedState = 0;
     partner->motionSpeed = 0x100;
     hero_b_body->motionSpeed = 0x100;
     hero_a_body->motionSpeed = 0x100;
-    body->state = (void (*)(struct Actor *))hero_pair_place_then_a_clear;
+    body->state = hero_pair_place_then_a_clear;
     hero_b_body->count = 0;
     hero_a_body->count = 0;
     schedule_pose_task(partner);
@@ -149,7 +149,7 @@ void hero_pair_place_then_a_clear(struct Actor *body)
 
     if ((body_b->mode & 6) == 2 || (body_b->mode & 6) == 4)
     {
-        body_b->state = (void (*)(struct Actor *))NULL;
+        body_b->state = NULL;
         enter_finish_rebuild(body_b);
     }
 
@@ -177,7 +177,7 @@ void hero_pair_place_then_a_clear(struct Actor *body)
         body_a->sprite->flags.bits.mode = 0;
     }
 
-    body->state = (void (*)(struct Actor *))hero_a_active_clear_anim;
+    body->state = hero_a_active_clear_anim;
 }
 
 /* Idle step: once hero B is idle, hero A (if on the field) restarts its rate and progress and loses its active flag, then hands the body to hero_a_active_anims_pair. */
@@ -185,7 +185,7 @@ void hero_a_step_16_b_idle_alt(struct Actor *body)
 {
     struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
-    if ((void (*)(struct Actor *))gWorld->slots[HERO_SLOT_B]->body.state == 0)
+    if (gWorld->slots[HERO_SLOT_B]->body.state == 0)
     {
         if (HERO_MODE_ACTIVE(body_a->mode))
         {
@@ -193,7 +193,7 @@ void hero_a_step_16_b_idle_alt(struct Actor *body)
             body_a->progress = 0;
             body_a->flags.bits.absTarget = 0;
         }
-        body->state = (void (*)(struct Actor *))hero_a_active_anims_pair;
+        body->state = hero_a_active_anims_pair;
     }
 }
 
@@ -220,7 +220,7 @@ void hero_a_active_anims_pair(struct Actor *body)
             sprite_set_action(body_b, 0, 0x205F, 0);
             body_b->sprite->flags.bits.mode = 1;
         }
-        body->state = (void (*)(struct Actor *))hero_a_sprite_place_at_b;
+        body->state = hero_a_sprite_place_at_b;
     }
 }
 
@@ -263,7 +263,7 @@ void hero_a_sprite_place_at_b(struct Actor *body)
         }
         body_a->param9C = 0;
         HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
-        body->state = (void (*)(struct Actor *))hero_a_step_wait_press;
+        body->state = hero_a_step_wait_press;
     }
 }
 
@@ -289,7 +289,7 @@ void hero_a_step_wait_press(struct Actor *body)
     near = 0x4000;
     full = 0x4000;
     step_motion(heroA);
-    rate = (s16)heroA->motionStart;
+    rate = heroA->motionStart;
     lead8 = near - (rate << 3);
     near -= rate << 2;
     end = (((rate << 1) + rate) << 1) + 0x4000;
@@ -397,7 +397,7 @@ after_zero:
         heroB->sprite->scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(heroA->posZ, ofs);
 
     if ((heroA->flags.byte & 0x20) != 0)
-        body->state = (void (*)(struct Actor *))hero_b_sprite_grow_a_place;
+        body->state = hero_b_sprite_grow_a_place;
 }
 
 struct HeroSpriteFlagBits
@@ -433,10 +433,10 @@ void hero_b_sprite_grow_a_place(struct Actor *body)
     s32 z;
 
     scale = body_b->sprite->scale;
-    if ((s16)body_b->sprite->scale <= 255)
+    if (body_b->sprite->scale <= 255)
     {
         body_b->sprite->scale = scale + 0x10;
-        if ((s16)body_b->sprite->scale <= 255)
+        if (body_b->sprite->scale <= 255)
             return;
         body_b->sprite->scale = 0x100;
     }
@@ -444,7 +444,7 @@ void hero_b_sprite_grow_a_place(struct Actor *body)
     if (body_a->param9C == 1)
     {
         if (HERO_MODE_ACTIVE(body_a->mode))
-            body_a->state = (void (*)(struct Actor *))hero_b_ready_a_place_anim;
+            body_a->state = hero_b_ready_a_place_anim;
         return;
     }
     body_a->sprite->flags.bits.hold = 0;
@@ -488,7 +488,7 @@ void hero_b_sprite_grow_a_place(struct Actor *body)
         set_motion_offsets(body_a, 0x566);
     }
     HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
-    body->state = (void (*)(struct Actor *))hero_a_step_end_82ec;
+    body->state = hero_a_step_end_82ec;
 }
 
 
@@ -544,7 +544,7 @@ void hero_a_step_end_82ec(struct Actor *body)
     step_end = 0x4000;
     step_full = 0x4000;
     step_motion(body_a);
-    rate = (s16)body_a->motionStart;
+    rate = body_a->motionStart;
     lead10 = step_end - (((rate << 2) + rate) << 1);
     lead7 = step_end + rate * -7;
     step_end += (rate << 2) + rate;
@@ -667,7 +667,7 @@ after_zero:
     }
 
     if ((body_a->flags.byte & HERO_MOTION_DONE) != 0)
-        body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))hero_pair_finish_b_place_a_action;
+        body->state = (void (*)(struct Actor *))hero_pair_finish_b_place_a_action;
 }
 
 /* Once hero A's sprite sets flag bit 3: hero B (if active) walks back to its data's target position
@@ -781,7 +781,7 @@ void hero_b_ready_a_place_anim(struct Actor *body)
 
     if (HERO_MODE_ACTIVE(hero_b->body.mode))
     {
-        body_b->state = (void (*)(struct Actor *))hero_b_move_to_partner_pose;
+        body_b->state = hero_b_move_to_partner_pose;
     }
     set_slot_value(0x2B, -1);
     if (HERO_MODE_ACTIVE(body_a->mode))
@@ -808,7 +808,7 @@ void hero_b_ready_a_place_anim(struct Actor *body)
         sprite_set_action(body_a, 3, 0x2030, 0);
         body_a->sprite->flags.bits.mode = 0;
     }
-    body->state = (void (*)(struct Actor *))hero_a_wait_reach_rate;
+    body->state = hero_a_wait_reach_rate;
 }
 
 /* Hero A's jump: steps A along its arc and waits for the frame it passes the arc's peak. Then
@@ -849,7 +849,7 @@ done:
             body_a->progress = 0;
             body_a->flags.bits.absTarget = 0;
         }
-        body->state = (void (*)(struct Actor *))hero_a_active_place_partner_z;
+        body->state = hero_a_active_place_partner_z;
     }
 }
 
@@ -893,7 +893,7 @@ void hero_a_active_place_partner_z(struct Actor *body)
             set_motion_offsets(body_a, 0x533);
         }
         HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
-        body->state = (void (*)(struct Actor *))hero_a_step_reach_input;
+        body->state = hero_a_step_reach_input;
     }
 }
 
@@ -919,7 +919,7 @@ void hero_a_step_reach_input(struct Actor *body)
     partner = body->owner;
     step_motion(body_a);
     step_end = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(hero_a->body.ground << 14, hero_a->body.dhStep);
-    rate = (s16)hero_a->body.motionStart;
+    rate = hero_a->body.motionStart;
     lead13 = step_end - ((((rate << 1) + rate) << 2) + rate);
     lead10 = step_end - (((rate << 2) + rate) << 1);
     window_start = lead10;
@@ -1030,7 +1030,7 @@ after_zero:
 
                 HERO_WORK(body_a)->timing &= 0xFFF;
                 fn = hero_b_ready_chain;
-                body->state = (void (*)(struct Actor *))fn;
+                body->state = fn;
                 fn(body);
                 return;
             }
@@ -1040,7 +1040,7 @@ after_zero:
 
                 HERO_WORK(body_a)->timing &= 0xFFF;
                 fn = hero_a_snap_to_b_target;
-                body->state = (void (*)(struct Actor *))fn;
+                body->state = fn;
                 fn(body);
                 return;
             }
@@ -1064,7 +1064,7 @@ after_zero:
             body_a->flags.bits.absTarget = 0;
         }
         effect_spawn_at(0, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
-        body->state = (void (*)(struct Actor *))hero_a_active_place_partner_aux;
+        body->state = hero_a_active_place_partner_aux;
     }
 }
 
@@ -1104,7 +1104,7 @@ void hero_a_active_place_partner_aux(struct Actor *body)
             set_motion_speed_aux(body_a, 0, 0xC0);
         }
         HERO_WORK(body_a)->timing = HERO_WORK(body_a)->timing & 0xFFF;
-        body->state = (void (*)(struct Actor *))hero_a_timing_window_9804;
+        body->state = hero_a_timing_window_9804;
     }
 }
 
@@ -1131,7 +1131,7 @@ void hero_a_timing_window_9804(struct Actor *body)
     step_end = 0x4000;
     step_full = 0x4000;
     step_motion_scaled(a_body);
-    rate = (s16)a_body->motionStart;
+    rate = a_body->motionStart;
     lead_near = step_end - (((rate << 2) + rate) << 1);
     lead_far = step_end + rate * -7;
     step_end += (rate << 2) + rate;
@@ -1256,7 +1256,7 @@ after_zero:
     }
 
     if ((a_body->flags.byte & HERO_MOTION_DONE) != 0)
-        body->state = (void (*)(struct Actor *))hero_pair_finish_b_place_a_action_copy;
+        body->state = hero_pair_finish_b_place_a_action_copy;
 }
 
 /* HeroSprite.flags bit: the current animation has finished. */
@@ -1399,5 +1399,5 @@ void hero_b_move_to_partner_pose(struct Actor *body)
         }
         body_b->sprite->flags.bits.mode = 0;
     }
-    body->state = (void (*)(struct Actor *))(void (*)(struct Actor *))hero_b_progress_end;
+    body->state = (void (*)(struct Actor *))hero_b_progress_end;
 }

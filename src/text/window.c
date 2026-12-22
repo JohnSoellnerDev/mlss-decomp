@@ -124,7 +124,7 @@ struct MapWindow *window_create(struct MapWindow *window, u8 kind, u8 *taskData,
     window->fader = fader;
     *(struct MapWindow **)(fader + 0x14) = window;
     set_flag_2_2(fader);
-    map = (u8 *)map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, (u8 *)gWindowCreateSpriteTag,
+    map = (u8 *)map_obj_start(heap_alloc2(0x59C, 0, gWindowCreateSpriteTag, 0), 8, gWindowCreateSpriteTag,
                         window->mapLayout, window->scrollX, window->scrollY, window->fader);
     window->map = map;
     *(struct MapWindow **)(map + 0x14) = window;
@@ -308,7 +308,7 @@ void obj_emit_oam(void)
     oamPtr = &base->oamCur;
     oam = *oamPtr;
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     *oamPtr = oam;
 }
@@ -498,7 +498,7 @@ void window_free(struct WinObj *w, u32 kind)
 /* Sets a window sub-block's class (+0x18) to gWindowSubBlockClass, then removes it from its task list with the given kind. */
 void window_sub_block_remove(void *block, u32 kind)
 {
-    *(u32 *)((u8 *)block + 0x18) = (u32)gWindowSubBlockClass;
+    *(u32 *)(block + 0x18) = (u32)gWindowSubBlockClass;
     task_remove(block, kind);
 }
 
@@ -506,7 +506,7 @@ void window_sub_block_remove(void *block, u32 kind)
 void *window_sub_block_init(void *obj, u8 kind, u8 *data)
 {
     task_insert(obj, kind, data);
-    *(u32 *)((u8 *)obj + 0x18) = (u32)gWindowSubBlockClass;
+    *(u32 *)(obj + 0x18) = (u32)gWindowSubBlockClass;
     return obj;
 }
 
@@ -1058,9 +1058,9 @@ void textbox_task_step(struct TextBox *tb)
         window_anim_step((struct AnimWin *)&tb->unk48);
         anim = tb->unk48[1];
         if (anim == 6)
-            dma_copy_or_queue((u8 *)tb->unk2C + 0x4B00, (void *)0x06004020, 0x4B00, 0x20, 0);
+            dma_copy_or_queue(tb->unk2C + 0x4B00, (void *)0x06004020, 0x4B00, 0x20, 0);
         else if (anim == 7)
-            dma_copy_or_queue((u8 *)tb->unk30 + 0x500, (void *)0x0600C000, 0x500, 0x20, 0);
+            dma_copy_or_queue(tb->unk30 + 0x500, (void *)0x0600C000, 0x500, 0x20, 0);
         else if (anim == 0)
         {
             ((struct SpritePos *)tb->unk50)->x = tb->unk44 + 6;
@@ -1087,9 +1087,9 @@ void textbox_task_step(struct TextBox *tb)
         window_anim_step((struct AnimWin *)&tb->unk48);
         anim = tb->unk48[1];
         if (anim == 6)
-            dma_copy_or_queue((u8 *)tb->unk2C + 0x9600, (void *)0x06004020, 0x4B00, 0x20, 0);
+            dma_copy_or_queue(tb->unk2C + 0x9600, (void *)0x06004020, 0x4B00, 0x20, 0);
         else if (anim == 7)
-            dma_copy_or_queue((u8 *)tb->unk30 + 0xA00, (void *)0x0600C000, 0x500, 0x20, 0);
+            dma_copy_or_queue(tb->unk30 + 0xA00, (void *)0x0600C000, 0x500, 0x20, 0);
         else if (anim == 0)
         {
             ((struct SpritePos *)tb->unk50)->x = tb->unk44 + 6;
@@ -1243,7 +1243,7 @@ void load_tiles_and_voice(struct WinObj *obj, u32 queue)
             text_printer_setup(obj->unk38, obj->unk28, 0x20, 4, 0, 0, 1, 2, 5, 0);
         }
         /* x 0, y = item * 16 + 2; the string's 2-byte header is skipped */
-        text_set_string(obj->unk38, 0, (u8)((item << 4) + 2),
+        text_set_string(obj->unk38, 0, ((item << 4) + 2),
                            gVoiceListTable[item][((u32)obj->unk3C << 28) >> 29] + 2);
         item++;
         do
@@ -1313,8 +1313,8 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
         is_top = (u8)(line ^ 1) & 1;
         if (is_top)
         {
-            text_printer_setup(tb->unk38, (u8 *)tb->unk2C + page * 0x4B00, (s16)width, (u8)margin, 0, 0, 1, 2, 5, 0);
-            text_set_string(tb->unk38, 0, (u8)(top_tile + y_off), top_text + 2);
+            text_printer_setup(tb->unk38, tb->unk2C + page * 0x4B00, (s16)width, margin, 0, 0, 1, 2, 5, 0);
+            text_set_string(tb->unk38, 0, (top_tile + y_off), top_text + 2);
             do
             {
                 struct TextPrinter *printer = tb->unk38;
@@ -1323,7 +1323,7 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
                 if (text[0] == 0xFF && text[1] == 0xB && text[2] == 1)
                     printer->text = text + 3;
             } while ((u16)text_print_char(tb->unk38) != 0);
-            map_dst = (u16 *)((u8 *)tb->unk30 + page * 0x500);
+            map_dst = (tb->unk30 + page * 0x500);
             tile_num = 0xE001;
             for (y = 0; y < 16; y++)
             {
@@ -1335,8 +1335,8 @@ void textbox_draw_rows(struct TextBox *tb, s32 stage)
         }
         else
         {
-            text_printer_setup(tb->unk38, (u8 *)tb->unk2C + page * 0x4B00, (s16)width, (u8)margin, 0, 0, 1, 2, 5, 0);
-            text_set_string(tb->unk38, 0, (u8)(y_off + bottom_tile), bottom_text + 2);
+            text_printer_setup(tb->unk38, tb->unk2C + page * 0x4B00, (s16)width, margin, 0, 0, 1, 2, 5, 0);
+            text_set_string(tb->unk38, 0, (y_off + bottom_tile), bottom_text + 2);
             do
             {
                 struct TextPrinter *printer = tb->unk38;
@@ -1438,7 +1438,7 @@ void textbox_setup_tiles(struct TextboxObj *obj)
     voiceId = *(u16 *)(gBoxStyleVoice + voiceOff);
     text = ((u8 **)(gText + 0x110EC0))[styleIdx];
     text_printer_setup(obj->unk38, obj->unk2C, (s16)boxWidth, *margin, 0, 0, 1, 2, 5, 3);
-    text_set_string(obj->unk38, 0, (u8)(voiceId + 1), text + 2);
+    text_set_string(obj->unk38, 0, (voiceId + 1), text + 2);
     do
     {
         struct VoiceTrack *track = obj->unk38;
@@ -1463,10 +1463,10 @@ void textbox_setup_tiles(struct TextboxObj *obj)
    (width at lang * 4, height at lang * 2 + 1), and the window is centred on the 30x20 tile screen. */
 void textbox_place(struct TextboxObj *obj)
 {
-    u32 bits = (u32)obj->unk3C << 28;
-    u32 widthBits = (u32)gBoxStyleSizes[(bits >> 29) * 4] << 24;
+    u32 bits = obj->unk3C << 28;
+    u32 widthBits = gBoxStyleSizes[(bits >> 29) * 4] << 24;
     u32 w = widthBits >> 24;
-    u32 heightBits = (u32)gBoxStyleSizes[(u16)(((u8)(bits >> 28) >> 1) * 2 + 1) * 2] << 24;
+    u32 heightBits = gBoxStyleSizes[(((u8)(bits >> 28) >> 1) * 2 + 1) * 2] << 24;
     u32 h = heightBits >> 24;
     u8 x = 15 - (widthBits >> 25), y = 10 - (heightBits >> 25);
 
@@ -1522,7 +1522,7 @@ void textbox_emit_oam(struct TextboxObj *task)
     }
   }
   obj_list_pass_0a8c();
-  gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+  gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
   oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
   if ((box->unk3C & 1) == 0)
   {
@@ -1546,7 +1546,7 @@ void textbox_emit_oam(struct TextboxObj *task)
       }
       oam[0] = x | 0x4000;
       oam[1] = 0x8098;
-      oam[2] = (u16) ((bit << 12) | 0xC00) | gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style];
+      oam[2] = ((bit << 12) | 0xC00) | gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style];
       oam += 4;
       if ((gSys.linkMode == 1) || (i != 1))
       {
@@ -1554,7 +1554,7 @@ void textbox_emit_oam(struct TextboxObj *task)
       }
       oam[0] = x | 0x4000;
       oam[1] = 0x80B0;
-      oam[2] = (u16) ((bit << 12) | 0xC00) | (gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style] + 8);
+      oam[2] = ((bit << 12) | 0xC00) | (gOamTextHalves[((struct TextboxFlags *) &box->unk3C)->style] + 8);
       oam += 4;
     }
 
@@ -1693,8 +1693,8 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
     track[0] = 0xFF;
     track[1] = 0x35;
     cpu_set(((u8 *) trackSrc) + 2, track + 2, 0x7F);
-    text_printer_setup(obj->unk30, ((u8 *) obj->unk24) + (channel * 0x3C00), (s16) boxW, 0, 0, 0, 1, 2, 5, 3);
-    text_set_string(obj->unk30, 0, (u8) voiceId, track);
+    text_printer_setup(obj->unk30, obj->unk24 + (channel * 0x3C00), (s16) boxW, 0, 0, 0, 1, 2, 5, 3);
+    text_set_string(obj->unk30, 0, voiceId, track);
     offset = channel * 0x800;
     next = channel + 1;
     do
@@ -1707,7 +1707,7 @@ struct TextboxObj *textbox_open_scene(struct TextboxObj *obj, u8 prio, u8 *data)
       }
     }
     while ((text_print_char(obj->unk30) << 16) != 0);
-    row8 = ((u8 *) obj->unk28) + offset;
+    row8 = obj->unk28 + offset;
     tile = 0xE001;
     for (row = 0; row < 16; row++)
     {
@@ -1824,8 +1824,8 @@ void textbox_step(struct TextboxObj *obj)
             window_anim_step((struct AnimWin *)(&obj->unk40));
             if (((s8 *)&obj->unk40)[1] == 0 && (((u8 *)&obj->unk40)[0] & 1))
             {
-                dma_copy_or_queue((u8 *)obj->unk24 + CHANNEL_SLICE, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
-                dma_copy_or_queue((u8 *)obj->unk28 + MAP_BYTES, (void *)0x06002000, MAP_BYTES, 0, 0x20);
+                dma_copy_or_queue(obj->unk24 + CHANNEL_SLICE, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
+                dma_copy_or_queue(obj->unk28 + MAP_BYTES, (void *)0x06002000, MAP_BYTES, 0, 0x20);
                 ((struct ByteBits *)&obj->unk1C)->b0 = 1;
                 textbox_place_rect(obj, gLangBoxSize[gSys.lang * 10 + 2], gLangBoxSize[gSys.lang * 10 + 3]);
                 ((u16 *)*(void **)obj->unk48)[1] = 0x62;
@@ -1858,8 +1858,8 @@ void textbox_step(struct TextboxObj *obj)
             now = ((s8 *)&obj->unk40)[1];
             if (now == 1 && (now &= ((u8 *)&obj->unk40)[0]))
             {
-                dma_copy_or_queue((u8 *)obj->unk24 + 0x7800, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
-                dma_copy_or_queue((u8 *)obj->unk28 + 0x1000, (void *)0x06002000, MAP_BYTES, 0, 0x20);
+                dma_copy_or_queue(obj->unk24 + 0x7800, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
+                dma_copy_or_queue(obj->unk28 + 0x1000, (void *)0x06002000, MAP_BYTES, 0, 0x20);
             }
             if (((s8 *)&obj->unk40)[1] == 0 && (((u8 *)&obj->unk40)[0] & 1))
             {
@@ -1930,8 +1930,8 @@ void textbox_step(struct TextboxObj *obj)
             sys->optA = 0;
             sys->optB = 0;
             sys->resetCombo = 1;
-            dma_copy_or_queue((u8 *)obj->unk24 + 0xF000, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
-            dma_copy_or_queue((u8 *)obj->unk28 + 0x2000, (void *)0x06002000, MAP_BYTES, 0, 0x20);
+            dma_copy_or_queue(obj->unk24 + 0xF000, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
+            dma_copy_or_queue(obj->unk28 + 0x2000, (void *)0x06002000, MAP_BYTES, 0, 0x20);
             obj->filler1D[0] = 0xF0;
             *(u16 *)0x02000000 &= 0xFBFF;
             obj->state = 4;
@@ -1951,8 +1951,8 @@ void textbox_step(struct TextboxObj *obj)
             sys->resetCombo = 1;
         }
         gBgRequestPtr->win1On = 0;
-        dma_copy_or_queue((u8 *)obj->unk24 + 0xB400, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
-        dma_copy_or_queue((u8 *)obj->unk28 + 0x1800, (void *)0x06002000, MAP_BYTES, 0, 0x20);
+        dma_copy_or_queue(obj->unk24 + 0xB400, (void *)0x06004020, CHANNEL_SLICE, 0, 0x20);
+        dma_copy_or_queue(obj->unk28 + 0x1800, (void *)0x06002000, MAP_BYTES, 0, 0x20);
         obj->filler1D[0] = 0xF0;
         obj->state = 3;
         break;
@@ -2152,9 +2152,9 @@ void textbox_place_style(struct TextboxObj *obj)
 {
     const u8 *sizes = gLangBoxSizes;
     u32 lang = gSys.lang;
-    u32 wt = (u32)sizes[lang * 4] << 24;
+    u32 wt = sizes[lang * 4] << 24;
     u32 w = wt >> 24;
-    u32 ht = (u32)sizes[(u16)(lang * 2 + 1) * 2] << 24;
+    u32 ht = sizes[(u16)(lang * 2 + 1) * 2] << 24;
     u32 h = ht >> 24;
     u8 x = 15 - (wt >> 25), y = 10 - (ht >> 25);
 
@@ -2194,7 +2194,7 @@ void oam_emit_objects(void)
     oamNext = &sys->oamCur;
     oam = *oamNext;
     obj_list_pass_0a8c();
-    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     *oamNext = oam;
 }
@@ -2227,8 +2227,8 @@ void textbox_place_anchor(struct TextboxObj *obj, s32 w, s32 h)
     left = (u8)(0xF - w / 2);
     top = (u8)(0xA - h / 2);
     window_place(&obj->unk48, obj->unk40, left, top, (u8)w, (u8)h, 0xC800);
-    obj->unk44 = (u8)((left << 3) + (w << 2) - 0x10);
-    obj->unk45 = (u8)(((top + h) << 3) - 0x16);
+    obj->unk44 = ((left << 3) + (w << 2) - 0x10);
+    obj->unk45 = (((top + h) << 3) - 0x16);
 }
 
 /* Frees a textbox: clears its description, runs its pending callbacks, removes its task, and frees its

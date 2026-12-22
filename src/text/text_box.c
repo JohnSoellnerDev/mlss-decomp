@@ -170,7 +170,7 @@ void flags_vars_setup_bg_layer(struct TextHolder *holder, u8 layer, u8 palette, 
     }
     holder->obj->unk1B4 = 0;
     holder->obj->unk1B7_hi = a4;
-    vars = (u32 *)gTextInsertState;
+    vars = gTextInsertState;
     vars[0] = a6;
     vars[1] = a7;
     vars[2] = a8;
@@ -352,7 +352,7 @@ void draw_text_box(struct TextHolder *holder, u8 index, s16 x, s16 y, u8 width, 
     x = sx % 8;
     y = sy % 8;
     text_printer_setup((struct TextPrinter *)slot, (void *)tiles, width + 1, x + 16, 24 - x, 0, 0, 6, 1, holder->obj->unk1B7_hi);
-    row = (s16)y + 9;
+    row = y + 9;
     if (height - 4 <= 5)
     {
         pos = row + gHeightTable[height - 4];
@@ -627,7 +627,7 @@ u16 text_layer_step(struct TextHolder *holder)
                 holder->obj->unk1B6_b4 = 0;
                 holder->obj->unk1B6_b0++;
             }
-            TEXT_BOX->choiceX[TEXT_BOX->count] = (u16)(((s16)slot->x & ~7) + printer->x) + 11;
+            TEXT_BOX->choiceX[TEXT_BOX->count] = (((s16)slot->x & ~7) + printer->x) + 11;
             TEXT_BOX->choiceY[TEXT_BOX->count] = (u16)(((s16)slot->y & ~7) + printer->y) + -7;
             TEXT_BOX->count++;
             goto loop;
@@ -903,7 +903,7 @@ void copy_map_rects(struct ObjWithState *obj, u8 mask)
     if (mask != 0)
     {
         state = obj->state;
-        vram = (u8 *)((((u32)*state->header & 0x1F00) << 3) + 0x06000000);
+        vram = (u8 *)(((*state->header & 0x1F00) << 3) + 0x06000000);
         for (i = 0, slot = state->slots; i < 5; i++, slot++)
         {
             u8 deferred = ((mask >> i) ^ 1) & 1;
@@ -942,20 +942,20 @@ void set_box_and_flags(struct ObjWithState *obj, u8 mode, s16 x, s16 y, s16 spee
     }
     if (((mode >> 1) & 3) == 1)
     {
-        s32 dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)(((s16)x * (s16)x + (s16)y * (s16)y) << 4);
+        s32 dist = MATH_ROUTINE(s32 (*)(s32), iwram_sqrt)((x * x + y * y) << 4);
         s16 speedCode = speed;
 
         if (speedCode & 0x40)
             speed = (speedCode & 0xF) << 2;
         else
             speed = speedCode << 6;
-        obj->state->velX = (s16)speed * (s16)x / dist;
-        obj->state->velY = (s16)speed * (s16)y / dist;
+        obj->state->velX = speed * x / dist;
+        obj->state->velY = speed * y / dist;
     }
     else
     {
-        obj->state->velX = ((s16)x << 4) / (s16)speed;
-        obj->state->velY = ((s16)y << 4) / (s16)speed;
+        obj->state->velX = (x << 4) / speed;
+        obj->state->velY = (y << 4) / speed;
     }
     obj->state->wallX = (x << 16) >> 12;
     obj->state->wallY = (y << 16) >> 12;
@@ -972,13 +972,13 @@ void set_box_and_flags(struct ObjWithState *obj, u8 mode, s16 x, s16 y, s16 spee
             inactive = ((state->slotMask >> i) ^ 1) & 1;
             if (inactive == 0)
             {
-                if (slot->x < (s16)state->boxX0)
+                if (slot->x < state->boxX0)
                     state->boxX0 = slot->x;
-                if (slot->y < (s16)obj->state->boxY0)
+                if (slot->y < obj->state->boxY0)
                     obj->state->boxY0 = slot->y;
-                if (slot->x + slot->cols * 8 > (s16)obj->state->boxX1)
+                if (slot->x + slot->cols * 8 > obj->state->boxX1)
                     obj->state->boxX1 = slot->x + slot->cols * 8;
-                if (slot->y + slot->rows * 8 > (s16)obj->state->boxY1)
+                if (slot->y + slot->rows * 8 > obj->state->boxY1)
                     obj->state->boxY1 = slot->y + slot->rows * 8;
             }
         }

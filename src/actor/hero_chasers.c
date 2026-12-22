@@ -151,7 +151,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
                 obj->vy = obj->vy + fall;
                 obj->x += (s16)obj->vx;
                 obj->y += (s16)obj->vy;
-                if (obj->y >= ((s32)(view_coord(view, obj->x) << 16) >> 8) - 0x1000)
+                if (obj->y >= ((view_coord(view, obj->x) << 16) >> 8) - 0x1000)
                 {
                     if (obj->x > gGamePtr->charA->x)
                         obj->vx = 0xFE70;

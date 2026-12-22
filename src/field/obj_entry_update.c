@@ -140,13 +140,13 @@ void update_obj_gfx_state(struct Room *obj)
             task_remove((struct ListNode *)obj->task310, 3);
         }
         obj->task310 = NULL;
-        load_dirty_blocks((struct Room *)obj, 0xFFFF, 0xFFFF);
+        load_dirty_blocks(obj, 0xFFFF, 0xFFFF);
         set_0d80_slot(NULL, 0);
         {
             vu16 *dma = (vu16 *)REG_ADDR_DMA0SAD;
             dma[5] = dma[5] & 0xC5FF;
             dma[5] = dma[5] & 0x7FFF;
-            (void)dma[5];
+            dma[5];
         }
         obj->gfxState++;
         break;
@@ -504,10 +504,10 @@ void obj_update_entry(u8 *task)
             case 1:
                 if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (unit[0x352] & 1)
                     && (((ent[0x20C] & 0xE) == 0
-                         && (((u32)unit[0x33C] << 25) != ((u32)unit[0x33D] << 25)
+                         && ((unit[0x33C] << 25) != (unit[0x33D] << 25)
                              || (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343])))
                         || ((ent[0x20C] & 0xE) == 8
-                            && (((u32)unit[0x33C] << 25) != ((u32)unit[0x33D] << 25)
+                            && ((unit[0x33C] << 25) != (unit[0x33D] << 25)
                                 || *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345)))
                         || (ent[0x20C] & 0xE) == 2
                         || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
@@ -520,10 +520,10 @@ void obj_update_entry(u8 *task)
             case 2:
                 if (*(u32 *)(ent + 0x22C) != 0 && (ent[0x20F] & 1) && (unit[0x352] & 2)
                     && (((ent[0x20C] & 0xE) == 0
-                         && (((u32)unit[0x33C] << 25) != ((u32)unit[0x33D] << 25)
+                         && ((unit[0x33C] << 25) != (unit[0x33D] << 25)
                              || (*(s8 *)(unit + 0x342) != -1 && *(s8 *)(unit + 0x342) != (s8)unit[0x343])))
                         || ((ent[0x20C] & 0xE) == 8
-                            && (((u32)unit[0x33C] << 25) != ((u32)unit[0x33D] << 25)
+                            && ((unit[0x33C] << 25) != (unit[0x33D] << 25)
                                 || *(s8 *)(unit + 0x344) != *(s8 *)(unit + 0x345)))
                         || (ent[0x20C] & 0xE) == 2
                         || ((((ent[0x20C] & 0xE) == 4 && kind[2] == 5) || ((ent[0x20C] & 0xE) == 6 && kind[2] == 6))
@@ -612,7 +612,7 @@ void obj_update_entry(u8 *task)
                     u32 f = obj[0x208];
 
                     if (!(f & 0x10))
-                        flag = (u32)-(unit[0x54] ^ ((f << 29) >> 31)) >> 31;
+                        flag = -(unit[0x54] ^ ((f << 29) >> 31)) >> 31;
                     obj_reset_sprites_and_state(obj, mode, unit, ent, flag);
                 }
                 *(u16 *)(*(u8 **)(obj + 0x200) + 0x244) = 0;
@@ -761,7 +761,7 @@ void obj_update_oam(u8 *ent)
                     {
                         if ((u16)(*(u16 *)(carrier + 4) - 8) <= 1)
                         {
-                            s32 off = (s32)((u32)carrier[0x33C] << 25) >> 23;
+                            s32 off = (carrier[0x33C] << 25) >> 23;
                             u8 *list = obj + 0x28;
 
                             target = *(u8 **)(list + off);
@@ -812,7 +812,7 @@ void obj_update_oam(u8 *ent)
         }
         head->oamCur = (struct OamNode *)list;
     }
-    gSpriteSortRoutine(gObjLists.buf3C, (u8 *)gObjLists.buf3C + 0xA14);
+    gSpriteSortRoutine(gObjLists.buf3C, gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     gSys.oamCur = oam;
 }
@@ -908,7 +908,7 @@ u16 *build_sprite_oam(u8 *ent, u16 *oam, u32 part_index, u32 flip)
     flipBit = flip ? 0x100 : 0;
     oam[0] = flipBit | gOamPartAttrTable[part->desc->frame * 2] | (pos_y & 0xFF);
     oam[1] = gOamPartAttrTable[part->desc->frame * 2 + 1] | (pos_x & 0x1FF);
-    tile = ((s32)part_index << 5) + 0x6E;
+    tile = (part_index << 5) + 0x6E;
     if (part->desc->frame == 6 && (gSys.frameCount1C & 8))
         tile_attr = (tile + 0x10) | 0xE000;
     else

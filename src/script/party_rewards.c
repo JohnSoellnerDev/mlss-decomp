@@ -57,7 +57,7 @@ void init_party_state(void)
     /* fill mode (bit 24), 8 halfwords */
     zero = 0;
     cpu_set((void *)&zero, gParty->sprites, 0x1000008);
-    gPartySpriteRecs = (struct PartySpriteRec *)gParty->sprites;
+    gPartySpriteRecs = gParty->sprites;
     gParty->coins = 0;
 
     /* every table entry starts empty */

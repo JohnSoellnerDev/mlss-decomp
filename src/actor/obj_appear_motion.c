@@ -306,7 +306,7 @@ void obj_orbit_step_fixed(struct Actor *obj)
  * Returns 1 once there was no distance left at the start of the frame. */
 s32 obj_step_toward_target_081350A0(struct Actor *obj)
 {
-    s32 remaining = (u32)obj->motionLeft;
+    s32 remaining = obj->motionLeft;
     s32 dx = obj->targetX - obj->posX;
     s32 dy = obj->targetY - obj->posY;
     s32 dh = obj->targetZ - obj->posZ;
@@ -381,8 +381,8 @@ u32 obj_step_accum_clamp(struct Actor *obj)
     s16 accum;
     s32 height;
 
-    obj->arcHeight = (u16)obj->arcHeight + obj->dhStep;
-    accum = (u16)obj->arcHeight;
+    obj->arcHeight = obj->arcHeight + obj->dhStep;
+    accum = obj->arcHeight;
     height = obj->baseZ + accum;
     obj->posZ = height;
     if (obj->ground < height)
@@ -518,12 +518,12 @@ void scene_obj_list_pass(struct ObjList *head)
 
     for (obj = (struct ListObj *)head->head; obj != NULL; obj = (struct ListObj *)obj->next)
     {
-        ((void (*)(void *))obj->vt40->slot10.fn)((u8 *)obj + obj->vt40->slot10.offset);
+        obj->vt40->slot10.fn((u8 *)obj + obj->vt40->slot10.offset);
     }
     update_obj_list();
     obj_list_pass_0a8c();
     gSpriteSortRoutine((list = &gObjLists)->buf3C,
-        (u8 *)list->buf3C + 0xA14);
+        list->buf3C + 0xA14);
     emitHook = &gSpriteEmitRoutine;
     owner = list->buf3C;
     sys = &gSys;
@@ -936,7 +936,7 @@ s8 blend_fade_step(struct ObjCallback8 *obj)
     u16 level;
 
     level = 0x10;
-    if ((s8)blend_timer_done(obj) != 0)
+    if (blend_timer_done(obj) != 0)
     {
         return 1;
     }
@@ -954,7 +954,7 @@ s8 blend_fade_step(struct ObjCallback8 *obj)
     }
     REG_BLDCNT = gBldcntModeTable[obj->unk0];
     REG_BLDY = level;
-    return (s8)blend_timer_done(obj);
+    return blend_timer_done(obj);
 }
 
 /* Returns 1 once the blend has run for its full duration (elapsed >= duration), else 0. */
@@ -1064,13 +1064,13 @@ s32 interp_cubic_steps(s32 from, s32 to, s32 steps, s32 step)
     {
         step = steps;
     }
-    off = (u32)iwram_div - (u32)iwram_sqrt;
+    off = iwram_div - iwram_sqrt;
     divide = (s32 (*)(s32, s32))gMathRoutines;
-    divide = (s32 (*)(s32, s32))((u8 *)divide + off);
+    divide = (divide + off);
     from3 = from * 3;
     first = divide(divide((to * 3 - from3) * step, steps) * step, steps);
     divide2 = (s32 (*)(s32, s32))gMathRoutines;
-    divide2 = (s32 (*)(s32, s32))((u8 *)divide2 + off);
+    divide2 = (divide2 + off);
     second = divide2(divide2(divide2((from - to) * (step << 1), steps) * step, steps) * step, steps);
     return first + from + second;
 }

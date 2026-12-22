@@ -52,7 +52,7 @@ typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
 void obj_fill_sprite_entry(struct Room *obj)
 {
-    u8 *base = (u8 *)gSaveImageBuf + (((gSaveSlotCtl.word << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
+    u8 *base = gSaveImageBuf + (((gSaveSlotCtl.word << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
     struct SaveField *field = (struct SaveField *)(base + 4);
     struct SaveBro *lead;
     struct SaveBro *partner;
@@ -280,7 +280,7 @@ void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
     u8 *prefix;
     u8 ch;
 
-    if ((u32)(kind - 4) <= 7)
+    if ((kind - 4) <= 7)
     {
         // gItemTable: 16 bytes per item, its name table at +0xC.
         offset = id << 4;
@@ -408,5 +408,5 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
         desc->cb((u8 *)entry + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);
     }
     for (i = 0; i < 8; i++)
-        attached_sprite_obj_setup_sprite((struct TileObj *)obj->heapBufs[i]);
+        attached_sprite_obj_setup_sprite(obj->heapBufs[i]);
 }

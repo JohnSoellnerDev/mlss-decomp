@@ -57,11 +57,11 @@ void obj_pair_tick(struct Room *obj)
     if (obj->phase12A != 0)
     {
         for (i = 2; i < obj->entryCount; i++)
-            obj_try_ride_platform((struct FieldObj *)obj->entries[i], (struct FieldObj **)obj->entries);
+            obj_try_ride_platform(obj->entries[i], (struct FieldObj **)obj->entries);
         obj_update_entities((struct EntObj *)obj);
         process_obj_entries((struct EntObj *)obj);
         for (i = 0; i < 2; i++)
-            obj_try_ride_platform((struct FieldObj *)obj->entries[i], (struct FieldObj **)obj->entries);
+            obj_try_ride_platform(obj->entries[i], (struct FieldObj **)obj->entries);
         if ((obj->flags209 & 0x20) != 0)
             dispatch_sub_state(obj);
         else
@@ -173,9 +173,9 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
         {
             u16 firstState = ((struct PairSub *)pair->entries[0])->state4;
             if ((u16)(firstState - 5) <= 4)
-                obj_start_state((void *)pair->entries[0]);
+                obj_start_state(pair->entries[0]);
             else if ((u16)(firstState - 0xA) <= 2)
-                obj_enter_stage3_unlink((void *)pair->entries[0]);
+                obj_enter_stage3_unlink(pair->entries[0]);
         }
         break;
     case 4:
@@ -184,7 +184,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
             if (*pair->subA->frames == 0xA)
                 pair_b_hop_off_a_56(pair);
             else
-                pair_part_start_move(pair, (void *)pair->entries[1]);
+                pair_part_start_move(pair, pair->entries[1]);
         }
         break;
     case 5:
@@ -1210,7 +1210,7 @@ void pair_state_2e_3a(struct Room *obj)
             obj_set_id((struct FieldObj *)obj->subB, 0x1002);
             if (!(obj->flags209 & 0x40))
                 contacts_obj_start_move((struct MoveObj *)obj->subB, MOVE_BY_SPEED, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100,
-                    obj->subA->posZ / 0x100, (u16)obj->move100);
+                    obj->subA->posZ / 0x100, obj->move100);
             {
                 struct PairSub *b = obj->subB;
                 obj->subA->state4 = 0x39;
@@ -1557,14 +1557,14 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     if ((which & 2) != 0)
     {
         obj_shift_state_slots(obj->subB);
-        advance_anim_frame(obj, obj->subB, (((u32)obj->flags208 << 27) >> 31), 0);
+        advance_anim_frame(obj, obj->subB, ((obj->flags208 << 27) >> 31), 0);
     }
 }
 
 /* The entry that the slot byte of a sub object selects. */
 static inline struct PairSub *pair_slot_entry(struct Room *obj, struct PairSub *sub)
 {
-    return obj->entries[((s32)(sub->slot33C.byte << 25)) >> 25];
+    return obj->entries[((sub->slot33C.byte << 25)) >> 25];
 }
 
 /*
@@ -1698,7 +1698,7 @@ void pair_start_state_2a(struct Room *obj)
     state = obj->subA->state4;
     if ((u16)(state - 0x21) > 3 && state != 0x2C)
         return;
-    slot = ((s32)(obj->subA->slot33C.byte << 25)) >> 25;
+    slot = ((obj->subA->slot33C.byte << 25)) >> 25;
     entry = obj->entries[slot];
     obj->field25C = slot;
     obj->field254 = entry->posZ + entry->posZB + 0x6000;

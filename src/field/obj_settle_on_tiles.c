@@ -82,7 +82,7 @@ void obj_settle_on_tiles(struct FieldObj *obj, u8 cellStep)
             y = obj->posY;
             if (x == tx && y == obj->tgtY && obj->posZ == obj->unk3C && obj->unk18 == obj->unk40)
                 return;
-            obj->ptr20 = (u32 *)(struct Tile *)tile_query(obj->owner, x, y, &surf, &lo, &hi, zero, (u8)((obj->flags20D.byte >> 3) & 1));
+            obj->ptr20 = (u32 *)tile_query(obj->owner, x, y, &surf, &lo, &hi, zero, (u8)((obj->flags20D.byte >> 3) & 1));
             on = 0;
             if (hi != -1 && obj->posZ + obj->unk18 >= hi)
                 on = 1;

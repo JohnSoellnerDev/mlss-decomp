@@ -71,7 +71,7 @@ u32 cmd_slot_flag_copy(struct OwnerObj *obj, u32 *out, u32 *args)
     else
     {
         u32 offset;
-        u8 **work = (u8 **)&gWorkBuf;
+        u8 **work = &gWorkBuf;
         offset = sizeof(struct WorkRec) * idx;
         offset += (u32)*work;
         entry = (u8 *)offset + 0x300;
@@ -185,7 +185,7 @@ u8 cmd_restore_word0(void *owner, void *rec, u32 *args)
     {
         ((u8 *)gWorld)[0x2BF] |= 2;
     }
-    return restore_obj_word0((u8 *)owner + 0x1C, rec);
+    return restore_obj_word0(owner + 0x1C, rec);
 }
 
 /* Record command: sets a variable of the vars block from the 16-bit argument args[0]. args[1]
@@ -216,7 +216,7 @@ u32 cmd_owner_set_var(struct OwnerObj *obj, u8 *vars, u32 *args, u8 *ctx)
         state = obj->state;
         break;
     }
-    set_var(ctx, vars + 0x18, state + 0x1794, vars + 0xA8, *(s16 *)args, *(u16 *)(part + 0xA0) & 1);
+    set_var(ctx, vars + 0x18, state + 0x1794, vars + 0xA8, *args, *(u16 *)(part + 0xA0) & 1);
     return 1;
 }
 
@@ -380,7 +380,7 @@ u32 cmd_node_stream(struct OwnerObj *obj, u8 *rec)
     while ((u8)node_step((u8 *)obj, rec) == 0)
     {
         decode_stream_run(rec, args, gSaveData, obj->state + 0x1700, obj->state + 0x1794, (u32)(rec + 0xA8));
-        if ((u8)run_node_command((u8 *)obj, rec, args) == 0)
+        if (run_node_command((u8 *)obj, rec, args) == 0)
         {
             return 1;
         }
@@ -421,7 +421,7 @@ void cmd_slot_clear_flag2(struct OwnerObj *owner, u8 *node, u8 idx)
     else
     {
         u32 offset;
-        u8 **workBuf = (u8 **)&gWorkBuf;
+        u8 **workBuf = &gWorkBuf;
         offset = sizeof(struct WorkRec) * slotIdx;
         offset += (u32)*workBuf;
         slotObj = (u8 *)offset + 0x300;
@@ -532,7 +532,7 @@ void setup_bg_entry(struct OwnerObj *obj, u8 idx, u8 layer, u8 pal, void *gfx, u
     entries = obj->textEntries;
     entry = *(u8 **)((u8 *)entries + off);
     obj->bgEntry = entry;
-    flags_vars_setup_bg_layer((struct TextHolder *)entry, layer, pal, gfx, 2, bgArg, (u32)(state + 0x1790), (u32)(void *)zero, (u32)(void *)zero);
+    flags_vars_setup_bg_layer((struct TextHolder *)entry, layer, pal, gfx, 2, bgArg, (u32)(state + 0x1790), zero, zero);
     mem = heap_alloc2(4, 0, gLayerEntryTag, 0);
     obj->slotTable = init_obj_slot_table((u8 **)mem);
 }
@@ -542,7 +542,7 @@ u32 create_text_entry(u8 *owner, u8 idx, u32 regionBase, u32 regionSize, u32 rec
 {
     u32 *slot;
     struct TextHolder *holder;
-    u32 off = (u32)idx << 2;
+    u32 off = idx << 2;
 
     owner += 0x20;
     slot = (u32 *)(owner + off);
@@ -556,7 +556,7 @@ u32 create_text_entry(u8 *owner, u8 idx, u32 regionBase, u32 regionSize, u32 rec
 /* Returns the halfword at offset 0x1A0 of entry idx of the owner's state block (entries are 0x100 bytes apart). */
 u16 read_entry_half_1a0(struct OwnerObj *owner, u8 idx)
 {
-    return *(u16 *)(owner->state + ((u32)idx << 8) + 0x1A0);
+    return *(u16 *)(owner->state + (idx << 8) + 0x1A0);
 }
 
 /* Stores value as a 32-bit word at offset 0x1784 of the owner's state block. */
@@ -621,7 +621,7 @@ void reset_entry_part(struct OwnerObj *obj, u8 idx, u32 arg)
     params[0] = 1;
     params[1] = arg;
     state = obj->state;
-    part = (struct PartCtl *)(((u32)idx << 8) + (u32)state);
+    part = (struct PartCtl *)((idx << 8) + (u32)state);
     part->unk1A0 = 0;
     cmd_reset_obj_part(obj, obj->state, params, idx);
 }
@@ -636,7 +636,7 @@ void reset_root_params(struct OwnerObj *owner, u32 arg)
  * unkE is 0x7FFF minus the second (ordering value). */
 void slot_place_sprite(struct SlotTable *table, u8 idx)
 {
-    u32 off = (u8)idx << 4;
+    u32 off = idx << 4;
     u8 *base = table->entries;
     struct SlotSprite *sprite;
     struct SlotEntry *entry;
@@ -658,7 +658,7 @@ void slot_place_sprite(struct SlotTable *table, u8 idx)
  * while it is still counting. */
 u32 slot_countdown_step(struct SlotTable *table, u8 idx)
 {
-    u32 off = (u32)idx << 4;
+    u32 off = idx << 4;
     u32 count;
     u8 remaining;
 
@@ -690,7 +690,7 @@ u32 slot_countdown_step(struct SlotTable *table, u8 idx)
 /* Detaches the sprite of slot idx from the active list and marks the slot as free (flag0F = 0). */
 void slot_detach_entry(struct SlotTable *table, u8 idx)
 {
-    struct SlotEntry *entry = (struct SlotEntry *)(table->entries + ((u32)idx << 4));
+    struct SlotEntry *entry = (struct SlotEntry *)(table->entries + (idx << 4));
 
     obj_detach_active(entry->obj);
     entry->inUse = 0;

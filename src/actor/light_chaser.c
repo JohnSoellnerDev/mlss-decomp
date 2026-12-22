@@ -207,7 +207,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
             obj->sprite->unk04 += 4;
             obj->sprite->unk06 += 4;
         }
-        if ((s16)obj->velX > 0) {
+        if (obj->velX > 0) {
             obj->sprite->unk11.bits.bit6 = 1;
         } else {
             obj->sprite->unk11.bits.bit6 = 0;
@@ -271,7 +271,7 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
     obj->overlay->unkE = 0x13;
 
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f0 = (u32)(sprite->unk1F.byte << 30) >> 30;
+    obj->overlay->unk1F.bits.f0 = (sprite->unk1F.byte << 30) >> 30;
     sprite = obj_get_sprite(obj);
     obj->overlay->unk1F.bits.f2 = (sprite->unk1F.byte & 0xC) >> 2;
     sprite = obj_get_sprite(obj);
@@ -338,10 +338,10 @@ u32 obj_behavior_e0e0(struct E0E0Char *obj, struct TileObj *ctx, u32 unused2, u3
         if (obj->unk38 > 1)
             obj->unk24 = E0E0_WAIT_HEROES;
         /* stand on the ground height under it (whole pixels, to 8.8 fixed point) */
-        obj->unk08 = (s32)(view_coord(ctx, obj->unk04) << 16) >> 8;
+        obj->unk08 = (view_coord(ctx, obj->unk04) << 16) >> 8;
         return OBJ_KEEP;
     case E0E0_WAIT_HEROES:
-        if (((struct E0E0Char *)gGamePtr->charA)->unk24 != 8 || ((struct E0E0Char *)gGamePtr->charB)->unk24 != 8)
+        if (gGamePtr->charA->unk24 != 8 || gGamePtr->charB->unk24 != 8)
             return OBJ_KEEP;
         return OBJ_DONE;
     case E0E0_TRIGGERED:

@@ -148,5 +148,5 @@ struct Fade *fade_start(struct Fade *obj, u8 kind, u8 *data)
 /* Returns the signed byte at offset 0x28 of an object. */
 s8 get_s8_28(u8 *obj)
 {
-    return *(s8 *)(obj + 0x28);
+    return *(obj + 0x28);
 }

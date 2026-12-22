@@ -100,7 +100,7 @@ void update_world_objects(void)
         if ((unit->flags11E & 0x100) != 0)
         {
             /* the cached pose is only valid while the unit is linked to itself */
-            if ((u32)unit != unit->self0 || (void *)unit->link != (void *)unit->poseCache)
+            if ((u32)unit != unit->self0 || unit->link != (void *)unit->poseCache)
             {
                 unit->poseCache = find_lowest_order_pose((struct Actor *)((u8 *)unit + 8));
             }
@@ -197,16 +197,16 @@ void marker_flag100_update(struct MarkerObj *obj)
             oamPool->oamUsed += 2;
             sprB->attr3 = 0;
             sprA->attr3 = 0;
-            xA = (s8)obj->data->unk5 + (u16)link->y2 - (s8)((struct MarkerDataU6 *)obj->data)->unk6;
-            sprA->attr0 = ((s8)gMarkerOffsetXTable[frameIdx] + xA) & 0xFF;
-            yA = (s8)obj->data->unk4 + (u16)link->unk0;
-            sprA->attr1 = ((s8)gMarkerOffsetYTable[frameIdx] + yA) & 0x1FF;
+            xA = obj->data->unk5 + (u16)link->y2 - obj->data->unk6;
+            sprA->attr0 = (gMarkerOffsetXTable[frameIdx] + xA) & 0xFF;
+            yA = obj->data->unk4 + link->unk0;
+            sprA->attr1 = (gMarkerOffsetYTable[frameIdx] + yA) & 0x1FF;
             sprA->attr2 = 0xB89B;
-            xB = (s8)obj->data->unk5 + (u16)link->y2 - (s8)((struct MarkerDataU6 *)obj->data)->unk6;
+            xB = obj->data->unk5 + (u16)link->y2 - obj->data->unk6;
             otherIdx = frameIdx ^ 1;
-            sprB->attr0 = ((s8)gMarkerOffsetXTable[otherIdx] + xB) & 0xFF;
-            yB = (s8)obj->data->unk4 + (u16)link->unk0;
-            sprB->attr1 = ((s8)gMarkerOffsetYTable[otherIdx] + yB) & 0x1FF;
+            sprB->attr0 = (gMarkerOffsetXTable[otherIdx] + xB) & 0xFF;
+            yB = obj->data->unk4 + link->unk0;
+            sprB->attr1 = (gMarkerOffsetYTable[otherIdx] + yB) & 0x1FF;
             sprB->attr2 = 0xB89C;
             if (obj->poseCache == 0)
             {
@@ -273,7 +273,7 @@ void marker_flag1_update(struct MarkerObj *obj)
             screenY = low + (s8)obj->frame;
         }
         oam->attr0 = screenY & 0xFF;
-        oam->attr1 = ((s8)obj->data->unk4 + link->unk0 - 3) & 0x1FF;
+        oam->attr1 = (obj->data->unk4 + link->unk0 - 3) & 0x1FF;
         oam->attr2 = 0xB899;
         cache = &obj->poseCache;
         if (*cache == NULL)
@@ -352,7 +352,7 @@ void marker_flag2_update(struct MarkerObj *obj)
             screenY = low + (s8)obj->frame;
         }
         oam->attr0 = screenY & 0xFF;
-        oam->attr1 = ((s8)obj->data->unk4 + link->unk0 - 3) & 0x1FF;
+        oam->attr1 = (obj->data->unk4 + link->unk0 - 3) & 0x1FF;
         oam->attr2 = 0xB89A;
         cache = &obj->poseCache;
         if (*cache == NULL)
@@ -486,7 +486,7 @@ void marker_flag400_update(struct MarkerObj *obj)
         partA = pool->oamCur;
         unitX = (s16)link->unk0;
         unitY = link->y2;
-        screenY = unitY + (s8)gTable400Y[(s8)obj->frame];
+        screenY = unitY + gTable400Y[(s8)obj->frame];
         partB = partA->next;
         pool->oamCur = partB->next;
         pool->oamUsed += 2;

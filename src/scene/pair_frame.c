@@ -675,7 +675,7 @@ void pair_frame_update(struct CtPair *room)
             {
                 struct CtSprite *spr = s->sprite294;
 
-                s->unk239 = spr->frame20 = (s->mode4 == 1) ? (u8)(s->unk23E / 32) : (u8)(room->flagsFB >> 3);
+                s->unk239 = spr->frame20 = (s->mode4 == 1) ? (s->unk23E / 32) : (room->flagsFB >> 3);
             }
         }
         switch (room->subs[1]->mode4)

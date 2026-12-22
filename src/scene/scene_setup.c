@@ -110,10 +110,10 @@ void scene_setup(s32 scene)
         ((struct GameModeFlags *)gGameMode)->mode = game_var_read(0x1E);
         if ((gGameMode[0] & 0x1F) != 0)
         {
-            if ((u16)read_var(0x1CD9) == 0)
+            if (read_var(0x1CD9) == 0)
                 ((struct GameModeFlags *)gGameMode)->mode = 1;
             else
-                ((struct GameModeFlags *)gGameMode)->mode = (u16)read_var(0x1CD9);
+                ((struct GameModeFlags *)gGameMode)->mode = read_var(0x1CD9);
         }
         ((struct GameModeFlags *)gGameMode)->bit5 = 1;
         ((struct GameModeFlags *)gGameMode)->bit6 = 1;
@@ -228,9 +228,9 @@ void cam_update(struct IrisObj *cam, u32 mode)
         cam->y += 0x400;
     if (sys->keys[0].held & DPAD_UP)
         cam->y -= 0x400;
-    if ((*(s16 *)&cam->flags & 1) && (*(s16 *)&cam->flags & 8))
+    if ((*&cam->flags & 1) && (*&cam->flags & 8))
     {
-        if ((s16)(*(s16 *)&cam->flags & IRIS_FLAG_GROWING))
+        if ((*(s16 *)&cam->flags & IRIS_FLAG_GROWING))
         {
             cam->base += cam->steps;
             if (cam->base >= cam->value)
@@ -559,7 +559,7 @@ void sync_script_vars(void)
 {
     u16 level;
 
-    if (((s32)((u32)gGameMode[0] << 27) >> 27) > 5)
+    if (((s32)(gGameMode[0] << 27) >> 27) > 5)
     {
         write_var(0x1CD9, 6);
     }
@@ -608,7 +608,7 @@ void hblank_iris_window(void)
                    | BLDCNT_TGT1_BG1 | BLDCNT_TGT1_BG0;
         REG_BLDY = 0x1F;
         REG_WIN0H = 0;
-        REG_DISPCNT &= (u16)~DISPCNT_WIN0_ON;
+        REG_DISPCNT &= ~DISPCNT_WIN0_ON;
     }
     else if (line > SCREEN_HEIGHT - buf->barLines)
     {
@@ -616,7 +616,7 @@ void hblank_iris_window(void)
                    | BLDCNT_TGT1_BG1 | BLDCNT_TGT1_BG0;
         REG_BLDY = 0x1F;
         REG_WIN0H = 0;
-        REG_DISPCNT &= (u16)~DISPCNT_WIN0_ON;
+        REG_DISPCNT &= ~DISPCNT_WIN0_ON;
     }
     else
     {
@@ -698,7 +698,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     *(u16 *)0x02000000 = 0;
     scene->flags = 0;
 
-    mode = ((s32)((u32)gGameMode[0] << 27)) >> 27;
+    mode = ((gGameMode[0] << 27)) >> 27;
     if (mode > 5)
     {
         scene->stateIndex = 1;
@@ -732,9 +732,9 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         void *task = heap_alloc2(0x1C, 1, gHeapTagSceneTask, 0);
 
         task_insert(task, 8, gHeapTagSceneTask);
-        *(u32 *)((u8 *)task + 0x18) = (u32)gSceneDisplayClass;
+        *(u32 *)(task + 0x18) = (u32)gSceneDisplayClass;
         *slot = task;
-        *(void **)((u8 *)task + 0x14) = scene;
+        *(void **)(task + 0x14) = scene;
     }
     gGamePtr = (struct GameState *)scene;
     *(vu16 *)0x02000050 = 0xDF;
@@ -765,7 +765,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         {
             for (i = 0; i <= 15; i++)
             {
-                u16 *p = (u16 *)((i << 1) + (pal << 5) + (u32)gBgPaletteShadow);
+                u16 *p = (u16 *)((i << 1) + (pal << 5) + gBgPaletteShadow);
                 u16 px = *p;
                 u16 r, g, b;
 
@@ -785,7 +785,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
         {
             for (j = 0; j <= 15; j++)
             {
-                u16 *p = (u16 *)((j << 1) + (pal << 5) + (u32)gBgPaletteShadow);
+                u16 *p = (u16 *)((j << 1) + (pal << 5) + gBgPaletteShadow);
                 u16 px = *p;
                 u16 r, g, b;
 
@@ -863,8 +863,8 @@ void scene_teardown(struct SceneState *state, u32 task)
     slot_reset(0);
     set_irq_callback(2, NULL);
     REG_IME = 0;
-    gDispStatShadow = gDispStatShadow & (u16)~DISPSTAT_HBLANK_IRQ;
-    REG_IE = REG_IE & (u16)~IRQ_HBLANK;
+    gDispStatShadow = gDispStatShadow & ~DISPSTAT_HBLANK_IRQ;
+    REG_IE = REG_IE & ~IRQ_HBLANK;
     REG_IF = REG_IF | IRQ_HBLANK;
     REG_IME = 1;
     set_irq_callback(4, NULL);
@@ -880,10 +880,10 @@ void scene_teardown(struct SceneState *state, u32 task)
     }
     heap_free(gIrisHblankBuf);
     gSys.bgPalDirty = 0xFFFF;
-    flagsByte = *(u8 *)(((u8 *)&gSys) + 0x888);
+    flagsByte = *(((u8 *)&gSys) + 0x888);
     mask = ~0x20;
     mask &= flagsByte;
-    *(u8 *)(((u8 *)&gSys) + 0x888) = mask;
+    *(((u8 *)&gSys) + 0x888) = mask;
     set_flags_2_3((u8 *)state->x14);
     obj_run_callbacks();
     *(u16 *)0x02000000 = DISPCNT_OBJ_1D_MAP;
@@ -948,10 +948,10 @@ void scene_build_state(struct SceneState *scene)
 
     scene->unk1CC8 = gSceneStateTable_083CCAC0[scene->stateIndex].unk1B;
     obj_setup_tiles((struct TileRing *)bg0Tiles, gSceneStateTable_083CCAC0[scene->stateIndex].tilesA,
-                    ((s32)((u32)gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16,
+                    ((s32)(gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16,
                     0x20, 0, 0, 0x0600B800, gSceneStateTable_083CCAC0[scene->stateIndex].extraA);
     obj_setup_tiles((struct TileRing *)scene->bg1, gSceneStateTable_083CCAC0[scene->stateIndex].tilesB,
-                    ((s32)((u32)gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16,
+                    ((s32)(gSceneStateTable_083CCAC0[scene->stateIndex].unk18 << 21)) >> 16,
                     0x20, 0, 0, 0x0600E800, gSceneStateTable_083CCAC0[scene->stateIndex].extraB);
 
     dst = (void **)&scene->timer;
@@ -960,7 +960,7 @@ void scene_build_state(struct SceneState *scene)
     *dst = obj_clear_bounds(heap_alloc2(0x18, 1, gHeapTagBounds, 0));
     dst = (void **)&scene->digits;
     *dst = obj_create_digits(heap_alloc2(0x38, 1, gHeapTagDigits, 0));
-    if (((s32)((u32)gGameMode[0] << 27) >> 27) > 5)
+    if (((gGameMode[0] << 27) >> 27) > 5)
         obj_set_value((struct TransSlotObj *)scene->digits, scene->unk1F2C);
 
     dst = (void **)&scene->window;
@@ -1221,7 +1221,7 @@ s32 transition_scene_update(struct GameState *game)
     s32 j;
 
     result = 0;
-    game_countdown_1f2a((struct GameState *)game);
+    game_countdown_1f2a(game);
     cam = *(struct Vec2 *)&game->camX;
     if (!(game->flags & 0x10))
     {
@@ -1310,7 +1310,7 @@ s32 transition_scene_update(struct GameState *game)
 
                 if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)(*hero)) && !(game->flags & 0x10))
                 {
-                    game_set_1f28((struct GameState *)game, 0x46);
+                    game_set_1f28(game, 0x46);
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 5);
                 }
                 ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[0], game->speed, (u32)&game->camX, 0);
@@ -1323,7 +1323,7 @@ s32 transition_scene_update(struct GameState *game)
 
                 if (hitboxes_overlap((struct IrisObj *)obj, (struct IrisObj *)(*hero)) && !(game->flags & 0x10))
                 {
-                    game_set_1f28((struct GameState *)game, 0x46);
+                    game_set_1f28(game, 0x46);
                     (*hero)->table->update((u8 *)*hero + (*hero)->table->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 5);
                 }
                 ((struct ChildTable *)obj->behavior)->update((u8 *)obj + ((struct ChildTable *)obj->behavior)->off10, game->tileBufs[1], game->speed, (u32)&game->camX, 0);
@@ -1592,7 +1592,7 @@ void *obj_create(void *unused, struct PlacementRecord *record)
     generic:
         obj = obj_create_e3c0(heap_alloc2(0x48, 1, heapTag, 0), record, 0);
         klass = ((struct CreateObj *)obj)->table;
-        klass->fn14((u8 *)obj + klass->off10, 0, 0, 0, 1);
+        klass->fn14(obj + klass->off10, 0, 0, 0, 1);
         return obj;
     case 2:
         obj = obj_init_e380(heap_alloc2(0x44, 1, gHeapTagObjKind2, 0), (u32)record, 0);
@@ -1679,7 +1679,7 @@ void game_set_chars_active(struct GameState *game, u32 active)
    registers, and builds the wave table for the horizontal wobble when the game has a wave amplitude. */
 void scene_update_screen(void *node)
 {
-    struct GameState *game = *(struct GameState **)((u8 *)node + 0x14);
+    struct GameState *game = *(struct GameState **)(node + 0x14);
     struct Sys *base;
     u16 **oamSlot;
     u16 *oam;
@@ -1698,27 +1698,27 @@ void scene_update_screen(void *node)
     oamSlot = &base->oamCur;
     oam = *oamSlot;
     gSpriteSortRoutine(gObjLists.buf3C,
-        (u8 *)gObjLists.buf3C + 0xA14);
+        gObjLists.buf3C + 0xA14);
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     *oamSlot = oam;
 
-    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *(vs32 *)&game->camX) >> 8,
-                         (game->bg1OffsetY + *(vs32 *)&game->camY) >> 8);
-    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[1], (game->bg3OffsetX + *(vs32 *)&game->camX) >> 8,
-                         (game->bg3OffsetY + *(vs32 *)&game->camY) >> 8);
+    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *&game->camX) >> 8,
+                         (game->bg1OffsetY + *&game->camY) >> 8);
+    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[1], (game->bg3OffsetX + *&game->camX) >> 8,
+                         (game->bg3OffsetY + *&game->camY) >> 8);
     if (game->flags & 4)
     {
-        obj_scroll_tile_ring((struct TileRing *)game->tileBufs[2], (game->bg3OffsetX + *(vs32 *)&game->camX) / 4 >> 8,
-                             (game->bg3OffsetY + *(vs32 *)&game->camY) / 4 >> 8);
-        x = (game->bg3OffsetX + *(vs32 *)&game->camX) / 4 >> 8;
+        obj_scroll_tile_ring((struct TileRing *)game->tileBufs[2], (game->bg3OffsetX + *&game->camX) / 4 >> 8,
+                             (game->bg3OffsetY + *&game->camY) / 4 >> 8);
+        x = (game->bg3OffsetX + *&game->camX) / 4 >> 8;
         gBg0HOfsShadow = x;
-        y = (game->bg3OffsetY + *(vs32 *)&game->camY) / 4 >> 8;
+        y = (game->bg3OffsetY + *&game->camY) / 4 >> 8;
         gBg0VOfsShadow = y;
     }
 
     dst = &gBg1HOfsShadow;
     *dst++ = (game->bg1OffsetX + *(vs32 *)&game->camX) >> 8;
-    *dst = (game->bg1OffsetY + *(vs32 *)&game->camY) >> 8;
+    *dst = (game->bg1OffsetY + *&game->camY) >> 8;
     bg2 = &gBg2HOfsShadow;
     *bg2++ = 0;
     *bg2 = 0;
@@ -1767,7 +1767,7 @@ u32 obj_mode_switch(struct HeroObj *hero, void *ctx, u16 speed, u32 arg3, u8 msg
       void *sprite;
       u16 hurtFlag;
       notHurt = hero->flags ^ CHAR_FLAG_HURT;
-      if ((((long) ((u16) notHurt)) & CHAR_FLAG_HURT) != 0)
+      if (((((u16) notHurt)) & CHAR_FLAG_HURT) != 0)
       {
         hurtFlag = CHAR_FLAG_HURT;
         hero->flags = hero->flags | hurtFlag;
@@ -1914,13 +1914,13 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
         {
             struct ChildTable *childTable = ((struct ChildObj *)hero->child)->table;
 
-            if (childTable->update((u8 *)hero->child + childTable->off10, view, speed, childArg, 0) != 0)
+            if (childTable->update(hero->child + childTable->off10, view, speed, childArg, 0) != 0)
             {
                 if (hero->child != 0)
                 {
                     struct ChildTable *table = ((struct ChildObj *)hero->child)->table;
 
-                    table->release((u8 *)hero->child + table->off8, 3);
+                    table->release(hero->child + table->off8, 3);
                 }
                 hero->child = 0;
             }
@@ -1928,7 +1928,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
             {
                 struct ChildTable *table = ((struct ChildObj *)hero->child)->table;
 
-                table->idle((u8 *)hero->child + table->off18, childArg);
+                table->idle(hero->child + table->off18, childArg);
             }
         }
         timer = (s16)--hero->hurtTimer;
@@ -1982,7 +1982,7 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
         break;
     default:
         ground = view_coord(ctx, obj->x);
-        obj->groundY = (s32)((u32)ground << 16) >> 8;
+        obj->groundY = (ground << 16) >> 8;
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
@@ -2075,7 +2075,7 @@ u32 obj_mode_step_alt(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 
         break;
     default:
         ground = view_coord(ctx, obj->x);
-        obj->groundY = (s32)((u32)ground << 16) >> 8;
+        obj->groundY = (s32)(ground << 16) >> 8;
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
