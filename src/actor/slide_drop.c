@@ -6,7 +6,6 @@
 #include "struct/flags78_bits.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
-#include "struct/actor_cands.h"
 #include "struct/world.h"
 #include "structs.h"
 #include "actor/actor_candidates.h"
@@ -755,9 +754,8 @@ void actor_link_partners_jump(struct Actor *obj)
         }
         else
         {
-            struct ActorCands *world = (struct ActorCands *)gWorld;
-            struct Actor *heroA = &world->cand70->body;
-            struct Actor *heroB = &world->cand74->body;
+            struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+            struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
             if (heroA->part->hp != 0)
                 partner_link_update(obj, heroA, 0xFF);

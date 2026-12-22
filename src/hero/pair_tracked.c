@@ -46,12 +46,11 @@ u32 hero_pair_start_with_pose(struct Actor *body)
  */
 void hero_pair_place_both_tracked(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
-    world->brosMove = 7;
-    /* world mode bits 6-7 from bit 0 of Luigi's flag sets 4 and 7 */
+    gWorld->brosMove = 7;
+    /* gWorld mode bits 6-7 from bit 0 of Luigi's flag sets 4 and 7 */
     gWorld->mode.bits.advance = (gParty->bros[1].hintHand & 1) + (gParty->bros[1].advancedHand & 1) * 2;
     set_slot_value(0x53, -1);
 

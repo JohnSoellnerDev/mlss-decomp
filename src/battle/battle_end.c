@@ -43,13 +43,12 @@
 
 /* Runs one frame of the world's object chain: draws the objects that have a pose, steps every object's motion and
  * runs its state handler (clearing its motion fields once the state ends). Returns the mask of the modes of the
- * objects drawn or still running a state, also kept in the top nibble of gWorld->busyKinds. */
+ * objects drawn or still running a state, also kept in gWorld->busyKinds. */
 u32 process_object_chain(void)
 {
     struct World *world;
     struct Actor *obj;
     u32 modes;
-    u32 shifted;
 
     modes = 0;
     obj = gWorld->layers;
@@ -122,8 +121,7 @@ u32 process_object_chain(void)
         } while (obj != NULL);
     }
     world = gWorld;
-    shifted = modes << 4;
-    world->busyKinds = (world->busyKinds & 0xF) | shifted;
+    world->busyKinds = modes;
     return modes;
 }
 
@@ -133,7 +131,6 @@ u32 process_object_chain(void)
  * soloAttack. Then hands over to state_update_hero_markers. */
 void world_mode_step(struct TaskNode *owner)
 {
-    struct World *world;
     struct ActorPart *curObj;
     struct Actor *actor;
     struct ActorPart *part;
@@ -150,11 +147,10 @@ void world_mode_step(struct TaskNode *owner)
     actor->attack->routine(actor);
     curObj->body.flags77.bits.hitOnce = 0;
     curObj->body.flags77.bits.skipHurt = 0;
-    world = gWorld;
-    if (world->command == COMMAND_BROS)
+    if (gWorld->command == COMMAND_BROS)
     {
-        steps = ((world->brosAttack & 0x7F) / 3) + 1;
-        world->attackKinds = steps | (steps << 2);
+        steps = ((gWorld->brosAttack & 0x7F) / 3) + 1;
+        gWorld->attackKinds = steps | (steps << 2);
         part = actor->part;
         bp = part->bp;
         if (gWorld->flags2BF.bits.brosLevel <= 1)
@@ -165,7 +161,7 @@ void world_mode_step(struct TaskNode *owner)
     }
     else
     {
-        world->attackKinds = (world->soloAttack & 0x7F) + 1;
+        gWorld->attackKinds = (gWorld->soloAttack & 0x7F) + 1;
         if (gWorld->active->id == -2)
             gWorld->attackKinds <<= 2;
     }
@@ -270,7 +266,6 @@ void state_update_hero_markers(struct TaskNode *owner)
    state_place_sprite_at_obj. */
 void state_hero_anim_begin(struct TaskNode *owner)
 {
-    struct World *world;
     struct ActorPart *curObj;
     s32 index;
 
@@ -279,19 +274,18 @@ void state_hero_anim_begin(struct TaskNode *owner)
     {
         return;
     }
-    world = gWorld;
-    curObj = world->active;
+    curObj = gWorld->active;
     owner->x = 0;
     switch (curObj->gearEffect[0])
     {
     case 4:
-        owner->x = world->timer2D6 / 10;
+        owner->x = gWorld->timer2D6 / 10;
         break;
     case 5:
-        owner->x = world->timer2D6 / 10;
+        owner->x = gWorld->timer2D6 / 10;
         break;
     case 6:
-        owner->x = world->timer2D6 / 10;
+        owner->x = gWorld->timer2D6 / 10;
         break;
     }
     if (owner->x <= 0)
@@ -326,7 +320,6 @@ void state_hero_anim_begin(struct TaskNode *owner)
  */
 void state_choose_hero(struct TaskNode *owner)
 {
-    struct World *world;
     struct ActorPart *figA;
     struct ActorPart *figB;
     u32 pick;
@@ -337,18 +330,17 @@ void state_choose_hero(struct TaskNode *owner)
         return;
     }
     owner->fn = state_check_slots;
-    world = gWorld;
-    if (world->active->id >= 0)
+    if (gWorld->active->id >= 0)
     {
         clear_cur_flags(0x200);
         set_cur_flags_pending(0x4000);
     }
     else
     {
-        if (world->flags0B.bits.perfect)
+        if (gWorld->flags0B.bits.perfect)
         {
-            figA = world->fig[0];
-            figB = world->fig[1];
+            figA = gWorld->fig[0];
+            figB = gWorld->fig[1];
             pick = 0;
             if (figA->body.mode.bits.side == SIDE_HERO && figB->body.mode.bits.side == SIDE_HERO &&
                 !(figA->status & 0x300) && !(figB->status & 0x300))
@@ -363,8 +355,7 @@ void state_choose_hero(struct TaskNode *owner)
             }
             else
             {
-                world = gWorld;
-                world->flags0B.bits.perfect = 0;
+                gWorld->flags0B.bits.perfect = 0;
             }
             clear_cur_flags(8);
             set_cur_flags_pending(0x80);
@@ -375,8 +366,7 @@ void state_choose_hero(struct TaskNode *owner)
             set_cur_flags_pending(0x80);
         }
     }
-    world = gWorld;
-    world->flagsC.bits.showButtons = 0;
+    gWorld->flagsC.bits.showButtons = 0;
 }
 
 /*
@@ -387,7 +377,6 @@ void state_choose_hero(struct TaskNode *owner)
  */
 void state_check_slots(struct TaskNode *owner)
 {
-    struct World *world;
     struct ActorPart *obj;
     s32 i;
     u32 mode;
@@ -396,8 +385,7 @@ void state_check_slots(struct TaskNode *owner)
     {
         return;
     }
-    world = gWorld;
-    if (world->heroesLeft == 0 || world->enemiesLeft == 0)
+    if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
     {
         owner->fn = state_wait_free_slots;
         return;
@@ -405,7 +393,7 @@ void state_check_slots(struct TaskNode *owner)
     owner->fn = state_wait_menu_ready;
     for (i = 0; i < 8; i++)
     {
-        obj = world->slots[i];
+        obj = gWorld->slots[i];
         mode = 6 & obj->body.mode.byte;
         if (mode != 6 && mode != 0 && !obj->flags110.bits.hadTurn)
         {
@@ -430,20 +418,17 @@ void state_check_slots(struct TaskNode *owner)
  */
 void state_wait_free_slots(struct TaskNode *owner)
 {
-    struct World *world;
-
     if (world_list_idle() == 0)
     {
         return;
     }
-    world = gWorld;
-    if (world->flags0B.bits.heroJumps)
+    if (gWorld->flags0B.bits.heroJumps)
     {
         return;
     }
-    if (world->flagsC.bits.carrying && world->enemiesLeft == 0)
+    if (gWorld->flagsC.bits.carrying && gWorld->enemiesLeft == 0)
     {
-        if (!((world->fig[0]->status | world->fig[1]->status) & 0x300))
+        if (!((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300))
         {
             gWorkBuf->savedState = state_wait_free_slots;
             owner->fn = figure_pair_begin;
@@ -623,13 +608,11 @@ void state_fig_flags_reset(struct TaskNode *owner)
  */
 void state_setup_status_display(struct TaskNode *owner)
 {
-    struct World *world;
     u32 glyphIndex;
 
-    world = gWorld;
-    if (world->ko.bits.state != KO_NONE)
+    if (gWorld->ko.bits.state != KO_NONE)
     {
-        draw_sprite_block(4, 0, 0x20, 0xFF, world->fig[world->ko.bits.hero]->sprite->palMask);
+        draw_sprite_block(4, 0, 0x20, 0xFF, gWorld->fig[gWorld->ko.bits.hero]->sprite->palMask);
         glyphIndex = gGlyphIndexTable[0];
     }
     else

@@ -183,11 +183,12 @@ union WorldFlags2C1Byte
     struct WorldFlags2C1Bits bits;
 } __attribute__((packed));
 
-/* World.affine as bits: affineNext counts the OAM affine parameter slots (32) handed out downwards */
+/* World.affine as bits */
 struct WorldAffineFlags
 {
-    u8 affineNext : 5;
-    u8 hi3 : 3;
+    u8 affineNext : 5; /* the 32 OAM affine parameter slots are handed out downwards */
+    /* a command block is on the move, the others stand still: 1-4 the one of commandBlocks, 5 takenBlock */
+    u8 movingBlock : 3;
 } __attribute__((packed));
 
 union WorldAffineByte
@@ -221,7 +222,8 @@ struct World
     union WorldAffineByte affine;
     u8 attackKinds : 4; /* 2 bits per hero: the last attack was 1 jump, 2 hammer, 3 hand */
     u8 unused8 : 4;
-    u8 busyKinds; /* bits 4-7: what process_object_chain found running */
+    u8 palette15Users : 4; /* effects that have their colours in OBJ palette 15 */
+    u8 busyKinds : 4; /* 1 << ActorModeBits.side of the objects drawn or running a state */
     union WorldModeByte mode;
     union WorldFlags0BByte flags0B;
     union WorldFlagsCByte flagsC; /* bit 3 picks the slow frame setup */
@@ -264,8 +266,13 @@ struct World
     struct Sprite *partsA[2];
     struct DrawNode *nodeFree;
     struct DrawNode *nodeUsed;
+
     /* free 0x1C-byte nodes: struct SpriteNode (sprite_node_alloc) or a number popup */
-    struct PopupNode *nodePool;
+    union
+    {
+        struct SpriteNode *points;
+        struct PopupNode *popups;
+    } nodePool;
     struct BattleScript *cur;
     struct Menu *menu248;
     struct BattleMap *battleMap;
@@ -273,7 +280,8 @@ struct World
     struct RasterNode *rasterList;
     struct RasterNode *rasterCur;
     void (*frameHook)(void);
-    u32 saved260; /* IRQ 2 callback saved by enter_special_mode; nonzero while that mode is on */
+    void (*savedIrq)(
+        void); /* the IRQ 2 callback before enter_special_mode or zoom_spin_start, NULL when both are off */
     /* each hero's state while it is parked (try_park_in_slot), by ~Data.slot */
     void (*savedState[2])(struct Actor *);
     u16 tile26C;
@@ -310,7 +318,7 @@ struct World
     u16 timer2D4;
     s16 timer2D6;
     struct BattleParams *params;
-    struct ActionEntry *curEntry;
+    const struct ItemEntry *usedItem; /* the item being used */
     u32 partGfx[3]; /* the graphics of up to three kinds of enemies */
     struct BattleGfxSizes gfxSizes; /* of partGfx */
     void *objHook; /* reset_obj_hook gets it at the end */
@@ -318,7 +326,8 @@ struct World
     u8 paused; /* nonzero: the state and the objects do not run */
     u8 dodge; /* enum DodgeKind of the attack going on (Attack.dodge) */
     u8 filler2FA[0x2FC - 0x2FA];
-    struct Actor *commandBlocks[5]; /* the blocks of the battle menu, on a ring over the hero */
+    struct Actor *commandBlocks[4]; /* the blocks of the battle menu, on a ring over the hero */
+    struct Actor *takenBlock[1]; /* the one the hero picked, off the ring */
     struct StatusTask *statusObj;
     u16 blockRadius;
     u16 blockAngle;

@@ -5,17 +5,6 @@
 #include "stack_arg.h"
 #include "struct/symbol_entry.h"
 
-// Structures used by more than one source file.
-
-// flags76: action mode and kind
-struct ActBits
-{
-    u8 unk0 : 1;
-    u8 mode : 2;
-    u8 kind : 3;
-    u8 unk6 : 2;
-};
-
 struct AnimPic
 {
     struct AnimPose *sprite;
@@ -71,11 +60,6 @@ struct BitsFlag1D6
     u8 b0 : 1;
     u8 b1 : 1;
     u8 rest : 6;
-};
-
-struct Block24
-{
-    u8 bytes[24];
 };
 
 /* a count355 value and the record to load when the counter reaches it */
@@ -212,13 +196,6 @@ struct Lo4Bits
     u8 b23 : 2;
     u8 rest : 4;
 };
-
-/* A 7-bit field in the low bits of a byte. */
-struct Lo7Bits
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-} __attribute__((packed));
 
 /* gTblMapLayers, per map: the indices into gLayerSets of its layers 1 and 2 */
 struct MapLayerPair

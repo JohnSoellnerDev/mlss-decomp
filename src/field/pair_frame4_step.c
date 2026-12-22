@@ -5,7 +5,6 @@
 #include "struct/bit1_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/pair_vt_slot.h"
-#include "struct/bit0_bits.h"
 #include "struct/vt_slot.h"
 #include "structs.h"
 #include "field/pair_steps.h"

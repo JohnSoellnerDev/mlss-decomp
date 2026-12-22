@@ -376,9 +376,6 @@ void cmd_update_kind(struct BattleScript *script, struct BattleThread *thread, u
  * start + (dx, -dy), the scroll is reset and the task's scroll flags (0x100, BATTLE_SCRIPT_HOLD) are cleared. */
 void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
 {
-    u32 zero;
-    u8 *progress;
-    u8 *world;
     s32 dx;
     s32 dy;
     s32 covered;
@@ -387,15 +384,11 @@ void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
     struct BattleMap *map;
     s32 x;
     s32 y;
-    u16 sum;
 
     dx = gWorld->scrollDX;
     dy = gWorld->scrollDY;
-    progress = ((u8 *)gWorld) + WORLD_SCROLL_PROGRESS;
-    sum = *(u16 *)progress + gWorld->scrollSpeed;
-    zero = 0;
-    *(u16 *)progress = sum;
-    covered = *(s16 *)progress;
+    gWorld->scrollProgress += gWorld->scrollSpeed;
+    covered = (s16)gWorld->scrollProgress;
     if (covered < 0)
     {
         covered += 0xF;
@@ -412,9 +405,8 @@ void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
     else
     {
         set_obj_target(gWorld->battleMap, gWorld->scrollStartX + dx, gWorld->scrollStartY - dy);
-        world = (u8 *)gWorld;
-        *(u16 *)(world + WORLD_SCROLL_PROGRESS) = zero;
-        *(u16 *)(world + WORLD_SCROLL_SPEED) = zero;
+        gWorld->scrollProgress = 0;
+        gWorld->scrollSpeed = 0;
         thread->thread.flags &= ~(SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD);
     }
 }

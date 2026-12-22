@@ -37,9 +37,8 @@
  */
 void hero_a_sprite_place_partner(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
     /* sprite flags bit 3: the animation has finished */
@@ -269,9 +268,8 @@ after_zero:
    before the pair goes on to sprite_fx_hero_a_active_link_partner. */
 void hero_a_active_fx_start_step(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body_a);
     if (body_a->flags.motion.done)
@@ -303,8 +301,7 @@ void hero_a_active_fx_start_step(struct Actor *body)
    hero_a_sprite_place_pose5. */
 void sprite_fx_hero_a_active_link_partner(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
     struct ActorPart *partnerData;
 
@@ -333,8 +330,7 @@ void sprite_fx_hero_a_active_link_partner(struct Actor *body)
    has a pose index) and goes on to hero_pair_a_active_place_finish. */
 void hero_a_sprite_place_pose5(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
     if (body_a->sprite->flags.bits.animDone)
     {
@@ -363,9 +359,8 @@ void hero_a_sprite_place_pose5(struct Actor *body)
    enter_finish_rebuild. */
 void hero_pair_a_active_place_finish(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body_a);
     if (body_a->flags.motion.done)
@@ -386,8 +381,7 @@ void hero_pair_a_active_place_finish(struct Actor *body)
    hero_b_active_place_finish. */
 void hero_b_sprite_place_mirror(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_b->sprite->flags.bits.animDone)
     {
@@ -417,8 +411,7 @@ void hero_b_sprite_place_mirror(struct Actor *body)
    pose facing along its span, and hands it to enter_finish_rebuild. */
 void hero_b_active_place_finish(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion(body_b);
     if (body_b->flags.motion.done)
@@ -438,9 +431,8 @@ void hero_b_active_place_finish(struct Actor *body)
  * hero_a_jump_step_bc114. */
 void hero_a_place_jump_arc(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     s32 top;
     s32 topSquared;

@@ -3,13 +3,11 @@
 
 #include "global.h"
 #include "struct/flags78_bits.h"
-#include "struct/obj_flag_bits.h"
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "struct/actor_flags77_byte.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "struct/actor_cands.h"
 #include "actor/actor_motion.h"
 #include "actor/place_steps.h"
 #include "effect/particle_points.h"
@@ -667,7 +665,7 @@ void loop_targets_then_move(struct Actor *obj)
 {
     s32 moveSpeed = 0x180;
     struct Actor *target;
-    struct ActorCands *world;
+    struct World *world;
     s32 *targetXPtr;
     s32 *targetYPtr;
     s32 *targetHPtr;
@@ -698,10 +696,10 @@ void loop_targets_then_move(struct Actor *obj)
             candToggle = &obj->paramA8;
             do
             {
-                world = (struct ActorCands *)gWorld;
+                world = gWorld;
                 candIdx = (*candToggle + 1) & 1;
                 *candToggle = candIdx;
-                target = &((struct ActorPart *)world->actors[candIdx + 6])->body;
+                target = &world->slots[candIdx + HERO_SLOT_A]->body;
                 hp = target->part->hp;
                 deadCand = 1;
                 if (hp != 0)

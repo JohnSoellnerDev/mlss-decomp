@@ -1294,13 +1294,6 @@ void state_figure_end(struct TaskNode *owner)
  * else plus kindBase; without a table every slot is kind 5), creating the slot object where there is
  * none, and releases the slots past task->count. A slot the lock has picked up goes back into its place
  * first. Sets the scroll step for the slots shown. */
-/* World.commandBlocks[4] (0x30C) as its own array so status_slots_setup emits base + 0x30C before indexing. */
-struct WorldHeld
-{
-    u8 filler0[0x30C];
-    struct Actor *held[1];
-};
-
 void status_slots_setup(struct StatusTask *task)
 {
     s32 count;
@@ -1314,10 +1307,9 @@ void status_slots_setup(struct StatusTask *task)
     count = task->count;
     kindBase = task->base;
     kinds = task->kinds;
-    if (gWorld->affine.bits.hi3)
+    if (gWorld->affine.bits.movingBlock)
     {
-        /* lock slots 1-4 are slots[0-3], 5 is held[0] */
-        picked = ((struct WorldHeld *)gWorld)->held[(gWorld->affine.byte >> 5) - 5];
+        picked = gWorld->takenBlock[gWorld->affine.bits.movingBlock - 5];
         for (i = 0;; i++)
         {
             if (kinds != NULL)
@@ -1334,8 +1326,8 @@ void status_slots_setup(struct StatusTask *task)
         if (gWorld->commandBlocks[i] != NULL)
             obj_release(gWorld->commandBlocks[i]);
         gWorld->commandBlocks[i] = picked;
-        ((struct WorldHeld *)gWorld)->held[(gWorld->affine.byte >> 5) - 5] = NULL;
-        gWorld->affine.bits.hi3 = i + 1;
+        gWorld->takenBlock[gWorld->affine.bits.movingBlock - 5] = NULL;
+        gWorld->affine.bits.movingBlock = i + 1;
     }
     for (i = 0; i < count; i++)
     {
@@ -1370,9 +1362,6 @@ void status_slots_setup(struct StatusTask *task)
     gWorld->blockAngle = DIV(gWorld->statusObj->index << 8, count);
     task->fn = state_status_wait_slot;
 }
-
-/* gWorld->affine.byte bits that freeze the battle's command blocks */
-#define WORLD_LOCK_INPUT 0xE0
 
 /* Obj.state of a command block (set by status_slots_update) */
 #define CMD_BLOCK_STATE_DISABLED 1     /* greyed out: a jump bounces off it but can't pick it */
@@ -1441,20 +1430,17 @@ static inline void oam_write_big_tiles(u32 tiles, s32 x, s32 y)
    object is still occupied; when that slot is free, it clears the lock bits and returns to the slot update. */
 void state_status_wait_slot(struct StatusTask *owner)
 {
-    struct World *world;
-
     status_slots_update(owner);
-    world = gWorld;
-    if (((world->blockRadius += 0x400) << 16) > 0x1FFF0000)
+    if (((gWorld->blockRadius += 0x400) << 16) > 0x1FFF0000)
     {
-        world->blockRadius = 0x2000;
+        gWorld->blockRadius = 0x2000;
         if (gWorld->commandBlocks[gWorld->statusObj->index]->state != NULL)
         {
             owner->fn = status_wait_slot;
         }
         else
         {
-            world->affine.bits.hi3 = 0;
+            gWorld->affine.bits.movingBlock = 0;
             owner->fn = status_slots_update;
         }
     }
@@ -1498,7 +1484,6 @@ void state_status_release(struct StatusTask *owner)
    status object's index lifts while it is idle. */
 void status_slots_update(struct StatusTask *owner)
 {
-    struct World *world;
     struct ActorPart *active;
     struct Actor *slot;
     struct ActorPart *fig;
@@ -1519,14 +1504,13 @@ void status_slots_update(struct StatusTask *owner)
     s32 dx;
     s32 dy;
 
-    world = gWorld;
-    active = world->active;
+    active = gWorld->active;
     activeX = active->body.posX;
     activeY = active->body.posY;
     timer = owner->shown;
-    counter = (s16)world->blockRadius;
-    statusSlot = world->statusObj->index;
-    scroll = (s16)world->blockAngle;
+    counter = (s16)gWorld->blockRadius;
+    statusSlot = gWorld->statusObj->index;
+    scroll = (s16)gWorld->blockAngle;
 
     scrollTarget = DIV(statusSlot << 8, timer);
     delta = (scrollTarget - scroll) & 0xFF;
@@ -1610,7 +1594,7 @@ void status_slots_update(struct StatusTask *owner)
             break;
         }
         slot->paramA0 = state;
-        if (i == (gWorld->affine.byte >> 5) - 1)
+        if (i == gWorld->affine.bits.movingBlock - 1)
         {
             continue;
         }
@@ -1867,7 +1851,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
     s32 next;
 
     sel = cursor & 0x7F;
-    if (gWorld->affine.bits.hi3 == 0)
+    if (gWorld->affine.bits.movingBlock == 0)
     {
         if (gWorld->commandBlocks[sel] == NULL || gWorld->commandBlocks[sel]->state == NULL)
         {
@@ -1906,15 +1890,13 @@ s32 status_cursor_step(u32 cursor, u32 count)
  */
 s32 slot_marker_step(u32 slot)
 {
-    struct World *world;
     struct Actor *block;
     struct Actor *bro;
     s32 topZ;
     s32 speed;
 
-    world = gWorld;
-    block = world->commandBlocks[slot];
-    if (world->affine.bits.hi3 != 0)
+    block = gWorld->commandBlocks[slot];
+    if (gWorld->affine.bits.movingBlock != 0)
     {
         return 0;
     }
@@ -1930,7 +1912,7 @@ s32 slot_marker_step(u32 slot)
     {
         return 0;
     }
-    bro = &world->active->body;
+    bro = &gWorld->active->body;
     if (bro->dh < 0)
     {
         return 0;
@@ -2204,7 +2186,6 @@ void battle_draw_number_scaled(u32 digits, s32 x, s32 y, s32 scale, s32 alignRig
    its motion restarts and its state-release task is queued. */
 void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
 {
-    struct World *world;
     struct Actor *obj;
     struct Sprite *picBits;
     s32 action;
@@ -2215,9 +2196,8 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
     s32 *posX;
 
     action = mode;
-    world = gWorld;
-    obj = *(struct Actor **)((u8 *)world + 0x278);
-    if (world->active == world->slots[HERO_SLOT_B])
+    obj = gWorld->cursorObj;
+    if (gWorld->active == gWorld->slots[HERO_SLOT_B])
     {
         action += 1;
     }
@@ -2227,7 +2207,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
         obj->flags.bits.noShadow = 1;
         sprite_set_action(obj, action, 0, 0);
         obj->drawGroup = 0x80;
-        *(struct Actor **)((u8 *)gWorld + 0x278) = obj;
+        gWorld->cursorObj = obj;
     }
     else
     {
@@ -2529,7 +2509,6 @@ void update_voice_message(struct RasterNode *owner)
    or 0x32C) and records the kind with bit 31 set. */
 void set_world_effect(s32 kind)
 {
-    struct World *world;
     struct WorldEffect *effect;
 
     effect = gWorld->effect;
@@ -2542,8 +2521,7 @@ void set_world_effect(s32 kind)
         effect = task_create_list_48(draw_world_effect_rows, NULL);
         effect->kind = -1;
     }
-    world = gWorld;
-    world->effect = effect;
+    gWorld->effect = effect;
     effect->scroll = 0;
     effect->row = 0;
     if ((effect->kind & 0xF) != (kind & 0xF))
@@ -2551,13 +2529,13 @@ void set_world_effect(s32 kind)
         switch (kind)
         {
         case 0:
-            effect->items = (u8 *)world + 0x320;
+            effect->items = gWorld->soloAttacks;
             break;
         case 1:
-            effect->items = (u8 *)world + 0x323;
+            effect->items = gWorld->brosAttacks;
             break;
         case 2:
-            effect->items = (u8 *)world + 0x32C;
+            effect->items = gWorld->items;
             break;
         }
         effect->kind = kind | 0x80000000;
@@ -3504,6 +3482,7 @@ void update_slot_display(u32 index)
     s32 lastFrame;
     s32 storedState;
     u32 slotOffset;
+    u8 *slots;
     u8 *slotBase;
     u8 state;
 
@@ -3513,10 +3492,8 @@ void update_slot_display(u32 index)
     {
         return;
     }
-    {
-        u8 *slots = (u8 *)world + 0x284;
-        slot = *(struct TaskNode **)(slots + slotOffset);
-    }
+    slots = (u8 *)world->slotObjs;
+    slot = *(struct TaskNode **)(slots + slotOffset);
     if (slot != NULL)
     {
         obj = slot;
@@ -3526,7 +3503,7 @@ void update_slot_display(u32 index)
         created = list_add_task(&world->taskList, step_slot_object);
         created->obj = slot;
         created->index = 0;
-        slotBase = (u8 *)gWorld + 0x284;
+        slotBase = (u8 *)gWorld->slotObjs;
         *(struct TaskNode **)(slotBase + slotOffset) = created;
         obj = created;
     }
@@ -4585,9 +4562,9 @@ void draw_digits_49_p11(u32 value, u32 x, s32 y, s32 right)
  * then starts its motion with the active object's position (baseX, baseY) and the 0x3000/0x3800 speeds. */
 u32 status_anim_wait(void)
 {
-    struct Actor *held = gWorld->commandBlocks[4];
+    struct Actor *held = gWorld->takenBlock[0];
 
-    gWorld->affine.bits.hi3 = 5;
+    gWorld->affine.bits.movingBlock = 5;
     while (held == NULL)
     {
     }
@@ -4595,26 +4572,25 @@ u32 status_anim_wait(void)
                                  0x3800);
 }
 
-/* Takes the object out of the status slot (slots[statusObj->index]), keeps it in held[0] and
+/* Takes the object out of the status slot (slots[statusObj->index]), keeps it in takenBlock and
    starts its jump to a point left of and above the active object (32 and 8 px in 8.8 fixed point).
    status_anim_wait then sends it on to the active object. */
 u32 status_anim_start(void)
 {
-    struct World *world = gWorld;
-    s32 offset = world->statusObj->index * sizeof(struct Actor *);
-    struct Actor **entry = world->commandBlocks;
-    struct Actor *obj, *empty;
+    s32 offset = gWorld->statusObj->index * sizeof(struct Actor *);
+    struct Actor **slot = gWorld->commandBlocks;
+    struct Actor *block, *none;
     struct ActorPart *active;
     s32 targetY;
 
-    entry = (struct Actor **)((u8 *)entry + offset);
-    obj = *entry;
-    active = world->active;
+    slot = (struct Actor **)((u8 *)slot + offset);
+    block = *slot;
+    active = gWorld->active;
     targetY = active->body.baseY - 0x800;
-    empty = NULL;
-    world->commandBlocks[4] = obj;
-    *entry = empty;
-    return (u32)obj_motion_start(obj, active->body.baseX - 0x2000, targetY, 0, 0x3800);
+    none = NULL;
+    gWorld->takenBlock[0] = block;
+    *slot = none;
+    return (u32)obj_motion_start(block, active->body.baseX - 0x2000, targetY, 0, 0x3800);
 }
 
 /* Sets the status display's word (hopSpeed) to 0x241. */
@@ -4631,7 +4607,7 @@ void status_wait_slot(struct StatusTask *owner)
     status_slots_update(owner);
     if (gWorld->commandBlocks[gWorld->statusObj->index]->state == NULL)
     {
-        gWorld->affine.bits.hi3 = 0;
+        gWorld->affine.bits.movingBlock = 0;
         owner->fn = status_slots_update;
     }
 }

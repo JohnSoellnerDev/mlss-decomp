@@ -12,7 +12,6 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/task_data.h"
-#include "struct/sprite_state.h"
 #include "struct/sprite.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
@@ -134,8 +133,8 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
     task->fn = (void *)drawFn;
     task->timer = 0;
     world->taskList = task;
-    node = (*pworld)->nodePool;
-    (*pworld)->nodePool = node->next;
+    node = (*pworld)->nodePool.popups;
+    (*pworld)->nodePool.popups = node->next;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, node, sizeof(struct PopupNode));
     /* world point to screen */
     offset_three_words((*pworld)->battleMap, &x, &y, &z, 0);
@@ -195,8 +194,8 @@ void popup_fade_step(struct TaskNode *task)
             *out = 0;
         if (node != NULL)
         {
-            node->next = gWorld->nodePool;
-            gWorld->nodePool = node;
+            node->next = gWorld->nodePool.popups;
+            gWorld->nodePool.popups = node;
         }
         task->fn = NULL;
     }
@@ -224,8 +223,8 @@ struct TaskNode *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
     task->fn = (void *)drawFn;
     task->timer = 0;
     world->taskList = task;
-    node = (*pworld)->nodePool;
-    (*pworld)->nodePool = node->next;
+    node = (*pworld)->nodePool.popups;
+    (*pworld)->nodePool.popups = node->next;
     ((void (*)(u32, void *, u32))gMemRoutines)(0, node, sizeof(struct PopupNode));
     /* world point to screen */
     offset_three_words((*pworld)->battleMap, &x, &y, &z, 0);
@@ -283,8 +282,8 @@ void popup_fade_step_b(struct TaskNode *task)
             *out = 0;
         if (node != NULL)
         {
-            node->next = gWorld->nodePool;
-            gWorld->nodePool = node;
+            node->next = gWorld->nodePool.popups;
+            gWorld->nodePool.popups = node;
         }
         task->fn = NULL;
     }
@@ -326,9 +325,9 @@ struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     state->taskList = t;
     task = t;
     {
-        struct PopupNode *n = (*pworld)->nodePool;
+        struct PopupNode *n = (*pworld)->nodePool.popups;
 
-        (*pworld)->nodePool = n->next;
+        (*pworld)->nodePool.popups = n->next;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, n, 0x1C);
         node = n;
     }
@@ -369,8 +368,8 @@ void popup_wave_step(struct TaskNode *task)
     {
         if (node != NULL)
         {
-            node->next = gWorld->nodePool;
-            gWorld->nodePool = node;
+            node->next = gWorld->nodePool.popups;
+            gWorld->nodePool.popups = node;
         }
         task->fn = NULL;
     }
@@ -492,7 +491,6 @@ void task_frame_update(void)
     struct RasterNode *rprev;
     struct RasterNode *rcur;
     struct RasterNode *first;
-    struct World *world;
 
     if (gWorld->frameHook != NULL)
         gWorld->frameHook();
@@ -587,8 +585,7 @@ void task_frame_update(void)
             node = rnext;
         } while (node != NULL);
 
-        world = gWorld;
-        first = world->rasterList;
+        first = gWorld->rasterList;
         if (first != NULL)
         {
             REG_IME = 0;
@@ -597,7 +594,7 @@ void task_frame_update(void)
             REG_IE |= IRQ_VCOUNT;
             REG_IF |= IRQ_VCOUNT;
             REG_IME = 1;
-            world->rasterCur = first;
+            gWorld->rasterCur = first;
         }
         else
         {
@@ -2231,12 +2228,12 @@ void oam_list_rows_b(struct OamNode *row, u32 count)
 
 struct DrawNode *sprite_node_take_link(struct Actor *actor)
 {
-    struct SpriteState *state;
+    struct World *state;
     struct DrawNode *node;
 
     /* Takes a node off the free list, moves it to the used list, and links it to the actor: its sprite
        drawn at the actor and each node of its chain. */
-    state = (struct SpriteState *)gWorld;
+    state = gWorld;
     node = state->nodeFree;
     state->nodeFree = node->next;
     node->next = state->nodeUsed;
@@ -2251,7 +2248,7 @@ struct DrawNode *sprite_node_take_link(struct Actor *actor)
 /* Takes the first node off the free list, pushes it onto the used list, clears its layer and returns it. */
 struct DrawNode *sprite_node_take(void)
 {
-    struct SpriteState *state = (struct SpriteState *)gWorld;
+    struct World *state = gWorld;
     struct DrawNode *node = state->nodeFree;
 
     state->nodeFree = node->next;
@@ -2276,8 +2273,8 @@ struct SpriteNode *sprite_node_release(struct SpriteNode *node)
     if (node == NULL)
         return NULL;
     rest = node->next;
-    node->next = (struct SpriteNode *)gWorld->nodePool;
-    ((struct SpriteState *)gWorld)->nodePool = node;
+    node->next = gWorld->nodePool.points;
+    gWorld->nodePool.points = node;
     return rest;
 }
 
@@ -2285,9 +2282,9 @@ struct SpriteNode *sprite_node_release(struct SpriteNode *node)
  * stores the position (x, y, z) in it. */
 struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
 {
-    struct SpriteNode *node = (struct SpriteNode *)gWorld->nodePool;
+    struct SpriteNode *node = gWorld->nodePool.points;
 
-    ((struct SpriteState *)gWorld)->nodePool = node->next;
+    gWorld->nodePool.points = node->next;
     ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, sizeof(struct SpriteNode));
     node->x = x;
     node->y = y;
@@ -2299,9 +2296,9 @@ struct SpriteNode *sprite_node_alloc(s32 x, s32 y, s32 z)
  * routine's fill with 0), and returns it. */
 struct SpriteNode *sprite_node_alloc_default(void)
 {
-    struct SpriteNode *node = (struct SpriteNode *)gWorld->nodePool;
+    struct SpriteNode *node = gWorld->nodePool.points;
 
-    ((struct SpriteState *)gWorld)->nodePool = node->next;
+    gWorld->nodePool.points = node->next;
     ((void (*)(u32, struct SpriteNode *, u32))gMemRoutines)(0, node, sizeof(struct SpriteNode));
     return node;
 }
@@ -2367,49 +2364,26 @@ void write_entry_offsets_camera(u16 *entry, u32 x, u32 y, u32 z, u32 unused)
     write_entry_offsets(gWorld->battleMap, entry, x, y, z, unused);
 }
 
-struct SlotFlags
-{
-    u8 unk0 : 1;
-    s8 kind : 3;
-    u8 hi4 : 4;
-};
-
-static inline struct Sprite *slot_entry_record(u8 *ent)
-{
-    return *(struct Sprite **)(ent + 0x10);
-}
-
-static inline s32 slot_entry_kind(u8 *ent)
-{
-    return *(s16 *)(ent + 0xEC);
-}
-
-/* Returns the index of the first of the world's 6 enemy parts (gWorld + 0x58) that is in use
-   (slot mode 0-2 in the slot flags), whose sprite record has flag 0x20 set and whose kind (+0xEC)
-   is `kind` (any kind when `kind` is negative), or -1 if there is none. */
+/* Returns the index of the first of the battle's six enemy parts whose graphics are loaded, whose sprite
+   wants a redraw and whose id is `kind` (any id when `kind` is negative), or -1 if there is none. */
 s32 find_slot_by_kind(s32 kind)
 {
-    struct SpriteState *world;
-    u8 **parts;
-    u8 *slotFlags;
-    u8 *part;
-    s32 i;
+    struct World *world = gWorld;
+    s32 i = 0;
+    const struct BattleEnemy *enemies = world->pickedBattle->enemies;
+    struct ActorPart **parts = world->slots;
+    struct ActorPart *part;
 
-    world = (struct SpriteState *)gWorld;
-    i = 0;
-    /* 4 bytes of flags per slot; the mode sits in byte 2 */
-    slotFlags = world->slotFlags + 8;
-    parts = (u8 **)((u8 *)world + 0x58);
-    for (i = 0; i < 6; i++)
+    for (; i < 6; i++)
     {
-        if ((u8)((struct SlotFlags *)&slotFlags[i * 4 + 2])->kind <= 2)
+        if ((u8)enemies[i].gfx <= 2)
         {
             part = parts[i];
-            if (slot_entry_record(part)->flags.bits.refresh)
+            if (part->body.sprite->flags.bits.refresh)
             {
                 if (kind < 0)
                     return i;
-                if (slot_entry_kind(part) == kind)
+                if (part->id == kind)
                     return i;
             }
         }
@@ -2607,14 +2581,13 @@ void task_wait_idle(struct TaskNode *task)
  * as its callback and `obj` as its owner. Returns the node. */
 void *task_push_list_50(void *next, void *obj)
 {
-    struct World *st = gWorld;
-    struct TaskNode *node = st->taskFree;
+    struct TaskNode *node = gWorld->taskFree;
 
-    st->taskFree = node->next;
-    node->next = st->frameTasks;
+    gWorld->taskFree = node->next;
+    node->next = gWorld->frameTasks;
     node->fn = next;
     node->timer = 0;
-    st->frameTasks = node;
+    gWorld->frameTasks = node;
     node->obj = obj;
     return node;
 }
@@ -2623,14 +2596,13 @@ void *task_push_list_50(void *next, void *obj)
    fn(node) on every frame. Returns the node so the caller can set timer and other fields. */
 void *task_create_list_4c(void *fn, void *obj)
 {
-    struct World *st = gWorld;
-    struct TaskNode *node = st->taskFree;
+    struct TaskNode *node = gWorld->taskFree;
 
-    st->taskFree = node->next;
-    node->next = st->list4C;
+    gWorld->taskFree = node->next;
+    node->next = gWorld->list4C;
     node->fn = fn;
     node->timer = 0;
-    st->list4C = node;
+    gWorld->list4C = node;
     node->obj = obj;
     return node;
 }
@@ -2639,14 +2611,13 @@ void *task_create_list_4c(void *fn, void *obj)
    the list48 task list. Returns the new node. */
 void *task_create_list_48(void *fn, void *obj)
 {
-    struct World *world = gWorld;
-    struct TaskNode *node = world->taskFree;
+    struct TaskNode *node = gWorld->taskFree;
 
-    world->taskFree = node->next;
-    node->next = world->taskList;
+    gWorld->taskFree = node->next;
+    node->next = gWorld->taskList;
     node->fn = fn;
     node->timer = 0;
-    world->taskList = node;
+    gWorld->taskList = node;
     node->obj = obj;
     return node;
 }
@@ -2655,14 +2626,13 @@ void *task_create_list_48(void *fn, void *obj)
    the front of list44. Returns the node so the caller can set the owner and other fields. */
 void *task_create_list_44(void *fn)
 {
-    struct World *st = gWorld;
-    struct TaskNode *node = st->taskFree;
+    struct TaskNode *node = gWorld->taskFree;
 
-    st->taskFree = node->next;
-    node->next = st->list44;
+    gWorld->taskFree = node->next;
+    node->next = gWorld->list44;
     node->fn = fn;
     node->timer = 0;
-    st->list44 = node;
+    gWorld->list44 = node;
     return node;
 }
 
@@ -2670,14 +2640,13 @@ void *task_create_list_44(void *fn)
    onto the front of list40. */
 void *task_create_list_40(void *fn)
 {
-    struct World *tasks = gWorld;
-    struct TaskNode *node = tasks->taskFree;
+    struct TaskNode *node = gWorld->taskFree;
 
-    tasks->taskFree = node->next;
-    node->next = tasks->list40;
+    gWorld->taskFree = node->next;
+    node->next = gWorld->list40;
     node->fn = fn;
     node->timer = 0;
-    tasks->list40 = node;
+    gWorld->list40 = node;
     return node;
 }
 
@@ -2685,10 +2654,9 @@ void *task_create_list_40(void *fn)
  * front of *list. */
 void *list_add_task(struct TaskNode **list, void *fn)
 {
-    struct World *world = gWorld;
-    struct TaskNode *node = world->taskFree;
+    struct TaskNode *node = gWorld->taskFree;
 
-    world->taskFree = node->next;
+    gWorld->taskFree = node->next;
     node->next = *list;
     node->fn = fn;
     node->timer = 0;
@@ -2740,10 +2708,8 @@ void run_task_list(struct TaskNode **list)
                 prev->next = next;
             }
             {
-                struct World *pool = gWorld;
-
-                node->next = pool->taskFree;
-                pool->taskFree = node;
+                node->next = gWorld->taskFree;
+                gWorld->taskFree = node;
             }
         }
         node = next;
@@ -2943,7 +2909,7 @@ void task_init_sprites(struct TaskNode *task)
         gWorkBuf->drawNodes[i].next = &gWorkBuf->drawNodes[i] + 1;
     gWorkBuf->drawNodes[i].next = NULL;
 
-    gWorld->nodePool = (struct PopupNode *)gWorkBuf->spriteNodes;
+    gWorld->nodePool.points = gWorkBuf->spriteNodes;
     for (i = 0; i < 127; i++)
     {
         struct SpriteNode *pool = gWorkBuf->spriteNodes;
@@ -2955,7 +2921,7 @@ void task_init_sprites(struct TaskNode *task)
 
     {
         struct Sys *sys = &gSys;
-        gWorld->frameHook = (void (*)(void))sys->irqCallback;
+        gWorld->frameHook = sys->irqCallback;
     }
     set_irq_callback(2, task_frame_update);
     sprites = &gWorld->slot4;
@@ -3588,12 +3554,6 @@ struct SpriteRunner
     void (*handler)(struct SpriteRunner *runner);
 };
 
-struct SpriteBit2Bits
-{
-    u8 lo2 : 2;
-    u8 bit2 : 1;
-};
-
 /* The low byte of DispEntry.tileInfo */
 struct DispKindBits
 {
@@ -3851,8 +3811,6 @@ void state_wait_arrival(struct SpriteTask *task)
     struct Actor *obj = task->obj;
     struct ActorPart *head = obj->part;
     s32 hp = head->hp;
-    struct SpriteState *world;
-    u8 notOdd;
 
     if (hp == 0)
     {
@@ -3861,9 +3819,7 @@ void state_wait_arrival(struct SpriteTask *task)
         task->next = state_wait_flag;
         task->timer = hp;
         gWorld->ko.bits.state = KO_DOWN;
-        world = (struct SpriteState *)gWorld;
-        notOdd = ~obj->part->id & 1;
-        ((struct SpriteBit2Bits *)&world->unk2C0)->bit2 = notOdd;
+        gWorld->ko.bits.hero = ~obj->part->id;
     }
     else
     {
@@ -4128,7 +4084,7 @@ void sprite_load_tables(u32 index)
     u16 *preload;
     u16 resId;
 
-    effectIndex = ((u8 *)gWorld->curEntry)[2];
+    effectIndex = gWorld->usedItem->icon;
     ensure_code_entry(effectIndex + 0x4188);
     effectIndex = gWorld->item;
     load_table_entries(gEffectCodeTable[effectIndex]);
@@ -4661,7 +4617,7 @@ void preload_resource_list(u16 *list)
 }
 
 /* Pushes a tile upload onto the stack in BattleWork.uploads (gWorld->uploadTop): `packed` is
-   decompressed into `unpackBuf` (0: gWorld->defaultUnpackBuf; with UPLOAD_NONE straight into
+   decompressed into `unpackBuf` (0: gWorld->tileBank; with UPLOAD_NONE straight into
    `dst`), then copied from srcOffset on to `dst` with copy mode `mode`. `size` is the size in
    bytes, or negative to take it from the packed data's header. */
 void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpackBuf, u32 srcOffset)
@@ -4705,7 +4661,7 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
     {
         if (unpackBuf == 0)
         {
-            ent->unpackBuf = ((struct SpriteState *)gWorld)->defaultUnpackBuf;
+            ent->unpackBuf = (u32)gWorld->tileBank;
         }
         else
         {
@@ -4916,12 +4872,10 @@ void ensure_code_entry(u32 key)
     }
 }
 
-/* Returns 1 while the world still has decompression jobs queued (unpackBusy, bit 4 of unkB), else 0. */
+/* Returns 1 while the world still has decompression jobs queued (unpackBusy), else 0. */
 u32 is_state_busy(void)
 {
-    struct SpriteState *state = (struct SpriteState *)gWorld;
-
-    if (state->flags0B & 0x10)
+    if (gWorld->flags0B.bits.unpackBusy)
     {
         return 1;
     }

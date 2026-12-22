@@ -122,7 +122,7 @@ struct Sys
     u8 lang; /* enum Language */
     u8 vblankCount;
     u8 filler8C2[0x8C4 - 0x8C2];
-    u32 irqCallback;
+    void (*irqCallback)(void);
     u8 *mathRoutines; /* IWRAM copy of the math routines */
     u8 *memRoutines; /* IWRAM copy of the memory routines */
     struct Mt19937 *mt; /* state of the random number generator */

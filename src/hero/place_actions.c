@@ -315,10 +315,9 @@ void hero_a_follow_b(struct Actor *body)
  */
 void hero_pair_link_fx(struct Actor *self)
 {
-    struct World *world = gWorld;
-    struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *a = &hero_a->body;
-    struct Actor *b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *target = self->owner;
     s32 result;
     s32 x;
@@ -328,8 +327,8 @@ void hero_pair_link_fx(struct Actor *self)
     /* sprite flags bit 3: the animation has finished */
     if (b->sprite->flags.bits.animDone)
     {
-        /* world flags bit 6 is set while the hit is being resolved */
-        world->flagsC.bits.bothReturn = 1;
+        /* gWorld flags bit 6 is set while the hit is being resolved */
+        gWorld->flagsC.bits.bothReturn = 1;
         hero_a->body.statusArg.bits.value = 0;
         hero_a->body.statusExtra = 0x100;
         result = resolve_contact_action(a, target, 0, 0, 0x040A1689);

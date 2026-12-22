@@ -262,7 +262,7 @@ void random_jump_orbit_hold_a(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -492,7 +492,7 @@ void random_jump_orbit_hold_b(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -1092,7 +1092,7 @@ void charge_release_hold_idle_a(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -1313,7 +1313,7 @@ void charge_release_hold_idle_b(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -1847,7 +1847,7 @@ void hold_decay_hold_idle_a(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -2088,7 +2088,7 @@ void hold_decay_hold_idle_b(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;

@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/sprite.h"
 #include "struct/rec.h"
-#include "struct/cand_mgr.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/task_node.h"
@@ -31,12 +30,6 @@
 
 #define POSE_FLIPPED 0x40 // Pose.flags11: drawn mirrored horizontally
 #define POSE_FREE 0x20 // Pose.flags12: the record has been released
-
-struct CandBits
-{
-    u8 low : 4;
-    u8 high : 4;
-};
 
 /* Springs the object toward its record's target on x and h: the distance from the base point / 32
  * is added to the velocity (offX/offZ), which is then damped to 0xF2/0x100 and added to the
@@ -330,7 +323,7 @@ s32 obj_stop(struct Actor *obj)
 }
 
 /* Starts a hero's placement and nudges its partner. The pair is (first, second) = the slot -2 hero
-   and the slot -1 hero (data->slot); the partner is gWorld->slotTab[slot + 8] (the hero pointers at
+   and the slot -1 hero (data->slot); the partner is gWorld->slots[slot + 8] (the hero pointers at
    +0x70/+0x74, each one's actor at +8), or NULL while gWorld->targetX is 0. If the partner is in
    mode 2 it walks to its target (obj_track_target) when unk48 <= 0, else starts its placement when
    gWorld->flagsC bit 6 is set. Then clears that bit and moves on to obj_place_start. */
@@ -543,7 +536,7 @@ void obj_finish_placement(struct Actor *obj)
 /* inlined copy of query_contact (defined further down) */
 static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    struct CandMgr *mgr;
+    struct World *mgr;
 
     if (kind != 3)
         return 1;
@@ -552,13 +545,11 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
     set_slot_value(0x2A, -1);
     if (other->part->id == -1)
     {
-        mgr = (struct CandMgr *)gWorld;
-        ((struct CandBits *)&mgr->status08)->low = 1;
+        gWorld->attackKinds = 1;
     }
     if (other->part->id == -2)
     {
-        mgr = (struct CandMgr *)gWorld;
-        ((struct CandBits *)&mgr->status08)->low = 4;
+        gWorld->attackKinds = 4;
     }
     return 0;
 }
@@ -629,7 +620,6 @@ u32 lookup_slot(struct Actor *obj, struct Actor *partner)
     s32 objH;
     s32 angle;
     s32 facing;
-    struct CandMgr *mgr;
 
     if (partner != partner->part->body.child)
         return 1;
@@ -649,13 +639,11 @@ u32 lookup_slot(struct Actor *obj, struct Actor *partner)
     set_slot_value(0x7D, -1);
     if (partner->part->id == -1)
     {
-        mgr = (struct CandMgr *)gWorld;
-        ((struct CandBits *)&mgr->status08)->low = 1;
+        gWorld->attackKinds = 1;
     }
     if (partner->part->id == -2)
     {
-        mgr = (struct CandMgr *)gWorld;
-        ((struct CandBits *)&mgr->status08)->low = 4;
+        gWorld->attackKinds = 4;
     }
     return 0;
 }
@@ -700,7 +688,6 @@ struct Sprite *find_lowest_order_pose(struct Actor *obj)
    and the owner drops its routine. */
 void arbitrate_candidates(struct Actor *owner)
 {
-    struct CandMgr *mgr;
     struct Sprite *ownerPose;
     struct Actor *actorA;
     struct Actor *actorB;
@@ -710,10 +697,9 @@ void arbitrate_candidates(struct Actor *owner)
     s32 scoreB;
 
     ownerPose = owner->sprite;
-    mgr = (struct CandMgr *)gWorld;
-    candA = mgr->candA;
+    candA = gWorld->slots[HERO_SLOT_A];
     actorA = &candA->body;
-    candB = mgr->candB;
+    candB = gWorld->slots[HERO_SLOT_B];
     actorB = &candB->body;
     if (actorA->mode.bits.side == SIDE_HERO)
         actorA->sprite->depth = ownerPose->depth - 2;
@@ -748,15 +734,14 @@ void arbitrate_candidates(struct Actor *owner)
     owner->node = NULL;
 }
 
-/* Ends the candidate pair (gWorld->candA and candB) that obj was waiting on: nothing changes while either
+/* Ends the candidate pair (gWorld->slots[HERO_SLOT_A] and candB) that obj was waiting on: nothing changes while either
    record is still locked (mode 2) with an active actor; otherwise both records' counters and their mark bit
    (flags81 bit 2) are cleared and obj's routine is dropped. */
 void clear_candidate_pair(struct Actor *obj)
 {
-    struct CandMgr *mgr = (struct CandMgr *)gWorld;
-    struct ActorPart *recA = mgr->candA;
+    struct ActorPart *recA = gWorld->slots[HERO_SLOT_A];
     struct Actor *actorA = &recA->body;
-    struct ActorPart *recB = mgr->candB;
+    struct ActorPart *recB = gWorld->slots[HERO_SLOT_B];
     struct Actor *actorB = &recB->body;
 
     if (recA->body.mode.bits.side == SIDE_HERO && actorA->state != NULL)
@@ -865,8 +850,6 @@ u32 lookup_link_slot(struct Actor *a, struct Actor *b)
 // candidate status with the touched slot (-1 sets 1, -2 sets 4) and returns 0 (contact).
 u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
 {
-    struct CandMgr *cands;
-
     if (kind != 3)
         return 1;
     if (obj->mode.bits.side == SIDE_ENEMY && obj->attack != NULL && (obj->attack->flags9 & 0x80) == 0)
@@ -874,13 +857,11 @@ u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
     set_slot_value(0x2A, -1);
     if (other->part->id == -1)
     {
-        cands = (struct CandMgr *)gWorld;
-        ((struct CandBits *)&cands->status08)->low = 1;
+        gWorld->attackKinds = 1;
     }
     if (other->part->id == -2)
     {
-        cands = (struct CandMgr *)gWorld;
-        ((struct CandBits *)&cands->status08)->low = 4;
+        gWorld->attackKinds = 4;
     }
     return 0;
 }
@@ -944,12 +925,10 @@ void place_and_start_action5(struct Actor *obj, u32 heightStep, u32 offsets)
  * move) is set. */
 void candidate_dispatch(void)
 {
-    struct CandMgr *cands = (struct CandMgr *)gWorld;
-
-    if (cands->flags0C & 0x80)
-        pair_begin_setup_b(&cands->cand7C->body);
+    if (gWorld->flagsC.bits.carrying)
+        pair_begin_setup_b(&gWorld->active->body);
     else
-        pair_begin_setup(&cands->cand7C->body);
+        pair_begin_setup(&gWorld->active->body);
 }
 
 /* Releases the actor's object and task-list entry, then clears its data pointer if its counter is 5 or
@@ -1129,10 +1108,8 @@ u32 search_frame_pairs(struct Actor *self, struct Actor *other)
  * while the manager has no target. */
 struct ActorPart *candidate_for_slot(struct ActorPart *obj)
 {
-    struct CandMgr *mgr = (struct CandMgr *)gWorld;
-
-    if (mgr->target != NULL)
-        return mgr->slotTab[obj->id + 8];
+    if (gWorld->fig[1] != NULL)
+        return gWorld->slots[obj->id + 8];
     return NULL;
 }
 
@@ -1140,11 +1117,10 @@ struct ActorPart *candidate_for_slot(struct ActorPart *obj)
    is rec itself. Only a candidate whose flags7E bits 1-2 equal 2 counts as active; otherwise returns NULL. */
 struct ActorPart *active_candidate(struct ActorPart *rec)
 {
-    struct CandMgr *mgr = (struct CandMgr *)gWorld;
-    struct ActorPart *cand = mgr->cur;
+    struct ActorPart *cand = gWorld->fig[0];
 
     if (cand == rec)
-        cand = mgr->target;
+        cand = gWorld->fig[1];
     if (cand != NULL && cand->body.mode.bits.side == SIDE_HERO)
         return cand;
     return NULL;

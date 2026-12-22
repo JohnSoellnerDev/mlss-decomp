@@ -9,7 +9,6 @@
 #include "struct/script.h"
 #include "struct/bro_stats.h"
 #include "struct/task_obj.h"
-#include "struct/bit0_bits.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
@@ -31,7 +30,6 @@
 #include "text/text_window.h"
 #include "struct/item_entry.h"
 #include "globals.h"
-#include "struct/world_slot_table.h"
 #include "script/slot_cmds.h"
 #include "gfx/sprite_objects.h"
 #include "menu/menu_objects.h"
@@ -400,8 +398,8 @@ u32 change_item_count(u8 index, s16 amount)
 /* Script command (cmd_obj_flags kind 0) for a battle object: adds its record's two u16 values (h24,
    h26; presumably the rewards it gives) to gWorld's totals pos16/pos18, then counts it in the work
    buffer's list of up to 4 object keys: an existing key's count goes up (to at most 0xFF), a new
-   key is added with count 1 while there is room. `world` is gWorld and isn't used. */
-void record_slot_hit(struct ActorPart *slot, struct World *world)
+   key is added with count 1 while there is room. */
+void record_slot_hit(struct ActorPart *slot)
 {
     s32 i;
 
@@ -470,7 +468,7 @@ void set_world_flag0(u8 active)
         update_slot_markers();
     else
         release_slot_objects();
-    ((struct Bit0Bits *)&gWorld->flags2BF.byte)->bit0 = active & 1;
+    gWorld->flags2BF.bits.canDodge = active;
 }
 
 /* Starts the motion of slot object `index`: slots 0-7 live in the world's slot table, higher indices in the work buffer
@@ -918,7 +916,7 @@ u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
     struct ActorPart *slot = gWorld->slots[args[0]];
     const struct MotionEntry *place;
 
-    ((void (*)(struct ActorPart *))record_slot_hit)(slot);
+    record_slot_hit(slot);
     place = &gRomMotionTable[gWorld->pickedBattle->layout][args[0]];
     place_part_in_slot(args[0], gWorld->pickedBattle->enemies[args[0]].id, place->x, place->y, place->z,
                        place->flag, 0);
@@ -978,10 +976,7 @@ u32 cmd_obj_flags(void *unused0, struct BattleThread *thread, u32 *args)
     {
     case 0:
     {
-        u32 slotIndex = *args;
-        u32 worldAddr = (u32)gWorld;
-        record_slot_hit(*(struct ActorPart **)((slotIndex << 2) + worldAddr + 0x58),
-                        (struct World *)worldAddr);
+        record_slot_hit(*(gWorld->slots + *args));
         break;
     }
     case 1:
@@ -1079,25 +1074,11 @@ u32 cmd_call_ca04(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-struct Flags110
-{
-    u8 lo5 : 5;
-    u8 bit5 : 1;
-    u8 hi2 : 2;
-};
-
 /* Script command 0x79: sets bit 5 of the byte at +0x110 of slot args[1] to 1 when args[0] is 0, else to 0.
  * Returns 1 (done). */
 u32 cmd_slot_flag_20(void *obj, void *unused, u32 *args)
 {
-    u8 *slot = ((u8 *)gWorld->slots[args[1]]);
-    u32 flag = 0;
-
-    if (args[0] == 0)
-    {
-        flag = 1;
-    }
-    ((struct Flags110 *)(slot + 0x110))->bit5 = flag;
+    gWorld->slots[args[1]]->flags110.bits.bit5 = args[0] == 0;
     return 1;
 }
 
@@ -1105,22 +1086,12 @@ u32 cmd_slot_flag_20(void *obj, void *unused, u32 *args)
  * at +0xD4 to args[2] with bit 7 set, and its halfword at +0xD2 to args[3]. Returns 1 (done). */
 u32 cmd_slot_set_fields(struct BattleScript *obj, void *unused, u32 *p)
 {
-    u8 *entry = (u8 *)gWorld->slots[*(p++)];
-    long value = *(p++);
-    u32 halfword;
-    u16 *dst;
-    u32 flagsByte;
-    u8 *flags;
+    struct ActorPart *part = gWorld->slots[*p++];
 
-    *((u16 *)(entry + 0xD0)) = value;
-    flagsByte = (0, *p);
-    halfword = flagsByte;
-    ;
-    flags = entry + 0xD4;
-    ((struct Lo7Bits *)flags)->lo7 = (*(p++)) & 0x7F;
-    halfword = (0, *p);
-    *(dst = (u16 *)(entry + 0xD2)) = halfword;
-    ((struct Lo7Bits *)flags)->bit7 = 1;
+    part->body.hitStatus = *p++;
+    part->body.statusArg.bits.value = *p++;
+    part->body.statusExtra = *p;
+    part->body.statusArg.bits.keep = 1;
     return 1;
 }
 
@@ -1129,20 +1100,12 @@ u32 cmd_slot_set_fields(struct BattleScript *obj, void *unused, u32 *p)
  * args[2] to the halfword at +0xD2. Returns 1 (done). */
 u32 obj_slot_set_fields(struct BattleScript *owner, struct BattleThread *thread, u32 *args)
 {
-    u8 *entry = ((u8 *)gWorld->slots[thread->slot]);
-    u32 value = *args++;
-    u32 field;
-    u32 value2;
-    u8 *flags;
+    struct ActorPart *part = gWorld->slots[thread->slot];
 
-    *(u16 *)(entry + 0xD0) = value;
-    field = *args;
-    value2 = field;
-    flags = entry + 0xD4;
-    ((struct Lo7Bits *)flags)->lo7 = *args++ & 0x7F;
-    value2 = *args;
-    *(u16 *)(entry + 0xD2) = value2;
-    ((struct Lo7Bits *)flags)->bit7 = 1;
+    part->body.hitStatus = *args++;
+    part->body.statusArg.bits.value = *args++;
+    part->body.statusExtra = *args;
+    part->body.statusArg.bits.keep = 1;
     return 1;
 }
 
@@ -1151,26 +1114,17 @@ u32 obj_slot_set_fields(struct BattleScript *owner, struct BattleThread *thread,
  * goes to set_targets_from_record. Always returns 1. */
 u32 cmd_call_cf0(void *obj, void *unused, s32 *args)
 {
-    u8 *world = (u8 *)gWorld;
-    u8 *cur = *(u8 **)(world + 0x7C);
-
-    if (cur != NULL)
+    if (gWorld->active != NULL)
     {
         s32 slot = args[0];
-        u8 *rec;
+        struct ActorPart *part;
 
         if (slot < 0)
-        {
-            rec = cur;
-        }
+            part = gWorld->active;
         else
-        {
-            rec = ((struct WorldSlotTable *)world)->slots[slot];
-        }
-        if (*(u32 *)(rec + 0x54) != 0)
-        {
-            set_targets_from_record((struct Actor *)(rec + 8));
-        }
+            part = gWorld->slots[slot];
+        if (part->body.state != NULL)
+            set_targets_from_record(&part->body);
     }
     return 1;
 }
@@ -1185,24 +1139,22 @@ u32 cmd_obj_chain(struct BattleScript *owner, struct BattleThread *thread, u32 *
     {
     case 0:
     {
-        u8 *entry = ((u8 *)gWorld->slots[thread->slot]) + 8;
+        struct Actor *obj = &gWorld->slots[thread->slot]->body;
 
-        while (entry != NULL)
+        while (obj != NULL)
         {
-            if (*(u32 *)(entry + 0x4C) != 0)
+            if (obj->state != NULL)
                 break;
-            entry = *(u8 **)entry;
+            obj = obj->next;
         }
-        if (entry == NULL)
+        if (obj == NULL)
             return 1;
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_FLAG_4000;
         break;
     }
     case 1:
     {
-        u8 *slot = ((u8 *)gWorld->slots[thread->slot]);
-
-        if (*(u32 *)(slot + 0x54) != 0)
+        if (gWorld->slots[thread->slot]->body.state != NULL)
         {
             thread->thread.pc = thread->thread.cmdStart;
             break;
@@ -1217,11 +1169,8 @@ u32 cmd_obj_chain(struct BattleScript *owner, struct BattleThread *thread, u32 *
  * 0x2C1. Always returns 1. */
 u32 cmd_world_flag_2b4(void *obj, void *unused, u32 *args)
 {
-    u8 *world = (u8 *)gWorld;
-    u32 value = args[0];
-
-    *(u16 *)(world + 0x2B4) = value;
-    world[0x2C1] |= 8;
+    gWorld->blockedKeys = args[0];
+    gWorld->flags2C1.bits.blocksKeys = 1;
     return 1;
 }
 
@@ -1240,18 +1189,11 @@ u32 cmd_key_word(void *obj, void *unused, u32 *args)
  * and stores each object's new slot index at its byte 0xF4. */
 u32 cmd_swap_slots(void *obj, void *unused, u32 *args)
 {
-    u8 *world = (u8 *)gWorld;
-    u32 indexA = args[0];
-    u32 off = indexA << 2;
-    u8 **table = (u8 **)(world + 0x58);
-    u8 **slotA = (u8 **)((u8 *)table + off);
-    u8 *oldA = *slotA;
-    u8 **slotB = table + args[1];
-    u8 *oldB = *slotB;
+    struct ActorPart *part = gWorld->slots[args[0]];
 
-    *slotA = oldB;
-    *slotB = oldA;
-    (*slotA)[0xF4] = indexA;
+    gWorld->slots[args[0]] = gWorld->slots[args[1]];
+    gWorld->slots[args[1]] = part;
+    gWorld->slots[args[0]]->slot = args[0];
     gWorld->slots[args[1]]->slot = args[1];
     return 1;
 }
@@ -1397,12 +1339,8 @@ u32 cmd_flag_op(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
     {
     case 0:
     {
-        u8 *world = (u8 *)gWorld;
-
-        if (world[0x2F8] == 0)
-        {
-            *(u32 *)(world + 0x2F4) |= p[0];
-        }
+        if (gWorld->paused == 0)
+            gWorld->pending2F4 |= p[0];
         break;
     }
     case 1:
@@ -1431,23 +1369,17 @@ u32 cmd_flag_op(struct BattleScript *obj, struct ScriptThread *thread, u32 *p)
  * when args[0] is 1. Other values leave it alone. Always returns 1. */
 u32 cmd_world_flag_2f8(void *obj, void *unused, u32 *args)
 {
-    u8 *dst;
-    u8 val;
-
     switch (args[0])
     {
     case 0:
-        dst = ((u8 *)gWorld) + 0x2F8;
-        val = 1;
+        gWorld->paused = 1;
         break;
     case 1:
-        dst = ((u8 *)gWorld) + 0x2F8;
-        val = 0;
+        gWorld->paused = 0;
         break;
     default:
         return 1;
     }
-    *dst = val;
     return 1;
 }
 

@@ -138,10 +138,9 @@ in_range_done:
  */
 void pair_end_place_both_a(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
 
     if (body_b->sprite->flags.bits.animDone)
@@ -165,10 +164,9 @@ void pair_end_place_both_a(struct Actor *body)
    state goes on to hero_b_step_reach_13a4. */
 void hero_pair_place_b_beside_a(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *heroA = world->slots[HERO_SLOT_A];
+    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
     struct Actor *bodyA = &heroA->body;
-    struct ActorPart *heroB = world->slots[HERO_SLOT_B];
+    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
     struct Actor *bodyB = &heroB->body;
 
     if (bodyB->sprite->flags.bits.animDone)
@@ -368,9 +366,8 @@ void hero_b_step_reach_13a4(struct Actor *body)
    (the effect-pending count) are set to 1 and hero_a_walk_toward_partner takes over. */
 void hero_a_copy_partner_pos(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     u32 high_bits;
     u32 timer2;
@@ -466,9 +463,8 @@ void hero_a_walk_toward_partner(struct Actor *body)
    takes over. */
 void hero_a_drop_and_land_with_b(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_a->paramA8 != 0)
     {
@@ -616,9 +612,8 @@ flags:
    up, then hands over to hero_pair_scale_and_settle. */
 void hero_b_bind_partner_fx(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     s32 fx_x;
@@ -681,9 +676,8 @@ void hero_b_bind_partner_fx(struct Actor *body)
    hands over to pair_end_place_both_b. */
 void hero_pair_scale_and_settle(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     register s32 ratio asm("r2");
@@ -765,9 +759,8 @@ in_range_done:
    and hands each one over to the finish-rebuild state. */
 void pair_end_place_both_b(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
 
     if (body_b->sprite->flags.bits.animDone)
@@ -807,8 +800,7 @@ void pair_end_place_both_b(struct Actor *body)
    reset, and hero_pair_attach_2dac takes over. */
 void hero_a_key_toggle_step(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
 
     if ((gSys.keys[1].pressed & body_a->paramA0) != 0)
@@ -964,9 +956,8 @@ void hero_pair_attach_2dac(struct Actor *body)
  * When B gets the arrival flag (0x20), spawns the landing effects on both and hands over to hero_pair_finish. */
 void hero_pair_arrive(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     register s32 ratio asm("r2");
@@ -1157,8 +1148,7 @@ void hero_b_set_take_target_state(struct Actor *body)
  * hero_b_fall_and_land. */
 void hero_b_set_fall_timers(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     body_b->u.dx = 0x400;
     body_b->dh = 0x400;
@@ -1172,8 +1162,7 @@ void hero_b_set_fall_timers(struct Actor *body)
  */
 void hero_b_enter_side(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *heroB = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
     step_motion(heroB);
@@ -1193,8 +1182,7 @@ void hero_b_enter_side(struct Actor *body)
    hero_a_step_16_b_idle. */
 void hero_a_stop_anim(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *heroA = &world->slots[HERO_SLOT_A]->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
 
     step_motion(heroA);
     if (heroA->flags.motion.done)
@@ -1213,9 +1201,8 @@ void hero_a_stop_anim(struct Actor *body)
  * slot-4 tiles and releases this body. */
 void hero_pair_end_when_idle(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_a->state == NULL && body_b->state == NULL)
     {
@@ -1231,10 +1218,9 @@ void hero_pair_end_when_idle(struct Actor *body)
  */
 void hero_a_anim_2032_sprite(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
-    step_motion(&world->slots[HERO_SLOT_B]->body);
+    step_motion(&gWorld->slots[HERO_SLOT_B]->body);
     if (body_a->sprite->flags.bits.animDone)
     {
         set_slot_value(0x53, -1);

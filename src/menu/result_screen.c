@@ -62,7 +62,6 @@ static inline void fig_sprite_action_0(struct ActorPart *fig, u32 action)
 
 void state_heroes_walk_to_end(struct TaskNode *owner)
 {
-    struct World *world;
     struct ActorPart *fig;
     s32 walking;
     s32 i;
@@ -76,12 +75,11 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
     walking = 0;
     for (i = 0; i < 2; i++)
     {
-        world = gWorld;
-        fig = world->fig[i];
+        fig = gWorld->fig[i];
         if (fig != NULL && fig->body.mode.bits.side == 1)
         {
             fig->body.posX += -0x300;
-            if (fig->body.posX < ((s16)obj_last_x(world->battleMap) << 8) + 0x2000)
+            if (fig->body.posX < ((s16)obj_last_x(gWorld->battleMap) << 8) + 0x2000)
                 fig->homeX = fig->body.posX = ((s16)obj_last_x(gWorld->battleMap) << 8) + 0x2000;
             else
                 walking = 1;
@@ -140,7 +138,7 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
                               0x9000);
     }
 
-    /* Portrait and text rows; n is the number of rows, from the world's mid count (WorldBits2BE). */
+    /* Portrait and text rows; n is the number of rows, from the gWorld's mid count (WorldBits2BE). */
     n = 3;
     if (gWorld->status.bits.count != 0)
         n = (gWorld->status.bits.count * 11 + 1) / 8 + 2;
@@ -571,10 +569,7 @@ void state_create_display_entries(struct TaskNode *owner)
    The figure's sprite is then shown in mode 1 (bit 4 cleared). */
 void obj_apply_world_mode(struct ActorPart *fig)
 {
-    u32 modeBits;
     u32 action;
-    u32 lowNibble;
-    u32 fieldMask;
     s32 artMember0;
     s32 artMember1;
 
@@ -584,14 +579,10 @@ void obj_apply_world_mode(struct ActorPart *fig)
         return;
     if (fig->body.mode.bits.side != 1)
         return;
-    modeBits = ((u8 *)gWorld)[8] << 28;
-    lowNibble = modeBits >> 28;
-    action = 3;
-    action &= lowNibble;
-    fieldMask = 3;
+    action = gWorld->attackKinds & 3;
     if (action == 0)
     {
-        action = (modeBits >> 30) & fieldMask;
+        action = (gWorld->attackKinds >> 2) & 3;
         if (action == 0)
             action = 1;
     }
@@ -1363,14 +1354,11 @@ void state_slide_back(struct TaskNode *owner)
     }
     else
     {
-        struct World *world;
-
         owner->timer = 0x40;
         ((struct ActorPart *)owner->data)->body.posX -= 0x300;
-        world = gWorld;
-        world->markerSprite->x -= 3;
-        world->digitObj->x -= 3;
-        world->panelSprite->x -= 3;
+        gWorld->markerSprite->x -= 3;
+        gWorld->digitObj->x -= 3;
+        gWorld->panelSprite->x -= 3;
         owner->timer -= 3;
         owner->fn = state_create_result_entries;
     }
@@ -1382,7 +1370,6 @@ void state_slide_back(struct TaskNode *owner)
 void state_create_result_entries(struct TaskNode *owner)
 {
     struct ActorPart *fig = owner->data;
-    struct World *world;
     s32 overshoot;
     s32 i;
     s32 gain_x;
@@ -1392,10 +1379,9 @@ void state_create_result_entries(struct TaskNode *owner)
     s32 width;
 
     fig->body.posX += -0x300;
-    world = gWorld;
-    world->markerSprite->x -= 3;
-    world->digitObj->x -= 3;
-    world->panelSprite->x -= 3;
+    gWorld->markerSprite->x -= 3;
+    gWorld->digitObj->x -= 3;
+    gWorld->panelSprite->x -= 3;
     gBg3HOfsShadow += 3;
     owner->timer -= 3;
     overshoot = owner->timer - 0x18;
@@ -1404,9 +1390,9 @@ void state_create_result_entries(struct TaskNode *owner)
     if (overshoot != 0)
     {
         fig->body.posX -= overshoot << 8;
-        world->markerSprite->x -= overshoot;
-        world->digitObj->x -= overshoot;
-        world->panelSprite->x -= overshoot;
+        gWorld->markerSprite->x -= overshoot;
+        gWorld->digitObj->x -= overshoot;
+        gWorld->panelSprite->x -= overshoot;
         gBg3HOfsShadow += overshoot;
         owner->timer -= overshoot;
     }
@@ -1588,9 +1574,8 @@ void state_hero_entry_timeline(struct TaskNode *owner)
  */
 void state_scroll_entry_to_focus(struct TaskNode *owner)
 {
-    struct World *world = gWorld;
-    struct Actor *arrows = world->arrowsObj;
-    struct Actor *cursor = world->cursorObj;
+    struct Actor *arrows = gWorld->arrowsObj;
+    struct Actor *cursor = gWorld->cursorObj;
     s32 x;
     s32 screenX;
     s32 screenY;
@@ -1608,7 +1593,7 @@ void state_scroll_entry_to_focus(struct TaskNode *owner)
     screenX = x >> 8;
     screenY = 0;
     screenZ = 0;
-    offset_three_words(world->battleMap, &screenX, &screenY, &screenZ, 0);
+    offset_three_words(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
     if (screenX <= 0xD0)
     {
         /* the camera's x plus 0xD0, in 8.8 fixed point */
@@ -1868,8 +1853,7 @@ void hero_panel_digits(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
  */
 void state_show_hero_panel(struct TaskNode *owner)
 {
-    struct World *world = gWorld;
-    struct Actor *cursor = world->cursorObj;
+    struct Actor *cursor = gWorld->cursorObj;
 
     if (cursor->sprite->flags.bits.animDone)
     {
@@ -1878,7 +1862,7 @@ void state_show_hero_panel(struct TaskNode *owner)
         u8 *digits = gWorkBuf->bonusDigits;
         u8 level = hero->level;
 
-        hero_panel_digits(digits, level, gWorkBuf->after.list, gWorkBuf->gains.list, world->commandCursor,
+        hero_panel_digits(digits, level, gWorkBuf->after.list, gWorkBuf->gains.list, gWorld->commandCursor,
                           heroIdx);
         sprite_set_action(cursor, 7, 0, 0);
         owner->timer = 0;
@@ -3164,9 +3148,7 @@ void state_clear_menu_flag_and_end(struct TaskNode *owner)
     }
     else
     {
-        struct World *world = gWorld;
-
-        world->flags2BF.bits.menuOpen = 0;
+        gWorld->flags2BF.bits.menuOpen = 0;
         owner->fn = NULL;
     }
 }
@@ -3176,8 +3158,7 @@ void state_clear_menu_flag_and_end(struct TaskNode *owner)
  * pinned to 0 and the owner's state is cleared. */
 void state_menu_scroll_stop(struct TaskNode *owner)
 {
-    struct World *world = gWorld;
-    union ScenePos *pos = &world->scene->pos40;
+    union ScenePos *pos = &gWorld->scene->pos40;
     s32 scrollBase = pos->scroll - 1;
     s32 pixels = owner->step;
 
@@ -3188,7 +3169,7 @@ void state_menu_scroll_stop(struct TaskNode *owner)
     pixels >>= 8;
     pos->scroll = scrollBase - pixels;
     owner->step += 0x19;
-    pos = &world->scene->pos40;
+    pos = &gWorld->scene->pos40;
     if ((s16)pos->scroll <= 0)
     {
         pos->scroll = 0;
@@ -3243,9 +3224,7 @@ void state_wait_menu_clear(struct TaskNode *owner)
     }
     else
     {
-        struct World *world = gWorld;
-
-        if (((u32)world->marks[0] | (u32)world->marks[1]) == 0)
+        if (((u32)gWorld->marks[0] | (u32)gWorld->marks[1]) == 0)
         {
             display_pause();
             owner->timer = 0x20;
@@ -3634,11 +3613,9 @@ void state_wait_menu_ready(struct TaskNode *owner)
 {
     if (world_list_idle())
     {
-        struct World *world = gWorld;
-
-        if (!world->flags2BF.bits.scriptBusy)
+        if (!gWorld->flags2BF.bits.scriptBusy)
         {
-            if (world->command == 2)
+            if (gWorld->command == 2)
             {
                 set_mark_state(0, 0);
                 set_mark_state(1, 0);
@@ -3669,11 +3646,9 @@ void state_countdown_then_clear(struct TaskNode *owner)
  * (at curObj + 8), hands the owner back to world_mode_step and sets flags 4. */
 void state_active_obj_release(struct TaskNode *owner)
 {
-    struct World *world = gWorld;
-
-    if (world->statusObj == NULL)
+    if (gWorld->statusObj == NULL)
     {
-        struct ActorPart *curObj = world->active;
+        struct ActorPart *curObj = gWorld->active;
 
         noop_stub_080826AC();
         run_sequence_of_obj_b(&curObj->body);
@@ -3704,11 +3679,9 @@ void state_obj_release_when_free(struct TaskNode *owner)
  * current item and moves the object to state_obj_release_when_free. */
 void state_stop_menu_obj(struct TaskNode *owner)
 {
-    struct World *world = gWorld;
-
-    if (world->statusObj == NULL)
+    if (gWorld->statusObj == NULL)
     {
-        sprite_load_tables(world->item);
+        sprite_load_tables(gWorld->item);
         owner->fn = state_obj_release_when_free;
         set_cur_flags_both(4);
     }
@@ -3747,13 +3720,12 @@ void state_menu_open_active(struct TaskNode *owner)
    action 4, the figure selected by figMode2C0 bit 2 to action 9, and hands the owner over to figure_sync_step. */
 void state_show_figs(struct TaskNode *owner)
 {
-    struct World *world = gWorld;
-    u32 figSide = world->ko.bits.hero;
+    u32 figSide = gWorld->ko.bits.hero;
     s32 movingIdx = 1;
     struct Actor *moving;
 
     movingIdx ^= figSide;
-    moving = &world->fig[movingIdx]->body;
+    moving = &gWorld->fig[movingIdx]->body;
     if (step_motion(moving) == 0)
     {
         struct Actor *selected = &gWorld->fig[gWorld->ko.bits.hero]->body;
@@ -3768,13 +3740,12 @@ void state_show_figs(struct TaskNode *owner)
  * over to state_camera. */
 void state_fig_active_call(struct TaskNode *owner)
 {
-    struct World *world = gWorld;
-    u32 figSide = world->ko.bits.hero;
+    u32 figSide = gWorld->ko.bits.hero;
     s32 figIndex = 1;
     struct ActorPart *fig;
 
     figIndex ^= figSide;
-    fig = world->fig[figIndex];
+    fig = gWorld->fig[figIndex];
     if (fig->body.sprite->flags.bits.animDone)
     {
         owner->fn = state_camera;
@@ -3815,16 +3786,15 @@ void state_call_saved_if_flag(struct TaskNode *owner)
  * When the timer is 0 and no state is busy, it chooses the hero. */
 void state_obj_wait_then_select(struct TaskNode *owner)
 {
-    struct World *world = gWorld;
-    struct ActorPart *curObj = world->active;
-    s32 flags = world->flags0B.byte;
+    struct ActorPart *curObj = gWorld->active;
+    s32 flags = gWorld->flags0B.byte;
 
     if (flags & 2)
     {
         s32 cleared = ~2;
 
         cleared &= flags;
-        world->flags0B.byte = cleared;
+        gWorld->flags0B.byte = cleared;
     }
     else if (curObj->hp != 0)
     {
@@ -3843,15 +3813,14 @@ void state_obj_wait_then_select(struct TaskNode *owner)
  * back into the state saved in gWorkBuf (the state it had before the flag was raised). */
 void state_restore_saved_when_flag(struct TaskNode *owner)
 {
-    struct World *world = gWorld;
-    s32 flags = world->flags0B.byte;
+    s32 flags = gWorld->flags0B.byte;
 
     if (flags & 2)
     {
         s32 mask = ~2;
 
         mask &= flags;
-        world->flags0B.byte = mask;
+        gWorld->flags0B.byte = mask;
     }
     else
     {

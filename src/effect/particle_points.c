@@ -10,7 +10,6 @@
 #include "struct/dma_channel.h"
 #include "struct/battle_params.h"
 #include "struct/world.h"
-#include "struct/action_entry.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
 #include "struct/flags78_bits.h"
@@ -376,12 +375,12 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     struct World *world = gWorld;
     struct Actor *receiver = obj->owner;
     struct Actor *itemObj;
-    struct ActionEntry *item;
+    const struct ItemEntry *item;
     s32 height;
     s32 heightSq;
 
-    item = world->curEntry; /* the item being used */
-    itemObj = obj_spawn_linked(obj, 0x4188 + item->kind, NULL);
+    item = world->usedItem; /* the item being used */
+    itemObj = obj_spawn_linked(obj, 0x4188 + item->icon, NULL);
     itemObj->baseZ += obj->ofsZ << 8;
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
@@ -426,11 +425,11 @@ void obj_rebuild_after_motion(struct Actor *item)
     {
         effect_spawn_at(gEffectCodeTable[(*pw)->item], owner->posX / 0x100, owner->posY / 0x100 + 2,
                         owner->posZ / 0x100 - 2, owner);
-        t = (*pw)->curEntry->type - 1;
+        t = (*pw)->usedItem->kind - 1;
         switch (t)
         {
         case 0: /* HP */
-            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, gWorld->curEntry->menuKind);
+            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, gWorld->usedItem->amount);
             popup_digit_spawn(cursor - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100,
                               owner->ofsZ, 1);
             owner->part->hp = cursor;
@@ -445,17 +444,17 @@ void obj_rebuild_after_motion(struct Actor *item)
             anim_clear_high_bits(owner->part);
             break;
         case 10: /* SP */
-            cursor = menu_cursor_pos(owner->part->bp, owner->part->maxBp, gWorld->curEntry->menuKind);
+            cursor = menu_cursor_pos(owner->part->bp, owner->part->maxBp, gWorld->usedItem->amount);
             popup_digit_spawn(cursor - owner->part->bp, owner->baseX / 0x100, owner->baseY / 0x100,
                               owner->ofsZ, 1);
             owner->part->bp = cursor;
             break;
         case 11: /* HP and SP */
-            cursor = menu_cursor_pos(owner->part->bp, owner->part->maxBp, gWorld->curEntry->menuKind);
+            cursor = menu_cursor_pos(owner->part->bp, owner->part->maxBp, gWorld->usedItem->amount);
             popup_digit_spawn(cursor - owner->part->bp, owner->baseX / 0x100 - 0xC, owner->baseY / 0x100 - 4,
                               owner->ofsZ, 1);
             owner->part->bp = cursor;
-            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, gWorld->curEntry->menuKind);
+            cursor = menu_cursor_pos(owner->part->hp, owner->part->maxHp, gWorld->usedItem->amount);
             popup_digit_spawn(cursor - owner->part->hp, owner->baseX / 0x100 + 0xC, owner->baseY / 0x100 + 4,
                               owner->ofsZ, 1);
             owner->part->hp = cursor;
@@ -463,13 +462,13 @@ void obj_rebuild_after_motion(struct Actor *item)
         case 12: /* stat boost A */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posZ / 0x100 - 2,
                             owner);
-            anim_set_motion_a(owner->part, (gWorld->curEntry->menuKind + 0x100), 0xC8);
+            anim_set_motion_a(owner->part, (gWorld->usedItem->amount + 0x100), 0xC8);
             anim_bit400_step(owner->part, 0xC8);
             break;
         case 13: /* stat boost B */
             effect_spawn_at(0xCB, owner->posX / 0x100, owner->posY / 0x100 + 2, owner->posZ / 0x100 - 2,
                             owner);
-            anim_set_motion_b(owner->part, (gWorld->curEntry->menuKind + 0x100), 0xC8);
+            anim_set_motion_b(owner->part, (gWorld->usedItem->amount + 0x100), 0xC8);
             anim_chance_start(owner->part, 0xC8);
             break;
         default:
@@ -1115,7 +1114,7 @@ void obj_select_code_entry_world(struct Actor *obj)
     {
         itemIndex = itemIndex & 0x7F;
         gWorld->item = itemIndex;
-        *(u8 **)&gWorld->curEntry = (u8 *)gItemTable + (itemIndex << 4);
+        gWorld->usedItem = &gItemTable[itemIndex];
         sprite_load_tables(itemIndex);
         obj->motionSpeed = 0x100;
         next = obj_action10_pose_mode;
@@ -1983,12 +1982,7 @@ void start_obj_frame(struct FrameObj *obj)
          gObjPalette15Shadow, 0x20);
     gSys.objPalDirty |= 1 << 15;
     zero = 0;
-    ((struct {
-        u8 filler0[9];
-        u8 lo4 : 4;
-        u8 hi4 : 4;
-    } *)gWorld)
-        ->lo4++;
+    gWorld->palette15Users++;
     obj->pose = (struct FramePose *)zero;
     obj->delay = rec->delay;
     obj->zero18 = zero;
@@ -2028,18 +2022,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
             sprite_node_release(node);
             node = nx;
         }
-        if (((struct {
-                u8 filler0[9];
-                u8 lo4 : 4;
-                u8 hi4 : 4;
-            } *)gWorld)
-                    ->lo4 != 0 &&
-            --((struct {
-                  u8 filler0[9];
-                  u8 lo4 : 4;
-                  u8 hi4 : 4;
-              } *)gWorld)
-                    ->lo4 == 0)
+        if (gWorld->palette15Users != 0 && --gWorld->palette15Users == 0)
         {
             u8 *pal;
 
@@ -2151,12 +2134,7 @@ void effect_obj_frame(struct NodeFxObj *obj)
     gSys.oamCur = oam;
     if (obj->nodes != NULL)
         return;
-    if (--((struct {
-              u8 filler0[9];
-              u8 lo4 : 4;
-              u8 hi4 : 4;
-          } *)gWorld)
-              ->lo4 == 0)
+    if (--gWorld->palette15Users == 0)
     {
         u8 *pal;
 
@@ -2241,9 +2219,9 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
 }
 
 /*
- * Turns the iris (circle window) effect on, unless it already is (saved260 holds the replaced IRQ
+ * Turns the iris (circle window) effect on, unless it already is (savedIrq holds the replaced IRQ
  * callback while it's on): saves the BLDCNT (gBldCntShadow) and WINOUT (gWinOutShadow) shadows
- * in tile26C/tile26E and the type-2 callback (gSys + 0x8C4) in saved260, sets BLDCNT 0x3744,
+ * in tile26C/tile26E and the type-2 callback (gSys + 0x8C4) in savedIrq, sets BLDCNT 0x3744,
  * WINOUT 0x3F3B and WIN0H (gWin0HShadow) 0, installs reset_display_step, clears the start of the
  * window table (BattleWork.lines), fills BG tile 0x3FF at 0x06007FE0 with colour 0xE, stores
  * `mode` in gBgPalette14Color14Shadow, sets bit 0x4000 of gSys's halfword 2 and selects table half 0
@@ -2252,19 +2230,18 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
 void enter_special_mode(u32 mode)
 {
     u16 irisMode = mode;
-    struct World *world = gWorld;
-    u32 savedIrq = world->saved260;
+    void (*savedIrq)(void) = gWorld->savedIrq;
     struct Sys *sys;
 
-    if (savedIrq == 0)
+    if (savedIrq == NULL)
     {
-        world->tile26C = gBldCntShadow;
-        world->tile26E = gWinOutShadow;
+        gWorld->tile26C = gBldCntShadow;
+        gWorld->tile26E = gWinOutShadow;
         sys = &gSys;
-        world->saved260 = sys->irqCallback;
+        gWorld->savedIrq = sys->irqCallback;
         gBldCntShadow = 0x3744;
         gWinOutShadow = 0x3F3B;
-        gWin0HShadow = savedIrq; /* 0 */
+        gWin0HShadow = (u32)savedIrq; /* 0 */
         set_irq_callback(2, reset_display_step);
         ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)gWorkBuf->lines.windows, 4);
         *(u32 *)0x06007FFC = 0xEEEEEEEE;
@@ -2286,18 +2263,17 @@ void enter_special_mode(u32 mode)
    DMA channel 0's control bits. */
 void leave_special_mode(void)
 {
-    struct World *world = gWorld;
-    u32 savedIrq = world->saved260;
+    void (*savedIrq)(void) = gWorld->savedIrq;
     struct DmaChannel *dma;
-    if (savedIrq != 0)
+    if (savedIrq != NULL)
     {
-        *(vu16 *)0x02000050 = world->tile26C;
-        *(vu16 *)0x0200004A = world->tile26E;
+        *(vu16 *)0x02000050 = gWorld->tile26C;
+        *(vu16 *)0x0200004A = gWorld->tile26E;
         *(vu16 *)0x02000040 = 0xF0;
-        set_irq_callback(2, (void *)savedIrq);
+        set_irq_callback(2, savedIrq);
         gWorld->tile26C = 0;
         gWorld->tile26E = 0;
-        gWorld->saved260 = 0;
+        gWorld->savedIrq = NULL;
         ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)0x0600F000, 0x500);
         dma = (struct DmaChannel *)0x040000B0;
         *&dma->cnt.half.control = dma->cnt.half.control & 0xC5FF;
@@ -2308,7 +2284,7 @@ void leave_special_mode(void)
 
 /*
  * Fills the window table of the iris (circle) effect for one frame. Only while the effect is on
- * (saved260 holds the IRQ callback enter_special_mode replaced): the world point (x, y, z) goes
+ * (savedIrq holds the IRQ callback enter_special_mode replaced): the world point (x, y, z) goes
  * through the camera to the screen, and for each of the 160 scanlines a u32 gets the circle's
  * span around it, as a window register value (left << 8 | right) in both halves; 0 hides the
  * line. The table is the half of BattleWork.lines that flags0B bit 5 selects (double buffered,
@@ -2320,7 +2296,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
     u32 radiusSq;
     s32 row;
 
-    if (gWorld->saved260 != 0)
+    if (gWorld->savedIrq != NULL)
     {
         offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
         out = gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
@@ -2372,7 +2348,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
 
 /* Scales the world's point list (count270 points in BattleWork.points, 24.8 fixed point) by
  * scaleX, scaleY and scaleZ, then reverses its order when the X and Z scales have opposite signs.
- * Does nothing unless saved260 is set. */
+ * Does nothing unless savedIrq is set. */
 void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
 {
     struct RecXYZ *points;
@@ -2381,7 +2357,7 @@ void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
     s32 reverseOrder;
     s32 i;
 
-    if (gWorld->saved260 != 0)
+    if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
         count = gWorld->count270;
@@ -2418,7 +2394,7 @@ void rotate_point_list_shifted(s32 angle)
     s32 count;
     s32 i;
 
-    if (gWorld->saved260 != 0)
+    if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
         count = gWorld->count270;
@@ -2454,7 +2430,7 @@ void rotate_point_list_y(s32 angle)
     s32 count;
     s32 i;
 
-    if (gWorld->saved260 != 0)
+    if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
         count = gWorld->count270;
@@ -2484,7 +2460,7 @@ void rotate_point_list(s32 angle)
     s32 count;
     s32 i;
 
-    if (gWorld->saved260 != 0)
+    if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
         count = gWorld->count270;
@@ -2531,7 +2507,7 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
     u32 old;
     u8 left;
 
-    if (gWorld->saved260 == 0)
+    if (gWorld->savedIrq == NULL)
         return;
     gWorld->flags0B.bits.lineBuffer ^= 1;
     rows = (u8 *)gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
@@ -2965,16 +2941,15 @@ extern const u8 gTagYbtb[];
    moves on to advance_path. */
 void stream_next_halfword(struct StreamObj *obj)
 {
-    struct World *world = gWorld;
     u16 *stream;
 
-    if (world->flags.bits.bit1)
+    if (gWorld->flags.bits.bit1)
     {
         obj->state = NULL;
     }
     else
     {
-        world->flags.bits.bit1 = 1;
+        gWorld->flags.bits.bit1 = 1;
         stream = obj->stream;
         obj->unk12 = 0;
         obj->unk14 = 0;
@@ -2987,15 +2962,14 @@ void stream_next_halfword(struct StreamObj *obj)
 /* While the special mode is on, moves each of its points by (dx, dy, dz) whole pixels. */
 void add_offset_to_records(s32 dx, s32 dy, s32 dz)
 {
-    struct World *world = gWorld;
     struct RecXYZ *points;
     s32 count;
     s32 i;
 
-    if (world->saved260 != 0)
+    if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
-        count = world->count270;
+        count = gWorld->count270;
         for (i = 0; i < count; i++)
         {
             points[i].x += dx << 8;
@@ -3009,17 +2983,15 @@ void add_offset_to_records(s32 dx, s32 dy, s32 dz)
    point in whole pixels, stored as 8.8 fixed point. */
 void load_records_from_stream(s16 *stream)
 {
-    struct World *world;
     struct RecXYZ *points;
     s32 count;
     s32 i;
 
-    world = gWorld;
-    if (world->saved260 != 0)
+    if (gWorld->savedIrq != NULL)
     {
         points = gWorkBuf->points;
         count = *stream++;
-        world->count270 = count;
+        gWorld->count270 = count;
         for (i = 0; i < count; i++)
         {
             points[i].x = *stream++ << 8;
@@ -3033,7 +3005,7 @@ void load_records_from_stream(s16 *stream)
    registers, refills the 0x500-byte block at VRAM 0x0600F000 and puts itself back for the next frame. */
 void reset_display_step(void)
 {
-    ((void (*)(void))gWorld->saved260)();
+    gWorld->savedIrq();
     REG_WIN0H = 0;
     REG_WIN1H = 0;
     ((void (*)(u32, u8 *, u32))gMemRoutines)(0xE1FFE1FF, (u8 *)0x0600F000, 0x500);
@@ -3331,7 +3303,7 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
     vu32 *dma;
     vu32 *win0;
 
-    ((void (*)(void))gWorld->saved260)();
+    gWorld->savedIrq();
     dma = (vu32 *)0x040000B0;
     ((vu16 *)dma)[5] &= 0xC5FF;
     ((vu16 *)dma)[5] &= 0x7FFF;
@@ -4133,20 +4105,6 @@ void bg2_setup_text_layer(s32 n)
     sys->palMask = -1; /* reload every palette */
 }
 
-struct WorldRef
-{
-    u8 filler0[0xB];
-    u8 flagsB;
-    u8 filler0C[0x248 - 0xC];
-    void *entry248;
-    void *camera; /* for offset_three_words */
-    void *unk250;
-    u8 filler254[0x260 - 0x254];
-    void *unk260; // VBlank callback saved while the HBlank scroll effect runs
-    u8 filler264[0x2D8 - 0x264];
-    struct VtObjRef *obj2D8;
-};
-
 /* A halfword of an OAM entry copied as a whole (e.g. attr1). */
 struct OamHalf
 {
@@ -4170,9 +4128,9 @@ struct TaskNode *zoom_spin_start(s32 n)
     struct TaskNode *task;
     bg2_setup_text_layer(n);
     {
-        void **slot = &((struct WorldRef *)gWorld)->unk260;
+        void (**slot)(void) = &gWorld->savedIrq;
         struct Sys *sys = &gSys;
-        *slot = *(void **)&sys->irqCallback;
+        *slot = sys->irqCallback;
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
     gWorld->flags0B.bits.lineBuffer = 0;
@@ -4196,8 +4154,8 @@ void copy_scroll_and_start_dma(void)
 {
     void (*copy)(u8 *, u8 *, u32);
     u8 *dma0;
-    if (((struct WorldRef *)gWorld)->unk260 != NULL)
-        ((void (*)(void))gWorld->saved260)();
+    if (gWorld->savedIrq != NULL)
+        gWorld->savedIrq();
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     copy(gWorkBuf->lines.scroll[gWorld->flags0B.bits.lineBuffer], (u8 *)REG_ADDR_BG0HOFS, SCROLL_LINE_SIZE);
     dma0 = (u8 *)REG_ADDR_DMA0SAD;
@@ -4220,10 +4178,10 @@ void apply_bg_scroll_shadows(void)
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & DMA_STOP_MASK;
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & ~DMA_ENABLE;
     *(vu16 *)(dma0 + 0xA);
-    set_irq_callback(2, ((struct WorldRef *)gWorld)->unk260);
+    set_irq_callback(2, gWorld->savedIrq);
     gBg2VOfsShadow = 0;
     load_vram_tiles(gWorld->slot4);
-    ((struct WorldRef *)gWorld)->unk260 = NULL;
+    gWorld->savedIrq = NULL;
     REG_BG0HOFS = gBg0HOfsShadow;
     REG_BG1HOFS = gBg1HOfsShadow;
     REG_BG2HOFS = gBg2HOfsShadow;

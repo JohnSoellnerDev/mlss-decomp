@@ -229,15 +229,14 @@ static inline void *walk_focus(void)
    object's position, then sets it to wait for detach. */
 void hero_random_walk(struct Actor *hero)
 {
-    struct World *world = gWorld;
-    struct Actor *heroA = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     s32 particleDelay;
     u32 rnd;
     s32 stopX;
 
     {
-        world->flagsC.bits.showButtons = 1;
+        gWorld->flagsC.bits.showButtons = 1;
     }
     if (hero == heroA)
         set_body_part(hero, 1, 0, -0x24, 1);
@@ -716,14 +715,13 @@ void follow_spawn_child(struct Actor *body)
  */
 void follow_focus_x(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *hero_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *hero_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 speed;
     s32 stopX;
 
     {
-        world->flagsC.bits.showButtons = 1;
+        gWorld->flagsC.bits.showButtons = 1;
     }
     if (body == hero_a)
         set_body_part(body, 1, 0, -0x24, 1);
@@ -846,9 +844,8 @@ void follow_focus_wait(struct Actor *body)
             }
         }
         {
-            struct World *world = gWorld;
-            struct Actor *hero_a = &world->slots[HERO_SLOT_A]->body;
-            struct Actor *hero_b = &world->slots[HERO_SLOT_B]->body;
+            struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+            struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
 
             if (body == hero_a)
             {

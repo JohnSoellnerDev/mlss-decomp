@@ -1729,8 +1729,7 @@ void hero_a_jitter_link_partner(struct Actor *body)
  */
 void hero_a_phase_place_or_next(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
     struct ActorPart *data;
     s32 limit;
@@ -1741,7 +1740,7 @@ void hero_a_phase_place_or_next(struct Actor *body)
 
     if (body_a->sprite->flags.bits.animDone)
     {
-        limit = gPhaseTable[world->flags2BF.bits.brosLevel];
+        limit = gPhaseTable[gWorld->flags2BF.bits.brosLevel];
         if (limit != 0 && limit <= TIMING_COUNT(&hero_a->body))
         {
             if (ACTOR_ACTIVE(body))
@@ -2392,13 +2391,11 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     struct Actor *body_a;
     struct Actor *body_b;
     struct ActorPart *data;
-    struct World *world;
     s32 tx;
     s32 ty;
     s32 x;
 
     gWorld->brosMove = 6;
-    world = gWorld;
     gWorld->mode.bits.advance =
         ((gParty->bros[1].hintHammer >> 1) & 1) + ((gParty->bros[1].advancedHammer >> 1) & 1) * 2;
 

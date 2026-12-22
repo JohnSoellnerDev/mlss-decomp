@@ -45,13 +45,11 @@ u32 pair_arrive_hero_pair_start_b(struct Actor *body)
  * stop-animation state. */
 void hero_pair_place_offset(struct Actor *body)
 {
-    struct World *world;
     struct Actor *body_a;
     struct Actor *body_b;
     struct ActorPart *data;
 
     gWorld->brosMove = 4;
-    world = gWorld;
     gWorld->mode.bits.advance = (gParty->bros[1].hintJump & 1) + (gParty->bros[1].advancedJump & 1) * 2;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
@@ -87,9 +85,8 @@ void hero_pair_place_offset(struct Actor *body)
    and progress 0, its motion-done flag is cleared, and B moves on to hero_b_advance_anim. */
 void hero_b_begin_step_16(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 a_state = (s32)body_a->state;
 
     if (a_state == 0)
@@ -108,8 +105,7 @@ void hero_b_begin_step_16(struct Actor *body)
    pose, else 0x204D) when B is on the field or in mode 4, then moves on to hero_b_go_to_a_target. */
 void hero_b_anim_on_sprite(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_b->sprite->flags.bits.animDone)
     {
@@ -129,9 +125,8 @@ void hero_b_anim_on_sprite(struct Actor *body)
  * to hero A's target plus A's offset, then waits in hero_b_step_window_4008. */
 void hero_b_go_to_a_target(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     u16 jumpHeight;
 
     if (body_b->sprite->flags.bits.animDone)
@@ -365,9 +360,8 @@ after_zero:
  * takes pose 4 and goes on to hero_b_go_to_partner_height. */
 void hero_b_step_scaled(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     s32 bZ;
     s32 aTop;
 
@@ -398,8 +392,7 @@ void hero_b_step_scaled(struct Actor *body)
  * target, arcing a bit above the partner's top (its ofsZ, or the frame height of a non-hero partner). */
 void hero_b_go_to_partner_height(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     s32 t;
     s32 height;
@@ -599,9 +592,8 @@ done:
  */
 void hero_b_go_to_a_speed(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     /* mode bits 1-2 are 2 or 4 while the body is on the field */
     if (ACTOR_ACTIVE(body_b))
@@ -625,10 +617,9 @@ void hero_b_go_to_a_speed(struct Actor *body)
 
 void hero_b_step_scaled_flags(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     s32 z;
     s32 ofs_z;
@@ -938,9 +929,8 @@ void hero_b_step_done_6274(struct Actor *body)
  */
 void hero_a_go_to_b_target(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     /* sprite flags bit 3: the animation has finished */
     if (body_a->sprite->flags.bits.animDone)
@@ -973,9 +963,8 @@ void hero_a_go_to_b_target(struct Actor *body)
  */
 void hero_pair_anim_set(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     step_motion_scaled(body_a);
     if (body_a->flags.motion.done)
@@ -1002,8 +991,7 @@ void hero_pair_anim_set(struct Actor *body)
  */
 void hero_b_go_to_partner_aux(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *target = body->owner;
 
     /* sprite flags bit 3: the animation has finished */

@@ -850,8 +850,7 @@ void pair_action_approach(struct Actor *body)
    effect 0x2FF9 there, and hands back to pair_action_approach for the next hop. */
 void pair_action_settle(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     u32 at_peak;
     register s32 peak_step asm("r2");
@@ -906,9 +905,8 @@ done:
  * and sends both heroes back to the finish-rebuild state. */
 void hero_b_motion_end_edac(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
     register s32 ratio asm("r2");
@@ -1281,10 +1279,9 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
  * hero_b_step_threshold_b05dc. */
 void hero_b_to_partner_fast(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct ActorPart *hero_b = world->slots[HERO_SLOT_B];
+    struct ActorPart *hero_b = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero_b->body;
     struct Actor *partner = body->owner;
 

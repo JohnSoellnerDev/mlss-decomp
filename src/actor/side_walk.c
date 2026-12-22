@@ -105,16 +105,14 @@ void actor_spawn_effect_set_cmd(struct Actor *obj)
  */
 void actor_spawn_lift_child(struct Actor *obj)
 {
-    struct World *world;
     struct ActorPart *heroA;
     struct Actor *shot;
     void (*next)(struct Actor *);
 
     if (obj->sprite->flags.bits.animDone)
     {
-        world = gWorld;
-        heroA = world->slots[HERO_SLOT_A];
-        if (!(world->slots[HERO_SLOT_B]->body.mode.bits.side == SIDE_HERO ||
+        heroA = gWorld->slots[HERO_SLOT_A];
+        if (!(gWorld->slots[HERO_SLOT_B]->body.mode.bits.side == SIDE_HERO ||
               heroA->body.mode.bits.side == SIDE_HERO))
         {
             sprite_set_action(obj, 0, 0, 0);

@@ -771,7 +771,7 @@ void obj_close_if_free(struct Actor *obj)
 
     if (busy == 0)
     {
-        ((u8 *)gWorld)[0xC] |= 0x80;
+        gWorld->flagsC.bits.carrying = 1;
         sprite_set_action(obj, -1, -1, 0);
         obj->sprite->animSpeed = 0x10;
         obj->state = NULL;

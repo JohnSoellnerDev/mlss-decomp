@@ -342,10 +342,9 @@ void hero_a_prepare_step_b(struct Actor *body)
  */
 void hero_a_advance_place_pair_5d20(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *heroA = world->slots[HERO_SLOT_A];
+    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
     struct Actor *bodyA = &heroA->body;
-    struct Actor *bodyB = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
     u8 *mode;
 
@@ -454,10 +453,9 @@ void hero_a_ready_step_6044(struct Actor *body)
    hands each one over to the finish-rebuild state. */
 void hero_a_advance_place_pair_6100(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
+    struct ActorPart *hero_a = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
     u8 *mode;
 
@@ -862,10 +860,9 @@ void hero_b_ready_step_6d78(struct Actor *body)
  */
 void hero_b_gate_place_pair_6e34(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *heroA = world->slots[HERO_SLOT_A];
+    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
     struct Actor *bodyA = &heroA->body;
-    struct Actor *bodyB = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
     u8 *mode;
 
@@ -990,10 +987,9 @@ void hero_b_ready_step_7160(struct Actor *body)
  */
 void hero_pair_place_finish_on_b_active(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct ActorPart *heroA = world->slots[HERO_SLOT_A];
+    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
     struct Actor *bodyA = &heroA->body;
-    struct Actor *bodyB = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
     u8 *mode;
 

@@ -7,8 +7,6 @@
 #include "struct/flags78_bits.h"
 #include "struct/draw_node.h"
 #include "struct/actor_part.h"
-#include "struct/obj_flag_bits.h"
-#include "struct/scene_world.h"
 #include "struct/sprite_node.h"
 #include "struct/world.h"
 #include "system/ram_routines.h"
@@ -843,17 +841,11 @@ void spawn_child_chain(struct Actor *obj)
  * timer_down_then_step. */
 void wait_scene_objects_then_timer(struct Actor *obj)
 {
-    struct SceneWorld *world = (struct SceneWorld *)gWorld;
-    u8 *hero_a = world->cand70;
-    u8 *hero_b = world->cand74;
+    struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
+    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
 
-    if ((hero_a[0x7E] & 6) != 2)
-    {
-        if ((hero_b[0x7E] & 6) != 2)
-        {
-            obj->timer = 0;
-        }
-    }
+    if (heroA->body.mode.bits.side != SIDE_HERO && heroB->body.mode.bits.side != SIDE_HERO)
+        obj->timer = 0;
     if (--obj->timer <= 0)
     {
         obj->paramA8 = 0;

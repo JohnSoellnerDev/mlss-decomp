@@ -129,7 +129,6 @@ void owner_release(u8 *owner, u32 mode)
     u8 *sys;
     vu16 *scroll;
     struct Actor *obj;
-    struct World *world;
 
     ((struct Task *)owner)->vtable = gTypeB;
     gSys.keys[1].delay = 10;
@@ -137,10 +136,8 @@ void owner_release(u8 *owner, u32 mode)
     if (gWorld != NULL)
     {
         release_timer_tiles();
-        world = gWorld;
-        set_irq_callback(2, world->frameHook);
-        world = gWorld;
-        obj = world->layers;
+        set_irq_callback(2, gWorld->frameHook);
+        obj = gWorld->layers;
         if (obj != NULL)
         {
             do

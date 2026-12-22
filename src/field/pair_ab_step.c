@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/vt_slot.h"
-#include "struct/bit1.h"
 #include "struct/pair_vt_slot.h"
 #include "structs.h"
 #include "field/pair_ab_step.h"

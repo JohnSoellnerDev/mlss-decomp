@@ -429,16 +429,6 @@ struct TileSheetTable
     u8 *records;
 };
 
-/* The mode byte of an actor (Actor.mode): its mode in bits 1-2
-   (2 and 4 are counted in gWorld), its kind in bits 3-5. */
-struct StateBits
-{
-    u8 bit0 : 1;
-    u8 mode : 2;
-    u8 kind : 3;
-    u8 top : 2;
-};
-
 struct MenuTable;
 struct MenuTable;
 
@@ -730,15 +720,13 @@ void release_object(struct ActorPart *part)
 {
     if (part != NULL)
     {
-        u32 modeBits = part->body.mode.byte & MODE_SIDE;
-        struct StateBits *bits = (struct StateBits *)&part->body.mode.byte;
         struct Actor *child;
 
-        if (modeBits == 2)
+        if (part->body.mode.bits.side == SIDE_HERO)
         {
             gWorld->heroesLeft--;
         }
-        else if (modeBits == 4)
+        else if (part->body.mode.bits.side == SIDE_ENEMY)
         {
             gWorld->enemiesLeft--;
         }
@@ -752,8 +740,8 @@ void release_object(struct ActorPart *part)
             } while (child != NULL);
         }
         set_state_word_1780(gWorld->cur, gWorld->enemiesLeft);
-        bits->mode = 3;
-        bits->kind = 0;
+        part->body.mode.bits.side = SIDE_OUT;
+        part->body.mode.bits.hold = 0;
         if (part->gearEffect[2] == 0x1D)
         {
             gWorld->flags.bits.doubleDamage = 0;
@@ -943,7 +931,6 @@ void sprite_entry_update(struct Sprite *ent)
         u16 dirtyMask;
         struct Sprite *other;
         struct TaskNode *task;
-        struct World *world;
         void (*taskFn)(struct TaskNode *);
 
         sprite_update_cd0(ent);
@@ -992,13 +979,12 @@ void sprite_entry_update(struct Sprite *ent)
                 } while (other != NULL);
             }
             taskFn = alloc_slot_for_node;
-            world = gWorld;
-            task = world->taskFree;
-            world->taskFree = task->next;
-            task->next = world->list4C;
+            task = gWorld->taskFree;
+            gWorld->taskFree = task->next;
+            task->next = gWorld->list4C;
             task->fn = taskFn;
             task->timer = 0;
-            world->list4C = task;
+            gWorld->list4C = task;
             task->obj = ent;
         }
     }

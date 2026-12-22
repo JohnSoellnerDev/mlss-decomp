@@ -35,14 +35,11 @@
 #include "struct/map_anim_slot.h"
 #include "struct/window_obj.h"
 #include "struct/map_picture.h"
+#include "struct/item_entry.h"
 
 #define BRO(i) (gParty->bros[i])
 
 #define STAT_MAX 999
-
-#define ITEM_AMOUNT_QUARTER 0xFFFD
-#define ITEM_AMOUNT_HALF 0xFFFE
-#define ITEM_AMOUNT_FULL 0xFFFF
 
 /* Equips gear item `item` of kind `slotKind` (0 and 1 are the two gear rows, 2 is the stache) on party
  * member `member`, updating the member's stats. Returns 0 if the item can't go there (already worn by the

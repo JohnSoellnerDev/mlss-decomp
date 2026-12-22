@@ -632,9 +632,8 @@ judged:
  */
 void hero_pair_z_step_place_partner(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *heroA = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *heroB = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
     if (heroA->sprite->scaleY <= 0xFF)
@@ -813,9 +812,8 @@ void hero_pair_follow_ae14(struct Actor *body)
  */
 void hero_a_jitter_apply_partner(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_a->paramA0 != 0)
     {
@@ -867,9 +865,8 @@ void hero_a_jitter_apply_partner(struct Actor *body)
  */
 void hero_a_jitter_dx_step_anim(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     s32 stopX = body_a->baseX + 0x3C00;
     s32 pull = (partner->baseX - stopX) * 25 / 0x100;
@@ -1111,8 +1108,7 @@ reached_done:
    its idle pose facing along its span, and hands it to enter_finish_rebuild. */
 void hero_b_sprite_active_place_finish(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_b->sprite->flags.bits.animDone)
     {
@@ -1158,8 +1154,7 @@ void hero_b_sprite_active_place_finish(struct Actor *body)
  * hero_pair_anim_a_wait. */
 void hero_a_active_place_target_anim(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
     state_stack_advance_progress(body_a);
     if (body_a->flags.motion.done)
@@ -1192,8 +1187,7 @@ void hero_a_active_place_target_anim(struct Actor *body)
    rebuilds it with enter_finish_rebuild. */
 void hero_a_sprite_active_place_finish(void)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
 
     if (body_a->sprite->flags.bits.animDone)
     {

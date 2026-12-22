@@ -64,9 +64,8 @@ void hero_a_mode_place_finish(struct Actor *body)
    and moves on to hero_b_step_window_d72e4. */
 void hero_b_start_step32_then_next(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     u32 stateA = (u32)body_a->state;
 
     if (stateA == 0)
@@ -375,9 +374,8 @@ void hero_pair_active_place_a_finish(struct Actor *body)
    writes it even when B has no child). hero_b_sprite_idle_start_step10 follows. */
 void hero_pair_spawn_fx_anim_next(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     effect_spawn_at(0x2FE6, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     /* mode bits 1-2 are 2 or 4 while the body is on the field */
@@ -404,9 +402,8 @@ void hero_pair_spawn_fx_anim_next(struct Actor *body)
  * starts a 10-frame progress run (rate 0x4000 / 10), and hero_b_active_partner_anim_place takes over. */
 void hero_b_sprite_idle_start_step10(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_a->sprite->flags.bits.animDone)
     {

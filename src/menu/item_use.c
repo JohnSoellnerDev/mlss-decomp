@@ -448,21 +448,6 @@ static inline s32 text_raise(u16 *p, s32 range, s32 step)
 #define ITEM_STAT_NONE 0xFF   // text_slot_set stat: none chosen
 
 // What an item does when used (text_slot_set).
-enum ItemKind
-{
-    ITEM_KIND_HEAL_HP = 1,
-    ITEM_KIND_REVIVE = 3,          // only on a bro with 0 HP
-    ITEM_KIND_RAISE_MAX_HP = 4,
-    ITEM_KIND_RAISE_DEF = 5,
-    ITEM_KIND_RAISE_STACHE = 6,
-    ITEM_KIND_RAISE_MAX_BP = 7,
-    ITEM_KIND_RAISE_POW = 8,
-    ITEM_KIND_RAISE_SPEED = 9,
-    ITEM_KIND_RAISE_CHOSEN = 0xA,  // raises the stat the player picks (kind 4 + stat)
-    ITEM_KIND_HEAL_BP = 11,
-    ITEM_KIND_HEAL_HP_BP = 12,
-};
-
 // Uses one of item `id` on bro `target` (or both, ITEM_TARGET_BOTH): restores HP/BP,
 // revives, or raises a stat (by amount, up to STAT_MAX), `stat` picking the stat for
 // ITEM_KIND_RAISE_CHOSEN. Returns 1 and takes the item if it was used, 0 if not.

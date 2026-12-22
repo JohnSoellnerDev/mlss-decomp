@@ -285,7 +285,7 @@ void sprite_refresh_display(void)
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette13Shadow,
                                                        gWorkBuf->savedPalettes + 13 * 0x20, 0x20);
     gModelCtx->palSlots[13] = 0xFFFF;
-    ((u8 *)gWorld)[0xC] |= 1;
+    gWorld->flagsC.bits.bit0 = 1;
 }
 
 /* The height of the top of a battler, in pixels */

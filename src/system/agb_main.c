@@ -139,7 +139,7 @@ void agb_main(void)
     cpu_set(&tmp, gIrqHandlerTable, 0x0500000E);
     cpu_set(irq_handler, gIrqHandlerCode, 0x180);
     gIrqHandlerTable[2] = (u32)vblank_irq_callback;
-    gSys.irqCallback = (u32)irq_nop;
+    gSys.irqCallback = irq_nop;
     *((u32 *)0x03007FFC) = (u32)gIrqHandlerCode;
     init_heaps();
     p = heap_alloc(0x800, 1, gHeapTags + 8, 0);
@@ -344,7 +344,7 @@ void vblank_irq_callback(void)
     }
     flush_palette_blocks();
     dma_queue_drain();
-    ((void (*)(void))gSys.irqCallback)();
+    gSys.irqCallback();
     flag_88c_handler_a();
     gSys.vblankCount++;
     gSys.frameCount++;

@@ -10,7 +10,6 @@
 #include "struct/sprite.h"
 #include "struct/actor_flags77_byte.h"
 #include "struct/actor_part.h"
-#include "struct/obj_flag_bits.h"
 #include "struct/bro_stats.h"
 #include "structs.h"
 #include "system/ram_routines.h"
@@ -35,7 +34,7 @@ typedef s32 (*MathFunc)(s32, s32);
 // a plain call).
 static inline void actor_end_action(struct Actor *obj)
 {
-    if (((struct ActBits *)&obj->mode.byte)->mode == 1)
+    if (obj->mode.bits.side == SIDE_HERO)
     {
         if (obj->part != NULL)
             obj->part->flags111.bits.locked = 0;
@@ -149,10 +148,8 @@ void slot_wait_then_resume(struct Actor *hero)
     hero->sprite->flags.bits.mode = 1;
     hero->flags77.bits.contact = CONTACT_JUMP;
     {
-        struct World *world = gWorld;
-
-        hero->state = world->savedState[~hero->part->id];
-        world->savedState[~hero->part->id] = NULL;
+        hero->state = gWorld->savedState[~hero->part->id];
+        gWorld->savedState[~hero->part->id] = NULL;
     }
 }
 
@@ -350,7 +347,7 @@ void hold_then_orbit(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -557,8 +554,8 @@ void orbit_slots_orbit_step_d(struct Actor *obj)
 
 static inline void clear_switches(struct Actor *obj)
 {
-    ((struct ObjFlagBits *)&obj->flags77.byte)->switchB = 0;
-    ((struct ObjFlagBits *)&obj->flags77.byte)->switchA = 0;
+    obj->flags77.bits.hitOnce = 0;
+    obj->flags77.bits.skipHurt = 0;
 }
 
 /* Waits while the button (keyMask) is held. On release it starts orbit b: the child starts half a
@@ -588,7 +585,7 @@ void hold_then_orbit_b(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -1179,7 +1176,7 @@ void jump_orbit_hold_a(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -1396,7 +1393,7 @@ void jump_orbit_hold_b(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -1900,7 +1897,7 @@ void hold_wait_a(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;
@@ -2146,7 +2143,7 @@ void hold_wait_b(struct Actor *obj)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
-            if ((gWorld->busyKinds & 0xF0) == 0x10)
+            if (gWorld->busyKinds == 1)
             {
                 sprite_set_action(obj, 4, 0, 0);
                 obj->sprite->flags.bits.mode = 1;

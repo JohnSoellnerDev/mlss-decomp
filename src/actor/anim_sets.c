@@ -2,7 +2,6 @@
  * steps for their sets. */
 
 #include "global.h"
-#include "struct/actor_cands.h"
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "struct/actor_part.h"
@@ -23,7 +22,7 @@
 #include "globals.h"
 
 /* Once the actor's animation is done: plays action 3 and spawns object 0x4047 0x28 above each bro's target
- * (gWorld->actors[6..7]), with action obj->timer and step_countdown_notify_or_place as its handler, linked into
+ * (both heroes), with action obj->timer and step_countdown_notify_or_place as its handler, linked into
  * obj's children, each with effect 0x24C2. Then sound 0x119 and set_anim_04_place_part. */
 void spawn_actor_children(struct Actor *obj)
 {
@@ -36,7 +35,7 @@ void spawn_actor_children(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         for (i = 0; i < 2; i++)
         {
-            bro = (struct ActorPart *)((struct ActorCands *)gWorld)->actors[i + 6];
+            bro = gWorld->slots[i + HERO_SLOT_A];
             children[i] =
                 obj_spawn(obj->part, 0x4047, bro->body.part->homeX / 0x100, bro->body.part->homeY / 0x100,
                           bro->body.part->homeZ / 0x100 + 0x28, 0, 1);

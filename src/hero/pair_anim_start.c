@@ -80,9 +80,8 @@ void hero_pair_place_mirror(struct Actor *body)
    moves on to hero_a_active_anim_24. */
 void hero_a_rate_wait(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *bodyA = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *bodyB = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *bodyA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *bodyB = &gWorld->slots[HERO_SLOT_B]->body;
     u32 bStateValue = (u32)bodyB->state;
 
     if (bStateValue == 0)
@@ -192,9 +191,8 @@ void hero_a_move_ba294(struct Actor *body)
    goes on to hero_b_sprite_fx_partner_target. */
 void hero_pair_anim_start(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_a->sprite->flags.bits.animDone)
     {
@@ -219,8 +217,7 @@ void hero_pair_anim_start(struct Actor *body)
    hero_b_active_link_partner. */
 void hero_b_sprite_fx_partner_target(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
     if (body_b->sprite->flags.bits.animDone)
@@ -249,8 +246,7 @@ void hero_b_sprite_fx_partner_target(struct Actor *body)
    plays B's action 9 of 0x2062 and goes on to hero_b_sprite_place_height. */
 void hero_b_active_link_partner(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     struct ActorPart *partnerData;
     s32 fxX;
@@ -286,8 +282,7 @@ void hero_b_active_link_partner(struct Actor *body)
    to hero_b_active_fx, which waits for the landing. */
 void hero_b_sprite_place_height(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_b->sprite->flags.bits.animDone)
     {
@@ -312,9 +307,8 @@ void hero_b_sprite_place_height(struct Actor *body)
    spot, gives it its idle pose facing along its span, and hands it to enter_finish_rebuild. */
 void hero_pair_place_finish_b_sprite(void)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (body_b->sprite->flags.bits.animDone)
     {
@@ -333,9 +327,8 @@ void hero_pair_place_finish_b_sprite(void)
    moved 24 px in x and height, then goes on with hero_a_wait_visible_anim_24. */
 void hero_pair_fx_anim_a_b(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
+    struct Actor *body_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
 
     if (ACTOR_ACTIVE(body_a))
     {

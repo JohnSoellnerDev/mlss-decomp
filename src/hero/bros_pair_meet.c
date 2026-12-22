@@ -806,9 +806,8 @@ void hero_b_sprite_step_2(struct Actor *body)
  */
 void hero_pair_place_b_then_a(struct Actor *body)
 {
-    struct World *world = gWorld;
-    struct Actor *bodyA = &world->slots[HERO_SLOT_A]->body;
-    struct ActorPart *heroB = world->slots[HERO_SLOT_B];
+    struct Actor *bodyA = &gWorld->slots[HERO_SLOT_A]->body;
+    struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
     struct Actor *bodyB = &heroB->body;
     u8 *mode;
 

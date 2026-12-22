@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/party.h"
-#include "struct/action_entry.h"
 #include "struct/actor_part.h"
 #include "struct/flags78_bits.h"
 #include "struct/actor.h"
@@ -26,19 +25,6 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 #include "hero/pair_start.h"
-
-// The item being used in battle.
-// ActionEntry.type
-#define ITEM_TYPE_HP 1  // restores HP
-#define ITEM_TYPE_CURE 2  // cures every status ailment
-#define ITEM_TYPE_SP 11 // restores SP
-#define ITEM_TYPE_HP_SP 12 // restores both
-#define ITEM_TYPE_BOOST_A 13 // raises a stat for a while (anim_set_motion_a)
-#define ITEM_TYPE_BOOST_B 14 // raises a stat for a while (anim_set_motion_b)
-
-// menu_cursor_pos(points, max, amount) adds amount to points, at most max, or for these amounts
-// sets them to a part of max (rounded up).
-#define AMOUNT_FULL 0xFFFF
 
 // HeroData.slot of the brothers: ~ their index (in World.list and the byte table at World + 0x34E)
 #define SLOT_HERO_A -1
@@ -173,12 +159,11 @@ void partner_move_a(struct Actor *body)
     struct Actor *heroA;
     struct Actor *heroB;
     struct Actor *partner;
-    struct World *world = gWorld;
     s32 screenY;
     u16 savedC8;
 
-    heroA = &world->slots[6]->body;
-    heroB = &world->slots[7]->body;
+    heroA = &gWorld->slots[6]->body;
+    heroB = &gWorld->slots[7]->body;
     partner = body->owner;
 
     step_motion_d(body);
@@ -408,18 +393,18 @@ void hold_roll_handle(struct Actor *body)
 void move_progress_check(struct Actor *body)
 {
     struct Actor *hero_a = &gWorld->slots[6]->body;
-    struct ActionEntry *item;
+    const struct ItemEntry *item;
     s32 action;
 
     state_stack_advance_progress(body);
     if (body->flags.motion.done)
     {
-        item = gWorld->curEntry;
-        if (item->type == 3)
+        item = gWorld->usedItem;
+        if (item->kind == ITEM_KIND_REVIVE)
         {
             hero_start_move(body);
         }
-        else if (item->kind == 2)
+        else if (item->icon == 2)
         {
             spawn_marker_child(body);
         }
@@ -458,14 +443,14 @@ void pair_choose_partner(struct Actor *body)
         spawned = 0;
         for (; spawned < 2; spawned++)
         {
-            child = obj_spawn_linked(body, 0x4188 + gWorld->curEntry->kind, NULL);
+            child = obj_spawn_linked(body, 0x4188 + gWorld->usedItem->icon, NULL);
             child->flags78.bits.shadow = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
             child->baseY = child->posY;
             child->posZ += 0x1000;
             child->baseZ = child->posZ;
-            if (gWorld->curEntry->switchByte == 0)
+            if (gWorld->usedItem->forBoth == 0)
             {
                 break;
             }
@@ -477,7 +462,7 @@ void pair_choose_partner(struct Actor *body)
             }
         }
 
-        switch (gWorld->curEntry->kind)
+        switch (gWorld->usedItem->icon)
         {
         case 0xD:
         case 0xE:
@@ -488,7 +473,7 @@ void pair_choose_partner(struct Actor *body)
             break;
         }
 
-        if (gWorld->curEntry->switchByte != 0)
+        if (gWorld->usedItem->forBoth != 0)
         {
             if (body->mode.bits.side == SIDE_HERO)
             {
@@ -653,7 +638,7 @@ void partner_step_wait(struct Actor *body)
     step_motion(body);
     if (body->flags.motion.done)
     {
-        switch ((*world)->curEntry->kind)
+        switch ((*world)->usedItem->icon)
         {
         case 0xD:
         case 0xE:
@@ -703,11 +688,11 @@ void state_partner_action8(struct Actor *body)
 
         if ((target->part->status & 0x300) == 0)
         {
-            switch (gWorld->curEntry->type)
+            switch (gWorld->usedItem->kind)
             {
-            case ITEM_TYPE_HP:
-            case ITEM_TYPE_SP:
-            case ITEM_TYPE_HP_SP:
+            case ITEM_KIND_HEAL_HP:
+            case ITEM_KIND_HEAL_BP:
+            case ITEM_KIND_HEAL_HP_BP:
                 if (target->part->id == SLOT_HERO_A)
                 {
                     set_slot_value(0xEB, -1);
@@ -728,7 +713,7 @@ void state_partner_action8(struct Actor *body)
                     target->sprite->flags.bits.mode = 1;
                 }
                 break;
-            case ITEM_TYPE_CURE:
+            case ITEM_KIND_CURE:
                 if (target->part->id == SLOT_HERO_A)
                 {
                     set_slot_value(0xEB, -1);
@@ -738,8 +723,8 @@ void state_partner_action8(struct Actor *body)
                     set_slot_value(0xFD, -1);
                 }
                 break;
-            case ITEM_TYPE_BOOST_A:
-            case ITEM_TYPE_BOOST_B:
+            case ITEM_KIND_BOOST_A:
+            case ITEM_KIND_BOOST_B:
                 set_slot_value(0x9C, -1);
                 if (target->mode.bits.side == SIDE_HERO)
                 {
@@ -759,19 +744,19 @@ void state_partner_action8(struct Actor *body)
 
         effects = gEffectCodeTable;
         index = ~gWorld->active->id;
-        table = (u8 *)gWorld + 0x34E;
+        table = gWorld->lastPick[LIST_ITEMS];
         effect_spawn_at(effects[table[index]], target->posX / 0x100, target->posY / 0x100 + 2,
                         target->posZ / 0x100 - 2, target);
 
-        switch (gWorld->curEntry->type)
+        switch (gWorld->usedItem->kind)
         {
-        case ITEM_TYPE_HP:
-            points = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->curEntry->menuKind);
+        case ITEM_KIND_HEAL_HP:
+            points = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
             popup_digit_spawn(points - target->part->hp, target->baseX / 0x100, target->baseY / 0x100,
                               target->ofsZ, 1);
             target->part->hp = points;
             break;
-        case ITEM_TYPE_CURE:
+        case ITEM_KIND_CURE:
             anim_stop_mode(target->part);
             anim_bit100_release(target->part);
             anim_end_mode(target->part);
@@ -780,32 +765,32 @@ void state_partner_action8(struct Actor *body)
             anim_bit80_scale11c(target->part);
             anim_clear_high_bits(target->part);
             break;
-        case ITEM_TYPE_SP:
-            points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->curEntry->menuKind);
+        case ITEM_KIND_HEAL_BP:
+            points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             popup_digit_spawn(points - target->part->bp, target->baseX / 0x100, target->baseY / 0x100,
                               target->ofsZ, 1);
             target->part->bp = points;
             break;
-        case ITEM_TYPE_HP_SP:
-            points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->curEntry->menuKind);
+        case ITEM_KIND_HEAL_HP_BP:
+            points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
             popup_digit_spawn(points - target->part->bp, target->baseX / 0x100 - 0xC,
                               target->baseY / 0x100 - 4, target->ofsZ, 1);
             target->part->bp = points;
-            points = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->curEntry->menuKind);
+            points = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
             popup_digit_spawn(points - target->part->hp, target->baseX / 0x100 + 0xC,
                               target->baseY / 0x100 + 4, target->ofsZ, 1);
             target->part->hp = points;
             break;
-        case ITEM_TYPE_BOOST_A:
+        case ITEM_KIND_BOOST_A:
             effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
                             target);
-            anim_set_motion_a(target->part, gWorld->curEntry->menuKind + 0x100, 200);
+            anim_set_motion_a(target->part, gWorld->usedItem->amount + 0x100, 200);
             anim_bit400_step(target->part, 200);
             break;
-        case ITEM_TYPE_BOOST_B:
+        case ITEM_KIND_BOOST_B:
             effect_spawn_at(0xCB, target->posX / 0x100, target->posY / 0x100 + 2, target->posZ / 0x100 - 2,
                             target);
-            anim_set_motion_b(target->part, gWorld->curEntry->menuKind + 0x100, 200);
+            anim_set_motion_b(target->part, gWorld->usedItem->amount + 0x100, 200);
             anim_chance_start(target->part, 200);
             break;
         default:
@@ -941,8 +926,7 @@ void pose_switch(struct Actor *body)
    item and has the target wait 0x18 frames before the item takes effect (menu_cursor_follow). */
 void child_launch(struct Actor *item)
 {
-    struct World *world = gWorld;
-    struct Actor *hero_a = &world->slots[6]->body;
+    struct Actor *hero_a = &gWorld->slots[6]->body;
     struct Actor *target = item->owner;
     s32 action;
     const u16 *effects;
@@ -950,7 +934,7 @@ void child_launch(struct Actor *item)
     if (item->sprite->flags.bits.animDone)
     {
         effects = gEffectCodeTable;
-        effect_spawn_at(effects[world->lastPick[2][(~world->active->id)]], target->posX / 0x100,
+        effect_spawn_at(effects[gWorld->lastPick[2][(~gWorld->active->id)]], target->posX / 0x100,
                         target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
         action = 0x2052;
         if (target == hero_a)
@@ -965,7 +949,7 @@ void child_launch(struct Actor *item)
     }
 }
 
-// After the hero's wait (step) runs out: applies the item in use to its HP (with AMOUNT_FULL, to SP as
+// After the hero's wait (step) runs out: applies the item in use to its HP (with ITEM_AMOUNT_FULL, to SP as
 // well), puts its battle part back in its slot (keeping its home spot and partBits bit 7), plays
 // sound 0x2B and sends the hero back to its place in the line-up (land_at_target_height).
 void menu_cursor_follow(struct Actor *body)
@@ -973,7 +957,7 @@ void menu_cursor_follow(struct Actor *body)
     s16 *points;
     struct Actor *hero_a;
     struct ActorPart *data;
-    struct ActionEntry *item;
+    const struct ItemEntry *item;
     s32 savedBit7;
     s32 homeX;
     s32 homeY;
@@ -986,18 +970,18 @@ void menu_cursor_follow(struct Actor *body)
         return;
     }
     data = body->part;
-    item = gWorld->curEntry;
-    if (item->menuKind == AMOUNT_FULL)
+    item = gWorld->usedItem;
+    if (item->amount == ITEM_AMOUNT_FULL)
     {
         points = &data->hp;
-        *points = menu_cursor_pos(*points, data->maxHp, item->menuKind);
+        *points = menu_cursor_pos(*points, data->maxHp, item->amount);
         points = &data->bp;
-        *points = menu_cursor_pos(*points, data->maxBp, gWorld->curEntry->menuKind);
+        *points = menu_cursor_pos(*points, data->maxBp, gWorld->usedItem->amount);
     }
     else
     {
         points = &data->hp;
-        *points = menu_cursor_pos(*points, data->maxHp, item->menuKind);
+        *points = menu_cursor_pos(*points, data->maxHp, item->amount);
     }
 
     // place_part_in_slot resets these, so keep them across the call.
@@ -1046,7 +1030,7 @@ void pair_partner_swap(struct Actor *body)
             child->baseY = child->posY;
             child->posZ += 0x1000;
             child->baseZ = child->posZ;
-            if (gWorld->curEntry->switchByte == 0)
+            if (gWorld->usedItem->forBoth == 0)
             {
                 break;
             }
@@ -1160,7 +1144,7 @@ void pair_children_end(struct Actor *obj)
 
             if (ACTOR_ACTIVE(child))
             {
-                sprite_set_action(child, 1, gWorld->curEntry->kind + 0x4188, 0);
+                sprite_set_action(child, 1, gWorld->usedItem->icon + 0x4188, 0);
                 child->sprite->flags.bits.mode = 1;
             }
             if (obj == partner)

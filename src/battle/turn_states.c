@@ -348,13 +348,11 @@ void state_start(struct TaskNode *owner)
    state_wait_menu as the saved state. */
 void state_ready_check(struct TaskNode *owner)
 {
-    struct World *world;
     void (*fn)(struct TaskNode *);
 
-    world = gWorld;
-    if (world->active->id < 0 && world->flagsC.bits.carrying)
+    if (gWorld->active->id < 0 && gWorld->flagsC.bits.carrying)
     {
-        if (((world->fig[0]->status | world->fig[1]->status) & 0x100) == 0)
+        if (((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x100) == 0)
         {
             gWorkBuf->savedState = owner->fn;
             owner->fn = figure_pair_begin;
@@ -373,15 +371,13 @@ void state_ready_check(struct TaskNode *owner)
  * bit 1 adds owner->y BP, each shown as popup digits and capped at the maximum. */
 void state_move(struct TaskNode *owner)
 {
-    struct World *world;
     struct ActorPart *bro;
     struct Actor *body;
     s32 kind;
 
-    world = gWorld;
-    if (world->list40 != 0)
+    if (gWorld->list40 != 0)
         return;
-    bro = world->active;
+    bro = gWorld->active;
     body = &bro->body;
     kind = owner->step;
     switch (kind)
@@ -421,14 +417,12 @@ void state_move(struct TaskNode *owner)
    turn goes to state_obj_wait_then_select; else on to state_update_bits. */
 void state_wait_menu(struct TaskNode *owner)
 {
-    struct World *world;
     struct ActorPart *battler;
 
-    world = gWorld;
-    battler = world->active;
-    if (battler->id < 0 && world->flagsC.bits.carrying)
+    battler = gWorld->active;
+    if (battler->id < 0 && gWorld->flagsC.bits.carrying)
     {
-        if (((world->fig[0]->status | world->fig[1]->status) & 0x100) == 0)
+        if (((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x100) == 0)
         {
             gWorkBuf->savedState = owner->fn;
             owner->fn = figure_pair_begin;
@@ -455,13 +449,11 @@ void state_wait_menu(struct TaskNode *owner)
    8-9 set the turn goes to state_select_target. */
 void state_update_bits(struct TaskNode *owner)
 {
-    struct World *world;
     struct ActorPart *battler;
 
-    world = gWorld;
-    battler = world->active;
-    if ((world->ko.bits.state) != 1 || world->flagsC.bits.carrying ||
-        ((world->fig[0]->status | world->fig[1]->status) & 0x300))
+    battler = gWorld->active;
+    if ((gWorld->ko.bits.state) != 1 || gWorld->flagsC.bits.carrying ||
+        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300))
         owner->fn = state_camera;
     else
         owner->fn = state_message;
@@ -612,16 +604,13 @@ void state_camera(struct TaskNode *owner)
    active one, sets that figure to mode 2 and hands the owner to state_fig_active_call. */
 void state_message(struct TaskNode *owner)
 {
-    struct World *world;
-
     if ((u8)is_state_busy())
         return;
     if (gWorld->flags0B.bits.heroJumps)
         return;
     set_slot_value(gWorld->ko.bits.hero ? 3 : 0x15, -1);
-    world = gWorld;
-    sprite_set_action(&world->fig[1 ^ world->ko.bits.hero]->body, 2, (world->ko.bits.hero) ? 0x2039 : 0x2068,
-                      0);
+    sprite_set_action(&gWorld->fig[1 ^ gWorld->ko.bits.hero]->body, 2,
+                      (gWorld->ko.bits.hero) ? 0x2039 : 0x2068, 0);
     gWorld->ko.bits.state = KO_CARRIED;
     owner->fn = state_fig_active_call;
 }
@@ -633,7 +622,6 @@ void state_message(struct TaskNode *owner)
    (set_slot_value). */
 void state_setup_menu(struct TaskNode *owner)
 {
-    struct World *world;
     struct Actor *body;
     u32 dest_x;
     u32 dest_y;
@@ -643,17 +631,16 @@ void state_setup_menu(struct TaskNode *owner)
     if (gWorld->flags0B.bits.heroJumps)
         return;
     release_slot_objects();
-    world = gWorld;
-    if (world->ko.bits.hero)
+    if (gWorld->ko.bits.hero)
     {
-        body = &world->fig[0]->body;
+        body = &gWorld->fig[0]->body;
         dest_x = 0x28;
         dest_y = 0x7C;
         images = IMAGES_HERO_A;
     }
     else
     {
-        body = &world->fig[1]->body;
+        body = &gWorld->fig[1]->body;
         dest_x = 0x36;
         dest_y = 0x5C;
         images = IMAGES_HERO_B;
@@ -674,7 +661,6 @@ void state_setup_menu(struct TaskNode *owner)
    (its data's +0xD8 x/y/h) and the state goes back to the saved one (unk8). */
 void figure_sync_step(struct TaskNode *obj)
 {
-    struct World *world;
     struct Actor *part_other;
     struct Actor *part_active;
     struct ActorPart *fig_other;
@@ -685,10 +671,9 @@ void figure_sync_step(struct TaskNode *obj)
     u32 home_y;
     u32 home_h;
 
-    world = gWorld;
-    fig_other = world->fig[1 ^ world->ko.bits.hero];
+    fig_other = gWorld->fig[1 ^ gWorld->ko.bits.hero];
     part_other = &fig_other->body;
-    fig_active = world->fig[world->ko.bits.hero];
+    fig_active = gWorld->fig[gWorld->ko.bits.hero];
     part_active = &fig_active->body;
     if (part_other->sprite->frame != 0)
     {
@@ -727,17 +712,15 @@ void figure_sync_step(struct TaskNode *obj)
    goes on to figure_pair_place. */
 void figure_pair_begin(struct TaskNode *owner)
 {
-    struct World *world;
     struct Actor *part_other;
     struct Actor *part_active;
     u8 *sprite_other;
     u32 image;
     s32 hero_b_active;
 
-    world = gWorld;
-    part_other = &world->fig[1 ^ world->ko.bits.hero]->body;
-    part_active = &world->fig[world->ko.bits.hero]->body;
-    world->flagsC.bits.carrying = 0;
+    part_other = &gWorld->fig[1 ^ gWorld->ko.bits.hero]->body;
+    part_active = &gWorld->fig[gWorld->ko.bits.hero]->body;
+    gWorld->flagsC.bits.carrying = 0;
     hero_b_active = gWorld->ko.byte & 4;
     image = 0x2068;
     if (hero_b_active)
@@ -761,7 +744,6 @@ void figure_pair_begin(struct TaskNode *owner)
    right away) and sound 0x2B plays. */
 void figure_pair_place(struct TaskNode *owner)
 {
-    struct World *world;
     struct Actor *part_other;
     struct Actor *part_active;
     u32 dest_x;
@@ -769,11 +751,10 @@ void figure_pair_place(struct TaskNode *owner)
     u8 hero_b_active;
     void (*next)(struct TaskNode *);
 
-    world = gWorld;
-    part_other = &world->fig[1 ^ world->ko.bits.hero]->body;
+    part_other = &gWorld->fig[1 ^ gWorld->ko.bits.hero]->body;
     if (part_other->sprite->flags.bits.animDone)
     {
-        part_active = &world->fig[world->ko.bits.hero]->body;
+        part_active = &gWorld->fig[gWorld->ko.bits.hero]->body;
         sprite_set_action(part_other, 6, 0, 0);
         sprite_set_action(part_active, 1, 0, 0);
         hero_b_active = gWorld->ko.byte & 4;
@@ -799,28 +780,14 @@ void figure_pair_place(struct TaskNode *owner)
  */
 void figure_pair_step(struct TaskNode *obj)
 {
-    struct World *world;
-    struct Actor *part;
-    u32 dst;
-    u32 dstY;
-    u32 dstH;
-    u32 active;
-    u32 bit2;
+    struct Actor *hero = &gWorld->fig[1 ^ gWorld->ko.bits.hero]->body;
 
-    world = gWorld;
-    bit2 = ((u32)world->ko.byte << 29) >> 31;
-    active = 1;
-    active ^= bit2;
-    part = &world->fig[active]->body;
-    if (!step_motion(part))
+    if (!step_motion(hero))
     {
-        sprite_set_action(part, 0, -1, 0);
-        dst = (u32)part->part + 0xD8;
-        *(u32 *)dst = part->posX;
-        dstY = dst + 4;
-        *(u32 *)dstY = part->posY;
-        dstH = dstY + 4;
-        *(u32 *)dstH = part->posZ;
+        sprite_set_action(hero, 0, -1, 0);
+        hero->part->homeX = hero->posX;
+        hero->part->homeY = hero->posY;
+        hero->part->homeZ = hero->posZ;
         gWorld->ko.bits.state = KO_CARRIED;
         obj->fn = gWorkBuf->savedState;
         obj->timer = 0xA;
@@ -981,7 +948,6 @@ void state_select_targets(struct TaskNode *obj)
    the state goes on to figure_status_enter. */
 void figure_vectors_setup(struct TaskNode *owner)
 {
-    struct World *world;
     struct ActorPart *bro;
     s32 i;
     u32 held;
@@ -990,8 +956,7 @@ void figure_vectors_setup(struct TaskNode *owner)
 
     for (i = 0; i < 2; i++)
     {
-        world = gWorld;
-        bro = world->fig[i];
+        bro = gWorld->fig[i];
         if (bro == NULL)
             continue;
         if (bro->body.mode.bits.side != SIDE_HERO)
@@ -1002,7 +967,7 @@ void figure_vectors_setup(struct TaskNode *owner)
         bro->body.dhStep = held; // 0
         if (i == 1)
         {
-            if (world->active == bro)
+            if (gWorld->active == bro)
             {
                 slot_set_vec(bro->slot, bro->homeX / 0x100 + 0x12, bro->body.baseY / 0x100, 0, i);
             }
@@ -1011,9 +976,9 @@ void figure_vectors_setup(struct TaskNode *owner)
                 slot_set_vec(bro->slot, bro->homeX / 0x100 - 0x10, bro->body.baseY / 0x100, 0, i);
             }
         }
-        else if (world->fig[1] != NULL)
+        else if (gWorld->fig[1] != NULL)
         {
-            if (world->active == bro)
+            if (gWorld->active == bro)
             {
                 slot = bro->slot;
                 x = bro->homeX / 0x100 + 4;
@@ -1048,7 +1013,6 @@ void figure_vectors_setup(struct TaskNode *owner)
    status objects and goes on to hero_select_begin. */
 void figure_status_enter(struct TaskNode *owner)
 {
-    struct World *world;
     struct ActorPart *bro;
     u32 i;
     void (*copy)(u8 *, u8 *, u32);
@@ -1059,11 +1023,10 @@ void figure_status_enter(struct TaskNode *owner)
         return;
     for (i = 0; i < 2; i++)
     {
-        world = gWorld;
-        bro = world->fig[i];
+        bro = gWorld->fig[i];
         if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
         {
-            if (bro == world->active)
+            if (bro == gWorld->active)
                 sprite_set_action(&bro->body, 1, -1, 0);
             else
                 sprite_set_action(&bro->body, -1, -1, 0);
@@ -1685,16 +1648,16 @@ void hero_select_frame(struct TaskNode *owner)
         cursor = 0;
     gWorld->item = gWorld->items[cursor];
     item = gWorld->item;
-    gWorld->curEntry = (struct ActionEntry *)&gItemTable[item];
+    gWorld->usedItem = &gItemTable[item];
     if (!(u8)is_state_busy())
     {
-        switch (*(u8 *)gWorld->curEntry)
+        switch (gWorld->usedItem->kind)
         {
-        case 1:
+        case ITEM_KIND_HEAL_HP:
             set_mark_state(0, 2);
             set_mark_state(1, 2);
             break;
-        case 0xB:
+        case ITEM_KIND_HEAL_BP:
             set_mark_state(0, 1);
             set_mark_state(1, 1);
             break;
@@ -1771,10 +1734,10 @@ void hero_select_frame(struct TaskNode *owner)
     if (canUse)
     {
         set_slot_value(0x77, -1);
-        switch (*(u8 *)gWorld->curEntry)
+        switch (gWorld->usedItem->kind)
         {
-        case 1:
-            if (((u8 *)gWorld->curEntry)[5] != 0)
+        case ITEM_KIND_HEAL_HP:
+            if (gWorld->usedItem->forBoth)
             {
                 target = active;
                 gWorld->mode2BD = 0x81;
@@ -1791,13 +1754,13 @@ void hero_select_frame(struct TaskNode *owner)
             active->body.owner = &target->body;
             owner->fn = hero_marker_create;
             break;
-        case 3:
+        case ITEM_KIND_REVIVE:
             target = candidate_for_slot(active);
             active->body.owner = &target->body;
             gWorld->mode2BD = 3;
             owner->fn = hero_marker_create;
             break;
-        case 11:
+        case ITEM_KIND_HEAL_BP:
         {
             struct ActorPart *cand = candidate_for_slot(active);
 
@@ -1970,7 +1933,6 @@ void hero_marker_sync(void)
    state_hero_menu_plain. */
 void hero_marker_create(struct TaskNode *owner)
 {
-    struct World *world;
     struct StatusTask *panel;
     struct SpriteNode *node;
     struct ActorPart **figSlot;
@@ -2027,13 +1989,12 @@ void hero_marker_create(struct TaskNode *owner)
         gWorld->node364->chain = (struct SpriteNode **)node;
     }
     hero_marker_sync();
-    world = gWorld;
-    panel = world->statusObj;
+    panel = gWorld->statusObj;
     panel->index = 0;
     panel->hopSpeed = 0;
-    if (world->mode2BD & 0x80)
+    if (gWorld->mode2BD & 0x80)
     {
-        cand = active_candidate(world->active);
+        cand = active_candidate(gWorld->active);
         if (cand != NULL)
         {
             sprite = spawn_obj_by_id(0x7001, gWorld->cursorObj->sprite->anim, 2, 1);
@@ -2152,25 +2113,25 @@ void state_hero_menu_plain(struct TaskNode *owner)
             struct ActorPart *f = target->part;
             u32 ok = 0;
 
-            switch (*(u8 *)gWorld->curEntry)
+            switch (gWorld->usedItem->kind)
             {
-            case 1:
+            case ITEM_KIND_HEAL_HP:
                 if (f->hp < f->maxHp)
                     ok = 1;
                 break;
-            case 3:
+            case ITEM_KIND_REVIVE:
                 if (target->mode.bits.side == SIDE_OUT)
                     ok = 1;
                 break;
-            case 11:
+            case ITEM_KIND_HEAL_BP:
                 if (f->bp < f->maxBp)
                     ok = 1;
                 break;
-            case 12:
+            case ITEM_KIND_HEAL_HP_BP:
                 if (f->hp < f->maxHp || f->bp < f->maxBp)
                     ok = 1;
                 break;
-            case 2:
+            case ITEM_KIND_CURE:
                 switch (f->gearEffect[1])
                 {
                 default:
@@ -2189,8 +2150,8 @@ void state_hero_menu_plain(struct TaskNode *owner)
                 if (f->status & 0xF1AB)
                     ok = 1;
                 break;
-            case 13:
-            case 14:
+            case ITEM_KIND_BOOST_A:
+            case ITEM_KIND_BOOST_B:
                 ok = 1;
                 break;
             }

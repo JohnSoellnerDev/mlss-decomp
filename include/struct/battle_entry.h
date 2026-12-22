@@ -8,7 +8,7 @@ struct BattleEnemy
 {
     u16 id; /* index in gPartTemplates */
     u8 later : 1; /* not there at the start */
-    u8 gfx : 3; /* which of World.partGfx has its graphics */
+    s8 gfx : 3; /* which of World.partGfx has its graphics (negative: none) */
     u8 ring : 2; /* not 0: belongs together with the others that have the same number (ActorPart.link) */
     u8 : 2;
     u8 filler3;

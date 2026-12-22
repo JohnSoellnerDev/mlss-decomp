@@ -39,13 +39,11 @@ s32 pair_start_pose_then_place(struct Actor *body)
    Hero B's state ends; the body goes on to hero_a_active_clear_anim. */
 void hero_pair_place_then_a_clear(struct Actor *body)
 {
-    struct World *world;
     struct Actor *body_a;
     struct Actor *body_b;
     struct ActorPart *data;
 
     gWorld->brosMove = 0;
-    world = gWorld;
     gWorld->mode.bits.advance = (gParty->bros[0].hintJump & 1) + (gParty->bros[0].advancedJump & 1) * 2;
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;

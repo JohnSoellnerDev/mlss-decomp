@@ -21,7 +21,7 @@ u32 world_frame_index(struct BattleScript *owner);
 u32 world_frame_index_b(struct BattleScript *owner);
 u32 apply_slot_reward(u16 id, u16 amount);
 u32 change_item_count(u8 index, s16 amount);
-void record_slot_hit(struct ActorPart *slot, struct World *world);
+void record_slot_hit(struct ActorPart *slot);
 void set_cur_flags_pending(u32 bits);
 void clear_cur_flags(u32 bits);
 void set_cur_flags(u32 bits);
