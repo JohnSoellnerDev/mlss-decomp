@@ -595,7 +595,7 @@ void pair_b_state_10_1c(struct Room *obj)
         break;
     case 9:
     case 10:
-        follow_obj_move_step((struct FollowObj *)obj, (u16 *)(*(u32 *)((u8 *)obj + 0xD0)));
+        follow_obj_move_step((struct FollowObj *)obj, (u16 *)(obj->keys));
         child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
         break;
     }
@@ -723,12 +723,12 @@ void pair_b_state_10_1c(struct Room *obj)
                 if (obj->flagsFB & PAIR_SLOW_JUMP)
                 {
                     obj_init_motion((struct FieldObj *)obj->subA, 0x3E8, 0x20, -1);
-                    *(u16 *)((u8 *)obj->subA + 0x23E) = 0x80;
+                    obj->subA->move23E = 0x80;
                 }
                 else
                 {
                     obj_init_motion((struct FieldObj *)obj->subA, 0x75E, 0x75, -1);
-                    *(u16 *)((u8 *)obj->subA + 0x23E) = 0x100;
+                    obj->subA->move23E = 0x100;
                 }
                 obj->subA->shadow274 = obj->subA->shadow274 + obj->subB->shadow274 - 0x800;
                 obj->subA->shadow27A = obj->subA->shadow27A + obj->subB->shadow27A - 0x800;
@@ -1005,7 +1005,7 @@ void pair_start_state_37(struct Room *obj)
         ((struct Bit3Set *)&obj->subA->flags358)->bit3 = 1;
         ((struct Bit3Set *)&b->flags358)->bit3 = 1;
     }
-    ((struct Bit5 *)&obj->subB->flags20D)->bit5 = 1;
+    obj->subB->flags20D.bits.b5 = 1;
     obj->subB->flags35A.bits.b1 = 0;
     ((struct StateLo3 *)&obj->subB->stateBits214)->lo3 = 4;
     obj_set_id((struct FieldObj *)obj->subB, 0x103F);
@@ -1276,8 +1276,8 @@ void pair_state_2e_3a(struct Room *obj)
                     ((struct Bits352 *)&obj->subA->flags351)->bit6 = 0;
                     ((struct Bits352 *)&b->flags351)->bit6 = 0;
                 }
-                ((struct Bit5 *)&obj->subB->flags20D)->bit5 = 0;
-                ((struct Bits352 *)&obj->subB->flags20D)->bit6 = 1;
+                obj->subB->flags20D.bits.b5 = 0;
+                obj->subB->flags20D.bits.b6 = 1;
                 obj->subB->flags35A.bits.b1 = 0;
                 pair_turn_and_sample(obj, 0);
                 ((struct Bit7 *)&obj->flags20B)->bit7 = 0;
@@ -1696,14 +1696,14 @@ void pair_start_state_27(struct Room *obj)
                             entry->posY / 0x100, (obj->subA->posZ + obj->subA->posZB) / 0x100, 0);
     ((struct Half20A *)&obj->flags20A)->b78 = 1;
     ((struct Bit0Bits *)&obj->subA->flags20D)->bit0 = 1;
-    ((struct Bit4Bits *)&obj->subA->flags20D)->bit4 = 0;
+    obj->subA->flags20D.bits.b4 = 0;
     /* A takes the entry's base layer, B the layer the entry is drawn on */
     {
         struct PairSprite *sprite = obj->subA->sprite;
         ((struct SprLayerBits *)&sprite->flags1F)->lo2 = ((struct SprLayerBits *)&sprite->flags1F)->b23 =
             ((struct SprLayerP *)&pair_slot_entry(obj, obj->subA)->sprite->flags1F)->b23;
     }
-    ((struct Bit4Bits *)&obj->subB->flags20D)->bit4 = 0;
+    obj->subB->flags20D.bits.b4 = 0;
     {
         struct PairSprite *sprite = obj->subB->sprite;
         ((struct SprLayerBits *)&sprite->flags1F)->lo2 = ((struct SprLayerBits *)&sprite->flags1F)->b23 =
@@ -1747,14 +1747,14 @@ void pair_start_state_2a(struct Room *obj)
     ((struct Half20A *)&obj->flags20A)->b78 = 1;
     obj->field252 = 2;
     ((struct Bit0Bits *)&obj->subA->flags20D)->bit0 = 1;
-    ((struct Bit4Bits *)&obj->subA->flags20D)->bit4 = 0;
+    obj->subA->flags20D.bits.b4 = 0;
     /* A and B are drawn on the entry's layer */
     {
         struct PairSprite *sprite = obj->subA->sprite;
         ((struct SprLayerBits *)&sprite->flags1F)->lo2 = ((struct SprLayerBits *)&sprite->flags1F)->b23 =
             ((struct SprLayerP *)&entry->sprite->flags1F)->b23;
     }
-    ((struct Bit4Bits *)&obj->subB->flags20D)->bit4 = 0;
+    obj->subB->flags20D.bits.b4 = 0;
     {
         struct PairSprite *sprite = obj->subB->sprite;
         ((struct SprLayerBits *)&sprite->flags1F)->lo2 = ((struct SprLayerBits *)&sprite->flags1F)->b23 =
@@ -1763,8 +1763,8 @@ void pair_start_state_2a(struct Room *obj)
     /* and the entry one layer below */
     ((struct SprLayerBits *)&entry->sprite->flags1F)->lo2 =
         ((struct SprLayerP *)&entry->sprite->flags1F)->b23 - 1;
-    ((struct Bit4Bits *)&entry->flags20D)->bit4 = 0;
-    ((struct Bit6Bits *)&obj->subA->flags20D)->bit6 = 0;
+    entry->flags20D.bits.b4 = 0;
+    obj->subA->flags20D.bits.b6 = 0;
     {
         struct PairSub *subB = obj->subB;
         ((struct StateLo3 *)&obj->subA->stateBits214)->lo3 = 2;

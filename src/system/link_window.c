@@ -497,7 +497,7 @@ void anim_push_frame(struct AnimFrameRec *rec)
     u32 attr;
 
     rec->unk1C++;
-    cur = ((struct SysBlock *)&gSys)->oamCur880;
+    cur = gSys.oamCur;
     *cur = rec->unk1D;
     cur++;
     *cur = rec->unk1C;
@@ -505,7 +505,7 @@ void anim_push_frame(struct AnimFrameRec *rec)
     attr = (rec->unk20 << 12) | (rec->unk21 << 10) | rec->unk1E;
     *cur = attr;
     cur += 2;
-    ((struct SysBlock *)&gSys)->oamCur880 = cur;
+    gSys.oamCur = cur;
 }
 
 /* Sets the blend shadows for a fade step at elapsed/total of the way through. Modes 2 and 3 use the
@@ -694,7 +694,7 @@ void timer_draw(struct TimerObj *timer)
         tileOfs += 2;
     digits[7] = tileOfs;
 
-    oam = ((struct SysBlock *)&gSys)->oamCur880;
+    oam = gSys.oamCur;
     x = timer->x;
     for (i = 0; i < 8; i++, x += 8)
     {
@@ -705,7 +705,7 @@ void timer_draw(struct TimerObj *timer)
         oam[2] = (((struct TimerFlags *)timer)->pal << 12) | ((timer->gfx >> 5) + digits[i]);
         oam += 4;
     }
-    ((struct SysBlock *)&gSys)->oamCur880 = oam;
+    gSys.oamCur = oam;
 }
 
 /* Sets a timer's x and y (bytes 0x26 and 0x27) to the same value, and shows it (flags bit 0, 0x28). */

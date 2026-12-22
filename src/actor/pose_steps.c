@@ -139,11 +139,11 @@ void obj_slide_step_then_wrap(struct Actor *obj)
 
     if (obj->dy != 0)
     {
-        *&obj->dx += 0x10;
+        obj->dx += 0x10;
     }
     else
     {
-        *&obj->dx += 0x13;
+        obj->dx += 0x13;
     }
     obj->posX -= obj->dx;
     obj->posY = (obj->posX - obj->param9C) * lineDY / lineDX + obj->paramA0;
@@ -176,7 +176,7 @@ void obj_drift_fast(struct Actor *obj)
     s32 lineDX = obj->paramA4 - obj->targetX;
     s32 lineDY = obj->paramA8 - obj->targetY;
 
-    *&obj->dx += 0xC;
+    obj->dx += 0xC;
     obj->posX -= obj->dx;
     obj->posY = (obj->posX - obj->paramA4) * lineDY / lineDX + obj->paramA8;
     /* position in pixels, made relative to the camera */
@@ -211,7 +211,7 @@ void obj_drift_slow(struct Actor *obj)
     s32 lineDX = obj->paramA4 - obj->targetX;
     s32 lineDY = obj->paramA8 - obj->targetY;
 
-    *&obj->dx += 4;
+    obj->dx += 4;
     obj->posX -= obj->dx;
     obj->posY = (obj->posX - obj->paramA4) * lineDY / lineDX + obj->paramA8;
     /* position in pixels, made relative to the camera */
@@ -299,11 +299,11 @@ void obj_advance_x_until_param(struct Actor *obj)
 {
     if (obj->dy != 0)
     {
-        *&obj->dx += 0x10;
+        obj->dx += 0x10;
     }
     else
     {
-        *&obj->dx += 0x13;
+        obj->dx += 0x13;
     }
     obj->posX -= obj->dx;
     if (obj->posX < obj->param9C)

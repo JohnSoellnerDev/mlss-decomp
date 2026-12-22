@@ -623,12 +623,10 @@ void start_parts_after_32(struct Actor *body)
             part = &entry->body;
             find_frame_entry((struct FrameObj *)part, 0);
             part->owner = body->owner;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit3 = 0;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit4 = 0;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit6 =
-                ((struct Flags77Packed *)&body->flags77.byte)->bit6;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit5 =
-                ((struct Flags77Packed *)&body->flags77.byte)->bit5;
+            part->flags77.bits.unk77_3 = 0;
+            part->flags77.bits.unk77_4 = 0;
+            part->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
+            part->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
             part->anim = body->anim;
             ((struct HeroData *)part->part)->unk110 = ((struct HeroData *)body->part)->unk110;
             part->param9C = body->param9C;
@@ -787,12 +785,10 @@ void start_parts_after_16(struct Actor *body)
             part = &hero->body;
             find_frame_entry((struct FrameObj *)part, 0);
             part->owner = body->owner;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit3 = 0;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit4 = 0;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit6 =
-                ((struct Flags77Packed *)&body->flags77.byte)->bit6;
-            ((struct HeroFlags77Bits *)&part->flags77.byte)->bit5 =
-                ((struct Flags77Packed *)&body->flags77.byte)->bit5;
+            part->flags77.bits.unk77_3 = 0;
+            part->flags77.bits.unk77_4 = 0;
+            part->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
+            part->flags77.bits.unk77_5 = body->flags77.bits.unk77_5;
             part->anim = body->anim;
             ((struct HeroData *)part->part)->unk110 = ((struct HeroData *)body->part)->unk110;
             part->param9C = body->param9C;

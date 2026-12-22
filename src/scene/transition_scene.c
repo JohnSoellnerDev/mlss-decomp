@@ -336,7 +336,7 @@ void call_zeroed_arg_block_b(struct CamObj *cam)
 /* Turns off the camera's per-line scroll (unk528 bit 0). The opposite of cam_enable_scroll. */
 void obj_clear_halfword_528_bit0(struct CamObj *cam)
 {
-    *&cam->unk528 &= ~1;
+    cam->unk528 &= ~1;
 }
 
 /* Sets flag bit 0 of the camera's flags (unk528): the hblank handlers then take BG2's scroll and
@@ -676,7 +676,7 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     ((struct HblankFxState *)game)->unk1CB3 = 0;
     ((struct HblankFxState *)game)->unk1CBC = (u8 *)zero;
     ((struct HblankFxState *)game)->unk1CC0 = zero;
-    ((struct HblankFxState *)game)->unk1C98 = (void *)zero;
+    game->charA = (void *)zero;
     ((struct HblankFxState *)game)->unk1C9C = zero;
     ((struct HblankFxState *)game)->unk1E88 = zero;
     ((struct HblankFxState *)game)->unk1E8C = zero;
@@ -728,7 +728,7 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
 
         *cam = obj_init_ext_fields(heap_alloc2(0x540, 0, gHeapTagLigh, 0));
     }
-    ((struct SysPalBank *)&gSys)->bit5 = 1;
+    gSys.oamSwap = 1;
     transition_score_create(&((struct HblankFxState *)game)->unk1CB8);
     gHblankTablePtr = heap_alloc_raw(1, 0x504, gHeapTagHbwk);
     transition_phaz_create(&((struct HblankFxState *)game)->unk1E94);
@@ -777,7 +777,7 @@ void transition_exit(struct HblankFxState *scene, u32 task)
     }
     heap_free(gHblankTablePtr);
     gSys.bgPalDirty = 0xFFFF;
-    ((struct ObjBit5 *)((u8 *)&gSys + 0x888))->bit5 = 0;
+    gSys.oamSwap = 0;
     set_flags_2_3((u8 *)scene->unk14);
     obj_run_callbacks();
     obj_free_tiles(&scene->unk1C[2], 2);
@@ -1475,16 +1475,16 @@ void update_bg_scroll_shadows(void *node)
     oamCur = gSpriteEmitRoutine(list->buf3C, oamCur);
     *oamCurSlot = oamCur;
 
-    obj_scroll_tile_ring((struct TileRing *)&game->tileBufs[0], (game->bg1OffsetX + *&game->scrollX) >> 8,
-                         (game->bg1OffsetY + *&game->scrollY) >> 8);
-    obj_scroll_tile_ring((struct TileRing *)&game->tileBufs[1], (game->bg3OffsetX + *&game->scrollX) >> 8,
-                         (game->bg3OffsetY + *&game->scrollY) >> 8);
-    obj_scroll_tile_ring((struct TileRing *)&game->tileBufs[2], (game->bg3OffsetX + *&game->scrollX) / 4 >> 8,
-                         (game->bg3OffsetY + *&game->scrollY) / 4 >> 8);
+    obj_scroll_tile_ring((struct TileRing *)&game->tileBufs[0], (game->bg1OffsetX + game->scrollX) >> 8,
+                         (game->bg1OffsetY + game->scrollY) >> 8);
+    obj_scroll_tile_ring((struct TileRing *)&game->tileBufs[1], (game->bg3OffsetX + game->scrollX) >> 8,
+                         (game->bg3OffsetY + game->scrollY) >> 8);
+    obj_scroll_tile_ring((struct TileRing *)&game->tileBufs[2], (game->bg3OffsetX + game->scrollX) / 4 >> 8,
+                         (game->bg3OffsetY + game->scrollY) / 4 >> 8);
 
     bg1Shadow = &gBg1HOfsShadow;
-    *bg1Shadow++ = (game->bg1OffsetX + *&game->scrollX) >> 8;
-    *bg1Shadow = (game->bg1OffsetY + *&game->scrollY) >> 8;
+    *bg1Shadow++ = (game->bg1OffsetX + game->scrollX) >> 8;
+    *bg1Shadow = (game->bg1OffsetY + game->scrollY) >> 8;
     bg3Shadow = &gBg3HOfsShadow;
     *bg3Shadow++ = (game->bg3OffsetX + *(vs32 *)&game->scrollX) >> 8;
     *bg3Shadow = (game->bg3OffsetY + *(vs32 *)&game->scrollY) >> 8;
@@ -1524,7 +1524,7 @@ u32 obj_command(struct TransObj *obj, struct TileObj *view, u16 speed, u32 cmd_a
         {
             u16 flag = 1;
             obj->slot34.pair.unk36 = obj->slot34.pair.unk36 | flag;
-            *(u16 *)&obj->slot38.word = 0x96;
+            obj->slot38.half = 0x96;
             obj_step_pos18(*(void **)(gHblankFxState + 0x1CB8), -3);
             sprite = obj_get_sprite(obj);
             kind = sprite->anim;
@@ -1677,10 +1677,10 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileObj *view, s16 speed, u32
             obj->slot34.pair.unk36 &= ~1;
             obj_get_sprite(obj)->flags.bits.refresh = 0;
         }
-        else if ((s16) * (u16 *)&obj->slot38.word <= 0x81)
+        else if ((s16)obj->slot38.half <= 0x81)
         {
             obj_set_sprite_kind(obj, obj->slot40.bytes.unk42);
-            if (*(u16 *)&obj->slot38.word & 8)
+            if (obj->slot38.half & 8)
                 obj_get_sprite(obj)->flags.bits.refresh = 0;
             else
                 obj_get_sprite(obj)->flags.bits.refresh = 1;

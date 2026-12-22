@@ -273,7 +273,7 @@ void pair_frame4_step(struct Room *obj)
         {
             obj->field252 = 2 << (((u32)obj->flagsFB << 29) >> 31);
             obj->field254 = obj->subA->posZ + obj->subA->posZB + 0xC00;
-            ((struct Bit6Bits *)&obj->subA->flags20D)->bit6 = 0;
+            obj->subA->flags20D.bits.b6 = 0;
             {
                 struct PairSub *subB = obj->subB;
 
@@ -332,13 +332,13 @@ void pair_frame4_step(struct Room *obj)
     case 0x29:
         if ((obj->subA->slot33C.byte & 0x7F) == 0x7F)
         {
-            ((struct Bit4Bits *)&obj->subB->flags20D)->bit4 = 1;
-            ((struct Bit4Bits *)&obj->subA->flags20D)->bit4 = 1;
+            obj->subB->flags20D.bits.b4 = 1;
+            obj->subA->flags20D.bits.b4 = 1;
         }
     case 0x23:
         if ((obj->flags20A & 2) == 0 && (s8)obj->count251 != 0)
             break;
-        ((struct Bit6Bits *)&obj->subA->flags20D)->bit6 = 1;
+        obj->subA->flags20D.bits.b6 = 1;
         obj->subA->move23E = obj->move100;
         {
             struct PairSub *subB = obj->subB;
@@ -525,11 +525,11 @@ void pair_frame4_step(struct Room *obj)
                 obj->subA->state4 = 0x2C;
                 subB->state4 = 0x2C;
             }
-            ((struct Bit6Bits *)&obj->subA->flags20D)->bit6 = 1;
-            ((struct Bit4Bits *)&((struct PairSub *)obj->entries[obj->field25C])->flags20D)->bit4 = 1;
+            obj->subA->flags20D.bits.b6 = 1;
+            ((struct PairSub *)obj->entries[obj->field25C])->flags20D.bits.b4 = 1;
             ((struct Bit0Bits *)&((struct PairSub *)obj->entries[obj->field25C])->flags217)->bit0 = 1;
-            ((struct Bit4Bits *)&obj->subB->flags20D)->bit4 = 1;
-            ((struct Bit4Bits *)&obj->subA->flags20D)->bit4 = 1;
+            obj->subB->flags20D.bits.b4 = 1;
+            obj->subA->flags20D.bits.b4 = 1;
             obj_init_motion((struct FieldObj *)obj->subA, 0x11A, 10, -1);
             {
                 struct PairSub *subB = obj->subB;
@@ -588,13 +588,13 @@ void pair_start_state_3b(struct Room *obj)
     }
     /* A's flags */
     ((struct Bit4Bits *)&obj->subA->flags35B)->bit4 = 1;
-    ((struct Bit5Bits *)&obj->subA->flags20D)->bit5 = 1;
+    obj->subA->flags20D.bits.b5 = 1;
     obj->subA->flags210.bits.bit1 = 0;
     obj->subA->flags210.bits.bit2 = 0;
     /* B's flags */
     ((struct Bit6Bits *)&obj->subB->flags212)->bit6 = 1;
-    ((struct Bit5Bits *)&obj->subB->flags20D)->bit5 = 1;
-    ((struct Bit1Bits *)&obj->subB->flags35A)->bit1 = 1;
+    obj->subB->flags20D.bits.b5 = 1;
+    obj->subB->flags35A.bits.b1 = 1;
     /* the pair's flags */
     ((struct Bit0Bits *)&obj->flags208)->bit0 = 0;
     ((struct Bit7Bits *)&obj->flags20B)->bit7 = 1;

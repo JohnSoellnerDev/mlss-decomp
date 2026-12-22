@@ -115,7 +115,7 @@ u32 process_object_chain(void)
                             obj->sprite8[0x20] = 0x10;
                         }
                         ((struct ChainBit5 *)&obj->flags79)->b5 = 0;
-                        *&obj->unk7A = 0;
+                        obj->unk7A = 0;
                         *(u16 *)&obj->ctrl7E = 0;
                         obj->handle80 = 0;
                         obj->unk84 = 0;

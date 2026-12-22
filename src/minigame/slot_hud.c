@@ -755,7 +755,7 @@ struct HudSprite *init_vt_08cdec88(struct HudSprite *obj)
     obj->base.unk20 = 0x3C00;
     obj->unk6C = 0;
     obj->unk70 = 0;
-    *&obj->unk74 = 0;
+    obj->unk74 = 0;
     return obj;
 }
 
@@ -794,7 +794,7 @@ struct HudSprite *init_vt_08cdec98(struct HudSprite *obj)
     obj->base.unk20 = 0x2400;
     obj->unk6C = 0;
     obj->unk70 = 0;
-    *&obj->unk74 = 0;
+    obj->unk74 = 0;
     return obj;
 }
 

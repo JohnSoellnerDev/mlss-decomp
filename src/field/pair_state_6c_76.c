@@ -95,7 +95,7 @@ void pair_begin_state_6c(struct Room *obj)
         ((struct Bit3 *)&obj->subA->flags358)->bit3 = 1;
         ((struct Bit3 *)&b->flags358)->bit3 = 1;
     }
-    ((struct Bit1 *)&obj->subB->flags35A)->b1 = 1;
+    obj->subB->flags35A.bits.b1 = 1;
     obj_setup_aux_sprite((struct FieldObj *)obj->subB, 2);
     obj->timer26E = 0;
     ((struct Bit0 *)&obj->flags208)->b0 = 0;
@@ -129,8 +129,8 @@ void pair_state_6c_76_step(struct Room *obj)
     moved = 0;
     if (obj->flags2B8 & 0x10)
     {
-        ((struct HalfBit3 *)&obj->subA->flags20D)->bit3 = 0;
-        ((struct HalfBit3 *)&obj->subB->flags20D)->bit3 = 0;
+        obj->subA->flags20D.bits.b3 = 0;
+        obj->subB->flags20D.bits.b3 = 0;
     }
 
     switch ((s16)obj->subA->state4)
@@ -226,7 +226,7 @@ void pair_state_6c_76_step(struct Room *obj)
             {
                 struct PairSub **slotB = &obj->subB;
 
-                ((struct Bit6 *)&(*slotB)->flags20D)->bit6 = 1;
+                (*slotB)->flags20D.bits.b6 = 1;
                 unlink_d54((struct Sprite *)(*slotB)->attached36C);
             }
         }
@@ -786,7 +786,7 @@ void pair_state_6c_76_step(struct Room *obj)
             sound_stop_song(0xDB);
             if (!(obj->flags2B8 & 0x10) && mode == 2)
             {
-                ((struct Bit6 *)&(*slotB)->flags20D)->bit6 = 0;
+                (*slotB)->flags20D.bits.b6 = 0;
                 {
                     struct PairSub *b = *slotB;
                     struct PairSub *a = *slotA;
@@ -830,9 +830,9 @@ void pair_state_6c_76_step(struct Room *obj)
                     ((struct HalfBit3 *)&a->flags358)->bit3 = 0;
                     ((struct HalfBit3 *)&b->flags358)->bit3 = 0;
                 }
-                ((struct Bit5 *)&obj->subB->flags20D)->bit5 = 0;
-                ((struct Bit6 *)&obj->subB->flags20D)->bit6 = 1;
-                ((struct Bit1 *)&obj->subB->flags35A)->b1 = 0;
+                obj->subB->flags20D.bits.b5 = 0;
+                obj->subB->flags20D.bits.b6 = 1;
+                obj->subB->flags35A.bits.b1 = 0;
                 obj->state246.bits.mode = 0;
                 ((struct Bit0 *)&obj->flags208)->b0 = 1;
                 obj->flags20B &= 0x7F;
@@ -841,8 +841,8 @@ void pair_state_6c_76_step(struct Room *obj)
                 {
                     ((struct HalfBit6 *)&obj->flags20B)->bit6 = 0;
                     ((struct Bit4 *)&obj->flags2B8)->bit4 = 0;
-                    ((struct Bit3 *)&obj->subA->flags20D)->bit3 = 1;
-                    ((struct Bit3 *)&obj->subB->flags20D)->bit3 = 1;
+                    obj->subA->flags20D.bits.b3 = 1;
+                    obj->subB->flags20D.bits.b3 = 1;
                 }
                 {
                     struct PairSub *b = obj->subB;

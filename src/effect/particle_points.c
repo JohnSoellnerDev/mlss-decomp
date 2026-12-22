@@ -4280,7 +4280,7 @@ void copy_scroll_and_start_dma(void)
     u8 **workBuf;
     u8 *dma0;
     if (((struct WorldRef *)gWorld)->unk260 != NULL)
-        ((void (*)(void))((struct WorldRef *)gWorld)->unk260)();
+        ((void (*)(void))gWorld->saved260)();
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     workBuf = &gWorkBuf;
     copy(*workBuf + (scroll_bank_offset() + SCANLINE_SCROLL_TABLE), (u8 *)REG_ADDR_BG0HOFS, SCROLL_LINE_SIZE);

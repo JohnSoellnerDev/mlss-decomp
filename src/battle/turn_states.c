@@ -1405,7 +1405,7 @@ void hero_select_begin(struct StateOwner *owner)
         ((struct FigWorld *)gWorld)->cursorRow[k] = ((struct FigWorld *)gWorld)->savedRow[hero][k];
     }
 
-    ((struct FigWorld *)gWorld)->unk352 = gWorld->slot350[hero];
+    gWorld->cursor352 = gWorld->slot350[hero];
     gWorld->counter314 = 0;
     gWorld->scroll316 = 0x7F;
     setup_status_panel();
@@ -2670,7 +2670,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_stop_menu_obj;
             owner->callback = (u32)state_free_saved_list;
             for (i = 0; i < 8; i++)
-                ((struct FlagBits56 *)&((struct WorldObj *)gWorld->slots[i])->flags122)->b6 = 0;
+                ((struct FlagBits56 *)&gWorld->slots[i]->dropState)->b6 = 0;
             gWorld->figMode2C0.bits.bit3 = 1;
             state_status_release(gWorld->statusObj);
             release_marker_object();

@@ -436,8 +436,8 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
             case 2:
                 attach_sprite_mode((struct FieldObj *)unit, 0, 1);
             offs:
-                ((struct PairCtl *)unit->attached36C)->half0 = srcX + 1;
-                ((struct PairCtl *)unit->attached36C)->half2 = srcY - src->byte283 + 2;
+                unit->attached36C->posX = srcX + 1;
+                unit->attached36C->posY = srcY - src->byte283 + 2;
                 break;
             case 4:
                 attach_sprite_mode((struct FieldObj *)unit, 1, 0);
@@ -547,8 +547,8 @@ void update_obj_pair_anim(struct Room *obj)
             }
             else
             {
-                ((struct PairCtl *)unit->attached36C)->half0 = srcX + 1;
-                ((struct PairCtl *)unit->attached36C)->half2 =
+                unit->attached36C->posX = srcX + 1;
+                unit->attached36C->posY =
                     srcY -
                     ((struct PairSub *)obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx])->byte283 + 2;
             }
@@ -561,8 +561,8 @@ void update_obj_pair_anim(struct Room *obj)
             }
             else
             {
-                ((struct PairCtl *)unit->attached36C)->half0 = srcX + 1;
-                ((struct PairCtl *)unit->attached36C)->half2 =
+                unit->attached36C->posX = srcX + 1;
+                unit->attached36C->posY =
                     srcY -
                     ((struct PairSub *)obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx])->byte283 + 2;
             }
@@ -818,7 +818,7 @@ void step_pair_member(struct Room *obj, struct PairSub *sub)
         ((struct StateLo3 *)&sub->stateBits214)->lo3 = 0;
         sub->state4 = 0xC;
         obj_load_record((struct Sprite *)sub->attached36C, 5, 0, NULL, 0);
-        ((struct CtlBits12 *)&sub->attached36C->flags12.byte)->mode = 1;
+        sub->attached36C->flags12.bits.mode = 1;
         break;
     case 12:
         if (sub->attached36C->byte21 == 5 && (sub->attached36C->flags12.byte & 8))

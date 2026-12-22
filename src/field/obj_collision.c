@@ -1023,7 +1023,7 @@ u8 obj_snap_to_tile_walls(struct TileObj *obj)
     prevRight = prevLeft + obj->unk32;
     prevTop = obj->unk1C - (*(u16 *)((u8 *)obj + 0x36) - 0x100);
     prevBottom = obj->unk1C + 0x100;
-    prevZLo = obj->unk20 + *&obj->unk24;
+    prevZLo = obj->unk20 + obj->unk24;
     prevZHi = prevZLo + *(u16 *)&obj->unk34;
     left = obj->unk8 - obj->unk32 / 2;
     right = left + obj->unk32;

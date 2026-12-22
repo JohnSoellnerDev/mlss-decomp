@@ -109,8 +109,8 @@ void reset_sub_pair(struct Room *obj)
     obj_refresh_anim_state((struct FieldObj *)obj->subA, 1, 2, -1);
     {
         struct PairSub *sub1 = obj->subB;
-        ((struct Bits8 *)&obj->subA->flags20D)->b3 = 0;
-        ((struct Bits8 *)&sub1->flags20D)->b3 = 0;
+        obj->subA->flags20D.bits.b3 = 0;
+        sub1->flags20D.bits.b3 = 0;
     }
     obj->subA->ofsX242 = 0x99;
     obj->subA->ofsY244 = 0;
@@ -122,7 +122,7 @@ void reset_sub_pair(struct Room *obj)
     obj->field261 = 0;
     ((struct Bits8 *)&obj->slotUse.bytes[0])->b2 = 0;
     *(u32 *)&obj->flags208 = (*(u32 *)&obj->flags208 & 0xFFFE7FFF) | 0x10000;
-    ((struct Bits246 *)&obj->state246.byte)->mid3 = 7;
+    obj->state246.bits.mode = 7;
     set_slot_value(0x59, -1);
 }
 
@@ -166,7 +166,7 @@ void shift_sub_pair_frames(struct Room *obj)
 
     ((struct Bit1 *)flags)->bit0 = 0;
     *(u32 *)flags = (*(u32 *)flags & 0xFFFE7FFF) | 0x10000;
-    ((struct Bits246 *)&obj->state246.byte)->mid3 = 7;
+    obj->state246.bits.mode = 7;
 }
 
 /* Sends the pair's first sub toward the target entry its entryIdx picks: both subs get state4 0xA8, the first
@@ -242,8 +242,8 @@ void clear_sub_pair(struct Room *obj)
     }
     {
         struct PairSub *partB = *subB;
-        ((struct Bits8 *)&(*subA)->flags20D)->b5 = 0;
-        ((struct Bits8 *)&partB->flags20D)->b5 = 0;
+        (*subA)->flags20D.bits.b5 = 0;
+        partB->flags20D.bits.b5 = 0;
     }
     partA = *subA;
     partA->move23E = obj->move100;
@@ -252,7 +252,7 @@ void clear_sub_pair(struct Room *obj)
     ((struct Lo3Bits *)&(*subB)->stateBits214)->lo3 = 3;
     ((struct Lo3Bits *)&(*subA)->stateBits214)->lo3 = 3;
     *(u32 *)flags &= 0xFFFE7FFF;
-    ((struct Bits246 *)&obj->state246.byte)->mid3 = 0;
+    obj->state246.bits.mode = 0;
 
     (*subA)->frames[0x10] = (*subA)->frames[0x12];
     (*subA)->frames[0x12] = 0xFF;
@@ -288,15 +288,15 @@ void pair_state_a1_b2_step(struct Room *obj)
 
     if (obj->phase12A != 0 && (obj->flags2B8 & 0x10) != 0)
     {
-        ((struct Bits8 *)&obj->subA->flags20D)->b3 = 0;
+        obj->subA->flags20D.bits.b3 = 0;
         advance_obj_motion((struct FieldObj *)obj->subA, (struct ShapeRef **)((u8 *)obj + 0x28));
         obj_advance_motion((struct FieldObj *)obj->subA);
         ((struct PairFlags2B8 *)&obj->flags2B8)->bit4 = obj_flags_2b5_07_set((struct FieldObj *)obj->subA);
         if (((struct PairFlags2B8 *)&obj->flags2B8)->bit4 == 0)
         {
-            ((struct Bits8 *)&obj->subA->flags20D)->b3 = 1;
-            ((struct Bits8 *)&obj->subA->flags20D)->b6 = 1;
-            ((struct Bits8 *)&obj->subA->flags20D)->b5 = 0;
+            obj->subA->flags20D.bits.b3 = 1;
+            obj->subA->flags20D.bits.b6 = 1;
+            obj->subA->flags20D.bits.b5 = 0;
             PART_BITS(obj->subB)->flags20F.b2 = PART_BITS(obj->subA)->flags20F.b2 = 1;
         }
     }
@@ -747,7 +747,7 @@ L_post:
                     ny = (ny + 0xFF) & ~0xFF;
                     for (i = 2; i != 0; i--)
                     {
-                        u8 *tile = (u8 *)tile_ptr_at(*(u8 **)((u8 *)obj + 0x304), nx / 0x1000, ny / 0x1000);
+                        u8 *tile = (u8 *)tile_ptr_at(obj->map304, nx / 0x1000, ny / 0x1000);
 
                         if ((*tile & 0x78) != 0x10 || (obj->subA->dir24.dir == 0 && (*tile & 7) != 6) ||
                             (obj->subA->dir24.dir == 6 && (*tile & 7) != 5) ||

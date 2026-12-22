@@ -280,7 +280,7 @@ void obj_list_pass_0a8c(void)
                     }
                     if (palShared)
                     {
-                        ((struct ObjBits10 *)&obj->unk10)->pal = (earlier->unk10.byte & 0x3E) >> 1;
+                        obj->unk10.bits.pal = (earlier->unk10.byte & 0x3E) >> 1;
                         obj->flags29.bits.sharesPal = 1;
                     }
                     else

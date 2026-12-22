@@ -183,7 +183,7 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             child->targetX = (obj->owner)->part->targetX;
             child->targetY = (obj->owner)->part->targetY;
             child->targetZ = obj->baseZ;
-            ((struct HalfBit5 *)&*&child->flags.byte)->bit5 = 1;
+            child->flags.bits.absTarget = 1;
             child->motionSpeed = 0x300;
             child->motionStart = 0;
             start_motion(child);

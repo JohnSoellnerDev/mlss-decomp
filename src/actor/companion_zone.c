@@ -242,7 +242,7 @@ void zone_entry_handler(struct Room *parent, struct Enemy *obj)
                 if (ax > ay)
                 {
                     obj->sprite->anim = 1;
-                    ((struct Bits *)&obj->sprite->mirror.byte)->b6 = dx >> 31;
+                    obj->sprite->mirror.bits.flip = dx >> 31;
                     ((struct Bits3 *)&obj->unk24)->field0 = dx < 0 ? 6 : 2;
                 }
                 else
@@ -877,7 +877,7 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
     case 0x401:
         obj_start_walk(owner, obj, 2, 0);
         obj->unk214.bits.mode = 1;
-        ((struct Mode12 *)&obj->sprite->flags.byte)->mode = 0;
+        obj->sprite->flags.bits.mode = 0;
         obj->unk1D2 = 60;
         slot[0] = tick_store;
         slot[3] = start_wander_b;
@@ -911,7 +911,7 @@ void obj_init_from_link(struct Enemy *obj)
     obj->unk20D.bits.bit3 = 1;
     obj->unk20D.bits.bit5 = 0;
     obj->unk20D.bits.bit6 = 0;
-    ((struct Bits *)&obj->unk20E.byte)->b2 = 0;
+    obj->unk20E.bits.bit2 = 0;
     /* the 3-bit field at bits 15-17 of the flags word = 1 */
     *(u32 *)&obj->unk20C = (*(u32 *)&obj->unk20C & 0xFFFC7FFF) | 0x8000;
     ((struct Bits *)&obj->unk20F)->b2 = 1;
@@ -975,7 +975,7 @@ void obj_start_walk(struct Room *owner, struct Enemy *obj, u16 mode, u8 face_tar
         {
             /* face left or right, mirrored when the target is to the left */
             obj->sprite->anim = 1;
-            ((struct Bits *)&obj->sprite->mirror.byte)->b6 = dx >> 31;
+            obj->sprite->mirror.bits.flip = dx >> 31;
             ((struct Bits3 *)&obj->unk24)->field0 = dx < 0 ? 6 : 2;
         }
         else
@@ -1008,7 +1008,7 @@ void obj_start_walk(struct Room *owner, struct Enemy *obj, u16 mode, u8 face_tar
         return;
     }
     obj_set_cell_coord((struct FieldObj *)obj, frame, 0);
-    ((struct Mode12 *)&obj->sprite->flags.byte)->mode = 1;
+    obj->sprite->flags.bits.mode = 1;
 }
 
 /* Shows the object's linked object in front of it, by the way it faces (gFrameAttrTable), 6 pixels

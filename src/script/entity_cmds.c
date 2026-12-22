@@ -825,7 +825,7 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct Entity *obj, struct Record *r
     obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
     rec->unkA0 = rec->unkA0 | REC_ANIM_THEN_IDLE;
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec,
-                                    (struct FlagRec *)obj->sub294, *&args->wait, args->flip);
+                                    (struct FlagRec *)obj->sub294, args->wait, args->flip);
 }
 
 /* Arguments of set_list_obj_state's script command. */
@@ -865,7 +865,7 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
     obj_set_cell_coord((struct FieldObj *)obj, args->cell, 0);
     obj->unkF8 = obj->unkF8 | 0x200; /* flags of the script record at +0x58 */
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58),
-                                    (struct FlagRec *)obj->sub294, *&args->wait, args->flip);
+                                    (struct FlagRec *)obj->sub294, args->wait, args->flip);
 }
 
 /* gEffectState's key filters (+0x554) and the flag bits after them (+0x55A). */
@@ -1078,7 +1078,7 @@ u32 cmd_move_toward(struct OwnerObj *owner, struct Entity *ent, u8 *record, stru
     }
     started = cell_motion_obj_move_toward_target(
         (struct FieldObj *)ent, (((s32)args->flags >> 2) & 3) + MOTION_BY_SPEED, ((s32)args->flags >> 1) & 1,
-        x, y, z, skip_x << 8, skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unk10, *&args->speed,
+        x, y, z, skip_x << 8, skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unk10, args->speed,
         (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
@@ -1157,7 +1157,7 @@ u32 cmd_move_slot(struct OwnerObj *owner, struct Entity *ent, u8 *record, struct
     }
     started = cell_motion_obj_move_toward_target(
         (struct FieldObj *)ent, (((s32)args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, skip_x << 8,
-        skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unkC, *&args->speed, (args->flags & 1) ? 1 : -1,
+        skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unkC, args->speed, (args->flags & 1) ? 1 : -1,
         args->slot);
     if (started != 0)
     {
@@ -1387,24 +1387,24 @@ u32 set_box_fields(void *unused0, struct Entity *entity, void *unused2, u32 *cmd
         if (v & PARAM_FRACTION)
             params->unk108[0] = v & PARAM_FRACTION_MASK;
         else
-            *&params->unk108[0] = v << 4;
+            params->unk108[0] = v << 4;
         arg++;
         v = *arg;
         if (v & PARAM_FRACTION)
             params->unk108[1] = v & PARAM_FRACTION_MASK;
         else
-            *&params->unk108[1] = v << 4;
+            params->unk108[1] = v << 4;
         arg++;
         v = *arg;
         if (v & PARAM_FRACTION)
             params->unk108[2] = v & PARAM_FRACTION_MASK;
         else
-            *&params->unk108[2] = v << 4;
+            params->unk108[2] = v << 4;
         v = arg[1];
         if (v & PARAM_FRACTION)
             params->unk108[3] = v & PARAM_FRACTION_MASK;
         else
-            *&params->unk108[3] = v << 4;
+            params->unk108[3] = v << 4;
         break;
     case 1:
         v = *arg;

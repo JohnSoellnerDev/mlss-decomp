@@ -89,7 +89,7 @@ u32 actor_init_linked(struct Actor *body)
     struct Actor *partner;
     const u8 *anim;
 
-    ((struct WorldFlagBits *)&gWorld->flagsC.byte)->moving = 1;
+    gWorld->flagsC.bits.bit4 = 1;
     body->paramA8 = 0;
     partner = body->owner;
     anim = body->anim;
@@ -100,8 +100,8 @@ u32 actor_init_linked(struct Actor *body)
     body->owner = partner;
     body->anim = anim;
     obj_list_push_default(body);
-    ((struct Flags77Bits *)&body->flags77.byte)->bit5 = 0;
-    ((struct Flags77Bits *)&body->flags77.byte)->bit6 = 0;
+    body->flags77.bits.unk77_5 = 0;
+    body->flags77.bits.unk77_6 = 0;
     body->handlers[0] = partner_link_hook;
     body->handlers[1] = contact_check;
     body->handlers[2] = contact_check;
@@ -215,7 +215,7 @@ void partner_move_a(struct Actor *body)
     if (screenY + body->boxMaxX <= 0 || screenY + body->boxMinX > 0xEF)
     {
         body->state = NULL;
-        ((struct WorldFlagBits *)&gWorld->flagsC.byte)->moving = 0;
+        gWorld->flagsC.bits.bit4 = 0;
         return;
     }
     if (search_frame_pairs(body, partner) == 0)
@@ -277,7 +277,7 @@ void move_until_offscreen(struct Actor *body)
     if (screenY + body->boxMaxX <= 0 || screenY + body->boxMinX > 0xEF)
     {
         body->state = NULL;
-        ((struct WorldFlagBits *)&gWorld->flagsC.byte)->moving = 0;
+        gWorld->flagsC.bits.bit4 = 0;
     }
 }
 
@@ -1117,7 +1117,7 @@ void menu_cursor_follow(struct Actor *body)
     data->targetH = homeH;
     ((struct PartBitsFlags *)&data->flags110)->bit7 = savedBit7;
 
-    ((struct WorldInputBits *)&gWorld->figMode2C0.byte)->lo2 = 0;
+    gWorld->figMode2C0.bits.mode = 0;
     set_slot_value(0x2B, -1);
     sprite_set_action(body, 5, -1, 0);
     body->sprite->flags.bits.mode = 1;

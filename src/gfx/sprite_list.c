@@ -1710,7 +1710,7 @@ void obj_release(struct Actor *obj)
         }
         if (obj->node != NULL)
         {
-            ((struct Actor *)obj->node)->node = NULL;
+            obj->node->sprite = NULL;
             obj->node = NULL;
         }
         {

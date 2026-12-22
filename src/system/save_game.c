@@ -1948,7 +1948,7 @@ u8 obj_anim_step(struct AnimObj *obj)
             set_slot_value(0x61, -1);
             if (*(s8 *)&obj->unkFB != 0)
             {
-                *&obj->unkFB = 0;
+                obj->unkFB = 0;
                 obj->sprite->x = 0x22;
                 obj->sprite->y = (obj->cursor - 1) * 12 + 0x28;
             }

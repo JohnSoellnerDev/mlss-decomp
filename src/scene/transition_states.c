@@ -1785,7 +1785,7 @@ u32 transition_states_transition_step_d(struct TransRecD *trans, struct TransGam
         if (--trans->timer > 0)
             goto move;
         if (((struct TransGame *)gGamePtr)->charA->unk25 == 0)
-            obj_set_sprite_kind((struct TransObj *)((struct TransGame *)gGamePtr)->charA, 0xD);
+            obj_set_sprite_kind((struct TransObj *)gGamePtr->charA, 0xD);
         else
             obj_set_sprite_kind((struct TransObj *)gGamePtr->charA, 0xE);
         if (((struct TransGame *)gGamePtr)->charB->unk25 == 0)

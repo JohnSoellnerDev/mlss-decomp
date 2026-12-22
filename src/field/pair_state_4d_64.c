@@ -69,8 +69,8 @@ void init_sub_pair(struct Room *obj)
         (*partA)->flags358 |= 0x08;
         b->flags358 |= 0x08;
     }
-    ((struct Bits8 *)&(*partB)->flags20D)->b5 = 1;
-    ((struct Bits8 *)&(*partB)->flags35A)->b1 = 1;
+    (*partB)->flags20D.bits.b5 = 1;
+    (*partB)->flags35A.bits.b1 = 1;
     obj_setup_aux_sprite((struct FieldObj *)(*partB), 2);
     obj->timer26E = zero;
     ((struct Bits8 *)&obj->flags20B)->b7 = 1;
@@ -137,7 +137,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
             unlink_d54((struct Sprite *)(*slotB)->attached36C);
             ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 3;
             obj_set_id((struct FieldObj *)(*slotB), pair->subA->byte54 == 0 ? 0x1002 : 0x1001);
-            ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 0;
+            (*slotB)->flags20D.bits.b6 = 0;
             contacts_obj_start_move((struct MoveObj *)(*slotB), 1, 0, pair->subA->posX / 0x100,
                                     pair->subA->posY / 0x100, pair->subA->posZ / 0x100, (*slotB)->move23E);
             (*slotB)->state4 += 3;
@@ -230,9 +230,9 @@ void pair_b_state_4d_64_step(struct Room *pair)
             partA3 = *slotA;
             ((struct Bits8 *)&partA3->flags358)->b3 = 0;
             ((struct Bits8 *)&partB3->flags358)->b3 = 0;
-            ((struct Bits8 *)&(*slotB)->flags20D)->b5 = 0;
-            ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 1;
-            ((struct Bits8 *)&(*slotB)->flags35A)->b1 = 0;
+            (*slotB)->flags20D.bits.b5 = 0;
+            (*slotB)->flags20D.bits.b6 = 1;
+            (*slotB)->flags35A.bits.b1 = 0;
             ((struct Bits8 *)&pair->flags20B)->b7 = 0;
             ((struct Bits8 *)&pair->flags20A)->b3 = 0;
             pair_turn_and_sample(pair, 0);

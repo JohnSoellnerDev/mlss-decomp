@@ -2090,8 +2090,8 @@ void swap_sub_pair(struct Room *obj, s32 mode)
         struct PairSub *a = obj->subA;
         struct PairSub *b = obj->subB;
 
-        ((struct Bit6Bits *)&b->flags20D)->bit6 = 1;
-        ((struct Bit6Bits *)&a->flags20D)->bit6 = 1;
+        b->flags20D.bits.b6 = 1;
+        a->flags20D.bits.b6 = 1;
     }
     if (mode == 0)
     {
@@ -2230,8 +2230,8 @@ void start_sub_pair_step(struct Room *obj, s32 mode)
         if (mode == 0)
             step = 0x10;
         set_object_mode(obj, 2, step, 0, 0xFFFF, 0xFFFF);
-        ((struct Bit3Bits *)&obj->subA->flags20D)->bit3 = 0;
-        ((struct Bit6Bits *)&obj->subA->flags20D)->bit6 = 0;
+        obj->subA->flags20D.bits.b3 = 0;
+        obj->subA->flags20D.bits.b6 = 0;
         ((struct Bit5Bits *)&obj->flagsF9)->bit5 = 1;
         obj->phase12A = 0x11;
     }
@@ -2346,17 +2346,17 @@ void pair_ring_pair_step(struct Room *obj)
     s32 moveX;
     s32 moveY;
     s32 moveZ;
-    if ((((struct PairModeBits *)(&obj->state246.byte))->mode == 7) && (obj->field264 != 0))
+    if ((obj->state246.bits.mode == 7) && (obj->field264 != 0))
     {
         return;
     }
     moveZ = 0;
     {
         struct PairSub *subB = obj->subB;
-        ((struct Bit2Bits *)(&obj->subA->flags20F.byte))->bit2 = 0;
-        ((struct Bit2Bits *)(&subB->flags20F.byte))->bit2 = 0;
+        obj->subA->flags20F.bits.b2 = 0;
+        subB->flags20F.bits.b2 = 0;
     }
-    if (((struct PairModeBits *)(&obj->state246.byte))->mode == 5)
+    if (obj->state246.bits.mode == 5)
     {
         s32 step = 0x400 >> ((((u32)obj->flagsFB) << 29) >> 31);
         s32 count;
@@ -2408,7 +2408,7 @@ void pair_ring_pair_step(struct Room *obj)
         }
         else
         {
-            speed = gRomAmountTable[((struct PairModeBits *)(&obj->state246.byte))->mode];
+            speed = gRomAmountTable[obj->state246.bits.mode];
         }
         if (obj->flagsFB & 4)
         {
@@ -2469,7 +2469,7 @@ void pair_ring_pair_step(struct Room *obj)
     obj->subA->posX -= moveX * 0x100;
     obj->subA->posY -= moveY * 0x100;
     obj->subA->posZ -= moveZ * 0x100;
-    if (((struct PairModeBits *)(&obj->state246.byte))->mode != 7)
+    if (obj->state246.bits.mode != 7)
     {
         obj_step_tile_collide((struct FieldObj *)obj->subA, 1, 0);
     }
@@ -2481,13 +2481,13 @@ void pair_ring_pair_step(struct Room *obj)
         struct PairSub *sub = obj->subA;
         ((struct LayerBits *)(&sub->flags4E))->b45 = 0;
         ((struct LayerBits *)(&sub->flags4E))->b23 = 0;
-        ((struct LayerBits *)(&sub->type26.byte))->b45 = 0;
+        sub->type26.layerBits.layer = 0;
         ((struct LayerBits *)(&sub->type26.byte))->b23 = 0;
     }
     if (obj->flags2B8)
     {
     }
-    if (((struct PairModeBits *)(&obj->state246.byte))->mode == 5)
+    if (obj->state246.bits.mode == 5)
     {
         obj->timer26E = 4;
         {
@@ -2498,10 +2498,10 @@ void pair_ring_pair_step(struct Room *obj)
     }
     else
     {
-        ((struct Bit6Bits *)(&obj->subA->flags20D.byte))->bit6 = 0;
+        obj->subA->flags20D.bits.b6 = 0;
         contacts_obj_start_move((struct MoveObj *)obj->subA, 2, 1, moveX, moveY, moveZ, 0x10);
     }
-    if (((struct PairModeBits *)(&obj->state246.byte))->mode != 7)
+    if (obj->state246.bits.mode != 7)
     {
         if (obj->flags208 & 0x10)
         {
@@ -2517,18 +2517,18 @@ void pair_ring_pair_step(struct Room *obj)
                 struct PairSub *sub = obj->subB;
                 ((struct LayerBits *)(&sub->flags4E))->b45 = 0;
                 ((struct LayerBits *)(&sub->flags4E))->b23 = 0;
-                ((struct LayerBits *)(&sub->type26.byte))->b45 = 0;
+                sub->type26.layerBits.layer = 0;
                 ((struct LayerBits *)(&sub->type26.byte))->b23 = 0;
             }
-            if (((struct PairModeBits *)(&obj->state246.byte))->mode <= 4)
+            if (obj->state246.bits.mode <= 4)
             {
-                ((struct Bit6Bits *)(&obj->subB->flags20D.byte))->bit6 = 0;
+                obj->subB->flags20D.bits.b6 = 0;
                 contacts_obj_start_move((struct MoveObj *)obj->subB, 2, 1, moveX, moveY, moveZ, 0x10);
             }
         }
         pair_turn_and_sample(obj, 0);
     }
-    if ((((struct PairModeBits *)(&obj->state246.byte))->mode == 0) && (obj->flagsFB & 4))
+    if ((obj->state246.bits.mode == 0) && (obj->flagsFB & 4))
     {
         if (obj->subA->posZB > 0)
         {
@@ -2576,13 +2576,13 @@ void update_sub_pair(struct Room *obj)
 
     if ((obj->flags2B8 & 0x10) == 0)
         return;
-    ((struct Bit3Bits *)&obj->subA->flags20D.byte)->bit3 = 0;
+    obj->subA->flags20D.bits.b3 = 0;
     advance_obj_motion((struct FieldObj *)obj->subA, (struct ShapeRef **)obj->entries);
     obj_advance_motion((struct FieldObj *)obj->subA);
 
     if (!(obj->flags2B8 & 0x20) && (obj->flags208 & 0x10))
     {
-        ((struct Bit3Bits *)&obj->subB->flags20D.byte)->bit3 = 0;
+        obj->subB->flags20D.bits.b3 = 0;
         advance_obj_motion((struct FieldObj *)obj->subB, (struct ShapeRef **)obj->entries);
         obj_advance_motion((struct FieldObj *)obj->subB);
     }
@@ -2615,8 +2615,8 @@ void update_sub_pair(struct Room *obj)
             obj->subA->unk40 = keepOffsets;
         }
         ((struct Bit1Bits *)&obj->subA->flags353)->bit1 = 0;
-        ((struct Bit3Bits *)&obj->subA->flags20D.byte)->bit3 = 1;
-        ((struct Bit6Bits *)&obj->subA->flags20D.byte)->bit6 = 1;
+        obj->subA->flags20D.bits.b3 = 1;
+        obj->subA->flags20D.bits.b6 = 1;
         if (obj->flags208 & 0x10)
         {
             /* and sub B */
@@ -2629,15 +2629,15 @@ void update_sub_pair(struct Room *obj)
                 obj->subB->unk40 = keepOffsets;
             }
             ((struct Bit1Bits *)&obj->subB->flags353)->bit1 = 0;
-            ((struct Bit3Bits *)&obj->subB->flags20D.byte)->bit3 = 1;
-            ((struct Bit6Bits *)&obj->subB->flags20D.byte)->bit6 = 1;
+            obj->subB->flags20D.bits.b3 = 1;
+            obj->subB->flags20D.bits.b6 = 1;
             pair_turn_and_sample(obj, 0);
         }
         {
             struct PairSub *subB = obj->subB;
             struct PairSub *subA = obj->subA;
-            ((struct Bit2Bits *)&subA->flags20F.byte)->bit2 = 1;
-            ((struct Bit2Bits *)&subB->flags20F.byte)->bit2 = 1;
+            subA->flags20F.bits.b2 = 1;
+            subB->flags20F.bits.b2 = 1;
         }
         ((struct Half20A *)&obj->flags20A)->b78 = 0;
     }
@@ -2674,7 +2674,7 @@ void update_sub_bounds(struct Room *obj)
     }
     else
     {
-        ((struct Sub20DBits *)sub)->bit6 = (((u32)obj->flagsFB << 29) >> 31) ^ 1;
+        sub->flags20D.bits.b6 = (((u32)obj->flagsFB << 29) >> 31) ^ 1;
         ((struct Bit1Bits *)&obj->subA->flags353)->bit1 = 0;
     }
     if ((obj->flags208 & 0x10) != 0)
@@ -2694,7 +2694,7 @@ void update_sub_bounds(struct Room *obj)
         }
         else
         {
-            ((struct Sub20DBits *)sub)->bit6 = (((u32)obj->flagsFB << 29) >> 31) ^ 1;
+            sub->flags20D.bits.b6 = (((u32)obj->flagsFB << 29) >> 31) ^ 1;
             ((struct Bit1Bits *)&obj->subB->flags353)->bit1 = 0;
         }
     }

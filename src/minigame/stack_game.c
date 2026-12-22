@@ -441,7 +441,7 @@ struct ChildObj *obj_create_pair_children(struct ChildObj *obj, void *partList)
     list_insert(partList, &obj->part70->base);
     obj_create_sprite_10((struct GroupObj *)obj, 4, 0x5007, 0, 2, 2);
     obj->unk78 = 0;
-    *&obj->part74 = NULL;
+    obj->part74 = NULL;
     obj->unk80 = 0;
     obj->unk7C = 0;
     obj->unk88 = 0;

@@ -104,7 +104,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         s32 y;
 
         sprite_set_action(obj, 0x11, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         owner = obj->owner;
         partKind = ((struct ActionPart *)obj->part)->kind;
         childKind = 0x40E1;
@@ -116,8 +116,8 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         child = obj_spawn(obj->part, childKind, x, y, 0, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
-        ((struct ActionFlagBits *)&child->sprite->flags.byte)->mode = 1;
-        ((struct ActionFlagBits *)&child->flags.byte)->bit0 = 1;
+        child->sprite->flags.bits.mode = 1;
+        child->flags.bits.bit0 = 1;
         child->drawDepth = owner->drawDepth - 1;
         obj->state = wait_child_then_progress;
     }
@@ -372,7 +372,7 @@ void wait_move_then_action_8(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         obj->state = end_action_clear;
     }
 }
@@ -383,7 +383,7 @@ void wait_move_then_start_progress(struct Actor *obj)
 {
     if (step_motion(obj) == 0)
     {
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         set_motion_from_value(obj, 0x28);
         sound_stop_song(0x112);
         obj->state = wait_progress_then_action_11;
@@ -398,7 +398,7 @@ void wait_move_then_place_base(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         sound_stop_song(0x112);
         effect_spawn_at(0x215C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = start_progress_30_then_wait;
@@ -439,7 +439,7 @@ void wait_move_then_action_15(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, 0xF, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         sound_stop_song(0x112);
         obj->state = set_step_counter_12;
     }
@@ -452,7 +452,7 @@ void wait_move_then_place_base_b(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         sound_stop_song(0x112);
         effect_spawn_at(0x215C, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = start_progress_30_then_wait_b;
@@ -502,7 +502,7 @@ void wait_progress_then_action_11(struct Actor *obj)
     if (candidates_advance_progress(obj) == 0)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         obj->state = start_part_offset_effect;
     }
 }
@@ -523,7 +523,7 @@ void start_progress_30_then_wait(struct Actor *obj)
 void start_action_2_then_wait(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+    obj->sprite->flags.bits.mode = 1;
     obj->state = start_place_on_part_44;
 }
 
@@ -554,7 +554,7 @@ void start_progress_30_then_wait_b(struct Actor *obj)
 void start_action_2_then_wait_b(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+    obj->sprite->flags.bits.mode = 1;
     obj->state = start_place_on_part_44_b;
 }
 
@@ -565,7 +565,7 @@ void wait_progress_then_action_7(struct Actor *obj)
     if (candidates_advance_progress(obj) == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         obj->state = start_part_place_c;
     }
 }
@@ -602,7 +602,7 @@ void count_down_then_action_16(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 0x10, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         obj->state = action_part_states_spawn_part_child;
     }
 }
@@ -614,7 +614,7 @@ void wait_progress_then_action_7_b(struct Actor *obj)
     if (candidates_advance_progress(obj) == 0)
     {
         sprite_set_action(obj, 7, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         obj->state = start_part_place_b;
     }
 }
@@ -642,7 +642,7 @@ void wait_move_then_action_4(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         sound_stop_song(0x11B);
         obj->state = start_part_place_list;
     }
@@ -655,7 +655,7 @@ void wait_move_then_action_4_b(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         sound_stop_song(0x11B);
         obj->state = start_part_place;
     }
@@ -841,7 +841,7 @@ void timed_effect_then_step(struct Actor *obj)
         if (left == 0)
         {
             trail = obj_spawn_linked(obj, SPRITE_FLYER_TRAIL, NULL);
-            ((struct HalfBit0 *)&trail->flags.byte)->bit0 = 1;
+            trail->flags.bits.bit0 = 1;
             trail->paramA8 = left;
             trail->drawDepth = obj->drawDepth + 1;
             /* the afterimage copies the pose the flyer is showing */
@@ -857,7 +857,7 @@ void timed_effect_then_step(struct Actor *obj)
             }
             sprite_set_action(trail, anim, 0, 0);
             trail->sprite->frame = obj->sprite->frame;
-            ((struct HalfBit4 *)&trail->sprite->flags.byte)->bit4 = 1;
+            trail->sprite->flags.bits.hold = 1;
             trail->state = wait_progress_then_return_or_destroy;
             set_motion_from_value(trail, 0xC);
             obj->arcHeight = FLYER_TRAIL_INTERVAL;
@@ -972,7 +972,7 @@ void linear_step_then_arrive(struct Actor *obj)
         if (animFlag != 0)
         {
             sprite_set_action(obj, obj->sprite->anim + 4, 0, 0);
-            ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+            obj->sprite->flags.bits.mode = 1;
             obj->state = end_action_clear_b;
             sound_stop_song(0xA3);
         }
@@ -1090,7 +1090,7 @@ u32 mark_chain_then_state(struct Actor *obj)
  * and drops the state. */
 void end_action_clear_b(struct Actor *obj)
 {
-    if (((struct ActionFlagBits *)&obj->sprite->flags.byte)->bit3)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;
@@ -1117,7 +1117,7 @@ u32 sprite_state_pair_e(struct Actor *obj)
 void hero_marker_begin(struct Actor *obj)
 {
     sprite_set_action(obj, -((struct ActionPart *)obj->owner->part)->kind + 0xD, 0, 0);
-    ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+    obj->sprite->flags.bits.mode = 1;
     set_slot_value(0x119, -1);
     obj->state = hero_marker_arrive;
 }
@@ -1141,7 +1141,7 @@ void countdown_anim_18(struct Actor *obj)
 void hero_marker_reset(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+    obj->sprite->flags.bits.mode = 1;
     ((struct ActionPart *)obj->part)->animFlag113 = 0;
     obj->state = start_move_to_fixed_target;
 }
@@ -1177,7 +1177,7 @@ void obj_wait_motion_spawn_part(struct Actor *obj)
     {
         sprite_set_action(obj, 0x10, 0, 0);
         sprite_entry_update(obj->sprite);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
         obj_list_push_default(obj);
         obj->handlers[2] = obj_lookup_link_or_move;
@@ -1223,7 +1223,7 @@ void obj_slide_in_from_left(struct Actor *obj)
         place_targets(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
         set_motion_start(obj, 0x200);
         sprite_set_action(obj, 0x12, 0, 0);
-        ((struct ActionFlagBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         set_slot_value(0x83, -1);
         obj->state = obj_fly_to_scene_target;
     }

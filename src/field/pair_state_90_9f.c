@@ -71,8 +71,8 @@ void pair_state_90_start(struct Room *obj)
         ((struct Bits8 *)&(*pa)->flags358)->b3 = 1;
         ((struct Bits8 *)&b->flags358)->b3 = 1;
     }
-    ((struct Bits8 *)&(*pb)->flags20D)->b5 = 1;
-    ((struct Bits8 *)&(*pb)->flags35A)->b1 = 1;
+    (*pb)->flags20D.bits.b5 = 1;
+    (*pb)->flags35A.bits.b1 = 1;
     obj_setup_aux_sprite((struct FieldObj *)(*pb), 2);
 
     obj->timer26E = zero;
@@ -129,8 +129,8 @@ void pair_start_linked_parts(struct Room *obj)
         ((struct Bits8 *)&(*left)->flags358)->b3 = 1;
         ((struct Bits8 *)&b->flags358)->b3 = 1;
     }
-    ((struct Bits8 *)&(*right)->flags20D)->b5 = 1;
-    ((struct Bits8 *)&(*right)->flags35A)->b1 = 1;
+    (*right)->flags20D.bits.b5 = 1;
+    (*right)->flags35A.bits.b1 = 1;
     obj_setup_aux_sprite((struct FieldObj *)(*right), 2);
 
     obj->timer26E = zero;
@@ -365,9 +365,9 @@ void pair_b_state_90_9f_step(struct Room *obj)
             subA3 = *slotA;
             ((struct Bits8 *)&subA3->flags351)->b6 = 0;
             ((struct Bits8 *)&subB3->flags351)->b6 = 0;
-            ((struct Bits8 *)&(*slotB2)->flags20D)->b5 = 0;
-            ((struct Bits8 *)&(*slotB2)->flags20D)->b6 = 1;
-            ((struct Bits8 *)&(*slotB2)->flags35A)->b1 = 0;
+            (*slotB2)->flags20D.bits.b5 = 0;
+            (*slotB2)->flags20D.bits.b6 = 1;
+            (*slotB2)->flags35A.bits.b1 = 0;
             ((struct Bits8 *)&obj->flags20A)->b3 = 0;
             pair_turn_and_sample(obj, 0);
         }
@@ -410,7 +410,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         unlink_d54((struct Sprite *)obj->subB->attached36C);
         subA3 = obj->subA;
         subA3->field239 = subA3->sprite->prio20 = obj->flagsFB >> 3;
-        ((struct Bits8 *)&obj->subB->flags20D)->b6 = 0;
+        obj->subB->flags20D.bits.b6 = 0;
         if (!(obj->flags209 & 0x40))
             contacts_obj_start_move((struct MoveObj *)obj->subB, 1, 0, obj->subA->posX / 0x100,
                                     obj->subA->posY / 0x100, obj->subA->posZ / 0x100, obj->move100);

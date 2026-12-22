@@ -1297,7 +1297,7 @@ void state_figure_land(struct ResultOwner *owner)
         widget->y = 0x40;
         widget->flags.bits.hold = 1;
         {
-            s32 raw = (s8) * &fig->level;
+            s32 raw = (s8)fig->level;
             points = raw;
         }
         task = (struct Task *)list_add_task((void *)&gWorld->taskList, task_countdown_digits);
@@ -2539,7 +2539,7 @@ void state_menu_open_wait(struct ResultOwner *owner)
             partyIndex = ~gWorld->fig[0]->anim;
             member = &gParty->bros[partyIndex];
             member->hp = gWorld->slots[partyIndex + 6]->hp;
-            member->bp = ((struct Figure *)gWorld->slots[partyIndex + 6])->bp;
+            member->bp = gWorld->slots[partyIndex + 6]->sp;
             if (member->hp == 0)
             {
                 member->hp = 1;
@@ -2549,7 +2549,7 @@ void state_menu_open_wait(struct ResultOwner *owner)
                 partyIndex = ~gWorld->fig[1]->anim;
                 member = &gParty->bros[partyIndex];
                 member->hp = gWorld->slots[partyIndex + 6]->hp;
-                member->bp = ((struct Figure *)gWorld->slots[partyIndex + 6])->bp;
+                member->bp = gWorld->slots[partyIndex + 6]->sp;
                 if (member->hp == 0)
                 {
                     member->hp = 1;
@@ -3178,7 +3178,7 @@ void state_menu_slide_in(struct ResultOwner *owner)
         s32 newY;
 
         newY = *(u16 *)&menu->y + 0x10;
-        *&menu->y = newY;
+        menu->y = newY;
         if ((s16)newY > 0x5F)
         {
             menu->y = 0x60;

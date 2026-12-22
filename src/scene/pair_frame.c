@@ -87,7 +87,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     u32 slots;
     u32 b4;
 
-    ((struct Mode246Bits *)&obj->state246.byte)->mode = mode;
+    obj->state246.bits.mode = mode;
     b4 = ((struct PairBits8 *)&obj->flags208)->b4;
     ((struct PairBits8 *)&obj->flags208)->b0 = b4 ^ 1;
     ((struct PairBits8 *)&obj->flags20B)->b7 = 0;
@@ -103,7 +103,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         unit1 = obj->subA;
         unit0 = obj->subB;
     }
-    ((struct Hi3Bits *)&obj->slotUse.bytes[1])->hi3 = 0;
+    obj->slotUse.bits.count = 0;
     reset_pair_slots(obj);
     switch (mode)
     {
@@ -128,10 +128,10 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         }
         ((struct PairBits8 *)&obj->subA->flags358)->b3 = 0;
         ((struct PairBits8 *)&obj->subA->flags351)->b6 = 0;
-        ((struct PairBits8 *)&obj->subA->flags210.byte)->b1 = 1;
-        ((struct PairBits8 *)&obj->subA->flags210.byte)->b2 = 1;
-        ((struct PairBits8 *)&obj->subA->flags20D.byte)->b5 = 0;
-        ((struct PairBits8 *)&obj->subA->flags20D.byte)->b6 = 1;
+        obj->subA->flags210.bits.bit1 = 1;
+        obj->subA->flags210.bits.bit2 = 1;
+        obj->subA->flags20D.bits.b5 = 0;
+        obj->subA->flags20D.bits.b6 = 1;
         obj_set_id((struct FieldObj *)obj->subA, obj->subA->byte54 == 0 ? 0x1001 : 0x1002);
         unit_reset_scale((struct SubSprite *)obj->subA->sprite);
         ((struct PairBits8 *)&obj->subA->flags212)->b6 = 0;
@@ -141,8 +141,8 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         ((struct PairBits8 *)&obj->subA->flags35B)->b5 = 0;
         ((struct PairBits8 *)&obj->subA->flags35B)->b6 = 0;
         ((struct PairBits8 *)&obj->subA->flags351)->b7 = 0;
-        ((struct PairBits8 *)&obj->subB->flags35A.byte)->b0 = 0;
-        ((struct PairBits8 *)&obj->subB->flags35A.byte)->b1 = 0;
+        obj->subB->flags35A.bits.b0 = 0;
+        obj->subB->flags35A.bits.b1 = 0;
         if (((struct SubAnim *)obj->subA->frames)->unk12 != -1)
         {
             ((struct SubAnim *)obj->subA->frames)->unk10 = ((struct SubAnim *)obj->subA->frames)->unk12;
@@ -153,13 +153,13 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         SUB_ANIM_SET_STATE((struct SubAnim *)obj->subB->frames, 0);
         ((struct PairBits8 *)&obj->subB->flags358)->b3 = 0;
         ((struct PairBits8 *)&obj->subB->flags351)->b6 = 0;
-        ((struct PairBits8 *)&obj->subB->flags20D.byte)->b5 = 0;
-        ((struct PairBits8 *)&obj->subB->flags20D.byte)->b6 = 1;
+        obj->subB->flags20D.bits.b5 = 0;
+        obj->subB->flags20D.bits.b6 = 1;
         obj_set_id((struct FieldObj *)obj->subB, obj->subB->byte54 == 0 ? 0x1001 : 0x1002);
         unit_reset_scale((struct SubSprite *)obj->subB->sprite);
         ((struct PairBits8 *)&obj->subB->flags212)->b6 = 0;
         obj->subB->field23B = 0;
-        ((struct PairBits8 *)&obj->subB->flags35A.byte)->b1 = 0;
+        obj->subB->flags35A.bits.b1 = 0;
         if (obj->flags208 & 0x10)
         {
             if (((struct SubAnim *)obj->subB->frames)->unk12 != -1)
@@ -198,8 +198,8 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         ((struct PairBits8 *)&unit0->flags35B)->b3 = 0;
         ((struct PairBits8 *)&unit0->flags35B)->b5 = 1;
         obj_set_id((struct FieldObj *)unit0, 0x102E);
-        if (((struct Hi3Bits *)&obj->slotUse.bytes[1])->hi3 == 0)
-            ((struct Hi3Bits *)&obj->slotUse.bytes[1])->hi3 = 3;
+        if (obj->slotUse.bits.count == 0)
+            obj->slotUse.bits.count = 3;
         if (!(obj->flags208 & 0x10) && (obj->flags2D8 & 0x1F) == 0x1F)
             follow_anchor(obj, 0);
         if (((struct SubAnim *)unit0->frames)->unk12 == -1)
@@ -239,9 +239,9 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj_set_id((struct FieldObj *)unit1, 0x1043);
         ((struct PairBits8 *)&unit1->flags35B)->b4 = 1;
         ((struct PairBits8 *)&unit1->flags35B)->b6 = 0;
-        ((struct PairBits8 *)&unit1->flags20D.byte)->b5 = 1;
-        ((struct PairBits8 *)&unit1->flags210.byte)->b1 = 0;
-        ((struct PairBits8 *)&unit1->flags210.byte)->b2 = 0;
+        unit1->flags20D.bits.b5 = 1;
+        unit1->flags210.bits.bit1 = 0;
+        unit1->flags210.bits.bit2 = 0;
         ((struct PairBits8 *)&unit1->mode352)->b6 = 1;
         ((struct PairBits8 *)&unit1->flags351)->b7 = 0;
         if ((obj->flags208 & 0x10) || (unit1->mode352 & 0x80))

@@ -228,7 +228,7 @@ void set_obj_fc_state(struct Room *obj, s32 value)
    set_obj_fc_state) is 1 or 2. Other modes do nothing. */
 void call_7380_for_state(struct Room *obj)
 {
-    s32 mode = ((u32)(*&obj->flagsFC) << 25) >> 28;
+    s32 mode = ((u32)(obj->flagsFC) << 25) >> 28;
 
     switch (mode)
     {
@@ -410,8 +410,8 @@ void update_entry_sprites(struct Room *obj)
     {
         if ((entry->sprite->flags.byte & SPRITE_ENTRY_UNLINKED) == 0)
         {
-            entry->sprite->x = entry->x - *&obj->camX;
-            entry->sprite->y = entry->y - *&obj->camY;
+            entry->sprite->x = entry->x - obj->camX;
+            entry->sprite->y = entry->y - obj->camY;
         }
     }
 }

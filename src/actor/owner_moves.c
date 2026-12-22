@@ -473,7 +473,7 @@ void obj_retarget_c(struct Actor *obj)
     struct ActorPart *target;
     s32 targetH;
 
-    *&obj->dh += obj->dhStep;
+    obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
@@ -496,7 +496,7 @@ void obj_place_finish(struct Actor *obj)
 {
     s32 height;
 
-    *&obj->dh += obj->dhStep;
+    obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->dx;
     obj->posY = obj->baseY + obj->dy;
     height = obj->baseZ + obj->dh;

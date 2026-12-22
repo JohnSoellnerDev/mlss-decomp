@@ -1125,7 +1125,7 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
         obj->y = 0;
         {
             u32 scale = 0x200;
-            *((u16 *)(((u8 *)obj) + 0x2A)) = scale;
+            obj->velY = scale;
         }
         obj_load_record(obj->sprites[5], 0, 0, NULL, 0);
         obj->sprites[5]->x = 0x78;
@@ -1160,11 +1160,7 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     cpu_fast_set(palette, gBgPaletteShadow, 0x70);
     *(u16 *)gBgPaletteShadow = 0x7FFF;
     gSys.bgPalDirty = 0xFFFF;
-    ((struct {
-        s16 unk0;
-        u16 unk2;
-    } *)(&gSys))
-        ->unk0 = -1;
+    gSys.objPalDirty = -1;
     set_irq_callback(2, hblank_scroll_table_dma);
     set_slot_target(0, 0x29, -1);
     if (mode == 0)

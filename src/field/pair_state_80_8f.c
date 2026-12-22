@@ -95,8 +95,8 @@ void pair_state_80_start(struct Room *obj)
         ((struct Bits8 *)&b->flags358)->b3 = 1;
     }
     ((struct Bits8 *)&(*pb)->flags212)->b6 = 1;
-    ((struct Bits8 *)&(*pb)->flags20D)->b5 = 1;
-    ((struct Bits8 *)&(*pb)->flags35A)->b1 = 1;
+    (*pb)->flags20D.bits.b5 = 1;
+    (*pb)->flags35A.bits.b1 = 1;
     ((struct Bits8 *)&obj->flags208)->b0 = 0;
     ((struct Bits8 *)&obj->flags20B)->b7 = 1;
     ((struct Lo3Bits *)&(*pb)->stateBits214)->lo3 = 4;
@@ -332,7 +332,7 @@ void pair_b_state_80_8f(struct Room *obj)
                 obj_set_id((struct FieldObj *)(*slotA), 0x1001);
             }
             slot = &obj->subB;
-            ((struct Bits8 *)&(*slot)->flags20D)->b6 = 0;
+            (*slot)->flags20D.bits.b6 = 0;
             if (!(obj->flags209 & 0x40))
             {
                 struct PairSub *a;
@@ -387,9 +387,9 @@ void pair_b_state_80_8f(struct Room *obj)
                 ((struct Bits8 *)&(*slotA)->flags351)->b6 = 0;
                 ((struct Bits8 *)&b->flags351)->b6 = 0;
             }
-            ((struct Bits8 *)&(*slotB2)->flags20D)->b5 = 0;
-            ((struct Bits8 *)&(*slotB2)->flags20D)->b6 = 1;
-            ((struct Bits8 *)&(*slotB2)->flags35A)->b1 = 0;
+            (*slotB2)->flags20D.bits.b5 = 0;
+            (*slotB2)->flags20D.bits.b6 = 1;
+            (*slotB2)->flags35A.bits.b1 = 0;
             ((struct Bits8 *)&obj->flags20B)->b7 = 0;
             ((struct Bits8 *)&obj->flags20A)->b3 = 0;
             pair_turn_and_sample(obj, 0);

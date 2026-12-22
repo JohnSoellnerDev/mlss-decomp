@@ -871,7 +871,7 @@ void draw_obj_pose(struct Actor *obj)
             }
             shift = ring->kind + 1;
             sprite_set_action(obj, 0, pose - shift, 0);
-            ((struct RecordStateBits *)&obj->sprite->flags.byte)->mid2 = 1;
+            obj->sprite->flags.bits.mode = 1;
             ((struct ModeBits76 *)&obj->mode)->hold = 1;
         }
         else
@@ -927,7 +927,7 @@ void draw_obj_pose(struct Actor *obj)
     }
     drawFlags->noPopup = drawFlags->noPopupNext;
     drawFlags->noPose = drawFlags->noPoseNext;
-    *(u32 *)((u8 *)obj + 0xB4) = 0;
+    obj->attacker = 0;
 }
 
 /* Sets obj's sprite action and slot for a mode (0x100, 0x200, 1 or 2): a ring of kind -1 takes the first
@@ -994,7 +994,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     default:
         return;
     }
-    ((struct RecordStateBits *)&obj->sprite->flags.byte)->mid2 = 0;
+    obj->sprite->flags.bits.mode = 0;
     ((struct ModeBits76 *)&obj->mode)->hold = 1;
     obj->jumpInit = 0;
     taskFn = (u32)obj_step_task;
@@ -4031,7 +4031,7 @@ void state_show_and_scale(struct SpriteTask *task)
         anim -= 0x2F;
     }
     sprite_set_action(obj, 3, anim, 0);
-    ((struct SpriteRecordBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     effect_spawn_at(0x1E0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     /* parts 0-5, two at a time */
     for (part = 0; part <= 5; part += 2)
@@ -4086,7 +4086,7 @@ void state_random_step(struct SpriteTask *task)
         anim++;
     }
     sprite_set_action(obj, 0, anim, 0);
-    ((struct SpriteRecordBits *)&obj->sprite->flags.byte)->mode = 0;
+    obj->sprite->flags.bits.mode = 0;
     task->timer = 4;
     /* first hop: (home + 3 * position) / 4 */
     div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
@@ -4170,7 +4170,7 @@ void state_wait_arrival(struct SpriteTask *task)
         else
         {
             sprite_set_action(obj, 0, -1, 0);
-            ((struct SpriteRecordBits *)&obj->sprite->flags.byte)->mode = 0;
+            obj->sprite->flags.bits.mode = 0;
             task->next = state_set_flags_and_run;
         }
     }
@@ -4245,7 +4245,7 @@ void state_set_anim_and_draw(struct SpriteTask *task)
     place_targets(obj, x, y, 0, 0x100);
     set_step_and_offsets(obj, 0x600, obj->baseZ / 0x100 + 0x20);
     sprite_set_action(obj, 5, 0, 0);
-    ((struct SpriteRecordBits *)&obj->sprite->flags.byte)->mode = 1;
+    obj->sprite->flags.bits.mode = 1;
     task->timer = 0x14;
     task->next = state_countdown_start;
 }
@@ -4609,7 +4609,7 @@ void state_countdown_reset(struct SpriteTask *task)
     else
     {
         sprite_set_action(obj, 0, -1, 0);
-        ((struct SpriteRecordBits *)&obj->sprite->flags.byte)->mode = 0;
+        obj->sprite->flags.bits.mode = 0;
         task->next = state_set_flags_and_run;
     }
 }
@@ -4671,7 +4671,7 @@ void state_move_then_check(struct SpriteTask *task)
     if (obj->baseZ >= obj->posZ)
     {
         sprite_set_action(obj, 6, 0, 0);
-        ((struct SpriteRecordBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         task->next = state_move_then_image;
     }
 }
@@ -4721,7 +4721,7 @@ void state_move_then_check_bit3(struct SpriteTask *task)
     if (obj->sprite->flags.byte & 8)
     {
         sprite_set_action(obj, 0, 0, 0);
-        ((struct SpriteRecordBits *)&obj->sprite->flags.byte)->mode = 0;
+        obj->sprite->flags.bits.mode = 0;
         task->next = state_wait_mode_bit1;
     }
 }
@@ -5231,8 +5231,8 @@ void sync_obj_impulse(struct MapObj *obj)
 
     if (target != *(u32 *)&obj->lastX)
     {
-        s32 dx = (s16)(obj->unk778 - *&obj->lastX);
-        s32 dy = (s16)(obj->unk77A - *&obj->lastY);
+        s32 dx = (s16)(obj->unk778 - obj->lastX);
+        s32 dy = (s16)(obj->unk77A - obj->lastY);
 
         map_obj_set_impulse((struct MapLoaderObj *)obj, dx, dy);
         obj->lastX = obj->unk778;

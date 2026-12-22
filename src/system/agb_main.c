@@ -143,7 +143,7 @@ void agb_main(void)
             0x05000000 | ((((*((const u32 *)(((u32)gRomBootWords) + 4))) - 0x03000200) / 4) & 0x1FFFFF));
     tmp = 0;
     cpu_set(&tmp, (void *)0x02000000, 0x0500FFFE);
-    SYS_INIT->linkMode = RESET_INFO->unk7_7;
+    (SYS_INIT)->linkMode = RESET_INFO->unk7_7;
     gSys.unk88A_5 = 0;
     REG_IME = 0;
     REG_IE = 0x2000;
@@ -2129,7 +2129,7 @@ void serial_link_shutdown(void)
     REG_TM3CNT = 0xABFB; /* timer off (control 0), reload 0xABFB */
     REG_IME = 1;
     heap_free(gLinkTransferBuf);
-    heap_free(*(void **)((u8 *)gSerialLinkState + 0x180));
+    heap_free(gSerialLinkState->code);
     heap_free(gSerialLinkState);
     REG_IME = 0;
     gSerialLinkState = NULL;
@@ -2165,7 +2165,7 @@ void serial_frame(void)
                 REG_IE = REG_IE & ~IRQ_SERIAL;
                 REG_IF = REG_IF | IRQ_SERIAL;
                 REG_IME = 1;
-                set_irq_callback(0, *(void **)((u8 *)link + 0x184));
+                set_irq_callback(0, link->code2);
                 REG_TM3CNT = 0xABFB;
                 REG_IME = 0;
                 REG_IE = REG_IE | IRQ_TIMER3;

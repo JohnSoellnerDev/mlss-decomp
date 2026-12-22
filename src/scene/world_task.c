@@ -354,7 +354,7 @@ void world_tick(void)
     state(stateObj);
     run_task_list(((u8 *)gWorld) + 0x4C);
     refresh_sprite_display(vcount);
-    if (*&gWorld->focus24C != NULL)
+    if (gWorld->focus24C != NULL)
     {
         gWorldFrameFunc = world_main_frame;
     }

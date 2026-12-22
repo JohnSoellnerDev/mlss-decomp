@@ -225,7 +225,7 @@ void cam_update(struct IrisObj *cam, u32 mode)
         cam->y += 0x400;
     if (sys->keys[0].held & DPAD_UP)
         cam->y -= 0x400;
-    if ((*&cam->flags & 1) && (*&cam->flags & 8))
+    if ((cam->flags & 1) && (cam->flags & 8))
     {
         if ((*(s16 *)&cam->flags & IRIS_FLAG_GROWING))
         {
@@ -1743,23 +1743,23 @@ void scene_update_screen(void *node)
     oam = gSpriteEmitRoutine(gObjLists.buf3C, oam);
     *oamSlot = oam;
 
-    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + *&game->camX) >> 8,
-                         (game->bg1OffsetY + *&game->camY) >> 8);
-    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[1], (game->bg3OffsetX + *&game->camX) >> 8,
-                         (game->bg3OffsetY + *&game->camY) >> 8);
+    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[0], (game->bg1OffsetX + game->camX) >> 8,
+                         (game->bg1OffsetY + game->camY) >> 8);
+    obj_scroll_tile_ring((struct TileRing *)game->tileBufs[1], (game->bg3OffsetX + game->camX) >> 8,
+                         (game->bg3OffsetY + game->camY) >> 8);
     if (game->flags & 4)
     {
-        obj_scroll_tile_ring((struct TileRing *)game->tileBufs[2], (game->bg3OffsetX + *&game->camX) / 4 >> 8,
-                             (game->bg3OffsetY + *&game->camY) / 4 >> 8);
-        x = (game->bg3OffsetX + *&game->camX) / 4 >> 8;
+        obj_scroll_tile_ring((struct TileRing *)game->tileBufs[2], (game->bg3OffsetX + game->camX) / 4 >> 8,
+                             (game->bg3OffsetY + game->camY) / 4 >> 8);
+        x = (game->bg3OffsetX + game->camX) / 4 >> 8;
         gBg0HOfsShadow = x;
-        y = (game->bg3OffsetY + *&game->camY) / 4 >> 8;
+        y = (game->bg3OffsetY + game->camY) / 4 >> 8;
         gBg0VOfsShadow = y;
     }
 
     dst = &gBg1HOfsShadow;
     *dst++ = (game->bg1OffsetX + *(vs32 *)&game->camX) >> 8;
-    *dst = (game->bg1OffsetY + *&game->camY) >> 8;
+    *dst = (game->bg1OffsetY + game->camY) >> 8;
     bg2 = &gBg2HOfsShadow;
     *bg2++ = 0;
     *bg2 = 0;

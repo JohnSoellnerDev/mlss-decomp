@@ -85,7 +85,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         flipped = attr >> 7;
     }
     obj_load_record(obj->sub, groupStart + index, loadFlags, NULL, 0);
-    ((struct Flags11 *)&obj->sub->mirror.byte)->bit6 = flipped;
+    obj->sub->mirror.bits.flip = flipped;
 }
 
 struct SlotBits
@@ -313,7 +313,7 @@ void obj_set_sprite_slot(struct FieldObj *obj, u32 slot)
     kind = (key >> 10) & 0xf;
     id = key & 0x3ff;
     obj->extra21E = ((kind + 1) << 12) | id;
-    ((struct MoveBits *)&obj->sub->b1E.byte)->hi4 = kind;
+    obj->sub->b1E.bits.partBank = kind;
     obj->sub->unk1C = id;
     obj->sub->slotMask = 0;
     for (i = 0; i < (obj->sub->flags13.byte >> 4); i++, slot++)

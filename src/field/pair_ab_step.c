@@ -109,8 +109,8 @@ void pair_ab_jump_start(struct Room *obj)
     ((struct Bit6 *)&mover->flags351)->bit6 = 1;
     ((struct Bit3 *)&other->flags358)->bit3 = 1;
     ((struct Bit3 *)&mover->flags358)->bit3 = 1;
-    ((struct Bit5 *)&mover->flags20D)->bit5 = 1;
-    ((struct Bit1 *)&mover->flags35A)->b1 = 1;
+    mover->flags20D.bits.b5 = 1;
+    mover->flags35A.bits.b1 = 1;
     ((struct Bit6 *)&mover->flags212)->bit6 = 1;
     ((struct Bit0 *)&obj->flags208)->b0 = 0;
     ((struct Bit7 *)&obj->flags20B)->bit7 = 1;
@@ -560,7 +560,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             (*slotA)->sprite->half6 = 0x100;
             (*slotA)->field23B = 0;
             ((struct Bit6 *)&(*slotB)->flags212)->bit6 = 0;
-            ((struct Bit6 *)&(*slotB)->flags20D)->bit6 = 0;
+            (*slotB)->flags20D.bits.b6 = 0;
             if (!(obj->flags209 & 0x40))
                 contacts_obj_start_move((struct MoveObj *)(*slotB), MOVE_BY_SPEED, 0, (*slotA)->posX / 0x100,
                                         (*slotA)->posY / 0x100, ((*slotA)->posZ + (*slotA)->posZB) / 0x100,
@@ -608,9 +608,9 @@ void pair_ab_step_59_6a(struct Room *obj)
                 subA3 = *slotA;
                 ((struct HalfBit6 *)&subA3->flags351)->bit6 = 0;
                 ((struct HalfBit6 *)&subB3->flags351)->bit6 = 0;
-                ((struct BitsLo5 *)&(*slotB)->flags20D)->bit5 = 0;
-                ((struct BitsLo5 *)&(*slotB)->flags20D)->bit6 = 1;
-                ((struct Bit1 *)&(*slotB)->flags35A)->b1 = 0;
+                (*slotB)->flags20D.bits.b5 = 0;
+                (*slotB)->flags20D.bits.b6 = 1;
+                (*slotB)->flags35A.bits.b1 = 0;
                 ((struct Bit3 *)&(*slotA)->flags35B)->bit3 = 1;
                 obj->flags20B &= 0x7F;
                 ((struct HalfBit3 *)&obj->flags20A)->bit3 = 0;
@@ -667,7 +667,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             ((struct StateLo3 *)&mover->stateBits214)->lo3 = 0;
             obj->timer26E = 0;
             obj->count270 = 0;
-            ((struct Bit6 *)&mover->flags20D)->bit6 = 0;
+            mover->flags20D.bits.b6 = 0;
             break;
         case 0x5E:
             partner->sprite->half6 = gSprite06Offsets[obj->timer26E] << 4;
@@ -682,7 +682,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             mover->state4 = 0x5F;
             ((struct StateLo3 *)&mover->stateBits214)->lo3 = 1;
             mover->sprite->prio20 = -((obj->flagsFB >> 3) << (((u32)obj->flags20A << 30) >> 31));
-            ((struct Bit6 *)&mover->flags20D)->bit6 = 1;
+            mover->flags20D.bits.b6 = 1;
             break;
         case 0x5F:
             partner->sprite->half6 = gSprite06Offsets[obj->timer26E] << 4;
@@ -734,7 +734,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 partner->field23B = 0;
                 if ((*slotA)->byte54 == 0 && !(obj->flags209 & 0x40))
                 {
-                    ((struct Bit6 *)&mover->flags20D)->bit6 = 0;
+                    mover->flags20D.bits.b6 = 0;
                     contacts_obj_start_move((struct MoveObj *)mover, MOVE_BY_SPEED, 0, partner->posX / 0x100,
                                             partner->posY / 0x100, (partner->posZ + partner->posZB) / 0x100,
                                             obj->move100);
@@ -764,9 +764,9 @@ void pair_ab_step_59_6a(struct Room *obj)
                 ((struct HalfBit3 *)&mover->flags358)->bit3 = 0;
                 ((struct HalfBit6 *)&partner->flags351)->bit6 = 0;
                 ((struct HalfBit6 *)&mover->flags351)->bit6 = 0;
-                ((struct BitsLo5 *)&mover->flags20D)->bit5 = 0;
-                ((struct BitsLo5 *)&mover->flags20D)->bit6 = 1;
-                ((struct Bit1 *)&mover->flags35A)->b1 = 0;
+                mover->flags20D.bits.b5 = 0;
+                mover->flags20D.bits.b6 = 1;
+                mover->flags35A.bits.b1 = 0;
                 ((struct HalfBit3 *)&partner->flags35B)->bit3 = 0;
                 ((struct HalfBit3 *)&obj->flags20A)->bit3 = 0;
                 obj->flags20B &= 0x7F;

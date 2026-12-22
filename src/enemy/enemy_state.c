@@ -924,8 +924,8 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
         u16 stepX;
         u16 stepY;
 
-        stepX = *&obj->unk2D8;
-        stepY = *&obj->unk2DA;
+        stepX = obj->unk2D8;
+        stepY = obj->unk2DA;
         if ((stepX | stepY) != 0)
         {
             obj->unk2 = (u32)(angle_of_vector16(obj->unk2D8, obj->unk2DA) + 0x10) >> 8;

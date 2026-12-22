@@ -2631,8 +2631,7 @@ void enemy_idle_update(struct Room *owner, struct Enemy *ent)
     obj_box_to_stack(areaBox, ent, 0x22, 0);
     if (point_in_box(areaBox, (struct FieldObj *)ent, 0x7FFF, 0) != 0)
     {
-        void (*handler)(struct Room *, struct Enemy *, u8 *) =
-            *(void (**)(struct Room *, struct Enemy *, u8 *))((u8 *)ent + 0x1A0);
+        void (*handler)(struct Room *, struct Enemy *, u8 *) = ent->unk1A0[0];
 
         handler(owner, ent, (u8 *)ent + 0x1A0);
     }
@@ -4402,7 +4401,7 @@ void enemy_move_to_partner(struct Room *owner, struct Enemy *ent, u32 *out)
     }
     else
     {
-        partner = *(owner->entries + ((u32)(*&owner->flags208 << 30) >> 31));
+        partner = *(owner->entries + ((u32)(owner->flags208 << 30) >> 31));
     }
     pick = rand_below(4, mt19937_next());
     speed = *(u16 *)((u8 *)rec + pick * 2 + 0x2E);
@@ -4539,7 +4538,7 @@ void enemy_jump_partner(struct Room *owner, struct Enemy *ent, u32 *out)
 
     slot = &idx;
     if (find_active_entry(owner, slot) == 0)
-        index = (u32)(*&owner->flags208 << 30) >> 31;
+        index = (u32)(owner->flags208 << 30) >> 31;
     else
         index = idx;
     *slot = index;
@@ -4603,7 +4602,7 @@ void enemy_move_checked(struct Room *owner, struct Enemy *ent, u32 *out)
     slot = &idx;
     if (find_active_entry(owner, slot) == 0)
     {
-        index = (u32)(*&owner->flags208 << 30) >> 31;
+        index = (u32)(owner->flags208 << 30) >> 31;
     }
     else
     {
@@ -4717,7 +4716,7 @@ void enemy_start_bump(struct Room *owner, struct Enemy *ent, u32 *out)
     if (find_active_entry(owner, &activeIdx) != 0)
         partner = *(owner->entries + activeIdx);
     else
-        partner = *(owner->entries + (((u32) * &owner->flags208 << 30) >> 31));
+        partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
     offset = ((u16 *)wanderDist)[rand_below(2, mt19937_next()) + 0x18];
     entry = (u16 *)(pick * 2 + (u32)wanderDist);
     collide_react((u32)owner, ent, (struct Enemy *)partner, offset, entry[0], (s8)wanderDist[0x40],
@@ -4802,7 +4801,7 @@ void enemy_aim_and_move(struct Room *owner, struct Enemy *ent, u32 *out)
     }
     else
     {
-        index = (u32)(*&owner->flags208 << 30) >> 31;
+        index = (u32)(owner->flags208 << 30) >> 31;
     }
     brother = *(owner->entries + index);
     dx = brother->posX - ent->posX;
@@ -4850,7 +4849,7 @@ void enemy_move_to_target(struct Room *owner, struct Enemy *ent, u32 *stateOut)
         partnerIdx = *ip;
     }
     else
-        partnerIdx = (u32)(*&owner->flags208 << 30) >> 31;
+        partnerIdx = (u32)(owner->flags208 << 30) >> 31;
     partner = *(owner->entries + partnerIdx);
     obj_box_mirror_to_stack(probe.box, ent, 0x14, 0x26);
     if ((u8)boxes_overlap(probe.box, (struct FieldObj *)ent, partner, 0x7FFF, 0x7FFF) == 0)
@@ -4888,7 +4887,7 @@ void enemy_hop_start(struct Room *owner, struct Enemy *ent, u32 *out)
     }
     else
     {
-        index = (u32)(*&owner->flags208 << 30) >> 31;
+        index = (u32)(owner->flags208 << 30) >> 31;
     }
     partner = *(owner->entries + index);
     speed = *(u16 *)((u8 *)rec + *(u16 *)(ai + 0x178) * 2 + 0x3E);
@@ -4964,7 +4963,7 @@ void enemy_collide_settle(struct Room *owner, struct Enemy *ent, u32 *out)
     if (find_active_entry(owner, &partyIdx) != 0)
         partner = *(owner->entries + partyIdx);
     else
-        partner = *(owner->entries + (((u32) * &owner->flags208 << 30) >> 31));
+        partner = *(owner->entries + (((u32)owner->flags208 << 30) >> 31));
     kick = (u16 *)(pick * 2 + (u32)table);
     collide_react((u32)owner, ent, (struct Enemy *)partner, kick[0x18], kick[0], (s8)table[0x40],
                   (s8)table[0x41], 0x22, 0);
@@ -5104,7 +5103,7 @@ void enemy_face_owner(struct Room *owner, struct Enemy *ent, u32 *out)
         if (find_active_entry(owner, &activeIndex) != 0)
             targetIndex = activeIndex;
         else
-            targetIndex = ((u32) * &owner->flags208 << 30) >> 31;
+            targetIndex = ((u32)owner->flags208 << 30) >> 31;
         /* owner->party[targetIndex] */
         target = *(struct FieldObj **)((targetIndex << 2) + (u32)owner + 0x28);
         dx = target->posX - ent->posX;

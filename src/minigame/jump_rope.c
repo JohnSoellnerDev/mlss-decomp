@@ -3161,8 +3161,8 @@ u32 path_step_loop_call(struct GridObj *obj, u32 x, u32 y, u32 z, u32 dist)
     args[0] = x;
     args[1] = y;
     args[2] = z;
-    r = ((u32 (*)(void *, u32 *, u32))(*(u32 *)((u8 *)obj + 0x234) + (path_step_loop - path_step_main)))(
-        obj, args, dist * dist);
+    r = ((u32 (*)(void *, u32 *, u32))(obj->path234 + (path_step_loop - path_step_main)))(obj, args,
+                                                                                          dist * dist);
     return (-r | r) >> 31;
 }
 
@@ -3170,7 +3170,7 @@ u32 path_step_loop_call(struct GridObj *obj, u32 x, u32 y, u32 z, u32 dist)
    path234, called with the path object. */
 void path_step_main_call(struct GridObj *obj)
 {
-    ((void (*)(void *))(*(u32 *)((u8 *)obj + 0x234) + (path_step_main_routine - path_step_main)))(obj);
+    ((void (*)(void *))(obj->path234 + (path_step_main_routine - path_step_main)))(obj);
 }
 
 /* Frees the path's copied path_step_main block (path230); when bit 0 of free_flag is set, also frees the

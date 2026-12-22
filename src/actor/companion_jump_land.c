@@ -109,7 +109,7 @@ void spawn_pending_child(struct Actor *body)
         child->posX += 0x2000;
         child->posZ += 0x2000;
         sprite_set_action(child, 5, 0, 0);
-        ((struct SpriteByte11Bits *)&child->sprite->mirror.byte)->bit6 = 0;
+        child->sprite->mirror.bits.flip = 0;
         sprite_set_action(body, 8, 0, 0);
         body->timer = childCount;
         body->paramA8 = 0x14;
@@ -219,8 +219,8 @@ void pose_offset_place(struct Actor *body)
     set_slot_value(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default(body);
     body->handlers[0] = tick_timer_or_remove;
-    ((struct UnkFlagBits *)&body->flags77.byte)->bit6 = 0;
-    ((struct UnkFlagBits *)&body->flags77.byte)->bit5 = 0;
+    body->flags77.bits.unk77_6 = 0;
+    body->flags77.bits.unk77_5 = 0;
     body->dx = body->param9C;
     sprite_set_action(body, 0, 0, 0);
     body->sprite->flags.bits.mode = 0;

@@ -1716,14 +1716,14 @@ void obj_motion_step_a(struct Actor *obj)
 {
     obj->posX = ((obj->dx * (s16)obj->timer) << 8) / obj->dh + (obj->rate << 8);
     obj->posY = ((obj->dy * (s16)obj->timer) << 8) / obj->dh + ((s16)obj->unk1E << 8);
-    obj->posZ += *&obj->arcHeight;
+    obj->posZ += obj->arcHeight;
     obj->arcHeight = obj->arcHeight - 0xCC;
     obj->sprite->rotation += 0xB4C;
     obj->timer += 1;
     if (obj->posZ <= 0x800)
     {
         obj->posZ = 0x800;
-        *&obj->arcHeight = (-((*&obj->arcHeight) << 8)) / 0x180;
+        obj->arcHeight = (-((obj->arcHeight) << 8)) / 0x180;
         set_slot_value(0x2F, -1);
     }
     if (obj->posX / 0x100 <= -0x20)
@@ -1938,7 +1938,7 @@ u32 sprite_state_scene_mode0(struct Actor *obj)
  * otherwise 0x15, holds it for 2 frames and then runs obj_timer_countdown_anim17. */
 void obj_anim_slot_15_16(struct Actor *obj)
 {
-    u32 slot = (u16) ~((struct Owner *)obj->owner)->entry->slot;
+    u32 slot = (u16)~obj->owner->part->slot;
     u32 anim;
 
     anim = 0x15;

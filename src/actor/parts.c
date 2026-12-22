@@ -47,8 +47,8 @@ void obj_spawn_part_sprite(struct Actor *obj)
             set_slot_value(0x113, -1);
             shot = obj_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                              obj->baseZ / 0x100 + 0xA, obj->sprite->mirror.bits.flip, 1);
-            ((struct PoseScale *)shot->sprite)->scaleX = 0x80;
-            ((struct PoseScale *)shot->sprite)->scaleY = 0x80;
+            shot->sprite->unk04 = 0x80;
+            shot->sprite->scale = 0x80;
             obj->child = shot;
             obj_child_flags(obj, shot, 0x20);
             shot->handler68 = on_arrive;
@@ -62,8 +62,8 @@ void obj_spawn_part_sprite(struct Actor *obj)
             set_slot_value(0x114, -1);
             shot = obj_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                              obj->baseZ / 0x100 + 0x10, obj->sprite->mirror.bits.flip, 1);
-            ((struct PoseScale *)shot->sprite)->scaleX = 0x100;
-            ((struct PoseScale *)shot->sprite)->scaleY = 0x100;
+            shot->sprite->unk04 = 0x100;
+            shot->sprite->scale = 0x100;
             obj->child = shot;
             obj_child_flags(obj, shot, 0x20);
             shot->handler68 = on_arrive;
@@ -753,7 +753,7 @@ void obj_wait_flag_then_cull(struct Actor *obj)
  * or 0xC when paramA0 is set). Then the state moves on to parts_obj_pose_active_idle. */
 void obj_wait_then_state_5619(struct Actor *obj)
 {
-    s16 frames = *&obj->timer;
+    s16 frames = obj->timer;
 
     if (frames != 0)
     {

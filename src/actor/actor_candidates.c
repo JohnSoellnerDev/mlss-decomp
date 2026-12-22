@@ -85,8 +85,8 @@ void obj_step_velocity(struct Actor *obj)
     if (distH < 0)
         distH += 0x1F;
     pullH = distH >> 5;
-    *&obj->dx += pullX;
-    *&obj->dh += pullH;
+    obj->dx += pullX;
+    obj->dh += pullH;
     obj->dx = (obj->dx * 0xF2) / 0x100;
     obj->dh = (obj->dh * 0xF2) / 0x100;
     obj->posX += obj->dx;
@@ -447,8 +447,7 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     follower->child = obj;
     follower->motionStart = row;
     followerPose = follower->sprite;
-    ((struct PoseFlipBits *)&followerPose->mirror)->flipX =
-        ((struct PoseFlipBits *)&obj->sprite->mirror)->flipX;
+    followerPose->mirror.bits.flip = ((struct PoseFlipBits *)&obj->sprite->mirror)->flipX;
     follower->flags.bits.bit0 = 1;
     follower->anim = obj->anim;
     follow = effect_follow;
@@ -1548,9 +1547,9 @@ void finish_step_and_place(struct Actor *obj)
     if (step_motion(obj) == 0)
     {
         set_slot_value(0x2E, -1);
-        ((struct PoseFlags12Bit4 *)&obj->sprite->flags.byte)->bit4 = 0;
+        obj->sprite->flags.bits.hold = 0;
         effect_spawn_at(0x33, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 1;
+        obj->sprite->flags.bits.mode = 1;
         obj->state = obj_finish_placement;
     }
 }
@@ -1567,7 +1566,7 @@ void timed_motion_done(struct Actor *obj)
     obj->timer--;
     if ((s16)obj->timer <= 1)
     {
-        ((struct Pose *)obj->sprite)->amount20 = 0x10;
+        obj->sprite->animSpeed = 0x10;
         obj->state = obj->savedState;
         obj->savedState = NULL;
     }
@@ -1632,7 +1631,7 @@ void start_rebuild(struct Actor *obj)
                 sprite_set_action(obj, 8, 0x2000, 0);
             else
                 sprite_set_action(obj, 8, 0x204D, 0);
-            ((struct PoseFlagsBits *)&obj->sprite->flags.byte)->mode = 1;
+            obj->sprite->flags.bits.mode = 1;
         }
         obj->state = finish_rebuild;
     }

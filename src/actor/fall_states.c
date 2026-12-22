@@ -337,8 +337,8 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
         obj_load_record(ghost, 0, -1, NULL, zero);
         sprite_update_cd0(ghost);
         obj_load_record(ghost, 0, obj->sprite->frame, NULL, zero);
-        ((struct FxRec *)ghost)->unk0 = ((struct FxRec *)obj->sprite)->unk0;
-        ((struct FxRec *)ghost)->unk2 = ((struct FxRec *)obj->sprite)->unk2;
+        ((struct FxRec *)ghost)->unk0 = obj->sprite->x;
+        ((struct FxRec *)ghost)->unk2 = obj->sprite->y;
         ((struct FxRec *)ghost)->unkE = obj->sprite->unkE;
         ((struct FxBit12 *)ghost)->bit4 = 1;
         ((struct FxBits1F *)ghost)->a = obj->sprite->unk1F.bits.prio0;
@@ -393,8 +393,8 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
         obj_load_record(ghost, 0, -1, NULL, 0);
         sprite_update_cd0(ghost);
         obj_load_record(ghost, 0, obj->sprite->frame, NULL, 0);
-        ((struct FxRec *)ghost)->unk0 = ((struct FxRec *)obj->sprite)->unk0;
-        ((struct FxRec *)ghost)->unk2 = ((struct FxRec *)obj->sprite)->unk2;
+        ((struct FxRec *)ghost)->unk0 = obj->sprite->x;
+        ((struct FxRec *)ghost)->unk2 = obj->sprite->y;
         ((struct FxRec *)ghost)->unkE = obj->sprite->unkE;
         ((struct FxBit12 *)ghost)->bit4 = 1;
         ((struct FxBits1F *)ghost)->a = obj->sprite->unk1F.bits.prio0;

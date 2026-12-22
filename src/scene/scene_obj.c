@@ -1007,7 +1007,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                         ((struct SceneUnit *)obj->subA)->flags351.b6 = 1;
                     ((struct SceneUnit *)obj->subB)->flags358.b3 =
                         ((struct SceneUnit *)obj->subA)->flags358.b3 = 1;
-                    ((struct SceneUnit *)obj->subB)->flags20F.b2 = 0;
+                    obj->subB->flags20F.bits.b2 = 0;
                 }
                 break;
             case 7:
@@ -1016,15 +1016,14 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->subB->state4 = obj->subA->state4 = 0xA4;
                 ((struct SceneUnit *)obj->subB)->flags358.b3 = ((struct SceneUnit *)obj->subA)->flags358.b3 =
                     1;
-                ((struct SceneUnit *)obj->subB)->flags20D.b5 = ((struct SceneUnit *)obj->subA)->flags20D.b5 =
-                    1;
+                obj->subB->flags20D.bits.b5 = obj->subA->flags20D.bits.b5 = 1;
                 ((struct SceneUnit *)obj->subB)->flags210.b3 = ((struct SceneUnit *)obj->subA)->flags210.b3 =
                     0;
                 ((struct SceneUnit *)obj->subB)->flags214.lo3 =
                     ((struct SceneUnit *)obj->subA)->flags214.lo3 = 1;
                 SCENE_FIELD(obj, 0x268, u16) = 0;
                 obj->subB->dir2 = obj->subA->dir2;
-                ((struct SceneUnit *)obj->subB)->dir24.lo3 = ((struct SceneUnit *)obj->subA)->dir24.lo3;
+                obj->subB->dir24.dir = obj->subA->dir24.dir;
                 obj_set_id((struct FieldObj *)obj->subB, 0x1038);
                 obj_set_id((struct FieldObj *)obj->subA, 0x1050);
                 obj->subA->posZ = obj->subA->posZB = obj->subB->posZ = obj->subB->posZB = 0;
@@ -1124,8 +1123,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 *(void **)(obj->heapBufs[j] + 0x40) = obj->map304;
         }
         if (SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 == 7)
-            ((struct SceneUnit *)obj->subA)->unk230 = ((struct SceneUnit *)obj->subA)->unk234 =
-                ((struct SceneUnit *)obj->subB)->unk230 = ((struct SceneUnit *)obj->subB)->unk234 = -1;
+            obj->subA->link230 = obj->subA->link234 = obj->subB->link230 = obj->subB->link234 = -1;
         if (SCENE_MEMBER(obj, 0x2A8, SceneBits).b6)
         {
             slot_set_mode(0, -1, 0x10);

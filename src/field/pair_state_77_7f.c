@@ -86,10 +86,10 @@ void pair_state_77_start(struct Room *obj)
         ((struct Bits8 *)&(*pa)->flags358)->b3 = 1;
         ((struct Bits8 *)&b->flags358)->b3 = 1;
     }
-    ((struct Bits8 *)&(*pb)->flags20D)->b5 = 1;
-    ((struct Bits8 *)&(*pb)->flags20D)->b6 = 0;
-    ((struct Bits8 *)&(*pb)->flags35A)->b0 = 1;
-    ((struct Bits8 *)&(*pb)->flags35A)->b1 = 1;
+    (*pb)->flags20D.bits.b5 = 1;
+    (*pb)->flags20D.bits.b6 = 0;
+    (*pb)->flags35A.bits.b0 = 1;
+    (*pb)->flags35A.bits.b1 = 1;
     obj_setup_aux_sprite((struct FieldObj *)(*pb), 2);
 
     ((struct Bits8 *)&obj->slotUse.bytes[0])->b6 = 0;
@@ -440,7 +440,7 @@ void pair_state_7a_7f(struct Room *obj)
                     break;
             }
             if (i == obj->entryCount - 2)
-                ((struct Bits8 *)&obj->subB->flags35A)->b0 = 0;
+                obj->subB->flags35A.bits.b0 = 0;
             ((struct Bits8 *)&obj->flags20A)->b3 = 0;
             break;
         }
@@ -497,7 +497,7 @@ void pair_state_7a_7f(struct Room *obj)
 
             slotB = &obj->subB;
             if ((*slotB)->posZB == 0)
-                ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 1;
+                (*slotB)->flags20D.bits.b6 = 1;
             if ((*slotB)->flags35A.byte & 2)
             {
                 (*slotB)->flags35A.bits.b1 = obj_tile_corners_check((struct TileObj *)(*slotB));
@@ -514,7 +514,7 @@ void pair_state_7a_7f(struct Room *obj)
                         break;
                 }
                 if (i == obj->entryCount - 2)
-                    ((struct Bits8 *)&obj->subB->flags35A)->b0 = 0;
+                    obj->subB->flags35A.bits.b0 = 0;
             }
 
             slotA = &obj->subA;
@@ -526,7 +526,7 @@ void pair_state_7a_7f(struct Room *obj)
                 ((struct Lo3Bits *)&(*slotB)->stateBits214)->lo3 = 2;
                 ((struct Lo3Bits *)&(*slotA)->stateBits214)->lo3 = 2;
                 unlink_d54((struct Sprite *)(*slotB)->attached36C);
-                ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 1;
+                (*slotB)->flags20D.bits.b6 = 1;
                 {
                     struct PairSub *a = *slotA;
                     struct PairSub *b = *slotB;
@@ -600,7 +600,7 @@ void pair_state_7a_7f(struct Room *obj)
         sound_stop_song(0xDA);
         if (settle == 1)
         {
-            ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 0;
+            (*slotB)->flags20D.bits.b6 = 0;
             {
                 struct PairSub *a = *slotA;
                 (*slotB)->ofsX242 = zero16;
@@ -645,10 +645,10 @@ void pair_state_7a_7f(struct Room *obj)
                 ((struct Bits8 *)&(*slotA)->flags358)->b3 = 0;
                 ((struct Bits8 *)&b->flags358)->b3 = 0;
             }
-            ((struct Bits8 *)&(*slotB)->flags20D)->b5 = 0;
-            ((struct Bits8 *)&(*slotB)->flags20D)->b6 = 1;
-            ((struct Bits8 *)&(*slotB)->flags35A)->b0 = 0;
-            ((struct Bits8 *)&(*slotB)->flags35A)->b1 = 0;
+            (*slotB)->flags20D.bits.b5 = 0;
+            (*slotB)->flags20D.bits.b6 = 1;
+            (*slotB)->flags35A.bits.b0 = 0;
+            (*slotB)->flags35A.bits.b1 = 0;
             obj->state246.bits.mode = 0;
             ((struct Bits8 *)&obj->flags20B)->b7 = 0;
             ((struct Bits8 *)&obj->flags208)->b0 = 1;

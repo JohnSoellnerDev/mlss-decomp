@@ -140,7 +140,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     {
         return -1;
     }
-    if (*(u32 *)((u8 *)target + 8) == 0)
+    if (target->sprite == 0)
     {
         target = &target->part->body;
     }
@@ -462,7 +462,7 @@ l_e9ea:
         if ((kind == 4 && (flags & 6) == 0) || (kind == 5 && (flags & 6) == 2) ||
             (kind == 6 && (flags &= 6) == 4))
         {
-            ((struct WorldContact *)gWorld)->unk2D6 = target->damage;
+            gWorld->timer2D6 = target->damage;
         }
     }
 
@@ -748,9 +748,9 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
         return;
     kind = part->kind;
     if (kind == -2)
-        ((struct MarkerFlagBits *)&obj->flags77.byte)->bit4 = 1;
+        obj->flags77.bits.unk77_4 = 1;
     if (kind == -1)
-        ((struct MarkerFlagBits *)&obj->flags77.byte)->bit3 = 1;
+        obj->flags77.bits.unk77_3 = 1;
     ((struct MarkerFlagBits *)&marker->mode)->bit7 = 1;
     obj_part = (struct ActionPart *)obj->part;
     if (obj_part->damageScale != 0)
@@ -966,38 +966,32 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
                 scale = 0x80;
                 break;
             case 2:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
-                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                scale = gWorld->slots[HERO_SLOT_A]->body.owner == gWorld->slots[HERO_SLOT_B]->body.owner
                             ? 0x180
                             : 0x100;
                 break;
             case 3:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
-                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                scale = gWorld->slots[HERO_SLOT_A]->body.owner == gWorld->slots[HERO_SLOT_B]->body.owner
                             ? 0x280
                             : 0x180;
                 break;
             case 4:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
-                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                scale = gWorld->slots[HERO_SLOT_A]->body.owner == gWorld->slots[HERO_SLOT_B]->body.owner
                             ? 0x180
                             : 0x100;
                 break;
             case 5:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
-                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                scale = gWorld->slots[HERO_SLOT_A]->body.owner == gWorld->slots[HERO_SLOT_B]->body.owner
                             ? 0x300
                             : 0x200;
                 break;
             case 6:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
-                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                scale = gWorld->slots[HERO_SLOT_A]->body.owner == gWorld->slots[HERO_SLOT_B]->body.owner
                             ? 0x180
                             : 0x100;
                 break;
             case 7:
-                scale = ((struct ActionHero *)gWorld->slots[HERO_SLOT_A])->unk34 ==
-                                ((struct ActionHero *)gWorld->slots[HERO_SLOT_B])->unk34
+                scale = gWorld->slots[HERO_SLOT_A]->body.owner == gWorld->slots[HERO_SLOT_B]->body.owner
                             ? 0x400
                             : 0x280;
                 break;
