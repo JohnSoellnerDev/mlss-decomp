@@ -16,7 +16,6 @@
 #include "struct/party.h"
 #include "struct/party_sprite_rec.h"
 #include "struct/obj_list.h"
-#include "struct/task_obj.h"
 #include "struct/save_screen.h"
 #include "struct/save_slot_info.h"
 #include "system/ram_routines.h"

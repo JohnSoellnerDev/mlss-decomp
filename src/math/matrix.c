@@ -3,13 +3,6 @@
 
 #include <string.h>
 #include "global.h"
-#include "struct/mat4.h"
-#include "struct/vec3.h"
-#include "struct/t3d_node.h"
-#include "struct/t3d_f.h"
-#include "struct/t3d_c.h"
-#include "struct/t3d_l.h"
-#include "struct/t3d_model.h"
 #include "system/ram_routines.h"
 #include "math/matrix.h"
 #include "system/agb_main.h"
@@ -20,7 +13,7 @@ extern const u8 gAppearCallback40Class[];
 static inline void mat4_build(struct Mat4 *r, s32 m0, s32 m1, s32 m2, s32 m3, s32 m4, s32 m5, s32 m6, s32 m7,
                               s32 m8, s32 m9, s32 m10, s32 m11, s32 m12, s32 m13, s32 m14, s32 m15)
 {
-    r->cb40 = gAppearCallback40Class;
+    r->vtable = gAppearCallback40Class;
     r->m[0] = m0;
     r->m[1] = m1;
     r->m[2] = m2;
@@ -81,7 +74,7 @@ static inline void mat4_copy_temp(struct Mat4 *m, struct Mat4 *p)
     m->m[13] = p->m[13];
     m->m[14] = p->m[14];
     m->m[15] = p->m[15];
-    p->cb40 = gAppearCallback40Class;
+    p->vtable = gAppearCallback40Class;
 }
 
 // m = m * sc, through a temporary on the stack.
@@ -100,7 +93,7 @@ void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
     struct Mat4 scale;
     s32 zero = 0, one = 0x100;
-    scale.cb40 = gAppearCallback40Class;
+    scale.vtable = gAppearCallback40Class;
     scale.m[0] = x;
     scale.m[1] = zero;
     scale.m[2] = zero;
@@ -118,7 +111,7 @@ void mat4_apply_scale(struct Mat4 *m, s32 x, s32 y, s32 z)
     scale.m[14] = zero;
     scale.m[15] = one;
     mat4_mul_into(m, &scale);
-    scale.cb40 = gAppearCallback40Class;
+    scale.vtable = gAppearCallback40Class;
 }
 
 /* Multiplies m by a rotation: z first, then x, then y (the ZXY order). Angles are 0-255 for a full turn. */
@@ -142,11 +135,11 @@ void mat4_apply_rotate_zxy(struct Mat4 *m, s32 angleX, s32 angleY, s32 angleZ)
     mat4_mul(&rotZX, &rotZ, &rotX);
     mat4_mul(&rotZXY, &rotZX, &rotY);
     mat4_mul_into(m, &rotZXY);
-    rotZXY.cb40 = gAppearCallback40Class;
-    rotZX.cb40 = gAppearCallback40Class;
-    rotZ.cb40 = gAppearCallback40Class;
-    rotY.cb40 = gAppearCallback40Class;
-    rotX.cb40 = gAppearCallback40Class;
+    rotZXY.vtable = gAppearCallback40Class;
+    rotZX.vtable = gAppearCallback40Class;
+    rotZ.vtable = gAppearCallback40Class;
+    rotY.vtable = gAppearCallback40Class;
+    rotX.vtable = gAppearCallback40Class;
 }
 
 /* Multiplies m by a rotation of angles x, y, z (256 units to a turn, about the X, Y and Z axes),
@@ -171,30 +164,12 @@ void mat4_apply_rotate_yxz(struct Mat4 *m, s32 x, s32 y, s32 z)
     mat4_mul(&ryx, &ry, &rx);
     mat4_mul(&ryxz, &ryx, &rz);
     mat4_mul_into(m, &ryxz);
-    ryxz.cb40 = gAppearCallback40Class;
-    ryx.cb40 = gAppearCallback40Class;
-    rz.cb40 = gAppearCallback40Class;
-    ry.cb40 = gAppearCallback40Class;
-    rx.cb40 = gAppearCallback40Class;
+    ryxz.vtable = gAppearCallback40Class;
+    ryx.vtable = gAppearCallback40Class;
+    rz.vtable = gAppearCallback40Class;
+    ry.vtable = gAppearCallback40Class;
+    rx.vtable = gAppearCallback40Class;
 }
-
-struct T3dVertex
-{
-    struct Vec3 pos;
-    struct Vec3 unk14;
-    s32 screenX;
-    s32 screenY;
-    s32 faceCount; /* faces sharing the vertex (t3d_load_nodes averages unk14 over them) */
-};
-
-struct T3dFace
-{
-    u32 flags;
-    u16 idx[3];
-    u16 unkA;
-    s32 depth;
-    struct Vec3 unk10;
-};
 
 extern const u8 gAppearCallback10Class[];
 
@@ -215,13 +190,13 @@ static inline s32 t3d_copy_index2(u16 *dst, const vu16 *src)
 // Vec3 constructor and destructor parts (C++ in the original).
 static inline void vec3_construct(struct Vec3 *v)
 {
-    v->cb10 = gAppearCallback10Class;
+    v->vtable = gAppearCallback10Class;
     vec3_zero(v);
 }
 
 static inline void vec3_set_class(struct Vec3 *v)
 {
-    v->cb10 = gAppearCallback10Class;
+    v->vtable = gAppearCallback10Class;
 }
 
 static inline void vec3_set_xform(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m)
@@ -251,7 +226,7 @@ void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z)
 {
     struct Mat4 translate;
     s32 one = 0x100, zero = 0;
-    translate.cb40 = gAppearCallback40Class;
+    translate.vtable = gAppearCallback40Class;
     translate.m[0] = one;
     translate.m[1] = zero;
     translate.m[2] = zero;
@@ -269,95 +244,90 @@ void mat4_apply_translate(struct Mat4 *m, s32 x, s32 y, s32 z)
     translate.m[14] = z;
     translate.m[15] = one;
     mat4_mul_into(m, &translate);
-    translate.cb40 = gAppearCallback40Class;
+    translate.vtable = gAppearCallback40Class;
 }
 
-/* Resets a T3dF transform block: sets the three vectors (root, unk20, unk34) to
- * zero with the vector class callback, sets the two matrices (unk48, unk8C) to
- * identity with the matrix class callback, and clears the counters and the
- * remaining fields. Returns f. */
-struct T3dF *t3d_f_init(struct T3dF *f)
+/* Constructor of a node: no relatives, no vertices, and all its vectors zero. Returns node. */
+struct T3dNode *t3d_f_init(struct T3dNode *node)
 {
-    struct Vec3 *v = (struct Vec3 *)&f->root;
-    struct Vec3 *v2;
-    struct Vec3 *v3;
+    struct Vec3 *scale = &node->scale;
+    struct Vec3 *rot;
+    struct Vec3 *pos;
     struct Mat4 *m;
 
-    v->cb10 = gAppearCallback10Class;
-    vec3_zero(v);
-    v2 = &f->unk20;
-    v2->cb10 = gAppearCallback10Class;
-    vec3_zero(v2);
-    v3 = &f->unk34;
-    v3->cb10 = gAppearCallback10Class;
-    vec3_zero(v3);
-    m = &f->unk48;
-    m->cb40 = gAppearCallback40Class;
+    scale->vtable = gAppearCallback10Class;
+    vec3_zero(scale);
+    rot = &node->rot;
+    rot->vtable = gAppearCallback10Class;
+    vec3_zero(rot);
+    pos = &node->pos;
+    pos->vtable = gAppearCallback10Class;
+    vec3_zero(pos);
+    m = &node->local;
+    m->vtable = gAppearCallback40Class;
     mat4_set_identity(m);
-    m = &f->unk8C;
-    m->cb40 = gAppearCallback40Class;
+    m = &node->world;
+    m->vtable = gAppearCallback40Class;
     mat4_set_identity(m);
-    f->unk0 = 0;
-    f->unk4 = 0;
-    f->count8 = 0;
-    f->root = NULL;
-    v->y = 0;
-    v->z = 0;
-    v2->x = 0;
-    v2->y = 0;
-    v2->z = 0;
-    v3->x = 0;
-    v3->y = 0;
-    v3->z = 0;
-    f->unkD4 = NULL;
-    f->unkDC = NULL;
-    f->unkD0 = 0;
-    f->unkD8 = 0;
-    return f;
+    node->parent = NULL;
+    node->next = NULL;
+    node->child = NULL;
+    scale->x = 0;
+    scale->y = 0;
+    scale->z = 0;
+    rot->x = 0;
+    rot->y = 0;
+    rot->z = 0;
+    pos->x = 0;
+    pos->y = 0;
+    pos->z = 0;
+    node->vertices = NULL;
+    node->faces = NULL;
+    node->vertexCount = 0;
+    node->faceCount = 0;
+    return node;
 }
 
-/* Frees a 3D node: its two child nodes go first (flags 3), then its vertex and face blocks (each
- * counted by the word before it) and the appear callbacks that point into them are reset, and the
- * node itself is freed when flags bit 0 is set. */
+/* Destructor of a node: frees its next sibling and its first child, then its vertices and faces, and with bit
+ * 0 of flags the node itself. */
 void t3d_node_free(struct T3dNode *node, u32 flags)
 {
-    struct T3dF *t3d = (struct T3dF *)node;
     const void **facesSlot;
     const void **verticesSlot;
-    struct Mat4 *mat48;
-    struct Mat4 *mat8C;
-    struct Vec3 *vec20;
-    struct Vec3 *vec34;
-    struct Vec3 *vecRoot;
+    struct Mat4 *local;
+    struct Mat4 *world;
+    struct Vec3 *rot;
+    struct Vec3 *pos;
+    struct Vec3 *scale;
     u8 *block;
     u8 *end;
 
-    if (node->child4 != NULL)
+    if (node->next != NULL)
     {
-        t3d_node_free(node->child4, 3);
-        node->child4 = NULL;
+        t3d_node_free(node->next, 3);
+        node->next = NULL;
     }
-    if (node->child8 != NULL)
+    if (node->child != NULL)
     {
-        t3d_node_free(node->child8, 3);
-        node->child8 = NULL;
+        t3d_node_free(node->child, 3);
+        node->child = NULL;
     }
-    block = (u8 *)t3d->unkD4;
-    verticesSlot = (const void **)&t3d->unkD4;
-    facesSlot = (const void **)&t3d->unkDC;
-    mat8C = &t3d->unk8C;
-    mat48 = &t3d->unk48;
-    vec34 = &t3d->unk34;
-    vec20 = &t3d->unk20;
-    vecRoot = (struct Vec3 *)&t3d->root;
+    block = (u8 *)node->vertices;
+    verticesSlot = (const void **)&node->vertices;
+    facesSlot = (const void **)&node->faces;
+    world = &node->world;
+    local = &node->local;
+    pos = &node->pos;
+    rot = &node->rot;
+    scale = &node->scale;
     if (block != NULL)
     {
-        end = block + ((u32 *)block)[-1] * 0x34;
-        while ((u8 *)t3d->unkD4 != end)
+        end = block + ((u32 *)block)[-1] * sizeof(struct T3dVertex);
+        while ((u8 *)node->vertices != end)
         {
-            end -= 0x34;
-            ((struct Vec3 *)(end + 0x14))->cb10 = gAppearCallback10Class;
-            ((struct Vec3 *)end)->cb10 = gAppearCallback10Class;
+            end -= sizeof(struct T3dVertex);
+            ((struct Vec3 *)(end + 0x14))->vtable = gAppearCallback10Class;
+            ((struct Vec3 *)end)->vtable = gAppearCallback10Class;
         }
         heap_free_a((u8 *)*verticesSlot - 4);
         *verticesSlot = NULL;
@@ -365,20 +335,20 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
     block = (u8 *)*facesSlot;
     if (block != NULL)
     {
-        end = block + ((u32 *)block)[-1] * 0x24;
+        end = block + ((u32 *)block)[-1] * sizeof(struct T3dFace);
         while (*(void **)facesSlot != end)
         {
-            end -= 0x24;
-            ((struct Vec3 *)(end + 0x10))->cb10 = gAppearCallback10Class;
+            end -= sizeof(struct T3dFace);
+            ((struct Vec3 *)(end + 0x10))->vtable = gAppearCallback10Class;
         }
         heap_free_a((u8 *)*facesSlot - 4);
         *facesSlot = NULL;
     }
-    mat8C->cb40 = gAppearCallback40Class;
-    mat48->cb40 = gAppearCallback40Class;
-    vec34->cb10 = gAppearCallback10Class;
-    vec20->cb10 = gAppearCallback10Class;
-    vecRoot->cb10 = gAppearCallback10Class;
+    world->vtable = gAppearCallback40Class;
+    local->vtable = gAppearCallback40Class;
+    pos->vtable = gAppearCallback10Class;
+    rot->vtable = gAppearCallback10Class;
+    scale->vtable = gAppearCallback10Class;
     if (flags & 1)
         heap_free_b(node);
 }
@@ -386,7 +356,7 @@ void t3d_node_free(struct T3dNode *node, u32 flags)
 extern const u8 gHeapTagT3dv[];
 extern const u8 gHeapTagT3dp[];
 
-void t3d_load_nodes(struct T3dF *f, s32 nVerts, u32 *verts, s32 nFaces, u16 *const volatile *faces)
+void t3d_load_nodes(struct T3dNode *node, s32 nVerts, u32 *verts, s32 nFaces, u16 *const volatile *faces)
 {
     s32 i;
     struct T3dVertex *v;
@@ -405,25 +375,25 @@ void t3d_load_nodes(struct T3dF *f, s32 nVerts, u32 *verts, s32 nFaces, u16 *con
     s32 len;
     s32 count;
 
-    f->unkD0 = nVerts;
-    f->unkD4 = heap_alloc_raw(1, nVerts * sizeof(struct T3dVertex), gHeapTagT3dv);
-    for (i = 0; i < f->unkD0; i++)
+    node->vertexCount = nVerts;
+    node->vertices = heap_alloc_raw(1, nVerts * sizeof(struct T3dVertex), gHeapTagT3dv);
+    for (i = 0; i < node->vertexCount; i++)
     {
-        f->unkD4[i].pos.x = ((s32 *)verts[i])[0];
-        f->unkD4[i].pos.y = ((s32 *)verts[i])[1];
-        f->unkD4[i].pos.z = ((s32 *)verts[i])[2];
-        vec3_clear(&f->unkD4[i].unk14);
-        f->unkD4[i].faceCount = 0;
+        node->vertices[i].pos.x = ((s32 *)verts[i])[0];
+        node->vertices[i].pos.y = ((s32 *)verts[i])[1];
+        node->vertices[i].pos.z = ((s32 *)verts[i])[2];
+        vec3_clear(&node->vertices[i].normal);
+        node->vertices[i].faceCount = 0;
     }
-    f->unkD8 = nFaces;
-    f->unkDC = heap_alloc_raw(1, nFaces * sizeof(struct T3dFace), gHeapTagT3dp);
-    for (i = 0; i < f->unkD8; i++)
+    node->faceCount = nFaces;
+    node->faces = heap_alloc_raw(1, nFaces * sizeof(struct T3dFace), gHeapTagT3dp);
+    for (i = 0; i < node->faceCount; i++)
     {
-        f->unkDC[i].unkA = faces[i][3];
-        a = t3d_copy_index2(&f->unkDC[i].idx[0], &faces[i][0]) & 0xFFFF;
-        b = t3d_copy_index2(&f->unkDC[i].idx[1], &faces[i][1]) & 0xFFFF;
-        c = t3d_copy_index2(&f->unkDC[i].idx[2], &faces[i][2]) & 0xFFFF;
-        v = f->unkD4;
+        node->faces[i].unkA = faces[i][3];
+        a = t3d_copy_index2(&node->faces[i].idx[0], &faces[i][0]) & 0xFFFF;
+        b = t3d_copy_index2(&node->faces[i].idx[1], &faces[i][1]) & 0xFFFF;
+        c = t3d_copy_index2(&node->faces[i].idx[2], &faces[i][2]) & 0xFFFF;
+        v = node->vertices;
         e1x = v[b].pos.x - v[a].pos.x;
         e1y = v[b].pos.y - v[a].pos.y;
         e1z = v[b].pos.z - v[a].pos.z;
@@ -437,30 +407,30 @@ void t3d_load_nodes(struct T3dF *f, s32 nVerts, u32 *verts, s32 nFaces, u16 *con
         nx /= len;
         ny /= len;
         nz /= len;
-        f->unkDC[i].unk10.x = nx;
-        f->unkDC[i].unk10.y = ny;
-        f->unkDC[i].unk10.z = nz;
-        f->unkD4[a].unk14.x += nx;
-        f->unkD4[a].unk14.y += ny;
-        f->unkD4[a].unk14.z += nz;
-        f->unkD4[a].faceCount++;
-        f->unkD4[b].unk14.x += nx;
-        f->unkD4[b].unk14.y += ny;
-        f->unkD4[b].unk14.z += nz;
-        f->unkD4[b].faceCount++;
-        f->unkD4[c].unk14.x += nx;
-        f->unkD4[c].unk14.y += ny;
-        f->unkD4[c].unk14.z += nz;
-        f->unkD4[c].faceCount++;
+        node->faces[i].normal.x = nx;
+        node->faces[i].normal.y = ny;
+        node->faces[i].normal.z = nz;
+        node->vertices[a].normal.x += nx;
+        node->vertices[a].normal.y += ny;
+        node->vertices[a].normal.z += nz;
+        node->vertices[a].faceCount++;
+        node->vertices[b].normal.x += nx;
+        node->vertices[b].normal.y += ny;
+        node->vertices[b].normal.z += nz;
+        node->vertices[b].faceCount++;
+        node->vertices[c].normal.x += nx;
+        node->vertices[c].normal.y += ny;
+        node->vertices[c].normal.z += nz;
+        node->vertices[c].faceCount++;
     }
-    for (i = 0; i < f->unkD0; i++)
+    for (i = 0; i < node->vertexCount; i++)
     {
-        count = f->unkD4[i].faceCount;
+        count = node->vertices[i].faceCount;
         if (count != 0)
         {
-            f->unkD4[i].unk14.x /= count;
-            f->unkD4[i].unk14.y /= count;
-            f->unkD4[i].unk14.z /= count;
+            node->vertices[i].normal.x /= count;
+            node->vertices[i].normal.y /= count;
+            node->vertices[i].normal.z /= count;
         }
     }
 }
@@ -486,7 +456,7 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
     s32 *count;
     s32 n;
 
-    p.cb10 = gAppearCallback10Class;
+    p.vtable = gAppearCallback10Class;
     vec3_zero(&p);
     local = &node->local;
     local->m[0] = 0x100;
@@ -531,7 +501,7 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
     i = 0;
     n = node->faceCount;
     count = &node->faceCount;
-    child = node->child4;
+    child = node->next;
     if (i < n)
     {
         do
@@ -542,13 +512,13 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
 
             node->faces[i].flags = 0;
             if (node->vertices[a].pos.z < 0 || node->vertices[b].pos.z < 0 || node->vertices[c].pos.z < 0)
-                node->faces[i].flags |= 0x10;
+                node->faces[i].flags |= T3D_FACE_HIDDEN;
             else if ((node->vertices[a].screenX - node->vertices[b].screenX) *
                              (node->vertices[c].screenY - node->vertices[a].screenY) -
                          (node->vertices[a].screenY - node->vertices[b].screenY) *
                              (node->vertices[c].screenX - node->vertices[a].screenX) >
                      0)
-                node->faces[i].flags |= 0x10;
+                node->faces[i].flags |= T3D_FACE_HIDDEN;
             else
                 node->faces[i].depth =
                     (node->vertices[a].pos.z + node->vertices[b].pos.z + node->vertices[c].pos.z) << 8;
@@ -556,117 +526,114 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
     }
     if (child != NULL)
         t3d_node_update(child, &node->world);
-    if (node->child8 != NULL)
-        t3d_node_update(node->child8, &node->world);
-    p.cb10 = gAppearCallback10Class;
+    if (node->child != NULL)
+        t3d_node_update(node->child, &node->world);
+    p.vtable = gAppearCallback10Class;
 }
 
 extern const u8 gHeapTagT3dc[];
 extern const u8 gHeapTagT3dl[];
 extern const u8 gHeapTagT3df[];
 
-/* Constructs a T3dModel in place: identity base matrix, plus a freshly allocated
- * T3dC and T3dL (vectors zeroed, matrices identity) and a T3dF node tree. */
+/* Constructor of a model: a camera, a light and a root node without vertices, all matrices identity. */
 struct T3dModel *t3d_model_new(struct T3dModel *model)
 {
-    struct Mat4 *modelMat = &model->unk10;
-    struct T3dC *t3dc;
-    struct T3dL *t3dl;
+    struct Mat4 *modelMat = &model->matrix;
+    struct T3dCamera *camera;
+    struct T3dLight *light;
     struct Vec3 *vec;
-    struct Mat4 *t3dcMat;
-    struct Mat4 *t3dlMat;
+    struct Mat4 *matrix;
+    struct Mat4 *lightMatrix;
 
-    modelMat->cb40 = gAppearCallback40Class;
+    modelMat->vtable = gAppearCallback40Class;
     mat4_set_identity(modelMat);
 
-    t3dc = heap_alloc2(sizeof(struct T3dC), 1, gHeapTagT3dc, 0);
-    vec = &t3dc->unk8;
-    vec->cb10 = gAppearCallback10Class;
+    camera = heap_alloc2(sizeof(struct T3dCamera), 1, gHeapTagT3dc, 0);
+    vec = &camera->vecs[0];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    vec = &t3dc->unk1C;
-    vec->cb10 = gAppearCallback10Class;
+    vec = &camera->vecs[1];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    vec = &t3dc->unk30;
-    vec->cb10 = gAppearCallback10Class;
+    vec = &camera->vecs[2];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    vec = &t3dc->unk44;
-    vec->cb10 = gAppearCallback10Class;
+    vec = &camera->vecs[3];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    t3dcMat = &t3dc->unk58;
-    t3dcMat->cb40 = gAppearCallback40Class;
-    mat4_set_identity(t3dcMat);
-    model->unk0 = t3dc;
+    matrix = &camera->matrix;
+    matrix->vtable = gAppearCallback40Class;
+    mat4_set_identity(matrix);
+    model->camera = camera;
 
-    t3dl = heap_alloc2(sizeof(struct T3dL), 1, gHeapTagT3dl, 0);
-    vec = &t3dl->unk4;
-    vec->cb10 = gAppearCallback10Class;
+    light = heap_alloc2(sizeof(struct T3dLight), 1, gHeapTagT3dl, 0);
+    vec = &light->vecs[0];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    vec = &t3dl->unk18;
-    vec->cb10 = gAppearCallback10Class;
+    vec = &light->vecs[1];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    vec = &t3dl->unk2C;
-    vec->cb10 = gAppearCallback10Class;
+    vec = &light->vecs[2];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    t3dlMat = &t3dl->unk40;
-    t3dlMat->cb40 = gAppearCallback40Class;
-    mat4_set_identity(t3dlMat);
-    model->unk4 = t3dl;
+    lightMatrix = &light->matrix;
+    lightMatrix->vtable = gAppearCallback40Class;
+    mat4_set_identity(lightMatrix);
+    model->light = light;
 
-    model->unk8 = 0;
-    model->unkC = (struct T3dNode *)t3d_f_init(heap_alloc2(sizeof(struct T3dF), 1, gHeapTagT3df, 0));
+    model->nodeCount = 0;
+    model->root = t3d_f_init(heap_alloc2(sizeof(struct T3dNode), 1, gHeapTagT3df, 0));
     return model;
 }
 
-/* Frees a T3dModel's T3dC, T3dL and node tree, resetting each pointer to NULL. The model
- * itself is freed too when bit 0 of flags is set. */
+/* Destructor of a model: frees its camera, light and nodes, and with bit 0 of flags the model itself. */
 void t3d_model_free(struct T3dModel *model, u32 flags)
 {
-    struct T3dC *t3dc = model->unk0;
-    struct T3dL *t3dl;
+    struct T3dCamera *camera = model->camera;
+    struct T3dLight *light;
 
-    if (t3dc != NULL)
+    if (camera != NULL)
     {
-        struct Mat4 *t3dcMat = &t3dc->unk58;
+        struct Mat4 *matrix = &camera->matrix;
 
-        t3dcMat->cb40 = gAppearCallback40Class;
-        t3dc->unk44.cb10 = gAppearCallback10Class;
-        t3dc->unk30.cb10 = gAppearCallback10Class;
-        t3dc->unk1C.cb10 = gAppearCallback10Class;
-        t3dc->unk8.cb10 = gAppearCallback10Class;
-        heap_free_b(t3dc);
-        model->unk0 = NULL;
+        matrix->vtable = gAppearCallback40Class;
+        camera->vecs[3].vtable = gAppearCallback10Class;
+        camera->vecs[2].vtable = gAppearCallback10Class;
+        camera->vecs[1].vtable = gAppearCallback10Class;
+        camera->vecs[0].vtable = gAppearCallback10Class;
+        heap_free_b(camera);
+        model->camera = NULL;
     }
-    t3dl = model->unk4;
-    if (t3dl != NULL)
+    light = model->light;
+    if (light != NULL)
     {
-        struct Mat4 *t3dlMat = &t3dl->unk40;
+        struct Mat4 *lightMatrix = &light->matrix;
 
-        t3dlMat->cb40 = gAppearCallback40Class;
-        t3dl->unk2C.cb10 = gAppearCallback10Class;
-        t3dl->unk18.cb10 = gAppearCallback10Class;
-        t3dl->unk4.cb10 = gAppearCallback10Class;
-        heap_free_b(t3dl);
-        model->unk4 = NULL;
+        lightMatrix->vtable = gAppearCallback40Class;
+        light->vecs[2].vtable = gAppearCallback10Class;
+        light->vecs[1].vtable = gAppearCallback10Class;
+        light->vecs[0].vtable = gAppearCallback10Class;
+        heap_free_b(light);
+        model->light = NULL;
     }
-    if (model->unkC != NULL)
+    if (model->root != NULL)
     {
-        t3d_node_free(model->unkC, 3);
-        model->unk8 = 0;
-        model->unkC = NULL;
+        t3d_node_free(model->root, 3);
+        model->nodeCount = 0;
+        model->root = NULL;
     }
-    model->unk10.cb40 = gAppearCallback40Class;
+    model->matrix.vtable = gAppearCallback40Class;
     if (flags & 1)
         heap_free_b(model);
 }
 
-/* Updates the model's node tree (unkC) with a base matrix: the T3dC's matrix when the model has
- * one, the identity otherwise. */
+/* Updates the model's nodes: their matrices start from the camera's, or from the identity without a camera. */
 void t3d_model_update(struct T3dModel *model)
 {
     struct Mat4 base;
     struct Mat4 *src;
 
-    base.cb40 = gAppearCallback40Class;
+    base.vtable = gAppearCallback40Class;
     mat4_set_identity(&base);
     base.m[0] = 0x100;
     base.m[1] = 0;
@@ -684,9 +651,9 @@ void t3d_model_update(struct T3dModel *model)
     base.m[13] = 0;
     base.m[14] = 0;
     base.m[15] = 0x100;
-    if (model->unk0 != NULL)
+    if (model->camera != NULL)
     {
-        src = &model->unk0->unk58;
+        src = &model->camera->matrix;
         base.m[0] = src->m[0];
         base.m[1] = src->m[1];
         base.m[2] = src->m[2];
@@ -704,58 +671,57 @@ void t3d_model_update(struct T3dModel *model)
         base.m[14] = src->m[14];
         base.m[15] = src->m[15];
     }
-    if (model->unkC != NULL)
-        t3d_node_update(model->unkC, &base);
-    base.cb40 = gAppearCallback40Class;
+    if (model->root != NULL)
+        t3d_node_update(model->root, &base);
+    base.vtable = gAppearCallback40Class;
 }
 
-/* Walks the nodes hanging off the T3d root: the root's next sibling (child4) and its first child (child8)
- * subtrees. */
-void t3d_f_walk(struct T3dF *t3d)
+/* Walks the nodes below the model's root, which does nothing. */
+void t3d_f_walk(struct T3dModel *model)
 {
-    struct T3dNode *node = t3d->root;
+    struct T3dNode *node = model->root;
 
     if (node != NULL)
     {
-        if (node->child4 != NULL)
-            tree_walk_children(node->child4);
-        if (node->child8 != NULL)
-            tree_walk_children(node->child8);
+        if (node->next != NULL)
+            tree_walk_children(node->next);
+        if (node->child != NULL)
+            tree_walk_children(node->child);
     }
 }
 
 /* Adds node as the last child of the tree's root (or as the root when the tree is empty) and counts it. */
-void t3d_f_append_node(struct T3dF *f, struct T3dNode *node)
+void t3d_f_append_node(struct T3dModel *model, struct T3dNode *node)
 {
-    struct T3dNode *root = f->root;
+    struct T3dNode *root = model->root;
 
     if (root == NULL)
     {
-        f->root = node;
-        node->prev0 = root;
+        model->root = node;
+        node->parent = root;
     }
     else
     {
-        struct T3dNode *cur = root->child8;
+        struct T3dNode *cur = root->child;
 
         if (cur == NULL)
         {
-            root->child8 = node;
-            f->root->child8->prev0 = f->root;
+            root->child = node;
+            model->root->child->parent = model->root;
         }
         else
         {
-            if (cur->child4 != NULL)
+            if (cur->next != NULL)
             {
                 do
-                    cur = cur->child4;
-                while (cur->child4 != NULL);
+                    cur = cur->next;
+                while (cur->next != NULL);
             }
-            cur->child4 = node;
-            node->prev0 = cur->prev0;
+            cur->next = node;
+            node->parent = cur->parent;
         }
     }
-    f->count8++;
+    model->nodeCount++;
 }
 
 /* Empty callback: does nothing. */
@@ -763,97 +729,92 @@ void appear_callback_noop(void)
 {
 }
 
-/* Releases a T3dL: its matrix and three vectors get the appear callback classes back, and the node
- * itself is freed when bit 0 of flags is set. */
-void t3d_l_release(struct T3dL *obj, u32 flags)
+/* Destructor of a light. Bit 0 of flags frees it. */
+void t3d_l_release(struct T3dLight *obj, u32 flags)
 {
-    struct Mat4 *matrix = &obj->unk40;
+    struct Mat4 *matrix = &obj->matrix;
 
-    matrix->cb40 = gAppearCallback40Class;
-    obj->unk2C.cb10 = gAppearCallback10Class;
-    obj->unk18.cb10 = gAppearCallback10Class;
-    obj->unk4.cb10 = gAppearCallback10Class;
+    matrix->vtable = gAppearCallback40Class;
+    obj->vecs[2].vtable = gAppearCallback10Class;
+    obj->vecs[1].vtable = gAppearCallback10Class;
+    obj->vecs[0].vtable = gAppearCallback10Class;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-/* Initialises a T3d "L" node: three zeroed vectors (each tagged with gAppearCallback10Class) and an
- * identity matrix (tagged with gAppearCallback40Class). Returns obj. */
-struct T3dL *t3d_l_init(struct T3dL *obj)
+/* Constructor of a light: its vectors zero, its matrix identity. */
+struct T3dLight *t3d_l_init(struct T3dLight *obj)
 {
-    struct Vec3 *vec = &obj->unk4;
+    struct Vec3 *vec = &obj->vecs[0];
 
-    vec->cb10 = gAppearCallback10Class;
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    vec = &obj->unk18;
-    vec->cb10 = gAppearCallback10Class;
+    vec = &obj->vecs[1];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    vec = &obj->unk2C;
-    vec->cb10 = gAppearCallback10Class;
+    vec = &obj->vecs[2];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
     {
-        struct Mat4 *mat = &obj->unk40;
+        struct Mat4 *mat = &obj->matrix;
 
-        mat->cb40 = gAppearCallback40Class;
+        mat->vtable = gAppearCallback40Class;
         mat4_set_identity(mat);
     }
     return obj;
 }
 
-/* Nothing to free: a T3dC keeps its matrix and vectors inline, so this does nothing. */
+/* A camera has nothing to free. */
 void t3d_c_free(void)
 {
 }
 
-/* Resets a T3dC's callback class pointers (its matrix and four vectors) to the defaults, and
- * frees the object too when bit 0 of flags is set. */
-void t3d_c_release(struct T3dC *obj, u32 flags)
+/* Destructor of a camera. Bit 0 of flags frees it. */
+void t3d_c_release(struct T3dCamera *obj, u32 flags)
 {
-    struct Mat4 *t3dcMat = &obj->unk58;
+    struct Mat4 *matrix = &obj->matrix;
 
-    t3dcMat->cb40 = gAppearCallback40Class;
-    obj->unk44.cb10 = gAppearCallback10Class;
-    obj->unk30.cb10 = gAppearCallback10Class;
-    obj->unk1C.cb10 = gAppearCallback10Class;
-    obj->unk8.cb10 = gAppearCallback10Class;
+    matrix->vtable = gAppearCallback40Class;
+    obj->vecs[3].vtable = gAppearCallback10Class;
+    obj->vecs[2].vtable = gAppearCallback10Class;
+    obj->vecs[1].vtable = gAppearCallback10Class;
+    obj->vecs[0].vtable = gAppearCallback10Class;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-/* Initialises a T3dC in place: its four vectors get the appear callback and are zeroed, and its matrix
- * becomes identity. Returns t3dc. */
-struct T3dC *t3d_c_init(struct T3dC *t3dc)
+/* Constructor of a camera: its vectors zero, its matrix identity. */
+struct T3dCamera *t3d_c_init(struct T3dCamera *camera)
 {
-    struct Vec3 *vec = &t3dc->unk8;
+    struct Vec3 *vec = &camera->vecs[0];
 
-    vec->cb10 = gAppearCallback10Class;
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    vec = &t3dc->unk1C;
-    vec->cb10 = gAppearCallback10Class;
+    vec = &camera->vecs[1];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    vec = &t3dc->unk30;
-    vec->cb10 = gAppearCallback10Class;
+    vec = &camera->vecs[2];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
-    vec = &t3dc->unk44;
-    vec->cb10 = gAppearCallback10Class;
+    vec = &camera->vecs[3];
+    vec->vtable = gAppearCallback10Class;
     vec3_zero(vec);
     {
-        struct Mat4 *mat = &t3dc->unk58;
+        struct Mat4 *mat = &camera->matrix;
 
-        mat->cb40 = gAppearCallback40Class;
+        mat->vtable = gAppearCallback40Class;
         mat4_set_identity(mat);
     }
-    return t3dc;
+    return camera;
 }
 
-/* Walks the subtree that node leads: its next sibling (child4) and its first child (child8), each in turn.
- * node itself must not be null. */
+/* Walks the nodes after and below node, which must not be NULL. */
 void tree_walk_children(struct T3dNode *node)
 {
-    if (node->child4 != NULL)
-        tree_walk_children(node->child4);
-    if (node->child8 != NULL)
-        tree_walk_children(node->child8);
+    if (node->next != NULL)
+        tree_walk_children(node->next);
+    if (node->child != NULL)
+        tree_walk_children(node->child);
 }
 
 /* Sets mat to the identity matrix in 8.8 fixed point (0x100 = 1.0): ones on the diagonal, zeros elsewhere. */
@@ -924,7 +885,7 @@ struct Mat4 *mat4_mul_inplace(struct Mat4 *lhs, struct Mat4 *rhs)
     lhs->m[13] = product.m[13];
     lhs->m[14] = product.m[14];
     lhs->m[15] = product.m[15];
-    product.cb40 = gAppearCallback40Class;
+    product.vtable = gAppearCallback40Class;
     return lhs;
 }
 
@@ -965,7 +926,7 @@ struct Mat4 *mat4_add(struct Mat4 *dst, struct Mat4 *a, struct Mat4 *b)
     sum13 = a->m[13] + b->m[13];
     sum14 = a->m[14] + b->m[14];
     sum15 = a->m[15] + b->m[15];
-    dst->cb40 = gAppearCallback40Class;
+    dst->vtable = gAppearCallback40Class;
     dst->m[0] = sum0;
     dst->m[1] = sum1;
     dst->m[2] = sum2;
@@ -1010,7 +971,7 @@ void mat4_copy(struct Mat4 *dst, struct Mat4 *src)
    flags bit 0 is set. */
 void obj_callback_40_free(struct Mat4 *obj, u32 flags)
 {
-    obj->cb40 = gAppearCallback40Class;
+    obj->vtable = gAppearCallback40Class;
     if (flags & 1)
         heap_free_b(obj);
 }
@@ -1020,7 +981,7 @@ void obj_callback_40_free(struct Mat4 *obj, u32 flags)
 struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32 e4, s32 e5, s32 e6, s32 e7,
                              s32 e8, s32 e9, s32 e10, s32 e11, s32 e12, s32 e13, s32 e14, s32 e15)
 {
-    m->cb40 = gAppearCallback40Class;
+    m->vtable = gAppearCallback40Class;
     m->m[0] = e0;
     m->m[1] = e1;
     m->m[2] = e2;
@@ -1044,7 +1005,7 @@ struct Mat4 *mat4_init_words(struct Mat4 *m, s32 e0, s32 e1, s32 e2, s32 e3, s32
  * (gAppearCallback40Class). */
 void mat4_clone(struct Mat4 *dst, struct Mat4 *src)
 {
-    dst->cb40 = gAppearCallback40Class;
+    dst->vtable = gAppearCallback40Class;
     dst->m[0] = src->m[0];
     dst->m[1] = src->m[1];
     dst->m[2] = src->m[2];
@@ -1067,7 +1028,7 @@ void mat4_clone(struct Mat4 *dst, struct Mat4 *src)
  * returns m. */
 struct Mat4 *mat4_new_identity(struct Mat4 *m)
 {
-    m->cb40 = gAppearCallback40Class;
+    m->vtable = gAppearCallback40Class;
     mat4_set_identity(m);
     return m;
 }
@@ -1078,14 +1039,14 @@ struct Vec3 *vec3_xform_to(struct Vec3 *dst, struct Vec3 *v, struct Mat4 *m)
 {
     struct Vec3 result;
 
-    result.cb10 = gAppearCallback10Class;
+    result.vtable = gAppearCallback10Class;
     vec3_zero(&result);
     result.x = v->x * m->m[0] + v->y * m->m[4] + v->z * m->m[8] + m->m[12];
     result.y = v->x * m->m[1] + v->y * m->m[5] + v->z * m->m[9] + m->m[13];
     result.z = v->x * m->m[2] + v->y * m->m[6] + v->z * m->m[10] + m->m[14];
-    dst->cb10 = gAppearCallback10Class;
+    dst->vtable = gAppearCallback10Class;
     vec3_copy(dst, &result);
-    result.cb10 = gAppearCallback10Class;
+    result.vtable = gAppearCallback10Class;
     return dst;
 }
 
@@ -1098,7 +1059,7 @@ struct Vec3 *vec3_xform_inplace(struct Vec3 *point, struct Mat4 *matrix)
     point->x = result.x;
     point->y = result.y;
     point->z = result.z;
-    result.cb10 = gAppearCallback10Class;
+    result.vtable = gAppearCallback10Class;
     return point;
 }
 
@@ -1126,7 +1087,7 @@ static inline struct Vec3 *vec3_cross_store(struct Vec3 *dst, struct Vec3 *a, st
     s32 y = a->z * b->x - a->x * b->z;
     s32 z = a->x * b->y - a->y * b->x;
 
-    tmp.cb10 = gAppearCallback10Class;
+    tmp.vtable = gAppearCallback10Class;
     tmp.x = x;
     tmp.y = y;
     tmp.z = z;
@@ -1134,7 +1095,7 @@ static inline struct Vec3 *vec3_cross_store(struct Vec3 *dst, struct Vec3 *a, st
     dst->x = tmp.x;
     dst->y = tmp.y;
     dst->z = tmp.z;
-    tmp.cb10 = gAppearCallback10Class;
+    tmp.vtable = gAppearCallback10Class;
     return dst;
 }
 
@@ -1173,7 +1134,7 @@ struct Vec3 *vec3_scale_q8(struct Vec3 *v, s32 scale)
     return v;
 }
 
-/* Writes src multiplied by the integer factor scale into dst, tags dst with the appear callback class
+/* Writes src multiplied by the integer factor scale into dst
  * and returns dst. */
 struct Vec3 *vec3_scale(struct Vec3 *dst, struct Vec3 *src, s32 scale)
 {
@@ -1181,7 +1142,7 @@ struct Vec3 *vec3_scale(struct Vec3 *dst, struct Vec3 *src, s32 scale)
     s32 y = src->y * scale;
     s32 z = src->z * scale;
 
-    dst->cb10 = gAppearCallback10Class;
+    dst->vtable = gAppearCallback10Class;
     dst->x = x;
     dst->y = y;
     dst->z = z;
@@ -1195,35 +1156,35 @@ struct Vec3 *vec3_cross_self_2(struct Vec3 *a, struct Vec3 *b)
     return vec3_cross_store(a, a, b);
 }
 
-/* Cross product: dst = a x b. Also sets dst's class pointer (cb10) to the Vec3 class. */
+/* Cross product: dst = a x b. Also sets dst's class pointer (vtable) to the Vec3 class. */
 struct Vec3 *vec3_cross(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     s32 x = a->y * b->z - a->z * b->y;
     s32 y = a->z * b->x - a->x * b->z;
     s32 z = a->x * b->y - a->y * b->x;
 
-    dst->cb10 = gAppearCallback10Class;
+    dst->vtable = gAppearCallback10Class;
     dst->x = x;
     dst->y = y;
     dst->z = z;
     return dst;
 }
 
-/* Writes src negated (each component) into dst, tags dst with the appear callback class and returns dst. */
+/* Writes src negated (each component) into dst and returns dst. */
 struct Vec3 *vec3_neg_to(struct Vec3 *dst, struct Vec3 *src)
 {
     s32 x = -src->x;
     s32 y = -src->y;
     s32 z = -src->z;
 
-    dst->cb10 = gAppearCallback10Class;
+    dst->vtable = gAppearCallback10Class;
     dst->x = x;
     dst->y = y;
     dst->z = z;
     return dst;
 }
 
-/* a -= b, component by component (the class tag cb10 is left alone). */
+/* a -= b, component by component (the class tag vtable is left alone). */
 void vec3_sub_self(struct Vec3 *a, struct Vec3 *b)
 {
     a->x -= b->x;
@@ -1231,14 +1192,14 @@ void vec3_sub_self(struct Vec3 *a, struct Vec3 *b)
     a->z -= b->z;
 }
 
-/* dst = a - b, component by component. Tags dst with the Vec3 class (cb10). Returns dst. */
+/* dst = a - b, component by component. Tags dst with the Vec3 class (vtable). Returns dst. */
 struct Vec3 *vec3_sub_to(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *b)
 {
     s32 x = a->x - b->x;
     s32 y = a->y - b->y;
     s32 z = a->z - b->z;
 
-    dst->cb10 = gAppearCallback10Class;
+    dst->vtable = gAppearCallback10Class;
     dst->x = x;
     dst->y = y;
     dst->z = z;
@@ -1260,7 +1221,7 @@ struct Vec3 *vec3_add_to_classed(struct Vec3 *dst, struct Vec3 *a, struct Vec3 *
     s32 y = a->y + b->y;
     s32 z = a->z + b->z;
 
-    dst->cb10 = gAppearCallback10Class;
+    dst->vtable = gAppearCallback10Class;
     dst->x = x;
     dst->y = y;
     dst->z = z;
@@ -1275,10 +1236,10 @@ void vec3_copy(struct Vec3 *dst, struct Vec3 *src)
     dst->z = src->z;
 }
 
-/* Resets a Vec3's class pointer (cb10) to the callback-10 class. flags bit 0 also frees the vector. */
+/* Resets a Vec3's class pointer (vtable) to the callback-10 class. flags bit 0 also frees the vector. */
 void obj_callback_10_free(struct Vec3 *obj, u32 flags)
 {
-    obj->cb10 = gAppearCallback10Class;
+    obj->vtable = gAppearCallback10Class;
     if (flags & 1)
         heap_free_b(obj);
 }
@@ -1287,7 +1248,7 @@ void obj_callback_10_free(struct Vec3 *obj, u32 flags)
  * Returns dst. */
 struct Vec3 *vec3_clone(struct Vec3 *dst, struct Vec3 *src)
 {
-    dst->cb10 = gAppearCallback10Class;
+    dst->vtable = gAppearCallback10Class;
     vec3_copy(dst, src);
     return dst;
 }
@@ -1295,17 +1256,17 @@ struct Vec3 *vec3_clone(struct Vec3 *dst, struct Vec3 *src)
 /* Sets v to (x, y, z), tags it with the Vec3 class (gAppearCallback10Class) and returns v. */
 struct Vec3 *vec3_init(struct Vec3 *v, s32 x, s32 y, s32 z)
 {
-    v->cb10 = gAppearCallback10Class;
+    v->vtable = gAppearCallback10Class;
     v->x = x;
     v->y = y;
     v->z = z;
     return v;
 }
 
-/* Sets v to the zero vector and tags it with gAppearCallback10Class (cb10). Returns v. */
+/* Sets v to the zero vector and tags it with gAppearCallback10Class (vtable). Returns v. */
 struct Vec3 *vec3_init_zero(struct Vec3 *v)
 {
-    v->cb10 = gAppearCallback10Class;
+    v->vtable = gAppearCallback10Class;
     vec3_zero(v);
     return v;
 }

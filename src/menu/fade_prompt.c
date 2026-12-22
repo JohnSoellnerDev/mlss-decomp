@@ -1,8 +1,6 @@
 /* Fade-in prompt with its two-choice cursor. */
 
 #include "global.h"
-#include "struct/task_obj.h"
-#include "struct/fade.h"
 #include "menu/fade_prompt.h"
 #include "system/agb_main.h"
 #include "struct/sys.h"
@@ -13,8 +11,8 @@ extern const u8 gTaskRemoveClass[];
 extern const u8 gHeapTagHdrw[];
 extern const u8 gHeapTagHasd[];
 
-/* One frame of the fade prompt: fades the screen in from black (unk2E, written to the BLDY shadow),
- * moves the two-choice cursor (unk28) with Up and Down, wrapping round, and ends the fade
+/* One frame of the fade prompt: fades the screen in from black (darkness, written to the BLDY shadow),
+ * moves the two-choice cursor (choice) with Up and Down, wrapping round, and ends the fade
  * (fade_end) on A with the cursor on choice 1, or on Select. */
 void fade_tick(struct Fade *obj)
 {
@@ -24,20 +22,20 @@ void fade_tick(struct Fade *obj)
     s32 cursor;
     s8 choice;
 
-    if (obj->unk2E != 0)
+    if (obj->darkness != 0)
     {
-        obj->unk2E -= 0x10;
-        REG_BUF_BLDY = *(vu16 *)&obj->unk2E >> 8;
+        obj->darkness -= 0x10;
+        REG_BUF_BLDY = *(vu16 *)&obj->darkness >> 8;
     }
     newKeys = gSys.keys[0].pressed;
     up = newKeys & DPAD_UP;
     if (up != 0)
     {
-        cursor = obj->unk28 - 1;
-        obj->unk28 = cursor;
+        cursor = obj->choice - 1;
+        obj->choice = cursor;
         if ((cursor << 24) < 0)
         {
-            obj->unk28 = 1;
+            obj->choice = 1;
         }
     }
     else
@@ -46,18 +44,18 @@ void fade_tick(struct Fade *obj)
         down &= newKeys;
         if (down)
         {
-            cursor = obj->unk28 + 1;
-            obj->unk28 = cursor;
+            cursor = obj->choice + 1;
+            obj->choice = cursor;
             if ((s8)cursor > 1)
             {
                 // up is 0 here: wrap round to the first choice
-                obj->unk28 = 0;
+                obj->choice = 0;
             }
         }
     }
     if ((gSys.keys[0].pressed & A_BUTTON) != 0)
     {
-        choice = obj->unk28;
+        choice = obj->choice;
         if (choice != 0)
         {
             if (choice == 1)
@@ -77,34 +75,32 @@ void task_remove_noop(void)
 {
 }
 
-void obj_callback_18_task_remove(struct TaskObj *obj, u32 flags)
+/* Destructor of the prompt's draw task. */
+void obj_callback_18_task_remove(struct Task *task, u32 flags)
 {
-    // Sets the object's callback at 0x18 to gTaskRemoveClass, then removes it from the task list
-    // (flags bit 0 also frees it).
-    obj->task.vtable = gTaskRemoveClass;
-    task_remove(&obj->task, flags);
+    task->vtable = gTaskRemoveClass;
+    task_remove(task, flags);
 }
 
-/* Inserts the task object at priority kind and points its cb18 callback at gTaskRemoveClass, so the
- * object's removal runs the cleanup. The tag argument is not used. Returns obj. */
-struct TaskObj *obj_callback_18_task_insert(struct TaskObj *obj, u8 kind, const u8 *tag)
+/* Constructor of the prompt's draw task. */
+struct Task *obj_callback_18_task_insert(struct Task *task, u8 kind, const u8 *tag)
 {
-    task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gTaskRemoveClass;
-    return obj;
+    task_insert(task, kind, tag);
+    task->vtable = gTaskRemoveClass;
+    return task;
 }
 
 /* Ends a fade: restores the BLDCNT and BLDY shadows to their values from before fade_start, drops the
  * fade's task callback and removes the fade task. */
 void fade_end(struct Fade *fade)
 {
-    REG_BUF_BLDCNT = fade->unk2C;
-    REG_BUF_BLDY = fade->unk2A;
-    if (fade->unk24 != NULL)
+    REG_BUF_BLDCNT = fade->savedBldcnt;
+    REG_BUF_BLDY = fade->savedBldy;
+    if (fade->drawTask != NULL)
     {
-        obj_callback_18_task_remove(fade->unk24, 3);
+        obj_callback_18_task_remove(fade->drawTask, 3);
     }
-    fade->unk24 = NULL;
+    fade->drawTask = NULL;
     if (fade != NULL)
     {
         fade->task.vtable = gFadeClass;
@@ -112,12 +108,11 @@ void fade_end(struct Fade *fade)
     }
 }
 
-/* Points the object's callback at gFadeClass and removes it from the task list (kind: the list kind
- * task_remove takes). Same as the end of fade_end, for an object that is not the fade itself. */
-void obj_callback_18_remove_de60(struct TaskObj *obj, u32 kind)
+/* Destructor of the prompt. */
+void obj_callback_18_remove_de60(struct Fade *fade, u32 flags)
 {
-    obj->task.vtable = gFadeClass;
-    task_remove(&obj->task, kind);
+    fade->task.vtable = gFadeClass;
+    task_remove(&fade->task, flags);
 }
 
 /* Starts a screen fade-in: saves the current BLDCNT and BLDY values in obj for fade_end to restore,
@@ -125,26 +120,26 @@ void obj_callback_18_remove_de60(struct TaskObj *obj, u32 kind)
  * fade's task object. */
 struct Fade *fade_start(struct Fade *obj, u8 kind, const u8 *tag)
 {
-    struct TaskObj *task;
+    struct Task *task;
 
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gFadeClass;
     obj->unk1C = 0;
-    task = obj_callback_18_task_insert(heap_alloc2(0x1C, 0, gHeapTagHdrw, 0), 8, gHeapTagHasd);
-    obj->unk24 = task;
-    task->task.parent = &obj->task;
-    obj->unk28 = 0;
-    obj->unk2E = 0x1000;
-    obj->unk2C = REG_BUF_BLDCNT;
+    task = obj_callback_18_task_insert(heap_alloc2(sizeof(struct Task), 0, gHeapTagHdrw, 0), 8, gHeapTagHasd);
+    obj->drawTask = task;
+    task->parent = &obj->task;
+    obj->choice = 0;
+    obj->darkness = 0x1000;
+    obj->savedBldcnt = REG_BUF_BLDCNT;
     REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
-    obj->unk2A = REG_BUF_BLDY;
+    obj->savedBldy = REG_BUF_BLDY;
     REG_BUF_BLDY = 0x10;
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_OBJ_ON;
     return obj;
 }
 
-/* Returns the signed byte at offset 0x28 of an object. */
-s8 get_s8_28(u8 *obj)
+/* The choice the cursor is on */
+s8 get_s8_28(struct Fade *fade)
 {
-    return *(obj + 0x28);
+    return fade->choice;
 }

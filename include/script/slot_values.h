@@ -10,7 +10,6 @@ struct ScriptThread;
 struct BattleScript;
 struct BattleScript;
 struct SubStartCmd;
-struct TaskObj;
 struct World;
 
 /* Reads and writes slot values and positions for scripts, plus world flags and item rewards. */

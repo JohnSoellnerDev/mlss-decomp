@@ -335,17 +335,16 @@ u32 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void
     return 1;
 }
 
-/* View of the halfword parameter groups at Entity+0x100; fields are named by their Entity offset. */
 /* Script arguments for a fixed-point group: either a whole number, or PARAM_FRACTION | n for n/16. */
 #define PARAM_FRACTION 0x40
 #define PARAM_FRACTION_MASK 0xF
 
 typedef void (*ObjMethod)(void *self, u32 arg);
 
-/* Record.unkA0 flags */
+/* More bits of FieldObjAi.thread.flags */
 #define REC_MOVE_RUNNING 0x02 /* a move started by a script command is running (set_flag_a0_2) */
 #define REC_MOTION_RUNNING 0x40 /* a motion is running (obj_stop_motion ends it) */
-#define REC_MODE_SET 0x400 /* unk140 holds a mode from gEntityModeDataTable (set_entity_mode) */
+#define REC_MODE_SET 0x400 /* FieldObjAi.state is a mode from gEntityModeDataTable (set_entity_mode) */
 #define REC_ANIM_THEN_IDLE \
     0x200 /* when that animation ends, the entity goes back to state 0 (update_obj_sub_state) */
 
@@ -740,7 +739,7 @@ struct MoveTowardArgs
     s32 fixed_axis; /* 0 x, 1 y, 2 z: the axis that keeps its value */
     s32 first;      /* target on the first other axis (y, or x) */
     s32 second;     /* target on the second other axis (z, or y) */
-    u16 unk10;
+    u16 angle;
     u16 filler12;
     u32 speed; /* MOTION_BY_SPEED: whole pixels or PARAM_FRACTION | n for n/16, 0 keeps the entity's */
 };
@@ -815,7 +814,7 @@ u32 cmd_move_toward(struct ScriptTask *owner, struct FieldObj *ent, struct Scrip
     }
     started = cell_motion_obj_move_toward_target(ent, (((s32)args->flags >> 2) & 3) + MOTION_BY_SPEED,
                                                  ((s32)args->flags >> 1) & 1, x, y, z, skip_x << 8,
-                                                 skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->unk10,
+                                                 skip_y << 8, skip_z << 8, 0x100, 0x100, 0x100, args->angle,
                                                  args->speed, (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
@@ -832,7 +831,7 @@ struct MoveToSlotArgs
     u32 flags;
     s32 fixed_axis; /* 0 x, 1 y, 2 z: the axis on which the entity keeps its own position */
     u32 slot;       /* the entity of the owner's list to move to */
-    u16 unkC;
+    u16 angle;
     u16 fillerE;
     u32 speed; /* MOTION_BY_SPEED: whole pixels or PARAM_FRACTION | n for n/16, 0 keeps the entity's */
 };
@@ -895,7 +894,7 @@ u32 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptT
     }
     started = cell_motion_obj_move_toward_target(
         ent, (((s32)args->flags >> 1) & 3) + MOTION_BY_SPEED, 0, x, y, z, skip_x << 8, skip_y << 8,
-        skip_z << 8, 0x100, 0x100, 0x100, args->unkC, args->speed, (args->flags & 1) ? 1 : -1, args->slot);
+        skip_z << 8, 0x100, 0x100, 0x100, args->angle, args->speed, (args->flags & 1) ? 1 : -1, args->slot);
     if (started != 0)
     {
         set_flag_a0_2(owner, ent, thread, 0);
@@ -1223,14 +1222,14 @@ u32 set_box_fields(void *unused0, struct FieldObj *entity, void *unused2, u32 *c
     return 1;
 }
 
-/* Script command: picks the entity's mode from gEntityModeDataTable (cmds[0] is the index).
- * Indices past the table set REC_MODE_SET off instead. Always returns 1. */
-u32 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *cmds)
+/* Script command: picks the entity's mode from gEntityModeDataTable (args[0] is the index). An index past the
+ * table takes the mode away. */
+u32 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *args)
 {
-    struct Record *rec = (struct Record *)((u8 *)entity + 0x58);
+    struct FieldObjAi *ai = &entity->ai;
     entity->moveStopsAtTiles = 1;
 
-    switch (cmds[0])
+    switch (args[0])
     {
     case 0:
         entity->moveStopsAtObjs = 1;
@@ -1239,16 +1238,16 @@ u32 set_entity_mode(void *unused0, struct FieldObj *entity, void *unused2, u32 *
         entity->moveStopsAtObjs = 0;
         break;
     }
-    if ((s32)cmds[0] <= 0x33)
+    if ((s32)args[0] < ENTITY_MODE_COUNT)
     {
-        rec->unk140 = gEntityModeDataTable[cmds[0]];
-        rec->unkA0 = rec->unkA0 | REC_MODE_SET;
-        rec->unk17E.bits.b1 = 0;
-        rec->unk17E.bits.bit0 = 0;
+        ai->state = gEntityModeDataTable[args[0]];
+        ai->thread.flags |= REC_MODE_SET;
+        ai->busy = 0;
+        ai->ready = 0;
     }
     else
     {
-        rec->unkA0 = rec->unkA0 & 0xFBFF;
+        ai->thread.flags &= ~REC_MODE_SET;
     }
     return 1;
 }

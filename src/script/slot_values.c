@@ -8,7 +8,7 @@
 #include "struct/level_exp.h"
 #include "struct/script.h"
 #include "struct/bro_stats.h"
-#include "struct/task_obj.h"
+#include "struct/task.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/battle_params.h"
@@ -37,10 +37,10 @@
 struct SubStartCmd
 {
     u32 mode;
-    u32 arg;
-    u16 unk8;
-    u16 unkA;
-    u16 unkC;
+    u32 y;
+    u16 w;
+    u8 filler0A[2];
+    u16 h;
 };
 
 // Sets slot idx. Slots 0-7 are the world's slot objects; the others are records in the work
@@ -541,12 +541,6 @@ void obj_task_attach(struct ActorPart *obj)
  * gWorld->turnFlags. */
 void obj_task_attach_idx(struct ActorPart *obj)
 {
-    struct TaskPartRec
-    {
-        u8 filler0[0xA0];
-        u16 unkA0;
-        u8 fillerA2[0x100 - 0xA2];
-    };
     struct World *world = gWorld;
     u8 partIdx = obj->slot;
     struct BattleScript *task = world->cur;
@@ -844,11 +838,11 @@ u32 cmd_sub_start_ext(void *unused0, void *unused1, struct SubStartCmd *cmd)
     u32 limit = 0;
     if ((s32)cmd->mode > 1)
         limit = 0x7FFF;
-    draw_sprite_block(kind, limit, cmd->arg, cmd->unk8, cmd->unkC);
+    draw_sprite_block(kind, limit, cmd->y, cmd->w, cmd->h);
     return 1;
 }
 
-/* Script command: draws the small sprite at cmd->arg. Bit 0 of mode picks the sprite kind (4 or 0),
+/* Script command: draws the small sprite at cmd->y. Bit 0 of mode picks the sprite kind (4 or 0),
  * and mode values above 1 set the 0x7FFF limit. Always continues with the next command (returns 1). */
 u32 cmd_sub_start(void *unused0, void *unused1, struct SubStartCmd *cmd)
 {
@@ -857,7 +851,7 @@ u32 cmd_sub_start(void *unused0, void *unused1, struct SubStartCmd *cmd)
     u32 limit = 0;
     if ((s32)cmd->mode > 1)
         limit = 0x7FFF;
-    draw_sprite_small(kind, limit, cmd->arg);
+    draw_sprite_small(kind, limit, cmd->y);
     return 1;
 }
 

@@ -5,8 +5,7 @@
 
 struct BattleThread;
 struct ScriptThread;
-struct Cmd;
-struct BattleScript;
+struct SlotStartCmd;
 struct BattleScript;
 
 /* Scene task: its setup, per-frame update, object ticking and move-node commands. */
@@ -21,10 +20,11 @@ void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
 void world_target_motion(struct BattleScript *script);
 u32 node_step(struct BattleScript *script, struct BattleThread *thread);
 s8 run_node_command(struct BattleScript *script, struct BattleThread *thread, u32 *args);
-u32 cmd_reset_slot_node(struct BattleScript *script, struct ScriptThread *thread, struct Cmd *cmd, u8 caller);
+u32 cmd_reset_slot_node(struct BattleScript *script, struct ScriptThread *thread, struct SlotStartCmd *cmd,
+                        u8 caller);
 u32 cmd_copy_if_active(struct BattleScript *owner, struct ScriptThread *thread, u32 *args);
-u32 entry_flag_command(struct BattleScript *owner, void *unused, struct Cmd *cmd);
+u32 entry_flag_command(struct BattleScript *owner, void *unused, s32 *args);
 u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args);
-u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd);
+u32 entry_mode_command(void *unused0, void *unused1, s32 *args);
 
 #endif /* GUARD_SCRIPT_SCENE_TASK_H */

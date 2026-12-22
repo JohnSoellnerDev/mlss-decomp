@@ -10,7 +10,6 @@
 #include "struct/oam_shadow.h"
 #include "struct/oam_node.h"
 #include "struct/sys.h"
-#include "struct/task_obj.h"
 #include "stack_arg.h"
 #include "system/ram_routines.h"
 #include "field/hit_block.h"
@@ -979,25 +978,25 @@ void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFli
 
 /* Tags obj with the entry-update task class (gEntryUpdateTaskClass) and removes it from the task list of
  * the given kind. */
-void entry_update_task_remove(struct TaskObj *obj, u32 kind)
+void entry_update_task_remove(struct Task *task, u32 kind)
 {
-    obj->task.vtable = gEntryUpdateTaskClass;
-    task_remove(&obj->task, kind);
+    task->vtable = gEntryUpdateTaskClass;
+    task_remove(task, kind);
 }
 
 /* Inserts obj as a task of the given kind, then sets its class to the entry update task class. */
-struct TaskObj *entry_update_task_insert(struct TaskObj *obj, u8 kind, const u8 *tag)
+struct Task *entry_update_task_insert(struct Task *task, u8 kind, const u8 *tag)
 {
-    task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gEntryUpdateTaskClass;
-    return obj;
+    task_insert(task, kind, tag);
+    task->vtable = gEntryUpdateTaskClass;
+    return task;
 }
 
 /* Puts obj into the task list at kind and gives it the object-update OAM task class, so its callbacks
    run as the OAM update task. */
-struct TaskObj *obj_update_oam_task_insert(struct TaskObj *obj, u8 kind, const u8 *tag)
+struct Task *obj_update_oam_task_insert(struct Task *task, u8 kind, const u8 *tag)
 {
-    task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gObjUpdateOamTaskClass;
-    return obj;
+    task_insert(task, kind, tag);
+    task->vtable = gObjUpdateOamTaskClass;
+    return task;
 }

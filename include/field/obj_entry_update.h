@@ -15,7 +15,6 @@ struct MenuMap;
 struct MapTile;
 struct Room;
 struct Task;
-struct TaskObj;
 
 /* Point-model gfx step of a pair object, field object entry update, and the OAM writers for field object
  * parts. */
@@ -26,9 +25,9 @@ void obj_update_entry(struct Task *task);
 void obj_update_oam(struct Task *task);
 u16 *build_sprite_oam(struct Task *task, u16 *oam, u32 part_index, u32 flip);
 void decode_coord_mode(u32 bank, u32 index, s32 frame, u8 *outRecord, u8 *outFlip);
-void entry_update_task_remove(struct TaskObj *obj, u32 kind);
-struct TaskObj *entry_update_task_insert(struct TaskObj *obj, u8 kind, const u8 *tag);
-struct TaskObj *obj_update_oam_task_insert(struct TaskObj *obj, u8 kind, const u8 *tag);
+void entry_update_task_remove(struct Task *task, u32 kind);
+struct Task *entry_update_task_insert(struct Task *task, u8 kind, const u8 *tag);
+struct Task *obj_update_oam_task_insert(struct Task *task, u8 kind, const u8 *tag);
 struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
                            ByteArg adjustArg, ByteArg flagArg);
 

@@ -7,7 +7,7 @@
 #include "struct/script.h"
 #include "struct/record.h"
 #include "struct/byte_bits.h"
-#include "struct/vec3.h"
+#include "math/matrix.h"
 #include "struct/sensor_box.h"
 #include "struct/flags20_d.h"
 #include "struct/vt_slot.h"

@@ -30,12 +30,12 @@ typedef void (*ObjMethod)(void *self, u32 arg);
 struct ListEntryArgs
 {
     u32 index;
-    u8 unk4;
+    u8 tableId;
     u8 filler5[3];
-    u32 unk8;
-    u8 unkC;
+    u32 cell;
+    u8 flip;
     u8 filler0D[3];
-    u32 unk10;
+    u32 wait;
 };
 
 /* Script command: block[0] is an index into the owner's list, block[1] the action on that object's
@@ -127,8 +127,7 @@ u32 obj_state_entry(struct ScriptTask *owner, void *unused, u32 *args)
 
         fo->flags |= 0x200;
     }
-    return flags_vars_set_obj_state(owner->ctx, (struct ScriptThread *)((u8 *)target + 0x58), target->sprite,
-                                    args[3], args[2]);
+    return flags_vars_set_obj_state(owner->ctx, &target->ai.thread, target->sprite, args[3], args[2]);
 }
 
 /* Sets an object's state from its setup block: block[0] is its cell coordinate, block[2]
@@ -190,8 +189,7 @@ u32 obj_state_entry_plain(struct ScriptTask *owner, void *unused, u32 *block)
         obj->prevIdOverridden = 0;
     else
         obj->idOverridden = 0;
-    return flags_vars_set_obj_state(owner->ctx, (struct ScriptThread *)((u8 *)obj + 0x58), obj->sprite,
-                                    block[3], block[2]);
+    return flags_vars_set_obj_state(owner->ctx, &obj->ai.thread, obj->sprite, block[3], block[2]);
 }
 
 /* Script command: entry args[0] of the owner's object list is set to state 0 and synced; its placement
@@ -216,9 +214,8 @@ u32 obj_routine_entry(struct ScriptTask *owner, void *unused, s32 *args)
     return 1;
 }
 
-/* Places the list entry args->index of the owner's object list: sets its state to 1, syncs its sub slot,
- * calls the placement method from its method table (the 0x98 entry when args->unk10 is set, else 0x90)
- * with args->unk4, sets its cell coordinate to args->unk8, then returns the flags_vars result. */
+/* Script command: gives an object's sprite another animation, shown at one of its frames. With wait set it is played
+ * that many times and the script waits for it. */
 u32 cmd_place_list_entry(struct ScriptTask *owner, void *unused, struct ListEntryArgs *args)
 {
     struct FieldObj *entity;
@@ -228,17 +225,16 @@ u32 cmd_place_list_entry(struct ScriptTask *owner, void *unused, struct ListEntr
     entity = *(room->entries + index);
     obj_set_state(entity, 1);
     obj_sync_sub_slot(entity, 0);
-    if (args->unk10 != 0)
+    if (args->wait != 0)
     {
-        OBJ_CALL(entity, setTableId, args->unk4);
+        OBJ_CALL(entity, setTableId, args->tableId);
     }
     else
     {
-        OBJ_CALL(entity, setTableIdFlag7, args->unk4);
+        OBJ_CALL(entity, setTableIdFlag7, args->tableId);
     }
-    obj_set_cell_coord(entity, args->unk8, 0);
-    return flags_vars_set_obj_state(owner->ctx, (struct ScriptThread *)((u8 *)entity + 0x58), entity->sprite,
-                                    args->unk10, args->unkC);
+    obj_set_cell_coord(entity, args->cell, 0);
+    return flags_vars_set_obj_state(owner->ctx, &entity->ai.thread, entity->sprite, args->wait, args->flip);
 }
 
 /* Command handler: reads an entry index (u32) from the command block, then sets that entry's object state

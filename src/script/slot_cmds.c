@@ -34,7 +34,6 @@
 #include "script/slot_cmds.h"
 #include "script/slot_values.h"
 #include "text/text_box.h"
-#include "struct/cmd.h"
 #include "script/object_cmds.h"
 
 /* Arguments of cmd_slot_set_flags. */
@@ -75,6 +74,83 @@ struct SlotStateCmd
     s8 flag6;
     u8 filler9[3];
     s32 state;
+};
+
+/* Arguments of cmd_slot_set_record_state. */
+struct SlotAnimStateCmd
+{
+    u32 slot;
+    s32 anim;
+    s32 action;
+    s32 flag6;
+    s32 state;
+};
+
+/* Arguments of cmd_slot_reload_object. */
+struct SlotAnimReloadCmd
+{
+    s32 slot;
+    s32 anim;
+    s32 action;
+    s16 record;
+    u8 filler0E[0x10 - 0x0E];
+    s8 flag6;
+};
+
+/* Arguments of owner_entry_cmds_cmd_slot_set_motion. */
+struct SlotMoveCmd
+{
+    u32 wholePixels; /* the position is in pixels, else in 1/16 pixels */
+    s32 flags;       /* bit 0: relative to the slot's position, bits 1-2 == 1: speed is a time */
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 speed;
+};
+
+/* Arguments of cmd_slot_set_position. */
+struct SlotPosCmd
+{
+    u32 flags; /* SLOT_POS_* */
+    s32 x;
+    s32 y;
+    s32 z;
+};
+
+#define SLOT_POS_RELATIVE 1
+#define SLOT_POS_WHOLE 2 /* in pixels, else in 1/16 pixels */
+
+/* Arguments of cmd_set_var_distance. */
+struct DistanceVarCmd
+{
+    s16 var;
+    u8 filler02[0x04 - 0x02];
+    s32 mode;
+    s32 slotA;
+    s32 slotB;
+};
+
+/* What cmd_set_var_from_source reads */
+enum BattleSource
+{
+    SOURCE_ROUND,
+    SOURCE_ACTIVE_ID,     /* an enemy's id, or a bro's index + 6 */
+    SOURCE_ACTIVE_ATTACK, /* of a bro, -1 for an enemy */
+    SOURCE_OWNER_SLOT,    /* of the active actor's owner, or -1 */
+    SOURCE_ACTIVE_SLOT,
+    SOURCE_BATTLE,
+    SOURCE_FRAME_INDEX,
+    SOURCE_FRAME_INDEX_B,
+    SOURCE_ENEMY_STATE,
+    SOURCE_LANDED_ON
+};
+
+/* Arguments of cmd_set_var_from_source. */
+struct SourceVarCmd
+{
+    s16 var;
+    u8 filler02[0x04 - 0x02];
+    s32 source; /* enum BattleSource */
 };
 
 /* Arguments of cmd_slot_reload_flagged. */
@@ -193,11 +269,9 @@ u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd)
     return 1;
 }
 
-/* Script command: starts a motion on the owner's slot. Whole-pixel coordinates (cmd->unk0 set) are
- * scaled to 1/16 pixel, then the slot gets its value (cmd->posY), its position (cmd->unk8, unkC, posX),
- * and the motion starts; the object is flagged by bit 1 of its vars[1]. */
+/* Script command: moves the script's own slot to a position and lets the script wait for it. */
 u32 owner_entry_cmds_cmd_slot_set_motion(struct BattleScript *owner, struct ScriptThread *thread,
-                                         struct Cmd *cmd)
+                                         struct SlotMoveCmd *cmd)
 {
     u8 idx;
     u32 valueFlag;
@@ -207,45 +281,44 @@ u32 owner_entry_cmds_cmd_slot_set_motion(struct BattleScript *owner, struct Scri
         idx = owner->state->curThread - 1;
     else
         idx = owner->state->curThread - 7;
-    if (cmd->unk0 != 0)
+    if (cmd->wholePixels != 0)
     {
-        cmd->unk8 = cmd->unk8 << 4;
-        cmd->unkC = cmd->unkC << 4;
-        cmd->unk10 = cmd->unk10 << 4;
+        cmd->x = cmd->x << 4;
+        cmd->y = cmd->y << 4;
+        cmd->z = cmd->z << 4;
     }
-    value = cmd->unk14;
+    value = cmd->speed;
     valueFlag = 0;
-    if (((cmd->unk4 >> 1) & 3) == 1)
+    if (((cmd->flags >> 1) & 3) == 1)
         valueFlag = 1;
     slot_set_value(owner, idx, value, valueFlag);
-    slot_set_vec(idx, cmd->unk8, cmd->unkC, cmd->unk10, ((u8)cmd->unk4 ^ 1) & 1);
+    slot_set_vec(idx, cmd->x, cmd->y, cmd->z, ((u8)cmd->flags ^ 1) & 1);
     slot_start_motion(idx, 1);
     thread->flags |= SCRIPT_WAIT_MOVE;
     return 0;
 }
 
-/* Sets a slot's position from a position command. cmd->unk0 bit 1 means the values are integers
-   that are scaled up by 16 (4 fraction bits), and an absolute position then gets +8 to centre it.
-   Bit 0 makes the position relative to the owner's current one, otherwise it is absolute. */
-u32 cmd_slot_set_position(struct BattleScript *owner, void *unused, struct Cmd *cmd)
+/* Script command: puts the script's own slot at a position, relative to its current one or absolute (then, given in
+ * pixels, at the pixel's centre). */
+u32 cmd_slot_set_position(struct BattleScript *owner, void *unused, struct SlotPosCmd *cmd)
 {
     u8 slot;
     slot = owner->state->curThread <= 6 ? owner->state->curThread - 1 : owner->state->curThread - 7;
-    if ((cmd->unk0 & 2) != 0)
+    if ((cmd->flags & SLOT_POS_WHOLE) != 0)
     {
-        cmd->unk4 = cmd->unk4 << 4;
-        cmd->unk8 = cmd->unk8 << 4;
-        cmd->unkC = cmd->unkC << 4;
-        if ((((u8)cmd->unk0 ^ 1) & 1) != 0)
+        cmd->x = cmd->x << 4;
+        cmd->y = cmd->y << 4;
+        cmd->z = cmd->z << 4;
+        if ((((u8)cmd->flags ^ 1) & 1) != 0)
         {
-            cmd->unk4 += 8;
-            cmd->unk8 += 8;
+            cmd->x += 8;
+            cmd->y += 8;
         }
     }
-    if ((cmd->unk0 & 1) != 0)
-        slot_set_pos_rel(owner, slot, cmd->unk4, cmd->unk8, cmd->unkC);
+    if ((cmd->flags & SLOT_POS_RELATIVE) != 0)
+        slot_set_pos_rel(owner, slot, cmd->x, cmd->y, cmd->z);
     else
-        slot_set_pos_abs(owner, slot, cmd->unk4, cmd->unk8, cmd->unkC);
+        slot_set_pos_abs(owner, slot, cmd->x, cmd->y, cmd->z);
     return 0;
 }
 
@@ -290,7 +363,7 @@ u32 cmd_copy_slot_flag(struct BattleScript *owner, struct ScriptThread *thread, 
 /* Restarts the slot a script owner runs on: copies the entry's base speed (baseSpeed) into its
  * current speed (motionSpeed), clears motionStart, moves the slot to the position read from the command's
  * first argument and starts its motion. Sets bit 1 of dst's vars[1] flags. Returns 0. */
-u32 cmd_slot_restart(struct BattleScript *owner, struct ScriptThread *thread, struct Cmd *cmd)
+u32 cmd_slot_restart(struct BattleScript *owner, struct ScriptThread *thread, s16 *args)
 {
     u8 slot;
     struct Actor *entry;
@@ -307,7 +380,7 @@ u32 cmd_slot_restart(struct BattleScript *owner, struct ScriptThread *thread, st
     speed = entry->baseSpeed;
     entry->motionSpeed = speed;
     entry->motionStart = 0;
-    slot_read_pos(owner, *(s16 *)cmd, &posX, &posY, &posZ);
+    slot_read_pos(owner, args[0], &posX, &posY, &posZ);
     slot_set_vec(slot, posX, posY, posZ, 1);
     slot_start_motion(slot, 1);
     thread->flags |= SCRIPT_WAIT_MOVE;
@@ -452,78 +525,75 @@ u32 cmd_slot_reset_record(struct BattleScript *owner, void *unused, struct SlotR
     return 1;
 }
 
-/* Script command: moves the slot cmd->unk0 onto its sprite action (cmd->unk8, cmd->unk4), keeps the object's
- * shade (vz) and clears its bit4 status, then sets its object state with cmd->posX. When cmd->posX is set
- * the script's record is also linked to that slot (vars[1] bit 11). */
-u32 cmd_slot_set_record_state(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd)
+/* Script command: gives a slot's sprite an action at the speed it had. With a state the script waits for the slot. */
+u32 cmd_slot_set_record_state(struct BattleScript *owner, struct BattleThread *thread,
+                              struct SlotAnimStateCmd *cmd)
 {
     struct Actor *entry;
     struct Sprite *obj;
     u16 savedShade;
 
-    if (cmd->unk10 != 0)
+    if (cmd->state != 0)
     {
         thread->thread.flags |= BATTLE_SCRIPT_WAIT_SLOT;
-        thread->linkedSlot = cmd->unk0;
+        thread->linkedSlot = cmd->slot;
     }
-    thread = &owner->state->slots[cmd->unk0];
-    refresh_slot_view(owner, cmd->unk0);
-    if ((s32)cmd->unk0 <= 7)
-        entry = WORLD_SLOT_ACTOR(cmd->unk0);
+    thread = &owner->state->slots[cmd->slot];
+    refresh_slot_view(owner, cmd->slot);
+    if ((s32)cmd->slot <= 7)
+        entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR(cmd->unk0);
+        entry = WORK_SLOT_ACTOR(cmd->slot);
     obj = entry->sprite;
     if (obj != NULL)
         savedShade = obj->animSpeed;
     else
         savedShade = 0x10;
-    if ((s32)cmd->unk0 <= 7)
-        entry = WORLD_SLOT_ACTOR(cmd->unk0);
+    if ((s32)cmd->slot <= 7)
+        entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR(cmd->unk0);
-    sprite_set_action(entry, cmd->unk8, cmd->unk4, 0);
-    slot_set_flag6(owner, (s16)cmd->unk0, (s8)cmd->unkC);
-    if ((s32)cmd->unk0 <= 7)
-        entry = WORLD_SLOT_ACTOR(cmd->unk0);
+        entry = WORK_SLOT_ACTOR(cmd->slot);
+    sprite_set_action(entry, cmd->action, cmd->anim, 0);
+    slot_set_flag6(owner, (s16)cmd->slot, (s8)cmd->flag6);
+    if ((s32)cmd->slot <= 7)
+        entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR(cmd->unk0);
+        entry = WORK_SLOT_ACTOR(cmd->slot);
     obj = entry->sprite;
     obj->animSpeed = savedShade;
     obj->flags.bits.hold = 0;
-    return flags_vars_set_obj_state(owner->ctx, &thread->thread, obj, cmd->unk10, 0);
+    return flags_vars_set_obj_state(owner->ctx, &thread->thread, obj, cmd->state, 0);
 }
 
-/* Script command, like cmd_slot_set_flags but on slot cmd->unk0: sets the slot's sprite action
- * (cmd->unk8, with anim cmd->unk4), reloads its record (s16 at +0xC) and sets its flag 6 (s8 at
- * +0x10), keeping the object's byte at +0x20 across the action change, and sets the object's
- * status bit 4. */
-u32 cmd_slot_reload_object(struct BattleScript *owner, void *unused, struct Cmd *cmd)
+/* Script command, like cmd_slot_set_flags but on a slot of choice: sets its sprite's action, record and flag 6
+ * at the speed it had, and holds it. */
+u32 cmd_slot_reload_object(struct BattleScript *owner, void *unused, struct SlotAnimReloadCmd *cmd)
 {
     struct Actor *entry;
     struct Sprite *obj;
     u16 savedUnk20;
 
-    refresh_slot_view(owner, *(s16 *)cmd);
-    if ((s32)cmd->unk0 <= 7)
-        entry = WORLD_SLOT_ACTOR(cmd->unk0);
+    refresh_slot_view(owner, (s16)cmd->slot);
+    if ((s32)cmd->slot <= 7)
+        entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR((s32)cmd->unk0);
+        entry = WORK_SLOT_ACTOR((s32)cmd->slot);
     obj = entry->sprite;
     if (obj != NULL)
         savedUnk20 = obj->animSpeed;
     else
         savedUnk20 = 0x10;
-    if ((s32)cmd->unk0 <= 7)
-        entry = WORLD_SLOT_ACTOR(cmd->unk0);
+    if ((s32)cmd->slot <= 7)
+        entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR((s32)cmd->unk0);
-    sprite_set_action(entry, cmd->unk8, cmd->unk4, 0);
-    slot_reload_record(owner, *(s16 *)cmd, *(s16 *)((u8 *)cmd + 0xC));
-    slot_set_flag6(owner, *(s16 *)cmd, *(s8 *)((u8 *)cmd + 0x10));
-    if ((s32)cmd->unk0 <= 7)
-        entry = WORLD_SLOT_ACTOR(cmd->unk0);
+        entry = WORK_SLOT_ACTOR((s32)cmd->slot);
+    sprite_set_action(entry, cmd->action, cmd->anim, 0);
+    slot_reload_record(owner, (s16)cmd->slot, cmd->record);
+    slot_set_flag6(owner, (s16)cmd->slot, cmd->flag6);
+    if ((s32)cmd->slot <= 7)
+        entry = WORLD_SLOT_ACTOR(cmd->slot);
     else
-        entry = WORK_SLOT_ACTOR((s32)cmd->unk0);
+        entry = WORK_SLOT_ACTOR((s32)cmd->slot);
     obj = entry->sprite;
     obj->animSpeed = savedUnk20;
     obj->flags.bits.hold = 1;
@@ -582,10 +652,10 @@ u32 cmd_slot_reload_flagged(struct BattleScript *owner, void *unused, struct Slo
     return 1;
 }
 
-/* Script command on the owner's current slot (slotCode - 7), like cmd_slot_mode_cmd: cmd->unk0
+/* Script command on the owner's current slot (slotCode - 7), like cmd_slot_mode_cmd: args[0]
  * 0 sets and 1 clears status bit 4 of the slot's object (slots 0-15, 16: gWorld->entry278,
  * 17-18: gWorld->entries284, 19: gWorld->obj368); 2 applies the pose to the slot entry's parts. */
-u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cmd)
+u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
 {
     u8 slot;
     s32 mode;
@@ -593,7 +663,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cm
     struct Actor *entry;
 
     slot = owner->state->curThread - 7;
-    mode = cmd->unk0;
+    mode = args[0];
     switch (mode)
     {
     case 0:
@@ -754,13 +824,12 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
     return 1;
 }
 
-u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd)
+u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, s32 *args)
 {
     struct Actor *entry;
     s32 idx;
     s32 paletteMask;
     s32 palette;
-    u32 *args = (u32 *)cmd;
 
     if (args[0] == 0x3F)
         args[0] = thread->slot;
@@ -781,20 +850,19 @@ u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, 
     return 1;
 }
 
-/* Script command: stores the distance in pixels between the battle objects in slots cmd->unk8 and
- * cmd->unkC into script variable *(s16 *)cmd (see cmd_set_var_from_source). Only mode 0
- * (cmd->unk4) exists; any other leaves the value unset. Positions are 24.8 fixed point: each is
- * brought down to 1/16 pixel first so the squares don't overflow. */
-u32 cmd_set_var_distance(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd, u32 *vars)
+/* Script command: stores the distance in pixels between two slots' actors into a script variable. There is only
+ * mode 0. The positions are brought down to 1/16 pixel first so that the squares don't overflow. */
+u32 cmd_set_var_distance(struct BattleScript *owner, struct BattleThread *thread, struct DistanceVarCmd *cmd,
+                         u32 *vars)
 {
     s32 distance;
     struct SpriteNode a;
     struct SpriteNode b;
 
-    if (cmd->unk4 == 0)
+    if (cmd->mode == 0)
     {
-        a = *ACTOR_NODE(&gWorld->slots[cmd->unk8]->body);
-        b = *ACTOR_NODE(&gWorld->slots[cmd->unkC]->body);
+        a = *ACTOR_NODE(&gWorld->slots[cmd->slotA]->body);
+        b = *ACTOR_NODE(&gWorld->slots[cmd->slotB]->body);
         a.x = a.x / 0x10;
         a.y = a.y / 0x10;
         a.z = a.z / 0x10;
@@ -804,25 +872,22 @@ u32 cmd_set_var_distance(struct BattleScript *owner, struct BattleThread *thread
         distance =
             SQRT((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z)) / 0x10;
     }
-    set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *(s16 *)cmd, distance);
+    set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, cmd->var, distance);
     return 1;
 }
 
-/* Script command: stores a value from one of ten battle sources (cmd->unk4) into script
- * variable *(s16 *)cmd (set_var: <= 60 a local word, then a flag, then a global var).
- * gWorld->cur is the acting battle object; its +0xEC is >= 0 for an enemy and ~party
- * index for a hero. */
-u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd,
+/* Script command: stores something of the battle into a script variable (see set_var). */
+u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thread, struct SourceVarCmd *cmd,
                             u32 *vars)
 {
     s32 value;
 
-    switch (cmd->unk4)
+    switch (cmd->source)
     {
-    case 0:
+    case SOURCE_ROUND:
         value = gWorld->round;
         break;
-    case 1: /* the actor's id: an enemy's own, a hero's party index + 6 */
+    case SOURCE_ACTIVE_ID:
     {
         s16 *actorIndex = &gWorld->active->id;
         if (*actorIndex >= 0)
@@ -831,38 +896,38 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
             value = 5 - *actorIndex;
     }
     break;
-    case 2: /* a hero's low 5 bits at +0x110, -1 for an enemy */
+    case SOURCE_ACTIVE_ATTACK:
         if (gWorld->active->id < 0)
             value = gWorld->active->attackFlags.bits.attack;
         else
             value = -1;
         break;
-    case 3: /* byte +0xF4 of the object linked at +0x34 (through its +0x28), or -1 */
+    case SOURCE_OWNER_SLOT:
         if (gWorld->active->body.owner != NULL)
             value = gWorld->active->body.owner->part->slot;
         else
             value = -1;
         break;
-    case 4:
+    case SOURCE_ACTIVE_SLOT:
         value = gWorld->active->slot;
         break;
-    case 5:
+    case SOURCE_BATTLE:
         value = gWorld->battle;
         break;
-    case 6:
+    case SOURCE_FRAME_INDEX:
         value = world_frame_index(owner);
         break;
-    case 7:
+    case SOURCE_FRAME_INDEX_B:
         value = world_frame_index_b(owner);
         break;
-    case 8:
+    case SOURCE_ENEMY_STATE:
         value = gWorld->active->enemyState;
         break;
-    case 9:
+    case SOURCE_LANDED_ON:
         value = gWorld->hitFlags.bits.landedOn;
         break;
     }
-    set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *(s16 *)cmd, value);
+    set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, cmd->var, value);
     return 1;
 }
 

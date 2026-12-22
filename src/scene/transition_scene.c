@@ -5,7 +5,6 @@
 #include "struct/vec2.h"
 #include "struct/sys.h"
 #include "struct/cam_obj.h"
-#include "struct/task_obj.h"
 #include "struct/trans_step.h"
 #include "struct/game_mode.h"
 #include "struct/vt_slot.h"

@@ -40,10 +40,10 @@
 
 struct CmpRecord
 {
-    u8 op;
+    u8 op; /* enum CompareOp */
     u8 filler1[3];
     u32 a;
-    u32 value;
+    u32 pc;
 };
 
 struct CmpMatchRecord
@@ -65,26 +65,26 @@ struct KeyGroupRecord
 
 struct VarCmd
 {
-    s16 index;
+    s16 var;
     u8 filler2[2];
-    u32 word4;
+    u32 arg;
 };
 
+/* Arguments of the commands that draw a text (draw_text_prim) */
 struct TextItemRec
 {
-    u8 byte0;
+    u8 slot;
     u8 filler1[3];
-    s16 half4;
+    s16 x;
     u8 filler6[2];
-    s16 half8;
-    s32 wordC;
-    u16 half10;
+    s16 y;
+    s32 size; /* width of the box << 8 | height, or its index in gTextWidthTable */
+    u16 a6;
     u8 filler12[2];
-    u16 half14;
-    u8 filler16[2];
-    u8 byte18;
+    u32 style;
+    u8 sound;
     u8 filler19[3];
-    u32 word1C;
+    u8 **langTable;
 };
 
 struct KeyMatchRecord
@@ -398,19 +398,30 @@ u32 cmd_read_store(void *ctx, struct ScriptThread *thread, u32 *args, u32 *vars)
     return 1;
 }
 
+/* Arguments of counter_step_and_branch: the end of a loop */
 struct CounterRec
 {
-    u32 word0;
-    u8 op4;
+    u32 mode; /* bits 0-2: enum LoopStep, bits 3-4: LOOP_END_* */
+    u8 op; /* enum CompareOp */
     u8 filler5[3];
-    u32 cmp8;
-    u32 value;
+    u32 limit;
+    u32 loopPc;
 };
 
-/* Runs one counter record of a script object. The counter (4 bytes at +0x54 of the slot picked by countA6)
- * is stepped by the record's mode (3/4 before the test, 1/2 after it) and compared with the record's
- * operand. A true test sets the object's word0 to the record's value; the 0x10 and 0x18 flags then pop the
- * counter index, and a false test with the 0x18 flag does too. */
+enum LoopStep
+{
+    LOOP_INC_AFTER = 1, /* the counter changes after the comparison */
+    LOOP_DEC_AFTER,
+    LOOP_INC_BEFORE,
+    LOOP_DEC_BEFORE
+};
+
+#define LOOP_END_MASK 0x18
+#define LOOP_END_IF_TRUE 0x10 /* a jump leaves the loop */
+#define LOOP_END_IF_FALSE 0x18 /* going on leaves the loop */
+
+/* Script command: steps the innermost loop counter and compares it with a limit; if that holds, the script jumps
+ * back to loopPc. */
 u32 counter_step_and_branch(void *ctx, struct ScriptThread *thread, struct CounterRec *rec)
 {
     u8 *counterIdx = &thread->loopDepth;
@@ -422,107 +433,101 @@ u32 counter_step_and_branch(void *ctx, struct ScriptThread *thread, struct Count
     slot = (u8 *)thread + (*counterIdx << 2);
     slot += 0x54;
     counter = (u32 *)slot;
-    mode = rec->word0 & ~0x18;
+    mode = rec->mode & ~LOOP_END_MASK;
     mode = (u8)mode;
 
-    if (mode == 3)
+    if (mode == LOOP_INC_BEFORE)
     {
         *counter = *counter + 1;
     }
-    else if (mode == 4)
+    else if (mode == LOOP_DEC_BEFORE)
     {
         *counter = *counter - 1;
     }
-    cmpResult = (u8)compare_op(ctx, rec->op4, rec->cmp8, *counter);
+    cmpResult = (u8)compare_op(ctx, rec->op, rec->limit, *counter);
     if (cmpResult != 0)
     {
-        thread->pc = rec->value;
-        if ((rec->word0 & 0x18) == 0x10)
+        thread->pc = rec->loopPc;
+        if ((rec->mode & LOOP_END_MASK) == LOOP_END_IF_TRUE)
         {
             (*counterIdx)--;
             *counter = 0;
             return 1;
         }
     }
-    else if ((rec->word0 & 0x18) == 0x18)
+    else if ((rec->mode & LOOP_END_MASK) == LOOP_END_IF_FALSE)
     {
         (*counterIdx)--;
         *counter = cmpResult;
         return 1;
     }
-    if (mode == 1)
+    if (mode == LOOP_INC_AFTER)
     {
         *counter = *counter + 1;
     }
-    else if (mode == 2)
+    else if (mode == LOOP_DEC_AFTER)
     {
         *counter = *counter - 1;
     }
     return 1;
 }
 
-/* Stores the first parameter set in script object obj: word8, wordC, halfA2 and byteA5. */
-void set_obj_params_a(void *ctx, struct ScriptThread *obj, u32 word8, u32 wordC, u16 halfA2, u8 byteA5)
+/* Queues a script behind the thread's current one. */
+void set_obj_params_a(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
-    obj->nextPc = word8;
-    obj->nextEnd = wordC;
-    obj->nextFlags = halfA2;
-    obj->nextCaller = byteA5;
+    thread->nextPc = pc;
+    thread->nextEnd = end;
+    thread->nextFlags = flags;
+    thread->nextCaller = caller;
 }
 
-/* Stores a new parameter set in script object obj: word0 and word4 (the object word0 names and its
- * second word), clears word10, and sets halfA0 and byteA4. */
-void set_obj_params_b(void *ctx, struct ScriptThread *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4)
+/* Gives the thread a script to run from pc up to end. */
+void set_obj_params_b(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
-    obj->pc = word0;
-    obj->end = word4;
-    obj->returnPc = 0;
-    obj->flags = halfA0;
-    obj->caller = byteA4;
+    thread->pc = pc;
+    thread->end = end;
+    thread->returnPc = 0;
+    thread->flags = flags;
+    thread->caller = caller;
 }
 
-/* Clears obj's wordC, word8, byteA5 and halfA2. When obj's halfA0 bit 3 is set, it also clears bit 2
- * of linked, the object that obj's word0 points to. */
-void clear_obj_fields(void *ctx, struct ScriptThread *obj, struct ScriptThread *linked)
+/* Drops the thread's queued script, and lets the caller of its current one go on. The two callers below pass the
+ * new script instead of a thread. */
+void clear_obj_fields(void *ctx, struct ScriptThread *thread, struct ScriptThread *caller)
 {
-    if ((obj->flags & 8) != 0)
+    if ((thread->flags & SCRIPT_RESUME_CALLER) != 0)
     {
-        linked->flags &= 0xFFFB;
+        caller->flags &= 0xFFFF ^ SCRIPT_PAUSED;
     }
-    obj->nextEnd = 0;
-    obj->nextPc = 0;
-    obj->nextCaller = 0;
-    obj->nextFlags = 0;
+    thread->nextEnd = 0;
+    thread->nextPc = 0;
+    thread->nextCaller = 0;
+    thread->nextFlags = 0;
 }
 
-/* Resets script object obj's first parameter set: clear_obj_fields (which also clears bit 2 of the
- * object `first` points at when obj's bit 3 is set), then set_obj_params_a stores first, second,
- * the u16 at 0xA2 and the byte at 0xA5. */
-void reset_obj_params_a(void *ctx, struct ScriptThread *obj, u32 first, u32 second, u16 halfA2Value,
-                        u8 byteA5Value)
+/* Replaces the thread's queued script. */
+void reset_obj_params_a(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
-    clear_obj_fields(ctx, obj, (struct ScriptThread *)first);
-    set_obj_params_a(ctx, obj, first, second, halfA2Value, byteA5Value);
+    clear_obj_fields(ctx, thread, (struct ScriptThread *)pc);
+    set_obj_params_a(ctx, thread, pc, end, flags, caller);
 }
 
-/* Resets obj's parameters for a new use: clear_obj_fields first (it may clear bit 2 of halfA0 in
- * the object word0 points to), then set_obj_params_b stores word0, word4, halfA0 and byteA4. */
-void reset_obj_params_b(void *ctx, struct ScriptThread *obj, u32 word0, u32 word4, u16 halfA0, u8 byteA4)
+/* Starts a script in the thread, in place of what it runs and has queued. */
+void reset_obj_params_b(void *ctx, struct ScriptThread *thread, u32 pc, u32 end, u16 flags, u8 caller)
 {
-    clear_obj_fields(ctx, obj, (struct ScriptThread *)word0);
-    set_obj_params_b(ctx, obj, word0, word4, halfA0, byteA4);
+    clear_obj_fields(ctx, thread, (struct ScriptThread *)pc);
+    set_obj_params_b(ctx, thread, pc, end, flags, caller);
 }
 
-/* Sets the script record's wait state for one object. Toggles the record's flip bit (b6) with flip, then:
-   a nonzero wait makes the script wait on the object (its word9C holds wait, halfA0 gets the animation-wait
-   bit 0x20, mode 1); zero clears the wait (mode 0). Returns 1 when nothing is left to wait for. */
-u8 flags_vars_set_obj_state(void *ctx, struct ScriptThread *obj, struct Sprite *sprite, u8 wait, u8 flip)
+/* Mirrors the sprite if flip is set. With a nonzero wait its animation repeats and the script waits until it has
+ * played that many times; otherwise it plays once. Returns 1 when there is nothing to wait for. */
+u8 flags_vars_set_obj_state(void *ctx, struct ScriptThread *thread, struct Sprite *sprite, u8 wait, u8 flip)
 {
     sprite->oam.flip.x ^= flip;
     if (wait != 0)
     {
-        obj->waitTimer = wait;
-        obj->flags |= 0x20;
+        thread->waitTimer = wait;
+        thread->flags |= SCRIPT_WAIT_ANIM;
         sprite->flags.bits.mode = 1;
     }
     else
@@ -626,8 +631,7 @@ void unpack_stream_values(void *ctx, u32 *args, u32 *outX, u32 *outY, u32 *outZ)
     }
 }
 
-/* Counts the script object's word at 0x9C down one step. When it reaches zero, clears flag 0x10 in the
-   halfword at 0xA0. */
+/* Counts the thread's wait down; at 0 the script goes on. */
 void tick_obj_timer(void *ctx, struct ScriptThread *thread)
 {
     s32 t = thread->waitTimer - 1;
@@ -635,7 +639,7 @@ void tick_obj_timer(void *ctx, struct ScriptThread *thread)
     thread->waitTimer = t;
     if (t == 0)
     {
-        thread->flags &= 0xFFEF;
+        thread->flags &= 0xFFFF ^ SCRIPT_WAIT_TIMER;
     }
 }
 
@@ -670,18 +674,17 @@ u32 compare_op(void *ctx, u32 op, u32 a, u32 b)
     return 0;
 }
 
-/* Script command: stores the system language (gSys.lang) in the variable cmd->index, in the
- * variable bank midSlots. Only when cmd->word4 is 0: otherwise the value is left unset, as in the
- * original. Always returns 1 (the command is done). */
+/* Script command: stores the language in a script variable. There is only case 0; with another the value is left
+ * unset. */
 u32 cmd_set_var_lang(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)
 {
     u32 lang;
 
-    if (cmd->word4 == 0)
+    if (cmd->arg == 0)
     {
         lang = gSys.lang;
     }
-    set_var(vars, thread->vars, NULL, NULL, cmd->index, lang);
+    set_var(vars, thread->vars, NULL, NULL, cmd->var, lang);
     return 1;
 }
 
@@ -722,19 +725,17 @@ u32 dispatch_obj_mode_call(void *ctx, void *unused, u32 *mode_ptr)
     return 1;
 }
 
-/* Script command "set if": when the record's condition holds (its op on rec->a and obj->word98, see
- * compare_op), copies rec->value into obj->word0. Always returns 1 (done). */
+/* Script command: jumps to rec->pc if the comparison of rec->a with the switch value holds. */
 u32 set_obj_if_cmp(void *ctx, struct ScriptThread *thread, struct CmpRecord *rec)
 {
     if ((u8)compare_op(ctx, rec->op, rec->a, thread->switchValue))
     {
-        thread->pc = rec->value;
+        thread->pc = rec->pc;
     }
     return 1;
 }
 
-/* Pops the top entry off the object's entry stack: the count goes down by one and the freed entry is
- * cleared. */
+/* Script command: leaves the innermost loop. */
 u32 pop_obj_entry(void *ctx, struct ScriptThread *thread)
 {
     u8 *count = &thread->loopDepth;
@@ -746,16 +747,14 @@ u32 pop_obj_entry(void *ctx, struct ScriptThread *thread)
     return 1;
 }
 
-/* Script command: stores the word at src in obj->word98, the value later set-if tests compare against (see
- * set_obj_if_cmp). Returns 1 (done). */
+/* Script command: sets the value that the following set_obj_if_cmp commands compare. */
 u32 set_obj_word_98(void *ctx, struct ScriptThread *thread, u32 *value)
 {
     thread->switchValue = *value;
     return 1;
 }
 
-/* Appends the word at src to the object's entries table (the slot at countA6, 4 bytes each at +0x58) and
- * bumps countA6. Returns 1. */
+/* Script command: starts a loop, with its counter at *src. */
 u32 push_obj_entry(void *ctx, struct ScriptThread *thread, u32 *src)
 {
     *(thread->loopCounters + thread->loopDepth) = *src;
@@ -763,8 +762,7 @@ u32 push_obj_entry(void *ctx, struct ScriptThread *thread, u32 *src)
     return 1;
 }
 
-/* table[0] is the number of entries, table[1..] the entries (0 = none). Picks one at random and, if it
- * isn't 0, writes it to *out. Always returns 1. */
+/* Script command: jumps to one of table[0] places at random (0: goes on). */
 u32 pick_random_entry(void *ctx, struct ScriptThread *thread, u32 *table)
 {
     s32 count = table[0];
@@ -779,15 +777,14 @@ u32 pick_random_entry(void *ctx, struct ScriptThread *thread, u32 *table)
     return 1;
 }
 
-/* Script command: stores a random number below cmd->word4 in the variable cmd->index (set_var on the
-   object's variable block; mid selects the variable table). Always returns 1. */
+/* Script command: stores a random number below cmd->arg in a script variable. */
 u32 random_obj_placement(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)
 {
-    s32 range = cmd->word4;
+    s32 range = cmd->arg;
     u32 rnd = mt19937_next();
     s32 pick = rand_below(range, rnd);
 
-    set_var(vars, thread->vars, NULL, NULL, cmd->index, pick);
+    set_var(vars, thread->vars, NULL, NULL, cmd->var, pick);
     return 1;
 }
 
@@ -872,11 +869,11 @@ u32 copy_on_key_match_b(void *ctx, struct ScriptThread *thread, struct KeyMatchR
     return 1;
 }
 
-/* Script command: sets the variable named by cmd->index to the keys held in gSys.keys2E. ctx is unused.
+/* Script command: sets the variable named by cmd->var to the keys held in gSys.keys2E. ctx is unused.
    Returns 1. */
 u32 set_var_from_keys(void *ctx, struct ScriptThread *thread, struct VarCmd *cmd, u32 *vars)
 {
-    set_var(vars, thread->vars, NULL, NULL, cmd->index, gSys.keys[0].fired);
+    set_var(vars, thread->vars, NULL, NULL, cmd->var, gSys.keys[0].fired);
     return 1;
 }
 
@@ -1196,7 +1193,7 @@ u32 set_ramp0_if_zero(void *ctx, void *unused, u32 *rec)
 
 /* Script command for the sound slots. Op 0 sets the slot's value to -1 (set_slot_value(id, -1)),
    op 1 stops song args[0] (or every song when it is 0), and op 2 waits while the sound args[0]
-   is playing: then it jumps to state->word14 and ends this command with 0. Returns 1 to carry on
+   is playing: then it is run again and returns 0. Returns 1 to carry on
    with the script. */
 u32 slot_value_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
 {
@@ -1265,7 +1262,7 @@ u32 set_slot_param(void *ctx, void *unused, u32 *args)
 
 /* Script command for the sound slots. Op 0 and 1 set the slot's song (volume -1 or 0xFF),
  * ops 2 and 3 set its level and period. Op 4 is a sub-command: 0 and 1 reset the slot, 2
- * jumps to state->word14 when the slot's bit is set and ends this command with 0.
+ * is run again while the slot's bit is set.
  * Returns 1 to carry on with the script. */
 u32 slot_target_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
 {
@@ -1371,33 +1368,30 @@ u32 branch_if_state_bit(void *ctx, struct TextHolder *text, struct ScriptThread 
     return 1;
 }
 
-/* Draws one text item from its record: the size word gives the box width (high byte) and the glyph height
- * (low byte, looked up in gTextWidthTable), and the style word is repacked into the draw flags. */
+/* Script command: draws a text, with the draw flags made from rec->style and the height looked up. */
 u32 draw_text_item_raw(void *ctx, struct TextHolder *text, void *unused, struct TextItemRec *rec)
 {
-    u32 size = rec->wordC;
-    u32 style = *(u32 *)((u8 *)rec + 0x14);
+    u32 size = rec->size;
+    u32 style = rec->style;
     u32 width = (u8)((s32)size >> 8);
     u32 height = (u8)gTextWidthTable[size & 0xFF];
     u16 flags;
 
     flags = ((style << 2) & 0x800) | (((style - 0x80) << 1) & 0x300) | ((style << 1) & 0xC0) | (style & 0x1F);
-    draw_text_prim(text, rec->byte0, rec->half4, rec->half8, width, height, rec->half10, flags, rec->byte18,
-                   (u8 **)rec->word1C);
+    draw_text_prim(text, rec->slot, rec->x, rec->y, width, height, rec->a6, flags, rec->sound,
+                   rec->langTable);
     return 1;
 }
 
-/* Draws one text item from its record with the draw flags already stored in it (draw_text_item_raw repacks
- * the style word instead). */
+/* Script command: draws a text; rec->style holds the draw flags. */
 u32 text_item_draw_stored_flags(void *ctx, struct TextHolder *text, void *unused, struct TextItemRec *rec)
 {
-    draw_text_prim(text, rec->byte0, rec->half4, rec->half8, (u8)(rec->wordC >> 8), (u8)rec->wordC,
-                   rec->half10, rec->half14, rec->byte18, (u8 **)rec->word1C);
+    draw_text_prim(text, rec->slot, rec->x, rec->y, (u8)(rec->size >> 8), (u8)rec->size, rec->a6,
+                   (u16)rec->style, rec->sound, rec->langTable);
     return 1;
 }
 
-/* Starts a countdown on the script object from *count (its word9C). A nonzero count sets halfA0 bit 0x10 and
-   returns 0 (the script waits); a zero count returns 1 (nothing to wait for). */
+/* Script command: waits *count frames. */
 u32 set_obj_word9c_flag(void *ctx, struct ScriptThread *thread, u32 *count)
 {
     u32 result;
@@ -1405,7 +1399,7 @@ u32 set_obj_word9c_flag(void *ctx, struct ScriptThread *thread, u32 *count)
     thread->waitTimer = *count;
     if (thread->waitTimer != 0)
     {
-        thread->flags |= 0x10;
+        thread->flags |= SCRIPT_WAIT_TIMER;
         result = 0;
     }
     else
@@ -1415,8 +1409,7 @@ u32 set_obj_word9c_flag(void *ctx, struct ScriptThread *thread, u32 *count)
     return result;
 }
 
-/* Command handler: if record[0] is 1, stashes the current word0 in word10 first, then sets word0 to
- * record[1]. restore_obj_word0 undoes it. Always returns 1. */
+/* Script command: jumps to record[1]. With record[0] == 1 it is a call: restore_obj_word0 returns from it. */
 u32 set_obj_word0_saved(void *ctx, struct ScriptThread *thread, u32 *record)
 {
     if (record[0] == 1)
@@ -1427,8 +1420,7 @@ u32 set_obj_word0_saved(void *ctx, struct ScriptThread *thread, u32 *record)
     return 1;
 }
 
-/* Undoes set_obj_word0_saved: if a word0 was stashed in word10, puts it back and clears the stash;
-   otherwise copies the current word0 into word4. Always returns 1. */
+/* Script command: returns from a call, or ends the script. */
 u32 restore_obj_word0(void *ctx, struct ScriptThread *thread)
 {
     register u32 saved asm("r2") = thread->returnPc;
@@ -1445,8 +1437,7 @@ u32 restore_obj_word0(void *ctx, struct ScriptThread *thread)
     return 1;
 }
 
-/* Sets the object's cursor (word4) to its current script position (word0) and clears the stash (word10).
-   Always returns 1. */
+/* Script command: ends the script. */
 u32 reset_cursor(void *ctx, struct ScriptThread *thread)
 {
     thread->end = thread->pc;

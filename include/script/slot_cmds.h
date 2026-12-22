@@ -3,7 +3,6 @@
 
 #include "global.h"
 
-struct Cmd;
 struct BattleScript;
 struct ScriptThread;
 struct SlotActionCmd;
@@ -11,31 +10,39 @@ struct SlotActionWaitCmd;
 struct SlotRecordCmd;
 struct SlotReloadCmd;
 struct SlotStateCmd;
+struct SlotAnimStateCmd;
+struct SlotAnimReloadCmd;
+struct SlotMoveCmd;
+struct SlotPosCmd;
+struct DistanceVarCmd;
+struct SourceVarCmd;
 
 /* Script commands that move, set, release and spawn the sprite slots of an owner. */
 
 u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd);
 u32 owner_entry_cmds_cmd_slot_set_motion(struct BattleScript *owner, struct ScriptThread *thread,
-                                         struct Cmd *cmd);
-u32 cmd_slot_set_position(struct BattleScript *owner, void *unused, struct Cmd *cmd);
+                                         struct SlotMoveCmd *cmd);
+u32 cmd_slot_set_position(struct BattleScript *owner, void *unused, struct SlotPosCmd *cmd);
 u32 cmd_slot_set_step(struct BattleScript *owner, void *unused, s32 *args);
 u32 cmd_copy_slot_flag(struct BattleScript *owner, struct ScriptThread *thread, u32 *args);
-u32 cmd_slot_restart(struct BattleScript *owner, struct ScriptThread *thread, struct Cmd *cmd);
+u32 cmd_slot_restart(struct BattleScript *owner, struct ScriptThread *thread, s16 *args);
 u32 cmd_slot_set_object_state(struct BattleScript *owner, struct ScriptThread *thread,
                               struct SlotStateCmd *cmd);
 u32 cmd_slot_set_flags(struct BattleScript *owner, void *unused, struct SlotActionCmd *cmd);
 u32 cmd_slot_apply_state(struct BattleScript *owner, struct ScriptThread *thread,
                          struct SlotActionWaitCmd *cmd);
 u32 cmd_slot_reset_record(struct BattleScript *owner, void *unused, struct SlotRecordCmd *cmd);
-u32 cmd_slot_set_record_state(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd);
-u32 cmd_slot_reload_object(struct BattleScript *owner, void *unused, struct Cmd *cmd);
+u32 cmd_slot_set_record_state(struct BattleScript *owner, struct BattleThread *thread,
+                              struct SlotAnimStateCmd *cmd);
+u32 cmd_slot_reload_object(struct BattleScript *owner, void *unused, struct SlotAnimReloadCmd *cmd);
 u32 cmd_slot_set_cmd_state(struct BattleScript *owner, struct BattleThread *thread, struct SlotStateCmd *cmd);
 u32 cmd_slot_reload_flagged(struct BattleScript *owner, void *unused, struct SlotReloadCmd *cmd);
-u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cmd);
+u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args);
 u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args);
-u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd);
-u32 cmd_set_var_distance(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd, u32 *vars);
-u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thread, struct Cmd *cmd,
+u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, s32 *args);
+u32 cmd_set_var_distance(struct BattleScript *owner, struct BattleThread *thread, struct DistanceVarCmd *cmd,
+                         u32 *vars);
+u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thread, struct SourceVarCmd *cmd,
                             u32 *vars);
 u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread *thread, s32 *cmd, u32 *vars);
 u32 cmd_slot_set_field(void *unused0, void *unused1, u32 *cmd);
