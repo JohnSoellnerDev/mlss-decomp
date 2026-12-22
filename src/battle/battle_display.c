@@ -2448,7 +2448,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
     }
     scroll = gWorld->listScroll[kind];
 
-    do
+    while (1)
     {
         idx = scroll + row;
         if (idx >= count)
@@ -2654,11 +2654,14 @@ void draw_world_effect_rows(struct WorldEffect *obj)
             {
                 copy_gauge_tiles(obj);
             }
-            goto display;
+            break;
         }
-    } while (vcount_store((u8 *)&vslot) <= 0x46);
-    obj->row = row;
-display:
+        if (vcount_store((u8 *)&vslot) > 0x46)
+        {
+            obj->row = row;
+            break;
+        }
+    }
     draw_obj_display(obj);
 }
 

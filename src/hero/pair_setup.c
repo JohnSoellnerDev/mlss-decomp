@@ -388,35 +388,32 @@ void start_random_handle(struct Actor *obj)
  * a particle whose bounce is too small (vz <= 0xFF) is taken off the list and released. */
 void sprite_nodes_fall(struct Actor *actor)
 {
-    s32 height;
     struct SpriteNode *prev = actor->node->chain;
     struct SpriteNode *particle;
-next:
-    particle = prev->next;
-
-    if (particle == NULL)
+    while (1)
     {
-        return;
-    }
-    particle->x += particle->vx;
-    particle->y += particle->vy;
-    height = particle->z += particle->vz;
-    particle->vz -= 0x66;
-    if (((height - 1) + 1) > 0)
-    {
-        prev = particle;
-        goto next;
-    }
-    particle->z = 0;
-    particle->vx /= 2;
-    particle->vy /= 2;
-    particle->vz = -particle->vz / 2;
-    if (particle->vz <= 0xFF)
-    {
+        particle = prev->next;
+        if (particle == NULL)
+            return;
+        particle->x += particle->vx;
+        particle->y += particle->vy;
+        particle->z += particle->vz;
+        particle->vz -= 0x66;
+        if (particle->z > 0)
+        {
+            prev = particle;
+            continue;
+        }
         particle->z = 0;
-        prev->next = sprite_node_release(particle);
+        particle->vx /= 2;
+        particle->vy /= 2;
+        particle->vz = -particle->vz / 2;
+        if (particle->vz <= 0xFF)
+        {
+            particle->z = 0;
+            prev->next = sprite_node_release(particle);
+        }
     }
-    goto next;
 }
 
 /*

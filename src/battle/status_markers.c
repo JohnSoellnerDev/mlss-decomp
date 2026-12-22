@@ -442,7 +442,7 @@ void marker_flag800_update(struct ActorPart *obj)
     s32 linkX;
     s32 linkY;
     s32 frame;
-    s32 bank;
+    s16 bank;
     s32 bankBit;
     s32 bankPos;
     s32 step;
@@ -468,19 +468,8 @@ void marker_flag800_update(struct ActorPart *obj)
     sprite = obj->body.sprite;
     if (sprite->oamNodes != NULL && sprite->oamNodes->attr3 == 0 && (sprite->flags.byte & 0x20) == 0)
     {
-        bank = 0;
-        mask = sprite->palMask;
-        if ((mask & 1) == 0)
-        {
-            bankBits = mask;
-            bankBit = 1;
-        next_bank:
-            step = (bank << 16) + 0x10000;
-            bank = (u32)step >> 16;
-            bankPos = step >> 16;
-            if (bankPos <= 15 && ((bankBits >> bankPos) & bankBit) == 0)
-                goto next_bank;
-        }
+        for (bank = 0; bank <= 15 && ((sprite->palMask >> bank) & 1) == 0; bank++)
+            ;
         head = gModelCtx->oamCur;
         cur = head;
         linkX = sprite->x;

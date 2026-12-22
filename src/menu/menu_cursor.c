@@ -523,20 +523,21 @@ u8 menu_reel_state1(struct PauseMenu *obj)
     {
         u8 oldCount;
 
-        if (++obj->reelTimer <= 60)
-            goto end;
-        oldCount = obj->itemCount[obj->itemList];
-        text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target, obj->reelStat);
-        obj->target = 0;
-        obj->itemCount[obj->itemList] = build_menu_list(obj->items, 3, 0);
-        REEL_FIX_COUNTS(obj, oldCount);
-        obj_load_record(obj->cursor, 0, 0, NULL, 0);
-        reel_show_marker(obj);
-        set_slot_value(0x67, -1);
-        obj->redraw = 1;
-        obj->redrawStep = 1;
-        obj->reelMode = 1;
-        obj->reelTimer = 0;
+        if (++obj->reelTimer > 60)
+        {
+            oldCount = obj->itemCount[obj->itemList];
+            text_slot_set(obj->items[obj->itemPick[obj->itemList] & 0x7F], obj->target, obj->reelStat);
+            obj->target = 0;
+            obj->itemCount[obj->itemList] = build_menu_list(obj->items, 3, 0);
+            REEL_FIX_COUNTS(obj, oldCount);
+            obj_load_record(obj->cursor, 0, 0, NULL, 0);
+            reel_show_marker(obj);
+            set_slot_value(0x67, -1);
+            obj->redraw = 1;
+            obj->redrawStep = 1;
+            obj->reelMode = 1;
+            obj->reelTimer = 0;
+        }
         return 0;
     }
     /* the icon sprite of place 1 is set up again once the redraw is done */
@@ -828,7 +829,6 @@ u8 menu_reel_state1(struct PauseMenu *obj)
             }
         }
     }
-end:
     return 0;
 }
 
@@ -995,22 +995,13 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 u8 before = obj->gearList;
                 if (menu_flag(0x220))
                 {
-                    if (menu_flag(0x222))
-                    {
-                        if (obj->gearList == 0)
-                        {
-                            obj->gearList = 2;
-                            goto back_done;
-                        }
-                    }
+                    if (menu_flag(0x222) && obj->gearList == 0)
+                        obj->gearList = 2;
                     else if (obj->gearList == 0)
-                    {
                         obj->gearList = 1;
-                        goto back_done;
-                    }
-                    obj->gearList--;
+                    else
+                        obj->gearList--;
                 }
-            back_done:
                 if (before != obj->gearList)
                 {
                     set_slot_value(0x5F, -1);

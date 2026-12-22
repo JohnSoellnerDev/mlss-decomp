@@ -422,27 +422,26 @@ struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
 
     cur = gWorld->rasterList;
     prev = NULL;
-    while (cur != NULL && line >= cur->line)
+    while (1)
     {
+        if (cur == NULL || line < cur->line)
+        {
+            node->next = cur;
+            if (prev == NULL)
+            {
+                gWorld->rasterList = node;
+                break;
+            }
+            prev->next = node;
+            break;
+        }
         prev = cur;
         cur = cur->next;
     }
-    node->next = cur;
-    if (prev != NULL)
-    {
-        prev->next = node;
-    linked:
-        if (frameFn == NULL)
-            goto no_frame_fn;
+    if (frameFn != NULL)
         node->fn = frameFn;
-        node->handler = handler;
-        node->line = line;
-        return node;
-    }
-    gWorld->rasterList = node;
-    goto linked;
-no_frame_fn:
-    node->fn = (void *)raster_irq_default;
+    else
+        node->fn = (void *)raster_irq_default;
     node->handler = handler;
     node->line = line;
     return node;
@@ -476,39 +475,36 @@ void task_frame_update(void)
     {
         next = task->next;
         if (task->fn != NULL)
-        {
             task->fn(task);
-            if (task->fn != NULL)
-            {
-                prev = task;
-                goto keep_task;
-            }
-        }
-        // Finished: unlink it and put it back on the free list.
-        if (prev != NULL)
-        {
-            prev->next = next;
-        }
+        if (task->fn != NULL)
+            prev = task;
         else
         {
-            cur = *head;
-            if (cur == task)
+            // Finished: unlink it and put it back on the free list.
+            if (prev != NULL)
             {
-                *head = next;
+                prev->next = next;
             }
             else
             {
-                do
+                cur = *head;
+                if (cur == task)
                 {
-                    prev = cur;
-                    cur = prev->next;
-                } while (cur != task);
-                prev->next = next;
+                    *head = next;
+                }
+                else
+                {
+                    do
+                    {
+                        prev = cur;
+                        cur = prev->next;
+                    } while (cur != task);
+                    prev->next = next;
+                }
             }
+            task->next = gWorld->taskFree;
+            gWorld->taskFree = task;
         }
-        task->next = gWorld->taskFree;
-        gWorld->taskFree = task;
-    keep_task:
         task = next;
     }
 
@@ -524,38 +520,35 @@ void task_frame_update(void)
         {
             rnext = node->next;
             if (node->fn != NULL)
-            {
                 node->fn(node);
-                if (node->fn != NULL)
-                {
-                    rprev = node;
-                    goto keep_node;
-                }
-            }
-            if (rprev != NULL)
-            {
-                rprev->next = rnext;
-            }
+            if (node->fn != NULL)
+                rprev = node;
             else
             {
-                rcur = *rhead;
-                if (rcur == node)
+                if (rprev != NULL)
                 {
-                    *rhead = rnext;
+                    rprev->next = rnext;
                 }
                 else
                 {
-                    do
+                    rcur = *rhead;
+                    if (rcur == node)
                     {
-                        rprev = rcur;
-                        rcur = rprev->next;
-                    } while (rcur != node);
-                    rprev->next = rnext;
+                        *rhead = rnext;
+                    }
+                    else
+                    {
+                        do
+                        {
+                            rprev = rcur;
+                            rcur = rprev->next;
+                        } while (rcur != node);
+                        rprev->next = rnext;
+                    }
                 }
+                node->next = (struct RasterNode *)gWorld->taskFree;
+                gWorld->taskFree = (struct TaskNode *)node;
             }
-            node->next = (struct RasterNode *)gWorld->taskFree;
-            gWorld->taskFree = (struct TaskNode *)node;
-        keep_node:
             node = rnext;
         } while (node != NULL);
 
@@ -3176,19 +3169,15 @@ void task_state_machine(struct TaskNode *task)
         obj = task->obj;
         if (obj == NULL)
         {
-            goto wait_entry;
-        }
-        stateIndex = gWorld->opening;
-        if (stateIndex > 5)
-        {
-            goto default_entry;
+            task->fn = (void *)state_set_flags_and_run;
+            run_obj_entry((u32)state_set_flags_and_run);
+            task_create_list_4c(owner_wait_entry, NULL);
         }
         else
         {
-            switch (stateIndex)
+            switch (gWorld->opening)
             {
             case 0:
-            wait_entry:
                 task->fn = (void *)state_set_flags_and_run;
                 run_obj_entry((u32)state_set_flags_and_run);
                 task_create_list_4c(owner_wait_entry, NULL);
@@ -3215,14 +3204,14 @@ void task_state_machine(struct TaskNode *task)
             case 4:
                 task->fn = (void *)state_draw_pose;
                 break;
+            default:
+                task->fn = (void *)state_set_flags_and_run;
+                run_obj_entry((u32)state_set_flags_and_run);
+                task_create_list_4c(owner_wait_entry, NULL);
+                break;
             }
         }
     }
-    return;
-default_entry:
-    task->fn = (void *)state_set_flags_and_run;
-    run_obj_entry((u32)state_set_flags_and_run);
-    task_create_list_4c(owner_wait_entry, NULL);
 }
 
 /* Loads tile-block list 0x17B, then the list of every active world part (run_slot_script,

@@ -147,7 +147,7 @@ u8 find_obj_contact(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 
     {
         cur = *list;
         depth = 0;
-        for (;;)
+        while (1)
         {
             if (cur->index != obj->index && cur->active && !cur->disabled && cur->type != FIELD_OBJ_SCREEN &&
                 (cur->solidToBros || cur->touchable))
@@ -181,15 +181,14 @@ u8 find_obj_contact(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 
                 }
             }
             if (cur->type != FIELD_OBJ_ENEMY)
-                goto next;
+                break;
             child = cur->u.enemy.body;
             if (child == NULL || !child->active)
-                goto next;
+                break;
             cur = child;
             if (++depth > 1)
                 break;
         }
-    next:;
     }
     return 0;
 }
