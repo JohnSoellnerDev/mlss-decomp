@@ -1,6 +1,6 @@
 /* The attacks of the Sworm, the Hammer Bro, the Parabeanie, the Super Fly, the Pestnut, the Spiny and the
  * flight of the Gold Beanie. The `..._random` routines, which nothing uses, were to pick one of the attacks,
- * but rand_below(1, ...) is always 0. */
+ * but RANDOM(1) is always 0. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -77,7 +77,7 @@ u32 sworm_bite(struct Actor *obj)
 u32 sworm_random(struct Actor *obj)
 {
     obj->state = sworm_bite_dig;
-    if (rand_below(2, mt19937_next()) != 0)
+    if (RANDOM(2) != 0)
     {
         obj->state = sworm_ambush_dig;
     }
@@ -481,7 +481,7 @@ u32 hammer_bro_throw(struct Actor *obj)
 
 u32 hammer_bro_random(struct Actor *obj)
 {
-    if (rand_below(1, mt19937_next()) != 0)
+    if (RANDOM(1) != 0)
     {
         obj->state = hammer_bro_throw_wind_up;
     }
@@ -619,7 +619,7 @@ u32 parabeanie_swoop(struct Actor *obj)
 
 u32 parabeanie_random(struct Actor *obj)
 {
-    if (rand_below(1, mt19937_next()) != 0)
+    if (RANDOM(1) != 0)
     {
         obj->state = parabeanie_swoop_start;
     }
@@ -751,7 +751,7 @@ void super_fly_hop_approach_fly(struct Actor *obj)
     {
         obj->posZ = obj->ground;
         sprite_set_action(obj, 4, 0, 0);
-        obj->work.hops.left = rand_below(3, mt19937_next());
+        obj->work.hops.left = RANDOM(3);
         obj->timer = 8;
         obj->state = super_fly_hop_next;
     }
@@ -1042,7 +1042,7 @@ u32 pestnut_roll(struct Actor *obj)
 
 u32 pestnut_random(struct Actor *obj)
 {
-    if (rand_below(1, mt19937_next()) != 0)
+    if (RANDOM(1) != 0)
     {
         obj->state = pestnut_roll_start;
     }
@@ -1110,7 +1110,7 @@ void gold_beanie_flee_run(struct Actor *obj)
     sprite_set_action(obj, 2, 0, 0);
     obj->sprite->oam.flip.x ^= 1;
     play_sound(0x82, -1);
-    if ((rand_below(1, mt19937_next())) != 0)
+    if (RANDOM(1) != 0)
     {
         obj->state = gold_beanie_flee_part_way;
     }
@@ -1139,8 +1139,8 @@ void gold_beanie_flee_part_way(struct Actor *obj)
     screenY = data->homeY / 0x100;
     screenH = data->homeZ / 0x100;
     world_to_screen(&screenX, &screenY, &screenH, 0);
-    MOVE_TO(obj, obj->part->homeX + rand_below(0xf0 - screenX, mt19937_next()) * 0x100, obj->part->homeY,
-            obj->part->homeZ, 0x400);
+    MOVE_TO(obj, obj->part->homeX + RANDOM(0xf0 - screenX) * 0x100, obj->part->homeY, obj->part->homeZ,
+            0x400);
     obj->state = gold_beanie_flee_taunt;
 }
 
@@ -1315,7 +1315,7 @@ u32 spiny_roll(struct Actor *obj)
 
 u32 spiny_random(struct Actor *obj)
 {
-    if (rand_below(1, mt19937_next()) != 0)
+    if (RANDOM(1) != 0)
     {
         obj->state = spiny_roll_start;
     }

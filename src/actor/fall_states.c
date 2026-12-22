@@ -498,7 +498,7 @@ u32 rookie_fire(struct Actor *obj)
 /* Not used: one of the four attacks. */
 u32 rookie_random(struct Actor *obj)
 {
-    u32 choice = rand_below(4, mt19937_next());
+    u32 choice = RANDOM(4);
 
     switch (choice)
     {

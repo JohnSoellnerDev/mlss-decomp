@@ -40,7 +40,7 @@ struct TransObj *obj_init_e380(struct TransObj *obj, const struct TransSpawn *sp
     obj->u.chaser.lightTimer = 0;
     obj->u.chaser.shake = 0;
     obj->u.chaser.puff = NULL;
-    obj->u.chaser.phase = rand_below(0xFF, mt19937_next());
+    obj->u.chaser.phase = RANDOM(0xFF);
     obj_create_sprite(obj, 0);
     obj->u.chaser.puff = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.chaser.puff, 0x27, -1, NULL, 0);

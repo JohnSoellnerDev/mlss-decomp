@@ -1,4 +1,5 @@
-/* Flight, launch, landing and rest states of parts. */
+/* The attacks of the Piranha Bean and the Chomp Bro and the shock waves of Morton and Roy; at the top an attack
+ * that nothing uses. */
 
 #include "global.h"
 #include "struct/battle_work.h"
@@ -20,69 +21,51 @@
 #include "struct/sprite.h"
 #include "actor/actor_inline.h"
 
-// The spawned child takes over two flag bits of its parent.
-static inline void part_child_flags(struct Actor *obj, struct Actor *child)
+u32 unused_dash(struct Actor *obj)
 {
-    pass_hit_flags(child, obj);
-}
-
-/* Step: hands the part to motion_begin, which starts its first motion; returns 1 (step done). */
-u32 set_state_motion_begin(struct Actor *obj)
-{
-    obj->state = motion_begin;
+    obj->state = unused_dash_approach;
     return 1;
 }
 
-/* Starts the first motion step: places the part at its link's base position (8.8 fixed point, converted
- * to whole units) plus 0x28 on the first axis, starts a 0x280 motion and moves on to motion_step_1. */
-void motion_begin(struct Actor *obj)
+void unused_dash_approach(struct Actor *obj)
 {
     path_set_end(obj, obj->target->baseX / 0x100 + 0x28, obj->target->baseY / 0x100, 0, 0x100);
     path_set_speed(obj, 0x280);
-    obj->state = motion_step_1;
+    obj->state = unused_dash_arrive;
 }
 
-/* Motion state 1: once path_step reports the current move done, sets up the motion with value 0xA and
- * moves on to motion_step_2. */
-void motion_step_1(struct Actor *obj)
+void unused_dash_arrive(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
         path_set_frames(obj, 0xA);
-        obj->state = motion_step_2;
+        obj->state = unused_dash_run;
     }
 }
 
-/* Second motion step: while the candidate search is still advancing, it does nothing. When the
-   search is done, it sends the part to its link's base cell (in tiles), starts a 0x300 motion,
-   returns it to the default object list and moves it on to motion_step_3. */
-void motion_step_2(struct Actor *obj)
+void unused_dash_run(struct Actor *obj)
 {
     if (path_advance(obj) == 0)
     {
         path_set_end(obj, obj->target->baseX / 0x100, obj->target->baseY / 0x100, 0, 0x100);
         path_set_speed(obj, 0x300);
         contact_list_add_enemy(obj);
-        obj->state = motion_step_3;
+        obj->state = unused_dash_go_home;
     }
 }
 
-/* Once the step finishes, the part is placed on its owner's home position (homeX, homeY, homeZ), its motion starts at 0x380, it
-   leaves the object list, and its state moves on to motion_end. */
-void motion_step_3(struct Actor *part)
+void unused_dash_go_home(struct Actor *part)
 {
     if (path_step(part) == 0)
     {
         path_set_end(part, HOME_PX(part->part), 0x100);
         path_set_speed(part, 0x380);
         contact_list_remove(part);
-        part->state = motion_end;
+        part->state = unused_dash_end;
     }
 }
 
-/* Motion finisher: while path_step reports the part still moving, does nothing; once it has
-   stopped, resets its sprite action (-1, -1) and clears its state handler. */
-void motion_end(struct Actor *obj)
+void unused_dash_end(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -91,10 +74,7 @@ void motion_end(struct Actor *obj)
     }
 }
 
-// When the current animation ends: takes action 7, plays sound 0x85 with effect 0x2177 and launches
-// a shot (object 0x4103) that flies in a straight line from in front of obj to its target's spot,
-// 6 px above the ground (part_flight_a); obj then rests (part_rest_idle_b).
-void part_launch_a(struct Actor *obj)
+void piranha_bean_spit_release(struct Actor *obj)
 {
     s32 i;
     struct Actor *shot;
@@ -109,7 +89,7 @@ void part_launch_a(struct Actor *obj)
                            obj->baseZ / 256 + 0x17, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
-        part_child_flags(obj, shot);
+        pass_hit_flags(shot, obj);
         shot->handler68 = actor_end_attack;
         shot->attack = obj->attack;
         shot->target = obj->target;
@@ -119,23 +99,18 @@ void part_launch_a(struct Actor *obj)
             shot->handlers[i] = NULL;
         shot->drawGroup = 3;
 
-        // During the flight dx/dy/dh hold the start point in pixels and
-        // targetX/targetY/targetZ the distance (1/256 px) from there to the shot->target.
         shot->u.dx = shot->baseX / 256;
         shot->dy = shot->baseY / 256;
         shot->dh = shot->baseZ / 256;
         shot->targetX = obj->target->part->homeX - ((shot->u.dx - 4) << 8);
         shot->targetY = obj->target->part->homeY - (shot->dy << 8);
         shot->targetZ = 0x600 - (shot->dh << 8);
-        shot->state = part_flight_a;
-        obj->state = part_rest_idle_b;
+        shot->state = bean_ball_fly;
+        obj->state = piranha_bean_spit_end;
     }
 }
 
-// When the current animation ends: takes action 0xB, plays sound 0x62 with effect 0x217F and launches
-// a shot (object 0x4104) that flies in a straight line from in front of obj towards its target's spot,
-// 6 px above the ground (part_flight_b); obj then stops (part_stop).
-void part_launch_b(struct Actor *obj)
+void piranha_bean_boomerang_release(struct Actor *obj)
 {
     s32 i;
     struct Actor *shot;
@@ -149,7 +124,7 @@ void part_launch_b(struct Actor *obj)
                            obj->baseZ / 256 + 0x1D, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
-        part_child_flags(obj, shot);
+        pass_hit_flags(shot, obj);
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         contact_list_add_enemy(shot);
@@ -157,24 +132,18 @@ void part_launch_b(struct Actor *obj)
             shot->handlers[i] = NULL;
         shot->drawGroup = 3;
 
-        // Start point in pixels, and the distance (1/256 px) from there to the target.
         shot->u.dx = shot->baseX / 256;
         shot->dy = shot->baseY / 256;
         shot->dh = shot->baseZ / 256;
         shot->targetX = obj->target->part->homeX - (shot->u.dx << 8);
         shot->targetY = obj->target->part->homeY - (shot->dy << 8);
         shot->targetZ = 0x600 - (shot->dh << 8);
-        shot->state = part_flight_b;
-        obj->state = part_stop;
+        shot->state = bean_boomerang_fly;
+        obj->state = piranha_bean_boomerang_wait;
     }
 }
 
-// Flight of the shot part_launch_a fires: spins its sprite, moves 4 px a frame along A (towards
-// lower A) and sets B and the height by linear interpolation from the start point (dx/dy/dh,
-// in pixels) over the distance to the target (targetX/targetY/targetZ). Once it has passed the
-// target it plays sound 0xAD, bounces back up with a jump arc (gravity 0x400) and part_settle
-// takes over.
-void part_flight_a(struct Actor *shot)
+void bean_ball_fly(struct Actor *shot)
 {
     shot->sprite->rotation += 0x1200;
     shot->posX -= 0x400;
@@ -186,15 +155,11 @@ void part_flight_a(struct Actor *shot)
         shot->dhStep =
             jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -0xC800,
                           -(shot->targetY * 0xC800) / shot->targetX, 0, 0x3000, 0x400, 0x100, NULL);
-        shot->state = part_settle;
+        shot->state = bean_ball_bounce;
     }
 }
 
-// Flight of the shot part_launch_b fires: spins its sprite, moves 2.5 px a frame along A (towards
-// lower A) and sets B and the height by linear interpolation from the start point (dx/dy/dh,
-// in pixels) over the distance to the target (targetX/targetY/targetZ). Once it is down to 6 px
-// above the ground it bounces off with a jump arc (gravity 0x280) and part_fall takes over.
-void part_flight_b(struct Actor *shot)
+void bean_boomerang_fly(struct Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
     shot->posX -= 0x280;
@@ -205,15 +170,12 @@ void part_flight_b(struct Actor *shot)
         shot->dhStep =
             jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -0xA000,
                           -(shot->targetY * 0xA000) / shot->targetX, 0, 0x3800, 0x280, 0x100, NULL);
-        shot->state = part_fall;
+        shot->state = bean_boomerang_bounce;
     }
 }
 
-// Flight of part_launch_b's shot after it bounces off (part_flight_b): spins its sprite and follows
-// its jump arc. Once it is off screen (A below -16 px) it plays sound 0x62 and comes back in at
-// A = 256 px, at its owner's B and height, on a jump arc (gravity 0x280) that ends 23 px in front of the owner.
-// It then leaves the object list and part_sink takes over.
-void part_fall(struct Actor *shot)
+/* Once it has left the screen on the left it comes back from the right to the Piranha Bean. */
+void bean_boomerang_bounce(struct Actor *shot)
 {
     shot->sprite->rotation += 0x1000;
     shot->dh += shot->dhStep;
@@ -227,14 +189,11 @@ void part_fall(struct Actor *shot)
         shot->dhStep = jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, shot->part->body.baseX - 0xE900,
                                      0x500, 0x2300, 0x4000, 0x280, 0x100, NULL);
         contact_list_remove(shot);
-        shot->state = part_sink;
+        shot->state = bean_boomerang_return;
     }
 }
 
-/* Sinks a part one frame: animates its sprite, steps its velocities and height, and once posX reaches the owner's
-   base height + 0x1700 it plays sound 0xAE, sets the owner's sprite to action 0xD, clears bit 6 of the flags at 0x11
-   of the record at part->body.sprite, makes the owner rest (part_rest_idle) and releases the part. */
-void part_sink(struct Actor *part)
+void bean_boomerang_return(struct Actor *part)
 {
     part->sprite->rotation += 0x1000;
     part->dh += part->dhStep;
@@ -244,14 +203,12 @@ void part_sink(struct Actor *part)
         play_sound(0xAE, -1);
         sprite_set_action(&part->part->body, 0xD, 0, 0);
         part->part->body.sprite->oam.flip.x = 0;
-        part->part->body.state = part_rest_idle;
+        part->part->body.state = piranha_bean_boomerang_catch;
         actor_release(part);
     }
 }
 
-/* Settling part: steps its sprite animation, adds the gravity step (dhStep) to its vertical
-   velocity and moves it by its velocities, and releases it once posX has gone below -0x1000. */
-void part_settle(struct Actor *obj)
+void bean_ball_bounce(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1200;
     obj->dh += obj->dhStep;
@@ -262,10 +219,8 @@ void part_settle(struct Actor *obj)
     }
 }
 
-void part_rest_idle(struct Actor *obj)
+void piranha_bean_boomerang_catch(struct Actor *obj)
 {
-    /* Once the part's sprite reports its idle bit, stop the sprite's motion and wait for
-     * the next index. */
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
@@ -273,9 +228,7 @@ void part_rest_idle(struct Actor *obj)
     }
 }
 
-/* Stop state: once the sprite's animation has ended, resets the sprite to action 0 and
- * clears the state so the part does nothing more. */
-void part_stop(struct Actor *obj)
+void piranha_bean_boomerang_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -284,9 +237,7 @@ void part_stop(struct Actor *obj)
     }
 }
 
-/* Once the part's sprite is active, plays action 0 with its default image and moves on
- * to enemy_go_home_when_there, where the part rests until its index is set. */
-void part_rest_idle_b(struct Actor *obj)
+void piranha_bean_spit_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -295,99 +246,80 @@ void part_rest_idle_b(struct Actor *obj)
     }
 }
 
-/* Step: switches the part to part_wait_ready_8, which waits for the game state to be free and then plays sprite
- * action 8; returns 1 (step done). */
-u32 set_state_part_wait_ready_8(struct Actor *obj)
+/* It spits something that flies all round the screen. */
+u32 piranha_bean_boomerang(struct Actor *obj)
 {
-    obj->state = part_wait_ready_8;
+    obj->state = piranha_bean_boomerang_start;
     return 1;
 }
 
-/* Step: switches the part to part_wait_ready_4, which waits for the game state to be free and then plays sprite
-   action 4; returns 1 (step done). */
-u32 set_state_part_wait_ready_4(struct Actor *obj)
+/* The argument: how long it takes aim, in frames. */
+u32 piranha_bean_spit(struct Actor *obj)
 {
-    obj->state = part_wait_ready_4;
+    obj->state = piranha_bean_spit_start;
     return 1;
 }
 
-/* Wait state of a part set by set_state_part_wait_ready_8: holds until is_unpacking() clears, then
- * plays sprite action 8 and moves on to part_hold_start. */
-void part_wait_ready_8(struct Actor *obj)
+void piranha_bean_boomerang_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        obj->state = part_hold_start;
+        obj->state = piranha_bean_boomerang_chew;
     }
 }
 
-/* Once the game state is no longer busy, plays action 4 on the part and moves it on to part_hold_from_9c. */
-void part_wait_ready_4(struct Actor *obj)
+void piranha_bean_spit_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->state = part_hold_from_9c;
+        obj->state = piranha_bean_spit_aim;
     }
 }
 
-/* If the part's sprite is active, play action 9 and arm a
- * 60-frame timer; part_countdown_a then plays action 10 and moves on to
- * part_launch_b when it runs out. */
-void part_hold_start(struct Actor *obj)
+void piranha_bean_boomerang_chew(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->timer = 0x3C;
-        obj->state = part_countdown_a;
+        obj->state = piranha_bean_boomerang_chewing;
     }
 }
 
-/* Once the part's sprite animation has finished, starts action 5, loads the hold timer
- * from args.delay, clears slot 0xA0 and moves on to part_countdown_b. */
-void part_hold_from_9c(struct Actor *obj)
+void piranha_bean_spit_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = obj->work.args.delay;
         play_sound(0xA0, -1);
-        obj->state = part_countdown_b;
+        obj->state = piranha_bean_spit_aiming;
     }
 }
 
-/* Counts the part's hold timer down; when it runs out, plays action 10, clears slot 0x9F and
- * moves on to part_launch_b. */
-void part_countdown_a(struct Actor *obj)
+void piranha_bean_boomerang_chewing(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         play_sound(0x9F, -1);
-        obj->state = part_launch_b;
+        obj->state = piranha_bean_boomerang_release;
     }
 }
 
-/* Counts the part's timer down; when it runs out, plays action 6 and moves on to part_launch_a,
- * which fires the shot. */
-void part_countdown_b(struct Actor *obj)
+void piranha_bean_spit_aiming(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 6, 0, 0);
-        obj->state = part_launch_a;
+        obj->state = piranha_bean_spit_release;
     }
 }
 
-/*
- * Waiting part state after its sprite's animation has ended: the animation speed ticks up
- * to 0x20 while the timer runs. When the timer runs out it resets the frame to 0x10, stops song 0x117,
- * plays the closing action (8 when aim.hero is set, else 5), clears slot value 0x8C and moves on to
- * part_launch_c.
- */
-void part_anim_wait(struct Actor *obj)
+/* He whirls the Chomp faster and faster. */
+void chomp_bro_throw_whirl(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -412,15 +344,12 @@ void part_anim_wait(struct Actor *obj)
                 sprite_set_action(obj, 8, 0, 0);
             }
             play_sound(0x8C, -1);
-            obj->state = part_launch_c;
+            obj->state = chomp_bro_throw_release;
         }
     }
 }
 
-/* Once the wind-up animation is done: plays the throw animation, spawns shot object 0x4135
- * in front of the part (facing taken from its sprite), hooks it into the part's link and
- * aims it from just ahead of the part at the linked target's position, then waits. */
-void part_launch_c(struct Actor *obj)
+void chomp_bro_throw_release(struct Actor *obj)
 {
     struct Actor *shot;
 
@@ -434,39 +363,36 @@ void part_launch_c(struct Actor *obj)
                            obj->baseZ / 256 + 0x14, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
         shot->showFlags.bits.shadow = 1;
-        part_child_flags(obj, shot);
+        pass_hit_flags(shot, obj);
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         contact_list_add_enemy(shot);
-        shot->handlers[1] = part_check_contact;
-        shot->handlers[2] = part_check_contact;
+        shot->handlers[1] = thrown_chomp_hit;
+        shot->handlers[2] = thrown_chomp_hit;
         shot->drawGroup = obj->drawGroup;
         shot->timer = 0;
-        shot->work.vars[0] = obj->work.aim.hero;
-        shot->work.vars[1] = obj->work.vars[1];
+        shot->work.aim.hero = obj->work.aim.hero;
+        shot->work.aim.variant = obj->work.aim.variant;
         shot->work.line.x = obj->baseX + 0xFFFFE000;
         shot->work.line.y = obj->baseY + 0x500;
         shot->targetX = obj->target->part->homeX;
         shot->targetY = obj->target->part->homeY;
-        shot->state = part_track;
+        shot->state = thrown_chomp_fly;
         shot->u.dx = 0x280;
-        obj->state = part_owner_idle_b;
+        obj->state = chomp_bro_throw_released;
     }
 }
 
-/* The task part_setup_render starts (draw_task_add) to run part_refresh_tiles. */
-struct PartTileTask
+/* The task roy_quake_landed starts (draw_task_add) to run shock_wave_tile_task. */
+struct ShockWaveTask
 {
     u8 filler0[4];
-    u32 active;             /* 0 ends the task */
+    u32 active; /* 0 ends the task */
     struct Actor *part;
 };
 
-/* State of the shot part_launch_c fires: each frame it moves dx left and takes the y on the line
- * from its launch point (line.x, line.y) to its target (targetX, targetY). Once it is more than 32 px
- * past the left edge of the screen it is put back at x 0xF600 by its owner, taken off the object list
- * and goes on to part_land_check. */
-void part_track(struct Actor *obj)
+/* It leaves the screen on the left and comes back from the right. */
+void thrown_chomp_fly(struct Actor *obj)
 {
     s32 screen[3];
     s32 spanX = obj->work.line.x - obj->targetX;
@@ -482,14 +408,12 @@ void part_track(struct Actor *obj)
         obj->posY = obj->part->body.baseY - 0x600;
         obj->posZ = obj->part->body.baseZ + 0x2A00;
         contact_list_remove(obj);
-        obj->state = part_land_check;
+        obj->state = thrown_chomp_return;
     }
 }
 
-/* Checks the part for contact. With nothing touched it lands: halves dx, clears dy and dh, sets
-   its action to 1 and plays slot 0x11F, puts its owner in action 0xC and the watch state, and the part
-   goes to part_offscreen. Returns the contact result (0 when it landed). */
-s32 part_check_contact(struct Actor *obj, struct Actor *partner, s32 kind)
+/* A hit back takes the Chomp from its owner. */
+s32 thrown_chomp_hit(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 contact = jump_contact_check(obj);
     u32 ret;
@@ -502,8 +426,8 @@ s32 part_check_contact(struct Actor *obj, struct Actor *partner, s32 kind)
         sprite_set_action(obj, 1, 0, 0);
         play_sound(0x11F, -1);
         sprite_set_action(&obj->part->body, 0xC, 0, 0);
-        obj->part->body.state = part_owner_watch;
-        obj->state = part_offscreen;
+        obj->part->body.state = chomp_bro_throw_mourn;
+        obj->state = thrown_chomp_deflected;
         ret = 0;
     }
     else
@@ -513,24 +437,19 @@ s32 part_check_contact(struct Actor *obj, struct Actor *partner, s32 kind)
     return ret;
 }
 
-/* Falling part: each frame it drops posX by its velocity. Once posX is 10 pixels (0xA00 in 8.8) below
- * the owner's base height, the owner plays action 0xA, sets slot 0x2E to -1, goes idle, and the part is
- * released. */
-void part_land_check(struct Actor *part)
+void thrown_chomp_return(struct Actor *part)
 {
     part->posX -= part->u.dx;
     if (part->posX <= part->part->body.baseX - 0xA00)
     {
         sprite_set_action(&part->part->body, 0xA, 0, 0);
         play_sound(0x2E, -1);
-        part->part->body.state = part_owner_idle;
+        part->part->body.state = chomp_bro_throw_catch;
         actor_release(part);
     }
 }
 
-/* Watches the part's sprite. Until its animation ends, plays sound 0x7E 40 frames into it; then
- * marks the owner (enemyState 1), freezes the sprite and stops watching. */
-void part_owner_watch(struct Actor *obj)
+void chomp_bro_throw_mourn(struct Actor *obj)
 {
     if (!obj->sprite->flags.bits.animDone)
     {
@@ -547,9 +466,7 @@ void part_owner_watch(struct Actor *obj)
     }
 }
 
-/* Once the owner's sprite animation has finished, plays action 0xD and moves on to
- * enemy_go_home_when_there. */
-void part_owner_idle(struct Actor *owner)
+void chomp_bro_throw_catch(struct Actor *owner)
 {
     if (owner->sprite->flags.bits.animDone)
     {
@@ -558,33 +475,24 @@ void part_owner_idle(struct Actor *owner)
     }
 }
 
-/* Once the part's sprite animation has finished, plays action 0xD and moves on to
- * part_unlinked_idle. */
-void part_owner_idle_b(struct Actor *obj)
+void chomp_bro_throw_released(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
-        obj->state = part_unlinked_idle;
+        obj->state = chomp_bro_throw_wait;
     }
 }
 
-/* Clears the owner's enemyState, sets aim.hero from whether the linked part's owner has no
- * id (-1 means none), then moves on to part_wait_ready_2. */
-u32 part_check_link(struct Actor *obj)
+u32 chomp_bro_throw(struct Actor *obj)
 {
     obj->part->enemyState = 0;
     SET_ATTACKED_HERO(obj->work.aim.hero, obj);
-    obj->state = part_wait_ready_2;
+    obj->state = chomp_bro_throw_start;
     return 1;
 }
 
-/*
- * Moves a flying part one frame: its position follows its base and velocity, and its vertical
- * velocity gains 0x20 each frame (gravity). Once its screen position is off the bottom edge (below
- * y 0x110) or the left edge (left of x -0x10), the part is released.
- */
-void part_offscreen(struct Actor *obj)
+void thrown_chomp_deflected(struct Actor *obj)
 {
     s32 screenX;
     s32 screenY;
@@ -607,9 +515,7 @@ void part_offscreen(struct Actor *obj)
     }
 }
 
-/* Waits while the part is still in its list (next is set). Once it has been unlinked, plays action 0xD
- * and moves on to enemy_go_home_when_there. */
-void part_unlinked_idle(struct Actor *obj)
+void chomp_bro_throw_wait(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
@@ -618,34 +524,27 @@ void part_unlinked_idle(struct Actor *obj)
     }
 }
 
-/* Waits until no state is busy, then starts the part's ready action (2) and moves on to part_setup_sprite. */
-void part_wait_ready_2(struct Actor *obj)
+void chomp_bro_throw_start(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = part_setup_sprite;
+        obj->state = chomp_bro_throw_approach;
     }
 }
 
-/* Once the part's sprite animation has ended, moves the part to the fixed targets
- * 0x8800 / 0x6800 at its base height, speed 0x180, starts action 3, sets slot
- * value 0x6C to -1 and goes on to part_motion_wait. */
-void part_setup_sprite(struct Actor *obj)
+void chomp_bro_throw_approach(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         MOVE_TO(obj, 0x8800, 0x6800, obj->baseZ, 0x180);
         sprite_set_action(obj, 3, 0, 0);
         play_sound(0x6c, -1);
-        obj->state = part_motion_wait;
+        obj->state = chomp_bro_throw_take_aim;
     }
 }
 
-/* Waits while the part's candidate (motionLeft) is still set. Once it is gone, stops the 0x6C song and
-   starts the rest pose: action 4, or action 7 when aim.hero is set. Sets a 10-frame timer, frame 0x10,
-   and slot value 0x117 to -1, then goes on to part_anim_wait. */
-void part_motion_wait(struct Actor *obj)
+void chomp_bro_throw_take_aim(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -661,23 +560,55 @@ void part_motion_wait(struct Actor *obj)
         obj->timer = 0xA;
         obj->sprite->animSpeed = 0x10;
         play_sound(0x117, -1);
-        obj->state = part_anim_wait;
+        obj->state = chomp_bro_throw_whirl;
     }
 }
 
-/*
- * Falls under gravity (targetZ is the vertical speed, dhStep the gravity, all
- * 8.8 fixed point). On reaching the ground: spawns effect 0x273D and sets
- * slot 0x8B, spawns a chain object 20 px left and 8 px up of the base
- * position with 19 sprite nodes (run by part_update_nodes), then plays
- * action 0xF and goes on to part_setup_render.
- */
-void part_fly_drop(struct Actor *obj)
+/* Starts a shock wave where the actor stands: twenty points at the same place. Only the first one relies on
+ * actor_spawn to clear all of it. */
+static inline void shock_wave_create(struct Actor *obj, s32 first)
 {
-    struct Actor *chain;
+    struct Actor *wave;
     struct SpriteNode *node;
     s32 i;
 
+    wave = actor_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8, obj->baseZ / 0x100, 1,
+                       1);
+    wave->child = obj->child;
+    obj->child = wave;
+    if (!first)
+    {
+        wave->work.shockWave.radius = 0;
+        wave->work.shockWave.hitTarget = 0;
+    }
+    wave->work.shockWave.hitOther = 0;
+    share_attack(wave, obj);
+    wave->targetX = wave->posX;
+    wave->targetY = wave->posY;
+    wave->u.dx = 0;
+    for (i = 0; i < 19; i++)
+    {
+        node = sprite_node_alloc(wave->baseX, wave->baseY, wave->baseZ);
+        node->next = wave->nodes;
+        wave->nodes = node;
+    }
+    wave->state = shock_wave_spread;
+}
+
+/* Hurts a hero on the ground whom the wave is just passing */
+#define SHOCK_WAVE_HURT(wave, hero, done)                                                                \
+    dxp = ((hero)->baseX - (wave)->targetX) / 0x100;                                                     \
+    dyp = ((hero)->baseY - (wave)->targetY) / 0x100;                                                     \
+    dist = SQRT(dxp * dxp + dyp * (dyp << 2));                                                           \
+    if (dist - 8 < radius && radius < dist - 8 + 0x10 && (hero)->baseZ >= 0 && (hero)->baseZ <= 0x7FF && \
+        done == 0)                                                                                       \
+    {                                                                                                    \
+        partner_link_update(wave, hero, 0xFF);                                                           \
+        done = 1;                                                                                        \
+    }
+
+void roy_quake_fall(struct Actor *obj)
+{
     obj->posZ += obj->targetZ;
     obj->targetZ -= obj->dhStep;
     if (obj->posZ <= 0)
@@ -685,36 +616,17 @@ void part_fly_drop(struct Actor *obj)
         effect_spawn_at(0x273D, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         play_sound(0x8B, -1);
 
-        chain = actor_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8,
-                            obj->baseZ / 0x100, 1, 1);
-        chain->child = obj->child;
-        obj->child = chain;
-        chain->work.vars[2] = 0;
-        share_attack(chain, obj);
-        chain->targetX = chain->posX;
-        chain->targetY = chain->posY;
-        chain->u.dx = 0;
-        /* push 19 nodes, all at the chain's base position */
-        for (i = 0; i < 19; i++)
-        {
-            node = sprite_node_alloc(chain->baseX, chain->baseY, chain->baseZ);
-            node->next = chain->nodes;
-            chain->nodes = node;
-        }
-        chain->state = part_update_nodes;
+        shock_wave_create(obj, TRUE);
 
         sprite_set_action(obj, 0xF, 0, 0);
         obj->timer = 1;
-        obj->state = part_setup_render;
+        obj->state = roy_quake_landed;
     }
 }
 
-/* Task started by part_setup_render. While the part has chain objects (part->child list), redraws
-   the background under each chain and under each of its trail nodes as sprites (place_layer_tile,
-   two tiles each from tile 0x200). Once the chains are gone, it restores OBJ palette 15
-   (saved in gWorkBuf->savedPalettes[15]) and the palette owners part_setup_render changed,
-   frees the palettes place_layer_tile borrowed, and ends. */
-void part_refresh_tiles(struct PartTileTask *task)
+/* Gives each point of all shock waves its two tiles; when the last wave is gone it puts back the palette and
+ * ends. */
+void shock_wave_tile_task(struct ShockWaveTask *task)
 {
     struct Actor *part;
     struct Actor *chain;
@@ -729,7 +641,6 @@ void part_refresh_tiles(struct PartTileTask *task)
         layer_tile_find_free_palettes();
         for (chain = part->child; chain != NULL; chain = chain->child)
         {
-            /* the chain itself starts like a node (nodes, then its position) */
             for (node = ACTOR_NODE(chain); node != NULL; node = node->next)
             {
                 place_layer_tile(node->x / 0x100, node->y / 0x100, node->z / 0x100, 1, tile);
@@ -754,41 +665,16 @@ void part_refresh_tiles(struct PartTileTask *task)
     }
 }
 
-/* After the drop, every vars[1] frames (counted in vars[3]) spawns one more chain object 20 px left
-   and 8 px up of the base position with 19 sprite nodes (run by part_update_nodes), counting the
-   chains in timer; once timer passes vars[0], plays action 0x10 and goes on to enemy_go_home_when_there. */
-void part_spawn_timed(struct Actor *obj)
+void roy_quake_send_waves(struct Actor *obj)
 {
-    struct Actor *chain;
-    struct SpriteNode *node;
-    s32 i;
-
-    obj->work.vars[3] += 1;
-    if (obj->work.vars[3] >= obj->work.vars[1])
+    obj->work.quake.count += 1;
+    if (obj->work.quake.count >= obj->work.quake.interval)
     {
-        obj->work.vars[3] = 0;
+        obj->work.quake.count = 0;
         obj->timer += 1;
-        if (obj->timer <= obj->work.vars[0])
+        if (obj->timer <= obj->work.quake.waves)
         {
-            chain = actor_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8,
-                                obj->baseZ / 0x100, 1, 1);
-            chain->child = obj->child;
-            obj->child = chain;
-            chain->work.vars[0] = 0;
-            chain->work.vars[1] = 0;
-            chain->work.vars[2] = 0;
-            share_attack(chain, obj);
-            chain->targetX = chain->posX;
-            chain->targetY = chain->posY;
-            chain->u.dx = 0;
-            /* push 19 nodes, all at the chain's base position */
-            for (i = 0; i < 19; i++)
-            {
-                node = sprite_node_alloc(chain->baseX, chain->baseY, chain->baseZ);
-                node->next = chain->nodes;
-                chain->nodes = node;
-            }
-            chain->state = part_update_nodes;
+            shock_wave_create(obj, FALSE);
         }
         else
         {
@@ -798,11 +684,8 @@ void part_spawn_timed(struct Actor *obj)
     }
 }
 
-/* One frame of a chain's orbit: its radius (circle.radius, 8.8) grows by its speed (dx, +0x14 a frame),
-   and the trail nodes are laid out on an ellipse around the orbit centre, trimmed where a node's y
-   reaches 0x4000. The orbit links the object to its partner (or the partner's active candidate) when
-   the radius reaches the partner's distance, and the object is released once the radius passes 0xC7. */
-void part_update_nodes(struct Actor *obj)
+/* Half a ring of up to 20 points that grows faster and faster. It hits each hero on the ground once. */
+void shock_wave_spread(struct Actor *obj)
 {
     struct SpriteNode *node;
     struct SpriteNode *prev;
@@ -816,8 +699,8 @@ void part_update_nodes(struct Actor *obj)
     s32 dist;
 
     obj->u.dx += 0x14;
-    obj->work.circle.radius += obj->u.dx;
-    radius = obj->work.circle.radius / 0x100;
+    obj->work.shockWave.radius += obj->u.dx;
+    radius = obj->work.shockWave.radius / 0x100;
     node = ACTOR_NODE(obj);
     prev = node;
     if (radius == 10)
@@ -845,28 +728,12 @@ void part_update_nodes(struct Actor *obj)
     }
 
     partner = obj->target;
-    dxp = (partner->baseX - obj->targetX) / 0x100;
-    dyp = (partner->baseY - obj->targetY) / 0x100;
-    dist = SQRT(dxp * dxp + dyp * (dyp << 2));
-    if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-        obj->work.vars[1] == 0)
-    {
-        partner_link_update(obj, partner, 0xFF);
-        obj->work.vars[1] = 1;
-    }
+    SHOCK_WAVE_HURT(obj, partner, obj->work.shockWave.hitTarget);
     cand = other_active_hero(partner->part);
     if (cand != NULL)
     {
         partner = &cand->body;
-        dxp = (partner->baseX - obj->targetX) / 0x100;
-        dyp = (partner->baseY - obj->targetY) / 0x100;
-        dist = SQRT(dxp * dxp + dyp * (dyp << 2));
-        if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
-            obj->work.vars[2] == 0)
-        {
-            partner_link_update(obj, partner, 0xFF);
-            obj->work.vars[2] = 1;
-        }
+        SHOCK_WAVE_HURT(obj, partner, obj->work.shockWave.hitOther);
     }
     if (radius > 0xC7)
     {
@@ -874,8 +741,7 @@ void part_update_nodes(struct Actor *obj)
     }
 }
 
-/* Once the object's pose shows, plays action 0x10 and moves on to enemy_go_home_when_there. */
-void enter_wait_index_state(struct Actor *obj)
+void unused_roy_quake_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -884,82 +750,65 @@ void enter_wait_index_state(struct Actor *obj)
     }
 }
 
-// Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes[15], saves
-// who uses OBJ palette 15 and sets every owner bit, then starts part_refresh_tiles and hands the object over
-// to part_spawn_timed.
-void part_setup_render(struct Actor *obj)
+void roy_quake_landed(struct Actor *obj)
 {
     MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
-    draw_task_add(part_refresh_tiles, obj);
-    obj->state = part_spawn_timed;
+    draw_task_add(shock_wave_tile_task, obj);
+    obj->state = roy_quake_send_waves;
 }
 
-/* Fade step of an appearing part, once its animation has ended: while its counter
- * (timer) is below the target (vars[0]), the part moves one step up (posZ += 0x1000), plays action 0xC,
- * queues sound 0xD5 and goes on to part_fade_3. When the counter has reached the target it is
- * reset, plays action 0xE and goes on to part_fly_drop. */
-void part_fade_2(struct Actor *obj)
+void roy_quake_next_spin(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->timer < obj->work.vars[0])
+        if (obj->timer < obj->work.quake.waves)
         {
             obj->posZ += 0x1000;
             sprite_set_action(obj, 0xC, 0, 0);
             play_sound(0xD5, -1);
-            obj->state = part_fade_3;
+            obj->state = roy_quake_spin;
         }
         else
         {
             obj->timer = 0;
             sprite_set_action(obj, 0xE, 0, 0);
-            obj->state = part_fly_drop;
+            obj->state = roy_quake_fall;
         }
     }
 }
 
-/* Fade step that follows part_fade_2 while the part rises: each frame the record's fade counter (rotation)
- * grows by 0x1400. After vars[2] frames the part has moved one step (posZ -= 0x1000), one more step is
- * counted in timer, the fade counter and frame count are reset, action 0xD plays, and the part goes back
- * to part_fade_2. */
-void part_fade_3(struct Actor *obj)
+void roy_quake_spin(struct Actor *obj)
 {
     obj->sprite->rotation += 0x1400;
-    if (++obj->work.vars[3] >= obj->work.vars[2])
+    if (++obj->work.quake.count >= obj->work.quake.x)
     {
         obj->timer++;
         obj->sprite->rotation = 0;
-        obj->work.vars[3] = 0;
+        obj->work.quake.count = 0;
         obj->posZ += 0xFFFFF000;
-        obj->state = part_fade_2;
+        obj->state = roy_quake_next_spin;
         sprite_set_action(obj, 0xD, 0, 0);
     }
 }
 
-/* Falling step of a dropping part. Its height (posZ) moves by the fall speed (targetZ), and the
- * speed drops by dhStep each frame. When the speed runs out, the part lands one 0x1000 step
- * lower, starts its 12-frame fade counter, plays action 0xC and sound 0xD5, and goes on to
- * part_fade_3. */
-void part_drop_wait(struct Actor *obj)
+void roy_quake_rise(struct Actor *obj)
 {
     obj->posZ += obj->targetZ;
     obj->targetZ -= obj->dhStep;
     if (obj->targetZ <= 0)
     {
         obj->posZ += 0x1000;
-        obj->work.vars[2] = 0xC;
-        obj->work.vars[3] = 0;
+        obj->work.quake.x = 0xC;
+        obj->work.quake.count = 0;
         sprite_set_action(obj, 0xC, 0, 0);
         play_sound(0xD5, -1);
-        obj->state = part_fade_3;
+        obj->state = roy_quake_spin;
     }
 }
 
-/* When the pose's animation has ended: spawns effect 0x2734 at the object's position in pixels (y + 2), sets
- * its targetZ and dhStep values, plays action 0xB, clears slot value 0x69 and hands over to part_drop_wait. */
-void obj_appear_sprite(struct Actor *obj)
+void roy_quake_jump(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -968,45 +817,40 @@ void obj_appear_sprite(struct Actor *obj)
         obj->dhStep = 0x80;
         sprite_set_action(obj, 0xB, 0, 0);
         play_sound(0x69, -1);
-        obj->state = part_drop_wait;
+        obj->state = roy_quake_rise;
     }
 }
 
-/* Init for an appear object with no pending entry (motionLeft == 0): starts sprite action 0xA and sets its
- * callback to obj_appear_sprite. */
-void obj_init_unindexed(struct Actor *obj)
+void roy_quake_crouch(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        obj->state = obj_appear_sprite;
+        obj->state = roy_quake_jump;
     }
 }
 
-/* When the game state is idle, starts the object's motion: target X (vars[2] in whole pixels, stored in 1/256
- * units), target Y 0x6A00, target height baseZ, speed 0x280, then plays sprite action 9 and hands the object
- * over to obj_init_unindexed. */
-void obj_start_motion_when_idle(struct Actor *obj)
+void roy_quake_approach(struct Actor *obj)
 {
     if (is_unpacking() == 0)
     {
-        MOVE_TO(obj, obj->work.vars[2] << 8, 0x6A00, obj->baseZ, 0x280);
+        MOVE_TO(obj, obj->work.quake.x << 8, 0x6A00, obj->baseZ, 0x280);
         sprite_set_action(obj, 9, 0, 0);
-        obj->state = obj_init_unindexed;
+        obj->state = roy_quake_crouch;
     }
 }
 
-/* Arms an appearing object: on first use it gets a random timer (1-4, in vars[0]) and the values 0x28 and 0x8C in
- * vars[1] and vars[2]. Then it clears timer and hands the object to obj_start_motion_when_idle. Returns 1. */
-u32 obj_randomize_timer(struct Actor *obj)
+/* He turns over in the air once for each shock wave he is going to send. The arguments: their number (0: 1 to
+ * 4), the frames between two, and where he jumps, in pixels. */
+u32 roy_quake(struct Actor *obj)
 {
-    if (obj->work.vars[0] == 0)
+    if (obj->work.quake.waves == 0)
     {
-        obj->work.vars[0] = (mt19937_next() & 3) + 1;
-        obj->work.vars[1] = 0x28;
-        obj->work.vars[2] = 0x8C;
+        obj->work.quake.waves = (mt19937_next() & 3) + 1;
+        obj->work.quake.interval = 0x28;
+        obj->work.quake.x = 0x8C;
     }
     obj->timer = 0;
-    obj->state = obj_start_motion_when_idle;
+    obj->state = roy_quake_approach;
     return 1;
 }

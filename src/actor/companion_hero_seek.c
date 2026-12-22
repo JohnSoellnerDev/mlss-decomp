@@ -106,12 +106,12 @@ void cackletta_holes_watch(struct Actor *body)
     if ((soundTimer << 16) < 0)
     {
         play_sound(0x15D, -1);
-        body->u.timing = rand_below(40, mt19937_next()) + 30;
+        body->u.timing = RANDOM(40) + 30;
     }
     if (--body->work.holes.effectTimer < 0)
     {
         effect_spawn_at(0x2C7D, POS_PX(body), body);
-        body->work.holes.effectTimer = rand_below(10, mt19937_next()) + 50;
+        body->work.holes.effectTimer = RANDOM(10) + 50;
     }
     /* bit 0: the child was placed by its attached sprite, bit 1: the grandchild */
     placed = 0;
@@ -169,7 +169,7 @@ void hole_open(struct Actor *body)
     body->target = NULL;
     body->work.hole.back = NULL;
     PLAY_SET_ONCE(body, 0, 0x40C0);
-    body->vx = rand_below(0, mt19937_next()) + 0x14;
+    body->vx = RANDOM(0) + 0x14;
     body->vy = 0;
     body->drawGroup = 0x7F;
     body->state = hole_ready;
@@ -236,7 +236,7 @@ void hole_wander(struct Actor *body)
 
                 do
                 {
-                    if (rand_below(count, mt19937_next()) == 0)
+                    if (RANDOM(count) == 0)
                     {
                         u32 poseOff = (*entry << 2) + body->vz * 0x48;
                         body->link.heroNode = (struct Sprite *)*(u32 *)(poseOff + poseTable);
@@ -357,8 +357,8 @@ void cackletta_holes_laugh(struct Actor *body)
     if (body->sprite->flags.bits.animDone)
     {
         PLAY_SET_LOOP(body, 0, 0x40BE);
-        body->u.timing = rand_below(0x28, mt19937_next()) + 0x1E;
-        body->work.holes.effectTimer = rand_below(0xA, mt19937_next()) + 0x32;
+        body->u.timing = RANDOM(0x28) + 0x1E;
+        body->work.holes.effectTimer = RANDOM(0xA) + 0x32;
         body->state = cackletta_holes_watch;
     }
 }
@@ -812,9 +812,9 @@ void cackletta_bats_prepare(struct Actor *body)
             body->progress = 0;
             body->flags.motion.done = 0;
         }
-        period = rand_below(20, mt19937_next()) + 70;
-        phase = rand_below(period, mt19937_next());
-        body->vx = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
+        period = RANDOM(20) + 70;
+        phase = RANDOM(period);
+        body->vx = ((RANDOM(1) + 3) << 8) | (period - phase);
         half = period / 2;
         phaseB = phase - half;
         if (phase < half)
@@ -822,8 +822,8 @@ void cackletta_bats_prepare(struct Actor *body)
             phaseB = phase + half;
         }
         phase = phaseB;
-        body->vy = ((rand_below(1, mt19937_next()) + 3) << 8) | (period - phase);
-        body->vz = rand_below(15, mt19937_next()) + 35;
+        body->vy = ((RANDOM(1) + 3) << 8) | (period - phase);
+        body->vz = RANDOM(15) + 35;
         body->state = cackletta_bats_send;
     }
 }
@@ -847,9 +847,9 @@ void cackletta_bats_send(struct Actor *body)
         else if (body->vx & 0xFF00)
         {
             body->vx -= 0x100;
-            delay = rand_below(20, mt19937_next()) + 70;
+            delay = RANDOM(20) + 70;
             body->vx = delay + body->vx;
-            delay = rand_below(15, mt19937_next()) + 35;
+            delay = RANDOM(15) + 35;
             body->vz = delay + body->vz;
             body->target = heroA;
             shot = actor_spawn_child(body, 0x40C4, NULL);
@@ -863,9 +863,9 @@ void cackletta_bats_send(struct Actor *body)
         else if (body->vy & 0xFF00)
         {
             body->vy -= 0x100;
-            delay = rand_below(20, mt19937_next()) + 70;
+            delay = RANDOM(20) + 70;
             body->vy = delay + body->vy;
-            delay = rand_below(15, mt19937_next()) + 35;
+            delay = RANDOM(15) + 35;
             body->vz = delay + body->vz;
             body->target = heroB;
             shot = actor_spawn_child(body, 0x40C4, NULL);
@@ -878,7 +878,7 @@ void cackletta_bats_send(struct Actor *body)
         }
         else if (body->vx != 0 && body->vy != 0)
         {
-            delay = rand_below(15, mt19937_next()) + 35;
+            delay = RANDOM(15) + 35;
             body->vz = delay + body->vz;
             body->target = NULL;
             shot = actor_spawn_child(body, 0x40C4, NULL);

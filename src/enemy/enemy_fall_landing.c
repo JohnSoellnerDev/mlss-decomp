@@ -256,7 +256,7 @@ void drifter_start_sink_unused(struct Room *room, struct FieldObj *enemy, EnemyF
     enemy->state = 4;
     ai->ready = 0;
     ai->busy = 1;
-    *handler = fall_landing_active;
+    *handler = drifter_drop_low_unused;
 }
 
 /* Sinks until it touches something or is 45 pixels above the bro, then swims to a bro in reach that is
@@ -277,12 +277,12 @@ void drifter_sink_unused(struct Room *room, struct FieldObj *enemy, EnemyFn *han
             }
             else
             {
-                *handler = start_axis_wander_alt;
+                *handler = drifter_start_wander_unused;
             }
         }
         else
         {
-            *handler = start_axis_wander_alt;
+            *handler = drifter_start_wander_unused;
         }
         return;
     }
@@ -305,12 +305,12 @@ void drifter_sink_unused(struct Room *room, struct FieldObj *enemy, EnemyFn *han
         }
         else
         {
-            *handler = start_axis_wander_alt;
+            *handler = drifter_start_wander_unused;
         }
     }
     else
     {
-        *handler = start_axis_wander_alt;
+        *handler = drifter_start_wander_unused;
     }
 }
 
@@ -329,7 +329,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, Enemy
         enemy->state = 4;
         enemy->ai.ready = 0;
         enemy->ai.busy = 1;
-        *handler = walk_step_z_plain;
+        *handler = drifter_wander_unused;
     }
     else
     {
@@ -355,7 +355,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, Enemy
             enemy->ai.busy = 1;
             enemy->ai.movesInZ = 1;
         } while (0);
-        *handler = advance_and_step_z_alt;
+        *handler = drifter_chase_unused;
     }
 }
 
@@ -421,5 +421,5 @@ void drifter_start_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     enemy->state = 4;
     ai->ready = 0;
     ai->busy = 1;
-    *handler = fall_landing;
+    *handler = drifter_sink;
 }

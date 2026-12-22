@@ -1,5 +1,5 @@
-/* Companion objects that wander in their zone, play the run animation, jump, and spawn and
- * return home. */
+/* The Boo and the Magikoopa on the map (gEntityModeDataTable 44 and 45) and the second half of the Gunner Guy,
+ * which begins in companion_ai.c. */
 
 #include "global.h"
 #include "math/motion.h"
@@ -28,7 +28,17 @@
 struct FieldObj;
 struct Room;
 
-void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+/* gFrameAttrTable[kind * 16 + direction + 8]: the way an object of that kind faces */
+enum Facing
+{
+    FACING_UP,
+    FACING_RIGHT,
+    FACING_DOWN,
+    FACING_LEFT
+};
+
+/* It stops as soon as the bro looks at it; the longer it has chased, the longer it will hide its face. */
+void boo_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai = &obj->ai;
     const struct BooSensor *sensor = obj->ai.sensor;
@@ -46,7 +56,7 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     switch (enemy_bros_in_home(owner, obj, 0))
     {
     case -1:
-        obj_halt(obj, 1);
+        boo_change_visibility(obj, 1);
         return;
     case 2:
         target = owner->front;
@@ -61,7 +71,7 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     if ((sensor->minHeight << 8) > target->posZ + target->zOffset ||
         (sensor->maxHeight << 8) < target->posZ + target->zOffset)
     {
-        obj_halt(obj, 1);
+        boo_change_visibility(obj, 1);
         return;
     }
     dx = target->posX - obj->posX;
@@ -87,7 +97,7 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         dir = dy >= 0 ? 4 : 0;
         obj->dir = dir;
     }
-    if ((u8)obj_target_in_reach(obj, target))
+    if ((u8)boo_is_seen(obj, target))
     {
         if (ai->timer >= ((const struct BooParams *)ai->rec)->chaseTime)
         {
@@ -96,8 +106,8 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
                 ai->index = ((const struct BooParams *)ai->rec)->maxMood;
         }
         ai->timer = 0;
-        obj_random_cell(obj, 4);
-        *slot = zone_target_check;
+        boo_play_pose(obj, 4);
+        *slot = boo_hide_face;
         return;
     }
     obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
@@ -117,19 +127,28 @@ void zone_move_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     ai->timer++;
 }
 
-/* gFrameAttrTable[kind * 16 + direction + 8]: the way an object of that kind faces */
+/* Shows the bros the side on which the target, (dx, dy) away, is farther off */
+#define SHOW_SIDE(obj, absX, absY, down)          \
+    absX = dx;                                    \
+    if (dx < 0)                                   \
+        absX = -dx;                               \
+    absY = dy;                                    \
+    if (dy < 0)                                   \
+        absY = -dy;                               \
+    if (absX > absY)                              \
+    {                                             \
+        (obj)->sprite->anim = 1;                  \
+        (obj)->sprite->oam.bits.flipX = dx >> 31; \
+        (obj)->dir = dx < 0 ? 6 : 2;              \
+    }                                             \
+    else                                          \
+    {                                             \
+        (obj)->sprite->anim = dy >= 0 ? 2 : 0;    \
+        down = dy >= 0 ? 4 : 0;                   \
+        (obj)->dir = down;                        \
+    }
 
-enum Facing
-{
-    FACING_UP,
-    FACING_RIGHT,
-    FACING_DOWN,
-    FACING_LEFT
-};
-
-/* Advances every running sprite tween by a frame */
-
-void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
+void boo_lurk(struct Room *parent, struct FieldObj *obj)
 {
     u16 *table;
     const struct BooSensor *sensor;
@@ -152,7 +171,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
             if ((sensor->minHeight << 8) <= entry->posZ + entry->zOffset &&
                 (sensor->maxHeight << 8) >= entry->posZ + entry->zOffset)
             {
-                pick2 = rand_below(4, mt19937_next());
+                pick2 = RANDOM(4);
                 tbl2 = &obj->moveStartX;
                 ea = &table[pick2];
                 obj->moveSpeed = ea[0];
@@ -161,46 +180,25 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
                 obj->gravity = (s16)ea[12];
                 dx = entry->posX - obj->posX;
                 dy = entry->posY - obj->posY;
-                ax = dx;
-                if (dx < 0)
-                    ax = -dx;
-                ay = dy;
-                if (dy < 0)
-                    ay = -dy;
-                if (ax > ay)
-                {
-                    obj->sprite->anim = 1;
-                    obj->sprite->oam.bits.flipX = dx >> 31;
-                    obj->dir = dx < 0 ? 6 : 2;
-                }
-                else
-                {
-                    obj->sprite->anim = dy >= 0 ? 2 : 0;
-                    down = dy >= 0 ? 4 : 0;
-                    obj->dir = down;
-                }
+                SHOW_SIDE(obj, ax, ay, down);
                 sprite_set_anim(obj->sprite, obj->sprite->anim, -1, NULL, 0);
                 obj_set_dir_anim(obj, obj->dir >> 1, 0);
-                obj_halt(obj, 0);
+                boo_change_visibility(obj, 0);
             }
         }
     }
 }
 
-/*
- * State that starts the move out of the zone: the sprite stretches back to full width (0x100)
- * over one of four random durations, then the object is set to zone_move_handler. Its
- * solidToBros, stoppedByBros, touchable are set for the whole move.
- */
-void enter_zone_move(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot)
+/* It grows from a line to its full width. */
+void boo_appear(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot)
 {
     struct FieldObjAi *ai = &obj->ai;
     struct FieldObjWander *wander = &ai->params.wander;
 
-    if (!obj->ai.bit2) /* stretch not started yet */
+    if (!obj->ai.bit2)
     {
         obj_set_visible(obj, 1);
-        obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x100, *(wander->wait + rand_below(4, mt19937_next())));
+        obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x100, *(wander->wait + RANDOM(4)));
         obj_step_tweens(obj);
         obj->ai.bit2 = 1;
     }
@@ -211,23 +209,18 @@ void enter_zone_move(struct Room *unused, struct FieldObj *obj, EnemyFn *handler
         obj->stoppedByBros = 1;
         obj->solidToBros = 1;
         obj->ai.bit2 = 0;
-        *handler_slot = zone_move_handler;
+        *handler_slot = boo_chase;
     }
 }
 
-/*
- * State that sends the object home: squash its sprite to 1/16 width over one
- * of four random durations, then warp it back to its home position and leave
- * it hidden there, waiting in zone_entry_handler.
- */
-void enter_zone_entry(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot)
+void boo_vanish(struct Room *unused, struct FieldObj *obj, EnemyFn *handler_slot)
 {
     struct FieldObjWander *wander;
 
     wander = &obj->ai.params.wander;
-    if (!obj->ai.bit2) /* squash not started yet */
+    if (!obj->ai.bit2)
     {
-        obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, *(wander->wait + rand_below(4, mt19937_next())));
+        obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, *(wander->wait + RANDOM(4)));
         obj_step_tweens(obj);
         obj->ai.bit2 = 1;
     }
@@ -244,12 +237,11 @@ void enter_zone_entry(struct Room *unused, struct FieldObj *obj, EnemyFn *handle
         obj->stoppedByBros = 0;
         obj->solidToBros = 0;
         obj->ai.bit2 = 0;
-        *handler_slot = zone_entry_handler;
+        *handler_slot = boo_lurk;
     }
 }
 
-/* Loads the object's parameters from its record (struct BooParams). */
-void load_anim_tables_plain(struct FieldObj *obj)
+void boo_load_params(struct FieldObj *obj)
 {
     struct FieldObjWander *wander = &obj->ai.params.wander;
     u16 *rec = obj->ai.rec;
@@ -272,10 +264,9 @@ void load_anim_tables_plain(struct FieldObj *obj)
     wander->wait[3] = *bytes++;
 }
 
-/* Whether obj can reach target: obj's box, grown by 0x28 as its reach, must overlap the target's box. Then
- * the offset along the dominant axis decides: within 0x3000 it depends on the facing (dir, one of 8
- * directions) of the two objects; farther out, the target's edge facing obj is checked with edge_facing_ok. */
-u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
+/* Whether the bro is near and looks at the Boo. Beyond 48 pixels what counts is whether it lies in the bro's
+ * quadrant. */
+u32 boo_is_seen(struct FieldObj *obj, struct FieldObj *target)
 {
     s16 hitbox[8];
     s32 targetX;
@@ -342,8 +333,8 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
             edgeY = target->posY + dist;
             edgeY -= objY;
             if (deltaX < 0)
-                return edge_facing_ok(target, edgeX, edgeY, 2, 1, 3);
-            return edge_facing_ok(target, edgeX, edgeY, 6, 7, 5);
+                return boo_bro_faces_quadrant(target, edgeX, edgeY, 2, 1, 3);
+            return boo_bro_faces_quadrant(target, edgeX, edgeY, 6, 7, 5);
         }
     }
     else
@@ -385,22 +376,14 @@ u32 obj_target_in_reach(struct FieldObj *obj, struct FieldObj *target)
             edgeY = DIV(target->boxWidth, 2) + targetX + dist;
             edgeY -= objX;
             if (deltaY < 0)
-                return edge_facing_ok(target, edgeX, edgeY, 4, 5, 3);
-            return edge_facing_ok(target, edgeX, edgeY, 0, 7, 1);
+                return boo_bro_faces_quadrant(target, edgeX, edgeY, 4, 5, 3);
+            return boo_bro_faces_quadrant(target, edgeX, edgeY, 0, 7, 1);
         }
     }
     return 0;
 }
 
-/*
- * Seek handler: when an active owner entry is near, pick a point beside obj
- * from the direction to it (on an odd roll of 0-99 by quadrant = 8-way
- * direction / 2, otherwise by the 8-way direction itself; only cases 0-3 set
- * a point) and probe it 3 px above obj's height. If nothing is in the way,
- * start walking and hand over to obj_run_step. Otherwise keep stepping, and
- * when the step ends wander toward an edge picked at random.
- */
-void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void magikoopa_wander(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *target;
     struct FieldObjAi *base58;
@@ -418,11 +401,10 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     wander = &obj->ai.params.wander;
     if (find_active_entry(owner, &idx) != 0)
     {
-        /* owner->entries[idx] */
         target = *(owner->entries + idx);
-        if ((u8)obj_near(obj, target) != 0)
+        if ((u8)magikoopa_sees(obj, target) != 0)
         {
-            if (((rand_below(100, mt19937_next())) & 1) != 0)
+            if ((RANDOM(100) & 1) != 0)
             {
                 switch (DIV(vector_dir8(target->posX - obj->posX, target->posY - obj->posY), 2))
                 {
@@ -471,25 +453,22 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             blocked = enemy_body_blocked(owner, obj->u.enemy.body, aimX, aimY, z, 1, NULL);
             if (blocked == 0)
             {
-                obj_start_walk(owner, obj, 0, 1);
+                magikoopa_play_cast(owner, obj, 0, 1);
                 base58->timer = 0;
-                *slot = obj_run_step;
+                *slot = magikoopa_wave_wand;
                 return;
             }
         }
     }
     if (enemy_move_step_4(obj) == 0)
     {
-        wanderA = *(wander->length + rand_below(2, mt19937_next()));
-        wanderB = *(wander->speed + rand_below(4, mt19937_next()));
+        wanderA = *(wander->length + RANDOM(2));
+        wanderB = *(wander->speed + RANDOM(4));
         enemy_wander_straight(obj, wanderA, wanderB);
     }
 }
 
-/* Run handler: plays the three stages of the run animation, starting the next stage each time
- * the cell's animation finishes. Once the last stage's cell counter passes 95, clears the run
- * flags on obj and its linked object and hands over to obj_after_run. */
-void obj_run_step(struct Room *owner, struct FieldObj *obj, EnemyFn *handler_slot)
+void magikoopa_wave_wand(struct Room *owner, struct FieldObj *obj, EnemyFn *handler_slot)
 {
     u16 *stage;
     struct Sprite *cell;
@@ -501,7 +480,7 @@ void obj_run_step(struct Room *owner, struct FieldObj *obj, EnemyFn *handler_slo
         cell = obj->sprite;
         if (cell->flags.bits.animDone)
         {
-            obj_start_walk(owner, obj, 1, 1);
+            magikoopa_play_cast(owner, obj, 1, 1);
             *stage = *stage + 1;
         }
         break;
@@ -509,7 +488,7 @@ void obj_run_step(struct Room *owner, struct FieldObj *obj, EnemyFn *handler_slo
         cell = obj->sprite;
         if (cell->flags.bits.animDone)
         {
-            obj_start_walk(owner, obj, 2, 1);
+            magikoopa_play_cast(owner, obj, 2, 1);
             *stage = *stage + 1;
         }
         break;
@@ -520,18 +499,27 @@ void obj_run_step(struct Room *owner, struct FieldObj *obj, EnemyFn *handler_slo
             obj->allowsActions = 0;
             obj->u.enemy.body->allowsActions = 0;
             obj->state = 0;
-            *handler_slot = obj_after_run;
+            *handler_slot = magikoopa_run_spell;
         }
         break;
     }
 }
 
-// Runs the owner's linked object through its phases (ai.timer). Phase 2 picks at random: 60% of the time it
-// hops in place and goes to phase 0x400 (wait for the sprite's anim to end); otherwise it launches toward the
-// focus target (phase 3). Phase 3 rises and then aims at the focus (phase 4), phase 4 homes in on it, and
-// phase 5 (or 6, for the landing) keeps moving until the box overlaps the target, then hands the object back
-// to the seek/wander states. Phase 0x401 starts a walk.
-void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+/* The spell is over: the Magikoopa waits, then strolls on */
+#define SPELL_END(obj, ai, slot)                                                        \
+    ai->bit3 = 0;                                                                       \
+    ai->bit2 = 0;                                                                       \
+    obj_place(obj->u.enemy.body, obj->posX, obj->posY, obj->posZ + obj->zOffset, 1, 0); \
+    obj_set_active(obj->u.enemy.body, 0);                                               \
+    obj_set_visible(obj->u.enemy.body, 0);                                              \
+    ai->waitTimer = *(wander->wait + RANDOM(4));                                        \
+    slot[0] = enemy_wait;                                                               \
+    slot[3] = enemy_start_stroll;                                                       \
+    ai->handler[1] = magikoopa_wander
+
+/* Six in ten spells fail. The others grow, fly at the bro and, when they come near again, turn once more; they
+ * end when they have shrunk. */
+void magikoopa_run_spell(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai;
     struct FieldObjWander *wander;
@@ -551,18 +539,18 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     switch (obj->ai.timer)
     {
     case 2:
-        if ((u32)rand_below(100, mt19937_next()) < 60)
+        if ((u32)RANDOM(100) < 60)
         {
             struct FieldObj *linked;
 
-            obj_place_linked(obj, 0);
+            magikoopa_place_spell(obj, 0);
             obj_tween_scale_x(obj->u.enemy.body, TWEEN_TIMED, 0, 0x100, 1);
             obj_tween_scale_y(obj->u.enemy.body, TWEEN_TIMED, 0, 0x100, 1);
             obj_step_tweens(obj->u.enemy.body);
             obj_stop_scale_x_tween(obj->u.enemy.body);
             obj_stop_scale_y_tween(obj->u.enemy.body);
             obj->u.enemy.body->state = 4;
-            obj->u.enemy.body->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
+            obj->u.enemy.body->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
             linked = obj->u.enemy.body;
             linked->solidToBros = 0;
             linked->touchable = 0;
@@ -577,16 +565,16 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             linked->solidToBros = 1;
             linked->touchable = 1;
             linked->stoppedByBros = 1;
-            obj_place_linked(obj, 1);
+            magikoopa_place_spell(obj, 1);
             obj->u.enemy.body->hasShadow = 1;
-            scale = kind_value(3);
+            scale = spell_scale(3);
             obj_tween_scale_x(obj->u.enemy.body, TWEEN_TIMED, 0, scale, 1);
             obj_tween_scale_y(obj->u.enemy.body, TWEEN_TIMED, 0, scale, 1);
             obj_step_tweens(obj->u.enemy.body);
             obj_stop_scale_x_tween(obj->u.enemy.body);
             obj_stop_scale_y_tween(obj->u.enemy.body);
-            obj->u.enemy.body->moveStepZ = *(wander->jumpSpeed + rand_below(4, mt19937_next()));
-            obj->u.enemy.body->gravity = (s16) * (wander->jumpGravity + rand_below(4, mt19937_next()));
+            obj->u.enemy.body->moveStepZ = *(wander->jumpSpeed + RANDOM(4));
+            obj->u.enemy.body->gravity = (s16) * (wander->jumpGravity + RANDOM(4));
             obj->u.enemy.body->state = 0;
             dx = target->posX - obj->posX;
             dy = target->posY - obj->posY;
@@ -604,14 +592,14 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         body->moveStepZ -= body->gravity;
         if (obj->u.enemy.body->moveStepZ <= 0)
         {
-            obj_tween_scale_x(obj->u.enemy.body, TWEEN_TIMED, 0, 5, kind_value(3) / 2);
-            obj_tween_scale_y(obj->u.enemy.body, TWEEN_TIMED, 0, 5, kind_value(3) / 2);
+            obj_tween_scale_x(obj->u.enemy.body, TWEEN_TIMED, 0, 5, spell_scale(3) / 2);
+            obj_tween_scale_y(obj->u.enemy.body, TWEEN_TIMED, 0, 5, spell_scale(3) / 2);
             obj->ai.index = 30;
             obj->u.enemy.body->state = 4;
-            obj->u.enemy.body->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
-            obj->ai.waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
+            obj->u.enemy.body->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
+            obj->ai.waitTimer = *(wander->wait + RANDOM(4));
             slot[0] = enemy_wait;
-            slot[3] = obj_after_run;
+            slot[3] = magikoopa_run_spell;
             obj->u.enemy.body->moveDestX = owner->front->posX;
             obj->u.enemy.body->moveDestY = owner->front->posY;
             obj->ai.timer++;
@@ -621,8 +609,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         dx = obj->u.enemy.body->moveDestX + (target->posX - obj->u.enemy.body->moveDestX) / 20;
         dy = obj->u.enemy.body->moveDestY + (target->posY - obj->u.enemy.body->moveDestY) / 20;
         z = target->posZ + target->zOffset + 0xF00;
-        enemy_start_move_xyz(obj->u.enemy.body, dx, dy, z, *(wander->speed + rand_below(4, mt19937_next())),
-                             zero);
+        enemy_start_move_xyz(obj->u.enemy.body, dx, dy, z, *(wander->speed + RANDOM(4)), zero);
         if (obj->u.enemy.body->speedX == 0 || obj->u.enemy.body->speedY == 0)
         {
             dx = target->posX - obj->u.enemy.body->posX;
@@ -675,15 +662,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         }
         if (!obj->u.enemy.body->active || obj->u.enemy.body->disabled || (ai->bit2 && ai->bit3))
         {
-            ai->bit3 = 0;
-            ai->bit2 = 0;
-            obj_place(obj->u.enemy.body, obj->posX, obj->posY, obj->posZ + obj->zOffset, 1, 0);
-            obj_set_active(obj->u.enemy.body, 0);
-            obj_set_visible(obj->u.enemy.body, 0);
-            ai->waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
-            slot[0] = enemy_wait;
-            slot[3] = enemy_start_stroll;
-            ai->handler[1] = obj_seek_entry;
+            SPELL_END(obj, ai, slot);
             return;
         }
         if (ai->index != 0)
@@ -708,15 +687,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         if (!obj->u.enemy.body->active || obj->u.enemy.body->disabled || (obj->ai.bit2 && obj->ai.bit3))
         {
             obj->allowsActions = 1;
-            ai->bit3 = 0;
-            ai->bit2 = 0;
-            obj_place(obj->u.enemy.body, obj->posX, obj->posY, obj->posZ + obj->zOffset, 1, 0);
-            obj_set_active(obj->u.enemy.body, 0);
-            obj_set_visible(obj->u.enemy.body, 0);
-            ai->waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
-            slot[0] = enemy_wait;
-            slot[3] = enemy_start_stroll;
-            ai->handler[1] = obj_seek_entry;
+            SPELL_END(obj, ai, slot);
             return;
         }
         break;
@@ -732,24 +703,21 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         }
         break;
     case 0x401:
-        obj_start_walk(owner, obj, 2, 0);
+        magikoopa_play_cast(owner, obj, 2, 0);
         obj->state = 1;
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->ai.waitTimer = 60;
         slot[0] = enemy_wait;
         slot[3] = enemy_start_stroll;
-        obj->ai.handler[1] = obj_seek_entry;
+        obj->ai.handler[1] = magikoopa_wander;
         break;
     }
-    obj->u.enemy.body->boxWidth = depth_scale_c(obj->sprite->scaleY);
-    obj->u.enemy.body->boxHeight = depth_scale_b(obj->sprite->scaleY);
-    obj->u.enemy.body->boxDepth = depth_scale_a(obj->sprite->scaleY);
+    obj->u.enemy.body->boxWidth = spell_box_width(obj->sprite->scaleY);
+    obj->u.enemy.body->boxHeight = spell_box_height(obj->sprite->scaleY);
+    obj->u.enemy.body->boxDepth = spell_box_depth(obj->sprite->scaleY);
 }
 
-/* Puts the object at its linked object's position (posZ + zOffset as its height), loads cell record 0xC,
- * sets its flags, and loads its parameters from the second half of the record both share (struct
- * MagikoopaParams). */
-void obj_init_from_link(struct FieldObj *obj)
+void magikoopa_spell_init(struct FieldObj *obj)
 {
     struct FieldObjWander *wander;
     struct MagikoopaParams *rec;
@@ -763,7 +731,6 @@ void obj_init_from_link(struct FieldObj *obj)
     obj->airborne = 0;
     obj->followsFloor = 0;
     obj->activeOffscreen = 0;
-    /* the 3-bit field at bits 15-17 of the flags word = 1 */
     obj->shadowKind = 1;
     obj->hasShadow = 1;
 
@@ -784,11 +751,7 @@ void obj_init_from_link(struct FieldObj *obj)
     CpuCopy16(rec->bodySpeed, wander->speed, 8);
 }
 
-// Starts one stage (mode 0, 1 or 2) of the object's run animation: picks one of the four speeds for the
-// sprite, and if face_target is set first turns the object toward the owner's active entry (directions in
-// dir: 0 up, 2 right, 4 down, 6 left). The frame comes from gFrameAttrTable by dirMode and direction, plus
-// 4/8/12.
-void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_target)
+void magikoopa_play_cast(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_target)
 {
     struct FieldObj *target;
     struct FieldObjWander *wander;
@@ -800,33 +763,14 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
     s32 down;
 
     wander = &obj->ai.params.wander;
-    obj->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
+    obj->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
     obj->state = 1;
     if (face_target != 0)
     {
         target = enemy_target_bro(owner);
         dx = target->posX - obj->posX;
         dy = target->posY - obj->posY;
-        absDx = dx;
-        if (dx < 0)
-            absDx = -dx;
-        absDy = dy;
-        if (dy < 0)
-            absDy = -dy;
-        if (absDx > absDy)
-        {
-            /* face left or right, mirrored when the target is to the left */
-            obj->sprite->anim = 1;
-            obj->sprite->oam.bits.flipX = dx >> 31;
-            obj->dir = dx < 0 ? 6 : 2;
-        }
-        else
-        {
-            /* face down (dy >= 0) or up */
-            obj->sprite->anim = dy >= 0 ? 2 : 0;
-            down = dy >= 0 ? 4 : 0;
-            obj->dir = down;
-        }
+        SHOW_SIDE(obj, absDx, absDy, down);
     }
     switch (mode)
     {
@@ -849,10 +793,8 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
 }
 
-/* Shows the object's linked object in front of it, by the way it faces (gFrameAttrTable), 6 pixels
-   above it, with animation 0xC (alt set; slightly different offsets) or 0xD. Coordinates are in
-   1/256 pixels. */
-void obj_place_linked(struct FieldObj *obj, u8 alt)
+/* In front of the wand; whole: the spell succeeds. */
+void magikoopa_place_spell(struct FieldObj *obj, u8 alt)
 {
     struct FieldObj *linked;
     s32 x;
@@ -920,9 +862,8 @@ void obj_place_linked(struct FieldObj *obj, u8 alt)
     obj_set_visible(linked, 1);
 }
 
-/* Scale for the box depth (boxDepth) of a cell at `depth`: the first of the three band tables (see
- * depth_scale_b). Bands end at depths 208, 256, 304, 352, 400, 448 and 512; deeper gives 0. */
-u32 depth_scale_a(s16 depth)
+/* The box of a spell from its scale. */
+u32 spell_box_depth(s16 depth)
 {
     if (depth <= 208)
         return 0x400;
@@ -941,9 +882,7 @@ u32 depth_scale_a(s16 depth)
     return 0;
 }
 
-/* Scale for a cell at depth `depth`, taken from the middle one of three band tables (depth_scale_a/c are the
- * others). Bands end at depths 208, 256, 304, 352, 400, 448 and 512; deeper than 512 gives 0. */
-u32 depth_scale_b(s16 depth)
+u32 spell_box_height(s16 depth)
 {
     if (depth <= 208)
         return 0x500;
@@ -962,9 +901,7 @@ u32 depth_scale_b(s16 depth)
     return 0;
 }
 
-/* Box width scale (8.8) for a cell at depth `depth`. Three band tables (depth_scale_a/b/c) share the same
- * depth bands: 208, 256, 304, 352, 400, 448 and 512; deeper than 512 gives 0. */
-u32 depth_scale_c(s16 depth)
+u32 spell_box_width(s16 depth)
 {
     if (depth <= 208)
         return 0x800;
@@ -983,9 +920,7 @@ u32 depth_scale_c(s16 depth)
     return 0;
 }
 
-/* Returns the motion scale for a kind, in 8.8 fixed point (0x100 is 1.0): 0 -> 1.0, 1 -> 1.5,
- * 2 and up -> 1.375, negative -> 1/16. */
-s16 kind_value(s8 kind)
+s16 spell_scale(s8 kind)
 {
     if (kind == 0)
         return 0x100;
@@ -996,8 +931,7 @@ s16 kind_value(s8 kind)
     return 0x10;
 }
 
-/* Returns 1 if other is within self's reach and no more than 0x30 above or below it, else 0. */
-u32 obj_near(struct FieldObj *self, struct FieldObj *other)
+u32 magikoopa_sees(struct FieldObj *self, struct FieldObj *other)
 {
     s16 box[8];
     u32 hit;
@@ -1009,21 +943,18 @@ u32 obj_near(struct FieldObj *self, struct FieldObj *other)
     return hit;
 }
 
-/* Sets an object up as an AI-driven walker: startsWithBody on, its linked object's allowsActions off,
- * its record fields reset and the linked object initialised, then hidesBodyForBattle on and its index and
- * ai.ready cleared; its handlers become enemy_run, enemy_start_stroll and obj_seek_entry. */
-void obj_init_ai(s32 unused, struct FieldObj *obj)
+void magikoopa_start(s32 unused, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
     obj->u.enemy.body->allowsActions = 0;
     enemy_load_wander_raw(obj);
-    obj_init_from_link(obj->u.enemy.body);
+    magikoopa_spell_init(obj->u.enemy.body);
     obj->u.enemy.hidesBodyForBattle = 1;
     obj->ai.index = 0;
     obj->ai.ready = 0;
     obj->ai.state = enemy_run;
     obj->ai.handler[0] = enemy_start_stroll;
-    obj->ai.handler[1] = obj_seek_entry;
+    obj->ai.handler[1] = magikoopa_wander;
 }
 
 /* The facing direction (0-7). */
@@ -1033,27 +964,21 @@ static inline u8 obj_facing(struct FieldObj *obj)
 }
 struct Room;
 
-/* Halts the object: stops its blinking, then hands it to the zone entry handler when entry is nonzero, or to
- * the zone move handler when entry is 0. */
-void obj_halt(struct FieldObj *obj, u8 entry)
+void boo_change_visibility(struct FieldObj *obj, u8 entry)
 {
     obj->blinkMode = 0;
     obj->blinkTimer = 0;
     if (entry == 0)
     {
-        obj->ai.handler[0] = enter_zone_move;
+        obj->ai.handler[0] = boo_appear;
     }
     else
     {
-        obj->ai.handler[0] = enter_zone_entry;
+        obj->ai.handler[0] = boo_vanish;
     }
 }
 
-/* Whether obj's facing is one of the directions that may pass the edge at (x, y). The edge sits at the
- * object's width (spriteHeight * 0x100) from its origin: near the corner any of dirDiag, dirY or dirX passes,
- * past the edge in y only dirY passes (it's the side the point is on), past it in x only dirX, and past both
- * only dirDiag. */
-u32 edge_facing_ok(struct FieldObj *obj, s32 x, s32 y, u8 dirDiag, u8 dirY, u8 dirX)
+u32 boo_bro_faces_quadrant(struct FieldObj *obj, s32 x, s32 y, u8 dirDiag, u8 dirY, u8 dirX)
 {
     s32 edge;
 
@@ -1081,9 +1006,7 @@ u32 edge_facing_ok(struct FieldObj *obj, s32 x, s32 y, u8 dirDiag, u8 dirY, u8 d
     return 0;
 }
 
-/* Gives the sprite one of the object's four speeds at random, sets the object's state to 1 and shows the
- * cell baseKind plus the attribute for its dirMode and facing (gFrameAttrTable). */
-void obj_random_cell(struct FieldObj *obj, s32 baseKind)
+void boo_play_pose(struct FieldObj *obj, s32 baseKind)
 {
     u8 kind;
     struct FieldObjWander *wander;
@@ -1093,7 +1016,7 @@ void obj_random_cell(struct FieldObj *obj, s32 baseKind)
 
     kind = baseKind;
     wander = &obj->ai.params.wander;
-    idx = rand_below(4, mt19937_next());
+    idx = RANDOM(4);
     cell = (u8 *)obj->sprite;
     value = *(wander->animSpeed + idx);
     cell[0x20] = value;
@@ -1101,30 +1024,24 @@ void obj_random_cell(struct FieldObj *obj, s32 baseKind)
     obj_set_dir_anim(obj, kind + gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8], 0);
 }
 
-/* Checks obj against its zone: if it has left the zone it halts. If it is still in the zone but out of reach
- * of the parent's target, it reloads its wait (waitTimer from entryIndex) and sets the handlers
- * zone_timer_step (slot[0]) and zone_start_move (slot[3]). */
-void zone_target_check(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void boo_hide_face(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     if (enemy_bros_in_home(parent, obj, 0) == -1)
     {
-        obj_halt(obj, 1);
+        boo_change_visibility(obj, 1);
     }
-    else if ((u8)obj_target_in_reach(obj, parent->front) == 0)
+    else if ((u8)boo_is_seen(obj, parent->front) == 0)
     {
         obj->ai.waitTimer = obj->ai.index;
-        slot[0] = zone_timer_step;
-        slot[3] = zone_start_move;
+        slot[0] = boo_hide_face_wait;
+        slot[3] = boo_start_chase;
     }
 }
 
-/* Starts the zone AI: plain animation tables, motion axis A eased to 0x10 at speed 1, sprite
- * unlinked, the current position kept as home, the wait between moves loaded from the record,
- * and zone_entry_handler installed as the state handler. */
-void obj_reset_home(void *parent, struct FieldObj *obj)
+void boo_start(void *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 0;
-    load_anim_tables_plain(obj);
+    boo_load_params(obj);
     obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, 1);
     obj_step_tweens(obj);
     obj_stop_scale_x_tween(obj);
@@ -1135,19 +1052,16 @@ void obj_reset_home(void *parent, struct FieldObj *obj)
     obj->ai.homeZOffset = obj->zOffset;
     obj->ai.index = ((const struct BooParams *)obj->ai.rec)->startMood;
     obj->ai.state = enemy_run;
-    obj->ai.handler[0] = zone_entry_handler;
+    obj->ai.handler[0] = boo_lurk;
 }
 
-/* Turns the object off (not active) and unlinks it from its sprite. */
-void obj_deactivate(struct FieldObj *obj)
+void gunner_shot_hide(struct FieldObj *obj)
 {
     obj_set_active(obj, 0);
     obj_set_visible(obj, 0);
 }
 
-/* Loads the record for the object's kind (0 or 1) into its cell, marks its state state as 1, and hands the
- * object's next step to follow_entry_axis. */
-void obj_load_kind_record(struct Room *unused, struct FieldObj *obj, EnemyFn *handler)
+void gunner_guy_start_follow(struct Room *unused, struct FieldObj *obj, EnemyFn *handler)
 {
     s32 kind;
 
@@ -1162,13 +1076,11 @@ void obj_load_kind_record(struct Room *unused, struct FieldObj *obj, EnemyFn *ha
         break;
     }
     obj->state = 1;
-    handler[0] = follow_entry_axis;
+    handler[0] = gunner_guy_follow_bro;
 }
 
-/* Once obj's cell value animTime passes 0xDF, clears obj's and its linked object's flags and starts the
- * linked one at a random offset: 3 times in 4 (roll above 249 of 1000) with flag 1 and spawn_big_handler,
- * else with flag 0 and spawn_small_handler. obj goes on to zone_pick_handler. */
-void obj_roll_spawn(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
+/* A quarter of the shots drop out of the barrel and roll. */
+void gunner_guy_shoot(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *linked = obj->u.enemy.body;
     u32 rnd;
@@ -1181,37 +1093,33 @@ void obj_roll_spawn(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
         rnd = mt19937_next();
         if ((u32)rand_below(1000, rnd) > 249)
         {
-            spawn_random_offset(linked, 1);
-            linked->ai.handler[0] = spawn_big_handler;
+            gunner_shot_launch(linked, 1);
+            linked->ai.handler[0] = gunner_shot_start_straight;
         }
         else
         {
-            spawn_random_offset(linked, 0);
-            linked->ai.handler[0] = spawn_small_handler;
+            gunner_shot_launch(linked, 0);
+            linked->ai.handler[0] = gunner_shot_start_drop;
         }
-        *slot = zone_pick_handler;
+        *slot = gunner_guy_after_shot;
     }
 }
 
-/* Runs when an object's wait in its zone is over (see zone_timer_step): picks a new random cell (kind 0),
- * puts zone_move_handler in slot[3] for the next wait, and runs that handler now. */
-void zone_start_move(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void boo_start_chase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     void (*handler)();
 
-    obj_random_cell(obj, 0);
-    handler = zone_move_handler;
+    boo_play_pose(obj, 0);
+    handler = boo_chase;
     slot[3] = handler;
     handler(parent, obj, slot);
 }
 
-/* Counts down the wait (ai.waitTimer) of an object that is still in its zone. If it has left the zone it
- * halts. When the wait runs out, the handler in slot[0] is replaced by slot[3] (zone_start_move). */
-void zone_timer_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void boo_hide_face_wait(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     if (enemy_bros_in_home(parent, obj, 0) == -1)
     {
-        obj_halt(obj, 1);
+        boo_change_visibility(obj, 1);
     }
     else
     {
@@ -1223,76 +1131,64 @@ void zone_timer_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     }
 }
 
-/* Handler for a small spawn (see obj_roll_spawn): the object moves on to obj_jump_step. */
-void spawn_small_handler(s32 unused0, s32 unused1, EnemyFn *next)
+void gunner_shot_start_drop(s32 unused0, s32 unused1, EnemyFn *next)
 {
-    next[0] = obj_jump_step;
+    next[0] = gunner_shot_drop;
 }
 
-/* Handler for a big spawn (see obj_roll_spawn): puts obj_apply_speed_xy in the slot, so the object moves
- * by its speed in x and y next. */
-void spawn_big_handler(s32 unused0, s32 unused1, EnemyFn *slot)
+void gunner_shot_start_straight(s32 unused0, s32 unused1, EnemyFn *slot)
 {
-    *slot = obj_apply_speed_xy;
+    *slot = gunner_shot_fly;
 }
 
-/* Picks the handler for an object in a zone: entry_switch_handler when the object is not linked; otherwise
- * obj_load_kind_record, for the active entry if it is within reach, else for the other entry, or nothing
- * when neither is. The chosen handler goes to *out. */
-void zone_pick_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
+void gunner_guy_after_shot(struct Room *owner, struct FieldObj *obj, EnemyFn *out)
 {
     u8 entry;
     void *handler;
 
     if (obj->u.enemy.body == NULL)
     {
-        handler = entry_switch_handler;
+        handler = gunner_guy_watch;
     }
     else
     {
         find_active_entry(owner, &entry);
-        if (!entry_within_reach(obj, ((void **)owner)[entry + 10]))
+        if (!gunner_guy_bro_beside(obj, *(owner->entries + entry)))
         {
             entry = entry == 0;
-            if (!entry_within_reach(obj, ((void **)owner)[entry + 10]))
+            if (!gunner_guy_bro_beside(obj, *(owner->entries + entry)))
                 return;
         }
-        handler = obj_load_kind_record;
+        handler = gunner_guy_start_follow;
     }
     *out = handler;
 }
 
-/* Jump step: each frame the height dz drops by gravity, and gravity grows by 0x20 (gravity). When dz reaches
- * the ground, the object lands: dz is clamped to 0, stoppedByTiles is cleared, and obj_air_step becomes the
- * next handler. */
-void obj_jump_step(struct Room *unused, struct FieldObj *obj, EnemyFn *next)
+void gunner_shot_drop(struct Room *unused, struct FieldObj *obj, EnemyFn *next)
 {
     obj->zOffset -= obj->gravity;
     if (obj->zOffset <= 0)
     {
         obj->zOffset = 0;
         obj->stoppedByTiles = 0;
-        next[0] = obj_air_step;
+        next[0] = gunner_shot_roll;
     }
     else
         obj->gravity += 0x20;
 }
 
-/* Moves the object one frame by its X and Y speeds (speedX, speedY). The first argument is unused. */
-void obj_apply_speed_xy(struct Room *unused, struct FieldObj *obj)
+void gunner_shot_fly(struct Room *unused, struct FieldObj *obj)
 {
     obj->posX += obj->speedX;
     obj->posY += obj->speedY;
 }
 
-/* Airborne step: while the height dz is above 255 it restarts the jump (gravity = jumpInit) and hands over to
- * obj_jump_step; below that it just moves the object by its X and Y speeds. */
-void obj_air_step(struct Room *unused, struct FieldObj *obj, EnemyFn *next)
+void gunner_shot_roll(struct Room *unused, struct FieldObj *obj, EnemyFn *next)
 {
     if (obj->zOffset > 255)
     {
         obj->gravity = obj->moveStartOffset;
-        next[0] = obj_jump_step;
+        next[0] = gunner_shot_drop;
     }
     else
     {

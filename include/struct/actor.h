@@ -175,13 +175,14 @@ union ActorWork
         s32 y;
     } line;
 
+    /* Ludwig and Roy spinning in their shells */
     struct
     {
         s32 speed;
-        s32 mode;
-        s32 x;
+        s32 path;
+        s32 x; /* where he starts; as an argument: 1 for the other way round */
         s32 y;
-    } follow;
+    } shellSpin;
 
     struct
     {
@@ -672,6 +673,23 @@ union ActorWork
         s32 unused[3];
         s32 puffWait; /* frames until the next puff */
     } fire;
+
+    /* Morton and Roy */
+    struct
+    {
+        s32 waves;
+        s32 interval; /* frames between two waves */
+        s32 x;        /* where he jumps, in pixels; then the frames of one turn in the air */
+        s32 count;
+    } quake;
+
+    /* one of their shock waves */
+    struct
+    {
+        s32 radius; /* 8.8 */
+        s32 hitTarget;
+        s32 hitOther;
+    } shockWave;
 
     /* a Malibut's bubble */
     struct

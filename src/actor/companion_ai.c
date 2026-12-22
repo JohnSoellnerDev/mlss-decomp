@@ -1,5 +1,6 @@
-/* Companion AI and the object behaviour state machine (set_state, timers, hops and falls), with
- * the companion's follow, chase, strike and dash states. */
+/* Behaviours of enemies on the map, one group of functions per species (gEntityModeDataTable 34 to 43): the
+ * drifters, an unused sibling of the Blooper; the hidden Blooper that dives at the bros; the fish in the sand
+ * of Teehee Valley; the Ice Snifit; the Glurp; the Gunner Guy, whose other half is in companion_zone.c. */
 
 #include "global.h"
 #include "math/motion.h"
@@ -30,7 +31,15 @@
 #include "struct/room.h"
 #include "struct/map_tile.h"
 
-void enemy_seek_partner_axis_alt(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
+#define DRIFTER_START_MOVE(obj) \
+    do                          \
+    {                           \
+        (obj)->state = 4;       \
+        (obj)->ai.ready = 0;    \
+        (obj)->ai.busy = 1;     \
+    } while (0)
+
+void drifter_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     s32 wanderDist = 0x200;
     s32 height = 0x6C00;
@@ -41,10 +50,8 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct FieldObj *ent, Enemy
     {
         enemy_wander_straight(ent, 0x40, wanderDist);
         enemy_start_timed_move_z(ent, height, 0, 1);
-        ent->state = 4;
-        ent->ai.ready = 0;
-        ent->ai.busy = 1;
-        *stateOut = walk_step_z;
+        DRIFTER_START_MOVE(ent);
+        *stateOut = drifter_wander;
     }
     else
     {
@@ -63,20 +70,13 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct FieldObj *ent, Enemy
         zTarget = partner->posZ + partner->zOffset + 0x2000;
         enemy_start_timed_move(ent, dx, dy, 0x28, one);
         enemy_start_timed_move_z(ent, zTarget, 0x28, 1);
-        do
-        {
-            ent->state = 4;
-            ent->ai.ready = 0;
-            ent->ai.busy = 1;
-            ent->ai.movesInZ = 1;
-        } while (0);
-        *stateOut = advance_and_step_z;
+        DRIFTER_START_MOVE(ent);
+        ent->ai.movesInZ = 1;
+        *stateOut = drifter_chase;
     }
 }
 
-/* Whether the active bro is within the enemy's reach. Only looked at while a bro is in its home
- * (ai.broInReach, drifter_check_reach) and the enemy is after them. */
-u8 entry_box_check(struct Room *owner, struct FieldObj *ent)
+u8 drifter_bro_in_reach(struct Room *owner, struct FieldObj *ent)
 {
     const struct DiveSensor *sensor;
     s16 box[8];
@@ -86,7 +86,7 @@ u8 entry_box_check(struct Room *owner, struct FieldObj *ent)
     s16 y;
 
     sensor = ent->ai.sensor;
-    if (!ent->ai.broInReach) /* bit 0 clear */
+    if (!ent->ai.broInReach)
     {
         return 0;
     }
@@ -94,7 +94,7 @@ u8 entry_box_check(struct Room *owner, struct FieldObj *ent)
     {
         return 0;
     }
-    if (!ent->ai.chasesBro) /* bit 1 clear */
+    if (!ent->ai.chasesBro)
     {
         return 0;
     }
@@ -108,35 +108,27 @@ u8 entry_box_check(struct Room *owner, struct FieldObj *ent)
     return point_in_box(box, member, 0x7FFF, 0) == 1;
 }
 
-/* Enemy state: the enemy appears. Picks one of its record's 4 variants (index 0-3) at random, links
- * and shows its sprite (sprite mode 1, movement mode 1) with animation record 1, stepped once, and
- * the variant's sprite value from appearAnimSpeed; clears flags 0x20C bits 5-7, sets
- * 0x1D6 bit 4, and goes on to enemy_follow_or_hop with start_handler_acfd as its handler. */
-void enemy_pick_entry_sprite(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
+void hidden_blooper_appear(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     const struct DiveParams *rec;
 
     rec = ent->ai.rec;
-    ent->ai.index = rand_below(4, mt19937_next());
+    ent->ai.index = RANDOM(4);
     obj_set_visible(ent, 1);
     ent->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     ent->state = 1;
     sprite_set_anim(ent->sprite, 1, -1, NULL, 0);
     sprite_step_anim(ent->sprite);
-    ent->sprite->animSpeed = *(rec->appearAnimSpeed + ent->ai.index);
+    ent->sprite->animSpeed = rec->appearAnimSpeed[ent->ai.index];
     ent->touchable = 0;
     ent->stoppedByBros = 0;
     ent->solidToBros = 0;
     ent->ai.bit4 = 1;
-    stateOut[0] = enemy_follow_or_hop;
-    stateOut[1] = start_handler_acfd;
+    stateOut[0] = hidden_blooper_first_dive;
+    stateOut[1] = hidden_blooper_first_chase;
 }
 
-/* An enemy in follow mode (ai.bit4) hops toward its owner's party member, the one it is following, once its
- * sprite's animation has ended. It sets its home position, aims a jump at the partner at the record's speed,
- * and switches its sprite to the hop animation. Outside follow mode it walks its path, and when the path ends
- * it turns to aim. */
-void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
+void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
     const struct DiveParams *rec;
@@ -182,14 +174,12 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
         }
         if (enemy_move_step_xyz(ent) == 0)
         {
-            *stateOut = enemy_aim_at_entry;
+            *stateOut = hidden_blooper_first_drop;
         }
     }
 }
 
-/* Enemy state: start a fall onto a bro: from the current height to dropHeight above the bro, at the speed
- * dropSpeed. Goes on to behavior_fall_step. */
-void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
+void hidden_blooper_first_drop(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
     const struct DiveParams *rec;
@@ -206,13 +196,10 @@ void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     ent->moveDestZ = bro->posZ + (aboveBro << 8);
     ent->moveStepZ = *(rec->dropSpeed + ai->index);
     ent->state = 4;
-    *stateOut = behavior_fall_step;
+    *stateOut = hidden_blooper_drop;
 }
 
-/* Starts a tile-by-tile move of enemy ent toward the active party member: a step of the record's speed along
- * the direction to him, or straight to him when the tile in front of the enemy is blocked. Sets the state to
- * step the move. */
-void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
+void hidden_blooper_start_chase(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
     const struct DiveParams *rec;
@@ -232,7 +219,6 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     ai = &ent->ai;
     rec = ent->ai.rec;
     sensor = ent->ai.sensor;
-    /* owner->party[...] */
     partner = enemy_target_bro(owner);
     dx = partner->posX - ent->posX;
     dy = partner->posY - ent->posY;
@@ -253,14 +239,10 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     }
     ent->state = 4;
     ent->sprite->animSpeed = *(rec->chaseAnimSpeed + ai->index);
-    *stateOut = step_xyz_or_set_handler;
+    *stateOut = hidden_blooper_chase;
 }
 
-/* Resets an enemy to a fall: its z next is its z plus dz, its z speed comes from the table of
- * its ai entry, and it lands at the partner's height plus the sensor height. The first next
- * state is behavior_fall_step; the second is enemy_tile_move when a box probe of the enemy is
- * inside a point, enemy_pose_move otherwise. */
-void enemy_box_reset(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_start_drop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     s16 box[8];
 
@@ -279,22 +261,19 @@ void enemy_box_reset(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     obj->moveDestZ = partner->posZ + (height << 8);
     obj->moveStepZ = *(rec->sinkSpeed + ai->index);
     obj->state = 4;
-    slot[0] = behavior_fall_step;
+    slot[0] = hidden_blooper_drop;
     enemy_load_box(box, obj, BOX_IN_PARAMS | BOX_U16, 0);
     if (point_in_box(box, obj, 0x7FFF, 0) != 0)
     {
-        slot[1] = enemy_tile_move;
+        slot[1] = hidden_blooper_start_chase;
     }
     else
     {
-        slot[1] = enemy_pose_move;
+        slot[1] = hidden_blooper_start_home;
     }
 }
 
-/* Starts the move back to the enemy's home position: a step of stepLen along the direction to home
- * (in the record's speed for its index), rising or sinking to the home height with a hover offset,
- * then queues the next two steps. */
-void enemy_pose_move(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_start_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai;
     const struct DiveParams *rec;
@@ -333,19 +312,13 @@ void enemy_pose_move(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     enemy_start_move_xyz(obj, dx, dy, zTarget, speed, one);
     obj->state = 4;
     obj->sprite->animSpeed = *(rec->homeAnimSpeed + ai->index);
-    slot[0] = enemy_axis_limit_step;
-    slot[1] = start_drop_slot;
+    slot[0] = hidden_blooper_go_home;
+    slot[1] = hidden_blooper_drop_on_way_home;
 }
 
-/*
- * Steps the enemy along its move back home (enemy_pose_move started it). Once its
- * body (width x height, x centred, y at its feet) overlaps a 50 x 38 px box around the
- * home position, the state after the move becomes start_vertical_move (back to the
- * home height). When the move ends, the slot goes on to that next state.
- */
-void enemy_axis_limit_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_go_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    s16 homeBox[8]; /* [0] left, [1] right, [2] bottom, [3] top, in pixels */
+    s16 homeBox[8];
     s16 homeY;
     s16 homeX;
     u8 moving;
@@ -360,7 +333,6 @@ void enemy_axis_limit_step(struct Room *parent, struct FieldObj *obj, EnemyFn *s
     halfWidth = DIV(obj->tileBoxWidth, 0x200);
     if (obj->sprite->frame == 2)
     {
-        /* mode bits 0-2 = 5 */
         obj->state = 5;
     }
     moving = enemy_move_step_xyz(obj);
@@ -368,10 +340,10 @@ void enemy_axis_limit_step(struct Room *parent, struct FieldObj *obj, EnemyFn *s
     homeBox[3] = homeY - 0x13;
     homeBox[1] = homeX + 0x19;
     homeBox[2] = homeY + 0x13;
-    if (slot[1] != start_vertical_move && x + halfWidth >= homeBox[0] && x - halfWidth <= homeBox[1] &&
+    if (slot[1] != hidden_blooper_start_leave && x + halfWidth >= homeBox[0] && x - halfWidth <= homeBox[1] &&
         y >= homeBox[3] && y - DIV(obj->tileBoxDepth, 0x100) <= homeBox[2])
     {
-        slot[1] = start_vertical_move;
+        slot[1] = hidden_blooper_start_leave;
     }
     if (moving == 0)
     {
@@ -379,13 +351,7 @@ void enemy_axis_limit_step(struct Room *parent, struct FieldObj *obj, EnemyFn *s
     }
 }
 
-/*
- * Phase 1 (from start_vertical_move): sinks the enemy by zspeed each frame until it is back at
- * its home height, then plays the landing animation (record 2, hold the last frame) and goes to
- * phase 0. Phase 0: once the landing animation has run long enough, waits (set_idle_slot) and
- * then puts the enemy back home (reset_to_home).
- */
-void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_leave(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     const struct DiveParams *rec;
 
@@ -395,7 +361,6 @@ void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         obj->zOffset -= obj->moveStepZ;
         if (obj->posZ + obj->zOffset <= obj->moveDestZ)
         {
-            /* mode bits 0-2 = 1, animation end mode = 1 (hold the last frame) */
             obj->state = 1;
             obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             sprite_set_anim(obj->sprite, 2, -1, NULL, 0);
@@ -410,18 +375,32 @@ void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     else if (obj->sprite->animTime > 0x84F)
     {
         obj->state = 0;
-        slot[0] = set_idle_slot;
-        slot[1] = reset_to_home;
-        set_idle_slot(parent, obj, slot);
+        slot[0] = hidden_blooper_hide;
+        slot[1] = hidden_blooper_reset;
+        hidden_blooper_hide(parent, obj, slot);
     }
 }
 
-/*
- * Walks the enemy toward the active brother. Gives up (state 0) when there is no
- * active brother or neither brother is in the enemy's zone; goes to state 2 when the
- * zone is armed, the target is in reach and either target is in state 2.
- */
-void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
+/* States of the fish in the sand. The jump out of the sand, the fall and what is under it are only pictures. */
+enum BuriedFishState
+{
+    BURIED_FISH_WANDER,
+    BURIED_FISH_CHASE,
+    BURIED_FISH_EMERGE,
+    BURIED_FISH_JUMP_UP,
+    BURIED_FISH_LEAP,
+    BURIED_FISH_5, /* does nothing */
+    BURIED_FISH_FALL,
+    BURIED_FISH_DIG_IN,
+    BURIED_FISH_UNDER,
+    BURIED_FISH_GO_HOME,
+    BURIED_FISH_WAIT,
+    BURIED_FISH_LEAP_UPRIGHT,
+    BURIED_FISH_SHAKE,
+    BURIED_FISH_HOP_OFF,
+};
+
+void buried_fish_chase_unused(struct Room *parent, struct FieldObj *obj)
 {
     u8 activeIdx;
     struct FieldObj *bro;
@@ -433,14 +412,14 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
     ai = &obj->ai;
     if (find_active_entry(parent, &activeIdx) == 0 || enemy_bros_in_home(parent, obj, 0) == -1)
     {
-        set_state(parent, obj, 0);
+        buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
         return;
     }
     if (((const struct SandCheepSensor *)obj->ai.sensor)->strikes != 0 &&
-        (u8)target_in_box(parent, obj) != 0 &&
+        (u8)buried_fish_bro_in_reach(parent, obj) != 0 &&
         (parent->front->action == ACTION_RISE || parent->back->action == ACTION_RISE))
     {
-        set_state(parent, obj, 2);
+        buried_fish_set_state(parent, obj, BURIED_FISH_EMERGE);
         return;
     }
     bro = *(parent->entries + activeIdx);
@@ -452,11 +431,7 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
     enemy_move_step_5(obj);
 }
 
-/* State 2, the wind-up before the hop: plays out the sprite's animation. In phase 1 the object lets the bros
- * through and can't be touched from animation frame 9 on, and when frame 14 or later ends that ends, state
- * hook 3 fires and phase 0 starts. In phase 0, once frame 2 or later ends, the object goes to state 4 (the
- * hop). */
-void enemy_land_wait_sprite(struct Room *parent, struct FieldObj *obj)
+void buried_fish_emerge(struct Room *parent, struct FieldObj *obj)
 {
     struct Sprite *cell = obj->sprite;
 
@@ -468,27 +443,24 @@ void enemy_land_wait_sprite(struct Room *parent, struct FieldObj *obj)
             obj->touchable = 0;
             obj->stoppedByBros = 0;
         }
-        /* the frame ends this step */
+        /* on the last tick of the frame */
         if (cell->frame > 13 && cell->frameTime - cell->animSpeed <= 0)
         {
             obj->solidToBros = 1;
             obj->touchable = 1;
             obj->stoppedByBros = 1;
-            state_change_hook(parent, obj, 3);
+            buried_fish_play_state(parent, obj, BURIED_FISH_JUMP_UP);
             obj->ai.timer = 0;
         }
     }
     else if (cell->frame > 1 && cell->frameTime - cell->animSpeed <= 0)
     {
-        set_state(parent, obj, 4);
+        buried_fish_set_state(parent, obj, BURIED_FISH_LEAP);
     }
 }
 
-// Hop toward the target, one frame: the height (dz) moves by zspeed toward moveDestZ and zspeed drops by
-// stepLen. Once falling: fire state hook 6 (once, ai.bit4), and on landing (dz <= 4 px) go to state 0xC when
-// the spot is blocked, else state 7. Meanwhile x/y move by the object's own velocity plus a quarter of the
-// target's, so it leads a moving target.
-void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
+/* It flies along with a quarter of the bro's own speed. */
+void buried_fish_leap(struct Room *parent, struct FieldObj *obj)
 {
     s32 dir;
     s32 absDir;
@@ -499,7 +471,6 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
     dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     if (dir != 0)
     {
-        /* zspeed, signed toward moveDestZ */
         absDir = SQRT(dir * dir);
         rise = DIV(dir * obj->moveStepZ, absDir);
         obj->zOffset += rise;
@@ -509,21 +480,20 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
     {
         if (obj->ai.bit4)
         {
-            state_change_hook(parent, obj, 6);
+            buried_fish_play_state(parent, obj, BURIED_FISH_FALL);
             obj->ai.bit4 = 0;
         }
         if (obj->zOffset <= 0x400)
         {
-            /* landed */
             obj->zOffset = 0;
             obj->hasShadow = 0;
             if (enemy_on_buried_luigi(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
             {
-                set_state(parent, obj, 0xC);
+                buried_fish_set_state(parent, obj, BURIED_FISH_SHAKE);
             }
             else
             {
-                set_state(parent, obj, 7);
+                buried_fish_set_state(parent, obj, BURIED_FISH_DIG_IN);
             }
             return;
         }
@@ -534,12 +504,7 @@ void aim_ahead_step(struct Room *parent, struct FieldObj *obj)
     obj->posY += obj->speedY + target->speedY / 4;
 }
 
-/* State 7, after a hop lands: plays out the landing animation. In phase 1 the solidToBros, stoppedByBros,
- * touchable are cleared from animation frame 3 on, and when frame 4 or later ends the sprite is set up for
- * state 8 and phase 0 starts. In phase 0 the bits are set again from frame 1 on; when frame 3 or later ends,
- * the mode's low 3 bits are cleared and the object goes to state 0 (idle) if point_in_box finds it in its
- * 0x22 box, else to state 9 (walk back home). */
-void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
+void buried_fish_dig_in(struct Room *parent, struct FieldObj *obj)
 {
     s16 box[8];
     struct Sprite *cell = obj->sprite;
@@ -552,10 +517,10 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
             obj->touchable = 0;
             obj->stoppedByBros = 0;
         }
-        /* the frame ends this step */
+        /* on the last tick of the frame */
         if (cell->frame > 3 && cell->frameTime - cell->animSpeed <= 0)
         {
-            state_change_hook(parent, obj, 8);
+            buried_fish_play_state(parent, obj, BURIED_FISH_UNDER);
             obj->ai.timer = 0;
         }
     }
@@ -573,20 +538,17 @@ void wait_then_box_check(struct Room *parent, struct FieldObj *obj)
             enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
             if (point_in_box(box, obj, 0x7FFF, 0))
             {
-                set_state(parent, obj, 0);
+                buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
             }
             else
             {
-                set_state(parent, obj, 9);
+                buried_fish_set_state(parent, obj, BURIED_FISH_GO_HOME);
             }
         }
     }
 }
 
-/* Idle state: when the wait timer runs out, switches to state 1 if the target is in the box, otherwise
- * waits 0x28 frames and picks a random new wander move (speed and direction from the object's wander table at
- * +0x100). */
-void idle_wander(struct Room *parent, struct FieldObj *obj)
+void buried_fish_wander(struct Room *parent, struct FieldObj *obj)
 {
     struct FieldObjWander *wander = &obj->ai.params.wander;
     u16 *timer = &obj->ai.waitTimer;
@@ -594,9 +556,9 @@ void idle_wander(struct Room *parent, struct FieldObj *obj)
 
     if (*timer == 0)
     {
-        if ((u8)target_in_box(parent, obj))
+        if ((u8)buried_fish_bro_in_reach(parent, obj))
         {
-            set_state(parent, obj, 1);
+            buried_fish_set_state(parent, obj, BURIED_FISH_CHASE);
             return;
         }
         *timer = 0x28;
@@ -607,16 +569,12 @@ void idle_wander(struct Room *parent, struct FieldObj *obj)
     }
     if (!enemy_move_step_4(obj))
     {
-        speed = *(wander->length + rand_below(2, mt19937_next()));
-        enemy_wander_straight(obj, speed, (s16) * (wander->speed + rand_below(4, mt19937_next())));
+        speed = *(wander->length + RANDOM(2));
+        enemy_wander_straight(obj, speed, (s16) * (wander->speed + RANDOM(4)));
     }
 }
 
-/* Chase state: while the object stays inside its territory (the box sensor record 0 gives, in pixels) it
- * heads for the active hero at its record's speed for obj->index, going to state 2 when the hero is in its
- * sensor box (not while the bros move in mode 3) and to state 0 when the next step is blocked. Outside the
- * territory it goes to state 9; with no active hero, to state 0 inside it. */
-void chase_active_entry(struct Room *parent, struct FieldObj *obj)
+void buried_fish_chase(struct Room *parent, struct FieldObj *obj)
 {
     s16 box[8];
     u8 heroSlot;
@@ -632,10 +590,10 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
         enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         if (point_in_box(box, obj, 0x7FFF, 0) != 0)
         {
-            set_state(parent, obj, 0);
+            buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
             return;
         }
-        set_state(parent, obj, 9);
+        buried_fish_set_state(parent, obj, BURIED_FISH_GO_HOME);
         return;
     }
     else
@@ -643,14 +601,15 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
         enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         if (point_in_box(box, obj, 0x7FFF, 0) == 0)
         {
-            set_state(parent, obj, 9);
+            buried_fish_set_state(parent, obj, BURIED_FISH_GO_HOME);
             return;
         }
     }
     if (parent->pairMove != PAIR_MOVE_UNDERGROUND &&
-        ((const struct SandCheepSensor *)obj->ai.sensor)->strikes != 0 && (u8)target_in_box(parent, obj) != 0)
+        ((const struct SandCheepSensor *)obj->ai.sensor)->strikes != 0 &&
+        (u8)buried_fish_bro_in_reach(parent, obj) != 0)
     {
-        set_state(parent, obj, 2);
+        buried_fish_set_state(parent, obj, BURIED_FISH_EMERGE);
         return;
     }
     hero = *(parent->entries + heroSlot);
@@ -662,7 +621,7 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
     if (enemy_on_buried_luigi(parent, obj, obj->posX + obj->speedX, obj->posY + obj->speedY,
                               obj->posZ + obj->zOffset) != 0)
     {
-        set_state(parent, obj, 0);
+        buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
     }
     else
     {
@@ -670,12 +629,8 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
     }
 }
 
-/*
- * Shakes the object sideways: every 4th frame it jumps 4 pixels right or left (ai.bit2,
- * flipped each time) and counts the shake in phase. After 30 shakes it switches to state 0xD as soon
- * as its position isn't blocked.
- */
-void sidestep_drift(struct Room *parent, struct FieldObj *obj)
+/* On top of buried Luigi it shakes for two seconds at least and until he is gone. */
+void buried_fish_shake(struct Room *parent, struct FieldObj *obj)
 {
     struct FieldObjAi *behavior;
 
@@ -701,7 +656,7 @@ void sidestep_drift(struct Room *parent, struct FieldObj *obj)
     if (behavior->timer > 0x1D &&
         enemy_on_buried_luigi(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) == 0)
     {
-        set_state(parent, obj, 0xD);
+        buried_fish_set_state(parent, obj, BURIED_FISH_HOP_OFF);
     }
 }
 
@@ -714,10 +669,7 @@ static inline s32 hop_step_len(s32 height, s32 speed, s32 gravity)
     return DIV((sum >> 1) - gravity, sum);
 }
 
-/* Hop: phase 0 sets the hop up (heights, speed 0x200 on both speed fields, step length); phase 1
-   moves dz along the arc and, once falling with dz at most 0x400, lands and goes to state 0xC if
-   the spot is blocked, else to state 7. */
-void hop_fall(struct Room *parent, struct FieldObj *obj)
+void buried_fish_hop_off(struct Room *parent, struct FieldObj *obj)
 {
     s32 q;
     s32 scale;
@@ -756,18 +708,16 @@ void hop_fall(struct Room *parent, struct FieldObj *obj)
         obj->hasShadow = 0;
         if (enemy_on_buried_luigi(parent, obj, obj->posX, obj->posY, obj->posZ + obj->zOffset) != 0)
         {
-            set_state(parent, obj, 0xC);
+            buried_fish_set_state(parent, obj, BURIED_FISH_SHAKE);
         }
         else
         {
-            set_state(parent, obj, 7);
+            buried_fish_set_state(parent, obj, BURIED_FISH_DIG_IN);
         }
     }
 }
 
-/* Switch a child object (obj, whose parent is parent) to behaviour `state`: set its per-state step
- * function, and for the moves that need it, its timer, speed, and a jump toward the parent's target. */
-void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
+void buried_fish_set_handler(struct Room *parent, struct FieldObj *obj, u8 state)
 {
     struct FieldObjWander *wander;
     u16 speed;
@@ -778,24 +728,24 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
     struct FieldObj *target;
 
     wander = &obj->ai.params.wander;
-    if (state == 0)
+    if (state == BURIED_FISH_WANDER)
     {
         obj->stopsBuried = 1;
         obj->ai.waitTimer = 0x50;
-        speed = *(wander->speed + rand_below(4, mt19937_next()));
-        enemy_wander_straight(obj, *(wander->length + rand_below(2, mt19937_next())), speed);
-        obj->ai.handler[0] = idle_wander;
+        speed = *(wander->speed + RANDOM(4));
+        enemy_wander_straight(obj, *(wander->length + RANDOM(2)), speed);
+        obj->ai.handler[0] = buried_fish_wander;
     }
-    else if (state == 1)
+    else if (state == BURIED_FISH_CHASE)
     {
         obj->stopsBuried = 1;
-        obj->ai.handler[0] = chase_active_entry;
+        obj->ai.handler[0] = buried_fish_chase;
     }
-    else if (state == 2)
+    else if (state == BURIED_FISH_EMERGE)
     {
-        obj->ai.handler[0] = enemy_land_wait_sprite;
+        obj->ai.handler[0] = buried_fish_emerge;
     }
-    else if (state == 4)
+    else if (state == BURIED_FISH_LEAP)
     {
         speed = 0x580;
         enemy_start_move(obj, parent->front->posX, parent->front->posY, speed, (u8)0);
@@ -818,69 +768,67 @@ void behavior_set_obj_state(struct Room *parent, struct FieldObj *obj, u8 state)
             obj->gravity = 1;
         }
         obj->hasShadow = 1;
-        state_change_hook(parent, obj, 4);
-        roll = rand_below(0x64, mt19937_next());
+        buried_fish_play_state(parent, obj, BURIED_FISH_LEAP);
+        roll = RANDOM(0x64);
         if (roll > 0x13)
         {
-            obj->ai.handler[0] = aim_ahead_step;
+            obj->ai.handler[0] = buried_fish_leap;
         }
         else
         {
-            obj->ai.handler[0] = vertical_step;
+            obj->ai.handler[0] = buried_fish_leap_upright;
         }
     }
-    else if (state == 7)
+    else if (state == BURIED_FISH_DIG_IN)
     {
         obj->stopsBuried = 1;
-        obj->ai.handler[0] = wait_then_box_check;
+        obj->ai.handler[0] = buried_fish_dig_in;
     }
-    else if (state == 9)
+    else if (state == BURIED_FISH_GO_HOME)
     {
-        roll = rand_below(4, mt19937_next());
+        roll = RANDOM(4);
         speed = *(wander->speed + roll);
         enemy_start_move(obj, obj->ai.homeX, obj->ai.homeY, speed, (u8)0);
-        obj->ai.handler[0] = walk_step_or_restart;
+        obj->ai.handler[0] = buried_fish_go_home;
     }
-    else if (state == 0xA)
+    else if (state == BURIED_FISH_WAIT)
     {
-        roll = rand_below(4, mt19937_next());
+        roll = RANDOM(4);
         obj->ai.waitTimer = *(wander->wait + roll);
         obj->ai.handler[0] = enemy_wait;
-        obj->ai.nextHandler = idle_wander;
+        obj->ai.nextHandler = buried_fish_wander;
     }
-    else if (state == 0xB)
+    else if (state == BURIED_FISH_LEAP_UPRIGHT)
     {
-        obj->ai.handler[0] = vertical_step;
+        obj->ai.handler[0] = buried_fish_leap_upright;
     }
-    else if (state == 0xC)
-    {
-        obj->stopsBuried = 0;
-        obj->ai.handler[0] = sidestep_drift;
-    }
-    else if (state == 0xD)
+    else if (state == BURIED_FISH_SHAKE)
     {
         obj->stopsBuried = 0;
-        obj->ai.handler[0] = hop_fall;
+        obj->ai.handler[0] = buried_fish_shake;
+    }
+    else if (state == BURIED_FISH_HOP_OFF)
+    {
+        obj->stopsBuried = 0;
+        obj->ai.handler[0] = buried_fish_hop_off;
     }
 }
 
-/* Sets up obj's sprite (animation, facing, flip) for the state it has just entered; see set_state. */
-void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
+void buried_fish_play_state(struct Room *parent, struct FieldObj *obj, u8 state)
 {
-    struct FieldObjAi *base58 = &obj->ai; /* homeX/homeY are read through this in state 9 */
+    struct FieldObjAi *base58 = &obj->ai;
 
-    if (state == 0)
+    if (state == BURIED_FISH_WANDER)
     {
         struct FieldObjWander *wander = &obj->ai.params.wander;
-        s32 pick = rand_below(4, mt19937_next());
+        s32 pick = RANDOM(4);
 
         obj->sprite->animSpeed = *(wander->animSpeed + pick);
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = 4;
     }
-    else if (state == 1)
+    else if (state == BURIED_FISH_CHASE)
     {
-        /* face the parent's target */
         struct FieldObj *target;
 
         obj->sprite->animSpeed = 0x30;
@@ -889,7 +837,7 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         target = parent->front;
         obj_set_dir_anim(obj, vector_dir4(target->posX - obj->posX, target->posY - obj->posY), 0);
     }
-    else if (state == 2)
+    else if (state == BURIED_FISH_EMERGE)
     {
         obj->sprite->animSpeed = 0x31;
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -897,7 +845,7 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         sprite_set_anim(obj->sprite, 3, 0, NULL, 0);
         sprite_step_anim(obj->sprite);
     }
-    else if (state == 3)
+    else if (state == BURIED_FISH_JUMP_UP)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 1;
@@ -912,7 +860,7 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         sprite_set_anim(obj->sprite, 4, 0, NULL, 0);
         sprite_step_anim(obj->sprite);
     }
-    else if (state == 4)
+    else if (state == BURIED_FISH_LEAP)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 0;
@@ -927,53 +875,51 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         }
         sprite_step_anim(obj->sprite);
     }
-    else if (state == 5)
+    else if (state == BURIED_FISH_5)
     {
     }
-    else if (state == 6)
+    else if (state == BURIED_FISH_FALL)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 0;
         sprite_set_anim(obj->sprite, 7, 0, NULL, 0);
         sprite_step_anim(obj->sprite);
     }
-    else if (state == 7)
+    else if (state == BURIED_FISH_DIG_IN)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 1;
         sprite_set_anim(obj->sprite, 8, 0, NULL, 0);
         sprite_step_anim(obj->sprite);
     }
-    else if (state == 8)
+    else if (state == BURIED_FISH_UNDER)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = 1;
         sprite_set_anim(obj->sprite, 9, 0, NULL, 0);
         sprite_step_anim(obj->sprite);
     }
-    else if (state == 9)
+    else if (state == BURIED_FISH_GO_HOME)
     {
-        /* head and face back towards home */
         obj->heading = vector_heading(obj->ai.homeX - obj->posX, obj->ai.homeY - obj->posY);
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = 4;
         obj_set_dir_anim(obj, vector_dir4(base58->homeX - obj->posX, base58->homeY - obj->posY), 0);
     }
-    else if (state == 0xA)
+    else if (state == BURIED_FISH_WAIT)
     {
-        /* walk animation in the direction of the velocity */
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         obj->state = 1;
         sprite_set_anim(obj->sprite, speed_dir8(&obj->speedX, &obj->speedY), -1, NULL, 0);
         sprite_step_anim(obj->sprite);
     }
-    else if (state == 0xB)
+    else if (state == BURIED_FISH_LEAP_UPRIGHT)
     {
     }
-    else if (state == 0xC)
+    else if (state == BURIED_FISH_SHAKE)
     {
     }
-    else if (state == 0xD)
+    else if (state == BURIED_FISH_HOP_OFF)
     {
         obj->sprite->animSpeed = 0x11;
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -983,73 +929,66 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
     }
 }
 
-/* Sets the timer or phase that goes with entering `state` (called from set_state before the behavior
-   and state hook run). States 0 and 1 start a timer of 0x50 and 0x41 frames; 2 and 7 set the phase to 1,
-   0xD sets it to 0; 4 sets the flag ai.bit4. The other states have nothing to set. */
-void set_state_timers(struct Room *parent, struct FieldObj *obj, u8 state)
+void buried_fish_set_timers(struct Room *parent, struct FieldObj *obj, u8 state)
 {
-    if (state == 0)
+    if (state == BURIED_FISH_WANDER)
     {
         obj->ai.waitTimer = 0x50;
     }
-    else if (state == 1)
+    else if (state == BURIED_FISH_CHASE)
     {
         obj->ai.waitTimer = 0x41;
     }
-    else if (state == 2)
+    else if (state == BURIED_FISH_EMERGE)
     {
         obj->ai.timer = 1;
     }
-    else if (state == 3)
+    else if (state == BURIED_FISH_JUMP_UP)
     {
     }
-    else if (state == 4)
+    else if (state == BURIED_FISH_LEAP)
     {
         obj->ai.bit4 = 1;
     }
-    else if (state == 5)
+    else if (state == BURIED_FISH_5)
     {
     }
-    else if (state == 6)
+    else if (state == BURIED_FISH_FALL)
     {
     }
-    else if (state == 7)
+    else if (state == BURIED_FISH_DIG_IN)
     {
         obj->ai.timer = 1;
     }
-    else if (state == 8)
+    else if (state == BURIED_FISH_UNDER)
     {
     }
-    else if (state == 9)
+    else if (state == BURIED_FISH_GO_HOME)
     {
     }
-    else if (state == 10)
+    else if (state == BURIED_FISH_WAIT)
     {
     }
-    else if (state == 11)
+    else if (state == BURIED_FISH_LEAP_UPRIGHT)
     {
     }
-    else if (state == 12)
+    else if (state == BURIED_FISH_SHAKE)
     {
     }
-    else if (state == 0xD)
+    else if (state == BURIED_FISH_HOP_OFF)
     {
         obj->ai.timer = 0;
     }
 }
 
-/* Enters `state` on obj: sets its timer or phase for that state (set_state_timers), then runs the
- * behavior's state setup (behavior_set_obj_state) and the state change hook (state_change_hook). */
-void set_state(struct Room *parent, struct FieldObj *obj, u8 state)
+void buried_fish_set_state(struct Room *parent, struct FieldObj *obj, u8 state)
 {
-    set_state_timers(parent, obj, state);
-    behavior_set_obj_state(parent, obj, state);
-    state_change_hook(parent, obj, state);
+    buried_fish_set_timers(parent, obj, state);
+    buried_fish_set_handler(parent, obj, state);
+    buried_fish_play_state(parent, obj, state);
 }
 
-/* Returns 1 when the leading bro is within the enemy's strikeReach and no more than 0x30 above or below it,
- * else 0. */
-u32 target_in_box(struct Room *owner, struct FieldObj *other)
+u32 buried_fish_bro_in_reach(struct Room *owner, struct FieldObj *other)
 {
     s16 box[8];
     u32 hit;
@@ -1064,10 +1003,7 @@ u32 target_in_box(struct Room *owner, struct FieldObj *other)
     return hit;
 }
 
-/* Hop straight up and down, one frame (behavior states 4 and 0xB; aim_ahead_step is the hop that also moves
- * x/y): the height (dz) moves by zspeed toward moveDestZ and zspeed drops by stepLen. Once it is falling and
- * back down on the ground (dz <= 0) it lands and goes to state 0xC. */
-void vertical_step(struct Room *parent, struct FieldObj *obj)
+void buried_fish_leap_upright(struct Room *parent, struct FieldObj *obj)
 {
     s32 dir;
     s32 absDir;
@@ -1075,32 +1011,26 @@ void vertical_step(struct Room *parent, struct FieldObj *obj)
     dir = DIV(obj->moveDestZ - obj->moveStartZ, 4);
     if (dir != 0)
     {
-        /* zspeed, signed toward moveDestZ */
         absDir = SQRT(dir * dir);
         obj->zOffset += DIV(dir * obj->moveStepZ, absDir);
     }
     obj->moveStepZ -= obj->gravity;
     if (obj->moveStepZ < 0 && obj->zOffset <= 0)
     {
-        /* landed */
         obj->zOffset = 0;
-        set_state(parent, obj, 0xC);
+        buried_fish_set_state(parent, obj, BURIED_FISH_SHAKE);
     }
 }
 
-// Walk state handler: moves the object one step along its velocity. When no steps are left, it sets the
-// object back to state 0.
-void walk_step_or_restart(struct Room *parent, struct FieldObj *obj)
+void buried_fish_go_home(struct Room *parent, struct FieldObj *obj)
 {
     if (!enemy_move_step_5(obj))
     {
-        set_state(parent, obj, 0);
+        buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
     }
 }
 
-/* Makes the enemy's current position its home and starts it wandering: sets flag bit 4, resets its
-   record fields, clears allowsActions, saves x/y/z/dz as home, sets state 0 and picks a random index. */
-void save_home_and_wander(struct Room *parent, struct FieldObj *obj)
+void buried_fish_start(struct Room *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(obj);
@@ -1109,15 +1039,12 @@ void save_home_and_wander(struct Room *parent, struct FieldObj *obj)
     obj->ai.homeY = obj->posY;
     obj->ai.homeZ = obj->posZ;
     obj->ai.homeZOffset = obj->zOffset;
-    set_state(parent, obj, 0);
+    buried_fish_set_state(parent, obj, BURIED_FISH_WANDER);
     obj->ai.state = enemy_run;
-    obj->ai.index = rand_below(4, mt19937_next());
+    obj->ai.index = RANDOM(4);
 }
 
-/* Puts an enemy into its idle wait: the wait length comes from the box table entry for its index (byte
-   0x50 of the table), its sprite link is cleared, and its handler slot gets enemy_wait to count the wait
-   down. slot[3] keeps the handler that runs after the wait. */
-void set_idle_slot(struct Room *parent, struct FieldObj *obj, EnemyFn *handlers)
+void hidden_blooper_hide(struct Room *parent, struct FieldObj *obj, EnemyFn *handlers)
 {
     const struct DiveParams *rec = obj->ai.rec;
 
@@ -1128,10 +1055,7 @@ void set_idle_slot(struct Room *parent, struct FieldObj *obj, EnemyFn *handlers)
     handlers[3] = handlers[1];
 }
 
-/* Starts a vertical move back to the home height: the next z is its current z plus dz, the
- * target is the home z plus home dz, the speed comes from the box table entry for its index,
- * and the state becomes enemy_hop_phase. */
-void start_vertical_move(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_start_leave(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     const struct DiveParams *rec;
 
@@ -1140,13 +1064,10 @@ void start_vertical_move(struct Room *parent, struct FieldObj *obj, EnemyFn *slo
     obj->moveDestZ = obj->ai.homeZ + obj->ai.homeZOffset;
     obj->moveStepZ = *(rec->leaveSpeed + obj->ai.index);
     obj->ai.timer = 1;
-    slot[0] = enemy_hop_phase;
+    slot[0] = hidden_blooper_leave;
 }
 
-/* Starts an enemy's drop: its z next is its z plus dz, the z speed comes from the
-   table entry for its index, and it moves to the fall state, then the pose-move
-   state, once that is done. */
-void start_drop_slot(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_drop_on_way_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     const struct DiveParams *rec;
 
@@ -1155,14 +1076,11 @@ void start_drop_slot(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     obj->moveDestZ = obj->posZ + obj->zOffset - 0x3000;
     obj->moveStepZ = *(rec->leaveSpeed + obj->ai.index);
     obj->state = 4;
-    slot[0] = behavior_fall_step;
-    slot[1] = enemy_pose_move;
+    slot[0] = hidden_blooper_drop;
+    slot[1] = hidden_blooper_start_home;
 }
 
-/* Falling state step: when the sprite's animation has reached its end (animDone), state drops to 0. Then dz
- * gets the gravity step (zspeed). Unless a tile stops it, the object keeps falling while z + dz stays above
- * moveDestZ; once it reaches that point, slot[0] takes the next state from slot[1]. */
-void behavior_fall_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_drop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1176,9 +1094,7 @@ void behavior_fall_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot
     slot[0] = slot[1];
 }
 
-/* One step of an enemy's move in x, y and z. When the sprite is on frame 2 it sets the mode's low 3 bits to 5.
- * Once the move has ended (enemy_move_step_xyz returns 0), the next state becomes enemy_box_reset. */
-void step_xyz_or_set_handler(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_chase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     if (obj->sprite->frame == 2)
     {
@@ -1186,36 +1102,26 @@ void step_xyz_or_set_handler(struct Room *parent, struct FieldObj *obj, EnemyFn 
     }
     if (!enemy_move_step_xyz(obj))
     {
-        slot[0] = enemy_box_reset;
+        slot[0] = hidden_blooper_start_drop;
     }
 }
 
-/* Enemy state handler (the one enemy_pick_entry_sprite sets): sets activeOffscreen, makes enemy_tile_move
-   the next state and runs it right away. */
-void start_handler_acfd(struct Room *parent, struct FieldObj *obj, EnemyFn *stateOut)
+void hidden_blooper_first_chase(struct Room *parent, struct FieldObj *obj, EnemyFn *stateOut)
 {
     obj->activeOffscreen = 1;
-    stateOut[0] = enemy_tile_move;
-    enemy_tile_move(parent, obj, stateOut);
+    stateOut[0] = hidden_blooper_start_chase;
+    hidden_blooper_start_chase(parent, obj, stateOut);
 }
 
-/*
- * Puts an enemy back at its home position once its hop is over: clears its mode,
- * takes it off its sprite link, moves it to its home x, y and z (z plus the home dz),
- * and makes hit_active_entry the next state.
- */
-void reset_to_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void hidden_blooper_reset(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     obj->state = 0;
     obj_set_visible(obj, 0);
     obj_place(obj, obj->ai.homeX, obj->ai.homeY, obj->ai.homeZ + obj->ai.homeZOffset, 0, 0);
-    slot[0] = hit_active_entry;
+    slot[0] = hidden_blooper_wait;
 }
 
-/* Enemy mode 36: the enemy takes its current position as its home (homeX/Y/Z, and homeZOffset from dz),
- * clears bit 4 of startsWithBody, and then runs with enemy_run, its handler at 0x1A0 being
- * reset_to_home (back to that home). */
-void entity_mode_36(struct FieldObj *parent, struct FieldObj *obj)
+void hidden_blooper_start(struct FieldObj *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 0;
     obj->ai.homeX = obj->posX;
@@ -1223,13 +1129,11 @@ void entity_mode_36(struct FieldObj *parent, struct FieldObj *obj)
     obj->ai.homeZ = obj->posZ;
     obj->ai.homeZOffset = obj->zOffset;
     obj->ai.state = enemy_run;
-    obj->ai.handler[0] = reset_to_home;
+    obj->ai.handler[0] = hidden_blooper_reset;
     obj->ai.handler[1] = NULL;
 }
 
-/* One move step, then one z step. On a cell of type 2 the enemy's mode is set to 5 first. When the
-   z step is finished, clears the 1D8 flag and hands the enemy to start_fall_to_target. */
-void advance_and_step_z(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_chase(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     if (obj->sprite->frame == 2)
     {
@@ -1239,14 +1143,11 @@ void advance_and_step_z(struct Room *parent, struct FieldObj *obj, EnemyFn *hand
     if ((enemy_move_step_z_2(obj) << 24) == 0)
     {
         obj->ai.movesInZ = 0;
-        *handlerSlot = start_fall_to_target;
+        *handlerSlot = drifter_start_drop;
     }
 }
 
-/* Falling enemy: applies one frame of gravity (dz loses moveStepZ), clears the cell's flag bit when the cell
- * has it, and on the way down picks the next state: when a partner or entry box is set, seek it, otherwise
- * wander; once it reaches the ground (moveDestZ), go to fall_landing_state. */
-void fall_landing(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_sink(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     s32 unused[4];
 
@@ -1255,18 +1156,16 @@ void fall_landing(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlo
     obj->zOffset -= obj->moveStepZ;
     if ((obj->tileContact & 1) || (obj->tileContact & 2))
     {
-        if (entry_box_check(parent, obj))
-            *handlerSlot = enemy_seek_partner_axis_alt;
+        if (drifter_bro_in_reach(parent, obj))
+            *handlerSlot = drifter_start_chase;
         else
-            *handlerSlot = start_axis_wander;
+            *handlerSlot = drifter_start_wander;
     }
     else if (obj->posZ + obj->zOffset <= obj->moveDestZ)
-        *handlerSlot = fall_landing_state;
+        *handlerSlot = drifter_start_sink_on;
 }
 
-/* One walking step in x, y and z. At the end of frame 2 of its animation the enemy goes to state 5. When the
- * z step is finished, the handler switches to drifter_start_sink. */
-void walk_step_z(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     if (obj->sprite->frame == 2 && obj->sprite->frameTime <= obj->sprite->animSpeed)
     {
@@ -1279,22 +1178,17 @@ void walk_step_z(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot
     }
 }
 
-/* Starts a wander along one axis: the enemy wanders to the edge (0x40 steps, distance 0x200), starts an
- * axis move to height 0x6C00, sets its mode to 4, clears ai.ready and sets ai.busy, and then
- * hands over to walk_step_z. */
-void start_axis_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_start_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     enemy_wander_straight(obj, 0x40, 0x200);
     enemy_start_timed_move_z(obj, 0x6C00, 0, 1);
     obj->state = 4;
     obj->ai.ready = 0;
     obj->ai.busy = 1;
-    *handlerSlot = walk_step_z;
+    *handlerSlot = drifter_wander;
 }
 
-/* Idle setup for a child enemy under parent: loads its parameters and its home, starts its animation slowly
- * and has drifter_run and start_axis_wander run. */
-void setup_idle_handlers(struct FieldObj *parent, struct FieldObj *obj)
+void drifter_start(struct FieldObj *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
     enemy_load_wander(obj, 0);
@@ -1302,13 +1196,10 @@ void setup_idle_handlers(struct FieldObj *parent, struct FieldObj *obj)
     obj->sprite->frame = 0;
     obj->sprite->animSpeed = 0x20;
     obj->ai.state = drifter_run;
-    obj->ai.handler[0] = start_axis_wander;
+    obj->ai.handler[0] = drifter_start_wander;
 }
 
-/* The advance_and_step_z walk state with the alt fall: on a type-2 cell its mode goes to 5, then it advances
- * and steps z. When the z step is done it clears bit 2 of movesInZ and switches the handler to
- * start_fall_to_target_alt. */
-void advance_and_step_z_alt(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_chase_unused(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     if (obj->sprite->frame == 2)
     {
@@ -1318,15 +1209,11 @@ void advance_and_step_z_alt(struct Room *parent, struct FieldObj *obj, EnemyFn *
     if ((enemy_move_step_z_2(obj) << 24) == 0)
     {
         obj->ai.movesInZ = 0;
-        *handlerSlot = start_fall_to_target_alt;
+        *handlerSlot = drifter_start_drop_unused;
     }
 }
 
-/* Fall sub-state: lowers the enemy's height by its fall speed (moveStepZ) each frame. If it hits
- * something (tileContact), it seeks the active partner along an axis when ai.broInReach, ai.chasesBro
- * are both set and there is one, or else wanders again (start_axis_wander_alt). Otherwise, once it
- * reaches the landing height moveDestZ, it lands (fall_landing_active_state). */
-void fall_landing_active(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_drop_low_unused(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     struct
     {
@@ -1347,18 +1234,16 @@ void fall_landing_active(struct Room *parent, struct FieldObj *obj, EnemyFn *han
         }
         else
         {
-            *handlerSlot = start_axis_wander_alt;
+            *handlerSlot = drifter_start_wander_unused;
         }
     }
     else if (obj->posZ + obj->zOffset <= obj->moveDestZ)
     {
-        *handlerSlot = fall_landing_active_state;
+        *handlerSlot = drifter_start_sink_on_unused;
     }
 }
 
-/* One walking step in x, y and z. On a type-2 cell the enemy's mode goes to 5 first. When the z step
- * is finished, the handler switches to drifter_start_sink_unused. Like walk_step_z, without the counter check. */
-void walk_step_z_plain(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_wander_unused(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     if (obj->sprite->frame == 2)
     {
@@ -1371,22 +1256,17 @@ void walk_step_z_plain(struct Room *parent, struct FieldObj *obj, EnemyFn *handl
     }
 }
 
-/* Alternate of start_axis_wander: wanders to a box edge, starts an axis move at
-   speed 0x6C00, sets the enemy's mode to 4, sets flag bit 1 (clearing bit 0) and
-   hands over to walk_step_z_plain. */
-void start_axis_wander_alt(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
+void drifter_start_wander_unused(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     enemy_wander_straight(obj, 0x40, 0x200);
     enemy_start_timed_move_z(obj, 0x6C00, 0, 1);
     obj->state = 4;
     obj->ai.ready = 0;
     obj->ai.busy = 1;
-    *handlerSlot = walk_step_z_plain;
+    *handlerSlot = drifter_wander_unused;
 }
 
-/* Resets an enemy into the run state: it starts with its body, resets its record fields, clears ai.timer, and
- * installs enemy_run with blooper_start_rise as the next-state slot. */
-void reset_phase_handlers(struct FieldObj *parent, struct FieldObj *obj)
+void blooper_start(struct FieldObj *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(obj);
@@ -1395,9 +1275,7 @@ void reset_phase_handlers(struct FieldObj *parent, struct FieldObj *obj)
     obj->ai.handler[0] = blooper_start_rise;
 }
 
-/* Lets the enemy appear (enemy_pick_entry_sprite) once the active bro is inside its home and no more than
- * 32 pixels above or below it. */
-void hit_active_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
+void hidden_blooper_wait(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     s16 box[8];
     u8 idx;
@@ -1411,63 +1289,44 @@ void hit_active_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         z = DIV(ent->posZ + ent->zOffset, 0x100);
         if (point_in_box(box, partner, (z * 0x10000 + 0x200000) >> 16, (z * 0x10000 - 0x200000) >> 16))
         {
-            *out = enemy_pick_entry_sprite;
+            *out = hidden_blooper_appear;
         }
     }
 }
 
-/* Starts a fall: remembers the enemy's current height (posZ + dz) as the fall's start, aims it at the
- * parent's target height, sets the fall speed to 0x300 and the mode to 4, clears the 1D6 flag bits and
- * hands the next frame to fall_landing_check_1d8. */
-void start_fall_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *stateOut)
+void drifter_start_drop(struct Room *parent, struct FieldObj *obj, EnemyFn *stateOut)
 {
     obj->moveStartZ = obj->posZ + obj->zOffset;
     obj->moveDestZ = parent->front->posZ + parent->front->zOffset;
     obj->moveStepZ = 0x300;
-    obj->state = 4;
-    obj->ai.ready = 0;
-    obj->ai.busy = 1;
-    *stateOut = fall_landing_check_1d8;
+    DRIFTER_START_MOVE(obj);
+    *stateOut = drifter_drop;
 }
 
-/* Enemy state: clears "lined up" (ai.ready), sets "moving" (bit 1), and makes fall_landing_entry
- * the next state. */
-void fall_landing_state(struct Room *parent, struct FieldObj *obj, EnemyFn *nextState)
+void drifter_start_sink_on(struct Room *parent, struct FieldObj *obj, EnemyFn *nextState)
 {
     obj->ai.ready = 0;
     obj->ai.busy = 1;
-    *nextState = fall_landing_entry;
+    *nextState = drifter_sink_on;
 }
 
-// Starts a fall toward the parent's target: stores the start height (own posZ + dz) and the target's height
-// (parent->front), sets the fall speed to 0x300, switches the mode to 4 and hands the state over to
-// fall_landing_check_1d8_alt.
-void start_fall_to_target_alt(struct Room *parent, struct FieldObj *ent, EnemyFn *nextState)
+void drifter_start_drop_unused(struct Room *parent, struct FieldObj *ent, EnemyFn *nextState)
 {
     ent->moveStartZ = ent->posZ + ent->zOffset;
     ent->moveDestZ = parent->front->posZ + parent->front->zOffset;
     ent->moveStepZ = 0x300;
-    ent->state = 4;
-    ent->ai.ready = 0;
-    ent->ai.busy = 1;
-    *nextState = fall_landing_check_1d8_alt;
+    DRIFTER_START_MOVE(ent);
+    *nextState = drifter_drop_unused;
 }
 
-/* Landing is done: clears "lined up" (1D6 bit 0), sets "moving" (bit 1), and makes drifter_sink_unused
- * the next state. */
-void fall_landing_active_state(struct Room *parent, struct FieldObj *ent, EnemyFn *nextState)
+void drifter_start_sink_on_unused(struct Room *parent, struct FieldObj *ent, EnemyFn *nextState)
 {
     ent->ai.ready = 0;
     ent->ai.busy = 1;
     *nextState = drifter_sink_unused;
 }
 
-/*
- * Falling step: applies the vertical speed (dz, minus moveStepZ) and, unless the object is on the ground (no
- * tile stops it and posZ + dz is still above moveDestZ), picks its next function from
- * enemy_seek_partner_axis_alt when both are set, otherwise start_axis_wander.
- */
-void fall_landing_check_1d8(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void drifter_drop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1482,24 +1341,20 @@ void fall_landing_check_1d8(struct Room *parent, struct FieldObj *obj, EnemyFn *
     {
         if (obj->ai.chasesBro)
         {
-            *slot = enemy_seek_partner_axis_alt;
+            *slot = drifter_start_chase;
         }
         else
         {
-            *slot = start_axis_wander;
+            *slot = drifter_start_wander;
         }
     }
     else
     {
-        *slot = start_axis_wander;
+        *slot = drifter_start_wander;
     }
 }
 
-/* AI handler while the enemy falls (dz drops by moveStepZ each frame). It lands once tileContact has a bit of
- * 0x18000 set, or once it is no more than 0x2D pixels above the owner's active hero; it then chases that hero
- * if it is in its sensor box (entry_box_check) or else wanders. With no active hero it clears its
- * hero-in-area flag (ai.broInReach) and keeps falling. */
-void fall_landing_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
+void drifter_sink_on(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
 {
     u8 heroIdx;
     struct FieldObj *hero;
@@ -1507,13 +1362,13 @@ void fall_landing_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextH
     obj->zOffset = obj->zOffset - obj->moveStepZ;
     if ((obj->tileContact & 1) || (obj->tileContact & 2))
     {
-        if (entry_box_check(owner, obj))
+        if (drifter_bro_in_reach(owner, obj))
         {
-            *nextHandler = enemy_seek_partner_axis_alt;
+            *nextHandler = drifter_start_chase;
         }
         else
         {
-            *nextHandler = start_axis_wander;
+            *nextHandler = drifter_start_wander;
         }
         return;
     }
@@ -1522,26 +1377,22 @@ void fall_landing_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextH
         obj->ai.broInReach = 0;
         return;
     }
-    hero = *(owner->entries + heroIdx); /* owner->unk28[heroIdx] */
+    hero = *(owner->entries + heroIdx);
     if (obj->posZ + obj->zOffset > hero->posZ + hero->zOffset + 0x2D00)
     {
         return;
     }
-    if (entry_box_check(owner, obj))
+    if (drifter_bro_in_reach(owner, obj))
     {
-        *nextHandler = enemy_seek_partner_axis_alt;
+        *nextHandler = drifter_start_chase;
     }
     else
     {
-        *nextHandler = start_axis_wander;
+        *nextHandler = drifter_start_wander;
     }
 }
 
-/* Landing check of a falling enemy (the _alt variant of fall_landing_check_1d8): applies one frame of
- * gravity (dz loses moveStepZ) and clears the cell's flag bit when the cell has it. Once the enemy has
- * reached its floor (moveDestZ), it picks the next state: chase its partner (drifter_start_chase_unused) when
- * ai.broInReach, ai.chasesBro are both set, otherwise wander (start_axis_wander_alt). */
-void fall_landing_check_1d8_alt(struct Room *parent, struct FieldObj *ent, EnemyFn *stateOut)
+void drifter_drop_unused(struct Room *parent, struct FieldObj *ent, EnemyFn *stateOut)
 {
     if (ent->sprite->flags.bits.animDone)
     {
@@ -1560,18 +1411,16 @@ void fall_landing_check_1d8_alt(struct Room *parent, struct FieldObj *ent, Enemy
         }
         else
         {
-            *stateOut = start_axis_wander_alt;
+            *stateOut = drifter_start_wander_unused;
         }
     }
     else
     {
-        *stateOut = start_axis_wander_alt;
+        *stateOut = drifter_start_wander_unused;
     }
 }
 
-/* Snaps the object linked to ent (its body) onto ent's position, and sets the link flags it needs
-   to be carried along with ent. */
-void snap_to_linked(struct FieldObj *ent)
+void ice_snifit_shot_init(struct FieldObj *ent)
 {
     struct FieldObj *linked;
 
@@ -1586,11 +1435,7 @@ void snap_to_linked(struct FieldObj *ent)
     linked->hasShadow = 1;
 }
 
-/* Enemy AI step: starts a random walk. enemy_wander_straight picks a direction that keeps the enemy inside its
- * bounds, with a walk distance from the two at 0x130 and a speed from the four at 0x100; cell->animSpeed gets
- * one of the four values at 0x108. The sprite frame follows the facing (gFrameAttrTable), heading becomes the
- * direction of travel (angle >> 8, 0xFF when standing still), and the next step is entry_overlap_or_zone. */
-void random_cell_walk(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_start_stroll(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjWander *wander;
     u8 frame;
@@ -1598,23 +1443,18 @@ void random_cell_walk(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     s16 speed;
 
     wander = &obj->ai.params.wander;
-    distance = *(wander->length + rand_below(2, mt19937_next()));
-    speed = *(wander->speed + rand_below(4, mt19937_next()));
+    distance = *(wander->length + RANDOM(2));
+    speed = *(wander->speed + RANDOM(4));
     enemy_wander_straight(obj, distance, speed);
-    obj->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
-    /* facing (low 3 bits of dir) and bits 2-3 of dirMode pick the frame */
+    obj->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
     frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     obj_set_dir_anim(obj, frame, 0);
     obj->state = 3;
     obj->heading = speed_heading(&obj->speedX, &obj->speedY);
-    *slot = entry_overlap_or_zone;
+    *slot = ice_snifit_stroll;
 }
 
-/* Enemy AI step while walking (set by random_cell_walk). If the owner's active entry (a hero)
-   overlaps the enemy's reach box (IceSnifitParams.sight, in 16ths), the enemy turns to
-   face it (face_entry). Otherwise, once the walk step is done (enemy_move_step_4 returns 0), it aims
-   at the entry if it is inside a zone, else picks a new random walk. */
-void entry_overlap_or_zone(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_stroll(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     s16 box[8];
     u8 idx;
@@ -1629,7 +1469,7 @@ void entry_overlap_or_zone(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
         enemy_edges_to_pixels(box, &rec->sight.x0);
         if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
         {
-            *slot = face_entry;
+            *slot = ice_snifit_face_bro;
             return;
         }
     }
@@ -1639,20 +1479,16 @@ void entry_overlap_or_zone(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
     }
     if (enemy_bros_in_home(owner, obj, 0) != -1)
     {
-        *slot = aim_at_entry_move;
+        *slot = ice_snifit_start_chase;
     }
     else
     {
-        *slot = random_cell_walk;
+        *slot = ice_snifit_start_stroll;
     }
 }
 
-/* Enemy AI step: aims the walk at the entry (the hero it is tracking). Unless the collision
- * flags at motion+0x17E (bits 2-3) make it pick an axis at random, it moves along the axis on
- * which the entry is farther away, halfway there. The walk speed comes from the table at
- * motion+0x158, the sprite frame and the direction of travel follow, and the next step is
- * entry_overlap_flags_zone. */
-void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+/* Along one axis only: the one on which the bro is farther away, or after a wall either. */
+void ice_snifit_start_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *motion;
     struct FieldObjWander *wander;
@@ -1713,23 +1549,17 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     }
     motion->bit2 = 0;
     motion->bit3 = 0;
-    enemy_start_move(
-        obj, aimX, aimY,
-        *(((const struct IceSnifitParams *)motion->rec)->walkSpeed + rand_below(2, mt19937_next())), one);
-    obj->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
+    enemy_start_move(obj, aimX, aimY, *(((const struct IceSnifitParams *)motion->rec)->walkSpeed + RANDOM(2)),
+                     one);
+    obj->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
     frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     obj_set_dir_anim(obj, frame, 0);
     obj->state = 3;
     obj->heading = speed_heading(&obj->speedX, &obj->speedY);
-    *slot = entry_overlap_flags_zone;
+    *slot = ice_snifit_chase;
 }
 
-/* Enemy AI step while walking. If the owner's active entry (a hero) overlaps the enemy's reach box
- * (IceSnifitParams.sight), it clears allowsActions and turns to face it (face_entry). Otherwise the sides that
- * touched a tile are noted in ai.bit2 (x) and ai.bit3 (y); either one set picks a new random walk. When the
- * walk step is done (enemy_move_step_5 returns 0), it aims at the entry if it is inside a zone, else walks
- * again. */
-void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     s16 box[8];
     u8 idx;
@@ -1746,7 +1576,7 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, EnemyFn 
         if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
         {
             obj->allowsActions = 0;
-            *slot = face_entry;
+            *slot = ice_snifit_face_bro;
             return;
         }
     }
@@ -1760,7 +1590,7 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, EnemyFn 
     }
     if (base->bit2 || base->bit3)
     {
-        *slot = random_cell_walk;
+        *slot = ice_snifit_start_stroll;
         return;
     }
     if (enemy_move_step_5(obj))
@@ -1769,18 +1599,36 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, EnemyFn 
     }
     if (enemy_bros_in_home(owner, obj, 0) != -1)
     {
-        *slot = aim_at_entry_move;
+        *slot = ice_snifit_start_chase;
     }
     else
     {
-        *slot = random_cell_walk;
+        *slot = ice_snifit_start_stroll;
     }
 }
 
-/* Makes obj face its target entry: the owner picks which entry to follow, the facing is the larger axis of
- * the offset to it (bits 0-2 of dir), obj is centred on that facing's cell, and its angle is set toward the
- * target. Then the state machine moves to ai_face_target_tick. */
-void face_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
+/* Turns the enemy to the side on which the target, (dx, dy) away, is farther off */
+#define TURN_TO_SIDE(obj, absX, absY, side) \
+    absX = dx;                              \
+    if (absX < 0)                           \
+        absX = -absX;                       \
+    absY = dy;                              \
+    if (absY < 0)                           \
+        absY = -absY;                       \
+    if (absX > absY)                        \
+    {                                       \
+        side = 2;                           \
+        if (dx < 0)                         \
+            side = 6;                       \
+        (obj)->dir = side;                  \
+    }                                       \
+    else                                    \
+    {                                       \
+        side = (~dy >> 31) & 4;             \
+        (obj)->dir = side;                  \
+    }
+
+void ice_snifit_face_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
 {
     struct FieldObj *target;
     struct FieldObjAi *beh;
@@ -1798,47 +1646,18 @@ void face_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
     obj_set_anim_speed(obj, 0x28);
     dx = target->posX - obj->posX;
     dy = target->posY - obj->posY;
-    absDx = dx;
-    if (absDx < 0)
-    {
-        absDx = -absDx;
-    }
-    absDy = dy;
-    if (absDy < 0)
-    {
-        absDy = -absDy;
-    }
-    if (absDx > absDy)
-    {
-        dir = 2;
-        if (dx < 0)
-        {
-            dir = 6;
-        }
-        obj->dir = dir;
-    }
-    else
-    {
-        dir = (~dy >> 31) & 4;
-        obj->dir = dir;
-    }
+    TURN_TO_SIDE(obj, absDx, absDy, dir);
     cell = DIV(obj->dir, 2);
     obj_set_dir_anim(obj, cell + 4, 0);
     obj->state = 1;
     obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
     beh->waitTimer = 6;
     beh->timer = 4;
-    *nextHandler = ai_face_target_tick;
+    *nextHandler = ice_snifit_aim;
 }
 
-/*
- * AI step of an enemy that faces and chases its target. The target is the leader's active child, found
- * through the leader's slot table. While the enemy is idle it turns to face the target (the facing bits sit
- * in its jump field, bit 2 for a vertical facing). When it is ready to act it waits a random number of
- * frames, rolls between a long and a short wait, then either dashes or hops (*nextAi is set to the next AI
- * step).
- */
-void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
+/* ai.timer is the step: 4 turns to the bro, 8 waits, 12 throws. The longer wait means that the shot goes up. */
+void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
 {
     struct FieldObj *target;
     struct FieldObjAi *ai;
@@ -1859,35 +1678,12 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
     {
         dx = target->posX - obj->posX;
         dy = target->posY - obj->posY;
-        adx = dx;
-        if (adx < 0)
-        {
-            adx = -adx;
-        }
-        ady = dy;
-        if (ady < 0)
-        {
-            ady = -ady;
-        }
-        if (adx > ady)
-        {
-            facing = 2;
-            if (dx < 0)
-            {
-                facing = 6;
-            }
-            obj->dir = facing;
-        }
-        else
-        {
-            facing = (~dy >> 31) & 4;
-            obj->dir = facing;
-        }
+        TURN_TO_SIDE(obj, adx, ady, facing);
         obj->prev.dir = obj->dir;
     }
     if (ai->timer == 4 && obj->sprite->frame == 1 && obj->sprite->frameTime <= obj->sprite->animSpeed)
     {
-        roll = rand_below(100, mt19937_next());
+        roll = RANDOM(100);
         rec = ai->rec;
         if (roll < rec->longThrowChance)
         {
@@ -1902,8 +1698,7 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
             ai->index = wait;
         }
         obj_set_dir_anim(obj, DIV(obj->dir, 2) + 8, 0);
-        obj->sprite->animSpeed =
-            *(((const struct IceSnifitParams *)ai->rec)->throwAnimSpeed + rand_below(2, mt19937_next()));
+        obj->sprite->animSpeed = *(((const struct IceSnifitParams *)ai->rec)->throwAnimSpeed + RANDOM(2));
         ai->timer = 8;
     }
     else if (obj->sprite->flags.bits.animDone && ai->timer == 8)
@@ -1927,19 +1722,16 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, EnemyFn *nex
              obj->sprite->frameTime <= obj->sprite->animSpeed)
     {
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        *nextAi = ai_start_dash;
+        *nextAi = ice_snifit_throw_ahead;
     }
     else if (obj->sprite->anim == 0xC && ai->timer == 0xC && obj->sprite->frame == 2 &&
              obj->sprite->frameTime <= obj->sprite->animSpeed)
     {
-        *nextAi = ai_start_hop;
+        *nextAi = ice_snifit_throw_up;
     }
 }
 
-/* Launches obj's child object (its body) in obj's facing direction: gives it a speed picked at
- * random from obj's table, places it in front of obj, then hands over to ai_dash_step, which moves
- * it until it hits something. */
-void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_throw_ahead(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *child;
     u8 dir;
@@ -1951,9 +1743,8 @@ void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
     s32 pad[4];
 
     child = obj->u.enemy.body;
-    /* facing (low 3 bits of dir) to one of four directions: 0 up, 1 right, 2 down, 3 left */
     dir = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
-    pick = rand_below(2, mt19937_next());
+    pick = RANDOM(2);
     speed = *(((const struct IceSnifitParams *)obj->ai.rec)->throwSpeed + pick);
     obj->allowsActions = 0;
     switch (dir)
@@ -2007,14 +1798,10 @@ void ai_start_dash(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
     child->boxDepth = 0x800;
     sprite_set_anim(child->sprite, 0xD, -1, NULL, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    *slot = ai_dash_step;
+    *slot = ice_snifit_shot_slide;
 }
 
-/* AI state after ai_start_dash: moves obj's projectile (its body) by its speed each frame (obj's state goes
- * back to 0 once its animation has ended). When the projectile is hidden, its hit check (stopAtTiles)
- * reports a hit, a tile stops it or it leaves the active layers, it is hidden and unlinked, obj's
- * allowsActions is set and the AI goes on to the next state (slot[1]). */
-void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_shot_slide(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *shot;
     u8 hit;
@@ -2041,11 +1828,7 @@ void ai_dash_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     *slot = slot[1];
 }
 
-/* AI state: launches obj's projectile (its body) straight up. It is shown and linked, placed 3 px
- * in front of obj (behind when obj's cell is flipped) and 0x19 above it, given a rise speed picked at
- * random from obj's parameter table (u16s at +0x38) and record 0xE; obj's cell plays mode 1 and
- * ai_airborne follows the projectile from there. */
-void ai_start_hop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_throw_up(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *shot;
     struct FieldObjAi *body;
@@ -2080,20 +1863,15 @@ void ai_start_hop(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     shot->boxHeight = 0xA00;
     shot->tileBoxDepth = 0x800;
     shot->boxDepth = 0x800;
-    roll = rand_below(2, mt19937_next());
+    roll = RANDOM(2);
     shot->moveStepZ = *(((const struct IceSnifitParams *)body->rec)->riseSpeed + roll);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     sprite_set_anim(shot->sprite, 0xE, -1, NULL, 0);
     obj->activeOffscreen = 1;
-    *slot = ai_airborne;
+    *slot = ice_snifit_shot_rise;
 }
 
-/* AI state after ai_start_hop: obj's projectile (its body) rises by its moveStepZ each frame, and
- * obj's cell gets state 6 once its timer runs out. When the projectile is gone (hidden, flagged in
- * byte 0x25, off the active layers, 0xF0 above the higher of the two heroes, or off screen
- * vertically), it is unlinked, a random wait from obj's parameter table (u8s at +0x3C) is set, and
- * after the wait ai_leap_to_target drops it on a hero. */
-void ai_airborne(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_shot_rise(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *shot;
     struct FieldObj *heroA;
@@ -2129,27 +1907,23 @@ void ai_airborne(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
             obj->state = 0;
         }
     }
-    /* 0x52: its screen y */
     if (shot->disabled || HIT_TILE(shot) || !shot->active || !shot->visible ||
         shot->posZ + shot->zOffset >= higher->posZ + higher->zOffset + 0xF000 || (s16)shot->prevSpriteY < 0 ||
         (s16)shot->prevSpriteY > 0x9F)
     {
         obj_set_visible(shot, 0);
-        roll = rand_below(2, mt19937_next());
+        roll = RANDOM(2);
         params = body->rec;
         timer = *(params->riseWait + roll);
         body->waitTimer = timer;
         obj->state = 0;
         *slot = enemy_wait;
-        slot[3] = ai_leap_to_target;
+        slot[3] = ice_snifit_shot_aim;
     }
 }
 
-/* AI state: drop obj's projectile (its body) on the active hero. It starts 0xF0 above the spot
- * the hero will reach in 24 frames, or the spot 24 frames behind when there's no floor to land on
- * ahead; with no active hero, 0x20 to obj's right. Fall speed and gravity are picked at random
- * from obj's parameter table, then ai_hop_fall runs the fall. */
-void ai_leap_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+/* It comes down where the bro will be in 24 frames, or behind them when there is no floor. */
+void ice_snifit_shot_aim(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *shot;
     struct FieldObj *target;
@@ -2195,20 +1969,15 @@ void ai_leap_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     }
     shot->zOffset = dz;
     obj_set_visible(shot, 1);
-    roll = rand_below(2, mt19937_next());
+    roll = RANDOM(2);
     shot->gravity = *(((const struct IceSnifitParams *)body->rec)->fallGravity + roll);
-    roll2 = rand_below(2, mt19937_next());
+    roll2 = RANDOM(2);
     params = body->rec;
     shot->moveStepZ = *(params->fallSpeed + roll2);
-    *slot = ai_hop_fall;
+    *slot = ice_snifit_shot_drop;
 }
 
-/* AI state after ai_leap_to_target: while obj's projectile (its body) is shown, it falls by its
- * fall speed (gravity) each frame, the speed growing by its gravity (moveStepZ); on reaching the
- * ground it is hidden and gets event 2 through its vtable's entry at +0x80. Once it is hidden and
- * its sequence (blinkMode) has ended, it goes back to obj's position, is unlinked, and the
- * AI goes on to the state saved in slot[2]. */
-void ai_hop_fall(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
+void ice_snifit_shot_drop(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObj *shot;
 
@@ -2247,13 +2016,10 @@ void ai_hop_fall(struct Room *unused, struct FieldObj *obj, EnemyFn *slot)
 struct Room;
 struct FieldObj;
 
-/* Starts the companion's seek AI: loads sprite record 9, eases both motion axes
- * (A and B) to 0x10 at speed 1, unlinks the sprite, clears its state flags and
- * installs ai_seek_target as the per-frame state handler. */
-void obj_enter_ai(void *parent, struct FieldObj *obj)
+void glurp_start(void *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 0;
-    obj_load_anim_table(obj);
+    glurp_load_params(obj);
     sprite_set_anim(obj->sprite, 9, -1, NULL, 0);
     obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, 1);
     obj_tween_scale_y(obj, TWEEN_TIMED, 0, 0x10, 1);
@@ -2266,13 +2032,10 @@ void obj_enter_ai(void *parent, struct FieldObj *obj)
     obj->solidToBros = 0;
     obj->allowsActions = 0;
     obj->ai.state = enemy_run;
-    obj->ai.handler[0] = ai_seek_target;
+    obj->ai.handler[0] = glurp_lurk;
 }
 
-/* Companion AI state: waits until the owner's active partner is inside the companion's
- * zone, then links its sprite and eases both motion axes (A and B) to 0x100 at a speed
- * picked at random from the parameter record's bytes +0x20..+0x23; next state ai_check_flags_c0. */
-void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void glurp_lurk(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     s16 box[8];
     u8 activeIdx;
@@ -2280,7 +2043,6 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 
     if (find_active_entry(owner, &activeIdx) != 0)
     {
-        /* owner's entries start at word 10 (+0x28) */
         partner = *(owner->entries + activeIdx);
         enemy_load_box(box, obj, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GlurpSensor, zone));
         if (point_in_box(box, partner, 0x7FFF, 0) != 0)
@@ -2288,19 +2050,16 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             s8 speed;
 
             obj_set_visible(obj, 1);
-            speed = *(((const struct GlurpParams *)obj->ai.rec)->growSpeed + rand_below(4, mt19937_next()));
+            speed = *(((const struct GlurpParams *)obj->ai.rec)->growSpeed + RANDOM(4));
             obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x100, speed);
             obj_tween_scale_y(obj, TWEEN_TIMED, 0, 0x100, speed);
             obj_step_tweens(obj);
-            *slot = ai_check_flags_c0;
+            *slot = glurp_grow;
         }
     }
 }
 
-/* AI state after ai_seek_target's jump: waits for both motions started with obj_tween_scale_x and its
- * twin to end, noting each in ai.bit2, ai.bit3. Once both are done the object can be touched again, stops the
- * bros, allows actions, gets a 0xE00 x 0x100 x 0x800 box and goes on to ai_choose_move_target. */
-void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void glurp_grow(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai;
     u8 moving;
@@ -2329,11 +2088,12 @@ void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
         obj->boxWidth = 0xE00;
         obj->boxHeight = 0x100;
         obj->boxDepth = 0x800;
-        *slot = ai_choose_move_target;
+        *slot = glurp_start_crawl;
     }
 }
 
-void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+/* Straight at the bro or, by chance, along one axis only. */
+void glurp_start_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai = &obj->ai;
     struct FieldObjSeek *seek = &obj->ai.params.seek;
@@ -2347,7 +2107,7 @@ void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
     if (!owner->entries[0]->active || !owner->entries[1]->active)
     {
         obj_set_box_size(obj, 0, 0xE, 2, 8);
-        *slot = ai_wander_random;
+        *slot = glurp_start_wander;
         return;
     }
     switch (enemy_bros_in_home(owner, obj, 0))
@@ -2368,12 +2128,11 @@ void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
         target = owner->entries[1];
         break;
     }
-    chance = *(((const struct GlurpParams *)obj->ai.rec)->straightChance + rand_below(2, mt19937_next()));
+    chance = *(((const struct GlurpParams *)obj->ai.rec)->straightChance + RANDOM(2));
     seed = mt19937_next();
     if ((u32)rand_below(1001, seed) <= chance * 10)
     {
-        enemy_start_move(obj, target->posX, target->posY, *(seek->speed + rand_below(4, mt19937_next())),
-                         (u8)0);
+        enemy_start_move(obj, target->posX, target->posY, *(seek->speed + RANDOM(4)), (u8)0);
     }
     else
     {
@@ -2384,26 +2143,17 @@ void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
         if (dy < 0)
             dy = -dy;
         if (dx >= dy)
-            enemy_start_move(obj, target->posX, obj->posY, *(seek->speed + rand_below(4, mt19937_next())),
-                             (u8)0);
+            enemy_start_move(obj, target->posX, obj->posY, *(seek->speed + RANDOM(4)), (u8)0);
         else
-            enemy_start_move(obj, obj->posX, target->posY, *(seek->speed + rand_below(4, mt19937_next())),
-                             (u8)0);
+            enemy_start_move(obj, obj->posX, target->posY, *(seek->speed + RANDOM(4)), (u8)0);
     }
     ai->homeX = obj->posX;
     ai->homeY = obj->posY;
-    ai_set_anim_by_mode(obj, 1);
-    *slot = ai_move_or_return;
+    glurp_play_crawl(obj, 1);
+    *slot = glurp_crawl;
 }
 
-/*
- * AI state: with a small strike box (8 x 4 x 6 px, 8.8 fixed point) swapped in for the
- * check, if the object overlaps either of the owner's targets it goes on to
- * ai_aim_and_strike. Otherwise it keeps stepping its current move; once that ends it
- * walks back home at a random one of its speeds (step_xy_or_handler) when
- * it's outside its area, or picks a new move target (ai_choose_move_target).
- */
-void ai_move_or_return(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void glurp_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     s32 unused[4];
     struct FieldObjAi *ai;
@@ -2428,7 +2178,7 @@ void ai_move_or_return(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         obj->boxWidth = savedSizeX;
         obj->boxHeight = savedSizeY;
         obj->boxDepth = savedSizeZ;
-        *slot = ai_aim_and_strike;
+        *slot = glurp_start_bite;
     }
     else
     {
@@ -2437,27 +2187,24 @@ void ai_move_or_return(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         obj->boxDepth = savedSizeZ;
         if (enemy_move_step_5(obj) == 0)
         {
-            if ((u8)obj_inside_area(obj) == 0)
+            if ((u8)glurp_is_in_home(obj) == 0)
             {
-                roll = rand_below(4, mt19937_next());
+                roll = RANDOM(4);
                 speed = *(seek->homeSpeed + roll);
                 enemy_start_move(obj, ai->homeX, ai->homeY, speed, (u8)0);
-                ai_set_anim_by_mode(obj, 2);
-                *slot = step_xy_or_handler;
+                glurp_play_crawl(obj, 2);
+                *slot = glurp_go_home;
             }
             else
             {
-                ai_set_anim_by_mode(obj, 0);
-                *slot = ai_choose_move_target;
+                glurp_play_crawl(obj, 0);
+                *slot = glurp_start_crawl;
             }
         }
     }
 }
 
-/* Aims obj at its target: turns it to face the target, picks a random attack
-   animation, moves it onto the cell in that direction, and hands the next
-   frame to ai_set_box_for_state. */
-void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
+void glurp_start_bite(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHandler)
 {
     struct FieldObjSeek *seek;
     u8 targetIdx;
@@ -2465,7 +2212,7 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
     u32 cell;
     u32 roll;
 
-    ai_set_facing_from_velocity(owner, obj);
+    glurp_face_movement(owner, obj);
     seek = &obj->ai.params.seek;
     targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
     target = *(owner->entries + targetIdx);
@@ -2474,16 +2221,13 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
     obj_set_dir_anim(obj, cell, 0);
     obj->state = 1;
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    roll = rand_below(4, mt19937_next());
+    roll = RANDOM(4);
     obj->sprite->animSpeed = *(seek->strikeAnimSpeed + roll);
     obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
-    *nextHandler = ai_set_box_for_state;
+    *nextHandler = glurp_bite;
 }
 
-/* Sizes the companion's collision box from its sprite's state (state 0 keeps the box it had). When the
- * sprite's animation has ended, the object's state bits are cleared and it hands over to
- * run_e93c_then_handler. */
-void ai_set_box_for_state(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
+void glurp_bite(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
 {
     u8 spriteState;
 
@@ -2503,20 +2247,11 @@ void ai_set_box_for_state(struct Room *parent, struct FieldObj *obj, EnemyFn *ne
     if (obj->sprite->flags.bits.animDone)
     {
         obj->state = 0;
-        *nextHandler = run_e93c_then_handler;
+        *nextHandler = glurp_bite_end;
     }
 }
 
-/*
- * AI state after a strike (set by run_e93c_then_handler, which plays the strike
- * animation backwards): keeps the strike box (12 x 6 x 8 px, then 12 x 8 x 8 px,
- * 8.8 fixed point) while the sprite is in state 0 or 1, and waits until the reversed
- * animation has wound back (timer <= |anim step|). Then it reloads the idle record,
- * restores the normal box (14 x 1 x 8 px) and walks home at a random one of its
- * speeds (step_xy_or_handler) when outside its area, or picks a new move
- * target (ai_choose_move_target).
- */
-void ai_hold_at_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
+void glurp_bite_back_down(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjSeek *seek;
     struct FieldObjAi *ai;
@@ -2554,19 +2289,18 @@ void ai_hold_at_home(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     obj->boxWidth = 0xE00;
     obj->boxHeight = 0x100;
     obj->boxDepth = 0x800;
-    if ((u8)obj_inside_area(obj) == 0)
+    if ((u8)glurp_is_in_home(obj) == 0)
     {
-        roll = rand_below(4, mt19937_next());
+        roll = RANDOM(4);
         speed = *(seek->homeSpeed + roll);
         enemy_start_move(obj, ai->homeX, ai->homeY, speed, (u8)0);
-        *slot = step_xy_or_handler;
+        *slot = glurp_go_home;
     }
     else
-        *slot = ai_choose_move_target;
+        *slot = glurp_start_crawl;
 }
 
-/* Loads the object's parameters (FieldObjSeek) from its record (struct GlurpParams). */
-void obj_load_anim_table(struct FieldObj *obj)
+void glurp_load_params(struct FieldObj *obj)
 {
     struct FieldObjSeek *seek = &obj->ai.params.seek;
     u16 *rec = obj->ai.rec;
@@ -2595,11 +2329,7 @@ void obj_load_anim_table(struct FieldObj *obj)
     seek->strikeAnimSpeed[3] = *bytes++;
 }
 
-/* Puts the object in state 1 facing its velocity (one of 8 directions, -1 when it stands still),
-   picks the sprite cell for that direction, plays the strike animation at a random speed and
-   aims obj->angle (256 steps, 0xFF when on top of it) at the owner's active target, or at entry
-   (owner->playerSteers) when none is active. */
-void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
+void glurp_face_movement(struct Room *owner, struct FieldObj *obj)
 {
     struct FieldObjSeek *seek;
     u8 targetIdx;
@@ -2609,20 +2339,17 @@ void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
 
     seek = &obj->ai.params.seek;
     targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
-    /* owner->entries[targetIdx] */
     target = *(owner->entries + targetIdx);
     obj->state = 1;
     obj->dir = speed_dir8(&obj->speedX, &obj->speedY);
     cell = UDIV(obj->dir, 2);
     obj_set_dir_anim(obj, cell, 0);
-    roll = rand_below(4, mt19937_next());
+    roll = RANDOM(4);
     obj->sprite->animSpeed = *(seek->strikeAnimSpeed + roll);
     obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
 }
 
-/* Mirrored sprite reload: loads obj's sprite again from record 5 (using the sprite's own record id), sets
- * obj's state state to 1 and the sprite's flags mode to 1, and negates the sprite's anim. */
-void ai_reload_sprite_mirrored(struct Room *parent, struct FieldObj *obj)
+void glurp_play_bite_backwards(struct Room *parent, struct FieldObj *obj)
 {
     struct Sprite **sprp;
     u32 zero;
@@ -2635,10 +2362,7 @@ void ai_reload_sprite_mirrored(struct Room *parent, struct FieldObj *obj)
     (*sprp)->animSpeed = -(*sprp)->animSpeed;
 }
 
-/* Reloads the sprite with record 9, puts the object in AI state 4 and sets the sprite's speed to a random
- * one: of waitAnimSpeed for mode 0 (before a new move target), moveAnimSpeed for mode 1, homeAnimSpeed
- * for mode 2 (walking back home; the record is reloaded once more first). */
-void ai_set_anim_by_mode(struct FieldObj *obj, u8 mode)
+void glurp_play_crawl(struct FieldObj *obj, u8 mode)
 {
     struct FieldObjSeek *seek;
     u32 roll;
@@ -2651,36 +2375,33 @@ void ai_set_anim_by_mode(struct FieldObj *obj, u8 mode)
     switch (mode)
     {
     case 0:
-        roll = rand_below(4, mt19937_next());
+        roll = RANDOM(4);
         obj->sprite->animSpeed = *(seek->waitAnimSpeed + roll);
         break;
     case 1:
-        roll = rand_below(2, mt19937_next());
+        roll = RANDOM(2);
         obj->sprite->animSpeed = *(seek->moveAnimSpeed + roll);
         break;
     case 2:
         sprite_set_anim(obj->sprite, 9, -1, NULL, 0);
         sprite_step_anim(obj->sprite);
-        roll = rand_below(2, mt19937_next());
+        roll = RANDOM(2);
         obj->sprite->animSpeed = *(seek->homeAnimSpeed + roll);
         break;
     }
 }
 
-/* Wander state: walks toward a random edge of the roaming box or a random diagonal (50/50), sets the
- * state bits to 1 and hands the next frame to pick_next_handler. */
-void ai_wander_random(struct Room *parent, struct FieldObj *obj, EnemyFn *nextState)
+void glurp_start_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *nextState)
 {
-    if ((rand_below(100, mt19937_next()) & 1) != 0)
+    if ((RANDOM(100) & 1) != 0)
         enemy_wander_straight(obj, 0x10, 0x100);
     else
         enemy_wander_diagonal(obj, 0x10, 0x100);
     obj->state = 1;
-    *nextState = pick_next_handler;
+    *nextState = glurp_wander;
 }
 
-/* Returns 1 when the object's point lies inside its home, else 0. */
-u32 obj_inside_area(struct FieldObj *obj)
+u32 glurp_is_in_home(struct FieldObj *obj)
 {
     u8 box[0x10];
     u32 inside;
@@ -2693,20 +2414,16 @@ u32 obj_inside_area(struct FieldObj *obj)
     return inside;
 }
 
-/* Strike finished: reloads the companion's sprite mirrored (ai_reload_sprite_mirrored), then
-   makes ai_hold_at_home the object's next handler. */
-void run_e93c_then_handler(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
+void glurp_bite_end(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
 {
-    ai_reload_sprite_mirrored(parent, obj);
-    *nextHandler = ai_hold_at_home;
+    glurp_play_bite_backwards(parent, obj);
+    *nextHandler = glurp_bite_back_down;
 }
 
-/* Move handler for walking home: when the companion's step ends (enemy_move_step_5 returns 0),
- * the next handler becomes ai_choose_move_target. */
-void step_xy_or_handler(struct Room *parent, struct FieldObj *obj, EnemyFn *next_handler)
+void glurp_go_home(struct Room *parent, struct FieldObj *obj, EnemyFn *next_handler)
 {
     if (enemy_move_step_5(obj) == 0)
-        *next_handler = ai_choose_move_target;
+        *next_handler = glurp_start_crawl;
 }
 
 /* Entity mode 42 (the mode table's entry for it) does nothing. */
@@ -2714,45 +2431,36 @@ void entity_mode_42_noop(void)
 {
 }
 
-/* Sets up a companion that follows its parent (the linked form of setup_linked_ced5): clears its
-   record fields, snaps it to the linked spot, and points its state and face handlers at
-   enemy_run and face_entry. `parent` is not used here. */
-void setup_linked_d3cd(void *parent, struct FieldObj *obj)
+void ice_snifit_start_standing(void *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(obj);
     obj->u.enemy.hidesBodyForBattle = 1;
-    snap_to_linked(obj);
+    ice_snifit_shot_init(obj);
     obj->ai.state = enemy_run;
-    obj->ai.handler[0] = face_entry;
-    obj->ai.handler[1] = face_entry;
-    obj->ai.prep = face_entry;
+    obj->ai.handler[0] = ice_snifit_face_bro;
+    obj->ai.handler[1] = ice_snifit_face_bro;
+    obj->ai.prep = ice_snifit_face_bro;
 }
 
-/* Sets up a companion as a linked random walker (the walking sibling of setup_linked_d3cd): it starts with
- * its body, its record fields are cleared, hidesBodyForBattle is set, it is snapped to the linked spot, and
- * its state handler becomes enemy_run its other handlers random_cell_walk. `parent` is not used here. */
-void setup_linked_ced5(void *parent, struct FieldObj *obj)
+void ice_snifit_start(void *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(obj);
     obj->u.enemy.hidesBodyForBattle = 1;
-    snap_to_linked(obj);
+    ice_snifit_shot_init(obj);
     obj->ai.state = enemy_run;
-    obj->ai.handler[0] = random_cell_walk;
-    obj->ai.handler[1] = random_cell_walk;
-    obj->ai.prep = random_cell_walk;
+    obj->ai.handler[0] = ice_snifit_start_stroll;
+    obj->ai.handler[1] = ice_snifit_start_stroll;
+    obj->ai.prep = ice_snifit_start_stroll;
 }
 
-/* Chooses the companion's next handler, written to *nextHandler: when both entries of parent are
- * active it is ai_choose_move_target; otherwise, if obj has no step to take
- * (enemy_move_step_4 returns 0), it is ai_wander_random. */
-void pick_next_handler(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
+void glurp_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *nextHandler)
 {
     if (parent->entries[0]->active && parent->entries[1]->active)
-        *nextHandler = ai_choose_move_target;
+        *nextHandler = glurp_start_crawl;
     else if (enemy_move_step_4(obj) == 0)
-        *nextHandler = ai_wander_random;
+        *nextHandler = glurp_start_wander;
 }
 
 static inline void clear_child_handler(struct FieldObj *c)
@@ -2760,11 +2468,7 @@ static inline void clear_child_handler(struct FieldObj *c)
     c->ai.handler[0] = 0;
 }
 
-/* Puts a companion into follow mode: record 1 gets size 0xA00 x 0x1000 x 0xA00, its animation
- * tables and pose are loaded, it faces the way its sensor says, remembers its current position as
- * home and picks a random index 0-3. It then chases (companion_chase_tick) under
- * entry_switch_handler; under owner kind 0x197 it first waits 15 frames (enemy_wait). */
-void enter_owner_follow(struct Room *parent, struct FieldObj *obj)
+void gunner_guy_start(struct Room *parent, struct FieldObj *obj)
 {
     struct FieldObj *child;
     s32 facing;
@@ -2778,32 +2482,30 @@ void enter_owner_follow(struct Room *parent, struct FieldObj *obj)
         obj->boxHeight = 0x1000;
         obj->boxDepth = 0xA00;
     }
-    load_anim_tables(obj);
+    gunner_guy_load_params(obj);
     obj->state = 1;
     obj->u.enemy.hidesBodyForBattle = 1;
-    init_size_and_pose(child);
+    gunner_shot_init(child);
     spr = obj->sprite;
     facing = ((const struct GunnerGuySensor *)obj->ai.sensor)->flipX;
     spr->oam.bits.flipX = facing;
     obj->ai.hopHeight = obj->sprite->anim;
     obj->ai.homeX = obj->posX;
     obj->ai.homeY = obj->posY;
-    obj->ai.index = rand_below(4, mt19937_next());
+    obj->ai.index = RANDOM(4);
     clear_child_handler(child);
-    obj->ai.state = companion_chase_tick;
-    obj->ai.handler[0] = entry_switch_handler;
+    obj->ai.state = gunner_guy_run;
+    obj->ai.handler[0] = gunner_guy_watch;
     if (parent->room == 0x197)
     {
         obj->ai.waitTimer = 0xF;
         obj->ai.handler[0] = enemy_wait;
-        obj->ai.nextHandler = entry_switch_handler;
+        obj->ai.nextHandler = gunner_guy_watch;
     }
 }
 
-/* Ticks a companion that chases its owner: runs the companion's own handler and then the handler of its
-   body (child). When the body's move method reports done and the probe allows it, the body is
-   deactivated and the companion goes back to idle wait. */
-void companion_chase_tick(struct Room *owner, struct FieldObj *companion)
+/* The Gunner Guy and its shot run at the same time. */
+void gunner_guy_run(struct Room *owner, struct FieldObj *companion)
 {
     struct FieldObj *body;
     struct FieldObjAi *bodyAi;
@@ -2823,47 +2525,37 @@ void companion_chase_tick(struct Room *owner, struct FieldObj *companion)
         return;
     bodyAi->handler[0] = NULL;
     body->stoppedByTiles = 1;
-    obj_deactivate(body);
-    enter_idle_wait(companion, companionAi->handler);
+    gunner_shot_hide(body);
+    gunner_guy_rest(companion, companionAi->handler);
 }
 
-/* Companion handler while it follows: once the lead brother (find_active_entry), or else the other one
- * when it is active and has meetsEnemies set, is within reach, goes on to obj_load_kind_record;
- * otherwise, when the companion's child has no handler left, picks a random pose (random_pose).
- * The brothers are owner->entries[0] and [1]. */
-void entry_switch_handler(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void gunner_guy_watch(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     u8 unused[0x10];
     u8 broIdx;
-    u8 *idxp;
     struct FieldObj *bro;
 
-    idxp = &broIdx;
-    if (find_active_entry(owner, idxp) != 0)
+    if (find_active_entry(owner, &broIdx) != 0)
     {
-        bro = *(owner->entries + *idxp);
-        if (entry_within_reach(obj, bro) != 0)
+        bro = *(owner->entries + broIdx);
+        if (gunner_guy_bro_beside(obj, bro) != 0)
         {
-            *slot = obj_load_kind_record;
+            *slot = gunner_guy_start_follow;
             return;
         }
-        /* the other brother */
-        *idxp = !*idxp;
-        bro = *(owner->entries + *idxp);
-        if (bro->active & bro->u.bro.meetsEnemies && entry_within_reach(obj, bro) != 0)
+        broIdx = !broIdx;
+        bro = *(owner->entries + broIdx);
+        if (bro->active & bro->u.bro.meetsEnemies && gunner_guy_bro_beside(obj, bro) != 0)
         {
-            *slot = obj_load_kind_record;
+            *slot = gunner_guy_start_follow;
             return;
         }
         if (obj->u.enemy.body->ai.handler[0] == 0)
-            *slot = random_pose;
+            *slot = gunner_guy_start_shot;
     }
 }
 
-/* Gives obj a random pose: its sprite (mode 1) gets one of its four speeds, loads
-   record 4 (variant 0) or 5 (variant 1) and steps once; a random index 0-3 goes to ai.index and the
-   handler goes on to obj_roll_spawn. */
-void random_pose(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
+void gunner_guy_start_shot(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai;
     struct FieldObjWander *wander;
@@ -2871,7 +2563,7 @@ void random_pose(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     ai = &obj->ai;
     wander = &obj->ai.params.wander;
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
+    obj->sprite->animSpeed = *(wander->animSpeed + RANDOM(4));
     switch (obj->ai.hopHeight)
     {
     case 0:
@@ -2882,64 +2574,58 @@ void random_pose(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         break;
     }
     sprite_step_anim(obj->sprite);
-    ai->index = rand_below(4, mt19937_next());
-    *slot = obj_roll_spawn;
+    ai->index = RANDOM(4);
+    *slot = gunner_guy_shoot;
 }
 
-/* Moves obj along one axis after its partner, the owner's other entry. If the partner is out of reach,
- * obj takes the other entry, and hands over to entry_switch_handler when that one cannot be followed
- * either. Variant 0 steps obj in y toward the partner; variant 1 steps it in x while the partner is
- * lower on screen. Each step is the speed that ai.index picks. */
-void follow_entry_axis(struct Room *owner, struct FieldObj *obj, EnemyFn *handler)
+void gunner_guy_follow_bro(struct Room *owner, struct FieldObj *obj, EnemyFn *handler)
 {
     u8 unused[0x10];
     u8 partnerIdx;
     struct FieldObjAi *behavior;
     struct FieldObjWander *wander;
-    u8 *idxp;
     struct FieldObj *partner;
 
     behavior = &obj->ai;
     wander = &obj->ai.params.wander;
-    idxp = &partnerIdx;
-    if (find_active_entry(owner, idxp) == 0)
+    if (find_active_entry(owner, &partnerIdx) == 0)
     {
-        *handler = entry_switch_handler;
+        *handler = gunner_guy_watch;
         return;
     }
-    partner = *(owner->entries + *idxp);
+    partner = *(owner->entries + partnerIdx);
     switch (obj->ai.hopHeight)
     {
     case 0:
-        if (entry_within_reach(obj, partner) == 0)
+        if (gunner_guy_bro_beside(obj, partner) == 0)
         {
-            *idxp = !*idxp;
-            partner = *(owner->entries + *idxp);
+            partnerIdx = !partnerIdx;
+            partner = *(owner->entries + partnerIdx);
             if (!(partner->active & partner->u.bro.meetsEnemies))
             {
-                *handler = entry_switch_handler;
+                *handler = gunner_guy_watch;
                 return;
             }
-            if (entry_within_reach(obj, partner) == 0)
+            if (gunner_guy_bro_beside(obj, partner) == 0)
             {
-                *handler = entry_switch_handler;
+                *handler = gunner_guy_watch;
                 return;
             }
         }
         break;
     case 1:
-        if (entry_within_reach(obj, partner) == 0)
+        if (gunner_guy_bro_beside(obj, partner) == 0)
         {
-            *idxp = !*idxp;
-            partner = *(owner->entries + *idxp);
+            partnerIdx = !partnerIdx;
+            partner = *(owner->entries + partnerIdx);
             if (!(partner->active & partner->u.bro.meetsEnemies))
             {
-                *handler = entry_switch_handler;
+                *handler = gunner_guy_watch;
                 return;
             }
-            if (entry_within_reach(obj, partner) == 0)
+            if (gunner_guy_bro_beside(obj, partner) == 0)
             {
-                *handler = entry_switch_handler;
+                *handler = gunner_guy_watch;
                 return;
             }
         }
@@ -2967,8 +2653,7 @@ void follow_entry_axis(struct Room *owner, struct FieldObj *obj, EnemyFn *handle
     }
 }
 
-/* Loads the parameters of obj and of its body, the shot, from obj's record (struct GunnerGuyParams). */
-void load_anim_tables(struct FieldObj *obj)
+void gunner_guy_load_params(struct FieldObj *obj)
 {
     struct FieldObjAi *ai = &obj->ai;
     struct FieldObjWander *wander = &ai->params.wander;
@@ -2998,10 +2683,7 @@ void load_anim_tables(struct FieldObj *obj)
     wander->wait[3] = *bytes++;
 }
 
-/* Puts a companion into its idle wait: sets the idle state, reloads its sprite
- * record and picks a random wait time. handlers[0] becomes enemy_wait
- * and handlers[3] (nextHandler) entry_switch_handler. */
-void enter_idle_wait(struct FieldObj *obj, EnemyFn *handlers)
+void gunner_guy_rest(struct FieldObj *obj, EnemyFn *handlers)
 {
     struct FieldObjWander *wander;
 
@@ -3011,15 +2693,12 @@ void enter_idle_wait(struct FieldObj *obj, EnemyFn *handlers)
     obj->state = 1;
     sprite_set_anim(obj->sprite, obj->ai.hopHeight, -1, NULL, 0);
     sprite_step_anim(obj->sprite);
-    obj->ai.waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
+    obj->ai.waitTimer = *(wander->wait + RANDOM(4));
     *handlers = enemy_wait;
-    handlers[3] = entry_switch_handler;
+    handlers[3] = gunner_guy_watch;
 }
 
-/* Puts a companion's child in AI state 4 with sprite anim 0x10, reloads its sprite with record 8,
- * gives both of its boxes 0x800 x 0x600 x 0x600, and sets
- * stoppedByTiles and hasShadow while clearing allowsActions and airborne and activeOffscreen. */
-void init_size_and_pose(struct FieldObj *obj)
+void gunner_shot_init(struct FieldObj *obj)
 {
     obj->state = 4;
     obj->sprite->animSpeed = 0x10;
@@ -3038,11 +2717,7 @@ void init_size_and_pose(struct FieldObj *obj)
     obj->hasShadow = 1;
 }
 
-/* Launch obj from its parent (obj->child): 0x14 pixels in front of it and 0xB above when the
- * parent faces sideways (variant 0), 8 pixels below it when it faces down (variant 1), with a
- * speed picked at random. Small shots (kind 0) also pick a random travel length;
- * big ones (kind 1) take their speed from another row of the table. */
-void spawn_random_offset(struct FieldObj *obj, u8 kind)
+void gunner_shot_launch(struct FieldObj *obj, u8 kind)
 {
     struct FieldObjShot *shot;
     struct FieldObjAi *parentBody;
@@ -3059,19 +2734,18 @@ void spawn_random_offset(struct FieldObj *obj, u8 kind)
     shot = &obj->ai.params.shot;
     if (kind == 0)
     {
-        pick = rand_below(4, mt19937_next());
+        pick = RANDOM(4);
         lengthLeft = &obj->moveStartOffset;
         lengthCopy = &obj->gravity;
         length = *(shot->fallSpeed + pick);
         *lengthCopy = length;
         *lengthLeft = length;
-        speed = *(shot->fallingSpeed + rand_below(4, mt19937_next()));
+        speed = *(shot->fallingSpeed + RANDOM(4));
     }
     else if (kind == 1)
     {
-        speed = *(shot->speed + rand_below(4, mt19937_next()));
+        speed = *(shot->speed + RANDOM(4));
     }
-    /* the parent's variant, at +0x1BE */
     variant = parentBody->hopHeight;
     switch (variant)
     {
@@ -3107,9 +2781,8 @@ void spawn_random_offset(struct FieldObj *obj, u8 kind)
     obj_set_visible(obj, 1);
 }
 
-/* Tests whether the other object is inside the companion's hit volume (its position and reach, per variant).
-   The six iwram_div calls are kept for the original's timing; their results are not used. */
-u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct FieldObj *other)
+/* Whether the bro is within 100 pixels before the barrel. */
+u32 gunner_guy_bro_ahead_unused(void *self, struct FieldObj *obj, struct FieldObj *other)
 {
     s32 xMinus;
     s32 xPlus;
@@ -3163,10 +2836,8 @@ u32 box_fx8_div_and_dispatch(void *self, struct FieldObj *obj, struct FieldObj *
     return 0;
 }
 
-/* Tells whether `other` is inside obj's sensor. Variant 0 looks sideways: other's x must lie
- * within half of tileBoxWidth either side of obj's x. Variant 1 looks up: other's y must lie between
- * obj's y and tileBoxDepth above it. Both need a sensor of kind 1. Returns 1 if it is, else 0. */
-u8 entry_within_reach(struct FieldObj *obj, struct FieldObj *other)
+/* Whether the bro is beside the cannon, so that it cannot hit them. */
+u8 gunner_guy_bro_beside(struct FieldObj *obj, struct FieldObj *other)
 {
     const struct GunnerGuySensor *sensor = obj->ai.sensor;
 

@@ -333,7 +333,7 @@ struct BeanieParams
     struct PackedWanderParams glide;
 };
 
-/* Dives at a bro and goes up again (enemy_follow_or_hop) */
+/* Dives at a bro and goes up again (hidden_blooper_first_dive) */
 struct DiveParams
 {
     u8 appearAnimSpeed[4];

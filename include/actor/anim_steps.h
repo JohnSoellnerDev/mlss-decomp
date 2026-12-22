@@ -7,7 +7,7 @@ struct Actor;
 
 /* The attacks of the Sworm, the Hammer Bro, the Parabeanie, the Super Fly, the Pestnut, the Spiny and the
  * flight of the Gold Beanie. The `..._random` routines, which nothing uses, were to pick one of the attacks,
- * but rand_below(1, ...) is always 0. */
+ * but RANDOM(1) is always 0. */
 
 void sworm_ambush_tunnel(struct Actor *obj);
 void sworm_ambush_burst_out(struct Actor *obj);

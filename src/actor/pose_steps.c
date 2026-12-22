@@ -809,7 +809,7 @@ s32 goomdiver_swim_path_1(struct Actor *obj)
 
 s32 goomdiver_swim(struct Actor *obj)
 {
-    obj->work.curve.path = rand_below(3, mt19937_next());
+    obj->work.curve.path = RANDOM(3);
     obj->state = goomdiver_swim_start;
     return 1;
 }

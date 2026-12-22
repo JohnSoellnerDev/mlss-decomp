@@ -94,7 +94,7 @@ struct SandCheepSensor
     struct TileReach strikeReach;
 };
 
-/* GunnerGuyParams and what follows its owner (enter_owner_follow) */
+/* GunnerGuyParams and what follows its owner (gunner_guy_start) */
 struct GunnerGuySensor
 {
     struct TileBox home;
