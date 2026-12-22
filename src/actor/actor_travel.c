@@ -21,6 +21,7 @@
 #include "battle/partner_contact.h"
 #include "globals.h"
 #include "actor/actor_inline.h"
+#include "actor/actor_beam.h"
 
 /* How Tolstar throws; the actor's field ground keeps it. */
 enum TolstarThrow
@@ -40,8 +41,6 @@ enum TolstarThrow
 static inline struct Actor *beam_create(struct Actor *obj)
 {
     struct Actor *beam;
-    struct SpriteNode *link;
-    s32 i;
 
     beam = actor_spawn(obj->part, 0x4066, obj->posX / 0x100 - 0xA, obj->posY / 0x100,
                        obj->posZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
@@ -57,25 +56,8 @@ static inline struct Actor *beam_create(struct Actor *obj)
     pass_work(beam, obj);
     draw_node_take_for_actor(beam);
     beam->node->layer = gWorld->affine.bits.affineNext--;
-    link = ACTOR_NODE(beam);
-    for (i = 0; i < 11; i++)
-    {
-        link->next = sprite_node_alloc(beam->posX, beam->posY, beam->posZ);
-        link = link->next;
-    }
-    link->next = NULL;
+    beam_add_nodes(beam);
     return beam;
-}
-
-/* Turns and stretches the beam's sprite to scale / 256 of its thickness. */
-static inline void beam_set_affine(struct Actor *obj, s32 dirCos, s32 dirSin)
-{
-    struct OamAffineParams *affine = OAM_AFFINE(obj->node->layer);
-
-    affine->pa = dirCos;
-    affine->pb = dirSin;
-    affine->pc = -dirSin;
-    affine->pd = dirCos;
 }
 
 /* Dragohoho spits: the picture, the place of its mouth, and where the shot goes (8.8, from the hero). */
@@ -194,26 +176,30 @@ static inline void pass_part_hit_flags(struct Actor *part, struct ActorPart *dat
     part->touchFlags.bits.skipHurt = data->body.touchFlags.bits.skipHurt;
 }
 
+/* x = a value for each kind of throw */
+#define BY_THROW(obj, x, lowMario, lowLuigi, highMario, highLuigi) \
+    switch ((obj)->ground)                                         \
+    {                                                              \
+    case THROW_LOW_MARIO:                                          \
+        x = lowMario;                                              \
+        break;                                                     \
+    case THROW_LOW_LUIGI:                                          \
+        x = lowLuigi;                                              \
+        break;                                                     \
+    case THROW_HIGH_MARIO:                                         \
+        x = highMario;                                             \
+        break;                                                     \
+    case THROW_HIGH_LUIGI:                                         \
+        x = highLuigi;                                             \
+        break;                                                     \
+    }
+
 /* How far behind the hero a ball would land without its first hop, in pixels. */
 static inline s32 throw_overshoot(struct Actor *obj)
 {
     s32 off;
 
-    switch (obj->ground)
-    {
-    case THROW_LOW_MARIO:
-        off = 0;
-        break;
-    case THROW_LOW_LUIGI:
-        off = 0;
-        break;
-    case THROW_HIGH_MARIO:
-        off = 0x1A;
-        break;
-    case THROW_HIGH_LUIGI:
-        off = 0x1E;
-        break;
-    }
+    BY_THROW(obj, off, 0, 0, 0x1A, 0x1E);
     return off;
 }
 
@@ -284,97 +270,10 @@ void dragohoho_stone_luigi_fire(struct Actor *obj)
  * while the beam still grows. */
 s32 beam_stretch(struct Actor *obj)
 {
-    struct Actor *tmpl;
-    struct SpriteNode *node;
-    s32 fromX;
-    s32 fromY;
-    s32 fromH;
-    s32 toX;
-    s32 toY;
-    s32 toH;
-    s32 dx;
-    s32 dy;
-    s32 len;
-    s32 cosScaled;
-    s32 sinScaled;
-    s32 pathLength;
-    s32 startX;
-    s32 startY;
-    s32 startH;
-    s32 odd;
+    s32 length;
 
-    tmpl = &obj->part->body;
-    fromX = obj->targetX / 0x100;
-    fromY = obj->targetY / 0x100;
-    fromH = obj->targetZ / 0x100;
-    if (obj->child != NULL)
-    {
-        toX = obj->child->baseX / 0x100;
-        toY = obj->child->baseY / 0x100;
-        toH = obj->child->baseZ / 0x100;
-    }
-    else
-    {
-        toX = obj->part->body.targetX / 0x100;
-        toY = obj->part->body.targetY / 0x100;
-        toH = obj->part->body.targetZ / 0x100;
-    }
-    world_to_screen(&fromX, &fromY, &fromH, 0);
-    world_to_screen(&toX, &toY, &toH, 0);
-    dx = fromX - toX;
-    dy = fromY - toY;
-    len = SQRT(dx * dx + dy * dy);
-    cosScaled = DIV(dx << 8, len);
-    sinScaled = DIV(dy << 8, len);
-    tmpl->u.dx = cosScaled;
-    tmpl->dy = sinScaled;
-    beam_set_affine(obj, cosScaled, sinScaled);
-
-    startX = obj->targetX;
-    startY = obj->targetY;
-    startH = obj->targetZ;
-    if (obj->child != NULL)
-    {
-        s32 endX = obj->child->baseX;
-        s32 endY = obj->child->baseY;
-        s32 endH = obj->child->baseZ;
-        s32 ofsX = endX - startX;
-        s32 ofsY = endY - startY;
-        s32 ofsH = endH - startH;
-
-        for (node = ACTOR_NODE(obj), odd = 1; node != NULL; node = node->next, odd += 2)
-        {
-            node->x = startX + DIV(ofsX * odd, 0x1A);
-            node->y = startY + DIV(ofsY * odd, 0x1A);
-            node->z = startH + DIV(ofsH * odd, 0x1A);
-        }
-    }
-    else
-    {
-        s32 endX = tmpl->targetX;
-        s32 endY = tmpl->targetY;
-        s32 endH = tmpl->targetZ;
-        s32 stepX = (endX - startX) / 8;
-        s32 stepY = (endY - startY) / 8;
-        s32 stepH = (endH - startH) / 8;
-        s32 dist;
-        s32 speed;
-
-        dist = SQRT(stepX * stepX + stepY * stepY + stepH * stepH);
-        pathLength = dist << 3;
-        speed = obj->u.dx;
-        stepX *= speed;
-        stepY *= speed;
-        stepH *= speed;
-        dist *= 13;
-        for (node = ACTOR_NODE(obj), odd = 1; node != NULL; node = node->next, odd += 2)
-        {
-            node->x = startX + DIV(stepX * odd, dist);
-            node->y = startY + DIV(stepY * odd, dist);
-            node->z = startH + DIV(stepH * odd, dist);
-        }
-    }
-    return pathLength;
+    BEAM_PLACE(obj, length);
+    return length;
 }
 
 void pillar_beam_shoot(struct Actor *obj)
@@ -584,38 +483,45 @@ void sweep_beam_wait(struct Actor *obj)
     }
 }
 
+/* The same with one value for both throws at Mario */
+#define BY_THROW_AT(obj, x, lowLuigi, mario, highLuigi) \
+    switch ((obj)->ground)                              \
+    {                                                   \
+    case THROW_LOW_LUIGI:                               \
+        x = lowLuigi;                                   \
+        break;                                          \
+    case THROW_LOW_MARIO:                               \
+    case THROW_HIGH_MARIO:                              \
+        x = mario;                                      \
+        break;                                          \
+    case THROW_HIGH_LUIGI:                              \
+        x = highLuigi;                                  \
+        break;                                          \
+    }
+
+#define THROW_ACTION(obj, marioAction, luigiAction) \
+    switch ((obj)->ground)                          \
+    {                                               \
+    case THROW_LOW_LUIGI:                           \
+        sprite_set_action(obj, luigiAction, 0, 0);  \
+        break;                                      \
+    case THROW_LOW_MARIO:                           \
+    case THROW_HIGH_MARIO:                          \
+        sprite_set_action(obj, marioAction, 0, 0);  \
+        break;                                      \
+    case THROW_HIGH_LUIGI:                          \
+        sprite_set_action(obj, luigiAction, 0, 0);  \
+        break;                                      \
+    }
+
 void tolstar_throw_swing(struct Actor *obj)
 {
     u16 wait;
 
     play_sound(0xAF, -1);
-    switch (obj->ground)
-    {
-    case THROW_LOW_LUIGI:
-        sprite_set_action(obj, 7, 0, 0);
-        break;
-    case THROW_LOW_MARIO:
-    case THROW_HIGH_MARIO:
-        sprite_set_action(obj, 3, 0, 0);
-        break;
-    case THROW_HIGH_LUIGI:
-        sprite_set_action(obj, 7, 0, 0);
-        break;
-    }
+    THROW_ACTION(obj, 3, 7);
     obj->sprite->flags.bits.mode = ANIM_LOOP;
-    switch (obj->ground)
-    {
-    case THROW_LOW_LUIGI:
-        wait = 0x18;
-        break;
-    case THROW_LOW_MARIO:
-    case THROW_HIGH_MARIO:
-        wait = 0x18;
-        break;
-    case THROW_HIGH_LUIGI:
-        wait = 0x18;
-        break;
-    }
+    BY_THROW_AT(obj, wait, 0x18, 0x18, 0x18);
     obj->timer = wait;
     obj->state = tolstar_throw_lean;
 }
@@ -632,49 +538,13 @@ void tolstar_throw_release(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        switch (obj->ground)
-        {
-        case THROW_LOW_LUIGI:
-            sprite_set_action(obj, 9, 0, 0);
-            break;
-        case THROW_LOW_MARIO:
-        case THROW_HIGH_MARIO:
-            sprite_set_action(obj, 5, 0, 0);
-            break;
-        case THROW_HIGH_LUIGI:
-            sprite_set_action(obj, 9, 0, 0);
-            break;
-        }
+        THROW_ACTION(obj, 5, 9);
         obj->state = tolstar_throw_end;
         play_sound(0x11A, -1);
         target = obj->target;
-        switch (obj->ground)
-        {
-        case THROW_LOW_LUIGI:
-            xOff = nearXOff;
-            break;
-        case THROW_LOW_MARIO:
-        case THROW_HIGH_MARIO:
-            xOff = 0x35;
-            break;
-        case THROW_HIGH_LUIGI:
-            xOff = 0x1B;
-            break;
-        }
+        BY_THROW_AT(obj, xOff, nearXOff, 0x35, 0x1B);
         x = (obj->posX / 0x100) - xOff;
-        switch (obj->ground)
-        {
-        case THROW_LOW_LUIGI:
-            yOff = -5;
-            break;
-        case THROW_LOW_MARIO:
-        case THROW_HIGH_MARIO:
-            yOff = -9;
-            break;
-        case THROW_HIGH_LUIGI:
-            yOff = -5;
-            break;
-        }
+        BY_THROW_AT(obj, yOff, -5, -9, -5);
         y = (obj->posY / 0x100) + yOff;
         part = actor_spawn(obj->part, 0x405D, x, y, obj->posZ / 0x100, 1, 1);
         obj->child = part;
@@ -703,54 +573,12 @@ void spike_ball_start(struct Actor *obj)
 
     SPIKE_BALL_AIM(obj, 2);
     obj->targetZ = target->part->homeZ;
-    switch (obj->ground)
-    {
-    case THROW_LOW_MARIO:
-        apexH = 0x14;
-        break;
-    case THROW_LOW_LUIGI:
-        apexH = 0x14;
-        break;
-    case THROW_HIGH_MARIO:
-        apexH = 0x37;
-        break;
-    case THROW_HIGH_LUIGI:
-        apexH = 0x37;
-        break;
-    }
+    BY_THROW(obj, apexH, 0x14, 0x14, 0x37, 0x37);
     riseH = (apexH << 8) - obj->baseZ;
     if (riseH <= 0)
         riseH = 1;
-    switch (obj->ground)
-    {
-    case THROW_LOW_MARIO:
-        baseGravity = 0x400;
-        break;
-    case THROW_LOW_LUIGI:
-        baseGravity = 0x400;
-        break;
-    case THROW_HIGH_MARIO:
-        baseGravity = 0x600;
-        break;
-    case THROW_HIGH_LUIGI:
-        baseGravity = 0x600;
-        break;
-    }
-    switch (obj->ground)
-    {
-    case THROW_LOW_MARIO:
-        gravityScale = 0x100;
-        break;
-    case THROW_LOW_LUIGI:
-        gravityScale = 0x100;
-        break;
-    case THROW_HIGH_MARIO:
-        gravityScale = 0x100;
-        break;
-    case THROW_HIGH_LUIGI:
-        gravityScale = 0x100;
-        break;
-    }
+    BY_THROW(obj, baseGravity, 0x400, 0x400, 0x600, 0x600);
+    BY_THROW(obj, gravityScale, 0x100, 0x100, 0x100, 0x100);
     gravity = baseGravity * gravityScale / 0x100;
     obj->dhStep =
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
@@ -786,52 +614,10 @@ void spike_ball_first_hop(struct Actor *obj)
             s32 gravityScale;
             s32 gravity;
 
-            switch (obj->ground)
-            {
-            case THROW_LOW_MARIO:
-                apexPx = 0x14;
-                break;
-            case THROW_LOW_LUIGI:
-                apexPx = 0x14;
-                break;
-            case THROW_HIGH_MARIO:
-                apexPx = 0x37;
-                break;
-            case THROW_HIGH_LUIGI:
-                apexPx = 0x37;
-                break;
-            }
+            BY_THROW(obj, apexPx, 0x14, 0x14, 0x37, 0x37);
             apexH = apexPx << 8;
-            switch (obj->ground)
-            {
-            case THROW_LOW_MARIO:
-                gravityAccel = 0x400;
-                break;
-            case THROW_LOW_LUIGI:
-                gravityAccel = 0x400;
-                break;
-            case THROW_HIGH_MARIO:
-                gravityAccel = 0x600;
-                break;
-            case THROW_HIGH_LUIGI:
-                gravityAccel = 0x600;
-                break;
-            }
-            switch (obj->ground)
-            {
-            case THROW_LOW_MARIO:
-                gravityScale = 0x100;
-                break;
-            case THROW_LOW_LUIGI:
-                gravityScale = 0x100;
-                break;
-            case THROW_HIGH_MARIO:
-                gravityScale = 0x100;
-                break;
-            case THROW_HIGH_LUIGI:
-                gravityScale = 0x100;
-                break;
-            }
+            BY_THROW(obj, gravityAccel, 0x400, 0x400, 0x600, 0x600);
+            BY_THROW(obj, gravityScale, 0x100, 0x100, 0x100, 0x100);
             gravity = gravityAccel * gravityScale / 0x100;
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, apexH, gravity,
@@ -869,19 +655,7 @@ void tolstar_throw_lean(struct Actor *obj)
     if (obj->timer-- <= 0)
     {
         play_sound(0x128, -1);
-        switch (obj->ground)
-        {
-        case THROW_LOW_LUIGI:
-            sprite_set_action(obj, 8, 0, 0);
-            break;
-        case THROW_LOW_MARIO:
-        case THROW_HIGH_MARIO:
-            sprite_set_action(obj, 4, 0, 0);
-            break;
-        case THROW_HIGH_LUIGI:
-            sprite_set_action(obj, 8, 0, 0);
-            break;
-        }
+        THROW_ACTION(obj, 4, 8);
         obj->state = tolstar_throw_release;
     }
 }
@@ -1106,21 +880,7 @@ void tolstar_throw_turn(struct Actor *obj)
     struct Actor *target = obj->target;
     u32 frames;
 
-    switch (obj->ground)
-    {
-    case THROW_LOW_MARIO:
-        frames = 8;
-        break;
-    case THROW_LOW_LUIGI:
-        frames = 8;
-        break;
-    case THROW_HIGH_MARIO:
-        frames = 8;
-        break;
-    case THROW_HIGH_LUIGI:
-        frames = 8;
-        break;
-    }
+    BY_THROW(obj, frames, 8, 8, 8, 8);
     obj->timer = frames;
     if (target->part->id == PART_ID_MARIO)
         actor_play_timed(obj, 2, 8);

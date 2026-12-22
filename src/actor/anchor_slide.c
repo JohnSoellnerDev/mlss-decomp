@@ -692,31 +692,37 @@ void fawful_ring_wait(struct Actor *obj)
     }
 }
 
+/* A ball of the ring goes on around its middle */
+#define RING_BALL_MOVE(obj)                                                \
+    {                                                                      \
+        struct ActorPart *part = obj->part;                                \
+        s32 radius = part->body.work.orbs.radius;                          \
+        s32 *centerX = &obj->targetX;                                      \
+        s16 *table = gCosineTable;                                         \
+        s32 *angle = &obj->work.orbs.angle;                                \
+        s32 *centerY;                                                      \
+        s32 step;                                                          \
+        s32 nextAngle;                                                     \
+        step = *angle / 0x100;                                             \
+        obj->posX = *centerX + (table[step & 0xFF] / 0x40) * radius;       \
+        centerY = &obj->targetY;                                           \
+        table = gSineTable;                                                \
+        step = *angle / 0x100;                                             \
+        obj->posY = *centerY - (table[step & 0xFF] / 0x40) * (radius / 3); \
+        if (part->body.work.orbs.faster != 0)                              \
+        {                                                                  \
+            nextAngle = *angle + 0x100;                                    \
+        }                                                                  \
+        else                                                               \
+        {                                                                  \
+            nextAngle = *angle + 0xE0;                                     \
+        }                                                                  \
+        *angle = nextAngle;                                                \
+    }
+
 void ring_ball_appear(struct Actor *obj)
 {
-    struct ActorPart *part = obj->part;
-    s32 radius = part->body.work.orbs.radius;
-    s32 *centerX = &obj->targetX;
-    s16 *table = gCosineTable;
-    s32 *angle = &obj->work.orbs.angle;
-    s32 *centerY;
-    s32 step;
-    s32 nextAngle;
-    step = *angle / 0x100;
-    obj->posX = *centerX + (table[step & 0xFF] / 0x40) * radius;
-    centerY = &obj->targetY;
-    table = gSineTable;
-    step = *angle / 0x100;
-    obj->posY = *centerY - (table[step & 0xFF] / 0x40) * (radius / 3);
-    if (part->body.work.orbs.faster != 0)
-    {
-        nextAngle = *angle + 0x100;
-    }
-    else
-    {
-        nextAngle = *angle + 0xE0;
-    }
-    *angle = nextAngle;
+    RING_BALL_MOVE(obj);
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
@@ -726,29 +732,7 @@ void ring_ball_appear(struct Actor *obj)
 
 void ring_ball_circle(struct Actor *obj)
 {
-    struct ActorPart *part = obj->part;
-    s32 radius = part->body.work.orbs.radius;
-    s32 *centerX = &obj->targetX;
-    s16 *table = gCosineTable;
-    s32 *angle = &obj->work.orbs.angle;
-    s32 *centerY;
-    s32 step;
-    s32 nextAngle;
-    step = *angle / 0x100;
-    obj->posX = *centerX + (table[step & 0xFF] / 0x40) * radius;
-    centerY = &obj->targetY;
-    table = gSineTable;
-    step = *angle / 0x100;
-    obj->posY = *centerY - (table[step & 0xFF] / 0x40) * (radius / 3);
-    if (part->body.work.orbs.faster != 0)
-    {
-        nextAngle = *angle + 0x100;
-    }
-    else
-    {
-        nextAngle = *angle + 0xE0;
-    }
-    *angle = nextAngle;
+    RING_BALL_MOVE(obj);
     if (obj->part->body.work.orbs.radius == 0)
     {
         sprite_set_action(obj, 2, 0, 0);

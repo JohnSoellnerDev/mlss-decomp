@@ -272,35 +272,39 @@ void mecha_blooper_rebuild_end(struct Actor *body)
     }
 }
 
+/* The club hits the ground: a ring of dust (first actor and its nodes) spreads from there. */
+#define CLUMPH_HIT_GROUND(body, setNo, radiusStep, dust, addDust, dustState, endState)                  \
+    {                                                                                                   \
+        s32 i;                                                                                          \
+        struct Actor *child;                                                                            \
+                                                                                                        \
+        if (body->sprite->flags.bits.animDone)                                                          \
+        {                                                                                               \
+            play_sound(0x8B, -1);                                                                       \
+            play_sound(0x8C, -1);                                                                       \
+            sprite_set_action(body, 7, 0, 0);                                                           \
+            effect_spawn_at(0x1E47, BASE_PX(body), body);                                               \
+            child = actor_spawn(body->part, setNo, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1, \
+                                body->baseZ / 0x100, 1, 1);                                             \
+            child->child = body->child;                                                                 \
+            body->child = child;                                                                        \
+            child->flags.bits.noShadow = 1;                                                             \
+            child->work.circle.radius = 0;                                                              \
+            DRAW_AT_NODES(child);                                                                       \
+            share_attack(child, body);                                                                  \
+            child->targetX = child->posX;                                                               \
+            child->targetY = child->posY;                                                               \
+            child->u.dx = radiusStep;                                                                   \
+            for (i = 0; i < dust; i++)                                                                  \
+                addDust(child);                                                                         \
+            child->state = dustState;                                                                   \
+            body->state = endState;                                                                     \
+        }                                                                                               \
+    }
+
 void clumph_quake_hit(struct Actor *body)
 {
-    s32 i;
-    struct Actor *child;
-
-    if (body->sprite->flags.bits.animDone)
-    {
-        play_sound(0x8B, -1);
-        play_sound(0x8C, -1);
-        sprite_set_action(body, 7, 0, 0);
-        effect_spawn_at(0x1E47, BASE_PX(body), body);
-        child = actor_spawn(body->part, 0x410C, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
-                            body->baseZ / 0x100, 1, 1);
-        child->child = body->child;
-        body->child = child;
-        child->flags.bits.noShadow = 1;
-        child->work.circle.radius = 0;
-        child->node = draw_node_take();
-        child->node->sprite = child->sprite;
-        child->node->chain = ACTOR_NODE(child);
-        share_attack(child, body);
-        child->targetX = child->posX;
-        child->targetY = child->posY;
-        child->u.dx = 0x14;
-        for (i = 0; i < 5; i++)
-            body_push_part(child);
-        child->state = quake_dust_spread;
-        body->state = clumph_quake_end;
-    }
+    CLUMPH_HIT_GROUND(body, 0x410C, 0x14, 5, body_push_part, quake_dust_spread, clumph_quake_end);
 }
 
 /* The button of the hero the data belongs to. */
@@ -384,33 +388,7 @@ static inline void push_node_part(struct Actor *child)
 
 void clumph_slow_quake_hit(struct Actor *body)
 {
-    s32 i;
-    struct Actor *orbit;
-
-    if (body->sprite->flags.bits.animDone)
-    {
-        play_sound(0x8B, -1);
-        play_sound(0x8C, -1);
-        sprite_set_action(body, 7, 0, 0);
-        effect_spawn_at(0x1E47, BASE_PX(body), body);
-        orbit = actor_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
-                            body->baseZ / 0x100, 1, 1);
-        orbit->child = body->child;
-        body->child = orbit;
-        orbit->flags.bits.noShadow = 1;
-        orbit->work.circle.radius = 0;
-        orbit->node = draw_node_take();
-        orbit->node->sprite = orbit->sprite;
-        orbit->node->chain = ACTOR_NODE(orbit);
-        share_attack(orbit, body);
-        orbit->targetX = orbit->posX;
-        orbit->targetY = orbit->posY;
-        orbit->u.dx = 2;
-        for (i = 0; i < 3; i++)
-            push_node_part(orbit);
-        orbit->state = slow_quake_dust_spread;
-        body->state = clumph_slow_quake_end;
-    }
+    CLUMPH_HIT_GROUND(body, 0x403D, 2, 3, push_node_part, slow_quake_dust_spread, clumph_slow_quake_end);
 }
 
 /* The same with four clouds. */

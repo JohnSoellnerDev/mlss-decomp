@@ -275,9 +275,7 @@ void magikoopa_cast_release(struct Actor *obj)
         }
 
         tail = ACTOR_NODE(head);
-        head->node = draw_node_take();
-        head->node->sprite = head->sprite;
-        head->node->chain = ACTOR_NODE(head);
+        DRAW_AT_NODES(head);
         for (i = 0; i < 11; i++)
         {
             tail->next = sprite_node_alloc(head->posX, head->posY, head->posZ);

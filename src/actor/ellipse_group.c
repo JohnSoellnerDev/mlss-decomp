@@ -456,9 +456,7 @@ void twin_orbs_create(struct Actor *body)
         sprite->scaleY = 4;
         sprite->scaleX = 4;
         node = ACTOR_NODE(trail);
-        trail->node = draw_node_take();
-        trail->node->sprite = trail->sprite;
-        trail->node->chain = ACTOR_NODE(trail);
+        DRAW_AT_NODES(trail);
         for (i = 1; i < 20; i++)
         {
             if (MOD(i - 1, 10) != 0)

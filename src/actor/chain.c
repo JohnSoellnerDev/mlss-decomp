@@ -18,6 +18,7 @@
 #include "actor/actor_motion.h"
 #include "battle/partner_contact.h"
 #include "effect/particle_points.h"
+#include "actor/actor_beam.h"
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 #include "system/link_window.h"
@@ -37,7 +38,6 @@ void anuboo_beam_shoot(struct Actor *obj)
     struct SpriteNode *node;
     struct SpriteNode *nextLink;
     struct ActorPart *ownerPart;
-    s32 i;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -59,12 +59,7 @@ void anuboo_beam_shoot(struct Actor *obj)
         child->node->sprite = child->sprite;
         child->node->chain = nextLink;
         child->node->layer = gWorld->affine.bits.affineNext--;
-        for (i = 0; i < 11; i++)
-        {
-            nextLink->next = sprite_node_alloc(child->posX, child->posY, child->posZ);
-            nextLink = nextLink->next;
-        }
-        nextLink->next = NULL;
+        beam_add_nodes(child);
         child->state = anuboo_beam_grow;
         ownerPart = obj->target->part;
         obj->targetX = ownerPart->homeX;
@@ -79,102 +74,10 @@ void anuboo_beam_shoot(struct Actor *obj)
  * length of the whole way; once the beam has arrived (child is the hit actor) the value means nothing. */
 s32 anuboo_beam_place(struct Actor *obj)
 {
-    struct Actor *partObj;
-    struct SpriteNode *node;
-    s32 fromX;
-    s32 fromY;
-    s32 fromH;
-    s32 toX;
-    s32 toY;
-    s32 toH;
-    s32 dx;
-    s32 dy;
-    s32 len;
-    s32 cosScaled;
-    s32 sinScaled;
-    struct OamAffineParams *matrix;
-    s32 metric;
-    s32 startX;
-    s32 startY;
-    s32 startH;
-    s32 weight;
+    s32 length;
 
-    partObj = &obj->part->body;
-    fromX = obj->targetX / 0x100;
-    fromY = obj->targetY / 0x100;
-    fromH = obj->targetZ / 0x100;
-    if (obj->child != NULL)
-    {
-        toX = obj->child->baseX / 0x100;
-        toY = obj->child->baseY / 0x100;
-        toH = obj->child->baseZ / 0x100;
-    }
-    else
-    {
-        toX = obj->part->body.targetX / 0x100;
-        toY = obj->part->body.targetY / 0x100;
-        toH = obj->part->body.targetZ / 0x100;
-    }
-    world_to_screen(&fromX, &fromY, &fromH, 0);
-    world_to_screen(&toX, &toY, &toH, 0);
-    dx = fromX - toX;
-    dy = fromY - toY;
-    len = SQRT(dx * dx + dy * dy);
-    cosScaled = DIV(dx << 8, len);
-    sinScaled = DIV(dy << 8, len);
-    partObj->u.dx = cosScaled;
-    partObj->dy = sinScaled;
-    matrix = OAM_AFFINE(obj->node->layer);
-    matrix->pa = cosScaled;
-    matrix->pb = sinScaled;
-    matrix->pc = -sinScaled;
-    matrix->pd = cosScaled;
-
-    startX = obj->targetX;
-    startY = obj->targetY;
-    startH = obj->targetZ;
-    if (obj->child != NULL)
-    {
-        s32 endX = obj->child->baseX;
-        s32 endY = obj->child->baseY;
-        s32 endH = obj->child->baseZ;
-        s32 ofsX = endX - startX;
-        s32 ofsY = endY - startY;
-        s32 ofsH = endH - startH;
-
-        for (node = ACTOR_NODE(obj), weight = 1; node != NULL; node = node->next, weight += 2)
-        {
-            node->x = startX + DIV(ofsX * weight, 0x1A);
-            node->y = startY + DIV(ofsY * weight, 0x1A);
-            node->z = startH + DIV(ofsH * weight, 0x1A);
-        }
-    }
-    else
-    {
-        s32 endX = partObj->targetX;
-        s32 endY = partObj->targetY;
-        s32 endH = partObj->targetZ;
-        s32 stepX = (endX - startX) / 8;
-        s32 stepY = (endY - startY) / 8;
-        s32 stepH = (endH - startH) / 8;
-        s32 chainLen;
-        s32 grow;
-
-        chainLen = SQRT(stepX * stepX + stepY * stepY + stepH * stepH);
-        metric = chainLen << 3;
-        grow = obj->u.dx;
-        stepX *= grow;
-        stepY *= grow;
-        stepH *= grow;
-        chainLen *= 13;
-        for (node = ACTOR_NODE(obj), weight = 1; node != NULL; node = node->next, weight += 2)
-        {
-            node->x = startX + DIV(stepX * weight, chainLen);
-            node->y = startY + DIV(stepY * weight, chainLen);
-            node->z = startH + DIV(stepH * weight, chainLen);
-        }
-    }
-    return metric;
+    BEAM_PLACE(obj, length);
+    return length;
 }
 
 /* On arrival, a second actor at the hero does the damage. */
@@ -211,7 +114,6 @@ void anuboo_beam_grow(struct Actor *obj)
 
 void anuboo_beam_shrink(struct Actor *obj)
 {
-    struct OamAffineParams *matrix;
     s32 cosScaled;
     s32 sinScaled;
 
@@ -220,11 +122,7 @@ void anuboo_beam_shrink(struct Actor *obj)
     {
         cosScaled = DIV(obj->part->body.u.dx * 18, obj->timer);
         sinScaled = DIV(obj->part->body.dy * 18, obj->timer);
-        matrix = OAM_AFFINE(obj->node->layer);
-        matrix->pa = cosScaled;
-        matrix->pb = sinScaled;
-        matrix->pc = -sinScaled;
-        matrix->pd = cosScaled;
+        beam_set_affine(obj, cosScaled, sinScaled);
         if (obj->timer == 1)
         {
             obj->part->body.timer = 0;

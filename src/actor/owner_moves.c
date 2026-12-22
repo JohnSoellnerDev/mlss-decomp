@@ -143,43 +143,49 @@ s32 sharpea_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
     return enemy_attack_hit(obj, partner, kind);
 }
 
+/* Throws an egg that hops three times on its way to the hero; the first one ends at groundH. */
+#define LAKIPEA_THROW_EGG(obj, eggState, groundH, endState)                                                \
+    {                                                                                                      \
+        struct Actor *child;                                                                               \
+        struct ActorPart *ownerPart;                                                                       \
+        s16 *dxp;                                                                                          \
+        s16 *dyp;                                                                                          \
+        s16 *dhp;                                                                                          \
+        s32 *limitp;                                                                                       \
+        s32 thirdX;                                                                                        \
+        s32 thirdY;                                                                                        \
+                                                                                                           \
+        if (obj->sprite->flags.bits.animDone)                                                              \
+        {                                                                                                  \
+            child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,                 \
+                                obj->baseZ / 0x100 + 0xC, obj->sprite->oam.bits.flipX, 1);                 \
+            obj->child = child;                                                                            \
+            obj_child_flags(obj, child, 1);                                                                \
+            child->state = eggState;                                                                       \
+            SEND_SHOT(child, obj);                                                                         \
+            child->handlers[2] = lakipea_egg_hit_by_hammer;                                                \
+            pass_work(child, obj);                                                                         \
+            child->drawGroup = 0xFF;                                                                       \
+            sprite_set_action(child, 2, 0, 0);                                                             \
+            limitp = &child->ground;                                                                       \
+            ownerPart = obj->target->part;                                                                 \
+            *limitp = ownerPart->homeZ;                                                                    \
+            dxp = &child->u.dx;                                                                            \
+            dyp = &child->dy;                                                                              \
+            dhp = &child->dh;                                                                              \
+            thirdX = (ownerPart->homeX - child->baseX) / 3;                                                \
+            thirdY = (ownerPart->homeY - child->baseY) / 3;                                                \
+            child->dhStep = jump_velocity(dxp, dyp, dhp, thirdX, thirdY, (groundH) - child->baseZ, 0x3C00, \
+                                          0x4CC, 0xFD, NULL);                                              \
+            obj->attack = NULL;                                                                            \
+            PLAY_ONCE(obj, (obj->target->part->id == PART_ID_MARIO) ? 5 : 9);                              \
+            obj->state = endState;                                                                         \
+        }                                                                                                  \
+    }
+
 void lakipea_throw_hatching_release(struct Actor *obj)
 {
-    struct Actor *child;
-    struct ActorPart *ownerPart;
-    s16 *dxp;
-    s16 *dyp;
-    s16 *dhp;
-    s32 *limitp;
-    s32 thirdX;
-    s32 thirdY;
-
-    if (obj->sprite->flags.bits.animDone)
-    {
-        child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
-                            obj->baseZ / 0x100 + 0xC, obj->sprite->oam.bits.flipX, 1);
-        obj->child = child;
-        obj_child_flags(obj, child, 1);
-        child->state = hatching_egg_first_hop;
-        SEND_SHOT(child, obj);
-        child->handlers[2] = lakipea_egg_hit_by_hammer;
-        pass_work(child, obj);
-        child->drawGroup = 0xFF;
-        sprite_set_action(child, 2, 0, 0);
-        limitp = &child->ground;
-        ownerPart = obj->target->part;
-        *limitp = ownerPart->homeZ;
-        dxp = &child->u.dx;
-        dyp = &child->dy;
-        dhp = &child->dh;
-        thirdX = (ownerPart->homeX - child->baseX) / 3;
-        thirdY = (ownerPart->homeY - child->baseY) / 3;
-        child->dhStep =
-            jump_velocity(dxp, dyp, dhp, thirdX, thirdY, *limitp - child->baseZ, 0x3C00, 0x4CC, 0xFD, NULL);
-        obj->attack = NULL;
-        PLAY_ONCE(obj, (obj->target->part->id == PART_ID_MARIO) ? 5 : 9);
-        obj->state = lakipea_throw_hatching_end;
-    }
+    LAKIPEA_THROW_EGG(obj, hatching_egg_first_hop, *limitp, lakipea_throw_hatching_end);
 }
 
 void hatching_egg_first_hop(struct Actor *obj)
@@ -264,41 +270,7 @@ void hatched_sharpea_back_off(struct Actor *obj)
 
 void lakipea_throw_plain_release(struct Actor *obj)
 {
-    struct Actor *child;
-    struct ActorPart *ownerPart;
-    s16 *dxp;
-    s16 *dyp;
-    s16 *dhp;
-    s32 *limitp;
-    s32 thirdX;
-    s32 thirdY;
-
-    if (obj->sprite->flags.bits.animDone)
-    {
-        child = actor_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100,
-                            obj->baseZ / 0x100 + 0xC, obj->sprite->oam.bits.flipX, 1);
-        obj->child = child;
-        obj_child_flags(obj, child, 1);
-        child->state = plain_egg_first_hop;
-        SEND_SHOT(child, obj);
-        child->handlers[2] = lakipea_egg_hit_by_hammer;
-        pass_work(child, obj);
-        child->drawGroup = 0xFF;
-        sprite_set_action(child, 2, 0, 0);
-        limitp = &child->ground;
-        ownerPart = obj->target->part;
-        *limitp = ownerPart->homeZ;
-        dxp = &child->u.dx;
-        dyp = &child->dy;
-        dhp = &child->dh;
-        thirdX = (ownerPart->homeX - child->baseX) / 3;
-        thirdY = (ownerPart->homeY - child->baseY) / 3;
-        child->dhStep = jump_velocity(dxp, dyp, dhp, thirdX, thirdY, obj->ground - child->baseZ, 0x3C00,
-                                      0x4CC, 0xFD, NULL);
-        obj->attack = NULL;
-        PLAY_ONCE(obj, (obj->target->part->id == PART_ID_MARIO) ? 5 : 9);
-        obj->state = lakipea_throw_plain_end;
-    }
+    LAKIPEA_THROW_EGG(obj, plain_egg_first_hop, obj->ground, lakipea_throw_plain_end);
 }
 
 void plain_egg_first_hop(struct Actor *obj)

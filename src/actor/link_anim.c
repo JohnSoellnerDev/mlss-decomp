@@ -20,6 +20,7 @@
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
 #include "globals.h"
+#include "actor/actor_beam.h"
 #include "actor/actor_inline.h"
 #include "actor/actor_shot.h"
 
@@ -390,18 +391,13 @@ void lightning_fade(struct Actor *obj)
 {
     s32 pa;
     s32 pb;
-    struct OamAffineParams *affine;
 
     lightning_stretch(obj);
     if (--obj->timer <= 18)
     {
         pa = DIV(scale_by_18(gLightningCos[obj->work.bolt.index]), obj->timer);
         pb = DIV(scale_by_18(gLightningSin[obj->work.bolt.index]), obj->timer);
-        affine = OAM_AFFINE(obj->node->layer);
-        affine->pa = pa;
-        affine->pb = pb;
-        affine->pc = -pb;
-        affine->pd = pa;
+        beam_set_affine(obj, pa, pb);
         if (obj->timer == 1)
             actor_release(obj);
     }
@@ -461,7 +457,6 @@ s32 lightning_stretch(struct Actor *obj)
     s32 dist;
     s32 cosScaled;
     s32 sinScaled;
-    struct OamAffineParams *affine;
     s32 pathLength;
     s32 startX;
     s32 startY;
@@ -498,11 +493,7 @@ s32 lightning_stretch(struct Actor *obj)
     sinScaled = DIV(dy << 8, dist);
     gLightningCos[obj->work.bolt.index] = cosScaled;
     gLightningSin[obj->work.bolt.index] = sinScaled;
-    affine = OAM_AFFINE(obj->node->layer);
-    affine->pa = cosScaled;
-    affine->pb = sinScaled;
-    affine->pc = -sinScaled;
-    affine->pd = cosScaled;
+    beam_set_affine(obj, cosScaled, sinScaled);
 
     startX = obj->targetX;
     startY = obj->targetY;

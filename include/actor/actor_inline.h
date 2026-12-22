@@ -43,6 +43,14 @@ static inline void share_attack(struct Actor *child, const struct Actor *parent)
     child->target = parent->target;
 }
 
+/* The actor's sprite is drawn at each of its nodes, too */
+#define DRAW_AT_NODES(actor)                      \
+    {                                             \
+        (actor)->node = draw_node_take();         \
+        (actor)->node->sprite = (actor)->sprite;  \
+        (actor)->node->chain = ACTOR_NODE(actor); \
+    }
+
 /* Gives a spawned object its shadow (index in World.shadows) and two flags of its parent */
 static inline void obj_child_flags(struct Actor *obj, struct Actor *child, u32 shadow)
 {

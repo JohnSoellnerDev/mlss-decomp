@@ -128,9 +128,7 @@ void fawful_laser_shoot(struct Actor *body)
         child->flags.bits.noShadow = 1;
         PLAY_ONCE(child, 0);
         prev = ACTOR_NODE(child);
-        child->node = draw_node_take();
-        child->node->sprite = child->sprite;
-        child->node->chain = ACTOR_NODE(child);
+        DRAW_AT_NODES(child);
         for (i = 0; i < 12; i++)
         {
             prev->next = sprite_node_alloc(child->posX, child->posY, child->posZ);

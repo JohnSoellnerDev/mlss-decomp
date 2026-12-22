@@ -285,9 +285,7 @@ void rookie_breathe_fire(struct Actor *obj)
     trail->child = child->child;
     child->child = trail;
     trail->flags.bits.noShadow = 1;
-    trail->node = draw_node_take();
-    trail->node->sprite = trail->sprite;
-    trail->node->chain = ACTOR_NODE(trail);
+    DRAW_AT_NODES(trail);
     trail->life = 20;
     trail->timer = 1;
     trail->work.fire.puffWait = 5;

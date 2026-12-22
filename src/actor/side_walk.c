@@ -507,6 +507,20 @@ void oho_jee_round_hop_down(struct Actor *obj)
     OHO_JEE_HOP_DOWN(obj, 0x8000, 0x6800, oho_jee_round_arrive);
 }
 
+/* The next side of the way round the heroes; it is longer with both of them there (u.dx is 1). */
+#define OHO_JEE_WALK_SIDE(obj, bothX, oneX)          \
+    {                                                \
+        if ((obj)->u.dx != 0)                        \
+            (obj)->targetX = bothX;                  \
+        else                                         \
+            (obj)->targetX = oneX;                   \
+        (obj)->targetZ = (obj)->baseZ;               \
+        (obj)->motionSpeed = (obj)->work.sway.speed; \
+        (obj)->flags.bits.absTarget = 1;             \
+        (obj)->motionStart = 0;                      \
+        start_motion(obj);                           \
+    }
+
 /* Runs along the sides of a diamond around the heroes; sway.step is the side. */
 void oho_jee_round_begin(struct Actor *obj)
 {
@@ -519,19 +533,7 @@ void oho_jee_round_begin(struct Actor *obj)
     {
         obj->targetY = 0x7E00;
     }
-    if (obj->u.dx != 0)
-    {
-        obj->targetX = 0x4800;
-    }
-    else
-    {
-        obj->targetX = 0x3000;
-    }
-    obj->targetZ = obj->baseZ;
-    obj->motionSpeed = obj->work.sway.speed;
-    obj->flags.bits.absTarget = 1;
-    obj->motionStart = 0;
-    start_motion(obj);
+    OHO_JEE_WALK_SIDE(obj, 0x4800, 0x3000);
     obj->timer = 10;
     obj->state = oho_jee_round_side_1;
 }
@@ -543,19 +545,7 @@ void oho_jee_round_side_1(struct Actor *obj)
     {
         obj->work.sway.step = 1;
         obj->targetY = 0x6C00;
-        if (obj->u.dx != 0)
-        {
-            obj->targetX = 0x2800;
-        }
-        else
-        {
-            obj->targetX = -0x800;
-        }
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = obj->work.sway.speed;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        OHO_JEE_WALK_SIDE(obj, 0x2800, -0x800);
         obj->state = oho_jee_round_side_2;
     }
 }
@@ -574,19 +564,7 @@ void oho_jee_round_side_2(struct Actor *obj)
         {
             obj->targetY = 0x5A00;
         }
-        if (obj->u.dx != 0)
-        {
-            obj->targetX = 0x4800;
-        }
-        else
-        {
-            obj->targetX = 0x3000;
-        }
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = obj->work.sway.speed;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        OHO_JEE_WALK_SIDE(obj, 0x4800, 0x3000);
         obj->state = oho_jee_round_side_3;
     }
 }
@@ -598,19 +576,7 @@ void oho_jee_round_side_3(struct Actor *obj)
     {
         obj->work.sway.step = 3;
         obj->targetY = 0x6C00;
-        if (obj->u.dx != 0)
-        {
-            obj->targetX = 0x8000;
-        }
-        else
-        {
-            obj->targetX = 0x6800;
-        }
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = obj->work.sway.speed;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        OHO_JEE_WALK_SIDE(obj, 0x8000, 0x6800);
         obj->state = oho_jee_round_side_4;
     }
 }
