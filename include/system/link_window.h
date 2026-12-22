@@ -2,13 +2,34 @@
 #define GUARD_SYSTEM_LINK_WINDOW_H
 
 #include "global.h"
+#include "struct/task.h"
 
-struct AnimGfx;
 struct MovingSprite;
-struct ScreenFade;
 struct ScreenTimer;
 struct SplinePath;
 struct Swing;
+
+/* A fade of the whole screen to or from black or white (anim_task_start) */
+struct ScreenFade
+{
+    struct Task task;
+    u16 duration;
+    u16 counter;
+    u8 mode; /* 0 from black, 1 to black, 2 from white, 3 to white */
+};
+
+/* A picture loaded for the link cable (anim_load_gfx) */
+struct AnimGfx
+{
+    u8 *gfx;      /* 0xA000 bytes */
+    u8 *gfxHalf;  /* gfx + 0x5000, copied to VRAM at vramOfs */
+    void *buf8;   /* 0x280 bytes */
+    u16 vramOfs;
+    u16 unkE;
+    u8 unk10;
+    void *tableA; /* RAM copy of serial_routine_a .. gRamRoutinesRomEnd */
+    void *tableB; /* RAM copy of serial_routine_b .. serial_routine_a */
+};
 
 /* Link window scene with its session buffers, link key checks, on-screen timer and animation tasks, and
  * the vector math in the same run. */

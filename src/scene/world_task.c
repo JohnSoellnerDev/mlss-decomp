@@ -34,7 +34,6 @@ extern const u8 gTypeB[];
 extern const u8 gEffectIndexTable[];
 
 extern void (*gWorldFrameFunc)(void);
-void destroy_map_obj(struct BattleMap *obj, u32 kind);
 
 // Sound played for a key the world doesn't take right now
 // (set_slot_value queues a song and sets its volume, -1: the current one).
@@ -161,8 +160,6 @@ void world_init(void)
     gObjLists.mode |= 1;
     gObjLists.mode |= 2;
 }
-
-void update_active_objs(void);
 
 // One frame of the running world: reads the keys (buzzing for blocked ones), waits out a display hold,
 // runs the task lists, draws the sprites and models into OAM and, unless paused, runs the world's

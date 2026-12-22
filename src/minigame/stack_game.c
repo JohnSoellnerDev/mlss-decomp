@@ -856,7 +856,8 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
     timer_init_default(&game->timer);
     game->flags = 0;
     timer_set(&game->timer, 0x20);
-    anim_task_start(heap_alloc2(0x24, 0, gHeapTagAnimTaskData, 0), 8, gHeapTagAnimTaskData, 0, 0x20);
+    anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gHeapTagAnimTaskData, 0), 8,
+                    gHeapTagAnimTaskData, 0, 0x20);
     game->bestScore = 200;
     tween_groups_set_flag_bit(0x1ED, 0);
     write_var(0x1CDD, 0);
@@ -1530,7 +1531,8 @@ void obj_step_stage4(struct StackGame *game)
         {
             obj_release_and_flush(game->window, 0);
             timer_set(&game->timer, 0x20);
-            anim_task_start(heap_alloc2(0x24, 0, gHeapTagAnimTaskData, 0), 8, gHeapTagAnimTaskData, 1, 0x20);
+            anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gHeapTagAnimTaskData, 0), 8,
+                            gHeapTagAnimTaskData, 1, 0x20);
             game->stage = STACK_STAGE_FADE_OUT;
         }
         break;

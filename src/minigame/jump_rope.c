@@ -1349,7 +1349,7 @@ struct RopeJump *scene_init_kind2(struct RopeJump *obj, u8 prio, const u8 *tag)
     obj->task.vtable = gClassEaf8;
     timer_init_default(&obj->wait);
     timer_set(&obj->wait, 0x20);
-    anim_task_start(heap_alloc2(0x24, 0, gAnimData, 0), 8, gAnimData, 0, 0x20);
+    anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnimData, 0), 8, gAnimData, 0, 0x20);
     obj->phase = 0;
     obj->step = 0;
     write_var(0x1CD8, 0);
@@ -2028,7 +2028,7 @@ void obj_panel_sequence(struct RopeJump *obj)
         if (obj_is_done(&obj->brothers[0]->base))
         {
             timer_set(&obj->wait, 0x20);
-            anim_task_start(heap_alloc2(0x24, 0, gAnimData, 0), 8, gAnimData, 1, 0x20);
+            anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnimData, 0), 8, gAnimData, 1, 0x20);
             obj->phase = 6;
         }
         break;
@@ -4234,7 +4234,7 @@ struct RingGame *obj_init_screen(struct RingGame *screen, u8 prio, const u8 *tag
     screen->task.vtable = gClassEb68;
     timer_init_default(&screen->wait);
     timer_set(&screen->wait, 0x20);
-    anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 0, 0x20);
+    anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 0, 0x20);
     screen->stage = RING_GAME_START;
     screen->step = 0;
     screen->stepTime = 0;
@@ -4552,7 +4552,7 @@ void child_states_obj_run_stage(struct RingGame *s)
             break;
         obj_release_and_flush(s->window, 0);
         timer_set(&s->wait, 0x20);
-        anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
+        anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
         s->stage = RING_GAME_FADE_OUT;
         break;
     }
@@ -4929,7 +4929,7 @@ void obj_run_substates(struct RingGame *obj)
             break;
         obj_release_and_flush(obj->window, 0);
         timer_set(&obj->wait, 0x20);
-        anim_task_start(heap_alloc2(0x24, 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
+        anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnimTaskTag, 0), 8, gAnimTaskTag, 1, 0x20);
         obj->stage = RING_GAME_FADE_OUT;
         break;
     }

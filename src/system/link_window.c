@@ -17,15 +17,6 @@
 #include "struct/save_file.h"
 #include "struct/task.h"
 
-/* A fade of the whole screen to or from black or white (anim_task_start) */
-struct ScreenFade
-{
-    struct Task task;
-    u16 duration;
-    u16 counter;
-    u8 mode; /* 0 from black, 1 to black, 2 from white, 3 to white */
-};
-
 /* A sprite that moves to the right by a pixel a frame */
 struct MovingSprite
 {
@@ -63,18 +54,6 @@ typedef union __attribute__((packed))
 extern const u8 gFontGlyphParts[];
 extern const u8 gHeapTagAnimTask[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-
-struct AnimGfx
-{
-    u8 *gfx;      /* 0xA000 bytes */
-    u8 *gfxHalf;  /* gfx + 0x5000, copied to VRAM at vramOfs */
-    void *buf8;   /* 0x280 bytes */
-    u16 vramOfs;
-    u16 unkE;
-    u8 unk10;
-    void *tableA; /* RAM copy of serial_routine_a .. gRamRoutinesRomEnd */
-    void *tableB; /* RAM copy of serial_routine_b .. serial_routine_a */
-};
 
 extern const u8 gHeapTagAnimGfxBig[];
 extern const u8 gHeapTagAnimGfxMid[];

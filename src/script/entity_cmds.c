@@ -14,17 +14,13 @@
 #include "scene/scene_modes.h"
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
+#include "field/obj_flags.h"
 #include "globals.h"
 #include "script/entity_cmds.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
 
 struct FieldObj;
-void flags_obj_set_mode(struct FieldObj *obj, s8 mode);
-void set_half_23e(struct FieldObj *obj, s16 speed);
-
-void obj_set_active(struct FieldObj *obj, u32 on);
-void obj_set_sprite_link(struct FieldObj *obj, u32 linked);
 
 /* Script command "start": runs script args[1]. args[0] is the thread: 0 the room's, 1 thread 3, 2 the first
    event thread, or, when that is busy, 3 the second (only if eventsOverlap is set). A script on the first event
@@ -366,7 +362,6 @@ struct Track
 extern void *const gEntityModeDataTable[];
 
 /* Bitfield view of the Entity flag bytes at +0x130 and +0x137 (set_entity_field). */
-void obj_set_stage(void *obj, u32 stage);
 #define MOTION_BY_SPEED 3
 
 /* Script command on one entity of the owner's list: args are (slot, op, value).

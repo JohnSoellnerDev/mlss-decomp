@@ -1142,7 +1142,7 @@ struct SlotGame *scene_build_hud(struct SlotGame *game, u8 prio, const u8 *tag)
     timer_init_default(&game->timer);
     clear_gate_flags();
     timer_set(&game->timer, 0x20);
-    anim_task_start(heap_alloc2(0x24, 0, gAnim9fc0, 0), 8, gAnim9fc0, 0, 0x20);
+    anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnim9fc0, 0), 8, gAnim9fc0, 0, 0x20);
     game->flags = 0;
     if (get_flag_bit(0x1F2) == 0)
     {
@@ -1476,7 +1476,7 @@ void slot_hud_obj_run_stage(struct SlotGame *game)
             break;
         obj_release_and_flush(game->window, 0);
         timer_set(&game->timer, 0x20);
-        anim_task_start(heap_alloc2(0x24, 0, gAnim9fc0, 0), 8, gAnim9fc0, 1, 0x20);
+        anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnim9fc0, 0), 8, gAnim9fc0, 1, 0x20);
         game->state = SLOT_GAME_FADE_OUT;
         break;
     }

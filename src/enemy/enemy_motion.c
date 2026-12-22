@@ -795,9 +795,9 @@ u8 advance_move_step(struct Room *ctx, struct FieldObj *obj)
     state->bit5 = 0;
     if (obj->objSides)
     {
-        // ctx holds 0x38C-byte entries, indexed by obj's first byte
+        // this reads the room as if it were the array of the bros, so the byte is some other one of the room's
         if (obj->type != 3 || (obj->touchedIndex & 0xFE) != 0 ||
-            !(*((u8 *)ctx + obj->touchedIndex * 0x38C + 0x37A) & 8))
+            !(((struct FieldObj *)ctx)[obj->touchedIndex].u.bro.attachedSave.filler2 & 8))
         {
             if (!(obj->changed & 3) && !(obj->changed & 0xC))
             {

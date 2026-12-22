@@ -31,6 +31,7 @@
 #include "scene/sprite_nodes.h"
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
+#include "system/link_window.h"
 #include "globals.h"
 #include "struct/task.h"
 #include "struct/io_shadow.h"
@@ -55,7 +56,6 @@ extern const u16 gGradientPaletteTable[];
 extern const u16 gSlotValueTable[]; /* rows of 6 */
 extern const s16 gPointModelVertices[][3];
 extern const u8 gFaceTable[][5]; /* kind (0: triangle, else quad), then the vertex indices */
-void *anim_load_gfx(void *obj, u16 vramOfs, u16 b, u8 c);
 
 /* Runs one step of the point-model transition (obj->gfxState): frees the old effects, allocates
  * the model buffers, sets up the gradient background, then spins, depth-sorts and draws the 26
@@ -119,7 +119,8 @@ void update_obj_gfx_state(struct Room *obj)
             run_pending_obj_callbacks();
             obj->callbacksPending = 0;
         }
-        gPointModelGfx = anim_load_gfx(heap_alloc2(0x1C, 0, gPointModelAnimTag, 1), 0xB000, 0xA800, 0xF);
+        STORE_NEW(gPointModelGfx, anim_load_gfx(heap_alloc2(sizeof(struct AnimGfx), 0, gPointModelAnimTag, 1),
+                                                0xB000, 0xA800, 0xF));
         gPointModelVerts = heap_alloc(0x78, 0, gPointModelVertsTag, 1);
         gPointModelFaceOrder = heap_alloc(0x1A, 0, gPointModelOrderTag, 1);
         gPointModelFaceDepth = heap_alloc(0x34, 0, gPointModelDepthTag, 1);

@@ -455,7 +455,7 @@ void obj_phase_count_b(struct SlotGame *game)
             break;
         obj_release_and_flush(game->window, 0);
         timer_set(&game->timer, 0x20);
-        anim_task_start(heap_alloc2(0x24, 0, gAnim9fc0, 0), 8, gAnim9fc0, 1, 0x20);
+        anim_task_start(heap_alloc2(sizeof(struct ScreenFade), 0, gAnim9fc0, 0), 8, gAnim9fc0, 1, 0x20);
         game->state = SLOT_GAME_FADE_OUT;
         break;
     }
