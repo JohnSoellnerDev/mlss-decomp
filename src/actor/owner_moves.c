@@ -92,16 +92,13 @@ void obj_start_move_a(struct Actor *obj)
    0x400 and switches to obj_wait_index_a with action 5. */
 void obj_timed_move_a(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            obj_list_remove(obj);
-            play_sound(0x81, -1);
-            MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
-            sprite_set_action(obj, 5, 0, 0);
-            obj->state = obj_wait_index_a;
-        }
+        obj_list_remove(obj);
+        play_sound(0x81, -1);
+        MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
+        sprite_set_action(obj, 5, 0, 0);
+        obj->state = obj_wait_index_a;
     }
 }
 
@@ -223,7 +220,6 @@ void obj_spawn_child_a(struct Actor *obj)
 void obj_retarget_a(struct Actor *obj)
 {
     struct ActorPart *ownerPart;
-    s32 landH;
     s32 halfX;
     s32 halfY;
 
@@ -234,12 +230,11 @@ void obj_retarget_a(struct Actor *obj)
         obj->posZ = obj->ground;
         play_sound(0x65, -1);
         ownerPart = obj->target->part;
-        landH = ownerPart->homeZ;
-        obj->ground = landH;
+        obj->ground = ownerPart->homeZ;
         halfX = (ownerPart->homeX - obj->baseX) / 2;
         halfY = (ownerPart->homeY - obj->baseY) / 2;
-        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, halfX, halfY, landH - obj->baseZ, 0x1400,
-                                    0x4CC, 0xFD, NULL);
+        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
+                                    0x1400, 0x4CC, 0xFD, NULL);
         obj->state = obj_handoff_b;
     }
 }
@@ -305,15 +300,12 @@ void obj_start_move_c(struct Actor *obj)
  * moves 0x2800 px right of its base at speed 0x400, plays action 5 and waits for the move to end (enemy_go_home_when_there). */
 void obj_timed_move_b(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            obj_list_remove(obj);
-            MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
-            sprite_set_action(obj, 5, 0, 0);
-            obj->state = enemy_go_home_when_there;
-        }
+        obj_list_remove(obj);
+        MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
+        sprite_set_action(obj, 5, 0, 0);
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -371,7 +363,6 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
 void obj_retarget_b(struct Actor *obj)
 {
     struct ActorPart *ownerPart;
-    s32 landH;
     s32 halfX;
     s32 halfY;
 
@@ -382,12 +373,11 @@ void obj_retarget_b(struct Actor *obj)
         obj->posZ = obj->ground;
         play_sound(0x65, -1);
         ownerPart = obj->target->part;
-        landH = ownerPart->homeZ;
-        obj->ground = landH;
+        obj->ground = ownerPart->homeZ;
         halfX = (ownerPart->homeX - obj->baseX) / 2;
         halfY = (ownerPart->homeY - obj->baseY) / 2;
-        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, halfX, halfY, landH - obj->baseZ, 0x2800,
-                                    0x4CC, 0xFD, NULL);
+        obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, halfX, halfY, obj->ground - obj->baseZ,
+                                    0x2800, 0x4CC, 0xFD, NULL);
         obj->part->body.work.vars[3] = 1;
         obj->state = obj_retarget_c;
     }
@@ -426,14 +416,11 @@ void obj_retarget_c(struct Actor *obj)
    slot 0xAD and releases the object. */
 void obj_place_finish(struct Actor *obj)
 {
-    s32 height;
-
     obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
-    height = obj->baseZ + obj->dh;
-    obj->posZ = height;
-    if (height <= obj->ground)
+    obj->posZ = obj->baseZ + obj->dh;
+    if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
         effect_spawn_at(0xC6E, BASE_PX(obj), obj->target);
@@ -508,10 +495,8 @@ u32 obj_to_wait_ready_then_anim_b(struct Actor *obj)
    object then waits for the slot's anim when one was found, and for the plain ready anim otherwise. */
 u32 obj_choose_state_by_query(struct Actor *obj)
 {
-    s32 slot = find_slot_by_kind(0x16);
-
-    obj->work.vars[2] = slot;
-    if (slot >= 0)
+    obj->work.vars[2] = find_slot_by_kind(0x16);
+    if (obj->work.vars[2] >= 0)
     {
         obj->state = obj_wait_ready_then_anim_b;
     }

@@ -124,15 +124,12 @@ void spawn_child_4059_b(struct Actor *obj)
  * enemy_go_home_when_there. */
 void release_then_move(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            obj_list_remove(obj);
-            MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x600);
-            PLAY_LOOP(obj, 2);
-            obj->state = enemy_go_home_when_there;
-        }
+        obj_list_remove(obj);
+        MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x600);
+        PLAY_LOOP(obj, 2);
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -479,9 +476,8 @@ void wait_then_spawn_traveler(struct Actor *obj)
         link = ACTOR_NODE(traveler);
         for (i = 0; i < 11; i++)
         {
-            node = sprite_node_alloc(traveler->posX, traveler->posY, traveler->posZ);
-            link->next = node;
-            link = node;
+            link->next = sprite_node_alloc(traveler->posX, traveler->posY, traveler->posZ);
+            link = link->next;
         }
         link->next = NULL;
         traveler->state = travel_then_spawn_home;
@@ -574,7 +570,6 @@ void wait_then_spawn_walker(struct Actor *obj)
     u16 *counter;
     u16 before;
     struct Actor *walker;
-    struct DrawNode *head;
     struct SpriteNode *node;
     struct SpriteNode *link;
     struct ActorPart *firstData;
@@ -604,18 +599,16 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->target = obj->target;
         pass_work(walker, obj);
         link = ACTOR_NODE(walker);
-        head = sprite_node_take();
-        walker->node = head;
-        head->sprite = walker->sprite;
-        head->chain = link;
-        head->layer = gWorld->affine.bits.affineNext--;
+        walker->node = sprite_node_take();
+        walker->node->sprite = walker->sprite;
+        walker->node->chain = link;
+        walker->node->layer = gWorld->affine.bits.affineNext--;
 
         link = ACTOR_NODE(walker);
         for (i = 0; i < 11; i++)
         {
-            node = sprite_node_alloc(walker->posX, walker->posY, walker->posZ);
-            link->next = node;
-            link = node;
+            link->next = sprite_node_alloc(walker->posX, walker->posY, walker->posZ);
+            link = link->next;
         }
         link->next = NULL;
         walker->state = walk_then_spawn_home;
@@ -1005,20 +998,13 @@ void jump_arc_step(struct Actor *obj)
  * releases the part. */
 void part_landing_step(struct Actor *obj)
 {
-    s32 pos_x;
-    s32 pos_y;
-    s32 height;
-
     obj->dh += obj->dhStep;
-    pos_x = obj->posX + obj->u.dx;
-    obj->posX = pos_x;
-    pos_y = obj->posY + obj->dy;
-    obj->posY = pos_y;
-    height = obj->posZ + obj->dh;
-    obj->posZ = height;
-    if (obj->targetZ >= height)
+    obj->posX += obj->u.dx;
+    obj->posY += obj->dy;
+    obj->posZ += obj->dh;
+    if (obj->targetZ >= obj->posZ)
     {
-        effect_spawn_at(0xC67, pos_x / 256, pos_y / 256, height / 256, obj);
+        effect_spawn_at(0xC67, obj->posX / 256, obj->posY / 256, obj->posZ / 256, obj);
         sound_stop_song(0x11A);
         play_sound(0xAD, -1);
         obj_release(obj);

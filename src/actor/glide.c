@@ -327,14 +327,11 @@ void eeker_lunge_start(struct Actor *obj)
 
 void eeker_lob_aim(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 8, 0, 0);
-            obj->timer = obj->work.eeker.count;
-            obj->state = eeker_lob_throw;
-        }
+        sprite_set_action(obj, 8, 0, 0);
+        obj->timer = obj->work.eeker.count;
+        obj->state = eeker_lob_throw;
     }
 }
 
@@ -417,13 +414,10 @@ void eeker_lob_done(struct Actor *obj)
 
 void eeker_lob_wait_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->work.eeker.step <= 0)
     {
-        if (--obj->work.eeker.step <= 0)
-        {
-            sprite_set_action(obj, 8, 0, 0);
-            obj->state = eeker_lob_throw;
-        }
+        sprite_set_action(obj, 8, 0, 0);
+        obj->state = eeker_lob_throw;
     }
 }
 
@@ -484,7 +478,6 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     struct Actor *tail;
     struct DrawNode *node;
     struct SpriteNode *chainLink;
-    struct SpriteNode *nextLink;
     s32 i;
 
     if (!obj->sprite->flags.bits.animDone)
@@ -521,15 +514,13 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     tail->drawGroup = obj->drawGroup;
     tail->state = chomp_chain_follow;
     chainLink = ACTOR_NODE(tail);
-    node = sprite_node_take();
-    tail->node = node;
-    node->sprite = tail->sprite;
-    node->chain = chainLink;
+    tail->node = sprite_node_take();
+    tail->node->sprite = tail->sprite;
+    tail->node->chain = chainLink;
     for (i = 0; i < 5; i++)
     {
-        nextLink = sprite_node_alloc(tail->posX, tail->posY, tail->posZ);
-        chainLink->next = nextLink;
-        chainLink = nextLink;
+        chainLink->next = sprite_node_alloc(tail->posX, tail->posY, tail->posZ);
+        chainLink = chainLink->next;
     }
     chainLink->next = NULL;
     ARC_FROM_BASE(tail);

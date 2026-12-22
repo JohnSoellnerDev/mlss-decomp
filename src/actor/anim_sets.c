@@ -70,15 +70,13 @@ void spawn_child_8031(struct Actor *obj)
 {
     struct ActorPart *part;
     struct Actor *digit;
-    s32 x;
 
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         part = obj->part;
-        x = part->homeX / 0x100;
-        digit =
-            obj_spawn(part, OBJ_COUNTDOWN_DIGIT, x, part->homeY / 0x100, (part->homeZ / 0x100) + 0x40, 0, 1);
+        digit = obj_spawn(part, OBJ_COUNTDOWN_DIGIT, part->homeX / 0x100, part->homeY / 0x100,
+                          (part->homeZ / 0x100) + 0x40, 0, 1);
         sprite_set_action(digit, obj->work.vars[1], 0, 0);
         digit->child = obj->child;
         obj->child = digit;
@@ -288,13 +286,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     child->child = obj->child;
     obj->child = child;
 
-    child->targetX = gSpawnTargetX[kind] << 8;
-    child->targetY = gSpawnTargetY[kind] << 8;
-    child->targetZ = 0x1000;
-    child->motionSpeed = 0xB3 << 2;
-    child->flags.bits.absTarget = 1;
-    child->motionStart = 0;
-    start_motion(child);
+    WALK_TO(child, gSpawnTargetX[kind] << 8, gSpawnTargetY[kind] << 8, 0x1000, 0xB3 << 2);
     child->touchFlags.bits.hitOnce = 0;
     child->touchFlags.bits.skipHurt = 0;
     child->handler68 = actor_end_attack;
@@ -804,12 +796,9 @@ void step_remove_children_then_idle(struct Actor *obj)
    and the actor's state is cleared. */
 void step_rise_until_height(struct Actor *obj)
 {
-    s32 h;
-
     obj->posZ += obj->targetZ;
     obj->targetZ -= 0x80;
-    h = obj->posZ / 0x100;
-    if (h <= 0x28)
+    if ((obj->posZ / 0x100) <= 0x28)
     {
         obj->posZ = 0x2800;
         obj->state = NULL;

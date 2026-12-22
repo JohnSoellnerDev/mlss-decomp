@@ -147,7 +147,6 @@ enum
    ground (homeY) it is put back on its home spot and jumps again. Always returns TRANS_KEEP. */
 u32 obj_behavior_dfe0(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
 {
-    s32 y;
     switch (msg)
     {
     case TRANS_MSG_ENTER:
@@ -165,8 +164,7 @@ u32 obj_behavior_dfe0(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused
         if (obj->state == HOPPER_HOPPING)
         {
             trans_obj_fall(obj, gravity);
-            y = obj->pos.y;
-            if (y > obj->u.hopper.home.y)
+            if (obj->pos.y > obj->u.hopper.home.y)
             {
                 s32 homeX = obj->u.hopper.home.x;
                 s32 homeY = *(volatile s32 *)&obj->u.hopper.home.y;

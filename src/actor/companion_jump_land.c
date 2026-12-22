@@ -125,7 +125,6 @@ void spawn_twelve_parts(struct Actor *body)
     struct Actor *child;
     struct SpriteNode *prev;
     struct SpriteNode *node;
-    struct DrawNode *headNode;
     s32 i;
 
     if (body->sprite->flags.bits.animDone)
@@ -143,15 +142,13 @@ void spawn_twelve_parts(struct Actor *body)
         child->flags.bits.noShadow = 1;
         PLAY_ONCE(child, 0);
         prev = ACTOR_NODE(child);
-        headNode = sprite_node_take();
-        child->node = headNode;
-        headNode->sprite = child->sprite;
-        headNode->chain = ACTOR_NODE(child);
+        child->node = sprite_node_take();
+        child->node->sprite = child->sprite;
+        child->node->chain = ACTOR_NODE(child);
         for (i = 0; i < 12; i++)
         {
-            node = sprite_node_alloc(child->posX, child->posY, child->posZ);
-            prev->next = node;
-            prev = node;
+            prev->next = sprite_node_alloc(child->posX, child->posY, child->posZ);
+            prev = prev->next;
         }
         prev->next = NULL;
         PLAY_LOOP(body, 0xA);
@@ -522,7 +519,6 @@ void spawn_child_part(struct Actor *body)
 {
     struct Sprite *spr = body->sprite;
     struct Actor *child;
-    struct Actor *partner;
     struct ActorPart *partnerData;
     s32 pose;
     s32 minusOne;
@@ -553,9 +549,8 @@ void spawn_child_part(struct Actor *body)
         child->handlers[1] = contact_effect;
         child->handlers[2] = slot_contact_effect;
         pass_work(child, body);
-        partner = body->target;
-        child->target = partner;
-        partnerData = partner->part;
+        child->target = body->target;
+        partnerData = child->target->part;
         dx = (partnerData->homeX - child->baseX) / 4;
         dy = (partnerData->homeY - child->baseY) / 4;
         dz = (partnerData->homeZ - child->baseZ + 0x800) / 4;
@@ -668,9 +663,8 @@ void counter_then_begin_motion(struct Actor *body)
 void fall_step_then_remove(struct Actor *body)
 {
     u16 *fallSpeed = &body->dh;
-    s32 heightGap = body->dy - body->baseZ;
 
-    *fallSpeed = heightGap / 8 + *fallSpeed;
+    *fallSpeed = (body->dy - body->baseZ) / 8 + *fallSpeed;
     body->posZ += (s16)*fallSpeed;
     if (body->motionLeft == 0)
     {

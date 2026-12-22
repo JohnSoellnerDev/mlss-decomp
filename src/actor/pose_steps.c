@@ -346,7 +346,6 @@ void glurp_attack_approach(struct Actor *obj)
     {
         struct ActorPart *ownerPart;
         s32 mode;
-        void (*nextState)(struct Actor *);
 
         switch (obj->work.pick.variant)
         {
@@ -372,19 +371,18 @@ void glurp_attack_approach(struct Actor *obj)
         if (mode == 0)
         {
             play_sound(0x5C, -1);
-            nextState = glurp_strike_arrive;
+            obj->state = glurp_strike_arrive;
         }
         else if (mode == 1)
         {
             play_sound(0x5C, -1);
-            nextState = glurp_spit_arrive;
+            obj->state = glurp_spit_arrive;
         }
         else
         {
             play_sound(0x5C, -1);
-            nextState = glurp_cover_arrive;
+            obj->state = glurp_cover_arrive;
         }
-        obj->state = nextState;
     }
 }
 
@@ -589,14 +587,11 @@ void glurp_hit_wait(struct Actor *obj)
 
 void glurp_cover_hit(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
     {
-        if (--obj->timer < 0)
-        {
-            sprite_set_action(obj, 0xD, 0, 0);
-            play_sound(0x83, -1);
-            obj->state = glurp_attack_recover;
-        }
+        sprite_set_action(obj, 0xD, 0, 0);
+        play_sound(0x83, -1);
+        obj->state = glurp_attack_recover;
     }
 }
 
@@ -641,29 +636,23 @@ void glurp_strike_raise(struct Actor *obj)
 
 void glurp_spit_open_mouth(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
     {
-        if (--obj->timer < 0)
-        {
-            sprite_set_action(obj, 0xA, 0, 0);
-            effect_spawn_at(0x1107, BASE_PX(obj), obj);
-            obj->state = glurp_spit_shoot;
-        }
+        sprite_set_action(obj, 0xA, 0, 0);
+        effect_spawn_at(0x1107, BASE_PX(obj), obj);
+        obj->state = glurp_spit_shoot;
     }
 }
 
 void glurp_strike_hit(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
     {
-        if (--obj->timer < 0)
-        {
-            sprite_set_action(obj, 7, 0, 0);
-            gEffectFollower = actor_spawn_hitbox(obj, 0x1428);
-            obj->handlers[2] = glurp_hit_by_hammer;
-            play_sound(0x83, -1);
-            obj->state = glurp_attack_recover;
-        }
+        sprite_set_action(obj, 7, 0, 0);
+        gEffectFollower = actor_spawn_hitbox(obj, 0x1428);
+        obj->handlers[2] = glurp_hit_by_hammer;
+        play_sound(0x83, -1);
+        obj->state = glurp_attack_recover;
     }
 }
 
@@ -753,19 +742,16 @@ extern s32 gSplinePathY;
 
 void goomdiver_swim_strike(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 6, 0, 0);
-            obj->targetX = obj->target->part->homeX;
-            obj->targetY = obj->target->part->homeY;
-            obj->targetZ = (obj->dh - 0x10) << 8;
-            obj->dh = obj->posZ / 0x100;
-            START_MOVE(obj, 0x300);
-            obj->state = goomdiver_swim_pass;
-            play_sound(0x11D, -1);
-        }
+        sprite_set_action(obj, 6, 0, 0);
+        obj->targetX = obj->target->part->homeX;
+        obj->targetY = obj->target->part->homeY;
+        obj->targetZ = (obj->dh - 0x10) << 8;
+        obj->dh = obj->posZ / 0x100;
+        START_MOVE(obj, 0x300);
+        obj->state = goomdiver_swim_pass;
+        play_sound(0x11D, -1);
     }
 }
 

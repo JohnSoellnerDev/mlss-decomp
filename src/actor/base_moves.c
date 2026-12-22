@@ -384,13 +384,10 @@ void cheep_leap_fall_back(struct Actor *obj)
 void cheep_leap_wind_up(struct Actor *obj)
 {
     cheep_spawn_trail(obj);
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 5, 0, 0);
-            obj->state = cheep_leap_jump;
-        }
+        sprite_set_action(obj, 5, 0, 0);
+        obj->state = cheep_leap_jump;
     }
 }
 
@@ -620,7 +617,7 @@ void piranha_ball_fly(struct Actor *obj)
 
     obj->sprite->rotation += 0x1600;
     newX = obj->posX;
-    newX += -0x280;
+    newX -= 0x280;
     obj->posX = newX;
     obj->posY = ((newX - (obj->u.dx << 8)) * obj->targetY) / obj->targetX + (obj->dy << 8);
     if (newX < -0x20)
@@ -640,20 +637,17 @@ void piranha_plant_spit_end(struct Actor *obj)
 
 void piranha_plant_spit_aim(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        if ((obj->work.aim.hero & 1) == 0)
         {
-            if ((obj->work.aim.hero & 1) == 0)
-            {
-                sprite_set_action(obj, 4, 0, 0);
-            }
-            else
-            {
-                sprite_set_action(obj, 8, 0, 0);
-            }
-            obj->state = piranha_plant_spit_shoot;
+            sprite_set_action(obj, 4, 0, 0);
         }
+        else
+        {
+            sprite_set_action(obj, 8, 0, 0);
+        }
+        obj->state = piranha_plant_spit_shoot;
     }
 }
 
@@ -876,19 +870,16 @@ void gritty_goomba_charge_show_target(struct Actor *obj)
 
 void gritty_goomba_charge_wind_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer < 0)
     {
-        if (--obj->timer < 0)
+        if (obj->work.aim.hero == 0)
         {
-            if (obj->work.aim.hero == 0)
-            {
-                sprite_set_action(obj, 6, 0, 0);
-            }
-            else
-            {
-                sprite_set_action(obj, 8, 0, 0);
-            }
-            obj->state = gritty_goomba_charge_run;
+            sprite_set_action(obj, 6, 0, 0);
         }
+        else
+        {
+            sprite_set_action(obj, 8, 0, 0);
+        }
+        obj->state = gritty_goomba_charge_run;
     }
 }

@@ -35,11 +35,10 @@
 void actor_spring_home(struct Actor *obj)
 {
     struct ActorPart *rec = obj->part;
-    s32 distX = rec->homeX - obj->baseX;
     s32 pullX;
     s32 pullH;
 
-    pullX = distX / 0x20;
+    pullX = (rec->homeX - obj->baseX) / 0x20;
     pullH = (rec->homeZ - obj->baseZ) / 0x20;
     obj->u.dx += pullX;
     obj->dh += pullH;
@@ -217,8 +216,6 @@ void actor_walk_home(struct Actor *obj)
 void actor_walk_home_step(struct Actor *obj)
 {
     struct ActorPart *rec;
-    s32 nextX;
-    s32 nextY;
     s32 nextH;
     s32 targetX;
     s32 targetY;
@@ -232,17 +229,15 @@ void actor_walk_home_step(struct Actor *obj)
     s32 nextDist2;
     s32 baseDist2;
 
-    nextX = obj->baseX + obj->u.dx;
-    obj->posX = nextX;
-    nextY = obj->baseY + obj->dy;
-    obj->posY = nextY;
+    obj->posX = obj->baseX + obj->u.dx;
+    obj->posY = obj->baseY + obj->dy;
     nextH = obj->baseZ + obj->dh;
     obj->posZ = nextH;
     rec = obj->part;
     targetX = rec->homeX;
-    nextDx = (nextX - targetX) / 16;
+    nextDx = (obj->posX - targetX) / 16;
     targetY = rec->homeY;
-    nextDy = (nextY - targetY) / 16;
+    nextDy = (obj->posY - targetY) / 16;
     targetH = rec->homeZ;
     nextDh = (nextH - targetH) / 16;
     baseDx = (obj->baseX - targetX) / 16;
@@ -618,16 +613,12 @@ void heroes_in_front_step(struct TaskNode *task)
     struct Sprite *sprite;
     struct Actor *mario;
     struct Actor *luigi;
-    struct ActorPart *marioPart;
-    struct ActorPart *luigiPart;
     s32 marioDepth;
     s32 luigiDepth;
 
     sprite = task->obj;
-    marioPart = gWorld->slots[SLOT_MARIO];
-    mario = &marioPart->body;
-    luigiPart = gWorld->slots[SLOT_LUIGI];
-    luigi = &luigiPart->body;
+    mario = &gWorld->slots[SLOT_MARIO]->body;
+    luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (mario->mode.bits.side == SIDE_HERO)
         mario->sprite->depth = sprite->depth - 2;
     if (luigi->mode.bits.side == SIDE_HERO)
@@ -636,8 +627,8 @@ void heroes_in_front_step(struct TaskNode *task)
     {
         if (luigi->mode.bits.side == SIDE_HERO)
         {
-            marioDepth = marioPart->body.drawGroup + (s8)marioPart->body.drawDepth;
-            luigiDepth = luigiPart->body.drawGroup + (s8)luigiPart->body.drawDepth;
+            marioDepth = mario->drawGroup + (s8)mario->drawDepth;
+            luigiDepth = luigi->drawGroup + (s8)luigi->drawDepth;
             if (marioDepth < luigiDepth)
                 luigi->sprite->depth++;
             else if (luigiDepth < marioDepth)
@@ -792,14 +783,12 @@ void hero_drop_back(struct Actor *obj)
 /* Stands up after the hops; a hero without HP is taken out of the battle instead. */
 void hero_hop_home_wait(struct Actor *obj)
 {
-    void (*nextState)(struct Actor *);
-
     if (obj->part->hp == 0)
     {
         obj->part->battleFlags.bits.goingDown = 1;
         task_create_list_4c(task_release_obj, obj);
         obj->work.vars[3] = 0;
-        nextState = hero_defeated_wait;
+        obj->state = hero_defeated_wait;
     }
     else
     {
@@ -810,9 +799,8 @@ void hero_hop_home_wait(struct Actor *obj)
         }
         sprite_set_action(obj, 0, -1, 0);
         obj->sprite->flags.bits.mode = ANIM_LOOP;
-        nextState = NULL;
+        obj->state = NULL;
     }
-    obj->state = nextState;
 }
 
 /* Jumps up and lands on the same spot. */
@@ -1092,7 +1080,6 @@ u8 actor_fall_step(struct Actor *obj)
  * the fall and rise around its top; a negative offset turns the curve upside down. */
 s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 {
-    s32 sq;
     if (offset < 0)
     {
         s32 scaled = span * (0x4000 - fraction);
@@ -1103,9 +1090,8 @@ s32 parabola_height(s32 fraction, s32 span, s32 offset, s32 baseHeight)
 
         a = scaled / 0x4000 - offset;
         b = span - offset;
-        sq = offset * offset;
 
-        c = baseHeight - sq / 0x100;
+        c = baseHeight - (offset * offset) / 0x100;
         {
             s32 e = b * b;
 
@@ -1352,7 +1338,6 @@ u8 path_step(struct Actor *obj)
 u32 path_jump_step(struct Actor *obj)
 {
     s32 progress;
-    s32 height;
 
     progress = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
     obj->timer = obj->progress;
@@ -1366,9 +1351,8 @@ u32 path_jump_step(struct Actor *obj)
     }
     obj->posX = PATH_ENDS(obj->targetX)->to << 8;
     obj->posY = PATH_ENDS(obj->targetY)->to << 8;
-    height = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
-    obj->posZ = height;
-    if (height < 0)
+    obj->posZ = parabola_height(progress, obj->dhStep, obj->ground, obj->arcHeight << 8);
+    if (obj->posZ < 0)
     {
         /* landed */
         obj->posX = PATH_ENDS(obj->targetX)->to << 8;
@@ -1583,11 +1567,9 @@ void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed)
 /* Advances only the progress; returns 0 and marks the move as done at the end. */
 u32 path_advance_flagged(struct Actor *obj)
 {
-    s32 current = obj->progress;
-    s32 step = obj->motionStart * obj->motionSpeed;
     s32 next;
 
-    next = current + step / 0x100;
+    next = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
     obj->timer = obj->progress;
     obj->progress = next;
     if (next <= 0x3FFF)
@@ -1698,9 +1680,6 @@ void attack_ram_fly(struct Actor *obj)
     s32 targetX;
     s32 targetY;
     s32 targetH;
-    s32 x;
-    s32 y;
-    s32 h;
     s32 posDX;
     s32 posDY;
     s32 posDH;
@@ -1713,22 +1692,19 @@ void attack_ram_fly(struct Actor *obj)
 
     target = obj->target;
     dxPtr = &obj->u.dx;
-    x = *dxPtr + obj->baseX;
-    obj->posX = x;
+    obj->posX = *dxPtr + obj->baseX;
     dyPtr = &obj->dy;
-    y = obj->baseY + *dyPtr;
-    obj->posY = y;
+    obj->posY = obj->baseY + *dyPtr;
     dhPtr = &obj->dh;
-    h = obj->baseZ + *dhPtr;
-    obj->posZ = h;
+    obj->posZ = obj->baseZ + *dhPtr;
 
     targetPart = target->part;
     targetX = targetPart->homeX;
-    posDX = (x - targetX) / 0x10;
+    posDX = (obj->posX - targetX) / 0x10;
     targetY = targetPart->homeY;
-    posDY = (y - targetY) / 0x10;
+    posDY = (obj->posY - targetY) / 0x10;
     targetH = targetPart->homeZ;
-    posDH = (h - targetH) / 0x10;
+    posDH = (obj->posZ - targetH) / 0x10;
     baseDX = (obj->baseX - targetX) / 0x10;
     baseDY = (obj->baseY - targetY) / 0x10;
     baseDH = (obj->baseZ - targetH) / 0x10;
@@ -1803,15 +1779,12 @@ void goomba_charge_run(struct Actor *obj)
 /* A little after it has run into the hero, it steps back 48 pixels and goes home. */
 void goomba_charge_back_off(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            obj_list_remove(obj);
-            MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x400);
-            PLAY_LOOP(obj, 2);
-            obj->state = enemy_go_home_when_there;
-        }
+        obj_list_remove(obj);
+        MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x400);
+        PLAY_LOOP(obj, 2);
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -1856,16 +1829,13 @@ void beanie_rush_run(struct Actor *obj)
 
 void beanie_rush_back_off(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sound_stop_song(0x81);
-            obj_list_remove(obj);
-            MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
-            PLAY_LOOP(obj, 2);
-            obj->state = enemy_go_home_when_there;
-        }
+        sound_stop_song(0x81);
+        obj_list_remove(obj);
+        MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
+        PLAY_LOOP(obj, 2);
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -1921,16 +1891,13 @@ void beanie_feint_run(struct Actor *obj)
 
 void beanie_feint_back_off(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            obj_list_remove(obj);
-            sound_stop_song(0x81);
-            MOVE_TO(obj, obj->baseX + 0x3800, obj->baseY, obj->baseZ, 0x400);
-            PLAY_LOOP(obj, 2);
-            obj->state = enemy_go_home_when_there;
-        }
+        obj_list_remove(obj);
+        sound_stop_song(0x81);
+        MOVE_TO(obj, obj->baseX + 0x3800, obj->baseY, obj->baseZ, 0x400);
+        PLAY_LOOP(obj, 2);
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -2031,9 +1998,8 @@ void dry_bones_throw_release(struct Actor *obj)
         child->work.args.speed = obj->work.args.speed;
         child->work.args.x = obj->work.args.x;
         child->work.args.spawnId = obj->work.args.spawnId;
-        target = obj->target;
-        child->target = target;
-        targetPart = target->part;
+        child->target = obj->target;
+        targetPart = child->target->part;
         tileX = (targetPart->homeX - child->baseX) / 4;
         tileY = (targetPart->homeY - child->baseY) / 4;
         tileH = (targetPart->homeZ - child->baseZ + 0x800) / 4;
@@ -2142,16 +2108,13 @@ void rex_charge_run(struct Actor *obj)
 
 void rex_charge_back_off(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sound_stop_song(0x6C);
-            obj_list_remove(obj);
-            MOVE_TO(obj, obj->baseX + 0x3400, obj->baseY, obj->baseZ, 0x400);
-            PLAY_LOOP(obj, 2);
-            obj->state = enemy_go_home_when_there;
-        }
+        sound_stop_song(0x6C);
+        obj_list_remove(obj);
+        MOVE_TO(obj, obj->baseX + 0x3400, obj->baseY, obj->baseZ, 0x400);
+        PLAY_LOOP(obj, 2);
+        obj->state = enemy_go_home_when_there;
     }
 }
 
@@ -2554,12 +2517,10 @@ void bullet_bill_fall(struct Actor *obj)
 void bullet_bill_fly(struct Actor *obj)
 {
     s32 screen[3];
-    s32 pos;
 
     obj->u.dx -= 8;
-    pos = obj->baseX + obj->u.dx;
-    obj->posX = pos;
-    screen[0] = pos / 0x100;
+    obj->posX = obj->baseX + obj->u.dx;
+    screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posZ / 0x100;
     offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);

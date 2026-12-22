@@ -169,13 +169,10 @@ void laser_snifit_beam_charge_wait(struct Actor *obj)
     /* While the pose's timed flag (0x8) is set, tick the object's timer down.
        When it reaches zero, switch the sprite to action 5 and hand the object
        to laser_snifit_beam_shoot. */
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 5, 0, 0);
-            obj->state = laser_snifit_beam_shoot;
-        }
+        sprite_set_action(obj, 5, 0, 0);
+        obj->state = laser_snifit_beam_shoot;
     }
 }
 
@@ -281,10 +278,9 @@ void magikoopa_cast_release(struct Actor *obj)
         }
 
         tail = ACTOR_NODE(head);
-        node = sprite_node_take();
-        head->node = node;
-        node->sprite = head->sprite;
-        node->chain = ACTOR_NODE(head);
+        head->node = sprite_node_take();
+        head->node->sprite = head->sprite;
+        head->node->chain = ACTOR_NODE(head);
         for (i = 0; i < 11; i++)
         {
             tail->next = sprite_node_alloc(head->posX, head->posY, head->posZ);

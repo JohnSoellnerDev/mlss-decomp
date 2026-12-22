@@ -91,7 +91,6 @@ void prepare_slide_timing(struct Actor *obj)
    action 1, then moves the obj off screen and waits 30 frames (wait_counter_then_finish). */
 void slide_step(struct Actor *obj)
 {
-    struct ActorPart *part;
     struct Actor *hitObj;
     struct Actor *hitOwner;
     s32 arc;
@@ -101,8 +100,7 @@ void slide_step(struct Actor *obj)
     if (obj->timer > obj->work.arc.frames)
     {
         play_sound(0xCC, -1);
-        part = obj->part;
-        effect_spawn_at(0x226E, HOME_PX(part), obj);
+        effect_spawn_at(0x226E, HOME_PX(obj->part), obj);
         hitObj = &obj->part->body;
         hitOwner = hitObj->target;
         resolve_contact_action(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
@@ -119,15 +117,12 @@ void slide_step(struct Actor *obj)
  * speed 0x400) and waits for its index to reach zero (notify_when_index_zero). */
 void wait_timer_then_settle(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 4, 0, 0);
-            MOVE_TO(obj, obj->posX, obj->posY, obj->posZ + 0x8000, 0x400);
-            play_sound(0xD3, -1);
-            obj->state = notify_when_index_zero;
-        }
+        sprite_set_action(obj, 4, 0, 0);
+        MOVE_TO(obj, obj->posX, obj->posY, obj->posZ + 0x8000, 0x400);
+        play_sound(0xD3, -1);
+        obj->state = notify_when_index_zero;
     }
 }
 
@@ -696,7 +691,6 @@ void rotate_duo_step(struct Actor *obj)
 void spawn_child_chain(struct Actor *obj)
 {
     struct Actor *link;
-    struct Actor *next;
     s32 *chainLen;
     s32 i;
 
@@ -730,10 +724,9 @@ void spawn_child_chain(struct Actor *obj)
         /* the rest: each hangs off the previous link */
         for (i = 1; i < *chainLen; i++)
         {
-            next = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
-                             obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-            link->child = next;
-            link = next;
+            link->child = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
+                                    obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
+            link = link->child;
             link->showFlags.bits.shadow = 1; /* kind = 1 */
             link->drawGroup = obj->drawGroup;
             link->target = obj->target;
@@ -895,13 +888,13 @@ void orbit_step_finish(struct Actor *obj)
 s32 lookup_then_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = hammer_contact_check(obj, partner, kind);
-    if (found == 0)
+    if (found != 0)
     {
-        effect_spawn_at(0x22F0, BASE_PX(obj), obj);
-        obj_release(obj);
-        return 0;
+        return found;
     }
-    return found;
+    effect_spawn_at(0x22F0, BASE_PX(obj), obj);
+    obj_release(obj);
+    return 0;
 }
 
 /* Counts the object's timer down one frame. When it runs out, the object moves on to action6_effect_event. */
@@ -917,9 +910,8 @@ void timer_down_then_step(struct Actor *obj)
  * 0x12C (0x72 + 0xBA) and moves on to wait_child_then_next. */
 void count_frames_then_timer(struct Actor *obj)
 {
-    s32 n = obj->work.vars[3] + 1;
-    obj->work.vars[3] = n;
-    if (n > 0x71)
+    obj->work.vars[3] += 1;
+    if (obj->work.vars[3] > 0x71)
     {
         obj->work.vars[3] = 0x72;
         obj->timer = 0x72 + 0xBA;
@@ -1009,23 +1001,21 @@ s32 lookup_then_notify(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = hammer_contact_check(obj, partner, kind);
 
-    if (found == 0)
+    if (found != 0)
     {
-        obj->state = prepare_slide_timing;
-        play_sound(0xAD, -1);
-        return 0;
+        return found;
     }
-    return found;
+    obj->state = prepare_slide_timing;
+    play_sound(0xAD, -1);
+    return 0;
 }
 
 // Finishes an unlinked effect: sets sound 0xAD's volume (-1: the current song), spawns effect 0x226E
 // at the owner's part, drops the link to the owner, clears the state and releases the object.
 s32 notify_effect_unlink_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    struct ActorPart *part;
     play_sound(0xAD, -1);
-    part = obj->target->part;
-    effect_spawn_at(0x226E, HOME_PX(part), obj);
+    effect_spawn_at(0x226E, HOME_PX(obj->target->part), obj);
     partner_link_update(obj, obj->target, 0xFF);
     obj->state = NULL;
     obj_release(obj);
@@ -1036,9 +1026,8 @@ s32 notify_effect_unlink_finish(struct Actor *obj, struct Actor *partner, s32 ki
  * releases the object. */
 void wait_counter_then_finish(struct Actor *obj)
 {
-    s32 framesLeft = obj->targetX - 1;
-    obj->targetX = framesLeft;
-    if (framesLeft <= 0)
+    obj->targetX -= 1;
+    if (obj->targetX <= 0)
     {
         obj->state = NULL;
         obj_release(obj);
@@ -1254,16 +1243,13 @@ void timer_then_wait_child(struct Actor *obj)
 // action6_effect_event; after more than 0x8F counted frames it sets a 0x12C-frame timer and moves on.
 void wait_child_then_count(struct Actor *obj)
 {
-    s32 frames;
-
     if (obj->child == NULL)
     {
         obj->state = action6_effect_event;
         return;
     }
-    frames = obj->work.vars[3] + 1;
-    obj->work.vars[3] = frames;
-    if (frames > 0x8F)
+    obj->work.vars[3] += 1;
+    if (obj->work.vars[3] > 0x8F)
     {
         obj->timer = 0x12C;
         obj->state = wait_scene_objects_then_timer;

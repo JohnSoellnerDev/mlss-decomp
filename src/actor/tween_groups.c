@@ -888,7 +888,6 @@ void obj_start_tween_len(struct Scroller *obj, u32 x, u32 y)
 {
     s32 dx;
     s32 dy;
-    s32 len;
 
     obj->startX = obj->x;
     obj->startY = obj->y;
@@ -896,9 +895,8 @@ void obj_start_tween_len(struct Scroller *obj, u32 x, u32 y)
     obj->targetY = y;
     dx = (obj->x - (s32)x) >> 8;
     dy = (obj->y - (s32)y) >> 8;
-    len = SQRT(dx * dx + dy * dy);
-    obj->length = len;
-    if (len < 0)
+    obj->length = SQRT(dx * dx + dy * dy);
+    if (obj->length < 0)
     {
         obj->length = 1;
     }
@@ -986,14 +984,12 @@ u8 timer_tick(struct Timer *timer)
 {
     u16 counter = timer->counter;
     u16 limit = timer->limit;
-    u32 next;
     if (counter >= limit)
     {
         return 1;
     }
-    next = counter + 1;
-    timer->counter = next;
-    if ((u16)next >= limit)
+    timer->counter = counter + 1;
+    if ((u16)timer->counter >= limit)
     {
         return 1;
     }

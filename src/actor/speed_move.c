@@ -52,13 +52,7 @@ void start_move_to_part_target(struct Actor *obj)
         play_sound(0x6C, -1);
         sprite_set_action(obj, 3, 0x40B4, 0);
         sprite_set_action(obj->child, 3, 0, 0);
-        obj->targetX = obj->target->part->homeX + 0xA000;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x100;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        WALK_TO(obj, obj->target->part->homeX + 0xA000, obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 8;
         obj->state = wait_timer_then_move;
     }
@@ -86,7 +80,6 @@ void wait_timer_then_move(struct Actor *obj)
  * target's x, with a parabola whose start speed and height come from the distance. */
 void spawn_slot_sprite(struct Actor *obj)
 {
-    struct ActorPart *shooter;
     struct Actor *shot;
     s32 timerStart;
     u8 poseFlags;
@@ -106,28 +99,27 @@ void spawn_slot_sprite(struct Actor *obj)
         sprite_set_action(obj->child, 6, 0, 0);
         sound_stop_song(0x6C);
         effect_spawn_at(0x21C6, BASE_PX(obj), obj);
-        shooter = gWorld->slots[0];
-        shot = &shooter->body;
+        shot = &gWorld->slots[0]->body;
         sprite_entry_update(shot->sprite);
         sprite_set_action(shot, 2, 0x40AE, 0);
         shot->posX = obj->posX - 0x2000;
         shot->posY = obj->posY;
         shot->posZ = obj->posZ + 0x800;
         shot->state = move_by_velocity;
-        shooter->body.touchFlags.bits.hitOnce = 0;
-        shooter->body.touchFlags.bits.skipHurt = 0;
+        shot->touchFlags.bits.hitOnce = 0;
+        shot->touchFlags.bits.skipHurt = 0;
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         obj_list_push_default(shot);
         shot->handlers[0] = obj_setup_and_place;
         shot->handlers[2] = lookup_part_b_then_step;
-        shooter->body.work.vars[0] = 0;
-        shooter->body.dy = timerStart;
+        shot->work.vars[0] = 0;
+        shot->dy = timerStart;
         obj->state = handle_group_mode;
-        shooter->body.targetX = obj->target->part->homeX + 0x800;
-        shooter->body.u.dx = shot->posX / 0x100;
-        shooter->body.dh = shot->posZ / 0x100;
-        dx = (shooter->body.u.dx << 8) - shooter->body.targetX;
+        shot->targetX = obj->target->part->homeX + 0x800;
+        shot->u.dx = shot->posX / 0x100;
+        shot->dh = shot->posZ / 0x100;
+        dx = (shot->u.dx << 8) - shot->targetX;
         speed = dx / 0x166;
         half = speed / 2;
         ratio = 0x4000 / (half * half);
@@ -135,10 +127,10 @@ void spawn_slot_sprite(struct Actor *obj)
         {
             ratio = 2;
         }
-        shooter->body.work.vars[3] = -ratio;
-        shooter->body.work.vars[1] = speed;
-        shooter->body.work.vars[2] = -dx;
-        shooter->body.timer = 0;
+        shot->work.vars[3] = -ratio;
+        shot->work.vars[1] = speed;
+        shot->work.vars[2] = -dx;
+        shot->timer = 0;
         play_sound(0x8C, -1);
     }
 }
@@ -164,13 +156,7 @@ void handle_group_mode(struct Actor *obj)
         {
             sprite_set_action(obj, 2, 0x40B3, 0);
             obj_release(obj->child);
-            obj->targetX = obj->part->homeX;
-            obj->targetY = obj->part->homeY;
-            obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x200;
-            obj->flags.bits.absTarget = 1;
-            obj->motionStart = 0;
-            start_motion(obj);
+            WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x200);
             obj->state = enemy_go_home_when_there;
         }
     }
@@ -215,13 +201,7 @@ void accelerate_height(struct Actor *obj)
         obj->posZ = 0;
         sprite_set_action(obj, 4, 0x40AE, 0);
         obj->drawDepth = obj->target->drawDepth;
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x200;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x200);
         obj->timer = 8;
         obj->state = wait_timer_then_place;
     }
@@ -274,13 +254,7 @@ void reset_height_motion(struct Actor *obj)
     obj->posZ = 0;
     sprite_set_action(obj, 5, 0x40AE, 0);
     obj->drawDepth = obj->target->drawDepth;
-    obj->targetX = obj->part->homeX;
-    obj->targetY = obj->part->homeY;
-    obj->targetZ = obj->posZ;
-    obj->motionSpeed = 0x200;
-    obj->flags.bits.absTarget = 1;
-    obj->motionStart = 0;
-    start_motion(obj);
+    WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->posZ, 0x200);
     obj->timer = 8;
     obj->work.hop.phase = 2;
     obj->state = wait_timer_then_place;
@@ -322,13 +296,7 @@ void place_and_move_fixed(struct Actor *obj)
         sprite_set_action(obj, 4, 0x40B7, 0);
         sprite_set_action(obj->child, 4, 0, 0);
         effect_spawn_at(0x21FB, BASE_PX(obj), obj);
-        obj->targetX = 0xA000;
-        obj->targetY = 0x6800;
-        obj->targetZ = 0xA000;
-        obj->motionSpeed = 0x500;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        WALK_TO(obj, 0xA000, 0x6800, 0xA000, 0x500);
         play_sound(0x69, -1);
         obj->state = timer_30_when_idle;
     }
@@ -452,32 +420,29 @@ void anim_track_slot(struct Actor *obj)
 {
     struct Actor *partner;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            partner = &gWorld->slots[0]->body;
-            sprite_entry_update(partner->sprite);
-            partner->posX = obj->posX;
-            partner->posY = obj->posY;
-            partner->posZ = obj->posZ;
-            sprite_set_action(partner, 0, 0x40AA, 0);
-            partner->state = move_by_speed_xy;
-            partner->targetX = partner->part->homeX;
-            partner->targetY = partner->part->homeY;
-            ARC_FROM_POS(partner);
-            START_ARC(partner, 0x3000, 0x66);
-            partner->timer = 0;
+        partner = &gWorld->slots[0]->body;
+        sprite_entry_update(partner->sprite);
+        partner->posX = obj->posX;
+        partner->posY = obj->posY;
+        partner->posZ = obj->posZ;
+        sprite_set_action(partner, 0, 0x40AA, 0);
+        partner->state = move_by_speed_xy;
+        partner->targetX = partner->part->homeX;
+        partner->targetY = partner->part->homeY;
+        ARC_FROM_POS(partner);
+        START_ARC(partner, 0x3000, 0x66);
+        partner->timer = 0;
 
-            sprite_set_action(obj, 7, 0x40B7, 0);
-            sprite_set_action(obj->child, 7, 0, 0);
-            obj->targetX = obj->part->homeX;
-            obj->targetY = obj->part->homeY;
-            ARC_FROM_POS(obj);
-            START_ARC(obj, 0x3000, 0x180);
-            obj->timer = 0;
-            obj->state = move_by_speed_then_land;
-        }
+        sprite_set_action(obj, 7, 0x40B7, 0);
+        sprite_set_action(obj->child, 7, 0, 0);
+        obj->targetX = obj->part->homeX;
+        obj->targetY = obj->part->homeY;
+        ARC_FROM_POS(obj);
+        START_ARC(obj, 0x3000, 0x180);
+        obj->timer = 0;
+        obj->state = move_by_speed_then_land;
     }
 }
 
@@ -504,14 +469,11 @@ void move_by_speed_xy(struct Actor *obj)
  * waits (enemy_go_home_when_there). */
 void move_by_speed_then_land(struct Actor *obj)
 {
-    s32 groundH;
-
     FLY_ARC(obj, 0x3000);
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
-        groundH = obj->part->homeZ;
-        obj->posZ = groundH;
-        effect_spawn_at(0x2214, obj->posX / 0x100, obj->posY / 0x100, groundH / 0x100, obj);
+        obj->posZ = obj->part->homeZ;
+        effect_spawn_at(0x2214, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100, obj);
         sprite_set_action(obj, 0, 0x40B3, 0);
         obj_release(obj->child);
         obj->state = enemy_go_home_when_there;
@@ -661,13 +623,13 @@ void count_dx_and_notify(struct Actor *obj)
 s32 lookup_part_b_then_step(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 slot = enemy_hit_by_hammer(obj, partner, kind);
-    if (slot == 0)
+    if (slot != 0)
     {
-        obj->targetZ = 0x300;
-        obj->state = reset_height_motion;
-        return 0;
+        return slot;
     }
-    return slot;
+    obj->targetZ = 0x300;
+    obj->state = reset_height_motion;
+    return 0;
 }
 
 /* If the pose's animation has ended, releases the child and moves the actor to its part's target position
@@ -678,13 +640,7 @@ void remove_child_and_move(struct Actor *obj)
     {
         sprite_set_action(obj, 2, 0x40B3, 0);
         obj_release(obj->child);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x200;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x200);
         obj->state = enemy_go_home_when_there;
     }
 }
@@ -693,14 +649,11 @@ void remove_child_and_move(struct Actor *obj)
  * (with 0x40B4) and on its child, then hands over to spawn_slot_sprite. */
 void timer_then_anim5(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 5, 0x40B4, 0);
-            sprite_set_action(obj->child, 5, 0, 0);
-            obj->state = spawn_slot_sprite;
-        }
+        sprite_set_action(obj, 5, 0x40B4, 0);
+        sprite_set_action(obj->child, 5, 0, 0);
+        obj->state = spawn_slot_sprite;
     }
 }
 
@@ -747,13 +700,7 @@ void slot_follow_move(struct Actor *obj)
     {
         sprite_set_action(slot, 0x30, 0, 0);
         sprite_set_action(obj, 2, 0, 0);
-        obj->targetX = slot->posX + 0x4000;
-        obj->targetY = slot->posY;
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x100;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        WALK_TO(obj, slot->posX + 0x4000, slot->posY, obj->baseZ, 0x100);
         obj->state = action16_when_index_zero;
     }
 }
@@ -768,13 +715,7 @@ void slide_to_anchor_start(struct Actor *obj)
     {
         sprite_set_action(partner, 0x30, 0, 0);
         sprite_set_action(obj, 2, 0, 0);
-        obj->targetX = partner->posX + 0x4000;
-        obj->targetY = partner->posY;
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x100;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        WALK_TO(obj, partner->posX + 0x4000, partner->posY, obj->baseZ, 0x100);
         obj->state = begin_fx_wait;
     }
 }

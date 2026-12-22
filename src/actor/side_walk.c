@@ -1,5 +1,6 @@
-/* Side-walk actors: walks by side, the pair motion and partner pose, fall and launch steps, and
- * drifts off the left edge. */
+/* Attacks of Hermie III (slams a claw, spits shots), the Oho Jee (circles the heroes or runs around them), the
+ * four sisters Chucklissa, Hoohoolia, Oholina and Teeheena (a hug, and a roll that carries the hero away) and
+ * Jojora. */
 
 #include "global.h"
 #include "struct/actor.h"
@@ -19,94 +20,70 @@
 #include "globals.h"
 #include "actor/actor_inline.h"
 
-/* Counts the timer down once per finished animation. When it runs out: stops the sound started in
-   obj_side_action_timer (0x7C), then either turns to the other side (vars[2] set: action 9, or 0xF
-   on side 1, then obj_flip_side_walk) or winds up the attack (action 0x1E / 0x1F, three more
-   animations, then actor_spawn_effect_set_cmd). turn.side is the side the actor is on. */
-void actor_wait_then_side_action(struct Actor *obj)
+void hermie_slam_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        sound_stop_song(0x7C);
+        if (obj->work.turn.action != 0)
         {
-            sound_stop_song(0x7C);
-            if (obj->work.vars[2] != 0)
+            if (obj->work.turn.side == 0)
             {
-                if (obj->work.turn.side == 0)
-                {
-                    sprite_set_action(obj, 9, 0, 0);
-                }
-                else
-                {
-                    sprite_set_action(obj, 0xF, 0, 0);
-                }
-                obj->state = obj_flip_side_walk;
+                sprite_set_action(obj, 9, 0, 0);
             }
             else
             {
-                if (obj->work.turn.side == 0)
-                {
-                    sprite_set_action(obj, 0x1E, 0, 0);
-                }
-                else
-                {
-                    sprite_set_action(obj, 0x1F, 0, 0);
-                }
-                obj->timer = 3;
-                obj->state = actor_spawn_effect_set_cmd;
+                sprite_set_action(obj, 0xF, 0, 0);
             }
+            obj->state = hermie_slam_switch;
+        }
+        else
+        {
+            if (obj->work.turn.side == 0)
+            {
+                sprite_set_action(obj, 0x1E, 0, 0);
+            }
+            else
+            {
+                sprite_set_action(obj, 0x1F, 0, 0);
+            }
+            obj->timer = 3;
+            obj->state = hermie_slam_strike;
         }
     }
 }
 
-// Counts the timer down once per finished animation. When it runs out: plays sound slot 0x44,
-// clears turn.time, starts the side's attack action (0xA / effect 0x163A, or 0x10 / effect 0x16BC
-// when turn.side is set), installs the link/contact handlers, passes turn.speed on as the pose
-// command and hands over to obj_start_effect_by_side.
-void actor_spawn_effect_set_cmd(struct Actor *obj)
+void hermie_slam_strike(struct Actor *obj)
 {
     u32 effectId;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        play_sound(0x44, -1);
+        obj->work.turn.time = 0;
+        if (obj->work.turn.side == 0)
         {
-            play_sound(0x44, -1);
-            obj->work.turn.time = 0;
-            if (obj->work.turn.side == 0)
-            {
-                sprite_set_action(obj, 0xA, 0, 0);
-                effectId = 0x163A;
-            }
-            else
-            {
-                sprite_set_action(obj, 0x10, 0, 0);
-                effectId = 0x16BC;
-            }
-            gEffectFollower = actor_spawn_hitbox(obj, effectId);
-            obj->touchFlags.bits.hitOnce = 1;
-            obj->handlers[0] = actor_set_speed_link;
-            obj->handlers[1] = actor_link_contact_partner;
-            obj->sprite->animSpeed = obj->work.turn.speed;
-            obj->state = obj_start_effect_by_side;
+            sprite_set_action(obj, 0xA, 0, 0);
+            effectId = 0x163A;
         }
+        else
+        {
+            sprite_set_action(obj, 0x10, 0, 0);
+            effectId = 0x16BC;
+        }
+        gEffectFollower = actor_spawn_hitbox(obj, effectId);
+        obj->touchFlags.bits.hitOnce = 1;
+        obj->handlers[0] = hermie_claw_touch;
+        obj->handlers[1] = hermie_claw_hit_by_jump;
+        obj->sprite->animSpeed = obj->work.turn.speed;
+        obj->state = hermie_slam_follow_through;
     }
 }
 
-#define EFFECT_SHOT_FIRE 0x1DF0
-#define SPRITE_WAVE_SHOT 0x4101
-#define SLOT_SHOT_FIRED 0x12B
-
-/*
- * Once the wind-up animation ends: if either hero is on the field, fire a wavy shot at them
- * (it picks its target in actor_random_partner_link) and count it off in
- * actor_countdown_then_timer; with no hero left to hit, go idle.
- */
-void actor_spawn_lift_child(struct Actor *obj)
+void hermie_spit_shoot(struct Actor *obj)
 {
     struct ActorPart *heroA;
     struct Actor *shot;
-    void (*next)(struct Actor *);
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -115,14 +92,13 @@ void actor_spawn_lift_child(struct Actor *obj)
               heroA->body.mode.bits.side == SIDE_HERO))
         {
             sprite_set_action(obj, 0, 0, 0);
-            next = NULL;
+            obj->state = NULL;
         }
         else
         {
             sprite_set_action(obj, 0x16, 0, 0);
-            effect_spawn_at(EFFECT_SHOT_FIRE, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
-            /* the shot leaves from the actor's mouth, facing the way the pose faces */
-            shot = obj_spawn(obj->part, SPRITE_WAVE_SHOT, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
+            effect_spawn_at(0x1DF0, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
+            shot = obj_spawn(obj->part, 0x4101, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
                              obj->baseZ / 256 + 11, obj->sprite->oam.bits.flipX, 1);
             obj->child = shot;
             shot->showFlags.bits.shadow = 2;
@@ -132,81 +108,69 @@ void actor_spawn_lift_child(struct Actor *obj)
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
-            shot->handlers[0] = actor_link_and_release;        /* on hit */
-            shot->handlers[2] = actor_vanish_if_slot_missing;
-            shot->state = actor_random_partner_link;
-            shot->work.vars[0] = obj->work.vars[1]; /* the shot's speed */
+            shot->handlers[0] = hermie_shot_touch;
+            shot->handlers[2] = hermie_shot_hit_by_hammer;
+            shot->state = hermie_shot_aim;
+            shot->work.bob.speed = obj->work.spit.speed;
             sprite_set_action(shot, 1, 0, 0);
             shot->dh = 0;
-            play_sound(SLOT_SHOT_FIRED, -1);
-            next = actor_countdown_then_timer;
+            play_sound(0x12B, -1);
+            obj->state = hermie_spit_next;
         }
-        obj->state = next;
     }
 }
 
-/* Picks one of the two heroes at random (coin 0: hero A, else hero B) to link this
- * object to, retrying until the chosen hero or the other one is on the field. If
- * neither hero is on the field the object releases itself. The object then targets
- * that hero's part and starts actor_linear_wave_step. */
-void actor_random_partner_link(struct Actor *obj)
+/* Picks one of the heroes who are still up. */
+void hermie_shot_aim(struct Actor *obj)
 {
-    s32 anyOnField;
+    struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+    struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
+    s32 found = 0;
     s32 pick;
-    struct ActorPart *heroA;
-    struct Actor *baseA;
-    struct Actor *baseB;
 
-    heroA = gWorld->slots[SLOT_MARIO];
-    baseA = &heroA->body;
-    baseB = &gWorld->slots[SLOT_LUIGI]->body;
-    anyOnField = 0;
     do
     {
         pick = mt19937_next() & 1;
         if (pick == 0)
         {
-            if (heroA->body.mode.bits.side == SIDE_HERO)
-                anyOnField = 1;
+            if (mario->mode.bits.side == SIDE_HERO)
+                found = 1;
         }
-        else if (baseB->mode.bits.side == SIDE_HERO)
-            anyOnField = 1;
-        if (baseB->mode.bits.side != SIDE_HERO && heroA->body.mode.bits.side != SIDE_HERO)
+        else if (luigi->mode.bits.side == SIDE_HERO)
+            found = 1;
+        if (luigi->mode.bits.side != SIDE_HERO && mario->mode.bits.side != SIDE_HERO)
         {
             obj_release(obj);
             return;
         }
-    } while (anyOnField == 0);
+    } while (found == 0);
     if (pick == 0)
     {
-        obj->targetX = baseA->part->homeX - obj->baseX;
-        obj->targetY = baseA->part->homeY - obj->baseY;
+        obj->targetX = mario->part->homeX - obj->baseX;
+        obj->targetY = mario->part->homeY - obj->baseY;
     }
     else
     {
-        obj->targetX = baseB->part->homeX - obj->baseX;
-        obj->targetY = baseB->part->homeY - obj->baseY;
+        obj->targetX = luigi->part->homeX - obj->baseX;
+        obj->targetY = luigi->part->homeY - obj->baseY;
     }
     obj->u.dx = obj->baseX / 0x100;
     obj->dy = obj->baseY / 0x100;
     obj->targetZ = obj->baseZ;
-    obj->work.vars[1] = 0;
-    obj->state = actor_linear_wave_step;
+    obj->work.bob.phase = 0;
+    obj->state = hermie_shot_fly;
 }
 
-/* Per-frame step of the wave shot: moves left by its speed (vars[0]) along the line from its
- * start (dx, dy, in pixels) towards the target (slope targetY / targetX), bobs its height
- * around targetH by sine(vars[1]) / 8 with a random phase step of 0..7, switches to action 0
- * once its first animation ends (dh marks that), and is released 32 pixels past the left edge. */
-void actor_linear_wave_step(struct Actor *obj)
+/* On a line through the hero, bobbing up and down. */
+void hermie_shot_fly(struct Actor *obj)
 {
     s32 offsetY;
 
-    obj->posX -= obj->work.vars[0];
+    obj->posX -= obj->work.bob.speed;
     offsetY = ((obj->posX - (obj->u.dx << 8)) * obj->targetY) / obj->targetX;
     obj->posY = offsetY + (obj->dy << 8);
-    obj->posZ = obj->targetZ + (gSineTable[(u8)obj->work.vars[1]] / 0x40 << 3);
-    obj->work.vars[1] += mt19937_next() & 7;
+    obj->posZ = obj->targetZ + (gSineTable[(u8)obj->work.bob.phase] / 0x40 << 3);
+    obj->work.bob.phase += mt19937_next() & 7;
     if (obj->sprite->flags.bits.animDone && obj->dh == 0)
     {
         obj->dh++;
@@ -218,24 +182,19 @@ void actor_linear_wave_step(struct Actor *obj)
     }
 }
 
-/* Looks up the object against its partner. If there is no match, the object vanishes: effect 0x1DF8 is
- * spawned at its base point, the object is released and 0 is returned. Otherwise the lookup result
- * is returned. */
-s32 actor_vanish_if_slot_missing(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 hermie_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 status = hammer_contact_check(obj, partner, kind);
-    if (status == 0)
+    if (status != 0)
     {
-        effect_spawn_at(0x1DF8, BASE_PX(obj), obj);
-        obj_release(obj);
-        return 0;
+        return status;
     }
-    return status;
+    effect_spawn_at(0x1DF8, BASE_PX(obj), obj);
+    obj_release(obj);
+    return 0;
 }
 
-/* Spawns effect 0x1E01 at the actor's base position, links it to the other entry
-   (with link byte 0xFF), then releases the actor. Returns 0. */
-s32 actor_link_and_release(struct Actor *obj, struct Actor *other, s32 kind)
+s32 hermie_shot_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
     effect_spawn_at(0x1E01, BASE_PX(obj), obj);
     partner_link_update(obj, other, 0xFF);
@@ -243,70 +202,55 @@ s32 actor_link_and_release(struct Actor *obj, struct Actor *other, s32 kind)
     return 0;
 }
 
-/* When the pose's animation has ended: sprite action 0, then one count down of vars[0]. While counts are left
- * it waits vars[2] frames in obj_timer_action15; when none are left the object's state is cleared, which ends
- * its sequence. */
-void actor_countdown_then_timer(struct Actor *obj)
+void hermie_spit_next(struct Actor *obj)
 {
-    void (*nextState)(struct Actor *);
-
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
-        if (--obj->work.vars[0] <= 0)
+        if (--obj->work.spit.shots <= 0)
         {
-            nextState = NULL;
+            obj->state = NULL;
         }
         else
         {
-            obj->timer = obj->work.vars[2];
-            nextState = obj_timer_action15;
+            obj->timer = obj->work.spit.pause;
+            obj->state = hermie_spit_wait;
         }
-        obj->state = nextState;
     }
 }
 
-/* Returns jump_contact_check's result if there was contact. Otherwise `other` reacts to the party
-   partner picked by obj->work.turn.side (gWorld->slots[2], or [1]): action 0x11 when `other` has a
-   part slot, else 0x10. Returns 0. */
-s32 actor_link_contact_partner(struct Actor *obj, struct Actor *other, s32 kind)
+/* The damage goes to the claw's own body. */
+s32 hermie_claw_hit_by_jump(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    struct ActorPart *entry;
-    struct Actor *partner;
-    u32 result;
+    struct ActorPart *part;
+    struct Actor *claw;
+    u32 contact = jump_contact_check(obj, other, kind);
 
-    result = jump_contact_check(obj, other, kind);
-    if (result != 0)
+    if (contact != 0)
     {
-        return result;
+        return contact;
     }
     if (obj->work.turn.side == 0)
     {
-        entry = gWorld->slots[2];
+        part = gWorld->slots[2];
     }
     else
     {
-        entry = gWorld->slots[1];
+        part = gWorld->slots[1];
     }
-    partner = &entry->body;
-    resolve_contact_action(other, partner, partner->posX / 0x100, partner->posZ / 0x100,
-                           other->part->id != PART_ID_MARIO ? 0x11 : 0x10);
+    claw = &part->body;
+    resolve_contact_action(other, claw, claw->posX / 0x100, claw->posZ / 0x100, HIT_BY(other) | HIT_COUNTER);
     return 0;
 }
 
-/* Links the object to the partner it was handed (partner_link_update with mode 0xFF, no effect)
-   and sets turn.time; returns 0. */
-s32 actor_set_speed_link(struct Actor *obj, struct Actor *other, s32 kind)
+s32 hermie_claw_touch(struct Actor *obj, struct Actor *other, s32 kind)
 {
     obj->work.turn.time = 1;
     partner_link_update(obj, other, 0xFF);
     return 0;
 }
 
-// Starts the effect for the object's side (turn.side): side 0 plays action 0xC with effect
-// 0x1660, the other side plays action 0x12 with effect 0x16E2. The effect's object is kept
-// in gEffectFollower; the object then uses the speed and contact handlers and waits to stop.
-void obj_start_effect_by_side(struct Actor *obj)
+void hermie_slam_follow_through(struct Actor *obj)
 {
     u32 effectId;
 
@@ -324,24 +268,20 @@ void obj_start_effect_by_side(struct Actor *obj)
             effectId = 0x16E2;
         }
         gEffectFollower = actor_spawn_hitbox(obj, effectId);
-        obj->handlers[0] = actor_set_speed_link;
-        obj->handlers[1] = actor_link_contact_partner;
-        obj->state = obj_stop_clear_state;
+        obj->handlers[0] = hermie_claw_touch;
+        obj->handlers[1] = hermie_claw_hit_by_jump;
+        obj->state = hermie_slam_end;
     }
 }
 
-/*
- * When the pose's animation has ended, flips the object to its other side (turn.side toggles between 0 and
- * 1), clears its walk offsets (turn.time, vars[2]), plays the walk for that side (action 7 or 0xD), and waits
- * in obj_side_action_timer.
- */
-void obj_flip_side_walk(struct Actor *obj)
+/* Lowers the claw it has shown and takes the other one. */
+void hermie_slam_switch(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         obj->work.turn.side = (obj->work.turn.side + 1) & 1;
         obj->work.turn.time = 0;
-        obj->work.vars[2] = 0;
+        obj->work.turn.action = 0;
         if (obj->work.turn.side == 0)
         {
             sprite_set_action(obj, 7, 0, 0);
@@ -350,13 +290,11 @@ void obj_flip_side_walk(struct Actor *obj)
         {
             sprite_set_action(obj, 0xD, 0, 0);
         }
-        obj->state = obj_side_action_timer;
+        obj->state = hermie_slam_raise;
     }
 }
 
-/* Once the pose's animation has ended: plays action 8 (turn.side == 0) or 0xE, loads the wait timer from
- * turn.time, sets slot 0x7C and moves on to actor_wait_then_side_action. */
-void obj_side_action_timer(struct Actor *obj)
+void hermie_slam_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -370,79 +308,69 @@ void obj_side_action_timer(struct Actor *obj)
         }
         obj->timer = obj->work.turn.time;
         play_sound(0x7C, -1);
-        obj->state = actor_wait_then_side_action;
+        obj->state = hermie_slam_wait;
     }
 }
 
-/* When vars[0] is still 0, picks a random count from 0 to 4 for it, sets vars[1] to 0x100 and keeps the
-   old count (0) in vars[2]. Then the actor moves on to obj_place_sprite_at_base. */
-u32 obj_pick_random_count(struct Actor *obj)
+/* The arguments: how many shots (0: chosen by chance), their speed and the pause between them. */
+u32 hermie_spit(struct Actor *obj)
 {
-    s32 prevCount = obj->work.vars[0];
+    s32 prevCount = obj->work.spit.shots;
 
-    if (obj->work.vars[0] == 0)
+    if (obj->work.spit.shots == 0)
     {
-        obj->work.vars[0] = mt19937_next() % 5;
-        obj->work.vars[1] = 0x100;
-        obj->work.vars[2] = prevCount;
+        obj->work.spit.shots = mt19937_next() % 5;
+        obj->work.spit.speed = 0x100;
+        obj->work.spit.pause = prevCount;
     }
-    obj->state = obj_place_sprite_at_base;
+    obj->state = hermie_spit_start;
     return 1;
 }
 
-/* Starts the walk on side 1 (turn.side = 1). When the count and both of its position counters are still
-   clear, it first seeds them (turn.time = 8, turn.speed = 0x10), then hands over to obj_walk_by_side. */
-u32 obj_start_count_side1(struct Actor *obj)
+u32 hermie_slam_other_claw(struct Actor *obj)
 {
-    if (obj->work.turn.time == 0 && obj->work.turn.speed == 0 && obj->work.vars[2] == 0)
+    if (obj->work.turn.time == 0 && obj->work.turn.speed == 0 && obj->work.turn.action == 0)
     {
         obj->work.turn.time = 8;
         obj->work.turn.speed = 0x10;
-        obj->work.vars[2] = 0;
+        obj->work.turn.action = 0;
     }
     obj->work.turn.side = 1;
-    obj->state = obj_walk_by_side;
+    obj->state = hermie_slam_start;
     return 1;
 }
 
-/* Starts the walk on side 0 (turn.side = 0). If no walk is running (turn.time, turn.speed and vars[2] are all
-   0), it sets up a new count of 8 steps; then the object goes to obj_walk_by_side. Returns 1. */
-u32 obj_start_count_side0(struct Actor *obj)
+/* The arguments: frames until the slam, the speed of its animation, and whether it switches claws first. */
+u32 hermie_slam(struct Actor *obj)
 {
-    if (obj->work.turn.time == 0 && obj->work.turn.speed == 0 && obj->work.vars[2] == 0)
+    if (obj->work.turn.time == 0 && obj->work.turn.speed == 0 && obj->work.turn.action == 0)
     {
         obj->work.turn.time = 8;
         obj->work.turn.speed = 0x10;
-        obj->work.vars[2] = 0;
+        obj->work.turn.action = 0;
     }
     obj->work.turn.side = 0;
-    obj->state = obj_walk_by_side;
+    obj->state = hermie_slam_start;
     return 1;
 }
 
-/* Counts obj->timer down one frame. When it runs out, obj plays action 0x15 and goes on to
- * actor_spawn_lift_child. */
-void obj_timer_action15(struct Actor *obj)
+void hermie_spit_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0x15, 0, 0);
-        obj->state = actor_spawn_lift_child;
+        obj->state = hermie_spit_shoot;
     }
 }
 
-/* Plays sprite action 0x14, spawns effect 0x1DE6 at the object's base position (8.8 fixed point, so the
- * whole-unit coordinates are /0x100), and moves on to obj_pose_action15. */
-void obj_place_sprite_at_base(struct Actor *obj)
+void hermie_spit_start(struct Actor *obj)
 {
     sprite_set_action(obj, 0x14, 0, 0);
     effect_spawn_at(0x1DE6, BASE_PX(obj), obj);
-    obj->state = obj_pose_action15;
+    obj->state = hermie_spit_open;
 }
 
-/* Once the pose's animation has ended, stops the object: sprite action 0, pose command 0x10, and no state
- * handler. */
-void obj_stop_clear_state(struct Actor *obj)
+void hermie_slam_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -452,9 +380,7 @@ void obj_stop_clear_state(struct Actor *obj)
     }
 }
 
-/* Starts the walk for the object's current side (turn.side: 0 plays action 7, 1 plays action 0xD),
- * then waits in obj_side_action_timer for the pose to finish. */
-void obj_walk_by_side(struct Actor *obj)
+void hermie_slam_start(struct Actor *obj)
 {
     if (obj->work.turn.side == 0)
     {
@@ -464,26 +390,20 @@ void obj_walk_by_side(struct Actor *obj)
     {
         sprite_set_action(obj, 0xD, 0, 0);
     }
-    obj->state = obj_side_action_timer;
+    obj->state = hermie_slam_raise;
 }
 
-/* When the pose's animation has ended, switches the sprite to action 0x15 and starts actor_spawn_lift_child. */
-void obj_pose_action15(struct Actor *obj)
+void hermie_spit_open(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x15, 0, 0);
-        obj->state = actor_spawn_lift_child;
+        obj->state = hermie_spit_shoot;
     }
 }
 
-/*
- * State: falls, with targetX as the height's speed and targetH as gravity. On landing plays
- * action 3 and moves (speed 0x200, at base height) to (0x78, 0x6C) px with dx = 1 when either
- * hero's part has a slot (>= 0), else to (0x58, 0x6C) with dx = 0. Plays sound 0x81 and goes on
- * to obj_index_zero_action4_exit.
- */
-void obj_fall_and_launch(struct Actor *obj)
+/* u.dx: whether a hero stands in the front row; otherwise the circle lies further left. */
+void oho_jee_circle_hop_down(struct Actor *obj)
 {
     struct Actor *heroA;
 
@@ -497,76 +417,46 @@ void obj_fall_and_launch(struct Actor *obj)
         if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || heroA->part->id >= 0)
         {
             obj->u.dx = 1;
-            obj->targetX = 0x7800;
-            obj->targetY = 0x6C00;
-            obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x200;
-            obj->flags.bits.absTarget = 1;
-            obj->motionStart = 0;
-            start_motion(obj);
+            WALK_TO(obj, 0x7800, 0x6C00, obj->baseZ, 0x200);
         }
         else
         {
             obj->u.dx = 0;
-            obj->targetX = 0x5800;
-            obj->targetY = 0x6C00;
-            obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x200;
-            obj->flags.bits.absTarget = 1;
-            obj->motionStart = 0;
-            start_motion(obj);
+            WALK_TO(obj, 0x5800, 0x6C00, obj->baseZ, 0x200);
         }
-        obj->state = obj_index_zero_action4_exit;
+        obj->state = oho_jee_circle_arrive;
         play_sound(0x81, -1);
     }
 }
 
-/*
- * Once the pose's animation has ended, counts timer down; at 0 plays action 5 and sound 0xD2, sets handler68
- * to actor_end_attack and handlers to obj_lookup_part_to_drift, clears mode bits 5-6, pushes the object on the
- * default list and starts the swing of obj_wave_drift: the x radius (targetX) is the distance from baseX to
- * the centre (80 px when dx is set, else 48 px), the y radius (targetY) 18, phase 0, first effect in 10
- * frames.
- */
-void obj_timer_exit_left(struct Actor *obj)
+/* targetX and targetY are now the radii of the ellipse, targetZ the angle. */
+void oho_jee_circle_set_off(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        sprite_set_action(obj, 5, 0, 0);
+        play_sound(0xD2, -1);
+        obj->handler68 = actor_end_attack;
+        obj->touchFlags.bits.hitOnce = 0;
+        obj->touchFlags.bits.skipHurt = 0;
+        obj_list_push_default(obj);
+        obj->handlers[0] = oho_jee_circle_touch;
+        if (obj->u.dx != 0)
         {
-            sprite_set_action(obj, 5, 0, 0);
-            play_sound(0xD2, -1);
-            obj->handler68 = actor_end_attack;
-            obj->touchFlags.bits.hitOnce = 0;
-            obj->touchFlags.bits.skipHurt = 0;
-            obj_list_push_default(obj);
-            obj->handlers[0] = obj_lookup_part_to_drift;
-            if (obj->u.dx != 0)
-            {
-                obj->targetX = (obj->baseX - 0x5000) / 0x100;
-            }
-            else
-            {
-                obj->targetX = (obj->baseX - 0x3000) / 0x100;
-            }
-            obj->targetY = 18;
-            obj->targetZ = 0;
-            obj->timer = 10;
-            obj->state = obj_wave_drift;
+            obj->targetX = (obj->baseX - 0x5000) / 0x100;
         }
+        else
+        {
+            obj->targetX = (obj->baseX - 0x3000) / 0x100;
+        }
+        obj->targetY = 18;
+        obj->targetZ = 0;
+        obj->timer = 10;
+        obj->state = oho_jee_circle_run;
     }
 }
 
-/*
- * Swings the object around a centre on an ellipse: x = centre + cos * targetX,
- * y = 108 px + sin * targetY (sine table 1.0 = 0x1000, positions 8.8 fixed point),
- * the low byte of phase being the angle; the centre is x 80 px when dx is set, else
- * 48 px. Every 10 frames spawns effect 0x20F5 (phase past 0x80) or 0x20EC at the base.
- * phase grows by sway.speed per frame; once |phase| passes vars[1] * 256 the object
- * stops at x 120 px (dx set) or 88 px, y 108 px, and waits 45 frames in
- * obj_timer_clear_slot_action6_alt.
- */
-void obj_wave_drift(struct Actor *obj)
+void oho_jee_circle_run(struct Actor *obj)
 {
     s32 limit;
 
@@ -594,7 +484,7 @@ void obj_wave_drift(struct Actor *obj)
     obj->posY = (gSineTable[(u8)obj->targetZ] / 0x40) * obj->targetY + 0x6C00;
 
     obj->targetZ += obj->work.sway.speed;
-    limit = obj->work.vars[1] << 8;
+    limit = obj->work.sway.count << 8;
     if (obj->targetZ > limit || obj->targetZ < -limit)
     {
         if (obj->u.dx != 0)
@@ -607,14 +497,11 @@ void obj_wave_drift(struct Actor *obj)
         }
         obj->posY = 0x6C00;
         obj->timer = 0x2D;
-        obj->state = obj_timer_clear_slot_action6_alt;
+        obj->state = oho_jee_circle_end;
     }
 }
 
-/* Falls one frame (targetX is the height speed, phase the gravity). On landing: plays action 3,
-   walks to x 0x8000 if either hero's part has a slot (dx 1) or else to 0x6800 (dx 0), at y 0x6C00,
-   starts sound 0x81 and waits in side_walk_obj_index_zero_action4 for the walk to end. */
-void obj_fall_and_launch_b(struct Actor *obj)
+void oho_jee_round_hop_down(struct Actor *obj)
 {
     struct Actor *heroA;
 
@@ -628,35 +515,20 @@ void obj_fall_and_launch_b(struct Actor *obj)
         if (gWorld->slots[SLOT_LUIGI]->body.part->id >= 0 || heroA->part->id >= 0)
         {
             obj->u.dx = 1;
-            obj->targetX = 0x8000;
-            obj->targetY = 0x6C00;
-            obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x200;
-            obj->flags.bits.absTarget = 1;
-            obj->motionStart = 0;
-            start_motion(obj);
+            WALK_TO(obj, 0x8000, 0x6C00, obj->baseZ, 0x200);
         }
         else
         {
             obj->u.dx = 0;
-            obj->targetX = 0x6800;
-            obj->targetY = 0x6C00;
-            obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x200;
-            obj->flags.bits.absTarget = 1;
-            obj->motionStart = 0;
-            start_motion(obj);
+            WALK_TO(obj, 0x6800, 0x6C00, obj->baseZ, 0x200);
         }
-        obj->state = side_walk_obj_index_zero_action4;
+        obj->state = oho_jee_round_arrive;
         play_sound(0x81, -1);
     }
 }
 
-/*
- * Starts the object's first motion: it heads for a target chosen by sway.side (Y) and dx (X), in absolute
- * coordinates, at speed sway.speed. The timer is set to 10 and the state moves on to obj_timer_sprite_move_1.
- */
-void obj_start_motion_timer(struct Actor *obj)
+/* Runs along the sides of a diamond around the heroes; sway.step is the side. */
+void oho_jee_round_begin(struct Actor *obj)
 {
     obj->work.sway.step = 0;
     if (obj->work.sway.side != 0)
@@ -681,13 +553,10 @@ void obj_start_motion_timer(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     obj->timer = 10;
-    obj->state = obj_timer_sprite_move_1;
+    obj->state = oho_jee_round_side_1;
 }
 
-/* Second leg of the loop started by obj_start_motion_timer: leaves effect 0x2122 every 10 frames
- * and, once the current walk is done (index 0), walks (side 1) to x 40 px (dx set) or -8 px,
- * y 108 px, at sway.speed speed, then goes on with obj_timer_sprite_move_2. */
-void obj_timer_sprite_move_1(struct Actor *obj)
+void oho_jee_round_side_1(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -711,14 +580,11 @@ void obj_timer_sprite_move_1(struct Actor *obj)
         obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
-        obj->state = obj_timer_sprite_move_2;
+        obj->state = oho_jee_round_side_2;
     }
 }
 
-/* Third leg of the loop started by obj_start_motion_timer: leaves effect 0x2122 every 10 frames
- * and, once the current walk is done (index 0), walks (side 2) to x 72 px (dx set) or 48 px,
- * y 126 px (sway.side set) or 90 px, at sway.speed speed, then goes on with obj_timer_sprite_move_3. */
-void obj_timer_sprite_move_2(struct Actor *obj)
+void oho_jee_round_side_2(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -749,14 +615,11 @@ void obj_timer_sprite_move_2(struct Actor *obj)
         obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
-        obj->state = obj_timer_sprite_move_3;
+        obj->state = oho_jee_round_side_3;
     }
 }
 
-/* Fourth leg of the loop started by obj_start_motion_timer: leaves effect 0x212B every 10 frames
- * and, once the current walk is done (index 0), walks (side 3) to x 128 px (dx set) or 104 px,
- * y 108 px, at sway.speed speed, then goes on with obj_timer_sprite_countdown. */
-void obj_timer_sprite_move_3(struct Actor *obj)
+void oho_jee_round_side_3(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -780,14 +643,11 @@ void obj_timer_sprite_move_3(struct Actor *obj)
         obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
-        obj->state = obj_timer_sprite_countdown;
+        obj->state = oho_jee_round_side_4;
     }
 }
 
-/* Counts the object's timer down. Every time it reaches zero, spawns effect 0x212B and restarts it at 10 frames.
-   The first object of its group (index 0) also counts sway.count down, one run per pass, and once that runs out
-   sets the timer to 0x2D and moves on to obj_timer_clear_slot_action6. */
-void obj_timer_sprite_countdown(struct Actor *obj)
+void oho_jee_round_side_4(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -798,40 +658,35 @@ void obj_timer_sprite_countdown(struct Actor *obj)
     {
         if (--obj->work.sway.count > 0)
         {
-            obj_start_motion_timer(obj);
+            oho_jee_round_begin(obj);
         }
         else
         {
             obj->timer = 0x2D;
-            obj->state = obj_timer_clear_slot_action6;
+            obj->state = oho_jee_round_end;
         }
     }
 }
 
-/* Index-0 walker that has reached the end of its walk: stops the walk song, switches the sprite to
-   action 4 and sets a 4-frame timer before moving on to obj_timer_action5_setup. */
-void side_walk_obj_index_zero_action4(struct Actor *obj)
+void oho_jee_round_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 4;
-        obj->state = obj_timer_action5_setup;
+        obj->state = oho_jee_round_set_off;
     }
 }
 
-/* Links obj to arg with mode 0xFF, then hands obj over to obj_wave_drift. Always returns 0. */
-s32 obj_lookup_part_to_drift(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 oho_jee_circle_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
-    obj->state = obj_wave_drift;
+    obj->state = oho_jee_circle_run;
     return 0;
 }
 
-/* Counts the object's timer down one frame; when it runs out, stops song 0xD2, switches the sprite to
-   action 6 and waits for the object's index to come up. */
-void obj_timer_clear_slot_action6(struct Actor *obj)
+void oho_jee_round_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -841,9 +696,7 @@ void obj_timer_clear_slot_action6(struct Actor *obj)
     }
 }
 
-/* Counts the object's timer down one frame; when it runs out, stops song 0xD2, switches the sprite to
-   action 6 and waits for the object's index to come up. */
-void obj_timer_clear_slot_action6_alt(struct Actor *obj)
+void oho_jee_circle_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -853,22 +706,19 @@ void obj_timer_clear_slot_action6_alt(struct Actor *obj)
     }
 }
 
-/* Exit step for an object with index 0: stops song 0x81, starts sprite action 4, sets timer to 4 and
- * moves the object to obj_timer_exit_left. Does nothing when the index is not 0. */
-void obj_index_zero_action4_exit(struct Actor *obj)
+void oho_jee_circle_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 4;
-        obj->state = obj_timer_exit_left;
+        obj->state = oho_jee_circle_set_off;
     }
 }
 
-/* On first use (sway.count == 0) picks a random side in sway.side, sets sway.count to 2 and sway.speed to 0x280,
-   then moves the object to obj_action2_then_fall_d70c. */
-u32 obj_random_side_init_a(struct Actor *obj)
+/* The arguments: which way round, how many rounds (0: 2, and the way by chance) and the speed. */
+u32 oho_jee_round(struct Actor *obj)
 {
     if (obj->work.sway.count == 0)
     {
@@ -876,169 +726,125 @@ u32 obj_random_side_init_a(struct Actor *obj)
         obj->work.sway.count = 2;
         obj->work.sway.speed = 0x280;
     }
-    obj->state = obj_action2_then_fall_d70c;
+    obj->state = oho_jee_round_hop_up;
     return 1;
 }
 
-/* On first use (vars[1] == 0) picks a random side (sway.side) and sets the step count to 3 and
-   the speed to 2; a left-side actor gets the negated speed. Then hands over to
-   obj_action2_then_fall_d408. */
-u32 obj_random_side_init_b(struct Actor *obj)
+/* The same arguments. */
+u32 oho_jee_circle(struct Actor *obj)
 {
-    if (obj->work.vars[1] == 0)
+    if (obj->work.sway.count == 0)
     {
         obj->work.sway.side = mt19937_next() & 1;
-        obj->work.vars[1] = 3;
+        obj->work.sway.count = 3;
         obj->work.sway.speed = 2;
     }
     if (obj->work.sway.side != 0)
     {
         obj->work.sway.speed = -obj->work.sway.speed;
     }
-    obj->state = obj_action2_then_fall_d408;
+    obj->state = oho_jee_circle_hop_up;
     return 1;
 }
 
-/* Once the pose's animation has finished, counts the timer down. At zero it plays sound 0xD2, plays
-   action 5, clears mode bits 5 and 6, adds the object to the default list, sets its handlers
-   (actor_end_attack, obj_lookup_part_pick_state) and moves to obj_start_motion_timer. */
-void obj_timer_action5_setup(struct Actor *obj)
+void oho_jee_round_set_off(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            play_sound(0xD2, -1); /* plays sound 0xD2 */
-            sprite_set_action(obj, 5, 0, 0);
-            obj->handler68 = actor_end_attack;
-            obj->touchFlags.bits.hitOnce = 0;
-            obj->touchFlags.bits.skipHurt = 0;
-            obj_list_push_default(obj);
-            obj->handlers[0] = obj_lookup_part_pick_state;
-            obj->state = obj_start_motion_timer;
-        }
+        play_sound(0xD2, -1);
+        sprite_set_action(obj, 5, 0, 0);
+        obj->handler68 = actor_end_attack;
+        obj->touchFlags.bits.hitOnce = 0;
+        obj->touchFlags.bits.skipHurt = 0;
+        obj_list_push_default(obj);
+        obj->handlers[0] = oho_jee_round_touch;
+        obj->state = oho_jee_round_begin;
     }
 }
 
-/* Starts a fall: plays action 2, sets the fall speed (targetX) to 0x300 and gravity (phase) to 0x33,
-   then hands the object to obj_fall_and_launch_b. */
-void obj_action2_then_fall_d70c(struct Actor *obj)
+void oho_jee_round_hop_up(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     obj->targetX = 0x300;
     obj->targetZ = 0x33;
-    obj->state = obj_fall_and_launch_b;
+    obj->state = oho_jee_round_hop_down;
 }
 
-/* Plays sprite action 2, sets the target x to 0x300 and the phase to 0x33 (the fall's
- * length), then moves on to obj_fall_and_launch. */
-void obj_action2_then_fall_d408(struct Actor *obj)
+void oho_jee_circle_hop_up(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     obj->targetX = 0x300;
     obj->targetZ = 0x33;
-    obj->state = obj_fall_and_launch;
+    obj->state = oho_jee_circle_hop_down;
 }
 
-/* Links the actor to the part found by the lookup (partner_link_update, mode 0xFF), then goes on
-   to the move state for its side: sides 0 to 2 each have their own move state, any other side
-   goes straight to the countdown. Always returns 0. */
-s32 obj_lookup_part_pick_state(struct Actor *obj, struct Actor *part, s32 kind)
+s32 oho_jee_round_touch(struct Actor *obj, struct Actor *part, s32 kind)
 {
     partner_link_update(obj, part, 0xFF);
     switch (obj->work.sway.step)
     {
     case 0:
-        obj->state = obj_timer_sprite_move_1;
+        obj->state = oho_jee_round_side_1;
         break;
     case 1:
-        obj->state = obj_timer_sprite_move_2;
+        obj->state = oho_jee_round_side_2;
         break;
     case 2:
-        obj->state = obj_timer_sprite_move_3;
+        obj->state = oho_jee_round_side_3;
         break;
     default:
-        obj->state = obj_timer_sprite_countdown;
+        obj->state = oho_jee_round_side_4;
         break;
     }
     return 0;
 }
 
-/* Starts the pair's motion: clears the effect slot gEffectFollower, copies drawGroup from the owner to the
- * object and its kind sprite, sets both to action 3, aims the object 0x1000 to the right of its base point,
- * starts the motion at speed 0x100, and hands over to obj_wait_30_when_index_zero. */
-void obj_init_pair_motion(struct Actor *obj)
+/* Both halves of a sister */
+#define SISTER_ACTION(obj, action)                     \
+    {                                                  \
+        sprite_set_action(obj, action, 0, 0);          \
+        sprite_set_action((obj)->child, action, 0, 0); \
+    }
+
+void sister_hug_step_back(struct Actor *obj)
 {
     gEffectFollower = NULL;
     obj->drawGroup = obj->target->drawGroup;
     obj->child->drawGroup = obj->target->drawGroup;
-    sprite_set_action(obj, 3, 0, 0);
-    sprite_set_action(obj->child, 3, 0, 0);
-    obj->targetX = obj->baseX + 0x1000;
-    obj->targetY = obj->baseY;
-    obj->targetZ = obj->baseZ;
-    obj->motionSpeed = 0x100;
-    obj->flags.bits.absTarget = 1;
-    obj->motionStart = 0;
-    start_motion(obj);
-    obj->state = obj_wait_30_when_index_zero;
+    SISTER_ACTION(obj, 3);
+    WALK_TO(obj, obj->baseX + 0x1000, obj->baseY, obj->baseZ, 0x100);
+    obj->state = sister_hug_wait;
 }
 
-/* Counts the timer down. When it runs out, plays action 4 on the object and its child, sends the object
- * 0x6800 right of its owner's part target (absolute, at the owner's height) at speed 0x100, and waits in
- * obj_anim5_when_index_zero. */
-void obj_timer_follow_owner(struct Actor *obj)
+void sister_hug_approach(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        sprite_set_action(obj, 4, 0, 0);
-        sprite_set_action(obj->child, 4, 0, 0);
-        obj->targetX = obj->target->part->homeX + 0x6800;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x100;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        SISTER_ACTION(obj, 4);
+        WALK_TO(obj, obj->target->part->homeX + 0x6800, obj->target->part->homeY, obj->baseZ, 0x100);
         play_sound(0x6C, -1);
-        obj->state = obj_anim5_when_index_zero;
+        obj->state = sister_hug_arrive;
     }
 }
 
-/* State: once the current animation has finished, counts the timer down; at zero both sprites take
-   action 7, arriving calls actor_end_attack, effect 0x178E is spawned (gEffectFollower), and obj walks with
-   actor_side_walk_steps to 0x18 pixels right of the owner's part's target at speed 0x199, then keeps
-   the effect on itself (obj_effect_sync_bytes). */
-void side_walk_obj_timer_spawn_effect(struct Actor *obj)
+void sister_hug_leap(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 7, 0, 0);
-            sprite_set_action(obj->child, 7, 0, 0);
-            obj->touchFlags.bits.hitOnce = 1;
-            obj->touchFlags.bits.skipHurt = 1;
-            obj->handler68 = actor_end_attack;
-            gEffectFollower = actor_spawn_hitbox(obj, 0x178E);
-            obj->handlers[0] = actor_side_walk_steps;
-            obj->work.vars[3] = 0;
-            obj->targetX = obj->target->part->homeX + 0x1800;
-            obj->targetY = obj->target->part->homeY;
-            obj->targetZ = obj->baseZ;
-            obj->motionSpeed = 0x199;
-            obj->flags.bits.absTarget = 1;
-            obj->motionStart = 0;
-            start_motion(obj);
-            obj->state = obj_effect_sync_bytes;
-        }
+        SISTER_ACTION(obj, 7);
+        obj->touchFlags.bits.hitOnce = 1;
+        obj->touchFlags.bits.skipHurt = 1;
+        obj->handler68 = actor_end_attack;
+        gEffectFollower = actor_spawn_hitbox(obj, 0x178E);
+        obj->handlers[0] = sister_hug_touch;
+        obj->work.sister.caught = 0;
+        WALK_TO(obj, obj->target->part->homeX + 0x1800, obj->target->part->homeY, obj->baseZ, 0x199);
+        obj->state = sister_hug_reach;
     }
 }
 
-/* Copies obj's position onto the effect object in gEffectFollower, sets obj's drawDepth to its owner's minus
- * 1 and its kind's drawDepth to the owner's plus 5. For index 0 it resets both to the owner's value (kind:
- * plus 1) and switches to obj_setup_partner_pose. */
-void obj_effect_sync_bytes(struct Actor *obj)
+/* The hero ends up between the sister's two halves. */
+void sister_hug_reach(struct Actor *obj)
 {
     gEffectFollower->posX = obj->posX;
     gEffectFollower->posY = obj->posY;
@@ -1049,35 +855,21 @@ void obj_effect_sync_bytes(struct Actor *obj)
     {
         obj->drawDepth = obj->target->drawDepth;
         obj->child->drawDepth = obj->target->drawDepth + 1;
-        obj->state = obj_setup_partner_pose;
+        obj->state = sister_hug_grab;
     }
 }
 
-/*
- * State: on side 0, both sprites take action 9 and walk (speed 0x300) to the
- * part's target, then reset once the index is zero. Otherwise the owner runs
- * its handler and goes back to walking idle, and obj and its second sprite
- * (obj->kind) take the pose picked by target.hero (zero or not), vars[0] (the
- * random 0/1 choice) and whether the owner's part has bits 0-1 of 0x11E set,
- * with effect 0x1F5B (target.hero zero) or 0x1F74; then the owner is released.
- */
-void obj_setup_partner_pose(struct Actor *obj)
+/* While she holds the hero, one picture for both of them: by hero, sister and state of health. */
+void sister_hug_grab(struct Actor *obj)
 {
     struct Actor *target;
     u32 ownerFlagged;
 
-    if (obj->work.vars[3] == 0)
+    if (obj->work.sister.caught == 0)
     {
-        sprite_set_action(obj, 9, 0, 0);
-        sprite_set_action(obj->child, 9, 0, 0);
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->motionSpeed = 0x300;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
-        obj->state = obj_reset_when_index_zero;
+        SISTER_ACTION(obj, 9);
+        WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x300);
+        obj->state = sister_hug_home;
         return;
     }
     if (obj->target->handler68 != NULL)
@@ -1085,12 +877,12 @@ void obj_setup_partner_pose(struct Actor *obj)
         obj->target->handler68(obj->target);
     }
     target = obj->target;
-    target->state = actor_side_walk_idle;
+    target->state = hero_held_wait;
     ownerFlagged = (target->part->status & STATUS_POISONED) != 0;
     obj_detach_active(target->sprite);
-    if (obj->work.target.hero == 0)
+    if (obj->work.sister.hero == 0)
     {
-        if (obj->work.vars[0] == 0)
+        if (obj->work.sister.look == 0)
         {
             if (ownerFlagged != 0)
             {
@@ -1117,7 +909,7 @@ void obj_setup_partner_pose(struct Actor *obj)
     }
     else
     {
-        if (obj->work.vars[0] == 0)
+        if (obj->work.sister.look == 0)
         {
             if (ownerFlagged != 0)
             {
@@ -1143,76 +935,55 @@ void obj_setup_partner_pose(struct Actor *obj)
         effect_spawn_at(0x1F74, BASE_PX(obj), obj);
     }
     play_sound(0xAE, -1);
-    obj->state = obj_owner_release_motion;
+    obj->state = sister_hug_release;
 }
 
-/* State after obj_setup_partner_pose: once the animation ends, releases the owner (stops its
-   state and unlinks it), plays the release animation on both sprites (the pair picked by the
-   random vars[0]), then switches them to action 9 and walks back to the part's target. */
-void obj_owner_release_motion(struct Actor *obj)
+void sister_hug_release(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_entry_update(obj->target->sprite);
         obj->target->state = NULL;
         partner_link_update(obj, obj->target, 0xFF);
-        if (obj->work.vars[0] == 0)
+        if (obj->work.sister.look == 0)
         {
             sprite_set_action(obj, 0, 0x4112, 0);
             sprite_set_action(obj->child, 0, 0x4113, 0);
-            sprite_set_action(obj, 9, 0, 0);
-            sprite_set_action(obj->child, 9, 0, 0);
+            SISTER_ACTION(obj, 9);
         }
         else
         {
             sprite_set_action(obj, 0, 0x4114, 0);
             sprite_set_action(obj->child, 0, 0x4115, 0);
-            sprite_set_action(obj, 9, 0, 0);
-            sprite_set_action(obj->child, 9, 0, 0);
+            SISTER_ACTION(obj, 9);
         }
-        obj->targetX = obj->part->homeX;
-        obj->targetY = obj->part->homeY;
-        obj->targetZ = obj->part->homeZ;
-        obj->motionSpeed = 0x300;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
-        obj->state = obj_reset_when_index_zero;
+        WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x300);
+        obj->state = sister_hug_home;
     }
 }
 
-/*
- * State: puts obj and its second sprite in the owner's draw group, at the owner's depth and one
- * above it, plays action 0xA (or 0xB when target.hero is set) on both with effect 0x1F8D (0x1F95) at
- * the base position, plays sound 0x88, then waits in obj_move_to_base_right.
- */
-void obj_copy_bytes_sprite_88(struct Actor *obj)
+void sister_roll_start(struct Actor *obj)
 {
     obj->drawGroup = obj->target->drawGroup;
     obj->child->drawGroup = obj->target->drawGroup;
     obj->drawDepth = obj->target->drawDepth;
     obj->child->drawDepth = obj->target->drawDepth + 1;
-    if (obj->work.target.hero == 0)
+    if (obj->work.sister.hero == 0)
     {
-        sprite_set_action(obj, 0xA, 0, 0);
-        sprite_set_action(obj->child, 0xA, 0, 0);
+        SISTER_ACTION(obj, 0xA);
         effect_spawn_at(0x1F8D, BASE_PX(obj), obj);
     }
     else
     {
-        sprite_set_action(obj, 0xB, 0, 0);
-        sprite_set_action(obj->child, 0xB, 0, 0);
+        SISTER_ACTION(obj, 0xB);
         effect_spawn_at(0x1F95, BASE_PX(obj), obj);
     }
-    play_sound(0x88, -1); /* plays sound 0x88 */
-    obj->state = obj_move_to_base_right;
+    play_sound(0x88, -1);
+    obj->state = sister_roll_walk_off;
 }
 
-/* Once the current pose is done: lets go of the partner sprite (obj->kind), picks one of four sprite actions
- * 0x4126-0x4129 by vars[0] and target.hero, lifts obj 0x30 pixels onto its owner's line with an upward speed
- * of 3 (in phase), saves the top 3 bits of dir in dx and faces it 3, puts it on the list and hands over to
- * obj_drift_up_until_height. */
-void obj_pose_release_partner(struct Actor *obj)
+/* u.dx keeps the shadow for sister_roll_toss_hero. */
+void sister_roll_launch(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1220,14 +991,14 @@ void obj_pose_release_partner(struct Actor *obj)
 
         obj_detach_active(obj->child->sprite);
         obj->child->flags.bits.attached = 0;
-        if (obj->work.target.hero == 0)
+        if (obj->work.sister.hero == 0)
         {
-            if (obj->work.vars[0] == 0)
+            if (obj->work.sister.look == 0)
                 action = 0x4126;
             else
                 action = 0x4128;
         }
-        else if (obj->work.vars[0] == 0)
+        else if (obj->work.sister.look == 0)
             action = 0x4127;
         else
             action = 0x4129;
@@ -1235,23 +1006,20 @@ void obj_pose_release_partner(struct Actor *obj)
         obj->posY = obj->target->part->homeY;
         obj->posZ += 0x3000;
         obj->dh = 0;
-        obj->targetZ = 0x300; /* upward speed, slowed by 0x33 a frame */
-        obj->u.dx = obj->showFlags.bits.shadow; /* obj_aim_at_owner puts it back */
+        obj->targetZ = 0x300;
+        obj->u.dx = obj->showFlags.bits.shadow;
         obj->flags.bits.noShadow = 0;
         obj->showFlags.bits.shadow = 3;
         obj_list_push_default(obj);
-        obj->handlers[0] = obj_owner_callback_step;
-        obj->handlers[2] = obj_lookup_slot_step;
-        obj->state = obj_drift_up_until_height;
+        obj->handlers[0] = sister_roll_touch;
+        obj->handlers[2] = sister_roll_hit_by_hammer;
+        obj->state = sister_roll_fall;
     }
 }
 
-/* Drifts the object left at 3 px a frame while it rises: its vertical speed (phase) falls by 0x33 a frame,
- * and its sprite turns (pose rotation). Once posH reaches 0x3000 it starts songs 0x8B and 0x6C, spawns effect
- * 0x1FC7 at its base and hands over to obj_timer_drift_left_exit with a 10-frame timer. */
-void obj_drift_up_until_height(struct Actor *obj)
+void sister_roll_fall(struct Actor *obj)
 {
-    obj->posX += -0x300;
+    obj->posX -= 0x300;
     obj->posZ += obj->targetZ;
     obj->targetZ -= 0x33;
     obj->sprite->rotation += 0x100;
@@ -1262,15 +1030,12 @@ void obj_drift_up_until_height(struct Actor *obj)
         effect_spawn_at(0x1FC7, BASE_PX(obj), obj);
         obj->posZ = 0x3000;
         obj->timer = 10;
-        obj->state = obj_timer_drift_left_exit;
+        obj->state = sister_roll_run;
     }
 }
 
-/* Drifts the object off the left edge at 3 px a frame, spinning its sprite and spawning effect 0x1FDC
-   below it every 10 frames; an idle owner is pushed along with it. Once 64 px past the edge it stops
-   song 0x6C, starts song 0x40 (play_sound queues a song; -1 keeps the volume), spawns effect 0x1FCF
-   and hands over to obj_aim_at_owner. */
-void obj_timer_drift_left_exit(struct Actor *obj)
+/* Takes the hero along to the left edge. */
+void sister_roll_run(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -1278,11 +1043,11 @@ void obj_timer_drift_left_exit(struct Actor *obj)
         obj->timer = 10;
     }
     obj->drawDepth = obj->target->drawDepth + 5;
-    obj->posX += -0x300;
+    obj->posX -= 0x300;
     obj->sprite->rotation += 0x100;
-    if (obj->target->state == actor_side_walk_idle)
+    if (obj->target->state == hero_held_wait)
     {
-        obj->target->posX += -0x300;
+        obj->target->posX -= 0x300;
     }
     if (obj->posX / 0x100 <= -0x40)
     {
@@ -1290,27 +1055,17 @@ void obj_timer_drift_left_exit(struct Actor *obj)
         play_sound(0x40, -1);
         effect_spawn_at(0x1FCF, 0, obj->child->child->baseY / 0x100, obj->child->child->baseZ / 0x100 - 0x30,
                         obj);
-        obj->state = obj_aim_at_owner;
+        obj->state = sister_roll_toss_hero;
     }
 }
 
-/* Sets up the throw of the owner onto its part's target: moves the low 3 bits of dx into the top
-   3 bits of dir, takes the object off the list, saves vars[0] in phase (obj_arc_land puts it back),
-   records the owner's start (dx, dy, dh in pixels) and the 8.8 distance to the target, and sizes the
-   arc: one frame per 0x380 of distance (sqrt from the IWRAM math routines) and a curve vars[0] that
-   peaks 0x3000 above the start halfway through. Then hands over to obj_arc_land. */
-void obj_aim_at_owner(struct Actor *obj)
+/* The hero flies back from there; targetZ keeps sister.look, as the arc takes its place. */
+void sister_roll_toss_hero(struct Actor *obj)
 {
-    u8 *dirField;
-    s32 facing;
-
-    facing = (u8)obj->u.dx;
-    dirField = &obj->showFlags.byte;
-    facing <<= 5;
-    *dirField = (*dirField & 0x1F) | facing;
+    obj->showFlags.bits.shadow = obj->u.dx;
     obj->flags.bits.noShadow = 0;
     obj_list_remove(obj);
-    obj->targetZ = obj->work.vars[0];
+    obj->targetZ = obj->work.sister.look;
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
     obj->u.dx = obj->target->posX / 0x100;
@@ -1318,14 +1073,10 @@ void obj_aim_at_owner(struct Actor *obj)
     obj->dh = obj->target->posZ / 0x100;
     START_ARC(obj, 0x3000, 0x380);
     obj->timer = 0;
-    obj->state = obj_arc_land;
+    obj->state = sister_roll_hero_fly;
 }
 
-/* State set up by obj_aim_at_owner: carries the owner along a parabola from its start (dx, dy, dh in pixels)
-   by (arc.dx, arc.dy) over arc.frames frames, with vars[0] as the (negative) curve; once past the apex and
-   back on the ground, the owner lands, both sprites get their landing actions and this object walks to its
-   part's target, then waits in obj_sync_child_reset. */
-void obj_arc_land(struct Actor *obj)
+void sister_roll_hero_fly(struct Actor *obj)
 {
     struct Actor *owner;
     s32 fromApex;
@@ -1346,26 +1097,23 @@ void obj_arc_land(struct Actor *obj)
 
         if (carried->posZ <= 0)
         {
-            /* landed: take back the value obj_aim_at_owner saved */
+            /* landed */
             carried->posZ = carried->part->homeZ;
-            obj->work.vars[0] = obj->targetZ;
+            obj->work.sister.look = obj->targetZ;
             carried->state = NULL;
             partner_link_update(obj, carried, 0xFF);
             sprite_entry_update(obj->child->sprite);
-            if (obj->work.vars[0] == 0)
+            if (obj->work.sister.look == 0)
             {
                 sprite_set_action(obj, 0, 0x4112, 0);
-                sprite_set_action(obj, 0xE, 0, 0);
-                sprite_set_action(obj->child, 0xE, 0, 0);
+                SISTER_ACTION(obj, 0xE);
             }
             else
             {
                 sprite_set_action(obj, 0, 0x4114, 0);
-                sprite_set_action(obj, 0xE, 0, 0);
-                sprite_set_action(obj->child, 0xE, 0, 0);
+                SISTER_ACTION(obj, 0xE);
             }
             obj->sprite->rotation = 0;
-            /* place this object and its kind at x = 300 on the part's line */
             obj->posX = 0x12C00;
             obj->posY = obj->part->homeY;
             obj->posZ = obj->part->homeZ;
@@ -1377,39 +1125,25 @@ void obj_arc_land(struct Actor *obj)
             obj->child->drawGroup = obj->target->drawGroup;
             obj->drawDepth = obj->target->drawDepth;
             obj->child->drawDepth = obj->target->drawDepth + 1;
-            /* then move to the part's target */
-            obj->targetX = obj->part->homeX;
-            obj->targetY = obj->part->homeY;
-            obj->targetZ = obj->part->homeZ;
-            obj->motionSpeed = 0x180;
-            obj->flags.bits.absTarget = 1;
-            obj->motionStart = 0;
-            start_motion(obj);
-            obj->state = obj_sync_child_reset;
+            WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ, 0x180);
+            obj->state = sister_roll_walk_home;
         }
     }
 }
 
-/* the last effect object spawned by actor_spawn_hitbox (game symbol gEffectFollower) */
-
-/* One frame of the jump set up by obj_arc_start: x and y move linearly from the start over
- * arc.frames frames, the height follows a parabola peaking 0x28 px above the start at half time.
- * obj->kind (the shadow/second part) follows. Past the peak, landing (height <= 0) ends the jump. */
-void obj_arc_step(struct Actor *obj)
+void sister_roll_fly_back(struct Actor *obj)
 {
-    s32 x;
     s32 h;
     s32 peakH;
 
-    x = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-    obj->posX = x;
+    obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
     obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
     h = ((obj->timer - obj->work.arc.frames / 2) * (obj->timer - obj->work.arc.frames / 2)) *
         obj->work.arc.curve;
     peakH = (obj->dh << 8) + 0x2800;
     h += peakH;
     obj->posZ = h;
-    obj->child->posX = x;
+    obj->child->posX = obj->posX;
     obj->child->posY = obj->posY;
     obj->child->posZ = obj->posZ;
     obj->timer++;
@@ -1419,45 +1153,29 @@ void obj_arc_step(struct Actor *obj)
     }
 }
 
-/*
- * Launches obj on a parabolic jump from where it stands to its part's target: spawns the take-off
- * effect, picks the jump animation (vars[0] chooses the variant), copies the owner's layer bytes,
- * then sets up obj_arc_step. dx/dy/dh hold the start in pixels, arc.dx/side the distance to cover,
- * arc.frames the flight time (one frame per 2.5 pixels) and vars[0] the (negative) curvature that makes
- * the arc peak 0x28 pixels above the start at half time.
- */
-void obj_arc_start(struct Actor *obj)
+void sister_roll_knocked_back(struct Actor *obj)
 {
     struct ActorPart *part;
     s32 *targetX;
-    s32 duration;
-    s32 halfTime;
-    s32 steepness;
-    s32 spanX;
-    s32 spanY;
 
     effect_spawn_at(0x1FCF, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0x30, obj);
     sprite_entry_update(obj->child->sprite);
     obj->child->flags.bits.attached = 1;
-    if (obj->work.vars[0] == 0)
+    if (obj->work.sister.look == 0)
     {
         sprite_set_action(obj, 0, 0x4112, 0);
-        sprite_set_action(obj, 1, 0, 0);
-        sprite_set_action(obj->child, 1, 0, 0);
+        SISTER_ACTION(obj, 1);
     }
     else
     {
         sprite_set_action(obj, 0, 0x4114, 0);
-        sprite_set_action(obj, 1, 0, 0);
-        sprite_set_action(obj->child, 1, 0, 0);
+        SISTER_ACTION(obj, 1);
     }
     obj->sprite->rotation = 0;
     obj->drawGroup = obj->target->drawGroup;
     obj->child->drawGroup = obj->target->drawGroup;
     obj->drawDepth = obj->target->drawDepth;
     obj->child->drawDepth = obj->target->drawDepth + 1;
-
-    /* start 0x30 pixels lower, but not below the ground */
     obj->posZ -= 0x3000;
     if (obj->posZ < 0)
     {
@@ -1471,52 +1189,22 @@ void obj_arc_start(struct Actor *obj)
     obj->targetZ = part->homeZ;
 
     ARC_FROM_POS(obj);
-    spanX = *targetX - (obj->u.dx << 8);
-    spanY = obj->targetY - (obj->dy << 8);
-    duration = SQRT(spanX * spanX + spanY * spanY) / 0x280;
-    halfTime = duration / 2;
-    steepness = 0x2800 / (halfTime * halfTime);
-    if (steepness == 1)
-    {
-        steepness = 2;
-    }
-    obj->work.arc.curve = -steepness;
-    obj->work.arc.frames = duration;
-    obj->work.arc.dx = spanX;
-    obj->work.arc.dy = spanY;
+    START_ARC(obj, 0x2800, 0x280);
     obj->timer = 0;
-    obj->state = obj_arc_step;
+    obj->state = sister_roll_fly_back;
 }
 
-/*
- * Starts the move to the right of the owner's part: copies the owner's bytes 74/75, plays action 3,
- * aims 0x1800 (24 px) right of the part's target at the same height, starts the motion, clears slot
- * 0x99 and waits in obj_prepare_when_index_clear.
- */
-void obj_start_move_right(struct Actor *obj)
+void jojora_freeze_approach(struct Actor *obj)
 {
     obj->drawGroup = obj->target->drawGroup;
     obj->drawDepth = obj->target->drawDepth - 5;
     sprite_set_action(obj, 3, 0, 0);
-    obj->targetX = obj->target->part->homeX + 0x1800;
-    obj->targetY = obj->target->part->homeY;
-    obj->targetZ = obj->baseZ;
-    obj->motionSpeed = 0x199;
-    obj->flags.bits.absTarget = 1;
-    obj->motionStart = 0;
-    start_motion(obj);
+    WALK_TO(obj, obj->target->part->homeX + 0x1800, obj->target->part->homeY, obj->baseZ, 0x199);
     play_sound(0x99, -1);
-    obj->state = obj_prepare_when_index_clear;
+    obj->state = jojora_freeze_arrive;
 }
 
-/*
- * Once obj's pose is done and its timer has run out: takes obj off the active list, hands the
- * owner back to actor_side_walk_idle (after its handler68), plays action 6, spawns effect 0x1EC0 and
- * a companion object 0x4111 (kept in obj->kind) at the owner's part, which copies obj's layer bytes
- * and flag bits and removes itself when its pose ends. obj then moves to 0x40 pixels right of the
- * part and waits in obj_idle_when_active.
- */
-void obj_wait_then_spawn_child(struct Actor *obj)
+void jojora_freeze_strike(struct Actor *obj)
 {
     struct Actor *companion;
 
@@ -1531,37 +1219,27 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         {
             obj->target->handler68(obj->target);
         }
-        obj->target->state = actor_side_walk_idle;
+        obj->target->state = hero_held_wait;
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x1EC0, HOME_PX(obj->target->part), obj);
-        /* the spawn faces the same way */
         companion = obj_spawn(obj->part, 0x4111, HOME_PX(obj->target->part), obj->sprite->oam.bits.flipX, 1);
         obj->child = companion;
         companion->drawGroup = obj->drawGroup;
         companion->drawDepth = obj->drawDepth;
         companion->flags.bits.noShadow = 1;
-        companion->state = obj_finish_if_active;
+        companion->state = jojora_ice_end;
         pass_hit_flags(companion, obj);
         companion->handler68 = actor_end_attack;
         share_attack(companion, obj);
         gEffectFollower = actor_spawn_hitbox(companion, 0x173E);
         companion->handlers[2] = NULL;
-
-        /* walk to 0x40 pixels right of the owner's part */
-        obj->targetX = obj->target->part->homeX + 0x4000;
-        obj->targetY = obj->target->part->homeY;
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x199;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        WALK_TO(obj, obj->target->part->homeX + 0x4000, obj->target->part->homeY, obj->baseZ, 0x199);
         play_sound(0x98, -1);
-        obj->state = obj_idle_when_active;
+        obj->state = jojora_freeze_end;
     }
 }
 
-/* State step: releases the object once its animation has ended. */
-void obj_finish_if_active(struct Actor *obj)
+void jojora_ice_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1569,9 +1247,7 @@ void obj_finish_if_active(struct Actor *obj)
     }
 }
 
-/* While the object's animation has ended, clears the owner's state, plays action 7 and waits in
- * enemy_go_home_when_there. */
-void obj_idle_when_active(struct Actor *obj)
+void jojora_freeze_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1581,9 +1257,7 @@ void obj_idle_when_active(struct Actor *obj)
     }
 }
 
-/* When this object's index has reached 0, stops the song and slot 0x118, plays the
-   object's action 4, and switches to the spawn step (obj_anim5_then_spawn). */
-void obj_prepare_when_index_clear(struct Actor *obj)
+void jojora_freeze_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1591,29 +1265,25 @@ void obj_prepare_when_index_clear(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         obj_list_push_default(obj);
         play_sound(0x118, -1);
-        obj->state = obj_anim5_then_spawn;
+        obj->state = jojora_freeze_wind_up;
     }
 }
 
-/* Looks up the slot. If nothing is found, moves the object to obj_arc_start, stops song 0x6C,
-   sets slot value 0x40 to -1 and returns 0; otherwise returns the found slot. */
-s32 obj_lookup_slot_step(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sister_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = hammer_contact_check(obj, partner, kind);
 
-    if (found == 0)
+    if (found != 0)
     {
-        obj->state = obj_arc_start;
-        sound_stop_song(0x6C);
-        play_sound(0x40, -1);
-        return 0;
+        return found;
     }
-    return found;
+    obj->state = sister_roll_knocked_back;
+    sound_stop_song(0x6C);
+    play_sound(0x40, -1);
+    return 0;
 }
 
-/* Runs the owner's handler68 callback if it has one, sends the owner to actor_side_walk_idle, and
-   moves this object on to obj_timer_drift_left_exit. Returns 0. */
-s32 obj_owner_callback_step(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sister_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     void (*callback)(struct Actor *) = obj->target->handler68;
 
@@ -1621,45 +1291,31 @@ s32 obj_owner_callback_step(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         callback(obj->target);
     }
-    obj->target->state = actor_side_walk_idle;
-    obj->state = obj_timer_drift_left_exit;
+    obj->target->state = hero_held_wait;
+    obj->state = sister_roll_run;
     return 0;
 }
 
-/* Starts the actor's move to the right of its base point (only when its animation has ended): both sprites
- * switch to action 0xC, the motion targets base + 0x8000, and the state becomes
- * obj_place_at_base_when_index_zero, which finishes the placement. */
-void obj_move_to_base_right(struct Actor *obj)
+void sister_roll_walk_off(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 0xC, 0, 0);
-        sprite_set_action(obj->child, 0xC, 0, 0);
-        obj->targetX = obj->baseX + 0x8000;
-        obj->targetY = obj->baseY;
-        obj->targetZ = obj->baseZ;
-        obj->motionSpeed = 0x200;
-        obj->flags.bits.absTarget = 1;
-        obj->motionStart = 0;
-        start_motion(obj);
+        SISTER_ACTION(obj, 0xC);
+        WALK_TO(obj, obj->baseX + 0x8000, obj->baseY, obj->baseZ, 0x200);
         play_sound(0x6C, -1);
-        obj->state = obj_place_at_base_when_index_zero;
+        obj->state = sister_roll_curl_up;
     }
 }
 
-/* Starts the object's side walk: sets vars[3] to 1 and index to 0, then hands over to
- * obj_effect_sync_bytes. */
-s32 actor_side_walk_steps(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 sister_hug_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    obj->work.vars[3] = 1;
+    obj->work.sister.caught = 1;
     obj->motionLeft = 0;
-    obj->state = obj_effect_sync_bytes;
+    obj->state = sister_hug_reach;
     return 0;
 }
 
-/* Copies the object's position (x, y, height) to its child. For the first object of the group (index 0)
- * it also clears both objects' state, so they stop following their state handlers. */
-void obj_sync_child_reset(struct Actor *obj)
+void sister_roll_walk_home(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
@@ -1673,8 +1329,7 @@ void obj_sync_child_reset(struct Actor *obj)
     }
 }
 
-/* When the object's index has reached 0, clears its state and its child's state. */
-void obj_reset_when_index_zero(struct Actor *obj)
+void sister_hug_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1683,140 +1338,107 @@ void obj_reset_when_index_zero(struct Actor *obj)
     }
 }
 
-/* Idle state for an actor after its side walk: does nothing each frame. obj_owner_callback_step sends the
- * owner here. */
-void actor_side_walk_idle(struct Actor *obj)
+/* State of a hero whose picture the enemy has taken over. */
+void hero_held_wait(struct Actor *obj)
 {
 }
 
-/* For the leader (index 0): stops sound 0x6C, switches it and its child to action 5, then moves on to
- * obj_anim6_wait4. Other objects in the group do nothing here. */
-void obj_anim5_when_index_zero(struct Actor *obj)
+void sister_hug_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x6C);
-        sprite_set_action(obj, 5, 0, 0);
-        sprite_set_action(obj->child, 5, 0, 0);
-        obj->state = obj_anim6_wait4;
+        SISTER_ACTION(obj, 5);
+        obj->state = sister_hug_wind_up;
     }
 }
 
-/* Once the actor's index is 0, waits 30 frames (timer), then hands over to obj_timer_follow_owner. */
-void obj_wait_30_when_index_zero(struct Actor *obj)
+void sister_hug_wait(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         obj->timer = 0x1E;
-        obj->state = obj_timer_follow_owner;
+        obj->state = sister_hug_approach;
     }
 }
 
-/* Part step: hands the object to obj_move_to_part_x_offset (walk to the owner's part, 56 px right) and
- * reports the step done (1). */
-u32 obj_step_move_to_part_x(struct Actor *obj)
+/* No script starts this one. */
+u32 jojora_taunt(struct Actor *obj)
 {
-    obj->state = obj_move_to_part_x_offset;
+    obj->state = jojora_taunt_walk;
     return 1;
 }
 
-/* Step handler: switches the actor to obj_start_move_right and returns 1 (done). */
-u32 obj_step_start_move_right(struct Actor *obj)
+u32 jojora_freeze(struct Actor *obj)
 {
-    obj->state = obj_start_move_right;
+    obj->state = jojora_freeze_approach;
     return 1;
 }
 
-/* Records in target.hero whether the owner's part has a slot (-1 means none), then
-   hands the object to obj_copy_bytes_sprite_88. Returns 1. */
-u32 obj_store_owner_slot_flag(struct Actor *obj)
+u32 sister_roll(struct Actor *obj)
 {
-    SET_ATTACKED_HERO(obj->work.target.hero, obj);
-    obj->state = obj_copy_bytes_sprite_88;
+    SET_ATTACKED_HERO(obj->work.sister.hero, obj);
+    obj->state = sister_roll_start;
     return 1;
 }
 
-/* Stores whether the owner's part has a slot: target.hero = 0 if the slot is -1 (none), else 1. Then
- * moves on to obj_init_pair_motion. Returns 1. */
-u32 obj_store_owner_slot_flag_alt(struct Actor *obj)
+u32 sister_hug(struct Actor *obj)
 {
-    SET_ATTACKED_HERO(obj->work.target.hero, obj);
-    obj->state = obj_init_pair_motion;
+    SET_ATTACKED_HERO(obj->work.sister.hero, obj);
+    obj->state = sister_hug_step_back;
     return 1;
 }
 
-/* Sets the object's hook so that on its next step it spawns the next pair's child (obj_spawn_child_4115). */
-void part_hook_next_pair(struct Actor *obj)
+void sister_init_look_1(struct Actor *obj)
 {
-    obj->handler54 = obj_spawn_child_4115;
+    obj->handler54 = sister_add_half_1;
 }
 
-/* Installs obj_spawn_child_4113 as the actor's per-frame handler, so the child is spawned on the next
- * update. */
-void part_hook_spawn_4113(struct Actor *obj)
+void sister_init_look_0(struct Actor *obj)
 {
-    obj->handler54 = obj_spawn_child_4113;
+    obj->handler54 = sister_add_half_0;
 }
 
-/* Sets the actor to walk to its owner part's target, offset 0x3800 to the right
-   (56 px in 8.8 fixed point), at speed 0x180, with the target taken as absolute. */
-void obj_move_to_part_x_offset(struct Actor *obj)
+void jojora_taunt_walk(struct Actor *obj)
 {
     sprite_set_action(obj, 8, 0, 0);
-    obj->targetX = obj->target->part->homeX + 0x3800;
-    obj->targetY = obj->target->part->homeY;
-    obj->targetZ = obj->baseZ;
-    obj->motionSpeed = 0x180;
-    obj->flags.bits.absTarget = 1;
-    obj->motionStart = 0;
-    start_motion(obj);
-    obj->state = obj_place_sprite_anim9;
+    WALK_TO(obj, obj->target->part->homeX + 0x3800, obj->target->part->homeY, obj->baseZ, 0x180);
+    obj->state = jojora_taunt_arrive;
 }
 
-/* Once the pose's animation has ended, plays action 5, sets the timer to 10 and moves on to
- * obj_wait_then_spawn_child. */
-void obj_anim5_then_spawn(struct Actor *obj)
+void jojora_freeze_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = 0xA;
-        obj->state = obj_wait_then_spawn_child;
+        obj->state = jojora_freeze_strike;
     }
 }
 
-/* When this actor is the first of its group (index 0), puts it and its child into action 0xD, stops
- * song 0x6C, clears slot 0x8C, spawns effect 0x1FA6 at the base position (in pixels) and moves on to
- * obj_pose_release_partner. */
-void obj_place_at_base_when_index_zero(struct Actor *obj)
+void sister_roll_curl_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, 0xD, 0, 0);
-        sprite_set_action(obj->child, 0xD, 0, 0);
+        SISTER_ACTION(obj, 0xD);
         sound_stop_song(0x6C);
         play_sound(0x8C, -1);
         effect_spawn_at(0x1FA6, BASE_PX(obj), obj);
-        obj->state = obj_pose_release_partner;
+        obj->state = sister_roll_launch;
     }
 }
 
-/* When the pose's animation has finished, starts action 6 on the actor and its child and waits 4 frames
- * before side_walk_obj_timer_spawn_effect. */
-void obj_anim6_wait4(struct Actor *obj)
+void sister_hug_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 6, 0, 0);
-        sprite_set_action(obj->child, 6, 0, 0);
+        SISTER_ACTION(obj, 6);
         obj->timer = 4;
-        obj->state = side_walk_obj_timer_spawn_effect;
+        obj->state = sister_hug_leap;
     }
 }
 
-/* Spawns child art 0x4115 linked to obj, keeps the child attached and without a shadow, passes on obj's
- * drawDepth plus one, then resets obj to action 0 with no state. */
-void obj_spawn_child_4115(struct Actor *obj)
+void sister_add_half_1(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -1828,9 +1450,8 @@ void obj_spawn_child_4115(struct Actor *obj)
     obj->state = NULL;
 }
 
-/* Spawns child object 0x4113 linked to obj, keeps it attached and without a shadow, gives it obj's drawDepth
- * + 1, then puts obj back to action 0 with no next state. */
-void obj_spawn_child_4113(struct Actor *obj)
+/* A sister consists of two pictures, so that she can hold a hero between them. */
+void sister_add_half_0(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -1842,40 +1463,31 @@ void obj_spawn_child_4113(struct Actor *obj)
     obj->state = NULL;
 }
 
-/* For the object in slot 0: plays sprite action 9 and the effect 0x1E8A at its base position, then moves it on
- * to obj_anim_a_wait60 to wait out the animation. */
-void obj_place_sprite_anim9(struct Actor *obj)
+void jojora_taunt_arrive(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0x1E8A, BASE_PX(obj), obj);
-        obj->state = obj_anim_a_wait60;
+        obj->state = jojora_taunt_wait;
     }
 }
 
-/* Once the object's animation has ended, starts sprite action 0xA, sets a 60-frame timer (0x3C) and moves the
- * object to obj_countdown_then_anim_b. Does nothing while the flag is clear. */
-void obj_anim_a_wait60(struct Actor *obj)
+void jojora_taunt_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->timer = 0x3C;
-        obj->state = obj_countdown_then_anim_b;
+        obj->state = jojora_taunt_end;
     }
 }
 
-/* While the pose's timed flag (0x8) is set, count obj->timer down. When it reaches
-   zero, switch the sprite to action 0xB and move on to enemy_go_home_when_there. */
-void obj_countdown_then_anim_b(struct Actor *obj)
+void jojora_taunt_end(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 0xB, 0, 0);
-            obj->state = enemy_go_home_when_there;
-        }
+        sprite_set_action(obj, 0xB, 0, 0);
+        obj->state = enemy_go_home_when_there;
     }
 }

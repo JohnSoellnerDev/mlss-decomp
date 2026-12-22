@@ -349,12 +349,9 @@ void obj_integrate_and_speed(struct Actor *m)
  * limit. Returns 1 once the limit is reached (and stops the speed). */
 u32 obj_step_accum_clamp(struct Actor *obj)
 {
-    s32 height;
-
     obj->arcHeight += obj->dhStep;
-    height = obj->baseZ + obj->arcHeight;
-    obj->posZ = height;
-    if (obj->ground < height)
+    obj->posZ = obj->baseZ + obj->arcHeight;
+    if (obj->ground < obj->posZ)
     {
         return 0;
     }

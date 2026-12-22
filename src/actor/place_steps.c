@@ -27,7 +27,6 @@
    0x6C, plays the phase's action (4, 8 or 0xC) and goes on to spawn_phase_child. */
 void place_parts_by_phase_then_wait(struct Actor *obj)
 {
-    s32 wait;
     if (--obj->timer <= 0)
     {
         if (obj->u.dx == 0 || obj->u.dx == 2)
@@ -43,9 +42,8 @@ void place_parts_by_phase_then_wait(struct Actor *obj)
     }
     if (obj->sprite->flags.bits.animDone)
     {
-        wait = obj->targetX - 1;
-        obj->targetX = wait;
-        if (wait <= 0)
+        obj->targetX -= 1;
+        if (obj->targetX <= 0)
         {
             sound_stop_song(0x6C);
             switch (obj->u.dx)
@@ -403,7 +401,7 @@ void slide_step_to_target(struct Actor *obj)
 {
     if (obj->work.spin.kind == 2)
     {
-        obj->work.spin.rotation += -0x600;
+        obj->work.spin.rotation -= 0x600;
         obj->sprite->rotation = obj->work.spin.rotation;
     }
     obj->posX += 0x200;
@@ -441,26 +439,20 @@ void periodic_spawn_step(struct Actor *obj)
 
     bro1 = gWorld->slots[SLOT_MARIO];
     bro2 = gWorld->slots[SLOT_LUIGI];
-    if (bro1->body.motionLeft == 0 && bro2->body.motionLeft == 0)
+    if (bro1->body.motionLeft == 0 && bro2->body.motionLeft == 0 && --obj->targetZ <= 0)
     {
-        if (--obj->targetZ <= 0)
-        {
-            place_steps_spawn_random_child(obj);
-            obj->targetZ = 60;
-        }
+        place_steps_spawn_random_child(obj);
+        obj->targetZ = 60;
     }
     if (--obj->timer <= 0)
     {
         effect_spawn_at(0x23D5, BASE_PX(obj), obj);
         obj->timer = 16;
     }
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->targetX <= 0)
     {
-        if (--obj->targetX <= 0)
-        {
-            sound_stop_song(0x157);
-            obj->state = child_gone_place_notify;
-        }
+        sound_stop_song(0x157);
+        obj->state = child_gone_place_notify;
     }
 }
 
@@ -557,18 +549,15 @@ void timer_place_then_fire(struct Actor *obj)
  */
 void effect_timer_step(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 6, 0, 0);
-            play_sound(0xAF, -1);
-            effect_spawn_at(0x2470, BASE_PX(obj), obj);
-            gEffectFollower = actor_spawn_hitbox(obj, 0x183E);
-            obj->handlers[0] = unlink_then_step_64c8;
-            obj->handlers[2] = lookup_part_b_then_prep;
-            obj->state = pose_action7_place_then_move;
-        }
+        sprite_set_action(obj, 6, 0, 0);
+        play_sound(0xAF, -1);
+        effect_spawn_at(0x2470, BASE_PX(obj), obj);
+        gEffectFollower = actor_spawn_hitbox(obj, 0x183E);
+        obj->handlers[0] = unlink_then_step_64c8;
+        obj->handlers[2] = lookup_part_b_then_prep;
+        obj->state = pose_action7_place_then_move;
     }
 }
 
@@ -729,7 +718,7 @@ void move_speed280_then_wait(struct Actor *obj)
  * height and pose offset go to 0, the sprite plays action 0xC, and it moves on to stop_when_pose_active_b. */
 void drift_back_then_index(struct Actor *obj)
 {
-    obj->work.vars[0] += -0x1000;
+    obj->work.vars[0] -= 0x1000;
     obj->sprite->rotation = obj->work.vars[0];
     if (--obj->timer <= 0)
     {
@@ -910,7 +899,7 @@ void shrink_then_finish(struct Actor *obj)
 
     if (obj->work.spin.kind == 2)
     {
-        obj->work.spin.rotation += -0x600;
+        obj->work.spin.rotation -= 0x600;
         obj->sprite->rotation = obj->work.spin.rotation;
     }
     if (obj->work.spin.scale > 0)

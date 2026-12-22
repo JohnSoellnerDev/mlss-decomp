@@ -231,21 +231,17 @@ void obj_drop_land_spawn_child(struct Actor *obj)
  * action 0 and arrives (actor_end_attack). */
 void obj_settle_step_land_slot69(struct Actor *obj)
 {
-    s32 scaledX = obj->u.dx * 253;
-    s32 height;
-
-    obj->u.dx = scaledX / 0x100;
+    obj->u.dx = (obj->u.dx * 253) / 0x100;
     obj->dy = (obj->dy * 253) / 0x100;
     obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
-    height = obj->baseZ + obj->dh;
-    obj->posZ = height;
+    obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh > 0)
     {
         return;
     }
-    if (height > obj->part->homeZ)
+    if (obj->posZ > obj->part->homeZ)
     {
         return;
     }
@@ -387,10 +383,9 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     trail->child = child->child;
     child->child = trail;
     trail->flags.bits.noShadow = 1;
-    node = sprite_node_take();
-    trail->node = node;
-    node->sprite = trail->sprite;
-    node->chain = ACTOR_NODE(trail);
+    trail->node = sprite_node_take();
+    trail->node->sprite = trail->sprite;
+    trail->node->chain = ACTOR_NODE(trail);
     trail->life = 20;
     trail->timer = 1;
     trail->work.vars[3] = 5;
@@ -633,27 +628,25 @@ u32 step_goto_wait_free_e000(struct Actor *obj)
  * each of them then plays its own pose chain once the state is free. */
 u32 obj_random_wait_free_pick(struct Actor *obj)
 {
-    void (*nextState)(struct Actor *);
     u32 choice = rand_below(4, mt19937_next());
 
     switch (choice)
     {
     case 0:
-        nextState = obj_wait_free_then_e000;
+        obj->state = obj_wait_free_then_e000;
         break;
     case 1:
-        nextState = obj_wait_free_then_dfd4;
+        obj->state = obj_wait_free_then_dfd4;
         break;
     case 2:
-        nextState = obj_wait_free_then_dfa8;
+        obj->state = obj_wait_free_then_dfa8;
         break;
     case 3:
-        nextState = obj_wait_free_then_df7c;
+        obj->state = obj_wait_free_then_df7c;
         break;
     default:
         return 1;
     }
-    obj->state = nextState;
     return 1;
 }
 

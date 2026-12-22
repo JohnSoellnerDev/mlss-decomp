@@ -574,9 +574,8 @@ void spawn_child_anim(struct Actor *body)
     if (body->flags.motion.done)
     {
         child = obj_spawn_linked(body, 0x40C2, partner);
-        riseAnim = rise_anim1;
-        child->state = riseAnim;
-        riseAnim(child);
+        child->state = rise_anim1;
+        child->state(child);
         if (body->part->hp != 0)
         {
             body->motionStart = 0x4000;
@@ -1034,11 +1033,9 @@ void wander_step(struct Actor *body)
 void set_focus_pos_a(struct Actor *body)
 {
     s32 destX;
-    s32 startX;
 
-    startX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
-    body->posX = startX;
-    body->baseX = startX;
+    body->posX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
+    body->baseX = body->posX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
     body->showFlags.bits.shadow = 1;
@@ -1089,12 +1086,10 @@ void release_fx_a(struct Actor *body)
 void set_focus_pos_b(struct Actor *body)
 {
     s32 x;
-    s32 startX;
 
     /* positions are 24.8 fixed point */
-    startX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
-    body->posX = startX;
-    body->baseX = startX;
+    body->posX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
+    body->baseX = body->posX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
     if (body->part->hp != 0)
@@ -1138,12 +1133,10 @@ void release_fx_b(struct Actor *body)
 void set_focus_pos_c(struct Actor *body)
 {
     s32 x;
-    s32 startX;
 
     /* positions are 24.8 fixed point */
-    startX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
-    body->posX = startX;
-    body->baseX = startX;
+    body->posX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
+    body->baseX = body->posX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
     if (body->part->hp != 0)

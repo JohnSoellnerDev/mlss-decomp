@@ -156,9 +156,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
     {
         entry = enemy_target_bro(parent);
         {
-            s32 lo = sensor->minHeight << 8;
-
-            if (lo <= entry->posZ + entry->zOffset &&
+            if ((sensor->minHeight << 8) <= entry->posZ + entry->zOffset &&
                 (sensor->maxHeight << 8) >= entry->posZ + entry->zOffset)
             {
                 pick2 = rand_below(4, mt19937_next());

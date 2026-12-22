@@ -37,6 +37,18 @@ s32 contact_face(struct Actor *self, struct Actor *other);
         START_MOVE(obj, speed);      \
     }
 
+/* MOVE_TO; the compiler makes another code of this order */
+#define WALK_TO(obj, x, y, z, speed)     \
+    {                                    \
+        (obj)->targetX = (x);            \
+        (obj)->targetY = (y);            \
+        (obj)->targetZ = (z);            \
+        (obj)->motionSpeed = (speed);    \
+        (obj)->flags.bits.absTarget = 1; \
+        (obj)->motionStart = 0;          \
+        start_motion(obj);               \
+    }
+
 #define MOVE_HOME(obj, speed) MOVE_TO(obj, (obj)->part->homeX, (obj)->part->homeY, (obj)->part->homeZ, speed)
 
 /* The point that START_ARC and FLY_ARC start from, in pixels */

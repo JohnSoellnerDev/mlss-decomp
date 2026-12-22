@@ -112,16 +112,15 @@ void part_launch_a(struct Actor *obj)
         part_child_flags(obj, shot);
         shot->handler68 = actor_end_attack;
         shot->attack = obj->attack;
-        target = obj->target;
-        shot->target = target;
-        target->mode.bits.hurt = 0;
+        shot->target = obj->target;
+        shot->target->mode.bits.hurt = 0;
         obj_list_push_default(shot);
         for (i = 1; i < 4; i++)
             shot->handlers[i] = NULL;
         shot->drawGroup = 3;
 
         // During the flight dx/dy/dh hold the start point in pixels and
-        // targetX/targetY/targetZ the distance (1/256 px) from there to the target.
+        // targetX/targetY/targetZ the distance (1/256 px) from there to the shot->target.
         shot->u.dx = shot->baseX / 256;
         shot->dy = shot->baseY / 256;
         shot->dh = shot->baseZ / 256;

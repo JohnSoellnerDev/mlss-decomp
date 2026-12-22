@@ -189,16 +189,13 @@ void gunner_guy_go_home(struct Actor *obj)
 
 void gunner_guy_aim(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            if (obj->work.charge.variant == 0)
-                sprite_set_action(obj, 4, 0, 0);
-            else
-                sprite_set_action(obj, 7, 0, 0);
-            obj->state = gunner_guy_fire;
-        }
+        if (obj->work.charge.variant == 0)
+            sprite_set_action(obj, 4, 0, 0);
+        else
+            sprite_set_action(obj, 7, 0, 0);
+        obj->state = gunner_guy_fire;
     }
 }
 
@@ -276,17 +273,14 @@ void cannon_roll_out(struct Actor *obj)
 
 void gunner_guy_load_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            if (obj->work.charge.variant == 0)
-                sprite_set_action(obj, 0xD, 0, 0);
-            else
-                sprite_set_action(obj, 0x10, 0, 0);
-            obj->state = gunner_guy_mount;
-            obj->timer = 0;
-        }
+        if (obj->work.charge.variant == 0)
+            sprite_set_action(obj, 0xD, 0, 0);
+        else
+            sprite_set_action(obj, 0x10, 0, 0);
+        obj->state = gunner_guy_mount;
+        obj->timer = 0;
     }
 }
 
@@ -529,38 +523,35 @@ void bob_omb_hop_down(struct Actor *obj)
 /* The Time Bob-omb runs to the middle between the heroes and hits both; no hammer stops it. */
 void bob_omb_set_off(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        sprite_set_action(obj, 5, 0, 0);
+        if (obj->u.dx == 0)
         {
-            sprite_set_action(obj, 5, 0, 0);
-            if (obj->u.dx == 0)
-            {
-                obj->targetX = obj->target->part->homeX;
-                obj->targetY = obj->target->part->homeY;
-                obj->motionSpeed = obj->work.drop.speed;
-            }
-            else
-            {
-                obj->targetX = 0x3000;
-                obj->targetY = obj->baseY;
-                obj->motionSpeed = 0x200;
-            }
-            obj->motionStart = 0;
-            obj->targetZ = obj->baseZ;
-            obj->flags.bits.absTarget = 1;
-            start_motion(obj);
-            obj_list_push_default(obj);
-            obj->handlers[0] = NULL;
-            obj->timer = 15;
-            if (obj->u.dx == 0)
-                obj->handlers[2] = bob_omb_hit_by_hammer;
-            obj->state = bob_omb_run;
-            if (obj->u.dx == 0)
-                play_sound(0x81, -1);
-            else
-                play_sound(0x81, -1);
+            obj->targetX = obj->target->part->homeX;
+            obj->targetY = obj->target->part->homeY;
+            obj->motionSpeed = obj->work.drop.speed;
         }
+        else
+        {
+            obj->targetX = 0x3000;
+            obj->targetY = obj->baseY;
+            obj->motionSpeed = 0x200;
+        }
+        obj->motionStart = 0;
+        obj->targetZ = obj->baseZ;
+        obj->flags.bits.absTarget = 1;
+        start_motion(obj);
+        obj_list_push_default(obj);
+        obj->handlers[0] = NULL;
+        obj->timer = 15;
+        if (obj->u.dx == 0)
+            obj->handlers[2] = bob_omb_hit_by_hammer;
+        obj->state = bob_omb_run;
+        if (obj->u.dx == 0)
+            play_sound(0x81, -1);
+        else
+            play_sound(0x81, -1);
     }
 }
 

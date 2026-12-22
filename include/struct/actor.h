@@ -290,7 +290,7 @@ union ActorWork
 
     struct
     {
-        s32 row; /* of gStepSequenceTable */
+        s32 row;
         s32 launched;
         s32 frame;
         s32 loops;
@@ -439,6 +439,36 @@ union ActorWork
         s32 unused;
         s32 variant; /* which of the enemy's two attacks */
     } charge;
+
+    struct
+    {
+        s32 shots;
+        s32 speed;
+        s32 pause; /* frames between them */
+    } spit;
+
+    struct
+    {
+        s32 left; /* blows still to come */
+        s32 unused[2];
+        s32 hero; /* bit 0: the hero whose turn it is */
+    } blows;
+
+    /* bobs up and down on its way */
+    struct
+    {
+        s32 speed;
+        s32 phase; /* 256 for a full turn */
+    } bob;
+
+    /* one of the four sisters */
+    struct
+    {
+        s32 look; /* 0 or 1: which of the two sets of pictures */
+        s32 hero; /* PARTY_* of the hero she attacks */
+        s32 unused;
+        s32 caught;
+    } sister;
 
     /* a Malibut's bubble */
     struct

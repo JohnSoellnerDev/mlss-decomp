@@ -170,21 +170,18 @@ u32 fuzzbush_throw(struct Actor *obj)
 
 void fuzzbush_throw_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        obj->work.volley.next++;
+        if (--obj->work.volley.left > 0)
         {
-            obj->work.volley.next++;
-            if (--obj->work.volley.left > 0)
-            {
-                sprite_set_action(obj, 7, 0, 0);
-                obj->state = fuzzbush_throw_release;
-            }
-            else
-            {
-                sprite_set_action(obj, 0xA, 0, 0);
-                obj->state = fuzzbush_throw_end;
-            }
+            sprite_set_action(obj, 7, 0, 0);
+            obj->state = fuzzbush_throw_release;
+        }
+        else
+        {
+            sprite_set_action(obj, 0xA, 0, 0);
+            obj->state = fuzzbush_throw_end;
         }
     }
 }
@@ -238,15 +235,12 @@ void fuzzbush_throw_arrive(struct Actor *obj)
 /* Three or four burrs. */
 void fuzzbush_throw_shake(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 6, 0, 0);
-            obj->work.volley.next = obj->work.volley.first;
-            obj->work.volley.left = (mt19937_next() & 1) + 3;
-            obj->state = fuzzbush_throw_raise;
-        }
+        sprite_set_action(obj, 6, 0, 0);
+        obj->work.volley.next = obj->work.volley.first;
+        obj->work.volley.left = (mt19937_next() & 1) + 3;
+        obj->state = fuzzbush_throw_raise;
     }
 }
 
@@ -825,13 +819,10 @@ void ice_shot_burst(struct Actor *obj)
 
 void ice_snifit_shoot_charge(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->u.dx <= 0)
     {
-        if (--obj->u.dx <= 0)
-        {
-            sprite_set_action(obj, 7, 0, 0);
-            obj->state = ice_snifit_shoot_fire;
-        }
+        sprite_set_action(obj, 7, 0, 0);
+        obj->state = ice_snifit_shoot_fire;
     }
 }
 

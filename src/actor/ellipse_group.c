@@ -38,7 +38,6 @@ extern s8 gScriptA[];
 void build_part_chain(struct Actor *body)
 {
     struct Actor *part;
-    struct DrawNode *chainHead;
     struct SpriteNode *node;
     struct SpriteNode *link;
     s32 i;
@@ -58,10 +57,9 @@ void build_part_chain(struct Actor *body)
         part->flags.bits.flatShadow = 1;
         obj_list_push_default(part);
         link = ACTOR_NODE(part);
-        chainHead = sprite_node_take();
-        part->node = chainHead;
-        chainHead->sprite = part->sprite;
-        chainHead->chain = link;
+        part->node = sprite_node_take();
+        part->node->sprite = part->sprite;
+        part->node->chain = link;
         for (i = 0; i < 8; i++)
         {
             node = sprite_node_alloc(part->posX, part->posY, part->posZ);
@@ -472,10 +470,9 @@ void build_twin_part_chain(struct Actor *body)
         sprite->scaleY = 4;
         sprite->scaleX = 4;
         node = ACTOR_NODE(trail);
-        list = sprite_node_take();
-        trail->node = list;
-        list->sprite = trail->sprite;
-        list->chain = ACTOR_NODE(trail);
+        trail->node = sprite_node_take();
+        trail->node->sprite = trail->sprite;
+        trail->node->chain = ACTOR_NODE(trail);
         for (i = 1; i < 20; i++)
         {
             /* flag every node whose index is not a multiple of 10 (% through the IWRAM routine) */
@@ -629,7 +626,6 @@ void move_base_toward_target(struct Actor *body)
  */
 void swing_then_draw(struct Actor *body)
 {
-    s32 radius;
     s32 scale;
     s32 trig;
     s32 offsetX;
@@ -637,12 +633,11 @@ void swing_then_draw(struct Actor *body)
 
     /* timer is the outward speed in this phase */
     body->u.dx += 0x33;
-    radius = body->targetZ + body->u.dx;
-    body->targetZ = radius;
-    if (radius <= 0x4FFF)
+    body->targetZ += body->u.dx;
+    if (body->targetZ <= 0x4FFF)
     {
-        /* the sprite shrinks as the radius grows */
-        scale = DIV(0x5000 - radius, 0x50 - body->dh);
+        /* the sprite shrinks as the body->targetZ grows */
+        scale = DIV(0x5000 - body->targetZ, 0x50 - body->dh);
         sprite = body->sprite;
         scale = (scale < 4) ? 4 : scale;
         sprite->scaleY = scale;

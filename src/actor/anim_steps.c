@@ -42,19 +42,16 @@ void obj_wait_then_effect(struct Actor *obj)
 {
     s32 index = obj->motionLeft;
 
-    if (index == 0)
+    if (index == 0 && --obj->timer < 0)
     {
-        if (--obj->timer < 0)
-        {
-            obj->work.vars[3] = 0;
-            sprite_set_action(obj, 9, 0, 0);
-            actor_spawn_hitbox(obj, 0x138A);
-            play_sound(0xAF, -1);
-            obj->handlers[1] = obj_lookup_part_then_check;
-            obj->handler54 = (void(*))index;
-            obj->timer = 0;
-            obj->state = obj_wait_then_state_78c;
-        }
+        obj->work.vars[3] = 0;
+        sprite_set_action(obj, 9, 0, 0);
+        actor_spawn_hitbox(obj, 0x138A);
+        play_sound(0xAF, -1);
+        obj->handlers[1] = obj_lookup_part_then_check;
+        obj->handler54 = (void(*))index;
+        obj->timer = 0;
+        obj->state = obj_wait_then_state_78c;
     }
 }
 
@@ -706,15 +703,11 @@ void obj_wait_target_h800_motion(struct Actor *obj)
 // and moves to obj_index_prep_a_motion_part_b.
 void obj_index_timer_motion_b(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer < 0)
     {
-        if (--obj->timer < 0)
-        {
-            MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ,
-                    0x400);
-            sprite_set_action(obj, 2, 0, 0);
-            obj->state = obj_index_prep_a_motion_part_b;
-        }
+        MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->part->homeZ, 0x400);
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = obj_index_prep_a_motion_part_b;
     }
 }
 
@@ -738,16 +731,13 @@ void obj_target_motion_action8_notify(struct Actor *obj)
  * prep state to finish. */
 void obj_index_timer_motion_c(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer < 0)
     {
-        if (--obj->timer < 0)
-        {
-            sound_stop_song(0x81);
-            MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY,
-                    obj->target->part->homeZ, 0x400);
-            sprite_set_action(obj, 2, 0, 0);
-            obj->state = obj_index_prep_a_motion_part;
-        }
+        sound_stop_song(0x81);
+        MOVE_TO(obj, obj->target->part->homeX + 0x2800, obj->target->part->homeY, obj->target->part->homeZ,
+                0x400);
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = obj_index_prep_a_motion_part;
     }
 }
 
@@ -1189,15 +1179,12 @@ void obj_wait_then_follow_owner_speed(struct Actor *obj)
  * release (obj_wait_index_release_11a). */
 void obj_wait_index_then_move_to_data(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            obj_list_remove(obj);
-            MOVE_HOME(obj, 0x600);
-            sprite_set_action(obj, 5, 0, 0);
-            obj->state = obj_wait_index_release_11a;
-        }
+        obj_list_remove(obj);
+        MOVE_HOME(obj, 0x600);
+        sprite_set_action(obj, 5, 0, 0);
+        obj->state = obj_wait_index_release_11a;
     }
 }
 
@@ -1247,24 +1234,18 @@ void obj_wait_then_place_at_owner(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         struct ActorPart *data;
-        s32 startX;
-        s32 startY;
-        s32 startH;
 
         if (--obj->timer < 0)
         {
             obj_list_push_default(obj);
             obj->handlers[1] = obj_await_part;
             data = obj->target->part;
-            startX = data->homeX + (obj->work.vars[1] << 8);
-            obj->baseX = startX;
-            obj->posX = startX;
-            startY = data->homeY;
-            obj->baseY = startY;
-            obj->posY = startY;
-            startH = data->homeZ;
-            obj->baseZ = startH;
-            obj->posZ = startH;
+            obj->baseX = data->homeX + (obj->work.vars[1] << 8);
+            obj->posX = obj->baseX;
+            obj->baseY = data->homeY;
+            obj->posY = obj->baseY;
+            obj->baseZ = data->homeZ;
+            obj->posZ = obj->baseZ;
             obj->targetX = data->homeX + 0x400;
             obj->targetY = data->homeY;
             obj->targetZ = data->homeZ;
@@ -1631,17 +1612,14 @@ void obj_pose_active_attach_unlink(struct Actor *obj)
  * obj_wait_index_go_idle. */
 void obj_wait_index_then_release_move(struct Actor *obj)
 {
-    if (obj->motionLeft == 0)
+    if (obj->motionLeft == 0 && --obj->timer < 0)
     {
-        if (--obj->timer < 0)
-        {
-            obj_list_remove(obj);
-            sound_stop_song(0x81);
-            MOVE_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY,
-                    obj->target->part->homeZ, 0x600);
-            sprite_set_action(obj, 2, 0, 0);
-            obj->state = obj_wait_index_go_idle;
-        }
+        obj_list_remove(obj);
+        sound_stop_song(0x81);
+        MOVE_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY, obj->target->part->homeZ,
+                0x600);
+        sprite_set_action(obj, 2, 0, 0);
+        obj->state = obj_wait_index_go_idle;
     }
 }
 

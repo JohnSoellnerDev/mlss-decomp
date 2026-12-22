@@ -60,9 +60,8 @@ void anuboo_beam_shoot(struct Actor *obj)
         child->node->layer = gWorld->affine.bits.affineNext--;
         for (i = 0; i < 11; i++)
         {
-            node = sprite_node_alloc(child->posX, child->posY, child->posZ);
-            nextLink->next = node;
-            nextLink = node;
+            nextLink->next = sprite_node_alloc(child->posX, child->posY, child->posZ);
+            nextLink = nextLink->next;
         }
         nextLink->next = NULL;
         child->state = anuboo_beam_grow;
@@ -556,14 +555,11 @@ void starkiss_kiss_show_hero(struct Actor *obj)
 
 void starkiss_kiss_pucker(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 6, 0, 0);
-            play_sound(0xAE, -1);
-            obj->state = starkiss_kiss_blow;
-        }
+        sprite_set_action(obj, 6, 0, 0);
+        play_sound(0xAE, -1);
+        obj->state = starkiss_kiss_blow;
     }
 }
 
@@ -749,16 +745,13 @@ void sand_cheep_hit_wait(struct Actor *obj)
 
 void sharkbone_bite_snap(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 0xB, 0, 0);
-            actor_spawn_hitbox(obj, 0x1471);
-            obj->handlers[1] = sharkbone_hit_by_jump;
-            play_sound(0x83, -1);
-            obj->state = sharkbone_bite_hold;
-        }
+        sprite_set_action(obj, 0xB, 0, 0);
+        actor_spawn_hitbox(obj, 0x1471);
+        obj->handlers[1] = sharkbone_hit_by_jump;
+        play_sound(0x83, -1);
+        obj->state = sharkbone_bite_hold;
     }
 }
 
@@ -834,12 +827,9 @@ void sharkbone_bite_end(struct Actor *obj)
 
 void sharkbone_bite_close(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 0xD, 0, 0);
-            obj->state = sharkbone_bite_end;
-        }
+        sprite_set_action(obj, 0xD, 0, 0);
+        obj->state = sharkbone_bite_end;
     }
 }

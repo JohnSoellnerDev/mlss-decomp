@@ -80,9 +80,9 @@ void malibut_bubble_fly(struct Actor *obj)
         obj->u.dx = 0;
     }
     if (obj->work.bubble.big == 0)
-        obj->posX += -0x219;
+        obj->posX -= 0x219;
     else
-        obj->posX += -0x133;
+        obj->posX -= 0x133;
     offsetX = obj->baseX - obj->work.bubble.x;
     obj->posY = obj->work.bubble.y + offsetX * obj->targetY / obj->targetX;
     if (obj->posX / 0x100 < -0x20)
@@ -697,16 +697,13 @@ void oucher_glass_spout_release(struct Actor *obj)
 
 void glass_spout_rise(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 1, 0, 0);
-            gEffectFollower = actor_spawn_hitbox(obj, 0x14F2);
-            obj->handlers[1] = glass_spout_jumped_low;
-            effect_spawn_at(0xF16, BASE_PX(obj), obj);
-            obj->state = glass_spout_grow;
-        }
+        sprite_set_action(obj, 1, 0, 0);
+        gEffectFollower = actor_spawn_hitbox(obj, 0x14F2);
+        obj->handlers[1] = glass_spout_jumped_low;
+        effect_spawn_at(0xF16, BASE_PX(obj), obj);
+        obj->state = glass_spout_grow;
     }
 }
 
@@ -758,16 +755,14 @@ s32 glass_drop_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 void glass_drop_fall(struct Actor *obj)
 {
     s32 dxPx;
-    s32 height;
     s32 drop;
 
     obj->sprite->rotation += 0x200;
     obj->posX -= 0xE6;
     dxPx = (obj->posX - obj->targetX) / 0x100;
     drop = (dxPx * dxPx) * 17;
-    height = obj->targetZ - drop;
-    obj->posZ = height;
-    if (height <= 2047)
+    obj->posZ = obj->targetZ - drop;
+    if (obj->posZ <= 2047)
     {
         effect_spawn_at(0xF08, BASE_PX(obj), obj);
         obj_release(obj);

@@ -157,7 +157,6 @@ enum HomingState
  * knocked away when hit, and is done once it leaves the view. Returns 1 when the object is finished. */
 u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 msg)
 {
-    s32 y;
     s32 angle;
 
     switch (msg)
@@ -268,7 +267,6 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
             break;
         case HOMING_KNOCKED:
             trans_obj_fall(obj, gravity);
-            y = obj->pos.y;
             /* gone once it is more than 256 px left of the view or 300 px right of it */
             if (obj->pos.x - *view < -0x10000 || obj->pos.x - *view > 0x12C00)
             {
@@ -277,7 +275,7 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
                 return 1;
             }
             obj->u.mover.phase += 4;
-            obj->pos.y = y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
+            obj->pos.y = obj->pos.y + ((gCosineTable[obj->u.mover.phase & 0xFF] / 64) >> 1);
             break;
         case HOMING_DONE:
             obj->pos.x = 0;

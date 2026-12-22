@@ -269,17 +269,12 @@ void tanoomba_mimic_hop_fly(struct Actor *obj)
     }
     else
     {
-        s32 arcX;
-        s32 arcY;
-
-        arcX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-        obj->posX = arcX;
-        arcY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
-        obj->posY = arcY;
+        obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
+        obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
         fromPeak = obj->timer - obj->work.arc.frames / 2;
 
         obj->posZ = (fromPeak * fromPeak) * obj->work.arc.curve + (obj->targetZ << 8) + (obj->dh << 8);
-        child->posX = arcX;
+        child->posX = obj->posX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
         obj->timer++;
@@ -300,7 +295,6 @@ void tanoomba_mimic_hop_fly(struct Actor *obj)
 void tanoomba_mimic_stomp(struct Actor *obj)
 {
     struct Actor *child;
-    s32 arcX;
 
     child = obj->child;
     if (child->work.aim.hero != 0)
@@ -309,13 +303,12 @@ void tanoomba_mimic_stomp(struct Actor *obj)
     }
     else
     {
-        arcX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
-        obj->posX = arcX;
+        obj->posX = (obj->work.arc.dx * obj->timer) / obj->work.arc.frames + (obj->u.dx << 8);
         obj->posY = (obj->work.arc.dy * obj->timer) / obj->work.arc.frames + (obj->dy << 8);
         obj->posZ = (obj->timer - obj->work.arc.frames / 2) * (obj->timer - obj->work.arc.frames / 2) *
                         obj->work.arc.curve +
                     (obj->targetZ << 8) + (obj->dh << 8);
-        child->posX = arcX;
+        child->posX = obj->posX;
         child->posY = obj->posY;
         child->posZ = obj->posZ;
         obj->timer++;

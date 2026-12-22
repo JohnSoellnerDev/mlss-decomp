@@ -80,9 +80,6 @@ void start_child_chain(struct Actor *body)
     s32 b1;
     s32 b2;
     s32 b3;
-    s32 x;
-    s32 y;
-    s32 z;
     u32 *srcTime;
     u32 *srcA0;
     u32 *srcA4;
@@ -113,13 +110,11 @@ void start_child_chain(struct Actor *body)
                     row1 = table + 1;
                     b2 = *(const s8 *)(offset + (u32)row1);
                     b3 = cursor[2];
-                    x = child->posX + (b1 << 8);
-                    child->posX = x;
-                    y = child->posY + (b2 << 8);
-                    child->posY = y;
-                    z = child->posZ + (b3 << 8);
-                    child->posZ = z;
-                    effect_spawn_at(0xE82, x / 0x100, y / 0x100, z / 0x100, child);
+                    child->posX += (b1 << 8);
+                    child->posY += (b2 << 8);
+                    child->posZ += (b3 << 8);
+                    effect_spawn_at(0xE82, child->posX / 0x100, child->posY / 0x100, child->posZ / 0x100,
+                                    child);
                     play_sound(0x86, -1);
                     child->flags.bits.attached = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);

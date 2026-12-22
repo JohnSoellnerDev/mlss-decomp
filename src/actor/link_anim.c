@@ -50,16 +50,13 @@ static inline void place_effect_at_base(struct Actor *obj, u32 id)
  * 0x89 to -1, places effect 0x2983 at the base, waits 0x3C more and moves on to link_actor_pair_start. */
 void countdown_set_anim_0b_place_part(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            sprite_set_action(obj, 0xB, 0, 0);
-            play_sound(0x89, -1);
-            place_effect_at_base(obj, 0x2983);
-            obj->timer = 0x3C;
-            obj->state = link_actor_pair_start;
-        }
+        sprite_set_action(obj, 0xB, 0, 0);
+        play_sound(0x89, -1);
+        place_effect_at_base(obj, 0x2983);
+        obj->timer = 0x3C;
+        obj->state = link_actor_pair_start;
     }
 }
 
@@ -88,8 +85,6 @@ static inline struct SpriteNode *alloc_node_at(struct Actor *obj)
 // to countdown_phase_then_wait.
 void link_actor_pair_start(struct Actor *obj)
 {
-    struct ActorPart *heroA;
-    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *child;
@@ -101,12 +96,10 @@ void link_actor_pair_start(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         obj->timer = 0x20;
-        heroA = gWorld->slots[SLOT_MARIO];
-        bodyA = &heroA->body;
-        heroB = gWorld->slots[SLOT_LUIGI];
-        bodyB = &heroB->body;
-        heroA->body.mode.bits.hurt = 0;
-        heroB->body.mode.bits.hurt = 0;
+        bodyA = &gWorld->slots[SLOT_MARIO]->body;
+        bodyB = &gWorld->slots[SLOT_LUIGI]->body;
+        bodyA->mode.bits.hurt = 0;
+        bodyB->mode.bits.hurt = 0;
         gBodyACallbackSave = bodyA->state;
         gBodyBCallbackSave = bodyB->state;
         bodyA->sprite->flags.bits.hold = 1;
@@ -628,12 +621,10 @@ void set_anim_14_spawn_child(struct Actor *obj)
  * onceScale goes back to 0x100, sound 0x3B and effect 0x2A0C play and it is removed next frame. */
 void tick_mode_and_remove_when_low(struct Actor *shot)
 {
-    s32 count;
     s32 cut;
 
-    count = shot->targetZ - 1;
-    shot->targetZ = count;
-    if (count <= 0)
+    shot->targetZ -= 1;
+    if (shot->targetZ <= 0)
     {
         effect_spawn_at(0x29E8, shot->baseX / 0x100, shot->baseY / 0x100, 0, shot);
         shot->targetZ = 0x10;
@@ -722,12 +713,10 @@ s32 slot_step_or_remove(struct Actor *shot, struct Actor *hero, s32 kind)
  * with anim0_clear_cb_if_active_b. */
 void timer_spawn_child_402f(struct Actor *obj)
 {
-    s32 t;
     struct Actor *child;
 
-    t = obj->work.turn.time - 1;
-    obj->work.turn.time = t;
-    if (t <= 0)
+    obj->work.turn.time -= 1;
+    if (obj->work.turn.time <= 0)
     {
         obj->work.turn.time = 0x50;
         if (--obj->timer >= 0)
@@ -823,11 +812,10 @@ void spawn_child_4030_with_nodes(struct Actor *obj)
         child->state = scroll_queue_and_cull;
         child->dh = 0x2222;
         slot = ACTOR_NODE(child);
-        node = sprite_node_take();
-        child->node = node;
-        node->sprite = child->sprite;
-        node->chain = slot;
-        node->layer = gWorld->affine.bits.affineNext--;
+        child->node = sprite_node_take();
+        child->node->sprite = child->sprite;
+        child->node->chain = slot;
+        child->node->layer = gWorld->affine.bits.affineNext--;
         for (i = 0; i < 3; i++)
         {
             slot->next = sprite_node_alloc(child->posX, child->posY, child->posZ);
@@ -1017,14 +1005,11 @@ void finish_when_no_target(struct Actor *obj)
  * set_cb_if_no_target waits for the arrival. With no hops left the object stops (no callback). */
 void toggle_mode_until_timer_done(struct Actor *obj)
 {
-    s32 hopsLeft;
-
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x4029, 0);
-        hopsLeft = obj->work.sway.count - 1;
-        obj->work.sway.count = hopsLeft;
-        if (hopsLeft > 0)
+        obj->work.sway.count -= 1;
+        if (obj->work.sway.count > 0)
         {
             obj->work.sway.side = (obj->work.sway.side + 1) & 1;
             if (obj->work.sway.side == 0)
@@ -1130,31 +1115,28 @@ void start_child_at_main(struct Actor *obj)
  * (side gSpotSide: 0 = (120, 128) px, 1 = (112, 96) px); end_without_target waits for the arrival. */
 void timer_reset_pos_and_cb(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        obj_list_remove(obj);
+        sprite_set_action(obj, 0, 0, 0);
+        if (gSpotSide == 0)
         {
-            obj_list_remove(obj);
-            sprite_set_action(obj, 0, 0, 0);
-            if (gSpotSide == 0)
-            {
-                obj->targetX = 0x7800;
-                obj->targetY = 0x8000;
-                obj->targetZ = 0x1800;
-            }
-            else
-            {
-                obj->targetX = 0x7000;
-                obj->targetY = 0x6000;
-                obj->targetZ = 0x1800;
-            }
-            /* the target is an absolute point, not an offset */
-            obj->flags.bits.absTarget = 1;
-            obj->motionSpeed = 0x300; /* speed */
-            obj->motionStart = 0;
-            start_motion(obj);
-            obj->state = end_without_target;
+            obj->targetX = 0x7800;
+            obj->targetY = 0x8000;
+            obj->targetZ = 0x1800;
         }
+        else
+        {
+            obj->targetX = 0x7000;
+            obj->targetY = 0x6000;
+            obj->targetZ = 0x1800;
+        }
+        /* the target is an absolute point, not an offset */
+        obj->flags.bits.absTarget = 1;
+        obj->motionSpeed = 0x300; /* speed */
+        obj->motionStart = 0;
+        start_motion(obj);
+        obj->state = end_without_target;
     }
 }
 
@@ -1299,10 +1281,8 @@ void scroll_queue_and_cull(struct Actor *obj)
 /* Scrolls the sprite 0x280 units left (8.8 fixed point) and releases it once its pixel x is -32 or less. */
 void scroll_and_cull(struct Actor *obj)
 {
-    s32 posX = obj->posX + -0x280;
-
-    obj->posX = posX;
-    if (posX / 0x100 <= -0x20)
+    obj->posX -= 0x280;
+    if (obj->posX / 0x100 <= -0x20)
     {
         obj_release(obj);
     }
@@ -1677,20 +1657,17 @@ void random_anim_by_mode(struct Actor *obj)
  * anim_d_flagged. */
 void timer_anim_5_or_9(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        if (gSpotSide == 0)
         {
-            if (gSpotSide == 0)
-            {
-                sprite_set_action(obj, 5, 0x4029, 0);
-            }
-            else
-            {
-                sprite_set_action(obj, 9, 0x4029, 0);
-            }
-            obj->state = anim_d_flagged;
+            sprite_set_action(obj, 5, 0x4029, 0);
         }
+        else
+        {
+            sprite_set_action(obj, 9, 0x4029, 0);
+        }
+        obj->state = anim_d_flagged;
     }
 }
 
@@ -1758,19 +1735,14 @@ void start_phase_anim_d(struct Actor *obj)
  */
 void phase_step(struct Actor *obj)
 {
-    s32 ticks;
-    s32 nextPhase;
-
-    ticks = obj->work.vars[2] - 1;
-    obj->work.vars[2] = ticks;
-    if (ticks <= 0)
+    obj->work.vars[2] -= 1;
+    if (obj->work.vars[2] <= 0)
     {
         spawn_child_4059_moving(obj);
         play_sound(0x86, -1);
         obj->work.vars[2] = 6;
-        nextPhase = obj->work.sway.step + 1;
-        obj->work.sway.step = nextPhase;
-        if (nextPhase > 5 && obj->sprite->flags.bits.animDone)
+        obj->work.sway.step += 1;
+        if (obj->work.sway.step > 5 && obj->sprite->flags.bits.animDone)
         {
             if (gSpotSide == 0)
             {

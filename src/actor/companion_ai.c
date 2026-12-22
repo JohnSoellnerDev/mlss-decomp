@@ -388,14 +388,12 @@ void enemy_axis_limit_step(struct Room *parent, struct FieldObj *obj, EnemyFn *s
 void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     const struct DiveParams *rec;
-    s32 dz;
 
     rec = obj->ai.rec;
     if (obj->ai.timer != 0)
     {
-        dz = obj->zOffset - obj->moveStepZ;
-        obj->zOffset = dz;
-        if (obj->posZ + dz <= obj->moveDestZ)
+        obj->zOffset -= obj->moveStepZ;
+        if (obj->posZ + obj->zOffset <= obj->moveDestZ)
         {
             /* mode bits 0-2 = 1, animation end mode = 1 (hold the last frame) */
             obj->state = 1;
@@ -1166,15 +1164,12 @@ void start_drop_slot(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
  * moveDestZ; once it reaches that point, slot[0] takes the next state from slot[1]. */
 void behavior_fall_step(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    s32 dz;
-
     if (obj->sprite->flags.bits.animDone)
     {
         obj->state = 0;
     }
-    dz = obj->zOffset - obj->moveStepZ;
-    obj->zOffset = dz;
-    if (!(obj->tileContact & 1) && !(obj->tileContact & 2) && obj->posZ + dz > obj->moveDestZ)
+    obj->zOffset -= obj->moveStepZ;
+    if (!(obj->tileContact & 1) && !(obj->tileContact & 2) && obj->posZ + obj->zOffset > obj->moveDestZ)
     {
         return;
     }
@@ -1339,14 +1334,11 @@ void fall_landing_active(struct Room *parent, struct FieldObj *obj, EnemyFn *han
         u8 idx;
     } local;
 
-    s32 height;
-
     if (obj->sprite->flags.bits.animDone)
     {
         obj->state = 0;
     }
-    height = obj->zOffset - obj->moveStepZ;
-    obj->zOffset = height;
+    obj->zOffset -= obj->moveStepZ;
     if ((obj->tileContact & 1) || (obj->tileContact & 2))
     {
         if (obj->ai.broInReach && (obj->ai.chasesBro && find_active_entry(parent, &local.idx)))
@@ -1358,7 +1350,7 @@ void fall_landing_active(struct Room *parent, struct FieldObj *obj, EnemyFn *han
             *handlerSlot = start_axis_wander_alt;
         }
     }
-    else if (obj->posZ + height <= obj->moveDestZ)
+    else if (obj->posZ + obj->zOffset <= obj->moveDestZ)
     {
         *handlerSlot = fall_landing_active_state;
     }
@@ -1477,15 +1469,12 @@ void fall_landing_active_state(struct Room *parent, struct FieldObj *ent, EnemyF
  */
 void fall_landing_check_1d8(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    s32 dz;
-
     if (obj->sprite->flags.bits.animDone)
     {
         obj->state = 0;
     }
-    dz = obj->zOffset - obj->moveStepZ;
-    obj->zOffset = dz;
-    if (!((obj->tileContact & 1) || (obj->tileContact & 2)) && obj->posZ + dz > obj->moveDestZ)
+    obj->zOffset -= obj->moveStepZ;
+    if (!((obj->tileContact & 1) || (obj->tileContact & 2)) && obj->posZ + obj->zOffset > obj->moveDestZ)
     {
         return;
     }
@@ -1554,15 +1543,12 @@ void fall_landing_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextH
  * ai.broInReach, ai.chasesBro are both set, otherwise wander (start_axis_wander_alt). */
 void fall_landing_check_1d8_alt(struct Room *parent, struct FieldObj *ent, EnemyFn *stateOut)
 {
-    s32 dz;
-
     if (ent->sprite->flags.bits.animDone)
     {
         ent->state = 0;
     }
-    dz = ent->zOffset - ent->moveStepZ;
-    ent->zOffset = dz;
-    if (!((ent->tileContact & 1) || (ent->tileContact & 2)) && ent->posZ + dz > ent->moveDestZ)
+    ent->zOffset -= ent->moveStepZ;
+    if (!((ent->tileContact & 1) || (ent->tileContact & 2)) && ent->posZ + ent->zOffset > ent->moveDestZ)
     {
         return;
     }
@@ -2476,25 +2462,21 @@ void ai_aim_and_strike(struct Room *owner, struct FieldObj *obj, EnemyFn *nextHa
     struct FieldObjSeek *seek;
     u8 targetIdx;
     struct FieldObj *target;
-    u32 facingDir;
     u32 cell;
     u32 roll;
-    u32 angle;
 
     ai_set_facing_from_velocity(owner, obj);
     seek = &obj->ai.params.seek;
     targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
     target = *(owner->entries + targetIdx);
-    facingDir = vector_dir8(target->posX - obj->posX, target->posY - obj->posY);
-    obj->dir = facingDir;
+    obj->dir = vector_dir8(target->posX - obj->posX, target->posY - obj->posY);
     cell = UDIV(obj->dir, 2);
     obj_set_dir_anim(obj, cell, 0);
     obj->state = 1;
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     roll = rand_below(4, mt19937_next());
     obj->sprite->animSpeed = *(seek->strikeAnimSpeed + roll);
-    angle = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
-    obj->heading = angle;
+    obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
     *nextHandler = ai_set_box_for_state;
 }
 
@@ -2624,7 +2606,6 @@ void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
     struct FieldObj *target;
     u32 cell;
     u32 roll;
-    u32 angle;
 
     seek = &obj->ai.params.seek;
     targetIdx = find_active_entry(owner, &targetIdx) ? targetIdx : owner->playerSteers;
@@ -2636,8 +2617,7 @@ void ai_set_facing_from_velocity(struct Room *owner, struct FieldObj *obj)
     obj_set_dir_anim(obj, cell, 0);
     roll = rand_below(4, mt19937_next());
     obj->sprite->animSpeed = *(seek->strikeAnimSpeed + roll);
-    angle = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
-    obj->heading = angle;
+    obj->heading = vector_heading(target->posX - obj->posX, target->posY - obj->posY);
 }
 
 /* Mirrored sprite reload: loads obj's sprite again from record 5 (using the sprite's own record id), sets

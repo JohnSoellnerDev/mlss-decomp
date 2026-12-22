@@ -109,50 +109,47 @@ void chuckolator_shoot_fire(struct Actor *obj)
     s32 pastX;
     s32 pastY;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        if (obj->work.turn.side == 0)
         {
-            if (obj->work.turn.side == 0)
-            {
-                sprite_set_action(obj, obj->work.turn.action + 3, 0, 0);
-                effect_spawn_at(0xD92, BASE_PX(obj), obj);
-            }
-            else
-            {
-                sprite_set_action(obj, obj->work.turn.action + 6, 0, 0);
-                effect_spawn_at(0xD9A, BASE_PX(obj), obj);
-            }
-            obj->state = chuckolator_shoot_end;
-            if (obj->work.turn.side == 0)
-            {
-                child = obj_spawn(obj->part, 0x408B, obj->baseX / 0x100 - 0x40, obj->baseY / 0x100 + 2,
-                                  obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
-            }
-            else
-            {
-                child = obj_spawn(obj->part, 0x408C, obj->baseX / 0x100 - 0x3C, obj->baseY / 0x100 + 2,
-                                  obj->baseZ / 0x100 + 0x1D, obj->sprite->oam.bits.flipX, 1);
-            }
-            obj->child = child;
-            child->showFlags.bits.shadow = 2;
-            child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
-            child->touchFlags.bits.skipHurt = 0;
-            child->handler68 = actor_end_attack;
-            share_attack(child, obj);
-            child->drawGroup = obj->drawGroup;
-            obj_list_push_default(child);
-            child->handlers[0] = chuckolator_shot_touch;
-            child->handlers[1] = chuckolator_shot_hit_by_jump;
-            MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x300);
-            child->state = chuckolator_shot_pass;
-            pastY = obj->target->part->homeY - child->baseY;
-            pastX = obj->target->part->homeX - child->baseX;
-            child->dh = child->baseZ / 0x100;
-            child->dy = (obj->target->part->homeY + pastY) / 0x100;
-            child->u.dx = (obj->target->part->homeX + pastX) / 0x100;
-            play_sound(0x85, -1);
+            sprite_set_action(obj, obj->work.turn.action + 3, 0, 0);
+            effect_spawn_at(0xD92, BASE_PX(obj), obj);
         }
+        else
+        {
+            sprite_set_action(obj, obj->work.turn.action + 6, 0, 0);
+            effect_spawn_at(0xD9A, BASE_PX(obj), obj);
+        }
+        obj->state = chuckolator_shoot_end;
+        if (obj->work.turn.side == 0)
+        {
+            child = obj_spawn(obj->part, 0x408B, obj->baseX / 0x100 - 0x40, obj->baseY / 0x100 + 2,
+                              obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
+        }
+        else
+        {
+            child = obj_spawn(obj->part, 0x408C, obj->baseX / 0x100 - 0x3C, obj->baseY / 0x100 + 2,
+                              obj->baseZ / 0x100 + 0x1D, obj->sprite->oam.bits.flipX, 1);
+        }
+        obj->child = child;
+        child->showFlags.bits.shadow = 2;
+        child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
+        child->touchFlags.bits.skipHurt = 0;
+        child->handler68 = actor_end_attack;
+        share_attack(child, obj);
+        child->drawGroup = obj->drawGroup;
+        obj_list_push_default(child);
+        child->handlers[0] = chuckolator_shot_touch;
+        child->handlers[1] = chuckolator_shot_hit_by_jump;
+        MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x300);
+        child->state = chuckolator_shot_pass;
+        pastY = obj->target->part->homeY - child->baseY;
+        pastX = obj->target->part->homeX - child->baseX;
+        child->dh = child->baseZ / 0x100;
+        child->dy = (obj->target->part->homeY + pastY) / 0x100;
+        child->u.dx = (obj->target->part->homeX + pastX) / 0x100;
+        play_sound(0x85, -1);
     }
 }
 
@@ -572,23 +569,20 @@ void mom_piranha_lash_ready(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
-        {
-            if (obj->work.turn.side == 0)
-                sprite_set_action(obj, 7, 0, 0);
-            else
-                sprite_set_action(obj, 0xF, 0, 0);
-            child = obj_spawn(obj->part, 0x40D0, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
-            obj->child = child;
-            child->flags.bits.noShadow = 1;
-            pass_hit_flags(child, obj);
-            child->handler68 = actor_end_attack;
-            share_attack(child, obj);
-            child->drawDepth = obj->drawDepth + 1;
-            obj->state = mom_piranha_lash_wind_up;
-        }
+        if (obj->work.turn.side == 0)
+            sprite_set_action(obj, 7, 0, 0);
+        else
+            sprite_set_action(obj, 0xF, 0, 0);
+        child = obj_spawn(obj->part, 0x40D0, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
+        obj->child = child;
+        child->flags.bits.noShadow = 1;
+        pass_hit_flags(child, obj);
+        child->handler68 = actor_end_attack;
+        share_attack(child, obj);
+        child->drawDepth = obj->drawDepth + 1;
+        obj->state = mom_piranha_lash_wind_up;
     }
 }
 
@@ -596,30 +590,27 @@ void mom_piranha_lash_first(struct Actor *obj)
 {
     u32 effectId;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        obj->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
+        obj->touchFlags.bits.skipHurt = 0;
+        obj->targetX = 0;
+        play_sound(0x119, -1);
+        if (obj->work.turn.side == 0)
         {
-            obj->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
-            obj->touchFlags.bits.skipHurt = 0;
-            obj->targetX = 0;
-            play_sound(0x119, -1);
-            if (obj->work.turn.side == 0)
-            {
-                sprite_set_action(obj, 9, 0, 0);
-                sprite_set_action(obj->child, 9, 0, 0);
-                effectId = 0x1534;
-            }
-            else
-            {
-                sprite_set_action(obj, 0x11, 0, 0);
-                sprite_set_action(obj->child, 0x11, 0, 0);
-                effectId = 0x159E;
-            }
-            gEffectFollower = actor_spawn_hitbox(obj, effectId);
-            obj->handlers[0] = mom_piranha_lash_touch;
-            obj->state = mom_piranha_lash_swing_back;
+            sprite_set_action(obj, 9, 0, 0);
+            sprite_set_action(obj->child, 9, 0, 0);
+            effectId = 0x1534;
         }
+        else
+        {
+            sprite_set_action(obj, 0x11, 0, 0);
+            sprite_set_action(obj->child, 0x11, 0, 0);
+            effectId = 0x159E;
+        }
+        gEffectFollower = actor_spawn_hitbox(obj, effectId);
+        obj->handlers[0] = mom_piranha_lash_touch;
+        obj->state = mom_piranha_lash_swing_back;
     }
 }
 
@@ -627,28 +618,25 @@ void mom_piranha_lash_second(struct Actor *obj)
 {
     u32 effectId;
 
-    if (obj->sprite->flags.bits.animDone)
+    if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        if (--obj->timer <= 0)
+        obj->targetX = 1;
+        play_sound(0x119, -1);
+        if (obj->work.turn.side == 0)
         {
-            obj->targetX = 1;
-            play_sound(0x119, -1);
-            if (obj->work.turn.side == 0)
-            {
-                sprite_set_action(obj, 0xB, 0, 0);
-                sprite_set_action(obj->child, 0xB, 0, 0);
-                effectId = 0x1569;
-            }
-            else
-            {
-                sprite_set_action(obj, 0x13, 0, 0);
-                sprite_set_action(obj->child, 0x13, 0, 0);
-                effectId = 0x15D3;
-            }
-            gEffectFollower = actor_spawn_hitbox(obj, effectId);
-            obj->handlers[0] = mom_piranha_lash_touch;
-            obj->state = mom_piranha_lash_repeat;
+            sprite_set_action(obj, 0xB, 0, 0);
+            sprite_set_action(obj->child, 0xB, 0, 0);
+            effectId = 0x1569;
         }
+        else
+        {
+            sprite_set_action(obj, 0x13, 0, 0);
+            sprite_set_action(obj->child, 0x13, 0, 0);
+            effectId = 0x15D3;
+        }
+        gEffectFollower = actor_spawn_hitbox(obj, effectId);
+        obj->handlers[0] = mom_piranha_lash_touch;
+        obj->state = mom_piranha_lash_repeat;
     }
 }
 
