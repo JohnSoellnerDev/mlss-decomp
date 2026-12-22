@@ -1,6 +1,7 @@
 /* agbcc: -fno-builtin */
-/* Pair-of-hero item and fall states at its start, then effect spawning, particles, the iris
- * window effect and 3D point lists. */
+/* Popple's battle AI, then the engine of the battle effects: effect scripts (gEffectScriptTable), particles, a
+ * shape of light, pictures on BG2, models of triangles drawn as affine sprites, and the shaped windows and wavy
+ * lines made with an HBlank DMA. */
 
 #include <string.h>
 #include "global.h"
@@ -44,6 +45,272 @@
 #include "struct/obj_list_head.h"
 #include "struct/task.h"
 
+/* The shading state of the 3D point models (gLightShadeCtx, 0x60 bytes): the light and the OBJ
+ * palettes start..end-1 that light_obj_palette_for_shade hands out, with the source palette (0 when free) and
+ * the shade each was loaded with. */
+struct LightCtx
+{
+    u8 start;
+    u8 end;
+    s8 min; /* shade for a face turned away from the light */
+    s8 max; /* shade for a face turned toward it */
+    s32 x; /* light position */
+    s32 y;
+    s32 z;
+    const u16 *src[16];
+    s8 shade[16];
+};
+
+/* A link of a chain moved by chain_links_step: each link is pulled back to within len of its neighbours.
+ * 24.8 fixed point. */
+struct ChainLink
+{
+    s16 len;
+    u8 moves; /* bit 0 */
+    u8 filler3;
+    s32 vx;
+    s32 vy;
+    s32 vz;
+    s32 x;
+    s32 y;
+    s32 z;
+    u8 filler1C[0x28 - 0x1C];
+};
+
+/* What follows the header of an effect in gEffectScriptTable */
+enum FxKind
+{
+    FX_KIND_NOTHING = 0,
+    FX_KIND_NOTHING_2 = 1,
+    FX_KIND_SCRIPT = 2, /* commands (enum FxOp) and waits */
+    FX_KIND_SEQUENCE = 3, /* effects one after the other at one place */
+    FX_KIND_SPAWN_LIST = 4, /* effects with places and times */
+    FX_KIND_SINGLE = 5, /* one effect with its place */
+    FX_KIND_SPRITE = 6, /* a sprite that plays its animation once */
+    FX_KIND_KEYFRAMES = 7, /* moves, resizes and animates the owner */
+    FX_KIND_ACTION = 8, /* an action of the owner: sprite and action for Mario, then for Luigi */
+    FX_KIND_PARTICLES = 9,
+    FX_KIND_MOVE_MAP = 10, /* shakes the battle map */
+    FX_KIND_TILES = 11 /* changes some tiles of the owner's sprite */
+};
+
+/* EffectTask.timer values below 0: what to wait for before the next command */
+enum FxWait
+{
+    FX_WAIT_END = -1, /* the script is over */
+    FX_WAIT_OWNER_IDLE = -2, /* until the owner has no state left to run */
+    FX_WAIT_NOT_BUSY = -3, /* until is_state_busy() is false */
+    FX_WAIT_OWNER_LANDED = -4, /* until the owner is at its target height */
+};
+
+/* Effect script commands; any other value spawns that effect at base + (x, y, h). */
+enum FxOp
+{
+    FX_OP_OWNER_REMOVE = 0xFFFF, /* the owner's part leaves the battle */
+    FX_OP_OWNER_DETACH = 0xFFFE, /* the owner's sprite is let go */
+    FX_OP_DIM = 0xFFFD, /* tile, value, frames */
+    FX_OP_DIM_END = 0xFFFC,
+    FX_OP_LIGHT_START = 0xFFFB, /* colour */
+    FX_OP_LIGHT_CIRCLE = 0xFFFA, /* x, y, h, radius */
+    FX_OP_LIGHT_STOP = 0xFFF9,
+    FX_OP_LIGHT_POINTS = 0xFFF8, /* index into gLightShapePoints */
+    FX_OP_LIGHT_SCALE = 0xFFF7, /* x, y, z */
+    FX_OP_LIGHT_ROTATE_X = 0xFFF6, /* angle */
+    FX_OP_LIGHT_ROTATE_Y = 0xFFF5, /* angle */
+    FX_OP_LIGHT_ROTATE_Z = 0xFFF4, /* angle */
+    FX_OP_LIGHT_MOVE = 0xFFF3, /* x, y, z */
+    FX_OP_LIGHT_POLYGON = 0xFFF2, /* x, y, h */
+    FX_OP_PICTURE_SHOW = 0xFFF1, /* picture */
+    FX_OP_PICTURE_REMOVE = 0xFFF0,
+    FX_OP_PICTURE_SCROLL = 0xFFEF, /* x, y: speed */
+    FX_OP_PICTURE_TILES = 0xFFEE, /* a struct TileStrip */
+    FX_OP_OWNER_TILES = 0xFFED, /* a struct TileStrip */
+    FX_OP_SOUND = 0xFFEC, /* sound id */
+    FX_OP_SLOTS_REFRESH_TASK = 0xFFEB, /* mask */
+    FX_OP_SLOTS_REFRESH = 0xFFEA, /* mask */
+    FX_OP_OWNER_ACTION = 0xFFE9, /* arg, action */
+};
+
+struct TileStrip
+{
+    s16 count;
+    s16 first;
+    s16 second;
+};
+
+/* The task that closes the screen with a grid of turning squares (cell_grid_step) */
+struct CellGrid
+{
+    struct Task task;
+    u32 *flag; /* cleared when it is over */
+    u16 frame;
+    u16 tile;
+    u32 palette : 4;
+    u8 cols : 4;
+    u32 rows : 4;
+    u8 unk25_4 : 4;
+    s16 speed; /* of the turn */
+    s16 stagger; /* by how much a diagonal lags behind the one before */
+};
+
+/* A vertex of a model: its position as drawn, worked out from the one of the source triangles */
+struct ModelVertex
+{
+    struct Vec3 pos;
+    const struct Vec3 *src;
+};
+
+/* A triangle of a model: its corners (in the source triangles the positions, in the built model the pos of
+ * its vertices) and the tile or colour it is drawn with */
+struct ModelFace
+{
+    const struct Vec3 *v[3];
+    u16 tile;
+    u16 filler;
+};
+
+/* A model turned and drawn as affine sprites, one for each triangle (spin_model_build) */
+struct SpinModel
+{
+    u16 vertexCount;
+    u16 faceCount;
+    struct ModelVertex *vertices;
+    u8 palette;
+    u8 affine; /* its first OAM matrix */
+    u8 fillerA[2];
+    struct ModelFace *faces;
+    s32 angleX;
+    s32 angleY;
+    s32 angleZ;
+    s32 scale;
+    s32 scaleZ;
+    s32 x;
+    s32 y;
+    s32 z;
+};
+
+/* The same with every face in a colour of its own, shaded by a light (view_model_build) */
+struct ViewModel
+{
+    u16 vertexCount;
+    u16 faceCount;
+    struct ModelVertex *vertices;
+    struct ModelFace *faces;
+    u16 tile;
+    u8 palette;
+    u8 affine;
+    s32 angleX;
+    s32 angleY;
+    s32 angleZ;
+    s32 scale;
+    s32 scaleZ;
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 lightX;
+    s32 lightY;
+    s32 lightZ;
+    s8 shadeLit; /* shade of a face turned toward the light */
+    s8 shadeDark; /* and of one turned away */
+};
+
+/* A halfword of an OAM entry copied as a whole (e.g. attr1). */
+struct OamHalf
+{
+    u16 v;
+} __attribute__((packed, aligned(2)));
+
+/* What a mesh triangle is drawn with */
+struct MeshFaceDef
+{
+    u32 tile;
+    const u16 *palette;
+    u8 unk8;
+    u8 size : 2;
+    u8 unk9_2 : 6;
+};
+
+/* A triangle as spin_mesh_build gets it */
+struct MeshTri
+{
+    const struct Vec3 *v[3];
+    struct MeshFaceDef *def;
+};
+
+/* A vertex of a mesh: its position in the source triangles and as drawn */
+struct MeshVertex
+{
+    const struct Vec3 *src;
+    struct Vec3 pos;
+};
+
+/* A triangle of a SpinMesh */
+struct MeshFace
+{
+    u8 half; /* half the sprite's width in pixels (gLowBitMasks4) */
+    u8 size; /* OBJ size */
+    u16 tile;
+    const u16 *palette;
+    struct Vec3 *v[3];
+};
+
+/* A model built by spin_mesh_build, a node of a list: the header, then its vertices, then its faces */
+struct SpinMesh
+{
+    s8 faceCount; /* -1: marked for removal */
+    u32 vertexCount : 10;
+    u8 shaded : 1; /* the light shades its faces */
+    struct SpinMesh *next;
+    struct SpinMesh *parent; /* the mesh it moves and turns with */
+    s32 x;
+    s32 y;
+    s32 z;
+    s32 angleX;
+    s32 angleY;
+    s32 angleZ;
+    struct MeshVertex verts[0];
+};
+
+extern struct LightCtx *gLightShadeCtx;
+extern const s16 gFxKeyframes[];
+extern const u8 gPairFxTag[];
+extern void (*const gEffectRoutineTable[])();
+extern const s16 gEffectScriptTable[];
+extern s32 (*gParticleInitFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
+extern void (*gParticleStepFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
+extern const u8 gTagYbtb[];
+extern const u8 gCellVtable[];
+extern u8 gPaletteGrayPink[];
+extern const u32 gTileBlock5x2Table[];
+extern const u8 gTagObj3A[];
+extern const u8 gTagObj3B[];
+extern u8 gShadowShapeTiles[];
+// RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG)
+extern u8 rect_fill_routine[];
+/* RAM copy of rect_fill_routine, copied by var_block_routines_load */
+extern void *gRectFillRoutinePtr;
+/* RAM copy of the var-block routines (base of the block starting at var_block_routines) */
+extern void *gVarBlockRoutineBase;
+extern s8 gObjPaletteOwners[];
+extern const u8 gSpriteHalfSizes[];
+extern const u8 gTagObj3C[];
+extern const u8 gLowBitMasks4[];
+extern const u8 gTagOb3l[];
+extern const u8 gTagYwav[];
+extern u8 *gLineScrollBuf;
+extern void *gWindowLinePrevVBlank; /* the VBlank callback line_window_vblank replaced (and calls first) */
+/* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
+extern u32 (*gWindowLineTable)[160];
+/* DMA channel (0-3) that streams the line table to the window registers */
+extern s32 gWindowLineDmaChannel;
+extern const u8 gWindowBufTag[];
+/* bank of gWindowLineTable being drawn into (0 or 1); the other one is shown */
+extern u32 gWindowLineBank;
+extern const u8 gEngineBlockTag[];
+extern s32 gLineScrollFirstCol;
+extern s32 gLineScrollColCount;
+extern u32 gLineScrollBank;
+
 /* The index of v in a model's list of distinct vertices (it is in it). */
 static inline s32 model_find_vertex(const struct Vec3 **verts, const struct Vec3 *v)
 {
@@ -56,25 +323,23 @@ static inline s32 model_find_vertex(const struct Vec3 **verts, const struct Vec3
     }
 }
 
-/* The shading state of the 3D point models (gLightShadeCtx, 0x60 bytes): the light and the OBJ
- * palettes start..end-1 that light_obj_palette_for_shade hands out, with the source palette (0 when free) and
- * the shade each was loaded with. */
-struct LightCtx
-{
-    u8 start;
-    u8 end;
-    s8 min; /* shade for a face turned away from the light */
-    s8 max; /* shade for a face turned toward it */
-    s32 x;  /* light position */
-    s32 y;
-    s32 z;
-    const u16 *src[16];
-    s8 shade[16];
-};
-
-extern struct LightCtx *gLightShadeCtx;
-
 #define ITEM_COUNT_UNUSABLE 0xFF /* the count of an item that can't be used */
+#define SPRITE_ITEM 0x4188 /* the first of the item pictures (struct ItemData.icon) */
+
+/* What Popple stole, in his enemyState */
+#define STOLEN_ITEM 0x80 /* | the item */
+#define STOLEN_NOTHING 0xFF
+
+/* Loads the picture of the item Popple holds; its id goes to args.spawnId. */
+#define LOAD_STOLEN_ITEM_SPRITE(obj)                                                              \
+    {                                                                                             \
+        u32 indexMask = 0x7F;                                                                     \
+        s32 *spawnId = &obj->work.args.spawnId;                                                   \
+        s32 id = (gItemTable[indexMask & *(vu8 *)&obj->part->enemyState].icon & 7) + SPRITE_ITEM; \
+                                                                                                  \
+        *spawnId = id;                                                                            \
+        ensure_code_entry(id);                                                                    \
+    }
 
 /* Aims 0x40 px in front of the bros: past the point between them, or past the one that is still up. */
 static inline void aim_past_bros(struct Actor *obj)
@@ -179,14 +444,9 @@ void popple_steal_step_back(struct Actor *obj)
         obj->sprite->oam.flip.x ^= 1;
         obj->state = popple_steal_show_loot;
         code = obj->part->enemyState;
-        if ((code & 0x80) && code != 0xFF)
+        if ((code & STOLEN_ITEM) && code != STOLEN_NOTHING)
         {
-            u32 slotMask = 0x7F;
-            s32 *spawnId = &obj->work.args.spawnId;
-            s32 id = (gItemTable[slotMask & *(volatile u8 *)&obj->part->enemyState].icon & 7) + 0x4188;
-
-            *spawnId = id;
-            ensure_code_entry(id);
+            LOAD_STOLEN_ITEM_SPRITE(obj);
         }
     }
 }
@@ -204,7 +464,7 @@ void popple_steal_show_loot(struct Actor *obj)
     {
         return;
     }
-    if (obj->part->enemyState == 0xFF)
+    if (obj->part->enemyState == STOLEN_NOTHING)
     {
         /* index is 0 here: nothing held any more */
         obj->part->enemyState = obj->motionLeft;
@@ -287,11 +547,11 @@ s32 popple_steal_touch(struct Actor *obj, struct Actor *hit, s32 kind)
     if (item != -1)
     {
         change_item_count(item, -1);
-        obj->part->enemyState = item | 0x80;
+        obj->part->enemyState = item | STOLEN_ITEM;
     }
     else
     {
-        obj->part->enemyState = 0xFF;
+        obj->part->enemyState = STOLEN_NOTHING;
     }
     if (obj->target->handler68 != NULL)
     {
@@ -310,7 +570,7 @@ void actor_toss_used_item(struct Actor *obj)
     s32 height;
     s32 heightSq;
 
-    itemObj = obj_spawn_linked(obj, 0x4188 + world->usedItem->icon, NULL);
+    itemObj = obj_spawn_linked(obj, SPRITE_ITEM + world->usedItem->icon, NULL);
     itemObj->baseZ += obj->ofsZ << 8;
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
@@ -406,62 +666,6 @@ void used_item_fly(struct Actor *item)
     }
 }
 
-/* A link of a chain moved by chain_links_step: each link is pulled back to within len of its neighbours.
- * 24.8 fixed point. */
-struct ChainLink
-{
-    s16 len;
-    u8 moves; /* bit 0 */
-    u8 filler3;
-    s32 vx;
-    s32 vy;
-    s32 vz;
-    s32 x;
-    s32 y;
-    s32 z;
-    u8 filler1C[0x28 - 0x1C];
-};
-
-/* fx->delay values below 0: what to wait for before the next command */
-enum FxWait
-{
-    FX_WAIT_END = -1,          /* the script is over */
-    FX_WAIT_OWNER_IDLE = -2,   /* until the owner has no state left to run */
-    FX_WAIT_NOT_BUSY = -3,     /* until is_state_busy() is false */
-    FX_WAIT_OWNER_LANDED = -4, /* until the owner is at its target height */
-};
-
-/* Effect script commands; any other value spawns that effect at base + (x, y, h). */
-enum FxOp
-{
-    FX_OP_OWNER_DONE = 0xFFFF,           /* stop the owner's data task */
-    FX_OP_OWNER_DETACH = 0xFFFE,         /* detach the owner's pose */
-    FX_OP_TIMED_SPRITE = 0xFFFD,         /* tile, value, frames */
-    FX_OP_DISPLAY_FINISH = 0xFFFC,
-    FX_OP_SPECIAL_MODE_ENTER = 0xFFFB,   /* mode */
-    FX_OP_IRIS_ROWS = 0xFFFA,            /* x, y, h, size */
-    FX_OP_SPECIAL_MODE_LEAVE = 0xFFF9,
-    FX_OP_POINTS_LOAD = 0xFFF8,          /* index into gLightShapePoints */
-    FX_OP_POINTS_SCALE = 0xFFF7,         /* x, y, z */
-    FX_OP_POINTS_ROTATE_SHIFTED = 0xFFF6, /* angle */
-    FX_OP_POINTS_ROTATE_Y = 0xFFF5,      /* angle */
-    FX_OP_POINTS_ROTATE = 0xFFF4,        /* angle */
-    FX_OP_POINTS_OFFSET = 0xFFF3,        /* x, y, z */
-    FX_OP_OUTLINE_ROWS = 0xFFF2,         /* x, y, h */
-    FX_OP_FRAME_PAIR = 0xFFF1,           /* frame */
-    FX_OP_FADE_CLEAR = 0xFFF0,
-    FX_OP_SCROLL = 0xFFEF,               /* slot, value */
-    FX_OP_STRIP_UPLOAD_TASK = 0xFFEE,    /* 3 words of strip */
-    FX_OP_STRIP_UPLOAD_OWNER = 0xFFED,   /* 3 words of strip */
-    FX_OP_SOUND = 0xFFEC,                /* sound id */
-    FX_OP_SLOTS_REFRESH_TASK = 0xFFEB,   /* mask */
-    FX_OP_SLOTS_REFRESH = 0xFFEA,        /* mask */
-    FX_OP_OWNER_ACTION = 0xFFE9,         /* arg, action */
-};
-
-extern const s16 gFxKeyframes[];
-extern const u8 gPairFxTag[];
-
 /* The item flies from behind his head. If a hero catches it, the bros have it back. */
 void popple_throw_item_release(struct Actor *obj)
 {
@@ -471,7 +675,7 @@ void popple_throw_item_release(struct Actor *obj)
     {
         struct ActorPart *data = obj->part;
 
-        if (data->enemyState & 0x80)
+        if (data->enemyState & STOLEN_ITEM)
         {
             struct Actor *item;
 
@@ -612,7 +816,7 @@ void popple_rush_wind_up(struct Actor *obj)
 s32 thrown_item_caught(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     obj->state = thrown_item_remove;
-    if (obj->part->enemyState & 0x80)
+    if (obj->part->enemyState & STOLEN_ITEM)
     {
         change_item_count(obj->part->enemyState & 0x7F, 1);
         obj->part->enemyState = 0;
@@ -622,13 +826,10 @@ s32 thrown_item_caught(struct Actor *obj, struct Actor *partner, s32 kind)
 
 void thrown_item_start(struct Actor *obj)
 {
-    s32 *ground = &obj->ground;
-    struct ActorPart *data = obj->target->part;
-    s32 targetH = data->homeZ;
-
-    *ground = targetH;
-    obj->dhStep = jump_velocity(&obj->u.dx, (s16 *)((u8 *)ground + 0x18), &obj->dh, data->homeX - obj->baseX,
-                                data->homeY - obj->baseY, targetH - obj->baseZ, 0x2800, 0x7CC, 0xFD, NULL);
+    obj->ground = obj->target->part->homeZ;
+    obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->target->part->homeX - obj->baseX,
+                                obj->target->part->homeY - obj->baseY, obj->ground - obj->baseZ, 0x2800,
+                                0x7CC, 0xFD, NULL);
     obj->state = thrown_item_fly;
 }
 
@@ -761,53 +962,36 @@ void thrown_item_remove(struct Actor *obj)
 void popple_throw_item_take(struct Actor *obj)
 {
     u32 held = obj->part->enemyState;
-    void (*nextState)(struct Actor *);
 
-    if ((held & 0x80) == 0)
+    if (!(held & STOLEN_ITEM) || held == STOLEN_NOTHING)
     {
-        nextState = NULL;
-    }
-    else if (held == 0xFF)
-    {
-        nextState = NULL;
+        obj->state = NULL;
     }
     else
     {
-        u32 indexMask = 0x7F;
-        u32 *codeIdSlot = &obj->work.args.spawnId;
-        u32 codeId = (gItemTable[indexMask & *(volatile u8 *)&obj->part->enemyState].icon & 7) + 0x4188;
-
-        *codeIdSlot = codeId;
-        ensure_code_entry(codeId);
-        nextState = popple_throw_item_wind_up;
+        LOAD_STOLEN_ITEM_SPRITE(obj);
+        obj->state = popple_throw_item_wind_up;
     }
-    obj->state = nextState;
 }
 
 /* Without an item he does nothing. */
 void popple_use_item_take(struct Actor *obj)
 {
-    u32 itemIndex = obj->part->enemyState;
-    void (*next)(struct Actor *);
+    u32 held = obj->part->enemyState;
 
-    if ((itemIndex & 0x80) == 0)
+    if (!(held & STOLEN_ITEM) || held == STOLEN_NOTHING)
     {
-        next = NULL;
-    }
-    else if (itemIndex == 0xFF)
-    {
-        next = NULL;
+        obj->state = NULL;
     }
     else
     {
-        itemIndex &= 0x7F;
-        gWorld->item = itemIndex;
-        gWorld->usedItem = &gItemTable[itemIndex];
-        sprite_load_tables(itemIndex);
+        held &= 0x7F;
+        gWorld->item = held;
+        gWorld->usedItem = &gItemTable[held];
+        sprite_load_tables(held);
         obj->motionSpeed = 0x100;
-        next = popple_use_item_wind_up;
+        obj->state = popple_use_item_wind_up;
     }
-    obj->state = next;
 }
 
 /* Waits until nothing else is going on in the battle. */
@@ -879,11 +1063,11 @@ void popple_use_item_end(struct Actor *obj)
 }
 
 /* Starts a point model: `step` draws it at (x, y, z) each frame for `frames` frames, as `count` sprites of
- * spriteId. Its data starts as `words` words from `state`, which hold the state and the points; without
- * noPoints, `count` points on a unit circle follow. */
+ * spriteId. Its data starts with the state, `stateWords` words. Behind it come the points: `count` of them on a unit
+ * circle, unless noPoints is set (then they are part of the state). */
 void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
-                       u32 recArg, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
-                       u32 words)
+                       u32 anim, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
+                       u32 stateWords)
 {
     struct PointModel *model;
     struct Sprite *sprite;
@@ -900,13 +1084,13 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
     model->z = z;
     model->timer = frames;
     model->mirrored = mirrored;
-    sprite = spawn_obj_by_id(spriteId, recArg, 2, 1);
+    sprite = spawn_obj_by_id(spriteId, anim, 2, 1);
     sprite->oam.flip.x = flipX;
     model->sprite = sprite;
     total = count;
-    out = heap_alloc_raw(1, (count * 3 + words) << 2, gPairFxTag);
+    out = heap_alloc_raw(1, (count * 3 + stateWords) << 2, gPairFxTag);
     model->data = out;
-    while (words-- != 0)
+    while (stateWords-- != 0)
         *out++ = *state++;
     if (!noPoints)
     {
@@ -924,9 +1108,6 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
         }
     }
 }
-
-extern void (*const gEffectRoutineTable[])();
-extern const s16 gEffectScriptTable[];
 
 /* Starts the effect `type` at (x, y, h) for `owner`, which may be NULL. Types of 0xFFE9 and up are single
  * commands (enum FxOp), other types above 0xF000 an entry of gEffectRoutineTable, lower ones the place of
@@ -959,7 +1140,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             return NULL;
         obj_detach_active(owner->sprite);
         break;
-    case FX_OP_OWNER_DONE:
+    case FX_OP_OWNER_REMOVE:
         if (owner == NULL)
             return NULL;
         data = owner->part;
@@ -969,12 +1150,12 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         task_list_remove(data);
         set_cur_flags_pending(0x2000);
         break;
-    case FX_OP_TIMED_SPRITE:
+    case FX_OP_DIM:
         draw_sprite_small(4, (u16)x, y);
         countdown = task_create_list_40(fx_dim_countdown);
         countdown->timer = h;
         return countdown;
-    case FX_OP_DISPLAY_FINISH:
+    case FX_OP_DIM_END:
         display_finish(1, -1);
         break;
     default:
@@ -988,28 +1169,28 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         cursor += skipWords;
         switch (*cursor++)
         {
-        case 0:
-        case 1:
+        case FX_KIND_NOTHING:
+        case FX_KIND_NOTHING_2:
             return NULL;
-        case 5:
+        case FX_KIND_SINGLE:
             return effect_spawn_at(cursor[0], mirror ? x - cursor[1] : x + cursor[1], y + cursor[2],
                                    h + cursor[3], owner);
-        case 2:
+        case FX_KIND_SCRIPT:
             routine = fx_script_start;
             break;
-        case 3:
+        case FX_KIND_SEQUENCE:
             routine = fx_sequence_start;
             break;
-        case 4:
+        case FX_KIND_SPAWN_LIST:
             routine = fx_spawn_list_start;
             break;
-        case 6:
+        case FX_KIND_SPRITE:
             routine = fx_sprite_start;
             break;
-        case 7:
+        case FX_KIND_KEYFRAMES:
             routine = fx_keyframes_step;
             break;
-        case 8:
+        case FX_KIND_ACTION:
             if (owner->part->id == PART_ID_LUIGI)
                 cursor += 2;
             tile = SPRITE_ID(owner->sprite);
@@ -1023,15 +1204,15 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             owner->sprite->gfx.bits.callAlways = 0;
             owner->sprite->callbackArg = (s32)owner->part;
             return NULL;
-        case 9:
+        case FX_KIND_PARTICLES:
             routine = fx_particles_start;
             break;
-        case 10:
+        case FX_KIND_MOVE_MAP:
             routine = fx_move_map_start;
             break;
-        case 11:
+        case FX_KIND_TILES:
             if (owner != NULL)
-                sprite_copy_tile_strip(owner->sprite, (struct StripRec *)cursor);
+                sprite_copy_tile_strip(owner->sprite, (struct TileStrip *)cursor);
             return NULL;
         default:
             for (;;)
@@ -1100,7 +1281,7 @@ void fx_script_step(struct EffectTask *fx)
         op = *args++;
         switch (op)
         {
-        case FX_OP_OWNER_DONE:
+        case FX_OP_OWNER_REMOVE:
             if (fx->u.owner != NULL)
             {
                 struct ActorPart *data = fx->u.owner->part;
@@ -1117,8 +1298,8 @@ void fx_script_step(struct EffectTask *fx)
             if (fx->u.owner != NULL && fx->u.owner->part != NULL)
                 obj_detach_active(fx->u.owner->sprite);
             break;
-        case FX_OP_TIMED_SPRITE:
-            /* only one at a time: gWorld[0xC] bit 1 is cleared by FX_OP_DISPLAY_FINISH */
+        case FX_OP_DIM:
+            /* only one at a time: gWorld[0xC] bit 1 is cleared by FX_OP_DIM_END */
             if (!gWorld->brosFlags.bits.dimmed)
             {
                 draw_sprite_small(4, (u16)args[0], args[1]);
@@ -1127,67 +1308,67 @@ void fx_script_step(struct EffectTask *fx)
             }
             args += 3;
             break;
-        case FX_OP_DISPLAY_FINISH:
+        case FX_OP_DIM_END:
             display_finish(1, -1);
             gWorld->brosFlags.bits.dimmed = 0;
             break;
-        case FX_OP_SPECIAL_MODE_ENTER:
+        case FX_OP_LIGHT_START:
             light_shape_start((u16)args[0]);
             args++;
             break;
-        case FX_OP_IRIS_ROWS:
+        case FX_OP_LIGHT_CIRCLE:
             light_shape_draw_circle(fx->x + args[0], fx->y + args[1], fx->z + args[2], args[3]);
             args += 4;
             break;
-        case FX_OP_POINTS_LOAD:
+        case FX_OP_LIGHT_POINTS:
             light_shape_load_points(&gLightShapePoints[(u16)args[0]]);
             args++;
             break;
-        case FX_OP_POINTS_SCALE:
+        case FX_OP_LIGHT_SCALE:
             light_shape_scale(args[0], args[1], args[2]);
             args += 3;
             break;
-        case FX_OP_POINTS_ROTATE_SHIFTED:
+        case FX_OP_LIGHT_ROTATE_X:
             light_shape_rotate_x(args[0]);
             args++;
             break;
-        case FX_OP_POINTS_ROTATE_Y:
+        case FX_OP_LIGHT_ROTATE_Y:
             light_shape_rotate_y(args[0]);
             args++;
             break;
-        case FX_OP_POINTS_ROTATE:
+        case FX_OP_LIGHT_ROTATE_Z:
             light_shape_rotate_z(args[0]);
             args++;
             break;
-        case FX_OP_POINTS_OFFSET:
+        case FX_OP_LIGHT_MOVE:
             light_shape_move(args[0], args[1], args[2]);
             args += 3;
             break;
-        case FX_OP_OUTLINE_ROWS:
+        case FX_OP_LIGHT_POLYGON:
             light_shape_draw_polygon(fx->x + args[0], fx->y + args[1], fx->z + args[2]);
             args += 3;
             break;
-        case FX_OP_SPECIAL_MODE_LEAVE:
+        case FX_OP_LIGHT_STOP:
             light_shape_stop();
             break;
-        case FX_OP_FRAME_PAIR:
+        case FX_OP_PICTURE_SHOW:
             fx_picture_show(args[0]);
             args++;
             break;
-        case FX_OP_FADE_CLEAR:
+        case FX_OP_PICTURE_REMOVE:
             fx_picture_remove();
             break;
-        case FX_OP_SCROLL:
+        case FX_OP_PICTURE_SCROLL:
             fx_picture_scroll(args[0], args[1]);
             args += 2;
             break;
-        case FX_OP_STRIP_UPLOAD_TASK:
+        case FX_OP_PICTURE_TILES:
             task_push_list_50(fx_picture_copy_tiles, args);
             args += 3;
             break;
-        case FX_OP_STRIP_UPLOAD_OWNER:
+        case FX_OP_OWNER_TILES:
             if (fx->u.owner != NULL)
-                sprite_copy_tile_strip(fx->u.owner->sprite, (struct StripRec *)args);
+                sprite_copy_tile_strip(fx->u.owner->sprite, (struct TileStrip *)args);
             args += 3;
             break;
         case FX_OP_SOUND:
@@ -1509,8 +1690,20 @@ void fx_particles_start(struct EffectTask *task)
     task->fn = fx_particles_step;
 }
 
-extern s32 (*gParticleInitFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
-extern void (*gParticleStepFns[])(struct SpriteNode *node, u16 *data, struct EffectTask *task);
+/* Gives OBJ palette 15 its own colours back. */
+#define RESTORE_PARTICLE_PALETTE()                                  \
+    {                                                               \
+        u8 *pal;                                                    \
+                                                                    \
+        if (gSys.gbPlayer == 1 && gPartListsA[7] != NULL)           \
+            pal = (u8 *)gPartListsB[7][1];                          \
+        else                                                        \
+            pal = (u8 *)gPartListsA[7][1];                          \
+        MEM_COPY(pal, OBJ_PALETTE(15), 0x20);                       \
+        gSys.objPalDirty |= 1 << 15;                                \
+        if ((u8)display_fade_running(gWorld->fader))                \
+            MEM_COPY(pal, gWorld->fader->palettes + 31 * 16, 0x20); \
+    }
 
 /* Adds new particles, moves all of them and draws the ones on the screen. With a depth, the farther ones
  * are drawn smaller. */
@@ -1546,16 +1739,7 @@ void fx_particles_step(struct EffectTask *task)
         }
         if (gWorld->palette15Users != 0 && --gWorld->palette15Users == 0)
         {
-            u8 *pal;
-
-            if (gSys.gbPlayer == 1 && gPartListsA[7] != NULL)
-                pal = (u8 *)gPartListsB[7][1];
-            else
-                pal = (u8 *)gPartListsA[7][1];
-            MEM_COPY(pal, OBJ_PALETTE(15), 0x20);
-            gSys.objPalDirty |= 1 << 15;
-            if ((u8)display_fade_running(gWorld->fader))
-                MEM_COPY(pal, gWorld->fader->palettes + 31 * 16, 0x20);
+            RESTORE_PARTICLE_PALETTE();
         }
         task->fn = NULL;
         return;
@@ -1654,26 +1838,10 @@ void fx_particles_step(struct EffectTask *task)
         return;
     if (--gWorld->palette15Users == 0)
     {
-        u8 *pal;
-
-        if (gSys.gbPlayer == 1 && gPartListsA[7] != NULL)
-            pal = (u8 *)gPartListsB[7][1];
-        else
-            pal = (u8 *)gPartListsA[7][1];
-        MEM_COPY(pal, OBJ_PALETTE(15), 0x20);
-        gSys.objPalDirty |= 1 << 15;
-        if ((u8)display_fade_running(gWorld->fader))
-            MEM_COPY(pal, gWorld->fader->palettes + 31 * 16, 0x20);
+        RESTORE_PARTICLE_PALETTE();
     }
     task->fn = NULL;
 }
-
-struct StripRec
-{
-    s16 count;
-    s16 first;
-    s16 second;
-};
 
 /* The links fall to the ground, held together by chain_links_step. */
 void chain_step_and_draw(struct ChainLink *links, s32 count)
@@ -1729,9 +1897,11 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
 
 /* Starts the light: a circle or polygon in one colour is blended over the scene. It is BG2 with a full
  * tile of that colour, seen only inside window 0; an HBlank DMA gives the window its edges for each line. */
-void light_shape_start(u32 mode)
+void light_shape_start(u32 color)
 {
-    u16 irisMode = mode;
+    u16 rgb = color;
+    s32 i;
+    u32 *p;
     void (*savedIrq)(void) = gWorld->savedIrq;
 
     if (savedIrq == NULL)
@@ -1745,15 +1915,10 @@ void light_shape_start(u32 mode)
         REG_BUF_WIN0H = 0;
         set_irq_callback(2, light_shape_first_vblank);
         MEM_FILL(0, gWorkBuf->lines.windows, 4);
-        *(u32 *)0x06007FFC = 0xEEEEEEEE;
-        *(u32 *)0x06007FF8 = 0xEEEEEEEE;
-        *(u32 *)0x06007FF4 = 0xEEEEEEEE;
-        *(u32 *)0x06007FF0 = 0xEEEEEEEE;
-        *(u32 *)0x06007FEC = 0xEEEEEEEE;
-        *(u32 *)0x06007FE8 = 0xEEEEEEEE;
-        *(u32 *)0x06007FE4 = 0xEEEEEEEE;
-        *(u32 *)0x06007FE0 = 0xEEEEEEEE;
-        BG_PALETTE(14)[14] = irisMode;
+        p = (u32 *)0x06007FFC;
+        for (i = 0; i < 8; i++)
+            *p-- = 0xEEEEEEEE;
+        BG_PALETTE(14)[14] = rgb;
         gSys.bgPalDirty |= 0x4000;
         gWorld->displayFlags.bits.lineBuffer = 0;
     }
@@ -2242,7 +2407,7 @@ void build_corner_affine_inverse(void)
 }
 
 /* The same for the tiles of a sprite. */
-void sprite_copy_tile_strip(struct Sprite *obj, struct StripRec *rec)
+void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *rec)
 {
     u8 *dst;
     s32 size;
@@ -2274,7 +2439,7 @@ void sprite_copy_tile_strip(struct Sprite *obj, struct StripRec *rec)
 /* Moves some of the picture's tiles, to animate it; clears them when `first` is below 0. */
 void fx_picture_copy_tiles(struct TaskNode *task)
 {
-    struct StripRec *rec = task->obj;
+    struct TileStrip *rec = task->obj;
     s32 count;
     s32 first;
     s32 second;
@@ -2322,7 +2487,6 @@ void fx_picture_load_map(struct TaskNode *task)
 
 /* IRQ callback slot the special mode uses (set_irq_callback). */
 #define IRQ_SLOT_SPECIAL_MODE 2
-extern const u8 gTagYbtb[];
 
 /* Shakes or moves the battle map along a path, unless another effect does it already. */
 void fx_move_map_start(struct EffectTask *task)
@@ -2439,25 +2603,6 @@ s32 particle_spiral_init(struct SpriteNode *node, s16 *params)
     node->vz = rnd;
     return (rnd & 1) + 1;
 }
-
-/* The task that closes the screen with a grid of turning squares (cell_grid_step) */
-struct CellObj
-{
-    struct Task task;
-    u32 *flag; /* cleared when it is over */
-    u16 frame;
-    u16 tile;
-    u32 palette : 4;
-    u8 cols : 4;
-    u32 rows : 4;
-    u8 unk25_4 : 4;
-    s16 speed;   /* of the turn */
-    s16 stagger; /* by how much a diagonal lags behind the one before */
-};
-
-extern const u8 gCellVtable[];
-extern u8 gPaletteGrayPink[];
-extern const u32 gTileBlock5x2Table[];
 
 /* Falls and bounces to 3/4 of the height until it is slower than params[3]. */
 void particle_fountain_step(struct SpriteNode *node, s16 *params)
@@ -2663,70 +2808,6 @@ static inline void spin_rotate(s32 *pa, s32 *pb, s32 angle)
         *pb = (*pb * (gCosineTable[a] / 64) + (gSineTable[a] / 64) * a0) / 256;
     }
 }
-
-/* A vertex of a model: its position as drawn, worked out from the one of the source triangles */
-struct ModelVertex
-{
-    struct Vec3 pos;
-    const struct Vec3 *src;
-};
-
-/* A triangle of a model: its corners (in the source triangles the positions, in the built model the pos of
- * its vertices) and the tile or colour it is drawn with */
-struct ModelFace
-{
-    const struct Vec3 *v[3];
-    u16 tile;
-    u16 filler;
-};
-
-/* A model turned and drawn as affine sprites, one for each triangle (spin_model_build) */
-struct SpinModel
-{
-    u16 vertexCount;
-    u16 faceCount;
-    struct ModelVertex *vertices;
-    u8 palette;
-    u8 affine; /* its first OAM matrix */
-    u8 fillerA[2];
-    struct ModelFace *faces;
-    s32 angleX;
-    s32 angleY;
-    s32 angleZ;
-    s32 scale;
-    s32 scaleZ;
-    s32 x;
-    s32 y;
-    s32 z;
-};
-
-/* The same with every face in a colour of its own, shaded by a light (view_model_build) */
-struct ViewModel
-{
-    u16 vertexCount;
-    u16 faceCount;
-    struct ModelVertex *vertices;
-    struct ModelFace *faces;
-    u16 tile;
-    u8 palette;
-    u8 affine;
-    s32 angleX;
-    s32 angleY;
-    s32 angleZ;
-    s32 scale;
-    s32 scaleZ;
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 lightX;
-    s32 lightY;
-    s32 lightZ;
-    s8 shadeLit;  /* shade of a face turned toward the light */
-    s8 shadeDark; /* and of one turned away */
-};
-
-extern const u8 gTagObj3A[];
-extern const u8 gTagObj3B[];
 
 /* Adds v to the list of distinct vertices (*count of them so far) unless it is in it already. */
 static inline void model_add_vertex(const struct Vec3 **verts, const struct Vec3 *v, s32 *count)
@@ -3149,7 +3230,7 @@ void spin_model_free(struct SpinModel *model, u32 flags)
 }
 
 /* Turns the squares of the grid one diagonal after the other. The squares of a diagonal share a matrix. */
-void cell_grid_step(struct CellObj *obj)
+void cell_grid_step(struct CellGrid *obj)
 {
     s32 frame = obj->frame;
     s32 tile = obj->tile;
@@ -3242,7 +3323,7 @@ void cell_grid_step(struct CellObj *obj)
     }
 }
 
-void cell_grid_destroy(struct CellObj *obj, u32 kind)
+void cell_grid_destroy(struct CellGrid *obj, u32 kind)
 {
     obj->task.vtable = gCellVtable;
     if (obj->flag != NULL)
@@ -3253,7 +3334,7 @@ void cell_grid_destroy(struct CellObj *obj, u32 kind)
 }
 
 /* Constructor: a screen of 12 x 5 squares made of the tile. */
-struct CellObj *cell_grid_init(struct CellObj *obj, u32 kind, const u8 *tag, u32 tile, u32 palette)
+struct CellGrid *cell_grid_init(struct CellGrid *obj, u32 kind, const u8 *tag, u32 tile, u32 palette)
 {
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gCellVtable;
@@ -3292,22 +3373,6 @@ void zoom_spin_load_bg2(s32 n)
     gSys.bgPalDirty = 0xFFFF;
     gSys.palMask = -1; /* reload every palette */
 }
-
-/* A halfword of an OAM entry copied as a whole (e.g. attr1). */
-struct OamHalf
-{
-    u16 v;
-} __attribute__((packed, aligned(2)));
-
-extern u8 gShadowShapeTiles[];
-// RAM copies of REG_BG0HOFS..REG_BG3VOFS (HOFS, VOFS per BG)
-extern u8 rect_fill_routine[];
-/* RAM copy of rect_fill_routine, copied by var_block_routines_load */
-extern void *gRectFillRoutinePtr;
-/* RAM copy of the var-block routines (base of the block starting at var_block_routines) */
-extern void *gVarBlockRoutineBase;
-extern s8 gObjPaletteOwners[];
-extern const u8 gSpriteHalfSizes[];
 
 /* The screen turns around its middle line like a page, to one side for n > 0 and back for n < 0; n is the
  * speed. */
@@ -3693,29 +3758,30 @@ void battle_fill_palettes(void)
 
 /* The speed (*outVx, *outVy) of a jump from the start to the end that is at its highest at topY, y
  * pointing down. Returns 0 when that is not possible. */
-s32 jump_solve_speed(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 endX, s32 endY, s32 groundY, s32 scale)
+s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s32 endY, s32 topY,
+                     s32 gravity)
 {
-    s32 h0;
-    s32 h1;
+    s32 v0;
+    s32 v1;
     s32 dy;
 
-    if (scale <= 0)
+    if (gravity <= 0)
         return 0;
-    h0 = startY - groundY;
-    h1 = endY - groundY;
-    if (h0 <= 0 || h1 <= 0)
+    v0 = startY - topY;
+    v1 = endY - topY;
+    if (v0 <= 0 || v1 <= 0)
         return 0;
-    h0 = SQRT((h0 << 1) * scale);
-    *outB = -h0;
+    v0 = SQRT((v0 << 1) * gravity);
+    *outVy = -v0;
     dy = startY - endY;
     if (dy != 0)
     {
-        h1 = SQRT((h1 << 1) * scale);
-        *outA = DIV((endX - startX) * (h0 - h1) - dy, dy << 1);
+        v1 = SQRT((v1 << 1) * gravity);
+        *outVx = DIV((endX - startX) * (v0 - v1) - dy, dy << 1);
     }
     else
     {
-        *outA = DIV((endX - startX) * scale, h0) / 2;
+        *outVx = DIV((endX - startX) * gravity, v0) / 2;
     }
     return 1;
 }
@@ -3811,60 +3877,6 @@ u8 *var_block_routines_load(u8 *buf)
     gRectFillRoutinePtr = dst + (off = rect_fill_routine - src);
     return dst + size;
 }
-
-/* What a mesh triangle is drawn with */
-struct MeshFaceDef
-{
-    u32 tile;
-    const u16 *palette;
-    u8 unk8;
-    u8 size : 2;
-    u8 unk9_2 : 6;
-};
-
-/* A triangle as spin_mesh_build gets it */
-struct MeshTri
-{
-    const struct Vec3 *v[3];
-    struct MeshFaceDef *def;
-};
-
-/* A vertex of a mesh: its position in the source triangles and as drawn */
-struct MeshVertex
-{
-    const struct Vec3 *src;
-    struct Vec3 pos;
-};
-
-/* A triangle of a SpinMesh */
-struct MeshFace
-{
-    u8 half;  /* half the sprite's width in pixels (gLowBitMasks4) */
-    u8 size;  /* OBJ size */
-    u16 tile;
-    const u16 *palette;
-    struct Vec3 *v[3];
-};
-
-/* A model built by spin_mesh_build, a node of a list: the header, then its vertices, then its faces */
-struct SpinMesh
-{
-    s8 faceCount;          /* -1: marked for removal */
-    u32 vertexCount : 10;
-    u8 shaded : 1;         /* the light shades its faces */
-    struct SpinMesh *next;
-    struct SpinMesh *parent; /* the mesh it moves and turns with */
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 angleX;
-    s32 angleY;
-    s32 angleZ;
-    struct MeshVertex verts[0];
-};
-
-extern const u8 gTagObj3C[];
-extern const u8 gLowBitMasks4[];
 
 /* Adds v to the list of distinct vertices (n of them so far) unless it is in it already; returns the
    new count. */
@@ -4030,10 +4042,6 @@ struct SpinMesh *spin_mesh_build(struct SpinMesh *list, struct SpinMesh *parent,
     }
     return mesh;
 }
-
-/* The shading setup made by light_ctx_get_or_alloc (0x60 bytes). */
-
-extern const u8 gTagOb3l[];
 
 /* Draws the meshes of a list, seen from the front with perspective: each face that looks at the viewer is
  * an affine sprite with matrix n and up. Meshes that are too near or too far are left out. */
@@ -4228,22 +4236,6 @@ s32 mesh_face_shade(struct MeshFace *face)
     return (d + 256) * (hi - lo) / 512 + lo;
 }
 
-/* End of the text printer code that gets copied to IWRAM (the next routine starts there). */
-extern const u8 gTagYwav[];
-extern u8 *gLineScrollBuf;
-extern void *gWindowLinePrevVBlank; /* the VBlank callback line_window_vblank replaced (and calls first) */
-/* window line table: 2 banks of 160 lines x WIN0H/WIN1H (0x280 bytes each) */
-extern void *gWindowLineTable;
-/* DMA channel (0-3) that streams the line table to the window registers */
-extern s32 gWindowLineDmaChannel;
-extern const u8 gWindowBufTag[];
-/* bank of gWindowLineTable being drawn into (0 or 1); the other one is shown */
-extern u32 gWindowLineBank;
-extern const u8 gEngineBlockTag[];
-extern s32 gLineScrollFirstCol;
-extern s32 gLineScrollColCount;
-extern u32 gLineScrollBank;
-
 /* An OBJ palette with the colours of pal at a shade below 0 (darker) or above (lighter): one that has
  * them already, or a free one. Returns -1 when all are taken. */
 s32 light_obj_palette_for_shade(const u16 *pal, s32 shade)
@@ -4407,20 +4399,16 @@ void line_window_stop(void)
     REG_BUF_DISPCNT &= ~(DISPCNT_WIN0_ON | DISPCNT_WIN1_ON);
 }
 
-#define WINDOW_DMA_START(channel)                                                             \
-    {                                                                                         \
-        DmaStop(channel);                                                                     \
-        DmaSet(channel, (u32)gWindowLineTable + ((gWindowLineBank * 5) << 7), REG_ADDR_WIN0H, \
-               DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));                              \
+#define WINDOW_DMA_START(channel)                                          \
+    {                                                                      \
+        DmaStop(channel);                                                  \
+        DmaSet(channel, gWindowLineTable[gWindowLineBank], REG_ADDR_WIN0H, \
+               DMA_EACH_HBLANK(DMA_32BIT | DMA_DEST_RELOAD, 1));           \
     }
 
 /* Starts the HBlank DMA for the half of the table that was filled last, and changes halves. */
 void line_window_vblank(void)
 {
-    vu32 *winRegs;
-    u32 bank;
-    u32 lineTable;
-
     ((void (*)(void))gWindowLinePrevVBlank)();
     switch (gWindowLineDmaChannel)
     {
@@ -4437,11 +4425,8 @@ void line_window_vblank(void)
         WINDOW_DMA_START(3);
         break;
     }
-    winRegs = (vu32 *)REG_ADDR_WIN0H;
-    bank = gWindowLineBank;
-    lineTable = (u32)gWindowLineTable;
-    *winRegs = *(u32 *)(((bank * 5) << 7) + lineTable);
-    gWindowLineBank = bank ^ 1;
+    *(vu32 *)REG_ADDR_WIN0H = *gWindowLineTable[gWindowLineBank];
+    gWindowLineBank ^= 1;
 }
 
 /* The windows show the inside of the polygon (24.8 fixed point). */
@@ -4462,7 +4447,7 @@ void line_window_draw_polygon(struct Vec2 *pts, s32 count)
     u32 old;
     u8 v;
 
-    line = gWindowLineTable + ((gWindowLineBank * 5) << 7);
+    line = (u8 *)gWindowLineTable[gWindowLineBank];
     MEM_FILL(0xFFFFFFFF, line, 0x280);
     prev = pts + count - 1;
     while (--count != -1)
@@ -4561,7 +4546,7 @@ void line_window_draw_ellipse(s32 cx, s32 cy, s32 scale, s32 radius)
     s32 right;
     u8 *line;
 
-    line = gWindowLineTable + ((gWindowLineBank * 5) << 7);
+    line = (u8 *)gWindowLineTable[gWindowLineBank];
     MEM_FILL(0xFFFFFFFF, line, 0x280);
     midY = cy;
     radSq = radius * radius;

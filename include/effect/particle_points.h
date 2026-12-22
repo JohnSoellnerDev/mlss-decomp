@@ -5,7 +5,7 @@
 #include "struct/vec.h"
 
 struct Actor;
-struct CellObj;
+struct CellGrid;
 struct ChainLink;
 struct EffectTask;
 struct PointModel;
@@ -19,12 +19,12 @@ struct SpinModel;
 struct SpriteNode;
 struct TaskNode;
 struct Sprite;
-struct StripRec;
+struct TileStrip;
 struct ViewModel;
 struct ActorPart;
 
-/* Pair-of-hero item and fall states at its start, then effect spawning, particles, the iris window effect
- * and 3D point lists. */
+/* Popple's battle AI, then the engine of the battle effects: effect scripts, particles, a shape of light, pictures
+ * on BG2, models of triangles, shaped windows and wavy lines. */
 
 void popple_steal_walk_up(struct Actor *obj);
 void popple_steal_dash(struct Actor *obj);
@@ -68,8 +68,8 @@ void popple_use_item_swing(struct Actor *obj);
 void popple_use_item_toss(struct Actor *obj);
 void popple_use_item_end(struct Actor *obj);
 void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct PointModel *), u32 spriteId,
-                       u32 recArg, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
-                       u32 words);
+                       u32 anim, u32 noPoints, u32 count, u32 mirrored, u32 flipX, const u32 *state,
+                       u32 stateWords);
 void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner);
 void fx_script_step(struct EffectTask *fx);
 void fx_spawn_list_step(struct EffectTask *fx);
@@ -81,7 +81,7 @@ void particle_orbit_step(struct SpriteNode *node);
 void fx_particles_start(struct EffectTask *task);
 void fx_particles_step(struct EffectTask *task);
 void chain_step_and_draw(struct ChainLink *links, s32 count);
-void light_shape_start(u32 mode);
+void light_shape_start(u32 color);
 void light_shape_stop(void);
 void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius);
 void light_shape_scale(s32 scaleX, s32 scaleY, s32 scaleZ);
@@ -93,7 +93,7 @@ void fx_move_map_step(struct EffectTask *task);
 void fx_picture_show(u32 index);
 void fx_picture_remove(void);
 void build_corner_affine_inverse(void);
-void sprite_copy_tile_strip(struct Sprite *obj, struct StripRec *rec);
+void sprite_copy_tile_strip(struct Sprite *obj, struct TileStrip *rec);
 void fx_picture_copy_tiles(struct TaskNode *task);
 void fx_picture_scroll(s32 x, s32 y);
 void fx_picture_load_map(struct TaskNode *task);
@@ -124,11 +124,11 @@ void view_model_draw(struct ViewModel *model, u32 *slotCounter);
 void view_model_free(struct ViewModel *model, u32 flags);
 struct SpinModel *spin_model_build(struct SpinModel *model, struct ModelFace *tris, s32 count, u32 palette,
                                    u32 affine);
-void spin_model_draw(struct SpinModel *arg, u32 *arg1);
+void spin_model_draw(struct SpinModel *model, u32 *matrixCount);
 void spin_model_free(struct SpinModel *model, u32 flags);
-void cell_grid_step(struct CellObj *obj);
-void cell_grid_destroy(struct CellObj *obj, u32 kind);
-struct CellObj *cell_grid_init(struct CellObj *obj, u32 kind, const u8 *tag, u32 unk22arg, u32 unk24arg);
+void cell_grid_step(struct CellGrid *obj);
+void cell_grid_destroy(struct CellGrid *obj, u32 kind);
+struct CellGrid *cell_grid_init(struct CellGrid *obj, u32 kind, const u8 *tag, u32 tile, u32 palette);
 void zoom_spin_load_bg2(s32 n);
 struct TaskNode *zoom_spin_start(s32 n);
 void zoom_spin_vblank(void);
@@ -143,8 +143,8 @@ void battle_fade_in(u32 arg);
 void battle_clear_bg_vram(void);
 u8 battle_setup_busy(void);
 void battle_fill_palettes(void);
-s32 jump_solve_speed(s32 *outA, s32 *outB, s32 startX, s32 startY, s32 endX, s32 endY, s32 groundY,
-                     s32 scale);
+s32 jump_solve_speed(s32 *outVx, s32 *outVy, s32 startX, s32 startY, s32 endX, s32 endY, s32 topY,
+                     s32 gravity);
 void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s32 color, u8 *data);
 u8 *rect_fill_load(u8 *buf);
 u8 *var_block_routines_load(u8 *buf);
