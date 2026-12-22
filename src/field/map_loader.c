@@ -23,11 +23,11 @@
 /* gBgSlotTable[gAreaLayerCfg[0xB] & 0x1F]: the line-scroll display setup of a map (line_scroll_init). */
 struct BgSlotEntry
 {
-    u16 index : 2;   /* -> displayIndex585 */
-    u16 flag : 1;    /* -> display597 */
-    u16 val588 : 4;  /* -> display588 */
-    u16 val58C : 4;  /* -> display58C */
-    u16 val58A : 5;  /* -> display58A */
+    u16 index : 2;
+    u16 flag : 1;
+    u16 val588 : 4;
+    u16 val58C : 4;
+    u16 val58A : 5;
     u8 val586;
     u8 val587;
 } __attribute__((packed, aligned(2)));
@@ -717,8 +717,9 @@ void redraw_map_columns(struct FieldMap *obj)
     }
 }
 
-/* Copies the current map's tile layers into the map object's buffer (unkA8): layer 1 and layer 2 (0x800 entries
- * each), then layer 3 (0x400 entries) when the area has a layer 3 variant. The layer sets come from the area entry. */
+/* Copies the current map's tile layers into the map object's buffer (metatiles): layer 1 and layer 2 (0x800
+ * entries each), then layer 3 (0x400 entries) when the area has a layer 3 variant. The layer sets come from
+ * the area entry. */
 void load_map_tilemap_layers(struct FieldMap *obj, u32 mode)
 {
     u16 i;
@@ -1413,9 +1414,8 @@ void redraw_track_tiles(struct MapPicture *obj)
     }
 }
 
-/* Draws one metatile (four tiles, 2x2) into the layer's top and bottom tile rows at window cell
-   (col, screenRow), with the object's palette in bits 12-15 of each tile. Its tilemap and metatile
-   table are at obj + 0x68 and obj + 0x74; the palette number is the u16 at obj + 0x7C. */
+/* Draws one metatile (four tiles, 2x2) into the layer's top and bottom tile rows at window cell (col, row),
+ * with the object's palette in bits 12-15 of each tile. */
 void draw_metatile_pal(struct MapPicture *obj, u16 layer, s16 col, s16 row, u16 tile)
 {
     u16(*metatiles)[4] = obj->metatiles;
@@ -1554,8 +1554,8 @@ void obj_free_buffers_and_remove(struct MapPicture *obj, u32 kind)
     task_remove((struct Task *)obj, kind);
 }
 
-/* Returns byte 1 (unk1) of the gAreaEntryTable entry for area index `areaIdx`; the flag bit of the index
- * is not masked here. */
+/* Returns the layout of the gAreaEntryTable entry for area index `areaIdx`; the flag bit of the index is not
+ * masked here. */
 u8 area_entry_byte1(u32 unused, u16 areaIdx)
 {
     return gAreaEntryTable[areaIdx].layout;
@@ -2825,10 +2825,9 @@ void line_scroll_init(struct FieldMap *obj)
 }
 
 /*
- * One-time setup of the BG3 line-scroll display for a map loader object (only the first call does anything). It
- * sets the default display fields, allocates the two 0x500-byte line-scroll buffers and fills both with the
- * current scroll targets (dstA/dstB of the display index), updates the scanline offsets, and installs the
- * per-frame line-scroll callback.
+ * One-time setup of the BG3 line-scroll display for a map loader object (only the first call does anything).
+ * It sets the default display fields, allocates the two 0x500-byte line-scroll buffers and fills both with
+ * the current scroll targets, updates the scanline offsets, and installs the per-frame line-scroll callback.
  */
 void map_obj_init_display(struct FieldMap *obj)
 {
@@ -2908,10 +2907,10 @@ void map_obj_init_display_b(struct FieldMap *obj)
 /* One scanline's wave offset: amp * sin((t * freq) & 0xFF), sine in 1/64 steps, result 1/256. */
 #define SCAN_WAVE(t, freq, amp) (((gSineTable[((t) * (freq)) & 0xFF] / 64) * (amp)) / 256)
 
-/* Fills the line-scroll buffer (gBg3LineBufA, one u32 per line: BG0 x in the low half, BG1 x in
-   the high half) for the map's display. Each line gets the layer's base scroll plus a wave; the
-   display mode (display597) picks which layers wave, and the last two modes also set the visible
-   line range and grow the wave every few frames. The wave phases then advance for the next frame. */
+/* Fills the line-scroll buffer (gBg3LineBufA, one u32 per line: BG0 x in the low half, BG1 x in the high
+ * half) for the map's display. Each line gets the layer's base scroll plus a wave; the display mode
+ * (waveMode) picks which layers wave, and the last two modes also set the visible line range and grow the
+ * wave every few frames. The wave phases then advance for the next frame. */
 void update_scanline_offsets(struct FieldMap *obj)
 {
     struct FieldMap *loader = obj;
@@ -3085,8 +3084,8 @@ void create_state_sprite(struct FieldMap *obj, u8 slot)
     }
 }
 
-/* Copies a tile rectangle into the map's layer 3 buffer (layerTiles, 0x9C). rect holds x, y, width,
- * height (one byte each), then width * height tile bytes; the buffer's row stride is the u16 at 0x26. */
+/* Copies a tile rectangle into the map's layer 3 buffer (grid). rect holds x, y, width, height (one byte
+ * each), then width * height tile bytes; a row of the buffer has gridCols tiles. */
 void put_layer3_rect(struct FieldMap *obj, u8 *rect)
 {
     u8 left = rect[0];
@@ -3106,8 +3105,8 @@ void put_layer3_rect(struct FieldMap *obj, u8 *rect)
     }
 }
 
-/* Runs map_layer3_entry for every change in the current map's list whose group (bits 7-14 of
-   the entry's groupBits) equals group. The list ends at the entry with bit 15 set. */
+/* Runs map_layer3_entry for every change in the current map's list whose group equals group. The list ends at
+ * the entry marked last. */
 void layer3_entries_by_group(struct FieldMap *obj, u16 group)
 {
     u8 variant = gAreaLayerCfg.changeSet;
@@ -3515,11 +3514,10 @@ void draw_layer_metatiles(struct MenuMap *obj)
 }
 
 /*
- * Draws metatile `tileArg` (4 tilemap entries: top-left, top-right, bottom-left, bottom-right) at
- * metatile column col, row row into BG layer `layer` of the map's tilemap buffer (obj is a
- * struct MetatileMapObj); the same as draw_metatile_2x2. A layer is 64 x 32 tiles (0x800 entries):
- * two 32 x 32 screen blocks side by side, so bit 4 of col picks the right one (+0x400) and the low
- * 4 bits of col and row the place in it.
+ * Draws metatile `tile` (4 tilemap entries: top-left, top-right, bottom-left, bottom-right) at metatile
+ * column col, row row into BG layer `layer` of the map's tilemap buffer (obj is a struct MetatileMapObj); the
+ * same as draw_metatile_2x2. A layer is 64 x 32 tiles (0x800 entries): two 32 x 32 screen blocks side by
+ * side, so bit 4 of col picks the right one (+0x400) and the low 4 bits of col and row the place in it.
  */
 void blit_metatile(struct MenuMap *map, u16 layer, s16 col, s16 row, u16 tile)
 {
@@ -3638,8 +3636,8 @@ void map_view_load_map_state(struct MenuMap *obj, u16 areaIdx)
     gAreaLayerCfg = *entry;
 }
 
-/* Copies the current map's two tile layers from gLayerSets into obj->layerBuf: layer 1 at
- * entry 0, layer 2 at entry 0x800. The map id is the area entry's byte 4. */
+/* Copies the current map's two tile layers from gLayerSets into obj->metatiles: layer 1 at entry 0, layer 2
+ * at entry 0x800. */
 void load_layer12_tiles(struct MenuMap *obj, u32 unused)
 {
     u16 i;
@@ -3682,7 +3680,7 @@ void begin_map_load(struct MenuMap *obj, u16 sel)
 }
 
 /* Tears down a map object loader: marks its class in the H slot, cancels its pending DMA to VRAM 0x06000000,
- * frees the wait, angle, bgMap and unk98 buffers that are set, and removes the object from its task list. */
+ * frees the buffers that are set, and removes the object from its task list. */
 void destroy_map_obj_loader(struct MenuMap *obj, u32 arg)
 {
     /* the loader keeps its class pointer in the H slot */

@@ -6,9 +6,9 @@
 #include "globals.h"
 
 /* PointObj.flags: the object faces left, so x offsets and angles are mirrored. */
-// One point that drifts with a constant speed while its sprite shrinks: its x/y offset (8.8) grows
-// by its speed every frame and the record's width and height lose 0x10 per frame. State in
-// obj->data: offX, velX, offY, velY, size, then the point's x, y, z.
+// One point that drifts with a constant speed while its sprite shrinks: its x/y offset (8.8) grows by its
+// speed every frame and the sprite's width and height lose 0x10 per frame. State in obj->data: offX, velX,
+// offY, velY, size, then the point's x, y, z.
 void obj_drift_shrink_9050(struct PointModel *obj)
 {
     u32 velX;
@@ -41,9 +41,9 @@ void obj_drift_shrink_9050(struct PointModel *obj)
 }
 
 /*
- * Effect update: draws 1 piece that drifts at a constant speed. Its x and y offsets grow by their
- * speeds every frame; flags bit 7 mirrors it in x. The record is left unchanged. State is 4 words
- * in obj->data (x offset, x speed, y offset, y speed), then 3 words (x, y, z) for the piece.
+ * Effect update: draws 1 piece that drifts at a constant speed. Its x and y offsets grow by their speeds
+ * every frame; obj->mirrored mirrors it in x. The record is left unchanged. State is 4 words in obj->data (x
+ * offset, x speed, y offset, y speed), then 3 words (x, y, z) for the piece.
  */
 void obj_drift_point_9190(struct PointModel *obj)
 {
@@ -149,10 +149,9 @@ void obj_drift_grow_9664(struct PointModel *obj)
     *data = scale;
 }
 
-// One point that drifts and spins: its x/y offset grows by its speed every frame and the sprite
-// turns 4/256 of a turn per frame (the other way when mirrored by flags bit 7). After 10 frames the
-// sprite's scale shrinks by 0x10 per frame. State in obj->data: offX, velX, offY, velY, angle,
-// scale, frames, then the point's x, y, z.
+// One point that drifts and spins: its x/y offset grows by its speed every frame and the sprite turns 4/256
+// of a turn per frame (the other way when mirrored). After 10 frames the sprite's scale shrinks by 0x10 per
+// frame. State in obj->data: offX, velX, offY, velY, angle, scale, frames, then the point's x, y, z.
 void obj_drift_spin_late_shrink_97a4(struct PointModel *obj)
 {
     u32 *data;
@@ -196,10 +195,10 @@ void obj_drift_spin_late_shrink_97a4(struct PointModel *obj)
     *data = frames;
 }
 
-// One point whose sprite grows and spins: the scale (8.8) grows by its step every frame up to 0x100
-// (1:1) and the sprite turns 3/256 of a turn per frame (the other way when mirrored by flags bit 7).
-// After 52 frames the step becomes -0x10 and the sprite shrinks. State in obj->data: scale,
-// scaleStep, frames, angle, then the point's x, y, z.
+// One point whose sprite grows and spins: the scale (8.8) grows by its step every frame up to 0x100 (1:1) and
+// the sprite turns 3/256 of a turn per frame (the other way when mirrored). After 52 frames the step becomes
+// -0x10 and the sprite shrinks. State in obj->data: scale, scaleStep, frames, angle, then the point's x, y,
+// z.
 void obj_grow_spin_shrink_9924(struct PointModel *obj)
 {
     u32 *data;
@@ -238,11 +237,10 @@ void obj_grow_spin_shrink_9924(struct PointModel *obj)
 }
 
 /*
- * Effect update: six sprites whose offsets (8.8 fixed point) are scaled by a
- * zoom that grows by a fixed velocity, rotated by a yaw that turns 5 steps per
- * frame and a fixed pitch (angle 64), then drawn around the object (mirrored
- * in X when flag 0x80 is set). The record's size fields (unk4/unk6) grow by
- * 10 every frame.
+ * Effect update: six sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a fixed
+ * velocity, rotated by a yaw that turns 5 steps per frame and a fixed pitch (angle 64), then drawn around the
+ * object (mirrored in X when obj->mirrored is set). The sprite's size fields (scaleX/scaleY) grow by 10 every
+ * frame.
  */
 void obj_zoom_spin6_9a84(struct PointModel *obj)
 {
@@ -349,9 +347,9 @@ void obj_spin_zoom5_9f20(struct PointModel *obj)
     *data = offXVel;
 }
 
-/* One point that grows and spins: the record's x/y scale (8.8) grows by 0x10 per frame up to
- * 0x100, and its rotation grows by 0x10 per frame (the other way round when mirrored, flags bit 7).
- * State is 2 words in obj->data (scale, angle), then the point's 3 offset words. */
+/* One point that grows and spins: the sprite's x/y scale (8.8) grows by 0x10 per frame up to
+ * 0x100, and its rotation grows by 0x10 per frame (the other way round when mirrored). State is 2 words in
+ * obj->data (scale, angle), then the point's 3 offset words. */
 void obj_grow_spin_point_a1d4(struct PointModel *obj)
 {
     u32 *data;

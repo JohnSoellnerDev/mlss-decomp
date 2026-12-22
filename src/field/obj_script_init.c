@@ -12,9 +12,8 @@
 #include "system/interwork_glue.h"
 #include "struct/field_obj.h"
 
-/* Constructs an object of class gObjFlagsClass: the base object (obj_init, loading definition def
- * unless it is -1), then clears most of the object flags at 0x20C-0x20F (0x20E bit 2 set) and the
- * 4-bit field unk214_13 (which goes to bits 12-15 of the sprite's unkE). Returns obj. */
+/* Constructs an object of class gObjFlagsClass: the base object (obj_init, loading definition def unless it
+ * is -1), then clears most of its flags (activeOffscreen is set) and depthLayer. Returns obj. */
 struct FieldObj *obj_init_flags(struct FieldObj *obj, u32 def, u32 index)
 {
     obj_init(obj, def, index);
@@ -34,8 +33,8 @@ struct FieldObj *obj_init_flags(struct FieldObj *obj, u32 def, u32 index)
     return obj;
 }
 
-/* Copies the object's position into its sprite (whole pixels from the 8.8 x and y, and the
-   sprite's unkE from unk214_13) when visible is set. */
+/* Copies the object's position into its sprite (whole pixels from the 8.8 x and y, and the sprite's depth
+ * from depthLayer) when visible is set. */
 void script_init_obj_sync_sprite_pos(struct FieldObj *obj)
 {
     if (obj->visible)

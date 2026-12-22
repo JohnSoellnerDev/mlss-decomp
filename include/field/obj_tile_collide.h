@@ -5,7 +5,6 @@
 
 struct FieldObj;
 struct FieldObj;
-struct WaterShot;
 
 /* Tile collision for objects: stepping toward the target height against the map, corner checks and
  * snapping to tile edges. */

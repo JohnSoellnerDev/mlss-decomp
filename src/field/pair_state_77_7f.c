@@ -98,8 +98,8 @@ void pair_state_77_start(struct Room *obj)
     set_slot_value(0x87, -1);
 }
 
-/* Marks the link of a part in the pair's link bits (low nibble of linkFA) the first time the part
-   stands on it: the layer-3 entries with that attribute are updated and slot 0x53 is set. */
+/* Marks the link of a part in the pair's link bits (linksReported) the first time the part stands on it: the
+ * layer-3 entries with that attribute are updated and slot 0x53 is set. */
 static inline void pair_mark_link(struct Room *obj, struct FieldObj *sub)
 {
     s32 idx = obj_link_index(sub);

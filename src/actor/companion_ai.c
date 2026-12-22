@@ -30,10 +30,6 @@
 #include "struct/room.h"
 #include "struct/map_tile.h"
 
-struct MapTile;
-
-struct FieldMap;
-
 void enemy_seek_partner_axis_alt(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     s32 wanderDist = 0x200;

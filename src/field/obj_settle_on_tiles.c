@@ -13,7 +13,6 @@
 
 #define SEQ_DIR_MASK 0x180     /* SeqBits.dir as a mask of the u16 */
 #define SEQ_DIR_BACKWARD 0x080 /* SeqBits.dir == 1 */
-#define OBJ_FLAG20F_LINKED 0x02 /* obj_set_sprite_link's current state */
 #define SEQ_END 0xFF           /* seqTimer value that ends the sequence */
 
 extern s16 gTableLedge[];
@@ -679,11 +678,11 @@ u8 obj_probe_ledge(struct FieldObj *obj)
     return 0;
 }
 
-/* Steps the obj's timed link sequence while SeqBits.dir is set: seqPtr points at
- * {unlinked frames, linked frames} pairs. When the timer runs out it toggles obj_set_sprite_link,
- * taking the next pair's first byte (stepping backward or forward) after unlinking, or the pair's
- * second byte after linking. A timer of 0xFF ends the sequence: the link is left on for a
- * backward sequence, dir is cleared and the sub's mode is restored from change213's top bits. */
+/* Steps the object's blinking while blinkMode is set: blinkPtr points at {unlinked frames, linked frames}
+ * pairs. When the timer runs out it toggles obj_set_sprite_link, taking the next pair's first byte (stepping
+ * backward or forward) after unlinking, or the pair's second byte after linking. A timer of 0xFF ends the
+ * sequence: the link is left on for a backward sequence, blinkMode is cleared and the sprite's mode is
+ * restored. */
 void obj_step_sequence(struct FieldObj *obj)
 {
     u16 *seqFlags;

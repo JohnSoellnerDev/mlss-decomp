@@ -36,9 +36,8 @@ void obj_pulse_zoom_point(struct PointModel *obj)
     *data = zoomStep;
 }
 
-// Single point drawn with a growing zoom (the sprite's width and height scale): obj->data holds the
-// zoom, then 1 x/y/z point (8.8 fixed, x mirrored when flags bit 7 is set). Each frame the zoom
-// grows by 0x40.
+// Single point drawn with a growing zoom (the sprite's width and height scale): obj->data holds the zoom,
+// then 1 x/y/z point (8.8 fixed, x mirrored when obj->mirrored is set). Each frame the zoom grows by 0x40.
 void obj_grow_zoom_point(struct PointModel *obj)
 {
     u32 *data;
@@ -103,9 +102,9 @@ void obj_drift_y_60c0(struct PointModel *obj)
 }
 
 /*
- * Effect update: draws 1 piece at its offset from obj->data, raised by a height that grows by a
- * constant velocity every frame (mirrored in x if obj->flags bit 7 is set), at scale 0x30 x 0x60.
- * obj->data: height, velocity, then the piece's x, y, z (8.8). Like obj_drift_y_60c0.
+ * Effect update: draws 1 piece at its offset from obj->data, raised by a height that grows by a constant
+ * velocity every frame (mirrored in x if obj->mirrored is set), at scale 0x30 x 0x60. obj->data: height,
+ * velocity, then the piece's x, y, z (8.8). Like obj_drift_y_60c0.
  */
 void obj_drift_y_3060(struct PointModel *obj)
 {
@@ -128,8 +127,8 @@ void obj_drift_y_3060(struct PointModel *obj)
 }
 
 // Effect update (same as obj_drift_y_60c0 with the sprite scale 0x18 x 0x30): draws one sprite piece at the
-// object's position plus its 8.8 offset (x mirrored when flag 0x80 is set) raised by a drift that grows by a
-// constant speed each frame. State in obj->data: the drift, its speed, then the piece's x, y, z.
+// object's position plus its 8.8 offset (x mirrored when obj->mirrored is set) raised by a drift that grows
+// by a constant speed each frame. State in obj->data: the drift, its speed, then the piece's x, y, z.
 void obj_drift_y_1830(struct PointModel *obj)
 {
     s32 *data;
@@ -151,10 +150,9 @@ void obj_drift_y_1830(struct PointModel *obj)
 }
 
 /*
- * Effect update: draws one sprite at its 8.8 fixed-point offset from the object
- * (mirrored in X when flag 0x80 is set), pushed down by a fall distance whose
- * speed grows by a gravity of 0x40 each frame; scaled to 0x60 x 0xC0. State in
- * obj->data: fall distance, fall speed, then the sprite's offset (x, y, z).
+ * Effect update: draws one sprite at its 8.8 fixed-point offset from the object (mirrored in X when
+ * obj->mirrored is set), pushed down by a fall distance whose speed grows by a gravity of 0x40 each frame;
+ * scaled to 0x60 x 0xC0. State in obj->data: fall distance, fall speed, then the sprite's offset (x, y, z).
  */
 void obj_fall_y_60c0(struct PointModel *obj)
 {
@@ -178,10 +176,10 @@ void obj_fall_y_60c0(struct PointModel *obj)
 }
 
 /*
- * Effect update, as obj_fall_y_60c0 but scaled to 0x30 x 0x60: draws one sprite at its 8.8
- * fixed-point offset from the object (mirrored in X when flag 0x80 is set), pushed down by a fall
- * distance whose speed grows by a gravity of 0x40 each frame. State in obj->data: fall distance,
- * fall speed, then the sprite's offset (x, y, z).
+ * Effect update, as obj_fall_y_60c0 but scaled to 0x30 x 0x60: draws one sprite at its 8.8 fixed-point offset
+ * from the object (mirrored in X when obj->mirrored is set), pushed down by a fall distance whose speed grows
+ * by a gravity of 0x40 each frame. State in obj->data: fall distance, fall speed, then the sprite's offset
+ * (x, y, z).
  */
 void obj_fall_y_3060(struct PointModel *obj)
 {

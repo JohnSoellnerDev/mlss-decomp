@@ -29,9 +29,6 @@ struct BodyGround
 
 typedef void (*BodyFunc)(struct Actor *body);
 
-/* Actor.mode bits 1-2 == 1: the hero is standing on the field */
-#define HERO_ON_FIELD(mode) ((6 & (mode)) == 2)
-
 extern s8 gPairStartByte;
 extern const s8 gPairCountTable[];
 extern const s16 gStepSpeedTable[];

@@ -18,11 +18,10 @@
 extern const u8 gPairUnitStepTable[];
 extern const u16 gPairUnitSpriteTable[];
 
-/* One frame of a scripted pose on `unit`: field355 / 4 picks a step of the byte script
- * gPairUnitStepTable. The step's low 7 bits index the (object id, sprite half6) pairs of gPairUnitSpriteTable,
- * moved on one pair for each step of field359's top 3 bits (the variant); the unit takes that id,
- * its sprite reloads its record and gets the half6 value. A step with bit 7 set is the last one:
- * it clears owner->gfxState and sets owner->resetsAction; otherwise field355 counts on. */
+/* One frame of a scripted pose on `unit`: counter / 4 picks a step of the byte script gPairUnitStepTable. The
+ * step's low 7 bits index the (object id, sprite scaleY) pairs of gPairUnitSpriteTable, moved on one pair for
+ * each variant; the unit takes that id, its sprite reloads its record and gets the scale. A step with bit 7
+ * set is the last one: it clears owner->gfxState and sets owner->resetsAction; otherwise the counter goes on. */
 void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
 {
     u8 step = gPairUnitStepTable[unit->u.bro.counter / 4];
@@ -45,10 +44,9 @@ void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
     }
 }
 
-/* Makes one brother of the pair jump (state 0x3E, like pair_sub_jump_state_3e without the block check):
-   stops the pair's movement, sets flags210 bits 1-2 and busy, clears field23B and
-   mode352 bit 6, puts stateWord214 in mode 4, takes object id 0x1044 (the jump) with sprite mode 1
-   and plays sound 0x38. */
+/* Makes one brother of the pair jump (state 0x3E, like pair_sub_jump_state_3e without the block check): stops
+ * the pair's movement, lets the brother pass hard floors and ledges, puts it in state 4, takes object id
+ * 0x1044 (the jump) with sprite mode 1 and plays sound 0x38. */
 void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
 {
     update_pair_facing(obj, 1, 1);
@@ -65,16 +63,12 @@ void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
     set_slot_value(0x38, -1);
 }
 
-extern const u16 gUnitStatusIdTable[]; /* 5 ids; a unit's position in it goes in status359 bits 5-7 */
-
-/* PairSub.ringFlags358: the unit has a second part (part388) that takes the same state. */
-#define UNIT_HAS_LINKED_PART 0x08
+extern const u16 gUnitStatusIdTable[]; /* 5 ids; a unit's position in it goes in the unit's status */
 
 /*
- * Puts the unit into state 0x6B: stores where its id (half218) sits in gUnitStatusIdTable in
- * status359 bits 5-7 (unchanged if it isn't there), updates the pair's facing, clears the low
- * state bits, sets state 0x6B with busy on the unit and its linked part, clears
- * field355 and plays sound 0x4A.
+ * Puts the unit into state 0x6B: stores where its spriteKind sits in gUnitStatusIdTable (unchanged if it
+ * isn't there), updates the pair's facing, clears the low state bits, sets state 0x6B with busy on the unit
+ * and its linked part, clears counter and plays sound 0x4A.
  */
 void set_unit_table_flags(struct Room *obj, struct FieldObj *unit)
 {
@@ -105,10 +99,9 @@ void set_unit_table_flags(struct Room *obj, struct FieldObj *unit)
 }
 
 /*
- * Makes the unit jump: updates the pair's facing, puts the unit (and its linked part) into state
- * 0x48 with busy, sets its id to 0x1002, starts a 24-pixel jump (gravity 0x75) at the
- * pair's speed, calls the unit's method at table338 + 0x38 with 1, copies the pair's frame
- * (fieldFB / 8) to the unit's control block and plays sound 0x46.
+ * Makes the unit jump: updates the pair's facing, puts the unit (and its linked part) into state 0x48 with
+ * busy, sets its id to 0x1002, starts a 24-pixel jump (gravity 0x75) at the pair's speed, turns to the pair's
+ * facing (syncFacing), copies the pair's animSpeed to the unit's sprite and plays sound 0x46.
  */
 void setup_unit_move(struct Room *obj, struct FieldObj *unit)
 {
@@ -131,9 +124,9 @@ void setup_unit_move(struct Room *obj, struct FieldObj *unit)
     set_slot_value(0x46, -1); /* plays sound 0x46 */
 }
 
-/* Starts the pair's move 0x58: both subs take state 0x58 and flag bit 6 and clear field23B, the
- * lead sub is sent to the move target (0x18, 0x75) at the pair's speed and its motion method runs,
- * then the animation frame is set from fieldFB and sound 0x46 plays. */
+/* Starts the pair's move 0x58: both subs take state 0x58 and flag bit 6 and clear spriteOfsY, the lead sub is
+ * sent to the move target (0x18, 0x75) at the pair's speed and its motion method runs, then both sprites get
+ * the pair's animSpeed and sound 0x46 plays. */
 void setup_pair_move_58(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
@@ -168,10 +161,9 @@ void setup_pair_move_58(struct Room *obj)
 }
 
 /*
- * Puts the unit into state 0x3A: updates the pair's facing, sets busy, clears field23B,
- * sets the low state bits to 4 and the unit's id to 0x1030, copies the pair's frame (fieldFB / 8)
- * to the unit's sprite and field239, sets up the pair's first OAM block (4) for unit A, sets
- * field355 to 0x46 and plays sound 0x56.
+ * Puts the unit into state 0x3A: updates the pair's facing, sets busy, clears spriteOfsY, sets the state to 4
+ * and the unit's id to 0x1030, copies the pair's animSpeed to the unit and its sprite, sets up the pair's
+ * first OAM block (4) for unit A, sets counter to 0x46 and plays sound 0x56.
  */
 void init_sub_unit_table(struct Room *obj, struct FieldObj *unit)
 {
@@ -194,9 +186,9 @@ void init_sub_unit_table(struct Room *obj, struct FieldObj *unit)
 }
 
 /*
- * Puts the unit (and its linked part) into state 0xF and releases the pair's 8 OAM blocks, then
- * sets the unit's id to 0x1001 (group54 == 0) or 0x1002, resets its sprite scale to 1.0 (0x100),
- * clears field23B, calls the unit's method at table338 + 0x80 with 1 and plays sound 0x49.
+ * Puts the unit (and its linked part) into state 0xF and releases the pair's 8 OAM blocks, then sets the
+ * unit's id to 0x1001 (Mario) or 0x1002 (Luigi), resets its sprite scale to 1.0 (0x100), clears spriteOfsY,
+ * calls setMotionMode with 1 and plays sound 0x49.
  */
 void release_unit(struct Room *obj, struct FieldObj *unit)
 {

@@ -27,7 +27,6 @@ struct ObjListHead;
 struct PartySpriteRec;
 struct Party;
 union SaveSlotCtl;
-struct SaveCtl;
 struct SplinePath;
 struct Sys;
 struct TaskDesc;
@@ -130,6 +129,8 @@ extern s16 gDirVectors[];
 extern const u8 gNibbleDirTable[];
 extern const u8 gRomTileOfsA[];
 extern const u8 gRomTileOfsB[];
+/* [dirMode][allDirsDrawn][direction]: the frame within the group (bits 0-6) and whether it is drawn flipped
+ * (bit 7). dirMode 0: the frames face one direction, 1: four, 2 and 3: eight. */
 extern const u8 gFrameAttrTable[];
 extern const struct AreaEntry gAreaEntryTable[];
 extern const struct Layer3Info gLayer3Table[];

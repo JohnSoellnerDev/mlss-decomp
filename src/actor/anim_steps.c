@@ -949,8 +949,6 @@ void obj_target_part_motion_speed2(struct Actor *obj)
     obj->state = obj_anim3_timer24_then_next;
 }
 
-#define POSE_MIRROR 0x40 /* ActorPose.byte11 bit 6 */
-
 #define SFX_HOP 0x8D       /* set_slot_value id: the obj's hop sound */
 #define HOP_DAMPING 0xFD   /* jump_velocity damp: X/Y offsets shrink by 0xFD/0x100 per frame */
 

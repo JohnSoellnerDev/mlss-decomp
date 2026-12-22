@@ -93,8 +93,6 @@ struct SaveFile
 
 #define EEPROM_BLOCK_SIZE 8
 #define EEPROM_BLOCK_COUNT 0x400
-/* A slot's first EEPROM block, and how many blocks it takes */
-#define SAVE_SLOT_BLOCK(slot) ((slot) * 0xDF + 2)
 #define SAVE_SLOT_BLOCKS 0xDF
 
 /* gSaveSlotCtl: save/session state bits. */

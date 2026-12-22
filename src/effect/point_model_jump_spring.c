@@ -5,10 +5,10 @@
 #include "effect/point_model_jump_spring.h"
 #include "globals.h"
 
-// Eight-point object that spreads out while it turns and falls: each point is zoomed (8.8 fixed
-// point), turned around the vertical axis by `yaw` (a table angle), tilted by the fixed angle 12,
-// lowered by the fall and drawn at the object (mirrored when flags bit 7 is set). Every frame the
-// zoom grows by a speed that slows down by 0x14, the yaw turns by 1 and gravity (0x60) speeds up the fall.
+// Eight-point object that spreads out while it turns and falls: each point is zoomed (8.8 fixed point),
+// turned around the vertical axis by `yaw` (a table angle), tilted by the fixed angle 12, lowered by the fall
+// and drawn at the object (mirrored when obj->mirrored is set). Every frame the zoom grows by a speed that
+// slows down by 0x14, the yaw turns by 1 and gravity (0x60) speeds up the fall.
 void obj_jump_zoom_turn_points_1cb8(struct PointModel *obj)
 {
     s32 zoom;
@@ -303,10 +303,9 @@ void obj_grow_spin_points_2980(struct PointModel *obj)
 }
 
 /*
- * Effect update: two sprites whose offsets (8.8 fixed point) are scaled by a
- * fixed zoom, turned by a yaw angle that swings back and forth like a spring
- * (the angle also lifts them in Y), tilted by a fixed pitch (angle 12), then
- * drawn around the object (mirrored in X when flag 0x80 is set).
+ * Effect update: two sprites whose offsets (8.8 fixed point) are scaled by a fixed zoom, turned by a yaw
+ * angle that swings back and forth like a spring (the angle also lifts them in Y), tilted by a fixed pitch
+ * (angle 12), then drawn around the object (mirrored in X when obj->mirrored is set).
  */
 void obj_spring_turn_points_2c50(struct PointModel *obj)
 {

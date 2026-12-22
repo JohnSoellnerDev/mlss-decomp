@@ -262,8 +262,6 @@ u32 glide_step_to_base(struct Actor *mover)
     return 1;
 }
 
-#define POSE_FLIPPED 0x40 // Pose.flags11: drawn mirrored horizontally
-
 /*
  * Starts a jump to (x, y, z), in pixels, that peaks at height peakH. A peak
  * below the landing or the current height makes it a straight move. Otherwise

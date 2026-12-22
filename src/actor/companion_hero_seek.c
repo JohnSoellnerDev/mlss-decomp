@@ -625,9 +625,6 @@ void follow_hero_anim(struct Actor *body)
     }
 }
 
-/* ActorSprite.flags: set by the sprite's animation once it has played out */
-#define SPRITE_FLAG_ANIM_OVER 0x8
-
 /* the art (sprite set) of the strike attach_to_heroes drops on each hero */
 #define ART_HERO_STRIKE 0x40C2
 

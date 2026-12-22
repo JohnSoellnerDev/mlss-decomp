@@ -110,11 +110,11 @@ void obj_model8_zoom_c07c(struct PointModel *obj)
     *data = zoomVel;
 }
 
-/* Draws the object's sprite model at 8 points: obj->data holds the zoom (0x100 = 1.0), its
- * velocity, then 8 (x, y, z) offsets. Each offset is scaled by the zoom, turned by sine-table
- * angle 64 about the X axis, shifted by (0, -0xC00, -0x100), mirrored in x when flags bit 7 is set,
- * and placed relative to the object. The first copy reuses the model's own OAM rows, the others go
- * to the shared list at gModelCtx->model. Then the zoom grows by its velocity, which decays to 7/8. */
+/* Draws the object's sprite model at 8 points: obj->data holds the zoom (0x100 = 1.0), its velocity, then 8
+ * (x, y, z) offsets. Each offset is scaled by the zoom, turned by sine-table angle 64 about the X axis,
+ * shifted by (0, -0xC00, -0x100), mirrored in x when obj->mirrored is set, and placed relative to the object.
+ * The first copy reuses the model's own OAM rows, the others go to the shared list at gModelCtx->model. Then
+ * the zoom grows by its velocity, which decays to 7/8. */
 void obj_model8_zoom_c274(struct PointModel *obj)
 {
     struct Sprite *sprite;
@@ -141,10 +141,9 @@ void obj_model8_zoom_c274(struct PointModel *obj)
     *data = zoomVel;
 }
 
-// Eight-point object that zooms out: each point is zoomed (8.8 fixed point), tilted by the fixed
-// table angle 64, raised by 12 and pushed back by 1, then drawn at the object (mirrored when
-// flags bit 7 is set). Every frame the zoom grows by a speed that decays to 7/8; the record's
-// size stays at 0x200.
+// Eight-point object that zooms out: each point is zoomed (8.8 fixed point), tilted by the fixed table angle
+// 64, raised by 12 and pushed back by 1, then drawn at the object (mirrored when obj->mirrored is set). Every
+// frame the zoom grows by a speed that decays to 7/8; the sprite's size stays at 0x200.
 void obj_model8_zoom_c46c(struct PointModel *obj)
 {
     struct Sprite *sprite;
@@ -172,10 +171,9 @@ void obj_model8_zoom_c46c(struct PointModel *obj)
     *data = zoomVel;
 }
 
-// Eight-point object whose zoom grows ever more slowly: each point is zoomed (8.8 fixed point), tilted
-// by the fixed table angle 64, raised by 0xC and pulled forward by 1 (whole units) and drawn at the
-// object (mirrored when flags bit 7 is set). Every frame the zoom speed decays to 7/8; the record's
-// size stays 0x190.
+// Eight-point object whose zoom grows ever more slowly: each point is zoomed (8.8 fixed point), tilted by the
+// fixed table angle 64, raised by 0xC and pulled forward by 1 (whole units) and drawn at the object (mirrored
+// when obj->mirrored is set). Every frame the zoom speed decays to 7/8; the sprite's size stays 0x190.
 void obj_model8_zoom_oam_190_c664(struct PointModel *obj)
 {
     struct Sprite *sprite;
@@ -203,9 +201,9 @@ void obj_model8_zoom_oam_190_c664(struct PointModel *obj)
     *data = zoomVel;
 }
 
-// Same as obj_model8_zoom_c46c with the record's size held at 0x180: eight points zoomed
-// (8.8 fixed point), tilted by the fixed table angle 64, raised by 12 and pushed back by 1, then
-// drawn at the object (mirrored when flags bit 7 is set). The zoom speed decays to 7/8 per frame.
+// Same as obj_model8_zoom_c46c with the sprite's size held at 0x180: eight points zoomed (8.8 fixed point),
+// tilted by the fixed table angle 64, raised by 12 and pushed back by 1, then drawn at the object (mirrored
+// when obj->mirrored is set). The zoom speed decays to 7/8 per frame.
 void obj_model8_zoom_oam_180_c85c(struct PointModel *obj)
 {
     struct Sprite *sprite;
@@ -234,9 +232,8 @@ void obj_model8_zoom_oam_180_c85c(struct PointModel *obj)
 }
 
 /*
- * Effect update: draws 1 piece at its fixed offset from obj->data (3 words: x, y, z in 8.8),
- * moved up 12 and back 1 pixel and mirrored in x if obj->flags bit 7 is set, then sets the
- * record's unk4/unk6 (both 0x180).
+ * Effect update: draws 1 piece at its fixed offset from obj->data (3 words: x, y, z in 8.8), moved up 12 and
+ * back 1 pixel and mirrored in x if obj->mirrored is set, then sets the sprite's scaleX/scaleY (both 0x180).
  */
 void obj_point_fixed_ca54(struct PointModel *obj)
 {
@@ -253,9 +250,9 @@ void obj_point_fixed_ca54(struct PointModel *obj)
     sprite->scaleY = 0x180;
 }
 
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when flag
-// 0x80 is set), raised by 12 px and moved 1 px in z, and shrinks the sprite by 0x20/256 per frame. State in
-// obj->data: the sprite scale, then the piece's x, y, z.
+// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
+// obj->mirrored is set), raised by 12 px and moved 1 px in z, and shrinks the sprite by 0x20/256 per frame.
+// State in obj->data: the sprite scale, then the piece's x, y, z.
 void obj_point_shrink_cb70(struct PointModel *obj)
 {
     u32 *data;
@@ -277,8 +274,8 @@ void obj_point_shrink_cb70(struct PointModel *obj)
 }
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-   POINT1_OBJ_MIRRORED is set), at a fixed 0xA0/0x100 scale. obj->data holds an extra x offset, which
-   slides the piece left by half a pixel (0x80) each frame, then the piece's offset (x, y, z). */
+ * obj->mirrored is set), at a fixed 0xA0/0x100 scale. obj->data holds an extra x offset, which slides the
+ * piece left by half a pixel (0x80) each frame, then the piece's offset (x, y, z). */
 void obj_point_slide_x_oam_a0_cc8c(struct PointModel *obj)
 {
     u32 *data;
@@ -297,8 +294,8 @@ void obj_point_slide_x_oam_a0_cc8c(struct PointModel *obj)
 }
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-   POINT1_OBJ_MIRRORED is set), at a fixed 0x160/0x100 scale. obj->data holds an extra x offset, which
-   slides the piece left by half a pixel (0x80) each frame, then the piece's offset (x, y, z). */
+ * obj->mirrored is set), at a fixed 0x160/0x100 scale. obj->data holds an extra x offset, which slides the
+ * piece left by half a pixel (0x80) each frame, then the piece's offset (x, y, z). */
 void obj_point_slide_x_oam_160_cd9c(struct PointModel *obj)
 {
     u32 *data;

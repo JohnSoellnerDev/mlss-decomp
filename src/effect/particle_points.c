@@ -171,10 +171,10 @@ void obj_timer_move_to_owner_then_f358(struct Actor *obj)
     }
 }
 
-/* Counts the timer down; when it runs out: stops song 0x126, clears the owner's state and moves to
- * 0x40 px right of the owner's pair of parts (their midpoint, or the one that has a partner) at speed
- * 0x200, playing action 2 with the pose mirrored, and goes on to obj_slot_spawn_child_anim9. If an item
- * slot was taken (part->enemyState = 0x80 | slot), spawnLeft gets the object id for that item's kind. */
+/* Counts the timer down; when it runs out: stops song 0x126, clears the owner's state and moves to 0x40 px
+ * right of the owner's pair of parts (their midpoint, or the one that has a partner) at speed 0x200, playing
+ * action 2 with the pose mirrored, and goes on to obj_slot_spawn_child_anim9. If an item slot was taken
+ * (part->enemyState = 0x80 | slot), spawnId gets the object id for that item's kind. */
 void obj_timer_pair_move_then_e640(struct Actor *obj)
 {
     u32 code;
@@ -204,11 +204,11 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
     }
 }
 
-/* Item thief, after running off with its loot (unless a message is up, and only for index 0):
- * if obj_random_slot_link_then_next got nothing (enemyState 0xFF), clears enemyState and plays action
- * 0x13; otherwise plays action 9 and sound 0xA3 (set_slot_value) and spawns the stolen item's sprite
- * (spawnLeft, set by obj_timer_pair_move_then_e640) above its head, facing the same way. Then waits
- * 0x30 frames in obj_timer_release_child_start_motion, which drops the sprite and walks back. */
+/* Item thief, after running off with its loot (unless a message is up, and only for index 0): if
+ * obj_random_slot_link_then_next got nothing (enemyState 0xFF), clears enemyState and plays action 0x13;
+ * otherwise plays action 9 and sound 0xA3 (set_slot_value) and spawns the stolen item's sprite (spawnId, set
+ * by obj_timer_pair_move_then_e640) above its head, facing the same way. Then waits 0x30 frames in
+ * obj_timer_release_child_start_motion, which drops the sprite and walks back. */
 void obj_slot_spawn_child_anim9(struct Actor *obj)
 {
     struct Actor *itemSprite;
@@ -634,8 +634,7 @@ s32 part_lookup_clear_11a(struct Actor *obj, struct Actor *partner, s32 kind)
     return lookup_part(obj, partner, kind);
 }
 
-/* Stops sound 0x11A (started by obj_timer_begin_move_to_data) and unlinks obj from partner. Used as the
-   handler58 callback. */
+/* Stops sound 0x11A (started by obj_timer_begin_move_to_data) and unlinks obj from partner. */
 s32 part_unlink_clear_11a(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11A);
@@ -731,8 +730,7 @@ void obj_action8_slot126_timer(struct Actor *obj)
     }
 }
 
-/* Stops sound 0x11C, then looks up obj's link slot with lookup_link_slot. Used as a handler60
-   callback. */
+/* Stops sound 0x11C, then looks up obj's link slot with lookup_link_slot. */
 s32 link_slot_lookup_clear_11c(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11C);
@@ -911,8 +909,8 @@ void obj_action10_pose_mode(struct Actor *obj)
     obj->state = obj_pose_active_action11_notify;
 }
 
-/* Waits for the pose's animation to finish (POSE_ANIM_DONE); then plays sprite action 0xB in pose
- * mode 1 and moves on to obj_state_spawn_child. */
+/* Waits for the pose's animation to finish; then plays sprite action 0xB in pose mode 1 and moves on to
+ * obj_state_spawn_child. */
 void obj_pose_active_action11(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -952,7 +950,7 @@ void obj_wait_idle_then_action12(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has finished (POSE_ANIM_DONE), starts idle action 0 and runs on_arrive. */
+/* Once the pose's animation has finished, starts idle action 0 and runs on_arrive. */
 void obj_pose_active_arrive_idle(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
@@ -1462,11 +1460,11 @@ void fx_tick_move_records(struct EffectTask *fx)
     }
 }
 
-/* Particle init: picks a random direction from one mt19937 word, byte by byte. Byte 0 (e) gives
-   the vertical part e*e and the horizontal length sqrt(~(e^4)), so both lie on one sphere of
-   radius 0x10000; byte 1 is the heading around it; byte 2 plus src[0] is the distance; bit 24
-   flips the vertical part downwards. The offset (distance * direction >> 13) goes into posX, posH
-   and posY (plus src[1] px). The spin x and dh start at 0 and y at src[2] px; timer 1. */
+/* Particle init: picks a random direction from one random word, byte by byte. Byte 0 (e) gives the vertical
+ * part e*e and the horizontal length sqrt(~(e^4)), so both lie on one sphere of radius 0x10000; byte 1 is the
+ * heading around it; byte 2 plus src[0] is the distance; bit 24 flips the vertical part downwards. The offset
+ * (distance * direction >> 13) goes into x, y and z (plus src[1] px). The speed starts at 0 with src[2] px in
+ * z; it lives for 1 frame. */
 u32 spawn_random_particle(struct SpriteNode *node, s16 *src)
 {
     u32 rnd;
@@ -1505,10 +1503,10 @@ u32 spawn_random_particle(struct SpriteNode *node, s16 *src)
     return 1;
 }
 
-/* Particle init: starts it 4 px above its origin with a random rise and a random drift, from one
-   mt19937 word byte by byte. Byte 0 scales src[0] by 0.75-1.0 into dh (negated); byte 1 is the
-   heading; byte 2 scales src[1] by 0.75-1.0 into the drift speed, split by the heading's cos/sin
-   (tables hold 1.0 as 0x4000) into x and y. timer 1; returns 5. */
+/* Particle init: starts it 4 px above its origin with a random rise and a random drift, from one random word
+ * byte by byte. Byte 0 scales src[0] by 0.75-1.0 into vy (negated); byte 1 is the heading; byte 2 scales
+ * src[1] by 0.75-1.0 into the drift speed, split by the heading's cos/sin (tables hold 1.0 as 0x4000) into vx
+ * and vz. Returns 5. */
 u32 init_drift_particle(struct SpriteNode *node, s16 *src)
 {
     u32 rnd;
@@ -2407,7 +2405,7 @@ void upload_strip_from_rec(struct Sprite *obj, struct StripRec *rec)
 }
 
 /* Uploads a strip record's block to VRAM at 0x06004000: the block at `second` (counts in 32-byte units) is
- * copied to `first`, or cleared when `first` is negative. Then marks the record done (unk4 = 0). */
+ * copied to `first`, or cleared when `first` is negative. Then the task ends. */
 void upload_obj_strip(struct TaskNode *task)
 {
     struct StripRec *rec = task->obj;
@@ -2459,9 +2457,6 @@ void copy_bg_block_flipped(struct TaskNode *task)
         dst[i] = src[i] + 0x80008000;
     task->fn = NULL;
 }
-
-/* Offset in gWorkBuf of the special mode's point list (World.pointCount entries). */
-#define WORKBUF_SPECIAL_POINTS 0x52F0
 
 /* IRQ callback slot the special mode uses (set_irq_callback). */
 #define IRQ_SLOT_SPECIAL_MODE 2
@@ -2650,8 +2645,8 @@ void advance_z(struct SpriteNode *node, s16 *params)
 }
 
 /* Moves and resizes the record of obj by two tracks of gDeltaTable, as used by fx_tick_move_records.
-   offsetTrack (if not 0) is a key index of (dx, dy): the record moves by it, backwards in x when
-   flags11 bit 6 is set. sizeTrack (if not 0) is a key index of (w, h): the record takes that size. */
+ * offsetTrack (if not 0) is a key index of (dx, dy): the record moves by it, backwards in x when the sprite
+ * is mirrored. sizeTrack (if not 0) is a key index of (w, h): the record takes that size. */
 void move_record_by_table(struct Actor *obj, u32 offsetTrack, u32 sizeTrack)
 {
     struct Sprite *sprite = obj->sprite;
@@ -2717,10 +2712,9 @@ void start_stream_state_faed(struct EffectTask *task)
     task->fn(task);
 }
 
-/* Takes the record's pending sprite change (its image in count78 and action in extra7A) and clears
-   both, together with the stream object's two counters at +0x5C and +0x60. If a change was pending and
-   the record's busy flags (0x38) are set, it starts that action on the record's sprite and clears
-   the flag's middle bits. */
+/* Takes the record's pending sprite change (returnSprite and returnAction) and clears both, together with the
+ * sprite's callback. If a change was pending while the part is on hold, it starts that action and ends the
+ * hold. */
 void flush_pending_count(struct Sprite *sprite, struct ActorPart *part)
 {
     u32 image = part->body.returnSprite;
@@ -2784,7 +2778,7 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 }
 
 /* Each frame, a stream object writes its record's entry offsets from its stream values. Once the record's
-   flags12 bit 3 is set, it releases the record's node and stops the stream object (state 0). */
+ * animation is done, it releases the record's node and stops the stream object. */
 void release_or_update_rec(struct EffectTask *task)
 {
     struct Sprite *sprite = task->u.sprite;
@@ -3831,8 +3825,7 @@ void refresh_slot_flags(void)
     }
 }
 
-/* Returns 1 while the world's entry248 object is still running (the entry is busy, not ready yet), 0 once
- * it has finished. */
+/* Returns 1 while the world's fader is still running, 0 once it has finished. */
 u8 world_entry_ready(void)
 {
     if ((u8)display_fade_running(gWorld->fader) != 0)
@@ -3840,8 +3833,8 @@ u8 world_entry_ready(void)
     return 0;
 }
 
-/* Calls display_start_fade on the world's entry248 with the fade colour of the battle's parameters
-   (0 when there are none), then sets gSys's pending word at 0x884 to -1. */
+/* Calls display_start_fade on the world's fader with the fade colour of the battle's parameters (0 when there
+ * are none), then marks all palettes as changed. */
 void run_obj_entry(u32 arg)
 {
     struct BattleParams *obj;

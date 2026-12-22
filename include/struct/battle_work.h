@@ -10,8 +10,6 @@
 #include "struct/task.h"
 #include "struct/vec.h"
 
-struct Sprite;
-
 /* An entry of the list of the tile blocks a battle has loaded; the list grows downwards */
 struct BlockListEntry
 {

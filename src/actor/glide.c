@@ -16,10 +16,6 @@
 #include "battle/partner_contact.h"
 #include "struct/sprite_node.h"
 
-// ActorObj.flags: targetX/targetY/phase are absolute, not relative to the position
-// (read and cleared by start_motion).
-#define ACTOR_FLAG_ABS_TARGET 0x20
-
 // Once the pose's animation has finished, starts the glide back to the owner: sets sprite
 // action 3, aims at the owner's part (a fixed offset to the right), and hands over to
 // glide_obj_index_wait_action4 until the object arrives. Plays sound 0x81.
@@ -180,10 +176,6 @@ void obj_spawn_linked_child(struct Actor *obj)
     child->timer = 0;
     child->state = obj_lift_step_finish;
 }
-
-/* ActorObj.flags: start_motion takes targetX/Y/H as a position instead of an offset from posX/Y/H
-   (and clears the flag) */
-#define MOTION_TARGET_ABSOLUTE 0x20
 
 /* ActorObj.work.vars[0] during the child sequence (obj_respawn_child_6, obj_respawn_child_7_move):
    bits 4-7 the step, bits 0-3 how often the step has been restarted after its link was lost */

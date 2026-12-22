@@ -26,9 +26,6 @@
 #include "hero/timed_press.h"
 #include "actor/actor_inline.h"
 
-// World.flags: slow everything down while a timed press is due.
-#define WORLD_SLOW_TIMING 8
-
 /* Step 16 of hero A, once hero B is idle: if A is in one of its two walking modes (mode & 6 is 2 or 4)
    it restarts its move at rate 0x4000 / 0x10 from progress 0 and clears its active flag; then this body
    moves on to hero_a_active_anims. */

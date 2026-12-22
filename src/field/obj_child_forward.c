@@ -93,9 +93,8 @@ void update_linked_pos(struct FieldObj *obj, struct FieldObj **entries, u32 a, u
     obj->depth = pos;
 }
 
-/* Saves the object's position (posX, posY) into 0x348/0x34C, then takes one step toward its goal when the
- * object is active (bits 0 and 11 of flags20C set) and not frozen (onTileCorners clear). Returns 1 if it
- * moved. */
+/* Saves the object's position (posX, posY) into slideX and slideY, then takes one step toward its goal when
+ * the object is active and stopped by tiles, and not frozen (onTileCorners clear). Returns 1 if it moved. */
 u8 update_if_active(struct FieldObj *obj)
 {
     u8 moved = 0;
@@ -109,8 +108,8 @@ u8 update_if_active(struct FieldObj *obj)
     return moved;
 }
 
-/* While the object has no target (path25C == -1), every 8th frame (flags2B5 & 7 == 0) sets its
- * 2-bit facing selector from gFacingTable, indexed by dir2's top bits and type26's bits 2-3. */
+/* While the object neither jumps nor moves by itself: how much the slope slows it down, for its heading and
+ * the slope's direction. */
 void update_facing_bits(struct FieldObj *obj)
 {
     if (obj->jumpFrame == -1 && obj->moveMode == 0)
@@ -120,9 +119,9 @@ void update_facing_bits(struct FieldObj *obj)
     }
 }
 
-/* Shifts the state history when a value is pending: the current state takes the previous one, the
-   pending value is stored in the half of the pair the object's select bit (mode352 bit 7) doesn't use,
-   and pending is cleared to -1. */
+/* Shifts the state history when a value is pending: the current state takes the previous one, the pending
+ * value is stored in the half of the pair the object's select bit (leads) doesn't use, and pending is cleared
+ * to -1. */
 void obj_shift_state_slots(struct FieldObj *obj)
 {
     if (obj->u.bro.slot->savedPos[1] != -1)
@@ -133,8 +132,8 @@ void obj_shift_state_slots(struct FieldObj *obj)
     }
 }
 
-/* Enters stage 3 and sets the sprite: variant 0 gets 0x1001 (0x1028 when mini is set),
-   any other variant gets 0x1002. Then clears the timer state4 and the bit 6 flag of flags212. */
+/* Enters stage 3 and sets the sprite: variant 0 gets 0x1001 (0x1028 when mini is set), any other variant gets
+ * 0x1002. Then clears action and shadowOnGround. */
 void obj_start_state(struct FieldObj *obj)
 {
     u32 spriteId;
@@ -180,8 +179,8 @@ void obj_start_state_4(struct FieldObj *obj)
     obj->u.bro.exhausted = 1;
 }
 
-// Sets the table id, after restoring the stage (stateBits214 bits 0-2) and facing (dir24 bits 0-2)
-// that the kind's own entry code may have changed. Kinds 5-9 and 10-12 run that entry code first.
+// Sets the table id, after restoring the stage and direction that the kind's own entry code may have changed.
+// Kinds 5-9 and 10-12 run that entry code first.
 void obj_set_state_flags(struct FieldObj *obj, u8 table_id)
 {
     u32 stage = obj->state;
@@ -201,8 +200,8 @@ void obj_set_state_flags(struct FieldObj *obj, u8 table_id)
     obj_set_table_id(obj, table_id);
 }
 
-/* Keeps the object's 3-bit state (stateBits214) and direction (dir24) fields, runs the start step for
- * kinds 5-9 or the stage-3 unlink for kinds 10-12, then sets the table id with flag 7 to value. */
+/* Keeps the object's 3-bit state and direction, runs the start step for kinds 5-9 or the stage-3 unlink for
+ * kinds 10-12, then sets the table id with flag 7 to value. */
 void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
 {
     u32 state = obj->state;
@@ -222,9 +221,8 @@ void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
     obj_set_table_id_flag7(obj, value);
 }
 
-/* Moves an object that forwards to a child, while its active is set: unless flags2B5's low three bits are set,
- * the position advances by the velocity (ofsX242 on x, ofsY244 on y); then motion_obj_step_motion runs,
- * unless moveHeld is set. */
+/* Moves an object that forwards to a child, while its active is set: unless a move runs, the position
+ * advances by the velocity (speedX, speedY); then motion_obj_step_motion runs, unless moveHeld is set. */
 void child_forward_obj_step_motion(struct FieldObj *obj, struct FieldObj **entries)
 {
     if (obj->active != 0)
@@ -274,10 +272,9 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
     return obj;
 }
 
-/* Starts the spin-and-recover sequence that obj_update_mode steps (mode 1 in entryIndex33E): saves what
-   the sequence changes and puts back at its end (0x20D bit 5 in entryIndex33E bit 2, the facing dir2 in
-   0x33F, and once the 3-bit state of stateBits214 in slot33C bits 4-6, bit 3 marking it saved), clears
-   0x20D bit 5 and slot33C bit 0, sets state 5 and makes the object hop (height 0x40, gravity 0x20). */
+/* Starts the spin-and-recover sequence that obj_update_mode steps (spinStep 1): saves what the sequence
+ * changes and puts back at its end (airborne, heading and, unless one is saved already, the state), clears
+ * airborne and behaves, sets state 5 and makes the object hop (height 0x40, gravity 0x20). */
 void obj_reset_movement(struct FieldObj *obj)
 {
     obj->u.enemy.spinStep = 1;
@@ -295,13 +292,12 @@ void obj_reset_movement(struct FieldObj *obj)
 }
 
 /*
- * Steps the spin-and-recover sequence obj_reset_movement starts (mode in the low 2 bits of
- * unk33E), while it is active and visible:
- *   1: spin (heading's top bits are the facing, +0x10 a frame) until zOffset reaches 0, then face
+ * Steps the spin-and-recover sequence obj_reset_movement starts (spinStep), while it is active and visible:
+ * 1: spin (heading's top bits are the facing, +0x10 a frame) until zOffset reaches 0, then face
  *      0x80 and wait 3 frames;
  *   2: wait, then wobble for 60 frames;
  *   3: spriteOfsX wobbles 0, -1, 0, +1; at the end everything obj_reset_movement saved is put back
- *      (0x20D bit 5, heading, the 3-bit state in unk33D or state214) and the sequence ends.
+ *      (airborne, heading, the state) and the sequence ends.
  */
 void obj_update_mode(struct FieldObj *obj)
 {
@@ -608,7 +604,7 @@ void forward_child_flag_20(struct FieldObj *obj)
     }
 }
 
-/* Refreshes obj's dirty state, then calls the child's slot28 method (through the child's vtable). */
+/* Refreshes obj's dirty state, then calls the child's storePrevious method (through the child's vtable). */
 void forward_child_28(struct FieldObj *obj)
 {
     struct FieldObj *child;
@@ -654,9 +650,8 @@ void forward_child_10(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
         OBJ_CALL(child, createSprite, ids, extras, table);
 }
 
-/* Clears the object's game flag (its unk22C_10 id, offset 0x960). When the object's 0x10 flag is set,
-   the child is marked active (bit 0 of its byte 0x20C) and the vtable's update runs on the object
-   at vtable->thisOffset. */
+/* Clears the object's game flag (flagId). When it starts with its body, the body becomes active and
+ * syncSpriteLink runs. */
 void obj_update_child(struct FieldObj *obj)
 {
     set_flag(gSaveData->roomFlags, NULL, obj->defWord1.bits.flagId + 0x960, 0);
@@ -677,9 +672,9 @@ static inline void obj_base_teardown(struct FieldObj *obj, u32 flags)
 }
 
 /*
- * Tears down an object that forwards to a child: switches it to the forward class,
- * tears the child down through the child's slot8 hook (mode 3), then does the base
- * teardown, which frees the object when flags bit 0 is set.
+ * Tears down an object that forwards to a child: switches it to the forward class, tears the child down
+ * through the child's destroy hook (mode 3), then does the base teardown, which frees the object when flags
+ * bit 0 is set.
  */
 void obj_teardown(struct FieldObj *obj, u32 flags)
 {

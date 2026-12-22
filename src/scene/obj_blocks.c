@@ -18,9 +18,6 @@
 #define OBJ_SLOT_KIND(slot) (((slot) >> 10) & 0xF)
 #define OBJ_SLOT_ID(slot) ((slot) & 0x3FF)
 
-/* Sprite.flags bit 5: the object is queued for a sprite refresh (obj_queue_update). */
-#define OBJ_FLAG_REFRESH 0x20
-
 extern u16 gObjTileBumpPtr;
 
 extern const struct AnimSet *const *const gBankRecordTablePtrs[];

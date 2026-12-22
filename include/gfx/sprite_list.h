@@ -4,11 +4,9 @@
 #include "global.h"
 
 struct ActorPart;
-struct OamNode;
 struct Actor;
 struct ActorPart;
 struct Sprite;
-struct SpriteNode;
 struct TaskNode;
 
 /* Sprite nodes and object pool: per-frame sprite updates, slot allocation, object spawn and release, and

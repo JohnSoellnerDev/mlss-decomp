@@ -216,10 +216,10 @@ void obj_zoom_quarter_spin8_1804(struct PointModel *obj)
     *data = angle;
 }
 
-// Eight-point object that shrinks ever faster while it turns: each point is zoomed (8.8 fixed point),
-// turned around the vertical axis by `yaw` (a table angle), tilted by the fixed angle 12, shifted
-// along y by the yaw itself and drawn at the object (mirrored when flags bit 7 is set). Every frame
-// the zoom drops by a speed that grows by 0x20, and the yaw turns by 3.
+// Eight-point object that shrinks ever faster while it turns: each point is zoomed (8.8 fixed point), turned
+// around the vertical axis by `yaw` (a table angle), tilted by the fixed angle 12, shifted along y by the yaw
+// itself and drawn at the object (mirrored when obj->mirrored is set). Every frame the zoom drops by a speed
+// that grows by 0x20, and the yaw turns by 3.
 void obj_zoom_tilt_rise8_1a5c(struct PointModel *obj)
 {
     s32 zoom;

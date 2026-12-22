@@ -5832,8 +5832,6 @@ void enemy_start_approach(struct Room *owner, struct FieldObj *ent, EnemyFn *out
 
 /* The record of a hovering enemy that leads a group (enemy_state_run_move); bobSpeed goes to
  * Actor.hopStep. */
-/* Behavior.flags / Actor.flags1D6: a move started by start_move_to is in progress */
-#define ENEMY_AI_MOVING 0x10
 
 /* Enemy AI step: turn toward the active hero and walk to it at the variant's speed (or, if its
  * sensor already sees the hero, wait a random time and kick); once the walk ends, wait the

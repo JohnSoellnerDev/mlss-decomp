@@ -309,9 +309,9 @@ s8 apply_record_setting(void *unused0, void *unused1, u32 *cmds)
     return 1;
 }
 
-/* Script command: sets one flag on an object of the room, or one of the room's own. cmds[0] is the object's entry
- * index, cmds[1] the kind (0: its onlyMeetsBoards, 1-3: the room's noCombos, unk20B_5 and bit 6 of
- * unk26A), and the value follows. Always returns 1 (done). */
+/* Script command: sets one flag on an object of the room, or one of the room's own. cmds[0] is the object's
+ * entry index, cmds[1] the kind (0: its onlyMeetsBoards, 1-3: the room's noCombos, unk20B_5 and unk26A_6),
+ * and the value follows. Always returns 1 (done). */
 s8 entity_setup_set_flag_bit(struct ScriptTask *owner, void *unused, u32 *cmds)
 {
     struct Room *room = SCRIPT_ROOM(owner);
@@ -1690,8 +1690,7 @@ s8 scene_mode_command(struct ScriptTask *owner, void *unused, u32 *args)
     return 1;
 }
 
-/* Script command: args[0] is the value for the object's state12C field, except -0x20, which sets its bit 0
- * instead. */
+/* Script command: opens the menu args[0], the save menu for -0x20. */
 s8 obj_12c_command(struct ScriptTask *owner, void *unused, s32 *args)
 {
     s32 value = *args;
@@ -1874,14 +1873,14 @@ s8 call_table_byte(struct ScriptTask *owner, void *unused, u8 *args)
     return 1;
 }
 
-/* Script command: starts map animation args[0] on the room's map (map304). Returns 0. */
+/* Script command: starts map animation args[0] on the room's map. Returns 0. */
 s8 call_table_half_a(struct ScriptTask *owner, void *unused, u16 *args)
 {
     map_anim2_start_0805BCCC(SCRIPT_ROOM(owner)->map, args[0]);
     return 0;
 }
 
-/* Script command: runs layer-3 entry args[0] of the room's map (map304). Returns 0. */
+/* Script command: runs layer-3 entry args[0] of the room's map. Returns 0. */
 s8 call_table_half_b(struct ScriptTask *owner, void *unused, u16 *args)
 {
     map_layer3_entry(SCRIPT_ROOM(owner)->map, args[0]);

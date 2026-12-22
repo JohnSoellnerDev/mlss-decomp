@@ -13,7 +13,7 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
-/* Per tick of timer26E: A's sprite scale (half4 = entry << 4, half6 = (entry << 8) / divisor). */
+/* Per tick of timer26E: A's sprite scale (x: entry << 4, y: (entry << 8) / divisor). */
 struct RampEntry
 {
     s8 scale4;
@@ -38,9 +38,8 @@ static inline void pair_shift_advance(struct Room *obj, u8 which)
     }
 }
 
-/* Starts the pair's state 0x88 (bro 0 in front) or 0x80: both parts show frame 0x0F or 0x0E and
-   get the busy flags, B gets its id (0x1025 or 0x103F) and jumps onto A, slot 0x3C is set and
-   delay272 starts at 30. */
+/* Starts the pair's state 0x88 (bro 0 in front) or 0x80: both parts show frame 0x0F or 0x0E and get the busy
+ * flags, B gets its id (0x1025 or 0x103F) and jumps onto A, slot 0x3C is set and timer272 starts at 30. */
 void pair_state_80_start(struct Room *obj)
 {
     struct FieldObj **slotB;
@@ -103,10 +102,10 @@ void pair_state_80_start(struct Room *obj)
     set_slot_value(0x3C, -1);
 }
 
-/* One frame of B's states 0x80-0x8F (0x80-0x87 and 0x88-0x8F run the same steps): in the first
-   four states A's sprite is scaled from a ramp table while timer26E counts up to 48. Then B lifts
-   onto A, waits, rises, settles on A and both bros get their ids; A jumps off and B follows
-   until the pair stops. delay272 counts down and sets slot 0xD6 when it runs out. */
+/* One frame of B's states 0x80-0x8F (0x80-0x87 and 0x88-0x8F run the same steps): in the first four states
+ * A's sprite is scaled from a ramp table while timer26E counts up to 48. Then B lifts onto A, waits, rises,
+ * settles on A and both bros get their ids; A jumps off and B follows until the pair stops. timer272 counts
+ * down and sets slot 0xD6 when it runs out. */
 void pair_b_state_80_8f(struct Room *obj)
 {
     u16 state = obj->subB->action;

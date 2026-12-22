@@ -5,9 +5,6 @@
 #include "struct/anim_set.h"
 #include "struct/unpack_job.h"
 
-/* Sprite.flags: the animation has reached its end (SpriteFlagsBits.animDone) */
-#define SPRITE_ANIM_DONE 0x08
-
 /* Sprite.oam: bits 10-13 go into attribute 0 of every part as they are */
 struct SpriteOamBits
 {

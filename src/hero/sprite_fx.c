@@ -586,9 +586,6 @@ void hero_a_jump_step_bc114(struct Actor *body)
     body->state = hero_a_z_cross_link_fx;
 }
 
-/* HeroData.battleFlags bit: damage that would defeat it doesn't. */
-#define HERO_DATA_FLAG_SURVIVES 0x02
-
 /* sprite_set_action ids for a hero standing still, without and with a pose. */
 
 /* Hero A drops onto its target (body->partner). The frame its height crosses 4 pixels below the

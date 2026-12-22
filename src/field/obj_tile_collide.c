@@ -1003,12 +1003,9 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
     }
 }
 
-/* Bits 3-6 of a map tile's first byte (tile_ptr_at): the tile's kind. */
-#define TILE_KIND_MASK 0x78
-
-/* Returns 1 when the object (with index 0 and mini set) stands on a map tile of kind 0x18,
-   either the one at its spot (unk34, unk38) or the one at the far edge of its box (unk38 - tileBoxDepth).
-   Positions are 8.8 and tiles 16 px, so / 0x1000 gives tile coordinates. */
+/* Returns 1 when the object (with index 0 and mini set) stands on a map tile of kind 0x18, either the one at
+ * its spot (in the last frame) or the one at the far edge of its box (y - tileBoxDepth). Positions are 8.8
+ * and tiles 16 px, so / 0x1000 gives tile coordinates. */
 u8 obj_on_tile_18(struct FieldObj *obj)
 {
     struct MapTile *tile;

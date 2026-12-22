@@ -1033,9 +1033,6 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
 /* PairSub.state4: the part's mode. */
 #define SUB_MODE_FOLLOW 0xD /* moves along with the pair's entries (dispatch_sub_state) */
 
-/* Bits 3-6 of a map tile's first byte (tile_ptr_at): the tile's kind. */
-#define TILE_KIND_MASK 0x78
-
 struct PairFlagBits32
 {
     u8 filler0[0xF8];

@@ -30,20 +30,6 @@ static inline s32 strength_8_8(struct ActorPart *p)
    (1: a jump landed on spikes). */
 s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit)
 {
-    struct BounceFields
-    {
-        u8 pad[0xAC];
-        u32 bounce : 16;
-        u32 speed : 16;
-        u32 padB0 : 16;
-        u32 accel : 16;
-    };
-
-    struct MoodField
-    {
-        u8 pad[0xC8];
-        u32 mood : 16;
-    };
     struct ActorPart *aPart;
     struct ActorPart *tPart;
     s32 scale;

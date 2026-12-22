@@ -357,9 +357,6 @@ void float_parts_spawn_part_child(struct Actor *body)
 
 typedef void (*BodyFunc)(struct Actor *body);
 
-/* Actor.mode bits 1-2 == 1: the hero is standing on the field */
-#define HERO_ON_FIELD(mode) ((6 & (mode)) == 2)
-
 /* ActorData.poseOfs is -1 for the hero driven by the A button, else the B button */
 #define HERO_BUTTON(data) (((data)->id == PART_ID_MARIO) ? A_BUTTON : B_BUTTON)
 

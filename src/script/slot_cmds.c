@@ -924,7 +924,6 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
     return 1;
 }
 
-#define SLOT_STATUS_BUSY 2
 #define SLOT_LOCK_MASK 6 /* MODE_SIDE */
 
 /* Which field cmd_slot_set_field writes (cmd[2]). */
@@ -943,9 +942,6 @@ enum SlotField
     SLOT_FIELD_LOCK = 25,     /* the side in Actor.mode */
     SLOT_FIELD_WORLD_18 = 0x1F /* gWorld->posZ, no slot */
 };
-
-/* Flags in the u16 at +0xA0 of a script object. */
-#define SCRIPT_OBJ_SCROLLING 0x100 /* world_scroll_step moves the camera each frame */
 
 /* Inline copy of owner_set_flags_1788 (script/slot_values.c): sets `mask` in the owner state's word at
  * 0x1788. */

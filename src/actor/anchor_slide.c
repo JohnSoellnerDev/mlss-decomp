@@ -434,13 +434,6 @@ void spawn_orbit_chain(struct Actor *obj)
     s32 *cParamA4;
     s32 *cCount;
 
-    struct ModeLowBits
-    {
-        u8 b0 : 1;
-        u8 mode : 2;
-        u8 rest : 5;
-    }; /* Actor.mode bits 1-2 */
-
     if (!obj->sprite->flags.bits.animDone)
         return;
 

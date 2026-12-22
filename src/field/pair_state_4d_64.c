@@ -77,9 +77,9 @@ void init_sub_pair(struct Room *obj)
 extern const u16 gTableEntriesOther4d[];
 extern const u16 gTableEntries904d[];
 
-/* Pair states 0x4D-0x50 (and 0x61-0x64): the timed join of part B onto part A. While the
-   timer (field26E) runs it plays the table of effects, then moves B onto A and, once B has
-   arrived, finishes the join and hands the pair back to the normal states. */
+/* Pair states 0x4D-0x50 (and 0x61-0x64): the timed join of part B onto part A. While the timer (timer26E)
+ * runs it plays the table of effects, then moves B onto A and, once B has arrived, finishes the join and
+ * hands the pair back to the normal states. */
 void pair_b_state_4d_64_step(struct Room *pair)
 {
     switch ((s16)pair->subB->action)

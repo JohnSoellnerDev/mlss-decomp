@@ -23,10 +23,6 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-/* gSys offsets: two 1 KiB OAM buffers, and the byte whose bit 3 picks the one being filled */
-#define SYS_OAM_BUFFER 0x80
-#define SYS_OAM_BANK 0x888
-
 /* The child takes over bits 5 and 6 of the flag byte at +0x7F of its part. */
 static inline void copy_part_flags(struct Actor *child, struct ActorPart *part)
 {

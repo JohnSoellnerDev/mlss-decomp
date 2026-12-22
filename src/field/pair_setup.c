@@ -130,9 +130,9 @@ void shift_sub_pair_frames(struct Room *obj)
     obj->pairMove = PAIR_MOVE_7;
 }
 
-/* Sends the pair's first sub toward the target entry its entryIdx picks: both subs get state4 0xA8, the first
-   sub moves to that entry's position (whole pixels, speed 0x200), unk26A_1 takes flag, and inAction
-   is set. */
+/* Sends the pair's first sub toward the target entry its entryIdx picks: both subs get action 0xA8, the first
+ * sub moves to that entry's position (whole pixels, speed 0x200), set_bit1_26A takes flag, and inAction is
+ * set. */
 void probe_sub_pair_target(struct Room *obj, u8 flag)
 {
     struct FieldObj *sub0;

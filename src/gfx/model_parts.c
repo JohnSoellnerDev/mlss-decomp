@@ -413,8 +413,8 @@ s32 draw_decimal_digits(s32 value, void (*put_digit)(s32, s32, u32), u32 arg)
     return digits;
 }
 
-/* Moves (x, y, h) into camera space and places obj there. The height goes to unk8 with bit 30 set,
-   and its top two bits go to unk4 bits 10-11. */
+/* Moves (x, y, h) into camera space and places obj there. The height goes to the sort key with bit 30 set,
+ * and its top two bits go to the priority in attr2. */
 void sprite_set_camera_offset(struct OamNode *node, s32 x, s32 y, s32 h)
 {
     s32 pos[3];

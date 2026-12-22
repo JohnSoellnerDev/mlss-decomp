@@ -36,10 +36,9 @@ void obj_zoom_tilt4_f6dc(struct PointModel *obj)
     *data = yaw;
 }
 
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset, shifted
-// along x by a glide offset (the whole x offset is mirrored when flag 0x80 is set). The glide
-// offset grows by a constant speed each frame. State in obj->data: the glide offset, its speed,
-// then the piece's x, y, z.
+// Effect update: draws one sprite piece at the object's position plus its 8.8 offset, shifted along x by a
+// glide offset (the whole x offset is mirrored when obj->mirrored is set). The glide offset grows by a
+// constant speed each frame. State in obj->data: the glide offset, its speed, then the piece's x, y, z.
 void obj_glide_x_f958(struct PointModel *obj)
 {
     u32 *data;
@@ -98,8 +97,8 @@ void obj_rise_oam_fb70(struct PointModel *obj)
 }
 
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-// POINT1_OBJ_MIRRORED is set), pushed down by a fall distance that grows with a speed accelerating by
-// half a pixel (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
+// obj->mirrored is set), pushed down by a fall distance that grows with a speed accelerating by half a pixel
+// (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
 void obj_fall_accel_fc78(struct PointModel *obj)
 {
     u32 *data;
@@ -116,9 +115,6 @@ void obj_fall_accel_fc78(struct PointModel *obj)
     *data++ = fall;
     *data = fallSpeed;
 }
-
-/* FallObj.flags: the object faces left, so x offsets are mirrored. */
-#define FALL_OBJ_MIRRORED 0x80
 
 /*
  * Draws a sprite falling ever faster. obj->data holds a y offset, the fall speed and one x/y/z
@@ -144,10 +140,10 @@ void obj_fall_accel_fd84(struct PointModel *obj)
 }
 
 /*
- * Draws a sprite drifting sideways ever faster. obj->data holds a y offset, the drift speed and
- * one x/y/z point (24.8 fixed point): the point, shifted by the y offset, mirrored when the
- * object is flipped and offset by the object's position, is placed on screen through the camera.
- * Afterwards the drift speed grows by 8 and goes to rec->unkC as x speed (negated when flipped).
+ * Draws a sprite drifting sideways ever faster. obj->data holds a y offset, the drift speed and one x/y/z
+ * point (24.8 fixed point): the point, shifted by the y offset, mirrored when the object is flipped and
+ * offset by the object's position, is placed on screen through the camera. Afterwards the drift speed grows
+ * by 8 and goes to sprite->rotation (negated when flipped).
  */
 void obj_rec_x_drift_fe90(struct PointModel *obj)
 {
@@ -169,8 +165,8 @@ void obj_rec_x_drift_fe90(struct PointModel *obj)
 }
 
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-// FALL_OBJ_MIRRORED is set), pushed down by a fall distance that grows with a speed accelerating by
-// half a pixel (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
+// obj->mirrored is set), pushed down by a fall distance that grows with a speed accelerating by half a pixel
+// (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
 void obj_fall_accel_ffc0(struct PointModel *obj)
 {
     s32 *data;
@@ -212,11 +208,10 @@ void obj_fall_accel_00cc(struct PointModel *obj)
 }
 
 /*
- * Same as obj_rec_x_drift_fe90: draws a sprite drifting sideways ever faster. obj->data holds a
- * y offset, the drift speed and one x/y/z point (24.8 fixed point): the point, shifted by the
- * y offset, mirrored when the object is flipped and offset by the object's position, is placed
- * on screen through the camera. Afterwards the drift speed grows by 8 and goes to rec->unkC as
- * x speed (negated when flipped).
+ * Same as obj_rec_x_drift_fe90: draws a sprite drifting sideways ever faster. obj->data holds a y offset, the
+ * drift speed and one x/y/z point (24.8 fixed point): the point, shifted by the y offset, mirrored when the
+ * object is flipped and offset by the object's position, is placed on screen through the camera. Afterwards
+ * the drift speed grows by 8 and goes to sprite->rotation (negated when flipped).
  */
 void obj_rec_x_drift_01d8(struct PointModel *obj)
 {

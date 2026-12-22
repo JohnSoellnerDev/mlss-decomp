@@ -361,9 +361,6 @@ void cmd_update_kind(struct BattleScript *script, struct BattleThread *thread, u
     }
 }
 
-#define WORLD_SCROLL_SPEED 0x35C     /* u16, 12.4 fixed point: distance per frame */
-#define WORLD_SCROLL_PROGRESS 0x35E  /* u16, 12.4 fixed point: distance so far */
-
 /* One frame of the world map object's straight-line scroll: the distance covered grows by the
  * speed, and the target is put that far along (dx, -dy) from the start; at the end it is put on
  * start + (dx, -dy), the scroll is reset and the task's scroll flags (0x100, BATTLE_SCRIPT_HOLD) are cleared. */

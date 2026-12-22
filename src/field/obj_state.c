@@ -8,14 +8,6 @@
 #include "globals.h"
 #include "field/obj_motion.h"
 
-/* FieldObj.flags216 bits 2-3: how many directions the object's frames face (0: one, 1: four,
-   2/3: eight). Bit 4 clear: mirrored directions share frames, so a group has 3 (or 5) frames;
-   set: every direction has its own. gFrameAttrTable[bits 2-3][bit 4][direction] gives the
-   frame within the group (bits 0-6) and whether it is drawn flipped (bit 7). */
-#define FIELD_OBJ_DIRS_MASK 0x0C
-#define FIELD_OBJ_DIRS_4 0x04
-#define FIELD_OBJ_ALL_DIRS_DRAWN 0x10
-
 /*
  * Shows frame `index` of an object whose frames face several directions (index = group *
  * directions + direction, see FIELD_OBJ_DIRS_MASK): stores the direction (four-direction indices
@@ -77,8 +69,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
 
 void obj_sync_sub_slot(struct FieldObj *obj, s32 slot)
 {
-    /* Saves the sub-object's animation (anim21) and its flip bit (flags11 bit 6) in slot 0 or 1 of the
-       object: anim220 or anim221, and the flip and has bits in flags215. */
+    /* Saves the sprite's animation and its flip bit in slot 0 or 1 of the object, and marks the slot as used. */
     u32 flip;
 
     if (slot == 0)
@@ -130,7 +121,7 @@ void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
 }
 
 /* Sets the object's state, keeping the old one in the state byte as prev. States above 2 also reset heading
- * from unk24, and state 3 reloads the sub's animation record. Sets bit6 at the end. */
+ * from dir, and state 3 reloads the sprite's animation. Sets bit6 at the end. */
 void obj_set_state(struct FieldObj *obj, u8 state)
 {
     obj->prevState = obj->state;
@@ -195,10 +186,10 @@ void obj_apply_state_a(struct FieldObj *obj)
 }
 
 /*
- * The slot-1 twin of obj_apply_state_a: undoes a temporary override. A pending state change goes
- * back to the previous state (facing reset for states above 2), an id overridden under flags215
- * bit 0 goes back to prevId21C, and the sprite animation is refreshed with the one saved in slot 1
- * (or the default). Then prevIdOverridden and slot 1 are cleared; no class callback runs.
+ * The slot-1 twin of obj_apply_state_a: undoes a temporary override. A pending state change goes back to the
+ * previous state (facing reset for states above 2), an overridden id goes back to prevSpriteKind, and the
+ * sprite animation is refreshed with the one saved in slot 1 (or the default). Then prevIdOverridden and slot
+ * 1 are cleared; no class callback runs.
  */
 void obj_apply_state_b(struct FieldObj *obj)
 {

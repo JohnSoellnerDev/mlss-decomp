@@ -46,8 +46,8 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
     }
 }
 
-/* (pair_sub_state_3e) The sub object jumps into state 0x3E. If it is right under an unhit block,
-   the block is marked hit, its drop is rolled for this brother and shown, and its save flag is set. */
+/* The sub object jumps into state 0x3E. If it is right under an unhit block, the block is marked hit, its
+ * drop is rolled for this brother and shown, and its save flag is set. */
 void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
 {
     u32 blockIndex;
@@ -164,11 +164,11 @@ void pair_b_jump_onto_a_40(struct Room *obj)
 
 extern u16 gTableKindHalf[];
 
-/* Pair jump: the two parts of a pair (subA and subB) share their state4 and step through one jump
-   together. 0x3B waits for the sprite to reach its mark and loads the jump record; 0x3C starts the
-   move; 0x3D waits for the landing and clears the flags of both parts; 0x40 to 0x45 run the jump
-   with the player's input (the 0x41 case starts the move, 0x42 to 0x45 finish it and reset the
-   state). The pair's timer ends the jump when it runs out. */
+/* Pair jump: the two parts of a pair (subA and subB) share their action and step through one jump together.
+ * 0x3B waits for the sprite to reach its mark and loads the jump record; 0x3C starts the move; 0x3D waits for
+ * the landing and clears the flags of both parts; 0x40 to 0x45 run the jump with the player's input (the 0x41
+ * case starts the move, 0x42 to 0x45 finish it and reset the state). The pair's timer ends the jump when it
+ * runs out. */
 void pair_state_step(struct Room *obj)
 {
     switch ((s16)obj->subA->action)
@@ -480,11 +480,11 @@ void pair_state_step(struct Room *obj)
 }
 
 /*
- * Switches a pair's active part (entries[sub->index33E]) to its next state: the entry is taken off
- * the sprite link and made inactive, the pair faces the other way, and the part is set to animation
- * frame 9 and state 0x46 (its partner too, when the pair flag 0x10 is set). The part is then moved onto
- * the entry's position and given object id 0x1045, the pair's mid state becomes 4, and it turns and
- * samples its facing. The slot value 0x38 is cleared at the end.
+ * Switches a pair's active part (entries[sub->blockIndex]) to its next state: the entry is taken off the
+ * sprite link and made inactive, the pair faces the other way, and the part is set to animation frame 9 and
+ * state 0x46 (its partner too, when the pair flag 0x10 is set). The part is then moved onto the entry's
+ * position and given object id 0x1045, the pair's mid state becomes 4, and it turns and samples its facing.
+ * The slot value 0x38 is cleared at the end.
  */
 void pair_switch_active_part(struct Room *obj, struct FieldObj *sub)
 {
@@ -542,22 +542,14 @@ void pair_part_start_move(struct Room *pair, struct FieldObj *part)
 }
 
 /*
- * A and B start state 0x49: both get busy and joined; B takes object id 0x1025
- * (state214 = 4, sprite mode 1) and its sprite's unk20 becomes flagsFB >> 3, doubled when bit 1 of
- * the pair's byte 0x20A is set. Plays sound 0x3C.
+ * A and B start state 0x49: both get busy and joined; B takes object id 0x1025 (state 4, sprite mode 1) and
+ * its sprite gets the pair's animSpeed, doubled with fastMoves. Plays sound 0x3C.
  */
 void set_sub_pair_state_49(struct Room *obj)
 {
     struct FieldObj *subB;
     struct FieldObj *subB2;
     struct FieldObj *subB3;
-
-    struct Bit3Byte
-    {
-        u8 lo3 : 3;
-        u8 bit3 : 1;
-        u8 rest : 4;
-    };
 
     update_pair_facing(obj, 1, 1);
     subB = obj->subB;
@@ -775,9 +767,9 @@ void pair_state_a_49_4c(struct Room *obj)
 }
 
 /*
- * A and B start state 0x56 (B hops back off A, undoing pair_b_jump_onto_a_51): B jumps 4 pixels and moves
- * by the offset the pair saved (relX, relY) in MOVE_BY_FRAMES (10 frames, 16 when slow). A's
- * unk23B is cleared, B gets hasShadow, the pair clears flags208 bits 15-16. Plays sound 0x2B.
+ * A and B start state 0x56 (B hops back off A, undoing pair_b_jump_onto_a_51): B jumps 4 pixels and moves by
+ * the offset the pair saved (relX, relY) in MOVE_BY_FRAMES (10 frames, 16 when slow). A's spriteOfsY is
+ * cleared, B gets hasShadow, the pair clears frontBro. Plays sound 0x2B.
  */
 void pair_b_hop_off_a_56(struct Room *obj)
 {

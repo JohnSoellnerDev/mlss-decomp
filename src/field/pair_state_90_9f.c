@@ -133,9 +133,9 @@ void pair_start_linked_parts(struct Room *obj)
 extern const u16 gTableEntries90[];
 extern const u16 gTableEntries98[];
 
-/* One frame of the pair's sequence for states 0x90-0x9F. SubA and subB are the two bros.
- * States 0x90/0x98 play the timed table steps (field26E counts to 60 ticks) and end on a held key
- * or the timeout; the other states wait for each part's sprite or motion to finish, then move on. */
+/* One frame of the pair's sequence for states 0x90-0x9F. SubA and subB are the two bros. States 0x90/0x98
+ * play the timed table steps (timer26E counts to 60 ticks) and end on a held key or the timeout; the other
+ * states wait for each part's sprite or motion to finish, then move on. */
 void pair_b_state_90_9f_step(struct Room *obj)
 {
     s32 finished = 0;

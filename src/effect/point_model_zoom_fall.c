@@ -35,9 +35,9 @@ void obj_model8_zoom_xslide_a770(struct PointModel *obj)
     *data = slide;
 }
 
-/* One-point object that doesn't move: draws its single piece at the 24.8 fixed-point offset in
- * obj->data (3 words) from the object's position, mirrored in x when flags bit 7 is set, and sets
- * the record's size (unk4, unk6) to 0x160. */
+/* One-point object that doesn't move: draws its single piece at the 24.8 fixed-point offset in obj->data (3
+ * words) from the object's position, mirrored in x when obj->mirrored is set, and sets the sprite's size
+ * (scaleX, scaleY) to 0x160. */
 void obj_point_static_oam_160_a99c(struct PointModel *obj)
 {
     u32 *data;
@@ -149,10 +149,10 @@ void obj_model5_zoom_drop_af10(struct PointModel *obj)
     *data = offsetYVel;
 }
 
-// Five-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the
-// fixed table angle 12, shifted by the x offset and the fall height and drawn at the object
-// (mirrored when flags bit 7 is set). Every frame the zoom grows by 4.0, gravity speeds up the
-// fall, and the record's size (0xA0 - shrink) shrinks ever faster.
+// Five-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the fixed table
+// angle 12, shifted by the x offset and the fall height and drawn at the object (mirrored when obj->mirrored
+// is set). Every frame the zoom grows by 4.0, gravity speeds up the fall, and the sprite's size (0xA0 -
+// shrink) shrinks ever faster.
 void obj_model5_zoom_fall_oam_b0e0(struct PointModel *obj)
 {
     u32 *data;

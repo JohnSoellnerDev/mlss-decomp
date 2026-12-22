@@ -497,9 +497,6 @@ void hero_pair_confirm_85ec(struct Actor *body)
     }
 }
 
-/* Actor.mode bits 1-2 say where it is: 2 or 4 = on the field. */
-#define HERO_ON_FIELD(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
-
 /* State: once hero B's animation has finished, and if it is on the field, gives it action 0xB with
    animation SPRITE_LUIGI and sets up its jump home: targets its data's position (in pixels), with an arc
    32 pixels above the target's height (motion offsets 0x700). Continues in hero_b_step_slot_anim. */

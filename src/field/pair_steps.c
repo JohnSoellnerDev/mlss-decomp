@@ -108,13 +108,13 @@ void obj_pair_tick(struct Room *obj)
     }
 }
 
-/* Step of the bros pair for one action (state246 bits 2-4). It marks the pair (fastMoves)
-   and both bros (busy) as busy, then:
-   - phase 1, while action 2 runs: unless subB's state is above 100, snaps subB onto subA when
-     `snapStuck` is set and subB is stuck in a wall or another object, then calls pair_ab_jump_start;
-   - any other phase, once subA's frame number is above 2 and the action isn't 2: runs the action
-     (1: subA's state 3A, 3: snap subB as above and restart the bros' states, 4: subA's step,
-     5/6: stop the action's sounds). */
+/* Step of the bros pair for one action (pairMove). It marks the pair (fastMoves) and both bros (busy) as
+ * busy, then:
+ * - phase 1, while action 2 runs: unless subB's state is above 100, snaps subB onto subA when
+ * `snapStuck` is set and subB is stuck in a wall or another object, then calls pair_ab_jump_start;
+ * - any other phase, once subA's frame number is above 2 and the action isn't 2: runs the action
+ * (1: subA's state 3A, 3: snap subB as above and restart the bros' states, 4: subA's step,
+ * 5/6: stop the action's sounds). */
 void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
 {
     struct FieldObj *second;
@@ -339,10 +339,9 @@ void update_sub_pair_layers(struct Room *obj)
     }
 }
 
-/* Calls sub's method at routine slot 0x60 on the tail of the pair's entry list, entries[start..]
-   (entryCount - start of them), for up to two start indices. The first is idx10E when it's set and
-   sub's mode352 bit 7 is on, else idx110; the second is the first set one of idx114, idx116 and
-   idx11A. A start of 0 means no call. */
+/* Lets sub scan its contacts with the tail of the pair's entry list, entries[start..] (entryCount - start of
+ * them), for up to two start indices. The first is charStart when it's set and sub leads, else boardStart;
+ * the second is the first set one of barrelStart, rockStart and blockStart. A start of 0 means no call. */
 void pair_call_entry_routine(struct Room *obj, struct FieldObj *sub)
 {
     s32 start;
@@ -449,7 +448,7 @@ void pair_start_state_10(struct Room *obj)
         ((obj->subA->posZ + obj->subA->zOffset) - (obj->subB->posZ + obj->subB->zOffset)) / 0x100 + 0x20;
     if (jumpHeight > maxHeight)
         jumpHeight = maxHeight;
-    /* flagFB bit 2 halves the gravity and stretches the jump from 8 to 14 frames. */
+    /* under water: halves the gravity and stretches the jump from 8 to 14 frames. */
     motion_obj_set_move_target(obj->subB, jumpHeight, 0xEE >> obj->underwater, obj->move100);
     contacts_obj_start_move(obj->subB, 2, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
                             obj->underwater ? 0xE : 8);
@@ -830,9 +829,9 @@ void pair_b_state_10_1c(struct Room *obj)
 }
 
 /*
- * A and B start state 0x2E (B jumps onto A): the pair keeps B's pixel spot, B jumps 32 pixels plus
- * the height A stands above it, landing on A's spot in MOVE_BY_FRAMES (10 frames, 16 when slow),
- * and both sprites' +0x20 (and the subs' +0x239) take flagsFB bits 3-7.
+ * A and B start state 0x2E (B jumps onto A): the pair keeps B's pixel spot, B jumps 32 pixels plus the height
+ * A stands above it, landing on A's spot in MOVE_BY_FRAMES (10 frames, 16 when slow), and both sprites (and
+ * the subs) take the pair's animSpeed.
  */
 void pair_start_state_2e(struct Room *obj)
 {
@@ -881,8 +880,8 @@ void pair_start_state_2e(struct Room *obj)
 
 /*
  * A and B start state 0x37 (pair mode 4, B's entry 1): B gets object id 0x103F and jumps 16 pixels
- * (PAIR_JUMP_GRAVITY, halved under water), both sprites' +0x20 (and the subs' +0x239)
- * take flagsFB bits 3-7, B's sprite mode becomes 1 and slot 0x3C is set.
+ * (PAIR_JUMP_GRAVITY, halved under water), both sprites (and the subs) take the pair's animSpeed, B's sprite
+ * mode becomes 1 and slot 0x3C is set.
  */
 void pair_start_state_37(struct Room *obj)
 {
@@ -931,9 +930,9 @@ void pair_start_state_37(struct Room *obj)
 }
 
 /*
- * A and B start state 0x3A: both get sprite mode 4, B object id 0x1041 and A 0x1030, both sprites'
- * +0x20 (and the subs' +0x239) take flagsFB bits 3-7, A is set up from slot 0's table, +0x26E is set
- * to 70 and slot 0x56 is set.
+ * A and B start state 0x3A: both get sprite mode 4, B object id 0x1041 and A 0x1030, both sprites (and the
+ * subs) take the pair's animSpeed, A is set up from slot 0's table, timer26E is set to 70 and slot 0x56 is
+ * set.
  */
 void pair_start_state_3a(struct Room *obj)
 {
@@ -981,9 +980,9 @@ void pair_start_state_3a(struct Room *obj)
 }
 
 /*
- * One brother (sub) starts state 0x3A on his own, like pair_start_state_3a does for both: sprite
- * mode 4 and object id 0x1030, his sprite's +0x20 (and his +0x239) take flagsFB bits 3-7, A is set
- * up from slot 0's table, +0x355 is set to 70 and sound 0x56 plays (set_slot_value queues it).
+ * One brother (sub) starts state 0x3A on his own, like pair_start_state_3a does for both: sprite mode 4 and
+ * object id 0x1030, he and his sprite take the pair's animSpeed, A is set up from slot 0's table, counter is
+ * set to 70 and sound 0x56 plays (set_slot_value queues it).
  */
 void pair_sub_state_3a(struct Room *pair, struct FieldObj *sub)
 {
@@ -1495,7 +1494,7 @@ void pair_start_state_1d(struct Room *obj)
     maxHeight = 0x24;
     if (obj->subA->posZ + obj->subA->zOffset > obj->subB->posZ + obj->subB->zOffset)
     {
-        /* type26 bits 4-5: the layers the object stands on */
+        /* the layers the object stands on */
         if (obj->subA->layers & obj->subB->layers)
             maxHeight = obj->subA->posZ - obj->subB->posZ + 0x24;
     }

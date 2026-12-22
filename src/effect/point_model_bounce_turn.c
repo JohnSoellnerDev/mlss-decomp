@@ -5,11 +5,10 @@
 #include "effect/point_model_bounce_turn.h"
 #include "globals.h"
 
-// Four-point object that bounces like a ball: each point is zoomed (8.8 fixed point), turned by the
-// fixed table angles 40 (around the vertical axis) and 16 (tilt), lifted by the bounce height and
-// drawn at the object (mirrored when flags bit 7 is set). Every frame gravity pulls the bounce
-// down; each landing halves the zoom speed, weakens the rebound and slows the spin, whose angle
-// goes into rec->unkC.
+// Four-point object that bounces like a ball: each point is zoomed (8.8 fixed point), turned by the fixed
+// table angles 40 (around the vertical axis) and 16 (tilt), lifted by the bounce height and drawn at the
+// object (mirrored when obj->mirrored is set). Every frame gravity pulls the bounce down; each landing halves
+// the zoom speed, weakens the rebound and slows the spin, whose angle goes into sprite->rotation.
 void zoom_bounce_94fc(struct PointModel *obj)
 {
     s32 zoom;
@@ -71,12 +70,11 @@ void zoom_bounce_94fc(struct PointModel *obj)
     *data = spinSpeed;
 }
 
-/* A four-point model that grows, falls and bounces while spinning. Its state is seven words
-   in obj->data (scale, scale speed, bounce height and velocity, rebound, spin, spin speed),
-   followed by the points. Each point is scaled, turned by two fixed angles (table index 40
-   about the vertical axis, 16 about the horizontal one), dropped by the bounce, mirrored
-   when flags bit 7 is set, and placed. Each bounce halves the growth, takes 2 off the rebound
-   and the spin speed. */
+/* A four-point model that grows, falls and bounces while spinning. Its state is seven words in obj->data
+ * (scale, scale speed, bounce height and velocity, rebound, spin, spin speed), followed by the points. Each
+ * point is scaled, turned by two fixed angles (table index 40 about the vertical axis, 16 about the
+ * horizontal one), dropped by the bounce, mirrored when obj->mirrored is set, and placed. Each bounce halves
+ * the growth, takes 2 off the rebound and the spin speed. */
 void zoom_bounce_97bc(struct PointModel *obj)
 {
     s32 scale;
@@ -271,8 +269,9 @@ void spin_offset_a0cc(struct PointModel *obj)
 
 /*
  * Draws the object's eight points turned 90 degrees about one axis and then tilted by about 115 degrees
- * (table angles 64 and 82), scaled by the zoom and shifted in x by `off`, and mirrored in x when flags
- * bit 7 is set. Then the zoom grows by zoom_step, which shrinks to 2/3 each frame, and off falls by 0x80.
+ * (table angles 64 and 82), scaled by the zoom and shifted in x by `off`, and mirrored in x when
+ * obj->mirrored is set. Then the zoom grows by zoomStep, which shrinks to 2/3 each frame, and off falls by
+ * 0x80.
  */
 void zoom_turn_a2f8(struct PointModel *obj)
 {

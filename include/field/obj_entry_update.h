@@ -4,13 +4,7 @@
 #include "global.h"
 #include "struct/stack_arg.h"
 
-struct MapPicture;
-
 struct FieldMap;
-
-struct BattleMap;
-
-struct MenuMap;
 
 struct MapTile;
 struct Room;

@@ -8,19 +8,18 @@
 #include "field/obj_tweens.h"
 
 /*
- * Sprite tweens: axis A moves sub->unk04, B scaleY, C postScaleX, D postScaleY, E rotation
- * (as rotationStart + rotationOffset). Each axis has a 2-bit enum TweenMode, at moveFlags2B5 bits 4-5 (A)
- * and 6-7 (B), stretchXMode (C), 2-3 (D) and 4-5 (E).
+ * Tweens of the sprite's scaleX, scaleY, stretchX, stretchY and rotation (as rotationStart + rotationOffset).
+ * Each has its own TweenMode.
  */
 enum TweenMode
 {
-    TWEEN_STEP = 1,     /* add axisStep every frame until the target */
-    TWEEN_TIMED = 2,    /* reach the target after axisSpeed frames */
+    TWEEN_STEP = 1,     /* add the step every frame until the target */
+    TWEEN_TIMED = 2,    /* reach the target after that many frames */
 };
 
-/* Starts the axis A tween (sub->unk04) toward value (added to the current scale when relative is
- * 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts
- * nothing) if the scale is already there, else 1. */
+/* Starts the scaleX tween toward value (added to the current scale when relative is 1): TWEEN_STEP moves by
+ * speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts nothing) if the scale is already
+ * there, else 1. */
 u32 obj_set_motion_a_08046AA4(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
     s16 now;
@@ -84,10 +83,9 @@ u32 obj_set_motion_b(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u1
     return 1;
 }
 
-/* Starts the axis C tween (sub->unk08) toward value (added to the current scale when relative
- * is 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 if there
- * is nothing to do. The game stores the start and goal in axis A's fields here (a bug), so the
- * check reads axis C's old start and goal. */
+/* Starts the stretchX tween toward value (added to the current scale when relative is 1): TWEEN_STEP moves by
+ * speed each frame, TWEEN_TIMED takes speed frames. Returns 0 if there is nothing to do. The game stores the
+ * start and goal in scaleX's fields here (a bug), so the check reads stretchX's old start and goal. */
 u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
 {
     s32 now;
@@ -126,9 +124,8 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
     return 1;
 }
 
-/* Starts the axis D tween (sub->unk0A) toward value (added to the current scale when relative
- * is 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 if the
- * scale is already there, else 1. */
+/* Starts the stretchY tween toward value (added to the current scale when relative is 1): TWEEN_STEP moves by
+ * speed each frame, TWEEN_TIMED takes speed frames. Returns 0 if the scale is already there, else 1. */
 u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
 {
     s16 now;

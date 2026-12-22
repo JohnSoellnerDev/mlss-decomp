@@ -3,7 +3,6 @@
 
 #include "global.h"
 
-struct FieldMap;
 struct WindowAnim;
 struct MapWindow;
 struct Task;

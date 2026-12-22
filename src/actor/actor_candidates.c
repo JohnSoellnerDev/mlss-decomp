@@ -28,7 +28,6 @@
 #include "hero/hero_moves.h"
 #include "actor/actor_inline.h"
 
-#define POSE_FLIPPED 0x40 // Pose.flags11: drawn mirrored horizontally
 #define POSE_FREE 0x20 // Pose.flags12: the record has been released
 
 /* Springs the object toward its record's target on x and h: the distance from the base point / 32

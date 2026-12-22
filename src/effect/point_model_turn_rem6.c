@@ -6,10 +6,10 @@
 #include "globals.h"
 
 /*
- * Effect update: draws one sprite at its 8.8 fixed-point offset from the object (mirrored in X
- * when flag 0x80 is set) and shrinks it: the scale (rec->unk4/unk6, 0x100 = 1.0) drops by a step
- * that eases off to 31/32 of itself each frame. State in obj->data: scale, step, then the
- * sprite's offset (x, y, z).
+ * Effect update: draws one sprite at its 8.8 fixed-point offset from the object (mirrored in X when
+ * obj->mirrored is set) and shrinks it: the scale (sprite->scaleX/scaleY, 0x100 = 1.0) drops by a step that
+ * eases off to 31/32 of itself each frame. State in obj->data: scale, step, then the sprite's offset (x, y,
+ * z).
  */
 void obj_point1_zoom_step31_ead4(struct PointModel *obj)
 {
@@ -132,10 +132,9 @@ void obj_zoom_model6_turn_rem6_f07c(struct PointModel *obj)
 }
 
 /*
- * Effect update: four sprites whose offsets (8.8 fixed point) are scaled by a
- * zoom that grows by a velocity decaying to 2/3 each frame, rotated by a fixed
- * yaw (angle 32, 45 degrees) and pitch (angle 64), then drawn around the
- * object (mirrored in X when flag 0x80 is set).
+ * Effect update: four sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a velocity
+ * decaying to 2/3 each frame, rotated by a fixed yaw (angle 32, 45 degrees) and pitch (angle 64), then drawn
+ * around the object (mirrored in X when obj->mirrored is set).
  */
 void obj_zoom_model4_turn45_f2d0(struct PointModel *obj)
 {
@@ -196,10 +195,9 @@ void obj_zoom_model8_turn_rem6_f50c(struct PointModel *obj)
 }
 
 /*
- * Effect update: six sprites whose offsets (8.8 fixed point) are scaled by a
- * zoom that grows by a decaying step (2/3 per frame), rotated by a yaw of angle 0
- * and a pitch of angle 64 (laid flat), then drawn around the object (mirrored
- * in X when flag 0x80 is set).
+ * Effect update: six sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a decaying
+ * step (2/3 per frame), rotated by a yaw of angle 0 and a pitch of angle 64 (laid flat), then drawn around
+ * the object (mirrored in X when obj->mirrored is set).
  */
 void obj_zoom_model6_flat_f760(struct PointModel *obj)
 {
@@ -223,10 +221,9 @@ void obj_zoom_model6_flat_f760(struct PointModel *obj)
 }
 
 /*
- * Effect update: draws one sprite at its 8.8 fixed-point offset from the object
- * (mirrored in X when flag 0x80 is set) and shrinks its scale by a step that
- * slows to 31/32 each frame. State in obj->data: scale, scale step, then the
- * sprite's offset (x, y, z).
+ * Effect update: draws one sprite at its 8.8 fixed-point offset from the object (mirrored in X when
+ * obj->mirrored is set) and shrinks its scale by a step that slows to 31/32 each frame. State in obj->data:
+ * scale, scale step, then the sprite's offset (x, y, z).
  */
 void obj_point1_zoom_step31_f994(struct PointModel *obj)
 {
@@ -249,9 +246,9 @@ void obj_point1_zoom_step31_f994(struct PointModel *obj)
     *data = zoomStep;
 }
 
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when flag
-// 0x80 is set); the sprite's scale drops by a step that is damped to 15/16 each frame, so it eases to a stop.
-// State in obj->data: scale, step, then the piece's x, y, z.
+// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
+// obj->mirrored is set); the sprite's scale drops by a step that is damped to 15/16 each frame, so it eases
+// to a stop. State in obj->data: scale, step, then the piece's x, y, z.
 void obj_point1_zoom_step15_fab4(struct PointModel *obj)
 {
     u32 *data;
@@ -274,12 +271,11 @@ void obj_point1_zoom_step15_fab4(struct PointModel *obj)
 }
 
 /*
- * Draws 8 sprites that spread out, spin and shrink. obj->data holds a scale, its growth per frame,
- * a turn angle (256 to a turn) and the sprites' size, then 8 x/y/z points. Each point is scaled by
- * scale/256, turned about the vertical axis, tipped a quarter turn about the x axis, mirrored when
- * the object is flipped, offset by the object's position and placed on screen through the camera.
- * Each frame the scale grows by its growth, which slows to 6/7, the angle turns back by 4 and the
- * size (rec->unk4/unk6, the sprite's scale) drops by 6.
+ * Draws 8 sprites that spread out, spin and shrink. obj->data holds a scale, its growth per frame, a turn
+ * angle (256 to a turn) and the sprites' size, then 8 x/y/z points. Each point is scaled by scale/256, turned
+ * about the vertical axis, tipped a quarter turn about the x axis, mirrored when the object is flipped,
+ * offset by the object's position and placed on screen through the camera. Each frame the scale grows by its
+ * growth, which slows to 6/7, the angle turns back by 4 and the size (sprite->scaleX/scaleY) drops by 6.
  */
 void obj_zoom_model8_turn_rem6_fbd4(struct PointModel *obj)
 {
@@ -367,11 +363,10 @@ void obj_point1_zoom_step31_005c(struct PointModel *obj)
 }
 
 /*
- * Same as obj_zoom_model8_turn_rem6_fbd4 with 2 sprites: obj->data holds a scale, its growth, a
- * turn angle and the sprites' size, then 2 x/y/z points, each scaled, turned about the vertical
- * axis, tipped a quarter turn, mirrored when flipped, offset by the object's position and placed
- * through the camera. Each frame the growth slows to 6/7, the angle turns back by 4 and the size
- * (rec->unk4/unk6, the sprite's scale) drops by 6.
+ * Same as obj_zoom_model8_turn_rem6_fbd4 with 2 sprites: obj->data holds a scale, its growth, a turn angle
+ * and the sprites' size, then 2 x/y/z points, each scaled, turned about the vertical axis, tipped a quarter
+ * turn, mirrored when flipped, offset by the object's position and placed through the camera. Each frame the
+ * growth slows to 6/7, the angle turns back by 4 and the size (sprite->scaleX/scaleY) drops by 6.
  */
 void obj_zoom_model2_turn_rem6_017c(struct PointModel *obj)
 {
@@ -444,10 +439,9 @@ void obj_zoom_model2_turn_rem6_03d0(struct PointModel *obj)
 }
 
 /*
- * Effect update: two sprites whose offsets (8.8 fixed point) are scaled by a
- * zoom that grows by a decaying velocity (2/3 per frame), rotated by yaw
- * angle 0 and pitch angle 64, then drawn around the object (mirrored in X
- * when flag 0x80 is set).
+ * Effect update: two sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a decaying
+ * velocity (2/3 per frame), rotated by yaw angle 0 and pitch angle 64, then drawn around the object (mirrored
+ * in X when obj->mirrored is set).
  */
 void obj_zoom_model2_flat_0624(struct PointModel *obj)
 {

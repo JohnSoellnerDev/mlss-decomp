@@ -9,15 +9,7 @@
 
 struct MapTile;
 
-struct MapWindow;
-
-struct MapPicture;
-
 struct FieldMap;
-
-struct BattleMap;
-
-struct MenuMap;
 
 struct FieldObj;
 struct Sprite;

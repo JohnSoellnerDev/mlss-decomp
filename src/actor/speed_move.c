@@ -267,10 +267,6 @@ s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* flags79 bit 5: start_motion takes targetX/Y/H as an absolute point (else as an offset from
-   posX/Y/H) and clears the bit again */
-#define MOTION_TARGET_ABSOLUTE 0x20
-
 /* Drops the object onto its owner's depth layer and resets its motion: it snaps the
    height to 0, takes the target point from its part, and starts a short motion
    toward that point, then waits for the timer before placing it. */

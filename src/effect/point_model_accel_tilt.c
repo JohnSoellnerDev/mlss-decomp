@@ -5,11 +5,10 @@
 #include "effect/point_model_accel_tilt.h"
 #include "globals.h"
 
-// Model of 9 points tilted about the X axis that flies off sideways. Each frame the zoom
-// grows, the height (the OAM size is 0x140 minus it) and the Y offset rise with speeds that
-// accelerate, and the X speed grows by 6; it is stored in the record facing the object's
-// direction (flag 0x80). The data block holds the zoom, the height and its speed, the Y
-// offset and its speed, the X speed, then the 9 model points (x, y, z).
+// Model of 9 points tilted about the X axis that flies off sideways. Each frame the zoom grows, the height
+// (the OAM size is 0x140 minus it) and the Y offset rise with speeds that accelerate, and the X speed grows
+// by 6; it is stored in the record facing the object's direction. The data block holds the zoom, the height
+// and its speed, the Y offset and its speed, the X speed, then the 9 model points (x, y, z).
 void obj_accel_tilt9_e2c4(struct PointModel *obj)
 {
     u32 *data;
@@ -131,8 +130,8 @@ void obj_angle_zoom4_e71c(struct PointModel *obj)
     *data = yaw;
 }
 
-// Zoom effect: draws the sprite at the 4 model points, each turned by the object's yaw and tilted back
-// by a fixed angle; the zoom eases out and the yaw is kept. State words: zoom, zoom_speed, yaw.
+// Zoom effect: draws the sprite at the 4 model points, each turned by the object's yaw and tilted back by a
+// fixed angle; the zoom eases out and the yaw is kept. State words: zoom, zoomSpeed, yaw.
 void obj_angle_zoom4_e998(struct PointModel *obj)
 {
     s32 zoom;
@@ -327,10 +326,10 @@ void obj_drift_point_f3c4(struct PointModel *obj)
     *data = speedY;
 }
 
-// Five-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the
-// fixed table angle 12, shifted by the x offset and the fall height and drawn at the object
-// (mirrored when flags bit 7 is set). Every frame the zoom grows by 4.0, gravity speeds up the
-// fall, and the record's size (0xA0 - shrink) shrinks ever faster.
+// Five-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the fixed table
+// angle 12, shifted by the x offset and the fall height and drawn at the object (mirrored when obj->mirrored
+// is set). Every frame the zoom grows by 4.0, gravity speeds up the fall, and the sprite's size (0xA0 -
+// shrink) shrinks ever faster.
 void obj_accel_tilt5_f4e4(struct PointModel *obj)
 {
     u32 *data;

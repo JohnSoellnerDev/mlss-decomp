@@ -901,13 +901,6 @@ u32 set_key_ignore_mask(void *ctx, void *unused, u32 *src)
 /* Turns the d-pad by *mode quarter turns (gSys.dpadTurns). */
 u32 set_key_mode_bits(void *ctx, void *unused, u8 *mode)
 {
-    struct KeyModeBits16
-    {
-        u16 lo10 : 10;
-        u16 f2 : 2;
-        u16 hi4 : 4;
-    };
-
     gSys.dpadTurns = *mode;
     return 1;
 }

@@ -19,31 +19,11 @@
 #include "globals.h"
 #include "struct/map_tile.h"
 
-/* The bit fields obj_resolve_contacts uses, laid over a FieldObj. */
-struct ContactBits
+/* FieldObj.dir as obj_resolve_contacts reads it: from a halfword */
+struct DirHalf
 {
-    u8 b0 : 1;
-    u8 stage : 1;
-    u8 running : 1;
-    u8 : 4;
-    u8 linked : 1;
-    u8 filler1[0x24 - 0x1];
-    u16 dir : 3; /* dir24: facing, 0-7 */
-    u16 sides : 4; /* sides blocked this frame: 1, 2, 4, 8 */
-    u16 kind : 2; /* 1 stands under, 2 stands on another object */
-    u16 rest24 : 7;
-    u8 filler26[0x20C - 0x26];
-    u32 active : 1; /* flags20C bit 0 */
-    u32 unk20C_1 : 4;
-    u32 pushesLow : 1; /* bit 5: pushes objects whose flags20E & 0x38 is clear */
-    u32 blockedLow : 1; /* bit 6 */
-    u32 unk20C_7 : 1;
-    u32 blocked : 1; /* flags20D bit 0 */
-    u32 pushes : 1; /* flags20D bit 1 */
-    u32 unk20D_2 : 22;
-    u32 unk210 : 29;
-    u32 change213_5 : 1; /* change213 bit 5, cleared when it lands on another object */
-    u32 unk213_6 : 2;
+    u8 filler0[0x24];
+    u16 dir : 3;
 };
 
 extern const u8 gSpriteFacingTable[];
@@ -86,10 +66,9 @@ struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
     return obj;
 }
 
-/* Unless disabled is set, copies the field object's sprite block with cpu_set, works out which
- * of its four tracked values changed (bit 0: tgtX/posX, bit 1: tgtY/posY, bit 2: unk3C/posZ,
- * bit 3: unk40/zOffset) into flags213's dirty field, and copies the sub-object's position to
- * prevSpriteX/prevSpriteY. */
+/* Unless disabled is set, copies the field object's sprite block with cpu_set, works out which of its four
+ * tracked values changed (bit 0: posX, bit 1: posY, bit 2: posZ, bit 3: zOffset) into `changed`, and copies
+ * the sprite's position to prevSpriteX/prevSpriteY. */
 void obj_refresh_dirty(struct FieldObj *obj)
 {
     s32 dirty;
@@ -175,9 +154,9 @@ void motion_obj_set_move_target(struct FieldObj *obj, s32 height, s32 gravity, s
     }
 }
 
-/* Starts a jump with a given launch speed: sets gravity and jumpVelocity (-1 takes the object's
-   defaults), starts velocityZ at jumpVelocity, records where the jump started, saves moveSpeed and
-   switches it to airSpeed (-1: jumpMoveSpeed), and sets rising while rising. */
+/* Starts a jump with a given launch speed: sets gravity and jumpSpeed (-1 takes the object's defaults),
+ * starts speedZ at jumpSpeed, records where the jump started, saves moveSpeed and switches it to the given
+ * one (-1: airSpeed), and sets rising while rising. */
 void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpeed)
 {
     s32 *pGravity;
@@ -209,10 +188,10 @@ void obj_init_motion(struct FieldObj *obj, u32 velocity, u32 gravity, s32 airSpe
     obj->rising = rising;
 }
 
-/* One frame of a jump (jumpFrame >= 0; -1 means not jumping): the height (zOffset) rises by
-   velocityZ and velocityZ drops by gravity. The jump ends when the height reaches the ground,
-   or, with flag 0x20 set, when it is back at the height the jump started from (clamped so the
-   object does not go below the ground); the move state is then reset. */
+/* One frame of a jump (jumpFrame >= 0; -1 means not jumping): the height (zOffset) rises by speedZ and speedZ
+ * drops by gravity. The jump ends when the height reaches the ground, or, with flag 0x20 set, when it is back
+ * at the height the jump started from (clamped so the object does not go below the ground); the move state is
+ * then reset. */
 void motion_obj_step_motion(struct FieldObj *obj)
 {
     s32 *frame;
@@ -394,10 +373,10 @@ void obj_update_special_flag(struct FieldObj *obj)
     setup_obj_10bc(obj->sprite, 0, obj->spriteKind, obj->unk216_1 != 0, -1, -1, -1, obj->spriteExtra);
 }
 
-/* Reloads obj's sub-sprite animation: refreshes the sprite id (mode 0), the direction bits from the
-   entry table, picks record and flip from gFrameAttrTable when they are -1, loads the record, widens
-   the sub's width field to the graphics size (mode 1), then sets flip, the still bit (kinds 0, 2, 3,
-   5) and unk20, requeues the sprite when visible is set and reloads the part shape. */
+/* Reloads obj's sub-sprite animation: refreshes the sprite id (mode 0), the direction bits from the entry
+ * table, picks record and flip from gFrameAttrTable when they are -1, loads the record, widens the sprite's
+ * width to the graphics size (mode 1), then sets flip, the still bit (kinds 0, 2, 3, 5) and animSpeed,
+ * requeues the sprite when visible is set and reloads the part shape. */
 void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 {
     u8 attr;
@@ -443,16 +422,16 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
 
 /* Saves the sub sprite's state (mirror and flag bits, animation, frame and fields) into the
  * object's spriteSave and marks the save valid, so the sprite can be rebuilt later. */
-void obj_copy_sub_fields(struct FieldObj *obj){ SAVE_SPRITE(obj -> spriteSave, obj->sprite) }
-
-#define FIELD_FLAG216_NO_UPDATE 0x20 /* obj_update_state and obj_refresh_motion_state skip it */
-#define FIELD_FLAG216_FACING_MODE 0xC
+void obj_copy_sub_fields(struct FieldObj *obj)
+{
+    SAVE_SPRITE(obj->spriteSave, obj->sprite)
+}
 
 /*
- * Keeps a field object's animation in step with how it moves: picks its facing from its angle,
- * reloads the animation (through the vtable, keeping the sub's pair12 bits) when the facing or
- * the move state changed or `force` is set, and tells the sprite whether the object stands still.
- * Only for objects whose active and visible are both set (mask 0x02000001).
+ * Keeps a field object's animation in step with how it moves: picks its facing from its angle, reloads the
+ * animation (through the vtable, keeping the sprite's mode) when the facing or the move state changed or
+ * `force` is set, and tells the sprite whether the object stands still. Only for objects whose active and
+ * visible are both set.
  */
 void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
 {
@@ -501,7 +480,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             case 2:
             case 3:
             case 5:
-                /* action is the move state obj_update_state picks; unk2C the one last shown */
+                /* action is the move state obj_update_state picks; prev.action the one last shown */
                 if (((s16)obj->action) != obj->prev.action)
                 {
                     reload = 1;
@@ -845,12 +824,10 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
 }
 
 /*
- * Loads the object's two collision boxes from its row in gTablePartRows: 7 bytes
- * of packed 5- and 6-bit fields giving sizes in pixels, stored here as 8.8 fixed
- * point. Without a table, both boxes default to 16 x 32 x 8 px. The inner box is
- * the second box shrunk by 8 px in X and 2 px in Y unless flags20E & 0x38 is set.
- * (The sign extension of partOff270 tests the already scaled value, so it never
- * fires.)
+ * Loads the object's two collision boxes from its row in gTablePartRows: 7 bytes of packed 5- and 6-bit
+ * fields giving sizes in pixels, stored here as 8.8 fixed point. Without a table, both boxes default to 16 x
+ * 32 x 8 px. The inner box is the second box shrunk by 8 px in X and 2 px in Y for objects of type 0. (The
+ * sign extension of boxOfsY tests the already scaled value, so it never fires.)
  */
 void obj_load_part_shape(struct FieldObj *obj)
 {
@@ -934,11 +911,10 @@ void obj_set_part_sizes(struct FieldObj *obj, u32 boxNo, u8 width, u8 depth, u8 
 }
 
 /*
- * Carries an object along with the platform it stands on (list[obj->listIndex29]): when the
- * object is enabled, may ride (flags20D & 0x40), is not rising and is no higher than its target
- * height, it moves by the platform's offset from its target position and is set on the
- * platform's top. If their collision boxes then overlap in X and Y and the object has no link
- * yet, the platform becomes its link (link1) and counter25C is set to -1.
+ * Carries an object along with the platform it stands on (prev.standingOn): when the object is enabled,
+ * follows the floor, is not rising and is no higher than its target height, it moves by the platform's offset
+ * from its target position and is set on the platform's top. If their collision boxes then overlap in X and Y
+ * and the object has no link yet, the platform becomes its link and its jump ends.
  */
 void obj_try_ride_platform(struct FieldObj *obj, struct FieldObj **list)
 {
@@ -1063,7 +1039,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
             s32 otherTopZ;
             s32 objY;
             s32 otherY;
-            s32 objCoord; /* first the Y of the box (posY + partOff270), later tgtZ + tgtZB */
+            s32 objCoord; /* first the Y of the box (posY + boxOfsY), later its height in the last frame */
             s32 ov;
             s32 ovZ;
             s32 tgtX;
@@ -1197,7 +1173,7 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
                 otherTgtY = oy;
                 if ((tgtX == otherTgtX) && (ovZ == otherTgtY))
                 {
-                    dir = (u8)((struct ContactBits *)obj)->dir & 7;
+                    dir = (u8)((struct DirHalf *)obj)->dir & 7;
                     if (dir <= 1)
                     {
                         side = 1;
@@ -1349,10 +1325,10 @@ void obj_resolve_contacts(struct FieldObj *obj, struct FieldObj **list, u32 coun
 extern const s8 gDirStepLists[][4];
 
 /*
- * Moves obj from posX/posY toward tgtX/tgtY and stops it at blocking map cells: for each step of
- * the direction's list it probes the cells along the edge it crosses, keeps the nearest blocking
- * edge in newX/newY, slides along the slanted corner cells (kindC 12..15) and records the blocked
- * sides in unk25.
+ * Moves obj from posX/posY toward its position in the last frame and stops it at blocking map cells: for each
+ * step of the direction's list it probes the cells along the edge it crosses, keeps the nearest blocking edge
+ * in newX/newY, slides along the slanted corner cells (kindC 12..15) and records the blocked sides in
+ * tileSides.
  */
 u32 obj_step_toward_goal(struct FieldObj *obj)
 {

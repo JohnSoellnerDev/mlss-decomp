@@ -3,14 +3,12 @@
 
 #include "global.h"
 
-struct Actor;
 struct ActorPart;
 struct BattleThread;
 struct ScriptThread;
 struct BattleScript;
 struct BattleScript;
 struct SubStartCmd;
-struct World;
 
 /* Reads and writes slot values and positions for scripts, plus world flags and item rewards. */
 

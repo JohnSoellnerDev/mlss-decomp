@@ -6,8 +6,8 @@
 #include "globals.h"
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-   flag 0x80 is set) and grows (or shrinks) the sprite's scale by a constant step each frame.
-   obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
+ * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
+ * holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_4918(struct PointModel *obj)
 {
     u32 *data;
@@ -29,8 +29,8 @@ void obj_point1_sum_4918(struct PointModel *obj)
 }
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-   flag 0x80 is set) and grows (or shrinks) the sprite's scale by a constant step each frame.
-   obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
+ * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
+ * holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_4a28(struct PointModel *obj)
 {
     u32 *data;
@@ -52,10 +52,9 @@ void obj_point1_sum_4a28(struct PointModel *obj)
 }
 
 /*
- * Effect update: six sprites whose offsets (8.8 fixed point) are scaled by a
- * zoom that grows by a decaying velocity (2/3 per frame), rotated by a fixed
- * yaw (angle 32) and pitch (angle 64), then drawn around the object
- * (mirrored in X when flag 0x80 is set).
+ * Effect update: six sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a decaying
+ * velocity (2/3 per frame), rotated by a fixed yaw (angle 32) and pitch (angle 64), then drawn around the
+ * object (mirrored in X when obj->mirrored is set).
  */
 void obj_zoom_model6_tilt45_4b38(struct PointModel *obj)
 {
@@ -79,10 +78,9 @@ void obj_zoom_model6_tilt45_4b38(struct PointModel *obj)
 }
 
 /*
- * Effect update: eight sprites whose offsets (8.8 fixed point) are scaled by a
- * zoom that grows by a velocity decaying to 2/3 each frame, rotated by a fixed
- * yaw (angle 32, 45 degrees) and pitch (angle 64), then drawn around the
- * object (mirrored in X when flag 0x80 is set).
+ * Effect update: eight sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a velocity
+ * decaying to 2/3 each frame, rotated by a fixed yaw (angle 32, 45 degrees) and pitch (angle 64), then drawn
+ * around the object (mirrored in X when obj->mirrored is set).
  */
 void obj_zoom_model8_tilt45_4d74(struct PointModel *obj)
 {
@@ -106,11 +104,9 @@ void obj_zoom_model8_tilt45_4d74(struct PointModel *obj)
 }
 
 /*
- * Effect update: eight sprites whose offsets (8.8 fixed point) are scaled by a
- * zoom that grows by a velocity decaying to 2/3 each frame, rotated by a fixed
- * yaw (angle 32, 45 degrees) and pitch (angle 64), then drawn around the
- * object (mirrored in X when flag 0x80 is set). Same code as
- * obj_zoom_model8_tilt45_4d74.
+ * Effect update: eight sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a velocity
+ * decaying to 2/3 each frame, rotated by a fixed yaw (angle 32, 45 degrees) and pitch (angle 64), then drawn
+ * around the object (mirrored in X when obj->mirrored is set). Same code as obj_zoom_model8_tilt45_4d74.
  */
 void obj_zoom_model8_tilt45_4fb0(struct PointModel *obj)
 {
@@ -134,8 +130,8 @@ void obj_zoom_model8_tilt45_4fb0(struct PointModel *obj)
 }
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-   flag 0x80 is set) and grows (or shrinks) the sprite's scale by a constant step each frame.
-   obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
+ * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
+ * holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_51ec(struct PointModel *obj)
 {
     u32 *data;
@@ -157,9 +153,9 @@ void obj_point1_sum_51ec(struct PointModel *obj)
 }
 
 /*
- * Effect update: draws one sprite at its 8.8 fixed-point offset from the object
- * (mirrored in X when flag 0x80 is set) and grows its scale by a constant speed
- * every frame. State in obj->data: the scale speed, the scale, then the offset (x, y, z).
+ * Effect update: draws one sprite at its 8.8 fixed-point offset from the object (mirrored in X when
+ * obj->mirrored is set) and grows its scale by a constant speed every frame. State in obj->data: the scale
+ * speed, the scale, then the offset (x, y, z).
  */
 void obj_point1_sum_52fc(struct PointModel *obj)
 {
@@ -182,8 +178,8 @@ void obj_point1_sum_52fc(struct PointModel *obj)
 }
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-   flag 0x80 is set) and grows (or shrinks) the sprite's scale by a constant step each frame.
-   obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
+ * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
+ * holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_540c(struct PointModel *obj)
 {
     u32 *data;
@@ -205,8 +201,8 @@ void obj_point1_sum_540c(struct PointModel *obj)
 }
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-   flag 0x80 is set) and grows (or shrinks) the sprite's scale by a constant step each frame.
-   obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
+ * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
+ * holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_551c(struct PointModel *obj)
 {
     u32 *data;
@@ -228,9 +224,9 @@ void obj_point1_sum_551c(struct PointModel *obj)
 }
 
 /*
- * Effect update: draws one sprite at its 8.8 fixed-point offset from the object
- * (mirrored in X when flag 0x80 is set) and grows its scale by a constant speed
- * every frame. State in obj->data: the scale speed, the scale, then the offset (x, y, z).
+ * Effect update: draws one sprite at its 8.8 fixed-point offset from the object (mirrored in X when
+ * obj->mirrored is set) and grows its scale by a constant speed every frame. State in obj->data: the scale
+ * speed, the scale, then the offset (x, y, z).
  */
 void obj_point1_sum_562c(struct PointModel *obj)
 {
@@ -253,10 +249,9 @@ void obj_point1_sum_562c(struct PointModel *obj)
 }
 
 /*
- * Effect update: draws one sprite at its 8.8 fixed-point offset from the object
- * (mirrored in X when flag 0x80 is set) and changes its scale by a fixed step
- * every frame. State in obj->data: the scale step, the scale, then the offset
- * (x, y, z).
+ * Effect update: draws one sprite at its 8.8 fixed-point offset from the object (mirrored in X when
+ * obj->mirrored is set) and changes its scale by a fixed step every frame. State in obj->data: the scale
+ * step, the scale, then the offset (x, y, z).
  */
 void obj_point1_sum_573c(struct PointModel *obj)
 {
@@ -279,8 +274,8 @@ void obj_point1_sum_573c(struct PointModel *obj)
 }
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-   flag 0x80 is set) and grows (or shrinks) the sprite's scale by a constant step each frame.
-   obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
+ * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
+ * holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_584c(struct PointModel *obj)
 {
     u32 *data;
@@ -302,9 +297,9 @@ void obj_point1_sum_584c(struct PointModel *obj)
 }
 
 /*
- * Draws the object's eight points: each is turned 45 degrees about the vertical axis, tilted 22.5
- * degrees, scaled by the zoom, and mirrored in x when flags bit 7 is set. Then the zoom grows by
- * zoom_step, which shrinks to 2/3 each frame.
+ * Draws the object's eight points: each is turned 45 degrees about the vertical axis, tilted 22.5 degrees,
+ * scaled by the zoom, and mirrored in x when obj->mirrored is set. Then the zoom grows by zoomStep, which
+ * shrinks to 2/3 each frame.
  */
 void obj_zoom_model8_tilt22_595c(struct PointModel *obj)
 {
@@ -328,9 +323,9 @@ void obj_zoom_model8_tilt22_595c(struct PointModel *obj)
 }
 
 /*
- * Draws the object's one point (an offset in 1/256 pixels from its position, mirrored when
- * flags bit 7 flips it), then grows it: data[1] (the scale) gains data[0] (the growth rate),
- * which shrinks to 6/7 each frame. The record's x scale gets the new scale, its y scale a third.
+ * Draws the object's one point (an offset in 1/256 pixels from its position, mirrored when obj->mirrored is
+ * set), then grows it: data[1] (the scale) gains data[0] (the growth rate), which shrinks to 6/7 each frame.
+ * The sprite's x scale gets the new scale, its y scale a third.
  */
 void obj_point1_decay_5ba4(struct PointModel *obj)
 {

@@ -29,9 +29,9 @@ static inline void block_reset_hits(struct FieldObj *obj)
     obj->u.block.hitTimer = -1;
 }
 
-/* Constructs an object of class gObjStateClass: the base object (obj_init, loading definition def
- * unless it is -1), then clears its state flags, sets the mask bits 1-8, timer340 to 1 and leaves
- * it without a hit block (body -1) or pending sprite. Returns obj. */
+/* Constructs an object of class gObjStateClass: the base object (obj_init, loading definition def unless it
+ * is -1), then clears its state flags, sets blockId to 1 and leaves it without a hit block (body -1) or
+ * pending sprite. Returns obj. */
 struct FieldObj *obj_init_state(struct FieldObj *obj, u32 def, u32 index)
 {
     obj_init(obj, def, index);
@@ -372,8 +372,7 @@ void obj_step_anim(struct FieldObj *obj, u32 frame)
     }
 }
 
-/* While the object's timer (timer340) is running, clears its flag byte spriteOfsY and the mid field of
- * unk33E. Once the timer has run out, nothing changes. */
+/* Straightens a block that is still bumping; once it is used up, nothing changes. */
 void obj_clear_mask_if_timer(struct FieldObj *obj)
 {
     if (obj->u.block.hitsLeft != 0)

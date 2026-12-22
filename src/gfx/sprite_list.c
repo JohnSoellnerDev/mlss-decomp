@@ -798,8 +798,8 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
     task->fn = NULL;
 }
 
-/* For each bit set in ent->mask14, refreshes the first palette slot (of the eight
-   of the fader) that is in use and whose palette row is that bit number. */
+/* For each bit set in ent->palMask, refreshes the first palette slot (of the eight of the fader) that is in
+ * use and whose palette row is that bit number. */
 void refresh_slots_for_mask(struct Sprite *ent, s32 mode)
 {
     u32 mask = ent->palMask;
@@ -826,13 +826,12 @@ void refresh_slots_for_mask(struct Sprite *ent, s32 mode)
     }
 }
 
-/* Refreshes a shown sprite entry (flags12 bit 5) and puts it on the active list. An entry with
-   half1C 0 and byte1E high nibble 6 has nothing to draw: when it has ptr54 it is just reset
-   (mask14 0x7800). Otherwise a changed mask14 is added to gWorld->unk12, an entry of bank 1 with
-   half1C 0 or 1 goes into gWorld->slot220 (or slot224 when that one is taken), and any other
-   entry whose graphic (bank = byte1E low nibble, id unk16) find_entry_code knows gets an
-   alloc_slot_for_node task on gWorld->lateTasks, unless another hidden entry with the same mask14
-   already holds a slot (flags13 low 2 bits). */
+/* Refreshes a sprite entry that asks for it (refresh) and puts it on the active list. An entry with paletteId
+ * 0 and spriteId's bank 6 has nothing to draw: when it has palettes it is just reset (palMask 0x7800).
+ * Otherwise a changed palMask is added to gWorld->usedPalettes, an entry of bank 1 with paletteId 0 or 1 goes
+ * into gWorld->hammerSprites, and any other entry whose graphic (its bank and spriteId) find_entry_code knows
+ * gets an alloc_slot_for_node task on gWorld->lateTasks, unless another hidden entry with the same palMask
+ * already holds a slot (palReady). */
 void sprite_entry_update(struct Sprite *ent)
 {
     if (ent == NULL)
@@ -917,12 +916,11 @@ void sprite_entry_update(struct Sprite *ent)
     }
 }
 
-// Lets go of the slots a sprite record holds (mask14) before it is reloaded; nothing happens
-// when it is already free (flags12 bit 5) or holds none. A record with flags29 bit 4 owns its
-// slots alone: they are freed in gModelCtx->slotTab and mask14 cleared (it hangs if another
-// live record shares the first one). A record of kind 0x600000 (half1C 0, byte1E high nibble 6)
-// is only marked free. Otherwise the palette slot loaded into its first slot is refreshed
-// when no other live record uses that slot, and obj_release_slots releases the record.
+// Lets go of the slots a sprite record holds (palMask) before it is reloaded; nothing happens when it is
+// already free (refresh) or holds none. A record with ownPalette owns its slots alone: they are freed in
+// gModelCtx->palSlots and palMask cleared (it hangs if another live record shares the first one). A record of
+// kind 0x600000 (paletteId 0) is only marked free. Otherwise the palette slot loaded into its first slot is
+// refreshed when no other live record uses that slot, and obj_release_slots releases the record.
 void obj_bind_slots(struct Sprite *rec)
 {
     u16 mask;
@@ -1090,9 +1088,9 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
 }
 
 /*
- * Takes fixed object slot `slot` (OBJ_FIXED_FIRST..OBJ_FIXED_LAST) for a script: clears the object
- * (keeping its sprite record), puts it on the live list as OBJ_MODE_FIXED and sets its record's
- * four flags1F fields to 2, as obj_spawn does. Sets its height unless it is OBJ_HEIGHT_NONE. NULL for a bad or already taken slot.
+ * Takes fixed object slot `slot` (OBJ_FIXED_FIRST..OBJ_FIXED_LAST) for a script: clears the object (keeping
+ * its sprite record), puts it on the live list as OBJ_MODE_FIXED and sets its record's four priorities to 2,
+ * as obj_spawn does. Sets its height unless it is OBJ_HEIGHT_NONE. NULL for a bad or already taken slot.
  */
 struct Actor *pool_slot_init(s32 slot, u32 height)
 {

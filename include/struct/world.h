@@ -7,13 +7,7 @@
 #include "struct/text_printer.h"
 #include "struct/task.h"
 
-struct MapTile;
-
-struct MapWindow;
-
 struct BattleMap;
-
-struct FieldMap;
 
 struct Actor;
 struct BattleParams;

@@ -73,11 +73,10 @@ void obj_spring_turn_points_3120(struct PointModel *obj)
 }
 
 /*
- * Effect update: two sprites whose offsets (8.8 fixed point) are scaled by a
- * fixed zoom, turned by a yaw angle that swings back and forth like a spring
- * (the angle also lifts them in Y), tilted by a fixed pitch (angle 12), then
- * drawn around the object (mirrored in X when flag 0x80 is set).
- * Same as obj_spring_turn_points_2c50.
+ * Effect update: two sprites whose offsets (8.8 fixed point) are scaled by a fixed zoom, turned by a yaw
+ * angle that swings back and forth like a spring (the angle also lifts them in Y), tilted by a fixed pitch
+ * (angle 12), then drawn around the object (mirrored in X when obj->mirrored is set). Same as
+ * obj_spring_turn_points_2c50.
  */
 void obj_spring_turn_points_3388(struct PointModel *obj)
 {

@@ -256,10 +256,10 @@ void obj_spin_rise_model3_a(struct PointModel *obj)
     *data = yOffset;
 }
 
-// Three-point object that spins while it rises: each point is zoomed (8.8 fixed point), turned
-// around the vertical axis by `yaw` (a table angle), tilted by the fixed angle 12, lifted and drawn
-// at the object (mirrored when flags bit 7 is set). Every frame the zoom grows by a speed that
-// shrinks to 7/8, the yaw turns by 3 and the object rises by 0x200.
+// Three-point object that spins while it rises: each point is zoomed (8.8 fixed point), turned around the
+// vertical axis by `yaw` (a table angle), tilted by the fixed angle 12, lifted and drawn at the object
+// (mirrored when obj->mirrored is set). Every frame the zoom grows by a speed that shrinks to 7/8, the yaw
+// turns by 3 and the object rises by 0x200.
 void obj_spin_rise_model3_b(struct PointModel *obj)
 {
     s32 zoom;

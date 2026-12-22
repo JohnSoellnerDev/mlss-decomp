@@ -41,10 +41,9 @@ void obj_zoom_fixed5_size100_8254(struct PointModel *obj)
     *data = shrinkSpeed;
 }
 
-/* Draws a five-point model that spins while it zooms in or out: each point is scaled by scale, turned
-   by spin and tilted by a fixed angle, then placed at the object's position as an OAM point. The
-   zoom and spin state advances each frame and is written back to obj->data; the record's size fields
-   follow the growing size. */
+/* Draws a five-point model that spins while it zooms in or out: each point is scaled by scale, turned by spin
+ * and tilted by a fixed angle, then placed at the object's position as an OAM point. The zoom and spin state
+ * advances each frame and is written back to obj->data; the sprite's size fields follow the growing size. */
 void obj_zoom_spin5_size200_84cc(struct PointModel *obj)
 {
     s32 scale;
@@ -128,7 +127,7 @@ void obj_zoom_spin6_shrink_8754(struct PointModel *obj)
 
 // Zoom-spin effect: draws the sprite at the 6 model points, each turned by the spin angle (which grows every
 // frame) and tilted back by a fixed angle; the zoom eases out, and after 10 frames the sprite shrinks.
-// State words: zoom, zoom_speed, size, spin, counter.
+// State words: zoom, zoomSpeed, size, spin, counter.
 void obj_zoom_spin6_shrink_89c0(struct PointModel *obj)
 {
     s32 zoom;
@@ -256,10 +255,10 @@ void obj_zoom_spin6_shrink_8ea0(struct PointModel *obj)
     *data = frames;
 }
 
-// Six-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the
-// fixed table angle 12, shifted by the x offset and the fall height and drawn at the object
-// (mirrored when flags bit 7 is set). Every frame the zoom grows by 2.0, gravity speeds up the
-// fall, and the record's size (0xA0 - shrink) shrinks ever faster.
+// Six-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the fixed table
+// angle 12, shifted by the x offset and the fall height and drawn at the object (mirrored when obj->mirrored
+// is set). Every frame the zoom grows by 2.0, gravity speeds up the fall, and the sprite's size (0xA0 -
+// shrink) shrinks ever faster.
 void obj_zoom_fixed6_accel_910c(struct PointModel *obj)
 {
     u32 *data;
@@ -304,10 +303,10 @@ void obj_zoom_fixed6_accel_910c(struct PointModel *obj)
     *data = fallVel;
 }
 
-// Ten-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the
-// fixed table angle 12, lowered by the fall height and drawn at the object (mirrored when flags
-// bit 7 is set). Every frame the zoom grows by 4.0, gravity speeds up the fall, and the record's
-// size (0x140 - shrink) shrinks ever faster.
+// Ten-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the fixed table
+// angle 12, lowered by the fall height and drawn at the object (mirrored when obj->mirrored is set). Every
+// frame the zoom grows by 4.0, gravity speeds up the fall, and the sprite's size (0x140 - shrink) shrinks
+// ever faster.
 void obj_zoom_fixed10_accel_9304(struct PointModel *obj)
 {
     s32 zoom;

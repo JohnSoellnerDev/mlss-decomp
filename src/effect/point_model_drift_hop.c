@@ -28,9 +28,9 @@ void obj_drift_y_60c0_7d08(struct PointModel *obj)
     *data = speed;
 }
 
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when flag
-// 0x80 is set) raised by a drift that grows by a constant speed each frame; the sprite is sized 0x30 x 0x60.
-// State in obj->data: the drift, its speed, then the piece's x, y, z.
+// Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
+// obj->mirrored is set) raised by a drift that grows by a constant speed each frame; the sprite is sized 0x30
+// x 0x60. State in obj->data: the drift, its speed, then the piece's x, y, z.
 void obj_drift_y_3060_7e24(struct PointModel *obj)
 {
     u32 driftSpeed;
@@ -52,8 +52,8 @@ void obj_drift_y_3060_7e24(struct PointModel *obj)
 }
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-   flag 0x80 is set), with y moved by a drift that grows by a constant speed each frame; the sprite's
-   scale is left alone. obj->data holds the drift, its speed, then the piece's offset (x, y, z). */
+ * obj->mirrored is set), with y moved by a drift that grows by a constant speed each frame; the sprite's
+ * scale is left alone. obj->data holds the drift, its speed, then the piece's offset (x, y, z). */
 void obj_drift_y_keep_7f40(struct PointModel *obj)
 {
     u32 speed;
@@ -167,10 +167,10 @@ void obj_bounce_spin16_point_81d0(struct PointModel *obj)
     *data = angle;
 }
 
-/* Effect update: one point hops along the floor. It drifts sideways (mirrored when flags bit 7 is set),
-   falls under gravity 0x40, and on landing loses half its sideways speed and bounces up again with
-   rebound << 8 (rebound counts up to 0, so each bounce is lower). It spins by 0x10 per frame.
-   State is 6 words in obj->data, then the point's x, y, z offset. */
+/* Effect update: one point hops along the floor. It drifts sideways (mirrored when obj->mirrored is set),
+ * falls under gravity 0x40, and on landing loses half its sideways speed and bounces up again with rebound <<
+ * 8 (rebound counts up to 0, so each bounce is lower). It spins by 0x10 per frame. State is 6 words in
+ * obj->data, then the point's x, y, z offset. */
 void obj_bounce_spin16_point_8350(struct PointModel *obj)
 {
     s32 xOff;
@@ -313,10 +313,9 @@ void obj_shrink_y_offset5_88f0(struct PointModel *obj)
 }
 
 /*
- * Effect update: draws five sprites at their 8.8 fixed-point offsets from the
- * object (mirrored in X when flag 0x80 is set), all lifted by a rise that grows
- * by 0x400 (4 pixels) per frame, while the record's size shrinks by 0x20 per
- * frame. State in obj->data: size, y offset, then each sprite's offset (x, y, z).
+ * Effect update: draws five sprites at their 8.8 fixed-point offsets from the object (mirrored in X when
+ * obj->mirrored is set), all lifted by a rise that grows by 0x400 (4 pixels) per frame, while the sprite's
+ * size shrinks by 0x20 per frame. State in obj->data: size, y offset, then each sprite's offset (x, y, z).
  */
 void obj_shrink_y_offset5_8a10(struct PointModel *obj)
 {

@@ -16,9 +16,6 @@ struct FieldObjMoveMode
     u32 moveMode : 3;
 };
 
-/* flags20D: the object moves on the ground plane only, its height is left alone */
-#define MOVEOBJ_FLAT 0x40
-
 enum MoveKind
 {
     MOVE_BY_SPEED = 1,  /* a fixed step every frame */
@@ -330,11 +327,10 @@ void advance_obj_motion(struct FieldObj *obj, struct FieldObj **entries)
 }
 
 /*
- * Checks whether the object's current move is over: a stepped move (mode 1) locks each axis once
- * it has reached or passed moveDest and ends when its main (fastest) axis has arrived, a swing
- * (3/5) when arcPos reaches arcAngle, a timed move (2/4) after moveDuration frames. Then ends the
- * height motion (bit 3) once its counter has run out, and clears each running scale animation
- * that has reached its target.
+ * Checks whether the object's current move is over: a stepped move (mode 1) locks each axis once it has
+ * reached or passed its target and ends when its main (fastest) axis has arrived, a swing (3/5) when arcPos
+ * reaches arcAngle, a timed move (2/4) after moveDuration frames. Then ends the height motion once its
+ * counter has run out, and clears each running scale animation that has reached its target.
  */
 void obj_advance_motion(struct FieldObj *obj)
 {
@@ -429,9 +425,8 @@ void obj_advance_motion(struct FieldObj *obj)
     }
 }
 
-/* Ends the current move once it has run: when one is active (moveFlags2B5 bits 0-2), snaps the
- * position to whole pixels (Z only unless followsFloor is set), then clears the move's duration,
- * the v242/v244 deltas and the move type. */
+/* Ends the current move once it has run: when one is active (moveMode), snaps the position to whole pixels (Z
+ * only unless followsFloor is set), then clears the move's duration, the speeds and the move type. */
 void obj_finish_move_step(struct FieldObj *obj)
 {
     if (obj->moveMode)
@@ -450,9 +445,8 @@ void obj_finish_move_step(struct FieldObj *obj)
     }
 }
 
-/* Ends the motion obj is running (moveFlags2B5 bit 3): clears its counter and the change-213 bit 5,
-   resets v24C and v250 to -1, copies v240 back into v23E, and if a move was queued in pending268,
-   moves that value to v266 and clears the queue. */
+/* Ends the motion obj is running (moveHeld): clears its counter and `rising`, resets jumpStartZ and
+ * jumpStartOffset to -1, gives moveSpeed its saved value back, and also defaultGravity if that was saved. */
 void obj_stop_motion(struct FieldObj *obj)
 {
     s32 *p24C;

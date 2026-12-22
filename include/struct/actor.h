@@ -96,8 +96,6 @@ union ActorFlagsByte
     struct ActorMotionBits motion;
 } __attribute__((packed));
 
-#define ACTOR_MOTION_DONE 0x20
-
 struct Attack;
 struct OamNode;
 

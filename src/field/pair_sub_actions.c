@@ -38,7 +38,7 @@ void set_sub_pair_state_b2(struct Room *obj)
     b->action = 0xB2;
 }
 
-/* 1 when subA's kind byte (union f344) is 0x1C or 0x15, otherwise 0. Script condition 8 tests it. */
+/* 1 when subA's contactTool is 0x1C or 0x15, otherwise 0. Script condition 8 tests it. */
 u8 test_sub_a_kind_1c_15(struct Room *pair)
 {
     u32 hit = 0;
@@ -63,8 +63,8 @@ u8 wait_sub_a_state_2a_2b(struct Room *obj)
     return 0;
 }
 
-/* Returns 1 while sub A is in state 0x27 or 0x28 (the pair is busy). Once it has left, clears bits 7 and 8
- * of the pair's flags20A-flags20B halfword and returns 0. */
+/* Returns 1 while sub A is in state 0x27 or 0x28 (the pair is busy). Once it has left, clears iconsForce and
+ * returns 0. */
 u8 wait_sub_a_state_27_28(struct Room *pair)
 {
     if ((u16)(pair->subA->action - 0x27) <= 1)
@@ -178,9 +178,8 @@ void advance_sub_a_state(struct Room *obj)
     }
 }
 
-/* Reads one of the pair's two counters for entry idx. Bit 7 of mode352 picks the counter (cnt10 or cnt11,
- * the bytes at frames + 0x10), and the value is run through gEntryValueRemap when that bit is set, when
- * together is clear, or when the frame count is 0xA. */
+/* The number of the animation list entry idx is at, for bro A or B (leads); it goes through gEntryValueRemap
+ * for the leading bro, while the bros are apart, or during action set 0xA. */
 u8 entry_table_value(struct Room *obj, u32 idx)
 {
     struct FieldObj *entry = obj->entries[idx];
@@ -209,8 +208,8 @@ void shift_and_advance_pair_subs(struct Room *obj, u32 subMask)
     }
 }
 
-/* Steps the frame animation of the pair's units picked by unitMask: bit 0 for subA, bit 1 for subB.
- * Each unit's frame counter (cnt10 / cnt11) is reset, then its animation is advanced. */
+/* Steps the frame animation of the pair's units picked by unitMask: bit 0 for subA, bit 1 for subB. Each
+ * unit's listPos is reset, then its animation is advanced. */
 void advance_pair_frames(struct Room *obj, u32 unitMask)
 {
     if ((unitMask & 1) != 0)
@@ -225,9 +224,9 @@ void advance_pair_frames(struct Room *obj, u32 unitMask)
     }
 }
 
-/* Queues the DMA of the current animation frame's tiles into OBJ VRAM. The frame's first tile comes
- * from gRomTileOfsA and its tile count from gRomTileOfsB; the tiles go to the sub's bank at
- * 0x06010DC0 + group54 * 0x400. */
+/* Queues the DMA of the current animation frame's tiles into OBJ VRAM. The frame's first tile comes from
+ * gRomTileOfsA and its tile count from gRomTileOfsB; the tiles go to the sub's bank at 0x06010DC0 + index *
+ * 0x400. */
 void dma_tile_frame(struct Room *room, struct FieldObj *sub)
 {
     struct UnpackJob *tiles = room->gfx->tiles[4];
@@ -238,17 +237,11 @@ void dma_tile_frame(struct Room *room, struct FieldObj *sub)
     dma_copy_or_queue(src, (void *)dst, gRomTileOfsB[frame] << 5, 0x20, 0);
 }
 
-/* Marks the link slot for entry idx as used in the low nibble of obj->linkFA. The first time a slot
- * is marked, its layer-3 entries are loaded and slot 0x53 is set. Slots that are already marked, and
- * entries with no link slot, do nothing. */
+/* Marks the link slot for entry idx as used in obj->linksReported. The first time a slot is marked, its
+ * layer-3 entries are loaded and slot 0x53 is set. Slots that are already marked, and entries with no link
+ * slot, do nothing. */
 void mark_link_entry(struct Room *obj, struct FieldObj *idx)
 {
-    struct LinkBits
-    {
-        u8 low : 4;
-        u8 high : 4;
-    } __attribute__((packed));
-
     s32 linkIdx = obj_link_index(idx);
     if (linkIdx >= 0)
     {
@@ -266,9 +259,8 @@ void mark_link_entry(struct Room *obj, struct FieldObj *idx)
     }
 }
 
-/* For a sub of the pair with underground set: scans its contacts from the pair's own box (at
- * +0x30, the height field10B - 2) and, when a ledge is found, sets bit 0 of its frame flags
- * (lo16), unless its frame count is 7. */
+/* For a sub of the pair with underground set: scans its contacts with the room's other objects and, when a
+ * ledge is found, sets bit 0 of blockReasons, unless action set 7 runs. */
 void scan_ledge_contact(struct Room *pair, struct FieldObj *sub)
 {
     if (sub->u.bro.underground)
@@ -291,10 +283,10 @@ void call_9a20_pair(struct Room *obj, u32 mode)
     pair_set_mode(obj, mode, 1);
 }
 
-/* Starts (flag set) or stops the pair's sub action. Both subs are marked; when started, the unit picked
-   by the pair's flags is set up for the action its mode bits name (move, hold or stop) and, if flag
-   0x40 is set, the pair's sprites move to subB's spot, offset by the screen centre (0x78). Stopping
-   clears the sprite state; either way byte12A gets 10. */
+/* Starts (flag set) or stops the pair's sub action. Both subs are marked; when started, the unit picked by
+ * the pair's flags is set up for the action its mode bits name (move, hold or stop) and, if flag 0x40 is set,
+ * the pair's sprites move to subB's spot, offset by the screen centre (0x78). Stopping clears the sprite
+ * state; either way phase gets 10. */
 void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
 {
     struct FieldObj *a;
@@ -396,10 +388,10 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     obj->phase = ROOM_BATTLE;
 }
 
-/* Runs one frame of a pair's move: while the pair is in its move state (flags2a9 bit 6) it steps
-   the move; a move that ends (byte290 == -2) follows the source's state (2-4 wait, 1, 3, 5 chase the
-   source's sprite) and then, when it is done (gfxState == -1), starts the next unit or releases it
-   by the source's frame count. Otherwise it updates the pair's graphics and counts down. */
+/* Runs one frame of a pair's move: while the pair is in its move state (inAction) it steps the move; a move
+ * that ends (gfxState == -2) follows the source's state (2-4 wait, 1, 3, 5 chase the source's sprite) and
+ * then, when it is done (gfxState == -1), starts the next unit or releases it by the source's frame count.
+ * Otherwise it updates the pair's graphics and counts down. */
 void update_obj_pair_anim(struct Room *obj)
 {
     struct FieldObj *unit;
@@ -605,10 +597,10 @@ static inline u32 is_member_step_state(s32 s)
 }
 
 /*
- * Steps both members of the pair for one frame. While bit 3 of subA's ringFlags358 is set the pair
- * moves together (update_sub_pair_d6ec). Otherwise each member in one of the "member step" states is
- * stepped by step_pair_member; any other member gets sprite flag bit 4 set and just applies its own
- * speed and motion (child_forward_obj_step_motion).
+ * Steps both members of the pair for one frame. While subA is joined the pair moves together
+ * (update_sub_pair_d6ec). Otherwise each member in one of the "member step" states is stepped by
+ * step_pair_member; any other member gets its sprite hidden and just applies its own speed and motion
+ * (child_forward_obj_step_motion).
  */
 void step_sub_pair(struct Room *pair)
 {

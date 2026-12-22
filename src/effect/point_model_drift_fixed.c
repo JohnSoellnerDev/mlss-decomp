@@ -36,10 +36,9 @@ void obj_drift_point_ceac(struct PointModel *obj)
 }
 
 /*
- * Effect update: draws 1 piece that drifts at a constant speed, its sprite at 3/4 size (scale
- * 0xC0). The offset in x and y grows by its speed every frame; flags bit 7 mirrors it in x.
- * State is 4 words in obj->data (x offset, x speed, y offset, y speed), then 3 words (x, y, z)
- * for the piece.
+ * Effect update: draws 1 piece that drifts at a constant speed, its sprite at 3/4 size (scale 0xC0). The
+ * offset in x and y grows by its speed every frame; obj->mirrored mirrors it in x. State is 4 words in
+ * obj->data (x offset, x speed, y offset, y speed), then 3 words (x, y, z) for the piece.
  */
 void obj_drift_point_cfe0(struct PointModel *obj)
 {
@@ -155,8 +154,8 @@ void obj_drift_x_point_d37c(struct PointModel *obj)
 }
 
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-// POINT1_OBJ_MIRRORED is set), at a constant sprite scale. State in obj->data: the sprite scale (8.8,
-// used for x and y), then the piece's x, y, z.
+// obj->mirrored is set), at a constant sprite scale. State in obj->data: the sprite scale (8.8, used for x
+// and y), then the piece's x, y, z.
 void obj_sized_point_d494(struct PointModel *obj)
 {
     u32 *data;
@@ -222,10 +221,10 @@ void obj_tilt_model5_d5a0(struct PointModel *obj)
     *data = dropSpeed;
 }
 
-// Five-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the
-// fixed table angle 12, shifted by the x offset and the fall height and drawn at the object
-// (mirrored when flags bit 7 is set). Every frame the zoom grows by 4.0, gravity speeds up the
-// fall, and the record's size (0xA0 - shrink) shrinks ever faster. Same code as the function above.
+// Five-point object that grows and falls: each point is zoomed (8.8 fixed point), tilted by the fixed table
+// angle 12, shifted by the x offset and the fall height and drawn at the object (mirrored when obj->mirrored
+// is set). Every frame the zoom grows by 4.0, gravity speeds up the fall, and the sprite's size (0xA0 -
+// shrink) shrinks ever faster. Same code as the function above.
 void obj_tilt_model5_d798(struct PointModel *obj)
 {
     u32 *data;
@@ -341,8 +340,8 @@ void obj_zoom_model8_dbf0(struct PointModel *obj)
 }
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
-   POINT1_OBJ_MIRRORED is set), raised by 8 px, at a fixed 0x1C0/0x100 scale. obj->data holds only the
-   piece's offset (x, y, z); nothing changes from frame to frame. */
+ * obj->mirrored is set), raised by 8 px, at a fixed 0x1C0/0x100 scale. obj->data holds only the piece's
+ * offset (x, y, z); nothing changes from frame to frame. */
 void obj_fixed_point_de6c(struct PointModel *obj)
 {
     u32 *data;
@@ -355,9 +354,9 @@ void obj_fixed_point_de6c(struct PointModel *obj)
     sprite->scaleY = 0x1C0;
 }
 
-// Effect update: draws one sprite piece at the object's position plus its 8.8 offset, raised by
-// 8 px (x mirrored when flag 0x80 is set), at twice the normal size. obj->data holds only the
-// piece's offset (x, y, z).
+// Effect update: draws one sprite piece at the object's position plus its 8.8 offset, raised by 8 px (x
+// mirrored when obj->mirrored is set), at twice the normal size. obj->data holds only the piece's offset (x,
+// y, z).
 void obj_fixed_point_df7c(struct PointModel *obj)
 {
     u32 *data;

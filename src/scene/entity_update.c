@@ -23,14 +23,6 @@ typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
 void obj_update_entities(struct Room *obj)
 {
-    struct RecBits12
-    {
-        u8 b0 : 1;
-        u8 b12 : 2;
-        u8 b3 : 1;
-        u8 rest : 4;
-    };
-
     s32 first;
     struct FieldObj **slot;
     if (obj->charStart != 0)

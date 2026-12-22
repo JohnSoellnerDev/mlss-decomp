@@ -25,8 +25,8 @@ struct Bits6Low
 
 extern u8 *gAttachedSpriteCodePtrTable[];
 
-/* The bottom of the unit's box: posZ, moved by zOffset while that is above 0 (or below 0 while
-   unk40 is too). */
+/* The bottom of the unit's box: posZ, moved by zOffset while that is above 0 (or below 0 while it was in the
+ * last frame too). */
 static inline s32 obj_box_bottom(struct FieldObj *obj)
 {
     s32 z = obj->posZ;
@@ -317,10 +317,9 @@ struct RoomExit *find_zone_offset(struct FieldObj *obj, struct RoomExit *e, s32 
 }
 
 /*
- * Resets the unit's link and animation fields, then looks up the 6-bit code
- * for its current state (unit->action) in the table of its side of the pair
- * (leads), or uses 2 when onlyMeetsBoards is set, and stores the
- * code's bits one by one in flags352 bits 0-5.
+ * Resets the unit's link and animation fields, then looks up the 6-bit code for its current state
+ * (unit->action) in the table of its side of the pair (leads), or uses 2 when onlyMeetsBoards is set, and
+ * stores the code's bits one by one in the unit's flags.
  */
 void obj_reset_anim_code(struct FieldObj *unit)
 {
@@ -749,9 +748,8 @@ void obj_resolve_entry_contacts(struct FieldObj *obj, struct FieldObj **list, s3
     }
 }
 
-/* Works out on which side the box of obj touches the box of other (bits 0-3: 1, 2, 4 or 8)
- * and how (bits 4-5: 0, 1 or 2), stores both in unk350 and returns them, or 0 when the boxes
- * do not touch. */
+/* Works out on which side the box of obj touches the box of other (bits 0-3: 1, 2, 4 or 8) and how (bits 4-5:
+ * 0, 1 or 2), stores both in the unit and returns them, or 0 when the boxes do not touch. */
 u8 obj_push_out(struct FieldObj *obj, struct FieldObj *other)
 {
     s32 aw, ad, ah;
@@ -854,8 +852,8 @@ u8 obj_push_out(struct FieldObj *obj, struct FieldObj *other)
     return 0;
 }
 
-/* Returns 1 when the boxes of obj and other overlap in x, y and z, 0 otherwise. other has to be
- * active (bits 0 and 5 of unk20C set, disabled clear) and in another group than obj. */
+/* Returns 1 when the boxes of obj and other overlap in x, y and z, 0 otherwise. other has to be active and
+ * solid to the bros, and obj must not stand on it. */
 u8 objects_overlap(struct FieldObj *obj, struct FieldObj *other)
 {
     s32 aw, ad, ah, bd, bh;

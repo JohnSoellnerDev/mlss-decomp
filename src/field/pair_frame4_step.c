@@ -533,9 +533,9 @@ void pair_frame4_step(struct Room *obj)
 }
 
 /*
- * A and B start state 0x3B: both step their animation, take frame 6 and state 0x3B; B gets object
- * id 0x1025 and a move target of height 0x10 (speed 0xEE, halved when flagFB bit 2 is set), A's
- * frame byte 0x10 moves to 0x12, slot 0x3C is set and field272 becomes 10 (20 with flagFB bit 2).
+ * A and B start state 0x3B: both step their animation, take frame 6 and state 0x3B; B gets object id 0x1025
+ * and a move target of height 0x10 (speed 0xEE, halved under water), A's frame byte 0x10 moves to 0x12, slot
+ * 0x3C is set and timer272 becomes 10 (20 under water).
  */
 void pair_start_state_3b(struct Room *obj)
 {
