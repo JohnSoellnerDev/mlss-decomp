@@ -21,6 +21,11 @@ struct MapTile
     u8 doubled : 1;
 };
 
+static inline u32 tile_block_shape(struct MapTile *tile)
+{
+    return tile->blockShape;
+}
+
 static inline u8 tile_open_top(struct MapTile *tile)
 {
     return tile->openTop;

@@ -155,4 +155,14 @@ struct TextInsert
     u8 string[0x24]; /* the inserted string, ended by 0xFF, TEXT_CODE_RETURN */
 };
 
+static inline u8 text_visible_slots(struct TextObj *obj)
+{
+    return obj->visibleSlots;
+}
+
+static inline u8 text_box_closed(struct TextObj *obj, u32 slot)
+{
+    return ((obj->visibleSlots >> slot) ^ 1) & 1;
+}
+
 #endif // GUARD_STRUCT_TEXT_OBJ_H

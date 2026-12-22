@@ -217,7 +217,7 @@ u8 probe_obj_cells(struct FieldObj *obj, u32 mode)
     {
         if (obj->u.bro.mini)
         {
-            switch (obj->sprite->frame)
+            switch (sprite_frame(obj->sprite))
             {
             case 3:
                 zHi = 0x1800;
@@ -231,7 +231,7 @@ u8 probe_obj_cells(struct FieldObj *obj, u32 mode)
         }
         else
         {
-            switch (obj->sprite->frame)
+            switch (sprite_frame(obj->sprite))
             {
             case 3:
                 zHi = 0x2800;
@@ -269,7 +269,7 @@ u8 probe_obj_cells(struct FieldObj *obj, u32 mode)
                 return 1;
         }
         else if (outB >= 0 && zLo <= outC && zHi > outB &&
-                 (!(tile->openTop & (((u32)FIELD_OBJ_BYTE(obj, 0x20D) << 28) >> 31)) ||
+                 (!(tile->openTop & (obj->stoppedByTiles & 1)) ||
                   tile->floor + tile->height + tile->top != 0) &&
                  (mode != 0 || tile->kind != 8 || !(tile->layers & 2)))
             return 1;

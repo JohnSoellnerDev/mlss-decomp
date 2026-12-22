@@ -814,7 +814,7 @@ struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 
         s32 lx = x & 0xFFF;
         s32 ly = y & 0xFFF;
 
-        switch (tile->blockShape)
+        switch (tile_block_shape(tile))
         {
         case 8:
             if (ly > 0x7FF)

@@ -991,9 +991,7 @@ void hero_b_step_in_range_pose_fx(struct Actor *body)
     point = DIV(part << 14, whole);
     if (heroB->body.timer <= point)
     {
-        register s16 *progressp asm("r0") = &heroB->body.progress;
-
-        progress = *progressp;
+        progress = actor_progress(&heroB->body);
         reached = 1;
         if (progress >= point)
             goto reached_done;

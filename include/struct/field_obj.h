@@ -673,6 +673,11 @@ static inline u32 obj_dir(struct FieldObj *obj)
     return obj->dir;
 }
 
+static inline u16 enemy_mood(struct FieldObj *enemy)
+{
+    return enemy->ai.index;
+}
+
 static inline u32 obj_on_upper_floor(struct FieldObj *obj)
 {
     return obj->onUpperFloor;

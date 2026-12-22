@@ -79,9 +79,7 @@ void hero_b_wait_ratio_then_fx(struct Actor *body)
     ratio = DIV(ratioHi << 14, ratioLo);
     if (hero_b->body.timer <= ratio)
     {
-        register s16 *progressPtr asm("r0") = &hero_b->body.progress;
-
-        progress = *progressPtr;
+        progress = actor_progress(&hero_b->body);
         inRange = 1;
         if (progress >= ratio)
             goto in_range_done;

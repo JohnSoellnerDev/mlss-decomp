@@ -68,17 +68,14 @@ void release_obj_parts(struct TextHolder *holder, u32 keep)
         base = (u8 *)obj;
         for (; index < TEXT_SLOT_COUNT; index++, base += 0x4C)
         {
-            if (((((u8)(holder->obj->visibleSlots >> index)) ^ 1) & 1) == 0)
+            if (((((u8)(text_visible_slots(holder->obj) >> index)) ^ 1) & 1) == 0)
             {
                 const u16 *songTable = gTextModeTable;
                 u8 *partMode = base + 0x41;
-                do
+                if (sound_is_playing(songTable[(*partMode) >> 5]))
                 {
-                    if (sound_is_playing(songTable[(*partMode) >> 5]))
-                    {
-                        sound_stop_song(songTable[(*partMode) >> 5]);
-                    }
-                } while (0);
+                    sound_stop_song(songTable[(*partMode) >> 5]);
+                }
             }
         }
 
@@ -776,7 +773,6 @@ void clear_slot_rect(struct TextHolder *holder, u16 slot)
     struct TextObj *state;
     struct TextObj *curState;
     struct TextSlot *slotRec;
-    u8 inactive;
     u16 col;
     u16 row;
     u8 colEnd;
@@ -785,8 +781,7 @@ void clear_slot_rect(struct TextHolder *holder, u16 slot)
     u32 one;
 
     state = holder->obj;
-    inactive = ((state->visibleSlots >> slot) ^ 1) & 1;
-    if (inactive == 0)
+    if (!text_box_closed(state, slot))
     {
         slotRec = &state->slots[slot];
         col = slotRec->x >> 3;

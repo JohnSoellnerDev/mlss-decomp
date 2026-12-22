@@ -2637,9 +2637,9 @@ void enemy_wait_count(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
     if (ent->ai.waitTimer == 0)
     {
         ent->state = 4;
-        obj_set_cell_coord(ent, UDIV(((u32)FIELD_OBJ_BYTE(ent, 0x24) << 29) >> 29, 2), 0);
+        obj_set_cell_coord(ent, UDIV(ent->dir, 2), 0);
         obj_box_to_stack(box, ent, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        ent->ai.waitTimer = *(rec->homeWait + ent->ai.index);
+        ent->ai.waitTimer = *(rec->homeWait + enemy_mood(ent));
         if (point_in_box(box, ent, 0x7FFF, 0))
         {
             state_out[0] = tick_store;
@@ -2647,8 +2647,8 @@ void enemy_wait_count(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
         }
         else
         {
-            speed = *(rec->homeSpeed + ent->ai.index);
-            ent->sprite->animSpeed = *(rec->homeAnimSpeed + ent->ai.index);
+            speed = *(rec->homeSpeed + enemy_mood(ent));
+            ent->sprite->animSpeed = *(rec->homeAnimSpeed + enemy_mood(ent));
             ent->state = 3;
             enemy_start_move_3d(ent, ent->ai.homeX, ent->ai.homeY, ent->posZ, speed, (u8)0, state_out,
                                 tick_store);

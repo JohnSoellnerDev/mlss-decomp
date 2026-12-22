@@ -494,6 +494,11 @@ static inline u32 actor_side(struct Actor *actor)
     return actor->mode.bits.side;
 }
 
+static inline s16 actor_progress(struct Actor *actor)
+{
+    return actor->progress;
+}
+
 #define TIMING_COUNT(actor) ((actor)->u.timing & 0xFFF)
 #define TIMING_RESULT(actor) ((actor)->u.timing >> 12)
 #define SET_TIMING_RESULT(actor, result) ((actor)->u.timing = TIMING_COUNT(actor) | ((result) << 12))

@@ -2711,15 +2711,11 @@ s32 sprite_group5_update(struct PopBanner *group)
     s32 part;
     s16 cosine;
     u16 scale;
-    struct Sprite **parts;
     do
     {
         if (((s16)(--group->timer)) < 0)
         {
-            parts = group->parts;
-            obj_release_slots(group->parts[0]);
-            obj_release_slots(parts[1]);
-            for (i = 2; i < 5; i++)
+            for (i = 0; i < 5; i++)
                 obj_release_slots(group->parts[i]);
             return 2;
         }
@@ -3021,7 +3017,6 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
 {
     s32 i;
     struct SlideBanner *banner;
-    struct Sprite **parts;
     s32 offsetX;
     struct TransStep *next;
 
@@ -3034,10 +3029,7 @@ s32 transition_children_transition_step_b(struct TransIrisStep *step, struct Tra
         step->base.state++;
     case 1:
         banner = scene->banner;
-        parts = banner->parts;
-        sprite_update_cd0(banner->parts[0]);
-        sprite_update_cd0(parts[1]);
-        for (i = 2; i < 5; i++)
+        for (i = 0; i < 5; i++)
             sprite_update_cd0(banner->parts[i]);
         step->base.state++;
     case 2:
@@ -3142,7 +3134,6 @@ struct TransStep *transition_children_obj_init_scan_pool(struct TransLevelEndSte
 {
     s32 i;
     struct EndBanner *group;
-    struct Sprite **sprites;
 
     step->base.state = 0;
     step->base.klass = &gClassE460;
@@ -3152,12 +3143,7 @@ struct TransStep *transition_children_obj_init_scan_pool(struct TransLevelEndSte
     step->signA = pool_find_kind(scene, TRANS_KIND_SIGN_A);
     step->signB = pool_find_kind(scene, TRANS_KIND_SIGN_B);
     group = scene->endBanner;
-    sprites = group->parts;
-    if (group->parts[0] != NULL)
-        sprite_update_cd0(group->parts[0]);
-    if (sprites[1] != NULL)
-        sprite_update_cd0(sprites[1]);
-    for (i = 2; i < 9; i++)
+    for (i = 0; i < 9; i++)
     {
         if (group->parts[i] != NULL)
             sprite_update_cd0(group->parts[i]);
@@ -3435,13 +3421,8 @@ void obj_free_slots_flag(struct FinalBanner *obj, u32 freeFlags)
 void obj_free_ptr_fields_d(struct EndBanner *obj)
 {
     s32 i;
-    struct Sprite **parts = obj->parts;
 
-    if (obj->parts[0] != NULL)
-        sprite_update_cd0(obj->parts[0]);
-    if (parts[1] != NULL)
-        sprite_update_cd0(parts[1]);
-    for (i = 2; i < 9; i++)
+    for (i = 0; i < 9; i++)
     {
         if (obj->parts[i] != NULL)
             sprite_update_cd0(obj->parts[i]);
@@ -3452,13 +3433,8 @@ void obj_free_ptr_fields_d(struct EndBanner *obj)
 void obj_release_children_9(struct EndBanner *obj, u32 flags)
 {
     s32 i;
-    struct Sprite **p = obj->parts;
 
-    if (obj->parts[0] != NULL)
-        release_obj_131c(obj->parts[0]);
-    if (p[1] != NULL)
-        release_obj_131c(p[1]);
-    for (i = 2; i < 9; i++)
+    for (i = 0; i < 9; i++)
     {
         if (obj->parts[i] != NULL)
             release_obj_131c(obj->parts[i]);
@@ -3471,11 +3447,8 @@ void obj_release_children_9(struct EndBanner *obj, u32 flags)
 void obj_free_ptr_fields_a(struct SlideBanner *obj)
 {
     s32 i;
-    struct Sprite **links = obj->parts;
 
-    sprite_update_cd0(obj->parts[0]);
-    sprite_update_cd0(links[1]);
-    for (i = 2; i < 5; i++)
+    for (i = 0; i < 5; i++)
         sprite_update_cd0(obj->parts[i]);
 }
 
@@ -3484,13 +3457,8 @@ void obj_free_ptr_fields_a(struct SlideBanner *obj)
 void obj_release_children_5(struct SlideBanner *obj, u32 flags)
 {
     s32 i;
-    struct Sprite **links = obj->parts;
 
-    if (obj->parts[0] != NULL)
-        release_obj_131c(obj->parts[0]);
-    if (links[1] != NULL)
-        release_obj_131c(links[1]);
-    for (i = 2; i < 5; i++)
+    for (i = 0; i < 5; i++)
     {
         if (obj->parts[i] != NULL)
             release_obj_131c(obj->parts[i]);
@@ -3504,11 +3472,8 @@ void obj_release_children_5(struct SlideBanner *obj, u32 flags)
 void obj_free_ptr_fields_b(struct PopBanner *obj)
 {
     s32 i;
-    struct Sprite **children = obj->parts;
 
-    sprite_update_cd0(obj->parts[0]);
-    sprite_update_cd0(children[1]);
-    for (i = 2; i < 5; i++)
+    for (i = 0; i < 5; i++)
         sprite_update_cd0(obj->parts[i]);
 }
 
@@ -3517,13 +3482,8 @@ void obj_free_ptr_fields_b(struct PopBanner *obj)
 void obj_free_ptr_fields_c(struct PopBanner *obj, u32 flags)
 {
     s32 i;
-    struct Sprite **p = obj->parts;
 
-    if (obj->parts[0] != NULL)
-        release_obj_131c(obj->parts[0]);
-    if (p[1] != NULL)
-        release_obj_131c(p[1]);
-    for (i = 2; i < 5; i++)
+    for (i = 0; i < 5; i++)
     {
         if (obj->parts[i] != NULL)
             release_obj_131c(obj->parts[i]);

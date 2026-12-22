@@ -156,7 +156,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
     {
         entry = enemy_target_partner(parent);
         {
-            register s32 lo asm("r0") = sensor->minHeight << 8;
+            s32 lo = sensor->minHeight << 8;
 
             if (lo <= entry->posZ + entry->zOffset &&
                 (sensor->maxHeight << 8) >= entry->posZ + entry->zOffset)

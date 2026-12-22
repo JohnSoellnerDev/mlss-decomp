@@ -171,6 +171,11 @@ struct Sprite
     struct Sprite *next;
 };
 
+static inline u8 sprite_frame(struct Sprite *sprite)
+{
+    return sprite->frame;
+}
+
 /* Gives all four priorities the same value. */
 static inline void sprite_set_priorities(struct Sprite *sprite, u32 prio)
 {

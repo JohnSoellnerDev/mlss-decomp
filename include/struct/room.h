@@ -435,6 +435,16 @@ static inline u32 room_underwater(struct Room *room)
     return room->underwater;
 }
 
+static inline u32 room_turned(struct Room *room)
+{
+    return room->turned;
+}
+
+static inline struct FieldObj *room_sub_b(struct Room *room)
+{
+    return room->subB;
+}
+
 static inline u32 room_saved_camera_follows(struct Room *room)
 {
     return room->savedCameraFollows;

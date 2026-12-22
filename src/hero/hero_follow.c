@@ -1938,13 +1938,13 @@ void pair_ring_pair_step(struct Room *obj)
     s32 moveX;
     s32 moveY;
     s32 moveZ;
-    if ((obj->pairMove == PAIR_MOVE_7) && (obj->turned != 0))
+    if ((obj->pairMove == PAIR_MOVE_7) && room_turned(obj))
     {
         return;
     }
     moveZ = 0;
     {
-        struct FieldObj *subB = obj->subB;
+        struct FieldObj *subB = room_sub_b(obj);
         obj->subA->hasShadow = 0;
         subB->hasShadow = 0;
     }
@@ -1962,7 +1962,7 @@ void pair_ring_pair_step(struct Room *obj)
             {
                 if (step > 0)
                 {
-                    step -= 0x100 >> ((((u32)ROOM_BYTE(obj, 0xFB)) << 29) >> 31);
+                    step -= 0x100 >> obj->underwater;
                 }
                 count = 0;
             }

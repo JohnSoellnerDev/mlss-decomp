@@ -963,12 +963,10 @@ u32 lang_table_pair(struct TextHolder *unused, u8 **table)
 void bump_record(struct TextHolder *holder, u16 k)
 {
     struct TextObj *table;
-    s32 flags;
     struct TextSlot *slot;
 
     table = holder->obj;
-    flags = table->visibleSlots >> k;
-    if ((((u8)flags ^ 1) & 1) != 0)
+    if (text_box_closed(table, k))
         return;
     slot = &table->slots[k];
     if (slot->paused)
