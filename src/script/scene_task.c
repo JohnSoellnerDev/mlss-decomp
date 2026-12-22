@@ -459,7 +459,6 @@ u8 node_step(struct BattleScript *script, struct BattleThread *thread)
 
     if (thread->thread.pc != thread->thread.end)
     {
-    done:
         return 0;
     }
     if (thread->thread.flags & SCRIPT_RESUME_CALLER)
@@ -510,9 +509,9 @@ u8 node_step(struct BattleScript *script, struct BattleThread *thread)
                 (SCRIPT_PAUSED | SCRIPT_WAIT_TIMER | SCRIPT_WAIT_ANIM | BATTLE_SCRIPT_WAIT_FLAG_4000 |
                  BATTLE_SCRIPT_HOLD | BATTLE_SCRIPT_WAIT_SLOT))
             {
-                goto busy;
+                return 1;
             }
-            goto done;
+            return 0;
         }
         thread->thread.flags = 0;
     }
@@ -530,7 +529,6 @@ u8 node_step(struct BattleScript *script, struct BattleThread *thread)
         }
         gWorld->turnFlags.bits.scriptBusy = 0;
     }
-busy:
     return 1;
 }
 

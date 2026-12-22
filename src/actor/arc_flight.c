@@ -885,23 +885,24 @@ void obj_timer_dx_steps(struct Actor *obj)
     {
         if (obj->timer == 0)
         {
-            goto wait_state;
+            sprite_set_action(obj, 9, 0, 0);
+            obj->state = wait_for_index;
+            return;
         }
         sprite_set_action(obj, 6, 0, 0);
     }
     if (--obj->u.dx > 0)
-    {
         return;
-    }
     if (--obj->timer > 0)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = obj_spawn_child_append;
-        return;
     }
-wait_state:
-    sprite_set_action(obj, 9, 0, 0);
-    obj->state = wait_for_index;
+    else
+    {
+        sprite_set_action(obj, 9, 0, 0);
+        obj->state = wait_for_index;
+    }
 }
 
 // Contact callback: if query_contact returns nothing (0), the actor starts falling and removes itself,

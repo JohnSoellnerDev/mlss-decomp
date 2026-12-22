@@ -66,29 +66,27 @@ void draw_text(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
     y = ((fonts[0][0] & 0xF) << 2) + y;
     y++;
     palette &= 0xF;
-    goto check;
-next:
-    if (x + 8 > maxTiles * 8)
-        return;
-    do
+    while (*text != 0)
     {
-        glyph = *text++;
-    } while (glyph == 0xFF);
-    fontIdx = 0xFF - glyph;
-    if (fontIdx > 1)
-        fontIdx = 0;
-    else
-    {
-        if (fonts[fontIdx] == NULL)
-            goto check;
-        glyph = *text++;
+        if (x + 8 > maxTiles * 8)
+            return;
+        do
+        {
+            glyph = *text++;
+        } while (glyph == 0xFF);
+        fontIdx = 0xFF - glyph;
+        if (fontIdx > 1)
+            fontIdx = 0;
+        else
+        {
+            if (fonts[fontIdx] == NULL)
+                continue;
+            glyph = *text++;
+        }
+        text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], glyph, palette, 0);
+        nextX = x + 1;
+        x = nextX + ((fonts[fontIdx][glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF);
     }
-    text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], glyph, palette, 0);
-    nextX = x + 1;
-    x = nextX + ((fonts[fontIdx][glyph / 8 + 1] >> ((glyph & 7) << 2)) & 0xF);
-check:
-    if (*text != 0)
-        goto next;
 }
 
 // Draws value in decimal with the font's glyphs into the VRAM slots at base, from x and y: align 1

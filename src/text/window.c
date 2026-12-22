@@ -419,39 +419,14 @@ struct NoticeScreen
 /* Keeps the map screen's scroll inside the map and scrolls the map there. */
 void scroll_clamp(struct MapWindow *window)
 {
-    s32 clamped;
-    s32 cur;
-
     if (window->scrollX < 0)
-    {
-        clamped = 0;
-    }
-    else
-    {
-        cur = window->scrollX;
-        clamped = window->mapWidth - SCREEN_WIDTH;
-        if (cur <= clamped)
-        {
-            goto keep_x;
-        }
-    }
-    window->scrollX = clamped;
-keep_x:
+        window->scrollX = 0;
+    else if (window->scrollX > window->mapWidth - SCREEN_WIDTH)
+        window->scrollX = window->mapWidth - SCREEN_WIDTH;
     if (window->scrollY < 0)
-    {
-        clamped = 0;
-    }
-    else
-    {
-        cur = window->scrollY;
-        clamped = window->mapHeight - SCREEN_HEIGHT;
-        if (cur <= clamped)
-        {
-            goto keep_y;
-        }
-    }
-    window->scrollY = clamped;
-keep_y:
+        window->scrollY = 0;
+    else if (window->scrollY > window->mapHeight - SCREEN_HEIGHT)
+        window->scrollY = window->mapHeight - SCREEN_HEIGHT;
     clamp_camera_to_map(window->map, window->scrollX, window->scrollY);
 }
 

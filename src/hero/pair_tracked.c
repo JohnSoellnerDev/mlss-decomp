@@ -539,25 +539,21 @@ void hero_b_step_keys_d4a18(struct Actor *body)
                 }
                 else if (body_b->progress <= end)
                 {
-                    if ((gSys.keys[1].pressed & 1) == 0)
+                    if ((gSys.keys[1].pressed & 1) != 0 || (gSys.keys[1].pressed & 3) != 0)
                     {
-                        if ((gSys.keys[1].pressed & 3) == 0)
-                            goto after_zero;
-                    }
-
-                    world_mode_set_bit4();
-                    if ((gWorld->mode.bits.pressOpen & ~1) == 0)
-                    {
-                        SET_TIMING_RESULT(body_b, TIMING_MISSED);
-                        body_speed_reset(body_a, body_b, partner);
-                        display_flush();
-                        obj_free_parts(body_a);
-                        body_set_pose(6, body_a, 8, -0x28);
+                        world_mode_set_bit4();
+                        if ((gWorld->mode.bits.pressOpen & ~1) == 0)
+                        {
+                            SET_TIMING_RESULT(body_b, TIMING_MISSED);
+                            body_speed_reset(body_a, body_b, partner);
+                            display_flush();
+                            obj_free_parts(body_a);
+                            body_set_pose(6, body_a, 8, -0x28);
+                        }
                     }
                 }
             }
         }
-    after_zero:
         timer_mode = TIMING_RESULT(body_b);
         if (timer_mode != TIMING_PENDING && step_in_window(body_b, lead, end) && timer_mode > TIMING_MISSED)
         {

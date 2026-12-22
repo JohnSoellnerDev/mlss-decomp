@@ -3940,21 +3940,21 @@ void tile_draw_rle_rows(u32 *dst, s32 pitch, s32 h, unsigned int x0, s32 row, s3
     row--;
 skip_row:
     row++;
-    if (row >= 0)
-        goto draw_row;
-skip_run:
-    if (*data++ == 0xFF)
-        goto skip_row;
-    len = *data++;
-    if (len == 0)
-        return;
-    acc += len;
-    goto skip_run;
-next_row:
-    row++;
-    if (row >= end)
-        return;
-draw_row:
+    if (row < 0)
+    {
+    skip_run:
+        if (*data++ == 0xFF)
+            goto skip_row;
+        len = *data++;
+        if (len == 0)
+            return;
+        acc += len;
+        goto skip_run;
+    next_row:
+        row++;
+        if (row >= end)
+            return;
+    }
     line = dst + (row & 7) + pitch * (row & ~7);
     x = x0;
 draw_run:

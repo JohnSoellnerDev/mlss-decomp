@@ -241,24 +241,25 @@ void obj_update_frame_flags(struct MiniObj *obj)
     if (recordTable != NULL)
     {
         frames = obj->frames;
-        if (frames == NULL || (obj->anim == obj->prevAnim && obj->frame == obj->prevFrame))
-            goto done;
-        mode = obj->anim;
-        if (mode < 0 || (mode > 3 && mode != 5))
-            goto done;
+        if (frames != NULL && (obj->anim != obj->prevAnim || obj->frame != obj->prevFrame))
         {
-            register u32 frame asm("r3") = frames[obj->frame];
-            mask = 0x7F;
-            mirror = frame >> 7;
-            obj_load_record(obj->sprite, (mask & frame) + recordTable[mode], 0, NULL, 0);
-        }
-        obj->sprite->oam.flip.x = mirror;
-        if (obj->anim == 0)
-        {
-            obj->sprite->flags.bits.hold = 1;
+            mode = obj->anim;
+            if (mode >= 0 && (mode <= 3 || mode == 5))
+            {
+                {
+                    register u32 frame asm("r3") = frames[obj->frame];
+                    mask = 0x7F;
+                    mirror = frame >> 7;
+                    obj_load_record(obj->sprite, (mask & frame) + recordTable[mode], 0, NULL, 0);
+                }
+                obj->sprite->oam.flip.x = mirror;
+                if (obj->anim == 0)
+                {
+                    obj->sprite->flags.bits.hold = 1;
+                }
+            }
         }
     }
-done:
     if (obj->shadow != NULL)
         obj_set_anim_from_offset(obj);
 }
@@ -273,7 +274,7 @@ u32 obj_script_step(struct MiniObj *obj)
 {
     struct Sprite *sprite;
     s16 cmd;
-    s32 next;
+    s32 closedGates;
     s32 angle;
     s32 sin;
     s32 cos;
@@ -291,9 +292,7 @@ u32 obj_script_step(struct MiniObj *obj)
             {
             case 0:
                 obj->anim = 0;
-                next = 1;
-            set_state:
-                obj->state = next;
+                obj->state = 1;
                 break;
             case 1:
                 obj->anim = 0;
@@ -309,8 +308,8 @@ u32 obj_script_step(struct MiniObj *obj)
                 tween_groups_obj_start_move(obj, obj->script[obj->scriptPos], obj->script[obj->scriptPos + 1],
                                             cmd == 0x17);
                 obj->scriptPos += 2;
-                next = 2;
-                goto set_state;
+                obj->state = 2;
+                break;
             case 3:
             case 4:
             case 0x15:
@@ -330,15 +329,15 @@ u32 obj_script_step(struct MiniObj *obj)
                 }
                 obj->duration = obj->script[obj->scriptPos + 3];
                 obj->scriptPos += 4;
-                next = 3;
-                goto set_state;
+                obj->state = 3;
+                break;
             case 0x14:
                 obj->anim = 1;
                 obj_set_home_params(obj, obj->script[obj->scriptPos] << 8, obj->pos.y, obj->pos.z, (u8)1);
                 obj->duration = obj->script[obj->scriptPos + 1];
                 obj->scriptPos += 2;
-                next = 3;
-                goto set_state;
+                obj->state = 3;
+                break;
             case 5:
             case 0x18:
                 obj_set_home_params(obj, obj->script[obj->scriptPos] << 8, obj->pos.y,
@@ -346,8 +345,8 @@ u32 obj_script_step(struct MiniObj *obj)
                 tween_groups_obj_start_move(obj, obj->script[obj->scriptPos + 2],
                                             obj->script[obj->scriptPos + 3], cmd == 0x18);
                 obj->scriptPos += 4;
-                next = 4;
-                goto set_state;
+                obj->state = 4;
+                break;
             case 6:
             {
                 u16 i = obj->scriptPos;
@@ -359,19 +358,19 @@ u32 obj_script_step(struct MiniObj *obj)
             }
                 obj->duration = obj->script[obj->scriptPos + 3];
                 obj->scriptPos += 4;
-                next = 5;
-                goto set_state;
+                obj->state = 5;
+                break;
             case 9:
                 obj->duration = obj->script[obj->scriptPos++];
-                next = 6;
-                goto set_state;
+                obj->state = 6;
+                break;
             case 7:
                 obj->scriptPos = 0;
                 break;
             case 10:
                 obj->duration = obj->script[obj->scriptPos++];
-                next = 7;
-                goto set_state;
+                obj->state = 7;
+                break;
             case 11:
                 gGateFlags |= obj->script[obj->scriptPos++];
                 break;
@@ -403,8 +402,8 @@ u32 obj_script_step(struct MiniObj *obj)
                 obj->duration = obj->script[obj->scriptPos++];
                 obj->sprite->flags.bits.mode = 1;
                 obj->sprite->flags.bits.hold = 0;
-                next = 8;
-                goto set_state;
+                obj->state = 8;
+                break;
             case 18:
                 sprite = obj->sprite;
                 sprite->flags.bits.hold = group_script_arg(obj);
@@ -480,10 +479,12 @@ u32 obj_script_step(struct MiniObj *obj)
             }
             return 0;
         case 7:
-            /* wait until the flags in unk4A (jumpLength) are clear (next is then 0) */
-            if ((next = (s16)(gGateFlags & obj->duration)) != 0)
-                break;
-            goto set_state;
+            /* wait until the flags in unk4A (jumpLength) are clear (closedGates is then 0) */
+            closedGates = (s16)(gGateFlags & obj->duration);
+            if (closedGates != 0)
+                return 0;
+            obj->state = closedGates;
+            continue;
         case 8:
             if (obj->sprite->flags.bits.hold)
             {

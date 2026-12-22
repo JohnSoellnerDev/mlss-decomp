@@ -199,20 +199,17 @@ void hero_a_move_to_partner_step(struct Actor *body)
             }
             else if (a->progress <= hi)
             {
-                if ((gSys.keys[1].pressed & 1) == 0)
+                if ((gSys.keys[1].pressed & 1) != 0 || (gSys.keys[1].pressed & 3) != 0)
                 {
-                    if ((gSys.keys[1].pressed & 3) == 0)
-                        goto after;
-                }
-                world_mode_set_bit4();
-                if (!world_mode_bit3())
-                {
-                    a->u.dx = (a->u.dx & 0xFFF) | 0x1000;
+                    world_mode_set_bit4();
+                    if (!world_mode_bit3())
+                    {
+                        a->u.dx = (a->u.dx & 0xFFF) | 0x1000;
+                    }
                 }
             }
         }
     }
-after:
     tmode = (u16)a->u.dx >> 12;
 
     if (tmode != 0 && step_in_window(a, end, hi) && tmode > 1)
@@ -724,7 +721,6 @@ void hero_b_move_to_partner_step(struct Actor *body)
     s32 result;
     s32 tmode;
     s32 dx;
-    s32 dy;
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;

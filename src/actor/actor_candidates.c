@@ -558,27 +558,19 @@ s32 lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
     if (rec == NULL)
         return 0;
     isPart = 0;
-    /* not the record's main actor (embedded at +8): look for it in the part chain */
     if (obj != &rec->body)
     {
-        part = rec->body.child;
-        if (part != NULL)
+        for (part = rec->body.child; part != NULL; part = part->child)
         {
             if (obj == part)
-                goto link;
-            do
             {
-                part = part->child;
-                if (part == NULL)
-                    goto check;
-            } while (obj != part);
-            isPart = 1;
+                isPart = 1;
+                break;
+            }
         }
-    check:
         if (!isPart)
             return 0;
     }
-link:
     obj->motionLeft = 0;
     if (gWorld->dodge == DODGE_JUMP)
     {
@@ -805,24 +797,17 @@ s32 lookup_link_slot(struct Actor *a, struct Actor *partner, s32 kind)
         found = 0;
         if (a != &rec->body)
         {
-            cur = rec->body.child;
-            if (cur != NULL)
+            for (cur = rec->body.child; cur != NULL; cur = cur->child)
             {
                 if (a == cur)
-                    goto set;
-                do
                 {
-                    cur = cur->child;
-                    if (cur == NULL)
-                        goto check;
-                } while (a != cur);
-                found = 1;
+                    found = 1;
+                    break;
+                }
             }
-        check:
             if (!found)
                 return 0;
         }
-    set:
         a->motionLeft = 0;
         a->state = wait_pose_flag;
     }

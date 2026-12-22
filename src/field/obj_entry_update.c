@@ -387,26 +387,27 @@ void obj_update_entry(struct Task *task)
                 }
                 type = ZONE_TRIGGER(zone);
                 hi = ZONE_ALWAYS(zone);
-                if ((type > ZONE_INSIDE && !obj_test_mode(obj, i)) ||
-                    (hi != 1 && sub->u.bro.pose == sub->u.bro.prevPose &&
-                     (obj->zones[0] == zone || obj->zones[1] == zone)))
-                    goto clear;
-                if (!obj->entering && !obj->subBApproaches && (hi == 1 || !(obj->flying || obj->prevFlying)))
+                if ((type <= ZONE_INSIDE || obj_test_mode(obj, i)) &&
+                    (hi == 1 || sub->u.bro.pose != sub->u.bro.prevPose ||
+                     (obj->zones[0] != zone && obj->zones[1] != zone)))
                 {
-                    hi = ZONE_ENDS_ACTION(zone);
-                    if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)
+                    if (!obj->entering && !obj->subBApproaches &&
+                        (hi == 1 || !(obj->flying || obj->prevFlying)))
                     {
-                        pair_kind8_step(obj, 0, 0);
-                        obj->pendingZone = hi << i;
+                        hi = ZONE_ENDS_ACTION(zone);
+                        if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)
+                        {
+                            pair_kind8_step(obj, 0, 0);
+                            obj->pendingZone = hi << i;
+                        }
+                        else
+                        {
+                            start_effect_slot(obj->script, zone_script(zone), sub->index, sub->u.bro.pose);
+                        }
                     }
-                    else
-                    {
-                        start_effect_slot(obj->script, zone_script(zone), sub->index, sub->u.bro.pose);
-                    }
+                    zones[i] = zone;
+                    break;
                 }
-                zones[i] = zone;
-                break;
-            clear:
                 if (zones[i] != zone)
                     zones[i] = NULL;
                 goto next;

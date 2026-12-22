@@ -494,22 +494,21 @@ void hero_a_step_c2850(struct Actor *body)
                 }
                 else
                 {
-                    if (heroA->progress > end || !((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
-                        goto after_zero;
-
-                    world_mode_set_bit4();
-                    if ((gWorld->mode.bits.pressOpen & ~1) == 0)
+                    if (heroA->progress <= end && ((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
                     {
-                        SET_TIMING_RESULT(heroA, TIMING_MISSED);
-                        body_speed_reset(heroA, heroB, partner);
-                        display_flush();
-                        obj_free_parts(heroA);
-                        body_set_pose(6, heroA, 0x16, 0);
+                        world_mode_set_bit4();
+                        if ((gWorld->mode.bits.pressOpen & ~1) == 0)
+                        {
+                            SET_TIMING_RESULT(heroA, TIMING_MISSED);
+                            body_speed_reset(heroA, heroB, partner);
+                            display_flush();
+                            obj_free_parts(heroA);
+                            body_set_pose(6, heroA, 0x16, 0);
+                        }
                     }
                 }
             }
         }
-    after_zero:
         tmode = TIMING_RESULT(heroA);
         if (tmode != TIMING_PENDING && step_in_window(heroA, zero, full) && tmode > TIMING_MISSED)
         {

@@ -1275,35 +1275,16 @@ struct PalTestScreen *screen_obj_setup(struct PalTestScreen *obj, u8 prio, const
    Start closes the screen (as screen_obj_release does). */
 void screen_obj_update(struct PalTestScreen *screen)
 {
-    u8 *cursor;
-    s32 index;
-
     if (gSys.keys[0].pressed & DPAD_UP)
     {
-        cursor = &screen->cursor;
-        index = *cursor;
-        if (index == 7)
-        {
-            goto cursor_done;
-        }
-        index = index + 1;
+        if (screen->cursor != 7)
+            screen->cursor++;
     }
     else if (gSys.keys[0].pressed & DPAD_DOWN)
     {
-        cursor = &screen->cursor;
-        index = *cursor;
-        if (index == 0)
-        {
-            goto cursor_done;
-        }
-        index = index - 1;
+        if (screen->cursor != 0)
+            screen->cursor--;
     }
-    else
-    {
-        goto cursor_done;
-    }
-    *cursor = index;
-cursor_done:
     if (gSys.keys[0].pressed & A_BUTTON)
     {
         if (screen->loaded == 0)

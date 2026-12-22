@@ -529,33 +529,29 @@ void hero_a_jump_step_bc114(struct Actor *body)
             }
             else if (heroA->progress <= landing)
             {
-                if ((gSys.keys[1].pressed & A_BUTTON) == 0)
+                if ((gSys.keys[1].pressed & A_BUTTON) != 0 ||
+                    (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                 {
-                    if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) == 0)
+                    world_mode_set_bit4();
+                    if ((gWorld->mode.bits.pressOpen & (~1)) == 0)
                     {
-                        goto judged;
+                        SET_TIMING_RESULT(heroA, TIMING_MISSED);
+                        if (gWorld->brosFlags.bits.slowPress)
+                        {
+                            body_speed_100(heroA, heroB, partner);
+                        }
+                        else
+                        {
+                            body_speed_100(heroA, heroB, partner);
+                        }
+                        display_flush();
+                        obj_free_parts(heroA);
+                        body_set_pose(6, heroA, -8, -0x24);
                     }
-                }
-                world_mode_set_bit4();
-                if ((gWorld->mode.bits.pressOpen & (~1)) == 0)
-                {
-                    SET_TIMING_RESULT(heroA, TIMING_MISSED);
-                    if (gWorld->brosFlags.bits.slowPress)
-                    {
-                        body_speed_100(heroA, heroB, partner);
-                    }
-                    else
-                    {
-                        body_speed_100(heroA, heroB, partner);
-                    }
-                    display_flush();
-                    obj_free_parts(heroA);
-                    body_set_pose(6, heroA, -8, -0x24);
                 }
             }
         }
     }
-judged:
     result = TIMING_RESULT(heroA) & 0xF;
     if (((result != TIMING_PENDING) && step_in_window(heroA, hitFrom, landing)) && (result == TIMING_HIT))
     {
@@ -1471,25 +1467,21 @@ void hero_a_timer_step_080be698(struct Actor *body)
             }
             else if (body_a->progress <= end)
             {
-                if (!(gSys.keys[1].pressed & 1))
+                if (gSys.keys[1].pressed & 1 || (gSys.keys[1].pressed & 3) != 0)
                 {
-                    if ((gSys.keys[1].pressed & 3) == 0)
-                        goto after_zero;
-                }
-
-                world_mode_set_bit4();
-                if ((gWorld->mode.bits.pressOpen & ~1) == 0)
-                {
-                    SET_TIMING_RESULT(body_a, TIMING_MISSED);
-                    body_speed_reset(body_a, body_b, partner);
-                    display_flush();
-                    obj_free_parts(body_a);
-                    body_set_pose(6, body_a, -0x2A, 0x10);
+                    world_mode_set_bit4();
+                    if ((gWorld->mode.bits.pressOpen & ~1) == 0)
+                    {
+                        SET_TIMING_RESULT(body_a, TIMING_MISSED);
+                        body_speed_reset(body_a, body_b, partner);
+                        display_flush();
+                        obj_free_parts(body_a);
+                        body_set_pose(6, body_a, -0x2A, 0x10);
+                    }
                 }
             }
         }
     }
-after_zero:
     timer_mode = TIMING_RESULT(body_a);
     if (timer_mode != TIMING_PENDING && step_in_window(body_a, start, end) && timer_mode > TIMING_MISSED)
     {

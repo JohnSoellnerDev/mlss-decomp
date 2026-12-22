@@ -428,17 +428,17 @@ struct RasterNode *raster_line_add(void *handler, s32 line, void *frameFn)
         cur = cur->next;
     }
     node->next = cur;
-    if (prev == NULL)
-        goto insert_at_head;
-    prev->next = node;
-linked:
-    if (frameFn == NULL)
-        goto no_frame_fn;
-    node->fn = frameFn;
-    node->handler = handler;
-    node->line = line;
-    return node;
-insert_at_head:
+    if (prev != NULL)
+    {
+        prev->next = node;
+    linked:
+        if (frameFn == NULL)
+            goto no_frame_fn;
+        node->fn = frameFn;
+        node->handler = handler;
+        node->line = line;
+        return node;
+    }
     gWorld->rasterList = node;
     goto linked;
 no_frame_fn:
@@ -2772,6 +2772,27 @@ void task_wait_poll_flag(struct TaskNode *task)
 extern const u8 gMapTableTag[];
 extern const struct BattleGfxSizes gTaskPickMaskTable[];
 
+/* the tiles of the first enemy that uses tile set `set`, or an empty block when there is none */
+#define LOAD_ENEMY_TILES(set)                                                                                \
+    {                                                                                                        \
+        s32 i = 0;                                                                                           \
+        while (1)                                                                                            \
+        {                                                                                                    \
+            if (enemies[i].gfx == set)                                                                       \
+            {                                                                                                \
+                partTiles[set] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[enemies[i].id].setup->spriteId, \
+                                                           sizes->size##set, 1);                             \
+                break;                                                                                       \
+            }                                                                                                \
+            if (i == 5)                                                                                      \
+            {                                                                                                \
+                partTiles[set] = (u32)alloc_list_entry(2, (sizes->size##set << 5) + 0x10, 0, 0);             \
+                break;                                                                                       \
+            }                                                                                                \
+            i++;                                                                                             \
+        }                                                                                                    \
+    }
+
 /* Sets up the map's task state: a random pick from gTaskPickTable (weighted by each entry's
    0x7F-masked first byte, the table index advancing as it goes), the three tile lists the
    pick's mask selects, and the part setups for the current block; then the task's update
@@ -2783,13 +2804,11 @@ void task_init_map(struct TaskNode *task)
     const struct BattleEntry *first;
     const struct BattleEntry *entry;
     const struct BattleEnemy *enemies;
-    struct BattleGfxSizes sizesCopy;
     u32 *partTiles;
     const struct BattleGfxSizes *sizes;
     s32 pickLeft;
     u32 pickWeight;
     u32 objSlotOut;
-    s32 idx;
 
     if (gWorld->battleMap->phase != 0)
     {
@@ -2825,53 +2844,9 @@ void task_init_map(struct TaskNode *task)
     enemies = entry->enemies;
     gWorld->gfxSizes = *sizes;
 
-    for (idx = 0;; idx++)
-    {
-        if (enemies[idx].gfx == 0)
-        {
-            partTiles[0] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[enemies[idx].id].setup->spriteId,
-                                                     sizes->size0, 1);
-            goto done1;
-        }
-        if (idx == 5)
-        {
-            partTiles[0] = (u32)alloc_list_entry(2, (sizes->size0 << 5) + 0x10, 0, 0);
-            goto done1;
-        }
-    }
-done1:
-
-    for (idx = 0;; idx++)
-    {
-        if (enemies[idx].gfx == 1)
-        {
-            partTiles[1] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[enemies[idx].id].setup->spriteId,
-                                                     sizes->size1, 1);
-            goto done2;
-        }
-        if (idx == 5)
-        {
-            partTiles[1] = (u32)alloc_list_entry(2, (sizes->size1 << 5) + 0x10, 0, 0);
-            goto done2;
-        }
-    }
-done2:
-
-    for (idx = 0, sizesCopy = *sizes;; idx++)
-    {
-        if (enemies[idx].gfx == 2)
-        {
-            partTiles[2] = (u32)lookup_or_alloc_13b4(0, gPartTemplates[enemies[idx].id].setup->spriteId,
-                                                     sizesCopy.size2, 1);
-            goto done3;
-        }
-        if (idx == 5)
-        {
-            partTiles[2] = (u32)alloc_list_entry(2, (sizesCopy.size2 << 5) + 0x10, 0, 0);
-            goto done3;
-        }
-    }
-done3:
+    LOAD_ENEMY_TILES(0)
+    LOAD_ENEMY_TILES(1)
+    LOAD_ENEMY_TILES(2)
 
     if (gWorld->party != 3)
     {
@@ -4425,45 +4400,37 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
     ent->unpackState = 1; /* to submit */
 }
 
+/* loads a block and puts it on the block list, unless it is there already */
+static inline void load_listed_block(u32 id)
+{
+    struct BlockListEntry *entry;
+    void *block;
+
+    for (entry = &gWorkBuf->blocks[47]; entry->unk0 != 0; entry--)
+        if (entry->unk0 == id)
+            return;
+    block = lookup_or_alloc_13b4(0, id, -1, 0);
+    if (block != NULL && (u32)block <= 0x07FFFFFF)
+    {
+        entry->unk0 = id;
+        entry->block = block;
+    }
+}
+
 /* Loads the id table for a code and makes sure each non-zero id has a block in the entry list at
    BattleWork.blocks (the list grows downwards). Ids already in the list are skipped; a new one is
    looked up or loaded with lookup_or_alloc_13b4 and stored with its block, when the block is valid. */
 void load_table_entries(u16 code)
 {
     s32 index;
-    u16 *table;
-    u32 block;
+    u16 id;
+    u16 *table = (u16 *)load_table_value(&index, code);
 
-    table = (u16 *)load_table_value(&index, code);
-    index--;
-    while (index != -1)
+    for (index--; index != -1; index--)
     {
-        u32 key = table[index];
-
-        if (key != 0)
-        {
-            struct BlockListEntry *entry;
-
-            for (entry = &gWorkBuf->blocks[47]; entry->unk0 != 0; entry--)
-            {
-                if (entry->unk0 == key)
-                {
-                    goto next;
-                }
-            }
-            block = (u32)lookup_or_alloc_13b4(0, key, -1, 0);
-
-            if (block != 0)
-            {
-                if (block <= 0x07FFFFFF)
-                {
-                    entry->unk0 = key;
-                    entry->block = (void *)block;
-                }
-            }
-        }
-    next:
-        index--;
+        id = table[index];
+        if (id != 0)
+            load_listed_block(id);
     }
 }
 
@@ -5097,40 +5064,36 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         obj_setup_load(part, image);
     }
     ring = obj->part;
-    if (ring == NULL || (&ring->body != obj && !obj->flags.bits.attached))
+    if (ring != NULL && (&ring->body == obj || obj->flags.bits.attached))
     {
-        goto update;
-    }
-
-    sprite_update_part(ring->body.sprite, mode, flags, flip, bit4, poseAnim);
-    for (child = ring->body.child; child != NULL; child = child->child)
-    {
-        if (child->flags.bits.attached)
-        {
-            sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
-        }
-    }
-
-    node = ring->link;
-    if (node == NULL)
-    {
-        return;
-    }
-    while (node != ring)
-    {
-        sprite_update_part(node->body.sprite, mode, flags, flip, bit4, poseAnim);
-        for (child = node->body.child; child != NULL; child = child->child)
+        sprite_update_part(ring->body.sprite, mode, flags, flip, bit4, poseAnim);
+        for (child = ring->body.child; child != NULL; child = child->child)
         {
             if (child->flags.bits.attached)
             {
                 sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
             }
         }
-        node = node->link;
-    }
-    return;
 
-update:
+        node = ring->link;
+        if (node == NULL)
+        {
+            return;
+        }
+        while (node != ring)
+        {
+            sprite_update_part(node->body.sprite, mode, flags, flip, bit4, poseAnim);
+            for (child = node->body.child; child != NULL; child = child->child)
+            {
+                if (child->flags.bits.attached)
+                {
+                    sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
+                }
+            }
+            node = node->link;
+        }
+        return;
+    }
     sprite_update_part(part, mode, flags, flip, bit4, poseAnim);
 }
 

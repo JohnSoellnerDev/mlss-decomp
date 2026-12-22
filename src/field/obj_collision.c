@@ -134,55 +134,56 @@ u8 find_obj_contact(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 
         depth = 0;
         for (;;)
         {
-            if (cur->index == obj->index || !cur->active || cur->disabled || cur->type == FIELD_OBJ_SCREEN ||
-                !(cur->solidToBros || cur->touchable))
-                goto skip;
-            if (cur->type == FIELD_OBJ_ENEMY)
+            if (cur->index != obj->index && cur->active && !cur->disabled && cur->type != FIELD_OBJ_SCREEN &&
+                (cur->solidToBros || cur->touchable))
             {
-                u32 w = cur->boxWidth;
-                s32 left = cur->posX - (w >> 1);
-                s32 top;
-
-                if (aLeft >= (s32)(left + w) || aRight <= left)
-                    goto skip;
-                top = cur->posY + cur->boxOfsY;
-                if (aTop <= top - cur->boxDepth || aBottom >= top)
-                    goto skip;
-            }
-            else
-            {
-                u32 w = cur->boxWidth;
-                s32 left = cur->posX - (w >> 1);
-                s32 top;
-
-                if (bLeft >= (s32)(left + w) || bRight <= left)
-                    goto skip;
-                top = cur->posY + cur->boxOfsY;
-                if (bTop <= top - cur->boxDepth || bBottom >= top)
-                    goto skip;
-            }
-            curZ = cur->posZ + cur->zOffset;
-            if (zMin < curZ + cur->boxHeight && zMax > curZ)
-            {
-                if (obj->stoppedByObjs & (mode == 0 ? cur->savedSolidToBros : cur->solidToBros))
-                    obj->objSides |= gDirBits23b8[obj->dir];
-                pushes = cur->stoppedByBros;
-                if (pushes & obj->solidToObjs)
-                    (*list)->objSides |= gDirBits23c0[obj->dir];
-                if (obj->interacts)
+                if (cur->type == FIELD_OBJ_ENEMY)
                 {
-                    u32 stops = obj->stoppedByObjs;
+                    u32 w = cur->boxWidth;
+                    s32 left = cur->posX - (w >> 1);
+                    s32 top;
 
-                    if ((stops & cur->touchable) && obj->u.bro.sides == 0)
-                    {
-                        obj->u.bro.contactIndex = cur->index;
-                        obj->u.bro.contactChild = depth;
-                        obj->u.bro.sides = gDirBits23b8[obj->dir];
-                        obj->u.bro.contactTool = mode;
-                    }
+                    if (aLeft >= (s32)(left + w) || aRight <= left)
+                        goto skip;
+                    top = cur->posY + cur->boxOfsY;
+                    if (aTop <= top - cur->boxDepth || aBottom >= top)
+                        goto skip;
                 }
-                if (mode == 0 ? cur->savedSolidToBros : cur->solidToBros)
-                    return 1;
+                else
+                {
+                    u32 w = cur->boxWidth;
+                    s32 left = cur->posX - (w >> 1);
+                    s32 top;
+
+                    if (bLeft >= (s32)(left + w) || bRight <= left)
+                        goto skip;
+                    top = cur->posY + cur->boxOfsY;
+                    if (bTop <= top - cur->boxDepth || bBottom >= top)
+                        goto skip;
+                }
+                curZ = cur->posZ + cur->zOffset;
+                if (zMin < curZ + cur->boxHeight && zMax > curZ)
+                {
+                    if (obj->stoppedByObjs & (mode == 0 ? cur->savedSolidToBros : cur->solidToBros))
+                        obj->objSides |= gDirBits23b8[obj->dir];
+                    pushes = cur->stoppedByBros;
+                    if (pushes & obj->solidToObjs)
+                        (*list)->objSides |= gDirBits23c0[obj->dir];
+                    if (obj->interacts)
+                    {
+                        u32 stops = obj->stoppedByObjs;
+
+                        if ((stops & cur->touchable) && obj->u.bro.sides == 0)
+                        {
+                            obj->u.bro.contactIndex = cur->index;
+                            obj->u.bro.contactChild = depth;
+                            obj->u.bro.sides = gDirBits23b8[obj->dir];
+                            obj->u.bro.contactTool = mode;
+                        }
+                    }
+                    if (mode == 0 ? cur->savedSolidToBros : cur->solidToBros)
+                        return 1;
+                }
             }
         skip:
             if (cur->type != FIELD_OBJ_ENEMY)

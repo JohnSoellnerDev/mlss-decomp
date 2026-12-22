@@ -618,23 +618,22 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
 
     if (obj->type == FIELD_OBJ_BLOCK && obj->u.block.fromMap)
         return;
-    if (!obj->alwaysOnScreen &&
-        (subX < -16 - obj->spriteWidth || subX > obj->spriteWidth + 0x100 ||
-         subY > obj->spriteHeight + 0xD0 || (obj->screenY > subY && obj->screenY < -16 - obj->spriteHeight)))
-        goto offscreen;
-    obj->disabled = 0;
-    if (obj->visible && obj->sprite->flags.bits.refresh)
+    if (obj->alwaysOnScreen || (subX >= -16 - obj->spriteWidth && subX <= obj->spriteWidth + 0x100 &&
+                                subY <= obj->spriteHeight + 0xD0 &&
+                                (obj->screenY <= subY || obj->screenY >= -16 - obj->spriteHeight)))
     {
-        obj->updateLevels = 1;
-        pair = obj->sprite->flags.bits.mode;
-        obj_queue_update(obj->sprite);
-        obj->sprite->flags.bits.mode = pair;
-        if (obj->entry != 0xFF)
-            menu_entry_mark_1(obj->spriteTable, obj->entry);
+        obj->disabled = 0;
+        if (obj->visible && obj->sprite->flags.bits.refresh)
+        {
+            obj->updateLevels = 1;
+            pair = obj->sprite->flags.bits.mode;
+            obj_queue_update(obj->sprite);
+            obj->sprite->flags.bits.mode = pair;
+            if (obj->entry != 0xFF)
+                menu_entry_mark_1(obj->spriteTable, obj->entry);
+        }
+        return;
     }
-    return;
-
-offscreen:
     obj->disabled = (u8)obj->activeOffscreen ^ 1;
     if (obj->visible)
     {

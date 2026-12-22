@@ -165,28 +165,25 @@ void hero_b_step_end_d354(struct Actor *body)
             else if (body_b->progress <= windowEnd)
             {
                 /* a press too early, or B */
-                if ((gSys.keys[1].pressed & A_BUTTON) == 0)
+                if ((gSys.keys[1].pressed & A_BUTTON) != 0 ||
+                    (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                 {
-                    if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) == 0)
-                        goto judged;
-                }
-
-                world_mode_set_bit4();
-                if ((gWorld->mode.bits.pressOpen & ~1) == 0)
-                {
-                    SET_TIMING_RESULT(body_b, TIMING_MISSED);
-                    if (gWorld->brosFlags.bits.slowPress)
-                        body_speed_100(body_a, body_b, partner);
-                    else
-                        body_speed_100(body_a, body_b, partner);
-                    display_flush();
-                    obj_free_parts(body_a);
-                    body_set_pose(6, body_a, 0x18, -0x18);
+                    world_mode_set_bit4();
+                    if ((gWorld->mode.bits.pressOpen & ~1) == 0)
+                    {
+                        SET_TIMING_RESULT(body_b, TIMING_MISSED);
+                        if (gWorld->brosFlags.bits.slowPress)
+                            body_speed_100(body_a, body_b, partner);
+                        else
+                            body_speed_100(body_a, body_b, partner);
+                        display_flush();
+                        obj_free_parts(body_a);
+                        body_set_pose(6, body_a, 0x18, -0x18);
+                    }
                 }
             }
         }
     }
-judged:
     result = TIMING_RESULT(body_b) & 0xF;
     if (result != TIMING_PENDING && step_in_window(body_b, landing, windowEnd) && result > TIMING_MISSED)
     {

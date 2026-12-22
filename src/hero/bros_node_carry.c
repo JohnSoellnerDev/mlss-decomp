@@ -163,18 +163,18 @@ void hero_a_node_step_with_input(struct Actor *body)
             }
             else
             {
-                if (body_a->progress > progress_end ||
-                    !((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
-                    goto after_zero;
-                world_mode_set_bit4();
-                if (!world_mode_bit3())
+                if (body_a->progress <= progress_end &&
+                    ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
                 {
-                    SET_TIMING_RESULT(body_a, TIMING_MISSED);
+                    world_mode_set_bit4();
+                    if (!world_mode_bit3())
+                    {
+                        SET_TIMING_RESULT(body_a, TIMING_MISSED);
+                    }
                 }
             }
         }
     }
-after_zero:
     timer_action = TIMING_RESULT(body_a);
     if (timer_action != TIMING_PENDING && step_in_window(body_a, progress_start, progress_end) &&
         timer_action > TIMING_MISSED)
@@ -235,18 +235,18 @@ void hero_a_node_step_with_input_b(struct Actor *body)
             }
             else
             {
-                if (heroBody->progress > windowEnd ||
-                    !((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
-                    goto after_zero;
-                world_mode_set_bit4();
-                if (!world_mode_bit3())
+                if (heroBody->progress <= windowEnd &&
+                    ((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
                 {
-                    SET_TIMING_RESULT(heroBody, TIMING_MISSED);
+                    world_mode_set_bit4();
+                    if (!world_mode_bit3())
+                    {
+                        SET_TIMING_RESULT(heroBody, TIMING_MISSED);
+                    }
                 }
             }
         }
     }
-after_zero:
     timerMode = TIMING_RESULT(heroBody);
     if (timerMode != TIMING_PENDING && step_in_window(heroBody, windowStart, windowEnd) &&
         timerMode > TIMING_MISSED)

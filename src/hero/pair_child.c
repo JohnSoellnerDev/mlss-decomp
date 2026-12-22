@@ -164,24 +164,20 @@ void hero_a_press_pose_cdbd4(struct Actor *body)
             }
             else if (a->progress <= full)
             {
-                if ((gSys.keys[1].pressed & 1) == 0)
+                if ((gSys.keys[1].pressed & 1) != 0 || (gSys.keys[1].pressed & 3) != 0)
                 {
-                    if ((gSys.keys[1].pressed & 3) == 0)
-                        goto after_zero;
-                }
-
-                world_mode_set_bit4();
-                if (!world_mode_bit3())
-                {
-                    SET_TIMING_RESULT(a, TIMING_MISSED);
-                    body_speed_reset(a, b, partner);
-                    display_flush();
-                    obj_free_parts(a);
+                    world_mode_set_bit4();
+                    if (!world_mode_bit3())
+                    {
+                        SET_TIMING_RESULT(a, TIMING_MISSED);
+                        body_speed_reset(a, b, partner);
+                        display_flush();
+                        obj_free_parts(a);
+                    }
                 }
             }
         }
     }
-after_zero:
     tmode = TIMING_RESULT(a);
     if (tmode != TIMING_PENDING && step_in_window(a, start, full) && tmode == TIMING_HIT)
     {
@@ -1714,28 +1710,24 @@ void hero_a_step_window_20e8(struct Actor *body)
             }
             else if (heroA->progress <= end)
             {
-                if ((gSys.keys[1].pressed & 1) == 0)
+                if ((gSys.keys[1].pressed & 1) != 0 || (gSys.keys[1].pressed & 3) != 0)
                 {
-                    if ((gSys.keys[1].pressed & 3) == 0)
-                        goto after_zero;
-                }
-
-                world_mode_set_bit4();
-                if ((gWorld->mode.bits.pressOpen & ~1) == 0)
-                {
-                    heroA->u.dx = (heroA->u.dx & 0xFFF) | 0x1000;
-                    if (gWorld->brosFlags.bits.slowPress)
-                        body_speed_100(heroA, heroB, partner);
-                    else
-                        body_speed_100(heroA, heroB, partner);
-                    display_flush();
-                    obj_free_parts(heroA);
-                    body_set_pose(6, heroA, 0x2E, 0);
+                    world_mode_set_bit4();
+                    if ((gWorld->mode.bits.pressOpen & ~1) == 0)
+                    {
+                        heroA->u.dx = (heroA->u.dx & 0xFFF) | 0x1000;
+                        if (gWorld->brosFlags.bits.slowPress)
+                            body_speed_100(heroA, heroB, partner);
+                        else
+                            body_speed_100(heroA, heroB, partner);
+                        display_flush();
+                        obj_free_parts(heroA);
+                        body_set_pose(6, heroA, 0x2E, 0);
+                    }
                 }
             }
         }
     }
-after_zero:
     tmode = (u16)heroA->u.dx >> 12;
     if (tmode != 0 && step_in_window(heroA, full, end) && tmode > 1)
     {

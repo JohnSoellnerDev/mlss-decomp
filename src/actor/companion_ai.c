@@ -692,20 +692,21 @@ void chase_active_entry(struct Room *parent, struct FieldObj *obj)
         obj_box_to_stack(box, obj, 0x22, 0);
         if (point_in_box(box, obj, 0x7FFF, 0) != 0)
         {
-            goto to_idle;
+            set_state(parent, obj, 0);
+            return;
         }
+        set_state(parent, obj, 9);
+        return;
     }
     else
     {
         obj_box_to_stack(box, obj, 0x22, 0);
-        if (point_in_box(box, obj, 0x7FFF, 0) != 0)
+        if (point_in_box(box, obj, 0x7FFF, 0) == 0)
         {
-            goto chase;
+            set_state(parent, obj, 9);
+            return;
         }
     }
-    set_state(parent, obj, 9);
-    return;
-chase:
     if (parent->pairMove != PAIR_MOVE_UNDERGROUND && ((s16 *)obj->ai.sensor)[4] != 0 &&
         (u8)target_in_box(parent, obj) != 0)
     {
@@ -721,7 +722,6 @@ chase:
     if (position_blocked(parent, obj, obj->posX + obj->speedX, obj->posY + obj->speedY,
                          obj->posZ + obj->zOffset) != 0)
     {
-    to_idle:
         set_state(parent, obj, 0);
     }
     else

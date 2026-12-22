@@ -156,24 +156,20 @@ void hero_b_step_window_d72e4(struct Actor *body)
         }
         else if (b->progress <= full)
         {
-            if ((gSys.keys[1].pressed & 1) == 0)
+            if ((gSys.keys[1].pressed & 1) != 0 || (gSys.keys[1].pressed & 3) != 0)
             {
-                if ((gSys.keys[1].pressed & 3) == 0)
-                    goto finish;
-            }
-
-            world_mode_set_bit4();
-            if (!world_mode_bit3())
-            {
-                SET_TIMING_RESULT(b, TIMING_MISSED);
-                body_speed_reset(a, b, partner);
-                display_flush();
-                obj_free_parts(a);
-                body_set_pose(6, a, 0x2E, -8);
+                world_mode_set_bit4();
+                if (!world_mode_bit3())
+                {
+                    SET_TIMING_RESULT(b, TIMING_MISSED);
+                    body_speed_reset(a, b, partner);
+                    display_flush();
+                    obj_free_parts(a);
+                    body_set_pose(6, a, 0x2E, -8);
+                }
             }
         }
     }
-finish:
     tmode = TIMING_RESULT(b);
     if (tmode != TIMING_PENDING && step_in_window(b, lead12, full) && tmode > TIMING_MISSED)
     {

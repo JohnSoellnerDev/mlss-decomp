@@ -164,18 +164,18 @@ void hero_a_step_with_input(struct Actor *body)
             }
             else
             {
-                if (hero_body->progress > step_end ||
-                    !((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
-                    goto after_zero;
-                world_mode_set_bit4();
-                if (!world_mode_bit3())
+                if (hero_body->progress <= step_end &&
+                    ((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
                 {
-                    SET_TIMING_RESULT(hero_body, TIMING_MISSED);
+                    world_mode_set_bit4();
+                    if (!world_mode_bit3())
+                    {
+                        SET_TIMING_RESULT(hero_body, TIMING_MISSED);
+                    }
                 }
             }
         }
     }
-after_zero:
     timer_mode = TIMING_RESULT(hero_body);
     if (timer_mode != TIMING_PENDING && step_in_window(hero_body, step_start, step_end) &&
         timer_mode > TIMING_MISSED)

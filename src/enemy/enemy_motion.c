@@ -2426,7 +2426,9 @@ u8 z_approach(struct FieldObj *obj)
         dz = obj->zOffset;
         limit = *limitp;
         if (dz > limit)
-            goto moving;
+            return 1;
+        obj->zOffset = limit;
+        return 0;
     }
     else
     {
@@ -2441,11 +2443,9 @@ u8 z_approach(struct FieldObj *obj)
         {
             return 1;
         }
+        obj->zOffset = limit;
+        return 0;
     }
-    obj->zOffset = limit;
-    return 0;
-moving:
-    return 1;
 }
 
 /* Picks the directions obj may step away from `other`: one roll (0-99) is checked against each

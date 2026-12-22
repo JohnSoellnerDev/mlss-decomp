@@ -486,24 +486,20 @@ void hero_b_step_window_a568(struct Actor *body)
             }
             else if (body_b->progress <= stepEnd)
             {
-                if ((gSys.keys[1].pressed & 1) == 0)
+                if ((gSys.keys[1].pressed & 1) != 0 || (gSys.keys[1].pressed & 3) != 0)
                 {
-                    if ((gSys.keys[1].pressed & 3) == 0)
-                        goto judged;
-                }
-
-                world_mode_set_bit4();
-                if (!world_mode_bit3())
-                {
-                    SET_TIMING_RESULT(body_b, TIMING_MISSED);
-                    body_speed_reset(body_a, body_b, partner);
-                    display_flush();
-                    obj_free_parts(body_a);
+                    world_mode_set_bit4();
+                    if (!world_mode_bit3())
+                    {
+                        SET_TIMING_RESULT(body_b, TIMING_MISSED);
+                        body_speed_reset(body_a, body_b, partner);
+                        display_flush();
+                        obj_free_parts(body_a);
+                    }
                 }
             }
         }
     }
-judged:
     timerMode = TIMING_RESULT(body_b);
 
     if (timerMode != TIMING_PENDING && step_in_window(body_b, stepStart, stepEnd) && timerMode == TIMING_HIT)

@@ -194,37 +194,23 @@ extern u8 *gPrefixPtr;
 void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
 {
     u8 *name = NULL;
-    u8 *entry;
-    u32 offset;
-    u32 table;
     u8 *dst;
     u8 *prefix;
     u8 ch;
-    u32 lang;
-    u32 *names;
+    u32 offset;
+    u32 table;
 
-    if ((kind - 4) <= 7)
+    if (kind - 4 <= 7)
     {
-        // gItemTable: 16 bytes per item, its name table at +0xC.
-        offset = id << 4;
+        offset = id * sizeof(struct ItemEntry);
         table = (u32)gItemTable;
-        table += 0xC;
+        table += 0xC; /* names */
+        name = *(*(u8 ****)(offset + table))[gSys.lang];
     }
-    else
+    else if ((s32)kind > 11)
     {
-        if ((s32)kind <= 11)
-            goto check;
-        // gStringTable12: 12 bytes per entry, its name table first.
-        offset = id << 1;
-        offset += id;
-        offset <<= 2;
-        table = (u32)gStringTable12;
+        name = *(&gStringTable12->names)[id * 3][gSys.lang];
     }
-    entry = (u8 *)(offset + table);
-    lang = gSys.lang;
-    names = *(u32 **)entry;
-    name = *(u8 **)names[lang];
-check:
     if (name != NULL)
     {
         refresh_bg_layer(obj->script);

@@ -1023,24 +1023,24 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
         lead = obj->subA;
         if (!lead->moveHeld && animFlag != 0 && ((s16)obj->subB->action) <= 4)
         {
-            if ((!obj->underwater || lead->u.bro.slot->action != 0 || ((s16)lead->action) > 4) &&
-                ((s16)obj->subA->action) > 1)
-                goto advance;
-            if ((obj_test_mode(obj, 0) << 24) != 0)
+            if ((obj->underwater && lead->u.bro.slot->action == 0 && ((s16)lead->action) <= 4) ||
+                ((s16)obj->subA->action) <= 1)
             {
-                lead = obj->subA;
-                if (!lead->u.bro.slot->blocked)
+                if ((obj_test_mode(obj, 0) << 24) != 0)
                 {
-                    obj_state_tick(obj, lead);
-                }
-                else
-                {
-                    reset_slot_50(obj);
+                    lead = obj->subA;
+                    if (!lead->u.bro.slot->blocked)
+                    {
+                        obj_state_tick(obj, lead);
+                    }
+                    else
+                    {
+                        reset_slot_50(obj);
+                    }
                 }
             }
         }
     }
-advance:
     advance_anim_frame(obj, obj->subA, 0, animFlag);
 }
 
