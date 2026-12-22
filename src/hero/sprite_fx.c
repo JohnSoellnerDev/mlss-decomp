@@ -121,7 +121,7 @@ void hero_a_partner_action_b054(struct Actor *owner)
 
     if (step_reached(a_body, lead_far))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_40(a_body, b_body, partner);
         else
             body_speed_100(a_body, b_body, partner);
@@ -144,7 +144,7 @@ void hero_a_partner_action_b054(struct Actor *owner)
             pair_mode_set(1);
             if (!pair_mode_other(1))
             {
-                if (gWorld->flagsC.bits.slowPress)
+                if (gWorld->brosFlags.bits.slowPress)
                     body_speed_100(a_body, b_body, partner);
                 else
                     body_speed_100(a_body, b_body, partner);
@@ -160,7 +160,7 @@ void hero_a_partner_action_b054(struct Actor *owner)
             pair_mode_set(2);
             if (!pair_mode_other(2))
             {
-                if (gWorld->flagsC.bits.slowPress)
+                if (gWorld->brosFlags.bits.slowPress)
                     body_speed_100(a_body, b_body, partner);
                 else
                     body_speed_100(a_body, b_body, partner);
@@ -177,7 +177,7 @@ void hero_a_partner_action_b054(struct Actor *owner)
     {
         pair_mode_set(2);
         SET_TIMING_RESULT(a_body, TIMING_MISSED);
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_100(a_body, b_body, partner);
         else
             body_speed_100(a_body, b_body, partner);
@@ -199,7 +199,7 @@ void hero_a_partner_action_b054(struct Actor *owner)
 
     SET_TIMING_RESULT(a_body, TIMING_MISSED);
     obj_free_parts(a_body);
-    if (gWorld->flagsC.bits.slowPress)
+    if (gWorld->brosFlags.bits.slowPress)
         body_speed_100(a_body, b_body, partner);
     else
         body_speed_100(a_body, b_body, partner);
@@ -297,7 +297,7 @@ void hero_a_active_fx_start_step(struct Actor *body)
 
 /* Advances hero A's progress towards the partner. Once it's done: plays sound 0x7D, resets A's scale,
    resolves A's contact with the partner and counts it, spawns effect 0x2FE6 at the partner (0x14 to
-   its left, height 16) if its data has hp > 0 or flags111 bit 1, and goes on to
+   its left, height 16) if its data has hp > 0 or staysUp, and goes on to
    hero_a_sprite_place_pose5. */
 void sprite_fx_hero_a_active_link_partner(struct Actor *body)
 {
@@ -314,7 +314,7 @@ void sprite_fx_hero_a_active_link_partner(struct Actor *body)
         resolve_contact_action(body_a, partner, 0, 0, 0x0403218A);
         body_a->count++;
         partnerData = partner->part;
-        if (partnerData->hp > 0 || partnerData->flags111.bits.bit1)
+        if (partnerData->hp > 0 || partnerData->battleFlags.bits.staysUp)
         {
             /* partner's spot, 24.8 fixed point to whole units */
             s32 fxX = partner->baseX / 0x100 + partner->ofsX - 0x14;
@@ -475,7 +475,7 @@ void hero_a_place_jump_arc(struct Actor *body)
 /* body_speed_50 or body_speed_100, by the world's slow-timing flag. */
 static inline void frames_by_speed(struct Actor *a, struct Actor *b, struct Actor *partner)
 {
-    if ((gWorld->flagsC.byte & WORLD_SLOW_TIMING) != 0)
+    if ((gWorld->brosFlags.byte & WORLD_SLOW_TIMING) != 0)
         body_speed_50(a, b, partner);
     else
         body_speed_100(a, b, partner);
@@ -535,7 +535,7 @@ void hero_a_jump_step_bc114(struct Actor *body)
     {
         world_mode_set_bit4();
         SET_TIMING_RESULT(heroA, TIMING_MISSED);
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
         {
             body_speed_100(heroA, heroB, partner);
         }
@@ -564,7 +564,7 @@ void hero_a_jump_step_bc114(struct Actor *body)
         goto judged;
     }
     SET_TIMING_RESULT(heroA, TIMING_MISSED);
-    if (gWorld->flagsC.bits.slowPress)
+    if (gWorld->brosFlags.bits.slowPress)
     {
         body_speed_100(heroA, heroB, partner);
     }
@@ -612,7 +612,7 @@ judged:
     body->state = hero_a_z_cross_link_fx;
 }
 
-/* HeroData.flags111 bit: damage that would defeat it doesn't. */
+/* HeroData.battleFlags bit: damage that would defeat it doesn't. */
 #define HERO_DATA_FLAG_SURVIVES 0x02
 
 /* sprite_set_action ids for a hero standing still, without and with a pose. */
@@ -638,7 +638,7 @@ void hero_a_z_cross_link_fx(struct Actor *body)
         heroA->body.statusExtra = 0x100;
         resolve_contact_action(a, target, 0, 0, 0x0403228A);
         a->count++;
-        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
             x = target->baseX / 0x100 + target->ofsX;
             y = target->baseY / 0x100 + target->ofsY;
@@ -854,7 +854,7 @@ void hero_b_step_window_bcd28(struct Actor *body)
 
     if (step_reached(b_body, lead_far))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_25(a_body, b_body, partner);
         else
             body_speed_100(a_body, b_body, partner);
@@ -969,7 +969,7 @@ void hero_a_link_partner_fx(struct Actor *body)
         a->statusExtra = 0x100;
         resolve_contact_action(a, target, 0, 0, 0x0403238A);
         a->count++;
-        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
             // Target position, 8.8 fixed point rounded toward 0.
             tx = target->baseX;
@@ -1151,7 +1151,7 @@ void hero_b_step_place_pose_finish(struct Actor *body)
     }
 }
 
-/* Hero A's first hit on its target (owner->partner): the target can't be defeated by it (flags111
+/* Hero A's first hit on its target (owner->partner): the target can't be defeated by it (battleFlags
    bit 1), the attack 0x0403248A is resolved and counted, and a surviving target gets effect 0x733.
    Then the A-press count (dash.presses) and its deadline (dash.until) are reset, an active hero A plays action
    0x2033, and the next state is hero_a_place_at_partner_rate. */
@@ -1168,12 +1168,12 @@ void hero_a_link_partner_anim(struct Actor *owner)
     heroA = gWorld->slots[HERO_SLOT_A];
     a = &heroA->body;
     target = owner->owner;
-    target->part->flags111.bits.bit1 = 1;
+    target->part->battleFlags.bits.staysUp = 1;
     heroA->body.statusArg.bits.value = 0;
     a->statusExtra = 0x100;
     resolve_contact_action(a, target, 0, 0, 0x0403248A);
     a->count++;
-    if (target->part->hp > 0 || target->part->flags111.bits.bit1)
+    if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
     {
         tx = target->baseX;
         if (tx < 0)
@@ -1244,7 +1244,7 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
         bodyA->statusExtra = 0x100;
         resolve_contact_action(bodyA, partner, 0, 0, 0x0403248A);
         bodyA->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             s32 x;
             s32 y;
@@ -1272,7 +1272,7 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
     body_speed_reset(bodyA, bodyB, partner);
     display_flush();
     obj_free_parts(bodyA);
-    partner->part->flags111.bits.bit1 = 0;
+    partner->part->battleFlags.bits.staysUp = 0;
     if (partner->part->hp == 0)
         obj_stop(partner);
 
@@ -1371,7 +1371,7 @@ void hero_a_place_pose_finish_2(struct Actor *body)
 }
 
 /*
- * Hero B links up with the partner: the partner can't be defeated by the hit (flags111 bit 1)
+ * Hero B links up with the partner: the partner can't be defeated by the hit (staysUp)
  * and is marked linked, and a partner already on the ground (targetZ 0) moves on to
  * hero_a_join_partner_next. Hero B gets effect 0x5DF at its position and, while active, plays
  * action 0x2062 and starts an 8-frame motion. The next state is hero_b_follow_partner_offset.
@@ -1381,7 +1381,7 @@ void hero_b_link_partner_fx_rate(struct Actor *body)
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
 
-    partner->part->flags111.bits.bit1 = 1;
+    partner->part->battleFlags.bits.staysUp = 1;
     partner->work.partner.joined = 1;
     if (partner->baseZ == 0)
     {
@@ -1479,7 +1479,7 @@ void hero_b_ratio_release_a(struct Actor *body)
         {
             *partner_link = 0;
             body_set_pose(6, body_b, 0x2E, 8);
-            partner->part->flags111.bits.bit1 = 0;
+            partner->part->battleFlags.bits.staysUp = 0;
         }
         if (ACTOR_ACTIVE(body_b))
         {
@@ -1548,7 +1548,7 @@ void hero_a_timer_step_080be698(struct Actor *body)
 
     if (step_reached(body_a, start))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_25(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
@@ -1714,12 +1714,12 @@ void hero_a_join_partner_next(struct Actor *joined)
         owner = joined;
         set_slot_value(0x114, -1);
 
-        joined->part->flags111.bits.bit3 = 1;
+        joined->part->battleFlags.bits.bit3 = 1;
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, joined, 0, 0, (s32)(gPairContactActionTable + 0x237A));
         body_a->count++;
-        if (joined->part->hp > 0 || joined->part->flags111.bits.bit1)
+        if (joined->part->hp > 0 || joined->part->battleFlags.bits.staysUp)
         {
             s32 fx = joined->baseX / 0x100 + joined->ofsX;
             s32 fy = joined->baseY / 0x100 + joined->ofsY;
@@ -1944,7 +1944,7 @@ void hero_a_step_wait_f5c8(struct Actor *body)
 
     if (step_reached(heroA, stepStart))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_25(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -2309,7 +2309,7 @@ void hero_b_follow_partner(struct Actor *body)
         body_a->dh = jitterY;
     }
     body_a->u.timing++;
-    limit = gHandOverLimitTable[gWorld->flags2BF.bits.brosLevel];
+    limit = gHandOverLimitTable[gWorld->turnFlags.bits.brosLevel];
     if (limit != 0 && limit <= TIMING_COUNT(body_a))
     {
         if (ACTOR_ACTIVE(body))
@@ -2356,7 +2356,7 @@ void hero_b_step_and_release(struct Actor *body)
         {
             *link = 0;
             body_set_pose(6, body_b, 0x2E, 8);
-            partner->part->flags111.bits.bit1 = 0;
+            partner->part->battleFlags.bits.staysUp = 0;
         }
         if (ACTOR_ACTIVE(body_b))
         {
@@ -2688,7 +2688,7 @@ void owner_take_link_state(struct Actor *body)
 {
     if (body->work.partner.joined == 0)
     {
-        body->part->flags111.bits.bit1 = 0;
+        body->part->battleFlags.bits.staysUp = 0;
         if (body->part->hp == 0)
             obj_stop(body);
         else

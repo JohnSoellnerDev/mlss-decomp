@@ -44,7 +44,7 @@ void spawn_child_at_base(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.shadow = 3;
+        child->showFlags.bits.shadow = 3;
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -193,7 +193,7 @@ void wait_timer_then_settle(struct Actor *obj)
 
 /* Plays action 5 and sets up a dive from the obj's base (dx, dy, dh) down to its owner's part target:
    one step per 3 pixels of ground distance, with a height arc factor that brings the height from dh to 0
-   over those steps (at least 2). Keeps vars[0] in targetH until the dive ends, clears flags77 bits 5-6,
+   over those steps (at least 2). Keeps vars[0] in targetH until the dive ends, clears skipHurt and hitOnce,
    puts the obj back on the default list (handler60 = lookup_then_slide) and goes on to
    slide_step_with_pose, with targetX as its 5-frame trail-effect countdown. */
 void start_slide_to_owner(struct Actor *obj)
@@ -223,8 +223,8 @@ void start_slide_to_owner(struct Actor *obj)
     obj->work.arc.dx = distX;
     obj->work.arc.dy = distY;
     obj->timer = 0;
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj_list_push_default(obj);
     obj->handlers[2] = lookup_then_slide;
     obj->state = slide_step_with_pose;
@@ -478,7 +478,7 @@ void spawn_orbit_chain(struct Actor *obj)
     c = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
                   obj->sprite->oam.bits.flipX, 1);
     b->child = c;
-    c->flags78.bits.shadow = 1;
+    c->showFlags.bits.shadow = 1;
     c->work.ring.angle = 0;
     c->targetX = c->baseX;
     c->targetY = c->baseY;
@@ -507,7 +507,7 @@ void spawn_orbit_chain(struct Actor *obj)
     d = obj_spawn(obj->part, 0x414B, obj->posX / 0x100 - 0x1C, obj->posY / 0x100 - 8,
                   obj->posZ / 0x100 + 0x24, obj->sprite->oam.bits.flipX, 1);
     c->child = d;
-    d->flags78.bits.shadow = 1;
+    d->showFlags.bits.shadow = 1;
     d->work.ring.angle = 0;
     d->targetX = d->baseX;
     d->targetY = d->baseY;
@@ -540,21 +540,21 @@ void spawn_orbit_chain(struct Actor *obj)
 
     e = obj_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
     d->child = e;
-    e->flags78.bits.shadow = 1;
+    e->showFlags.bits.shadow = 1;
     e->drawGroup = obj->drawGroup;
     e->owner = obj->owner;
-    e->flags77.bits.hitOnce = 0;
-    e->flags77.bits.skipHurt = 0;
+    e->touchFlags.bits.hitOnce = 0;
+    e->touchFlags.bits.skipHurt = 0;
     e->handler68 = on_arrive;
     e->attack = obj->attack;
 
     f = obj_spawn(obj->part, 0x414C, 0x100, 0x100, 0x100, obj->sprite->oam.bits.flipX, 1);
     e->child = f;
-    f->flags78.bits.shadow = 1;
+    f->showFlags.bits.shadow = 1;
     f->drawGroup = obj->drawGroup;
     f->owner = obj->owner;
-    f->flags77.bits.hitOnce = 0;
-    f->flags77.bits.skipHurt = 0;
+    f->touchFlags.bits.hitOnce = 0;
+    f->touchFlags.bits.skipHurt = 0;
     f->handler68 = on_arrive;
     f->attack = obj->attack;
 
@@ -792,11 +792,11 @@ void spawn_child_chain(struct Actor *obj)
         link = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA, obj->baseZ / 0x100,
                          obj->sprite->oam.bits.flipX, 1);
         obj->child = link;
-        link->flags78.bits.shadow = 1;
+        link->showFlags.bits.shadow = 1;
         link->drawGroup = obj->drawGroup;
         link->owner = obj->owner;
-        link->flags77.bits.hitOnce = 0;
-        link->flags77.bits.skipHurt = 0;
+        link->touchFlags.bits.hitOnce = 0;
+        link->touchFlags.bits.skipHurt = 0;
         link->handler68 = on_arrive;
         link->attack = obj->attack;
         link->work.vars[0] = 0;
@@ -814,11 +814,11 @@ void spawn_child_chain(struct Actor *obj)
                              obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
             link->child = next;
             link = next;
-            link->flags78.bits.shadow = 1; /* kind = 1 */
+            link->showFlags.bits.shadow = 1; /* kind = 1 */
             link->drawGroup = obj->drawGroup;
             link->owner = obj->owner;
-            link->flags77.bits.hitOnce = 0;
-            link->flags77.bits.skipHurt = 0;
+            link->touchFlags.bits.hitOnce = 0;
+            link->touchFlags.bits.skipHurt = 0;
             link->handler68 = on_arrive;
             link->attack = obj->attack;
             link->work.vars[0] = i;

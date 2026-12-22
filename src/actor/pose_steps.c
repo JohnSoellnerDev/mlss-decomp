@@ -3,7 +3,7 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/spline_path.h"
@@ -111,7 +111,7 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[1] = obj_query_part_start_motion;
         obj->handlers[2] = obj_query_part_start_motion;
-        obj->flags77.bits.skipHurt = 1;
+        obj->touchFlags.bits.skipHurt = 1;
         // mirror.bits.flip: the pose is mirrored
         effect = obj_spawn(obj->part, 0x4131, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                            obj->sprite->oam.bits.flipX, 1);

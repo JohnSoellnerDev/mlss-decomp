@@ -241,7 +241,7 @@ void hero_b_sprite_fx_partner_target(struct Actor *body)
 
 /* Moves hero B towards the partner set up by hero_b_sprite_fx_partner_target. Once the motion
    is done: slot 0x63, resets B's scale, resolves B's contact with the partner and counts it,
-   spawns effect 0x6E3 at the partner (height 20) if its data has hp > 0 or flags111 bit 1,
+   spawns effect 0x6E3 at the partner (height 20) if its data has hp > 0 or staysUp,
    plays B's action 9 of 0x2062 and goes on to hero_b_sprite_place_height. */
 void hero_b_active_link_partner(struct Actor *body)
 {
@@ -260,7 +260,7 @@ void hero_b_active_link_partner(struct Actor *body)
         resolve_contact_action(body_b, partner, 0, 0, 0x0403208A);
         body_b->count++;
         partnerData = partner->part;
-        if (partnerData->hp > 0 || partnerData->flags111.bits.bit1)
+        if (partnerData->hp > 0 || partnerData->battleFlags.bits.staysUp)
         {
             /* partner's spot, 24.8 fixed point to whole units */
             fxX = partner->baseX / 0x100 + partner->ofsX;

@@ -131,7 +131,7 @@ void start_child_chain(struct Actor *body)
                     child->work.vars[2] = *srcA4;
                     child->attack = body->attack;
                     child->flags.bits.noShadow = 0;
-                    child->flags78.bits.shadow = 2;
+                    child->showFlags.bits.shadow = 2;
                     child->savedState = NULL;
                     child->state = place_beside_partner;
                     child->motionSpeed = 0x100;
@@ -655,14 +655,9 @@ void start_anim4_fx_b(struct Actor *body)
 void spawn_child_and_stop(struct Actor *body)
 {
     struct Actor *child = obj_spawn_linked(body, 0x4109, NULL);
-    u8 *flagsPtr;
-    s32 flags;
 
-    flagsPtr = &child->flags.byte;
-    flags = *flagsPtr;
-    flags |= 1;
-    flags |= 8;
-    *flagsPtr = flags;
+    child->flags.bits.noShadow = 1;
+    child->flags.bits.attached = 1;
     child->drawDepth = 0xFF;
     sprite_set_action(body, 0, 0, 0);
     body->state = NULL;

@@ -57,7 +57,7 @@ void obj_spawn_child_arc(struct Actor *obj)
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth;
-        child->flags78.bits.shadow = obj->flags78.bits.shadow;
+        child->showFlags.bits.shadow = obj->showFlags.bits.shadow;
         child->state = obj_arc_step_clamped;
         child->targetX = obj->work.place.x;
         child->targetY = obj->work.place.y;
@@ -271,7 +271,7 @@ void obj_spawn_child_seq(struct Actor *obj)
             obj->child = child;
             child->drawGroup = obj->drawGroup;
             child->drawDepth = obj->drawDepth;
-            child->flags78.bits.shadow = obj->flags78.bits.shadow;
+            child->showFlags.bits.shadow = obj->showFlags.bits.shadow;
             child->state = obj_arc_to_base_sprite;
             if (pick == 1)
             {
@@ -808,7 +808,7 @@ void random_launch_step(struct Actor *obj)
         }
         launched->drawGroup = obj->drawGroup;
         launched->drawDepth = obj->drawDepth;
-        launched->flags78.bits.shadow = 1;
+        launched->showFlags.bits.shadow = 1;
 
         if (kind < 4)
             side = mt19937_next() % 2;
@@ -883,8 +883,8 @@ void random_launch_step(struct Actor *obj)
         launched->state = obj_move_by_velocity_b;
         launched->attack = obj->attack;
         launched->handler68 = on_arrive;
-        launched->flags77.bits.hitOnce = 1;
-        launched->flags77.bits.skipHurt = 0;
+        launched->touchFlags.bits.hitOnce = 1;
+        launched->touchFlags.bits.skipHurt = 0;
         obj_list_push_default(launched);
         launched->handlers[1] = launched->handlers[0] = wave_obj_dispatch_by_mode;
         obj->state = obj_pose_action_27;

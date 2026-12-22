@@ -385,7 +385,7 @@ void obj_spawn_linked_child_jump(struct Actor *obj)
     itemObj->posX = itemObj->baseX;
     itemObj->posY = itemObj->baseY;
     itemObj->posZ = itemObj->baseZ;
-    itemObj->flags78.bits.shadow = 1;
+    itemObj->showFlags.bits.shadow = 1;
     itemObj->owner = obj->owner;
     itemObj->motionSpeed = obj->motionSpeed;
     if (itemObj->mode.bits.side == SIDE_HERO || itemObj->mode.bits.side == SIDE_ENEMY)
@@ -625,7 +625,7 @@ void obj_state_spawn_child(struct Actor *obj)
                              obj->baseY / 0x100 - 1, obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX,
                              1); /* bit 6: flipped */
             obj->child = item;
-            item->flags78.bits.shadow = 0;
+            item->showFlags.bits.shadow = 0;
             pass_hit_flags(item, obj);
             item->state = obj_begin_jump_to_data;
             item->handler68 = on_arrive;
@@ -1287,7 +1287,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         data = owner->part;
         if (data == NULL)
             return NULL;
-        data->flags111.bits.bit0 = 0;
+        data->battleFlags.bits.goingDown = 0;
         task_list_remove(data);
         set_cur_flags_pending(0x2000);
         break;
@@ -1336,11 +1336,11 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
                 cursor += 2;
             tile = SPRITE_ID(owner->sprite);
             attr = owner->sprite->anim;
-            owner->unk70 = 0;
-            owner->unk72 = 0;
+            owner->returnSprite = 0;
+            owner->returnAction = 0;
             sprite_set_action(owner, cursor[1], cursor[0], 0);
-            owner->unk70 = tile;
-            owner->unk72 = attr;
+            owner->returnSprite = tile;
+            owner->returnAction = attr;
             owner->sprite->callback = flush_pending_count;
             owner->sprite->gfx.bits.callAlways = 0;
             owner->sprite->callbackArg = (s32)owner->part;
@@ -1434,7 +1434,7 @@ void fx_script_step(struct FxSpawnList *fx)
 
                 if (data != NULL)
                 {
-                    data->flags111.bits.bit0 = 0;
+                    data->battleFlags.bits.goingDown = 0;
                     task_list_remove(data);
                     set_cur_flags_pending(0x2000);
                 }
@@ -1446,17 +1446,17 @@ void fx_script_step(struct FxSpawnList *fx)
             break;
         case FX_OP_TIMED_SPRITE:
             /* only one at a time: gWorld[0xC] bit 1 is cleared by FX_OP_DISPLAY_FINISH */
-            if (!gWorld->flagsC.bits.dimmed)
+            if (!gWorld->brosFlags.bits.dimmed)
             {
                 draw_sprite_small(4, args[0], (s16)args[1]);
                 ((struct TaskNode *)task_create_list_40(count_down_then_stop))->timer = args[2];
-                gWorld->flagsC.bits.dimmed = 1;
+                gWorld->brosFlags.bits.dimmed = 1;
             }
             args += 3;
             break;
         case FX_OP_DISPLAY_FINISH:
             display_finish(1, -1);
-            gWorld->flagsC.bits.dimmed = 0;
+            gWorld->brosFlags.bits.dimmed = 0;
             break;
         case FX_OP_SPECIAL_MODE_ENTER:
             enter_special_mode(args[0]);
@@ -2180,7 +2180,7 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
  * WINOUT 0x3F3B and WIN0H (gWin0HShadow) 0, installs reset_display_step, clears the start of the
  * window table (BattleWork.lines), fills BG tile 0x3FF at 0x06007FE0 with colour 0xE, stores
  * `mode` in gBgPalette14Color14Shadow, sets bit 0x4000 of gSys's halfword 2 and selects table half 0
- * (flags0B bit 5). leave_special_mode undoes it.
+ * (lineBuffer). leave_special_mode undoes it.
  */
 void enter_special_mode(u32 mode)
 {
@@ -2209,7 +2209,7 @@ void enter_special_mode(u32 mode)
         *(u32 *)0x06007FE0 = 0xEEEEEEEE;
         gBgPalette14Color14Shadow = irisMode;
         sys->bgPalDirty |= 0x4000;
-        gWorld->flags0B.bits.lineBuffer = 0;
+        gWorld->displayFlags.bits.lineBuffer = 0;
     }
 }
 
@@ -2242,7 +2242,7 @@ void leave_special_mode(void)
  * (savedIrq holds the IRQ callback enter_special_mode replaced): the world point (x, y, z) goes
  * through the camera to the screen, and for each of the 160 scanlines a u32 gets the circle's
  * span around it, as a window register value (left << 8 | right) in both halves; 0 hides the
- * line. The table is the half of BattleWork.lines that flags0B bit 5 selects (double buffered,
+ * line. The table is the half of BattleWork.lines that lineBuffer selects (double buffered,
  * 160 * 4 bytes each).
  */
 void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
@@ -2254,7 +2254,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
     if (gWorld->savedIrq != NULL)
     {
         offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
-        out = gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
+        out = gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
         radiusSq = radius * radius;
         for (row = 0; row < 160; row++)
         {
@@ -2464,8 +2464,8 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
 
     if (gWorld->savedIrq == NULL)
         return;
-    gWorld->flags0B.bits.lineBuffer ^= 1;
-    rows = (u8 *)gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
+    gWorld->displayFlags.bits.lineBuffer ^= 1;
+    rows = (u8 *)gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
     pts = gWorkBuf->points;
     n = gWorld->count270;
     MEM_FILL(-1, rows, 0x280);
@@ -2584,7 +2584,7 @@ void advance_path(struct StreamObj *obj)
     if (obj->unk10 < 0)
     {
         add_obj_target_offset(gWorld->battleMap, -(s16)obj->unk12, -(s16)obj->unk14);
-        gWorld->flags.bits.bit1 = 0;
+        gWorld->flags.bits.mapMoves = 0;
         obj->state = NULL;
     }
     else
@@ -2850,13 +2850,13 @@ void stream_next_halfword(struct StreamObj *obj)
 {
     u16 *stream;
 
-    if (gWorld->flags.bits.bit1)
+    if (gWorld->flags.bits.mapMoves)
     {
         obj->state = NULL;
     }
     else
     {
-        gWorld->flags.bits.bit1 = 1;
+        gWorld->flags.bits.mapMoves = 1;
         stream = obj->stream;
         obj->unk12 = 0;
         obj->unk14 = 0;
@@ -3127,10 +3127,10 @@ void start_stream_state_faed(struct StreamObj *obj)
    the flag's middle bits. */
 void flush_pending_count(struct Sprite *sprite, struct ActorPart *part)
 {
-    u32 image = part->body.unk70;
-    u32 action = part->body.unk72;
-    part->body.unk70 = 0;
-    part->body.unk72 = 0;
+    u32 image = part->body.returnSprite;
+    u32 action = part->body.returnAction;
+    part->body.returnSprite = 0;
+    part->body.returnAction = 0;
     sprite->callback = NULL;
     sprite->callbackArg = 0;
     if (image != 0 && part->body.mode.bits.hold != 0)
@@ -3205,11 +3205,11 @@ void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
     ((vu16 *)dma)[5] &= 0xC5FF;
     ((vu16 *)dma)[5] &= 0x7FFF;
     ((vu16 *)dma)[5];
-    dma[0] = (u32)gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
+    dma[0] = (u32)gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
     dma[1] = (u32)(vu32 *)0x04000040;
     dma[2] = 0xA6600001;
     dma[2];
-    *(vu32 *)0x04000040 = *gWorkBuf->lines.windows[gWorld->flags0B.bits.lineBuffer];
+    *(vu32 *)0x04000040 = *gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
 }
 
 /* Each frame, a stream object writes its record's entry offsets from its stream values. Once the record's
@@ -4009,7 +4009,7 @@ struct TaskNode *zoom_spin_start(s32 n)
         *slot = sys->irqCallback;
     }
     set_irq_callback(2, copy_scroll_and_start_dma);
-    gWorld->flags0B.bits.lineBuffer = 0;
+    gWorld->displayFlags.bits.lineBuffer = 0;
     task = task_create_list_4c(zoom_spin_task, NULL);
     task->x = (n > 0) ? 0 : 0x4000;
     task->y = n;
@@ -4031,13 +4031,13 @@ void copy_scroll_and_start_dma(void)
     u8 *dma0;
     if (gWorld->savedIrq != NULL)
         gWorld->savedIrq();
-    MEM_COPY(gWorkBuf->lines.scroll[gWorld->flags0B.bits.lineBuffer], (u8 *)REG_ADDR_BG0HOFS,
+    MEM_COPY(gWorkBuf->lines.scroll[gWorld->displayFlags.bits.lineBuffer], (u8 *)REG_ADDR_BG0HOFS,
              SCROLL_LINE_SIZE);
     dma0 = (u8 *)REG_ADDR_DMA0SAD;
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & DMA_STOP_MASK;
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & ~DMA_ENABLE;
     *(vu16 *)(dma0 + 0xA);
-    *(vu32 *)dma0 = (u32)gWorkBuf->lines.scroll[gWorld->flags0B.bits.lineBuffer];
+    *(vu32 *)dma0 = (u32)gWorkBuf->lines.scroll[gWorld->displayFlags.bits.lineBuffer];
     *(vu32 *)(dma0 + 4) = REG_ADDR_BG0HOFS;
     *(vu32 *)(dma0 + 8) = ((DMA_ENABLE | DMA_START_HBLANK | DMA_32BIT | DMA_REPEAT | DMA_DEST_RELOAD) << 16) |
                           (SCROLL_LINE_SIZE / 4);
@@ -4055,7 +4055,7 @@ void apply_bg_scroll_shadows(void)
     *(vu16 *)(dma0 + 0xA);
     set_irq_callback(2, gWorld->savedIrq);
     gBg2VOfsShadow = 0;
-    load_vram_tiles(gWorld->slot4);
+    load_vram_tiles(gWorld->tileWindow);
     gWorld->savedIrq = NULL;
     REG_BG0HOFS = gBg0HOfsShadow;
     REG_BG1HOFS = gBg1HOfsShadow;
@@ -4103,7 +4103,7 @@ void zoom_spin_task(struct TaskNode *task)
     u16 mode;
     u16 *mat;
 
-    gWorld->flags0B.bits.lineBuffer ^= 1;
+    gWorld->displayFlags.bits.lineBuffer ^= 1;
     flags = task->index;
     flags2 = task->index >> 4;
     speed = task->y;
@@ -4120,7 +4120,7 @@ void zoom_spin_task(struct TaskNode *task)
     top = ((0x100 - cosv - sinv) * 0x50) / 0x100;
     rows = ((cosv + 0x100 - sinv) * 0x50) / 0x100;
     step = DIV(0x10000, cosv) - 0x100;
-    dst = (u32 *)gWorkBuf->lines.scroll[gWorld->flags0B.bits.lineBuffer];
+    dst = (u32 *)gWorkBuf->lines.scroll[gWorld->displayFlags.bits.lineBuffer];
     h0 = gBg0HOfsShadow;
     h1 = gBg1HOfsShadow;
     h2 = gBg2HOfsShadow;

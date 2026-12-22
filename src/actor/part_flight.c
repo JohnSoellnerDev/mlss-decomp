@@ -109,7 +109,7 @@ void part_launch_a(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x4103, obj->baseX / 256 - 0x11, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x17, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
-        shot->flags78.bits.shadow = 1;
+        shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
@@ -150,7 +150,7 @@ void part_launch_b(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x4104, obj->baseX / 256 - 0x18, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x1D, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
-        shot->flags78.bits.shadow = 1;
+        shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
@@ -443,7 +443,7 @@ void part_launch_c(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x4135, obj->baseX / 256 - 0x20, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x14, obj->sprite->oam.flip.x, 1);
         obj->child = shot;
-        shot->flags78.bits.shadow = 1;
+        shot->showFlags.bits.shadow = 1;
         part_child_flags(obj, shot);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;

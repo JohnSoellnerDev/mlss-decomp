@@ -60,7 +60,7 @@ void spawn_child_pose(struct Actor *body)
         if (body->work.vars[0] < 0)
         {
             child->handlers[2] = try_lookup_slot;
-            child->flags78.bits.shadow = 1;
+            child->showFlags.bits.shadow = 1;
             set_slot_value(0x85, -1);
         }
         else
@@ -68,7 +68,7 @@ void spawn_child_pose(struct Actor *body)
             child->handlers[0] = finish_and_remove;
             child->handlers[1] = finish_and_remove;
             child->handlers[2] = try_lookup_slot;
-            child->flags78.bits.shadow = 1;
+            child->showFlags.bits.shadow = 1;
             set_slot_value(0x85, -1);
         }
         child_jump_to_pose(child);

@@ -11,7 +11,7 @@
 #include "struct/actor_part.h"
 #include "struct/sys.h"
 #include "struct/obj_list_head.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 #include "gfx/archive.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
@@ -548,11 +548,11 @@ void start_parts_after_32(struct Actor *body)
             part = &entry->body;
             find_frame_entry(part, 0);
             part->owner = body->owner;
-            part->flags77.bits.hitMario = 0;
-            part->flags77.bits.hitLuigi = 0;
+            part->touchFlags.bits.hitMario = 0;
+            part->touchFlags.bits.hitLuigi = 0;
             pass_hit_flags(part, body);
             part->attack = body->attack;
-            part->part->flags110.bits.attack = body->part->flags110.bits.attack;
+            part->part->attackFlags.bits.attack = body->part->attackFlags.bits.attack;
             part->work.vars[0] = body->work.vars[0];
             part->work.vars[1] = body->work.vars[1];
             part->work.vars[2] = body->work.vars[2];
@@ -694,11 +694,11 @@ void start_parts_after_16(struct Actor *body)
             part = &hero->body;
             find_frame_entry(part, 0);
             part->owner = body->owner;
-            part->flags77.bits.hitMario = 0;
-            part->flags77.bits.hitLuigi = 0;
+            part->touchFlags.bits.hitMario = 0;
+            part->touchFlags.bits.hitLuigi = 0;
             pass_hit_flags(part, body);
             part->attack = body->attack;
-            part->part->flags110.bits.attack = body->part->flags110.bits.attack;
+            part->part->attackFlags.bits.attack = body->part->attackFlags.bits.attack;
             part->work.vars[0] = body->work.vars[0];
             part->work.vars[1] = body->work.vars[1];
             part->work.vars[2] = body->work.vars[2];

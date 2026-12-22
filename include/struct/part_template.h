@@ -36,7 +36,7 @@ struct Attack
 {
     const u16 *codes; /* the reaction codes of a target that is hit, [0]: the kind of the attack */
     void (*routine)(struct Actor *); /* the attacker's first state */
-    u8 flags8; /* bits 5, 6: cleared ones set the actor's flags77 bits 6, 5; bit 7: a hit runs handler54 */
+    u8 flags8; /* bits 5, 6: cleared ones set hitOnce and skipHurt; bit 7: a hit runs handler54 */
     u8 flags9; /* bit 7: the heroes can hit the enemy during it */
     u8 dodge; /* enum DodgeKind */
     u8 fillerB;
@@ -77,7 +77,7 @@ struct PartTemplate
     u8 flags1D;
     u8 flags1E;
     u8 filler1F;
-    u32 unk20; /* ActorPart.unkE8 */
+    u32 turnScript; /* ActorPart.unkE8 */
     u16 exp; /* added to gWorld->expGain when it is beaten */
     u16 coins; /* added to gWorld->coinGain */
     /* the two items it may drop: chance weight and item (kind << 7 | index) */

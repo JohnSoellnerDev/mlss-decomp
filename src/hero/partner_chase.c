@@ -7,7 +7,7 @@
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 #include "system/ram_routines.h"
 #include "battle/battle_display.h"
 #include "battle/partner_contact.h"
@@ -48,7 +48,7 @@ u32 actor_init_linked(struct Actor *body)
     struct Actor *partner;
     const struct Attack *attack;
 
-    gWorld->flagsC.bits.showButtons = 1;
+    gWorld->brosFlags.bits.showButtons = 1;
     body->work.vars[3] = 0;
     partner = body->owner;
     attack = body->attack;
@@ -59,8 +59,8 @@ u32 actor_init_linked(struct Actor *body)
     body->owner = partner;
     body->attack = attack;
     obj_list_push_default(body);
-    body->flags77.bits.skipHurt = 0;
-    body->flags77.bits.hitOnce = 0;
+    body->touchFlags.bits.skipHurt = 0;
+    body->touchFlags.bits.hitOnce = 0;
     body->handlers[0] = partner_link_hook;
     body->handlers[1] = contact_check;
     body->handlers[2] = contact_check;
@@ -173,7 +173,7 @@ void partner_move_a(struct Actor *body)
     if (screenY + body->boxMaxX <= 0 || screenY + body->boxMinX > 0xEF)
     {
         body->state = NULL;
-        gWorld->flagsC.bits.showButtons = 0;
+        gWorld->brosFlags.bits.showButtons = 0;
         return;
     }
     if (search_frame_pairs(body, partner) == 0)
@@ -235,7 +235,7 @@ void move_until_offscreen(struct Actor *body)
     if (screenY + body->boxMaxX <= 0 || screenY + body->boxMinX > 0xEF)
     {
         body->state = NULL;
-        gWorld->flagsC.bits.showButtons = 0;
+        gWorld->brosFlags.bits.showButtons = 0;
     }
 }
 
@@ -441,7 +441,7 @@ void pair_choose_partner(struct Actor *body)
         for (; spawned < 2; spawned++)
         {
             child = obj_spawn_linked(body, 0x4188 + gWorld->usedItem->icon, NULL);
-            child->flags78.bits.shadow = 1;
+            child->showFlags.bits.shadow = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
             child->baseY = child->posY;
@@ -978,7 +978,7 @@ void menu_cursor_follow(struct Actor *body)
     }
 
     // place_part_in_slot resets these, so keep them across the call.
-    savedBit7 = data->flags110.byte >> 7;
+    savedBit7 = data->attackFlags.bits.hadTurn;
     homeX = data->homeX;
     homeY = data->homeY;
     homeH = data->homeZ;
@@ -987,7 +987,7 @@ void menu_cursor_follow(struct Actor *body)
     data->homeX = homeX;
     data->homeY = homeY;
     data->homeZ = homeH;
-    data->flags110.bits.hadTurn = savedBit7;
+    data->attackFlags.bits.hadTurn = savedBit7;
 
     gWorld->ko.bits.state = KO_NONE;
     set_slot_value(0x2B, -1);
@@ -1017,7 +1017,7 @@ void pair_partner_swap(struct Actor *body)
         for (count = 0; count < 2; count++)
         {
             child = obj_spawn_linked(body, 0, NULL);
-            child->flags78.bits.shadow = 1;
+            child->showFlags.bits.shadow = 1;
             child->posX += 0x1000;
             child->baseX = child->posX;
             child->baseY = child->posY;
@@ -1225,7 +1225,7 @@ window_done:
 
 /* Starts the marker child of an actor: a body in the (flags76 & 6) == 2 mode first takes its hero
    animation, ANIM_SET_HERO_B (ANIM_SET_HERO_A for hero A, 0x2F lower), in pose mode 1. Then the
-   marker child is spawned, plays 0x208D and gets flags78 mode 1; the actor moves on to
+   marker child is spawned, plays 0x208D and gets showFlags mode 1; the actor moves on to
    pair_partner_swap. */
 void spawn_marker_child(struct Actor *obj)
 {
@@ -1245,7 +1245,7 @@ void spawn_marker_child(struct Actor *obj)
     }
     marker = obj_spawn_linked(obj, 0, NULL);
     sprite_set_action(marker, 1, 0x208D, 0);
-    marker->flags78.bits.shadow = 1;
+    marker->showFlags.bits.shadow = 1;
     obj->state = pair_partner_swap;
 }
 

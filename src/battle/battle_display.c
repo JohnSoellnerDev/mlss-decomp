@@ -1107,9 +1107,9 @@ void anim_clear_flag_bits(struct ActorPart *obj, u32 clearMask)
 }
 
 /* A or B pressed: makes hero figure gWorld->fig80[slot] jump. Plays the buzzer (0x15F, unless
- * flags2C1 bit 3 mutes it) when that figure is missing or not under player control. The jump
+ * blocksKeys mutes it) when that figure is missing or not under player control. The jump
  * only starts while the hero is in pose kind 0, 1 or 0xE showing his base animation (Mario 0x2000,
- * Luigi 0x204D): it sets flags0B bit 2 and starts the jump task (state_figure_wait) on his body. */
+ * Luigi 0x204D): it sets heroJumps and starts the jump task (state_figure_wait) on his body. */
 void figure_select_action(s32 slot)
 {
     struct ActorPart *hero = gWorld->fig[slot];
@@ -1117,14 +1117,14 @@ void figure_select_action(s32 slot)
 
     if (hero == NULL)
     {
-        if (!gWorld->flags2C1.bits.blocksKeys)
+        if (!gWorld->hitFlags.bits.blocksKeys)
             set_slot_value(0x15F, -1);
         return;
     }
     /* control mode (bits 1-2) must be 1 */
     if (hero->body.mode.bits.side != SIDE_HERO)
     {
-        if (!gWorld->flags2C1.bits.blocksKeys)
+        if (!gWorld->hitFlags.bits.blocksKeys)
             set_slot_value(0x15F, -1);
         return;
     }
@@ -1133,12 +1133,12 @@ void figure_select_action(s32 slot)
         (hero->id != PART_ID_MARIO || SPRITE_ID(pose) == SPRITE_MARIO) &&
         (hero->id != PART_ID_LUIGI || SPRITE_ID(pose) == SPRITE_LUIGI))
     {
-        gWorld->flags0B.bits.heroJumps = 1;
+        gWorld->displayFlags.bits.heroJumps = 1;
         task_create_list_4c(state_figure_wait, &hero->body);
     }
 }
 
-/* Task state after figure_select_action: sets flags0B bit 2 and checks that the hero is still in his
+/* Task state after figure_select_action: sets heroJumps and checks that the hero is still in his
  * base animation (kind 0, 1 or 0xE, and SPRITE_ID of SPRITE_MARIO or SPRITE_LUIGI). If so, the
  * jump starts (state_figure_begin). Otherwise the task ends and bit 2 is cleared. */
 void state_figure_wait(struct TaskNode *owner)
@@ -1146,14 +1146,14 @@ void state_figure_wait(struct TaskNode *owner)
     struct Actor *obj = owner->obj;
     struct Sprite *sprite;
 
-    gWorld->flags0B.bits.heroJumps = 1;
+    gWorld->displayFlags.bits.heroJumps = 1;
     sprite = obj->sprite;
     if (!((sprite->anim == 0 || sprite->anim == 0xE || sprite->anim == 1) &&
           (obj->part->id != PART_ID_MARIO || SPRITE_ID(sprite) == SPRITE_MARIO) &&
           (obj->part->id != PART_ID_LUIGI || SPRITE_ID(sprite) == SPRITE_LUIGI)))
     {
         owner->fn = NULL;
-        gWorld->flags0B.bits.heroJumps = 0;
+        gWorld->displayFlags.bits.heroJumps = 0;
     }
     else
     {
@@ -1164,16 +1164,16 @@ void state_figure_wait(struct TaskNode *owner)
 
 /* Starts a figure's jump (task state after state_figure_wait): ends the task if the object is
  * busy with a state of its own; otherwise plays sound 0x2B, sets the jump's starting speed and
- * plays the jump action (5; the active hero uses 0xA unless bit 3 of its flags77 is set), then
- * moves on to state_figure_move. World.flags0B bit 2 stays set while the jump runs. */
+ * plays the jump action (5; the active hero uses 0xA unless hitMario is set), then
+ * moves on to state_figure_move. heroJumps stays set while the jump runs. */
 void state_figure_begin(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
-    gWorld->flags0B.bits.heroJumps = 1;
+    gWorld->displayFlags.bits.heroJumps = 1;
     if (obj->state != 0)
     {
-        gWorld->flags0B.bits.heroJumps = 0;
+        gWorld->displayFlags.bits.heroJumps = 0;
         owner->fn = NULL;
         return;
     }
@@ -1181,7 +1181,7 @@ void state_figure_begin(struct TaskNode *owner)
     obj->dh = jump_speed(32 << 8, FIGURE_JUMP_GRAVITY);
     if (obj == &gWorld->active->body)
     {
-        sprite_set_action(obj, gWorld->active->body.flags77.bits.hitMario ? 5 : 0xA, 0, 0);
+        sprite_set_action(obj, gWorld->active->body.touchFlags.bits.hitMario ? 5 : 0xA, 0, 0);
     }
     else
     {
@@ -1198,10 +1198,10 @@ void state_figure_move(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
-    gWorld->flags0B.bits.heroJumps = 1;
+    gWorld->displayFlags.bits.heroJumps = 1;
     if (obj->state != 0)
     {
-        gWorld->flags0B.bits.heroJumps = 0;
+        gWorld->displayFlags.bits.heroJumps = 0;
         owner->fn = NULL;
         return;
     }
@@ -1216,7 +1216,7 @@ void state_figure_move(struct TaskNode *owner)
         sprite_set_action(obj, 6, 0, 0);
     }
     obj->sprite->flags.bits.mode = 1;
-    obj->flags77.bits.contact = CONTACT_JUMP;
+    obj->touchFlags.bits.contact = CONTACT_JUMP;
     owner->fn = state_figure_limit;
 }
 
@@ -1228,10 +1228,10 @@ void state_figure_limit(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
-    gWorld->flags0B.bits.heroJumps = 1;
+    gWorld->displayFlags.bits.heroJumps = 1;
     if (obj->state != 0)
     {
-        gWorld->flags0B.bits.heroJumps = 0;
+        gWorld->displayFlags.bits.heroJumps = 0;
         owner->fn = NULL;
         return;
     }
@@ -1242,7 +1242,7 @@ void state_figure_limit(struct TaskNode *owner)
         return;
     }
     obj->handlers[0] = 0;
-    obj->flags77.bits.contact = CONTACT_BODY;
+    obj->touchFlags.bits.contact = CONTACT_BODY;
     obj->posZ = obj->part->homeZ;
     if (obj != &gWorld->active->body)
     {
@@ -1259,16 +1259,16 @@ void state_figure_end(struct TaskNode *owner)
 {
     struct Actor *obj = owner->obj;
 
-    gWorld->flags0B.bits.heroJumps = 1;
+    gWorld->displayFlags.bits.heroJumps = 1;
     if (obj->state != 0)
     {
-        gWorld->flags0B.bits.heroJumps = 0;
+        gWorld->displayFlags.bits.heroJumps = 0;
         owner->fn = NULL;
         return;
     }
     if (obj == &gWorld->active->body)
     {
-        u32 flagBits = gWorld->active->body.flags77.byte >> 3;
+        u32 flagBits = gWorld->active->body.touchFlags.byte >> 3;
         u32 action = 1;
 
         action &= ~flagBits;
@@ -1282,7 +1282,7 @@ void state_figure_end(struct TaskNode *owner)
         }
         sprite_set_action(obj, 0, 0, 0);
     }
-    gWorld->flags0B.bits.heroJumps = 0;
+    gWorld->displayFlags.bits.heroJumps = 0;
     owner->fn = NULL;
 }
 
@@ -1333,7 +1333,7 @@ void status_slots_setup(struct StatusTask *task)
             slot = obj_spawn(NULL, 0x7001, gWorld->active->body.baseX / 0x100,
                              gWorld->active->body.baseY / 0x100, 0x30, 0, 1);
             slot->drawGroup = 0xFF;
-            slot->flags78.bits.shadow = 1;
+            slot->showFlags.bits.shadow = 1;
             gWorld->commandBlocks[i] = slot;
         }
         if (kinds != NULL)
@@ -2410,10 +2410,10 @@ void start_voice_message(struct VoiceTask *owner)
 
     owner->scroll = 0x40;
     owner->holdTime = 0;
-    set_tile_slot(gWorld->slot4, 4, 0, 0xf, 0x11, 0x11, 2);
-    draw_slot_frame(gWorld->slot4, 5, 4, 4);
-    fill_slot(gWorld->slot4, 4, 0x90);
-    tiles = slot_block_ptr(gWorld->slot4, 4);
+    set_tile_slot(gWorld->tileWindow, 4, 0, 0xf, 0x11, 0x11, 2);
+    draw_slot_frame(gWorld->tileWindow, 5, 4, 4);
+    fill_slot(gWorld->tileWindow, 4, 0x90);
+    tiles = slot_block_ptr(gWorld->tileWindow, 4);
     voice = &gWorld->voice29C;
     text_printer_setup((struct TextPrinter *)voice, tiles, 0x11, 0, 0, 0, 1, 2, 1, 3);
     text = next_text_id();
@@ -2430,7 +2430,7 @@ void start_voice_message(struct VoiceTask *owner)
             break;
         more = text_print_char((struct TextPrinter *)voice);
     } while (more != 0);
-    gWorld->flags0B.bits.textChanged = 0;
+    gWorld->displayFlags.bits.textChanged = 0;
     owner->fn = scroll_text_step;
     owner->holdTime = 90;
 }
@@ -2453,7 +2453,7 @@ void update_voice_message(struct RasterNode *owner)
     {
         timerNext -= 0x800;
         timerObj->scroll = timerNext;
-        buf = slot_block_ptr(gWorld->slot4, 4);
+        buf = slot_block_ptr(gWorld->tileWindow, 4);
         MEM_COPY(buf + 0x20, buf, 0x420);
         *(s32 *)(buf + 0x200) = 0;
         *(s32 *)(buf + 0x204) = 0;
@@ -2575,7 +2575,7 @@ extern u32 *gTextLangTable[];
 
 static inline void *world_slot4(void)
 {
-    return gWorld->slot4;
+    return gWorld->tileWindow;
 }
 
 /* Pixel height of `rows` list rows (11 pixels each), stored in `dst`. */
@@ -2818,10 +2818,10 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                     break;
                 }
                 }
-                set_tile_slot(gWorld->slot4, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1,
+                set_tile_slot(gWorld->tileWindow, 2, 0, gSlotTableX[kind] + 1, gSlotTableZ[kind] + 1,
                               gGaugeTableC[kind], gGaugeTableD[kind] - 2 < units ? 9 : units + 2);
-                draw_slot_frame(gWorld->slot4, 3, 2, 2);
-                fill_slot(gWorld->slot4, 2, 0x90);
+                draw_slot_frame(gWorld->tileWindow, 3, 2, 2);
+                fill_slot(gWorld->tileWindow, 2, 0x90);
                 obj->fn = copy_gauge_tiles;
             }
             else
@@ -3024,7 +3024,7 @@ static inline struct VoiceTask *get_world_timerObj(void)
 }
 
 /* Starts the timer's status panel when no timer task exists yet: the timer task (kept in gWorld->timerObj,
-   flags0B bit 6 set), the raster line that slides the timer window in, and the window's WININ/WINOUT
+   textChanged set), the raster line that slides the timer window in, and the window's WININ/WINOUT
    shadow values. Then a retract_window_panel raster line starting at 0x18. */
 void create_status_objects(void)
 {
@@ -3035,7 +3035,7 @@ void create_status_objects(void)
         if (gWorld->timerObj == NULL)
         {
             gWorld->timerObj = task_create_list_4c(scroll_text_step, NULL);
-            gWorld->flags0B.bits.textChanged = 1;
+            gWorld->displayFlags.bits.textChanged = 1;
             windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
             gWorld->timerObj->windowLine = windowLine;
             windowLine->scroll = gBg2VOfsShadow;
@@ -3106,7 +3106,7 @@ struct TaskNode *spawn_slot_marker(u32 index)
     {
         return gWorld->marks[index];
     }
-    marker = list_add_task(&gWorld->taskList, panel_slide_step);
+    marker = list_add_task(&gWorld->drawTasks, panel_slide_step);
     marker->obj = fig;
     if (gWorld->fig[1] == NULL)
     {
@@ -3176,7 +3176,7 @@ void draw_panel_values(struct TaskNode *obj)
         pal = 12;
     x = obj->x;
     y = obj->y;
-    if (fig->body.mode.bits.side != SIDE_HERO && (gWorld->flags0B.byte & 0x80))
+    if (fig->body.mode.bits.side != SIDE_HERO && (gWorld->displayFlags.byte & 0x80))
         return;
     {
         s16 *cur = &fig->shownHp;
@@ -3241,7 +3241,7 @@ void draw_panel_values(struct TaskNode *obj)
     {
         obj->timer = 0x3A;
     }
-    if (gWorld->flags0B.byte & 0x80)
+    if (gWorld->displayFlags.byte & 0x80)
         return;
     oam = gSys.oamCur;
     bits = fig->status & 0xFC;
@@ -3317,7 +3317,7 @@ void draw_counter_display(struct TaskNode *obj)
         pal = 12;
     x = obj->x;
     y = obj->y;
-    if (fig->body.mode.bits.side != SIDE_HERO && (gWorld->flags0B.byte & 0x80))
+    if (fig->body.mode.bits.side != SIDE_HERO && (gWorld->displayFlags.byte & 0x80))
         return;
     if (obj->index == 1)
     {
@@ -3383,7 +3383,7 @@ void draw_counter_display(struct TaskNode *obj)
         gSys.oamCur = oam;
     }
 
-    if (!(gWorld->flags0B.byte & 0x80))
+    if (!(gWorld->displayFlags.byte & 0x80))
     {
         oam[0] = (y & 0xFF) | 0x4000;
         oam[1] = (x & 0x1FF) | 0xC000;
@@ -3479,7 +3479,7 @@ void update_slot_display(u32 index)
 
     world = gWorld;
     slotOffset = index << 2;
-    if (world->flags0B.bits.hidePanels)
+    if (world->displayFlags.bits.hidePanels)
     {
         return;
     }
@@ -3491,7 +3491,7 @@ void update_slot_display(u32 index)
     }
     else
     {
-        created = list_add_task(&world->taskList, step_slot_object);
+        created = list_add_task(&world->drawTasks, step_slot_object);
         created->obj = 0;
         created->index = 0;
         slotBase = (u8 *)gWorld->slotObjs;
@@ -3573,7 +3573,7 @@ void update_slot_display(u32 index)
 }
 
 // Idle state of a figure's slot marker (after step_slot_object has shrunk it to full size): keeps the
-// sprite semi-transparent (OBJ mode 1) unless flags2BF bit 0 is set and the figure has no 0x300 status,
+// sprite semi-transparent (OBJ mode 1) unless canDodge is set and the figure has no 0x300 status,
 // and frees the marker when the world is shutting slots down or the figure leaves marker mode 1.
 void clear_slot_entry(struct TaskNode *obj)
 {
@@ -3585,7 +3585,7 @@ void clear_slot_entry(struct TaskNode *obj)
     s32 slotIdx;
 
     slot = obj->index & 1;
-    if ((gWorld->flags0B.byte & 0x80) != 0)
+    if ((gWorld->displayFlags.byte & 0x80) != 0)
     {
         marker = gWorld->slotObjs[slot];
         if (marker != NULL)
@@ -3603,7 +3603,7 @@ void clear_slot_entry(struct TaskNode *obj)
         }
         fig = gWorld->fig[slot];
         sprite = obj->obj;
-        if (!gWorld->flags2BF.bits.canDodge || (fig->status & 0x300) != 0)
+        if (!gWorld->turnFlags.bits.canDodge || (fig->status & 0x300) != 0)
         {
             translucent = 1;
         }
@@ -3636,7 +3636,7 @@ void step_slot_object(struct TaskNode *obj)
     struct TaskNode *slotObj;
     s32 slot;
 
-    if (gWorld->flags0B.byte & 0x80)
+    if (gWorld->displayFlags.byte & 0x80)
     {
         slot = obj->index & 1;
         slotObj = gWorld->slotObjs[slot];
@@ -3778,7 +3778,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                 }
                 along = targetY - cand->body.baseY / 0x100 - cand->setup->ofsY;
                 across = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
-                if (!cand->flags110.bits.bit5 && cand->body.mode.bits.side == SIDE_ENEMY)
+                if (!cand->attackFlags.bits.untargetable && cand->body.mode.bits.side == SIDE_ENEMY)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -3813,7 +3813,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                 }
                 along = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
                 across = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
-                if (!cand->flags110.bits.bit5 && cand->body.mode.bits.side == SIDE_ENEMY)
+                if (!cand->attackFlags.bits.untargetable && cand->body.mode.bits.side == SIDE_ENEMY)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -3854,7 +3854,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                     }
                     along = targetX - cand->body.baseX / 0x100 - cand->setup->ofsX;
                     across = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
-                    if (!cand->flags110.bits.bit5 && cand->body.mode.bits.side == SIDE_ENEMY)
+                    if (!cand->attackFlags.bits.untargetable && cand->body.mode.bits.side == SIDE_ENEMY)
                     {
                         distSq = along * along + across * across;
                         if (along > 0)
@@ -3890,7 +3890,7 @@ u32 pick_target_by_input(struct ActorPart *actor, s32 mode)
                 }
                 along = cand->body.baseX / 0x100 + cand->setup->ofsX - targetX;
                 across = cand->body.baseY / 0x100 + cand->setup->ofsY - targetY;
-                if (!cand->flags110.bits.bit5 && cand->body.mode.bits.side == SIDE_ENEMY)
+                if (!cand->attackFlags.bits.untargetable && cand->body.mode.bits.side == SIDE_ENEMY)
                 {
                     distSq = along * along + across * across;
                     if (along > 0)
@@ -3970,7 +3970,7 @@ struct TaskNode *world_get_slot_object(u32 index)
     struct TaskNode *slot;
     struct TaskNode *node;
 
-    if (gWorld->flags0B.bits.hidePanels)
+    if (gWorld->displayFlags.bits.hidePanels)
     {
         return NULL;
     }
@@ -3979,7 +3979,7 @@ struct TaskNode *world_get_slot_object(u32 index)
     {
         return slot;
     }
-    node = list_add_task(&gWorld->taskList, step_slot_object);
+    node = list_add_task(&gWorld->drawTasks, step_slot_object);
     node->obj = slot;
     node->index = (u32)slot;
     gWorld->slotObjs[index] = node;
@@ -4182,8 +4182,8 @@ void clear_world_effect(void)
     {
         gWorld->effect = NULL;
         effect->fn = NULL;
-        release_tile_slot(gWorld->slot4, 2);
-        release_tile_slot(gWorld->slot4, 3);
+        release_tile_slot(gWorld->tileWindow, 2);
+        release_tile_slot(gWorld->tileWindow, 3);
     }
 }
 
@@ -4200,7 +4200,7 @@ void copy_gauge_tiles(struct WorldEffect *obj)
     {
         rows = 5;
     }
-    slot = gWorld->slot4;
+    slot = gWorld->tileWindow;
     height = (rows * 11 + 8) / 8;
     copy_slot_tiles(slot, 2, bank, 0, (gGaugeTableC[obj->kind & 0xF] * height));
     obj->fn = draw_obj_display;
@@ -4221,8 +4221,8 @@ void release_timer_tiles(void)
 {
     if (gWorld->timerObj != NULL)
     {
-        release_tile_slot(gWorld->slot4, 4);
-        release_tile_slot(gWorld->slot4, 5);
+        release_tile_slot(gWorld->tileWindow, 4);
+        release_tile_slot(gWorld->tileWindow, 5);
         gWorld->timerObj->fn = timer_object_state_db08;
     }
 }
@@ -4265,12 +4265,12 @@ void voice_message_step(struct VoiceTask *obj)
     }
 }
 
-/* Timer window step: while a voice message is playing (world flags0B bit 6) it hands the frame to
+/* Timer window step: while a voice message is playing (textChanged) it hands the frame to
  * voice_message_step. Otherwise it counts down the hold time; once that has run out and the
  * text does not fit, it scrolls the text by 0x40 a frame. */
 void scroll_text_step(struct VoiceTask *obj)
 {
-    if (gWorld->flags0B.bits.textChanged)
+    if (gWorld->displayFlags.bits.textChanged)
     {
         voice_message_step(obj);
     }
@@ -4296,7 +4296,7 @@ void start_timer_display(void)
     if (gWorld->timerObj == NULL)
     {
         gWorld->timerObj = task_create_list_4c(scroll_text_step, NULL);
-        gWorld->flags0B.bits.textChanged = 1;
+        gWorld->displayFlags.bits.textChanged = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
         gWorld->timerObj->windowLine = windowLine;
         windowLine->scroll = gBg2VOfsShadow;
@@ -4307,8 +4307,8 @@ void start_timer_display(void)
 
 static inline void release_slot4_pair(void)
 {
-    release_tile_slot(gWorld->slot4, 0);
-    release_tile_slot(gWorld->slot4, 1);
+    release_tile_slot(gWorld->tileWindow, 0);
+    release_tile_slot(gWorld->tileWindow, 1);
 }
 
 /* Shows a text line centred on the screen in the frame of slot 4: clears the slot pair, sets up the
@@ -4318,17 +4318,17 @@ void show_slot4_text_centered(void *text)
     s32 width;
 
     release_slot4_pair();
-    set_tile_slot(gWorld->slot4, 0, 0, 0, 0, 0xE, 3);
-    draw_slot_frame(gWorld->slot4, 1, 0, 1);
+    set_tile_slot(gWorld->tileWindow, 0, 0, 0, 0, 0xE, 3);
+    draw_slot_frame(gWorld->tileWindow, 1, 0, 1);
     width = measure_text(3, text, 0);
-    draw_slot_text(gWorld->slot4, 0, 0x60 - width, 6, text, 0x91);
+    draw_slot_text(gWorld->tileWindow, 0, 0x60 - width, 6, text, 0x91);
 }
 
 /* Frees tile slots 0 and 1 of the world's slot-4 window (the text frame). */
 void release_slot4_tiles(void)
 {
-    release_tile_slot(gWorld->slot4, 0);
-    release_tile_slot(gWorld->slot4, 1);
+    release_tile_slot(gWorld->tileWindow, 0);
+    release_tile_slot(gWorld->tileWindow, 1);
 }
 
 /* Shows a text line at the left of the screen in the frame of slot 4: clears the slot pair, sets up the
@@ -4336,9 +4336,9 @@ void release_slot4_tiles(void)
 void show_slot4_text_left(void *text)
 {
     release_slot4_tiles();
-    set_tile_slot(gWorld->slot4, 0, 0, 0xD, 0, 0x12, 3);
-    draw_slot_frame(gWorld->slot4, 1, 0, 0);
-    draw_slot_text(gWorld->slot4, 0, 7, 6, text, 0x91);
+    set_tile_slot(gWorld->tileWindow, 0, 0, 0xD, 0, 0x12, 3);
+    draw_slot_frame(gWorld->tileWindow, 1, 0, 0);
+    draw_slot_text(gWorld->tileWindow, 0, 7, 6, text, 0x91);
 }
 
 /* Uploads the OBJ tile frame of block `block` that the animation countdown shows now: the block's first

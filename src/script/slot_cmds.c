@@ -834,7 +834,7 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
     break;
     case 2: /* a hero's low 5 bits at +0x110, -1 for an enemy */
         if (gWorld->active->id < 0)
-            value = gWorld->active->flags110.bits.attack;
+            value = gWorld->active->attackFlags.bits.attack;
         else
             value = -1;
         break;
@@ -860,7 +860,7 @@ u32 cmd_set_var_from_source(struct BattleScript *owner, struct BattleThread *thr
         value = gWorld->active->enemyState;
         break;
     case 9: /* bit 1 of gWorld's contact flags at +0x2C1 */
-        value = gWorld->flags2C1.bits.stage;
+        value = gWorld->hitFlags.bits.stage;
         break;
     }
     set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *(s16 *)cmd, value);
@@ -1092,8 +1092,8 @@ u32 cmd_slot_link_list(void *unused0, void *unused1, u32 *cmd)
     switch (mode)
     {
     case 0:
-        entry->body.flags78.bits.noPoseNext = entry->body.flags78.bits.noPose;
-        entry->body.flags78.bits.noPose = 1;
+        entry->body.showFlags.bits.noPoseNext = entry->body.showFlags.bits.noPose;
+        entry->body.showFlags.bits.noPose = 1;
         effect_spawn_at(*cursor, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         break;
     case 1:
@@ -1164,7 +1164,8 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
         return 0;
     }
     if (cmd[6] != 0 && !gWorld->ko.bits.acted && (koState = gWorld->ko.byte & 3) != 0 &&
-        (gWorld->flagsC.byte & 0x80) == 0 && ((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300) == 0)
+        (gWorld->brosFlags.byte & 0x80) == 0 &&
+        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300) == 0)
     {
         if (koState != 3)
         {
@@ -1250,7 +1251,8 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
         return 0;
     }
     if (args[6] != 0 && !gWorld->ko.bits.acted && (koState = gWorld->ko.byte & 3) != 0 &&
-        (gWorld->flagsC.byte & 0x80) == 0 && ((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300) == 0)
+        (gWorld->brosFlags.byte & 0x80) == 0 &&
+        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300) == 0)
     {
         if (koState != 3)
         {
@@ -1330,20 +1332,19 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
     case 0:
         home = gWorld->slots[args[0]];
         place_part_in_slot(args[0], home->id, home->homeX / 0x100, home->homeY / 0x100, home->homeZ / 0x100,
-                           home->flags110.bits.flip, 0);
+                           home->attackFlags.bits.flip, 0);
         run_slot_script(args[0]);
         sprite_entry_update(home->body.sprite);
         break;
     case 1:
         slot = gWorld->slots[args[0]];
-        busy = slot->flags111.byte & SLOT_STATUS_BUSY;
-        if (busy != 0)
+        if (slot->battleFlags.bits.staysUp)
         {
             thread->pc = thread->cmdStart;
             return 0;
         }
         obj_stop(&slot->body);
-        slot->status = busy;
+        slot->status = 0;
         break;
     case 3:
         release_object_data(gWorld->slots[args[0]]);
@@ -1358,14 +1359,13 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
         break;
     case 5:
         slot = gWorld->slots[args[0]];
-        busy = slot->flags111.byte & SLOT_STATUS_BUSY;
-        if (busy != 0)
+        if (slot->battleFlags.bits.staysUp)
         {
             thread->pc = thread->cmdStart;
             return 0;
         }
         process_record_ring(&slot->body);
-        slot->status = busy;
+        slot->status = 0;
         break;
     }
     return 1;
@@ -1393,7 +1393,7 @@ u32 cmd_slot_move_step(void *unused0, struct ScriptThread *thread, u32 *cmd)
         kind = 0;
         if (slot->hp <= amount)
         {
-            if (slot->flags111.bits.bit1)
+            if (slot->battleFlags.bits.staysUp)
             {
                 thread->pc = thread->cmdStart;
                 return 0;
@@ -1436,24 +1436,24 @@ u32 cmd_slot_set_bits(void *unused0, void *unused1, u32 *cmd)
     {
     case 0:
     case 2:
-        cur->body.flags78.bits.paused = 1;
+        cur->body.showFlags.bits.paused = 1;
         if (cur->body.sprite != NULL)
             cur->body.sprite->flags.bits.hold = 1;
         if (child != NULL)
         {
-            child->flags78.bits.paused = 1;
+            child->showFlags.bits.paused = 1;
             if (child->sprite != NULL)
                 child->sprite->flags.bits.hold = 1;
         }
         break;
     case 1:
     case 3:
-        cur->body.flags78.bits.paused = 0;
+        cur->body.showFlags.bits.paused = 0;
         if (cur->body.sprite != NULL)
             cur->body.sprite->flags.bits.hold = 0;
         if (child != NULL)
         {
-            child->flags78.bits.paused = 0;
+            child->showFlags.bits.paused = 0;
             if (child->sprite != NULL)
                 child->sprite->flags.bits.hold = 0;
         }
@@ -1483,14 +1483,14 @@ u32 cmd_slot_set_bit_pair(void *unused0, struct BattleThread *thread, u32 *cmd)
     {
     case 0:
         on = arg & 1;
-        slot->body.flags77.bits.noDamage = on;
-        slot->body.flags78.bits.noPopup = on;
-        slot->body.flags78.bits.noPopupNext = on;
+        slot->body.touchFlags.bits.noDamage = on;
+        slot->body.showFlags.bits.noPopup = on;
+        slot->body.showFlags.bits.noPopupNext = on;
         break;
     case 1:
         /* mode is 1 here, so this is the same bit */
-        slot->body.flags78.bits.noPose = arg & mode;
-        slot->body.flags78.bits.noPoseNext = arg & mode;
+        slot->body.showFlags.bits.noPose = arg & mode;
+        slot->body.showFlags.bits.noPoseNext = arg & mode;
         break;
     }
     return 1;
@@ -1827,7 +1827,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
         if ((flags & 4) != 0 || gWorld->heroesLeft != 0)
         {
             MEM_COPY(gBgPaletteShadow, gWorkBuf->savedPalettes, 0x400);
-            gWorld->flags2BF.bits.bit3 = 1;
+            gWorld->turnFlags.bits.fadedOut = 1;
             fader = gWorld->fader;
             if ((*cmd & 2) != 0)
             {
@@ -1846,7 +1846,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
     }
     else
     {
-        gWorld->flags2BF.bits.menuOpen = 1;
+        gWorld->turnFlags.bits.menuOpen = 1;
     }
     return 1;
 }
@@ -1886,7 +1886,7 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
         break;
     case 2:
         gWorld->blockedKeys = 0;
-        gWorld->flags2C1.bits.blocksKeys = 0;
+        gWorld->hitFlags.bits.blocksKeys = 0;
         break;
     }
     return 1;
@@ -2102,10 +2102,10 @@ void refresh_slot_view(void *unused0, s16 idx)
     sprite = obj->sprite;
     if (sprite != NULL)
     {
-        obj->unk70 = SPRITE_ID(sprite);
-        obj->unk72 = obj->sprite->anim;
+        obj->returnSprite = SPRITE_ID(sprite);
+        obj->returnAction = obj->sprite->anim;
         if (idx <= 7)
-            obj->mode.bits.savedFlip = gWorld->slots[idx]->flags110.bits.flip;
+            obj->mode.bits.savedFlip = gWorld->slots[idx]->attackFlags.bits.flip;
     }
 }
 
@@ -2121,13 +2121,13 @@ void slot_apply_anim(void *unused0, s16 idx)
     else
         obj = WORK_SLOT_ACTOR(index);
     if (idx <= 7)
-        gWorld->slots[idx]->flags110.bits.flip = obj->mode.bits.savedFlip;
+        gWorld->slots[idx]->attackFlags.bits.flip = obj->mode.bits.savedFlip;
     if (obj->sprite != NULL)
     {
         obj->sprite->oam.bits.flipX = obj->mode.bits.savedFlip;
-        sprite_set_action(obj, obj->unk72, obj->unk70, 0);
-        obj->unk72 = 0;
-        obj->unk70 = 0;
+        sprite_set_action(obj, obj->returnAction, obj->returnSprite, 0);
+        obj->returnAction = 0;
+        obj->returnSprite = 0;
     }
 }
 

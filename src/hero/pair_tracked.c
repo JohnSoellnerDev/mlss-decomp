@@ -185,7 +185,7 @@ void hero_b_step_window_d3c38(struct Actor *body)
 
     if (step_reached(body_b, leadStep))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_50(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
@@ -349,7 +349,7 @@ void hero_b_link_partner_step16(struct Actor *body)
         resolve_contact_action(body_b, partner, 0, 0, 0x0801808D);
         body_b->count++;
         data = partner->part;
-        if (data->hp > 0 || data->flags111.bits.bit1)
+        if (data->hp > 0 || data->battleFlags.bits.staysUp)
         {
             /* partner's target position, 8.8 fixed point, plus its offset */
             fixedX = partner->baseX;
@@ -536,7 +536,7 @@ void hero_b_step_keys_d4a18(struct Actor *body)
 
     if (gWorld->mode.bits.advance != ADVANCE_NONE && step_reached(body_b, lead))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_30(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
@@ -780,7 +780,7 @@ void hero_b_link_partner_after_a(struct Actor *owner)
         body_b->statusExtra = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, 0x0483818D);
         body_b->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             s32 effectX = partner->baseX / 0x100 + partner->ofsX;
             s32 effectY = partner->baseY / 0x100 + partner->ofsY;
@@ -1008,7 +1008,7 @@ void hero_pair_b_window_5f5c(struct Actor *owner)
 /*
  * State: hero B moves and carries its child object along. When the move is done the child is
  * released, both take pose 0xB, every active target in the object list that isn't excluded
- * (flags110 bit 5) is hit (with effect 0x6D4 where it shows one), and B starts a 32-step motion
+ * (untargetable) is hit (with effect 0x6D4 where it shows one), and B starts a 32-step motion
  * for hero_pair_place_both_finish_adv_alt.
  */
 void hero_b_link_ready_objs(struct Actor *owner)
@@ -1042,13 +1042,13 @@ void hero_b_link_ready_objs(struct Actor *owner)
 
             if (targetBody->mode.bits.side == SIDE_ENEMY)
             {
-                if (!targetBody->part->flags110.bits.bit5)
+                if (!targetBody->part->attackFlags.bits.untargetable)
                 {
                     bodyB->statusArg.bits.value = 0x1E;
                     bodyB->statusExtra = 0xCC;
                     resolve_contact_action(bodyB, targetBody, 0, 0, (s32)(gRoom149Layer1 + 0x20D));
                     bodyB->count++;
-                    if (targetBody->part->hp > 0 || targetBody->part->flags111.bits.bit1)
+                    if (targetBody->part->hp > 0 || targetBody->part->battleFlags.bits.staysUp)
                     {
                         s32 fxX = targetBody->baseX / 0x100 + targetBody->ofsX;
                         s32 fxY = targetBody->baseY / 0x100 + targetBody->ofsY;
@@ -1129,7 +1129,7 @@ void hero_b_start_step_14th(struct Actor *body)
 }
 
 // Hero B's hit: once its motion has finished (flags bit 5), every list entry in mode 4
-// that isn't shielded (data->flags110 bit 5) takes the contact action, counted in hero B's
+// that isn't shielded (data->untargetable) takes the contact action, counted in hero B's
 // count, with a popup (effect 0) where the target shows one. Then hero B and its child
 // play action 9 and hero B starts a 32-step motion before hero_b_active_anim_place.
 void hero_b_link_list_objs(struct Actor *body)
@@ -1146,13 +1146,13 @@ void hero_b_link_list_objs(struct Actor *body)
             target = &gWorld->slots[i]->body;
             if (target->mode.bits.side == SIDE_ENEMY)
             {
-                if (!target->part->flags110.bits.bit5)
+                if (!target->part->attackFlags.bits.untargetable)
                 {
                     body_b->statusArg.bits.value = 0x55;
                     body_b->statusExtra = 0xC0;
                     resolve_contact_action(body_b, target, 0, 0, (s32)(gRoom149Layer1 + 0x30D));
                     body_b->count++;
-                    if (target->part->hp > 0 || target->part->flags111.bits.bit1)
+                    if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
                         effect_spawn_at(0, target->baseX / 0x100 + target->ofsX,
                                         target->baseY / 0x100 + target->ofsY, 0, target);
                 }

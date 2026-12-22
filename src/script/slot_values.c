@@ -112,9 +112,9 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
             return 1;
         return 0;
     case 28:
-        return slot->flags111.bits.bit1;
+        return slot->battleFlags.bits.staysUp;
     case 29:
-        return slot->flags110.byte >> 7;
+        return slot->attackFlags.bits.hadTurn;
     default:
         if (ownerKey < 0)
         {
@@ -208,7 +208,7 @@ u32 world_frame_index(struct BattleScript *owner)
 
 /* Frame index for the world's current entry, or -1 when there is none. While the hero menu is
    open (camera target set) it is the target's frame + 0x11; an entry of kind 5 gives 0x10;
-   otherwise it is flags2BF >> 6 unless unk344 bit 7 is set. */
+   otherwise it is turnFlags >> 6 unless unk344 bit 7 is set. */
 u32 world_frame_index_b(struct BattleScript *owner)
 {
     s32 index;
@@ -228,7 +228,7 @@ u32 world_frame_index_b(struct BattleScript *owner)
     if (entry->work.icon.kind == 5)
         return 0x10;
     if ((gWorld->brosCursor & 0x80) == 0)
-        return gWorld->flags2BF.byte >> 6;
+        return gWorld->turnFlags.bits.brosLevel;
     return -1;
 }
 
@@ -460,7 +460,7 @@ void set_cur_flags_both(u32 bits)
     state->flagsToClear |= bits;
 }
 
-/* Sets bit 0 (the flag at gWorld->flags2BF) to `active`. Turning it on refreshes the slot markers;
+/* Sets bit 0 (the flag at gWorld->turnFlags) to `active`. Turning it on refreshes the slot markers;
    turning it off releases the slot objects. */
 void set_world_flag0(u8 active)
 {
@@ -468,7 +468,7 @@ void set_world_flag0(u8 active)
         update_slot_markers();
     else
         release_slot_objects();
-    gWorld->flags2BF.bits.canDodge = active;
+    gWorld->turnFlags.bits.canDodge = active;
 }
 
 /* Starts the motion of slot object `index`: slots 0-7 live in the world's slot table, higher indices in the work buffer
@@ -528,20 +528,18 @@ u8 flag;
 }
 
 /* Adds the object's slot (slot) with its entry (enemyState) to the current owner's task list,
-   then sets bit 2 (0x4) of gWorld->flags2BF. */
+   then sets bit 2 (0x4) of gWorld->turnFlags. */
 void obj_task_attach(struct ActorPart *obj)
 {
     s32 flags;
 
-    task_slot_write(gWorld->cur, obj->slot, obj->unkE8);
-    flags = gWorld->flags2BF.byte;
-    flags |= 4;
-    gWorld->flags2BF.byte = flags;
+    task_slot_write(gWorld->cur, obj->slot, obj->turnScript);
+    gWorld->turnFlags.bits.scriptBusy = 1;
 }
 
 /* Attaches the object's part slot (index slot) to the current task: clears the slot's 0xA0 field,
  * restarts it through cmd_reset_obj_part with params {1, enemyState}, then sets bit 2 (0x4) of
- * gWorld->flags2BF. */
+ * gWorld->turnFlags. */
 void obj_task_attach_idx(struct ActorPart *obj)
 {
     struct TaskPartRec
@@ -553,16 +551,14 @@ void obj_task_attach_idx(struct ActorPart *obj)
     struct World *world = gWorld;
     u8 partIdx = obj->slot;
     struct BattleScript *task = world->cur;
-    u32 arg2 = obj->unkE8;
+    u32 arg2 = obj->turnScript;
     u32 args[2];
     s32 flags;
     args[0] = 1;
     args[1] = arg2;
     (&task->state->main + partIdx)[BATTLE_THREAD_PARTS].thread.flags = 0;
     cmd_reset_obj_part(task, &task->state->main, args, partIdx);
-    flags = gWorld->flags2BF.byte;
-    flags |= 4;
-    gWorld->flags2BF.byte = flags;
+    gWorld->turnFlags.bits.scriptBusy = 1;
 }
 
 /* Returns the index (0-5) of the slot in lock state 2 whose span (maxHp - hp) is widest and
@@ -721,7 +717,7 @@ s8 flag;
         obj = WORK_SLOT_ACTOR(i);
     sprite = obj->sprite;
     if (idx <= 7)
-        gWorld->slots[idx]->flags110.bits.flip = flag;
+        gWorld->slots[idx]->attackFlags.bits.flip = flag;
     if (sprite != NULL)
         sprite->oam.flip.x = flag;
 }
@@ -833,7 +829,7 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
 u32 world_state_copy(void *unused0, struct ScriptThread *thread)
 {
     if ((u8)display_fade_running(gWorld->fader) != 0 || world_entry_ready() != 0 ||
-        gWorld->flags2BF.bits.menuOpen || gWorld->objHook != 0)
+        gWorld->turnFlags.bits.menuOpen || gWorld->objHook != 0)
     {
         thread->pc = thread->cmdStart;
         return 0;
@@ -991,7 +987,7 @@ u32 cmd_obj_flags(void *unused0, struct BattleThread *thread, u32 *args)
 
 /* Command: when the first argument is 0, sets the 2-bit field of gWorld->bits318 chosen by the second
  * argument (field 7 is bits 0-1, each step up is two bits) to the third argument - 1, and copies that
- * value into the top two bits of gWorld->flags2BF (the frame index read by world_frame_index_b).
+ * value into the top two bits of gWorld->turnFlags (the frame index read by world_frame_index_b).
  * Always returns 1. */
 u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
 {
@@ -1002,7 +998,7 @@ u32 cmd_world_bits318(void *unused0, void *unused1, u32 *args)
         u8 *flags;
         gWorld->brosLevels = (gWorld->brosLevels & ~(3 << shift)) | ((*args - 1) << shift);
         v = *args - 1;
-        flags = &gWorld->flags2BF.byte;
+        flags = &gWorld->turnFlags.byte;
         v <<= 6;
         *flags = (*flags & 0x3F) | v;
     }
@@ -1078,7 +1074,7 @@ u32 cmd_call_ca04(void *unused0, void *unused1, u32 *args)
  * Returns 1 (done). */
 u32 cmd_slot_flag_20(void *obj, void *unused, u32 *args)
 {
-    gWorld->slots[args[1]]->flags110.bits.bit5 = args[0] == 0;
+    gWorld->slots[args[1]]->attackFlags.bits.untargetable = args[0] == 0;
     return 1;
 }
 
@@ -1170,7 +1166,7 @@ u32 cmd_obj_chain(struct BattleScript *owner, struct BattleThread *thread, u32 *
 u32 cmd_world_flag_2b4(void *obj, void *unused, u32 *args)
 {
     gWorld->blockedKeys = args[0];
-    gWorld->flags2C1.bits.blocksKeys = 1;
+    gWorld->hitFlags.bits.blocksKeys = 1;
     return 1;
 }
 
@@ -1220,7 +1216,7 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
         set_world_flag0(args[0]);
         break;
     case 2:
-        gWorld->flags0B.bits.hidePanels = (args[0] == 0);
+        gWorld->displayFlags.bits.hidePanels = (args[0] == 0);
         if (args[0] != 0)
         {
             update_slot_markers();
@@ -1241,7 +1237,7 @@ u32 world_cmds_cmd_world_mode(void *obj, void *unused, u32 *args)
         }
         break;
     case 4:
-        gWorld->flags2BF.bits.noCancel = args[0];
+        gWorld->turnFlags.bits.noCancel = args[0];
         break;
     }
     return 1;

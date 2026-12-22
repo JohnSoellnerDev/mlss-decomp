@@ -136,7 +136,7 @@ void hero_b_step_end_d354(struct Actor *body)
 
     if (step_reached(body_b, promptStart))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_40(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
@@ -161,7 +161,7 @@ void hero_b_step_end_d354(struct Actor *body)
     {
         world_mode_set_bit4();
         SET_TIMING_RESULT(body_b, TIMING_MISSED);
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_100(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
@@ -183,7 +183,7 @@ void hero_b_step_end_d354(struct Actor *body)
         goto judged;
 
     SET_TIMING_RESULT(body_b, TIMING_MISSED);
-    if (gWorld->flagsC.bits.slowPress)
+    if (gWorld->brosFlags.bits.slowPress)
         body_speed_100(body_a, body_b, partner);
     else
         body_speed_100(body_a, body_b, partner);
@@ -301,7 +301,7 @@ void hero_b_place_beside_partner(struct Actor *body)
  * Hero B's state while it moves at its target (body->partner), set up by
  * hero_b_place_beside_partner. Once B's motion is done (flag 0x20): if the target was out of reach
  * (place != 0), effect 0x2FF9 and a retry (when this body stands on the field); otherwise B hits:
- * resolve_contact_action applies the attack, a target that survives (hp left, or flags111 bit 1)
+ * resolve_contact_action applies the attack, a target that survives (hp left, or staysUp)
  * gets effect 0x6E3, and B bounces off (action 0x2005, mirrored) into hero_b_set_fall_timers.
  */
 void hero_b_join_partner(struct Actor *body)
@@ -338,7 +338,7 @@ void hero_b_join_partner(struct Actor *body)
             else
             {
                 targetData = target->part;
-                if (targetData->hp > 0 || targetData->flags111.bits.bit1)
+                if (targetData->hp > 0 || targetData->battleFlags.bits.staysUp)
                 {
                     s32 x = target->baseX / 0x100 + target->ofsX;
                     s32 y = target->baseY / 0x100 + target->ofsY;
@@ -444,7 +444,7 @@ void pair_regroup(struct Actor *body)
     body_b->posY = body_a->baseY;
     body_b->posZ = body_a->baseZ;
     body_b->drawDepth = body_a->drawDepth - 1;
-    if (gWorld->flagsC.bits.slowPress)
+    if (gWorld->brosFlags.bits.slowPress)
     {
         for (node = body_a; node != NULL; node = node->child)
             node->motionSpeed = 0x100;
@@ -487,7 +487,7 @@ void pair_regroup(struct Actor *body)
             break;
         slot = &gWorld->slots[place]->body;
         slot->work.queue.next = -2;
-        if (slot->mode.bits.side == SIDE_ENEMY && !slot->part->flags110.bits.bit5)
+        if (slot->mode.bits.side == SIDE_ENEMY && !slot->part->attackFlags.bits.untargetable)
         {
             gWorld->slots[last_place]->body.work.queue.next = place;
             last_place = place;
@@ -512,7 +512,7 @@ void pair_regroup(struct Actor *body)
     body_b->work.queue.height = 0x1400;
     body_a->owner = &gWorld->slots[body_b->work.queue.next]->body;
     copy_pose_offsets(body_a->owner, body_a->child);
-    sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 0 : 2, 0x2093, 0);
+    sprite_set_action(body_a->child, gWorld->brosFlags.bits.showButtons ? 0 : 2, 0x2093, 0);
     body_a->child->sprite->depth = find_lowest_order_pose(body_a->child)->depth - 2;
     body->state = pair_action_a_start;
 }
@@ -551,7 +551,7 @@ void pair_action_a_start(struct Actor *body)
 
     cursor_timer = &hero_b->body.work.queue.height;
     remaining = *cursor_timer;
-    next_remaining = gWorld->flagsC.bits.slowPress ? remaining - 0xCC : remaining - 0x100;
+    next_remaining = gWorld->brosFlags.bits.slowPress ? remaining - 0xCC : remaining - 0x100;
     *cursor_timer = next_remaining;
     if (body_b->work.queue.height > 0)
         return;
@@ -561,14 +561,14 @@ void pair_action_a_start(struct Actor *body)
     {
         body_b->work.queue.raised = 0;
         body_b->work.queue.height = 0x1E00;
-        sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 1 : 3, 0x2093, 0);
+        sprite_set_action(body_a->child, gWorld->brosFlags.bits.showButtons ? 1 : 3, 0x2093, 0);
         return;
     }
 
     /* blink on, over the next slot of the ring (-1 ends a lap) */
     body_b->work.queue.raised = 1;
     body_b->work.queue.height = 0x1400;
-    sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 0 : 2, 0x2093, 0);
+    sprite_set_action(body_a->child, gWorld->brosFlags.bits.showButtons ? 0 : 2, 0x2093, 0);
     body_b->work.queue.next = gWorld->slots[body_b->work.queue.next]->body.work.queue.next;
     if (body_b->work.queue.next == -1)
     {
@@ -631,7 +631,7 @@ void pair_action_a_hold(struct Actor *body)
 
     cursor_timer = &hero_b->body.work.queue.height;
     timer = *cursor_timer;
-    next_timer = gWorld->flagsC.bits.slowPress ? timer - 0xCC : timer - 0x100;
+    next_timer = gWorld->brosFlags.bits.slowPress ? timer - 0xCC : timer - 0x100;
     *cursor_timer = next_timer;
     if (body_b->work.queue.height > 0)
         return;
@@ -640,13 +640,13 @@ void pair_action_a_hold(struct Actor *body)
     {
         body_b->work.queue.raised = 0;
         body_b->work.queue.height = 0x1400;
-        sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 1 : 3, 0x2093, 0);
+        sprite_set_action(body_a->child, gWorld->brosFlags.bits.showButtons ? 1 : 3, 0x2093, 0);
         return;
     }
 
     body_b->work.queue.raised = 1;
     body_b->work.queue.height = 0xF00;
-    sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 0 : 2, 0x2093, 0);
+    sprite_set_action(body_a->child, gWorld->brosFlags.bits.showButtons ? 0 : 2, 0x2093, 0);
     body_b->work.queue.next = gWorld->slots[body_b->work.queue.next]->body.work.queue.next;
     if (body_b->work.queue.next == -1)
     {
@@ -712,7 +712,7 @@ void pair_action_pick_partner(struct Actor *body)
 
     cursor_timer = &hero_b->body.work.queue.height;
     remaining = *cursor_timer;
-    next_remaining = gWorld->flagsC.bits.slowPress ? remaining - 0xCC : remaining - 0x100;
+    next_remaining = gWorld->brosFlags.bits.slowPress ? remaining - 0xCC : remaining - 0x100;
     *cursor_timer = next_remaining;
     if (body_b->work.queue.height > 0)
         return;
@@ -722,14 +722,14 @@ void pair_action_pick_partner(struct Actor *body)
     {
         body_b->work.queue.raised = 0;
         body_b->work.queue.height = 0xA00;
-        sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 1 : 3, 0x2093, 0);
+        sprite_set_action(body_a->child, gWorld->brosFlags.bits.showButtons ? 1 : 3, 0x2093, 0);
         return;
     }
 
     /* blink on, over the next slot of the ring (-1 ends a lap) */
     body_b->work.queue.raised = 1;
     body_b->work.queue.height = 0x700;
-    sprite_set_action(body_a->child, gWorld->flagsC.bits.showButtons ? 0 : 2, 0x2093, 0);
+    sprite_set_action(body_a->child, gWorld->brosFlags.bits.showButtons ? 0 : 2, 0x2093, 0);
     body_b->work.queue.next = gWorld->slots[body_b->work.queue.next]->body.work.queue.next;
     if (body_b->work.queue.next == -1)
     {
@@ -961,7 +961,7 @@ done:
         obj_slot_update(body_b);
         return;
     }
-    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+    if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
     {
         px = partner->baseX / 0x100 + partner->ofsX;
         py = partner->baseY / 0x100 + partner->ofsY;
@@ -1072,12 +1072,12 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
                 sprite_set_action(body_b, 0xD, 0x2061, 0);
                 body_b->sprite->flags.bits.mode = 1;
             }
-            partner->part->flags111.bits.bit1 = 1;
+            partner->part->battleFlags.bits.staysUp = 1;
             body_b->statusArg.bits.value = 0;
             body_b->statusExtra = 0x100;
             resolve_contact_action(body_b, partner, 0, 0, 0x040313A8);
             body_b->count++;
-            if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+            if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
             {
                 spawn_x = partner->baseX / 0x100 + partner->ofsX;
                 spawn_y = partner->baseY / 0x100 + partner->ofsY;
@@ -1113,7 +1113,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
             return;
         }
     }
-    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+    if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
     {
         spawn_x = partner->baseX / 0x100 + partner->ofsX;
         spawn_y = partner->baseY / 0x100 + partner->ofsY;
@@ -1224,12 +1224,12 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
                 sprite_set_action(body_b, 0xD, 0x2061, 0);
                 body_b->sprite->flags.bits.mode = 1;
             }
-            partner->part->flags111.bits.bit1 = 1;
+            partner->part->battleFlags.bits.staysUp = 1;
             body_b->statusArg.bits.value = 0;
             body_b->statusExtra = 0x100;
             resolve_contact_action(body_b, partner, 0, 0, 0x040315A8);
             body_b->count++;
-            if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+            if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
             {
                 spawn_x = partner->baseX / 0x100 + partner->ofsX;
                 spawn_y = partner->baseY / 0x100 + partner->ofsY;
@@ -1261,7 +1261,7 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
         obj_slot_update(body_b);
         return;
     }
-    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+    if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
     {
         spawn_x = partner->baseX / 0x100 + partner->ofsX;
         spawn_y = partner->baseY / 0x100 + partner->ofsY;
@@ -1377,12 +1377,12 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
                 sprite_set_action(body_b, 0xD, 0x2061, 0);
                 body_b->sprite->flags.bits.mode = 1;
             }
-            partner->part->flags111.bits.bit1 = 1;
+            partner->part->battleFlags.bits.staysUp = 1;
             body_b->statusArg.bits.value = 0;
             body_b->statusExtra = 0x100;
             resolve_contact_action(body_b, partner, 0, 0, 0x040317A8);
             body_b->count++;
-            if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+            if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
             {
                 x = partner->baseX / 0x100 + partner->ofsX;
                 y = partner->baseY / 0x100 + partner->ofsY;
@@ -1414,7 +1414,7 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
         obj_slot_update(body_b);
         return;
     }
-    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+    if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
     {
         x = partner->baseX / 0x100 + partner->ofsX;
         y = partner->baseY / 0x100 + partner->ofsY;

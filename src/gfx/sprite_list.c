@@ -120,7 +120,7 @@ void sprite_frame_update(void)
         }
     }
 
-    if (gWorld->flagsC.bits.carrying)
+    if (gWorld->brosFlags.bits.carrying)
     {
         struct ActorPart *leadHero = gWorld->slots[HERO_SLOT_A];
         struct Actor *src;
@@ -427,7 +427,7 @@ struct PaletteFader;
 void update_sprite_list(void)
 {
     s32 visible;
-    struct TaskNode *node = gWorld->list44;
+    struct TaskNode *node = gWorld->modelTasks;
     struct Sprite *entry;
     u32 linkFlags;
 
@@ -519,7 +519,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
     h->body.part = h;
     h->sprite = gWorld->savedPart.sprite;
     h->slot = slot;
-    h->flags110.bits.flip = s4;
+    h->attackFlags.bits.flip = s4;
     h->id = mode;
     h->homeX = h->body.baseX = h->body.posX = a2 << 8;
     h->homeY = h->body.baseY = h->body.posY = a3 << 8;
@@ -570,7 +570,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
             sprite->priority.bits = prio;
             sprite->depth = 0;
         }
-        sprite->oam.flip.x = h->flags110.bits.flip;
+        sprite->oam.flip.x = h->attackFlags.bits.flip;
         sprite->scaleY = 0x100;
         sprite->scaleX = 0x100;
         h->level = stats->level;
@@ -582,9 +582,9 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
         h->stache = stats->stache;
         h->bp = stats->bp;
         h->maxBp = stats->maxBp;
-        h->body.flags78.bits.shadow = 1;
+        h->body.showFlags.bits.shadow = 1;
         h->setup = heroSetup;
-        h->unkE8 = 0;
+        h->turnScript = 0;
         h->body.sprite = sprite;
         h->gearEffect[0] = stats->gearStat[1] + 1;
         h->gearEffect[1] = stats->gearStat[3] + 1;
@@ -615,11 +615,11 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
             sum += gLevelExpTable[0][i].inc[4] + gLevelExpTable[1][i].inc[4];
         h->stache = sum / 2;
         if (setup->shadow != 0)
-            h->body.flags78.bits.shadow = setup->shadow - 1;
+            h->body.showFlags.bits.shadow = setup->shadow - 1;
         else
             h->body.flags.bits.noShadow = 1;
         h->setup = setup;
-        h->unkE8 = template->unk20;
+        h->turnScript = template->turnScript;
         h->template = gWorkBuf->templates + slot;
         *(gWorkBuf->templates + slot) = gPartTemplates[mode];
         setupH = h->setup->spriteId;
@@ -640,7 +640,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
             prio.prio1 = 2;
             prio.prio2 = 2;
             sprite->priority.bits = prio;
-            sprite->oam.flip.x = h->flags110.bits.flip;
+            sprite->oam.flip.x = h->attackFlags.bits.flip;
             sprite->scaleY = 0x100;
             sprite->scaleX = 0x100;
             h->body.sprite = sprite;
@@ -662,7 +662,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
     if (keep == 1)
     {
         h->hp = gWorld->savedPart.hp;
-        h->flags110.bits.hadTurn = gWorld->savedPart.flags110.bits.hadTurn;
+        h->attackFlags.bits.hadTurn = gWorld->savedPart.attackFlags.bits.hadTurn;
         h->bp = gWorld->savedPart.bp;
         h->turns.bits.dropState = gWorld->savedPart.turns.bits.dropState;
         anim_copy_state(&gWorld->savedPart, h);
@@ -892,7 +892,7 @@ void refresh_slots_for_mask(struct Sprite *ent, s32 mode)
    (mask14 0x7800). Otherwise a changed mask14 is added to gWorld->unk12, an entry of bank 1 with
    half1C 0 or 1 goes into gWorld->slot220 (or slot224 when that one is taken), and any other
    entry whose graphic (bank = byte1E low nibble, id unk16) find_entry_code knows gets an
-   alloc_slot_for_node task on gWorld->list4C, unless another hidden entry with the same mask14
+   alloc_slot_for_node task on gWorld->lateTasks, unless another hidden entry with the same mask14
    already holds a slot (flags13 low 2 bits). */
 void sprite_entry_update(struct Sprite *ent)
 {
@@ -926,8 +926,8 @@ void sprite_entry_update(struct Sprite *ent)
         newMask = ent->palMask;
         if (oldMask != newMask)
         {
-            dirtyMask = gWorld->flags12;
-            gWorld->flags12 = dirtyMask | newMask;
+            dirtyMask = gWorld->usedPalettes;
+            gWorld->usedPalettes = dirtyMask | newMask;
         }
         code = ent->paletteId;
         bankBits = ent->banks.byte << 28;
@@ -950,26 +950,19 @@ void sprite_entry_update(struct Sprite *ent)
             {
                 return;
             }
-            other = gModelCtx->first;
-            if (other != NULL)
+            for (other = gModelCtx->first; other != NULL; other = other->next)
             {
-                do
-                {
-                    if (!other->flags.bits.refresh && other != ent && other->palMask == ent->palMask &&
-                        other->flags13.bits.palReady != 0)
-                    {
-                        return;
-                    }
-                    other = other->next;
-                } while (other != NULL);
+                if (!other->flags.bits.refresh && other != ent && other->palMask == ent->palMask &&
+                    other->flags13.bits.palReady != 0)
+                    return;
             }
             taskFn = alloc_slot_for_node;
             task = gWorld->taskFree;
             gWorld->taskFree = task->next;
-            task->next = gWorld->list4C;
+            task->next = gWorld->lateTasks;
             task->fn = taskFn;
             task->timer = 0;
-            gWorld->list4C = task;
+            gWorld->lateTasks = task;
             task->obj = ent;
         }
     }
@@ -1551,7 +1544,7 @@ u16 *emit_active_parts_oam(u16 *oam)
                 offset_three_words(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
-                src = gWorld->shadows[obj->flags78.bits.shadow];
+                src = gWorld->shadows[obj->showFlags.bits.shadow];
                 left = *src++;
                 for (left--; left != -1; left--)
                 {
@@ -1575,7 +1568,7 @@ u16 *emit_active_parts_oam(u16 *oam)
         offset_three_words(gWorld->battleMap, &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
-        frame = gWorld->shadows[obj->flags78.bits.shadow];
+        frame = gWorld->shadows[obj->showFlags.bits.shadow];
         quadCount = *frame++;
         if (obj->baseZ == 0 || (noScale = obj->flags.byte & 2) != 0)
         {

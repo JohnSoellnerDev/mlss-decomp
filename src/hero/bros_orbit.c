@@ -7,7 +7,7 @@
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 #include "struct/actor_part.h"
 #include "struct/bro_stats.h"
 #include "structs.h"
@@ -36,7 +36,7 @@ static inline void actor_end_action(struct Actor *obj)
     if (obj->mode.bits.side == SIDE_HERO)
     {
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 0;
+            obj->part->battleFlags.bits.locked = 0;
         if (obj->child != NULL)
         {
             obj_release(obj->child);
@@ -52,16 +52,16 @@ static inline void actor_end_action(struct Actor *obj)
 
 /*
  * Starts a hero's move with the handler for the battle's current mode and the hero's status:
- * gWorld flagsC bits 7 (0x80) and 4 (0x10) pick one of four handler sets, and within a set the
+ * gWorld brosFlags bits 7 (0x80) and 4 (0x10) pick one of four handler sets, and within a set the
  * hero's status bits 0x400 / 0x800 (the two statuses that swap its sprite set) pick the variant.
  * The plain case sets up hero A's (slot -1) or hero B's (slot -2) move here and arrives through
  * on_arrive. Returns 1 (handled).
  */
 s32 dispatch_slot_by_flags(struct Actor *hero)
 {
-    if (gWorld->flagsC.bits.carrying)
+    if (gWorld->brosFlags.bits.carrying)
     {
-        if (gWorld->flagsC.bits.showButtons)
+        if (gWorld->brosFlags.bits.showButtons)
         {
             if ((hero->part->status & 0x400) != 0)
                 return dispatch_slot_random_jump_b(hero);
@@ -75,7 +75,7 @@ s32 dispatch_slot_by_flags(struct Actor *hero)
             return hold_decay_dispatch_slot_pause_jump(hero);
         return random_jump_dispatch_slot_random_jump(hero);
     }
-    if (gWorld->flagsC.bits.showButtons)
+    if (gWorld->brosFlags.bits.showButtons)
     {
         if ((hero->part->status & 0x400) != 0)
             return dispatch_slot_list(hero);
@@ -145,7 +145,7 @@ void slot_wait_then_resume(struct Actor *hero)
     }
     sprite_set_action(hero, 6, -1, 0);
     hero->sprite->flags.bits.mode = 1;
-    hero->flags77.bits.contact = CONTACT_JUMP;
+    hero->touchFlags.bits.contact = CONTACT_JUMP;
     {
         hero->state = gWorld->savedState[~hero->part->id];
         gWorld->savedState[~hero->part->id] = NULL;
@@ -154,14 +154,14 @@ void slot_wait_then_resume(struct Actor *hero)
 
 /*
  * Sets up a hero's orbit move with the handler for the battle's current mode and the hero's
- * status, like dispatch_slot_by_flags: gWorld flagsC bit 7 (0x80) picks the handler set, and the
- * hero's status bits 0x400 / 0x800 pick the variant. The plain case clears flags77 bits 5-6,
+ * status, like dispatch_slot_by_flags: gWorld brosFlags bit 7 (0x80) picks the handler set, and the
+ * hero's status bits 0x400 / 0x800 pick the variant. The plain case clears skipHurt and hitOnce,
  * takes over the hero's hammerScale and
  * spawns the orbit child next (dispatch_slot_spawn_ext), ending through end_action. Returns 1.
  */
 s32 setup_slot_by_flags(struct Actor *hero)
 {
-    if (gWorld->flagsC.bits.carrying)
+    if (gWorld->brosFlags.bits.carrying)
     {
         if ((hero->part->status & 0x400) != 0)
             return charge_release_setup_slot_state(hero);
@@ -173,8 +173,8 @@ s32 setup_slot_by_flags(struct Actor *hero)
         return jump_orbit_setup_slot_spawn(hero);
     if ((hero->part->status & 0x800) != 0)
         return list_slot_start(hero);
-    hero->flags77.bits.hitOnce = 0;
-    hero->flags77.bits.skipHurt = 0;
+    hero->touchFlags.bits.hitOnce = 0;
+    hero->touchFlags.bits.skipHurt = 0;
     {
         u32 *dest;
 
@@ -221,7 +221,7 @@ void orbit_slots_spawn_orbit_child(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xF4;
     child->boxMaxY = 4;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -416,7 +416,7 @@ void orbit_position_a(struct Actor *obj)
         obj->timer = 0;
         obj->state = finish_orbit;
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
     }
     else
     {
@@ -430,7 +430,7 @@ void orbit_position_a(struct Actor *obj)
 void finish_orbit(struct Actor *obj)
 {
     if (obj->part != NULL)
-        obj->part->flags111.bits.locked = 0;
+        obj->part->battleFlags.bits.locked = 0;
     if (poll_action_end(obj) == 0 && obj->timer++ > 23)
         actor_end_action(obj);
 }
@@ -451,7 +451,7 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -12;
     child->boxMaxY = 4;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -547,8 +547,8 @@ void orbit_slots_orbit_step_d(struct Actor *obj)
 
 static inline void clear_switches(struct Actor *obj)
 {
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
 }
 
 /* Waits while the button (keyMask) is held. On release it starts orbit b: the child starts half a
@@ -653,7 +653,7 @@ void orbit_position_b(struct Actor *obj)
         obj->timer = 0;
         obj->state = finish_orbit_b;
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
         return;
     }
     obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
@@ -674,7 +674,7 @@ static inline void finish_pose_and_action(struct Actor *obj)
 void finish_orbit_b(struct Actor *obj)
 {
     if (obj->part != NULL)
-        obj->part->flags111.bits.locked = 0;
+        obj->part->battleFlags.bits.locked = 0;
     if (poll_action_end(obj) == 0)
     {
         if (obj->timer++ > 0x1B)
@@ -682,7 +682,7 @@ void finish_orbit_b(struct Actor *obj)
             if (obj->mode.bits.side == SIDE_HERO)
             {
                 if (obj->part != NULL)
-                    obj->part->flags111.bits.locked = 0;
+                    obj->part->battleFlags.bits.locked = 0;
                 if (obj->child != NULL)
                 {
                     obj_release(obj->child);
@@ -721,7 +721,7 @@ void enter_jump_arc_fall_a(struct Actor *obj)
         return;
     sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = 1;
-    obj->flags77.bits.contact = CONTACT_JUMP;
+    obj->touchFlags.bits.contact = CONTACT_JUMP;
     obj->state = jump_arc_fall_a;
 }
 
@@ -749,7 +749,7 @@ void jump_arc_fall_a(struct Actor *obj)
     *vspeed = next;
     if (obj->posZ > obj->part->homeZ)
         return;
-    obj->flags77.bits.contact = CONTACT_BODY;
+    obj->touchFlags.bits.contact = CONTACT_BODY;
     obj->posZ = obj->part->homeZ;
     sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -782,7 +782,7 @@ void enter_jump_arc_fall_b(struct Actor *obj)
         return;
     sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = 1;
-    obj->flags77.bits.contact = CONTACT_JUMP;
+    obj->touchFlags.bits.contact = CONTACT_JUMP;
     obj->state = jump_arc_fall_b;
 }
 
@@ -810,7 +810,7 @@ void jump_arc_fall_b(struct Actor *obj)
     *vspeed = next;
     if (obj->posZ > obj->part->homeZ)
         return;
-    obj->flags77.bits.contact = CONTACT_BODY;
+    obj->touchFlags.bits.contact = CONTACT_BODY;
     obj->posZ = obj->part->homeZ;
     sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -856,7 +856,7 @@ void end_action(struct Actor *obj)
     if (obj->mode.bits.side == SIDE_HERO)
     {
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 0;
+            obj->part->battleFlags.bits.locked = 0;
         if (obj->child != NULL)
         {
             obj_release(obj->child);
@@ -938,7 +938,7 @@ void jump_orbit_arc_rise_a(struct Actor *obj)
     {
         sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
         obj->sprite->flags.bits.mode = 1;
-        obj->flags77.bits.contact = CONTACT_JUMP;
+        obj->touchFlags.bits.contact = CONTACT_JUMP;
     }
 }
 
@@ -957,7 +957,7 @@ void jump_orbit_arc_rise_b(struct Actor *obj)
     {
         sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
         obj->sprite->flags.bits.mode = 1;
-        obj->flags77.bits.contact = CONTACT_JUMP;
+        obj->touchFlags.bits.contact = CONTACT_JUMP;
     }
 }
 
@@ -973,7 +973,7 @@ void jump_orbit_arc_land_a(struct Actor *obj)
     obj->posZ = newH;
     if (newH <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -992,7 +992,7 @@ void jump_orbit_arc_land_b(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1039,7 +1039,7 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xFD;
     child->boxMaxY = 3;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -1101,7 +1101,7 @@ void jump_orbit_step_a(struct Actor *obj)
 void jump_orbit_step_b(struct Actor *obj)
 {
     obj->state = jump_orbit_step_b;
-    if (obj->mode.byte & MODE_HOLD)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1140,7 +1140,7 @@ void jump_orbit_step_b(struct Actor *obj)
  * frames the pose's hold bit is cleared. */
 void jump_orbit_hold_a(struct Actor *obj)
 {
-    if (obj->mode.byte & MODE_HOLD)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1198,7 +1198,7 @@ void jump_orbit_circle_a(struct Actor *obj)
     s32 angle;
     s32 centerH;
 
-    if (obj->mode.byte & MODE_HOLD)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1234,7 +1234,7 @@ void jump_orbit_circle_a(struct Actor *obj)
         obj->timer = 0;
         obj->state = jump_orbit_end_a;
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
         return;
     }
     obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
@@ -1257,7 +1257,7 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -3;
     child->boxMaxY = 3;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -1357,7 +1357,7 @@ void jump_orbit_step_d(struct Actor *obj)
  * frames the pose's hold bit is cleared. */
 void jump_orbit_hold_b(struct Actor *obj)
 {
-    if (obj->mode.byte & MODE_HOLD)
+    if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
@@ -1450,7 +1450,7 @@ void jump_orbit_circle_b(struct Actor *obj)
         obj->timer = 0;
         obj->state = jump_orbit_end_b;
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
         return;
     }
     obj->sprite->flags.bits.hold = 1; /* PoseFlagBits.hold = 1 */
@@ -1462,7 +1462,7 @@ void jump_orbit_circle_b(struct Actor *obj)
 void jump_orbit_end_b(struct Actor *obj)
 {
     if (obj->part != NULL)
-        obj->part->flags111.bits.locked = 0;
+        obj->part->battleFlags.bits.locked = 0;
     if (obj->mode.bits.hold)
         end_action(obj);
     else
@@ -1477,8 +1477,8 @@ void jump_orbit_end_b(struct Actor *obj)
 void jump_orbit_end_a(struct Actor *obj)
 {
     if (obj->part != NULL)
-        obj->part->flags111.bits.locked = 0;
-    if (obj->mode.byte & MODE_HOLD)
+        obj->part->battleFlags.bits.locked = 0;
+    if (obj->mode.bits.hold)
         end_action(obj);
     else
     {
@@ -1631,7 +1631,7 @@ void jump_orbit_arc_rise_c(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.contact = CONTACT_JUMP;
+            obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -1650,7 +1650,7 @@ void jump_orbit_arc_rise_d(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.contact = CONTACT_JUMP;
+            obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -1668,7 +1668,7 @@ void jump_orbit_arc_land_c(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
         obj->state = jump_orbit_finish_if_pose_visible_c;
@@ -1687,7 +1687,7 @@ void jump_orbit_arc_land_d(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
         obj->state = jump_orbit_finish_if_pose_visible_d;
@@ -1733,7 +1733,7 @@ void jump_orbit_spawn_orbit_child_c(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -3;
     child->boxMaxY = 3;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -1951,7 +1951,7 @@ void hold_orbit_circle_a(struct Actor *obj)
         obj->state = orbit_end_wait_a;
         if (obj->part != NULL)
         {
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
         }
     }
     else
@@ -1977,7 +1977,7 @@ void hold_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -3;
     child->boxMaxY = 3;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -2198,7 +2198,7 @@ void hold_orbit_circle_b(struct Actor *obj)
         obj->state = orbit_end_wait_b;
         if (obj->part != NULL)
         {
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
         }
     }
     else
@@ -2214,7 +2214,7 @@ void orbit_end_wait_b(struct Actor *obj)
 {
     if (obj->part != NULL)
     {
-        obj->part->flags111.bits.locked = 0;
+        obj->part->battleFlags.bits.locked = 0;
     }
     if (obj->mode.bits.hold)
     {
@@ -2235,7 +2235,7 @@ void orbit_end_wait_a(struct Actor *obj)
 {
     if (obj->part != NULL)
     {
-        obj->part->flags111.bits.locked = 0;
+        obj->part->battleFlags.bits.locked = 0;
     }
     if (obj->mode.bits.hold)
     {
@@ -2268,8 +2268,8 @@ void hold_release(struct Actor *obj)
  * end_action as the callback. Returns 1. */
 s32 list_slot_start(struct Actor *obj)
 {
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = dispatch_slot_orbit;
     obj->handler68 = end_action;
@@ -2314,8 +2314,8 @@ s32 slot_begin_a(struct Actor *obj)
 
     obj->attack = gAnim374;
     stats = &gParty->bros[PARTY_LUIGI];
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
     obj->sprite->animSpeed = 0x10;
@@ -2333,8 +2333,8 @@ s32 slot_begin_b(struct Actor *obj)
 
     obj->attack = gAnim278;
     stats = &gParty->bros[PARTY_MARIO];
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = stats->jumpScale;
     sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
     obj->sprite->animSpeed = 0x30;
@@ -2409,7 +2409,7 @@ void hold_orbit_arc_rise_a(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.contact = CONTACT_JUMP;
+            obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -2428,7 +2428,7 @@ void hold_orbit_arc_rise_b(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.contact = CONTACT_JUMP;
+            obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -2445,7 +2445,7 @@ void hold_orbit_arc_land_a(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
         obj->state = hold_orbit_finish_if_pose_visible_a;
@@ -2464,7 +2464,7 @@ void hold_orbit_arc_land_b(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
         obj->state = hold_orbit_finish_if_pose_visible_b;

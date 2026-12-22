@@ -138,7 +138,7 @@ void hero_a_press_pose_cdbd4(struct Actor *body)
     reached:
         if (r)
         {
-            if (gWorld->flagsC.bits.slowPress)
+            if (gWorld->brosFlags.bits.slowPress)
                 body_speed_50(a, b, partner);
             else
                 body_speed_100(a, b, partner);
@@ -191,9 +191,9 @@ after_zero:
         {
             s32 n = a->work.press.hits++;
             s32 limit;
-            if (gWorld->flags2BF.bits.brosLevel == 0)
+            if (gWorld->turnFlags.bits.brosLevel == 0)
                 limit = 8 - DIV(0x70, n + 0xF);
-            else if (gWorld->flags2BF.bits.brosLevel == 1)
+            else if (gWorld->turnFlags.bits.brosLevel == 1)
                 limit = 0x14 - DIV(400, n + 0x15);
             else
                 limit = 0x1E - DIV(900, n + 0x1F);
@@ -369,7 +369,7 @@ void hero_b_child_follow_partner(struct Actor *body)
 
 /* Hero B moves toward its target, carrying hero A's child along in X. On arrival (flag 0x20) it
  * plays sound 0x55, resets its scale, resolves the contact with its partner and, while the
- * partner is shown or linked (data bit 1 of flags111), spawns effect 0x7D at the partner's target
+ * partner is shown or linked (data staysUp), spawns effect 0x7D at the partner's target
  * point. An active hero B then starts action 2 (0x2065), and the state moves on to
  * hero_b_finish_child_anim9_alt. */
 void hero_b_active_link_partner_anchor(struct Actor *body)
@@ -388,7 +388,7 @@ void hero_b_active_link_partner_anchor(struct Actor *body)
         body_b->statusExtra = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, (s32)(gPairContactActionTable + 0x1E7C));
         body_b->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             effect_spawn_at(0x7D, partner->baseX / 0x100 + partner->ofsX,
                             partner->baseY / 0x100 + partner->ofsY, 0, partner);
@@ -463,7 +463,7 @@ void hero_a_spawn_linked_child(struct Actor *body)
     struct Actor *aChild;
     u16 height;
 
-    body->owner->part->flags111.bits.bit1 = 1;
+    body->owner->part->battleFlags.bits.staysUp = 1;
     body_a->work.press.shots--;
     child = obj_spawn_linked(body_a, 0, NULL);
     /* drawn right above hero A, 14 px ahead and 16 px up */
@@ -536,7 +536,7 @@ void hero_a_child_window_eb9c(struct Actor *body)
 
     if (step_reached(hero_a->child, lead24))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_50(hero_a, hero_b, partner);
         else
             body_speed_100(hero_a, hero_b, partner);
@@ -704,7 +704,7 @@ void hero_b_match_partner(struct Actor *body)
  * Moves hero B on toward its motion target, carrying hero A's child along by the same
  * x step. Once B arrives (HERO_FLAG_MOTION_DONE): unlinks the partner, plays sound 0x63,
  * resets B's cc bits and scale, resolves B's contact with the partner and counts it,
- * spawns effect 0x7D at the partner when it still has hp left (or flags111 bit 1),
+ * spawns effect 0x7D at the partner when it still has hp left (or staysUp),
  * plays B's action 2 (0x2065) and goes on to hero_b_finish_child_anim9.
  */
 void hero_b_partner_link_fx(struct Actor *body)
@@ -718,13 +718,13 @@ void hero_b_partner_link_fx(struct Actor *body)
     body_a->child->posX += body_b->posX - body_b->baseX;
     if (hero_b->body.flags.motion.done)
     {
-        partner->part->flags111.bits.bit1 = 0;
+        partner->part->battleFlags.bits.staysUp = 0;
         set_slot_value(0x63, -1); /* plays sound 0x63 */
         hero_b->body.statusArg.bits.value = 0;
         hero_b->body.statusExtra = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, (s32)(gPairContactActionTable + 0x1F7C));
         body_b->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             effect_spawn_at(0x7D, partner->baseX / 0x100 + partner->ofsX,
                             partner->baseY / 0x100 + partner->ofsY, 0, partner);
@@ -861,7 +861,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
 
         if (step_reached(body_a, leadStep))
         {
-            if (gWorld->flagsC.bits.slowPress)
+            if (gWorld->brosFlags.bits.slowPress)
                 body_speed_30(body_a, body_b, partner);
             else
                 body_speed_100(body_a, body_b, partner);
@@ -951,7 +951,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     body->statusExtra = 0x100;
     resolve_contact_action(body, partner, 0, 0, 0x0413428C);
     body->count++;
-    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+    if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         effect_spawn_at(0x6A, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY,
                         0, partner);
     obj_release(body);
@@ -960,7 +960,7 @@ void hero_a_release_body_cf9f4(struct Actor *body)
     if (body_a->work.press.shots > 0)
         return;
 
-    partner->part->flags111.bits.bit1 = 0;
+    partner->part->battleFlags.bits.staysUp = 0;
     if (partner->part->hp == 0)
         obj_stop(partner);
 
@@ -1018,7 +1018,7 @@ void hero_body_blend_to_a(struct Actor *body)
     }
     else
     {
-        body->flags78.bits.shadow = DIV(count, 3);
+        body->showFlags.bits.shadow = DIV(count, 3);
         sprite_set_action(body, body->sprite->anim + 1, 0, 0);
         body->sprite->flags.bits.mode = 1;
         next = body_anim_next_then_end;
@@ -1205,7 +1205,7 @@ void hero_a_step_press_pose_d0878(struct Actor *body)
 
     if (step_reached(heroA->child, lead24))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_50(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -1412,7 +1412,7 @@ void hero_child_place_on_partner(struct Actor *body)
 /* Body state: steps the motion of hero A's child. Once that motion ends (flag 0x20): clears the
  * partner's partnerLinked bit, plays sound 0x55, sets the child's cc to 0x46 and scale to 0x100,
  * resolves the child's contact with the partner (script 0x0413438C) and counts it, spawns effect
- * 0x7D at the partner's spot when the partner shows its timer or has flags111 bit 1, and goes on
+ * 0x7D at the partner's spot when the partner shows its timer or has staysUp, and goes on
  * to hero_a_child_remove. */
 void hero_a_child_link_partner_fx(struct Actor *body)
 {
@@ -1423,13 +1423,13 @@ void hero_a_child_link_partner_fx(struct Actor *body)
     step_motion(body_a->child);
     if (body_a->child->flags.motion.done)
     {
-        partner->part->flags111.bits.bit1 = 0;
+        partner->part->battleFlags.bits.staysUp = 0;
         set_slot_value(0x55, -1);
         body_a->child->statusArg.bits.value = 0x46;
         body_a->child->statusExtra = 0x100;
         resolve_contact_action(body_a->child, partner, 0, 0, 0x0413438C);
         body_a->child->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             /* positions are 24.8 fixed point */
             effect_spawn_at(0x7D, (partner->baseX / 256) + partner->ofsX,
@@ -1580,7 +1580,7 @@ void body_step_window_d16c0(struct Actor *body)
     body->statusExtra = 0x100;
     resolve_contact_action(body, partner, 0, 0, 0x0413428C);
     body->count++;
-    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+    if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
     {
         effect_spawn_at(0x6A, partner->baseX / 256 + partner->ofsX, partner->baseY / 256 + partner->ofsY, 0,
                         partner);
@@ -1723,7 +1723,7 @@ void hero_a_step_window_20e8(struct Actor *body)
 
     if (step_reached(heroA, start))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_40(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -1740,7 +1740,7 @@ void hero_a_step_window_20e8(struct Actor *body)
             world_mode_set_bit4();
             if ((gWorld->mode.bits.pressOpen & ~1) == 0)
             {
-                if (gWorld->flagsC.bits.slowPress)
+                if (gWorld->brosFlags.bits.slowPress)
                     body_speed_100(heroA, heroB, partner);
                 else
                     body_speed_100(heroA, heroB, partner);
@@ -1757,7 +1757,7 @@ void hero_a_step_window_20e8(struct Actor *body)
     {
         world_mode_set_bit4();
         heroA->u.dx = (heroA->u.dx & 0xFFF) | 0x1000;
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_100(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -1780,7 +1780,7 @@ void hero_a_step_window_20e8(struct Actor *body)
         goto after_zero;
 
     heroA->u.dx = (heroA->u.dx & 0xFFF) | 0x1000;
-    if (gWorld->flagsC.bits.slowPress)
+    if (gWorld->brosFlags.bits.slowPress)
         body_speed_100(heroA, heroB, partner);
     else
         body_speed_100(heroA, heroB, partner);
@@ -2014,13 +2014,13 @@ void body_link_partner_fx_slot55(struct Actor *body)
     step_motion(body);
     if (body->flags.motion.done)
     {
-        target->part->flags111.bits.bit1 = 0;
+        target->part->battleFlags.bits.staysUp = 0;
         set_slot_value(0x55, -1);
         body->statusArg.bits.value = 0x19;
         body->statusExtra = 0x100;
         resolve_contact_action(body, target, 0, 0, 0x0423448C);
         body->count++;
-        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
             switch (body->sprite->anim - 3)
             {
@@ -2228,13 +2228,13 @@ void body_link_partner_fx_slot9d(struct Actor *body)
     step_motion_scaled(body);
     if (body->flags.motion.done)
     {
-        partner->part->flags111.bits.bit1 = 0;
+        partner->part->battleFlags.bits.staysUp = 0;
         set_slot_value(0x9D, -1);
         body->statusArg.bits.value = 0x5F;
         body->statusExtra = 0x100;
         resolve_contact_action(body, partner, 0, 0, 0x0423458C);
         body->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             /* effect position: the partner's target (8.8 fixed point) plus its offset */
             switch (body->sprite->anim)

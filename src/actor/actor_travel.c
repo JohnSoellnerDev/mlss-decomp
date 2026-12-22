@@ -9,7 +9,7 @@
 #include "struct/world.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
 #include "actor/actor_travel.h"
@@ -91,7 +91,7 @@ void spawn_child_4059(struct Actor *obj)
                          1, 1);
         obj->child = shot;
         shot->drawGroup = 0xFF;
-        shot->flags78.bits.shadow = 1;
+        shot->showFlags.bits.shadow = 1;
         pass_work(shot, obj);
         /* fly to the owner part's target (absolute target, speed 3.0) */
         shot->targetX = owner->part->homeX;
@@ -128,7 +128,7 @@ void spawn_child_4059_b(struct Actor *obj)
                           obj->posZ / 0x100 + 0x32, 1, 1);
         obj->child = child;
         child->drawGroup = 0xFF;
-        child->flags78.bits.shadow = 1;
+        child->showFlags.bits.shadow = 1;
         pass_work(child, obj);
         child->targetX = owner->part->homeX;
         child->targetY = owner->part->homeY;
@@ -170,8 +170,8 @@ void release_then_move(struct Actor *obj)
 // A spawned part takes over bits 5 and 6 of the template flags.
 static inline void copy_template_flags(struct Actor *part, struct ActorPart *data)
 {
-    part->flags77.bits.hitOnce = data->body.flags77.bits.hitOnce;
-    part->flags77.bits.skipHurt = data->body.flags77.bits.skipHurt;
+    part->touchFlags.bits.hitOnce = data->body.touchFlags.bits.hitOnce;
+    part->touchFlags.bits.skipHurt = data->body.touchFlags.bits.skipHurt;
 }
 
 // How far (in pixels) a jumping part lands past its owner, by its mode.
@@ -225,7 +225,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
         obj->child = shot;
 
         shot->drawGroup = 0xFF;
-        shot->flags78.bits.shadow = 1;
+        shot->showFlags.bits.shadow = 1;
         pass_work(shot, obj);
         shot->timer = 0;
 
@@ -271,7 +271,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
         obj->child = shot;
 
         shot->drawGroup = 0xFF;
-        shot->flags78.bits.shadow = 1;
+        shot->showFlags.bits.shadow = 1;
         pass_work(shot, obj);
         shot->timer = 0;
 
@@ -317,7 +317,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
         obj->child = shot;
 
         shot->drawGroup = 0xFF;
-        shot->flags78.bits.shadow = 1;
+        shot->showFlags.bits.shadow = 1;
         pass_work(shot, obj);
         shot->timer = 0;
 
@@ -338,7 +338,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
 
 // Once the current animation has ended: switch to action 9, play sound 0x85 and launch a shot
 // (object 0x4068) from just in front of the actor toward the owner's target position, offset by
-// (timer, vars[1], vars[2]) pixels. The shot inherits the actor's flags77 bits 5 and 6 and bursts
+// (timer, vars[1], vars[2]) pixels. The shot inherits skipHurt and hitOnce and bursts
 // into an effect when it arrives (place_effect_and_remove).
 void spawn_child_4068_sprite_d(struct Actor *obj)
 {
@@ -364,7 +364,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
         obj->child = shot;
 
         shot->drawGroup = 0xFF;
-        shot->flags78.bits.shadow = 1;
+        shot->showFlags.bits.shadow = 1;
         pass_work(shot, obj);
         shot->timer = 0;
 
@@ -882,7 +882,7 @@ void spawn_part_by_mode(struct Actor *obj)
         part = obj_spawn(obj->part, 0x405D, x, y, obj->posZ / 0x100, 1, 1);
         obj->child = part;
         part->drawGroup = 0xFF;
-        part->flags78.bits.shadow = 1;
+        part->showFlags.bits.shadow = 1;
         pass_work(part, obj);
         part->attack = obj->attack;
         part->ground = obj->ground;

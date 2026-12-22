@@ -285,7 +285,7 @@ void fall_and_release(struct Actor *body)
     if (body->sprite->y >= partner->sprite->y + 0x20)
     {
         obj_detach_active(body->sprite);
-        if (gWorld->flagsC.bits.carrying)
+        if (gWorld->brosFlags.bits.carrying)
         {
             struct Actor *otherHero = heroB;
 
@@ -313,7 +313,7 @@ void place_at_focus_y(struct Actor *body)
     if (body->owner->child == NULL)
     {
         gBldAlphaShadow = 0x808; /* EVB 8, EVA 8 */
-        sprite_set_action(body, 0, gActionCodes[world->flagsC.bits.carrying][0][0] + ~body->part->id, 0);
+        sprite_set_action(body, 0, gActionCodes[world->brosFlags.bits.carrying][0][0] + ~body->part->id, 0);
         body->sprite->flags.bits.hold = 1;
         body->baseZ = body->posZ = ((obj_last_y((*pworld)->battleMap) << 16) >> 8) + body->part->homeY;
         if (body->part->hp != 0)
@@ -1076,7 +1076,7 @@ void set_focus_pos_a(struct Actor *body)
     body->baseX = startX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
-    body->flags78.bits.shadow = 1;
+    body->showFlags.bits.shadow = 1;
     if (body->part->hp != 0)
     {
         destX = (s16)obj_last_x(gWorld->battleMap) + 0xE0;

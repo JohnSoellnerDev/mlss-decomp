@@ -62,7 +62,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
 
     aPart = actor->part;
     tPart = target->part;
-    gWorld->flags2C1.bits.fixedDamage = 0;
+    gWorld->hitFlags.bits.fixedDamage = 0;
     if (tPart->body.mode.bits.side != SIDE_HERO && tPart->body.mode.bits.side != SIDE_ENEMY)
     {
         return -1;
@@ -71,7 +71,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     {
         target = &target->part->body;
     }
-    gWorld->flags2C1.bits.stage = ((u32)flags >> 19) & 1;
+    gWorld->hitFlags.bits.stage = ((u32)flags >> 19) & 1;
     power = -1;
     scale = 0x100;
     effect = 0;
@@ -158,13 +158,13 @@ l_e62a:
 l_e68a:
     if (code == 2)
     {
-        gWorld->flags2C1.bits.fixedDamage = 1;
+        gWorld->hitFlags.bits.fixedDamage = 1;
         power = 1;
         code = 0;
     }
     if (code > 0)
     {
-        gWorld->flags2C1.bits.fixedDamage = 0;
+        gWorld->hitFlags.bits.fixedDamage = 0;
         return (code == 1) ? 1 : 2;
     }
 
@@ -392,7 +392,7 @@ l_e9ea:
         }
     }
 
-    if (!tPart->flags111.bits.bit1 && tPart->hp == 0)
+    if (!tPart->battleFlags.bits.staysUp && tPart->hp == 0)
     {
         obj_stop(&tPart->body);
         tPart->status = 0;
@@ -459,7 +459,7 @@ s32 partner_link_update(struct Actor *obj, struct Actor *partner, s32 kind)
         partner->dh = effect;
     }
     apply_partner_effect(obj, partner, amount, effect, partner->posX / 0x100, partner->posZ / 0x100, 0);
-    if (!partner->part->flags111.bits.bit1)
+    if (!partner->part->battleFlags.bits.staysUp)
     {
         if (partner->part->hp == 0)
         {
@@ -480,7 +480,7 @@ s32 partner_link_update(struct Actor *obj, struct Actor *partner, s32 kind)
 /*
  * Takes a random step off the partner's remaining count (hp, clamped at zero): 2-6 when
  * unk120's low bits are set, else 4-12, doubled while the world's flags bit 0 is set. At zero
- * the object stops (unless flags111 bit 1 holds it). Then it sets the step and the display offsets
+ * the object stops (unless staysUp holds it). Then it sets the step and the display offsets
  * from its position. A negative id takes the figure path: it sets the sprite code, sets the
  * world's figure mode once the count is used up, and plays a sound.
  */
@@ -499,7 +499,7 @@ u32 hero_random_offset(struct Actor *obj)
         state->hp = 0;
     else
         state->hp -= amount;
-    if (!state->flags111.bits.bit1)
+    if (!state->battleFlags.bits.staysUp)
     {
         if (state->hp == 0)
         {
@@ -562,16 +562,16 @@ void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amou
 
     if (target->part == NULL)
     {
-        gWorld->flags2C1.bits.fixedDamage = 0;
+        gWorld->hitFlags.bits.fixedDamage = 0;
         return;
     }
     if (target->part->id < 0)
     {
-        gWorld->flags2C1.bits.fixedDamage = 0;
+        gWorld->hitFlags.bits.fixedDamage = 0;
         attach_marker_to_part(attacker, target, amount, code_idx, pos_x, pos_z, 0);
         return;
     }
-    if (!gWorld->flags2C1.bits.fixedDamage)
+    if (!gWorld->hitFlags.bits.fixedDamage)
     {
         attacker_stats = attacker->part;
         if (attacker_stats->onceScale != 0)
@@ -582,11 +582,11 @@ void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amou
         if (attacker->part->gearEffect[0] == 9)
             amount = (amount > 0) ? party_gear_apply(amount, 0) : party_gear_apply(amount, 1);
     }
-    gWorld->flags2C1.bits.fixedDamage = 0;
+    gWorld->hitFlags.bits.fixedDamage = 0;
     if (gWorld->flags.bits.doubleDamage)
         amount *= 2;
     target->mode.bits.hurt = 1;
-    if (!target->flags77.bits.noDamage)
+    if (!target->touchFlags.bits.noDamage)
     {
         if (target->part->hp <= amount)
             target->part->hp = 0;
@@ -649,9 +649,9 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
         return;
     kind = part->id;
     if (kind == -2)
-        obj->flags77.bits.hitLuigi = 1;
+        obj->touchFlags.bits.hitLuigi = 1;
     if (kind == -1)
-        obj->flags77.bits.hitMario = 1;
+        obj->touchFlags.bits.hitMario = 1;
     marker->mode.bits.hurt = 1;
     obj_part = obj->part;
     if (obj_part->onceScale != 0)
@@ -673,7 +673,7 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
     }
     attack = obj->attack;
     marker->jumpInit =
-        attack != NULL ? gActionCodes[gWorld->flagsC.bits.carrying][attack->codes[0]][column] : 0;
+        attack != NULL ? gActionCodes[gWorld->brosFlags.bits.carrying][attack->codes[0]][column] : 0;
     if (attack != NULL && attack->codes[0] != 0)
     {
         if (kind == -1)
@@ -716,7 +716,7 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
     marker->popupX = arg5;
     marker->popupY = marker->posY / 0x100;
     marker->popupZ = arg6;
-    gWorld->flags2C1.byte |= 1;
+    gWorld->hitFlags.bits.heroHurt = 1;
     set_cur_flags_both(0x10000);
 }
 
@@ -769,7 +769,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->flags2BF.bits.brosLevel + 1)
+            switch (gWorld->turnFlags.bits.brosLevel + 1)
             {
             case 1:
                 factor = 0xF5;
@@ -839,7 +839,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->flags2BF.bits.brosLevel + 1)
+            switch (gWorld->turnFlags.bits.brosLevel + 1)
             {
             case 1:
                 factor = 0xF5;
@@ -921,7 +921,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->flags2BF.bits.brosLevel + 1)
+            switch (gWorld->turnFlags.bits.brosLevel + 1)
             {
             case 1:
                 factor = 0xCC;
@@ -1000,7 +1000,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->flags2BF.bits.brosLevel + 1)
+            switch (gWorld->turnFlags.bits.brosLevel + 1)
             {
             case 1:
                 factor = 0xCC;
@@ -1061,7 +1061,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->flags2BF.bits.brosLevel + 1)
+            switch (gWorld->turnFlags.bits.brosLevel + 1)
             {
             case 1:
                 factor = 0xCC;
@@ -1138,7 +1138,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->flags2BF.bits.brosLevel + 1)
+            switch (gWorld->turnFlags.bits.brosLevel + 1)
             {
             case 1:
                 factor = 0xF5;
@@ -1211,7 +1211,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->flags2BF.bits.brosLevel + 1)
+            switch (gWorld->turnFlags.bits.brosLevel + 1)
             {
             case 1:
                 factor = 0xF5;
@@ -1266,7 +1266,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
             s32 damage;
             s32 scale;
 
-            switch (gWorld->flags2BF.bits.brosLevel + 1)
+            switch (gWorld->turnFlags.bits.brosLevel + 1)
             {
             case 1:
                 factor = 0xCC;

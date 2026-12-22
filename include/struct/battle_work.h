@@ -86,7 +86,7 @@ struct BattleWork
 
     union
     {
-        u32 windows[2][160]; /* the window's edges on each line; World.flags0B bit 5 picks one */
+        u32 windows[2][160]; /* the window's edges on each line; lineBuffer picks one */
         u8 scroll[2][160 * 16]; /* the BG scroll registers for each line */
 
         struct

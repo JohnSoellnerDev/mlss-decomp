@@ -137,7 +137,7 @@ void hero_a_walk_to_partner_then_pair(struct Actor *body)
     full_progress = PATH_END;
     lead_step_5 = 0x4000;
     step_motion_scaled(body_a);
-    gWorld->flagsC.bits.bothReturn = 1;
+    gWorld->brosFlags.bits.bothReturn = 1;
     rate = body_a->motionStart;
     lead_step_7 = lead_step_5 + rate * -7;
     lead_step_5 += rate * -5;
@@ -196,7 +196,7 @@ void hero_a_walk_to_partner_then_pair(struct Actor *body)
     body_b->posX = body_a->posX;
     body_b->posY = body_a->posY;
     body_b->posZ = body_a->posZ;
-    gWorld->flagsC.bits.bothReturn = 0;
+    gWorld->brosFlags.bits.bothReturn = 0;
 
     if (step_reached_exit(body_a, lead_step_5))
         set_cur_flags_both(0x40000000);
@@ -584,7 +584,7 @@ void hero_a_link_to_partner_fx(struct Actor *body)
             obj_slot_update(body_a);
             return;
         }
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             s32 x;
             s32 y;

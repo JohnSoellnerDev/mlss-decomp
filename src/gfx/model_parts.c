@@ -237,9 +237,9 @@ void refresh_sprite_state(void)
     s32 i;
     struct Sprite *obj;
 
-    if (gWorld->flagsC.bits.bit0)
+    if (gWorld->brosFlags.bits.refreshPalette)
     {
-        gWorld->flagsC.bits.bit0 = 0;
+        gWorld->brosFlags.bits.refreshPalette = 0;
         i = 13;
         while (gModelCtx->palSlots[i] != 0xFFFF)
         {
@@ -278,7 +278,7 @@ void sprite_refresh_display(void)
 {
     MEM_COPY(gObjPalette13Shadow, gWorkBuf->savedPalettes + 13 * 0x20, 0x20);
     gModelCtx->palSlots[13] = 0xFFFF;
-    gWorld->flagsC.bits.bit0 = 1;
+    gWorld->brosFlags.bits.refreshPalette = 1;
 }
 
 /* The height of the top of a battler, in pixels */

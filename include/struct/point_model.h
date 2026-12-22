@@ -5,7 +5,7 @@
 
 struct Sprite;
 
-/* A model of points, each drawn with the same sprite: a task on World.list44 (made by fx_obj_spawn, run by
+/* A model of points, each drawn with the same sprite: a task on World.modelTasks (made by fx_obj_spawn, run by
  * update_sprite_list), whose step function moves the model and draws it once per frame. */
 struct PointModel
 {

@@ -123,7 +123,7 @@ void hero_b_step_window_d72e4(struct Actor *body)
 
         if (step_reached(b, lead14))
         {
-            if (gWorld->flagsC.bits.slowPress)
+            if (gWorld->brosFlags.bits.slowPress)
                 body_speed_30(a, b, partner);
             else
                 body_speed_100(a, b, partner);
@@ -272,7 +272,7 @@ void hero_b_link_partner_child_fx(struct Actor *body)
         body_b->statusExtra = 0xE6;
         resolve_contact_action(body_b, partner, 0, 0, (s32)(gRoom149Layer1 + 0x40D));
         body_b->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             x = partner->baseX / 0x100 + partner->ofsX;
             y = partner->baseY / 0x100 + partner->ofsY;
@@ -688,14 +688,14 @@ void hero_b_link_a(struct Actor *obj)
         obj->state = NULL;
         return;
     }
-    obj->part->flags111.bits.bit3 = 1;
-    obj->part->flags111.bits.bit1 = 1;
+    obj->part->battleFlags.bits.bit3 = 1;
+    obj->part->battleFlags.bits.staysUp = 1;
     hero->body.statusArg.bits.value = 0x46;
     hero->body.statusExtra = 0xCC;
     resolve_contact_action(body, obj, 0, 0, (u32)(gRoom149Layer0 + 0x59));
     body->count++;
     head = obj->part;
-    if (head->hp > 0 || head->flags111.bits.bit1)
+    if (head->hp > 0 || head->battleFlags.bits.staysUp)
     {
         s32 x = obj->baseX / 0x100 + obj->ofsX;
         s32 y = obj->baseY / 0x100 + obj->ofsY;
@@ -889,7 +889,7 @@ void hero_b_link_b(struct Actor *target)
         resolve_contact_action(body, target, 0, 0, (u32)(gText + 0x5F065));
         body->count++;
         head = target->part;
-        if (head->hp > 0 || head->flags111.bits.bit1)
+        if (head->hp > 0 || head->battleFlags.bits.staysUp)
         {
             s32 x = target->baseX / 0x100 + target->ofsX;
             s32 y = target->baseY / 0x100 + target->ofsY;
@@ -898,13 +898,13 @@ void hero_b_link_b(struct Actor *target)
         target->state = NULL;
         return;
     }
-    target->part->flags111.bits.bit1 = 1;
+    target->part->battleFlags.bits.staysUp = 1;
     hero->body.statusArg.bits.value = 0x48;
     hero->body.statusExtra = 0xF3;
     resolve_contact_action(body, target, 0, 0, (u32)(gText + 0x5F065));
     body->count++;
     head = target->part;
-    if (head->hp > 0 || head->flags111.bits.bit1)
+    if (head->hp > 0 || head->battleFlags.bits.staysUp)
     {
         s32 x = target->baseX / 0x100 + target->ofsX;
         s32 y = target->baseY / 0x100 + target->ofsY;
@@ -936,7 +936,7 @@ void hero_b_link_b(struct Actor *target)
 }
 
 /* Steps a knocked-back part as it lands home (see hero_b_link_b). When its flag 0x20 is set, it
- * clears slot 0x2E and its state, then frees its owner's part from the knockback (bit 1 of flags111):
+ * clears slot 0x2E and its state, then frees its owner's part from the knockback (staysUp):
  * the owner stops if the part is finished (hp == 0), otherwise only the owner's state is reset. */
 void obj_stop_a(struct Actor *obj)
 {
@@ -946,7 +946,7 @@ void obj_stop_a(struct Actor *obj)
     {
         set_slot_value(0x2E, -1);
         obj->state = NULL;
-        owner->part->flags111.bits.bit1 = 0;
+        owner->part->battleFlags.bits.staysUp = 0;
         if (owner->part->hp == 0)
         {
             obj_stop(owner);
@@ -970,7 +970,7 @@ void obj_stop_b(struct Actor *obj)
     {
         set_slot_value(0x2E, -1);
         obj->state = NULL;
-        owner->part->flags111.bits.bit1 = 0;
+        owner->part->battleFlags.bits.staysUp = 0;
         if (owner->part->hp == 0)
         {
             obj_stop(owner);

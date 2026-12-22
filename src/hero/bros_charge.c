@@ -6,7 +6,7 @@
 #include "struct/actor.h"
 #include "struct/sys.h"
 #include "struct/world.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "math/motion.h"
@@ -43,8 +43,8 @@ u32 random_jump_a(struct Actor *obj)
 
     obj->attack = gAnim278;
     stats = &gParty->bros[PARTY_MARIO];
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = stats->jumpScale;
     waitFrames = rand_below(6, mt19937_next()) + 4;
     if (waitFrames != 0)
@@ -75,8 +75,8 @@ u32 random_jump_b(struct Actor *obj)
 
     obj->attack = gAnim374;
     stats = &gParty->bros[PARTY_LUIGI];
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = stats->jumpScale;
     waitFrames = rand_below(22, mt19937_next()) + 10;
     if (waitFrames != 0)
@@ -112,7 +112,7 @@ void random_jump_spawn_orbit_child_a(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xF4;
     child->boxMaxY = 4;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -323,7 +323,7 @@ void random_jump_orbit_circle_a(struct Actor *obj)
         obj->timer = 0;
         obj->state = random_jump_orbit_end_a;
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
     }
     else
     {
@@ -350,7 +350,7 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xF4;
     child->boxMaxY = 4;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -553,7 +553,7 @@ void random_jump_orbit_circle_b(struct Actor *obj)
         obj->timer = 0;
         obj->state = random_jump_orbit_end_b;
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
     }
     else
     {
@@ -571,7 +571,7 @@ void random_jump_orbit_end_b(struct Actor *obj)
     data = obj->part;
     if (data != NULL)
     {
-        data->flags111.bits.locked = 0;
+        data->battleFlags.bits.locked = 0;
     }
     if (obj->mode.bits.hold)
     {
@@ -620,7 +620,7 @@ void random_jump_orbit_end_a(struct Actor *obj)
     data = obj->part;
     if (data != NULL)
     {
-        data->flags111.bits.locked = 0;
+        data->battleFlags.bits.locked = 0;
     }
     if (obj->mode.bits.hold)
     {
@@ -677,8 +677,8 @@ void random_jump_end_action_if_pose_visible(struct Actor *obj)
    random_jump_dispatch_slot_spawn with end_action as the callback. Returns 1. */
 u32 random_jump_setup_slot_spawn(struct Actor *obj)
 {
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = random_jump_dispatch_slot_spawn;
     obj->handler68 = end_action;
@@ -775,7 +775,7 @@ void hold_orbit_arc_rise_f(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
             obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
-            obj->flags77.bits.contact = CONTACT_JUMP;
+            obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -795,7 +795,7 @@ void hold_orbit_arc_rise_e(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.contact = CONTACT_JUMP;
+            obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -808,7 +808,7 @@ void arc_land_f(struct Actor *obj)
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->posZ <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
         obj->sprite->flags.bits.mode = POSE_MODE_HOLD_LAST;
@@ -832,7 +832,7 @@ void hold_orbit_arc_land_e(struct Actor *obj)
     obj->posZ = newH;
     if (newH <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -873,8 +873,8 @@ s32 hold_orbit_random_pause_jump_a(struct Actor *obj)
 
     obj->attack = gAnim278;
     stats = &gParty->bros[PARTY_MARIO];
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = stats->jumpScale;
     delay = rand_below(8, mt19937_next()) + 8;
     if (delay != 0)
@@ -904,8 +904,8 @@ s32 hold_orbit_random_pause_jump_b(struct Actor *obj)
 
     obj->attack = gAnim374;
     stats = &gParty->bros[PARTY_LUIGI];
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = stats->jumpScale;
     delay = rand_below(0x16, mt19937_next()) + 0xA;
     if (delay != 0)
@@ -940,7 +940,7 @@ void hold_orbit_spawn_orbit_child_b(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -12;
     child->boxMaxY = 4;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -1137,7 +1137,7 @@ void charge_release_orbit_circle_a(struct Actor *obj)
         obj->timer = 0;
         obj->state = step_end_action_b;
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
     }
     else
     {
@@ -1164,7 +1164,7 @@ void charge_release_spawn_orbit_child_a(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xF4;
     child->boxMaxY = 4;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -1355,7 +1355,7 @@ void charge_release_orbit_circle_b(struct Actor *obj)
         obj->timer = 0;
         obj->state = step_end_action_a;
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
     }
     else
     {
@@ -1373,7 +1373,7 @@ void step_end_action_a(struct Actor *obj)
     data = obj->part;
     if (data != NULL)
     {
-        data->flags111.bits.locked = 0;
+        data->battleFlags.bits.locked = 0;
     }
     if (obj->mode.bits.hold)
     {
@@ -1423,7 +1423,7 @@ void step_end_action_b(struct Actor *obj)
     data = obj->part;
     if (data != NULL)
     {
-        data->flags111.bits.locked = 0;
+        data->battleFlags.bits.locked = 0;
     }
     if (obj->mode.bits.hold)
     {
@@ -1483,8 +1483,8 @@ void charge_release_end_action_if_busy(struct Actor *obj)
  * charge_release_dispatch_slot_spawn. Returns 1. */
 s32 charge_release_setup_slot_state(struct Actor *obj)
 {
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = charge_release_dispatch_slot_spawn;
     obj->handler68 = end_action;
@@ -1593,7 +1593,7 @@ void charge_release_arc_rise_a(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.contact = CONTACT_JUMP;
+            obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -1613,7 +1613,7 @@ void charge_release_arc_rise_b(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.contact = CONTACT_JUMP;
+            obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -1631,7 +1631,7 @@ void charge_release_arc_land_a(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1650,7 +1650,7 @@ void charge_release_arc_land_b(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1696,7 +1696,7 @@ void charge_release_spawn_orbit_child_c(struct Actor *obj)
     child->boxMaxZ = 10;
     child->boxMinY = -12;
     child->boxMaxY = 4;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -1890,7 +1890,7 @@ void hold_decay_orbit_step_a(struct Actor *obj)
         obj->timer = 0;
         obj->state = step_end_action_19;
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
     }
     else
     {
@@ -1917,7 +1917,7 @@ void hold_decay_spawn_orbit_child(struct Actor *obj)
     child->boxMaxZ = 0xA;
     child->boxMinY = 0xF4;
     child->boxMaxY = 4;
-    child->flags77.bits.contact = CONTACT_HAMMER;
+    child->touchFlags.bits.contact = CONTACT_HAMMER;
     child->targetX = obj->baseX;
     child->targetZ = child->baseZ;
     child->attack = gAnim284;
@@ -2130,7 +2130,7 @@ void hold_decay_orbit_step_b(struct Actor *obj)
         obj->timer = 0;
         obj->state = step_end_action_23;
         if (obj->part != NULL)
-            obj->part->flags111.bits.locked = 1;
+            obj->part->battleFlags.bits.locked = 1;
     }
     else
     {
@@ -2148,7 +2148,7 @@ void step_end_action_23(struct Actor *obj)
     data = obj->part;
     if (data != NULL)
     {
-        data->flags111.bits.locked = 0;
+        data->battleFlags.bits.locked = 0;
     }
     if (obj->mode.bits.hold)
     {
@@ -2198,7 +2198,7 @@ void step_end_action_19(struct Actor *obj)
     data = obj->part;
     if (data != NULL)
     {
-        data->flags111.bits.locked = 0;
+        data->battleFlags.bits.locked = 0;
     }
     if (obj->mode.bits.hold)
     {
@@ -2257,8 +2257,8 @@ void hold_decay_end_action_if_busy(struct Actor *obj)
    spawn-and-decay state. Always returns 1. */
 u32 hold_decay_setup_slot_state(struct Actor *obj)
 {
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = gParty->bros[~obj->part->id].hammerScale;
     obj->state = hold_decay_dispatch_slot_spawn;
     obj->handler68 = end_action;
@@ -2304,8 +2304,8 @@ u32 hold_decay_random_pause_jump_a(struct Actor *obj)
 
     obj->attack = gAnim374;
     stats = &gParty->bros[PARTY_LUIGI];
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = stats->jumpScale;
     delay = rand_below(5, mt19937_next()) + 10;
     if (delay != 0)
@@ -2332,8 +2332,8 @@ u32 hold_decay_random_pause_jump_b(struct Actor *obj)
 
     obj->attack = gAnim278;
     stats = &gParty->bros[PARTY_MARIO];
-    obj->flags77.bits.hitOnce = 0;
-    obj->flags77.bits.skipHurt = 0;
+    obj->touchFlags.bits.hitOnce = 0;
+    obj->touchFlags.bits.skipHurt = 0;
     obj->part->damageScale = stats->jumpScale;
     delay = rand_below(6, mt19937_next()) + 2;
     if (delay != 0)
@@ -2408,7 +2408,7 @@ void hold_decay_arc_rise_a(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_LUIGI, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.contact = CONTACT_JUMP;
+            obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -2427,7 +2427,7 @@ void hold_decay_arc_rise_b(struct Actor *obj)
         {
             sprite_set_action(obj, HERO_FALL, SPRITE_MARIO, 0);
             obj->sprite->flags.bits.mode = 1;
-            obj->flags77.bits.contact = CONTACT_JUMP;
+            obj->touchFlags.bits.contact = CONTACT_JUMP;
         }
     }
 }
@@ -2443,7 +2443,7 @@ void hold_decay_arc_land_a(struct Actor *obj)
     obj->posZ = height;
     if (height <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_LUIGI, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -2463,7 +2463,7 @@ void hold_decay_arc_land_b(struct Actor *obj)
     obj->posZ = newH;
     if (newH <= obj->part->homeZ)
     {
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, HERO_LAND, SPRITE_MARIO, 0);
         obj->sprite->flags.bits.mode = 1;

@@ -6,7 +6,7 @@
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/spline_path.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/parts.h"
@@ -493,7 +493,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x40F6, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                          obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
-        shot->flags78.bits.shadow = 1;
+        shot->showFlags.bits.shadow = 1;
         pass_hit_flags(shot, obj);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;

@@ -8,7 +8,7 @@
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "struct/actor_part.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 #include "struct/sprite.h"
 #include "structs.h"
 #include "math/motion.h"
@@ -41,8 +41,6 @@ void spawn_hero_children(struct Actor *body)
 {
     struct Actor *hero;
     struct Actor *child;
-    u8 *flagsPtr;
-    s32 flags;
     s32 i;
 
     body->part->body.work.vars[3] = 0;
@@ -54,10 +52,7 @@ void spawn_hero_children(struct Actor *body)
             child = obj_spawn_linked(body, 0x4147, NULL);
             sprite_set_action(child, 2, 0, 0);
             child->sprite->flags.bits.mode = 0;
-            flagsPtr = &child->flags.byte;
-            flags = *flagsPtr;
-            flags |= 1;
-            *flagsPtr = flags;
+            child->flags.bits.noShadow = 1;
             child->drawDepth = hero->drawDepth - 1;
             child->posX = hero->baseX;
             child->posY = hero->baseY;
@@ -79,17 +74,12 @@ void spawn_pending_child(struct Actor *body)
 {
     struct Actor *child;
     s32 childCount;
-    u8 *flagsPtr;
-    s32 flags;
 
     childCount = body->part->body.work.vars[3];
     if (childCount == 0)
     {
         child = obj_spawn_linked(body, 0x8031, NULL);
-        flagsPtr = &child->flags.byte;
-        flags = *flagsPtr;
-        flags |= 1;
-        *flagsPtr = flags;
+        child->flags.bits.noShadow = 1;
         child->drawDepth = body->drawDepth - 1;
         child->posX += 0x2000;
         child->posZ += 0x2000;
@@ -148,8 +138,6 @@ void spawn_twelve_parts(struct Actor *body)
     struct SpriteNode *prev;
     struct SpriteNode *node;
     struct DrawNode *headNode;
-    u8 *flagsPtr;
-    s32 flags;
     s32 i;
 
     if (body->sprite->flags.bits.animDone)
@@ -164,10 +152,7 @@ void spawn_twelve_parts(struct Actor *body)
         child->state = start_pair_motion;
         set_slot_value(0xD2, -1);
         child = obj_spawn_linked(child, 0x4145, NULL);
-        flagsPtr = &child->flags.byte;
-        flags = *flagsPtr;
-        flags |= 1;
-        *flagsPtr = flags;
+        child->flags.bits.noShadow = 1;
         sprite_set_action(child, 0, 0, 0);
         child->sprite->flags.bits.mode = 1;
         prev = (struct SpriteNode *)&child->nodes;
@@ -200,8 +185,8 @@ void pose_offset_place(struct Actor *body)
     set_slot_value(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default(body);
     body->handlers[0] = tick_timer_or_remove;
-    body->flags77.bits.hitOnce = 0;
-    body->flags77.bits.skipHurt = 0;
+    body->touchFlags.bits.hitOnce = 0;
+    body->touchFlags.bits.skipHurt = 0;
     body->u.dx = body->work.vars[0];
     sprite_set_action(body, 0, 0, 0);
     body->sprite->flags.bits.mode = 0;
@@ -604,7 +589,7 @@ void spawn_child_part(struct Actor *body)
         child = obj_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
                           body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;
-        child->flags78.bits.shadow = 1;
+        child->showFlags.bits.shadow = 1;
         pass_hit_flags(child, body);
         child->state = companion_jump_land_step_toward_partner;
         child->handler68 = on_arrive;
@@ -1040,7 +1025,7 @@ void advance_and_fx_when_ready(struct Actor *body)
 
 /* State: once the animation ends, fires the shot: effect 0x263A at the body's position plus its
  * (landX, landY, landZ) pixel offset, and a linked object 0x4040 moved to the same point, with
- * flags78 bits 5-7 = 2, that runs setup_group_motion (it flies to the partner). The body then plays
+ * showFlags bits 5-7 = 2, that runs setup_group_motion (it flies to the partner). The body then plays
  * action 6 in sprite mode 1 and waits in anim7_when_shown. */
 void spawn_effect_child(struct Actor *body)
 {
@@ -1055,7 +1040,7 @@ void spawn_effect_child(struct Actor *body)
         shot->posX += body->targetX << 8;
         shot->posY += body->targetY << 8;
         shot->posZ += body->targetZ << 8;
-        shot->flags78.bits.shadow = 2;
+        shot->showFlags.bits.shadow = 2;
         shot->state = setup_group_motion;
         sprite_set_action(body, 6, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */

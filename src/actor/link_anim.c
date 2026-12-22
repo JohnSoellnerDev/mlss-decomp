@@ -616,9 +616,9 @@ void set_anim_14_spawn_child(struct Actor *obj)
         child = obj_spawn(obj->part, 0x402B, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x50, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.shadow = 4;
-        child->flags77.bits.hitOnce = 0;
-        child->flags77.bits.skipHurt = 0;
+        child->showFlags.bits.shadow = 4;
+        child->touchFlags.bits.hitOnce = 0;
+        child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -760,9 +760,9 @@ void timer_spawn_child_402f(struct Actor *obj)
                               obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
             child->child = obj->child;
             obj->child = child;
-            child->flags78.bits.shadow = 1;
-            child->flags77.bits.hitOnce = 0;
-            child->flags77.bits.skipHurt = 0;
+            child->showFlags.bits.shadow = 1;
+            child->touchFlags.bits.hitOnce = 0;
+            child->touchFlags.bits.skipHurt = 0;
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -990,8 +990,8 @@ void set_anim_10_spawn_child_random(struct Actor *obj)
         child->flags.bits.noShadow = 1;
         child->drawGroup = obj->drawGroup;
         child->state = finish_when_no_target;
-        child->flags77.bits.hitOnce = 0;
-        child->flags77.bits.skipHurt = 0;
+        child->touchFlags.bits.hitOnce = 0;
+        child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -1030,7 +1030,7 @@ void finish_when_no_target(struct Actor *obj)
         effect_spawn_at(0x2A9D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         sprite_set_action(obj, 0, 0x4029, 0);
         obj->flags.bits.noShadow = 0;
-        obj->flags78.bits.shadow = 1;
+        obj->showFlags.bits.shadow = 1;
         if (gSpotSide == 0)
             obj->posZ = 0x1800;
         else
@@ -1113,7 +1113,7 @@ void spawn_child_4059_moving(struct Actor *obj)
                       (obj->baseZ / 0x100) + 56, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;
     obj->child = child;
-    child->flags78.bits.shadow = 1;
+    child->showFlags.bits.shadow = 1;
     child->drawGroup = obj->drawGroup;
     child->state = start_anim1_if_no_target;
     child->targetX = destX;
@@ -1123,8 +1123,8 @@ void spawn_child_4059_moving(struct Actor *obj)
     child->motionSpeed = 0x400;
     child->motionStart = 0;
     start_motion(child);
-    child->flags77.bits.hitOnce = 0;
-    child->flags77.bits.skipHurt = 0;
+    child->touchFlags.bits.hitOnce = 0;
+    child->touchFlags.bits.skipHurt = 0;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
     child->owner = obj->owner;

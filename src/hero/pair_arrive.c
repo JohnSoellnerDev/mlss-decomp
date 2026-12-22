@@ -211,7 +211,7 @@ void hero_b_step_window_4008(struct Actor *owner)
 
     if (step_reached(b_body, lead_far))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_30(a_body, b_body, partner);
         else
             body_speed_100(a_body, b_body, partner);
@@ -1043,7 +1043,7 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
         set_cur_flags_both(0x40000000);
     if (step_reached(b, end))
         set_cur_flags_both(0x40000000);
-    gWorld->flagsC.bits.bothReturn = 1;
+    gWorld->brosFlags.bits.bothReturn = 1;
 
     rate = b->motionStart;
     lead10 = -(((rate << 2) + rate) << 1) + 0x4000;
@@ -1098,7 +1098,7 @@ void hero_b_step_to_partner_6da0(struct Actor *body)
         }
     }
 
-    gWorld->flagsC.bits.bothReturn = 0;
+    gWorld->brosFlags.bits.bothReturn = 0;
     if (b->flags.motion.done)
         body->state = hero_pair_settle;
 }

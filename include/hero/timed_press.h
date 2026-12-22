@@ -21,7 +21,7 @@
 #define PRESS_SLOW_DOWN(mover, start, percent, a, b, partner) \
     if (step_reached(mover, start))                           \
     {                                                         \
-        if (gWorld->flagsC.bits.slowPress)                    \
+        if (gWorld->brosFlags.bits.slowPress)                 \
             body_speed_##percent(a, b, partner);              \
         else                                                  \
             body_speed_100(a, b, partner);                    \

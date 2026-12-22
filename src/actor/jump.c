@@ -111,8 +111,8 @@ void actor_spawn_child_4072(struct Actor *obj)
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
-        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = 0;
+        child->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
+        child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -792,7 +792,7 @@ void obj_timer_arc_setup(struct Actor *obj)
         obj->work.arc.dx = spanX;
         obj->work.arc.dy = spanY;
         obj->timer = 0;
-        obj->flags77.bits.hitOnce = 1;
+        obj->touchFlags.bits.hitOnce = 1;
         obj_list_push_default(obj);
         obj->handlers[0] = obj_link_owner_then_descend;
         obj->handlers[1] = obj_lookup_part_then_wait;

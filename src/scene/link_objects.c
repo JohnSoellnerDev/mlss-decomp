@@ -157,7 +157,7 @@ void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
     link->posZ = link->baseZ;
     link->drawDepth = obj->drawDepth - 1;
     link->state = NULL;
-    link->flags78.bits.shadow = 3;
+    link->showFlags.bits.shadow = 3;
     chainObj = obj_spawn(obj->part, 0x4033, obj->baseX / 0x100 - 8, obj->baseY / 0x100 - 4,
                          obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
     sprite_set_action(chainObj, 1, 0, 0);
@@ -218,7 +218,7 @@ void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
     link->posZ = link->baseZ;
     link->drawDepth = obj->drawDepth - 1;
     link->state = NULL;
-    link->flags78.bits.shadow = 3;
+    link->showFlags.bits.shadow = 3;
     chainObj = obj_spawn(obj->part, 0x4033, obj->baseX / 0x100 + 8, obj->baseY / 0x100 + 4,
                          obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
     sprite_set_action(chainObj, 1, 0, 0);
@@ -488,12 +488,12 @@ s32 obj_claim_partner(struct Actor *obj, struct Actor *partner, s32 kind)
     partner->owner = obj;
     partner->state = obj_place_target_b;
     obj->part->enemyState = 1;
-    if (gWorld->flagsC.bits.carrying)
+    if (gWorld->brosFlags.bits.carrying)
     {
         entry = OTHER_HERO(partner->part);
         entry->body.drawDepth = partner->drawDepth + 1;
         entry->body.state = obj_place_target_a;
-        gWorld->flagsC.bits.carrying = 0;
+        gWorld->brosFlags.bits.carrying = 0;
     }
     set_slot_value(0x85, -1);
     return -1;
@@ -757,7 +757,7 @@ void obj_close_if_free(struct Actor *obj)
 {
     if (step_motion(obj) == 0)
     {
-        gWorld->flagsC.bits.carrying = 1;
+        gWorld->brosFlags.bits.carrying = 1;
         sprite_set_action(obj, -1, -1, 0);
         obj->sprite->animSpeed = 0x10;
         obj->state = NULL;

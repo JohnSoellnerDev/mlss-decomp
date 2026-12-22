@@ -2,7 +2,7 @@
 #define GUARD_STRUCT_ACTOR_H
 
 #include "global.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 
 /* Actor.statusArg as bits */
 struct ActorStatusArgBits
@@ -51,8 +51,8 @@ enum ActorSide
     (((mode) & MODE_SIDE) == SIDE_HERO << 1 || ((mode) & MODE_SIDE) == SIDE_ENEMY << 1)
 #define ACTOR_ACTIVE(actor) MODE_IS_ACTIVE((actor)->mode.byte)
 
-/* Actor.flags78 as bits */
-struct ActorFlags78Bits
+/* Actor.showFlags as bits */
+struct ActorShowFlagsBits
 {
     u8 noPopup : 1; /* no number popup for the next hit; */
     u8 noPopupNext : 1; /* and the value noPopup gets after it */
@@ -62,10 +62,10 @@ struct ActorFlags78Bits
     u8 shadow : 3; /* which of World.shadows is drawn under it */
 } __attribute__((packed));
 
-union ActorFlags78Byte
+union ActorShowFlagsByte
 {
     u8 byte;
-    struct ActorFlags78Bits bits;
+    struct ActorShowFlagsBits bits;
 } __attribute__((packed));
 
 /* Actor.flags as bits */
@@ -414,13 +414,13 @@ struct Actor
     ContactHandler handlers[4];
     void (*handler68)(struct Actor *); /* pool objects: run with the object when it is released (0: none) */
     const struct Attack *attack; /* the one it is carrying out; its extra objects get it, too */
-    u16 unk70;
-    u16 unk72;
+    u16 returnSprite;
+    u16 returnAction;
     s8 drawGroup;
     u8 drawDepth; /* within the group */
     union ActorModeByte mode;
-    union ActorFlags77Byte flags77;
-    union ActorFlags78Byte flags78;
+    union ActorTouchFlagsByte touchFlags;
+    union ActorShowFlagsByte showFlags;
     union ActorFlagsByte flags;
     s16 motionStart; /* start_motion: frames of the move, or 0 to work them out from motionSpeed */
     s16 motionSpeed; /* start_motion: speed when motionStart is 0 */

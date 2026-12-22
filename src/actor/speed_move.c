@@ -115,8 +115,8 @@ void spawn_slot_sprite(struct Actor *obj)
         shot->posY = obj->posY;
         shot->posZ = obj->posZ + 0x800;
         shot->state = move_by_velocity;
-        shooter->body.flags77.bits.hitOnce = 0;
-        shooter->body.flags77.bits.skipHurt = 0;
+        shooter->body.touchFlags.bits.hitOnce = 0;
+        shooter->body.touchFlags.bits.skipHurt = 0;
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
         shot->owner = obj->owner;
@@ -404,8 +404,8 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->work.roll.side = 0;
         leftA->work.roll.speed = 0;
         leftA->flags.bits.noShadow = 1;
-        leftA->flags77.bits.hitOnce = 0;
-        leftA->flags77.bits.skipHurt = 0;
+        leftA->touchFlags.bits.hitOnce = 0;
+        leftA->touchFlags.bits.skipHurt = 0;
         leftA->handler68 = on_arrive;
         leftA->attack = obj->attack;
         leftA->owner = obj->owner;
@@ -433,8 +433,8 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->sprite->scaleX = 0x80;
         leftB->flags.bits.noShadow = 1;
         leftB->state = scroll_obj_out;
-        leftB->flags77.bits.hitOnce = 0;
-        leftB->flags77.bits.skipHurt = 0;
+        leftB->touchFlags.bits.hitOnce = 0;
+        leftB->touchFlags.bits.skipHurt = 0;
         leftB->handler68 = on_arrive;
         leftB->attack = obj->attack;
         leftB->owner = obj->owner;

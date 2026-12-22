@@ -80,7 +80,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
                           obj->baseZ / 0x100 + 38, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
-        child->flags78.bits.shadow = 1;
+        child->showFlags.bits.shadow = 1;
         pass_hit_flags(child, obj);
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = on_arrive;
@@ -224,7 +224,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
                       obj->baseZ / 0x100 + 0x26, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;
     obj->child = child;
-    child->flags78.bits.shadow = 1;
+    child->showFlags.bits.shadow = 1;
     pass_hit_flags(child, obj);
     child->state = obj_begin_fall_to_owner;
     child->handler68 = on_arrive;
@@ -420,7 +420,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     child->u.dx = 0x200;
     child->drawGroup = 0xFF;
     child->owner = owner;
-    child->flags78.bits.shadow = 2;
+    child->showFlags.bits.shadow = 2;
     pass_hit_flags(child, obj);
     child->attack = obj->attack;
     obj_list_push_arg(child, NULL);

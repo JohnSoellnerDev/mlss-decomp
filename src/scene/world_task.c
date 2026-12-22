@@ -111,8 +111,8 @@ void owner_release(u8 *owner, u32 mode)
             destroy_map_obj(gWorld->battleMap, 3);
         if (gWorld->fader != NULL)
             menu_obj_free(gWorld->fader, 3);
-        if (gWorld->slot4 != NULL)
-            restore_display(gWorld->slot4, 3);
+        if (gWorld->tileWindow != NULL)
+            restore_display(gWorld->tileWindow, 3);
         if (gWorld->objHook != NULL)
             reset_obj_hook(gWorld->objHook, 3);
         scroll = &gBg0HOfsShadow;
@@ -191,7 +191,7 @@ void world_main_frame(void)
     gSys.noPoll = 1;
     if (gSys.keys[0].pressed & gWorld->blockedKeys)
         set_slot_value(SE_KEY_BLOCKED, -1);
-    if (!gWorld->flags2C1.bits.blocksKeys && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
+    if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
         set_slot_value(SE_KEY_BLOCKED, -1);
     gWorld->affine.bits.affineNext = 0x1f;
     if (gSys.palMask != 0 && gWorld->holdTimer != 0)
@@ -204,14 +204,14 @@ void world_main_frame(void)
     }
     if (gWorld->battleMap != NULL)
         sync_obj_impulse(gWorld->battleMap);
-    if (gWorld->slot4 != NULL)
-        free_slot_blocks(gWorld->slot4);
+    if (gWorld->tileWindow != NULL)
+        free_slot_blocks(gWorld->tileWindow);
     sprite_frame_update();
-    run_task_list(&gWorld->list40);
+    run_task_list(&gWorld->blockingTasks);
     update_sprite_list();
     obj_list_pass_0a8c();
-    run_task_list(&gWorld->list44);
-    run_task_list(&gWorld->taskList);
+    run_task_list(&gWorld->modelTasks);
+    run_task_list(&gWorld->drawTasks);
     draw_sprite_nodes();
     if (gModelCtx->oamUsed != 0)
         gSpriteSortRoutine(gModelCtx->buf3C, gModelCtx->oamCur);
@@ -267,7 +267,7 @@ void world_main_frame(void)
         update_active_objs();
         gWorld->frameCount++;
     }
-    run_task_list(&gWorld->list4C);
+    run_task_list(&gWorld->lateTasks);
     refresh_sprite_display(vcount);
     if (gWorld->stateTask.fn == NULL)
     {
@@ -284,7 +284,7 @@ void world_tick(void)
 
     vcount_store(&vcount);
     gWorld->stateTask.fn(&gWorld->stateTask);
-    run_task_list(&gWorld->list4C);
+    run_task_list(&gWorld->lateTasks);
     refresh_sprite_display(vcount);
     if (gWorld->battleMap != NULL)
     {

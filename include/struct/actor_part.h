@@ -29,35 +29,35 @@ enum HeroAction
     HERO_LAND = 8
 };
 
-/* ActorPart.flags110 as bits */
-struct ActorPartFlags110Bits
+/* ActorPart.attackFlags as bits */
+struct ActorPartAttackFlagsBits
 {
     u8 attack : 5; /* entry of template->attacks it was attached to last (obj_attach) */
-    u8 bit5 : 1;
+    u8 untargetable : 1; /* can't be picked as a target */
     u8 flip : 1; /* the sprite is mirrored (place_part_in_slot) */
     u8 hadTurn : 1; /* has had its turn in this round (state_select_target) */
 } __attribute__((packed));
 
-union ActorPartFlags110Byte
+union ActorPartAttackFlagsByte
 {
     u8 byte;
-    struct ActorPartFlags110Bits bits;
+    struct ActorPartAttackFlagsBits bits;
 } __attribute__((packed));
 
-/* ActorPart.flags111 as bits */
-struct ActorPartFlags111Bits
+/* ActorPart.battleFlags as bits */
+struct ActorPartBattleFlagsBits
 {
-    u8 bit0 : 1;
-    u8 bit1 : 1; /* a hit that would defeat it doesn't stop it yet */
+    u8 goingDown : 1; /* defeated, on its way out */
+    u8 staysUp : 1; /* a hit that would defeat it doesn't stop it yet */
     u8 locked : 1; /* taking part in a Bros action */
     u8 bit3 : 1;
     u8 unused4 : 4;
 } __attribute__((packed));
 
-union ActorPartFlags111Byte
+union ActorPartBattleFlagsByte
 {
     u8 byte;
-    struct ActorPartFlags111Bits bits;
+    struct ActorPartBattleFlagsBits bits;
 } __attribute__((packed));
 
 /* The turns the statuses of ActorPart.status have left, and three flags */
@@ -137,7 +137,7 @@ struct ActorPart
     s32 homeY;
     s32 homeZ;
     struct PartSetup *setup;
-    u32 unkE8; /* enemies: PartTemplate.unk20 */
+    u32 turnScript; /* enemies: PartTemplate.unk20 */
     s16 id; /* PART_ID_MARIO, PART_ID_LUIGI or an index in gPartTemplates */
     u8 fillerEE[0xF0 - 0xEE];
     struct PartTemplate *template; /* enemies: their copy of it (BattleWork.templates) */
@@ -156,8 +156,8 @@ struct ActorPart
     u16 powScale; /* 8.8 multipliers set by status bits 2-3, 4-5 */
     u16 defScale;
     u16 turnCount; /* turns it has had */
-    union ActorPartFlags110Byte flags110;
-    union ActorPartFlags111Byte flags111;
+    union ActorPartAttackFlagsByte attackFlags;
+    union ActorPartBattleFlagsByte battleFlags;
     u8 shakeFrame; /* frames into gAnimStepTable, the shaking of status bit 8 */
     /* a byte for the routines of the enemy: a phase or a count its objects share, or what it stole
      * (obj_random_slot_link_then_next: 0x80 | item, 0xFF nothing) */

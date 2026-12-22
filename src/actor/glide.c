@@ -635,7 +635,7 @@ void obj_spawn_pair_child(struct Actor *obj)
         obj->child->child = child;
     else
         obj->child = child;
-    child->flags78.bits.shadow = 1;
+    child->showFlags.bits.shadow = 1;
     pass_hit_flags(child, obj);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
@@ -648,7 +648,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     tail = obj_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
                      obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
     child->child = tail;
-    tail->flags78.bits.shadow = 0;
+    tail->showFlags.bits.shadow = 0;
     pass_hit_flags(tail, obj);
     tail->handler68 = on_arrive;
     tail->attack = obj->attack;
@@ -1011,13 +1011,8 @@ void obj_idle_check_motion(struct Actor *obj)
 void obj_spawn_effect_child(struct Actor *obj)
 {
     struct Actor *child = obj_spawn_linked(obj, 0x4095, NULL);
-    u8 *childFlags;
-    s32 flags;
-    childFlags = &child->flags.byte;
-    flags = *childFlags;
-    flags |= 1;
-    flags |= 8;
-    *childFlags = flags;
+    child->flags.bits.noShadow = 1;
+    child->flags.bits.attached = 1;
     child->drawDepth = obj->drawDepth - 2;
     sprite_set_action(obj, 0, 0, 0);
     obj->state = NULL;

@@ -1,9 +1,9 @@
-#ifndef GUARD_STRUCT_ACTOR_FLAGS77_BYTE_H
-#define GUARD_STRUCT_ACTOR_FLAGS77_BYTE_H
+#ifndef GUARD_STRUCT_ACTOR_TOUCH_FLAGS_H
+#define GUARD_STRUCT_ACTOR_TOUCH_FLAGS_H
 
 #include "global.h"
 
-/* ActorFlags77Bits.contact: the part of a hero (or of what the hero uses) an attacker touches; it picks the
+/* ActorTouchFlagsBits.contact: the part of a hero (or of what the hero uses) an attacker touches; it picks the
  * attacker's handler (Actor.handlers) */
 enum ContactKind
 {
@@ -12,8 +12,8 @@ enum ContactKind
     CONTACT_HAMMER = 2
 };
 
-/* Actor.flags77 as bits */
-struct ActorFlags77Bits
+/* Actor.touchFlags as bits */
+struct ActorTouchFlagsBits
 {
     u8 contact : 3; /* enum ContactKind */
     u8 hitMario : 1; /* has hit this hero in this attack */
@@ -23,7 +23,7 @@ struct ActorFlags77Bits
     u8 noDamage : 1; /* hits don't lower its HP */
 } __attribute__((packed));
 
-/* Actor.flags77 of the hero whose turn it is, while the battle menu is open */
+/* Actor.touchFlags of the hero whose turn it is, while the battle menu is open */
 struct ActorMenuBits
 {
     u8 : 3;
@@ -31,11 +31,11 @@ struct ActorMenuBits
     u8 : 4;
 } __attribute__((packed));
 
-union ActorFlags77Byte
+union ActorTouchFlagsByte
 {
     u8 byte;
-    struct ActorFlags77Bits bits;
+    struct ActorTouchFlagsBits bits;
     struct ActorMenuBits menu;
 } __attribute__((packed));
 
-#endif // GUARD_STRUCT_ACTOR_FLAGS77_BYTE_H
+#endif // GUARD_STRUCT_ACTOR_TOUCH_FLAGS_H

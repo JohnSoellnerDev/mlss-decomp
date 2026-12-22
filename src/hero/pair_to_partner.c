@@ -223,7 +223,7 @@ void hero_b_step_reach_13a4(struct Actor *body)
 
         if (step_reached(body_b, lead4))
         {
-            if (gWorld->flagsC.bits.slowPress)
+            if (gWorld->brosFlags.bits.slowPress)
                 body_speed_30(body_a, body_b, partner);
             else
                 body_speed_100(body_a, body_b, partner);
@@ -328,7 +328,7 @@ void hero_b_step_reach_13a4(struct Actor *body)
     if (body_b->flags.motion.done)
     {
         set_slot_value(0x2E, -1);
-        partner->part->flags111.bits.bit1 = 0;
+        partner->part->battleFlags.bits.staysUp = 0;
         if (partner->part->hp == 0)
             obj_stop(partner);
         set_slot_value(0x53, -1);
@@ -517,7 +517,7 @@ void hero_a_fall_settle_211c(struct Actor *body)
 
     if (step_reached(bodyB, 0))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_60(bodyA, bodyB, partner);
         else
             body_speed_100(bodyA, bodyB, partner);
@@ -538,7 +538,7 @@ void hero_a_fall_settle_211c(struct Actor *body)
     {
         gWorld->mode.bits.pressDone |= 3;
         SET_TIMING_RESULT(bodyB, TIMING_MISSED);
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_100(bodyA, bodyB, partner);
         else
             body_speed_100(bodyA, bodyB, partner);
@@ -555,7 +555,7 @@ void hero_a_fall_settle_211c(struct Actor *body)
     if ((gWorld->mode.bits.pressDone & ~3) != 0)
         goto after_zero;
     SET_TIMING_RESULT(bodyB, TIMING_MISSED);
-    if (gWorld->flagsC.bits.slowPress)
+    if (gWorld->brosFlags.bits.slowPress)
         body_speed_100(bodyA, bodyB, partner);
     else
         body_speed_100(bodyA, bodyB, partner);
@@ -604,14 +604,14 @@ void hero_b_bind_partner_fx(struct Actor *body)
     if (body_b->sprite->flags.bits.animDone)
     {
         set_slot_value(0x63, -1);
-        partner->part->flags111.bits.bit1 = 0;
+        partner->part->battleFlags.bits.staysUp = 0;
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, 0x040308A8);
         body_b->count++;
 
         /* Effect at the partner's position (8.8 fixed point plus its sprite offset). */
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             fx_x = partner->baseX / 0x100 + partner->ofsX;
             fx_y = partner->baseY / 0x100 + partner->ofsY;
@@ -814,10 +814,10 @@ void hero_pair_attach_2dac(struct Actor *body)
         body_a->work.mash.button ^= A_BUTTON | B_BUTTON;
         memcpy(phase, gAttachPhaseTable, 3);
         if ((partner->part->turns.half.hi & 0x180) == 0 &&
-            DIV(phase[gWorld->flags2BF.bits.brosLevel] * 8, weight_total + 4) < body_a->work.mash.presses)
+            DIV(phase[gWorld->turnFlags.bits.brosLevel] * 8, weight_total + 4) < body_a->work.mash.presses)
         {
             body_a->work.mash.button = 0;
-            if (gWorld->flagsC.bits.slowPress)
+            if (gWorld->brosFlags.bits.slowPress)
                 body_speed_100(body_a, body_b, partner);
             else
                 body_speed_100(body_a, body_b, partner);
@@ -858,7 +858,7 @@ void hero_pair_attach_2dac(struct Actor *body)
                 fx_obj->posX = partner->posX + (partner->ofsX << 8);
                 fx_obj->posY = partner->posY + (partner->ofsY << 8);
                 fx_obj->posZ = partner->posZ + (partner->ofsZ << 8);
-                fx_obj->flags78.bits.shadow = 1;
+                fx_obj->showFlags.bits.shadow = 1;
                 if (ACTOR_ACTIVE(fx_obj))
                     fx_obj->state = body_set_target_offset;
             }
@@ -867,18 +867,18 @@ void hero_pair_attach_2dac(struct Actor *body)
     if (body_a->flags.motion.done)
     {
         set_slot_value(0x55, -1);
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_100(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
         obj_free_parts(body_b);
         display_flush();
-        partner->part->flags111.bits.bit1 = 0;
+        partner->part->battleFlags.bits.staysUp = 0;
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
         resolve_contact_action(body_b, partner, 0, 0, 0x040308A8);
         body_b->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             fx_x = partner->baseX / 0x100 + partner->ofsX;
             fx_y = partner->baseY / 0x100 + partner->ofsY;

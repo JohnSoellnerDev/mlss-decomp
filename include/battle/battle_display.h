@@ -11,7 +11,7 @@ struct ActorPart;
 
 /* Status effect rolls, figure jumps, status and slot marker displays, panels and voice messages of battle. */
 
-/* Tasks of the battle display (World.taskList and World.list4C); they start like a TaskNode. */
+/* Tasks of the battle display (World.taskList and World.lateTasks); they start like a TaskNode. */
 
 /* The status display (World.statusObj): the ring of command slots around the active bro. */
 struct StatusTask

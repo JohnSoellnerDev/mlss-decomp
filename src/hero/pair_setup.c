@@ -208,7 +208,7 @@ void spawn_child_on_visible(struct Actor *obj)
     {
         child = obj_spawn(heroB->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
-        child->flags78.bits.shadow = 0;
+        child->showFlags.bits.shadow = 0;
         obj->child = child;
         sprite_node_take_link(child);
         if (ACTOR_ACTIVE(child))
@@ -236,7 +236,7 @@ void hero_random_walk(struct Actor *hero)
     s32 stopX;
 
     {
-        gWorld->flagsC.bits.showButtons = 1;
+        gWorld->brosFlags.bits.showButtons = 1;
     }
     if (hero == heroA)
         set_body_part(hero, 1, 0, -0x24, 1);
@@ -695,7 +695,7 @@ void follow_spawn_child(struct Actor *body)
     {
         child = obj_spawn(hero_b->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
-        child->flags78.bits.shadow = 0;
+        child->showFlags.bits.shadow = 0;
         body->child = child;
         sprite_node_take_link(child);
         if (ACTOR_ACTIVE(child))
@@ -721,7 +721,7 @@ void follow_focus_x(struct Actor *body)
     s32 stopX;
 
     {
-        gWorld->flagsC.bits.showButtons = 1;
+        gWorld->brosFlags.bits.showButtons = 1;
     }
     if (body == hero_a)
         set_body_part(body, 1, 0, -0x24, 1);

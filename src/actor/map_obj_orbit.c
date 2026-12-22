@@ -40,7 +40,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         upper = obj_spawn(obj->part, 0x408E, obj->baseX / 0x100, obj->baseY / 0x100 + 1,
                           obj->baseZ / 0x100 + obj->work.vars[1], obj->sprite->oam.bits.flipX, 1);
         obj->child = upper;
-        upper->flags78.bits.shadow = 2;
+        upper->showFlags.bits.shadow = 2;
         pass_hit_flags(upper, obj);
         upper->state = slide_in_step;
         upper->handler68 = on_arrive;
@@ -56,7 +56,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         lower = obj_spawn(obj->part, 0x408F, obj->baseX / 0x100, obj->baseY / 0x100 - 1,
                           obj->baseZ / 0x100 + obj->work.vars[1], obj->sprite->oam.bits.flipX, 1);
         upper->child = lower;
-        lower->flags78.bits.shadow = 2;
+        lower->showFlags.bits.shadow = 2;
         pass_hit_flags(lower, obj);
         lower->state = slide_in_step;
         lower->handler68 = on_arrive;

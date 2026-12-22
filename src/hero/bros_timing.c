@@ -589,7 +589,7 @@ void hero_a_step_reach_input(struct Actor *body)
 
     if (step_reached(body_a, lead13))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_30(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);

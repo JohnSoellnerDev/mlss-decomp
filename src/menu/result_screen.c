@@ -100,30 +100,30 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
     if (gWorld->fig[1] != NULL)
     {
         if (gWorld->fig[0]->body.mode.bits.side == 1)
-            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
+            copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
         if (gWorld->fig[1]->body.mode.bits.side == 1)
-            copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x9000);
+            copy_map_rect_add(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x9000);
     }
     else
     {
         anim = gWorld->fig[0]->id;
         if (anim == -1)
-            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
+            copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
         else if (anim == -2)
-            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, LANG_LABELS(6, 0), 0x9000);
+            copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(6, 0), 0x9000);
     }
 
     /* Portrait and text rows; n is the number of rows, from the gWorld's mid count (WorldBits2BE). */
     n = 3;
     if (gWorld->status.bits.count != 0)
         n = (gWorld->status.bits.count * 11 + 1) / 8 + 2;
-    copy_map_rect_add(gWorld->slot4, 1, 0xE, 5, 0x10, n - 1, LANG_LABELS(0, 6) + 1, 0x8000);
-    copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 4, 0x10, 1, LANG_LABELS(6, 7), 0x8000);
-    copy_map_rect_add(gWorld->slot4, 1, 0xE, n + 5, 0x10, 1, LANG_LABELS(7, 7), 0x8000);
-    copy_map_rect_add(gWorld->slot4, 1, 0xE, 0xD, 7, 4, LANG_LABELS(8, 7), 0x8000);
-    copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x9000);
-    set_tile_slot(gWorld->slot4, 2, 0, 0xF, 6, 0xF, 0xB);
-    fill_slot(gWorld->slot4, 2, 0x90);
+    copy_map_rect_add(gWorld->tileWindow, 1, 0xE, 5, 0x10, n - 1, LANG_LABELS(0, 6) + 1, 0x8000);
+    copy_map_rect_add(gWorld->tileWindow, 1, 0xE, n + 4, 0x10, 1, LANG_LABELS(6, 7), 0x8000);
+    copy_map_rect_add(gWorld->tileWindow, 1, 0xE, n + 5, 0x10, 1, LANG_LABELS(7, 7), 0x8000);
+    copy_map_rect_add(gWorld->tileWindow, 1, 0xE, 0xD, 7, 4, LANG_LABELS(8, 7), 0x8000);
+    copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x9000);
+    set_tile_slot(gWorld->tileWindow, 2, 0, 0xF, 6, 0xF, 0xB);
+    fill_slot(gWorld->tileWindow, 2, 0x90);
 
     /* Each walking-stopped figure switches to its stand sprite (Mario's when id is -1, else Luigi's)
      * and gets its sprite flags cleared. */
@@ -227,7 +227,7 @@ void state_draw_rows(struct TaskNode *owner)
         row++;
         if (rowCount <= row || (vcount_store((u8 *)&vcount) & 0xFF) > 0x8C)
         {
-            copy_slot_tiles(gWorld->slot4, 2, tiles + firstTile * 0xF * 0x20, firstTile * 0xF,
+            copy_slot_tiles(gWorld->tileWindow, 2, tiles + firstTile * 0xF * 0x20, firstTile * 0xF,
                             ((row * 0xB + 8) / 8 - firstTile) * 0xF);
             if (row < rowCount)
                 owner->timer = row;
@@ -245,7 +245,7 @@ struct Low12
     u16 hi : 4;
 };
 
-/* Adds a display entry to gWorld->list48 that shows two numbers (value and stat)
+/* Adds a display entry to gWorld->drawTasks that shows two numbers (value and stat)
  * in BCD, with its own draw task. Pass width 0xFFFFFB2E to size the entry from the
  * digits of value, otherwise width is used as given. */
 struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 mode, HalfArg s0, HalfArg s1,
@@ -256,7 +256,7 @@ struct DisplayEntry *create_display_entry(void *data, u32 value, u32 stat, u32 m
     u32 valueBcd;
     u32 statBcd;
 
-    entry = list_add_task(&gWorld->taskList, state_display_entry_draw);
+    entry = list_add_task(&gWorld->drawTasks, state_display_entry_draw);
     sub = (struct DisplaySub *)sprite_node_alloc_default();
     valueBcd = to_bcd(value);
     statBcd = to_bcd(stat);
@@ -548,16 +548,16 @@ void state_result_wait_confirm(struct TaskNode *owner)
         {
             set_slot_value(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
-            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
+            copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
         }
         if (gWorld->fig[1]->body.mode.bits.side == 1 && owner->timer == 0x5A)
         {
             obj_apply_world_mode(gWorld->fig[1]);
-            copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
+            copy_map_rect_add(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
         }
         if (owner->timer == 0x5A)
         {
-            copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+            copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
         }
     }
     else
@@ -570,11 +570,11 @@ void state_result_wait_confirm(struct TaskNode *owner)
                 banner_tiles = LANG_LABELS(0, 0);
             else
                 banner_tiles = LANG_LABELS(6, 0);
-            copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
+            copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
         }
         if (owner->timer == 0x3C)
         {
-            copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+            copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
         }
     }
 
@@ -587,16 +587,16 @@ void state_result_wait_confirm(struct TaskNode *owner)
                 if (gWorld->fig[0]->body.mode.bits.side == 1 && owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[0]);
-                    copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
+                    copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
                 }
                 if (gWorld->fig[1]->body.mode.bits.side == 1 && owner->timer <= 0x59)
                 {
                     obj_apply_world_mode(gWorld->fig[1]);
-                    copy_map_rect_add(gWorld->slot4, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
+                    copy_map_rect_add(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
                 }
                 if (owner->timer <= 0x59)
                 {
-                    copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+                    copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
                 }
             }
             else
@@ -608,11 +608,11 @@ void state_result_wait_confirm(struct TaskNode *owner)
                         banner_tiles = LANG_LABELS(0, 0);
                     else
                         banner_tiles = LANG_LABELS(6, 0);
-                    copy_map_rect_add(gWorld->slot4, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
+                    copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
                 }
                 if (owner->timer <= 0x3B)
                 {
-                    copy_map_rect_add(gWorld->slot4, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+                    copy_map_rect_add(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
                 }
             }
             owner->timer = 0x6E;
@@ -672,8 +672,8 @@ void state_assign_figure(struct TaskNode *owner)
         prevRec = levelRec - 1;
         if (member->exp < (u32)prevRec->exp)
             continue;
-        clear_map_rect(gWorld->slot4, 0, 0, 0, 0x1E, 0x14);
-        clear_map_rect(gWorld->slot4, 1, 0, 0, 0x1E, 0x14);
+        clear_map_rect(gWorld->tileWindow, 0, 0, 0, 0x1E, 0x14);
+        clear_map_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 0x14);
         if (gWorld->markerSprite != NULL)
         {
             obj_release_node(gWorld->markerSprite);
@@ -1051,7 +1051,7 @@ void state_figure_land(struct TaskNode *owner)
             s32 raw = (s8)fig->level;
             points = raw;
         }
-        task = list_add_task(&gWorld->taskList, task_countdown_digits);
+        task = list_add_task(&gWorld->drawTasks, task_countdown_digits);
         task->x = 0x78;
         if (points <= 9)
             task->x = 0x74;
@@ -1192,11 +1192,13 @@ void state_create_result_entries(struct TaskNode *owner)
     }
     owner->timer = 0;
     gBg3HOfsShadow = 0;
-    clear_map_rect(gWorld->slot4, 1, 8, 4, 0xE, 0xD);
+    clear_map_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD);
     if (fig->id == PART_ID_MARIO)
-        copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]), 0x8000);
+        copy_map_rect_add(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]),
+                          0x8000);
     else
-        copy_map_rect_add(gWorld->slot4, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]), 0x8000);
+        copy_map_rect_add(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]),
+                          0x8000);
     width = 0xA8;
     i = 0;
     gain_x = 0x2A;
@@ -1272,7 +1274,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     for (; i < 6; i++)
     {
         if ((s16)gWorld->entry380[i]->sub->unk10 == owner->timer + 1)
-            copy_map_rect_add(gWorld->slot4, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
+            copy_map_rect_add(gWorld->tileWindow, 0, 0xC, layer, 6, 2, (void *)(map[*cell] + row), 0x8200);
         layer += 2;
         next = row + 0x80;
         row = next;
@@ -1285,7 +1287,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         if (gSys.keys[1].pressed & 1)
         {
             owner->timer = 0x5C;
-            copy_map_rect_add(gWorld->slot4, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]),
+            copy_map_rect_add(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]),
                               0x8200);
         }
     }
@@ -1336,7 +1338,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         cursor = gWorld->cursorObj;
         rowY = 0x1C;
         sprite = cursor->sprite;
-        task = list_add_task(&gWorld->taskList, task_draw_sprite_row);
+        task = list_add_task(&gWorld->drawTasks, task_draw_sprite_row);
         task->y = rowY;
         task->obj = sprite;
         arrows->mode.bits.side = 3;
@@ -1895,7 +1897,7 @@ void state_hero_select_confirm(struct TaskNode *owner)
     {
         if (owner->data != figure)
         {
-            task = list_add_task(&gWorld->list4C, state_move_to_target);
+            task = list_add_task(&gWorld->lateTasks, state_move_to_target);
             task->data = figure;
             display_finish(1, -1);
             gWorld->fader->fadeFrames = 0x20;
@@ -1914,8 +1916,9 @@ void state_hero_select_confirm(struct TaskNode *owner)
  * (+0x8000), then lets state_toggle_map_tiles flip between its two frames (posX), timer from 0. */
 void state_init_map_tiles(struct TaskNode *owner)
 {
-    copy_map_rect_add(gWorld->slot4, 1, 0, 0, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]), 0x8000);
-    copy_map_rect_add(gWorld->slot4, 1, 0, 0x12, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]), 0x8000);
+    copy_map_rect_add(gWorld->tileWindow, 1, 0, 0, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]), 0x8000);
+    copy_map_rect_add(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2, MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]),
+                      0x8000);
     owner->x = 0; /* border frame */
     owner->timer = 0;
     owner->fn = state_toggle_map_tiles;
@@ -1933,9 +1936,9 @@ void state_toggle_map_tiles(struct TaskNode *owner)
     {
         owner->timer = 0;
         owner->x = owner->x ^ 1;
-        copy_map_rect_add(gWorld->slot4, 1, 0, 0, 0x1E, 2,
+        copy_map_rect_add(gWorld->tileWindow, 1, 0, 0, 0x1E, 2,
                           (u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]) + owner->x * 2, 0x8000);
-        copy_map_rect_add(gWorld->slot4, 1, 0, 0x12, 0x1E, 2,
+        copy_map_rect_add(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2,
                           (u16 *)MAP_TABLE_ENTRY(gGlyphIndexTable[0x27]) + owner->x * 2, 0x8000);
     }
 }
@@ -2037,11 +2040,13 @@ void state_build_hero_sprites(struct TaskNode *owner)
     }
     if (((struct ActorPart *)owner->data)->id == PART_ID_MARIO)
     {
-        copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]), 0x8000);
+        copy_map_rect_add(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x24]),
+                          0x8000);
     }
     else
     {
-        copy_map_rect_add(gWorld->slot4, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]), 0x8000);
+        copy_map_rect_add(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, MAP_TABLE_ENTRY(gGlyphIndexTable[0x25]),
+                          0x8000);
     }
     x = (s16)obj_last_x(gWorld->battleMap) + 0x78;
     y = (s16)obj_last_y(gWorld->battleMap) + 0xA0;
@@ -2166,7 +2171,7 @@ void state_apply_hero_stats(struct TaskNode *owner)
     owner->fn = state_menu_open_wait;
 }
 
-// Waits out owner->timer, then for flag 2 of gWorld->flags2BF.byte with the menu no longer running. Then
+// Waits out owner->timer, then for flag 2 of gWorld->turnFlags.byte with the menu no longer running. Then
 // it either opens the menu (gWorld->heroesLeft is 0 and figMode2C0 bit 0x20 is clear) or, unless flag 0x20
 // is set, copies each hero figure's HP and BP back into its gParty record (an HP of 0 becomes 1),
 // turns the serial link off and ends the task. The counterpart of state_apply_hero_stats.
@@ -2179,14 +2184,14 @@ void state_menu_open_wait(struct TaskNode *owner)
     {
         owner->timer--;
     }
-    else if (gWorld->flags2BF.bits.scriptOver && (u8)display_fade_running(gWorld->fader) == 0)
+    else if (gWorld->turnFlags.bits.scriptOver && (u8)display_fade_running(gWorld->fader) == 0)
     {
         if (gWorld->heroesLeft == 0 && !gWorld->ko.bits.gameOver)
         {
             menu_open_setup();
             return;
         }
-        if (!gWorld->flags2BF.bits.menuOpen)
+        if (!gWorld->turnFlags.bits.menuOpen)
         {
             slot_reset(1);
             partyIndex = ~gWorld->fig[0]->id;
@@ -2221,11 +2226,14 @@ void set_text_ptrs(u32 entry)
 {
     if (gWorld->timerObj != NULL)
     {
-        gWorld->state3A4 = 0;
+        gWorld->heroTextIndex = 0;
     }
-    gWorld->unk398[0] = gHeroEntryTextTable[entry][0] != NULL ? gHeroEntryTextTable[entry][0][gSys.lang] : 0;
-    gWorld->unk398[1] = gHeroEntryTextTable[entry][1] != NULL ? gHeroEntryTextTable[entry][1][gSys.lang] : 0;
-    gWorld->unk398[2] = gHeroEntryTextTable[entry][2] != NULL ? gHeroEntryTextTable[entry][2][gSys.lang] : 0;
+    gWorld->heroTexts[0] =
+        gHeroEntryTextTable[entry][0] != NULL ? gHeroEntryTextTable[entry][0][gSys.lang] : 0;
+    gWorld->heroTexts[1] =
+        gHeroEntryTextTable[entry][1] != NULL ? gHeroEntryTextTable[entry][1][gSys.lang] : 0;
+    gWorld->heroTexts[2] =
+        gHeroEntryTextTable[entry][2] != NULL ? gHeroEntryTextTable[entry][2][gSys.lang] : 0;
 }
 
 /* Returns the next non-zero text of the three set_text_ptrs loaded, cycling state3A4 through
@@ -2239,20 +2247,20 @@ u32 next_text_id(void)
 
     do
     {
-        index = gWorld->state3A4;
-        text = gWorld->unk398[index];
+        index = gWorld->heroTextIndex;
+        text = gWorld->heroTexts[index];
         if (index == 2)
         {
-            gWorld->state3A4 = 0;
+            gWorld->heroTextIndex = 0;
         }
         else
         {
-            gWorld->state3A4 = index + 1;
+            gWorld->heroTextIndex = index + 1;
         }
     } while (text == 0);
 
     /* the text just taken was the second one */
-    if (gWorld->state3A4 == 2)
+    if (gWorld->heroTextIndex == 2)
     {
         if (gWorld->commandCount <= 1)
         {
@@ -2273,8 +2281,8 @@ u32 next_text_id(void)
     return text;
 }
 
-/* Returns 1 when the battle is idle, so a state may go on: gWorld->list40 and unk44 are clear and
-   none of the 8 slot objects has flags111 bit 0 or any of unk7E bits 3-5 set. If flags0B bit 1 is
+/* Returns 1 when the battle is idle, so a state may go on: gWorld->blockingTasks and unk44 are clear and
+   none of the 8 slot objects has goingDown or any of unk7E bits 3-5 set. If popupBusy is
    set, it clears it and returns 0, so the caller waits one more frame. Returns 0 otherwise. */
 u8 world_list_idle(void)
 {
@@ -2283,20 +2291,20 @@ u8 world_list_idle(void)
     s32 mask;
     s32 i;
 
-    if (gWorld->list40 != NULL)
+    if (gWorld->blockingTasks != NULL)
     {
         return 0;
     }
-    if (gWorld->list44 != NULL)
+    if (gWorld->modelTasks != NULL)
     {
         return 0;
     }
-    flags = gWorld->flags0B.byte;
+    flags = gWorld->displayFlags.byte;
     if (flags & 2)
     {
         mask = ~2;
         mask &= flags;
-        gWorld->flags0B.byte = mask;
+        gWorld->displayFlags.byte = mask;
         return 0;
     }
     /* the slot table, four slots per pass */
@@ -2304,7 +2312,7 @@ u8 world_list_idle(void)
     slot = gWorld->slots;
     for (; i < 8; i += 4)
     {
-        if (slot[0]->flags111.bits.bit0)
+        if (slot[0]->battleFlags.bits.goingDown)
         {
             return 0;
         }
@@ -2312,7 +2320,7 @@ u8 world_list_idle(void)
         {
             return 0;
         }
-        if (slot[1]->flags111.bits.bit0)
+        if (slot[1]->battleFlags.bits.goingDown)
         {
             return 0;
         }
@@ -2320,7 +2328,7 @@ u8 world_list_idle(void)
         {
             return 0;
         }
-        if (slot[2]->flags111.bits.bit0)
+        if (slot[2]->battleFlags.bits.goingDown)
         {
             return 0;
         }
@@ -2328,7 +2336,7 @@ u8 world_list_idle(void)
         {
             return 0;
         }
-        if (slot[3]->flags111.bits.bit0)
+        if (slot[3]->battleFlags.bits.goingDown)
         {
             return 0;
         }
@@ -2689,7 +2697,7 @@ void state_hero_anim_when_active(struct TaskNode *owner)
 }
 
 /* Waits out the owner's timer, then stops both heroes' animations (sprite action -1 on each hero's
-   body, looked up through the hero's list slot) and clears bit 0 of flags0B. The owner then moves
+   body, looked up through the hero's list slot) and clears perfect. The owner then moves
    on to state_check_slots. */
 void state_heroes_anim_stop(struct TaskNode *owner)
 {
@@ -2703,7 +2711,7 @@ void state_heroes_anim_stop(struct TaskNode *owner)
     {
         sprite_set_action(&gWorld->slots[gWorld->soloCount + HERO_SLOT_A]->body, -1, -1, 0);
         sprite_set_action(&gWorld->slots[gWorld->brosCount + HERO_SLOT_A]->body, -1, -1, 0);
-        gWorld->flags0B.bits.perfect = 0;
+        gWorld->displayFlags.bits.perfect = 0;
         owner->fn = state_check_slots;
     }
 }
@@ -2824,20 +2832,10 @@ void state_menu_alloc_scene(struct TaskNode *owner)
     else
     {
         struct World *world = gWorld;
-        u32 heroIdx;
-        struct ActorPart *hero;
         struct Actor *pose;
         void *task;
-        u8 second;
 
-        heroIdx = 0;
-        if (world->fig[1] != NULL)
-        {
-            second = world->ko.byte & 4;
-            heroIdx = second != 0;
-        }
-        hero = world->fig[heroIdx];
-        pose = &hero->body;
+        pose = &world->fig[world->fig[1] != NULL && world->ko.bits.hero]->body;
         gWorkBuf->before.wipeCentre[0] = pose->baseX / 0x100;
         gWorkBuf->before.wipeCentre[1] = (pose->baseY - pose->baseZ) / 0x100 - 8;
         gWorkBuf->before.wipeCentre[2] = 0xF0;
@@ -2915,7 +2913,7 @@ void state_clear_menu_flag_and_end(struct TaskNode *owner)
     }
     else
     {
-        gWorld->flags2BF.bits.menuOpen = 0;
+        gWorld->turnFlags.bits.menuOpen = 0;
         owner->fn = NULL;
     }
 }
@@ -3007,7 +3005,7 @@ void menu_open_setup(void)
     struct World *world = gWorld;
 
     ((struct SpriteModeBits *)&world->ko)->bit5 = 1;
-    world->flags2BF.bits.menuOpen = 1;
+    world->turnFlags.bits.menuOpen = 1;
     ensure_code_entry(0x7009);
     alloc_code_entry(0x7009);
     MEM_FILL(0x80008000, (void *)0x0600F800, 0x500);
@@ -3164,11 +3162,11 @@ void copy_obj_mode_to_world(struct Actor *obj)
     update_slot_markers();
 }
 
-/* Stores the world's new game mode (mode3A5) and sets flags0B bit 6 (0x40) to flag the change. */
+/* Stores the world's new game mode (mode3A5) and sets displayFlags bit 6 (0x40) to flag the change. */
 void set_world_mode_byte(u8 mode)
 {
     gWorld->menuMode = mode;
-    gWorld->flags0B.bits.textChanged = 1;
+    gWorld->displayFlags.bits.textChanged = 1;
 }
 
 /* Counts the owner's timer down; once it runs out, parks the owner's sprite at screen (0x78, 0x40),
@@ -3267,9 +3265,9 @@ void state_map_copy_and_list(struct TaskNode *owner)
     void *mapSrc;
 
     gBg3HOfsShadow = 0;
-    mapSrc = gWorld->slot4;
+    mapSrc = gWorld->tileWindow;
     copy_map_rect_add(mapSrc, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]), 0x9200);
-    gWorld->listOut = list_add_task(&gWorld->list4C, state_init_map_tiles);
+    gWorld->listOut = list_add_task(&gWorld->lateTasks, state_init_map_tiles);
     owner->fn = state_hero_entry_timeline;
     set_slot_value(0x36, -1);
 }
@@ -3287,7 +3285,7 @@ void state_spawn_list_entry(struct TaskNode *owner)
 {
     if (!(u8)is_state_busy())
     {
-        struct TaskNode *entry = list_add_task(&gWorld->list4C, state_wait_result_then_close);
+        struct TaskNode *entry = list_add_task(&gWorld->lateTasks, state_wait_result_then_close);
 
         s32 posX = owner->x;
 
@@ -3372,13 +3370,13 @@ void state_effect_release(struct TaskNode *owner)
     set_cur_flags_pending(0x400000);
 }
 
-/* Waits until the world's object list is idle and bit 2 of flags2BF is clear. Then, if the menu is in mode 2, it clears
+/* Waits until the world's object list is idle and scriptBusy is clear. Then, if the menu is in mode 2, it clears
  * both mark states, and it moves the owner on to world_objects_tick. */
 void state_wait_menu_ready(struct TaskNode *owner)
 {
     if (world_list_idle())
     {
-        if (!gWorld->flags2BF.bits.scriptBusy)
+        if (!gWorld->turnFlags.bits.scriptBusy)
         {
             if (gWorld->command == 2)
             {
@@ -3422,14 +3420,14 @@ void state_active_obj_release(struct TaskNode *owner)
     }
 }
 
-/* Waits until the game is not busy and flags0B bit 2 is clear. Then it starts the pair at curObj + 8,
+/* Waits until the game is not busy and heroJumps is clear. Then it starts the pair at curObj + 8,
    takes one from the item count in unk349 and clears that slot to 0xFF (none), and moves to
    state_update_hero_markers with flag 8 set. */
 void state_obj_release_when_free(struct TaskNode *owner)
 {
     if (!(u8)is_state_busy())
     {
-        if (!gWorld->flags0B.bits.heroJumps)
+        if (!gWorld->displayFlags.bits.heroJumps)
         {
             pair_begin(&gWorld->active->body);
             change_item_count(gWorld->item, -1);
@@ -3469,15 +3467,15 @@ void state_free_saved_list(struct TaskNode *owner)
 
 /* Opens the menu from the active state, once the game is no longer busy: the owner waits for the menu
  * to be ready (state_wait_menu_ready), the current object's flags 0x100 are set, the menu entry part of
- * the current object is reset, and bit 2 of flags2BF is set. */
+ * the current object is reset, and scriptBusy is set. */
 void state_menu_open_active(struct TaskNode *owner)
 {
     if (!(u8)is_state_busy())
     {
         owner->fn = state_wait_menu_ready;
         set_cur_flags_both(0x100);
-        reset_entry_part(gWorld->cur, gWorld->active->slot, gWorld->active->unkE8);
-        gWorld->flags2BF.bits.scriptBusy = 1;
+        reset_entry_part(gWorld->cur, gWorld->active->slot, gWorld->active->turnScript);
+        gWorld->turnFlags.bits.scriptBusy = 1;
     }
 }
 
@@ -3546,20 +3544,16 @@ void state_call_saved_if_flag(struct TaskNode *owner)
     }
 }
 
-/* Waiting for the current object to settle: a pending flag (bit 1 of flags0B) is cleared first. Then, while the
+/* Waiting for the current object to settle: a pending flag (popupBusy) is cleared first. Then, while the
  * object's timer at +0xF6 runs, the owner goes on to state_update_bits once its bits 0x38 (+0x7E) are clear.
  * When the timer is 0 and no state is busy, it chooses the hero. */
 void state_obj_wait_then_select(struct TaskNode *owner)
 {
     struct ActorPart *curObj = gWorld->active;
-    s32 flags = gWorld->flags0B.byte;
 
-    if (flags & 2)
+    if (gWorld->displayFlags.bits.popupBusy)
     {
-        s32 cleared = ~2;
-
-        cleared &= flags;
-        gWorld->flags0B.byte = cleared;
+        gWorld->displayFlags.bits.popupBusy = 0;
     }
     else if (curObj->hp != 0)
     {
@@ -3574,18 +3568,13 @@ void state_obj_wait_then_select(struct TaskNode *owner)
     }
 }
 
-/* Waits on world flag bit 1 (flags0B): while it is set, clears it. Once it is clear, puts the owner
+/* Waits on world flag bit 1 (displayFlags): while it is set, clears it. Once it is clear, puts the owner
  * back into the state saved in gWorkBuf (the state it had before the flag was raised). */
 void state_restore_saved_when_flag(struct TaskNode *owner)
 {
-    s32 flags = gWorld->flags0B.byte;
-
-    if (flags & 2)
+    if (gWorld->displayFlags.bits.popupBusy)
     {
-        s32 mask = ~2;
-
-        mask &= flags;
-        gWorld->flags0B.byte = mask;
+        gWorld->displayFlags.bits.popupBusy = 0;
     }
     else
     {
@@ -3664,7 +3653,7 @@ void state_cursor_anim_step(struct TaskNode *owner)
     draw_digits_c0_p11(number, right_x, row_y, 0);
     if (++owner->timer > 9)
     {
-        list_add_task(&gWorld->list4C, state_scroll_clamp_then_finish);
+        list_add_task(&gWorld->lateTasks, state_scroll_clamp_then_finish);
         owner->timer = 0;
         owner->fn = state_add_points_to_hero;
     }
@@ -3674,7 +3663,7 @@ void state_cursor_anim_step(struct TaskNode *owner)
  * candidate_dispatch and moves the owner to state_fig_flags_reset. */
 void state_wait_free_then_2199(struct TaskNode *owner)
 {
-    if (!gWorld->flags0B.bits.heroJumps)
+    if (!gWorld->displayFlags.bits.heroJumps)
     {
         if (!(u8)is_state_busy())
         {

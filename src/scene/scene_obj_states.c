@@ -51,13 +51,13 @@ void obj_spawn_part_chain(struct Actor *obj)
         companion->posZ = companion->baseZ = obj->baseZ + 0xF00;
         companion->drawDepth = obj->drawDepth - 1;
         companion->state = obj_place_at_owner_target;
-        companion->flags78.bits.shadow = 1;
+        companion->showFlags.bits.shadow = 1;
         chainObj = obj_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
                              obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         companion->child = chainObj;
         sprite_set_action(chainObj, 0, 0, 0);
         chainObj->state = obj_layout_node_chain;
-        chainObj->flags78.bits.shadow = 0;
+        chainObj->showFlags.bits.shadow = 0;
         /* obj->nodes is the list head: treat its address as a node whose next is the head */
         tail = (struct SpriteNode *)&chainObj->nodes;
         take = sprite_node_take();
@@ -422,7 +422,7 @@ void obj_wave_step_a(struct Actor *obj)
             obj->work.scene.phase = 0;
             obj->timer = 0;
             obj->dhStep = (obj->work.scene.up * 2 - 1) * 0x300;
-            gWorld->flags2BF.bits.canDodge = 0;
+            gWorld->turnFlags.bits.canDodge = 0;
             obj->state = obj_wave_step_b;
             set_slot_value(0x116, -1);
         }
@@ -541,7 +541,7 @@ void obj_countdown_then_place(struct Actor *obj)
 /*
  * Once the sprite's current animation has ended: plays action 6 (mode 1), spawns effect 0x270E on
  * the object and a linked child 0x4040 4 px left, 1 px down and 20 px up from where it appears. The
- * child's level comes from gPhaseLevelTable[phase] (bits 5-7 of flags78 = level - 1; level 0 sets bit
+ * child's level comes from gPhaseLevelTable[phase] (bits 5-7 of showFlags = level - 1; level 0 sets bit
  * 0 of flags instead); it then goes to its spot by the owner (obj_place_by_owner_kind). Plays
  * sound 0x85; the object waits in obj_anim_d_if_active.
  */
@@ -571,7 +571,7 @@ void obj_anim6_spawn_child(struct Actor *obj)
         child->posZ = z;
         if (gPhaseLevelTable[obj->work.scene.phase] != 0)
         {
-            child->flags78.bits.shadow = gPhaseLevelTable[obj->work.scene.phase] - 1;
+            child->showFlags.bits.shadow = gPhaseLevelTable[obj->work.scene.phase] - 1;
         }
         else
         {
@@ -627,7 +627,7 @@ void obj_random_chance_or_wait(struct Actor *obj)
 /*
  * Throws a part (chosen by obj_random_chance_or_wait): plays action 0x10 (mode 1) and takes the part
  * the object holds, or spawns a linked 0x4040 part 4 px right, 1 px down and 40 px up from where it
- * appears, its level from gPhaseLevelTable[phase] (bits 5-7 of flags78 = level - 1; level 0 sets bit 0
+ * appears, its level from gPhaseLevelTable[phase] (bits 5-7 of showFlags = level - 1; level 0 sets bit 0
  * of flags instead). The part is listed and goes to its spot by the owner (obj_place_by_owner_kind);
  * spawns effect 0x2716 on the object, plays sound 0x6A, and the object waits in obj_anim_d_if_active.
  */
@@ -656,7 +656,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
         part->posZ = z;
         if (gPhaseLevelTable[obj->work.scene.phase] != 0)
         {
-            part->flags78.bits.shadow = gPhaseLevelTable[obj->work.scene.phase] - 1;
+            part->showFlags.bits.shadow = gPhaseLevelTable[obj->work.scene.phase] - 1;
         }
         else
         {
@@ -872,7 +872,7 @@ void obj_spawn_two_linked(struct Actor *obj, void *owner, s32 dx, s32 dy, s32 dz
     obj->part->enemyState += 2;
     if (stage != 0)
     {
-        childB->flags78.bits.shadow = stage - 1;
+        childB->showFlags.bits.shadow = stage - 1;
     }
     else
     {
@@ -1033,12 +1033,12 @@ void obj_phase_countdown(struct Actor *obj)
     }
 }
 
-/* Once the world's list40 is empty, places the object on the scene's target point (the data's
+/* Once the world's blockingTasks is empty, places the object on the scene's target point (the data's
  * target in pixels), starts its motion and action 2, and hands it on to obj_release_when_idle_a.
  * It also clears slot 0x11B. */
 void obj_place_scene_target(struct Actor *obj)
 {
-    if (gWorld->list40 == NULL)
+    if (gWorld->blockingTasks == NULL)
     {
         place_targets(obj, obj->part->homeX / 0x100, obj->part->homeY / 0x100, obj->part->homeZ / 0x100,
                       0x100);
@@ -1257,7 +1257,7 @@ void obj_idle_anim_b_part(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        if (gWorld->list40 == NULL)
+        if (gWorld->blockingTasks == NULL)
         {
             if (obj->work.scene.phase == 0)
             {
@@ -1371,7 +1371,7 @@ void obj_release_when_idle_c(struct Actor *obj)
    seen and action -1 was set. With both set (phase 3), the object clears its state. */
 void obj_wait_world_then_flags(struct Actor *obj)
 {
-    if (gWorld->list40 == NULL)
+    if (gWorld->blockingTasks == NULL)
     {
         if (((u8)(obj->work.scene.phase ^ 1) & 1) != 0)
         {
@@ -1605,7 +1605,7 @@ void obj_spawn_child(struct Actor *obj)
         thrown->posZ = thrown->baseZ;
         thrown->motionSpeed = 0x100;
         thrown->state = obj_setup_motion_from_scene;
-        thrown->flags78.bits.shadow = 2;
+        thrown->showFlags.bits.shadow = 2;
         obj_list_push_default(thrown);
         thrown->handlers[1] = obj_query_contact_step;
         effect_spawn_at(0x28F8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -1714,7 +1714,7 @@ void obj_place_sprite_part(struct Actor *obj)
 
     item = gWorld->slots[obj->work.scene.index];
     part = &item->body;
-    item->sprite->oam.bits.flipX = item->flags110.bits.flip;
+    item->sprite->oam.bits.flipX = item->attackFlags.bits.flip;
     part->posX = item->homeX;
     part->posY = item->homeY;
     part->posZ = item->homeZ;
@@ -1803,7 +1803,7 @@ void obj_stop_anim_clear_cb(struct Actor *obj)
 }
 
 /* Looks for a link slot between obj and other. If there is none, marks other's part as busy (bit 7 of its
-   body's mode and bit 5 of its flags77), sends obj to obj_scene_move_or_stop to wait, and returns 0; otherwise
+   body's mode and skipHurt), sends obj to obj_scene_move_or_stop to wait, and returns 0; otherwise
    returns the slot it found. */
 s32 obj_link_flag_set(struct Actor *obj, struct Actor *other, s32 kind)
 {
@@ -1815,7 +1815,7 @@ s32 obj_link_flag_set(struct Actor *obj, struct Actor *other, s32 kind)
     {
         part = other->part;
         part->body.mode.bits.hurt = 1;
-        part->body.flags77.bits.skipHurt = 1;
+        part->body.touchFlags.bits.skipHurt = 1;
         obj->state = obj_scene_move_or_stop;
         obj->sprite->animSpeed = 0x10;
         return 0;

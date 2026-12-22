@@ -44,12 +44,12 @@ void obj_spawn_part_start(struct Actor *obj)
                       obj->sprite->oam.bits.flipX, one = 1);
     if (obj->child != NULL)
     {
-        child->flags78.bits.shadow = 1;
+        child->showFlags.bits.shadow = 1;
         pass_hit_flags(child, obj);
     }
     else
     {
-        child->flags78.bits.shadow = 1;
+        child->showFlags.bits.shadow = 1;
         pass_hit_flags(child, obj);
     }
     child->handler68 = on_arrive;
@@ -548,7 +548,7 @@ void part_arc_land_spawn(struct Actor *obj)
             }
 
             obj->child = child;
-            child->flags78.bits.shadow = 1;
+            child->showFlags.bits.shadow = 1;
             pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
@@ -750,7 +750,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4106, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.shadow = 1;
+        child->showFlags.bits.shadow = 1;
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -877,7 +877,7 @@ void obj_spawn_child_append(struct Actor *obj)
             } while (tail != NULL);
         }
         tail->child = spawned;
-        spawned->flags78.bits.shadow = 1;
+        spawned->showFlags.bits.shadow = 1;
         pass_hit_flags(spawned, obj);
         spawned->handler68 = on_arrive;
         spawned->attack = obj->attack;

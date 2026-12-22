@@ -72,28 +72,28 @@ union WorldModeByte
     struct WorldModeBits bits;
 } __attribute__((packed));
 
-/* World.flagsC as bits */
-struct WorldFlagsCBits
+/* World.brosFlags as bits */
+struct WorldBrosFlagsBits
 {
-    u8 bit0 : 1;
+    u8 refreshPalette : 1; /* OBJ palette 13 has to be put back (sprite_refresh_display) */
     u8 dimmed : 1; /* the background is darkened; display_flush undoes it */
     /* set up from the level of the bros attack: how much help the presses get */
     u8 dims : 1; /* the background darkens before a press */
     u8 slowPress : 1; /* and the heroes slow down */
     u8 showButtons : 1; /* the buttons show */
-    u8 bit5 : 1;
+    u8 unused5 : 1; /* set from the level, too, but never read */
     u8 bothReturn : 1; /* the other hero goes back to its place, too, even from the air */
     u8 carrying : 1; /* a hero carries the other one, who has no HP left (WorldKoBits) */
 } __attribute__((packed));
 
-union WorldFlagsCByte
+union WorldBrosFlagsByte
 {
     u8 byte;
-    struct WorldFlagsCBits bits;
+    struct WorldBrosFlagsBits bits;
 } __attribute__((packed));
 
-/* World.flags0B as bits */
-struct WorldFlags0BBits
+/* World.displayFlags as bits */
+struct WorldDisplayFlagsBits
 {
     u8 perfect : 1; /* every press of the bros attack was right */
     u8 popupBusy : 1; /* a popup is on the screen (set in every frame it is) */
@@ -105,17 +105,17 @@ struct WorldFlags0BBits
     u8 : 1;
 } __attribute__((packed));
 
-union WorldFlags0BByte
+union WorldDisplayFlagsByte
 {
     u8 byte;
-    struct WorldFlags0BBits bits;
+    struct WorldDisplayFlagsBits bits;
 } __attribute__((packed));
 
 /* World.flags as bits */
 struct WorldFlagsBits
 {
     u8 doubleDamage : 1; /* a hero wears the gear for it: hits do twice the damage, on both sides */
-    u8 bit1 : 1;
+    u8 mapMoves : 1; /* a movement stream shifts the battle map */
     u8 heroDone : 2; /* a bit per hero (1: A, 2: B) whose part has run this frame (update_active_objs) */
     u8 : 4;
 } __attribute__((packed));
@@ -126,22 +126,22 @@ union WorldFlagsByte
     struct WorldFlagsBits bits;
 } __attribute__((packed));
 
-/* World.flags2BF as bits */
-struct WorldFlags2BFBits
+/* World.turnFlags as bits */
+struct WorldTurnFlagsBits
 {
     u8 canDodge : 1; /* an enemy attacks: A and B make the heroes dodge */
     u8 scriptOver : 1;
     u8 scriptBusy : 1; /* a thread of a part's script still runs */
-    u8 bit3 : 1;
+    u8 fadedOut : 1; /* the screen has gone dark at the end of the battle */
     u8 noCancel : 1; /* the list of the battle menu can't be left */
     u8 menuOpen : 1;
     u8 brosLevel : 2; /* level of the bros attack going on, 0-2 */
 } __attribute__((packed));
 
-union WorldFlags2BFByte
+union WorldTurnFlagsByte
 {
     u8 byte;
-    struct WorldFlags2BFBits bits;
+    struct WorldTurnFlagsBits bits;
 } __attribute__((packed));
 
 /* WorldKoBits.state */
@@ -170,20 +170,21 @@ union WorldKoByte
     struct WorldKoBits bits;
 } __attribute__((packed));
 
-/* World.flags2C1 as bits */
-struct WorldFlags2C1Bits
+/* World.hitFlags as bits */
+struct WorldHitFlagsBits
 {
-    u8 : 1;
+    u8 heroHurt
+        : 1; /* a hero has been hit in this battle: the gear that doubles the experience does nothing */
     u8 stage : 1;
     u8 fixedDamage : 1; /* the hit does 1 damage, whatever the gear */
     u8 blocksKeys : 1; /* a script limits the keys (blockedKeys) */
     u8 : 4;
 } __attribute__((packed));
 
-union WorldFlags2C1Byte
+union WorldHitFlagsByte
 {
     u8 byte;
-    struct WorldFlags2C1Bits bits;
+    struct WorldHitFlagsBits bits;
 } __attribute__((packed));
 
 /* World.affine as bits */
@@ -228,14 +229,14 @@ struct World
     u8 palette15Users : 4; /* effects that have their colours in OBJ palette 15 */
     u8 busyKinds : 4; /* 1 << ActorModeBits.side of the objects drawn or running a state */
     union WorldModeByte mode;
-    union WorldFlags0BByte flags0B;
-    union WorldFlagsCByte flagsC; /* bit 3 picks the slow frame setup */
+    union WorldDisplayFlagsByte displayFlags;
+    union WorldBrosFlagsByte brosFlags;
     union WorldFlagsByte flags;
     u8 brosMove; /* 0-7: which kind of bros move runs */
     u8 fillerF;
     u8 holdTimer;
     u8 filler11;
-    u16 flags12;
+    u16 usedPalettes; /* OBJ palettes of the sprites shown, the only ones uploaded */
     u16 spriteSlots; /* bit n: sprites[n] is taken */
     u16 expGain;
     u16 coinGain;
@@ -243,10 +244,10 @@ struct World
     const struct BattleEntry *pickedBattle; /* its entry of gTaskPickTable */
     struct TaskNode stateTask; /* runs the state functions of the battle */
     struct TaskNode *taskFree; /* the pool of free nodes for the task lists and rasterList */
-    struct TaskNode *list40;
-    struct TaskNode *list44;
-    struct TaskNode *taskList;
-    struct TaskNode *list4C;
+    struct TaskNode *blockingTasks; /* the battle waits until it is empty */
+    struct TaskNode *modelTasks; /* point models */
+    struct TaskNode *drawTasks; /* numbers, marks and icons */
+    struct TaskNode *lateTasks; /* run at the end of the frame */
     struct TaskNode *frameTasks;
     struct Actor *objs;
     /* 0-5: party slots (in battle the six enemy parts), HERO_SLOT_A/B: the two heroes */
@@ -257,7 +258,7 @@ struct World
     struct ActorPart savedPart; /* what place_part_in_slot keeps of a slot while it fills it anew */
     struct BrosAttack *brosAttackRows; /* gStatusRowA or gStatusRowB, the bros attacks of the active hero */
     struct Actor *target;
-    u16 *shadows[8]; /* pictures of the shadows on the ground (ActorFlags78Bits.shadow) */
+    u16 *shadows[8]; /* pictures of the shadows on the ground (ActorShowFlagsBits.shadow) */
     u8 filler1E0[0x1F0 - 0x1E0];
     u8 *tileBank;
     struct BlockListEntry *list1F4;
@@ -279,7 +280,7 @@ struct World
     struct BattleScript *cur;
     struct PaletteFader *fader; /* sprite slots of the menus, and the fade of the palettes */
     struct BattleMap *battleMap;
-    void *slot4;
+    void *tileWindow;
     struct RasterNode *rasterList;
     struct RasterNode *rasterCur;
     void (*frameHook)(void);
@@ -309,9 +310,9 @@ struct World
     u8 uploadState;
     u8 mode2BD;
     union WorldStatusByte status;
-    union WorldFlags2BFByte flags2BF; /* bits 6-7: press-count tier */
+    union WorldTurnFlagsByte turnFlags;
     union WorldKoByte ko;
-    union WorldFlags2C1Byte flags2C1;
+    union WorldHitFlagsByte hitFlags;
     /* the lists of the battle menu (enum BattleList): first entry shown, row of the cursor in the 5
      * shown, and both of each hero's last turn */
     s8 listScroll[3];
@@ -373,8 +374,8 @@ struct World
     struct Actor *ringObj; /* level-up screen: twelve sprites on a growing circle */
     struct Actor *arrowsObj; /* level-up screen: the arrows beside the rows */
     struct DisplayEntry *entry380[6];
-    u32 unk398[3];
-    u8 state3A4;
+    u32 heroTexts[3];
+    u8 heroTextIndex;
     u8 menuMode;
     u8 beatenKinds; /* entries of BattleWork.beatenIds */
     u8 filler3A7;

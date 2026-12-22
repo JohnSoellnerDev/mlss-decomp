@@ -5,7 +5,7 @@
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
 #include "actor/actor_motion.h"
@@ -103,7 +103,7 @@ void obj_begin_idle_at_base(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         obj_list_push_default(obj);
         obj->handlers[0] = obj_unlink_reset;
-        obj->flags77.bits.skipHurt = 1;
+        obj->touchFlags.bits.skipHurt = 1;
         obj->timer = 0;
         obj->work.place.moved = 0;
         obj->state = obj_count_timer_then_move;
@@ -554,7 +554,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
                              obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
         }
         obj->child = shot;
-        shot->flags78.bits.shadow = 1;
+        shot->showFlags.bits.shadow = 1;
         pass_hit_flags(shot, obj);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
@@ -622,7 +622,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.shadow = 1;
+        child->showFlags.bits.shadow = 1;
         pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -693,7 +693,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
                             obj->sprite->oam.bits.flipX /* unk11 bit 6: mirrored */, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
-        spawned->flags78.bits.shadow = 1;
+        spawned->showFlags.bits.shadow = 1;
         pass_hit_flags(spawned, obj);
         spawned->handler68 = on_arrive;
         spawned->owner = obj->owner;
@@ -947,9 +947,7 @@ void obj_begin_linked_wait(struct Actor *obj)
 
 static inline void set_rebuild_flag(struct Actor *obj)
 {
-    u8 *flags = &obj->flags.byte;
-
-    *flags = *flags | 0x20;
+    obj->flags.bits.absTarget = 1;
 }
 
 /* Counts the object's wait timer up. Past 15 it spawns effect 0xED2 at the object's

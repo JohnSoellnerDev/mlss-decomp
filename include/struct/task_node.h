@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* A node of the pool World.taskFree, on one of the per-frame task lists (World.list40 to
+/* A node of the pool World.taskFree, on one of the per-frame task lists (World.blockingTasks to
  * World.frameTasks). run_task_list calls fn(node) once per frame; a node whose fn is NULL is taken off
  * its list and goes back to the pool. Everything after fn belongs to the task: tasks with their own
  * use of it have their own struct that starts with next and fn. */

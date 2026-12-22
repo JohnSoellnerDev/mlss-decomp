@@ -246,7 +246,7 @@ void hero_a_active_place_partner_fx(struct Actor *body)
 
 /* Despite the name, moves hero A (sent off by hero_a_active_place_partner_fx) towards its partner.
  * Once the motion is done: plays sound 0x63, resets A's scale, resolves A's contact with the
- * partner and counts it, puts effect 0 on the partner if its data has hp > 0 or flags111 bit 1,
+ * partner and counts it, puts effect 0 on the partner if its data has hp > 0 or staysUp,
  * plays A's action 0xB (0x2034) and moves on to hero_a_sprite_active_target_or_next. */
 void hero_b_step_link_partner_fx(struct Actor *body)
 {
@@ -262,7 +262,7 @@ void hero_b_step_link_partner_fx(struct Actor *body)
         body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, 0x040300AB);
         body_a->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             /* partner's spot, 24.8 fixed point to whole units */
             effect_spawn_at(0, partner->baseX / 0x100 + partner->ofsX, partner->baseY / 0x100 + partner->ofsY,
@@ -495,7 +495,7 @@ void hero_b_step_window_a568(struct Actor *body)
 
     if (step_reached(body_b, 0))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_40(body_a, body_b, partner);
         else
             body_speed_100(body_a, body_b, partner);
@@ -552,7 +552,7 @@ judged:
         {
             body_a->work.press.hits++;
             SET_TIMING_RESULT(body_b, TIMING_PENDING);
-            if (gWorld->flags2BF.bits.brosLevel == 0)
+            if (gWorld->turnFlags.bits.brosLevel == 0)
             {
                 limit = 3 - DIV(0x3C, body_a->work.press.hits + 0x14);
                 if (limit > 3)
@@ -560,7 +560,7 @@ judged:
                 firstMark = DIV(3, 3);
                 secondMark = DIV(8, 3);
             }
-            else if (gWorld->flags2BF.bits.brosLevel == 1)
+            else if (gWorld->turnFlags.bits.brosLevel == 1)
             {
                 limit = 10 - DIV(200, body_a->work.press.hits + 0x14);
                 if (limit > 6)
@@ -680,12 +680,12 @@ void hero_pair_follow_ae14(struct Actor *body)
 
     effect_spawn_at(0x2FF9, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
     hero->body.work.press.stage--;
-    if (gWorld->flags2BF.bits.brosLevel == 0)
+    if (gWorld->turnFlags.bits.brosLevel == 0)
     {
         first = DIV(3, 3);
         last = DIV(8, 3);
     }
-    else if (gWorld->flags2BF.bits.brosLevel == 1)
+    else if (gWorld->turnFlags.bits.brosLevel == 1)
     {
         first = DIV(10, 3);
         last = DIV(0x16, 3);
@@ -718,22 +718,23 @@ void hero_pair_follow_ae14(struct Actor *body)
     while (1)
     {
         other = &gWorld->slots[i]->body;
-        if (other != partner && other->mode.bits.side == SIDE_ENEMY && !other->part->flags110.bits.bit5)
+        if (other != partner && other->mode.bits.side == SIDE_ENEMY &&
+            !other->part->attackFlags.bits.untargetable)
             break;
         if (++i >= 6)
         {
-            partner->part->flags111.bits.bit1 = 1;
+            partner->part->battleFlags.bits.staysUp = 1;
             break;
         }
     }
     if (body_a->work.press.stage <= 0)
-        partner->part->flags111.bits.bit1 = 1;
+        partner->part->battleFlags.bits.staysUp = 1;
     body_set_pose(2, body_b, 0, -0x30);
     body_a->statusArg.bits.value = 0;
     body_a->statusExtra = 0x100;
     resolve_contact_action(body_a, partner, 0, 0, 0x040301AB);
     body_a->count++;
-    if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+    if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
     {
         switch (body->sprite->anim)
         {
@@ -765,7 +766,7 @@ void hero_pair_follow_ae14(struct Actor *body)
             break;
         }
         }
-        if (partner->part->flags111.bits.bit1 && partner->part->hp <= 0)
+        if (partner->part->battleFlags.bits.staysUp && partner->part->hp <= 0)
             body_a->work.press.stage = 0;
     }
     if (body_a->work.press.stage <= 0)
@@ -925,7 +926,7 @@ void hero_b_step_window_cb508(struct Actor *body)
 
         if (step_reached(body_b, windowStart))
         {
-            if (gWorld->flagsC.bits.slowPress)
+            if (gWorld->brosFlags.bits.slowPress)
                 body_speed_20(body_a, body_b, partner);
             else
                 body_speed_100(body_a, body_b, partner);
@@ -998,7 +999,7 @@ void hero_b_step_window_cb508(struct Actor *body)
 
     if (body_b->flags.motion.done)
     {
-        partner->part->flags111.bits.bit1 = 0;
+        partner->part->battleFlags.bits.staysUp = 0;
         if (partner->part->hp == 0)
             obj_stop(partner);
         if (ACTOR_ACTIVE(body_a))
@@ -1214,7 +1215,7 @@ void hero_pair_find_partner(struct Actor *body)
         {
             struct Actor *cand = &gWorld->slots[k]->body;
 
-            if (cand->mode.bits.side == SIDE_ENEMY && !cand->part->flags110.bits.bit5)
+            if (cand->mode.bits.side == SIDE_ENEMY && !cand->part->attackFlags.bits.untargetable)
             {
                 seen++;
                 if (rand_below(seen, mt19937_next()) == 0)
@@ -1227,7 +1228,7 @@ void hero_pair_find_partner(struct Actor *body)
 
                 cand = &gWorld->slots[next]->body;
             }
-            if (cand->mode.bits.side == SIDE_ENEMY && !cand->part->flags110.bits.bit5)
+            if (cand->mode.bits.side == SIDE_ENEMY && !cand->part->attackFlags.bits.untargetable)
             {
                 seen++;
                 if (rand_below(seen, mt19937_next()) == 0)
@@ -1271,7 +1272,7 @@ void hero_pair_find_partner(struct Actor *body)
                 across = (obj->body.baseY / 0x100 + obj->setup->ofsY) - from_y;
                 break;
             }
-            if (!obj->flags110.bits.bit5 && obj->body.mode.bits.side == SIDE_ENEMY)
+            if (!obj->attackFlags.bits.untargetable && obj->body.mode.bits.side == SIDE_ENEMY)
             {
                 s32 score = along * along + across * across;
 
@@ -1315,7 +1316,7 @@ u32 partner_scan_flags(struct Actor *body)
             s32 side = (cand->body.baseX / 0x100 + cand->setup->ofsX) - originX;
             s32 score;
 
-            if (cand->flags110.bits.bit5)
+            if (cand->attackFlags.bits.untargetable)
                 continue;
             if (cand->body.mode.bits.side != SIDE_ENEMY)
                 continue;
@@ -1342,7 +1343,7 @@ u32 partner_scan_flags(struct Actor *body)
             s32 side = (cand->body.baseX / 0x100 + cand->setup->ofsX) - originX;
             s32 score;
 
-            if (cand->flags110.bits.bit5)
+            if (cand->attackFlags.bits.untargetable)
                 continue;
             if (cand->body.mode.bits.side != SIDE_ENEMY)
                 continue;
@@ -1369,7 +1370,7 @@ u32 partner_scan_flags(struct Actor *body)
             s32 side = (cand->body.baseY / 0x100 + cand->setup->ofsY) - originY;
             s32 score;
 
-            if (cand->flags110.bits.bit5)
+            if (cand->attackFlags.bits.untargetable)
                 continue;
             if (cand->body.mode.bits.side != SIDE_ENEMY)
                 continue;
@@ -1396,7 +1397,7 @@ u32 partner_scan_flags(struct Actor *body)
             s32 side = (cand->body.baseY / 0x100 + cand->setup->ofsY) - originY;
             s32 score;
 
-            if (cand->flags110.bits.bit5)
+            if (cand->attackFlags.bits.untargetable)
                 continue;
             if (cand->body.mode.bits.side != SIDE_ENEMY)
                 continue;
@@ -1556,12 +1557,12 @@ void hero_pair_link_b_fx_rate20(struct Actor *body)
     if (hero_b->body.flags.motion.done)
     {
         set_slot_value(0x63, -1);
-        target->part->flags111.bits.bit1 = 0;
+        target->part->battleFlags.bits.staysUp = 0;
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
         resolve_contact_action(body_b, target, 0, 0, 0x040322AB);
         body_b->count++;
-        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
             s32 x = (target->baseX / 256) + target->ofsX;
             s32 y = (target->baseY / 256) + target->ofsY;
@@ -1647,12 +1648,12 @@ void hero_pair_link_b_fx_rate20_alt(struct Actor *body)
     if (hero_b->body.flags.motion.done)
     {
         set_slot_value(0x55, -1);
-        target->part->flags111.bits.bit1 = 0;
+        target->part->battleFlags.bits.staysUp = 0;
         body_b->statusArg.bits.value = 0x50;
         body_b->statusExtra = 0x100;
         resolve_contact_action(body_b, target, 0, 0, 0x050323AB);
         body_b->count++;
-        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
             s32 x = (target->baseX / 256) + target->ofsX;
             s32 y = (target->baseY / 256) + target->ofsY;

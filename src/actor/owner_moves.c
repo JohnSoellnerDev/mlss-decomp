@@ -212,7 +212,7 @@ void obj_spawn_child_a(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.shadow = 1;
+        child->showFlags.bits.shadow = 1;
         pass_hit_flags(child, obj);
         child->state = obj_retarget_a;
         child->handler68 = on_arrive;
@@ -288,7 +288,7 @@ void obj_handoff_b(struct Actor *obj)
         obj->posZ = obj->ground;
         spawned = place_from_table(obj->work.vars[2], 0x16, 1);
         obj_attach(&spawned->body, obj->owner, 0);
-        spawned->flags110.bits.hadTurn = 1;
+        spawned->attackFlags.bits.hadTurn = 1;
         sprite_set_action(&spawned->body, 0, -1, 0);
         spawned->body.posX = obj->posX;
         spawned->body.posY = obj->posY;
@@ -380,7 +380,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        child->flags78.bits.shadow = 1;
+        child->showFlags.bits.shadow = 1;
         pass_hit_flags(child, obj);
         child->state = obj_retarget_b;
         child->handler68 = on_arrive;

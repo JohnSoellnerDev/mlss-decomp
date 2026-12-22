@@ -71,7 +71,7 @@ u32 process_object_chain(void)
         {
             if (obj->state != 0)
             {
-                if (!obj->flags78.bits.paused)
+                if (!obj->showFlags.bits.paused)
                 {
                     if (obj->part != NULL && !obj->flags.bits.taskMoves && obj->motionLeft != 0)
                     {
@@ -139,20 +139,20 @@ void world_mode_step(struct TaskNode *owner)
 
     if ((u8)is_state_busy() != 0)
         return;
-    if (gWorld->flags0B.bits.heroJumps)
+    if (gWorld->displayFlags.bits.heroJumps)
         return;
     curObj = gWorld->active;
     actor = &curObj->body;
     actor->attack->routine(actor);
-    curObj->body.flags77.bits.hitOnce = 0;
-    curObj->body.flags77.bits.skipHurt = 0;
+    curObj->body.touchFlags.bits.hitOnce = 0;
+    curObj->body.touchFlags.bits.skipHurt = 0;
     if (gWorld->command == COMMAND_BROS)
     {
         steps = ((gWorld->brosAttack & 0x7F) / 3) + 1;
         gWorld->attackKinds = steps | (steps << 2);
         part = actor->part;
         bp = part->bp;
-        if (gWorld->flags2BF.bits.brosLevel <= 1)
+        if (gWorld->turnFlags.bits.brosLevel <= 1)
             step = gWorld->brosAttackRows[gWorld->brosAttack].costEarly;
         else
             step = gWorld->brosAttackRows[gWorld->brosAttack].cost;
@@ -168,7 +168,7 @@ void world_mode_step(struct TaskNode *owner)
     set_cur_flags(8);
 }
 
-/* Hero markers: while a hero can be picked (flags2BF bit 0, no hero selected yet), A and B pick the figure in
+/* Hero markers: while a hero can be picked (canDodge, no hero selected yet), A and B pick the figure in
  * their slot (slots[6] for A, slots[7] for B) and set it up or dispatch it. Keys on an empty or blocked slot
  * buzz. Then a frame with no busy mode resets the pick and starts the hero animation or chooses a hero. */
 void state_update_hero_markers(struct TaskNode *owner)
@@ -179,15 +179,15 @@ void state_update_hero_markers(struct TaskNode *owner)
     modes = process_object_chain();
     if (!(modes & 2))
         gWorld->brosAttack = 0xFF;
-    if (gWorld->flags2BF.bits.canDodge && (modes & 4) && gWorld->brosAttack == 0xFF)
+    if (gWorld->turnFlags.bits.canDodge && (modes & 4) && gWorld->brosAttack == 0xFF)
     {
-        if (!gWorld->flags2C1.bits.blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
+        if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
             set_slot_value(SE_KEY_BLOCKED, -1);
 
         hero = gWorld->slots[HERO_SLOT_A];
         if (hero == NULL || hero->body.part == NULL || hero->body.mode.bits.side != SIDE_HERO)
         {
-            if (!gWorld->flags2C1.bits.blocksKeys && (gSys.keys[0].pressed & A_BUTTON))
+            if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & A_BUTTON))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
         else if (hero->body.state == 0 && !hero->body.mode.bits.hold && !(hero->status & 0x300) &&
@@ -219,7 +219,7 @@ void state_update_hero_markers(struct TaskNode *owner)
         hero = gWorld->slots[HERO_SLOT_B];
         if (hero == NULL || hero->body.part == NULL || hero->body.mode.bits.side != SIDE_HERO)
         {
-            if (!gWorld->flags2C1.bits.blocksKeys && (gSys.keys[0].pressed & B_BUTTON))
+            if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & B_BUTTON))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
         else if (hero->body.state == 0 && !hero->body.mode.bits.hold && !(hero->status & 0x300) &&
@@ -250,7 +250,7 @@ void state_update_hero_markers(struct TaskNode *owner)
     }
     if (modes == 0)
     {
-        gWorld->flags2BF.bits.canDodge = 0;
+        gWorld->turnFlags.bits.canDodge = 0;
         if (gWorld->timer2D6 != 0)
             state_hero_anim_begin(owner);
         else
@@ -312,10 +312,10 @@ void state_hero_anim_begin(struct TaskNode *owner)
 /*
  * Waits (re-arming itself) until the world's object list is idle, then goes on to
  * state_check_slots. When the acting object is no hero (id >= 0) it clears cur flag 0x200
- * and queues 0x4000. Otherwise it clears cur flag 8 and queues 0x80; if world flags0B bit 0 is set
+ * and queues 0x4000. Otherwise it clears cur flag 8 and queues 0x80; if perfect is set
  * and both figures stand on the field (SIDE_HERO) with neither status 0x300 set, it asks
  * hero_select_index for a pick: with one (1 or 2) it stores it in soloCount / brosCount and goes
- * on to state_queue_texts instead, without one it clears flags0B bit 0. Always clears flagsC bit 4.
+ * on to state_queue_texts instead, without one it clears perfect. Always clears showButtons.
  */
 void state_choose_hero(struct TaskNode *owner)
 {
@@ -336,7 +336,7 @@ void state_choose_hero(struct TaskNode *owner)
     }
     else
     {
-        if (gWorld->flags0B.bits.perfect)
+        if (gWorld->displayFlags.bits.perfect)
         {
             figA = gWorld->fig[0];
             figB = gWorld->fig[1];
@@ -354,7 +354,7 @@ void state_choose_hero(struct TaskNode *owner)
             }
             else
             {
-                gWorld->flags0B.bits.perfect = 0;
+                gWorld->displayFlags.bits.perfect = 0;
             }
             clear_cur_flags(8);
             set_cur_flags_pending(0x80);
@@ -365,14 +365,14 @@ void state_choose_hero(struct TaskNode *owner)
             set_cur_flags_pending(0x80);
         }
     }
-    gWorld->flagsC.bits.showButtons = 0;
+    gWorld->brosFlags.bits.showButtons = 0;
 }
 
 /*
  * Battle turn state: waits while the acting object's script entry (cur's entry curObj->slot)
  * still has its 0x1A0 half set. If either side's count (heroesLeft, enemiesLeft) has run out, it goes on to
  * state_wait_free_slots; otherwise to state_wait_menu_ready, queueing cur flag 0x100000 when none of
- * the 8 battle objects is on the field (SIDE_HERO or SIDE_ENEMY) without flags110 bit 7, and always 0x4000000.
+ * the 8 battle objects is on the field (SIDE_HERO or SIDE_ENEMY) without hadTurn, and always 0x4000000.
  */
 void state_check_slots(struct TaskNode *owner)
 {
@@ -394,7 +394,7 @@ void state_check_slots(struct TaskNode *owner)
     {
         obj = gWorld->slots[i];
         mode = 6 & obj->body.mode.byte;
-        if (mode != 6 && mode != 0 && !obj->flags110.bits.hadTurn)
+        if (mode != 6 && mode != 0 && !obj->attackFlags.bits.hadTurn)
         {
             break;
         }
@@ -409,7 +409,7 @@ void state_check_slots(struct TaskNode *owner)
 
 /*
  * Battle-end state (state_check_slots goes here once world unk4 or unk5 has run out): waits until
- * the world's object list is idle and flags0B bit 2 is clear. With a joint move pending (flagsC
+ * the world's object list is idle and heroJumps is clear. With a joint move pending (brosFlags
  * bit 7), no enemy left and neither bro under status bits 8-9 (status 0x300), it starts the bros'
  * joint move first (figure_pair_begin), coming back here after it. Otherwise it clears both hero
  * markers in menu mode 2, spawns the timer child, ticks the world's objects and goes on to
@@ -421,11 +421,11 @@ void state_wait_free_slots(struct TaskNode *owner)
     {
         return;
     }
-    if (gWorld->flags0B.bits.heroJumps)
+    if (gWorld->displayFlags.bits.heroJumps)
     {
         return;
     }
-    if (gWorld->flagsC.bits.carrying && gWorld->enemiesLeft == 0)
+    if (gWorld->brosFlags.bits.carrying && gWorld->enemiesLeft == 0)
     {
         if (!((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300))
         {
@@ -565,7 +565,7 @@ void state_play_result_effects(struct TaskNode *owner)
 
     if (item1 == 0x1A || item2 == 0x1A)
         gWorld->coinGain *= 2;
-    if (!(gWorld->flags2C1.byte & 1) && (item1 == 0x1B || item2 == 0x1B))
+    if (!gWorld->hitFlags.bits.heroHurt && (item1 == 0x1B || item2 == 0x1B))
         gWorld->expGain *= 2;
     owner->fn = state_setup_status_display;
 }

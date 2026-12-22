@@ -65,7 +65,7 @@ struct PopupNode
     s16 kind;   /* OBJ palette (POPUP_PAL_*) */
 };
 
-/* Actor.flags78 (draw_obj_pose): bit 0 blocks the number popup, bit 2 the pose; bits 1 and 3
+/* Actor.showFlags (draw_obj_pose): bit 0 blocks the number popup, bit 2 the pose; bits 1 and 3
    are copied down into them at the end of each draw. */
 #define OBJ_SLOT_PART(slot) (&(slot)->body)
 
@@ -107,6 +107,41 @@ static inline void oam_write_tiles_inline(u32 tiles, s32 x, s32 y, u32 prio, u32
     gSys.oamCur = oam;
 }
 
+/* As task_create_list_48 and task_create_list_4c, for the functions of this file */
+static inline struct TaskNode *add_draw_task(struct World *world, void *fn)
+{
+    struct TaskNode *task = world->taskFree;
+
+    world->taskFree = task->next;
+    task->next = world->drawTasks;
+    task->fn = fn;
+    task->timer = 0;
+    world->drawTasks = task;
+    return task;
+}
+
+static inline struct TaskNode *add_late_task(void *fn, struct World *world)
+{
+    struct TaskNode *task = world->taskFree;
+
+    world->taskFree = task->next;
+    task->next = world->lateTasks;
+    task->fn = fn;
+    task->timer = 0;
+    world->lateTasks = task;
+    return task;
+}
+
+/* Takes a cleared node for a popup number from the pool. */
+static inline struct PopupNode *new_popup(struct World **world)
+{
+    struct PopupNode *node = (*world)->nodePool.popups;
+
+    (*world)->nodePool.popups = node->next;
+    MEM_FILL(0, node, sizeof(struct PopupNode));
+    return node;
+}
+
 /* Shows `value` as a number that pops up from the world point (x, y, z) in OBJ palette `kind` and
  * sets *out to 1 until it's gone. Side 1 is number_popup_spawn's (up and to the left); otherwise
  * it starts 8 px right of and 16 px above the point, flies up and right, and slows down for 14
@@ -115,27 +150,15 @@ struct TaskNode *number_popup(u32 value, s32 x, s32 y, s32 z, s32 side, s32 kind
 {
     struct TaskNode *task;
     struct PopupNode *node;
-    struct World *world;
     struct World **pworld;
-    u32 drawFn;
 
     if (side == 1)
     {
         return number_popup_spawn(value, x, y, z, kind);
     }
     pworld = &gWorld;
-    /* take a task from the free list and put it at the head of the task list */
-    world = *pworld;
-    drawFn = (u32)task_draw_step_b;
-    task = world->taskFree;
-    world->taskFree = task->next;
-    task->next = world->taskList;
-    task->fn = (void *)drawFn;
-    task->timer = 0;
-    world->taskList = task;
-    node = (*pworld)->nodePool.popups;
-    (*pworld)->nodePool.popups = node->next;
-    MEM_FILL(0, node, sizeof(struct PopupNode));
+    task = add_draw_task(*pworld, task_draw_step_b);
+    node = new_popup(pworld);
     /* world point to screen */
     offset_three_words((*pworld)->battleMap, &x, &y, &z, 0);
     if (out != NULL)
@@ -164,7 +187,7 @@ void popup_rise_step(struct TaskNode *task)
     node->x += node->vx;
     node->y += (s16)node->vy;
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    gWorld->flags0B.bits.popupBusy = 1;
+    gWorld->displayFlags.bits.popupBusy = 1;
     if (--node->life == 0)
     {
         node->life = 0x18;
@@ -183,7 +206,7 @@ void popup_fade_step(struct TaskNode *task)
     s32 lifeLeft;
 
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    gWorld->flags0B.bits.popupBusy = 1;
+    gWorld->displayFlags.bits.popupBusy = 1;
     lifeLeft = node->life - 1;
     node->life = lifeLeft;
     life = lifeLeft;
@@ -209,23 +232,11 @@ struct TaskNode *number_popup_spawn(u32 value, s32 x, s32 y, s32 z, s32 kind)
 {
     struct TaskNode *task;
     struct PopupNode *node;
-    struct World *world;
     struct World **pworld;
-    u32 drawFn;
 
     pworld = &gWorld;
-    /* take a task from the free list and put it at the head of the task list */
-    world = *pworld;
-    drawFn = (u32)task_draw_step_a;
-    task = world->taskFree;
-    world->taskFree = task->next;
-    task->next = world->taskList;
-    task->fn = (void *)drawFn;
-    task->timer = 0;
-    world->taskList = task;
-    node = (*pworld)->nodePool.popups;
-    (*pworld)->nodePool.popups = node->next;
-    MEM_FILL(0, node, sizeof(struct PopupNode));
+    task = add_draw_task(*pworld, task_draw_step_a);
+    node = new_popup(pworld);
     /* world point to screen */
     offset_three_words((*pworld)->battleMap, &x, &y, &z, 0);
     node->x = (x - 12) << 8;
@@ -252,7 +263,7 @@ void popup_rise_step_b(struct TaskNode *task)
     node->x += node->vx;
     node->y += (s16)node->vy;
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    gWorld->flags0B.bits.popupBusy = 1;
+    gWorld->displayFlags.bits.popupBusy = 1;
     if (--node->life == 0)
     {
         node->life = 0x18;
@@ -271,7 +282,7 @@ void popup_fade_step_b(struct TaskNode *task)
     s32 remaining;
 
     oam_write_tiles((u32)task->obj, node->x / 0x100, node->y / 0x100, node->kind, 0);
-    gWorld->flags0B.bits.popupBusy = 1;
+    gWorld->displayFlags.bits.popupBusy = 1;
     remaining = node->life - 1;
     node->life = remaining;
     life = remaining;
@@ -298,32 +309,13 @@ struct TaskNode *popup_digit_spawn(u32 digit, s32 x, s32 y, s32 z, u32 flag)
     struct World **pworld;
     struct PopupNode *node;
     struct TaskNode *task;
-    struct TaskNode *t;
-    struct World *state;
-    void (*fn)(struct TaskNode *);
-    u32 zero;
 
     MEM_COPY(map_table_palette(13), gObjPalette14Shadow, 0x20);
     gSys.objPalDirty |= 0x4000;
-    zero = 0;
     pworld = &gWorld;
-    state = *pworld;
-    fn = task_anim_countdown;
-    t = state->taskFree;
-    state->taskFree = t->next;
-    t->next = state->taskList;
-    t->fn = fn;
-    t->timer = zero;
-    state->taskList = t;
-    task = t;
-    {
-        struct PopupNode *n = (*pworld)->nodePool.popups;
-
-        (*pworld)->nodePool.popups = n->next;
-        MEM_FILL(0, n, 0x1C);
-        node = n;
-    }
-    offset_three_words((*pworld)->battleMap, &x, &y, &z, zero);
+    task = add_draw_task(*pworld, task_anim_countdown);
+    node = new_popup(pworld);
+    offset_three_words((*pworld)->battleMap, &x, &y, &z, 0);
     if (digit <= 9)
         node->x = x + 4;
     else
@@ -355,7 +347,7 @@ void popup_wave_step(struct TaskNode *task)
     digits = task->obj;
     oam_write_number((u32)digits, node->x / 0x100, node->y / 0x100,
                      ((s16)node->life * 2 + (s16)node->life) * 4, 0);
-    gWorld->flags0B.bits.popupBusy = 1;
+    gWorld->displayFlags.bits.popupBusy = 1;
     if (node->y / 0x100 <= -16)
     {
         if (node != NULL)
@@ -525,8 +517,8 @@ void task_frame_update(void)
         task = next;
     }
 
-    if (gWorld->slot4 != NULL)
-        flush_copy_queue(gWorld->slot4);
+    if (gWorld->tileWindow != NULL)
+        flush_copy_queue(gWorld->tileWindow);
 
     if (gWorld->rasterList != NULL)
     {
@@ -640,7 +632,7 @@ void raster_irq_vcount(void)
 
 /* Pops up `value` (e.g. HP lost or gained) at the object's position plus (x, y, z). Kinds 0-2: a
  * number in OBJ palette 11; kind 4: the same in palette 14, which it loads first (and sets bit
- * 0x4000 of gWorld->flags12 and of gSys's first halfword); kind 3: popup_digit_spawn. The number
+ * 0x4000 of gWorld->usedPalettes and of gSys's first halfword); kind 3: popup_digit_spawn. The number
  * flies left when the object's ring kind is negative. Nothing for a negative value. */
 void obj_draw_part(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
 {
@@ -660,7 +652,7 @@ void obj_draw_part(struct Actor *obj, s32 value, s32 kind, s32 x, s32 y, s32 z)
             number_popup(value, x, y, z, 0, POPUP_PAL_NUMBER, (u8 *)&obj->popupY);
         break;
     case 4:
-        gWorld->flags12 |= 0x4000;
+        gWorld->usedPalettes |= 0x4000;
         if (obj->part->id < 0)
             number_popup(value, x, y, z, 1, POPUP_PAL_SPECIAL, (u8 *)&obj->popupY);
         else
@@ -701,7 +693,7 @@ void draw_obj_pose(struct Actor *obj)
     posZ = obj->popupZ;
     kind = obj->popupKind;
     ring = obj->part;
-    if (popupValue >= 0 && !obj->flags78.bits.noPopup)
+    if (popupValue >= 0 && !obj->showFlags.bits.noPopup)
     {
         switch (kind)
         {
@@ -714,7 +706,7 @@ void draw_obj_pose(struct Actor *obj)
                 number_popup(popupValue, posX, posY, posZ, 0, POPUP_PAL_NUMBER, (u8 *)popupPos);
             break;
         case 4:
-            gWorld->flags12 |= 0x4000;
+            gWorld->usedPalettes |= 0x4000;
             if (ring->id < 0)
                 number_popup(popupValue, posX, posY, posZ, 1, POPUP_PAL_SPECIAL, (u8 *)popupPos);
             else
@@ -730,30 +722,19 @@ void draw_obj_pose(struct Actor *obj)
             break;
         }
     }
-    if (pose != 0 && !obj->flags78.bits.noPose)
+    if (pose != 0 && !obj->showFlags.bits.noPose)
     {
         if (ring->id < 0)
         {
-            if (gWorld->flagsC.bits.carrying && ring->hp == 0)
+            if (gWorld->brosFlags.bits.carrying && ring->hp == 0)
             {
-                gWorld->flagsC.bits.carrying = 0;
+                gWorld->brosFlags.bits.carrying = 0;
                 if (ring->id == PART_ID_MARIO)
                     gWorld->slots[HERO_SLOT_B]->body.state = obj_start_pose;
                 else
                     gWorld->slots[HERO_SLOT_A]->body.state = obj_start_pose;
             }
-            {
-                u32 fn = (u32)obj_step_task;
-                struct World *world = gWorld;
-                struct TaskNode *task = world->taskFree;
-
-                world->taskFree = task->next;
-                task->next = world->list4C;
-                task->fn = (void *)fn;
-                task->timer = 0;
-                world->list4C = task;
-                task->obj = obj;
-            }
+            add_late_task(obj_step_task, gWorld)->obj = obj;
             shift = ring->id + 1;
             sprite_set_action(obj, 0, pose - shift, 0);
             obj->sprite->flags.bits.mode = 1;
@@ -761,26 +742,17 @@ void draw_obj_pose(struct Actor *obj)
         }
         else
         {
-            if (!ring->flags111.bits.bit3)
+            if (!ring->battleFlags.bits.bit3)
                 effect_spawn_at(pose, posX, posY, posZ, obj);
             busy = obj->sprite->flags.byte & 0x20;
             if (busy == 0)
             {
-                if (ring->flags111.bits.bit3)
+                if (ring->battleFlags.bits.bit3)
                 {
-                    u32 fn;
-                    struct World *world;
                     struct TaskNode *task;
 
                     action = ring->setup->filler9;
-                    fn = (u32)obj_timer_task;
-                    world = gWorld;
-                    task = world->taskFree;
-                    world->taskFree = task->next;
-                    task->next = world->list4C;
-                    task->fn = (void *)fn;
-                    task->timer = 0;
-                    world->list4C = task;
+                    task = add_late_task(obj_timer_task, gWorld);
                     task->obj = obj;
                     task->timer = 12;
                 }
@@ -790,7 +762,7 @@ void draw_obj_pose(struct Actor *obj)
                 }
                 if (action != -1)
                     sprite_set_action(obj, action, 0, 0);
-                ring->flags111.bits.bit3 = 0;
+                ring->battleFlags.bits.bit3 = 0;
                 obj->mode.bits.hold = 1;
             }
         }
@@ -810,8 +782,8 @@ void draw_obj_pose(struct Actor *obj)
     case 4:
         break;
     }
-    obj->flags78.bits.noPopup = obj->flags78.bits.noPopupNext;
-    obj->flags78.bits.noPose = obj->flags78.bits.noPoseNext;
+    obj->showFlags.bits.noPopup = obj->showFlags.bits.noPopupNext;
+    obj->showFlags.bits.noPose = obj->showFlags.bits.noPoseNext;
     obj->attacker = 0;
 }
 
@@ -822,9 +794,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
 {
     struct ActorPart *ring = obj->part;
     struct World **worldSlot;
-    struct World *world;
-    struct TaskNode *task;
-    u32 taskFn;
+    void *step;
 
     switch (mode)
     {
@@ -882,19 +852,12 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     obj->sprite->flags.bits.mode = 0;
     obj->mode.bits.hold = 1;
     obj->jumpInit = 0;
-    taskFn = (u32)obj_step_task;
+    step = obj_step_task;
     worldSlot = &gWorld;
-    world = *worldSlot;
-    task = world->taskFree;
-    world->taskFree = task->next;
-    task->next = world->list4C;
-    task->fn = (void *)taskFn;
-    task->timer = 0;
-    world->list4C = task;
-    task->obj = obj;
-    if ((*worldSlot)->flagsC.bits.carrying && ring->hp == 0)
+    add_late_task(step, *worldSlot)->obj = obj;
+    if ((*worldSlot)->brosFlags.bits.carrying && ring->hp == 0)
     {
-        (*worldSlot)->flagsC.bits.carrying = 0;
+        (*worldSlot)->brosFlags.bits.carrying = 0;
         if (ring->id == PART_ID_MARIO)
             (*worldSlot)->slots[HERO_SLOT_B]->body.state = obj_start_pose;
         else
@@ -903,7 +866,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
 }
 
 /* A task's one-shot start for its object: clears flags76's middle bits; when the object's ring has
- * f6 == 0 it sets bit 0 of the ring's flags111, hands the object to task_release_obj and loads 0x24
+ * f6 == 0 it sets goingDown, hands the object to task_release_obj and loads 0x24
  * table entries. Otherwise it plays action 0 (0x2000 for a ring of kind -1, else 0x204D), plays
  * slot 0x47 when bit 0x200 of the ring's status is set, and ends the task. */
 void task_begin_obj(struct TaskNode *task)
@@ -913,7 +876,7 @@ void task_begin_obj(struct TaskNode *task)
     obj->mode.bits.hold = 0;
     if (obj->part->hp == 0)
     {
-        obj->part->flags111.bits.bit0 = 1;
+        obj->part->battleFlags.bits.goingDown = 1;
         task_release_obj(task);
         load_table_entries(0x24);
         return;
@@ -978,22 +941,22 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
         owner = obj->child;
     else
         owner = obj;
-    handlerIndex = part->flags77.bits.contact;
+    handlerIndex = part->touchFlags.bits.contact;
     handler = owner->handlers[handlerIndex];
     if (part->mode.bits.hold)
         return;
-    if (owner->flags77.bits.skipHurt && part->mode.bits.hurt)
+    if (owner->touchFlags.bits.skipHurt && part->mode.bits.hurt)
         return;
-    if (owner->flags77.bits.hitOnce)
+    if (owner->touchFlags.bits.hitOnce)
     {
         if (part->part->id == PART_ID_LUIGI)
         {
-            if (owner->flags77.bits.hitLuigi)
+            if (owner->touchFlags.bits.hitLuigi)
                 return;
         }
         else if (part->part->id == PART_ID_MARIO)
         {
-            if (owner->flags77.bits.hitMario)
+            if (owner->touchFlags.bits.hitMario)
                 return;
         }
     }
@@ -1109,13 +1072,13 @@ s32 obj_try_run_part(struct Actor *obj, struct Actor *part)
     ContactHandler handler;
     s32 kind;
 
-    if (part->flags77.bits.contact == 0)
+    if (part->touchFlags.bits.contact == 0)
         goto none;
     if (obj->state == effect_follow)
         owner = obj->child;
     else
         owner = obj;
-    handler = owner->handlers[part->flags77.bits.contact];
+    handler = owner->handlers[part->touchFlags.bits.contact];
     if (handler == NULL)
         goto none;
     kind = search_frame_pairs(obj, part);
@@ -1313,7 +1276,7 @@ struct SpriteNode;
    are then drawn and marked for the next palette upload. Nothing happens unless the display is enabled. */
 void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 {
-    if (gWorld->flagsC.bits.dims)
+    if (gWorld->brosFlags.bits.dims)
     {
         if ((u8)display_fade_running(gWorld->fader) == 1)
         {
@@ -1337,7 +1300,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
                            gWorld->fader->fadeBgRows, gWorld->fader->fadeColour, 0);
         gSys.bgPalDirty |= gWorld->fader->fadeBgRows;
         display_save_frame_count(gWorld->fader);
-        gWorld->flagsC.bits.dimmed = 1;
+        gWorld->brosFlags.bits.dimmed = 1;
     }
 }
 
@@ -1407,7 +1370,7 @@ void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         side_part->y = body->sprite->y;
         gWorld->partsA[HERO_PART_SLOT(body)] = side_part;
     }
-    if (!gWorld->flagsC.bits.showButtons)
+    if (!gWorld->brosFlags.bits.showButtons)
         return;
     pose_part = gWorld->partsB[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
@@ -1620,7 +1583,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     set_slot_value(slotByArt[art], -1);
     if (art == 2)
     {
-        gWorld->flags0B.bits.perfect = 1;
+        gWorld->displayFlags.bits.perfect = 1;
         if (gWorld->mode.bits.advance == ADVANCE_RUNNING)
         {
             switch (gWorld->brosMove)
@@ -1682,7 +1645,7 @@ u32 hero_select_index(void)
     u8 thresholds[8];
     u8 indices[8];
 
-    if (!gWorld->flags0B.bits.perfect)
+    if (!gWorld->displayFlags.bits.perfect)
         return 0;
     memcpy(counterIds, gHeroCounterTable, 8);
     memcpy(thresholds, gHeroThresholdTable, 8);
@@ -1824,7 +1787,7 @@ s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage)
     apply_partner_effect(attacker, body, damage, 0, body->posX / 0x100 + body->ofsX,
                          body->posZ / 0x100 + body->ofsZ, 0);
     body->jumpInit = HIT_EFFECT_DEFAULT;
-    if (owner->flags111.bits.bit1)
+    if (owner->battleFlags.bits.staysUp)
         return 0;
     if (owner->hp != 0)
         return 0;
@@ -1833,13 +1796,13 @@ s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage)
 }
 
 /* Sends the display's queued update to the hardware (display_run_update with value 1) when a flush is requested
-   (flagsC bit 1, set by sprite_objects_draw_obj_tiles), then clears the request. */
+   (dimmed, set by sprite_objects_draw_obj_tiles), then clears the request. */
 void display_flush(void)
 {
-    if (gWorld->flagsC.bits.dimmed)
+    if (gWorld->brosFlags.bits.dimmed)
     {
         display_run_update(gWorld->fader, 1);
-        gWorld->flagsC.bits.dimmed = 0;
+        gWorld->brosFlags.bits.dimmed = 0;
     }
 }
 
@@ -1872,7 +1835,7 @@ void obj_list_remove(struct Actor *obj)
 }
 
 /* Adds obj to the front of the world's object list (gWorld->objs) unless it is already on it. Its state handler
- * becomes partner_link_update, with arg in the three slots after it, and the low 3 bits of flags77 are cleared. */
+ * becomes partner_link_update, with arg in the three slots after it, and the low 3 bits of touchFlags are cleared. */
 void obj_list_push_arg(struct Actor *obj, ContactHandler handler)
 {
     if (obj->link.activeNext == NULL)
@@ -1883,12 +1846,12 @@ void obj_list_push_arg(struct Actor *obj, ContactHandler handler)
         obj->handlers[1] = handler;
         obj->handlers[2] = handler;
         obj->handlers[3] = handler;
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
     }
 }
 
 /* If obj isn't on the active object list yet (activeNext == NULL), puts it at the front of gWorld->objs,
- * sets its three default handlers (slots58) and clears the low 3 bits of flags77. */
+ * sets its three default handlers (slots58) and clears the low 3 bits of touchFlags. */
 void obj_list_push_default(struct Actor *obj)
 {
     if (obj->link.activeNext == NULL)
@@ -1898,7 +1861,7 @@ void obj_list_push_default(struct Actor *obj)
         obj->handlers[0] = partner_link_update;
         obj->handlers[1] = lookup_part;
         obj->handlers[2] = lookup_link_slot;
-        obj->flags77.bits.contact = CONTACT_BODY;
+        obj->touchFlags.bits.contact = CONTACT_BODY;
     }
 }
 
@@ -2043,7 +2006,7 @@ void oam_write_tiles(u32 digits, s32 x, s32 y, u32 prio, u32 rightAlign)
     gSys.oamCur = oam;
 }
 
-/* Counts a number's frames down without drawing it: sets the world's pending flag (flags0B bit 1)
+/* Counts a number's frames down without drawing it: sets the world's pending flag (popupBusy)
  * and decrements data->count. When the count runs out it resets it to 0x14 and hands the task to
  * task_slide_step. */
 void task_anim_countdown(struct TaskNode *task)
@@ -2051,7 +2014,7 @@ void task_anim_countdown(struct TaskNode *task)
     struct TaskData *data = task->data;
 
     {
-        gWorld->flags0B.bits.popupBusy = 1;
+        gWorld->displayFlags.bits.popupBusy = 1;
     }
 
     {
@@ -2063,7 +2026,7 @@ void task_anim_countdown(struct TaskNode *task)
     }
 }
 
-/* Draws a number popup's digits at its position, sets the world's pending flag (flags0B bit 1)
+/* Draws a number popup's digits at its position, sets the world's pending flag (popupBusy)
  * and counts down data->count frames. When they run out it hands the task to popup_rise_step_b. */
 void task_draw_step_a(struct TaskNode *task)
 {
@@ -2072,7 +2035,7 @@ void task_draw_step_a(struct TaskNode *task)
 
     oam_write_tiles((u32)digits, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
-        gWorld->flags0B.bits.popupBusy = 1;
+        gWorld->displayFlags.bits.popupBusy = 1;
     }
     {
         if (--data->count == 0)
@@ -2093,7 +2056,7 @@ void task_draw_step_b(struct TaskNode *task)
 
     oam_write_tiles((u32)obj, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
-        gWorld->flags0B.bits.popupBusy = 1;
+        gWorld->displayFlags.bits.popupBusy = 1;
     }
     {
         if (--data->count == 0)
@@ -2318,13 +2281,6 @@ s32 find_slot_by_kind(s32 kind)
     return -1;
 }
 
-struct TwBit4
-{
-    u8 lo : 4;
-    u8 b4 : 1;
-    u8 rest : 3;
-};
-
 struct SubInner
 {
     u8 filler0[8];
@@ -2354,7 +2310,7 @@ extern const u8 gMapObjTag[];
 extern u8 gObjPalette10Shadow[];
 
 /* Counts the world's 8 battle parts whose mode (bits 1-2 of byte 0x7E: 1 = on the field, so
-   targetable) is `mode`, leaving out those with flag 0x20 of flags110 set (skipped by every
+   targetable) is `mode`, leaving out those with flag 0x20 of attackFlags set (skipped by every
    targeting loop as well). */
 u32 count_parts_with_mode(u32 mode)
 {
@@ -2366,7 +2322,7 @@ u32 count_parts_with_mode(u32 mode)
     {
         struct ActorPart *part = world->slots[i];
 
-        if (((((u32)part->body.mode.byte << 29) >> 30) == mode) && !part->flags110.bits.bit5)
+        if (((((u32)part->body.mode.byte << 29) >> 30) == mode) && !part->attackFlags.bits.untargetable)
         {
             count++;
         }
@@ -2455,40 +2411,28 @@ void task_list_remove(struct ActorPart *head)
 }
 
 /* Puts the sprite object into the idle-wait state: sets flag 0x10 and queues a task node running
-   task_wait_idle on the list4C list, taken from the pool of free nodes. */
+   task_wait_idle on the lateTasks list, taken from the pool of free nodes. */
 void task_spawn_wait_idle(struct Actor *obj)
 {
-    u8 *flags = &obj->flags.byte;
     struct World *world;
-    struct TaskNode *task;
-    void *fn;
 
-    *flags |= 0x10;
+    obj->flags.bits.taskMoves = 1;
     world = gWorld;
-    fn = task_wait_idle;
-    task = world->taskFree;
-    world->taskFree = task->next;
-    task->next = world->list4C;
-    task->fn = (void *)fn;
-    task->timer = 0;
-    world->list4C = task;
-    task->obj = obj;
+    add_late_task(task_wait_idle, world)->obj = obj;
 }
 
 /* Runs the sprite's motion and height steps while their checks are set. Bit 4 of the flags
    stays set while a step is still going; once both have finished, the task ends. */
 void task_wait_idle(struct TaskNode *task)
 {
-    u8 *flags;
     struct Actor *obj = task->obj;
 
-    flags = &obj->flags.byte;
-    ((struct TwBit4 *)flags)->b4 = 0;
+    obj->flags.bits.taskMoves = 0;
     if (obj->motionLeft != 0)
     {
         if (motion_step(obj) == 0)
         {
-            ((struct TwBit4 *)flags)->b4 = 1;
+            obj->flags.bits.taskMoves = 1;
         }
     }
     if (obj->dhStep != 0)
@@ -2504,7 +2448,7 @@ void task_wait_idle(struct TaskNode *task)
     }
 }
 
-/* Takes a node from the free pool and pushes it onto the front of the list50 task list, with `next`
+/* Takes a node from the free pool and pushes it onto the front of frameTasks, with `next`
  * as its callback and `obj` as its owner. Returns the node. */
 void *task_push_list_50(void *next, void *obj)
 {
@@ -2519,61 +2463,61 @@ void *task_push_list_50(void *next, void *obj)
     return node;
 }
 
-/* Takes a node from the free pool and pushes it on the front of list4C, which run_task_list calls
+/* Takes a node from the free pool and pushes it on the front of lateTasks, which run_task_list calls
    fn(node) on every frame. Returns the node so the caller can set timer and other fields. */
 void *task_create_list_4c(void *fn, void *obj)
 {
     struct TaskNode *node = gWorld->taskFree;
 
     gWorld->taskFree = node->next;
-    node->next = gWorld->list4C;
+    node->next = gWorld->lateTasks;
     node->fn = fn;
     node->timer = 0;
-    gWorld->list4C = node;
+    gWorld->lateTasks = node;
     node->obj = obj;
     return node;
 }
 
 /* Takes a free task node, sets its callback fn and owner obj, timer 0, and pushes it onto
-   the list48 task list. Returns the new node. */
+   drawTasks. Returns the new node. */
 void *task_create_list_48(void *fn, void *obj)
 {
     struct TaskNode *node = gWorld->taskFree;
 
     gWorld->taskFree = node->next;
-    node->next = gWorld->taskList;
+    node->next = gWorld->drawTasks;
     node->fn = fn;
     node->timer = 0;
-    gWorld->taskList = node;
+    gWorld->drawTasks = node;
     node->obj = obj;
     return node;
 }
 
 /* Takes a node from the free pool, sets its per-frame callback fn and timer 0, and pushes it on
-   the front of list44. Returns the node so the caller can set the owner and other fields. */
+   the front of modelTasks. Returns the node so the caller can set the owner and other fields. */
 void *task_create_list_44(void *fn)
 {
     struct TaskNode *node = gWorld->taskFree;
 
     gWorld->taskFree = node->next;
-    node->next = gWorld->list44;
+    node->next = gWorld->modelTasks;
     node->fn = fn;
     node->timer = 0;
-    gWorld->list44 = node;
+    gWorld->modelTasks = node;
     return node;
 }
 
 /* Takes a node off the free list, sets its per-frame callback to fn and its timer to 0, and pushes it
-   onto the front of list40. */
+   onto the front of blockingTasks. */
 void *task_create_list_40(void *fn)
 {
     struct TaskNode *node = gWorld->taskFree;
 
     gWorld->taskFree = node->next;
-    node->next = gWorld->list40;
+    node->next = gWorld->blockingTasks;
     node->fn = fn;
     node->timer = 0;
-    gWorld->list40 = node;
+    gWorld->blockingTasks = node;
     return node;
 }
 
@@ -2692,7 +2636,7 @@ void task_finish_anim(struct TaskNode *task)
         }
         obj->sprite->flags.bits.mode = 0;
         set_cur_flags_pending(0x80000);
-        obj->part->flags111.bits.bit0 = 0;
+        obj->part->battleFlags.bits.goingDown = 0;
         task->fn = NULL;
     }
 }
@@ -2746,11 +2690,7 @@ void task_slide_step(struct TaskNode *task)
 
     data->posB += data->step;
     oam_write_tiles((u32)task->obj, data->posA / 0x100, data->posB / 0x100, 0xE, 0);
-    {
-        u8 *worldFlags = &gWorld->flags0B.byte;
-
-        *worldFlags |= 2;
-    }
+    gWorld->displayFlags.bits.popupBusy = 1;
     data->count -= 1;
     if (data->count == 0)
     {
@@ -2786,11 +2726,7 @@ void task_slide_back(struct TaskNode *task)
     struct SlideData *data = task->data;
 
     oam_write_tiles((u32)task->obj, data->posA / 0x100, data->posB / 0x100, 0xE, 0);
-    {
-        u8 *worldFlags = &gWorld->flags0B.byte;
-
-        *worldFlags |= 2;
-    }
+    gWorld->displayFlags.bits.popupBusy = 1;
     if ((s16)data->count > 0)
     {
         data->count = data->count - 1;
@@ -2852,7 +2788,7 @@ void task_init_sprites(struct TaskNode *task)
         gWorld->frameHook = sys->irqCallback;
     }
     set_irq_callback(2, task_frame_update);
-    sprites = &gWorld->slot4;
+    sprites = &gWorld->tileWindow;
     *sprites = init_sprite_object(heap_alloc2(0x28C, 0, gSpritePoolTag, 0));
     init_sprite_pools();
     clear_ewram_from_obj();
@@ -2873,7 +2809,7 @@ void task_wait_poll_flag(struct TaskNode *task)
         struct BattleMap *map;
         u8 mode;
 
-        reset_display((u32)gWorld->slot4);
+        reset_display((u32)gWorld->tileWindow);
         clear_obj_bg_vram();
         if (gWorld->battleMap != NULL)
         {
@@ -3279,7 +3215,7 @@ void task_load_part_codes(struct TaskNode *task)
 }
 
 /* Task step: once the state isn't busy, frees the sub-object's block, sets up the script owner
- * (unk244) again (two text entries in BG VRAM at 0x06004020 and 0x060082C0, its bg entry, flags2BF
+ * (unk244) again (two text entries in BG VRAM at 0x06004020 and 0x060082C0, its bg entry, turnFlags
  * bit 5 cleared), restarts it with word +4 of the gTaskPickTable entry picked earlier
  * (unk2B6, 0x20 bytes each) and moves the task on to state_clear_mode_bit. */
 void task_free_blocks(struct TaskNode *task)
@@ -3292,10 +3228,11 @@ void task_free_blocks(struct TaskNode *task)
 
         release_block(((struct SubState *)(*world)->scene)->inner48->block8);
         set_flags_2_3((struct Task *)(*world)->cur);
-        *(u32 *)((*world)->slot4 + 0x280) = create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
-        *(u32 *)((*world)->slot4 + 0x284) = create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
-        setup_bg_entry((*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->slot4 + 0x288)), 0, 0x7000, 0xF);
-        (*world)->flags2BF.bits.menuOpen = 0;
+        *(u32 *)((*world)->tileWindow + 0x280) = create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
+        *(u32 *)((*world)->tileWindow + 0x284) = create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
+        setup_bg_entry((*world)->cur, 0, 2, 0xF, (void *)(*(u32 *)((*world)->tileWindow + 0x288)), 0, 0x7000,
+                       0xF);
+        (*world)->turnFlags.bits.menuOpen = 0;
         reset_root_params((*world)->cur, gTaskPickTable[(*world)->battle].script);
         task->fn = (void *)state_clear_mode_bit;
     }
@@ -3718,7 +3655,7 @@ void state_timed_motion(struct SpriteTask *task)
 
 /*
  * Task state after the last hop home (state_timed_motion). An object whose HP (head->timerF6) is 0
- * is knocked out: flags111 bit 0 is set, task_release_obj sends it away, gWorld->ko gets 1 in
+ * is knocked out: goingDown is set, task_release_obj sends it away, gWorld->ko gets 1 in
  * its low two bits and, in bit 2, the inverse of bit 0 of head->id, and the task waits in
  * state_wait_flag for the knock-out to finish. Otherwise it waits task->timer frames, puts the
  * object back in its idle pose (action 0) and goes on with state_set_flags_and_run.
@@ -3731,7 +3668,7 @@ void state_wait_arrival(struct SpriteTask *task)
 
     if (hp == 0)
     {
-        head->flags111.bits.bit0 = 1;
+        head->battleFlags.bits.goingDown = 1;
         task_create_list_4c(task_release_obj, obj);
         task->next = state_wait_flag;
         task->timer = 0;
@@ -3780,7 +3717,7 @@ void state_wait_flag(struct SpriteTask *task)
 {
     struct ActorPart *head = task->obj->part;
 
-    if (!head->flags111.bits.bit0)
+    if (!head->battleFlags.bits.goingDown)
     {
         task->next = state_set_flags_and_run;
     }
@@ -4091,13 +4028,13 @@ void state_wait_idle(struct SpriteTask *task)
     }
 }
 
-/* When bit 5 of the world's mode byte (flags2BF) is set, clears it, sets flag 2 on the world's object (cur),
+/* When bit 5 of the world's mode byte (turnFlags) is set, clears it, sets flag 2 on the world's object (cur),
    and moves the task on to state_wait_idle, which runs at once. */
 void state_clear_mode_bit(struct SpriteTask *task)
 {
-    if (gWorld->flags2BF.bits.menuOpen)
+    if (gWorld->turnFlags.bits.menuOpen)
     {
-        gWorld->flags2BF.bits.menuOpen = 0;
+        gWorld->turnFlags.bits.menuOpen = 0;
         set_flag_2_2((struct Task *)gWorld->cur);
         task->next = state_wait_idle;
         task->next(task);
@@ -4321,9 +4258,9 @@ void state_wait_mode_bit1(struct SpriteTask *task)
             move_slots_toward(obj);
         }
     }
-    else if (gWorld->flags0B.bits.popupBusy)
+    else if (gWorld->displayFlags.bits.popupBusy)
     {
-        gWorld->flags0B.bits.popupBusy = 0;
+        gWorld->displayFlags.bits.popupBusy = 0;
     }
     else
     {
@@ -4389,7 +4326,7 @@ void refresh_sprite_display(u8 startLine)
         palMask = (u16 *)&sys->palMask;
         dirty = palMask[1];          /* OBJ half of the palette mask */
         dirty &= sys->objPalDirty;        /* OBJ palettes enabled */
-        dirty &= gWorld->flags12;
+        dirty &= gWorld->usedPalettes;
         palDst = gObjPaletteShadow;
         /* the fader's working palette: BG at +0, OBJ at +0x200 */
         palSrc = (u8 *)gWorld->fader->palettes + 0x200;
@@ -4407,7 +4344,7 @@ void refresh_sprite_display(u8 startLine)
             } while (dirty != 0);
         }
     }
-    gWorld->flags12 = 0;
+    gWorld->usedPalettes = 0;
     upload = gWorld->uploadTop;
     if (upload != NULL)
     {
@@ -4445,12 +4382,12 @@ void refresh_sprite_display(u8 startLine)
             }
         }
     }
-    gWorld->flags0B.bits.unpackBusy = 0;
+    gWorld->displayFlags.bits.unpackBusy = 0;
     for (i = 0; i < 0x20; i++)
     {
         if (gUnpackQueue[i] != NULL)
         {
-            gWorld->flags0B.bits.unpackBusy = 1;
+            gWorld->displayFlags.bits.unpackBusy = 1;
             break;
         }
     }
@@ -4726,7 +4663,7 @@ s32 set_free_list_head(void)
 {
     struct BlockListEntry *freeEntry;
 
-    if (gWorld->flags0B.bits.unpackBusy)
+    if (gWorld->displayFlags.bits.unpackBusy)
     {
         return 1;
     }
@@ -4790,7 +4727,7 @@ void ensure_code_entry(u32 key)
 /* Returns 1 while the world still has decompression jobs queued (unpackBusy), else 0. */
 u32 is_state_busy(void)
 {
-    if (gWorld->flags0B.bits.unpackBusy)
+    if (gWorld->displayFlags.bits.unpackBusy)
     {
         return 1;
     }
@@ -5093,7 +5030,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                 }
             }
 
-            if (gWorld->flagsC.bits.carrying)
+            if (gWorld->brosFlags.bits.carrying)
             {
                 switch (image)
                 {

@@ -136,7 +136,7 @@ void hero_b_step_frames_7954(struct Actor *body)
 
     if (step_reached(heroB, lead10))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_20(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -321,7 +321,7 @@ void hero_pair_link_fx(struct Actor *self)
     if (b->sprite->flags.bits.animDone)
     {
         /* gWorld flags bit 6 is set while the hit is being resolved */
-        gWorld->flagsC.bits.bothReturn = 1;
+        gWorld->brosFlags.bits.bothReturn = 1;
         hero_a->body.statusArg.bits.value = 0;
         hero_a->body.statusExtra = 0x100;
         result = resolve_contact_action(a, target, 0, 0, 0x040A1689);
@@ -331,14 +331,14 @@ void hero_pair_link_fx(struct Actor *self)
             obj_slot_update(a);
             return;
         }
-        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
             x = (target->baseX / 0x100) + target->ofsX;
             y = (target->baseY / 0x100) + target->ofsY;
             z = (target->baseZ / 0x100) + target->ofsZ;
             effect_spawn_at(0x2E47, x, y, z, target);
         }
-        gWorld->flagsC.bits.bothReturn = 0;
+        gWorld->brosFlags.bits.bothReturn = 0;
         set_slot_value(0x2B, -1);
 
         /* Each hero jumps home, 0x10 above the target height, then starts action 4. */
@@ -604,7 +604,7 @@ void hero_a_pick_partner(struct Actor *body)
     for (index = 0; index < 6; index += 2)
     {
         enemy = gWorld->slots[index];
-        if (enemy->body.mode.bits.side == SIDE_ENEMY && !enemy->flags110.bits.bit5 &&
+        if (enemy->body.mode.bits.side == SIDE_ENEMY && !enemy->attackFlags.bits.untargetable &&
             enemy != body->owner->part)
         {
             candidates++;
@@ -613,7 +613,7 @@ void hero_a_pick_partner(struct Actor *body)
         }
         next = index + 1;
         enemy = gWorld->slots[next];
-        if (enemy->body.mode.bits.side == SIDE_ENEMY && !enemy->flags110.bits.bit5 &&
+        if (enemy->body.mode.bits.side == SIDE_ENEMY && !enemy->attackFlags.bits.untargetable &&
             enemy != body->owner->part)
         {
             candidates++;

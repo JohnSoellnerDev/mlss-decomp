@@ -43,8 +43,8 @@ void spawn_actor_children(struct Actor *obj)
             children[i]->child = obj->child;
             obj->child = children[i];
             children[i]->flags.bits.noShadow = 1;
-            children[i]->flags77.bits.hitOnce = 0;
-            children[i]->flags77.bits.skipHurt = 0;
+            children[i]->touchFlags.bits.hitOnce = 0;
+            children[i]->touchFlags.bits.skipHurt = 0;
             children[i]->handler68 = on_arrive;
             children[i]->attack = obj->attack;
             children[i]->owner = obj->owner;
@@ -84,8 +84,8 @@ void spawn_child_8031(struct Actor *obj)
         digit->child = obj->child;
         obj->child = digit;
         digit->flags.bits.noShadow = 1;
-        digit->flags77.bits.hitOnce = 0;
-        digit->flags77.bits.skipHurt = 0;
+        digit->touchFlags.bits.hitOnce = 0;
+        digit->touchFlags.bits.skipHurt = 0;
         digit->handler68 = on_arrive;
         digit->attack = obj->attack;
         digit->owner = obj->owner;
@@ -183,9 +183,9 @@ void spawn_child_4048_aim(struct Actor *obj)
         sprite_set_action(child, 2, 0, 0);
         child->child = obj->child;
         obj->child = child;
-        child->flags78.bits.shadow = 1;
-        child->flags77.bits.hitOnce = 0;
-        child->flags77.bits.skipHurt = 0;
+        child->showFlags.bits.shadow = 1;
+        child->touchFlags.bits.hitOnce = 0;
+        child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -304,8 +304,8 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     child->flags.bits.absTarget = 1;
     child->motionStart = 0;
     start_motion(child);
-    child->flags77.bits.hitOnce = 0;
-    child->flags77.bits.skipHurt = 0;
+    child->touchFlags.bits.hitOnce = 0;
+    child->touchFlags.bits.skipHurt = 0;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
     child->owner = obj->owner;
@@ -477,9 +477,9 @@ void spawn_child_4049_move(struct Actor *obj)
                           obj->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
-        child->flags78.bits.shadow = 1;
-        child->flags77.bits.hitOnce = 0;
-        child->flags77.bits.skipHurt = 0;
+        child->showFlags.bits.shadow = 1;
+        child->touchFlags.bits.hitOnce = 0;
+        child->touchFlags.bits.skipHurt = 0;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;

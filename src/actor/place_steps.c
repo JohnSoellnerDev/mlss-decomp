@@ -4,7 +4,7 @@
 #include "global.h"
 #include "struct/actor.h"
 #include "struct/world.h"
-#include "struct/actor_flags77_byte.h"
+#include "struct/actor_touch_flags.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "actor/actor_motion.h"
@@ -119,7 +119,7 @@ void spawn_phase_child(struct Actor *obj)
             }
             child->state = approach_then_place_a;
             obj->child = child;
-            child->flags78.bits.shadow = 1;
+            child->showFlags.bits.shadow = 1;
             pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
@@ -158,7 +158,7 @@ void spawn_phase_child(struct Actor *obj)
             child->state = approach_then_place_b;
             child->child = obj->child;
             obj->child = child;
-            child->flags78.bits.shadow = 1;
+            child->showFlags.bits.shadow = 1;
             pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
@@ -398,7 +398,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
         break;
     }
 
-    child->flags78.bits.shadow = 1;
+    child->showFlags.bits.shadow = 1;
     child->child = obj->child;
     obj->child = child;
     pass_hit_flags(child, obj);
@@ -923,15 +923,15 @@ void pose_action7_place_then_move(struct Actor *obj)
 }
 
 /* Once the actor's pose has its 0x08 flag set, starts action 5 with a 4-frame wait, clears its
- * flags77 bits 5 and 6, sets the arrive callback and the lookup handler, and moves to effect_timer_step. */
+ * skipHurt and hitOnce, sets the arrive callback and the lookup handler, and moves to effect_timer_step. */
 void pose_action5_prep_then_effect(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = 4;
-        obj->flags77.bits.hitOnce = 0;
-        obj->flags77.bits.skipHurt = 0;
+        obj->touchFlags.bits.hitOnce = 0;
+        obj->touchFlags.bits.skipHurt = 0;
         obj->handler68 = on_arrive;
         obj_list_push_default(obj);
         obj->handlers[2] = lookup_part_b_then_prep;

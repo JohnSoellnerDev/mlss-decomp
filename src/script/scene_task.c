@@ -545,7 +545,7 @@ u32 node_step(struct BattleScript *script, struct BattleThread *thread)
             }
             thread++;
         }
-        gWorld->flags2BF.bits.scriptBusy = 0;
+        gWorld->turnFlags.bits.scriptBusy = 0;
     }
 busy:
     return 1;
@@ -981,7 +981,7 @@ u32 entry_flag_command(struct BattleScript *owner, void *unused, struct Cmd *cmd
     }
     break;
     case 2:
-        gWorld->slots[idx]->flags110.bits.hadTurn = arg & 1;
+        gWorld->slots[idx]->attackFlags.bits.hadTurn = arg & 1;
         break;
     }
     return 1;
@@ -1151,7 +1151,7 @@ u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
     }
     break;
     case 2:
-        gWorld->slots[cmd->unk4]->flags110.bits.hadTurn = arg & 1;
+        gWorld->slots[cmd->unk4]->attackFlags.bits.hadTurn = arg & 1;
         break;
     }
     return 1;

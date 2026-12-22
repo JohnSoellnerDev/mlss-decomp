@@ -277,7 +277,7 @@ void visible_place_hero_a_active_link_partner(struct Actor *body)
         resolve_contact_action(body_a, target, 0, 0, 0x0803008B);
         body_a->count++;
         /* still has hp, or can't be defeated */
-        if (target->part->hp > 0 || target->part->flags111.bits.bit1)
+        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
             x = target->baseX / 0x100 + target->ofsX + 4;
             y = target->baseY / 0x100 + target->ofsY;
@@ -480,7 +480,7 @@ void hero_a_step_c2850(struct Actor *body)
 
     if (gWorld->mode.bits.advance != ADVANCE_NONE && step_reached(heroA, 0))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_20(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -679,7 +679,7 @@ void hero_a_step_window_2fec(struct Actor *body)
 
 /* Moves hero A until its motion is done, then resolves its contact with the partner: plays sound
    slot 0x63, resets its scale, spawns effect 0x6E3 on the partner if it is showing (display
-   timer or flags111 bit 1), and, if A is active, sends it to a spot just off its home position
+   timer or staysUp), and, if A is active, sends it to a spot just off its home position
    and plays its action 5 before handing over to hero_a_active_fx_anim_ready. */
 void hero_a_active_link_place_finish(struct Actor *body)
 {
@@ -694,7 +694,7 @@ void hero_a_active_link_place_finish(struct Actor *body)
         body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, 0x0403018B);
         body_a->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             /* 24.8 fixed point to whole units */
             s32 x = partner->baseX / 0x100 + partner->ofsX + 4;
@@ -924,7 +924,7 @@ void hero_a_active_link_place_finish_alt(struct Actor *body)
         body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, 0x0403018B);
         body_a->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             s32 sparkX = partner->baseX / 0x100 + partner->ofsX + 6;
             s32 sparkY = partner->baseY / 0x100 + partner->ofsY;
@@ -1482,7 +1482,7 @@ void hero_pair_timer_pose_6344(struct Actor *body)
         hero_a->statusExtra = 0x100;
         resolve_contact_action(hero_a, partner, 0, 0, 0x0403048B);
         hero_a->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             x = partner->baseX / 0x100 + partner->ofsX + 6;
             y = partner->baseY / 0x100 + partner->ofsY;
@@ -1628,7 +1628,7 @@ void hero_a_jitter_link_partner(struct Actor *body)
     s32 y;
     s32 tx;
     s32 ty;
-    partner->part->flags111.bits.bit1 = 1;
+    partner->part->battleFlags.bits.staysUp = 1;
     raw = hero_a->body.u.timing + 1;
     hero_a->body.u.timing = raw;
     jitterIdx = raw & 0xFFF;
@@ -1664,7 +1664,7 @@ void hero_a_jitter_link_partner(struct Actor *body)
     resolve_contact_action(body_a, partner, 0, 0, 0x0403058B);
     body_a->count++;
     data = partner->part;
-    if ((data->hp > 0) || data->flags111.bits.bit1)
+    if ((data->hp > 0) || data->battleFlags.bits.staysUp)
     {
         tx = partner->baseX;
         if (tx < 0)
@@ -1715,7 +1715,7 @@ void hero_a_phase_place_or_next(struct Actor *body)
 
     if (body_a->sprite->flags.bits.animDone)
     {
-        limit = gPhaseTable[gWorld->flags2BF.bits.brosLevel];
+        limit = gPhaseTable[gWorld->turnFlags.bits.brosLevel];
         if (limit != 0 && limit <= TIMING_COUNT(&hero_a->body))
         {
             if (ACTOR_ACTIVE(body))
@@ -1787,7 +1787,7 @@ void hero_pair_timer_step_080c7104(struct Actor *body)
 
     if (step_reached(heroA, lead20))
     {
-        if (gWorld->flagsC.bits.slowPress)
+        if (gWorld->brosFlags.bits.slowPress)
             body_speed_20(heroA, heroB, partner);
         else
             body_speed_100(heroA, heroB, partner);
@@ -1863,7 +1863,7 @@ after_zero:
     if (heroA->flags.motion.done)
     {
         set_slot_value(0x59, -1);
-        partner->part->flags111.bits.bit1 = 0;
+        partner->part->battleFlags.bits.staysUp = 0;
         if (partner->part->hp == 0)
             obj_stop(partner);
         effect_spawn_at(0x1E, heroA->posX / 0x100, heroA->posY / 0x100, heroA->posZ / 0x100, heroA);
@@ -2139,7 +2139,7 @@ void hero_a_pair_step_83f8(struct Actor *body)
         a_body->statusExtra = 0x100;
         resolve_contact_action(a_body, partner, 0, 0, 0x0403048B);
         a_body->count++;
-        if (partner->part->hp > 0 || partner->part->flags111.bits.bit1)
+        if (partner->part->hp > 0 || partner->part->battleFlags.bits.staysUp)
         {
             fx_x = partner->baseX / 0x100 + partner->ofsX + 4;
             fx_y = partner->baseY / 0x100 + partner->ofsY;
@@ -2236,7 +2236,7 @@ void jitter_place_a_hero_pair_place_both_finish_alt(struct Actor *body)
     }
 }
 
-/* Clears the partner's bit 1 in its data's flags111 and stops the partner when its hp is 0. Then, if hero A is
+/* Clears the partner's bit 1 in its data's battleFlags and stops the partner when its hp is 0. Then, if hero A is
  * active, starts action 6 of sprite 0x2034 in play mode 1, and hands the body over to
  * hero_a_sprite_active_place_target_alt. */
 void hero_a_clear_partner_flag_anim(struct Actor *body)
@@ -2245,7 +2245,7 @@ void hero_a_clear_partner_flag_anim(struct Actor *body)
     struct Actor *body_a = &hero_a->body;
     struct Actor *partner = body->owner;
 
-    partner->part->flags111.bits.bit1 = 0;
+    partner->part->battleFlags.bits.staysUp = 0;
     if (partner->part->hp == 0)
         obj_stop(partner);
     if (ACTOR_ACTIVE(body_a))

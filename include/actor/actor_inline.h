@@ -17,14 +17,14 @@
 
 static inline void pass_hit_flags(struct Actor *child, const struct Actor *parent)
 {
-    child->flags77.bits.hitOnce = parent->flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = parent->flags77.bits.skipHurt;
+    child->touchFlags.bits.hitOnce = parent->touchFlags.bits.hitOnce;
+    child->touchFlags.bits.skipHurt = parent->touchFlags.bits.skipHurt;
 }
 
 /* Gives a spawned object its shadow (index in World.shadows) and two flags of its parent */
 static inline void obj_child_flags(struct Actor *obj, struct Actor *child, u32 shadow)
 {
-    child->flags78.bits.shadow = shadow;
+    child->showFlags.bits.shadow = shadow;
     pass_hit_flags(child, obj);
 }
 

@@ -146,7 +146,7 @@ void actor_start_pair(struct Actor *obj)
             shot = obj_spawn(obj->part, 0x412C, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
-            shot->flags78.bits.shadow = 1;
+            shot->showFlags.bits.shadow = 1;
             pass_hit_flags(shot, obj);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
@@ -163,7 +163,7 @@ void actor_start_pair(struct Actor *obj)
             shot = obj_spawn(obj->part, 0x412D, obj->baseX / 256 - 0x17, obj->baseY / 256 + 1,
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
-            shot->flags78.bits.shadow = 1;
+            shot->showFlags.bits.shadow = 1;
             pass_hit_flags(shot, obj);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
@@ -687,14 +687,14 @@ void actor_start_motion_wait(struct Actor *obj)
 
 /* Actor flight state (started by actor_start_motion_wait, its flight sound 0x81 looping). obj->dx is
  * the aim mode: 0 flies at the owner's part, 1 to a fixed spot. Aimed at the part, the actor drops out
- * of the flight (actor_fall_place_sprite, action 7) once the part's flags111 bit 2 is set. Every 15
+ * of the flight (actor_fall_place_sprite, action 7) once locked is set. Every 15
  * frames it leaves effect 0x1C9F behind. When the motion has arrived (index 0) it plays action 6,
  * swaps the flight sound for 0x40 (aimed) or 0xCC (fixed spot) and hits in actor_link_partners_jump. */
 void actor_wait_index_action6(struct Actor *obj)
 {
     s16 aimMode = obj->u.dx;
 
-    if (aimMode == 0 && obj->owner->part->flags111.bits.locked)
+    if (aimMode == 0 && obj->owner->part->battleFlags.bits.locked)
     {
         obj->state = actor_fall_place_sprite;
         obj->work.drop.fallSpeed = 0x280; /* upward speed */

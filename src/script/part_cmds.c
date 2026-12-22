@@ -82,8 +82,8 @@ u32 cmd_slot_set_stream(struct BattleScript *script, struct BattleThread *node, 
     return 0;
 }
 
-/* Script command: waits as long as actors are listed in gWorld->list40 (*args 0), a hit is reported (1: flags0B bit
-   1, which is cleared) or flags0B bit 0 is set (2). */
+/* Script command: waits as long as actors are listed in gWorld->blockingTasks (*args 0), a hit is reported (1: displayFlags bit
+   1, which is cleared) or perfect is set (2). */
 u32 cmd_wait_flag_copy(struct BattleScript *script, struct BattleThread *thread, u32 *args)
 {
     u32 flag;
@@ -91,14 +91,14 @@ u32 cmd_wait_flag_copy(struct BattleScript *script, struct BattleThread *thread,
     switch ((s32)*args)
     {
     case 0:
-        flag = (u32)gWorld->list40;
+        flag = (u32)gWorld->blockingTasks;
         break;
     case 1:
-        flag = gWorld->flags0B.bits.popupBusy;
-        gWorld->flags0B.bits.popupBusy = 0;
+        flag = gWorld->displayFlags.bits.popupBusy;
+        gWorld->displayFlags.bits.popupBusy = 0;
         break;
     case 2:
-        flag = gWorld->flags0B.bits.perfect;
+        flag = gWorld->displayFlags.bits.perfect;
         break;
     }
     if (flag != 0)
@@ -135,12 +135,12 @@ u32 cmd_owner_flag_copy(struct BattleScript *script, struct BattleThread *thread
 }
 
 /* Script command: ends the thread's script or returns from its call (restore_obj_word0). args[0] nonzero also
- * sets bit 1 of the world's flags2BF. */
+ * sets scriptOver. */
 u8 cmd_restore_word0(struct BattleScript *script, struct ScriptThread *thread, u32 *args)
 {
     if (args[0] != 0)
     {
-        gWorld->flags2BF.bits.scriptOver = 1;
+        gWorld->turnFlags.bits.scriptOver = 1;
     }
     return restore_obj_word0(script->ctx, thread);
 }

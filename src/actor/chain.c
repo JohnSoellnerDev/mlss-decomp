@@ -32,8 +32,8 @@
 /* The child takes over bits 5 and 6 of the flag byte at +0x7F of its part. */
 static inline void copy_part_flags(struct Actor *child, struct ActorPart *part)
 {
-    child->flags77.bits.hitOnce = part->body.flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = part->body.flags77.bits.skipHurt;
+    child->touchFlags.bits.hitOnce = part->body.touchFlags.bits.hitOnce;
+    child->touchFlags.bits.skipHurt = part->body.touchFlags.bits.skipHurt;
 }
 
 /* When the actor's pose has flag 8, starts its chain: plays action 0xC, spawns the chain-link child
@@ -255,9 +255,7 @@ void chain_link_end(struct Actor *obj)
 
 static inline void set_rebuild_flag(struct Actor *obj)
 {
-    u8 *flags = &obj->flags.byte;
-
-    *flags = *flags | 0x20;
+    obj->flags.bits.absTarget = 1;
 }
 
 /* Per-frame update of a chained effect object: while its owner is not hidden (unk76 bit 7) and has
@@ -507,9 +505,7 @@ void obj_alloc_anim(struct Actor *obj)
 /* Sets flag 0x20 of flags79: start_motion's target is an absolute position, not an offset from the actor. */
 static inline void set_motion_absolute(struct Actor *obj)
 {
-    u8 *flags = &obj->flags.byte;
-
-    *flags = *flags | 0x20;
+    obj->flags.bits.absTarget = 1;
 }
 
 extern s32 gChainPathX;
