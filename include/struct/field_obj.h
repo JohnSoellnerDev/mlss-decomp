@@ -316,6 +316,16 @@ struct SpriteSave
         (save).valid = 1;                       \
     }
 
+enum ContactTool /* FieldObjBro.contactTool: what of a bro touches something; the last ones are also WaterShot.kind */
+{
+    TOOL_NONE = -1, /* the bro himself */
+    TOOL_HAMMER,
+    TOOL_HAND,
+    TOOL_SPRAY, /* water: the stream that comes out while Luigi presses */
+    TOOL_SPIT, /* a gush for each blow of the hammer */
+    TOOL_SPIT_ALL, /* what is left, right in front of the bro */
+};
+
 /* What only the two bros have (FIELD_OBJ_BRO). The prev fields are the frame before's
  * (bro_end_frame). */
 struct FieldObjBro
@@ -329,7 +339,7 @@ struct FieldObjBro
     s8 prevBlockIndex;
     u8 contactTrigger; /* 0x340: trigger of the object touched */
     u8 prevContactTrigger;
-    s8 contactTool; /* what touched it: -1 the bro himself, 0 the hammer, else a projectile */
+    s8 contactTool; /* enum ContactTool: what touched it */
     s8 prevContactTool;
     s8 doing; /* 0x344: enum BroDoing */
     s8 prevDoing;

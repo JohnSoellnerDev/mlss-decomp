@@ -12,7 +12,7 @@ struct Sprite;
 struct WaterShot
 {
     u8 slot : 3; /* its place in Room.shots */
-    u8 kind : 3; /* 2, 3: flies; 4: stands in front of the bro */
+    u8 kind : 3; /* TOOL_SPRAY, TOOL_SPIT: flies; TOOL_SPIT_ALL: stands in front of the bro */
     u8 active : 1;
     u32 depthLayer : 4;
     u32 dir : 3;

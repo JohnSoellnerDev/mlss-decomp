@@ -28,161 +28,173 @@ struct FieldMap;
 #define FRAME_ATTR_8DIR_MIRRORED 0x20
 
 /* Inlined copy of bro_restore_action_set. */
-static inline void bro_shift_slots(struct FieldObj *obj)
+static inline void bro_shift_slots(struct FieldObj *bro)
 {
-    if (obj->u.bro.button->savedPos[1] != -1)
+    if (bro->u.bro.button->savedPos[1] != -1)
     {
-        obj->u.bro.button->actionSet = obj->u.bro.button->nextActionSet;
-        obj->u.bro.button->listPos[!obj->u.bro.leads] = obj->u.bro.button->savedPos[1];
-        obj->u.bro.button->savedPos[1] = -1;
+        bro->u.bro.button->actionSet = bro->u.bro.button->nextActionSet;
+        bro->u.bro.button->listPos[!bro->u.bro.leads] = bro->u.bro.button->savedPos[1];
+        bro->u.bro.button->savedPos[1] = -1;
     }
 }
 
 extern const u16 gAttachedSpriteProtoTable[];
 
-/* bro_tool_hits_obj: per mode two boxes (rows mode * 2 and mode * 2 + 1), per direction
-   (dir * 4) the x0, x1, y0, y1 offsets from the object's position. */
+/* The areas the hammer and the hand reach, one for enemies and one for other objects: for each direction left, right,
+ * back and front, from the bro's position */
 extern const s16 gBoxOffsetTable[][32];
+#define TOOL_BOX_ENEMIES gBoxOffsetTable[tool * 2]
+#define TOOL_BOX_OBJS gBoxOffsetTable[tool * 2 + 1]
+
 extern const u8 gDirFrontSides[];
 extern const u8 gDirRearSides[];
 
 /* whether an area overlaps the ground area of an object */
-static inline s32 area_hits_obj(struct FieldObj *obj, s32 left, s32 right, s32 top, s32 bottom)
+static inline s32 area_hits_obj(struct FieldObj *other, s32 left, s32 right, s32 back, s32 front)
 {
-    u32 width = obj->boxWidth;
-    s32 objLeft = obj->posX - (width >> 1);
-    s32 objTop;
+    u32 width = other->boxWidth;
+    s32 objLeft = other->posX - (width >> 1);
+    s32 objFront;
 
     if (left >= (s32)(objLeft + width) || right <= objLeft)
         return 0;
-    objTop = obj->posY + obj->boxOfsY;
-    if (top <= objTop - obj->boxDepth || bottom >= objTop)
+    objFront = other->posY + other->boxOfsY;
+    if (back <= objFront - other->boxDepth || front >= objFront)
         return 0;
     return 1;
 }
 
-/* Looks for an object that the bro's hammer (tool 0) or hand (1) reaches, in front of him or, for enemies, a
+/* The hammer is not coming down (frames 3 and 4 of its sprite). */
+#define HAMMER_IS_UP(bro)                                                             \
+    (!((bro)->u.bro.mini && (bro)->sprite->frame > 2 && (bro)->sprite->frame <= 4) && \
+     !((bro)->sprite->frame == 3 || (bro)->sprite->frame == 4))
+
+/* From and to which height above the bro his tool reaches in frame `frame` of its sprite */
+#define TOOL_REACH(frame)                 \
+    if (tool == TOOL_HAMMER)              \
+    {                                     \
+        if (bro->u.bro.mini)              \
+        {                                 \
+            switch (frame)                \
+            {                             \
+            case 3:                       \
+                reachTop = PIXELS(24);    \
+                reachBottom = PIXELS(1);  \
+                break;                    \
+            case 4:                       \
+                reachTop = PIXELS(16);    \
+                reachBottom = 0;          \
+                break;                    \
+            }                             \
+        }                                 \
+        else                              \
+        {                                 \
+            switch (frame)                \
+            {                             \
+            case 3:                       \
+                reachTop = PIXELS(40);    \
+                reachBottom = PIXELS(16); \
+                break;                    \
+            case 4:                       \
+                reachTop = PIXELS(16);    \
+                reachBottom = 0;          \
+                break;                    \
+            }                             \
+        }                                 \
+    }                                     \
+    else if (bro->u.bro.mini)             \
+    {                                     \
+        reachTop = PIXELS(16);            \
+        reachBottom = PIXELS(1);          \
+    }                                     \
+    else                                  \
+    {                                     \
+        reachTop = PIXELS(32);            \
+        reachBottom = PIXELS(1);          \
+    }
+
+/* Looks for an object that the bro's hammer or hand reaches, in front of him or, for enemies, a
  * little further. The hammer only hits while its sprite comes down. Returns 1 when it is stopped by the
  * object. */
-u8 bro_tool_hits_obj(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32 count)
+u8 bro_tool_hits_obj(struct FieldObj *bro, u32 tool, struct FieldObj **list, u32 count)
 {
-    s32 zMax;
-    s32 zMin;
-    s32 aLeft;
-    s32 bLeft;
-    s32 aRight;
-    s32 bRight;
-    s32 aTop;
-    s32 bTop;
-    s32 aBottom;
-    s32 bBottom;
+    s32 reachTop;
+    s32 reachBottom;
+    s32 enemyLeft;
+    s32 objLeft;
+    s32 enemyRight;
+    s32 objRight;
+    s32 enemyBack;
+    s32 objBack;
+    s32 enemyFront;
+    s32 objFront;
     s32 remaining;
-    s32 baseZ;
-    u32 pushes;
+    s32 broZ;
+    u32 stopped;
     u32 dir;
 
-    if (mode != 1 && !(obj->u.bro.mini && obj->sprite->frame > 2 && obj->sprite->frame <= 4) &&
-        !(obj->sprite->frame == 3 || obj->sprite->frame == 4))
+    if (tool != TOOL_HAND && HAMMER_IS_UP(bro))
         return 0;
-    if (mode == 0)
-    {
-        if (obj->u.bro.mini)
-        {
-            switch (obj->sprite->frame)
-            {
-            case 3:
-                zMax = 0x1800;
-                zMin = 0x100;
-                break;
-            case 4:
-                zMax = 0x1000;
-                zMin = 0;
-                break;
-            }
-        }
-        else
-        {
-            switch (obj->sprite->frame)
-            {
-            case 3:
-                zMax = 0x2800;
-                zMin = 0x1000;
-                break;
-            case 4:
-                zMax = 0x1000;
-                zMin = 0;
-                break;
-            }
-        }
-    }
-    else if (obj->u.bro.mini)
-    {
-        zMax = 0x1000;
-        zMin = 0x100;
-    }
-    else
-    {
-        zMax = 0x2000;
-        zMin = 0x100;
-    }
+    TOOL_REACH(bro->sprite->frame)
 
-    aLeft = obj->posX + gBoxOffsetTable[mode * 2][(dir = obj->dir) * 4 + 0];
-    aRight = obj->posX + gBoxOffsetTable[mode * 2][dir * 4 + 1];
-    aTop = obj->posY + gBoxOffsetTable[mode * 2][dir * 4 + 2];
-    aBottom = obj->posY + gBoxOffsetTable[mode * 2][dir * 4 + 3];
-    bLeft = obj->posX + gBoxOffsetTable[mode * 2 + 1][dir * 4 + 0];
-    bRight = obj->posX + gBoxOffsetTable[mode * 2 + 1][dir * 4 + 1];
-    bTop = obj->posY + gBoxOffsetTable[mode * 2 + 1][dir * 4 + 2];
-    bBottom = obj->posY + gBoxOffsetTable[mode * 2 + 1][dir * 4 + 3];
-    baseZ = obj->posZ + obj->zOffset;
-    zMax += baseZ;
-    zMin += baseZ;
+    enemyLeft = bro->posX + TOOL_BOX_ENEMIES[(dir = bro->dir) * 4];
+    enemyRight = bro->posX + TOOL_BOX_ENEMIES[dir * 4 + 1];
+    enemyBack = bro->posY + TOOL_BOX_ENEMIES[dir * 4 + 2];
+    enemyFront = bro->posY + TOOL_BOX_ENEMIES[dir * 4 + 3];
+    objLeft = bro->posX + TOOL_BOX_OBJS[dir * 4];
+    objRight = bro->posX + TOOL_BOX_OBJS[dir * 4 + 1];
+    objBack = bro->posY + TOOL_BOX_OBJS[dir * 4 + 2];
+    objFront = bro->posY + TOOL_BOX_OBJS[dir * 4 + 3];
+    broZ = bro->posZ + bro->zOffset;
+    reachTop += broZ;
+    reachBottom += broZ;
 
     for (remaining = count; remaining != 0; remaining--, list++)
     {
-        struct FieldObj *cur = *list;
-        s32 depth = 0;
+        struct FieldObj *other = *list;
+        s32 part = 0;
 
         while (1)
         {
-            if (cur->index != obj->index && cur->active && !cur->disabled && cur->type != FIELD_OBJ_SCREEN &&
-                (cur->solidToBros || cur->touchable))
+            if (other->index != bro->index && other->active && !other->disabled &&
+                other->type != FIELD_OBJ_SCREEN && (other->solidToBros || other->touchable))
             {
-                if (cur->type == FIELD_OBJ_ENEMY ? area_hits_obj(cur, aLeft, aRight, aTop, aBottom)
-                                                 : area_hits_obj(cur, bLeft, bRight, bTop, bBottom))
+                if (other->type == FIELD_OBJ_ENEMY
+                        ? area_hits_obj(other, enemyLeft, enemyRight, enemyBack, enemyFront)
+                        : area_hits_obj(other, objLeft, objRight, objBack, objFront))
                 {
-                    s32 curZ = cur->posZ + cur->zOffset;
+                    s32 otherZ = other->posZ + other->zOffset;
 
-                    if (zMin < curZ + cur->boxHeight && zMax > curZ)
+                    if (reachBottom < otherZ + other->boxHeight && reachTop > otherZ)
                     {
-                        if (obj->stoppedByObjs & (mode == 0 ? cur->savedSolidToBros : cur->solidToBros))
-                            obj->objSides |= gDirFrontSides[obj->dir];
-                        pushes = cur->stoppedByBros;
-                        if (pushes & obj->solidToObjs)
-                            (*list)->objSides |= gDirRearSides[obj->dir];
-                        if (obj->interacts)
+                        if (bro->stoppedByObjs &
+                            (tool == TOOL_HAMMER ? other->savedSolidToBros : other->solidToBros))
+                            bro->objSides |= gDirFrontSides[bro->dir];
+                        stopped = other->stoppedByBros;
+                        if (stopped & bro->solidToObjs)
+                            (*list)->objSides |= gDirRearSides[bro->dir];
+                        if (bro->interacts)
                         {
-                            u32 stops = obj->stoppedByObjs;
+                            u32 stops = bro->stoppedByObjs;
 
-                            if ((stops & cur->touchable) && obj->u.bro.sides == 0)
+                            if ((stops & other->touchable) && bro->u.bro.sides == 0)
                             {
-                                obj->u.bro.contactIndex = cur->index;
-                                obj->u.bro.contactChild = depth;
-                                obj->u.bro.sides = gDirFrontSides[obj->dir];
-                                obj->u.bro.contactTool = mode;
+                                bro->u.bro.contactIndex = other->index;
+                                bro->u.bro.contactChild = part;
+                                bro->u.bro.sides = gDirFrontSides[bro->dir];
+                                bro->u.bro.contactTool = tool;
                             }
                         }
-                        if (mode == 0 ? cur->savedSolidToBros : cur->solidToBros)
+                        if (tool == TOOL_HAMMER ? other->savedSolidToBros : other->solidToBros)
                             return 1;
                     }
                 }
             }
-            if (cur->type != FIELD_OBJ_ENEMY)
+            /* the second part of an enemy */
+            if (other->type != FIELD_OBJ_ENEMY || other->u.enemy.body == NULL || !other->u.enemy.body->active)
                 break;
-            if (cur->u.enemy.body == NULL || !cur->u.enemy.body->active)
-                break;
-            cur = cur->u.enemy.body;
-            if (++depth > 1)
+            other = other->u.enemy.body;
+            if (++part > 1)
                 break;
         }
     }
@@ -192,168 +204,133 @@ u8 bro_tool_hits_obj(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32
 extern const s16 gProbeRows[][8][6];
 extern const u8 gShotProbePoints[];
 
-/* Does the bro's hammer or hand hit a wall? The hammer passes the tiles of kind 8 at the layers it can
- * break. */
-u8 bro_tool_hits_tile(struct FieldObj *obj, u32 mode)
+/* Does the bro's hammer or hand hit a wall? The hammer passes some tiles
+ * (TILE_KIND_HAMMER_PASSES), by their layers. */
+u8 bro_tool_hits_tile(struct FieldObj *bro, u32 tool)
 {
-    const s16 *rows;
-    s32 zHi;
-    s32 zLo;
-    s32 outA;
-    s32 outB;
-    s32 outC;
+    const s16 *offsets;
+    s32 reachTop;
+    s32 reachBottom;
+    s32 floor;
+    s32 blockBottom;
+    s32 blockTop;
     u32 i;
     struct MapTile *tile;
 
-    if (mode != 1 && !(obj->u.bro.mini && obj->sprite->frame > 2 && obj->sprite->frame <= 4) &&
-        !(obj->sprite->frame == 3 || obj->sprite->frame == 4))
+    if (tool != TOOL_HAND && HAMMER_IS_UP(bro))
         return 0;
-    rows = gProbeRows[mode][obj->dir];
-    if (mode == 0)
-    {
-        if (obj->u.bro.mini)
-        {
-            switch (sprite_frame(obj->sprite))
-            {
-            case 3:
-                zHi = 0x1800;
-                zLo = 0x100;
-                break;
-            case 4:
-                zHi = 0x1000;
-                zLo = 0;
-                break;
-            }
-        }
-        else
-        {
-            switch (sprite_frame(obj->sprite))
-            {
-            case 3:
-                zHi = 0x2800;
-                zLo = 0x1000;
-                break;
-            case 4:
-                zHi = 0x1000;
-                zLo = 0;
-                break;
-            }
-        }
-    }
-    else if (obj->u.bro.mini)
-    {
-        zHi = 0x1000;
-        zLo = 0x100;
-    }
-    else
-    {
-        zHi = 0x2000;
-        zLo = 0x100;
-    }
-    zHi += obj->posZ;
-    zLo += obj->posZ;
+    offsets = gProbeRows[tool][bro->dir];
+    TOOL_REACH(sprite_frame(bro->sprite))
+    reachTop += bro->posZ;
+    reachBottom += bro->posZ;
     for (i = 0; i <= 8; i++)
     {
-        s32 x = obj->posX + rows[gShotProbePoints[i * 2]];
-        s32 y = obj->posY + rows[gShotProbePoints[i * 2 + 1]];
+        s32 x = bro->posX + offsets[gShotProbePoints[i * 2]];
+        s32 y = bro->posY + offsets[gShotProbePoints[i * 2 + 1]];
 
-        tile = TILE_QUERY(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
-        if (zLo <= outA)
+        tile = TILE_QUERY(bro->map, x, y, &floor, &blockBottom, &blockTop, (u8)1,
+                          (u8)(bro->stoppedByTiles != 0));
+        if (reachBottom <= floor)
         {
             /* Byte-wide "flip then mask" test of the first layer bit: its 1 shares one hoisted register with
                the byte arguments of map_tile_heights above. */
-            if (mode != 0 || tile->kind != 8 || ((tile->layers ^ 1) & 1))
+            if (tool != TOOL_HAMMER || tile->kind != TILE_KIND_HAMMER_PASSES || ((tile->layers ^ 1) & 1))
                 return 1;
         }
-        else if (outB >= 0 && zLo <= outC && zHi > outB &&
-                 (!(tile->openTop & (obj->stoppedByTiles & 1)) ||
+        else if (blockBottom >= 0 && reachBottom <= blockTop && reachTop > blockBottom &&
+                 (!(tile->openTop & (bro->stoppedByTiles & 1)) ||
                   tile->floor + tile->height + tile->top != 0) &&
-                 (mode != 0 || tile->kind != 8 || !(tile->layers & 2)))
+                 (tool != TOOL_HAMMER || tile->kind != TILE_KIND_HAMMER_PASSES || !(tile->layers & 2)))
             return 1;
     }
     return 0;
 }
 
 /* Looks for something above the buried bro. He cannot come out there unless it allows it. */
-void bro_scan_objs_above(struct FieldObj *obj, struct FieldObj **list, s32 count)
+void bro_scan_objs_above(struct FieldObj *bro, struct FieldObj **list, s32 count)
 {
-    s32 left = obj->posX - (obj->boxWidth >> 1);
-    s32 bottom = obj->posY + obj->boxOfsY;
+    s32 left = bro->posX - (bro->boxWidth >> 1);
+    s32 front = bro->posY + bro->boxOfsY;
     struct FieldObj *found = NULL;
     s32 i;
-    s32 oRight;
-    s32 dy;
+    s32 overlapRight;
+    s32 overlapY;
 
     for (i = 0; i < count; i++, list++)
     {
         struct FieldObj *other = *list;
-        s32 depth = 0;
+        s32 part = 0;
 
         while (1)
         {
             if (other->active && other->touchable)
             {
-                u16 w = other->boxWidth;
-                u16 d = other->boxDepth;
-                u16 myW = obj->boxWidth;
-                u16 myD = obj->boxDepth;
-                s32 oLeft = w;
+                u16 otherWidth = other->boxWidth;
+                u16 otherDepth = other->boxDepth;
+                u16 width = bro->boxWidth;
+                u16 depth = bro->boxDepth;
+                s32 overlapLeft = otherWidth;
 
-                oLeft = other->posX - (oLeft >> 1);
-                if (oLeft < left)
+                overlapLeft = other->posX - (overlapLeft >> 1);
+                if (overlapLeft < left)
                 {
-                    oRight = oLeft + w;
-                    oLeft = left;
+                    overlapRight = overlapLeft + otherWidth;
+                    overlapLeft = left;
                 }
                 else
+                    overlapRight = left + width;
+                if (overlapRight - overlapLeft > 0)
                 {
-                    oRight = left + myW;
-                }
-                if ((oRight - oLeft) > 0)
-                {
-                    s32 oBottom = other->posY + other->boxOfsY;
+                    s32 otherFront = other->posY + other->boxOfsY;
 
-                    if (oBottom > bottom)
-                        dy = bottom - (oBottom - d);
+                    if (otherFront > front)
+                        overlapY = front - (otherFront - otherDepth);
                     else
-                        dy = oBottom - (bottom - myD);
-                    if (dy > 0)
+                        overlapY = otherFront - (front - depth);
+                    if (overlapY > 0)
                     {
-                        s32 dz = (other->posZ + other->zOffset) - obj->posZ;
+                        s32 above = other->posZ + other->zOffset - bro->posZ;
 
-                        if (other->solidToBros ? (dz <= 0x2800) : (dz <= 0))
+                        if (other->solidToBros ? above <= PIXELS(40) : above <= 0)
                         {
-                            obj->u.bro.blockIndex = other->index;
+                            bro->u.bro.blockIndex = other->index;
                             found = other;
                             if (other->trigger > TRIGGER_TOUCHING)
                             {
-                                obj->u.bro.contactIndex = other->index;
-                                obj->u.bro.contactChild = depth;
+                                bro->u.bro.contactIndex = other->index;
+                                bro->u.bro.contactChild = part;
                             }
                             break;
                         }
                     }
                 }
             }
+            /* the second part of an enemy */
             if (other->type != FIELD_OBJ_ENEMY)
                 break;
             other = other->u.enemy.body;
-            if (other == NULL)
+            if (other == NULL || !other->active)
                 break;
-            if (!other->active)
-                break;
-            if ((++depth) > 1)
+            if (++part > 1)
                 break;
         }
     }
-    bro_shift_slots(obj);
+    bro_shift_slots(bro);
     if (found != NULL && !found->allowsActions)
-        obj->u.bro.button->blockReasons |= BLOCK_JUMP;
+        bro->u.bro.button->blockReasons |= BLOCK_JUMP;
 }
+
+/* A frame number wrapped to the length of the sprite's animation */
+#define WRAP_FRAME(frame, sprite)         \
+    while (frame >= (sprite)->frameCount) \
+    frame -= (sprite)->frameCount
+
+/* From the animation of a flying shot to that of its splash */
+#define SHOT_SPLASH 5
 
 /* Gives the shot a new sprite after a menu or battle, an empty one while it is not active. The sprite's
  * colours use palette slot 12; the animation goes by the direction. */
-void shot_create_sprite(struct WaterShot *obj)
+void shot_create_sprite(struct WaterShot *shot)
 {
     u16 paletteSlots;
     struct Sprite *sprite;
@@ -362,31 +339,28 @@ void shot_create_sprite(struct WaterShot *obj)
     u32 flipped;
     u8 attr;
 
-    if (!obj->active)
+    if (!shot->active)
     {
-        obj->sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
+        shot->sprite = sprite_new(0, -1, 1, -1, -1, -1, -1);
         return;
     }
-    spriteId = gAttachedSpriteProtoTable[obj->kind - 2];
+    spriteId = gAttachedSpriteProtoTable[shot->kind - TOOL_SPRAY];
     obj_palettes_load(0, 0x1004, 0, 0, 0, &paletteSlots, 0xc);
     sprite = sprite_new(0, spriteId, 1, -1, -1, -1, -1);
-    obj->sprite = sprite;
-    attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + obj->dir];
+    shot->sprite = sprite;
+    attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + shot->dir];
     anim = attr & 0x7F;
     flipped = attr >> 7;
     sprite_set_anim(sprite, anim, -1, NULL, 0);
-    sprite_enlist(obj->sprite);
-    if (obj->startFrame != 0)
+    sprite_enlist(shot->sprite);
+    if (shot->startFrame != 0)
     {
-        s32 frame = obj->startFrame;
+        s32 frame = shot->startFrame;
 
-        while (frame >= obj->sprite->frameCount)
-        {
-            frame -= obj->sprite->frameCount;
-        }
-        sprite_set_anim(obj->sprite, anim, frame, NULL, 0);
+        WRAP_FRAME(frame, shot->sprite);
+        sprite_set_anim(shot->sprite, anim, frame, NULL, 0);
     }
-    obj->sprite->oam.flip.x = flipped;
+    shot->sprite->oam.flip.x = flipped;
 }
 
 extern const s16 gAttachedSpriteZOffsetTable[];
@@ -398,7 +372,7 @@ extern const s16 gAttachedSpriteOffsetTable[];
 extern const u8 gSpriteFlipTable[];
 
 /* Starts a shot of the given kind from the bro src, in the direction the bro faces. */
-void shot_start(struct WaterShot *obj, u32 kind, struct FieldObj *src, s32 frame)
+void shot_start(struct WaterShot *shot, u32 kind, struct FieldObj *bro, s32 frame)
 {
     struct Sprite *sprite;
     const u8 *shape;
@@ -409,227 +383,213 @@ void shot_start(struct WaterShot *obj, u32 kind, struct FieldObj *src, s32 frame
     s32 x;
     s32 y;
 
-    obj->kind = kind;
-    kind -= 2;
+    shot->kind = kind;
+    kind -= TOOL_SPRAY;
     spriteId = gAttachedSpriteProtoTable[kind];
-    sprite_change(obj->sprite, 0, spriteId, 1, -1, -1, -1, -1);
-    sprite = obj->sprite;
-    obj->dir = src->dir;
-    attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + obj->dir];
+    sprite_change(shot->sprite, 0, spriteId, 1, -1, -1, -1, -1);
+    sprite = shot->sprite;
+    shot->dir = bro->dir;
+    attr = gFrameAttrTable[FRAME_ATTR_8DIR_MIRRORED + shot->dir];
     anim = attr & 0x7F;
     flipped = attr >> 7;
     sprite_set_anim(sprite, anim, -1, NULL, 0);
-    sprite_enlist(obj->sprite);
+    sprite_enlist(shot->sprite);
     if (frame != 0)
     {
-        obj->startFrame = frame;
-        while (frame >= obj->sprite->frameCount)
-            frame -= obj->sprite->frameCount;
-        sprite_set_anim(obj->sprite, anim, frame, NULL, 0);
+        shot->startFrame = frame;
+        WRAP_FRAME(frame, shot->sprite);
+        sprite_set_anim(shot->sprite, anim, frame, NULL, 0);
     }
-    obj->sprite->oam.flip.x = flipped;
+    shot->sprite->oam.flip.x = flipped;
 
-    /* start position: the source object's, plus the kind's z offset */
-    x = src->posX;
-    obj->prevX = x;
-    obj->posX = x;
-    y = src->posY;
-    obj->prevY = y;
-    obj->posY = y;
-    obj->posZ = obj->prevZ = src->posZ;
-    obj->zOffset = obj->prevZOffset = src->zOffset + gAttachedSpriteZOffsetTable[kind];
+    /* it starts at the bro, a little above the ground */
+    shot->posX = shot->prevX = x = bro->posX;
+    shot->posY = shot->prevY = y = bro->posY;
+    shot->posZ = shot->prevZ = bro->posZ;
+    shot->zOffset = shot->prevZOffset = bro->zOffset + gAttachedSpriteZOffsetTable[kind];
 
-    /* hit box: six 6-bit extents packed into the part shape row */
-    shape = &gPartShapeRow00[obj->sprite->spriteId * SIZE_ROW_LENGTH];
-    obj->boxWidth = PIXELS(ROW_BOX_WIDTH(shape));
-    obj->boxHeight = PIXELS(ROW_BOX_HEIGHT(shape));
-    obj->boxDepth = PIXELS(ROW_BOX_DEPTH(shape));
-    obj->tileBoxWidth = PIXELS(ROW_TILE_BOX_WIDTH(shape));
-    obj->tileBoxHeight = PIXELS(ROW_TILE_BOX_HEIGHT(shape));
-    obj->tileBoxDepth = PIXELS(ROW_TILE_BOX_DEPTH(shape));
+    shape = &gPartShapeRow00[shot->sprite->spriteId * SIZE_ROW_LENGTH];
+    shot->boxWidth = PIXELS(ROW_BOX_WIDTH(shape));
+    shot->boxHeight = PIXELS(ROW_BOX_HEIGHT(shape));
+    shot->boxDepth = PIXELS(ROW_BOX_DEPTH(shape));
+    shot->tileBoxWidth = PIXELS(ROW_TILE_BOX_WIDTH(shape));
+    shot->tileBoxHeight = PIXELS(ROW_TILE_BOX_HEIGHT(shape));
+    shot->tileBoxDepth = PIXELS(ROW_TILE_BOX_DEPTH(shape));
 
-    /* speed along the facing direction, and the distance limit */
-    obj->speed = gAttachedSpriteSpeedTable[kind];
-    obj->speedX = ((s16)obj->speed * gDirectionStepVectors[obj->dir * 2]) / 256;
-    obj->speedY = ((s16)obj->speed * gDirectionStepVectors[obj->dir * 2 + 1]) / 256;
-    obj->range = gAttachedSpriteLimitTable[kind] * 0x100;
-    obj->posX = x + gAttachedSpriteOffsetTable[kind * 16 + obj->dir * 2];
-    obj->posY = y + gAttachedSpriteOffsetTable[kind * 16 + obj->dir * 2 + 1];
-    obj->depthLayer = (obj->dir >= 3 && obj->dir <= 5) ? 0xD : 0xE;
-    obj->map = src->map;
-    obj->solid = gSpriteFlipTable[kind];
-    obj->active = 1;
-    obj->travelled = 0;
-    obj->objSides = 0;
-    obj->tileSides = 0;
-    obj->owner = src;
+    shot->speed = gAttachedSpriteSpeedTable[kind];
+    shot->speedX = TO_PIXELS((s16)shot->speed * gDirectionStepVectors[shot->dir * 2]);
+    shot->speedY = TO_PIXELS((s16)shot->speed * gDirectionStepVectors[shot->dir * 2 + 1]);
+    shot->range = PIXELS(gAttachedSpriteLimitTable[kind]);
+    shot->posX = x + gAttachedSpriteOffsetTable[kind * 16 + shot->dir * 2];
+    shot->posY = y + gAttachedSpriteOffsetTable[kind * 16 + shot->dir * 2 + 1];
+    shot->depthLayer = (shot->dir >= DIR8_DOWN_RIGHT && shot->dir <= DIR8_DOWN_LEFT) ? 0xD : 0xE;
+    shot->map = bro->map;
+    shot->solid = gSpriteFlipTable[kind];
+    shot->active = 1;
+    shot->travelled = 0;
+    shot->objSides = 0;
+    shot->tileSides = 0;
+    shot->owner = bro;
 }
+
+/* WaterShot.objSides as a byte */
+#define SHOT_OBJ_SIDES(shot) (((u8 *)(shot))[2] & 0xF)
 
 /* One frame of a shot. Animation n + 5 is the splash of animation n; when it has ended the shot is no longer
  * active. Kind 4 splashes at once, the others fly until they hit something or reach their range. */
-void shot_step(struct WaterShot *obj, struct FieldObj **list, u32 count)
+void shot_step(struct WaterShot *shot, struct FieldObj **list, u32 count)
 {
     s32 frame;
-    u32 travelled;
 
-    if (obj->active)
+    if (shot->active)
     {
-        if (obj->sprite->anim > 4)
+        if (shot->sprite->anim >= SHOT_SPLASH)
         {
-            if ((obj->sprite->flags.byte & 0x20) != 0)
-                obj->active = 0;
+            if (shot->sprite->flags.bits.hidden)
+                shot->active = 0;
         }
-        else if (obj->kind == 4)
+        else if (shot->kind == TOOL_SPIT_ALL)
         {
-            sprite_set_anim(obj->sprite, obj->sprite->anim + 5, 0, NULL, 0);
-            shot_resolve_contacts(obj, list, count);
+            sprite_set_anim(shot->sprite, shot->sprite->anim + SHOT_SPLASH, 0, NULL, 0);
+            shot_resolve_contacts(shot, list, count);
         }
         else
         {
-            obj->posX += obj->speedX;
-            obj->posY += obj->speedY;
-            travelled = obj->speed;
-            travelled += obj->travelled;
-            obj->travelled = travelled;
-            if ((u16)travelled > obj->range)
-            {
-                shot_end(obj);
-            }
+            shot->posX += shot->speedX;
+            shot->posY += shot->speedY;
+            shot->travelled += shot->speed;
+            if (shot->travelled > shot->range)
+                shot_end(shot);
             else
             {
-                shot_resolve_contacts(obj, list, count);
-                if (shot_stop_at_tiles(obj) != 0 || (((u8 *)obj)[2] & 0xF) != 0 /* objSides */)
+                shot_resolve_contacts(shot, list, count);
+                if (shot_stop_at_tiles(shot) != 0 || SHOT_OBJ_SIDES(shot) != 0)
                 {
-                    sprite_set_anim(obj->sprite, obj->sprite->anim + 5, 0, NULL, 0);
-                    if (obj->startFrame != 0)
+                    sprite_set_anim(shot->sprite, shot->sprite->anim + SHOT_SPLASH, 0, NULL, 0);
+                    if (shot->startFrame != 0)
                     {
-                        /* wrapped to the animation's length */
-                        frame = obj->startFrame;
-                        while (frame >= obj->sprite->frameCount)
-                        {
-                            frame -= obj->sprite->frameCount;
-                        }
-                        sprite_set_anim(obj->sprite, obj->sprite->anim, frame, NULL, 0);
+                        frame = shot->startFrame;
+                        WRAP_FRAME(frame, shot->sprite);
+                        sprite_set_anim(shot->sprite, shot->sprite->anim, frame, NULL, 0);
                     }
-                    obj->sprite->flags.bits.mode = ANIM_VANISH;
+                    shot->sprite->flags.bits.mode = ANIM_VANISH;
                 }
-                shot_settle_on_tiles(obj);
+                shot_settle_on_tiles(shot);
             }
         }
     }
 }
 
 /* Takes the priority of the shot's sprite from the map, as obj_update_priority does. */
-void shot_update_priority(struct WaterShot *obj)
+void shot_update_priority(struct WaterShot *shot)
 {
-    s32 x = TO_CELL(obj->posX);
-    s32 y = TO_CELL(obj->posY);
-    struct MapTile *tile = field_map_tile_at(obj->map, x, y);
+    s32 x = TO_CELL(shot->posX);
+    s32 y = TO_CELL(shot->posY);
+    struct MapTile *tile = field_map_tile_at(shot->map, x, y);
     s32 i;
-    s32 x1;
-    s32 end;
-    s32 level;
-    s32 low;
+    s32 last;
+    s32 lastRow;
+    s32 prio;
+    s32 tilePrio;
 
-    if (obj->onUpperFloor)
+    if (shot->onUpperFloor)
     {
-        level = tile->prioTop;
+        prio = tile->prioTop;
     }
     else
     {
-        level = tile->prio;
-        i = TO_CELL(obj->posX - 0x800);
-        x1 = TO_CELL(obj->posX + 0x700);
-        for (; i <= x1; i++)
+        prio = tile->prio;
+        i = TO_CELL(shot->posX - PIXELS(8));
+        last = TO_CELL(shot->posX + PIXELS(7));
+        for (; i <= last; i++)
         {
-            tile = field_map_tile_at(obj->map, i, y);
+            tile = field_map_tile_at(shot->map, i, y);
             if (tile->top == 0)
             {
-                u32 lv = tile->prio;
-
-                if (lv > level)
+                if ((u32)tile->prio > prio)
                 {
-                    level = lv;
+                    prio = tile->prio;
                     x = i;
                     if (tile->prioFinal)
                         break;
                 }
             }
         }
-        y = TO_CELL(obj->posY);
-        end = TO_CELL(obj->posY - obj->zOffset) - 1;
+        y = TO_CELL(shot->posY);
+        lastRow = TO_CELL(shot->posY - shot->zOffset) - 1;
         do
         {
             y--;
-            tile = field_map_tile_at(obj->map, x, y);
-            low = tile->prio;
-            if (level > low)
-                level = low;
-            if (y <= end)
+            tile = field_map_tile_at(shot->map, x, y);
+            tilePrio = tile->prio;
+            if (prio > tilePrio)
+                prio = tilePrio;
+            if (y <= lastRow)
                 break;
         } while (1);
     }
-    obj->sprite->priority.bits.prio0 = level;
+    shot->sprite->priority.bits.prio0 = prio;
 }
 
 /* Returns the first zone that contains a shot of kind 4, or NULL. A zone without a height only counts when the
  * shot is on the ground. */
-struct RoomZone *shot_find_zone(struct WaterShot *obj, struct RoomZoneTable *table)
+struct RoomZone *shot_find_zone(struct WaterShot *shot, struct RoomZoneTable *table)
 {
     s32 pointX;
     s32 pointY;
     s32 pointZ;
-    u16 marginX;
-    s32 extraY;
+    u16 width;
+    s32 depth;
     s32 zoneCount;
     s32 i;
-    s32 yh;
-    s32 z0;
-    s32 z1;
-    s32 zMax;
-    s32 zh;
+    s32 lastY;
+    s32 bottom;
+    s32 top;
+    s32 height;
+    s32 eighths;
     struct RoomZone *zone;
 
-    if (obj->active && obj->kind == 4)
+    if (shot->active && shot->kind == TOOL_SPIT_ALL)
     {
-        pointX = TO_PIXELS(obj->posX);
-        pointY = TO_PIXELS(obj->posY);
-        pointZ = TO_PIXELS(obj->posZ + obj->zOffset);
-        marginX = obj->tileBoxWidth >> 8;
-        extraY = obj->tileBoxDepth >> 8;
+        pointX = TO_PIXELS(shot->posX);
+        pointY = TO_PIXELS(shot->posY);
+        pointZ = TO_PIXELS(shot->posZ + shot->zOffset);
+        width = TO_PIXELS(shot->tileBoxWidth);
+        depth = TO_PIXELS(shot->tileBoxDepth);
         zoneCount = table->count;
         zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
         for (i = 0; i < zoneCount; i++, zone++)
         {
             s32 x0 = CELL_PIXELS(zone->cellX);
             s32 x1 = x0 + CELL_PIXELS(zone->width);
-            s32 xe = x1 - 1;
+            s32 lastX = x1 - 1;
             s32 y0 = CELL_PIXELS(zone->cellY);
             s32 y1 = y0 + CELL_PIXELS(zone->depth);
 
-            yh = y1 - 1;
-            z0 = (zone->z & ZONE_SIZE_MASK) << 3;
-            zh = zone->height & ZONE_SIZE_MASK;
-            zMax = 0xFF << 3;
-            if (zh != 0x7F)
-                zMax = zh << 3;
-            z1 = z0 + zMax;
+            lastY = y1 - 1;
+            bottom = (zone->z & ZONE_SIZE_MASK) << 3;
+            eighths = zone->height & ZONE_SIZE_MASK;
+            height = 0xFF << 3;
+            if (eighths != 0x7F)
+                height = eighths << 3;
+            top = bottom + height;
             if (ZONE_TRIGGER(zone) == ZONE_TOUCH)
             {
-                x0 -= marginX >> 1;
-                xe += marginX >> 1;
+                x0 -= width >> 1;
+                lastX += width >> 1;
                 y0 -= 1;
-                yh = y1 + (extraY - 2);
+                lastY = y1 + (depth - 2);
             }
             else
             {
                 x0 += 4;
-                xe = x1 - 5;
+                lastX = x1 - 5;
                 y0 += 7;
             }
-            if (pointX < x0 || pointX > xe || pointY < y0 || pointY > yh || pointZ < z0 || pointZ > z1)
+            if (pointX < x0 || pointX > lastX || pointY < y0 || pointY > lastY || pointZ < bottom ||
+                pointZ > top)
                 continue;
-            if (zMax == 0 && obj->zOffset != 0)
+            if (height == 0 && shot->zOffset != 0)
                 continue;
             return zone;
         }
@@ -638,186 +598,170 @@ struct RoomZone *shot_find_zone(struct WaterShot *obj, struct RoomZoneTable *tab
 }
 
 /* Stops the shot at the first object it hits; one that puts up a script gets it as the leading bro's touch. */
-void shot_resolve_contacts(struct WaterShot *obj, struct FieldObj **list, s32 count)
+void shot_resolve_contacts(struct WaterShot *shot, struct FieldObj **list, s32 count)
 {
     struct FieldObj *other;
     s32 left;
-    s32 top;
-    s32 z;
+    s32 front;
+    s32 bottom;
     s32 i;
-    s32 depth;
-    s32 oy2;
-    u16 w;
-    u16 d;
-    u16 h;
-    s32 myD;
-    u16 myH;
-    u16 myW;
-    s32 lo;
-    s32 hi;
-    s32 oy;
-    s32 dy;
-    s32 oSx;
-    s32 sx;
-    s32 sy;
-    s32 oSy;
-    s32 half;
+    s32 part;
+    s32 otherFront;
+    u16 otherWidth;
+    u16 otherDepth;
+    u16 otherHeight;
+    s32 shotDepth;
+    u16 shotHeight;
+    u16 shotWidth;
+    s32 start;
+    s32 end;
+    s32 otherY;
+    s32 overlapY;
+    s32 otherPrevX;
+    s32 prevX;
+    s32 prevMiddle;
+    s32 otherPrevMiddle;
+    s32 halfDepths;
     u32 dir;
-    u8 hit;
-    u8 push;
-    left = obj->posX - (obj->boxWidth >> 1);
-    top = obj->posY;
-    z = obj->posZ + obj->zOffset;
+    u8 side;
+    u8 otherSide;
+    left = shot->posX - (shot->boxWidth >> 1);
+    front = shot->posY;
+    bottom = shot->posZ + shot->zOffset;
     for (i = 0; i < count; i++, list++)
     {
         other = *list;
-        depth = 0;
+        part = 0;
     again:
-        if (((obj->owner->index != other->index) && other->active) && (!other->disabled))
+        if (shot->owner->index != other->index && other->active && !other->disabled)
         {
-            w = other->boxWidth;
-            d = other->boxDepth;
-            h = other->boxHeight;
-            myW = obj->boxWidth;
-            myD = obj->boxDepth;
-            myH = obj->boxHeight;
-            lo = w >> 1;
-            lo = other->posX - lo;
-            if (lo < left)
+            otherWidth = other->boxWidth;
+            otherDepth = other->boxDepth;
+            otherHeight = other->boxHeight;
+            shotWidth = shot->boxWidth;
+            shotDepth = shot->boxDepth;
+            shotHeight = shot->boxHeight;
+            start = otherWidth >> 1;
+            start = other->posX - start;
+            if (start < left)
             {
-                hi = lo + w;
-                lo = left;
+                end = start + otherWidth;
+                start = left;
             }
             else
+                end = left + shotWidth;
+            if (end - start > 0)
             {
-                hi = left + myW;
-            }
-            if ((hi - lo) > 0)
-            {
-                oy = other->posY;
-                oy2 = oy;
-                if (oy > top)
-                {
-                    dy = top - (oy - d);
-                }
+                otherY = other->posY;
+                otherFront = otherY;
+                if (otherY > front)
+                    overlapY = front - (otherY - otherDepth);
                 else
+                    overlapY = otherY - (front - shotDepth);
+                if (overlapY > 0)
                 {
-                    dy = oy - (top - myD);
-                }
-                if (dy > 0)
-                {
-                    lo = other->posZ + other->zOffset;
-                    if (lo <= z)
+                    start = other->posZ + other->zOffset;
+                    if (start <= bottom)
                     {
-                        hi = lo + h;
-                        lo = z;
+                        end = start + otherHeight;
+                        start = bottom;
                     }
                     else
+                        end = bottom + shotHeight;
+                    if (end - start > 0)
                     {
-                        hi = z + myH;
-                    }
-                    if ((hi - lo) > 0)
-                    {
-                        oSx = other->prev.posX;
-                        sy = obj->prevY - (myD / 2);
-                        oSy = other->prev.posY - (d >> 1);
-                        sx = obj->prevX;
-                        if ((sx == oSx) && (sy == oSy))
+                        otherPrevX = other->prev.posX;
+                        prevMiddle = shot->prevY - (shotDepth / 2);
+                        otherPrevMiddle = other->prev.posY - (otherDepth >> 1);
+                        prevX = shot->prevX;
+                        if ((prevX == otherPrevX) && (prevMiddle == otherPrevMiddle))
                         {
-                            dir = obj->dir;
-                            if (dir < 2)
+                            dir = shot->dir;
+                            if (dir <= DIR8_UP_RIGHT)
                             {
-                                hit = 1;
-                                push = 4;
+                                side = OBJ_SIDE_UP;
+                                otherSide = OBJ_SIDE_DOWN;
                             }
-                            else if (dir < 3)
+                            else if (dir <= DIR8_RIGHT)
                             {
-                                hit = 8;
-                                push = 2;
+                                side = OBJ_SIDE_LEFT;
+                                otherSide = OBJ_SIDE_RIGHT;
                             }
-                            else if (dir < 6)
+                            else if (dir <= DIR8_DOWN_LEFT)
                             {
-                                hit = 4;
-                                push = 1;
+                                side = OBJ_SIDE_DOWN;
+                                otherSide = OBJ_SIDE_UP;
                             }
-                            else if (dir < 7)
+                            else if (dir <= DIR8_LEFT)
                             {
-                                hit = 2;
-                                push = 8;
+                                side = OBJ_SIDE_RIGHT;
+                                otherSide = OBJ_SIDE_LEFT;
                             }
                             else
                             {
-                                hit = 1;
-                                push = 4;
+                                side = OBJ_SIDE_UP;
+                                otherSide = OBJ_SIDE_DOWN;
                             }
                         }
                         else
                         {
-                            half = (myD + d) >> 1;
-                            if ((sy < (oSy + half)) && (sy > (oSy - half)))
+                            halfDepths = (shotDepth + otherDepth) >> 1;
+                            if ((prevMiddle < (otherPrevMiddle + halfDepths)) &&
+                                (prevMiddle > (otherPrevMiddle - halfDepths)))
                             {
-                                if (sx < other->posX)
+                                if (prevX < other->posX)
                                 {
-                                    hit = 2;
-                                    push = 8;
-                                    if (other->solidToBros && obj->solid)
-                                    {
-                                        obj->posX = other->posX - ((obj->boxWidth + other->boxWidth) >> 1);
-                                    }
+                                    side = OBJ_SIDE_RIGHT;
+                                    otherSide = OBJ_SIDE_LEFT;
+                                    if (other->solidToBros && shot->solid)
+                                        shot->posX = other->posX - ((shot->boxWidth + other->boxWidth) >> 1);
                                 }
                                 else
                                 {
-                                    hit = 8;
-                                    push = 2;
-                                    if (other->solidToBros && obj->solid)
-                                    {
-                                        obj->posX = other->posX + ((obj->boxWidth + other->boxWidth) >> 1);
-                                    }
+                                    side = OBJ_SIDE_LEFT;
+                                    otherSide = OBJ_SIDE_RIGHT;
+                                    if (other->solidToBros && shot->solid)
+                                        shot->posX = other->posX + ((shot->boxWidth + other->boxWidth) >> 1);
                                 }
                             }
-                            else if (sy > (oy2 - (myD / 2)))
+                            else if (prevMiddle > (otherFront - (shotDepth / 2)))
                             {
-                                hit = 1;
-                                push = 4;
-                                if (other->solidToBros && obj->solid)
-                                {
-                                    obj->posY = oy + obj->boxDepth;
-                                }
+                                side = OBJ_SIDE_UP;
+                                otherSide = OBJ_SIDE_DOWN;
+                                if (other->solidToBros && shot->solid)
+                                    shot->posY = otherY + shot->boxDepth;
                             }
                             else
                             {
-                                hit = 4;
-                                push = 1;
-                                if (other->solidToBros && obj->solid)
-                                {
-                                    obj->posY = oy - other->boxDepth;
-                                }
+                                side = OBJ_SIDE_DOWN;
+                                otherSide = OBJ_SIDE_UP;
+                                if (other->solidToBros && shot->solid)
+                                    shot->posY = otherY - other->boxDepth;
                             }
                         }
-                        if (other->solidToBros && obj->solid)
+                        if (other->solidToBros && shot->solid)
                         {
-                            obj->objSides |= hit;
-                            other->objSides |= push;
+                            shot->objSides |= side;
+                            other->objSides |= otherSide;
                         }
-                        if ((obj->owner->u.bro.sides == 0) || (!obj->owner->u.bro.contactByShot))
+                        if ((shot->owner->u.bro.sides == 0) || (!shot->owner->u.bro.contactByShot))
                         {
-                            obj->owner->u.bro.contactByShot = 1;
-                            obj->owner->u.bro.contactIndex = other->index;
-                            obj->owner->u.bro.contactChild = depth;
-                            obj->owner->u.bro.sides |= hit;
-                            obj->owner->u.bro.contactTool = obj->kind;
+                            shot->owner->u.bro.contactByShot = 1;
+                            shot->owner->u.bro.contactIndex = other->index;
+                            shot->owner->u.bro.contactChild = part;
+                            shot->owner->u.bro.sides |= side;
+                            shot->owner->u.bro.contactTool = shot->kind;
                         }
                     }
                 }
             }
         }
-        if (other->type == FIELD_OBJ_ENEMY && (other->u.enemy.body != NULL) && other->u.enemy.body->active)
+        /* the second part of an enemy */
+        if (other->type == FIELD_OBJ_ENEMY && other->u.enemy.body != NULL && other->u.enemy.body->active)
         {
             other = other->u.enemy.body;
-            if ((++depth) <= 1)
-            {
+            if (++part <= 1)
                 goto again;
-            }
         }
     }
 }
@@ -1241,88 +1185,91 @@ u8 shot_stop_at_tiles(struct WaterShot *obj)
     return obj->tileSides;
 }
 
+#define MAX_HEIGHT 0xFFFFFF
+
 /*
  * Gives a shot that has moved its new ground: the top of the block below it (then it is on the upper floor)
  * or the floor of the cell.
  */
-void shot_settle_on_tiles(struct WaterShot *obj)
+void shot_settle_on_tiles(struct WaterShot *shot)
 {
-    s32 hits[4];
-    s32 groundZ;
+    s32 floor;
+    s32 blockBottom;
+    s32 blockTop;
+    s32 blockZ; /* the top of the block below the shot */
     s32 ceilZ;
-    s32 baseZ;
-    s32 headZ;
-    u32 cell;
-    u8 landed;
+    s32 floorZ;
+    s32 shotZ;
+    s32 height;
+    struct MapTile tile;
+    u8 onBlock;
 
-    if (obj->posX == obj->prevX && obj->posY == obj->prevY && obj->posZ == obj->prevZ &&
-        obj->zOffset == obj->prevZOffset)
+    if (shot->posX == shot->prevX && shot->posY == shot->prevY && shot->posZ == shot->prevZ &&
+        shot->zOffset == shot->prevZOffset)
         return;
-    ceilZ = 0xFFFFFF;
-    groundZ = 0;
+    ceilZ = MAX_HEIGHT;
+    blockZ = 0;
+    shotZ = shot->posZ + shot->zOffset;
+    tile = *TILE_QUERY(shot->map, shot->posX, shot->posY, &floor, &blockBottom, &blockTop, (u8)1, (u8)1);
+    if (blockTop >= 0)
     {
-        register s32 z asm("r1") = obj->posZ;
-        hits[3] = z + obj->zOffset;
-    }
-    cell = *(u32 *)(TILE_QUERY(obj->map, obj->posX, obj->posY, &hits[0], &hits[1], &hits[2], (u8)1, (u8)1));
-    if (hits[2] >= 0)
-    {
-        u32 kind = (cell << 12) >> 28;
+        u32 shape = tile.blockShape;
 
-        if (kind == 6)
-            kind = 0;
+        if (shape == TILE_RISES_BACK)
+            shape = 0; /* not used */
     }
-    baseZ = hits[0];
-    if (groundZ < hits[2])
-        groundZ = hits[2];
-    TILE_QUERY(obj->map, obj->posX + ((obj->tileBoxWidth >> 1) - 0x100),
-               obj->posY - (obj->tileBoxDepth - ONE_PIXEL), &hits[0], &hits[1], &hits[2], (u8)0, (u8)1);
-    if (hits[1] >= 0 && ceilZ > hits[1])
-        ceilZ = hits[1];
-    if (ceilZ == 0xFFFFFF)
+    floorZ = floor;
+    if (blockZ < blockTop)
+        blockZ = blockTop;
+    TILE_QUERY(shot->map, shot->posX + ((shot->tileBoxWidth >> 1) - ONE_PIXEL),
+               shot->posY - (shot->tileBoxDepth - ONE_PIXEL), &floor, &blockBottom, &blockTop, (u8)0, (u8)1);
+    if (blockBottom >= 0 && ceilZ > blockBottom)
+        ceilZ = blockBottom;
+    if (ceilZ == MAX_HEIGHT)
         ceilZ = 0;
-    headZ = hits[3];
-    landed = FALSE;
-    if (groundZ > 0)
+    height = shotZ;
+    onBlock = FALSE;
+    if (blockZ > 0)
     {
-        if (baseZ >= groundZ)
+        if (floorZ >= blockZ)
         {
-            if (baseZ > headZ)
-                landed = TRUE;
+            if (floorZ > height)
+                onBlock = TRUE;
         }
-        else if (groundZ <= headZ)
+        else if (blockZ <= height)
         {
-            landed = TRUE;
+            onBlock = TRUE;
         }
     }
-    if (landed)
+    if (onBlock)
     {
-        obj->zOffset = headZ - groundZ;
-        if (obj->zOffset < 0)
-            obj->zOffset = 0;
-        obj->posZ = groundZ;
-        obj->onUpperFloor = 1;
+        shot->zOffset = height - blockZ;
+        if (shot->zOffset < 0)
+            shot->zOffset = 0;
+        shot->posZ = blockZ;
+        shot->onUpperFloor = 1;
     }
     else
     {
-        obj->zOffset = headZ - baseZ;
-        if (obj->zOffset < 0)
-            obj->zOffset = 0;
-        obj->posZ = baseZ;
-        if (baseZ + obj->zOffset < 0)
+        shot->zOffset = height - floorZ;
+        if (shot->zOffset < 0)
+            shot->zOffset = 0;
+        shot->posZ = floorZ;
+        if (floorZ + shot->zOffset < 0)
         {
-            obj->zOffset = 0;
-            obj->posZ = 0;
+            shot->zOffset = 0;
+            shot->posZ = 0;
         }
-        obj->onUpperFloor = 0;
+        shot->onUpperFloor = 0;
     }
 }
 
 /* The map cell at (x, y) and its heights: the floor, the upper floor and the ceiling, -1 for the last two if
  * there is no block in it. */
-struct MapTile *cell_offsets(struct WaterShot *obj, s32 x, s32 y, s32 *floor, s32 *blockBottom, s32 *blockTop)
+struct MapTile *cell_offsets(struct WaterShot *shot, s32 x, s32 y, s32 *floor, s32 *blockBottom,
+                             s32 *blockTop)
 {
-    struct MapTile *tile = field_map_tile_at(obj->map, (s16)x, (s16)y);
+    struct MapTile *tile = field_map_tile_at(shot->map, (s16)x, (s16)y);
     s32 z = (tile->floor << 11) << tile->doubled;
 
     *floor = z;
