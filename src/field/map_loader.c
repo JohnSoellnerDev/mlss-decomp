@@ -29,6 +29,7 @@
 struct MapTile;
 
 extern u8 gMapObjClass[];
+
 /* The layouts of a map's layers (in gLayouts, 0xFFFF: none), the main layer first, and its collision grid
  * (in gCollisionGrids). */
 struct MapLayoutSet
@@ -416,8 +417,10 @@ u8 clamp_camera_to_map(struct FieldMap *obj, s16 target_x, s16 target_y)
 }
 
 extern const u8 gTbase[];
-extern const u8 gLoadList[];
+extern const u8 gLoadList[]; /* per tileset, 4 bytes: its three parts in gTbase, 0xFF: none */
 extern struct UnpackJob gTileUnpackJob;
+
+#define NO_TILE_PART 0xFF /* gLoadList: the tileset has fewer parts */
 
 /* One step of the map object's loading state machine: phases 0-3 queue the tile blocks of the
  * current tileset (one per DMA slot at 0x06004000, 0x06006000, 0x06008000), phase 4 sets up the
@@ -425,83 +428,53 @@ extern struct UnpackJob gTileUnpackJob;
  * Finally it copies the BG buffer to VRAM when layer 3 has changed. */
 void map_obj_slots_obj_state_step(struct FieldMap *obj)
 {
-    const u8 *tileGfx;
-    const u32 *tileOffsets;
-    u8 tileset;
-    u32 entry;
+    const u8 *gfx = gTbase;
+    const u32 *offsets = (const u32 *)gfx;
+    u8 tileset = gAreaLayerCfg.tileset;
     u32 zero;
-    u32 i;
-    tileGfx = gTbase;
-    tileOffsets = (const u32 *)tileGfx;
-    tileset = gAreaLayerCfg.tileset;
+    u32 state;
+
     obj->changed = 0;
     switch ((s16)(obj->phase + 5))
     {
     case 0:
-        obj->bgDirty = 1;
+        *(u8 *)&obj->bgDirty = 1;
         copy_rom_block_fixed_dst(obj);
         zero = 0;
         gTileUnpackJob.state = zero;
+        if (gLoadList[tileset * 4] != NO_TILE_PART)
         {
-            register const u8 *list asm("r1") = gLoadList;
-            do
-            {
-                i = tileset * 4;
-                entry = *((const u8 *)(i + ((u32)list)));
-            } while (0);
-        }
-        if (entry != 0xFF)
-        {
-            gTileUnpackJob.src = tileGfx + tileOffsets[entry];
+            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4]];
             gTileUnpackJob.dst = obj->tileBuf;
             gTileUnpackJob.unkC = zero;
             table_register(&gTileUnpackJob);
         }
         obj->phase++;
         break;
-
     case 1:
-    {
-        u32 state = gTileUnpackJob.state;
+        state = gTileUnpackJob.state;
         if (state != 0)
-        {
             break;
-        }
         cpu_fast_set(obj->tileBuf, (void *)0x06004000, 0x800);
         gTileUnpackJob.state = state;
+        if (gLoadList[tileset * 4 + 1] != NO_TILE_PART)
         {
-            const u8 *list = gLoadList;
-            list += (tileset * 4) + 1;
-            entry = *list;
-        }
-        if (entry != 0xFF)
-        {
-            gTileUnpackJob.src = tileGfx + tileOffsets[entry];
+            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 1]];
             gTileUnpackJob.dst = obj->tileBuf;
             gTileUnpackJob.unkC = state;
             table_register(&gTileUnpackJob);
         }
         obj->phase++;
         break;
-    }
-
     case 2:
-    {
-        u32 state = gTileUnpackJob.state;
+        state = gTileUnpackJob.state;
         if (state != 0)
-        {
             break;
-        }
         cpu_fast_set(obj->tileBuf, (void *)0x06006000, 0x800);
         gTileUnpackJob.state = state;
+        if (gLoadList[tileset * 4 + 2] != NO_TILE_PART)
         {
-            register const u8 *list asm("r1") = gLoadList;
-            i = (tileset * 4) + 2;
-            entry = *((const u8 *)(i + ((u32)list)));
-        }
-        if (entry != 0xFF)
-        {
-            gTileUnpackJob.src = tileGfx + tileOffsets[entry];
+            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 2]];
             gTileUnpackJob.dst = obj->tileBuf;
             gTileUnpackJob.unkC = state;
             table_register(&gTileUnpackJob);
@@ -512,17 +485,12 @@ void map_obj_slots_obj_state_step(struct FieldMap *obj)
             obj->phase = -1;
         }
         break;
-    }
-
     case 3:
         if (gTileUnpackJob.state != 0)
-        {
             break;
-        }
         cpu_fast_set(obj->tileBuf, (void *)0x06008000, 0x800);
         obj->phase++;
         break;
-
     case 4:
         if (obj->loaded == 0)
         {
@@ -1204,7 +1172,7 @@ void redraw_metatile_column(struct FieldMap *obj, u16 slot, u16 col, u16 row)
         {
             half = leftBase;
         }
-        dst = half + (rowOfs & 0xFFFFu);
+        dst = half + (u16)rowOfs;
         obj->bgBuf[dst] = metatiles[obj->tilemap[tileIdx]][0];
         obj->bgBuf[dst + 1] = metatiles[obj->tilemap[tileIdx]][1];
         obj->bgBuf[dst + 0x20] = metatiles[obj->tilemap[tileIdx]][2];
@@ -1465,29 +1433,21 @@ struct MapPicture *obj_init_task_and_buffers(struct MapPicture *obj, u8 prio, u8
  */
 void obj_load_step(struct MapPicture *obj)
 {
-    const u8 *gfx;
-    const u32 *offsets;
-    u32 tileset;
-    u32 entry;
+    const u8 *gfx = gTbase;
+    const u32 *offsets = (const u32 *)gfx;
+    u32 tileset = gCurAreaEntry.tileset;
     u32 zero;
     u32 state;
 
-    gfx = gTbase;
-    offsets = (const u32 *)gfx;
-    tileset = gCurAreaEntry.tileset;
     switch ((s16)(obj->phase + 5))
     {
     case 0:
         obj_copy_rom_block(obj);
         zero = 0;
         gTileUnpackJob.state = zero;
+        if (gLoadList[tileset * 4] != NO_TILE_PART)
         {
-            register const u8 *list asm("r0") = gLoadList;
-            entry = list[tileset * 4];
-        }
-        if (entry != 0xFF)
-        {
-            gTileUnpackJob.src = gfx + offsets[entry];
+            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4]];
             gTileUnpackJob.dst = obj->tileBuf;
             gTileUnpackJob.unkC = zero;
             table_register(&gTileUnpackJob);
@@ -1495,49 +1455,31 @@ void obj_load_step(struct MapPicture *obj)
         obj->phase++;
         break;
     case 1:
-    {
-        struct UnpackJob *req = &gTileUnpackJob;
-
-        state = req->state;
+        state = gTileUnpackJob.state;
         if (state != 0)
             break;
+        if (gLoadList[tileset * 4 + 1] != NO_TILE_PART)
         {
-            register const u8 *list asm("r0") = gLoadList;
-            u32 i = tileset * 4 + 1;
-            entry = *(const u8 *)(i + (u32)list);
-        }
-        if (entry != 0xFF)
-        {
-            req->src = gfx + offsets[entry];
-            req->dst = obj->tileBuf + 0x2000;
-            req->unkC = state;
-            table_register(req);
+            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 1]];
+            gTileUnpackJob.dst = obj->tileBuf + 0x2000;
+            gTileUnpackJob.unkC = state;
+            table_register(&gTileUnpackJob);
         }
         obj->phase++;
         break;
-    }
     case 2:
-    {
-        struct UnpackJob *req = &gTileUnpackJob;
-
-        state = req->state;
+        state = gTileUnpackJob.state;
         if (state != 0)
             break;
+        if (gLoadList[tileset * 4 + 2] != NO_TILE_PART)
         {
-            register const u8 *list asm("r0") = gLoadList;
-            u32 i = tileset * 4 + 2;
-            entry = *(const u8 *)(i + (u32)list);
-        }
-        if (entry != 0xFF)
-        {
-            req->src = gfx + offsets[entry];
-            req->dst = obj->tileBuf + 0x4000;
-            req->unkC = state;
-            table_register(req);
+            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 2]];
+            gTileUnpackJob.dst = obj->tileBuf + 0x4000;
+            gTileUnpackJob.unkC = state;
+            table_register(&gTileUnpackJob);
         }
         obj->phase++;
         break;
-    }
     case 3:
         if (gTileUnpackJob.state != 0)
             break;
@@ -1735,15 +1677,20 @@ extern const u8 gRomBlockTable[];
  * entry is picked by gRomBlockTable[the current area entry's palette byte]. */
 void obj_copy_rom_block(struct MapPicture *obj)
 {
-    register const u8 *src asm("r2");
-    if (gSys.gbPlayer != 1)
-        goto use_default;
-    src = gMapPalettesB;
-    goto copy;
-use_default:
-    src = gMapPalettesA;
-copy:
-    cpu_fast_set(src + ((const u32 *)src)[gRomBlockTable[gCurAreaEntry.palette]], obj->paletteBuf, 0x78);
+    const u8 *palettes;
+    const u32 *offsets;
+
+    if (gSys.gbPlayer == 1)
+    {
+        palettes = gMapPalettesB;
+        offsets = (const u32 *)gMapPalettesB;
+    }
+    else
+    {
+        palettes = gMapPalettesA;
+        offsets = (const u32 *)gMapPalettesA;
+    }
+    cpu_fast_set(palettes + offsets[gRomBlockTable[gCurAreaEntry.palette]], obj->paletteBuf, 0x78);
 }
 
 /* Rebuilds the map's track and metatile tile buffers: allocates both, clears them to zero, sets up the
@@ -1863,16 +1810,20 @@ static inline struct SysWords *sys_words(void)
    table by the area's byte 5. Then SysWords.unk2 (gSys+2) is set to 0x7FFF. */
 void copy_rom_block_fixed_dst(struct FieldMap *obj)
 {
-    register const u8 *palettes asm("r2");
-    if (gSys.gbPlayer != 1)
-        goto use_default;
-    palettes = gMapPalettesB;
-    goto copy;
-use_default:
-    palettes = gMapPalettesA;
-copy:
-    cpu_fast_set(palettes + ((const u32 *)palettes)[gRomBlockTable[gAreaLayerCfg.palette]], gBgPaletteShadow,
-                 0x78);
+    const u8 *palettes;
+    const u32 *offsets;
+
+    if (gSys.gbPlayer == 1)
+    {
+        palettes = gMapPalettesB;
+        offsets = (const u32 *)gMapPalettesB;
+    }
+    else
+    {
+        palettes = gMapPalettesA;
+        offsets = (const u32 *)gMapPalettesA;
+    }
+    cpu_fast_set(palettes + offsets[gRomBlockTable[gAreaLayerCfg.palette]], gBgPaletteShadow, 0x78);
     gSys.bgPalDirty = 0x7FFF;
 }
 
@@ -2190,7 +2141,8 @@ void map_obj_update(struct BattleMap *obj)
  * when the gSys + 0x888 mode bits are 1, else gObjectPalettesB) and marks them all to upload. */
 void map_obj_draw(struct BattleMap *obj)
 {
-    register const u8 *palettes asm("r5");
+    const u8 *palettes;
+    const u32 *offsets;
     vu16 *bg0Scroll;
 
     bg0Scroll = &gBg0HOfsShadow;
@@ -2203,16 +2155,19 @@ void map_obj_draw(struct BattleMap *obj)
     map_load_metatiles(obj);
     map_blit_chunks(obj);
     dma_copy_or_queue(obj->bgBuf, (void *)0x0600D000, 0x2000, 0x20, 0);
-    if (gSys.gbPlayer != 1)
-        goto use_b;
-    palettes = gObjectPalettesA;
-    goto copy;
-use_b:
-    palettes = gObjectPalettesB;
-copy:
+    if (gSys.gbPlayer == 1)
+    {
+        palettes = gObjectPalettesA;
+        offsets = (const u32 *)gObjectPalettesA;
+    }
+    else
+    {
+        palettes = gObjectPalettesB;
+        offsets = (const u32 *)gObjectPalettesB;
+    }
     /* each palette set starts with a table of offsets from its start */
-    cpu_fast_set(palettes + ((const u32 *)palettes)[gPalIndexTable[gSelTable[obj->selector].chunkIndex0]],
-                 gBgPaletteShadow, 0x40);
+    cpu_fast_set(palettes + offsets[gPalIndexTable[gSelTable[obj->selector].chunkIndex0]], gBgPaletteShadow,
+                 0x40);
     sys_words()->unk2 = 0x7FFF;
 }
 
@@ -3206,7 +3161,8 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
     u16 tableIdx;
     u16 **lineSrc;
     u16 **lineDst;
-    register const u8 *paletteSet asm("r3");
+    const u8 *paletteSet;
+    const u32 *offsets;
     const u16 *palette;
     s32 r0c;
     s32 g0c;
@@ -3237,11 +3193,17 @@ u8 *init_bg3_scroll_obj(u8 *scroll, u8 kind, u8 *arg, u16 mapId)
     if (gMapGradientLineTable[tableIdx] != 0xFF)
     {
         if (gSys.gbPlayer == 1)
+        {
             paletteSet = gMapPalettesB;
+            offsets = (const u32 *)gMapPalettesB;
+        }
         else
+        {
             paletteSet = gMapPalettesA;
+            offsets = (const u32 *)gMapPalettesA;
+        }
         palette = (const u16 *)paletteSet +
-                  (((const u32 *)paletteSet)[*(gRomBlockTable + gAreaEntryTable[mapId & 0x7FFF].palette)] >> 1);
+                  (offsets[*(gRomBlockTable + gAreaEntryTable[mapId & 0x7FFF].palette)] >> 1);
         r0c = palette[0] & 0x1F;
         g0c = palette[0] & 0x3E0;
         b0c = palette[0] & 0x7C00;
@@ -3986,35 +3948,21 @@ struct MenuMap *init_map_obj(struct MenuMap *obj, u8 kind, u32 data, u16 selecto
 
 void map_obj_loader_step(struct MenuMap *obj)
 {
-    const u8 *gfx;
-    const u32 *offsets;
-    u8 tileset;
-    u32 entry;
+    const u8 *gfx = gTbase;
+    const u32 *offsets = (const u32 *)gfx;
+    u8 tileset = gAreaLayerCfg.tileset;
     u32 zero;
-    u32 i;
 
-    gfx = gTbase;
-    offsets = (const u32 *)gfx;
-    tileset = gAreaLayerCfg.tileset;
     switch ((s16)(obj->phase + 5))
     {
     case 0:
-        obj->bgDirty = 1;
+        *(u8 *)&obj->bgDirty = 1;
         upload_map_palettes(obj);
         zero = 0;
         gTileUnpackJob.state = zero;
+        if (gLoadList[tileset * 4] != NO_TILE_PART)
         {
-            register const u8 *list asm("r1") = gLoadList;
-
-            do
-            {
-                i = tileset * 4;
-                entry = *((const u8 *)(i + (u32)list));
-            } while (0);
-        }
-        if (entry != 0xFF)
-        {
-            gTileUnpackJob.src = gfx + offsets[entry];
+            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4]];
             gTileUnpackJob.dst = obj->tileBuf;
             gTileUnpackJob.unkC = zero;
             table_register(&gTileUnpackJob);
@@ -4023,26 +3971,18 @@ void map_obj_loader_step(struct MenuMap *obj)
         break;
     case 1:
     {
+        const u8 *parts;
         u32 state = gTileUnpackJob.state;
 
         if (state != 0)
             break;
-        {
-            const u8 *list = gLoadList;
-
-            if (list[tileset * 4] != 0xFF)
-                cpu_fast_set(obj->tileBuf, (void *)0x06004000, 0x800);
-        }
+        parts = gLoadList;
+        if (parts[tileset * 4 + 0] != NO_TILE_PART)
+            cpu_fast_set(obj->tileBuf, (void *)0x06004000, 0x800);
         gTileUnpackJob.state = state;
-        i = tileset * 4 + 1;
+        if (gLoadList[tileset * 4 + 1] != NO_TILE_PART)
         {
-            register const u8 *p asm("r1") = &gLoadList[i];
-
-            entry = *p;
-        }
-        if (entry != 0xFF)
-        {
-            gTileUnpackJob.src = gfx + offsets[entry];
+            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 1]];
             gTileUnpackJob.dst = obj->tileBuf;
             gTileUnpackJob.unkC = state;
             table_register(&gTileUnpackJob);
@@ -4052,26 +3992,18 @@ void map_obj_loader_step(struct MenuMap *obj)
     }
     case 2:
     {
+        const u8 *parts;
         u32 state = gTileUnpackJob.state;
 
         if (state != 0)
             break;
-        {
-            const u8 *list = gLoadList;
-
-            if (list[tileset * 4 + 1] != 0xFF)
-                cpu_fast_set(obj->tileBuf, (void *)0x06006000, 0x800);
-        }
+        parts = gLoadList;
+        if (parts[tileset * 4 + 1] != NO_TILE_PART)
+            cpu_fast_set(obj->tileBuf, (void *)0x06006000, 0x800);
         gTileUnpackJob.state = state;
-        i = tileset * 4 + 2;
+        if (gLoadList[tileset * 4 + 2] != NO_TILE_PART)
         {
-            register const u8 *p asm("r1") = &gLoadList[i];
-
-            entry = *p;
-        }
-        if (entry != 0xFF)
-        {
-            gTileUnpackJob.src = gfx + offsets[entry];
+            gTileUnpackJob.src = gfx + offsets[gLoadList[tileset * 4 + 2]];
             gTileUnpackJob.dst = obj->tileBuf;
             gTileUnpackJob.unkC = state;
             table_register(&gTileUnpackJob);
@@ -4084,16 +4016,17 @@ void map_obj_loader_step(struct MenuMap *obj)
         break;
     }
     case 3:
+    {
+        const u8 *parts;
+
         if (gTileUnpackJob.state != 0)
             break;
-        {
-            const u8 *list = gLoadList;
-
-            if (list[tileset * 4 + 2] != 0xFF)
-                cpu_fast_set(obj->tileBuf, (void *)0x06008000, 0x800);
-        }
+        parts = gLoadList;
+        if (parts[tileset * 4 + 2] != NO_TILE_PART)
+            cpu_fast_set(obj->tileBuf, (void *)0x06008000, 0x800);
         obj->phase++;
         break;
+    }
     case 4:
         load_map_view(obj);
         anim_slots_load(obj);
@@ -4111,23 +4044,24 @@ void map_obj_loader_step(struct MenuMap *obj)
    isn't black, so palettes the map leaves empty keep what's there. Then all 15 are marked dirty. */
 void upload_map_palettes(struct MenuMap *obj)
 {
-    register const u8 *set asm("r2");
+    const u8 *set;
+    const u32 *offsets;
     const u8 *palettes;
     u16 pal;
     u16 color;
     u8 used;
 
-    if (gSys.gbPlayer != 1)
+    if (gSys.gbPlayer == 1)
     {
-        goto single_player;
+        set = gMapPalettesB;
+        offsets = (const u32 *)gMapPalettesB;
     }
-    set = gMapPalettesB;
-    goto have_set;
-single_player:
-    set = gMapPalettesA;
-
-have_set:
-    palettes = set + ((const u32 *)set)[gRomBlockTable[gAreaLayerCfg.palette]];
+    else
+    {
+        set = gMapPalettesA;
+        offsets = (const u32 *)gMapPalettesA;
+    }
+    palettes = set + offsets[gRomBlockTable[gAreaLayerCfg.palette]];
 
     for (pal = 0; pal < 15; pal++)
     {
