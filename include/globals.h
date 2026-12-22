@@ -16,6 +16,7 @@
 #include "struct/tile_info.h"
 #include "struct/vt_entry.h"
 
+struct BattleWork;
 struct EepromType;
 struct GameState;
 struct IoShadow;
@@ -102,7 +103,7 @@ extern struct SlotTable *gEffectSlotTable;
 extern struct TextHolder *gEffectTextHolder;
 extern struct FieldScriptState *gEffectState;
 extern struct World *gWorld;
-extern u8 *gWorkBuf;
+extern struct BattleWork *gWorkBuf;
 extern u16 *gWinLineTablePtr;
 extern struct Party *gParty; /* the party block: the bros' records, money, items and gear */
 /* the two sprite records in the party block (gParty->sprites) */

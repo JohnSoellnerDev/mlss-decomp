@@ -1,6 +1,7 @@
 /* Scene task: its setup, per-frame update, object ticking and move-node commands. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/sprite.h"
 #include "struct/battle_params.h"
 #include "struct/world.h"

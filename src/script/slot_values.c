@@ -1,6 +1,7 @@
 /* Reads and writes slot values and positions for scripts, plus world flags and item rewards. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/sprite.h"
 #include "struct/slot_entry.h"
 #include "struct/party.h"
@@ -38,23 +39,6 @@
 #include "menu/menu_objects.h"
 #include "struct/sprite.h"
 
-/* An enemy's record in gWorkBuf (0x2C bytes each, from gWorkBuf + WORK_ENEMY_RECS). */
-struct WorkEnemy
-{
-    u8 filler0[4];
-    u8 unk4;
-    u8 filler5;
-    u16 unk6;
-    u8 filler8[0x1A - 0x8];
-    u16 unk1A;
-    u8 filler1C[0x24 - 0x1C];
-    u16 unk24;
-    u16 unk26;
-    u8 filler28[0x2C - 0x28];
-};
-
-#define WORK_ENEMY_RECS 0x33E0
-
 struct Cam
 {
     u8 filler0[0x34];
@@ -70,19 +54,6 @@ struct SubStartCmd
     u16 unkC;
 };
 
-struct WorkHits
-{
-    u8 filler0[0x8E3E];
-    u16 hitKeys[4];
-    u8 hitCounts[4];
-};
-
-/* A slot index below WORLD_SLOT_COUNT is an object of gWorld->slots; the others are objects of
-   gWorkBuf, WORK_SLOT_OBJ_SIZE bytes each, indexed from gWorkBuf + WORK_SLOT_OBJS. */
-#define WORLD_SLOT_COUNT 8
-#define WORK_SLOT_OBJS 0x300
-#define WORK_SLOT_OBJ_SIZE 0xD0
-
 // Sets slot idx. Slots 0-7 are the world's slot objects; the others are records in the work
 // buffer (0xD0 bytes each, from +0x300). With mode 0 it sets the slot's timer (slot_set_timer);
 // otherwise it sets the slot's speed (unk7C): bit 6 of value gives a 4-bit value << 4, a nonzero
@@ -92,21 +63,9 @@ void slot_set_value(void *unused0, s16 idx, u32 value, u8 mode)
     s32 slot = idx;
     struct Actor *obj;
     if (slot <= 7)
-    {
-        struct World *world = gWorld;
-        u32 offset = slot * sizeof(struct ActorPart *);
-        u32 slotPtr = (u32)world->slots;
-        slotPtr += offset;
-        obj = (struct Actor *)(*(u8 **)slotPtr + 8);
-    }
+        obj = WORLD_SLOT_ACTOR(slot);
     else
-    {
-        u32 offset;
-        u8 **workBuf = &gWorkBuf;
-        offset = 0xD0 * slot;
-        offset += (u32)*workBuf;
-        obj = (struct Actor *)(offset + 0x300);
-    }
+        obj = WORK_SLOT_ACTOR(slot);
     if (mode != 0)
     {
         if ((value & 0x40) != 0)
@@ -201,22 +160,22 @@ s32 slot_get_field(void *unused0, s16 slotIdx, s32 field)
         }
         else
         {
-            struct WorkEnemy *enemy = (struct WorkEnemy *)(gWorkBuf + WORK_ENEMY_RECS) + slotIdx;
+            struct PartTemplate *enemy = &gWorkBuf->templates[slotIdx];
 
             switch (field)
             {
             case 0:
             case 4:
-                return enemy->unk6;
+                return enemy->hp;
             case 2:
             case 6:
-                return enemy->unk1A;
+                return (u16)enemy->speed;
             case 0x15:
-                return enemy->unk4;
+                return enemy->level;
             case 0x16:
-                return enemy->unk24;
+                return enemy->exp;
             case 0x17:
-                return enemy->unk26;
+                return enemy->coins;
             }
         }
         break;
@@ -460,18 +419,18 @@ void record_slot_hit(struct ActorPart *slot, struct World *world)
     gWorld->coinGain += slot->template->coins;
     for (i = 0; i < gWorld->beatenKinds; i++)
     {
-        if (slot->id == ((struct WorkHits *)gWorkBuf)->hitKeys[i])
+        if (slot->id == gWorkBuf->beatenIds[i])
         {
-            if (((struct WorkHits *)gWorkBuf)->hitCounts[i] < 0xFF)
-                ((struct WorkHits *)gWorkBuf)->hitCounts[i]++;
+            if (gWorkBuf->beatenCounts[i] < 0xFF)
+                gWorkBuf->beatenCounts[i]++;
             return;
         }
     }
     /* not listed yet: i is the first free entry */
     if (gWorld->beatenKinds < 4)
     {
-        ((struct WorkHits *)gWorkBuf)->hitKeys[i] = slot->id;
-        ((struct WorkHits *)gWorkBuf)->hitCounts[i] = 1;
+        gWorkBuf->beatenIds[i] = slot->id;
+        gWorkBuf->beatenCounts[i] = 1;
         gWorld->beatenKinds++;
     }
 }
@@ -550,22 +509,10 @@ void slot_set_timer(s16 index, u32 timer)
 {
     struct Actor *obj;
     s32 slot = index;
-    if (slot <= WORLD_SLOT_COUNT - 1)
-    {
-        struct World *world = gWorld;
-        u32 offset = slot * sizeof(struct ActorPart *);
-        u32 slots = (u32)world->slots;
-        slots += offset;
-        obj = (struct Actor *)(*(u8 **)slots + 8);
-    }
+    if (slot <= 7)
+        obj = WORLD_SLOT_ACTOR(slot);
     else
-    {
-        u32 offset;
-        u8 **work = &gWorkBuf;
-        offset = WORK_SLOT_OBJ_SIZE * slot;
-        offset += (u32)*work;
-        obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
-    }
+        obj = WORK_SLOT_ACTOR(slot);
     obj->motionStart = timer;
     obj->motionSpeed = 0;
 }
@@ -703,22 +650,10 @@ void slot_read_pos(void *unused0, s16 idx, s16 *outX, s16 *outY, s16 *outZ)
 {
     s32 index = idx;
     struct Actor *obj;
-    if (index <= WORLD_SLOT_COUNT - 1)
-    {
-        struct World *world = gWorld;
-        u32 offset = index * sizeof(struct ActorPart *);
-        u32 slots = (u32)world->slots;
-        slots += offset;
-        obj = (struct Actor *)(*(u8 **)slots + 8);
-    }
+    if (index <= 7)
+        obj = WORLD_SLOT_ACTOR(index);
     else
-    {
-        u32 offset;
-        u8 **work = &gWorkBuf;
-        offset = WORK_SLOT_OBJ_SIZE * index;
-        offset += (u32)*work;
-        obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
-    }
+        obj = WORK_SLOT_ACTOR(index);
     *outX = obj->posX / 0x100;
     *outY = obj->posY / 0x100;
     *outZ = obj->posZ / 0x100;
@@ -759,7 +694,7 @@ void slot_set_pos_rel(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 
 /* Sets a slot's draw position to the absolute point (x, y, z), in whole pixels: each coordinate is stored
  * in 24.8 fixed point in drawX/drawY/drawZ and mirrored into the slot's ring block. Slots 0-7 live in
- * world->slots; the others are in the work buffer after WORK_SLOT_OBJS. */
+ * world->slots; the others are BattleWork.fixedObjs. */
 void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
 {
     s32 slot = idx;
@@ -767,21 +702,9 @@ void slot_set_pos_abs(void *unused0, s16 idx, s32 x, s32 y, s32 z)
     u32 ring_addr;
     u32 ring_addr2;
     if (slot <= 7)
-    {
-        struct World *world = gWorld;
-        u32 offset = slot * sizeof(struct ActorPart *);
-        u32 slots = (u32)world->slots;
-        slots += offset;
-        obj = (struct Actor *)(*(u8 **)slots + 8);
-    }
+        obj = WORLD_SLOT_ACTOR(slot);
     else
-    {
-        u32 offset;
-        u8 **work = &gWorkBuf;
-        offset = 0xD0 * slot;
-        offset += (u32)*work;
-        obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
-    }
+        obj = WORK_SLOT_ACTOR(slot);
     ring_addr = (u32)obj->part + 0xD8;
     obj->posX = x << 8;
     *(u32 *)ring_addr = x << 8;
@@ -831,22 +754,10 @@ u8 bias;
 {
     s32 slot = idx;
     struct Actor *obj;
-    if (slot <= WORLD_SLOT_COUNT - 1)
-    {
-        struct World *world = gWorld;
-        u32 offset = slot * sizeof(struct ActorPart *);
-        u32 slots = (u32)world->slots;
-        slots += offset;
-        obj = (struct Actor *)(*(u8 **)slots + 8);
-    }
+    if (slot <= 7)
+        obj = WORLD_SLOT_ACTOR(slot);
     else
-    {
-        u32 offset;
-        u8 **work = &gWorkBuf;
-        offset = WORK_SLOT_OBJ_SIZE * slot;
-        offset += (u32)*work;
-        obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
-    }
+        obj = WORK_SLOT_ACTOR(slot);
     obj->ofsZ = bias;
 }
 
@@ -1008,21 +919,9 @@ u32 cmd_slot_place(void *unused0, void *unused1, s32 *args)
     s32 y;
     s32 z;
     if (index <= 7)
-    {
-        struct World *world = gWorld;
-        u32 offset = index * sizeof(struct ActorPart *);
-        u32 slotPtr = (u32)world->slots;
-        slotPtr += offset;
-        obj = (struct Actor *)(*(u8 **)slotPtr + 8);
-    }
+        obj = WORLD_SLOT_ACTOR(index);
     else
-    {
-        u32 offset;
-        u8 **work = &gWorkBuf;
-        offset = 0xD0 * index;
-        offset += (u32)*work;
-        obj = (struct Actor *)(offset + 0x300);
-    }
+        obj = WORK_SLOT_ACTOR(index);
     effectId = args[1];
     x = obj->baseX / 0x100 + args[2];
     y = obj->baseY / 0x100 + args[3];

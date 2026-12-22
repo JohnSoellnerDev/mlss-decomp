@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/party.h"
 #include "struct/oam_node.h"
 #include "struct/bro_attack_flags.h"
@@ -2194,7 +2195,7 @@ void task_draw_step_b(struct TaskNode *task)
 }
 
 /* Walks a list of OAM rows and writes each one's sprite point into the point buffer at
- * gWorkBuf + 0x37E8: five halfwords per row (y, attr0, x, attr1 with the layer bits, tile).
+ * BattleWork.oamRows: five halfwords per row (y, attr0, x, attr1 with the layer bits, tile).
  * Sets row->attr3 to 1 so the row counts as emitted. count is the number of rows. */
 void oam_list_rows_a(struct OamNode *row, u32 count, u32 layer)
 {
@@ -2203,7 +2204,7 @@ void oam_list_rows_a(struct OamNode *row, u32 count, u32 layer)
     u16 yAttr;
     u16 xAttr;
 
-    out = (u16 *)(gWorkBuf + 0x37E8);
+    out = (u16 *)gWorkBuf->oamRows;
     layerBits = layer << 9;
     while (--count != -1)
     {
@@ -2219,7 +2220,7 @@ void oam_list_rows_a(struct OamNode *row, u32 count, u32 layer)
     }
 }
 
-/* Copies a list of sprite rows into the OAM shadow buffer (gWorkBuf + 0x37E8) as five halfwords per row:
+/* Copies a list of sprite rows into the OAM shadow buffer (BattleWork.oamRows) as five halfwords per row:
    y and its shape bits, x and its flip/size bits, and the tile. Each row's attr3 is set to 1 once emitted.
    count is the number of rows. */
 void oam_list_rows_b(struct OamNode *row, u32 count)
@@ -2227,7 +2228,7 @@ void oam_list_rows_b(struct OamNode *row, u32 count)
     u16 *dst;
     u16 attr;
 
-    dst = (u16 *)(gWorkBuf + 0x37E8);
+    dst = (u16 *)gWorkBuf->oamRows;
     while (--count != -1)
     {
         attr = row->attr0;
@@ -2274,13 +2275,10 @@ struct DrawNode *sprite_node_take(void)
     return node;
 }
 
-/* Address of fixed pool slot `slot` (0xD0 bytes each) in gWorkBuf, which starts at gWorkBuf + 0x980. */
+/* The object of fixed slot `slot` */
 u8 *work_buf_entry_addr(u32 slot)
 {
-    u8 **workBuf = &gWorkBuf;
-    u32 offset = slot * 0xD0;
-    offset += 0x980;
-    return *workBuf + offset;
+    return (u8 *)&gWorkBuf->fixedObjs[slot];
 }
 
 /* Returns node to the front of the world's node pool. Hands back the link node carried, so a caller can
@@ -2474,19 +2472,6 @@ struct SlideData
     s16 step;
     u8 filler14[0x16 - 0x14];
     u16 count;
-};
-
-/* Free-list nodes in gWorkBuf (task_init_sprites links them) */
-struct PoolNode1C
-{
-    struct PoolNode1C *next;
-    u8 filler4[0x1C - 0x04];
-};
-
-struct PoolNode10
-{
-    struct PoolNode10 *next;
-    u8 filler4[0x10 - 0x04];
 };
 
 struct SpriteTask;
@@ -2974,42 +2959,30 @@ void task_init_sprites(struct TaskNode *task)
     gWorld->timer2D4 = 0;
     gWorld->uploadState = 0x10;
 
-    gWorld->taskFree = (struct TaskNode *)(gWorkBuf + 0x1D00);
+    gWorld->taskFree = gWorkBuf->tasks;
     for (i = 0; i < 71; i++)
     {
-        struct PoolNode1C *pool = (struct PoolNode1C *)(gWorkBuf + 0x1D00);
-        struct PoolNode1C *node = pool + i;
+        struct TaskNode *pool = gWorkBuf->tasks;
+        struct TaskNode *node = pool + i;
 
-        node->next = &((struct PoolNode1C *)(gWorkBuf + 0x1D00))[i] + 1;
+        node->next = &gWorkBuf->tasks[i] + 1;
     }
-    ((struct PoolNode1C *)(gWorkBuf + 0x1D00))[i].next = NULL;
+    gWorkBuf->tasks[i].next = NULL;
 
-    gWorld->nodeFree = (struct DrawNode *)(gWorkBuf + 0x32E0);
+    gWorld->nodeFree = gWorkBuf->drawNodes;
     for (i = 0; i < 15; i++)
-    {
-        u8 *buf = gWorkBuf;
-        u32 j = i * sizeof(struct PoolNode10);
-        u32 offset = 0x32E0;
+        gWorkBuf->drawNodes[i].next = &gWorkBuf->drawNodes[i] + 1;
+    gWorkBuf->drawNodes[i].next = NULL;
 
-        *(struct PoolNode10 **)(buf + offset + j) = &((struct PoolNode10 *)(buf + 0x32E0))[i] + 1;
-    }
-    {
-        u8 *buf = gWorkBuf;
-        u32 j = i * sizeof(struct PoolNode10);
-        u32 offset = 0x32E0;
-
-        ((struct PoolNode10 *)(buf + offset + j))->next = NULL;
-    }
-
-    gWorld->nodePool = (struct PopupNode *)(gWorkBuf + 0x24E0);
+    gWorld->nodePool = (struct PopupNode *)gWorkBuf->spriteNodes;
     for (i = 0; i < 127; i++)
     {
-        struct PoolNode1C *pool = (struct PoolNode1C *)(gWorkBuf + 0x24E0);
-        struct PoolNode1C *node = pool + i;
+        struct SpriteNode *pool = gWorkBuf->spriteNodes;
+        struct SpriteNode *node = pool + i;
 
-        node->next = &((struct PoolNode1C *)(gWorkBuf + 0x24E0))[i] + 1;
+        node->next = &gWorkBuf->spriteNodes[i] + 1;
     }
-    ((struct PoolNode1C *)(gWorkBuf + 0x24E0))[i].next = NULL;
+    gWorkBuf->spriteNodes[i].next = NULL;
 
     {
         struct Sys *sys = &gSys;
@@ -3284,7 +3257,7 @@ void task_run_parts(struct TaskNode *task)
 }
 
 /* Waits until no state is busy, then builds the eight preview objects (sprites 0x700A..0x7011).
-   Each one's frame list is copied into the table at gWorkBuf + 0x3A68, and the object is freed.
+   Each one's frame list is copied into the table at BattleWork.frameLists, and the object is freed.
    The buffer's unk8 grows by the frames' span, and the parts that are in play (mode 2 or 4) get a
    random pose. Then the task moves on to task_load_part_codes. */
 void task_spawn_objects(struct TaskNode *task)
@@ -3300,7 +3273,7 @@ void task_spawn_objects(struct TaskNode *task)
 
     if ((u8)is_state_busy() == 0)
     {
-        out = (u16 *)(gWorkBuf + 0x3A68);
+        out = gWorkBuf->frameLists;
         for (i = 0; i < 8; i++)
         {
             struct Sprite *obj = create_obj_de4(0, i + 0x700A, 0, -1, -1, -1, -1);
@@ -3648,7 +3621,6 @@ void sprite_sum_parts(struct Actor *obj)
     obj->posZ = top;
     obj->baseZ = top;
 }
-struct DispEntry;
 struct SpriteRunner;
 typedef void (*TaskFunc)(struct SpriteTask *task);
 
@@ -3665,14 +3637,6 @@ struct SpriteRunner
 {
     u8 filler0[0x4C];
     void (*handler)(struct SpriteRunner *runner);
-};
-
-/* An entry of the loaded-block list at World.list1F4: a key (0 ends the list) and its block. */
-struct BlockListEntry
-{
-    u16 unk0;
-    u16 unk2;
-    void *block;
 };
 
 struct SpriteBit2Bits
@@ -3692,23 +3656,6 @@ struct DispKindBits
 #define UPLOAD_NONE 0 /* unpacked straight into VRAM */
 #define UPLOAD_CPU 1
 #define UPLOAD_DMA 2
-
-/*
- * A tile upload: packed graphics are decompressed into unpackBuf, then
- * copied to dstAddr. A stack in gWorkBuf + 0x3668, gWorld->uploadTop
- * points at the top entry.
- */
-struct DispEntry
-{
-    u16 tileInfo;        /* bits 0-1: copy mode, bits 2-15: size in 0x20-byte tiles */
-    u16 srcOffset;       /* where in unpackBuf the copy starts */
-    u32 dstAddr;
-    /* From here on a decompression job, as submitted with table_register */
-    u32 unpackState;     /* 0 unpacked, 1 to submit, 2 submitted */
-    void *packedSrc;
-    u32 unpackBuf;
-    u8 filler14[4];
-};
 
 struct Actor;
 
@@ -4563,36 +4510,35 @@ void state_wait_mode_bit1(struct SpriteTask *task)
     }
 }
 
-/* Creates the sprite objects the object pools hand out and takes each one off the active list, so it
- * waits there until it is used: 8 parts of 0x130 bytes at gWorkBuf + 4 (their sprite at +0 and +0xC),
- * 8 fixed Actor slots at gWorkBuf + 0x980 and 16 spawn slots at gWorkBuf + 0x1000 (their sprite at +8). */
+/* Creates the sprites of the battle's objects and takes each one off the active list, so it waits there until it
+ * is used */
 void init_sprite_pools(void)
 {
-    u8 *partPool;
-    u8 *slotPool;
+    struct ActorPart *parts;
+    struct Actor *objs;
     s32 i;
 
-    partPool = gWorkBuf + 4;
+    parts = gWorkBuf->parts;
     for (i = 0; i < 8; i++)
     {
         struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
         sprite->gfx.bits.ownPalette = 1;
-        *(struct Sprite **)(partPool + i * 0x130) = sprite;
-        *(struct Sprite **)(partPool + i * 0x130 + 0xC) = sprite;
+        parts[i].sprite = sprite;
+        parts[i].body.sprite = sprite;
         list_remove_active(sprite);
     }
-    slotPool = gWorkBuf + 0x980;
+    objs = gWorkBuf->fixedObjs;
     for (i = 0; i < 8; i++)
     {
         struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
-        *(struct Sprite **)(slotPool + i * 0xD0 + 8) = sprite;
+        objs[i].sprite = sprite;
         list_remove_active(sprite);
     }
-    slotPool = gWorkBuf + 0x1000;
+    objs = gWorkBuf->objPool;
     for (i = 0; i < 16; i++)
     {
         struct Sprite *sprite = create_obj_de4(0, -1, 1, -1, -1, -1, -1);
-        *(struct Sprite **)(slotPool + i * 0xD0 + 8) = sprite;
+        objs[i].sprite = sprite;
         list_remove_active(sprite);
     }
 }
@@ -4669,7 +4615,7 @@ void refresh_sprite_display(u8 startLine)
             case UPLOAD_NONE:
                 break;
             }
-            if (upload == (struct DispEntry *)(gWorkBuf + 0x3668))
+            if (upload == gWorkBuf->uploads)
             {
                 gWorld->uploadTop = NULL;
             }
@@ -4765,7 +4711,7 @@ void preload_resource_list(u16 *list)
     }
 }
 
-/* Pushes a tile upload onto the stack at gWorkBuf + 0x3668 (gWorld->uploadTop): `packed` is
+/* Pushes a tile upload onto the stack in BattleWork.uploads (gWorld->uploadTop): `packed` is
    decompressed into `unpackBuf` (0: gWorld->defaultUnpackBuf; with UPLOAD_NONE straight into
    `dst`), then copied from srcOffset on to `dst` with copy mode `mode`. `size` is the size in
    bytes, or negative to take it from the packed data's header. */
@@ -4786,7 +4732,7 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
     }
     else
     {
-        next = (struct DispEntry *)(gWorkBuf + 0x3668);
+        next = gWorkBuf->uploads;
     }
     *top = next;
     ent = gWorld->uploadTop;
@@ -4825,7 +4771,7 @@ void queue_display_entry(u32 mode, void *packed, void *dst, u32 size, u32 unpack
 }
 
 /* Loads the id table for a code and makes sure each non-zero id has a block in the entry list at
-   gWorkBuf + 0x3660 (the list grows downwards). Ids already in the list are skipped; a new one is
+   BattleWork.blocks (the list grows downwards). Ids already in the list are skipped; a new one is
    looked up or loaded with lookup_or_alloc_13b4 and stored with its block, when the block is valid. */
 void load_table_entries(u16 code)
 {
@@ -4840,7 +4786,7 @@ void load_table_entries(u16 code)
 
         if (key != 0)
         {
-            struct BlockListEntry *entry = (struct BlockListEntry *)(gWorkBuf + 0x3660);
+            struct BlockListEntry *entry = &gWorkBuf->blocks[47];
 
             while (entry->unk0 != 0)
             {
@@ -4955,7 +4901,7 @@ s32 list_remove_key(u32 code)
 }
 
 /* Points gWorld->list1F4 at the first free entry (unk0 == 0) of the loaded-block list, which grows
-   down from gWorkBuf + 0x3660. Returns 1 and leaves the head alone when gWorld->unkB has bit 0x10. */
+   down in BattleWork.blocks. Returns 1 and leaves the head alone when gWorld->unkB has bit 0x10. */
 s32 set_free_list_head(void)
 {
     struct BlockListEntry *freeEntry;
@@ -4964,7 +4910,7 @@ s32 set_free_list_head(void)
     {
         return 1;
     }
-    freeEntry = (struct BlockListEntry *)(gWorkBuf + 0x3660);
+    freeEntry = &gWorkBuf->blocks[47];
     while (freeEntry->unk0 != 0)
     {
         freeEntry--;
@@ -4988,7 +4934,7 @@ void alloc_code_entry(u32 code)
     }
 }
 
-/* Makes sure a code's id is in the list of loaded blocks at gWorkBuf + 0x3660 (the list grows downwards,
+/* Makes sure a code's id is in the list of loaded blocks at BattleWork.blocks (the list grows downwards,
    and a 0 id ends it). If it isn't there yet, its block is looked up or loaded with lookup_or_alloc_13b4
    and added to the list, when the block is valid. */
 void ensure_code_entry(u32 key)
@@ -4997,7 +4943,7 @@ void ensure_code_entry(u32 key)
 
     if (key != 0)
     {
-        entry = (struct BlockListEntry *)(gWorkBuf + 0x3660);
+        entry = &gWorkBuf->blocks[47];
         while (entry->unk0 != 0)
         {
             if (entry->unk0 == key)

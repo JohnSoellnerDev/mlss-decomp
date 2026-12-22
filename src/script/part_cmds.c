@@ -1,6 +1,7 @@
 /* Script commands on owner parts and slot nodes, with small text-entry and slot helpers. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/script.h"
 #include "struct/slot_entry.h"
 #include "gfx/sprite_objects.h"

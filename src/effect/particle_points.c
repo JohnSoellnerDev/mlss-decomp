@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/vec2.h"
 #include "struct/party.h"
 #include "struct/dma_channel.h"
@@ -2252,7 +2253,7 @@ void chain_nodes_spawn_sprites(struct ChainNode *nodes, s32 count)
  * callback while it's on): saves the BLDCNT (gBldCntShadow) and WINOUT (gWinOutShadow) shadows
  * in tile26C/tile26E and the type-2 callback (gSys + 0x8C4) in saved260, sets BLDCNT 0x3744,
  * WINOUT 0x3F3B and WIN0H (gWin0HShadow) 0, installs reset_display_step, clears the start of the
- * window table (gWorkBuf + 0x3EF0), fills BG tile 0x3FF at 0x06007FE0 with colour 0xE, stores
+ * window table (BattleWork.lines), fills BG tile 0x3FF at 0x06007FE0 with colour 0xE, stores
  * `mode` in gBgPalette14Color14Shadow, sets bit 0x4000 of gSys's halfword 2 and selects table half 0
  * (flags0B bit 5). leave_special_mode undoes it.
  */
@@ -2273,7 +2274,7 @@ void enter_special_mode(u32 mode)
         gWinOutShadow = 0x3F3B;
         gWin0HShadow = savedIrq; /* 0 */
         set_irq_callback(2, reset_display_step);
-        ((void (*)(u32, u8 *, u32))gMemRoutines)(0, gWorkBuf + 0x3EF0, 4);
+        ((void (*)(u32, u8 *, u32))gMemRoutines)(0, (u8 *)gWorkBuf->lines.windows, 4);
         *(u32 *)0x06007FFC = 0xEEEEEEEE;
         *(u32 *)0x06007FF8 = 0xEEEEEEEE;
         *(u32 *)0x06007FF4 = 0xEEEEEEEE;
@@ -2318,7 +2319,7 @@ void leave_special_mode(void)
  * (saved260 holds the IRQ callback enter_special_mode replaced): the world point (x, y, z) goes
  * through the camera to the screen, and for each of the 160 scanlines a u32 gets the circle's
  * span around it, as a window register value (left << 8 | right) in both halves; 0 hides the
- * line. The table is the half of gWorkBuf + 0x3EF0 that flags0B bit 5 selects (double buffered,
+ * line. The table is the half of BattleWork.lines that flags0B bit 5 selects (double buffered,
  * 160 * 4 bytes each).
  */
 void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
@@ -2330,7 +2331,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
     if (gWorld->saved260 != 0)
     {
         offset_three_words(gWorld->focus24C, &x, &y, &z, 0);
-        out = (u32 *)(gWorkBuf + (((gWorld->flags0B.bits.bit5 * 5) << 7) + 0x3EF0));
+        out = gWorkBuf->lines.windows[gWorld->flags0B.bits.bit5];
         radiusSq = radius * radius;
         for (row = 0; row < 160; row++)
         {
@@ -2377,7 +2378,7 @@ void build_iris_rows(s32 x, s32 y, s32 z, u32 radius)
     }
 }
 
-/* Scales the world's point list (count270 points at gWorkBuf + 0x52F0, 24.8 fixed point) by
+/* Scales the world's point list (count270 points in BattleWork.points, 24.8 fixed point) by
  * scaleX, scaleY and scaleZ, then reverses its order when the X and Z scales have opposite signs.
  * Does nothing unless saved260 is set. */
 void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
@@ -2390,7 +2391,7 @@ void scale_point_list(s32 scaleX, s32 scaleY, s32 scaleZ)
 
     if (gWorld->saved260 != 0)
     {
-        points = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+        points = gWorkBuf->points;
         count = gWorld->count270;
         reverseOrder = scaleX * scaleZ;
         for (i = 0; i < count; i++)
@@ -2427,7 +2428,7 @@ void rotate_point_list_shifted(s32 angle)
 
     if (gWorld->saved260 != 0)
     {
-        points = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+        points = gWorkBuf->points;
         count = gWorld->count270;
         cosine = gCosineTable[angle & 0xFF] / 64;
         sine = gSineTable[angle & 0xFF] / 64;
@@ -2463,7 +2464,7 @@ void rotate_point_list_y(s32 angle)
 
     if (gWorld->saved260 != 0)
     {
-        points = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+        points = gWorkBuf->points;
         count = gWorld->count270;
         cosine = gCosineTable[angle & 0xFF] / 64;
         sine = gSineTable[angle & 0xFF] / 64;
@@ -2493,7 +2494,7 @@ void rotate_point_list(s32 angle)
 
     if (gWorld->saved260 != 0)
     {
-        points = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+        points = gWorkBuf->points;
         count = gWorld->count270;
         cosine = gCosineTable[angle & 0xFF] / 64;
         sine = gSineTable[angle & 0xFF] / 64;
@@ -2541,8 +2542,8 @@ void rasterize_outline_rows(s32 x, s32 y, s32 z)
     if (gWorld->saved260 == 0)
         return;
     gWorld->flags0B.bits.bit5 ^= 1;
-    rows = gWorkBuf + (((gWorld->flags0B.bits.bit5 * 5) << 7) + 0x3EF0);
-    pts = (struct RecXYZ *)(gWorkBuf + 0x52F0);
+    rows = (u8 *)gWorkBuf->lines.windows[gWorld->flags0B.bits.bit5];
+    pts = gWorkBuf->points;
     n = gWorld->count270;
     ((void (*)(s32, u8 *, u32))gMemRoutines)(-1, rows, 0x280);
     p = pts + n - 1;
@@ -2673,7 +2674,7 @@ void advance_path(struct StreamObj *obj)
    gTileHalfTable numbers): entry [index] is the tile graphics, queued to BG VRAM at 0x06004000;
    [index+2] and [index+3] are two palettes of the same size (the second one when gSys[0x888] & 6),
    loaded into BG palette banks 8 and up (gBgPalette8Shadow) after the old colours are saved to
-   gWorkBuf + 0x3DF0, with those banks marked for upload; copy_bg_block_flipped then writes the
+   gWorkBuf->savedPalettes + 0x300, with those banks marked for upload; copy_bg_block_flipped then writes the
    tilemap [index+1]. */
 void show_frame_pair(u32 index)
 {
@@ -2699,7 +2700,7 @@ void show_frame_pair(u32 index)
     palOfs = (u32 *)(gPictureArchiveData + *(u16 *)((u32)gTileHalfTable + palEntry) * 4);
     palSize = *palEndOfs - *palOfs;
     saveCopy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    saveCopy(gBgPalette8Shadow, gWorkBuf + 0x3DF0, palSize);
+    saveCopy(gBgPalette8Shadow, gWorkBuf->savedPalettes + 0x300, palSize);
     loadCopy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
     srcEntry = palEntry;
     if (gSys.linkMode != 0)
@@ -2719,7 +2720,7 @@ void show_frame_pair(u32 index)
 }
 
 /* Takes down the picture show_frame_pair put up (gWorld->tile26C): copies the colours it saved at
-   gWorkBuf + 0x3DF0 back into BG palette banks 8 and up (gBgPalette8Shadow), marks those banks for
+   gWorkBuf->savedPalettes + 0x300 back into BG palette banks 8 and up (gBgPalette8Shadow), marks those banks for
    upload, stops the scroll task and zeroes the scroll offsets (gBg2HOfsShadow/1A), and clears the
    picture's tilemap at 0x0600F000. */
 void frame_copy_fade_clear(void)
@@ -2739,7 +2740,7 @@ void frame_copy_fade_clear(void)
     palSize = *palEndOfs;
     palSize -= *palOfs;
     bgPal = gBgPalette8Shadow;
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3DF0, bgPal, palSize);
+    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf->savedPalettes + 0x300, bgPal, palSize);
     sys = &gSys;
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     if (palSize < 0)
@@ -3001,7 +3002,7 @@ void add_offset_to_records(s32 dx, s32 dy, s32 dz)
 
     if (world->saved260 != 0)
     {
-        points = (struct RecXYZ *)(gWorkBuf + WORKBUF_SPECIAL_POINTS);
+        points = gWorkBuf->points;
         count = world->count270;
         for (i = 0; i < count; i++)
         {
@@ -3024,7 +3025,7 @@ void load_records_from_stream(s16 *stream)
     world = gWorld;
     if (world->saved260 != 0)
     {
-        points = (struct RecXYZ *)(gWorkBuf + WORKBUF_SPECIAL_POINTS);
+        points = gWorkBuf->points;
         count = *stream++;
         world->count270 = count;
         for (i = 0; i < count; i++)
@@ -3335,36 +3336,19 @@ void update_scroll_shadows(struct ScrollObj *obj)
 void dma_win0_from_buffer(u32 arg0, u32 arg1, u32 arg2, u32 arg3)
 {
     vu32 *dma;
-    u32 base, world;
     vu32 *win0;
-    struct World **worldPtr = &gWorld;
-    u8 **buf;
-    (*(void (**)(void)) & (*worldPtr)->saved260)();
+
+    ((void (*)(void))gWorld->saved260)();
     dma = (vu32 *)0x040000B0;
     ((vu16 *)dma)[5] &= 0xC5FF;
     ((vu16 *)dma)[5] &= 0x7FFF;
     ((vu16 *)dma)[5];
-    buf = &gWorkBuf;
-    world = (u32)*worldPtr;
-    {
-        u32 bank = *(u8 *)(world + 11);
-        u32 offset;
-        bank <<= 26;
-        bank >>= 31;
-        offset = bank * 640 + 0x3ef0;
-        base = (u32)*buf;
-        dma[0] = base + offset;
-    }
+    dma[0] = (u32)gWorkBuf->lines.windows[gWorld->flags0B.bits.bit5];
     win0 = (vu32 *)0x04000040;
     dma[1] = (u32)win0;
     dma[2] = 0xA6600001;
     dma[2];
-    {
-        u32 bank = *(u8 *)(world + 11);
-        bank <<= 26;
-        bank >>= 31;
-        *win0 = *(u32 *)(bank * 640 + base + 0x3ef0);
-    }
+    *win0 = *gWorkBuf->lines.windows[gWorld->flags0B.bits.bit5];
 }
 
 /* Each frame, a stream object writes its record's entry offsets from its stream values. Once the record's
@@ -4135,9 +4119,6 @@ void bg2_setup_text_layer(s32 n)
     s32 i;
     struct Sys *sys;
     u16 allBanks;
-    u8 *work;
-    u8 *map;
-    u32 off;
 
     *(vu16 *)0x0200000C = BGCNT_SCREENBASE(30) | BGCNT_CHARBASE(1) | BGCNT_PRIORITY(0);
     *(vu16 *)0x02000018 = 0;
@@ -4145,12 +4126,13 @@ void bg2_setup_text_layer(s32 n)
     // two tilemap entries per word
     for (i = 0; i < 0x150; i++)
     {
-        work = gWorkBuf;
-        off = i * 4;
-        map = work + 0x5470;
+        struct BattleWork *work = gWorkBuf;
+        u32 off = i * 4;
+        u8 *map = (u8 *)&work->flee;
+
         *(u32 *)(map + off) = gTileBlock5x2Table[i] + ((TILEMAP_PALETTE(8) << 16) | TILEMAP_PALETTE(8));
     }
-    dma_copy_or_queue(gWorkBuf + 0x5470, (void *)(VRAM + 0xF000), 0x540, 0x20, 0);
+    dma_copy_or_queue(WORK_TILES, (void *)(VRAM + 0xF000), 0x540, 0x20, 0);
     MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gPaletteGrayPink, gBgPalette8Shadow, 0x20);
     sys = &gSys;
     allBanks = 0xFFFF;
@@ -4212,17 +4194,7 @@ struct TaskNode *zoom_spin_start(s32 n)
     return task;
 }
 
-// gWorkBuf + SCANLINE_SCROLL_TABLE: per-scanline BG0HOFS..BG3VOFS values (16 bytes a line, 160 lines),
-// double buffered; flagsB bit 5 picks the half the HBlank DMA reads.
-#define SCANLINE_SCROLL_TABLE 0x3EF0
 #define SCROLL_LINE_SIZE 0x10
-
-// Byte offset of the half of the scanline scroll table that flagsB bit 5 selects (0 or 0xA00).
-static inline u32 scroll_bank_offset(void)
-{
-    u32 bank = ((u32)gWorld->flags0B.byte << 26) >> 31;
-    return ((bank << 2) + bank) << 9;
-}
 
 /* IRQ callback of the per-scanline scroll effect: runs the callback it replaced, copies line 0 of
  * the current scanline scroll table half into BG0HOFS..BG3VOFS and restarts DMA0 so that on every
@@ -4230,18 +4202,16 @@ static inline u32 scroll_bank_offset(void)
 void copy_scroll_and_start_dma(void)
 {
     void (*copy)(u8 *, u8 *, u32);
-    u8 **workBuf;
     u8 *dma0;
     if (((struct WorldRef *)gWorld)->unk260 != NULL)
         ((void (*)(void))gWorld->saved260)();
     copy = MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy);
-    workBuf = &gWorkBuf;
-    copy(*workBuf + (scroll_bank_offset() + SCANLINE_SCROLL_TABLE), (u8 *)REG_ADDR_BG0HOFS, SCROLL_LINE_SIZE);
+    copy(gWorkBuf->lines.scroll[gWorld->flags0B.bits.bit5], (u8 *)REG_ADDR_BG0HOFS, SCROLL_LINE_SIZE);
     dma0 = (u8 *)REG_ADDR_DMA0SAD;
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & DMA_STOP_MASK;
     *(vu16 *)(dma0 + 0xA) = *(vu16 *)(dma0 + 0xA) & ~DMA_ENABLE;
     *(vu16 *)(dma0 + 0xA);
-    *(vu32 *)dma0 = (u32)(gWorkBuf + (scroll_bank_offset() + SCANLINE_SCROLL_TABLE));
+    *(vu32 *)dma0 = (u32)gWorkBuf->lines.scroll[gWorld->flags0B.bits.bit5];
     *(vu32 *)(dma0 + 4) = REG_ADDR_BG0HOFS;
     *(vu32 *)(dma0 + 8) = ((DMA_ENABLE | DMA_START_HBLANK | DMA_32BIT | DMA_REPEAT | DMA_DEST_RELOAD) << 16) |
                           (SCROLL_LINE_SIZE / 4);
@@ -4289,7 +4259,6 @@ void zoom_spin_task(struct TaskNode *task)
     s32 step;
     s32 step2;
     u32 *dst;
-    u8 **workBuf;
     u32 h0;
     u32 h1;
     u32 h2;
@@ -4325,8 +4294,7 @@ void zoom_spin_task(struct TaskNode *task)
     top = ((0x100 - cosv - sinv) * 0x50) / 0x100;
     rows = ((cosv + 0x100 - sinv) * 0x50) / 0x100;
     step = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(0x10000, cosv) - 0x100;
-    workBuf = &gWorkBuf;
-    dst = (u32 *)(*workBuf + (scroll_bank_offset() + SCANLINE_SCROLL_TABLE));
+    dst = (u32 *)gWorkBuf->lines.scroll[gWorld->flags0B.bits.bit5];
     h0 = gBg0HOfsShadow;
     h1 = gBg1HOfsShadow;
     h2 = gBg2HOfsShadow;

@@ -2,6 +2,7 @@
  * of battle. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/party.h"
 #include "struct/bros_attack.h"
 #include "struct/world.h"
@@ -2414,7 +2415,6 @@ void update_slot_marker(s32 index, s32 slot, s32 highlighted, s32 modeBase)
 
 /* A 2-frame OBJ tile animation: each frame is 8 tiles (0x100 bytes) of a 16-tile block in gWorkBuf,
  * copied to the same OBJ VRAM tiles. gWorld->uploadState counts the frames down. */
-#define ANIM_TILES_SRC 0x4E70     /* gWorkBuf offset of the animation's tile blocks */
 #define ANIM_TILES_VRAM 0x060113A0 /* OBJ VRAM the current frame is copied to */
 #define ANIM_FRAME_BYTES 0x100      /* 8 tiles of 4bpp */
 #define ANIM_PERIOD 0x26       /* frames per animation cycle */
@@ -2430,14 +2430,14 @@ void tile_upload_step(u16 block)
     countdown = gWorld->uploadState;
     if (countdown == 0)
     {
-        dma_copy_or_queue(gWorkBuf + ((block << 9) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM,
+        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[block * 16], (void *)ANIM_TILES_VRAM,
                           ANIM_FRAME_BYTES, 0x20, 0);
         gWorld->uploadState = ANIM_PERIOD;
     }
     else if (countdown == ANIM_SECOND_HALF)
     {
-        dma_copy_or_queue(gWorkBuf + ((((block << 4) + 8) << 5) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM,
-                          ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((block << 4) + 8) << 5),
+                          (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
     }
     gWorld->uploadState--;
 }
@@ -4405,22 +4405,22 @@ void upload_obj_tiles(u32 block)
 
     if (countdown > ANIM_SECOND_HALF)
     {
-        dma_copy_or_queue(gWorkBuf + ((blockIdx << 9) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM,
+        dma_copy_or_queue(gWorkBuf->lines.tiles.animTiles[blockIdx * 16], (void *)ANIM_TILES_VRAM,
                           ANIM_FRAME_BYTES, 0x20, 0);
     }
     else if ((u8)(countdown - 1) <= 0x11)
     {
-        dma_copy_or_queue(gWorkBuf + ((((blockIdx << 4) + 8) << 5) + ANIM_TILES_SRC), (void *)ANIM_TILES_VRAM,
-                          ANIM_FRAME_BYTES, 0x20, 0);
+        dma_copy_or_queue((u8 *)gWorkBuf->lines.tiles.animTiles + (((blockIdx << 4) + 8) << 5),
+                          (void *)ANIM_TILES_VRAM, ANIM_FRAME_BYTES, 0x20, 0);
     }
 }
 
-/* Queues the upload of the gMapTable entry named by index10 of gGlyphIndexTable into gWorkBuf + 0x4E70, then
+/* Queues the upload of the gMapTable entry named by index10 of gGlyphIndexTable into gWorkBuf->lines.tiles.animTiles, then
  * clears the world's upload state. */
 void queue_obj_upload_entry(void)
 {
-    queue_display_entry(0, (u8 *)gMapTable + *(gMapTable + (gGlyphIndexTable[8])), gWorkBuf + 0x4E70, -1, 0,
-                        0);
+    queue_display_entry(0, (u8 *)gMapTable + *(gMapTable + (gGlyphIndexTable[8])),
+                        gWorkBuf->lines.tiles.animTiles, -1, 0, 0);
     gWorld->uploadState = 0;
 }
 

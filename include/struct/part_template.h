@@ -58,7 +58,7 @@ struct EnemyAttack
 #define PART_NO_KNOCKBACK 0x10
 
 /* An enemy (gPartTemplates, indexed by ActorPart.id); place_part_in_slot copies it to
- * gWorkBuf + 0x33E0. */
+ * BattleWork.templates. */
 struct PartTemplate
 {
     u32 **names; /* one string per language */

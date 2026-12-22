@@ -2,6 +2,7 @@
  * spawning a part object by id. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/bits12.h"
 #include "struct/part_obj.h"
 #include "struct/frame_obj.h"
@@ -271,18 +272,19 @@ void refresh_sprite_state(void)
             }
         }
         gModelCtx->palSlots[13] = gModelCtx->palSlots[12];
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3C90, gObjPaletteShadow + 13 * 0x20,
-                                                           0x20);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf->savedPalettes + 13 * 0x20,
+                                                           gObjPaletteShadow + 13 * 0x20, 0x20);
         gSys.objPalDirty |= 0x2000;
     }
 }
 
-/* Requests a palette refresh: restores the saved copy of the OBJ palette (gWorkBuf + 0x3C90) into
+/* Requests a palette refresh: restores the saved copy of the OBJ palette (gWorkBuf->savedPalettes + 13 * 0x20) into
    gObjPalette13Shadow, clears the pending palette key (palSlots[13]) and sets the refresh bit in gWorld[0xC], which
    refresh_sprite_state acts on. */
 void sprite_refresh_display(void)
 {
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette13Shadow, gWorkBuf + 0x3C90, 0x20);
+    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette13Shadow,
+                                                       gWorkBuf->savedPalettes + 13 * 0x20, 0x20);
     gModelCtx->palSlots[13] = 0xFFFF;
     ((u8 *)gWorld)[0xC] |= 1;
 }

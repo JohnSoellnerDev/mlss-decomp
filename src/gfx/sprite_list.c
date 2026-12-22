@@ -2,6 +2,7 @@
  * release, and OAM output of active parts. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/oam_node.h"
 #include "struct/level_exp.h"
 #include "struct/frame_rec.h"
@@ -427,13 +428,7 @@ struct PoolFlags
     u8 rest : 5;
 };
 
-/* gWorkBuf + OBJ_POOL_OFFSET: the pool of OBJ_POOL_COUNT struct Actor slots obj_spawn takes from */
-#define OBJ_POOL_OFFSET 0x1000
-#define OBJ_POOL_COUNT 16
-
-/* gWorkBuf + OBJ_FIXED_OFFSET: the 8 struct Actor slots scripts take by number (OBJ_FIXED_FIRST to
-   OBJ_FIXED_LAST), right before the spawn pool */
-#define OBJ_FIXED_OFFSET 0x980
+/* The objects scripts take by number: OBJ_FIXED_FIRST to OBJ_FIXED_LAST */
 #define OBJ_FIXED_FIRST 8
 #define OBJ_FIXED_LAST 15
 #define OBJ_MODE_FIXED 3   /* a fixed slot taken by pool_slot_init */
@@ -716,8 +711,8 @@ u32 place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0, s32 s4, s32 k
             h->body.flags.bits.bit0 = 1;
         h->setup = setup;
         h->unkE8 = template->unk20;
-        h->template = ((struct PartTemplate *)(gWorkBuf + 0x33E0) + slot);
-        ((struct PartTemplate *)(gWorkBuf + 0x33E0))[slot] = gPartTemplates[mode];
+        h->template = gWorkBuf->templates + slot;
+        *(gWorkBuf->templates + slot) = gPartTemplates[mode];
         setupH = h->setup->spriteId;
         if (setupH != 0)
         {
@@ -1197,7 +1192,7 @@ void obj_bind_slots(struct Sprite *rec)
     obj_release_slots(rec);
 }
 
-/* Takes a free slot from the object pool (0xD0-byte objects after gWorkBuf + 0x1000), clears it, links it
+/* Takes a free slot from the object pool (BattleWork.objPool), clears it, links it
    into the world's list and places it at x, y, z (pixels, stored as 8.8 fixed point). parent is the object
    it is spawned from, or NULL. A nonzero groupFlags also sets up the object's sprite record. */
 struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, s32 z, u32 visible, u32 extra)
@@ -1207,12 +1202,12 @@ struct Actor *obj_spawn(struct ActorPart *parent, u32 groupFlags, s32 x, s32 y, 
     u16 group;
 
     group = groupFlags;
-    obj = (struct Actor *)(gWorkBuf + 0x1000);
+    obj = gWorkBuf->objPool;
     if (obj->mode.bits.side)
     {
         do
         {
-            obj = (struct Actor *)((u8 *)obj + 0xD0);
+            obj++;
         } while (obj->mode.bits.side);
     }
     record = obj->sprite;
@@ -1314,10 +1309,7 @@ struct Actor *pool_slot_init(s32 slot, u32 height)
     {
         goto none;
     }
-    {
-        u8 *base = gWorkBuf + (slot * 0xD0 + OBJ_FIXED_OFFSET);
-        obj = (struct Actor *)(base + -(OBJ_FIXED_FIRST * 0xD0));
-    }
+    obj = WORK_SLOT_ACTOR(slot);
     if (obj->mode.bits.side == OBJ_MODE_FIXED)
     {
     none:
@@ -1462,9 +1454,9 @@ void obj_release(struct Actor *obj)
         unlinked:;
         }
         {
-            u32 poolOfs = (u32)obj - OBJ_POOL_OFFSET;
+            u32 poolOfs = (u32)obj - (u32)((struct BattleWork *)0)->objPool;
 
-            if (poolOfs - (u32)gWorkBuf <= OBJ_POOL_COUNT * sizeof(struct Actor) - 1)
+            if (poolOfs - (u32)gWorkBuf <= sizeof(gWorkBuf->objPool) - 1)
             {
                 ((struct PoolFlags *)stateFlags)->mode = 0;
             }
@@ -1553,7 +1545,7 @@ void draw_sprite_nodes(void)
 
 /* Writes `count` sprite parts into the OAM node list at the cursor *oamList (a struct OamNode *, read and
  * advanced here as a word; each node links to the next at +0x10,
- * *oamList moves along it). The parts come from the 6-halfword point records at gWorkBuf + 0x37E8: y, attr0 bits,
+ * *oamList moves along it). The parts come from the 6-halfword point records at BattleWork.oamRows: y, attr0 bits,
  * x, attr1 bits, tile, attr2 bits. x/y are the sprite's screen position; flipX mirrors the part horizontally
  * (not for affine parts). Off-screen positions write nothing. */
 void oam_place_points(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 attr0Bits, u32 flipX)
@@ -1564,7 +1556,7 @@ void oam_place_points(void *oamList, u32 count, s32 x, s32 y, u32 zBits, u32 att
 
     if (x < -0x40 || y < -0x40 || x > 0x130 || y > 0xE0)
         return;
-    pt = (u16 *)(gWorkBuf + 0x37E8);
+    pt = (u16 *)gWorkBuf->oamRows;
     if (flipX == 0)
     {
         while (count-- != 0)

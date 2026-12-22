@@ -1035,8 +1035,7 @@ u16 *draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
     return oam;
 }
 
-/* GearRow.stat1 / stat2 kinds used here: the max HP bonus. Kind 103 is the other bonus shown
-   on the stats screen (unk22 plus gear). */
+/* GearRow.stat1 / stat2 kinds used here: the bonuses to the max HP and to the defense. */
 #define GEAR_STAT_HP_MAX 100
 #define GEAR_STAT_DEF 103
 
@@ -1049,7 +1048,7 @@ u16 *draw_stat(u16 *oam, u8 member, u8 stat)
     case 100:
         oam = draw_decimal_sprites(8, gParty->bros[member].maxHp, oam, x + 0x48, 100, 3, -1, -1);
         break;
-    case 103:
+    case GEAR_STAT_DEF:
         oam = draw_decimal_sprites(8, gParty->bros[member].def, oam, x + 0x48, 100, 3, -1, -1);
         break;
     case 101:

@@ -2,6 +2,7 @@
  * the partner with its focus drops. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/sprite.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
@@ -774,7 +775,7 @@ void drop_to_focus_b(struct Actor *body)
  * Task started by begin_tile_update. While the owner has its trail object (owner->child),
  * redraws the background under the trail object and under each of its trail nodes as
  * sprites (place_layer_tile, two tiles each from tile 0x200). Once the trail is gone, it
- * restores OBJ palette 15 (gObjPalette15Shadow, saved in gWorkBuf + 0x3CD0) and the palette
+ * restores OBJ palette 15 (gObjPalette15Shadow, saved in gWorkBuf->savedPalettes + 15 * 0x20) and the palette
  * owners begin_tile_update changed, frees the palettes place_layer_tile borrowed, and ends.
  */
 void update_layer_tiles(struct LayerTileTask *task)
@@ -799,7 +800,8 @@ void update_layer_tiles(struct LayerTileTask *task)
     }
     else
     {
-        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf + 0x3CD0, gObjPalette15Shadow, 0x20);
+        MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gWorkBuf->savedPalettes + 15 * 0x20,
+                                                           gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 0x8000;
         gModelCtx->palSlots[15] = gModelCtx->palSlots[14];
         gModelCtx->palSlots[14] = gModelCtx->palSlots[13];
@@ -925,12 +927,13 @@ void trail_follow_partner(struct Actor *body)
     }
 }
 
-/* Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf + 0x3CD0, saves the
+/* Starts the tile update: restores OBJ palette 15 from the copy saved in gWorkBuf->savedPalettes + 15 * 0x20, saves the
  * model context's palette-owner mask (unk2A) in unk28 and sets every owner bit, starts update_layer_tiles
  * to put them back when the owner's trail ends, and moves the body on to update_pose_if_shown. */
 void begin_tile_update(struct Actor *body)
 {
-    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette15Shadow, gWorkBuf + 0x3CD0, 0x20);
+    MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gObjPalette15Shadow,
+                                                       gWorkBuf->savedPalettes + 15 * 0x20, 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
     task_create_list_48(update_layer_tiles, body);

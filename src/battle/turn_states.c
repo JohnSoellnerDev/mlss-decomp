@@ -2,10 +2,10 @@
  * menu. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/party.h"
 #include "struct/bro_attack_flags.h"
 #include "struct/bit4_bits.h"
-#include "struct/work.h"
 #include "struct/world.h"
 #include "struct/task_node.h"
 #include "struct/bros_attack.h"
@@ -329,7 +329,7 @@ void state_start(struct TaskNode *owner)
         if ((left & 7) == 0)
         {
             anim_bit100_release(battler);
-            ((struct Work *)gWorkBuf)->savedState = owner->fn;
+            gWorkBuf->savedState = owner->fn;
             owner->fn = state_call_saved_if_flag;
         }
     }
@@ -341,7 +341,7 @@ void state_start(struct TaskNode *owner)
         if ((left & 7) == 0)
         {
             place_and_start_action5(&battler->body, 0x10, 0x500);
-            ((struct Work *)gWorkBuf)->savedState = owner->fn;
+            gWorkBuf->savedState = owner->fn;
             owner->fn = state_call_active_callback;
             battler->status &= 0xFCFF;
         }
@@ -362,7 +362,7 @@ void state_ready_check(struct TaskNode *owner)
     {
         if (((world->fig[0]->status | world->fig[1]->status) & 0x100) == 0)
         {
-            ((struct Work *)gWorkBuf)->savedState = owner->fn;
+            gWorkBuf->savedState = owner->fn;
             owner->fn = figure_pair_begin;
             return;
         }
@@ -371,7 +371,7 @@ void state_ready_check(struct TaskNode *owner)
     owner->y = 2;
     fn = state_select_by_status;
     owner->fn = fn;
-    ((struct Work *)gWorkBuf)->savedState = state_wait_menu;
+    gWorkBuf->savedState = state_wait_menu;
     fn(owner);
 }
 
@@ -438,7 +438,7 @@ void state_wait_menu(struct TaskNode *owner)
     {
         if (((world->fig[0]->status | world->fig[1]->status) & 0x100) == 0)
         {
-            ((struct Work *)gWorkBuf)->savedState = owner->fn;
+            gWorkBuf->savedState = owner->fn;
             owner->fn = figure_pair_begin;
             return;
         }
@@ -525,7 +525,7 @@ void state_update_bits(struct TaskNode *owner)
             if ((battler->status & 0x300) == 0)
             {
                 // Run the chosen state after state_call_saved_if_flag.
-                ((struct Work *)gWorkBuf)->savedState = owner->fn;
+                gWorkBuf->savedState = owner->fn;
                 owner->fn = state_call_saved_if_flag;
                 battler->turns.bits.statusEnds = 0;
             }
@@ -586,7 +586,7 @@ void state_camera(struct TaskNode *owner)
             gWorld->figMode2C0.bits.spawned = 0;
             noop_stub_080826AC();
             /* the saved state, run by state_call_saved_if_flag and the like */
-            ((struct Work *)gWorkBuf)->savedState = state_menu_open_active;
+            gWorkBuf->savedState = state_menu_open_active;
             owner->fn = state_menu_open_active;
             /* find_lowest_order_pose has to look again: turns.b.flags.bits.poseCached = 0 for all eight */
             off = 0x122;
@@ -830,7 +830,7 @@ void figure_pair_step(struct TaskNode *obj)
         dstH = dstY + 4;
         *(u32 *)dstH = part->posZ;
         gWorld->figMode2C0.bits.mode = 2;
-        obj->fn = ((struct Work *)gWorkBuf)->savedState;
+        obj->fn = gWorkBuf->savedState;
         obj->timer = 0xA;
     }
 }
@@ -2234,7 +2234,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
             gWorld->lastTarget[idx] = target->part->slot;
         if (gWorld->command == 2)
         {
-            ((struct Work *)gWorkBuf)->savedState = state_stop_menu_obj;
+            gWorkBuf->savedState = state_stop_menu_obj;
             owner->fn = state_free_saved_list;
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.bits.poseCached = 0;
@@ -2243,7 +2243,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
         else
         {
             set_slot_value(0x60, -1);
-            ((struct Work *)gWorkBuf)->savedState = state_active_obj_release;
+            gWorkBuf->savedState = state_active_obj_release;
             owner->fn = state_free_saved_list;
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.bits.poseCached = 0;
@@ -2276,7 +2276,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
             release_slot4_tiles();
             status_anim_wait();
             set_status_entry(gWorld->commandCount, gWorld->commands, 0);
-            ((struct Work *)gWorkBuf)->savedState = hero_select_cursor;
+            gWorkBuf->savedState = hero_select_cursor;
             owner->fn = state_free_saved_list;
         }
         else
@@ -2289,7 +2289,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
             set_world_mode_byte(0);
             status_anim_wait();
             set_status_entry(gWorld->commandCount, gWorld->commands, 0);
-            ((struct Work *)gWorkBuf)->savedState = hero_select_step;
+            gWorkBuf->savedState = hero_select_step;
             owner->fn = state_free_saved_list;
         }
         break;
@@ -2300,7 +2300,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
         status_anim_wait();
         set_status_entry(gWorld->commandCount, gWorld->commands, 0);
         queue_obj_upload_entry();
-        ((struct Work *)gWorkBuf)->savedState = hero_select_pick_step;
+        gWorkBuf->savedState = hero_select_pick_step;
         owner->fn = state_free_saved_list;
         break;
     case 2:
@@ -2309,7 +2309,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
         set_world_effect(2);
         status_anim_wait();
         set_status_entry(gWorld->commandCount, gWorld->commands, 0);
-        ((struct Work *)gWorkBuf)->savedState = hero_select_frame;
+        gWorkBuf->savedState = hero_select_frame;
         owner->fn = state_free_saved_list;
         break;
     }
@@ -2394,7 +2394,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
         }
         else
         {
-            ((struct Work *)gWorkBuf)->savedState = state_stop_menu_obj;
+            gWorkBuf->savedState = state_stop_menu_obj;
             owner->fn = state_free_saved_list;
             for (i = 0; i < 8; i++)
                 gWorld->slots[i]->turns.bits.poseCached = 0;
@@ -2427,7 +2427,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
             set_world_effect(2);
             status_anim_wait();
             set_status_entry(gWorld->commandCount, gWorld->commands, 0);
-            ((struct Work *)gWorkBuf)->savedState = hero_select_frame;
+            gWorkBuf->savedState = hero_select_frame;
             owner->fn = state_free_saved_list;
             if (gWorld->commandCursor & 0x80)
                 setup_status_panel();

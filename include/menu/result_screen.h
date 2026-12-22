@@ -32,7 +32,7 @@ void task_draw_sprite_row(struct TaskNode *owner);
 void state_hero_entry_timeline(struct TaskNode *owner);
 void state_scroll_entry_to_focus(struct TaskNode *owner);
 void state_select_pose(struct TaskNode *owner);
-void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s32 hero);
+void hero_panel_digits(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 stat, s32 hero);
 void state_show_hero_panel(struct TaskNode *owner);
 u32 draw_digit_cycle(struct TaskNode *owner, s32 framesPerDigit);
 void state_digit_input_wait(struct TaskNode *owner);

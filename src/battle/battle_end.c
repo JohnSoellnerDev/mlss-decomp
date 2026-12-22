@@ -2,6 +2,7 @@
  * display setup. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/party.h"
 #include "struct/part_template.h"
 #include "struct/task_node.h"
@@ -20,7 +21,6 @@
 #include "battle/battle_inline.h"
 #include "struct/sys.h"
 #include "struct/bros_attack.h"
-#include "struct/work.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
 #include "globals.h"
@@ -40,16 +40,6 @@
 
 /* figure flags11E: the bits cleared when a figure's busy state is reset (bits 10-11) */
 #define FIG_BITS11E_CLEAR_MASK 0xF3FF
-
-/* gWorkBuf at the end of a battle */
-struct WorkResults
-{
-    u8 filler0[0x8E3E];
-    u16 enemyIds[4];   /* gPartTemplates index of each kind of enemy beaten (gWorld->unk3A6 kinds) */
-    u8 enemyCounts[4]; /* how many of that kind */
-    u8 rewardFlags[4]; /* give_reward's flag for rewards[i] */
-    u16 rewards[4];    /* kind << 7 | index; gWorld flags2BE bits 3-5 of them */
-};
 
 /* Runs one frame of the world's object chain: draws the objects that have a pose, steps every object's motion and
  * runs its state handler (clearing its motion fields once the state ends). Returns the mask of the modes of the
@@ -308,7 +298,7 @@ void state_hero_anim_begin(struct TaskNode *owner)
         owner->x = 1;
     owner->step = 1;
     gWorld->timer2D6 = 0;
-    ((struct Work *)gWorkBuf)->savedState = state_choose_hero;
+    gWorkBuf->savedState = state_choose_hero;
     if (owner->step != 1)
     {
         index = 0xE;
@@ -455,7 +445,7 @@ void state_wait_free_slots(struct TaskNode *owner)
     {
         if (!((world->fig[0]->status | world->fig[1]->status) & 0x300))
         {
-            ((struct Work *)gWorkBuf)->savedState = state_wait_free_slots;
+            gWorkBuf->savedState = state_wait_free_slots;
             owner->fn = figure_pair_begin;
             return;
         }
@@ -562,8 +552,8 @@ void state_play_result_effects(struct TaskNode *owner)
 
     for (i = 0; i < gWorld->beatenKinds; i++)
     {
-        template = &gPartTemplates[((struct WorkResults *)gWorkBuf)->enemyIds[i]];
-        for (count = ((struct WorkResults *)gWorkBuf)->enemyCounts[i]; count > 0; count--)
+        template = &gPartTemplates[gWorkBuf->beatenIds[i]];
+        for (count = gWorkBuf->beatenCounts[i]; count > 0; count--)
             chance_add_symbol((struct Chance *)template, bonus, sure);
     }
 
@@ -587,9 +577,7 @@ void state_play_result_effects(struct TaskNode *owner)
         add_random_symbol_200();
 
     for (i = 0; i < gWorld->status.bits.count; i++)
-        give_reward(((struct WorkResults *)gWorkBuf)->rewards[i] >> 7,
-                    ((struct WorkResults *)gWorkBuf)->rewards[i] & 0x7F,
-                    ((struct WorkResults *)gWorkBuf)->rewardFlags[i]);
+        give_reward(gWorkBuf->rewards[i] >> 7, gWorkBuf->rewards[i] & 0x7F, gWorkBuf->rewardCounts[i]);
 
     if (item1 == 0x1A || item2 == 0x1A)
         gWorld->coinGain *= 2;

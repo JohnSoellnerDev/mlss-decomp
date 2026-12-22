@@ -1,6 +1,7 @@
 /* Script commands that move, set, release and spawn the sprite slots of an owner. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/script.h"
 #include "struct/task_node.h"
 #include "struct/sys.h"
@@ -1004,16 +1005,13 @@ u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread 
         value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].z;
         break;
     case 7:
-        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].x +
-                gWorld->slots[cmd[2]]->setup->ofsX;
+        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].x + gWorld->slots[cmd[2]]->setup->ofsX;
         break;
     case 8:
-        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].y +
-                gWorld->slots[cmd[2]]->setup->ofsY;
+        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].y + gWorld->slots[cmd[2]]->setup->ofsY;
         break;
     case 9:
-        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].z +
-                gWorld->slots[cmd[2]]->setup->ofsZ;
+        value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].z + gWorld->slots[cmd[2]]->setup->ofsZ;
         break;
     }
     set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *cmd, (s16)value);
@@ -1908,7 +1906,7 @@ u32 cmd_set_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
 }
 
 /* Script command: cmd[0] bit 0 clear only sets gWorld bit 0x2BF.5. With it set, when bit 2 is set or
-   gWorld->heroesLeft is nonzero, saves both palette shadows (0x400 bytes) at gWorkBuf + 0x3AF0, sets bit
+   gWorld->heroesLeft is nonzero, saves both palette shadows (0x400 bytes) at gWorkBuf->savedPalettes, sets bit
    0x2BF.3 and fades the whole screen out over 16 frames, to white with bit 1 or else to black;
    otherwise opens the menu (menu_open_setup). */
 u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
@@ -1922,7 +1920,8 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
     {
         if ((flags & 4) != 0 || gWorld->heroesLeft != 0)
         {
-            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gBgPaletteShadow, gWorkBuf + 0x3AF0, 0x400);
+            MEM_ROUTINE(void (*)(u8 *, u8 *, u32), iwram_copy)(gBgPaletteShadow, gWorkBuf->savedPalettes,
+                                                               0x400);
             gWorld->flags2BF.bits.bit3 = 1;
             fader = (u8 *)gWorld->menu248;
             if ((*cmd & 2) != 0)
@@ -2184,12 +2183,6 @@ u32 cmd_spawn_item(struct BattleScript *owner, void *unused, s32 *args)
     return 1;
 }
 
-/* A slot index below WORLD_SLOT_COUNT is an object of gWorld->slots; the others are objects of
-   gWorkBuf, WORK_SLOT_OBJ_SIZE bytes each, indexed from gWorkBuf + WORK_SLOT_OBJS. */
-#define WORLD_SLOT_COUNT 8
-#define WORK_SLOT_OBJS 0x300
-#define WORK_SLOT_OBJ_SIZE 0xD0
-
 /* Saves slot idx's current animation set and action (and, for a gWorld slot, its flip flag) in its
    object, so that slot_apply_anim can put them back later. Slots 0-7 are gWorld->slots' objects,
    higher ones objects of gWorkBuf. */
@@ -2198,28 +2191,16 @@ void refresh_slot_view(void *unused0, s16 idx)
     s32 index = idx;
     struct Actor *obj;
     struct Sprite *sprite;
-    if (index <= WORLD_SLOT_COUNT - 1)
-    {
-        struct World *world = gWorld;
-        u32 offset = index * sizeof(struct ActorPart *);
-        u32 slots = (u32)world->slots;
-        slots += offset;
-        obj = (struct Actor *)(*(u8 **)slots + 8);
-    }
+    if (index <= 7)
+        obj = WORLD_SLOT_ACTOR(index);
     else
-    {
-        u32 offset;
-        u8 **work = &gWorkBuf;
-        offset = WORK_SLOT_OBJ_SIZE * index;
-        offset += (u32)*work;
-        obj = (struct Actor *)(offset + WORK_SLOT_OBJS);
-    }
+        obj = WORK_SLOT_ACTOR(index);
     sprite = obj->sprite;
     if (sprite != NULL)
     {
         obj->unk70 = SPRITE_ID(sprite);
         obj->unk72 = obj->sprite->anim;
-        if (idx <= WORLD_SLOT_COUNT - 1)
+        if (idx <= 7)
             obj->mode.bits.savedFlip = gWorld->slots[idx]->flags110.bits.flip;
     }
 }

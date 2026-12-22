@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/level_exp.h"
 #include "struct/task_node.h"
 #include "struct/task_node.h"
@@ -11,11 +12,9 @@
 #include "struct/world.h"
 #include "struct/figure.h"
 #include "struct/item_entry.h"
-#include "struct/level_up_buf.h"
 #include "struct/display_entry.h"
 #include "struct/text_row12.h"
 #include "struct/sprite.h"
-#include "struct/work.h"
 #include "struct/menu.h"
 #include "struct/sprite_mode_bits.h"
 #include "struct/scene.h"
@@ -284,9 +283,9 @@ void state_draw_rows(struct TaskNode *owner)
         icon = 0;
         if (gWorld->status.bits.count != 0)
         {
-            icon = ((struct Work *)gWorkBuf)->statusIcons[row];
-            vram_slots_draw_number(tiles, 0xF, 0x68, (row * 0xB + 1),
-                                   ((struct Work *)gWorkBuf)->statusValue[row], 1, 0, NULL);
+            icon = gWorkBuf->rewards[row];
+            vram_slots_draw_number(tiles, 0xF, 0x68, (row * 0xB + 1), gWorkBuf->rewardCounts[row], 1, 0,
+                                   NULL);
         }
         switch (icon >> 7)
         {
@@ -979,7 +978,6 @@ void state_figure_jump_start(struct TaskNode *owner)
     s32 artMember0;
     s32 artMember1;
     struct BroStats *member;
-    struct LevelUpBuf *work;
     s32 levelCount;
     s32 i;
     s32 hpGain;
@@ -1036,19 +1034,18 @@ void state_figure_jump_start(struct TaskNode *owner)
         speedGain += gLevelExpTable[partyIdx][i].inc[3];
         stacheGain += gLevelExpTable[partyIdx][i].inc[4];
     }
-    work = (struct LevelUpBuf *)gWorkBuf;
-    work->hpGain = hpGain;
-    work->bpGain = bpGain;
-    work->powGain = powGain;
-    work->defGain = defGain;
-    work->speedGain = speedGain;
-    work->stacheGain = stacheGain;
-    work->before.stat.hp = member->maxHpBase;
-    work->before.stat.bp = member->maxBpBase;
-    work->before.stat.pow = member->powBase;
-    work->before.stat.def = member->defBase;
-    work->before.stat.speed = member->speedBase;
-    work->before.stat.stache = member->stacheBase;
+    gWorkBuf->gains.stat.hp = hpGain;
+    gWorkBuf->gains.stat.bp = bpGain;
+    gWorkBuf->gains.stat.pow = powGain;
+    gWorkBuf->gains.stat.def = defGain;
+    gWorkBuf->gains.stat.speed = speedGain;
+    gWorkBuf->gains.stat.stache = stacheGain;
+    gWorkBuf->before.stats.stat.hp = member->maxHpBase;
+    gWorkBuf->before.stats.stat.bp = member->maxBpBase;
+    gWorkBuf->before.stats.stat.pow = member->powBase;
+    gWorkBuf->before.stats.stat.def = member->defBase;
+    gWorkBuf->before.stats.stat.speed = member->speedBase;
+    gWorkBuf->before.stats.stat.stache = member->stacheBase;
     owner->step = partyIdx;
 }
 
@@ -1183,14 +1180,6 @@ void state_digits_slide(struct TaskNode *obj)
 /* The gGlyphIndexTable entries used here (indices into gMapTable) */
 extern u16 gMapIndexCell; /* gMapTable index of the stat row highlight */
 
-/* gWorkBuf + LEVELUP_STATS / LEVELUP_GAINS: u16 per stat row (6), the stat after the level-up and its gain */
-#define LEVELUP_STATS 0x8E1C
-#define LEVELUP_GAINS 0x8E28
-
-/* gWorkBuf + HERO_PANEL_DIGITS: the 10 bonus digits the hero panel's roulette cycles through */
-#define HERO_PANEL_DIGITS 0x8E34
-#define HERO_PANEL_DIGIT_COUNT 10
-
 /* Owner->timer of the digit roulette: frame within the current digit (low 11 bits), digit index above */
 #define ROULETTE_FRAME_MASK 0x7FF
 #define ROULETTE_DIGIT_SHIFT 11
@@ -1306,15 +1295,14 @@ void state_tally_hero_stats(struct TaskNode *owner)
         const struct LevelExp *levelRec = &gLevelExpTable[partyIdx][level];
         const struct LevelExp *prevRec = levelRec - 1;
         s32 newLevel = level;
-        s32 hp = *(u16 *)(gWorkBuf + 0x8E10);
-        s32 bp = *(u16 *)(gWorkBuf + 0x8E12);
-        s32 pow = *(u16 *)(gWorkBuf + 0x8E14);
-        s32 def = *(u16 *)(gWorkBuf + 0x8E16);
-        s32 speed = *(u16 *)(gWorkBuf + 0x8E18);
-        s32 stache = *(u16 *)(gWorkBuf + 0x8E1A);
+        s32 hp = gWorkBuf->before.stats.stat.hp;
+        s32 bp = gWorkBuf->before.stats.stat.bp;
+        s32 pow = gWorkBuf->before.stats.stat.pow;
+        s32 def = gWorkBuf->before.stats.stat.def;
+        s32 speed = gWorkBuf->before.stats.stat.speed;
+        s32 stache = gWorkBuf->before.stats.stat.stache;
         u32 threshold = prevRec->exp;
         struct TaskNode *task;
-        u8 *wb;
 
         if (threshold <= hero->exp && (newLevel == 1 || (levelRec - 2)->exp <= threshold))
         {
@@ -1340,13 +1328,12 @@ void state_tally_hero_stats(struct TaskNode *owner)
                 stache = 999;
         }
         hero->level = newLevel;
-        wb = gWorkBuf;
-        *(u16 *)(wb + LEVELUP_STATS) = hp;
-        *(u16 *)(wb + LEVELUP_STATS + 2) = bp;
-        *(u16 *)(wb + LEVELUP_STATS + 4) = pow;
-        *(u16 *)(wb + LEVELUP_STATS + 6) = def;
-        *(u16 *)(wb + LEVELUP_STATS + 8) = speed;
-        *(u16 *)(wb + LEVELUP_STATS + 10) = stache;
+        gWorkBuf->after.stat.hp = hp;
+        gWorkBuf->after.stat.bp = bp;
+        gWorkBuf->after.stat.pow = pow;
+        gWorkBuf->after.stat.def = def;
+        gWorkBuf->after.stat.speed = speed;
+        gWorkBuf->after.stat.stache = stache;
         task = task_create_list_4c(state_sprite_park, gWorld->panelSprite);
         task->timer = 0x46;
         if (partyIdx != 0)
@@ -1443,10 +1430,8 @@ void state_create_result_entries(struct TaskNode *owner)
     for (; i < 6; i++)
     {
         gWorld->entry380[i] = create_display_entry(
-            owner,
-            ((struct LevelUpBuf *)gWorkBuf)->stats[i] - ((struct LevelUpBuf *)gWorkBuf)->before.list[i],
-            ((struct LevelUpBuf *)gWorkBuf)->before.list[i], 0x999, row_y2, row_y, row_y, 0xC, 0xC0, stat_x,
-            width, gain_x, width);
+            owner, gWorkBuf->after.list[i] - gWorkBuf->before.stats.list[i], gWorkBuf->before.stats.list[i],
+            0x999, row_y2, row_y, row_y, 0xC, 0xC0, stat_x, width, gain_x, width);
         gain_x += 0x10;
         stat_x += 0x10;
         row_y += 0xC;
@@ -1548,7 +1533,6 @@ void state_hero_entry_timeline(struct TaskNode *owner)
     {
         s32 partyIdx = owner->x;
         struct BroStats *hero = &gParty->bros[partyIdx];
-        u8 *wb = gWorkBuf;
         struct Actor *arrows;
         struct Actor *cursor;
         struct Sprite *sprite;
@@ -1556,12 +1540,12 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         struct TaskNode *task;
         struct ActorPart *fig;
 
-        hero->maxHpBase = *(u16 *)(wb + LEVELUP_STATS);
-        hero->maxBpBase = *(u16 *)(wb + LEVELUP_STATS + 2);
-        hero->powBase = *(u16 *)(wb + LEVELUP_STATS + 4);
-        hero->defBase = *(u16 *)(wb + LEVELUP_STATS + 6);
-        hero->speedBase = *(u16 *)(wb + LEVELUP_STATS + 8);
-        hero->stacheBase = *(u16 *)(wb + LEVELUP_STATS + 10);
+        hero->maxHpBase = gWorkBuf->after.stat.hp;
+        hero->maxBpBase = gWorkBuf->after.stat.bp;
+        hero->powBase = gWorkBuf->after.stat.pow;
+        hero->defBase = gWorkBuf->after.stat.def;
+        hero->speedBase = gWorkBuf->after.stat.speed;
+        hero->stacheBase = gWorkBuf->after.stat.stache;
         arrows = obj_spawn(NULL, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
                            (s16)obj_last_y(gWorld->focus24C) + 0xA0, 0x84, 1, 1);
         gWorld->arrowsObj = arrows;
@@ -1719,15 +1703,15 @@ void state_select_pose(struct TaskNode *owner)
     }
 }
 
-void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s32 hero)
+void hero_panel_digits(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 stat, s32 hero)
 {
     s32 table[4][20];
     s32 stats[3];
-    s32 valueA;
+    s32 value;
     s32 scale;
-    double fRow;
+    double fGain;
     double fScale;
-    s32 row;
+    s32 gain;
     s32 classScale;
     s32 adjusted;
     s32 acc;
@@ -1739,14 +1723,14 @@ void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s3
     s32 limit;
     s32 *st;
 
-    valueA = ((u16 *)tblA)[pose];
-    row = ((u16 *)tblB)[pose];
+    value = statList[stat];
+    gain = gains[stat];
     adjusted = 0;
     memcpy(table, gStatTable, sizeof table);
 
     if (hero == 0)
     {
-        switch (pose)
+        switch (stat)
         {
         case 0:
             classScale = 0x14C;
@@ -1771,7 +1755,7 @@ void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s3
     }
     else
     {
-        switch (pose)
+        switch (stat)
         {
         case 0:
             classScale = 0x119;
@@ -1796,20 +1780,20 @@ void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s3
     }
 
     st = stats;
-    fRow = row;
-    acc = (fRow * 0.75 * 256.0);
-    fScale = (classScale * ((s32)heroCtx + row));
+    fGain = gain;
+    acc = (fGain * 0.75 * 256.0);
+    fScale = (classScale * ((s32)level + gain));
     st[0] = acc + (s32)(fScale * 0.25);
-    st[1] = (s32)(fRow * 0.5 * 256.0) + (s32)(fScale * 0.5);
-    st[2] = (s32)(fRow * 0.25 * 256.0) + (s32)(fScale * 0.75);
+    st[1] = (s32)(fGain * 0.5 * 256.0) + (s32)(fScale * 0.5);
+    st[2] = (s32)(fGain * 0.25 * 256.0) + (s32)(fScale * 0.75);
 
     for (j = 0; j < 3; j++)
     {
-        if ((valueA << 8) < stats[j])
+        if ((value << 8) < stats[j])
             break;
     }
 
-    quotient = (s32)(heroCtx << 8) / 5;
+    quotient = (s32)(level << 8) / 5;
     if (quotient <= 0xFF)
         quotient = 0x100;
     scale = (scale * quotient) / 256;
@@ -1824,11 +1808,11 @@ void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s3
     for (i = 0; i < 5; i++)
     {
         digits[i] = (table[j][pick + i] * scale) / 1024 + 1;
-        if (digits[i] > (s32)heroCtx / 10 + 3 || digits[i] > 5)
+        if (digits[i] > (s32)level / 10 + 3 || digits[i] > 5)
         {
             adjusted++;
-            if (digits[i] > (s32)heroCtx / 10 + 3)
-                digits[i] = (s32)heroCtx / 10 + 3;
+            if (digits[i] > (s32)level / 10 + 3)
+                digits[i] = (s32)level / 10 + 3;
             if (digits[i] > 5)
                 digits[i] = 5;
         }
@@ -1841,11 +1825,11 @@ void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s3
     for (i = 0; i < 5; i++)
     {
         digits[5 + i] = (table[j][pick + i] * scale) / 1024 + 1;
-        if (digits[5 + i] > (s32)heroCtx / 10 + 3 || digits[5 + i] > 5)
+        if (digits[5 + i] > (s32)level / 10 + 3 || digits[5 + i] > 5)
         {
             adjusted++;
-            if (digits[5 + i] > (s32)heroCtx / 10 + 3)
-                digits[5 + i] = (s32)heroCtx / 10 + 3;
+            if (digits[5 + i] > (s32)level / 10 + 3)
+                digits[5 + i] = (s32)level / 10 + 3;
             if (digits[5 + i] > 5)
                 digits[5 + i] = 5;
         }
@@ -1856,7 +1840,7 @@ void hero_panel_digits(u8 *digits, u32 heroCtx, u8 *tblA, u8 *tblB, u32 pose, s3
         adjusted /= 2;
         if (adjusted > 0)
         {
-            limit = (s32)heroCtx / 10 + 3;
+            limit = (s32)level / 10 + 3;
             do
             {
                 j = 0;
@@ -1891,12 +1875,11 @@ void state_show_hero_panel(struct TaskNode *owner)
     {
         s32 heroIdx = owner->x;
         struct BroStats *hero = &gParty->bros[heroIdx];
-        u8 *workBuf = gWorkBuf;
-        u8 *bonusDigits = workBuf + HERO_PANEL_DIGITS;
+        u8 *digits = gWorkBuf->bonusDigits;
         u8 level = hero->level;
 
-        hero_panel_digits(bonusDigits, level, workBuf + LEVELUP_STATS, workBuf + LEVELUP_GAINS,
-                          world->commandCursor, heroIdx);
+        hero_panel_digits(digits, level, gWorkBuf->after.list, gWorkBuf->gains.list, world->commandCursor,
+                          heroIdx);
         sprite_set_action(cursor, 7, 0, 0);
         owner->timer = 0;
         owner->fn = state_digit_input_wait;
@@ -1917,19 +1900,17 @@ u32 draw_digit_cycle(struct TaskNode *owner, s32 framesPerDigit)
     u32 prevBcd;
     u32 angle;
     u32 rowY;
-    u8 *digits;
 
     frame = owner->timer & ROULETTE_FRAME_MASK;
     digit = owner->timer >> ROULETTE_DIGIT_SHIFT;
     if (frame == 0)
     {
         digit++;
-        if (digit == HERO_PANEL_DIGIT_COUNT)
+        if (digit == BONUS_DIGIT_COUNT)
         {
             digit = 0;
         }
-        digits = gWorkBuf + HERO_PANEL_DIGITS;
-        owner->index = to_bcd(digits[digit]);
+        owner->index = to_bcd(gWorkBuf->bonusDigits[digit]);
     }
     frame++;
     if (frame == framesPerDigit)
@@ -1938,11 +1919,11 @@ u32 draw_digit_cycle(struct TaskNode *owner, s32 framesPerDigit)
     }
     if (digit != 0)
     {
-        prevBcd = to_bcd(*(gWorkBuf + digit + (HERO_PANEL_DIGITS - 1)));
+        prevBcd = to_bcd(gWorkBuf->bonusDigits[digit - 1]);
     }
     else
     {
-        prevBcd = to_bcd(*(gWorkBuf + (HERO_PANEL_DIGITS + HERO_PANEL_DIGIT_COUNT - 1)));
+        prevBcd = to_bcd(gWorkBuf->bonusDigits[BONUS_DIGIT_COUNT - 1]);
     }
     rowY = gWorld->commandCursor * 0x10 + 0x28;
     /* roll progress: 0..63 is a quarter turn of the sine table */
@@ -2022,14 +2003,12 @@ void state_add_points_to_hero(struct TaskNode *owner)
         struct DisplayEntry *entry;
         struct BroStats *hero;
         u16 statValue;
-        u8 *stats;
         s32 decimal;
 
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
         gWorld->entry380[statRow]->state = NULL;
         decimal = owner->index;
-        stats = gWorkBuf + LEVELUP_STATS;
-        statValue = *(u16 *)(stats + statRowX2);
+        statValue = gWorkBuf->after.list[statRow];
         entry = create_display_entry(owner, decimal, statValue, 0x999, 0, 0, 0x20, 0xC,
                                      (owner->index <= 9) ? 0xBC : 0xC0, rowSlot, 0xA8, (statRow << 4) + 0x2A,
                                      0xA8);
@@ -2131,9 +2110,6 @@ extern const u32 gLangTextB[];
 extern const u32 *gHeroEntryTextTable[][3];
 
 struct Actor;
-/* gWorkBuf + WORK_WIPE_POINT: three s16 (x, y, size) a wipe is centred on */
-#define WORK_WIPE_POINT 0x8E10
-
 extern u8 gSceneTable0820218c[];
 struct MenuTable;
 
@@ -2634,16 +2610,16 @@ void symbol_add(s32 icon, s32 amount)
 
     for (i = 0; i < gWorld->status.bits.count; i++)
     {
-        if (((struct Work *)gWorkBuf)->statusIcons[i] > icon)
+        if (gWorkBuf->rewards[i] > icon)
         {
             break;
         }
-        if (((struct Work *)gWorkBuf)->statusIcons[i] == icon)
+        if (gWorkBuf->rewards[i] == icon)
         {
-            ((struct Work *)gWorkBuf)->statusValue[i] += amount;
-            if (((struct Work *)gWorkBuf)->statusValue[i] > 9)
+            gWorkBuf->rewardCounts[i] += amount;
+            if (gWorkBuf->rewardCounts[i] > 9)
             {
-                ((struct Work *)gWorkBuf)->statusValue[i] = 9;
+                gWorkBuf->rewardCounts[i] = 9;
             }
             return;
         }
@@ -2654,11 +2630,11 @@ void symbol_add(s32 icon, s32 amount)
     }
     for (j = gWorld->status.bits.count; j > i; j--)
     {
-        ((struct Work *)gWorkBuf)->statusValue[j] = ((struct Work *)gWorkBuf)->statusValue[j - 1];
-        ((struct Work *)gWorkBuf)->statusIcons[j] = ((struct Work *)gWorkBuf)->statusIcons[j - 1];
+        gWorkBuf->rewardCounts[j] = gWorkBuf->rewardCounts[j - 1];
+        gWorkBuf->rewards[j] = gWorkBuf->rewards[j - 1];
     }
-    ((struct Work *)gWorkBuf)->statusValue[j] = amount;
-    ((struct Work *)gWorkBuf)->statusIcons[j] = icon;
+    gWorkBuf->rewardCounts[j] = amount;
+    gWorkBuf->rewards[j] = icon;
     gWorld->status.bits.count++;
 }
 
@@ -2676,19 +2652,19 @@ void oam_add_status_icons(void)
     count = gWorld->status.bits.count;
     for (i = 0, sys2 = &gSys; i < count; i++)
     {
-        switch (((struct Work *)gWorkBuf)->statusIcons[i] >> 7)
+        switch (gWorkBuf->rewards[i] >> 7)
         {
         case 1:
             icon = 0xC;
             break;
         case 2:
-            icon = (gRowTable + (((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F))->wearers11 + 0xC;
+            icon = (gRowTable + (gWorkBuf->rewards[i] & 0x7F))->wearers11 + 0xC;
             break;
         case 3:
-            icon = (((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F) + 8;
+            icon = (gWorkBuf->rewards[i] & 0x7F) + 8;
             break;
         case 4:
-            icon = (gItemTable + (((struct Work *)gWorkBuf)->statusIcons[i] & 0x7F))->icon;
+            icon = (gItemTable + (gWorkBuf->rewards[i] & 0x7F))->icon;
             break;
         }
         *dst++ = (i * 11 + 0x32) & 0xFF;
@@ -3111,11 +3087,7 @@ void state_menu_alloc_scene(struct TaskNode *owner)
         u32 heroIdx;
         struct ActorPart *hero;
         struct Actor *pose;
-        u8 *work;
         void *task;
-        s32 screenX;
-        s32 screenY;
-        s32 height;
         u8 second;
 
         heroIdx = 0;
@@ -3126,26 +3098,12 @@ void state_menu_alloc_scene(struct TaskNode *owner)
         }
         hero = world->fig[heroIdx];
         pose = &hero->body;
-        work = gWorkBuf;
-        screenX = pose->baseX;
-        if (screenX < 0)
-        {
-            screenX += 0xFF;
-        }
-        screenX >>= 8;
-        *(s16 *)(work + WORK_WIPE_POINT) = screenX;
-        height = pose->baseY - pose->baseZ;
-        if (height < 0)
-        {
-            height += 0xFF;
-        }
-        screenY = height >> 8;
-        screenY -= 8;
-        *(s16 *)(work + WORK_WIPE_POINT + 2) = screenY;
-        *(s16 *)(work + WORK_WIPE_POINT + 4) = 0xF0;
+        gWorkBuf->before.wipeCentre[0] = pose->baseX / 0x100;
+        gWorkBuf->before.wipeCentre[1] = (pose->baseY - pose->baseZ) / 0x100 - 8;
+        gWorkBuf->before.wipeCentre[2] = 0xF0;
         task = heap_alloc2(0x44, 0, gSceneTable0820218c, 0);
         world->scene = (struct Scene *)spawn_kind_sprite(task, 7, gSceneTable0820218c, 15, 360,
-                                                         (u32)(gWorkBuf + WORK_WIPE_POINT), signedTimer, 0x37,
+                                                         (u32)gWorkBuf->before.wipeCentre, signedTimer, 0x37,
                                                          (void (*)(u32))menu_init_clear);
         owner->fn = state_menu_clear_vram;
     }
@@ -3779,7 +3737,7 @@ void state_free_saved_list(struct TaskNode *owner)
     obj_release_node(((struct SavedList *)*slot)->unk4);
     ((struct SavedList *)*slot)->unk4 = NULL;
     *slot = NULL;
-    owner->fn = ((struct Work *)gWorkBuf)->savedState;
+    owner->fn = gWorkBuf->savedState;
 }
 
 /* Opens the menu from the active state, once the game is no longer busy: the owner waits for the menu
@@ -3850,7 +3808,7 @@ void state_call_active_callback(struct TaskNode *owner)
     }
     else
     {
-        owner->fn = ((struct Work *)gWorkBuf)->savedState;
+        owner->fn = gWorkBuf->savedState;
         owner->fn(owner);
     }
 }
@@ -3861,7 +3819,7 @@ void state_call_saved_if_flag(struct TaskNode *owner)
 {
     if (!gWorld->active->turns.b.flags.bits.statusEnds)
     {
-        owner->fn = ((struct Work *)gWorkBuf)->savedState;
+        owner->fn = gWorkBuf->savedState;
         owner->fn(owner);
     }
 }
@@ -3911,7 +3869,7 @@ void state_restore_saved_when_flag(struct TaskNode *owner)
     }
     else
     {
-        owner->fn = ((struct Work *)gWorkBuf)->savedState;
+        owner->fn = gWorkBuf->savedState;
     }
 }
 

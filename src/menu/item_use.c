@@ -398,7 +398,7 @@ u32 text_slot_status(u8 id)
         {
             struct BroStats *hero = &gParty->bros[which];
             u16 stats[6] = { hero->maxHpBase, hero->speedBase, hero->stacheBase,
-                             hero->maxBpBase, hero->powBase, hero->defBase };
+                             hero->maxBpBase, hero->powBase,   hero->defBase };
 
             for (stat = 0; stat <= 5; stat++)
                 if (stats[stat] != 999)

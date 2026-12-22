@@ -2,6 +2,7 @@
  * children. */
 
 #include "global.h"
+#include "struct/battle_work.h"
 #include "struct/party.h"
 #include "struct/actor.h"
 #include "struct/world.h"
@@ -27,29 +28,7 @@
 // Sound played (set_slot_value queues it) when a hero goes back to hero_random_walk.
 #define SOUND_PAIR_END 0x3F
 
-// Pair motion tuning in the work buffer: a motion lasts PAIR_FRAMES_BASE plus 0-2 times
-// PAIR_FRAMES_STEP frames and drops PAIR_PARTICLE_COUNT falling particles.
-#define PAIR_FRAMES_BASE (*(s32 *)(gWorkBuf + 0x5480))
-#define PAIR_FRAMES_STEP (*(s32 *)(gWorkBuf + 0x5484))
-#define PAIR_PARTICLE_COUNT (*(s32 *)(gWorkBuf + 0x5488))
-
-// The pair motion tuning in the work buffer as state_pair_setup_motion fills it in.
-struct PairTuning
-{
-    u8 filler0[0x5470];
-    s32 unk5470;       // 3 if the partner's rate is at least the hero's timer, else 2
-    s32 unk5474;
-    s32 unk5478;
-    s32 unk547C;
-    s32 framesBase;    // PAIR_FRAMES_BASE
-    s32 framesStep;    // PAIR_FRAMES_STEP
-    s32 particleCount; // PAIR_PARTICLE_COUNT
-    u8 filler548C[0x5498 - 0x548C];
-    s32 unk5498;
-    s32 unk549C;
-};
-
-#define PAIR_TUNING ((struct PairTuning *)gWorkBuf)
+#define FLEE (gWorkBuf->flee)
 
 // Actor.handle for a motion of `frames` frames: the progress added per frame, 0x4000 being the
 // whole motion (see state_stack_advance_progress). Evaluates `frames` twice.
@@ -101,56 +80,56 @@ static inline void pair_setup_tuning(struct Actor *obj)
     s32 quarter;
 
     if (obj->part->speed >= obj->vz)
-        PAIR_TUNING->unk5470 = 3;
+        FLEE.speedFactor = 3;
     else
-        PAIR_TUNING->unk5470 = 2;
-    speed = (obj->part->speed << 8) / obj->vz * PAIR_TUNING->unk5470 / 256;
-    PAIR_TUNING->unk5498 = 0;
-    PAIR_TUNING->unk549C = 1;
+        FLEE.speedFactor = 2;
+    speed = (obj->part->speed << 8) / obj->vz * FLEE.speedFactor / 256;
+    FLEE.runBase = 0;
+    FLEE.runRandom = 1;
     if (speed > 8)
     {
-        PAIR_TUNING->unk5498 = 7;
-        PAIR_TUNING->unk549C = 0;
+        FLEE.runBase = 7;
+        FLEE.runRandom = 0;
     }
     if (speed <= 0)
     {
-        PAIR_TUNING->unk5498 = 1;
-        PAIR_TUNING->unk549C = 0;
+        FLEE.runBase = 1;
+        FLEE.runRandom = 0;
     }
     {
-        s32 *ratio = &PAIR_TUNING->unk5474;
+        s32 *ratio = &FLEE.speedRatio;
 
         *ratio = ((obj->part->speed << 8) / obj->vz + 0x100) / 256;
     }
-    if (PAIR_TUNING->unk5474 > 4)
-        PAIR_TUNING->unk5474 = 4;
-    if (PAIR_TUNING->unk5474 <= 0)
-        PAIR_TUNING->unk5474 = 1;
+    if (FLEE.speedRatio > 4)
+        FLEE.speedRatio = 4;
+    if (FLEE.speedRatio <= 0)
+        FLEE.speedRatio = 1;
     quarter = obj->part->level / 4;
-    PAIR_TUNING->unk5478 = 16 - quarter;
-    if (PAIR_TUNING->unk5478 < 4)
-        PAIR_TUNING->unk5478 = 4;
-    PAIR_TUNING->unk547C = 10 - (obj->vx - obj->part->level);
-    if (PAIR_TUNING->unk547C < 4)
-        PAIR_TUNING->unk547C = 4;
-    if (PAIR_TUNING->unk547C > 14)
-        PAIR_TUNING->unk547C = 14;
+    FLEE.coinDelay = 16 - quarter;
+    if (FLEE.coinDelay < 4)
+        FLEE.coinDelay = 4;
+    FLEE.coinDelayRange = 10 - (obj->vx - obj->part->level);
+    if (FLEE.coinDelayRange < 4)
+        FLEE.coinDelayRange = 4;
+    if (FLEE.coinDelayRange > 14)
+        FLEE.coinDelayRange = 14;
     {
-        s32 *const base = &PAIR_FRAMES_BASE;
+        s32 *const base = &FLEE.stumbleFrames;
 
         *base = (obj->part->stache << 8) / ((s16)obj->vy + obj->vx * 51 / 256) * 70 / 256 + 50;
     }
-    PAIR_TUNING->framesStep = obj->part->stache - (s16)obj->vy;
-    if (PAIR_TUNING->framesStep < 4)
-        PAIR_TUNING->framesStep = 4;
-    if (PAIR_TUNING->framesStep > 8)
-        PAIR_TUNING->framesStep = 8;
+    FLEE.stumbleStep = obj->part->stache - (s16)obj->vy;
+    if (FLEE.stumbleStep < 4)
+        FLEE.stumbleStep = 4;
+    if (FLEE.stumbleStep > 8)
+        FLEE.stumbleStep = 8;
     over = obj->vx - obj->part->level;
     if (over < 0)
         over = 0;
-    PAIR_TUNING->particleCount = obj->part->level / 2 + over * (obj->part->level * 25 + 0xC0) / 256;
-    if (obj->part->level < PAIR_TUNING->particleCount)
-        PAIR_TUNING->particleCount = obj->part->level;
+    FLEE.stumbleCoins = obj->part->level / 2 + over * (obj->part->level * 25 + 0xC0) / 256;
+    if (obj->part->level < FLEE.stumbleCoins)
+        FLEE.stumbleCoins = obj->part->level;
 }
 
 /* Pair state after the setup: averages rate, speed and timer of the party members in mode 4 into
@@ -294,7 +273,7 @@ void hero_random_walk(struct Actor *hero)
     else
         set_body_part(hero, 2, 0, -0x24, 1);
 
-    particleDelay = *(s32 *)(gWorkBuf + 0x5478) + rand_below(*(s32 *)(gWorkBuf + 0x547C), mt19937_next());
+    particleDelay = FLEE.coinDelay + rand_below(FLEE.coinDelayRange, mt19937_next());
     if (particleDelay < (u32)hero->paramA0)
     {
         hero->paramA0 = 0;
@@ -305,12 +284,12 @@ void hero_random_walk(struct Actor *hero)
     if ((hero == heroA && (gSys.keys[1].pressed & 1) != 0) ||
         (hero == heroB && (gSys.keys[1].pressed & 2) != 0))
     {
-        rnd = rand_below(*(s32 *)(gWorkBuf + 0x5470), mt19937_next());
-        hero->param9C -= (s32)((*(s32 *)(gWorkBuf + 0x5498) * 1.4 +
-                                *(s32 *)(gWorkBuf + 0x549C) * (rnd * 0.5 + 0.3 +
-                                                               ((hero->part->speed << 8) / hero->vz) *
-                                                                   *(s32 *)(gWorkBuf + 0x5470) / 0x100)) *
-                               256.0);
+        rnd = rand_below(FLEE.speedFactor, mt19937_next());
+        hero->param9C -=
+            (s32)((FLEE.runBase * 1.4 +
+                   FLEE.runRandom *
+                       (rnd * 0.5 + 0.3 + ((hero->part->speed << 8) / hero->vz) * FLEE.speedFactor / 0x100)) *
+                  256.0);
         if (hero->sprite->anim != 2)
             sprite_set_action(hero, 2, 0, 0);
     }
@@ -357,12 +336,12 @@ void pair_finish_handle(struct Actor *obj)
     set_slot_value(0x2e, -1);
     if (ACTOR_ACTIVE(obj))
     {
-        obj->motionStart = MOTION_RATE(PAIR_FRAMES_BASE + rand_below(3, mt19937_next()) * PAIR_FRAMES_STEP);
+        obj->motionStart = MOTION_RATE(FLEE.stumbleFrames + rand_below(3, mt19937_next()) * FLEE.stumbleStep);
         obj->progress = 0;
         obj->flags.bits.absTarget = 0;
     }
     obj->paramA0 = 0;
-    obj->paramA4 = PAIR_PARTICLE_COUNT;
+    obj->paramA4 = FLEE.stumbleCoins;
     obj->state = pair_repeat_countdown;
 }
 
@@ -429,14 +408,14 @@ void pair_repeat_countdown(struct Actor *obj)
 }
 
 // When the actor is in pair mode 2 or 4 (flags76 & 6), starts a new motion lasting
-// PAIR_FRAMES_BASE plus 0-2 times PAIR_FRAMES_STEP frames; then waits in pair_switch_wait.
+// FLEE.stumbleFrames plus 0-2 times FLEE.stumbleStep frames; then waits in pair_switch_wait.
 void start_random_handle(struct Actor *obj)
 {
     u8 mode = obj->mode.byte & 6;
 
     if (mode == 2 || mode == 4)
     {
-        obj->motionStart = MOTION_RATE(PAIR_FRAMES_BASE + rand_below(3, mt19937_next()) * PAIR_FRAMES_STEP);
+        obj->motionStart = MOTION_RATE(FLEE.stumbleFrames + rand_below(3, mt19937_next()) * FLEE.stumbleStep);
         obj->progress = 0;
         obj->flags.bits.absTarget = 0;
     }
@@ -682,7 +661,6 @@ void pair_sum_offsets(struct Actor *obj)
     s32 avgRate;
     s32 avgUnk1E;
     s32 avgTimer;
-    u8 *ctx;
 
     for (i = 0; i < 6; i++)
     {
@@ -705,11 +683,10 @@ void pair_sum_offsets(struct Actor *obj)
     avgTimer = DIV(sumTimer, partnerCount);
     heroB->vz = avgTimer;
     heroA->vz = avgTimer;
-    *(s32 *)(gWorkBuf + 0x5470) = 0;
-    ctx = gWorkBuf;
-    *(s32 *)(ctx + 0x5474) = -0x14;
-    *(s32 *)(ctx + 0x5478) = 0xB3;
-    *(s32 *)(ctx + 0x547C) = obj->part->level - obj->vx;
+    *&FLEE.speedFactor = 0;
+    FLEE.speedRatio = -0x14;
+    FLEE.coinDelay = 0xB3;
+    FLEE.coinDelayRange = obj->part->level - obj->vx;
     if (obj == heroA && heroB->mode.bits.side == SIDE_HERO)
     {
         heroB->state = set_follow_handle;

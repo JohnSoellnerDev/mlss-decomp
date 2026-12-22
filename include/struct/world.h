@@ -171,7 +171,7 @@ struct WorldStatusBits
 {
     u8 luigiLeads : 1; /* see struct BattleParams */
     u8 : 2;
-    u8 count : 3; /* status icons (u16 entries at gWorkBuf + WORK_STATUS_ICONS) */
+    u8 count : 3; /* status icons (BattleWork.rewards) */
     u8 keyBit0 : 1;
     u8 keyBit1 : 1;
 } __attribute__((packed));
@@ -247,7 +247,7 @@ struct World
     void (*savedState[2])(struct Actor *);
     u16 tile26C;
     u16 tile26E;
-    u8 count270; /* number of special-mode points (RecXYZ at gWorkBuf + 0x52F0) */
+    u8 count270; /* number of special-mode points (BattleWork.points) */
     u8 filler271[0x274 - 0x271];
     struct TaskNode *scrollBlock;
     struct Actor *cursorObj; /* place_world_object: the target cursor, or the arrow on the level-up screen */
@@ -334,12 +334,11 @@ struct World
     u32 unk398[3];
     u8 state3A4;
     u8 unk3A5;
-    u8 beatenKinds; /* kinds of enemies in WorkHits: beaten and out of their slots */
+    u8 beatenKinds; /* entries of BattleWork.beatenIds */
     u8 filler3A7;
 };
 
 /* The actor of battle slot idx: 0-7 are the bodies of gWorld->slots, 8-15 are in an array in gWorkBuf. */
 #define WORLD_SLOT_ACTOR(idx) (&gWorld->slots[idx]->body)
-#define WORK_SLOT_ACTOR(idx) ((struct Actor *)(gWorkBuf + 0x980) + (idx) - 8)
 
 #endif // GUARD_STRUCT_WORLD_H

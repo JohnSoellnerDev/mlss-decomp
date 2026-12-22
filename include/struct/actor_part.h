@@ -121,7 +121,7 @@ struct ActorPart
     u32 unkE8; /* enemies: PartTemplate.unk20 */
     s16 id; /* PART_ID_MARIO, PART_ID_LUIGI or an index in gPartTemplates */
     u8 fillerEE[0xF0 - 0xEE];
-    struct PartTemplate *template; /* enemies: their copy of it (gWorkBuf + 0x33E0) */
+    struct PartTemplate *template; /* enemies: their copy of it (BattleWork.templates) */
     u8 slot; /* its index in gWorld->slots */
     s8 level;
     s16 hp; /* 0 once the actor is finished (obj_stop_a stops it then) */

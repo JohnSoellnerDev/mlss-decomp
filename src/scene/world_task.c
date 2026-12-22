@@ -14,6 +14,7 @@
 #include "script/scene_task.h"
 #include "gfx/tile_slots.h"
 #include "system/agb_main.h"
+#include "struct/battle_work.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "system/mt19937.h"
@@ -92,7 +93,7 @@ struct Task *effect_start(struct Task *owner, u32 kind, void *tag, u8 *params)
 
     task_insert(owner, kind, tag);
     owner->vtable = gTypeB;
-    gWorkBuf = params;
+    gWorkBuf = (struct BattleWork *)params;
     sys = (u8 *)&gSys;
     mt19937_seed(*(struct Mt19937 **)(sys + 0x8D0), *(u32 *)(sys + 0x1C)); /* the generator's state buffer */
     *(u16 *)(sys + 0x78) |= 0x3FF;
@@ -202,12 +203,12 @@ void world_init(void)
     gWorld = heap_alloc_raw(0, 0x3A8, gWorldTag);
     ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorld, 0x3A8);
     gWorld->params = (struct BattleParams *)gWorkBuf;
-    gWorkBuf = heap_alloc_raw(1, 0x8E5C, gEffectTag);
-    ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorkBuf, 0x8E5C);
+    gWorkBuf = heap_alloc_raw(1, sizeof(struct BattleWork), gEffectTag);
+    ((void (*)(u32, void *, u32))gMemRoutines)(0, gWorkBuf, sizeof(struct BattleWork));
     gWorld->params->scriptValue = 0xFFFE;
-    gWorld->tileBank = (u8 *)((u32)(gWorkBuf + 0x548F) & ~0x1F);
+    gWorld->tileBank = (u8 *)((u32)(WORK_TILES + 0x1F) & ~0x1F);
     for (i = 0; i < 8; i++)
-        gWorld->slots[i] = (struct ActorPart *)(gWorkBuf + i * 0x130);
+        gWorld->slots[i] = &gWorkBuf->parts[i];
     gWorld->stateTask.fn = task_init_sprites;
     gWorldFrameFunc = world_tick;
     hdr = gWorld->params;
