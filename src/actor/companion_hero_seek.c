@@ -204,18 +204,18 @@ void hole_wander(struct Actor *obj)
     {
         s32 dx16;
         s32 dy8;
-        struct Actor *heroBody = &gWorld->slots[SLOT_MARIO + i]->body;
+        struct Actor *hero = &gWorld->slots[SLOT_MARIO + i]->body;
 
-        if (heroBody->mode.bits.side != SIDE_HERO)
+        if (hero->mode.bits.side != SIDE_HERO)
             continue;
-        if (heroBody->baseZ < 0)
+        if (hero->baseZ < 0)
             continue;
-        dx16 = (obj->baseX - heroBody->baseX) / 0x10;
-        dy8 = (obj->baseY - heroBody->baseY) / 8;
-        if ((dx16 * dx16 + dy8 * dy8) > 0x6400 || heroBody->baseZ != 0)
+        dx16 = (obj->baseX - hero->baseX) / 0x10;
+        dy8 = (obj->baseY - hero->baseY) / 8;
+        if ((dx16 * dx16 + dy8 * dy8) > 0x6400 || hero->baseZ != 0)
             continue;
-        if (heroBody->state == NULL || heroBody->dh > 0)
-            heroBody->dh = 0;
+        if (hero->state == NULL || hero->dh > 0)
+            hero->dh = 0;
         link = sprite_create(0x40C1, 0, 2, 1);
         sprite_show(link);
         frame = obj->sprite->frame + 1;
@@ -226,13 +226,13 @@ void hole_wander(struct Actor *obj)
         link->oam.bits.objMode = 1;
         link->x = obj->sprite->x;
         link->y = obj->sprite->y;
-        link->depth = heroBody->sprite->depth - 1;
+        link->depth = hero->sprite->depth - 1;
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(0, 16);
-        obj->target = heroBody;
-        heroBody->target = obj;
-        heroBody->motionSpeed = obj->motionSpeed;
-        if (ACTOR_ACTIVE(heroBody))
-            heroBody->state = hero_fall_into_hole;
+        obj->target = hero;
+        hero->target = obj;
+        hero->motionSpeed = obj->motionSpeed;
+        if (ACTOR_ACTIVE(hero))
+            hero->state = hero_fall_into_hole;
         break;
     }
     if (obj->flags.motion.done)
@@ -667,9 +667,9 @@ void cackletta_thunder_both_lower(struct Actor *obj)
 void cackletta_thunder_both_strike(struct Actor *obj)
 {
     struct ActorPart *marioPart = gWorld->slots[SLOT_MARIO];
-    struct Actor *bodyA = &marioPart->body;
+    struct Actor *mario = &marioPart->body;
     struct ActorPart *luigiPart = gWorld->slots[SLOT_LUIGI];
-    struct Actor *bodyB = &luigiPart->body;
+    struct Actor *luigi = &luigiPart->body;
     struct Actor *strike;
 
     path_advance_flagged(obj);
@@ -678,15 +678,15 @@ void cackletta_thunder_both_strike(struct Actor *obj)
         effect_spawn_at(0x11F0, POS_PX(obj), obj);
         if (marioPart->body.mode.bits.side == SIDE_HERO)
         {
-            obj->target = bodyA;
-            strike = actor_spawn_child(obj, ART_HERO_STRIKE, bodyA);
+            obj->target = mario;
+            strike = actor_spawn_child(obj, ART_HERO_STRIKE, mario);
             strike->state = thunder_both_start;
             strike->state(strike);
         }
         if (luigiPart->body.mode.bits.side == SIDE_HERO)
         {
-            obj->target = bodyB;
-            strike = actor_spawn_child(obj, ART_HERO_STRIKE, bodyB);
+            obj->target = luigi;
+            strike = actor_spawn_child(obj, ART_HERO_STRIKE, luigi);
             strike->state = thunder_both_start;
             strike->state(strike);
         }

@@ -184,7 +184,6 @@ void birdo_volley_show_hero(struct Actor *obj)
 void birdo_volley_turn(struct Actor *obj)
 {
     struct Actor *child;
-    struct Actor *luigi;
     struct ActorPart *src;
 
     sprite_set_action(obj, obj->work.sequence.frame + 8, 0, 0);
@@ -208,8 +207,8 @@ void birdo_volley_turn(struct Actor *obj)
         if (pick != 0)
         {
             struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
+            struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-            luigi = &gWorld->slots[SLOT_LUIGI]->body;
             child = actor_spawn(obj->part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
                                 obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
             obj->child = child;

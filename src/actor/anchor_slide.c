@@ -336,6 +336,19 @@ static inline struct Actor *beam_mark_create(struct Actor *obj, struct Actor *pr
     return mark;
 }
 
+/* Both beams end on circles of the same radius around (x, y), in pixels. */
+#define BEAMS_PLACE(angle2, angle1, r, x2, x1, y2, y1) \
+    {                                                  \
+        beamB->work.ring.angle = angle2;               \
+        *angleA = angle1;                              \
+        beamB->work.ring.radius = r;                   \
+        *radiusA = r;                                  \
+        beamB->work.ring.centerX = x2;                 \
+        *centerXA = x1;                                \
+        beamB->work.ring.centerY = y2;                 \
+        *centerYA = y1;                                \
+    }
+
 /* Creates a flash and a beam for each eye of the headgear and the two spots on the ground, which do the harm. A
  * beam's ring is the circle its end moves on. */
 void fawful_beams_shoot(struct Actor *obj)
@@ -412,44 +425,16 @@ void fawful_beams_shoot(struct Actor *obj)
     switch (obj->work.beams.way)
     {
     case 0:
-        beamB->work.ring.angle = 0x4000;
-        *angleA = 0xB600;
-        beamB->work.ring.radius = 0x7C;
-        *radiusA = 0x7C;
-        beamB->work.ring.centerX = 0x84;
-        *centerXA = 0xA0;
-        beamB->work.ring.centerY = 0xCC;
-        *centerYA = 0x1E;
+        BEAMS_PLACE(0x4000, 0xB600, 0x7C, 0x84, 0xA0, 0xCC, 0x1E);
         break;
     case 1:
-        beamB->work.ring.angle = 0x5000;
-        *angleA = 0x8E00;
-        beamB->work.ring.radius = 0x3C;
-        *radiusA = 0x3C;
-        beamB->work.ring.centerX = 0x61;
-        *centerXA = 0x61;
-        beamB->work.ring.centerY = 0x81;
-        *centerYA = 0x81;
+        BEAMS_PLACE(0x5000, 0x8E00, 0x3C, 0x61, 0x61, 0x81, 0x81);
         break;
     case 2:
-        beamB->work.ring.angle = 0x6E00;
-        *angleA = 0x6E00;
-        beamB->work.ring.radius = 0x3C;
-        *radiusA = 0x3C;
-        beamB->work.ring.centerX = 0x61;
-        *centerXA = 0x61;
-        beamB->work.ring.centerY = 0x81;
-        *centerYA = 0x81;
+        BEAMS_PLACE(0x6E00, 0x6E00, 0x3C, 0x61, 0x61, 0x81, 0x81);
         break;
     default:
-        beamB->work.ring.angle = 0x6E00;
-        *angleA = 0x6E00;
-        beamB->work.ring.radius = 0x3C;
-        *radiusA = 0x3C;
-        beamB->work.ring.centerX = 0x61;
-        *centerXA = 0x61;
-        beamB->work.ring.centerY = 0x81;
-        *centerYA = 0x81;
+        BEAMS_PLACE(0x6E00, 0x6E00, 0x3C, 0x61, 0x61, 0x81, 0x81);
         break;
     }
     obj->targetX = 0x1E;

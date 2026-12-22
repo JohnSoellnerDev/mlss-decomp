@@ -1334,10 +1334,6 @@ u32 path_jump_step(struct Actor *obj)
 u32 path_accel_step(struct Actor *obj)
 {
     s32 p = obj->progress + (obj->motionStart * obj->motionSpeed) / 0x100;
-    s32 dist;
-    s32 dx;
-    s32 dy;
-    s32 dh;
 
     obj->timer = obj->progress;
     obj->progress = p;
@@ -1345,11 +1341,11 @@ u32 path_accel_step(struct Actor *obj)
     {
         s32 quadWeight = obj->ground;
         s32 linWeight = obj->dhStep;
+        s32 dist = ((quadWeight * p) / 0x100 * p) / 0x40 + linWeight * p;
+        s32 dx = PATH_TO(obj->targetX) - PATH_FROM(obj->targetX);
+        s32 dy = PATH_TO(obj->targetY) - PATH_FROM(obj->targetY);
+        s32 dh = PATH_TO(obj->targetZ) - PATH_FROM(obj->targetZ);
 
-        dist = ((quadWeight * p) / 0x100 * p) / 0x40 + linWeight * p;
-        dx = PATH_TO(obj->targetX) - PATH_FROM(obj->targetX);
-        dy = PATH_TO(obj->targetY) - PATH_FROM(obj->targetY);
-        dh = PATH_TO(obj->targetZ) - PATH_FROM(obj->targetZ);
         obj->posX = (PATH_FROM(obj->targetX) << 8) + (dx * dist) / 0x4000;
         obj->posY = (PATH_FROM(obj->targetY) << 8) + (dy * dist) / 0x4000;
         obj->posZ = (PATH_FROM(obj->targetZ) << 8) + (dh * dist) / 0x4000;

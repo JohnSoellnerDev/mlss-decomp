@@ -148,7 +148,7 @@ void hidden_blooper_first_dive(struct Room *owner, struct FieldObj *ent, EnemyFn
             speed = *(params->diveLength + ai->index);
             dx = speed * DIV(dx, dist);
             dy = speed * DIV(dy, dist);
-            enemy_start_move_xyz(ent, dx, dy, dz, *(params->diveSpeed + ai->index), (u8)1);
+            enemy_start_move_xyz(ent, dx, dy, dz, *(params->diveSpeed + ai->index), MOVE_RELATIVE);
             sprite_set_anim(ent->sprite, 0, 2, NULL, 0);
             sprite_step_anim(ent->sprite);
             ent->sprite->animSpeed = *(params->diveAnimSpeed + ai->index);
@@ -221,11 +221,11 @@ void hidden_blooper_start_chase(struct Room *owner, struct FieldObj *ent, EnemyF
     frames = *(params->chaseSpeed + ai->index);
     if (TILE_QUERY_CONST(owner->map, ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1)->openTop)
     {
-        enemy_start_move_xyz(ent, partner->posX, partner->posY, partner->posZ + rise, frames, (u8)0);
+        enemy_start_move_xyz(ent, partner->posX, partner->posY, partner->posZ + rise, frames, MOVE_ABSOLUTE);
     }
     else
     {
-        enemy_start_move_xyz(ent, dx, dy, dz, frames, (u8)1);
+        enemy_start_move_xyz(ent, dx, dy, dz, frames, MOVE_RELATIVE);
     }
     ent->state = 4;
     ent->sprite->animSpeed = *(params->chaseAnimSpeed + ai->index);
@@ -695,7 +695,7 @@ void buried_fish_set_handler(struct Room *parent, struct FieldObj *obj, u8 state
     else if (state == BURIED_FISH_LEAP)
     {
         speed = 0x580;
-        enemy_start_move(obj, parent->front->posX, parent->front->posY, speed, (u8)0);
+        enemy_start_move(obj, parent->front->posX, parent->front->posY, speed, MOVE_ABSOLUTE);
         target = parent->front;
         obj->speedX = target->posX + target->speedX * 6 - obj->posX;
         obj->speedY = target->posY + target->speedY * 6 - obj->posY;
@@ -734,7 +734,7 @@ void buried_fish_set_handler(struct Room *parent, struct FieldObj *obj, u8 state
     else if (state == BURIED_FISH_GO_HOME)
     {
         speed = RANDOM_OF(wander->speed, 4);
-        enemy_start_move(obj, obj->ai.homeX, obj->ai.homeY, speed, (u8)0);
+        enemy_start_move(obj, obj->ai.homeX, obj->ai.homeY, speed, MOVE_ABSOLUTE);
         obj->ai.handler[0] = buried_fish_go_home;
     }
     else if (state == BURIED_FISH_WAIT)
@@ -1578,7 +1578,6 @@ void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
     s32 adx;
     s32 ady;
     s32 facing;
-    const struct IceSnifitParams *params;
     s8 wait;
 
     if (ai->timer != 0xC)
@@ -1592,8 +1591,8 @@ void ice_snifit_aim(struct Room *leader, struct FieldObj *obj, EnemyFn *nextAi)
     if (ai->timer == 4 && obj->sprite->frame == 1 && obj->sprite->frameTime <= obj->sprite->animSpeed)
     {
         u32 roll = RANDOM(100);
+        const struct IceSnifitParams *params = ai->rec;
 
-        params = ai->rec;
         if (roll < params->longThrowChance)
         {
             wait = params->longThrowWait;
@@ -1783,7 +1782,6 @@ void ice_snifit_shot_rise(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
     s32 heroBZ = heroB->posZ + heroB->zOffset;
     struct FieldObj *higher = heroB;
     struct Sprite *cell;
-    s32 timer;
 
     if (heroAZ >= heroBZ)
     {
@@ -1793,7 +1791,8 @@ void ice_snifit_shot_rise(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
     cell = obj->sprite;
     if (cell->frame > 4)
     {
-        timer = cell->frameTime - cell->animSpeed;
+        s32 timer = cell->frameTime - cell->animSpeed;
+
         if (timer <= 0)
         {
             cell->frame = 6;
@@ -2007,7 +2006,7 @@ void glurp_start_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     seed = mt19937_next();
     if ((u32)rand_below(1001, seed) <= chance * 10)
     {
-        enemy_start_move(obj, target->posX, target->posY, RANDOM_OF(seek->speed, 4), (u8)0);
+        enemy_start_move(obj, target->posX, target->posY, RANDOM_OF(seek->speed, 4), MOVE_ABSOLUTE);
     }
     else
     {
@@ -2019,9 +2018,9 @@ void glurp_start_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         if (dy < 0)
             dy = -dy;
         if (dx >= dy)
-            enemy_start_move(obj, target->posX, obj->posY, RANDOM_OF(seek->speed, 4), (u8)0);
+            enemy_start_move(obj, target->posX, obj->posY, RANDOM_OF(seek->speed, 4), MOVE_ABSOLUTE);
         else
-            enemy_start_move(obj, obj->posX, target->posY, RANDOM_OF(seek->speed, 4), (u8)0);
+            enemy_start_move(obj, obj->posX, target->posY, RANDOM_OF(seek->speed, 4), MOVE_ABSOLUTE);
     }
     ai->homeX = obj->posX;
     ai->homeY = obj->posY;
@@ -2037,7 +2036,6 @@ void glurp_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     u16 savedSizeX;
     u16 savedSizeY;
     u16 savedSizeZ;
-    s32 speed;
 
     ai = &obj->ai;
     seek = &obj->ai.params.seek;
@@ -2064,8 +2062,7 @@ void glurp_crawl(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         {
             if ((u8)glurp_is_in_home(obj) == 0)
             {
-                speed = RANDOM_OF(seek->homeSpeed, 4);
-                enemy_start_move(obj, ai->homeX, ai->homeY, speed, (u8)0);
+                enemy_start_move(obj, ai->homeX, ai->homeY, RANDOM_OF(seek->homeSpeed, 4), MOVE_ABSOLUTE);
                 glurp_play_crawl(obj, 2);
                 *slot = glurp_go_home;
             }
@@ -2128,7 +2125,6 @@ void glurp_bite_back_down(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
     struct FieldObjSeek *seek = &obj->ai.params.seek;
     s32 timer;
     s32 step;
-    s32 speed;
 
     if (obj->sprite->frame == 0)
     {
@@ -2159,8 +2155,7 @@ void glurp_bite_back_down(struct Room *parent, struct FieldObj *obj, EnemyFn *sl
     obj->boxDepth = 0x800;
     if ((u8)glurp_is_in_home(obj) == 0)
     {
-        speed = RANDOM_OF(seek->homeSpeed, 4);
-        enemy_start_move(obj, ai->homeX, ai->homeY, speed, (u8)0);
+        enemy_start_move(obj, ai->homeX, ai->homeY, RANDOM_OF(seek->homeSpeed, 4), MOVE_ABSOLUTE);
         *slot = glurp_go_home;
     }
     else
@@ -2565,15 +2560,14 @@ void gunner_shot_launch(struct FieldObj *obj, u8 kind)
     s32 variant;
     u32 speed;
     u32 length;
-    u32 *lengthCopy;
     s32 zOff;
 
     if (kind == 0)
     {
         u32 pick = RANDOM(4);
         u32 *lengthLeft = &obj->moveStartOffset;
+        u32 *lengthCopy = &obj->gravity;
 
-        lengthCopy = &obj->gravity;
         length = *(shot->fallSpeed + pick);
         *lengthCopy = length;
         *lengthLeft = length;
