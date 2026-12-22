@@ -7,10 +7,10 @@ struct FieldObj;
 
 /* Scale and rotation tweens of a field object: starting each axis tween and advancing them per frame. */
 
-u32 obj_set_motion_a_08046AA4(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed);
-u32 obj_set_motion_b(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed);
-u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed);
-u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed);
-void obj_advance_axes(struct FieldObj *obj);
+u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed);
+u32 obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed);
+u32 obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed);
+u32 obj_tween_stretch_y(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed);
+void obj_step_tweens(struct FieldObj *obj);
 
 #endif /* GUARD_FIELD_OBJ_TWEENS_H */

@@ -1465,7 +1465,7 @@ void update_owner_objects(struct ScriptTask *owner)
     {
         moved = *entry;
         thread = &moved->ai.thread;
-        obj_advance_axes(moved);
+        obj_step_tweens(moved);
         if ((thread->flags & (SCRIPT_WAIT_MOVE | SCRIPT_WAIT_MOTION)) &&
             !(thread->flags & (SCRIPT_PAUSED | SCRIPT_SUSPENDED)))
         {

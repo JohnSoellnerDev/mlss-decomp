@@ -75,7 +75,7 @@ void enemy_seek_partner_axis_alt(struct Room *owner, struct FieldObj *ent, Enemy
 }
 
 /* Whether the active bro is within the enemy's reach. Only looked at while a bro is in its home
- * (ai.broInReach, set_box_flag_1d8) and the enemy is after them. */
+ * (ai.broInReach, drifter_check_reach) and the enemy is after them. */
 u8 entry_box_check(struct Room *owner, struct FieldObj *ent)
 {
     const struct DiveSensor *sensor;
@@ -155,7 +155,7 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
     {
         if (ent->sprite->flags.bits.animDone)
         {
-            partner = enemy_target_partner(owner);
+            partner = enemy_target_bro(owner);
             obj_set_or_add_pos(ent, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, 1, 0);
             dx = partner->posX - ent->posX;
             dy = partner->posY - ent->posY;
@@ -200,7 +200,7 @@ void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     ai = &ent->ai;
     rec = ent->ai.rec;
     sensor = ent->ai.sensor;
-    bro = enemy_target_partner(owner);
+    bro = enemy_target_bro(owner);
     ent->moveStartZ = ent->posZ + ent->zOffset;
     aboveBro = sensor->dropHeight;
     ent->moveDestZ = bro->posZ + (aboveBro << 8);
@@ -233,7 +233,7 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     rec = ent->ai.rec;
     sensor = ent->ai.sensor;
     /* owner->party[...] */
-    partner = enemy_target_partner(owner);
+    partner = enemy_target_bro(owner);
     dx = partner->posX - ent->posX;
     dy = partner->posY - ent->posY;
     dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
@@ -273,7 +273,7 @@ void enemy_box_reset(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     ai = &obj->ai;
     rec = obj->ai.rec;
     sensor = obj->ai.sensor;
-    partner = enemy_target_partner(parent);
+    partner = enemy_target_bro(parent);
     obj->moveStartZ = obj->posZ + obj->zOffset;
     height = sensor->dropHeight;
     obj->moveDestZ = partner->posZ + (height << 8);
@@ -1270,7 +1270,7 @@ void fall_landing(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlo
 }
 
 /* One walking step in x, y and z. At the end of frame 2 of its animation the enemy goes to state 5. When the
- * z step is finished, the handler switches to enemy_start_fall_alt. */
+ * z step is finished, the handler switches to drifter_start_sink. */
 void walk_step_z(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     if (obj->sprite->frame == 2 && obj->sprite->frameTime <= obj->sprite->animSpeed)
@@ -1280,7 +1280,7 @@ void walk_step_z(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot
     enemy_move_step_4(obj);
     if ((enemy_move_step_z_2(obj) << 24) == 0)
     {
-        *handlerSlot = enemy_start_fall_alt;
+        *handlerSlot = drifter_start_sink;
     }
 }
 
@@ -1298,7 +1298,7 @@ void start_axis_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handl
 }
 
 /* Idle setup for a child enemy under parent: loads its parameters and its home, starts its animation slowly
- * and has enemy_check_owner_box and start_axis_wander run. */
+ * and has drifter_run and start_axis_wander run. */
 void setup_idle_handlers(struct FieldObj *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
@@ -1306,7 +1306,7 @@ void setup_idle_handlers(struct FieldObj *parent, struct FieldObj *obj)
     enemy_load_area_tiles(obj, 0);
     obj->sprite->frame = 0;
     obj->sprite->animSpeed = 0x20;
-    obj->ai.state = enemy_check_owner_box;
+    obj->ai.state = drifter_run;
     obj->ai.handler[0] = start_axis_wander;
 }
 
@@ -1351,7 +1351,7 @@ void fall_landing_active(struct Room *parent, struct FieldObj *obj, EnemyFn *han
     {
         if (obj->ai.broInReach && (obj->ai.chasesBro && find_active_entry(parent, &local.idx)))
         {
-            *handlerSlot = enemy_seek_partner_axis;
+            *handlerSlot = drifter_start_chase_unused;
         }
         else
         {
@@ -1365,7 +1365,7 @@ void fall_landing_active(struct Room *parent, struct FieldObj *obj, EnemyFn *han
 }
 
 /* One walking step in x, y and z. On a type-2 cell the enemy's mode goes to 5 first. When the z step
- * is finished, the handler switches to enemy_start_fall. Like walk_step_z, without the counter check. */
+ * is finished, the handler switches to drifter_start_sink_unused. Like walk_step_z, without the counter check. */
 void walk_step_z_plain(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
     if (obj->sprite->frame == 2)
@@ -1375,7 +1375,7 @@ void walk_step_z_plain(struct Room *parent, struct FieldObj *obj, EnemyFn *handl
     enemy_move_step_4(obj);
     if ((enemy_move_step_z_2(obj) << 24) == 0)
     {
-        *handlerSlot = enemy_start_fall;
+        *handlerSlot = drifter_start_sink_unused;
     }
 }
 
@@ -1393,14 +1393,14 @@ void start_axis_wander_alt(struct Room *parent, struct FieldObj *obj, EnemyFn *h
 }
 
 /* Resets an enemy into the run state: it starts with its body, resets its record fields, clears ai.timer, and
- * installs enemy_run with enemy_move_axis as the next-state slot. */
+ * installs enemy_run with blooper_start_rise as the next-state slot. */
 void reset_phase_handlers(struct FieldObj *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(obj);
     obj->ai.timer = 0;
     obj->ai.state = enemy_run;
-    obj->ai.handler[0] = enemy_move_axis;
+    obj->ai.handler[0] = blooper_start_rise;
 }
 
 /* Lets the enemy appear (enemy_pick_entry_sprite) once the active bro is inside its home and no more than
@@ -1461,13 +1461,13 @@ void start_fall_to_target_alt(struct Room *parent, struct FieldObj *ent, EnemyFn
     *nextState = fall_landing_check_1d8_alt;
 }
 
-/* Landing is done: clears "lined up" (1D6 bit 0), sets "moving" (bit 1), and makes fall_landing_pick_1d8
+/* Landing is done: clears "lined up" (1D6 bit 0), sets "moving" (bit 1), and makes drifter_sink_unused
  * the next state. */
 void fall_landing_active_state(struct Room *parent, struct FieldObj *ent, EnemyFn *nextState)
 {
     ent->ai.ready = 0;
     ent->ai.busy = 1;
-    *nextState = fall_landing_pick_1d8;
+    *nextState = drifter_sink_unused;
 }
 
 /*
@@ -1550,7 +1550,7 @@ void fall_landing_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *nextH
 
 /* Landing check of a falling enemy (the _alt variant of fall_landing_check_1d8): applies one frame of
  * gravity (dz loses moveStepZ) and clears the cell's flag bit when the cell has it. Once the enemy has
- * reached its floor (moveDestZ), it picks the next state: chase its partner (enemy_seek_partner_axis) when
+ * reached its floor (moveDestZ), it picks the next state: chase its partner (drifter_start_chase_unused) when
  * ai.broInReach, ai.chasesBro are both set, otherwise wander (start_axis_wander_alt). */
 void fall_landing_check_1d8_alt(struct Room *parent, struct FieldObj *ent, EnemyFn *stateOut)
 {
@@ -1570,7 +1570,7 @@ void fall_landing_check_1d8_alt(struct Room *parent, struct FieldObj *ent, Enemy
     {
         if (ent->ai.chasesBro)
         {
-            *stateOut = enemy_seek_partner_axis;
+            *stateOut = drifter_start_chase_unused;
         }
         else
         {
@@ -2269,9 +2269,9 @@ void obj_enter_ai(void *parent, struct FieldObj *obj)
     obj->u.enemy.startsWithBody = 0;
     obj_load_anim_table(obj);
     obj_load_record(obj->sprite, 9, -1, NULL, 0);
-    obj_set_motion_a_08046AA4(obj, 2, 0, 0x10, 1);
-    obj_set_motion_b(obj, 2, 0, 0x10, 1);
-    obj_advance_axes(obj);
+    obj_tween_scale_x(obj, 2, 0, 0x10, 1);
+    obj_tween_scale_y(obj, 2, 0, 0x10, 1);
+    obj_step_tweens(obj);
     obj_clear_flags_2b5_30(obj);
     obj_clear_flags_2b5_c0(obj);
     obj_set_sprite_link(obj, 0);
@@ -2303,15 +2303,15 @@ void ai_seek_target(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 
             obj_set_sprite_link(obj, 1);
             speed = *(((const struct GlurpParams *)obj->ai.rec)->growSpeed + rand_below(4, mt19937_next()));
-            obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, speed);
-            obj_set_motion_b(obj, 2, 0, 0x100, speed);
-            obj_advance_axes(obj);
+            obj_tween_scale_x(obj, 2, 0, 0x100, speed);
+            obj_tween_scale_y(obj, 2, 0, 0x100, speed);
+            obj_step_tweens(obj);
             *slot = ai_check_flags_c0;
         }
     }
 }
 
-/* AI state after ai_seek_target's jump: waits for both motions started with obj_set_motion_a_08046AA4 and its
+/* AI state after ai_seek_target's jump: waits for both motions started with obj_tween_scale_x and its
  * twin to end, noting each in ai.bit2, ai.bit3. Once both are done the object can be touched again, stops the
  * bros, allows actions, gets a 0xE00 x 0x100 x 0x800 box and goes on to ai_choose_move_target. */
 void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
@@ -2319,7 +2319,7 @@ void ai_check_flags_c0(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     struct FieldObjAi *ai;
     u8 moving;
 
-    moving = obj_flags_2b5_30_set(obj);
+    moving = obj_scale_x_tween_running(obj);
     if (moving == 0)
     {
         obj_clear_flags_2b5_30(obj);

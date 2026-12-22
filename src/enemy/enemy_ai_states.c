@@ -29,10 +29,8 @@
 
 struct Room;
 
-/* Enemy state for a hovering enemy: runs its current AI handler, then (unless it is aiming at,
- * moving to or returning from a hero) bobs it up and down on a sine wave above landZ and moves
- * landZ towards the record's hover height above the ground (posZ) at the record's hover speed. */
-void enemy_state_wander_run(struct Room *room, struct FieldObj *enemy)
+/* Runs the current step and lets the Parabeanie hover and bob, except while it aims, dives or flies home. */
+void parabeanie_run(struct Room *room, struct FieldObj *enemy)
 {
     const struct ParabeanieParams *rec = enemy->ai.rec;
     EnemyFn *handler = enemy->ai.handler;
@@ -48,8 +46,8 @@ void enemy_state_wander_run(struct Room *room, struct FieldObj *enemy)
 
     (*handler)(room, enemy, handler);
     next = *handler;
-    if (next == enemy_aim_at_partner || next == enemy_move_to_partner_3d || next == enemy_move_home_3d ||
-        next == enemy_z_step_done_wait)
+    if (next == parabeanie_start_aim || next == parabeanie_dive || next == parabeanie_start_return ||
+        next == parabeanie_return)
         return;
     bobAmp = rec->hover.bobAmp;
     height = enemy->pivotZ - enemy->posZ;
@@ -76,10 +74,8 @@ void enemy_state_wander_run(struct Room *room, struct FieldObj *enemy)
     }
 }
 
-/* Enemy idle wait: counts the wait timer down. When it runs out, aims at the partner if one is in the
- * sensor, else restarts the wait from the record and picks a random wander time (table entries 0x14-0x17)
- * before moving on to wander at a random edge. */
-void enemy_wait_then_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Wanders and looks for a bro every lookInterval frames; one in sight is dived at. */
+void parabeanie_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -94,7 +90,7 @@ void enemy_wait_then_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *
     {
         if (enemy_bro_in_sight(room, enemy))
         {
-            handler[0] = enemy_aim_at_partner;
+            handler[0] = parabeanie_start_aim;
             return;
         }
         next = rec->lookInterval;
@@ -112,13 +108,11 @@ void enemy_wait_then_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *
     pick = rand_below(4, rnd);
     ai->waitTimer = *(wander->wait + pick);
     handler[0] = enemy_wait;
-    handler[3] = enemy_wander_random_edge;
+    handler[3] = parabeanie_start_wander;
 }
 
-/* Enemy AI step: the hero has come into view. Picks a random variant (0-3), shows its aiming
- * frame, turns to face the hero in front (or the leading one) and aims
- * for the variant's aim time before enemy_move_to_partner_3d leaps. */
-void enemy_aim_at_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Has seen a bro: turns to them and aims for aimTime frames. */
+void parabeanie_start_aim(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct ParabeanieParams *rec = enemy->ai.rec;
@@ -127,7 +121,7 @@ void enemy_aim_at_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     u8 facing;
 
     /* the hero in front, or the leading one (playerSteers) */
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     variant = rand_below(4, mt19937_next());
     ai->index = variant;
     enemy->state = 1;
@@ -136,13 +130,11 @@ void enemy_aim_at_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     obj_set_cell_coord(enemy, facing + 4, 0);
     ai->bit4 = 0; /* not ENEMY_AI_MOVING */
     ai->waitTimer = *(rec->aimTime + ai->index);
-    handler[0] = enemy_move_to_partner_3d;
+    handler[0] = parabeanie_dive;
 }
 
-/* Enemy AI step: while aiming (timerB counts down), face the active hero; when it runs out, leap
- * in 3D at where the hero will be in 16 frames, at the variant's leap speed,
- * remembering the start spot. Once the leap is over, head back there (enemy_move_home_3d). */
-void enemy_move_to_partner_3d(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Keeps facing the bro while it aims, then dives to where they will be in 16 frames. */
+void parabeanie_dive(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct ParabeanieParams *rec = enemy->ai.rec;
@@ -152,7 +144,7 @@ void enemy_move_to_partner_3d(struct Room *room, struct FieldObj *enemy, EnemyFn
     if (enemy->ai.waitTimer != 0)
     {
         /* the hero in front, or the leading one (playerSteers) */
-        bro = enemy_target_partner(room);
+        bro = enemy_target_bro(room);
         facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
         if (DIV(enemy->dir, 2) != facing)
         {
@@ -173,16 +165,13 @@ void enemy_move_to_partner_3d(struct Room *room, struct FieldObj *enemy, EnemyFn
     {
         if (enemy_move_step_xyz(enemy) == 0)
         {
-            *handler = enemy_move_home_3d;
+            *handler = parabeanie_start_return;
         }
     }
 }
 
-/* Enemy AI step after its wait: picks a random variant (table[variant] is the speed,
- * table[variant + 4] the sprite frame), then a random kick (table[0x18 + side]) and collides with
- * the owner's active partner in the 0x22 box via enemy_wander_to. Hands over to
- * enemy_touch_partner_or_step. */
-void enemy_collide_random_kick(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts a wandering move near the bro. */
+void tanoomba_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     s8 variant;
@@ -199,17 +188,15 @@ void enemy_collide_random_kick(struct Room *room, struct FieldObj *enemy, EnemyF
     speed = *(wander->speed + variant);
     side = rand_below(2, mt19937_next());
     kick = *(wander->length + side);
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     enemy_wander_to(room, enemy, bro, kick, speed, wander->stepXChance, wander->stepYChance,
                     BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-    *handler = enemy_touch_partner_or_step;
+    *handler = tanoomba_wander;
 }
 
-/* Enemy AI step: when its timer has run out and a hero touches it inside its 0x22 box on its own
- * height (or the other hero is on its height), turn to that hero (enemy_turn_to_partner); else the
- * timer restarts at the record's wait time. Meanwhile it keeps walking; once the walk ends it waits
- * a random variant's time (table[0x14..0x17]) and then kicks (enemy_collide_random_kick). */
-void enemy_touch_partner_or_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Wanders and looks for the bros every lookInterval frames. It only goes for one that stands on its own
+ * floor. */
+void tanoomba_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -222,19 +209,19 @@ void enemy_touch_partner_or_step(struct Room *room, struct FieldObj *enemy, Enem
 
     if (left == 0)
     {
-        if (find_touching_partner(room, enemy, &bro))
+        if (tanoomba_sees_bro(room, enemy, &bro))
         {
             enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
             if (point_in_box(box, enemy, 0x7FFF, 0))
             {
                 if (bro->posZ == enemy->posZ)
                 {
-                    handler[0] = enemy_turn_to_partner;
+                    handler[0] = tanoomba_notice;
                     return;
                 }
                 if (bro != room->subB && room->subB->posZ == enemy->posZ)
                 {
-                    handler[0] = enemy_turn_to_partner;
+                    handler[0] = tanoomba_notice;
                     return;
                 }
             }
@@ -253,13 +240,11 @@ void enemy_touch_partner_or_step(struct Room *room, struct FieldObj *enemy, Enem
     pick = rand_below(4, mt19937_next());
     ai->waitTimer = *(wander->wait + pick);
     handler[0] = enemy_wait;
-    handler[3] = enemy_collide_random_kick;
+    handler[3] = tanoomba_start_wander;
 }
 
-/* Enemy AI step: turn to face the active hero (the 8-way direction to it, halved to the
- * sprite's 4-way facing), pick a random variant, show its frame and set its wait time, then
- * play the sprite and hand over to enemy_wait_sprite_timer. */
-void enemy_turn_to_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Has seen a bro: turns to them and shows it for noticeTime frames. */
+void tanoomba_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct TanoombaParams *rec = enemy->ai.rec;
@@ -270,7 +255,7 @@ void enemy_turn_to_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     u16 wait;
     u16 *variant;
 
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
     if (DIV(enemy->dir, 2) != facing)
     {
@@ -286,13 +271,11 @@ void enemy_turn_to_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     enemy->sprite->animSpeed = *(rec->noticeAnimSpeed + *variant);
     obj_load_record(enemy->sprite, 3, -1, NULL, zero);
     sprite_step_e6a0(enemy->sprite);
-    *handler = enemy_wait_sprite_timer;
+    *handler = tanoomba_notice_wait;
 }
 
-/* Starts an enemy's walk that follows a partner: loads the walk animation, picks the partner from
- * the owner's active entry, starts the move toward it, and saves the start position in the AI
- * block for the leap. Then the AI goes on with enemy_partner_walk_step. */
-void enemy_start_partner_walk(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts walking to the bro; where it stands is the home to come back to. */
+void tanoomba_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct TanoombaParams *rec = enemy->ai.rec;
@@ -307,7 +290,7 @@ void enemy_start_partner_walk(struct Room *room, struct FieldObj *enemy, EnemyFn
     enemy->sprite->animSpeed = *(rec->walkAnimSpeed + enemy->ai.index);
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
     enemy->state = 1;
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     enemy->state = 1;
     obj_load_record(enemy->sprite, 3, -1, NULL, 0);
     sprite_step_e6a0(enemy->sprite);
@@ -319,14 +302,12 @@ void enemy_start_partner_walk(struct Room *room, struct FieldObj *enemy, EnemyFn
     ai->homeZOffset = enemy->zOffset;
     ai->ready = 0;
     ai->bit4 = 0;
-    *handler = enemy_partner_walk_step;
+    *handler = tanoomba_chase;
 }
 
-/* Enemy AI step for a walk that follows a partner: while a walk is under way it waits for the
- * sprite's animation and then re-aims; otherwise, when its timer runs out, it picks a hero (or
- * the group's target) on its level, aims at it and walks to it. It goes home when it has left
- * its area or has no partner to walk to. Between walks it steps its position. */
-void enemy_partner_walk_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Walks after the active bro in short bursts, each aimed anew, and goes home when it has left its area or
+ * there is no active bro. */
+void tanoomba_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct TanoombaParams *rec = enemy->ai.rec;
@@ -359,12 +340,12 @@ void enemy_partner_walk_step(struct Room *room, struct FieldObj *enemy, EnemyFn 
         inBox = point_in_box(box, enemy, 0x7FFF, 0);
         if (!inBox)
         {
-            *handler = enemy_start_return_home;
+            *handler = tanoomba_start_return;
             return;
         }
         if (find_active_entry(room, &activeIdx) == 0)
         {
-            *handler = enemy_start_return_home;
+            *handler = tanoomba_start_return;
             return;
         }
         bro = *(room->entries + activeIdx);
@@ -372,7 +353,7 @@ void enemy_partner_walk_step(struct Room *room, struct FieldObj *enemy, EnemyFn 
         {
             if (bro != room->subB && room->subB->posZ != enemy->posZ)
             {
-                *handler = enemy_start_return_home;
+                *handler = tanoomba_start_return;
                 return;
             }
             bro = room->subB;
@@ -406,10 +387,8 @@ struct FieldObj;
 
 struct Room;
 
-/* Sends the enemy back to its home point (where enemy_engage_setup saved it): mode 4, sprite
- * frame homeAnimSpeed, angle02 and its cell turned towards home, and a move there at speed
- * homeSpeed; enemy_wait_after_step_b takes over when it arrives. */
-void enemy_start_return_home(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts the way home. */
+void tanoomba_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *home = &enemy->ai;
     const struct TanoombaParams *rec = enemy->ai.rec;
@@ -425,12 +404,11 @@ void enemy_start_return_home(struct Room *room, struct FieldObj *enemy, EnemyFn 
     obj_set_cell_coord(enemy, cell, 0);
     speed = *(rec->homeSpeed + home->index);
     enemy_start_move(enemy, home->homeX, home->homeY, speed, zero);
-    *handler = enemy_wait_after_step_b;
+    *handler = tanoomba_return;
 }
 
-/* find_touching_partner as enemy_idle_handler has it inlined: the active partner, if it is inside
- * the enemy's 0x11 x 0x1C box. */
-static inline u8 touching_partner(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
+/* tanoomba_sees_bro without the test for NULL. */
+static inline u8 bob_omb_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
 {
     u8 idx;
     s16 box[8];
@@ -453,11 +431,8 @@ static inline u8 touching_partner(struct Room *room, struct FieldObj *enemy, str
     return 1;
 }
 
-/* Picks one of four random collide reactions (frame, speed, one of two kicks, push offsets),
- * from the ROM record when ai.bit4 is set (mode 2, cells +4) or from the actor's own
- * table otherwise (mode 4), knocks the actor back off the active partner (or the default one
- * playerSteers picks), turns its cell to its facing and goes on to enemy_idle_handler. */
-void enemy_collide_then_idle(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts a wandering move near the bro; with its fuse lit (ai.bit4) it runs fast. */
+void bob_omb_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     const struct BobOmbParams *rec = enemy->ai.rec;
@@ -473,11 +448,11 @@ void enemy_collide_then_idle(struct Room *room, struct FieldObj *enemy, EnemyFn 
     if (enemy->ai.bit4)
     {
         enemy->state = 2;
-        enemy->sprite->animSpeed = *(rec->hoverAnimSpeed + enemy->ai.index);
-        speed = *(rec->hoverMoveSpeed + enemy->ai.index);
-        kick = *(rec->hoverLength + rand_below(2, mt19937_next()));
-        offX = rec->hoverStepXChance;
-        offY = rec->hoverStepYChance;
+        enemy->sprite->animSpeed = *(rec->litAnimSpeed + enemy->ai.index);
+        speed = *(rec->litSpeed + enemy->ai.index);
+        kick = *(rec->litLength + rand_below(2, mt19937_next()));
+        offX = rec->litStepXChance;
+        offY = rec->litStepYChance;
         cellOffset = 4;
     }
     else
@@ -490,18 +465,18 @@ void enemy_collide_then_idle(struct Room *room, struct FieldObj *enemy, EnemyFn 
         offY = enemy->ai.params.wander.stepYChance;
         cellOffset = 0;
     }
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     enemy_wander_to(room, enemy, bro, kick, speed, offX, offY, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     // facing / 2
     cell = DIV(enemy->dir, 2);
     obj_set_cell_coord(enemy, cell + cellOffset, 0);
-    *handler = enemy_idle_handler;
+    *handler = bob_omb_wander;
 }
 
-/* Enemy idle: counts its idle timer down; a partner standing at its height starts an engage. Otherwise, when
- * the countdown ends and the random roll passes, it starts walking (or the other way round when the walk
- * timer is up), and between those it stays idle with a new wait picked from the enemy's table. */
-void enemy_idle_handler(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Wanders and charges at a bro on its own floor. With litChance percent after a move its fuse is lit: then
+ * it only runs around for litTime frames and swells at the end. litPause (counted in homeZOffset) lies
+ * between two of these runs. */
+void bob_omb_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *home = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -513,16 +488,16 @@ void enemy_idle_handler(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     {
         if (home->timer == 0)
         {
-            if (touching_partner(room, enemy, &bro))
+            if (bob_omb_sees_bro(room, enemy, &bro))
             {
                 if (bro->posZ == enemy->posZ)
                 {
-                    *handler = enemy_engage_setup;
+                    *handler = bob_omb_notice;
                     return;
                 }
                 if (bro != room->subB && room->subB->posZ == enemy->posZ)
                 {
-                    *handler = enemy_engage_setup;
+                    *handler = bob_omb_notice;
                     return;
                 }
             }
@@ -540,9 +515,9 @@ void enemy_idle_handler(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
             enemy->state = 2;
             cell = DIV(enemy->dir, 2);
             obj_set_cell_coord(enemy, cell, 0);
-            home->homeZOffset = rec->hoverTime;
+            home->homeZOffset = rec->litPause;
             home->bit4 = 0;
-            *handler = enemy_begin_motion;
+            *handler = bob_omb_start_swell;
             return;
         }
     }
@@ -552,39 +527,35 @@ void enemy_idle_handler(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     }
     if (enemy_move_step_4(enemy))
         return;
-    if (!home->bit4 && home->homeZOffset == 0 && (u8)rand_below(100, mt19937_next()) < rec->hoverChance)
+    if (!home->bit4 && home->homeZOffset == 0 && (u8)rand_below(100, mt19937_next()) < rec->litChance)
     {
         enemy->state = 2;
         cell = DIV(enemy->dir, 2);
         obj_set_cell_coord(enemy, cell + 4, 0);
         home->bit4 = 1;
-        *handler = enemy_begin_motion;
+        *handler = bob_omb_start_swell;
     }
     else if (home->bit4)
     {
-        *handler = enemy_collide_then_idle;
+        *handler = bob_omb_start_wander;
     }
     else
     {
         home->waitTimer = *(wander->wait + rand_below(4, mt19937_next()));
         handler[0] = enemy_wait;
-        handler[3] = enemy_collide_then_idle;
+        handler[3] = bob_omb_start_wander;
     }
 }
 
-/*
- * Starts an enemy's charge: picks the active partner (or the default one playerSteers picks),
- * sets mode 1 and animSpeed to noticeAnimSpeed, turns towards the partner, waits noticeTime
- * frames (timerB) and saves where it stands as its home point. enemy_charge_handler takes over.
- */
-void enemy_engage_setup(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Has seen a bro: turns to them and waits noticeTime frames; where it stands is the home to come back to. */
+void bob_omb_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *home = &enemy->ai;
     const struct BobOmbParams *rec = enemy->ai.rec;
     struct FieldObj *bro;
     u8 wait;
 
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     enemy->state = 1;
     enemy->animSpeed = *(rec->noticeAnimSpeed + home->index);
     enemy->dir = vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY);
@@ -594,14 +565,12 @@ void enemy_engage_setup(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     home->waitTimer = wait;
     home->homeX = enemy->posX;
     home->homeY = enemy->posY;
-    *handler = enemy_charge_handler;
+    *handler = bob_omb_charge;
 }
 
-/* Enemy charge state. While timerB counts down the enemy waits; when it runs out it faces the
- * active partner and charges at where the partner will be in 20 frames (or sways, with no
- * partner). Once the move ends, an enemy still inside its own 0x12 box waits homeWait
- * frames and collides, otherwise it returns home. */
-void enemy_charge_handler(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Charges at where the bro will be in 20 frames once the wait is over. After that it wanders on if it is
+ * still in its home, else it goes back. */
+void bob_omb_charge(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 zero = 0;
     struct FieldObjAi *home = &enemy->ai;
@@ -622,7 +591,7 @@ void enemy_charge_handler(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
         }
         if (!find_active_entry(room, &partnerIdx))
         {
-            handler[0] = enemy_sway_then_check;
+            handler[0] = bob_omb_lost_bro;
             return;
         }
         bro = *(room->entries + partnerIdx);
@@ -641,19 +610,17 @@ void enemy_charge_handler(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
             enemy->ai.waitTimer = *(rec->homeWait + home->index);
             handler[0] = enemy_wait;
             handler[3] = enemy_start_stroll;
-            handler[1] = enemy_collide_then_idle;
+            handler[1] = bob_omb_start_wander;
         }
         else
         {
-            handler[0] = contact_states_enemy_return_home;
+            handler[0] = bob_omb_start_return;
         }
     }
 }
 
-/* Enemy sway state (a charge with no partner): the sprite frame follows swayPhase, which advances
- * by swayStep each frame. When timerB runs out it sets mode 1 and turns its cell to its facing;
- * an enemy still inside its own 0x22 box then wanders and collides, otherwise it returns home. */
-void enemy_sway_then_check(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* No active bro to charge at: its animation slows down or speeds up until the time is over. */
+void bob_omb_lost_bro(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s16 box[8];
 
@@ -668,19 +635,17 @@ void enemy_sway_then_check(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         if (point_in_box(box, enemy, 0x7FFF, 0))
         {
             handler[0] = enemy_start_stroll;
-            handler[1] = enemy_collide_then_idle;
+            handler[1] = bob_omb_start_wander;
         }
         else
         {
-            handler[0] = contact_states_enemy_return_home;
+            handler[0] = bob_omb_start_return;
         }
     }
 }
 
-/* Sends the enemy back to its home point after a charge or sway that left its box: like
- * enemy_start_return_home, but with sprite speed homeAnimSpeed and move speed homeSpeed
- * and enemy_wait_after_step taking over when it arrives. */
-void contact_states_enemy_return_home(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts the way home. */
+void bob_omb_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *home = &enemy->ai;
     const struct BobOmbParams *rec = enemy->ai.rec;
@@ -696,12 +661,11 @@ void contact_states_enemy_return_home(struct Room *room, struct FieldObj *enemy,
     obj_set_cell_coord(enemy, cell, 0);
     speed = *(rec->homeSpeed + home->index);
     enemy_start_move(enemy, home->homeX, home->homeY, speed, zero);
-    *handler = enemy_wait_after_step;
+    *handler = bob_omb_return;
 }
 
-/* Runs when the enemy's walk home is done: loads homeWait into
- * timerB and sets the next states to enemy_wait, enemy_collide_then_idle and enemy_start_stroll. */
-void enemy_wait_after_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Walks home, then waits and goes on wandering. */
+void bob_omb_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct BobOmbParams *rec = enemy->ai.rec;
 
@@ -710,26 +674,23 @@ void enemy_wait_after_step(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         enemy->ai.waitTimer = *(rec->homeWait + enemy->ai.index);
         handler[0] = enemy_wait;
         handler[3] = enemy_start_stroll;
-        handler[1] = enemy_collide_then_idle;
+        handler[1] = bob_omb_start_wander;
     }
 }
 
-/* First step of an enemy's motion: starts motion mode 2 with hoverHeight and riseSpeed,
-   advances its axes, clears flags1D6 bit0, and makes enemy_start_motion_if_free the next handler. */
-void enemy_begin_motion(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* The fuse has burnt down: swells to swellScale. */
+void bob_omb_start_swell(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct BobOmbParams *rec = enemy->ai.rec;
 
-    obj_set_motion_a_08046AA4(enemy, 2, 0, rec->hoverHeight, rec->riseSpeed);
-    obj_advance_axes(enemy);
+    obj_tween_scale_x(enemy, 2, 0, rec->swellScale, rec->swellTime);
+    obj_step_tweens(enemy);
     enemy->ai.ready = 0;
-    handler[0] = enemy_start_motion_if_free;
+    handler[0] = bob_omb_swell;
 }
 
-/* Contact-state handler that sends an enemy back to idle: sets bit 4 of its flags33E, resets its record
- * fields, clears its timer, ai.bit4 and homeDz, then runs enemy_run with enemy_collide_then_idle as
- * the handler. */
-void contact_states_enemy_reset_idle(void *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Behaviour 22: a Bob-omb. */
+void bob_omb_start(void *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
@@ -737,12 +698,11 @@ void contact_states_enemy_reset_idle(void *room, struct FieldObj *enemy, EnemyFn
     enemy->ai.bit4 = 0;
     enemy->ai.homeZOffset = 0;
     enemy->ai.state = enemy_run;
-    enemy->ai.handler[0] = enemy_collide_then_idle;
+    enemy->ai.handler[0] = bob_omb_start_wander;
 }
 
-/* Looks up the owner's active entry and tests its oriented box against ent's box (format 0x11,
-   offset 0x1C). Returns 1 and stores the entry in *out when they touch (out may be NULL), else 0. */
-u8 find_touching_partner(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
+/* Whether the active bro is in the enemy's sight; they go to *out, which may be NULL. */
+u8 tanoomba_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
 {
     u8 activeIdx;
     s16 box[8];
@@ -765,9 +725,8 @@ u8 find_touching_partner(struct Room *room, struct FieldObj *enemy, struct Field
     return 1;
 }
 
-/* Runs once the enemy's step has ended (enemy_move_step_5 returns 0): starts its wait timer from
- * homeWait, and sets the next handlers (out[0], out[1], out[3]) for the wait. */
-void enemy_wait_after_step_b(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Walks home, then waits and goes on wandering. */
+void tanoomba_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct TanoombaParams *rec = enemy->ai.rec;
 
@@ -776,35 +735,33 @@ void enemy_wait_after_step_b(struct Room *room, struct FieldObj *enemy, EnemyFn 
         enemy->ai.waitTimer = *(rec->homeWait + enemy->ai.index);
         handler[0] = enemy_wait;
         handler[3] = enemy_start_stroll;
-        handler[1] = enemy_collide_random_kick;
+        handler[1] = tanoomba_start_wander;
     }
 }
 
-/* Wait state for an enemy: once its animation has ended, counts down ai.waitTimer (the frames left to wait).
- * When the count reaches zero, the enemy's next handler becomes enemy_start_partner_walk. */
-void enemy_wait_sprite_timer(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Waits for the end of the animation and the noticeTime, then chases. */
+void tanoomba_notice_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     if (enemy->sprite->flags.bits.animDone)
     {
         if (--enemy->ai.waitTimer == 0)
         {
-            handler[0] = enemy_start_partner_walk;
+            handler[0] = tanoomba_start_chase;
         }
     }
 }
 
-/* Contact-state handler that sends an enemy to the random kick: sets bit 4 of its flags33E, resets its
- * record fields, then runs enemy_run with enemy_collide_random_kick as the handler. Unlike
- * contact_states_enemy_reset_idle it leaves the timer and homeDz alone. */
-void enemy_reset_state_b(void *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Behaviour 21: a Tanoomba. */
+void tanoomba_start(void *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
     enemy->ai.state = enemy_run;
-    enemy->ai.handler[0] = enemy_collide_random_kick;
+    enemy->ai.handler[0] = tanoomba_start_wander;
 }
 
-void enemy_z_step_done_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Flies home, then waits and goes on wandering. */
+void parabeanie_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct ParabeanieParams *rec = enemy->ai.rec;
     u8 done = enemy_move_step_xyz(enemy);
@@ -819,11 +776,12 @@ void enemy_z_step_done_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *
         enemy->ai.waitTimer = *(rec->homeWait + enemy->ai.index);
         handler[0] = enemy_wait;
         handler[3] = enemy_start_stroll;
-        handler[1] = enemy_wander_random_edge;
+        handler[1] = parabeanie_start_wander;
     }
 }
 
-void enemy_move_home_3d(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts the way back up to where the dive began. */
+void parabeanie_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct ParabeanieParams *rec = enemy->ai.rec;
     u16 speed;
@@ -836,25 +794,25 @@ void enemy_move_home_3d(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     relative = 0;
     enemy_start_move_xyz(enemy, enemy->ai.homeX, enemy->ai.homeY, enemy->ai.homeZ + enemy->ai.homeZOffset,
                          speed, relative);
-    handler[0] = enemy_z_step_done_wait;
+    handler[0] = parabeanie_return;
 }
 
-void enemy_wander_random_edge(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts a wandering move near the bro. */
+void parabeanie_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     /* Starts a wander to a random edge of the box: picks a speed and a step count from the enemy's
-       table at random, walks to the edge with them, then moves on to enemy_wait_then_wander. */
+       table at random, walks to the edge with them, then moves on to parabeanie_wander. */
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     s32 distIdx = rand_below(4, mt19937_next());
     u16 speed = *(wander->speed + distIdx);
     s32 stepsIdx = rand_below(2, mt19937_next());
 
     enemy_wander_straight(enemy, *(wander->length + stepsIdx), speed);
-    handler[0] = enemy_wait_then_wander;
+    handler[0] = parabeanie_wander;
 }
 
-/* Starts an enemy wandering: marks it (startsWithBody), reloads its record fields, lands it at
-   its current Z plus dz, takes the record's hop step and sends it to the wander-run state. */
-void enemy_start_wander_setup(void *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Behaviour 17: a Parabeanie. */
+void parabeanie_start(void *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct ParabeanieParams *rec = enemy->ai.rec;
 
@@ -864,12 +822,12 @@ void enemy_start_wander_setup(void *room, struct FieldObj *enemy, EnemyFn *handl
     enemy->arcPos = 0;
     enemy->arcStep = rec->hover.bobSpeed;
     enemy->ai.timer = 0;
-    enemy->ai.state = enemy_state_wander_run;
-    enemy->ai.handler[0] = enemy_wander_random_edge;
+    enemy->ai.state = parabeanie_run;
+    enemy->ai.handler[0] = parabeanie_start_wander;
 }
 
-/* Picks one of the record's four variants at random and loads its sprite frame and wait timer. */
-void enemy_rand_setup(struct FieldObj *enemy)
+/* Unused: picks one of the four moods. */
+void lakipea_pick_mood(struct FieldObj *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct LakipeaParams *rec = ai->rec;
@@ -880,8 +838,8 @@ void enemy_rand_setup(struct FieldObj *enemy)
     enemy->ai.handler[0] = lakipea_wait_throw;
 }
 
-/* Returns 1 if target is behind one of ent's barriers, else 0. */
-u8 enemy_sensor_hit(struct FieldObj *enemy, struct FieldObj *target)
+/* Whether `target` is behind one of the enemy's barriers, seen from the enemy. */
+u8 sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *target)
 {
     const struct SharpeaSensor *sensor = enemy->ai.sensor;
     u8 boxCount = sensor->barrierCount;
@@ -899,16 +857,13 @@ u8 enemy_sensor_hit(struct FieldObj *enemy, struct FieldObj *target)
     return 0;
 }
 
-/* Idle state for an enemy sibling: does nothing, and waits until the sibling's jump is run from
- * sharpea_fly. */
-void enemy_sibling_noop_state(void)
+/* Does nothing while the Lakipea holds it. */
+void sharpea_held(void)
 {
 }
 
-/* Activates an enemy: resets its record fields, clears allowsActions and sets savedSolidToBros, zeroes
- * its timer, links its sprite, sets its mode to 1 and loads sprite record 3, then starts it in the run
- * state with sharpea_fly as its handler. */
-void enemy_activate(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* The Lakipea has thrown it: it becomes visible and flies (sharpea_fly). */
+void sharpea_thrown_start(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     enemy_load_wander_raw(enemy);
     enemy->allowsActions = 0;
@@ -922,9 +877,8 @@ void enemy_activate(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     enemy->ai.handler[0] = sharpea_fly;
 }
 
-/* Puts the enemy back to its reset state: sets startsWithBody, clears its record fields and timer, then
- * runs enemy_run as its state and sharpea_start_wander as its handler. */
-void enemy_reset_timer(void *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Behaviour 19: a Sharpea on its own. */
+void sharpea_start(void *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
@@ -933,10 +887,8 @@ void enemy_reset_timer(void *room, struct FieldObj *enemy, EnemyFn *handler)
     enemy->ai.handler[0] = sharpea_start_wander;
 }
 
-/* One frame of a fall: gravity adds 0x100 to the vertical speed dz. Once the enemy's height reaches
- * its target height (tgtZ), it switches to paratroopea_run and sets the first handler slot to
- * paratroopea_start_wander. */
-void enemy_fall_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Rises to its hovering height, faster and faster. */
+void paratroopea_take_off_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     enemy->zOffset += 0x100;
     if (enemy->posZ + enemy->zOffset >= enemy->moveDestZ)
@@ -946,20 +898,17 @@ void enemy_fall_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     }
 }
 
-/* Landing: reloads the enemy's sprite record at its current animation (cell 2), steps the sprite once,
-   clears the vertical speed, and makes enemy_partner_in_box_check the next handler. */
-void enemy_land_reload_sprite(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Sits down on the ground. */
+void paratroopea_sit(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     obj_load_record(enemy->sprite, enemy->sprite->anim, 2, NULL, 0);
     sprite_step_e6a0(enemy->sprite);
     enemy->zOffset = 0;
-    handler[0] = enemy_partner_in_box_check;
+    handler[0] = paratroopea_sit_wait;
 }
 
-/* Once the enemy has finished stepping, it waits: when enemy_move_step_5 reports no move left, it sets
- * the wait timer from homeWait and installs enemy_wait (the countdown), with
- * paratroopea_start_wander and enemy_start_stroll as the next states. */
-void enemy_wait_after_step_c(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Flies home, then waits and goes on wandering. */
+void paratroopea_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct ParatroopeaParams *rec = enemy->ai.rec;
 
@@ -972,9 +921,9 @@ void enemy_wait_after_step_c(struct Room *room, struct FieldObj *enemy, EnemyFn 
     }
 }
 
-/* Runs once the fall is over (enemy_move_step_xyz returns 0): ent lands at posZ + dz. If ent is inside its own
- * 0x22 box it starts wandering, followed by the kick. Otherwise it heads home. */
-void enemy_after_fall_check_box(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Climbs back to its hovering height. After that it wanders on if it is still in its home, else it goes
+ * back. */
+void paratroopea_climb(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s16 box[8];
     u8 moving = enemy_move_step_xyz(enemy);
@@ -996,10 +945,8 @@ void enemy_after_fall_check_box(struct Room *room, struct FieldObj *enemy, Enemy
     }
 }
 
-/* One frame of a hop's fall: the height drops by the fall speed (dz) and the speed grows by the acceleration
-   while the actor is still in the air. When the fall timer (behavior timerB) runs out, the motion bit
-   (unk33E_3) is cleared and the next state, out[1], becomes the current one, out[0]. */
-void enemy_hop_fall_then_next(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Falls after the strike until fallWait is over, then goes on with handler[1]. */
+void paratroopea_fall(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *behavior = &enemy->ai;
 
@@ -1022,9 +969,8 @@ void enemy_hop_fall_then_next(struct Room *room, struct FieldObj *enemy, EnemyFn
     }
 }
 
-/* Runs each frame of an xyz move. When enemy_move_step_xyz reports the move is over, the next state
- * becomes paratroopea_start_strike. */
-void enemy_xyz_step_done(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Rises above the bro. */
+void paratroopea_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     if (!enemy_move_step_xyz(enemy))
     {
@@ -1032,9 +978,8 @@ void enemy_xyz_step_done(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     }
 }
 
-/* Finds the active bro and stores them in *out (if it is not NULL). Returns 1 if they are in the enemy's
- * sight. */
-u8 find_partner_in_box(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
+/* Whether the active bro is in the enemy's sight; they go to *out, which may be NULL. */
+u8 troopea_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj **out)
 {
     u8 slot;
     s16 box[8];
@@ -1057,9 +1002,8 @@ u8 find_partner_in_box(struct Room *room, struct FieldObj *enemy, struct FieldOb
     return 0;
 }
 
-/* If the actor is outside its home
- * and it can't step there, returns without changing *out; otherwise sets out[0] to troopea_start_wander. */
-void enemy_box_point_then_collide(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Walks back until it is in its home or can get no further. */
+void troopea_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s16 box[8];
 
@@ -1071,9 +1015,8 @@ void enemy_box_point_then_collide(struct Room *room, struct FieldObj *enemy, Ene
     handler[0] = troopea_start_wander;
 }
 
-/* Dash towards the owner's target: remember the current position as home, then start a move
-   that leads the target by its velocity (vx/vy, scaled by 16). Next state: the box check after the step. */
-void enemy_dash_to_owner_target(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Dashes at where the bro will be in 16 frames; where it stands is the home to come back to. */
+void troopea_start_dash(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObj *bro = room->subA;
@@ -1083,12 +1026,11 @@ void enemy_dash_to_owner_target(struct Room *room, struct FieldObj *enemy, Enemy
     enemy->ai.homeY = enemy->posY;
     speed = *(((const struct TroopeaParams *)ai->rec)->dashSpeed + ai->index);
     enemy_start_move(enemy, bro->posX + (bro->speedX << 4), bro->posY + (bro->speedY << 4), speed, (u8)0);
-    *handler = enemy_after_step_box_check;
+    *handler = troopea_dash;
 }
 
-/* Once the sprite's flag 0x8 (bit 3 of flags12) is set, sets the actor's scale to 0x600, clears
- * its mode bit 0 and moves on to troopea_ready_dash. */
-void enemy_wait_sprite_flag_then_load(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Waits until it is in its shell; the shell is only 6 pixels high. */
+void troopea_notice_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     if (enemy->sprite->flags.bits.animDone)
     {
@@ -1098,9 +1040,8 @@ void enemy_wait_sprite_flag_then_load(struct Room *room, struct FieldObj *enemy,
     }
 }
 
-/* Collide callback that sends an enemy back to its run state: sets startsWithBody, reloads its record
- * fields, clears its timer, then makes enemy_run the state and troopea_start_wander the handler. */
-void enemy_reset_collide(void *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Behaviour 23: a Troopea or an Elite Troopea. */
+void troopea_start(void *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
@@ -1109,14 +1050,13 @@ void enemy_reset_collide(void *room, struct FieldObj *enemy, EnemyFn *handler)
     enemy->ai.handler[0] = troopea_start_wander;
 }
 
-/* Empty handler for entity mode 46: does nothing. */
-void entity_mode_46_noop(void)
+/* Behaviour 46, unused: does nothing. */
+void enemy_mode_none(void)
 {
 }
 
-/* Gives an enemy its default behaviour: a 30-frame wait (timerB), enemy_wait as its per-frame handler,
-   enemy_start_stroll as its prep step, speed2 0x200, and enemy_start_wander_rush as its callback. */
-void enemy_set_default_handlers(void *room, struct FieldObj *enemy)
+/* Unused: wanders and rushes at a bro in reach. */
+void enemy_mode_wander_rush(void *room, struct FieldObj *enemy)
 {
     enemy->ai.waitTimer = 0x1E;
     enemy->ai.handler[0] = enemy_wait;
@@ -1125,32 +1065,29 @@ void enemy_set_default_handlers(void *room, struct FieldObj *enemy)
     enemy->ai.nextHandler = enemy_start_wander_rush;
 }
 
-/* When the enemy is not busy: the first call starts its motion (mode 2, speed fallSpeed) and sets
- * ai.ready. Once it is set, the next call sets the wait timer (landWait) and hands
- * the enemy over to enemy_collide_then_idle through nextState. */
-void enemy_start_motion_if_free(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Shrinks again once it is as big as it gets, then goes on wandering. */
+void bob_omb_swell(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct BobOmbParams *rec = enemy->ai.rec;
 
     if (!enemy->ai.ready)
     {
-        if (!obj_flags_2b5_30_set(enemy))
+        if (!obj_scale_x_tween_running(enemy))
         {
-            obj_set_motion_a_08046AA4(enemy, 2, 0, 0x100, rec->fallSpeed);
-            obj_advance_axes(enemy);
+            obj_tween_scale_x(enemy, 2, 0, 0x100, rec->shrinkTime);
+            obj_step_tweens(enemy);
             enemy->ai.ready = 1;
         }
     }
-    else if (!obj_flags_2b5_30_set(enemy))
+    else if (!obj_scale_x_tween_running(enemy))
     {
-        enemy->ai.waitTimer = rec->landWait;
-        handler[0] = enemy_collide_then_idle;
+        enemy->ai.waitTimer = rec->litTime;
+        handler[0] = bob_omb_start_wander;
     }
 }
 
-/* If the owner's active partner stands inside the enemy's sensor box, sets *out to
- * paratroopea_take_off so the enemy turns to face it. */
-void enemy_partner_in_box_check(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Sits until the active bro is in its zone. */
+void paratroopea_sit_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 activeIdx;
     s16 box[8];
@@ -1167,12 +1104,9 @@ void enemy_partner_in_box_check(struct Room *room, struct FieldObj *enemy, Enemy
     }
 }
 
-/*
- * Picks the enemy's next handlers once its step has finished. handlers[0] ticks it and handlers[3]
- * waits for its frame. The box of the enemy's own record is checked against the enemy: inside, it
- * wanders or collides at random, outside, it aims and starts a move.
- */
-void enemy_after_step_box_check(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Dashes, then comes out of its shell. After that it wanders on if it is still in its home, else it goes
+ * back. */
+void troopea_dash(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s16 box[8];
 
@@ -1183,23 +1117,21 @@ void enemy_after_step_box_check(struct Room *room, struct FieldObj *enemy, Enemy
         if (point_in_box(box, enemy, 0x7FFF, 0))
         {
             handler[0] = enemy_wait;
-            handler[3] = enemy_load_frame_wait;
+            handler[3] = troopea_leave_shell;
             handler[2] = enemy_start_stroll;
             handler[1] = troopea_start_wander;
         }
         else
         {
             handler[0] = enemy_wait;
-            handler[3] = enemy_load_frame_wait;
+            handler[3] = troopea_leave_shell;
             handler[2] = troopea_start_return;
         }
     }
 }
 
-/* Sets the enemy's frame from its record (byte at index + 0x32), sets its mode field0 and the sprite's
-   flags12 field1 to 1, loads animation 5 on the sprite, and makes enemy_sprite_scale_check the next
-   handler. */
-void enemy_load_frame_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts to come out of its shell. */
+void troopea_leave_shell(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct TroopeaParams *rec = enemy->ai.rec;
 
@@ -1208,13 +1140,11 @@ void enemy_load_frame_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj_load_record(enemy->sprite, 5, 0, NULL, 0);
     sprite_step_e6a0(enemy->sprite);
-    handler[0] = enemy_sprite_scale_check;
+    handler[0] = troopea_leave_shell_wait;
 }
 
-/* Handler that waits for the enemy's sprite to grow past scale point 0x18F (sprite unk2C). Then the
- * enemy takes scale 0x1200, loads animation 7, goes back to mode 0, and hands over to the handler
- * queued in slot 2 (handlers[0] = handlers[2]). */
-void enemy_sprite_scale_check(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Waits until it stands again; it is 18 pixels high then. */
+void troopea_leave_shell_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     if (enemy->sprite->animTime > 0x18F)
     {
@@ -1226,10 +1156,8 @@ void enemy_sprite_scale_check(struct Room *room, struct FieldObj *enemy, EnemyFn
     }
 }
 
-/* AI state: runs the current handler, then checks whether the owner's active hero is inside the
- * enemy's detection box (rec->detectBox). If so, the enemy goes through enemy_enter_next_state on to
- * enemy_contact_state_handler. */
-void enemy_contact_check_state(struct Room *room, struct FieldObj *enemy)
+/* Wanders until the active bro is in its sight. */
+void spiny_wander(struct Room *room, struct FieldObj *enemy)
 {
     u8 heroIdx;
     struct FieldObj *bro;
@@ -1249,17 +1177,14 @@ void enemy_contact_check_state(struct Room *room, struct FieldObj *enemy)
         ENEMY_BOX_TO_PIXELS(box, rec->sight);
         if ((u8)boxes_overlap_oriented(box, enemy, bro, box[4], box[5]))
         {
-            enemy->ai.state = enemy_enter_next_state;
-            enemy->ai.nextState = enemy_contact_state_handler;
+            enemy->ai.state = spiny_enter_chase;
+            enemy->ai.nextState = spiny_chase;
         }
     }
 }
 
-/* AI state: runs the current handler, and once it reports done (ai.ready) checks whether the
- * owner's active hero touches the contact box in the enemy's record (bytes 0x36..0x3B, in 16ths).
- * Touching: runs enemy_run_handler_advance with enemy_start_dash as handler, then goes on to
- * enemy_enter_contact_state; otherwise enters enemy_enter_contact_state on the next frame. */
-void enemy_contact_state_handler(struct Room *room, struct FieldObj *enemy, EnemyFn *out)
+/* Turns to the bro. Once ready it dashes if they are close enough (attack), else it goes back to wandering. */
+void spiny_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *out)
 {
     struct FieldObjAi *ai = &enemy->ai;
     EnemyFn *handler = &enemy->ai.handler[0];
@@ -1279,19 +1204,18 @@ void enemy_contact_state_handler(struct Room *room, struct FieldObj *enemy, Enem
         enemy_edges_to_pixels(box, &((const struct SpinyParams *)enemy->ai.rec)->attack.x0);
         if ((u8)boxes_overlap_oriented(box, enemy, bro, box[4], box[5]))
         {
-            enemy->ai.state = enemy_run_handler_advance;
-            enemy->ai.nextState = enemy_enter_contact_state;
+            enemy->ai.state = spiny_dash;
+            enemy->ai.nextState = spiny_enter_wander;
             *handler = enemy_start_dash;
             enemy->ai.handler[1] = enemy_start_dash;
             return;
         }
     }
-    ai->state = enemy_enter_contact_state;
+    ai->state = spiny_enter_wander;
 }
 
-/* AI state: runs the enemy's current handler, then moves to its next state (stateNext) once the handler
- * is done: ai.ready set, or bits 2 and 3 both set. Otherwise the enemy stays in this state. */
-void enemy_run_handler_advance(struct Room *room, struct FieldObj *enemy)
+/* Dashes until the move is over or something stops it. */
+void spiny_dash(struct Room *room, struct FieldObj *enemy)
 {
     enemy->ai.handler[0](room, enemy, &enemy->ai.handler[0]);
     if (enemy->ai.ready || (enemy->ai.bit2 & enemy->ai.bit3))
@@ -1300,9 +1224,8 @@ void enemy_run_handler_advance(struct Room *room, struct FieldObj *enemy)
     }
 }
 
-/* AI state the enemy enters after the contact check: loads the parameters of the chase, makes nextState the
- * current state, has the enemy pick random targets, puts it on cell 4 and runs the new state at once. */
-void enemy_enter_next_state(struct Room *room, struct FieldObj *enemy)
+/* Loads the parameters of the chase and changes to ai.nextState. */
+void spiny_enter_chase(struct Room *room, struct FieldObj *enemy)
 {
     enemy_load_wander(enemy, PARAM_INDEX(struct SpinyParams, chaseGroups));
     enemy->ai.state = enemy->ai.nextState;
@@ -1313,32 +1236,27 @@ void enemy_enter_next_state(struct Room *room, struct FieldObj *enemy)
     enemy->ai.state(room, enemy);
 }
 
-/* AI state entered when a contact check starts again (see enemy_contact_state_handler). Loads record
- * fields 0 and the hit-box words, sets mode field0 to 3, makes enemy_contact_check_state the current
- * state with enemy_start_wander_move as its handler, then runs that state at once. */
-void enemy_enter_contact_state(struct Room *room, struct FieldObj *enemy)
+void spiny_enter_wander(struct Room *room, struct FieldObj *enemy)
 {
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy->state = 3;
-    enemy->ai.state = enemy_contact_check_state;
+    enemy->ai.state = spiny_wander;
     enemy->ai.handler[0] = enemy_start_wander_move;
     enemy->ai.handler[1] = enemy_start_wander_move;
-    enemy_contact_check_state(room, enemy);
+    spiny_wander(room, enemy);
 }
 
-/* Sets startsWithBody and moveStopsAtObjs on the enemy, then enters its contact state. */
-void enemy_mark_and_enter_contact(struct Room *room, struct FieldObj *enemy)
+/* Behaviour 25: a Spiny that dashes at the bros. */
+void spiny_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
     enemy->moveStopsAtObjs = 1;
-    enemy_enter_contact_state(room, enemy);
+    spiny_enter_wander(room, enemy);
 }
 
-/* AI state: if the active bro stands in the enemy's zone, the enemy engages: it loads its parameters, gets a
- * shadow and starts enemy_run_until_ready with enemy_end_countdown as handler, going on to
- * enemy_setup_wait. */
-void enemy_contact_engage(struct Room *room, struct FieldObj *enemy)
+/* Hangs in its tree until the active bro is in its zone, then lets go. */
+void pestnut_wait_hidden(struct Room *room, struct FieldObj *enemy)
 {
     u8 heroIdx;
     struct FieldObj *bro;
@@ -1371,15 +1289,14 @@ void enemy_contact_engage(struct Room *room, struct FieldObj *enemy)
     enemy->ai.busy = 1;
     enemy->ai.ready = 0;
     enemy->ai.state = state = enemy_run_until_ready;
-    enemy->ai.nextState = enemy_setup_wait;
-    enemy->ai.handler[0] = enemy_end_countdown;
-    enemy->ai.handler[1] = enemy_end_countdown;
+    enemy->ai.nextState = pestnut_enter_wander;
+    enemy->ai.handler[0] = pestnut_fall;
+    enemy->ai.handler[1] = pestnut_fall;
     state(room, enemy);
 }
 
-/* Once the sprite's animation is over: picks one of the four moods at random for the speeds and starts
- * moving to the point next of its sensor. enemy_check_flags then runs the move. */
-void pestnut_start_move(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Once it has opened: walks to the point `next` of its sensor, away from the tree. */
+void pestnut_start_leave(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s32 tileX;
     s32 tileY;
@@ -1410,16 +1327,13 @@ void pestnut_start_move(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
         enemy->ai.floorHeight = tileZ << 4;
         enemy_start_straight_move(enemy, 1, enemy->ai.vecX << 8, enemy->ai.vecY << 8);
         enemy_straight_move_step(enemy);
-        *handler = enemy_check_flags;
+        *handler = pestnut_leave;
     }
 }
 
-/*
- * Wait state (enemy_setup_wait): runs the movement handler and counts ai.timer down. Once it is 0,
- * if the active party member stands inside the enemy's zone (sensor) and overlaps its hit box
- * (HuntParams.sight), the enemy spots it: enemy_enter_queued_state, then enemy_chase_owner_step.
- */
-void enemy_wait_spot_owner(struct Room *room, struct FieldObj *enemy)
+/* Wanders and looks for the active bro every lookInterval frames; it goes for one that is in its zone and in
+ * its sight. */
+void pestnut_wander(struct Room *room, struct FieldObj *enemy)
 {
     EnemyFn *handler = enemy->ai.handler;
     const struct HuntParams *rec;
@@ -1446,8 +1360,8 @@ void enemy_wait_spot_owner(struct Room *room, struct FieldObj *enemy)
                 ENEMY_BOX_TO_PIXELS(box, rec->sight);
                 if ((u8)boxes_overlap_oriented(box, enemy, bro, box[4], box[5]) != 0)
                 {
-                    enemy->ai.state = enemy_enter_queued_state;
-                    enemy->ai.nextState = enemy_chase_owner_step;
+                    enemy->ai.state = pestnut_enter_chase;
+                    enemy->ai.nextState = pestnut_chase;
                 }
             }
         }
@@ -1458,12 +1372,12 @@ void enemy_wait_spot_owner(struct Room *room, struct FieldObj *enemy)
     }
 }
 
-// Chase step, set by enemy_wait_spot_owner once the enemy has spotted a bro: turns the
+// Chase step, set by pestnut_wander once the enemy has spotted a bro: turns the
 // enemy toward the active bro (one of 8 directions), runs its movement handler (0x1A0),
 // and when bit 0 of 0x1D6 is set checks the bro again. Inside the sensor area and the
-// record's attack box (HuntParams.attack) it engages (enemy_engage); otherwise it gives up and
-// goes back to waiting (enemy_setup_wait).
-void enemy_chase_owner_step(struct Room *room, struct FieldObj *enemy)
+// record's attack box (HuntParams.attack) it engages (pestnut_start_dash); otherwise it gives up and
+// goes back to waiting (pestnut_enter_wander).
+void pestnut_chase(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;
     u8 leadIdx;
@@ -1513,21 +1427,17 @@ void enemy_chase_owner_step(struct Room *room, struct FieldObj *enemy)
             if ((u8)boxes_overlap_oriented(box, enemy, bro, box[4], box[5]) != 0)
             {
                 ai->state = enemy_run_until_ready;
-                ai->nextState = enemy_setup_wait;
-                *handler = enemy_engage;
+                ai->nextState = pestnut_enter_wander;
+                *handler = pestnut_start_dash;
                 return;
             }
         }
-        ai->state = enemy_setup_wait;
+        ai->state = pestnut_enter_wander;
     }
 }
 
-/* Puts the enemy to rest: marks it (startsWithBody, hidesBodyForBattle), clears its record fields and its
- * timer, resets its body's state bits (allowsActions off, bit 3 on, bits 5-6 off; mode unk214 = 0;
- * blockedByOpenTop off; the 3-bit field at bits 15-17 of the word at +0x20C = 1; hasShadow on),
- * unlinks the body's sprite and deactivates it. The AI then runs enemy_run with
- * chuck_guy_start_wander as its movement handler. */
-void enemy_go_dormant(struct Room *room, struct FieldObj *enemy)
+/* Behaviour 27: a Chuck Guy. The body it throws is put away. */
+void chuck_guy_start(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObj *body = enemy->u.enemy.body;
 
@@ -1550,9 +1460,7 @@ void enemy_go_dormant(struct Room *room, struct FieldObj *enemy)
     enemy->ai.handler[0] = chuck_guy_start_wander;
 }
 
-/* Picks a random direction for an idle enemy: checks for a collision with the partner,
-   turns the enemy to face where it goes, puts it on the matching grid cell and switches
-   it to enemy_walk. */
+/* Starts a wandering move near the bro. */
 void chuck_guy_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -1564,7 +1472,7 @@ void chuck_guy_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *
     u32 cell;
 
     side = rand_below(4, mt19937_next());
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     speed = *(wander->length + rand_below(2, mt19937_next()));
     enemy_wander_to(room, enemy, bro, speed, *(wander->speed + side), wander->stepXChance,
                     wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
@@ -1576,14 +1484,11 @@ void chuck_guy_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *
     cell = DIV(enemy->dir, 2);
     obj_set_cell_coord(enemy, cell, 0);
     ai->index = side;
-    *handler = enemy_walk;
+    *handler = chuck_guy_wander;
 }
 
-/* Walk state (set by chuck_guy_start_wander). Every ai.timer frames (lookInterval) it looks for the
- * active bro in its sight box: a bro in sight ends the walk, and the enemy waits
- * noticeTime frames with noticeAnimSpeed (enemy_wait_timer).
- * When the walk's steps run out it pauses for one of its 4 wait times and walks again. */
-void enemy_walk(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Wanders and looks for the active bro every lookInterval frames. */
+void chuck_guy_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct ChuckGuyParams *rec = enemy->ai.rec;
@@ -1605,7 +1510,7 @@ void enemy_walk(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
                 enemy->ai.waitTimer = *(rec->noticeTime + enemy->ai.index);
                 enemy->sprite->animSpeed = *(rec->noticeAnimSpeed + enemy->ai.index);
                 enemy->state = 1;
-                *handler = enemy_wait_timer;
+                *handler = chuck_guy_notice_wait;
                 return;
             }
         }
@@ -1626,13 +1531,8 @@ void enemy_walk(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     }
 }
 
-/*
- * Enemy state after enemy_walk found a bro in front of it: counts the wait timer ai.waitTimer down while
- * turning to face the active bro (4 facings, cell = direction / 2). When it runs out the enemy picks
- * a random attack (ai.index, 0-3) and goes to enemy_approach_bro. With no active bro left it waits a
- * random one of its 4 wait times in enemy_wait, then walks on (chuck_guy_start_wander).
- */
-void enemy_wait_timer(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Has seen a bro: keeps facing them for noticeTime frames, then throws. */
+void chuck_guy_notice_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     u8 broIdx;
@@ -1650,7 +1550,7 @@ void enemy_wait_timer(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     else if (--enemy->ai.waitTimer == 0)
     {
         enemy->ai.index = rand_below(4, mt19937_next());
-        *handler = enemy_approach_bro;
+        *handler = chuck_guy_start_throw;
     }
     else
     {
@@ -1671,7 +1571,8 @@ void enemy_wait_timer(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     }
 }
 
-void enemy_approach_bro(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Picks a mood and starts to throw at the bro, if the body has room in front of it. */
+void chuck_guy_start_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct ChuckGuyParams *rec = ai->rec;
@@ -1688,7 +1589,7 @@ void enemy_approach_bro(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
         chuck_guy_start_wander(room, enemy, handler);
         return;
     }
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     dx = bro->posX - enemy->posX;
     dy = bro->posY - enemy->posY;
     enemy->gravity = *(rec->jumpGravity + ai->index);
@@ -1716,14 +1617,11 @@ void enemy_approach_bro(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     enemy->state = 1;
     enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     enemy->sprite->animSpeed = *(rec->jumpAnimSpeed + ai->index);
-    *handler = enemy_ready_check;
+    *handler = chuck_guy_wind_up;
 }
 
-/* One step of a chasing enemy: it aims for the point mirrored through the active partner (so it
-   closes in on the partner from the far side), picks the sprite animation from the larger axis
-   of the distance (side or up/down), copies the facing to its body and hands over to
-   enemy_move_body. */
-void enemy_chase_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Throws the body: it flies over the bro to the point as far behind them as the Chuck Guy is in front. */
+void chuck_guy_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 zero = 0;
     struct FieldObjAi *aiState = &enemy->ai;
@@ -1740,7 +1638,7 @@ void enemy_chase_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     s32 absDy;
     u16 speed;
 
-    target = enemy_target_partner(room);
+    target = enemy_target_bro(room);
     mirrorX = target->posX + (target->posX - enemy->posX);
     mirrorY = target->posY + (target->posY - enemy->posY);
     lead = room->subA;
@@ -1790,10 +1688,11 @@ void enemy_chase_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     obj_refresh_sub_attr(body);
     obj_set_active(body, 1);
     obj_set_sprite_link(body, 1);
-    *handler = enemy_move_body;
+    *handler = chuck_guy_fly_body;
 }
 
-void enemy_move_body(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Flies the thrown body until it hits a tile, a rock or a bro, then waits and goes on wandering. */
+void chuck_guy_fly_body(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct ChuckGuyParams *rec = enemy->ai.rec;
@@ -1847,20 +1746,17 @@ void enemy_move_body(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     }
 }
 
-/* Idle enemies in sprite mode 0 start chasing once the sprite's counter (unk2A) has reached its
- * limit (unk20). Otherwise the state stays as it is. */
-void enemy_ready_check(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Waits for the first frame of the throw to end. */
+void chuck_guy_wind_up(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     if (enemy->sprite->frame == 0 && enemy->sprite->frameTime <= enemy->sprite->animSpeed)
     {
-        *handler = enemy_chase_step;
+        *handler = chuck_guy_throw;
     }
 }
 
-/* Engages the enemy with the party member that is in play (the active one, else the leader from
-   leader): starts a quarter-length move to that member's position, then hands over to
-   enemy_dash. */
-void enemy_engage(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts a dash at the active bro, or at the leader if none is active. */
+void pestnut_start_dash(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 partyIdx;
     struct FieldObj *bro;
@@ -1877,9 +1773,8 @@ void enemy_engage(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     *handler = enemy_dash;
 }
 
-/* Spotted the owner: loads the parameters of the chase, switches to the queued state (ai.nextState), lets
- * both movement slots pick random targets and runs the new state on this frame. */
-void enemy_enter_queued_state(struct Room *room, struct FieldObj *enemy)
+/* Loads the parameters of the chase and changes to ai.nextState. */
+void pestnut_enter_chase(struct Room *room, struct FieldObj *enemy)
 {
     void (*nextState)(struct Room *, struct FieldObj *);
 
@@ -1892,26 +1787,22 @@ void enemy_enter_queued_state(struct Room *room, struct FieldObj *enemy)
     nextState(room, enemy);
 }
 
-/* Setup for an enemy that waits next to its owner: loads its parameters, its home and the time to the next
- * look for a bro and runs enemy_wait_spot_owner once to start the wait. */
-void enemy_setup_wait(struct Room *room, struct FieldObj *enemy)
+void pestnut_enter_wander(struct Room *room, struct FieldObj *enemy)
 {
     void (*wait)(struct Room *, struct FieldObj *);
 
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy_load_timer(enemy, PARAM_INDEX(struct HuntParams, lookInterval));
-    enemy->ai.state = enemy_wait_spot_owner;
+    enemy->ai.state = pestnut_wander;
     enemy->ai.handler[0] = enemy_start_wander_move;
     enemy->ai.handler[1] = enemy_start_wander_move;
-    wait = enemy_wait_spot_owner;
+    wait = pestnut_wander;
     wait(room, enemy);
 }
 
-/* Runs once a move step is taken: while the enemy is still moving it keeps interpolating its position.
- * When the move is over it sets the "lined up" flag (ai.ready), clears "moving" (bit 1), and sets the
- * stopped bits in unk20D and unk210. */
-void enemy_check_flags(struct Room *room, struct FieldObj *enemy)
+/* Walks away from the tree. From then on tiles stop it. */
+void pestnut_leave(struct Room *room, struct FieldObj *enemy)
 {
     if (enemy_check_move(room, enemy) == 1)
     {
@@ -1927,10 +1818,8 @@ void enemy_check_flags(struct Room *room, struct FieldObj *enemy)
     }
 }
 
-/* Ends an enemy's countdown (zOffset) once it runs out: the enemy's flag bit2 at unk20E is cleared,
- * its cell coordinate is set to 6, its mode becomes 0x10, its unk214 mode is set to 1, and the state
- * becomes pestnut_start_move. */
-void enemy_end_countdown(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Falls from the tree and starts to open. */
+void pestnut_fall(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     if (enemy->zOffset <= 0)
     {
@@ -1939,13 +1828,12 @@ void enemy_end_countdown(struct Room *room, struct FieldObj *enemy, EnemyFn *han
         obj_set_cell_coord(enemy, 6, 0);
         flags_obj_set_mode(enemy, 0x10);
         enemy->state = 1;
-        *handler = pestnut_start_move;
+        *handler = pestnut_start_leave;
     }
 }
 
-/* Gives up tracking the hero: flags the enemy (startsWithBody), sets its cell frame to 5,
- * clears its mode and the two bits that keep it tracking, then runs the hero contact check again. */
-void enemy_stop_tracking(struct Room *room, struct FieldObj *enemy)
+/* Behaviour 26: a Pestnut. */
+void pestnut_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
     obj_set_cell_coord(enemy, 5, 0);
@@ -1953,14 +1841,11 @@ void enemy_stop_tracking(struct Room *room, struct FieldObj *enemy)
     enemy->blockedByOpenTop = 0;
     enemy->usesUpperFloor = 0;
     enemy->moveStopsAtObjs = 1;
-    enemy_contact_engage(room, enemy);
+    pestnut_wait_hidden(room, enemy);
 }
 
-/* Wait state set by enemy_setup_wait_b: runs the enemy's movement handler
- * and its body's, if it has one, and counts ai.timer down. Once it is 0, an active bro that overlaps
- * the enemy's hit box (rec bytes 0x18..0x1D) sends it to enemy_setup_idle, which goes on to
- * enemy_idle_runner. */
-void enemy_wait_b_runner(struct Room *room, struct FieldObj *enemy)
+/* Wanders and looks for the active bro every lookInterval frames. */
+void laser_snifit_wander(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *bodyAi = &enemy->u.enemy.body->ai;
     EnemyFn *handler;
@@ -1988,8 +1873,8 @@ void enemy_wait_b_runner(struct Room *room, struct FieldObj *enemy)
             ENEMY_BOX_TO_PIXELS(box, rec->sight);
             if ((u8)boxes_overlap_oriented(box, enemy, bro, box[4], box[5]) != 0)
             {
-                enemy->ai.state = enemy_setup_idle;
-                enemy->ai.nextState = enemy_idle_runner;
+                enemy->ai.state = laser_snifit_enter_face_bro;
+                enemy->ai.nextState = laser_snifit_face_bro;
             }
         }
     }
@@ -1999,11 +1884,9 @@ void enemy_wait_b_runner(struct Room *room, struct FieldObj *enemy)
     }
 }
 
-/* AI state of an idle enemy: turns it to face the active bro (one of 8 directions), runs its own
- * per-frame handler and its body's. Once ai.ready is set, it goes on
- * to enemy_idle_update if the bro is inside its sight box (HuntParams.attack, in 16ths
- * of a pixel), otherwise it waits (mode 3, enemy_setup_wait_b). */
-void enemy_idle_runner(struct Room *room, struct FieldObj *enemy)
+/* Has seen a bro: keeps facing them. Once ready it lines up with them if they are close enough (attack),
+ * else it wanders on. */
+void laser_snifit_face_bro(struct Room *room, struct FieldObj *enemy)
 {
     u8 broIndex;
     struct FieldObjAi *ai = &enemy->ai;
@@ -2039,28 +1922,21 @@ void enemy_idle_runner(struct Room *room, struct FieldObj *enemy)
         enemy_edges_to_pixels(sightBox, &rec->attack.x0);
         if ((u8)boxes_overlap_oriented(sightBox, enemy, bro, sightBox[4], sightBox[5]) != 0)
         {
-            ai->state = enemy_idle_update;
+            ai->state = laser_snifit_line_up;
             *handler = laser_snifit_start_align;
             ai->handler[1] = laser_snifit_start_align;
         }
         else
         {
             enemy->state = 3;
-            ai->state = enemy_setup_wait_b;
+            ai->state = laser_snifit_enter_wander;
         }
     }
 }
 
-/* AI state while a bro is in sight (entered from enemy_idle_runner). Runs the enemy's per-frame
-   handler while it is inside its area box (else flags it as out of range), and the body's.
-   Out of range (flag bit 0): back at its home spot it settles (cell from gFrameAttrTable, mode
-   0x10, then enemy_timer_step / enemy_run_body_handler); otherwise it waits the record's time
-   (mode 3, enemy_setup_wait_b) or goes back to enemy_setup_idle, and runs that state at once.
-   In range: it falls back to enemy_setup_idle once the active bro leaves its sight box (the
-   attack box, in 16ths of a pixel).
-   AI block (ent + 0x58): +0x140 state, +0x144 next state, +0x148 per-frame handler,
-   +0x158 record, +0x17A wait timer, +0x17E flags. */
-void enemy_idle_update(struct Room *room, struct FieldObj *enemy)
+/* Walks until it is level with the bro. If it is, it shoots; if it was stopped it goes back to facing the
+ * bro or wanders on. */
+void laser_snifit_line_up(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjAi *bodyAi = &enemy->u.enemy.body->ai;
@@ -2091,8 +1967,8 @@ void enemy_idle_update(struct Room *room, struct FieldObj *enemy)
         {
             obj_set_cell_coord(enemy, gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + 4, 0);
             flags_obj_set_mode(enemy, 0x10);
-            ai->state = enemy_timer_step;
-            ai->nextState = enemy_run_body_handler;
+            ai->state = laser_snifit_charge;
+            ai->nextState = laser_snifit_shoot;
         }
         else if ((enemy->changed & 3) == 0)
         {
@@ -2105,16 +1981,16 @@ void enemy_idle_update(struct Room *room, struct FieldObj *enemy)
             {
                 ai->state = enemy_run_until_ready;
                 ai->handler[0] = enemy_wait;
-                ai->nextState = enemy_setup_wait_b;
+                ai->nextState = laser_snifit_enter_wander;
             }
             else
             {
-                ai->state = enemy_setup_wait_b;
+                ai->state = laser_snifit_enter_wander;
             }
         }
         else
         {
-            ai->state = enemy_setup_idle;
+            ai->state = laser_snifit_enter_face_bro;
         }
         {
             void (*state)(struct Room *, struct FieldObj *) = ai->state;
@@ -2148,12 +2024,13 @@ void enemy_idle_update(struct Room *room, struct FieldObj *enemy)
         sightBox[5] = *boxBytes << 4;
         if ((u8)boxes_overlap_oriented(sightBox, enemy, bro, sightBox[4], sightBox[5]) == 0)
         {
-            ai->state = enemy_setup_idle;
+            ai->state = laser_snifit_enter_face_bro;
         }
     }
 }
 
-void enemy_timer_step(struct Room *room, struct FieldObj *enemy)
+/* Charges up: the animation runs six times, then the laser appears at its mouth. */
+void laser_snifit_charge(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObj *body = enemy->u.enemy.body;
     struct FieldObjAi *ai = &enemy->ai;
@@ -2221,15 +2098,11 @@ void enemy_timer_step(struct Room *room, struct FieldObj *enemy)
     }
     obj_set_or_add_pos(body, x, y, z, 1, 0);
     ai->state = ai->nextState;
-    body->ai.handler[0] = enemy_body_contact;
+    body->ai.handler[0] = laser_snifit_fire;
 }
 
-/* AI state: if the enemy's body is not moving (body flag 0x20C bit 0 clear) there is no next
-   state. If the body hits something it is unlinked and stopped and the enemy waits
-   (mode 3, enemy_setup_wait_b). Otherwise the body starts moving as far as it can in the
-   direction gFrameAttrTable gives for the enemy's row and facing (0 up, 1 right, 2 down,
-   3 left), and the next state is enemy_after_contact. */
-void enemy_body_contact(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Fires the laser straight ahead, as far as it gets; if it would start inside a wall it is put away. */
+void laser_snifit_fire(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObj *body = enemy->u.enemy.body;
     s32 dir;
@@ -2247,7 +2120,7 @@ void enemy_body_contact(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
         obj_set_sprite_link(body, 0);
         obj_set_active(body, 0);
         enemy->state = 3;
-        enemy->ai.state = enemy_setup_wait_b;
+        enemy->ai.state = laser_snifit_enter_wander;
         *handler = 0;
         return;
     }
@@ -2275,13 +2148,11 @@ void enemy_body_contact(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     body->stoppedByTiles = 1;
     enemy_start_accel_move(body, 1, moveX, moveY);
     enemy_accel_move_step(body);
-    *handler = enemy_after_contact;
+    *handler = laser_snifit_fly_laser;
 }
 
-/* Push the enemy at the party: its rec mode picks the attack (0: collide, 1: collide or wander, half speed on
- * a miss; anything else: wander). Speed and kind are random picks from the enemy's params table at ent +
- * 0x100. */
-void enemy_push_by_mode(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts a wandering move near the bro: along one axis, diagonally, or either (VirusParams.mode). */
+void virus_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -2293,7 +2164,7 @@ void enemy_push_by_mode(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 
     speed = *(wander->length + rand_below(2, mt19937_next()));
     kind = *(wander->speed + rand_below(4, mt19937_next()));
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     rec = ai->rec;
     mode = rec->mode;
     switch (mode)
@@ -2327,7 +2198,7 @@ void enemy_push_by_mode(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     enemy->state = 4;
     obj_set_cell_coord(enemy, DIV(enemy->dir, 2), 0);
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
-    *handler = enemy_wait_sense;
+    *handler = virus_wander;
 }
 
 /* Which of the owner's two targets enemy_box_hits_bros tests the hit box against (see enemy/enemy_motion.c). */
@@ -2340,11 +2211,8 @@ enum BoxHitKind
     BOX_HIT_BOTH = 4
 };
 
-/* Enemy state while it moves: once the move is done it waits one of its 4 wait times (wander.wait,
-   picked at random; enemy_wait counts ai.waitTimer down), then goes on with enemy_push_by_mode. Every
-   lookInterval frames (counted in ai.timer) it checks the 0x11/0x1E box for either target: with one in
-   it and in sight (companion_in_sight) it goes to enemy_pick_random_index to start the chase. */
-void enemy_wait_sense(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Wanders and looks for a bro every lookInterval frames. */
+void virus_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct VirusParams *rec = enemy->ai.rec;
@@ -2356,18 +2224,18 @@ void enemy_wait_sense(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
 
         enemy->ai.waitTimer = *(ai->params.wander.wait + pick);
         handler[0] = enemy_wait;
-        handler[3] = enemy_push_by_mode;
+        handler[3] = virus_start_wander;
     }
     if (enemy->ai.timer == 0)
     {
         if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct VirusParams, sight),
                                 BOX_HIT_EITHER) != 0)
         {
-            if (companion_in_sight(room, enemy) == 0)
+            if (virus_sees_bro(room, enemy) == 0)
             {
                 return;
             }
-            handler[0] = enemy_pick_random_index;
+            handler[0] = virus_notice;
         }
         enemy->ai.timer = rec->lookInterval; // sense interval
     }
@@ -2377,10 +2245,8 @@ void enemy_wait_sense(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     }
 }
 
-/* Picks one of the record's four variants at random (ai.index), takes that variant's step count
- * from the record's per-variant bytes, puts the enemy in mode 4 on animation 4 and hands it to
- * enemy_chase_companion. */
-void enemy_pick_random_index(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Has seen a bro: picks a mood and drifts after them for noticeTime frames. */
+void virus_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct VirusParams *rec = enemy->ai.rec;
 
@@ -2390,13 +2256,11 @@ void enemy_pick_random_index(struct Room *room, struct FieldObj *enemy, EnemyFn 
     enemy->sprite->anim = 4;
     obj_refresh_sub_attr(enemy);
     enemy->sprite->animSpeed = 0x10;
-    handler[0] = enemy_chase_companion;
+    handler[0] = virus_follow;
 }
 
-/* While the enemy is in sight of its companion and its chase timer (ai.waitTimer) runs, it steps toward the
-   active party member, turns its facing and walk animation to the way it moves, and refreshes its
-   sub-attributes if the animation changed. Out of sight it pushes by mode; with the timer done it idles. */
-void enemy_chase_companion(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Drifts after the active bro until noticeTime is over, then gets ready to leap. */
+void virus_follow(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 memberIdx;
     struct FieldObj *bro;
@@ -2409,9 +2273,9 @@ void enemy_chase_companion(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     s32 fx;
     s32 fy;
 
-    if (companion_in_sight(room, enemy) == 0)
+    if (virus_sees_bro(room, enemy) == 0)
     {
-        handler[0] = enemy_push_by_mode;
+        handler[0] = virus_start_wander;
         return;
     }
     if (enemy->ai.waitTimer != 0)
@@ -2419,7 +2283,7 @@ void enemy_chase_companion(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         enemy->ai.waitTimer--;
         if (find_active_entry(room, &memberIdx) == 0)
         {
-            handler[0] = enemy_push_by_mode;
+            handler[0] = virus_start_wander;
             return;
         }
         bro = *(room->entries + memberIdx);
@@ -2463,14 +2327,12 @@ void enemy_chase_companion(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     }
     else
     {
-        handler[0] = enemy_face_idle;
+        handler[0] = virus_start_ready;
     }
 }
 
-/* Enemy state: sets body mode 4, plays the idle animation for the way the enemy faces (4 down,
-   7 side, 0xA up; the other side is the side one flipped) in play mode 1, then goes on with
-   enemy_face_companion. */
-void enemy_face_idle(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Stops and starts to crouch. */
+void virus_start_ready(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s32 quadrant;
 
@@ -2493,29 +2355,25 @@ void enemy_face_idle(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     }
     enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj_refresh_sub_attr(enemy);
-    handler[0] = enemy_face_companion;
+    handler[0] = virus_ready;
 }
 
-/* Enemy state: turns to face the active party member. Goes back to enemy_push_by_mode when that
-   member is out of sight or gone; otherwise waits for the current animation to end. When the
-   enemy is already in a facing animation (5, 8 or 0xB) it starts the chase, else it sets its
-   facing to the direction of the member (8 directions) and plays the matching facing animation
-   (down, side, up; the other side is the side one flipped). */
-void enemy_face_companion(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Turns to the bro for the leap and waits for both animations. */
+void virus_ready(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 memberIndex;
     struct FieldObj *bro;
     s32 facing;
     s32 quadrant;
 
-    if (companion_in_sight(room, enemy) == 0)
+    if (virus_sees_bro(room, enemy) == 0)
     {
-        handler[0] = enemy_push_by_mode;
+        handler[0] = virus_start_wander;
         return;
     }
     if (find_active_entry(room, &memberIndex) == 0)
     {
-        handler[0] = enemy_push_by_mode;
+        handler[0] = virus_start_wander;
         return;
     }
     if (!enemy->sprite->flags.bits.animDone)
@@ -2524,7 +2382,7 @@ void enemy_face_companion(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     }
     if (enemy->sprite->anim == 5 || enemy->sprite->anim == 8 || enemy->sprite->anim == 0xB)
     {
-        handler[0] = enemy_start_chase;
+        handler[0] = virus_start_leap;
         enemy->state = 0;
         return;
     }
@@ -2552,12 +2410,8 @@ void enemy_face_companion(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
 }
 
-/* Enemy state after enemy_face_companion: leaps at the targeted party member (the active one,
-   else the one bit 1 of the owner's unk208 picks), aiming where it will be in 6 frames, and up to
-   the record's height for ai.index (leapHeight) above its own z, at
-   the record's speed for that index (leapSpeed). It faces the way it moves,
-   remembers where it started (ai.homeX, ai.homeY) and goes on with enemy_approach_z. */
-void enemy_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Leaps at where the bro will be in 6 frames; the starting point is kept as the home to come back to. */
+void virus_start_leap(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct VirusParams *rec = enemy->ai.rec;
@@ -2569,7 +2423,7 @@ void enemy_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
     s32 targetX;
     s32 targetY;
 
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     speed = *(rec->leapSpeed + ai->index);
     /* the member's position 6 frames ahead */
     targetX = bro->posX + bro->speedX * 6;
@@ -2584,13 +2438,11 @@ void enemy_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
     enemy->hasShadow = 1;
-    handler[0] = enemy_approach_z;
+    handler[0] = virus_leap;
 }
 
-/* Enemy state: plays the standing animation for the way the enemy faces (its 8-way facing in the low
-   3 bits of unk24, halved to 4 quadrants: 0 -> anim 3, 1 -> 6, 2 -> 9, 3 -> 6 mirrored), sets the
-   wait timer (ai.waitTimer) to 20 frames and goes on with enemy_wait_count. */
-void enemy_start_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Has landed: waits 20 frames. */
+void virus_land(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai;
     s32 quadrant;
@@ -2616,15 +2468,11 @@ void enemy_start_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     obj_load_record(enemy->sprite, enemy->sprite->anim, -1, NULL, 0);
     sprite_step_e6a0(enemy->sprite);
     ai->waitTimer = 20; /* wait timer */
-    handler[0] = enemy_wait_count;
+    handler[0] = virus_landed_wait;
 }
 
-/* Enemy state after enemy_start_wait: counts the wait timer ai.waitTimer down. When it runs out the
-   enemy turns to its facing's cell, reloads the timer from its record (the byte at 0x40 + index
-   ai.index) and checks the 0x22 box in front of it: with something in it, it goes to enemy_wait;
-   otherwise it moves back to (ai.homeX, ai.homeY) at the record's speed for that index (homeSpeed
-   0x38 + index * 2), with sprite byte 0x20 from the byte at 0x34 + index. */
-void enemy_wait_count(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Goes back to where the leap started if that has taken it out of its home, else waits and wanders on. */
+void virus_landed_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct VirusParams *rec = enemy->ai.rec;
     s16 box[8];
@@ -2640,23 +2488,22 @@ void enemy_wait_count(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
         if (point_in_box(box, enemy, 0x7FFF, 0))
         {
             handler[0] = enemy_wait;
-            handler[3] = enemy_push_by_mode;
+            handler[3] = virus_start_wander;
         }
         else
         {
             speed = *(rec->homeSpeed + enemy_mood(enemy));
             enemy->sprite->animSpeed = *(rec->homeAnimSpeed + enemy_mood(enemy));
             enemy->state = 3;
-            enemy_start_move_3d(enemy, enemy->ai.homeX, enemy->ai.homeY, enemy->posZ, speed, (u8)0, handler,
-                                enemy_wait);
-            handler[3] = enemy_push_by_mode;
+            virus_start_move(enemy, enemy->ai.homeX, enemy->ai.homeY, enemy->posZ, speed, (u8)0, handler,
+                             enemy_wait);
+            handler[3] = virus_start_wander;
         }
     }
 }
 
-/* Whether enemy ent sees the active bro. One that is not oneSided always does, else the bro must be on one of
- * the sides it looks to (VirusSensor.sides). */
-u8 companion_in_sight(struct Room *room, struct FieldObj *enemy)
+/* Whether the bro is on a side that the enemy looks to. One that is not oneSided looks everywhere. */
+u8 virus_sees_bro(struct Room *room, struct FieldObj *enemy)
 {
     const struct VirusSensor *sensor = enemy->ai.sensor;
     struct FieldObj *bro;
@@ -2666,7 +2513,7 @@ u8 companion_in_sight(struct Room *room, struct FieldObj *enemy)
     {
         return 1;
     }
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     sides = sensor->sides;
     if (((sides ^ 1) & 1) != 0 && bro->posY - enemy->posY <= 0)
     {
@@ -2691,25 +2538,21 @@ u8 companion_in_sight(struct Room *room, struct FieldObj *enemy)
     return 0;
 }
 
-/* Starts a 3D move of the enemy to (x, y, z) and sets its facing from the move's speed vector
- * (speedX, speedY), or 0xFF when it has no speed. The move ends in body_contact_enemy_move_3d_step,
- * and handler_next is kept in the AI for when it does. */
-void enemy_start_move_3d(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 arg4, ByteArg arg5,
-                         EnemyFn *handler, EnemyFn handler_next)
+/* Starts a move through the air; `next` follows on it. */
+void virus_start_move(struct FieldObj *enemy, s32 x, s32 y, s32 z, u32 arg4, ByteArg arg5, EnemyFn *handler,
+                      EnemyFn handler_next)
 {
     struct FieldObjAi *ai;
 
     ai = &enemy->ai;
     enemy_start_move_xyz(enemy, x, y, z, arg4, arg5);
     enemy->heading = speed_heading(&enemy->speedX, &enemy->speedY);
-    handler[0] = body_contact_enemy_move_3d_step;
+    handler[0] = virus_move;
     ai->handler[1] = handler_next;
 }
 
-/* Moves the enemy one frame: adds its two per-frame steps (speedX to posX, speedY to posY), then
- * enemy_leap_z_step checks whether the approach has arrived. When it has, the enemy's flag bit 2 is
- * cleared and it goes to enemy_start_wait. */
-void enemy_approach_z(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Leaps until it is on the ground again. */
+void virus_leap(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s32 unused[4];
 
@@ -2718,27 +2561,22 @@ void enemy_approach_z(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     if (enemy_leap_z_step(enemy) == 0)
     {
         enemy->hasShadow = 0;
-        handler[0] = enemy_start_wait;
+        handler[0] = virus_land;
     }
 }
 
-/* Sends a body-contact enemy back to idle: sets flag bit 4 of unk33E, resets its record fields
- * and frame counter (ai.timer), and makes enemy_run its state, with enemy_push_by_mode in
- * the first sub-state slot. */
-void body_contact_enemy_reset_idle(struct Room *room, struct FieldObj *enemy)
+/* Behaviour 29: a virus. */
+void virus_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
     enemy->ai.timer = 0;
     enemy->ai.state = enemy_run;
-    enemy->ai.handler[0] = enemy_push_by_mode;
+    enemy->ai.handler[0] = virus_start_wander;
 }
 
-/* After a contact: if the body's active is clear, reports state 0 and stops. Otherwise it clears the mode
-   in unk214 when the body's sprite has unk12 bit 4 set. If disabled or tileSides are set, it marks the
-   enemy's allowsActions, unlinks and deactivates the body and reports state 0; if not, it drifts the body one
-   step. */
-void enemy_after_contact(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Flies the laser until it hits something or is off the screen. */
+void laser_snifit_fly_laser(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObj *body = enemy->u.enemy.body;
 
@@ -2762,10 +2600,8 @@ void enemy_after_contact(struct Room *room, struct FieldObj *enemy, EnemyFn *han
     enemy_accel_move_step(body);
 }
 
-/* Runs the enemy body's current handler (slot 0 of its handler pair; the handler gets the pair
- * so it can queue the next one). When the sprite's animation has finished (unk12 bit 3), the
- * enemy goes to mode 3 and enemy_setup_wait_b. */
-void enemy_run_body_handler(struct Room *room, struct FieldObj *enemy)
+/* Runs the laser until the animation of the shot is over; then it wanders on. */
+void laser_snifit_shoot(struct Room *room, struct FieldObj *enemy)
 {
     EnemyFn *handlers = enemy->u.enemy.body->ai.handler;
     EnemyFn handler = handlers[0];
@@ -2777,19 +2613,16 @@ void enemy_run_body_handler(struct Room *room, struct FieldObj *enemy)
     if (enemy->sprite->flags.bits.animDone)
     {
         enemy->state = 3;
-        enemy->ai.state = enemy_setup_wait_b;
+        enemy->ai.state = laser_snifit_enter_wander;
     }
 }
 
-/* Enter the idle state: load the record's fields (mask 0xF), set enemy_idle_runner as the
-   per-frame state, point both sub-state slots at enemy_start_notice, set mode 1, and run
-   the new state once right away. */
-void enemy_setup_idle(struct Room *room, struct FieldObj *enemy)
+void laser_snifit_enter_face_bro(struct Room *room, struct FieldObj *enemy)
 {
     void (*state)(struct Room *, struct FieldObj *);
 
     enemy_load_wander(enemy, PARAM_INDEX(struct HuntParams, chase));
-    enemy->ai.state = enemy_idle_runner;
+    enemy->ai.state = laser_snifit_face_bro;
     enemy->ai.handler[0] = enemy_start_notice;
     enemy->ai.handler[1] = enemy_start_notice;
     enemy->state = 1;
@@ -2797,38 +2630,33 @@ void enemy_setup_idle(struct Room *room, struct FieldObj *enemy)
     state(room, enemy);
 }
 
-/* Starts the enemy's second wait state: loads its record (scaled), sets its hit box and wait timer,
- * points its state slots at enemy_wait_b_runner / enemy_start_wander_move, and runs the wait once. */
-void enemy_setup_wait_b(struct Room *room, struct FieldObj *enemy)
+void laser_snifit_enter_wander(struct Room *room, struct FieldObj *enemy)
 {
     void (*wait)(struct Room *, struct FieldObj *);
 
     enemy_load_packed_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
     enemy_load_timer(enemy, PARAM_INDEX(struct HuntParams, lookInterval));
-    enemy->ai.state = enemy_wait_b_runner;
+    enemy->ai.state = laser_snifit_wander;
     enemy->ai.handler[0] = enemy_start_wander_move;
     enemy->ai.handler[1] = enemy_start_wander_move;
-    wait = enemy_wait_b_runner;
+    wait = laser_snifit_wander;
     wait(room, enemy);
 }
 
-/* Stops an enemy that was tracking its target (variant b): sets the rest flags (startsWithBody, unk33D
-   bit 3), clears bit 2 of the body's 0x20D flags and its first AI state, sets moveStopsAtObjs, then
-   enters the wait state with enemy_setup_wait_b. */
-void enemy_stop_tracking_b(struct Room *room, struct FieldObj *enemy)
+/* Behaviour 28: a Laser Snifit; its body is the laser. */
+void laser_snifit_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
     enemy->u.enemy.body->allowsActions = 0;
     enemy->moveStopsAtObjs = 1;
     enemy->u.enemy.body->ai.handler[0] = NULL;
     enemy->u.enemy.hidesBodyForBattle = 1;
-    enemy_setup_wait_b(room, enemy);
+    laser_snifit_enter_wander(room, enemy);
 }
 
-/* State handler for a 3D move started by enemy_start_move_3d: steps the enemy's position each frame, and
- * when the move ends (enemy_move_step_xyz returns 0) the state becomes the handler kept in ai.handler[1]. */
-void body_contact_enemy_move_3d_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Runs the move of virus_start_move. */
+void virus_move(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     if (enemy_move_step_xyz(enemy) == 0)
     {
@@ -2836,10 +2664,8 @@ void body_contact_enemy_move_3d_step(struct Room *room, struct FieldObj *enemy, 
     }
 }
 
-/* Enemy AI state: if the enemy is close to its partner (the active entry, or the companion when there is
-   none), it starts to guard. Otherwise, when it has stopped moving, it picks a random wait from its
-   wander table and goes to the edge. */
-void enemy_seek_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Wanders until a bro is in its zone, or in its sight if it has no zone. */
+void gritty_goomba_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObjWander *wander = &enemy->ai.params.wander;
@@ -2849,17 +2675,17 @@ void enemy_seek_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 
     if (((const struct GuardSensor *)enemy->ai.sensor)->hasZone != 0)
     {
-        bro = enemy_target_partner(room);
+        bro = enemy_target_bro(room);
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GuardSensor, zone));
         if (point_in_box(box, bro, 0x7FFF, 0))
         {
-            handler[0] = enemy_start_guard;
+            handler[0] = gritty_goomba_start_hop;
             return;
         }
     }
     else if (enemy_box_hits_bros(room, enemy, BOX_IN_PARAMS | BOX_U8, 0x18, BOX_HIT_EITHER))
     {
-        handler[0] = enemy_start_guard;
+        handler[0] = gritty_goomba_start_hop;
         return;
     }
     if (enemy_move_step_4(enemy) == 0)
@@ -2868,15 +2694,12 @@ void enemy_seek_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 
         ai->waitTimer = *(wander->wait + pick);
         handler[0] = enemy_wait;
-        handler[3] = enemy_wander_to_edge;
+        handler[3] = gritty_goomba_start_wander;
     }
 }
 
-/* AI state: hop in place facing the hero. Each time a hop has landed (ai.bit4, set
- * here once enemy_leap_z_step ends) and hops are left (ai.timer), turn towards
- * the active hero (or the one owner->playerSteers picks) and start another hop to a random height at
- * a random speed from the record. With no hops left, go on with enemy_move_to_partner. */
-void enemy_guard_aim(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Hops on the spot `hops` times, facing the bro, then leaps. */
+void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct GrittyGoombaParams *rec = enemy->ai.rec;
@@ -2904,17 +2727,15 @@ void enemy_guard_aim(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
         else
         {
             enemy->hasShadow = 0;
-            handler[0] = enemy_move_to_partner;
+            handler[0] = gritty_goomba_start_leap;
         }
     }
     else if (enemy_leap_z_step(enemy) == 0)
         enemy->ai.bit4 = 1;
 }
 
-/* Starts the enemy's waiting behaviour: remembers where it stands now as its home position,
- * picks a random variant 0-3 (its sprite takes waitAnimSpeed), clears the turn
- * timer and runs enemy_wait_scan through enemy_run. */
-void enemy_begin_wait(struct Room *room, struct FieldObj *enemy)
+/* Behaviour 31: an Anuboo. */
+void anuboo_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
     enemy->ai.homeX = enemy->posX;
@@ -2928,14 +2749,12 @@ void enemy_begin_wait(struct Room *room, struct FieldObj *enemy)
         *(((const struct AnubooParams *)enemy->ai.rec)->waitAnimSpeed + enemy->ai.index);
     enemy->ai.waitTimer = 0;
     enemy->ai.state = enemy_run;
-    enemy->ai.handler[0] = enemy_wait_scan;
+    enemy->ai.handler[0] = anuboo_look;
 }
 
-/* AI state: stand and look around. Every 30 frames turn to a random one of the 8 directions (low
- * bits of unk24; the sprite shows dir / 2). When the hero is inside the sight box (box kind 0x11),
- * face the active hero (or the one owner->playerSteers picks) and set the "spotted" flag ai.bit2;
- * the next frame sees it and starts the run, then the chase. */
-void enemy_wait_scan(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Stands and turns to a random side every 30 frames. A bro in its sight makes it vanish and come up next to
+ * them. */
+void anuboo_look(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     u8 heroSlot;
@@ -2946,8 +2765,8 @@ void enemy_wait_scan(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     if (enemy->ai.bit2)
     {
         enemy->ai.bit2 = 0;
-        handler[0] = enemy_start_run;
-        handler[2] = enemy_chase_partner;
+        handler[0] = anuboo_start_vanish;
+        handler[2] = anuboo_appear;
         return;
     }
     if (enemy->ai.waitTimer != 0)
@@ -2972,10 +2791,8 @@ void enemy_wait_scan(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     }
 }
 
-/* Starts a run for an enemy: picks one of the four random variants, takes its speed byte from the enemy's
- * record, clears the enemy's flag bits 5-7 and savedSolidToBros and allowsActions, and hands the state
- * over to enemy_run_step. */
-void enemy_start_run(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts to vanish; from now on the bros can walk through it. */
+void anuboo_start_vanish(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct AnubooParams *rec = enemy->ai.rec;
 
@@ -2987,16 +2804,11 @@ void enemy_start_run(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     enemy->stoppedByBros = 0;
     enemy->savedSolidToBros = 0;
     enemy->allowsActions = 0;
-    handler[0] = enemy_run_step;
+    handler[0] = anuboo_vanish;
 }
 
-/*
- * State set by enemy_start_run: shakes the enemy on the spot like enemy_run_wait. Every second
- * frame it steps moveStepZ (its x speed here) right while ai.bit2 is set (sprite link 0) or left
- * otherwise (link 1), and flips that bit after every two steps. When the moveTime frames picked by
- * enemy_start_run are over, it faces right again (link 0) and goes back to state_out->unk8.
- */
-void enemy_run_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Shakes from side to side, two steps each way, flickering; after moveTime frames goes on with handler[2]. */
+void anuboo_vanish(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     s32 step;
@@ -3035,10 +2847,9 @@ void enemy_run_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     }
 }
 
-/* Chase the owner's active party member: try up to four spots beside it (the spot set depends on the
- * partner's facing quadrant) and take the first one that is open and not blocked by a body. If none is, go
- * back to the spawn point. */
-void enemy_chase_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Comes up on one of four random spots around the bro, two of them in front of and behind them. Without a
+ * free one in four tries it stays where it was. */
+void anuboo_appear(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct AnubooParams *rec = enemy->ai.rec;
     u8 active_slot;
@@ -3137,21 +2948,16 @@ void enemy_chase_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *han
             enemy_body_blocked(room, enemy, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1,
                                NULL) == 0)
         {
-            handler[0] = enemy_run_wait;
+            handler[0] = anuboo_appear_shake;
             return;
         }
     }
     obj_set_or_add_pos(enemy, enemy->prev.posX, enemy->prev.posY, enemy->prev.posZ, 0, 0);
-    handler[0] = enemy_run_wait;
+    handler[0] = anuboo_appear_shake;
 }
 
-/*
- * Shakes the enemy on the spot: every second frame it steps unk2DC (x speed) right while bit 2 of
- * unk1D6 is set (sprite link 0) or left otherwise (link 1), and flips that bit after every two steps.
- * When the moveTime frames are over it faces left (link 1), sets again the flag bits enemy_start_run
- * cleared and goes on to enemy_face_partner.
- */
-void enemy_run_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Shakes as in anuboo_vanish, then is solid again and aims. */
+void anuboo_appear_shake(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     s32 step;
@@ -3191,23 +2997,19 @@ void enemy_run_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         enemy->stoppedByBros = 1;
         enemy->savedSolidToBros = 1;
         enemy->allowsActions = 1;
-        handler[0] = enemy_face_partner;
+        handler[0] = anuboo_aim;
     }
 }
 
-/*
- * After the shake (enemy_run_wait): turn to face the active hero (or the one owner->playerSteers picks),
- * showing the facing's second cell set (facing + 4), take the sprite value and the wait time for the
- * current variant (ai.index) from the record, and wait that long before enemy_align_body_to_partner.
- */
-void enemy_face_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Turns to the bro and aims for aimTime frames. */
+void anuboo_aim(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct AnubooParams *rec = enemy->ai.rec;
     struct FieldObj *bro;
     u32 facing;
 
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     enemy->state = 1;
     enemy->sprite->animSpeed = *(rec->aimAnimSpeed + ai->index);
     /* posX, posY: ent's x and y */
@@ -3216,10 +3018,10 @@ void enemy_face_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     /* frames to wait: enemy_wait counts ai.waitTimer down, then switches to state_out[3] */
     ai->waitTimer = *(rec->aimTime + ai->index);
     handler[0] = enemy_wait;
-    handler[3] = enemy_align_body_to_partner;
+    handler[3] = anuboo_throw;
 }
 
-void enemy_align_body_to_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void anuboo_throw(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObj *body = enemy->u.enemy.body;
@@ -3231,10 +3033,10 @@ void enemy_align_body_to_partner(struct Room *room, struct FieldObj *enemy, Enem
     s32 ax;
     s32 ay;
 
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     cell = UDIV(enemy->dir, 2);
 
-    enemy_clear_body_flags(body);
+    anuboo_reset_body(body);
     obj_set_active(body, 1);
     obj_set_sprite_link(body, 1);
 
@@ -3245,7 +3047,7 @@ void enemy_align_body_to_partner(struct Room *room, struct FieldObj *enemy, Enem
         {
             obj_set_active(body, 0);
             obj_set_sprite_link(body, 0);
-            handler[0] = enemy_start_run;
+            handler[0] = anuboo_start_vanish;
             return;
         }
         obj_set_or_add_pos(body, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + 0x1400, 1, cell);
@@ -3255,7 +3057,7 @@ void enemy_align_body_to_partner(struct Room *room, struct FieldObj *enemy, Enem
         {
             obj_set_active(body, 0);
             obj_set_sprite_link(body, 0);
-            handler[0] = enemy_start_run;
+            handler[0] = anuboo_start_vanish;
             return;
         }
         obj_set_or_add_pos(body, enemy->posX + 0xA00, enemy->posY, enemy->posZ + enemy->zOffset + 0x1400,
@@ -3266,7 +3068,7 @@ void enemy_align_body_to_partner(struct Room *room, struct FieldObj *enemy, Enem
         {
             obj_set_active(body, 0);
             obj_set_sprite_link(body, 0);
-            handler[0] = enemy_start_run;
+            handler[0] = anuboo_start_vanish;
             return;
         }
         obj_set_or_add_pos(body, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset + 0x1400, 1, 0);
@@ -3276,7 +3078,7 @@ void enemy_align_body_to_partner(struct Room *room, struct FieldObj *enemy, Enem
         {
             obj_set_active(body, 0);
             obj_set_sprite_link(body, 0);
-            handler[0] = enemy_start_run;
+            handler[0] = anuboo_start_vanish;
             return;
         }
         obj_set_or_add_pos(body, enemy->posX - 0xA00, enemy->posY, enemy->posZ + enemy->zOffset + 0x1400, 1,
@@ -3392,15 +3194,12 @@ void enemy_align_body_to_partner(struct Room *room, struct FieldObj *enemy, Enem
     ai->waitTimer = 0xF;
     ai->bit4 = 0;
     enemy->allowsActions = 0;
-    handler[0] = enemy_body_step;
+    handler[0] = anuboo_fly_body;
 }
 
-/* Enemy state while its body flies off: counts the timer ai.waitTimer down once (then shows the cell of
- * its quarter direction and sets ai.bit4) and moves the body by its velocity. While the body
- * is shown and has not reached its goal (stepTowardGoal), it keeps flying. Otherwise the body is put
- * away and the enemy runs: after enemy_wait, enemy_start_run, then enemy_chase_partner when the owner's
- * zone has a point for it, else seek_run_enemy_return_home. */
-void enemy_body_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Flies what it has thrown until it hits something. Then the Anuboo vanishes, and comes up next to a bro if
+ * one is in its zone, else at home. */
+void anuboo_fly_body(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObj *body = enemy->u.enemy.body;
@@ -3430,22 +3229,19 @@ void enemy_body_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     ai->waitTimer = 1;
     enemy->allowsActions = 1;
     handler[0] = enemy_wait;
-    handler[3] = enemy_start_run;
+    handler[3] = anuboo_start_vanish;
     if (enemy_bros_in_home(room, enemy, 0) != -1)
     {
-        handler[2] = enemy_chase_partner;
+        handler[2] = anuboo_appear;
     }
     else
     {
-        handler[2] = seek_run_enemy_return_home;
+        handler[2] = anuboo_return;
     }
 }
 
-/* Enemy state after seek_run_enemy_return_home put it back home: for runLeft frames it shivers,
-   stepping `speed` sideways every other frame and turning round (ai.bit2) every second step.
-   Then it faces left, gets its flags and palette (rec byte 6 + index) back and goes on with
-   enemy_wait_scan. */
-void enemy_run_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Shakes as in anuboo_vanish, then is solid again and looks around. */
+void anuboo_return_shake(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     s32 step;
@@ -3491,14 +3287,12 @@ void enemy_run_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
         enemy->allowsActions = 1;
         enemy->state = 1;
         enemy->sprite->animSpeed = *(((const struct AnubooParams *)ai->rec)->waitAnimSpeed + ai->index);
-        handler[0] = enemy_wait_scan;
+        handler[0] = anuboo_look;
     }
 }
 
-/* Resets the enemy's body flags for a newly placed body (the bits are not all named yet): in 0x20D sets bit 3
- * and clears bits 2, 5 and 6; clears bit 2 of 0x20E and 0x20F; clears bits 15-17 of the word at 0x20C and sets
- * bits 5-7 of the byte there. */
-void enemy_clear_body_flags(struct FieldObj *enemy)
+/* Sets how the thrown body meets the bros and the map. */
+void anuboo_reset_body(struct FieldObj *enemy)
 {
     enemy->activeOffscreen = 0;
     enemy->stoppedByTiles = 1;
@@ -3513,18 +3307,18 @@ void enemy_clear_body_flags(struct FieldObj *enemy)
     enemy->allowsActions = 0;
 }
 
-/* Starts an enemy running back to its home point (homeZ plus homeDZ for height) at speed 0x200
-   for 0x3C frames. Its next step, enemy_run_return, is written to nextFn[0]. */
-void seek_run_enemy_return_home(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Comes up at home. */
+void anuboo_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     obj_set_or_add_pos(enemy, enemy->ai.homeX, enemy->ai.homeY, enemy->ai.homeZ + enemy->ai.homeZOffset, 0,
                        0);
     enemy->moveStepZ = 0x200;
     enemy->moveTime = 0x3C;
-    handler[0] = enemy_run_return;
+    handler[0] = anuboo_return_shake;
 }
 
-void enemy_move_to_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Leaps to where the bro is; the starting point is the home to come back to. */
+void gritty_goomba_start_leap(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct GrittyGoombaParams *rec = enemy->ai.rec;
@@ -3533,19 +3327,17 @@ void enemy_move_to_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     u16 speed;
     u8 zero = 0;
 
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     pick = rand_below(4, mt19937_next());
     speed = *(rec->leapSpeed + pick);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, zero);
     ai->homeX = enemy->posX;
     ai->homeY = enemy->posY;
-    *handler = enemy_step_wait;
+    *handler = gritty_goomba_leap;
 }
 
-/* Starts a guard: a random entry of the enemy's record sets ai.timer from its byte 0x1E, the enemy
- * is marked in ai.bit4, guard mode 1 is set in unk214, and the next handler is
- * enemy_guard_aim. */
-void enemy_start_guard(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Has seen a bro: picks how often it hops. */
+void gritty_goomba_start_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct GrittyGoombaParams *rec = enemy->ai.rec;
     s32 pick = rand_below(4, mt19937_next());
@@ -3555,13 +3347,10 @@ void enemy_start_guard(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
     enemy->shadowKind = 1;
     enemy->hasShadow = 1;
     enemy->state = 1;
-    handler[0] = enemy_guard_aim;
+    handler[0] = gritty_goomba_hop;
 }
 
-/* Picks a random distance from the wander table and a random step count, walks the enemy to the edge of
- * its box with enemy_wander_straight, then hands over to enemy_seek_partner. The step counts sit at +0x30 of the
- * table. */
-void enemy_wander_to_edge(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void gritty_goomba_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     s32 distIdx = rand_below(4, mt19937_next());
@@ -3571,44 +3360,38 @@ void enemy_wander_to_edge(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
 
     enemy_wander_straight(enemy, steps, speed);
     enemy->state = 3;
-    handler[0] = enemy_seek_partner;
+    handler[0] = gritty_goomba_wander;
 }
 
-/* Puts the enemy into its idle state: sets the idle flag (startsWithBody, which enemy_release_body clears),
- * reloads its record fields, and makes enemy_run its update, with enemy_wander_to_edge as the step. */
-void enemy_go_idle(struct Room *room, struct FieldObj *enemy)
+/* Behaviour 30: a Gritty Goomba. */
+void gritty_goomba_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
     enemy_load_wander_raw(enemy);
     enemy->ai.state = enemy_run;
-    enemy->ai.handler[0] = enemy_wander_to_edge;
+    enemy->ai.handler[0] = gritty_goomba_start_wander;
 }
 
-/* Waits for the enemy's step to end (enemy_move_step_5 returns 0), then sets the next state to
- * enemy_move_home in out[0]. */
-void enemy_step_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Leaps until the move is over. */
+void gritty_goomba_leap(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     if (enemy_move_step_5(enemy) == 0)
     {
-        handler[0] = enemy_move_home;
+        handler[0] = gritty_goomba_start_return;
     }
 }
 
-/* Picks one of the record's four speeds at random, then starts the enemy moving back to its home
-   point at that speed. Once there it switches to enemy_home_step. */
-void enemy_move_home(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void gritty_goomba_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct GrittyGoombaParams *rec = enemy->ai.rec;
     s32 pick = rand_below(4, mt19937_next());
     u16 speed = *(rec->homeSpeed + pick);
     enemy_start_move(enemy, enemy->ai.homeX, enemy->ai.homeY, speed, (u8)0);
-    *handler = enemy_home_step;
+    *handler = gritty_goomba_return;
 }
 
-/* Move handler for the way back home: once the enemy has stepped to its home point (enemy_move_step_5
- * returns 0), it takes its wait time from the record, goes to enemy_wait, and sets enemy_wander_to_edge as
- * the state after that. */
-void enemy_home_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Goes back to where the leap started, waits and wanders on. */
+void gritty_goomba_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct GrittyGoombaParams *rec = enemy->ai.rec;
 
@@ -3616,20 +3399,18 @@ void enemy_home_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     {
         enemy->ai.waitTimer = rec->homeWait;
         handler[0] = enemy_wait;
-        handler[3] = enemy_wander_to_edge;
+        handler[3] = gritty_goomba_start_wander;
     }
 }
 
-/* Undoes enemy_go_idle: clears startsWithBody, reloads the enemy's record fields and hit box for
-   mode 0, clears its body's flags (clear_obj_flags) and its own (movement mode 0, solidToBros, stoppedByBros,
-   touchable, hasShadow; activeOffscreen set), detaches its sprite link and runs enemy_zone_pick under
-   enemy_run. */
-void enemy_release_body(struct Room *room, struct FieldObj *enemy)
+/* Behaviour 32: a Goomdiver; its body is the shadow that falls ahead of a bro. It is invisible until it
+ * dives. */
+void goomdiver_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 0;
     enemy_load_wander(enemy, 0);
     enemy_load_area_tiles(enemy, 0);
-    clear_obj_flags(enemy->u.enemy.body);
+    goomdiver_reset_body(enemy->u.enemy.body);
     enemy->state = 0;
     enemy->touchable = 0;
     enemy->stoppedByBros = 0;
@@ -3638,14 +3419,12 @@ void enemy_release_body(struct Room *room, struct FieldObj *enemy)
     enemy->hasShadow = 0;
     enemy->activeOffscreen = 1;
     enemy->ai.state = enemy_run;
-    enemy->ai.handler[0] = enemy_zone_pick;
+    enemy->ai.handler[0] = goomdiver_wait;
 }
 
-/* Makes the enemy's body jump onto the active partner's position: a long leap (0x39 units ahead of the
-   partner when both partners are in state 4), otherwise a short one (0x20 ahead). The jump is skipped if
-   the landing tile is solid or the body would hit something. On success the body is activated, linked to
-   the sprite, and the jump's end callback (enemy_timer_expire) is returned in out. */
-void enemy_jump_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Puts the shadow on the ground ahead of the running bro (further ahead when both bros are in the air), if
+ * there is room. */
+void goomdiver_mark(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->u.enemy.body->ai;
     struct FieldObj *body = enemy->u.enemy.body;
@@ -3692,10 +3471,11 @@ void enemy_jump_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     sprite_step_e6a0(enemy->u.enemy.body->sprite);
     enemy->u.enemy.body->ai.vecY = enemy->u.enemy.body->prevSpriteY;
     ai->timer = 0;
-    *handler = enemy_timer_expire;
+    *handler = goomdiver_mark_wait;
 }
 
-void enemy_move_checked(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Appears high above the shadow and dives. */
+void goomdiver_start_dive(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
 
@@ -3734,7 +3514,7 @@ void enemy_move_checked(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     blocked = enemy_cell_blocks(room, enemy->posX, enemy->posY, enemy->posZ, enemy->tileBoxHeight, 1, NULL);
     if (blocked != 0)
     {
-        handler[0] = enemy_fall_end_state;
+        handler[0] = goomdiver_start_return;
         return;
     }
     enemy->touchable = 1;
@@ -3745,14 +3525,11 @@ void enemy_move_checked(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     time = *&tables.rec->jumpTime;
     ai->timer = time;
     enemy->moveSpeed = *&tables.rec->jumpSpeed;
-    handler[0] = enemy_fall_decay;
+    handler[0] = goomdiver_dive;
 }
 
-/* Runs the enemy's state handler, then (unless it moved on to enemy_hop_start or enemy_fall_pos)
-   makes it hover: its drawn height is its hover z above posZ plus a sine bob, the bob phase advances
-   by its bob speed times the sprite's animation speed, and the hover z eases by 0x60 a frame towards
-   32 pixels (0x2000) above posZ. */
-static inline void clamp_hover(s32 *hoverZ, struct FieldObj *enemy, s32 target)
+/* Moves the hovering height towards `target` above the ground, 0x60 a frame. */
+static inline void cheep_cheep_hover(s32 *hoverZ, struct FieldObj *enemy, s32 target)
 {
     s32 z;
 
@@ -3776,7 +3553,8 @@ static inline void clamp_hover(s32 *hoverZ, struct FieldObj *enemy, s32 target)
     }
 }
 
-void enemy_update_landing(struct Room *room, struct FieldObj *enemy)
+/* Runs the current step and lets the Cheep Cheep bob 32 pixels above the ground, except while it hops. */
+void cheep_cheep_run(struct Room *room, struct FieldObj *enemy)
 {
     EnemyFn next;
     s32 hoverHeight;
@@ -3786,7 +3564,7 @@ void enemy_update_landing(struct Room *room, struct FieldObj *enemy)
 
     enemy->ai.handler[0](room, enemy, &enemy->ai.handler[0]);
     next = enemy->ai.handler[0];
-    if (next == enemy_hop_start || next == enemy_fall_pos)
+    if (next == cheep_cheep_start_hop || next == cheep_cheep_hop)
         return;
     hoverHeight = enemy->pivotZ - enemy->posZ;
     bob = gSineTable[enemy->arcPos & 0xFF] / 0x40;
@@ -3794,12 +3572,11 @@ void enemy_update_landing(struct Room *room, struct FieldObj *enemy)
     bobSpeed = enemy->arcStep;
     phaseStep = enemy->sprite->animSpeed * bobSpeed + 8;
     enemy->arcPos = ((phaseStep / 0x10) + enemy->arcPos) & 0xFF;
-    clamp_hover(&enemy->pivotZ, enemy, 0x2000);
+    cheep_cheep_hover(&enemy->pivotZ, enemy, 0x2000);
 }
 
-/* Enemy AI state: bumps into the partner (the active entry, or the companion when there is none) with a
-   random push from the enemy's wander table, then switches to waiting before the next bump. */
-void enemy_start_bump(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts a wandering move near the bro. */
+void cheep_cheep_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjWander *wander;
     struct FieldObj *bro;
@@ -3808,19 +3585,18 @@ void enemy_start_bump(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
 
     wander = &enemy->ai.params.wander;
     pick = rand_below(4, mt19937_next());
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     offset = *(wander->length + rand_below(2, mt19937_next()));
     enemy_wander_to(room, enemy, bro, offset, *(wander->speed + pick), wander->stepXChance,
                     wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     enemy->state = 3;
     enemy->sprite->animSpeed = *(wander->animSpeed + pick);
-    *handler = enemy_bump_wait;
+    *handler = cheep_cheep_wander;
 }
 
-/* Enemy state after enemy_start_bump: every lookInterval frames (counted down in ai.timer) it checks whether
-   the active bro is within its chaseReach and in its sight (enemy_companion_hit) and then goes on to
-   enemy_aim_and_move. Otherwise it keeps moving until its steps run out, waits and bumps again. */
-void enemy_bump_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Wanders and looks for the active bro every lookInterval frames; one in its sight and near enough
+ * (chaseReach) is chased. */
+void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct CheepCheepParams *rec = enemy->ai.rec;
@@ -3837,9 +3613,9 @@ void enemy_bump_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
             enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8,
                                     OFFSET_OF(struct CheepCheepParams, chaseReach));
             if ((u8)boxes_overlap(box, enemy, bro, 0x7ff, 0x7fff) != 0 &&
-                enemy_companion_hit(room, enemy) != 0)
+                cheep_cheep_sees_bro(room, enemy) != 0)
             {
-                handler[0] = enemy_aim_and_move;
+                handler[0] = cheep_cheep_start_chase;
                 return;
             }
         }
@@ -3856,15 +3632,12 @@ void enemy_bump_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
 
         ai->waitTimer = wait;
         handler[0] = enemy_wait;
-        handler[3] = enemy_start_bump;
+        handler[3] = cheep_cheep_start_wander;
     }
 }
 
-/* Chase state, entered from enemy_bump_wait: turns to face the active brother (or the default one),
- * sets the sprite's animation speed (rec byte 0x2A + index), heads for the brother at the speed
- * chaseSpeed and gives the chase chaseTime frames (ai.waitTimer) in enemy_move_to_target.
- * ai.index is the variant 0-3 picked for the current move. */
-void enemy_aim_and_move(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Heads for where the bro is now, for chaseTime frames. */
+void cheep_cheep_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai;
     const struct CheepCheepParams *rec;
@@ -3875,30 +3648,28 @@ void enemy_aim_and_move(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 
     ai = &enemy->ai;
     rec = enemy->ai.rec;
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
     enemy->sprite->animSpeed = *(rec->chaseAnimSpeed + ai->index);
     speed = *(rec->chaseSpeed + ai->index);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, zero = 0);
     chaseTime = *(rec->chaseTime + ai->index);
     ai->waitTimer = chaseTime;
-    *handler = enemy_move_to_target;
+    *handler = cheep_cheep_chase;
 }
 
-/* Chooses the enemy's next state while it moves toward its target. Its probe box is checked against the active
- * partner's box: clear of it, the enemy starts a hop; still touching it, the enemy keeps stepping until its
- * counter (ai.waitTimer) runs out, then it aims and moves. Writes the new state through stateOut. */
-void enemy_move_to_target(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Chases until the bro gets out of hopReach, then hops at them. */
+void cheep_cheep_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     struct FieldObj *bro;
 
     s16 box[8];
 
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, OFFSET_OF(struct CheepCheepParams, hopReach));
     if ((u8)boxes_overlap(box, enemy, bro, 0x7FFF, 0x7FFF) == 0)
-        *handler = enemy_hop_start;
+        *handler = cheep_cheep_start_hop;
     else
     {
         u16 *counter = &ai->waitTimer;
@@ -3906,14 +3677,12 @@ void enemy_move_to_target(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
         *counter = value;
         if ((u16)value != 0 && enemy_move_step_5(enemy) != 0)
             return;
-        *handler = enemy_aim_and_move;
+        *handler = cheep_cheep_start_chase;
     }
 }
 
-/* Starts a hop toward the partner the enemy is after (the active entry's, else the one the owner's
- * flag picks): walks to it at the record's speed for this index, rises by the record's hop height,
- * turns to face its velocity, saves its home position, and hands off to enemy_fall_pos. */
-void enemy_hop_start(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Hops at the bro; the starting point is kept as the home to come back to. */
+void cheep_cheep_start_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct CheepCheepParams *rec = enemy->ai.rec;
@@ -3922,7 +3691,7 @@ void enemy_hop_start(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     u8 kind;
     u8 zero = 0;
 
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     speed = *(rec->hopSpeed + ai->index);
     enemy_start_move(enemy, bro->posX, bro->posY, speed, zero);
     kind = *(rec->hopHeight + ai->index);
@@ -3937,13 +3706,10 @@ void enemy_hop_start(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     ai->homeY = enemy->posY;
     ai->homeZ = enemy->posZ;
     ai->homeZOffset = enemy->zOffset;
-    *handler = enemy_fall_pos;
+    *handler = cheep_cheep_hop;
 }
 
-/* Hop back home: turns to face its home spot (homeX/homeY, saved by enemy_hop_start where the hop
- * began), moves back to it in 3D (homeZ + homeZOffset, at homeSpeed), takes sprite
- * mode 4 with homeAnimSpeed and goes on to enemy_z_fall_step. */
-void enemy_hop_3d(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void cheep_cheep_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct CheepCheepParams *rec = enemy->ai.rec;
@@ -3957,13 +3723,11 @@ void enemy_hop_3d(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     enemy_start_move_xyz(enemy, ai->homeX, ai->homeY, ai->homeZ + ai->homeZOffset, speed, zero = 0);
     enemy->state = 4;
     enemy->sprite->animSpeed = rec->homeAnimSpeed[0];
-    *handler = enemy_z_fall_step;
+    *handler = cheep_cheep_return;
 }
 
-/* Enemy state after a collision: picks a random kick from its table (at +0x100) and collides
- * with a partner from the party, then sets its cell coordinate and its sprite action from the
- * kick's entries, switches to mode 3 and moves on to enemy_idle_walk. */
-void enemy_collide_settle(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Starts a wandering move near the bro. */
+void starkiss_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjWander *table;
     struct FieldObj *bro;
@@ -3971,24 +3735,19 @@ void enemy_collide_settle(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
 
     table = &enemy->ai.params.wander;
     pick = rand_below(4, mt19937_next());
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     enemy_wander_to(room, enemy, bro, (u16) * (table->length + pick), *(table->speed + pick),
                     table->stepXChance, table->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     obj_set_cell_coord(enemy, gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8], 0);
     enemy->state = 3;
     enemy->sprite->animSpeed = *(table->animSpeed + pick);
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
-    *handler = enemy_idle_walk;
+    *handler = starkiss_wander;
 }
 
-/*
- * Enemy state while it wanders (set up by enemy_collide_settle): every lookInterval frames
- * (counted down in ai.timer) it checks whether it touches the active brother, and if so goes
- * on to enemy_pose_a. Otherwise it keeps walking until its steps run out, then waits:
- * 40% of the time standing still (cell +0x10) for one of the 4 wait times
- * frames, else for wanderDist[0x14 + rand(4)] frames; then enemy_collide_settle again.
- */
-void enemy_idle_walk(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Wanders and looks for the active bro every lookInterval frames. After a move it stands still, in 40 of 100
+ * cases for a longer time with an animation of its own. */
+void starkiss_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct StarkissParams *rec = enemy->ai.rec;
@@ -3998,9 +3757,9 @@ void enemy_idle_walk(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
 
     if (*checkTimer == 0)
     {
-        if ((u8)enemy_touches_companion_oriented(room, enemy) != 0)
+        if ((u8)starkiss_sees_bro(room, enemy) != 0)
         {
-            handler[0] = enemy_pose_a;
+            handler[0] = starkiss_notice;
             return;
         }
         *checkTimer = rec->lookInterval;
@@ -4037,13 +3796,11 @@ void enemy_idle_walk(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     }
     /* enemy_wait counts ai.waitTimer down, then switches to out[3] */
     handler[0] = enemy_wait;
-    handler[3] = enemy_collide_settle;
+    handler[3] = starkiss_start_wander;
 }
 
-/* Enemy state entered when it touches the active brother (from enemy_idle_walk): picks one of
- * four pose variants (index), plays the pose cell (+4) once at the record's speed for that
- * variant, flags the pose as running (ai.ready) and hands over to enemy_face_owner. */
-void enemy_pose_a(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Has seen a bro: picks a mood and strikes a pose. */
+void starkiss_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct StarkissParams *rec = enemy->ai.rec;
     s32 variant = rand_below(4, mt19937_next());
@@ -4057,17 +3814,11 @@ void enemy_pose_a(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     enemy->sprite->animSpeed = *(rec->poseAnimSpeed + *variantIndex);
     enemy->ai.ready = 1;
     enemy->allowsActions = 0;
-    handler[0] = enemy_face_owner;
+    handler[0] = starkiss_pose;
 }
 
-/*
- * Enemy state after enemy_pose_a, in two phases. While ai.ready is set it waits for the pose animation to
- * end, then loads a wait time (poseTime) and plays the next animation. Once the wait has run out it turns
- * towards the targeted brother (the active one, else the one bit 1 of the owner's flags208 picks): sideways
- * when he is farther away in x than in y (direction 2 right / 6 left, mirrored for left), else up (0) or down
- * (4); then plays that direction's animation and moves on to enemy_place_on_owner.
- */
-void enemy_face_owner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Holds the pose for poseTime frames, then turns to the bro and starts to let its star go. */
+void starkiss_pose(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct StarkissParams *rec = enemy->ai.rec;
     struct FieldObj *bro;
@@ -4090,7 +3841,7 @@ void enemy_face_owner(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     }
     else if (--enemy->ai.waitTimer == 0)
     {
-        bro = enemy_target_partner(room);
+        bro = enemy_target_bro(room);
         dx = bro->posX - enemy->posX;
         dy = bro->posY - enemy->posY;
         absDx = dx;
@@ -4115,17 +3866,12 @@ void enemy_face_owner(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
         obj_set_cell_coord(enemy, gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + 0xC, 0);
         enemy->state = 1;
         enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        handler[0] = enemy_place_on_owner;
+        handler[0] = starkiss_release_star;
     }
 }
 
-/*
- * Once the enemy's animation has reached its end, releases its body in front of it (above, right, at, or left
- * of it, by its facing direction), gives the body a random one of four looks and starts its swing (centre at
- * its position, zero radii and angles), loads the swing timer from the record and hands over to
- * enemy_after_step_906c.
- */
-void enemy_place_on_owner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* At the end of the animation the star (its body) appears in front of it and starts to circle. */
+void starkiss_release_star(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     const struct StarkissParams *rec = enemy->ai.rec;
@@ -4139,7 +3885,7 @@ void enemy_place_on_owner(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     {
         return;
     }
-    enemy_place_body_quadrant(body);
+    starkiss_place_star(body);
     /* direction 0-7 (unk24 & 7) to a quarter: 0 up, 1 right, 2 down, 3 left */
     facing = DIV(enemy->dir, 2);
     switch (facing)
@@ -4183,15 +3929,15 @@ void enemy_place_on_owner(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     obj_set_cell_coord(enemy, gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8] + 0x10, 0);
     enemy->state = 1;
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
-    *handler = enemy_after_step_906c;
+    *handler = starkiss_swing_star;
 }
 
 /* The enemy's released body homes in on the active brother on a swinging path: its swing centre
    moves towards him (higher up unless a brother is in state 4) while the body circles the
    centre on an ellipse whose radii grow and shrink. Touching a brother in state 5, or the swing
-   timer running out, hands over to bump_attack_enemy_move_3d_step; with no active brother the
+   timer running out, hands over to starkiss_star_rise; with no active brother the
    enemy waits and settles. */
-void enemy_after_step_906c(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 zero = 0;
     struct FieldObjAi *ai = &enemy->ai;
@@ -4212,7 +3958,7 @@ void enemy_after_step_906c(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     {
         enemy->ai.waitTimer = *(wander->wait + enemy->ai.index);
         handler[0] = enemy_wait;
-        handler[3] = enemy_collide_settle;
+        handler[3] = starkiss_start_wander;
         return;
     }
     bro = *(room->entries + targetIdx);
@@ -4222,7 +3968,7 @@ void enemy_after_step_906c(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         body->stretchXStep = 0x500;
         body->stretchYStep = 0x500;
         body->stoppedByTiles = 0;
-        handler[0] = bump_attack_enemy_move_3d_step;
+        handler[0] = starkiss_star_rise;
     }
     else
     {
@@ -4318,7 +4064,7 @@ void enemy_after_step_906c(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         {
             obj_set_sprite_link(body, 0);
             enemy->allowsActions = 1;
-            handler[0] = enemy_collide_settle;
+            handler[0] = starkiss_start_wander;
         }
 
         body->speedX = body->posX - body->prev.posX;
@@ -4339,15 +4085,13 @@ void enemy_after_step_906c(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         body->stretchXStep = 0x500;
         body->stretchYStep = 0x500;
         body->stoppedByTiles = 0;
-        handler[0] = bump_attack_enemy_move_3d_step;
+        handler[0] = starkiss_star_rise;
     }
 }
 
-/* One frame of a bump-attack enemy's 3D move: the position orbits its base point on the two
-   angle-driven ellipses (amplitude arcAngle/arcPos, angles rotationTarget/rotationOffset), the amplitude and
-   angle speeds grow by the record's rise step, and when the height progress passes 0x13FFF the enemy is
-   deactivated and settles. */
-void bump_attack_enemy_move_3d_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* The star circles upwards around a fixed centre with a growing radius and disappears at a height of 320
+ * pixels. */
+void starkiss_star_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObj *body;
     s32 cosScaled;
@@ -4390,15 +4134,12 @@ void bump_attack_enemy_move_3d_step(struct Room *room, struct FieldObj *enemy, E
         obj_set_active(body, 0);
         obj_set_sprite_link(body, 0);
         enemy->allowsActions = 1;
-        *handler = enemy_collide_settle;
+        *handler = starkiss_start_wander;
     }
 }
 
-/* Puts the object `part` next to the enemy it is linked to (part->body), on the side that enemy
- * faces: gFrameAttrTable turns its facing (dir) into a quarter, 0 up, 1 right,
- * 2 down, 3 left. Up is part->unk276 above it; the heights are above the enemy's own (posZ +
- * zOffset), 0x900 up/down, 0xF00 at the sides. */
-void enemy_place_body_quadrant(struct FieldObj *part)
+/* Puts the star next to the Starkiss, on the side it faces. */
+void starkiss_place_star(struct FieldObj *part)
 {
     struct FieldObj *carrier;
     u8 quarter;
@@ -4426,9 +4167,8 @@ void enemy_place_body_quadrant(struct FieldObj *part)
     }
 }
 
-/* Returns 1 when the enemy's oriented hit box overlaps the owner's active companion (the entry
-   find_active_entry picks), 0 when there is no active companion or they don't overlap. */
-u32 enemy_touches_companion_oriented(struct Room *room, struct FieldObj *enemy)
+/* Whether the active bro is in the enemy's sight. */
+u32 starkiss_sees_bro(struct Room *room, struct FieldObj *enemy)
 {
     s16 box[8];
     u8 activeIdx;
@@ -4449,24 +4189,22 @@ u32 enemy_touches_companion_oriented(struct Room *room, struct FieldObj *enemy)
     return touching;
 }
 
-/* Puts the enemy to sleep: marks it dormant, clears the body's active bit, resets its record,
- * deactivates the body, and installs the idle state (enemy_run, enemy_collide_settle). */
-void enemy_go_dormant_b(struct Room *room, struct FieldObj *enemy)
+/* Behaviour 37: a Starkiss; its body is the star. */
+void starkiss_start(struct Room *room, struct FieldObj *enemy)
 {
     enemy->u.enemy.startsWithBody = 1;
 
     enemy->u.enemy.body->allowsActions = 0;
     enemy_load_wander_raw(enemy);
-    enemy_deactivate_body(enemy->u.enemy.body);
+    starkiss_reset_star(enemy->u.enemy.body);
     enemy->ai.timer = 0;
     enemy->u.enemy.hidesBodyForBattle = 1;
     enemy->ai.state = enemy_run;
-    enemy->ai.handler[0] = enemy_collide_settle;
+    enemy->ai.handler[0] = starkiss_start_wander;
 }
 
-/* Returns 1 when the enemy's hit box overlaps the active companion's box, 0 otherwise (or when no
-   companion is active). */
-u8 enemy_companion_hit(struct Room *room, struct FieldObj *enemy)
+/* Whether the active bro is in the enemy's sight. */
+u8 cheep_cheep_sees_bro(struct Room *room, struct FieldObj *enemy)
 {
     s16 box[8];
     u8 activeIdx;
@@ -4485,10 +4223,8 @@ u8 enemy_companion_hit(struct Room *room, struct FieldObj *enemy)
     return 0;
 }
 
-/* Falls the enemy home in 3D, one step per frame. When its last step is done it sets the landing
- * height (posZ + zOffset), clears arcPos, loads the wait timer (ai.waitTimer) from homeWait, then hands over to enemy_wait, which runs the timer out before
- * enemy_start_bump. */
-void enemy_z_fall_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Flies home, then waits and goes on wandering. */
+void cheep_cheep_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct CheepCheepParams *rec;
     u8 moving;
@@ -4501,14 +4237,12 @@ void enemy_z_fall_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handl
         enemy->arcPos = 0;
         enemy->ai.waitTimer = *(rec->homeWait + enemy->ai.index);
         handler[0] = enemy_wait;
-        handler[3] = enemy_start_bump;
+        handler[3] = cheep_cheep_start_wander;
     }
 }
 
-/* Falling state: moves the enemy by its velocity (vx, vy) each frame while enemy_leap_z_step brings it down
- * to its height. Then the hover centre (pivotZ) becomes posZ + zOffset, the bob phase (arcPos) is
- * cleared, and the enemy goes on to enemy_hop_3d. */
-void enemy_fall_pos(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Hops until it is back at the height it started from. */
+void cheep_cheep_hop(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 done;
 
@@ -4519,14 +4253,12 @@ void enemy_fall_pos(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     {
         enemy->pivotZ = enemy->posZ + enemy->zOffset;
         enemy->arcPos = 0;
-        handler[0] = enemy_hop_3d;
+        handler[0] = cheep_cheep_start_return;
     }
 }
 
-/* Ends a bump attack: sets bit 4 of unk33E, resets the enemy's record, sets its landing height to just
- * above its current z (posZ + zOffset), clears arcPos and ai.timer, sets arcStep to 0x10, and switches it
- * to enemy_update_landing with enemy_start_bump as the sub-state. */
-void bump_attack_enemy_reset_idle(struct Room *room, struct FieldObj *enemy)
+/* Behaviour 33: a Cheep Cheep. */
+void cheep_cheep_start(struct Room *room, struct FieldObj *enemy)
 {
     u16 timer;
     enemy->u.enemy.startsWithBody = 1;
@@ -4536,12 +4268,12 @@ void bump_attack_enemy_reset_idle(struct Room *room, struct FieldObj *enemy)
     timer = 0x10;
     enemy->arcStep = timer;
     enemy->ai.timer = 0;
-    enemy->ai.state = enemy_update_landing;
-    enemy->ai.handler[0] = enemy_start_bump;
+    enemy->ai.state = cheep_cheep_run;
+    enemy->ai.handler[0] = cheep_cheep_start_wander;
 }
 
-/* Clears the body's motion flags: stoppedByTiles, bits 5-7 of unk20C and hasShadow. */
-void clear_obj_flags(struct FieldObj *body)
+/* Lets the shadow lie anywhere and touch nothing. */
+void goomdiver_reset_body(struct FieldObj *body)
 {
     body->stoppedByTiles = 0;
     body->stoppedByBros = 0;
@@ -4550,9 +4282,7 @@ void clear_obj_flags(struct FieldObj *body)
     body->hasShadow = 0;
 }
 
-/* Ends a fall: the enemy goes to mode 4, the sprite's mode bits are cleared,
- * its vertical speed is set from returnSpeed, and the next state is enemy_check_axis. */
-void enemy_fall_end_state(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+void goomdiver_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct GoomdiverParams *rec;
 
@@ -4560,13 +4290,11 @@ void enemy_fall_end_state(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
     rec = enemy->ai.rec;
     enemy->moveStepZ = rec->returnSpeed;
-    *handler = enemy_check_axis;
+    *handler = goomdiver_return;
 }
 
-/* Enemy state while it falls: drops the height (zOffset) by zspeed each frame, copies the body's prevSpriteY
-   into the body's ai.vecY, and adds the gravity (ai.waitTimer) to zspeed. When the height reaches the floor
-   it is set to 0 and the state moves on to enemy_fall_end_state. */
-void enemy_fall_decay(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Falls faster and faster until it is on the ground. */
+void goomdiver_dive(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObj *body;
 
@@ -4577,14 +4305,12 @@ void enemy_fall_decay(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     if (enemy->zOffset <= 0)
     {
         enemy->zOffset = 0;
-        *handler = enemy_fall_end_state;
+        *handler = goomdiver_start_return;
     }
 }
 
-/* Counts an enemy body's wait timer (ai.timer) up one frame and sets its spriteOfsY to 0xF0. Once the count
- * passes 0x3B, the body is deactivated, loses its sprite link, and the enemy's state becomes
- * enemy_move_checked. */
-void enemy_timer_expire(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Shows the shadow for 60 frames. */
+void goomdiver_mark_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObj *body;
 
@@ -4594,13 +4320,12 @@ void enemy_timer_expire(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     {
         obj_set_active(enemy->u.enemy.body, 0);
         obj_set_sprite_link(enemy->u.enemy.body, 0);
-        *handler = enemy_move_checked;
+        *handler = goomdiver_start_dive;
     }
 }
 
-/* When the enemy is in its zone (enemy_bros_in_home finds it, code not -1), picks one of the record's four
- * entries at random, takes its value as ai.waitTimer, and sets the enemy to jump to its partner (mode 0). */
-void enemy_zone_pick(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Waits until a bro is in its zone. */
+void goomdiver_wait(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s8 zoneHit;
     u8 pick;
@@ -4615,13 +4340,12 @@ void enemy_zone_pick(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
         enemy->ai.waitTimer = *(rec->noticeTime + pick);
         enemy->ai.index = pick;
         enemy->state = 0;
-        *handler = enemy_jump_partner;
+        *handler = goomdiver_mark;
     }
 }
 
-// Puts an enemy body to sleep: it goes inactive and unlinks from its sprite, its
-// movement flags are cleared, and its sprite is reloaded with record 0xF.
-void enemy_deactivate_body(struct FieldObj *body)
+/* Puts the star away and sets how it meets the map. */
+void starkiss_reset_star(struct FieldObj *body)
 {
     obj_set_active(body, 0);
     obj_set_sprite_link(body, 0);
@@ -4634,10 +4358,8 @@ void enemy_deactivate_body(struct FieldObj *body)
     obj_load_record(body->sprite, 0xF, -1, NULL, 0);
 }
 
-// Raises the enemy by its vertical speed. When its offset (prevSpriteY) falls below its height
-// (spriteHeight), it lands: flags are cleared, the sprite link is dropped and the state moves to
-// enemy_zone_pick. owner is unused here.
-void enemy_check_axis(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Goes up until it is off the screen. */
+void goomdiver_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s16 offY;
 
@@ -4650,6 +4372,6 @@ void enemy_check_axis(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
         enemy->solidToBros = 0;
         obj_set_sprite_link(enemy, 0);
         enemy->hasShadow = 0;
-        *handler = enemy_zone_pick;
+        *handler = goomdiver_wait;
     }
 }

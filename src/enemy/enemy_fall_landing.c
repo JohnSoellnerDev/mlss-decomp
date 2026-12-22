@@ -23,11 +23,8 @@ void enemy_start_timed_move_z(struct FieldObj *enemy, s32 a, s32 b, s32 c);
 s8 enemy_wander_to(struct Room *room, struct FieldObj *enemy, struct FieldObj *other, s32 distArg,
                    s32 speedArg, s8 chanceX, s8 chanceY, s32 boxFlagsArg, s32 boxIndexArg);
 
-/*
- * Enemy state: lunges at a bro. Picks a mood at random, moves by one of the two wander.length towards or
- * away from the active bro (enemy_wander_to) and rises by flyHeight. Goes on to enemy_fall_landing_step.
- */
-void enemy_move_axis(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Swims up: picks a mood, moves to a side near the bro and rises by flyHeight. */
+void blooper_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai;
     struct FieldObjWander *wander;
@@ -44,7 +41,7 @@ void enemy_move_axis(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     speed = *(wander->speed + enemy->ai.index);
     kick = *(wander->length + rand_below(2, mt19937_next()));
     rise = sensor->flyHeight;
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     enemy_wander_to(room, enemy, bro, kick, speed, wander->stepXChance, wander->stepYChance,
                     BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     enemy_start_timed_move_z(enemy, enemy->posZ + (rise << 8), enemy->moveTime, 0);
@@ -53,15 +50,11 @@ void enemy_move_axis(struct Room *room, struct FieldObj *enemy, EnemyFn *handler
     enemy->dir = 0;
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
     ai->ready = 0;
-    *handler = enemy_fall_landing_step;
+    *handler = blooper_rise_and_sink;
 }
 
-/*
- * Enemy state after enemy_move_axis: until ai.ready is set, steps the lunge (enemy_move_step_xyz); when it ends,
- * sets the height to drop to (dropHeight) and the fall speed and sets the flag. Then the enemy drops
- * until it is down and either lunges again or hops to its partner, at random.
- */
-void enemy_fall_landing_step(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Rises, then sinks to dropHeight. After that it either rises again or goes for the bro. */
+void blooper_rise_and_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjWander *wander;
     const struct DiveSensor *sensor;
@@ -98,17 +91,19 @@ void enemy_fall_landing_step(struct Room *room, struct FieldObj *enemy, EnemyFn 
             enemy->zOffset = enemy->moveDestZ;
             if (rand_below(0x64, mt19937_next()) & 1)
             {
-                *handler = enemy_move_axis;
+                *handler = blooper_start_rise;
             }
             else
             {
-                *handler = enemy_hop_to_partner;
+                *handler = blooper_start_chase;
             }
         }
     }
 }
 
-void enemy_hop_to_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Swims hopLength pixels towards the bro and to flyHeight above them. It goes on with blooper_start_rise, not with
+ * blooper_chase, so that the next frame replaces this move: the Blooper never really goes for a bro. */
+void blooper_start_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai;
     struct FieldObjWander *wander;
@@ -132,7 +127,7 @@ void enemy_hop_to_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     scale = *(rec->hopLength + enemy->ai.index);
     rise = sensor->flyHeight;
     /* owner->party[...] */
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     dx = bro->posX - enemy->posX;
     dy = bro->posY - enemy->posY;
     dx = DIV(dx, 0x10);
@@ -141,21 +136,18 @@ void enemy_hop_to_partner(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     dx = DIV(dx, len) * scale;
     dy = DIV(dy, len) * scale;
     z = bro->posZ + (rise << 8) - (enemy->posZ + enemy->zOffset);
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     enemy_start_move_xyz(enemy, dx, dy, z, speed, (u8)1);
     obj_set_cell_coord(enemy, 0, 2);
     enemy->state = 1;
     enemy->dir = 0;
     enemy->sprite->animSpeed = *(wander->animSpeed + ai->index);
     ai->ready = 0;
-    *handler = enemy_move_axis;
+    *handler = blooper_start_rise;
 }
 
-/*
- * Enemy state: like enemy_fall_landing_step, but the fall speed is BlooperParams.fallSpeed and it always goes
- * back to enemy_move_axis.
- */
-void enemy_state_step_xyz(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Unused: as blooper_rise_and_sink, sinking with fallSpeed; then it rises again. */
+void blooper_chase(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct BlooperParams *rec;
     const struct DiveSensor *sensor;
@@ -190,16 +182,13 @@ void enemy_state_step_xyz(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
         if (enemy->zOffset <= enemy->moveDestZ)
         {
             enemy->zOffset = enemy->moveDestZ;
-            *handler = enemy_move_axis;
+            *handler = blooper_start_rise;
         }
     }
 }
 
-/* Per-frame enemy update: draws the sprite with 0x40 while ai.chasesBro is set (0x20 otherwise),
- * refreshes the "bro inside the enemy's box" bit 0 (set_box_flag_1d8), sets bit 1 when a bro has
- * state 4 (bro 0 only while bits 1 and 2 are clear) and a bro is active, clears it again once both
- * bros are at height 0, then runs the current state handler (ai.handler[0], the Ai's slot 0x148). */
-void enemy_update_draw_flags(struct Room *room, struct FieldObj *enemy)
+/* As drifter_run without a zone for the chase: any bro in the air is chased. */
+void drifter_run_unused(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai;
     struct Sprite *sprite;
@@ -209,7 +198,7 @@ void enemy_update_draw_flags(struct Room *room, struct FieldObj *enemy)
     ai = &enemy->ai;
     sprite = enemy->sprite;
     sprite->animSpeed = enemy_chases_bro(enemy) ? 0x40 : 0x20;
-    set_box_flag_1d8(room, enemy, enemy->ai.handler);
+    drifter_check_reach(room, enemy, enemy->ai.handler);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && ((s16)room->entries[0]->action) == 4) ||
          ((s16)room->entries[1]->action) == 4) &&
         find_active_entry(room, &broIdx) != 0)
@@ -224,8 +213,8 @@ void enemy_update_draw_flags(struct Room *room, struct FieldObj *enemy)
     (*stateSlot)(room, enemy, stateSlot);
 }
 
-/* Sets ai.broInReach while the active bro stands in the enemy's home, grown by 32 pixels on each side. */
-void set_box_flag_1d8(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Sets ai.broInReach while the active bro is in the enemy's home, grown by 32 pixels to each side. */
+void drifter_check_reach(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s16 *sensor;
     s16 box[8];
@@ -257,11 +246,8 @@ void set_box_flag_1d8(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     }
 }
 
-/* Enemy state: starts a slow fall (1 px a frame, sprite mode 4). It remembers its current height
-   (posZ + zOffset) in moveStartZ and picks where the fall ends (moveDestZ, compared with posZ + zOffset): with
-   a 3% chance at height 0x1800, otherwise 0x2400 (36 px) below where it is now. Clears the landing
-   flag (+0x1D6 bit 0), sets bit 1 and goes on in fall_landing_active. */
-void enemy_start_fall(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* As drifter_start_sink, but the sinking ends near the ground or a bro (drifter_sink_unused). */
+void drifter_start_sink_unused(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     u8 chance[2];
@@ -284,12 +270,9 @@ void enemy_start_fall(struct Room *room, struct FieldObj *enemy, EnemyFn *handle
     *handler = fall_landing_active;
 }
 
-/* Enemy state: drop the height by zspeed each frame. When the enemy touches something
- * (tileContact), or comes within 0x2D00 of the active bro's height, pick the next state:
- * chase that bro (enemy_seek_partner_axis) if ai.broInReach (the bro is inside the enemy's box,
- * see set_box_flag_1d8) and bit 1 are both set, otherwise wander (start_axis_wander_alt).
- * With no active bro the in-box flag is cleared and the fall goes on. */
-void fall_landing_pick_1d8(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Sinks until it touches something or is 45 pixels above the bro, then swims to a bro in reach that is
+ * chased, else somewhere. */
+void drifter_sink_unused(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 broIdx;
     struct FieldObj *bro;
@@ -301,7 +284,7 @@ void fall_landing_pick_1d8(struct Room *room, struct FieldObj *enemy, EnemyFn *h
         {
             if (enemy->ai.chasesBro && find_active_entry(room, &broIdx))
             {
-                *handler = enemy_seek_partner_axis;
+                *handler = drifter_start_chase_unused;
             }
             else
             {
@@ -329,7 +312,7 @@ void fall_landing_pick_1d8(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     {
         if (enemy->ai.chasesBro)
         {
-            *handler = enemy_seek_partner_axis;
+            *handler = drifter_start_chase_unused;
         }
         else
         {
@@ -342,7 +325,8 @@ void fall_landing_pick_1d8(struct Room *room, struct FieldObj *enemy, EnemyFn *h
     }
 }
 
-void enemy_seek_partner_axis(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Swims to the bro and 32 pixels above them within 40 frames; with no active bro it wanders. */
+void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     s32 wanderDist = 0x200;
     s32 height = 0x6C00;
@@ -386,11 +370,9 @@ void enemy_seek_partner_axis(struct Room *room, struct FieldObj *enemy, EnemyFn 
     }
 }
 
-/* Sensor check for one enemy: its facing size is set from the flags, and while the owner has an
-   active party member in its sensor box, ai.busy is set. The bit is
-   cleared once both of the owner's unk200 partners are idle. Then the enemy's state handler
-   runs with the owner, the enemy and its slot. */
-void enemy_check_owner_box(struct Room *room, struct FieldObj *enemy)
+/* Unused behaviour 35, a sibling of the Blooper: runs the current step. It chases a bro who jumps in its
+ * zone (ai.chasesBro) until both bros are on the ground. */
+void drifter_run(struct Room *room, struct FieldObj *enemy)
 {
     struct FieldObjAi *ai;
     s16 *sensor;
@@ -406,7 +388,7 @@ void enemy_check_owner_box(struct Room *room, struct FieldObj *enemy)
     sensor = enemy->ai.sensor + 8;
     sprite = enemy->sprite;
     sprite->animSpeed = enemy_chases_bro(enemy) ? 0x40 : 0x20;
-    set_box_flag_1d8(room, enemy, enemy->ai.handler);
+    drifter_check_reach(room, enemy, enemy->ai.handler);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && ((s16)room->entries[0]->action) == 4) ||
          ((s16)room->entries[1]->action) == 4) &&
         find_active_entry(room, &slot) != 0)
@@ -433,11 +415,8 @@ void enemy_check_owner_box(struct Room *room, struct FieldObj *enemy)
     (*handler)(room, enemy, handler);
 }
 
-/* Enemy state: enemy_start_fall, but the fall goes on in fall_landing. Starts a slow fall (1 px a
-   frame, sprite mode 4), remembers its current height (posZ + zOffset) in moveStartZ and picks where the
-   fall ends (moveDestZ): with a 3% chance at height 0x1800, otherwise 0x2400 (36 px) below where it is
-   now. Clears the landing flag (ai.ready) and sets bit 1. */
-void enemy_start_fall_alt(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
+/* Sinks 36 pixels at 1 pixel a frame, in 3 of 100 cases down to a height of 24 pixels. */
+void drifter_start_sink(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
     u8 chance[2];

@@ -2120,7 +2120,7 @@ s8 obj_flags_command(struct ScriptTask *owner, struct FieldObj *ent, struct Scri
         if (!obj_flags_2b5_c0_set(ent))
             break;
     case 3:
-        if (obj_flags_2b5_30_set(ent))
+        if (obj_scale_x_tween_running(ent))
         {
             thread->pc = thread->cmdStart;
             return 0;
@@ -2163,10 +2163,10 @@ s8 set_motion_channels(void *unused0, struct FieldObj *obj, void *unused2, s32 *
 {
     s32 flags = block[0];
     if (flags & 4)
-        obj_set_motion_a_08046AA4(obj, ((flags >> 1) & 1) + 1, flags & 1, block[1], block[2]);
+        obj_tween_scale_x(obj, ((flags >> 1) & 1) + 1, flags & 1, block[1], block[2]);
     flags = block[0];
     if (flags & 8)
-        obj_set_motion_b(obj, ((flags >> 1) & 1) + 1, flags & 1, block[1], block[2]);
+        obj_tween_scale_y(obj, ((flags >> 1) & 1) + 1, flags & 1, block[1], block[2]);
     return 1;
 }
 

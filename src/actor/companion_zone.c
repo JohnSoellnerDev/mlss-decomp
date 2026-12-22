@@ -154,7 +154,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
     sensor = obj->ai.sensor;
     if (enemy_bros_in_home(parent, obj, 0) != -1)
     {
-        entry = enemy_target_partner(parent);
+        entry = enemy_target_bro(parent);
         {
             s32 lo = sensor->minHeight << 8;
 
@@ -209,11 +209,11 @@ void enter_zone_move(struct Room *unused, struct FieldObj *obj, EnemyFn *handler
     if (!obj->ai.bit2) /* stretch not started yet */
     {
         obj_set_sprite_link(obj, 1);
-        obj_set_motion_a_08046AA4(obj, 2, 0, 0x100, *(wander->wait + rand_below(4, mt19937_next())));
-        obj_advance_axes(obj);
+        obj_tween_scale_x(obj, 2, 0, 0x100, *(wander->wait + rand_below(4, mt19937_next())));
+        obj_step_tweens(obj);
         obj->ai.bit2 = 1;
     }
-    if (obj_flags_2b5_30_set(obj) == 0)
+    if (obj_scale_x_tween_running(obj) == 0)
     {
         obj_clear_flags_2b5_30(obj);
         obj->touchable = 1;
@@ -236,11 +236,11 @@ void enter_zone_entry(struct Room *unused, struct FieldObj *obj, EnemyFn *handle
     wander = &obj->ai.params.wander;
     if (!obj->ai.bit2) /* squash not started yet */
     {
-        obj_set_motion_a_08046AA4(obj, TWEEN_TIMED, 0, 0x10, *(wander->wait + rand_below(4, mt19937_next())));
-        obj_advance_axes(obj);
+        obj_tween_scale_x(obj, TWEEN_TIMED, 0, 0x10, *(wander->wait + rand_below(4, mt19937_next())));
+        obj_step_tweens(obj);
         obj->ai.bit2 = 1;
     }
-    if (obj_flags_2b5_30_set(obj) == 0)
+    if (obj_scale_x_tween_running(obj) == 0)
     {
         obj_clear_flags_2b5_30(obj);
         obj_set_sprite_link(obj, 0);
@@ -565,9 +565,9 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             struct FieldObj *linked;
 
             obj_place_linked(obj, 0);
-            obj_set_motion_a_08046AA4(obj->u.enemy.body, 2, 0, 0x100, 1);
-            obj_set_motion_b(obj->u.enemy.body, 2, 0, 0x100, 1);
-            obj_advance_axes(obj->u.enemy.body);
+            obj_tween_scale_x(obj->u.enemy.body, 2, 0, 0x100, 1);
+            obj_tween_scale_y(obj->u.enemy.body, 2, 0, 0x100, 1);
+            obj_step_tweens(obj->u.enemy.body);
             obj_clear_flags_2b5_30(obj->u.enemy.body);
             obj_clear_flags_2b5_c0(obj->u.enemy.body);
             obj->u.enemy.body->state = 4;
@@ -589,9 +589,9 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             obj_place_linked(obj, 1);
             obj->u.enemy.body->hasShadow = 1;
             scale = kind_value(3);
-            obj_set_motion_a_08046AA4(obj->u.enemy.body, 2, 0, scale, 1);
-            obj_set_motion_b(obj->u.enemy.body, 2, 0, scale, 1);
-            obj_advance_axes(obj->u.enemy.body);
+            obj_tween_scale_x(obj->u.enemy.body, 2, 0, scale, 1);
+            obj_tween_scale_y(obj->u.enemy.body, 2, 0, scale, 1);
+            obj_step_tweens(obj->u.enemy.body);
             obj_clear_flags_2b5_30(obj->u.enemy.body);
             obj_clear_flags_2b5_c0(obj->u.enemy.body);
             obj->u.enemy.body->moveStepZ = *(wander->jumpSpeed + rand_below(4, mt19937_next()));
@@ -613,8 +613,8 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         body->moveStepZ -= body->gravity;
         if (obj->u.enemy.body->moveStepZ <= 0)
         {
-            obj_set_motion_a_08046AA4(obj->u.enemy.body, 2, 0, 5, kind_value(3) / 2);
-            obj_set_motion_b(obj->u.enemy.body, 2, 0, 5, kind_value(3) / 2);
+            obj_tween_scale_x(obj->u.enemy.body, 2, 0, 5, kind_value(3) / 2);
+            obj_tween_scale_y(obj->u.enemy.body, 2, 0, 5, kind_value(3) / 2);
             obj->ai.index = 30;
             obj->u.enemy.body->state = 4;
             obj->u.enemy.body->sprite->animSpeed = *(wander->animSpeed + rand_below(4, mt19937_next()));
@@ -671,7 +671,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         obj->u.enemy.body->posX += obj->u.enemy.body->speedX;
         obj->u.enemy.body->posY += obj->u.enemy.body->speedY;
         obj->u.enemy.body->zOffset += obj->u.enemy.body->moveStepZ;
-        obj_advance_axes(obj->u.enemy.body);
+        obj_step_tweens(obj->u.enemy.body);
         if (obj->u.enemy.body->sprite->scaleX <= 0xA0)
         {
             obj_clear_flags_2b5_30(obj->u.enemy.body);
@@ -703,7 +703,7 @@ void obj_after_run(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
         body = obj->u.enemy.body;
         body->posX += body->speedX;
         body->posY += body->speedY;
-        obj_advance_axes(body);
+        obj_step_tweens(body);
         if (obj->u.enemy.body->sprite->scaleX <= 0xA0)
         {
             obj_clear_flags_2b5_30(obj->u.enemy.body);
@@ -813,7 +813,7 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
     obj->state = 1;
     if (face_target != 0)
     {
-        target = enemy_target_partner(owner);
+        target = enemy_target_bro(owner);
         dx = target->posX - obj->posX;
         dy = target->posY - obj->posY;
         absDx = dx;
@@ -1134,8 +1134,8 @@ void obj_reset_home(void *parent, struct FieldObj *obj)
 {
     obj->u.enemy.startsWithBody = 0;
     load_anim_tables_plain(obj);
-    obj_set_motion_a_08046AA4(obj, 2, 0, 0x10, 1);
-    obj_advance_axes(obj);
+    obj_tween_scale_x(obj, 2, 0, 0x10, 1);
+    obj_step_tweens(obj);
     obj_clear_flags_2b5_30(obj);
     obj_set_sprite_link(obj, 0);
     obj->ai.homeX = obj->posX;

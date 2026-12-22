@@ -1103,7 +1103,7 @@ void enemy_run_until_ready(struct Room *room, struct FieldObj *enemy)
 }
 
 /* Loads the path and starts walking it. */
-void spiny_enter_path(void *room, struct FieldObj *enemy)
+void spiny_walker_enter(void *room, struct FieldObj *enemy)
 {
     EnemyFn handler;
 
@@ -1128,7 +1128,7 @@ void enemy_start_wander_move(struct Room *room, struct FieldObj *enemy, EnemyFn 
 }
 
 /* Loads the wandering parameters and starts to wander. */
-void spiny_enter_wander(void *room, struct FieldObj *enemy)
+void spiny_wanderer_enter(void *room, struct FieldObj *enemy)
 {
     EnemyFn *nextState;
 
@@ -1149,14 +1149,14 @@ void spiny_enter_wander(void *room, struct FieldObj *enemy)
 void spiny_walker_start(void *room, struct FieldObj *enemy)
 {
     enemy->moveStopsAtObjs = 0;
-    spiny_enter_path(room, enemy);
+    spiny_walker_enter(room, enemy);
 }
 
 /* Behaviour 8: a Spiny that only wanders. */
 void spiny_wanderer_start(void *room, struct FieldObj *enemy)
 {
     enemy->moveStopsAtObjs = 1;
-    spiny_enter_wander(room, enemy);
+    spiny_wanderer_enter(room, enemy);
 }
 
 /* Starts a hop within the home that moves along with the room entry linkIndex. */
@@ -4355,7 +4355,7 @@ void troopea_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     speed = *(wander->speed + pick);
     distPick = rand_below(2, mt19937_next());
     dist = *(wander->length + distPick);
-    enemy_wander_to(room, enemy, enemy_target_partner(room), dist, speed, wander->stepXChance,
+    enemy_wander_to(room, enemy, enemy_target_bro(room), dist, speed, wander->stepXChance,
                     wander->stepYChance, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
     *handler = troopea_wander;
 }
@@ -4373,7 +4373,7 @@ void troopea_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 
     if (enemy->ai.timer == 0)
     {
-        if (find_partner_in_box(room, enemy, &bro))
+        if (troopea_sees_bro(room, enemy, &bro))
         {
             if (((const struct GuardSensor *)enemy->ai.sensor)->hasZone == 0)
             {
@@ -4415,7 +4415,7 @@ void troopea_notice(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
     obj_load_record(enemy->sprite, 3, 0, NULL, 0);
     sprite_step_e6a0(enemy->sprite);
     enemy->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    handler[0] = enemy_wait_sprite_flag_then_load;
+    handler[0] = troopea_notice_wait;
 }
 
 /* In its shell: waits noticeTime frames, then dashes. */
@@ -4430,13 +4430,13 @@ void troopea_ready_dash(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     sprite_step_e6a0(enemy->sprite);
     enemy->ai.waitTimer = *(rec->noticeTime + enemy->ai.index);
     handler[0] = enemy_wait;
-    handler[3] = enemy_dash_to_owner_target;
+    handler[3] = troopea_start_dash;
 }
 
 // Heads back to where the current move started (ai->homeX/homeY): sets the 256-step heading
 // and the 4-way facing cell toward it, the animation speed (record byte table at +0x36) and
 // the move speed (record u16 table at +0x3A) of the move's variant, and starts the move.
-// Next step: enemy_box_point_then_collide.
+// Next step: troopea_return.
 void troopea_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *ai = &enemy->ai;
@@ -4457,7 +4457,7 @@ void troopea_start_return(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
     obj_set_cell_coord(enemy, cell, 0);
     speed = *(rec->homeSpeed + ai->index);
     enemy_start_move(enemy, ai->homeX, ai->homeY, speed, zero);
-    *handler = enemy_box_point_then_collide;
+    *handler = troopea_return;
 }
 
 /* Behaviour 24: a Paratroopea or Scaratroopea. One with onGround starts sitting on the ground. */
@@ -4476,7 +4476,7 @@ void paratroopea_start(void *room, struct FieldObj *enemy)
     if (sensor->onGround == 1)
     {
         enemy->ai.state = enemy_run;
-        enemy->ai.handler[0] = enemy_land_reload_sprite;
+        enemy->ai.handler[0] = paratroopea_sit;
     }
     else
     {
@@ -4502,10 +4502,10 @@ void paratroopea_run(struct Room *room, struct FieldObj *enemy)
 
     (*subState)(room, enemy, subState);
     current = *subState;
-    if (current == paratroopea_start_fall || current == enemy_hop_fall_then_next ||
-        current == paratroopea_start_rise || current == enemy_xyz_step_done ||
+    if (current == paratroopea_start_fall || current == paratroopea_fall ||
+        current == paratroopea_start_rise || current == paratroopea_rise ||
         current == paratroopea_start_strike || current == paratroopea_strike ||
-        current == paratroopea_start_climb || current == enemy_after_fall_check_box)
+        current == paratroopea_start_climb || current == paratroopea_climb)
         return;
     amplitude = rec->hover.bobAmp;
     baseHeight = enemy->pivotZ - enemy->posZ;
@@ -4547,7 +4547,7 @@ void paratroopea_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn
     enemy->sprite->flags.bits.mode = ANIM_LOOP;
     enemy->state = 4;
     obj_set_cell_coord(enemy, gFrameAttrTable[enemy->dirMode * 0x10 + enemy->dir + 8], 0);
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     pick = rand_below(4, mt19937_next());
     speed = *(wander->speed + pick);
     pick = rand_below(2, mt19937_next());
@@ -4614,7 +4614,7 @@ void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *
     u8 cell;
     u16 speed;
 
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
 
     ai->index = rand_below(4, mt19937_next());
     jumpHeight = *(((const struct ParatroopeaParams *)ai->rec)->riseHeight + ai->index);
@@ -4678,7 +4678,7 @@ void paratroopea_start_rise(struct Room *room, struct FieldObj *enemy, EnemyFn *
     ai->homeY = enemy->posY;
     ai->homeZ = enemy->posZ;
     ai->homeZOffset = enemy->zOffset;
-    *handler = enemy_xyz_step_done;
+    *handler = paratroopea_rise;
 }
 
 /* Aims at where the bro will be in 16 frames and drops on them. If it is not above the bro it rises again. */
@@ -4691,7 +4691,7 @@ void paratroopea_start_strike(struct Room *room, struct FieldObj *enemy, EnemyFn
     u8 flag;
 
     flag = 0;
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     hop->homeZ = enemy->posZ;
     hop->homeZOffset = enemy->zOffset;
     if (enemy->posZ + enemy->zOffset <= bro->posZ + bro->zOffset)
@@ -5097,7 +5097,7 @@ void paratroopea_strike(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
 // Starts the enemy's fall after a hop: movement mode 1 with its falling cell (the movement cell
 // + 4), the falling flag (0x33E bit 3), the record's sprite value for its index (fallAnimSpeed), a
 // fall time picked at random from the record's 4 (fallWait), the record's starting fall speed
-// (fallSpeed) and acceleration (fallGravity); then falls in enemy_hop_fall_then_next.
+// (fallSpeed) and acceleration (fallGravity); then falls in paratroopea_fall.
 void paratroopea_start_fall(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct ParatroopeaParams *rec;
@@ -5114,12 +5114,12 @@ void paratroopea_start_fall(struct Room *room, struct FieldObj *enemy, EnemyFn *
     enemy->ai.waitTimer = *(((const struct ParatroopeaParams *)enemy->ai.rec)->fallWait + pick);
     enemy->moveStepZ = ((const struct ParatroopeaParams *)enemy->ai.rec)->fallSpeed[0];
     enemy->gravity = ((const struct ParatroopeaParams *)enemy->ai.rec)->fallGravity[0];
-    *handler = enemy_hop_fall_then_next;
+    *handler = paratroopea_fall;
 }
 
 // Starts the enemy moving straight up or down to 0x3000 above the floor of the tile it is on (the
 // tile's upper floor when it has one), at one of the record's 4 speeds (climbSpeed, picked at
-// random), with movement mode 4 and its movement cell; then goes on to enemy_after_fall_check_box.
+// random), with movement mode 4 and its movement cell; then goes on to paratroopea_climb.
 void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     u8 zero = 0;
@@ -5144,12 +5144,12 @@ void paratroopea_start_climb(struct Room *room, struct FieldObj *enemy, EnemyFn 
     enemy->state = 4;
     cell = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
     obj_set_cell_coord(enemy, cell, 0);
-    *handler = enemy_after_fall_check_box;
+    *handler = paratroopea_climb;
 }
 
 // Turns the enemy toward its home (0xFF when it is already there) and starts moving it home at
 // one of the record's 4 speeds (homeSpeed, picked at random), with movement mode 4, its
-// movement cell and the record's sprite value for its index; then waits in enemy_wait_after_step_c.
+// movement cell and the record's sprite value for its index; then waits in paratroopea_return.
 void paratroopea_start_return(struct Room *r0, struct FieldObj *enemy, EnemyFn *handler)
 {
     struct FieldObjAi *base58 = &enemy->ai;
@@ -5171,7 +5171,7 @@ void paratroopea_start_return(struct Room *r0, struct FieldObj *enemy, EnemyFn *
     cell = gFrameAttrTable[(enemy->dirMode << 4) + enemy->dir + 8];
     obj_set_cell_coord(enemy, cell, 0);
     enemy->sprite->animSpeed = *(rec->homeAnimSpeed + base58->index);
-    *handler = enemy_wait_after_step_c;
+    *handler = paratroopea_return;
 }
 
 /* Whether the active bro is in the enemy's sight. If it has a zone, a bro in there is not seen. */
@@ -5230,19 +5230,19 @@ u8 paratroopea_can_land(struct Room *room, struct FieldObj *enemy, s32 h0, s32 h
 // Starts a hop toward the partner: picks the active party member (or, if none is active, the one
 // playerSteers selects), turns the enemy's cell to the quarter of the 8-way direction toward it,
 // sets the rise target to the record's hop height (hover.height, whole units) above the current
-// height, and hands over to enemy_fall_step with movement mode 1.
+// height, and hands over to paratroopea_take_off_rise with movement mode 1.
 void paratroopea_take_off(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
 {
     const struct ParatroopeaParams *rec = enemy->ai.rec;
     struct FieldObj *bro;
 
     // The party slots are indexed by byte offset, as the original does.
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     obj_set_cell_coord(enemy, (u8)DIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2), 0);
     enemy->moveDestZ = enemy->posZ + enemy->zOffset + (rec->hover.height << 12);
     enemy->sprite->animSpeed = 0x10;
     enemy->state = 1;
-    *handler = enemy_fall_step;
+    *handler = paratroopea_take_off_rise;
 }
 
 /* Behaviour 20: a Sharpea that its Lakipea holds until it throws it. Without a Lakipea it is switched off. */
@@ -5267,7 +5267,7 @@ void sharpea_held_start(struct Room *room, struct FieldObj *enemy)
         enemy->hasShadow = 1;
         obj_set_sprite_link(enemy, 0);
         enemy->allowsActions = 0;
-        enemy->ai.state = enemy_sibling_noop_state;
+        enemy->ai.state = sharpea_held;
         enemy->ai.handler[1] = sharpea_fly;
     }
 }
@@ -5381,7 +5381,7 @@ void sharpea_start_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *ha
         return;
     }
     enemy->state = 4;
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     pick = rand_below(4, mt19937_next());
     strength = *(wander->speed + pick);
     pick = rand_below(2, mt19937_next());
@@ -5427,13 +5427,13 @@ void sharpea_wander(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
             }
         }
     }
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     if (wait->timer == 0)
     {
         enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SharpeaParams, sight));
         if ((u8)boxes_overlap_oriented(box, enemy, bro, box[4], box[5]) != 0)
         {
-            if (sensor->hasBarriers != 0 && enemy_sensor_hit(enemy, bro) != 0)
+            if (sensor->hasBarriers != 0 && sharpea_behind_barrier(enemy, bro) != 0)
             {
                 pick = rand_below(4, mt19937_next());
                 wait->waitTimer = *(wander->wait + pick);
@@ -5479,7 +5479,7 @@ void sharpea_start_rush(struct Room *room, struct FieldObj *enemy, EnemyFn *hand
     speed = *(rec->riseSpeed + choice);
     z = enemy->posZ + enemy->zOffset + *(rec->riseHeight + choice);
     enemy_start_leap_z(enemy, z, speed, 0, 0);
-    bro = enemy_target_partner(room);
+    bro = enemy_target_bro(room);
     obj_set_cell_coord(enemy, vector_dir4(bro->posX - enemy->posX, bro->posY - enemy->posY), 7);
     enemy->state = 0;
     *handler = sharpea_rush;
@@ -5507,14 +5507,14 @@ void sharpea_rush(struct Room *room, struct FieldObj *enemy, EnemyFn *handler)
         {
             return;
         }
-        bro = enemy_target_partner(room);
+        bro = enemy_target_bro(room);
         enemy->heading = vector_heading(bro->posX - enemy->posX, bro->posY - enemy->posY);
         enemy->state = 3;
         hit = sensor->hasBarriers;
         if (hit != 0)
         {
             enemy->followsFloor = 1;
-            hit = enemy_sensor_hit(enemy, bro);
+            hit = sharpea_behind_barrier(enemy, bro);
             if (hit != 0)
             {
                 pick = rand_below(4, mt19937_next());
@@ -5639,7 +5639,7 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
         sibling = (&room->entries[enemy->index])[i];
         if (sibling->ai.bit5 != 0)
         {
-            sibling->ai.state = enemy_sibling_noop_state;
+            sibling->ai.state = sharpea_held;
             sibling->blinkMode = 0;
             obj_set_sprite_link(sibling, 0);
             obj_set_or_add_pos(sibling, enemy->posX, enemy->posY, enemy->posZ + enemy->zOffset, 1, 0);
@@ -5651,7 +5651,7 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
         }
         else if (sibling->active && sibling->visible && (sibling->disabled || sibling->blinkMode == 2))
         {
-            sibling->ai.state = enemy_sibling_noop_state;
+            sibling->ai.state = sharpea_held;
             sibling->blinkMode = 0;
             obj_set_sprite_link(sibling, 0);
             obj_set_active(sibling, 0);
@@ -5860,10 +5860,10 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, EnemyFn *h
                 return;
         }
 
-        cand->ai.state = enemy_activate;
+        cand->ai.state = sharpea_thrown_start;
         obj_set_active(cand, 1);
         obj_set_sprite_link(cand, 1);
-        cand->ai.state = enemy_activate;
+        cand->ai.state = sharpea_thrown_start;
         cand->followsFloor = 0;
         cand->activeOffscreen = 1;
         cand->airborne = 0;
@@ -5926,7 +5926,7 @@ void lakipea_push_bro(struct Room *room, struct FieldObj *enemy)
         bro->followsFloor = 1;
         bro->activeOffscreen = 0;
         obj_set_cell_coord(bro, 0, 0);
-        enemy_rand_setup(enemy);
+        lakipea_pick_mood(enemy);
     }
 }
 

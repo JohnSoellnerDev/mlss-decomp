@@ -20,7 +20,7 @@ enum TweenMode
 /* Starts the scaleX tween toward value (added to the current scale when relative is 1): TWEEN_STEP moves by
  * speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts nothing) if the scale is already
  * there, else 1. */
-u32 obj_set_motion_a_08046AA4(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
+u32 obj_tween_scale_x(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
     s16 now;
     s32 step;
@@ -50,10 +50,8 @@ u32 obj_set_motion_a_08046AA4(struct FieldObj *obj, u32 mode, u32 relative, s16 
     return 1;
 }
 
-/* Starts the axis B tween (sub->scale) toward value (added to the current scale when relative is
- * 1): TWEEN_STEP moves by speed each frame, TWEEN_TIMED takes speed frames. Returns 0 (and starts
- * nothing) if the scale is already there, else 1. */
-u32 obj_set_motion_b(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
+/* The same for scaleY. */
+u32 obj_tween_scale_y(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u16 speed)
 {
     s16 now;
     s32 step;
@@ -83,10 +81,9 @@ u32 obj_set_motion_b(struct FieldObj *obj, u32 mode, u32 relative, s16 value, u1
     return 1;
 }
 
-/* Starts the stretchX tween toward value (added to the current scale when relative is 1): TWEEN_STEP moves by
- * speed each frame, TWEEN_TIMED takes speed frames. Returns 0 if there is nothing to do. The game stores the
- * start and goal in scaleX's fields here (a bug), so the check reads stretchX's old start and goal. */
-u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
+/* The same for stretchX. The game stores start and target in scaleX's fields here (a bug), so the check
+ * reads the old ones of stretchX. */
+u32 obj_tween_stretch_x(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
 {
     s32 now;
     s32 goal;
@@ -124,9 +121,8 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
     return 1;
 }
 
-/* Starts the stretchY tween toward value (added to the current scale when relative is 1): TWEEN_STEP moves by
- * speed each frame, TWEEN_TIMED takes speed frames. Returns 0 if the scale is already there, else 1. */
-u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
+/* The same for stretchY. */
+u32 obj_tween_stretch_y(struct FieldObj *obj, u32 mode, u32 relative, u16 value, u16 speed)
 {
     s16 now;
     s16 goal;
@@ -160,8 +156,8 @@ u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 v
     return 1;
 }
 
-/* Advances each running sprite tween (scale, screen scale, rotation) of obj by one frame. */
-void obj_advance_axes(struct FieldObj *obj)
+/* One frame of all the running tweens of the sprite. */
+void obj_step_tweens(struct FieldObj *obj)
 {
     s32 offset;
     s32 target;

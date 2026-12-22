@@ -22,7 +22,7 @@ u32 boxes_overlap_oriented(s16 *hitBox, struct FieldObj *self, struct FieldObj *
 u8 find_active_entry(struct Room *room, u8 *chosen);
 
 /* The bro an enemy goes for: the one find_active_entry picks, else the one playerSteers selects */
-static inline struct FieldObj *enemy_target_partner(struct Room *room)
+static inline struct FieldObj *enemy_target_bro(struct Room *room)
 {
     u8 found;
 

@@ -254,7 +254,7 @@ u8 obj_flags_2b5_c0_set(struct FieldObj *obj)
 }
 
 /* Returns 1 if the object's scale tween (axis A's TweenMode, scaleXMode) is not off, 0 otherwise. */
-u8 obj_flags_2b5_30_set(struct FieldObj *obj)
+u8 obj_scale_x_tween_running(struct FieldObj *obj)
 {
     u32 mode = MOVE_BYTE(obj, 0) & 0x30;
     u8 active = mode;

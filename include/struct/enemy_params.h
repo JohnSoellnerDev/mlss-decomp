@@ -101,17 +101,17 @@ struct BobOmbParams
     struct WanderParams wander;
     u16 lookInterval;
     struct EnemyBox sight;
-    u16 hoverChance; /* percent */
-    s16 hoverHeight;
-    u8 riseSpeed;
-    u8 fallSpeed;
-    u8 hoverAnimSpeed[4]; /* the wandering while it hovers */
-    u16 hoverMoveSpeed[4];
-    u8 hoverLength[2];
-    u8 hoverStepXChance;
-    u8 hoverStepYChance;
-    u16 landWait;
-    u16 hoverTime;
+    u16 litChance; /* percent */
+    s16 swellScale;
+    u8 swellTime;
+    u8 shrinkTime;
+    u8 litAnimSpeed[4]; /* the wandering while it hovers */
+    u16 litSpeed[4];
+    u8 litLength[2];
+    u8 litStepXChance;
+    u8 litStepYChance;
+    u16 litTime;
+    u16 litPause;
     u8 noticeTime[4];
     u8 noticeAnimSpeed[4];
     u16 chargeSpeed[4];

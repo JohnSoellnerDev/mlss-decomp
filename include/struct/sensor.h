@@ -44,7 +44,7 @@ struct HuntSensor
     s16 nextFloor;
 };
 
-/* TroopeaParams and the enemies that guard (enemy_start_guard) */
+/* TroopeaParams and the enemies that guard (gritty_goomba_start_hop) */
 struct GuardSensor
 {
     struct TileBox home;
