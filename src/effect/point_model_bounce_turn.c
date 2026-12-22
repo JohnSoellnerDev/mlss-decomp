@@ -12,8 +12,6 @@
 // goes into rec->unkC.
 void zoom_bounce_94fc(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 zoom;
     s32 zoomVel;
     s32 bounceY;
@@ -23,9 +21,6 @@ void zoom_bounce_94fc(struct PointModel *obj)
     s32 spinSpeed;
     struct Sprite *sprite;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     zoom = *data++;
@@ -36,18 +31,12 @@ void zoom_bounce_94fc(struct PointModel *obj)
     spin = *data++;
     spinSpeed = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 4; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 4, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, 40);
         MODEL_ROTATE(y, z, 16);
         y += bounceY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += zoomVel;
     bounceY += bounceVel;
     bounceVel += 0x60; // gravity
@@ -90,8 +79,6 @@ void zoom_bounce_94fc(struct PointModel *obj)
    and the spin speed. */
 void zoom_bounce_97bc(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 bounceY;
@@ -101,9 +88,6 @@ void zoom_bounce_97bc(struct PointModel *obj)
     s32 spinSpeed;
     struct Sprite *sprite;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
@@ -114,18 +98,12 @@ void zoom_bounce_97bc(struct PointModel *obj)
     spin = *data++;
     spinSpeed = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 4; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, 40);
         MODEL_ROTATE(y, z, 16);
         y += bounceY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     bounceY += bounceVel;
     bounceVel += 0x60; /* gravity */
@@ -169,34 +147,21 @@ void zoom_bounce_97bc(struct PointModel *obj)
 void spin_scroll_9a7c(struct PointModel *obj)
 {
     s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 height;
     s32 angle;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     height = *data++;
     angle = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 4; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x = x * 3 << 3;
-        y = y * 3 << 3;
-        z = z * 3 << 3;
+    MODEL_DRAW_STRAIGHT(obj, obj->sprite, data, 4, {
+        x = x * 24;
+        y = y * 24;
+        z = z * 24;
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 12);
         y += height;
-        x = obj->x + x / 0x100;
-        y = obj->y + y / 0x100;
-        z = obj->z + z / 0x100;
-        model_point_to_screen(&x, &y, &z);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     height -= 0x400;
     angle += 0xB;
     data = obj->data;
@@ -213,34 +178,21 @@ void spin_scroll_9a7c(struct PointModel *obj)
 void spin_scroll_9c94(struct PointModel *obj)
 {
     s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 height;
     s32 angle;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     height = *data++;
     angle = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 4; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x = x * 3 << 3;
-        y = y * 3 << 3;
-        z = z * 3 << 3;
+    MODEL_DRAW_STRAIGHT(obj, obj->sprite, data, 4, {
+        x = x * 24;
+        y = y * 24;
+        z = z * 24;
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 12);
         y += height;
-        x = obj->x + x / 0x100;
-        y = obj->y + y / 0x100;
-        z = obj->z + z / 0x100;
-        model_point_to_screen(&x, &y, &z);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     angle += 0xB;
     data = obj->data;
     *data++ = height;
@@ -257,37 +209,24 @@ void spin_scroll_9c94(struct PointModel *obj)
 void spin_offset_9ea4(struct PointModel *obj)
 {
     s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 offX;
     s32 offY;
     s32 angle;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     offX = *data++;
     offY = *data++;
     angle = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 4; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x = x * 3 << 3;
-        y = y * 3 << 3;
-        z = z * 3 << 3;
+    MODEL_DRAW_STRAIGHT(obj, obj->sprite, data, 4, {
+        x = x * 24;
+        y = y * 24;
+        z = z * 24;
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 12);
         x += offX;
         y += offY;
-        x = obj->x + x / 0x100;
-        y = obj->y + y / 0x100;
-        z = obj->z + z / 0x100;
-        model_point_to_screen(&x, &y, &z);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     angle += 0xB;
     offX += 0x300;
     offY += 0x300;
@@ -307,37 +246,24 @@ void spin_offset_9ea4(struct PointModel *obj)
 void spin_offset_a0cc(struct PointModel *obj)
 {
     s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 offX;
     s32 offY;
     s32 angle;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     offX = *data++;
     offY = *data++;
     angle = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 4; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x = x * 3 << 3;
-        y = y * 3 << 3;
-        z = z * 3 << 3;
+    MODEL_DRAW_STRAIGHT(obj, obj->sprite, data, 4, {
+        x = x * 24;
+        y = y * 24;
+        z = z * 24;
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 12);
         x += offX;
         y += offY;
-        x = obj->x + x / 0x100;
-        y = obj->y + y / 0x100;
-        z = obj->z + z / 0x100;
-        model_point_to_screen(&x, &y, &z);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     angle += 0xB;
     offX -= 0x300;
     offY -= 0x300;
@@ -354,34 +280,23 @@ void spin_offset_a0cc(struct PointModel *obj)
  */
 void zoom_turn_a2f8(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 zoom;
     s32 zoomStep;
     s32 xOff;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     zoom = *data++;
     zoomStep = *data++;
     xOff = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 8; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(z, x, 82);
         x += xOff;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += zoomStep;
     zoomStep = (zoomStep * 2) / 3;
     xOff -= 0x80;
@@ -398,34 +313,23 @@ void zoom_turn_a2f8(struct PointModel *obj)
  * Then the zoom grows by its velocity, the velocity decays and the x offset steps. */
 void zoom_turn_a534(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 zoom;
     s32 vel;
     s32 xOff;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     zoom = *data++;
     vel = *data++;
     xOff = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 8; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(z, x, 82);
         x += xOff;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += vel;
     vel = (vel * 2) / 3;
     xOff -= 0x80;

@@ -11,17 +11,12 @@
 // zoom grows by a speed that slows down by 0x14, the yaw turns by 1 and gravity (0x60) speeds up the fall.
 void obj_jump_zoom_turn_points_1cb8(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 zoom;
     s32 zoomVel;
     s32 yaw;
     s32 fallY;
     s32 fallVel;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     zoom = *data++;
@@ -29,18 +24,12 @@ void obj_jump_zoom_turn_points_1cb8(struct PointModel *obj)
     yaw = *data++;
     fallY = *data++;
     fallVel = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 8; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 8, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, yaw);
         MODEL_ROTATE(y, z, 12);
         y += fallY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += zoomVel;
     zoomVel -= 0x14;
     yaw += 1;
@@ -63,32 +52,21 @@ void obj_jump_zoom_turn_points_1cb8(struct PointModel *obj)
  */
 void obj_rise_turn_points_1f4c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 height;
     s32 angle;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     height = *data++;
     angle = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 2; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 2, {
         x = x * 3 << 3;
         y = y * 3 << 3;
         z = z * 3 << 3;
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 12);
         y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     height -= 0x100;
     angle += 0xC;
     data = obj->data;
@@ -332,32 +310,21 @@ void obj_grow_spin_points_2980(struct PointModel *obj)
  */
 void obj_spring_turn_points_2c50(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 zoom;
     s32 angle;
     s32 angleVel;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     zoom = *data++;
     angle = *data++;
     angleVel = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 2; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 2, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 12);
         y += angle;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     /* spring: the angle accelerates back towards 0 */
     angle += angleVel;
     angleVel -= angle / 0x80;

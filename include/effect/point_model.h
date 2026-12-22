@@ -71,6 +71,15 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
         model_point_to_screen(&x, &y, &z); \
     }
 
+/* The same for an object that never faces left. */
+#define MODEL_PLACE_STRAIGHT(x, y, z, obj) \
+    {                                      \
+        x = obj->x + x / 0x100;            \
+        y = obj->y + y / 0x100;            \
+        z = obj->z + z / 0x100;            \
+        model_point_to_screen(&x, &y, &z); \
+    }
+
 /* Draws the sprite at a point on the screen. The first one uses the rows of the sprite itself, the others
  * take the next free ones of the OAM list. */
 #define MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z)     \
@@ -90,8 +99,7 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
             gModelCtx->oamCur = oam; \
     }
 
-/* Draws a model of one point that is only moved by (offX, offY), not turned or scaled. */
-#define MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY)         \
+#define MODEL_DRAW_PLACED(obj, sprite, data, count, turn, PLACE) \
     {                                                            \
         s32 x, y, z;                                             \
         struct OamNode *oam;                                     \
@@ -100,17 +108,31 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
         s32 i;                                                   \
                                                                  \
         MODEL_BEGIN(oam, partCount, oamTaken, sprite);           \
-        for (i = 0; i < 1; i++)                                  \
+        for (i = 0; i < (count); i++)                            \
         {                                                        \
             MODEL_READ_POINT(x, y, z, data);                     \
-            x += (offX);                                         \
-            y += (offY);                                         \
-            MODEL_PLACE(x, y, z, obj);                           \
+            turn;                                                \
+            PLACE(x, y, z, obj);                                 \
             MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z); \
         }                                                        \
         MODEL_END(oam, oamTaken);                                \
     }
 
+/* Draws a model of `count` points. `turn` are the statements that scale, turn and move a point (x, y, z)
+ * before it is placed at the object. */
+#define MODEL_DRAW(obj, sprite, data, count, turn) \
+    MODEL_DRAW_PLACED(obj, sprite, data, count, turn, MODEL_PLACE)
+
+/* The same for an object that never faces left. */
+#define MODEL_DRAW_STRAIGHT(obj, sprite, data, count, turn) \
+    MODEL_DRAW_PLACED(obj, sprite, data, count, turn, MODEL_PLACE_STRAIGHT)
+
+/* Draws a model of one point that is only moved by (offX, offY), not turned or scaled. */
+#define MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY) \
+    MODEL_DRAW(obj, sprite, data, 1, {                   \
+        x += (offX);                                     \
+        y += (offY);                                     \
+    })
 #define MODEL_DRAW_ONE(obj, sprite, data) MODEL_DRAW_ONE_AT(obj, sprite, data, 0, 0)
 
 #endif // GUARD_EFFECT_POINT_MODEL_H

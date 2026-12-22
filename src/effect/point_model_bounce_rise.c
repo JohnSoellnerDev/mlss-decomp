@@ -16,17 +16,12 @@
  */
 void obj_bounce_zoom_point_a(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 scale;
     s32 scaleStep;
     s32 height;
     s32 fallVel;
     s32 bounce;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
@@ -34,17 +29,11 @@ void obj_bounce_zoom_point_a(struct PointModel *obj)
     height = *data++;
     fallVel = *data++;
     bounce = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 1, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 12);
         y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleStep;
     height += fallVel;
     fallVel += 0x40;
@@ -73,17 +62,12 @@ void obj_bounce_zoom_point_a(struct PointModel *obj)
  * as fast, until it comes to rest. */
 void obj_bounce_zoom_point_b(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 scale;
     s32 scaleStep;
     s32 height;
     s32 fallVel;
     s32 bounce;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
@@ -91,17 +75,11 @@ void obj_bounce_zoom_point_b(struct PointModel *obj)
     height = *data++;
     fallVel = *data++;
     bounce = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 1, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 12);
         y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
 
     scale += scaleStep;
     height += fallVel;
@@ -138,17 +116,12 @@ void obj_bounce_zoom_point_b(struct PointModel *obj)
  */
 void obj_bounce_zoom_model10(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 scale;
     s32 scaleStep;
     s32 height;
     s32 fallVel;
     s32 bounce;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
@@ -156,17 +129,11 @@ void obj_bounce_zoom_model10(struct PointModel *obj)
     height = *data++;
     fallVel = *data++;
     bounce = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 10; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 10, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 12);
         y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleStep;
     height += fallVel;
     fallVel += 0x40;
@@ -229,13 +196,10 @@ void obj_bounce_point_plain(struct PointModel *obj)
 void obj_spin_rise_model3_fast(struct PointModel *obj)
 {
     s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    u32 partCount;
-    u32 oamTaken;
     s32 i;
     u32 *data;
 
@@ -244,19 +208,13 @@ void obj_spin_rise_model3_fast(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
-    for (i = 0; i < 3; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 3, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);
         MODEL_ROTATE(y, z, 12);
         y += yOffset;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleStep;
     scaleStep = (scaleStep * 7) / 8;
     yaw += 6;
@@ -274,13 +232,10 @@ void obj_spin_rise_model3_fast(struct PointModel *obj)
 void obj_spin_rise_model3_a(struct PointModel *obj)
 {
     s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    u32 partCount;
-    u32 oamTaken;
     s32 i;
     u32 *data;
 
@@ -289,19 +244,13 @@ void obj_spin_rise_model3_a(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
-    for (i = 0; i < 3; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 3, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);
         MODEL_ROTATE(y, z, 12);
         y += yOffset;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleStep;
     scaleStep = (scaleStep * 7) / 8;
     yaw += 3;
@@ -319,15 +268,10 @@ void obj_spin_rise_model3_a(struct PointModel *obj)
 // shrinks to 7/8, the yaw turns by 3 and the object rises by 0x200.
 void obj_spin_rise_model3_b(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 zoom;
     s32 zoomVel;
     s32 yaw;
     s32 lift;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -335,18 +279,12 @@ void obj_spin_rise_model3_b(struct PointModel *obj)
     zoomVel = *data++;
     yaw = *data++;
     lift = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 3; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 3, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(z, x, yaw);
         MODEL_ROTATE(y, z, 12);
         y += lift;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += zoomVel;
     zoomVel = (zoomVel * 7) / 8;
     yaw += 3;
@@ -364,13 +302,10 @@ void obj_spin_rise_model3_b(struct PointModel *obj)
 void obj_spin_rise_model3_c(struct PointModel *obj)
 {
     s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    u32 partCount;
-    u32 oamTaken;
     s32 i;
     u32 *data;
 
@@ -379,19 +314,13 @@ void obj_spin_rise_model3_c(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
-    for (i = 0; i < 3; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 3, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);
         MODEL_ROTATE(y, z, 12);
         y += yOffset;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleStep;
     scaleStep = (scaleStep * 7) / 8;
     yaw += 3;
@@ -409,13 +338,10 @@ void obj_spin_rise_model3_c(struct PointModel *obj)
 void obj_spin_rise_model12(struct PointModel *obj)
 {
     s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleStep;
     s32 yaw;
     s32 yOffset;
-    u32 partCount;
-    u32 oamTaken;
     s32 i;
     u32 *data;
 
@@ -424,19 +350,13 @@ void obj_spin_rise_model12(struct PointModel *obj)
     scaleStep = *data++;
     yaw = *data++;
     yOffset = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
     /* each i: its offset (x, y, z) follows the data words */
-    for (i = 0; i < 12; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 12, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, yaw);
         MODEL_ROTATE(y, z, 12);
         y += yOffset;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleStep;
     scaleStep = (scaleStep * 7) / 8;
     yaw += 3;

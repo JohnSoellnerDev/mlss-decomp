@@ -87,17 +87,12 @@ void obj_swing_point(struct PointModel *obj)
  */
 void obj_spin_hop_rot90_model5(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 sizeAcc;
     s32 frame;
     s32 angle;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -107,18 +102,12 @@ void obj_spin_hop_rot90_model5(struct PointModel *obj)
     frame = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 16);
         MODEL_ROTATE(x, y, 64);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 3) / 4;
     sizeAcc += frame;
@@ -145,17 +134,12 @@ void obj_spin_hop_rot90_model5(struct PointModel *obj)
  */
 void obj_spin_hop_rot45_model5(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 sizeAcc;
     s32 frame;
     s32 angle;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -165,18 +149,12 @@ void obj_spin_hop_rot45_model5(struct PointModel *obj)
     frame = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 16);
         MODEL_ROTATE(x, y, 32);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 3) / 4;
     sizeAcc += frame;
@@ -200,17 +178,12 @@ void obj_spin_hop_rot45_model5(struct PointModel *obj)
 // offsets (x, y, z).
 void obj_spin_swap_model5(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 shrink;
     s32 shrinkSpeed;
     s32 spin;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -220,18 +193,12 @@ void obj_spin_swap_model5(struct PointModel *obj)
     shrinkSpeed = *data++;
     spin = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 64);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(x, y, 82);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 3) / 4;
     shrink += shrinkSpeed;
@@ -256,17 +223,12 @@ void obj_spin_swap_model5(struct PointModel *obj)
  * offset (x, y, z). */
 void obj_spin_tilt67_model5(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 progress;
     s32 progressStep;
     s32 spin;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -276,18 +238,12 @@ void obj_spin_tilt67_model5(struct PointModel *obj)
     progressStep = *data++;
     spin = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 48);
         MODEL_ROTATE(z, x, 82);
         MODEL_ROTATE(x, y, spin);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 3) / 4;
     progress += progressStep;

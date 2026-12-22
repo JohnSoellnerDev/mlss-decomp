@@ -99,17 +99,12 @@ void obj_point_shrink1c0_5e5c(struct PointModel *obj)
  */
 void obj_zoom_spin5_size100_5f70(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 sizeAcc;
     s32 frame;
     s32 angle;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -119,18 +114,12 @@ void obj_zoom_spin5_size100_5f70(struct PointModel *obj)
     frame = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 16);
         MODEL_ROTATE(x, y, 36);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 3) / 4;
     sizeAcc += frame;
@@ -156,17 +145,12 @@ void obj_zoom_spin5_size100_5f70(struct PointModel *obj)
  */
 void obj_zoom_spin5_size1c0_6260(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 sizeAcc;
     s32 frame;
     s32 angle;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -176,18 +160,12 @@ void obj_zoom_spin5_size1c0_6260(struct PointModel *obj)
     frame = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 16);
         MODEL_ROTATE(x, y, 36);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 3) / 4;
     sizeAcc += frame;
@@ -210,17 +188,12 @@ void obj_zoom_spin5_size1c0_6260(struct PointModel *obj)
 // in order, scale, scaleSpeed, shrink, shrinkSpeed and spin, then the five pieces' offsets (x, y, z).
 void obj_zoom_spin5_size200_6550(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 shrink;
     s32 shrinkSpeed;
     s32 spin;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -230,18 +203,12 @@ void obj_zoom_spin5_size200_6550(struct PointModel *obj)
     shrinkSpeed = *data++;
     spin = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, TILT_ANGLE);
         MODEL_ROTATE(x, y, 36);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 4) / 5;
     shrink += shrinkSpeed;
@@ -301,17 +268,12 @@ extern const u32 gPointShrink1c0StartEntry[];
 // in order, scale, scaleSpeed, shrink, shrinkSpeed and spin, then the five pieces' offsets (x, y, z).
 void obj_zoom_spin5_size140_683c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 shrink;
     s32 shrinkSpeed;
     s32 spin;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -321,18 +283,12 @@ void obj_zoom_spin5_size140_683c(struct PointModel *obj)
     shrinkSpeed = *data++;
     spin = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, TILT_ANGLE);
         MODEL_ROTATE(x, y, TURN_ANGLE);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = scaleSpeed / 2;
     shrink += shrinkSpeed;
@@ -351,17 +307,12 @@ void obj_zoom_spin5_size140_683c(struct PointModel *obj)
 
 void obj_zoom_spin4_size180_6b24(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 sizeAcc;
     s32 frame;
     s32 angle;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -371,18 +322,12 @@ void obj_zoom_spin4_size180_6b24(struct PointModel *obj)
     frame = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 4; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 4, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, angle);
         MODEL_ROTATE(y, z, 16);
         MODEL_ROTATE(x, y, 32);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 3) / 4;
     sizeAcc += frame;
@@ -405,17 +350,12 @@ void obj_zoom_spin4_size180_6b24(struct PointModel *obj)
 // scale, scaleSpeed, shrink, shrinkSpeed and spin, then the five pieces' offsets (x, y, z).
 void obj_zoom_spin5_6e14(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     s32 shrink;
     s32 shrinkSpeed;
     s32 spin;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
 
     data = obj->data;
@@ -425,18 +365,12 @@ void obj_zoom_spin5_6e14(struct PointModel *obj)
     shrinkSpeed = *data++;
     spin = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, TILT_ANGLE);
         MODEL_ROTATE(x, y, TURN_ANGLE);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 3) / 4;
     shrink += shrinkSpeed;
@@ -462,13 +396,8 @@ void obj_zoom_spin5_6e14(struct PointModel *obj)
  */
 void obj_zoom_spin5_7104(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scaleVel;
     s32 spin;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 scale;
     u32 *data;
 
@@ -476,18 +405,12 @@ void obj_zoom_spin5_7104(struct PointModel *obj)
     scale = *data++;
     scaleVel = *data++;
     spin = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 32);
         y -= 0x800;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleVel;
     scaleVel = (scaleVel * 3) / 4;
     spin += 2;
@@ -507,13 +430,8 @@ void obj_zoom_spin5_7104(struct PointModel *obj)
  */
 void obj_zoom_spin5_736c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scaleVel;
     s32 spin;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 scale;
     u32 *data;
 
@@ -521,18 +439,12 @@ void obj_zoom_spin5_736c(struct PointModel *obj)
     scale = *data++;
     scaleVel = *data++;
     spin = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 5; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 5, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 32);
         y -= 0x800;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleVel;
     scaleVel = (scaleVel * 3) / 4;
     spin += 2;
@@ -551,13 +463,8 @@ void obj_zoom_spin5_736c(struct PointModel *obj)
  */
 void obj_zoom_spin6_75d4(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scaleVel;
     s32 spin;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 scale;
     u32 *data;
 
@@ -565,18 +472,12 @@ void obj_zoom_spin6_75d4(struct PointModel *obj)
     scale = *data++;
     scaleVel = *data++;
     spin = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 6; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 6, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(z, x, spin);
         MODEL_ROTATE(y, z, 32);
         y -= 0x800;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleVel;
     scaleVel = (scaleVel * 3) / 4;
     spin += 2;

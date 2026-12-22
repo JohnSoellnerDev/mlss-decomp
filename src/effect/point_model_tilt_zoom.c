@@ -7,30 +7,18 @@
 
 void obj_tilt_zoom2_oam_c0_baf4(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 zoom;
     s32 vel;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     struct Sprite *sprite;
     data = obj->data;
     zoom = *data++;
     vel = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 2; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 2, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 12);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-
-    MODEL_END(oam, oamTaken);
+    });
     zoom += vel;
     vel = (vel * 4) / 5;
     sprite->scaleX = 0xC0;
@@ -45,28 +33,17 @@ void obj_tilt_zoom2_oam_c0_baf4(struct PointModel *obj)
    followed by each piece's offset (x, y, z). */
 void obj_tilt_zoom2_bcd4(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 scale;
     s32 scaleSpeed;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     scaleSpeed = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 2; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 2, {
         MODEL_SCALE(x, y, z, scale);
         MODEL_ROTATE(y, z, 12);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     scale += scaleSpeed;
     scaleSpeed = (scaleSpeed * 4) / 5;
     data = obj->data;
@@ -82,28 +59,17 @@ void obj_tilt_zoom2_bcd4(struct PointModel *obj)
  */
 void obj_tilt_zoom2_bea8(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 zoom;
     s32 zoomVel;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     zoom = *data++;
     zoomVel = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 2; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, obj->sprite, data, 2, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 12);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += zoomVel;
     zoomVel = (zoomVel * 4) / 5;
     data = obj->data;
@@ -120,32 +86,21 @@ void obj_tilt_zoom2_bea8(struct PointModel *obj)
  */
 void obj_model8_zoom_c07c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     struct Sprite *sprite;
     s32 zoom;
     s32 zoomVel;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     zoom = *data++;
     zoomVel = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 8; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         y -= 0xC00;
         z -= 0x100;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += zoomVel;
     zoomVel = (zoomVel * 7) / 8;
     sprite->scaleX = 0x200;
@@ -162,32 +117,21 @@ void obj_model8_zoom_c07c(struct PointModel *obj)
  * to the shared list at gModelCtx->model. Then the zoom grows by its velocity, which decays to 7/8. */
 void obj_model8_zoom_c274(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     struct Sprite *sprite;
     s32 zoom;
     s32 zoomVel;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     zoom = *data++;
     zoomVel = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 8; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         y -= 0xC00;
         z -= 0x100;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += zoomVel;
     zoomVel = (zoomVel * 7) / 8;
     sprite->scaleX = 0x200;
@@ -203,33 +147,22 @@ void obj_model8_zoom_c274(struct PointModel *obj)
 // size stays at 0x200.
 void obj_model8_zoom_c46c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     struct Sprite *sprite;
     s32 zoom;
     s32 zoomVel;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     // State: two data in obj->data, followed by the points.
     data = obj->data;
     zoom = *data++;
     zoomVel = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 8; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         y -= 0xC00;
         z -= 0x100;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += zoomVel;
     zoomVel = (zoomVel * 7) / 8;
     sprite->scaleX = 0x200;
@@ -245,33 +178,22 @@ void obj_model8_zoom_c46c(struct PointModel *obj)
 // size stays 0x190.
 void obj_model8_zoom_oam_190_c664(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     struct Sprite *sprite;
     s32 zoom;
     s32 zoomVel;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     // State: two data in obj->data, followed by the points.
     data = obj->data;
     zoom = *data++;
     zoomVel = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 8; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         y -= 0xC00;
         z -= 0x100;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += zoomVel;
     zoomVel = (zoomVel * 7) / 8; // friction
     sprite->scaleX = 0x190;
@@ -286,33 +208,22 @@ void obj_model8_zoom_oam_190_c664(struct PointModel *obj)
 // drawn at the object (mirrored when flags bit 7 is set). The zoom speed decays to 7/8 per frame.
 void obj_model8_zoom_oam_180_c85c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     struct Sprite *sprite;
     s32 zoom;
     s32 zoomVel;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     // State: two data in obj->data, followed by the points.
     data = obj->data;
     zoom = *data++;
     zoomVel = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 8; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 8, {
         MODEL_SCALE(x, y, z, zoom);
         MODEL_ROTATE(y, z, 64);
         y -= 0xC00;
         z -= 0x100;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     zoom += zoomVel;
     zoomVel = (zoomVel * 7) / 8;
     sprite->scaleX = 0x180;
@@ -329,26 +240,15 @@ void obj_model8_zoom_oam_180_c85c(struct PointModel *obj)
  */
 void obj_point_fixed_ca54(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 1, {
         y -= 0xC00;
         z -= 0x100;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     sprite->scaleX = 0x180;
     sprite->scaleY = 0x180;
 }
@@ -358,28 +258,17 @@ void obj_point_fixed_ca54(struct PointModel *obj)
 // obj->data: the sprite scale, then the piece's x, y, z.
 void obj_point_shrink_cb70(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     u32 spriteScale;
 
     data = obj->data;
     spriteScale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
+    MODEL_DRAW(obj, sprite, data, 1, {
         y -= 0xC00;
         z -= 0x100;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    });
     spriteScale -= 0x20;
     sprite->scaleX = spriteScale;
     sprite->scaleY = spriteScale;
