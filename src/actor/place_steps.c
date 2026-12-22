@@ -1,5 +1,5 @@
-/* Place-step actors: phase-based placements, approach and slide-fire states, random child
- * throws and placement moves. */
+/* Attacks of Trunkle: he shoots at one row or both, punches a hero again and again, rolls at one, or breathes
+ * in, which draws things past the heroes. */
 
 #include "global.h"
 #include "struct/actor.h"
@@ -22,10 +22,7 @@
 #include "system/mt19937.h"
 #include "globals.h"
 
-/* State: every 8 frames spawns the phase's effect at the base (phase 0: 0x242B, phase 1: 0x2434,
-   phase 2: both). Once the pose's animation has finished, counts targetX down; at 0 stops song
-   0x6C, plays the phase's action (4, 8 or 0xC) and goes on to spawn_phase_child. */
-void place_parts_by_phase_then_wait(struct Actor *obj)
+void trunkle_shoot_charge(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -33,7 +30,6 @@ void place_parts_by_phase_then_wait(struct Actor *obj)
         {
             effect_spawn_at(0x242B, BASE_PX(obj), obj);
         }
-        /* phase 1 or 2 */
         if ((u16)(obj->u.dx - 1) <= 1)
         {
             effect_spawn_at(0x2434, BASE_PX(obj), obj);
@@ -58,17 +54,13 @@ void place_parts_by_phase_then_wait(struct Actor *obj)
                 sprite_set_action(obj, 0xC, 0, 0);
                 break;
             }
-            obj->state = spawn_phase_child;
+            obj->state = trunkle_shoot_fire;
         }
     }
 }
 
-/*
- * Starts the pose of a phase-based placement: phase 0 or 2 spawns the first child (approach_then_place_a),
- * phase 1 or 2 spawns the second one (approach_then_place_b, chained in front of it), each with a dust
- * effect, a random 4-in-10 variant and a target at the matching slot.
- */
-void spawn_phase_child(struct Actor *obj)
+/* A chance of 40 % for shots that change the row in front of the heroes; the others fly straight on. */
+void trunkle_shoot_fire(struct Actor *obj)
 {
     struct Actor *first;
     struct Actor *second;
@@ -105,25 +97,25 @@ void spawn_phase_child(struct Actor *obj)
             {
                 child = obj_spawn(obj->part, 0x4053, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->work.roll.side = 1;
+                child->work.rowShot.crosses = 1;
             }
             else
             {
                 child = obj_spawn(obj->part, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->work.roll.side = 0;
+                child->work.rowShot.crosses = 0;
                 heightBias = 0xC00;
             }
-            child->state = approach_then_place_a;
+            child->state = trunkle_shot_1_approach;
             obj->child = child;
             obj_child_flags(obj, child, 1);
             child->handler68 = actor_end_attack;
             share_attack(child, obj);
             contact_list_add_enemy(child);
-            child->handlers[2] = lookup_slot_place_finish;
-            child->work.roll.speed = obj->work.vars[0];
+            child->handlers[2] = trunkle_shot_hit_by_hammer;
+            child->work.rowShot.speed = obj->work.shoot.speed;
             MOVE_TO(child, obj->posX - 0x2000, first->part->homeY, obj->posZ + heightBias,
-                    child->work.roll.speed);
+                    child->work.rowShot.speed);
             child->timer = 10;
         }
         if (obj->u.dx == 1 || obj->u.dx == 2)
@@ -136,48 +128,44 @@ void spawn_phase_child(struct Actor *obj)
             {
                 child = obj_spawn(obj->part, 0x4054, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->work.roll.side = 1;
+                child->work.rowShot.crosses = 1;
             }
             else
             {
                 child = obj_spawn(obj->part, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
                                   obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
-                child->work.roll.side = 0;
+                child->work.rowShot.crosses = 0;
                 heightBias = 0xC00;
             }
-            child->state = approach_then_place_b;
+            child->state = trunkle_shot_2_approach;
             child->child = obj->child;
             obj->child = child;
             obj_child_flags(obj, child, 1);
             child->handler68 = actor_end_attack;
             share_attack(child, obj);
             contact_list_add_enemy(child);
-            child->handlers[2] = lookup_slot_place_finish;
-            child->work.roll.speed = obj->work.vars[0];
+            child->handlers[2] = trunkle_shot_hit_by_hammer;
+            child->work.rowShot.speed = obj->work.shoot.speed;
             MOVE_TO(child, obj->posX - 0x3000, second->part->homeY, obj->posZ + heightBias,
-                    child->work.roll.speed);
+                    child->work.rowShot.speed);
             child->timer = 10;
         }
-        obj->state = stop_when_pose_active_d;
+        obj->state = trunkle_shoot_end;
         play_sound(0x8C, -1);
     }
 }
 
-/* Actor state: in mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the base
- * position. Once index reaches 0, mode 0 goes on to slide off screen; any other mode starts a move to 0x20 px
- * right of the owner's target, level with the second actor (gWorld->slots), and then waits in
- * place_then_wait_slide_a. */
-void approach_then_place_a(struct Actor *obj)
+void trunkle_shot_1_approach(struct Actor *obj)
 {
     struct ActorPart *other;
 
-    if (obj->work.roll.side == 0)
+    if (obj->work.rowShot.crosses == 0)
     {
         obj->sprite->rotation += 0x600;
     }
     if (--obj->timer <= 0)
     {
-        if (obj->work.roll.side == 0)
+        if (obj->work.rowShot.crosses == 0)
         {
             effect_spawn_at(0x23C3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 12, obj);
         }
@@ -189,33 +177,29 @@ void approach_then_place_a(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        if (obj->work.roll.side == 0)
+        if (obj->work.rowShot.crosses == 0)
         {
-            obj->state = slide_fire_then_finish;
+            obj->state = trunkle_shot_1_pass;
         }
         else
         {
             other = gWorld->slots[SLOT_LUIGI];
             MOVE_TO(obj, obj->target->part->homeX + 0x2000, other->body.part->homeY, obj->posZ,
-                    obj->work.roll.speed);
-            obj->state = place_then_wait_slide_a;
+                    obj->work.rowShot.speed);
+            obj->state = trunkle_shot_1_cross;
         }
     }
 }
 
-/* Actor state after approach_then_place_a (mode 0): slides left by roll.speed a frame. In mode 0
-   (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the base position
-   (0x23C3 12 px lower in mode 0, else 0x23CC). Once it is 32 px past the left edge of the screen,
-   song 0x8C is stopped and the actor is released. */
-void slide_fire_then_finish(struct Actor *obj)
+void trunkle_shot_1_pass(struct Actor *obj)
 {
-    if (obj->work.roll.side == 0)
+    if (obj->work.rowShot.crosses == 0)
     {
         obj->sprite->rotation += 0x400;
     }
     if (--obj->timer <= 0)
     {
-        if (obj->work.roll.side == 0)
+        if (obj->work.rowShot.crosses == 0)
         {
             effect_spawn_at(0x23C3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 12, obj);
         }
@@ -225,7 +209,7 @@ void slide_fire_then_finish(struct Actor *obj)
         }
         obj->timer = 10;
     }
-    obj->posX -= obj->work.roll.speed;
+    obj->posX -= obj->work.rowShot.speed;
     if (obj->posX / 0x100 <= -32)
     {
         sound_stop_song(0x8C);
@@ -233,21 +217,17 @@ void slide_fire_then_finish(struct Actor *obj)
     }
 }
 
-/* Actor state: in mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is spawned at the base
- * position. Once index reaches 0, mode 0 goes on to slide off screen; any other mode starts a move to 0x20 px
- * right of the owner's target, level with the first actor (gWorld->slots), and then waits in
- * place_then_wait_slide_b. */
-void approach_then_place_b(struct Actor *obj)
+void trunkle_shot_2_approach(struct Actor *obj)
 {
     struct ActorPart *other;
 
-    if (obj->work.roll.side == 0)
+    if (obj->work.rowShot.crosses == 0)
     {
         obj->sprite->rotation += 0x600;
     }
     if (--obj->timer <= 0)
     {
-        if (obj->work.roll.side == 0)
+        if (obj->work.rowShot.crosses == 0)
         {
             effect_spawn_at(0x23C3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 12, obj);
         }
@@ -259,33 +239,29 @@ void approach_then_place_b(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        if (obj->work.roll.side == 0)
+        if (obj->work.rowShot.crosses == 0)
         {
-            obj->state = slide_finish_then_fire;
+            obj->state = trunkle_shot_2_pass;
         }
         else
         {
             other = gWorld->slots[SLOT_MARIO];
             MOVE_TO(obj, obj->target->part->homeX + 0x2000, other->body.part->homeY, obj->posZ,
-                    obj->work.roll.speed);
-            obj->state = place_then_wait_slide_b;
+                    obj->work.rowShot.speed);
+            obj->state = trunkle_shot_2_cross;
         }
     }
 }
 
-/* Actor state after approach_then_place_b (mode 0), the twin of slide_fire_then_finish: slides left
-   by roll.speed a frame. In mode 0 (timer == 0) the sprite spins; every 10 frames a trail effect is
-   spawned at the base position (0x23C3 12 px lower in mode 0, else 0x23CC). Once it is 32 px past
-   the left edge of the screen, the actor is released and song 0x8C is stopped. */
-void slide_finish_then_fire(struct Actor *obj)
+void trunkle_shot_2_pass(struct Actor *obj)
 {
-    if (obj->work.roll.side == 0)
+    if (obj->work.rowShot.crosses == 0)
     {
         obj->sprite->rotation += 0x400;
     }
     if (--obj->timer <= 0)
     {
-        if (obj->work.roll.side == 0)
+        if (obj->work.rowShot.crosses == 0)
         {
             effect_spawn_at(0x23C3, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 12, obj);
         }
@@ -295,7 +271,7 @@ void slide_finish_then_fire(struct Actor *obj)
         }
         obj->timer = 10;
     }
-    obj->posX -= obj->work.roll.speed;
+    obj->posX -= obj->work.rowShot.speed;
     if (obj->posX / 0x100 <= -32)
     {
         obj_release(obj);
@@ -303,7 +279,9 @@ void slide_finish_then_fire(struct Actor *obj)
     }
 }
 
-void place_steps_spawn_random_child(struct Actor *obj)
+/* 30 % mushrooms, 10 % peppers, 60 % spiked balls. They come from the left edge, on a line that starts in one
+ * of three rows and ends in Trunkle's mouth. */
+void trunkle_inhale_add_item(struct Actor *obj)
 {
     struct Actor *child;
     u8 roll;
@@ -378,8 +356,8 @@ void place_steps_spawn_random_child(struct Actor *obj)
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
     contact_list_add_enemy(child);
-    child->handlers[0] = kind_place_or_finish;
-    child->state = slide_step_to_target;
+    child->handlers[0] = inhaled_item_touch;
+    child->state = inhaled_item_hop;
     child->targetX = sx;
     child->targetY = sy;
     px = x0 / 0x100;
@@ -391,13 +369,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     child->sprite->scaleX = child->sprite->scaleY = child->work.spin.scale = 0x100;
 }
 
-/*
- * State of a child spawned by place_steps_spawn_random_child: it hops along a straight line (slope targetY /
- * targetX) from its spawn X to the end point (phase, dy), bouncing with vertical speed targetH under gravity.
- * Kind 2 spins while it hops and bounces off a raised floor (height 8). Past the end point it heads for its
- * part's target and moves on to shrink_then_finish.
- */
-void slide_step_to_target(struct Actor *obj)
+void inhaled_item_hop(struct Actor *obj)
 {
     if (obj->work.spin.kind == 2)
     {
@@ -424,15 +396,12 @@ void slide_step_to_target(struct Actor *obj)
     if (obj->posX > (obj->u.dx << 8))
     {
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY + 0x100, obj->part->homeZ + 0x2000, 0x200);
-        obj->state = shrink_then_finish;
+        obj->state = inhaled_item_vanish;
     }
 }
 
-/* The thrower's loop: while neither bro (gWorld->slots/slots) is busy (index 0), throws a random item every
- * 60 frames (targetH counts down to place_steps_spawn_random_child). Every 16 frames (wait) it spawns effect
- * 0x23D5 at its base. Each time its animation ends, targetX counts down the loops left; when none are left,
- * song 0x157 stops and it waits in child_gone_place_notify for the last item to be gone. */
-void periodic_spawn_step(struct Actor *obj)
+/* Something new comes flying every second as long as no hero is on the move. */
+void trunkle_inhale_pull(struct Actor *obj)
 {
     struct ActorPart *bro1;
     struct ActorPart *bro2;
@@ -441,7 +410,7 @@ void periodic_spawn_step(struct Actor *obj)
     bro2 = gWorld->slots[SLOT_LUIGI];
     if (bro1->body.motionLeft == 0 && bro2->body.motionLeft == 0 && --obj->targetZ <= 0)
     {
-        place_steps_spawn_random_child(obj);
+        trunkle_inhale_add_item(obj);
         obj->targetZ = 60;
     }
     if (--obj->timer <= 0)
@@ -452,14 +421,11 @@ void periodic_spawn_step(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone && --obj->targetX <= 0)
     {
         sound_stop_song(0x157);
-        obj->state = child_gone_place_notify;
+        obj->state = trunkle_inhale_swallow;
     }
 }
 
-/* For an actor whose animation has ended: adds 10 HP to its part's HP (capped at max), shows the gain as a
- * popup at the actor's position, stores the new HP, plays idle action 0 and moves on to phase_wait_idle with
- * phase 0x20. menu_cursor_pos does the capped add. */
-void menu_cursor_place_step(struct Actor *obj)
+void trunkle_inhale_heal(struct Actor *obj)
 {
     s32 newHp;
 
@@ -470,16 +436,12 @@ void menu_cursor_place_step(struct Actor *obj)
                          signed_byte_e4(obj->part), 1);
         obj->part->hp = newHp;
         sprite_set_action(obj, 0, 0, 0);
-        obj->state = phase_wait_idle;
+        obj->state = trunkle_inhale_scroll_out;
         obj->u.dx = 0x20;
     }
 }
 
-/* Arrival handler of the items place_steps_spawn_random_child throws at its owner, by kind (timer):
- * kind 0 heals the owner by 5 HP (with a number popup and effect 0xF93), kind 1 tries the status of
- * anim_bit1_chance on it (chance 200, effect 0x2396); both are then released. Kind 2 hits the owner
- * instead (partner_link_update) and leaves the object list. */
-s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner, s32 kind)
+s32 inhaled_item_touch(struct Actor *obj, struct Actor *owner, s32 kind)
 {
     s32 newHp;
     s32 popupZ;
@@ -506,9 +468,7 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner, s32 kind)
     }
 }
 
-/* For an actor whose animation has ended: plays action 3 and starts a move to its owner part's target (28 px
- * along x from it), then waits 8 frames before timer_place_then_fire takes over. */
-void start_move_then_wait_slot(struct Actor *obj)
+void trunkle_punch_set_off(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -517,14 +477,11 @@ void start_move_then_wait_slot(struct Actor *obj)
                 0x180);
         obj->timer = 8;
         play_sound(0x58, -1);
-        obj->state = timer_place_then_fire;
+        obj->state = trunkle_punch_run;
     }
 }
 
-/* State during the move start_move_then_wait_slot starts: puffs effect 0x244B every 8 frames on the
- * way; on arrival it stops the travel sound 0x58, plays 0x12B, switches to action 4, spawns effect
- * 0x2454 and goes on to pose_action5_prep_then_effect. */
-void timer_place_then_fire(struct Actor *obj)
+void trunkle_punch_run(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -537,17 +494,11 @@ void timer_place_then_fire(struct Actor *obj)
         play_sound(0x12B, -1);
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x2454, BASE_PX(obj), obj);
-        obj->state = pose_action5_prep_then_effect;
+        obj->state = trunkle_punch_raise;
     }
 }
 
-/*
- * Attacker state: each time the current animation ends, counts `wait` down; at 0 it strikes:
- * action 6, sound 0xAF, effect 0x2470 and a hitbox from offset row 0x183E. A hit
- * (unlink_then_step_64c8) or a counter (lookup_part_b_then_prep) decides what follows; otherwise it
- * goes on to pose_action7_place_then_move.
- */
-void effect_timer_step(struct Actor *obj)
+void trunkle_punch_hit(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
@@ -555,29 +506,24 @@ void effect_timer_step(struct Actor *obj)
         play_sound(0xAF, -1);
         effect_spawn_at(0x2470, BASE_PX(obj), obj);
         gEffectFollower = actor_spawn_hitbox(obj, 0x183E);
-        obj->handlers[0] = unlink_then_step_64c8;
-        obj->handlers[2] = lookup_part_b_then_prep;
-        obj->state = pose_action7_place_then_move;
+        obj->handlers[0] = trunkle_punch_touch;
+        obj->handlers[2] = trunkle_punch_hit_by_hammer;
+        obj->state = trunkle_punch_turn;
     }
 }
 
-/* For an actor whose pose has SPRITE_ANIM_DONE set: plays action 8 and starts a fast move (speed 0x300)
- * to its part's target position, then waits 8 frames before timer_place_then_fire_b takes over. */
-void pose_start_move_then_wait(struct Actor *obj)
+void trunkle_punch_leave(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->timer = 8;
         MOVE_HOME(obj, 0x300);
-        obj->state = timer_place_then_fire_b;
+        obj->state = trunkle_punch_run_home;
     }
 }
 
-/* State during the move pose_start_move_then_wait starts: leaves trail effect 0x2487 every 8 frames;
- * on arrival (index 0) it plays sound 0x12B (play_sound plays a song), switches to action 9,
- * spawns landing effect 0x2462 and waits for that animation to end (stop_when_pose_active_c). */
-void timer_place_then_fire_b(struct Actor *obj)
+void trunkle_punch_run_home(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -589,15 +535,12 @@ void timer_place_then_fire_b(struct Actor *obj)
         play_sound(0x12B, -1);
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0x2462, BASE_PX(obj), obj);
-        obj->state = stop_when_pose_active_c;
+        obj->state = trunkle_punch_end;
     }
 }
 
-/* Actor state: counts `wait` down. When it reaches 0 and `timer` is still running, it picks the next of the two
- * candidate actors (gWorld->actors[6] and [7], alternating, skipping one whose part has no hp) and starts a move
- * to that actor's target, 0x1C00 to the right, then goes on to timer_place_then_fire. When `timer` runs out it goes
- * on to pose_action7_place_then_move. */
-void loop_targets_then_move(struct Actor *obj)
+/* The heroes in turn, as long as they are up. */
+void trunkle_punch_next(struct Actor *obj)
 {
     s32 moveSpeed = 0x180;
     struct Actor *target;
@@ -616,9 +559,9 @@ void loop_targets_then_move(struct Actor *obj)
 
     if (--obj->timer <= 0)
     {
-        if (--obj->work.vars[0] <= 0)
+        if (--obj->work.blows.left <= 0)
         {
-            obj->state = pose_action7_place_then_move;
+            obj->state = trunkle_punch_turn;
         }
         else
         {
@@ -629,7 +572,7 @@ void loop_targets_then_move(struct Actor *obj)
             flags = &obj->flags.byte;
             motionSpeedPtr = &obj->motionSpeed;
             motionStartPtr = &obj->motionStart;
-            candToggle = &obj->work.vars[3];
+            candToggle = &obj->work.blows.hero;
             do
             {
                 world = gWorld;
@@ -652,41 +595,33 @@ void loop_targets_then_move(struct Actor *obj)
             *motionStartPtr = 0;
             start_motion(obj);
             *waitPtr = 8;
-            obj->state = timer_place_then_fire;
+            obj->state = trunkle_punch_run;
         }
     }
 }
 
-/* State: once obj's animation ends, lifts it 12 px (posH += 0xC00), starts action 0xB and sound 0x8C (stopped
- * again in drift_then_wait_index), and starts a move at speed 0x380 to its owner's part target, 12 px up.
- * Then pushes obj on the object list with the handlers unlink_then_move_end / lookup_part_then_wait, clears
- * timer (the pose value drift_then_wait_index raises), waits 10 frames before its first trail effect and goes
- * on to drift_then_wait_index. */
-void place_then_start_move(struct Actor *obj)
+void trunkle_roll_start(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         obj->posZ += 0xC00;
         sprite_set_action(obj, 0xB, 0, 0);
-        play_sound(0x8C, -1); /* plays sound 0x8C */
+        play_sound(0x8C, -1);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0xC00,
                 0x380);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = unlink_then_move_end;
-        obj->handlers[1] = lookup_part_then_wait;
-        obj->work.vars[0] = 0;
+        obj->handlers[0] = trunkle_roll_touch;
+        obj->handlers[1] = trunkle_roll_hit_by_jump;
+        obj->work.spin.kind = 0;
         obj->timer = 10;
-        obj->state = drift_then_wait_index;
+        obj->state = trunkle_roll_run;
     }
 }
 
-/* Each frame raises obj's timer by 0x1000 and stores it in the pose's rotation. Every 10 frames of obj->wait
- * it spawns trail effect 0x2490 at the object's base point, 12 px up. The object at index 0 stops sound 0x8C,
- * waits 16 frames and goes on to move_speed280_then_wait. */
-void drift_then_wait_index(struct Actor *obj)
+void trunkle_roll_run(struct Actor *obj)
 {
-    obj->work.vars[0] += 0x1000;
-    obj->sprite->rotation = obj->work.vars[0];
+    obj->work.spin.kind += 0x1000;
+    obj->sprite->rotation = obj->work.spin.kind;
     if (--obj->timer <= 0)
     {
         effect_spawn_at(0x2490, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0xC, obj);
@@ -696,30 +631,24 @@ void drift_then_wait_index(struct Actor *obj)
     {
         sound_stop_song(0x8C);
         obj->timer = 0x10;
-        obj->state = move_speed280_then_wait;
+        obj->state = trunkle_roll_turn;
     }
 }
 
-/* State: counts obj->wait down; when it reaches zero, moves obj to its part's target, lifted 12 px (targetH
- * += 0xC00), makes the target absolute and starts the motion at speed 0x280. Then waits 10 frames and goes on
- * to drift_back_then_index. */
-void move_speed280_then_wait(struct Actor *obj)
+void trunkle_roll_turn(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ + 0xC00, 0x280);
         obj->timer = 0xA;
-        obj->state = drift_back_then_index;
+        obj->state = trunkle_roll_back;
     }
 }
 
-/* Each frame, drifts obj's timer back by 0x1000 and copies it into the pose's rotation. Every 10 frames (wait
- * counts down) it spawns effect 0x2499 at the base, 12 pixels lower. Once obj->index runs out, it lands:
- * height and pose offset go to 0, the sprite plays action 0xC, and it moves on to stop_when_pose_active_b. */
-void drift_back_then_index(struct Actor *obj)
+void trunkle_roll_back(struct Actor *obj)
 {
-    obj->work.vars[0] -= 0x1000;
-    obj->sprite->rotation = obj->work.vars[0];
+    obj->work.spin.kind -= 0x1000;
+    obj->sprite->rotation = obj->work.spin.kind;
     if (--obj->timer <= 0)
     {
         effect_spawn_at(0x2499, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 - 0xC, obj);
@@ -730,24 +659,21 @@ void drift_back_then_index(struct Actor *obj)
         obj->posZ = 0;
         obj->sprite->rotation = 0;
         sprite_set_action(obj, 0xC, 0, 0);
-        obj->state = stop_when_pose_active_b;
+        obj->state = trunkle_roll_end;
     }
 }
 
-// Counts obj->wait down. When it runs out, plays action 0xD, moves the object to its part's target at motion
-// speed 0x300 and switches to keep_index_then_wait.
-void action_move_speed300_then_wait(struct Actor *obj)
+void trunkle_roll_get_up(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         MOVE_HOME(obj, 0x300);
-        obj->state = keep_index_then_wait;
+        obj->state = trunkle_roll_walk_home;
     }
 }
 
-/* While the actor's index is 0, plays action 0 and drops the state, so the actor waits there. */
-void keep_index_then_wait(struct Actor *obj)
+void trunkle_roll_walk_home(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -756,9 +682,7 @@ void keep_index_then_wait(struct Actor *obj)
     }
 }
 
-/* Returns the part lookup's result when it is nonzero. Otherwise it stops song 0x8C, puts the object into
-   sprite action 1 and into action_move_speed300_then_wait with a 30-frame wait, and returns 0. */
-s32 lookup_part_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trunkle_roll_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 slot = enemy_hit_by_jump(obj, partner, kind);
 
@@ -771,24 +695,20 @@ s32 lookup_part_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->sprite->rotation = slot;
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x1E;
-    obj->state = action_move_speed300_then_wait;
+    obj->state = trunkle_roll_get_up;
     return 0;
 }
 
-/* Stops song 0x8C, unlinks obj from partner (mode 0xFF), clears its wait and hands it to
- * move_speed280_then_wait. */
-s32 unlink_then_move_end(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trunkle_roll_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x8C);
     partner_link_update(obj, partner, 0xFF);
     obj->timer = 0;
-    obj->state = move_speed280_then_wait;
+    obj->state = trunkle_roll_turn;
     return 0;
 }
 
-/* Once the pose's animation has finished (SPRITE_ANIM_DONE), plays sprite action 0 and clears the
-   object's state to 0 (no state). */
-void stop_when_pose_active_b(struct Actor *obj)
+void trunkle_roll_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -797,9 +717,7 @@ void stop_when_pose_active_b(struct Actor *obj)
     }
 }
 
-/* Returns the object's link slot if enemy_hit_by_hammer finds one. Otherwise it leaves the object list,
- * plays action 1, waits 30 frames and hands over to loop_targets_then_move, returning 0. */
-s32 lookup_part_b_then_prep(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trunkle_punch_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 slot = enemy_hit_by_hammer(obj, partner, kind);
 
@@ -810,23 +728,19 @@ s32 lookup_part_b_then_prep(struct Actor *obj, struct Actor *partner, s32 kind)
     contact_list_remove(obj);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x1E;
-    obj->state = loop_targets_then_move;
+    obj->state = trunkle_punch_next;
     return 0;
 }
 
-/* Unlinks the object from partner (partner_link_update, mode 0xFF), then switches it to
- * pose_action7_place_then_move. */
-s32 unlink_then_step_64c8(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trunkle_punch_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
-    obj->state = pose_action7_place_then_move;
+    obj->state = trunkle_punch_turn;
     return 0;
 }
 
-void stop_when_pose_active_c(struct Actor *obj)
+void trunkle_punch_end(struct Actor *obj)
 {
-    /* Waits until the current pose animation has finished; then stops the sprite and returns the object to
-     * idle (state 0). */
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
@@ -834,22 +748,18 @@ void stop_when_pose_active_c(struct Actor *obj)
     }
 }
 
-/* Once the pose's animation has ended: plays sprite action 7, clears slot 0x12B, spawns the placement effect
- * at the object's base, and moves on to pose_start_move_then_wait. */
-void pose_action7_place_then_move(struct Actor *obj)
+void trunkle_punch_turn(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         play_sound(0x12B, -1);
         effect_spawn_at(0x2479, BASE_PX(obj), obj);
-        obj->state = pose_start_move_then_wait;
+        obj->state = trunkle_punch_leave;
     }
 }
 
-/* Once the actor's pose has its 0x08 flag set, starts action 5 with a 4-frame wait, clears its
- * skipHurt and hitOnce, sets the arrive callback and the lookup handler, and moves to effect_timer_step. */
-void pose_action5_prep_then_effect(struct Actor *obj)
+void trunkle_punch_raise(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -859,14 +769,12 @@ void pose_action5_prep_then_effect(struct Actor *obj)
         obj->touchFlags.bits.skipHurt = 0;
         obj->handler68 = actor_end_attack;
         contact_list_add_enemy(obj);
-        obj->handlers[2] = lookup_part_b_then_prep;
-        obj->state = effect_timer_step;
+        obj->handlers[2] = trunkle_punch_hit_by_hammer;
+        obj->state = trunkle_punch_hit;
     }
 }
 
-/* Idle state of an item marker: moves the item one unit right each frame while obj->phase counts
- * down. When the count runs out it puts the item back at the origin and clears obj's state. */
-void phase_wait_idle(struct Actor *obj)
+void trunkle_inhale_scroll_out(struct Actor *obj)
 {
     battle_map_move_camera(gWorld->battleMap, 1, 0);
     if (--obj->u.dx <= 0)
@@ -876,24 +784,18 @@ void phase_wait_idle(struct Actor *obj)
     }
 }
 
-/* Last state of the thrower after its loops run out (see periodic_spawn_step). It waits here until
- * the item it threw last is gone (obj->child is 0). Then it plays the pose 0x10 action, goes on to
- * menu_cursor_place_step, spawns effect 0x23DE at its base position and plays sound 0x46. */
-void child_gone_place_notify(struct Actor *obj)
+void trunkle_inhale_swallow(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
         sprite_set_action(obj, 0x10, 0, 0);
-        obj->state = menu_cursor_place_step;
+        obj->state = trunkle_inhale_heal;
         effect_spawn_at(0x23DE, BASE_PX(obj), obj);
         play_sound(0x46, -1);
     }
 }
 
-/* Shrinks the object's pose a step at a time and releases the object once its index runs out.
-   At timer 2, spin.rotation drops by 0x600 and the pose's +0xC field takes the new value. While spin.scale is
-   positive it drops by 8 each frame and is copied to the pose's +4 and +6 fields. */
-void shrink_then_finish(struct Actor *obj)
+void inhaled_item_vanish(struct Actor *obj)
 {
     struct Sprite *pose;
 
@@ -914,11 +816,7 @@ void shrink_then_finish(struct Actor *obj)
     }
 }
 
-struct Actor;
-
-/* Counts the wait down; each time it runs out, spawns effect 0x23CC at the object's base position and
- * restarts the wait at 10. For index 0 it then switches to slide_finish_then_fire. */
-void place_then_wait_slide_b(struct Actor *obj)
+void trunkle_shot_2_cross(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -927,13 +825,11 @@ void place_then_wait_slide_b(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        obj->state = slide_finish_then_fire;
+        obj->state = trunkle_shot_2_pass;
     }
 }
 
-/* Counts the wait down; each time it runs out, spawns effect 0x23CC at the object's base position and
- * restarts the wait at 10. For index 0 it then switches to slide_fire_then_finish. */
-void place_then_wait_slide_a(struct Actor *obj)
+void trunkle_shot_1_cross(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -942,13 +838,11 @@ void place_then_wait_slide_a(struct Actor *obj)
     }
     if (obj->motionLeft == 0)
     {
-        obj->state = slide_fire_then_finish;
+        obj->state = trunkle_shot_1_pass;
     }
 }
 
-/* Looks for a slot for obj. If one is found it is returned. Otherwise the object ends: effect 0x2423
- * is spawned at its base position (in whole units, /0x100), song 0x8C stops, and the object is released. */
-s32 lookup_slot_place_finish(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 trunkle_shot_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = hammer_contact_check(obj, partner, kind);
 
@@ -962,9 +856,7 @@ s32 lookup_slot_place_finish(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Once the pose's animation has finished, plays sprite action 0 (idle) and clears the state, so the object
- * stops running its state handler. */
-void stop_when_pose_active_d(struct Actor *obj)
+void trunkle_shoot_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -973,93 +865,78 @@ void stop_when_pose_active_d(struct Actor *obj)
     }
 }
 
-/* Step: hands the object over to set_anim_0a_notify_af and reports 1 (done). */
-s32 step_to_anim_0a(struct Actor *obj)
+s32 trunkle_roll(struct Actor *obj)
 {
-    obj->state = set_anim_0a_notify_af;
+    obj->state = trunkle_roll_crouch;
     return 1;
 }
 
-/* Arms the object for its placement: starts the 3-frame timer if it is idle,
- * records whether the owner's part has a slot (vars[3] = 1) or not (0), then
- * hands over to set_anim_02_place_part. */
-s32 set_counter_by_owner_slot(struct Actor *obj)
+/* The argument is the number of blows (0: 3). */
+s32 trunkle_punch(struct Actor *obj)
 {
-    if (obj->work.vars[0] == 0)
+    if (obj->work.blows.left == 0)
     {
-        obj->work.vars[0] = 3;
+        obj->work.blows.left = 3;
     }
-    SET_ATTACKED_HERO(obj->work.vars[3], obj);
-    obj->state = set_anim_02_place_part;
+    SET_ATTACKED_HERO(obj->work.blows.hero, obj);
+    obj->state = trunkle_punch_start;
     return 1;
 }
 
-/* Moves the actor to the set_anim_0e_next state, which switches it to animation 0x0e. Returns 1. */
-s32 step_to_anim_0e(struct Actor *obj)
+s32 trunkle_inhale(struct Actor *obj)
 {
-    obj->state = set_anim_0e_next;
+    obj->state = trunkle_inhale_start;
     return 1;
 }
 
-/* Sets the object's phase to 2 and moves it on to set_anim_by_phase_a (the phase-driven animation).
- * Returns 1 (step done). */
-s32 set_anim_phase2_step(struct Actor *obj)
+/* The arguments: speed of the shots (0: 256) and how often he moves his arms before. */
+s32 trunkle_shoot_both(struct Actor *obj)
 {
     obj->u.dx = 2;
-    obj->state = set_anim_by_phase_a;
+    obj->state = trunkle_shoot;
     return 1;
 }
 
-/* Starts the animation by phase 1 (phase = 1) and hands the object to set_anim_by_phase_a. Returns 1. */
-s32 set_anim_phase1_step(struct Actor *obj)
+s32 trunkle_shoot_luigi(struct Actor *obj)
 {
     obj->u.dx = 1;
-    obj->state = set_anim_by_phase_a;
+    obj->state = trunkle_shoot;
     return 1;
 }
 
-/* Sets the animation phase to 0 (its siblings set_anim_phase1_step and set_anim_phase2_step set 1 and 2) and moves
- * on to set_anim_by_phase_a. Returns 1 (done). */
-s32 set_anim_phase0_step(struct Actor *obj)
+s32 trunkle_shoot_mario(struct Actor *obj)
 {
     obj->u.dx = 0;
-    obj->state = set_anim_by_phase_a;
+    obj->state = trunkle_shoot;
     return 1;
 }
 
-/* Plays sprite action 0xA and sound 0xAF (play_sound with -1), then hands over to
- * place_then_start_move. */
-void set_anim_0a_notify_af(struct Actor *obj)
+void trunkle_roll_crouch(struct Actor *obj)
 {
     sprite_set_action(obj, 0xA, 0, 0);
-    obj->state = place_then_start_move;
+    obj->state = trunkle_roll_start;
     play_sound(0xAF, -1);
 }
 
-/* Starts sprite action 2, sets slot 0x12B, spawns effect 0x243D at the object's base point (in whole
- * pixels), then moves on to start_move_then_wait_slot. */
-void set_anim_02_place_part(struct Actor *obj)
+void trunkle_punch_start(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     play_sound(0x12B, -1);
     effect_spawn_at(0x243D, BASE_PX(obj), obj);
-    obj->state = start_move_then_wait_slot;
+    obj->state = trunkle_punch_set_off;
 }
 
-/* Plays sprite action 0xE on obj, then moves it on to set_anim_0f_start_wait. */
-void set_anim_0e_next(struct Actor *obj)
+void trunkle_inhale_start(struct Actor *obj)
 {
     sprite_set_action(obj, 0xE, 0, 0);
-    obj->state = set_anim_0f_start_wait;
+    obj->state = trunkle_inhale_open;
 }
 
-/* First step of the phase-driven animation: starts a 256-frame timer if none is running, plays the
- * action for the current phase (2, 6, or A for later phases), then moves on to set_anim_by_phase_b. */
-void set_anim_by_phase_a(struct Actor *obj)
+void trunkle_shoot(struct Actor *obj)
 {
-    if (obj->work.vars[0] == 0)
+    if (obj->work.shoot.speed == 0)
     {
-        obj->work.vars[0] = 0x100;
+        obj->work.shoot.speed = 0x100;
     }
     switch (obj->u.dx)
     {
@@ -1073,12 +950,10 @@ void set_anim_by_phase_a(struct Actor *obj)
         sprite_set_action(obj, 0xA, 0, 0);
         break;
     }
-    obj->state = set_anim_by_phase_b;
+    obj->state = trunkle_shoot_aim;
 }
 
-/* If the object's animation has ended, starts animation 0xF (its sprite action) and waits 0x10 frames in the
- * wait_phase_world_update state, with target X 0x32 and target height 0. The slot 0x157 is cleared to -1. */
-void set_anim_0f_start_wait(struct Actor *obj)
+void trunkle_inhale_open(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1087,15 +962,12 @@ void set_anim_0f_start_wait(struct Actor *obj)
         obj->timer = 0x10;
         obj->targetX = 0x32;
         obj->targetZ = 0;
-        obj->state = wait_phase_world_update;
+        obj->state = trunkle_inhale_scroll_in;
         obj->u.dx = 0x20;
     }
 }
 
-/* Once the actor's pose has finished its animation: plays sound 0x6C, switches to the action for the current
- * phase (3, 7, or 11 for later phases), sets the wait counter to 8 and moves on to place_parts_by_phase_then_wait.
- * The move target is taken from vars[1]. */
-void set_anim_by_phase_b(struct Actor *obj)
+void trunkle_shoot_aim(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1112,19 +984,17 @@ void set_anim_by_phase_b(struct Actor *obj)
             sprite_set_action(obj, 0xB, 0, 0);
             break;
         }
-        obj->targetX = obj->work.vars[1];
+        obj->targetX = obj->work.shoot.loops;
         obj->timer = 8;
-        obj->state = place_parts_by_phase_then_wait;
+        obj->state = trunkle_shoot_charge;
     }
 }
 
-/* Wait state of a world-scrolling actor, one call per frame: scrolls the world item's target X left by 1,
- * counts obj->phase down, and once it reaches 0 hands the object over to periodic_spawn_step. */
-void wait_phase_world_update(struct Actor *obj)
+void trunkle_inhale_scroll_in(struct Actor *obj)
 {
     battle_map_move_camera(gWorld->battleMap, -1, 0);
     if (--obj->u.dx <= 0)
     {
-        obj->state = periodic_spawn_step;
+        obj->state = trunkle_inhale_pull;
     }
 }

@@ -5,47 +5,47 @@
 
 struct Actor;
 
-/* Animation-set actors: spawns of child actors and projectiles, phase animations, and countdown steps for
- * their sets. */
+/* Attacks of Bowletta (number blocks over the heroes' heads that run against a clock, a ball she spits at a
+ * spot on the ground, meteors) and the Flaret's fireball. */
 
-void spawn_actor_children(struct Actor *obj);
-void spawn_child_8031(struct Actor *obj);
-void spawn_child_4046(struct Actor *obj);
-void link_actors_when_ready(struct Actor *obj);
-void spawn_child_4048_aim(struct Actor *obj);
-void update_pose_index(struct Actor *obj);
-u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg);
-s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind);
-void step_move_and_finish(struct Actor *obj);
-void step_link_or_countdown_a(struct Actor *obj);
-void step_link_or_wait_b(struct Actor *obj);
-void spawn_child_4049_move(struct Actor *obj);
-void step_arc_move(struct Actor *obj);
-void reset_anim_if_active_a(struct Actor *obj);
-void step_countdown_then_select(struct Actor *obj);
-void reset_anim_if_active_b(struct Actor *obj);
-s32 link_place_and_remove(struct Actor *obj, struct Actor *partner, s32 kind);
-void place_and_remove_when_index_zero(struct Actor *obj);
-void reset_anim_if_active_c(struct Actor *obj);
-s32 step_countdown_notify_or_place(struct Actor *obj, struct Actor *other, s32 kind);
-void step_timer_anim_then_remove(struct Actor *obj);
-void step_remove_child_then_place(struct Actor *obj);
-void step_start_child_anim(struct Actor *obj);
-void step_countdown_place_then_wait(struct Actor *obj);
-void set_anim_04_place_part(struct Actor *obj);
-s32 step_goto_random_anim(struct Actor *obj);
-s32 step_goto_anim_0d(struct Actor *obj);
-s32 step_goto_remove_children(struct Actor *obj);
-s32 step_goto_anim_0a(struct Actor *obj);
-s32 step_init_timers(struct Actor *obj);
-void step_random_anim_3_or_5(struct Actor *obj);
-void set_anim_0d_place_part(struct Actor *obj);
-void set_anim_0a_next(struct Actor *obj);
-void step_remove_children_then_idle(struct Actor *obj);
-void step_rise_until_height(struct Actor *obj);
-void step_place_children_then_idle(struct Actor *obj);
-void set_anim_06_place_part(struct Actor *obj);
-void set_anim_02_place_part_24ba(struct Actor *obj);
-void set_anim_0e_save_timer(struct Actor *obj);
+void bowletta_countdown_add_blocks(struct Actor *obj);
+void bowletta_countdown_add_clock(struct Actor *obj);
+void bowletta_countdown_blow(struct Actor *obj);
+void bowletta_countdown_blowing(struct Actor *obj);
+void bowletta_spit_release(struct Actor *obj);
+void spit_ball_fly(struct Actor *obj);
+u32 bowletta_add_meteor(struct Actor *obj, u32 lastKindArg);
+s32 meteor_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
+void meteor_fly_back(struct Actor *obj);
+void bowletta_meteors_rain(struct Actor *obj);
+void bowletta_meteors_last(struct Actor *obj);
+void flaret_fireball_throw(struct Actor *obj);
+void flaret_fireball_hop(struct Actor *obj);
+void flaret_fireball_end(struct Actor *obj);
+void bowletta_meteors_hurt(struct Actor *obj);
+void bowletta_meteors_end(struct Actor *obj);
+s32 meteor_touch(struct Actor *obj, struct Actor *partner, s32 kind);
+void meteor_land(struct Actor *obj);
+void bowletta_spit_end(struct Actor *obj);
+s32 count_block_touch(struct Actor *obj, struct Actor *other, s32 kind);
+void count_clock_tick(struct Actor *obj);
+void bowletta_countdown_blow_stop(struct Actor *obj);
+void bowletta_countdown_blow_start(struct Actor *obj);
+void bowletta_countdown_wait(struct Actor *obj);
+void bowletta_countdown_laugh(struct Actor *obj);
+s32 flaret_fireball(struct Actor *obj);
+s32 bowletta_meteors(struct Actor *obj);
+s32 bowletta_clear(struct Actor *obj);
+s32 bowletta_spit(struct Actor *obj);
+s32 bowletta_countdown(struct Actor *obj);
+void flaret_fireball_start(struct Actor *obj);
+void bowletta_meteors_call(struct Actor *obj);
+void bowletta_spit_start(struct Actor *obj);
+void bowletta_clear_children(struct Actor *obj);
+void count_block_bounce(struct Actor *obj);
+void bowletta_countdown_end(struct Actor *obj);
+void bowletta_countdown_inhale(struct Actor *obj);
+void bowletta_countdown_conjure(struct Actor *obj);
+void bowletta_meteors_start(struct Actor *obj);
 
 #endif /* GUARD_ACTOR_ANIM_SETS_H */

@@ -1,5 +1,5 @@
-/* Anchor-slide actors: dives to the owner, orbiting chains, the rotating duo and the spawn of
- * linked child chains. */
+/* Four attacks of Fawful: an energy ball that drops on a hero's head, a dive that circles the hero, two beams
+ * that sweep over the ground, and a ring of energy balls that grows around him. */
 
 #include "global.h"
 #include "struct/sprite.h"
@@ -23,14 +23,10 @@
 
 #define EFFECT_SLIDE_TRAIL 0x2276 /* effect_spawn_at type left behind every 5 frames of a dive */
 
-extern u16 gChainNodeProgressA[];
-extern u16 gChainNodeProgressB[];
+extern u16 gFawfulBeamLinks1[];
+extern u16 gFawfulBeamLinks2[];
 
-/* State: once the current animation is over, plays action 3, spawns effect 0x2266 at the obj's base and a
- * 0x4144 child 0x20 above it, facing the same way. The child keeps the obj's flags, owner and group, moves
- * (speed 0x400) to the obj's position raised by 0x80 pixels and then settles on its owner's data
- * (settle_to_owner_data). Plays sound 0x10B; the obj goes on to pose_action0_then_idle. */
-void spawn_child_at_base(struct Actor *obj)
+void fawful_ball_shoot(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -38,7 +34,6 @@ void spawn_child_at_base(struct Actor *obj)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x2266, BASE_PX(obj), obj);
-        /* the last argument but one: the pose's mirror bit (bit 6 of oam) */
         child = obj_spawn(obj->part, 0x4144, obj->baseX / 0x100, obj->baseY / 0x100,
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
@@ -46,33 +41,27 @@ void spawn_child_at_base(struct Actor *obj)
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
         contact_list_add_enemy(child);
-        child->handlers[0] = notify_effect_unlink_finish;
-        child->handlers[2] = lookup_then_notify;
-        /* move to the obj's position, 0x80 pixels higher */
+        child->handlers[0] = fawful_ball_touch;
+        child->handlers[2] = fawful_ball_hit_by_hammer;
         MOVE_TO(child, obj->posX, obj->posY, obj->posZ + 0x8000, 0x400);
         child->drawGroup = obj->drawGroup;
-        child->state = settle_to_owner_data;
+        child->state = fawful_ball_rise;
         play_sound(0x10B, -1);
-        obj->state = pose_action0_then_idle;
+        obj->state = fawful_ball_end;
     }
 }
 
-/* Counts the timer down; when it runs out, takes the owner's part position as the target, starts
-   the dive motion (speed 0x280) with the trail flag set, and moves on to finish_when_index_zero. */
-void timer_then_target_from_owner(struct Actor *obj)
+void fawful_ball_drop(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 1, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x280);
-        obj->state = finish_when_index_zero;
+        obj->state = fawful_ball_missed;
     }
 }
 
-/* Plays action 2 and sets up a jump from the obj's base (dx, dy, dh) to its part's target for
-   slide_step: one step per 4 pixels of ground distance, and a height arc factor that peaks 0x30
-   pixels above the start halfway through (at least 2 in size). */
-void prepare_slide_timing(struct Actor *obj)
+void fawful_ball_thrown_back(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     obj->targetX = obj->part->homeX;
@@ -81,15 +70,10 @@ void prepare_slide_timing(struct Actor *obj)
     ARC_FROM_BASE(obj);
     START_ARC(obj, 0x3000, 0x400);
     obj->timer = 0;
-    obj->state = slide_step;
+    obj->state = fawful_ball_fly_back;
 }
 
-/* State set by prepare_slide_timing: spins the pose and moves the obj one step along a jump arc
-   from its start (dx, dy, dh) to its part's target, peaking 0x30 pixels above the start. After the
-   last step: plays sound 0xCC, spawns effect 0x226E at the part's target, makes the part's object
-   react to the hit (contact action 0x13, or 0x12 when its owner's part has id == -1) and play
-   action 1, then moves the obj off screen and waits 30 frames (wait_counter_then_finish). */
-void slide_step(struct Actor *obj)
+void fawful_ball_fly_back(struct Actor *obj)
 {
     struct Actor *hitObj;
     struct Actor *hitOwner;
@@ -106,32 +90,24 @@ void slide_step(struct Actor *obj)
         resolve_contact_action(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
                                HIT_BY(hitOwner) | HIT_HAMMER | HIT_COUNTER);
         sprite_set_action(hitObj, 1, 0, 0);
-        obj->targetX = 30; /* frames for wait_counter_then_finish */
-        obj->state = wait_counter_then_finish;
-        obj->posX = 300 << 8; /* off screen */
+        obj->targetX = 30;
+        obj->state = fawful_ball_vanish;
+        obj->posX = 0x12C00; /* off screen */
     }
 }
 
-/* Counts the actor's timer down while its pose's animation has ended. When it runs out, the actor goes to
- * action 4, sets its target to its own position lifted 0x80 px, starts the settle motion (flags79 bit 5,
- * speed 0x400) and waits for its index to reach zero (notify_when_index_zero). */
-void wait_timer_then_settle(struct Actor *obj)
+void fawful_dive_take_off(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         MOVE_TO(obj, obj->posX, obj->posY, obj->posZ + 0x8000, 0x400);
         play_sound(0xD3, -1);
-        obj->state = notify_when_index_zero;
+        obj->state = fawful_dive_in_air;
     }
 }
 
-/* Plays action 5 and sets up a dive from the obj's base (dx, dy, dh) down to its owner's part target: one
- * step per 3 pixels of ground distance, with a height arc factor that brings the height from dh to 0 over
- * those steps (at least 2). Keeps vars[0] in targetH until the dive ends, clears skipHurt and hitOnce, puts
- * the obj back on the default list (handlers = lookup_then_slide) and goes on to slide_step_with_pose, with
- * targetX as its 5-frame trail-effect countdown. */
-void start_slide_to_owner(struct Actor *obj)
+void fawful_dive_start(struct Actor *obj)
 {
     struct ActorPart *part;
     s32 distX;
@@ -140,7 +116,7 @@ void start_slide_to_owner(struct Actor *obj)
     s32 arcFactor;
 
     sprite_set_action(obj, 5, 0, 0);
-    obj->targetZ = obj->work.vars[0];
+    obj->targetZ = obj->work.rounds.left;
     ARC_FROM_BASE(obj);
     part = obj->target->part;
     distX = part->homeX - (obj->u.dx << 8);
@@ -159,16 +135,13 @@ void start_slide_to_owner(struct Actor *obj)
     obj->touchFlags.bits.hitOnce = 0;
     obj->touchFlags.bits.skipHurt = 0;
     contact_list_add_enemy(obj);
-    obj->handlers[2] = lookup_then_slide;
-    obj->state = slide_step_with_pose;
+    obj->handlers[2] = fawful_dive_hit_by_hammer;
+    obj->state = fawful_dive_down;
     obj->targetX = 5;
 }
 
-/* One step of the dive start_slide_to_owner set up: leaves a trail effect every 5 frames, turns the
- * pose by up to a quarter turn, moves X and Y linearly and the height along a parabola down to 0.
- * After the last step it restores vars[0] from targetH and goes on to hover_bob_step at angle
- * 0xC000. */
-void slide_step_with_pose(struct Actor *obj)
+/* The lower half of an arc, from above Fawful to the hero's feet. */
+void fawful_dive_down(struct Actor *obj)
 {
     s32 stepsLeft;
 
@@ -187,8 +160,8 @@ void slide_step_with_pose(struct Actor *obj)
     {
         obj->timer = 0xC000;
         obj->work.arc.frames = 0;
-        obj->work.vars[0] = obj->targetZ;
-        obj->state = hover_bob_step;
+        obj->work.rounds.left = obj->targetZ;
+        obj->state = fawful_dive_circle;
     }
 }
 
@@ -198,8 +171,8 @@ static inline void set_hover_phase(struct Actor *obj, const u16 *phase)
     obj->sprite->rotation = *phase;
 }
 
-/* Orbit the parent until the angle wraps into the first quadrant. */
-void hover_bob_step(struct Actor *obj)
+/* Rounds on an ellipse, 144 pixels wide, that touches the ground where the hero stands. */
+void fawful_dive_circle(struct Actor *obj)
 {
     struct ActorPart *part;
     s32 tgtX;
@@ -212,7 +185,7 @@ void hover_bob_step(struct Actor *obj)
 
     if (--obj->targetX <= 0)
     {
-        effect_spawn_at(0x2276, BASE_PX(obj), obj);
+        effect_spawn_at(EFFECT_SLIDE_TRAIL, BASE_PX(obj), obj);
         obj->targetX = 5;
     }
     phase[0] = obj->timer - 0x180;
@@ -229,9 +202,9 @@ void hover_bob_step(struct Actor *obj)
     now = obj->timer;
     if (now > 0x8000)
     {
-        obj->work.vars[1] = 1;
+        obj->work.rounds.halfway = 1;
     }
-    if (now <= 0x3FFF && obj->work.vars[1] != 0)
+    if (now <= 0x3FFF && obj->work.rounds.halfway != 0)
     {
         if (obj->target->mode.bits.side != SIDE_HERO)
         {
@@ -241,8 +214,8 @@ void hover_bob_step(struct Actor *obj)
         }
         else
         {
-            obj->work.vars[1] = reset;
-            if (--obj->work.vars[0] > 0)
+            obj->work.rounds.halfway = reset;
+            if (--obj->work.rounds.left > 0)
             {
                 play_sound(0x10E, none);
                 return;
@@ -255,10 +228,7 @@ void hover_bob_step(struct Actor *obj)
     }
 }
 
-/* State: spins the pose (its rotation grows by 0x800 a frame) until index drops to 0, then plays action 1 at
- * a half turn (0x8000), moves (speed 0x500) to 0x20 px above its part's target, plays sound 0x8B and goes on
- * to link_owner_then_wait. */
-void settle_to_data_target(struct Actor *obj)
+void fawful_dive_knocked_up(struct Actor *obj)
 {
     obj->timer += 0x800;
     obj->sprite->rotation = obj->timer;
@@ -268,15 +238,12 @@ void settle_to_data_target(struct Actor *obj)
         obj->sprite->rotation = 0x8000;
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, obj->part->homeZ + 0x2000, 0x500);
         play_sound(0x8B, -1);
-        obj->state = link_owner_then_wait;
+        obj->state = fawful_dive_crash;
     }
 }
 
-/* Moves obj's chain of sprite nodes (the list at +0x0C) along the line from its target to
-   (dx, dy, dh + 8) px. Node i sits at gChainNodeProgressA[i] / 256 of the way and advances 12/256 a
-   frame; past the end its progress goes back to 0 and obj->timer is set to 1. Nodes with no
-   progress are parked off screen (0x100 px). */
-void step_child_chain(struct Actor *obj)
+/* Every link runs from the headgear to the ground. */
+void fawful_beam_flow(struct Actor *obj)
 {
     struct SpriteNode *node = ACTOR_NODE(obj);
     s32 dX = (obj->u.dx << 8) - obj->targetX;
@@ -287,18 +254,18 @@ void step_child_chain(struct Actor *obj)
 
     while (node != NULL)
     {
-        if (gChainNodeProgressA[i] != 0)
+        if (gFawfulBeamLinks1[i] != 0)
         {
             s32 progress;
 
-            node->x = obj->targetX + (gChainNodeProgressA[i] * dX) / unit;
-            node->y = obj->targetY + (gChainNodeProgressA[i] * dY) / unit;
-            node->z = obj->targetZ + (gChainNodeProgressA[i] * dH) / unit;
-            progress = gChainNodeProgressA[i] + 0xC;
-            gChainNodeProgressA[i] = progress;
+            node->x = obj->targetX + (gFawfulBeamLinks1[i] * dX) / unit;
+            node->y = obj->targetY + (gFawfulBeamLinks1[i] * dY) / unit;
+            node->z = obj->targetZ + (gFawfulBeamLinks1[i] * dH) / unit;
+            progress = gFawfulBeamLinks1[i] + 0xC;
+            gFawfulBeamLinks1[i] = progress;
             if ((u16)progress > 0xFF)
             {
-                gChainNodeProgressA[i] = 0;
+                gFawfulBeamLinks1[i] = 0;
                 obj->timer = 1;
             }
         }
@@ -313,11 +280,8 @@ void step_child_chain(struct Actor *obj)
     }
 }
 
-/* Like step_child_chain, with the second progress table: moves obj's chain of sprite nodes (the
-   list at +0x0C) along the line from its target to (dx, dy, dh + 8) px. Node i sits at
-   gChainNodeProgressB[i] / 256 of the way and advances 12/256 a frame; past the end its progress goes
-   back to 0 and obj->timer is set to 1. Nodes with no progress are parked off screen (0x100 px). */
-void step_child_chain_b(struct Actor *obj)
+/* The same for the other beam. */
+void fawful_beam_flow_2(struct Actor *obj)
 {
     struct SpriteNode *node = ACTOR_NODE(obj);
     s32 dX = (obj->u.dx << 8) - obj->targetX;
@@ -328,18 +292,18 @@ void step_child_chain_b(struct Actor *obj)
 
     while (node != NULL)
     {
-        if (gChainNodeProgressB[i] != 0)
+        if (gFawfulBeamLinks2[i] != 0)
         {
             s32 progress;
 
-            node->x = obj->targetX + (gChainNodeProgressB[i] * dX) / unit;
-            node->y = obj->targetY + (gChainNodeProgressB[i] * dY) / unit;
-            node->z = obj->targetZ + (gChainNodeProgressB[i] * dH) / unit;
-            progress = gChainNodeProgressB[i] + 0xC;
-            gChainNodeProgressB[i] = progress;
+            node->x = obj->targetX + (gFawfulBeamLinks2[i] * dX) / unit;
+            node->y = obj->targetY + (gFawfulBeamLinks2[i] * dY) / unit;
+            node->z = obj->targetZ + (gFawfulBeamLinks2[i] * dH) / unit;
+            progress = gFawfulBeamLinks2[i] + 0xC;
+            gFawfulBeamLinks2[i] = progress;
             if ((u16)progress > 0xFF)
             {
-                gChainNodeProgressB[i] = 0;
+                gFawfulBeamLinks2[i] = 0;
                 obj->timer = 1;
             }
         }
@@ -354,7 +318,9 @@ void step_child_chain_b(struct Actor *obj)
     }
 }
 
-void spawn_orbit_chain(struct Actor *obj)
+/* Creates a flash and a beam for each eye of the headgear and the two spots on the ground, which do the harm. A
+ * beam's ring is the circle its end moves on. */
+void fawful_beams_shoot(struct Actor *obj)
 {
     struct Actor *a;
     struct Actor *b;
@@ -375,7 +341,7 @@ void spawn_orbit_chain(struct Actor *obj)
         return;
 
     sprite_set_action(obj, 3, 0, 0);
-    obj->state = rotate_duo_step;
+    obj->state = fawful_beams_sweep;
     effect_spawn_at(0x22D4, HOME_PX(obj->part), obj);
 
     a = obj_spawn(obj->part, 0x414D, obj->posX / 0x100 - 8, obj->posY / 0x100, obj->posZ / 0x100 + 0x24,
@@ -415,7 +381,7 @@ void spawn_orbit_chain(struct Actor *obj)
         node = sprite_node_alloc(c->posX, c->posY, c->posZ);
         link->next = node;
         link = node;
-        gChainNodeProgressA[i] = 0;
+        gFawfulBeamLinks1[i] = 0;
     }
     node->next = NULL;
     c->state = NULL;
@@ -448,7 +414,7 @@ void spawn_orbit_chain(struct Actor *obj)
         node = sprite_node_alloc(d->posX, d->posY, d->posZ);
         link->next = node;
         link = node;
-        gChainNodeProgressB[j] = 0;
+        gFawfulBeamLinks2[j] = 0;
     }
     node->next = NULL;
     d->state = NULL;
@@ -475,7 +441,7 @@ void spawn_orbit_chain(struct Actor *obj)
     f->handler68 = actor_end_attack;
     f->attack = obj->attack;
 
-    switch (obj->work.vars[0])
+    switch (obj->work.beams.way)
     {
     case 0:
         d->work.ring.angle = 0x4000;
@@ -522,11 +488,8 @@ void spawn_orbit_chain(struct Actor *obj)
     play_sound(0x5E, -1);
 }
 
-/* One step of the rotating duo: two arms (obj->child->child->child and its child) orbit on the sine and
-   cosine of their scale, their markers follow them, and the arms grow or shrink with the
-   duo's mode (obj->scale). When the arms reach the end of their travel the duo releases its
-   children and waits for its counters; the default mode counts down and starts the next cycle. */
-void rotate_duo_step(struct Actor *obj)
+/* Sweep 3 is 2 followed by 1. */
+void fawful_beams_sweep(struct Actor *obj)
 {
     struct Actor *armA = obj->child->child->child;
     struct Actor *armB = armA->child;
@@ -548,7 +511,7 @@ void rotate_duo_step(struct Actor *obj)
     {
         if (obj->targetX <= 0)
         {
-            switch (obj->work.vars[0])
+            switch (obj->work.beams.way)
             {
             case 0:
                 armB->work.ring.angle += 0x100;
@@ -572,7 +535,7 @@ void rotate_duo_step(struct Actor *obj)
     {
         if (obj->targetX <= 0)
         {
-            switch (obj->work.vars[0])
+            switch (obj->work.beams.way)
             {
             case 0:
                 armA->work.ring.angle -= 0x100;
@@ -610,20 +573,20 @@ void rotate_duo_step(struct Actor *obj)
     obj->timer++;
     if ((obj->timer & 1) == 0)
     {
-        for (i = 0; gChainNodeProgressA[i] != 0 && i < 12; i++)
+        for (i = 0; gFawfulBeamLinks1[i] != 0 && i < 12; i++)
             ;
         if (i < 12)
-            gChainNodeProgressA[i] = 1;
-        for (i = 0; gChainNodeProgressB[i] != 0 && i < 12; i++)
+            gFawfulBeamLinks1[i] = 1;
+        for (i = 0; gFawfulBeamLinks2[i] != 0 && i < 12; i++)
             ;
         if (i < 12)
-            gChainNodeProgressB[i] = 1;
+            gFawfulBeamLinks2[i] = 1;
     }
-    step_child_chain(armA);
-    step_child_chain_b(armB);
+    fawful_beam_flow(armA);
+    fawful_beam_flow_2(armB);
     first = obj->child;
     second = first->child;
-    switch (obj->work.vars[0])
+    switch (obj->work.beams.way)
     {
     case 0:
         if (armB->work.ring.angle > 0x6C00)
@@ -631,7 +594,7 @@ void rotate_duo_step(struct Actor *obj)
             obj_release(first);
             obj_release(second);
             sprite_set_action(obj, 0, 0, 0);
-            obj->state = chain_then_wait_counters;
+            obj->state = fawful_beams_run_out;
         }
         break;
     case 1:
@@ -640,7 +603,7 @@ void rotate_duo_step(struct Actor *obj)
             obj_release(first);
             obj_release(second);
             sprite_set_action(obj, 0, 0, 0);
-            obj->state = chain_then_wait_counters;
+            obj->state = fawful_beams_run_out;
         }
         break;
     case 2:
@@ -649,13 +612,13 @@ void rotate_duo_step(struct Actor *obj)
             obj_release(first);
             obj_release(second);
             sprite_set_action(obj, 0, 0, 0);
-            obj->state = chain_then_wait_counters;
+            obj->state = fawful_beams_run_out;
         }
         break;
     case 3:
         if (armB->work.ring.angle < 0x5000)
         {
-            obj->work.vars[0] = 4;
+            obj->work.beams.way = 4;
             obj->u.dx = 0x3C;
         }
         break;
@@ -672,7 +635,7 @@ void rotate_duo_step(struct Actor *obj)
             armA->work.ring.centerX = 0x61;
             armB->work.ring.centerY = 0x81;
             armA->work.ring.centerY = 0x81;
-            obj->work.vars[0] = 1;
+            obj->work.beams.way = 1;
         }
         else if (obj->u.dx == 8)
         {
@@ -683,12 +646,7 @@ void rotate_duo_step(struct Actor *obj)
     }
 }
 
-/*
- * State: once the pose has finished, switch to action 5, spawn effect 0x22E8 at the part's target and build a
- * linked chain of obj->scale orbiting children (type 0x414E) 10 pixels above the base, each one's phase
- * spread evenly around the circle; then count 0x30 frames.
- */
-void spawn_child_chain(struct Actor *obj)
+void fawful_ring_create(struct Actor *obj)
 {
     struct Actor *link;
     s32 *chainLen;
@@ -700,9 +658,8 @@ void spawn_child_chain(struct Actor *obj)
         play_sound(0x116, -1);
         play_sound(0xD5, -1);
         effect_spawn_at(0x22E8, HOME_PX(obj->part), obj);
-        chainLen = &obj->work.vars[0];
+        chainLen = &obj->work.orbs.count;
 
-        /* first link: hangs off obj */
         link = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA, obj->baseZ / 0x100,
                          obj->sprite->oam.bits.flipX, 1);
         obj->child = link;
@@ -713,47 +670,42 @@ void spawn_child_chain(struct Actor *obj)
         link->touchFlags.bits.skipHurt = 0;
         link->handler68 = actor_end_attack;
         link->attack = obj->attack;
-        link->work.vars[0] = 0;
-        link->work.vars[2] = 0;
+        link->work.orbs.count = 0;
+        link->work.orbs.angle = 0;
         contact_list_add_enemy(link);
-        link->state = orbit_step_action1;
-        link->handlers[2] = lookup_then_finish;
+        link->state = ring_ball_appear;
+        link->handlers[2] = ring_ball_hit_by_hammer;
         link->targetX = obj->baseX;
         link->targetY = obj->baseY - 0xA00;
 
-        /* the rest: each hangs off the previous link */
         for (i = 1; i < *chainLen; i++)
         {
             link->child = obj_spawn(obj->part, 0x414E, obj->baseX / 0x100, obj->baseY / 0x100 - 0xA,
                                     obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
             link = link->child;
-            link->showFlags.bits.shadow = 1; /* kind = 1 */
+            link->showFlags.bits.shadow = 1;
             link->drawGroup = obj->drawGroup;
             link->target = obj->target;
             link->touchFlags.bits.hitOnce = 0;
             link->touchFlags.bits.skipHurt = 0;
             link->handler68 = actor_end_attack;
             link->attack = obj->attack;
-            link->work.vars[0] = i;
-            link->work.vars[2] = ((i << 8) / *chainLen) << 8;
+            link->work.orbs.count = i;
+            link->work.orbs.angle = ((i << 8) / *chainLen) << 8;
             contact_list_add_enemy(link);
-            link->state = orbit_step_action1;
-            link->handlers[2] = lookup_then_finish;
+            link->state = ring_ball_appear;
+            link->handlers[2] = ring_ball_hit_by_hammer;
             link->targetX = obj->baseX;
             link->targetY = obj->baseY - 0xA00;
         }
         link->child = NULL;
-        obj->work.vars[1] = 0;
-        obj->work.vars[3] = 0x30;
-        obj->state = count_frames_then_timer;
+        obj->work.orbs.faster = 0;
+        obj->work.orbs.radius = 0x30;
+        obj->state = fawful_ring_grow;
     }
 }
 
-/* Waits until neither hero is on its side (SIDE_HERO) any more.
- * While either one is still in it the timer counts down; once both are free the timer is
- * zeroed, so the object moves on. When it runs out, it counts down its 60-frame wait in
- * timer_down_then_step. */
-void wait_scene_objects_then_timer(struct Actor *obj)
+void fawful_ring_wait(struct Actor *obj)
 {
     struct ActorPart *heroA = gWorld->slots[SLOT_MARIO];
     struct ActorPart *heroB = gWorld->slots[SLOT_LUIGI];
@@ -762,25 +714,19 @@ void wait_scene_objects_then_timer(struct Actor *obj)
         obj->timer = 0;
     if (--obj->timer <= 0)
     {
-        obj->work.vars[3] = 0;
+        obj->work.orbs.radius = 0;
         obj->timer = 0x3C;
-        obj->state = timer_down_then_step;
+        obj->state = fawful_ring_close;
     }
 }
 
-/*
- * State of an orbiting chain link (spawn_child_chain): circles its centre (targetX/targetY) on a flattened
- * ellipse, part->body.work.vars[3] wide and a third of that high. vars[2] is the angle in 1/256 steps of a
- * 256-step turn; it goes on by one step a frame while part->body.work.vars[1] is set, else by 0xE0. Once the
- * pose has finished it takes action 1 and orbit_step_action2 takes over.
- */
-void orbit_step_action1(struct Actor *obj)
+void ring_ball_appear(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 radius = part->body.work.vars[3];
+    s32 radius = part->body.work.orbs.radius;
     s32 *centerX = &obj->targetX;
     s16 *table = gCosineTable;
-    s32 *angle = &obj->work.vars[2];
+    s32 *angle = &obj->work.orbs.angle;
     s32 *centerY;
     s32 step;
     s32 nextAngle;
@@ -790,7 +736,7 @@ void orbit_step_action1(struct Actor *obj)
     table = gSineTable;
     step = *angle / 0x100;
     obj->posY = *centerY - (table[step & 0xFF] / 0x40) * (radius / 3);
-    if (part->body.work.vars[1] != 0)
+    if (part->body.work.orbs.faster != 0)
     {
         nextAngle = *angle + 0x100;
     }
@@ -802,23 +748,17 @@ void orbit_step_action1(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj->state = orbit_step_action2;
+        obj->state = ring_ball_circle;
     }
 }
 
-/*
- * State of an orbiting chain link after orbit_step_action1: keeps circling its centre (targetX/targetY) on
- * the same flattened ellipse, part->body.work.vars[3] wide and a third of that high, the angle (vars[2])
- * going on by 0x100 a frame while part->body.work.vars[1] is set, else by 0xE0. Once the part's radius is
- * down to 0 it takes action 2 and orbit_step_finish takes over.
- */
-void orbit_step_action2(struct Actor *obj)
+void ring_ball_circle(struct Actor *obj)
 {
     struct ActorPart *part = obj->part;
-    s32 radius = part->body.work.vars[3];
+    s32 radius = part->body.work.orbs.radius;
     s32 *centerX = &obj->targetX;
     s16 *table = gCosineTable;
-    s32 *angle = &obj->work.vars[2];
+    s32 *angle = &obj->work.orbs.angle;
     s32 *centerY;
     s32 step;
     s32 nextAngle;
@@ -828,7 +768,7 @@ void orbit_step_action2(struct Actor *obj)
     table = gSineTable;
     step = *angle / 0x100;
     obj->posY = *centerY - (table[step & 0xFF] / 0x40) * (radius / 3);
-    if (part->body.work.vars[1] != 0)
+    if (part->body.work.orbs.faster != 0)
     {
         nextAngle = *angle + 0x100;
     }
@@ -837,23 +777,18 @@ void orbit_step_action2(struct Actor *obj)
         nextAngle = *angle + 0xE0;
     }
     *angle = nextAngle;
-    if (obj->part->body.work.vars[3] == 0)
+    if (obj->part->body.work.orbs.radius == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj->state = orbit_step_finish;
+        obj->state = ring_ball_vanish;
     }
 }
 
-/*
- * Last state of an orbiting chain link (after orbit_step_action2, action 2): circles its centre
- * (targetX/targetY) on a fixed ellipse 0x90 wide and 0x30 high, the angle (vars[2]) going on by 0x100 a frame
- * while part->body.work.vars[1] is set, else by 0xE0. Once the pose has finished the link is released.
- */
-void orbit_step_finish(struct Actor *obj)
+void ring_ball_vanish(struct Actor *obj)
 {
     s32 *centerX = &obj->targetX;
     s16 *table = gCosineTable;
-    s32 *angle = &obj->work.vars[2];
+    s32 *angle = &obj->work.orbs.angle;
     s32 *centerY;
     s32 step;
     s32 radiusX;
@@ -867,7 +802,7 @@ void orbit_step_finish(struct Actor *obj)
     table = gSineTable;
     step = *angle / 0x100;
     obj->posY = *centerY - (table[step & 0xFF] / 0x40) * radiusY;
-    if (obj->part->body.work.vars[1] != 0)
+    if (obj->part->body.work.orbs.faster != 0)
     {
         nextAngle = *angle + 0x100;
     }
@@ -882,10 +817,7 @@ void orbit_step_finish(struct Actor *obj)
     }
 }
 
-/* Per-frame handler of an orbit link: looks up its slot. When hammer_contact_check returns 0 (the link
- * has reached its slot), spawns effect 0x22F0 at its base, releases the object and returns 0.
- * Otherwise the lookup result (1 or -1) is returned unchanged. */
-s32 lookup_then_finish(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 ring_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = hammer_contact_check(obj, partner, kind);
     if (found != 0)
@@ -897,56 +829,47 @@ s32 lookup_then_finish(struct Actor *obj, struct Actor *partner, s32 kind)
     return 0;
 }
 
-/* Counts the object's timer down one frame. When it runs out, the object moves on to action6_effect_event. */
-void timer_down_then_step(struct Actor *obj)
+void fawful_ring_close(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj->state = action6_effect_event;
+        obj->state = fawful_ring_stop;
     }
 }
 
-/* Counts frames in obj->count. After 0x71 frames it holds the count at 0x72, sets the timer to
- * 0x12C (0x72 + 0xBA) and moves on to wait_child_then_next. */
-void count_frames_then_timer(struct Actor *obj)
+void fawful_ring_grow(struct Actor *obj)
 {
-    obj->work.vars[3] += 1;
-    if (obj->work.vars[3] > 0x71)
+    obj->work.orbs.radius += 1;
+    if (obj->work.orbs.radius > 0x71)
     {
-        obj->work.vars[3] = 0x72;
+        obj->work.orbs.radius = 0x72;
         obj->timer = 0x72 + 0xBA;
-        obj->state = wait_child_then_next;
+        obj->state = fawful_ring_turn;
     }
 }
 
-/* Steps both child chains (gChainNodeProgressA / gChainNodeProgressB hold each node's progress, 0 = idle);
- * once every progress counter in both chains has run out, the object moves to finish_child_chain. */
-void chain_then_wait_counters(struct Actor *obj)
+void fawful_beams_run_out(struct Actor *obj)
 {
     struct Actor *chainB = obj->child->child;
     u8 activeCount;
     s32 i;
 
-    step_child_chain(obj->child);
-    step_child_chain_b(chainB);
+    fawful_beam_flow(obj->child);
+    fawful_beam_flow_2(chainB);
 
     activeCount = 0;
     for (i = 0; i < 12; i++)
     {
-        if (gChainNodeProgressA[i] != 0)
+        if (gFawfulBeamLinks1[i] != 0)
             activeCount++;
-        if (gChainNodeProgressB[i] != 0)
+        if (gFawfulBeamLinks2[i] != 0)
             activeCount++;
     }
     if (activeCount == 0)
-        obj->state = finish_child_chain;
+        obj->state = fawful_beams_end;
 }
 
-/* For the first actor (index 0): records its link index in the pose, reports the
- * contact to its owner (0x13 when the owner has a part slot, else 0x12), snaps
- * the height to the part's target, plays action 1 and waits 30 frames before
- * moving to wait_timer_then_stop. */
-void link_owner_then_wait(struct Actor *obj)
+void fawful_dive_crash(struct Actor *obj)
 {
     struct Actor *target;
 
@@ -959,13 +882,11 @@ void link_owner_then_wait(struct Actor *obj)
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 0x1E;
-        obj->state = wait_timer_then_stop;
+        obj->state = fawful_dive_lie;
     }
 }
 
-/* Looks the actor up with hammer_contact_check. If that returns 0, starts the slide to its part's target
- * (height 0xC000) and moves to the settle state; otherwise returns the lookup result unchanged. */
-s32 lookup_then_slide(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 fawful_dive_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 lookup = hammer_contact_check(obj, partner, kind);
     u32 result;
@@ -974,7 +895,7 @@ s32 lookup_then_slide(struct Actor *obj, struct Actor *partner, s32 kind)
         MOVE_TO(obj, obj->part->homeX, obj->part->homeY, 0xC000, 0x500);
         obj->timer = 0;
         play_sound(0xA7, -1);
-        obj->state = settle_to_data_target;
+        obj->state = fawful_dive_knocked_up;
         result = 0;
     }
     else
@@ -984,20 +905,16 @@ s32 lookup_then_slide(struct Actor *obj, struct Actor *partner, s32 kind)
     return result;
 }
 
-/* Once the object's index is 0, sets sound slot 0x10E (-1 keeps its volume) and moves to
- * start_slide_to_owner. */
-void notify_when_index_zero(struct Actor *obj)
+void fawful_dive_in_air(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         play_sound(0x10E, -1);
-        obj->state = start_slide_to_owner;
+        obj->state = fawful_dive_start;
     }
 }
 
-/* Returns hammer_contact_check's result. When nothing is found (0), the object moves to prepare_slide_timing and
- * slot 0xAD is set to -1 to signal it. */
-s32 lookup_then_notify(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 fawful_ball_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found = hammer_contact_check(obj, partner, kind);
 
@@ -1005,14 +922,12 @@ s32 lookup_then_notify(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         return found;
     }
-    obj->state = prepare_slide_timing;
+    obj->state = fawful_ball_thrown_back;
     play_sound(0xAD, -1);
     return 0;
 }
 
-// Finishes an unlinked effect: sets sound 0xAD's volume (-1: the current song), spawns effect 0x226E
-// at the owner's part, drops the link to the owner, clears the state and releases the object.
-s32 notify_effect_unlink_finish(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 fawful_ball_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     play_sound(0xAD, -1);
     effect_spawn_at(0x226E, HOME_PX(obj->target->part), obj);
@@ -1022,9 +937,7 @@ s32 notify_effect_unlink_finish(struct Actor *obj, struct Actor *partner, s32 ki
     return 0;
 }
 
-/* Counts the wait down one frame (targetX holds the frames left); when it runs out, clears the state and
- * releases the object. */
-void wait_counter_then_finish(struct Actor *obj)
+void fawful_ball_vanish(struct Actor *obj)
 {
     obj->targetX -= 1;
     if (obj->targetX <= 0)
@@ -1034,8 +947,7 @@ void wait_counter_then_finish(struct Actor *obj)
     }
 }
 
-/* Releases the object once its index reaches 0; until then it does nothing. */
-void finish_when_index_zero(struct Actor *obj)
+void fawful_ball_missed(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1043,9 +955,7 @@ void finish_when_index_zero(struct Actor *obj)
     }
 }
 
-/* At index 0, takes the owner part's target position (height raised by 0x8000), sets flag b5 and speed
- * 0x300, starts the move and moves on to wait_index_then_timer. */
-void settle_to_owner_data(struct Actor *obj)
+void fawful_ball_rise(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
@@ -1055,13 +965,11 @@ void settle_to_owner_data(struct Actor *obj)
         obj->targetY = part->homeY;
         obj->targetZ = part->homeZ + 0x8000;
         START_MOVE(obj, 0x300);
-        obj->state = wait_index_then_timer;
+        obj->state = fawful_ball_above_hero;
     }
 }
 
-/* Once the current pose's animation has finished, resets the sprite to action 0 and puts the object back in
- * state 0 (idle). */
-void pose_action0_then_idle(struct Actor *obj)
+void fawful_ball_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1070,86 +978,73 @@ void pose_action0_then_idle(struct Actor *obj)
     }
 }
 
-/* Sets the object's state to action4_effect_then_chain (plays sprite action 4 and effect 0x22DC on the
- * next step); returns 1. */
-u32 step_goto_action4_chain(struct Actor *obj)
+u32 fawful_ring(struct Actor *obj)
 {
-    obj->state = action4_effect_then_chain;
+    obj->state = fawful_ring_charge;
     return 1;
 }
 
-/* Picks a random scale (0-3) the first time through, then moves on to obj_place_part_then_step.
- * Always returns 1. */
-u32 random_scale_then_next(struct Actor *obj)
+/* The argument picks how they sweep (0: by chance). */
+u32 fawful_beams(struct Actor *obj)
 {
-    if (obj->work.vars[0] == 0)
+    if (obj->work.beams.way == 0)
     {
-        obj->work.vars[0] = mt19937_next() & 3;
+        obj->work.beams.way = mt19937_next() & 3;
     }
-    obj->state = obj_place_part_then_step;
+    obj->state = fawful_beams_charge;
     return 1;
 }
 
-/* Starts a chain: sets its link count (obj->scale, 5 when unset) and moves on to
- * action_by_owner_slot_then_wait. Returns 1. */
-u32 init_counter_then_next(struct Actor *obj)
+/* The argument is the number of rounds (0: 5). */
+u32 fawful_dive(struct Actor *obj)
 {
-    if (obj->work.vars[0] == 0)
+    if (obj->work.rounds.left == 0)
     {
-        obj->work.vars[0] = 5;
+        obj->work.rounds.left = 5;
     }
-    obj->state = action_by_owner_slot_then_wait;
+    obj->state = fawful_dive_crouch;
     return 1;
 }
 
-/* Step that moves the object on to action2_then_spawn_child. Returns 1 (step done). */
-u32 step_goto_action2_spawn(struct Actor *obj)
+u32 fawful_ball(struct Actor *obj)
 {
-    obj->state = action2_then_spawn_child;
+    obj->state = fawful_ball_charge;
     return 1;
 }
 
-/* Plays sprite action 6 and the effect 0x22E2 at the object's base position, stops song 0x116, then moves the
- * object on to stop_when_pose_active. */
-void action6_effect_event(struct Actor *obj)
+void fawful_ring_stop(struct Actor *obj)
 {
     sprite_set_action(obj, 6, 0, 0);
     effect_spawn_at(0x22E2, BASE_PX(obj), obj);
     sound_stop_song(0x116);
-    obj->state = stop_when_pose_active;
+    obj->state = fawful_ring_end;
 }
 
-/* Waits for the child object to finish. With no child left, stops song 0xD5 and moves on to action6_effect_event.
-   Otherwise counts the timer down; when it runs out, sets slot state 1, then waits 0xB4 frames in timer_then_wait_child. */
-void wait_child_then_next(struct Actor *obj)
+void fawful_ring_turn(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
         sound_stop_song(0xD5);
-        obj->state = action6_effect_event;
+        obj->state = fawful_ring_stop;
         return;
     }
     if (--obj->timer <= 0)
     {
         set_slot_state(1);
-        obj->work.vars[1] = 1;
+        obj->work.orbs.faster = 1;
         obj->timer = 0xB4;
-        obj->state = timer_then_wait_child;
+        obj->state = fawful_ring_faster;
     }
 }
 
-/* Sets action 4, plays effect 0x22DC at the part's target point (in whole
-   pixels, hence the /0x100), then moves the actor on to spawn_child_chain. */
-void action4_effect_then_chain(struct Actor *obj)
+void fawful_ring_charge(struct Actor *obj)
 {
     sprite_set_action(obj, 4, 0, 0);
     effect_spawn_at(0x22DC, HOME_PX(obj->part), obj);
-    obj->state = spawn_child_chain;
+    obj->state = fawful_ring_create;
 }
 
-/* Releases the whole child chain of obj (four objects, each the child of the one before), stops the
-   chain's song 0x5E and clears the object's state, which ends it. */
-void finish_child_chain(struct Actor *obj)
+void fawful_beams_end(struct Actor *obj)
 {
     struct Actor *child1 = obj->child;
     struct Actor *child2 = child1->child;
@@ -1162,17 +1057,14 @@ void finish_child_chain(struct Actor *obj)
     obj->state = NULL;
 }
 
-/* Plays sprite action 2 and effect 0x22C0 at the object's base position, then hands over to
- * spawn_orbit_chain. */
-void obj_place_part_then_step(struct Actor *obj)
+void fawful_beams_charge(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
     effect_spawn_at(0x22C0, BASE_PX(obj), obj);
-    obj->state = spawn_orbit_chain;
+    obj->state = fawful_beams_shoot;
 }
 
-/* Counts obj->timer down one frame. When it runs out, obj's state is cleared (stop). */
-void wait_timer_then_stop(struct Actor *obj)
+void fawful_dive_lie(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -1180,9 +1072,7 @@ void wait_timer_then_stop(struct Actor *obj)
     }
 }
 
-/* Picks action 0xC when the owner's part has no slot (slot -1), else action 0xD, sets the
-   timer to 4 and moves on to wait_timer_then_settle. */
-void action_by_owner_slot_then_wait(struct Actor *obj)
+void fawful_dive_crouch(struct Actor *obj)
 {
     u16 *timer;
     if (obj->target->part->id == PART_ID_MARIO)
@@ -1190,37 +1080,33 @@ void action_by_owner_slot_then_wait(struct Actor *obj)
         sprite_set_action(obj, 0xC, 0, 0);
         timer = &obj->timer;
         *timer = 4;
-        obj->state = wait_timer_then_settle;
+        obj->state = fawful_dive_take_off;
     }
     else
     {
         sprite_set_action(obj, 0xD, 0, 0);
         timer = &obj->timer;
         *timer = 4;
-        obj->state = wait_timer_then_settle;
+        obj->state = fawful_dive_take_off;
     }
 }
 
-/* Waiting state for the index-0 object: once it is picked, it starts a 16-frame timer and moves on
- * to timer_then_target_from_owner. Other objects stay put. */
-void wait_index_then_timer(struct Actor *obj)
+void fawful_ball_above_hero(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         obj->timer = 0x10;
-        obj->state = timer_then_target_from_owner;
+        obj->state = fawful_ball_drop;
     }
 }
 
-/* Plays sprite action 2, then moves the object to spawn_child_at_base. */
-void action2_then_spawn_child(struct Actor *obj)
+void fawful_ball_charge(struct Actor *obj)
 {
     sprite_set_action(obj, 2, 0, 0);
-    obj->state = spawn_child_at_base;
+    obj->state = fawful_ball_shoot;
 }
 
-/* Once the object's pose has its active flag set, puts the object back to idle: action 0, then state 0. */
-void stop_when_pose_active(struct Actor *obj)
+void fawful_ring_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -1229,29 +1115,25 @@ void stop_when_pose_active(struct Actor *obj)
     }
 }
 
-/* Counts the actor's timer down one frame; once it reaches zero, the actor moves to
- * wait_child_then_count (which counts frames once its child object is gone). */
-void timer_then_wait_child(struct Actor *obj)
+void fawful_ring_faster(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj->state = wait_child_then_count;
+        obj->state = fawful_ring_grow_more;
     }
 }
 
-// Waits for the child object to finish, counting frames in count. With no child left it moves on to
-// action6_effect_event; after more than 0x8F counted frames it sets a 0x12C-frame timer and moves on.
-void wait_child_then_count(struct Actor *obj)
+void fawful_ring_grow_more(struct Actor *obj)
 {
     if (obj->child == NULL)
     {
-        obj->state = action6_effect_event;
+        obj->state = fawful_ring_stop;
         return;
     }
-    obj->work.vars[3] += 1;
-    if (obj->work.vars[3] > 0x8F)
+    obj->work.orbs.radius += 1;
+    if (obj->work.orbs.radius > 0x8F)
     {
         obj->timer = 0x12C;
-        obj->state = wait_scene_objects_then_timer;
+        obj->state = fawful_ring_wait;
     }
 }

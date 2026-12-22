@@ -1,5 +1,6 @@
-/* Speed-move actors: spawn of slot sprites, timed hops and falls, scroll-outs, and the start of
- * the anchor slide. */
+/* The two attacks Rookie and Popple do together: Rookie loads Popple onto his fire and shoots him at a hero, or
+ * leaps high with him and comes down so hard that shock waves run both ways. The actor is Rookie, slot 0 is
+ * Popple. */
 
 #include "global.h"
 #include "struct/world.h"
@@ -20,11 +21,8 @@
 #include "globals.h"
 #include "actor/actor_inline.h"
 
-/* Once the pose's animation has ended: spawns object 0x40B5 at the base point, mirrored like this one, as
- * obj->child; it takes over drawGroup and drawDepth - 1, stays attached and has no state of its own. Both
- * play action 2 (this one with sprite 0x40B4), the pose held by world slot 0 is detached, and
- * start_move_to_part_target follows. */
-void spawn_child_and_arm(struct Actor *obj)
+/* The flames are a child of Rookie with the same pictures. */
+void rookie_throw_pick_up(struct Actor *obj)
 {
     struct Actor *child;
 
@@ -39,13 +37,11 @@ void spawn_child_and_arm(struct Actor *obj)
         sprite_set_action(obj, 2, 0x40B4, 0);
         sprite_set_action(obj->child, 2, 0, 0);
         sprite_hide(gWorld->slots[0]->body.sprite);
-        obj->state = start_move_to_part_target;
+        obj->state = rookie_throw_run;
     }
 }
 
-/* If the pose's animation has ended, aim the wave at the owner part's target (X offset 0xA000), start the
- * motion and wait 8 frames before moving. */
-void start_move_to_part_target(struct Actor *obj)
+void rookie_throw_run(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -54,14 +50,11 @@ void start_move_to_part_target(struct Actor *obj)
         sprite_set_action(obj->child, 3, 0, 0);
         WALK_TO(obj, obj->target->part->homeX + 0xA000, obj->target->part->homeY, obj->baseZ, 0x100);
         obj->timer = 8;
-        obj->state = wait_timer_then_move;
+        obj->state = rookie_throw_aim;
     }
 }
 
-/* Counts the wave object's timer down, spawning an effect at its base position each time it runs
-   out and re-arming for 8 frames. When the wave's index reaches 0, it reloads the timer from its
-   counter and moves to timer_then_anim5. */
-void wait_timer_then_move(struct Actor *obj)
+void rookie_throw_aim(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -71,14 +64,12 @@ void wait_timer_then_move(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         obj->timer = obj->work.args.delay;
-        obj->state = timer_then_anim5;
+        obj->state = rookie_throw_wind_up;
     }
 }
 
-/* When obj's animation has ended, launches the slot sprite: the link sprite and obj switch to their hit
- * poses, the song stops, and the first world slot's child (shot) is set up to fly from obj towards the
- * target's x, with a parabola whose start speed and height come from the distance. */
-void spawn_slot_sprite(struct Actor *obj)
+/* Popple flies on an arc over speed / 358 frames. */
+void rookie_throw_release(struct Actor *obj)
 {
     struct Actor *shot;
     s32 timerStart;
@@ -105,17 +96,17 @@ void spawn_slot_sprite(struct Actor *obj)
         shot->posX = obj->posX - 0x2000;
         shot->posY = obj->posY;
         shot->posZ = obj->posZ + 0x800;
-        shot->state = move_by_velocity;
+        shot->state = popple_thrown_fly;
         shot->touchFlags.bits.hitOnce = 0;
         shot->touchFlags.bits.skipHurt = 0;
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
         contact_list_add_enemy(shot);
-        shot->handlers[0] = obj_setup_and_place;
-        shot->handlers[2] = lookup_part_b_then_step;
+        shot->handlers[0] = popple_thrown_touch;
+        shot->handlers[2] = popple_thrown_hit_by_hammer;
         shot->work.vars[0] = 0;
         shot->dy = timerStart;
-        obj->state = handle_group_mode;
+        obj->state = rookie_throw_watch;
         shot->targetX = obj->target->part->homeX + 0x800;
         shot->u.dx = shot->posX / 0x100;
         shot->dh = shot->posZ / 0x100;
@@ -135,12 +126,8 @@ void spawn_slot_sprite(struct Actor *obj)
     }
 }
 
-/* After spawn_slot_sprite threw the slot-0 object, waits for its result (in the variables of
- * gWorld->slots[0], 0 while it is still flying). 1: plays action 7 (0x40B4) on the actor and on what it
- * carries, and remove_child_and_move drops it once that animation ends. Anything else: drops what it carries
- * at once, plays action 2 (0x40B3) and moves back to its part's target (phase is the target height) at speed
- * 0x200, then waits in enemy_go_home_when_there. */
-void handle_group_mode(struct Actor *obj)
+/* Popple's phase: 0 in the air, 1 he has hit, 2 he was knocked away or missed. */
+void rookie_throw_watch(struct Actor *obj)
 {
     s32 result = gWorld->slots[0]->body.work.vars[0];
 
@@ -150,7 +137,7 @@ void handle_group_mode(struct Actor *obj)
         {
             sprite_set_action(obj, 7, 0x40B4, 0);
             sprite_set_action(obj->child, 7, 0, 0);
-            obj->state = remove_child_and_move;
+            obj->state = rookie_throw_cheer;
         }
         else
         {
@@ -162,11 +149,7 @@ void handle_group_mode(struct Actor *obj)
     }
 }
 
-/* Arc step of the object spawn_slot_sprite throws: over arc.frames frames, x goes linearly from dx (whole
- * pixels) by arc.dx, and the height follows a parabola that starts and ends at dh and peaks 0x40 pixels
- * higher halfway (arc.curve is the negative curvature). dy counts down alongside.
- * On landing: action 0 (0x40AA), counter 2, then waits in enemy_go_home_when_there. */
-void move_by_velocity(struct Actor *obj)
+void popple_thrown_fly(struct Actor *obj)
 {
     s32 fromMid;
     s32 fromMidSq;
@@ -189,10 +172,7 @@ void move_by_velocity(struct Actor *obj)
     }
 }
 
-/* One frame of a fall under speed: the height moves by hop.speed, which loses hop.gravity. On reaching the
- * ground (h <= 0) the object lands on action 4, takes its owner's drawDepth and its part's target, aims at
- * its base height and moves on to wait_timer_then_place after 8 frames. */
-void accelerate_height(struct Actor *obj)
+void popple_thrown_bounce(struct Actor *obj)
 {
     obj->posZ += obj->work.hop.speed;
     obj->work.hop.speed -= obj->work.hop.gravity;
@@ -203,14 +183,11 @@ void accelerate_height(struct Actor *obj)
         obj->drawDepth = obj->target->drawDepth;
         WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->baseZ, 0x200);
         obj->timer = 8;
-        obj->state = wait_timer_then_place;
+        obj->state = popple_thrown_walk_home;
     }
 }
 
-/* State after landing: every 8 frames it spawns effect 0x21E9 at the object's base position and
- * restarts the timer. Once the object's motion has arrived (index 0), it switches to action 0x40AA
- * and goes back to state 0. */
-void wait_timer_then_place(struct Actor *obj)
+void popple_thrown_walk_home(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
@@ -224,11 +201,7 @@ void wait_timer_then_place(struct Actor *obj)
     }
 }
 
-/* Contact handler of the thrown object: takes it off the object list and puts it at the position of the one
- * it hit (obj->owner), deals the hit (partner_link_update), plays sound 0x55, draws it 2 layers in front of
- * the target, spawns effect 0x21E1 and bounces it up (hop.speed 0x300, hop.gravity 0x33) with
- * accelerate_height. */
-s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     contact_list_remove(obj);
     obj->posX = obj->target->part->homeX;
@@ -239,17 +212,14 @@ s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->drawDepth = obj->target->drawDepth - 2;
     sprite_set_action(obj, 3, 0x40AE, 0);
     effect_spawn_at(0x21E1, BASE_PX(obj), obj);
-    obj->work.hop.speed = 0x300; /* upward speed */
-    obj->work.hop.gravity = 0x33;  /* gravity */
+    obj->work.hop.speed = 0x300;
+    obj->work.hop.gravity = 0x33;
     obj->work.hop.phase = 1;
-    obj->state = accelerate_height;
+    obj->state = popple_thrown_bounce;
     return 0;
 }
 
-/* Drops the object onto its owner's depth layer and resets its motion: it snaps the
-   height to 0, takes the target point from its part, and starts a short motion
-   toward that point, then waits for the timer before placing it. */
-void reset_height_motion(struct Actor *obj)
+void popple_thrown_drop(struct Actor *obj)
 {
     obj->posZ = 0;
     sprite_set_action(obj, 5, 0x40AE, 0);
@@ -257,21 +227,16 @@ void reset_height_motion(struct Actor *obj)
     WALK_TO(obj, obj->part->homeX, obj->part->homeY, obj->posZ, 0x200);
     obj->timer = 8;
     obj->work.hop.phase = 2;
-    obj->state = wait_timer_then_place;
+    obj->state = popple_thrown_walk_home;
 }
 
-/* Once the current animation has finished: hides the first partner (it reappears in anim_track_slot), spawns
- * the 0x40B8 child at the object's base point, facing the same way, one layer in front and without a state of
- * its own, plays action 2 on both (the object with sprite 0x40B7), spawns effect 0x21F2 and goes on to
- * count_dx_and_notify with dx cleared. */
-void spawn_child_and_place(struct Actor *obj)
+void rookie_slam_pick_up(struct Actor *obj)
 {
     struct Actor *child;
 
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_hide(gWorld->slots[0]->body.sprite);
-        /* bit 6 of pose->oam: facing (mirrored) */
         child = obj_spawn(obj->part, 0x40B8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
@@ -281,15 +246,12 @@ void spawn_child_and_place(struct Actor *obj)
         sprite_set_action(obj, 2, 0x40B7, 0);
         sprite_set_action(obj->child, 2, 0, 0);
         effect_spawn_at(0x21F2, BASE_PX(obj), obj);
-        obj->state = count_dx_and_notify;
+        obj->state = rookie_slam_charge;
         obj->u.dx = 0;
     }
 }
 
-/* Once the current animation has finished: plays action 4 on the object (sprite 0x40B7) and its
- * child, spawns effect 0x21FB at the base point, starts a move at speed 0x500 to the fixed point
- * (0xA000, 0x6800, 0xA000), plays sound 0x69 and goes on to timer_30_when_idle. */
-void place_and_move_fixed(struct Actor *obj)
+void rookie_slam_leap(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -298,15 +260,11 @@ void place_and_move_fixed(struct Actor *obj)
         effect_spawn_at(0x21FB, BASE_PX(obj), obj);
         WALK_TO(obj, 0xA000, 0x6800, 0xA000, 0x500);
         play_sound(0x69, -1);
-        obj->state = timer_30_when_idle;
+        obj->state = rookie_slam_at_top;
     }
 }
 
-/* Counts the timer down (set by timer_30_when_idle). When it runs out: action 5 on the object (sprite
- * 0x40B7) and its child, fall speed 0x66 growing by 0x33 per frame (fall.speed/fall.gravity), and a 0x40BB
- * rider is spawned at the base point as the child's child, facing the same way, ten layers in front
- * and without a state of its own. Then the object falls in obj_fall_and_split. */
-void timer_spawn_grandchild(struct Actor *obj)
+void rookie_slam_turn_over(struct Actor *obj)
 {
     struct Actor *rider;
 
@@ -316,23 +274,19 @@ void timer_spawn_grandchild(struct Actor *obj)
         sprite_set_action(obj->child, 5, 0, 0);
         obj->work.fall.speed = 0x66;
         obj->work.fall.gravity = 0x33;
-        /* bit 6 of pose->oam: facing (mirrored) */
         rider = obj_spawn(obj->part, 0x40BB, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child->child = rider;
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;
         rider->flags.bits.attached = 0;
         rider->state = NULL;
-        obj->state = obj_fall_and_split;
+        obj->state = rookie_slam_fall;
     }
 }
 
-/* Drops the object by its fall speed (vars[0], growing by vars[1] each frame) with its
-   grandchild riding 0x10 above it. On landing: sound 0x40, two impact effects, and the
-   object splits into four 0x40BA pieces that slide off sideways (vars[0]: 0 left, 1 right;
-   vars[1]: slide speed). The first pair waits 60 frames, the second goes at once; the two
-   left pieces can hit things. */
-void obj_fall_and_split(struct Actor *obj)
+/* Two waves run to each side: a slow one that hurts and a fast, half as wide one that can only make a hero
+ * stumble. */
+void rookie_slam_fall(struct Actor *obj)
 {
     struct Actor *leftA;
     struct Actor *rightA;
@@ -365,10 +319,10 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->handler68 = actor_end_attack;
         share_attack(leftA, obj);
         contact_list_add_enemy(leftA);
-        leftA->handlers[0] = bind_part_then_step;
+        leftA->handlers[0] = quake_wave_touch;
         leftA->handlers[1] = NULL;
         leftA->timer = 0x3C;
-        leftA->state = timer_then_step_2b35;
+        leftA->state = quake_wave_wait;
 
         rightA = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 0, 1);
         leftA->child = rightA;
@@ -377,7 +331,7 @@ void obj_fall_and_split(struct Actor *obj)
         rightA->work.roll.side = 1;
         rightA->work.roll.speed = 0;
         rightA->timer = 0x3C;
-        rightA->state = timer_then_step_2b35;
+        rightA->state = quake_wave_wait;
 
         leftB = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 1, 1);
         rightA->child = leftB;
@@ -387,13 +341,13 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->work.roll.speed = 0x33;
         leftB->sprite->scaleX = 0x80;
         leftB->flags.bits.noShadow = 1;
-        leftB->state = scroll_obj_out;
+        leftB->state = quake_ripple_run;
         leftB->touchFlags.bits.hitOnce = 0;
         leftB->touchFlags.bits.skipHurt = 0;
         leftB->handler68 = actor_end_attack;
         share_attack(leftB, obj);
         contact_list_add_enemy(leftB);
-        leftB->handlers[0] = roll_action_chance;
+        leftB->handlers[0] = quake_ripple_touch;
         leftB->handlers[1] = NULL;
 
         rightB = obj_spawn(obj->part, 0x40BA, POS_PX(obj), 0, 1);
@@ -402,21 +356,13 @@ void obj_fall_and_split(struct Actor *obj)
         rightB->drawDepth = 0x7F;
         rightB->work.roll.side = 1;
         rightB->work.roll.speed = 0x33;
-        rightB->state = scroll_obj_out;
+        rightB->state = quake_ripple_run;
         rightB->sprite->scaleX = 0x80;
-        obj->state = anim_track_slot;
+        obj->state = rookie_slam_part;
     }
 }
 
-/*
- * Once the current animation has finished and the timer has run out, the first partner
- * reappears at this object's position (sprite 0x40AA) and both jump back to their own part's
- * target on a parabola 0x30 pixels high: the partner at 0x66 and this object at 0x180 per
- * frame (action 7, landing in move_by_speed_then_land). For each jump arc.curve holds the
- * parabola's (negative) coefficient, arc.frames its length in frames, arc.dx/arc.dy the
- * distance to cover and dx/dy/dh the start position in pixels.
- */
-void anim_track_slot(struct Actor *obj)
+void rookie_slam_part(struct Actor *obj)
 {
     struct Actor *partner;
 
@@ -428,7 +374,7 @@ void anim_track_slot(struct Actor *obj)
         partner->posY = obj->posY;
         partner->posZ = obj->posZ;
         sprite_set_action(partner, 0, 0x40AA, 0);
-        partner->state = move_by_speed_xy;
+        partner->state = rookie_slam_popple_home;
         partner->targetX = partner->part->homeX;
         partner->targetY = partner->part->homeY;
         ARC_FROM_POS(partner);
@@ -442,15 +388,11 @@ void anim_track_slot(struct Actor *obj)
         ARC_FROM_POS(obj);
         START_ARC(obj, 0x3000, 0x180);
         obj->timer = 0;
-        obj->state = move_by_speed_then_land;
+        obj->state = rookie_slam_jump_home;
     }
 }
 
-/* One frame of the partner's jump that anim_track_slot set up: moves linearly from the start
- * (dx, dy) by (arc.dx, arc.dy) over arc.frames frames, on a parabola (coefficient arc.curve < 0)
- * 0x30 px above the start height dh at its middle. Once past the middle and down to the ground,
- * it lands on its part's target height and stops (state = 0). Positions are 24.8 fixed point. */
-void move_by_speed_xy(struct Actor *obj)
+void rookie_slam_popple_home(struct Actor *obj)
 {
     s32 arc;
 
@@ -462,12 +404,7 @@ void move_by_speed_xy(struct Actor *obj)
     }
 }
 
-/* One frame of the jump anim_track_slot set up: moves linearly from the start (dx, dy) by
- * (arc.dx, arc.dy) over arc.frames frames, on a parabola (coefficient arc.curve) 0x30 px above the
- * start height at its middle. Once past the middle and down to the ground, it lands on its
- * part's target height, spawns effect 0x2214 there, shows sprite 0x40B3, releases its child and
- * waits (enemy_go_home_when_there). */
-void move_by_speed_then_land(struct Actor *obj)
+void rookie_slam_jump_home(struct Actor *obj)
 {
     FLY_ARC(obj, 0x3000);
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
@@ -480,10 +417,7 @@ void move_by_speed_then_land(struct Actor *obj)
     }
 }
 
-/* Scrolls the object off-screen: its speed (roll.speed) grows by 0x14 a frame. With roll.side 0 it moves
-   left and is unlinked once it is 0x20 pixels past the left edge; otherwise it moves right and is
-   released past pixel 0xFF. Positions are in 1/256 pixel. */
-void scroll_obj_out(struct Actor *obj)
+void quake_ripple_run(struct Actor *obj)
 {
     s32 speed = obj->work.roll.speed + 0x14;
     s32 posX;
@@ -515,10 +449,8 @@ void scroll_obj_out(struct Actor *obj)
     obj_release(obj);
 }
 
-/* Each frame the object rolls a 50% chance (roll 0..50 of 0..99). On a hit, the target's
-   part gets its bit-200 animation step and the target's sprite action is reset to 0. Either
-   way the object then switches to scroll_obj_out. */
-s32 roll_action_chance(struct Actor *obj, struct Actor *target, s32 kind)
+/* A chance of 51 % that the hero stumbles. */
+s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 kind)
 {
     u8 roll;
 
@@ -528,21 +460,17 @@ s32 roll_action_chance(struct Actor *obj, struct Actor *target, s32 kind)
         anim_bit200_step(target->part, 200);
         sprite_set_action(target, 0, 0, 0);
     }
-    obj->state = scroll_obj_out;
+    obj->state = quake_ripple_run;
 }
 
-/* Binds the object to a part with partner_link_update, then makes scroll_obj_out_and_free its next state. */
-s32 bind_part_then_step(struct Actor *obj, struct Actor *part, s32 kind)
+s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 kind)
 {
     u32 result = partner_link_update(obj, part, 0xFF);
-    obj->state = scroll_obj_out_and_free;
+    obj->state = quake_wave_run;
     return result;
 }
 
-/* Scrolls the object off the screen: its speed (roll.speed) grows by 0x14 each frame, and it moves
- * left (roll.side == 0) or right by that speed. Once it is past the screen edge, it is removed from
- * the object list and freed. */
-void scroll_obj_out_and_free(struct Actor *obj)
+void quake_wave_run(struct Actor *obj)
 {
     s32 speed = obj->work.roll.speed + 0x14;
     s32 newX;
@@ -574,31 +502,24 @@ void scroll_obj_out_and_free(struct Actor *obj)
     obj_release(obj);
 }
 
-/* Counts the actor's timer down one frame; once it reaches zero, the actor moves to
- * scroll_obj_out_and_free, which scrolls it off screen and frees it. */
-void timer_then_step_2b35(struct Actor *obj)
+void quake_wave_wait(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj->state = scroll_obj_out_and_free;
+        obj->state = quake_wave_run;
     }
 }
 
-/* Once the object is index 0 of its group, starts its 30-frame timer and moves on to
-   timer_spawn_grandchild, which counts the timer down. */
-void timer_30_when_idle(struct Actor *obj)
+void rookie_slam_at_top(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         obj->timer = 30;
-        obj->state = timer_spawn_grandchild;
+        obj->state = rookie_slam_turn_over;
     }
 }
 
-/* Counts the frames in dx. At frame 20 and 70 it sets the slot flags 0x6C and 0xA7 for the
- * game's sound/event code. Once the pose's animation is done it plays action 3 on the actor
- * and its child, stops song 0x6C and hands over to place_and_move_fixed. */
-void count_dx_and_notify(struct Actor *obj)
+void rookie_slam_charge(struct Actor *obj)
 {
     obj->u.dx++;
     if (obj->u.dx == 0x46)
@@ -613,14 +534,12 @@ void count_dx_and_notify(struct Actor *obj)
     {
         sprite_set_action(obj, 3, 0x40B7, 0);
         sprite_set_action(obj->child, 3, 0, 0);
-        obj->state = place_and_move_fixed;
+        obj->state = rookie_slam_leap;
         sound_stop_song(0x6C);
     }
 }
 
-/* Returns the object's link slot when enemy_hit_by_hammer finds one. Otherwise the object sets its target
- * height to 0x300, moves on to reset_height_motion and returns 0. */
-s32 lookup_part_b_then_step(struct Actor *obj, struct Actor *partner, s32 kind)
+s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 slot = enemy_hit_by_hammer(obj, partner, kind);
     if (slot != 0)
@@ -628,13 +547,11 @@ s32 lookup_part_b_then_step(struct Actor *obj, struct Actor *partner, s32 kind)
         return slot;
     }
     obj->targetZ = 0x300;
-    obj->state = reset_height_motion;
+    obj->state = popple_thrown_drop;
     return 0;
 }
 
-/* If the pose's animation has ended, releases the child and moves the actor to its part's target position
- * (height from the base), then waits for the next index. */
-void remove_child_and_move(struct Actor *obj)
+void rookie_throw_cheer(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
@@ -645,54 +562,41 @@ void remove_child_and_move(struct Actor *obj)
     }
 }
 
-/* While the pose's animation has ended, counts the actor's timer down; at zero, plays action 5 on the actor
- * (with 0x40B4) and on its child, then hands over to spawn_slot_sprite. */
-void timer_then_anim5(struct Actor *obj)
+void rookie_throw_wind_up(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
         sprite_set_action(obj, 5, 0x40B4, 0);
         sprite_set_action(obj->child, 5, 0, 0);
-        obj->state = spawn_slot_sprite;
+        obj->state = rookie_throw_release;
     }
 }
 
-/* Arms the state that follows the slot after its action 0x2F plays (slot_anim_2f_then_follow); returns 1
- * (done). */
-s32 arm_slot_anim_2f_then_follow(struct Actor *obj)
+s32 rookie_slam(struct Actor *obj)
 {
-    obj->state = slot_anim_2f_then_follow;
+    obj->state = rookie_slam_call_popple;
     return 1;
 }
 
-/* Puts the actor into the slot-animation state that runs the 0x2f animation, then the 0x2e0d step. Returns
- * 1. */
-s32 arm_slot_anim_2f_then_step_2e0d(struct Actor *obj)
+s32 rookie_throw(struct Actor *obj)
 {
-    obj->state = slot_anim_2f_then_step_2e0d;
+    obj->state = rookie_throw_call_popple;
     return 1;
 }
 
-/* Plays action 0x2F on the first partner's actor body (slots[0]), then hands obj to
- * slot_follow_move. */
-void slot_anim_2f_then_follow(struct Actor *obj)
+void rookie_slam_call_popple(struct Actor *obj)
 {
     sprite_set_action(&gWorld->slots[0]->body, 0x2F, 0, 0);
-    obj->state = slot_follow_move;
+    obj->state = rookie_slam_approach;
 }
 
-/* Plays sprite action 0x2F on the first partner's sprite (the partner block at +8),
-   then moves the object on to slide_to_anchor_start. */
-void slot_anim_2f_then_step_2e0d(struct Actor *obj)
+void rookie_throw_call_popple(struct Actor *obj)
 {
     sprite_set_action(&gWorld->slots[0]->body, 0x2F, 0, 0);
-    obj->state = slide_to_anchor_start;
+    obj->state = rookie_throw_approach;
 }
 
-/* Once the first partner's animation has ended (its animation is done), sends obj to a point 0x4000 to the
- * right of that partner's slot, at speed 0x100; the slot changes to action 0x30 and obj to action 2, and obj
- * then waits in action16_when_index_zero. */
-void slot_follow_move(struct Actor *obj)
+void rookie_slam_approach(struct Actor *obj)
 {
     struct Actor *slot = &gWorld->slots[0]->body;
 
@@ -701,13 +605,11 @@ void slot_follow_move(struct Actor *obj)
         sprite_set_action(slot, 0x30, 0, 0);
         sprite_set_action(obj, 2, 0, 0);
         WALK_TO(obj, slot->posX + 0x4000, slot->posY, obj->baseZ, 0x100);
-        obj->state = action16_when_index_zero;
+        obj->state = rookie_slam_meet;
     }
 }
 
-/* Once the first partner (gWorld->slots[0]) is in its pose, makes it play action 0x30 and this object action
- * 2, then slides this object to 64 px right of the partner, at its height, and waits in begin_fx_wait. */
-void slide_to_anchor_start(struct Actor *obj)
+void rookie_throw_approach(struct Actor *obj)
 {
     struct Actor *partner = &gWorld->slots[0]->body;
 
@@ -716,38 +618,31 @@ void slide_to_anchor_start(struct Actor *obj)
         sprite_set_action(partner, 0x30, 0, 0);
         sprite_set_action(obj, 2, 0, 0);
         WALK_TO(obj, partner->posX + 0x4000, partner->posY, obj->baseZ, 0x100);
-        obj->state = begin_fx_wait;
+        obj->state = rookie_throw_meet;
     }
 }
 
-/* State that waits for obj->index to reach 0. Then the sprite plays action 0x16 and the object moves on
- * to spawn_child_and_place. */
-void action16_when_index_zero(struct Actor *obj)
+void rookie_slam_meet(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0x16, 0, 0);
-        obj->state = spawn_child_and_place;
+        obj->state = rookie_slam_pick_up;
     }
 }
 
-/* First step of the effect wait: once the index has run out, plays effect 0x2222 at the
- * actor's base position, then moves on to advance_offset_then_notify. */
-void begin_fx_wait(struct Actor *obj)
+void rookie_throw_meet(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0x13, 0, 0);
         effect_spawn_at(0x2222, BASE_PX(obj), obj);
-        obj->state = advance_offset_then_notify;
+        obj->state = rookie_throw_load;
         obj->u.dx = 0;
     }
 }
 
-/* Counts obj->dx up by one each call. At 55 it clears slot 0x9D. Once the pose is done, obj plays
-   action 0x14, its partner (gWorld->slots[0]) plays action 0 with 0x40AE, and the state moves
-   on to pose_action15_then_exit. */
-void advance_offset_then_notify(struct Actor *obj)
+void rookie_throw_load(struct Actor *obj)
 {
     obj->u.dx++;
     if (obj->u.dx == 0x37)
@@ -760,17 +655,15 @@ void advance_offset_then_notify(struct Actor *obj)
 
         sprite_set_action(obj, 0x14, 0, 0);
         sprite_set_action(partner, 0, 0x40AE, 0);
-        obj->state = pose_action15_then_exit;
+        obj->state = rookie_throw_loaded;
     }
 }
 
-/* Once the pose's animation has ended, switches the sprite to action 0x15 and hands the object over to
- * spawn_child_and_arm. */
-void pose_action15_then_exit(struct Actor *obj)
+void rookie_throw_loaded(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x15, 0, 0);
-        obj->state = spawn_child_and_arm;
+        obj->state = rookie_throw_pick_up;
     }
 }

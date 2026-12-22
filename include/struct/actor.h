@@ -303,11 +303,12 @@ union ActorWork
         s32 pos;
     } script;
 
+    /* one of the two lightning bolts of Cackletta's soul */
     struct
     {
-        s32 index; /* 0 or 1: which of the pair */
-        s32 pattern;
-    } shot;
+        s32 index; /* 0: at Mario, 1: at Luigi */
+        s32 over;  /* LIGHTNING_OVER_*: which of them fly over their hero */
+    } bolt;
 
     struct
     {
@@ -469,6 +470,81 @@ union ActorWork
         s32 unused;
         s32 caught;
     } sister;
+
+    /* Fawful's dive */
+    struct
+    {
+        s32 left; /* rounds still to fly */
+        s32 halfway;
+    } rounds;
+
+    /* Fawful's two beams */
+    struct
+    {
+        s32 way; /* how they sweep, 0 to 3; 4 between the two halves of 3 */
+    } beams;
+
+    /* Fawful's ring: count and radius are his, index and angle belong to the balls */
+    struct
+    {
+        s32 count; /* or index */
+        s32 faster;
+        s32 angle; /* 8.8, 256 for a full turn */
+        s32 radius;
+    } orbs;
+
+    /* one of Trunkle's shots */
+    struct
+    {
+        s32 crosses; /* changes the row in front of the heroes */
+        s32 speed;
+    } rowShot;
+
+    /* Trunkle */
+    struct
+    {
+        s32 speed; /* of his shots */
+        s32 loops; /* of his arms before he shoots */
+    } shoot;
+
+    /* Bowletta's number blocks */
+    struct
+    {
+        s32 hits;
+        s32 seconds;
+        s32 running;
+        s32 effectTimer;
+    } countdown;
+
+    /* the ball she spits */
+    struct
+    {
+        s32 spot; /* index of gSpitSpotX, 3 and 4: the hero */
+        s32 rotation;
+    } spitBall;
+
+    /* her meteors */
+    struct
+    {
+        s32 wait; /* until the next one; first the number of meteors */
+        s32 effectTimer;
+        s32 unused;
+        s32 hit; /* set by a meteor that comes back */
+    } meteors;
+
+    /* the helper of Cackletta's soul; what he does ends the turn of hers that waits for it */
+    struct
+    {
+        s32 spot; /* where he flies next, 0 or 1 as gSoulHelperSpot, but first always 0 */
+        s32 fans; /* still to shoot */
+        s32 pause;
+        s32 shot;
+    } helper;
+
+    struct
+    {
+        s32 outcome; /* 1: he is gone, 2: he has gone back */
+    } helperWatch;
 
     /* a Malibut's bubble */
     struct

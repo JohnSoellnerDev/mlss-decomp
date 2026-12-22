@@ -5,45 +5,46 @@
 
 struct Actor;
 
-/* Speed-move actors: spawn of slot sprites, timed hops and falls, scroll-outs, and the start of the anchor
- * slide. */
+/* The two attacks Rookie and Popple do together: Rookie loads Popple onto his fire and shoots him at a hero, or
+ * leaps high with him and comes down so hard that shock waves run both ways. The actor is Rookie, slot 0 is
+ * Popple. */
 
-void spawn_child_and_arm(struct Actor *obj);
-void start_move_to_part_target(struct Actor *obj);
-void wait_timer_then_move(struct Actor *obj);
-void spawn_slot_sprite(struct Actor *obj);
-void handle_group_mode(struct Actor *obj);
-void move_by_velocity(struct Actor *obj);
-void accelerate_height(struct Actor *obj);
-void wait_timer_then_place(struct Actor *obj);
-s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind);
-void reset_height_motion(struct Actor *obj);
-void spawn_child_and_place(struct Actor *obj);
-void place_and_move_fixed(struct Actor *obj);
-void timer_spawn_grandchild(struct Actor *obj);
-void obj_fall_and_split(struct Actor *obj);
-void anim_track_slot(struct Actor *obj);
-void move_by_speed_xy(struct Actor *obj);
-void move_by_speed_then_land(struct Actor *obj);
-void scroll_obj_out(struct Actor *obj);
-s32 roll_action_chance(struct Actor *obj, struct Actor *target, s32 kind);
-s32 bind_part_then_step(struct Actor *obj, struct Actor *part, s32 kind);
-void scroll_obj_out_and_free(struct Actor *obj);
-void timer_then_step_2b35(struct Actor *obj);
-void timer_30_when_idle(struct Actor *obj);
-void count_dx_and_notify(struct Actor *obj);
-s32 lookup_part_b_then_step(struct Actor *obj, struct Actor *partner, s32 kind);
-void remove_child_and_move(struct Actor *obj);
-void timer_then_anim5(struct Actor *obj);
-s32 arm_slot_anim_2f_then_follow(struct Actor *obj);
-s32 arm_slot_anim_2f_then_step_2e0d(struct Actor *obj);
-void slot_anim_2f_then_follow(struct Actor *obj);
-void slot_anim_2f_then_step_2e0d(struct Actor *obj);
-void slot_follow_move(struct Actor *obj);
-void slide_to_anchor_start(struct Actor *obj);
-void action16_when_index_zero(struct Actor *obj);
-void begin_fx_wait(struct Actor *obj);
-void advance_offset_then_notify(struct Actor *obj);
-void pose_action15_then_exit(struct Actor *obj);
+void rookie_throw_pick_up(struct Actor *obj);
+void rookie_throw_run(struct Actor *obj);
+void rookie_throw_aim(struct Actor *obj);
+void rookie_throw_release(struct Actor *obj);
+void rookie_throw_watch(struct Actor *obj);
+void popple_thrown_fly(struct Actor *obj);
+void popple_thrown_bounce(struct Actor *obj);
+void popple_thrown_walk_home(struct Actor *obj);
+s32 popple_thrown_touch(struct Actor *obj, struct Actor *partner, s32 kind);
+void popple_thrown_drop(struct Actor *obj);
+void rookie_slam_pick_up(struct Actor *obj);
+void rookie_slam_leap(struct Actor *obj);
+void rookie_slam_turn_over(struct Actor *obj);
+void rookie_slam_fall(struct Actor *obj);
+void rookie_slam_part(struct Actor *obj);
+void rookie_slam_popple_home(struct Actor *obj);
+void rookie_slam_jump_home(struct Actor *obj);
+void quake_ripple_run(struct Actor *obj);
+s32 quake_ripple_touch(struct Actor *obj, struct Actor *target, s32 kind);
+s32 quake_wave_touch(struct Actor *obj, struct Actor *part, s32 kind);
+void quake_wave_run(struct Actor *obj);
+void quake_wave_wait(struct Actor *obj);
+void rookie_slam_at_top(struct Actor *obj);
+void rookie_slam_charge(struct Actor *obj);
+s32 popple_thrown_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind);
+void rookie_throw_cheer(struct Actor *obj);
+void rookie_throw_wind_up(struct Actor *obj);
+s32 rookie_slam(struct Actor *obj);
+s32 rookie_throw(struct Actor *obj);
+void rookie_slam_call_popple(struct Actor *obj);
+void rookie_throw_call_popple(struct Actor *obj);
+void rookie_slam_approach(struct Actor *obj);
+void rookie_throw_approach(struct Actor *obj);
+void rookie_slam_meet(struct Actor *obj);
+void rookie_throw_meet(struct Actor *obj);
+void rookie_throw_load(struct Actor *obj);
+void rookie_throw_loaded(struct Actor *obj);
 
 #endif /* GUARD_ACTOR_SPEED_MOVE_H */
