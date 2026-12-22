@@ -14,13 +14,7 @@
 #include "system/agb_main.h"
 #include "battle/partner_contact.h"
 #include "actor/actor_inline.h"
-
-/* These return u8; only with s32 does the code match, which tests the two results of path_step together. */
-extern s32 path_step(struct Actor *obj);
-void path_set_end(struct Actor *obj, s32 toX, s32 toY, s32 toH, s32 speed);
-extern s32 path_advance(struct Actor *obj);
-void path_set_frames(struct Actor *obj, u32 value);
-extern void path_set_speed(struct Actor *obj, u32 speed);
+#include "actor/actor_candidates.h"
 
 /* Ellipse radii in 1/256 pixel units, and the table index of each orbit slot. */
 #define ELLIPSE_RADIUS_X 0xA0
@@ -161,19 +155,18 @@ void chain_balls_wind_up(struct Actor *obj)
     struct Actor *child;
     s32 pos;
     s32 count;
-    s16 byte;
 
     obj->targetX = (obj->targetX * 0xCC + 0x270000) / 0x100;
     chain_ball_place(obj, group);
     child = obj->child;
     child->targetX = (child->targetX * 0xCC + 0xD0000) / 0x100;
     chain_ball_place(child, group);
-    if ((path_advance(obj) << 24) != 0)
+    if (path_advance(obj) != 0)
         return;
     pos = 0;
     for (count = obj->work.script.skip; count > 0; count--)
     {
-        while ((byte = gChainBallScript[pos++]) != 0)
+        while (gChainBallScript[pos++] != 0)
             ;
     }
     obj->work.script.pos = pos;
@@ -277,11 +270,15 @@ void chain_balls_swing(struct Actor *obj)
     }
 }
 
+/* path_step returns a u8, but chain_balls_step narrows its two results only once it has both, as if it returned an
+ * int. */
+#define PATH_STEP_INT(obj) (((s32 (*)(struct Actor *))path_step)(obj))
+
 /* Both balls go on along their paths; FALSE once neither moves any more. */
 static inline s32 chain_balls_step(struct Actor *obj)
 {
-    s32 bodyMoving = path_step(obj);
-    s32 childMoving = path_step(obj->child);
+    s32 bodyMoving = PATH_STEP_INT(obj);
+    s32 childMoving = PATH_STEP_INT(obj->child);
     s32 negBody = -(u8)bodyMoving;
 
     return (-(u8)childMoving | negBody) < 0;
