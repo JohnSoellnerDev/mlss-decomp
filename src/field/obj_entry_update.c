@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/pair_sprite.h"
 #include "struct/sprite.h"
 #include "struct/oam_shadow.h"
 #include "struct/sys.h"

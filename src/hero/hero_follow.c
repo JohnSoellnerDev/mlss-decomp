@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/pair_sprite.h"
 #include "struct/obj_list_head.h"
 #include "struct/follow_obj.h"
 #include "struct/bits35_b.h"
@@ -53,7 +52,6 @@
 #include "struct/pair_anim_src.h"
 #include "struct/ct_mid.h"
 #include "struct/ct_sprite.h"
-#include "struct/ct_anim.h"
 #include "struct/ct_aux.h"
 #include "struct/ct_list_method.h"
 #include "struct/ct_method.h"
@@ -61,6 +59,7 @@
 #include "struct/ct_pair.h"
 #include "struct/sprite.h"
 #include "struct/field_obj.h"
+#include "struct/bro_slot.h"
 
 extern const u8 gDirMask[];
 
@@ -1253,22 +1252,6 @@ advance:
     advance_anim_frame((struct Room *)obj, (struct FieldObj *)obj->partA, 0, animFlag);
 }
 
-struct FrameTable
-{
-    u8 set;         /* which sequence of tables[part] plays */
-    u8 filler1;
-    u8 cur;
-    u8 filler3[0x1];
-    u16 unk4;
-    u16 unk6;
-    s8 **tables[2]; /* per part (0: A, 1: B): its frame sequences, each ending in -1 */
-    u8 pos[2];      /* per part: its position in its sequence */
-    u8 filler12[0x14 - 0x12];
-    u8 unk14;
-    u8 filler15;
-    u8 flags16;     /* bit 7: the frame doesn't start a state change */
-};
-
 /* PairSub.state4: the part's mode. */
 #define SUB_MODE_FOLLOW 0xD /* moves along with the pair's entries (dispatch_sub_state) */
 
@@ -1357,26 +1340,26 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
  * advances the animation frame and clears the slot when the pair's mode is 3. */
 void entity_update_obj_update_stage(struct Room *obj, u32 active)
 {
-    struct FrameTable *frames;
+    struct BroSlot *frames;
     u32 stageMode;
     u32 spriteId;
 
     if (!(obj->flags2B8 & 0x10) && !(obj->flags291 & 1) && !obj->subB->moveHeld && active != 0 &&
-        (((obj->flagsFB & 4) && obj->subB->u.bro.slot->unk2 == 0 && (s16)obj->subB->action <= 4) ||
+        (((obj->flagsFB & 4) && obj->subB->u.bro.slot->action == 0 && (s16)obj->subB->action <= 4) ||
          (s16)obj->subB->action <= 1) &&
         obj_test_mode(obj, 1))
     {
         if (!(obj->flags208 & 0x10))
         {
-            if ((gSys.keyMask & 8) && obj->subB->flags.bits.active && !obj->subB->u.bro.slot->flag16)
+            if ((gSys.keyMask & 8) && obj->subB->flags.bits.active && !obj->subB->u.bro.slot->blocked)
                 obj_state_tick((struct FollowObj *)obj, (struct FollowObj *)obj->subB);
             else
                 reset_slot_50(obj);
         }
         else
         {
-            frames = (struct FrameTable *)obj->subB->u.bro.slot;
-            if ((frames->flags16 & 0x80) || frames->cur == 0)
+            frames = obj->subB->u.bro.slot;
+            if (frames->blocked || frames->action == 0)
             {
                 stageMode = obj->state246.byte & 0x1C;
                 if ((stageMode == 0 || stageMode == 8 || stageMode == 0xC || stageMode == 0x10) &&
@@ -1400,7 +1383,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
             }
             else if (obj->subA->action <= 1)
             {
-                switch (frames->cur)
+                switch (frames->action)
                 {
                 case 0:
                     break;
@@ -1466,7 +1449,7 @@ void setup_obj_rates(struct Room *obj)
     s32 vx;
     s32 vy;
 
-    if (!(obj->flags209 & 0x40) && obj->subB->u.bro.slot->unk2 == 1)
+    if (!(obj->flags209 & 0x40) && obj->subB->u.bro.slot->action == 1)
     {
         /* A's eight-way direction, turned around, as a 256-step angle */
         angle = (obj->subA->touch.bits.dir ^ 4) << 5;
@@ -1509,7 +1492,7 @@ void dispatch_sub_state(struct Room *obj)
     }
     if (obj->flags209 & 0x20)
         return;
-    switch (obj->subB->u.bro.slot->unk2)
+    switch (obj->subB->u.bro.slot->action)
     {
     case 1:
         pair_mode = obj->state246.byte & 0x1C;
@@ -1622,7 +1605,7 @@ extern const u8 gRomSlotValue[];
 // stepped resets the slot.
 void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 animate)
 {
-    struct FrameTable *frames;
+    struct BroSlot *frames;
     s8 *seq;
     s8 prevFrame;
     u8 advanced;
@@ -1633,11 +1616,11 @@ void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 an
     u32 frame;
     u8 sound;
 
-    frames = (struct FrameTable *)sub->u.bro.slot;
-    seq = frames->tables[part][frames->set];
+    frames = sub->u.bro.slot;
+    seq = frames->actionLists[part][frames->actionSet];
     if (seq[0] == -1)
         return;
-    prevFrame = frames->cur;
+    prevFrame = frames->action;
     advanced = FALSE;
     if ((!sub->moveMode && !sub->moveHeld) && animate != 0 &&
         obj_test_mode(obj, ((sub->u.bro.touch.bytes.b352 >> 7) ^ 1) + 2) &&
@@ -1645,28 +1628,28 @@ void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 an
     {
         do
         {
-            frames->pos[part]++;
-            frameId = seq[(s8)frames->pos[part]];
-            if (seq[(s8)frames->pos[part]] == -1)
+            frames->listPos[part]++;
+            frameId = seq[frames->listPos[part]];
+            if (seq[frames->listPos[part]] == -1)
             {
-                frames->pos[part] = 0;
+                frames->listPos[part] = 0;
                 frameId = seq[0];
             }
             slotFlag = gRomSlotTable[sub->index * 28 + part * 14 + (s8)frameId];
         } while (slotFlag != 0 && !test_flag(gSaveData + 0x38C, NULL, slotFlag));
         advanced = TRUE;
     }
-    frames->cur = seq[(s8)frames->pos[part]];
-    if (frames->cur != prevFrame)
+    frames->action = seq[frames->listPos[part]];
+    if (frames->action != prevFrame)
     {
         gfx = *(u8 **)(*(u8 **)((u8 *)obj + 0x1C) + 0x10);
         tileOfs = gRomTileOfsA;
-        frame = sub->u.bro.slot->unk2;
+        frame = sub->u.bro.slot->action;
         dma_copy_or_queue(*(u8 **)(gfx + 8) + (tileOfs[frame] << 5),
                           (void *)(0x06010DC0 + (sub->index << 10)), gRomTileOfsB[frame] << 5, 0x20, 0);
         if (advanced)
         {
-            sound = gRomSlotValue[sub->index * 28 + part * 14 + frames->cur];
+            sound = gRomSlotValue[sub->index * 28 + part * 14 + frames->action];
             if (sound != 0)
                 set_slot_value(sound, -1);
         }
@@ -2018,8 +2001,8 @@ void set_sub_pair_mode(struct Room *obj, u8 a, u8 b, u8 c)
             bits->b6 = 0;
         }
         obj->subB->sprite->animSpeed = 0x10;
-        obj->subB->u.bro.slot->unk12[2] = ((struct FrameTable *)obj->subB->u.bro.slot)->pos[0];
-        ((struct FrameTable *)obj->subB->u.bro.slot)->pos[0] = 0;
+        obj->subB->u.bro.slot->savedPosB[0] = obj->subB->u.bro.slot->listPos[0];
+        obj->subB->u.bro.slot->listPos[0] = 0;
         advance_anim_frame(obj, obj->subB, 0, 0);
     }
 }
@@ -2096,10 +2079,10 @@ void select_sub_pair(struct Room *obj)
     *(u32 *)(effectState + 0x530) = (u32)((*(u16 *)&obj->linkFA) << 22) >> 27;
     obj->subA = obj->entries[((struct PairFlagBits32 *)obj)->lead];
     obj->subB = obj->entries[((struct PairFlagBits32 *)obj)->lead ^ 1];
-    obj->subA->u.bro.slot->unk4 = 1;
-    obj->subA->u.bro.slot->unk6 = 0x100;
-    obj->subB->u.bro.slot->unk4 = 2;
-    obj->subB->u.bro.slot->unk6 = 0x200;
+    obj->subA->u.bro.slot->button = 1;
+    obj->subA->u.bro.slot->switchButton = 0x100;
+    obj->subB->u.bro.slot->button = 2;
+    obj->subB->u.bro.slot->switchButton = 0x200;
     savedMid8 = obj->subA->u.bro.flags.bits.unk358_4;
     obj->subA->u.bro.flags.bits.unk358_4 = obj->subB->u.bro.flags.bits.unk358_4;
     obj->subB->u.bro.flags.bits.unk358_4 = savedMid8;

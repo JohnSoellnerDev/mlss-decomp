@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/lo3_bits.h"
-#include "struct/pair_sprite.h"
 #include "structs.h"
 #include "hero/hero_follow.h"
 #include "field/obj_child_forward.h"

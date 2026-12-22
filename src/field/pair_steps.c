@@ -5,7 +5,6 @@
 #include "struct/bit1_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/room.h"
-#include "struct/pair_sprite.h"
 #include "struct/bit4_bits.h"
 #include "struct/bit0_bits.h"
 #include "structs.h"
@@ -63,7 +62,7 @@ void obj_pair_tick(struct Room *obj)
             dispatch_sub_state(obj);
         else
         {
-            switch (obj->subA->u.bro.slot->unk0)
+            switch (obj->subA->u.bro.slot->actionSet)
             {
             case 3:
                 pair_b_state_10_1c(obj);
@@ -160,7 +159,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
     }
     if (pair->state246.bits.mode == 2)
         return;
-    if (pair->subA->u.bro.slot->unk0 <= 2)
+    if (pair->subA->u.bro.slot->actionSet <= 2)
         return;
     pairFlags = &pair->flags20A;
     *pairFlags |= 2;
@@ -208,7 +207,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
     case 4:
         if ((u16)(pair->subA->action - 0x49) > 2)
         {
-            if (pair->subA->u.bro.slot->unk0 == 0xA)
+            if (pair->subA->u.bro.slot->actionSet == 0xA)
                 pair_b_hop_off_a_56(pair);
             else
                 pair_part_start_move(pair, pair->entries[1]);
@@ -470,7 +469,7 @@ void pair_start_state_10(struct Room *obj)
     }
     {
         u8 *framesB = (u8 *)obj->subB->u.bro.slot;
-        obj->subA->u.bro.slot->unk0 = 3;
+        obj->subA->u.bro.slot->actionSet = 3;
         *framesB = 3;
     }
     {
@@ -894,7 +893,7 @@ void pair_b_state_10_1c(struct Room *obj)
             u8 *bState = (u8 *)(*pb)->u.bro.slot;
             s32 zero;
 
-            obj->subA->u.bro.slot->unk0 = zero = 0;
+            obj->subA->u.bro.slot->actionSet = zero = 0;
             *bState = zero;
             {
                 struct FieldObj *b = *pb;
@@ -1130,7 +1129,7 @@ void pair_state_2e_3a(struct Room *obj)
         {
             u8 *bState = (u8 *)obj->subB->u.bro.slot;
 
-            obj->subA->u.bro.slot->unk0 = 0;
+            obj->subA->u.bro.slot->actionSet = 0;
             *bState = 0;
         }
         {
@@ -1276,7 +1275,7 @@ void pair_state_2e_3a(struct Room *obj)
                     {
                         u8 *bState = (u8 *)obj->subB->u.bro.slot;
 
-                        obj->subA->u.bro.slot->unk0 = 0;
+                        obj->subA->u.bro.slot->actionSet = 0;
                         *bState = 0;
                     }
                     {
@@ -1497,7 +1496,7 @@ void pair_state_2e_3a(struct Room *obj)
                 {
                     u8 *bState = (u8 *)obj->subB->u.bro.slot;
 
-                    obj->subA->u.bro.slot->unk0 = 0;
+                    obj->subA->u.bro.slot->actionSet = 0;
                     *bState = 0;
                 }
                 {
@@ -1601,7 +1600,7 @@ void pair_start_state_1d(struct Room *obj)
     obj->pixY = obj->subB->posY / 0x100;
     {
         u8 *framesB = (u8 *)obj->subB->u.bro.slot;
-        obj->subA->u.bro.slot->unk0 = 4;
+        obj->subA->u.bro.slot->actionSet = 4;
         *framesB = 4;
     }
     {

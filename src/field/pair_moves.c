@@ -9,8 +9,6 @@
 #include "struct/field_obj.h"
 #include "struct/lo3_bits.h"
 #include "struct/vt_slot.h"
-#include "struct/pair_sprite.h"
-#include "struct/pair_frames.h"
 #include "struct/bits1.h"
 #include "struct/pair_vtbl.h"
 #include "struct/sprite.h"
@@ -35,6 +33,7 @@
 #include "scene/scene_obj_state.h"
 #include "field/obj_move.h"
 #include "globals.h"
+#include "struct/bro_slot.h"
 
 u16 drop_roll(u32 item, u32 kind, u32 group);
 
@@ -367,10 +366,10 @@ void pair_state_step(struct Room *obj)
                               obj->entryCount - 2);
             if (obj_probe_ledge(ledger) != 0)
             {
-                struct PairFrames *frames = (struct PairFrames *)ledger->u.bro.slot;
+                struct BroSlot *frames = ledger->u.bro.slot;
 
-                if (frames->count != 7)
-                    frames->lo16 |= 1;
+                if (frames->actionSet != 7)
+                    frames->unk16 |= 1;
             }
         }
         slot = &obj->subB;
@@ -525,12 +524,12 @@ void pair_switch_active_part(struct Room *obj, struct FieldObj *sub)
     obj_set_sprite_link(obj->entries[sub->u.bro.blockIndex], 0);
     obj->slotUse.bits.entryIdx = sub->u.bro.blockIndex;
     update_pair_facing((struct FollowObj *)obj, 1, 1);
-    sub->u.bro.slot->unk0 = 9;
+    sub->u.bro.slot->actionSet = 9;
     sub->action = 0x46;
     sub->u.bro.touch.bits.unk351_6 = 1;
     if ((obj->flags208 & 0x10) != 0)
     {
-        sub->u.bro.partner->u.bro.slot->unk0 = 9;
+        sub->u.bro.partner->u.bro.slot->actionSet = 9;
         sub->u.bro.partner->u.bro.touch.bits.unk351_6 = 1;
     }
     sub->u.bro.flags.bits.unk35B_4 = 0;
@@ -640,8 +639,8 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     struct FieldObj *subA3;
     struct FieldObj *subB3;
     struct FieldObj *jumper;
-    struct PairFrames *framesA;
-    struct PairFrames *framesB;
+    struct BroSlot *framesA;
+    struct BroSlot *framesB;
     s32 jumpHeight;
     u32 gravity;
 
@@ -654,10 +653,10 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     obj->pixY = (*slotB)->posY / 0x100;
     obj->relX = obj->pixX - (*slotA)->posX / 0x100;
     obj->relY = obj->pixY - (*slotA)->posY / 0x100;
-    framesB = (struct PairFrames *)(*slotB)->u.bro.slot;
-    framesA = (struct PairFrames *)(*slotA)->u.bro.slot;
-    framesA->count = 10;
-    framesB->count = 10;
+    framesB = (*slotB)->u.bro.slot;
+    framesA = (*slotA)->u.bro.slot;
+    framesA->actionSet = 10;
+    framesB->actionSet = 10;
     subB = *slotB;
     subA = *slotA;
     subA->action = 0x51;
@@ -782,8 +781,8 @@ void pair_state_a_49_4c(struct Room *obj)
             struct FieldObj *subB2;
             struct FieldObj *subA3;
             struct FieldObj *subB3;
-            struct PairFrames *framesA;
-            struct PairFrames *framesB;
+            struct BroSlot *framesA;
+            struct BroSlot *framesB;
 
             slotB = &obj->subB;
             if (obj_flags_2b5_07_set(*slotB) == 1)
@@ -799,11 +798,11 @@ void pair_state_a_49_4c(struct Room *obj)
             (*slotB)->u.bro.flags.bits.onTileCorners = 0;
             ((u8 *)obj)[0x20B] &= 0x7F;
             pair_turn_and_sample(obj, 0);
-            framesB = (struct PairFrames *)(*slotB)->u.bro.slot;
+            framesB = (*slotB)->u.bro.slot;
             slotA = &obj->subA;
-            framesA = (struct PairFrames *)(*slotA)->u.bro.slot;
-            framesA->count = 0;
-            framesB->count = 0;
+            framesA = (*slotA)->u.bro.slot;
+            framesA->actionSet = 0;
+            framesB->actionSet = 0;
             subB = *slotB;
             subA = *slotA;
             subA->action = 0;
@@ -817,8 +816,8 @@ void pair_state_a_49_4c(struct Room *obj)
             subA3->u.bro.touch.bits.unk351_6 = 0;
             subB3->u.bro.touch.bits.unk351_6 = 0;
             (*slotA)->u.bro.flags.bits.unk35B_6 = 0;
-            (*slotA)->u.bro.slot->unk10 = (*slotA)->u.bro.slot->unk12[0];
-            (*slotA)->u.bro.slot->unk12[0] = 0xFF;
+            (*slotA)->u.bro.slot->listPos[0] = (*slotA)->u.bro.slot->savedPos[0];
+            (*slotA)->u.bro.slot->savedPos[0] = 0xFF;
             advance_anim_frame(obj, *slotA, 0, 0);
         }
         else
@@ -1007,7 +1006,7 @@ void pair_b_state_step(struct Room *obj)
         }
         keys = obj->keys;
         slotB = &obj->subB;
-        if (*keys & (*slotB)->u.bro.slot->unk4)
+        if (*keys & (*slotB)->u.bro.slot->button)
             break;
         subB = *slotB;
         if (subB->u.bro.counter <= 0x3B)
@@ -1148,7 +1147,7 @@ void pair_b_state_step(struct Room *obj)
             if (!obj_test_mode(obj, 1))
                 break;
             part = obj->subB;
-            switch (part->u.bro.slot->unk2)
+            switch (part->u.bro.slot->action)
             {
             case 1:
                 obj_enter_stage4_slot(part, (obj->flagsFB >> 2) & 1);
@@ -1181,8 +1180,8 @@ void pair_b_state_step(struct Room *obj)
             u8 *state;
             struct FieldObj **slotB4;
             struct FieldObj **slotA2;
-            struct PairFrames *framesA;
-            struct PairFrames *framesB;
+            struct BroSlot *framesA;
+            struct BroSlot *framesB;
             struct FieldObj *part;
             struct FieldObj *subA;
             struct FieldObj *subB1;
@@ -1210,11 +1209,11 @@ void pair_b_state_step(struct Room *obj)
                 break;
             obj_finish_move_step(part);
             obj_reset_move_state(*slotB4);
-            framesB = (struct PairFrames *)(*slotB4)->u.bro.slot;
+            framesB = (*slotB4)->u.bro.slot;
             slotA2 = &obj->subA;
-            framesA = (struct PairFrames *)(*slotA2)->u.bro.slot;
-            framesA->count = 9;
-            framesB->count = 9;
+            framesA = (*slotA2)->u.bro.slot;
+            framesA->actionSet = 9;
+            framesB->actionSet = 9;
             subB1 = *slotB4;
             subA = *slotA2;
             subA->action = 0;

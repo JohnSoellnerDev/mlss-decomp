@@ -3,8 +3,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/vt_slot.h"
-#include "struct/pair_frames.h"
-#include "struct/pair_sprite.h"
 #include "struct/bit1.h"
 #include "struct/bit0.h"
 #include "struct/bit3.h"
@@ -30,6 +28,7 @@
 #include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/bro_slot.h"
 
 enum MoveKind
 {
@@ -100,9 +99,9 @@ void pair_ab_jump_start(struct Room *obj)
         obj->timer272 = !(obj->flagsFB & PAIR_SLOW_JUMP) ? 0xA : 0x14;
     }
     {
-        struct PairFrames *fm = (struct PairFrames *)mover->u.bro.slot;
-        other->u.bro.slot->unk0 = 0xB;
-        fm->count = 0xB;
+        struct BroSlot *fm = mover->u.bro.slot;
+        other->u.bro.slot->actionSet = 0xB;
+        fm->actionSet = 0xB;
     }
     other->u.bro.touch.bits.unk351_6 = 1;
     mover->u.bro.touch.bits.unk351_6 = 1;
@@ -752,9 +751,9 @@ void pair_ab_step_59_6a(struct Room *obj)
                 }
                 obj_finish_move_step(mover);
                 {
-                    struct PairFrames *fm = (struct PairFrames *)mover->u.bro.slot;
-                    partner->u.bro.slot->unk0 = 0;
-                    fm->count = 0;
+                    struct BroSlot *fm = mover->u.bro.slot;
+                    partner->u.bro.slot->actionSet = 0;
+                    fm->actionSet = 0;
                 }
                 partner->action = 0;
                 mover->action = 0;

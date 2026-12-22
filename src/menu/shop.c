@@ -9,7 +9,6 @@
 #include "struct/sub_obj.h"
 #include "struct/sys.h"
 #include "struct/menu_obj.h"
-#include "struct/menu_sprite.h"
 #include "struct/bro_stats.h"
 #include "struct/menu_parent.h"
 #include "system/link_window.h"
@@ -59,8 +58,8 @@ extern const u8 gScreenTagAnim[];
 struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag, u32 flagsBD, u32 flagsBE,
                                  s32 neg)
 {
-    struct SubObj *subTask;
-    struct SubObj *menuBlock;
+    struct Task *subTask;
+    struct MenuTable *menuBlock;
     struct MenuKeys *keys;
     u16 enabledKeys;
 
@@ -80,14 +79,14 @@ struct MenuObj *menu_screen_init(struct MenuObj *obj, u32 prio, const void *tag,
     obj->flagsBD = flagsBD;
     obj->flagsBE = flagsBE;
     subTask = heap_alloc2(0x1C, 0, gScreenTagTask, 1);
-    task_insert((struct Task *)subTask, 8, gScreenTagTask);
-    subTask->h = (s32)gSubCallbacks;
+    task_insert(subTask, 8, gScreenTagTask);
+    subTask->vtable = gSubCallbacks;
     obj->sub1C = subTask;
     menuBlock = heap_alloc2(0x5C, 0, gScreenTagMenu, 1);
-    obj->sub20 = (struct SubObj *)menu_obj_init((struct MenuTable *)menuBlock, 8, gScreenTagMenu, 8);
+    obj->sub20 = menu_obj_init(menuBlock, 8, gScreenTagMenu, 8);
     obj->anim28 = clear_anim_record(heap_alloc2(0x10, 0, gScreenTagAnim, 1));
-    obj->sub1C->owner14 = obj;
-    obj->sub20->owner14 = obj;
+    obj->sub1C->parent = &obj->task;
+    obj->sub20->task.parent = &obj->task;
     return obj;
 }
 
@@ -167,12 +166,12 @@ void menu_screen_destroy(struct MenuObj *obj, u32 mode)
     obj->anim28 = NULL;
     if (obj->sub20 != NULL)
     {
-        menu_obj_free((struct MenuTable *)obj->sub20, 3);
+        menu_obj_free(obj->sub20, 3);
     }
     obj->sub20 = NULL;
     if (obj->sub1C != NULL)
     {
-        task_remove((struct Task *)obj->sub1C, 3);
+        task_remove(obj->sub1C, 3);
     }
     obj->sub1C = NULL;
     task_remove(&obj->task, mode);
@@ -392,7 +391,7 @@ void menu_screen_state_step(struct MenuObj *obj)
         break;
     case 5:
         obj->owner24 = owner_create(heap_alloc2(0x2C, 0, gMenuOwnerTag, 0), 7, (u8 *)gMenuOwnerTag);
-        ((struct SubObj *)obj->owner24)->owner14 = obj;
+        ((struct Task *)obj->owner24)->parent = &obj->task;
         ((void (*)(u32, void *, u32))gMemRoutines)(0, (void *)0x06008000, 0x4000);
         obj->entry34 =
             owner_init_entry(obj->owner24, 0, 0xF, 0x06008000, 0x4B00, obj->block38, 0, 0x7000, 0xF, 1);

@@ -4,8 +4,6 @@
 #include "struct/room.h"
 #include "struct/lo3_bits.h"
 #include "struct/bits12.h"
-#include "struct/pair_sprite.h"
-#include "struct/pair_frames.h"
 #include "struct/bit1.h"
 #include "structs.h"
 #include "field/obj_motion.h"
@@ -21,6 +19,7 @@
 #include "struct/pair_vtbl.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/bro_slot.h"
 
 /* Steps the state slots and the animation of A (bit 0) and/or B (bit 1). */
 static inline void pair_shift_advance(struct Room *obj, u32 which)
@@ -193,7 +192,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
                 }
             }
         }
-        if (*obj->keys & obj->subB->u.bro.slot->unk4)
+        if (*obj->keys & obj->subB->u.bro.slot->button)
             break;
         slotB = &obj->subB;
         if (obj->timer26E < 0x3C)
@@ -340,8 +339,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
             struct FieldObj *subB2;
             struct FieldObj *subA3;
             struct FieldObj *subB3;
-            struct PairFrames *framesA;
-            struct PairFrames *framesB;
+            struct BroSlot *framesA;
+            struct BroSlot *framesB;
 
             slotB2 = &obj->subB;
             if (obj_flags_2b5_07_set(*slotB2) == 1)
@@ -350,11 +349,11 @@ void pair_b_state_90_9f_step(struct Room *obj)
                 obj->subB->posY &= ~0xFF;
             }
             obj_finish_move_step(*slotB2);
-            framesB = (struct PairFrames *)(*slotB2)->u.bro.slot;
+            framesB = (*slotB2)->u.bro.slot;
             slotA = &obj->subA;
-            framesA = (struct PairFrames *)(*slotA)->u.bro.slot;
-            framesA->count = 0;
-            framesB->count = 0;
+            framesA = (*slotA)->u.bro.slot;
+            framesA->actionSet = 0;
+            framesB->actionSet = 0;
             subB = *slotB2;
             subA = *slotA;
             subA->action = 0;

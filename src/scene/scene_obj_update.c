@@ -293,13 +293,13 @@ void scene_obj_update(struct Room *obj)
         sprites_obj_step_move(obj);
         if ((u8)obj_has_pending_bits(obj))
             break;
-        if (((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14 != -1)
+        if (obj->subB->u.bro.slot->savedPosB[0] != -1)
         {
-            obj->subB->u.bro.slot->unk10 = obj->subB->u.bro.slot->unk12[2];
-            obj->subB->u.bro.slot->unk12[2] = -1;
+            obj->subB->u.bro.slot->listPos[0] = obj->subB->u.bro.slot->savedPosB[0];
+            obj->subB->u.bro.slot->savedPosB[0] = -1;
         }
-        obj->subA->u.bro.slot->unk12[2] = obj->subA->u.bro.slot->unk10;
-        obj->subA->u.bro.slot->unk10 = 0;
+        obj->subA->u.bro.slot->savedPosB[0] = obj->subA->u.bro.slot->listPos[0];
+        obj->subA->u.bro.slot->listPos[0] = 0;
         if (MEMBER(obj, 0xFA, SceneBitsFA).field == MEMBER(obj, 0x208, SceneBitsW).b2)
             MEMBER(obj, 0xFA, SceneBitsFA).field ^= 1;
         MEMBER(obj, 0x208, SceneBitsW).b2 ^= 1;
@@ -313,10 +313,10 @@ void scene_obj_update(struct Room *obj)
         obj->subB = obj->entries[MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1];
         MEMBER(obj->subA, 0x352, SceneBits8).b7 = 1;
         MEMBER(obj->subB, 0x352, SceneBits8).b7 = 0;
-        obj->subA->u.bro.slot->unk4 = 1;
-        obj->subA->u.bro.slot->unk6 = 0x100;
-        obj->subB->u.bro.slot->unk4 = 2;
-        obj->subB->u.bro.slot->unk6 = 0x200;
+        obj->subA->u.bro.slot->button = 1;
+        obj->subA->u.bro.slot->switchButton = 0x100;
+        obj->subB->u.bro.slot->button = 2;
+        obj->subB->u.bro.slot->switchButton = 0x200;
         MEMBER(obj->subA, 0x351, SceneBits8).b6 = 0;
         MEMBER(obj->subB, 0x351, SceneBits8).b6 = 0;
         advance_anim_frame(obj, obj->subA, 0, 0);
@@ -477,16 +477,16 @@ void scene_obj_update(struct Room *obj)
                 {
                     if (MEMBER(obj, 0x2D8, SceneBits2D8).lo5 == 0x1F)
                         set_slot_value(!(obj->flags208 & 4) ? 0x1B : 9, -1);
-                    else if (((struct ScenePartSprite *)obj->subB->u.bro.slot)->frame14 != -1)
+                    else if (obj->subB->u.bro.slot->savedPosB[0] != -1)
                     {
-                        obj->subB->u.bro.slot->unk10 = obj->subB->u.bro.slot->unk12[2];
-                        obj->subB->u.bro.slot->unk12[2] = -1;
+                        obj->subB->u.bro.slot->listPos[0] = obj->subB->u.bro.slot->savedPosB[0];
+                        obj->subB->u.bro.slot->savedPosB[0] = -1;
                     }
                     start_sub_pair_step(obj, 0);
                     if (MEMBER(obj, 0x2D8, SceneBits2D8).lo5 != 0x1F)
                     {
-                        obj->subA->u.bro.slot->unk12[2] = obj->subA->u.bro.slot->unk10;
-                        obj->subA->u.bro.slot->unk10 = 0;
+                        obj->subA->u.bro.slot->savedPosB[0] = obj->subA->u.bro.slot->listPos[0];
+                        obj->subA->u.bro.slot->listPos[0] = 0;
                     }
                 }
             }

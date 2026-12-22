@@ -142,13 +142,6 @@ struct CountRecord
     u16 record;
 };
 
-/* A byte whose low 3 bits are a direction. */
-struct DirByte
-{
-    u8 dir : 3;
-    u8 rest : 5;
-} __attribute__((packed));
-
 struct E0E0Table
 {
     u8 filler0[0x10];

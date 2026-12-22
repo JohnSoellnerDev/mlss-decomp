@@ -22,7 +22,6 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/sub_sprite.h"
-#include "struct/sub_anim.h"
 #include "struct/field_obj.h"
 #include "struct/key_flag_bits.h"
 #include "scene/scene_sprites.h"
@@ -530,7 +529,7 @@ void call_0d80_handlers(void)
 }
 
 /* Clears the scene's object slot table, then sets up its two slots: each takes its pointer pair from
- * gSlotInitPtrPairs and has its 4 unk12 bytes set to 0xFF. */
+ * gSlotInitPtrPairs and has its four saved positions cleared (-1). */
 void init_obj_slots(struct Room *obj)
 {
     s32 slot;
@@ -538,16 +537,16 @@ void init_obj_slots(struct Room *obj)
     MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->slots, sizeof obj->slots);
     for (slot = 0; slot < 2; slot++)
     {
-        obj->slots[slot].unk0 = 0;
-        obj->slots[slot].ptrA = gSlotInitPtrPairs[slot * 2];
-        obj->slots[slot].ptrB = gSlotInitPtrPairs[slot * 2 + 1];
-        obj->slots[slot].unk10 = 0;
-        obj->slots[slot].unk11 = 0;
-        obj->slots[slot].unk12[0] |= 0xFF;
-        obj->slots[slot].unk12[1] |= 0xFF;
-        obj->slots[slot].unk12[2] |= 0xFF;
-        obj->slots[slot].unk12[3] |= 0xFF;
-        obj->slots[slot].unk2 = 0;
+        obj->slots[slot].actionSet = 0;
+        obj->slots[slot].actionLists[0] = gSlotInitPtrPairs[slot * 2];
+        obj->slots[slot].actionLists[1] = gSlotInitPtrPairs[slot * 2 + 1];
+        obj->slots[slot].listPos[0] = 0;
+        obj->slots[slot].listPos[1] = 0;
+        obj->slots[slot].savedPos[0] = -1;
+        obj->slots[slot].savedPos[1] = -1;
+        obj->slots[slot].savedPosB[0] = -1;
+        obj->slots[slot].savedPosB[1] = -1;
+        obj->slots[slot].action = 0;
         obj->slots[slot].unk16 = 0;
     }
 }

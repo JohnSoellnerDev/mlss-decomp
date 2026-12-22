@@ -8,7 +8,6 @@
 #include "struct/oam_node.h"
 #include "struct/bro_attack_flags.h"
 #include "struct/flags76_bits.h"
-#include "struct/sprite_record.h"
 #include "struct/sys.h"
 #include "struct/world.h"
 #include "struct/actor.h"

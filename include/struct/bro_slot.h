@@ -3,24 +3,24 @@
 
 #include "global.h"
 
-/* One of the pair's two slots (Room + 0x20C), one per bro; build_scene_children points
- * the bro's ptr368 at its own. */
+/* What the button of one bro does (Room.slots, FieldObjBro.slot): the action shown by its icon, the
+ * actions its switch button goes through and the place in that list. */
 struct BroSlot
 {
-    u8 unk0;
-    u8 filler1;
-    u8 unk2;
+    u8 actionSet; /* which of the lists is in use */
+    u8 nextActionSet; /* set instead of actionSet while that is 1 or 2 */
+    u8 action; /* the chosen one; its icon is on the screen */
     u8 filler3;
-    u16 unk4;
-    u16 unk6;
-    void *ptrA;
-    void *ptrB;
-    u8 unk10;
-    u8 unk11;
-    u8 unk12[4];
+    u16 button; /* A or B */
+    u16 switchButton; /* R or L */
+    s8 **actionLists[2]; /* [bro is behind][actionSet]: actions, ending in -1 */
+    s8 listPos[2]; /* per list */
+    s8 savedPos[2]; /* listPos to go back to, -1: none */
+    s8 savedPosB[2]; /* the same, one level further back */
     u8 unk16 : 7;
-    u8 flag16 : 1;
-    u8 filler17;
+    u8 blocked : 1; /* the button does nothing now; its icon shows that */
+    u8 prevUnk16 : 7; /* the same two on the frame before */
+    u8 prevBlocked : 1;
 };
 
 #endif // GUARD_STRUCT_BRO_SLOT_H

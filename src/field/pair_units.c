@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/pair_sprite.h"
 #include "struct/bits35_b.h"
 #include "structs.h"
 #include "field/obj_flags.h"
@@ -14,7 +13,6 @@
 #include "field/obj_motion.h"
 #include "struct/pair_vtbl.h"
 #include "struct/task.h"
-#include "struct/pair_frames.h"
 #include "field/pair_units.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"

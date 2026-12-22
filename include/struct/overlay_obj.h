@@ -17,20 +17,6 @@ struct OverlayChoice
     u8 **text;                      /* 0x0C: one per language */
 };
 
-/* OverlaySprite.flags12 as bits */
-struct OverlaySpriteFlags12Bits
-{
-    u8 unused0 : 4;
-    u8 b4 : 1;
-    u8 unused5 : 3;
-} __attribute__((packed));
-
-union OverlaySpriteFlags12Byte
-{
-    u8 byte;
-    struct OverlaySpriteFlags12Bits bits;
-} __attribute__((packed));
-
 /* The Game Over screen; overlay_update and overlay_free are in scene/scene_overlay.c. */
 struct OverlayObj
 {

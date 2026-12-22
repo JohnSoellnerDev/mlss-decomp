@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/sprite.h"
-#include "struct/action_record.h"
 #include "struct/actor.h"
 #include "struct/action_part.h"
 #include "struct/half_bit4.h"

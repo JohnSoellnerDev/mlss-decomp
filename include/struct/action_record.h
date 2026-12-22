@@ -1,6 +1,0 @@
-#ifndef GUARD_STRUCT_ACTION_RECORD_H
-#define GUARD_STRUCT_ACTION_RECORD_H
-
-#include "global.h"
-
-#endif // GUARD_STRUCT_ACTION_RECORD_H

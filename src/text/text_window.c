@@ -28,7 +28,6 @@
 #include "struct/slot_rec_flags12.h"
 #include "struct/slot_rec.h"
 #include "struct/slot_entry.h"
-#include "struct/slot_sprite.h"
 #include "struct/bro_stats.h"
 #include "text/text_box.h"
 

@@ -24,14 +24,12 @@
 #include "globals.h"
 #include "struct/ct_mid.h"
 #include "struct/ct_sprite.h"
-#include "struct/ct_anim.h"
 #include "struct/ct_aux.h"
 #include "struct/ct_list_method.h"
 #include "struct/ct_method.h"
 #include "struct/ct_vtable.h"
 #include "struct/ct_pair.h"
 #include "struct/sub_sprite.h"
-#include "struct/sub_anim.h"
 #include "struct/party.h"
 #include "struct/bro_slot.h"
 #include "struct/field_obj.h"
@@ -49,12 +47,12 @@ struct PairBits8
     u8 b7 : 1;
 } __attribute__((packed));
 
-/* Sets the unit's animation state, or the state that follows while it is in state 1 or 2. */
-#define SUB_ANIM_SET_STATE(anim, s)               \
-    if ((anim)->state == 1 || (anim)->state == 2) \
-        (anim)->nextState = (s);                  \
-    else                                          \
-        (anim)->state = (s)
+/* Gives the bro's button a new set of actions; while set 1 or 2 is in use, the new one comes next. */
+#define BRO_SLOT_SET_ACTIONS(slot, set)                   \
+    if ((slot)->actionSet == 1 || (slot)->actionSet == 2) \
+        (slot)->nextActionSet = (set);                    \
+    else                                                  \
+        (slot)->actionSet = (set)
 
 static inline void unit_set_speed(struct FieldObj *sub, s32 speed)
 {
@@ -109,7 +107,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
             obj->subB->prev.posZ = obj->subA->prev.posZ;
             obj->subB->prev.zOffset = obj->subA->prev.zOffset;
         }
-        SUB_ANIM_SET_STATE((struct SubAnim *)obj->subA->u.bro.slot, 0);
+        BRO_SLOT_SET_ACTIONS(obj->subA->u.bro.slot, 0);
         {
             struct FieldObj *sub = obj->subA;
             sub->savedMoveSpeed = obj->move100;
@@ -133,14 +131,14 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subA->u.bro.touch.bits.unk351_7 = 0;
         obj->subB->u.bro.flags.bits.unk35A_0 = 0;
         obj->subB->u.bro.flags.bits.onTileCorners = 0;
-        if (((struct SubAnim *)obj->subA->u.bro.slot)->unk12 != -1)
+        if (obj->subA->u.bro.slot->savedPos[0] != -1)
         {
-            obj->subA->u.bro.slot->unk10 = obj->subA->u.bro.slot->unk12[0];
-            obj->subA->u.bro.slot->unk12[0] = -1;
+            obj->subA->u.bro.slot->listPos[0] = obj->subA->u.bro.slot->savedPos[0];
+            obj->subA->u.bro.slot->savedPos[0] = -1;
         }
         ((struct PairBits8 *)&obj->flags208)->b0 = 1;
         ((struct PairBits8 *)&obj->flags20B)->b4 = 0;
-        SUB_ANIM_SET_STATE((struct SubAnim *)obj->subB->u.bro.slot, 0);
+        BRO_SLOT_SET_ACTIONS(obj->subB->u.bro.slot, 0);
         obj->subB->u.bro.flags.bits.unk358_3 = 0;
         obj->subB->u.bro.touch.bits.unk351_6 = 0;
         obj->subB->flags.bits.airborne = 0;
@@ -152,18 +150,18 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj->subB->u.bro.flags.bits.onTileCorners = 0;
         if (obj->flags208 & 0x10)
         {
-            if (((struct SubAnim *)obj->subB->u.bro.slot)->unk12 != -1)
+            if (obj->subB->u.bro.slot->savedPos[0] != -1)
             {
-                obj->subB->u.bro.slot->unk10 = obj->subB->u.bro.slot->unk12[0];
-                obj->subB->u.bro.slot->unk12[0] = -1;
+                obj->subB->u.bro.slot->listPos[0] = obj->subB->u.bro.slot->savedPos[0];
+                obj->subB->u.bro.slot->savedPos[0] = -1;
             }
         }
         else
         {
-            if (((struct SubAnim *)obj->subB->u.bro.slot)->unk12 != -1)
+            if (obj->subB->u.bro.slot->savedPos[0] != -1)
             {
-                obj->subB->u.bro.slot->unk12[2] = obj->subB->u.bro.slot->unk12[0];
-                obj->subB->u.bro.slot->unk12[0] = -1;
+                obj->subB->u.bro.slot->savedPosB[0] = obj->subB->u.bro.slot->savedPos[0];
+                obj->subB->u.bro.slot->savedPos[0] = -1;
             }
         }
         obj->subB->u.bro.flags.bits.unk35B_3 = 0;
@@ -183,7 +181,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         if (unit0->u.bro.flags.bits.unk35A_2)
             obj_update_stage3_id(unit0);
         find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slots, 0xC);
-        SUB_ANIM_SET_STATE((struct SubAnim *)unit0->u.bro.slot, 5);
+        BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 5);
         unit_set_speed(unit0, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         unit0->u.bro.flags.bits.unk35B_3 = 0;
         unit0->u.bro.flags.bits.unk35B_5 = 1;
@@ -192,10 +190,10 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
             obj->slotUse.bits.count = 3;
         if (!(obj->flags208 & 0x10) && (obj->flags2D8 & 0x1F) == 0x1F)
             follow_anchor(obj, 0);
-        if (((struct SubAnim *)unit0->u.bro.slot)->unk12 == -1)
-            unit0->u.bro.slot->unk12[0] = unit0->u.bro.slot->unk10;
-        unit0->u.bro.slot->unk10 = 0;
-        SUB_ANIM_SET_STATE((struct SubAnim *)unit1->u.bro.slot, 5);
+        if (unit0->u.bro.slot->savedPos[0] == -1)
+            unit0->u.bro.slot->savedPos[0] = unit0->u.bro.slot->listPos[0];
+        unit0->u.bro.slot->listPos[0] = 0;
+        BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 5);
         unit1->u.bro.flags.bits.unk35B_4 = 0;
         unit1->u.bro.flags.bits.unk35B_6 = 0;
         unit1->u.bro.touch.bits.unk351_7 = 0;
@@ -207,12 +205,12 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     case 2:
         if (unit0->u.bro.flags.bits.unk35A_2)
             obj_update_stage3_id(unit0);
-        SUB_ANIM_SET_STATE((struct SubAnim *)unit0->u.bro.slot, 0xB);
+        BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 0xB);
         unit_set_speed(unit0, 0x200 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         unit0->u.bro.flags.bits.unk35B_3 = 1;
         unit0->u.bro.flags.bits.unk35B_5 = 0;
         obj_set_id(unit0, 0x1028);
-        SUB_ANIM_SET_STATE((struct SubAnim *)unit1->u.bro.slot, 0xB);
+        BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 0xB);
         unit1->u.bro.flags.bits.unk35B_4 = 0;
         unit1->u.bro.flags.bits.unk35B_6 = 0;
         unit1->u.bro.touch.bits.unk351_7 = 0;
@@ -224,7 +222,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     case 3:
         if (unit1->u.bro.flags.bits.unk35A_2)
             obj_update_stage3_id(unit1);
-        SUB_ANIM_SET_STATE((struct SubAnim *)unit1->u.bro.slot, 6);
+        BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 6);
         unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         obj_set_id(unit1, 0x1043);
         unit1->u.bro.flags.bits.unk35B_4 = 1;
@@ -236,17 +234,17 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         unit1->u.bro.touch.bits.unk351_7 = 0;
         if ((obj->flags208 & 0x10) || unit1->u.bro.touch.bits.unk352_7)
         {
-            if (((struct SubAnim *)unit1->u.bro.slot)->unk12 == -1)
-                unit1->u.bro.slot->unk12[0] = unit1->u.bro.slot->unk10;
+            if (unit1->u.bro.slot->savedPos[0] == -1)
+                unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->listPos[0];
         }
         else
         {
-            if (((struct SubAnim *)unit1->u.bro.slot)->unk14 != -1)
-                unit1->u.bro.slot->unk12[0] = unit1->u.bro.slot->unk12[2];
-            unit1->u.bro.slot->unk12[2] = unit1->u.bro.slot->unk10;
+            if (unit1->u.bro.slot->savedPosB[0] != -1)
+                unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->savedPosB[0];
+            unit1->u.bro.slot->savedPosB[0] = unit1->u.bro.slot->listPos[0];
         }
-        unit1->u.bro.slot->unk10 = 0;
-        SUB_ANIM_SET_STATE((struct SubAnim *)unit0->u.bro.slot, 6);
+        unit1->u.bro.slot->listPos[0] = 0;
+        BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 6);
         unit0->u.bro.flags.bits.unk35B_3 = 0;
         unit0->u.bro.flags.bits.unk35B_5 = 0;
         if (obj->flags208 & 0x10)
@@ -257,7 +255,7 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
     case 4:
         if (unit1->u.bro.flags.bits.unk35A_2)
             obj_update_stage3_id(unit1);
-        SUB_ANIM_SET_STATE((struct SubAnim *)unit1->u.bro.slot, 9);
+        BRO_SLOT_SET_ACTIONS(unit1->u.bro.slot, 9);
         unit_set_speed(unit1, 0x100 >> ((struct PairBits8 *)&obj->flagsFB)->b2);
         unit1->u.bro.flags.bits.unk35B_4 = 0;
         unit1->u.bro.flags.bits.unk35B_6 = 1;
@@ -265,17 +263,17 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         obj_set_id(unit1, 0x1046);
         if ((obj->flags208 & 0x10) || unit1->u.bro.touch.bits.unk352_7)
         {
-            if (((struct SubAnim *)unit1->u.bro.slot)->unk12 == -1)
-                unit1->u.bro.slot->unk12[0] = unit1->u.bro.slot->unk10;
+            if (unit1->u.bro.slot->savedPos[0] == -1)
+                unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->listPos[0];
         }
         else
         {
-            if (((struct SubAnim *)unit1->u.bro.slot)->unk14 != -1)
-                unit1->u.bro.slot->unk12[0] = unit1->u.bro.slot->unk12[2];
-            unit1->u.bro.slot->unk12[2] = unit1->u.bro.slot->unk10;
+            if (unit1->u.bro.slot->savedPosB[0] != -1)
+                unit1->u.bro.slot->savedPos[0] = unit1->u.bro.slot->savedPosB[0];
+            unit1->u.bro.slot->savedPosB[0] = unit1->u.bro.slot->listPos[0];
         }
-        unit1->u.bro.slot->unk10 = 0;
-        SUB_ANIM_SET_STATE((struct SubAnim *)unit0->u.bro.slot, 9);
+        unit1->u.bro.slot->listPos[0] = 0;
+        BRO_SLOT_SET_ACTIONS(unit0->u.bro.slot, 9);
         unit0->u.bro.flags.bits.unk35B_3 = 0;
         unit0->u.bro.flags.bits.unk35B_5 = 0;
         if (obj->flags208 & 0x10)
@@ -397,12 +395,6 @@ void sync_mode_353(struct SyncPair *pair)
     }
 }
 
-struct CtLo7
-{
-    u8 lo7 : 7;
-    u8 bit7 : 1;
-} __attribute__((packed));
-
 struct CtBit2
 {
     u8 lo2 : 2;
@@ -416,14 +408,6 @@ struct CtBit5
     u8 bit5 : 1;
     u8 hi2 : 2;
 } __attribute__((packed));
-
-static inline void anim_set_lo7(struct CtAnim *anim, u8 value)
-{
-    struct CtLo7 bits = *(struct CtLo7 *)&anim->bits16;
-
-    bits.lo7 = value;
-    *(struct CtLo7 *)&anim->bits16 = bits;
-}
 
 // Per-frame step for the pair's two sub-objects. While flags358 bit 3 is clear and the A, B and
 // D-pad keys are all enabled in gSys, a sub-object that is idle (flags35B bits 3-6 clear, unk4 0,
@@ -471,13 +455,13 @@ void pair_frame_update(struct CtPair *room)
 
     if (test_flag(gSaveData + 0x38C, NULL, 0x2A2))
     {
-        anim_set_lo7((struct CtAnim *)room->subs[0]->u.bro.slot, 0x7F);
-        anim_set_lo7((struct CtAnim *)room->subs[1]->u.bro.slot, 0x7F);
+        room->subs[0]->u.bro.slot->unk16 |= 0x7F;
+        room->subs[1]->u.bro.slot->unk16 |= 0x7F;
     }
     else
     {
-        anim_set_lo7((struct CtAnim *)room->subs[0]->u.bro.slot, 0);
-        anim_set_lo7((struct CtAnim *)room->subs[1]->u.bro.slot, 0);
+        room->subs[0]->u.bro.slot->unk16 = 0;
+        room->subs[1]->u.bro.slot->unk16 = 0;
     }
     locked = room->flags2B8 >> 4;
     locked &= 1;
@@ -777,16 +761,16 @@ void pair_frame_update(struct CtPair *room)
                 room->subs[0]->u.bro.unk342 == -1)
             {
                 obj_shift_state_slots(room->subs[0]);
-                room->subs[1]->u.bro.slot->unk0 = room->subs[0]->u.bro.slot->unk0;
-                if (((struct CtAnim *)room->subs[0]->u.bro.slot)->unk14 != -1)
+                room->subs[1]->u.bro.slot->actionSet = room->subs[0]->u.bro.slot->actionSet;
+                if (room->subs[0]->u.bro.slot->savedPosB[0] != -1)
                 {
-                    room->subs[0]->u.bro.slot->unk10 = room->subs[0]->u.bro.slot->unk12[2];
-                    room->subs[0]->u.bro.slot->unk12[2] = 0xFF;
+                    room->subs[0]->u.bro.slot->listPos[0] = room->subs[0]->u.bro.slot->savedPosB[0];
+                    room->subs[0]->u.bro.slot->savedPosB[0] = 0xFF;
                 }
-                if (((struct CtAnim *)room->subs[1]->u.bro.slot)->unk14 != -1)
+                if (room->subs[1]->u.bro.slot->savedPosB[0] != -1)
                 {
-                    room->subs[1]->u.bro.slot->unk10 = room->subs[1]->u.bro.slot->unk12[2];
-                    room->subs[1]->u.bro.slot->unk12[2] = 0xFF;
+                    room->subs[1]->u.bro.slot->listPos[0] = room->subs[1]->u.bro.slot->savedPosB[0];
+                    room->subs[1]->u.bro.slot->savedPosB[0] = 0xFF;
                 }
                 update_pair_facing((struct FollowObj *)room, 1, 1);
                 follow_anchor((struct Room *)room, 0);

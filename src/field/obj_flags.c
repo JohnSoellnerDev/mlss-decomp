@@ -716,13 +716,6 @@ void obj_select_state_code(struct FieldObj *obj, u32 mode)
     obj->u.bro.pose = code;
 }
 
-struct FieldSpr16
-{
-    u8 filler0[0x16];
-    u8 unk16;
-    u8 unk17;
-};
-
 struct FieldHalf350
 {
     u16 lo7 : 7;
@@ -780,10 +773,9 @@ void obj_store_attrs(struct FieldObj *obj)
     obj->u.bro.prevSpeedX = obj->speedX;
     obj->u.bro.prevSpeedY = obj->speedY;
     obj->u.bro.touch.bits.unk353_7 = obj->u.bro.touch.bits.unk353_6;
-    ((struct FieldBit7 *)&((struct FieldSpr16 *)obj->u.bro.slot)->unk17)->low = obj->u.bro.slot->unk16;
-    merge_hi(&((struct FieldSpr16 *)obj->u.bro.slot)->unk17,
-             (((struct FieldSpr16 *)obj->u.bro.slot)->unk16 >> 7) << 7);
-    store_low7(&((struct FieldSpr16 *)obj->u.bro.slot)->unk16, 0);
+    obj->u.bro.slot->prevUnk16 = obj->u.bro.slot->unk16;
+    obj->u.bro.slot->prevBlocked = obj->u.bro.slot->blocked;
+    obj->u.bro.slot->unk16 = 0;
 }
 
 /* Places the object's sprites for a camera at (camX, camY). Objects flagged for simple placement
@@ -1355,7 +1347,7 @@ void obj_enter_stage4_aux(struct FieldObj *obj)
         spriteId = 0x1040;
     obj_set_id(obj, spriteId);
     offsetSet = 0;
-    if (obj->u.bro.slot->unk0 == 0xB)
+    if (obj->u.bro.slot->actionSet == 0xB)
         offsetSet = 1;
     obj_setup_aux_sprite(obj, offsetSet);
     variant = &obj->index;

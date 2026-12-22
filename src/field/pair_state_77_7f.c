@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/lo3_bits.h"
-#include "struct/pair_sprite.h"
 #include "struct/pair_vt_slot.h"
 #include "structs.h"
 #include "field/map_loader.h"

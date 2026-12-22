@@ -7,7 +7,6 @@
 #include "struct/world.h"
 #include "struct/owner_state.h"
 #include "struct/slot_entry.h"
-#include "struct/slot_sprite.h"
 #include "struct/sprite.h"
 #include "struct/script_slot.h"
 #include "struct/part_template.h"

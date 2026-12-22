@@ -9,7 +9,6 @@
 #include "struct/owner.h"
 #include "struct/sprite.h"
 #include "struct/sensor.h"
-#include "struct/cell.h"
 #include "struct/byte_bits.h"
 #include "struct/behavior.h"
 #include "system/ram_routines.h"

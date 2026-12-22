@@ -3,8 +3,6 @@
 #include "global.h"
 #include "struct/room.h"
 #include "struct/vt_slot.h"
-#include "struct/pair_frames.h"
-#include "struct/pair_sprite.h"
 #include "struct/bit1.h"
 #include "struct/bit0.h"
 #include "struct/bit3.h"
@@ -31,6 +29,7 @@
 #include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/bro_slot.h"
 
 /* A row of gRomCellRecord: at `tick` load record `rec` and show `value`. */
 struct CellRecord
@@ -67,9 +66,9 @@ void pair_begin_state_6c(struct Room *obj)
 {
     pair_start_anim(obj);
     {
-        struct PairFrames *fb = (struct PairFrames *)obj->subB->u.bro.slot;
-        obj->subA->u.bro.slot->unk0 = 0xC;
-        fb->count = 0xC;
+        struct BroSlot *fb = obj->subB->u.bro.slot;
+        obj->subA->u.bro.slot->actionSet = 0xC;
+        fb->actionSet = 0xC;
     }
     {
         struct FieldObj *b = obj->subB;
@@ -315,7 +314,7 @@ void pair_state_6c_76_step(struct Room *obj)
             u16 *keys = obj->keys;
             struct FieldObj **slotB = &obj->subB;
 
-            if (*keys & (*slotB)->u.bro.slot->unk4)
+            if (*keys & (*slotB)->u.bro.slot->button)
                 break;
             if (obj->timer26E < 60)
             {
@@ -620,7 +619,7 @@ void pair_state_6c_76_step(struct Room *obj)
                     if (i == 0)
                         mode = 1;
                 }
-                if (*obj->keys & obj->subA->u.bro.slot->unk4)
+                if (*obj->keys & obj->subA->u.bro.slot->button)
                     mode = 1;
             }
         }
@@ -799,10 +798,10 @@ void pair_state_6c_76_step(struct Room *obj)
             else
             {
                 {
-                    struct PairFrames *fb = (struct PairFrames *)obj->subB->u.bro.slot;
+                    struct BroSlot *fb = obj->subB->u.bro.slot;
 
-                    obj->subA->u.bro.slot->unk0 = 0;
-                    fb->count = 0;
+                    obj->subA->u.bro.slot->actionSet = 0;
+                    fb->actionSet = 0;
                 }
                 {
                     struct FieldObj *b = obj->subB;

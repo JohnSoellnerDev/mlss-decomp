@@ -3,7 +3,6 @@
 #include "global.h"
 #include "struct/owner_obj.h"
 #include "struct/slot_table.h"
-#include "struct/slot_sprite.h"
 #include "gfx/sprite_objects.h"
 #include "script/object_cmds.h"
 #include "script/part_cmds.h"

@@ -8,7 +8,6 @@
 #include "struct/party.h"
 #include "struct/menu_sub.h"
 #include "struct/view_owner.h"
-#include "struct/status_sprite.h"
 #include "struct/sys.h"
 #include "struct/status_obj.h"
 #include "struct/bro_stats.h"

@@ -6,7 +6,6 @@
 #include "struct/bit1_bits.h"
 #include "struct/bit6_bits.h"
 #include "struct/bit4_bits.h"
-#include "struct/pair_sprite.h"
 #include "struct/pair_vt_slot.h"
 #include "struct/bit0_bits.h"
 #include "struct/pair_vtbl.h"
@@ -447,7 +446,7 @@ void pair_frame4_step(struct Room *obj)
         turn = 0;
         if ((s16)obj->subB->action == 0x26)
             turn = 1;
-        obj->subB->u.bro.slot->unk0 = obj->subA->u.bro.slot->unk0 = zero = 0;
+        obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = zero = 0;
         obj->subB->action = obj->subA->action = zero;
         {
             struct FieldObj *subB = obj->subB;
@@ -564,7 +563,7 @@ void pair_start_state_3b(struct Room *obj)
     pair_shift_advance(obj, 1);
     {
         u8 *framesB = (u8 *)obj->subB->u.bro.slot;
-        obj->subA->u.bro.slot->unk0 = 6;
+        obj->subA->u.bro.slot->actionSet = 6;
         *framesB = 6;
     }
     {

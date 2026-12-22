@@ -4,7 +4,6 @@
 #include "struct/room.h"
 #include "struct/lo3_bits.h"
 #include "struct/bits12.h"
-#include "struct/pair_sprite.h"
 #include "structs.h"
 #include "gfx/sprite_parts.h"
 #include "hero/hero_follow.h"
@@ -129,7 +128,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
                 }
             }
         }
-        if (*pair->keys & pair->subB->u.bro.slot->unk4)
+        if (*pair->keys & pair->subB->u.bro.slot->button)
             break;
         slotB = &pair->subB;
         if (pair->timer26E < 0x3C)

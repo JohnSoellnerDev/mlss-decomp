@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/oam_node.h"
 #include "struct/level_exp.h"
-#include "struct/slot_sprite.h"
 #include "struct/frame_rec.h"
 #include "struct/sys.h"
 #include "struct/world.h"

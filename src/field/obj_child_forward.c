@@ -140,12 +140,11 @@ void update_facing_bits(struct FieldObj *obj)
    and pending is cleared to -1. */
 void obj_shift_state_slots(struct FieldObj *obj)
 {
-    if (((struct SlotState *)obj->u.bro.slot)->unk13 != -1)
+    if (obj->u.bro.slot->savedPos[1] != -1)
     {
-        obj->u.bro.slot->unk0 = ((struct SlotState *)obj->u.bro.slot)->unk1;
-        ((struct SlotState *)obj->u.bro.slot)->unk10[(obj->u.bro.touch.bytes.b352 >> 7) ^ 1] =
-            obj->u.bro.slot->unk12[1];
-        obj->u.bro.slot->unk12[1] = -1;
+        obj->u.bro.slot->actionSet = obj->u.bro.slot->nextActionSet;
+        obj->u.bro.slot->listPos[(obj->u.bro.touch.bytes.b352 >> 7) ^ 1] = obj->u.bro.slot->savedPos[1];
+        obj->u.bro.slot->savedPos[1] = -1;
     }
 }
 

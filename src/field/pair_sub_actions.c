@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/room.h"
-#include "struct/pair_sprite.h"
 #include "struct/bits2_a9.h"
 #include "struct/bits20_a.h"
 #include "structs.h"
@@ -26,10 +25,10 @@
 #include "scene/scene_modes.h"
 #include "system/agb_main.h"
 #include "globals.h"
-#include "struct/pair_frames.h"
 #include "struct/pair_vtbl.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/bro_slot.h"
 
 struct Bits208
 {
@@ -253,14 +252,14 @@ void advance_sub_a_state(struct Room *obj)
 u32 entry_table_value(struct Room *obj, u32 idx)
 {
     struct FieldObj *entry = obj->entries[idx];
-    struct PairFrames *frames = (struct PairFrames *)entry->u.bro.slot;
+    struct BroSlot *frames = entry->u.bro.slot;
     u32 mode = entry->u.bro.touch.bytes.b352;
     u32 index = (mode >> 7) ^ 1;
     u8 *counters = (u8 *)frames + 0x10;
     u8 value = counters[index];
     u32 flag = 0x80;
     flag &= mode;
-    if (flag != 0 || (obj->flags208 & 0x10) == 0 || frames->count == 0xA)
+    if (flag != 0 || (obj->flags208 & 0x10) == 0 || frames->actionSet == 0xA)
         value = gEntryValueRemap[value];
     return value;
 }
@@ -287,12 +286,12 @@ void advance_pair_frames(struct Room *obj, u32 unitMask)
 {
     if ((unitMask & 1) != 0)
     {
-        obj->subA->u.bro.slot->unk10 = 0;
+        obj->subA->u.bro.slot->listPos[0] = 0;
         advance_anim_frame(obj, obj->subA, 0, 0);
     }
     if ((unitMask & 2) != 0)
     {
-        obj->subB->u.bro.slot->unk11 = 0;
+        obj->subB->u.bro.slot->listPos[1] = 0;
         advance_anim_frame(obj, obj->subB, ((u32)obj->flags208 << 27) >> 31, 0);
     }
 }
@@ -304,7 +303,7 @@ void dma_tile_frame(struct TileCtx *ctx, struct FieldObj *sub)
 {
     struct TileSrc *tileSrc = ctx->x->src;
     const u8 *firstTileOfs = gRomTileOfsA;
-    u32 frame = sub->u.bro.slot->unk2;
+    u32 frame = sub->u.bro.slot->action;
     u8 *src = tileSrc->base + (firstTileOfs[frame] << 5);
     u32 dst = 0x06010DC0 + (sub->index << 10);
     dma_copy_or_queue(src, (void *)dst, gRomTileOfsB[frame] << 5, 0x20, 0);
@@ -350,10 +349,10 @@ void scan_ledge_contact(struct Room *pair, struct FieldObj *sub)
                           pair->entryCount - 2);
         if (obj_probe_ledge(sub) != 0)
         {
-            struct PairFrames *frames = (struct PairFrames *)sub->u.bro.slot;
-            if (frames->count != 7)
+            struct BroSlot *frames = sub->u.bro.slot;
+            if (frames->actionSet != 7)
             {
-                frames->lo16 |= 1;
+                frames->unk16 |= 1;
             }
         }
     }
@@ -598,7 +597,7 @@ void update_obj_pair_anim(struct Room *obj)
                 obj_finish_move_step(obj->subB);
                 obj_stop_motion(obj->subB);
             }
-            switch (obj->subA->u.bro.slot->unk0)
+            switch (obj->subA->u.bro.slot->actionSet)
             {
             case 5:
                 if (obj->subA->u.bro.flags.bits.unk358_3)
@@ -797,7 +796,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
                     obj_load_record(sub->u.bro.attached, pair->rec, 0, NULL, 0);
             }
         }
-        if (*obj->keys & sub->u.bro.slot->unk4)
+        if (*obj->keys & sub->u.bro.slot->button)
             break;
         if (sub->u.bro.counter <= 0x3B)
         {

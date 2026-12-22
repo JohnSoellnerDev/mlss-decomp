@@ -184,16 +184,6 @@ struct SceneHalfFA
     u16 hi6 : 6;
 } __attribute__((packed, aligned(2)));
 
-/* SceneUnit.anim (copied whole while the pair's mode is set) */
-struct SceneAnim
-{
-    u8 state;
-    u8 filler1[3];
-    u32 unk4[4];
-    u8 filler14[3];
-    u8 flags17;
-};
-
 /* A method of a unit's class: called on the unit plus offset. */
 struct UnitMethod
 {
@@ -476,8 +466,8 @@ static inline s32 unit_distance(struct FieldObj *a, struct FieldObj *b)
 void scene_obj_state_dispatch(struct Room *obj)
 {
     s32 i;
-    struct SceneAnim animA;
-    struct SceneAnim animB;
+    struct BroSlot animA;
+    struct BroSlot animB;
     u32 noMode; /* 0xFFFE (-2): no mode pending at 0x2B2 */
 
     if (obj->block1FC != NULL && ((u8 *)obj->block1FC)[0xA] != 0)
@@ -623,20 +613,20 @@ void scene_obj_state_dispatch(struct Room *obj)
                 switch (SCENE_MEMBER(obj, 0x246, SceneBits246).mid3)
                 {
                 case 1:
-                    obj->slots[0].unk12[0] = 0;
+                    obj->slots[0].savedPos[0] = 0;
                     break;
                 case 2:
                     break;
                 case 3:
-                    obj->slots[1].unk12[0] = 0;
+                    obj->slots[1].savedPos[0] = 0;
                     break;
                 case 4:
-                    obj->slots[0].unk12[0] = 0;
+                    obj->slots[0].savedPos[0] = 0;
                     break;
                 }
             }
             if (!SCENE_MEMBER(obj, 0x208, SceneBits).b4)
-                obj->slots[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1].unk12[2] = 0;
+                obj->slots[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2 ^ 1].savedPosB[0] = 0;
         }
         obj->move100 = SCENE_MEMBER(obj, 0xFB, SceneBits).b2 ? 0x100 : 0x200;
         SCENE_MEMBER_U(obj, 0xFB, SceneLo3).hi5 = 0x10 >> SCENE_MEMBER(obj, 0xFB, SceneBits).b2;
@@ -842,10 +832,9 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->subB->u.bro.partner = obj->subA;
         if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
         {
-            if (((struct SceneAnim *)obj->subA->u.bro.slot)->state == 3 ||
-                ((struct SceneAnim *)obj->subA->u.bro.slot)->state == 4 ||
-                obj->subA->u.bro.slot->unk0 == 14 || obj->subA->u.bro.slot->unk0 == 15 ||
-                obj->subA->u.bro.slot->unk0 == 16 || obj->subA->u.bro.slot->unk0 == 17 ||
+            if (obj->subA->u.bro.slot->actionSet == 3 || obj->subA->u.bro.slot->actionSet == 4 ||
+                obj->subA->u.bro.slot->actionSet == 14 || obj->subA->u.bro.slot->actionSet == 15 ||
+                obj->subA->u.bro.slot->actionSet == 16 || obj->subA->u.bro.slot->actionSet == 17 ||
                 SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 == 5 ||
                 SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 == 6)
             {
@@ -879,8 +868,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
             {
-                animA = *((struct SceneAnim *)((struct FieldObj *)obj->entries[0])->u.bro.slot);
-                animB = *((struct SceneAnim *)((struct FieldObj *)obj->entries[1])->u.bro.slot);
+                animA = *((struct BroSlot *)((struct FieldObj *)obj->entries[0])->u.bro.slot);
+                animB = *((struct BroSlot *)((struct FieldObj *)obj->entries[1])->u.bro.slot);
             }
             switch (SCENE_MEMBER(obj, 0x246, SceneBits246).mid3)
             {
@@ -898,7 +887,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             case 3:
             case 4:
                 pair_set_mode(obj, SCENE_MEMBER(obj, 0x246, SceneBits246).mid3, 0);
-                if (animA.state == 10)
+                if (animA.actionSet == 10)
                 {
                     obj_set_id(obj->subA, 0x1045);
                     SCENE_MEMBER(obj, 0x208, SceneWord208).mid2 = 2;
@@ -914,7 +903,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 }
                 break;
             case 7:
-                obj->subB->u.bro.slot->unk0 = obj->subA->u.bro.slot->unk0 = 0x13;
+                obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0x13;
                 obj->subB->action = obj->subA->action = 0xA4;
                 obj->subB->u.bro.flags.bits.unk358_3 = obj->subA->u.bro.flags.bits.unk358_3 = 1;
                 obj->subB->flags.bits.airborne = obj->subA->flags.bits.airborne = 1;
@@ -931,8 +920,8 @@ void scene_obj_state_dispatch(struct Room *obj)
             }
             if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
             {
-                *((struct SceneAnim *)((struct FieldObj *)obj->entries[0])->u.bro.slot) = animA;
-                *((struct SceneAnim *)((struct FieldObj *)obj->entries[1])->u.bro.slot) = animB;
+                *((struct BroSlot *)((struct FieldObj *)obj->entries[0])->u.bro.slot) = animA;
+                *((struct BroSlot *)((struct FieldObj *)obj->entries[1])->u.bro.slot) = animB;
             }
         }
         else if (SCENE_MEMBER(obj, 0x246, SceneBits246).b0)
@@ -1052,16 +1041,16 @@ void scene_obj_state_dispatch(struct Room *obj)
         SCENE_MEMBER(obj, 0xF8, SceneBits).b4 = 0;
         SCENE_MEMBER_U(obj, 0xF9, SceneBitsF9).b3 = 0;
         SCENE_MEMBER_U(obj, 0xF9, SceneBitsF9).b6 = 0;
-        obj->slots[0].unk4 = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 1 : 2;
-        obj->slots[0].unk6 = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 0x100 : 0x200;
+        obj->slots[0].button = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 1 : 2;
+        obj->slots[0].switchButton = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 0x100 : 0x200;
         dma_tile_frame((struct TileCtx *)obj, obj->subA);
-        if (((struct SceneAnim *)obj->subA->u.bro.slot)->flags17 & 0x80)
+        if (obj->subA->u.bro.slot->prevBlocked)
             dma_copy_or_queue(*(u8 **)(*(u8 **)((u8 *)obj->table + 0x10) + 8) + 0x1100,
                               (void *)(obj->subA->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
-        obj->slots[1].unk4 = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 2 : 1;
-        obj->slots[1].unk6 = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 0x200 : 0x100;
+        obj->slots[1].button = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 2 : 1;
+        obj->slots[1].switchButton = !SCENE_MEMBER(obj, 0x208, SceneBits).b2 ? 0x200 : 0x100;
         dma_tile_frame((struct TileCtx *)obj, obj->subB);
-        if (((struct SceneAnim *)obj->subB->u.bro.slot)->flags17 & 0x80)
+        if (obj->subB->u.bro.slot->prevBlocked)
             dma_copy_or_queue(*(u8 **)(*(u8 **)((u8 *)obj->table + 0x10) + 8) + 0x1100,
                               (void *)(obj->subB->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
         obj->task.state = 15;

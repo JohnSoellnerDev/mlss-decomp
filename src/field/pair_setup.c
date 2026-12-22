@@ -277,7 +277,7 @@ void pair_state_a1_b2_step(struct Room *obj)
     u8 f;
     u8 one;
 
-    if (obj->subB->u.bro.slot->unk0 == 0x12)
+    if (obj->subB->u.bro.slot->actionSet == 0x12)
     {
         if (obj->subB->jumpFrame < 0)
             goto L_adv;

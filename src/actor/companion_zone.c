@@ -6,7 +6,6 @@
 #include "struct/sensor.h"
 #include "struct/sprite.h"
 #include "struct/owner.h"
-#include "struct/cell.h"
 #include "struct/bits3.h"
 #include "struct/lo3_bits.h"
 #include "struct/bit5_bits.h"
