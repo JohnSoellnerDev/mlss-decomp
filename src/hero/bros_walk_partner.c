@@ -169,30 +169,9 @@ void splash_bros_pair_return(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(luigi))
-        {
-            // Home position, 8.8 fixed point rounded toward 0.
-            path_set_end(luigi, HOME_PX(luigi->part), -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0x28;
-            path_set_jump_speed(luigi, 0x7CC);
-        }
-        if (ACTOR_ACTIVE(luigi))
-        {
-            luigi->state = NULL;
-            hero_crouch_and_jump(luigi);
-        }
+        HERO_JUMP_HOME(luigi);
         play_sound(0x2B, -1);
-        if (ACTOR_ACTIVE(mario))
-        {
-            path_set_end(mario, HOME_PX(mario->part), -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x28;
-            path_set_jump_speed(mario, 0x7CC);
-        }
-        if (ACTOR_ACTIVE(mario))
-        {
-            mario->state = NULL;
-            hero_crouch_and_jump(mario);
-        }
+        HERO_JUMP_HOME(mario);
     }
 }
 
@@ -207,8 +186,7 @@ void splash_bros_luigi_leap(struct Actor *self)
         {
             // A's target, 8.8 fixed point rounded toward 0, plus A's offsets.
             path_set_end(luigi, AIM_X(mario), AIM_Y(mario), mario->baseZ / 0x100 - 0x1E, -1);
-            luigi->arcHeight = mario->baseZ / 0x100 + 0x14;
-            path_set_jump_speed(luigi, 0x800);
+            SET_JUMP_ARC(luigi, mario->baseZ / 0x100 + 0x14, 0x800);
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         self->state = splash_bros_luigi_catch;
@@ -276,8 +254,7 @@ void splash_adv_drop_start(struct Actor *self)
         {
             // B's target, 8.8 fixed point rounded toward 0, plus B's offsets.
             path_set_end(mario, AIM_PX(luigi) - 8, -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x20;
-            path_set_jump_speed(mario, 0x300);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x300);
         }
         HERO_PLAY_ONCE(luigi, 6, 0x205F);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -382,17 +359,7 @@ void splash_adv_low_hit(struct Actor *self)
             hero_start_return(mario);
             return;
         }
-        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
-        {
-            s32 x;
-            s32 y;
-            s32 z;
-
-            x = AIM_X(target);
-            y = AIM_Y(target);
-            z = AIM_Z(target);
-            effect_spawn_at(0x70B, x, y, z, target);
-        }
+        SPAWN_HIT_EFFECT(0x70B, target);
         HERO_START_PATH(mario, 8);
         self->state = splash_adv_low_bounce;
     }
@@ -409,8 +376,7 @@ void splash_adv_low_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(mario) - 0x3C, AIM_Y(mario), 0, -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x28;
-            path_set_jump_speed(mario, 0x500);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x28, 0x500);
         }
         HERO_PLAY_LOOP(mario, 0xB, SPRITE_MARIO);
         self->state = splash_adv_low_land;

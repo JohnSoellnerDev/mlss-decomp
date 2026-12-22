@@ -97,7 +97,6 @@ void splash_bros_leap(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *luigi;
-    u16 height;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -107,9 +106,7 @@ void splash_bros_leap(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_PX(luigi) - 12, -1);
-            height = 0x2F;
-            mario->arcHeight = height;
-            path_set_jump_speed(mario, 0x466);
+            SET_JUMP_ARC(mario, 0x2F, 0x466);
         }
         HERO_PLAY_ONCE(mario, 0xE, 0x2030);
         mario->work.press.hits = 0;
@@ -309,18 +306,7 @@ void splash_bros_low_return(struct Actor *self)
     {
         HERO_RETURN_HOME(luigi, 0x300);
         play_sound(0x2B, -1);
-        if (ACTOR_ACTIVE(mario))
-        {
-            path_set_end(mario, HOME_PX(mario->part), -1);
-            // The arc peaks 0x28 above the target height.
-            mario->arcHeight = mario->baseZ / 0x100 + 0x28;
-            path_set_jump_speed(mario, 0x7CC);
-        }
-        if (ACTOR_ACTIVE(mario))
-        {
-            mario->state = NULL;
-            hero_crouch_and_jump(mario);
-        }
+        HERO_JUMP_HOME(mario);
     }
 }
 
@@ -364,7 +350,6 @@ void splash_bros_glide(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
     s32 z;
-    u16 arcHeight;
 
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
@@ -373,9 +358,7 @@ void splash_bros_glide(struct Actor *self)
         {
             z = mario->posZ / 0x100;
             path_set_end(mario, AIM_X(target), AIM_Y(target), z, -1);
-            arcHeight = 0x28;
-            mario->arcHeight = arcHeight;
-            path_set_jump_speed(mario, 0x533);
+            SET_JUMP_ARC(mario, 0x28, 0x533);
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = splash_bros_over_target;
@@ -622,17 +605,7 @@ void splash_bros_solo_return(struct Actor *self)
     {
         HERO_RETURN_HOME(luigi, 0x300);
         play_sound(0x2B, -1);
-        if (ACTOR_ACTIVE(mario))
-        {
-            path_set_end(mario, HOME_PX(mario->part), -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x28;
-            path_set_jump_speed(mario, 0x7CC);
-        }
-        if (ACTOR_ACTIVE(mario))
-        {
-            mario->state = NULL;
-            hero_crouch_and_jump(mario);
-        }
+        HERO_JUMP_HOME(mario);
     }
 }
 

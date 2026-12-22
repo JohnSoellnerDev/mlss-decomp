@@ -44,8 +44,7 @@ void hero_b_take_target_pose(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0x3C, AIM_Y(luigi), 0, -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0x10;
-            path_set_jump_speed(luigi, 0x600);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0x10, 0x600);
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         self->state = hero_b_wait_ratio_then_fx;
@@ -131,17 +130,12 @@ void hero_pair_place_b_beside_a(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(mario) + 0x20, AIM_Y(mario), 0, -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0x20;
-            path_set_jump_speed(luigi, 0x399);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0x20, 0x399);
         }
         if (ACTOR_ACTIVE(mario))
         {
-            u16 arcHeight;
-
             path_set_end(mario, AIM_X(luigi), AIM_Y(luigi), luigi->baseZ / 0x100 + 0x18, -1);
-            arcHeight = 0x20;
-            mario->arcHeight = arcHeight;
-            path_set_jump_speed(mario, 0x600);
+            SET_JUMP_ARC(mario, 0x20, 0x600);
         }
         HERO_PLAY_ONCE(luigi, 1, 0x2061);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -496,9 +490,6 @@ void hero_b_bind_partner_fx(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    s32 fxX;
-    s32 fxY;
-    s32 fxZ;
 
     if (luigi->sprite->flags.bits.animDone)
     {
@@ -511,13 +502,7 @@ void hero_b_bind_partner_fx(struct Actor *self)
         luigi->count++;
 
         /* Effect at the target's position (8.8 fixed point plus its sprite offset). */
-        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
-        {
-            fxX = AIM_X(target);
-            fxY = AIM_Y(target);
-            fxZ = AIM_Z(target);
-            effect_spawn_at(0x70B, fxX, fxY, fxZ, target);
-        }
+        SPAWN_HIT_EFFECT(0x70B, target);
 
         /* Action 5 for each hero on the field: animation SPRITE_MARIO without a pose, else SPRITE_LUIGI. */
         HERO_ACT_ONCE(mario, HERO_JUMP);
@@ -528,8 +513,7 @@ void hero_b_bind_partner_fx(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) + 0x28, AIM_Y(luigi), 0, -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0x28;
-            path_set_jump_speed(luigi, 0x600);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0x28, 0x600);
         }
         mario->targetX = mario->posX;
         self->state = hero_pair_scale_and_settle;
@@ -624,9 +608,6 @@ void hero_pair_attach_2dac(struct Actor *self)
     u32 itemId;
     u32 itemKind;
     u32 fxId;
-    s32 fxX;
-    s32 fxY;
-    s32 fxZ;
     u8 phase[3];
 
     path_advance_flagged(mario);
@@ -703,21 +684,14 @@ void hero_pair_attach_2dac(struct Actor *self)
                                HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(8) |
                                    HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_BODY);
         luigi->count++;
-        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
-        {
-            fxX = AIM_X(target);
-            fxY = AIM_Y(target);
-            fxZ = AIM_Z(target);
-            effect_spawn_at(0x2E47, fxX, fxY, fxZ, target);
-        }
+        SPAWN_HIT_EFFECT(0x2E47, target);
         HERO_ACT_ONCE(mario, HERO_JUMP);
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         luigi->sprite->oam.bits.flipX = 1;
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) + 0x28, AIM_Y(luigi), 0, -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0x28;
-            path_set_jump_speed(luigi, 0x600);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0x28, 0x600);
         }
         mario->targetX = mario->posX;
         self->state = hero_pair_arrive;
@@ -796,8 +770,7 @@ void body_set_target_offset(struct Actor *self)
     {
         spotX = AIM_X(self) - 0x1e;
         path_set_end(self, spotX, AIM_Y(self), 0, -1);
-        self->arcHeight = self->baseZ / 0x100 + 0x28;
-        path_set_jump_speed(self, 0x600);
+        SET_JUMP_ARC(self, self->baseZ / 0x100 + 0x28, 0x600);
     }
     self->state = body_step_reset_pose;
 }

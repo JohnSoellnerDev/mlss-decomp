@@ -669,8 +669,7 @@ void hero_b_place_at_target_h(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0x18, AIM_Y(luigi), 0, -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0xC;
-            path_set_jump_speed(luigi, 0x400);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0xC, 0x400);
         }
         luigi->motionStart = 0x2E8; /* 0x4000 / 22 */
         self->state = hero_pair_place_both_finish_step;
@@ -702,7 +701,6 @@ void hero_pair_place_both_finish_step(struct Actor *self)
 void hero_b_fx_place_tracked(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    u16 height;
 
     effect_spawn_at(0x2F7D, POS_PX(self), self);
     HERO_PLAY_ONCE(luigi, 4, 0x2066);
@@ -715,9 +713,7 @@ void hero_b_fx_place_tracked(struct Actor *self)
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, obj_last_x(tracked_obj()) + 0xA0, obj_last_y(tracked_obj()) + 0x73, 0x55, -1);
-        height = 0x5C;
-        luigi->arcHeight = height;
-        path_set_jump_speed(luigi, 0x433);
+        SET_JUMP_ARC(luigi, 0x5C, 0x433);
     }
     SET_TIMING_RESULT(luigi, TIMING_PENDING);
     self->state = hero_pair_b_window_5f5c;
@@ -967,8 +963,7 @@ void hero_b_active_anim_place(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0x28, AIM_Y(luigi), 0, -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 2;
-            path_set_jump_speed(luigi, 0x600);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 2, 0x600);
         }
         self->state = hero_pair_active_place_both;
     }

@@ -68,8 +68,7 @@ void hero_a_join_b(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) + 0x10, AIM_Y(luigi), 0, -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 4;
-            path_set_jump_speed(luigi, 0x600);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 4, 0x600);
         }
         x = luigi->posX;
         mario->posX = x;
@@ -247,9 +246,6 @@ void hero_pair_link_fx(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
     s32 result;
-    s32 x;
-    s32 y;
-    s32 z;
 
     /* sprite flags bit 3: the animation has finished */
     if (luigi->sprite->flags.bits.animDone)
@@ -266,13 +262,7 @@ void hero_pair_link_fx(struct Actor *self)
             hero_start_return(mario);
             return;
         }
-        if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
-        {
-            x = AIM_X(target);
-            y = AIM_Y(target);
-            z = AIM_Z(target);
-            effect_spawn_at(0x2E47, x, y, z, target);
-        }
+        SPAWN_HIT_EFFECT(0x2E47, target);
         gWorld->brosFlags.bits.bothReturn = 0;
         play_sound(0x2B, -1);
 
@@ -280,8 +270,7 @@ void hero_pair_link_fx(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, HOME_PX(mario->part), -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x10;
-            path_set_jump_speed(mario, 0x700);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x10, 0x700);
         }
         if (ACTOR_ACTIVE(mario))
         {
@@ -291,8 +280,7 @@ void hero_pair_link_fx(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, HOME_PX(luigi->part), -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0x10;
-            path_set_jump_speed(luigi, 0x700);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0x10, 0x700);
         }
         if (ACTOR_ACTIVE(luigi))
         {
@@ -429,8 +417,7 @@ void hero_b_place_at_target(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, HOME_PX(luigi->part), -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0x20;
-            path_set_jump_speed(luigi, 0x700);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0x20, 0x700);
         }
         self->state = hero_b_step_slot_anim;
     }
@@ -609,8 +596,7 @@ void hero_a_place_at_target(struct Actor *self)
         {
             /* home position, 8.8 -> pixels */
             path_set_end(mario, HOME_PX(mario->part), -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x20;
-            path_set_jump_speed(mario, 0x700);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x700);
         }
         self->state = hero_a_step_slot_anim;
     }

@@ -205,8 +205,7 @@ void mario_jump_weak_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(mario) - 0x2E, AIM_Y(mario), 0, -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x10;
-            path_set_jump_speed(mario, 0x633);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x10, 0x633);
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_jump_weak_land;
@@ -310,8 +309,7 @@ void mario_jump_good_bounce(struct Actor *self)
         {
             /* the data's target, from 8.8 fixed point to pixels */
             path_set_end(mario, HOME_PX(mario->part), -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x16;
-            path_set_jump_speed(mario, 0x833);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x16, 0x833);
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_jump_good_land;
@@ -557,8 +555,7 @@ void luigi_jump_weak_bounce(struct Actor *self)
         {
             /* targetX / 0x100, rounded towards 0 */
             path_set_end(luigi, AIM_X(luigi) - 0x38, AIM_Y(luigi), 0, -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0x10;
-            path_set_jump_speed(luigi, 0x600);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 0x10, 0x600);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_jump_weak_land;
@@ -659,8 +656,7 @@ void luigi_jump_good_bounce(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, HOME_PX(luigi->part), -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 26;
-            path_set_jump_speed(luigi, 0x880);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 26, 0x880);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_jump_good_land;

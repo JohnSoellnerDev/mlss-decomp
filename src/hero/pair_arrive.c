@@ -111,7 +111,6 @@ void hero_b_go_to_a_target(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    u16 jumpHeight;
 
     if (luigi->sprite->flags.bits.animDone)
     {
@@ -119,9 +118,7 @@ void hero_b_go_to_a_target(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(mario), AIM_Y(mario), 0x3C, -1);
-            jumpHeight = 0x40;
-            luigi->arcHeight = jumpHeight;
-            path_set_jump_speed(luigi, 0x400);
+            SET_JUMP_ARC(luigi, 0x40, 0x400);
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -420,17 +417,7 @@ void hero_b_partner_height_4c48(struct Actor *self)
     {
         HERO_RETURN_HOME(mario, 0x300);
         play_sound(0x2B, -1);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            path_set_end(luigi, HOME_PX(luigi->part), -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0x28;
-            path_set_jump_speed(luigi, 0x7CC);
-        }
-        if (ACTOR_ACTIVE(luigi))
-        {
-            luigi->state = NULL;
-            hero_crouch_and_jump(luigi);
-        }
+        HERO_JUMP_HOME(luigi);
     }
 }
 
@@ -702,17 +689,7 @@ void hero_b_step_done_6274(struct Actor *self)
 
     HERO_RETURN_HOME(mario, 0x300);
     play_sound(0x2B, -1);
-    if (ACTOR_ACTIVE(luigi))
-    {
-        path_set_end(luigi, HOME_PX(luigi->part), -1);
-        luigi->arcHeight = luigi->baseZ / 0x100 + 0x28;
-        path_set_jump_speed(luigi, 0x7CC);
-    }
-    if (ACTOR_ACTIVE(luigi))
-    {
-        luigi->state = NULL;
-        hero_crouch_and_jump(luigi);
-    }
+    HERO_JUMP_HOME(luigi);
 }
 
 /*
@@ -914,28 +891,8 @@ void hero_pair_settle(struct Actor *self)
 
     if (luigi->sprite->flags.bits.animDone)
     {
-        if (ACTOR_ACTIVE(mario))
-        {
-            path_set_end(mario, HOME_PX(mario->part), -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x28;
-            path_set_jump_speed(mario, 0x7CC);
-        }
-        if (ACTOR_ACTIVE(mario))
-        {
-            mario->state = NULL;
-            hero_crouch_and_jump(mario);
-        }
+        HERO_JUMP_HOME(mario);
         play_sound(0x2B, -1);
-        if (ACTOR_ACTIVE(luigi))
-        {
-            path_set_end(luigi, HOME_PX(luigi->part), -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 0x28;
-            path_set_jump_speed(luigi, 0x7CC);
-        }
-        if (ACTOR_ACTIVE(luigi))
-        {
-            luigi->state = NULL;
-            hero_crouch_and_jump(luigi);
-        }
+        HERO_JUMP_HOME(luigi);
     }
 }

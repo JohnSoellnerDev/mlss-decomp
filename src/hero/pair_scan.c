@@ -233,8 +233,7 @@ void hero_a_sprite_active_target_or_next(struct Actor *self)
             if (ACTOR_ACTIVE(mario))
             {
                 path_set_end(mario, AIM_X(mario) - 0x3A, AIM_Y(mario), 0, -1);
-                mario->arcHeight = mario->baseZ / 0x100 + 8;
-                path_set_jump_speed(mario, 0x500);
+                SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 8, 0x500);
             }
             SET_TIMING_RESULT(mario, TIMING_PENDING);
             self->state = hero_a_step_range_pose_fx;
@@ -317,7 +316,6 @@ void hero_a_active_place_b_anim_fx(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    u16 height;
 
     path_advance_flagged(mario);
     /* 0x100 is normal size */
@@ -328,9 +326,7 @@ void hero_a_active_place_b_anim_fx(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(mario), AIM_Y(mario), 6, -1);
-            height = 0x3C;
-            luigi->arcHeight = height;
-            path_set_jump_speed(luigi, 0x399);
+            SET_JUMP_ARC(luigi, 0x3C, 0x399);
         }
         HERO_PLAY_LOOP(luigi, 6, 0x2053);
         mario->sprite->scaleY = 0x100;
@@ -737,7 +733,6 @@ void hero_b_step_window_cb508(struct Actor *self)
     s32 windowStart;
     s32 windowEnd;
     s32 tmode;
-    u16 height;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -828,9 +823,7 @@ void hero_b_step_window_cb508(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0x32, AIM_Y(luigi) + 0x14, 0, -1);
-            height = 0x28;
-            luigi->arcHeight = height;
-            path_set_jump_speed(luigi, 0x500);
+            SET_JUMP_ARC(luigi, 0x28, 0x500);
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
         self->state = hero_b_step_in_range_pose_fx;
@@ -916,7 +909,6 @@ void hero_b_sprite_active_place_finish(struct Actor *self)
 void hero_a_active_place_target_anim(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
-    u16 height;
 
     path_advance_flagged(mario);
     if (mario->flags.motion.done)
@@ -925,10 +917,7 @@ void hero_a_active_place_target_anim(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             path_set_end(mario, AIM_X(mario) - 30, AIM_Y(mario) - 10, 0, -1);
-            height = 0x24;
-
-            mario->arcHeight = height;
-            path_set_jump_speed(mario, 0x480);
+            SET_JUMP_ARC(mario, 0x24, 0x480);
         }
         HERO_PLAY_LOOP(mario, 0, 0x2035);
         self->state = hero_pair_anim_a_wait;

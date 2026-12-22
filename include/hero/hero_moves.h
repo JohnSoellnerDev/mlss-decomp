@@ -2,6 +2,7 @@
 #define GUARD_HERO_HERO_MOVES_H
 
 #include "actor/actor_candidates.h"
+#include "effect/particle_points.h"
 #include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "global.h"
@@ -21,6 +22,32 @@
     {                                                 \
         sprite_set_action(actor, action, picture, 0); \
         (actor)->sprite->flags.bits.mode = ANIM_LOOP; \
+    }
+
+/* Bends the path the actor has just got (path_set_end) into a jump that rises to `height` pixels */
+#define SET_JUMP_ARC(actor, height, speed) \
+    {                                      \
+        u16 peak = height;                 \
+                                           \
+        (actor)->arcHeight = peak;         \
+        path_set_jump_speed(actor, speed); \
+    }
+
+/* An effect at the point others aim at */
+#define SPAWN_EFFECT_ON(effect, actor)                    \
+    {                                                     \
+        s32 aimX = AIM_X(actor);                          \
+        s32 aimY = AIM_Y(actor);                          \
+        s32 aimZ = AIM_Z(actor);                          \
+                                                          \
+        effect_spawn_at(effect, aimX, aimY, aimZ, actor); \
+    }
+
+/* The same for a hit, as long as the target is still standing */
+#define SPAWN_HIT_EFFECT(effect, target)                                        \
+    {                                                                           \
+        if ((target)->part->hp > 0 || (target)->part->battleFlags.bits.staysUp) \
+            SPAWN_EFFECT_ON(effect, target);                                    \
     }
 
 /* Bends the path the actor has just got (path_set_end) into a jump onto the target's top. The higher that
@@ -153,6 +180,21 @@
     {                                 \
         HERO_GO_HOME(body, speed);    \
         HERO_REST_AND_END(body);      \
+    }
+
+/* The same with one jump; the hero lands there (hero_crouch_and_jump) after the attack is over */
+#define HERO_JUMP_HOME(body)                                         \
+    {                                                                \
+        if (ACTOR_ACTIVE(body))                                      \
+        {                                                            \
+            path_set_end(body, HOME_PX((body)->part), -1);           \
+            SET_JUMP_ARC(body, (body)->baseZ / 0x100 + 0x28, 0x7CC); \
+        }                                                            \
+        if (ACTOR_ACTIVE(body))                                      \
+        {                                                            \
+            (body)->state = NULL;                                    \
+            hero_crouch_and_jump(body);                              \
+        }                                                            \
     }
 
 /* What the actor's next hit does if it inflicts a status: how likely in percent, and how strong (8.8) */

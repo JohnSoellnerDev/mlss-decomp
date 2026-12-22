@@ -593,8 +593,7 @@ void hero_b_link_a(struct Actor *self)
     {
         part = self->part;
         path_set_end(self, HOME_PX(part), -1);
-        self->arcHeight = self->part->homeZ / 0x100 + 0x30;
-        path_set_jump_speed(self, 0x600);
+        SET_JUMP_ARC(self, self->part->homeZ / 0x100 + 0x30, 0x600);
     }
     self->state = obj_stop_b;
 }
@@ -634,7 +633,6 @@ void hero_b_unlink_a(struct Actor *self)
 void hero_b_active_a(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    u16 arcHeight;
 
     if (luigi->sprite->flags.bits.animDone)
     {
@@ -647,9 +645,7 @@ void hero_b_active_a(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 24, AIM_Y(luigi), 0, -1);
-            arcHeight = 0x30;
-            luigi->arcHeight = arcHeight;
-            path_set_jump_speed(luigi, 0x600);
+            SET_JUMP_ARC(luigi, 0x30, 0x600);
         }
         self->state = hero_b_flagged_a;
     }
@@ -776,8 +772,7 @@ void hero_b_link_b(struct Actor *self)
     {
         part = self->part;
         path_set_end(self, HOME_PX(part), -1);
-        self->arcHeight = self->part->homeZ / 0x100 + 0x40;
-        path_set_jump_speed(self, 0x580);
+        SET_JUMP_ARC(self, self->part->homeZ / 0x100 + 0x40, 0x580);
     }
     self->state = obj_stop_a;
 }

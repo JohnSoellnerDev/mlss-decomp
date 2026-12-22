@@ -250,8 +250,7 @@ void hero_a_visible_place_on_target(struct Actor *self)
             if (ACTOR_ACTIVE(mario))
             {
                 path_set_end(mario, AIM_X(mario) - 0x3A, AIM_Y(mario), 0, -1);
-                mario->arcHeight = mario->baseZ / 0x100 + 8;
-                path_set_jump_speed(mario, 0x500);
+                SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 8, 0x500);
             }
             SET_TIMING_RESULT(mario, TIMING_PENDING);
             self->state = hero_a_wide_step_finish;
@@ -548,8 +547,7 @@ void hero_a_active_link_place_finish(struct Actor *self)
         {
             path_set_end(mario, mario->part->homeX / 0x100 + 9, mario->part->homeY / 0x100 + 0x10,
                          mario->part->homeZ / 0x100, -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x20;
-            path_set_jump_speed(mario, 0x400);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
         }
         HERO_PLAY_LOOP(mario, 5, 0x2034);
         self->state = hero_a_active_fx_anim_ready;
@@ -728,8 +726,7 @@ void hero_a_active_link_place_finish_alt(struct Actor *self)
         {
             path_set_end(mario, mario->part->homeX / 0x100 + 9, mario->part->homeY / 0x100 + 0x10,
                          mario->part->homeZ / 0x100, -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x20;
-            path_set_jump_speed(mario, 0x400);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
         }
         HERO_PLAY_LOOP(mario, 5, 0x2034);
         self->state = hero_a_active_fx_anim_ready_alt;
@@ -980,8 +977,7 @@ void hero_a_step_pose_c5054(struct Actor *self)
             struct ActorPart *data = mario->part;
 
             path_set_end(mario, data->homeX / 0x100 + 9, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x20;
-            path_set_jump_speed(mario, 0x400);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
         }
         self->state = hero_a_active_fx_anim_ready_b;
     }
@@ -1217,8 +1213,7 @@ void hero_a_sprite_active_place_target(struct Actor *self)
             /* the target is 8.8 fixed point */
             data = mario->part;
             path_set_end(mario, data->homeX / 0x100 + 9, data->homeY / 0x100 + 16, data->homeZ / 0x100, -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 32;
-            path_set_jump_speed(mario, 0x400);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 32, 0x400);
         }
         self->state = hero_a_active_step_fx_anim;
     }
@@ -1389,8 +1384,7 @@ void hero_a_phase_place_or_next(struct Actor *self)
                 data = mario->part;
                 path_set_end(mario, data->homeX / 0x100 + 9, data->homeY / 0x100 + 0x10, data->homeZ / 0x100,
                              -1);
-                mario->arcHeight = mario->baseZ / 0x100 + 0x20;
-                path_set_jump_speed(mario, 0x400);
+                SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
             }
             HERO_PLAY_LOOP(mario, 5, 0x2034);
             SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -1751,8 +1745,7 @@ void hero_a_sprite_active_place_target_alt(struct Actor *self)
         {
             data = mario->part;
             path_set_end(mario, data->homeX / 0x100 + 9, data->homeY / 0x100 + 0x10, data->homeZ / 0x100, -1);
-            mario->arcHeight = mario->baseZ / 0x100 + 0x20;
-            path_set_jump_speed(mario, 0x400);
+            SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
         }
         self->state = hero_a_active_step_fx_anim_alt;
     }

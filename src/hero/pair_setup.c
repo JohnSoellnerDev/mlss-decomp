@@ -186,8 +186,7 @@ void pair_end_heroes(struct Actor *self)
     else if (ACTOR_ACTIVE(self))
     {
         path_set_end(self, AIM_X(self) + 0xe, AIM_Y(self), 0, -1);
-        self->arcHeight = self->baseZ / 0x100 + 0xe;
-        path_set_jump_speed(self, 0x200);
+        SET_JUMP_ARC(self, self->baseZ / 0x100 + 0xe, 0x200);
     }
     play_sound(0x2b, -1);
     self->state = hero_motion_done;
@@ -662,8 +661,7 @@ void follow_focus_settle(struct Actor *self)
     else if (ACTOR_ACTIVE(self))
     {
         path_set_end(self, AIM_X(self) + 14, AIM_Y(self), 0, -1);
-        self->arcHeight = self->baseZ / 0x100 + 14;
-        path_set_jump_speed(self, 0x200);
+        SET_JUMP_ARC(self, self->baseZ / 0x100 + 14, 0x200);
     }
     self->state = end_hero_follow;
 }

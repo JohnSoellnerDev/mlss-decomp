@@ -897,16 +897,13 @@ void hero_start_step_eighth(struct Actor *self)
 void hero_a_place_targets_anim5(struct Actor *self)
 {
     struct Actor *mario;
-    u16 arcHeight;
 
     gWorld->mode.bits.advance = ADVANCE_RUNNING;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (ACTOR_ACTIVE(mario))
     {
         path_set_end(mario, (mario->baseX / 256) + mario->ofsX, (mario->baseY / 256) + mario->ofsY, 0, -1);
-        arcHeight = 0x14;
-        mario->arcHeight = arcHeight;
-        path_set_jump_speed(mario, 0x800);
+        SET_JUMP_ARC(mario, 0x14, 0x800);
     }
     HERO_ACT_ONCE(mario, HERO_JUMP);
     mario->sprite->oam.bits.flipX = 1;
@@ -1393,8 +1390,7 @@ void hero_a_place_at_child_target(struct Actor *self)
         {
             path_set_end(mario, mario->child->baseX / 0x100 + mario->child->ofsX - 0x14,
                          mario->child->baseY / 0x100 + mario->child->ofsY, mario->child->baseZ / 0x100, -1);
-            mario->arcHeight = mario->child->baseZ / 0x100 + 2;
-            path_set_jump_speed(mario, 0x500);
+            SET_JUMP_ARC(mario, mario->child->baseZ / 0x100 + 2, 0x500);
         }
         HERO_PLAY_ONCE(mario, 7, 0x2036);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
@@ -1606,8 +1602,7 @@ void body_place_at_midpoint(struct Actor *self)
     {
         midX = ((target->baseX + self->baseX) / 0x100 + target->ofsX) / 2;
         path_set_end(self, midX, ((target->baseY + self->baseY) / 0x100 + target->ofsY) / 2, 0, -1);
-        self->arcHeight = self->baseZ / 0x100 + 2;
-        path_set_jump_speed(self, 0x300);
+        SET_JUMP_ARC(self, self->baseZ / 0x100 + 2, 0x300);
     }
     self->state = body_place_at_midpoint_arc;
 }

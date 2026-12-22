@@ -241,8 +241,7 @@ void hero_b_sprite_place_height(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(luigi) - 0xC, AIM_Y(luigi), 0, -1);
-            luigi->arcHeight = luigi->baseZ / 0x100 + 4;
-            path_set_jump_speed(luigi, 0x500);
+            SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 4, 0x500);
         }
         HERO_PLAY_ONCE(luigi, 0, 0x2005);
         self->state = hero_b_active_fx;

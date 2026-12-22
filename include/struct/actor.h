@@ -342,8 +342,8 @@ union ActorWork
     {
         s32 next; /* World.slots index, -1: none */
         s32 turns;
-        s32 raised;
-        s32 height;
+        s32 tooSoon; /* letting go of the button now makes a bad throw */
+        s32 frames; /* 8.8, until that changes */
     } queue;
 
     /* the heroes run from the battle */
