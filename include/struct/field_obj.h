@@ -41,6 +41,16 @@ enum FieldObjType
     FIELD_OBJ_BLOCK
 };
 
+/* When a character or sign starts its script while a bro touches it (FieldObj.trigger) */
+enum ObjTrigger
+{
+    TRIGGER_TOUCH, /* when he begins to touch it, or a tool of his hits it */
+    TRIGGER_TOUCHING, /* in every frame */
+    TRIGGER_TALK, /* when he presses the button, which now talks */
+    TRIGGER_LOOK, /* the same for looking */
+    TRIGGER_POSE /* when he begins to touch it, or changes his pose there */
+};
+
 /* The part of the object that is also kept from the frame before (obj_store_previous copies it). */
 struct FieldObjPose
 {
@@ -271,8 +281,8 @@ struct FieldObjBro
     u8 prevContactChild : 1;
     s8 blockIndex; /* 0x33E: entry of the block hit, -1: none */
     s8 prevBlockIndex;
-    u8 contactKind; /* 0x340: contactKind of the object touched */
-    u8 prevContactKind;
+    u8 contactTrigger; /* 0x340: trigger of the object touched */
+    u8 prevContactTrigger;
     s8 contactTool; /* what touched it: -1 the bro himself, 0 the hammer, else a projectile */
     s8 prevContactTool;
     s8 pose; /* 0x344: which special animation he shows, 0: none */
@@ -459,7 +469,7 @@ struct FieldObj
     struct FieldObjAi ai; /* 0x58 */
     /* 0x20C */
     u8 active : 1; /* takes part in contacts, moves and tile checks */
-    u8 contactKind : 3; /* the action it offers a bro who touches it */
+    u8 trigger : 3; /* enum ObjTrigger */
     u16 unk20C_4 : 1;
     u8 solidToBros : 1; /* stops a bro who walks into it */
     u8 stoppedByBros : 1;

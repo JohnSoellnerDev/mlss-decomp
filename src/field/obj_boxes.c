@@ -322,7 +322,7 @@ void bro_clear_contacts(struct FieldObj *unit)
     unit->u.bro.sides = 0;
     unit->u.bro.kind = 0;
     unit->u.bro.blockIndex = 0xFF;
-    unit->u.bro.contactKind = 0;
+    unit->u.bro.contactTrigger = 0;
     unit->u.bro.contactTool = 0xFF;
     unit->u.bro.inZone = 0;
     if (unit->u.bro.onlyMeetsBoards)

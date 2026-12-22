@@ -334,7 +334,7 @@ void bro_scan_objs_above(struct FieldObj *obj, struct FieldObj **list, s32 count
                         {
                             obj->u.bro.blockIndex = other->index;
                             found = other;
-                            if (other->contactKind > 1)
+                            if (other->trigger > TRIGGER_TOUCHING)
                             {
                                 obj->u.bro.contactIndex = other->index;
                                 obj->u.bro.contactChild = depth;

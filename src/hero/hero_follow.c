@@ -60,7 +60,7 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
     u32 left;
     s32 first;
     s32 broX, broY, touchedX, touchedY, halfWidths;
-    u32 type, sides, state;
+    u32 type, sides, trigger;
     s32 against;
 
     if (bro != NULL && bro->u.bro.contactIndex == -1 && bro->active && !bro->disabled && bro->interacts)
@@ -76,7 +76,7 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
 
         if (bro->stoppedByObjs && !bro->u.bro.underground)
         {
-            // list C: an entity, or its entity->u.enemy.body
+            /* an enemy or its body */
             if (bro->u.bro.contactIndex == -1 && room->enemyStart != 0)
             {
                 slot = &room->entries[room->enemyStart];
@@ -99,7 +99,7 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
 
             if (skipEntities == 0 && bro->u.bro.contactIndex == -1)
             {
-                // the entity list: from list P on, or only list A
+                /* the characters and the signs, or only the signs */
                 if ((!room->together || bro->u.bro.leads || room->pairMove == PAIR_MOVE_UNDERGROUND ||
                      room->pairMove == PAIR_MOVE_SYNC) &&
                     room->charStart != 0)
@@ -120,7 +120,7 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                             if ((touched->type == FIELD_OBJ_CHAR && bro->u.bro.meetsChars) ||
                                 (touched->type == FIELD_OBJ_BOARD && bro->u.bro.meetsBoards))
                             {
-                                if (touched->type == FIELD_OBJ_CHAR && touched->contactKind > 1 &&
+                                if (touched->type == FIELD_OBJ_CHAR && touched->trigger > TRIGGER_TOUCHING &&
                                     bro->zOffset == 0)
                                 {
                                     broX = bro->posX;
@@ -137,7 +137,7 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                                     }
                                     else
                                     {
-                                        // touched on the side he faces: does he overlap it along that side?
+                                        /* touched on the side he faces: does he overlap it along that side? */
                                         if (gDirSideMasks[bro->heading >> 5] & (sides = bro->u.bro.sides))
                                         {
                                             switch (sides)
@@ -160,14 +160,14 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
                                         }
                                     }
                                     if (against)
-                                        bro->u.bro.contactKind = touched->contactKind;
+                                        bro->u.bro.contactTrigger = touched->trigger;
                                 }
                                 break;
                             }
                         }
                     }
                 }
-                // list D: the first entity touched
+                /* a block */
                 if (bro->u.bro.contactIndex == -1 && room->blockStart != 0)
                 {
                     struct FieldObj **dSlot = &room->entries[room->blockStart];
@@ -185,20 +185,20 @@ void bro_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntitie
     if (!room->changingPlaces && room->phase != ROOM_IDLE && room->phase <= ROOM_PLAY &&
         (room->together || bro->u.bro.leads))
     {
-        state = bro->u.bro.contactKind;
-        if (state == 2)
+        trigger = bro->u.bro.contactTrigger;
+        if (trigger == TRIGGER_TALK)
         {
             bro_set_action_set(bro, ACTIONS_TALK);
             bro_update_button(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
         }
-        else if (bro->u.bro.leads && state == 3)
+        else if (bro->u.bro.leads && trigger == TRIGGER_LOOK)
         {
             bro_set_action_set(bro, ACTIONS_LOOK);
             bro_update_button(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
         }
         else
         {
-            if (bro->u.bro.prevContactKind == bro->u.bro.contactKind)
+            if (bro->u.bro.prevContactTrigger == bro->u.bro.contactTrigger)
                 return;
             bro_restore_action_set(bro);
             bro_update_button(room, bro, bro->u.bro.leads ? 0 : room->together, 0);
@@ -617,6 +617,25 @@ void bro_press_button(struct Room *obj, struct FieldObj *sub)
 
 extern const struct GlowStep gHandChargeSteps[];
 
+/* The hammer meets the object the bro touches: a barrel breaks, a rock only if the hammer is good enough for it. */
+#define BRO_HAMMER_HIT_OBJ(room, unit)                                                                \
+    {                                                                                                 \
+        struct FieldObj *entry = (room)->entries[(unit)->u.bro.contactIndex];                         \
+                                                                                                      \
+        if (entry->type == FIELD_OBJ_BARREL ||                                                        \
+            (entry->type == FIELD_OBJ_ROCK && hammer_level(room) > (entry->defWord1.word & 3)))       \
+        {                                                                                             \
+            (unit)->u.bro.hasStruck = 1;                                                              \
+            if (entry->type == FIELD_OBJ_ROCK)                                                        \
+            {                                                                                         \
+                serial_schedule(0, 0xF, 0);                                                           \
+                play_sound(SOUND_BARREL_BREAK, -1);                                                   \
+            }                                                                                         \
+        }                                                                                             \
+        else                                                                                          \
+            (unit)->action = ((unit)->sprite->frame == 3) ? BRO_HAMMER_HIT_HIGH : BRO_HAMMER_HIT_LOW; \
+    }
+
 /* One frame of what a bro does on his own (BRO_HAMMER_SWING and on). */
 void bro_step_action(struct Room *obj, struct FieldObj *sub)
 {
@@ -644,7 +663,6 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
     case BRO_HAMMER_SWING:
     {
         u8 contact;
-        struct FieldObj *entry;
         u32 record;
 
         contact = 0;
@@ -660,21 +678,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
                         sub->action = BRO_HAMMER_HIT_LOW;
                 }
                 else if (contact != 0)
-                {
-                    entry = obj->entries[sub->u.bro.contactIndex];
-                    if (entry->type == FIELD_OBJ_BARREL ||
-                        (entry->type == FIELD_OBJ_ROCK && hammer_level(obj) > (entry->defWord1.word & 3)))
-                    {
-                        sub->u.bro.hasStruck = 1;
-                        if (entry->type == FIELD_OBJ_ROCK)
-                        {
-                            serial_schedule(0, 0xF, 0);
-                            play_sound(SOUND_BARREL_BREAK, -1);
-                        }
-                    }
-                    else
-                        sub->action = (sub->sprite->frame == 3) ? BRO_HAMMER_HIT_HIGH : BRO_HAMMER_HIT_LOW;
-                }
+                    BRO_HAMMER_HIT_OBJ(obj, sub)
                 else
                     sub->action = (sub->sprite->frame == 3) ? BRO_HAMMER_STOP_HIGH : BRO_HAMMER_STOP_LOW;
             }
@@ -684,21 +688,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
                     sub->action = BRO_HAMMER_HIT_LOW;
             }
             else if (contact != 0)
-            {
-                entry = obj->entries[sub->u.bro.contactIndex];
-                if (entry->type == FIELD_OBJ_BARREL ||
-                    (entry->type == FIELD_OBJ_ROCK && hammer_level(obj) > (entry->defWord1.word & 3)))
-                {
-                    sub->u.bro.hasStruck = 1;
-                    if (entry->type == FIELD_OBJ_ROCK)
-                    {
-                        serial_schedule(0, 0xF, 0);
-                        play_sound(SOUND_BARREL_BREAK, -1);
-                    }
-                }
-                else
-                    sub->action = (sub->sprite->frame == 3) ? BRO_HAMMER_HIT_HIGH : BRO_HAMMER_HIT_LOW;
-            }
+                BRO_HAMMER_HIT_OBJ(obj, sub)
             else
                 sub->action = (sub->sprite->frame == 3) ? BRO_HAMMER_STOP_HIGH : BRO_HAMMER_STOP_LOW;
         }
@@ -708,16 +698,9 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
             break;
         record = sub->sprite->anim;
         if (sub->u.bro.mini)
-        {
-            if (sub->sprite->frame == 3)
-                record += 10;
-            else
-                record += 5;
-        }
-        else if (sub->sprite->frame == 3)
-            record += 10;
+            record += (sub->sprite->frame == 3) ? 10 : 5;
         else
-            record += 5;
+            record += (sub->sprite->frame == 3) ? 10 : 5;
         sprite_set_anim(sub->sprite, record, 0, NULL, 0);
         sub->u.bro.counter = 20;
         break;
@@ -1894,9 +1877,6 @@ void bros_enter_room(struct Room *obj)
     obj->front->prev.posZ = obj->front->posZ;
     obj->front->prev.zOffset = obj->front->zOffset;
     obj->front->slopeDir = obj->front->layers = obj->front->prev.slopeDir = obj->front->prev.layers = 0;
-    if (ROOM_BYTE(obj, 0x2B8))
-    {
-    }
     if (obj->pairMove == PAIR_MOVE_DASH)
     {
         obj->timer = 4;
@@ -2065,6 +2045,7 @@ void bros_check_on_map(struct Room *obj)
     }
 }
 
+/* The same as hammer_level. */
 static inline u32 bros_hammer_level(void)
 {
     u32 level;

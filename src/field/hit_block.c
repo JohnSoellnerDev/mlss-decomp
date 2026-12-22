@@ -67,7 +67,7 @@ struct FieldObj *block_init_from_map(struct FieldObj *obj, u8 *entry, u16 blockI
 
     obj->visible = 1;
     obj->hasShadow = 1;
-    obj->contactKind = 0;
+    obj->trigger = TRIGGER_TOUCH;
     obj->unk20C_4 = 0;
     obj->solidToBros = 1;
     obj->stoppedByBros = 1;

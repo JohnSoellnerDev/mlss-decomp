@@ -313,7 +313,7 @@ s8 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void 
         }
         break;
     case 3:
-        obj->contactKind = operand;
+        obj->trigger = operand;
         break;
     case 4:
         obj->boxOfsY = operand;
@@ -432,7 +432,7 @@ s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
 /* Script command: args are (op, slot, value). The slot picks an entity of the owner's list.
    op 0: set the entity's 8.8 speed (obj_set_move_speed) to a whole number or, with PARAM_FRACTION,
          to n/16; a slot with bit 0x40 set means the leading bro.
-   op 1: set the sprite's object mode.   op 2: set contactKind.   op 3: set boxOfsY.
+   op 1: set the sprite's object mode.   op 2: set trigger.   op 3: set boxOfsY.
    op 4: value bit 15 is the new state of the flags picked by bits 4..0 (what it is solid
          to and stopped by, and touchable); the bros also mark themselves in gFieldScript->brosMarked.
    Always returns 1. */
@@ -468,7 +468,7 @@ s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
         ent = *(SCRIPT_ROOM(owner)->entries + slot);
         {
             s32 value = args[0];
-            ent->contactKind = value;
+            ent->trigger = value;
         }
         break;
     case 3:

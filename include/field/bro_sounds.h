@@ -16,6 +16,7 @@ enum BroSound
     SOUND_SPLASH = 0x57,
     SOUND_SPIN = 0x5D,
     SOUND_PEG = 0x8E,
+    SOUND_HIDDEN_BLOCK = 0x95,
     SOUND_SWIM = 0xD7,
     SOUND_SYNC = 0xDA,
     SOUND_DASH = 0xDB,

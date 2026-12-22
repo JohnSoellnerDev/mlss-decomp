@@ -35,7 +35,7 @@ struct FieldObj *load_object_def(u16 def, u8 index, struct FieldObj *obj)
     enabled = entry[0x10] & 1;
     obj->active = enabled;
     obj->visible = enabled;
-    FIELD_OBJ_SET(obj, contactKind, (entry[0x10] >> 1) & 7)
+    FIELD_OBJ_SET(obj, trigger, (entry[0x10] >> 1) & 7)
     FIELD_OBJ_SET(obj, unk20C_4, (entry[0x10] >> 4) & 1)
     FIELD_OBJ_SET(obj, solidToBros, (entry[0x10] >> 5) & 1)
     FIELD_OBJ_SET(obj, stoppedByBros, (entry[0x10] >> 6) & 1)
@@ -88,7 +88,7 @@ void init_object_from_def(u8 index, struct FieldObj *source, struct FieldObj *ob
     obj->boxWidth = entry[2] << 8;
     obj->boxHeight = entry[3] << 8;
     obj->boxDepth = entry[4] << 8;
-    FIELD_OBJ_SET(obj, contactKind, source->contactKind)
+    FIELD_OBJ_SET(obj, trigger, source->trigger)
     obj->unk20C_4 = source->unk20C_4;
     obj->solidToBros = source->solidToBros;
     obj->stoppedByBros = source->stoppedByBros;

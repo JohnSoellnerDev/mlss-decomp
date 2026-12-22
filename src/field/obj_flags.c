@@ -504,7 +504,7 @@ struct FieldObj *bro_init(struct FieldObj *obj, s32 def, u32 index)
     obj->u.bro.blockIndex = 0xFF;
     obj->u.bro.zoneWidth = 0xE;
     obj->u.bro.zoneHeight = 7;
-    obj->u.bro.contactKind = 0;
+    obj->u.bro.contactTrigger = 0;
     obj->u.bro.busy = 0;
     obj->u.bro.joined = 0;
     obj->u.bro.queuePos = 0;
@@ -598,7 +598,7 @@ void bro_end_frame(struct FieldObj *obj)
     FIELD_OBJ_SET(obj, u.bro.prevContactByShot, obj->u.bro.contactByShot);
     obj->u.bro.prevContactChild = obj->u.bro.contactChild;
     obj->u.bro.prevBlockIndex = obj->u.bro.blockIndex;
-    obj->u.bro.prevContactKind = obj->u.bro.contactKind;
+    obj->u.bro.prevContactTrigger = obj->u.bro.contactTrigger;
     obj->u.bro.prevContactTool = obj->u.bro.contactTool;
     FIELD_OBJ_SET(obj, u.bro.prevSides, obj->u.bro.sides);
     FIELD_OBJ_SET(obj, u.bro.prevKind, obj->u.bro.kind);

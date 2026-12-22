@@ -2,6 +2,7 @@
  * before a battle. */
 
 #include "global.h"
+#include "field/bro_sounds.h"
 #include "struct/canvas.h"
 #include "scene/scene_modes.h"
 #include "struct/script.h"
@@ -284,6 +285,18 @@ static inline u32 zone_script(struct RoomZone *zone)
     return (zone->script[3] << 24) | (zone->script[2] << 16) | (zone->script[1] << 8) | zone->script[0];
 }
 
+/* Whether the object starts its script because of what bro `which` does (enum ObjTrigger). */
+#define OBJ_TRIGGERED(room, target, unit, button, which)                                                    \
+    (((target)->trigger == TRIGGER_TOUCH &&                                                                 \
+      ((unit)->u.bro.contactIndex != (unit)->u.bro.prevContactIndex ||                                      \
+       ((unit)->u.bro.contactTool != -1 && (unit)->u.bro.contactTool != (unit)->u.bro.prevContactTool))) || \
+     ((target)->trigger == TRIGGER_POSE && ((unit)->u.bro.contactIndex != (unit)->u.bro.prevContactIndex || \
+                                            (unit)->u.bro.pose != (unit)->u.bro.prevPose)) ||               \
+     (target)->trigger == TRIGGER_TOUCHING ||                                                               \
+     ((((target)->trigger == TRIGGER_TALK && (button)->action == BUTTON_TALK) ||                            \
+       ((target)->trigger == TRIGGER_LOOK && (button)->action == BUTTON_LOOK)) &&                           \
+      room_test_keys(room, which)))
+
 /* Starts what the bros have set off: the script of a zone, of a character or a sign, a battle with an enemy,
  * what comes out of a block, or a rock or barrel that breaks. Then keeps all positions for the next frame. */
 void room_run_triggers(struct Task *task)
@@ -416,46 +429,27 @@ void room_run_triggers(struct Task *task)
                         ent = entries[unit->u.bro.contactIndex];
                         switch (ent->type)
                         {
-                        case 0:
+                        case FIELD_OBJ_BRO:
                             if (obj->joinsOnTouch)
                                 break;
-                        case 1:
+                            /* fallthrough */
+                        case FIELD_OBJ_CHAR:
                             if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsChars &&
-                                ((ent->contactKind == 0 &&
-                                  (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
-                                   (unit->u.bro.contactTool != -1 &&
-                                    unit->u.bro.contactTool != unit->u.bro.prevContactTool))) ||
-                                 (ent->contactKind == 4 &&
-                                  (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
-                                   unit->u.bro.pose != unit->u.bro.prevPose)) ||
-                                 ent->contactKind == 1 ||
-                                 (((ent->contactKind == 2 && slot->action == BUTTON_TALK) ||
-                                   (ent->contactKind == 3 && slot->action == BUTTON_LOOK)) &&
-                                  room_test_keys(obj, i))))
+                                OBJ_TRIGGERED(obj, ent, unit, slot, i))
                             {
                                 room_start_obj_script(obj, unit, ent);
                                 i = 2;
                             }
                             break;
-                        case 2:
+                        case FIELD_OBJ_BOARD:
                             if (ent->defWord1.word != 0 && ent->interacts && unit->u.bro.meetsBoards &&
-                                ((ent->contactKind == 0 &&
-                                  (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
-                                   (unit->u.bro.contactTool != -1 &&
-                                    unit->u.bro.contactTool != unit->u.bro.prevContactTool))) ||
-                                 (ent->contactKind == 4 &&
-                                  (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
-                                   unit->u.bro.pose != unit->u.bro.prevPose)) ||
-                                 ent->contactKind == 1 ||
-                                 (((ent->contactKind == 2 && slot->action == BUTTON_TALK) ||
-                                   (ent->contactKind == 3 && slot->action == BUTTON_LOOK)) &&
-                                  room_test_keys(obj, i))))
+                                OBJ_TRIGGERED(obj, ent, unit, slot, i))
                             {
                                 room_start_obj_script(obj, unit, ent);
                                 i = 2;
                             }
                             break;
-                        case 7:
+                        case FIELD_OBJ_BLOCK:
                             if (!ent->u.block.hittable || ent->u.block.bumpStep != -1)
                                 break;
                             if (!unit->u.bro.meetsBlocks)
@@ -479,7 +473,7 @@ void room_run_triggers(struct Task *task)
                                 else
                                 {
                                     OBJ_CALL(ent, showSprite);
-                                    play_sound(0x95, -1);
+                                    play_sound(SOUND_HIDDEN_BLOCK, -1);
                                 }
                             }
                             else if (obj_contact_word(unit) & 1)
@@ -487,7 +481,7 @@ void room_run_triggers(struct Task *task)
                                 room_start_obj_script(obj, unit, ent);
                             }
                             break;
-                        case 3:
+                        case FIELD_OBJ_ENEMY:
                             if (obj->phase != ROOM_PLAY)
                                 break;
                             if (!unit->u.bro.meetsEnemies)
@@ -507,7 +501,6 @@ void room_run_triggers(struct Task *task)
                                     mode = BATTLE_START_TOUCH;
                                 else if (ent->u.enemy.spiked == 1)
                                 {
-                                    /* spiked == 1 */
                                     mode = gParty->bros[unit->index].gearStat[1] == 1
                                                ? BATTLE_START_SPIKE_GEAR
                                                : BATTLE_START_SPIKED;
@@ -539,7 +532,7 @@ void room_run_triggers(struct Task *task)
                             }
                             unit->u.bro.contactIndex = -1;
                             return;
-                        case 5:
+                        case FIELD_OBJ_ROCK:
                             if (unit->u.bro.contactTool != 0)
                                 break;
                             if (hammer_level(obj) <= (ent->defWord1.word & 3))
@@ -550,7 +543,7 @@ void room_run_triggers(struct Task *task)
                             obj_set_active(ent, 0);
                             set_flag(gSaveData->roomFlags, NULL, ent->defWord1.bits.flagId + 0x1160, 1);
                             break;
-                        case 4:
+                        case FIELD_OBJ_BARREL:
                             if (unit->u.bro.contactTool != 0)
                                 break;
                             ent->state = 1;
