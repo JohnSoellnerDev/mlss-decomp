@@ -202,7 +202,7 @@ void hero_b_step_reach_13a4(struct Actor *self)
             if (step_in_window(luigi, windowLo, stepEnd))
             {
                 set_body_part(mario, 0xFF000001, 8, -0x28, 0);
-                if ((gSys.keys[1].pressed & 1) != 0)
+                if ((gSys.keys[1].pressed & A_BUTTON) != 0)
                 {
                     body_set_pose(7, mario, 8, -0x28);
                     obj_free_parts(mario);
@@ -228,7 +228,8 @@ void hero_b_step_reach_13a4(struct Actor *self)
                 }
                 else if (luigi->progress <= stepEnd)
                 {
-                    if ((gSys.keys[1].pressed & 0xFF000001) != 0 || (gSys.keys[1].pressed & 3) != 0)
+                    if ((gSys.keys[1].pressed & 0xFF000001) != 0 ||
+                        (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                     {
                         press_mark_a_done();
                         if (!press_others_open(0xFF000001))
@@ -444,7 +445,7 @@ void hero_a_fall_settle_211c(struct Actor *self)
             if (step_in_window(luigi, zero, full))
             {
                 set_body_part(luigi, 3, 0, -0x10, 1);
-                if ((gSys.keys[1].pressed & 3) != 0)
+                if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                     SET_TIMING_RESULT(luigi, TIMING_HIT);
             }
 
@@ -461,7 +462,7 @@ void hero_a_fall_settle_211c(struct Actor *self)
                     display_flush();
                     obj_free_parts(luigi);
                 }
-                else if (luigi->progress <= end && (gSys.keys[1].pressed & 3) != 0)
+                else if (luigi->progress <= end && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                 {
                     gWorld->mode.bits.pressDone |= 3;
                     if ((gWorld->mode.bits.pressDone & ~3) == 0)

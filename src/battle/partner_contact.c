@@ -45,7 +45,6 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
     s32 x;
     s32 z;
     s32 factor;
-    s32 t;
     s32 targetLevel;
     s32 targetStrength;
     s32 actorStrength;
@@ -313,9 +312,8 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
         }
 
         factor = action_factor(actor, target, hit);
-        t = factor * scale;
 
-        power = t / 0x100;
+        power = (factor * scale) / 0x100;
         switch (mode)
         {
         case 2:

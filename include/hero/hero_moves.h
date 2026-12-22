@@ -2,6 +2,7 @@
 #define GUARD_HERO_HERO_MOVES_H
 
 #include "actor/actor_candidates.h"
+#include "gfx/model_parts.h"
 #include "gfx/sprite_objects.h"
 #include "global.h"
 #include "struct/actor.h"
@@ -20,6 +21,25 @@
     {                                                 \
         sprite_set_action(actor, action, picture, 0); \
         (actor)->sprite->flags.bits.mode = ANIM_LOOP; \
+    }
+
+/* Bends the path the actor has just got (place_targets) into a jump onto the target's top. The higher that
+ * is, the less the jump rises above it: by rise / (top * top / 64 + flat) pixels. */
+#define JUMP_ON_TOP(actor, target, rise, flat, speed) \
+    {                                                 \
+        s32 top;                                      \
+                                                      \
+        if ((target) == &(target)->part->body)        \
+            top = (target)->ofsZ;                     \
+        else                                          \
+        {                                             \
+            find_frame_entry(target, 0);              \
+            top = (target)->boxMaxZ;                  \
+        }                                             \
+        top += (target)->baseZ / 0x100;               \
+        top += DIV(rise, top * top / 64 + (flat));    \
+        (actor)->arcHeight = top;                     \
+        set_motion_offsets(actor, speed);             \
     }
 
 /* What a hero does as long as it is in play */

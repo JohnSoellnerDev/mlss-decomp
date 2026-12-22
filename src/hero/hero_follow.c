@@ -1870,7 +1870,6 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
 u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
 {
     struct RoomExit *exit;
-    u8 otherFlags;
     u8 zoneFlag2;
     zoneFlag2 = zoneFlag2Arg.value;
 

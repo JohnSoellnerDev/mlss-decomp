@@ -443,11 +443,6 @@ void marker_flag800_update(struct ActorPart *obj)
     s32 linkY;
     s32 frame;
     s16 bank;
-    s32 bankBit;
-    s32 bankPos;
-    s32 step;
-    u16 mask;
-    s32 bankBits;
     s32 ringIndex;
     s32 frameS;
     s32 rangeLo;

@@ -555,19 +555,7 @@ void partner_chase_pair_step(struct Actor *self)
             else if (ACTOR_ACTIVE(child))
             {
                 place_targets(child, AIM_X(partner) + 4, AIM_Y(partner), AIM_Z(partner) - 8, -1);
-                if (partner == &partner->part->body)
-                {
-                    height = partner->ofsZ;
-                }
-                else
-                {
-                    find_frame_entry(partner, 0);
-                    height = partner->boxMaxZ;
-                }
-                height += partner->baseZ / 0x100;
-                height += DIV(0x640, (height * height) / 0x40 + 0x28);
-                child->arcHeight = height;
-                set_motion_offsets(child, 0x480);
+                JUMP_ON_TOP(child, partner, 0x640, 0x28, 0x480);
             }
             /* handle / (1 - order * handle * 18 / 0x4000), 1.14 fixed point */
             child->motionStart = MATH_ROUTINE(s32 (*)(s32, s32, s32), iwram_div)(
@@ -1095,7 +1083,6 @@ void child_hold_settle(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
-    s32 phase;
 
     step_motion(self);
     if (arc_mark_reached(self) && ACTOR_ACTIVE(self))

@@ -37,8 +37,6 @@ void hero_a_go_to_partner(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *target;
-    s32 x;
-    s32 y;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
@@ -55,9 +53,7 @@ void hero_a_go_to_partner(struct Actor *self)
     play_sound(0x3F, -1);
     if (ACTOR_ACTIVE(mario))
     {
-        x = AIM_X(target) - 0x20;
-        y = AIM_Y(target);
-        place_targets(mario, x, y, 0, -1);
+        place_targets(mario, AIM_X(target) - 0x20, AIM_Y(target), 0, -1);
         set_motion_start(mario, 0x300);
     }
     HERO_REST(mario);
@@ -135,7 +131,7 @@ void hero_a_step_with_input(struct Actor *self)
         mario->flags.bits.absTarget = 0;
     if (TIMING_RESULT(mario) == TIMING_PENDING)
     {
-        if (step_in_window(mario, stepStart, stepEnd) && (gSys.keys[1].pressed & 1))
+        if (step_in_window(mario, stepStart, stepEnd) && (gSys.keys[1].pressed & A_BUTTON))
             SET_TIMING_RESULT(mario, TIMING_HIT);
         if (TIMING_RESULT(mario) == TIMING_PENDING)
         {
@@ -146,7 +142,8 @@ void hero_a_step_with_input(struct Actor *self)
             }
             else
             {
-                if (mario->progress <= stepEnd && ((gSys.keys[1].pressed & 1) || (gSys.keys[1].pressed & 3)))
+                if (mario->progress <= stepEnd &&
+                    ((gSys.keys[1].pressed & A_BUTTON) || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))))
                 {
                     press_mark_a_done();
                     if (!press_b_open())
@@ -395,7 +392,6 @@ void hero_b_go_to_partner(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    s32 x;
 
     if ((self->part->status & STATUS_HEAVY) != 0)
     {
@@ -410,8 +406,7 @@ void hero_b_go_to_partner(struct Actor *self)
     play_sound(0x3F, -1);
     if (ACTOR_ACTIVE(luigi))
     {
-        x = AIM_X(target) - 0x28;
-        place_targets(luigi, x, AIM_Y(target), 0, -1);
+        place_targets(luigi, AIM_X(target) - 0x28, AIM_Y(target), 0, -1);
         set_motion_start(luigi, 0x300);
     }
     HERO_REST(luigi);
@@ -483,7 +478,7 @@ void hero_b_step_with_input(struct Actor *self)
         luigi->flags.bits.absTarget = 0;
     if (TIMING_RESULT(luigi) == TIMING_PENDING)
     {
-        if (step_in_window(luigi, stepStart, stepEnd) && (gSys.keys[1].pressed & 2))
+        if (step_in_window(luigi, stepStart, stepEnd) && (gSys.keys[1].pressed & B_BUTTON))
             SET_TIMING_RESULT(luigi, TIMING_HIT);
         if (TIMING_RESULT(luigi) == TIMING_PENDING)
         {
@@ -492,7 +487,7 @@ void hero_b_step_with_input(struct Actor *self)
                 press_mark_b_done();
                 SET_TIMING_RESULT(luigi, TIMING_MISSED);
             }
-            else if (luigi->progress <= stepEnd && (gSys.keys[1].pressed & 3) != 0)
+            else if (luigi->progress <= stepEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
                 press_mark_b_done();
                 if (!press_a_open())

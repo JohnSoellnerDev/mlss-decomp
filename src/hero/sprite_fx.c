@@ -127,7 +127,7 @@ void hero_a_partner_action_b054(struct Actor *self)
             else if (gWorld->mode.bits.advance == ADVANCE_HINT)
                 set_body_part(mario, 0xFF000000, -0x18, 0, 0);
 
-            if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & 1) != 0)
+            if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON) != 0)
             {
                 body_set_pose(7, mario, -0x24, 0);
                 obj_free_parts(luigi);
@@ -143,7 +143,7 @@ void hero_a_partner_action_b054(struct Actor *self)
                 }
                 SET_TIMING_RESULT(mario, TIMING_OTHER_BUTTON);
             }
-            else if ((gSys.keys[1].pressed & 2) != 0)
+            else if ((gSys.keys[1].pressed & B_BUTTON) != 0)
             {
                 body_set_pose(1, luigi, 0x2E, -8);
                 obj_free_parts(luigi);
@@ -175,7 +175,7 @@ void hero_a_partner_action_b054(struct Actor *self)
                 obj_free_parts(luigi);
                 obj_free_parts(mario);
             }
-            else if (mario->progress <= end && (gSys.keys[1].pressed & 3) != 0)
+            else if (mario->progress <= end && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
                 pair_mode_set(2);
                 if (!pair_mode_other(2))
@@ -372,8 +372,6 @@ void hero_a_place_jump_arc(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    s32 top;
-    s32 divisor;
     s32 (*div)(s32, s32);
 
     if (ACTOR_ACTIVE(luigi))
@@ -384,21 +382,7 @@ void hero_a_place_jump_arc(struct Actor *self)
     {
         place_targets(mario, mario->baseX / 0x100, mario->baseY / 0x100, AIM_Z(target) + 6, -1);
         /* the target's top: its own z offset if it is its data's main self, else its frame's */
-        if (target == &target->part->body)
-        {
-            top = target->ofsZ;
-        }
-        else
-        {
-            find_frame_entry(target, 0);
-            top = target->boxMaxZ;
-        }
-        top += target->baseZ / 0x100;
-        div = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);
-        divisor = (top * top) / 0x40 + 0x30;
-        top += div(0x900, divisor);
-        mario->arcHeight = top;
-        set_motion_offsets(mario, 0x300);
+        JUMP_ON_TOP(mario, target, 0x900, 0x30, 0x300);
     }
     SET_TIMING_RESULT(mario, TIMING_PENDING);
     self->state = hero_a_jump_step_bc114;
@@ -618,7 +602,6 @@ void hero_b_fx_anim_reset(struct Actor *self)
 void hero_b_active_place_action(struct Actor *self)
 {
     struct Actor *luigi;
-    s32 x;
     u16 arcHeight;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -628,8 +611,7 @@ void hero_b_active_place_action(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             // Own target, 8.8 fixed point rounded toward 0.
-            x = AIM_X(luigi) - 0x20;
-            place_targets(luigi, x, AIM_Y(luigi), 0, -1);
+            place_targets(luigi, AIM_X(luigi) - 0x20, AIM_Y(luigi), 0, -1);
             arcHeight = 0x18;
             luigi->arcHeight = arcHeight;
             set_motion_offsets(luigi, 0x400);
@@ -648,15 +630,13 @@ void hero_b_active_place_action(struct Actor *self)
 void hero_a_ready_place_mode(struct Actor *self)
 {
     struct Actor *mario;
-    s32 x;
     u16 height;
 
     gWorld->mode.bits.advance = ADVANCE_RUNNING;
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (ACTOR_ACTIVE(mario))
     {
-        x = AIM_X(mario);
-        place_targets(mario, x, AIM_Y(mario), 0x17, -1);
+        place_targets(mario, AIM_X(mario), AIM_Y(mario), 0x17, -1);
         height = 0x18;
         mario->arcHeight = height;
         set_motion_offsets(mario, 0x300);
@@ -672,7 +652,6 @@ void hero_pair_b_follow_partner(struct Actor *self)
     struct Actor *mario;
     struct Actor *luigi;
     struct Actor *target;
-    s32 x;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
@@ -684,8 +663,7 @@ void hero_pair_b_follow_partner(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             /* 8.8 fixed point to pixels, rounding towards zero */
-            x = AIM_X(target) + 0x18;
-            place_targets(luigi, x, AIM_Y(target), 0, -1);
+            place_targets(luigi, AIM_X(target) + 0x18, AIM_Y(target), 0, -1);
             set_motion_start(luigi, 0x166);
         }
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -736,7 +714,7 @@ void hero_b_step_window_bcd28(struct Actor *self)
         if (step_in_window(luigi, leadNear, stepEnd))
         {
             set_body_part(luigi, 2, 0x18, 0, 0);
-            if ((gSys.keys[1].pressed & 2) != 0)
+            if ((gSys.keys[1].pressed & B_BUTTON) != 0)
             {
                 obj_free_parts(luigi);
                 press_mark_b_done();
@@ -759,7 +737,7 @@ void hero_b_step_window_bcd28(struct Actor *self)
                 display_flush();
                 obj_free_parts(luigi);
             }
-            else if (luigi->progress <= stepEnd && (gSys.keys[1].pressed & 3) != 0)
+            else if (luigi->progress <= stepEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
                 press_mark_b_done();
                 if ((gWorld->mode.bits.pressOpen & ~2) == 0)
@@ -803,7 +781,6 @@ void hero_a_link_partner_fx(struct Actor *self)
 {
     struct Actor *mario;
     struct Actor *target;
-    s32 x;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     target = self->target;
@@ -820,8 +797,7 @@ void hero_a_link_partner_fx(struct Actor *self)
         if (target->part->hp > 0 || target->part->battleFlags.bits.staysUp)
         {
             // Target position, 8.8 fixed point rounded toward 0.
-            x = AIM_X(target);
-            effect_spawn_at(0, x, AIM_Y(target), 0, target);
+            effect_spawn_at(0, AIM_X(target), AIM_Y(target), 0, target);
         }
         self->state = hero_a_sprite_place_pose6;
     }
@@ -833,7 +809,6 @@ void hero_a_link_partner_fx(struct Actor *self)
 void hero_a_sprite_place_pose6(struct Actor *self)
 {
     struct Actor *mario;
-    s32 x;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
     if (mario->sprite->flags.bits.animDone) /* animation done */
@@ -841,8 +816,7 @@ void hero_a_sprite_place_pose6(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             // Own target, 8.8 fixed point rounded toward 0.
-            x = AIM_X(mario) - 0x20;
-            place_targets(mario, x, AIM_Y(mario), 0, -1);
+            place_targets(mario, AIM_X(mario) - 0x20, AIM_Y(mario), 0, -1);
             mario->arcHeight = mario->baseZ / 0x100 + 2;
             set_motion_offsets(mario, 0x300);
         }
@@ -1028,7 +1002,7 @@ void hero_a_press_link_080bdbb0(struct Actor *self)
     target = self->target;
     step_motion(mario);
     set_body_part(mario, 1, 0x18, 4, 0);
-    if (gSys.keys[1].pressed & 1)
+    if (gSys.keys[1].pressed & A_BUTTON)
         mario->work.dash.presses++;
     if ((mario->motionSpeed == 0x100 && mario->work.dash.presses > 0) || mario->work.dash.presses > 2)
     {
@@ -1086,11 +1060,7 @@ void hero_a_press_link_080bdbb0(struct Actor *self)
     {
         if (ACTOR_ACTIVE(mario))
         {
-            s32 x;
-            s32 y;
-            x = AIM_X(mario);
-            y = AIM_Y(mario);
-            place_targets(mario, x, y, 0, -1);
+            place_targets(mario, AIM_X(mario), AIM_Y(mario), 0, -1);
             set_motion_speed_aux(mario, 0, 0x66);
         }
         HERO_ACT_ONCE(mario, HERO_FALL);
@@ -1288,7 +1258,7 @@ void hero_a_timer_step_080be698(struct Actor *self)
         if (step_in_window(mario, start, end))
         {
             set_body_part(mario, 1, -0x18, 0, 0);
-            if ((gSys.keys[1].pressed & 1) != 0)
+            if ((gSys.keys[1].pressed & A_BUTTON) != 0)
             {
                 body_set_pose(1, mario, -0x2A, 0x10);
                 obj_free_parts(mario);
@@ -1314,7 +1284,7 @@ void hero_a_timer_step_080be698(struct Actor *self)
             }
             else if (mario->progress <= end)
             {
-                if (gSys.keys[1].pressed & 1 || (gSys.keys[1].pressed & 3) != 0)
+                if (gSys.keys[1].pressed & A_BUTTON || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                 {
                     press_mark_a_done();
                     if ((gWorld->mode.bits.pressOpen & ~1) == 0)
@@ -1466,8 +1436,6 @@ void hero_b_shift_place_pose_next(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     s32 targetY;
-    s32 x;
-    s32 y;
 
     if (luigi->sprite->flags.bits.animDone)
     {
@@ -1476,9 +1444,8 @@ void hero_b_shift_place_pose_next(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             targetY = luigi->baseY / 0x100;
-            x = obj_last_x(world_tracked_obj()) + 0x110;
-            y = obj_last_y(world_tracked_obj()) + targetY;
-            place_targets(luigi, x, y, 0, -1);
+            place_targets(luigi, obj_last_x(world_tracked_obj()) + 0x110,
+                          obj_last_y(world_tracked_obj()) + targetY, 0, -1);
             set_motion_start(luigi, 0x400);
         }
         HERO_REST(luigi);
@@ -1590,7 +1557,7 @@ void hero_wait_then_hand_over(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
-    if ((gSys.keys[1].pressed & 3) != 0 && ACTOR_ACTIVE(self))
+    if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0 && ACTOR_ACTIVE(self))
         self->state = hero_a_hand_over;
     if (target->state != NULL)
     {
@@ -1640,7 +1607,7 @@ void hero_a_step_wait_f5c8(struct Actor *self)
         if (step_in_window(mario, stepStart, stepEnd))
         {
             set_body_part(luigi, 2, 0x18, 0, 0);
-            if ((gSys.keys[1].pressed & 2) != 0)
+            if ((gSys.keys[1].pressed & B_BUTTON) != 0)
             {
                 obj_free_parts(luigi);
                 press_mark_b_done();
@@ -1663,7 +1630,7 @@ void hero_a_step_wait_f5c8(struct Actor *self)
                 display_flush();
                 obj_free_parts(luigi);
             }
-            else if (mario->progress <= stepEnd && (gSys.keys[1].pressed & 3) != 0)
+            else if (mario->progress <= stepEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
                 press_mark_b_done();
                 if ((gWorld->mode.bits.pressOpen & ~2) == 0)
@@ -1755,8 +1722,6 @@ void hero_a_active_setup(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct ActorPart *data;
-    s32 x;
-    s32 y;
 
     step_motion(mario);
     if (mario->flags.motion.done)
@@ -1767,9 +1732,8 @@ void hero_a_active_setup(struct Actor *self)
         if (ACTOR_ACTIVE(mario))
         {
             data = mario->part;
-            x = data->homeX / 0x100 + 0x10;
-            y = data->homeY / 0x100 + 0x18;
-            place_targets(mario, x, y, data->homeZ / 0x100 + 8, -1);
+            place_targets(mario, data->homeX / 0x100 + 0x10, data->homeY / 0x100 + 0x18,
+                          data->homeZ / 0x100 + 8, -1);
             set_motion_start(mario, 0x180);
         }
         self->state = hero_b_take_a_position;
@@ -1783,7 +1747,6 @@ void hero_b_take_a_position(struct Actor *self)
 {
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct ActorPart *data;
 
     step_motion(mario);
     luigi->posX = mario->posX;
@@ -1793,8 +1756,7 @@ void hero_b_take_a_position(struct Actor *self)
         play_sound(0x2b, -1);
         if (ACTOR_ACTIVE(mario))
         {
-            data = mario->part;
-            place_targets(mario, HOME_PX(data), -1);
+            place_targets(mario, HOME_PX(mario->part), -1);
             mario->arcHeight = mario->part->homeZ / 0x100 + 0x20;
             set_motion_offsets(mario, 0x500);
         }
@@ -1818,14 +1780,12 @@ void hero_b_take_a_position(struct Actor *self)
 void hero_b_visible_place(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    struct ActorPart *data;
 
     if (luigi->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(luigi))
         {
-            data = luigi->part;
-            place_targets(luigi, HOME_PX(data), -1);
+            place_targets(luigi, HOME_PX(luigi->part), -1);
             luigi->arcHeight = luigi->part->homeZ / 0x100 + 0x20;
             set_motion_offsets(luigi, 0x500);
         }

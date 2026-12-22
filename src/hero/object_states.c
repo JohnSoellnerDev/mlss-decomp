@@ -124,7 +124,7 @@ void hero_b_step_window_d72e4(struct Actor *self)
         if (step_in_window(luigi, mark, full))
         {
             set_body_part(mario, 1, -8, -0x24, 0);
-            if ((gSys.keys[1].pressed & 1) != 0)
+            if ((gSys.keys[1].pressed & A_BUTTON) != 0)
             {
                 body_set_pose(1, mario, 0x2E, -8);
                 obj_free_parts(mario);
@@ -151,7 +151,7 @@ void hero_b_step_window_d72e4(struct Actor *self)
         }
         else if (luigi->progress <= full)
         {
-            if ((gSys.keys[1].pressed & 1) != 0 || (gSys.keys[1].pressed & 3) != 0)
+            if ((gSys.keys[1].pressed & A_BUTTON) != 0 || (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
                 press_mark_a_done();
                 if (!press_b_open())

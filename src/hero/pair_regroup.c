@@ -189,7 +189,6 @@ void hero_b_step_end_d354(struct Actor *self)
 void hero_b_follow_tracked_object(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    s32 x;
     u16 height;
 
     if (luigi->sprite->flags.bits.animDone)
@@ -201,8 +200,8 @@ void hero_b_follow_tracked_object(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             s32 spriteOfsY = luigi->sprite->y;
-            x = obj_last_x(tracked_obj()) - 0x18;
-            place_targets(luigi, x, obj_last_y(tracked_obj()) + spriteOfsY, 0, -1);
+            place_targets(luigi, obj_last_x(tracked_obj()) - 0x18, obj_last_y(tracked_obj()) + spriteOfsY, 0,
+                          -1);
             height = 0x28;
             luigi->arcHeight = height;
             set_motion_offsets(luigi, 0x600);

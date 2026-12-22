@@ -2113,7 +2113,6 @@ void refresh_world_object(struct ActorPart *fig, s32 action)
     s32 x;
     s32 y;
     s32 z;
-    s32 w;
 
     if (action > 16)
     {
@@ -2131,8 +2130,7 @@ void refresh_world_object(struct ActorPart *fig, s32 action)
     {
         x = fig->body.baseX / 0x100 + fig->setup->ofsX;
         y = fig->body.baseY / 0x100 + fig->setup->ofsY;
-        w = signed_byte_e4(fig);
-        z = fig->body.baseZ / 0x100 + w;
+        z = fig->body.baseZ / 0x100 + signed_byte_e4(fig);
     }
     place_world_object(x, y, z, action, 0x7001);
 }

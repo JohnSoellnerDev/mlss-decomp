@@ -397,7 +397,7 @@ void hero_b_step_window_a568(struct Actor *self)
         if (step_in_window(luigi, stepStart, stepEnd))
         {
             set_body_part(mario, 1, 0x16, 0, 1);
-            if ((gSys.keys[1].pressed & 1) != 0)
+            if ((gSys.keys[1].pressed & A_BUTTON) != 0)
                 SET_TIMING_RESULT(luigi, TIMING_HIT);
         }
 
@@ -413,7 +413,8 @@ void hero_b_step_window_a568(struct Actor *self)
             }
             else if (luigi->progress <= stepEnd)
             {
-                if ((gSys.keys[1].pressed & 1) != 0 || (gSys.keys[1].pressed & 3) != 0)
+                if ((gSys.keys[1].pressed & A_BUTTON) != 0 ||
+                    (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                 {
                     press_mark_a_done();
                     if (!press_b_open())
@@ -776,7 +777,7 @@ void hero_b_step_window_cb508(struct Actor *self)
             if (step_in_window(luigi, windowStart, windowEnd))
             {
                 set_body_part(luigi, 0xFF000002, -0x18, -0x30, 0);
-                if ((gSys.keys[1].pressed & 2) != 0)
+                if ((gSys.keys[1].pressed & B_BUTTON) != 0)
                 {
                     body_set_pose(7, luigi, -0x2B, -0x28);
                     obj_free_parts(luigi);
@@ -802,7 +803,8 @@ void hero_b_step_window_cb508(struct Actor *self)
                 }
                 else if (luigi->progress <= windowEnd)
                 {
-                    if ((gSys.keys[1].pressed & 0xFF000002) != 0 || (gSys.keys[1].pressed & 3) != 0)
+                    if ((gSys.keys[1].pressed & 0xFF000002) != 0 ||
+                        (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                     {
                         press_mark_b_done();
                         if (!press_others_open(0xFF000002))

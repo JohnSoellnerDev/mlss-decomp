@@ -73,7 +73,6 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         struct Actor *child;
         s32 partKind;
         u32 childKind;
-        s32 x;
 
         sprite_set_action(obj, 0x11, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -83,8 +82,8 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         if (partKind == 0x3C)
             childKind--;
         /* the target's position in pixels (8.8 fixed point, rounded toward zero) */
-        x = target->posX / 0x100;
-        child = obj_spawn(obj->part, childKind, x, target->posY / 0x100, 0, obj->sprite->oam.bits.flipX, 1);
+        child = obj_spawn(obj->part, childKind, target->posX / 0x100, target->posY / 0x100, 0,
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
         child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -109,19 +108,13 @@ void wait_child_then_place(struct Actor *obj)
         struct ActorPart *part;
         u32 effectId;
         s32 kind;
-        s32 x;
-        s32 y;
-        s32 z;
 
         kind = obj->part->id;
         effectId = 0x216E;
         if (kind == 0x3C)
             effectId -= 9;
         /* child base in pixels (8.8 fixed point, rounded toward zero) */
-        x = child->baseX / 0x100;
-        y = child->baseY / 0x100;
-        z = child->baseZ / 0x100;
-        effect_spawn_at(effectId, x, y, z, child);
+        effect_spawn_at(effectId, child->baseX / 0x100, child->baseY / 0x100, child->baseZ / 0x100, child);
         obj_release(child);
         sound_stop_song(0x10F);
         part = obj->part;

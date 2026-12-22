@@ -246,8 +246,8 @@ void hero_random_walk(struct Actor *self)
     }
     self->work.flee.frames++;
 
-    if ((self == mario && (gSys.keys[1].pressed & 1) != 0) ||
-        (self == luigi && (gSys.keys[1].pressed & 2) != 0))
+    if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
+        (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
     {
         rnd = rand_below(FLEE.speedFactor, mt19937_next());
         self->work.flee.x -=
@@ -722,8 +722,8 @@ void follow_focus_x(struct Actor *self)
     }
     self->work.flee.frames++;
     /* the hero's button pushes the limit 4 pixels further and plays the push action */
-    if ((self == mario && (gSys.keys[1].pressed & 1) != 0) ||
-        (self == luigi && (gSys.keys[1].pressed & 2) != 0))
+    if ((self == mario && (gSys.keys[1].pressed & A_BUTTON) != 0) ||
+        (self == luigi && (gSys.keys[1].pressed & B_BUTTON) != 0))
     {
         self->work.flee.x -= 0x400;
         if (self->sprite->anim != 2)

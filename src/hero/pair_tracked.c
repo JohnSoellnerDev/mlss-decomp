@@ -173,7 +173,7 @@ void hero_b_step_window_d3c38(struct Actor *self)
         if (step_in_window(luigi, stepMark, stepEnd))
         {
             set_body_part(luigi, 2, 0, -0x28, 0);
-            if ((gSys.keys[1].pressed & 2) != 0)
+            if ((gSys.keys[1].pressed & B_BUTTON) != 0)
             {
                 body_set_pose(3, luigi, 0, -0x3C);
                 obj_free_parts(luigi);
@@ -197,7 +197,7 @@ void hero_b_step_window_d3c38(struct Actor *self)
                 display_flush();
                 obj_free_parts(luigi);
             }
-            else if (luigi->progress <= stepEnd && (gSys.keys[1].pressed & 3) != 0)
+            else if (luigi->progress <= stepEnd && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
                 press_mark_b_done();
                 if (!press_a_open())
@@ -464,7 +464,7 @@ void hero_b_step_keys_d4a18(struct Actor *self)
                     set_body_part(mario, 1, -22, 0, 0);
                 else if (gWorld->mode.bits.advance == ADVANCE_HINT)
                     set_body_part(mario, 0xFF000000, -22, 0, 0);
-                if ((gSys.keys[1].pressed & 1) != 0)
+                if ((gSys.keys[1].pressed & A_BUTTON) != 0)
                 {
                     body_set_pose(7, mario, 8, -0x28);
                     obj_free_parts(mario);
@@ -490,7 +490,8 @@ void hero_b_step_keys_d4a18(struct Actor *self)
                 }
                 else if (luigi->progress <= end)
                 {
-                    if ((gSys.keys[1].pressed & 1) != 0 || (gSys.keys[1].pressed & 3) != 0)
+                    if ((gSys.keys[1].pressed & A_BUTTON) != 0 ||
+                        (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                     {
                         press_mark_a_done();
                         if ((gWorld->mode.bits.pressOpen & ~1) == 0)
@@ -536,7 +537,6 @@ void hero_b_window_d5114(struct Actor *self)
     s32 leadStep;
     s32 windowLo;
     s32 windowMid;
-    s32 height;
     s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -605,19 +605,7 @@ void hero_b_window_d5114(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             place_targets(luigi, AIM_X(target) - 0x10, AIM_Y(target), AIM_Z(target), -1);
-            if (target == &target->part->body)
-            {
-                height = target->ofsZ;
-            }
-            else
-            {
-                find_frame_entry(target, 0);
-                height = target->boxMaxZ;
-            }
-            height += target->baseZ / 0x100;
-            height += DIV(0x400, height * height / 0x40 + 0x20);
-            luigi->arcHeight = height;
-            set_motion_offsets(luigi, 0x500);
+            JUMP_ON_TOP(luigi, target, 0x400, 0x20, 0x500);
         }
         self->state = hero_b_link_partner_after_a;
     }

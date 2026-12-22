@@ -190,7 +190,7 @@ void hero_b_step_window_4008(struct Actor *self)
             else if (gWorld->mode.bits.advance == ADVANCE_HINT)
                 set_body_part(mario, 0xFF000000, 0x18, 0, 0);
 
-            if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & 1) != 0)
+            if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON) != 0)
             {
                 body_set_pose(7, mario, 0x2E, 0);
                 obj_free_parts(luigi);
@@ -203,7 +203,7 @@ void hero_b_step_window_4008(struct Actor *self)
                 }
                 SET_TIMING_RESULT(luigi, TIMING_OTHER_BUTTON);
             }
-            else if ((gSys.keys[1].pressed & 2) != 0)
+            else if ((gSys.keys[1].pressed & B_BUTTON) != 0)
             {
                 body_set_pose(3, luigi, 0x2E, 0);
                 obj_free_parts(luigi);
@@ -229,7 +229,7 @@ void hero_b_step_window_4008(struct Actor *self)
                 obj_free_parts(luigi);
                 obj_free_parts(mario);
             }
-            else if (luigi->progress <= end && (gSys.keys[1].pressed & 3) != 0)
+            else if (luigi->progress <= end && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
                 press_mark_b_done();
                 if (!press_a_open())
@@ -316,8 +316,6 @@ void hero_b_go_to_partner_height(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    s32 t;
-    s32 height;
 
     if (luigi->sprite->flags.bits.animDone)
     {
@@ -325,21 +323,7 @@ void hero_b_go_to_partner_height(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             place_targets(luigi, AIM_PX(target), -1);
-            if (target == &target->part->body)
-            {
-                height = target->ofsZ;
-            }
-            else
-            {
-                find_frame_entry(target, 0);
-                height = target->boxMaxZ;
-            }
-            height += target->baseZ / 0x100;
-            /* the arc's extra height: 3600 / (height^2 / 64 + 60) */
-            t = DIV(0xE10, (height * height) / 64 + 0x3C);
-            height += t;
-            luigi->arcHeight = height;
-            set_motion_offsets(luigi, 0x600);
+            JUMP_ON_TOP(luigi, target, 0xE10, 0x3C, 0x600);
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
@@ -362,7 +346,6 @@ void hero_b_partner_height_4c48(struct Actor *self)
     s32 lead7;
     u32 hit;
     s32 linkResult;
-    s32 progress;
     s32 timerMode;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
@@ -442,14 +425,11 @@ void hero_b_partner_height_4c48(struct Actor *self)
 
     if (luigi->flags.motion.done)
     {
-        struct ActorPart *data;
-
         HERO_RETURN_HOME(mario, 0x300);
         play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(luigi))
         {
-            data = luigi->part;
-            place_targets(luigi, HOME_PX(data), -1);
+            place_targets(luigi, HOME_PX(luigi->part), -1);
             luigi->arcHeight = luigi->baseZ / 0x100 + 0x28;
             set_motion_offsets(luigi, 0x7CC);
         }
@@ -530,8 +510,6 @@ void hero_b_go_to_partner_height_2(struct Actor *self)
 {
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
     struct Actor *target = self->target;
-    s32 term;
-    s32 height;
 
     /* sprite flags bit 3: the animation has finished */
     if (luigi->sprite->flags.bits.animDone)
@@ -542,22 +520,7 @@ void hero_b_go_to_partner_height_2(struct Actor *self)
         {
             place_targets(luigi, AIM_PX(target), -1);
             /* the target's own self uses its offset, a part its current frame */
-            if (target == &target->part->body)
-            {
-                height = target->ofsZ;
-            }
-            else
-            {
-                find_frame_entry(target, 0);
-                height = target->boxMaxZ;
-            }
-            /* + targetZ / 0x100 */
-            height += target->baseZ / 0x100;
-            /* the jump's peak: the target's height plus 10000 / (height^2 / 0x40 + 100) */
-            term = DIV(0x2710, (height * height) / 64 + 0x64);
-            height += term;
-            luigi->arcHeight = height;
-            set_motion_offsets(luigi, 0x600);
+            JUMP_ON_TOP(luigi, target, 0x2710, 0x64, 0x600);
         }
         HERO_ACT_ONCE(luigi, HERO_JUMP);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
