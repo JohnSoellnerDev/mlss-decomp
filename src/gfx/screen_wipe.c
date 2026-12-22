@@ -1,6 +1,7 @@
 /* Screen-wipe (iris) task: starts the wipe shape, redraws it every frame and releases it. */
 
 #include "global.h"
+#include "struct/shape_task.h"
 #include "struct/vec2.h"
 #include "struct/sprite.h"
 #include "system/ram_routines.h"
@@ -8,25 +9,6 @@
 #include "gfx/screen_wipe.h"
 #include "system/agb_main.h"
 #include "gfx/gfx_inline.h"
-#include "struct/task.h"
-
-/*
- * A screen wipe (iris) task: iris_timer_step redraws the window shape each frame from
- * framesLeft and duration, and the task ends (calling release) when framesLeft runs out.
- */
-struct ShapeTask
-{
-    struct Task task;
-    void *buffer;           /* the shape's vertices (struct Vec2), or -1 when it failed */
-    void (*release)(u32 arg);
-    u32 releaseArg;         /* also the shape's own data: (x, y, radius) or a vertex callback */
-    u8 filler28[0x32 - 0x28];
-    u8 vertexCount;
-    u8 kind;                /* the shape; each comes in a pair that runs in opposite directions */
-    u8 filler34[0x40 - 0x34];
-    s16 framesLeft;
-    u16 duration;
-};
 
 #define WIPE_VERTS(task) ((struct Vec2 *)(task)->buffer)
 
@@ -78,7 +60,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
     }
     obj->buffer = NULL;
     obj->kind = kind;
-    obj->duration = duration;
+    obj->time.duration = duration;
     obj->release = release;
     obj->releaseArg = releaseArg;
     switch (kind)
@@ -87,7 +69,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
     case 1:
         obj->vertexCount = 10;
         obj->buffer = heap_alloc_raw(1, 10 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
-        obj->framesLeft = duration;
+        obj->time.left = duration;
         iris_timer_step(obj);
         break;
     case 2:
@@ -95,7 +77,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
         /* diamond: the edge midpoints, the others move */
         obj->vertexCount = 8;
         obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
-        obj->framesLeft = duration;
+        obj->time.left = duration;
         WIPE_VERTS(obj)[1].x = FX8(SCREEN_WIDTH / 2);
         WIPE_VERTS(obj)[1].y = 0;
         WIPE_VERTS(obj)[3].x = FX8(SCREEN_WIDTH);
@@ -111,7 +93,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
         /* rectangle: the corners and one coordinate of each edge midpoint */
         obj->vertexCount = 8;
         obj->buffer = heap_alloc_raw(1, 8 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
-        obj->framesLeft = duration;
+        obj->time.left = duration;
         WIPE_VERTS(obj)[0].x = 0;
         WIPE_VERTS(obj)[0].y = 0;
         WIPE_VERTS(obj)[1].x = FX8(SCREEN_WIDTH / 2);
@@ -131,7 +113,7 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
         /* three corners fixed, vertex 1 sweeps round */
         obj->vertexCount = 4;
         obj->buffer = heap_alloc_raw(1, 4 * sizeof(struct Vec2), gHeapTagKindSpriteBuf);
-        obj->framesLeft = duration;
+        obj->time.left = duration;
         WIPE_VERTS(obj)[0].x = 0;
         WIPE_VERTS(obj)[0].y = 0;
         WIPE_VERTS(obj)[2].x = FX8(SCREEN_WIDTH);
@@ -150,14 +132,14 @@ struct ShapeTask *spawn_kind_sprite(struct ShapeTask *obj, u8 taskKind, u8 *task
     case 13:
     case 14:
     case 15:
-        obj->framesLeft = duration;
+        obj->time.left = duration;
         iris_timer_step(obj);
         break;
     case 16:
     case 17:
         obj->vertexCount = ((u8 (*)(s32))obj->releaseArg)(-1);
         obj->buffer = heap_alloc_raw(1, obj->vertexCount << 3, gHeapTagKindSpriteBuf);
-        obj->framesLeft = duration;
+        obj->time.left = duration;
         ((u32 (*)(struct ShapeTask *))iris_timer_step)(obj);
         return obj;
     default:
@@ -173,12 +155,12 @@ extern s16 gShapeTable[];
 #define WIPE_ROT_Y(a, b, ang) \
     ((b) * (gCosineTable[(ang) & 0xFF] / 64) + (a) * (gSineTable[(ang) & 0xFF] / 64))
 
-/* Redraws the wipe shape for the frame, or releases the task when framesLeft runs out. */
+/* Redraws the wipe shape for the frame, or releases the task when its time runs out. */
 void iris_timer_step(struct ShapeTask *task)
 {
     s32 i;
 
-    if (--task->framesLeft == -1)
+    if (--task->time.left == -1)
     {
         if (task != NULL)
             shape_task_release(task, 3);
@@ -194,10 +176,10 @@ void iris_timer_step(struct ShapeTask *task)
         s32 scale;
 
         if (task->kind == 1)
-            t = task->framesLeft;
+            t = task->time.left;
         else
-            t = task->duration - task->framesLeft;
-        scale = DIV(t << 6, task->duration);
+            t = task->time.duration - task->time.left;
+        scale = DIV(t << 6, task->time.duration);
         if (task->kind == 0)
             t = -t;
         for (i = 0; i < task->vertexCount; i++)
@@ -225,11 +207,11 @@ void iris_timer_step(struct ShapeTask *task)
         struct Vec2 *v;
 
         if (task->kind == 2)
-            t = task->framesLeft;
+            t = task->time.left;
         else
-            t = task->duration - task->framesLeft;
-        x = DIV(t * FX8(SCREEN_WIDTH / 2), task->duration);
-        y = DIV(t * FX8(SCREEN_HEIGHT / 2), task->duration);
+            t = task->time.duration - task->time.left;
+        x = DIV(t * FX8(SCREEN_WIDTH / 2), task->time.duration);
+        y = DIV(t * FX8(SCREEN_HEIGHT / 2), task->time.duration);
         v = WIPE_VERTS(task);
         v[0].x = x;
         v[0].y = y;
@@ -250,11 +232,11 @@ void iris_timer_step(struct ShapeTask *task)
         struct Vec2 *v;
 
         if (task->kind == 4)
-            t = task->framesLeft;
+            t = task->time.left;
         else
-            t = task->duration - task->framesLeft;
-        x = DIV(t * FX8(SCREEN_WIDTH / 2), task->duration);
-        y = DIV(t * FX8(SCREEN_HEIGHT / 2), task->duration);
+            t = task->time.duration - task->time.left;
+        x = DIV(t * FX8(SCREEN_WIDTH / 2), task->time.duration);
+        y = DIV(t * FX8(SCREEN_HEIGHT / 2), task->time.duration);
         v = WIPE_VERTS(task);
         v[1].y = y;
         v[3].x = FX8(SCREEN_WIDTH) - x;
@@ -271,10 +253,10 @@ void iris_timer_step(struct ShapeTask *task)
         struct Vec2 *v;
 
         if (task->kind == 6)
-            t = task->framesLeft;
+            t = task->time.left;
         else
-            t = task->duration - task->framesLeft;
-        angle = UDIV(t << 6, task->duration);
+            t = task->time.duration - task->time.left;
+        angle = UDIV(t << 6, task->time.duration);
         v = WIPE_VERTS(task);
         v[1].x = gCosineTable[angle & 0xFF] / 64 * 0x122;
         v[1].y = gSineTable[angle & 0xFF] / 64 * 0x122;
@@ -288,11 +270,11 @@ void iris_timer_step(struct ShapeTask *task)
         s32 a, b;
 
         if (task->kind == 9)
-            t = task->framesLeft;
+            t = task->time.left;
         else
-            t = task->duration - task->framesLeft;
+            t = task->time.duration - task->time.left;
         /* t becomes the progress in 1/1024: it sizes the corners, and t / 8 is the angle */
-        t = DIV(t << 10, task->duration);
+        t = DIV(t << 10, task->time.duration);
         a = t * -120 / 1024;
         b = t * -80 / 1024;
         if (task->kind == 8)
@@ -319,11 +301,11 @@ void iris_timer_step(struct ShapeTask *task)
         s32 size = 0x96;
 
         if (task->kind == 11)
-            t = task->framesLeft;
+            t = task->time.left;
         else
-            t = task->duration - task->framesLeft;
-        scale = DIV(size * t, task->duration);
-        radius = DIV(size * t, task->duration);
+            t = task->time.duration - task->time.left;
+        scale = DIV(size * t, task->time.duration);
+        radius = DIV(size * t, task->time.duration);
         fill_iris_spans(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, scale, radius);
         break;
     }
@@ -334,10 +316,10 @@ void iris_timer_step(struct ShapeTask *task)
         s32 radius;
 
         if (task->kind == 13)
-            t = task->framesLeft;
+            t = task->time.left;
         else
-            t = task->duration - task->framesLeft;
-        radius = DIV(t * 0x96, task->duration);
+            t = task->time.duration - task->time.left;
+        radius = DIV(t * 0x96, task->time.duration);
         fill_iris_spans(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 0x96, radius);
         break;
     }
@@ -358,11 +340,11 @@ void iris_timer_step(struct ShapeTask *task)
             size = data[2];
         }
         if (task->kind == 15)
-            t = task->framesLeft;
+            t = task->time.left;
         else
-            t = task->duration - task->framesLeft;
-        scale = DIV(t * size, task->duration);
-        radius = DIV(t * size, task->duration);
+            t = task->time.duration - task->time.left;
+        scale = DIV(t * size, task->time.duration);
+        radius = DIV(t * size, task->time.duration);
         fill_iris_spans(cx, cy, scale, radius);
         break;
     }
@@ -374,9 +356,9 @@ void iris_timer_step(struct ShapeTask *task)
         struct Vec2 *v;
 
         if (task->kind == 16)
-            t = task->framesLeft;
+            t = task->time.left;
         else
-            t = task->duration - task->framesLeft;
+            t = task->time.duration - task->time.left;
         pts = ((s16 * (*)(s32)) task->releaseArg)(t);
         for (i = 0; i < task->vertexCount; i++)
         {

@@ -2471,7 +2471,7 @@ static inline struct Actor *fig_handle(struct ActorPart *f)
 
 extern u32 *gTextLangTable[];
 
-static inline void *world_slot4(void)
+static inline struct TileWindow *world_slot4(void)
 {
     return gWorld->tileWindow;
 }

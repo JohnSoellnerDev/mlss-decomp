@@ -45,7 +45,7 @@ struct TileWindow *init_sprite_object(struct TileWindow *win)
  * archive entry gGlyphIndexTable[0] (0x2C0 bytes of tiles) to 0x06008000, copies the six
  * palettes of entry [9] (or [10] when the alternate palettes are on) into BG palette banks
  * 8-13 (gBgPalette8Shadow) and marks those banks for upload. */
-void load_vram_tiles(void *p)
+void load_vram_tiles(struct TileWindow *win)
 {
     MEM_FILL(0, (u8 *)0x06004000, 0x9000);
     MEM_FILL(0, (u8 *)0x0600F000, 0x1000);
@@ -587,7 +587,7 @@ void free_slot_blocks(struct TileWindow *win)
  * and both windows on, BG2 and BG3 unscrolled, both windows covering the whole screen with every
  * layer shown, an even alpha blend; then clears BG3's tiles (char block 2) and tilemap (screen block 31).
  */
-void reset_display(u32 a)
+void reset_display(struct TileWindow *win)
 {
     vu16 *reg;
 

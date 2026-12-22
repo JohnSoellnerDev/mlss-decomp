@@ -6,7 +6,6 @@
 #include "struct/flags8.h"
 #include "struct/room.h"
 #include "struct/party.h"
-#include "struct/sprite_mode_bits.h"
 #include "struct/sys.h"
 #include "struct/scene_bits20_a.h"
 #include "struct/script.h"

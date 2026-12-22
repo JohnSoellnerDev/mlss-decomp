@@ -227,7 +227,13 @@ union WorldStatusByte
 
 struct World
 {
-    struct Scene *scene;
+    union
+    {
+        void *tiles; /* before the battle starts: of its first sprites (0x700A) */
+        struct Sprite *sprite;
+        struct ShapeTask *wipe; /* game over: closes around the hero who fell last */
+    } screen;
+
     u8 heroesLeft; /* 0: the battle is lost */
     u8 enemiesLeft; /* 0: the battle is won */
     u8 filler6;

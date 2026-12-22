@@ -23,8 +23,6 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
-#include "struct/world_entry.h"
-#include "struct/scene.h"
 #include "struct/actor.h"
 #include "struct/task_node.h"
 

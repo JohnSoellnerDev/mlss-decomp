@@ -10,7 +10,6 @@
 #include "struct/sys.h"
 #include "struct/vt_slot.h"
 #include "struct/lang_text.h"
-#include "struct/sprite_mode_bits.h"
 #include "struct/mini_obj.h"
 #include "struct/dialog_window.h"
 #include "struct/tile_canvas.h"

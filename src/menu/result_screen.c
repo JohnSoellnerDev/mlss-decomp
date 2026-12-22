@@ -16,8 +16,7 @@
 #include "struct/display_entry.h"
 #include "struct/text_row12.h"
 #include "struct/sprite.h"
-#include "struct/sprite_mode_bits.h"
-#include "struct/scene.h"
+#include "struct/shape_task.h"
 #include "struct/actor_part.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/tile_slots.h"
@@ -1851,7 +1850,6 @@ void state_entry_countdown(struct TaskNode *owner)
     }
 }
 
-struct Scene;
 extern void *const gLangTextA[];
 extern void *const gLangTextB[];
 extern void *const *gHeroEntryTextTable[][3];
@@ -2707,11 +2705,9 @@ static inline struct PaletteFader *menu_root(void)
     return gWorld->fader;
 }
 
-/* Owner state: after owner->timer runs out and nothing else is busy, refreshes the 8 entries of
- * the menu, spawns the menu sprite 0x7009 (in the current language) above the screen at
- * x 0x78, starts display effect 4 (level 0x40) on every palette except the ones the heroes'
- * figures and the menu sprite use (their posY masks), sets the mark callbacks and waits 16
- * frames in state_wait_menu_clear. */
+/* Game over, second step: once the timer has run out and nothing else is busy, shows the "game over" sprite of
+ * the language (0x7009) just above the screen and darkens every palette except its own and those of the fallen
+ * heroes, whose marks go. */
 void state_menu_build(struct TaskNode *owner)
 {
     u16 timer = owner->timer;
@@ -2772,9 +2768,8 @@ void state_menu_build(struct TaskNode *owner)
     }
 }
 
-/* Owner state: counts the owner's timer down, then slides the menu (placed at y -16) down 16 pixels
-   a frame. Once it passes y 0x5F it is pinned at 0x60, its b4 bit is cleared and mode set to 1, the
-   owner waits 0x60 frames, and it moves on to state_menu_alloc_scene (switch 0x8B is set). */
+/* Game over: once the timer has run out, the sprite comes down 16 pixels a frame until y 0x60, where its animation
+ * starts and a sound plays; 0x60 frames later the screen closes (state_menu_alloc_scene). */
 void state_menu_slide_in(struct TaskNode *owner)
 {
     u16 timer = owner->timer;
@@ -2803,9 +2798,9 @@ void state_menu_slide_in(struct TaskNode *owner)
     }
 }
 
-/* Owner state: once owner->timer runs out, starts a 360-frame screen wipe (shape 15) centred
- * 8 pixels above the leading hero's figure (the second one when it exists and figMode2C0 bit 2
- * is set) that calls menu_init_clear when it ends, then moves on to state_menu_clear_vram. */
+/* Game over: once the timer has run out, starts the wipe that closes around the hero who fell last. It would take
+ * 360 frames, but the next states change its time so that it closes ever faster, stands still for a moment
+ * and then closes for good; menu_init_clear runs when it is done. */
 void state_menu_alloc_scene(struct TaskNode *owner)
 {
     u16 timer = owner->timer;
@@ -2826,35 +2821,22 @@ void state_menu_alloc_scene(struct TaskNode *owner)
         gWorkBuf->before.wipeCentre[1] = (pose->baseY - pose->baseZ) / 0x100 - 8;
         gWorkBuf->before.wipeCentre[2] = 0xF0;
         task = heap_alloc2(0x44, 0, gSceneTable0820218c, 0);
-        world->scene = (struct Scene *)spawn_kind_sprite(task, 7, gSceneTable0820218c, 15, 360,
-                                                         (u32)gWorkBuf->before.wipeCentre, 0, 0x37,
-                                                         (void (*)(u32))menu_init_clear);
+        world->screen.wipe =
+            spawn_kind_sprite(task, 7, gSceneTable0820218c, 15, 360, (u32)gWorkBuf->before.wipeCentre, 0,
+                              0x37, (void (*)(u32))menu_init_clear);
         owner->fn = state_menu_clear_vram;
     }
 }
 
-struct SavedList
-{
-    u8 filler0[4];
-    void *unk4;
-    void *unk8;
-};
-
-/* Menu scroll, middle phase: the scene keeps scrolling, each frame faster (scrollStep grows by 0x19),
- * until the timer runs out; then it plays the scroll sound and moves on to state_menu_scroll_begin. */
+/* Game over: the wipe closes, each frame faster (step, 8.8 frames, grows by 0x19). When the timer runs out, the
+ * fallen hero's voice is heard and the wipe stops for a moment (state_menu_scroll_begin). */
 void state_menu_scroll_wait(struct TaskNode *owner)
 {
     struct World *world = gWorld;
-    u16 *scrollPos = &world->scene->pos40.scroll;
-    s32 scrollBase = *scrollPos - 1;
-    s32 pixels = owner->step;
+    struct WipeTime *time = &world->screen.wipe->time;
+    s32 left = (u16)time->left - 1;
 
-    if (pixels < 0)
-    {
-        pixels += 0xFF;
-    }
-    pixels >>= 8;
-    *scrollPos = scrollBase - pixels;
+    time->left = left - owner->step / 256;
     owner->step += 0x19;
     if (owner->timer != 0)
     {
@@ -2868,8 +2850,7 @@ void state_menu_scroll_wait(struct TaskNode *owner)
     }
 }
 
-/* Clears both palette shadows and marks every palette dirty (gSys[0] is objPalDirty, gSys[1] bgPalDirty),
-   clears the menu's unk44 flag, and starts the timer task that finishes the menu clear. */
+/* The game over wipe has closed: makes all palettes black and lets a task end the scene 0x20 frames later. */
 void menu_init_clear(void)
 {
     gWorld->fader->savedFrames = 0;
@@ -2880,7 +2861,7 @@ void menu_init_clear(void)
     ((struct TaskNode *)task_create_list_4c(state_clear_menu_flag_and_end, NULL))->timer = 0x20;
 }
 
-/* Counts the owner's timer down; when it runs out, clears the world's menu flag and ends the state. */
+/* Counts the timer down, then clears World.turnFlags.menuOpen, and the game over scene is through. */
 void state_clear_menu_flag_and_end(struct TaskNode *owner)
 {
     u16 timer = owner->timer;
@@ -2897,39 +2878,31 @@ void state_clear_menu_flag_and_end(struct TaskNode *owner)
     }
 }
 
-/* Menu state that brakes the scene scroll: each frame it moves the scroll down by 1 plus the owner's
- * scrollStep (8.8 fixed point) and adds 25 to scrollStep. Once the scroll is at or below zero it is
- * pinned to 0 and the owner's state is cleared. */
+/* Game over: the wipe closes for good, each frame faster (see state_menu_scroll_wait) */
 void state_menu_scroll_stop(struct TaskNode *owner)
 {
-    union ScenePos *pos = &gWorld->scene->pos40;
-    s32 scrollBase = pos->scroll - 1;
-    s32 pixels = owner->step;
+    struct WipeTime *time = &gWorld->screen.wipe->time;
+    s32 left = (u16)time->left - 1;
 
-    if (pixels < 0)
-    {
-        pixels += 0xFF;
-    }
-    pixels >>= 8;
-    pos->scroll = scrollBase - pixels;
+    time->left = left - owner->step / 256;
     owner->step += 0x19;
-    pos = &gWorld->scene->pos40;
-    if ((s16)pos->scroll <= 0)
+    time = &gWorld->screen.wipe->time;
+    if (time->left <= 0)
     {
-        pos->scroll = 0;
+        time->left = 0;
         owner->fn = NULL;
     }
 }
 
-/* Menu scroll, first phase: while the owner's timer runs, moves the scene scroll one step per frame
- * and counts the timer down. When it reaches zero, clears the scroll step and moves on to state_menu_scroll_stop. */
+/* Game over: makes up for the frame the wipe takes itself, so it stands still while the timer runs; then it goes
+ * on closing (state_menu_scroll_stop). */
 void state_menu_scroll_begin(struct TaskNode *owner)
 {
     s32 timer = owner->timer;
 
     if (timer != 0)
     {
-        gWorld->scene->pos40.scroll++;
+        gWorld->screen.wipe->time.left++;
         owner->timer--;
     }
     else
@@ -2939,9 +2912,8 @@ void state_menu_scroll_begin(struct TaskNode *owner)
     }
 }
 
-/* Menu state: sets bit 0 of the BG2CNT shadow, clears the shadow word at 0x0200001E and the
-   register it feeds, fills 0x20 words at VRAM 0x06008000 with 0x11111111, then waits 0x40
-   frames in state_menu_scroll_wait with the scroll step reset. */
+/* Game over: lowers the priority of BG2 and fills the first tile with colour 1, then lets the wipe close for
+ * 0x40 frames (state_menu_scroll_wait). */
 void state_menu_clear_vram(struct TaskNode *owner)
 {
     vu16 *bg = &gBg2CntShadow;
@@ -2956,8 +2928,8 @@ void state_menu_clear_vram(struct TaskNode *owner)
     owner->fn = state_menu_scroll_wait;
 }
 
-/* Menu-open state: counts the owner's timer down, then once both of the world's pending fields (unk27C,
- * unk280) are clear it pauses the display, sets a 0x20-frame timer and moves on to state_menu_slide_in. */
+/* Game over: once the timer has run out and both heroes' marks are gone, stops the display's tasks and lets the
+ * sprite come down (state_menu_slide_in). */
 void state_wait_menu_clear(struct TaskNode *owner)
 {
     u16 timer = owner->timer;
@@ -2977,13 +2949,12 @@ void state_wait_menu_clear(struct TaskNode *owner)
     }
 }
 
-/* Opens the menu: sets bit 5 on the figure and sprite mode fields of the world, loads the menu
-   sprite's code, fills its 0x500-byte VRAM block and starts state_menu_build as a task. */
+/* The battle is lost: loads the "game over" sprite (0x7009) and its tiles and starts state_menu_build as a task. */
 void menu_open_setup(void)
 {
     struct World *world = gWorld;
 
-    ((struct SpriteModeBits *)&world->ko)->bit5 = 1;
+    world->ko.bits.gameOver = 1;
     world->turnFlags.bits.menuOpen = 1;
     ensure_code_entry(0x7009);
     alloc_code_entry(0x7009);
@@ -3419,18 +3390,17 @@ void state_stop_menu_obj(struct TaskNode *owner)
     }
 }
 
-/* Frees the saved list the menu owner was holding: releases its sprite nodes (if any) and its node,
-   then goes back to the state saved in gWorkBuf. */
+/* Removes the marks over the targets, then goes back to the state saved in gWorkBuf. */
 void state_free_saved_list(struct TaskNode *owner)
 {
-    void **slot = (void **)&gWorld->targetMarks;
-    struct SpriteNode *node = ((struct SavedList *)*slot)->unk8;
+    struct DrawNode **marks = &gWorld->targetMarks;
+    struct SpriteNode *node = (*marks)->chain;
 
     while (node != NULL)
         node = sprite_node_release(node);
-    obj_release_node(((struct SavedList *)*slot)->unk4);
-    ((struct SavedList *)*slot)->unk4 = NULL;
-    *slot = NULL;
+    obj_release_node((*marks)->sprite);
+    (*marks)->sprite = NULL;
+    *marks = NULL;
     owner->fn = gWorkBuf->savedState;
 }
 

@@ -242,9 +242,8 @@ static inline s32 move_obj_height(struct Actor *o, s32 tm)
 // Steps an object's glide onto its base point: timer counts down by rate (from 0x4000), and the
 // position is base - vel * timer / 0x1000, the height on an arc if phase is set (move_obj_height).
 // Returns 1 once the timer runs out and the object sits on the base point, 0 while still moving.
-u32 glide_step_to_base(u8 *obj)
+u32 glide_step_to_base(struct Actor *mover)
 {
-    struct Actor *mover = (struct Actor *)obj;
     s32 remaining;
 
     mover->progress -= mover->motionSpeed;

@@ -5,7 +5,6 @@
 #include "struct/sprite.h"
 #include "struct/battle_params.h"
 #include "struct/world.h"
-#include "struct/slot.h"
 #include "struct/script.h"
 #include "system/ram_routines.h"
 #include "effect/particle_points.h"
@@ -898,14 +897,14 @@ u32 cmd_reset_slot_node(struct BattleScript *script, struct ScriptThread *thread
     return !(thread->flags & SCRIPT_PAUSED);
 }
 
-/* Script command 0x4E: reads a condition; for 0, the flag is 1 when the owner's slot is in use
- * (unkC6 or both flag7F7 and flag80 set) and the object in it has a nonzero unk21, else 0. If the
- * flag equals the next argument, the one after that is copied into *dst. Returns 1. */
+/* Script command 0x4E: reads a condition; for 0, whether the script's battler was hit (its number
+ * is shown, or it takes no damage and shows none) and its sprite isn't in animation 0. If that equals the next
+ * argument, the script jumps to the one after it. Returns 1. */
 u32 cmd_copy_if_active(struct BattleScript *owner, struct ScriptThread *thread, u32 *args)
 {
     u8 slotIdx;
-    struct Slot *slot;
-    u8 *entry;
+    struct ActorPart *part;
+    struct Actor *actor;
     u32 cond;
     u32 active;
     u32 cmp;
@@ -916,12 +915,13 @@ u32 cmd_copy_if_active(struct BattleScript *owner, struct ScriptThread *thread, 
     cond = *args++;
     if (cond == 0)
     {
-        slot = (struct Slot *)gWorld->slots[slotIdx];
-        entry = (u8 *)slot + 8;
+        part = gWorld->slots[slotIdx];
+        actor = &part->body;
         active = 0;
-        if (slot->unkC6 != 0 || (slot->flag7F7 & slot->flag80) != 0)
+        if (part->body.popupY != 0 ||
+            (part->body.touchFlags.bits.noDamage & part->body.showFlags.bits.noPopup) != 0)
         {
-            if (((struct Actor *)entry)->sprite->anim != 0)
+            if (actor->sprite->anim != 0)
                 active = 1;
         }
         cmp = active;

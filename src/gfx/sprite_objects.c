@@ -29,6 +29,7 @@
 #include "gfx/model_parts.h"
 #include "gfx/sprite_list.h"
 #include "gfx/tile_slots.h"
+#include "tile_window.h"
 #include "system/agb_main.h"
 #include "gfx/sprite_objects.h"
 #include "gfx/sprite_parts.h"
@@ -2795,7 +2796,7 @@ void task_wait_poll_flag(struct TaskNode *task)
         struct BattleMap *map;
         u8 mode;
 
-        reset_display((u32)gWorld->tileWindow);
+        reset_display(gWorld->tileWindow);
         clear_obj_bg_vram();
         if (gWorld->battleMap != NULL)
         {
@@ -3010,7 +3011,7 @@ void task_run_parts(struct TaskNode *task)
             return;
         }
     }
-    gWorld->scene = (struct Scene *)lookup_or_alloc_13b4(0, 0x700A, -1, 1);
+    gWorld->screen.tiles = lookup_or_alloc_13b4(0, 0x700A, -1, 1);
     task->fn = task_spawn_objects;
     task->timer = 0;
     queue_display_entry(2, picture_entry(gTileHalfTable[54]), (void *)0x06016800, 0x200, 0, 0);
@@ -3086,7 +3087,7 @@ void task_spawn_objects(struct TaskNode *task)
             }
         }
         gModelCtx->rangeEnd += span;
-        release_block(gWorld->scene);
+        release_block(gWorld->screen.tiles);
         for (i = 0; i < 8; i += 2)
         {
             part = gWorld->slots[i];
@@ -3212,7 +3213,7 @@ void task_free_blocks(struct TaskNode *task)
     {
         struct World **world = &gWorld;
 
-        release_block(((struct Sprite *)(*world)->scene)->tileJob->dst);
+        release_block((*world)->screen.sprite->tileJob->dst);
         set_flags_2_3((struct Task *)(*world)->cur);
         (*world)->tileWindow->tileHeaps[0] = create_text_entry((*world)->cur, 0, 0x06004020, 0x3FE0, 0xC);
         (*world)->tileWindow->tileHeaps[1] = create_text_entry((*world)->cur, 1, 0x060082C0, 0x3D40, 0xC);
@@ -4026,28 +4027,26 @@ void state_clear_mode_bit(struct SpriteTask *task)
     }
 }
 
-/* Once the world is free (is_state_busy() is 0), frees the block of the
- * world's current object, replaces that object with a new sprite 0x2091,
- * stores it in the world and puts the task back on the free list. */
+/* Once nothing is busy, frees the unpacked tiles of World.screen's sprite, puts a new sprite 0x2091 in its
+ * place and ends the task. */
 void state_spawn_object(struct SpriteTask *task)
 {
     u32 busy = (u8)is_state_busy();
 
     if (busy == 0)
     {
-        struct Sprite *node = (struct Sprite *)gWorld->scene;
+        struct Sprite *node = gWorld->screen.sprite;
 
         release_block(node->tileJob->dst);
         node = create_obj_de4(0, 0x2091, 0, -1, -1, -1, -1);
         obj_load_record(node, 0, -1, NULL, 0);
-        gWorld->scene = (struct Scene *)node;
+        gWorld->screen.sprite = node;
         task->next = (TaskFunc)task_free_blocks;
     }
 }
 
-/* Task state: once nothing is busy, spawns eight 0x2084 objects into gWorld->unk200, creates the
-   scene object from resource 0x7000 (loading its record) as gWorld->unk0, and goes on to
-   state_spawn_object, which swaps it for 0x2091. */
+/* Task state: once nothing is busy, spawns eight 0x2084 sprites into gWorld->sprites, makes
+   World.screen's sprite 0x7000 and goes on to state_spawn_object, which swaps it for 0x2091. */
 void state_fill_table_and_spawn(struct SpriteTask *task)
 {
     s32 i;
@@ -4061,7 +4060,7 @@ void state_fill_table_and_spawn(struct SpriteTask *task)
         }
         sceneObj = create_obj_de4(0, 0x7000, 0, -1, -1, -1, -1);
         obj_load_record(sceneObj, 0, -1, NULL, 0);
-        gWorld->scene = (struct Scene *)sceneObj;
+        gWorld->screen.sprite = sceneObj;
         task->next = state_spawn_object;
     }
 }

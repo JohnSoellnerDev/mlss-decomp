@@ -30,6 +30,7 @@
 #include "effect/effect_state.h"
 #include "field/pair_sub_actions.h"
 #include "scene/entity_update.h"
+#include "scene/scene_modes.h"
 #include "scene/scene_sprites.h"
 #include "field/obj_entry_update.h"
 #include "scene/sprite_nodes.h"
