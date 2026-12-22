@@ -298,9 +298,9 @@ struct TransSpawn
 struct TransLevel
 {
     const void *mapA;     /* packed map of BG1, and its surface table (not used) */
-    u32 *surfacesA;
+    struct Surface *surfacesA;
     const void *mapB;     /* BG3 */
-    u32 *surfacesB;
+    struct Surface *surfacesB;
     struct TransSpawn *spawns;
     const void *mapBack;  /* BG0 */
     u16 width;            /* 256 px units */

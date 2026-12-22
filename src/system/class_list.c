@@ -15,11 +15,11 @@
 // register).
 struct ClassObjCopy
 {
-    struct VtEntry *vtable;
+    const struct BaseObjClass *klass;
     u8 end[0];
 };
 
-extern const u8 gListClassVtable[];
+extern const struct ObjListClass gListClassVtable;
 extern const u8 gListNodeTag[];
 
 /* Resets the object's class to the base class; frees it when flags bit 0 is set. */
@@ -83,15 +83,15 @@ void class_e920_destroy(struct TransStep *step, u32 flags)
         heap_free_b(step);
 }
 
-void class_e9a0_destroy(void *obj, u32 flags)
+void class_e9a0_destroy(struct EffectChild *child, u32 flags)
 {
-    obj_release_both(obj, flags);
+    obj_release_both(child, flags);
 }
 
 /* Empty list; returns the list. */
 struct ObjList *obj_list_init(struct ObjList *list)
 {
-    list->vtable = gListClassVtable;
+    list->klass = &gListClassVtable;
     list->tail = NULL;
     list->head = NULL;
     list->count = 0;
@@ -99,13 +99,13 @@ struct ObjList *obj_list_init(struct ObjList *list)
 }
 
 /* Appends a new node for obj at the end of the list. */
-void obj_list_append(struct ObjList *list, void *obj)
+void obj_list_append(struct ObjList *list, struct BaseObj *obj)
 {
     struct ObjListNode *node = heap_alloc2(sizeof(struct ObjListNode), 1, gListNodeTag, 0);
     struct ClassObjCopy copy;
 
     obj_set_class_ea88_keep(&node->obj);
-    copy.vtable = node->obj.vtable;
+    copy.klass = node->obj.klass;
     if (list->tail == NULL && list->head == NULL)
     {
         list->tail = node;
@@ -130,15 +130,16 @@ void obj_list_clear(struct ObjList *list, u32 flags)
 {
     struct ObjListNode *node;
 
-    list->vtable = gListClassVtable;
+    list->klass = &gListClassVtable;
     for (node = list->head; node != NULL; node = node->next)
     {
-        struct VtEntry *vt = node->obj.vtable;
-        u8 *self = (u8 *)&node->obj;
-        vt[1].fn(self + vt[1].off, 2);
+        const struct BaseObjClass *klass = node->obj.klass;
+        struct BaseObj *obj = &node->obj;
+
+        klass->destroy.fn((void *)((u8 *)obj + klass->destroy.thisOffset), 2);
         if (node != NULL)
         {
-            node->obj.vtable = gClassEa88;
+            node->obj.klass = &gClassEa88;
             heap_free_b(node);
         }
     }

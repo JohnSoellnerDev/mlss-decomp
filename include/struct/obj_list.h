@@ -7,19 +7,27 @@
 /* A node of an object list (struct ObjList): obj_list_append makes one per object it adds. */
 struct ObjListNode
 {
-    struct ObjListNode *prev; // +0x00
-    struct ObjListNode *next; // +0x04
-    struct BaseObj obj;       // +0x08
+    struct ObjListNode *prev;
+    struct ObjListNode *next;
+    struct BaseObj obj;
 };
 
-struct Sprite;
+struct ObjList;
 
+struct ObjListClass
+{
+    u32 unused0[2];
+    OBJ_METHOD(void, destroy, struct ObjList *self, u32 flags); /* flags bit 0: free the list too */
+    OBJ_METHOD(void, append, struct ObjList *self, struct BaseObj *obj);
+};
+
+/* A doubly linked list of class objects. */
 struct ObjList
 {
-    struct ObjListNode *head; /* +0x00 */
-    struct ObjListNode *tail; /* +0x04 */
-    u32 count; /* +0x08 */
-    const void *vtable; /* +0x0C */
+    struct ObjListNode *head;
+    struct ObjListNode *tail;
+    u32 count;
+    const struct ObjListClass *klass;
 };
 
 #endif // GUARD_STRUCT_OBJ_LIST_H

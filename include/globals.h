@@ -169,7 +169,7 @@ extern const u8 gMapObjDescriptor[];
 extern const u8 gWindowChildClass[];
 extern const u8 gSubCallbacks[];
 extern const u8 gSceneDisplayClass[];
-extern struct VtEntry gClassEa88[];
+extern const struct BaseObjClass gClassEa88;
 extern const u8 gClassScene[];
 extern const u8 gClassTask[];
 extern const struct MiniObjClass gClassEc78[];

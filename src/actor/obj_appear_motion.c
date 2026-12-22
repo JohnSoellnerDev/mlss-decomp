@@ -21,7 +21,7 @@
 #include "struct/actor.h"
 #include "struct/sprite.h"
 
-extern const u8 gVtDe08[];
+extern const struct ObjListClass gVtDe08;
 extern const u8 gAppearSubClass[];
 extern const u8 gAppearCallback8Class[];
 extern const u8 gUnknownObjInitTableA[];
@@ -589,11 +589,11 @@ void list_append_node(struct ObjList *list, struct ObjListNode *node)
     }
 }
 
-/* Empties the list (its vtable is reset to gVtDe08 first) and, when flags bit 0 is set, frees the list
+/* Empties the list (its class is reset to gVtDe08 first) and, when flags bit 0 is set, frees the list
  * object itself. */
 void obj_list_drain_free(struct ObjList *obj, u32 flags)
 {
-    obj->vtable = gVtDe08;
+    obj->klass = &gVtDe08;
     list_drain(obj);
     if (flags & 1)
     {
@@ -601,10 +601,10 @@ void obj_list_drain_free(struct ObjList *obj, u32 flags)
     }
 }
 
-/* Sets up an empty object list: vtable gVtDe08, no head or tail, count 0. */
+/* Sets up an empty object list: class gVtDe08, no head or tail, count 0. */
 void init_obj_list_vt_de08(struct ObjList *list)
 {
-    list->vtable = gVtDe08;
+    list->klass = &gVtDe08;
     list->tail = NULL;
     list->head = NULL;
     list->count = 0;

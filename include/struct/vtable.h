@@ -21,13 +21,6 @@ struct VtEntry
 
 struct VtEntry;
 
-/* An object of the root class (gClassEa88): nothing but its class pointer. Every class object
- * starts with it; obj_set_class_ea88 is its destructor. */
-struct BaseObj
-{
-    struct VtEntry *vtable; // entry 1 (+0x08) is the destructor
-};
-
 struct ObjVtable
 {
     u8 filler0[0x8 - 0x0];
@@ -68,6 +61,20 @@ struct ObjVtable
         const __typeof__(self_->klass->method) *method_ = &self_->klass->method; \
         method_->fn((void *)((u8 *)self_ + method_->thisOffset), ##args);        \
     })
+
+struct BaseObj;
+
+struct BaseObjClass
+{
+    u32 unused0[2];
+    OBJ_METHOD(void, destroy, struct BaseObj *self, u32 flags); /* flags bit 0: free its memory too */
+};
+
+/* An object of the root class (gClassEa88): nothing but its class pointer. */
+struct BaseObj
+{
+    const struct BaseObjClass *klass;
+};
 
 /* An enemy behaviour handler. */
 typedef void (*EnemyFn)();
