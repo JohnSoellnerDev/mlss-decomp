@@ -7,14 +7,14 @@ struct BattleParams;
 struct Task;
 struct TaskNode;
 
-/* World task: its start, init, per-frame ticks and frame hook, plus the owner's wait for its entry. */
+/* The task of a battle: its start and end, and one frame of it. */
 
-struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, struct BattleParams *params);
-void owner_release(struct Task *owner, u32 mode);
-void world_init(void);
-void world_main_frame(void);
-void world_tick(void);
-void world_run_callback(struct Task *owner);
-void owner_wait_entry(struct TaskNode *node);
+struct Task *battle_task_init(struct Task *task, u32 kind, const u8 *tag, struct BattleParams *params);
+void battle_task_destroy(struct Task *task, u32 flags);
+void battle_init(void);
+void battle_frame(void);
+void battle_setup_frame(void);
+void battle_task_update(struct Task *task);
+void battle_start_music(struct TaskNode *node);
 
 #endif /* GUARD_SCENE_WORLD_TASK_H */

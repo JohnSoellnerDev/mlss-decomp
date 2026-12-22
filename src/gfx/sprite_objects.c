@@ -2710,7 +2710,7 @@ void battle_opening_start(struct TaskNode *task)
         {
             task->fn = battle_opening_end;
             battle_fade_in((u32)battle_opening_end);
-            late_task_add(owner_wait_entry, NULL);
+            late_task_add(battle_start_music, NULL);
         }
         else
         {
@@ -2719,7 +2719,7 @@ void battle_opening_start(struct TaskNode *task)
             case 0:
                 task->fn = battle_opening_end;
                 battle_fade_in((u32)battle_opening_end);
-                late_task_add(owner_wait_entry, NULL);
+                late_task_add(battle_start_music, NULL);
                 break;
             case 1:
                 animSlot = &obj->work.vars[0];
@@ -2746,7 +2746,7 @@ void battle_opening_start(struct TaskNode *task)
             default:
                 task->fn = battle_opening_end;
                 battle_fade_in((u32)battle_opening_end);
-                late_task_add(owner_wait_entry, NULL);
+                late_task_add(battle_start_music, NULL);
                 break;
             }
         }
@@ -2919,7 +2919,7 @@ static inline void show_part_scaled(struct Actor *obj, s32 index)
 static inline void opening_fade_in(struct TaskNode *task)
 {
     battle_fade_in((u32)task);
-    late_task_add(owner_wait_entry, NULL);
+    late_task_add(battle_start_music, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
 }
@@ -3396,7 +3396,7 @@ void opening_jump_fade_in(struct TaskNode *task)
     else
         task->timer = 1;
     ((void (*)(void))battle_fade_in)();
-    late_task_add(owner_wait_entry, NULL);
+    late_task_add(battle_start_music, NULL);
     gWorld->holdTimer = 4;
     gSys.oamHold = 1;
     task->fn = opening_jump_rise;

@@ -60,7 +60,7 @@ u8 gear_equip(u8 slotKind, u8 item, u8 member, u8 probeOnly)
         *slots[slotKind] = item;
         if (slotKind != 2)
         {
-            recalc_char_stats(member);
+            party_update_stats(member);
             if (slotKind == 0)
             {
                 BRO(member).gearStat[2] = stats[0] = gPantsTable[item].stat1;

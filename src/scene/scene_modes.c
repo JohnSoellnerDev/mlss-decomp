@@ -451,7 +451,7 @@ void room_start_battle(struct Room *obj)
     DESTROY_AND_CLEAR(obj->map, field_map_destroy)
     set_irq_callback(2, NULL);
     ROOM_GIVE_WAY(obj, SCREEN_BATTLE)
-    effect_start(heap_new(sizeof(struct Task), 0, gHeapTagBattle, 0), 8, gHeapTagBattle, &obj->battle);
+    battle_task_init(heap_new(sizeof(struct Task), 0, gHeapTagBattle, 0), 8, gHeapTagBattle, &obj->battle);
 }
 
 #define ACTIONS_ENDED_BY_EXIT 8
@@ -1100,5 +1100,5 @@ void room_start_next_battle(struct Room *obj)
     obj->battle.nextBattle = NO_BATTLE;
     task_pause(&obj->task);
     ROOM_GIVE_WAY(obj, SCREEN_BATTLE)
-    effect_start(heap_new(sizeof(struct Task), 0, gHeapTagBattle, 0), 8, gHeapTagBattle, &obj->battle);
+    battle_task_init(heap_new(sizeof(struct Task), 0, gHeapTagBattle, 0), 8, gHeapTagBattle, &obj->battle);
 }

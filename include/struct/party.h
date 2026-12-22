@@ -98,7 +98,7 @@ struct PartySpriteRec
 #define HERO_STATS(part) (gParty->bros - ((part)->id + 1))
 
 /* gParty: the two bros' records, the coins and how many of each item and gear row they carry
- * (worn gear included), with the order the gear rows were got in (init_party_state, give_reward). */
+ * (worn gear included), with the order the gear rows were got in (party_init, party_give). */
 struct Party
 {
     struct BroStats bros[2];
@@ -106,7 +106,7 @@ struct Party
     u16 coins; /* 9999 max */
     u8 items[0xAA - 0x8A]; /* per gItemTable entry: the amount carried (99 max, 0xFF: never had one) */
     u8 beans[0xB2 - 0xAA]; /* per gBeanTable entry (99 max, 0xFF: never had one) */
-    u8 keyItems[0xBA - 0xB2]; /* one bit per flag reward (give_reward kind 5) */
+    u8 keyItems[0xBA - 0xB2]; /* one bit per GOODS_KEY_ITEM */
     u8 badgeCount[0xF2 - 0xBA]; /* per gBadgeTable row (9 max, 0xFF: never had one) */
     u8 pantsCount[0x12A - 0xF2]; /* per gPantsTable row */
     u8 accessoryCount[0x13A - 0x12A]; /* per gAccessoryTable row */

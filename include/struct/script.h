@@ -103,7 +103,7 @@ struct ScriptWatch
     u8 kind;
     u8 mode; /* on which thread, see set_obj_mode */
     u8 expect : 1;
-    u8 useLeader : 1; /* for entry -1: the leading bro, else the active one (find_active_entry) */
+    u8 useLeader : 1; /* for entry -1: the leading bro, else the active one (room_find_able_bro) */
     u8 unkB_2 : 6;
     struct WatchBox boxes[2];
 };

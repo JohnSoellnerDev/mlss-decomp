@@ -127,7 +127,7 @@ void boo_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps *ste
     enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, nearReach));
     box[BOX_LEFT] = -box[BOX_LEFT];
     box[BOX_TOP] = -box[BOX_TOP];
-    if ((u8)boxes_overlap(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
+    if ((u8)obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
         speed = enemy->arcStep;
     else
         speed = enemy->moveSpeed;
@@ -279,7 +279,7 @@ u32 boo_is_seen(struct FieldObj *boo, struct FieldObj *bro)
     enemy_load_box(reach, boo, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
     reach[BOX_LEFT] = -reach[BOX_LEFT];
     reach[BOX_TOP] = -reach[BOX_TOP];
-    if ((u8)boxes_overlap(reach, boo, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
+    if ((u8)obj_reaches(reach, boo, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
         return 0;
 
     dx = broX - booX;
@@ -389,7 +389,7 @@ void magikoopa_wander(struct Room *room, struct FieldObj *enemy, struct EnemySte
     struct FieldObjWander *wander = &enemy->ai.params.wander;
     u8 broIndex;
 
-    if (find_active_entry(room, &broIndex))
+    if (room_find_able_bro(room, &broIndex))
     {
         struct FieldObj *target = *(room->entries + broIndex);
 
@@ -616,10 +616,10 @@ void magikoopa_run_spell(struct Room *room, struct FieldObj *enemy, struct Enemy
         box[BOX_TOP] = -box[BOX_TOP];
         if (!ai->bit4)
         {
-            if (!(u8)boxes_overlap(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
+            if (!(u8)obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT))
                 ai->bit4 = 1;
         }
-        else if ((u8)boxes_overlap(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) && ai->index == 0)
+        else if ((u8)obj_reaches(box, enemy, target, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) && ai->index == 0)
         {
             SPELL_FLY_AT(enemy, target, SPELL(enemy));
             ai->bit4 = 0;
@@ -830,7 +830,7 @@ u32 magikoopa_sees(struct FieldObj *enemy, struct FieldObj *bro)
     u32 hit;
 
     enemy_load_box_mirrored(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
-    hit = boxes_overlap(box, enemy, bro, 0x30, 0x30);
+    hit = obj_reaches(box, enemy, bro, 0x30, 0x30);
     if ((u8)hit)
         hit = 1;
     return hit;
@@ -1010,7 +1010,7 @@ void gunner_guy_after_shot(struct Room *room, struct FieldObj *enemy, struct Ene
         steps->now = gunner_guy_watch;
     else
     {
-        find_active_entry(room, &broIndex);
+        room_find_able_bro(room, &broIndex);
         if (!gunner_guy_bro_beside(enemy, room_entry(room, broIndex)))
         {
             broIndex = broIndex == 0;

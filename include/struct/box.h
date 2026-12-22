@@ -4,8 +4,8 @@
 #include "global.h"
 #include "struct/map_units.h"
 
-/* A box in pixels, as point_in_box, boxes_overlap and boxes_overlap_oriented take it: `s16 box[BOX_SIZE]`. For
- * point_in_box the edges are places on the map, for the other two how far the box reaches to each side. */
+/* A box in pixels, as obj_is_in_area, obj_reaches and obj_sees take it: `s16 box[BOX_SIZE]`. For
+ * obj_is_in_area the edges are places on the map, for the other two how far the box reaches to each side. */
 enum BoxEdge
 {
     BOX_LEFT,
@@ -45,8 +45,7 @@ enum BoxEdge
     }
 
 /* Whether `other` touches a box that turns with `obj` */
-#define TOUCHES_BOX(box, obj, other) \
-    ((u8)boxes_overlap_oriented(box, obj, other, (box)[BOX_ABOVE], (box)[BOX_BELOW]))
+#define TOUCHES_BOX(box, obj, other) ((u8)obj_sees(box, obj, other, (box)[BOX_ABOVE], (box)[BOX_BELOW]))
 
 /* Whether the place (x, y), in 24.8 pixels, is in the box */
 #define IN_BOX(box, x, y)                                                                                  \

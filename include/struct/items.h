@@ -41,6 +41,20 @@ struct ItemEntry
     u8 ***names;
 };
 
+/* What party_give can give: the kinds of numbers that stand for something to get (kind << 7 | id) */
+enum Goods
+{
+    GOODS_BADGE = 1,
+    GOODS_PANTS = 2,
+    GOODS_BEAN = 3,
+    GOODS_ITEM = 4,
+    GOODS_KEY_ITEM = 5,
+    GOODS_ACCESSORY = 6,
+    GOODS_COINS = 8,
+    GOODS_5_COINS = 9,
+    GOODS_10_COINS = 12
+};
+
 /* Whom an item can be used on (item_find_target) besides Mario (0) and Luigi (1) */
 #define ITEM_TARGET_BOTH 0xFD
 #define ITEM_TARGET_EITHER 0xFE

@@ -1698,7 +1698,7 @@ void file_select_update(struct FileSelect *obj)
         if (obj != NULL)
             file_select_destroy(obj, 3);
         party_load();
-        init_party_state();
+        party_init();
         field_start(0);
         break;
     }

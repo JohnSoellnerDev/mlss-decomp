@@ -259,7 +259,7 @@ u32 apply_slot_reward(u16 id, u16 amount)
     if (delta > 0)
     {
         count += delta;
-        give_reward(id >> 7, id & 0x7F, amount);
+        party_give(id >> 7, id & 0x7F, amount);
         return *addr == count;
     }
     diff = (count + delta) << 16;
@@ -350,7 +350,7 @@ u32 change_item_count(u8 index, s16 amount)
         {
             amount = 99 - *counter;
         }
-        give_reward(4, index, amount);
+        party_give(GOODS_ITEM, index, amount);
         if (gItemTable[index].icon == 0)
         {
             bro_recalc_both();

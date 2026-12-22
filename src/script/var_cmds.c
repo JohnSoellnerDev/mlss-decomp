@@ -243,7 +243,7 @@ u32 cmd_update_and_store(void *ctx, struct ScriptThread *thread, s32 *cmd, u32 *
             s32 old = value;
 
             value = old + delta;
-            give_reward(sel >> 7, sel & 0x7F, delta);
+            party_give(sel >> 7, sel & 0x7F, delta);
             ok = *field == value;
         }
         break;

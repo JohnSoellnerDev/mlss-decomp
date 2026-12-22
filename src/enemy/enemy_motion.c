@@ -841,7 +841,7 @@ struct FieldObj *room_entry_or_bro(struct Room *room, u16 index)
 
     if (index < room->entryCount)
         return room_entry(room, index);
-    if (!find_active_entry(room, &active))
+    if (!room_find_able_bro(room, &active))
         return NULL;
     return room_entry(room, active);
 }
@@ -1013,7 +1013,7 @@ void enemy_start_dash(struct Room *room, struct FieldObj *enemy, struct EnemySte
     u8 broIndex;
     struct FieldObj *bro;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         broIndex = room->leader;
     }
@@ -1459,7 +1459,7 @@ void enemy_load_wander_raw(struct FieldObj *enemy)
         (box)[BOX_ABOVE] = CELL_PIXELS(edge[1]);  \
     }
 
-/* Loads four edges, in tiles of the map, as a pixel box for point_in_box. flags (BOX_*) say where they are and
+/* Loads four edges, in tiles of the map, as a pixel box for obj_is_in_area. flags (BOX_*) say where they are and
  * their type, `index` is their offset there. */
 void enemy_load_box(s16 *box, struct FieldObj *enemy, u16 flags, u16 index)
 {
@@ -1486,7 +1486,7 @@ void enemy_load_box_mirrored(s16 *box, struct FieldObj *enemy, u16 flags, u16 in
         LOAD_BOX_MIRRORED(box, s16)
 }
 
-/* Loads an EnemyBox as pixels for boxes_overlap_oriented. flags (BOX_*) say where it is and the type of its
+/* Loads an EnemyBox as pixels for obj_sees. flags (BOX_*) say where it is and the type of its
  * edges, `index` is their offset there. */
 void enemy_load_box_oriented(s16 *box, struct FieldObj *enemy, u32 flagsArg, u32 indexArg)
 {
@@ -1570,9 +1570,9 @@ s8 enemy_bros_in_home(struct Room *room, struct FieldObj *enemy, s32 margin)
     box[BOX_RIGHT] = CELL_PIXELS(*edge++) + margin;
     box[BOX_BOTTOM] = CELL_PIXELS(*edge) + margin;
 
-    if (point_in_box(box, room->entries[0], BOX_ANY_HEIGHT, 0))
+    if (obj_is_in_area(box, room->entries[0], BOX_ANY_HEIGHT, 0))
         found = ZONE_HIT_MARIO;
-    if (point_in_box(box, room->entries[1], BOX_ANY_HEIGHT, 0))
+    if (obj_is_in_area(box, room->entries[1], BOX_ANY_HEIGHT, 0))
     {
         if (found == ZONE_HIT_MARIO)
             found = ZONE_HIT_BOTH;
@@ -1612,9 +1612,9 @@ s8 enemy_bros_in_reach(struct Room *room, struct FieldObj *enemy, u32 margin)
     enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_S16, OFFSET_OF(struct BooSensor, reach));
     box[BOX_LEFT] = -box[BOX_LEFT];
     box[BOX_TOP] = -box[BOX_TOP];
-    if ((u8)boxes_overlap(box, enemy, room->entries[0], 0, 0))
+    if ((u8)obj_reaches(box, enemy, room->entries[0], 0, 0))
         found = ZONE_HIT_MARIO;
-    if ((u8)boxes_overlap(box, enemy, room->entries[1], 0, 0))
+    if ((u8)obj_reaches(box, enemy, room->entries[1], 0, 0))
     {
         if (found == ZONE_HIT_MARIO)
             found = ZONE_HIT_BOTH;
@@ -2760,7 +2760,7 @@ void axis_chaser_look(struct Room *room, struct FieldObj *enemy, struct EnemySte
 {
     u8 broIndex;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         steps->now = enemy_start_wander_move;
     }
@@ -2790,7 +2790,7 @@ void axis_chaser_start_step(struct Room *room, struct FieldObj *enemy, struct En
 {
     u8 broIndex;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         steps->now = enemy_start_wander_move;
     }
@@ -2812,7 +2812,7 @@ void axis_chaser_start_step(struct Room *room, struct FieldObj *enemy, struct En
         box[BOX_TOP] = (step[1] > 0 ? 0 : step[1]) + pixelY - 16;
         box[BOX_RIGHT] = (step[0] < 0 ? 0 : step[0]) + pixelX + 16;
         box[BOX_BOTTOM] = (step[1] < 0 ? 0 : step[1]) + pixelY + 16;
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             u8 roll = RANDOM(100);
 
@@ -3038,7 +3038,7 @@ void super_fly_wander(struct Room *room, struct FieldObj *enemy)
     {
         struct FieldObjWander *wander = &enemy->ai.params.wander;
 
-        if (find_active_entry(room, &broIndex))
+        if (room_find_able_bro(room, &broIndex))
         {
             struct FieldObj *bro = room_entry(room, broIndex);
 
@@ -3046,7 +3046,7 @@ void super_fly_wander(struct Room *room, struct FieldObj *enemy)
             box[BOX_RIGHT] = wander->areaRight;
             box[BOX_BOTTOM] = wander->areaBottom;
             box[BOX_TOP] = wander->areaTop;
-            if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+            if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
                 enemy->ai.state = super_fly_enter_chase;
         }
     }
@@ -3059,13 +3059,13 @@ void super_fly_chase(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
-    if (enemy->ai.ready && find_active_entry(room, &broIndex))
+    if (enemy->ai.ready && room_find_able_bro(room, &broIndex))
     {
         s16 *edge = enemy->ai.sensor;
         struct FieldObj *bro = room_entry(room, broIndex);
 
         TILE_EDGES_TO_PIXELS(box, edge);
-        if (!point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (!obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             enemy->ai.state = super_fly_enter_wander;
     }
 }
@@ -3154,7 +3154,7 @@ void beanie_wander(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
     if (enemy->ai.timer == 0)
     {
-        if (find_active_entry(room, &broIndex))
+        if (room_find_able_bro(room, &broIndex))
         {
             s16 box[BOX_SIZE];
             const struct BeanieParams *params = enemy->ai.rec;
@@ -3184,7 +3184,7 @@ void beanie_chase(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
     s32 dir;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
         broIndex = room->leader;
     bro = room_entry(room, broIndex);
     dir = vector_dir8_u16(bro->posX - enemy->posX, bro->posY - enemy->posY);
@@ -3222,14 +3222,14 @@ void beanie_zone_wander(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
     if (enemy->ai.timer == 0)
     {
-        if (find_active_entry(room, &broIndex))
+        if (room_find_able_bro(room, &broIndex))
         {
             s16 box[BOX_SIZE];
             const struct HuntSensor *sensor = enemy->ai.sensor;
             struct FieldObj *bro = room_entry(room, broIndex);
 
             TILE_BOX_TO_PIXELS(box, sensor->zone);
-            if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+            if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
                 const struct BeanieParams *params = enemy->ai.rec;
 
@@ -3260,7 +3260,7 @@ void beanie_zone_chase(struct Room *room, struct FieldObj *enemy)
     struct EnemySteps *steps;
     struct FieldObjAi *ai = &enemy->ai;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         broIndex = room->leader;
     }
@@ -3280,7 +3280,7 @@ void beanie_zone_chase(struct Room *room, struct FieldObj *enemy)
 
         TILE_BOX_TO_PIXELS(box, sensor->zone);
         enemy->state = OBJ_STATE_TURN_WALK;
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             const s8 *edge = &((const struct BeanieParams *)ai->rec)->attack.left;
             ENEMY_EDGES_TO_PIXELS(box, edge);
@@ -3306,7 +3306,7 @@ void dry_bones_wander(struct Room *room, struct FieldObj *enemy)
     steps->now(room, enemy, steps);
     if (enemy->ai.timer == 0)
     {
-        if (find_active_entry(room, &broIndex))
+        if (room_find_able_bro(room, &broIndex))
         {
             s16 box[BOX_SIZE];
             struct FieldObj *bro = room_entry(room, broIndex);
@@ -3469,14 +3469,14 @@ void dry_bones_zone_wander(struct Room *room, struct FieldObj *enemy)
     steps->now(room, enemy, steps);
     if (enemy->ai.timer == 0)
     {
-        if (find_active_entry(room, &broIndex))
+        if (room_find_able_bro(room, &broIndex))
         {
             s16 box[BOX_SIZE];
             struct FieldObj *bro = room_entry(room, broIndex);
             const struct HuntSensor *sensor = enemy->ai.sensor;
 
             TILE_BOX_TO_PIXELS(box, sensor->zone);
-            if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+            if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
                 const struct HuntParams *params = enemy->ai.rec;
 
@@ -3508,14 +3508,14 @@ void dry_bones_zone_throw(struct Room *room, struct FieldObj *enemy)
 
     room_entry_or_bro(room, ROOM_ACTIVE_BRO);
     if (!enemy_body_blocked(room, bone, bone->posX, bone->posY, bone->posZ + bone->zOffset, 1, NULL) &&
-        find_active_entry(room, &broIndex))
+        room_find_able_bro(room, &broIndex))
     {
         s16 box[BOX_SIZE];
         struct FieldObj *bro = room_entry(room, broIndex);
         const struct HuntSensor *sensor = enemy->ai.sensor;
 
         TILE_BOX_TO_PIXELS(box, sensor->zone);
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             const struct HuntParams *params = enemy->ai.rec;
 
@@ -3691,7 +3691,7 @@ void hoverer_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     s16 box[BOX_SIZE];
     u8 broIndex;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         steps->now = enemy_start_wander_move;
     }
@@ -3704,7 +3704,7 @@ void hoverer_look(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
         box[BOX_TOP] = enemy->posY - CELLS(2);
         box[BOX_RIGHT] = enemy->posX + CELLS(2);
         box[BOX_BOTTOM] = enemy->posY + CELLS(2);
-        if (!point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (!obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_start_wander_move;
         }
@@ -3725,13 +3725,13 @@ void sworm_wait_hidden(struct Room *room, struct FieldObj *enemy, struct EnemySt
     s16 *edge = enemy->ai.sensor;
     u8 broIndex;
 
-    if (find_active_entry(room, &broIndex))
+    if (room_find_able_bro(room, &broIndex))
     {
         struct FieldObj *bro = room_entry(room, broIndex);
         s16 box[BOX_SIZE];
 
         TILE_EDGES_TO_PIXELS(box, edge);
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             steps->now = sworm_try_appear;
             enemy->ai.ready = 0;
@@ -3992,7 +3992,7 @@ void troopea_wander(struct Room *room, struct FieldObj *enemy, struct EnemySteps
                 return;
             }
             enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, OFFSET_OF(struct GuardSensor, zone));
-            if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+            if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
                 steps->now = troopea_notice;
                 return;
@@ -4679,14 +4679,14 @@ u8 enemy_bro_in_sight(struct Room *room, struct FieldObj *enemy)
     s16 box[BOX_SIZE];
     struct FieldObj *bro;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
         return FALSE;
 
     bro = room_entry(room, broIndex);
     if (ENEMY_SENSOR(&enemy->ai, ParatroopeaSensor)->hasZone)
     {
         enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, 0);
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             return FALSE;
     }
 
@@ -5009,7 +5009,7 @@ void lakipea_run(struct Room *room, struct FieldObj *enemy)
     s32 top;
     u8 i;
 
-    find_active_entry(room, &broIndex);
+    room_find_able_bro(room, &broIndex);
     ai->steps.extra(room, enemy, &ai->steps);
     ENEMY_BOB(enemy, params->hover);
     if (!TILE_QUERY_CONST(enemy->map, enemy->posX, enemy->posY, &floor, &underside, &top, (u8)0, (u8)1)
@@ -5107,7 +5107,7 @@ static inline u8 facing_offset(struct FieldObj *enemy, s32 *dx, s32 *dy, s32 ste
 
 static inline u8 active_bro(struct Room *room, u8 *idx)
 {
-    return find_active_entry(room, idx);
+    return room_find_able_bro(room, idx);
 }
 
 void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct EnemySteps *steps)
@@ -5141,14 +5141,14 @@ void lakipea_throw_sharpea(struct Room *room, struct FieldObj *enemy, struct Ene
     else
         bro = room_entry(room, room->playerSteers);
     enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct LakipeaParams, sendBox) + ai->index);
-    if ((u8)boxes_overlap(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
+    if ((u8)obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
         return;
     for (i = 0; i < sensor->barrierCount; i++)
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct LakipeaSensor, barriers[i]));
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             return;
-        if (point_in_box(box, enemy, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
             return;
     }
     ai->timer = 0;
@@ -5314,7 +5314,7 @@ void lakipea_follow_bro(struct Room *room, struct FieldObj *enemy, struct EnemyS
     struct FieldObj *bro;
     s16 box[BOX_SIZE];
 
-    if (find_active_entry(room, &idx))
+    if (room_find_able_bro(room, &idx))
     {
         bro = room_entry(room, idx);
     }
@@ -5325,7 +5325,7 @@ void lakipea_follow_bro(struct Room *room, struct FieldObj *enemy, struct EnemyS
     for (idx = 0; idx < sensor->barrierCount; idx++)
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct LakipeaSensor, barriers[idx]));
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             return;
         }

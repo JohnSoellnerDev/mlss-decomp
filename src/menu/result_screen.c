@@ -1664,7 +1664,7 @@ void level_up_wait_key(struct TaskNode *owner)
     }
     index = owner->x;
     stats = &gParty->bros[index];
-    recalc_char_stats(index);
+    party_update_stats(index);
     bro = owner->data;
     bro->level = stats->level;
     level_up_find_bro(owner);

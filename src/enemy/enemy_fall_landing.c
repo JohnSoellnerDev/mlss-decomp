@@ -154,7 +154,7 @@ void drifter_run_unused(struct Room *room, struct FieldObj *enemy)
     drifter_check_reach(room, enemy, &enemy->ai.steps);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && room->entries[0]->action == BRO_SWIM) ||
          room->entries[1]->action == BRO_SWIM) &&
-        find_active_entry(room, &broIndex) != 0)
+        room_find_able_bro(room, &broIndex) != 0)
         ai->chasesBro = 1;
     if (room->front->zOffset == 0 && room->back->zOffset == 0)
         ai->chasesBro = 0;
@@ -169,7 +169,7 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, struct Enemy
     u8 broIndex;
 
     home = enemy->ai.sensor;
-    if (find_active_entry(room, &broIndex) == 0)
+    if (room_find_able_bro(room, &broIndex) == 0)
         enemy->ai.broInReach = 0;
     else
     {
@@ -181,7 +181,7 @@ void drifter_check_reach(struct Room *room, struct FieldObj *enemy, struct Enemy
         home++;
         box[BOX_RIGHT] = *home * 0x10 + 0x20;
         box[BOX_BOTTOM] = home[1] * 0x10 + 0x20;
-        if (!point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (!obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             enemy->ai.broInReach = 0;
         else
             enemy->ai.broInReach = 1;
@@ -228,7 +228,7 @@ void drifter_sink_unused(struct Room *room, struct FieldObj *enemy, struct Enemy
     {
         if (enemy->ai.broInReach)
         {
-            if (enemy->ai.chasesBro && find_active_entry(room, &broIndex))
+            if (enemy->ai.chasesBro && room_find_able_bro(room, &broIndex))
                 steps->now = drifter_start_chase_unused;
             else
                 steps->now = drifter_start_wander_unused;
@@ -237,7 +237,7 @@ void drifter_sink_unused(struct Room *room, struct FieldObj *enemy, struct Enemy
             steps->now = drifter_start_wander_unused;
         return;
     }
-    if (find_active_entry(room, &broIndex) == 0)
+    if (room_find_able_bro(room, &broIndex) == 0)
     {
         enemy->ai.broInReach = 0;
         return;
@@ -264,7 +264,7 @@ void drifter_start_chase_unused(struct Room *room, struct FieldObj *enemy, struc
     u8 relative = MOVE_RELATIVE;
     u8 broIndex;
 
-    if (find_active_entry(room, &broIndex) == 0)
+    if (room_find_able_bro(room, &broIndex) == 0)
     {
         enemy_wander_straight(enemy, 64, speed);
         enemy_start_timed_move_z(enemy, height, 0, MOVE_RELATIVE);
@@ -305,7 +305,7 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
     drifter_check_reach(room, enemy, &enemy->ai.steps);
     if (((!enemy_moves_in_z(enemy) && !enemy_chases_bro(enemy) && room->entries[0]->action == BRO_SWIM) ||
          room->entries[1]->action == BRO_SWIM) &&
-        find_active_entry(room, &broIndex) != 0)
+        room_find_able_bro(room, &broIndex) != 0)
     {
         struct FieldObj *bro = room_entry(room, broIndex);
         s16 x = TO_PIXELS(enemy->posX);
@@ -317,7 +317,7 @@ void drifter_run(struct Room *room, struct FieldObj *enemy)
         reach++;
         box[BOX_RIGHT] = x + *reach * 16;
         box[BOX_BOTTOM] = y + reach[1] * 16;
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             ai->chasesBro = 1;
     }
     if (room->front->zOffset == 0 && room->back->zOffset == 0)

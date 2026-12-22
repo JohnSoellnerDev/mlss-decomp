@@ -158,7 +158,7 @@ void tanoomba_wander(struct Room *room, struct FieldObj *enemy, struct EnemyStep
         {
             s16 box[BOX_SIZE];
             enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-            if (point_in_box(box, enemy, BOX_ANY_HEIGHT, 0))
+            if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
             {
                 if (bro->posZ == enemy->posZ)
                 {
@@ -257,12 +257,12 @@ void tanoomba_chase(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     if (--enemy->ai.waitTimer == 0)
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        if (!point_in_box(box, enemy, BOX_ANY_HEIGHT, 0))
+        if (!obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             steps->now = tanoomba_start_return;
             return;
         }
-        if (!find_active_entry(room, &broIndex))
+        if (!room_find_able_bro(room, &broIndex))
         {
             steps->now = tanoomba_start_return;
             return;
@@ -327,7 +327,7 @@ static inline u8 bob_omb_sees_bro(struct Room *room, struct FieldObj *enemy, str
     s16 box[BOX_SIZE];
     struct FieldObj *bro;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         return 0;
     }
@@ -489,7 +489,7 @@ void bob_omb_charge(struct Room *room, struct FieldObj *enemy, struct EnemySteps
         {
             return;
         }
-        if (!find_active_entry(room, &broIndex))
+        if (!room_find_able_bro(room, &broIndex))
         {
             steps->now = bob_omb_lost_bro;
             return;
@@ -506,7 +506,7 @@ void bob_omb_charge(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     if (!enemy_move_step_5(enemy))
     {
         enemy_load_box(box, enemy, BOX_IN_PARAMS | BOX_U16, 0);
-        if (point_in_box(box, enemy, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             ENEMY_WAIT(&enemy->ai, steps, OF_MOOD(params->homeWait, ai), enemy_start_stroll);
             steps->next = bob_omb_start_wander;
@@ -531,7 +531,7 @@ void bob_omb_lost_bro(struct Room *room, struct FieldObj *enemy, struct EnemySte
         /* facing / 2 */
         obj_set_dir_anim(enemy, DIV(enemy->dir, 2), 0);
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        if (point_in_box(box, enemy, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_start_stroll;
             steps->next = bob_omb_start_wander;
@@ -602,7 +602,7 @@ u8 tanoomba_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj 
     s16 box[BOX_SIZE];
     struct FieldObj *bro;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         return 0;
     }
@@ -723,7 +723,7 @@ u8 sharpea_behind_barrier(struct FieldObj *enemy, struct FieldObj *bro)
     for (i = 0; i < count; i++)
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct SharpeaSensor, barriers[i]));
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             return 1;
         }
@@ -802,7 +802,7 @@ void paratroopea_climb(struct Room *room, struct FieldObj *enemy, struct EnemySt
         enemy->pivotZ = enemy->posZ + enemy->zOffset;
         enemy->arcPos = 0;
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-        if (point_in_box(box, enemy, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_start_stroll;
             steps->next = paratroopea_start_wander;
@@ -854,7 +854,7 @@ u8 troopea_sees_bro(struct Room *room, struct FieldObj *enemy, struct FieldObj *
     s16 box[BOX_SIZE];
     struct FieldObj *bro;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         return 0;
     }
@@ -877,7 +877,7 @@ void troopea_return(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     s16 box[BOX_SIZE];
 
     enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-    if (!point_in_box(box, enemy, box[BOX_ABOVE], box[BOX_BELOW]) && enemy_move_step_5(enemy))
+    if (!obj_is_in_area(box, enemy, box[BOX_ABOVE], box[BOX_BELOW]) && enemy_move_step_5(enemy))
     {
         return;
     }
@@ -961,12 +961,12 @@ void paratroopea_sit_wait(struct Room *room, struct FieldObj *enemy, struct Enem
     u8 broIndex;
     s16 box[BOX_SIZE];
 
-    if (find_active_entry(room, &broIndex))
+    if (room_find_able_bro(room, &broIndex))
     {
         struct FieldObj *bro = room_entry(room, broIndex);
 
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct SharpeaSensor, barriers[0]));
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             steps->now = paratroopea_take_off;
         }
@@ -983,7 +983,7 @@ void troopea_dash(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     {
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         enemy->ai.waitTimer = ENEMY_PARAMS(&enemy->ai, TroopeaParams)->homeWait[0];
-        if (point_in_box(box, enemy, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_wait;
             steps->afterWait = troopea_leave_shell;
@@ -1029,7 +1029,7 @@ void spiny_wander(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
 
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
-    if (find_active_entry(room, &broIndex))
+    if (room_find_able_bro(room, &broIndex))
     {
         s16 box[BOX_SIZE];
         struct FieldObj *bro = room_entry(room, broIndex);
@@ -1055,7 +1055,7 @@ void spiny_chase(struct Room *room, struct FieldObj *enemy)
     if (!enemy->ai.ready)
         return;
 
-    if (find_active_entry(room, &broIndex))
+    if (room_find_able_bro(room, &broIndex))
     {
         s16 box[BOX_SIZE];
         struct FieldObj *bro = room_entry(room, broIndex);
@@ -1120,14 +1120,14 @@ void pestnut_wait_hidden(struct Room *room, struct FieldObj *enemy)
 {
     u8 broIndex;
 
-    if (find_active_entry(room, &broIndex))
+    if (room_find_able_bro(room, &broIndex))
     {
         struct FieldObj *bro = room_entry(room, broIndex);
         s16 box[BOX_SIZE];
         const struct HuntSensor *sensor = enemy->ai.sensor;
 
         TILE_BOX_TO_PIXELS(box, sensor->zone);
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             enemy_load_packed_wander(enemy, 0);
             enemy->shadowKind = 1;
@@ -1184,7 +1184,7 @@ void pestnut_wander(struct Room *room, struct FieldObj *enemy)
     enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
     if (enemy->ai.timer == 0)
     {
-        if (find_active_entry(room, &broIndex))
+        if (room_find_able_bro(room, &broIndex))
         {
             const struct HuntSensor *zone = enemy->ai.sensor;
             struct FieldObj *bro = room_entry(room, broIndex);
@@ -1192,7 +1192,7 @@ void pestnut_wander(struct Room *room, struct FieldObj *enemy)
 
             /* zone tiles to tile centres in pixels: left, right, bottom, top */
             TILE_BOX_TO_PIXELS(box, zone->nextZone);
-            if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+            if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
             {
                 const struct HuntParams *params = enemy->ai.rec;
 
@@ -1221,7 +1221,7 @@ void pestnut_chase(struct Room *room, struct FieldObj *enemy)
     s32 dir;
     struct EnemySteps *steps;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         broIndex = room->leader;
     }
@@ -1240,7 +1240,7 @@ void pestnut_chase(struct Room *room, struct FieldObj *enemy)
 
         bro = room_entry(room, broIndex);
         TILE_BOX_TO_PIXELS(box, sensor->nextZone);
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             const s8 *edge = &((const struct HuntParams *)ai->rec)->attack.left;
 
@@ -1313,7 +1313,7 @@ void chuck_guy_wander(struct Room *room, struct FieldObj *enemy, struct EnemySte
         s16 box[BOX_SIZE];
         u8 broIndex;
 
-        if (find_active_entry(room, &broIndex))
+        if (room_find_able_bro(room, &broIndex))
         {
             struct FieldObj *bro = room_entry(room, broIndex);
 
@@ -1348,7 +1348,7 @@ void chuck_guy_notice_wait(struct Room *room, struct FieldObj *enemy, struct Ene
     u8 found;
     register struct Room *own asm("r6");
 
-    found = find_active_entry(room, &broIndex);
+    found = room_find_able_bro(room, &broIndex);
     own = room;
     if (found == 0)
     {
@@ -1526,7 +1526,7 @@ void pestnut_start_dash(struct Room *room, struct FieldObj *enemy, struct EnemyS
     u8 broIndex;
     struct FieldObj *bro;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         broIndex = room->leader;
     }
@@ -1619,7 +1619,7 @@ void laser_snifit_wander(struct Room *room, struct FieldObj *enemy)
     if (enemy->ai.timer == 0)
     {
         u8 broIndex;
-        if (find_active_entry(room, &broIndex))
+        if (room_find_able_bro(room, &broIndex))
         {
             s16 box[BOX_SIZE];
             const struct HuntParams *params = enemy->ai.rec;
@@ -1652,7 +1652,7 @@ void laser_snifit_face_bro(struct Room *room, struct FieldObj *enemy)
 
     struct EnemySteps *steps;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         broIndex = room->leader;
     }
@@ -1696,7 +1696,7 @@ void laser_snifit_line_up(struct Room *room, struct FieldObj *enemy)
     s16 areaBox[BOX_SIZE];
 
     enemy_load_box(areaBox, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
-    if (point_in_box(areaBox, enemy, BOX_ANY_HEIGHT, 0))
+    if (obj_is_in_area(areaBox, enemy, BOX_ANY_HEIGHT, 0))
     {
         enemy->ai.steps.now(room, enemy, &enemy->ai.steps);
     }
@@ -1751,7 +1751,7 @@ void laser_snifit_line_up(struct Room *room, struct FieldObj *enemy)
         struct FieldObj *bro;
         const s8 *edge = &((const struct HuntParams *)ai->rec)->attack.left;
 
-        if (!find_active_entry(room, &broIndex))
+        if (!room_find_able_bro(room, &broIndex))
         {
             broIndex = room->leader;
         }
@@ -2017,7 +2017,7 @@ void virus_follow(struct Room *room, struct FieldObj *enemy, struct EnemySteps *
     if (enemy->ai.waitTimer != 0)
     {
         enemy->ai.waitTimer--;
-        if (!find_active_entry(room, &broIndex))
+        if (!room_find_able_bro(room, &broIndex))
         {
             steps->now = virus_start_wander;
             return;
@@ -2069,7 +2069,7 @@ void virus_ready(struct Room *room, struct FieldObj *enemy, struct EnemySteps *s
         steps->now = virus_start_wander;
         return;
     }
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         steps->now = virus_start_wander;
         return;
@@ -2138,7 +2138,7 @@ void virus_landed_wait(struct Room *room, struct FieldObj *enemy, struct EnemySt
         obj_set_dir_anim(enemy, UDIV(enemy->dir, 2), 0);
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, SENSOR_HOME);
         enemy->ai.waitTimer = *(params->homeWait + enemy_mood(enemy));
-        if (point_in_box(box, enemy, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, enemy, BOX_ANY_HEIGHT, 0))
         {
             steps->now = enemy_wait;
             steps->afterWait = virus_start_wander;
@@ -2320,7 +2320,7 @@ void gritty_goomba_wander(struct Room *room, struct FieldObj *enemy, struct Enem
     {
         bro = enemy_target_bro(room);
         enemy_load_box(box, enemy, BOX_IN_SENSOR | BOX_U16, OFFSET_OF(struct GuardSensor, zone));
-        if (point_in_box(box, bro, BOX_ANY_HEIGHT, 0))
+        if (obj_is_in_area(box, bro, BOX_ANY_HEIGHT, 0))
         {
             steps->now = gritty_goomba_start_hop;
             return;
@@ -2349,7 +2349,7 @@ void gritty_goomba_hop(struct Room *room, struct FieldObj *enemy, struct EnemySt
     {
         if (enemy->ai.timer != 0)
         {
-            u32 index = find_active_entry(room, &facing) ? facing : room->playerSteers;
+            u32 index = room_find_able_bro(room, &facing) ? facing : room->playerSteers;
             struct FieldObj *bro = room_entry(room, index);
 
             facing = UDIV(vector_dir8(bro->posX - enemy->posX, bro->posY - enemy->posY), 2);
@@ -2499,7 +2499,7 @@ void anuboo_appear(struct Room *room, struct FieldObj *enemy, struct EnemySteps 
     obj_set_visible(enemy, 1);
     enemy->moveTime = OF_MOOD(params->shakeTime, &enemy->ai);
     enemy->moveStepZ = 0x200;
-    index = find_active_entry(room, &broIndex) ? broIndex : room->playerSteers;
+    index = room_find_able_bro(room, &broIndex) ? broIndex : room->playerSteers;
     bro = room_entry(room, index);
     for (attempt = 0; attempt < 4; attempt++)
     {
@@ -2930,7 +2930,7 @@ void goomdiver_mark(struct Room *room, struct FieldObj *enemy, struct EnemySteps
     s32 floor;
     s32 underside;
     s32 top;
-    u8 broIndex = find_active_entry(room, &broIndex) ? broIndex : room->playerSteers;
+    u8 broIndex = room_find_able_bro(room, &broIndex) ? broIndex : room->playerSteers;
     struct FieldObj *bro = room_entry(room, broIndex);
 
     if (room->front->action == BRO_SWIM && room->back->action == BRO_SWIM)
@@ -2982,7 +2982,7 @@ void goomdiver_start_dive(struct Room *room, struct FieldObj *enemy, struct Enem
     s32 dy;
     u8 blocked;
 
-    broIndex = find_active_entry(room, &broIndex) ? broIndex : room->playerSteers;
+    broIndex = room_find_able_bro(room, &broIndex) ? broIndex : room->playerSteers;
     bro = room_entry(room, broIndex);
     enemy->posX = enemy->u.enemy.body->posX;
     enemy->posY = enemy->u.enemy.body->posY;
@@ -3084,13 +3084,13 @@ void cheep_cheep_wander(struct Room *room, struct FieldObj *enemy, struct EnemyS
 
     if (enemy->ai.timer == 0)
     {
-        if (find_active_entry(room, &broIndex))
+        if (room_find_able_bro(room, &broIndex))
         {
             struct FieldObj *bro = room_entry(room, broIndex);
 
             enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8,
                                     OFFSET_OF(struct CheepCheepParams, chaseReach));
-            if ((u8)boxes_overlap(box, enemy, bro, 0x7ff, 0x7fff) != 0 &&
+            if ((u8)obj_reaches(box, enemy, bro, 0x7ff, 0x7fff) != 0 &&
                 cheep_cheep_sees_bro(room, enemy) != 0)
             {
                 steps->now = cheep_cheep_start_chase;
@@ -3135,7 +3135,7 @@ void cheep_cheep_chase(struct Room *room, struct FieldObj *enemy, struct EnemySt
 
     bro = enemy_target_bro(room);
     enemy_load_box_mirrored(box, enemy, BOX_IN_PARAMS | BOX_S8, OFFSET_OF(struct CheepCheepParams, hopReach));
-    if ((u8)boxes_overlap(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
+    if ((u8)obj_reaches(box, enemy, bro, BOX_ANY_HEIGHT, BOX_ANY_HEIGHT) == 0)
         steps->now = cheep_cheep_start_hop;
     else
     {
@@ -3374,7 +3374,7 @@ void starkiss_swing_star(struct Room *room, struct FieldObj *enemy, struct Enemy
     s32 rateY;
 
     /* no active brother: wait, then settle */
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         ENEMY_WAIT(&enemy->ai, steps, *(wander->wait + enemy->ai.index), starkiss_start_wander);
         return;
@@ -3575,13 +3575,13 @@ u32 starkiss_sees_bro(struct Room *room, struct FieldObj *enemy)
     struct FieldObj *bro;
     u32 seen;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         return 0;
     }
     bro = room_entry(room, broIndex);
     enemy_load_box_oriented(box, enemy, BOX_IN_PARAMS | BOX_U8, OFFSET_OF(struct SightParams, sight));
-    seen = boxes_overlap_oriented(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]);
+    seen = obj_sees(box, enemy, bro, box[BOX_ABOVE], box[BOX_BELOW]);
     if ((u8)seen)
     {
         seen = 1;
@@ -3610,7 +3610,7 @@ u8 cheep_cheep_sees_bro(struct Room *room, struct FieldObj *enemy)
     u8 broIndex;
     struct FieldObj *bro;
 
-    if (!find_active_entry(room, &broIndex))
+    if (!room_find_able_bro(room, &broIndex))
     {
         return 0;
     }

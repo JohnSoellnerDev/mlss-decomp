@@ -1,5 +1,4 @@
-/* World task: its start, init, per-frame ticks and frame hook, plus the owner's wait for its
- * entry. */
+/* The task of a battle: its start and end, and one frame of it. */
 
 #include "global.h"
 #include "battle/battle_display.h"
@@ -31,27 +30,25 @@
 
 struct BattleMap;
 
-extern const u8 gTypeB[];
-extern const u8 gEffectIndexTable[];
+extern const u8 gBattleTaskClass[];
+extern const u8 gRoomBattleBackgrounds[];
 
-extern void (*gWorldFrameFunc)(void);
+extern void (*gBattleFrameFunc)(void);
 
-// Sound played for a key the world doesn't take right now
-// (play_sound queues a song and sets its volume, -1: the current one).
-// The usual battle music (music_play)
-#define SONG_BATTLE 0xA
+#define SONG_BATTLE 0xA /* the usual one */
 
-/* Starts the battle task (room_start_next_battle passes its battle parameters): inserts the task,
- * keeps the parameters in gWorkBuf, reseeds the random generator, resets the system's display
- * flags and makes world_init the next frame function. When the parameters' byte 2 isn't set
- * (<= 0), it comes from byte 3 of the battle's 32-byte gBattles entry, or from
- * gEffectIndexTable when that is unset too. */
-struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, struct BattleParams *params)
+/* BattleParams.music */
+#define BATTLE_MUSIC_NONE 0
+#define BATTLE_MUSIC_USUAL -1
+
+/* Starts the battle that room_start_next_battle has worked out (params). The background comes from the
+ * battle, or from the room. */
+struct Task *battle_task_init(struct Task *task, u32 kind, const u8 *tag, struct BattleParams *params)
 {
-    s8 value;
+    s8 background;
 
-    task_insert(owner, kind, tag);
-    owner->vtable = gTypeB;
+    task_insert(task, kind, tag);
+    task->vtable = gBattleTaskClass;
     gWorkBuf = (struct BattleWork *)params;
     mt19937_seed(gSys.mt, gSys.updateCount);
     gSys.keyMask = 0x3FF;
@@ -60,39 +57,34 @@ struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, struct Ba
     gSys.swapRightLeft = 0;
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 8;
-    gWorldFrameFunc = world_init;
+    gBattleFrameFunc = battle_init;
     if ((s8)params->background <= 0)
     {
-        value = gBattles[params->battle].background;
-        params->background = value;
-        if (value <= 0)
+        background = gBattles[params->battle].background;
+        params->background = background;
+        if (background <= 0)
         {
-            value = gEffectIndexTable[((struct Room *)owner->parent)->room];
-            params->background = value;
+            background = gRoomBattleBackgrounds[((struct Room *)task->parent)->room];
+            params->background = background;
         }
     }
-    return owner;
+    return task;
 }
 
-// Ends the world task owner: puts back IRQ 2's callback, releases the world's objects and frees
-// what the world holds (task state, map object, menu, display slots, object hook), clears the BG
-// scroll shadows, frees the world and the work buffer, resumes the task that started it and
-// removes the owner's own task.
-void owner_release(struct Task *owner, u32 mode)
+/* Destructor of the task of a battle; the room goes on. */
+void battle_task_destroy(struct Task *task, u32 flags)
 {
     struct Actor *obj;
 
-    owner->vtable = gTypeB;
+    task->vtable = gBattleTaskClass;
     gSys.keys[1].delay = 10;
     gSys.keys[1].interval = 2;
     if (gWorld != NULL)
     {
         hint_window_close();
-        set_irq_callback(2, gWorld->frameHook);
+        set_irq_callback(IRQ_SLOT_VBLANK, gWorld->frameHook);
         for (obj = gWorld->layers; obj != NULL; obj = obj->next)
-        {
             actor_release(obj);
-        }
         if (gWorld->cur != NULL)
             free_task_state(gWorld->cur, 3);
         if (gWorld->battleMap != NULL)
@@ -120,52 +112,44 @@ void owner_release(struct Task *owner, u32 mode)
         heap_free(gWorkBuf);
         gWorkBuf = NULL;
     }
-    task_resume(owner->parent);
+    task_resume(task->parent);
     gSys.noPoll = 0;
-    task_remove(owner, mode);
+    task_remove(task, flags);
 }
 
-extern const u8 gWorldTag[];
-extern const u8 gEffectTag[];
+extern const u8 gHeapTagWorld[];
+extern const u8 gHeapTagBattleWork[];
 
-/*
- * Creates the world: the WorldState, then its 0x8E5C-byte work buffer. The battle's
- * parameters at the start of the old work buffer are kept (params) and copied into the state. The eight parts and the 32-byte aligned tile bank are laid out in the
- * new buffer, the state task (battle_setup_start) and per-frame tick are set, then sprites_init
- * runs and two flag bits are set in gObjLists.mode.
- */
-void world_init(void)
+/* First frame: allocates everything. The parameters stay in the old gWorkBuf. */
+void battle_init(void)
 {
     s32 i;
-    struct BattleParams *hdr;
+    struct BattleParams *params;
 
-    gWorld = heap_alloc_block(0, sizeof(struct World), gWorldTag);
+    gWorld = heap_alloc_block(0, sizeof(struct World), gHeapTagWorld);
     MEM_FILL(0, gWorld, 0x3A8);
     gWorld->params = (struct BattleParams *)gWorkBuf;
-    gWorkBuf = heap_alloc_block(1, sizeof(struct BattleWork), gEffectTag);
+    gWorkBuf = heap_alloc_block(1, sizeof(struct BattleWork), gHeapTagBattleWork);
     MEM_FILL(0, gWorkBuf, sizeof(struct BattleWork));
     gWorld->params->menu = 0xFFFE;
     gWorld->tileBank = (u8 *)((u32)(WORK_TILES + 0x1F) & ~0x1F);
     for (i = 0; i < 8; i++)
         gWorld->slots[i] = &gWorkBuf->parts[i];
     gWorld->stateTask.fn = battle_setup_start;
-    gWorldFrameFunc = world_tick;
-    hdr = gWorld->params;
-    gWorld->battle = hdr->battle;
-    gWorld->party = hdr->party;
-    gWorld->background = hdr->background;
-    gWorld->opening = hdr->opening;
-    gWorld->status.bits.luigiLeads = hdr->luigiLeads;
+    gBattleFrameFunc = battle_setup_frame;
+    params = gWorld->params;
+    gWorld->battle = params->battle;
+    gWorld->party = params->party;
+    gWorld->background = params->background;
+    gWorld->opening = params->opening;
+    gWorld->status.bits.luigiLeads = params->luigiLeads;
     sprites_init(0x400, 0, 0, 0xAA);
     gObjLists.mode |= 1;
     gObjLists.mode |= 2;
 }
 
-// One frame of the running world: reads the keys (buzzing for blocked ones), waits out a display hold,
-// runs the task lists, draws the sprites and models into OAM and, unless paused, runs the world's
-// state function and objects. Once the state function is NULL the world ends and the frame
-// function is cleared.
-void world_main_frame(void)
+/* One frame of the battle. It is over when its state function is NULL. */
+void battle_frame(void)
 {
     s32 i;
     u8 vcount;
@@ -178,7 +162,7 @@ void world_main_frame(void)
         play_sound(SE_KEY_BLOCKED, -1);
     if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
         play_sound(SE_KEY_BLOCKED, -1);
-    gWorld->affine.bits.affineNext = 0x1f;
+    gWorld->affine.bits.affineNext = 31;
     if (gSys.palMask != 0 && gWorld->holdTimer != 0)
     {
         gWorld->holdTimer--;
@@ -204,7 +188,7 @@ void world_main_frame(void)
     status_marks_update();
     if (gModelCtx->oamUsed != 0)
     {
-        // Unlink the model while its parts are emitted, then link it back.
+        /* all but the last node, which only ends the list */
         node = gModelCtx->oamCur->prev;
         node->next = NULL;
         gSys.oamCur = gWriteOamNodes(gObjLists.oamNodes, gSys.oamCur);
@@ -229,7 +213,7 @@ void world_main_frame(void)
             gWorld->status.bits.confirm = gWorld->status.bits.cancel;
             gWorld->status.bits.cancel = tmp;
         }
-        // Every object's sprite back to full size.
+        /* stretched anew every frame */
         parts = gWorld->slots;
         scale = 0x100;
         for (i = 0; i < 8; i++)
@@ -245,14 +229,13 @@ void world_main_frame(void)
     battle_update_vram(vcount);
     if (gWorld->stateTask.fn == NULL)
     {
-        set_irq_callback(3, NULL);
-        gWorldFrameFunc = NULL;
+        set_irq_callback(IRQ_SLOT_VCOUNT, NULL);
+        gBattleFrameFunc = NULL;
     }
 }
 
-/* One frame of the world: runs the world's state on its object, runs its task list and refreshes the
- * sprites; once the flag at 0x24C is set, the frame hook switches to world_main_frame. */
-void world_tick(void)
+/* Every frame until the background is there. */
+void battle_setup_frame(void)
 {
     u8 vcount;
 
@@ -261,26 +244,19 @@ void world_tick(void)
     run_task_list(&gWorld->lateTasks);
     battle_update_vram(vcount);
     if (gWorld->battleMap != NULL)
-    {
-        gWorldFrameFunc = world_main_frame;
-    }
+        gBattleFrameFunc = battle_frame;
 }
 
-/* Frame hook of the world (gWorldFrameFunc, the callback world_init, world_tick or world_main_frame sets).
- * Runs the current hook; when the hook has cleared itself (set to 0), releases the owner, if any, with mode 3. */
-void world_run_callback(struct Task *owner)
+void battle_task_update(struct Task *task)
 {
-    gWorldFrameFunc();
-    if (gWorldFrameFunc == NULL && owner != NULL)
-    {
-        owner_release(owner, 3);
-    }
+    gBattleFrameFunc();
+    if (gBattleFrameFunc == NULL && task != NULL)
+        battle_task_destroy(task, 3);
 }
 
-/* Once the fade that opens the battle is over, starts its music: the song of the battle's parameters if
- * it names one, the usual song for -1 (for -2 and -3 only when it isn't playing yet), none for 0.
- * Then its node ends. */
-void owner_wait_entry(struct TaskNode *node)
+/* Starts the music once the battle has faded in. -2 and -3 go on with the usual music when it plays
+ * already. */
+void battle_start_music(struct TaskNode *node)
 {
     struct BattleParams *params;
     u8 kind;
@@ -292,13 +268,9 @@ void owner_wait_entry(struct TaskNode *node)
         kind = params->music;
         music = params->music;
         if (music > 0)
-        {
             music_play(1, music, -1);
-        }
         else if (music == -1 || ((u8)(kind + 3) <= 1 && music_current_song(1) != SONG_BATTLE))
-        {
             music_play(1, SONG_BATTLE, -1);
-        }
         else
         {
             params = gWorld->params;

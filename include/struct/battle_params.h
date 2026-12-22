@@ -26,12 +26,12 @@ enum BattleStart
 #define NO_MENU (-2) /* BattleParams.menu, Room.menuId */
 #define NO_BATTLE 0xFFFF /* BattleParams.nextBattle */
 
-/* What a battle is started with (effect_start gets the room's copy), and its result */
+/* What a battle is started with (battle_task_init gets the room's copy), and its result */
 struct BattleParams
 {
     u16 battle; /* entry of gBattles */
     u8 background;
-    s8 music; /* > 0: a song, -1: the usual one (owner_wait_entry) */
+    s8 music; /* > 0: a song, -1: the usual one (battle_start_music) */
     u8 opening; /* enum BattleStart */
     u8 result : 2; /* enum BattleResult */
     u8 party : 2; /* 0, 1: both heroes, 2: only Mario, 3: only Luigi */
@@ -63,7 +63,7 @@ struct BattleEntry
     u8 flags; /* BATTLE_CHANCE, BATTLE_NO_FLEE */
     u8 layout; /* row of gBattleLayouts */
     u8 gfxSizes; /* entry of gBattleGfxSizes */
-    s8 background; /* <= 0: the one of the room (gEffectIndexTable) */
+    s8 background; /* <= 0: the one of the room (gRoomBattleBackgrounds) */
     u32 script;
     struct BattleEnemy enemies[6];
 };

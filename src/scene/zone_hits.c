@@ -1,4 +1,6 @@
-/* The conditions of the script watches (gScriptConditions): tests of their boxes against party members and objects. */
+/* The conditions of the script watches (gScriptConditions). A watch belongs to an object (watch->obj) and
+ * has two boxes; the first is an area of the map, or what the object reaches or sees. The bro is the one
+ * box->entry names, or the active one. The `_z` versions look at the heights of the box, too. */
 
 #include "global.h"
 #include "struct/script.h"
@@ -8,76 +10,70 @@
 #include "struct/room.h"
 #include "globals.h"
 
+/* No limit to the height */
+#define ANY_HEIGHT 0x7FFF
+
 /* Finds the map object a watch's box belongs to: entry box->entry of the room, or for a negative one the
  * hero that is active (the leader when useLeader is set). Leaves the function with 0 when none is. */
-#define FIND_BOX_TARGET(target, room, watch, box)          \
-    {                                                      \
-        u8 active;                                         \
-        s32 index;                                         \
-                                                           \
-        if (box->entry < 0)                                \
-        {                                                  \
-            if (!watch->useLeader)                         \
-            {                                              \
-                if (find_active_entry(room, &active) == 0) \
-                    return 0;                              \
-            }                                              \
-            else                                           \
-            {                                              \
-                u32 leader = room->leader;                 \
-                                                           \
-                active = leader;                           \
-            }                                              \
-            index = active;                                \
-        }                                                  \
-        else                                               \
-        {                                                  \
-            index = box->entry;                            \
-        }                                                  \
-        target = room_entry(room, index);                  \
+#define FIND_BOX_TARGET(target, room, watch, box)           \
+    {                                                       \
+        u8 active;                                          \
+        s32 index;                                          \
+                                                            \
+        if (box->entry < 0)                                 \
+        {                                                   \
+            if (!watch->useLeader)                          \
+            {                                               \
+                if (room_find_able_bro(room, &active) == 0) \
+                    return 0;                               \
+            }                                               \
+            else                                            \
+            {                                               \
+                u32 leader = room->leader;                  \
+                                                            \
+                active = leader;                            \
+            }                                               \
+            index = active;                                 \
+        }                                                   \
+        else                                                \
+        {                                                   \
+            index = box->entry;                             \
+        }                                                   \
+        target = room_entry(room, index);                   \
     }
 
-// Tests whether obj is inside the slot's zone box, then whether it overlaps the oriented
-// box against the list entry the slot points at. A negative index means the list's active
-// entry: the lead entry when useLeader is set, else find_active_entry's pick.
-u8 zone_hit_sub_full(struct Room *room, struct ScriptWatch *watch)
+/* The object is in the first box and sees the bro in the second one. */
+u8 cond_obj_in_area_bro_in_view(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    struct FieldObj *entry;
+    struct FieldObj *bro;
 
-    if (point_in_box(box->box, obj, 0x7FFF, 0) == 0)
+    if (obj_is_in_area(box->box, obj, ANY_HEIGHT, 0) == 0)
         return 0;
     box = &watch->boxes[1];
-    FIND_BOX_TARGET(entry, room, watch, box);
-    return boxes_overlap_oriented(box->box, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
+    FIND_BOX_TARGET(bro, room, watch, box);
+    return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
-/* Zone hit test for a watch: if the slot's box contains its object, the slot's sub box
- * (at +0x1C) is tested against the party member it points at. A negative index in the box
- * means "the active party member" (or the one picked by owner flags 0x208 bit 1 when the
- * watch's useLeader is set). Returns 1 when the two boxes overlap. */
-u8 zone_hit_sub_offsets(struct Room *room, struct ScriptWatch *watch)
+u8 cond_obj_in_area_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    struct FieldObj *entry;
+    struct FieldObj *bro;
 
-    if (point_in_box(box->box, obj, 0x7FFF, 0) == 0)
+    if (obj_is_in_area(box->box, obj, ANY_HEIGHT, 0) == 0)
         return 0;
     box = &watch->boxes[1];
-    FIND_BOX_TARGET(entry, room, watch, box);
-    return boxes_overlap_oriented(box->box, obj, entry, box->box[4], box->box[5]) & 0xFF;
+    FIND_BOX_TARGET(bro, room, watch, box);
+    return obj_sees(box->box, obj, bro, box->box[4], box->box[5]);
 }
 
-/* Zone hit test for a watch: the list entry the slot's index picks (a negative index means
- * the list's active entry, or the lead entry when useLeader is set) must lie inside the slot's
- * zone box; then the slot's oriented box (at +0x10 of the zone box) must overlap the slot's object.
- * Returns 1 on overlap. */
-u8 zone_hit_box_full(struct Room *room, struct ScriptWatch *watch)
+/* The bro is in the first box, and the object sees him in the second one. */
+u8 cond_bro_in_area_and_view(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *slotObj = watch->obj;
+    struct FieldObj *obj = watch->obj;
     u8 activeIdx;
     struct FieldObj *entry;
 
@@ -85,7 +81,7 @@ u8 zone_hit_box_full(struct Room *room, struct ScriptWatch *watch)
     {
         if (!watch->useLeader)
         {
-            if (find_active_entry(room, &activeIdx) == 0)
+            if (room_find_able_bro(room, &activeIdx) == 0)
             {
                 return 0;
             }
@@ -102,109 +98,99 @@ u8 zone_hit_box_full(struct Room *room, struct ScriptWatch *watch)
     {
         entry = room_entry(room, box->entry);
     }
-    if (point_in_box(box->box, entry, 0x7FFF, 0) == 0)
+    if (obj_is_in_area(box->box, entry, ANY_HEIGHT, 0) == 0)
     {
         return 0;
     }
     box++;
-    return boxes_overlap_oriented(box->box, slotObj, entry, 0x7FFF, 0x7FFF) & 0xFF;
+    return obj_sees(box->box, obj, entry, ANY_HEIGHT, ANY_HEIGHT);
 }
 
-/* Hit test of one watch against the owner's entries: the entry is the slot's own index (slot->index,
- * read as bounds[12]) or the owner's active entry. The slot's box is checked against that entry first;
- * if it hits, the box that follows it (+0x10) is tested against the slot's object and that result is
- * returned. Returns 0 when the first box misses. */
-u8 zone_hit_box_offsets(struct Room *room, struct ScriptWatch *watch)
-{
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *slotObj = watch->obj;
-    struct FieldObj *target;
-
-    FIND_BOX_TARGET(target, room, watch, box);
-    if (point_in_box(box->box, target, 0x7FFF, 0) == 0)
-        return 0;
-    box++;
-    return boxes_overlap_oriented(box->box, slotObj, target, box->box[4], box->box[5]) & 0xFF;
-}
-
-/* Returns 1 if the party member the zone is tied to (slot index, or the active one when it's
- * negative) faces the zone's object: its facing direction is within one octant of the
- * direction from it to the object. */
-u32 zone_facing_entry(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_in_area_and_view_z(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    struct FieldObj *member;
+    struct FieldObj *bro;
+
+    FIND_BOX_TARGET(bro, room, watch, box);
+    if (obj_is_in_area(box->box, bro, ANY_HEIGHT, 0) == 0)
+        return 0;
+    box++;
+    return obj_sees(box->box, obj, bro, box->box[4], box->box[5]);
+}
+
+/* He looks at the object, or past it by one of the 8 directions. */
+u32 cond_bro_faces_obj(struct Room *room, struct ScriptWatch *watch)
+{
+    struct WatchBox *box = &watch->boxes[0];
+    struct FieldObj *obj = watch->obj;
+    struct FieldObj *bro;
     u16 angle;
     u32 octant;
     u32 dir;
 
-    FIND_BOX_TARGET(member, room, watch, box);
-    angle = vector_angle(obj->posX - member->posX, obj->posY - member->posY);
+    FIND_BOX_TARGET(bro, room, watch, box);
+    angle = vector_angle(obj->posX - bro->posX, obj->posY - bro->posY);
     octant = angle >> 13;
     switch (octant)
     {
     case 0: /* facing 7, 0 or 1 */
-        dir = member->dir;
+        dir = bro->dir;
         if (dir < 2 || dir > 6)
             return 1;
         break;
     case 1: /* facing 0-2 */
-        if (member->dir <= 2)
+        if (bro->dir <= 2)
             return 1;
         break;
     case 2: /* facing 1-3 */
-        if (member->dir != 0 && member->dir <= 3)
+        if (bro->dir != 0 && bro->dir <= 3)
             return 1;
         break;
     case 3: /* facing 2-4 */
-        dir = member->dir;
+        dir = bro->dir;
         if (dir >= 2 && dir <= 4)
             return 1;
         break;
     case 4: /* facing 3-5 */
-        dir = member->dir;
+        dir = bro->dir;
         if (dir >= 3 && dir <= 5)
             return 1;
         break;
     case 5: /* facing 4-6 */
-        dir = member->dir;
+        dir = bro->dir;
         if (dir >= 4 && dir <= 6)
             return 1;
         break;
     case 6: /* facing 5-7 */
-        if (member->dir >= 5)
+        if (bro->dir >= 5)
             return 1;
         break;
     case 7: /* facing 6, 7 or 0 */
-        if (member->dir >= 6 || member->dir == 0)
+        if (bro->dir >= 6 || bro->dir == 0)
             return 1;
         break;
     }
     return 0;
 }
 
-/* True when self's box overlaps other in x, y and z. extents holds the box's left, right,
- * front and back reach from self's position (in 8.8 fixed point); zAbove and zBelow are the
- * z margins over self's top and under its bottom (dz is added to z for both). */
-u32 boxes_overlap(s16 *extents, struct FieldObj *self, struct FieldObj *other, s16 zAbove, s16 zBelow)
+/* Whether other is within reach of self: reach holds how far that is to the left, right, front and back. */
+u32 obj_reaches(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
-    if (self->posX / 0x100 - extents[0] <= other->posX / 0x100 &&
-        self->posX / 0x100 + extents[1] >= other->posX / 0x100 &&
-        self->posY / 0x100 - extents[3] <= other->posY / 0x100 &&
-        self->posY / 0x100 + extents[2] >= other->posY / 0x100 &&
-        (self->posZ + self->zOffset) / 0x100 - zBelow <= (other->posZ + other->zOffset) / 0x100 &&
-        (self->posZ + self->zOffset) / 0x100 + zAbove >= (other->posZ + other->zOffset) / 0x100)
+    if (self->posX / 0x100 - reach[0] <= other->posX / 0x100 &&
+        self->posX / 0x100 + reach[1] >= other->posX / 0x100 &&
+        self->posY / 0x100 - reach[3] <= other->posY / 0x100 &&
+        self->posY / 0x100 + reach[2] >= other->posY / 0x100 &&
+        (self->posZ + self->zOffset) / 0x100 - below <= (other->posZ + other->zOffset) / 0x100 &&
+        (self->posZ + self->zOffset) / 0x100 + above >= (other->posZ + other->zOffset) / 0x100)
     {
         return 1;
     }
     return 0;
 }
 
-/* True when object a's box, turned to the way a faces, overlaps object b in x, y and z.
- * hitBox holds the four extents in the order the facing table gives; the z test uses
- * zAbove over a's top and zBelow under its bottom (dz is added to z for both). */
-u32 boxes_overlap_oriented(s16 *hitBox, struct FieldObj *self, struct FieldObj *other, s16 zAbove, s16 zBelow)
+/* The same with the reach turned to where self looks: reach is for one that looks down. */
+u32 obj_sees(s16 *reach, struct FieldObj *self, struct FieldObj *other, s16 above, s16 below)
 {
     s16 left;
     s16 right;
@@ -214,46 +200,44 @@ u32 boxes_overlap_oriented(s16 *hitBox, struct FieldObj *self, struct FieldObj *
     switch (gFrameAttrTable[(self->dirMode << 4) + self->dir + 8])
     {
     case 0:
-        left = hitBox[0];
-        right = hitBox[1];
-        back = hitBox[2];
-        front = hitBox[3];
+        left = reach[0];
+        right = reach[1];
+        back = reach[2];
+        front = reach[3];
         break;
     case 1:
-        left = hitBox[3];
-        right = hitBox[2];
-        back = hitBox[0];
-        front = hitBox[1];
+        left = reach[3];
+        right = reach[2];
+        back = reach[0];
+        front = reach[1];
         break;
     case 2:
-        left = hitBox[1];
-        right = hitBox[0];
-        back = hitBox[3];
-        front = hitBox[2];
+        left = reach[1];
+        right = reach[0];
+        back = reach[3];
+        front = reach[2];
         break;
     default:
-        left = hitBox[2];
-        right = hitBox[3];
-        back = hitBox[1];
-        front = hitBox[0];
+        left = reach[2];
+        right = reach[3];
+        back = reach[1];
+        front = reach[0];
         break;
     }
     if (self->posX / 0x100 - left <= other->posX / 0x100 &&
         self->posX / 0x100 + right >= other->posX / 0x100 &&
         self->posY / 0x100 - back <= other->posY / 0x100 &&
         self->posY / 0x100 + front >= other->posY / 0x100 &&
-        (self->posZ + self->zOffset) / 0x100 - zBelow <= (other->posZ + other->zOffset) / 0x100 &&
-        (self->posZ + self->zOffset) / 0x100 + zAbove >= (other->posZ + other->zOffset) / 0x100)
+        (self->posZ + self->zOffset) / 0x100 - below <= (other->posZ + other->zOffset) / 0x100 &&
+        (self->posZ + self->zOffset) / 0x100 + above >= (other->posZ + other->zOffset) / 0x100)
     {
         return 1;
     }
     return 0;
 }
 
-/* Picks the active entry of a pair kept at +0x28 and +0x2C of the owner. The one flags bit 2 names is used if
- * it's usable; otherwise the other one, if that is usable. Stores the chosen index in *chosen and returns 1,
- * or returns 0 when neither entry is usable. */
-u8 find_active_entry(struct Room *room, u8 *chosen)
+/* The bro who leads, or the other one when he can't meet enemies now; returns 0 when neither can. */
+u8 room_find_able_bro(struct Room *room, u8 *chosen)
 {
     u32 select;
     u32 sel;
@@ -284,199 +268,126 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
     return 1;
 }
 
-u8 point_in_box(s16 *bounds, struct FieldObj *obj, s32 zMaxIn, s32 zMinIn)
+/* Whether the object is between the edges in area (left, right, front and back), in pixels. */
+u8 obj_is_in_area(s16 *area, struct FieldObj *obj, s16 above, s16 below)
 {
-    /* Tests whether an object's point (its x, y and z + dz in 24.8 fixed point, taken to whole pixels) lies
-       inside the box: bounds holds x min, x max, y max, y min; zMaxIn and zMinIn bound z. Returns 1 if inside. */
-    s32 raw;
-    s16 px;
-    s16 py;
-    s16 pz;
-    s32 z;
-    s16 zMax;
-    s16 zMin;
+    s16 x = obj->posX / 0x100;
+    s16 y = obj->posY / 0x100;
+    s16 z = (obj->posZ + obj->zOffset) / 0x100;
 
-    zMax = zMaxIn;
-    zMin = zMinIn;
-    raw = obj->posX;
-    if (raw < 0)
-    {
-        raw += 0xFF;
-    }
-    px = (raw << 8) >> 16;
-    raw = obj->posY;
-    if (raw < 0)
-    {
-        raw += 0xFF;
-    }
-    py = (raw << 8) >> 16;
-    z = obj->posZ + obj->zOffset;
-    if (z < 0)
-    {
-        z += 0xFF;
-    }
-    pz = (z << 8) >> 16;
-    if (px < bounds[0])
-    {
+    if (x < area[0])
         return 0;
-    }
-    if (px > bounds[1])
-    {
+    if (x > area[1])
         return 0;
-    }
-    if (py < bounds[3])
-    {
+    if (y < area[3])
         return 0;
-    }
-    if (py > bounds[2])
-    {
+    if (y > area[2])
         return 0;
-    }
-    if (pz < zMin)
-    {
+    if (z < below)
         return 0;
-    }
-    if (pz > zMax)
-    {
+    if (z > above)
         return 0;
-    }
     return 1;
 }
 
-/* Returns 1 when the slot's object is lined up (ready), else 0.
- * The owner argument is unused. */
-u32 slot_obj_flag_1d6(struct Room *room, struct ScriptWatch *watch)
+u32 cond_obj_ready(struct Room *room, struct ScriptWatch *watch)
 {
     if (watch->obj->ai.ready)
-    {
         return 1;
-    }
     return 0;
 }
 
-/* Zone condition: 0 when both bits 2 and 3 of the slot's object's AI flags are set, else 1. */
-u32 slot_obj_not_bits_2_3(struct Room *room, struct ScriptWatch *watch)
+u32 cond_obj_ai_bits_unset(struct Room *room, struct ScriptWatch *watch)
 {
     if (watch->obj->ai.bit2 & watch->obj->ai.bit3)
-    {
         return 0;
-    }
     return 1;
 }
 
-/* Oriented zone test for a watch: the owner's entry the slot's index picks (a negative index
- * means the owner's active entry: the lead entry when useLeader is set, else
- * find_active_entry's pick) must overlap the slot's object under the oriented box test. Returns 1
- * on overlap. */
-u8 zone_oriented_offsets(struct Room *room, struct ScriptWatch *watch)
-{
-    struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *slotObj = watch->obj;
-    struct FieldObj *entry;
-
-    FIND_BOX_TARGET(entry, room, watch, box);
-    return boxes_overlap_oriented(box->box, slotObj, entry, box->box[4], box->box[5]) & 0xFF;
-}
-
-/* Zone test for one slot: finds the list entry the slot points at (the list's active entry when the
-   index is negative, or its lead entry with useLeader), then returns whether the slot's box
-   overlaps that entry with no height limit (0x7FFF). Returns 0 when no entry is active. */
-u8 zone_oriented_full(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_in_view_z(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    struct FieldObj *entry;
+    struct FieldObj *bro;
 
-    FIND_BOX_TARGET(entry, room, watch, box);
-    return boxes_overlap_oriented(box->box, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
+    FIND_BOX_TARGET(bro, room, watch, box);
+    return obj_sees(box->box, obj, bro, box->box[4], box->box[5]);
 }
 
-// Tests a zone slot's box against the entry it's tied to: the owner's lead entry when useLeader
-// is set, else find_active_entry's pick when its index is negative, else its own index.
-// Returns 1 if they overlap, 0 if the owner has no active entry for it.
-u8 zone_overlap_offsets(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_in_view(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    struct FieldObj *entry;
+    struct FieldObj *bro;
 
-    FIND_BOX_TARGET(entry, room, watch, box);
-    return boxes_overlap(box->box, obj, entry, box->box[4], box->box[5]) & 0xFF;
+    FIND_BOX_TARGET(bro, room, watch, box);
+    return obj_sees(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
-/* Tests the slot's box against the scene entry it is tied to, with the full 0x7FFF limits. A negative
-   index (box byte 12) means the scene's active entry, or its lead entry when slot flag bit 1 is set;
-   the test fails when no active entry exists. Returns 1 when the boxes overlap. */
-u8 zone_overlap_full(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_near_z(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj = watch->obj;
-    struct FieldObj *entry;
+    struct FieldObj *bro;
 
-    FIND_BOX_TARGET(entry, room, watch, box);
-    return boxes_overlap(box->box, obj, entry, 0x7FFF, 0x7FFF) & 0xFF;
+    FIND_BOX_TARGET(bro, room, watch, box);
+    return obj_reaches(box->box, obj, bro, box->box[4], box->box[5]);
 }
 
-/* Tests whether a point of the pair's active entry lies inside the zone box. A box index below 0 picks the
- * entry through find_active_entry (or the pair's selector bit when useLeader is set; no entry: returns 0).
- * Otherwise the box's own index picks the entry. Returns 1 when the point is inside the box, else 0. */
-u8 zone_point_offsets(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_near(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
-    struct FieldObj *entry;
+    struct FieldObj *obj = watch->obj;
+    struct FieldObj *bro;
 
-    FIND_BOX_TARGET(entry, room, watch, box);
-    return point_in_box(box->box, entry, box->box[4], box->box[5]) & 0xFF;
+    FIND_BOX_TARGET(bro, room, watch, box);
+    return obj_reaches(box->box, obj, bro, ANY_HEIGHT, ANY_HEIGHT);
 }
 
-/* Tests the slot's object against its box with the full z range. The box's index picks the owner's entry: a
-   non-negative index is used as is, a negative one takes the active entry (find_active_entry), or the lead
-   entry when useLeader is set. Returns 1 when the object is inside the box. */
-u8 zone_point_full(struct Room *room, struct ScriptWatch *watch)
+u8 cond_bro_in_area_z(struct Room *room, struct ScriptWatch *watch)
+{
+    struct WatchBox *box = &watch->boxes[0];
+    struct FieldObj *bro;
+
+    FIND_BOX_TARGET(bro, room, watch, box);
+    return obj_is_in_area(box->box, bro, box->box[4], box->box[5]);
+}
+
+u8 cond_bro_in_area(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
     struct FieldObj *obj;
 
     FIND_BOX_TARGET(obj, room, watch, box);
-    return point_in_box(box->box, obj, 0x7FFF, 0) & 0xFF;
+    return obj_is_in_area(box->box, obj, ANY_HEIGHT, 0);
 }
 
-/* True (1) when the slot's object is inside the slot's box, checked against the box's own z range
- * (bounds[4] and bounds[5]) instead of the full range that the other zone tests use. */
-u8 slot_obj_in_box_z(struct Room *room, struct ScriptWatch *watch)
+u8 cond_obj_in_area_z(struct Room *room, struct ScriptWatch *watch)
 {
     struct WatchBox *box = &watch->boxes[0];
 
-    return point_in_box(box->box, watch->obj, box->box[4], box->box[5]) & 0xFF;
+    return obj_is_in_area(box->box, watch->obj, box->box[4], box->box[5]);
 }
 
-/* Zone test: 1 when the slot's object lies inside the slot's box (z range 0x7FFF..0), else 0. */
-u8 slot_obj_in_box(struct Room *room, struct ScriptWatch *watch)
+u8 cond_obj_in_area(struct Room *room, struct ScriptWatch *watch)
 {
     struct FieldObj *obj = watch->obj;
 
-    return point_in_box(watch->boxes[0].box, obj, 0x7FFF, 0) & 0xFF;
+    return obj_is_in_area(watch->boxes[0].box, obj, ANY_HEIGHT, 0);
 }
 
-/* Returns 1 when the scene object's kind matches the slot's index (the list entry, or the owner's
- * flag bit 2 at byte 0x208 when the index is negative). */
-u32 slot_kind_matches(struct Room *room, struct ScriptWatch *watch)
+/* A bro has touched the object. */
+u32 cond_obj_touched(struct Room *room, struct ScriptWatch *watch)
 {
     struct FieldObj *obj = watch->obj;
     struct WatchBox *box = watch->boxes;
-    s32 want;
+    s32 index;
 
     if (box->entry >= 0)
-    {
-        want = (u8)box->entry;
-    }
+        index = (u8)box->entry;
     else
-    {
-        want = room->leader;
-    }
-    if (obj->touchedIndex == want)
-    {
+        index = room->leader;
+    if (obj->touchedIndex == index)
         return 1;
-    }
     return 0;
 }

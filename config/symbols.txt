@@ -154,7 +154,7 @@
 03000FD4 gSideScript ram
 03000FD8 gWorld ram
 03000FDC gWorkBuf ram
-03000FE0 gWorldFrameFunc ram
+03000FE0 gBattleFrameFunc ram
 03000FE4 gCircleWindowNext ram
 03000FE8 gCircleWindowLines ram
 03000FF4 gParty ram
@@ -4303,35 +4303,35 @@
 080FBFF8 room_objs_sprites thumb
 080FC01C get_room_zones thumb
 080FC02C get_room_blocks thumb
-080FC03C zone_hit_sub_full thumb
-080FC0C4 zone_hit_sub_offsets thumb
-080FC150 zone_hit_box_full thumb
-080FC1D8 zone_hit_box_offsets thumb
-080FC264 zone_facing_entry thumb
-080FC38C boxes_overlap thumb
-080FC450 boxes_overlap_oriented thumb
-080FC580 find_active_entry thumb
-080FC61C point_in_box thumb
-080FC698 slot_obj_flag_1d6 thumb
-080FC6B8 slot_obj_not_bits_2_3 thumb
-080FC6DC zone_oriented_offsets thumb
-080FC74C zone_oriented_full thumb
-080FC7B8 zone_overlap_offsets thumb
-080FC828 zone_overlap_full thumb
-080FC894 zone_point_offsets thumb
-080FC8FC zone_point_full thumb
-080FC964 slot_obj_in_box_z thumb
-080FC984 slot_obj_in_box thumb
-080FC9A0 slot_kind_matches thumb
+080FC03C cond_obj_in_area_bro_in_view thumb
+080FC0C4 cond_obj_in_area_bro_in_view_z thumb
+080FC150 cond_bro_in_area_and_view thumb
+080FC1D8 cond_bro_in_area_and_view_z thumb
+080FC264 cond_bro_faces_obj thumb
+080FC38C obj_reaches thumb
+080FC450 obj_sees thumb
+080FC580 room_find_able_bro thumb
+080FC61C obj_is_in_area thumb
+080FC698 cond_obj_ready thumb
+080FC6B8 cond_obj_ai_bits_unset thumb
+080FC6DC cond_bro_in_view_z thumb
+080FC74C cond_bro_in_view thumb
+080FC7B8 cond_bro_near_z thumb
+080FC828 cond_bro_near thumb
+080FC894 cond_bro_in_area_z thumb
+080FC8FC cond_bro_in_area thumb
+080FC964 cond_obj_in_area_z thumb
+080FC984 cond_obj_in_area thumb
+080FC9A0 cond_obj_touched thumb
 080FC9D4 save_slot_load_vars thumb
 080FCA34 save_slot_store_vars thumb
-080FCA98 effect_start thumb
-080FCB4C owner_release thumb
-080FCC74 world_init thumb
-080FCDFC world_main_frame thumb
-080FD0E0 world_tick thumb
-080FD130 world_run_callback thumb
-080FD158 owner_wait_entry thumb
+080FCA98 battle_task_init thumb
+080FCB4C battle_task_destroy thumb
+080FCC74 battle_init thumb
+080FCDFC battle_frame thumb
+080FD0E0 battle_setup_frame thumb
+080FD130 battle_task_update thumb
+080FD158 battle_start_music thumb
 080FD1E0 battle_begin_rounds thumb
 080FD3D8 battle_begin_wait thumb
 080FD4B4 turn_end thumb
@@ -4882,10 +4882,10 @@
 081237C4 draw_sprite thumb
 081238A0 oam_write_attrs thumb
 08123944 menu_open thumb
-081239A0 init_party_state thumb
-08123BD4 give_reward thumb
-08123E74 recalc_char_stats thumb
-08124068 clear_byte_if_sys_flag thumb
+081239A0 party_init thumb
+08123BD4 party_give thumb
+08123E74 party_update_stats thumb
+08124068 clear_on_b_button thumb
 08124084 area_name thumb
 081240AC room_area_name thumb
 081240E4 party_free thumb
@@ -7839,9 +7839,9 @@
 082012B0 gStateTag data size=8
 082012B8 gOwnerEntryTag data size=8
 082012C0 gOwnerAuxTag data size=8
-082012C8 gWorldTag data size=8
-082012D0 gEffectTag data size=4
-082012D5 gEffectIndexTable data size=1FF
+082012C8 gHeapTagWorld data size=8
+082012D0 gHeapTagBattleWork data size=4
+082012D5 gRoomBattleBackgrounds data size=1FF
 082014D4 gUnk_082014D4 data size=B78
 0820204C gBonusDigitTable data size=140
 0820218C gHeapTagGameOverWipe data size=8
@@ -11477,7 +11477,7 @@
 083C0D04 gGearEffectTexts data size=100
 083C0E04 gPlaceTextPtrs data size=F78
 083C1D7C gAreaNames data size=190
-083C1F0C gPartyDefaultRecords data size=78
+083C1F0C gBrosStartStats data size=78
 083C1F84 gUnk_083C1F84 data size=B6
 083C203A gPriceRateStache data size=6
 083C2040 gPriceRateStart data size=6
@@ -16903,7 +16903,7 @@
 08CDDCD8 gSideScriptClass data size=10
 08CDDCE8 gObjTaskHandler data size=10
 08CDDCF8 gOwnerTypeCreateDestroy data size=10
-08CDDD08 gTypeB data size=10
+08CDDD08 gBattleTaskClass data size=10
 08CDDD18 gDebugMenuClass data size=10
 08CDDD28 gDebugMenuViewClass data size=10
 08CDDD38 gPaletteFaderClass data size=10

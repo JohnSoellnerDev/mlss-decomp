@@ -508,7 +508,7 @@ void battle_end_count_rewards(struct TaskNode *owner)
         reward_add_mushrooms();
 
     for (i = 0; i < gWorld->status.bits.count; i++)
-        give_reward(gWorkBuf->rewards[i] >> 7, gWorkBuf->rewards[i] & 0x7F, gWorkBuf->rewardCounts[i]);
+        party_give(gWorkBuf->rewards[i] >> 7, gWorkBuf->rewards[i] & 0x7F, gWorkBuf->rewardCounts[i]);
 
     if (item1 == GEAR_EFFECT_DOUBLE_COINS || item2 == GEAR_EFFECT_DOUBLE_COINS)
         gWorld->coinGain *= 2;

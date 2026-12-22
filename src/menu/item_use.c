@@ -70,7 +70,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
     if (drop > 7)
         amount = 0;
     if (drop != 0)
-        give_reward(drop, amount, 1);
+        party_give(drop, amount, 1);
     /* from here on, drop is what the block shows */
     switch (drop)
     {
