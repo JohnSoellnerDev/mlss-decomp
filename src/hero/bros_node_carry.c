@@ -34,8 +34,8 @@ s32 hero_pair_start_pose_done(struct Actor *body)
     return 1;
 }
 
-/* State step: with data flag 0x400 the body's animation speed is randomised to slow (0.4-0.7x),
-   with flag 0x800 to fast (1.5-1.8x), in the body's 8.8 rate and its sprite's 4.4 rate. Plays
+/* State step: with STATUS_HEAVY the body's animation speed is randomised to slow (0.4-0.7x),
+   with STATUS_LIGHT to fast (1.5-1.8x), in the body's 8.8 rate and its sprite's 4.4 rate. Plays
    sound 0x3F, sends hero A walking to 32 px left of the partner's target (speed 0x300) with its
    walk animation (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when a pose is set), facing the way it goes, then hands over
    to hero_a_spawn_node. */
@@ -47,7 +47,7 @@ void hero_a_go_to_partner_random(struct Actor *body)
     s32 ty;
     s32 x;
 
-    if ((body->part->status & 0x400) != 0)
+    if ((body->part->status & STATUS_HEAVY) != 0)
     {
         struct Sprite *sprite;
         s32 roll;
@@ -67,7 +67,7 @@ void hero_a_go_to_partner_random(struct Actor *body)
         speed = (speed * 0.1 + 0.4) * 16.0;
         sprite->animSpeed = speed;
     }
-    if ((body->part->status & 0x800) != 0)
+    if ((body->part->status & STATUS_LIGHT) != 0)
     {
         struct Sprite *sprite;
         s32 roll;
@@ -534,8 +534,8 @@ s32 hero_pair_pose_start_63d0(struct Actor *body)
     return 1;
 }
 
-/* State step (hero B's twin of hero_a_go_to_partner_random): with data flag 0x400 the body's
-   animation speed is randomised to slow (0.4-0.7x), with flag 0x800 to fast (1.5-1.8x), in the
+/* State step (hero B's twin of hero_a_go_to_partner_random): with STATUS_HEAVY the body's
+   animation speed is randomised to slow (0.4-0.7x), with STATUS_LIGHT to fast (1.5-1.8x), in the
    body's 8.8 rate and its sprite's 4.4 rate. Plays sound 0x3F, sends hero B walking to 32 px left
    of the partner's target (speed 0x300) with its walk animation (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when a pose is
    set), facing the way it goes, then hands over to hero_b_spawn_node_66c8. */
@@ -547,7 +547,7 @@ void hero_b_pose_to_partner_rand_6464(struct Actor *body)
     s32 ty;
     s32 x;
 
-    if ((body->part->status & 0x400) != 0)
+    if ((body->part->status & STATUS_HEAVY) != 0)
     {
         struct Sprite *sprite;
         s32 roll;
@@ -567,7 +567,7 @@ void hero_b_pose_to_partner_rand_6464(struct Actor *body)
         speed = (speed * 0.1 + 0.4) * 16.0;
         sprite->animSpeed = speed;
     }
-    if ((body->part->status & 0x800) != 0)
+    if ((body->part->status & STATUS_LIGHT) != 0)
     {
         struct Sprite *sprite;
         s32 roll;

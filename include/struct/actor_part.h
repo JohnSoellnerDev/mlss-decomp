@@ -3,6 +3,7 @@
 
 #include "global.h"
 #include "struct/actor.h"
+#include "struct/gear_effect.h"
 #include "struct/part_template.h"
 
 /* ActorPart.id of the two heroes: the bitwise NOT of their index in gParty. An enemy's id is its index
@@ -60,29 +61,84 @@ union ActorPartBattleFlagsByte
     struct ActorPartBattleFlagsBits bits;
 } __attribute__((packed));
 
+/* The statuses a battler is under (ActorPart.status); anim_dispatch inflicts them. Poison replaces poison, raised and
+ * lowered replace each other, heavy and light cancel out. */
+enum BattleStatus
+{
+    STATUS_POISON_SHORT = 0x0001, /* 2 to 6 HP lost a turn, for three turns */
+    STATUS_POISON = 0x0002, /* 4 to 12 HP lost a turn, until it is cured */
+    STATUS_POW_UP = 0x0004, /* powScale */
+    STATUS_POW_DOWN = 0x0008,
+    STATUS_DEF_UP = 0x0010, /* defScale */
+    STATUS_DEF_DOWN = 0x0020,
+    STATUS_SPEED_UP = 0x0040, /* speedScale */
+    STATUS_SPEED_DOWN = 0x0080,
+    STATUS_DOWN = 0x0100, /* its turns are skipped, for one or two turns */
+    STATUS_TRIPPED = 0x0200, /* the same for the next turn only, bros only */
+    STATUS_HEAVY =
+        0x0400, /* heavy gravity, for a bro: Red Peppers, some trousers. The bros attacks run at another speed */
+    STATUS_LIGHT = 0x0800, /* light gravity: Green Peppers, some trousers */
+    STATUS_NO_JUMP = 0x1000, /* can't use solo and bros attacks with a jump */
+    STATUS_NO_HAMMER = 0x2000,
+    STATUS_NO_HAND = 0x4000,
+    STATUS_NO_ITEMS = 0x8000,
+
+    STATUS_POISONED = STATUS_POISON_SHORT | STATUS_POISON,
+    STATUS_POW = STATUS_POW_UP | STATUS_POW_DOWN,
+    STATUS_DEF = STATUS_DEF_UP | STATUS_DEF_DOWN,
+    STATUS_SPEED = STATUS_SPEED_UP | STATUS_SPEED_DOWN,
+    STATUS_STATS = STATUS_POW | STATUS_DEF | STATUS_SPEED,
+    STATUS_NO_TURN = STATUS_DOWN | STATUS_TRIPPED,
+    STATUS_WEIGHT = STATUS_HEAVY | STATUS_LIGHT,
+    STATUS_SEALED = STATUS_NO_JUMP | STATUS_NO_HAMMER | STATUS_NO_HAND | STATUS_NO_ITEMS,
+    /* what an ITEM_KIND_CURE item ends, besides a timed STATUS_WEIGHT */
+    STATUS_CURABLE = STATUS_POISONED | STATUS_POW_DOWN | STATUS_DEF_DOWN | STATUS_SPEED_DOWN | STATUS_DOWN |
+        STATUS_SEALED
+};
+
+#define STATUS_SEALED_SHIFT \
+    12 /* the STATUS_NO_* bits: jump, hammer, hand (as in World.soloAttacks) and items */
+
 /* The turns the statuses of ActorPart.status have left, and three flags */
 struct ActorPartTurns
 {
-    u32 status0 : 3; /* status bit 0 */
-    u32 pow : 3; /* status bits 2-3 */
-    u32 def : 3; /* status bits 4-5 */
-    u32 speed : 3; /* status bits 6-7 */
-    u32 status8 : 3; /* status bits 8-9 */
-    u32 status10 : 3; /* status bits 10-11 */
-    u32 status12 : 3; /* status bits 12-15 */
+    u32 poison : 3; /* STATUS_POISON_SHORT; 0 with STATUS_POISON */
+    u32 pow : 3; /* STATUS_POW */
+    u32 def : 3; /* STATUS_DEF */
+    u32 speed : 3; /* STATUS_SPEED */
+    u32 down : 3; /* STATUS_NO_TURN */
+    u32 weight : 3; /* STATUS_WEIGHT; 0 when it comes from the worn gear */
+    u32 sealed : 3; /* STATUS_SEALED */
     u32 statusEnds : 1; /* a task plays the end of a status (anim_bit100_release, anim_stop_mode) */
     u32 poseCached : 1; /* lowestPose is set */
     u32 dropState : 2; /* not 0: the item drop roll is done */
     u32 unused25 : 7;
 };
 
-/* the second and the third byte of ActorPart.turns */
+#define TURNS_WEIGHT 0x38000 /* ActorPartTurns.weight in the word */
+
+#define TURNS_HI_DROP 0x180 /* ActorPartTurnsHi.dropState */
+
+/* the first three bytes of ActorPart.turns */
+struct ActorPartTurnsByte0
+{
+    u8 poison : 3;
+    u8 pow : 3;
+    u8 defLo : 2;
+} __attribute__((packed));
+
+union ActorPartTurnsByte0Byte
+{
+    u8 byte;
+    struct ActorPartTurnsByte0 bits;
+} __attribute__((packed));
+
 struct ActorPartTurnsByte1
 {
     u8 defHi : 1;
     u8 speed : 3;
-    u8 status8 : 3;
-    u8 status10Lo : 1;
+    u8 down : 3;
+    u8 weightLo : 1;
 } __attribute__((packed));
 
 union ActorPartTurnsByte1Byte
@@ -93,8 +149,8 @@ union ActorPartTurnsByte1Byte
 
 struct ActorPartTurnFlags
 {
-    u8 status10Hi : 2;
-    u8 status12 : 3;
+    u8 weightHi : 2;
+    u8 sealed : 3;
     u8 statusEnds : 1;
     u8 poseCached : 1;
     u8 dropStateLo : 1;
@@ -106,6 +162,20 @@ union ActorPartTurnFlagsByte
     struct ActorPartTurnFlags bits;
 } __attribute__((packed));
 
+/* the upper half of ActorPart.turns */
+struct ActorPartTurnsHi
+{
+    u16 other : 7;
+    u16 dropState : 2;
+    u16 unused9 : 7;
+} __attribute__((packed));
+
+union ActorPartTurnsHiHalf
+{
+    s16 half;
+    struct ActorPartTurnsHi bits;
+} __attribute__((packed));
+
 union ActorPartTurnsWord
 {
     u32 word;
@@ -114,12 +184,12 @@ union ActorPartTurnsWord
     struct
     {
         u16 lo;
-        s16 hi;
+        union ActorPartTurnsHiHalf hi;
     } half;
 
     struct
     {
-        u8 byte0;
+        union ActorPartTurnsByte0Byte byte0;
         union ActorPartTurnsByte1Byte byte1;
         union ActorPartTurnFlagsByte flags;
         u8 byte3;
@@ -153,26 +223,26 @@ struct ActorPart
     s16 def;
     s16 speed;
     s16 stache; /* enemies: half the sum of both heroes' values up to its level */
-    u16 powScale; /* 8.8 multipliers set by status bits 2-3, 4-5 */
+    u16 powScale; /* 8.8 multipliers set by STATUS_POW, STATUS_DEF */
     u16 defScale;
     u16 turnCount; /* turns it has had */
     union ActorPartAttackFlagsByte attackFlags;
     union ActorPartBattleFlagsByte battleFlags;
-    u8 shakeFrame; /* frames into gAnimStepTable, the shaking of status bit 8 */
+    u8 shakeFrame; /* frames into gAnimStepTable, the shaking of STATUS_DOWN */
     /* a byte for the routines of the enemy: a phase or a count its objects share, or what it stole
      * (obj_random_slot_link_then_next: 0x80 | item, 0xFF nothing) */
     u8 enemyState;
     s32 damageScale; /* 8.8 multiplier on the damage dealt, used only above 1.0 */
     struct Sprite *lowestPose; /* the sprite of the ring drawn lowest (find_lowest_order_pose) */
-    u16 speedScale; /* 8.8 multiplier set by status bits 6-7 */
-    u16 status; /* enum ActorPartStatus */
+    u16 speedScale; /* 8.8 multiplier set by STATUS_SPEED */
+    u16 status; /* enum BattleStatus */
     union ActorPartTurnsWord turns;
     u16 onceScale; /* 8.8 damage multiplier for the next hit only; a pair shot sets it to 0x100 - 51 per hit */
     u16 markTimer; /* its status mark (update_world_objects): frames until the next picture */
     s8 markFrame;
-    s8 statMark; /* which of the raised and lowered stats (status bits 2-7) is shown, -1: none */
+    s8 statMark; /* which of the raised and lowered stats (STATUS_STATS) is shown, -1: none */
     u8 unk12A;
-    /* heroes: the special effects of the worn gear, 0 for none (BroStats.gearStat[1], [3], [4] + 1) */
+    /* heroes: enum GearEffect of the worn badge, trousers and accessory, 0 for none */
     u8 gearEffect[3];
     u8 filler12E[0x130 - 0x12E];
 };

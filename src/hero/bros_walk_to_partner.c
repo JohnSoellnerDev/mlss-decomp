@@ -36,8 +36,8 @@ u32 pair_heroes_with_partner(struct Actor *body)
 }
 
 /*
- * Cutscene step: sets the body's playback speed from its data flags (0x400: 0x199
- * with sprite frame 25, 0x800: 0x66 with frame 6; 0x100 is normal), spawns effect 1
+ * Cutscene step: sets the body's playback speed from its status (STATUS_HEAVY: 0x199
+ * with sprite frame 25, STATUS_LIGHT: 0x66 with frame 6; 0x100 is normal), spawns effect 1
  * on hero A and walks hero A to 24 px right of its data target at speed 0x300, with
  * its walk action (SPRITE_MARIO_REST with no pose, else SPRITE_LUIGI_REST) and facing the way it walks.
  * Hero A is only touched while its mode is 2 or 4. Goes on to hero_step_and_set_pose.
@@ -47,12 +47,12 @@ void hero_pose_and_fx(struct Actor *body)
     struct Actor *bodyA;
 
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
-    if (body->part->status & 0x400)
+    if (body->part->status & STATUS_HEAVY)
     {
         body->motionSpeed = 0x199;
         body->sprite->animSpeed = 0x19;
     }
-    if (body->part->status & 0x800)
+    if (body->part->status & STATUS_LIGHT)
     {
         body->motionSpeed = 0x66;
         body->sprite->animSpeed = 6;
@@ -620,7 +620,7 @@ u32 hero_pair_setup_pose(struct Actor *body)
     return 1;
 }
 
-// Pair-pose state: sets the pose's speed and sprite frame (data flag 0x400: fast, 0x800: slow),
+// Pair-pose state: sets the pose's speed and sprite frame (STATUS_HEAVY: fast, STATUS_LIGHT: slow),
 // spawns effect 1 at hero B, and when hero B is in mode 2 or 4 sends it to 0x23 px right of its
 // data target (speed 0x200) and starts its run animation, facing along its span. Next state:
 // hero_b_begin_step_rate2.
@@ -636,12 +636,12 @@ void hero_b_place_with_effect(struct Actor *body)
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
-    if (body->part->status & 0x400)
+    if (body->part->status & STATUS_HEAVY)
     {
         body->motionSpeed = 0x199;
         body->sprite->animSpeed = 0x19;
     }
-    if (body->part->status & 0x800)
+    if (body->part->status & STATUS_LIGHT)
     {
         body->motionSpeed = 0x66;
         body->sprite->animSpeed = 6;

@@ -30,7 +30,6 @@
 // Actor.mode bits 1-2
 
 // HeroData.input: statuses that keep a brother from reacting
-#define HERO_CANT_ACT 0x300
 
 // sprite_set_action animation sets of the brothers
 #define ANIM_SET_HERO_A 0x2022
@@ -483,7 +482,7 @@ void pair_choose_partner(struct Actor *body)
                 body->sprite->flags.bits.mode = 1;
             }
             partner = (body == hero_a) ? hero_b : hero_a;
-            if ((partner->part->status & 0x300) == 0 && partner->mode.bits.side == SIDE_HERO)
+            if ((partner->part->status & STATUS_NO_TURN) == 0 && partner->mode.bits.side == SIDE_HERO)
             {
                 actionId = 0x2051;
                 if (partner == hero_a)
@@ -519,7 +518,7 @@ void pair_choose_partner(struct Actor *body)
                 sprite_set_action(body, 5, actionId, 0);
                 body->sprite->flags.bits.mode = 1;
             }
-            if ((partner->part->status & 0x300) == 0 && partner->mode.bits.side == SIDE_HERO)
+            if ((partner->part->status & STATUS_NO_TURN) == 0 && partner->mode.bits.side == SIDE_HERO)
             {
                 actionId = 0x2051;
                 if (partner == hero_a)
@@ -646,7 +645,7 @@ void partner_step_wait(struct Actor *body)
             break;
         }
         obj_detach_active(body->sprite);
-        if ((target->part->status & HERO_CANT_ACT) == 0 && target->mode.bits.side == SIDE_HERO)
+        if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
         {
             action = ANIM_SET_HERO_B;
             if (target == hero_a)
@@ -682,7 +681,7 @@ void state_partner_action8(struct Actor *body)
             user->sprite->flags.bits.mode = 0;
         }
 
-        if ((target->part->status & 0x300) == 0)
+        if ((target->part->status & STATUS_NO_TURN) == 0)
         {
             switch (gWorld->usedItem->kind)
             {
@@ -1070,7 +1069,7 @@ void pair_partner_swap(struct Actor *body)
                 sprite_set_action(body, 4, action, 0);
                 body->sprite->flags.bits.mode = 1;
             }
-            if ((partner->part->status & 0x300) == 0 && partner->mode.bits.side == SIDE_HERO)
+            if ((partner->part->status & STATUS_NO_TURN) == 0 && partner->mode.bits.side == SIDE_HERO)
             {
                 action = 0x2051;
                 if (partner == hero_a)
@@ -1208,7 +1207,7 @@ window_done:
             sprite_set_action(dataBody, -1, -1, 0);
             dataBody->sprite->flags.bits.mode = 0;
         }
-        if ((partner->part->status & 0x300) == 0 && partner->mode.bits.side == SIDE_HERO)
+        if ((partner->part->status & STATUS_NO_TURN) == 0 && partner->mode.bits.side == SIDE_HERO)
         {
             u32 action = 0x2051;
 

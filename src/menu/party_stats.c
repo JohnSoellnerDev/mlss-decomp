@@ -913,26 +913,22 @@ u16 *draw_two_values(u16 *oam, u8 first, u8 second, u8 onlyFirst)
     return oam;
 }
 
-/* GearRow.stat1 / stat2 kinds used here: the bonuses to the max HP and to the defense. */
-#define GEAR_STAT_HP_MAX 100
-#define GEAR_STAT_DEF 103
-
 u16 *draw_stat(u16 *oam, u8 member, u8 stat)
 {
-    s32 x = (((stat - 100) & 2) >> 1) * 0x68;
+    s32 x = (((stat - GEAR_STAT_MAX_HP) & 2) >> 1) * 0x68;
 
     switch (stat)
     {
-    case 100:
+    case GEAR_STAT_MAX_HP:
         oam = draw_decimal_sprites(8, gParty->bros[member].maxHp, oam, x + 0x48, 100, 3, -1, -1);
         break;
     case GEAR_STAT_DEF:
         oam = draw_decimal_sprites(8, gParty->bros[member].def, oam, x + 0x48, 100, 3, -1, -1);
         break;
-    case 101:
+    case GEAR_STAT_MAX_BP:
         oam = draw_decimal_sprites(8, gParty->bros[member].maxBp, oam, x + 0x48, 100, 3, -1, -1);
         break;
-    case 102:
+    case GEAR_STAT_POW:
         oam = draw_decimal_sprites(8, gParty->bros[member].pow, oam, x + 0x48, 100, 3, -1, -1);
         break;
     }
@@ -953,9 +949,9 @@ u16 *draw_party_stats(u16 *oam, u8 bro, u8 prevGear, u8 gear, u8 forceDraw)
     if (((gRowTable[gear].wearers11 >> bro) & 1) == 0)
         return oam;
 
-    if (gRowTable[gear].stat1 == GEAR_STAT_HP_MAX)
+    if (gRowTable[gear].stat1 == GEAR_STAT_MAX_HP)
         value = gParty->bros[bro].maxHpBase + gRowTable[gear].amount1;
-    else if (gRowTable[gear].stat2 == GEAR_STAT_HP_MAX)
+    else if (gRowTable[gear].stat2 == GEAR_STAT_MAX_HP)
         value = gParty->bros[bro].maxHpBase + gRowTable[gear].amount2;
     else
         value = gParty->bros[bro].maxHpBase;

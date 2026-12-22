@@ -807,7 +807,7 @@ void hero_pair_attach_2dac(struct Actor *body)
         body_a->work.mash.presses++;
         body_a->work.mash.button ^= A_BUTTON | B_BUTTON;
         memcpy(phase, gAttachPhaseTable, 3);
-        if ((partner->part->turns.half.hi & 0x180) == 0 &&
+        if (!partner->part->turns.half.hi.bits.dropState &&
             DIV(phase[gWorld->turnFlags.bits.brosLevel] * 8, weight_total + 4) < body_a->work.mash.presses)
         {
             body_a->work.mash.button = 0;

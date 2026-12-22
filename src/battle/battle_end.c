@@ -190,14 +190,14 @@ void state_update_hero_markers(struct TaskNode *owner)
             if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & A_BUTTON))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
-        else if (hero->body.state == 0 && !hero->body.mode.bits.hold && !(hero->status & 0x300) &&
+        else if (hero->body.state == 0 && !hero->body.mode.bits.hold && !(hero->status & STATUS_NO_TURN) &&
                  (gSys.keys[1].pressed & A_BUTTON))
         {
             switch (gWorld->dodge)
             {
             case 1:
             case 3:
-                if (!(hero->status & 0x1000))
+                if (!(hero->status & STATUS_NO_JUMP))
                 {
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 1;
@@ -205,7 +205,7 @@ void state_update_hero_markers(struct TaskNode *owner)
                 }
                 break;
             case 2:
-                if (test_flag(gSaveData->roomFlags, NULL, 0x230) && !(hero->status & 0x2000))
+                if (test_flag(gSaveData->roomFlags, NULL, 0x230) && !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 2;
@@ -222,14 +222,14 @@ void state_update_hero_markers(struct TaskNode *owner)
             if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & B_BUTTON))
                 set_slot_value(SE_KEY_BLOCKED, -1);
         }
-        else if (hero->body.state == 0 && !hero->body.mode.bits.hold && !(hero->status & 0x300) &&
+        else if (hero->body.state == 0 && !hero->body.mode.bits.hold && !(hero->status & STATUS_NO_TURN) &&
                  (gSys.keys[1].pressed & B_BUTTON))
         {
             switch (gWorld->dodge)
             {
             case 1:
             case 3:
-                if (!(hero->status & 0x1000))
+                if (!(hero->status & STATUS_NO_JUMP))
                 {
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 4;
@@ -237,7 +237,7 @@ void state_update_hero_markers(struct TaskNode *owner)
                 }
                 break;
             case 2:
-                if (test_flag(gSaveData->roomFlags, NULL, 0x230) && !(hero->status & 0x2000))
+                if (test_flag(gSaveData->roomFlags, NULL, 0x230) && !(hero->status & STATUS_NO_HAMMER))
                 {
                     if (gWorld->attackKinds == 0)
                         gWorld->attackKinds = 8;
@@ -313,7 +313,7 @@ void state_hero_anim_begin(struct TaskNode *owner)
  * Waits (re-arming itself) until the world's object list is idle, then goes on to
  * state_check_slots. When the acting object is no hero (id >= 0) it clears cur flag 0x200
  * and queues 0x4000. Otherwise it clears cur flag 8 and queues 0x80; if perfect is set
- * and both figures stand on the field (SIDE_HERO) with neither status 0x300 set, it asks
+ * and both figures stand on the field (SIDE_HERO) and can both act, it asks
  * hero_select_index for a pick: with one (1 or 2) it stores it in soloCount / brosCount and goes
  * on to state_queue_texts instead, without one it clears perfect. Always clears showButtons.
  */
@@ -342,7 +342,7 @@ void state_choose_hero(struct TaskNode *owner)
             figB = gWorld->fig[1];
             pick = 0;
             if (figA->body.mode.bits.side == SIDE_HERO && figB->body.mode.bits.side == SIDE_HERO &&
-                !(figA->status & 0x300) && !(figB->status & 0x300))
+                !(figA->status & STATUS_NO_TURN) && !(figB->status & STATUS_NO_TURN))
             {
                 pick = (u16)hero_select_index();
             }
@@ -410,7 +410,7 @@ void state_check_slots(struct TaskNode *owner)
 /*
  * Battle-end state (state_check_slots goes here once world unk4 or unk5 has run out): waits until
  * the world's object list is idle and heroJumps is clear. With a joint move pending (brosFlags
- * bit 7), no enemy left and neither bro under status bits 8-9 (status 0x300), it starts the bros'
+ * bit 7), no enemy left and both bros able to act, it starts the bros'
  * joint move first (figure_pair_begin), coming back here after it. Otherwise it clears both hero
  * markers in menu mode 2, spawns the timer child, ticks the world's objects and goes on to
  * state_hero_fx_dispatch. owner[1] is the owner's state.
@@ -427,7 +427,7 @@ void state_wait_free_slots(struct TaskNode *owner)
     }
     if (gWorld->brosFlags.bits.carrying && gWorld->enemiesLeft == 0)
     {
-        if (!((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300))
+        if (!((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN))
         {
             gWorkBuf->savedState = state_wait_free_slots;
             owner->fn = figure_pair_begin;
@@ -548,7 +548,7 @@ void state_play_result_effects(struct TaskNode *owner)
         {
             gWorld->expGain += enemy->template->exp;
             gWorld->coinGain += enemy->template->coins;
-            if (!(enemy->turns.half.hi & 0x180))
+            if (!enemy->turns.half.hi.bits.dropState)
                 chance_add_symbol(enemy->template, bonus, sure);
         }
     }

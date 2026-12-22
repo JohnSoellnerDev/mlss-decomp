@@ -107,7 +107,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     }
     if ((flags & 6) == 0)
     {
-        if (actor->part->gearEffect[0] == 2 || (flags & 0x10000) != 0)
+        if (actor->part->gearEffect[0] == GEAR_EFFECT_SPINY_JUMP || (flags & 0x10000) != 0)
         {
             goto l_e5fc;
         }
@@ -200,35 +200,37 @@ strength:
     switch (flags & 0x3F00000)
     {
     case 0x2000000:
-        if ((target->part->turns.half.hi & 0x180) == 0)
+        if (!target->part->turns.half.hi.bits.dropState)
         {
             if (template->dropWeight0 <=
                 rand_below(template->dropWeight0 + template->dropWeight1, mt19937_next()))
             {
-                target->part->turns.half.hi = (target->part->turns.half.hi & ~0x180) | 0x100;
+                target->part->turns.half.hi.half =
+                    (target->part->turns.half.hi.half & ~TURNS_HI_DROP) | 2 << 7;
                 apply_slot_reward(template->dropItem0, 1);
             }
             else
             {
-                target->part->turns.half.hi = (target->part->turns.half.hi & ~0x180) | 0x80;
+                target->part->turns.half.hi.half =
+                    (target->part->turns.half.hi.half & ~TURNS_HI_DROP) | 1 << 7;
                 apply_slot_reward(template->dropItem1, 1);
             }
         }
         break;
     case 0x100000:
-        actor->hitStatus = 1;
+        actor->hitStatus = STATUS_POISON_SHORT;
         break;
     case 0x200000:
-        actor->hitStatus = 2;
+        actor->hitStatus = STATUS_POISON;
         break;
     case 0x400000:
-        actor->hitStatus = 8;
+        actor->hitStatus = STATUS_POW_DOWN;
         break;
     case 0x800000:
-        actor->hitStatus = 0x20;
+        actor->hitStatus = STATUS_DEF_DOWN;
         break;
     case 0x1000000:
-        actor->hitStatus = 0x100;
+        actor->hitStatus = STATUS_DOWN;
         break;
     }
 
@@ -246,7 +248,7 @@ strength:
     {
         roll = rand_below(0x64, mt19937_next());
         kind = aPart->stache;
-        if (aPart->gearEffect[0] == 7)
+        if (aPart->gearEffect[0] == GEAR_EFFECT_LUCKY_HITS)
         {
             power = kind * 0x133;
         }
@@ -477,18 +479,16 @@ s32 partner_link_update(struct Actor *obj, struct Actor *partner, s32 kind)
 }
 
 /*
- * Takes a random step off the partner's remaining count (hp, clamped at zero): 2-6 when
- * unk120's low bits are set, else 4-12, doubled while the world's flags bit 0 is set. At zero
- * the object stops (unless staysUp holds it). Then it sets the step and the display offsets
- * from its position. A negative id takes the figure path: it sets the sprite code, sets the
- * world's figure mode once the count is used up, and plays a sound.
+ * The HP a poisoned battler loses in its turn: 2-6 under STATUS_POISON_SHORT, 4-12 under STATUS_POISON, twice
+ * that with doubleDamage. At 0 HP it stops (unless staysUp holds it). Sets the popup with the number and the
+ * pose; a bro also gets a sound, and the battle notes that he is down.
  */
 u32 hero_random_offset(struct Actor *obj)
 {
     struct ActorPart *state = obj->part;
     s32 amount;
 
-    if (state->turns.b.byte0 & 7)
+    if (state->turns.b.byte0.bits.poison)
         amount = rand_below(5, mt19937_next()) + 2;
     else
         amount = rand_below(9, mt19937_next()) + 4;
@@ -528,9 +528,9 @@ u32 hero_random_offset(struct Actor *obj)
     return 1;
 }
 
-/* `value` plus the bonus from the party's four gear slots (0xFF: empty), weighted 0x33, 0x33, 0x40,
- * 0x4C, / 0x100; minus it when `sub` is set. */
-static inline s32 party_gear_apply(s32 value, s32 sub)
+/* GEAR_EFFECT_MUSHROOM_POW: `value` plus 0x33, 0x33, 0x40 and 0x4C / 0x100 for each of the first four items (the
+ * Mushrooms) carried (0xFF: never had one); minus it when `sub` is set. */
+static inline s32 mushroom_bonus(s32 value, s32 sub)
 {
     s32 first = (gParty->items[0] != 0xFF) ? gParty->items[0] * 0x33 : 0;
     s32 sum = first;
@@ -578,8 +578,8 @@ void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amou
             amount = amount * attacker_stats->onceScale / 0x100;
             attacker_stats->onceScale = 0;
         }
-        if (attacker->part->gearEffect[0] == 9)
-            amount = (amount > 0) ? party_gear_apply(amount, 0) : party_gear_apply(amount, 1);
+        if (attacker->part->gearEffect[0] == GEAR_EFFECT_MUSHROOM_POW)
+            amount = (amount > 0) ? mushroom_bonus(amount, 0) : mushroom_bonus(amount, 1);
     }
     gWorld->hitFlags.bits.fixedDamage = 0;
     if (gWorld->flags.bits.doubleDamage)
@@ -706,8 +706,8 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
     }
     if (part_flags & 0x200)
     {
-        part->status &= ~0x300;
-        part->turns.bits.status8 = 0;
+        part->status &= ~STATUS_NO_TURN;
+        part->turns.bits.down = 0;
     }
     marker->attacker = obj;
     marker->damage = damage;
@@ -1340,7 +1340,7 @@ s32 action_factor(struct Actor *obj, struct Actor *target, s32 action)
         u16 defenseScale;
         s32 damage;
 
-        if (part->gearEffect[0] == 1)
+        if (part->gearEffect[0] == GEAR_EFFECT_COUNTER)
             mult = 0x1C0;
         else
             mult = 0;

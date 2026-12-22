@@ -1107,8 +1107,8 @@ u32 cmd_slot_link_list(void *unused0, void *unused1, u32 *cmd)
     return 1;
 }
 
-/* Script command: args are { slot, stat, factor }. Clears the battler's raised/lowered state of
- * stat change `stat` (0: A, 1: B, 2: C, bits 0x0C/0x30/0xC0 at +0x11E) and applies it again with
+/* Script command: args are { slot, stat, factor }. Ends the battler's raised or lowered stat
+ * `stat` (0: POW, 1: DEF, 2: speed) and applies it again with
  * the 8.8 `factor` through anim_set_motion_a/b/c, with a chance that always passes. Returns 1. */
 u32 slot_cmds_cmd_slot_set_motion(void *unused0, void *unused1, u32 *args)
 {
@@ -1124,15 +1124,15 @@ u32 slot_cmds_cmd_slot_set_motion(void *unused0, void *unused1, u32 *args)
     switch (stat)
     {
     case 0:
-        battler->status = battler->status & 0xFFF3;
+        battler->status &= ~STATUS_POW;
         anim_set_motion_a(battler, *arg, 0x7FFFFFFF);
         break;
     case 1:
-        battler->status = battler->status & 0xFFCF;
+        battler->status &= ~STATUS_DEF;
         anim_set_motion_b(battler, *arg, 0x7FFFFFFF);
         break;
     case 2:
-        battler->status = battler->status & 0xFF3F;
+        battler->status &= ~STATUS_SPEED;
         anim_set_motion_c(battler, *arg, 0x7FFFFFFF);
         break;
     }
@@ -1165,7 +1165,7 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
     }
     if (cmd[6] != 0 && !gWorld->ko.bits.acted && (koState = gWorld->ko.byte & 3) != 0 &&
         (gWorld->brosFlags.byte & 0x80) == 0 &&
-        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300) == 0)
+        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN) == 0)
     {
         if (koState != 3)
         {
@@ -1252,7 +1252,7 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
     }
     if (args[6] != 0 && !gWorld->ko.bits.acted && (koState = gWorld->ko.byte & 3) != 0 &&
         (gWorld->brosFlags.byte & 0x80) == 0 &&
-        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300) == 0)
+        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN) == 0)
     {
         if (koState != 3)
         {

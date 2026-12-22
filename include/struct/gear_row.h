@@ -2,6 +2,7 @@
 #define GUARD_STRUCT_GEAR_ROW_H
 
 #include "global.h"
+#include "struct/gear_effect.h"
 
 /* A row of gRowTable and gRowTableC (20 bytes): the stats of the gear's two bonuses and its icon
  * tile offset. */
@@ -9,10 +10,10 @@ struct GearRow
 {
     u8 ***names; /* per language: name, description */
     u16 price4;
-    u8 stat1; /* stat kind of the first bonus */
+    u8 stat1; /* GEAR_STAT_*: the stat of the first bonus */
     u8 filler7;
     u16 amount1;
-    u8 stat2; /* stat kind of the second bonus; menus draw values below 100 as a gTileInfoTbl icon */
+    u8 stat2; /* GEAR_STAT_* of the second bonus, or an enum GearEffect - 1 (a row of gTileInfoTbl), 0xFF: none */
     u8 fillerB;
     u16 amount2;
     u8 indexE;

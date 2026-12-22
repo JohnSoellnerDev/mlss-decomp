@@ -885,7 +885,7 @@ void slide_and_settle(struct Actor *body)
     {
         return;
     }
-    if ((hero->status & 0x300) != 0)
+    if ((hero->status & STATUS_NO_TURN) != 0)
     {
         return;
     }

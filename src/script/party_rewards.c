@@ -251,26 +251,26 @@ void recalc_char_stats(u8 heroIdx)
     gParty->bros[heroIdx].maxBp = gParty->bros[heroIdx].maxBpBase;
     for (i = 0; i < 4; i++)
     {
-        if (bonusKind[i] > 0x63 && bonusKind[i] != 0xFF)
+        if (bonusKind[i] >= GEAR_STAT_MAX_HP && bonusKind[i] != 0xFF)
         {
             switch (bonusKind[i])
             {
-            case 0x64:
+            case GEAR_STAT_MAX_HP:
                 gParty->bros[heroIdx].maxHp = gParty->bros[heroIdx].maxHpBase + bonusAmount[i];
                 if (gParty->bros[heroIdx].maxHp > 999)
                     gParty->bros[heroIdx].maxHp = 999;
                 break;
-            case 0x65:
+            case GEAR_STAT_MAX_BP:
                 gParty->bros[heroIdx].maxBp = gParty->bros[heroIdx].maxBpBase + bonusAmount[i];
                 if (gParty->bros[heroIdx].maxBp > 999)
                     gParty->bros[heroIdx].maxBp = 999;
                 break;
-            case 0x66:
+            case GEAR_STAT_POW:
                 gParty->bros[heroIdx].pow = gParty->bros[heroIdx].powBase + bonusAmount[i];
                 if (gParty->bros[heroIdx].pow > 999)
                     gParty->bros[heroIdx].pow = 999;
                 break;
-            case 0x67:
+            case GEAR_STAT_DEF:
                 gParty->bros[heroIdx].def = gParty->bros[heroIdx].defBase + bonusAmount[i];
                 if (gParty->bros[heroIdx].def > 999)
                     gParty->bros[heroIdx].def = 999;

@@ -236,7 +236,7 @@ void sprite_frame_update(void)
         hero = node->part;
         if (hero == NULL || &hero->body != node || hero->id < 0)
             continue;
-        if (hero->status & 0x100)
+        if (hero->status & STATUS_DOWN)
         {
             const s16 *step;
             u32 frame;
@@ -339,22 +339,22 @@ void update_slot_sprites(void)
         if (hero->body.sprite != obj)
         {
             hero = gWorld->slots[HERO_SLOT_B];
-            if (hero->status & 2)
+            if (hero->status & STATUS_POISON)
             {
                 MEM_COPY(map_table_palette(0x19), pal, 0x20);
             }
-            else if (hero->status & 1)
+            else if (hero->status & STATUS_POISON_SHORT)
             {
                 MEM_COPY(map_table_palette(0x17), pal, 0x20);
             }
         }
         else
         {
-            if (hero->status & 2)
+            if (hero->status & STATUS_POISON)
             {
                 MEM_COPY(map_table_palette(0x15), pal, 0x20);
             }
-            else if (hero->status & 1)
+            else if (hero->status & STATUS_POISON_SHORT)
             {
                 MEM_COPY(map_table_palette(0x13), pal, 0x20);
             }
@@ -473,11 +473,11 @@ void update_sprite_list(void)
     }
 }
 
-/* A slot of kind 0x19 sets unk108 to its party member's base value plus a bonus from the party
- * bytes 0x8A-0x8D (0xFF = none, weights 51, 51, 76 and 102 per 256), capped at 999. */
+/* GEAR_EFFECT_MUSHROOM_LUCK: raises the stache of a hero by 0x33, 0x33, 0x4C and 0x66 / 0x100 for each of the
+ * first four items (the Mushrooms) carried (0xFF: never had one), at most 999. */
 static inline void part_add_bonus(struct ActorPart *h)
 {
-    if (h != NULL && h->gearEffect[1] == 0x19)
+    if (h != NULL && h->gearEffect[1] == GEAR_EFFECT_MUSHROOM_LUCK)
     {
         s32 acc = ((gParty->items[0] != 0xFF) ? gParty->items[0] * 51 : 0) +
                   ((gParty->items[1] != 0xFF) ? gParty->items[1] * 51 : 0) +
@@ -590,7 +590,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
         h->gearEffect[1] = stats->gearStat[3] + 1;
         h->gearEffect[2] = stats->gearStat[4] + 1;
         part_add_bonus(h);
-        if (h->gearEffect[2] == 0x1D)
+        if (h->gearEffect[2] == GEAR_EFFECT_DOUBLE_DAMAGE)
             gWorld->flags.bits.doubleDamage = 1;
     }
     else
@@ -676,24 +676,24 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
     {
         switch (h->gearEffect[1])
         {
-        case 0x13:
+        case GEAR_EFFECT_LIGHT:
             anim_chance_start(h, 0xC8);
-            h->turns.bits.status10 = 0;
+            h->turns.bits.weight = 0;
             break;
-        case 0x14:
+        case GEAR_EFFECT_HEAVY:
             anim_bit400_step(h, 0xC8);
-            h->turns.bits.status10 = 0;
+            h->turns.bits.weight = 0;
             break;
-        case 0x15:
+        case GEAR_EFFECT_RANDOM_WEIGHT:
             switch (rand_below(3, mt19937_next()))
             {
             case 0:
                 anim_chance_start(h, 0xC8);
-                h->turns.bits.status10 = 0;
+                h->turns.bits.weight = 0;
                 break;
             case 1:
                 anim_bit400_step(h, 0xC8);
-                h->turns.bits.status10 = 0;
+                h->turns.bits.weight = 0;
                 break;
             }
             break;
@@ -730,7 +730,7 @@ void release_object(struct ActorPart *part)
         set_state_word_1780(gWorld->cur, gWorld->enemiesLeft);
         part->body.mode.bits.side = SIDE_OUT;
         part->body.mode.bits.hold = 0;
-        if (part->gearEffect[2] == 0x1D)
+        if (part->gearEffect[2] == GEAR_EFFECT_DOUBLE_DAMAGE)
         {
             gWorld->flags.bits.doubleDamage = 0;
         }

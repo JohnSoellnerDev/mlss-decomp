@@ -35,24 +35,6 @@
 #include "struct/actor_part.h"
 #include "actor/actor_inline.h"
 
-/* AnimObj.bits: the battle statuses a figure has, set by the anim_* functions anim_dispatch picks. */
-enum AnimStatusBits
-{
-    ANIM_STATUS_BIT1 = 0x0001,     /* bits 0-1: one of two exclusive statuses (anim_bit1_chance) */
-    ANIM_STATUS_BIT2 = 0x0002,     /* (anim_bit2_chance) */
-    ANIM_STATUS_MOTION_A = 0x000C, /* 4: raised, 8: lowered, by powScale (anim_set_motion_a) */
-    ANIM_STATUS_MOTION_B = 0x0030, /* 0x10: raised, 0x20: lowered, by defScale (anim_set_motion_b) */
-    ANIM_STATUS_MOTION_C = 0x00C0, /* 0x40: raised, 0x80: lowered, by speedScale (anim_set_motion_c) */
-    ANIM_STATUS_BIT100 = 0x0100,   /* 0x100 and 0x200 exclude each other */
-    ANIM_STATUS_BIT200 = 0x0200,
-    ANIM_STATUS_BIT400 = 0x0400,   /* 0x400 and 0x800 exclude each other */
-    ANIM_STATUS_BIT800 = 0x0800,   /* (anim_chance_start) */
-    ANIM_STATUS_BIT1000 = 0x1000,  /* bits 12-15: rolled by anim_roll_bit* */
-    ANIM_STATUS_BIT2000 = 0x2000,
-    ANIM_STATUS_BIT4000 = 0x4000,
-    ANIM_STATUS_BIT8000 = 0x8000
-};
-
 extern s8 gPoseChancePct[];
 
 /* Looks up and caches the figure's lowest-order pose once (flags bit 6 marks it cached). */
@@ -65,80 +47,79 @@ static inline void anim_cache_lowest_pose(struct ActorPart *obj)
     }
 }
 
-/* Inflicts the first status the mask asks for (in this order, C before B) and returns what its
- * anim_* function returns (1: it took hold), or 0 when the mask names none. value is the hit
- * chance in percent, or the factor for the anim_set_motion_* ones, whose chance is extra. */
+/* Inflicts the first status the mask (enum BattleStatus) asks for, in this order, and returns what its
+ * anim_* function returns (1: it took hold), or 0 when the mask names none. value is the chance in
+ * percent, or the factor for the anim_set_motion_* ones, whose chance is extra. */
 s32 anim_dispatch(struct ActorPart *obj, u32 mask, s32 value, u32 extra)
 {
-    if (mask & ANIM_STATUS_BIT1)
+    if (mask & STATUS_POISON_SHORT)
     {
         return anim_bit1_chance(obj, value);
     }
-    if (mask & ANIM_STATUS_BIT2)
+    if (mask & STATUS_POISON)
     {
         return anim_bit2_chance(obj, value);
     }
-    if (mask & ANIM_STATUS_MOTION_A)
+    if (mask & STATUS_POW)
     {
         return anim_set_motion_a(obj, value, extra);
     }
-    if (mask & ANIM_STATUS_MOTION_C)
+    if (mask & STATUS_SPEED)
     {
         return anim_set_motion_c(obj, value, extra);
     }
-    if (mask & ANIM_STATUS_MOTION_B)
+    if (mask & STATUS_DEF)
     {
         return anim_set_motion_b(obj, value, extra);
     }
-    if (mask & ANIM_STATUS_BIT100)
+    if (mask & STATUS_DOWN)
     {
         return anim_bit100_step(obj, value);
     }
-    if (mask & ANIM_STATUS_BIT200)
+    if (mask & STATUS_TRIPPED)
     {
         return anim_bit200_step(obj, value);
     }
-    if (mask & ANIM_STATUS_BIT400)
+    if (mask & STATUS_HEAVY)
     {
         return anim_bit400_step(obj, value);
     }
-    if (mask & ANIM_STATUS_BIT800)
+    if (mask & STATUS_LIGHT)
     {
         return anim_chance_start(obj, value);
     }
-    if (mask & ANIM_STATUS_BIT1000)
+    if (mask & STATUS_NO_JUMP)
     {
         return anim_roll_bit1000(obj, value);
     }
-    if (mask & ANIM_STATUS_BIT2000)
+    if (mask & STATUS_NO_HAMMER)
     {
         return anim_roll_bit2000(obj, value);
     }
-    if (mask & ANIM_STATUS_BIT4000)
+    if (mask & STATUS_NO_HAND)
     {
         return anim_roll_bit4000(obj, value);
     }
-    if (mask & ANIM_STATUS_BIT8000)
+    if (mask & STATUS_NO_ITEMS)
     {
         return anim_roll_bit8000(obj, value);
     }
     return 0;
 }
 
-/* Copies an animation object's state (its two factors, bits, the eight fields and the four bytes
- * at 0x126-0x12A) from src to dst, so dst continues the same animation. */
+/* Copies the statuses of a battler, their turns and the state of its marks. */
 void anim_copy_state(struct ActorPart *src, struct ActorPart *dst)
 {
     dst->powScale = src->powScale;
     dst->defScale = src->defScale;
     dst->status = src->status;
-    dst->turns.bits.status0 = src->turns.bits.status0;
+    dst->turns.bits.poison = src->turns.bits.poison;
     dst->turns.bits.pow = src->turns.bits.pow;
     dst->turns.bits.def = src->turns.bits.def;
     dst->turns.bits.speed = src->turns.bits.speed;
-    dst->turns.bits.status8 = src->turns.bits.status8;
-    dst->turns.bits.status10 = src->turns.bits.status10;
-    dst->turns.bits.status12 = src->turns.bits.status12;
+    dst->turns.bits.down = src->turns.bits.down;
+    dst->turns.bits.weight = src->turns.bits.weight;
+    dst->turns.bits.sealed = src->turns.bits.sealed;
     dst->turns.bits.statusEnds = src->turns.bits.statusEnds;
     dst->markTimer = src->markTimer;
     dst->markFrame = src->markFrame;
@@ -146,12 +127,11 @@ void anim_copy_state(struct ActorPart *src, struct ActorPart *dst)
     dst->unk12A = src->unk12A;
 }
 
-/* Tries to inflict status bit 1 (it replaces bit 2) with a chance in percent; returns 1 when it
- * takes hold. A hero (index < 0, gParty record ~index) loses 30 points of chance with gear 0xF in
- * record byte 0x37 and 60 with gear 0x11. An enemy is immune when its resistance class
- * (part[0x1C] bits 2-3) has a 0% entry in gPoseChancePct, is always hit at 100%, and otherwise
- * loses a third of the missing percent; without a 0x100/0x200 status it also gets markFrame = 0xFF
- * and markTimer = 1. */
+/* Tries to inflict STATUS_POISON_SHORT with a chance in percent; returns 1 when it takes hold. On a bro
+ * some trousers lower the chance by 30 or 60: gearStat is a GearEffect less 1, so the ones that do it here
+ * are those against STATUS_DOWN, and the other way round there. An enemy whose class has 0% in
+ * gPoseChancePct is immune, one with 100% is always hit, and the others take a third of the missing percent
+ * off the chance; its mark shows at once when no STATUS_NO_TURN mark is there. */
 s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
 {
     u8 gear;
@@ -159,16 +139,16 @@ s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
     s32 roll;
     s32 hit;
 
-    if (obj->status & ANIM_STATUS_BIT1)
+    if (obj->status & STATUS_POISON_SHORT)
     {
         return 0;
     }
     if (obj->id < 0)
     {
         gear = gParty->bros[~obj->id].gearStat[3];
-        if (gear != 0xF)
+        if (gear != GEAR_EFFECT_POISON_DODGE_30)
         {
-            if (gear == 0x11)
+            if (gear == GEAR_EFFECT_POISON_DODGE_60)
             {
                 chance -= 60;
             }
@@ -205,23 +185,18 @@ s32 anim_bit1_chance(struct ActorPart *obj, s32 chance)
                 return 0;
             }
         }
-        if ((obj->status & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200)) == 0)
+        if ((obj->status & STATUS_NO_TURN) == 0)
         {
             obj->markFrame = 0xFF;
             obj->markTimer = 1;
         }
     }
-    obj->status = (obj->status & ~(ANIM_STATUS_BIT1 | ANIM_STATUS_BIT2) & 0xFFFF) | ANIM_STATUS_BIT1;
-    obj->turns.bits.status0 = 4;
+    obj->status = (obj->status & ~STATUS_POISONED & 0xFFFF) | STATUS_POISON_SHORT;
+    obj->turns.bits.poison = 4;
     return 1;
 }
 
-/* Tries to inflict status bit 2 (it replaces bit 1) with a chance in percent; returns 1 when it
- * takes hold. Same rules as anim_bit1_chance: a hero (index < 0, gParty record ~index) loses 30
- * points of chance with gear 0xF in record byte 0x37 and 60 with gear 0x11. An enemy is immune
- * when its resistance class (part[0x1C] bits 2-3) has a 0% entry in gPoseChancePct, is always
- * hit at 100%, and otherwise loses a third of the missing percent; without a 0x100/0x200 status
- * it also gets markFrame = 0xFF and markTimer = 1. */
+/* Tries to inflict STATUS_POISON, by the same rules as anim_bit1_chance. */
 s32 anim_bit2_chance(struct ActorPart *obj, s32 chance)
 {
     u8 gear;
@@ -229,16 +204,16 @@ s32 anim_bit2_chance(struct ActorPart *obj, s32 chance)
     s32 roll;
     s32 hit;
 
-    if (obj->status & ANIM_STATUS_BIT2)
+    if (obj->status & STATUS_POISON)
     {
         return 0;
     }
     if (obj->id < 0)
     {
         gear = gParty->bros[~obj->id].gearStat[3];
-        if (gear != 0xF)
+        if (gear != GEAR_EFFECT_POISON_DODGE_30)
         {
-            if (gear == 0x11)
+            if (gear == GEAR_EFFECT_POISON_DODGE_60)
             {
                 chance -= 60;
             }
@@ -275,14 +250,14 @@ s32 anim_bit2_chance(struct ActorPart *obj, s32 chance)
                 return 0;
             }
         }
-        if ((obj->status & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200)) == 0)
+        if ((obj->status & STATUS_NO_TURN) == 0)
         {
             obj->markFrame = 0xFF;
             obj->markTimer = 1;
         }
     }
-    obj->status = (obj->status & ~(ANIM_STATUS_BIT1 | ANIM_STATUS_BIT2) & 0xFFFF) | ANIM_STATUS_BIT2;
-    obj->turns.bits.status0 = 0;
+    obj->status = (obj->status & ~STATUS_POISONED & 0xFFFF) | STATUS_POISON;
+    obj->turns.bits.poison = 0;
     return 1;
 }
 
@@ -300,7 +275,7 @@ s32 anim_bit100_step(struct ActorPart *obj, s32 value)
     u32 result;
     s16 *stat;
 
-    if (obj->status & ANIM_STATUS_BIT100)
+    if (obj->status & STATUS_DOWN)
     {
         return 0;
     }
@@ -308,10 +283,10 @@ s32 anim_bit100_step(struct ActorPart *obj, s32 value)
     {
         kind = gParty->bros[~obj->id].gearStat[3];
         world = gWorld;
-        if (kind != 0x10)
+        if (kind != GEAR_EFFECT_DOWN_DODGE_30)
         {
             penalty = 0;
-            if (kind == 0x12)
+            if (kind == GEAR_EFFECT_DOWN_DODGE_60)
             {
                 penalty = 0x3C;
             }
@@ -343,8 +318,8 @@ s32 anim_bit100_step(struct ActorPart *obj, s32 value)
                 result = 2;
             }
         }
-        obj->turns.bits.status8 = result;
-        if (!obj->turns.b.byte1.bits.status8)
+        obj->turns.bits.down = result;
+        if (!obj->turns.b.byte1.bits.down)
         {
             return 0;
         }
@@ -380,8 +355,8 @@ s32 anim_bit100_step(struct ActorPart *obj, s32 value)
                 }
             }
         }
-        obj->turns.bits.status8 = result;
-        if (!obj->turns.b.byte1.bits.status8)
+        obj->turns.bits.down = result;
+        if (!obj->turns.b.byte1.bits.down)
         {
             return 0;
         }
@@ -392,28 +367,26 @@ s32 anim_bit100_step(struct ActorPart *obj, s32 value)
             anim_cache_lowest_pose(obj);
         }
     }
-    obj->status = (obj->status & (~(ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))) | ANIM_STATUS_BIT100;
+    obj->status = (obj->status & ~STATUS_NO_TURN) | STATUS_DOWN;
     return 1;
 }
 
 extern s8 gPoseKindPct[];
 
-/* Rolls the ANIM_STATUS_BIT200 status for a figure's party member: it can't be
- * set while bit 0x100 or 0x200 is already on, and the chance is lowered by 30 for
- * kind 0x10 and by 60 for kind 0x12 before the roll against half of it. Returns 1
- * when the status was set. */
+/* Tries to inflict STATUS_TRIPPED on a bro: not while he can't act already, and with half the chance, after
+ * the trousers have taken 30 or 60 off it. Returns 1 when it takes hold. */
 s32 anim_bit200_step(struct ActorPart *obj, s32 chance)
 {
     u8 kind;
 
-    if (obj->status & (ANIM_STATUS_BIT100 | ANIM_STATUS_BIT200))
+    if (obj->status & STATUS_NO_TURN)
     {
         return 0;
     }
     kind = gParty->bros[~obj->id].gearStat[3];
-    if (kind != 0x10)
+    if (kind != GEAR_EFFECT_DOWN_DODGE_30)
     {
-        if (kind == 0x12)
+        if (kind == GEAR_EFFECT_DOWN_DODGE_60)
         {
             chance -= 0x3C;
         }
@@ -426,21 +399,19 @@ s32 anim_bit200_step(struct ActorPart *obj, s32 chance)
     {
         return 0;
     }
-    obj->status |= ANIM_STATUS_BIT200;
-    obj->turns.bits.status8 = 1;
+    obj->status |= STATUS_TRIPPED;
+    obj->turns.bits.down = 1;
     return 1;
 }
 
-/* Tries to inflict status 0x400 with a chance in percent; returns 1 when the roll succeeds. A
- * figure that already has it is skipped (0). On one with the opposite status 0x800 the two cancel
- * out, unless it is a hero whose unk12C is 0x13 or 0x14 (anim_end_mode gives those their status
- * back); otherwise it gets 0x400. Both of those last cases also set the timed mode (4) in the
- * 3-bit field at bits 15-17 of the word at 0x120, which anim_end_mode ends. */
+/* Tries to inflict STATUS_HEAVY with a chance in percent; returns 1 when the roll succeeds. A battler under
+ * STATUS_LIGHT just gets rid of that, for good or, when it comes from his trousers, for the turns the new
+ * status would have lasted (anim_end_mode). */
 s32 anim_bit400_step(struct ActorPart *obj, s32 chance)
 {
     u16 oldBits;
 
-    if (obj->status & ANIM_STATUS_BIT400)
+    if (obj->status & STATUS_HEAVY)
     {
         return 0;
     }
@@ -449,8 +420,8 @@ s32 anim_bit400_step(struct ActorPart *obj, s32 chance)
         return 0;
     }
     oldBits = obj->status;
-    obj->status = oldBits & ~(ANIM_STATUS_BIT400 | ANIM_STATUS_BIT800) & 0xFFFF;
-    if ((oldBits & ANIM_STATUS_BIT800) == 0)
+    obj->status = oldBits & ~STATUS_WEIGHT & 0xFFFF;
+    if ((oldBits & STATUS_LIGHT) == 0)
     {
         if (!obj->turns.b.flags.bits.poseCached)
         {
@@ -460,26 +431,24 @@ s32 anim_bit400_step(struct ActorPart *obj, s32 chance)
         obj->markFrame = 0xFF;
         obj->markTimer = 1;
         obj->unk12A = 1;
-        obj->status |= ANIM_STATUS_BIT400;
+        obj->status |= STATUS_HEAVY;
     }
-    else if ((u8)(obj->gearEffect[1] - 0x13) > 1)
+    else if ((u8)(obj->gearEffect[1] - GEAR_EFFECT_LIGHT) > GEAR_EFFECT_HEAVY - GEAR_EFFECT_LIGHT)
     {
         return 1;
     }
-    obj->turns.bits.status10 = 4;
+    obj->turns.bits.weight = 4;
     return 1;
 }
 
-/* Tries to inflict status 0x800 with a chance in percent; returns 1 when the roll succeeds. A
- * figure that already has it is skipped (0). On one with the opposite status 0x400 the two cancel
- * out, unless it is a hero whose unk12C is 0x13 or 0x14 (anim_end_mode gives those their status
- * back); otherwise it gets 0x800. Both of those last cases also set the timed mode (4) in the
- * 3-bit field at bits 15-17 of the word at 0x120, which anim_end_mode ends. */
+/* Tries to inflict STATUS_LIGHT with a chance in percent; returns 1 when the roll succeeds. A battler under
+ * STATUS_HEAVY just gets rid of that, for good or, when it comes from his trousers, for the turns the new
+ * status would have lasted (anim_end_mode). */
 s32 anim_chance_start(struct ActorPart *obj, s32 chance)
 {
     u16 oldBits;
 
-    if (obj->status & ANIM_STATUS_BIT800)
+    if (obj->status & STATUS_LIGHT)
     {
         return 0;
     }
@@ -488,8 +457,8 @@ s32 anim_chance_start(struct ActorPart *obj, s32 chance)
         return 0;
     }
     oldBits = obj->status;
-    obj->status = oldBits & ~(ANIM_STATUS_BIT400 | ANIM_STATUS_BIT800) & 0xFFFF;
-    if ((oldBits & ANIM_STATUS_BIT400) == 0)
+    obj->status = oldBits & ~STATUS_WEIGHT & 0xFFFF;
+    if ((oldBits & STATUS_HEAVY) == 0)
     {
         if (!obj->turns.b.flags.bits.poseCached)
         {
@@ -499,13 +468,13 @@ s32 anim_chance_start(struct ActorPart *obj, s32 chance)
         obj->markFrame = 0xFF;
         obj->markTimer = 1;
         obj->unk12A = 1;
-        obj->status |= ANIM_STATUS_BIT800;
+        obj->status |= STATUS_LIGHT;
     }
-    else if ((u8)(obj->gearEffect[1] - 0x13) > 1)
+    else if ((u8)(obj->gearEffect[1] - GEAR_EFFECT_LIGHT) > GEAR_EFFECT_HEAVY - GEAR_EFFECT_LIGHT)
     {
         return 1;
     }
-    obj->turns.bits.status10 = 4;
+    obj->turns.bits.weight = 4;
     return 1;
 }
 
@@ -519,12 +488,10 @@ static inline void motion_prepare(struct ActorPart *obj)
     obj->statMark = 0xFF;
 }
 
-/* Applies stat change A (the first of anim_set_motion_a/b/c) to a battler for 5 turns: `factor`
- * becomes powScale (8.8, 0x100 = unchanged). A factor of 0x100 or more raises the stat (bits bit
- * 2) and always works; a lower one lowers it (bits bit 3) and has to pass a roll: a party member
- * (index < 0) resists unless rand(100) <= chance, an enemy uses its susceptibility from
- * gPoseKindPct (by part[0x1C] bits 0-1): 0% never works, 100% always does, anything else needs
- * rand(100) <= chance - (100 - susceptibility) / 3. Returns 1 if the change was applied. */
+/* Puts a battler under STATUS_POW_UP or STATUS_POW_DOWN for 5 turns: `factor` becomes powScale
+ * (8.8). A factor of 0x100 or more raises the stat and always works; a lower one has to pass a roll with
+ * the chance in percent, from which an enemy takes a third of what its class in gPoseKindPct lacks to 100%
+ * (0%: it is immune). Returns 1 if the change was applied. */
 s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance)
 {
     s32 resist;
@@ -565,7 +532,7 @@ s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance)
             }
             motion_prepare(obj);
         }
-        obj->status = (obj->status & 0xFFF3) | 8; /* lowered */
+        obj->status = (obj->status & ~STATUS_POW) | STATUS_POW_DOWN;
     }
     else
     {
@@ -573,19 +540,17 @@ s32 anim_set_motion_a(struct ActorPart *obj, u16 factor, s32 chance)
         {
             motion_prepare(obj);
         }
-        obj->status = (obj->status & 0xFFF3) | 4; /* raised */
+        obj->status = (obj->status & ~STATUS_POW) | STATUS_POW_UP;
     }
     obj->powScale = factor;
     obj->turns.bits.pow = 5; /* turns left */
     return 1;
 }
 
-/* Applies stat change B (the second of anim_set_motion_a/b/c) to a battler for 5 turns: `factor`
- * becomes defScale (8.8, 0x100 = unchanged). A factor of 0x100 or more raises the stat (bits bit
- * 4) and always works; a lower one lowers it (bits bit 5) and has to pass a roll: a party member
- * (index < 0) resists unless rand(100) <= chance, an enemy uses its susceptibility from
- * gPoseKindPct (by part[0x1C] bits 0-1): 0% never works, 100% always does, anything else needs
- * rand(100) <= chance - (100 - susceptibility) / 3. Returns 1 if the change was applied. */
+/* Puts a battler under STATUS_DEF_UP or STATUS_DEF_DOWN for 5 turns: `factor` becomes defScale
+ * (8.8). A factor of 0x100 or more raises the stat and always works; a lower one has to pass a roll with
+ * the chance in percent, from which an enemy takes a third of what its class in gPoseKindPct lacks to 100%
+ * (0%: it is immune). Returns 1 if the change was applied. */
 s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance)
 {
     s32 resist;
@@ -626,7 +591,7 @@ s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance)
             }
             motion_prepare(obj);
         }
-        obj->status = (obj->status & 0xFFCF) | 0x20; /* lowered */
+        obj->status = (obj->status & ~STATUS_DEF) | STATUS_DEF_DOWN;
     }
     else
     {
@@ -634,19 +599,17 @@ s32 anim_set_motion_b(struct ActorPart *obj, u16 factor, s32 chance)
         {
             motion_prepare(obj);
         }
-        obj->status = (obj->status & 0xFFCF) | 0x10; /* raised */
+        obj->status = (obj->status & ~STATUS_DEF) | STATUS_DEF_UP;
     }
     obj->defScale = factor;
     obj->turns.bits.def = 5; /* turns left */
     return 1;
 }
 
-/* Applies stat change C (the third of anim_set_motion_a/b/c) to a battler for 5 turns: `factor`
- * becomes speedScale (8.8, 0x100 = unchanged). A factor of 0x100 or more raises the stat (bits bit
- * 6) and always works; a lower one lowers it (bits bit 7) and has to pass a roll: a party member
- * (index < 0) resists unless rand(100) <= chance, an enemy uses its susceptibility from
- * gPoseKindPct (by part[0x1C] bits 0-1): 0% never works, 100% always does, anything else needs
- * rand(100) <= chance - (100 - susceptibility) / 3. Returns 1 if the change was applied. */
+/* Puts a battler under STATUS_SPEED_UP or STATUS_SPEED_DOWN for 5 turns: `factor` becomes speedScale
+ * (8.8). A factor of 0x100 or more raises the stat and always works; a lower one has to pass a roll with
+ * the chance in percent, from which an enemy takes a third of what its class in gPoseKindPct lacks to 100%
+ * (0%: it is immune). Returns 1 if the change was applied. */
 s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance)
 {
     s32 resist;
@@ -687,7 +650,7 @@ s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance)
             }
             motion_prepare(obj);
         }
-        obj->status = (obj->status & 0xFF3F) | 0x80; /* lowered */
+        obj->status = (obj->status & ~STATUS_SPEED) | STATUS_SPEED_DOWN;
     }
     else
     {
@@ -695,7 +658,7 @@ s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance)
         {
             motion_prepare(obj);
         }
-        obj->status = (obj->status & 0xFF3F) | 0x40; /* raised */
+        obj->status = (obj->status & ~STATUS_SPEED) | STATUS_SPEED_UP;
     }
     obj->speedScale = factor;
     obj->turns.bits.speed = 5; /* turns left */
@@ -706,10 +669,10 @@ s32 anim_set_motion_c(struct ActorPart *obj, u16 factor, s32 chance)
    flagged 0x20 gets a state_hero_marker_begin task that holds it; a slotted object resets its sprite action. */
 void anim_bit100_release(struct ActorPart *obj)
 {
-    if (obj->status & 0x100)
+    if (obj->status & STATUS_DOWN)
     {
-        obj->status &= 0xFEFF;
-        obj->turns.bits.status8 = 0;
+        obj->status &= ~STATUS_DOWN;
+        obj->turns.bits.down = 0;
         if (obj->id < 0)
         {
             if (!obj->turns.b.flags.bits.statusEnds)
@@ -732,43 +695,30 @@ void anim_bit100_release(struct ActorPart *obj)
 /* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
 #define FIGURE_JUMP_GRAVITY 0xB3
 
-/* each hero's first animation id; a jump only starts from it */
-
-/* Bits 15-17 of the word at AnimObj+0x120: the turns status 0x400 / 0x800 has left. */
-#define ANIM_STATUS_400_800_TURNS 0x38000
-
-/* AnimObj.unk12C of a hero with status 0x800 / 0x400 of its own, which it keeps
-   (anim_end_mode gives it back when the timed one ends). */
-#define FIGURE_KIND_OWN_BIT800 0x13
-#define FIGURE_KIND_OWN_BIT400 0x14
-
-struct Actor;
-
-/* Called when the turns of status 0x400 / 0x800 run out: clears both statuses, gives a hero whose
-   unk12C says it has one of them of its own (0x13: 0x800, 0x14: 0x400) that status back and
-   refreshes its pose, then clears the turn counter. */
+/* Ends STATUS_HEAVY or STATUS_LIGHT when its turns have run out; a bro with trousers that give him one of
+   them gets that back. */
 void anim_end_mode(struct ActorPart *obj)
 {
-    if (obj->turns.word & ANIM_STATUS_400_800_TURNS)
+    if (obj->turns.word & TURNS_WEIGHT)
     {
-        obj->status &= ~(ANIM_STATUS_BIT400 | ANIM_STATUS_BIT800) & 0xFFFF;
+        obj->status &= ~STATUS_WEIGHT & 0xFFFF;
         if (obj->id < 0)
         {
             u32 kind = obj->gearEffect[1];
             u32 bits = obj->status;
             u32 next;
 
-            if (kind != FIGURE_KIND_OWN_BIT800)
+            if (kind != GEAR_EFFECT_LIGHT)
             {
                 next = bits;
-                if (kind == FIGURE_KIND_OWN_BIT400)
+                if (kind == GEAR_EFFECT_HEAVY)
                 {
-                    next |= ANIM_STATUS_BIT400;
+                    next |= STATUS_HEAVY;
                 }
             }
             else
             {
-                next = ANIM_STATUS_BIT800 | bits;
+                next = STATUS_LIGHT | bits;
             }
             obj->status = next;
             obj->markFrame = 0xFF;
@@ -776,7 +726,7 @@ void anim_end_mode(struct ActorPart *obj)
             obj->unk12A = 1;
             obj->turns.bits.poseCached = 1;
         }
-        obj->turns.bits.status10 = 0;
+        obj->turns.bits.weight = 0;
     }
 }
 
@@ -945,44 +895,40 @@ void task_wait_control(struct TaskNode *owner)
     }
 }
 
-/* Clears the lowered flag 0x80 of ANIM_STATUS_MOTION_C in obj->bits and resets its factor (speedScale)
- * to 0x100, unchanged, when the status is set. */
+/* Ends STATUS_SPEED_DOWN. */
 void anim_bit80_scale11c(struct ActorPart *obj)
 {
-    if (obj->status & 0x80)
+    if (obj->status & STATUS_SPEED_DOWN)
     {
-        obj->status &= ~0x80;
+        obj->status &= ~STATUS_SPEED_DOWN;
         obj->speedScale = 0x100;
     }
 }
 
-/* Clears the "lowered" bit 0x20 of the motion B status (ANIM_STATUS_MOTION_B) once it has been
- * applied, and resets the motion factor defScale to 0x100 (8.8 fixed point: unchanged). */
+/* Ends STATUS_DEF_DOWN. */
 void anim_bit20_scale10c(struct ActorPart *obj)
 {
-    if (obj->status & 0x20)
+    if (obj->status & STATUS_DEF_DOWN)
     {
-        obj->status &= 0xFFDF;
+        obj->status &= ~STATUS_DEF_DOWN;
         obj->defScale = 0x100;
     }
 }
 
-/* When the lowered bit (8) of the stat motion is set, clears it and resets the motion factor to
-   1.0 (0x100 in 8.8 fixed point, unchanged). */
+/* Ends STATUS_POW_DOWN. */
 void anim_bit8_scale10a(struct ActorPart *obj)
 {
-    if (obj->status & 8)
+    if (obj->status & STATUS_POW_DOWN)
     {
-        obj->status &= 0xFFF7;
+        obj->status &= ~STATUS_POW_DOWN;
         obj->powScale = 0x100;
     }
 }
 
-/* Clears the four high status bits (0xF000: the 0x1000 to 0x8000 flags) of obj->bits and keeps the low 12
- * bits. */
+/* Ends every STATUS_SEALED. */
 void anim_clear_high_bits(struct ActorPart *obj)
 {
-    obj->status &= 0xFFF;
+    obj->status &= ~STATUS_SEALED;
 }
 
 /* Stops an animation's mode bits (low two bits of bits). An object with no index (index < 0)
@@ -990,7 +936,7 @@ void anim_clear_high_bits(struct ActorPart *obj)
  * the flag is set. */
 void anim_stop_mode(struct ActorPart *obj)
 {
-    if (obj->status & 3)
+    if (obj->status & STATUS_POISONED)
     {
         if (obj->id < 0)
         {
@@ -1002,7 +948,7 @@ void anim_stop_mode(struct ActorPart *obj)
                 obj->turns.bits.statusEnds = 1;
             }
         }
-        obj->status &= 0xFFFC;
+        obj->status &= ~STATUS_POISONED;
     }
 }
 
@@ -1011,7 +957,7 @@ void anim_stop_mode(struct ActorPart *obj)
    returns 1. */
 s32 anim_roll_bit8000(struct ActorPart *obj, s32 chance)
 {
-    if (obj->status & 0x8000)
+    if (obj->status & STATUS_NO_ITEMS)
     {
         return 0;
     }
@@ -1019,8 +965,8 @@ s32 anim_roll_bit8000(struct ActorPart *obj, s32 chance)
     {
         return 0;
     }
-    obj->status = (s16)(obj->status & 0xFFF) | 0x8000;
-    obj->turns.bits.status12 = 3;
+    obj->status = (s16)(obj->status & ~STATUS_SEALED) | STATUS_NO_ITEMS;
+    obj->turns.bits.sealed = 3;
     return 1;
 }
 
@@ -1029,7 +975,7 @@ s32 anim_roll_bit8000(struct ActorPart *obj, s32 chance)
  * mode to 3. Returns 1 when the bit was set, 0 otherwise. Sibling rolls set 0x2000, 0x1000, 0x8000. */
 s32 anim_roll_bit4000(struct ActorPart *obj, s32 chance)
 {
-    if (obj->status & 0x4000)
+    if (obj->status & STATUS_NO_HAND)
     {
         return 0;
     }
@@ -1037,8 +983,8 @@ s32 anim_roll_bit4000(struct ActorPart *obj, s32 chance)
     {
         return 0;
     }
-    obj->status = (obj->status & 0xFFF) | 0x4000;
-    obj->turns.bits.status12 = 3;
+    obj->status = (obj->status & ~STATUS_SEALED) | STATUS_NO_HAND;
+    obj->turns.bits.sealed = 3;
     return 1;
 }
 
@@ -1047,7 +993,7 @@ s32 anim_roll_bit4000(struct ActorPart *obj, s32 chance)
    with 0x2000 and sets the pose's mode to 3. Returns 1 if the status was given. */
 s32 anim_roll_bit2000(struct ActorPart *obj, s32 chance)
 {
-    if (obj->status & ANIM_STATUS_BIT2000)
+    if (obj->status & STATUS_NO_HAMMER)
     {
         return 0;
     }
@@ -1055,8 +1001,8 @@ s32 anim_roll_bit2000(struct ActorPart *obj, s32 chance)
     {
         return 0;
     }
-    obj->status = (obj->status & 0xFFF) | ANIM_STATUS_BIT2000;
-    obj->turns.bits.status12 = 3;
+    obj->status = (obj->status & ~STATUS_SEALED) | STATUS_NO_HAMMER;
+    obj->turns.bits.sealed = 3;
     return 1;
 }
 
@@ -1064,7 +1010,7 @@ s32 anim_roll_bit2000(struct ActorPart *obj, s32 chance)
    On success it sets bit 0x1000, switches the flags' mode to 3 and returns 1; otherwise returns 0. */
 s32 anim_roll_bit1000(struct ActorPart *obj, s32 chance)
 {
-    if (obj->status & 0x1000)
+    if (obj->status & STATUS_NO_JUMP)
     {
         return 0;
     }
@@ -1072,8 +1018,8 @@ s32 anim_roll_bit1000(struct ActorPart *obj, s32 chance)
     {
         return 0;
     }
-    obj->status = (obj->status & 0xFFF) | 0x1000;
-    obj->turns.bits.status12 = 3;
+    obj->status = (obj->status & ~STATUS_SEALED) | STATUS_NO_JUMP;
+    obj->turns.bits.sealed = 3;
     return 1;
 }
 
@@ -1087,19 +1033,18 @@ void anim_ensure_pose(struct ActorPart *anim)
     }
 }
 
-/* Clears the motion status bits in clearMask (ANIM_STATUS_MOTION_A/B/C). Each motion whose bits are cleared
- * gets its factor back to 0x100 (8.8, unchanged). */
+/* Ends the raised or lowered stats that clearMask (STATUS_POW, STATUS_DEF, STATUS_SPEED) names. */
 void anim_clear_flag_bits(struct ActorPart *obj, u32 clearMask)
 {
-    if (clearMask & ANIM_STATUS_MOTION_A)
+    if (clearMask & STATUS_POW)
     {
         obj->powScale = 0x100;
     }
-    if (clearMask & ANIM_STATUS_MOTION_B)
+    if (clearMask & STATUS_DEF)
     {
         obj->defScale = 0x100;
     }
-    if (clearMask & ANIM_STATUS_MOTION_C)
+    if (clearMask & STATUS_SPEED)
     {
         obj->speedScale = 0x100;
     }
@@ -1554,27 +1499,29 @@ void status_slots_update(struct StatusTask *owner)
         state = 0;
         switch (slot->work.icon.kind)
         {
-        case 0:
+        case COMMAND_SOLO:
         case 4:
             break;
-        case 1:
+        case COMMAND_BROS:
             fig = gWorld->fig[0];
             if (fig->body.mode.bits.side != SIDE_HERO || gWorld->fig[1]->body.mode.bits.side != 1 ||
-                gWorld->brosCount == 0 || (fig->status & 0x300) != 0 || (gWorld->fig[1]->status & 0x300) != 0)
+                gWorld->brosCount == 0 || (fig->status & STATUS_NO_TURN) != 0 ||
+                (gWorld->fig[1]->status & STATUS_NO_TURN) != 0)
             {
                 state = 1;
             }
             break;
-        case 2:
-            if (gWorld->itemCount == 0 || (active->status & 0x8000) != 0)
+        case COMMAND_ITEM:
+            if (gWorld->itemCount == 0 || (active->status & STATUS_NO_ITEMS) != 0)
             {
                 state = 1;
             }
             break;
-        case 3:
+        case COMMAND_FLEE:
             if ((gWorld->pickedBattle->flags & BATTLE_NO_FLEE) != 0 ||
-                (gWorld->fig[0]->body.mode.bits.side == 1 && (gWorld->fig[0]->status & 0x300) != 0) ||
-                (gWorld->fig[1]->body.mode.bits.side == 1 && (gWorld->fig[1]->status & 0x300) != 0))
+                (gWorld->fig[0]->body.mode.bits.side == 1 &&
+                 (gWorld->fig[0]->status & STATUS_NO_TURN) != 0) ||
+                (gWorld->fig[1]->body.mode.bits.side == 1 && (gWorld->fig[1]->status & STATUS_NO_TURN) != 0))
             {
                 state = 1;
             }
@@ -2594,8 +2541,9 @@ void draw_world_effect_rows(struct WorldEffect *obj)
             struct ActorPart *active = gWorld->active;
             u32 pal;
 
-            if ((row == 0 && (active->status & 0x1000)) || (row == 1 && (active->status & 0x2000)) ||
-                (row == 2 && (active->status & 0x4000)))
+            if ((row == 0 && (active->status & STATUS_NO_JUMP)) ||
+                (row == 1 && (active->status & STATUS_NO_HAMMER)) ||
+                (row == 2 && (active->status & STATUS_NO_HAND)))
             {
                 pal = 3;
             }
@@ -2623,7 +2571,7 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                 frame = attack->costEarly;
             }
             if ((s32)frame > active->bp ||
-                (((active->status & 0xF000) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
+                (((active->status & STATUS_SEALED) >> 12) & (item > 2 ? (item <= 5 ? 2 : 4) : 1)))
             {
                 pal = 3;
             }
@@ -2692,25 +2640,25 @@ void draw_world_effect_rows(struct WorldEffect *obj)
                         switch (fig->gearEffect[1])
                         {
                         default:
-                            if ((fig->status & 0xC00) != 0 && (fig->turns.word & 0x38000) != 0)
+                            if ((fig->status & STATUS_WEIGHT) != 0 && (fig->turns.word & TURNS_WEIGHT) != 0)
                             {
                                 marked = 1;
                             }
                             break;
-                        case 0x13:
-                            if ((fig->status & 0x800) == 0)
+                        case GEAR_EFFECT_LIGHT:
+                            if ((fig->status & STATUS_LIGHT) == 0)
                             {
                                 marked = 1;
                             }
                             break;
-                        case 0x14:
-                            if ((fig->status & 0x400) == 0)
+                        case GEAR_EFFECT_HEAVY:
+                            if ((fig->status & STATUS_HEAVY) == 0)
                             {
                                 marked = 1;
                             }
                             break;
                         }
-                        if ((fig->status & 0xF1AB) != 0)
+                        if ((fig->status & STATUS_CURABLE) != 0)
                         {
                             marked = 1;
                         }
@@ -3199,7 +3147,7 @@ void draw_panel_values(struct TaskNode *obj)
     if (gWorld->displayFlags.byte & 0x80)
         return;
     oam = gSys.oamCur;
-    bits = fig->status & 0xFC;
+    bits = fig->status & STATUS_STATS;
     if (bits != 0)
     {
         u16 idx;
@@ -3466,11 +3414,11 @@ void update_slot_display(u32 index)
     state = gWorld->dodge;
     if (state == DODGE_HAMMER)
     {
-        frame = (fig->status & 0x2000) ? 0x1D : 0x19;
+        frame = (fig->status & STATUS_NO_HAMMER) ? 0x1D : 0x19;
     }
     else
     {
-        frame = (fig->status & 0x1000) ? 0x1B : 0x17;
+        frame = (fig->status & STATUS_NO_JUMP) ? 0x1B : 0x17;
     }
     if (frame > 3)
     {
@@ -3499,7 +3447,7 @@ void update_slot_display(u32 index)
     rec->priority.bits.prio2 = 1;
     rec->priority.bits.prio1 = 1;
     rec->priority.bits.prio0 = 1;
-    if ((fig->status & 0x300) != 0)
+    if ((fig->status & STATUS_NO_TURN) != 0)
     {
         rec->oam.bits.objMode = 1;
     }
@@ -3558,7 +3506,7 @@ void clear_slot_entry(struct TaskNode *obj)
         }
         fig = gWorld->fig[slot];
         sprite = obj->obj;
-        if (!gWorld->turnFlags.bits.canDodge || (fig->status & 0x300) != 0)
+        if (!gWorld->turnFlags.bits.canDodge || (fig->status & STATUS_NO_TURN) != 0)
         {
             translucent = 1;
         }

@@ -1112,7 +1112,7 @@ void obj_setup_partner_pose(struct Actor *obj)
     }
     owner = obj->owner;
     owner->state = actor_side_walk_idle;
-    ownerFlagged = (owner->part->status & 3) != 0;
+    ownerFlagged = (owner->part->status & STATUS_POISONED) != 0;
     obj_detach_active(owner->sprite);
     if (obj->work.target.hero == 0)
     {

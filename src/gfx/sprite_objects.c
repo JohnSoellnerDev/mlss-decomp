@@ -882,7 +882,7 @@ void task_begin_obj(struct TaskNode *task)
         return;
     }
     HERO_SET_ACTION(obj, HERO_STAND);
-    if (obj->part->status & 0x200)
+    if (obj->part->status & STATUS_TRIPPED)
     {
         if (obj->part->id == PART_ID_MARIO)
             set_slot_value(0x47, -1);
@@ -3485,7 +3485,7 @@ void move_slots_toward(struct Actor *obj)
             damage = hit_damage(obj->part->pow, target->part->def);
             if (obj->work.vars[0] != 0)
                 damage *= 2;
-            if (obj->part->gearEffect[0] == 9)
+            if (obj->part->gearEffect[0] == GEAR_EFFECT_MUSHROOM_POW)
                 damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();
             if (gWorld->flags.bits.doubleDamage)
                 damage *= 2;
@@ -5012,11 +5012,11 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
             {
                 if (mode == 0)
                 {
-                    if (obj->part->status & 0x200)
+                    if (obj->part->status & STATUS_TRIPPED)
                     {
                         image = altA;
                     }
-                    else if (obj->part->status & 0x100)
+                    else if (obj->part->status & STATUS_DOWN)
                     {
                         image = altB;
                     }
@@ -5193,7 +5193,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         {
             if (image == headImage && mode == 0)
             {
-                if (obj->part->status & 0x100)
+                if (obj->part->status & STATUS_DOWN)
                 {
                     mode = obj->part->setup->mode8;
                     if (mode == -1)

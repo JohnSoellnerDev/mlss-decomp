@@ -461,7 +461,7 @@ void part_arc_land_spawn(struct Actor *obj)
             owner = obj->owner;
             owner->state = actor_landing_idle;
             ownerData = owner->part;
-            ownerAltMode = (ownerData->status & 3) != 0;
+            ownerAltMode = (ownerData->status & STATUS_POISONED) != 0;
             variant = obj->targetX;
             switch (variant)
             {

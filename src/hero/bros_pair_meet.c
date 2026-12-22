@@ -30,7 +30,7 @@ u32 hero_pair_start(struct Actor *body)
     return 1;
 }
 
-// Pair-pose state: sets the pose's speed and sprite frame (data flag 0x400: slow, 0x800: fast),
+// Pair-pose state: sets the pose's speed and sprite frame (STATUS_HEAVY: slow, STATUS_LIGHT: fast),
 // plays sound 0x3F, and when hero A is in mode 2 or 4 sends it to 0x20 px left of the partner's
 // target (plus the partner's x/y offsets, speed 0x300) and starts its run animation, facing along
 // its span. Next state: hero_a_begin_step.
@@ -44,12 +44,12 @@ void hero_a_go_to_partner(struct Actor *body)
 
     heroBody = &gWorld->slots[HERO_SLOT_A]->body;
     partner = body->owner;
-    if (body->part->status & 0x400)
+    if (body->part->status & STATUS_HEAVY)
     {
         body->motionSpeed = 0xCC;
         body->sprite->animSpeed = 0xC;
     }
-    if (body->part->status & 0x800)
+    if (body->part->status & STATUS_LIGHT)
     {
         body->motionSpeed = 0x199;
         body->sprite->animSpeed = 0x19;
@@ -455,8 +455,8 @@ u32 pair_meet_hero_pair_start_b(struct Actor *body)
     return 1;
 }
 
-/* Pair-pose state: sets the pose's speed (body->frame) and sprite frame (data flag 0x400: slow,
- * 0x800: fast), plays sound 0x3F, and when hero B is in mode 2 or 4 sends it to 0x28 px left of
+/* Pair-pose state: sets the pose's speed (body->frame) and sprite frame (STATUS_HEAVY: slow,
+ * STATUS_LIGHT: fast), plays sound 0x3F, and when hero B is in mode 2 or 4 sends it to 0x28 px left of
  * the partner's target (plus the partner's x/y offsets, speed 0x300) and starts its run animation,
  * facing along the span. Next state: hero_b_begin_step. */
 void hero_b_go_to_partner(struct Actor *body)
@@ -468,12 +468,12 @@ void hero_b_go_to_partner(struct Actor *body)
     s32 ty;
     s32 x;
 
-    if ((body->part->status & 0x400) != 0)
+    if ((body->part->status & STATUS_HEAVY) != 0)
     {
         body->motionSpeed = 0xCC;
         body->sprite->animSpeed = 0xC;
     }
-    if ((body->part->status & 0x800) != 0)
+    if ((body->part->status & STATUS_LIGHT) != 0)
     {
         body->motionSpeed = 0x199;
         body->sprite->animSpeed = 0x19;

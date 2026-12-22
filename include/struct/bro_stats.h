@@ -43,9 +43,10 @@ struct BroStats
     u16 hammerScale; /* the same for hammer blows */
     u8 filler2E[0x30 - 0x2E];
     u8 level;
-    /* worn gear: slot 1 (gRowTableC row, or 0xFF), slot 0 (gRowTable row), slot 2 (gRowTable8 row) */
+    /* worn gear: badge (gRowTableC row, or 0xFF), trousers (gRowTable row), accessory (gRowTable8 row) */
     u8 gear[3];
-    u8 gearStat[5]; /* stat kinds of the worn gear's bonuses: slot 1's two, slot 0's two, slot 2's */
+    u8 gearStat
+        [5]; /* what the worn gear does, as in GearRow.stat1 / stat2: badge's two, trousers' two, accessory's */
     u8 filler39[0x3C - 0x39];
 };
 

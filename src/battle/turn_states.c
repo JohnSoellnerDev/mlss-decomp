@@ -65,16 +65,18 @@ void world_begin_scene(struct TaskNode *task)
     if (gWorld->fig[1] != NULL)
     {
         hero = gWorld->fig[1];
-        if (hero->gearEffect[0] == 8)
+        if (hero->gearEffect[0] == GEAR_EFFECT_POW_UP)
             anim_set_motion_a(hero, 0x180, 200);
-        if (hero->gearEffect[1] == 0x16)
+        if (hero->gearEffect[1] == GEAR_EFFECT_DEF_UP)
             anim_set_motion_b(hero, 0x180, 200);
-        gWorld->ko.bits.turnOrder = hero->gearEffect[1] == 0xC ? 1 : hero->gearEffect[1] == 0xD ? 2 : 0;
+        gWorld->ko.bits.turnOrder = hero->gearEffect[1] == GEAR_EFFECT_AFTER_MARIO    ? 1
+                                    : hero->gearEffect[1] == GEAR_EFFECT_BEFORE_MARIO ? 2
+                                                                                      : 0;
     }
     hero = gWorld->fig[0];
-    if (hero->gearEffect[0] == 8)
+    if (hero->gearEffect[0] == GEAR_EFFECT_POW_UP)
         anim_set_motion_a(hero, 0x180, 200);
-    if (hero->gearEffect[1] == 0x16)
+    if (hero->gearEffect[1] == GEAR_EFFECT_DEF_UP)
         anim_set_motion_b(hero, 0x180, 200);
     listCount = 0;
     slotList = gWorld->items;
@@ -92,8 +94,8 @@ void world_begin_scene(struct TaskNode *task)
     task->fn = state_prepare_world;
 }
 
-/* State: once the world entry is ready, loads the VRAM tiles, clears the text pointers, resets both
- * brothers' bytes at 0x34A, fills 0x200 bytes of sprite VRAM (0x06017600) with 0x33, sets world mode
+/* State: once the world entry is ready, loads the VRAM tiles, clears the text pointers, forgets what both
+ * brothers picked last, fills 0x200 bytes of sprite VRAM (0x06017600) with 0x33, sets world mode
  * bits 2 and the current flags, and moves the task on to world_objects_tick. */
 void state_prepare_world(struct TaskNode *task)
 {
@@ -157,11 +159,10 @@ void world_objects_tick(struct TaskNode *owner)
     owner->fn = next; /* the owner task's state */
 }
 
-/* Picks the next acting figure for the state's turn: among the eight world parts whose ctrl bits (0x7E & 6)
-   are 2 or 4 and which are not busy (0x110 bit 7), the one with the highest score (speed at 0x106 times
-   0x11C / 256; a part at 0x12C == 0xE scores highest) wins, ties broken at random. The second bro can
-   replace the pick depending on bro2Pose. With no candidate, the parts are released and the skip counter
-   goes up. Otherwise the figure is marked busy, its turn count goes up and the task starts state_start. */
+/* Picks who has the next turn: among the battlers still fighting that had none this round, the fastest one
+   (speed * speedScale; GEAR_EFFECT_FIRST beats all), ties broken at random. Luigi's trousers can make him
+   follow or precede Mario (ko.turnOrder). When everybody had a turn, the next round starts. Otherwise the
+   turn starts with state_start; task->step tells it what the bro's gear gives back (1: HP, 2: BP). */
 void state_select_target(struct TaskNode *task)
 {
     struct ActorPart *target;
@@ -181,7 +182,7 @@ void state_select_target(struct TaskNode *task)
     {
         cand = gWorld->fig[0];
         luigiBlocked = 0;
-        if (cand->body.mode.bits.side == SIDE_HERO && ~(cand->status & 0x300) != 0 &&
+        if (cand->body.mode.bits.side == SIDE_HERO && ~(cand->status & STATUS_NO_TURN) != 0 &&
             !gWorld->fig[1]->attackFlags.bits.hadTurn)
         {
             luigiBlocked = 1;
@@ -196,7 +197,7 @@ void state_select_target(struct TaskNode *task)
             continue;
         if (cand->id == PART_ID_LUIGI && luigiBlocked && !gWorld->fig[0]->attackFlags.bits.hadTurn)
             continue;
-        if (cand->gearEffect[1] != 0xE)
+        if (cand->gearEffect[1] != GEAR_EFFECT_FIRST)
             score = cand->speed * cand->speedScale / 256;
         else
             score = 0x7FFFFFFF;
@@ -245,12 +246,12 @@ void state_select_target(struct TaskNode *task)
             }
         }
     }
-    if (target->gearEffect[1] == 0x15)
+    if (target->gearEffect[1] == GEAR_EFFECT_RANDOM_WEIGHT)
     {
         switch ((u32)rand_below(3, mt19937_next()))
         {
         case 0:
-            target->status &= 0xF3FF;
+            target->status &= ~STATUS_WEIGHT;
             break;
         case 1:
             anim_chance_start(target, 200);
@@ -259,7 +260,7 @@ void state_select_target(struct TaskNode *task)
             anim_bit400_step(target, 200);
             break;
         }
-        target->turns.bits.status10 = 0;
+        target->turns.bits.weight = 0;
     }
     gWorld->active = target;
     target->attackFlags.bits.hadTurn = 1;
@@ -270,9 +271,9 @@ void state_select_target(struct TaskNode *task)
     if (target->id < 0)
     {
         release_slot_objects();
-        if (target->gearEffect[1] == 0xB)
+        if (target->gearEffect[1] == GEAR_EFFECT_HP_REGEN)
             task->step = 1;
-        if (target->gearEffect[0] == 3)
+        if (target->gearEffect[0] == GEAR_EFFECT_BP_REGEN)
             task->step |= 2;
     }
 }
@@ -285,11 +286,10 @@ void state_select_target(struct TaskNode *task)
 
 struct Actor;
 
-/* Starts the active bro's turn: the turn goes on to state_ready_check when owner->step is set, else to
-   state_wait_menu. Status bits 8-9 (0x100, 0x200) count down in timer12; when it runs out, bit 8 is
-   lifted by anim_bit100_release, or for bit 9 the bro is put back on the ground with action 5 and the
-   bits are cleared. That turn first runs the follow-up (state_call_saved_if_flag /
-   state_call_active_callback) and keeps the chosen state as the saved one (Work.savedState). */
+/* Starts the active battler's turn: the turn goes on to state_ready_check when owner->step is set, else to
+   state_wait_menu. The turns of STATUS_DOWN or STATUS_TRIPPED count down; when they run out, the battler
+   gets up first (state_call_saved_if_flag / state_call_active_callback, with the chosen state as the saved
+   one, Work.savedState). */
 void state_start(struct TaskNode *owner)
 {
     struct ActorPart *battler;
@@ -304,11 +304,11 @@ void state_start(struct TaskNode *owner)
         next = state_ready_check;
     owner->fn = next;
     battler->turns.bits.statusEnds = 0;
-    if (battler->status & 0x100)
+    if (battler->status & STATUS_DOWN)
     {
-        u32 left = battler->turns.bits.status8 - 1;
+        u32 left = battler->turns.bits.down - 1;
 
-        battler->turns.bits.status8 = left;
+        battler->turns.bits.down = left;
         if ((left & 7) == 0)
         {
             anim_bit100_release(battler);
@@ -316,23 +316,23 @@ void state_start(struct TaskNode *owner)
             owner->fn = state_call_saved_if_flag;
         }
     }
-    else if (battler->status & 0x200)
+    else if (battler->status & STATUS_TRIPPED)
     {
-        u32 left = battler->turns.bits.status8 - 1;
+        u32 left = battler->turns.bits.down - 1;
 
-        battler->turns.bits.status8 = left;
+        battler->turns.bits.down = left;
         if ((left & 7) == 0)
         {
             place_and_start_action5(&battler->body, 0x10, 0x500);
             gWorkBuf->savedState = owner->fn;
             owner->fn = state_call_active_callback;
-            battler->status &= 0xFCFF;
+            battler->status &= ~STATUS_NO_TURN;
         }
     }
 }
 
 /* Battle state after the bros' turn starts with a joint move pending (a bro's turn, slot < 0, and
-   carrying). When neither bro is under status bit 8, the joint move starts (figure_pair_begin),
+   carrying). When neither bro is under STATUS_DOWN, the joint move starts (figure_pair_begin),
    keeping this state as the saved one; otherwise the turn goes on to state_select_by_status, with
    state_wait_menu as the saved state. */
 void state_ready_check(struct TaskNode *owner)
@@ -341,7 +341,7 @@ void state_ready_check(struct TaskNode *owner)
 
     if (gWorld->active->id < 0 && gWorld->brosFlags.bits.carrying)
     {
-        if (((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x100) == 0)
+        if (((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_DOWN) == 0)
         {
             gWorkBuf->savedState = owner->fn;
             owner->fn = figure_pair_begin;
@@ -400,10 +400,9 @@ void state_move(struct TaskNode *owner)
 }
 
 /* Battle state before the active battler picks an action. A bro's turn (slot < 0) with a joint move
-   pending (carrying) and neither bro under status bit 8 starts the joint move
-   (figure_pair_begin, keeping this state as the saved one). Otherwise a battler that can't act
-   (status bits 0-1) and has more than this turn of it left (timer0 != 1) wobbles in place and the
-   turn goes to state_obj_wait_then_select; else on to state_update_bits. */
+   pending (carrying) and neither bro under STATUS_DOWN starts the joint move
+   (figure_pair_begin, keeping this state as the saved one). Otherwise a poisoned battler
+   loses HP, unless the poison ends this turn, and the turn goes to state_obj_wait_then_select; else on to state_update_bits. */
 void state_wait_menu(struct TaskNode *owner)
 {
     struct ActorPart *battler;
@@ -411,7 +410,7 @@ void state_wait_menu(struct TaskNode *owner)
     battler = gWorld->active;
     if (battler->id < 0 && gWorld->brosFlags.bits.carrying)
     {
-        if (((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x100) == 0)
+        if (((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_DOWN) == 0)
         {
             gWorkBuf->savedState = owner->fn;
             owner->fn = figure_pair_begin;
@@ -419,8 +418,7 @@ void state_wait_menu(struct TaskNode *owner)
         }
     }
     sprite_load_active_tables();
-    /* status bits 0-1, and the low byte of the countdown word after it (timer0) */
-    if ((battler->status & 3) != 0 && (battler->turns.b.byte0 & 7) != 1)
+    if ((battler->status & STATUS_POISONED) != 0 && battler->turns.b.byte0.bits.poison != 1)
     {
         hero_random_offset(&battler->body);
         draw_obj_pose(&battler->body);
@@ -431,71 +429,70 @@ void state_wait_menu(struct TaskNode *owner)
 }
 
 /* Battle state at the start of the current battler's turn: picks the next state (state_camera, or
-   state_message when ko is 1, carrying is clear and neither hero has status bits 8-9),
-   then counts down the battler's status timers. A stat timer that runs out clears its status bits
-   and resets its multiplier to 0x100; when the bit-0 status runs out the animation stops and,
-   unless bits 8-9 are set, the chosen state runs after state_call_saved_if_flag. With status bits
-   8-9 set the turn goes to state_select_target. */
+   state_message when ko is 1, carrying is clear and both heroes can act),
+   then counts down the battler's status timers. A status whose turns run out ends; after
+   STATUS_POISON_SHORT the chosen state runs after state_call_saved_if_flag. A battler that can't act
+   (STATUS_NO_TURN) is skipped: the turn goes to state_select_target. */
 void state_update_bits(struct TaskNode *owner)
 {
     struct ActorPart *battler;
 
     battler = gWorld->active;
     if ((gWorld->ko.bits.state) != 1 || gWorld->brosFlags.bits.carrying ||
-        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & 0x300))
+        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN))
         owner->fn = state_camera;
     else
         owner->fn = state_message;
 
-    if (battler->turns.b.flags.byte & 0x1C)
+    if (battler->turns.b.flags.bits.sealed)
     {
-        u32 left = battler->turns.bits.status12 - 1;
+        u32 left = battler->turns.bits.sealed - 1;
 
-        battler->turns.bits.status12 = left;
+        battler->turns.bits.sealed = left;
         if ((left & 7) == 0)
-            battler->status &= 0xFFF;
+            battler->status &= ~STATUS_SEALED;
     }
-    if (battler->status & 0xC)
+    if (battler->status & STATUS_POW)
     {
         u32 left = battler->turns.bits.pow - 1;
 
         battler->turns.bits.pow = left;
         if ((left & 7) == 0)
         {
-            battler->status &= 0xFFF3;
+            battler->status &= ~STATUS_POW;
             battler->powScale = 0x100;
         }
     }
-    if (battler->status & 0x30)
+    if (battler->status & STATUS_DEF)
     {
         u32 left = battler->turns.bits.def - 1;
 
         battler->turns.bits.def = left;
         if ((left & 7) == 0)
         {
-            battler->status &= 0xFFCF;
+            battler->status &= ~STATUS_DEF;
             battler->defScale = 0x100;
         }
     }
-    if (battler->status & 0xC0)
+    if (battler->status & STATUS_SPEED)
     {
         u32 left = battler->turns.bits.speed - 1;
 
         battler->turns.bits.speed = left;
         if ((left & 7) == 0)
         {
-            battler->status &= 0xFF3F;
+            battler->status &= ~STATUS_SPEED;
             battler->speedScale = 0x100;
         }
     }
-    if (battler->status & 1)
+    if (battler->status & STATUS_POISON_SHORT)
     {
-        u32 left = battler->turns.bits.status0 - 1;
+        u32 left = battler->turns.bits.poison - 1;
 
-        battler->turns.bits.status0 = left;
+        battler->turns.bits.poison = left;
         if ((left & 7) == 0)
         {
-            if ((battler->status & 0x300) == 0)
+            if ((battler->status & STATUS_NO_TURN) == 0)
             {
                 // Run the chosen state after state_call_saved_if_flag.
                 gWorkBuf->savedState = owner->fn;
@@ -509,18 +506,18 @@ void state_update_bits(struct TaskNode *owner)
             anim_stop_mode(battler);
         }
     }
-    if (battler->turns.word & 0x38000)
+    if (battler->turns.word & TURNS_WEIGHT)
     {
-        u32 left = battler->turns.bits.status10 - 1;
+        u32 left = battler->turns.bits.weight - 1;
 
-        battler->turns.bits.status10 = left;
+        battler->turns.bits.weight = left;
         if ((left & 7) == 0)
         {
-            battler->turns.bits.status10 = 1;
+            battler->turns.bits.weight = 1;
             anim_end_mode(battler);
         }
     }
-    if (battler->status & 0x300)
+    if (battler->status & STATUS_NO_TURN)
         owner->fn = state_select_target;
 }
 
@@ -881,7 +878,7 @@ void state_select_targets(struct TaskNode *obj)
     set_cur_flags_pending(2);
 }
 
-/* Starts moving each bro that is on the field and free (status bits 8-9 clear) to a spot beside
+/* Starts moving each bro that is on the field and can act to a spot beside
    its home X over 4 frames, with its move animation and facing the way it goes: in front of home
    when it's the current battler, behind it otherwise (alone, hero A goes a little in front). Then
    the state goes on to figure_status_enter. */
@@ -900,7 +897,7 @@ void figure_vectors_setup(struct TaskNode *owner)
             continue;
         if (bro->body.mode.bits.side != SIDE_HERO)
             continue;
-        held = bro->status & 0x300;
+        held = bro->status & STATUS_NO_TURN;
         if (held != 0)
             continue;
         bro->body.dhStep = held; // 0
@@ -1303,13 +1300,14 @@ void hero_select_cursor(struct TaskNode *owner)
         if (cursor != gWorld->soloCursor)
         {
             gWorld->soloCursor = cursor;
-            update_slot_marker(cursor, LIST_SOLO,
-                               ((u8)((gWorld->active->status >> 12) >> gWorld->soloAttack) ^ 1) & 1, 0);
+            update_slot_marker(
+                cursor, LIST_SOLO,
+                ((u8)((gWorld->active->status >> STATUS_SEALED_SHIFT) >> gWorld->soloAttack) ^ 1) & 1, 0);
             gWorld->cursorObj->sprite->priority.byte = 0;
         }
         if (slot_marker_step(gWorld->commandCursor & CURSOR_ENTRY) > 0)
         {
-            if (((u8)((gWorld->active->status >> 12) >> gWorld->soloAttack) ^ 1) & 1)
+            if (((u8)((gWorld->active->status >> STATUS_SEALED_SHIFT) >> gWorld->soloAttack) ^ 1) & 1)
                 hero_select_target();
             else
                 set_slot_value(0x47, -1);
@@ -1416,7 +1414,8 @@ void hero_select_pick_step(struct TaskNode *owner)
         }
         if (cost != 0)
             cost = scaled_cost(cost);
-        update_slot_marker(cursor, LIST_BROS, ((u8)((gWorld->active->status >> 12) >> kind) ^ 1) & 1, cost);
+        update_slot_marker(cursor, LIST_BROS,
+                           ((u8)((gWorld->active->status >> STATUS_SEALED_SHIFT) >> kind) ^ 1) & 1, cost);
         gWorld->cursorObj->sprite->priority.byte = 0;
         show_slot4_text_left((void *)row->text[gSys.lang][1]);
         upload_obj_tiles((u16)level);
@@ -1435,7 +1434,7 @@ void hero_select_pick_step(struct TaskNode *owner)
     need = level <= 1 ? row->costEarly : row->cost;
     if (need <= active->bp)
     {
-        u16 bits = active->status >> 12;
+        u16 bits = active->status >> STATUS_SEALED_SHIFT;
 
         if (sel > 2 ? !(bits & (sel <= 5 ? 2 : 4)) : (bits ^ 1) & 1)
         {
@@ -1637,20 +1636,20 @@ void hero_select_frame(struct TaskNode *owner)
                 break;
             switch (fig->gearEffect[1])
             {
-            case 0x13:
-                if (!(fig->status & 0x800))
+            case GEAR_EFFECT_LIGHT:
+                if (!(fig->status & STATUS_LIGHT))
                     canUse = 1;
                 break;
-            case 0x14:
-                if (!(fig->status & 0x400))
+            case GEAR_EFFECT_HEAVY:
+                if (!(fig->status & STATUS_HEAVY))
                     canUse = 1;
                 break;
             default:
-                if ((fig->status & 0xC00) && (fig->turns.word & 0x38000))
+                if ((fig->status & STATUS_WEIGHT) && (fig->turns.word & TURNS_WEIGHT))
                     canUse = 1;
                 break;
             }
-            if (fig->status & 0xF1AB)
+            if (fig->status & STATUS_CURABLE)
                 canUse = 1;
             break;
         case ITEM_KIND_BOOST_A:
@@ -1717,22 +1716,22 @@ void hero_select_frame(struct TaskNode *owner)
         }
         case 2:
             fig = candidate_for_slot(active);
-            if ((active->status & 0xF1AB) || fig == NULL || fig->body.mode.bits.side == SIDE_OUT)
+            if ((active->status & STATUS_CURABLE) || fig == NULL || fig->body.mode.bits.side == SIDE_OUT)
                 target = active;
             else
                 target = fig;
             switch (active->gearEffect[1])
             {
-            case 0x13:
-                if (!(active->status & 0x800))
+            case GEAR_EFFECT_LIGHT:
+                if (!(active->status & STATUS_LIGHT))
                     target = active;
                 break;
-            case 0x14:
-                if (!(active->status & 0x400))
+            case GEAR_EFFECT_HEAVY:
+                if (!(active->status & STATUS_HEAVY))
                     target = active;
                 break;
             default:
-                if ((active->status & 0xC00) && (active->turns.word & 0x38000))
+                if ((active->status & STATUS_WEIGHT) && (active->turns.word & TURNS_WEIGHT))
                     target = active;
                 break;
             }
@@ -2062,19 +2061,19 @@ void state_hero_menu_plain(struct TaskNode *owner)
                 switch (f->gearEffect[1])
                 {
                 default:
-                    if ((f->status & 0xC00) && (f->turns.word & 0x38000))
+                    if ((f->status & STATUS_WEIGHT) && (f->turns.word & TURNS_WEIGHT))
                         ok = 1;
                     break;
-                case 0x13:
-                    if (!(f->status & 0x800))
+                case GEAR_EFFECT_LIGHT:
+                    if (!(f->status & STATUS_LIGHT))
                         ok = 1;
                     break;
-                case 0x14:
-                    if (!(f->status & 0x400))
+                case GEAR_EFFECT_HEAVY:
+                    if (!(f->status & STATUS_HEAVY))
                         ok = 1;
                     break;
                 }
-                if (f->status & 0xF1AB)
+                if (f->status & STATUS_CURABLE)
                     ok = 1;
                 break;
             case ITEM_KIND_BOOST_A:

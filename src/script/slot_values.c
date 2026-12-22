@@ -287,12 +287,12 @@ u32 apply_slot_reward(u16 id, u16 amount)
     }
 }
 
-/* The stache of a bro who wears the gear that counts mushrooms (special effect 0x19): his own value
+/* GEAR_EFFECT_MUSHROOM_LUCK: the stache of a bro who wears it is his own value
    plus 0x33, 0x33, 0x4C or 0x66 / 0x100 for each of the first four items carried (0xFF: never had one),
    at most 999. */
 static inline void bro_recalc(struct ActorPart *bro)
 {
-    if (bro != 0 && bro->gearEffect[1] == 0x19)
+    if (bro != 0 && bro->gearEffect[1] == GEAR_EFFECT_MUSHROOM_LUCK)
     {
         s32 first = (gParty->items[0] != 0xFF) ? gParty->items[0] * 0x33 : 0;
         s32 sum = first;

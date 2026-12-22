@@ -27,7 +27,7 @@ extern u8 gTable800Tile[];
 /*
  * Animates and draws the status markers over the battle's units, picked by each unit's status:
  * the six enemy slots of gWorld->slots (mode bits == 4) first, then the two heroes (== 2).
- * Markers are drawn only while flags122 bit 6 is set; the 0x100 marker's animation runs anyway.
+ * Markers are drawn only while poseCached is set; the STATUS_DOWN marker's animation runs anyway.
  */
 void update_world_objects(void)
 {
@@ -43,7 +43,7 @@ void update_world_objects(void)
         {
             continue;
         }
-        if ((unit->status & 0x100) != 0)
+        if ((unit->status & STATUS_DOWN) != 0)
         {
             /* the cached pose is only valid while the unit is linked to itself */
             if (unit != unit->link || unit->body.sprite != unit->lowestPose)
@@ -62,16 +62,16 @@ void update_world_objects(void)
             {
                 continue;
             }
-            if ((unit->status & 1) != 0)
+            if ((unit->status & STATUS_POISON_SHORT) != 0)
             {
                 marker_flag1_update(unit);
             }
-            else if ((unit->status & 2) != 0)
+            else if ((unit->status & STATUS_POISON) != 0)
             {
                 marker_flag2_update(unit);
             }
         }
-        if ((unit->status & 0xFC) != 0)
+        if ((unit->status & STATUS_STATS) != 0)
         {
             marker_cursor_update(unit);
         }
@@ -82,11 +82,11 @@ void update_world_objects(void)
         unit = *slot;
         if (unit != NULL && unit->body.mode.bits.side == SIDE_HERO && unit->turns.b.flags.bits.poseCached)
         {
-            if ((unit->status & 0x400) != 0)
+            if ((unit->status & STATUS_HEAVY) != 0)
             {
                 marker_flag400_update(unit);
             }
-            else if ((unit->status & 0x800) != 0)
+            else if ((unit->status & STATUS_LIGHT) != 0)
             {
                 marker_flag800_update(unit);
             }
@@ -95,7 +95,7 @@ void update_world_objects(void)
 }
 
 /*
- * Animates a unit's 0x100 status marker. The 8-frame cycle advances every 2 or 4 frames. While
+ * Animates a unit's STATUS_DOWN marker. The 8-frame cycle advances every 2 or 4 frames. While
  * the unit is shown and its pose slot is free, the marker's two OAM sprites are placed at this
  * frame's offsets and appended to the unit's pose ring.
  */
@@ -166,7 +166,7 @@ void marker_flag100_update(struct ActorPart *obj)
 }
 
 /*
- * Animates and draws the status marker of a unit with status bit 0: one OAM sprite (tile 0xB899)
+ * Animates and draws the status marker of a unit with STATUS_POISON_SHORT: one OAM sprite (tile 0xB899)
  * above the unit that swings up and down over 8 frames of 12 ticks each, linked into the unit's
  * pose ring so it is drawn with it. Nothing is drawn while the unit's sprite is hidden
  * (flags12 bit 5).
@@ -232,7 +232,7 @@ void marker_flag1_update(struct ActorPart *obj)
 }
 
 /*
- * Animates and draws the status marker of a unit with status bit 1: one OAM sprite (tile 0xB89A)
+ * Animates and draws the status marker of a unit with STATUS_POISON: one OAM sprite (tile 0xB89A)
  * above the unit that swings up and down over 8 frames (frames 2 and 6 last 6 ticks, the others 12),
  * linked into the unit's pose ring so it is drawn with it. Nothing is drawn while the unit's sprite
  * is hidden (flags12 bit 5).
@@ -317,7 +317,7 @@ void marker_cursor_update(struct ActorPart *obj)
 
     if (!gWorld->ko.bits.marksHeld && (gWorld->frameCount & 0x3F) == 0x20)
     {
-        s32 mask = (obj->status & 0xFC) >> 2;
+        s32 mask = (obj->status & STATUS_STATS) >> 2;
         u8 off;
 
         do
@@ -381,7 +381,7 @@ void marker_cursor_update(struct ActorPart *obj)
     }
 }
 
-/* Steps the marker's animation (gTable400Timer gives how long each frame lasts). While the
+/* Steps the animation of the STATUS_HEAVY marker (gTable400Timer gives how long each frame lasts). While the
    linked unit is visible and not hidden, it takes a pair of OAM entries from the sprite
    pool, places them over the unit at the marker's offset (gTable400Y) and puts them on
    the unit's ring of entries. */
@@ -445,7 +445,7 @@ void marker_flag400_update(struct ActorPart *obj)
     }
 }
 
-/* Animates a flag-0x800 marker: its frame ticks every 5 steps (wrapping after 25), and when the link's pose ring
+/* Animates the STATUS_LIGHT marker: its frame ticks every 5 steps (wrapping after 25), and when the link's pose ring
  * is idle the five ring sprites of the current frame are drawn from the sprite pool into the link's ring, in a
  * palette bank picked from the link's mask. */
 void marker_flag800_update(struct ActorPart *obj)

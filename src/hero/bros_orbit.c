@@ -53,7 +53,7 @@ static inline void actor_end_action(struct Actor *obj)
 /*
  * Starts a hero's move with the handler for the battle's current mode and the hero's status:
  * gWorld brosFlags bits 7 (0x80) and 4 (0x10) pick one of four handler sets, and within a set the
- * hero's status bits 0x400 / 0x800 (the two statuses that swap its sprite set) pick the variant.
+ * hero's STATUS_HEAVY / STATUS_LIGHT pick the variant.
  * The plain case sets up hero A's (slot -1) or hero B's (slot -2) move here and arrives through
  * on_arrive. Returns 1 (handled).
  */
@@ -63,29 +63,29 @@ s32 dispatch_slot_by_flags(struct Actor *hero)
     {
         if (gWorld->brosFlags.bits.showButtons)
         {
-            if ((hero->part->status & 0x400) != 0)
+            if ((hero->part->status & STATUS_HEAVY) != 0)
                 return dispatch_slot_random_jump_b(hero);
-            if ((hero->part->status & 0x800) != 0)
+            if ((hero->part->status & STATUS_LIGHT) != 0)
                 return dispatch_slot_random_pause_jump(hero);
             return dispatch_slot_random_jump_a(hero);
         }
-        if ((hero->part->status & 0x400) != 0)
+        if ((hero->part->status & STATUS_HEAVY) != 0)
             return charge_release_dispatch_slot_random_jump(hero);
-        if ((hero->part->status & 0x800) != 0)
+        if ((hero->part->status & STATUS_LIGHT) != 0)
             return hold_decay_dispatch_slot_pause_jump(hero);
         return random_jump_dispatch_slot_random_jump(hero);
     }
     if (gWorld->brosFlags.bits.showButtons)
     {
-        if ((hero->part->status & 0x400) != 0)
+        if ((hero->part->status & STATUS_HEAVY) != 0)
             return dispatch_slot_list(hero);
-        if ((hero->part->status & 0x800) != 0)
+        if ((hero->part->status & STATUS_LIGHT) != 0)
             return dispatch_slot_begin_hold(hero);
         return dispatch_slot_jump(hero);
     }
-    if ((hero->part->status & 0x400) != 0)
+    if ((hero->part->status & STATUS_HEAVY) != 0)
         return jump_orbit_dispatch_slot_pause_jump(hero);
-    if ((hero->part->status & 0x800) != 0)
+    if ((hero->part->status & STATUS_LIGHT) != 0)
         return dispatch_slot_hold(hero);
     if (hero->part->id == PART_ID_MARIO)
         jump_orbit_setup_list_slot_b(hero);
@@ -95,12 +95,12 @@ s32 dispatch_slot_by_flags(struct Actor *hero)
     return 1;
 }
 
-/* At the top of a hero's jump: a hero whose Data.kind is 0x1C and whose button is held (A for
+/* At the top of a hero's jump: a hero with GEAR_EFFECT_FLOAT_JUMP whose button is held (A for
    Mario, B for Luigi) hangs there: action 0xF for up to 12 frames, its current state saved in
    gWorld's savedState until slot_wait_then_resume brings it back. Returns 1 if the hero was parked. */
 u8 try_park_in_slot(struct Actor *hero)
 {
-    if (hero->part->gearEffect[2] != 0x1C)
+    if (hero->part->gearEffect[2] != GEAR_EFFECT_FLOAT_JUMP)
         return 0;
     if (hero->part->id == PART_ID_MARIO)
     {
@@ -155,7 +155,7 @@ void slot_wait_then_resume(struct Actor *hero)
 /*
  * Sets up a hero's orbit move with the handler for the battle's current mode and the hero's
  * status, like dispatch_slot_by_flags: gWorld brosFlags bit 7 (0x80) picks the handler set, and the
- * hero's status bits 0x400 / 0x800 pick the variant. The plain case clears skipHurt and hitOnce,
+ * hero's STATUS_HEAVY / STATUS_LIGHT pick the variant. The plain case clears skipHurt and hitOnce,
  * takes over the hero's hammerScale and
  * spawns the orbit child next (dispatch_slot_spawn_ext), ending through end_action. Returns 1.
  */
@@ -163,15 +163,15 @@ s32 setup_slot_by_flags(struct Actor *hero)
 {
     if (gWorld->brosFlags.bits.carrying)
     {
-        if ((hero->part->status & 0x400) != 0)
+        if ((hero->part->status & STATUS_HEAVY) != 0)
             return charge_release_setup_slot_state(hero);
-        if ((hero->part->status & 0x800) != 0)
+        if ((hero->part->status & STATUS_LIGHT) != 0)
             return hold_decay_setup_slot_state(hero);
         return random_jump_setup_slot_spawn(hero);
     }
-    if ((hero->part->status & 0x400) != 0)
+    if ((hero->part->status & STATUS_HEAVY) != 0)
         return jump_orbit_setup_slot_spawn(hero);
-    if ((hero->part->status & 0x800) != 0)
+    if ((hero->part->status & STATUS_LIGHT) != 0)
         return list_slot_start(hero);
     hero->touchFlags.bits.hitOnce = 0;
     hero->touchFlags.bits.skipHurt = 0;
@@ -319,7 +319,7 @@ void orbit_slots_orbit_step_b(struct Actor *obj)
 /* Charge state after orbit_slots_orbit_step_a: while the button (obj->mask) is held the timer counts
    up and the pose's hold flag goes off after 24 frames. Letting go starts the orbit (child angle
    0xB400, speed -0x1CC; orbit_position_a). Held past 49 frames, the charge fails (action 5,
-   set_cur_flags_both); data kind 0x1E instead waits there until gWorld[9]'s high nibble is 1, then
+   set_cur_flags_both); a hero with GEAR_EFFECT_HAMMER_GRIP instead waits there until gWorld->busyKinds is 1, then
    cancels with action 4. */
 void hold_then_orbit(struct Actor *obj)
 {
@@ -341,7 +341,7 @@ void hold_then_orbit(struct Actor *obj)
     }
     if (obj->timer > 49)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
@@ -553,8 +553,8 @@ static inline void clear_switches(struct Actor *obj)
 
 /* Waits while the button (keyMask) is held. On release it starts orbit b: the child starts half a
  * turn round at angle speed 0xA00 and obj goes on to orbit_position_b. Held for more than 0x2C
- * frames the move fails: kind 0x1E waits there unless world byte 9 has 1 in its upper nibble
- * (then action 4 with pose result 0xC0 / 12), any other kind takes action 5 and sets the both-heroes
+ * frames the move fails: a hero with GEAR_EFFECT_HAMMER_GRIP waits there unless gWorld->busyKinds is 1
+ * (then action 4 with pose result 0xC0 / 12), any other takes action 5 and sets the both-heroes
  * flag 0x40000000. Past 0x1D frames the pose's hold bit is cleared. */
 void hold_then_orbit_b(struct Actor *obj)
 {
@@ -576,7 +576,7 @@ void hold_then_orbit_b(struct Actor *obj)
     }
     if (obj->timer > 0x2C)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
@@ -1135,8 +1135,7 @@ void jump_orbit_step_b(struct Actor *obj)
 
 /* Waits while the button (keyMask) is held. On release it starts jump orbit a: the child starts
  * half a turn round at angle speed -0x1CC and obj goes on to jump_orbit_circle_a. Held for more
- * than 0x17 frames the move fails: kind 0x1E waits there unless world byte 9 has 1 in its upper
- * nibble (then action 4 with pose result 0xC0 / 8), any other kind takes action 5. Past 0x0B
+ * than 0x17 frames the move fails: a hero with GEAR_EFFECT_HAMMER_GRIP waits there unless gWorld->busyKinds is 1 (then action 4 with pose result 0xC0 / 8), any other takes action 5. Past 0x0B
  * frames the pose's hold bit is cleared. */
 void jump_orbit_hold_a(struct Actor *obj)
 {
@@ -1161,7 +1160,7 @@ void jump_orbit_hold_a(struct Actor *obj)
     }
     if (obj->timer > 0x17)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
@@ -1352,8 +1351,7 @@ void jump_orbit_step_d(struct Actor *obj)
 
 /* Waits while the button (keyMask) is held. On release it starts jump orbit b: the child starts
  * half a turn round at angle speed 0xA00 and obj goes on to jump_orbit_circle_b. Held for more
- * than 0x15 frames the move fails: kind 0x1E waits there unless world byte 9 has 1 in its upper
- * nibble (then action 4 with pose result 0xC0 / 12), any other kind takes action 5. Past 0x0E
+ * than 0x15 frames the move fails: a hero with GEAR_EFFECT_HAMMER_GRIP waits there unless gWorld->busyKinds is 1 (then action 4 with pose result 0xC0 / 12), any other takes action 5. Past 0x0E
  * frames the pose's hold bit is cleared. */
 void jump_orbit_hold_b(struct Actor *obj)
 {
@@ -1378,7 +1376,7 @@ void jump_orbit_hold_b(struct Actor *obj)
     }
     if (obj->timer > 0x15)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
@@ -1839,8 +1837,8 @@ void orbit_wait_c(struct Actor *obj)
 
 /* Waits while the buttons are held. On release it starts orbit a: the child starts half a turn
  * round at angle speed -0x1CC and obj goes on to hold_orbit_circle_a. Held for more than 0x63
- * frames the move fails: kind 0x1E waits there unless world mode has 1 in its upper nibble (then
- * action 4 with pose result 0xC0 / 4), any other kind takes action 5; both go on to hold_release.
+ * frames the move fails: a hero with GEAR_EFFECT_HAMMER_GRIP waits there unless gWorld->busyKinds is 1 (then
+ * action 4 with pose result 0xC0 / 4), any other takes action 5; both go on to hold_release.
  * Past 0x31 frames the pose's hold bit is cleared. */
 void hold_wait_a(struct Actor *obj)
 {
@@ -1865,7 +1863,7 @@ void hold_wait_a(struct Actor *obj)
     }
     if (obj->timer > 0x63)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
@@ -2084,7 +2082,7 @@ void hold_countdown_a(struct Actor *obj)
 /* Waits while the action's buttons are held, counting frames in step. Letting go starts the
  * child's spin (hold_orbit_circle_b: angle 0xB400, speed 0xA00, action 2). From frame 60 on the
  * pose stops holding its frame; after frame 89 the hold times out with action 5 and hold_release,
-    * except for kind 0x1E: in world mode 0x1X it plays action 4 (pose result 0xC0 / 6), otherwise it
+    * except for a hero with GEAR_EFFECT_HAMMER_GRIP: in world mode 0x1X it plays action 4 (pose result 0xC0 / 6), otherwise it
  * keeps waiting at frame 90. Any of action bits 3-5 cancels it (end_action). */
 void hold_wait_b(struct Actor *obj)
 {
@@ -2109,7 +2107,7 @@ void hold_wait_b(struct Actor *obj)
     }
     if (obj->timer > 89)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {

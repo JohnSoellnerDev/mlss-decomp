@@ -226,7 +226,7 @@ void random_jump_orbit_step_b(struct Actor *obj)
 /* Charge state after random_jump_orbit_step_a: while the attack's button (obj->work.swing.button, matched against
  * gSys.keys[1].held) stays down, step counts up and the pose's hold flag goes off after 24
  * frames. Letting go waits a random 10..31 frames (orbit_timer_a) before the orbit starts. Held past 49
- * frames the charge fails (action 5); data kind 0x1E instead waits there until gWorld[9]'s high nibble
+ * frames the charge fails (action 5); a hero with GEAR_EFFECT_HAMMER_GRIP instead waits there until gWorld->busyKinds
  * is 1, then cancels with action 4. */
 void random_jump_orbit_hold_a(struct Actor *obj)
 {
@@ -249,7 +249,7 @@ void random_jump_orbit_hold_a(struct Actor *obj)
     }
     if (obj->timer > 49)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
@@ -456,8 +456,8 @@ void random_jump_orbit_step_d(struct Actor *obj)
 
 /* Orbit b, holding: while the actor's buttons stay held, counts obj->timer up (the pose stops
  * holding after step 0x17). Letting go waits 8-13 frames in orbit_timer_b, then swings the child.
- * Held past step 0x26 the jump ends instead: data kind 0x1E waits until gWorld[9]'s high nibble is
- * 1 and then plays action 4 (result 0xC0 / 12), any other kind plays action 5. */
+ * Held past step 0x26 the jump ends instead: a hero with GEAR_EFFECT_HAMMER_GRIP waits until gWorld->busyKinds is
+ * 1 and then plays action 4 (result 0xC0 / 12), any other plays action 5. */
 void random_jump_orbit_hold_b(struct Actor *obj)
 {
     struct Sys *sys;
@@ -479,7 +479,7 @@ void random_jump_orbit_hold_b(struct Actor *obj)
     }
     if (obj->timer > 0x26)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
@@ -1041,9 +1041,9 @@ void charge_release_hold_release_a(struct Actor *obj)
 
 /* Fully charged (after hold_charge_a), button still held; step counts the frames held. Interrupted
    (action bits 0x38): ends the action. Button released: waits 10-14 frames with action 6, then
-   charge_release_timer_start_orbit_a swings the child. Held past 49 frames: kind 0x1E plays
-   action 4 (result 0xC0 / 8) only while gWorld[9]'s high nibble is 1 and otherwise keeps waiting;
-   other kinds play action 5. Either way it ends with charge_release_end_action_if_busy. The pose's
+   charge_release_timer_start_orbit_a swings the child. Held past 49 frames: a hero with GEAR_EFFECT_HAMMER_GRIP plays
+   action 4 (result 0xC0 / 8) only while gWorld->busyKinds is 1 and otherwise keeps waiting;
+   others play action 5. Either way it ends with charge_release_end_action_if_busy. The pose's
    busy bit is cleared after 25 frames held. */
 void charge_release_hold_idle_a(struct Actor *obj)
 {
@@ -1063,7 +1063,7 @@ void charge_release_hold_idle_a(struct Actor *obj)
     }
     if (obj->timer > 0x31)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
@@ -1261,8 +1261,8 @@ void hold_release_b(struct Actor *obj)
 
 /* Charge b, holding: while the actor's buttons stay held, counts obj->timer up (the pose stops
  * being busy after step 0x1D). Letting go waits 10-14 frames in charge_release_timer_start_orbit_b.
- * Held past step 0x2C the move ends: data kind 0x1E waits until gWorld[9]'s high nibble is 1 and
- * then plays action 4 (result 0xC0 / 12), any other kind plays action 5. */
+ * Held past step 0x2C the move ends: a hero with GEAR_EFFECT_HAMMER_GRIP waits until gWorld->busyKinds is 1 and
+ * then plays action 4 (result 0xC0 / 12), any other plays action 5. */
 void charge_release_hold_idle_b(struct Actor *obj)
 {
     if (obj->mode.bits.hold)
@@ -1281,7 +1281,7 @@ void charge_release_hold_idle_b(struct Actor *obj)
     }
     if (obj->timer > 0x2C)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
@@ -1795,7 +1795,7 @@ void hold_release_c(struct Actor *obj)
 // Charge state after hold_charge_b: while the attack's button stays held, step counts up and the pose's
 // busy flag goes off after 24 frames. Letting go waits a random 10..14 frames
 // (hold_decay_timer_start_orbit_a) before the orbit starts. Held past 49 frames the charge fails
-// (action 5); data kind 0x1E instead waits there until gWorld[9]'s high nibble is 1, then cancels with
+// (action 5); a hero with GEAR_EFFECT_HAMMER_GRIP instead waits there until gWorld->busyKinds is 1, then cancels with
 // action 4.
 void hold_decay_hold_idle_a(struct Actor *obj)
 {
@@ -1815,7 +1815,7 @@ void hold_decay_hold_idle_a(struct Actor *obj)
     }
     if (obj->timer > 49)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
@@ -2034,8 +2034,8 @@ void hold_decay_hold_release_a(struct Actor *obj)
 
 /* Variant b, holding: while the actor's buttons stay held, counts obj->step up (the pose stops
  * holding after step 0x1D). Letting go waits 10-14 frames in hold_decay_timer_start_orbit_b.
- * Held past step 0x2C the move ends: data kind 0x1E waits until gWorld[9]'s high nibble is 1 and
- * then plays action 4 (result 0xC0 / 12), any other kind plays action 5. */
+ * Held past step 0x2C the move ends: a hero with GEAR_EFFECT_HAMMER_GRIP waits until gWorld->busyKinds is 1 and
+ * then plays action 4 (result 0xC0 / 12), any other plays action 5. */
 void hold_decay_hold_idle_b(struct Actor *obj)
 {
     if (obj->mode.bits.hold)
@@ -2054,7 +2054,7 @@ void hold_decay_hold_idle_b(struct Actor *obj)
     }
     if (obj->timer > 0x2C)
     {
-        if (obj->part->gearEffect[2] == 0x1E)
+        if (obj->part->gearEffect[2] == GEAR_EFFECT_HAMMER_GRIP)
         {
             if (gWorld->busyKinds == 1)
             {
