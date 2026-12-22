@@ -115,7 +115,7 @@ void reset_sub_pair(struct Room *obj)
     obj->field261 = 0;
     obj->unk26A_2 = 0;
     obj->unk209_7 = 2;
-    obj->pairMove = 7;
+    obj->pairMove = PAIR_MOVE_7;
     set_slot_value(0x59, -1);
 }
 
@@ -159,7 +159,7 @@ void shift_sub_pair_frames(struct Room *obj)
 
     ((struct Bit1 *)flags)->bit0 = 0;
     obj->unk209_7 = 2;
-    obj->pairMove = 7;
+    obj->pairMove = PAIR_MOVE_7;
 }
 
 /* Sends the pair's first sub toward the target entry its entryIdx picks: both subs get state4 0xA8, the first
@@ -245,7 +245,7 @@ void clear_sub_pair(struct Room *obj)
     (*subB)->state = 3;
     (*subA)->state = 3;
     obj->unk209_7 = 0;
-    obj->pairMove = 0;
+    obj->pairMove = PAIR_MOVE_NONE;
 
     (*subA)->u.bro.slot->listPos[0] = (*subA)->u.bro.slot->savedPos[0];
     (*subA)->u.bro.slot->savedPos[0] = 0xFF;
@@ -278,7 +278,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         goto L_adv;
     }
 
-    if (obj->phase12A != 0 && obj->entering)
+    if (obj->phase != ROOM_IDLE && obj->entering)
     {
         obj->subA->stoppedByTiles = 0;
         advance_obj_motion(obj->subA, obj->entries);
@@ -293,7 +293,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         }
     }
 
-    if (obj->phase12A < 2)
+    if (obj->phase < ROOM_PLAY)
         goto L_post;
 
     switch ((s16)(obj->subB->action - 0xA1))
@@ -331,7 +331,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         obj->subB->action = obj->subA->action = 0xA4;
         /* fall through */
     case 3:
-        if (obj->phase12A == 2)
+        if (obj->phase == ROOM_PLAY)
         {
             if (obj->subA->zOffset == 0 && obj_test_mode(obj, 0))
             {
@@ -371,7 +371,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         }
         if (obj->timer26E > 0)
             obj->timer26E--;
-        if (obj->phase12A != 2)
+        if (obj->phase != ROOM_PLAY)
             goto L_668;
         if (obj->subA->moveMode || obj->subA->moveHeld)
             goto L_668;
@@ -559,7 +559,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         obj->subA->u.bro.busy = 1;
         obj->subB->u.bro.busy = 1;
         obj->inAction = 0;
-        obj->phase12A = 8;
+        obj->phase = ROOM_CHANGE_ROOM_8;
         goto L_post;
 
     case 10:
@@ -679,7 +679,7 @@ void pair_state_a1_b2_step(struct Room *obj)
     }
 
 L_post:
-    if (!(obj->phase12A <= 2 || obj->phase12A == 7 || obj->phase12A == 0xB))
+    if (!(obj->phase <= ROOM_PLAY || obj->phase == ROOM_CHANGE_ROOM || obj->phase == ROOM_MENU))
         goto L_3b4;
     if (obj->entering)
         goto L_3b4;

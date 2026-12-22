@@ -300,7 +300,7 @@ u32 claim_effect_slot(struct ScriptTask *owner, void *unused, u32 *args)
     return 1;
 }
 
-/* Script command for the bros' formation: waits while one of them is on his way (phase12A 3-5), then: 0-3
+/* Script command for the bros' formation: waits while one of them is on his way (phase 3-5), then: 0-3
  * set_sub_pair_mode with bits 0 and 1 of the command, 4 / 7 follow_anchor (0 / 1), 5 lets them stand apart, 6
  * and 5 set unk208_3 to command - 5. Returns 1 once done. */
 u32 apply_anchor_command(struct ScriptTask *owner, struct ScriptThread *thread, u32 *cmds)
@@ -308,7 +308,7 @@ u32 apply_anchor_command(struct ScriptTask *owner, struct ScriptThread *thread, 
     struct Room *room = SCRIPT_ROOM(owner);
     u32 cmd;
 
-    if ((u8)(room->phase12A - 3) <= 2)
+    if ((u8)(room->phase - ROOM_BROS_JOIN) <= ROOM_FILL_WATER - ROOM_BROS_JOIN)
     {
         thread->pc = thread->cmdStart;
         return 0;

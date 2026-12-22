@@ -449,7 +449,7 @@ void obj_update_entry(struct Task *task)
                 break;
         }
     }
-    if ((u8)(obj->phase12A - 1) > 1)
+    if ((u8)(obj->phase - ROOM_ENTER) > ROOM_PLAY - ROOM_ENTER)
         goto tail;
     {
         struct BroSlot *slot;
@@ -536,13 +536,13 @@ void obj_update_entry(struct Task *task)
                 }
                 break;
             case 3:
-                if (obj->phase12A != 2)
+                if (obj->phase != ROOM_PLAY)
                     break;
                 if (!(unit->u.bro.meetsEnemies))
                 {
                     if (i != 0)
                         break;
-                    if (obj->pairMove != 4)
+                    if (obj->pairMove != PAIR_MOVE_BARREL)
                         break;
                     if (!((((u32)FIELD_OBJ_BYTE(unit, 0x350) << 26) >> 30) & 2))
                         break;

@@ -310,11 +310,11 @@ void obj_load_resources(struct Room *obj, u16 id)
     {
         find_or_alloc_obj_slots(0, *palId, 0, 0, 0, &slotMask, -1);
     }
-    if (obj->pairMove == 4)
+    if (obj->pairMove == PAIR_MOVE_BARREL)
     {
         find_or_alloc_obj_slots(0, 0x1003, 0, 0, 0, &slotMask, 0xC);
     }
-    else if (obj->pairMove == 1)
+    else if (obj->pairMove == PAIR_MOVE_WATER)
     {
         find_or_alloc_obj_slots(0, 0x1004, 0, 0, 0, &slotMask, 0xC);
     }

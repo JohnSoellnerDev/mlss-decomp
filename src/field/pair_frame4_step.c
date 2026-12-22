@@ -590,7 +590,7 @@ void pair_start_state_3b(struct Room *obj)
     obj->subB->sprite->flags.bits.mode = 1;
     obj->subA->u.bro.slot->savedPos[0] = obj->subA->u.bro.slot->listPos[0];
     obj->subA->u.bro.slot->listPos[0] = 0;
-    obj->pairMove = 3;
+    obj->pairMove = PAIR_MOVE_UNDERGROUND;
     set_slot_value(0x3C, -1);
     obj->timer272 = !obj->underwater ? 0xA : 0x14;
 }

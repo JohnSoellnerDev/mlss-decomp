@@ -74,7 +74,7 @@ void pair_ab_jump_start(struct Room *obj)
         other = obj->subB;
         mover = a;
     }
-    if (obj->pairMove == 2)
+    if (obj->pairMove == PAIR_MOVE_MINI)
     {
         struct Sprite *aux;
 
@@ -112,7 +112,7 @@ void pair_ab_jump_start(struct Room *obj)
     motion_obj_set_move_target(mover, 16, PAIR_JUMP_GRAVITY >> (obj->underwater), obj->move100);
     mover->sprite->flags.bits.mode = 1;
     mover->sprite->animSpeed = obj->animSpeed << (obj->fastMoves);
-    obj->pairMove = 2;
+    obj->pairMove = PAIR_MOVE_MINI;
     set_slot_value(0x3C, -1);
 }
 
@@ -753,7 +753,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                 obj->unk20A_3 = 0;
                 obj->inAction = 0;
                 obj->maySwitch = 1;
-                obj->pairMove = 0;
+                obj->pairMove = PAIR_MOVE_NONE;
                 obj->unk20B_4 = 0;
                 update_linked_pos(mover, obj->entries, 0, 0);
                 pair_turn_and_sample(obj, 0);

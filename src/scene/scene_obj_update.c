@@ -123,7 +123,7 @@ void scene_obj_update(struct Room *obj)
     if ((s8)obj->byte10A > 0)
     {
         obj->byte10A--;
-        if (obj->phase12A >= 1 && obj->phase12A <= 5 && obj->byte10A == 0)
+        if (obj->phase >= ROOM_ENTER && obj->phase <= ROOM_FILL_WATER && obj->byte10A == 0)
             obj->unkFC_2 = 1;
     }
     /* copy unk20A_3 into bit 4, through the word-typed view */
@@ -134,20 +134,20 @@ void scene_obj_update(struct Room *obj)
         obj->unk2A9_6 = obj_has_pending_bits(obj);
     }
 
-    switch (obj->phase12A)
+    switch (obj->phase)
     {
-    case 0:
+    case ROOM_IDLE:
         break;
-    case 1:
+    case ROOM_ENTER:
         if ((u8)object_mode_check(obj))
             break;
         if (obj->entering)
             break;
-        obj->phase12A = 2;
+        obj->phase = ROOM_PLAY;
         obj->unkF9_4 = 0;
         obj->unkF9_5 = 0;
         break;
-    case 2:
+    case ROOM_PLAY:
         if ((obj->unkFD_3) && !(u8)object_mode_check(obj))
         {
             gBgPalette15Color9Shadow = obj->half0FE;
@@ -163,7 +163,7 @@ void scene_obj_update(struct Room *obj)
         entity_update_obj_update_stage(obj, (u32)obj->keys);
         obj_step_if_ready(obj, (u32)obj->keys);
         break;
-    case 3:
+    case ROOM_BROS_JOIN:
         advance_obj_motion(obj->subB, obj->entries);
         if (obj_flags_2b5_07_set(obj->subB))
             break;
@@ -176,21 +176,21 @@ void scene_obj_update(struct Room *obj)
         pair_turn_and_sample(obj, 0);
         switch (obj->pairMove)
         {
-        case 2:
+        case PAIR_MOVE_MINI:
             if (obj->subB->index == 0)
             {
                 obj->unk20B_4 = 1;
                 pair_ab_jump_start(obj);
             }
             break;
-        case 3:
+        case PAIR_MOVE_UNDERGROUND:
             if (obj->subB->index == 1)
             {
                 obj->unk20B_4 = 1;
                 pair_sub_jump_state_3e(obj, obj->subB);
             }
             break;
-        case 4:
+        case PAIR_MOVE_BARREL:
             if (obj->subB->index == 1)
             {
                 obj->unk20B_4 = 1;
@@ -199,10 +199,10 @@ void scene_obj_update(struct Room *obj)
             }
             break;
         }
-        obj->phase12A = 2;
+        obj->phase = ROOM_PLAY;
         obj->unkF9_4 = 0;
         break;
-    case 4:
+    case ROOM_SWITCH_LEADER:
         sprites_obj_step_move(obj);
         if ((u8)obj_has_pending_bits(obj))
             break;
@@ -239,28 +239,28 @@ void scene_obj_update(struct Room *obj)
             obj->unkE8 = obj->unkEC;
             obj->unkEC = t;
         }
-        obj->phase12A = 2;
+        obj->phase = ROOM_PLAY;
         obj->unkF9_4 = 0;
         break;
-    case 5:
+    case ROOM_FILL_WATER:
         if (--obj->timer26E > 0)
             break;
-        pair_set_mode(obj, 1, 0);
+        pair_set_mode(obj, PAIR_MOVE_WATER, 0);
         obj->subA->u.bro.busy = 0;
         obj->subB->u.bro.busy = 0;
-        obj->phase12A = 2;
+        obj->phase = ROOM_PLAY;
         break;
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
-    case 16:
-    case 17:
+    case ROOM_LEAVE_6:
+    case ROOM_CHANGE_ROOM:
+    case ROOM_CHANGE_ROOM_8:
+    case ROOM_UNLOAD:
+    case ROOM_MENU:
+    case ROOM_FLAG:
+    case ROOM_SIGN:
+    case ROOM_SCENE_MODE2:
+    case ROOM_GAME_OVER:
+    case ROOM_ENDING:
+    case ROOM_SWITCH_ROOM:
         if (!(obj->fadedOut))
         {
             if ((u8)object_mode_check(obj))
@@ -270,53 +270,53 @@ void scene_obj_update(struct Room *obj)
             obj->fadedOut = 1;
             break;
         }
-        switch (obj->phase12A)
+        switch (obj->phase)
         {
-        case 7:
-        case 8:
-            if (obj->pairMove == 7 && obj->phase12A != 8)
+        case ROOM_CHANGE_ROOM:
+        case ROOM_CHANGE_ROOM_8:
+            if (obj->pairMove == PAIR_MOVE_7 && obj->phase != ROOM_CHANGE_ROOM_8)
             {
                 obj->byte2BB = obj->subA->dir;
                 obj->byte2BA = obj->subA->heading;
             }
             obj->subA->u.bro.busy = 0;
             draw_entity_sprite(obj);
-            obj->unk2B8_6 = (obj->phase12A == 8);
+            obj->unk2B8_6 = (obj->phase == ROOM_CHANGE_ROOM_8);
             break;
-        case 9:
+        case ROOM_UNLOAD:
             set_scene_slot(obj, 0);
             unload_scene(obj);
             obj->unkF9_4 = 1;
             break;
-        case 11:
+        case ROOM_MENU:
             set_obj_12c_field(obj, -1);
             object_start_kind(obj);
             obj->unkF9_4 = 1;
             break;
-        case 12:
+        case ROOM_FLAG:
             set_obj_flags_12c_bit0(obj);
             object_start_flag(obj);
             obj->unkF9_4 = 1;
             break;
-        case 13:
+        case ROOM_SIGN:
             set_obj_flags_12c_bit1(obj);
             object_start_sign(obj);
             obj->unkF9_4 = 1;
             break;
-        case 14:
+        case ROOM_SCENE_MODE2:
             set_scene_state(obj, 0, 0);
             obj_start_scene_mode2(obj);
             obj->unkF9_4 = 1;
             break;
-        case 15:
+        case ROOM_GAME_OVER:
             set_scene_loaded(obj);
             scene_transition_step(obj);
             return;
-        case 16:
+        case ROOM_ENDING:
             set_scene_flag_20(obj);
             scene_end_begin(obj);
             return;
-        case 17:
+        case ROOM_SWITCH_ROOM:
         {
             u8 one[1];
 
@@ -350,9 +350,9 @@ void scene_obj_update(struct Room *obj)
             break;
         }
         }
-        obj->phase12A = 0;
+        obj->phase = ROOM_IDLE;
         return;
-    case 10:
+    case ROOM_BATTLE:
         if (obj->fadedOut)
             break;
         update_obj_pair_anim(obj);
@@ -364,13 +364,13 @@ void scene_obj_update(struct Room *obj)
         obj_set_draw_attrs(obj, obj->half2AA, obj->unk2A8_0, obj->unk2A8_5 != 0, obj->unk2A9_2, -1, -1, 0, 0,
                            0, obj->unk2A9_5);
         obj_start_battle(obj);
-        obj->phase12A = 0;
+        obj->phase = ROOM_IDLE;
         return;
     }
 
     update_sub_objects(obj);
     step_offset_244(obj);
-    if (obj->phase12A == 2)
+    if (obj->phase == ROOM_PLAY)
     {
         if (obj_test_mode(obj, 4) && !(obj->changingPlaces) && obj->subA->jumpFrame == -1 &&
             obj->subB->jumpFrame == -1 && ((s16)obj->subA->action) <= 1 && ((s16)obj->subB->action) <= 1)
@@ -411,7 +411,7 @@ void scene_obj_update(struct Room *obj)
             {
                 set_object_mode(obj, 2, 8, 0, 0xFFFF, 0xFFFF);
                 set_slot_value(0x54, -1);
-                obj->phase12A = 11;
+                obj->phase = ROOM_MENU;
             }
             else
                 reset_slot_50(obj);
@@ -493,7 +493,8 @@ void scene_obj_update(struct Room *obj)
 
     if (!(obj->unk291_0) || (s8)obj->gfxState <= 0)
     {
-        if (obj->phase12A != 7 && obj->phase12A != 8 && obj->cameraFollows && !obj->cameraAxes)
+        if (obj->phase != ROOM_CHANGE_ROOM && obj->phase != ROOM_CHANGE_ROOM_8 && obj->cameraFollows &&
+            !obj->cameraAxes)
             camera_update(obj, obj->cameraTarget);
         obj->camX = obj->scrollX + obj->shakeX;
         obj->camY = obj->scrollY + obj->shakeY;
@@ -599,8 +600,9 @@ void scene_obj_update(struct Room *obj)
             {
                 struct FieldObj **list = obj->entries;
 
-                sync_levels_with_list(obj->subA, (obj->pairMove == 3 ? list + 1 : list),
-                                      obj->pairMove == 3 ? obj->entryCount - 1 : obj->entryCount);
+                sync_levels_with_list(obj->subA, (obj->pairMove == PAIR_MOVE_UNDERGROUND ? list + 1 : list),
+                                      obj->pairMove == PAIR_MOVE_UNDERGROUND ? obj->entryCount - 1
+                                                                             : obj->entryCount);
             }
         }
         update_entry_sprites(obj);

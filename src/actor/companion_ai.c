@@ -789,7 +789,7 @@ to_wait:
     set_state(parent, obj, 9);
     return;
 chase:
-    if (parent->pairMove != 3)
+    if (parent->pairMove != PAIR_MOVE_UNDERGROUND)
     {
         if (((s16 *)obj->ai.sensor)[4] != 0 && (u8)target_in_box(parent, obj) != 0)
         {

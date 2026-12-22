@@ -10,6 +10,43 @@
 struct TileObj;
 struct FieldMap;
 
+/* What the bros do together (Room.pairMove, pair_set_mode) */
+enum PairMove
+{
+    PAIR_MOVE_NONE,
+    PAIR_MOVE_WATER, /* the bro in front is full of water and can spit it */
+    PAIR_MOVE_MINI, /* the bro in front has been hammered small */
+    PAIR_MOVE_UNDERGROUND, /* Luigi has been hammered into the ground */
+    PAIR_MOVE_BARREL, /* one of them is in a barrel */
+    PAIR_MOVE_5, /* pair actions 0x6C-0x76 */
+    PAIR_MOVE_6, /* pair actions 0x77-0x7F */
+    PAIR_MOVE_7 /* pair actions 0xA1-0xB2 */
+};
+
+/* What goes on in the room (Room.phase). From ROOM_LEAVE_6 on the room is left: scene_obj_update waits for
+ * the fade and then starts what comes next. */
+enum RoomPhase
+{
+    ROOM_IDLE,
+    ROOM_ENTER, /* the picture fades in and the bros walk in */
+    ROOM_PLAY,
+    ROOM_BROS_JOIN, /* the second bro walks up to the first one */
+    ROOM_SWITCH_LEADER, /* the camera moves to the other bro, who is on his own */
+    ROOM_FILL_WATER, /* wait until the bro is full of water */
+    ROOM_LEAVE_6,
+    ROOM_CHANGE_ROOM,
+    ROOM_CHANGE_ROOM_8, /* the same after pair actions 0xA1-0xB2 */
+    ROOM_UNLOAD,
+    ROOM_BATTLE,
+    ROOM_MENU,
+    ROOM_FLAG,
+    ROOM_SIGN,
+    ROOM_SCENE_MODE2,
+    ROOM_GAME_OVER,
+    ROOM_ENDING,
+    ROOM_SWITCH_ROOM /* the other bro takes the lead in the room he was left in */
+};
+
 /* The room object: the field's manager for the current room. It holds the room's field objects
  * (entries[0] and entries[1] are the two bros, also kept in subA and subB), the room's data
  * tables, the hit list, the pair's shared state, the scroll and camera, and the room's tasks. */
@@ -102,7 +139,7 @@ struct Room
     u16 room; /* room id (enemy_motion picks per-room edge rules by it: 0x81, 0x83, 0x157, ...) */
     u16 unk126;
     u16 half128;
-    u8 phase12A;
+    u8 phase; /* enum RoomPhase */
     s8 slot;
     /* 0x12C */
     s8 unk12C_0 : 1;
@@ -165,7 +202,7 @@ struct Room
     /* 0x246 */
     u8 unk246_0 : 1;
     u8 orderSwitched : 1; /* in this action the second bro has come in front of the first one */
-    u8 pairMove : 3; /* what the bros do together, see pair_set_mode and pair_kind8_step */
+    u8 pairMove : 3; /* enum PairMove */
     u8 savedDir : 3;
     u8 filler247;
     s16 pixX;

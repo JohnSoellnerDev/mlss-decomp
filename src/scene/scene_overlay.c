@@ -600,7 +600,7 @@ void overlay_update(struct OverlayObj *obj)
             {
                 follow_anchor(owner, 1);
             }
-            pair_set_mode(owner, 0, 0);
+            pair_set_mode(owner, PAIR_MOVE_NONE, 0);
             draw_entity_sprite(owner);
             owner->unkF8_2 = 1;
             gSys.tickOn = 1;

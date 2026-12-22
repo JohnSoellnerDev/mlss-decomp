@@ -109,10 +109,10 @@ void apply_display_state(struct Room *obj)
             {
                 pair_ring_pair_step(obj);
             }
-            else if (obj->pairMove == 5)
+            else if (obj->pairMove == PAIR_MOVE_5)
             {
-                obj->pairMove = 0;
-                pair_set_mode(obj, 0, 0);
+                obj->pairMove = PAIR_MOVE_NONE;
+                pair_set_mode(obj, PAIR_MOVE_NONE, 0);
             }
         }
         obj->unk2B8_0 = 0;
@@ -123,9 +123,9 @@ void apply_display_state(struct Room *obj)
             obj->iconsY = 0xFFC8;
         }
     }
-    if (obj->phase12A == 0)
+    if (obj->phase == ROOM_IDLE)
     {
-        obj->phase12A = 1;
+        obj->phase = ROOM_ENTER;
         obj->unkF8_1 = 0;
         obj->unkF8_2 = 0;
     }
@@ -680,7 +680,7 @@ void draw_entity_sprite(struct Room *obj)
     {
         if (*(s16 *)((u8 *)obj->subB + 4) == gSpriteKeyTable[i])
         {
-            pair_set_mode(obj, 0, 0);
+            pair_set_mode(obj, PAIR_MOVE_NONE, 0);
             break;
         }
     }
@@ -913,7 +913,7 @@ void update_entity_render(struct Room *obj)
             }
         }
     }
-    if (obj->pairMove == 7 && (s8)obj->field261 != 0)
+    if (obj->pairMove == PAIR_MOVE_7 && (s8)obj->field261 != 0)
     {
         u8 pal = obj->byte2BB;
 

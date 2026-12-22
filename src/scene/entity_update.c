@@ -45,12 +45,12 @@ void obj_update_entities(struct Room *obj)
         {
             if (!obj->changingPlaces)
             {
-                if (obj->pairMove != 3)
+                if (obj->pairMove != PAIR_MOVE_UNDERGROUND)
                 {
                     struct FieldObj *e = *slot;
                     OBJ_CALL(e, resolveContacts, &obj->entries[obj->leader], 1, 0);
                 }
-                if ((!obj->together) || (obj->pairMove == 3))
+                if ((!obj->together) || (obj->pairMove == PAIR_MOVE_UNDERGROUND))
                 {
                     struct FieldObj *e = *slot;
                     u32 active;
@@ -73,7 +73,7 @@ void obj_update_entities(struct Room *obj)
         {
             u32 sel;
             u32 count;
-            if (obj->pairMove == 3)
+            if (obj->pairMove == PAIR_MOVE_UNDERGROUND)
             {
                 struct FieldObj *e = *slot;
                 OBJ_CALL(e, resolveContacts, obj->entries, 1, 0);
@@ -101,7 +101,7 @@ void obj_update_entities(struct Room *obj)
         {
             u32 sel;
             u32 count;
-            if (obj->pairMove == 4)
+            if (obj->pairMove == PAIR_MOVE_BARREL)
             {
                 sel = 1;
                 count = obj->entryCount - 1;
@@ -283,7 +283,7 @@ struct BroKeyTable
  * 6: L held and R pressed, or R held and L pressed; 7: L and R both held (gSys keys). */
 u8 obj_test_mode(struct Room *room, u32 mode)
 {
-    if (room->phase12A <= 1)
+    if (room->phase <= ROOM_ENTER)
         return 0;
     if (mode > 7)
         return 0;

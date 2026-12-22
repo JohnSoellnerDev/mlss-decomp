@@ -1026,7 +1026,7 @@ u32 position_blocked(struct Room *owner, struct FieldObj *obj, u32 x, u32 y, u32
     }
     pz = t >> 8;
 
-    if (owner->pairMove != 3)
+    if (owner->pairMove != PAIR_MOVE_UNDERGROUND)
     {
         return 0;
     }

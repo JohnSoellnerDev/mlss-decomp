@@ -45,7 +45,7 @@ void obj_pair_tick(struct Room *obj)
 {
     s32 i;
 
-    if (obj->phase12A != 0)
+    if (obj->phase != ROOM_IDLE)
     {
         for (i = 2; i < obj->entryCount; i++)
             obj_try_ride_platform(obj->entries[i], obj->entries);
@@ -101,7 +101,7 @@ void obj_pair_tick(struct Room *obj)
                 break;
             }
         }
-        if (obj->phase12A <= 2 && (!obj->unkF9_4 && !obj->unkF9_5))
+        if (obj->phase <= ROOM_PLAY && (!obj->unkF9_4 && !obj->unkF9_5))
         {
             obj_update_contacts(obj, obj->subA, 0);
             obj_update_contacts(obj, obj->subB, 0);
@@ -125,7 +125,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
 {
     if (phase == 1)
     {
-        if (pair->pairMove != 2)
+        if (pair->pairMove != PAIR_MOVE_MINI)
             return;
         pair->fastMoves = 1;
         pair->subA->u.bro.busy = 1;
@@ -146,7 +146,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
         pair_ab_jump_start(pair);
         return;
     }
-    if (pair->pairMove == 2)
+    if (pair->pairMove == PAIR_MOVE_MINI)
         return;
     if (pair->subA->u.bro.slot->actionSet <= 2)
         return;
@@ -155,14 +155,14 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
     pair->subB->u.bro.busy = 1;
     switch (pair->pairMove)
     {
-    case 0:
-    case 2:
+    case PAIR_MOVE_NONE:
+    case PAIR_MOVE_MINI:
         break;
-    case 1:
+    case PAIR_MOVE_WATER:
         if (!pair->subA->u.bro.joined)
             pair_sub_state_3a(pair, pair->subA);
         break;
-    case 3:
+    case PAIR_MOVE_UNDERGROUND:
         if (snapStuck != 0 && overlaps_entry_lists(pair, pair->subB))
         {
             pair->subB->posX = pair->subA->posX;
@@ -189,7 +189,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
                 obj_enter_stage3_unlink(pair->entries[0]);
         }
         break;
-    case 4:
+    case PAIR_MOVE_BARREL:
         if ((u16)(pair->subA->action - 0x49) > 2)
         {
             if (pair->subA->u.bro.slot->actionSet == 0xA)
@@ -198,8 +198,8 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
                 pair_part_start_move(pair, pair->entries[1]);
         }
         break;
-    case 5:
-    case 6:
+    case PAIR_MOVE_5:
+    case PAIR_MOVE_6:
         sound_stop_song(0x157);
         sound_stop_song(0x87);
         sound_stop_song(0xDB);
@@ -298,19 +298,21 @@ void update_sub_pair_layers(struct Room *obj)
         {
             if (MAP_TILE_FLOOR_SLOPE(tile) > 3)
                 obj->subB->u.bro.slot->unk16 |= 0x60;
-            if (obj->pairMove == 0 && obj->subA->index == 1 && tile->floorSlope == 1 && tile->kind == 1)
+            if (obj->pairMove == PAIR_MOVE_NONE && obj->subA->index == 1 && tile->floorSlope == 1 &&
+                tile->kind == 1)
                 obj->subB->u.bro.slot->unk16 |= 0x20;
         }
         else if (obj->subA->posZ == probeLevelC)
         {
             if (MAP_TILE_BLOCK_SHAPE(tile) >= 4 && MAP_TILE_BLOCK_SHAPE(tile) <= 6)
                 obj->subB->u.bro.slot->unk16 |= 0x60;
-            if (obj->pairMove == 0 && obj->subA->index == 1 && tile->kind == 1 && tile->blockShape == 1)
+            if (obj->pairMove == PAIR_MOVE_NONE && obj->subA->index == 1 && tile->kind == 1 &&
+                tile->blockShape == 1)
                 obj->subB->u.bro.slot->unk16 |= 0x20;
         }
         else
         {
-            if (obj->pairMove == 0 && obj->subA->index == 1)
+            if (obj->pairMove == PAIR_MOVE_NONE && obj->subA->index == 1)
                 obj->subB->u.bro.slot->unk16 |= 0x20;
         }
     }
@@ -1042,7 +1044,7 @@ u32 pair_slot_kind(struct Room *pair)
         if (entry->unk0 & 0x40)
             return (entry->unk0 & 0x38) == 0x10 ? 2 : (entry->unk0 & 0x38) == 0x18 ? 3 : 4;
     }
-    return pair->pairMove == 1;
+    return pair->pairMove == PAIR_MOVE_WATER;
 }
 
 extern const u16 gSpriteAnimTable2e3a[];
@@ -1087,7 +1089,7 @@ void pair_state_2e_3a(struct Room *obj)
             b->u.bro.busy = 0;
         }
         obj->subA->u.bro.waterFilled = 0;
-        obj->pairMove = 0;
+        obj->pairMove = PAIR_MOVE_NONE;
         obj->maySwitch = 1;
         obj->inAction = 0;
         obj->subB->state = 3;
@@ -1224,7 +1226,7 @@ void pair_state_2e_3a(struct Room *obj)
                     obj->subA->u.bro.slot->savedPos[0] = 0xFF;
                     advance_anim_frame(obj, obj->subA, 0, 0);
                     obj->maySwitch = 1;
-                    obj->pairMove = 0;
+                    obj->pairMove = PAIR_MOVE_NONE;
                 }
                 else if (obj->fastMoves)
                     pair_sub_state_3a(obj, obj->subA);
@@ -1437,7 +1439,7 @@ void pair_state_2e_3a(struct Room *obj)
                 obj->subA->u.bro.slot->savedPos[0] = 0xFF;
                 advance_anim_frame(obj, obj->subA, 0, 0);
                 obj->waterShots = 0;
-                obj->pairMove = 0;
+                obj->pairMove = PAIR_MOVE_NONE;
                 turn = 1;
             }
             else

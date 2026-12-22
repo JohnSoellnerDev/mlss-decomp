@@ -208,7 +208,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->unkF9_7 = 0;
     o->unkFA_4 = 1;
     *(((u8 *)o) + 0x26C) = 0;
-    o->pairMove = 0;
+    o->pairMove = PAIR_MOVE_NONE;
     o->unk2A9_6 = 0;
     o->unk2A9_7 = 0;
     o->unkF8_3 = a6;
@@ -456,19 +456,19 @@ void scene_obj_state_dispatch(struct Room *obj)
                 other->visible = 0;
                 other->active = 0;
             }
-            if (obj->pairMove != 0)
+            if (obj->pairMove != PAIR_MOVE_NONE)
             {
                 switch (obj->pairMove)
                 {
-                case 1:
+                case PAIR_MOVE_WATER:
                     obj->slots[0].savedPos[0] = 0;
                     break;
-                case 2:
+                case PAIR_MOVE_MINI:
                     break;
-                case 3:
+                case PAIR_MOVE_UNDERGROUND:
                     obj->slots[1].savedPos[0] = 0;
                     break;
-                case 4:
+                case PAIR_MOVE_BARREL:
                     obj->slots[0].savedPos[0] = 0;
                     break;
                 }
@@ -680,10 +680,10 @@ void scene_obj_state_dispatch(struct Room *obj)
             if (obj->subA->u.bro.slot->actionSet == 3 || obj->subA->u.bro.slot->actionSet == 4 ||
                 obj->subA->u.bro.slot->actionSet == 14 || obj->subA->u.bro.slot->actionSet == 15 ||
                 obj->subA->u.bro.slot->actionSet == 16 || obj->subA->u.bro.slot->actionSet == 17 ||
-                obj->pairMove == 5 || obj->pairMove == 6)
+                obj->pairMove == PAIR_MOVE_5 || obj->pairMove == PAIR_MOVE_6)
             {
-                obj->pairMove = 0;
-                pair_set_mode(obj, 0, 0);
+                obj->pairMove = PAIR_MOVE_NONE;
+                pair_set_mode(obj, PAIR_MOVE_NONE, 0);
             }
         }
         if (obj->unkF8_1)
@@ -717,9 +717,9 @@ void scene_obj_state_dispatch(struct Room *obj)
             }
             switch (obj->pairMove)
             {
-            case 0:
+            case PAIR_MOVE_NONE:
                 break;
-            case 1:
+            case PAIR_MOVE_WATER:
             {
                 u32 saved = obj->waterShots;
 
@@ -727,9 +727,9 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->waterShots = saved;
                 break;
             }
-            case 2:
-            case 3:
-            case 4:
+            case PAIR_MOVE_MINI:
+            case PAIR_MOVE_UNDERGROUND:
+            case PAIR_MOVE_BARREL:
                 pair_set_mode(obj, obj->pairMove, 0);
                 if (animA.actionSet == 10)
                 {
@@ -746,7 +746,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                     obj->subB->hasShadow = 0;
                 }
                 break;
-            case 7:
+            case PAIR_MOVE_7:
                 obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0x13;
                 obj->subB->action = obj->subA->action = 0xA4;
                 obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
@@ -770,7 +770,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         }
         else if (obj->unk246_0)
         {
-            obj->pairMove = 0;
+            obj->pairMove = PAIR_MOVE_NONE;
             obj_reset_move_state(obj->subA);
             if (obj->subA->zOffset > 0)
                 obj->subA->zOffset = 0;
@@ -780,7 +780,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 if (obj->subB->zOffset > 0)
                     obj->subB->zOffset = 0;
             }
-            pair_set_mode(obj, 0, 0);
+            pair_set_mode(obj, PAIR_MOVE_NONE, 0);
             OBJ_CALL(obj->subA, syncFacing, 1);
             if (obj->together)
             {
@@ -849,7 +849,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             for (j = 0; j < 8; j++)
                 obj->heapBufs[j]->blockMap = obj->map;
         }
-        if (obj->pairMove == 7)
+        if (obj->pairMove == PAIR_MOVE_7)
             obj->subA->cellX = obj->subA->cellY = obj->subB->cellX = obj->subB->cellY = -1;
         if (obj->startsBattle)
         {
@@ -893,8 +893,8 @@ void scene_obj_state_dispatch(struct Room *obj)
             dma_copy_or_queue(*(u8 **)(*(u8 **)((u8 *)obj->table + 0x10) + 8) + 0x1100,
                               (void *)(obj->subB->index * 0x400 + 0x06010FC0), 0x80, 0x20, 0);
         obj->task.state = 15;
-        if (obj->phase12A != 3)
-            obj->phase12A = 0;
+        if (obj->phase != ROOM_BROS_JOIN)
+            obj->phase = ROOM_IDLE;
         if (obj->startsBattle && obj->together)
             pair_turn_and_sample(obj, 0);
         apply_test_level(obj);

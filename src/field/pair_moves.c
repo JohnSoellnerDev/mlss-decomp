@@ -533,7 +533,7 @@ void pair_switch_active_part(struct Room *obj, struct FieldObj *sub)
     sub->posY = obj->entries[sub->u.bro.blockIndex]->posY;
     sub->u.bro.counter = 4;
     obj_set_id(sub, 0x1045);
-    obj->pairMove = 4;
+    obj->pairMove = PAIR_MOVE_BARREL;
     pair_turn_and_sample(obj, 0);
     set_slot_value(0x38, -1);
 }
@@ -779,7 +779,7 @@ void pair_state_a_49_4c(struct Room *obj)
             }
             obj_finish_move_step(*slotB);
             obj->maySwitch = 1;
-            obj->pairMove = 0;
+            obj->pairMove = PAIR_MOVE_NONE;
             (*slotB)->airborne = 0;
             (*slotB)->followsFloor = 1;
             (*slotB)->u.bro.onTileCorners = 0;
@@ -1124,7 +1124,7 @@ void pair_b_state_step(struct Room *obj)
             obj->subB->posY += obj->subA->posY - obj->subA->prev.posY;
             obj->subB->posZ += obj->subA->posZ - obj->subA->prev.posZ;
             obj->subB->zOffset += obj->subA->zOffset - obj->subA->prev.zOffset;
-            if (obj->phase12A != 2)
+            if (obj->phase != ROOM_PLAY)
                 break;
             if (obj_test_mode(obj, 0))
                 reset_slot_50(obj);

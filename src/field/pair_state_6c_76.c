@@ -94,7 +94,7 @@ void pair_begin_state_6c(struct Room *obj)
         a->sprite->animSpeed = 8;
         a->animSpeed = 8;
     }
-    obj->pairMove = 5;
+    obj->pairMove = PAIR_MOVE_5;
     set_slot_value(0x157, -1);
 }
 
@@ -479,7 +479,7 @@ void pair_state_6c_76_step(struct Room *obj)
             mode = 3;
             break;
         }
-        if (obj->phase12A > 2)
+        if (obj->phase > ROOM_PLAY)
             break;
         if (obj_test_mode(obj, 4) || obj_test_mode(obj, 1) || obj_test_mode(obj, 2) || obj_test_mode(obj, 3))
             reset_slot_50(obj);
@@ -697,7 +697,7 @@ void pair_state_6c_76_step(struct Room *obj)
     if ((s16)obj->subA->action == 0x75 && (s16)obj->subB->action == 0x75)
         mode = 3;
 
-    if ((obj->phase12A <= 2 || obj->phase12A == 11) && mode != 0)
+    if ((obj->phase <= ROOM_PLAY || obj->phase == ROOM_MENU) && mode != 0)
     {
         if (mode == 1)
         {
@@ -812,7 +812,7 @@ void pair_state_6c_76_step(struct Room *obj)
                 obj->subB->airborne = 0;
                 obj->subB->followsFloor = 1;
                 obj->subB->u.bro.onTileCorners = 0;
-                obj->pairMove = 0;
+                obj->pairMove = PAIR_MOVE_NONE;
                 obj->maySwitch = 1;
                 obj->inAction = 0;
                 obj->unk20A_3 = 0;

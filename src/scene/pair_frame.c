@@ -425,7 +425,7 @@ void pair_frame_update(struct Room *room)
         room->subB->u.bro.slot->unk16 = 0;
     }
     locked = room->entering != 0;
-    if (room->phase12A != 0)
+    if (room->phase != ROOM_IDLE)
     {
         if (room->entering)
         {
@@ -478,8 +478,9 @@ void pair_frame_update(struct Room *room)
             room->subB->moveSpeed = room->subA->moveSpeed;
         }
     }
-    if ((room->phase12A >= 1 && room->phase12A <= 5) || room->phase12A == 10 || room->phase12A == 11 ||
-        room->phase12A == 12 || room->phase12A == 13 || room->phase12A == 14)
+    if ((room->phase >= ROOM_ENTER && room->phase <= ROOM_FILL_WATER) || room->phase == ROOM_BATTLE ||
+        room->phase == ROOM_MENU || room->phase == ROOM_FLAG || room->phase == ROOM_SIGN ||
+        room->phase == ROOM_SCENE_MODE2)
     {
         switch ((s16)room->subA->action)
         {
@@ -636,7 +637,7 @@ void pair_frame_update(struct Room *room)
                 struct FieldObj *s = room->subB;
                 OBJ_CALL(s, resolveContacts, &room->entries[room->leader], 1, 0);
             }
-            if (room->pairMove == 3 && room->charStart != 0)
+            if (room->pairMove == PAIR_MOVE_UNDERGROUND && room->charStart != 0)
             {
                 struct FieldObj *s = room->subB;
                 OBJ_CALL(s, resolveContacts, &room->entries[room->charStart], room->charCount, 0);
@@ -695,8 +696,8 @@ void pair_frame_update(struct Room *room)
             obj_update_contacts(room, room->subA, room->changingPlaces != 0);
             obj_update_contacts(room, room->subB, room->changingPlaces != 0);
         }
-        if (room->phase12A == 2 && (room->unk208_3 && !room->together) && room->pairMove != 3 &&
-            !obj_on_tile_18((struct TileObj *)room->subB) &&
+        if (room->phase == ROOM_PLAY && (room->unk208_3 && !room->together) &&
+            room->pairMove != PAIR_MOVE_UNDERGROUND && !obj_on_tile_18((struct TileObj *)room->subB) &&
             (room->subA->zOffset == 0 || room->subA->standingOn != -1) &&
             (room->subB->zOffset == 0 || room->subB->standingOn != -1) &&
             (room->subA->posZ + room->subA->zOffset == room->subB->posZ + room->subB->zOffset ||
@@ -781,7 +782,7 @@ void update_sub_frame(struct Room *room, struct FieldObj *bro)
         {
             OBJ_CALL(bro, resolveContacts, &room->entries[room->boardStart], room->boardCount, 0);
         }
-        if (room->enemyStart != 0 && bro->index == 1 && room->pairMove == 4)
+        if (room->enemyStart != 0 && bro->index == 1 && room->pairMove == PAIR_MOVE_BARREL)
             firstIndex = room->enemyStart;
         else if (room->barrelStart != 0)
             firstIndex = room->barrelStart;

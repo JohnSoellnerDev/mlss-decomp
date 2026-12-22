@@ -440,7 +440,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     {
         obj->unk2A9_2 = 0;
     }
-    obj->phase12A = 0xA;
+    obj->phase = ROOM_BATTLE;
 }
 
 /* Runs one frame of a pair's move: while the pair is in its move state (flags2a9 bit 6) it steps
@@ -627,7 +627,7 @@ void update_obj_pair_anim(struct Room *obj)
         else
         {
             unlink_d54(unit->u.bro.attached);
-            obj->phase12A = 0;
+            obj->phase = ROOM_IDLE;
             a = obj->subA;
             b = obj->subB;
             b->u.bro.busy = 0;

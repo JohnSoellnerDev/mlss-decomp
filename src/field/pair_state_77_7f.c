@@ -100,7 +100,7 @@ void pair_state_77_start(struct Room *obj)
     obj_set_id(*pa, 0x1034);
     (*pb)->state = 4;
     obj_set_id(*pb, 0x1040);
-    obj->pairMove = 6;
+    obj->pairMove = PAIR_MOVE_6;
     set_slot_value(0x87, -1);
 }
 
@@ -134,7 +134,7 @@ void pair_state_7a_7f(struct Room *obj)
 {
     s32 settle;
 
-    if (obj->phase12A > 1)
+    if (obj->phase > ROOM_ENTER)
     {
         struct FieldObj *a = obj->subA;
 
@@ -326,7 +326,7 @@ void pair_state_7a_7f(struct Room *obj)
     {
         settle = 2;
     }
-    else if (obj->phase12A <= 2)
+    else if (obj->phase <= ROOM_PLAY)
     {
         switch ((s16)obj->subB->action)
         {
@@ -446,7 +446,7 @@ void pair_state_7a_7f(struct Room *obj)
             struct FieldObj **slotA;
             struct FieldObj **slotB;
 
-            if (obj->phase12A <= 1)
+            if (obj->phase <= ROOM_ENTER)
                 break;
             if (obj_test_mode(obj, 4) || obj_test_mode(obj, 0) || obj_test_mode(obj, 1) ||
                 obj_test_mode(obj, 2) || obj_test_mode(obj, 3))
@@ -646,7 +646,7 @@ void pair_state_7a_7f(struct Room *obj)
             (*slotB)->followsFloor = 1;
             (*slotB)->u.bro.unk35A_0 = 0;
             (*slotB)->u.bro.onTileCorners = 0;
-            obj->pairMove = 0;
+            obj->pairMove = PAIR_MOVE_NONE;
             obj->inAction = 0;
             obj->maySwitch = 1;
             obj->unk20A_3 = 0;
