@@ -55,10 +55,10 @@ struct DropBanner
 struct DropBanner *level6_game_over_banner_init(struct DropBanner *banner);
 s32 level6_game_over_banner_step(struct DropBanner *banner);
 void level6_game_over_banner_destroy(struct DropBanner *banner, u32 flags);
-s32 slide_banner_step(struct SlideBanner *pair);
-void slide_banner_start(struct SlideBanner *pair);
-void slide_banner_destroy(struct SlideBanner *pair, u32 flags);
-struct SlideBanner *slide_banner_init(struct SlideBanner *pair);
+s32 slide_banner_step(struct SlideBanner *banner);
+void slide_banner_start(struct SlideBanner *banner);
+void slide_banner_destroy(struct SlideBanner *banner, u32 flags);
+struct SlideBanner *slide_banner_init(struct SlideBanner *banner);
 struct ZoomBanner *zoom_banner_init(struct ZoomBanner *banner);
 u32 zoom_banner_step(struct ZoomBanner *banner);
 void zoom_banner_destroy(struct ZoomBanner *banner, u32 flags);
