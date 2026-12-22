@@ -9,8 +9,8 @@ struct Sprite;
  * effect_scene.c). Positions are 24.8 fixed point. */
 
 /* Two sprites that start at the screen's left and right edges and slide together (cleared by
- * obj_clear_bounds, set up by effect_init_sprite_pair, moved by effect_step_b). */
-struct SpritePair
+ * slide_banner_init, set up by slide_banner_start, moved by slide_banner_step). */
+struct SlideBanner
 {
     u16 timer;   /* frames left to slide or hold */
     s16 state;   /* 1: sliding, 2: holding */
@@ -19,8 +19,8 @@ struct SpritePair
     s32 x[2];
 };
 
-/* A sprite that grows in along a sine wave (made by effect_create_sprites, stepped by
- * effect_step_c). */
+/* A sprite that grows in along a sine wave (made by zoom_banner_init, stepped by
+ * zoom_banner_step). */
 struct ZoomBanner
 {
     struct Sprite *sprite;
@@ -29,8 +29,8 @@ struct ZoomBanner
     s32 timer;
 };
 
-/* A sprite that drops in from above the screen, bounces and rests (made by effect_init_sprites and
- * effect_init_sprites_b, moved by effect_step_a and effect_step_d). */
+/* A sprite that drops in from above the screen, bounces and rests (made by level6_game_over_banner_init and
+ * game_over_banner_init, moved by level6_game_over_banner_step and game_over_banner_step). */
 struct DropBanner
 {
     struct
@@ -52,18 +52,18 @@ struct DropBanner
     s32 state; /* 0: falling, 1: waiting */
 };
 
-struct DropBanner *effect_init_sprites(struct DropBanner *banner);
-s32 effect_step_a(struct DropBanner *banner);
-void obj_release_child_free(struct DropBanner *banner, u32 flags);
-s32 effect_step_b(struct SpritePair *pair);
-void effect_init_sprite_pair(struct SpritePair *pair);
-void obj_release_two_children(struct SpritePair *pair, u32 flags);
-struct SpritePair *obj_clear_bounds(struct SpritePair *pair);
-struct ZoomBanner *effect_create_sprites(struct ZoomBanner *banner);
-u32 effect_step_c(struct ZoomBanner *banner);
-void obj_release_child_free_b(struct ZoomBanner *banner, u32 flags);
-struct DropBanner *effect_init_sprites_b(struct DropBanner *banner);
-s32 effect_step_d(struct DropBanner *banner);
-void obj_release_child_free_c(struct DropBanner *banner, u32 flags);
+struct DropBanner *level6_game_over_banner_init(struct DropBanner *banner);
+s32 level6_game_over_banner_step(struct DropBanner *banner);
+void level6_game_over_banner_destroy(struct DropBanner *banner, u32 flags);
+s32 slide_banner_step(struct SlideBanner *pair);
+void slide_banner_start(struct SlideBanner *pair);
+void slide_banner_destroy(struct SlideBanner *pair, u32 flags);
+struct SlideBanner *slide_banner_init(struct SlideBanner *pair);
+struct ZoomBanner *zoom_banner_init(struct ZoomBanner *banner);
+u32 zoom_banner_step(struct ZoomBanner *banner);
+void zoom_banner_destroy(struct ZoomBanner *banner, u32 flags);
+struct DropBanner *game_over_banner_init(struct DropBanner *banner);
+s32 game_over_banner_step(struct DropBanner *banner);
+void game_over_banner_destroy(struct DropBanner *banner, u32 flags);
 
 #endif // GUARD_EFFECT_BANNER_EFFECTS_H

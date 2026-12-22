@@ -28,7 +28,7 @@ struct BaseObjClass
     OBJ_METHOD(void, destroy, struct BaseObj *self, u32 flags); /* flags bit 0: free its memory too */
 };
 
-/* An object of the root class (gClassEa88): nothing but its class pointer. */
+/* An object of the root class (gBaseObjClass): nothing but its class pointer. */
 struct BaseObj
 {
     const struct BaseObjClass *klass;

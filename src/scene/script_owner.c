@@ -1159,11 +1159,11 @@ u32 cmd_place_obj_flags3(struct MenuScript *owner, struct ScriptThread *thread, 
     return flags_vars_set_obj_state(owner->ctx, thread, spr, cmd[3], 0);
 }
 
-/* Script command: resets the global effect slot at gEffectState + 0x1F8 with the object word cmd[1] (flags
+/* Script command: resets the global effect slot at gFieldScript + 0x1F8 with the object word cmd[1] (flags
  * 1, mask 0xFF). */
 u32 cmd_obj_setup_global(struct MenuScript *owner, void *unused, u32 *cmd)
 {
-    reset_obj_params_b(owner->ctx, &gEffectState->threads[FIELD_THREAD_SIDE], cmd[1], 0, SCRIPT_RUNNING,
+    reset_obj_params_b(owner->ctx, &gFieldScript->threads[FIELD_THREAD_SIDE], cmd[1], 0, SCRIPT_RUNNING,
                        0xFF);
     return 1;
 }

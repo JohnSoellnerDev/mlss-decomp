@@ -83,9 +83,9 @@ void class_e920_destroy(struct TransStep *step, u32 flags)
         heap_free_b(step);
 }
 
-void class_e9a0_destroy(struct EffectChild *child, u32 flags)
+void effect_ground_child_destroy(struct EffectChild *child, u32 flags)
 {
-    obj_release_both(child, flags);
+    effect_child_destroy(child, flags);
 }
 
 /* Empty list; returns the list. */
@@ -104,7 +104,7 @@ void obj_list_append(struct ObjList *list, struct BaseObj *obj)
     struct ObjListNode *node = heap_alloc2(sizeof(struct ObjListNode), 1, gListNodeTag, 0);
     struct ClassObjCopy copy;
 
-    obj_set_class_ea88_keep(&node->obj);
+    base_obj_init(&node->obj);
     copy.klass = node->obj.klass;
     if (list->tail == NULL && list->head == NULL)
     {
@@ -121,7 +121,7 @@ void obj_list_append(struct ObjList *list, struct BaseObj *obj)
         list->tail = node;
     }
     list->count++;
-    obj_set_class_ea88(obj, 2);
+    base_obj_destroy(obj, 2);
 }
 
 /* List destructor: destroys and frees every node, empties the list and frees it when flags
@@ -139,7 +139,7 @@ void obj_list_clear(struct ObjList *list, u32 flags)
         klass->destroy.fn((void *)((u8 *)obj + klass->destroy.thisOffset), 2);
         if (node != NULL)
         {
-            node->obj.klass = &gClassEa88;
+            node->obj.klass = &gBaseObjClass;
             heap_free_b(node);
         }
     }

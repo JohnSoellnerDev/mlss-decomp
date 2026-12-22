@@ -138,8 +138,8 @@ struct TransClearStep
 struct TransGameOverStep
 {
     struct TransStep base;
-    struct DropBanner *effectA; /* game modes above 5 */
-    struct DropBanner *effectD; /* the others */
+    struct DropBanner *level6Banner; /* level 6 */
+    struct DropBanner *banner; /* levels 1-5 */
     s32 irisRadius; /* 8.8 */
     s32 timer;
 };
@@ -181,10 +181,10 @@ s32 transition_setup_scene(struct TransStep *step, struct GameState *scene)
     scene_build_state(scene);
     gSys.palMask = -1;
     heroA = scene->heroA;
-    heroA->pos.y = heroA->u.hero.floorY = view_coord(&scene->tileBufs[0], heroA->pos.x) << 8;
+    heroA->pos.y = heroA->u.hero.floorY = tile_ring_ground_y(&scene->tileBufs[0], heroA->pos.x) << 8;
     heroA->state = 9;
     heroB = scene->heroB;
-    heroB->pos.y = heroB->u.hero.floorY = view_coord(&scene->tileBufs[1], heroB->pos.x) << 8;
+    heroB->pos.y = heroB->u.hero.floorY = tile_ring_ground_y(&scene->tileBufs[1], heroB->pos.x) << 8;
     heroB->state = 9;
     ref.x = 0x7800;
     ref.y = scene->heroB->pos.y;
@@ -411,7 +411,7 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         break;
 
     case 1:
-        obj_free_tile_bufs(&game->tileBufs[2]);
+        tile_ring_free_buffers(&game->tileBufs[2]);
         REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
         game->flags &= 0xFFFF & ~GAME_FLAG_BG0;
         step->base.state++;
@@ -454,9 +454,9 @@ s32 transition_states_transition_step_b(struct TransPlayStep *step, struct GameS
         break;
 
     case 5:
-        obj_setup_tiles(&game->tileBufs[2], gSceneStateTable_083CCAC0[game->level].mapBack, 0x60, 0x20, 0, 0,
-                        0x0600E000, NULL);
-        dma3_copy_tilemap(&game->tileBufs[2]);
+        tile_ring_init_packed(&game->tileBufs[2], gSceneStateTable_083CCAC0[game->level].mapBack, 0x60, 0x20,
+                              0, 0, 0x0600E000, NULL);
+        tile_ring_copy_to_vram(&game->tileBufs[2]);
         REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
         REG_BUF_DISPCNT |= DISPCNT_BG0_ON;
         game->flags |= GAME_FLAG_BG0;
@@ -1201,7 +1201,7 @@ static inline void trans_reset_char(struct TransObj *o)
 
 static inline void trans_track_view(struct TransObj *o, void *view)
 {
-    s32 vy = view_coord(view, o->pos.x) << 8;
+    s32 vy = tile_ring_ground_y(view, o->pos.x) << 8;
     o->u.hero.floorY = vy;
     if (o->pos.y > vy)
     {
@@ -1242,7 +1242,7 @@ struct TransStep *transition_states_obj_init_scan_pool(struct TransLevelEndStep 
     step->fade = 0;
     step->signA = trans_find_kind(scene, TRANS_KIND_SIGN_A);
     step->signB = trans_find_kind(scene, TRANS_KIND_SIGN_B);
-    effect_init_sprite_pair(scene->endEffect);
+    slide_banner_start(scene->clearBanner);
     scene->score = scene->counter->value;
     return &step->base;
 }
@@ -1301,7 +1301,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         step->base.state++;
         /* fall through */
     case 3:
-        if (effect_step_b(scene->endEffect) == 0)
+        if (slide_banner_step(scene->clearBanner) == 0)
             break;
         OBJ_CALL(scene->heroA, update, &scene->tileBufs[0], scene->gravity, &scene->scroll,
                  TRANS_MSG_LEVEL_END);
@@ -1413,16 +1413,16 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
             obj_set_sprite_kind(scene->heroB, 0xC);
         if (GAME_LEVEL == 1 || GAME_LEVEL == 6)
             step->banner =
-                effect_create_sprites(heap_alloc2(sizeof(struct ZoomBanner), 1, gHeapTagTransitionAux, 0));
+                zoom_banner_init(heap_alloc2(sizeof(struct ZoomBanner), 1, gHeapTagTransitionAux, 0));
         else
-            effect_init_sprite_pair(scene->endEffect);
+            slide_banner_start(scene->clearBanner);
         step->base.state++;
         break;
     case 3:
         if (GAME_LEVEL == 1 || GAME_LEVEL == 6)
-            done = effect_step_c(step->banner);
+            done = zoom_banner_step(step->banner);
         else
-            done = effect_step_b(scene->endEffect);
+            done = slide_banner_step(scene->clearBanner);
         if (done == 0)
             break;
         REG_BUF_BLDCNT = BLDCNT_DARKEN_ALL;
@@ -1469,7 +1469,7 @@ u32 transition_step_c(struct TransClearStep *step, struct GameState *scene)
             BG_PALETTE(0)[0] = 0;
         }
         if (step->banner != NULL)
-            obj_release_child_free_b(step->banner, 3);
+            zoom_banner_destroy(step->banner, 3);
         OBJ_CALL(&step->base, destroy, 3);
         return 0;
     }
@@ -1516,9 +1516,9 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
         /* fall through */
     case 3:
         if (gGameMode.level <= 5)
-            done = effect_step_d(step->effectD);
+            done = game_over_banner_step(step->banner);
         else
-            done = effect_step_a(step->effectA);
+            done = level6_game_over_banner_step(step->level6Banner);
         if (done == 0)
             break;
         step->irisRadius = 0;
@@ -1584,13 +1584,13 @@ u32 transition_states_transition_step_d(struct TransGameOverStep *step, struct G
 void transition_states_obj_destroy(struct TransGameOverStep *step, u32 flags)
 {
     step->base.klass = &gTransitionClassDea0;
-    if (step->effectA != NULL)
+    if (step->level6Banner != NULL)
     {
-        obj_release_child_free(step->effectA, 3);
+        level6_game_over_banner_destroy(step->level6Banner, 3);
     }
-    if (step->effectD != NULL)
+    if (step->banner != NULL)
     {
-        obj_release_child_free_c(step->effectD, 3);
+        game_over_banner_destroy(step->banner, 3);
     }
     step->base.klass = &gClassE400;
     if (flags & 1)
@@ -1599,7 +1599,7 @@ void transition_states_obj_destroy(struct TransGameOverStep *step, u32 flags)
     }
 }
 
-/* Makes the game-over step and its banner: effectD in game modes up to 5, effectA above. */
+/* Makes the game-over step and its banner: banner in levels 1-5, level6Banner in level 6. */
 struct TransStep *obj_init_alloc(struct TransGameOverStep *step)
 {
     struct DropBanner *buf;
@@ -1608,17 +1608,17 @@ struct TransStep *obj_init_alloc(struct TransGameOverStep *step)
     step->base.klass = &gTransitionClassDea0;
     step->irisRadius = 0;
     step->timer = 0;
-    step->effectA = NULL;
-    step->effectD = NULL;
+    step->level6Banner = NULL;
+    step->banner = NULL;
     if (gGameMode.level <= 5)
     {
         buf = heap_alloc2(sizeof(struct DropBanner), 1, gHeapTagObjInitBuf, 0);
-        step->effectD = effect_init_sprites_b(buf);
+        step->banner = game_over_banner_init(buf);
     }
     else
     {
         buf = heap_alloc2(sizeof(struct DropBanner), 1, gHeapTagObjInitBuf, 0);
-        step->effectA = effect_init_sprites(buf);
+        step->level6Banner = level6_game_over_banner_init(buf);
     }
     return &step->base;
 }
@@ -1809,7 +1809,7 @@ void obj_release_all(struct DigitCounter *counter, u32 flags)
 }
 
 /* Advances a transition object one frame: accelerates its speed, moves it, and keeps it on the
- * ground height from view_coord. Modes 3 and 4 hand the frame to the object's class callbacks. */
+ * ground height from tile_ring_ground_y. Modes 3 and 4 hand the frame to the object's class callbacks. */
 s32 transition_states_obj_move_step(struct TransObj *obj, struct TileRing *view, u16 speed, u32 unused,
                                     u8 msg)
 {
@@ -1831,10 +1831,10 @@ s32 transition_states_obj_move_step(struct TransObj *obj, struct TileRing *view,
         obj->speedY = step + obj->speedY;
         obj->pos.x += obj->speedX;
         obj->pos.y += obj->speedY;
-        if (obj->pos.y > view_coord(view, obj->pos.x) << 8)
+        if (obj->pos.y > tile_ring_ground_y(view, obj->pos.x) << 8)
         {
             obj->speedY = 0;
-            obj->pos.y = view_coord(view, obj->pos.x) << 8;
+            obj->pos.y = tile_ring_ground_y(view, obj->pos.x) << 8;
         }
         break;
     }
@@ -1898,10 +1898,10 @@ s32 transition_states_obj_move_step_b(struct TransObj *obj, struct TileRing *ctx
         obj->speedY = obj->speedY + step;
         obj->pos.x += obj->speedX;
         obj->pos.y += obj->speedY;
-        viewLimit = view_coord(ctx, obj->pos.x) << 8;
+        viewLimit = tile_ring_ground_y(ctx, obj->pos.x) << 8;
         if (obj->pos.y > viewLimit)
         {
-            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
+            obj->pos.y = tile_ring_ground_y(ctx, obj->pos.x) << 8;
         }
         break;
     }
@@ -2040,7 +2040,7 @@ s32 obj_mode_update(struct TransObj *obj, struct TileRing *ctx, u16 speed, u32 u
         case 0:
             break;
         case 1:
-            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
+            obj->pos.y = tile_ring_ground_y(ctx, obj->pos.x) << 8;
             break;
         case 2:
             obj_set_sprite_kind(obj, 0x3c);
@@ -2596,7 +2596,7 @@ void obj_set_char_offset(struct TransObj *obj)
 /* Puts a hero on the ground under him, state 9. */
 void obj_init_value_9(struct TransObj *obj, struct TileRing *pos)
 {
-    s32 view = view_coord(pos, obj->pos.x) << 8;
+    s32 view = tile_ring_ground_y(pos, obj->pos.x) << 8;
     obj->u.hero.floorY = view;
     obj->pos.y = view;
     obj->state = 9;
@@ -2606,7 +2606,7 @@ void obj_init_value_9(struct TransObj *obj, struct TileRing *pos)
  * speed set from the move, otherwise the speed is updated. */
 void obj_update_view_pos(struct TransObj *obj, struct TileRing *pos)
 {
-    s32 view = view_coord(pos, obj->pos.x) << 8;
+    s32 view = tile_ring_ground_y(pos, obj->pos.x) << 8;
 
     obj->u.hero.floorY = view;
     if (obj->pos.y > view)
@@ -2843,11 +2843,11 @@ void irq_hblank_line(void)
 void irq_copy_tilemaps(void)
 {
     *(u16 *)0x04000040 = gIrisHblankBuf->win0h[0];
-    dma3_copy_tilemap(&gGamePtr->tileBufs[0]);
-    dma3_copy_tilemap(&gGamePtr->tileBufs[1]);
+    tile_ring_copy_to_vram(&gGamePtr->tileBufs[0]);
+    tile_ring_copy_to_vram(&gGamePtr->tileBufs[1]);
     if ((gGamePtr->flags & GAME_FLAG_BG0) != 0)
     {
-        dma3_copy_tilemap(&gGamePtr->tileBufs[2]);
+        tile_ring_copy_to_vram(&gGamePtr->tileBufs[2]);
     }
     gSys.bgPalDirty |= 0x7FFF;
 }

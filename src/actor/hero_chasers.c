@@ -95,7 +95,7 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
                 }
                 obj_get_sprite(obj)->rotation = 0;
                 trans_obj_fall(obj, grav);
-                if (obj->pos.y >= (view_coord(view, obj->pos.x) << 8) - 0x1000)
+                if (obj->pos.y >= (tile_ring_ground_y(view, obj->pos.x) << 8) - 0x1000)
                 {
                     if (obj->pos.x > gGamePtr->heroA->pos.x)
                         obj->speedX = 0xFE70;

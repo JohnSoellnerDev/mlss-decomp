@@ -434,9 +434,9 @@ void bg_update_wave(void)
     u16 phase;
     s32 line;
 
-    dma3_copy_tilemap(&gHblankFxState->tileBufs[0]);
-    dma3_copy_tilemap(&gHblankFxState->tileBufs[1]);
-    dma3_copy_tilemap(&gHblankFxState->tileBufs[2]);
+    tile_ring_copy_to_vram(&gHblankFxState->tileBufs[0]);
+    tile_ring_copy_to_vram(&gHblankFxState->tileBufs[1]);
+    tile_ring_copy_to_vram(&gHblankFxState->tileBufs[2]);
     REG_BG2HOFS = 0;
     REG_BG2VOFS = 0;
     gSys.bgPalDirty |= 0xF;
@@ -628,9 +628,9 @@ struct TransScene *transition_scene_init(struct TransScene *game, u8 kind, const
 
     task_insert(&game->task, kind, tag);
     game->task.vtable = gClassE420;
-    obj_clear_tile_ptrs(&game->tileBufs[0]);
-    obj_clear_tile_ptrs(&game->tileBufs[1]);
-    obj_clear_tile_ptrs(&game->tileBufs[2]);
+    tile_ring_clear_buffers(&game->tileBufs[0]);
+    tile_ring_clear_buffers(&game->tileBufs[1]);
+    tile_ring_clear_buffers(&game->tileBufs[2]);
     game->level = gGameMode.level;
     game->heroSpeed = gSceneLayerSetupTable[game->level].walkSpeed;
     game->heroSlowSpeed = gSceneLayerSetupTable[game->level].walkSpeed - 0x64;
@@ -740,7 +740,7 @@ void transition_exit(struct TransScene *scene, u32 task)
     set_flags_2_3(scene->task.parent);
     obj_run_callbacks();
     for (i = 2; i >= 0; i--)
-        obj_free_tiles(&scene->tileBufs[i], 2);
+        tile_ring_destroy(&scene->tileBufs[i], 2);
     task_remove(&scene->task, task);
 }
 
@@ -807,14 +807,14 @@ void scene_init_objects(struct TransScene *scene)
     scene->heroA = scene->objects[0];
     scene->heroB = scene->objects[1];
 
-    obj_setup_tiles(&scene->tileBufs[0], gSceneLayerSetupTable[scene->level].mapA,
-                    gSceneLayerSetupTable[scene->level].width << 5, 0x20, 0, 0, 0x0600A000,
-                    gSceneLayerSetupTable[scene->level].surfacesA);
-    obj_setup_tiles(&scene->tileBufs[1], gSceneLayerSetupTable[scene->level].mapB,
-                    gSceneLayerSetupTable[scene->level].width << 5, 0x20, 0, 0, 0x06008800,
-                    gSceneLayerSetupTable[scene->level].surfacesB);
-    obj_setup_tiles(&scene->tileBufs[2], gSceneLayerSetupTable[scene->level].mapBack, 0x60, 0x20, 0, 0,
-                    0x0600F000, NULL);
+    tile_ring_init_packed(&scene->tileBufs[0], gSceneLayerSetupTable[scene->level].mapA,
+                          gSceneLayerSetupTable[scene->level].width << 5, 0x20, 0, 0, 0x0600A000,
+                          gSceneLayerSetupTable[scene->level].surfacesA);
+    tile_ring_init_packed(&scene->tileBufs[1], gSceneLayerSetupTable[scene->level].mapB,
+                          gSceneLayerSetupTable[scene->level].width << 5, 0x20, 0, 0, 0x06008800,
+                          gSceneLayerSetupTable[scene->level].surfacesB);
+    tile_ring_init_packed(&scene->tileBufs[2], gSceneLayerSetupTable[scene->level].mapBack, 0x60, 0x20, 0, 0,
+                          0x0600F000, NULL);
 
     STORE_NEW(scene->banner, obj_create_group_e4a0(heap_alloc2(0x4C, 1, gHeapTagGroupA, 0)));
     STORE_NEW(scene->endBanner, obj_create_group_e714(heap_alloc2(0x60, 1, gHeapTagGroupB, 0)));
@@ -857,7 +857,7 @@ void scene_free_objects(struct TransScene *scene)
         scene->window = NULL;
     }
     for (j = 0; j < 3; j++)
-        obj_free_tile_bufs(&scene->tileBufs[j]);
+        tile_ring_free_buffers(&scene->tileBufs[j]);
 }
 
 s32 transition_scene_step(struct TransScene *game)
@@ -1252,12 +1252,12 @@ void update_bg_scroll_shadows(struct Task *task)
     WRITE_OAM_NODES(oamCur);
     gSys.oamCur = oamCur;
 
-    obj_scroll_tile_ring(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.x) >> 8,
-                         (game->bg1OffsetY + game->scroll.y) >> 8);
-    obj_scroll_tile_ring(&game->tileBufs[1], (game->bg3OffsetX + game->scroll.x) >> 8,
-                         (game->bg3OffsetY + game->scroll.y) >> 8);
-    obj_scroll_tile_ring(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.x) / 4 >> 8,
-                         (game->bg3OffsetY + game->scroll.y) / 4 >> 8);
+    tile_ring_scroll(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.x) >> 8,
+                     (game->bg1OffsetY + game->scroll.y) >> 8);
+    tile_ring_scroll(&game->tileBufs[1], (game->bg3OffsetX + game->scroll.x) >> 8,
+                     (game->bg3OffsetY + game->scroll.y) >> 8);
+    tile_ring_scroll(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.x) / 4 >> 8,
+                     (game->bg3OffsetY + game->scroll.y) / 4 >> 8);
 
     REG_BUF_BG1HOFS = (game->bg1OffsetX + game->scroll.x) >> 8;
     REG_BUF_BG1VOFS = (game->bg1OffsetY + game->scroll.y) >> 8;
@@ -1363,9 +1363,9 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileRing *ground, s16 gravity
         else if (obj->pos.y >= obj->u.hero.floorY)
         {
             if (obj->kind == 0)
-                angle = -view_angle(ground, obj->pos.x - 0x800, obj->pos.x + 0x800);
+                angle = -tile_ring_ground_angle(ground, obj->pos.x - 0x800, obj->pos.x + 0x800);
             else if (obj->kind == 1)
-                angle = -view_angle(ground, obj->pos.x - 0x400, obj->pos.x + 0x400);
+                angle = -tile_ring_ground_angle(ground, obj->pos.x - 0x400, obj->pos.x + 0x400);
             obj_get_sprite(obj)->rotation = angle << 8;
         }
         break;
@@ -1377,7 +1377,7 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileRing *ground, s16 gravity
             obj->u.hero.flags &= ~CHAR_FLAG_JUMP_HELD;
             if (obj->kind == 0)
                 cam_start_wobble(gHblankFxState->cam, obj->speedY);
-            slope = view_angle(ground, obj->pos.x - 0x800, obj->pos.x + 0x800);
+            slope = tile_ring_ground_angle(ground, obj->pos.x - 0x800, obj->pos.x + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {
                 obj->state = 2;
@@ -1511,7 +1511,7 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity,
         break;
     default:
         /* obj->u.drop.groundY holds the ground height under the object here (24.8 fixed point) */
-        obj->u.drop.groundY = view_coord(ground, obj->pos.x) << 8;
+        obj->u.drop.groundY = tile_ring_ground_y(ground, obj->pos.x) << 8;
         switch (obj->state)
         {
         case DROP_STATE_IDLE:
@@ -1658,7 +1658,7 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileRing *groundCoord, u16 gra
         obj->state = FALL_IDLE;
         break;
     default:
-        groundY = view_coord(groundCoord, obj->pos.x);
+        groundY = tile_ring_ground_y(groundCoord, obj->pos.x);
         obj->u.drop.groundY = (groundY << 16) >> 8;
         switch (obj->state)
         {
@@ -1782,7 +1782,7 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileRing *ground, u16 gra
                 }
                 obj_get_sprite(obj)->rotation = 0;
                 trans_obj_fall(obj, gravity);
-                if (obj->pos.y >= (view_coord(ground, obj->pos.x) << 8) - 0x1000)
+                if (obj->pos.y >= (tile_ring_ground_y(ground, obj->pos.x) << 8) - 0x1000)
                 {
                     if (obj->pos.x > gHblankFxState->heroA->pos.x)
                         obj->speedX = -400;
@@ -1971,7 +1971,7 @@ enum
    creation) that one hero collects (collector 0: hero A, 1: hero B): it falls to the ground and
    waits there; touched by its hero it plays SE_PICKUP, adds one to gHblankFxState->score and pops up out
    of the hero until the top of its jump (returns 1, it is done). `gravity` is the frame's fall
-   speed step, `ctx` gives the ground height (view_coord). */
+   speed step, `ctx` gives the ground height (tile_ring_ground_y). */
 u32 obj_cmd_motion(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
 {
     switch (msg)
@@ -2042,7 +2042,7 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 
    that one hero collects (collector 0: hero A, 1: hero B): it falls to the ground and waits there;
    touched by its hero it plays SE_PICKUP, adds one to gHblankFxState->score and pops up out of the hero
    until the top of its jump (returns 1, it is done). `gravity` is the frame's fall speed step,
-   `ctx` gives the ground height (view_coord). */
+   `ctx` gives the ground height (tile_ring_ground_y). */
 u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
 {
     switch (msg)
@@ -2355,7 +2355,7 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, s
             {
                 gHblankFxState->heroA->speedX = 0;
                 hero = gHblankFxState->heroA;
-                if (hero->pos.y >= view_coord(&gHblankFxState->tileBufs[0], hero->pos.x) << 8)
+                if (hero->pos.y >= tile_ring_ground_y(&gHblankFxState->tileBufs[0], hero->pos.x) << 8)
                 {
                     obj->u.overlay.value++;
                     OBJ_CALL(gHblankFxState->heroA, update, 0, 0, 0, TRANS_MSG_PAST_SIGN);
@@ -2366,7 +2366,7 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, s
             {
                 gHblankFxState->heroB->speedX = 0;
                 hero = gHblankFxState->heroB;
-                if (hero->pos.y >= view_coord(&gHblankFxState->tileBufs[1], hero->pos.x) << 8)
+                if (hero->pos.y >= tile_ring_ground_y(&gHblankFxState->tileBufs[1], hero->pos.x) << 8)
                 {
                     obj->u.overlay.value++;
                     OBJ_CALL(gHblankFxState->heroB, update, 0, 0, 0, TRANS_MSG_PAST_SIGN);
@@ -2374,7 +2374,7 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, s
             }
             if (obj->u.overlay.value > 1)
                 obj->state = FOLLOW_WAIT;
-            obj->pos.y = view_coord(ground, obj->pos.x) << 8;
+            obj->pos.y = tile_ring_ground_y(ground, obj->pos.x) << 8;
             break;
         case FOLLOW_WAIT:
             if (gHblankFxState->heroA->state == 8 && gHblankFxState->heroB->state == 8)
@@ -2975,10 +2975,10 @@ s32 transition_setup(struct TransStep *prevStep, struct TransScene *scene)
     scene_init_objects(scene);
     gSys.palMask = -1;
     heroA = scene->heroA;
-    heroA->pos.y = heroA->u.hero.floorY = view_coord(&scene->tileBufs[0], heroA->pos.x) << 8;
+    heroA->pos.y = heroA->u.hero.floorY = tile_ring_ground_y(&scene->tileBufs[0], heroA->pos.x) << 8;
     heroA->state = 9;
     heroB = scene->heroB;
-    heroB->pos.y = heroB->u.hero.floorY = view_coord(&scene->tileBufs[1], heroB->pos.x) << 8;
+    heroB->pos.y = heroB->u.hero.floorY = tile_ring_ground_y(&scene->tileBufs[1], heroB->pos.x) << 8;
     heroB->state = 9;
     ref.x = 0x7800;
     ref.y = scene->heroB->pos.y;
@@ -3153,7 +3153,7 @@ struct TransStep *transition_children_obj_init_scan_pool(struct TransLevelEndSte
 
 static inline void trans_track_view(struct TransObj *obj, void *view)
 {
-    s32 y = (s16)view_coord(view, obj->pos.x) << 8;
+    s32 y = (s16)tile_ring_ground_y(view, obj->pos.x) << 8;
 
     obj->u.hero.floorY = y;
     if (obj->pos.y > y)
@@ -3578,9 +3578,9 @@ s32 obj_move_dispatch(struct TransObj *obj, struct TileRing *ctx, u16 speed, u32
         break;
     default:
         trans_obj_fall(obj, speed);
-        viewLimitY = view_coord(ctx, obj->pos.x) << 8;
+        viewLimitY = tile_ring_ground_y(ctx, obj->pos.x) << 8;
         if (obj->pos.y > viewLimitY)
-            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
+            obj->pos.y = tile_ring_ground_y(ctx, obj->pos.x) << 8;
         break;
     }
     return 0;
@@ -3711,7 +3711,7 @@ s32 obj_set_state_by_mode(struct TransObj *obj, struct TileRing *ctx, u16 speed,
         case 0:
             break;
         case 1:
-            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
+            obj->pos.y = tile_ring_ground_y(ctx, obj->pos.x) << 8;
             break;
         case 2:
             obj_set_sprite_kind(obj, 0x3c);
@@ -4130,7 +4130,7 @@ void trans_obj_set_speed_from_level(struct TransObj *obj)
 /* Puts a hero on the ground under it, state 9. */
 void set_pos_from_view_coord(struct TransObj *obj, struct TileRing *view)
 {
-    s32 ground = view_coord(view, obj->pos.x) << 8;
+    s32 ground = tile_ring_ground_y(view, obj->pos.x) << 8;
 
     obj->u.hero.floorY = ground;
     obj->pos.y = ground;
@@ -4141,7 +4141,7 @@ void set_pos_from_view_coord(struct TransObj *obj, struct TileRing *view)
  * speed set from the move, otherwise the speed is updated. */
 void obj_update_y_limit(struct TransObj *obj, struct TileRing *view)
 {
-    s32 ground = view_coord(view, obj->pos.x) << 8;
+    s32 ground = tile_ring_ground_y(view, obj->pos.x) << 8;
 
     obj->u.hero.floorY = ground;
     if (obj->pos.y > ground)

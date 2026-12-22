@@ -93,7 +93,7 @@ struct WatchBox
     u8 fillerD[3];
 };
 
-/* After `delay` frames, when gKindHandlerTable[kind] returns `expect` for it, `script` is started (set_obj_mode)
+/* After `delay` frames, when gScriptConditions[kind] returns `expect` for it, `script` is started (set_obj_mode)
  * and the watch is turned off. */
 struct ScriptWatch
 {
@@ -129,13 +129,13 @@ enum FieldThreadId
 #define FIELD_VAR_STAGE 49 /* how the bro touched the object */
 #define FIELD_VAR_OBJECT 51 /* entry index of the object whose thread runs */
 
-/* State of the field's scripts (gEffectState). */
+/* State of the field's scripts (gFieldScript). */
 struct FieldScriptState
 {
     struct ScriptThread threads[4]; /* enum FieldThreadId */
     struct MotionSlot motions[4];
     struct ScriptWatch watches[8];
-    struct ScriptWatch query; /* what dispatch_kind_handler asks for */
+    struct ScriptWatch query; /* what cmd_branch_if_condition asks for */
     u16 *mapBuf; /* tile map of the text layer */
     u32 vars[SCRIPT_STATE_VARS];
     u8 heldObj[2]; /* the object that waits while event thread 1, 2 runs */

@@ -76,7 +76,7 @@ struct EffectChild
 struct EffectScene
 {
     struct Task task;
-    struct Task *frameTask; /* runs update_objects_frame */
+    struct Task *frameTask; /* runs object_pass_task_update */
     struct EffectState *state;
     struct Vec2 camera;     /* 24.8 fixed point */
     struct TileRing *tilesA; /* BG1 */
@@ -102,70 +102,70 @@ struct ObjListOwner
     const struct ObjListOwnerClass *klass;
 };
 
-extern const struct TaskClass gClassE980;
-extern const struct TaskDesc gFrameUpdateClass;
-extern const struct EffectChildClass gClassE9e8;
-extern const struct EffectChildClass gClassE9a0; /* stops at the ground */
+extern const struct TaskClass gEffectSceneClass;
+extern const struct TaskDesc gObjectPassTaskClass;
+extern const struct EffectChildClass gEffectChildClass;
+extern const struct EffectChildClass gEffectGroundChildClass; /* stops at the ground */
 extern const struct EffectStateClass gEffectStateClass;
-extern const struct EffectStateClass gUnknownEffectStateTable;
-extern const struct EffectStateClass gClassEa60; /* base class of the two above */
-extern const struct ObjListOwnerClass gClassEa78;
+extern const struct EffectStateClass gEffectIdleStateClass;
+extern const struct EffectStateClass gEffectStateBaseClass; /* base class of the two above */
+extern const struct ObjListOwnerClass gObjListOwnerClass;
 
-void obj_setup_tiles(struct TileRing *ring, const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y,
-                     s32 vramDest, struct Surface *surfaces);
-void obj_fill_tilemap32(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
-                        struct Surface *surfaces);
-void obj_scroll_tile_ring(struct TileRing *obj, u32 x, u32 y);
-struct Surface classify_tile_code(void *obj, u16 tile, s32 row);
-struct Surface obj_classify_row(struct TileRing *obj, u32 col);
-s16 view_coord(struct TileRing *obj, s32 pos);
-s16 scan_special_run(struct TileRing *obj, s32 xpos, s32 ypos);
-s32 tile_step_by_mode(struct TileRing *obj, s32 pos);
-s32 view_angle(struct TileRing *obj, s32 x, s32 y);
-void obj_build_tile_table(struct TileRing *obj);
-struct Surface scan_classify_rows_down(struct TileRing *obj, u32 x, u32 y);
-struct Surface scan_classify_rows_up(struct TileRing *obj, u32 x, u32 y);
-struct Surface tile_col_entry(struct TileRing *obj, u32 x);
-void dma3_copy_tilemap(struct TileRing *obj);
-void obj_free_tile_bufs(struct TileRing *obj);
-void obj_free_tiles(struct TileRing *obj, u32 flags);
-struct TileRing *obj_clear_tile_ptrs(struct TileRing *obj);
-void obj_task_update(struct EffectScene *scene);
-void update_objects_frame(void);
-void effect_release_cls980(struct EffectScene *scene, u32 flags);
-struct EffectScene *effect_ctor_cls980(struct EffectScene *scene, u8 prio, const u8 *tag);
-void init_bg_gfx(struct EffectScene *scene);
-u32 pos_in_view_box(struct EffectScene *scene, struct EffectChild *child);
-struct Task *obj_add_task(struct Task *task, u8 prio, const u8 *tag);
-void obj_step_clamped(struct EffectChild *child);
-void stub_nop_08161ff8(void);
-struct EffectChild *obj_init_ex(struct EffectChild *child, const struct EffectChildInit *init,
-                                struct TileRing *ground, s32 gravity);
-void obj_effect_child_method(struct EffectChild *child);
-void obj_advance_pos(struct EffectChild *child);
-void obj_set_pos_pair(struct EffectChild *child, struct Vec2 *pos);
-void obj_sprite_pos_rel_cam(struct EffectChild *child, struct Vec2 *camera);
-void sprites_obj_refresh_sprite(struct EffectChild *child, u32 show);
-void obj_release_child_131c(struct EffectChild *child);
-void obj_create_child(struct EffectChild *child, u32 withSize);
-s32 stub_return_zero_08162174(void);
-void obj_release_both(struct EffectChild *child, u32 flags);
-struct EffectChild *effect_sub_init_cls9e8(struct EffectChild *child, const struct EffectChildInit *init,
-                                           s32 gravity);
-s32 effect_step(struct EffectState *state, struct EffectScene *scene);
-void obj_set_class_ea60(struct EffectState *state, u32 flags);
-struct EffectState *obj_init_class_ea30(struct EffectState *state);
-void stub_nop_081623c4(void);
-void obj_set_class_ea60_b(struct EffectState *state, u32 flags);
-void obj_init_class_ea48(struct EffectState *state);
-s32 stub_return_zero_081623f8(void);
-void obj_set_class_ea60_c(struct EffectState *state, u32 flags);
-void obj_init_class_ea60(struct EffectState *state);
-void effect_dma_callback(void);
-void obj_set_class_ea78(struct ObjListOwner *owner, u32 flags);
-struct ObjListOwner *init_cls_ea78(struct ObjListOwner *owner);
-void stub_nop_081624b0(void);
-void obj_set_class_ea88(struct BaseObj *obj, u32 flags);
-void obj_set_class_ea88_keep(struct BaseObj *obj);
+void tile_ring_init_packed(struct TileRing *ring, const void *packedMap, s16 mapW, s16 mapH, s32 x, s32 y,
+                           s32 vramDest, struct Surface *surfaces);
+void tile_ring_init(struct TileRing *ring, u16 *srcMap, u16 mapW, u16 mapH, s32 x, s32 y, s32 vramDest,
+                    struct Surface *surfaces);
+void tile_ring_scroll(struct TileRing *obj, u32 x, u32 y);
+struct Surface tile_ring_tile_surface(void *obj, u16 tile, s32 row);
+struct Surface tile_ring_scan_column(struct TileRing *obj, u32 col);
+s16 tile_ring_ground_y(struct TileRing *obj, s32 pos);
+s16 tile_ring_ground_y_below(struct TileRing *obj, s32 xpos, s32 ypos);
+s32 tile_ring_slope_step(struct TileRing *obj, s32 pos);
+s32 tile_ring_ground_angle(struct TileRing *obj, s32 x, s32 y);
+void tile_ring_scan_surfaces(struct TileRing *obj);
+struct Surface tile_ring_surface_above(struct TileRing *obj, u32 x, u32 y);
+struct Surface tile_ring_surface_below(struct TileRing *obj, u32 x, u32 y);
+struct Surface tile_ring_column_surface(struct TileRing *obj, u32 x);
+void tile_ring_copy_to_vram(struct TileRing *obj);
+void tile_ring_free_buffers(struct TileRing *obj);
+void tile_ring_destroy(struct TileRing *obj, u32 flags);
+struct TileRing *tile_ring_clear_buffers(struct TileRing *obj);
+void effect_scene_update(struct EffectScene *scene);
+void object_pass_task_update(void);
+void effect_scene_destroy(struct EffectScene *scene, u32 flags);
+struct EffectScene *effect_scene_init(struct EffectScene *scene, u8 prio, const u8 *tag);
+void effect_scene_load_bg(struct EffectScene *scene);
+u32 effect_child_in_view(struct EffectScene *scene, struct EffectChild *child);
+struct Task *object_pass_task_init(struct Task *task, u8 prio, const u8 *tag);
+void effect_ground_child_move(struct EffectChild *child);
+void effect_ground_child_update(void);
+struct EffectChild *effect_ground_child_init(struct EffectChild *child, const struct EffectChildInit *init,
+                                             struct TileRing *ground, s32 gravity);
+void effect_child_update_speed(struct EffectChild *child);
+void effect_child_move(struct EffectChild *child);
+void effect_child_set_pos(struct EffectChild *child, struct Vec2 *pos);
+void effect_child_place_sprite(struct EffectChild *child, struct Vec2 *camera);
+void effect_child_refresh_sprite(struct EffectChild *child, u32 show);
+void effect_child_remove_sprite(struct EffectChild *child);
+void effect_child_create_sprite(struct EffectChild *child, u32 withSize);
+s32 effect_child_update(void);
+void effect_child_destroy(struct EffectChild *child, u32 flags);
+struct EffectChild *effect_child_init(struct EffectChild *child, const struct EffectChildInit *init,
+                                      s32 gravity);
+s32 effect_state_step(struct EffectState *state, struct EffectScene *scene);
+void effect_state_destroy(struct EffectState *state, u32 flags);
+struct EffectState *effect_state_init(struct EffectState *state);
+void effect_idle_state_step(void);
+void effect_idle_state_destroy(struct EffectState *state, u32 flags);
+void effect_idle_state_init(struct EffectState *state);
+s32 effect_state_base_step(void);
+void effect_state_base_destroy(struct EffectState *state, u32 flags);
+void effect_state_base_init(struct EffectState *state);
+void effect_scene_copy_tilemaps(void);
+void obj_list_owner_destroy(struct ObjListOwner *owner, u32 flags);
+struct ObjListOwner *obj_list_owner_init(struct ObjListOwner *owner);
+void base_obj_nop(void);
+void base_obj_destroy(struct BaseObj *obj, u32 flags);
+void base_obj_init(struct BaseObj *obj);
 
 #endif /* GUARD_EFFECT_EFFECT_SCENE_H */

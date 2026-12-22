@@ -1,4 +1,4 @@
-/* The conditions of the script watches (gKindHandlerTable): tests of their boxes against party members and objects. */
+/* The conditions of the script watches (gScriptConditions): tests of their boxes against party members and objects. */
 
 #include "global.h"
 #include "struct/script.h"

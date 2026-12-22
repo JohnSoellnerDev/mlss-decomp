@@ -149,10 +149,10 @@ u32 reset_cursor(void *ctx, struct ScriptThread *thread);
 void update_owner_objects(struct ScriptTask *owner);
 void update_obj_sub_state(void *ctx, struct FieldObj *obj, struct ScriptThread *thread);
 void set_obj_mode(struct ScriptTask *owner, struct FieldObj *obj, u8 mode, u32 pc);
-u8 step_effect_slot(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread);
-u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
-                         u32 *args);
-s8 effect_entry_step(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *rec, u32 *args,
-                     u8 cur);
+u8 field_script_next_command(struct ScriptTask *owner, struct FieldObj *obj, struct ScriptThread *thread);
+u32 field_script_run_command(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *thread,
+                             u32 *args);
+s8 cmd_start_object_script(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptThread *rec,
+                           u32 *args, u8 cur);
 
 #endif /* GUARD_TEXT_TEXT_WINDOW_H */

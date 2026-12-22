@@ -282,7 +282,7 @@ s8 obj_sub_pair_command(struct ScriptTask *owner, void *unused, u32 *block)
         stored = 0xFF;
         clear_208_bit1_set_351_bit6(SCRIPT_ROOM(owner));
     }
-    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = stored;
+    gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = stored;
     return 0;
 }
 
@@ -430,14 +430,14 @@ s8 copy_word(void *unused, struct ScriptThread *thread, u32 *src)
 /* Script command: if the script an object started last (scriptId) is args[0], jumps to args[1]. Always returns 1. */
 s8 cmd_copy_if_equal(struct ScriptTask *owner, struct ScriptThread *thread, u32 *args)
 {
-    u32 cur = gEffectState->scriptId;
+    u32 cur = gFieldScript->scriptId;
     u32 expect = *args++;
     if (cur == expect)
         thread->pc = *args;
     return 1;
 }
 
-/* Script command: stores in variable args[0] whether thread args[1] (as register_effect_slot numbers them) runs a
+/* Script command: stores in variable args[0] whether thread args[1] (as cmd_start_thread numbers them) runs a
  * script. Returns 1. */
 s8 cmd_set_var_from_flag(void *unused0, struct ScriptThread *thread, s32 *args, u32 *vars)
 {
@@ -445,23 +445,23 @@ s8 cmd_set_var_from_flag(void *unused0, struct ScriptThread *thread, s32 *args, 
     switch (args[1])
     {
     case 0:
-        asked = &gEffectState->threads[FIELD_THREAD_ROOM];
+        asked = &gFieldScript->threads[FIELD_THREAD_ROOM];
         break;
     case 1:
-        asked = &gEffectState->threads[FIELD_THREAD_SIDE];
+        asked = &gFieldScript->threads[FIELD_THREAD_SIDE];
         break;
     case 2:
-        asked = &gEffectState->threads[FIELD_THREAD_EVENT_1];
+        asked = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
         break;
     case 3:
-        asked = &gEffectState->threads[FIELD_THREAD_EVENT_2];
+        asked = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         break;
     }
     set_var(vars, thread->vars, gSaveData->roomFlags, NULL, args[0], asked->flags & SCRIPT_RUNNING);
     return 1;
 }
 
-/* Script command: jumps to args[1] if thread args[0] (as register_effect_slot numbers them) runs a script. Always
+/* Script command: jumps to args[1] if thread args[0] (as cmd_start_thread numbers them) runs a script. Always
  * returns 1. */
 s8 cmd_copy_if_flag(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args)
 {
@@ -470,16 +470,16 @@ s8 cmd_copy_if_flag(struct ScriptTask *owner, struct ScriptThread *thread, s32 *
     switch (kind)
     {
     case 0:
-        asked = &gEffectState->threads[FIELD_THREAD_ROOM];
+        asked = &gFieldScript->threads[FIELD_THREAD_ROOM];
         break;
     case 1:
-        asked = &gEffectState->threads[FIELD_THREAD_SIDE];
+        asked = &gFieldScript->threads[FIELD_THREAD_SIDE];
         break;
     case 2:
-        asked = &gEffectState->threads[FIELD_THREAD_EVENT_1];
+        asked = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
         break;
     case 3:
-        asked = &gEffectState->threads[FIELD_THREAD_EVENT_2];
+        asked = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         break;
     }
     if (asked->flags & SCRIPT_RUNNING)
@@ -492,7 +492,7 @@ extern const u8 gSlotTableTag[];
 /* Script command: allows (args[0] = 1) or forbids a second event script while one runs. Returns 1. */
 s8 cmd_set_global_flag(void *unused0, void *unused1, u32 *args)
 {
-    gEffectState->eventsOverlap = *args;
+    gFieldScript->eventsOverlap = *args;
     return 1;
 }
 
@@ -647,16 +647,16 @@ u32 script_thread_run_step(struct ScriptTask *owner, struct FieldObj *obj, struc
     {
         return 0;
     }
-    done = step_effect_slot(owner, obj, thread);
+    done = field_script_next_command(owner, obj, thread);
     while (done == 0)
     {
-        decode_stream_run(thread, cmdArgs, gSaveData, gEffectState->vars, gSaveData->roomFlags,
+        decode_stream_run(thread, cmdArgs, gSaveData, gFieldScript->vars, gSaveData->roomFlags,
                           (u32 *)(u32)done);
-        if ((u8)obj_command_dispatch(owner, obj, thread, cmdArgs) == 0)
+        if ((u8)field_script_run_command(owner, obj, thread, cmdArgs) == 0)
         {
             return 1;
         }
-        done = step_effect_slot(owner, obj, thread);
+        done = field_script_next_command(owner, obj, thread);
     }
     return 1;
 }

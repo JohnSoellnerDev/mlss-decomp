@@ -38,10 +38,10 @@ struct TileRing
 {
     u16 ring[0x400];
     struct RingCursor cursor;
-    u16 *mapBuf;    /* the unpacked map (obj_setup_tiles) */
+    u16 *mapBuf;    /* the unpacked map (tile_ring_init_packed) */
     u16 *srcMap;
-    struct Surface *surfaces; /* of each map column (obj_build_tile_table) */
-    u32 vramDest;   /* where dma3_copy_tilemap copies the ring to */
+    struct Surface *surfaces; /* of each map column (tile_ring_scan_surfaces) */
+    u32 vramDest;   /* where tile_ring_copy_to_vram copies the ring to */
     s32 lastX;
     s32 lastY;
     u16 tileCol;

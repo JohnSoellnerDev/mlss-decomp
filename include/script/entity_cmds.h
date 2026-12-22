@@ -14,7 +14,7 @@ struct Track;
 
 /* Script commands that set entity boxes, modes, fields, camera tracks and motion slots. */
 
-s8 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u32 *args);
+s8 cmd_start_thread(struct ScriptTask *owner, struct ScriptThread *unused, u32 *args);
 s8 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args);
 s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, s32 *args);
 s8 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, u32 *args);

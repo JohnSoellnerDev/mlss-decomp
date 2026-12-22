@@ -602,9 +602,9 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
     scene = obj;
     task_insert(&scene->task, kind, tag);
     scene->task.vtable = gSceneTable08cdde80;
-    obj_clear_tile_ptrs(&scene->tileBufs[0]);
-    obj_clear_tile_ptrs(&scene->tileBufs[1]);
-    obj_clear_tile_ptrs(&scene->tileBufs[2]);
+    tile_ring_clear_buffers(&scene->tileBufs[0]);
+    tile_ring_clear_buffers(&scene->tileBufs[1]);
+    tile_ring_clear_buffers(&scene->tileBufs[2]);
     REG_BUF_DISPCNT = 0;
     scene->flags = 0;
 
@@ -630,7 +630,7 @@ void *scene_init_display(void *obj, u32 kind, const u8 *tag)
     scene->heroA = NULL;
     scene->heroB = NULL;
     scene->title = NULL;
-    scene->endEffect = NULL;
+    scene->clearBanner = NULL;
     scene->levelRecord = read_var(0x1CDF);
     scene->scoreRecord = read_var(0x1CE0);
     scene->cooldownSound = 0;
@@ -792,7 +792,7 @@ void scene_teardown(struct GameState *state, u32 flags)
     obj_run_callbacks();
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP;
     for (i = 2; i >= 0; i--)
-        obj_free_tiles(&state->tileBufs[i], 2);
+        tile_ring_destroy(&state->tileBufs[i], 2);
     task_remove(&state->task, flags);
 }
 
@@ -846,16 +846,16 @@ void scene_build_state(struct GameState *scene)
     scene->unk1F14 = 0;
 
     scene->waterLine = gSceneStateTable_083CCAC0[scene->level].waterLine;
-    obj_setup_tiles(bg0Tiles, gSceneStateTable_083CCAC0[scene->level].mapA,
-                    (gSceneStateTable_083CCAC0[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600B800,
-                    gSceneStateTable_083CCAC0[scene->level].surfacesA);
-    obj_setup_tiles(&scene->tileBufs[1], gSceneStateTable_083CCAC0[scene->level].mapB,
-                    (gSceneStateTable_083CCAC0[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600E800,
-                    gSceneStateTable_083CCAC0[scene->level].surfacesB);
+    tile_ring_init_packed(bg0Tiles, gSceneStateTable_083CCAC0[scene->level].mapA,
+                          (gSceneStateTable_083CCAC0[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600B800,
+                          gSceneStateTable_083CCAC0[scene->level].surfacesA);
+    tile_ring_init_packed(&scene->tileBufs[1], gSceneStateTable_083CCAC0[scene->level].mapB,
+                          (gSceneStateTable_083CCAC0[scene->level].width << 21) >> 16, 0x20, 0, 0, 0x0600E800,
+                          gSceneStateTable_083CCAC0[scene->level].surfacesB);
 
     STORE_NEW(scene->title, obj_init_timer(heap_alloc2(0x20, 1, gHeapTagTimer, 0)));
-    STORE_NEW(scene->endEffect,
-              obj_clear_bounds(heap_alloc2(sizeof(struct SpritePair), 1, gHeapTagBounds, 0)));
+    STORE_NEW(scene->clearBanner,
+              slide_banner_init(heap_alloc2(sizeof(struct SlideBanner), 1, gHeapTagBounds, 0)));
     STORE_NEW(scene->counter,
               obj_create_digits(heap_alloc2(sizeof(struct DigitCounter), 1, gHeapTagDigits, 0)));
     if (gGameMode.level > 5)
@@ -874,8 +874,8 @@ void scene_build_state(struct GameState *scene)
     else
     {
         REG_BUF_BG0CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(28);
-        obj_setup_tiles(&scene->tileBufs[2], gSceneStateTable_083CCAC0[scene->level].mapBack, 0x60, 0x20, 0,
-                        0, 0x0600E000, NULL);
+        tile_ring_init_packed(&scene->tileBufs[2], gSceneStateTable_083CCAC0[scene->level].mapBack, 0x60,
+                              0x20, 0, 0, 0x0600E000, NULL);
     }
 
     if (gGameMode.bg2On)
@@ -949,10 +949,10 @@ void scene_release_objects(struct GameState *state)
         obj_release_child(state->title, 3);
         state->title = NULL;
     }
-    if (state->endEffect != NULL)
+    if (state->clearBanner != NULL)
     {
-        obj_release_two_children(state->endEffect, 3);
-        state->endEffect = NULL;
+        slide_banner_destroy(state->clearBanner, 3);
+        state->clearBanner = NULL;
     }
     if (state->window != NULL)
     {
@@ -960,7 +960,7 @@ void scene_release_objects(struct GameState *state)
         state->window = NULL;
     }
     for (j = 0; j < 3; j++)
-        obj_free_tile_bufs(&state->tileBufs[j]);
+        tile_ring_free_buffers(&state->tileBufs[j]);
 }
 
 s32 transition_scene_update(struct GameState *game)
@@ -1438,14 +1438,14 @@ void scene_update_screen(struct Task *task)
     WRITE_OAM_NODES(oam);
     gSys.oamCur = oam;
 
-    obj_scroll_tile_ring(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.x) >> 8,
-                         (game->bg1OffsetY + game->scroll.y) >> 8);
-    obj_scroll_tile_ring(&game->tileBufs[1], (game->bg3OffsetX + game->scroll.x) >> 8,
-                         (game->bg3OffsetY + game->scroll.y) >> 8);
+    tile_ring_scroll(&game->tileBufs[0], (game->bg1OffsetX + game->scroll.x) >> 8,
+                     (game->bg1OffsetY + game->scroll.y) >> 8);
+    tile_ring_scroll(&game->tileBufs[1], (game->bg3OffsetX + game->scroll.x) >> 8,
+                     (game->bg3OffsetY + game->scroll.y) >> 8);
     if (game->flags & GAME_FLAG_BG0)
     {
-        obj_scroll_tile_ring(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.x) / 4 >> 8,
-                             (game->bg3OffsetY + game->scroll.y) / 4 >> 8);
+        tile_ring_scroll(&game->tileBufs[2], (game->bg3OffsetX + game->scroll.x) / 4 >> 8,
+                         (game->bg3OffsetY + game->scroll.y) / 4 >> 8);
         x = (game->bg3OffsetX + game->scroll.x) / 4 >> 8;
         REG_BUF_BG0HOFS = x;
         y = (game->bg3OffsetY + game->scroll.y) / 4 >> 8;
@@ -1578,9 +1578,9 @@ u32 obj_tick_state(struct TransObj *hero, struct TileRing *ground, s16 gravity, 
             hero->pos.y = hero->u.hero.floorY;
             hero->speedY = 0;
             if (hero->kind == 0)
-                angle = -view_angle(ground, hero->pos.x - 0x800, hero->pos.x + 0x800);
+                angle = -tile_ring_ground_angle(ground, hero->pos.x - 0x800, hero->pos.x + 0x800);
             else if (hero->kind == 1)
-                angle = -view_angle(ground, hero->pos.x - 0x400, hero->pos.x + 0x400);
+                angle = -tile_ring_ground_angle(ground, hero->pos.x - 0x400, hero->pos.x + 0x400);
             obj_get_sprite(hero)->rotation = angle << 8;
         }
         break;
@@ -1592,7 +1592,7 @@ u32 obj_tick_state(struct TransObj *hero, struct TileRing *ground, s16 gravity, 
             hero->u.hero.flags &= ~CHAR_FLAG_JUMP_HELD;
             if (hero->kind == 0)
                 obj_set_vy_if_free(gGamePtr->light, hero->speedY);
-            slope = view_angle(ground, hero->pos.x - 0x800, hero->pos.x + 0x800);
+            slope = tile_ring_ground_angle(ground, hero->pos.x - 0x800, hero->pos.x + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {
                 hero->state = HERO_STATE_GROUND;
@@ -1696,7 +1696,7 @@ u32 obj_mode_step(struct TransObj *obj, struct TileRing *ground, u16 gravity, st
         obj->state = DROP_STATE_IDLE;
         break;
     default:
-        groundY = view_coord(ground, obj->pos.x);
+        groundY = tile_ring_ground_y(ground, obj->pos.x);
         obj->u.drop.groundY = (groundY << 16) >> 8;
         switch (obj->state)
         {
@@ -1775,7 +1775,7 @@ u32 obj_mode_step_alt(struct TransObj *obj, struct TileRing *ground, u16 gravity
         obj->state = DROP_STATE_IDLE;
         break;
     default:
-        groundY = view_coord(ground, obj->pos.x);
+        groundY = tile_ring_ground_y(ground, obj->pos.x);
         obj->u.drop.groundY = (groundY << 16) >> 8;
         switch (obj->state)
         {

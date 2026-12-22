@@ -34,9 +34,9 @@ static inline void pickup_jump_to(struct TransObj *obj, struct TransObj *hero)
 static inline void pickup_land(struct TransObj *obj, struct TileRing *ground, s16 gravity)
 {
     trans_obj_fall(obj, gravity);
-    if (obj->pos.y > view_coord(ground, obj->pos.x) << 8)
+    if (obj->pos.y > tile_ring_ground_y(ground, obj->pos.x) << 8)
     {
-        obj->pos.y = view_coord(ground, obj->pos.x) << 8;
+        obj->pos.y = tile_ring_ground_y(ground, obj->pos.x) << 8;
         obj->state = PICKUP_WAITING;
     }
 }

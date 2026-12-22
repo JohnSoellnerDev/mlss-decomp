@@ -22,7 +22,7 @@ struct TileRing;
    ground and waits there; touched by its hero it plays SE_PICKUP, adds one to the scene's
    counter and pops up out of the hero until the top of its jump (returns TRANS_DONE).
    Left more than 0x3000 behind its hero it returns TRANS_MISSED. `gravity` is the frame's fall
-   speed step, `ctx` gives the ground height (view_coord). */
+   speed step, `ctx` gives the ground height (tile_ring_ground_y). */
 u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 unused3, u8 msg)
 {
     struct TransObj *hero;

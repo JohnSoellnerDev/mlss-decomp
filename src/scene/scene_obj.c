@@ -85,14 +85,14 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
 
     slot = &obj->sideScript;
     script = heap_alloc2(sizeof(struct FieldScript), 0, gTagTask, 0);
-    script = task_slot_attach(script, 1, 7, gTagTask);
+    script = side_script_init(script, 1, 7, gTagTask);
     *slot = script;
     script->base->task.parent = &obj->task;
     set_flag_2_2(&script->base->task);
 
     slot = &obj->script;
     script = heap_alloc2(sizeof(struct FieldScript), 0, gTagEffect, 0);
-    script = init_effect_state(script, 1, 6, gTagEffect);
+    script = field_script_init(script, 1, 6, gTagEffect);
     *slot = script;
     script->base->task.parent = &obj->task;
     set_flag_2_2(&script->base->task);
@@ -213,8 +213,8 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 room, 
 
     sys = &gSys;
     sys->maySleep = 1;
-    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = 0;
-    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = 0;
+    gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = 0;
+    gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = 0;
     return obj;
 }
 
@@ -259,13 +259,13 @@ void obj_teardown_subs(struct Room *obj, u32 flags)
     heap_free_b(obj->palettes);
     if (obj->script != NULL)
     {
-        teardown_effect_task(obj->script, 3);
+        field_script_destroy(obj->script, 3);
     }
     if (obj->sideScript != NULL)
     {
-        task_slot_release(obj->sideScript, 3);
+        side_script_destroy(obj->sideScript, 3);
     }
-    free_effect_state(obj->script);
+    field_script_free_text(obj->script);
     run_pending_obj_callbacks();
     set_irq_callback(2, NULL);
     gSys.maySleep = 0;
@@ -375,13 +375,13 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->switching = saved->switching;
             obj->unk208_7 = saved->unk208_7;
             set_link_slot_mask(saved->keyMask);
-            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
-            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
+            gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
+            gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
             bro = &saved->bros[obj->leader];
             obj->room = bro->room;
         }
-        gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] =
-            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)];
+        gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] =
+            gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)];
         obj->area = &gAreaEntryTable[obj->room];
         areaFlags = obj->area->flags;
         bit = (areaFlags >> 4) & 1;
@@ -391,7 +391,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->zoneTable = table_083d8e28(obj->area->zones);
         obj->blockTable = table_085213d0(obj->area->blocks);
         obj->exits = table_083b0dac(obj->room);
-        reset_effect_state(obj->script);
+        field_script_reset(obj->script);
         MEM_FILL(0, obj->entries, 0x80);
         build_scene_children(obj, obj->recordSet);
         if (obj->fromSave)
@@ -545,8 +545,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->task.state = 11;
         break;
     case 11:
-        update_setup_bg_layer(obj->script, 0xA800, 0xB000);
-        init_effect_pool(obj->script, 0x7000, 0xF);
+        field_script_init_text(obj->script, 0xA800, 0xB000);
+        field_script_init_sprites(obj->script, 0x7000, 0xF);
         obj->task.state = 12;
         break;
     case 12:
@@ -784,7 +784,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             {
                 script = (u32)(gScript08220949 + 0x5D);
             }
-            start_effect(task, script);
+            field_script_start_room(task, script);
         }
         else
         {

@@ -149,10 +149,10 @@
 03000FBC gTextInsertState ram
 03000FC0 gSaveData ram
 03000FC4 gVarBitsDecodeFn ram
-03000FC8 gEffectSlotTable ram
-03000FCC gEffectTextHolder ram
-03000FD0 gEffectState ram
-03000FD4 gLastTaskSlot ram
+03000FC8 gFieldTextSprites ram
+03000FCC gFieldText ram
+03000FD0 gFieldScript ram
+03000FD4 gSideScript ram
 03000FD8 gWorld ram
 03000FDC gWorkBuf ram
 03000FE0 gWorldFrameFunc ram
@@ -171,7 +171,7 @@
 03001018 gGamePtr ram
 0300101C gHblankTablePtr ram
 03001020 gHblankFxState ram
-03001024 gEffectWorld ram
+03001024 gEffectScene ram
 03001028 gLerpRandSeed ram
 0300102C gGateFlags ram
 03001030 gHBlankScrollRows ram
@@ -3936,10 +3936,10 @@
 080EBA84 update_owner_objects thumb
 080EBCCC update_obj_sub_state thumb
 080EBD60 set_obj_mode thumb
-080EC074 step_effect_slot thumb
-080EC304 obj_command_dispatch thumb
-080ED1AC effect_entry_step thumb
-080ED35C register_effect_slot thumb
+080EC074 field_script_next_command thumb
+080EC304 field_script_run_command thumb
+080ED1AC cmd_start_object_script thumb
+080ED35C cmd_start_thread thumb
 080ED4EC reset_state_slot_kind thumb
 080ED5E0 apply_object_command thumb
 080ED9B8 dispatch_object_command thumb
@@ -3965,90 +3965,90 @@
 080EEDD0 start_track_move thumb
 080EEE60 set_motion_slot thumb
 080EEF78 set_effect_flags thumb
-080EF010 place_list_text thumb
-080EF3BC claim_effect_slot thumb
-080EF454 apply_anchor_command thumb
-080EF50C check_object_condition thumb
-080EF644 apply_record_setting thumb
-080EF708 entity_setup_set_flag_bit thumb
-080EF790 set_var_from_entry thumb
-080EF8EC set_var_from_source thumb
-080EFA5C set_state_rect thumb
-080EFAB8 set_state_rect_ext thumb
-080EFB28 set_state_slot thumb
-080EFB88 step_object_effects thumb
-080EFC38 init_effect_state thumb
-080EFD3C update_object_effects thumb
-080EFE54 show_text_window thumb
-080EFF48 update_effect_slots thumb
-080EFFD8 start_effect thumb
-080F00B0 register_effect_entry thumb
-080F0250 update_setup_bg_layer thumb
-080F0354 reset_effect_state thumb
-080F0444 update_object_states thumb
-080F06B8 step_bobbing_offset thumb
-080F083C advance_motion_slots thumb
-080F09C0 free_effect_state thumb
-080F0A10 init_effect_pool thumb
-080F0A54 owner_table_apply_flags thumb
-080F0AC8 start_effect_slot thumb
-080F0B68 refresh_bg_layer thumb
-080F0B88 teardown_effect_task thumb
-080F0C04 step_status_1f8 thumb
-080F0C5C task_slot_release thumb
-080F0CC8 task_slot_attach thumb
-080F0D28 set_flag_a0_2 thumb
-080F0D34 dispatch_kind_handler thumb
-080F0D7C clear_effect_bit_54a thumb
-080F0DA8 setup_effect_record thumb
-080F0E18 set_var_from_halfwords thumb
-080F0E54 set_var_from_point thumb
+080EF010 cmd_show_speech_box thumb
+080EF3BC cmd_show_slot_sprite thumb
+080EF454 cmd_bros_formation thumb
+080EF50C cmd_branch_if_bros thumb
+080EF644 cmd_set_record_done thumb
+080EF708 cmd_set_entity_or_room_flag thumb
+080EF790 cmd_set_var_room_value thumb
+080EF8EC cmd_set_var_entity_property thumb
+080EFA5C cmd_set_watch_rect thumb
+080EFAB8 cmd_set_watch_box thumb
+080EFB28 cmd_start_watch thumb
+080EFB88 side_script_update thumb
+080EFC38 field_script_init thumb
+080EFD3C field_script_update thumb
+080EFE54 field_script_show_window thumb
+080EFF48 field_script_update_sprites thumb
+080EFFD8 field_script_start_room thumb
+080F00B0 field_script_start_object_event thumb
+080F0250 field_script_init_text thumb
+080F0354 field_script_reset thumb
+080F0444 field_script_update_waits thumb
+080F06B8 field_script_step_shake thumb
+080F083C field_script_step_motions thumb
+080F09C0 field_script_free_text thumb
+080F0A10 field_script_init_sprites thumb
+080F0A54 field_script_restart_object thumb
+080F0AC8 field_script_start_event thumb
+080F0B68 field_script_clear_text_box thumb
+080F0B88 field_script_destroy thumb
+080F0C04 side_script_update_waits thumb
+080F0C5C side_script_destroy thumb
+080F0CC8 side_script_init thumb
+080F0D28 script_wait_for_move thumb
+080F0D34 cmd_branch_if_condition thumb
+080F0D7C cmd_stop_watch thumb
+080F0DA8 cmd_set_watch_object thumb
+080F0E18 cmd_set_var_contact_keys thumb
+080F0E54 cmd_set_var_map_cell thumb
 080F0EB4 cmd_set_var_direction thumb
-080F0F28 process_list_if_idle thumb
-080F0F40 list_query_copy_word thumb
-080F0F60 list_probe_copy_word thumb
-080F0F80 obj_fc_command thumb
-080F0FBC obj_mode_notify thumb
-080F0FD0 obj_list_command thumb
-080F1050 obj_mode_dispatch thumb
-080F10B8 obj_bit4_copy_word thumb
-080F10DC obj_set_bit0_208 thumb
-080F10FC obj_status_check_copy thumb
-080F1150 scene_mode_command thumb
-080F1174 obj_12c_command thumb
-080F1198 obj_fc_state_command thumb
-080F11C0 obj_mode_check_copy thumb
-080F11E4 set_object_mode_block thumb
-080F1224 set_object_mode_limit thumb
-080F126C obj_display_command thumb
-080F131C obj_set_bit2_f9 thumb
-080F1348 set_flag_from_row thumb
-080F1388 effect_idle_copy_word thumb
-080F13BC effect_flag_55f_set thumb
-080F13E0 call_table_two_bytes thumb
-080F13FC call_table_byte thumb
-080F1414 call_table_half_a thumb
-080F142C call_table_half_b thumb
-080F1444 find_motion_slot thumb
-080F1500 start_move_to_target thumb
-080F1574 write_packed_entry thumb
-080F15DC start_move_params thumb
-080F1654 reinit_object_block thumb
-080F16BC reinit_object_block_scaled thumb
-080F1728 store_param_block thumb
-080F179C store_scaled_pair thumb
-080F17DC obj_flags_command thumb
-080F1890 set_move_params_block thumb
-080F18C4 set_motion_channels thumb
-080F191C obj_top_bit_check thumb
-080F1948 obj_top_bit_store thumb
-080F1968 obj_motion_command thumb
-080F19AC probe_object_entry thumb
-080F1A0C place_object_track thumb
-080F1A6C place_object_scaled thumb
-080F1B04 probe_object_entry_plain thumb
-080F1B58 unpack_and_set_flags thumb
-080F1BE0 scale_and_probe_block thumb
+080F0F28 cmd_update_enemies thumb
+080F0F40 cmd_wait_bros_action thumb
+080F0F60 cmd_wait_room_transition thumb
+080F0F80 cmd_room_display thumb
+080F0FBC cmd_set_pair_move thumb
+080F0FD0 cmd_control_pair thumb
+080F1050 cmd_pair_land_on_entry thumb
+080F10B8 cmd_wait_bros_together thumb
+080F10DC cmd_allow_switch thumb
+080F10FC cmd_branch_if_inventory_empty thumb
+080F1150 cmd_end_game thumb
+080F1174 cmd_open_menu thumb
+080F1198 cmd_control_fade thumb
+080F11C0 cmd_wait_display thumb
+080F11E4 cmd_fade_palettes_to_colour thumb
+080F1224 cmd_fade_palettes thumb
+080F126C cmd_fade_screen thumb
+080F131C cmd_set_camera_centered thumb
+080F1348 cmd_set_map_change_flag thumb
+080F1388 cmd_wait_shake thumb
+080F13BC cmd_stop_shake thumb
+080F13E0 cmd_set_map_sprite thumb
+080F13FC cmd_create_map_sprite thumb
+080F1414 cmd_start_map_animation thumb
+080F142C cmd_change_map thumb
+080F1444 cmd_wait_motion thumb
+080F1500 cmd_scroll_to_leader thumb
+080F1574 cmd_set_layer_speeds thumb
+080F15DC cmd_scroll_camera thumb
+080F1654 cmd_reinit_object thumb
+080F16BC cmd_reinit_object_tiles thumb
+080F1728 cmd_set_move_points thumb
+080F179C cmd_set_wander_lengths thumb
+080F17DC cmd_control_tweens thumb
+080F1890 cmd_tween_rotation thumb
+080F18C4 cmd_tween_scale thumb
+080F191C cmd_branch_if_entry_jumping thumb
+080F1948 cmd_branch_if_jumping thumb
+080F1968 cmd_jump thumb
+080F19AC cmd_move_beside_entry thumb
+080F1A0C cmd_place_at_entry thumb
+080F1A6C cmd_place_at_point thumb
+080F1B04 cmd_move_to_entry thumb
+080F1B58 cmd_move_to_stream_point thumb
+080F1BE0 cmd_move_object thumb
 080F1C78 obj_entry_command thumb
 080F1CB4 obj_request_command thumb
 080F1CCC obj_entry_mode thumb
@@ -6015,71 +6015,71 @@
 081609AC obj_near_flag_clear thumb
 081609B8 obj_near_flag_set thumb
 081609C4 obj_near_flag_test thumb
-081609D0 obj_setup_tiles thumb
-08160BC0 obj_fill_tilemap32 thumb
-08160D40 obj_scroll_tile_ring thumb
-081612F0 classify_tile_code thumb
-08161510 obj_classify_row thumb
-0816169C view_coord thumb
-081617F4 scan_special_run thumb
-081619E0 tile_step_by_mode thumb
-08161A60 view_angle thumb
-08161AAC obj_build_tile_table thumb
-08161AE0 scan_classify_rows_down thumb
-08161BAC scan_classify_rows_up thumb
-08161C68 tile_col_entry thumb
-08161C94 dma3_copy_tilemap thumb
-08161CB4 obj_free_tile_bufs thumb
-08161CEC obj_free_tiles thumb
-08161D0C obj_clear_tile_ptrs thumb
-08161D24 obj_task_update thumb
-08161DC4 update_objects_frame thumb
-08161E14 effect_release_cls980 thumb
-08161E54 effect_ctor_cls980 thumb
-08161EC8 init_bg_gfx thumb
-08161F70 pos_in_view_box thumb
-08161FAC obj_add_task thumb
-08161FC8 obj_step_clamped thumb
-08161FF8 stub_nop_08161ff8 thumb
-08161FFC obj_init_ex thumb
-08162084 obj_effect_child_method thumb
-0816209C obj_advance_pos thumb
-081620B4 obj_set_pos_pair thumb
-081620C4 obj_sprite_pos_rel_cam thumb
-081620E4 sprites_obj_refresh_sprite thumb
-0816212C obj_release_child_131c thumb
-08162140 obj_create_child thumb
-08162174 stub_return_zero_08162174 thumb
-08162178 obj_release_both thumb
-081621A8 effect_sub_init_cls9e8 thumb
-08162220 effect_step thumb
-08162394 obj_set_class_ea60 thumb
-081623B4 obj_init_class_ea30 thumb
-081623C4 stub_nop_081623c4 thumb
-081623C8 obj_set_class_ea60_b thumb
-081623E8 obj_init_class_ea48 thumb
-081623F8 stub_return_zero_081623f8 thumb
-081623FC obj_set_class_ea60_c thumb
-0816241C obj_init_class_ea60 thumb
-0816242C effect_dma_callback thumb
-0816244C obj_set_class_ea78 thumb
-08162484 init_cls_ea78 thumb
-081624B0 stub_nop_081624b0 thumb
-081624B4 obj_set_class_ea88 thumb
-081624D4 obj_set_class_ea88_keep thumb
-081624E0 effect_init_sprites thumb
-08162670 effect_step_a thumb
-081626E4 obj_release_child_free thumb
-08162704 effect_step_b thumb
-08162778 effect_init_sprite_pair thumb
-081628C8 obj_release_two_children thumb
-081628F8 obj_clear_bounds thumb
-08162918 effect_create_sprites thumb
-081629F4 effect_step_c thumb
-08162AB8 obj_release_child_free_b thumb
-08162AD8 effect_init_sprites_b thumb
-08162C68 effect_step_d thumb
-08162CDC obj_release_child_free_c thumb
+081609D0 tile_ring_init_packed thumb
+08160BC0 tile_ring_init thumb
+08160D40 tile_ring_scroll thumb
+081612F0 tile_ring_tile_surface thumb
+08161510 tile_ring_scan_column thumb
+0816169C tile_ring_ground_y thumb
+081617F4 tile_ring_ground_y_below thumb
+081619E0 tile_ring_slope_step thumb
+08161A60 tile_ring_ground_angle thumb
+08161AAC tile_ring_scan_surfaces thumb
+08161AE0 tile_ring_surface_above thumb
+08161BAC tile_ring_surface_below thumb
+08161C68 tile_ring_column_surface thumb
+08161C94 tile_ring_copy_to_vram thumb
+08161CB4 tile_ring_free_buffers thumb
+08161CEC tile_ring_destroy thumb
+08161D0C tile_ring_clear_buffers thumb
+08161D24 effect_scene_update thumb
+08161DC4 object_pass_task_update thumb
+08161E14 effect_scene_destroy thumb
+08161E54 effect_scene_init thumb
+08161EC8 effect_scene_load_bg thumb
+08161F70 effect_child_in_view thumb
+08161FAC object_pass_task_init thumb
+08161FC8 effect_ground_child_move thumb
+08161FF8 effect_ground_child_update thumb
+08161FFC effect_ground_child_init thumb
+08162084 effect_child_update_speed thumb
+0816209C effect_child_move thumb
+081620B4 effect_child_set_pos thumb
+081620C4 effect_child_place_sprite thumb
+081620E4 effect_child_refresh_sprite thumb
+0816212C effect_child_remove_sprite thumb
+08162140 effect_child_create_sprite thumb
+08162174 effect_child_update thumb
+08162178 effect_child_destroy thumb
+081621A8 effect_child_init thumb
+08162220 effect_state_step thumb
+08162394 effect_state_destroy thumb
+081623B4 effect_state_init thumb
+081623C4 effect_idle_state_step thumb
+081623C8 effect_idle_state_destroy thumb
+081623E8 effect_idle_state_init thumb
+081623F8 effect_state_base_step thumb
+081623FC effect_state_base_destroy thumb
+0816241C effect_state_base_init thumb
+0816242C effect_scene_copy_tilemaps thumb
+0816244C obj_list_owner_destroy thumb
+08162484 obj_list_owner_init thumb
+081624B0 base_obj_nop thumb
+081624B4 base_obj_destroy thumb
+081624D4 base_obj_init thumb
+081624E0 level6_game_over_banner_init thumb
+08162670 level6_game_over_banner_step thumb
+081626E4 level6_game_over_banner_destroy thumb
+08162704 slide_banner_step thumb
+08162778 slide_banner_start thumb
+081628C8 slide_banner_destroy thumb
+081628F8 slide_banner_init thumb
+08162918 zoom_banner_init thumb
+081629F4 zoom_banner_step thumb
+08162AB8 zoom_banner_destroy thumb
+08162AD8 game_over_banner_init thumb
+08162C68 game_over_banner_step thumb
+08162CDC game_over_banner_destroy thumb
 08162CFC obj_init_big thumb
 08162D70 update_obj_sprite_pos thumb
 08162DF4 obj_set_anim_from_offset thumb
@@ -7667,7 +7667,7 @@
 081DE73C noop_methods_e920 thumb
 081DE740 noop_methods_e920_slot14 thumb
 081DE744 class_e920_destroy thumb
-081DE764 class_e9a0_destroy thumb
+081DE764 effect_ground_child_destroy thumb
 081DE770 obj_list_init thumb
 081DE784 obj_list_append thumb
 081DE7E4 obj_list_clear thumb
@@ -7829,10 +7829,10 @@
 08201258 gRecordChainTag data size=8
 08201260 gFlagBlockTag data size=8
 08201268 gVarBlockTag data size=8
-08201270 gEffectStateTag data size=8
-08201278 gBgLayerTag data size=8
-08201280 gBgBufferTag data size=8
-08201288 gEffectPoolTag data size=8
+08201270 gHeapTagFieldScript data size=8
+08201278 gHeapTagFieldText data size=8
+08201280 gHeapTagFieldTextMap data size=8
+08201288 gHeapTagFieldTextSprites data size=8
 08201290 gSlotTableTag data size=8
 08201298 gOwnerStateTag data size=8
 082012A0 gTextEntryTag data size=8
@@ -8043,15 +8043,15 @@
 08213870 gSpawnTagFlam data size=8
 08213878 gTransitionTagPhaz data size=8
 08213880 gTransitionTagClea data size=8
-08213888 gTileBufferTag data size=8
-08213890 gBgDecompBufferTag data size=8
-08213898 gHeapTagOtkdB data size=8
-082138A0 gHeapTagMt7p data size=8
-082138A8 gEffectTilesATag data size=8
-082138B0 gEffectTilesBTag data size=8
-082138B8 gEffectChildTag data size=8
+08213888 gHeapTagTileRing data size=8
+08213890 gHeapTagEffectBg data size=8
+08213898 gHeapTagObjectPass data size=8
+082138A0 gHeapTagEffectState data size=8
+082138A8 gHeapTagEffectTilesA data size=8
+082138B0 gHeapTagEffectTilesB data size=8
+082138B8 gHeapTagEffectChild data size=8
 082138C0 gEffectChildInit data size=C
-082138CC gHeapTagListB data size=8
+082138CC gHeapTagOwnedList data size=8
 082138D4 gListNodeTag data size=8
 082138DC gPackedGfxBufferTag data size=8
 082138E4 gTweenGroup5005Tag data size=8
@@ -11436,7 +11436,7 @@
 083BBADC gTextHalfTable data size=360
 083BBE3C gTextHalfPtrs data size=C
 083BBE48 gTextWidthTable data size=8
-083BBE50 gKindHandlerTable data size=40
+083BBE50 gScriptConditions data size=40
 083BBE90 gStatusTextPtrs data size=104
 083BBF94 gStatusTextTable data size=14
 083BBFA8 gHeroMenuTextA data size=14
@@ -16900,8 +16900,8 @@
 08CDDC98 gMapObjLoaderClass data size=10
 08CDDCA8 gShapeTaskClass data size=10
 08CDDCB8 gCellVtable data size=10
-08CDDCC8 gTaskTemplate data size=10
-08CDDCD8 gTaskDescA data size=10
+08CDDCC8 gFieldScriptClass data size=10
+08CDDCD8 gSideScriptClass data size=10
 08CDDCE8 gObjTaskHandler data size=10
 08CDDCF8 gOwnerTypeCreateDestroy data size=10
 08CDDD08 gTypeB data size=10
@@ -16981,15 +16981,15 @@
 08CDE8E0 gTransitionChildVtableE8e0 data size=40
 08CDE920 gReleaseVtableE920 data size=20
 08CDE940 gClassE940 data size=40
-08CDE980 gClassE980 data size=10
-08CDE990 gFrameUpdateClass data size=10
-08CDE9A0 gClassE9a0 data size=48
-08CDE9E8 gClassE9e8 data size=48
+08CDE980 gEffectSceneClass data size=10
+08CDE990 gObjectPassTaskClass data size=10
+08CDE9A0 gEffectGroundChildClass data size=48
+08CDE9E8 gEffectChildClass data size=48
 08CDEA30 gEffectStateClass data size=18
-08CDEA48 gUnknownEffectStateTable data size=18
-08CDEA60 gClassEa60 data size=18
-08CDEA78 gClassEa78 data size=10
-08CDEA88 gClassEa88 data size=18
+08CDEA48 gEffectIdleStateClass data size=18
+08CDEA60 gEffectStateBaseClass data size=18
+08CDEA78 gObjListOwnerClass data size=10
+08CDEA88 gBaseObjClass data size=18
 08CDEAA0 gListClassVtable data size=18
 08CDEAB8 gTweenGroupVtable data size=10
 08CDEAC8 gClassEac8 data size=10

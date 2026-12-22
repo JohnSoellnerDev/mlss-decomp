@@ -25,7 +25,7 @@ struct FieldObj;
 /* Script command "start": runs script args[1]. args[0] is the thread: 0 the room's, 1 thread 3, 2 the first
    event thread, or, when that is busy, 3 the second (only if eventsOverlap is set). A script on the first event
    thread stops the bros from noticing objects meanwhile. */
-s8 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u32 *args)
+s8 cmd_start_thread(struct ScriptTask *owner, struct ScriptThread *unused, u32 *args)
 {
     s32 kind = *args++;
     struct ScriptThread *thread;
@@ -34,15 +34,15 @@ s8 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u
     switch (kind)
     {
     case 0:
-        thread = &gEffectState->threads[FIELD_THREAD_ROOM];
+        thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
         reset_obj_params_b(owner->ctx, thread, *args, 0, SCRIPT_RUNNING, 0xFF);
         break;
     case 1:
-        thread = &gEffectState->threads[FIELD_THREAD_SIDE];
+        thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
         reset_obj_params_b(owner->ctx, thread, *args, 0, kind, 0xFF);
         break;
     case 2:
-        thread = &gEffectState->threads[FIELD_THREAD_EVENT_1];
+        thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
         if (SCRIPT_THREAD_IDLE(thread))
         {
             struct Room *room;
@@ -51,15 +51,15 @@ s8 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u
             room = SCRIPT_ROOM(owner);
             if (room->entries[0]->stoppedByObjs)
             {
-                gEffectState->brosMarked &= ~1;
+                gFieldScript->brosMarked &= ~1;
                 room->entries[0]->stoppedByObjs = 0;
             }
             if (room->entries[1]->stoppedByObjs)
             {
-                gEffectState->brosMarked &= ~2;
+                gFieldScript->brosMarked &= ~2;
                 room->entries[1]->stoppedByObjs = 0;
             }
-            if (!gEffectState->keysSet)
+            if (!gFieldScript->keysSet)
             {
                 apply_key_filter(SCRIPT_ROOM(owner), 0x3FF);
             }
@@ -67,8 +67,8 @@ s8 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u
         }
         /* fall through */
     case 3:
-        event2 = &gEffectState->threads[FIELD_THREAD_EVENT_2];
-        if (SCRIPT_THREAD_IDLE(event2) && gEffectState->eventsOverlap)
+        event2 = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
+        if (SCRIPT_THREAD_IDLE(event2) && gFieldScript->eventsOverlap)
         {
             reset_obj_params_b(owner->ctx, event2, *args, 0, SCRIPT_RUNNING, 0xFF);
         }
@@ -77,7 +77,7 @@ s8 register_effect_slot(struct ScriptTask *owner, struct ScriptThread *unused, u
     return 1;
 }
 
-/* Script command: ends the script of thread args[0] (as register_effect_slot numbers them), along with the
+/* Script command: ends the script of thread args[0] (as cmd_start_thread numbers them), along with the
  * scripts it started on other threads, and takes the objects it started one on off it. Always returns 1. */
 s8 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread, s32 *args)
 {
@@ -91,24 +91,24 @@ s8 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread, 
     {
     case 0:
         id = FIELD_THREAD_ROOM;
-        thread = &gEffectState->threads[FIELD_THREAD_ROOM];
+        thread = &gFieldScript->threads[FIELD_THREAD_ROOM];
         break;
     case 1:
         id = FIELD_THREAD_SIDE;
-        thread = &gEffectState->threads[FIELD_THREAD_SIDE];
+        thread = &gFieldScript->threads[FIELD_THREAD_SIDE];
         break;
     case 2:
         id = FIELD_THREAD_EVENT_1;
-        thread = &gEffectState->threads[FIELD_THREAD_EVENT_1];
+        thread = &gFieldScript->threads[FIELD_THREAD_EVENT_1];
         break;
     case 3:
         id = FIELD_THREAD_EVENT_2;
-        thread = &gEffectState->threads[FIELD_THREAD_EVENT_2];
+        thread = &gFieldScript->threads[FIELD_THREAD_EVENT_2];
         break;
     }
     thread->end = thread->pc;
     thread->flags = SCRIPT_RUNNING;
-    other = gEffectState->threads;
+    other = gFieldScript->threads;
     for (i = 4; i > 0; i--)
     {
         if (other->caller == id && other->end != 0)
@@ -135,7 +135,7 @@ s8 reset_state_slot_kind(struct ScriptTask *owner, struct ScriptThread *thread, 
 /*
  * Script command: args[0] picks one of the object's settings and args[1] is the value to give it
  * (mostly single flags). The bros also mark
- * themselves in gEffectState->brosMarked when their visibility flags change.
+ * themselves in gFieldScript->brosMarked when their visibility flags change.
  * Always returns 1 (the script goes on).
  */
 s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *unused, s32 *args)
@@ -171,7 +171,7 @@ s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *un
 
         if (obj->index <= 1)
         {
-            gEffectState->brosMarked |= 1 << obj->index;
+            gFieldScript->brosMarked |= 1 << obj->index;
             obj->solidToBros = 0;
             obj->stoppedByBros = 0;
             obj->touchable = 0;
@@ -189,7 +189,7 @@ s8 apply_object_command(struct ScriptTask *owner, struct FieldObj *obj, void *un
     case 5: /* set the same flags to the value */
         if (obj->index <= 1)
         {
-            gEffectState->brosMarked |= 1 << obj->index;
+            gFieldScript->brosMarked |= 1 << obj->index;
         }
         obj->stoppedByBros = *args;
         obj->touchable = *args;
@@ -286,10 +286,10 @@ s8 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void 
         }
         break;
     case 2:
-        /* objects 0 and 1 (the bros) mark themselves in gEffectState[0x55A] bits 6-7 */
+        /* objects 0 and 1 (the bros) mark themselves in gFieldScript[0x55A] bits 6-7 */
         if (obj->index <= 1)
         {
-            gEffectState->brosMarked |= 1 << obj->index;
+            gFieldScript->brosMarked |= 1 << obj->index;
         }
         if ((operand >> 4) & 1)
         {
@@ -329,7 +329,7 @@ s8 dispatch_object_command(struct ScriptTask *owner, struct FieldObj *obj, void 
 typedef void (*ObjMethod)(void *self, u32 arg);
 
 /* More bits of FieldObjAi.thread.flags */
-#define REC_MOVE_RUNNING 0x02 /* a move started by a script command is running (set_flag_a0_2) */
+#define REC_MOVE_RUNNING 0x02 /* a move started by a script command is running (script_wait_for_move) */
 #define REC_MOTION_RUNNING 0x40 /* a motion is running (obj_end_jump ends it) */
 #define REC_MODE_SET 0x400 /* FieldObjAi.state is a mode from gEntityModeDataTable (set_entity_mode) */
 #define REC_ANIM_THEN_IDLE \
@@ -369,7 +369,7 @@ extern void *const gEntityModeDataTable[];
    op 1: set flag bit 2 at 0x20E.   op 2: set flag bit 4 at 0x20C.
    op 3: value != 0 loads the five flags 0x20C bits 5-7 / 0x20D bits 0-1 from the entity's 0x14-byte
          record (bytes 0x10 and 0x11), value == 0 clears them. Entities 0 and 1 instead get their bit in
-         gEffectState[0x55A] bits 6-7 set and 0x20C bits 5-7 cleared.
+         gFieldScript[0x55A] bits 6-7 set and 0x20C bits 5-7 cleared.
    op 4: set (value != 0) or clear bit 4 of byte 0x33D.
    Always returns 1. */
 s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
@@ -400,7 +400,7 @@ s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
         rec = records + ent->index * 0x14;
         if (ent->index <= 1)
         {
-            gEffectState->brosMarked |= 1 << ent->index;
+            gFieldScript->brosMarked |= 1 << ent->index;
             ent->solidToBros = 0;
             ent->stoppedByBros = 0;
             ent->touchable = 0;
@@ -434,7 +434,7 @@ s8 command_on_list_entry(struct ScriptTask *owner, void *unused, u32 *args)
          to n/16; a slot with bit 0x40 set means the leading bro.
    op 1: set the sprite's object mode.   op 2: set contactKind.   op 3: set boxOfsY.
    op 4: value bit 15 is the new state of the flags picked by bits 4..0 (what it is solid
-         to and stopped by, and touchable); the bros also mark themselves in gEffectState->brosMarked.
+         to and stopped by, and touchable); the bros also mark themselves in gFieldScript->brosMarked.
    Always returns 1. */
 s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
 {
@@ -482,7 +482,7 @@ s8 set_obj_flags_cmd(struct ScriptTask *owner, void *unused, u32 *args)
         on = ((s32)args[0] >> 15) & 1;
         if (ent->index <= 1)
         {
-            gEffectState->brosMarked |= 1 << ent->index;
+            gFieldScript->brosMarked |= 1 << ent->index;
         }
         if (((s32)args[0] >> 4) & 1)
             ent->solidToBros = on;
@@ -525,7 +525,7 @@ s8 set_host_flags(struct ScriptTask *owner, void *unused1, u32 *args)
     }
     if (SCRIPT_ROOM(owner)->cameraFollows)
         camera_track_entity(SCRIPT_ROOM(owner), SCRIPT_ROOM(owner)->cameraTarget, 0);
-    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = SCRIPT_ROOM(owner)->cameraTarget;
+    gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = SCRIPT_ROOM(owner)->cameraTarget;
     return 1;
 }
 
@@ -635,7 +635,7 @@ s8 set_effect_key(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptT
 {
     u32 slot = args[1];
 
-    gEffectState->keys[slot] = args[0];
+    gFieldScript->keys[slot] = args[0];
     if (args[0] != 0)
     {
         apply_key_filter(SCRIPT_ROOM(owner), args[0]);
@@ -643,21 +643,21 @@ s8 set_effect_key(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptT
         {
             if (ent != NULL)
             {
-                gEffectState->keysThread = ent->index + FIELD_THREAD_OBJECT;
+                gFieldScript->keysThread = ent->index + FIELD_THREAD_OBJECT;
             }
             else
             {
-                gEffectState->keysThread = gEffectState->curThread;
+                gFieldScript->keysThread = gFieldScript->curThread;
             }
         }
-        gEffectState->keysForAll = slot == 0;
-        gEffectState->keysSet = 1;
+        gFieldScript->keysForAll = slot == 0;
+        gFieldScript->keysSet = 1;
     }
     else
     {
-        apply_key_filter(SCRIPT_ROOM(owner), gEffectState->keys[0]);
-        gEffectState->keysSet = -gEffectState->keys[0] >> 31;
-        gEffectState->keysThread = (u32)-gEffectState->keys[0] >> 31;
+        apply_key_filter(SCRIPT_ROOM(owner), gFieldScript->keys[0]);
+        gFieldScript->keysSet = -gFieldScript->keys[0] >> 31;
+        gFieldScript->keysThread = (u32)-gFieldScript->keys[0] >> 31;
     }
     return 1;
 }
@@ -790,7 +790,7 @@ s8 cmd_move_toward(struct ScriptTask *owner, struct FieldObj *ent, struct Script
                              0x100, 0x100, 0x100, args->angle, args->speed, (args->flags & 1) ? 1 : -1, -1);
     if (started != 0)
     {
-        set_flag_a0_2(owner, ent, thread, 0);
+        script_wait_for_move(owner, ent, thread, 0);
         return 0;
     }
     return 1;
@@ -867,7 +867,7 @@ s8 cmd_move_slot(struct ScriptTask *owner, struct FieldObj *ent, struct ScriptTh
                                    args->speed, (args->flags & 1) ? 1 : -1, args->slot);
     if (started != 0)
     {
-        set_flag_a0_2(owner, ent, thread, 0);
+        script_wait_for_move(owner, ent, thread, 0);
         return 0;
     }
     return 1;
@@ -1295,10 +1295,10 @@ s8 start_track_move(struct ScriptTask *owner, struct ScriptThread *thread, struc
 s8 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd)
 {
     u32 *p = cmd;
-    struct MotionSlot *slot = &gEffectState->motions[*p];
+    struct MotionSlot *slot = &gFieldScript->motions[*p];
     u32 k = *p++;
 
-    gEffectState->motionMask |= 1 << k;
+    gFieldScript->motionMask |= 1 << k;
 
     p[1] = -p[1];
     p[2] = -p[2];
@@ -1329,7 +1329,7 @@ s8 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd)
     if (obj != NULL)
         slot->owner = obj->index + FIELD_THREAD_OBJECT;
     else
-        slot->owner = gEffectState->curThread;
+        slot->owner = gFieldScript->curThread;
     slot->xLim = p[1];
     slot->yLim = p[2];
     return 1;
@@ -1339,10 +1339,10 @@ s8 set_motion_slot(void *unused0, struct FieldObj *obj, void *unused2, u32 *cmd)
    the number of swings. Returns 1. */
 s8 set_effect_flags(void *unused0, void *unused1, s32 *args)
 {
-    gEffectState->shakeVertical = *args++;
-    gEffectState->shakeAmp = *args++;
-    gEffectState->shakeStep = *args++;
-    gEffectState->shakeCount = *args;
-    gEffectState->shakeMode = SHAKE_ON;
+    gFieldScript->shakeVertical = *args++;
+    gFieldScript->shakeAmp = *args++;
+    gFieldScript->shakeStep = *args++;
+    gFieldScript->shakeCount = *args;
+    gFieldScript->shakeMode = SHAKE_ON;
     return 1;
 }

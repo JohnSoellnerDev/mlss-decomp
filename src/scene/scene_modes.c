@@ -169,7 +169,7 @@ void object_setup_wipe(struct Room *obj, u32 mode, u32 duration, s16 x, s16 y)
     s16 dist_x;
     s16 dist_y;
 
-    refresh_bg_layer(obj->script);
+    field_script_clear_text_box(obj->script);
     obj->messageDelay = 0;
     MEM_FILL(0x99999999, (void *)0x0600C000, 0x20);
     MEM_FILL(0xF000F000, (void *)0x0600C800, 0x800);
@@ -282,7 +282,7 @@ void object_teardown(struct Room *obj)
         task_remove(obj->oamTask, 3);
         obj->oamTask = NULL;
     }
-    free_effect_state(obj->script);
+    field_script_free_text(obj->script);
     if (obj->callbacksPending)
     {
         run_pending_obj_callbacks();
@@ -414,7 +414,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
     u32 scrolls;
 
     sound_stop_all();
-    refresh_bg_layer(obj->script);
+    field_script_clear_text_box(obj->script);
     popup = obj->gfx->popups;
     for (i = 0; i < 4; i++, popup++)
     {
@@ -636,7 +636,7 @@ ByteArg f;
         task_remove(obj->oamTask, 3);
         obj->oamTask = NULL;
     }
-    free_effect_state(obj->script);
+    field_script_free_text(obj->script);
     text_window_close();
     if (obj->gradient != NULL)
     {
@@ -1058,8 +1058,8 @@ void apply_anim_state(struct Room *room, struct FieldObj *bro, struct FieldObj *
         }
     }
 
-    register_effect_entry(room->script, bro->u.bro.contactIndex, other->defWord1.word, facing, altFacing,
-                          bro->u.bro.pose != 0x10, bro->u.bro.pose);
+    field_script_start_object_event(room->script, bro->u.bro.contactIndex, other->defWord1.word, facing,
+                                    altFacing, bro->u.bro.pose != 0x10, bro->u.bro.pose);
 }
 
 /* Starts scrolling the view to (targetX, targetY), relative to the current scroll when relative is 1,

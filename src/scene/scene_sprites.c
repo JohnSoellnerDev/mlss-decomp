@@ -213,7 +213,7 @@ void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag)
     }
     if (name != NULL)
     {
-        refresh_bg_layer(obj->script);
+        field_script_clear_text_box(obj->script);
         dst = obj->gfx->message;
         prefix = gPrefixPtr;
         ch = *prefix;

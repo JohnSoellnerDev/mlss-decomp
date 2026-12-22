@@ -184,8 +184,8 @@ void scene_obj_update(struct Room *obj)
         if (obj->cameraTarget == obj->leader)
             obj->cameraTarget ^= 1;
         obj->leader ^= 1;
-        gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
-        gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
+        gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
+        gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
         obj->subA = obj->entries[obj->leader];
         obj->subB = obj->entries[obj->leader ^ 1];
         obj->subA->u.bro.leads = 1;
@@ -286,7 +286,7 @@ void scene_obj_update(struct Room *obj)
             advance_anim_frame(obj, obj->subB, 0, 0);
             one[0] = 1;
             obj->leader ^= 1;
-            gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
+            gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
             obj->subB = obj->entries[obj->leader ^ 1];
             {
                 u16 id = obj->leftBroRoom;
@@ -571,7 +571,7 @@ void scene_obj_update(struct Room *obj)
     {
         u8 *text = obj->gfx->message;
 
-        show_text_window((u32)obj->script, !obj->messageAtBottom ? 4 : 0x74, text, 0);
+        field_script_show_window((u32)obj->script, !obj->messageAtBottom ? 4 : 0x74, text, 0);
         obj->messageDue = 0;
     }
 }

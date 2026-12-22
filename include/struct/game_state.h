@@ -9,7 +9,7 @@
 struct DigitCounter;
 struct IrisObj;
 struct SlideSprite;
-struct SpritePair;
+struct SlideBanner;
 struct TransObj;
 struct TransStep;
 
@@ -37,7 +37,7 @@ struct GameState
     struct TransObj *heroA;
     struct TransObj *heroB;
     struct SlideSprite *title;
-    struct SpritePair *endEffect;
+    struct SlideBanner *clearBanner;
     struct DialogWindow *window;
     struct TransStep *step; /* the step running now */
     struct DigitCounter *counter;

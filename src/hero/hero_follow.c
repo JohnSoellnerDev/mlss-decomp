@@ -1745,8 +1745,8 @@ void select_sub_pair(struct Room *obj)
     obj->together = 1;
     obj->switching = 0;
     obj->cameraFollows = room_saved_camera_follows(obj);
-    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
-    gEffectState->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
+    gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
+    gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
     obj->subA = obj->entries[obj->leader];
     obj->subB = obj->entries[obj->leader ^ 1];
     obj->subA->u.bro.slot->button = 1;

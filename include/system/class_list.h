@@ -22,7 +22,7 @@ void class_e400_destroy(struct TransStep *step, u32 flags);
 void noop_methods_e920(void);
 void noop_methods_e920_slot14(void);
 void class_e920_destroy(struct TransStep *step, u32 flags);
-void class_e9a0_destroy(struct EffectChild *child, u32 flags);
+void effect_ground_child_destroy(struct EffectChild *child, u32 flags);
 struct ObjList *obj_list_init(struct ObjList *list);
 void obj_list_append(struct ObjList *list, struct BaseObj *obj);
 void obj_list_clear(struct ObjList *list, u32 flags);
