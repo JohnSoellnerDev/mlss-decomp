@@ -58,7 +58,6 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
     s32 effect;
     s32 mode;
     s32 roll;
-    struct Actor *own;
     void *data;
     s32 code;
     s32 val;
@@ -93,8 +92,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 a2, s3
             return 2;
         }
     }
-    own = &tPart->body;
-    if (own != target || tPart->body.mode.bits.side != SIDE_ENEMY)
+    if (&tPart->body != target || tPart->body.mode.bits.side != SIDE_ENEMY)
     {
         goto strength;
     }
@@ -404,7 +402,7 @@ l_e9ea:
 
     if (!tPart->flags111.bits.bit1 && tPart->hp == 0)
     {
-        obj_stop(own);
+        obj_stop(&tPart->body);
         tPart->status = 0;
         return -1;
     }

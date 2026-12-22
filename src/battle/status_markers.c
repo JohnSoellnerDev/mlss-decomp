@@ -160,7 +160,6 @@ void marker_flag100_update(struct MarkerObj *obj)
     s32 yB;
     s32 frame;
     u8 frameIdx;
-    u8 hidden;
     s32 otherIdx;
 
     if (--obj->timer == 0)
@@ -176,8 +175,7 @@ void marker_flag100_update(struct MarkerObj *obj)
     link = obj->link;
     if (link->poseList != NULL && link->poseList->attr3 == 0)
     {
-        hidden = link->flags12 & 0x20;
-        if (hidden == 0)
+        if ((link->flags12 & 0x20) == 0)
         {
             oamPool = gModelCtx;
             sprA = oamPool->oamCur;
@@ -390,7 +388,6 @@ void marker_cursor_update(struct MarkerObj *obj)
         struct ObjListHead *pool = gModelCtx;
         struct OamNode *a = pool->oamCur;
         struct OamNode *b = a->next;
-        struct Sprite **cache;
         s32 bob;
         s32 bx;
 
@@ -401,10 +398,9 @@ void marker_cursor_update(struct MarkerObj *obj)
         a->attr0 = ((s8)obj->data->unkC + link->y2 - 0xC) & 0xFF;
         a->attr1 = (((s8)obj->data->unkB + link->unk0 - 8) & 0x1FF) | 0x4000;
         {
-            s32 tile = (sel >> 1) * 4 + 0x89;
             s32 attr2;
 
-            attr2 = (sel > 3 ? 0xC800 : 0xB800) | tile;
+            attr2 = (sel > 3 ? 0xC800 : 0xB800) | ((sel >> 1) * 4 + 0x89);
             a->attr2 = attr2;
         }
         sel &= 1;
@@ -418,15 +414,14 @@ void marker_cursor_update(struct MarkerObj *obj)
         b->attr0 = bx;
         b->attr1 = ((s8)obj->data->unkB + link->unk0 + 8) & 0x1FF;
         b->attr2 = (sel * 2 + 0x95) | 0xB800;
-        cache = &obj->poseCache;
-        if (*cache == NULL)
+        if (obj->poseCache == NULL)
         {
-            *cache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
+            obj->poseCache = find_lowest_order_pose((struct Actor *)((u8 *)obj + 8));
         }
         /* move the two entries from the free list into the pose's ring */
         a->prev->next = b->next;
         b->next->prev = a->prev;
-        b->next = (*cache)->oamNodes;
+        b->next = obj->poseCache->oamNodes;
         a->prev = b->next->prev;
         a->prev->next = a;
         b->next->prev = b;
@@ -449,7 +444,6 @@ void marker_flag400_update(struct MarkerObj *obj)
     s16 bank;
     s32 screenY;
     s32 unitX;
-    s32 unitY;
     s32 tileBank;
     u16 mask;
 
@@ -473,8 +467,7 @@ void marker_flag400_update(struct MarkerObj *obj)
         pool = gModelCtx;
         partA = pool->oamCur;
         unitX = (s16)link->unk0;
-        unitY = link->y2;
-        screenY = unitY + gTable400Y[(s8)obj->frame];
+        screenY = link->y2 + gTable400Y[(s8)obj->frame];
         partB = partA->next;
         pool->oamCur = partB->next;
         pool->oamUsed += 2;
@@ -507,7 +500,6 @@ void marker_flag800_update(struct MarkerObj *obj)
     struct MarkerLink *link;
     struct OamNode *head;
     struct OamNode *cur;
-    struct OamNode *headPrev;
     struct OamNode *ring;
     struct OamNode *ringPrev;
     s32 linkX;
@@ -524,9 +516,7 @@ void marker_flag800_update(struct MarkerObj *obj)
     s32 rangeLo;
     s32 rel;
     s32 tileIdx;
-    s32 screenX;
     s32 baseX;
-    s32 bankAttr;
 
     if (--obj->timer == 0)
     {
@@ -568,10 +558,8 @@ void marker_flag800_update(struct MarkerObj *obj)
                 tileIdx = (rel + (s8)gTable800Ofs[ringIndex]) % 10;
                 cur->attr0 = ((s8)gTable800Y[ringIndex] + linkY - rel) & 0xFF;
                 baseX = gTable800X[ringIndex] + linkX;
-                screenX = gTable800X2[tileIdx] + baseX;
-                cur->attr1 = (screenX & 0x1FF) | ((s8)gTable800Flip[tileIdx] << 12);
-                bankAttr = (bank << 16) >> 4;
-                cur->attr2 = (bankAttr | 0x800) | ((s8)gTable800Tile[tileIdx] + 0xB8);
+                cur->attr1 = ((gTable800X2[tileIdx] + baseX) & 0x1FF) | ((s8)gTable800Flip[tileIdx] << 12);
+                cur->attr2 = (((bank << 16) >> 4) | 0x800) | ((s8)gTable800Tile[tileIdx] + 0xB8);
                 gModelCtx->oamUsed += 1;
                 cur->attr3 = 0;
                 cur = cur->next;
@@ -579,8 +567,7 @@ void marker_flag800_update(struct MarkerObj *obj)
         }
         gModelCtx->oamCur = cur;
         cur = cur->prev;
-        headPrev = head->prev;
-        headPrev->next = cur->next;
+        head->prev->next = cur->next;
         cur->next->prev = head->prev;
         ring = link->poseList;
         cur->next = ring;

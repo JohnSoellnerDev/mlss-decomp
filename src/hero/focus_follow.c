@@ -100,16 +100,9 @@ void orbit_nodes_a(struct Actor *body)
     struct SpriteNode *prev;
     struct Actor *partner;
     struct ActorPart *cand;
-    s32 *cx;
-    s32 *cy;
     s32 radius;
     s32 i;
     s32 angle;
-    s32 cosT;
-    s32 sinT;
-    s32 prod;
-    s32 dx;
-    s32 dy;
     s32 dxp;
     s32 dyp;
     s32 dist;
@@ -119,17 +112,12 @@ void orbit_nodes_a(struct Actor *body)
     radius = body->param9C / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
-    cx = &body->targetX;
-    cy = &body->targetY;
     i = 0;
     while (node != NULL)
     {
         angle = orbit_node_angle(i, 5);
-        cosT = gCosineTable[angle & 0xFF];
-        node->x = body->targetX + radius * (cosT / 0x40);
-        sinT = gSineTable[angle & 0xFF];
-        prod = radius * (sinT / 0x40);
-        node->y = *cy + prod / 2;
+        node->x = body->targetX + radius * ((gCosineTable[angle & 0xFF]) / 0x40);
+        node->y = body->targetY + (radius * ((gSineTable[angle & 0xFF]) / 0x40)) / 2;
         if (node->y > 0x8C00)
         {
             node->flags.bits.hidden = 1;
@@ -152,10 +140,8 @@ void orbit_nodes_a(struct Actor *body)
     }
 
     partner = body->owner;
-    dx = partner->baseX - *cx;
-    dxp = dx / 0x100;
-    dy = partner->baseY - *cy;
-    dyp = dy / 0x100;
+    dxp = (partner->baseX - body->targetX) / 0x100;
+    dyp = (partner->baseY - body->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.bit7)
@@ -166,8 +152,8 @@ void orbit_nodes_a(struct Actor *body)
     if (cand != NULL)
     {
         partner = &cand->body;
-        dxp = (partner->baseX - *cx) / 0x100;
-        dyp = (partner->baseY - *cy) / 0x100;
+        dxp = (partner->baseX - body->targetX) / 0x100;
+        dyp = (partner->baseY - body->targetY) / 0x100;
         dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
             (partner->mode.bits.side == SIDE_HERO && !partner->mode.bits.bit7))
@@ -264,17 +250,9 @@ void orbit_nodes_b(struct Actor *body)
     struct SpriteNode *prev;
     struct Actor *partner;
     struct ActorPart *cand;
-    s32 *base;
-    s32 *cx;
-    s32 *cy;
     s32 radius;
     s32 i;
     s32 angle;
-    s32 cosT;
-    s32 sinT;
-    s32 prod;
-    s32 dx;
-    s32 dy;
     s32 dxp;
     s32 dyp;
     s32 dist;
@@ -284,18 +262,12 @@ void orbit_nodes_b(struct Actor *body)
     radius = body->param9C / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
-    cx = &body->targetX;
-    cy = &body->targetY;
     i = 0;
     while (node != NULL)
     {
         angle = orbit_node_angle(i, 9);
-        cosT = gCosineTable[angle & 0xFF];
-        base = &body->targetX;
-        node->x = *base + radius * (cosT / 0x40);
-        sinT = gSineTable[angle & 0xFF];
-        prod = radius * (sinT / 0x40);
-        node->y = *cy + prod / 2;
+        node->x = body->targetX + radius * ((gCosineTable[angle & 0xFF]) / 0x40);
+        node->y = body->targetY + (radius * ((gSineTable[angle & 0xFF]) / 0x40)) / 2;
         if (node->y > 0x8C00)
         {
             node->flags.bits.hidden = 1;
@@ -318,10 +290,8 @@ void orbit_nodes_b(struct Actor *body)
     }
 
     partner = body->owner;
-    dx = partner->baseX - *cx;
-    dxp = dx / 0x100;
-    dy = partner->baseY - *cy;
-    dyp = dy / 0x100;
+    dxp = (partner->baseX - body->targetX) / 0x100;
+    dyp = (partner->baseY - body->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.bit7)
@@ -425,17 +395,9 @@ void orbit_nodes_c(struct Actor *body)
     struct SpriteNode *prev;
     struct Actor *partner;
     struct ActorPart *cand;
-    s32 *base;
-    s32 *cx;
-    s32 *cy;
     s32 radius;
     s32 i;
     s32 angle;
-    s32 cosT;
-    s32 sinT;
-    s32 prod;
-    s32 dx;
-    s32 dy;
     s32 dxp;
     s32 dyp;
     s32 dist;
@@ -445,18 +407,12 @@ void orbit_nodes_c(struct Actor *body)
     radius = body->param9C / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
-    cx = &body->targetX;
-    cy = &body->targetY;
     i = 0;
     while (node != NULL)
     {
         angle = orbit_node_angle(i, 9);
-        cosT = gCosineTable[angle & 0xFF];
-        base = &body->targetX;
-        node->x = *base + radius * (cosT / 0x40);
-        sinT = gSineTable[angle & 0xFF];
-        prod = radius * (sinT / 0x40);
-        node->y = *cy + prod / 2;
+        node->x = body->targetX + radius * ((gCosineTable[angle & 0xFF]) / 0x40);
+        node->y = body->targetY + (radius * ((gSineTable[angle & 0xFF]) / 0x40)) / 2;
         if (node->y > 0x8C00)
         {
             node->flags.bits.hidden = 1;
@@ -479,10 +435,8 @@ void orbit_nodes_c(struct Actor *body)
     }
 
     partner = body->owner;
-    dx = partner->baseX - *cx;
-    dxp = dx / 0x100;
-    dy = partner->baseY - *cy;
-    dyp = dy / 0x100;
+    dxp = (partner->baseX - body->targetX) / 0x100;
+    dyp = (partner->baseY - body->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.bit7)
@@ -548,29 +502,25 @@ void anim_0d_fx_then_spawn_c(struct Actor *body)
 // start_parts_after_32.
 void focus_follow_step_toward_partner(struct Actor *body)
 {
-    u16 *step = &body->timer;
     s16 offset[2];
     s16 *offsetY;
     struct Actor *partner;
     s32 startX;
     s32 dist;
-    s32 dx;
-    s32 dy;
 
-    *step += 1;
+    body->timer += 1;
     offsetY = &offset[1];
     partner = body->owner;
     startX = body->targetX - 0x5000;
-    dx = partner->baseX - startX;
-    dy = partner->baseY - body->targetY;
-    dist = step_vector(&offset[0], offsetY, dx, dy, (s16)*step << 7);
+    dist = step_vector(&offset[0], offsetY, partner->baseX - startX, partner->baseY - body->targetY,
+                       body->timer << 7);
     body->posX = body->targetX + (offset[0] << 2);
     body->posY = body->targetY + (*offsetY << 2);
-    if (((s16)*step << 7) >= dist)
+    if ((body->timer << 7) >= dist)
     {
         set_slot_value(0xD5, -1);
         sprite_set_action(body, 3, 0, 0);
-        *step = 0;
+        body->timer = 0;
         partner = body->owner;
         body->posX = partner->baseX + 0x5000;
         body->posY = partner->baseY;
@@ -624,18 +574,14 @@ void drop_to_focus(struct Actor *body)
 {
     struct ActorPart *node;
     struct Actor *part;
-    u16 *counter;
     s32 stopX;
-    s32 mode;
     s32 clear;
-    s32 zero;
 
     body->posX -= 0x2CC;
-    counter = &body->timer;
-    *counter += 1;
-    if ((s16)*counter > 5)
+    body->timer += 1;
+    if (body->timer > 5)
     {
-        *counter = 0;
+        body->timer = 0;
         effect_spawn_at(0xD1D, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
     }
     if (body->sprite->x < -0x30)
@@ -644,7 +590,6 @@ void drop_to_focus(struct Actor *body)
         body->posY = body->part->homeY;
         /* the parts form a ring that ends at the body's own record */
         node = body->part->link;
-        zero = 0;
         clear = ~0x40;
         for (;;)
         {
@@ -652,8 +597,8 @@ void drop_to_focus(struct Actor *body)
             obj_list_remove(part);
 
             part->mode.bits.bit6 = 0;
-            part->owner = (struct Actor *)zero;
-            part->anim = (void *)zero;
+            part->owner = 0;
+            part->anim = 0;
             if (node == body->part)
             {
                 break;
@@ -705,30 +650,26 @@ void load_obj_palette_picture(s32 entry, s32 picture)
  * plays the arrival sound, switches to action 3, snaps there and goes on to start_parts_after_16. */
 void approach_partner(struct Actor *body)
 {
-    u16 *frame = &body->timer;
     s16 offset[2];
     s16 *offsetY;
     struct Actor *partner;
     s32 fromX;
     s32 distance;
-    s32 dx;
-    s32 dy;
 
-    *frame += 1;
+    body->timer += 1;
     offsetY = &offset[1];
     partner = body->owner;
     fromX = body->targetX - PARTNER_SIDE_OFFSET;
-    dx = partner->baseX - fromX;
-    dy = partner->baseY - body->targetY;
     /* step_vector works in quarter units: offset and distance are 1/4 of the real ones */
-    distance = step_vector(&offset[0], offsetY, dx, dy, (s16)*frame << 7);
+    distance = step_vector(&offset[0], offsetY, partner->baseX - fromX, partner->baseY - body->targetY,
+                           body->timer << 7);
     body->posX = body->targetX + (offset[0] << 2);
     body->posY = body->targetY + (*offsetY << 2);
-    if (((s16)*frame << 7) >= distance)
+    if ((body->timer << 7) >= distance)
     {
         set_slot_value(SE_PARTNER_ARRIVE, -1);
         sprite_set_action(body, 3, 0, 0);
-        *frame = 0;
+        body->timer = 0;
         partner = body->owner;
         body->posX = partner->baseX + PARTNER_SIDE_OFFSET;
         body->posY = partner->baseY;
@@ -784,18 +725,14 @@ void drop_to_focus_b(struct Actor *body)
 {
     struct ActorPart *node;
     struct Actor *part;
-    u16 *counter;
     s32 stopX;
-    s32 mode;
     s32 clear;
-    s32 zero;
 
     body->posX -= 0x2CC;
-    counter = &body->timer;
-    *counter += 1;
-    if ((s16)*counter > 5)
+    body->timer += 1;
+    if (body->timer > 5)
     {
-        *counter = 0;
+        body->timer = 0;
         effect_spawn_at(0xD1D, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
     }
     if (body->sprite->x < -0x30)
@@ -804,7 +741,6 @@ void drop_to_focus_b(struct Actor *body)
         body->posY = body->part->homeY;
         /* the parts form a ring that ends at the body's own record */
         node = body->part->link;
-        zero = 0;
         clear = ~0x40;
         for (;;)
         {
@@ -812,8 +748,8 @@ void drop_to_focus_b(struct Actor *body)
             obj_list_remove(part);
 
             part->mode.bits.bit6 = 0;
-            part->owner = (struct Actor *)zero;
-            part->anim = (void *)zero;
+            part->owner = 0;
+            part->anim = 0;
             if (node == body->part)
             {
                 break;
@@ -888,7 +824,6 @@ void spawn_trail_part(struct Actor *body)
 {
     struct Actor *trail;
     struct SpriteNode *node;
-    struct SpriteNode *head;
     s32 i;
 
     if (body->sprite->flags.bits.animDone)
@@ -907,8 +842,7 @@ void spawn_trail_part(struct Actor *body)
         for (i = 0; i < 19; i++)
         {
             node = sprite_node_alloc(trail->baseX, trail->baseY, trail->baseZ);
-            head = trail->nodes;
-            node->next = head;
+            node->next = trail->nodes;
             trail->nodes = node;
         }
         trail->state = trail_follow_partner;
@@ -927,30 +861,24 @@ void trail_follow_partner(struct Actor *body)
     struct SpriteNode *prev;
     struct Actor *partner;
     struct ActorPart *cand;
-    s32 *centerX;
-    s32 *centerY;
     s32 radius;
     s32 i;
     s32 angle;
     s32 dxp;
     s32 dyp;
     s32 dist;
-    u16 *radiusSpeed;
 
-    radiusSpeed = &body->u.dx;
-    *radiusSpeed += 0x14;
+    body->u.dx += 0x14;
     body->param9C += body->u.dx;
     radius = body->param9C / 0x100;
     node = (struct SpriteNode *)&body->nodes;
     prev = node;
-    centerX = &body->targetX;
-    centerY = &body->targetY;
     i = 0;
     while (node != NULL)
     {
         angle = DIV(i * 0x60, 0x14) + 0x50;
         node->x = body->targetX + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = *centerY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
+        node->y = body->targetY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y <= 0x4000)
         {
             prev->next = NULL;
@@ -969,8 +897,8 @@ void trail_follow_partner(struct Actor *body)
     }
 
     partner = body->owner;
-    dxp = (partner->baseX - *centerX) / 0x100;
-    dyp = (partner->baseY - *centerY) / 0x100;
+    dxp = (partner->baseX - body->targetX) / 0x100;
+    dyp = (partner->baseY - body->targetY) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
         !partner->mode.bits.bit7)
@@ -981,8 +909,8 @@ void trail_follow_partner(struct Actor *body)
     if (cand != NULL)
     {
         partner = &cand->body;
-        dxp = (partner->baseX - *centerX) / 0x100;
-        dyp = (partner->baseY - *centerY) / 0x100;
+        dxp = (partner->baseX - body->targetX) / 0x100;
+        dyp = (partner->baseY - body->targetY) / 0x100;
         dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseZ >= 0 && partner->baseZ <= 0x7FF &&
             !cand->body.mode.bits.bit7)

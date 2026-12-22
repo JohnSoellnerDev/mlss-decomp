@@ -24,15 +24,13 @@ u32 random_jump_c(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *member;
-    struct ActorPart *data;
     s32 (*sqrt_fn)(u32);
 
     obj->anim = gAnim278;
     member = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    data = obj->part;
-    data->damageScale = member->unk2A;
+    obj->part->damageScale = member->unk2A;
     delay = rand_below(6, mt19937_next()) + 4;
     if (delay != 0)
     {
@@ -58,7 +56,6 @@ u32 random_jump_d(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *member;
-    struct ActorPart *data;
     s32 (*sqrt_fn)(u32);
 
     obj->anim = gAnim374;
@@ -66,8 +63,7 @@ u32 random_jump_d(struct Actor *obj)
     member++;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    data = obj->part;
-    data->damageScale = member->unk2A;
+    obj->part->damageScale = member->unk2A;
     delay = rand_below(11, mt19937_next()) + 5;
     if (delay != 0)
     {
@@ -255,15 +251,13 @@ u32 random_jump_e(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *member;
-    struct ActorPart *data;
     s32 (*sqrt_fn)(u32);
 
     obj->anim = gAnim278;
     member = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    data = obj->part;
-    data->damageScale = member->unk2A;
+    obj->part->damageScale = member->unk2A;
     delay = rand_below(5, mt19937_next()) + 7;
     if (delay != 0)
     {
@@ -289,7 +283,6 @@ u32 random_jump_f(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *member;
-    struct ActorPart *data;
     s32 (*sqrt)(u32);
 
     obj->anim = gAnim374;
@@ -297,8 +290,7 @@ u32 random_jump_f(struct Actor *obj)
     member++; /* entry 1 */
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    data = obj->part;
-    data->damageScale = member->unk2A;
+    obj->part->damageScale = member->unk2A;
     delay = rand_below(11, mt19937_next()) + 5;
     if (delay != 0)
     {
@@ -487,15 +479,13 @@ u32 random_pause_jump_c(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *member;
-    struct ActorPart *data;
     s32 (*sqrt_fn)(u32);
 
     obj->anim = gAnim278;
     member = gParty->bros;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    data = obj->part;
-    data->damageScale = member->unk2A;
+    obj->part->damageScale = member->unk2A;
     delay = rand_below(4, mt19937_next()) + 2;
     if (delay != 0)
     {
@@ -521,7 +511,6 @@ u32 random_pause_jump_d(struct Actor *obj)
 {
     s32 delay;
     struct BroStats *member;
-    struct ActorPart *data;
     s32 (*sqrt_fn)(u32);
 
     obj->anim = gAnim374;
@@ -529,8 +518,7 @@ u32 random_pause_jump_d(struct Actor *obj)
     member++;
     obj->flags77.bits.unk77_6 = 0;
     obj->flags77.bits.unk77_5 = 0;
-    data = obj->part;
-    data->damageScale = member->unk2A;
+    obj->part->damageScale = member->unk2A;
     delay = rand_below(11, mt19937_next()) + 5;
     if (delay != 0)
     {

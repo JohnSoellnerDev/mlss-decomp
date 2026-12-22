@@ -36,14 +36,12 @@ s32 hero_pair_start_pose_done(struct Actor *body)
     struct Actor *bodyB;
     struct Actor *partner;
     const u8 *anim;
-    s32 pose;
     struct BroStats *poseRecord;
     struct World *world;
     struct Party **party = &gParty;
 
     data = body->part;
-    pose = data->id;
-    poseRecord = (*party)->bros - (pose + 1);
+    poseRecord = (*party)->bros - (data->id + 1);
     data->damageScale = poseRecord->unk2A;
     world = gWorld;
     bodyA = &world->slots[HERO_SLOT_A]->body;
@@ -382,7 +380,6 @@ void hero_a_advance_place_pair_5d20(struct Actor *body)
     struct Actor *bodyB = &world->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
     u8 *mode;
-    s32 x;
 
     state_stack_advance_progress(bodyA);
     if ((bodyA->flags.byte & ACTOR_MOTION_DONE) != 0)
@@ -405,8 +402,7 @@ void hero_a_advance_place_pair_5d20(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             data = bodyB->part;
-            x = data->homeX / 0x100;
-            place_targets(bodyB, x, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(bodyB, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
             set_motion_start(bodyB, 0x400);
         }
         mode = &bodyB->mode.byte;
@@ -496,7 +492,6 @@ void hero_a_advance_place_pair_6100(struct Actor *body)
     struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
     u8 *mode;
-    s32 home_x;
 
     state_stack_advance_progress(body_a);
     if ((body_a->flags.byte & ACTOR_MOTION_DONE) != 0)
@@ -517,8 +512,7 @@ void hero_a_advance_place_pair_6100(struct Actor *body)
         if (ACTOR_ACTIVE(body_b))
         {
             data = body_b->part;
-            home_x = data->homeX / 0x100;
-            place_targets(body_b, home_x, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(body_b, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
             set_motion_start(body_b, 0x400);
         }
         mode = &body_b->mode.byte;
@@ -582,14 +576,12 @@ s32 hero_pair_pose_start_63d0(struct Actor *body)
     struct Actor *heroB;
     struct Actor *partner;
     const u8 *anim;
-    s32 pose;
     struct BroStats *poseRecord;
     struct World *world;
     struct Party **party = &gParty;
 
     data = body->part;
-    pose = data->id;
-    poseRecord = (*party)->bros - (pose + 1);
+    poseRecord = (*party)->bros - (data->id + 1);
     data->damageScale = poseRecord->unk2A;
     world = gWorld;
     heroA = &world->slots[HERO_SLOT_A]->body;
@@ -625,7 +617,6 @@ void hero_b_pose_to_partner_rand_6464(struct Actor *body)
     s32 tx;
     s32 ty;
     s32 x;
-    s32 y;
 
     if ((body->part->status & 0x400) != 0)
     {
@@ -677,8 +668,7 @@ void hero_b_pose_to_partner_rand_6464(struct Actor *body)
         ty = partner->baseY;
         if (ty < 0)
             ty += 0xFF;
-        y = (ty >> 8) + partner->ofsY;
-        place_targets(heroB, x, y, 0, -1);
+        place_targets(heroB, x, (ty >> 8) + partner->ofsY, 0, -1);
         set_motion_start(heroB, 0x300);
     }
     if (ACTOR_ACTIVE(heroB))
@@ -942,7 +932,6 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
     struct Actor *bodyB = &world->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
     u8 *mode;
-    s32 x;
 
     state_stack_advance_progress(bodyB);
     if ((bodyB->flags.byte & ACTOR_MOTION_DONE) != 0)
@@ -971,8 +960,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             data = bodyB->part;
-            x = data->homeX / 0x100;
-            place_targets(bodyB, x, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(bodyB, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
             set_motion_start(bodyB, 0x400);
         }
         mode = &bodyB->mode.byte;
@@ -1072,7 +1060,6 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
     struct Actor *bodyB = &world->slots[HERO_SLOT_B]->body;
     struct ActorPart *data;
     u8 *mode;
-    s32 x;
 
     state_stack_advance_progress(bodyB);
     if ((bodyB->flags.byte & ACTOR_MOTION_DONE) != 0)
@@ -1100,8 +1087,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         if (ACTOR_ACTIVE(bodyB))
         {
             data = bodyB->part;
-            x = data->homeX / 0x100;
-            place_targets(bodyB, x, data->homeY / 0x100, data->homeZ / 0x100, -1);
+            place_targets(bodyB, data->homeX / 0x100, data->homeY / 0x100, data->homeZ / 0x100, -1);
             set_motion_start(bodyB, 0x400);
         }
         mode = &bodyB->mode.byte;

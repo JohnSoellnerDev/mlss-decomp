@@ -63,7 +63,7 @@ void actor_move_countdown_next(struct Actor *obj)
         start_motion(obj);
         movesLeft = obj->param9C - 1;
         obj->param9C = movesLeft;
-        obj->state = (movesLeft > 0 ? obj_pick_random_target : obj_index_zero_idle);
+        obj->state = movesLeft > 0 ? obj_pick_random_target : obj_index_zero_idle;
     }
 }
 
@@ -636,14 +636,12 @@ void obj_index_zero_timer(struct Actor *obj)
 void obj_pick_random_target(struct Actor *obj)
 {
     s32 range;
-    u32 roll;
 
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
         range = obj->paramA4 - obj->paramA0;
-        roll = mt19937_next();
-        obj->paramA8 = obj->paramA0 + roll % range;
+        obj->paramA8 = obj->paramA0 + mt19937_next() % range;
         obj->state = obj_counter_motion_to_owner;
     }
 }
@@ -776,7 +774,6 @@ void obj_timer_arc_setup(struct Actor *obj)
 {
     s32 spanX;
     s32 spanY;
-    s32 dist;
     s32 duration;
     s32 curve;
 
@@ -791,8 +788,7 @@ void obj_timer_arc_setup(struct Actor *obj)
         obj->dh = obj->baseZ / 0x100;
         spanX = obj->targetX - (obj->u.dx << 8);
         spanY = obj->targetY - (obj->dy << 8);
-        dist = SQRT(spanX * spanX + spanY * spanY);
-        duration = dist / obj->param9C;
+        duration = SQRT(spanX * spanX + spanY * spanY) / obj->param9C;
         curve = obj->baseZ / (duration * duration);
         if (curve == 1)
         {
@@ -932,16 +928,11 @@ void obj_index_zero_slot_timer(struct Actor *obj)
    time, param9C plus a random amount below paramA0 frames, before obj_timer_move_then_sprite. */
 void obj_index_zero_random_wait(struct Actor *obj)
 {
-    s32 minWait;
-    u32 rnd;
-
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
         sprite_set_action(obj, 4, 0, 0);
-        rnd = mt19937_next();
-        minWait = obj->param9C;
-        obj->timer = minWait + rnd % obj->paramA0;
+        obj->timer = obj->param9C + mt19937_next() % obj->paramA0;
         obj->state = obj_timer_move_then_sprite;
     }
 }

@@ -457,8 +457,8 @@ u32 obj_follow_step(struct FollowObj *obj)
                             sub = obj->partB;
                             sub->unk260 = obj->unk100;
                             sub->speed = obj->unk100;
-                            obj->partB->ptr294->animSpeed = (obj->partB->unk239 = obj->flagsFB >> 3);
-                            obj->partB->offX = (obj->partB->offY = 0);
+                            obj->partB->ptr294->animSpeed = obj->partB->unk239 = obj->flagsFB >> 3;
+                            obj->partB->offX = obj->partB->offY = 0;
                             lead = obj->partA;
                             partner = obj->partB;
                             ((struct Bits20C *)partner)->bit6 = 1;
@@ -609,7 +609,7 @@ void follow_obj_move_step(struct FollowObj *obj, struct FieldObj *keys)
                 if (obj->partA->offY > 0)
                     obj->partA->offY = 0;
             }
-            obj->partA->speed = obj->partA->speed - 8;
+            obj->partA->speed -= 8;
             if (obj->partA->speed < 0)
                 obj->partA->speed = 0;
             obj->partB->speed = obj->partA->speed;
@@ -636,7 +636,6 @@ void anchor_frame_update(struct FollowObj *obj)
     u32 dir;
     u32 index;
     s32 dy;
-    u32 angle;
 
     if ((((u8 *)obj)[0x20B] & 4) == 0)
     {
@@ -663,8 +662,7 @@ void anchor_frame_update(struct FollowObj *obj)
         moving->offY = dy;
         if (moving->offX != 0 || moving->offY != 0)
         {
-            angle = arc_tan2((s16)-dy, moving->offX);
-            dir += gRomFacingTable[(angle << 16) >> 28];
+            dir += gRomFacingTable[((arc_tan2((s16)-dy, moving->offX)) << 16) >> 28];
             dir &= 7;
             moving->dir2 = dir << 5;
             if (((u32)(moving->unk214 << 29) >> 29) > 2)
@@ -683,19 +681,13 @@ void anchor_frame_update(struct FollowObj *obj)
 void step_offset_244(struct FollowObj *obj)
 {
     u32 force;
-    u32 raw;
-    s32 offY;
-    u32 raw2;
-    s32 offY2;
 
     force = obj->unk20A & 0x180;
     if (force == 0x100 ||
         (force == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) == 0))
     {
-        raw = (u16)obj->offY;
-        offY = obj->offY;
-        if (offY > -0x38)
-            obj->offY = raw - 8;
+        if (obj->offY > -0x38)
+            obj->offY = obj->offY - 8;
     }
     else
     {
@@ -703,10 +695,8 @@ void step_offset_244(struct FollowObj *obj)
         if (force == 0x80 ||
             (force == 0 && (gSys.keyMask & (A_BUTTON | B_BUTTON | DPAD_RIGHT | DPAD_LEFT)) != 0))
         {
-            raw2 = (u16)obj->offY;
-            offY2 = obj->offY;
-            if (offY2 < 0)
-                obj->offY = raw2 + 8;
+            if (obj->offY < 0)
+                obj->offY = obj->offY + 8;
         }
     }
 }
@@ -722,7 +712,6 @@ void obj_anim_tick_queue_tiles(struct FollowObj *obj, u32 idx, s32 count)
     struct FollowFrame *frame = part->frame;
     const u8 *tileStart;
     u32 kind;
-    u32 firstTile;
     struct FollowSrc *src;
 
     if ((part->flags352 & 0x80) != 0)
@@ -741,9 +730,8 @@ void obj_anim_tick_queue_tiles(struct FollowObj *obj, u32 idx, s32 count)
     src = obj->anim->src10;
     tileStart = gRomTileOfsA;
     kind = part->frame->kind;
-    firstTile = tileStart[kind];
     /* 0x20 bytes per 4bpp tile */
-    dma_copy_or_queue(src->tiles + (firstTile << 5), (void *)(0x06010DC0 + (part->bank54 << 10)),
+    dma_copy_or_queue(src->tiles + ((tileStart[kind]) << 5), (void *)(0x06010DC0 + (part->bank54 << 10)),
                       gRomTileOfsB[kind] << 5, 0x20, 0);
 }
 
@@ -1052,10 +1040,8 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
     case 0x3F:
     {
         struct FollowObj *partner;
-        u32 zero;
 
         sub->count355++;
-        zero = 0;
         if (sub->count355 & ((2 << ((struct BitsFB *)obj)->bit2) >> ((struct Bits20A *)obj)->bit1))
             ((struct Bits24 *)sub)->low3++;
         motion_obj_step_motion((struct FieldObj *)sub);
@@ -1069,8 +1055,8 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         ((u8 *)obj)[0x20B] &= 0x7F;
         obj->unk208 |= 1;
         ((struct Bits246 *)obj)->mid3_2 = 0;
-        sub->frame->first = zero;
-        sub->rate4 = zero;
+        sub->frame->first = 0;
+        sub->rate4 = 0;
         ((struct Bits351 *)sub)->bit6 = 0;
         sub->unk260 = sub->speed = obj->unk100;
         if ((u8)(sub->ptr388->frame->first - 1) <= 1)
@@ -1205,10 +1191,6 @@ void reset_sub_object(struct FollowObj *obj, struct FollowObj *sub)
 void obj_step_if_ready(struct FollowObj *obj, u32 animFlag)
 {
     struct FollowObj *lead;
-    struct FollowObj *partner;
-    struct FollowObj *leadAgain;
-    struct FollowFrame *frame;
-    u32 pressed;
 
     if ((obj->flags2B8 & 0x10) != 0)
         goto advance;
@@ -1219,21 +1201,17 @@ void obj_step_if_ready(struct FollowObj *obj, u32 animFlag)
         goto advance;
     if (animFlag == 0)
         goto advance;
-    partner = obj->partB;
-    if (partner->rate4 > 4)
+    if (obj->partB->rate4 > 4)
         goto advance;
     if ((obj->flagsFB & 4) == 0 || lead->frame->kind != 0 || lead->rate4 > 4)
     {
-        leadAgain = obj->partA;
-        if (leadAgain->rate4 > 1)
+        if (obj->partA->rate4 > 1)
             goto advance;
     }
-    pressed = obj_test_mode((struct Room *)obj, 0);
-    if ((pressed << 24) == 0)
+    if (((obj_test_mode((struct Room *)obj, 0)) << 24) == 0)
         goto advance;
     lead = obj->partA;
-    frame = lead->frame;
-    if ((frame->state16 & 0x80) == 0)
+    if ((lead->frame->state16 & 0x80) == 0)
     {
         obj_state_tick(obj, lead);
         goto advance;
@@ -1894,7 +1872,6 @@ u8 anchor_tile_matches(struct Room *obj, u32 mode)
     u8 *tile;
     u32 tileKind;
     s32 tileX;
-    s32 tileY;
 
     anchor = obj->subA;
     facing = anchor->heading >> 5;
@@ -1932,8 +1909,7 @@ u8 anchor_tile_matches(struct Room *obj, u32 mode)
     {
         roundY += 0xFFF;
     }
-    tileY = (roundY << 4) >> 16;
-    tile = (u8 *)tile_ptr_at(map, tileX, tileY);
+    tile = (u8 *)tile_ptr_at(map, tileX, ((roundY << 4) >> 16));
     if (mode == 0)
     {
         if ((*tile & TILE_KIND_MASK) == 0x18)
@@ -2012,9 +1988,8 @@ void swap_sub_pair(struct Room *obj, s32 mode)
     obj->subB->u.bro.unk351_6 = 1;
     {
         struct FieldObj *a = obj->subA;
-        struct FieldObj *b = obj->subB;
 
-        b->unk20D_6 = 1;
+        obj->subB->unk20D_6 = 1;
         a->unk20D_6 = 1;
     }
     if (mode == 0)
@@ -2205,7 +2180,6 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
     struct ZoneEntry *zone;
     u8 otherFlags;
     u8 zoneFlag2;
-    u8 *flagsB;
     zoneFlag2 = zoneFlag2Arg.value;
 
     if ((u8)(obj->phase12A - 1) <= 1 && (obj->flagsF9 & 0x30) == 0 && other->moveMode == 0)
@@ -2232,8 +2206,7 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
 
                 set_object_mode(obj, 2, 0x10, 0, 0xFFFF, 0xFFFF);
                 obj->subA->u.bro.unk351_6 = 1;
-                flagsB = &FIELD_OBJ_BYTE(obj->subB, 0x351);
-                *flagsB |= 0x40;
+                *(&FIELD_OBJ_BYTE(obj->subB, 0x351)) |= 0x40;
                 obj->phase12A = 7;
                 return 1;
             }
@@ -2541,8 +2514,7 @@ void update_sub_pair(struct Room *obj)
         }
         {
             struct FieldObj *subB = obj->subB;
-            struct FieldObj *subA = obj->subA;
-            subA->fixedPriority = 1;
+            obj->subA->fixedPriority = 1;
             subB->fixedPriority = 1;
         }
         ((struct Half20A *)&obj->flags20A)->b78 = 0;
@@ -2620,34 +2592,26 @@ static inline u32 test_flag_level(void)
  * of gSys + 0x888. */
 void apply_test_level(struct Room *obj)
 {
-    u32 level;
     s32 index;
     u16 entry;
     struct ObjListHead *ctx;
-    s32 pal0Bit;
-    s32 pal1Bit;
 
-    pal0Bit = 1;
-    pal1Bit = 2;
-    level = test_flag_level();
-    index = level;
+    index = test_flag_level();
     if (index > 0)
     {
-        index = index - 1;
+        index--;
         ctx = gModelCtx;
         entry = ctx->palSlots[0];
         if ((entry & 0x1FF) == 1 && ((entry >> 9) & 0xF) == 0)
         {
-            u16 *color = &gObjPalette0Color1Shadow; /* OBJ palette 0, colour 1 */
-            *color = gRomLevelTable[(gSys.linkMode * 3) + index];
-            gSys.objPalDirty = pal0Bit | gSys.objPalDirty;
+            gObjPalette0Color1Shadow = gRomLevelTable[(gSys.linkMode * 3) + index];
+            gSys.objPalDirty = 1 | gSys.objPalDirty;
         }
         entry = ctx->palSlots[1];
         if ((entry & 0x1FF) == 2 && ((entry >> 9) & 0xF) == 0)
         {
-            u16 *color = &gObjPalette1Color1Shadow; /* OBJ palette 1, colour 1 */
-            *color = gRomLevelTable[(gSys.linkMode * 3) + index];
-            gSys.objPalDirty = pal1Bit | gSys.objPalDirty;
+            gObjPalette1Color1Shadow = gRomLevelTable[(gSys.linkMode * 3) + index];
+            gSys.objPalDirty = 2 | gSys.objPalDirty;
         }
     }
 }

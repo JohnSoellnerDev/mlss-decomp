@@ -48,10 +48,8 @@ void actor_slide_to_owner_part(struct Actor *obj)
 void obj_spawn_part_child(struct Actor *obj)
 {
     struct Actor *child;
-    s16 frame;
 
-    frame = ++obj->timer;
-    if (frame == 30)
+    if ((++obj->timer) == 30)
         set_slot_value(0x125, -1);
     if (obj->sprite->flags.bits.animDone)
     {
@@ -338,15 +336,12 @@ u32 obj_link_owner_move_part(struct Actor *obj)
  * reloaded with 10 frames. For object 0 the sprite is then placed: action 0, and the state is cleared. */
 void obj_timer_place_sprite_index_zero(struct Actor *obj)
 {
-    s32 index;
-
     if (--obj->timer <= 0)
     {
         effect_spawn_at(0xDBB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0xA;
     }
-    index = obj->motionLeft;
-    if (index == 0)
+    if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = NULL;
@@ -671,7 +666,6 @@ void actor_plan_arc_path(struct Actor *obj)
 {
     s32 deltaX;
     s32 deltaY;
-    s32 dist;
     s32 steps;
     s32 halfSteps;
     s32 curve;
@@ -684,8 +678,7 @@ void actor_plan_arc_path(struct Actor *obj)
     obj->dh = obj->baseZ / 0x100;
     deltaX = obj->targetX - (obj->u.dx << 8);
     deltaY = obj->targetY - (obj->dy << 8);
-    dist = SQRT(deltaX * deltaX + deltaY * deltaY);
-    steps = dist / 0x500;
+    steps = SQRT(deltaX * deltaX + deltaY * deltaY) / 0x500;
     halfSteps = steps / 2;
     curve = 0x3800 / (halfSteps * halfSteps);
     if (curve == 1)
@@ -715,7 +708,6 @@ void actor_arc_move_step(struct Actor *obj)
     s32 noSlot;
     s32 odd;
     u32 contactKind;
-    s32 *countdown;
     struct Actor *partObj;
     struct ActorPart *part;
     struct Actor *partner;
@@ -743,7 +735,6 @@ void actor_arc_move_step(struct Actor *obj)
             contactKind = 0x13;
         }
         i = 0;
-        countdown = &obj->targetX;
         for (; i < 6; i += 2)
         {
             entry = (u8 *)gWorld->slots[i];
@@ -764,7 +755,7 @@ void actor_arc_move_step(struct Actor *obj)
                 sprite_set_action(partner, 1, 0, 0);
             }
         }
-        *countdown = 30;
+        obj->targetX = 30;
         obj->state = actor_countdown_release_partners;
         obj->sprite->flags.bits.refresh = 1;
         obj->posX = 0x12C00;

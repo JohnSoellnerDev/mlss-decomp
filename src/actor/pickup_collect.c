@@ -91,10 +91,10 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX += obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
-        obj->velY = obj->velY + fall;
+        obj->velY += fall;
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         // Done at the top of the jump (velY's high byte reaches 0).
@@ -153,10 +153,10 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX += obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
-        obj->velY = obj->velY + fall;
+        obj->velY += fall;
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         if (obj->y > 0x10000)
@@ -167,10 +167,10 @@ u32 obj_behavior_e1a0(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX += obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
-        obj->velY = obj->velY + fall;
+        obj->velY += fall;
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         if (obj->y > (view_coord(ctx, obj->x) << 16) >> 8)
@@ -223,10 +223,10 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX += obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
-        obj->velY = obj->velY + fall;
+        obj->velY += fall;
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         // Done at the top of the jump (velY's high byte reaches 0).
@@ -269,10 +269,10 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX += obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
-        obj->velY = obj->velY + fall;
+        obj->velY += fall;
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         // Gone once it has fallen below the screen.
@@ -284,10 +284,10 @@ u32 obj_behavior_e160(struct Pickup *obj, struct TileObj *ctx, u16 gravity, u32 
     {
         s32 fall;
 
-        obj->velX = obj->velX + obj->accelX;
+        obj->velX += obj->accelX;
         fall = (s16)gravity;
         fall += obj->weight;
-        obj->velY = obj->velY + fall;
+        obj->velY += fall;
         obj->x += obj->velX;
         obj->y += (s16)obj->velY;
         // Lands on the ground height under it (whole pixels, to 8.8 fixed point).

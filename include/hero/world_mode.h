@@ -6,6 +6,12 @@
 
 extern struct World *gWorld;
 
+/* World mode bits 4-5: the buttons (A, B) of the timed presses so far. */
+static inline void world_mode_add_key(u32 key)
+{
+    gWorld->mode.bits.f45 |= key;
+}
+
 /* World mode bits 4-5: set bit 4. */
 static inline void world_mode_set_bit4(void)
 {

@@ -330,10 +330,9 @@ void hero_random_walk(struct Actor *hero)
         if (ACTOR_ACTIVE(hero))
         {
             s32 offsetY = hero->sprite->y;
-            s32 x = (s16)obj_last_x(walk_focus()) - 0xC;
-            s32 y = (s16)obj_last_y(walk_focus()) + offsetY;
 
-            place_targets(hero, x, y, 0, -1);
+            place_targets(hero, (s16)obj_last_x(walk_focus()) - 0xC, (s16)obj_last_y(walk_focus()) + offsetY,
+                          0, -1);
             set_motion_start(hero, 0x200);
         }
         hero->state = hero_detach_wait;
@@ -461,7 +460,7 @@ next:
     }
     particle->x += particle->vx;
     particle->y += particle->vy;
-    height = (particle->z += particle->vz);
+    height = particle->z += particle->vz;
     particle->vz -= 0x66;
     if (((height - 1) + 1) > 0)
     {
@@ -489,14 +488,13 @@ next:
 void spawn_fall_particle(struct Actor *obj)
 {
     s32 speedBase = 0x180;
-    u16 *coins = &gParty->coins;
 
-    if (*coins != 0)
+    if (gParty->coins != 0)
     {
         struct SpriteNode *coin;
         struct SpriteNode *head;
 
-        (*coins)--;
+        gParty->coins--;
         coin = sprite_node_alloc_default();
         coin->x = obj->baseX + 0x600;
         coin->y = obj->baseY;
@@ -747,13 +745,9 @@ void follow_focus_settle(struct Actor *obj)
     {
         if (ACTOR_ACTIVE(hero7C))
         {
-            s32 x = obj->baseX / 0x100 + hero7C->ofsX + 10;
-            s32 y = obj->baseY / 0x100 + hero7C->ofsY;
-            s16 height;
-
-            place_targets(obj, x, y, 0, -1);
-            height = obj->baseZ / 0x100 + 14;
-            hero7C->arcHeight = height;
+            place_targets(obj, obj->baseX / 0x100 + hero7C->ofsX + 10, obj->baseY / 0x100 + hero7C->ofsY, 0,
+                          -1);
+            hero7C->arcHeight = obj->baseZ / 0x100 + 14;
             set_motion_offsets(obj, 0x200);
         }
     }
@@ -761,13 +755,8 @@ void follow_focus_settle(struct Actor *obj)
     {
         if (ACTOR_ACTIVE(obj))
         {
-            s32 x = obj->baseX / 0x100 + obj->ofsX + 14;
-            s32 y = obj->baseY / 0x100 + obj->ofsY;
-            s16 height;
-
-            place_targets(obj, x, y, 0, -1);
-            height = obj->baseZ / 0x100 + 14;
-            obj->arcHeight = height;
+            place_targets(obj, obj->baseX / 0x100 + obj->ofsX + 14, obj->baseY / 0x100 + obj->ofsY, 0, -1);
+            obj->arcHeight = obj->baseZ / 0x100 + 14;
             set_motion_offsets(obj, 0x200);
         }
     }
@@ -814,7 +803,6 @@ void follow_focus_x(struct Actor *body)
     struct World *world = gWorld;
     struct Actor *hero_a = &world->slots[HERO_SLOT_A]->body;
     struct Actor *hero_b = &world->slots[HERO_SLOT_B]->body;
-    s32 particleDelay;
     s32 speed;
     s32 stopX;
 
@@ -827,8 +815,7 @@ void follow_focus_x(struct Actor *body)
         set_body_part(body, 2, 0, -0x24, 1);
 
     /* a falling particle every 16-19 frames */
-    particleDelay = rand_below(4, mt19937_next()) + 0x10;
-    if (particleDelay < (u32)body->paramA0)
+    if ((rand_below(4, mt19937_next()) + 0x10) < (u32)body->paramA0)
     {
         body->paramA0 = 0;
         spawn_fall_particle(body);
@@ -848,7 +835,7 @@ void follow_focus_x(struct Actor *body)
     body->param9C -= 0x19;
 
     /* slide left, but not past the limit */
-    speed = (((body->part->speed / ((body->subTimer * 0x99) / 0x100)) + 1.2) * 256.0);
+    speed = ((body->part->speed / ((body->subTimer * 0x99) / 0x100)) + 1.2) * 256.0;
     body->posX -= speed;
     if (body->posX < body->param9C)
         body->posX = body->param9C;
@@ -861,10 +848,9 @@ void follow_focus_x(struct Actor *body)
         if (ACTOR_ACTIVE(body))
         {
             s32 offsetY = body->sprite->y;
-            s32 x = (s16)obj_last_x(focus_obj()) - 0x30;
-            s32 y = (s16)obj_last_y(focus_obj()) + offsetY;
 
-            place_targets(body, x, y, 0, -1);
+            place_targets(body, (s16)obj_last_x(focus_obj()) - 0x30, (s16)obj_last_y(focus_obj()) + offsetY,
+                          0, -1);
             set_motion_start(body, 0x200);
         }
         body->state = release_other_hero;

@@ -31,32 +31,6 @@
 #include "globals.h"
 #include "hero/hero_moves.h"
 
-/* step_reached with an early exit: the label in front of the second test keeps the progress
-   address from being derived from the step address. */
-static inline u32 step_reached_exit(struct Actor *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (x < 0)
-        x = 0;
-    if (x > 0x7FFF)
-        x = 0x7FFF;
-    if (a->timer > x)
-    {
-        r = 0;
-        goto fail;
-    }
-    t = a->progress;
-    r = 1;
-    if (t >= x)
-        goto done;
-fail:
-    r = 0;
-done:
-    return r;
-}
-
 /* Body state: once hero B's animation ends, plays sound 0x2B and (if B is active, mode 2 or 4)
  * sends B in an arc 0x10 above its target to 0x3C px left of its target plus offsets, on the
  * ground (speed 0x600), and starts B's action 5 (art 0x2000, or 0x204D when B has a pose).
@@ -388,71 +362,12 @@ void hero_b_step_reach_13a4(struct Actor *body)
 #define HERO_ACTION_ARG_POSE 0x204D
 #define HERO_ACTION_ARG_NO_POSE 0x2000
 
-/* Window frame values (0x99) for the three body chains, layer 9 for every listed sprite. */
-static inline void frames_win(struct Actor *a, struct Actor *b, struct Actor *partner)
+/* Actor.flags78 bits 5-7. */
+struct Hero78Bits
 {
-    struct Actor *p;
-    struct HeroLayer *l;
-
-    p = a;
-    while (p != 0)
-    {
-        p->motionSpeed = 0x99;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->motionSpeed = 0x99;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->motionSpeed = 0x99;
-        p = p->child;
-    }
-    l = (struct HeroLayer *)gWorld->layers;
-    while (l != 0)
-    {
-        if (l->sprite != 0)
-            l->sprite->animSpeed = 9;
-        l = l->next;
-    }
-}
-
-/* Full frame values (0x100) for the three body chains, layer 0x10 for every listed sprite. */
-static inline void frames_full(struct Actor *a, struct Actor *b, struct Actor *partner)
-{
-    struct Actor *p;
-    struct HeroLayer *l;
-
-    p = a;
-    while (p != 0)
-    {
-        p->motionSpeed = 0x100;
-        p = p->child;
-    }
-    p = b;
-    while (p != 0)
-    {
-        p->motionSpeed = 0x100;
-        p = p->child;
-    }
-    p = partner;
-    while (p != 0)
-    {
-        p->motionSpeed = 0x100;
-        p = p->child;
-    }
-    l = (struct HeroLayer *)gWorld->layers;
-    while (l != 0)
-    {
-        if (l->sprite != 0)
-            l->sprite->animSpeed = 0x10;
-        l = l->next;
-    }
-}
+    u8 lo : 5;
+    u8 hi : 3;
+};
 
 /* Pair-move state: steps both heroes until hero A has caught up with hero B (A's X at or past
    B's). Then both heroes still on the field take their jump actions, hero A's destination is
@@ -581,7 +496,7 @@ void hero_a_drop_and_land_with_b(struct Actor *body)
         }
         body_a->param9C = 0;
         body_a->paramA0 = 1;
-        body_a->dh = body_a->dh / 2;
+        body_a->dh /= 2;
         SET_TIMING_RESULT(body_b, TIMING_PENDING);
         body->state = hero_a_fall_settle_211c;
     }
@@ -633,9 +548,9 @@ void hero_a_fall_settle_211c(struct Actor *body)
     if (step_reached(bodyB, 0))
     {
         if (gWorld->flagsC.bits.bit3)
-            frames_win(bodyA, bodyB, partner);
+            body_speed_60(bodyA, bodyB, partner);
         else
-            frames_full(bodyA, bodyB, partner);
+            body_speed_100(bodyA, bodyB, partner);
         sprite_objects_draw_obj_tiles(0x4C, 0xC);
     }
 
@@ -654,9 +569,9 @@ void hero_a_fall_settle_211c(struct Actor *body)
         gWorld->mode.bits.f45 |= 3;
         SET_TIMING_RESULT(bodyB, TIMING_MISSED);
         if (gWorld->flagsC.bits.bit3)
-            frames_full(bodyA, bodyB, partner);
+            body_speed_100(bodyA, bodyB, partner);
         else
-            frames_full(bodyA, bodyB, partner);
+            body_speed_100(bodyA, bodyB, partner);
         display_flush();
         obj_free_parts(bodyB);
         goto after_zero;
@@ -671,9 +586,9 @@ void hero_a_fall_settle_211c(struct Actor *body)
         goto after_zero;
     SET_TIMING_RESULT(bodyB, TIMING_MISSED);
     if (gWorld->flagsC.bits.bit3)
-        frames_full(bodyA, bodyB, partner);
+        body_speed_100(bodyA, bodyB, partner);
     else
-        frames_full(bodyA, bodyB, partner);
+        body_speed_100(bodyA, bodyB, partner);
     display_flush();
     obj_free_parts(bodyB);
 
@@ -783,13 +698,11 @@ void hero_pair_scale_and_settle(struct Actor *body)
     s32 progress;
     s32 ratioLo;
     s32 ratioHi;
-    u16 scale;
 
     step_motion(body_b);
-    scale = partner->sprite->scaleY;
     if (partner->sprite->scaleY <= 0xFF)
     {
-        partner->sprite->scaleY = scale + 8;
+        partner->sprite->scaleY += 8;
         if (partner->sprite->scaleY > 0x100)
             partner->sprite->scaleY = 0x100;
     }
@@ -802,9 +715,7 @@ void hero_pair_scale_and_settle(struct Actor *body)
 
     if (body_b->timer <= ratio)
     {
-        s16 *progressPtr = &body_b->progress;
-
-        progress = *progressPtr;
+        progress = body_b->progress;
         inRange = 1;
         if (progress >= ratio)
             goto in_range_done;
@@ -832,15 +743,13 @@ in_range_done:
     }
     if ((body_b->flags.byte & ACTOR_MOTION_DONE) != 0)
     {
-        s32 noPose = -1;
-
-        set_slot_value(0x2E, noPose);
+        set_slot_value(0x2E, -1);
         partner->sprite->scaleY = 0x100;
         effect_spawn_at(0x1E, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
         effect_spawn_at(0x1E, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == noPose)
+            if (body_a->part->id == -1)
                 sprite_set_action(body_a, 8, 0x2000, 0);
             else
                 sprite_set_action(body_a, 8, 0x204D, 0);
@@ -908,7 +817,6 @@ void hero_a_key_toggle_step(struct Actor *body)
     struct World *world = gWorld;
     struct ActorPart *hero_a = world->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero_a->body;
-    s32 rate;
 
     if ((gSys.keys[1].pressed & body_a->paramA0) != 0)
     {
@@ -919,8 +827,7 @@ void hero_a_key_toggle_step(struct Actor *body)
     {
         if (ACTOR_ACTIVE(body_a))
         {
-            rate = DIV(PATH_END, 0x50);
-            body_a->motionStart = rate;
+            body_a->motionStart = DIV(PATH_END, 0x50);
             body_a->progress = 0;
             body_a->flags.bits.absTarget = 0;
         }
@@ -963,9 +870,9 @@ void hero_pair_attach_2dac(struct Actor *body)
         {
             body_a->paramA0 = 0;
             if (gWorld->flagsC.bits.bit3)
-                frames_full(body_a, body_b, partner);
+                body_speed_100(body_a, body_b, partner);
             else
-                frames_full(body_a, body_b, partner);
+                body_speed_100(body_a, body_b, partner);
             obj_free_parts(body_b);
             display_flush();
             body_set_pose(2, body_a, 0x28, -0x18);
@@ -1013,9 +920,9 @@ void hero_pair_attach_2dac(struct Actor *body)
     {
         set_slot_value(0x55, -1);
         if (gWorld->flagsC.bits.bit3)
-            frames_full(body_a, body_b, partner);
+            body_speed_100(body_a, body_b, partner);
         else
-            frames_full(body_a, body_b, partner);
+            body_speed_100(body_a, body_b, partner);
         obj_free_parts(body_b);
         display_flush();
         partner->part->flags111.bits.bit1 = 0;
@@ -1074,13 +981,11 @@ void hero_pair_arrive(struct Actor *body)
     s32 progress;
     s32 ratioLo;
     s32 ratioHi;
-    u16 scale;
 
     step_motion(body_b);
-    scale = partner->sprite->scaleY;
     if (partner->sprite->scaleY <= 0xFF)
     {
-        partner->sprite->scaleY = scale + 8;
+        partner->sprite->scaleY += 8;
         if (partner->sprite->scaleY > 0x100)
             partner->sprite->scaleY = 0x100;
     }
@@ -1093,9 +998,7 @@ void hero_pair_arrive(struct Actor *body)
 
     if (body_b->timer <= ratio)
     {
-        s16 *progressPtr = &body_b->progress;
-
-        progress = *progressPtr;
+        progress = body_b->progress;
         inRange = 1;
         if (progress >= ratio)
             goto in_range_done;
@@ -1123,15 +1026,13 @@ in_range_done:
     }
     if ((body_b->flags.byte & ACTOR_MOTION_DONE) != 0)
     {
-        s32 minus1 = -1;
-
-        set_slot_value(0x2E, minus1);
+        set_slot_value(0x2E, -1);
         partner->sprite->scaleY = 0x100;
         effect_spawn_at(0x1E, body_b->posX / 0x100, body_b->posY / 0x100, body_b->posZ / 0x100, body_b);
         effect_spawn_at(0x1E, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == minus1)
+            if (body_a->part->id == -1)
                 sprite_set_action(body_a, 8, HERO_ACTION_ARG_NO_POSE, 0);
             else
                 sprite_set_action(body_a, 8, HERO_ACTION_ARG_POSE, 0);
@@ -1232,12 +1133,10 @@ void body_step_reset_pose(struct Actor *body)
    hero_a_anim_2032_sprite, which waits for the animation to finish. */
 void hero_a_start_anim_2032(struct Actor *body)
 {
-    struct World *world = gWorld;
-
     struct Actor *bodyA;
 
     {
-        world->mode.bits.hi2 = 3;
+        gWorld->mode.bits.hi2 = 3;
     }
 
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
@@ -1341,9 +1240,8 @@ void hero_a_anim_2032_sprite(struct Actor *body)
 {
     struct World *world = gWorld;
     struct Actor *body_a = &world->slots[HERO_SLOT_A]->body;
-    struct Actor *body_b = &world->slots[HERO_SLOT_B]->body;
 
-    step_motion(body_b);
+    step_motion(&world->slots[HERO_SLOT_B]->body);
     if (body_a->sprite->flags.bits.animDone)
     {
         set_slot_value(0x53, -1);

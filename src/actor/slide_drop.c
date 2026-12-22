@@ -28,14 +28,10 @@
 void obj_spawn_child_412b(struct Actor *obj)
 {
     struct Actor *child;
-    struct ActorPart *part;
-    u32 busy;
 
-    busy = is_state_busy();
-    if (busy == 0)
+    if (is_state_busy() == 0)
     {
-        part = obj->part;
-        child = obj_spawn(part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
+        child = obj_spawn(obj->part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.bit0 = 1;
@@ -76,9 +72,7 @@ void obj_wait_child_then_place(struct Actor *obj)
         obj->u.dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
         {
-            u32 random = mt19937_next();
-
-            obj->targetX = obj->owner->part->homeX + (((random % 0x30) + 0x30) << 8);
+            obj->targetX = obj->owner->part->homeX + (((mt19937_next() % 0x30) + 0x30) << 8);
             obj->targetY = obj->owner->part->homeY;
         }
         obj->targetZ = obj->baseZ;
@@ -225,9 +219,7 @@ void sprite_slide_left(struct Actor *obj)
  * x is at or left of targetX, the timer is set to 1 and the slide stops. */
 void actor_slide_left_to_target(struct Actor *obj)
 {
-    s16 timer = obj->timer;
-
-    if (timer == 0)
+    if (obj->timer == 0)
     {
         s32 newX = obj->posX + -0x200;
 
@@ -264,9 +256,7 @@ void actor_timed_restart(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 left = --obj->timer << 16;
-
-        if (left <= 0)
+        if ((--obj->timer << 16) <= 0)
         {
             if (obj->paramA8 == 0)
                 sprite_set_action(obj, 4, 0, 0);
@@ -369,9 +359,7 @@ void actor_wait_then_action_d(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 timerLeft = --obj->timer << 16;
-
-        if (timerLeft <= 0)
+        if ((--obj->timer << 16) <= 0)
         {
             if (obj->paramA8 == 0)
                 sprite_set_action(obj, 0xD, 0, 0);
@@ -425,9 +413,7 @@ void actor_drop_to_ground(struct Actor *obj)
    at its part's target height, moving to actor_move_to_part_x. */
 void actor_scroll_out_left(struct Actor *obj)
 {
-    s16 ticks = ++obj->timer;
-
-    if (ticks > 0x10)
+    if ((++obj->timer) > 0x10)
     {
         effect_spawn_at(0x1C81, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0;
@@ -447,9 +433,7 @@ void actor_scroll_out_left(struct Actor *obj)
    the song, plays action 0xC and switches to actor_idle_reset. */
 void actor_move_to_part_x(struct Actor *obj)
 {
-    s16 frames = ++obj->timer;
-
-    if (frames > 0x10)
+    if ((++obj->timer) > 0x10)
     {
         effect_spawn_at(0x1C81, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->timer = 0;
@@ -525,9 +509,7 @@ u32 actor_init_random_wait_mode0(struct Actor *obj)
    is set) and moves the object to actor_start_entry. */
 void actor_countdown_then_act(struct Actor *obj)
 {
-    s32 left = --obj->timer << 16;
-
-    if (left <= 0)
+    if ((--obj->timer << 16) <= 0)
     {
         if (obj->paramA8 == 0)
             sprite_set_action(obj, 5, 0, 0);
@@ -681,9 +663,7 @@ void actor_start_motion_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        s32 loopsLeft = --obj->timer << 16;
-
-        if (loopsLeft <= 0)
+        if ((--obj->timer << 16) <= 0)
         {
             sprite_set_action(obj, 5, 0, 0);
             if (obj->u.dx == 0)
@@ -736,9 +716,7 @@ void actor_wait_index_action6(struct Actor *obj)
         return;
     }
     {
-        s32 framesLeft = --obj->timer << 16;
-
-        if (framesLeft <= 0)
+        if ((--obj->timer << 16) <= 0)
         {
             effect_spawn_at(0x1C9F, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
             obj->timer = 15;
@@ -835,9 +813,7 @@ u32 actor_lookup_slot_wait(struct Actor *obj, struct Actor *partner)
  * task list. */
 void actor_timeout_release(struct Actor *obj)
 {
-    s32 framesLeft = --obj->timer << 16;
-
-    if (framesLeft > 0)
+    if ((--obj->timer << 16) > 0)
         return;
     release_object(obj->part);
     task_list_remove(obj->part);

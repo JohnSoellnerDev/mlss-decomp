@@ -452,7 +452,6 @@ void ramp_values_then_remove(struct Actor *obj)
 {
     s32 pa;
     s32 pb;
-    u32 bufOffset;
     u16 *oam;
     s32 pc;
 
@@ -462,8 +461,7 @@ void ramp_values_then_remove(struct Actor *obj)
         pa = DIV(scale_by_18(gShotDirCos[obj->param9C]), obj->timer);
         pb = DIV(scale_by_18(gShotDirSin[obj->param9C]), obj->timer);
         /* gSys[0x888] bit 3 picks the shadow OAM half; each affine group is 0x20 bytes */
-        bufOffset = gSys.oamBank << 10;
-        oam = (u16 *)(((u8 *)&gSys) + 0x80 + bufOffset + (obj->node->layer << 5));
+        oam = (u16 *)(((u8 *)&gSys) + 0x80 + (gSys.oamBank << 10) + (obj->node->layer << 5));
         *(volatile u16 *)&oam[3];
         oam[3] = pa;
         *(volatile u16 *)&oam[7];
@@ -679,13 +677,13 @@ void tick_mode_and_remove_when_low(struct Actor *shot)
     {
         shot->param9C = 0x200;
     }
-    shot->posZ = shot->posZ - shot->param9C;
+    shot->posZ -= shot->param9C;
     if (shot->posZ <= 0x2000)
     {
         obj_list_remove(shot);
         /* cut = hits * 51 */
         cut = (shot->dh << 1) + shot->dh;
-        cut = cut + (cut << 4);
+        cut += cut << 4;
         if (cut <= 0x100)
         {
             shot->part->onceScale = 0x100 - cut;
@@ -817,8 +815,8 @@ void pick_side_random_then_anim(struct Actor *obj)
             hero = mt19937_next() & 1;
             do
             {
-                tries = (tries + 1);
-                hero = (hero + 1);
+                tries++;
+                hero++;
                 hero &= 1;
             } while (gWorld->slots[hero + 6]->body.part->hp == 0 && tries <= 2);
             if (tries > 2)
@@ -883,7 +881,6 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
 {
     s32 speed = 0x200;
     u32 found;
-    u32 rnd;
     s32 i;
     s32 pick;
     s32 slotBase;
@@ -900,7 +897,6 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
     u16 *velY;
     u16 *velX;
     s32 *posH;
-    u16 *wait;
 
     found = lookup_slot(obj, other);
     if (found != 0)
@@ -917,7 +913,6 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
     flags79 = &obj->flags.byte;
     velX = &obj->motionSpeed;
     velY = &obj->motionStart;
-    wait = &obj->timer;
     while (child != NULL)
     {
         if (child->dh == 0x2222)
@@ -925,8 +920,7 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
         child = child->child;
     }
     effect_spawn_at(0x2A6E, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-    rnd = mt19937_next();
-    pick = rnd & 3;
+    pick = mt19937_next() & 3;
     gLinkShotTarget = NULL;
     walk = obj->part->link;
     slotBase = obj->part->id;
@@ -950,7 +944,7 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
     *velX = speed;
     *velY = zero;
     start_motion(obj);
-    *wait = 8;
+    obj->timer = 8;
     obj->state = set_pose_halfword_and_link;
     return 0;
 }
@@ -1722,11 +1716,9 @@ void timer2_anim0(struct Actor *obj)
    (7, 8, 9 or 0xA). Then it arms a 4-frame countdown that places the part, and clears slot 0x42. */
 void random_anim_by_mode(struct Actor *obj)
 {
-    s32 rnd;
     s32 mode;
 
-    rnd = mt19937_next();
-    obj->param9C = mode = rnd & 3;
+    obj->param9C = mode = mt19937_next() & 3;
     switch (mode)
     {
     case 0:

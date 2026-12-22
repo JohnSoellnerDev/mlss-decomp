@@ -25,22 +25,19 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 #include "hero/hero_moves.h"
+#include "hero/timed_press.h"
 
 /* Once hero A is idle (state 0), give hero B its default rate and clear its
    active flag if B is on the field, then switch this body to hero B's
    active animation. */
 void hero_b_set_rate_if_idle(struct Actor *body)
 {
-    struct ActorPart *heroA;
-    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
     s32 aState;
 
-    heroA = gWorld->slots[HERO_SLOT_A];
-    bodyA = &heroA->body;
-    heroB = gWorld->slots[HERO_SLOT_B];
-    bodyB = &heroB->body;
+    bodyA = &(gWorld->slots[HERO_SLOT_A])->body;
+    bodyB = &(gWorld->slots[HERO_SLOT_B])->body;
     aState = (s32)bodyA->state;
     if (aState == 0)
     {
@@ -59,13 +56,11 @@ void hero_b_set_rate_if_idle(struct Actor *body)
    goes on in hero_b_anim_a_and_rate. */
 void hero_b_active_anim_pair(struct Actor *body)
 {
-    struct ActorPart *hero_a;
     struct ActorPart *hero_b;
     struct Actor *body_a;
     struct Actor *body_b;
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    body_a = &hero_a->body;
+    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
     hero_b = gWorld->slots[HERO_SLOT_B];
     body_b = &hero_b->body;
     state_stack_advance_progress(body_b);
@@ -92,11 +87,9 @@ void hero_b_active_anim_pair(struct Actor *body)
    hero_b_pair_step_1948. */
 void hero_b_anim_a_and_rate(struct Actor *body)
 {
-    struct ActorPart *hero_b;
     struct Actor *body_b;
 
-    hero_b = gWorld->slots[HERO_SLOT_B];
-    body_b = &hero_b->body;
+    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
     if (body_b->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(body_b))
@@ -137,65 +130,16 @@ void hero_b_pair_step_1948(struct Actor *body)
         hero_b->flags.bits.absTarget = 0;
     }
 
-    if (TIMING_RESULT(hero_b) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(hero_b, step_start))
+    if (TIMING_RESULT(hero_b) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(hero_a, hero_b, partner);
-        else
-            body_speed_100(hero_a, hero_b, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(hero_b, step_start, 20, hero_a, hero_b, partner);
+        PRESS_WINDOW(hero_b, step_start, step_end, hero_b, B_BUTTON, 0, 0x14, 3, 0, -0x28, hero_a, hero_b,
+                     partner);
     }
-
-    if (step_in_window(hero_b, step_start, step_end))
+    if (TIMING_RESULT(hero_b) == TIMING_PENDING)
     {
-        set_body_part(hero_b, 2, 0, 0x14, 0);
-        if ((gSys.keys[1].pressed & 2) != 0)
-        {
-            body_set_pose(3, hero_b, 0, -0x28);
-            obj_free_parts(hero_b);
-            world_mode_set_bit5();
-            if ((gWorld->mode.bits.m2 & ~2) == 0)
-            {
-                body_speed_reset(hero_a, hero_b, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(hero_b, TIMING_HIT);
-        }
+        PRESS_MISSED(hero_b, step_end, hero_b, B_BUTTON, 0, -0x28, hero_a, hero_b, partner);
     }
-
-    if (TIMING_RESULT(hero_b) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(hero_b, step_end))
-    {
-        world_mode_set_bit5();
-        SET_TIMING_RESULT(hero_b, TIMING_MISSED);
-        body_speed_reset(hero_a, hero_b, partner);
-        display_flush();
-        obj_free_parts(hero_b);
-        goto after_zero;
-    }
-
-    if (hero_b->progress > step_end)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 3) == 0)
-        goto after_zero;
-
-    world_mode_set_bit5();
-    if ((gWorld->mode.bits.m2 & ~2) != 0)
-        goto after_zero;
-
-    SET_TIMING_RESULT(hero_b, TIMING_MISSED);
-    body_speed_reset(hero_a, hero_b, partner);
-    display_flush();
-    obj_free_parts(hero_b);
-    body_set_pose(6, hero_b, 0, -0x28);
-
-after_zero:
     {
         s32 tmode = TIMING_RESULT(hero_b);
         if (tmode != TIMING_PENDING && step_in_window(hero_b, step_start, step_end) && tmode > TIMING_MISSED)
@@ -254,11 +198,9 @@ void hero_a_active_fx_anim_next(struct Actor *body)
  * hero_a_follow_partner_target waits for that progress to finish. */
 void hero_b_slot_anim_rate_next(struct Actor *body)
 {
-    struct ActorPart *hero_b;
     struct Actor *body_b;
 
-    hero_b = gWorld->slots[HERO_SLOT_B];
-    body_b = &hero_b->body;
+    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
     if (body_b->sprite->flags.bits.animDone)
     {
         set_slot_value(0xAF, -1);
@@ -335,7 +277,7 @@ void visible_place_hero_a_active_link_partner(struct Actor *body)
         body_a->cc.bits.low = 0;
         body_a->scale = 0x100;
         resolve_contact_action(body_a, target, 0, 0, 0x0803008B);
-        body_a->count = body_a->count + 1;
+        body_a->count++;
         /* still has hp, or can't be defeated */
         if (target->part->hp > 0 || target->part->flags111.bits.bit1)
         {
@@ -390,17 +332,14 @@ void hero_a_visible_place_on_target(struct Actor *body)
    and the state goes on with hero_a_sprite_active_anim8_to_2520. */
 void hero_a_wide_step_finish(struct Actor *body)
 {
-    struct ActorPart *hero_a;
     struct Actor *body_a;
-    struct ActorPart *data;
     s32 passed;
     register s32 point asm("r2");
     s32 progress;
     u32 lo;
     u32 hi;
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    body_a = &hero_a->body;
+    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
     step_motion(body_a);
     lo = body_a->dhStep;
     hi = body_a->ground;
@@ -419,8 +358,7 @@ done:
     {
         if (ACTOR_ACTIVE(body_a))
         {
-            data = body_a->part;
-            if (data->id == -1)
+            if (body_a->part->id == -1)
                 sprite_set_action(body_a, 6, 0x2000, 0);
             else
                 sprite_set_action(body_a, 6, 0x204D, 0);
@@ -446,14 +384,12 @@ done:
 void hero_pair_place_and_finish(struct Actor *body)
 {
     struct ActorPart *hero_a;
-    struct ActorPart *hero_b;
     struct Actor *body_a;
     struct Actor *body_b;
 
     hero_a = gWorld->slots[HERO_SLOT_A];
     body_a = &hero_a->body;
-    hero_b = gWorld->slots[HERO_SLOT_B];
-    body_b = &hero_b->body;
+    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
     if (body_a->sprite->flags.bits.animDone)
     {
         // Hero A: place at the target and start moving.
@@ -694,65 +630,15 @@ void hero_a_step_window_2fec(struct Actor *body)
         heroA->flags.bits.absTarget = 0;
     }
 
-    if (TIMING_RESULT(heroA) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(heroA, leadStep))
+    if (TIMING_RESULT(heroA) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(heroA, heroB, partner);
-        else
-            body_speed_100(heroA, heroB, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(heroA, leadStep, 20, heroA, heroB, partner);
+        PRESS_WINDOW(heroA, stepLo, stepEnd, heroB, B_BUTTON, 0x14, 0, 1, 0, -0x28, heroA, heroB, partner);
     }
-
-    if (step_in_window(heroA, stepLo, stepEnd))
+    if (TIMING_RESULT(heroA) == TIMING_PENDING)
     {
-        set_body_part(heroB, 2, 0x14, 0, 0);
-        if ((gSys.keys[1].pressed & 2) != 0)
-        {
-            body_set_pose(1, heroB, 0, -0x28);
-            obj_free_parts(heroB);
-            world_mode_set_bit5();
-            if (!world_mode_bit2())
-            {
-                body_speed_reset(heroA, heroB, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(heroA, TIMING_HIT);
-        }
+        PRESS_MISSED(heroA, stepEnd, heroB, B_BUTTON, 0, -0x28, heroA, heroB, partner);
     }
-
-    if (TIMING_RESULT(heroA) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(heroA, stepEnd))
-    {
-        world_mode_set_bit5();
-        SET_TIMING_RESULT(heroA, TIMING_MISSED);
-        body_speed_reset(heroA, heroB, partner);
-        display_flush();
-        obj_free_parts(heroB);
-        goto after_zero;
-    }
-
-    if (heroA->progress > stepEnd)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 3) == 0)
-        goto after_zero;
-
-    world_mode_set_bit5();
-    if (world_mode_bit2())
-        goto after_zero;
-
-    SET_TIMING_RESULT(heroA, TIMING_MISSED);
-    body_speed_reset(heroA, heroB, partner);
-    display_flush();
-    obj_free_parts(heroB);
-    body_set_pose(6, heroB, 0, -0x28);
-
-after_zero:
     {
         s32 timerMode = TIMING_RESULT(heroA);
         if (timerMode != TIMING_PENDING && step_in_window(heroA, stepMid, stepEnd) &&
@@ -993,65 +879,16 @@ void hero_a_walk_to_partner_3cb8(struct Actor *body)
         hero_a->flags.bits.absTarget = 0;
     }
 
-    if (TIMING_RESULT(hero_a) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(hero_a, lead10))
+    if (TIMING_RESULT(hero_a) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(hero_a, hero_b, partner);
-        else
-            body_speed_100(hero_a, hero_b, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(hero_a, lead10, 20, hero_a, hero_b, partner);
+        PRESS_WINDOW(hero_a, lead8, step_end, hero_b, B_BUTTON, 0x18, 0, 1, 0, -0x28, hero_a, hero_b,
+                     partner);
     }
-
-    if (step_in_window(hero_a, lead8, step_end))
+    if (TIMING_RESULT(hero_a) == TIMING_PENDING)
     {
-        set_body_part(hero_b, 2, 0x18, 0, 0);
-        if ((gSys.keys[1].pressed & 2) != 0)
-        {
-            body_set_pose(1, hero_b, 0, -0x28);
-            obj_free_parts(hero_b);
-            world_mode_set_bit5();
-            if ((gWorld->mode.bits.m2 & ~2) == 0)
-            {
-                body_speed_reset(hero_a, hero_b, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(hero_a, TIMING_HIT);
-        }
+        PRESS_MISSED(hero_a, step_end, hero_b, B_BUTTON, 0, -0x28, hero_a, hero_b, partner);
     }
-
-    if (TIMING_RESULT(hero_a) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(hero_a, step_end))
-    {
-        world_mode_set_bit5();
-        SET_TIMING_RESULT(hero_a, TIMING_MISSED);
-        body_speed_reset(hero_a, hero_b, partner);
-        display_flush();
-        obj_free_parts(hero_b);
-        goto after_zero;
-    }
-
-    if (hero_a->progress > step_end)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 3) == 0)
-        goto after_zero;
-
-    world_mode_set_bit5();
-    if ((gWorld->mode.bits.m2 & ~2) != 0)
-        goto after_zero;
-
-    SET_TIMING_RESULT(hero_a, TIMING_MISSED);
-    body_speed_reset(hero_a, hero_b, partner);
-    display_flush();
-    obj_free_parts(hero_b);
-    body_set_pose(6, hero_b, 0, -0x28);
-
-after_zero:
     {
         s32 timer_mode = TIMING_RESULT(hero_a);
         if (timer_mode != TIMING_PENDING && step_in_window(hero_a, step_start, step_end) &&
@@ -1258,7 +1095,6 @@ static inline s32 link_partner(struct Actor *a, struct Actor *partner, u32 cb)
    then the sprite's end flag moves the hero to its next state. */
 void hero_a_step_window_c491c(struct Actor *body)
 {
-    struct ActorPart *heroAObj;
     struct Actor *heroA;
     struct Actor *heroB;
     struct Actor *partner;
@@ -1270,8 +1106,7 @@ void hero_a_step_window_c491c(struct Actor *body)
     u32 cb;
     s32 link;
 
-    heroAObj = gWorld->slots[HERO_SLOT_A];
-    heroA = &heroAObj->body;
+    heroA = &(gWorld->slots[HERO_SLOT_A])->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     end = PATH_END;
@@ -1285,68 +1120,15 @@ void hero_a_step_window_c491c(struct Actor *body)
     if (heroA->progress < end)
         heroA->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(heroA) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(heroA, lead10))
+    if (TIMING_RESULT(heroA) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(heroA, heroB, partner);
-        else
-            body_speed_100(heroA, heroB, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(heroA, lead10, 20, heroA, heroB, partner);
+        PRESS_WINDOW(heroA, lead6, end, heroA, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, heroA, heroB, partner);
     }
-
-    if (step_in_window(heroA, lead6, end))
+    if (TIMING_RESULT(heroA) == TIMING_PENDING)
     {
-        set_body_part(heroA, 1, 0x18, 0, 0);
-        if ((gSys.keys[1].pressed & 1) != 0)
-        {
-            body_set_pose(2, heroA, 0x14, -0x14);
-            obj_free_parts(heroA);
-            world_mode_set_bit4();
-            if (!world_mode_bit3())
-            {
-                body_speed_reset(heroA, heroB, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(heroA, TIMING_HIT);
-        }
+        PRESS_MISSED(heroA, end, heroA, A_BUTTON, 0x14, -0x14, heroA, heroB, partner);
     }
-
-    if (TIMING_RESULT(heroA) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(heroA, end))
-    {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(heroA, TIMING_MISSED);
-        body_speed_reset(heroA, heroB, partner);
-        display_flush();
-        obj_free_parts(heroA);
-        goto after_zero;
-    }
-
-    if (heroA->progress > end)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 1) == 0)
-    {
-        if ((gSys.keys[1].pressed & 3) == 0)
-            goto after_zero;
-    }
-
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto after_zero;
-
-    SET_TIMING_RESULT(heroA, TIMING_MISSED);
-    body_speed_reset(heroA, heroB, partner);
-    display_flush();
-    obj_free_parts(heroA);
-    body_set_pose(6, heroA, 0x14, -0x14);
-
-after_zero:
     {
         s32 tmode = TIMING_RESULT(heroA);
 
@@ -1396,7 +1178,6 @@ after_zero:
    over to hero_a_active_fx_anim_ready_b. */
 void hero_a_step_pose_c5054(struct Actor *body)
 {
-    struct ActorPart *hero_a;
     struct Actor *heroA;
     struct Actor *heroB;
     struct Actor *partner;
@@ -1408,8 +1189,7 @@ void hero_a_step_pose_c5054(struct Actor *body)
     u32 linkCb;
     s32 linked;
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    heroA = &hero_a->body;
+    heroA = &(gWorld->slots[HERO_SLOT_A])->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepEnd = PATH_END;
@@ -1423,68 +1203,15 @@ void hero_a_step_pose_c5054(struct Actor *body)
     if (heroA->progress < stepEnd)
         heroA->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(heroA) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(heroA, lead10))
+    if (TIMING_RESULT(heroA) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(heroA, heroB, partner);
-        else
-            body_speed_100(heroA, heroB, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(heroA, lead10, 20, heroA, heroB, partner);
+        PRESS_WINDOW(heroA, lead6, stepEnd, heroA, A_BUTTON, 0x18, 0, 2, 0x14, -0x14, heroA, heroB, partner);
     }
-
-    if (step_in_window(heroA, lead6, stepEnd))
+    if (TIMING_RESULT(heroA) == TIMING_PENDING)
     {
-        set_body_part(heroA, 1, 0x18, 0, 0);
-        if ((gSys.keys[1].pressed & 1) != 0)
-        {
-            body_set_pose(2, heroA, 0x14, -0x14);
-            obj_free_parts(heroA);
-            world_mode_set_bit4();
-            if (!world_mode_bit3())
-            {
-                body_speed_reset(heroA, heroB, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(heroA, TIMING_HIT);
-        }
+        PRESS_MISSED(heroA, stepEnd, heroA, A_BUTTON, 0x14, -0x14, heroA, heroB, partner);
     }
-
-    if (TIMING_RESULT(heroA) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(heroA, stepEnd))
-    {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(heroA, TIMING_MISSED);
-        body_speed_reset(heroA, heroB, partner);
-        display_flush();
-        obj_free_parts(heroA);
-        goto after_zero;
-    }
-
-    if (heroA->progress > stepEnd)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 1) == 0)
-    {
-        if ((gSys.keys[1].pressed & 3) == 0)
-            goto after_zero;
-    }
-
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto after_zero;
-
-    SET_TIMING_RESULT(heroA, TIMING_MISSED);
-    body_speed_reset(heroA, heroB, partner);
-    display_flush();
-    obj_free_parts(heroA);
-    body_set_pose(6, heroA, 0x14, -0x14);
-
-after_zero:
     {
         s32 tmode = TIMING_RESULT(heroA);
 
@@ -1644,7 +1371,6 @@ void hero_a_jitter_place_near_partner(struct Actor *body)
    the hero switches to the timer pose state. */
 void hero_a_jitter_step_5ca4(struct Actor *body)
 {
-    struct ActorPart *hero_a;
     struct Actor *body_a;
     struct Actor *body_b;
     struct Actor *partner;
@@ -1655,8 +1381,7 @@ void hero_a_jitter_step_5ca4(struct Actor *body)
     s32 stepLo;
     void (*fn)(struct Actor *);
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    body_a = &hero_a->body;
+    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepEnd = PATH_END;
@@ -1670,68 +1395,16 @@ void hero_a_jitter_step_5ca4(struct Actor *body)
     if (body_a->progress < stepEnd)
         body_a->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(body_a) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(body_a, leadStep))
+    if (TIMING_RESULT(body_a) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(body_a, body_b, partner);
-        else
-            body_speed_100(body_a, body_b, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
-    }
-
-    if (step_in_window(body_a, stepLo, stepEnd))
-    {
-        set_body_part(body_a, 1, 0, 0x14, 0);
-        if ((gSys.keys[1].pressed & 1) != 0)
+        PRESS_SLOW_DOWN(body_a, leadStep, 20, body_a, body_b, partner);
+        PRESS_WINDOW(body_a, stepLo, stepEnd, body_a, 1, 0, 0x14, 2, 0x14, -0x14, body_a, body_b, partner);
+        if (TIMING_RESULT(body_a) == TIMING_PENDING)
         {
-            body_set_pose(2, body_a, 0x14, -0x14);
-            obj_free_parts(body_a);
-            world_mode_set_bit4();
-            if (!world_mode_bit3())
-            {
-                body_speed_reset(body_a, body_b, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(body_a, TIMING_HIT);
+            PRESS_MISSED(body_a, stepEnd, body_a, 1, 0x14, -0x14, body_a, body_b, partner);
         }
     }
 
-    if (TIMING_RESULT(body_a) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(body_a, stepEnd))
-    {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(body_a, TIMING_MISSED);
-        body_speed_reset(body_a, body_b, partner);
-        display_flush();
-        obj_free_parts(body_a);
-        goto after_zero;
-    }
-
-    if (body_a->progress > stepEnd)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 1) == 0)
-    {
-        if ((gSys.keys[1].pressed & 3) == 0)
-            goto after_zero;
-    }
-
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto after_zero;
-
-    SET_TIMING_RESULT(body_a, TIMING_MISSED);
-    body_speed_reset(body_a, body_b, partner);
-    display_flush();
-    obj_free_parts(body_a);
-    body_set_pose(6, body_a, 0x14, -0x14);
-
-after_zero:
     {
         s32 timerMode = TIMING_RESULT(body_a);
         if (timerMode != TIMING_PENDING && step_in_window(body_a, stepMid, stepEnd) &&
@@ -1771,7 +1444,6 @@ extern s8 gJitterRange2[];
    at the partner and sets the next state. */
 void hero_pair_timer_pose_6344(struct Actor *body)
 {
-    struct ActorPart *hero_a_hero;
     struct Actor *hero_a;
     struct Actor *hero_b;
     struct Actor *partner;
@@ -1784,8 +1456,7 @@ void hero_pair_timer_pose_6344(struct Actor *body)
     s32 y;
     void (*next_state)(struct Actor *);
 
-    hero_a_hero = gWorld->slots[HERO_SLOT_A];
-    hero_a = &hero_a_hero->body;
+    hero_a = &(gWorld->slots[HERO_SLOT_A])->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_end = PATH_END;
@@ -1799,68 +1470,16 @@ void hero_pair_timer_pose_6344(struct Actor *body)
     if (hero_a->progress < step_end)
         hero_a->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(hero_a) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(hero_a, lead10))
+    if (TIMING_RESULT(hero_a) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(hero_a, hero_b, partner);
-        else
-            body_speed_100(hero_a, hero_b, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(hero_a, lead10, 20, hero_a, hero_b, partner);
+        PRESS_WINDOW(hero_a, lo, step_end, hero_a, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, hero_a, hero_b,
+                     partner);
     }
-
-    if (step_in_window(hero_a, lo, step_end))
+    if (TIMING_RESULT(hero_a) == TIMING_PENDING)
     {
-        set_body_part(hero_a, 1, 0, 0x14, 0);
-        if ((gSys.keys[1].pressed & 1) != 0)
-        {
-            body_set_pose(2, hero_a, 0x14, -0x14);
-            obj_free_parts(hero_a);
-            world_mode_set_bit4();
-            if (!world_mode_bit3())
-            {
-                body_speed_reset(hero_a, hero_b, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(hero_a, TIMING_HIT);
-        }
+        PRESS_MISSED(hero_a, step_end, hero_a, A_BUTTON, 0x14, -0x14, hero_a, hero_b, partner);
     }
-
-    if (TIMING_RESULT(hero_a) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(hero_a, step_end))
-    {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(hero_a, TIMING_MISSED);
-        body_speed_reset(hero_a, hero_b, partner);
-        display_flush();
-        obj_free_parts(hero_a);
-        goto after_zero;
-    }
-
-    if (hero_a->progress > step_end)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 1) == 0)
-    {
-        if ((gSys.keys[1].pressed & 3) == 0)
-            goto after_zero;
-    }
-
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto after_zero;
-
-    SET_TIMING_RESULT(hero_a, TIMING_MISSED);
-    body_speed_reset(hero_a, hero_b, partner);
-    display_flush();
-    obj_free_parts(hero_a);
-    body_set_pose(6, hero_a, 0x14, -0x14);
-
-after_zero:
     {
         s32 timer_mode = TIMING_RESULT(hero_a);
         if (timer_mode != TIMING_PENDING && step_in_window(hero_a, step_start, step_end) &&
@@ -2165,7 +1784,6 @@ void hero_a_phase_place_or_next(struct Actor *body)
    action and hands over to hero_pair_b_advance_place_finish. */
 void hero_pair_timer_step_080c7104(struct Actor *body)
 {
-    struct ActorPart *hero_a;
     struct Actor *heroA;
     struct Actor *heroB;
     struct Actor *partner;
@@ -2177,8 +1795,7 @@ void hero_pair_timer_step_080c7104(struct Actor *body)
     s32 oldMode;
     void (*fn)(struct Actor *);
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    heroA = &hero_a->body;
+    heroA = &(gWorld->slots[HERO_SLOT_A])->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     stepEnd = PATH_END;
@@ -2434,7 +2051,6 @@ void hero_a_place_near_partner_if_b_active(struct Actor *body)
    and the link to the partner (or the pair step) comes next. */
 void hero_a_jitter_step_alt_7d58(struct Actor *body)
 {
-    struct ActorPart *hero_a;
     struct Actor *a_body;
     struct Actor *b_body;
     struct Actor *partner;
@@ -2445,8 +2061,7 @@ void hero_a_jitter_step_alt_7d58(struct Actor *body)
     s32 step_lo;
     void (*fn)(struct Actor *);
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    a_body = &hero_a->body;
+    a_body = &(gWorld->slots[HERO_SLOT_A])->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_end = PATH_END;
@@ -2460,68 +2075,16 @@ void hero_a_jitter_step_alt_7d58(struct Actor *body)
     if (a_body->progress < step_end)
         a_body->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(a_body) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(a_body, lead_step))
+    if (TIMING_RESULT(a_body) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(a_body, b_body, partner);
-        else
-            body_speed_100(a_body, b_body, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(a_body, lead_step, 20, a_body, b_body, partner);
+        PRESS_WINDOW(a_body, step_lo, step_end, a_body, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, a_body, b_body,
+                     partner);
     }
-
-    if (step_in_window(a_body, step_lo, step_end))
+    if (TIMING_RESULT(a_body) == TIMING_PENDING)
     {
-        set_body_part(a_body, 1, 0, 0x14, 0);
-        if ((gSys.keys[1].pressed & 1) != 0)
-        {
-            body_set_pose(2, a_body, 0x14, -0x14);
-            obj_free_parts(a_body);
-            world_mode_set_bit4();
-            if (!world_mode_bit3())
-            {
-                body_speed_reset(a_body, b_body, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(a_body, TIMING_HIT);
-        }
+        PRESS_MISSED(a_body, step_end, a_body, A_BUTTON, 0x14, -0x14, a_body, b_body, partner);
     }
-
-    if (TIMING_RESULT(a_body) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(a_body, step_end))
-    {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(a_body, TIMING_MISSED);
-        body_speed_reset(a_body, b_body, partner);
-        display_flush();
-        obj_free_parts(a_body);
-        goto after_zero;
-    }
-
-    if (a_body->progress > step_end)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 1) == 0)
-    {
-        if ((gSys.keys[1].pressed & 3) == 0)
-            goto after_zero;
-    }
-
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto after_zero;
-
-    SET_TIMING_RESULT(a_body, TIMING_MISSED);
-    body_speed_reset(a_body, b_body, partner);
-    display_flush();
-    obj_free_parts(a_body);
-    body_set_pose(6, a_body, 0x14, -0x14);
-
-after_zero:
     {
         /* a timer mode above 1 inside the window links to the partner */
         s32 timer_mode = TIMING_RESULT(a_body);
@@ -2554,7 +2117,6 @@ after_zero:
    is cleared, with a spark effect when the partner has the matching flags. */
 void hero_a_pair_step_83f8(struct Actor *body)
 {
-    struct ActorPart *hero_a;
     struct Actor *a_body;
     struct Actor *b_body;
     struct Actor *partner;
@@ -2567,8 +2129,7 @@ void hero_a_pair_step_83f8(struct Actor *body)
     s32 fx_y;
     void (*fn)(struct Actor *);
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    a_body = &hero_a->body;
+    a_body = &(gWorld->slots[HERO_SLOT_A])->body;
     b_body = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
     step_end = PATH_END;
@@ -2582,68 +2143,16 @@ void hero_a_pair_step_83f8(struct Actor *body)
     if (a_body->progress < step_end)
         a_body->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(a_body) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(a_body, lead_step))
+    if (TIMING_RESULT(a_body) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(a_body, b_body, partner);
-        else
-            body_speed_100(a_body, b_body, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(a_body, lead_step, 20, a_body, b_body, partner);
+        PRESS_WINDOW(a_body, step_lo, step_end, a_body, A_BUTTON, 0, 0x14, 2, 0x14, -0x14, a_body, b_body,
+                     partner);
     }
-
-    if (step_in_window(a_body, step_lo, step_end))
+    if (TIMING_RESULT(a_body) == TIMING_PENDING)
     {
-        set_body_part(a_body, 1, 0, 0x14, 0);
-        if ((gSys.keys[1].pressed & 1) != 0)
-        {
-            body_set_pose(2, a_body, 0x14, -0x14);
-            obj_free_parts(a_body);
-            world_mode_set_bit4();
-            if (!world_mode_bit3())
-            {
-                body_speed_reset(a_body, b_body, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(a_body, TIMING_HIT);
-        }
+        PRESS_MISSED(a_body, step_end, a_body, A_BUTTON, 0x14, -0x14, a_body, b_body, partner);
     }
-
-    if (TIMING_RESULT(a_body) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(a_body, step_end))
-    {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(a_body, TIMING_MISSED);
-        body_speed_reset(a_body, b_body, partner);
-        display_flush();
-        obj_free_parts(a_body);
-        goto after_zero;
-    }
-
-    if (a_body->progress > step_end)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 1) == 0)
-    {
-        if ((gSys.keys[1].pressed & 3) == 0)
-            goto after_zero;
-    }
-
-    world_mode_set_bit4();
-    if (world_mode_bit3())
-        goto after_zero;
-
-    SET_TIMING_RESULT(a_body, TIMING_MISSED);
-    body_speed_reset(a_body, b_body, partner);
-    display_flush();
-    obj_free_parts(a_body);
-    body_set_pose(6, a_body, 0x14, -0x14);
-
-after_zero:
     {
         /* a timer mode above 1 inside the window links to the partner */
         s32 timer_mode = TIMING_RESULT(a_body);
@@ -2879,7 +2388,6 @@ void hero_b_step_active_to_176c(struct Actor *body)
    hero_pair_pose_setup_place_finish and schedules the partner's pose task. Returns 1. */
 u32 hero_pair_start_store_pose(struct Actor *body)
 {
-    struct ActorPart *data;
     struct BroStats *partyRec;
     struct Actor *body_a;
     struct Actor *body_b;
@@ -2887,8 +2395,7 @@ u32 hero_pair_start_store_pose(struct Actor *body)
     const u8 *anim;
 
     partyRec = gParty->bros - (body->part->id + 1);
-    data = body->part;
-    data->damageScale = partyRec->unk2A;
+    body->part->damageScale = partyRec->unk2A;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
@@ -2919,8 +2426,6 @@ u32 hero_pair_start_store_pose(struct Actor *body)
  */
 void hero_pair_pose_setup_place_finish(struct Actor *body)
 {
-    struct ActorPart *hero_a;
-    struct ActorPart *hero_b;
     struct Actor *body_a;
     struct Actor *body_b;
     struct ActorPart *data;
@@ -2942,10 +2447,8 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     mode_bits = (lowFlag + (highFlag << 1)) << 6;
     world->mode.byte = (world->mode.byte & 0x3F) | mode_bits;
 
-    hero_a = gWorld->slots[HERO_SLOT_A];
-    body_a = &hero_a->body;
-    hero_b = gWorld->slots[HERO_SLOT_B];
-    body_b = &hero_b->body;
+    body_a = &(gWorld->slots[HERO_SLOT_A])->body;
+    body_b = &(gWorld->slots[HERO_SLOT_B])->body;
     body_b->drawDepth = body_a->drawDepth - 0x10;
     set_slot_value(0x53, -1);
 

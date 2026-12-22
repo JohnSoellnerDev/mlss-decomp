@@ -104,7 +104,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
             y = obj->y + ((gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1);
             obj->vx += obj->accelX;
             fall = (s16)grav + obj->accelY;
-            obj->vy = obj->vy + fall;
+            obj->vy += fall;
             obj->x += (s16)obj->vx;
             obj->y = y + (s16)obj->vy;
             if ((obj->unk2E & 1) == 0)
@@ -134,7 +134,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
                 obj_get_sprite((struct TransObj *)obj)->rotation = 0;
                 obj->vx += obj->accelX;
                 fall = (s16)grav + obj->accelY;
-                obj->vy = obj->vy + fall;
+                obj->vy += fall;
                 obj->x += (s16)obj->vx;
                 obj->y += (s16)obj->vy;
                 if (obj->y >= ((view_coord(view, obj->x) << 16) >> 8) - 0x1000)
@@ -165,7 +165,7 @@ u32 obj_behavior_e220(struct BobObj *obj, void *view, u16 gravity, u32 unused, u
                 y = obj->y + ((gCosineTable[obj->bobPhase & 0xFF] / 64) >> 1);
                 obj->vx += obj->accelX;
                 fall = (s16)grav + obj->accelY;
-                obj->vy = obj->vy + fall;
+                obj->vy += fall;
                 obj->x += (s16)obj->vx;
                 obj->y = y + (s16)obj->vy;
                 if ((obj->unk2E & 1) == 0)
@@ -327,10 +327,10 @@ u32 obj_behavior_e1e0(struct HomingObj *obj, u32 ctx, u16 gravity, s32 *view, u8
             }
             break;
         case HOMING_KNOCKED:
-            obj->vx = obj->vx + obj->heading;
+            obj->vx += obj->heading;
             fall = (s16)gravity;
             fall += obj->extraGravity;
-            obj->vy = obj->vy + fall;
+            obj->vy += fall;
             obj->x += (s16)obj->vx;
             y = obj->y + (s16)obj->vy;
             obj->y = y;

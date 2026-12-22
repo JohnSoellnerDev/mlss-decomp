@@ -119,25 +119,22 @@ static inline void pose_set_mode_one(struct Actor *obj)
 void obj_timed_spawn_child(struct Actor *obj)
 {
     struct Actor *child;
-    u16 timer;
 
     register s16 *dxp asm("r3") = &obj->u.dx;
     s16 *dyp = &obj->dy;
-    u16 *dhp = &obj->dh;
 
-    *dhp = *dhp + obj->dhStep;
+    obj->dh += obj->dhStep;
     obj->posX = obj->baseX + *dxp;
     obj->posY = obj->baseY + *dyp;
-    obj->posZ = obj->baseZ + (s16)*dhp;
-    timer = obj->timer;
+    obj->posZ = obj->baseZ + obj->dh;
     if (obj->timer > 0)
     {
-        obj->timer = timer - 1;
+        obj->timer--;
         return;
     }
     if (obj->paramA8 > 0)
     {
-        obj->paramA8 = obj->paramA8 - 1;
+        obj->paramA8--;
         child = obj_spawn(obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetZ,
                           obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
@@ -180,7 +177,7 @@ void obj_timed_bounce_or_finish(struct Actor *obj)
     obj->posZ = obj->baseZ + *dh;
     if (obj->timer > 0)
     {
-        obj->timer = obj->timer - 1;
+        obj->timer--;
         if (obj->timer == 0)
         {
             if (lookup_slot(obj, 0, 0) != 0)
@@ -223,7 +220,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
 
     obj->u.dx = (obj->u.dx * 253) / 0x100;
     obj->dy = (obj->dy * 253) / 0x100;
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     obj->posZ = obj->baseZ + obj->dh;
@@ -273,7 +270,7 @@ void obj_settle_step_land_slot69(struct Actor *obj)
     }
     obj->u.dx = scaledX >> 8;
     obj->dy = (obj->dy * 253) / 0x100;
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     obj->posX = obj->baseX + obj->u.dx;
     obj->posY = obj->baseY + obj->dy;
     height = obj->baseZ + obj->dh;
@@ -311,7 +308,7 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
     obj->posZ = obj->baseZ + *dh;
     if (obj->timer > 0)
     {
-        obj->timer = obj->timer - 1;
+        obj->timer--;
     }
     else
     {
@@ -360,14 +357,14 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
 
     obj->posX = obj->baseX + obj->u.dx;
     obj->posZ = obj->baseZ + obj->dh;
-    obj->dh = obj->dh - 0x5E;
+    obj->dh -= 0x5E;
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posZ / 0x100;
     offset_three_words_camera(&screenX, &screenY, &screenH, 0);
     if (obj->timer > 0)
     {
-        obj->timer = obj->timer - 1;
+        obj->timer--;
     }
     else
     {
@@ -452,19 +449,17 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
  */
 void obj_child_trail_update(struct Actor *obj)
 {
-    s16 *dx = &obj->u.dx;
     struct Actor *child;
     struct SpriteNode *node;
     struct SpriteNode *tail;
     struct SpriteNode *head;
-    s32 *left;
     s32 screenX;
     s32 screenY;
     s32 screenH;
 
-    *dx += 4;
-    obj->posX += (*dx * obj->targetX) / 0x4000;
-    obj->posY += (*dx * obj->targetY) / 0x4000;
+    obj->u.dx += 4;
+    obj->posX += (obj->u.dx * obj->targetX) / 0x4000;
+    obj->posY += (obj->u.dx * obj->targetY) / 0x4000;
     obj->posZ = obj->posZ * 240 / 256;
     child = obj->child;
     for (node = (struct SpriteNode *)child->node->chain; node != NULL; node = node->next)
@@ -485,15 +480,14 @@ void obj_child_trail_update(struct Actor *obj)
     offset_three_words_camera(&screenX, &screenY, &screenH, 0);
     if (child->timer <= 15 && screenX > 0)
     {
-        left = &child->paramA8;
-        if (*left != 0)
+        if (child->paramA8 != 0)
         {
-            (*left)--;
+            child->paramA8--;
         }
         else
         {
             child->timer++;
-            *left = 5;
+            child->paramA8 = 5;
             node = sprite_node_alloc(obj->posX, obj->posY, obj->posZ);
             node->life = 20;
             tail->next = node;

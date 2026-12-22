@@ -36,7 +36,6 @@ struct PoseTable
  * then the body moves to hero_pose_and_fx and the partner's pose task is scheduled. */
 u32 pair_heroes_with_partner(struct Actor *body)
 {
-    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
     struct Actor *partner;
@@ -46,8 +45,7 @@ u32 pair_heroes_with_partner(struct Actor *body)
     poseEntry = (u8 *)gParty - (body->part->id * 60 + 0x3C);
     body->part->damageScale = ((struct PoseTable *)poseEntry)->value2A;
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
-    heroB = gWorld->slots[HERO_SLOT_B];
-    bodyB = &heroB->body;
+    bodyB = &(gWorld->slots[HERO_SLOT_B])->body;
     partner = body->owner;
     bodyB->owner = partner;
     bodyA->owner = partner;
@@ -76,11 +74,9 @@ u32 pair_heroes_with_partner(struct Actor *body)
  */
 void hero_pose_and_fx(struct Actor *body)
 {
-    struct ActorPart *hero;
     struct Actor *bodyA;
 
-    hero = gWorld->slots[HERO_SLOT_A];
-    bodyA = &hero->body;
+    bodyA = &(gWorld->slots[HERO_SLOT_A])->body;
     if (body->part->status & 0x400)
     {
         body->motionSpeed = 0x199;
@@ -161,13 +157,11 @@ void hero_advance_and_pose(struct Actor *body)
  */
 void hero_a_move_to_partner_target(struct Actor *body)
 {
-    struct ActorPart *hero;
     struct Actor *heroA;
     struct Actor *target;
     s32 height;
 
-    hero = gWorld->slots[HERO_SLOT_A];
-    heroA = &hero->body;
+    heroA = &(gWorld->slots[HERO_SLOT_A])->body;
     target = body->owner;
     /* sprite flags bit 3: the animation has finished */
     if (heroA->sprite->flags.bits.animDone)
@@ -209,27 +203,6 @@ void hero_a_move_to_partner_target(struct Actor *body)
         heroA->u.dx &= 0xFFF;
         body->state = hero_a_move_to_partner_step;
     }
-}
-
-/* Step length within x and progress at least x (x not clamped). */
-static inline u32 step_reached_at(struct Actor *a, s32 x)
-{
-    u32 r;
-    s32 t;
-
-    if (a->timer > x)
-    {
-        r = 0;
-        goto fail;
-    }
-    t = a->progress;
-    r = 1;
-    if (t >= x)
-        goto done;
-fail:
-    r = 0;
-done:
-    return r;
 }
 
 void hero_a_move_to_partner_step(struct Actor *body)
@@ -649,11 +622,9 @@ reached_done:
    stopped and its sprite's mirror and mode bits are cleared. Then this body's state and unk74 reset. */
 void hero_a_end_anim_clear(struct Actor *body)
 {
-    struct ActorPart *hero;
     struct Actor *heroBody;
 
-    hero = gWorld->slots[HERO_SLOT_A];
-    heroBody = &hero->body;
+    heroBody = &(gWorld->slots[HERO_SLOT_A])->body;
     if (heroBody->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(heroBody))
@@ -902,7 +873,7 @@ void hero_b_move_to_partner_target(struct Actor *body)
                 sprite_set_action(body_b, 5, 0x204D, 0);
             body_b->sprite->flags.bits.mode = 1;
         }
-        body_b->u.dx = body_b->u.dx & 0xFFF;
+        body_b->u.dx &= 0xFFF;
         body->state = hero_b_move_to_partner_step;
     }
 }
@@ -973,9 +944,8 @@ after:
     {
         s32 dx = heroBody->dhStep;
         s32 dy = heroBody->ground;
-        s32 peak = DIV(dy << 14, dx);
 
-        if (step_reached_at(heroBody, peak) && ACTOR_ACTIVE(heroBody))
+        if (step_reached_at(heroBody, DIV(dy << 14, dx)) && ACTOR_ACTIVE(heroBody))
         {
             if (heroBody->part->id == -1)
                 sprite_set_action(heroBody, 6, 0x2000, 0);
@@ -1137,15 +1107,11 @@ done:
 // (0x2002 unposed, 0x204F posed) facing along their span, and hand over to finish_rebuild_checked.
 void hero_pair_place_both_finish_t399(void)
 {
-    struct ActorPart *heroA;
-    struct ActorPart *heroB;
     struct Actor *bodyA;
     struct Actor *bodyB;
 
-    heroA = gWorld->slots[HERO_SLOT_A];
-    bodyA = &heroA->body;
-    heroB = gWorld->slots[HERO_SLOT_B];
-    bodyB = &heroB->body;
+    bodyA = &(gWorld->slots[HERO_SLOT_A])->body;
+    bodyB = &(gWorld->slots[HERO_SLOT_B])->body;
     if (bodyB->sprite->flags.bits.animDone)
     {
         // Hero A: place at the target and start moving.
@@ -1328,11 +1294,9 @@ check:
  * the hero's animation to action 0 and clears its mirror and sprite mode. Then clears this body's state and unk74. */
 void hero_b_release(struct Actor *body)
 {
-    struct ActorPart *hero;
     struct Actor *heroBody;
 
-    hero = gWorld->slots[HERO_SLOT_B];
-    heroBody = &hero->body;
+    heroBody = &(gWorld->slots[HERO_SLOT_B])->body;
     if (heroBody->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(heroBody))

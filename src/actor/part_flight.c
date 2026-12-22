@@ -90,9 +90,7 @@ void motion_step_3(struct Part *part)
    stopped, resets its sprite action (-1, -1) and clears its state handler. */
 void motion_end(struct Part *obj)
 {
-    u8 moving = step_motion((struct Actor *)obj);
-
-    if (moving == 0)
+    if ((step_motion((struct Actor *)obj)) == 0)
     {
         sprite_set_action((struct Actor *)obj, -1, -1, 0);
         obj->state = NULL;
@@ -529,7 +527,7 @@ u32 part_check_contact(struct Part *obj)
 
     if (contact == 0)
     {
-        obj->velA = obj->velA / 2;
+        obj->velA /= 2;
         obj->velB = contact;
         obj->velH = contact;
         sprite_set_action((struct Actor *)obj, 1, 0, 0);
@@ -680,12 +678,10 @@ void part_setup_sprite(struct Part *obj)
 {
     if (obj->sprite->flags12 & 8)
     {
-        u8 *flags;
         obj->targetA = 0x8800;
         obj->targetB = 0x6800;
         obj->targetH = obj->baseH;
-        flags = &obj->flags79;
-        *flags |= 0x20;
+        *&obj->flags79 |= 0x20;
         obj->size7C = 0x180;
         obj->step7A = 0;
         start_motion((struct Actor *)obj);
@@ -729,8 +725,6 @@ void part_fly_drop(struct Part *obj)
 {
     struct Part *chain;
     struct SpriteNode *node;
-    struct SpriteNode *head;
-    u16 *timer;
     s32 i;
 
     obj->height += obj->targetH;
@@ -751,19 +745,17 @@ void part_fly_drop(struct Part *obj)
         chain->targetA = chain->posA;
         chain->targetB = chain->posB;
         chain->velA = 0;
-        timer = &obj->timer;
         /* push 19 nodes, all at the chain's base position */
         for (i = 0; i < 19; i++)
         {
             node = sprite_node_alloc(chain->baseA, chain->baseB, chain->baseH);
-            head = chain->spriteNodes;
-            node->next = head;
+            node->next = chain->spriteNodes;
             chain->spriteNodes = node;
         }
         chain->state = part_update_nodes;
 
         sprite_set_action((struct Actor *)obj, 0xF, 0, 0);
-        *timer = 1;
+        obj->timer = 1;
         obj->state = (void (*)(struct Part *))part_setup_render;
     }
 }
@@ -820,7 +812,6 @@ void part_spawn_timed(struct Part *obj)
 {
     struct Part *chain;
     struct SpriteNode *node;
-    struct SpriteNode *head;
     s32 i;
 
     obj->countA8 += 1;
@@ -846,8 +837,7 @@ void part_spawn_timed(struct Part *obj)
             for (i = 0; i < 19; i++)
             {
                 node = sprite_node_alloc(chain->baseA, chain->baseB, chain->baseH);
-                head = chain->spriteNodes;
-                node->next = head;
+                node->next = chain->spriteNodes;
                 chain->spriteNodes = node;
             }
             chain->state = part_update_nodes;
@@ -870,18 +860,14 @@ void part_update_nodes(struct Part *obj)
     struct SpriteNode *prev;
     struct Part *partner;
     struct Part *cand;
-    s32 *centerX;
-    s32 *centerY;
     s32 radius;
     s32 i;
     s32 angle;
     s32 dxp;
     s32 dyp;
     s32 dist;
-    u16 *radiusSpeed;
 
-    radiusSpeed = &obj->velA;
-    *radiusSpeed += 0x14;
+    obj->velA += 0x14;
     obj->flag9C += obj->velA;
     radius = obj->flag9C / 0x100;
     node = (struct SpriteNode *)&obj->spriteNodes;
@@ -890,14 +876,12 @@ void part_update_nodes(struct Part *obj)
     {
         set_slot_value(0x8C, -1);
     }
-    centerX = &obj->targetA;
-    centerY = &obj->targetB;
     i = 0;
     while (node != NULL)
     {
         angle = DIV(i * 0x60, 0x14) + 0x50;
         node->x = obj->targetA + radius * (gCosineTable[angle & 0xFF] / 0x40);
-        node->y = *centerY + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
+        node->y = obj->targetB + (radius * (gSineTable[angle & 0xFF] / 0x40)) / 2;
         if (node->y <= 0x4000)
         {
             prev->next = NULL;
@@ -916,8 +900,8 @@ void part_update_nodes(struct Part *obj)
     }
 
     partner = obj->link;
-    dxp = (partner->baseA - *centerX) / 0x100;
-    dyp = (partner->baseB - *centerY) / 0x100;
+    dxp = (partner->baseA - obj->targetA) / 0x100;
+    dyp = (partner->baseB - obj->targetB) / 0x100;
     dist = SQRT(dxp * dxp + dyp * (dyp << 2));
     if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF &&
         obj->limA0 == 0)
@@ -929,8 +913,8 @@ void part_update_nodes(struct Part *obj)
     if (cand != NULL)
     {
         partner = (struct Part *)((u8 *)cand + 8);
-        dxp = (partner->baseA - *centerX) / 0x100;
-        dyp = (partner->baseB - *centerY) / 0x100;
+        dxp = (partner->baseA - obj->targetA) / 0x100;
+        dyp = (partner->baseB - obj->targetB) / 0x100;
         dist = SQRT(dxp * dxp + dyp * (dyp << 2));
         if (dist - 8 < radius && radius < dist - 8 + 0x10 && partner->baseH >= 0 && partner->baseH <= 0x7FF &&
             obj->limA4 == 0)
@@ -977,7 +961,7 @@ void part_fade_2(struct Actor *obj)
     {
         if (obj->timer < obj->param9C)
         {
-            obj->posZ = obj->posZ + 0x1000;
+            obj->posZ += 0x1000;
             sprite_set_action(obj, 0xC, 0, 0);
             set_slot_value(0xD5, -1);
             obj->state = part_fade_3;
@@ -998,13 +982,12 @@ void part_fade_2(struct Actor *obj)
 void part_fade_3(struct Actor *obj)
 {
     ((struct PartObj *)obj->sprite)->unkC = ((struct PartObj *)obj->sprite)->unkC + 0x1400;
-    obj->paramA8 = obj->paramA8 + 1;
-    if (obj->paramA8 >= obj->paramA4)
+    if (++obj->paramA8 >= obj->paramA4)
     {
-        obj->timer = obj->timer + 1;
+        obj->timer++;
         ((struct PartObj *)obj->sprite)->unkC = 0;
         obj->paramA8 = 0;
-        obj->posZ = obj->posZ + 0xFFFFF000;
+        obj->posZ += 0xFFFFF000;
         obj->state = part_fade_2;
         sprite_set_action(obj, 0xD, 0, 0);
     }
@@ -1016,11 +999,11 @@ void part_fade_3(struct Actor *obj)
  * part_fade_3. */
 void part_drop_wait(struct Actor *obj)
 {
-    obj->posZ = obj->posZ + obj->targetZ;
-    obj->targetZ = obj->targetZ - obj->dhStep;
+    obj->posZ += obj->targetZ;
+    obj->targetZ -= obj->dhStep;
     if (obj->targetZ <= 0)
     {
-        obj->posZ = obj->posZ + 0x1000;
+        obj->posZ += 0x1000;
         obj->paramA4 = 0xC;
         obj->paramA8 = 0;
         sprite_set_action(obj, 0xC, 0, 0);

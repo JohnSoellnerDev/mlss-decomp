@@ -71,21 +71,17 @@ void spawn_actor_children(struct Actor *obj)
  * cleared. */
 void spawn_child_8031(struct Actor *obj)
 {
-    s32 digitType = OBJ_COUNTDOWN_DIGIT;
     struct ActorPart *part;
     struct Actor *digit;
     s32 x;
-    s32 y;
-    s32 h;
 
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
         part = obj->part;
         x = part->homeX / 0x100;
-        y = part->homeY / 0x100;
-        h = part->homeZ / 0x100;
-        digit = obj_spawn(part, digitType, x, y, h + 0x40, 0, 1);
+        digit =
+            obj_spawn(part, OBJ_COUNTDOWN_DIGIT, x, part->homeY / 0x100, (part->homeZ / 0x100) + 0x40, 0, 1);
         sprite_set_action(digit, obj->paramA0, 0, 0);
         digit->child = obj->child;
         obj->child = digit;

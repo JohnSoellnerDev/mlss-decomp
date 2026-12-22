@@ -26,6 +26,52 @@ done:
     return r;
 }
 
+/* step_reached with its tests the other way round, as some of the callers were compiled */
+static inline u32 step_reached_exit(struct Actor *a, s32 x)
+{
+    u32 r;
+    s32 t;
+
+    if (x < 0)
+        x = 0;
+    if (x > 0x7FFF)
+        x = 0x7FFF;
+    if (a->timer > x)
+    {
+        r = 0;
+        goto fail;
+    }
+    t = a->progress;
+    r = 1;
+    if (t >= x)
+        goto done;
+fail:
+    r = 0;
+done:
+    return r;
+}
+
+/* step_reached for a mark that is known to be in range */
+static inline u32 step_reached_at(struct Actor *a, s32 x)
+{
+    u32 r;
+    s32 t;
+
+    if (a->timer > x)
+    {
+        r = 0;
+        goto fail;
+    }
+    t = a->progress;
+    r = 1;
+    if (t >= x)
+        goto done;
+fail:
+    r = 0;
+done:
+    return r;
+}
+
 /* Progress at least lo and step length within hi (both clamped, lo at most hi). */
 static inline u32 step_in_window(struct Actor *a, s32 lo, s32 hi)
 {

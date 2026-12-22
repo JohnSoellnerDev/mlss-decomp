@@ -987,7 +987,6 @@ void obj_move_place_cull(struct Actor *obj)
 {
     s32 dxPx;
     s32 height;
-    s32 distSq;
     s32 drop;
 
     obj->sprite->rotation += 0x200;
@@ -996,8 +995,7 @@ void obj_move_place_cull(struct Actor *obj)
     if (dxPx < 0)
         dxPx += 0xFF;
     dxPx >>= 8;
-    distSq = dxPx * dxPx;
-    drop = distSq * 17;
+    drop = (dxPx * dxPx) * 17;
     height = obj->targetZ - drop;
     obj->posZ = height;
     if (height <= 2047)

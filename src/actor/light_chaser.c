@@ -145,7 +145,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
 
         obj->posY += (s16)obj->velY;
         t = (s16)gravity + obj->fallAccel;
-        obj->velY = obj->velY + t;
+        obj->velY += t;
         obj->fallAccel = 0;
         break;
     }
@@ -215,7 +215,7 @@ u32 obj_behavior_e360(struct LightChaser *obj, u32 ctx, u16 gravity, u32 arg3, u
             if (sn < 0)
                 sn += 0x3F;
             obj->posY = t + ((sn >> 6) << 1);
-            obj->bobPhase = obj->bobPhase + 2;
+            obj->bobPhase += 2;
         }
         else
         {

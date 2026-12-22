@@ -144,7 +144,7 @@ void world_objects_tick(u32 *owner)
     {
         parts = (u8 *)gWorld;
         off = i << 2;
-        parts = parts + 0x58; /* WORLD->parts */
+        parts += 0x58; /* WORLD->parts */
         part = *(u8 **)(parts + off);
         callback = *(void (**)(u8 *))(part + 0x70);
         if (callback != NULL)
@@ -193,8 +193,6 @@ void state_select_target(u32 *task)
     s32 score;
     s32 ctrl;
     struct ActorPart *bro;
-    u16 turns;
-    u32 zero;
 
     target = NULL;
     bestScore = 0;
@@ -287,12 +285,10 @@ void state_select_target(u32 *task)
     }
     WORLD->unk7C = target;
     target->flags110.bits.hadTurn = 1;
-    turns = target->turnCount + 1;
-    zero = 0;
-    target->turnCount = turns;
+    target->turnCount++;
     task[1] = (u32)state_start;
     spawn_slot_markers();
-    *(u16 *)(task + 6) = zero;
+    *(u16 *)(task + 6) = 0;
     if (target->id < 0)
     {
         release_slot_objects();
@@ -386,7 +382,6 @@ struct Actor;
 void state_start(struct StateOwner *owner)
 {
     struct ActorPart *battler;
-    u16 *status;
     u32 next;
     s32 kind;
 
@@ -398,8 +393,7 @@ void state_start(struct StateOwner *owner)
         next = (u32)state_ready_check;
     owner->callback = next;
     battler->turns.bits.bit21 = 0;
-    status = &battler->status;
-    if (*status & 0x100)
+    if (battler->status & 0x100)
     {
         u32 left = battler->turns.bits.status8 - 1;
 
@@ -411,7 +405,7 @@ void state_start(struct StateOwner *owner)
             owner->callback = (u32)state_call_saved_if_flag;
         }
     }
-    else if (*status & 0x200)
+    else if (battler->status & 0x200)
     {
         u32 left = battler->turns.bits.status8 - 1;
 
@@ -421,7 +415,7 @@ void state_start(struct StateOwner *owner)
             place_and_start_action5(&battler->body, 0x10, 0x500);
             *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
             owner->callback = (u32)state_call_active_callback;
-            *status &= 0xFCFF;
+            battler->status &= 0xFCFF;
         }
     }
 }
@@ -433,16 +427,12 @@ void state_start(struct StateOwner *owner)
 void state_ready_check(struct StateOwner *owner)
 {
     struct FigWorld *world;
-    u16 *statusA;
-    u16 *statusB;
     void (*fn)(struct StateOwner *);
 
     world = (struct FigWorld *)gWorld;
     if (world->cur->id < 0 && (world->flags0C & 0x80))
     {
-        statusA = &world->fig[0]->status;
-        statusB = &world->fig[1]->status;
-        if (((*statusA | *statusB) & 0x100) == 0)
+        if (((world->fig[0]->status | world->fig[1]->status) & 0x100) == 0)
         {
             *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
             owner->callback = (u32)figure_pair_begin;
@@ -513,16 +503,12 @@ void state_wait_menu(struct StateOwner *owner)
 {
     struct FigWorld *world;
     struct ActorPart *battler;
-    u16 *statusA;
-    u16 *statusB;
 
     world = (struct FigWorld *)gWorld;
     battler = world->cur;
     if (battler->id < 0 && (world->flags0C & 0x80))
     {
-        statusA = &world->fig[0]->status;
-        statusB = &world->fig[1]->status;
-        if (((*statusA | *statusB) & 0x100) == 0)
+        if (((world->fig[0]->status | world->fig[1]->status) & 0x100) == 0)
         {
             *(u32 *)(gWorkBuf + 0x8E58) = owner->callback;
             owner->callback = (u32)figure_pair_begin;
@@ -533,10 +519,8 @@ void state_wait_menu(struct StateOwner *owner)
     /* status bits 0-1, and the low byte of the countdown word after it (timer0) */
     if ((battler->status & 3) != 0 && (battler->turns.bytes[0] & 7) != 1)
     {
-        struct Actor *body = &battler->body;
-
-        hero_random_offset(body);
-        draw_obj_pose(body);
+        hero_random_offset(&battler->body);
+        draw_obj_pose(&battler->body);
         owner->callback = (u32)state_obj_wait_then_select;
         return;
     }
@@ -776,7 +760,6 @@ void figure_sync_step(struct FigObj *obj)
     struct ActorPart *fig_active;
     s32 second_bro;
     u32 anim;
-    u32 order;
     u32 home_x;
     u32 home_y;
     u32 home_h;
@@ -788,8 +771,7 @@ void figure_sync_step(struct FigObj *obj)
     part_active = &fig_active->body;
     if (part_other->sprite->frame != 0)
     {
-        order = fig_active->body.drawDepth + 1;
-        fig_other->body.drawDepth = order;
+        fig_other->body.drawDepth = fig_active->body.drawDepth + 1;
     }
     if (part_other->sprite->flags.bits.animDone)
     {
@@ -828,7 +810,6 @@ void figure_pair_begin(struct StateOwner *owner)
     struct Actor *part_other;
     struct Actor *part_active;
     u8 *sprite_other;
-    u8 *sprite_active;
     u32 image;
     s32 hero_b_active;
 
@@ -847,8 +828,7 @@ void figure_pair_begin(struct StateOwner *owner)
         image += 0x2F;
     sprite_set_action(part_active, 0xA, image, 0);
     sprite_other = (u8 *)part_other->sprite;
-    sprite_active = (u8 *)part_active->sprite;
-    ((struct ObjMode12 *)sprite_active)->mode = 1;
+    ((struct ObjMode12 *)part_active->sprite)->mode = 1;
     ((struct ObjMode12 *)sprite_other)->mode = 1;
     part_active->posX -= 0x1600;
     owner->callback = (u32)figure_pair_place;
@@ -957,12 +937,10 @@ void state_select_targets(struct FigObj *obj)
     s32 n_unaffordable;
     s32 n_list1;
     s32 bit;
-    u16 timer;
 
-    timer = obj->unk10;
     if ((s16)obj->unk10 != 0)
     {
-        obj->unk10 = timer - 1;
+        obj->unk10--;
         return;
     }
     cur = gWorld->active;
@@ -1145,9 +1123,9 @@ void figure_vectors_setup(struct StateOwner *owner)
         slot_set_timer(bro->slot, 4);
         slot_start_motion(bro->slot, 0);
         if (bro->id == SLOT_HERO_A)
-            sprite_set_action((&bro->body), 0, 0x2002, 0);
+            sprite_set_action(&bro->body, 0, 0x2002, 0);
         else
-            sprite_set_action((&bro->body), 0, 0x204F, 0);
+            sprite_set_action(&bro->body, 0, 0x204F, 0);
         // Moving left: flip the sprite.
         if (bro->body.targetX < bro->body.baseX)
             bro->body.sprite->oam.bits.flipX = 1;
@@ -1177,9 +1155,9 @@ void figure_status_enter(struct StateOwner *owner)
         if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
         {
             if (bro == world->cur)
-                sprite_set_action((&bro->body), 1, -1, 0);
+                sprite_set_action(&bro->body, 1, -1, 0);
             else
-                sprite_set_action((&bro->body), -1, -1, 0);
+                sprite_set_action(&bro->body, -1, -1, 0);
             // Face right: clear the sprite's flip bit.
             bro->body.sprite->oam.bits.flipX = 0;
         }
@@ -1757,7 +1735,6 @@ void hero_select_frame(struct MenuOwner *owner)
     s32 markStep;
     s32 i;
     s32 canUse;
-    u8 *itemCounts;
     struct ActorPart *fig;
     struct ActorPart *target;
 
@@ -1836,8 +1813,7 @@ void hero_select_frame(struct MenuOwner *owner)
         show_slot4_text_left(gItemTable[item].names[gSys.lang][1]);
     }
     markStep = slot_marker_step(gWorld->cursor342 & 0x7F);
-    itemCounts = gParty->items;
-    if (itemCounts[item] == 0 || markStep <= 0)
+    if (gParty->items[item] == 0 || markStep <= 0)
         return;
 
     canUse = 0;
@@ -2095,7 +2071,6 @@ void hero_marker_create(struct MenuOwner *owner)
 {
     struct World *world;
     struct StatusTask *panel;
-    struct Actor *hero;
     struct SpriteNode *node;
     struct ActorPart **figSlot;
     struct ActorPart *fig;
@@ -2106,8 +2081,7 @@ void hero_marker_create(struct MenuOwner *owner)
     u32 mode;
     s32 i;
 
-    hero = (struct Actor *)gWorld->obj278;
-    marker = hero->motionLeft;
+    marker = ((struct Actor *)gWorld->obj278)->motionLeft;
     if (marker != 0)
         return;
     figSlot = gWorld->slots;
@@ -2215,9 +2189,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
             }
             else
             {
-                u32 ***tab = (u32 ***)owner28->template;
-
-                show_slot4_text_centered((void *)(*(*tab)[gSys.lang]));
+                show_slot4_text_centered((void *)(*(*((u32 ***)owner28->template))[gSys.lang]));
             }
             if (target->mode.bits.side == SIDE_HERO)
                 refresh_world_object(target->part, 0x11);
@@ -2441,7 +2413,6 @@ void state_hero_menu_marker(struct StateOwner *owner)
     struct ActorPart *bro2;
     s32 broIndex;
     s32 blockResult;
-    u8 locked;
     s32 i;
 
     bro = gWorld->active;
@@ -2518,8 +2489,8 @@ void state_hero_menu_marker(struct StateOwner *owner)
     {
         hero_select_input();
         blockResult = slot_marker_step(0);
-        locked = gWorld->flags2BF.byte & 0x10;
-        if (locked == 0 && (blockResult < 0 || (gSys.keys[1].pressed & (R_BUTTON | L_BUTTON))))
+        if ((gWorld->flags2BF.byte & 0x10) == 0 &&
+            (blockResult < 0 || (gSys.keys[1].pressed & (R_BUTTON | L_BUTTON))))
         {
             /* back out to the command blocks */
             if (gWorld->marker368 != NULL)

@@ -234,7 +234,7 @@ s32 obj_query_part_settle(struct Actor *obj, struct Actor *other, u32 kind)
 
     if (contact == 0)
     {
-        obj->u.dx = obj->u.dx / 2;
+        obj->u.dx /= 2;
         obj->dy = 0;
         obj->dh = 0;
         sprite_set_action(obj, 1, 0, 0);

@@ -242,7 +242,6 @@ void start_slide_to_owner(struct Actor *obj)
  * 0xC000. */
 void slide_step_with_pose(struct Actor *obj)
 {
-    struct Sprite *pose;
     s32 stepsLeft;
 
     if (--obj->targetX <= 0)
@@ -250,8 +249,7 @@ void slide_step_with_pose(struct Actor *obj)
         effect_spawn_at(EFFECT_SLIDE_TRAIL, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->targetX = 5;
     }
-    pose = obj->sprite;
-    pose->rotation = (-(obj->timer << 14)) / obj->paramA0;
+    obj->sprite->rotation = (-(obj->timer << 14)) / obj->paramA0;
     obj->posX = (obj->paramA4 * obj->timer) / obj->paramA0 + (obj->u.dx << 8);
     obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
     stepsLeft = obj->timer - obj->paramA0;
@@ -882,7 +880,6 @@ void orbit_step_action1(struct Actor *obj)
     s32 *centerY;
     s32 step;
     s32 value;
-    s32 sine;
     s32 nextAngle;
     step = *angle;
     if (step < 0)
@@ -909,8 +906,7 @@ void orbit_step_action1(struct Actor *obj)
     {
         value += 0x3F;
     }
-    sine = value >> 6;
-    obj->posY = *centerY - sine * (radius / 3);
+    obj->posY = *centerY - (value >> 6) * (radius / 3);
     if (part->body.paramA0 != 0)
     {
         nextAngle = *angle + 0x100;
@@ -943,7 +939,6 @@ void orbit_step_action2(struct Actor *obj)
     s32 *centerY;
     s32 step;
     s32 value;
-    s32 sine;
     s32 nextAngle;
     step = *angle;
     if (step < 0)
@@ -970,8 +965,7 @@ void orbit_step_action2(struct Actor *obj)
     {
         value += 0x3F;
     }
-    sine = value >> 6;
-    obj->posY = *centerY - sine * (radius / 3);
+    obj->posY = *centerY - (value >> 6) * (radius / 3);
     if (part->body.paramA0 != 0)
     {
         nextAngle = *angle + 0x100;

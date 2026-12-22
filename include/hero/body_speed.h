@@ -26,6 +26,7 @@ extern struct World *gWorld;
     }
 
 DEFINE_BODY_SPEED(body_speed_100, 100)
+DEFINE_BODY_SPEED(body_speed_60, 60)
 DEFINE_BODY_SPEED(body_speed_50, 50)
 DEFINE_BODY_SPEED(body_speed_40, 40)
 DEFINE_BODY_SPEED(body_speed_30, 30)

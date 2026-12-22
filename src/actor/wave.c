@@ -45,7 +45,6 @@ void obj_spawn_child_arc(struct Actor *obj)
     struct Actor *child;
     s32 distX;
     s32 distY;
-    s32 facing;
     s32 frames;
 
     if (obj->sprite->flags.bits.animDone)
@@ -57,8 +56,7 @@ void obj_spawn_child_arc(struct Actor *obj)
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth;
-        facing = obj->flags78.byte >> 5;
-        child->flags78.bits.kind = facing;
+        child->flags78.bits.kind = obj->flags78.byte >> 5;
         child->state = obj_arc_step_clamped;
         child->targetX = obj->param9C;
         child->targetY = obj->paramA0;
@@ -99,7 +97,7 @@ void obj_arc_step_clamped(struct Actor *obj)
     obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
     fromPeak = obj->timer - obj->paramA0 / 2;
     height = fromPeak * fromPeak;
-    height = height * obj->param9C;
+    height *= obj->param9C;
     peakHeight = (obj->dh << 8) + 0x4000;
     obj->posZ = height + peakHeight;
     if (newX <= obj->targetX)
@@ -148,7 +146,6 @@ void obj_countdown_place_and_setup(struct Actor *obj)
     s32 defense;
     s32 defScale;
     s32 damage;
-    s32 defense51;
     s32 defense3;
     s32 heal;
     s32 newHp;
@@ -181,8 +178,7 @@ void obj_countdown_place_and_setup(struct Actor *obj)
             damage = power * 102;
             damage = arc_px(damage * powScale);
             defense3 = (defense << 1) + defense;
-            defense51 = defense3 + (defense3 << 4);
-            damage = damage - arc_px(defScale * defense51);
+            damage = damage - arc_px(defScale * (defense3 + (defense3 << 4)));
             damage = arc_px(damage);
             if (damage <= 0)
             {
@@ -209,13 +205,11 @@ void obj_spawn_child_from_table(struct Actor *obj)
 {
     struct Actor *target;
     struct Actor *child;
-    struct ActorPart *part;
     s32 slot;
 
     slot = gStepSequenceTable[gWaveSeqStep + gWaveSeqRow * 6];
     target = &gWorld->slots[slot + 6]->body;
-    part = obj->part;
-    child = obj_spawn(part, 0x40E8, target->part->homeX / 0x100, target->part->homeY / 0x100 + 4,
+    child = obj_spawn(obj->part, 0x40E8, target->part->homeX / 0x100, target->part->homeY / 0x100 + 4,
                       target->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     child->drawGroup = obj->drawGroup;
@@ -243,7 +237,6 @@ void obj_spawn_child_seq(struct Actor *obj)
     struct Actor *partner_b;
     struct Actor *partner_a;
     struct ActorPart *src;
-    struct ActorPart *part;
     s32 pick;
     s32 dx;
     s32 dy;
@@ -272,8 +265,7 @@ void obj_spawn_child_seq(struct Actor *obj)
         {
             partner_a = &gWorld->slots[HERO_SLOT_A]->body;
             partner_b = &gWorld->slots[HERO_SLOT_B]->body;
-            part = obj->part;
-            child = obj_spawn(part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
+            child = obj_spawn(obj->part, 0x40E5, obj->baseX / 0x100 - 8, obj->baseY / 0x100,
                               obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             child->drawGroup = obj->drawGroup;
@@ -364,7 +356,7 @@ void obj_arc_to_base_sprite(struct Actor *obj)
     obj->posY = (obj->paramA8 * obj->timer) / obj->paramA0 + (obj->dy << 8);
     fromPeak = obj->timer - obj->paramA0 / 2;
     height = fromPeak * fromPeak;
-    height = height * obj->param9C;
+    height *= obj->param9C;
     startHeight = (obj->dh << 8) + 0x3000;
     obj->posZ = height + startHeight;
     obj->timer++;
@@ -657,7 +649,7 @@ void obj_launch_to_target(struct Actor *obj)
     distX = obj->targetX - (obj->u.dx << 8);
     distY = obj->targetY - (obj->dy << 8);
     /* 2.5 px per frame */
-    frames = (s32)SQRT(distX * distX + distY * distY) / 0x280;
+    frames = SQRT(distX * distX + distY * distY) / 0x280;
     halfFrames = frames / 2;
     arcFactor = 0x3000 / (halfFrames * halfFrames);
     if (arcFactor == 1)
@@ -845,14 +837,14 @@ void random_launch_step(struct Actor *obj)
             deltaY = deltaY * 2 / 3;
             break;
         case 2:
-            dist = dist / 3;
-            deltaX = deltaX / 3;
-            deltaY = deltaY / 3;
+            dist /= 3;
+            deltaX /= 3;
+            deltaY /= 3;
             break;
         default:
-            dist = dist / 3;
-            deltaX = deltaX / 3;
-            deltaY = deltaY / 3;
+            dist /= 3;
+            deltaX /= 3;
+            deltaY /= 3;
             break;
         }
 
@@ -904,7 +896,6 @@ void random_launch_step(struct Actor *obj)
 void obj_counter_next_target(struct Actor *obj)
 {
     void (*next)(struct Actor *);
-    u8 *flags;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -917,8 +908,7 @@ void obj_counter_next_target(struct Actor *obj)
                 obj->targetY = obj->part->homeY;
                 obj->targetZ = obj->part->homeZ;
                 obj->motionSpeed = 0x180;
-                flags = &obj->flags.byte;
-                *flags |= 0x20; /* start_motion: targetX/Y/H are a position, not an offset */
+                obj->flags.bits.absTarget = 1; /* start_motion: targetX/Y/H are a position, not an offset */
                 obj->motionStart = 0;
                 start_motion(obj);
                 next = obj_index_wait_end;
@@ -1037,7 +1027,6 @@ void obj_pose_action_27(struct Actor *obj)
  */
 u32 obj_lookup_part_move(struct Actor *obj)
 {
-    u8 *flags;
     u32 linkResult = lookup_link_slot(obj);
 
     if (linkResult != 0)
@@ -1049,8 +1038,7 @@ u32 obj_lookup_part_move(struct Actor *obj)
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
     obj->motionSpeed = 0x180;
-    flags = &obj->flags.byte;
-    *flags |= 0x20;
+    obj->flags.bits.absTarget = 1;
     obj->motionStart = linkResult;
     start_motion(obj);
     obj->state = obj_idle_when_index_zero;
@@ -1098,14 +1086,12 @@ void obj_index_zero_count(struct Actor *obj)
 void obj_setup_motion_slot(struct Actor *obj)
 {
     struct ActorPart *slotObj = gWorld->slots[HERO_SLOT_A + (obj->paramA8 & 1)];
-    u8 *flags;
 
     obj->targetX = slotObj->body.part->homeX + 0x2000;
     obj->targetY = slotObj->body.part->homeY;
     obj->targetZ = obj->baseZ;
     obj->motionSpeed = 0x180;
-    flags = &obj->flags.byte;
-    *flags |= 0x20;
+    obj->flags.bits.absTarget = 1;
     obj->motionStart = 0;
     start_motion(obj);
     set_slot_value(0x11C, -1);
@@ -1132,7 +1118,6 @@ void obj_random_pick_start(struct Actor *obj)
    (its result is returned then). Stops song 0x11C, sets the move speed to 0x280 and flags bit 0x20. */
 u32 obj_lookup_part_setup(struct Actor *obj)
 {
-    u8 *flags;
     u32 result = lookup_link_slot(obj);
 
     if (result != 0)
@@ -1144,8 +1129,7 @@ u32 obj_lookup_part_setup(struct Actor *obj)
     obj->targetY = obj->part->homeY;
     obj->targetZ = obj->part->homeZ;
     obj->motionSpeed = 0x280;
-    flags = &obj->flags.byte;
-    *flags |= 0x20;
+    obj->flags.bits.absTarget = 1;
     obj->motionStart = result;
     start_motion(obj);
     obj->state = obj_index_action_18;
@@ -1242,7 +1226,6 @@ u32 obj_step_motion_start_15(struct Actor *obj)
    bit 5) and starts the motion; its next state is obj_motion_start_prep. */
 void obj_setup_part_motion(struct Actor *obj)
 {
-    u8 *flags;
     s32 index = obj->motionLeft;
 
     if (index == 0)
@@ -1251,8 +1234,7 @@ void obj_setup_part_motion(struct Actor *obj)
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
-        flags = &obj->flags.byte;
-        *flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionStart = index;
         start_motion(obj);
         obj->state = obj_motion_start_prep;
@@ -1301,9 +1283,7 @@ u32 obj_step_action5_notify46(struct Actor *obj)
    Returns 1. */
 u32 obj_slot_check_start(struct Actor *obj)
 {
-    s16 slot = obj->owner->part->id;
-
-    if (slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->param9C = 0;
     }
@@ -1437,9 +1417,7 @@ u32 actor_wave_sequence_step(struct Actor *obj)
  * moves on to obj_motion_start_2. Returns 1 (done). */
 u32 obj_slot_check_b(struct Actor *obj)
 {
-    s16 slot = obj->owner->part->id;
-
-    if (slot == -1)
+    if (obj->owner->part->id == -1)
     {
         obj->paramA0 = 0;
     }
@@ -1483,14 +1461,12 @@ void obj_pose_action_2b(struct Actor *obj)
  * motion speed to 0x199 and the motion flag (0x20), starts the motion and hands over to obj_motion_start_24. */
 void obj_motion_start_23(struct Actor *obj)
 {
-    u8 *flags;
     sprite_set_action(obj, 0x23, 0, 0);
     obj->targetX = 0x8C << 9;
     obj->targetY = obj->baseY;
     obj->targetZ = obj->baseZ;
     obj->motionSpeed = 0x199;
-    flags = &obj->flags.byte;
-    *flags |= 0x20;
+    obj->flags.bits.absTarget = 1;
     obj->motionStart = 0;
     start_motion(obj);
     obj->state = obj_motion_start_24;
@@ -1531,14 +1507,12 @@ void actor_wave_steps(struct Actor *obj)
    and clears slot 0x11C. */
 void obj_motion_start_15(struct Actor *obj)
 {
-    u8 *flags;
     sprite_set_action(obj, 0x15, 0, 0);
     obj->targetX = 0xF0 << 7;
     obj->targetY = 0xD0 << 7;
     obj->targetZ = obj->baseZ;
     obj->motionSpeed = 0x100;
-    flags = &obj->flags.byte;
-    *flags |= 0x20;
+    obj->flags.bits.absTarget = 1;
     obj->motionStart = 0;
     start_motion(obj);
     obj->state = start_anim_16_when_idle;
@@ -1551,7 +1525,6 @@ void obj_motion_start_15(struct Actor *obj)
 void obj_motion_start_prep(struct Actor *obj)
 {
     s32 index = obj->motionLeft;
-    u8 *flags;
 
     if (index == 0)
     {
@@ -1562,8 +1535,7 @@ void obj_motion_start_prep(struct Actor *obj)
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x280;
-        flags = &obj->flags.byte;
-        *flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionStart = index;
         start_motion(obj);
         obj->state = release_part_when_idle;
@@ -1622,15 +1594,12 @@ void obj_pose_action_6_finish(struct Actor *obj)
  * speed 0x180 from 0, sets flags bit 0x20, plays slot 0x11B and moves on to arm_slot_then_anim3. */
 void obj_motion_start_2(struct Actor *obj)
 {
-    u8 *flags;
-
     sprite_set_action(obj, 2, 0, 0);
     obj->targetX = obj->owner->part->homeX + 0x5000;
     obj->targetY = obj->owner->part->homeY;
     obj->targetZ = obj->baseZ;
     obj->motionSpeed = 0x180;
-    flags = &obj->flags.byte;
-    *flags |= 0x20;
+    obj->flags.bits.absTarget = 1;
     obj->motionStart = 0;
     start_motion(obj);
     set_slot_value(0x11B, -1);
@@ -1659,7 +1628,6 @@ void obj_pose_idle_c(struct Actor *obj)
 void obj_motion_start_24(struct Actor *obj)
 {
     s32 index = obj->motionLeft;
-    u8 *flags;
 
     if (index == 0)
     {
@@ -1668,8 +1636,7 @@ void obj_motion_start_24(struct Actor *obj)
         obj->targetY = 0x6800;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x199;
-        flags = &obj->flags.byte;
-        *flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionStart = index;
         start_motion(obj);
         obj->state = anim25_when_idle;

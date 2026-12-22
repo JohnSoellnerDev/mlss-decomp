@@ -27,7 +27,6 @@
 void spawn_child_and_arm(struct Actor *obj)
 {
     struct Actor *child;
-    u8 *childFlags;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -36,8 +35,7 @@ void spawn_child_and_arm(struct Actor *obj)
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
-        childFlags = &child->flags.byte;
-        *childFlags |= 8;
+        child->flags.byte |= 8;
         child->state = NULL;
         sprite_set_action(obj, 2, 0x40B4, 0);
         sprite_set_action(obj->child, 2, 0, 0);
@@ -50,8 +48,6 @@ void spawn_child_and_arm(struct Actor *obj)
  * and wait 8 frames before moving. */
 void start_move_to_part_target(struct Actor *obj)
 {
-    u8 *flags;
-
     if (obj->sprite->flags.bits.animDone)
     {
         set_slot_value(0x6C, -1);
@@ -61,8 +57,7 @@ void start_move_to_part_target(struct Actor *obj)
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x100;
-        flags = &obj->flags.byte;
-        *flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 8;
@@ -158,7 +153,6 @@ void spawn_slot_sprite(struct Actor *obj)
 void handle_group_mode(struct Actor *obj)
 {
     s32 result = gWorld->slots[0]->body.param9C;
-    u8 *flags;
 
     if (result != 0)
     {
@@ -176,8 +170,7 @@ void handle_group_mode(struct Actor *obj)
             obj->targetY = obj->part->homeY;
             obj->targetZ = obj->baseZ;
             obj->motionSpeed = 0x200;
-            flags = &obj->flags.byte;
-            *flags |= 0x20;
+            obj->flags.bits.absTarget = 1;
             obj->motionStart = 0;
             start_motion(obj);
             obj->state = wait_for_index;
@@ -217,8 +210,6 @@ void move_by_velocity(struct Actor *obj)
  * target, aims at its base height and moves on to wait_timer_then_place after 8 frames. */
 void accelerate_height(struct Actor *obj)
 {
-    u8 *flags;
-
     obj->posZ += obj->paramA0;
     obj->paramA0 -= obj->paramA4;
     if (obj->posZ <= 0)
@@ -230,8 +221,7 @@ void accelerate_height(struct Actor *obj)
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->baseZ;
         obj->motionSpeed = 0x200;
-        flags = &obj->flags.byte;
-        *flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 8;
@@ -312,7 +302,6 @@ void spawn_child_and_place(struct Actor *obj)
 {
     struct Actor *child;
     struct Actor *partner;
-    s32 zero;
 
     if (obj->sprite->flags.bits.animDone)
     {
@@ -323,15 +312,14 @@ void spawn_child_and_place(struct Actor *obj)
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
-        zero = 0;
         child->drawDepth = obj->drawDepth - 1;
         child->flags.bits.bit3 = 1;
-        child->state = (void (*)(struct Actor *))zero;
+        child->state = 0;
         sprite_set_action(obj, 2, 0x40B7, 0);
         sprite_set_action(obj->child, 2, 0, 0);
         effect_spawn_at(0x21F2, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj->state = count_dx_and_notify;
-        obj->u.dx = zero;
+        obj->u.dx = 0;
     }
 }
 
@@ -613,7 +601,6 @@ void scroll_obj_out(struct Actor *obj)
 {
     s32 speed = obj->paramA0 + 0x14;
     s32 posX;
-    s32 screenX;
 
     obj->paramA0 = speed;
     if (obj->param9C == 0)
@@ -624,8 +611,7 @@ void scroll_obj_out(struct Actor *obj)
         {
             posX += 0xFF;
         }
-        screenX = posX >> 8;
-        if (screenX > -0x20)
+        if ((posX >> 8) > -0x20)
         {
             goto done;
         }
@@ -679,7 +665,6 @@ void scroll_obj_out_and_free(struct Actor *obj)
 {
     s32 speed = obj->paramA0 + 0x14;
     s32 newX;
-    s32 screenX;
 
     obj->paramA0 = speed;
     if (obj->param9C == 0)
@@ -690,8 +675,7 @@ void scroll_obj_out_and_free(struct Actor *obj)
         {
             newX += 0xFF;
         }
-        screenX = newX >> 8;
-        if (screenX > -0x20)
+        if ((newX >> 8) > -0x20)
         {
             goto done;
         }
@@ -828,9 +812,7 @@ s32 arm_slot_anim_2f_then_step_2e0d(struct Actor *obj)
  * slot_follow_move. */
 void slot_anim_2f_then_follow(struct Actor *obj)
 {
-    struct Actor *slot = &gWorld->slots[0]->body;
-
-    sprite_set_action(slot, 0x2F, 0, 0);
+    sprite_set_action(&gWorld->slots[0]->body, 0x2F, 0, 0);
     obj->state = slot_follow_move;
 }
 

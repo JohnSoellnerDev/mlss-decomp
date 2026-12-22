@@ -637,7 +637,6 @@ u32 *create_obj_group_5005(u32 *table)
     s32 n;
     s32 *counter;
     u32 *entry;
-    u8 **new_var3;
     s32 slot;
     s32 zero;
     struct BigObj *obj;
@@ -652,9 +651,8 @@ u32 *create_obj_group_5005(u32 *table)
     do
     {
         i = n;
-        new_var3 = &new_var2;
         new_var2 = ((u8 *)table) + 4;
-        entry = &((u32 *)(*new_var3))[i];
+        entry = &((u32 *)(*&new_var2))[i];
         obj = obj_init_big(heap_alloc2(0x6C, 0, gTweenGroup5005Tag, 0), 0);
         *entry = (u32)obj;
         obj->base.unk10 = create_obj_de4(4, 0x5005, 1, -1, -1, -1, -1);
@@ -759,7 +757,7 @@ u32 *create_obj_group_5001(u32 *table)
             obj->base.unk10 = create_obj_de4(4, 0x5001, 0, -1, -1, -1, -1);
             obj_load_record(obj->base.unk10, row + 0x10, -1, NULL, 0);
             sprite_update_cd0(obj->base.unk10);
-            attr = (obj->base.unk10 + 0x1F);
+            attr = obj->base.unk10 + 0x1F;
             flag = 1;
             attr->field6 = flag;
             attr->field4 = flag;
@@ -837,7 +835,7 @@ struct BigObj *create_obj_group_500b(struct BigObj *obj)
         child->base.unk10 = create_obj_de4(4, 0x500B, 0, -one, -one, -one, -one);
         obj_load_record(child->base.unk10, 0, -one, NULL, 0);
         sprite_update_cd0(child->base.unk10);
-        attr = (0x1F + child->base.unk10);
+        attr = 0x1F + child->base.unk10;
         attr->field6 = 1;
         attr->field4 = 1;
         attr->field2 = 1;
@@ -942,10 +940,8 @@ u8 get_flag_bit(u32 flagId)
     u32 bit = (packed & 0x1F0000) >> 16;
     u8 *saveBlock = gSaveData;
     u32 index = (packed >> 21) << 2;
-    u32 *word;
     saveBlock += 0x20;
-    word = (u32 *)(saveBlock + index);
-    return (*word >> bit) & 1;
+    return (*((u32 *)(saveBlock + index)) >> bit) & 1;
 }
 
 /* Sets save-block flag `flag` (bit flag & 0x1F of the word at save + 0x20 + (flag >> 5) * 4) to value & 1.
@@ -1490,11 +1486,9 @@ u8 obj_slot0_is_empty(struct GroupObj *obj)
 void obj_init_single(struct GroupObj *obj)
 {
     struct GroupObj *child;
-    void *sprite;
 
     obj->unk0 = 1;
-    sprite = obj->unk4->unk10;
-    obj_load_record(sprite, gAnimLangSingleChild[gSys.lang], 0, NULL, 0);
+    obj_load_record(obj->unk4->unk10, gAnimLangSingleChild[gSys.lang], 0, NULL, 0);
     child = obj->unk4;
     child->unk44 = gObjScript08213936;
     child->unk48 = 0;

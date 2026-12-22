@@ -210,8 +210,6 @@ void appear_motion_obj_fall_step(struct Actor *obj)
 void appear_motion_obj_orbit_step(struct Actor *obj)
 {
     s32 angle;
-    s32 cos;
-    s32 sin;
 
     angle = (obj->ground / 0x100) & 0xFF;
     if (--obj->timer <= 0)
@@ -226,10 +224,8 @@ void appear_motion_obj_orbit_step(struct Actor *obj)
         }
         obj->timer = 8;
     }
-    cos = gCosineTable[angle];
-    obj->posX = (cos / 0x40) * obj->targetZ + obj->targetX;
-    sin = gSineTable[angle];
-    obj->posY = (sin / 0x40) * 0x10 + obj->targetY;
+    obj->posX = ((gCosineTable[angle]) / 0x40) * obj->targetZ + obj->targetX;
+    obj->posY = ((gSineTable[angle]) / 0x40) * 0x10 + obj->targetY;
     obj->ground += obj->param9C;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->ground + 0x10000) > 0x20000)
@@ -250,8 +246,6 @@ void appear_motion_obj_orbit_step(struct Actor *obj)
 void obj_orbit_step_fixed(struct Actor *obj)
 {
     s32 angle;
-    s32 cos;
-    s32 sin;
 
     angle = (obj->ground / 0x100) & 0xFF;
     if (--obj->timer <= 0)
@@ -266,10 +260,8 @@ void obj_orbit_step_fixed(struct Actor *obj)
         }
         obj->timer = 8;
     }
-    cos = gCosineTable[angle];
-    obj->posX = (cos / 0x40) * obj->targetX + (84 << 8);
-    sin = gSineTable[angle];
-    obj->posY = (sin / 0x40) * 0x20 + (108 << 8);
+    obj->posX = ((gCosineTable[angle]) / 0x40) * obj->targetX + (84 << 8);
+    obj->posY = ((gSineTable[angle]) / 0x40) * 0x20 + (108 << 8);
     obj->ground += obj->param9C;
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->ground + 0x10000) > 0x20000)
@@ -358,12 +350,10 @@ void obj_integrate_and_speed(struct Actor *m)
  * limit. Returns 1 once the limit is reached (and stops the speed). */
 u32 obj_step_accum_clamp(struct Actor *obj)
 {
-    s16 accum;
     s32 height;
 
-    obj->arcHeight = obj->arcHeight + obj->dhStep;
-    accum = obj->arcHeight;
-    height = obj->baseZ + accum;
+    obj->arcHeight += obj->dhStep;
+    height = obj->baseZ + obj->arcHeight;
     obj->posZ = height;
     if (obj->ground < height)
     {
@@ -702,13 +692,13 @@ void obj_zone_update(struct AnimSub *sub)
                 item_load_record(item, zoneTable[1], -1, 0, 0);
             sprite_update_cd0(sub->unk0C);
         }
-        else if ((zone = 1), pos < zoneTable[2])
+        else if (zone = 1, pos < zoneTable[2])
         {
             if (item->anim != zoneTable[3])
                 item_load_record(item, zoneTable[3], -1, 0, cbArg);
             sprite_update_cd0(sub->unk0C);
         }
-        else if ((zone = 2), pos < zoneTable[4])
+        else if (zone = 2, pos < zoneTable[4])
         {
             if (item->anim != zoneTable[5])
                 item_load_record(item, zoneTable[5], -1, 0, cbArg);
@@ -935,7 +925,7 @@ s8 blend_fade_step(struct ObjCallback8 *obj)
     {
         return 1;
     }
-    obj->unk2 = obj->unk2 + 1;
+    obj->unk2++;
     switch (obj->unk0)
     {
     case 0:
@@ -1064,11 +1054,11 @@ s32 interp_cubic_steps(s32 from, s32 to, s32 steps, s32 step)
     }
     off = iwram_div - iwram_sqrt;
     divide = (s32 (*)(s32, s32))gMathRoutines;
-    divide = (divide + off);
+    divide += off;
     from3 = from * 3;
     first = divide(divide((to * 3 - from3) * step, steps) * step, steps);
     divide2 = (s32 (*)(s32, s32))gMathRoutines;
-    divide2 = (divide2 + off);
+    divide2 += off;
     second = divide2(divide2(divide2((from - to) * (step << 1), steps) * step, steps) * step, steps);
     return first + from + second;
 }

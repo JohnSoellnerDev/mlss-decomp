@@ -24,6 +24,7 @@
 #include "system/interwork_glue.h"
 #include "globals.h"
 #include "hero/hero_moves.h"
+#include "hero/timed_press.h"
 
 /* Starts hero A's move onto hero B: sets the top two bits of gWorld->mode.byte, plays sound
    0x2B and, if A is active, sends it to B's position plus B's offset (A's height offset
@@ -456,65 +457,15 @@ void hero_pair_confirm_85ec(struct Actor *body)
     if (b->progress < end)
         b->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(b) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(b, lead12))
+    if (TIMING_RESULT(b) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(a, b, partner);
-        else
-            body_speed_100(a, b, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(b, lead12, 20, a, b, partner);
+        PRESS_WINDOW(b, lead8, end, b, B_BUTTON, 0x18, 0, 2, 0x2E, 0, a, b, partner);
     }
-
-    if (step_in_window(b, lead8, end))
+    if (TIMING_RESULT(b) == TIMING_PENDING)
     {
-        set_body_part(b, 2, 0x18, 0, 0);
-        if ((gSys.keys[1].pressed & 2) != 0)
-        {
-            body_set_pose(2, b, 0x2E, 0);
-            obj_free_parts(b);
-            world_mode_set_bit5();
-            if (!world_mode_bit2())
-            {
-                body_speed_reset(a, b, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(b, TIMING_HIT);
-        }
+        PRESS_MISSED(b, end, b, B_BUTTON, 0x2E, 0, a, b, partner);
     }
-
-    if (TIMING_RESULT(b) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(b, end))
-    {
-        world_mode_set_bit5();
-        SET_TIMING_RESULT(b, TIMING_MISSED);
-        body_speed_reset(a, b, partner);
-        display_flush();
-        obj_free_parts(b);
-        goto after_zero;
-    }
-
-    if (b->progress > end)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 3) == 0)
-        goto after_zero;
-
-    world_mode_set_bit5();
-    if (world_mode_bit2())
-        goto after_zero;
-
-    SET_TIMING_RESULT(b, TIMING_MISSED);
-    body_speed_reset(a, b, partner);
-    display_flush();
-    obj_free_parts(b);
-    body_set_pose(6, b, 0x2E, 0);
-
-after_zero:
     {
         s32 tmode = TIMING_RESULT(b);
         u32 cb;
@@ -652,7 +603,6 @@ void hero_a_pick_partner(struct Actor *body)
     struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *target = body->owner;
     struct ActorPart *enemy;
-    s8 *ofs_z;
     u32 candidates = 0;
     s32 index;
     s32 next;
@@ -705,13 +655,12 @@ void hero_a_pick_partner(struct Actor *body)
         if (z < 0)
             z += 0xFF;
         z >>= 8;
-        ofs_z = &target->ofsZ;
-        z += *ofs_z;
+        z += target->ofsZ;
         place_targets(hero_a, x, y, z, -1);
         /* the target's own height: its Z offset if it is its owner's main body, else its frame's */
         if (target == &target->part->body)
         {
-            height = *ofs_z;
+            height = target->ofsZ;
         }
         else
         {
@@ -767,68 +716,15 @@ void hero_a_approach_91e0(struct Actor *body)
     if (a->progress < end)
         a->flags.bits.absTarget = 0;
 
-    if (TIMING_RESULT(a) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(a, lead12))
+    if (TIMING_RESULT(a) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_20(a, b, partner);
-        else
-            body_speed_100(a, b, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(a, lead12, 20, a, b, partner);
+        PRESS_WINDOW(a, lead8, end, a, A_BUTTON, 0x18, 0, 2, 0x2E, 0, a, b, partner);
     }
-
-    if (step_in_window(a, lead8, end))
+    if (TIMING_RESULT(a) == TIMING_PENDING)
     {
-        set_body_part(a, 1, 0x18, 0, 0);
-        if ((gSys.keys[1].pressed & 1) != 0)
-        {
-            body_set_pose(2, a, 0x2E, 0);
-            obj_free_parts(a);
-            world_mode_set_bit4();
-            if ((gWorld->mode.bits.m2 & ~1) == 0)
-            {
-                body_speed_reset(a, b, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(a, TIMING_HIT);
-        }
+        PRESS_MISSED(a, end, a, A_BUTTON, 0x2E, 0, a, b, partner);
     }
-
-    if (TIMING_RESULT(a) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(a, end))
-    {
-        world_mode_set_bit4();
-        SET_TIMING_RESULT(a, TIMING_MISSED);
-        body_speed_reset(a, b, partner);
-        display_flush();
-        obj_free_parts(a);
-        goto after_zero;
-    }
-
-    if (a->progress > end)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 1) == 0)
-    {
-        if ((gSys.keys[1].pressed & 3) == 0)
-            goto after_zero;
-    }
-
-    world_mode_set_bit4();
-    if ((gWorld->mode.bits.m2 & ~1) != 0)
-        goto after_zero;
-
-    SET_TIMING_RESULT(a, TIMING_MISSED);
-    body_speed_reset(a, b, partner);
-    display_flush();
-    obj_free_parts(a);
-    body_set_pose(6, a, 0x2E, 0);
-
-after_zero:
     {
         s32 tmode = TIMING_RESULT(a);
         u32 cb;

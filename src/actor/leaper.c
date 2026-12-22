@@ -162,7 +162,7 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
         case LEAPER_LEAP:
             obj->velX += obj->phase;
             dv = (s16)gravity + obj->fallAccel;
-            obj->velY = obj->velY + dv;
+            obj->velY += dv;
             obj->posX += obj->velX;
             obj->posY += (s16)obj->velY;
             if ((s16)obj->velY > 0)
@@ -259,7 +259,7 @@ u32 obj_behavior_dfe0(struct DfeObj *obj, u32 unused1, u16 gravity, u32 unused3,
         {
             obj->velX += obj->accelX;
             dv = (s16)gravity + obj->weight;
-            obj->velY = obj->velY + dv;
+            obj->velY += dv;
             obj->x += (s16)obj->velX;
             y = obj->y + (s16)obj->velY;
             obj->y = y;

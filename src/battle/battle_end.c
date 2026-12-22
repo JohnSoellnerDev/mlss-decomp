@@ -187,7 +187,7 @@ void world_mode_step(struct StateOwner *owner)
     {
         world->phase8 = (world->sel347 & 0x7F) + 1;
         if (gWorld->active->id == -2)
-            gWorld->phase8 = gWorld->phase8 << 2;
+            gWorld->phase8 <<= 2;
     }
     owner->callback = (u32)state_update_hero_markers;
     set_cur_flags(8);
@@ -465,8 +465,6 @@ void state_check_slots(struct StateOwner *owner)
 void state_wait_free_slots(u32 *owner)
 {
     struct World *world;
-    u16 *statusA;
-    u16 *statusB;
 
     if (world_list_idle() == 0)
     {
@@ -479,9 +477,7 @@ void state_wait_free_slots(u32 *owner)
     }
     if ((world->flagsC.byte & 0x80) && world->unk5 == 0)
     {
-        statusA = &world->fig[0]->status;
-        statusB = &world->fig[1]->status;
-        if (!((*statusA | *statusB) & 0x300))
+        if (!((world->fig[0]->status | world->fig[1]->status) & 0x300))
         {
             *(u32 *)(gWorkBuf + 0x8E58) = (u32)state_wait_free_slots;
             owner[1] = (u32)figure_pair_begin;
@@ -607,7 +603,7 @@ void state_play_result_effects(struct StateOwner *owner)
         }
     }
 
-    extra = (kind1 == 0x17);
+    extra = kind1 == 0x17;
     count = extra;
     if (kind2 == 0x17)
         count++;
@@ -615,7 +611,7 @@ void state_play_result_effects(struct StateOwner *owner)
         add_random_symbol_200();
 
     for (i = 0; i < gWorld->status.bits.count; i++)
-        give_reward((((struct WorkResults *)gWorkBuf)->rewards[i] >> 7),
+        give_reward(((struct WorkResults *)gWorkBuf)->rewards[i] >> 7,
                     ((struct WorkResults *)gWorkBuf)->rewards[i] & 0x7F,
                     ((struct WorkResults *)gWorkBuf)->rewardFlags[i]);
 
@@ -669,10 +665,6 @@ void state_setup_status_display(struct StateOwner *owner)
     u32 shown;
     u32 secondOffset;
     u32 glyphIndex;
-    u32 *tileOffset;
-    u32 marioSprite;
-    u32 luigiSprite;
-    u32 extraSprite;
 
     world = gWorld;
     figMode = world->figMode2C0.byte;
@@ -690,18 +682,14 @@ void state_setup_status_display(struct StateOwner *owner)
         draw_sprite_block(4, 0, 0x20, 0xFF, shown);
         glyphIndex = gGlyphIndexTable[0];
     }
-    tileOffset = gMapTable + glyphIndex;
-    queue_display_entry(2, (u8 *)gMapTable + *tileOffset, (void *)0x06008000, 0xE40, 0, 0);
+    queue_display_entry(2, (u8 *)gMapTable + *(gMapTable + glyphIndex), (void *)0x06008000, 0xE40, 0, 0);
     ensure_code_entry(0x7002);
-    marioSprite = MARIO_FIG_SPRITE;
-    ensure_code_entry(marioSprite);
-    luigiSprite = LUIGI_FIG_SPRITE;
-    ensure_code_entry(luigiSprite);
-    extraSprite = 0x401F;
-    ensure_code_entry(extraSprite);
-    alloc_code_entry(marioSprite);
-    alloc_code_entry(luigiSprite);
-    alloc_code_entry(extraSprite);
+    ensure_code_entry(MARIO_FIG_SPRITE);
+    ensure_code_entry(LUIGI_FIG_SPRITE);
+    ensure_code_entry(0x401F);
+    alloc_code_entry(MARIO_FIG_SPRITE);
+    alloc_code_entry(LUIGI_FIG_SPRITE);
+    alloc_code_entry(0x401F);
     owner->unk10 = 12;
     owner->callback = (u32)state_load_record_when_free;
 }

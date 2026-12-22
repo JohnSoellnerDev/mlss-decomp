@@ -33,7 +33,6 @@ void obj_spawn_part_start(struct Actor *obj)
     struct ActorPart *part;
     s32 dx;
     s32 dy;
-    s32 dist;
     s32 duration;
     s32 half;
     s32 curve;
@@ -92,8 +91,7 @@ void obj_spawn_part_start(struct Actor *obj)
         dx = gArcSpanX[obj->paramA0 & one] - (child->u.dx << 8);
         dy = gArcSpanY[obj->paramA0 & one] - (child->dy << 8);
     }
-    dist = SQRT(dx * dx + dy * dy);
-    duration = dist / 0x1CC;
+    duration = SQRT(dx * dx + dy * dy) / 0x1CC;
     half = duration / 2;
     curve = 0x800 / (half * half);
     if (curve == 1)
@@ -169,14 +167,8 @@ void part_arc_move(struct Actor *obj)
 u32 obj_link_place_remove(struct Actor *obj, struct Actor *other)
 {
     u32 id = 0xD0C;
-    s32 x;
-    s32 y;
-    s32 h;
     partner_link_update(obj, other, 0xFF);
-    x = base_to_px(obj->baseX);
-    y = base_to_px(obj->baseY);
-    h = base_to_px(obj->baseZ);
-    effect_spawn_at(id, x, y, h, obj);
+    effect_spawn_at(id, base_to_px(obj->baseX), base_to_px(obj->baseY), base_to_px(obj->baseZ), obj);
     obj_release(obj);
     return 0;
 }
@@ -264,12 +256,10 @@ void obj_begin_drop_motion(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        u8 *flags;
         obj->targetX = 0x7800;
         obj->targetY = 0x6800;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags.byte;
-        *flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
         obj->motionStart = 0;
         start_motion(obj);
@@ -332,12 +322,10 @@ void obj_aim_at_owner_then_wait(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        u8 *flagsPtr;
         obj->targetX = obj->owner->part->homeX + 0x3800;
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
-        flagsPtr = &obj->flags.byte;
-        *flagsPtr |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = 0;
         start_motion(obj);
@@ -355,14 +343,12 @@ void obj_wait_slot_then_follow(struct Actor *obj)
     u32 framesLeft = obj->motionLeft;
     if (framesLeft == 0)
     {
-        u8 *flags;
         sound_stop_song(0x11C);
         sprite_set_action(obj, 4, 0, 0);
         obj->targetX = obj->owner->part->homeX + 0x1600;
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags.byte;
-        *flags |= 0x20; /* target is absolute, not relative to the current position */
+        obj->flags.bits.absTarget = 1; /* target is absolute, not relative to the current position */
         obj->motionSpeed = 0x200;
         obj->motionStart = framesLeft;
         start_motion(obj);
@@ -422,15 +408,10 @@ void obj_follow_owner_step(struct Actor *obj)
         }
         else
         {
-            u32 rnd;
-            u8 *flagsPtr;
-
-            rnd = mt19937_next();
-            obj->targetX = obj->owner->part->homeX + 0x2600 + ((rnd & 0x1D) << 8);
+            obj->targetX = obj->owner->part->homeX + 0x2600 + ((mt19937_next() & 0x1D) << 8);
             obj->targetY = obj->owner->part->homeY;
             obj->targetZ = obj->baseZ;
-            flagsPtr = &obj->flags.byte;
-            *flagsPtr |= 0x20;
+            obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x200;
             obj->motionStart = index;
             start_motion(obj);
@@ -676,12 +657,10 @@ void obj_restart_follow(struct Actor *obj)
     u32 index = obj->motionLeft;
     if (index == 0)
     {
-        u8 *flags;
         obj->targetX = obj->owner->part->homeX + 0x1600;
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags.byte;
-        *flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = index;
         start_motion(obj);
@@ -788,7 +767,6 @@ void obj_spawn_arc_child(struct Actor *obj)
     struct Actor *child;
     s32 dx;
     s32 dy;
-    s32 dist;
     s32 duration;
     s32 half;
     s32 curve;
@@ -819,10 +797,9 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->dh = child->baseZ / 0x100;
         dx = child->targetX - (child->u.dx << 8);
         dy = child->targetY - (child->dy << 8);
-        dist = SQRT(dx * dx + dy * dy);
 
         // Height = 0x30 - curve * (timer - duration / 2)^2, so curve = 0x30 / half^2.
-        duration = dist / 0x200;
+        duration = SQRT(dx * dx + dy * dy) / 0x200;
         half = duration / 2;
         curve = 0x3000 / (half * half);
         if (curve == 1)
@@ -851,9 +828,6 @@ void obj_child_arc_land(struct Actor *obj)
     s32 drop;
     s32 peakH;
     u32 effect;
-    s32 px;
-    s32 py;
-    s32 ph;
 
     obj->sprite->rotation += obj->targetZ;
     obj->posX = obj->paramA4 * obj->timer / obj->paramA0 + (obj->u.dx << 8);
@@ -868,10 +842,7 @@ void obj_child_arc_land(struct Actor *obj)
         obj->posZ = 8;
         obj->posY = obj->owner->part->homeY + 2;
         effect = 0x10A5;
-        px = base_to_px(obj->baseX);
-        py = base_to_px(obj->baseY);
-        ph = base_to_px(obj->baseZ);
-        effect_spawn_at(effect, px, py, ph, obj);
+        effect_spawn_at(effect, base_to_px(obj->baseX), base_to_px(obj->baseY), base_to_px(obj->baseZ), obj);
         sprite_set_action(obj, 1, 0, 0);
         obj->flags.bits.bit0 = 1;
         switch (obj->targetZ)
@@ -898,13 +869,11 @@ void obj_wait_free_action5(struct Actor *obj)
     s32 busy = is_state_busy();
     if (busy == 0)
     {
-        u8 *flags;
         sprite_set_action(obj, 5, 0, 0);
         obj->targetX = obj->owner->part->homeX + 0x3800;
         obj->targetY = obj->owner->part->homeY;
         obj->targetZ = obj->baseZ;
-        flags = &obj->flags.byte;
-        *flags |= 0x20;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
         obj->motionStart = busy;
         start_motion(obj);
@@ -920,14 +889,12 @@ void obj_spawn_child_append(struct Actor *obj)
 {
     struct Actor *spawned;
     struct Actor *tail;
-    struct ActorPart *data;
 
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 8, 0, 0);
         effect_spawn_at(0x10B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
-        data = obj->part;
-        spawned = obj_spawn(data, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
+        spawned = obj_spawn(obj->part, 0x4107, obj->baseX / 0x100 - 0x12, obj->baseY / 0x100,
                             obj->baseZ / 0x100 + 4, obj->sprite->oam.bits.flipX, 1);
         /* the walk always ends at NULL, so the store below goes to address 0x30, as in the original */
         tail = obj->child;
@@ -996,11 +963,8 @@ u32 obj_contact_callback(struct Actor *obj, struct Actor *a, u32 b)
     obj->state = obj_fall_and_remove;
     {
         u32 effect = 0x10C6;
-        s32 x = base_to_px(obj->baseX);
-        s32 y = base_to_px(obj->baseY);
-        s32 h = base_to_px(obj->baseZ);
 
-        effect_spawn_at(effect, x, y, h, obj);
+        effect_spawn_at(effect, base_to_px(obj->baseX), base_to_px(obj->baseY), base_to_px(obj->baseZ), obj);
     }
     return 0;
 }
@@ -1058,10 +1022,7 @@ u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
     else
     {
         u32 id = 0x10AD;
-        s32 x = base_to_px(obj->baseX);
-        s32 y = base_to_px(obj->baseY);
-        s32 h = base_to_px(obj->baseZ);
-        effect_spawn_at(id, x, y, h, obj);
+        effect_spawn_at(id, base_to_px(obj->baseX), base_to_px(obj->baseY), base_to_px(obj->baseZ), obj);
         obj->state = obj_remove_callback;
         result = 0;
     }
@@ -1155,11 +1116,8 @@ void obj_fall_and_remove(struct Actor *obj)
 void obj_place_sprite_and_remove(struct Actor *obj)
 {
     u32 effect = 0x10BE;
-    s32 x = base_to_px(obj->baseX);
-    s32 y = base_to_px(obj->baseY);
-    s32 h = base_to_px(obj->baseZ);
 
-    effect_spawn_at(effect, x, y, h, obj);
+    effect_spawn_at(effect, base_to_px(obj->baseX), base_to_px(obj->baseY), base_to_px(obj->baseZ), obj);
     obj_release(obj);
 }
 

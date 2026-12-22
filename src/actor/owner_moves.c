@@ -171,7 +171,7 @@ void obj_spawn_part(struct Actor *obj)
         sound_stop_song(0x81);
         set_slot_value(0x30, -1);
         obj->dhStep =
-            jump_velocity((&obj->u.dx), (&obj->dy), (&obj->dh), 0, 0, 0, 0x1400, 0x4CC, 0x104, (s32 *)index);
+            jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0x104, (s32 *)index);
         sprite_set_action(obj, 3, 0, 0);
         obj_list_push_default(obj);
         obj->handlers[0] = obj_lookup_part;
@@ -294,9 +294,9 @@ void obj_handoff_b(struct Actor *obj)
     {
         obj->posZ = obj->ground;
         spawned = (struct ActorPart *)place_from_table(obj->paramA4, 0x16, 1);
-        obj_attach((&spawned->body), obj->owner, 0);
+        obj_attach(&spawned->body, obj->owner, 0);
         spawned->flags110.bits.hadTurn = 1;
-        sprite_set_action((&spawned->body), 0, -1, 0);
+        sprite_set_action(&spawned->body, 0, -1, 0);
         spawned->body.posX = obj->posX;
         spawned->body.posY = obj->posY;
         spawned->body.posZ = obj->posZ;
@@ -475,7 +475,7 @@ void obj_retarget_c(struct Actor *obj)
     {
         obj->posZ = obj->ground;
         target = obj->owner->part;
-        obj->ground = (targetH = target->homeZ);
+        obj->ground = targetH = target->homeZ;
         obj->dhStep =
             jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, target->homeX - obj->baseX,
                           target->homeY - obj->baseY, targetH - obj->baseZ, 0x1400, 0x4CC, 0xFD, NULL);
@@ -602,7 +602,7 @@ void obj_create_part_then_action3(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        obj->ground = (targetH = obj->part->homeZ);
+        obj->ground = targetH = obj->part->homeZ;
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, targetH - obj->baseZ, 0x1400, 0x4CC,
                                     0x104, NULL);
         sprite_set_action(obj, 3, 0, 0);

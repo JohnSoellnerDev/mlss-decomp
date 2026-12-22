@@ -127,14 +127,12 @@ u8 try_park_in_slot(struct Actor *hero)
    stays held, at most `timer` frames, then plays action 6 and goes back to the state it had. */
 void slot_wait_then_resume(struct Actor *hero)
 {
-    u16 timer;
     s32 button;
     u16 held;
 
-    timer = hero->timer;
     if (hero->timer > 0)
     {
-        hero->timer = timer - 1;
+        hero->timer--;
         if (hero->part->id == HERO_INDEX_MARIO)
         {
             held = gSys.keys[1].held;
@@ -275,7 +273,7 @@ void orbit_slots_orbit_step_a(struct Actor *obj)
             if ((gSys.keys[1].held & obj->paramA8) == 0)
             {
                 /* let go too early */
-                obj->timer = obj->timer * 2;
+                obj->timer *= 2;
                 obj->state = orbit_slots_orbit_step_b;
                 return;
             }
@@ -299,7 +297,6 @@ void orbit_slots_orbit_step_a(struct Actor *obj)
 void orbit_slots_orbit_step_b(struct Actor *obj)
 {
     s32 charge;
-    u32 frameTime;
 
     obj->state = orbit_slots_orbit_step_b;
     if (poll_action_end(obj) != 0)
@@ -309,8 +306,7 @@ void orbit_slots_orbit_step_b(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        frameTime = DIV(0xC0, 8);
-        obj->sprite->animSpeed = frameTime;
+        obj->sprite->animSpeed = DIV(0xC0, 8);
         obj->sprite->flags.bits.hold = 0;
         obj->state = end_action_if_done;
         return;
@@ -398,12 +394,8 @@ void orbit_position_a(struct Actor *obj)
     s32 *angle;
     s32 *speed;
     const s16 *cosTable;
-    const s16 *cosEntry;
-    const s16 *sinEntry;
     s32 wrapped;
     s32 tableIdx;
-    s32 cosScaled;
-    s32 sinScaled;
     s32 centerH;
 
     if (poll_action_end(obj) != 0)
@@ -416,13 +408,9 @@ void orbit_position_a(struct Actor *obj)
     wrapped = DIV(*angle, 360);
     cosTable = gCosineTable;
     tableIdx = wrapped & 0xFF;
-    cosEntry = cosTable + tableIdx;
-    cosScaled = *cosEntry / 64;
-    child->posX = obj->baseX + cosScaled * 22;
+    child->posX = obj->baseX + (*(cosTable + tableIdx) / 64) * 22;
     centerH = obj->baseZ + 0x1600;
-    sinEntry = &gSineTable[tableIdx];
-    sinScaled = *sinEntry / 64;
-    child->posZ = centerH + sinScaled * 22;
+    child->posZ = centerH + (*(&gSineTable[tableIdx]) / 64) * 22;
     *speed = obj->sprite->oam.bits.flipX ? *speed + 0xC00 : *speed - 0xC00;
     if (obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
@@ -524,7 +512,7 @@ void orbit_slots_orbit_step_c(struct Actor *obj)
             if ((gSys.keys[1].held & obj->paramA8) == 0)
             {
                 /* let go early: wind back down */
-                obj->timer = obj->timer * 3;
+                obj->timer *= 3;
                 obj->state = orbit_slots_orbit_step_d;
                 return;
             }
@@ -549,7 +537,6 @@ void orbit_slots_orbit_step_c(struct Actor *obj)
 void orbit_slots_orbit_step_d(struct Actor *obj)
 {
     s32 windup;
-    u32 rate;
 
     obj->state = orbit_slots_orbit_step_d;
     if (poll_action_end(obj) != 0)
@@ -559,8 +546,7 @@ void orbit_slots_orbit_step_d(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->flags.bits.mode = 1;
-        rate = DIV(0xC0, 0xC);
-        obj->sprite->animSpeed = rate;
+        obj->sprite->animSpeed = DIV(0xC0, 0xC);
         obj->sprite->flags.bits.hold = 0;
         obj->state = end_action_if_done;
         return;
@@ -603,7 +589,6 @@ static inline void clear_switches(struct Actor *obj)
 void hold_then_orbit_b(struct Actor *obj)
 {
     u32 held;
-    s16 *holdFrames;
 
     if (poll_action_end(obj) != 0)
         return;
@@ -619,8 +604,7 @@ void hold_then_orbit_b(struct Actor *obj)
         obj->timer = held;
         return;
     }
-    holdFrames = &obj->timer;
-    if (*holdFrames > 0x2C)
+    if (obj->timer > 0x2C)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -648,9 +632,9 @@ void hold_then_orbit_b(struct Actor *obj)
         }
         return;
     }
-    if (*holdFrames > 0x1D)
+    if (obj->timer > 0x1D)
         obj->sprite->flags.bits.hold = 0;
-    obj->timer = obj->timer + 1;
+    obj->timer++;
 }
 
 /* One frame of orbit b: swings the child around a circle of radius 24 above obj's base point
@@ -661,7 +645,6 @@ void orbit_position_b(struct Actor *obj)
 {
     struct Actor *child;
     const s16 *cosTable;
-    s16 *stepp;
     u32 tableIdx;
     s32 angle;
     s32 centerH;
@@ -681,18 +664,17 @@ void orbit_position_b(struct Actor *obj)
         child->paramA4 += 0x998;
     else
         child->paramA4 += -0x998;
-    stepp = &obj->timer;
-    if (*stepp == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2054, 1);
-    if (*stepp == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 2, 0x2054, 2);
-    if (*stepp == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 2, 0x2054, 3);
-    if (*stepp == 7)
+    if (obj->timer == 7)
         sprite_set_action(obj, 2, 0x2054, 4);
-    if (*stepp == 8)
+    if (obj->timer == 8)
         sprite_set_action(obj, 2, 0x2054, 5);
-    if (*stepp == 9)
+    if (obj->timer == 9)
     {
         child->mode.bits.side = SIDE_OUT; // ActBits.mode = 3
         sprite_set_action(obj, 3, 0, 0);
@@ -705,7 +687,7 @@ void orbit_position_b(struct Actor *obj)
         return;
     }
     obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
-    obj->timer = obj->timer + 1;
+    obj->timer++;
 }
 
 static inline void finish_pose_and_action(struct Actor *obj)
@@ -721,12 +703,9 @@ static inline void finish_pose_and_action(struct Actor *obj)
  * actor_end_action: drops the child, resets the pose and returns to action 0. */
 void finish_orbit_b(struct Actor *obj)
 {
-    s32 ended;
-
     if (obj->part != NULL)
         obj->part->flags111.bits.locked = 0;
-    ended = poll_action_end(obj);
-    if (ended == 0)
+    if (poll_action_end(obj) == 0)
     {
         if (obj->timer++ > 0x1B)
         {
@@ -755,19 +734,15 @@ void enter_jump_arc_fall_a(struct Actor *obj)
 {
     u16 *rise;
     s32 *vspeed;
-    s32 h;
     s32 next;
-    s32 gap;
 
     rise = &obj->dh;
     vspeed = &obj->dhStep;
     obj->dh = *rise + *vspeed;
-    h = obj->baseZ + obj->dh;
-    obj->posZ = h;
+    obj->posZ = obj->baseZ + obj->dh;
     if (gSys.keys[1].held & A_BUTTON)
     {
-        gap = -0x7A - *vspeed;
-        next = *vspeed + (gap * 10) / 0x100;
+        next = *vspeed + ((-0x7A - *vspeed) * 10) / 0x100;
     }
     else
         next = -0x7A;
@@ -789,19 +764,15 @@ void jump_arc_fall_a(struct Actor *obj)
 {
     u16 *rise;
     s32 *vspeed;
-    s32 h;
     s32 next;
-    s32 gap;
 
     rise = &obj->dh;
     vspeed = &obj->dhStep;
     obj->dh = *rise + *vspeed;
-    h = obj->baseZ + obj->dh;
-    obj->posZ = h;
+    obj->posZ = obj->baseZ + obj->dh;
     if (gSys.keys[1].held & A_BUTTON)
     {
-        gap = -0x7A - *vspeed;
-        next = *vspeed + (gap * 10) / 0x100;
+        next = *vspeed + ((-0x7A - *vspeed) * 10) / 0x100;
     }
     else
         next = -0x7A;
@@ -824,19 +795,15 @@ void enter_jump_arc_fall_b(struct Actor *obj)
 {
     u16 *rise;
     s32 *vspeed;
-    s32 h;
     s32 next;
-    s32 gap;
 
     rise = &obj->dh;
     vspeed = &obj->dhStep;
     obj->dh = *rise + *vspeed;
-    h = obj->baseZ + obj->dh;
-    obj->posZ = h;
+    obj->posZ = obj->baseZ + obj->dh;
     if (gSys.keys[1].held & B_BUTTON)
     {
-        gap = -0x7A - *vspeed;
-        next = *vspeed + (gap * 10) / 0x100;
+        next = *vspeed + ((-0x7A - *vspeed) * 10) / 0x100;
     }
     else
         next = -0x7A;
@@ -858,19 +825,15 @@ void jump_arc_fall_b(struct Actor *obj)
 {
     u16 *rise;
     s32 *vspeed;
-    s32 h;
     s32 next;
-    s32 gap;
 
     rise = &obj->dh;
     vspeed = &obj->dhStep;
     obj->dh = *rise + *vspeed;
-    h = obj->baseZ + obj->dh;
-    obj->posZ = h;
+    obj->posZ = obj->baseZ + obj->dh;
     if (gSys.keys[1].held & B_BUTTON)
     {
-        gap = -0x7A - *vspeed;
-        next = *vspeed + (gap * 10) / 0x100;
+        next = *vspeed + ((-0x7A - *vspeed) * 10) / 0x100;
     }
     else
         next = -0x7A;
@@ -958,7 +921,6 @@ s32 jump_orbit_setup_list_slot_a(struct Actor *obj)
 s32 jump_orbit_setup_list_slot_b(struct Actor *obj)
 {
     u8 *party;
-    s32 length;
     s32 (*isqrt)(s32);
 
     obj->anim = gAnim278;
@@ -967,8 +929,7 @@ s32 jump_orbit_setup_list_slot_b(struct Actor *obj)
     obj->part->damageScale = ((struct BroStats *)party)->unk2A;
     obj->state = jump_orbit_start_jump_arc_b;
     isqrt = (s32 (*)(s32))gMathRoutines;
-    length = isqrt(0x006E1E40);
-    obj->dh = (length - 0x58) / 2;
+    obj->dh = (isqrt(0x006E1E40) - 0x58) / 2;
     return 1;
 }
 
@@ -976,13 +937,11 @@ s32 jump_orbit_setup_list_slot_b(struct Actor *obj)
    result, sets the sprite action and pose mode, and hands the object over to the rise state. */
 void jump_orbit_start_jump_arc_a(struct Actor *obj)
 {
-    s32 riseTime;
     s32 (*mathFn)(s32);
 
     set_slot_value(0x2B, -1);
     mathFn = (s32 (*)(s32))gMathRoutines;
-    riseTime = mathFn(0x005A1440);
-    obj->dh = (riseTime - 0x48) / 2;
+    obj->dh = (mathFn(0x005A1440) - 0x48) / 2;
     obj->dhStep = -0x48;
     sprite_set_action(obj, 5, 0x204D, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -1006,15 +965,8 @@ void jump_orbit_start_jump_arc_b(struct Actor *obj)
  * plays action 6 and sets the pose and phase flags. */
 void jump_orbit_arc_rise_a(struct Actor *obj)
 {
-    u16 *dhp;
-    s32 speed;
-    s32 h;
-
-    dhp = &obj->dh;
-    speed = obj->dhStep;
-    obj->dh = *dhp + speed;
-    h = obj->baseZ + obj->dh;
-    obj->posZ = h;
+    obj->dh += obj->dhStep;
+    obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh > 0)
         return;
     obj->state = jump_orbit_arc_land_a;
@@ -1032,15 +984,8 @@ void jump_orbit_arc_rise_a(struct Actor *obj)
  * and phase 1. */
 void jump_orbit_arc_rise_b(struct Actor *obj)
 {
-    u16 *dhPtr;
-    s32 speed;
-    s32 newH;
-
-    dhPtr = &obj->dh;
-    speed = obj->dhStep;
-    obj->dh = *dhPtr + speed;
-    newH = obj->baseZ + obj->dh;
-    obj->posZ = newH;
+    obj->dh += obj->dhStep;
+    obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh > 0)
         return;
     obj->state = jump_orbit_arc_land_b;
@@ -1057,13 +1002,9 @@ void jump_orbit_arc_rise_b(struct Actor *obj)
    (jump_orbit_finish_if_pose_visible_a). */
 void jump_orbit_arc_land_a(struct Actor *obj)
 {
-    u16 *dhPtr;
-    s32 speed;
     s32 newH;
 
-    dhPtr = &obj->dh;
-    speed = obj->dhStep;
-    *dhPtr = *dhPtr + speed;
+    obj->dh += obj->dhStep;
     newH = obj->baseZ + obj->dh;
     obj->posZ = newH;
     if (newH <= obj->part->homeZ)
@@ -1080,13 +1021,9 @@ void jump_orbit_arc_land_a(struct Actor *obj)
  * reaches the ground, snap it onto it, play the landing action and hand over to the pose-visible check. */
 void jump_orbit_arc_land_b(struct Actor *obj)
 {
-    u16 *dhPtr;
-    s32 speed;
     s32 height;
 
-    dhPtr = &obj->dh;
-    speed = obj->dhStep;
-    *dhPtr = *dhPtr + speed;
+    obj->dh += obj->dhStep;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
     if (height <= obj->part->homeZ)
@@ -1156,7 +1093,6 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
  * down. An interrupted action ends it at once. */
 void jump_orbit_step_a(struct Actor *obj)
 {
-    s16 *windup;
     s32 kind;
 
     obj->state = jump_orbit_step_a;
@@ -1166,20 +1102,19 @@ void jump_orbit_step_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    windup = &obj->timer;
-    if (*windup == 0)
+    if (obj->timer == 0)
         sprite_set_action(obj, 0, 0x2025, 0);
-    if (*windup == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 0, 0x2025, 1);
-    if (*windup == 10)
+    if (obj->timer == 10)
         sprite_set_action(obj, 0, 0x2025, 2);
-    if (*windup == 15)
+    if (obj->timer == 15)
         sprite_set_action(obj, 0, 0x2025, 3);
-    if (*windup != 20)
+    if (obj->timer != 20)
     {
         if ((gSys.keys[1].held & obj->paramA8) == 0)
         {
-            *windup = *windup * 4;
+            obj->timer *= 4;
             obj->state = jump_orbit_step_b;
             return;
         }
@@ -1187,11 +1122,11 @@ void jump_orbit_step_a(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 1, 0, 0);
-        *windup = kind; /* 0: jump_orbit_hold_a counts hold frames from here */
+        obj->timer = kind; /* 0: jump_orbit_hold_a counts hold frames from here */
         obj->state = jump_orbit_hold_a;
     }
     *&obj->sprite->flags.byte |= POSE_HOLD_MASK;
-    obj->timer = obj->timer + 1;
+    obj->timer++;
 }
 
 /* The button was let go while jump_orbit_step_a was charging (step = charge * 4): winds the charge
@@ -1201,16 +1136,13 @@ void jump_orbit_step_a(struct Actor *obj)
  * action ends it at once. */
 void jump_orbit_step_b(struct Actor *obj)
 {
-    s16 *step;
-
     obj->state = jump_orbit_step_b;
     if (obj->mode.byte & ACT_KIND_MASK)
     {
         end_action(obj);
         return;
     }
-    step = &obj->timer;
-    if (*step < 0)
+    if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = DIV(0xC0, 8);
@@ -1218,23 +1150,23 @@ void jump_orbit_step_b(struct Actor *obj)
         obj->state = jump_orbit_end_action_if_pose_visible;
         return;
     }
-    if (*step <= 0x13)
+    if (obj->timer <= 0x13)
     {
         if (obj->sprite->frame != 0)
             sprite_set_action(obj, 0, 0x2025, 0);
     }
-    else if (*step <= 0x27)
+    else if (obj->timer <= 0x27)
     {
         if (obj->sprite->frame > 1)
             sprite_set_action(obj, 0, 0x2025, 1);
     }
-    else if (*step <= 0x3B)
+    else if (obj->timer <= 0x3B)
     {
         if (obj->sprite->frame > 2)
             sprite_set_action(obj, 0, 0x2025, 2);
     }
     obj->sprite->flags.bits.hold = 1; /* PoseFlagBits.hold */
-    obj->timer = obj->timer - 5;
+    obj->timer -= 5;
 }
 
 /* Waits while the button (keyMask) is held. On release it starts jump orbit a: the child starts
@@ -1245,7 +1177,6 @@ void jump_orbit_step_b(struct Actor *obj)
 void jump_orbit_hold_a(struct Actor *obj)
 {
     u32 held;
-    s16 *holdFrames;
 
     if (obj->mode.byte & ACT_KIND_MASK)
     {
@@ -1264,8 +1195,7 @@ void jump_orbit_hold_a(struct Actor *obj)
         obj->timer = held;
         return;
     }
-    holdFrames = &obj->timer;
-    if (*holdFrames > 0x17)
+    if (obj->timer > 0x17)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -1287,9 +1217,9 @@ void jump_orbit_hold_a(struct Actor *obj)
         obj->state = jump_orbit_end_action_if_pose_visible;
         return;
     }
-    if (*holdFrames > 0x0B)
+    if (obj->timer > 0x0B)
         obj->sprite->flags.bits.hold = 0;
-    obj->timer = obj->timer + 1;
+    obj->timer++;
 }
 
 /* One frame of jump orbit a: swings the child around a circle of radius 22 above obj's base
@@ -1300,7 +1230,6 @@ void jump_orbit_circle_a(struct Actor *obj)
 {
     struct Actor *child;
     const s16 *cosTable;
-    s16 *stepp;
     u32 tableIdx;
     s32 angle;
     s32 centerH;
@@ -1323,18 +1252,17 @@ void jump_orbit_circle_a(struct Actor *obj)
         child->paramA4 += 0xC00;
     else
         child->paramA4 += -0xC00;
-    stepp = &obj->timer;
-    if (*stepp == 2)
+    if (obj->timer == 2)
         sprite_set_action(obj, 2, 0x2025, 1);
-    if (*stepp == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2025, 2);
-    if (*stepp == 4)
+    if (obj->timer == 4)
         sprite_set_action(obj, 2, 0x2025, 3);
-    if (*stepp == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 2, 0x2025, 4);
-    if (*stepp == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 2, 0x2025, 5);
-    if (*stepp == 7)
+    if (obj->timer == 7)
     {
         *&child->mode.byte |= ACT_MODE_MASK; // ActBits.mode = 3: release the child
         sprite_set_action(obj, 3, 0, 0);
@@ -1346,7 +1274,7 @@ void jump_orbit_circle_a(struct Actor *obj)
         return;
     }
     obj->sprite->flags.bits.hold = 1; // PoseFlagBits.hold
-    obj->timer = obj->timer + 1;
+    obj->timer++;
 }
 
 /* Start of jump orbit b: spawns the child the actor holds at its base position (action mode 3, hit
@@ -1383,7 +1311,6 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
  * down. An interrupted action ends it at once. */
 void jump_orbit_step_c(struct Actor *obj)
 {
-    s16 *windup;
     s32 kind;
 
     obj->state = jump_orbit_step_c;
@@ -1393,20 +1320,19 @@ void jump_orbit_step_c(struct Actor *obj)
         end_action(obj);
         return;
     }
-    windup = &obj->timer;
-    if (*windup == 0)
+    if (obj->timer == 0)
         sprite_set_action(obj, 0, 0x2054, 0);
-    if (*windup == 8)
+    if (obj->timer == 8)
         sprite_set_action(obj, 0, 0x2054, 1);
-    if (*windup == 16)
+    if (obj->timer == 16)
         sprite_set_action(obj, 0, 0x2054, 2);
-    if (*windup == 24)
+    if (obj->timer == 24)
         sprite_set_action(obj, 0, 0x2054, 3);
-    if (*windup != 32)
+    if (obj->timer != 32)
     {
         if ((gSys.keys[1].held & obj->paramA8) == 0)
         {
-            *windup = *windup * 6;
+            obj->timer *= 6;
             obj->state = jump_orbit_step_d;
             return;
         }
@@ -1414,11 +1340,11 @@ void jump_orbit_step_c(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 1, 0, 0);
-        *windup = kind; /* 0: jump_orbit_hold_b counts hold frames from here */
+        obj->timer = kind; /* 0: jump_orbit_hold_b counts hold frames from here */
         obj->state = jump_orbit_hold_b;
     }
     *&obj->sprite->flags.byte |= POSE_HOLD_MASK;
-    obj->timer = obj->timer + 1;
+    obj->timer++;
 }
 
 /* Let-go state of jump_orbit_step_c's wind-up (step = wind-up frames * 6): plays animation 0x2054
@@ -1427,16 +1353,13 @@ void jump_orbit_step_c(struct Actor *obj)
    jump_orbit_end_action_if_pose_visible takes over. An action kind (action bits 3-5) ends it. */
 void jump_orbit_step_d(struct Actor *obj)
 {
-    s16 *pStep;
-
     obj->state = jump_orbit_step_d;
     if (obj->mode.bits.hold)
     {
         end_action(obj);
         return;
     }
-    pStep = &obj->timer;
-    if (*pStep < 0)
+    if (obj->timer < 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->sprite->animSpeed = DIV(0xC0, 0xC);
@@ -1444,23 +1367,23 @@ void jump_orbit_step_d(struct Actor *obj)
         obj->state = jump_orbit_end_action_if_pose_visible;
         return;
     }
-    if (*pStep <= 0x2F)
+    if (obj->timer <= 0x2F)
     {
         if (obj->sprite->frame != 0)
             sprite_set_action(obj, 0, 0x2054, 0);
     }
-    else if (*pStep <= 0x5F)
+    else if (obj->timer <= 0x5F)
     {
         if (obj->sprite->frame > 1)
             sprite_set_action(obj, 0, 0x2054, 1);
     }
-    else if (*pStep <= 0x8F)
+    else if (obj->timer <= 0x8F)
     {
         if (obj->sprite->frame > 2)
             sprite_set_action(obj, 0, 0x2054, 2);
     }
     obj->sprite->flags.bits.hold = 1; /* PoseFlagBits.hold */
-    obj->timer = obj->timer - 8;
+    obj->timer -= 8;
 }
 
 /* Waits while the button (keyMask) is held. On release it starts jump orbit b: the child starts
@@ -1471,7 +1394,6 @@ void jump_orbit_step_d(struct Actor *obj)
 void jump_orbit_hold_b(struct Actor *obj)
 {
     u32 held;
-    s16 *holdFrames;
 
     if (obj->mode.byte & ACT_KIND_MASK)
     {
@@ -1490,8 +1412,7 @@ void jump_orbit_hold_b(struct Actor *obj)
         obj->timer = held;
         return;
     }
-    holdFrames = &obj->timer;
-    if (*holdFrames > 0x15)
+    if (obj->timer > 0x15)
     {
         if (obj->part->gearEffect[2] == 0x1E)
         {
@@ -1513,9 +1434,9 @@ void jump_orbit_hold_b(struct Actor *obj)
         obj->state = jump_orbit_end_action_if_pose_visible;
         return;
     }
-    if (*holdFrames > 0x0E)
+    if (obj->timer > 0x0E)
         obj->sprite->flags.bits.hold = 0;
-    obj->timer = obj->timer + 1;
+    obj->timer++;
 }
 
 /* One frame of orbit b: swings the child around a circle of radius 24 above obj's base point
@@ -1525,7 +1446,6 @@ void jump_orbit_circle_b(struct Actor *obj)
 {
     struct Actor *child;
     const s16 *cosTable;
-    s16 *stepp;
     u32 tableIdx;
     s32 angleIdx;
     s32 centerH;
@@ -1548,18 +1468,17 @@ void jump_orbit_circle_b(struct Actor *obj)
         child->paramA4 += 0x998;
     else
         child->paramA4 += -0x998;
-    stepp = &obj->timer;
-    if (*stepp == 3)
+    if (obj->timer == 3)
         sprite_set_action(obj, 2, 0x2054, 1);
-    if (*stepp == 5)
+    if (obj->timer == 5)
         sprite_set_action(obj, 2, 0x2054, 2);
-    if (*stepp == 6)
+    if (obj->timer == 6)
         sprite_set_action(obj, 2, 0x2054, 3);
-    if (*stepp == 7)
+    if (obj->timer == 7)
         sprite_set_action(obj, 2, 0x2054, 4);
-    if (*stepp == 8)
+    if (obj->timer == 8)
         sprite_set_action(obj, 2, 0x2054, 5);
-    if (*stepp == 9)
+    if (obj->timer == 9)
     {
         child->mode.bits.side = SIDE_OUT; /* ActBits.mode = 3: released */
         sprite_set_action(obj, 3, 0, 0);
@@ -1571,7 +1490,7 @@ void jump_orbit_circle_b(struct Actor *obj)
         return;
     }
     obj->sprite->flags.bits.hold = 1; /* PoseFlagBits.hold = 1 */
-    obj->timer = obj->timer + 1;
+    obj->timer++;
 }
 
 /* Ends the jump-orbit action's second half: unlocks the object's data, then ends the action at once
@@ -1726,13 +1645,11 @@ void jump_orbit_jump_timer_arc_b(struct Actor *obj)
    moves to jump_orbit_arc_rise_c. */
 void jump_orbit_start_jump_arc_c(struct Actor *obj)
 {
-    s32 start;
     s32 (*fn)(s32);
 
     set_slot_value(0x2B, -1);
     fn = (s32 (*)(s32))gMathRoutines;
-    start = fn(0x00B45100);
-    obj->dh = (start - 0x90) / 2;
+    obj->dh = (fn(0x00B45100) - 0x90) / 2;
     obj->dhStep = -0x90;
     sprite_set_action(obj, 5, 0x204D, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -1745,13 +1662,11 @@ void jump_orbit_start_jump_arc_c(struct Actor *obj)
  * mode 1 and the state moves to jump_orbit_arc_rise_d. */
 void jump_orbit_start_jump_arc_d(struct Actor *obj)
 {
-    s32 startRoot;
     s32 (*isqrt)(s32);
 
     set_slot_value(0x2B, -1);
     isqrt = (s32 (*)(s32))gMathRoutines;
-    startRoot = isqrt(0x00DC7900);
-    obj->dh = (startRoot - 0xB0) / 2;
+    obj->dh = (isqrt(0x00DC7900) - 0xB0) / 2;
     obj->dhStep = -0xB0;
     sprite_set_action(obj, 5, 0x2000, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -1764,7 +1679,7 @@ void jump_orbit_start_jump_arc_d(struct Actor *obj)
    sprite action 6 in hold mode 1 and is marked in phase 1. */
 void jump_orbit_arc_rise_c(struct Actor *obj)
 {
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0)
     {
@@ -1783,7 +1698,7 @@ void jump_orbit_arc_rise_c(struct Actor *obj)
    action 6 in hold mode 1 and is marked in phase 1. */
 void jump_orbit_arc_rise_d(struct Actor *obj)
 {
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0)
     {
@@ -1805,7 +1720,7 @@ void jump_orbit_arc_land_c(struct Actor *obj)
 {
     s32 height;
 
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
     if (height <= obj->part->homeZ)
@@ -1824,7 +1739,7 @@ void jump_orbit_arc_land_d(struct Actor *obj)
 {
     s32 height;
 
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
     if (height <= obj->part->homeZ)
@@ -1893,9 +1808,7 @@ void jump_orbit_spawn_orbit_child_c(struct Actor *obj)
  * Holds the pose (pose flags bit 4) and advances the step. */
 void orbit_step_e(struct Actor *obj)
 {
-    s16 *stepPtr;
     s32 interrupted;
-    s32 step;
 
     obj->state = orbit_step_e;
     interrupted = obj->mode.byte & 0x38;
@@ -1904,23 +1817,21 @@ void orbit_step_e(struct Actor *obj)
         end_action(obj);
         return;
     }
-    step = obj->timer;
-    stepPtr = &obj->timer;
-    if (step == 0)
+    if (obj->timer == 0)
         sprite_set_action(obj, 0, 0x2025, 0);
-    if (*stepPtr == 1)
+    if (obj->timer == 1)
         sprite_set_action(obj, 0, 0x2025, 1);
-    if (*stepPtr == 2)
+    if (obj->timer == 2)
         sprite_set_action(obj, 0, 0x2025, 2);
-    if (*stepPtr == 3)
+    if (obj->timer == 3)
     {
         /* unused |step|, left over in the original */
-        s32 magnitude = *stepPtr;
+        s32 magnitude = obj->timer;
         if (magnitude < 0)
             magnitude = -magnitude;
         sprite_set_action(obj, 0, 0x2025, 3);
     }
-    if (*stepPtr != 4)
+    if (obj->timer != 4)
     {
         if ((gSys.keys[1].held & obj->paramA8) == 0)
         {
@@ -1931,11 +1842,11 @@ void orbit_step_e(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 1, 0, 0);
-        *stepPtr = interrupted; /* 0; the increment below makes it 1 */
+        obj->timer = interrupted; /* 0; the increment below makes it 1 */
         obj->state = hold_wait_a;
     }
     obj->sprite->flags.bits.hold = 1;
-    (*stepPtr)++;
+    obj->timer++;
 }
 
 /* Buttons let go before the charge finished: winds animation 0x2025 back down, one step a frame,
@@ -2144,7 +2055,6 @@ void hold_orbit_spawn_orbit_child_a(struct Actor *obj)
 void orbit_start_a(struct Actor *obj)
 {
     u32 interrupt;
-    s16 *step;
 
     obj->state = orbit_start_a;
     interrupt = obj->mode.byte & 0x38;
@@ -2153,16 +2063,15 @@ void orbit_start_a(struct Actor *obj)
         end_action(obj);
         return;
     }
-    step = &obj->timer;
-    if (*step == 0)
+    if (obj->timer == 0)
         sprite_set_action(obj, 0, 0x2054, 0);
-    if (*step == 2)
+    if (obj->timer == 2)
         sprite_set_action(obj, 0, 0x2054, 1);
-    if (*step == 4)
+    if (obj->timer == 4)
         sprite_set_action(obj, 0, 0x2054, 2);
-    if (*step == 6)
+    if (obj->timer == 6)
     {
-        s32 absStep = *step; /* computed but unused */
+        s32 absStep = obj->timer; /* computed but unused */
 
         if (absStep < 0)
             absStep = -absStep;
@@ -2535,13 +2444,11 @@ void timer_wait_b(struct Actor *obj)
    the pose mode to 1, and the state moves on to hold_orbit_arc_rise_a. */
 void hold_orbit_start_jump_arc_a(struct Actor *obj)
 {
-    s32 length;
     s32 (*isqrt)(u32);
 
     set_slot_value(0x2B, -1);
     isqrt = (s32 (*)(u32))gMathRoutines;
-    length = isqrt(0x002E4559);
-    obj->dh = (length - 0x25) / 2;
+    obj->dh = (isqrt(0x002E4559) - 0x25) / 2;
     obj->dhStep = -0x25;
     sprite_set_action(obj, 5, 0x204D, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -2554,13 +2461,11 @@ void hold_orbit_start_jump_arc_a(struct Actor *obj)
    and the state moves to hold_orbit_arc_rise_b. */
 void hold_orbit_start_jump_arc_b(struct Actor *obj)
 {
-    s32 start;
     s32 (*fn)(u32);
 
     set_slot_value(0x2B, -1);
     fn = (s32 (*)(u32))gMathRoutines;
-    start = fn(0x00318790);
-    obj->dh = (start - 0x2C) / 2;
+    obj->dh = (fn(0x00318790) - 0x2C) / 2;
     obj->dhStep = -0x2C;
     sprite_set_action(obj, 5, 0x2000, 0);
     obj->sprite->flags.bits.mode = 1;
@@ -2574,7 +2479,7 @@ void hold_orbit_start_jump_arc_b(struct Actor *obj)
  */
 void hold_orbit_arc_rise_a(struct Actor *obj)
 {
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0)
     {
@@ -2593,7 +2498,7 @@ void hold_orbit_arc_rise_a(struct Actor *obj)
  * try_park_in_slot allows, otherwise it plays the landing action and switches the pose to mode 1. */
 void hold_orbit_arc_rise_b(struct Actor *obj)
 {
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     obj->posZ = obj->baseZ + obj->dh;
     if (obj->dh <= 0)
     {
@@ -2614,7 +2519,7 @@ void hold_orbit_arc_land_a(struct Actor *obj)
 {
     s32 height;
 
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
     if (height <= obj->part->homeZ)
@@ -2633,7 +2538,7 @@ void hold_orbit_arc_land_b(struct Actor *obj)
 {
     s32 height;
 
-    obj->dh = obj->dh + obj->dhStep;
+    obj->dh += obj->dhStep;
     height = obj->baseZ + obj->dh;
     obj->posZ = height;
     if (height <= obj->part->homeZ)

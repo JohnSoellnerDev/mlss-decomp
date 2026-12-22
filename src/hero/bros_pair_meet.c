@@ -63,15 +63,13 @@ u32 hero_pair_start(struct Actor *body)
 // its span. Next state: hero_a_begin_step.
 void hero_a_go_to_partner(struct Actor *body)
 {
-    struct ActorPart *hero;
     struct Actor *heroBody;
     struct Actor *partner;
     s32 t;
     s32 x;
     s32 y;
 
-    hero = gWorld->slots[HERO_SLOT_A];
-    heroBody = &hero->body;
+    heroBody = &(gWorld->slots[HERO_SLOT_A])->body;
     partner = body->owner;
     if (body->part->status & 0x400)
     {
@@ -251,7 +249,7 @@ void hero_a_link_to_partner(struct Actor *body)
         hero->body.cc.bits.low = 0;
         body_a->scale = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, 0x08052002);
-        body_a->count = body_a->count + 1;
+        body_a->count++;
         body->state = hero_a_begin_step_sprite_15;
     }
 }
@@ -365,7 +363,7 @@ void hero_a_link_to_partner_b(struct Actor *body)
         hero->body.cc.bits.low = 0;
         body_a->scale = 0x100;
         resolve_contact_action(body_a, partner, 0, 0, 0x08052102);
-        body_a->count = body_a->count + 1;
+        body_a->count++;
         body->state = hero_a_step_sprite_18;
     }
 }
@@ -485,7 +483,6 @@ void hero_a_show_anim_0(struct Actor *body)
    hero_b_go_to_partner and schedules the partner's pose task. Returns 1. */
 u32 pair_meet_hero_pair_start_b(struct Actor *body)
 {
-    struct ActorPart *data;
     struct BroStats *party_rec;
     struct Actor *body_a;
     struct Actor *body_b;
@@ -493,8 +490,7 @@ u32 pair_meet_hero_pair_start_b(struct Actor *body)
     const u8 *anim;
 
     party_rec = gParty->bros - (body->part->id + 1);
-    data = body->part;
-    data->damageScale = party_rec->unk2A;
+    body->part->damageScale = party_rec->unk2A;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
@@ -703,7 +699,7 @@ void hero_b_link_to_partner(struct Actor *body)
         hero->body.cc.bits.low = 0;
         heroBody->scale = 0x100;
         resolve_contact_action(heroBody, partner, 0, 0, 0x08052003);
-        heroBody->count = heroBody->count + 1;
+        heroBody->count++;
         body->state = hero_b_begin_step_sprite_15;
     }
 }
@@ -805,7 +801,7 @@ void hero_b_link_to_partner_b(struct Actor *body)
         hero->body.cc.bits.low = 0;
         heroBody->scale = 0x100;
         resolve_contact_action(heroBody, partner, 0, 0, 0x08052103);
-        heroBody->count = heroBody->count + 1;
+        heroBody->count++;
         body->state = hero_b_sprite_step_20;
     }
 }

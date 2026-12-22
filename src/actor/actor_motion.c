@@ -20,7 +20,6 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, 
     s32 dist;
     s32 discriminant;
     s32 flightTime;
-    s32 halfFtSq;
     s32 radicand;
     s32 scaledRoot;
     s32 steps;
@@ -34,8 +33,7 @@ s32 jump_velocity(u16 *outVx, u16 *outVy, u16 *outVh, s32 targetX, s32 targetY, 
     dist = SQRT(targetX * targetX + targetY * targetY);
     discriminant = (airTime * (airTime / 2)) / 2 - (airTime * (startH / 2)) / 2;
     flightTime = airTime + SQRT(discriminant) * 2;
-    halfFtSq = (flightTime * (flightTime / 2)) / 2;
-    radicand = halfFtSq + (dist * (dist / 4)) / 4;
+    radicand = ((flightTime * (flightTime / 2)) / 2) + (dist * (dist / 4)) / 4;
     scaledRoot = SQRT(radicand) * 4;
     *outVh = DIV(((gravity * flightTime) << 1) + (scaledRoot >> 1), scaledRoot);
     steps = DIV(scaledRoot + gravity / 2, gravity);
@@ -69,7 +67,6 @@ s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, 
     s32 dist;
     s32 riseSq;
     s32 apex;
-    s32 apexSq;
     s32 pathSq;
     s32 pathX4;
     s32 frames;
@@ -87,8 +84,7 @@ s32 plan_jump_deltas_damped(u16 *outDx, u16 *outDy, u16 *outDh, s32 dX, s32 dY, 
     peak = SQRT(peak << 14);
     riseSq = (peak * (peak / 2)) / 2 - (peak * (dH / 2)) / 2;
     apex = peak + SQRT(riseSq) * 2;
-    apexSq = (apex * (apex / 2)) / 2;
-    pathSq = apexSq + (dist * (dist / 4)) / 4;
+    pathSq = ((apex * (apex / 2)) / 2) + (dist * (dist / 4)) / 4;
     pathX4 = SQRT(pathSq) * 4;
     *outDh = DIV(((speed * apex) << 1) + (pathX4 >> 1), pathX4);
     frames = DIV(pathX4 + speed / 2, speed);
@@ -251,7 +247,7 @@ u32 glide_step_to_base(u8 *obj)
     struct Actor *mover = (struct Actor *)obj;
     s32 remaining;
 
-    mover->progress = mover->progress - mover->motionSpeed;
+    mover->progress -= mover->motionSpeed;
     if (mover->progress > 0)
     {
         remaining = mover->progress;
@@ -286,7 +282,7 @@ void start_jump_to_point(struct Actor *obj, s32 x, s32 y, s32 z, s32 peakH)
     s32 flip;
 
     x <<= 8;
-    y = y * 0x100;
+    y *= 0x100;
     z <<= 8;
     peakH <<= 8;
     obj->targetX = x;

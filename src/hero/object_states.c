@@ -22,6 +22,7 @@
 #include "structs.h"
 #include "globals.h"
 #include "hero/hero_moves.h"
+#include "hero/timed_press.h"
 
 // Sets the top two bits of the world's mode byte, then (when hero A is in mode 2 or 4) sends
 // hero A 30 px back from its target point at speed 0x300 in its idle pose, facing right, and
@@ -495,65 +496,15 @@ void hero_b_step_d8164(struct Actor *body)
         heroB->flags.bits.absTarget = 0;
     }
 
-    if (TIMING_RESULT(heroB) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(heroB, lead))
+    if (TIMING_RESULT(heroB) == TIMING_PENDING)
     {
-        if (gWorld->flagsC.bits.bit3)
-            body_speed_25(heroA, heroB, partner);
-        else
-            body_speed_100(heroA, heroB, partner);
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);
+        PRESS_SLOW_DOWN(heroB, lead, 25, heroA, heroB, partner);
+        PRESS_WINDOW(heroB, stepStart, stepEnd, heroB, B_BUTTON, 0x18, 0, 2, 0x2E, 0, heroA, heroB, partner);
     }
-
-    if (step_in_window(heroB, stepStart, stepEnd))
+    if (TIMING_RESULT(heroB) == TIMING_PENDING)
     {
-        set_body_part(heroB, 2, 0x18, 0, 0);
-        if ((gSys.keys[1].pressed & 2) != 0)
-        {
-            body_set_pose(2, heroB, 0x2E, 0);
-            obj_free_parts(heroB);
-            world_mode_set_bit5();
-            if ((gWorld->mode.bits.m2 & ~2) == 0)
-            {
-                body_speed_reset(heroA, heroB, partner);
-                display_flush();
-            }
-            SET_TIMING_RESULT(heroB, TIMING_HIT);
-        }
+        PRESS_MISSED(heroB, stepEnd, heroB, B_BUTTON, 0x2E, 0, heroA, heroB, partner);
     }
-
-    if (TIMING_RESULT(heroB) != TIMING_PENDING)
-        goto after_zero;
-
-    if (step_reached(heroB, stepEnd))
-    {
-        world_mode_set_bit5();
-        SET_TIMING_RESULT(heroB, TIMING_MISSED);
-        body_speed_reset(heroA, heroB, partner);
-        display_flush();
-        obj_free_parts(heroB);
-        goto after_zero;
-    }
-
-    if (heroB->progress > stepEnd)
-        goto after_zero;
-
-    if ((gSys.keys[1].pressed & 3) == 0)
-        goto after_zero;
-
-    world_mode_set_bit5();
-    if ((gWorld->mode.bits.m2 & ~2) != 0)
-        goto after_zero;
-
-    SET_TIMING_RESULT(heroB, TIMING_MISSED);
-    body_speed_reset(heroA, heroB, partner);
-    display_flush();
-    obj_free_parts(heroB);
-    body_set_pose(6, heroB, 0x2E, 0);
-
-after_zero:
     {
         s32 timerMode = TIMING_RESULT(heroB);
         if (timerMode != TIMING_PENDING && step_in_window(heroB, stepStart, stepEnd) &&
