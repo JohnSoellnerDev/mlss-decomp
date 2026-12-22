@@ -99,11 +99,11 @@ void boo_chase(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     }
     if ((u8)boo_is_seen(obj, target))
     {
-        if (ai->timer >= ((const struct BooParams *)ai->rec)->chaseTime)
+        if (ai->timer >= ENEMY_PARAMS(ai, BooParams)->chaseTime)
         {
-            ai->index += ((const struct BooParams *)ai->rec)->moodStep;
-            if (ai->index > ((const struct BooParams *)ai->rec)->maxMood)
-                ai->index = ((const struct BooParams *)ai->rec)->maxMood;
+            ai->index += ENEMY_PARAMS(ai, BooParams)->moodStep;
+            if (ai->index > ENEMY_PARAMS(ai, BooParams)->maxMood)
+                ai->index = ENEMY_PARAMS(ai, BooParams)->maxMood;
         }
         ai->timer = 0;
         boo_play_pose(obj, 4);
@@ -357,7 +357,7 @@ u32 boo_is_seen(struct FieldObj *obj, struct FieldObj *target)
 
 void magikoopa_wander(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
 {
-    struct FieldObjAi *base58 = &obj->ai;
+    struct FieldObjAi *ai = &obj->ai;
     struct FieldObjWander *wander = &obj->ai.params.wander;
     u8 idx;
     s32 aimX;
@@ -422,7 +422,7 @@ void magikoopa_wander(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
             if (blocked == 0)
             {
                 magikoopa_play_cast(owner, obj, 0, 1);
-                base58->timer = 0;
+                ai->timer = 0;
                 *slot = magikoopa_wave_wand;
                 return;
             }
@@ -978,7 +978,7 @@ void boo_start(void *parent, struct FieldObj *obj)
     obj->ai.homeY = obj->posY;
     obj->ai.homeZ = obj->posZ;
     obj->ai.homeZOffset = obj->zOffset;
-    obj->ai.index = ((const struct BooParams *)obj->ai.rec)->startMood;
+    obj->ai.index = ENEMY_PARAMS(&obj->ai, BooParams)->startMood;
     obj->ai.state = enemy_run;
     obj->ai.handler[0] = boo_lurk;
 }

@@ -985,8 +985,7 @@ s32 actor_top_z(struct Actor *obj)
 
     if (obj->sprite != NULL)
     {
-        s32 scaled = height * obj->sprite->scaleY * obj->sprite->stretchY;
-        height = scaled / 0x100;
+        height = (height * obj->sprite->scaleY * obj->sprite->stretchY) / 0x100;
     }
     else
     {
