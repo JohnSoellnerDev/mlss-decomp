@@ -4450,5 +4450,3 @@ void sprite_copy_pose_to_ring(struct Actor *obj)
         node = node->link;
     }
 }
-
-u8 filler0[0x40];
