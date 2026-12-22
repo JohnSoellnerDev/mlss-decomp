@@ -53,7 +53,6 @@
 #include "struct/ct_mid.h"
 #include "struct/ct_list_method.h"
 #include "struct/ct_method.h"
-#include "struct/ct_vtable.h"
 #include "struct/ct_pair.h"
 #include "struct/sprite.h"
 #include "struct/field_obj.h"
@@ -1002,7 +1001,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
             }
         }
         motion_obj_step_motion((struct FieldObj *)sub);
-        update_linked_pos((struct FieldObj *)sub, (void **)obj->subs, 0, 0);
+        update_linked_pos((struct FieldObj *)sub, (struct FieldObj **)obj->subs, 0, 0);
         if ((*obj->keysD0 & sub->frame->half4) && sub->unk25C == -1)
             break;
         if (sub->unk25C != -1 || sub->count355 <= 0x3B)
@@ -1062,7 +1061,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         motion_obj_step_motion((struct FieldObj *)sub);
         if (((u8 *)obj)[0x20A] & 2)
             motion_obj_step_motion((struct FieldObj *)sub);
-        update_linked_pos((struct FieldObj *)sub, (void **)obj->subs, 0, 0);
+        update_linked_pos((struct FieldObj *)sub, (struct FieldObj **)obj->subs, 0, 0);
         if (sub->unk25C != -1)
             break;
         update_pair_facing(obj, 1, 1);
@@ -1110,7 +1109,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         break;
     case 0x47:
         motion_obj_step_motion((struct FieldObj *)sub);
-        update_linked_pos((struct FieldObj *)sub, (void **)obj->subs, 0, 0);
+        update_linked_pos((struct FieldObj *)sub, (struct FieldObj **)obj->subs, 0, 0);
         if (sub->unk25C != -1)
             break;
         sub->rate4 = 0;
@@ -1128,7 +1127,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         motion_obj_step_motion((struct FieldObj *)sub);
         if (((u8 *)obj)[0x20A] & 2)
             motion_obj_step_motion((struct FieldObj *)sub);
-        update_linked_pos((struct FieldObj *)sub, (void **)obj->subs, 0, 0);
+        update_linked_pos((struct FieldObj *)sub, (struct FieldObj **)obj->subs, 0, 0);
         if ((obj->unk208 & 0x10) && (sub->flags352 & 0x80))
         {
             s32 dx = sub->posX - sub->ptr388->posX;
@@ -1473,7 +1472,7 @@ void dispatch_sub_state(struct Room *obj)
 
     if ((s16)obj->subB->action == SUB_MODE_FOLLOW)
     {
-        advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+        advance_obj_motion(obj->subB, obj->entries);
         if (!obj_flags_2b5_07_set(obj->subB))
             ((struct Bit5Bits *)&obj->flags209)->bit5 = 0;
         obj_advance_motion(obj->subB);
@@ -2125,9 +2124,9 @@ void start_sub_pair_step(struct Room *obj, s32 mode)
 
             if (obj->subB->linkIndex != -1)
             {
-                struct Entry *standOn = obj->entries[obj->subB->linkIndex];
+                struct FieldObj *standOn = obj->entries[obj->subB->linkIndex];
 
-                floor = standOn->e14 + standOn->e18;
+                floor = standOn->posZ + standOn->zOffset;
             }
             else
             {
@@ -2484,13 +2483,13 @@ void update_sub_pair(struct Room *obj)
     if ((obj->flags2B8 & 0x10) == 0)
         return;
     obj->subA->stoppedByTiles = 0;
-    advance_obj_motion(obj->subA, (struct ShapeRef **)obj->entries);
+    advance_obj_motion(obj->subA, obj->entries);
     obj_advance_motion(obj->subA);
 
     if (!(obj->flags2B8 & 0x20) && (obj->flags208 & 0x10))
     {
         obj->subB->stoppedByTiles = 0;
-        advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+        advance_obj_motion(obj->subB, obj->entries);
         obj_advance_motion(obj->subB);
     }
 

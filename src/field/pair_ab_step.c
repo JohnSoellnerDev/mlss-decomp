@@ -7,7 +7,7 @@
 #include "struct/bit0.h"
 #include "struct/bit3.h"
 #include "struct/bit4.h"
-#include "struct/pair_vtbl.h"
+#include "struct/pair_vt_slot.h"
 #include "structs.h"
 #include "field/pair_ab_step.h"
 #include "field/pair_state_4d_64.h"
@@ -213,13 +213,13 @@ void pair_ab_step_59_6a(struct Room *obj)
             struct FieldObj **slotA;
 
             motion_obj_step_motion(b);
-            advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+            advance_obj_motion(obj->subB, obj->entries);
             slotA = &obj->subA;
             motion_obj_step_motion(*slotA);
             if (obj->flags20A & 2)
             {
                 motion_obj_step_motion(obj->subB);
-                advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+                advance_obj_motion(obj->subB, obj->entries);
                 motion_obj_step_motion(*slotA);
             }
             break;
@@ -234,8 +234,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             pair_call_entry_routine(obj, *slotA);
             obj_advance_motion(*slotA);
             subA = *slotA;
-            entry = &((struct PairVtbl *)subA->klass)->step68;
-            entry->fn((u8 *)subA + entry->offset);
+            OBJ_CALL(subA, stepTowardGoal);
             update_linked_pos(*slotA, obj->entries, 0, 0);
         }
 
@@ -247,8 +246,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             obj_advance_motion(*slotB);
             pair_call_entry_routine(obj, *slotB);
             subB = *slotB;
-            entry = &((struct PairVtbl *)subB->klass)->step68;
-            entry->fn((u8 *)subB + entry->offset);
+            OBJ_CALL(subB, stepTowardGoal);
             update_linked_pos(*slotB, obj->entries, 0, 0);
 
             switch ((s16)(*slotB)->action)
@@ -339,8 +337,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                     struct FieldObj *subA2;
                     struct FieldObj *subB2;
 
-                    ((struct PairVtbl *)(*slotA)->klass)
-                        ->step38.fn((u8 *)*slotA + ((struct PairVtbl *)(*slotA)->klass)->step38.offset, 1);
+                    OBJ_CALL(*slotA, syncFacing, 1);
                     subA2 = *slotA;
                     if (subA2->jumpFrame != -1)
                         break;
@@ -615,7 +612,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             }
             else
             {
-                advance_obj_motion(*slot, (struct ShapeRef **)obj->entries);
+                advance_obj_motion(*slot, obj->entries);
                 obj_advance_motion(*slot);
                 update_linked_pos(*slot, obj->entries, 0, 0);
             }
@@ -776,7 +773,7 @@ void pair_ab_step_59_6a(struct Room *obj)
             }
             else
             {
-                advance_obj_motion(mover, (struct ShapeRef **)obj->entries);
+                advance_obj_motion(mover, obj->entries);
                 obj_advance_motion(mover);
                 update_linked_pos(mover, obj->entries, 0, 0);
             }

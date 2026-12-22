@@ -3,17 +3,17 @@
 
 #include "global.h"
 
-struct BigClassObj;
+struct FieldObj;
 struct ClassObj4;
 struct ObjList;
 
 /* Class runtime helpers: destructors that reset an object's class pointer and free it when asked
    (flags bit 0), and a doubly linked list of class objects. */
 
-void big_class_reset_free(struct BigClassObj *obj, u32 flags);
-void obj_attached_child_destroy(struct BigClassObj *obj, u32 flags);
-void obj_state_destroy(struct BigClassObj *obj, u32 flags);
-void obj_flags_destroy(struct BigClassObj *obj, u32 flags);
+void big_class_reset_free(struct FieldObj *obj, u32 flags);
+void obj_attached_child_destroy(struct FieldObj *obj, u32 flags);
+void obj_state_destroy(struct FieldObj *obj, u32 flags);
+void obj_flags_destroy(struct FieldObj *obj, u32 flags);
 void noop_methods_e400(void);
 void noop_methods_e400_slot14(void);
 void class_e400_destroy(struct ClassObj4 *obj, u32 flags);

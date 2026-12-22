@@ -197,7 +197,6 @@ extern u32 gMapTable[];
 extern const struct TaskDesc gDefaultTaskDesc;
 extern const u8 gEntryUpdateTaskClass[];
 extern const u8 gObjUpdateOamTaskClass[];
-extern const u8 gObjBaseClass[];
 extern const u8 gMapObjDescriptor[];
 extern const u8 gWindowChildClass[];
 extern const u8 gSubCallbacks[];

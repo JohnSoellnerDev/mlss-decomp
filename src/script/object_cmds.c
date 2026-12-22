@@ -212,8 +212,7 @@ u32 obj_routine_entry(struct OwnerObj *owner, void *unused, s32 *args)
     struct MethodEntry *method;
     obj_set_state(entity, 0);
     obj_sync_sub_slot(entity, 0);
-    method = (struct MethodEntry *)(((u8 *)entity->klass) + 0x90);
-    method->fn((u8 *)entity + method->offset, (u8)args[1]);
+    OBJ_CALL(entity, setTableIdFlag7, (u8)args[1]);
     obj_set_cell_coord(entity, args[2], args[3]);
     entity->sprite->flags.bits.mode = 0;
     {
@@ -238,13 +237,11 @@ u32 cmd_place_list_entry(struct OwnerObj *owner, void *unused, struct ListEntryA
     obj_sync_sub_slot(entity, 0);
     if (args->unk10 != 0)
     {
-        struct MethodEntry *method = (struct MethodEntry *)(((u8 *)entity->klass) + 0x98);
-        method->fn((u8 *)entity + method->offset, args->unk4);
+        OBJ_CALL(entity, setTableId, args->unk4);
     }
     else
     {
-        struct MethodEntry *method = (struct MethodEntry *)(((u8 *)entity->klass) + 0x90);
-        method->fn((u8 *)entity + method->offset, args->unk4);
+        OBJ_CALL(entity, setTableIdFlag7, args->unk4);
     }
     obj_set_cell_coord(entity, args->unk8, 0);
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)entity + 0x58),
@@ -357,8 +354,7 @@ u32 cmd_place_object_toggle(struct OwnerObj *owner, struct FieldObj *obj, u8 *ds
     struct MethodEntry *method;
     obj_set_state(obj, 0);
     obj_sync_sub_slot(obj, 0);
-    method = (struct MethodEntry *)(((u8 *)obj->klass) + 0x90);
-    method->fn((u8 *)obj + method->offset, *(u8 *)args);
+    OBJ_CALL(obj, setTableIdFlag7, *(u8 *)args);
     obj_set_cell_coord(obj, args[1], args[2]);
     {
         u32 flip = obj->sprite->oam.flip.x;

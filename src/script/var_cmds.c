@@ -1593,7 +1593,7 @@ void update_owner_objects(u8 *owner)
         {
             if (!((*objs)[0x216] & 0x20))
                 advance_obj_motion((struct FieldObj *)(*objs),
-                                   (struct ShapeRef **)(*(u8 **)(owner + 0x14) + 0x28));
+                                   (struct FieldObj **)(*(u8 **)(owner + 0x14) + 0x28));
         }
         else if ((*(u16 *)(state + 0xA0) & 0x484) == 0x400)
         {

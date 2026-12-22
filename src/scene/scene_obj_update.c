@@ -53,14 +53,6 @@ struct PackObj
     struct AttrBits attrs;
 };
 
-struct PartClass
-{
-    u8 filler0[0x30];
-    s16 refreshThisAdj;
-    u8 filler32[0x34 - 0x32];
-    void (*refresh)(void *self, u32 arg);
-};
-
 struct SceneBits8
 {
     u8 b0 : 1;
@@ -235,7 +227,7 @@ void scene_obj_update(struct Room *obj)
         obj_step_if_ready((struct FollowObj *)obj, (u32)obj->keys);
         break;
     case 3:
-        advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+        advance_obj_motion(obj->subB, obj->entries);
         if (obj_flags_2b5_07_set(obj->subB))
             break;
         obj->subA->speedX = obj->subA->speedY = obj->subB->speedX = obj->subB->speedY = 0;
@@ -492,7 +484,7 @@ void scene_obj_update(struct Room *obj)
 
     if (!(obj->flags291 & 1) || (s8)obj->gfxState < 0)
     {
-        parts = (struct FieldObj **)obj->entries;
+        parts = obj->entries;
         {
             s32 j = obj->entryCount;
 
@@ -501,21 +493,17 @@ void scene_obj_update(struct Room *obj)
                 if (*parts != NULL)
                 {
                     {
-                        struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x58);
-
-                        entry->fn((u8 *)(*parts) + entry->offset);
+                        OBJ_CALL(*parts, resetLinks);
                     }
                     {
-                        struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x88);
-
-                        entry->fn((u8 *)(*parts) + entry->offset);
+                        OBJ_CALL(*parts, stepSequence);
                     }
                 }
             }
         }
         if (obj->animStart != 0)
         {
-            struct FieldObj **list = (struct FieldObj **)&obj->entries[obj->animStart];
+            struct FieldObj **list = &obj->entries[obj->animStart];
             s32 j = obj->animCount;
 
             for (; j != 0; j--, list++)
@@ -528,7 +516,7 @@ void scene_obj_update(struct Room *obj)
         {
             s32 j;
 
-            parts = (struct FieldObj **)&obj->entries[obj->motionStart];
+            parts = &obj->entries[obj->motionStart];
             j = obj->motionCount;
             for (; j != 0; j--, parts++)
             {
@@ -552,7 +540,7 @@ void scene_obj_update(struct Room *obj)
         obj_select_state_code(obj->subB, MEMBER(obj, 0x246, SceneField246).field);
         if (obj->modeCount != 0)
         {
-            struct FieldObj **list = (struct FieldObj **)&obj->entries[obj->modeStart];
+            struct FieldObj **list = &obj->entries[obj->modeStart];
             s32 j = obj->modeCount;
 
             for (; j != 0; j--, list++)
@@ -582,25 +570,16 @@ void scene_obj_update(struct Room *obj)
             obj->camY = 0;
         else if (obj->camY > obj->mapHeight - 0xA0)
             obj->camY = obj->mapHeight - 0xA0;
-        parts = (struct FieldObj **)obj->entries;
+        parts = obj->entries;
         if (!(obj->flags291 & 1))
         {
             s32 j = obj->entryCount;
 
             for (; j != 0; j--, parts++)
             {
-                {
-                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x40);
-
-                    entry->fn((u8 *)(*parts) + entry->offset, obj->camX, obj->camY, obj->entries);
-                }
-                ((struct PartClass *)(*parts)->klass)
-                    ->refresh((u8 *)(*parts) + ((struct PartClass *)(*parts)->klass)->refreshThisAdj, 0);
-                {
-                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x48);
-
-                    entry->fn((u8 *)(*parts) + entry->offset);
-                }
+                OBJ_CALL(*parts, placeSprite, obj->camX, obj->camY, obj->entries);
+                OBJ_CALL(*parts, refreshMotion, 0);
+                OBJ_CALL(*parts, updateCellLevels);
             }
         }
         else
@@ -609,16 +588,8 @@ void scene_obj_update(struct Room *obj)
 
             for (; j != 0; j--, parts++)
             {
-                {
-                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x40);
-
-                    entry->fn((u8 *)(*parts) + entry->offset, obj->camX, obj->camY, obj->entries);
-                }
-                {
-                    struct VtSlot *entry = (struct VtSlot *)((u8 *)(*parts)->klass + 0x48);
-
-                    entry->fn((u8 *)(*parts) + entry->offset);
-                }
+                OBJ_CALL(*parts, placeSprite, obj->camX, obj->camY, obj->entries);
+                OBJ_CALL(*parts, updateCellLevels);
             }
         }
         {
@@ -684,14 +655,14 @@ void scene_obj_update(struct Room *obj)
         if ((a = obj->subA->posY) / 256 < (b = obj->subB->posY) / 256 ||
             (a / 256 == b / 256 && SCENE_LEAD_BITS(obj) == 0x10000))
         {
-            sync_levels_with_list(obj->subA, (struct FieldObj **)obj->entries, obj->entryCount);
-            sync_levels_with_list(obj->subB, (struct FieldObj **)obj->entries, obj->entryCount);
+            sync_levels_with_list(obj->subA, obj->entries, obj->entryCount);
+            sync_levels_with_list(obj->subB, obj->entries, obj->entryCount);
         }
         else
         {
-            sync_levels_with_list(obj->subB, (struct FieldObj **)obj->entries, obj->entryCount);
+            sync_levels_with_list(obj->subB, obj->entries, obj->entryCount);
             {
-                struct FieldObj **list = (struct FieldObj **)obj->entries;
+                struct FieldObj **list = obj->entries;
 
                 sync_levels_with_list(
                     obj->subA, (MEMBER(obj, 0x246, SceneField246).field == 3 ? list + 1 : list),

@@ -981,8 +981,7 @@ void obj_start_move_quarter(struct FieldObj *obj, u8 mode, s32 targetX, s32 targ
     // length = sqrt(x * x + y * y); duration = length / speed, both scaled back up by 4
     routines = &gMathRoutines;
     len = ((s32 (*)(s32))*routines)(*velX * *velX + *velY * *velY);
-    obj->moveDuration =
-        ((s32 (*)(s32, s32))(*routines + ((u32)iwram_div - (u32)iwram_sqrt)))(len, obj->moveSpeed) << 2;
+    obj->moveDuration = ((s32 (*)(s32, s32))(*routines + (iwram_div - iwram_sqrt)))(len, obj->moveSpeed) << 2;
     obj->ai.moveFrames = len << 2;
     obj->moveTime = 0;
     rawVelX = *velX;

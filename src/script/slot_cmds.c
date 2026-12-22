@@ -1469,7 +1469,7 @@ u32 cmd_slot_move_step(u32 unused0, struct ScriptThread *thread, u32 *cmd)
     case 1:
         amount = *cmd;
         kind = 3;
-        hp = (s16)slot->hp;
+        hp = slot->hp;
         if (hp + amount > (maxHp = slot->maxHp))
         {
             amount = maxHp - hp;

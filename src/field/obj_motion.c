@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/lo3_bits.h"
 #include "struct/byte_bits.h"
-#include "struct/field_data.h"
 #include "struct/field_obj.h"
 #include "struct/field_bits24.h"
 #include "struct/sprite.h"
@@ -63,7 +62,7 @@ extern const u8 gSpriteFacingTable[];
  * into it unless `def` is -1. */
 struct FieldObj *obj_init(struct FieldObj *obj, s32 def, u32 index)
 {
-    obj->klass = (struct FieldObjClass *)gObjBaseClass;
+    obj->klass = &gObjBaseClass;
     obj->standingOn = 0xFF;
     obj->prev.standingOn = -1;
     obj->active = 1;
@@ -544,7 +543,6 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
     u32 facing;
     u32 flags216;
     u32 facingMode;
-    struct FieldData *vt;
     u8 *facingTable;
 
     if ((*(u32 *)((u8 *)obj + 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
@@ -608,8 +606,7 @@ void obj_refresh_motion_state(struct FieldObj *obj, u32 force)
             if (reload != 0)
             {
                 savedPair = obj->sprite->flags.bits.mode;
-                vt = ((struct FieldData *)obj->klass);
-                vt->callback((u8 *)obj + vt->unk38, 1);
+                OBJ_CALL(obj, syncFacing, 1);
                 obj->sprite->flags.bits.mode = savedPair;
             }
             obj->sprite->flags.bits.hold = still;

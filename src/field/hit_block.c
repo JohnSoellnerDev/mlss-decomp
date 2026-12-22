@@ -132,7 +132,6 @@ struct ObjInitS
 /* game flag set once the map's hit block `id` has been hit */
 #define BLOCK_HIT_FLAG(id) ((u16)((id) + 0x1360))
 extern const u16 gSpriteSelectAnimTable[];
-extern const u8 gObjStateClass[];
 
 /* Constructs an object of class gObjStateClass: the base object (obj_init, loading definition def
  * unless it is -1), then clears its state flags, sets the mask bits 1-8, timer340 to 1 and leaves
@@ -144,7 +143,7 @@ u32 obj_init_state(struct FieldObj *obj, u32 def, u32 index)
 
     obj_init(obj, def, index);
     self = (struct ObjInitS *)obj;
-    self->vtable = (struct ObjVtable *)gObjStateClass;
+    obj->klass = &gObjStateClass;
     ((struct Bits33C *)&self->flags)->b0 = 1;
     ((struct Bits33C *)&self->flags)->mid3 = 0;
     ((struct Bits33C *)&self->flags)->b1 = 0;
@@ -174,7 +173,7 @@ u32 obj_init_from_entry(u8 *obj, u8 *entry, u16 blockId, u32 a, u32 b)
     u16 mask;
 
     obj_init((struct FieldObj *)obj, a, b);
-    ((struct ObjInitS *)obj)->vtable = (struct ObjVtable *)gObjStateClass;
+    ((struct FieldObj *)obj)->klass = &gObjStateClass;
 
     /* tile position * 16 (z: * 8) plus a signed 5-bit offset packed into bytes 3-5 */
     fine = (entry[3] >> 7) | ((entry[4] << 1) & 0x1E);

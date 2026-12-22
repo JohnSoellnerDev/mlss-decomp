@@ -441,9 +441,9 @@ void enemy_start_partner_walk(struct Room *owner, struct FieldObj *ent, void **o
     }
     else
     {
-        partnerIdx = ((u32)((struct Room *)owner)->flags208 << 30) >> 31;
+        partnerIdx = ((u32)owner->flags208 << 30) >> 31;
     }
-    owner = *(((struct Room *)owner)->entries + partnerIdx);
+    owner = *((void **)owner->entries + partnerIdx);
     ent->state = 1;
     obj_load_record(ent->sprite, 3, -1, NULL, 0);
     sprite_step_e6a0(ent->sprite);
@@ -760,7 +760,7 @@ void enemy_idle_handler(struct Room *owner, struct FieldObj *ent, void **state_o
 {
     struct Home *home = (struct Home *)((u8 *)ent + 0x58);
     u16 *table = ent->ai.params.wander.speed;
-    u8 *rec = (u8 *)ent->ai.rec;
+    u8 *rec = ent->ai.rec;
     struct FieldObj *hero;
     u32 cell;
 
@@ -1636,7 +1636,7 @@ void enemy_run_handler_advance(struct Room *owner, struct FieldObj *ent)
     EnemyFn *slot = &ent->ai.handler[0];
     u8 flags;
 
-    (*slot)(((u8 *)owner), ent, slot);
+    (*slot)(owner, ent, slot);
     flags = ent->ai.flags.byte;
     if (!(flags & 1))
     {
@@ -4436,12 +4436,12 @@ void enemy_jump_partner(struct Room *owner, struct FieldObj *ent, u32 *out)
 
     slot = &idx;
     if (find_active_entry(owner, slot) == 0)
-        index = (u32)(((struct Room *)owner)->flags208 << 30) >> 31;
+        index = (u32)(owner->flags208 << 30) >> 31;
     else
         index = idx;
     *slot = index;
-    partner = *(((struct Room *)owner)->entries + idx);
-    if (((s16)((struct Room *)owner)->subA->action) == 4 && ((s16)((struct Room *)owner)->subB->action) == 4)
+    partner = *(owner->entries + idx);
+    if (((s16)owner->subA->action) == 4 && ((s16)owner->subB->action) == 4)
     {
         blocked = *((u8 * (*)(u8 *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg)) tile_query)(
                       ent->map, partner->posX + partner->speedX * 0x39,

@@ -10,7 +10,7 @@
 #include "struct/lo3_bits.h"
 #include "struct/vt_slot.h"
 #include "struct/bits1.h"
-#include "struct/pair_vtbl.h"
+#include "struct/pair_vt_slot.h"
 #include "struct/sprite.h"
 #include "structs.h"
 #include "field/map_loader.h"
@@ -340,7 +340,7 @@ void pair_state_step(struct Room *obj)
         }
         else
         {
-            advance_obj_motion(*slot, (struct ShapeRef **)obj->entries);
+            advance_obj_motion(*slot, obj->entries);
             obj_advance_motion(*slot);
             update_linked_pos(*slot, obj->entries, 0, 0);
         }
@@ -373,17 +373,16 @@ void pair_state_step(struct Room *obj)
         }
         slot = &obj->subB;
         motion_obj_step_motion(*slot);
-        advance_obj_motion(*slot, (struct ShapeRef **)obj->entries);
+        advance_obj_motion(*slot, obj->entries);
         if (((u8 *)obj)[0x20A] & 2)
         {
             motion_obj_step_motion(*slot);
-            advance_obj_motion(*slot, (struct ShapeRef **)obj->entries);
+            advance_obj_motion(*slot, obj->entries);
         }
         pair_call_entry_routine(obj, *slot);
         obj_advance_motion(*slot);
         sub = *slot;
-        entry = &((struct PairVtbl *)sub->klass)->step68;
-        entry->fn((u8 *)sub + entry->offset);
+        OBJ_CALL(sub, stepTowardGoal);
         update_linked_pos(*slot, obj->entries, 0, 0);
         switch ((s16)(*slot)->action)
         {
@@ -539,8 +538,8 @@ void pair_switch_active_part(struct Room *obj, struct FieldObj *sub)
     sub->u.bro.unk351_7 = 1;
     ((u8 *)obj)[0x20B] |= 0x80;
     sub->u.bro.unk352_6 = 0;
-    sub->posX = ((struct FieldObj *)obj->entries[sub->u.bro.blockIndex])->posX;
-    sub->posY = ((struct FieldObj *)obj->entries[sub->u.bro.blockIndex])->posY;
+    sub->posX = obj->entries[sub->u.bro.blockIndex]->posX;
+    sub->posY = obj->entries[sub->u.bro.blockIndex]->posY;
     sub->u.bro.counter = 4;
     obj_set_id(sub, 0x1045);
     obj->state246.bits.mode = 4;
@@ -819,7 +818,7 @@ void pair_state_a_49_4c(struct Room *obj)
         }
         else
         {
-            advance_obj_motion(*slot, (struct ShapeRef **)obj->entries);
+            advance_obj_motion(*slot, obj->entries);
             obj_advance_motion(*slot);
             update_linked_pos(*slot, obj->entries, 0, 0);
         }
@@ -885,7 +884,7 @@ void pair_b_state_step(struct Room *obj)
         struct FieldObj **slot = &obj->subB;
 
         motion_obj_step_motion(*slot);
-        advance_obj_motion(*slot, (struct ShapeRef **)obj->entries);
+        advance_obj_motion(*slot, obj->entries);
         break;
     }
     case 0x55:
@@ -907,8 +906,7 @@ void pair_b_state_step(struct Room *obj)
         pair_call_entry_routine(obj, *slotA);
         obj_advance_motion(*slotA);
         subA = *slotA;
-        entry = &((struct PairVtbl *)subA->klass)->step68;
-        entry->fn((u8 *)subA + entry->offset);
+        OBJ_CALL(subA, stepTowardGoal);
         update_linked_pos(*slotA, obj->entries, 0, 0);
     }
 
@@ -1015,8 +1013,7 @@ void pair_b_state_step(struct Room *obj)
         }
         sound_stop_song(subB->index == 0 ? 0x158 : 0x156);
         (*slotB)->action = 0xB;
-        ((struct PairVtbl *)(*slotB)->klass)
-            ->step38.fn((u8 *)*slotB + ((struct PairVtbl *)(*slotB)->klass)->step38.offset, 1);
+        OBJ_CALL(*slotB, syncFacing, 1);
         (*slotB)->sprite->flags.bits.mode = 1;
         set_slot_value((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         break;
@@ -1072,8 +1069,7 @@ void pair_b_state_step(struct Room *obj)
         pair_call_entry_routine(obj, *slotB3);
         obj_advance_motion(*slotB3);
         subB = *slotB3;
-        entry = &((struct PairVtbl *)subB->klass)->step68;
-        entry->fn((u8 *)subB + entry->offset);
+        OBJ_CALL(subB, stepTowardGoal);
         update_linked_pos(*slotB3, obj->entries, 0, 0);
 
         switch ((s16)(*slotB3)->action)

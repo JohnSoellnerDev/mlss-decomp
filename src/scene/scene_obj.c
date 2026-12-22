@@ -184,24 +184,6 @@ struct SceneHalfFA
     u16 hi6 : 6;
 } __attribute__((packed, aligned(2)));
 
-/* A method of a unit's class: called on the unit plus offset. */
-struct UnitMethod
-{
-    s16 offset;
-    s16 filler2;
-    void *fn;
-};
-
-struct UnitClass
-{
-    u8 filler0[0x20];
-    struct UnitMethod update20;
-    u8 filler28[0x38 - 0x28];
-    struct UnitMethod place38;
-    u8 filler40[0x78 - 0x40];
-    struct UnitMethod refresh78;
-};
-
 /* A word at a halfword-aligned offset: a store to it is done as two halfword stores */
 struct SceneWord2
 {
@@ -606,7 +588,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 SCENE_FIELD(obj, 0x2E8, s32) = partner->h << 8;
                 other = obj->subB;
                 other->visible = 0;
-                ((struct FieldObjFlagWord *)other)->active = 0;
+                other->active = 0;
             }
             if (SCENE_MEMBER(obj, 0x246, SceneBits246).mid3 != 0)
             {
@@ -768,12 +750,12 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             struct FieldObj *e;
 
-            if (((struct FieldObj *)obj->entries[SCENE_MEMBER(obj, 0x2A8, SceneBits2D8).lo5])->type == 3)
+            if (obj->entries[SCENE_MEMBER(obj, 0x2A8, SceneBits2D8).lo5]->type == 3)
             {
                 e = obj->entries[SCENE_MEMBER(obj, 0x2A8, SceneBits2D8).lo5];
                 if (e->u.enemy.unk33D_3)
                 {
-                    ((struct FieldObjFlagWord *)e->u.enemy.body)->active = 0;
+                    e->u.enemy.body->active = 0;
                     e->u.enemy.body->visible = 0;
                 }
             }
@@ -791,7 +773,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 if (!SCENE_MEMBER(obj, 0x2A9, SceneBits).b1 &&
                     SCENE_MEMBER(obj, 0x2A8, SceneBits2D8).lo5 != 0)
                 {
-                    obj_set_mode_4((u8 *)e);
+                    obj_set_mode_4(e);
                     SCENE_MEMBER_U(obj, 0xF9, SceneBitsF9).b4 = 1;
                 }
                 break;
@@ -806,8 +788,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             struct FieldObj *e = obj->entries[i];
 
             if (e->visible)
-                ((void (*)(void *))((const struct UnitClass *)e->klass)->update20.fn)(
-                    (u8 *)e + ((const struct UnitClass *)e->klass)->update20.offset);
+                OBJ_CALL(e, syncSpriteLink);
         }
         {
             void **slot = &obj->task30C;
@@ -867,8 +848,8 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
             {
-                animA = *((struct FieldObj *)obj->entries[0])->u.bro.slot;
-                animB = *((struct FieldObj *)obj->entries[1])->u.bro.slot;
+                animA = *obj->entries[0]->u.bro.slot;
+                animB = *obj->entries[1]->u.bro.slot;
             }
             switch (SCENE_MEMBER(obj, 0x246, SceneBits246).mid3)
             {
@@ -919,8 +900,8 @@ void scene_obj_state_dispatch(struct Room *obj)
             }
             if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0)
             {
-                *((struct FieldObj *)obj->entries[0])->u.bro.slot = animA;
-                *((struct FieldObj *)obj->entries[1])->u.bro.slot = animB;
+                *obj->entries[0]->u.bro.slot = animA;
+                *obj->entries[1]->u.bro.slot = animB;
             }
         }
         else if (SCENE_MEMBER(obj, 0x246, SceneBits246).b0)
@@ -936,8 +917,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                     obj->subB->zOffset = 0;
             }
             pair_set_mode(obj, 0, 0);
-            ((void (*)(void *, u32))((const struct UnitClass *)obj->subA->klass)->place38.fn)(
-                (u8 *)obj->subA + ((const struct UnitClass *)obj->subA->klass)->place38.offset, 1);
+            OBJ_CALL(obj->subA, syncFacing, 1);
             if (SCENE_MEMBER(obj, 0x208, SceneBits).b4)
             {
                 obj->subB->posZ = obj->subA->posZ;
@@ -948,7 +928,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                     while (unit_distance(obj->subB, obj->subA) > 0x1000 ||
                            overlaps_entry_lists(obj, obj->subB))
                     {
-                        advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+                        advance_obj_motion(obj->subB, obj->entries);
                         if (!obj_flags_2b5_07_set(obj->subB))
                             break;
                     }
@@ -958,8 +938,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->subB->prev.posY = obj->subB->posY;
                 obj->subB->prev.posZ = obj->subB->posZ;
                 obj->subB->prev.zOffset = obj->subB->zOffset;
-                ((void (*)(void *, u32))((const struct UnitClass *)obj->subB->klass)->place38.fn)(
-                    (u8 *)obj->subB + ((const struct UnitClass *)obj->subB->klass)->place38.offset, 1);
+                OBJ_CALL(obj->subB, syncFacing, 1);
             }
             SCENE_MEMBER(obj, 0x246, SceneBits246).b0 = 0;
         }
@@ -997,10 +976,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 e->u.enemy.body->map = obj->map304;
             if (SCENE_MEMBER(obj, 0x2B8, SceneBits).b0 || (SCENE_FIELD(obj, 0xF8, u8) & 0x12))
             {
-                const struct UnitMethod *m =
-                    &((const struct UnitClass *)((struct FieldObj *)obj->entries[i])->klass)->refresh78;
-
-                ((void (*)(void *, u32))m->fn)(obj->entries[i] + m->offset, 1);
+                OBJ_CALL(obj->entries[i], settleOnTiles, 1);
             }
         }
         {
@@ -1090,8 +1066,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             s32 top;
 
             if (obj->subA->linkIndex != -1)
-                top = ((struct FieldObj *)obj->entries[obj->subA->linkIndex])->posZ +
-                      ((struct FieldObj *)obj->entries[obj->subA->linkIndex])->zOffset;
+                top = obj->entries[obj->subA->linkIndex]->posZ + obj->entries[obj->subA->linkIndex]->zOffset;
             else
                 top = obj->subA->posZ;
             sprites_obj_set_move_target(obj, 1, 0, obj->subA->posX / 256 - 0x78,

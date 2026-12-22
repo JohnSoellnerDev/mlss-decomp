@@ -24,15 +24,13 @@ struct HookObj
     void (*hook1A0)();
 };
 
-extern const u8 gObjFlagsClass[];
-
 /* Constructs an object of class gObjFlagsClass: the base object (obj_init, loading definition def
  * unless it is -1), then clears most of the object flags at 0x20C-0x20F (0x20E bit 2 set) and the
  * 4-bit field unk214_13 (which goes to bits 12-15 of the sprite's unkE). Returns obj. */
 u32 obj_init_flags(struct FieldObj *obj, u32 def, u32 index)
 {
     obj_init(obj, def, index);
-    ((struct ChildObj *)obj)->unk338 = (struct ObjVtable *)gObjFlagsClass;
+    obj->klass = &gObjFlagsClass;
     ((struct Bits8 *)(((u8 *)obj) + 0x20C))->b5 = 0;
     ((struct Bits8 *)(((u8 *)obj) + 0x20C))->b6 = 0;
     ((struct Bits8 *)(((u8 *)obj) + 0x20C))->b7 = 0;

@@ -8,7 +8,6 @@
 #include "struct/bit4_bits.h"
 #include "struct/pair_vt_slot.h"
 #include "struct/bit0_bits.h"
-#include "struct/pair_vtbl.h"
 #include "struct/vt_slot.h"
 #include "structs.h"
 #include "field/pair_steps.h"
@@ -78,11 +77,11 @@ void pair_frame4_step(struct Room *obj)
     case 0x25:
     case 0x26:
         motion_obj_step_motion(obj->subB);
-        advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+        advance_obj_motion(obj->subB, obj->entries);
         if (obj->flags20A & 2)
         {
             motion_obj_step_motion(obj->subB);
-            advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+            advance_obj_motion(obj->subB, obj->entries);
         }
         break;
     case 0x21:
@@ -103,7 +102,7 @@ void pair_frame4_step(struct Room *obj)
     case 0x23:
         obj->count251--;
         follow_obj_move_step((struct FollowObj *)obj, (struct FieldObj *)obj->keys);
-        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subA, obj->entries);
         if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
             obj->state246.bits.hi3 = obj->subA->heading >> 5;
         break;
@@ -111,7 +110,7 @@ void pair_frame4_step(struct Room *obj)
         motion_obj_step_motion(obj->subA);
         break;
     case 0x27:
-        advance_obj_motion(obj->subA, (struct ShapeRef **)obj->entries);
+        advance_obj_motion(obj->subA, obj->entries);
         break;
     case 0x29:
         obj->count251--;
@@ -130,15 +129,15 @@ void pair_frame4_step(struct Room *obj)
         {
             obj->subA->speedX = obj->subA->moveSpeed * gTileCodeOffsets[obj->field258 * 2] / 256;
             obj->subA->speedY = obj->subA->moveSpeed * gTileCodeOffsets[obj->field258 * 2 + 1] / 256;
-            child_forward_obj_step_motion(obj->subA, (struct FieldObj **)obj->entries);
+            child_forward_obj_step_motion(obj->subA, obj->entries);
         }
         break;
     case 0x2A:
-        advance_obj_motion(obj->subA, (struct ShapeRef **)obj->entries);
+        advance_obj_motion(obj->subA, obj->entries);
         break;
     case 0x2C:
         follow_obj_move_step((struct FollowObj *)obj, (struct FieldObj *)obj->keys);
-        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subA, obj->entries);
         if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
             obj->state246.bits.hi3 = obj->subA->heading >> 5;
         break;
@@ -148,9 +147,8 @@ void pair_frame4_step(struct Room *obj)
     obj_advance_motion(obj->subA);
     {
         struct FieldObj *sub = obj->subA;
-        struct PairVtSlot *entry = &((struct PairVtbl *)sub->klass)->step68;
 
-        entry->fn((u8 *)sub + entry->offset);
+        OBJ_CALL(sub, stepTowardGoal);
     }
     if ((s16)obj->subA->action != 0x22)
         update_linked_pos(obj->subA, obj->entries, 0, 0);
@@ -191,9 +189,8 @@ void pair_frame4_step(struct Room *obj)
         obj_advance_motion(obj->subB);
         {
             struct FieldObj *sub = obj->subB;
-            struct PairVtSlot *entry = &((struct PairVtbl *)sub->klass)->step68;
 
-            entry->fn((u8 *)sub + entry->offset);
+            OBJ_CALL(sub, stepTowardGoal);
         }
         update_linked_pos(obj->subB, obj->entries, 0, 0);
     }
@@ -361,8 +358,7 @@ void pair_frame4_step(struct Room *obj)
 
         if (obj->subA->jumpFrame != -1)
             break;
-        if (obj->subA->standingOn != -1 &&
-            ((struct FieldObj *)obj->entries[obj->subA->standingOn])->type == 3)
+        if (obj->subA->standingOn != -1 && obj->entries[obj->subA->standingOn]->type == 3)
             break;
         {
             struct FieldObj *subB = obj->subB;
@@ -521,8 +517,8 @@ void pair_frame4_step(struct Room *obj)
                 subB->action = 0x2C;
             }
             obj->subA->unk20D_6 = 1;
-            ((struct FieldObj *)obj->entries[obj->field25C])->autoPriority = 1;
-            ((struct FieldObj *)obj->entries[obj->field25C])->updateLevels = 1;
+            obj->entries[obj->field25C]->autoPriority = 1;
+            obj->entries[obj->field25C]->updateLevels = 1;
             obj->subB->autoPriority = 1;
             obj->subA->autoPriority = 1;
             obj_init_motion(obj->subA, 0x11A, 10, -1);

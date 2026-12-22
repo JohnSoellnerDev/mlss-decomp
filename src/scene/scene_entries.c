@@ -11,11 +11,10 @@
 #include "system/agb_main.h"
 #include "text/text_window.h"
 #include "scene/scene_entries.h"
+#include "struct/ent_desc10.h"
 #include "struct/ent_desc.h"
 #include "struct/ent_desc1.h"
 #include "struct/ent_desc3.h"
-#include "struct/ent_desc10.h"
-#include "struct/ent_class.h"
 #include "globals.h"
 #include "struct/room.h"
 #include "struct/field_obj.h"
@@ -113,8 +112,8 @@ void build_scene_children(struct Room *obj, u32 def)
         case 3:
             obj->entries[index] =
                 obj_init_with_child(heap_alloc2(0x348, 1, gSceneObjKind3Tag, 1), def, index);
-            if (((struct FieldObj *)obj->entries[index])->u.enemy.body != NULL)
-                ((struct FieldObj *)obj->entries[index])->u.enemy.body->index = index;
+            if (obj->entries[index]->u.enemy.body != NULL)
+                obj->entries[index]->u.enemy.body->index = index;
             if (obj->modeStart == 0)
                 obj->modeStart = index;
             obj->modeCount++;
@@ -157,13 +156,12 @@ void build_scene_children(struct Room *obj, u32 def)
             obj->entries[index] = NULL;
             break;
         }
-        ((struct FieldObj *)obj->entries[index])->savedSolidToBros =
-            ((struct FieldObj *)obj->entries[index])->solidToBros;
-        ((struct FieldObj *)obj->entries[index])->animSpeed = 0x10 >> ((struct Bits8 *)&obj->flagsFB)->b2;
-        ((struct FieldObj *)obj->entries[index])->index = index;
+        obj->entries[index]->savedSolidToBros = obj->entries[index]->solidToBros;
+        obj->entries[index]->animSpeed = 0x10 >> ((struct Bits8 *)&obj->flagsFB)->b2;
+        obj->entries[index]->index = index;
     }
 
-    ((struct FieldObj *)obj->entries[((struct Bits8 *)&obj->flags208)->b2])->u.bro.unk352_7 = 1;
+    obj->entries[((struct Bits8 *)&obj->flags208)->b2]->u.bro.unk352_7 = 1;
     firstTarget = obj->first1;
     if (firstTarget == 0)
     {

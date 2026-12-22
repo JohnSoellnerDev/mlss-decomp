@@ -62,14 +62,6 @@ struct FcHalfBits
 
 extern void (*gFrameHandlerSlots[])(void);
 
-struct EntryProc
-{
-    u8 filler0[8];
-    s16 offset;
-    u8 fillerA[0xC - 0xA];
-    void (*fn)(void *, u32);
-};
-
 #define SPRITE_ENTRY_UNLINKED 0x20 // Sprite.flags bit 5: taken off the sprite list (unlink_d54)
 
 extern const u16 gLookup13b4Ids[];
@@ -296,9 +288,7 @@ void destroy_obj_children(struct Room *obj)
 
         if (e != NULL)
         {
-            struct EntryProc *p = (struct EntryProc *)e->klass;
-
-            p->fn((u8 *)e + p->offset, 3);
+            OBJ_CALL(e, destroy, 3);
         }
     }
     heap_free_b(obj->heapBufs[0]);
@@ -315,7 +305,7 @@ void destroy_obj_children(struct Room *obj)
  * stored from entities[2] on gets obj_update_child. */
 void process_obj_item_list(struct Room *obj)
 {
-    void **child;
+    struct FieldObj **child;
     s32 i;
 
     if (obj->modeStart != 0)

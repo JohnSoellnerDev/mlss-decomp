@@ -2,6 +2,7 @@
    asked (flags bit 0), and a doubly linked list of class objects. */
 
 #include "global.h"
+#include "struct/field_obj.h"
 #include "struct/obj_list.h"
 #include "struct/obj_list_node.h"
 #include "struct/vt_entry.h"
@@ -18,13 +19,6 @@ struct ClassObjCopy
     u8 end[0];
 };
 
-// An object whose class pointer sits at +0x338.
-struct BigClassObj
-{
-    u8 filler0[0x338];
-    const void *vtable;
-};
-
 // An object whose class pointer sits at +4.
 struct ClassObj4
 {
@@ -36,30 +30,30 @@ extern const u8 gListClassVtable[];
 extern const u8 gListNodeTag[];
 
 /* Resets the object's class to the base class; frees it when flags bit 0 is set. */
-void big_class_reset_free(struct BigClassObj *obj, u32 flags)
+void big_class_reset_free(struct FieldObj *obj, u32 flags)
 {
-    obj->vtable = gObjBaseClass;
+    obj->klass = &gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-void obj_attached_child_destroy(struct BigClassObj *obj, u32 flags)
+void obj_attached_child_destroy(struct FieldObj *obj, u32 flags)
 {
-    obj->vtable = gObjBaseClass;
+    obj->klass = &gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-void obj_state_destroy(struct BigClassObj *obj, u32 flags)
+void obj_state_destroy(struct FieldObj *obj, u32 flags)
 {
-    obj->vtable = gObjBaseClass;
+    obj->klass = &gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
 
-void obj_flags_destroy(struct BigClassObj *obj, u32 flags)
+void obj_flags_destroy(struct FieldObj *obj, u32 flags)
 {
-    obj->vtable = gObjBaseClass;
+    obj->klass = &gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }

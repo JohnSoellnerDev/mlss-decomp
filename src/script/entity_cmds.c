@@ -595,9 +595,9 @@ u32 command_on_list_entry(struct OwnerObj *owner, void *unused, u32 *args)
             top_bits |= 1 << ent->index;
             top_bits <<= 6;
             *marks = (*marks & 0x3F) | top_bits;
-            ((struct FieldObjFlagWord *)ent)->solidToBros = 0;
-            ((struct FieldObjFlagWord *)ent)->stoppedByBros = 0;
-            ((struct FieldObjFlagWord *)ent)->touchable = 0;
+            ent->solidToBros = 0;
+            ent->stoppedByBros = 0;
+            ent->touchable = 0;
         }
         else
         {
@@ -797,8 +797,7 @@ u32 set_obj_via_ptr(struct OwnerObj *owner, struct FieldObj *obj, struct Record 
             obj->prevIdOverridden = 1;
         }
     }
-    method = (struct MethodEntry *)(((u8 *)obj->klass) + 0x90);
-    method->fn((u8 *)obj + method->offset, args->methodArg);
+    OBJ_CALL(obj, setTableIdFlag7, args->methodArg);
     obj_set_cell_coord(obj, args->cell, 0);
     rec->unkA0 = rec->unkA0 | REC_ANIM_THEN_IDLE;
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)rec, obj->sprite, args->wait,
@@ -835,8 +834,7 @@ u32 set_list_obj_state(struct OwnerObj *owner, void *unused1, struct ListObjArgs
             obj->prevIdOverridden = 1;
         }
     }
-    method = (struct MethodEntry *)(((u8 *)obj->klass) + 0x90);
-    method->fn((u8 *)obj + method->offset, args->methodArg);
+    OBJ_CALL(obj, setTableIdFlag7, args->methodArg);
     obj_set_cell_coord(obj, args->cell, 0);
     obj->ai.thread.flags = obj->ai.thread.flags | 0x200; /* flags of the script record at +0x58 */
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)((u8 *)obj + 0x58), obj->sprite,

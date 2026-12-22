@@ -448,29 +448,6 @@ struct Bits2B8
     u8 bit7 : 1;
 };
 
-/* a child entity's class table (vtable); each entry is a this-adjustment and a method */
-struct EntityClass
-{
-    u8 filler0[0x8];
-    s16 destroyThisAdj; /* entry 1: called on every child when the scene object is reset (obj_reinit) */
-    u8 filler0A[0xC - 0xA];
-    void (*destroy)(void *self, u32 mode);
-    u8 filler10[0x18 - 0x10];
-    s16 teardownThisAdj; /* entry 3: called on every child when the scene object tears down */
-    u8 filler1A[0x1C - 0x1A];
-    void (*teardown)(void *self);
-    u8 filler20[0x30 - 0x20];
-    s16 refreshThisAdj; /* entry 6: redraws the entity (update_entity_render) */
-    u8 filler32[0x34 - 0x32];
-    void (*refresh)(void *self, u32 arg);
-};
-
-struct ChildEntity
-{
-    u8 filler0[0x338];
-    struct EntityClass *cls;
-};
-
 /* Shuts a scene object down before it switches to another mode: settles its pairs, entities and
    entries, takes over the system flags at +0x78, destroys its bg view (sub1FC), map view (sub308),
    entry-update task (sub310), task (sub30C), effect state and menu (sub314), flushes pending
@@ -525,12 +502,7 @@ void object_teardown(struct Room *obj)
     set_flag_2_2(&obj->task);
     for (i = 0; i < obj->entryCount; i++)
     {
-        struct ChildEntity *child;
-        struct EntityClass *cls;
-
-        child = obj->entries[i];
-        cls = child->cls;
-        cls->teardown((u8 *)child + cls->teardownThisAdj);
+        OBJ_CALL(obj->entries[i], saveSprite);
     }
     {
         u32 flags = obj->flagsF9;
@@ -820,14 +792,10 @@ static inline void obj_destroy_children(struct Room *obj)
 
     for (i = 0; i < obj->entryCount; i++)
     {
-        struct ChildEntity *child = obj->entries[i];
+        struct FieldObj *child = obj->entries[i];
 
         if (child != NULL)
-        {
-            struct EntityClass *cls = child->cls;
-
-            cls->destroy((u8 *)child + cls->destroyThisAdj, 3);
-        }
+            OBJ_CALL(child, destroy, 3);
     }
 }
 
@@ -1092,8 +1060,7 @@ void update_entity_render(struct Room *obj)
     entity->prev.zOffset = entity->zOffset;
     entity->dir = (obj->flags2B8 << 28) >> 29;
     entity->heading = (((u32)obj->flags2B8 << 28) >> 29) << 5;
-    ((struct EntityClass *)entity->klass)
-        ->refresh((u8 *)entity + ((struct EntityClass *)entity->klass)->refreshThisAdj, 1);
+    OBJ_CALL(entity, refreshMotion, 1);
     if (partner != NULL)
     {
         partner->zOffset = entity->zOffset;
@@ -1102,8 +1069,7 @@ void update_entity_render(struct Room *obj)
             partner->dir = ((u32)FIELD_OBJ_BYTE(entity, 0x24) << 29) >> 29;
             ((struct Bits8 *)&obj->flags208)->b4 = 0;
             follow_anchor(obj, 1);
-            ((struct EntityClass *)partner->klass)
-                ->refresh((u8 *)partner + ((struct EntityClass *)partner->klass)->refreshThisAdj, 1);
+            OBJ_CALL(partner, refreshMotion, 1);
             obj->flags2D8 |= 0x1F;
         }
         else

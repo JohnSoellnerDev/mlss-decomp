@@ -2,7 +2,6 @@
  * constructor defaults. */
 
 #include "global.h"
-#include "struct/field_data.h"
 #include "struct/field_obj.h"
 #include "struct/field_bits24.h"
 #include "struct/flags216_bits.h"
@@ -172,7 +171,7 @@ void obj_set_stage(struct FieldObj *obj, u8 stage)
     obj->heading = stage << 5;
     ((struct FieldBits24 *)&FIELD_OBJ_BYTE(obj, 0x4C))->low = obj->dir;
     obj->prev.heading = obj->heading;
-    ((struct FieldData *)obj->klass)->callback((u8 *)obj + ((struct FieldData *)obj->klass)->unk38, 0);
+    OBJ_CALL(obj, syncFacing, 0);
 }
 
 /* Sets an object's mode and copies it to the object's main sprite (sub->unk20). */
@@ -413,8 +412,7 @@ void obj_update_link_pos(struct FieldObj *obj, struct FieldObj **list, u8 idx)
     struct FieldObj *linked;
     s32 drawH;
 
-    tail = (struct FieldTail *)((u8 *)obj->klass + 0x78);
-    tail->callback((u8 *)obj + tail->off, idx);
+    OBJ_CALL(obj, settleOnTiles, idx);
     linked = 0;
     if (obj->linkIndex != -1)
     {
@@ -565,8 +563,7 @@ void obj_set_or_add_pos(struct FieldObj *obj, s32 x, s32 y, s32 z, u32 copyPos, 
         obj->prev.zOffset = obj->zOffset;
         if (obj->map != 0)
         {
-            tail = (struct FieldTail *)((u8 *)obj->klass + 0x78);
-            tail->callback((u8 *)obj + tail->off, 1);
+            OBJ_CALL(obj, settleOnTiles, 1);
         }
     }
     set_u8_bits(&FIELD_OBJ_BYTE(obj, 0x217), 1);
@@ -594,7 +591,7 @@ void obj_sync_sprite_link(struct FieldObj *obj)
  * is set. */
 void obj_set_base_table(struct FieldObj *obj, u32 flags)
 {
-    obj->klass = (struct FieldObjClass *)gObjBaseClass;
+    obj->klass = &gObjBaseClass;
     if (flags & 1)
         heap_free_b(obj);
 }
@@ -610,8 +607,6 @@ struct FieldBits352
     u8 hi : 2;
 };
 
-extern const u8 gObjDefaultClass[];
-
 /*
  * Constructor of the default field object class: builds the base object (obj_init, which loads
  * object definition `def` when it isn't -1), switches the class table to gObjDefaultClass and
@@ -621,7 +616,7 @@ extern const u8 gObjDefaultClass[];
 struct FieldObj *obj_init_defaults(struct FieldObj *obj, s32 def, u32 index)
 {
     obj_init(obj, def, index);
-    obj->klass = (struct FieldObjClass *)gObjDefaultClass;
+    obj->klass = &gObjDefaultClass;
     obj->u.bro.counter = 0;
     obj->u.bro.contactIndex = 0x7F;
     obj->u.bro.prevContactIndex = 0x7F;

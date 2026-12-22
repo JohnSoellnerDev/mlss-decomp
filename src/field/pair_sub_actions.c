@@ -25,7 +25,8 @@
 #include "scene/scene_modes.h"
 #include "system/agb_main.h"
 #include "globals.h"
-#include "struct/pair_vtbl.h"
+#include "struct/vt_slot.h"
+#include "struct/pair_vt_slot.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_slot.h"
@@ -201,8 +202,8 @@ u32 test_flag_stage(void *obj)
    samples the follower's trail. */
 void refresh_sub_pair_lists(struct Room *obj)
 {
-    advance_obj_motion(obj->subA, (struct ShapeRef **)obj->entries);
-    advance_obj_motion(obj->subB, (struct ShapeRef **)obj->entries);
+    advance_obj_motion(obj->subA, obj->entries);
+    advance_obj_motion(obj->subB, obj->entries);
     if (obj_flags_2b5_07_set(obj->subA) == 0)
     {
         if (obj_flags_2b5_07_set(obj->subB) == 0)
@@ -549,9 +550,7 @@ void update_obj_pair_anim(struct Room *obj)
             {
                 unit->u.bro.attached->x = srcX + 1;
                 unit->u.bro.attached->y =
-                    srcY -
-                    ((struct FieldObj *)obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx])->spriteHeight +
-                    2;
+                    srcY - obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx]->spriteHeight + 2;
             }
             break;
         case 2:
@@ -564,9 +563,7 @@ void update_obj_pair_anim(struct Room *obj)
             {
                 unit->u.bro.attached->x = srcX + 1;
                 unit->u.bro.attached->y =
-                    srcY -
-                    ((struct FieldObj *)obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx])->spriteHeight +
-                    2;
+                    srcY - obj->entries[((struct PairFlagBits2A8 *)obj)->srcIdx]->spriteHeight + 2;
             }
             break;
         case 4:
@@ -742,7 +739,7 @@ void step_sub_pair(struct Room *pair)
         else
         {
             pair->subA->sprite->flags.bits.hold = 1;
-            child_forward_obj_step_motion(pair->subA, (struct FieldObj **)pair->entries);
+            child_forward_obj_step_motion(pair->subA, pair->entries);
         }
         if (is_member_step_state((s16)pair->subB->action))
         {
@@ -751,7 +748,7 @@ void step_sub_pair(struct Room *pair)
         else
         {
             pair->subB->sprite->flags.bits.hold = 1;
-            child_forward_obj_step_motion(pair->subB, (struct FieldObj **)pair->entries);
+            child_forward_obj_step_motion(pair->subB, pair->entries);
         }
     }
 }
@@ -805,8 +802,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             break;
         }
         sub->action = 0xB;
-        ((struct PairVtbl *)sub->klass)
-            ->step38.fn((u8 *)sub + ((struct PairVtbl *)sub->klass)->step38.offset, 1);
+        OBJ_CALL(sub, syncFacing, 1);
         sub->sprite->flags.bits.mode = 1;
         break;
     case 11:
@@ -858,8 +854,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             sub->dir++;
         motion_obj_step_motion(sub);
         update_linked_pos(sub, obj->entries, 0, 0);
-        ((struct PairVtbl *)sub->klass)
-            ->step38.fn((u8 *)sub + ((struct PairVtbl *)sub->klass)->step38.offset, 1);
+        OBJ_CALL(sub, syncFacing, 1);
         if (sub->speedZ < 0)
         {
             sub->zOffset = sub->prev.zOffset;
@@ -877,8 +872,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
     case 0x48:
         motion_obj_step_motion(sub);
         update_linked_pos(sub, obj->entries, 0, 0);
-        ((struct PairVtbl *)sub->klass)
-            ->step38.fn((u8 *)sub + ((struct PairVtbl *)sub->klass)->step38.offset, 1);
+        OBJ_CALL(sub, syncFacing, 1);
         if (sub->speedZ < 0)
         {
             sub->zOffset = sub->prev.zOffset;

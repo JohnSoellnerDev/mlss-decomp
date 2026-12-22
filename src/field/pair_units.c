@@ -11,7 +11,8 @@
 #include "field/obj_child_forward.h"
 #include "field/obj_collision.h"
 #include "field/obj_motion.h"
-#include "struct/pair_vtbl.h"
+#include "struct/vt_slot.h"
+#include "struct/pair_vt_slot.h"
 #include "struct/task.h"
 #include "field/pair_units.h"
 #include "struct/field_obj.h"
@@ -67,13 +68,6 @@ void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
     set_slot_value(0x38, -1);
 }
 
-struct SubTable80
-{
-    s16 off0;
-    u8 filler2[2];
-    void (*func4)(void *, u32);
-};
-
 extern const u16 gUnitStatusIdTable[]; /* 5 ids; a unit's position in it goes in status359 bits 5-7 */
 
 /* PairSub.ringFlags358: the unit has a second part (part388) that takes the same state. */
@@ -125,10 +119,6 @@ void set_unit_table_flags(struct Room *obj, struct FieldObj *unit)
  */
 void setup_unit_move(struct Room *obj, struct FieldObj *unit)
 {
-    struct PairVtbl *table;
-    void *self;
-    void (*method)(void *, u32);
-
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     unit->action = 0x48;
     unit->u.bro.unk351_6 = 1;
@@ -141,10 +131,7 @@ void setup_unit_move(struct Room *obj, struct FieldObj *unit)
     }
     obj_set_id(unit, 0x1002);
     motion_obj_set_move_target(unit, 0x18, 0x75, obj->move100);
-    table = (struct PairVtbl *)unit->klass;
-    self = (u8 *)unit + table->step38.offset;
-    method = table->step38.fn;
-    method(self, 1);
+    OBJ_CALL(unit, syncFacing, 1);
     unit->spriteOfsY = 0;
     obj_setup_aux_1045(unit);
     unit->u.bro.attached->animSpeed = obj->flagsFB >> 3;
@@ -183,12 +170,7 @@ void setup_pair_move_58(struct Room *obj)
     }
     obj_set_id(obj->subA, 0x1002);
     motion_obj_set_move_target(obj->subA, 0x18, 0x75, obj->move100);
-    {
-        struct PairVtbl *table = (struct PairVtbl *)obj->subA->klass;
-        u8 *self = (u8 *)obj->subA + table->step38.offset;
-        void (*method)(void *, u32) = table->step38.fn;
-        method(self, 1);
-    }
+    OBJ_CALL(obj->subA, syncFacing, 1);
     *(u32 *)&obj->flags208 &= 0xFFFE7FFF;
     obj_setup_aux_1045(obj->subA);
     obj->subA->u.bro.attached->animSpeed = obj->flagsFB >> 3;
@@ -246,10 +228,6 @@ void release_unit(struct Room *obj, struct FieldObj *unit)
     sprite->scaleY = 0x100; /* scale 1.0 */
     sprite->scaleX = 0x100;
     unit->spriteOfsY = 0;
-    {
-        struct SubTable80 *method = (struct SubTable80 *)(((u8 *)unit->klass) + 0x80);
-        u8 *self = (u8 *)unit + method->off0;
-        method->func4(self, 1);
-    }
+    OBJ_CALL(unit, setMotionMode, 1);
     set_slot_value(0x49, -1); /* plays sound 0x49 */
 }

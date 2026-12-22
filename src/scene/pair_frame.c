@@ -25,7 +25,6 @@
 #include "struct/ct_mid.h"
 #include "struct/ct_list_method.h"
 #include "struct/ct_method.h"
-#include "struct/ct_vtable.h"
 #include "struct/ct_pair.h"
 #include "struct/party.h"
 #include "struct/bro_slot.h"
@@ -469,9 +468,9 @@ void pair_frame_update(struct CtPair *room)
         {
             update_sub_pair((struct Room *)room);
             if (!room->subs[0]->u.bro.unk353_1)
-                update_linked_pos(room->subs[0], (void **)room->entries, 0, ((room->flagsFB >> 2) ^ 1) & 1);
+                update_linked_pos(room->subs[0], room->entries, 0, ((room->flagsFB >> 2) ^ 1) & 1);
             if ((room->flags208 & 0x10) && !room->subs[1]->u.bro.unk353_1)
-                update_linked_pos(room->subs[1], (void **)room->entries, 0, ((room->flagsFB >> 2) ^ 1) & 1);
+                update_linked_pos(room->subs[1], room->entries, 0, ((room->flagsFB >> 2) ^ 1) & 1);
             if (room->subs[1]->prev.zOffset < 0 && room->subs[1]->zOffset == 0)
                 room->subs[1]->zOffset = room->subs[0]->zOffset;
         }
@@ -672,21 +671,17 @@ void pair_frame_update(struct CtPair *room)
             if (room->subs[1]->solidToBros || room->subs[1]->stoppedByBros)
             {
                 struct FieldObj *s = room->subs[1];
-                struct CtListMethod *m = &((struct CtVtable *)s->klass)->list60;
-                m->fn((u8 *)s + m->thisOffset, &room->entries[((struct CtBit2 *)&room->flags208)->bit2], 1,
-                      0);
+                OBJ_CALL(s, resolveContacts, &room->entries[((struct CtBit2 *)&room->flags208)->bit2], 1, 0);
             }
             if (((struct CtMid *)&room->state246)->mid == 3 && room->pStart != 0)
             {
                 struct FieldObj *s = room->subs[1];
-                struct CtListMethod *m = &((struct CtVtable *)s->klass)->list60;
-                m->fn((u8 *)s + m->thisOffset, &room->entries[room->pStart], room->pCount, 0);
+                OBJ_CALL(s, resolveContacts, &room->entries[room->pStart], room->pCount, 0);
             }
             if (room->aStart != 0)
             {
                 struct FieldObj *s = room->subs[1];
-                struct CtListMethod *m = &((struct CtVtable *)s->klass)->list60;
-                m->fn((u8 *)s + m->thisOffset, &room->entries[room->aStart], room->aCount, 0);
+                OBJ_CALL(s, resolveContacts, &room->entries[room->aStart], room->aCount, 0);
             }
             if (room->eStart != 0)
                 first = room->eStart;
@@ -699,8 +694,7 @@ void pair_frame_update(struct CtPair *room)
             if (first > 0)
             {
                 struct FieldObj *s = room->subs[1];
-                struct CtListMethod *m = &((struct CtVtable *)s->klass)->list60;
-                m->fn((u8 *)s + m->thisOffset, &room->entries[first], room->count10B - first, 0);
+                OBJ_CALL(s, resolveContacts, &room->entries[first], room->count10B - first, 0);
             }
             if (room->subs[1]->moveHeld && room->subs[1]->jumpFrame == -1)
             {
@@ -709,11 +703,10 @@ void pair_frame_update(struct CtPair *room)
             }
             {
                 struct FieldObj *s = room->subs[1];
-                struct CtMethod *step = &((struct CtVtable *)s->klass)->step68;
-                step->fn((u8 *)s + step->thisOffset);
+                OBJ_CALL(s, stepTowardGoal);
             }
             fell = obj_follow_step((struct FollowObj *)room);
-            update_linked_pos(room->subs[1], (void **)room->entries, 0, 0);
+            update_linked_pos(room->subs[1], room->entries, 0, 0);
             if (!room->subs[0]->slopeDir && !room->subs[1]->slopeDir &&
                 (room->subs[0]->prev.slopeDir == 3 || room->subs[1]->prev.slopeDir == 3))
             {
@@ -812,25 +805,21 @@ void update_sub_frame(struct CtPair *room, struct FieldObj *bro)
     {
         if (bro->u.bro.partner != NULL)
         {
-            struct CtListMethod *m = &((struct CtVtable *)bro->klass)->list60;
-            m->fn((u8 *)bro + m->thisOffset, &bro->u.bro.partner, 1, 0);
+            OBJ_CALL(bro, resolveContacts, &bro->u.bro.partner, 1, 0);
         }
         {
-            struct CtListMethod *m = &((struct CtVtable *)bro->klass)->list60;
-            m->fn((u8 *)bro + m->thisOffset, room->entries, room->count10B, 1);
+            OBJ_CALL(bro, resolveContacts, room->entries, room->count10B, 1);
         }
     }
     else
     {
         if (!(room->flags209 & 1) && room->pStart != 0)
         {
-            struct CtListMethod *m = &((struct CtVtable *)bro->klass)->list60;
-            m->fn((u8 *)bro + m->thisOffset, &room->entries[room->pStart], room->pCount, 0);
+            OBJ_CALL(bro, resolveContacts, &room->entries[room->pStart], room->pCount, 0);
         }
         if (room->aStart != 0)
         {
-            struct CtListMethod *m = &((struct CtVtable *)bro->klass)->list60;
-            m->fn((u8 *)bro + m->thisOffset, &room->entries[room->aStart], room->aCount, 0);
+            OBJ_CALL(bro, resolveContacts, &room->entries[room->aStart], room->aCount, 0);
         }
         if (room->cStart != 0 && bro->index == 1 && ((struct CtMid *)&room->state246)->mid == 4)
             firstIndex = room->cStart;
@@ -844,15 +833,13 @@ void update_sub_frame(struct CtPair *room, struct FieldObj *bro)
             firstIndex = 0;
         if (firstIndex > 0)
         {
-            struct CtListMethod *m = &((struct CtVtable *)bro->klass)->list60;
-            m->fn((u8 *)bro + m->thisOffset, &room->entries[firstIndex], room->count10B - firstIndex, 0);
+            OBJ_CALL(bro, resolveContacts, &room->entries[firstIndex], room->count10B - firstIndex, 0);
         }
     }
     obj_advance_motion(bro);
     {
-        struct CtMethod *step = &((struct CtVtable *)bro->klass)->step68;
-        step->fn((u8 *)bro + step->thisOffset);
+        OBJ_CALL(bro, stepTowardGoal);
     }
     snap_to_tile_edge((struct TileObj *)bro);
-    update_linked_pos(bro, (void **)room->entries, 0, 0);
+    update_linked_pos(bro, room->entries, 0, 0);
 }

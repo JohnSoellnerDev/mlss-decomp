@@ -1583,8 +1583,8 @@ struct EffectC *effect_create_sprites(struct EffectC *banner)
         break;
     }
     sprite_update_cd0(banner->sprite);
-    ((struct SpritePos *)banner->sprite)->x = 0x78;
-    ((struct SpritePos *)banner->sprite)->y = y = 0x50;
+    banner->sprite->x = 0x78;
+    banner->sprite->y = y = 0x50;
     banner->timer = 0;
     banner->angle = y + 0xB0;
     banner->state = 0;

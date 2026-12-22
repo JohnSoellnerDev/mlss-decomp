@@ -36,13 +36,6 @@
 
 struct FieldObj;
 
-struct PairRoutineSlot
-{
-    s16 thisOffset;
-    u16 filler2;
-    void (*fn)(void *self, void *entry, s32 count, s32 zero);
-};
-
 /* Per-frame update of the hero pair: the other entries (2 and up) and then the two heroes
  * (entries 0 and 1) get a chance to ride a platform, then the step for hero A's current
  * action (subA->frames[0]) runs, and the contacts of both heroes are updated. */
@@ -53,11 +46,11 @@ void obj_pair_tick(struct Room *obj)
     if (obj->phase12A != 0)
     {
         for (i = 2; i < obj->entryCount; i++)
-            obj_try_ride_platform(obj->entries[i], (struct FieldObj **)obj->entries);
+            obj_try_ride_platform(obj->entries[i], obj->entries);
         obj_update_entities((struct EntObj *)obj);
         process_obj_entries((struct EntObj *)obj);
         for (i = 0; i < 2; i++)
-            obj_try_ride_platform(obj->entries[i], (struct FieldObj **)obj->entries);
+            obj_try_ride_platform(obj->entries[i], obj->entries);
         if ((obj->flags209 & 0x20) != 0)
             dispatch_sub_state(obj);
         else
@@ -195,9 +188,9 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
             if (!((u16)(state - 0x40) <= 5 || (u16)(state - 0x3B) <= 2))
                 pair_sub_jump_state_3e(pair, second);
         }
-        if (((struct FieldObj *)pair->entries[0])->active)
+        if (pair->entries[0]->active)
         {
-            u16 firstState = ((struct FieldObj *)pair->entries[0])->action;
+            u16 firstState = pair->entries[0]->action;
             if ((u16)(firstState - 5) <= 4)
                 obj_start_state(pair->entries[0]);
             else if ((u16)(firstState - 0xA) <= 2)
@@ -407,8 +400,7 @@ void pair_call_entry_routine(struct Room *obj, struct FieldObj *sub)
 
     if (start > 0)
     {
-        struct PairRoutineSlot *method = (struct PairRoutineSlot *)(((u8 *)sub->klass) + 0x60);
-        method->fn((u8 *)sub + method->thisOffset, &obj->entries[start], obj->entryCount - start, 0);
+        OBJ_CALL(sub, resolveContacts, &obj->entries[start], obj->entryCount - start, 0);
     }
     index = &obj->listB1Start;
     if (*index != 0)
@@ -430,8 +422,7 @@ void pair_call_entry_routine(struct Room *obj, struct FieldObj *sub)
 
     if (start > 0)
     {
-        struct PairRoutineSlot *method = (struct PairRoutineSlot *)(((u8 *)sub->klass) + 0x60);
-        method->fn((u8 *)sub + method->thisOffset, &obj->entries[start], obj->entryCount - start, 0);
+        OBJ_CALL(sub, resolveContacts, &obj->entries[start], obj->entryCount - start, 0);
     }
 }
 
@@ -518,14 +509,6 @@ struct PackedBit1
     u8 rest : 6;
 } __attribute__((packed));
 
-/* An entry of a PairSub's method table (+0x338): call fn on the sub plus off. */
-struct VtSlot68
-{
-    s16 off;
-    u16 filler2;
-    void (*fn)(void *);
-};
-
 enum MoveKind
 {
     MOVE_BY_SPEED = 1,  /* a fixed step every frame */
@@ -569,11 +552,11 @@ void pair_b_state_10_1c(struct Room *obj)
     case 11:
     case 12:
         motion_obj_step_motion(obj->subB);
-        advance_obj_motion(obj->subB, (struct ShapeRef **)((u8 *)obj + 0x28));
+        advance_obj_motion(obj->subB, obj->entries);
         if (((u8 *)obj)[0x20A] & 2)
         {
             motion_obj_step_motion(obj->subB);
-            advance_obj_motion(obj->subB, (struct ShapeRef **)((u8 *)obj + 0x28));
+            advance_obj_motion(obj->subB, obj->entries);
         }
         break;
     case 4:
@@ -593,11 +576,9 @@ void pair_b_state_10_1c(struct Room *obj)
     pair_call_entry_routine(obj, obj->subA);
     obj_advance_motion(obj->subA);
     {
-        struct VtSlot68 *slot = (struct VtSlot68 *)(((u8 *)obj->subA->klass) + 0x68);
-
-        slot->fn((u8 *)obj->subA + slot->off);
+        OBJ_CALL(obj->subA, stepTowardGoal);
     }
-    update_linked_pos(obj->subA, (void **)((u8 *)obj + 0x28), 0, 0);
+    update_linked_pos(obj->subA, obj->entries, 0, 0);
     if ((u16)(obj->subB->action - 0x19) <= 1)
     {
         obj->subB->onUpperFloor = obj->subA->onUpperFloor;
@@ -614,11 +595,9 @@ void pair_b_state_10_1c(struct Room *obj)
         pair_call_entry_routine(obj, obj->subB);
         obj_advance_motion(obj->subB);
         {
-            struct VtSlot68 *slot = (struct VtSlot68 *)(((u8 *)obj->subB->klass) + 0x68);
-
-            slot->fn((u8 *)obj->subB + slot->off);
+            OBJ_CALL(obj->subB, stepTowardGoal);
         }
-        update_linked_pos(obj->subB, (void **)((u8 *)obj + 0x28), 0, 0);
+        update_linked_pos(obj->subB, obj->entries, 0, 0);
     }
     switch ((s16)(obj->subB->action - 0x10))
     {
@@ -808,7 +787,7 @@ void pair_b_state_10_1c(struct Room *obj)
         {
             s8 c = ((s8 *)obj->subA)[1];
 
-            if (c != -1 && ((struct FieldObj *)obj->entries[c])->type == 3)
+            if (c != -1 && obj->entries[c]->type == 3)
                 break;
         }
         obj->subA->posX &= 0xFFFFFF00;
@@ -1297,9 +1276,9 @@ void pair_state_2e_3a(struct Room *obj)
             }
             else
             {
-                advance_obj_motion(*slot, (struct ShapeRef **)((u8 *)obj + 0x28));
+                advance_obj_motion(*slot, obj->entries);
                 obj_advance_motion(*slot);
-                update_linked_pos(*slot, (void **)((u8 *)obj + 0x28), 0, 0);
+                update_linked_pos(*slot, obj->entries, 0, 0);
             }
             return;
         }
@@ -1315,11 +1294,11 @@ void pair_state_2e_3a(struct Room *obj)
     case 7:
     case 8:
         motion_obj_step_motion(obj->subB);
-        advance_obj_motion(obj->subB, (struct ShapeRef **)((u8 *)obj + 0x28));
+        advance_obj_motion(obj->subB, obj->entries);
         if (obj->flags20A & 2)
         {
             motion_obj_step_motion(obj->subB);
-            advance_obj_motion(obj->subB, (struct ShapeRef **)((u8 *)obj + 0x28));
+            advance_obj_motion(obj->subB, obj->entries);
         }
         break;
     case 4:
@@ -1347,19 +1326,15 @@ void pair_state_2e_3a(struct Room *obj)
     pair_call_entry_routine(obj, obj->subA);
     obj_advance_motion(obj->subA);
     {
-        struct VtSlot68 *slot = (struct VtSlot68 *)(((u8 *)obj->subA->klass) + 0x68);
-
-        slot->fn((u8 *)obj->subA + slot->off);
+        OBJ_CALL(obj->subA, stepTowardGoal);
     }
-    update_linked_pos(obj->subA, (void **)((u8 *)obj + 0x28), 0, 0);
+    update_linked_pos(obj->subA, obj->entries, 0, 0);
     pair_call_entry_routine(obj, obj->subB);
     obj_advance_motion(obj->subB);
     {
-        struct VtSlot68 *slot = (struct VtSlot68 *)(((u8 *)obj->subB->klass) + 0x68);
-
-        slot->fn((u8 *)obj->subB + slot->off);
+        OBJ_CALL(obj->subB, stepTowardGoal);
     }
-    update_linked_pos(obj->subB, (void **)((u8 *)obj + 0x28), 0, 0);
+    update_linked_pos(obj->subB, obj->entries, 0, 0);
     switch ((s16)(obj->subB->action - 0x2E))
     {
     case 0:

@@ -885,7 +885,7 @@ void load_path_points(struct FieldObj *obj, s16 index)
 void load_part_offsets(struct FieldObj *obj, s16 index)
 {
     struct PartOffsets *parts = (struct PartOffsets *)((u8 *)obj + 0x100);
-    u16 *src = (u16 *)(obj->ai.rec + index * 2);
+    u16 *src = (obj->ai.rec + index * 2);
     s8 *bytes = (s8 *)(src + 4);
     s16 i;
 
@@ -1508,7 +1508,7 @@ void obj_callback_apply_and_run(struct Room *ctx, struct FieldObj *ent, EnemyFn 
     {
         obj_apply_state_a(ent);
     }
-    slot[1](((u8 *)ctx), ent, slot);
+    slot[1](ctx, ent, slot);
 }
 
 /* Enemy setup: picks a random move that fits in the area (obj_random_offset with side 0xFF), then
@@ -2081,18 +2081,17 @@ s8 zone_overlap_code(struct Room *obj, struct FieldObj *zone, u32 margin)
         return ZONE_HIT_NONE;
     if (inRect == ZONE_HIT_A)
     {
-        if (zone->posZ != ((struct FieldObj *)obj->entries[0])->posZ)
+        if (zone->posZ != obj->entries[0]->posZ)
             return ZONE_HIT_NONE;
     }
     else if (inRect == ZONE_HIT_B)
     {
-        if (zone->posZ != ((struct FieldObj *)obj->entries[1])->posZ)
+        if (zone->posZ != obj->entries[1]->posZ)
             return ZONE_HIT_NONE;
     }
     else if (inRect == ZONE_HIT_BOTH)
     {
-        if (zone->posZ != ((struct FieldObj *)obj->entries[0])->posZ &&
-            zone->posZ != ((struct FieldObj *)obj->entries[1])->posZ)
+        if (zone->posZ != obj->entries[0]->posZ && zone->posZ != obj->entries[1]->posZ)
             return ZONE_HIT_NONE;
     }
 
@@ -5412,7 +5411,7 @@ void enemy_hop_state_runner(struct Room *owner, struct FieldObj *ent)
     u16 rate;
     s32 targetHeight;
 
-    (*subState)(((u8 *)owner), ent, subState);
+    (*subState)(owner, ent, subState);
     current = *subState;
     if (current == enemy_hop_prepare_fall || current == enemy_hop_fall_then_next ||
         current == enemy_hop_jump_to_partner || current == enemy_xyz_step_done ||
@@ -5763,9 +5762,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     {
     case 0:
     {
-        struct VtSlot *entry = (struct VtSlot *)(((u8 *)ent->klass) + 0x68);
-
-        if ((((u32 (*)())entry->fn)((u8 *)ent + entry->offset) & 1) == 0)
+        if ((OBJ_CALL(ent, stepTowardGoal) & 1) == 0)
             return;
         {
             s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posX, 0x1000);
@@ -5839,9 +5836,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     }
     case 2:
     {
-        struct VtSlot *entry = (struct VtSlot *)(((u8 *)ent->klass) + 0x68);
-
-        if ((((u32 (*)())entry->fn)((u8 *)ent + entry->offset) & 2) == 0)
+        if ((OBJ_CALL(ent, stepTowardGoal) & 2) == 0)
             return;
         {
             s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posX, 0x1000);
@@ -5910,9 +5905,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     }
     case 4:
     {
-        struct VtSlot *entry = (struct VtSlot *)(((u8 *)ent->klass) + 0x68);
-
-        if ((((u32 (*)())entry->fn)((u8 *)ent + entry->offset) & 4) == 0)
+        if ((OBJ_CALL(ent, stepTowardGoal) & 4) == 0)
             return;
         {
             s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posX, 0x1000);
@@ -6004,9 +5997,7 @@ void enemy_hop_land_next(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
     }
     case 6:
     {
-        struct VtSlot *entry = (struct VtSlot *)(((u8 *)ent->klass) + 0x68);
-
-        if ((((u32 (*)())entry->fn)((u8 *)ent + entry->offset) & 8) == 0)
+        if ((OBJ_CALL(ent, stepTowardGoal) & 8) == 0)
             return;
         {
             s32 x = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(ent->posX, 0x1000);

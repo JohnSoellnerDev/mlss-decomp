@@ -2360,8 +2360,7 @@ void ai_dash_step(struct Room *parent, struct FieldObj *obj, u32 *slot)
     shot->posY += shot->speedY;
     if (!shot->disabled)
     {
-        method = (struct VtblEntry *)(((u8 *)shot->klass) + 0x68);
-        hit = ((u8 (*)(void *))method->fn)((u8 *)shot + method->off);
+        hit = OBJ_CALL(shot, stepTowardGoal);
         /* 0x20C: the layers it is on */
         if (!hit && !(shot->tileContact & 1) && !(shot->tileContact & 2) &&
             (*(u32 *)((u8 *)shot + 0x20C) & (u32)gDispCntHiShadow) == (u32)gDispCntHiShadow)
@@ -2579,8 +2578,7 @@ void ai_hop_fall(struct Room *unused, struct FieldObj *obj, u32 *slot)
         }
         shot->zOffset = 0;
         obj_set_active(shot, 0);
-        vt = (struct Vtbl80 *)(((u8 *)shot->klass) + 0x80);
-        vt->fn((u8 *)shot + vt->off, 2);
+        OBJ_CALL(shot, setMotionMode, 2);
     }
     else
     {
@@ -2743,7 +2741,7 @@ void ai_choose_move_target(struct Room *owner, struct FieldObj *obj, u32 *slot)
     ByteArg zero2 = { 0 };
     ByteArg zero3 = { 0 };
 
-    if (!((struct FieldObj *)owner->entries[0])->active || !((struct FieldObj *)owner->entries[1])->active)
+    if (!owner->entries[0]->active || !owner->entries[1]->active)
     {
         obj_set_part_sizes(obj, 0, 0xE, 2, 8);
         *slot = (u32)ai_wander_random;
@@ -3236,7 +3234,7 @@ void setup_linked_ced5(void *parent, struct FieldObj *obj)
  * (step_pos_xy_c returns 0), it is ai_wander_random. */
 void pick_next_handler(struct Room *parent, struct FieldObj *obj, u32 *nextHandler)
 {
-    if (((struct FieldObj *)parent->entries[0])->active && ((struct FieldObj *)parent->entries[1])->active)
+    if (parent->entries[0]->active && parent->entries[1]->active)
         *nextHandler = (u32)ai_choose_move_target;
     else if (step_pos_xy_c(obj) == 0)
         *nextHandler = (u32)ai_wander_random;
@@ -3304,12 +3302,11 @@ void companion_chase_tick(struct Room *owner, struct FieldObj *companion)
     body = companion->u.enemy.body;
     companionAi = (struct AiBlock *)((u8 *)companion + 0x58);
     bodyAi = (struct AiBlock *)((u8 *)body + 0x58);
-    ((ChaseHandler)companionAi->callback)(((u8 *)owner), companion, &companionAi->callback);
+    ((ChaseHandler)companionAi->callback)(owner, companion, &companionAi->callback);
     if (bodyAi->callback == 0)
         return;
-    ((ChaseHandler)bodyAi->callback)(((u8 *)owner), body, &bodyAi->callback);
-    method = (struct MethodSlot *)(((u8 *)body->klass) + 0x68);
-    moveResult = ((u8 (*)(void *))method->fn)((u8 *)body + method->offset);
+    ((ChaseHandler)bodyAi->callback)(owner, body, &bodyAi->callback);
+    moveResult = OBJ_CALL(body, stepTowardGoal);
     if (moveResult == 0)
     {
         locked = FIELD_OBJ_BYTE(body, 0x216) & 0x20;

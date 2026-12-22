@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/bro_slot.h"
 #include "struct/enemy_fn.h"
+#include "struct/field_obj_class.h"
 #include "struct/script_thread.h"
 
 struct FieldObj;
@@ -307,6 +308,17 @@ struct FieldObjEnemy
 };
 
 /* What only blocks have (FIELD_OBJ_BLOCK). */
+/* The second object an enemy is made of (FieldObjEnemy.body) */
+struct FieldObjBody
+{
+    u8 unk33C_0 : 1;
+    u8 statePending : 1;
+    u8 pendingState : 3; /* the state to take when the enemy's linkMode ends */
+    u8 unk33C_5 : 3;
+    u8 filler1[7];
+    struct FieldObj *enemy; /* 0x344: the object it belongs to */
+};
+
 struct FieldObjBlock
 {
     u8 flags;
@@ -566,12 +578,13 @@ struct FieldObj
     u16 rotationCount; /* frames run */
     u16 rotationFrames; /* frames to take */
     void *spriteTable; /* 0x334: holds the sprite entry states */
-    struct FieldObjClass *klass;
+    const struct FieldObjClass *klass;
 
     union
     {
         struct FieldObjBro bro;
         struct FieldObjEnemy enemy;
+        struct FieldObjBody body;
         struct FieldObjBlock block;
     } u; /* 0x33C */
 };

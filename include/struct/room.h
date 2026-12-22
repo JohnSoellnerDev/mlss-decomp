@@ -57,10 +57,10 @@ struct Room
     struct SceneTable *table;
     void *attr20;
     u8 *blocks;
-    void *entries[32]; /* the room's field objects (bros, items, enemies, entities) */
+    struct FieldObj *entries[32]; /* the room's field objects (bros, items, enemies, entities) */
     void *heapBufs[8];
     u16 *idTable;
-    u8 *resList;
+    u16 *resList;
     u16 *keys; /* points at the held keys in gSys; bits 4-7: the d-pad */
     const struct AreaEntry *area;
     u8 *dataD8;

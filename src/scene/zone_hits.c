@@ -361,7 +361,7 @@ u8 find_active_entry(struct Room *room, u8 *chosen)
     u32 select;
     u32 sel;
     struct FieldObj *entry;
-    void **slot;
+    struct FieldObj **slot;
 
     select = room->flags208;
     sel = (select << 29) >> 31;

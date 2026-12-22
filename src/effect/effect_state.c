@@ -1739,7 +1739,7 @@ void step_status_1f8(struct OwnerObj **self)
 void task_slot_release(u8 *slot, u32 flags)
 {
     struct Task *node = *(struct Task **)slot;
-    node->vtable = (void *)&gTaskDescA;
+    node->vtable = &gTaskDescA;
     if (flags == 0)
     {
         struct TaskDesc local_desc = gTaskDescA;
@@ -1752,7 +1752,7 @@ void task_slot_release(u8 *slot, u32 flags)
     }
     if (flags & 2)
     {
-        (*(struct Task **)slot)->vtable = (void *)&gDefaultTaskDesc;
+        (*(struct Task **)slot)->vtable = &gDefaultTaskDesc;
         task_remove(*(struct Task **)slot, 0);
     }
     if (flags & 1)
@@ -1771,9 +1771,9 @@ void *task_slot_attach(u8 *slot, u32 attach, u32 kind, u8 *data)
         struct Task *node = (struct Task *)(slot + 4);
         *(struct Task **)slot = node;
         task_insert(node, kind_byte, data);
-        node->vtable = (void *)&gDefaultTaskDesc;
+        node->vtable = &gDefaultTaskDesc;
     }
-    (*(struct Task **)slot)->vtable = (void *)&gTaskDescA;
+    (*(struct Task **)slot)->vtable = &gTaskDescA;
     if (attach == 0)
     {
         struct TaskDesc local_desc = gTaskDescA;
@@ -1862,7 +1862,7 @@ u32 setup_effect_record(struct OwnerObj *owner, void *unused, s32 *args)
     {
         s32 index = *args;
 
-        record->obj = *(owner->room->entries + index);
+        record->obj = (void *)*(owner->room->entries + index);
     }
     return 1;
 }

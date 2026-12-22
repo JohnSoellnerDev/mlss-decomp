@@ -20,7 +20,7 @@
 #include "field/obj_move.h"
 #include "field/pair_state_77_7f.h"
 #include "globals.h"
-#include "struct/pair_vtbl.h"
+#include "struct/vt_slot.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
@@ -195,8 +195,8 @@ void pair_state_7a_7f(struct Room *obj)
             anchor_frame_update((struct FollowObj *)obj);
         }
 
-        child_forward_obj_step_motion(obj->subA, (struct FieldObj **)obj->entries);
-        child_forward_obj_step_motion(obj->subB, (struct FieldObj **)obj->entries);
+        child_forward_obj_step_motion(obj->subA, obj->entries);
+        child_forward_obj_step_motion(obj->subB, obj->entries);
         {
             u8 *fa = &FIELD_OBJ_BYTE(obj->subA, 0x353);
 
@@ -238,8 +238,7 @@ void pair_state_7a_7f(struct Room *obj)
             obj_advance_motion(lead);
             obj_advance_motion(follow);
             {
-                struct PairVtSlot *entry = &((struct PairVtbl *)lead->klass)->step68;
-                entry->fn((u8 *)lead + entry->offset);
+                OBJ_CALL(lead, stepTowardGoal);
             }
             follow->posX -= x - lead->posX;
             follow->posY -= y - lead->posY;
@@ -247,8 +246,7 @@ void pair_state_7a_7f(struct Room *obj)
             y = follow->posY;
             pair_call_entry_routine(obj, follow);
             {
-                struct PairVtSlot *entry = &((struct PairVtbl *)follow->klass)->step68;
-                entry->fn((u8 *)follow + entry->offset);
+                OBJ_CALL(follow, stepTowardGoal);
             }
             if ((s16)follow->action == 0x7D && (FIELD_OBJ_BYTE(follow, 0x25) & 0x78))
             {
@@ -379,8 +377,7 @@ void pair_state_7a_7f(struct Room *obj)
                 }
                 {
                     struct FieldObj *b = *slotB;
-                    ((struct PairVtbl *)b->klass)
-                        ->step38.fn((u8 *)b + ((struct PairVtbl *)b->klass)->step38.offset, 1);
+                    OBJ_CALL(b, syncFacing, 1);
                 }
                 (*slotB)->sprite->flags.bits.mode = 1;
                 set_slot_value(0xDA, -1);
@@ -409,7 +406,7 @@ void pair_state_7a_7f(struct Room *obj)
             struct FieldObj *b = *slotB;
             struct Sprite *rec = b->u.bro.attached;
             struct FieldObj **slotA;
-            void **entry;
+            struct FieldObj **entry;
             s32 i;
 
             if (rec->anim != 5)
@@ -505,7 +502,7 @@ void pair_state_7a_7f(struct Room *obj)
             }
             if ((*slotB)->u.bro.unk35A_0)
             {
-                void **entry = &obj->entries[2];
+                struct FieldObj **entry = &obj->entries[2];
                 s32 i;
 
                 for (i = 0; i < obj->entryCount - 2; i++, entry++)
@@ -565,7 +562,7 @@ void pair_state_7a_7f(struct Room *obj)
             }
             else
             {
-                advance_obj_motion(*slotB, (struct ShapeRef **)obj->entries);
+                advance_obj_motion(*slotB, obj->entries);
                 obj_advance_motion(*slotB);
                 update_linked_pos(*slotB, obj->entries, 0, 0);
             }

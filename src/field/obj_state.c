@@ -225,8 +225,7 @@ void obj_apply_state_a(struct FieldObj *obj)
     obj_refresh_anim_state(obj, idOverridden, anim, flip);
     obj->idOverridden = 0;
     obj->hasAnim0 = 0;
-    ((void (*)(void *, u32))((struct ObjClass *)obj->klass)->fn3C)(
-        (u8 *)obj + ((struct ObjClass *)obj->klass)->thisOffset38, 1);
+    OBJ_CALL(obj, syncFacing, 1);
 }
 
 /*

@@ -14,11 +14,10 @@
 #include "struct/sys.h"
 #include "struct/item_entry.h"
 #include "globals.h"
+#include "struct/ent_desc10.h"
 #include "struct/ent_desc.h"
 #include "struct/ent_desc1.h"
 #include "struct/ent_desc3.h"
-#include "struct/ent_desc10.h"
-#include "struct/ent_class.h"
 #include "struct/room.h"
 #include "struct/hit_entry.h"
 #include "struct/bro_slot.h"
@@ -333,14 +332,14 @@ check:
 void obj_load_resources(struct Room *obj, u16 id)
 {
     u32 slotMask;
-    u8 *palId;
+    u16 *palId;
     s32 i;
     u32 kind;
 
-    palId = obj->resList = bank_data_5bit(id, &obj->resCount);
-    for (i = 0; i < obj->resCount; i++, palId += 2)
+    palId = obj->resList = (u16 *)bank_data_5bit(id, &obj->resCount);
+    for (i = 0; i < obj->resCount; i++, palId++)
     {
-        find_or_alloc_obj_slots(0, *(u16 *)palId, 0, 0, 0, &slotMask, -1);
+        find_or_alloc_obj_slots(0, *palId, 0, 0, 0, &slotMask, -1);
     }
     kind = obj->state246.byte & 0x1C;
     if (kind == 0x10)
@@ -373,8 +372,7 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
 
     {
         struct FieldObj *active = obj->entries[((struct Bits8 *)&obj->flags208)->b2];
-        struct EntDesc10 *desc = &((struct EntClass *)active->klass)->desc10;
-        desc->cb((u8 *)active + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);
+        OBJ_CALL(active, createSprite, obj->idTable, obj->resList, obj->menu314);
     }
     {
         u32 other = ((struct Bits8 *)&obj->flags208)->b2;
@@ -384,15 +382,13 @@ void sprites_obj_setup_sprites(struct Room *obj, u16 def)
         e = obj->entries[other];
         if (e != NULL)
         {
-            struct EntDesc10 *desc = &((struct EntClass *)e->klass)->desc10;
-            desc->cb((u8 *)e + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);
+            OBJ_CALL(e, createSprite, obj->idTable, obj->resList, obj->menu314);
         }
     }
     for (i = 2; i < obj->entryCount; i++)
     {
         struct FieldObj *entry = obj->entries[i];
-        struct EntDesc10 *desc = &((struct EntClass *)entry->klass)->desc10;
-        desc->cb((u8 *)entry + desc->viewOff, (u32)obj->idTable, (u32)obj->resList, obj->menu314);
+        OBJ_CALL(entry, createSprite, obj->idTable, obj->resList, obj->menu314);
     }
     for (i = 0; i < 8; i++)
         attached_sprite_obj_setup_sprite(obj->heapBufs[i]);

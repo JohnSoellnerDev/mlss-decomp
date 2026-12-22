@@ -21,7 +21,7 @@
 #include "field/obj_move.h"
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
-#include "struct/pair_vtbl.h"
+#include "struct/vt_slot.h"
 #include "globals.h"
 #include "struct/field_obj.h"
 
@@ -281,15 +281,14 @@ void pair_state_a1_b2_step(struct Room *obj)
     {
         if (obj->subB->jumpFrame < 0)
             goto L_adv;
-        ((struct PairVtbl *)obj->subB->klass)
-            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->klass)->step38.offset, 1);
+        OBJ_CALL(obj->subB, syncFacing, 1);
         goto L_adv;
     }
 
     if (obj->phase12A != 0 && (obj->flags2B8 & 0x10) != 0)
     {
         obj->subA->stoppedByTiles = 0;
-        advance_obj_motion(obj->subA, (struct ShapeRef **)((u8 *)obj + 0x28));
+        advance_obj_motion(obj->subA, obj->entries);
         obj_advance_motion(obj->subA);
         ((struct PairFlags2B8 *)&obj->flags2B8)->bit4 = obj_flags_2b5_07_set(obj->subA);
         if (((struct PairFlags2B8 *)&obj->flags2B8)->bit4 == 0)
@@ -316,8 +315,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         PART_BITS(obj->subB)->flags210.b3 = PART_BITS(obj->subA)->flags210.b3 = 0;
         obj->subA->moveSpeed = obj->subA->walkSpeed = 0;
         obj->subB->action = obj->subA->action = 0xA2;
-        ((struct PairVtbl *)obj->subB->klass)
-            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->klass)->step38.offset, 1);
+        OBJ_CALL(obj->subB, syncFacing, 1);
         ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
         obj->timer26E = 0;
         goto L_post;
@@ -326,8 +324,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         if ((((u8 *)obj->subA->sprite)[0x12] & 8) == 0)
             goto L_post;
         obj->subB->action = obj->subA->action = 0xA3;
-        ((struct PairVtbl *)obj->subB->klass)
-            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->klass)->step38.offset, 1);
+        OBJ_CALL(obj->subB, syncFacing, 1);
         ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
         set_slot_value(0x58, -1);
         goto L_post;
@@ -508,10 +505,8 @@ void pair_state_a1_b2_step(struct Room *obj)
         if ((s16)obj->subA->action == obj->subA->prev.action &&
             PART_BITS(obj->subA)->cell24.lo3 == PART_BITS(obj->subA)->prevCell4C.lo3)
             goto L_post;
-        ((struct PairVtbl *)obj->subA->klass)
-            ->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->klass)->step38.offset, 1);
-        ((struct PairVtbl *)obj->subB->klass)
-            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->klass)->step38.offset, 1);
+        OBJ_CALL(obj->subA, syncFacing, 1);
+        OBJ_CALL(obj->subB, syncFacing, 1);
         if ((s16)obj->subA->action != 0xA7)
             goto L_post;
         ((struct Bits12 *)((u8 *)obj->subA->sprite + 0x12))->b12 = 1;
@@ -519,7 +514,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         goto L_post;
 
     case 7:
-        advance_obj_motion(obj->subA, (struct ShapeRef **)((u8 *)obj + 0x28));
+        advance_obj_motion(obj->subA, obj->entries);
         if (obj_flags_2b5_07_set(obj->subA))
             goto L_post;
         obj->timer26E = 0x3C;
@@ -595,8 +590,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                                     gCosineTable[obj->subA->heading] * 24 / 0x4000, 0, 0x19);
             obj_set_move(obj->subB, 1, 0x20);
             obj->subB->action = obj->subA->action = 0xAC;
-            ((struct PairVtbl *)obj->subB->klass)
-                ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->klass)->step38.offset, 1);
+            OBJ_CALL(obj->subB, syncFacing, 1);
             set_slot_value(0x2B, -1);
         }
         goto L_post;
@@ -605,14 +599,13 @@ void pair_state_a1_b2_step(struct Room *obj)
         if (obj->subB->speedZ >= 0)
             goto L_bd3e;
         obj->subB->action = obj->subA->action = 0xAD;
-        ((struct PairVtbl *)obj->subB->klass)
-            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->klass)->step38.offset, 1);
+        OBJ_CALL(obj->subB, syncFacing, 1);
         /* fall through */
     case 12:
     L_bd3e:
-        advance_obj_motion(obj->subB, (struct ShapeRef **)((u8 *)obj + 0x28));
+        advance_obj_motion(obj->subB, obj->entries);
         obj_advance_motion(obj->subB);
-        update_linked_pos(obj->subB, (void **)((u8 *)obj + 0x28), 0, 0);
+        update_linked_pos(obj->subB, obj->entries, 0, 0);
         if (obj->subB->jumpFrame != -1)
             goto L_post;
         obj_finish_move_step(obj->subB);
@@ -620,8 +613,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         obj->subB->state = 3;
         obj->subA->state = 1;
         obj->subB->action = obj->subA->action = 0xAE;
-        ((struct PairVtbl *)obj->subA->klass)
-            ->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->klass)->step38.offset, 1);
+        OBJ_CALL(obj->subA, syncFacing, 1);
         ((struct Bits12 *)((u8 *)obj->subA->sprite + 0x12))->b12 = 1;
         goto L_post;
 
@@ -632,8 +624,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         obj->subA->state = 0;
         obj->subB->action = obj->subA->action = 0xAF;
         obj_set_id(obj->subB, 0x1038);
-        ((struct PairVtbl *)obj->subB->klass)
-            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->klass)->step38.offset, 1);
+        OBJ_CALL(obj->subB, syncFacing, 1);
         ((struct Bits12 *)((u8 *)obj->subB->sprite + 0x12))->b12 = 1;
         goto L_post;
 
@@ -643,10 +634,8 @@ void pair_state_a1_b2_step(struct Room *obj)
         obj->subB->state = 1;
         obj->subA->state = 1;
         obj->subB->action = obj->subA->action = 0xB0;
-        ((struct PairVtbl *)obj->subB->klass)
-            ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->klass)->step38.offset, 1);
-        ((struct PairVtbl *)obj->subA->klass)
-            ->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->klass)->step38.offset, 1);
+        OBJ_CALL(obj->subB, syncFacing, 1);
+        OBJ_CALL(obj->subA, syncFacing, 1);
         ((struct Bits12 *)((u8 *)obj->subA->sprite + 0x12))->b12 = 1;
         set_slot_value(0xD7, -1);
         goto L_post;
@@ -683,7 +672,7 @@ void pair_state_a1_b2_step(struct Room *obj)
         goto L_post;
 
     case 16:
-        advance_obj_motion(obj->subB, (struct ShapeRef **)((u8 *)obj + 0x28));
+        advance_obj_motion(obj->subB, obj->entries);
         obj_advance_motion(obj->subB);
         if (obj_flags_2b5_07_set(obj->subB))
             goto L_post;
@@ -708,9 +697,7 @@ L_post:
     saved18 = obj->subA->zOffset;
     obj->subA->zOffset = 0;
     {
-        struct PairVtSlot *slot = &((struct PairVtbl *)obj->subA->klass)->step68;
-
-        f = slot->fn((u8 *)obj->subA + slot->offset);
+        f = OBJ_CALL(obj->subA, stepTowardGoal);
     }
     obj->subA->zOffset = saved18;
     if ((s16)obj->subB->action == 0xA4 && f != 0)
@@ -770,12 +757,8 @@ L_post:
                     obj->subA->speedY = -(gCosineTable[obj->subA->heading] * 0x200) / 0x4000;
                     obj->subA->walkSpeed = obj->subA->moveSpeed = 0x200;
                     obj->subB->action = obj->subA->action = 0xAB;
-                    ((struct PairVtbl *)obj->subB->klass)
-                        ->step38.fn((u8 *)obj->subB + ((struct PairVtbl *)obj->subB->klass)->step38.offset,
-                                    1);
-                    ((struct PairVtbl *)obj->subA->klass)
-                        ->step38.fn((u8 *)obj->subA + ((struct PairVtbl *)obj->subA->klass)->step38.offset,
-                                    1);
+                    OBJ_CALL(obj->subB, syncFacing, 1);
+                    OBJ_CALL(obj->subA, syncFacing, 1);
                     set_slot_value(0x8A, -1);
                 }
                 else

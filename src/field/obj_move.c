@@ -219,16 +219,7 @@ u8 cell_motion_obj_move_toward_target(struct FieldObj *obj, u32 move_mode, u32 r
     return 1;
 }
 
-struct ShapeRef
-{
-    u8 filler0[0x0C];
-    s32 a0C;
-    s32 a10;
-    s32 a14;
-    s32 a18;
-};
-
-void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
+void advance_obj_motion(struct FieldObj *obj, struct FieldObj **entries)
 {
     s32 vx;
     s32 vy;
@@ -292,9 +283,9 @@ void advance_obj_motion(struct FieldObj *obj, struct ShapeRef **shapes)
                 rotate_vec(obj->pivotVec, (u8)(obj->arcPos / 0x100), &vx, &vy, &vz);
                 if (obj->pivotEntry >= 0)
                 {
-                    obj->pivotX = shapes[obj->pivotEntry]->a0C;
-                    obj->pivotY = shapes[obj->pivotEntry]->a10;
-                    obj->pivotZ = shapes[obj->pivotEntry]->a14 + shapes[obj->pivotEntry]->a18;
+                    obj->pivotX = entries[obj->pivotEntry]->posX;
+                    obj->pivotY = entries[obj->pivotEntry]->posY;
+                    obj->pivotZ = entries[obj->pivotEntry]->posZ + entries[obj->pivotEntry]->zOffset;
                 }
                 obj->posX = obj->pivotX + vx;
                 obj->posY = obj->pivotY + vy;

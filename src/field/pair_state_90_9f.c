@@ -16,7 +16,8 @@
 #include "system/agb_main.h"
 #include "field/obj_move.h"
 #include "field/pair_state_90_9f.h"
-#include "struct/pair_vtbl.h"
+#include "struct/vt_slot.h"
+#include "struct/pair_vt_slot.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_slot.h"
@@ -205,8 +206,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
             sound_stop_song((*slotB)->index == 0 ? 0x158 : 0x156);
             (*slotB)->action++;
             obj->subA->action++;
-            ((struct PairVtbl *)(*slotB)->klass)
-                ->step38.fn((u8 *)*slotB + ((struct PairVtbl *)(*slotB)->klass)->step38.offset, 1);
+            OBJ_CALL(*slotB, syncFacing, 1);
             ((struct Bits12 *)&((u8 *)(*slotB)->sprite)[0x12])->b12 = 1;
             set_slot_value((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         }
@@ -374,7 +374,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         }
         else
         {
-            advance_obj_motion(*slotB, (struct ShapeRef **)obj->entries);
+            advance_obj_motion(*slotB, obj->entries);
             obj_advance_motion(*slotB);
             update_linked_pos(*slotB, obj->entries, 0, 0);
         }
