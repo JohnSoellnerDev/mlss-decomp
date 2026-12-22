@@ -127,7 +127,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
 {
     struct FieldObjAi *ai;
     struct FieldObjWander *wander;
-    struct Record *rec;
+    const struct DropParams *rec;
     s16 *sensor;
     u32 speed;
     u32 scale;
@@ -144,8 +144,8 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     rec = ent->ai.rec;
     sensor = ent->ai.sensor;
     ent->ai.index = rand_below(4, mt19937_next());
-    speed = *(u16 *)(ent->ai.index * 2 + (u32)rec + 0x26);
-    scale = *(u8 *)(ent->ai.index + (u32)rec + 0x2E);
+    speed = *(rec->hopSpeed + ent->ai.index);
+    scale = *(rec->hopLength + ent->ai.index);
     rise = sensor[5];
     /* owner->party[...] */
     if (find_active_entry(owner, &activeIdx) != 0)
@@ -182,7 +182,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
  */
 void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
-    struct Record *rec;
+    const struct DropParams *rec;
     s16 *sensor;
     u8 moving;
 
@@ -199,7 +199,7 @@ void enemy_state_step_xyz(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
         {
             /* moveDestZ: floor height, 24.8 fixed point */
             ent->moveDestZ = (u16)sensor[4] << 8;
-            ent->moveStepZ = *(u16 *)((u8 *)rec + ent->ai.index * 2 + 0x32);
+            ent->moveStepZ = *(rec->fallSpeed + ent->ai.index);
             ent->state = 1;
             ent->dir = 0;
             ent->ai.ready = 1;

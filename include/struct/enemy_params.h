@@ -115,7 +115,7 @@ struct DashParams
     u16 lookInterval;
     struct EnemyBox sight;
     u8 noticeAnimSpeed[4];
-    u8 noticeTime[4];
+    s8 noticeTime[4];
     u16 dashSpeed[4];
     u8 shrinkAnimSpeed[4];
     u8 homeAnimSpeed[4];
@@ -224,5 +224,177 @@ struct GuardParams
     u16 homeSpeed[4];
     u8 homeWait;
 };
+
+/* Hovers, rises over a bro and drops on it (enemy_hop_jump_to_partner) */
+struct StompParams
+{
+    struct WanderParams wander;
+    u16 lookInterval;
+    struct EnemyBox sight;
+    struct HoverParams hover;
+    u8 riseAnimSpeed[4];
+    u16 riseSpeed[4];
+    u8 riseHeight[4]; /* above the bro, in 16 px units */
+    u8 strikeAnimSpeed[4];
+    u16 strikeSpeed[4];
+    u8 fallAnimSpeed[4];
+    u8 fallWait[4];
+    u16 fallSpeed[4];
+    u8 fallGravity[4];
+    u16 climbSpeed[4];
+    u8 homeAnimSpeed[4];
+    u16 homeSpeed[4];
+    u8 homeWait[4];
+};
+
+/* Rises from the ground, then runs at a bro (enemy_approach_partner) */
+struct RushParams
+{
+    struct WanderParams wander;
+    u16 lookInterval;
+    struct EnemyBox sight;
+    u16 riseHeight[4];
+    u16 riseSpeed[4];
+    u8 rushAnimSpeed[4];
+    u16 rushSpeed[4];
+    u8 wait[4];
+};
+
+/* Hovers after a bro and sends out the others of its group (enemy_switch_to_free_partner) */
+struct GroupParams
+{
+    struct HoverParams hover;
+    u16 followSpeed[4];
+    u16 sendSpeed[4]; /* while it sends one out */
+    u8 wait[4];
+    u8 followAnimSpeed[4];
+    u8 sendAnimSpeed[4];
+};
+
+/* Hops from place to place and at the bros (enemy_hop_to_partner) */
+struct DropParams
+{
+    u8 filler0[0x26];
+    u16 hopSpeed[4];
+    u8 hopLength[4];
+    u16 fallSpeed[4];
+};
+
+/* Attacks a bro that comes near (enemy_contact_check_state) */
+struct ContactParams
+{
+    struct WanderParams wander;
+    struct EnemyBox sight;
+    u16 chaseGroups; /* as WanderParams.groups, for the next three */
+    u16 chaseWait[4];
+    u16 chaseSpeed[4];
+    s8 chaseAnimSpeed[4];
+    struct EnemyBox attack;
+};
+
+/* Walks up to a bro and attacks it once it is near (enemy_wait_spot_owner, seek_partner) */
+struct HuntParams
+{
+    struct PackedWanderParams wander;
+    u16 lookInterval;
+    struct EnemyBox sight;
+    struct PackedWanderParams chase; /* or how its body moves */
+    struct EnemyBox attack;
+    s8 throwSpeed[4];
+};
+
+/* Walks up to a bro and sometimes glides at it (random_branch_state) */
+struct GlideParams
+{
+    struct PackedWanderParams wander;
+    u16 lookInterval;
+    struct EnemyBox sight;
+    u16 chaseGroups;
+    u16 chaseWait[4];
+    s8 chaseSpeed[4];
+    s8 chaseAnimSpeed[4];
+    struct EnemyBox attack;
+    s16 glideChance; /* percent */
+    u16 glideWait[4];
+};
+
+/* Dives at a bro and goes up again (enemy_follow_or_hop) */
+struct DiveParams
+{
+    u8 appearAnimSpeed[4];
+    u8 diveAnimSpeed[4];
+    u16 diveSpeed[4];
+    u8 diveLength[4];
+    u16 dropSpeed[4];
+    u8 chaseAnimSpeed[4];
+    u16 chaseSpeed[4];
+    u8 chaseLength[4];
+    u16 sinkSpeed[4];
+    u8 homeAnimSpeed[4];
+    u16 homeSpeed[4];
+    u8 homeLength[4];
+    u16 leaveSpeed[4];
+    u8 leaveAnimSpeed[4];
+    u8 leaveWait[4];
+};
+
+/* Throws things at a bro (ai_face_target_tick) */
+struct ThrowParams
+{
+    u8 filler0[0x22];
+    u16 walkSpeed[2];
+    u8 filler26[2];
+    struct EnemyBox sight;
+    u8 throwAnimSpeed[2];
+    u16 throwSpeed[2];
+    s8 longThrowChance; /* percent */
+    u8 filler35;
+    s8 throwWait;
+    s8 longThrowWait;
+    u16 riseSpeed[2]; /* of what it throws up into the air */
+    u8 riseWait[2];
+    u16 fallGravity[2];
+    u8 fallSpeed[2];
+};
+
+/* Stays in its zone and gets faster the longer it chases a bro (zone_move_handler) */
+struct ZoneParams
+{
+    s16 speed[4];
+    s8 animSpeed[4];
+    s16 jumpGravity[4];
+    s8 wait[4];
+    u16 startMood;
+    s16 chaseTime; /* frames of a chase that make it faster */
+    u16 moodStep;
+    s16 maxMood;
+};
+
+/* Turns a struct EnemyBox into pixels, in the order of boxes_overlap_oriented */
+#define ENEMY_BOX_TO_PIXELS(box, tiles) \
+    {                                   \
+        (box)[0] = (tiles).x0 << 4;     \
+        (box)[2] = (tiles).y0 << 4;     \
+        (box)[4] = (tiles).z0 << 4;     \
+        (box)[1] = (tiles).x1 << 4;     \
+        (box)[3] = (tiles).y1 << 4;     \
+        (box)[5] = (tiles).z1 << 4;     \
+    }
+
+/* The same for the edges one after the other */
+static inline void enemy_edges_to_pixels(s16 *box, const s8 *edges)
+{
+    box[0] = *edges << 4;
+    edges++;
+    box[2] = *edges << 4;
+    edges++;
+    box[4] = *edges << 4;
+    edges++;
+    box[1] = *edges << 4;
+    edges++;
+    box[3] = *edges << 4;
+    edges++;
+    box[5] = *edges << 4;
+}
 
 #endif // GUARD_STRUCT_ENEMY_PARAMS_H

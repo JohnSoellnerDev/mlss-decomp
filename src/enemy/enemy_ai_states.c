@@ -957,11 +957,12 @@ void enemy_start_wander_setup(void *owner, struct FieldObj *ent, EnemyFn *out)
 /* Picks one of the record's four variants at random and loads its sprite frame and wait timer. */
 void enemy_rand_setup(struct FieldObj *ent)
 {
+    const struct GroupParams *rec = ent->ai.rec;
     struct Record **recField = (struct Record **)&ent->ai.rec;
     u8 *recBytes = (u8 *)*recField;
 
     ent->ai.index = rand_below(4, mt19937_next());
-    ent->sprite->animSpeed = recBytes[ent->ai.index + 0x1A];
+    ent->sprite->animSpeed = *(rec->followAnimSpeed + ent->ai.index);
     ent->ai.waitTimer = ((u8 *)*recField)[ent->ai.index + 0x16];
     ent->ai.handler[0] = enemy_timer_then_cell;
 }
@@ -1048,11 +1049,11 @@ void enemy_land_reload_sprite(struct Room *owner, struct FieldObj *ent, EnemyFn 
  * enemy_hop_start_kick and start_wander_b as the next states. */
 void enemy_wait_after_step_c(struct Room *owner, struct FieldObj *ent, EnemyFn *handlers)
 {
-    u8 *record = ent->ai.rec;
+    const struct StompParams *rec = ent->ai.rec;
 
     if (!step_pos_xy_plain(ent))
     {
-        ent->ai.waitTimer = record[ent->ai.index + 0x6C];
+        ent->ai.waitTimer = *(rec->homeWait + ent->ai.index);
         handlers[0] = tick_store;
         handlers[3] = start_wander_b;
         handlers[1] = enemy_hop_start_kick;
@@ -1327,7 +1328,7 @@ void enemy_contact_check_state(struct Room *owner, struct FieldObj *ent)
 {
     u8 heroIdx;
     struct FieldObj *hero;
-    struct EnemyAiRecord *rec;
+    const struct ContactParams *rec;
 
     ent->ai.handler[0](owner, ent, &ent->ai.handler[0]);
     if (!find_active_entry(owner, &heroIdx))
@@ -1339,12 +1340,8 @@ void enemy_contact_check_state(struct Room *owner, struct FieldObj *ent)
     {
         s16 box[8];
 
-        box[0] = rec->detectBox[0] << 4;
-        box[2] = rec->detectBox[1] << 4;
-        box[4] = rec->detectBox[2] << 4;
-        box[1] = rec->detectBox[3] << 4;
-        box[3] = rec->detectBox[4] << 4;
-        box[5] = rec->detectBox[5] << 4;
+        rec = ent->ai.rec;
+        ENEMY_BOX_TO_PIXELS(box, rec->sight);
         if ((u8)boxes_overlap_oriented(box, ent, hero, box[4], box[5]))
         {
             ent->ai.state = enemy_enter_next_state;
@@ -1378,12 +1375,7 @@ void enemy_contact_state_handler(struct Room *owner, struct FieldObj *ent, Enemy
         rec = ent->ai.rec;
 
         contactBox = rec + 0x36;
-        box[0] = (s8)*contactBox << 4;
-        box[2] = (s8)rec[0x37] << 4;
-        box[4] = (s8)rec[0x38] << 4;
-        box[1] = (s8)rec[0x39] << 4;
-        box[3] = (s8)rec[0x3A] << 4;
-        box[5] = (s8)rec[0x3B] << 4;
+        enemy_edges_to_pixels(box, &((const struct ContactParams *)ent->ai.rec)->attack.x0);
         if ((u8)boxes_overlap_oriented(box, ent, hero, box[4], box[5]))
         {
             ent->ai.state = enemy_run_handler_advance;
@@ -1555,6 +1547,7 @@ void enemy_start_random_move(struct Room *owner, struct FieldObj *ent, EnemyFn *
 void enemy_wait_spot_owner(struct Room *owner, struct FieldObj *ent)
 {
     u8 *handlerSlot = (u8 *)ent + 0x1A0;
+    const struct HuntParams *rec;
     void (*handler)(struct Room *, struct FieldObj *, u8 *) =
         *(void (**)(struct Room *, struct FieldObj *, u8 *))handlerSlot;
     u8 activeIdx;
@@ -1576,15 +1569,8 @@ void enemy_wait_spot_owner(struct Room *owner, struct FieldObj *ent)
             box[2] = ((tile = zone->unk16) << 4) + 8;
             if (point_in_box(box, target, 0x7FFF, 0) != 0)
             {
-                struct RecBox *rec = ent->ai.rec;
-
-                /* hit box bytes: x0, y0, z above, x1, y1, z below */
-                box[0] = rec->unk18 << 4;
-                box[2] = rec->unk19 << 4;
-                box[4] = rec->unk1A << 4;
-                box[1] = rec->unk1B << 4;
-                box[3] = rec->unk1C << 4;
-                box[5] = rec->unk1D << 4;
+                rec = ent->ai.rec;
+                ENEMY_BOX_TO_PIXELS(box, rec->sight);
                 if ((u8)boxes_overlap_oriented(box, ent, target, box[4], box[5]) != 0)
                 {
                     ent->ai.state = enemy_enter_queued_state;
@@ -2166,16 +2152,11 @@ void enemy_wait_b_runner(struct Room *owner, struct FieldObj *ent)
 
         if (find_active_entry(owner, activeIdx) != 0)
         {
-            struct RecBox *rec = ent->ai.rec;
+            const struct HuntParams *rec = ent->ai.rec;
             struct FieldObj *bro = *(owner->entries + activeIdx[0]);
 
             /* hit box bytes: x0, y0, z above, x1, y1, z below */
-            box[0] = rec->unk18 << 4;
-            box[2] = rec->unk19 << 4;
-            box[4] = rec->unk1A << 4;
-            box[1] = rec->unk1B << 4;
-            box[3] = rec->unk1C << 4;
-            box[5] = rec->unk1D << 4;
+            ENEMY_BOX_TO_PIXELS(box, rec->sight);
             if ((u8)boxes_overlap_oriented(box, ent, bro, box[4], box[5]) != 0)
             {
                 ent->ai.state = enemy_setup_idle;
@@ -2200,6 +2181,7 @@ void enemy_idle_runner(struct Room *owner, struct FieldObj *ent)
     struct FieldObjAi *bodyAi = &ent->u.enemy.body->ai;
     struct FieldObj *bro;
     s32 dir;
+    const struct HuntParams *rec;
     void (*handler)(struct Room *, struct FieldObj *, u8 *);
     u8 *handlerSlot;
     u8 *bodySlot;
@@ -2227,18 +2209,8 @@ void enemy_idle_runner(struct Room *owner, struct FieldObj *ent)
     {
         s16 sightBox[8];
 
-        s8 *boxBytes = ai->rec + 0x34;
-        sightBox[0] = *boxBytes << 4;
-        boxBytes++;
-        sightBox[2] = *boxBytes << 4;
-        boxBytes++;
-        sightBox[4] = *boxBytes << 4;
-        boxBytes++;
-        sightBox[1] = *boxBytes << 4;
-        boxBytes++;
-        sightBox[3] = *boxBytes << 4;
-        boxBytes++;
-        sightBox[5] = *boxBytes << 4;
+        rec = ai->rec;
+        enemy_edges_to_pixels(sightBox, &rec->attack.x0);
         if ((u8)boxes_overlap_oriented(sightBox, ent, bro, sightBox[4], sightBox[5]) != 0)
         {
             ai->state = enemy_idle_update;

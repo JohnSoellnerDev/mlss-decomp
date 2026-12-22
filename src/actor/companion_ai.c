@@ -119,7 +119,7 @@ u8 entry_box_check(struct Room *owner, struct FieldObj *ent)
  * 0x1D6 bit 4, and goes on to enemy_follow_or_hop with start_handler_acfd as its handler. */
 void enemy_pick_entry_sprite(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
-    struct Record *rec;
+    const struct DiveParams *rec;
 
     rec = ent->ai.rec;
     ent->ai.index = rand_below(4, mt19937_next());
@@ -144,7 +144,7 @@ void enemy_pick_entry_sprite(struct Room *owner, struct FieldObj *ent, EnemyFn *
 void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
-    struct Record *rec;
+    const struct DiveParams *rec;
     s16 *sensor;
     u8 activeIndex;
     u8 partyIndex;
@@ -177,13 +177,13 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
             dy = partner->posY - ent->posY;
             dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
             dz = partner->posZ + ((u16)sensor[5] << 8) - (ent->posZ + ent->zOffset);
-            speed = *(u8 *)(ai->index + (u32)rec + 0x10);
+            speed = *(rec->diveLength + ai->index);
             dx = speed * DIV(dx, dist);
             dy = speed * DIV(dy, dist);
-            start_move_to_3d(ent, dx, dy, dz, *(u16 *)(ai->index * 2 + (u32)rec + 8), (u8)1);
+            start_move_to_3d(ent, dx, dy, dz, *(rec->diveSpeed + ai->index), (u8)1);
             obj_load_record(ent->sprite, 0, 2, NULL, 0);
             sprite_step_e6a0(ent->sprite);
-            ent->sprite->animSpeed = *(u8 *)(ai->index + (u32)rec + 4);
+            ent->sprite->animSpeed = *(rec->diveAnimSpeed + ai->index);
             ent->touchable = 1;
             ent->stoppedByBros = 1;
             ent->solidToBros = 1;
@@ -210,7 +210,7 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
 void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
-    struct Record *rec;
+    const struct DiveParams *rec;
     s16 *sensor;
     u8 activeIdx;
     u8 broIdx;
@@ -233,7 +233,7 @@ void enemy_aim_at_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     ent->moveStartZ = ent->posZ + ent->zOffset;
     aboveBro = sensor[4];
     ent->moveDestZ = bro->posZ + (aboveBro << 8);
-    ent->moveStepZ = *(u16 *)((u8 *)rec + ai->index * 2 + 0x14);
+    ent->moveStepZ = *(rec->dropSpeed + ai->index);
     ent->state = 4;
     *stateOut = behavior_fall_step;
 }
@@ -247,7 +247,7 @@ struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 
 void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut)
 {
     struct FieldObjAi *ai;
-    struct Record *rec;
+    const struct DiveParams *rec;
     s16 *sensor;
     u8 activeIdx;
     struct FieldObj *partner;
@@ -279,10 +279,10 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
     dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
     rise = (u16)sensor[5] << 8;
     dz = partner->posZ + rise - (ent->posZ + ent->zOffset);
-    speed = *(u8 *)(ai->index + (u32)rec + 0x28);
+    speed = *(rec->chaseLength + ai->index);
     dx = DIV(dx, dist) * speed;
     dy = DIV(dy, dist) * speed;
-    frames = *(u16 *)(ai->index * 2 + (u32)rec + 0x20);
+    frames = *(rec->chaseSpeed + ai->index);
     if (tile_query(owner->map, ent->posX, ent->posY, &outA, &outB, &outC, (u8)0, (u8)1)->openTop)
     {
         start_move_to_3d(ent, partner->posX, partner->posY, partner->posZ + rise, frames, (u8)0);
@@ -292,7 +292,7 @@ void enemy_tile_move(struct Room *owner, struct FieldObj *ent, EnemyFn *stateOut
         start_move_to_3d(ent, dx, dy, dz, frames, (u8)1);
     }
     ent->state = 4;
-    ent->sprite->animSpeed = *(u8 *)(ai->index + (u32)rec + 0x1C);
+    ent->sprite->animSpeed = *(rec->chaseAnimSpeed + ai->index);
     *stateOut = step_xyz_or_set_handler;
 }
 
@@ -356,7 +356,7 @@ void enemy_box_reset(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 void enemy_pose_move(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
     struct FieldObjAi *ai;
-    u8 *rec;
+    const struct DiveParams *rec;
     s32 dy;
     s32 dx;
     s32 dist;
@@ -375,7 +375,7 @@ void enemy_pose_move(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     dx = obj->ai.homeX - obj->posX;
     dy = obj->ai.homeY - obj->posY;
     dist = DIV(SQRT(dx * dx + dy * dy), 0x100);
-    stepLen = rec[obj->ai.index + 0x40];
+    stepLen = *(rec->homeLength + obj->ai.index);
     dx = DIV(dx, dist) * stepLen;
     dy = DIV(dy, dist) * stepLen;
     curZ = obj->posZ + obj->zOffset;
@@ -388,10 +388,10 @@ void enemy_pose_move(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     {
         zTarget = homeZ - (curZ + hoverOffset);
     }
-    speed = *(u16 *)(rec + ai->index * 2 + 0x38);
+    speed = *(rec->homeSpeed + ai->index);
     start_move_to_3d(obj, dx, dy, zTarget, speed, one);
     obj->state = 4;
-    obj->sprite->animSpeed = rec[ai->index + 0x34];
+    obj->sprite->animSpeed = *(rec->homeAnimSpeed + ai->index);
     slot[0] = enemy_axis_limit_step;
     slot[1] = start_drop_slot;
 }
@@ -446,7 +446,7 @@ void enemy_axis_limit_step(struct Room *parent, struct FieldObj *obj, EnemyFn *s
  */
 void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
 {
-    u8 *rec;
+    const struct DiveParams *rec;
     s32 dz;
 
     rec = obj->ai.rec;
@@ -461,7 +461,7 @@ void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
             obj->sprite->flags.bits.mode = 1;
             obj_load_record(obj->sprite, 2, -1, NULL, 0);
             sprite_step_e6a0(obj->sprite);
-            obj->sprite->animSpeed = rec[obj->ai.index + 0x4C];
+            obj->sprite->animSpeed = *(rec->leaveAnimSpeed + obj->ai.index);
             obj->touchable = 0;
             obj->stoppedByBros = 0;
             obj->solidToBros = 0;
@@ -1699,20 +1699,15 @@ void entry_overlap_or_zone(struct Room *owner, struct FieldObj *obj, EnemyFn *sl
     struct FieldObj *target;
     struct Record **paramsPtr;
     u8 *params;
-    s8 v;
+    const struct ThrowParams *rec;
 
     paramsPtr = (struct Record **)&obj->ai.rec;
     if (find_active_entry(owner, &idx))
     {
         target = *(owner->entries + idx);
         params = (u8 *)*paramsPtr;
-        v = params[0x28];
-        box[0] = v << 4;
-        box[2] = (s8)params[0x29] << 4;
-        box[4] = (s8)params[0x2A] << 4;
-        box[1] = (s8)params[0x2B] << 4;
-        box[3] = (s8)params[0x2C] << 4;
-        box[5] = (s8)params[0x2D] << 4;
+        rec = obj->ai.rec;
+        enemy_edges_to_pixels(box, &rec->sight.x0);
         if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
         {
             *slot = face_entry;
@@ -1819,21 +1814,14 @@ void entry_overlap_flags_zone(struct Room *owner, struct FieldObj *obj, EnemyFn 
     u8 idx;
     struct FieldObj *target;
     struct FieldObjAi *base;
-    u8 *params;
-    s8 v;
+    const struct ThrowParams *rec;
 
     base = &obj->ai;
     if (find_active_entry(owner, &idx))
     {
         target = *(owner->entries + idx);
-        params = obj->ai.rec;
-        v = params[0x28];
-        box[0] = v << 4;
-        box[2] = (s8)params[0x29] << 4;
-        box[4] = (s8)params[0x2A] << 4;
-        box[1] = (s8)params[0x2B] << 4;
-        box[3] = (s8)params[0x2C] << 4;
-        box[5] = (s8)params[0x2D] << 4;
+        rec = obj->ai.rec;
+        enemy_edges_to_pixels(box, &rec->sight.x0);
         if ((u8)boxes_overlap_oriented(box, obj, target, box[4], box[5]))
         {
             obj->allowsActions = 0;
