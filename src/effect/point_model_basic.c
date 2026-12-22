@@ -170,16 +170,11 @@ void obj_fall_point_b(struct PointModel *obj)
 // State in obj->data: xOff, xVel, yOff, yVel, bounceSpeed (negative = up), angle, then the offset (x, y, z).
 void obj_bounce_point(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 xOff;
     s32 xVel;
     s32 angle;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 yOff;
     s32 yVel;
     s32 bounceSpeed;
@@ -192,16 +187,7 @@ void obj_bounce_point(struct PointModel *obj)
     bounceSpeed = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += xOff;
-        y += yOff;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, xOff, yOff);
     xOff += xVel;
     yOff += yVel;
     yVel += 0x40;
@@ -236,26 +222,14 @@ void obj_bounce_point(struct PointModel *obj)
  */
 void obj_slide_point(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 scale;
 
     data = obj->data;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += 0x20;
     sprite->scaleX = scale;
     sprite->scaleY = scale - 0xC0;
@@ -277,24 +251,12 @@ extern const u32 gSpawnStartSpinModel6[];
 // the object's position, through the camera, and draws the sprite at half size (scale 0x80).
 void obj_fixed_point(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     sprite->scaleX = 0x80;
     sprite->scaleY = 0x80;
 }
@@ -304,24 +266,12 @@ void obj_fixed_point(struct PointModel *obj)
 // scale (unk4 / unk6) to half size (0x80).
 void obj_fixed_point_b(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     sprite->scaleX = 0x80;
     sprite->scaleY = 0x80;
 }
@@ -331,66 +281,30 @@ void obj_fixed_point_b(struct PointModel *obj)
 // record's sprite scale alone.
 void obj_place_point(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, obj->sprite, data);
 }
 
 // Same code as obj_place_point: draws the one point in the object's data (an 8.8 (x, y, z) offset,
 // x mirrored when flags bit 7 is set) at the object's position, through the camera.
 void obj_place_point_b(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, obj->sprite, data);
 }
 
 // Same code as obj_place_point: draws the one point in the object's data (an 8.8 (x, y, z) offset,
 // x mirrored when flags bit 7 is set) at the object's position, through the camera.
 void obj_place_point_c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, obj->sprite, data);
 }
 
 /*
@@ -401,27 +315,14 @@ void obj_place_point_c(struct PointModel *obj)
  */
 void obj_fall_floor_point(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 fallY;
     s32 fallSpeed;
 
     data = obj->data;
     fallY = *data++;
     fallSpeed = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += fallY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, fallY);
     fallY += fallSpeed;
     if (fallY > 0)
     {
@@ -438,16 +339,11 @@ void obj_fall_floor_point(struct PointModel *obj)
 // turns by 6 per frame. The state is written back to the object's data.
 void obj_bounce_point_b(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 xOff;
     s32 velX;
     s32 angle;
     struct Sprite *sprite;
-    u32 oamTaken;
     u32 *data;
-    u32 partCount;
-    s32 i;
     s32 yOff;
     s32 velY;
     s32 bounce;
@@ -460,16 +356,7 @@ void obj_bounce_point_b(struct PointModel *obj)
     bounce = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += xOff;
-        y += yOff;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, xOff, yOff);
     xOff += velX;
     yOff += velY;
     velY += 0x20;
@@ -594,13 +481,8 @@ void obj_spin_model6(struct PointModel *obj)
 // (0x100). The scale goes to the record's x and y scale.
 void obj_rise_point(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 scale;
     s32 growth;
 
@@ -608,14 +490,7 @@ void obj_rise_point(struct PointModel *obj)
     scale = *data++;
     growth = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += growth;
     if (scale > 0x180)
     {
@@ -793,13 +668,8 @@ void obj_pulse_model6(struct PointModel *obj)
  * scale drops by 8; flag bit 7 (mirrored) turns the rotation and the x offset the other way. */
 void obj_grow_point1(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 angle;
     s32 scale;
 
@@ -807,14 +677,7 @@ void obj_grow_point1(struct PointModel *obj)
     angle = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     angle += 0x10;
     sprite->rotation = (obj->mirrored ? -angle : angle) << 8;
     scale -= 8;

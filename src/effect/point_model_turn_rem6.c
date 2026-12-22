@@ -13,13 +13,8 @@
  */
 void obj_point1_zoom_step31_ead4(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 scale;
     s32 step;
 
@@ -27,14 +22,7 @@ void obj_point1_zoom_step31_ead4(struct PointModel *obj)
     scale = *data++;
     step = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale -= step;
     step = (step * 31) / 32;
     sprite->scaleX = scale;
@@ -311,13 +299,8 @@ void obj_zoom_model6_flat_f760(struct PointModel *obj)
  */
 void obj_point1_zoom_step31_f994(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 zoom;
     s32 zoomStep;
 
@@ -325,14 +308,7 @@ void obj_point1_zoom_step31_f994(struct PointModel *obj)
     zoom = *data++;
     zoomStep = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     zoom -= zoomStep;
     zoomStep = (zoomStep * 31) / 32;
     sprite->scaleX = zoom;
@@ -347,13 +323,8 @@ void obj_point1_zoom_step31_f994(struct PointModel *obj)
 // State in obj->data: scale, step, then the piece's x, y, z.
 void obj_point1_zoom_step15_fab4(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 scale;
     s32 step;
 
@@ -361,14 +332,7 @@ void obj_point1_zoom_step15_fab4(struct PointModel *obj)
     scale = *data++;
     step = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale -= step;
     step = (step * 15) / 16;
     sprite->scaleX = scale;
@@ -474,13 +438,8 @@ void obj_zoom_model8_flat_fe28(struct PointModel *obj)
  */
 void obj_point1_zoom_step31_005c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 zoom;
     s32 zoomStep;
 
@@ -488,14 +447,7 @@ void obj_point1_zoom_step31_005c(struct PointModel *obj)
     zoom = *data++;
     zoomStep = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     zoom -= zoomStep;
     zoomStep = (zoomStep * 31) / 32;
     sprite->scaleX = zoom;

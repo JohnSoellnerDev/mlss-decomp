@@ -10,29 +10,16 @@
 // drawn at a fixed size of 0x60 x 0xC0.
 void obj_drift_y_60c0_7d08(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 speed;
     u32 height;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     height = *data++;
     speed = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, 0, height);
     height += speed;
     sprite->scaleX = 0x60;
     sprite->scaleY = 0xC0;
@@ -46,29 +33,16 @@ void obj_drift_y_60c0_7d08(struct PointModel *obj)
 // State in obj->data: the drift, its speed, then the piece's x, y, z.
 void obj_drift_y_3060_7e24(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 driftSpeed;
     u32 drift;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     drift = *data++;
     driftSpeed = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += drift;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, 0, drift);
     drift += driftSpeed;
     sprite->scaleX = 0x30;
     sprite->scaleY = 0x60;
@@ -82,27 +56,14 @@ void obj_drift_y_3060_7e24(struct PointModel *obj)
    scale is left alone. obj->data holds the drift, its speed, then the piece's offset (x, y, z). */
 void obj_drift_y_keep_7f40(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 speed;
     u32 drift;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     drift = *data++;
     speed = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += drift;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, drift);
     drift += speed;
     data = obj->data;
     *data++ = drift;
@@ -113,15 +74,10 @@ void obj_drift_y_keep_7f40(struct PointModel *obj)
 // halves and it bounces up with the next bounce speed (bounce * 0x100, rising to 0); it turns by 4 per frame.
 void obj_bounce_spin_point_8050(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 xOff;
     s32 velX;
     s32 angle;
     struct Sprite *sprite;
-    u32 oamTaken;
-    s32 i;
-    u32 partCount;
     s32 yOff;
     s32 velY;
     s32 bounce;
@@ -135,16 +91,7 @@ void obj_bounce_spin_point_8050(struct PointModel *obj)
     bounce = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += xOff;
-        y += yOff;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, xOff, yOff);
     xOff += velX;
     yOff += velY;
     velY += 0x40;
@@ -176,15 +123,10 @@ void obj_bounce_spin_point_8050(struct PointModel *obj)
 // Each bounce halves the side speed and kicks it up by bounce * 0x100; bounce counts up to 0.
 void obj_bounce_spin16_point_81d0(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 xOff;
     s32 sideVel;
     s32 angle;
     struct Sprite *sprite;
-    u32 oamTaken;
-    s32 i;
-    u32 partCount;
     s32 height;
     s32 fallVel;
     s32 bounce;
@@ -198,16 +140,7 @@ void obj_bounce_spin16_point_81d0(struct PointModel *obj)
     bounce = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += xOff;
-        y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, xOff, height);
     xOff += sideVel;
     height += fallVel;
     fallVel += 0x40;
@@ -240,15 +173,10 @@ void obj_bounce_spin16_point_81d0(struct PointModel *obj)
    State is 6 words in obj->data, then the point's x, y, z offset. */
 void obj_bounce_spin16_point_8350(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 xOff;
     s32 sideSpeed;
     s32 angle;
     struct Sprite *sprite;
-    u32 oamTaken;
-    s32 i;
-    u32 partCount;
     s32 height;
     s32 fallSpeed;
     s32 rebound;
@@ -262,16 +190,7 @@ void obj_bounce_spin16_point_8350(struct PointModel *obj)
     rebound = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += xOff;
-        y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, xOff, height);
     xOff += sideSpeed;
     height += fallSpeed;
     fallSpeed += 0x40;
@@ -308,13 +227,8 @@ void obj_drift_spin_shrink_84d0(struct PointModel *obj)
     s32 velY;
     s32 angle;
     u32 size;
-    s32 x, y, z;
-    struct OamNode *oam;
-    u32 oamTaken;
-    s32 i;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
 
     data = obj->data;
     offX = *data++;
@@ -324,16 +238,7 @@ void obj_drift_spin_shrink_84d0(struct PointModel *obj)
     angle = *data++;
     size = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += offX;
-        y += offY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY);
     offX += velX;
     offY += velY;
     angle += 4;
@@ -514,12 +419,7 @@ void obj_shrink_y_offset5_8b30(struct PointModel *obj)
 // side speed and kicks the point up by bounce * 0x100, bounce counting up to 0.
 void obj_bounce_x_point_8c50(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 kept;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 offX;
     s32 sideVel;
     s32 height;
@@ -534,16 +434,7 @@ void obj_bounce_x_point_8c50(struct PointModel *obj)
     fallVel = *data++;
     bounce = *data++;
     kept = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += offX;
-        y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offX, height);
     offX += sideVel;
     height += fallVel;
     fallVel += 0x40;
@@ -574,12 +465,7 @@ void obj_bounce_x_point_8c50(struct PointModel *obj)
 // obj->data: offX, velX, offY, velY, bounce, a kept word, then the point's x, y, z.
 void obj_bounce_x_point_8da4(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 kept;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 offX;
     s32 velX;
     s32 offY;
@@ -594,16 +480,7 @@ void obj_bounce_x_point_8da4(struct PointModel *obj)
     velY = *data++;
     bounce = *data++;
     kept = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += offX;
-        y += offY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offX, offY);
     offX += velX;
     offY += velY;
     velY += 0x40;
@@ -634,17 +511,12 @@ void obj_bounce_x_point_8da4(struct PointModel *obj)
 // angle, then the point's x, y, z.
 void obj_fall_x_spin_point_8ef8(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 velX;
     s32 velY;
     struct Sprite *sprite;
-    u32 oamTaken;
-    s32 i;
     s32 offX;
     s32 offY;
     s32 angle;
-    u32 partCount;
     u32 *data;
 
     data = obj->data;
@@ -654,16 +526,7 @@ void obj_fall_x_spin_point_8ef8(struct PointModel *obj)
     velY = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += offX;
-        y += offY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY);
     offX += velX;
     offY += velY;
     velY += 0x40;

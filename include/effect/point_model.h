@@ -90,4 +90,27 @@ static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
             gModelCtx->oamCur = oam; \
     }
 
+/* Draws a model of one point that is only moved by (offX, offY), not turned or scaled. */
+#define MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY)         \
+    {                                                            \
+        s32 x, y, z;                                             \
+        struct OamNode *oam;                                     \
+        u32 partCount;                                           \
+        u32 oamTaken;                                            \
+        s32 i;                                                   \
+                                                                 \
+        MODEL_BEGIN(oam, partCount, oamTaken, sprite);           \
+        for (i = 0; i < 1; i++)                                  \
+        {                                                        \
+            MODEL_READ_POINT(x, y, z, data);                     \
+            x += (offX);                                         \
+            y += (offY);                                         \
+            MODEL_PLACE(x, y, z, obj);                           \
+            MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z); \
+        }                                                        \
+        MODEL_END(oam, oamTaken);                                \
+    }
+
+#define MODEL_DRAW_ONE(obj, sprite, data) MODEL_DRAW_ONE_AT(obj, sprite, data, 0, 0)
+
 #endif // GUARD_EFFECT_POINT_MODEL_H

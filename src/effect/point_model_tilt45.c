@@ -10,28 +10,16 @@
    obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_4918(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scaleStep;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scaleStep = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += scaleStep;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -45,28 +33,16 @@ void obj_point1_sum_4918(struct PointModel *obj)
    obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_4a28(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scaleStep;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scaleStep = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += scaleStep;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -195,28 +171,16 @@ void obj_zoom_model8_tilt45_4fb0(struct PointModel *obj)
    obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_51ec(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scaleStep;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scaleStep = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += scaleStep;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -232,28 +196,16 @@ void obj_point1_sum_51ec(struct PointModel *obj)
  */
 void obj_point1_sum_52fc(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scaleSpeed;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scaleSpeed = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += scaleSpeed;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -267,28 +219,16 @@ void obj_point1_sum_52fc(struct PointModel *obj)
    obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_540c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scaleStep;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scaleStep = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += scaleStep;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -302,28 +242,16 @@ void obj_point1_sum_540c(struct PointModel *obj)
    obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_551c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scaleStep;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scaleStep = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += scaleStep;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -339,28 +267,16 @@ void obj_point1_sum_551c(struct PointModel *obj)
  */
 void obj_point1_sum_562c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scaleSpeed;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scaleSpeed = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += scaleSpeed;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -377,28 +293,16 @@ void obj_point1_sum_562c(struct PointModel *obj)
  */
 void obj_point1_sum_573c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scaleStep;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scaleStep = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += scaleStep;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -412,28 +316,16 @@ void obj_point1_sum_573c(struct PointModel *obj)
    obj->data holds the step, the current scale, then the piece's offset (x, y, z). */
 void obj_point1_sum_584c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scaleStep;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scaleStep = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += scaleStep;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -486,28 +378,16 @@ void obj_zoom_model8_tilt22_595c(struct PointModel *obj)
  */
 void obj_point1_decay_5ba4(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 growth;
     s32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     growth = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += growth;
     growth = growth * 6 / 7;
     sprite->scaleX = scale;

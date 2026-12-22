@@ -392,27 +392,14 @@ void obj_point_shrink_cb70(struct PointModel *obj)
    slides the piece left by half a pixel (0x80) each frame, then the piece's offset (x, y, z). */
 void obj_point_slide_x_oam_a0_cc8c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 slide;
 
     data = obj->data;
     slide = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += slide;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, slide, 0);
     slide -= 0x80;
     sprite->scaleX = 0xA0;
     sprite->scaleY = 0xA0;
@@ -425,27 +412,14 @@ void obj_point_slide_x_oam_a0_cc8c(struct PointModel *obj)
    slides the piece left by half a pixel (0x80) each frame, then the piece's offset (x, y, z). */
 void obj_point_slide_x_oam_160_cd9c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 slide;
 
     data = obj->data;
     slide = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += slide;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, slide, 0);
     slide -= 0x80;
     sprite->scaleX = 0x160;
     sprite->scaleY = 0x160;

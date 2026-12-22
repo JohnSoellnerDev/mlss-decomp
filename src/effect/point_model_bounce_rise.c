@@ -195,29 +195,16 @@ void obj_bounce_zoom_model10(struct PointModel *obj)
 // towards 0; the next rebound speed is bounce << 8, so each bounce is weaker until it stops.
 void obj_bounce_point_plain(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
-    u32 oamTaken;
     s32 *data;
     s32 height;
     s32 speed;
     s32 bounce;
-    u32 partCount;
-    s32 i;
 
     data = obj->data;
     height = *data++;
     speed = *data++;
     bounce = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, height);
     height += speed;
     speed += 0x40;
     if (height > 0)

@@ -11,18 +11,13 @@
 // obj->data: offX, velX, offY, velY, size, then the point's x, y, z.
 void obj_drift_shrink_9050(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 velX;
     u32 velY;
-    u32 oamTaken;
-    s32 i;
     u32 offX;
     u32 offY;
     u32 size;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
 
     data = obj->data;
     offX = *data++;
@@ -31,16 +26,7 @@ void obj_drift_shrink_9050(struct PointModel *obj)
     velY = *data++;
     size = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += offX;
-        y += offY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY);
     offX += velX;
     offY += velY;
     size += -0x10;
@@ -61,12 +47,7 @@ void obj_drift_shrink_9050(struct PointModel *obj)
  */
 void obj_drift_point_9190(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 velX;
     s32 velY;
     s32 offX;
@@ -77,16 +58,7 @@ void obj_drift_point_9190(struct PointModel *obj)
     velX = *data++;
     offY = *data++;
     velY = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += offX;
-        y += offY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, offX, offY);
     offX += velX;
     offY += velY;
     data = obj->data;
@@ -171,8 +143,6 @@ void obj_zoom_tilt_model2_948c(struct PointModel *obj)
 // offset y, speed y, scale, then the point's base offset (x, y, z).
 void obj_drift_grow_9664(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 offX;
     s32 offY;
@@ -180,9 +150,6 @@ void obj_drift_grow_9664(struct PointModel *obj)
     struct Sprite *sprite;
     s32 speedX;
     s32 speedY;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     offX = *data++;
@@ -191,16 +158,7 @@ void obj_drift_grow_9664(struct PointModel *obj)
     speedY = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += offX;
-        y += offY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY);
     offX += speedX;
     offY += speedY;
     scale += 0x10;
@@ -220,8 +178,6 @@ void obj_drift_grow_9664(struct PointModel *obj)
 // scale, frames, then the point's x, y, z.
 void obj_drift_spin_late_shrink_97a4(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 offX;
     s32 velX;
@@ -231,9 +187,6 @@ void obj_drift_spin_late_shrink_97a4(struct PointModel *obj)
     s32 scale;
     s32 frames;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     offX = *data++;
@@ -244,16 +197,7 @@ void obj_drift_spin_late_shrink_97a4(struct PointModel *obj)
     scale = *data++;
     frames = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += offX;
-        y += offY;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, offX, offY);
     offX += velX;
     offY += velY;
     angle += 4;
@@ -281,17 +225,12 @@ void obj_drift_spin_late_shrink_97a4(struct PointModel *obj)
 // scaleStep, frames, angle, then the point's x, y, z.
 void obj_grow_spin_shrink_9924(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 scale;
     s32 scaleStep;
     s32 frames;
     struct Sprite *sprite;
-    u32 partCount;
     s32 angle;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
@@ -299,14 +238,7 @@ void obj_grow_spin_shrink_9924(struct PointModel *obj)
     frames = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += scaleStep;
     if (scale > 0x100)
     {
@@ -479,28 +411,16 @@ void obj_spin_zoom5_9f20(struct PointModel *obj)
  * State is 2 words in obj->data (scale, angle), then the point's 3 offset words. */
 void obj_grow_spin_point_a1d4(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     s32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 angle;
 
     data = obj->data;
     scale = *data++;
     angle = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += 0x10;
     if (scale > 0x100)
     {

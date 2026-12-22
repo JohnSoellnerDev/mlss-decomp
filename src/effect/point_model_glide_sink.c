@@ -53,27 +53,14 @@ void obj_zoom_tilt4_f6dc(struct PointModel *obj)
 // then the piece's x, y, z.
 void obj_glide_x_f958(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 glide;
     u32 speed;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     glide = *data++;
     speed = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += glide;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, glide, 0);
     glide += speed;
     data = obj->data;
     *data++ = glide;
@@ -85,27 +72,15 @@ void obj_glide_x_f958(struct PointModel *obj)
 // obj->data drops by 0x20 (1/8) and becomes the sprite's X and Y scale.
 void obj_sink_oam_fa68(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     // State: the scale word in obj->data, followed by the point.
     data = obj->data;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale -= 0x20;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -118,26 +93,14 @@ void obj_sink_oam_fa68(struct PointModel *obj)
 // obj->data: the scale, then the piece's x, y, z.
 void obj_rise_oam_fb70(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale += 4;
     sprite->scaleX = scale;
     sprite->scaleY = scale;
@@ -150,27 +113,14 @@ void obj_rise_oam_fb70(struct PointModel *obj)
 // half a pixel (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
 void obj_fall_accel_fc78(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 fall;
     u32 fallSpeed;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     fall = *data++;
     fallSpeed = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += fall;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, fall);
     fall += fallSpeed;
     fallSpeed += 0x80;
     data = obj->data;
@@ -189,27 +139,14 @@ void obj_fall_accel_fc78(struct PointModel *obj)
  */
 void obj_fall_accel_fd84(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 yOffset;
     s32 speed;
-    u32 partCount;
-    s32 i;
-    u32 oamTaken;
 
     data = obj->data;
     yOffset = *data++;
     speed = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += yOffset;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, yOffset);
     yOffset += speed;
     speed += 0x80;
     data = obj->data;
@@ -225,13 +162,8 @@ void obj_fall_accel_fd84(struct PointModel *obj)
  */
 void obj_rec_x_drift_fe90(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 drift;
     s32 yOffset;
 
@@ -239,15 +171,7 @@ void obj_rec_x_drift_fe90(struct PointModel *obj)
     yOffset = *data++;
     drift = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += yOffset;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, 0, yOffset);
     drift += 8;
     sprite->rotation = (obj->mirrored ? -drift : drift) << 8;
     data = obj->data;
@@ -260,27 +184,14 @@ void obj_rec_x_drift_fe90(struct PointModel *obj)
 // half a pixel (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
 void obj_fall_accel_ffc0(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 fall;
     s32 fallSpeed;
-    u32 partCount;
-    s32 i;
-    u32 oamTaken;
 
     data = obj->data;
     fall = *data++;
     fallSpeed = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += fall;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, fall);
     fall += fallSpeed;
     fallSpeed += 0x80;
     data = obj->data;
@@ -296,27 +207,14 @@ void obj_fall_accel_ffc0(struct PointModel *obj)
  */
 void obj_fall_accel_00cc(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 yOffset;
     s32 speed;
-    u32 partCount;
-    s32 i;
-    u32 oamTaken;
 
     data = obj->data;
     yOffset = *data++;
     speed = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += yOffset;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, yOffset);
     yOffset += speed;
     speed += 0x80;
     data = obj->data;
@@ -333,13 +231,8 @@ void obj_fall_accel_00cc(struct PointModel *obj)
  */
 void obj_rec_x_drift_01d8(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 drift;
     s32 yOffset;
 
@@ -347,15 +240,7 @@ void obj_rec_x_drift_01d8(struct PointModel *obj)
     yOffset = *data++;
     drift = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += yOffset;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, 0, yOffset);
     drift += 8;
     sprite->rotation = (obj->mirrored ? -drift : drift) << 8;
     data = obj->data;

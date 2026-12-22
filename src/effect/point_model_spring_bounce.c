@@ -188,29 +188,16 @@ void obj_spring_turn_points_35f0(struct PointModel *obj)
  */
 void obj_scroll_point_3858(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 drift;
     s32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     drift = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += drift;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, drift, 0);
     drift += 0x300;
     scale += 8;
     sprite->scaleX = scale;
@@ -230,17 +217,12 @@ void obj_scroll_point_3858(struct PointModel *obj)
  */
 void obj_scroll_bounce_point_3978(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 drift;
     s32 bounce;
     s32 bounceVel;
     s32 scale;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     drift = *data++;
@@ -248,16 +230,7 @@ void obj_scroll_bounce_point_3978(struct PointModel *obj)
     bounceVel = *data++;
     scale = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        x += drift;
-        y += bounce;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, sprite, data, drift, bounce);
     drift += 0x200;
     bounce += bounceVel;
     bounceVel += 0x80;
@@ -373,29 +346,16 @@ void obj_damped_zoom_turn_points_3d24(struct PointModel *obj)
  */
 void obj_bounce_point_3fb0(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 height;
     s32 velocity;
     s32 launch;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     height = *data++;
     velocity = *data++;
     launch = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, height);
     height += velocity;
     velocity += 0x40;
     if (height > 0)
@@ -424,29 +384,16 @@ void obj_bounce_point_3fb0(struct PointModel *obj)
  */
 void obj_bounce_point_40dc(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     s32 *data;
     s32 height;
     s32 heightVel;
     s32 rebound;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     height = *data++;
     heightVel = *data++;
     rebound = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        y += height;
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE_AT(obj, obj->sprite, data, 0, height);
     height += heightVel;
     heightVel += 0x40;
     if (height > 0)

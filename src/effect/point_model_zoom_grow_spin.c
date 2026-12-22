@@ -159,28 +159,16 @@ void obj_zoom_grow2_3678(struct PointModel *obj)
  */
 void obj_point_shrink180_3858(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 keepWord;
     u32 age;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     keepWord = *data++;
     age = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     age++;
     sprite->scaleX = 0x180 - age;
     sprite->scaleY = 0x180 - age;
@@ -194,28 +182,16 @@ void obj_point_shrink180_3858(struct PointModel *obj)
    kept as it is, the age, then the piece's offset (x, y, z). */
 void obj_point_shrink180_3978(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 keptWord;
     u32 age;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     keptWord = *data++;
     age = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     age++;
     sprite->scaleX = 0x180 - age;
     sprite->scaleY = 0x180 - age;
@@ -309,24 +285,12 @@ void obj_zoom_grow2_3d00(struct PointModel *obj)
    unchanged, then the piece's offset (x, y, z). */
 void obj_point_fixed_3ed8(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 first;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     first = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, obj->sprite, data);
     data = obj->data;
     *data = first;
 }
@@ -336,24 +300,12 @@ void obj_point_fixed_3ed8(struct PointModel *obj)
 // unchanged.
 void obj_point_fixed_3fd8(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 header;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     header = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, obj->sprite, data);
     data = obj->data;
     *data = header;
 }
@@ -363,24 +315,12 @@ void obj_point_fixed_3fd8(struct PointModel *obj)
 // The header word is written back unchanged.
 void obj_point_fixed_40d8(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 header;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     header = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, obj->sprite, data);
     data = obj->data;
     *data = header;
 }
@@ -390,24 +330,12 @@ void obj_point_fixed_40d8(struct PointModel *obj)
 // unchanged. Same code as obj_point_fixed_3fd8.
 void obj_point_fixed_41d8(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 header;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     header = *data++;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, obj->sprite, data);
     data = obj->data;
     *data = header;
 }
@@ -614,26 +542,14 @@ void obj_zoom_spin6_4a70(struct PointModel *obj)
    age, then the piece's offset (x, y, z). */
 void obj_point_shrink_4d4c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 age;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     age = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     age++;
     sprite->scaleX = 0x100 - age;
     sprite->scaleY = 0x100 - age;
@@ -646,26 +562,14 @@ void obj_point_shrink_4d4c(struct PointModel *obj)
 // State in obj->data: the frame count, then the piece's x, y, z.
 void obj_point_shrink_4e60(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 frames;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     frames = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     frames++;
     sprite->scaleX = 0x100 - frames;
     sprite->scaleY = 0x100 - frames;
@@ -681,26 +585,14 @@ void obj_point_shrink_4e60(struct PointModel *obj)
    then the piece's offset (x, y, z). */
 void obj_point_shrink180_4f74(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 age;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     age = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     age++;
     sprite->scaleX = 0x180 - age;
     sprite->scaleY = 0x180 - age;
@@ -713,26 +605,14 @@ void obj_point_shrink180_4f74(struct PointModel *obj)
 // 0x180 - frames). State in obj->data: the frame count, then the piece's x, y, z.
 void obj_point_shrink180_5088(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 frames;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     frames = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     frames++;
     sprite->scaleX = 0x180 - frames;
     sprite->scaleY = 0x180 - frames;
@@ -748,26 +628,14 @@ void obj_point_shrink180_5088(struct PointModel *obj)
  */
 void obj_point_shrink200_519c(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 frame;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     frame = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     frame++;
     sprite->scaleX = 0x200 - frame;
     sprite->scaleY = 0x200 - frame;
@@ -780,26 +648,14 @@ void obj_point_shrink200_519c(struct PointModel *obj)
    then the piece's offset (x, y, z). */
 void obj_point_shrink200_52b0(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 age;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     age = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     age++;
     sprite->scaleX = 0x200 - age;
     sprite->scaleY = 0x200 - age;
@@ -811,22 +667,10 @@ void obj_point_shrink200_52b0(struct PointModel *obj)
    when flag 0x80 is set), at a fixed size. obj->data holds the piece's offset (x, y, z). */
 void obj_point_fixed_53c4(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
-    MODEL_BEGIN(oam, partCount, oamTaken, obj->sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, obj->sprite, data);
 }
 
 /*
@@ -837,26 +681,14 @@ void obj_point_fixed_53c4(struct PointModel *obj)
  */
 void obj_point_shrink_wide_54b8(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     u32 frame;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
 
     data = obj->data;
     frame = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     frame++;
     sprite->scaleX = 0x180 - frame;
     sprite->scaleY = 0x100 - frame;

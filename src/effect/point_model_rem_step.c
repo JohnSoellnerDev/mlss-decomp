@@ -149,13 +149,8 @@ void obj_zoom_model6_flat_13e4(struct PointModel *obj)
    the sprite's offset (x, y, z). */
 void obj_point1_rem_step31_1618(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 spriteScale;
     s32 shrinkSpeed;
 
@@ -163,14 +158,7 @@ void obj_point1_rem_step31_1618(struct PointModel *obj)
     spriteScale = *data++;
     shrinkSpeed = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     spriteScale -= shrinkSpeed;
     shrinkSpeed = (shrinkSpeed * 31) / 32;
     sprite->scaleX = spriteScale;
@@ -185,13 +173,8 @@ void obj_point1_rem_step31_1618(struct PointModel *obj)
 // State in obj->data: scale, step, then the piece's x, y, z.
 void obj_point1_rem_step15_1738(struct PointModel *obj)
 {
-    s32 x, y, z;
-    struct OamNode *oam;
     u32 *data;
     struct Sprite *sprite;
-    u32 partCount;
-    u32 oamTaken;
-    s32 i;
     s32 scale;
     s32 step;
 
@@ -199,14 +182,7 @@ void obj_point1_rem_step15_1738(struct PointModel *obj)
     scale = *data++;
     step = *data++;
     sprite = obj->sprite;
-    MODEL_BEGIN(oam, partCount, oamTaken, sprite);
-    for (i = 0; i < 1; i++)
-    {
-        MODEL_READ_POINT(x, y, z, data);
-        MODEL_PLACE(x, y, z, obj);
-        MODEL_DRAW_POINT(oam, partCount, oamTaken, x, y, z);
-    }
-    MODEL_END(oam, oamTaken);
+    MODEL_DRAW_ONE(obj, sprite, data);
     scale -= step;
     step = (step * 15) / 16;
     sprite->scaleX = scale;
