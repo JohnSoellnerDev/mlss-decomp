@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/menu_table.h"
 #include "struct/battle_work.h"
 #include "struct/party.h"
 #include "struct/oam_node.h"
@@ -1330,19 +1331,6 @@ struct SpriteNode;
    (slot: -1 Mario, -2 Luigi) + 2, so Luigi's parts are at 0 and Mario's at 1. */
 #define HERO_PART_SLOT(obj) ((obj)->part->id + 2)
 
-struct DispObj
-{
-    u8 filler0[0x1C];
-    u8 *rows;
-    u8 filler20[0x30 - 0x20];
-    u16 unk30;
-    u8 filler32[0x34 - 0x32];
-    u16 unk34;
-    u16 unk36;
-    u8 filler38[0x4A - 0x38];
-    u16 unk4A;
-};
-
 /* Draws the world display's palette fade into the BG palette shadow for this frame. A fade that is running
    is reversed (resuming it with its remaining frames kept), an idle one is started, and the rows it covers
    are then drawn and marked for the next palette upload. Nothing happens unless the display is enabled. */
@@ -1350,30 +1338,28 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 {
     if (gWorld->flagsC.bits.dims)
     {
-        if ((u8)display_fade_running((void *)gWorld->menu248) == 1)
+        if ((u8)display_fade_running(gWorld->fader) == 1)
         {
-            u16 savedFrames = ((struct DispObj *)gWorld->menu248)->unk34;
+            u16 savedFrames = gWorld->fader->fadeFrames;
 
-            display_run_update((void *)gWorld->menu248, 1);
-            ((struct DispObj *)gWorld->menu248)->unk34 = savedFrames;
+            display_run_update(gWorld->fader, 1);
+            gWorld->fader->fadeFrames = savedFrames;
         }
         else
         {
-            u8 zero = display_fade_running((void *)gWorld->menu248);
+            u8 zero = display_fade_running(gWorld->fader);
 
             if (zero != 0)
                 return;
-            display_start_fade((void *)gWorld->menu248, 4, 0,
-                               (u16)UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol), 0xFF, zero, zero,
-                               zero);
+            display_start_fade(gWorld->fader, 4, 0, (u16)UDIV((tileRow << 8) + ((s32)tileCol / 2), tileCol),
+                               0xFF, 0, NULL, NULL);
         }
-        ((struct DispObj *)gWorld->menu248)->unk4A = tileRow;
-        obj_draw_tile_rows(
-            (void *)gWorld->menu248, ((struct DispObj *)gWorld->menu248)->rows, gBgPaletteShadow,
-            UDIV(((struct DispObj *)gWorld->menu248)->unk4A << 5, ((struct DispObj *)gWorld->menu248)->unk34),
-            ((struct DispObj *)gWorld->menu248)->unk36, ((struct DispObj *)gWorld->menu248)->unk30, 0);
-        gSys.bgPalDirty |= ((struct DispObj *)gWorld->menu248)->unk36;
-        display_save_frame_count((void *)gWorld->menu248);
+        gWorld->fader->fadeLevel = tileRow;
+        obj_draw_tile_rows(gWorld->fader, gWorld->fader->palettes, gBgPaletteShadow,
+                           UDIV(gWorld->fader->fadeLevel << 5, gWorld->fader->fadeFrames),
+                           gWorld->fader->fadeBgRows, gWorld->fader->fadeColour, 0);
+        gSys.bgPalDirty |= gWorld->fader->fadeBgRows;
+        display_save_frame_count(gWorld->fader);
         gWorld->flagsC.bits.dimmed = 1;
     }
 }
@@ -1875,7 +1861,7 @@ void display_flush(void)
 {
     if (gWorld->flagsC.bits.dimmed)
     {
-        display_run_update((void *)gWorld->menu248, 1);
+        display_run_update(gWorld->fader, 1);
         gWorld->flagsC.bits.dimmed = 0;
     }
 }
@@ -2012,13 +1998,13 @@ void obj_timer_task(struct TaskNode *task)
 /* Pauses the display: display_save_frame_count saves the running counter (unk34) into unk44 and clears it. */
 void display_pause(void)
 {
-    display_save_frame_count((void *)gWorld->menu248);
+    display_save_frame_count(gWorld->fader);
 }
 
 /* Finishes the world display's pending update: hands `fade` to the display routine display_run_update. */
 void display_finish(u32 fade, s32 b)
 {
-    display_run_update((void *)gWorld->menu248, fade);
+    display_run_update(gWorld->fader, fade);
 }
 
 /* Draws a sprite block (kind, origin x/y, size w x h) on the world's display through
@@ -2029,7 +2015,7 @@ void draw_sprite_block(u32 kind, u32 x, u32 y, u32 w, u32 h)
     u16 width = w;
     u16 height = h;
 
-    display_start_fade((void *)gWorld->menu248, kind, left, (u16)y, width, height, 0, 0);
+    display_start_fade(gWorld->fader, kind, left, (u16)y, width, height, 0, 0);
 }
 
 /* Draws a small sprite of the given kind at (x, y) on the world's display (gWorld->display) through the display
@@ -2038,7 +2024,7 @@ void draw_sprite_small(u32 kind, u32 x, u32 y)
 {
     u16 px = x;
 
-    display_start_fade((void *)gWorld->menu248, kind, px, (u16)y, 0xFF, gSys.objPalDirty & 0x6000, 0, 0);
+    display_start_fade(gWorld->fader, kind, px, (u16)y, 0xFF, gSys.objPalDirty & 0x6000, 0, 0);
 }
 
 /* Returns the DISPSTAT HBlank flag: nonzero while the LCD is in horizontal blank. */
@@ -2845,7 +2831,7 @@ extern const u8 gSpritePoolTag[];
 
 void task_init_sprites(struct TaskNode *task)
 {
-    struct Menu **slot;
+    struct MenuTable **slot;
     void **sprites;
     s32 i;
 
@@ -2853,8 +2839,8 @@ void task_init_sprites(struct TaskNode *task)
         struct Sys *sys = &gSys;
         sys->palMask = 0;
     }
-    slot = &gWorld->menu248;
-    *slot = (struct Menu *)menu_obj_init(heap_alloc2(0x5C, 0, gSpriteInitTag, 0), 8, gSpriteInitTag, 8);
+    slot = &gWorld->fader;
+    *slot = (struct MenuTable *)menu_obj_init(heap_alloc2(0x5C, 0, gSpriteInitTag, 0), 8, gSpriteInitTag, 8);
     gWorld->timer2D4 = 0;
     gWorld->uploadState = 0x10;
 
@@ -2918,7 +2904,7 @@ void task_wait_poll_flag(struct TaskNode *task)
         slot = &gWorld->battleMap;
         mem = heap_alloc2(0x77C, 0, gMapObjTag, 0);
         mode = gWorld->background;
-        map = create_map_object(mem, 9, (u32)gMapObjTag, mode, 0x10, 0x50, (u32)gWorld->menu248);
+        map = create_map_object(mem, 9, (u32)gMapObjTag, mode, 0x10, 0x50, (u32)gWorld->fader);
         *slot = map;
         task->fn = task_init_map;
     }
@@ -4427,7 +4413,7 @@ void refresh_sprite_display(u8 startLine)
     s32 mode;
     s32 i;
 
-    if ((u8)display_fade_running((void *)gWorld->menu248) != 0)
+    if ((u8)display_fade_running(gWorld->fader) != 0)
     {
         sys = &gSys;
         palMask = (u16 *)&sys->palMask;
@@ -4436,7 +4422,7 @@ void refresh_sprite_display(u8 startLine)
         dirty &= gWorld->flags12;
         palDst = gObjPaletteShadow;
         /* the fader's working palette: BG at +0, OBJ at +0x200 */
-        palSrc = *(u8 **)(((void *)gWorld->menu248) + 0x1C) + 0x200;
+        palSrc = (u8 *)gWorld->fader->palettes + 0x200;
         if (dirty != 0)
         {
             do

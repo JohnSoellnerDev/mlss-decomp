@@ -55,7 +55,7 @@ u8 screen_helpers_obj_state_step(struct PauseMenu *obj)
     if (obj->busy != 0)
     {
         menu = obj->fader;
-        if (menu->unk34 - menu->unk4A == 5)
+        if (menu->fadeFrames - menu->fadeLevel == 5)
         {
             display_save_frame_count(menu);
             obj->busy = 2;

@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/menu_table.h"
 #include "struct/battle_work.h"
 #include "struct/vec2.h"
 #include "struct/party.h"
@@ -2005,8 +2006,8 @@ void effect_obj_frame(struct NodeFxObj *obj)
                 pal = (u8 *)gPartListsA[7][1];
             MEM_COPY(pal, gObjPalette15Shadow, 0x20);
             gSys.objPalDirty |= 1 << 15;
-            if ((u8)display_fade_running((void *)gWorld->menu248))
-                MEM_COPY(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
+            if ((u8)display_fade_running(gWorld->fader))
+                MEM_COPY(pal, (u8 *)gWorld->fader->palettes + 0x3E0, 0x20);
         }
         obj->callback = 0;
         return;
@@ -2116,8 +2117,8 @@ void effect_obj_frame(struct NodeFxObj *obj)
             pal = (u8 *)gPartListsA[7][1];
         MEM_COPY(pal, gObjPalette15Shadow, 0x20);
         gSys.objPalDirty |= 1 << 15;
-        if ((u8)display_fade_running((void *)gWorld->menu248))
-            MEM_COPY(pal, *(u8 **)((u8 *)gWorld->menu248 + 0x1C) + 0x3E0, 0x20);
+        if ((u8)display_fade_running(gWorld->fader))
+            MEM_COPY(pal, (u8 *)gWorld->fader->palettes + 0x3E0, 0x20);
     }
     obj->callback = 0;
 }
@@ -4505,7 +4506,7 @@ void refresh_slot_flags(void)
  * it has finished. */
 u8 world_entry_ready(void)
 {
-    if ((u8)display_fade_running((void *)gWorld->menu248) != 0)
+    if ((u8)display_fade_running(gWorld->fader) != 0)
         return 1;
     return 0;
 }
@@ -4520,7 +4521,7 @@ void run_obj_entry(u32 arg)
     n = 0;
     if (obj != NULL)
         n = obj->fadeColour;
-    display_start_fade((void *)gWorld->menu248, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
+    display_start_fade(gWorld->fader, 0, n, 0x10, 0xFFFF, 0xFFFF, 0, 0);
     {
         struct Sys *base = &gSys;
         base->palMask = -1;

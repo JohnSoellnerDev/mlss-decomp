@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* One sprite slot of a MenuTable (obj->entries2C[count24]); filled by sprite_alloc,
+/* One sprite slot of a MenuTable (slots); filled by sprite_alloc,
  * cleared by menu_entry_refresh. */
 struct TableEntry
 {

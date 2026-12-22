@@ -2,6 +2,7 @@
  * spawning a part object by id. */
 
 #include "global.h"
+#include "struct/menu_table.h"
 #include "struct/battle_work.h"
 #include "struct/oam_node.h"
 #include "system/ram_routines.h"
@@ -17,6 +18,7 @@
 #include "globals.h"
 #include "struct/obj_list_head.h"
 #include "struct/sprite.h"
+#include "struct/table_entry.h"
 
 extern u8 gObjPalette13Shadow[];
 extern const u8 gModelPartWidthTable[];
@@ -234,8 +236,6 @@ void refresh_sprite_state(void)
 {
     s32 i;
     struct Sprite *obj;
-    u8 *table;
-    u8 *entry;
 
     if (gWorld->flagsC.bits.bit0)
     {
@@ -257,11 +257,10 @@ void refresh_sprite_state(void)
                     obj->palMask = (obj->palMask & 0xDFFF) | (1 << i);
             for (i = 0; i < 8; i++)
             {
-                table = (u8 *)gWorld->menu248;
-                entry = (u8 *)(i * 0x1C + *(u32 *)(table + 0x2C));
-                if ((entry[1] & 0xF) == 0xD && (entry[0] & 3) != 0)
+                if (ENTRY_NIB_R(&gWorld->fader->slots[i], byte1)->lo4 == 13 &&
+                    ENTRY_BITS0_R(&gWorld->fader->slots[i])->lo2 != 0)
                 {
-                    menu_entry_refresh((struct MenuTable *)table, i, 0);
+                    menu_entry_refresh(gWorld->fader, i, 0);
                     break;
                 }
             }

@@ -2,7 +2,6 @@
 
 #include "global.h"
 #include "struct/scene.h"
-#include "struct/menu.h"
 #include "struct/sprite.h"
 #include "battle/status_markers.h"
 #include "actor/actor_candidates.h"

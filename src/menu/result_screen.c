@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "global.h"
+#include "struct/menu_table.h"
 #include "struct/battle_work.h"
 #include "struct/level_exp.h"
 #include "struct/task_node.h"
@@ -15,7 +16,6 @@
 #include "struct/display_entry.h"
 #include "struct/text_row12.h"
 #include "struct/sprite.h"
-#include "struct/menu.h"
 #include "struct/sprite_mode_bits.h"
 #include "struct/scene.h"
 #include "struct/actor_part.h"
@@ -2103,8 +2103,8 @@ void state_hero_select_confirm(struct TaskNode *owner)
             task = list_add_task(&gWorld->list4C, state_move_to_target);
             task->data = figure;
             display_finish(1, -1);
-            gWorld->menu248->unk34 = 0x20;
-            gWorld->menu248->unk4A = 0xC;
+            gWorld->fader->fadeFrames = 0x20;
+            gWorld->fader->fadeLevel = 0xC;
             owner->fn = state_spawn_list_entry;
         }
         else
@@ -2392,8 +2392,7 @@ void state_menu_open_wait(struct TaskNode *owner)
     {
         owner->timer--;
     }
-    else if (gWorld->flags2BF.bits.scriptOver &&
-             (u8)display_fade_running((struct MenuTable *)gWorld->menu248) == 0)
+    else if (gWorld->flags2BF.bits.scriptOver && (u8)display_fade_running(gWorld->fader) == 0)
     {
         if (gWorld->heroesLeft == 0 && !gWorld->ko.bits.gameOver)
         {
@@ -2922,13 +2921,13 @@ void state_heroes_anim_stop(struct TaskNode *owner)
     }
 }
 
-static inline struct Menu *menu_root(void)
+static inline struct MenuTable *menu_root(void)
 {
-    return gWorld->menu248;
+    return gWorld->fader;
 }
 
 /* Owner state: after owner->timer runs out and nothing else is busy, refreshes the 8 entries of
- * the menu (menu248), spawns the menu sprite 0x7009 (in the current language) above the screen at
+ * the menu, spawns the menu sprite 0x7009 (in the current language) above the screen at
  * x 0x78, starts display effect 4 (level 0x40) on every palette except the ones the heroes'
  * figures and the menu sprite use (their posY masks), sets the mark callbacks and waits 16
  * frames in state_wait_menu_clear. */
@@ -3109,7 +3108,7 @@ void state_menu_scroll_wait(struct TaskNode *owner)
    clears the menu's unk44 flag, and starts the timer task that finishes the menu clear. */
 void menu_init_clear(void)
 {
-    gWorld->menu248->unk44 = 0;
+    gWorld->fader->savedFrames = 0;
     MEM_FILL(0, gBgPaletteShadow, 0x200);
     MEM_FILL(0, gObjPaletteShadow, 0x200);
     gSys.objPalDirty = 0xFFFF;
@@ -3852,7 +3851,7 @@ void state_select_by_status(struct TaskNode *owner)
    active candidate's sprite, and starts a 12-frame pause before state_wait_then_clear. */
 void state_wait_result_then_close(struct TaskNode *owner)
 {
-    if ((u8)display_fade_running((struct MenuTable *)gWorld->menu248) != 1)
+    if ((u8)display_fade_running(gWorld->fader) != 1)
     {
         struct ActorPart *target = owner->data;
         struct ActorPart *cand;

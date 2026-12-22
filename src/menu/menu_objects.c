@@ -48,8 +48,8 @@ struct EntryRef
     u16 id;
 };
 
-/* palette row obj->u4C of a 0x200-byte palette buffer */
-#define PAL_ROW(obj, base) ((u16 *)(base) + (obj)->u4C)
+/* palette row obj->colourIndex of a 0x200-byte palette buffer */
+#define PAL_ROW(obj, base) ((u16 *)(base) + (obj)->colourIndex)
 /* the palette shadow (gBgPaletteShadow: BG rows, then OBJ rows) as a plain address */
 #define PAL_SHADOW 0x02000080
 
@@ -106,7 +106,7 @@ void menu_obj_step(struct MenuSpriteObj *obj)
             {
             case 0:
                 obj->state1D = 1;
-                display_start_fade(obj->child24, 4, 0, 0x10, 0x7FFF, 0xFFFF, choice, choice);
+                display_start_fade(obj->child24, 4, 0, 0x10, 0x7FFF, 0xFFFF, NULL, NULL);
                 break;
             case 1:
                 menu_obj_release(obj);
@@ -210,8 +210,8 @@ struct MenuSpriteObj *menu_obj_insert_sprite_class(struct MenuSpriteObj *obj, u8
     return obj;
 }
 
-/* Sets up a palette manager task: inserts it as task `kind`, allocates the palette backup (buf1C) and a
-   RAM copy of the routines at menu_obj_routine (buf20, entry points in unk50/54/58), and
+/* Sets up a palette manager task: inserts it as task `kind`, allocates the palette backup (palettes) and a
+   RAM copy of the routines at menu_obj_routine (routines, entry points in blendRows, blend and blendSlot), and
    `entryCount` zeroed struct TableEntry slots; no fade is running afterwards. */
 struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u8 entryCount)
 {
@@ -223,27 +223,27 @@ struct MenuTable *menu_obj_init(struct MenuTable *obj, u8 kind, const u8 *tag, u
     count = entryCount;
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gMenuTableVtable;
-    obj->buf1C = heap_alloc(0x400, 0, gMenuObjBufTag, 0);
-    obj->buf20 = heap_alloc(0x258, 0, gMenuObjBuf2Tag, 0);
-    cpu_set(menu_obj_routine, obj->buf20, 0x04000096); /* 0x96 words */
-    obj->unk50 = obj->buf20;
-    obj->unk54 = obj->buf20 + 0x88;
-    obj->unk58 = obj->buf20 + 0x13C;
-    obj->count24 = count;
-    obj->flags28 = 0;
+    obj->palettes = heap_alloc(0x400, 0, gMenuObjBufTag, 0);
+    obj->routines = heap_alloc(0x258, 0, gMenuObjBuf2Tag, 0);
+    cpu_set(menu_obj_routine, obj->routines, 0x04000096); /* 0x96 words */
+    obj->blendRows = obj->routines;
+    obj->blend = obj->routines + 0x88;
+    obj->blendSlot = obj->routines + 0x13C;
+    obj->slotCount = count;
+    obj->takenRows = 0;
     entryWords = (count << 3) - count; /* sizeof(struct TableEntry) / 4 per entry */
-    obj->entries2C = heap_alloc(entryWords << 2, 0, gMenuObjTableTag, 0);
+    obj->slots = heap_alloc(entryWords << 2, 0, gMenuObjTableTag, 0);
     zero = 0;
-    cpu_set(src, obj->entries2C, ((entryWords << 1) & 0x001FFFFF) | 0x01000000); /* fill halfwords with 0 */
-    obj->unk32 = 0;
-    obj->unk30 = 0;
-    obj->unk34 = 0;
+    cpu_set(src, obj->slots, ((entryWords << 1) & 0x001FFFFF) | 0x01000000); /* fill halfwords with 0 */
+    obj->fadeFlags = 0;
+    obj->fadeColour = 0;
+    obj->fadeFrames = 0;
     obj->unk46 = 0;
-    obj->unk48 = 0;
-    obj->unk4A = 0;
-    obj->unk36 = 0;
-    obj->unk38 = 0;
-    obj->unk44 = 0;
+    obj->fadeStep = 0;
+    obj->fadeLevel = 0;
+    obj->fadeBgRows = 0;
+    obj->fadeObjRows = 0;
+    obj->savedFrames = 0;
     return obj;
 }
 
@@ -256,13 +256,13 @@ extern const u8 gRecordTableRom[];
 extern const u8 gSpriteBufTagFirst[];
 extern const u8 gSpriteBufTagSecond[];
 extern const u8 gSpriteBufTagThird[];
-/* obj->entries2C[slot] as an lvalue, and its address */
-#define SLOT_AT(obj, slot) (((struct TableEntry *)(obj)->entries2C)[slot])
-#define SLOT_PTR(obj, slot) ((struct TableEntry *)(((((slot) << 3) - (slot)) << 2) + (u32)(obj)->entries2C))
+/* obj->slots[slot] as an lvalue, and its address */
+#define SLOT_AT(obj, slot) ((obj)->slots[slot])
+#define SLOT_PTR(obj, slot) ((struct TableEntry *)(((((slot) << 3) - (slot)) << 2) + (u32)(obj)->slots))
 
 u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u16 unused5)
 {
-    struct TableEntry *walk = obj->entries2C;
+    struct TableEntry *walk = obj->slots;
     int new_var;
     struct RecordTables tables = *((const struct RecordTables *)gRecordTableRom);
     u8 slot;
@@ -272,7 +272,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
     u8 **recTable;
     if (mode == 0xFF)
     {
-        for (i = 0; i < obj->count24; i++, walk++)
+        for (i = 0; i < obj->slotCount; i++, walk++)
         {
             if ((walk->byte0 & 3) == 0)
             {
@@ -281,7 +281,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
             }
         }
 
-        if (i == obj->count24)
+        if (i == obj->slotCount)
         {
             return 0xFF;
         }
@@ -327,10 +327,10 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
         struct TableEntry *e = SLOT_PTR(obj, slot);
         e->tiles0C = heap_alloc(0x20, 0, gSpriteBufTagFirst, 0);
     }
-    obj->u4C = (((struct TableBits0Packed *)(&SLOT_AT(obj, slot).byte0))->bit2 << 8) +
-               (((struct TableNibPacked *)(&SLOT_AT(obj, slot).byte1))->lo4 << 4);
-    cpu_set(gBgPaletteShadow + (obj->u4C << 1), obj->buf1C + (obj->u4C << 1), 0x04000008);
-    cpu_set(gBgPaletteShadow + (obj->u4C << 1), SLOT_AT(obj, slot).tiles0C, 0x04000008);
+    obj->colourIndex = (((struct TableBits0Packed *)(&SLOT_AT(obj, slot).byte0))->bit2 << 8) +
+                       (((struct TableNibPacked *)(&SLOT_AT(obj, slot).byte1))->lo4 << 4);
+    cpu_set(gBgPaletteShadow + (obj->colourIndex << 1), obj->palettes + (obj->colourIndex << 1), 0x04000008);
+    cpu_set(gBgPaletteShadow + (obj->colourIndex << 1), SLOT_AT(obj, slot).tiles0C, 0x04000008);
     {
         struct TableEntry *e = SLOT_PTR(obj, slot);
         u32 mid = ((struct TableBits0Packed *)(&e->byte0))->mid3;
@@ -375,16 +375,17 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
             else
             {
                 struct TableEntry *e3;
-                obj->u4C = (((bits << 29) >> 31) << 8) + (((struct TableNibPacked *)(&e2->byte2))->lo4 << 4);
-                cpu_set(gBgPaletteShadow + (obj->u4C << 1), SLOT_AT(obj, slot).buf10, 0x04000008);
+                obj->colourIndex =
+                    (((bits << 29) >> 31) << 8) + (((struct TableNibPacked *)(&e2->byte2))->lo4 << 4);
+                cpu_set(gBgPaletteShadow + (obj->colourIndex << 1), SLOT_AT(obj, slot).buf10, 0x04000008);
                 e3 = SLOT_PTR(obj, slot);
                 if (((e3->byte1 & 0xF0) != 0xF0) && (((struct TableNibPacked *)(&e3->byte1))->hi4 !=
                                                      ((struct TableNibPacked *)(&e3->byte1))->lo4))
                 {
                     e3->buf14 = heap_alloc(new_var, 0, gSpriteBufTagThird, 0);
-                    obj->u4C = (((struct TableBits0Packed *)(&SLOT_AT(obj, slot).byte0))->bit2 << 8) +
-                               (((struct TableNibPacked *)(&SLOT_AT(obj, slot).byte1))->hi4 << 4);
-                    cpu_set(gBgPaletteShadow + (obj->u4C << 1), SLOT_AT(obj, slot).buf14, 0x04000008);
+                    obj->colourIndex = (((struct TableBits0Packed *)(&SLOT_AT(obj, slot).byte0))->bit2 << 8) +
+                                       (((struct TableNibPacked *)(&SLOT_AT(obj, slot).byte1))->hi4 << 4);
+                    cpu_set(gBgPaletteShadow + (obj->colourIndex << 1), SLOT_AT(obj, slot).buf14, 0x04000008);
                 }
                 else
                 {
@@ -393,8 +394,8 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
             }
         }
     }
-    obj->flags28 |= (1 << ((struct TableNibPacked *)(&SLOT_AT(obj, slot).byte1))->lo4)
-                    << (((struct TableBits0Packed *)(&SLOT_AT(obj, slot).byte0))->bit2 << 4);
+    obj->takenRows |= (1 << ((struct TableNibPacked *)(&SLOT_AT(obj, slot).byte1))->lo4)
+                      << (((struct TableBits0Packed *)(&SLOT_AT(obj, slot).byte0))->bit2 << 4);
     if (((SLOT_AT(obj, slot).byte0 & 0x38) == 0) && (SLOT_AT(obj, slot).byte5 != 0))
     {
         SLOT_AT(obj, slot).unk8 = 0xFFFF;
@@ -404,7 +405,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
 
 static inline struct TableEntry *menu_entry_at(struct MenuTable *obj, u32 offset)
 {
-    return (struct TableEntry *)(offset + (u32)obj->entries2C);
+    return (struct TableEntry *)(offset + (u32)obj->slots);
 }
 
 /* Frees sprite slot `slotIndex` of `obj` (the counterpart of sprite_alloc): releases its palette
@@ -422,7 +423,7 @@ u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette)
     struct TableEntry *slot;
     struct TableEntry *clearEntries;
 
-    entries = obj->entries2C;
+    entries = obj->slots;
     slotOffset = ((slotIndex << 3) - slotIndex) << 2; /* slotIndex * sizeof(struct TableEntry) */
     slot = (struct TableEntry *)(slotOffset + (u32)entries);
     if (slot->used3 == 0)
@@ -431,13 +432,14 @@ u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette)
     }
     paletteBit = (1 << ((struct TableNibPacked *)&slot->byte1)->lo4)
                  << (((struct TableBits0Packed *)&slot->byte0)->bit2 << 4);
-    obj->flags28 ^= paletteBit;
+    obj->takenRows ^= paletteBit;
     /* first colour of the palette row: BG rows 0-15, OBJ rows 16-31 */
-    obj->u4C = (((struct TableBits0Packed *)&slot->byte0)->bit2 << 8) +
-               (((struct TableNibPacked *)&slot->byte1)->lo4 << 4);
+    obj->colourIndex = (((struct TableBits0Packed *)&slot->byte0)->bit2 << 8) +
+                       (((struct TableNibPacked *)&slot->byte1)->lo4 << 4);
     if (restorePalette != 0)
     {
-        cpu_set(menu_entry_at(obj, slotOffset)->tiles0C, gBgPaletteShadow + (obj->u4C << 1), 0x04000008);
+        cpu_set(menu_entry_at(obj, slotOffset)->tiles0C, gBgPaletteShadow + (obj->colourIndex << 1),
+                0x04000008);
         slot = menu_entry_at(obj, slotOffset);
         if (((struct TableBits0Packed *)&slot->byte0)->bit2)
         {
@@ -448,7 +450,7 @@ u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette)
             gSys.bgPalDirty |= 1 << ((struct TableNibPacked *)&slot->byte1)->lo4;
         }
     }
-    entries = obj->entries2C;
+    entries = obj->slots;
     slotOffset = ((slotIndex << 3) - slotIndex) << 2;
     slot = (struct TableEntry *)(slotOffset + (u32)entries);
     palMode = ((struct TableBits0Packed *)&slot->byte0)->mid3;
@@ -465,7 +467,7 @@ u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette)
             heap_free_a(menu_entry_at(obj, slotOffset)->buf10);
         }
     }
-    clearEntries = obj->entries2C;
+    clearEntries = obj->slots;
     clearOffset = ((slotIndex << 3) - slotIndex) << 2;
     if (((struct TableEntry *)(clearOffset + (u32)clearEntries))->tiles0C != NULL)
     {
@@ -492,9 +494,9 @@ u32 menu_entry_refresh(struct MenuTable *obj, u8 slotIndex, u8 restorePalette)
 /* Starts a palette fade on `obj` unless one is running: the BG rows in bgRows and the OBJ rows in
  * objRows (plus 0xA0 colours from extraSrc to extraDst, when both are set) blend towards `colour`
  * over `frames` frames (flags & PALETTE_FADE_OUT), or start as `colour` and blend back. Both
- * palette shadows (gBgPaletteShadow: BG rows, gObjPaletteShadow: OBJ rows) are saved in buf1C first. */
+ * palette shadows (gBgPaletteShadow: BG rows, gObjPaletteShadow: OBJ rows) are saved in palettes first. */
 void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, u32 bgRows, u32 objRows,
-                        s32 extraSrc, s32 extraDst)
+                        u16 *extraSrc, u16 *extraDst)
 {
     u8 *flags;
     u16 bgMask;
@@ -506,12 +508,12 @@ void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, 
     length = framesHi >> 16;
     bgMask = bgRows;
     objMask = objRows;
-    if (obj->unk34 != 0)
+    if (obj->fadeFrames != 0)
     {
         return;
     }
-    obj->unk32 = mode;
-    flags = &obj->unk32;
+    obj->fadeFlags = mode;
+    flags = &obj->fadeFlags;
     if (objMask == 0)
     {
         *flags = mode | PALETTE_FADE_NO_OBJ;
@@ -520,39 +522,39 @@ void display_start_fade(struct MenuTable *obj, u8 mode, u16 colour, u32 frames, 
     {
         *flags |= PALETTE_FADE_NO_BG;
     }
-    obj->unk44 = 0;
-    obj->unk30 = colour;
-    obj->unk34 = length;
+    obj->savedFrames = 0;
+    obj->fadeColour = colour;
+    obj->fadeFrames = length;
     obj->unk46 = framesHi >> 20;
     if ((*flags & PALETTE_FADE_OUT) != 0)
     {
-        obj->unk48 = 1;
-        obj->unk4A = 0;
+        obj->fadeStep = 1;
+        obj->fadeLevel = 0;
     }
     else
     {
-        obj->unk48 = 0xFF;
-        obj->unk4A = length;
+        obj->fadeStep = 0xFF;
+        obj->fadeLevel = length;
     }
-    obj->unk36 = bgMask;
-    obj->unk38 = objMask;
-    obj->unk3C = extraSrc;
-    obj->unk40 = extraDst;
-    cpu_set(gBgPaletteShadow, obj->buf1C, 0x04000100);
+    obj->fadeBgRows = bgMask;
+    obj->fadeObjRows = objMask;
+    obj->extraSrc = extraSrc;
+    obj->extraDst = extraDst;
+    cpu_set(gBgPaletteShadow, obj->palettes, 0x04000100);
     if ((*flags & PALETTE_FADE_OUT) != 0)
     {
         return;
     }
     /* fading back in: fill the rows with the fade colour now, and mark them for upload */
-    obj_draw_tile_rows((struct PaletteFadeObj *)obj, NULL, gBgPaletteShadow, 0, obj->unk36, colour, 1);
-    obj_draw_tile_rows((struct PaletteFadeObj *)obj, NULL, gObjPaletteShadow, 0, obj->unk38, colour, 1);
-    gSys.bgPalDirty |= obj->unk36;
-    gSys.objPalDirty |= obj->unk38;
+    obj_draw_tile_rows(obj, NULL, gBgPaletteShadow, 0, obj->fadeBgRows, colour, 1);
+    obj_draw_tile_rows(obj, NULL, gObjPaletteShadow, 0, obj->fadeObjRows, colour, 1);
+    gSys.bgPalDirty |= obj->fadeBgRows;
+    gSys.objPalDirty |= obj->fadeObjRows;
 }
 
 /* Looks up a graphic key (bits 12-15: bank + 1, bits 0-11: id) in the lookup table of its bank and
    returns its code, (table number << 12) | index in that table, or 0xFFFF when no entry of the
-   table has that id. The first argument (gWorld->table248 at the call) is not used. */
+   table has that id. The first argument (gWorld->fader at the call) is not used. */
 u32 find_entry_code(u32 unused, u32 key)
 {
     const struct EntryRef *const *entries;
@@ -634,16 +636,16 @@ void menu_table_update(struct MenuTable *obj)
     u16 colors[2];
 
     release = 0;
-    e = obj->entries2C;
-    if (obj->unk34 == 0 && obj->flags28 == 0)
+    e = obj->slots;
+    if (obj->fadeFrames == 0 && obj->takenRows == 0)
         return;
-    for (i = 0; i < obj->count24; i++, e++)
+    for (i = 0; i < obj->slotCount; i++, e++)
     {
         if ((s8)e->byte18 == 0)
             continue;
         if ((e->byte0 & 3) != 1)
             continue;
-        obj->u4C = (ENTRY_BITS0_R(e)->bit2 << 8) + (ENTRY_NIB_R(e, byte1)->lo4 << 4);
+        obj->colourIndex = (ENTRY_BITS0_R(e)->bit2 << 8) + (ENTRY_NIB_R(e, byte1)->lo4 << 4);
         switch (ENTRY_BITS0_R(e)->mid3)
         {
         case 0:
@@ -663,14 +665,13 @@ void menu_table_update(struct MenuTable *obj)
             rem = MOD(e->unk6, colors[0]);
             if (rem != 0)
                 break;
-            ((void (*)(void *, void *, u32, u32, u32, u32))obj->unk58)(
-                PAL_ROW(obj, obj->buf1C), e->tiles0C, ENTRY_NIB_R(e, byte1)->hi4, ENTRY_NIB_R(e, byte2)->lo4,
-                0x10, e->unk8);
+            obj->blendSlot(PAL_ROW(obj, obj->palettes), e->tiles0C, ENTRY_NIB_R(e, byte1)->hi4,
+                           ENTRY_NIB_R(e, byte2)->lo4, 0x10, e->unk8);
             e->unk8++;
             if (ENTRY_NIB_R(e, byte2)->lo4 < e->unk8)
                 e->unk8 = ENTRY_NIB_R(e, byte1)->hi4;
             e->unk6 = rem;
-            cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
+            cpu_set(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
             if (ENTRY_BITS0_R(e)->bit2)
                 gSys.objPalDirty |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
             else
@@ -690,16 +691,15 @@ void menu_table_update(struct MenuTable *obj)
                 colors[0] = e->used3;
             if (MOD(e->unk6, colors[0]) != 0)
                 break;
-            ((void (*)(void *, void *, u32, u32, u32, u32))obj->unk58)(
-                PAL_ROW(obj, obj->buf1C), e->tiles0C, ENTRY_NIB_R(e, byte1)->hi4, ENTRY_NIB_R(e, byte2)->lo4,
-                0x10, e->unk8);
+            obj->blendSlot(PAL_ROW(obj, obj->palettes), e->tiles0C, ENTRY_NIB_R(e, byte1)->hi4,
+                           ENTRY_NIB_R(e, byte2)->lo4, 0x10, e->unk8);
             if ((s8)e->byte18 == -1 && e->unk8 == 0)
                 e->byte18 = 1;
             else if ((s8)e->byte18 == 1 && e->unk8 == ENTRY_NIB_R(e, byte2)->lo4 - ENTRY_NIB_R(e, byte1)->hi4)
                 e->byte18 = 0xFF;
             e->unk8 += (s8)e->byte18;
             e->unk6 = 0;
-            cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
+            cpu_set(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
             if (ENTRY_BITS0_R(e)->bit2)
                 gSys.objPalDirty |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
             else
@@ -712,35 +712,35 @@ void menu_table_update(struct MenuTable *obj)
                 if (e->byte5 != 0)
                 {
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                        colors[0] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+                        colors[0] = PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->lo4];
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                        colors[1] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+                        colors[1] = PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->hi4];
                 }
                 switch (DIV(e->unk6, e->used3))
                 {
                 case 1:
-                    cpu_set(e->buf10, PAL_ROW(obj, obj->buf1C), 0x04000008);
+                    cpu_set(e->buf10, PAL_ROW(obj, obj->palettes), 0x04000008);
                     break;
                 case 2:
                     if (e->buf14 == NULL)
-                        cpu_set(e->tiles0C, PAL_ROW(obj, obj->buf1C), 0x04000008);
+                        cpu_set(e->tiles0C, PAL_ROW(obj, obj->palettes), 0x04000008);
                     else
-                        cpu_set(e->buf14, PAL_ROW(obj, obj->buf1C), 0x04000008);
+                        cpu_set(e->buf14, PAL_ROW(obj, obj->palettes), 0x04000008);
                     break;
                 case 0:
                 case 3:
-                    cpu_set(e->tiles0C, PAL_ROW(obj, obj->buf1C), 0x04000008);
+                    cpu_set(e->tiles0C, PAL_ROW(obj, obj->palettes), 0x04000008);
                     e->unk6 = 0;
                     break;
                 }
                 if (e->byte5 != 0)
                 {
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4] = colors[0];
+                        PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->lo4] = colors[0];
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4] = colors[1];
+                        PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->hi4] = colors[1];
                 }
-                cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
+                cpu_set(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
                 if (ENTRY_BITS0_R(e)->bit2)
                     gSys.objPalDirty |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
                 else
@@ -783,49 +783,49 @@ void menu_table_update(struct MenuTable *obj)
             {
             case 1:
                 if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                    PAL_ROW(obj, obj->buf1C)
+                    PAL_ROW(obj, obj->palettes)
                 [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->buf10)[ENTRY_NIB_R(e, byte4)->lo4];
                 if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                    PAL_ROW(obj, obj->buf1C)
+                    PAL_ROW(obj, obj->palettes)
                 [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->buf10)[ENTRY_NIB_R(e, byte4)->hi4];
                 break;
             case 2:
                 if (e->buf14 == NULL)
                 {
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                        PAL_ROW(obj, obj->buf1C)
+                        PAL_ROW(obj, obj->palettes)
                     [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->lo4];
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                        PAL_ROW(obj, obj->buf1C)
+                        PAL_ROW(obj, obj->palettes)
                     [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->hi4];
                 }
                 else
                 {
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                        PAL_ROW(obj, obj->buf1C)
+                        PAL_ROW(obj, obj->palettes)
                     [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->buf14)[ENTRY_NIB_R(e, byte4)->lo4];
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                        PAL_ROW(obj, obj->buf1C)
+                        PAL_ROW(obj, obj->palettes)
                     [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->buf14)[ENTRY_NIB_R(e, byte4)->hi4];
                 }
                 break;
             case 0:
             case 3:
                 if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                    PAL_ROW(obj, obj->buf1C)
+                    PAL_ROW(obj, obj->palettes)
                 [ENTRY_NIB_R(e, byte4)->lo4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->lo4];
                 if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                    PAL_ROW(obj, obj->buf1C)
+                    PAL_ROW(obj, obj->palettes)
                 [ENTRY_NIB_R(e, byte4)->hi4] = ((u16 *)e->tiles0C)[ENTRY_NIB_R(e, byte4)->hi4];
                 e->unk8 = 0;
                 break;
             }
             if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
                 PAL_ROW(obj, PAL_SHADOW)
-            [ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+            [ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->lo4];
             if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
                 PAL_ROW(obj, PAL_SHADOW)
-            [ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+            [ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->hi4];
             if (ENTRY_BITS0_R(e)->bit2)
                 gSys.objPalDirty |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
             else
@@ -862,37 +862,37 @@ void menu_table_update(struct MenuTable *obj)
                 if (e->byte5 != 0)
                 {
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                        colors[0] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+                        colors[0] = PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->lo4];
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                        colors[1] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+                        colors[1] = PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->hi4];
                 }
                 switch (ENTRY_NIB_R(e, byte19)->lo4)
                 {
                 case 0:
-                    ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                        PAL_ROW(obj, obj->buf1C), e->tiles0C, e->buf10, 0x10, DIV(e->unk6 << 5, e->used3));
+                    obj->blendRows(PAL_ROW(obj, obj->palettes), e->tiles0C, e->buf10, 0x10,
+                                   DIV(e->unk6 << 5, e->used3));
                     break;
                 case 1:
-                    ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                        PAL_ROW(obj, obj->buf1C), e->buf10, e->buf14, 0x10, DIV(e->unk6 << 5, e->used3));
+                    obj->blendRows(PAL_ROW(obj, obj->palettes), e->buf10, e->buf14, 0x10,
+                                   DIV(e->unk6 << 5, e->used3));
                     break;
                 case 2:
-                    ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                        PAL_ROW(obj, obj->buf1C), e->buf14, e->tiles0C, 0x10, DIV(e->unk6 << 5, e->used3));
+                    obj->blendRows(PAL_ROW(obj, obj->palettes), e->buf14, e->tiles0C, 0x10,
+                                   DIV(e->unk6 << 5, e->used3));
                     break;
                 case 3:
-                    ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                        PAL_ROW(obj, obj->buf1C), e->buf10, e->tiles0C, 0x10, DIV(e->unk6 << 5, e->used3));
+                    obj->blendRows(PAL_ROW(obj, obj->palettes), e->buf10, e->tiles0C, 0x10,
+                                   DIV(e->unk6 << 5, e->used3));
                     break;
                 }
                 if (e->byte5 != 0)
                 {
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4] = colors[0];
+                        PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->lo4] = colors[0];
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                        PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4] = colors[1];
+                        PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->hi4] = colors[1];
                 }
-                cpu_set(PAL_ROW(obj, obj->buf1C), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
+                cpu_set(PAL_ROW(obj, obj->palettes), PAL_ROW(obj, PAL_SHADOW), 0x04000008);
                 if (ENTRY_BITS0_R(e)->bit2)
                     gSys.objPalDirty |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
                 else
@@ -928,59 +928,59 @@ void menu_table_update(struct MenuTable *obj)
                 {
                 case 0:
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                            PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->lo4,
-                            (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->lo4,
-                            (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->lo4, 1, DIV(e->unk8 << 5, e->byte5));
+                        obj->blendRows(PAL_ROW(obj, obj->palettes) + ENTRY_NIB_R(e, byte4)->lo4,
+                                       (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->lo4,
+                                       (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->lo4, 1,
+                                       DIV(e->unk8 << 5, e->byte5));
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                            PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->hi4,
-                            (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->hi4,
-                            (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->hi4, 1, DIV(e->unk8 << 5, e->byte5));
+                        obj->blendRows(PAL_ROW(obj, obj->palettes) + ENTRY_NIB_R(e, byte4)->hi4,
+                                       (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->hi4,
+                                       (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->hi4, 1,
+                                       DIV(e->unk8 << 5, e->byte5));
                     break;
                 case 1:
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                            PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->lo4,
-                            (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->lo4,
-                            (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->lo4, 1, DIV(e->unk8 << 5, e->byte5));
+                        obj->blendRows(PAL_ROW(obj, obj->palettes) + ENTRY_NIB_R(e, byte4)->lo4,
+                                       (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->lo4,
+                                       (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->lo4, 1,
+                                       DIV(e->unk8 << 5, e->byte5));
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                            PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->hi4,
-                            (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->hi4,
-                            (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->hi4, 1, DIV(e->unk8 << 5, e->byte5));
+                        obj->blendRows(PAL_ROW(obj, obj->palettes) + ENTRY_NIB_R(e, byte4)->hi4,
+                                       (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->hi4,
+                                       (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->hi4, 1,
+                                       DIV(e->unk8 << 5, e->byte5));
                     break;
                 case 2:
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                            PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->lo4,
-                            (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->lo4,
-                            (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->lo4, 1, DIV(e->unk8 << 5, e->byte5));
+                        obj->blendRows(PAL_ROW(obj, obj->palettes) + ENTRY_NIB_R(e, byte4)->lo4,
+                                       (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->lo4,
+                                       (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->lo4, 1,
+                                       DIV(e->unk8 << 5, e->byte5));
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                            PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->hi4,
-                            (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->hi4,
-                            (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->hi4, 1, DIV(e->unk8 << 5, e->byte5));
+                        obj->blendRows(PAL_ROW(obj, obj->palettes) + ENTRY_NIB_R(e, byte4)->hi4,
+                                       (u16 *)e->buf14 + ENTRY_NIB_R(e, byte4)->hi4,
+                                       (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->hi4, 1,
+                                       DIV(e->unk8 << 5, e->byte5));
                     break;
                 case 3:
                     if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
-                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                            PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->lo4,
-                            (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->lo4,
-                            (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->lo4, 1, DIV(e->unk8 << 5, e->byte5));
+                        obj->blendRows(PAL_ROW(obj, obj->palettes) + ENTRY_NIB_R(e, byte4)->lo4,
+                                       (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->lo4,
+                                       (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->lo4, 1,
+                                       DIV(e->unk8 << 5, e->byte5));
                     if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
-                        ((void (*)(void *, void *, void *, u32, u32))obj->unk50)(
-                            PAL_ROW(obj, obj->buf1C) + ENTRY_NIB_R(e, byte4)->hi4,
-                            (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->hi4,
-                            (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->hi4, 1, DIV(e->unk8 << 5, e->byte5));
+                        obj->blendRows(PAL_ROW(obj, obj->palettes) + ENTRY_NIB_R(e, byte4)->hi4,
+                                       (u16 *)e->buf10 + ENTRY_NIB_R(e, byte4)->hi4,
+                                       (u16 *)e->tiles0C + ENTRY_NIB_R(e, byte4)->hi4, 1,
+                                       DIV(e->unk8 << 5, e->byte5));
                     break;
                 }
                 if (ENTRY_NIB_R(e, byte4)->lo4 != 0)
                     PAL_ROW(obj, PAL_SHADOW)
-                [ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->lo4];
+                [ENTRY_NIB_R(e, byte4)->lo4] = PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->lo4];
                 if (ENTRY_NIB_R(e, byte4)->hi4 != 0)
                     PAL_ROW(obj, PAL_SHADOW)
-                [ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->buf1C)[ENTRY_NIB_R(e, byte4)->hi4];
+                [ENTRY_NIB_R(e, byte4)->hi4] = PAL_ROW(obj, obj->palettes)[ENTRY_NIB_R(e, byte4)->hi4];
                 if (ENTRY_BITS0_R(e)->bit2)
                     gSys.objPalDirty |= 1 << ENTRY_NIB_R(e, byte1)->lo4;
                 else
@@ -1020,29 +1020,29 @@ void menu_table_update(struct MenuTable *obj)
             release = 0;
         }
     }
-    if (obj->unk34 == 0)
+    if (obj->fadeFrames == 0)
         return;
-    obj->unk4A += (s8)obj->unk48;
-    if (MOD(obj->unk4A << 5, obj->unk34) == 0)
+    obj->fadeLevel += (s8)obj->fadeStep;
+    if (MOD(obj->fadeLevel << 5, obj->fadeFrames) == 0)
     {
-        obj_draw_tile_rows((struct PaletteFadeObj *)obj, obj->buf1C, gBgPaletteShadow,
-                           DIV(obj->unk4A << 5, obj->unk34), obj->unk36, obj->unk30, 0);
-        obj_draw_tile_rows((struct PaletteFadeObj *)obj, (obj->buf1C + 0x200), gObjPaletteShadow,
-                           DIV(obj->unk4A << 5, obj->unk34), obj->unk38, obj->unk30, 0);
-        gSys.bgPalDirty |= obj->unk36;
-        gSys.objPalDirty |= obj->unk38;
+        obj_draw_tile_rows(obj, obj->palettes, gBgPaletteShadow, DIV(obj->fadeLevel << 5, obj->fadeFrames),
+                           obj->fadeBgRows, obj->fadeColour, 0);
+        obj_draw_tile_rows(obj, (obj->palettes + 0x200), gObjPaletteShadow,
+                           DIV(obj->fadeLevel << 5, obj->fadeFrames), obj->fadeObjRows, obj->fadeColour, 0);
+        gSys.bgPalDirty |= obj->fadeBgRows;
+        gSys.objPalDirty |= obj->fadeObjRows;
     }
-    if (obj->unk32 & 8)
+    if (obj->fadeFlags & 8)
     {
-        if ((s8)obj->unk48 == 1 && obj->unk34 <= obj->unk4A)
+        if ((s8)obj->fadeStep == 1 && obj->fadeFrames <= obj->fadeLevel)
         {
-            obj->unk48 = 0xFF;
-            obj->unk4A = obj->unk34;
+            obj->fadeStep = 0xFF;
+            obj->fadeLevel = obj->fadeFrames;
             return;
         }
-        if (obj->unk48 != 0xFF || obj->unk4A != 0)
+        if (obj->fadeStep != 0xFF || obj->fadeLevel != 0)
             return;
-        if (obj->unk32 & 0x10)
+        if (obj->fadeFlags & 0x10)
         {
             if (obj != NULL)
             {
@@ -1050,8 +1050,8 @@ void menu_table_update(struct MenuTable *obj)
                 s32 n;
 
                 obj->task.vtable = gMenuTableVtable;
-                entry = obj->entries2C;
-                for (n = 0; n < obj->count24; n++, entry++)
+                entry = obj->slots;
+                for (n = 0; n < obj->slotCount; n++, entry++)
                 {
                     if ((entry->byte0 & 3) != 0)
                     {
@@ -1064,27 +1064,27 @@ void menu_table_update(struct MenuTable *obj)
                         heap_free_b(entry->tiles0C);
                     }
                 }
-                if (obj->entries2C != NULL)
-                    heap_free_a(obj->entries2C);
-                if (obj->buf20 != NULL)
-                    heap_free_a(obj->buf20);
-                if (obj->buf1C != NULL)
-                    heap_free_a(obj->buf1C);
+                if (obj->slots != NULL)
+                    heap_free_a(obj->slots);
+                if (obj->routines != NULL)
+                    heap_free_a(obj->routines);
+                if (obj->palettes != NULL)
+                    heap_free_a(obj->palettes);
                 task_remove(&obj->task, 3);
             }
         }
         else
         {
-            obj->unk32 = 0;
-            obj->unk30 = 0;
-            obj->unk34 = 0;
+            obj->fadeFlags = 0;
+            obj->fadeColour = 0;
+            obj->fadeFrames = 0;
             obj->unk46 = 0;
-            obj->unk48 = 0;
+            obj->fadeStep = 0;
         }
     }
-    else if ((obj->unk32 & 4) ? obj->unk34 <= obj->unk4A : obj->unk4A == 0)
+    else if ((obj->fadeFlags & 4) ? obj->fadeFrames <= obj->fadeLevel : obj->fadeLevel == 0)
     {
-        if (obj->unk32 & 0x10)
+        if (obj->fadeFlags & 0x10)
         {
             if (obj != NULL)
             {
@@ -1092,8 +1092,8 @@ void menu_table_update(struct MenuTable *obj)
                 s32 n;
 
                 obj->task.vtable = gMenuTableVtable;
-                entry = obj->entries2C;
-                for (n = 0; n < obj->count24; n++, entry++)
+                entry = obj->slots;
+                for (n = 0; n < obj->slotCount; n++, entry++)
                 {
                     if ((entry->byte0 & 3) != 0)
                     {
@@ -1106,22 +1106,22 @@ void menu_table_update(struct MenuTable *obj)
                         heap_free_b(entry->tiles0C);
                     }
                 }
-                if (obj->entries2C != NULL)
-                    heap_free_a(obj->entries2C);
-                if (obj->buf20 != NULL)
-                    heap_free_a(obj->buf20);
-                if (obj->buf1C != NULL)
-                    heap_free_a(obj->buf1C);
+                if (obj->slots != NULL)
+                    heap_free_a(obj->slots);
+                if (obj->routines != NULL)
+                    heap_free_a(obj->routines);
+                if (obj->palettes != NULL)
+                    heap_free_a(obj->palettes);
                 task_remove(&obj->task, 3);
             }
         }
         else
         {
-            obj->unk32 = 0;
-            obj->unk30 = 0;
-            obj->unk34 = 0;
+            obj->fadeFlags = 0;
+            obj->fadeColour = 0;
+            obj->fadeFrames = 0;
             obj->unk46 = 0;
-            obj->unk48 = 0;
+            obj->fadeStep = 0;
         }
     }
 }
@@ -1158,21 +1158,10 @@ struct ScreenChild
 };
 
 /* A menu object's palette fade, as obj_draw_tile_rows sees it (the MenuTable of scene/link_objects.c). */
-struct PaletteFadeObj
-{
-    u8 filler0[0x3C];
-    u16 *extraSrc;  /* extra 0xA0 colours to fade: source */
-    u16 *extraDst;  /* extra 0xA0 colours to fade: destination */
-    u8 filler44[0x54 - 0x44];
-    /* blends count colours of src towards colour by level, into dst */
-    void (*blend)(void *dst, const void *src, u16 colour, u16 count, u16 level);
-};
-
 // Draws a menu object's palette fade into its two tile buffers: each run of consecutive set bits in
 // rows (one per 8-pixel tile row, 16 in all) is blended from src to dst towards colour by level, or
 // filled with colour when fill is set. Then the extra 0xA0 colours, if both pointers are set.
-void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour,
-                        u8 fill)
+void obj_draw_tile_rows(struct MenuTable *obj, u8 *src, u8 *dst, u16 level, u16 rows, u16 colour, u8 fill)
 {
     u16 runStart;
     s32 inRun;
@@ -1239,19 +1228,19 @@ void obj_draw_tile_rows(struct PaletteFadeObj *obj, u8 *src, u8 *dst, u16 level,
  * fade: if it's running (unk32 bit 2), it ends with unk48 = 0xFF; otherwise it starts with unk48 = 1. */
 void display_run_update(struct MenuTable *obj, u32 fade)
 {
-    obj->unk34 = obj->unk44;
-    obj->unk44 = 0;
+    obj->fadeFrames = obj->savedFrames;
+    obj->savedFrames = 0;
     if (fade != 0)
     {
-        if (obj->unk32 & 4)
+        if (obj->fadeFlags & 4)
         {
-            obj->unk48 = 0xFF;
-            obj->unk32 = 0;
+            obj->fadeStep = 0xFF;
+            obj->fadeFlags = 0;
         }
         else
         {
-            obj->unk48 = 1;
-            obj->unk32 = 4;
+            obj->fadeStep = 1;
+            obj->fadeFlags = 4;
         }
     }
 }
@@ -1260,25 +1249,25 @@ void display_run_update(struct MenuTable *obj, u32 fade)
  * the display's menu. */
 void display_save_frame_count(struct MenuTable *obj)
 {
-    u16 running = obj->unk34;
+    u16 running = obj->fadeFrames;
 
-    obj->unk44 = running;
-    obj->unk34 = 0;
+    obj->savedFrames = running;
+    obj->fadeFrames = 0;
 }
 
 /* Reports what a menu object is doing: 4 while its child (unk44) is still pending, 0 when it is
    inactive (unk34 clear), 2 while its bit-2 flag (unk32) is set, and 1 otherwise. */
 u32 display_fade_running(struct MenuTable *menu)
 {
-    if (menu->unk44 != 0)
+    if (menu->savedFrames != 0)
     {
         return 4;
     }
-    if (menu->unk34 == 0)
+    if (menu->fadeFrames == 0)
     {
         return 0;
     }
-    if (menu->unk32 & 4)
+    if (menu->fadeFlags & 4)
     {
         return 2;
     }
@@ -1289,28 +1278,16 @@ u32 display_fade_running(struct MenuTable *menu)
  * Entries are 0x1C bytes. */
 void menu_entry_mark_1(struct MenuTable *obj, u8 index)
 {
-    u8 *entries = obj->entries2C;
-    u32 offset = index * 0x1C;
-    struct TableBits0 *entry = (struct TableBits0 *)(offset + (u32)entries);
-
-    if (entry->lo2 == 2)
-    {
-        entry->lo2 = 1;
-    }
+    if (ENTRY_BITS0(&obj->slots[index])->lo2 == 2)
+        ENTRY_BITS0(&obj->slots[index])->lo2 = 1;
 }
 
 /* Switches menu entry `index` from state 1 to state 2 (the reverse of menu_entry_mark_1). Other states are
  * left alone. */
 void menu_entry_mark_2(struct MenuTable *obj, u8 index)
 {
-    u8 *table = obj->entries2C;
-    u32 offset = index * 0x1C;
-    struct TableBits0 *bits = (struct TableBits0 *)(offset + (u32)table);
-
-    if (bits->lo2 == 1)
-    {
-        bits->lo2 = 2;
-    }
+    if (ENTRY_BITS0(&obj->slots[index])->lo2 == 1)
+        ENTRY_BITS0(&obj->slots[index])->lo2 = 2;
 }
 
 // Frees a menu table: the heap blocks of each entry (the second group only for entries
@@ -1323,8 +1300,8 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind)
     u8 entryFlags;
 
     menu->task.vtable = gMenuTableVtable;
-    entry = menu->entries2C;
-    for (index = 0; index < menu->count24; index++, entry++)
+    entry = menu->slots;
+    for (index = 0; index < menu->slotCount; index++, entry++)
     {
         entryFlags = entry->byte0;
         if ((entryFlags & 3) != 0)
@@ -1340,17 +1317,17 @@ void menu_obj_free(struct MenuTable *menu, u32 taskKind)
             heap_free_b(entry->tiles0C);
         }
     }
-    if (menu->entries2C != NULL)
+    if (menu->slots != NULL)
     {
-        heap_free_a(menu->entries2C);
+        heap_free_a(menu->slots);
     }
-    if (menu->buf20 != NULL)
+    if (menu->routines != NULL)
     {
-        heap_free_a(menu->buf20);
+        heap_free_a(menu->routines);
     }
-    if (menu->buf1C != NULL)
+    if (menu->palettes != NULL)
     {
-        heap_free_a(menu->buf1C);
+        heap_free_a(menu->palettes);
     }
     task_remove(&menu->task, taskKind);
 }

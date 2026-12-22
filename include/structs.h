@@ -62,21 +62,6 @@ struct CountRecord
     u16 record;
 };
 
-struct E0E0Table
-{
-    u8 filler0[0x10];
-    s16 unk10;
-    u8 filler12[2];
-    void (*unk14)(void *, u32, u32, u32, u32);
-    u8 filler18[0x18];
-    s16 unk30;
-    u8 filler32[2];
-    void (*unk34)(void *);
-    s16 unk38;
-    u8 filler3A[2];
-    void (*unk3C)(void *);
-};
-
 struct EntrySlot
 {
     struct Sprite *sprite;

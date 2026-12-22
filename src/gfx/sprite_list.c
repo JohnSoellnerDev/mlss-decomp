@@ -2,6 +2,7 @@
  * release, and OAM output of active parts. */
 
 #include "global.h"
+#include "struct/menu_table.h"
 #include "struct/battle_work.h"
 #include "struct/oam_node.h"
 #include "struct/level_exp.h"
@@ -35,6 +36,7 @@
 #include "struct/sprite.h"
 #include "struct/obj_list_head.h"
 #include "actor/actor_inline.h"
+#include "struct/table_entry.h"
 
 struct FrameRecTable
 {
@@ -61,7 +63,7 @@ void sprite_frame_update(void)
     {
         u32 bit = 1 << i;
 
-        if (!(((struct FrameRecTable *)gWorld->menu248)->recs[i].flags & 3))
+        if (!(((struct FrameRecTable *)gWorld->fader)->recs[i].flags & 3))
             gWorld->spriteSlots &= ~bit;
         else
             gWorld->spriteSlots |= bit;
@@ -424,12 +426,6 @@ struct PoolFlags
 
 /* struct DrawNode.bits */
 
-struct TileSheetTable
-{
-    u8 filler0[0x2C];
-    u8 *records;
-};
-
 struct MenuTable;
 struct MenuTable;
 
@@ -778,7 +774,6 @@ void alloc_slot_for_node(struct TaskNode *task)
     s32 palIndex;
     s32 i;
     s32 freeSlot;
-    u8 *rec;
 
     ent = task->obj;
     if (ent->flags.bits.refresh)
@@ -795,7 +790,7 @@ void alloc_slot_for_node(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    entryKey = (u16)find_entry_code((u32)gWorld->menu248, (u16)SPRITE_ID(ent));
+    entryKey = (u16)find_entry_code((u32)gWorld->fader, (u16)SPRITE_ID(ent));
     palIndex = 0;
     while (((((u16)(ent->palMask >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
@@ -803,8 +798,8 @@ void alloc_slot_for_node(struct TaskNode *task)
     {
         if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0)
         {
-            rec = (u8 *)(i * 0x1C + (u32)((struct TileSheetTable *)gWorld->menu248)->records);
-            if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
+            if (ENTRY_NIB_R(&gWorld->fader->slots[i], byte1)->lo4 == palIndex &&
+                ENTRY_BITS0_R(&gWorld->fader->slots[i])->lo2 != 0)
             {
                 task->fn = NULL;
                 return;
@@ -815,7 +810,7 @@ void alloc_slot_for_node(struct TaskNode *task)
     while ((gWorld->spriteSlots >> freeSlot) & 1)
         freeSlot++;
     gWorld->spriteSlots |= 1 << freeSlot;
-    sprite_alloc((struct MenuTable *)gWorld->menu248, freeSlot, entryKey, (palIndex + 0x10), 0xFFFF, 0xFFFF);
+    sprite_alloc(gWorld->fader, freeSlot, entryKey, (palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->fn = NULL;
 }
 
@@ -831,7 +826,6 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
     s32 palIndex;
     s32 i;
     s32 freeSlot;
-    u8 *rec;
 
     ent = task->obj;
     if (ent->flags.bits.refresh)
@@ -856,11 +850,11 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
     {
         if (((((u16)(gWorld->spriteSlots >> i)) ^ 1) & 1) == 0)
         {
-            rec = (u8 *)(i * 0x1C + (u32)((struct TileSheetTable *)gWorld->menu248)->records);
-            if (((((u32)rec[1]) << 28) >> 28) == palIndex && (rec[0] & 3) != 0)
+            if (ENTRY_NIB_R(&gWorld->fader->slots[i], byte1)->lo4 == palIndex &&
+                ENTRY_BITS0_R(&gWorld->fader->slots[i])->lo2 != 0)
             {
-                menu_entry_refresh((struct MenuTable *)gWorld->menu248, i, 0);
-                sprite_alloc((struct MenuTable *)gWorld->menu248, i, key, (palIndex + 0x10), 0xFFFF, 0xFFFF);
+                menu_entry_refresh(gWorld->fader, i, 0);
+                sprite_alloc(gWorld->fader, i, key, (palIndex + 0x10), 0xFFFF, 0xFFFF);
                 task->fn = NULL;
                 return;
             }
@@ -870,12 +864,12 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
     while ((gWorld->spriteSlots >> freeSlot) & 1)
         freeSlot++;
     gWorld->spriteSlots |= 1 << freeSlot;
-    sprite_alloc((struct MenuTable *)gWorld->menu248, freeSlot, key, (palIndex + 0x10), 0xFFFF, 0xFFFF);
+    sprite_alloc(gWorld->fader, freeSlot, key, (palIndex + 0x10), 0xFFFF, 0xFFFF);
     task->fn = NULL;
 }
 
-/* For each bit set in ent->mask14, refreshes the first slot of the table248 records (eight records of
-   0x1C bytes) that is in use (byte 0, bits 0-1) and whose byte 1 low nibble is that bit number. */
+/* For each bit set in ent->mask14, refreshes the first palette slot (of the eight
+   of the fader) that is in use and whose palette row is that bit number. */
 void refresh_slots_for_mask(struct Sprite *ent, s32 mode)
 {
     u32 mask = ent->palMask;
@@ -889,11 +883,10 @@ void refresh_slots_for_mask(struct Sprite *ent, s32 mode)
 
             for (slot = 0; slot <= 7; slot++)
             {
-                u8 *entry = (u8 *)(slot * 0x1C + (u32)((struct TileSheetTable *)gWorld->menu248)->records);
-
-                if (((((u32)entry[1]) << 28) >> 28) == bitIndex && (entry[0] & 3) != 0)
+                if (ENTRY_NIB_R(&gWorld->fader->slots[slot], byte1)->lo4 == bitIndex &&
+                    ENTRY_BITS0_R(&gWorld->fader->slots[slot])->lo2 != 0)
                 {
-                    menu_entry_refresh((struct MenuTable *)gWorld->menu248, slot, mode);
+                    menu_entry_refresh(gWorld->fader, slot, mode);
                     break;
                 }
             }
@@ -961,7 +954,7 @@ void sprite_entry_update(struct Sprite *ent)
         else
         {
             found =
-                find_entry_code((u32)gWorld->menu248, (u16)((((bankBits >> 28) + 1) << 12) | ent->spriteId));
+                find_entry_code((u32)gWorld->fader, (u16)((((bankBits >> 28) + 1) << 12) | ent->spriteId));
             if ((found << 16) == 0xFFFF0000)
             {
                 return;
@@ -1006,7 +999,7 @@ void sprite_entry_update(struct Sprite *ent)
 // when it is already free (flags12 bit 5) or holds none. A record with flags29 bit 4 owns its
 // slots alone: they are freed in gModelCtx->slotTab and mask14 cleared (it hangs if another
 // live record shares the first one). A record of kind 0x600000 (half1C 0, byte1E high nibble 6)
-// is only marked free. Otherwise the table248 entry loaded into its first slot is refreshed
+// is only marked free. Otherwise the palette slot loaded into its first slot is refreshed
 // when no other live record uses that slot, and obj_release_slots releases the record.
 void obj_bind_slots(struct Sprite *rec)
 {
@@ -1065,16 +1058,15 @@ void obj_bind_slots(struct Sprite *rec)
 
     for (i = 0; i <= 7; i++)
     {
-        u8 *entry = (u8 *)(i * 0x1C + (u32)((struct TileSheetTable *)gWorld->menu248)->records);
-
         // entry: byte 0 bits 0-1 in use, byte 1 bits 0-3 the slot it is loaded into
-        if (((((u32)entry[1]) << 28) >> 28) == firstSlot && (entry[0] & 3) != 0)
+        if (ENTRY_NIB_R(&gWorld->fader->slots[i], byte1)->lo4 == firstSlot &&
+            ENTRY_BITS0_R(&gWorld->fader->slots[i])->lo2 != 0)
         {
             for (other = gModelCtx->first;; other = other->next)
             {
                 if (other == NULL)
                 {
-                    menu_entry_refresh((struct MenuTable *)gWorld->menu248, i, 0);
+                    menu_entry_refresh(gWorld->fader, i, 0);
                     break;
                 }
                 if (!other->flags.bits.refresh && other != rec && ((other->palMask >> firstSlot) & 1))

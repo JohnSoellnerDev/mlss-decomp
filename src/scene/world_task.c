@@ -109,8 +109,8 @@ void owner_release(u8 *owner, u32 mode)
             free_task_state(gWorld->cur, 3);
         if (gWorld->battleMap != NULL)
             destroy_map_obj(gWorld->battleMap, 3);
-        if (gWorld->menu248 != NULL)
-            menu_obj_free((void *)gWorld->menu248, 3);
+        if (gWorld->fader != NULL)
+            menu_obj_free(gWorld->fader, 3);
         if (gWorld->slot4 != NULL)
             restore_display(gWorld->slot4, 3);
         if (gWorld->objHook != NULL)

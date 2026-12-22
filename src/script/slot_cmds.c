@@ -1822,7 +1822,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
 {
     u32 flags;
     s32 colour;
-    u8 *fader;
+    struct MenuTable *fader;
 
     flags = *cmd;
     if ((flags & 1) != 0)
@@ -1831,7 +1831,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
         {
             MEM_COPY(gBgPaletteShadow, gWorkBuf->savedPalettes, 0x400);
             gWorld->flags2BF.bits.bit3 = 1;
-            fader = (u8 *)gWorld->menu248;
+            fader = gWorld->fader;
             if ((*cmd & 2) != 0)
             {
                 colour = 0x7FFF;
@@ -1840,8 +1840,7 @@ u32 cmd_flags_show(void *unused0, void *unused1, u32 *cmd)
             {
                 colour = 0;
             }
-            display_start_fade((struct MenuTable *)fader, 4 /* PALETTE_FADE_OUT */, colour, 0x10, 0xFFFF,
-                               0xFFFF, 0, 0);
+            display_start_fade(fader, 4 /* PALETTE_FADE_OUT */, colour, 0x10, 0xFFFF, 0xFFFF, 0, 0);
         }
         else
         {

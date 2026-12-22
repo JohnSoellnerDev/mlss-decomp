@@ -2,37 +2,40 @@
 #define GUARD_STRUCT_MENU_TABLE_H
 
 #include "global.h"
+#include "struct/table_entry.h"
 #include "struct/task.h"
 
 struct MenuTable
 {
     struct Task task;
-    void *buf1C; /* 0x400 bytes: copy of both palette shadows (BG, then OBJ) */
-    void *buf20; /* 0x258 bytes: RAM copy of the code at menu_obj_routine */
-    u8 count24; /* number of struct TableEntry in entries2C */
+    void *palettes; /* 0x400 bytes: copy of both palette shadows (BG, then OBJ) */
+    void *routines; /* 0x258 bytes: RAM copy of the code at menu_obj_routine */
+    u8 slotCount;
     u8 filler25[0x28 - 0x25];
-    u32 flags28;
-    void *entries2C; /* count24 struct TableEntry */
-    /* Palette fade (started by display_start_fade, drawn with obj_draw_tile_rows): fade colour (BGR555) */
-    u16 unk30;
-    u8 unk32; /* PALETTE_FADE_* flags */
+    u32 takenRows; /* palette rows the slots use: BG, then OBJ */
+    struct TableEntry *slots; /* slotCount of them */
+    /* Palette fade (started by display_start_fade, drawn with obj_draw_tile_rows) */
+    u16 fadeColour; /* BGR555 */
+    u8 fadeFlags; /* PALETTE_FADE_* flags */
     u8 filler33;
-    u16 unk34; /* fade length in frames, nonzero while a fade runs */
-    u16 unk36; /* BG palette rows to fade (bit n = row n) */
-    u16 unk38; /* OBJ palette rows to fade (bit n = row n) */
+    u16 fadeFrames; /* fade length in frames, nonzero while a fade runs */
+    u16 fadeBgRows; /* BG palette rows to fade (bit n = row n) */
+    u16 fadeObjRows; /* OBJ palette rows to fade (bit n = row n) */
     u8 filler3A[0x3C - 0x3A];
-    s32 unk3C; /* extra 0xA0 colours to fade: source */
-    s32 unk40; /* extra 0xA0 colours to fade: destination */
-    u16 unk44; /* unk34 saved while the menu is paused (display_save_frame_count) */
+    u16 *extraSrc; /* extra 0xA0 colours to fade: source */
+    u16 *extraDst; /* extra 0xA0 colours to fade: destination */
+    u16 savedFrames; /* fadeFrames while the menu is paused (display_save_frame_count) */
     u16 unk46; /* fade length / 16 */
-    u8 unk48; /* level step per update: 1 (towards the colour) or 0xFF (away from it) */
+    u8 fadeStep; /* level step per update: 1 (towards the colour) or 0xFF (away from it) */
     u8 filler49;
-    u16 unk4A; /* fade level: 0 = original colours, unk34 = all fade colour */
-    u16 u4C;
+    u16 fadeLevel; /* fade level: 0 = original colours, fadeFrames = all fade colour */
+    u16 colourIndex; /* of the palette row being worked on */
     u8 filler4E[0x50 - 0x4E];
-    void *unk50; /* the three entry points of the routines in buf20: buf20 + 0, + 0x88, + 0x13C */
-    void *unk54;
-    void *unk58;
+    /* the three routines in the RAM copy */
+    void (*blendRows)(void *dst, const void *from, const void *to, u32 count, u32 level);
+    /* blends count colours of src towards colour by level, into dst */
+    void (*blend)(void *dst, const void *src, u16 colour, u16 count, u16 level);
+    void (*blendSlot)(void *dst, const void *src, u32 first, u32 last, u32 count, u32 level);
 };
 
 #endif // GUARD_STRUCT_MENU_TABLE_H

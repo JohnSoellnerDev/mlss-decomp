@@ -832,7 +832,7 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
  * otherwise carry on with the next command (return 1). */
 u32 world_state_copy(void *unused0, struct ScriptThread *thread)
 {
-    if ((u8)display_fade_running((struct MenuTable *)gWorld->menu248) != 0 || world_entry_ready() != 0 ||
+    if ((u8)display_fade_running(gWorld->fader) != 0 || world_entry_ready() != 0 ||
         gWorld->flags2BF.bits.menuOpen || gWorld->objHook != 0)
     {
         thread->pc = thread->cmdStart;
