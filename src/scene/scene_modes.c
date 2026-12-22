@@ -584,7 +584,7 @@ void room_start_game_over(struct Room *obj)
         task_pause(&obj->task);
         obj->task.state = 2;
         block = heap_new(0x68, 0, gHeapTagGameOver, 0);
-        overlay_init(block, 8, gHeapTagGameOver, gameOverKind);
+        game_over_init(block, 8, gHeapTagGameOver, gameOverKind);
     }
     else
     {

@@ -191,7 +191,7 @@ void agb_main(void)
     gResetInfo.recordSaved = 0;
     if (gSys.saveValid && (gResetInfo.bootMode == BOOT_RESTARTED))
     {
-        gResetInfo.recordSaved = check_warm_reset_counter();
+        gResetInfo.recordSaved = save_mario_bros_record();
     }
     sound_init();
     unpack_reset();
@@ -224,7 +224,7 @@ void agb_main(void)
         }
         else
         {
-            scene_start_task(heap_new(0xE4, 0, gHeapTagBootScene, 0), 8, gHeapTagBootScene, 2);
+            title_init(heap_new(0xE4, 0, gHeapTagBootScene, 0), 8, gHeapTagBootScene, 2);
         }
     }
     else

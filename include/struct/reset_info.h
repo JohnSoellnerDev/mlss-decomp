@@ -18,7 +18,7 @@ struct ResetInfo
     u8 phase;
     u8 unk5;
     u8 unk6_0 : 7;
-    u8 recordSaved : 1; /* check_warm_reset_counter could save the record */
+    u8 recordSaved : 1; /* save_mario_bros_record could save the record */
     u8 bootMode : 2;    /* enum BootMode */
     u8 easySleep : 1;
     u8 autoSleep : 1;

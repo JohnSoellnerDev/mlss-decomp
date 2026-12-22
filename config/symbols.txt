@@ -89,7 +89,7 @@
 03000D9A gBattleStarAngleZ ram
 03000D9C gBattleStarScale ram
 03000D9E gBattleStarVblankSnap ram
-03000DA0 gMapScrollBuf ram
+03000DA0 gTitleScroll ram
 03000DC0 gTileUnpackJob ram
 03000DD0 gAreaLayerCfg ram
 03000DE8 gCurAreaEntry ram
@@ -895,28 +895,28 @@
 08054A04 options_menu_destroy thumb
 08054A90 format_screen_sprite_task_create thumb
 08054AAC options_menu_sprite_task_create thumb
-08054AC8 overlay_init thumb
-080554E4 overlay_update thumb
-080558E0 textbox_draw_oam thumb
-08055A84 overlay_free thumb
-08055ACC overlay_child_init thumb
-08055AE8 scene_create thumb
-08055E10 scene_step thumb
-080561E0 scene_start_task thumb
-0805662C scene_reset_sprites thumb
-08056774 map_obj_draw_obj_setup_sprites thumb
-08056A48 hblank_scroll_table_dma thumb
-08056AD8 map_scene_update thumb
-0805799C oam_draw_unit_markers thumb
-08057B08 set_obj_digits thumb
-08057BB8 map_scene_free thumb
-08057C48 flip_oam_buffer thumb
-08057C94 scene_step_free thumb
-08057CC0 scene_child_init thumb
-08057CDC sio_send_callback thumb
-08057CF0 sio_reset_and_ack thumb
-08057D38 sio_multi_setup thumb
-08057DA4 check_warm_reset_counter thumb
+08054AC8 game_over_init thumb
+080554E4 game_over_update thumb
+080558E0 game_over_draw_task_update thumb
+08055A84 game_over_destroy thumb
+08055ACC game_over_draw_task_init thumb
+08055AE8 logos_init thumb
+08055E10 logos_update thumb
+080561E0 title_init thumb
+0805662C title_end_intro thumb
+08056774 title_show_menu thumb
+08056A48 title_irq_vblank thumb
+08056AD8 title_update thumb
+0805799C title_record_update thumb
+08057B08 title_record_init thumb
+08057BB8 title_destroy thumb
+08057C48 logos_draw_task_update thumb
+08057C94 logos_destroy thumb
+08057CC0 logos_draw_task_init thumb
+08057CDC sio_irq_send_idle thumb
+08057CF0 sio_stop thumb
+08057D38 sio_start_multi thumb
+08057DA4 save_mario_bros_record thumb
 08057E04 field_map_init thumb
 08058394 field_map_destroy thumb
 08058420 field_map_reload_vram thumb
@@ -7749,17 +7749,17 @@
 081E37F4 gHeapTagFormatBarMap data size=8
 081E37FC gHeapTagFormatText data size=8
 081E3804 gHeapTagFormatNextScene data size=8
-081E380C gTagGodr data size=8
-081E3814 gTagDstw data size=8
-081E381C gTagBbwf data size=8
-081E3824 gTagBbwi data size=8
-081E382C gTagBbww data size=8
-081E3834 gDigitsObjTag data size=8
-081E383C gGfxWorkBlockTag data size=8
-081E3844 gTextboxOpenTag data size=8
-081E384C gSceneNextTaskTag data size=8
-081E3854 gMapScrollTag data size=8
-081E385C gMapFadeOpenScreenTag data size=8
+081E380C gHeapTagGameOverDrawTask data size=8
+081E3814 gHeapTagGameOverUnpack data size=8
+081E381C gHeapTagGameOverTextDriver data size=8
+081E3824 gHeapTagGameOverPrinter data size=8
+081E382C gHeapTagGameOverCanvas data size=8
+081E3834 gHeapTagTitleRecord data size=8
+081E383C gHeapTagTitleUnpack data size=8
+081E3844 gHeapTagOptionsMenu data size=8
+081E384C gHeapTagTitle data size=8
+081E3854 gHeapTagTitleScroll data size=8
+081E385C gHeapTagFileSelect data size=8
 081E3864 gHeapTagFieldMapBg data size=8
 081E386C gHeapTagFieldMapTilemap data size=8
 081E3874 gHeapTagFieldMapMetatiles data size=8
@@ -11322,32 +11322,32 @@
 083A42CC gFormatPageTexts data size=14
 083A42E0 gSaveErrorScreenSizes data size=14
 083A42F4 gGameOverTextEnEs data size=179
-083A4470 gOverlayPalB data size=20
-083A4490 gOverlayPalA data size=20
-083A44B0 gOverlayOamTemplate data size=10
+083A4470 gGameOverObjPalette data size=20
+083A4490 gGameOverObjPaletteGbPlayer data size=20
+083A44B0 gGameOverSignPositions data size=10
 083A44C0 gNintendoLogo data size=44E
-083A4910 gSceneBgMapA data size=500
-083A4E10 gScenePalette data size=20
-083A4E30 gDeveloperLogoCorporationMap data size=3A8
-083A51D8 gSceneBgMapB data size=500
-083A56D8 gTextboxScenePalette data size=20
+083A4910 gNintendoLogoMap data size=500
+083A4E10 gNintendoLogoPalette data size=20
+083A4E30 gDeveloperLogoTiles data size=3A8
+083A51D8 gDeveloperLogoMap data size=500
+083A56D8 gDeveloperLogoPalette data size=20
 083A56F8 gTitleSkyCopyright data size=AF4
-083A61EC gSharedBg083a61ec data size=EE6
-083A70D4 gMapStartBg0Map data size=500
-083A75D4 gMapStartBg1Map data size=1000
-083A85D4 gMapStartBg2Map data size=4E0
-083A8AB8 gMapPaletteB data size=1C0
-083A8C78 gMapPaletteA data size=1C0
-083A8E38 gAnimTable083a8e38 data size=F
-083A8E48 gMapStartObjectTable data size=24
-083A8E6C gMapStartFirstObjectByLang data size=A
-083A8E76 gScrollGroupEnd data size=5
-083A8E7B gFadeNextStateTable data size=3
-083A8E7E gMapZoomTweenTable data size=44
-083A8EC2 gObjTweenSlot2 data size=44
-083A8F06 gObjTweenSlot3 data size=44
-083A8F4A gUnitMarkerTopY data size=10
-083A8F5A gUnitMarkerBottomY data size=12
+083A61EC gTitleLogoTiles data size=EE6
+083A70D4 gTitleCopyrightMap data size=500
+083A75D4 gTitleSkyMap data size=1000
+083A85D4 gTitleLogoMap data size=4E0
+083A8AB8 gTitlePalette data size=1C0
+083A8C78 gTitlePaletteGbPlayer data size=1C0
+083A8E38 gTitleEntryAnims data size=F
+083A8E48 gTitleSprites data size=24
+083A8E6C gTitlePromptSprites data size=A
+083A8E76 gTitleScrollGroupEnds data size=5
+083A8E7B gTitleFadeInNext data size=3
+083A8E7E gTitleLogoWobble data size=44
+083A8EC2 gTitleZoom1Wobble data size=44
+083A8F06 gTitleZoom2Wobble data size=44
+083A8F4A gTitleScoreY data size=10
+083A8F5A gTitlePhaseY data size=12
 083A8F6C gMapTileOutside data size=4
 083A8F70 gDriftX data size=10
 083A8F80 gDriftY data size=2A8
@@ -11555,7 +11555,7 @@
 083D8E28 gRoomZoneTables data size=800
 083D9628 gText data size=11CA68
 084F6090 gMenuStyleRecords data size=80
-084F6110 gStyleRecordPtrs data size=24
+084F6110 gGameOverChoices data size=24
 084F6134 gUnk_084F6134 data size=6D98
 084FCECC gPictureOffsets data size=8C
 084FCF58 gBattlePictureIds data size=4C
@@ -16885,12 +16885,12 @@
 08CDDBB8 gFormatScreenSpriteTaskClass data size=10
 08CDDBC8 gOptionsMenuClass data size=10
 08CDDBD8 gOptionsMenuSpriteTaskClass data size=10
-08CDDBE8 gOverlayVtable data size=10
-08CDDBF8 gChildVtable data size=10
-08CDDC08 gMapSceneClass data size=10
-08CDDC18 gObjDigitsClass data size=10
-08CDDC28 gSceneStepClass data size=10
-08CDDC38 gSceneChildClass data size=10
+08CDDBE8 gGameOverClass data size=10
+08CDDBF8 gGameOverDrawTaskClass data size=10
+08CDDC08 gTitleClass data size=10
+08CDDC18 gTitleRecordClass data size=10
+08CDDC28 gLogosClass data size=10
+08CDDC38 gLogosDrawTaskClass data size=10
 08CDDC48 gMapPictureClass data size=10
 08CDDC58 gFieldMapClass data size=10
 08CDDC68 gRingWipeTaskClass data size=10

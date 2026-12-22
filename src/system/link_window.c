@@ -117,7 +117,7 @@ void start_logo_or_format(void)
     {
         void *scene = heap_new(0x4C, 0, gHeapTagLogoScene, 0);
 
-        scene_create(scene, 8, gHeapTagLogoScene);
+        logos_init(scene, 8, gHeapTagLogoScene);
     }
 }
 

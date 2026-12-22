@@ -4,7 +4,7 @@
 #include "global.h"
 
 struct GameOver;
-struct LogoScene;
+struct Logos;
 struct Task;
 struct TitleRecord;
 struct TitleScreen;
@@ -12,27 +12,28 @@ struct TitleScreen;
 /* The Game Over screen, the logos at the start, the title screen, and the set-up of the serial link for
  * Mario Bros. */
 
-struct GameOver *overlay_init(struct GameOver *obj, u8 kind, const u8 *tag, u8 style);
-void overlay_update(struct GameOver *obj);
-void textbox_draw_oam(struct Task *task);
-void overlay_free(struct GameOver *obj, u32 flags);
-struct Task *overlay_child_init(struct Task *obj, u8 kind, const u8 *tag);
-struct LogoScene *scene_create(struct LogoScene *obj, u32 prio, const u8 *tag);
-void scene_step(struct LogoScene *obj);
-struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8 *tag, u32 mode);
-void scene_reset_sprites(struct TitleScreen *obj);
-void map_obj_draw_obj_setup_sprites(struct TitleScreen *obj, u32 count);
-void hblank_scroll_table_dma(void);
-void map_scene_update(struct TitleScreen *obj);
-void oam_draw_unit_markers(struct TitleRecord *obj);
-struct TitleRecord *set_obj_digits(struct TitleRecord *obj, u8 kind, const u8 *tag, u32 score, u8 phase);
-void map_scene_free(struct TitleScreen *obj, u32 kind);
-void flip_oam_buffer(void);
-void scene_step_free(struct LogoScene *scene, u32 kind);
-struct Task *scene_child_init(struct Task *obj, u8 prio, const u8 *tag);
-void sio_send_callback(void);
-void sio_reset_and_ack(void);
-void sio_multi_setup(void);
-u32 check_warm_reset_counter(void);
+struct GameOver *game_over_init(struct GameOver *screen, u8 kind, const u8 *tag, u8 style);
+void game_over_update(struct GameOver *screen);
+void game_over_draw_task_update(struct Task *task);
+void game_over_destroy(struct GameOver *screen, u32 flags);
+struct Task *game_over_draw_task_init(struct Task *obj, u8 kind, const u8 *tag);
+struct Logos *logos_init(struct Logos *logos, u32 prio, const u8 *tag);
+void logos_update(struct Logos *logos);
+struct TitleScreen *title_init(struct TitleScreen *title, u32 prio, const u8 *tag, u32 mode);
+void title_end_intro(struct TitleScreen *title);
+void title_show_menu(struct TitleScreen *title, u32 entry);
+void title_irq_vblank(void);
+void title_update(struct TitleScreen *title);
+void title_record_update(struct TitleRecord *record);
+struct TitleRecord *title_record_init(struct TitleRecord *record, u8 kind, const u8 *tag, u32 score,
+                                      u8 phase);
+void title_destroy(struct TitleScreen *title, u32 flags);
+void logos_draw_task_update(void);
+void logos_destroy(struct Logos *logos, u32 flags);
+struct Task *logos_draw_task_init(struct Task *obj, u8 prio, const u8 *tag);
+void sio_irq_send_idle(void);
+void sio_stop(void);
+void sio_start_multi(void);
+u32 save_mario_bros_record(void);
 
 #endif /* GUARD_SCENE_SCENE_OVERLAY_H */

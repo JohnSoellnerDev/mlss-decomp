@@ -958,7 +958,7 @@ void options_menu_update(struct OptionsMenu *menu)
                 break;
             if (menu != NULL)
                 options_menu_free(menu, 3);
-            scene_start_task(heap_new(0xE4, 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen, 3);
+            title_init(heap_new(0xE4, 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen, 3);
             return;
         }
         popup_step(&menu->window);
@@ -966,7 +966,7 @@ void options_menu_update(struct OptionsMenu *menu)
             break;
         if (menu != NULL)
             options_menu_free(menu, 3);
-        scene_start_task(heap_new(0xE4, 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen, 0);
+        title_init(heap_new(0xE4, 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen, 0);
         return;
     }
     sprites_step_anims();
@@ -1530,7 +1530,7 @@ void format_screen_update(struct FormatScreen *screen)
             break;
         if (screen != NULL)
             format_screen_destroy(screen, 3);
-        scene_create(heap_new(0x4C, 0, gHeapTagTitleScreen, 0), 8, gHeapTagFormatNextScene);
+        logos_init(heap_new(0x4C, 0, gHeapTagTitleScreen, 0), 8, gHeapTagFormatNextScene);
         return;
     }
     sprites_step_anims();
@@ -1636,7 +1636,7 @@ void save_error_screen_update(struct SaveErrorScreen *screen)
             break;
         if (screen != NULL)
             save_error_screen_free(screen, 3);
-        scene_start_task(heap_new(0xE4, 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen, 2);
+        title_init(heap_new(0xE4, 0, gHeapTagTitleScreen, 0), 8, gHeapTagTitleScreen, 2);
         break;
     }
 }

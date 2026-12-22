@@ -5,6 +5,7 @@
 #include "struct/room.h"
 #include "struct/vtable.h"
 #include "effect/effect_state.h"
+#include "field/obj_child_forward.h"
 #include "field/bro_sounds.h"
 #include "field/hit_block.h"
 #include "field/map_loader.h"
@@ -33,9 +34,6 @@
 #include "scene/scene_modes.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
-
-void enemy_step_toss(struct FieldObj *obj);
-void shot_place_sprite(struct WaterShot *obj, s16 camX, s16 camY); /* its u16 are passed as they are */
 
 /* A bro on top of an object is drawn in front of it, and so is what is attached to him. */
 #define RAISE_TO(sprite_, prio)                  \

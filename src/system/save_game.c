@@ -755,7 +755,7 @@ extern u8 gEepromClearSongs[]; // both slots' song ids, saved when an EEPROM era
 
 /* Starts a blank save: clears the 8 KiB EEPROM image at gSaveFile and writes its header
  * ("MALRPG", no save slots in use, the default option bits and their checksum at byte 15) and the
- * record in its last 8 bytes that check_warm_reset_counter uses (20000 and 3, checksummed in byte
+ * record in its last 8 bytes that save_mario_bros_record uses (20000 and 3, checksummed in byte
  * 7). Then stops both song slots and the sound FIFO DMAs 1 and 2. */
 void save_image_format(void)
 {
@@ -1677,7 +1677,7 @@ void file_select_update(struct FileSelect *obj)
             if (obj != NULL)
                 file_select_destroy(obj, 3);
             session_free();
-            scene_start_task(heap_new(0xE4, 0, gHeapTagFileSelectTitle, 0), 8, gHeapTagFileSelectTitle, 1);
+            title_init(heap_new(0xE4, 0, gHeapTagFileSelectTitle, 0), 8, gHeapTagFileSelectTitle, 1);
             break;
         }
         if ((obj->slotsUsed >> obj->slot) & 1)
