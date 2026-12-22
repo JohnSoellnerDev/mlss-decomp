@@ -11,6 +11,8 @@
 #include "struct/slot_buf.h"
 #include "struct/field_obj.h"
 #include "field/obj_boxes.h"
+#include "struct/room_exit.h"
+#include "struct/room_zone.h"
 
 struct Bits6Low
 {
@@ -35,23 +37,6 @@ static inline s32 obj_box_bottom(struct FieldObj *obj)
         z += obj->zOffset;
     return z;
 }
-
-/* One zone of a table find_zone_offset searches: a box in tiles, the layer it is on and the
-   direction class it wants; flagsA bit 1 marks the table's last entry. */
-struct ZoneEntry
-{
-    u8 x0;
-    u8 y0;
-    u8 x1;
-    u8 y1;
-    u8 bit0 : 1;
-    u8 dir : 3;
-    u8 layer : 1;
-    u8 rest : 3;
-    u8 filler5[5];
-    u8 flagsA;
-    u8 fillerB;
-};
 
 extern const u16 gTableCornerMask;
 extern const u8 gTableDirClass[];
@@ -143,17 +128,16 @@ void sync_levels_with_list(struct FieldObj *obj, struct FieldObj **list, s32 cou
     }
 }
 
-/* Finds the first hit box in boxTable (11-byte entries) that the unit obj
-   stands inside, in pixels. Boxes whose flags & 3 is 0 widen by the unit's
-   footprint (unitW, unitH). Returns the box, or 0 when the unit is in none. */
-u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
+/* Finds the first zone the bro is in, in pixels. Zones that only need to be touched grow by the size of his
+ * feet. Returns NULL when he is in none. */
+struct RoomZone *find_table_entry(struct FieldObj *obj, struct RoomZoneTable *table)
 {
     s32 unitX;
     s32 unitY;
     s32 unitZ;
     u16 unitW;
     s32 unitH;
-    s32 boxCount;
+    s32 zoneCount;
     s32 i;
     s32 left;
     s32 right;
@@ -165,7 +149,7 @@ u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
     s32 zTop;
     s32 zSpan;
     s32 zHeight;
-    u8 *box;
+    struct RoomZone *zone;
 
     if (obj->active && obj->interacts)
     {
@@ -174,24 +158,23 @@ u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
         unitZ = (obj->posZ + obj->zOffset) / 0x100;
         unitW = obj->tileBoxWidth >> 8;
         unitH = obj->tileBoxDepth >> 8;
-        /* boxTable[4]: box count; boxTable[5..6]: offset back to the first box */
-        boxCount = boxTable[4];
-        box = boxTable - ((boxTable[6] << 8) | boxTable[5]);
-        for (i = 0; i < boxCount; i++, box += 11)
+        zoneCount = table->count;
+        zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
+        for (i = 0; i < zoneCount; i++, zone++)
         {
-            left = box[0] << 4;
-            right = left + (box[2] << 4);
+            left = zone->cellX << 4;
+            right = left + (zone->width << 4);
             lastX = right - 1;
-            top = box[1] << 4;
-            bottom = top + (box[3] << 4);
+            top = zone->cellY << 4;
+            bottom = top + (zone->depth << 4);
             lastY = bottom - 1;
-            zBase = (box[4] & 0x7F) << 3;
-            zHeight = box[5] & 0x7F;
+            zBase = (zone->z & ZONE_SIZE_MASK) << 3;
+            zHeight = zone->height & ZONE_SIZE_MASK;
             zSpan = 0xFF << 3;
             if (zHeight != 0x7F)
                 zSpan = zHeight << 3;
             zTop = zBase + zSpan;
-            if ((box[6] & 3) == 0)
+            if (ZONE_TRIGGER(zone) == ZONE_TOUCH)
             {
                 left -= unitW >> 1;
                 lastX += unitW >> 1;
@@ -209,14 +192,14 @@ u8 *find_table_entry(struct FieldObj *obj, u8 *boxTable)
                 continue;
             if (zSpan == 0 && obj->zOffset > 0)
                 continue;
-            return box;
+            return zone;
         }
     }
     return NULL;
 }
 
-struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s32 *outX, s32 *outY,
-                                   ByteArg groundedArg, ByteArg useDirArg)
+struct RoomExit *find_zone_offset(struct FieldObj *obj, struct RoomExit *e, s32 *outX, s32 *outY,
+                                  ByteArg groundedArg, ByteArg useDirArg)
 {
     u32 grounded = groundedArg.value;
     u32 useDir = useDirArg.value;
@@ -306,8 +289,8 @@ struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s3
         dir = &gTableDirClass[obj->dir];
     for (;;)
     {
-        if ((u32)x0 >= e->x0 && (u32)x1 <= e->x1 && (u32)y0 >= e->y0 && (u32)y1 <= e->y1 &&
-            ((u32)FIELD_OBJ_BYTE(obj, 0x26) << 30 >> 31) == e->layer)
+        if ((u32)x0 >= e->left && (u32)x1 <= e->right && (u32)y0 >= e->top && (u32)y1 <= e->bottom &&
+            ((u32)FIELD_OBJ_BYTE(obj, 0x26) << 30 >> 31) == e->upperFloor)
         {
             if (useDir)
             {
@@ -316,20 +299,20 @@ struct ZoneEntry *find_zone_offset(struct FieldObj *obj, struct ZoneEntry *e, s3
                 {
                     if (dir[j] == k)
                     {
-                        *outX = obj->posX - (e->x0 << 12);
-                        *outY = obj->posY - (e->y0 << 12);
+                        *outX = obj->posX - (e->left << 12);
+                        *outY = obj->posY - (e->top << 12);
                         return e;
                     }
                 }
             }
             else
             {
-                *outX = obj->posX - (e->x0 << 12);
-                *outY = obj->posY - (e->y0 << 12);
+                *outX = obj->posX - (e->left << 12);
+                *outY = obj->posY - (e->top << 12);
                 return e;
             }
         }
-        if (e->flagsA & 2)
+        if (e->last)
             goto not_found;
         e++;
     }

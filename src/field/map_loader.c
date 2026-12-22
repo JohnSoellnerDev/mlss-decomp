@@ -1296,7 +1296,7 @@ void map_state_set_field_by_index(u32 unused, u8 field, u16 value)
         gAreaLayerCfg.layerMode = value;
         break;
     case 12:
-        gAreaLayerCfg.unkE = value;
+        gAreaLayerCfg.zones = value;
         break;
     case 13:
         gAreaLayerCfg.recordSet = value;

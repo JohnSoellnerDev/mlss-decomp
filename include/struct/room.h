@@ -8,6 +8,9 @@
 #include "struct/bro_slot.h"
 #include "struct/task.h"
 
+struct RoomExit;
+struct RoomZone;
+struct RoomZoneTable;
 struct WaterShot;
 struct FieldMap;
 
@@ -63,11 +66,11 @@ struct Room
     u16 *resList;
     u16 *keys; /* points at the held keys in gSys; bits 4-7: the d-pad */
     const struct AreaEntry *area;
-    u8 *dataD8;
+    struct RoomZoneTable *zoneTable;
     u8 *blockTable; /* count, first block id (u16), offset back to its 8-byte entries (u16) */
-    struct ZoneEntry *e0; /* zone table find_zone_offset searches */
-    struct ZoneEntry *e4; /* zone the sub was found in */
-    u8 *zones[2]; /* the entry of dataD8 each bro (subA, subB) stands in */
+    struct RoomExit *exits; /* the ways out of the room */
+    struct RoomExit *exit; /* the one the bros take */
+    struct RoomZone *zones[2]; /* the zone each bro (subA, subB) stands in */
     u32 dirtyMask;
     u16 unkF4;
     u16 unkF6;
@@ -266,8 +269,8 @@ struct Room
     u16 savedBg0Cnt;
     u8 filler296[0x2A8 - 0x296];
     /* 0x2A8 */
-    u8 battleEntry : 5; /* entries[] index of the enemy the battle is with */
-    u8 battleBody : 1; /* its body was touched */
+    u16 battleEntry : 5; /* entries[] index of the enemy the battle is with */
+    u16 battleBody : 1; /* its body was touched */
     u8 startsBattle : 1;
     u8 staysAfterWin : 1; /* the enemy is not removed when it is beaten */
     /* 0x2A9 */
@@ -276,7 +279,7 @@ struct Room
     u8 battleStart : 3; /* enum BattleStart */
     u8 battleBro : 1; /* index of the bro who met the enemy */
     u8 battleScrolling : 1; /* the camera moves to the bros */
-    u8 unk2A9_7 : 1;
+    u8 scrollsBack : 1; /* and again after the battle */
     u16 touchedBattleId; /* the battle of the enemy that was touched */
     struct BattleParams battle; /* 0x2AC: the next battle, and how the last one ended */
     /* 0x2B8 */
@@ -293,9 +296,9 @@ struct Room
     s32 enterY;
     s32 enterZ;
     s32 enterZOffset;
-    s32 enterScript; /* script to run then, 0: the first of dataD8 */
-    s32 zoneOffX; /* the sub's offset inside zone e4 */
-    s32 zoneOffY;
+    s32 enterScript; /* script to run then, 0: the one of zoneTable */
+    s32 exitOffsetX; /* how far into the exit the bro is */
+    s32 exitOffsetY;
     /* 0x2D8: the bro who was left behind in another room */
     u8 leftBro : 5; /* 0x1F: none */
     u16 leftBroDir : 3;

@@ -15,6 +15,7 @@
 #include "scene/obj_blocks.h"
 #include "globals.h"
 #include "struct/map_tile.h"
+#include "struct/room_zone.h"
 
 struct MapTile;
 
@@ -597,16 +598,16 @@ void update_footprint_level(struct WaterShot *obj)
     obj->sprite->priority.bits.prio0 = level;
 }
 
-/* Returns the first 11-byte entry of the table whose box contains a shot of kind 4, or NULL. An entry without
- * a height only counts when the shot is on the ground. */
-u8 *find_entry_containing(struct WaterShot *obj, u8 *table)
+/* Returns the first zone that contains a shot of kind 4, or NULL. A zone without a height only counts when the
+ * shot is on the ground. */
+struct RoomZone *find_entry_containing(struct WaterShot *obj, struct RoomZoneTable *table)
 {
     s32 pointX;
     s32 pointY;
     s32 pointZ;
     u16 marginX;
     s32 extraY;
-    s32 entryCount;
+    s32 zoneCount;
     s32 i;
     s32 x0;
     s32 x1;
@@ -618,7 +619,7 @@ u8 *find_entry_containing(struct WaterShot *obj, u8 *table)
     s32 z1;
     s32 zMax;
     s32 zh;
-    u8 *entry;
+    struct RoomZone *zone;
 
     if (obj->active && obj->kind == 4)
     {
@@ -627,23 +628,23 @@ u8 *find_entry_containing(struct WaterShot *obj, u8 *table)
         pointZ = (obj->posZ + obj->zOffset) / 0x100;
         marginX = obj->tileBoxWidth >> 8;
         extraY = obj->tileBoxDepth >> 8;
-        entryCount = table[4];
-        entry = table - ((table[6] << 8) | table[5]);
-        for (i = 0; i < entryCount; i++, entry += 11)
+        zoneCount = table->count;
+        zone = (struct RoomZone *)((u8 *)table - ((table->offset[1] << 8) | table->offset[0]));
+        for (i = 0; i < zoneCount; i++, zone++)
         {
-            x0 = entry[0] << 4;
-            x1 = x0 + (entry[2] << 4);
+            x0 = zone->cellX << 4;
+            x1 = x0 + (zone->width << 4);
             xe = x1 - 1;
-            y0 = entry[1] << 4;
-            y1 = y0 + (entry[3] << 4);
+            y0 = zone->cellY << 4;
+            y1 = y0 + (zone->depth << 4);
             yh = y1 - 1;
-            z0 = (entry[4] & 0x7F) << 3;
-            zh = entry[5] & 0x7F;
+            z0 = (zone->z & ZONE_SIZE_MASK) << 3;
+            zh = zone->height & ZONE_SIZE_MASK;
             zMax = 0xFF << 3;
             if (zh != 0x7F)
                 zMax = zh << 3;
             z1 = z0 + zMax;
-            if ((entry[6] & 3) == 0)
+            if (ZONE_TRIGGER(zone) == ZONE_TOUCH)
             {
                 x0 -= marginX >> 1;
                 xe += marginX >> 1;
@@ -660,7 +661,7 @@ u8 *find_entry_containing(struct WaterShot *obj, u8 *table)
                 continue;
             if (zMax == 0 && obj->zOffset != 0)
                 continue;
-            return entry;
+            return zone;
         }
     }
     return NULL;

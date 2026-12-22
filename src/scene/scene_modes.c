@@ -4,8 +4,8 @@
 #include "global.h"
 #include "struct/script.h"
 #include "struct/room.h"
+#include "struct/room_exit.h"
 #include "struct/sprite.h"
-#include "struct/bits2_a9.h"
 #include "struct/io_shadow.h"
 #include "struct/obj_flags28.h"
 #include "struct/sys.h"
@@ -44,30 +44,6 @@
 struct MapTile;
 
 struct FieldMap;
-
-struct Bits2A8
-{
-    u8 idx : 5;
-    u8 bit5 : 1;
-    u8 bit6 : 1;
-    u8 bit7 : 1;
-};
-
-/* Room's flags2A8 / flags2A9 as bits at their own offsets */
-struct SceneFlagBits2A8
-{
-    u8 filler0[0x2A8];
-    u16 idx : 5;
-    u16 bit5 : 1;
-    u16 bit6 : 1;
-    u16 bit7 : 1;
-    u8 bit0_2A9 : 1;
-    u8 bit1_2A9 : 1;
-    u8 field2_2A9 : 3;
-    u8 bit5_2A9 : 1;
-    u8 bit6_2A9 : 1;
-    u8 bit7_2A9 : 1;
-};
 
 extern const u8 gTagBtl[];
 
@@ -131,7 +107,7 @@ void apply_display_state(struct Room *obj)
     set_flags_2_3(gCurObj);
 }
 
-/* Switches the scene object to a display mode (kept in flagsFC bits 3-6).
+/* Switches the scene object to a display mode (fadeMode).
    1: restore the normal display setup, then as 2: sync and draw the object with the given
    32-byte block mask (1 flushes its pending blocks, 2 loads the masked ones).
    4: publish the object's pending block mask (unkF0, the dirty mask) to gSys (all ones when there
@@ -232,9 +208,8 @@ u16 y;
         dist_y = pos < 0x50 ? 0xA0 - pos : pos;
         obj->wipeRadius = SQRT((s16)dist_x * (s16)dist_x + (s16)dist_y * (s16)dist_y);
         wipe_slot = &obj->sub318;
-        *wipe_slot =
-            spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, (u8 *)gTagWipe, mode + 8, duration,
-                              (u32)(&obj->wipeX), 3, 0x3E, (void (*)(u32))clear_bd4_bit6);
+        *wipe_slot = spawn_kind_sprite(heap_alloc2(0x44, 0, gTagWipe, 0), 1, (u8 *)gTagWipe, mode + 8,
+                                       duration, (u32)(&obj->wipeX), 3, 0x3E, (void (*)(u32))clear_bd4_bit6);
         obj->fadeColour = 0;
         break;
     }
@@ -443,12 +418,21 @@ void obj_start_scene_mode2(struct Room *obj)
 
 extern const u16 gSlotValueByMode[];
 
-/* Sets bits 6 and 7 of a flags2A9 byte to bit 0 of v. */
-static inline void set_flags2a9_bits67(u8 *flags, u32 v)
+/* Sets battleScrolling and scrollsBack in the room's byte 0x2A9. */
+static inline void set_battle_scrolling(u8 *flags, u32 on)
 {
-    ((struct Bits2A9 *)flags)->bit7 = ((struct Bits2A9 *)flags)->bit6 = v;
+    struct ScrollBits
+    {
+        u8 filler0 : 6;
+        u8 scrolling : 1;
+        u8 scrollsBack : 1;
+    } *bits = (struct ScrollBits *)flags;
+
+    bits->scrollsBack = bits->scrolling = on;
 }
 
+/* A battle begins because `lead` met the enemy `other` (mode: enum BattleStart): stops the enemy and the
+ * bros, plays the sound for it and starts the transition. flag: the camera first moves to the bros. */
 void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *lead, struct FieldObj *other,
                                  ByteArg flag)
 {
@@ -456,7 +440,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
 
     u8 f = flag.value;
     s32 i;
-    u32 bit5;
+    u32 bro;
 
     sound_stop_all();
     refresh_bg_layer(obj->effect31C);
@@ -469,10 +453,10 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
     obj->messageDelay = 0;
     obj->messageDue = 0;
     obj->battleStart = mode;
-    ((struct SceneFlagBits2A8 *)obj)->idx = other->index;
-    ((struct SceneFlagBits2A8 *)obj)->bit5 = lead->u.bro.contactChild;
-    bit5 = lead->index;
-    obj->battleBro = bit5;
+    obj->battleEntry = other->index;
+    obj->battleBody = lead->u.bro.contactChild;
+    bro = lead->index;
+    obj->battleBro = bro;
     if (!other->u.enemy.statePending)
     {
         u32 saved = other->state;
@@ -495,13 +479,8 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
     }
     obj->touchedBattleId = other->defWord1.word & 0x3FF;
     set_slot_value(gSlotValueByMode[(obj->battleStart) * 2 + lead->index], -1);
-    set_flags2a9_bits67(&ROOM_BYTE(obj, 0x2A9), f);
+    set_battle_scrolling(&ROOM_BYTE(obj, 0x2A9), f);
     set_sub_pair_action(obj, 0, 1);
-}
-
-static inline void set_flags2a8_bit5(u8 *flags, u32 v)
-{
-    ((struct Bits2A8 *)flags)->bit5 = v;
 }
 
 /* Sets up the next battle, against entries[index] (its body when `body` is set): obj_start_battle starts it.
@@ -526,7 +505,7 @@ u32 bro;
     obj->staysAfterFlight = staysAfterFlight;
     obj->mayLose = mayLose;
     obj->battleEntry = index;
-    set_flags2a8_bit5(&ROOM_BYTE(obj, 0x2A8), body);
+    obj->battleBody = body;
     obj->battleStart = start;
     obj->battleBro = bro;
     obj->startsBattle = 1;
@@ -584,7 +563,7 @@ void obj_start_battle(struct Room *obj)
     gFlowState = 1;
     if (gUnpackTailRoutine == NULL)
         gUnpackTailRoutine = decompress_routine_tail;
-    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)(&obj->battle.battle));
+    effect_start(heap_alloc2(0x1C, 0, gTagBtl, 0), 8, (void *)gTagBtl, (u8 *)&obj->battle);
 }
 
 /* Calls each child entity's destroy method with code 3 (the loop destroy_obj_children has, inlined). */
@@ -603,56 +582,38 @@ static inline void obj_destroy_children(struct Room *obj)
 
 extern const u16 gSpriteKeyTable[];
 
-/* Places the entity's sprite from its sprite record (sub0E4): a tile position in 1/4096 units
- * plus an offset (or, for a record with mode 0, a fixed offset by facing) is handed to obj_reinit,
- * with the record's frame id, flip flag and direction. Entities whose key matches gSpriteKeyTable
- * get their pair mode reset first. The record is released afterwards. */
+/* Takes the bros through the exit into the next room. They come in at the exit's point there, or on the same
+ * line as they left on. Actions that cannot go on there are ended first. */
 void draw_entity_sprite(struct Room *obj)
 {
-    struct EntitySpriteRec
-    {
-        u8 filler0[4];
-        u16 mode : 1;
-        u16 dir : 3;
-        u16 bit4 : 1;
-        u16 bit5 : 1;
-        u16 id : 9;
-        u16 bit15 : 1;
-        u8 filler6;
-        u8 tileX;
-        u8 tileY;
-        u8 offX : 4;
-        u8 offY : 4;
-        u8 flag : 1;
-    } *rec;
-
+    struct RoomExit *exit;
     s32 posX;
     s32 posY;
     u32 i;
 
-    rec = (void *)obj->e4;
-    if (!rec->mode)
+    exit = obj->exit;
+    if (!exit->fixedPlace)
     {
-        switch ((u32)rec->dir)
+        switch ((u32)exit->dir)
         {
         case 0:
         case 4:
-            posX = obj->zoneOffX;
+            posX = obj->exitOffsetX;
             posY = 0xF00;
             break;
         case 2:
         case 6:
             posX = 0x800;
-            posY = obj->zoneOffY;
+            posY = obj->exitOffsetY;
             break;
         }
-        posX += ((struct EntitySpriteRec *)obj->e4)->tileX << 12;
-        posY += ((struct EntitySpriteRec *)obj->e4)->tileY << 12;
+        posX += obj->exit->cellX << 12;
+        posY += obj->exit->cellY << 12;
     }
     else
     {
-        posX = (rec->tileX << 12) + 0x800 + (rec->offX << 8);
-        posY = (rec->tileY << 12) + 0xF00 + (rec->offY << 8);
+        posX = (exit->cellX << 12) + 0x800 + (exit->pixelX << 8);
+        posY = (exit->cellY << 12) + 0xF00 + (exit->pixelY << 8);
     }
     for (i = 0; i < 8; i++)
     {
@@ -662,11 +623,10 @@ void draw_entity_sprite(struct Room *obj)
             break;
         }
     }
-    obj_reinit(obj, ((struct EntitySpriteRec *)obj->e4)->id, ((struct EntitySpriteRec *)obj->e4)->flag,
-               ((struct EntitySpriteRec *)obj->e4)->dir, posX, posY,
-               ((struct EntitySpriteRec *)obj->e4)->bit5 == 0 ? -1 : -2,
+    obj_reinit(obj, obj->exit->room, obj->exit->walkIn, obj->exit->dir, posX, posY,
+               obj->exit->toUpperFloor == 0 ? -1 : -2,
                obj->subA->zOffset > 0x1E00 ? 0x1E00 : obj->subA->zOffset, 0, -3, (u8)1);
-    obj->e4 = NULL;
+    obj->exit = NULL;
 }
 
 void obj_reinit(obj, id, flag, dir, x, y, z, zero, w, v, f) struct Room *obj;
@@ -814,7 +774,7 @@ struct MapTile *tile_query(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 
                            SlotFlagArg adjust, ByteArg flag);
 
 // Copies the scene object's position, layer and flags into the entity it drives and refreshes
-// the entity's sprite. A fixed height (unk2C4 >= 0) is used as is; otherwise the height comes
+// the entity's sprite. A fixed height (enterZ >= 0) is used as is; otherwise the height comes
 // from the tile under the position. A partner entity follows the object's anchor, and two
 // entities share a palette when the object's pal flags are set.
 void update_entity_render(struct Room *obj)
@@ -1365,9 +1325,7 @@ void set_scene_loaded(struct Room *obj)
     obj->gameOver = 1;
 }
 
-/* Starts a battle block: saves the scene's pending value (battle.nextBattle) into battle.battle and clears battle.nextBattle, sets
- * up the scene's 2-2 flag, switches the scene to state 2 and the flow to battle (gFlowState 1), makes sure
- * block loads are queued, and starts the battle tag's effect with the saved value. */
+/* Goes on with the battle that the last one named as the next. */
 void start_battle_block(struct Room *obj)
 {
     obj->battle.battle = obj->battle.nextBattle;
@@ -1379,6 +1337,6 @@ void start_battle_block(struct Room *obj)
         gUnpackTailRoutine = decompress_routine_tail;
     {
         void *effect = heap_alloc2(0x1C, 0, gTagBtl, 0);
-        effect_start(effect, 8, (void *)gTagBtl, (u8 *)(&obj->battle.battle));
+        effect_start(effect, 8, (void *)gTagBtl, (u8 *)&obj->battle);
     }
 }

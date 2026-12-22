@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/script.h"
 #include "struct/room.h"
-#include "struct/bits2_a9.h"
 #include "structs.h"
 #include "field/map_loader.h"
 #include "field/obj_entry_update.h"
@@ -444,19 +443,10 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
 
 /* Runs one frame of a pair's move: while the pair is in its move state (flags2a9 bit 6) it steps
    the move; a move that ends (byte290 == -2) follows the source's state (2-4 wait, 1, 3, 5 chase the
-   source's sprite) and then, when it is done (byte290 == -1), starts the next unit or releases it
+   source's sprite) and then, when it is done (gfxState == -1), starts the next unit or releases it
    by the source's frame count. Otherwise it updates the pair's graphics and counts down. */
 void update_obj_pair_anim(struct Room *obj)
 {
-    struct PairFlagBits2A9
-    {
-        u8 filler0[0x2A9];
-        u8 lo2 : 2;
-        u8 st : 3;
-        u8 bit5 : 1;
-        u8 bit6 : 1;
-        u8 bit7 : 1;
-    };
     struct FieldObj *unit;
     struct FieldObj *src;
     struct FieldObj *a;

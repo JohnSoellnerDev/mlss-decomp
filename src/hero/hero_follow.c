@@ -5,6 +5,7 @@
 #include "struct/vec2.h"
 #include "struct/script.h"
 #include "struct/room.h"
+#include "struct/room_exit.h"
 #include "struct/obj_list_head.h"
 #include "struct/sys.h"
 #include "struct/bit1_bits.h"
@@ -1974,7 +1975,7 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
 
 /*
  * While the pair is in mode 1 or 2 (byte12A), not busy (flagF9 bits 4-5) and `other` isn't moving
- * (flags2B5 bits 0-2), looks up other's zone (kept in e4) and marks other as touched (inZone).
+ * (flags2B5 bits 0-2), looks for an exit at other and marks other as touched (inZone).
  * If other isn't locked (wasInZone), `engage` is set and the pair is in mode 2, the pair
  * engages: both subs shift their state slots, B is held back 60 frames (subBHeldBack) when it is
  * along and other lies in front, the object enters mode 2 (step 0x10), both subs' busy
@@ -1982,7 +1983,7 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
  */
 u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zoneFlag, ByteArg zoneFlag2Arg)
 {
-    struct ZoneEntry *zone;
+    struct RoomExit *exit;
     u8 otherFlags;
     u8 zoneFlag2;
     zoneFlag2 = zoneFlag2Arg.value;
@@ -1990,9 +1991,9 @@ u32 try_engage_pair(struct Room *obj, struct FieldObj *other, u8 engage, u8 zone
     if ((u8)(obj->phase - ROOM_ENTER) <= ROOM_PLAY - ROOM_ENTER && (!obj->suspended && !obj->noContacts) &&
         other->moveMode == 0)
     {
-        zone = find_zone_offset(other, obj->e0, &obj->zoneOffX, &obj->zoneOffY, zoneFlag, zoneFlag2);
-        obj->e4 = zone;
-        if (zone != NULL)
+        exit = find_zone_offset(other, obj->exits, &obj->exitOffsetX, &obj->exitOffsetY, zoneFlag, zoneFlag2);
+        obj->exit = exit;
+        if (exit != NULL)
         {
             otherFlags = FIELD_OBJ_BYTE(other, 0x353);
             otherFlags |= 0x40;

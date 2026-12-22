@@ -235,7 +235,7 @@ void scene_obj_update(struct Room *obj)
         advance_anim_frame(obj, obj->subA, 0, 0);
         advance_anim_frame(obj, obj->subB, 0, 0);
         {
-            u8 *zone = obj->zones[0];
+            struct RoomZone *zone = obj->zones[0];
             obj->zones[0] = obj->zones[1];
             obj->zones[1] = zone;
         }

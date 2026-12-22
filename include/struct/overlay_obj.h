@@ -2,19 +2,14 @@
 #define GUARD_STRUCT_OVERLAY_OBJ_H
 
 #include "global.h"
+#include "struct/room_exit.h"
 #include "struct/task.h"
 
 /* One choice of a Game Over style (gStyleRecordPtrs[style], 16 bytes each). */
 struct OverlayChoice
 {
-    u8 filler0[4];
-    u16 lo4 : 6;                    /* 0x04 */
-    u16 area : 9;                   /* text id for area_table_lookup_081240AC */
-    u16 hi4 : 1;
-    u8 filler6[4];
-    u8 flagsA;                      /* 0x0A: bit 1 = the last choice */
-    u8 fillerB;
-    u8 **text;                      /* 0x0C: one per language */
+    struct RoomExit exit; /* where it goes on */
+    u8 **text; /* one per language */
 };
 
 /* The Game Over screen; overlay_update and overlay_free are in scene/scene_overlay.c. */

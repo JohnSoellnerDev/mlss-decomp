@@ -6,6 +6,8 @@
 struct MapTile;
 
 struct FieldObj;
+struct RoomZone;
+struct RoomZoneTable;
 struct WaterShot;
 
 /* Object contact scans, attached sprite setup, projectile step, overlap resolution, wall snapping and
@@ -18,7 +20,7 @@ void attached_sprite_obj_setup_sprite(struct WaterShot *obj);
 void obj_init_from_table(struct WaterShot *obj, u32 kind, struct FieldObj *src, s32 frame);
 void obj_advance_step(struct WaterShot *obj, struct FieldObj **list, u32 count);
 void update_footprint_level(struct WaterShot *obj);
-u8 *find_entry_containing(struct WaterShot *obj, u8 *table);
+struct RoomZone *find_entry_containing(struct WaterShot *obj, struct RoomZoneTable *table);
 void resolve_obj_overlap(struct WaterShot *obj, struct FieldObj **list, s32 count);
 u8 obj_snap_to_tile_walls(struct WaterShot *obj);
 void sweep_obj_motion(struct WaterShot *obj);

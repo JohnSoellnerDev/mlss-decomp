@@ -3,6 +3,7 @@
 #include "global.h"
 #include "struct/script.h"
 #include "struct/room.h"
+#include "struct/room_zone.h"
 #include "struct/field_obj.h"
 #include "struct/save_ctl.h"
 #include "struct/save_file.h"
@@ -126,7 +127,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     o->cameraAxes = 0;
     o->cameraCentered = 0;
     o->dirtyMask = 0;
-    o->e4 = 0;
+    o->exit = NULL;
     o->newRoom = 0;
     o->entering = 0;
     o->subBHeldBack = 0;
@@ -211,7 +212,7 @@ struct Room *init_scene_obj(struct Room *obj, u8 kind, const u8 *tag, u32 speed,
     *(((u8 *)o) + 0x26C) = 0;
     o->pairMove = PAIR_MOVE_NONE;
     o->battleScrolling = 0;
-    o->unk2A9_7 = 0;
+    o->scrollsBack = 0;
     o->unkF8_3 = a6;
     half = &o->timer1FA;
     val = 0xFF00;
@@ -404,9 +405,9 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->underwater = bit;
         }
         obj->recordSet = obj->area->recordSet;
-        obj->dataD8 = (u8 *)table_083d8e28(obj->area->unkE);
-        obj->blockTable = (void *)table_085213d0(obj->area->unk16);
-        obj->e0 = table_083b0dac(obj->room);
+        obj->zoneTable = (struct RoomZoneTable *)table_083d8e28(obj->area->zones);
+        obj->blockTable = (void *)table_085213d0(obj->area->blocks);
+        obj->exits = table_083b0dac(obj->room);
         reset_effect_state(obj->effect31C);
         MEM_FILL(0, obj->entries, 0x80);
         build_scene_children(obj, obj->recordSet);
@@ -811,8 +812,8 @@ void scene_obj_state_dispatch(struct Room *obj)
             {
                 script = obj->enterScript;
                 if (script == 0)
-                    script = (obj->dataD8[3] << 24) | (obj->dataD8[2] << 16) | (obj->dataD8[1] << 8) |
-                             obj->dataD8[0];
+                    script = (obj->zoneTable->enterScript[3] << 24) | (obj->zoneTable->enterScript[2] << 16) |
+                             (obj->zoneTable->enterScript[1] << 8) | obj->zoneTable->enterScript[0];
             }
             else
             {
@@ -918,7 +919,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         set_object_mode(obj, 1, 8, 0, 0xFFFF, 0xFFFF);
         set_flags_2_3(&obj->effect31C->base->task);
         set_flags_2_3(*(void **)obj->taskSlot);
-        if (obj->unk2A9_7)
+        if (obj->scrollsBack)
         {
             s32 top;
 
@@ -927,8 +928,9 @@ void scene_obj_state_dispatch(struct Room *obj)
             else
                 top = obj->subA->posZ;
             sprites_obj_set_move_target(obj, 1, 0, obj->subA->posX / 256 - 0x78,
-                                        (obj->subA->posY - top) / 256 -
-                                            (obj->subA->jumpFrame != -1 ? obj->followBottom : obj->jumpFollowBottom),
+                                        (obj->subA->posY - top) / 256 - (obj->subA->jumpFrame != -1
+                                                                             ? obj->followBottom
+                                                                             : obj->jumpFollowBottom),
                                         0xC00);
             obj->battleScrolling = 1;
         }

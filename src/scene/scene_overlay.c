@@ -103,7 +103,7 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     obj->style35 = style;
     obj->selMin37 = !obj->flags34.bits.hasSave;
     obj->selMax38 = 1;
-    while (!(choice[obj->selMax38 - 1].flagsA & 2))
+    while (!(choice[obj->selMax38 - 1].exit.last))
         obj->selMax38++;
     obj->sel36 = obj->selMin37;
     obj->timer1C = 0x10;
@@ -249,7 +249,7 @@ next:
     } while (more != 0);
     do
     {
-        if (choice->flagsA & 2)
+        if (choice->exit.last)
             goto done;
     } while (0);
     choice++;
@@ -283,7 +283,7 @@ done:
     }
     for (k = 0; k < obj->selMax38;)
     {
-        text = (void *)area_table_lookup_081240AC(gStyleRecordPtrs[obj->style35][k].area);
+        text = (void *)area_table_lookup_081240AC(gStyleRecordPtrs[obj->style35][k].exit.room);
         text_set_string(obj->heap2C, 0, ++k << 4, text);
         do
         {
@@ -528,7 +528,7 @@ void overlay_update(struct OverlayObj *obj)
                 overlay_delete(obj, 3);
             }
             set_flags_2_3(&owner->task);
-            *((struct OverlayChoice **)&owner->e4) = rec;
+            owner->exit = &rec->exit;
             wait = &owner->fadeColour;
             zero = 0;
             *wait = zero;

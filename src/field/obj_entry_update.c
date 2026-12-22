@@ -4,6 +4,7 @@
 #include "global.h"
 #include "struct/script.h"
 #include "struct/room.h"
+#include "struct/room_zone.h"
 #include "struct/sprite.h"
 #include "struct/oam_shadow.h"
 #include "struct/oam_node.h"
@@ -301,18 +302,9 @@ u8 obj_flag_291_bit0(struct Room *obj)
     return obj->inTransition != 0;
 }
 
-/* The unaligned script word at +7 of an effect table entry. */
-static inline u32 effect_entry_script(u8 *entry)
+static inline u32 zone_script(struct RoomZone *zone)
 {
-    return (entry[10] << 24) | (entry[9] << 16) | (entry[8] << 8) | entry[7];
-}
-
-/* One of the pair's two effect table entries (+0xE8, +0xEC), by byte offset. */
-static inline u8 *pair_effect_entry(u8 *obj, u32 ofs)
-{
-    u8 *table = obj + 0xE8;
-
-    return *(u8 **)(table + ofs);
+    return (zone->script[3] << 24) | (zone->script[2] << 16) | (zone->script[1] << 8) | zone->script[0];
 }
 
 /* Two halfwords of the pair that obj_update_entry copies each frame. */
@@ -337,7 +329,7 @@ void obj_update_entry(struct Task *task)
     u32 stopped;
     struct FieldObj *sub;
     struct BroSlot *slot;
-    u8 *e;
+    struct RoomZone *zone;
     u32 saved;
     s32 i;
     u32 type;
@@ -380,17 +372,15 @@ void obj_update_entry(struct Task *task)
         }
         if (obj->pendingZone != 0 && !(obj->fastMoves))
         {
-            start_effect_slot(
-                obj->effect31C,
-                effect_entry_script(pair_effect_entry((u8 *)obj, obj->pendingZone != 1 ? 4 : 0)), subA->index,
-                subA->u.bro.pose);
+            start_effect_slot(obj->effect31C, zone_script(obj->zones[obj->pendingZone != 1]), subA->index,
+                              subA->u.bro.pose);
             obj->pendingZone = 0;
         }
     }
     if ((ROOM_BYTE(obj, 0x208) & 2) && !stopped && !(obj->changingPlaces) && !(subA->moveMode) &&
         !(subB->moveMode))
     {
-        u8 **zones;
+        struct RoomZone **zones;
 
         for (i = 0, zones = obj->zones; i < 2; i++)
         {
@@ -404,25 +394,26 @@ void obj_update_entry(struct Task *task)
                 saved = sub->zOffset;
                 sub->zOffset = 0;
             }
-            e = find_table_entry(sub, (obj->dataD8));
+            zone = find_table_entry(sub, obj->zoneTable);
             if (obj->flying)
                 sub->zOffset = saved;
-            if (e == NULL)
+            if (zone == NULL)
             {
-                e = find_entry_containing(obj->shots[0], (obj->dataD8));
-                if (e == NULL)
+                zone = find_entry_containing(obj->shots[0], obj->zoneTable);
+                if (zone == NULL)
                     goto notfound;
             }
-            type = e[6] & 3;
-            hi = e[4] >> 7;
-            if (type > 1 && !obj_test_mode(obj, i))
+            type = ZONE_TRIGGER(zone);
+            hi = ZONE_ALWAYS(zone);
+            if (type > ZONE_INSIDE && !obj_test_mode(obj, i))
                 goto clear;
             if (hi != 1 && sub->u.bro.pose == sub->u.bro.prevPose &&
-                (obj->zones[0] == e || obj->zones[1] == e))
+                (obj->zones[0] == zone || obj->zones[1] == zone))
                 goto clear;
-            if (!(obj->entering) && !(obj->subBApproaches) && (hi == 1 || !((obj->flying || obj->prevFlying))))
+            if (!(obj->entering) && !(obj->subBApproaches) &&
+                (hi == 1 || !((obj->flying || obj->prevFlying))))
             {
-                hi = e[5] >> 7;
+                hi = ZONE_ENDS_ACTION(zone);
                 if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)
                 {
                     pair_kind8_step(obj, 0, 0);
@@ -430,17 +421,17 @@ void obj_update_entry(struct Task *task)
                 }
                 else
                 {
-                    start_effect_slot(obj->effect31C, effect_entry_script(e), sub->index, sub->u.bro.pose);
+                    start_effect_slot(obj->effect31C, zone_script(zone), sub->index, sub->u.bro.pose);
                 }
             }
-            zones[i] = e;
+            zones[i] = zone;
             break;
         clear:
-            if (zones[i] != e)
+            if (zones[i] != zone)
                 zones[i] = NULL;
             goto next;
         notfound:
-            zones[i] = e;
+            zones[i] = zone;
         next:
             if (stopped)
                 break;
