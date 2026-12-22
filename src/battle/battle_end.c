@@ -303,8 +303,8 @@ void turn_finish_action(struct TaskNode *owner)
     }
     else if (gWorld->displayFlags.bits.perfect)
     {
-        mario = gWorld->fig[0];
-        luigi = gWorld->fig[1];
+        mario = gWorld->heroes[0];
+        luigi = gWorld->heroes[1];
         pick = 0;
         if (mario->body.mode.bits.side == SIDE_HERO && luigi->body.mode.bits.side == SIDE_HERO &&
             !(mario->status & STATUS_NO_TURN) && !(luigi->status & STATUS_NO_TURN))
@@ -380,7 +380,7 @@ void battle_end_start(struct TaskNode *owner)
         return;
     }
     if (gWorld->brosFlags.bits.carrying && gWorld->enemiesLeft == 0 &&
-        !((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN))
+        !((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN))
     {
         gWorkBuf->savedState = battle_end_start;
         owner->fn = ko_put_down_start;
@@ -404,7 +404,7 @@ void battle_end_save_bros(struct TaskNode *owner)
     u32 byte4;
     void (*next)(struct TaskNode *);
 
-    broIndex = ~gWorld->fig[0]->id;
+    broIndex = ~gWorld->heroes[0]->id;
     hero = &gParty->bros[broIndex];
     hero->hp = gWorld->slots[broIndex + SLOT_MARIO]->hp;
     hero->bp = gWorld->slots[broIndex + SLOT_MARIO]->bp;
@@ -412,9 +412,9 @@ void battle_end_save_bros(struct TaskNode *owner)
     {
         hero->hp = 1;
     }
-    if (gWorld->fig[1] != NULL)
+    if (gWorld->heroes[1] != NULL)
     {
-        broIndex = ~gWorld->fig[1]->id;
+        broIndex = ~gWorld->heroes[1]->id;
         hero = &gParty->bros[broIndex];
         hero->hp = gWorld->slots[broIndex + SLOT_MARIO]->hp;
         hero->bp = gWorld->slots[broIndex + SLOT_MARIO]->bp;
@@ -457,14 +457,14 @@ void battle_end_count_rewards(struct TaskNode *owner)
     u8 extra;
     s32 i;
 
-    figure = gWorld->fig[1];
+    figure = gWorld->heroes[1];
     if (figure != NULL && figure->body.mode.bits.side == SIDE_HERO)
     {
         figure->status = 0;
         kind2 = figure->gearEffect[1];
         item2 = figure->gearEffect[2];
     }
-    figure = gWorld->fig[0];
+    figure = gWorld->heroes[0];
     if (figure != NULL && figure->body.mode.bits.side == SIDE_HERO)
     {
         figure->status = 0;
@@ -529,12 +529,12 @@ void battle_fled_run(struct TaskNode *owner)
     }
     if (busyModes != 0)
     {
-        struct ActorPart *fig = gWorld->fig[0];
+        struct ActorPart *fig = gWorld->heroes[0];
         if (fig != NULL && fig->body.state == 0)
         {
             fig->status &= (u16)~STATUS_WEIGHT;
         }
-        fig = gWorld->fig[1];
+        fig = gWorld->heroes[1];
         if (fig != NULL && fig->body.state == 0)
         {
             fig->status &= (u16)~STATUS_WEIGHT;
@@ -553,7 +553,7 @@ void result_screen_load(struct TaskNode *owner)
 
     if (gWorld->ko.bits.state != KO_NONE)
     {
-        battle_fade_start(4, 0, 0x20, 0xFF, gWorld->fig[gWorld->ko.bits.hero]->sprite->palMask);
+        battle_fade_start(4, 0, 0x20, 0xFF, gWorld->heroes[gWorld->ko.bits.hero]->sprite->palMask);
         glyphIndex = gBattlePictureIds[0];
     }
     else

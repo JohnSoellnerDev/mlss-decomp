@@ -46,42 +46,112 @@
 #include "struct/party.h"
 #include "actor/actor_inline.h"
 
-/* sprite resources of the heroes' figures (SPRITE_MARIO + 3, SPRITE_LUIGI + 3) */
+/* The sprites of the result screen: the icons, the level up and the game over sign (an action per language) */
+#define SPRITE_RESULT 0x7002
+#define SPRITE_LEVEL_UP 0x7003
+#define SPRITE_GAME_OVER 0x7009
 
-/* Cell of the tilemap with the text labels in the current language (32 cells a row). */
-#define LANG_LABELS(row, col)                                            \
-    ((u16 *)BATTLE_PICTURE(gBattlePictureIds[gSys.lang == 2   ? 0x21     \
-                                             : gSys.lang == 3 ? 0x22     \
-                                             : gSys.lang == 4 ? 0x23     \
-                                                              : 0x20]) + \
+/* Actions of SPRITE_LEVEL_UP */
+enum LevelUpAction
+{
+    LEVEL_UP_MARIO = 0, /* the bro's name */
+    LEVEL_UP_LUIGI = 1,
+    LEVEL_UP_STAR = 2,
+    LEVEL_UP_CURSOR_COMES = 3, /* the hand that picks the stat of the bonus */
+    LEVEL_UP_CURSOR_TURNS = 4,
+    LEVEL_UP_CURSOR_POINTS = 5,
+    LEVEL_UP_CURSOR_GRABS = 6,
+    LEVEL_UP_CURSOR_WAITS = 7,
+    LEVEL_UP_BURST = 8
+};
+
+/* The sounds of the result screen */
+enum ResultSound
+{
+    SE_LEVEL_UP_STARS = 0x3E,
+    SE_STATS_COUNT = 0x36,
+    SE_COUNT = 0x79,
+    SE_MARIO_LEVEL_UP = 0x7A,
+    SE_LUIGI_LEVEL_UP = 0x7B,
+    SE_BONUS_ROULETTE = 0x123,
+    SE_BONUS_CURSOR = 0x162
+};
+
+#define LIMIT_STAT(stat)   \
+    if ((stat) > STAT_MAX) \
+        (stat) = STAT_MAX;
+
+/* Adds points to a stat, up to STAT_MAX. */
+#define ADD_POINTS(stat, points) \
+    (stat) += (points);          \
+    LIMIT_STAT(stat)
+
+/* The rows of the bonus (World.commandCursor) */
+enum BonusStat
+{
+    BONUS_HP,
+    BONUS_BP,
+    BONUS_POW,
+    BONUS_DEF,
+    BONUS_SPEED,
+    BONUS_STACHE
+};
+
+#define MAX_EXP 999999U
+#define MAX_COINS 9999
+#define MAX_LEVEL 99
+
+/* Cell of the tilemap with the labels in the current language (32 cells a row) */
+#define LANG_LABELS(row, col)                                                                     \
+    ((u16 *)BATTLE_PICTURE(gBattlePictureIds[gSys.lang == LANG_GERMAN    ? PICTURE_LABELS_GERMAN  \
+                                             : gSys.lang == LANG_ITALIAN ? PICTURE_LABELS_ITALIAN \
+                                             : gSys.lang == LANG_SPANISH ? PICTURE_LABELS_SPANISH \
+                                                                         : PICTURE_LABELS]) +     \
      (row) * 32 + (col))
 
-static inline void fig_sprite_action_0(struct ActorPart *fig, u32 action)
+/* The palettes of the labels: a number that still counts is dim */
+#define LABEL_LIT 0x8000
+#define LABEL_DIM 0x9000
+
+/* The label with a bro's name (0: Mario, 1: Luigi) and "EXP", and the one of the coins */
+#define DRAW_BRO_LABEL(bro, y, palette) \
+    tile_window_copy_rect(gWorld->tileWindow, 1, 7, y, 7, 6, LANG_LABELS((bro) * 6, 0), palette)
+#define DRAW_COIN_LABEL(palette) \
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), palette)
+
+/* The bro shows an action of his standing sprite. */
+static inline void bro_stand(struct ActorPart *bro, u32 action)
 {
-    sprite_set_action(&fig->body, 0, action, 0);
+    if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
+    {
+        if (bro->id == PART_ID_MARIO)
+            sprite_set_action(&bro->body, action, SPRITE_MARIO_STAND, 0);
+        else
+            sprite_set_action(&bro->body, action, SPRITE_LUIGI_STAND, 0);
+        bro->body.sprite->flags.bits.hold = 0;
+        bro->body.sprite->flags.bits.mode = ANIM_LOOP;
+    }
 }
 
+/* The bros walk to the left edge of the screen. When both are there, the labels appear, dim as long as the numbers
+ * count, and the list of the rewards is drawn. */
 void result_bros_walk_up(struct TaskNode *owner)
 {
-    struct ActorPart *fig;
+    struct ActorPart *bro;
     s32 walking;
     s32 i;
     s32 n;
     s16 anim;
 
-    /* Walk end: each figure that is still walking slides left (x18 is in 1/256 px) until it reaches
-     * the focus character's last x plus 0x20 px. When none is left walking, the walk-end map
-     * rects are drawn into slot4 (language-dependent glyph tiles), the figures switch to their
-     * stand sprite, and the owner moves on to result_draw_rewards. */
     walking = 0;
     for (i = 0; i < 2; i++)
     {
-        fig = gWorld->fig[i];
-        if (fig != NULL && fig->body.mode.bits.side == 1)
+        bro = gWorld->heroes[i];
+        if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
         {
-            fig->body.posX += -0x300;
-            if (fig->body.posX < (battle_map_camera_x(gWorld->battleMap) << 8) + 0x2000)
-                fig->homeX = fig->body.posX = (battle_map_camera_x(gWorld->battleMap) << 8) + 0x2000;
+            bro->body.posX += -0x300;
+            if (bro->body.posX < (battle_map_camera_x(gWorld->battleMap) << 8) + 0x2000)
+                bro->homeX = bro->body.posX = (battle_map_camera_x(gWorld->battleMap) << 8) + 0x2000;
             else
                 walking = 1;
         }
@@ -89,23 +159,23 @@ void result_bros_walk_up(struct TaskNode *owner)
     if (walking)
         return;
 
-    if (gWorld->fig[1] != NULL)
+    if (gWorld->heroes[1] != NULL)
     {
-        if (gWorld->fig[0]->body.mode.bits.side == 1)
-            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
-        if (gWorld->fig[1]->body.mode.bits.side == 1)
-            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x9000);
+        if (gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO)
+            DRAW_BRO_LABEL(0, 5, LABEL_DIM);
+        if (gWorld->heroes[1]->body.mode.bits.side == SIDE_HERO)
+            DRAW_BRO_LABEL(1, 0xB, LABEL_DIM);
     }
     else
     {
-        anim = gWorld->fig[0]->id;
+        anim = gWorld->heroes[0]->id;
         if (anim == -1)
-            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x9000);
+            DRAW_BRO_LABEL(0, 5, LABEL_DIM);
         else if (anim == -2)
-            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(6, 0), 0x9000);
+            DRAW_BRO_LABEL(1, 5, LABEL_DIM);
     }
 
-    /* Portrait and text rows; n is the number of rows, from the gWorld's mid count (WorldBits2BE). */
+    /* the frame around the list of rewards, n tile rows high */
     n = 3;
     if (gWorld->status.bits.count != 0)
         n = (gWorld->status.bits.count * 11 + 1) / 8 + 2;
@@ -113,32 +183,14 @@ void result_bros_walk_up(struct TaskNode *owner)
     tile_window_copy_rect(gWorld->tileWindow, 1, 0xE, n + 4, 0x10, 1, LANG_LABELS(6, 7), 0x8000);
     tile_window_copy_rect(gWorld->tileWindow, 1, 0xE, n + 5, 0x10, 1, LANG_LABELS(7, 7), 0x8000);
     tile_window_copy_rect(gWorld->tileWindow, 1, 0xE, 0xD, 7, 4, LANG_LABELS(8, 7), 0x8000);
-    tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x9000);
+    DRAW_COIN_LABEL(LABEL_DIM);
     tile_slot_set(gWorld->tileWindow, 2, 0, 0xF, 6, 0xF, 0xB);
     tile_slot_fill(gWorld->tileWindow, 2, 0x90);
 
-    /* Each walking-stopped figure switches to its stand sprite (Mario's when id is -1, else Luigi's)
-     * and gets its sprite flags cleared. */
-    fig = gWorld->fig[0];
-    if (fig != NULL && fig->body.mode.bits.side == 1)
-    {
-        if (fig->id == PART_ID_MARIO)
-            fig_sprite_action_0(fig, SPRITE_MARIO_STAND);
-        else
-            fig_sprite_action_0(fig, SPRITE_LUIGI_STAND);
-        fig->body.sprite->flags.bits.hold = 0;
-        fig->body.sprite->flags.bits.mode = ANIM_LOOP;
-    }
-    fig = gWorld->fig[1];
-    if (fig != NULL && fig->body.mode.bits.side == 1)
-    {
-        if (fig->id == PART_ID_MARIO)
-            fig_sprite_action_0(fig, SPRITE_MARIO_STAND);
-        else
-            fig_sprite_action_0(fig, SPRITE_LUIGI_STAND);
-        fig->body.sprite->flags.bits.hold = 0;
-        fig->body.sprite->flags.bits.mode = ANIM_LOOP;
-    }
+    bro = gWorld->heroes[0];
+    bro_stand(bro, 0);
+    bro = gWorld->heroes[1];
+    bro_stand(bro, 0);
     owner->timer = 0;
     owner->fn = result_draw_rewards;
 }
@@ -146,9 +198,8 @@ void result_bros_walk_up(struct TaskNode *owner)
 /* Table records that start with (or hold) a per-language list of text pointers. */
 extern u8 **gNoRewardTexts[];
 
-/* Draws the status rows (each 0xB lines apart, starting at owner->timer) with their icon, value
-   and name, until the rows are done or the frame's scanline passes 0x8C. It then copies the rows'
-   tiles to VRAM and either saves the next row in owner->timer or moves on to the display entries. */
+/* Draws the names and amounts of the rewards, or "nothing", 11 pixels a row, as many per frame as the time until scanline
+ * 0x8C allows; owner->timer is the next row. */
 void result_draw_rewards(struct TaskNode *owner)
 {
     u8 *tiles;
@@ -168,7 +219,7 @@ void result_draw_rewards(struct TaskNode *owner)
     if (row == 0)
     {
         MEM_FILL(0, tiles, 0x10E0);
-        gWorld->digitObj = draw_task_add(reward_icons_draw, NULL);
+        gWorld->levelNumber = draw_task_add(reward_icons_draw, NULL);
     }
     for (;;)
     {
@@ -373,75 +424,68 @@ void result_count_draw(struct ResultCount *count)
     }
 }
 
-/* The experience of the hero `fig` shows: party member 0 for anim -1, else member 1. */
-static inline u32 bro_exp(struct ActorPart *fig)
+/* The experience of the hero `bro` shows: party stats 0 for anim -1, else stats 1. */
+static inline u32 bro_exp(struct ActorPart *bro)
 {
-    if (fig->id == PART_ID_MARIO)
+    if (bro->id == PART_ID_MARIO)
         return gParty->bros[0].exp;
     else
         return gParty->bros[1].exp;
 }
 
-/* Result screen: makes the display entries for the EXP each hero won and the coins, in the screen's layout. With both
- * heroes in the party each gets its own EXP line; with one, only that hero's line. Then the screen waits for confirm. */
+/* Starts the counts of the EXP of each bro who is up and of the coins. */
 void result_counts_start(struct TaskNode *owner)
 {
     s32 n;
 
     n = 0;
-    if (gWorld->fig[1] != NULL && gWorld->fig[0]->body.mode.bits.side == 1 &&
-        gWorld->fig[1]->body.mode.bits.side == 1)
+    if (gWorld->heroes[1] != NULL && gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO &&
+        gWorld->heroes[1]->body.mode.bits.side == SIDE_HERO)
     {
-        gWorld->resultEntries[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->fig[0]), -1, 0,
-                                                    0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
+        gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), -1, 0,
+                                                   0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
         n++;
-        gWorld->resultEntries[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->fig[1]), -1, 0,
-                                                    0x5A, 0x5A, 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
+        gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[1]), -1, 0,
+                                                   0x5A, 0x5A, 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
         n++;
-        gWorld->resultEntries[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, -2, 0, 0x5A, 0x5A,
-                                                    0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
+        gWorld->resultCounts[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, -2, 0, 0x5A, 0x5A,
+                                                   0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     else
     {
-        if (gWorld->fig[1] == NULL)
+        if (gWorld->heroes[1] == NULL)
         {
-            gWorld->resultEntries[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->fig[0]), -1,
-                                                        0, 0x28, 0x28, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
+            gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), -1,
+                                                       0, 0x28, 0x28, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
             n++;
         }
-        else if (gWorld->fig[0]->body.mode.bits.side == 1)
+        else if (gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO)
         {
-            gWorld->resultEntries[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->fig[0]), -1,
-                                                        0, 0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
+            gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[0]), -1,
+                                                       0, 0x5A, 0x5A, 0x14, 0x6C, 0x2A, 0x6C, 0x40, -1234);
             n++;
         }
         else
         {
-            gWorld->resultEntries[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->fig[1]), -1,
-                                                        0, 0x5A, 0x5A, 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
+            gWorld->resultCounts[n] = result_count_add(owner, gWorld->expGain, bro_exp(gWorld->heroes[1]), -1,
+                                                       0, 0x5A, 0x5A, 0x14, 0x6C, 0x5A, 0x6C, 0x70, -1234);
             n++;
         }
-        gWorld->resultEntries[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, -2, 0, 0x3C, 0x3C,
-                                                    0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
+        gWorld->resultCounts[n] = result_count_add(owner, gWorld->coinGain, gParty->coins, -2, 0, 0x3C, 0x3C,
+                                                   0x14, 0xA4, 0x6E, 0xCC, 0x70, -1234);
     }
     owner->timer = 0;
     owner->fn = result_count_up;
 }
 
-/* For a figure in play (ctrl bits 1-2 == 2), plays art 0x2003 (party member 0, anim -1) or 0x2050
-   (member 1) as the action that World.spriteMode picks: its bits 0-1, else bits 2-3, else 1.
-   The figure's sprite is then shown in mode 1 (bit 4 cleared). */
-void result_bro_pose(struct ActorPart *fig)
+/* The bro shows the victory pose of his last attack: 1 jump, 2 hammer, 3 hand (World.attackKinds). */
+void result_bro_pose(struct ActorPart *bro)
 {
     u32 action;
-    s32 artMember0;
-    s32 artMember1;
 
-    artMember0 = 0x2003;
-    artMember1 = 0x2050;
-    if (fig == NULL)
+    if (bro == NULL)
         return;
-    if (fig->body.mode.bits.side != 1)
+    if (bro->body.mode.bits.side != SIDE_HERO)
         return;
     action = gWorld->attackKinds & 3;
     if (action == 0)
@@ -450,105 +494,92 @@ void result_bro_pose(struct ActorPart *fig)
         if (action == 0)
             action = 1;
     }
-    if (fig != NULL && fig->body.mode.bits.side == 1)
-    {
-        if (fig->id == PART_ID_MARIO)
-            sprite_set_action(&fig->body, action, artMember0, 0);
-        else
-            sprite_set_action(&fig->body, action, artMember1, 0);
-        fig->body.sprite->flags.bits.hold = 0;
-        fig->body.sprite->flags.bits.mode = ANIM_LOOP;
-    }
-    fig->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    bro_stand(bro, action);
+    bro->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
 }
 
-static inline void bro_add_exp(struct ActorPart *fig)
+static inline void bro_add_exp(struct ActorPart *bro)
 {
     struct BroStats *m;
 
-    m = &gParty->bros[~fig->id];
+    m = &gParty->bros[~bro->id];
     m->exp += gWorld->expGain;
-    if (m->exp > 999999U)
-    {
-        m->exp = 999999;
-    }
+    if (m->exp > MAX_EXP)
+        m->exp = MAX_EXP;
 }
 
-/* Result screen, one frame per call. owner->timer counts up from 0 while the screen is drawn: the
- * figure tiles and the result text are copied into the window slot at fixed timer values (0x28 or 0x5A
- * with a second figure, 0x3C otherwise). Pressing A ends the count-up early and draws the rest. Once the
- * timer passes 0x6D and A is pressed, the song stops, the party's coins get the bonus (capped at 9999),
- * each winning figure's score is added, and the owner moves on to level_up_find_bro. */
+/* The numbers count up for up to 0x5A frames; each label lights up and the bros show their poses when they are done. A
+ * skips to the end. Another A adds the coins and the EXP to the party data and goes on with the level ups. */
 void result_count_up(struct TaskNode *owner)
 {
     void *banner_tiles;
-    struct ActorPart *fig;
+    struct ActorPart *bro;
     s32 i;
 
-    if (gWorld->fig[1] != NULL)
+    if (gWorld->heroes[1] != NULL)
     {
-        if (gWorld->fig[0]->body.mode.bits.side == 1 && owner->timer == 0x5A)
+        if (gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO && owner->timer == 0x5A)
         {
-            play_sound(0x79, -1);
-            result_bro_pose(gWorld->fig[0]);
-            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
+            play_sound(SE_COUNT, -1);
+            result_bro_pose(gWorld->heroes[0]);
+            DRAW_BRO_LABEL(0, 5, LABEL_LIT);
         }
-        if (gWorld->fig[1]->body.mode.bits.side == 1 && owner->timer == 0x5A)
+        if (gWorld->heroes[1]->body.mode.bits.side == SIDE_HERO && owner->timer == 0x5A)
         {
-            result_bro_pose(gWorld->fig[1]);
-            tile_window_copy_rect(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
+            result_bro_pose(gWorld->heroes[1]);
+            DRAW_BRO_LABEL(1, 0xB, LABEL_LIT);
         }
         if (owner->timer == 0x5A)
-            tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+            DRAW_COIN_LABEL(LABEL_LIT);
     }
     else
     {
         if (owner->timer == 0x28)
         {
-            play_sound(0x79, -1);
-            result_bro_pose(gWorld->fig[0]);
-            if (gWorld->fig[0]->id == PART_ID_MARIO)
+            play_sound(SE_COUNT, -1);
+            result_bro_pose(gWorld->heroes[0]);
+            if (gWorld->heroes[0]->id == PART_ID_MARIO)
                 banner_tiles = LANG_LABELS(0, 0);
             else
                 banner_tiles = LANG_LABELS(6, 0);
             tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
         }
         if (owner->timer == 0x3C)
-            tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+            DRAW_COIN_LABEL(LABEL_LIT);
     }
 
     if (owner->timer <= 0x6D)
     {
         if (gSys.keys[1].pressed & A_BUTTON)
         {
-            if (gWorld->fig[1] != NULL)
+            if (gWorld->heroes[1] != NULL)
             {
-                if (gWorld->fig[0]->body.mode.bits.side == 1 && owner->timer <= 0x59)
+                if (gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO && owner->timer <= 0x59)
                 {
-                    result_bro_pose(gWorld->fig[0]);
-                    tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
+                    result_bro_pose(gWorld->heroes[0]);
+                    DRAW_BRO_LABEL(0, 5, LABEL_LIT);
                 }
-                if (gWorld->fig[1]->body.mode.bits.side == 1 && owner->timer <= 0x59)
+                if (gWorld->heroes[1]->body.mode.bits.side == SIDE_HERO && owner->timer <= 0x59)
                 {
-                    result_bro_pose(gWorld->fig[1]);
-                    tile_window_copy_rect(gWorld->tileWindow, 1, 7, 0xB, 7, 6, LANG_LABELS(6, 0), 0x8000);
+                    result_bro_pose(gWorld->heroes[1]);
+                    DRAW_BRO_LABEL(1, 0xB, LABEL_LIT);
                 }
                 if (owner->timer <= 0x59)
-                    tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+                    DRAW_COIN_LABEL(LABEL_LIT);
             }
             else
             {
                 if (owner->timer <= 0x27)
                 {
-                    result_bro_pose(gWorld->fig[0]);
-                    if (gWorld->fig[0]->id == PART_ID_MARIO)
+                    result_bro_pose(gWorld->heroes[0]);
+                    if (gWorld->heroes[0]->id == PART_ID_MARIO)
                         banner_tiles = LANG_LABELS(0, 0);
                     else
                         banner_tiles = LANG_LABELS(6, 0);
                     tile_window_copy_rect(gWorld->tileWindow, 1, 7, 5, 7, 6, banner_tiles, 0x8000);
                 }
                 if (owner->timer <= 0x3B)
-                    tile_window_copy_rect(gWorld->tileWindow, 1, 0x15, 0xD, 7, 4, LANG_LABELS(8, 14), 0x8000);
+                    DRAW_COIN_LABEL(LABEL_LIT);
             }
             owner->timer = 0x6E;
         }
@@ -557,17 +588,17 @@ void result_count_up(struct TaskNode *owner)
     }
     else
     {
-        sound_stop_song(0x79);
-        if (((gSys.keys[1].pressed ^ 1) & 1) == 0)
+        sound_stop_song(SE_COUNT);
+        if (!((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON))
         {
             gParty->coins += gWorld->coinGain;
-            if (gParty->coins > 9999)
-                gParty->coins = 9999;
+            if (gParty->coins > MAX_COINS)
+                gParty->coins = MAX_COINS;
             for (i = 0; i < 2; i++)
             {
-                fig = gWorld->fig[i];
-                if (fig != NULL && fig->body.mode.bits.side == 1)
-                    bro_add_exp(fig);
+                bro = gWorld->heroes[i];
+                if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
+                    bro_add_exp(bro);
             }
             owner->timer = 0;
             owner->fn = level_up_find_bro;
@@ -575,15 +606,13 @@ void result_count_up(struct TaskNode *owner)
     }
 }
 
-/* Picks the first of the two figures whose exp has reached its level's threshold (level below 99):
- * clears the map rects and the menu, digit, scroll and list objects, sets owner->index and
- * owner->fig, and moves the owner to level_up_load_gfx. When no figure qualifies, the owner
- * goes to battle_end_load_bros. */
+/* Clears the screen and starts the level up of the first bro whose EXP are enough for the next level. When there is
+ * none, the battle ends. */
 void level_up_find_bro(struct TaskNode *owner)
 {
-    struct ActorPart *fig;
-    struct BroStats *member;
-    s32 partyIdx;
+    struct ActorPart *bro;
+    struct BroStats *stats;
+    s32 index;
     s32 level;
     const struct LevelExp *prevRec;
     s32 i;
@@ -591,33 +620,33 @@ void level_up_find_bro(struct TaskNode *owner)
 
     for (i = 0; i < 2; i++)
     {
-        fig = gWorld->fig[i];
-        if (fig == NULL)
+        bro = gWorld->heroes[i];
+        if (bro == NULL)
             continue;
-        partyIdx = ~fig->id;
-        member = &gParty->bros[partyIdx];
-        level = member->level;
-        if (level >= 99)
+        index = ~bro->id;
+        stats = &gParty->bros[index];
+        level = stats->level;
+        if (level >= MAX_LEVEL)
             continue;
-        prevRec = &gLevelExpTable[partyIdx][level] - 1;
-        if (member->exp < (u32)prevRec->exp)
+        prevRec = &gLevelExpTable[index][level] - 1;
+        if (stats->exp < (u32)prevRec->exp)
             continue;
         tile_window_clear_rect(gWorld->tileWindow, 0, 0, 0, 0x1E, 0x14);
         tile_window_clear_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 0x14);
-        if (gWorld->markerSprite != NULL)
+        if (gWorld->nameSign != NULL)
         {
-            hidden_sprite_release(gWorld->markerSprite);
-            gWorld->markerSprite = NULL;
+            hidden_sprite_release(gWorld->nameSign);
+            gWorld->nameSign = NULL;
         }
-        if (gWorld->panelSprite != NULL)
+        if (gWorld->levelUpSign != NULL)
         {
-            hidden_sprite_release(gWorld->panelSprite);
-            gWorld->panelSprite = NULL;
+            hidden_sprite_release(gWorld->levelUpSign);
+            gWorld->levelUpSign = NULL;
         }
-        if (gWorld->digitObj != NULL)
+        if (gWorld->levelNumber != NULL)
         {
-            gWorld->digitObj->fn = NULL;
-            gWorld->digitObj = NULL;
+            gWorld->levelNumber->fn = NULL;
+            gWorld->levelNumber = NULL;
         }
         if (gWorld->arrowsObj != NULL)
         {
@@ -629,85 +658,79 @@ void level_up_find_bro(struct TaskNode *owner)
             actor_release(gWorld->ringObj);
             gWorld->ringObj = NULL;
         }
-        if (gWorld->listOut != NULL)
+        if (gWorld->levelUpBorder != NULL)
         {
-            gWorld->listOut->fn = NULL;
-            gWorld->listOut = NULL;
+            gWorld->levelUpBorder->fn = NULL;
+            gWorld->levelUpBorder = NULL;
         }
         for (j = 0; j < 6; j++)
         {
-            if (gWorld->resultEntries[j] != NULL)
+            if (gWorld->resultCounts[j] != NULL)
             {
-                gWorld->resultEntries[j]->fn = NULL;
-                gWorld->resultEntries[j] = NULL;
+                gWorld->resultCounts[j]->fn = NULL;
+                gWorld->resultCounts[j] = NULL;
             }
         }
-        fig->body.sprite->flags.bits.hold = 0;
-        owner->x = partyIdx;
-        owner->data = fig;
+        bro->body.sprite->flags.bits.hold = 0;
+        owner->x = index;
+        owner->data = bro;
         owner->fn = level_up_load_gfx;
         return;
     }
     owner->fn = battle_end_load_bros;
 }
 
-/* Loads this screen's graphics: sprite set 0x7003 plus the one for the current language
- * (0x7004-0x7008), and queues two compressed BG tile uploads to VRAM: archive entry 1 (0x920
- * bytes at 0x06008000) and the language's entry 2-6 right after it. Then sets phase 3 and moves
- * on to level_up_wait_load. */
-void level_up_load_gfx(struct TaskNode *owner)
+/* The "level up" sign of the language */
+static inline u32 level_up_sign(void)
 {
-    u32 langSpriteSet;
-
-    load_sprite_tiles(0x7003);
-    load_sprite_tile_map(0x7003);
     switch (gSys.lang)
     {
-    case 0:
-        langSpriteSet = 0x7004;
-        break;
-    case 1:
-        langSpriteSet = 0x7005;
-        break;
-    case 2:
-        langSpriteSet = 0x7006;
-        break;
-    case 3:
-        langSpriteSet = 0x7007;
-        break;
-    case 4:
-        langSpriteSet = 0x7008;
-        break;
+    case LANG_ENGLISH:
+        return 0x7004;
+    case LANG_FRENCH:
+        return 0x7005;
+    case LANG_GERMAN:
+        return 0x7006;
+    case LANG_ITALIAN:
+        return 0x7007;
+    case LANG_SPANISH:
+        return 0x7008;
     }
-    load_sprite_tiles(langSpriteSet);
-    load_sprite_tile_map(langSpriteSet);
+}
 
-    /* gBattlePictures holds offsets (from its own start) to compressed data blocks */
-    queue_tile_upload(2, battle_picture(gBattlePictureIds[1]), (void *)0x06008000, 0x920, NULL, 0);
-    queue_tile_upload(2, battle_picture(gBattlePictureIds[gSys.lang + 2]), (void *)0x06008920, 0x520, NULL,
-                      0);
+/* Loads the graphics of the level up: the sprites, the sign of the language and the tiles of BG0. */
+void level_up_load_gfx(struct TaskNode *owner)
+{
+    u32 sign;
+
+    load_sprite_tiles(SPRITE_LEVEL_UP);
+    load_sprite_tile_map(SPRITE_LEVEL_UP);
+    sign = level_up_sign();
+    load_sprite_tiles(sign);
+    load_sprite_tile_map(sign);
+
+    queue_tile_upload(2, battle_picture(gBattlePictureIds[PICTURE_LEVEL_UP_TILES]), (void *)0x06008000, 0x920,
+                      NULL, 0);
+    queue_tile_upload(2, battle_picture(gBattlePictureIds[PICTURE_LEVEL_UP_LANG_TILES + gSys.lang]),
+                      (void *)0x06008920, 0x520, NULL, 0);
 
     owner->timer = 0;
     owner->step = 3;
     owner->fn = level_up_wait_load;
 }
 
-/* Start the figure's jump toward the focus object (it lands in level_up_bro_lands). Then fill the level-up
- * buffer with the stat gains for every level the party member has reached, and record the member as the
- * one leveling up. */
+/* The bro jumps to the middle of the screen. The gains so far (of all his levels) and his stats go to the work buffer. */
 void level_up_bro_jumps(struct TaskNode *owner)
 {
-    struct ActorPart *fig;
-    s32 partyIdx;
+    struct ActorPart *bro;
+    s32 index;
     s32 dx;
     s32 dy;
     s32 dh;
     s16 vx;
     s16 vy;
     s16 vh;
-    s32 artMember0;
-    s32 artMember1;
-    struct BroStats *member;
+    struct BroStats *stats;
     s32 levelCount;
     s32 i;
     s32 hpGain;
@@ -717,35 +740,25 @@ void level_up_bro_jumps(struct TaskNode *owner)
     s32 stacheGain;
     s32 defGain;
 
-    fig = owner->data;
-    partyIdx = owner->x;
-    dx = (battle_map_camera_x(gWorld->battleMap) << 8) - (fig->body.posX - 0x7800);
-    dy = (battle_map_camera_y(gWorld->battleMap) << 8) - (fig->body.posY - 0xA000);
-    dh = 0x3800 - fig->body.posZ;
-    fig->body.work.vars[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 0x1E00, 0xA00, 0x100, NULL);
-    fig->body.u.dx = vx;
-    fig->body.dy = vy;
-    fig->body.dh = vh;
-    fig->body.targetX = dx + fig->body.posX;
-    fig->body.targetY = dy + fig->body.posY;
-    fig->body.targetZ = dh + fig->body.posZ;
-    fig->body.flags.bits.noShadow = 1;
-    SPRITE_SET_PRIORITIES(fig->body.sprite, 0);
-    artMember0 = 0x2003;
-    artMember1 = 0x2050;
-    if (fig != NULL && fig->body.mode.bits.side == 1)
-    {
-        if (fig->id == PART_ID_MARIO)
-            sprite_set_action(&fig->body, 0, artMember0, 0);
-        else
-            sprite_set_action(&fig->body, 0, artMember1, 0);
-        fig->body.sprite->flags.bits.hold = 0;
-        fig->body.sprite->flags.bits.mode = ANIM_LOOP;
-    }
+    bro = owner->data;
+    index = owner->x;
+    dx = (battle_map_camera_x(gWorld->battleMap) << 8) - (bro->body.posX - 0x7800);
+    dy = (battle_map_camera_y(gWorld->battleMap) << 8) - (bro->body.posY - 0xA000);
+    dh = 0x3800 - bro->body.posZ;
+    bro->body.work.vars[0] = jump_velocity(&vx, &vy, &vh, dx, dy, dh, dh + 0x1E00, 0xA00, 0x100, NULL);
+    bro->body.u.dx = vx;
+    bro->body.dy = vy;
+    bro->body.dh = vh;
+    bro->body.targetX = dx + bro->body.posX;
+    bro->body.targetY = dy + bro->body.posY;
+    bro->body.targetZ = dh + bro->body.posZ;
+    bro->body.flags.bits.noShadow = 1;
+    SPRITE_SET_PRIORITIES(bro->body.sprite, 0);
+    bro_stand(bro, 0);
     owner->fn = level_up_bro_lands;
 
-    member = &gParty->bros[partyIdx];
-    levelCount = member->level + 1;
+    stats = &gParty->bros[index];
+    levelCount = stats->level + 1;
     hpGain = 0;
     powGain = 0;
     defGain = 0;
@@ -754,12 +767,12 @@ void level_up_bro_jumps(struct TaskNode *owner)
     bpGain = 0;
     for (i = 0; i < levelCount; i++)
     {
-        hpGain += gLevelExpTable[partyIdx][i].inc[0];
-        bpGain += gLevelExpTable[partyIdx][i].inc[1];
-        powGain += gLevelExpTable[partyIdx][i].inc[2];
-        defGain += gLevelExpTable[partyIdx][i].inc[5];
-        speedGain += gLevelExpTable[partyIdx][i].inc[3];
-        stacheGain += gLevelExpTable[partyIdx][i].inc[4];
+        hpGain += gLevelExpTable[index][i].inc[LEVEL_HP];
+        bpGain += gLevelExpTable[index][i].inc[LEVEL_BP];
+        powGain += gLevelExpTable[index][i].inc[LEVEL_POW];
+        defGain += gLevelExpTable[index][i].inc[LEVEL_DEF];
+        speedGain += gLevelExpTable[index][i].inc[LEVEL_SPEED];
+        stacheGain += gLevelExpTable[index][i].inc[LEVEL_STACHE];
     }
     gWorkBuf->gains.stat.hp = hpGain;
     gWorkBuf->gains.stat.bp = bpGain;
@@ -767,19 +780,17 @@ void level_up_bro_jumps(struct TaskNode *owner)
     gWorkBuf->gains.stat.def = defGain;
     gWorkBuf->gains.stat.speed = speedGain;
     gWorkBuf->gains.stat.stache = stacheGain;
-    gWorkBuf->before.stats.stat.hp = member->maxHpBase;
-    gWorkBuf->before.stats.stat.bp = member->maxBpBase;
-    gWorkBuf->before.stats.stat.pow = member->powBase;
-    gWorkBuf->before.stats.stat.def = member->defBase;
-    gWorkBuf->before.stats.stat.speed = member->speedBase;
-    gWorkBuf->before.stats.stat.stache = member->stacheBase;
-    owner->step = partyIdx;
+    gWorkBuf->before.stats.stat.hp = stats->maxHpBase;
+    gWorkBuf->before.stats.stat.bp = stats->maxBpBase;
+    gWorkBuf->before.stats.stat.pow = stats->powBase;
+    gWorkBuf->before.stats.stat.def = stats->defBase;
+    gWorkBuf->before.stats.stat.speed = stats->speedBase;
+    gWorkBuf->before.stats.stat.stache = stats->stacheBase;
+    owner->step = index;
 }
 
-/* While obj->timer runs down, shows the digit sprite at 4x size at the centre of the screen
- * ((0x68 or 0x78, 0x44), two affine 32x32 objects) beside the plain digits; when it runs out it
- * restarts the timer at 0xC0 and hands over to level_number_shrink. With the timer already at 0
- * it only draws the digits. */
+/* Draws the level. While the timer runs, the new number is also shown at four times its size (two affine sprites) in
+ * the middle; then it shrinks into place. */
 void level_number_draw_big(struct TaskNode *obj)
 {
     s32 affineIndex;
@@ -825,8 +836,7 @@ void level_number_draw_big(struct TaskNode *obj)
     }
 }
 
-/* Shrinks the digit sprite from 4x to normal size while sliding it toward its final spot;
- * when the timer runs out it shows the new value (obj->unk8) and switches to plain drawing. */
+/* The big number shrinks and moves to its place, where it replaces the old one. */
 void level_number_shrink(struct TaskNode *obj)
 {
     s32 affineIndex;
@@ -881,108 +891,63 @@ void level_number_shrink(struct TaskNode *obj)
     }
 }
 
-/* The gBattlePictureIds entries used here (indices into gBattlePictures) */
-extern u16 gStatBarPictureId; /* gBattlePictures index of the stat row highlight */
+extern u16 gStatBarPictureId; /* gBattlePictureIds[PICTURE_STAT_BARS] */
 
 /* timer of the digit roulette: frame within the current digit (low 11 bits), digit index above */
 #define ROULETTE_FRAME_MASK 0x7FF
 #define ROULETTE_DIGIT_SHIFT 11
 extern const u8 gBonusDigitTable[];
 
-static inline void fig_sprite_action_4(struct ActorPart *fig, u32 action)
+/* The number of the level below the signs */
+static inline struct TaskNode *level_number_add(s32 level)
 {
-    sprite_set_action(&fig->body, 4, action, 0);
+    struct TaskNode *number = task_list_add(&gWorld->drawTasks, level_number_draw_big);
+
+    number->x = 0x78;
+    if (level <= 9)
+        number->x = 0x74;
+    number->y = 0x3A;
+    number->index = to_bcd(level);
+    number->timer = 0;
+    return number;
 }
 
-static inline void fig_sprite_action_5(struct ActorPart *fig, u32 action)
-{
-    sprite_set_action(&fig->body, 5, action, 0);
-}
-
-/* The figure lands: it eases down by its acceleration until it reaches its target height, then
-   snaps to the target and shows the result panel. The panel's title label depends on the game
-   language, and a countdown task counts up the figure's points in BCD. The owner then moves on
-   to the tally state. */
+/* The bro lands in the middle. The signs with his name and "level up" and the number of his level appear. */
 void level_up_bro_lands(struct TaskNode *owner)
 {
-    struct ActorPart *fig;
-    struct Sprite *widget;
-    struct TaskNode *task;
-    u32 labelId;
-    u8 language;
-    s32 points;
-    s32 raw;
+    struct ActorPart *bro;
+    struct Sprite *sign;
 
-    fig = owner->data;
-    fig->body.dh += fig->body.work.vars[0];
-    fig->body.posX += fig->body.u.dx;
-    fig->body.posY += fig->body.dy;
-    fig->body.posZ += fig->body.dh;
-    if (fig->body.dh <= 0 && fig->body.targetZ >= fig->body.posZ)
+    bro = owner->data;
+    bro->body.dh += bro->body.work.vars[0];
+    bro->body.posX += bro->body.u.dx;
+    bro->body.posY += bro->body.dy;
+    bro->body.posZ += bro->body.dh;
+    if (bro->body.dh <= 0 && bro->body.targetZ >= bro->body.posZ)
     {
-        fig->body.posX = fig->body.targetX;
-        fig->body.posY = fig->body.targetY;
-        fig->body.posZ = fig->body.targetZ;
-        if (fig != NULL && fig->body.mode.bits.side == 1)
-        {
-            if (fig->id == PART_ID_MARIO)
-                fig_sprite_action_4(fig, 0x2003);
-            else
-                fig_sprite_action_4(fig, 0x2050);
-            fig->body.sprite->flags.bits.hold = 0;
-            fig->body.sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        fig->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        widget = sprite_create(0x7003, fig->id != PART_ID_MARIO, 0, 1);
-        gWorld->markerSprite = widget;
-        sprite_show(widget);
-        widget->x = 0x78;
-        widget->y = 0x1C;
-        language = gSys.lang;
-        if (language <= 4)
-        {
-            switch (language)
-            {
-            case 0:
-                labelId = 0x7004;
-                break;
-            case 1:
-                labelId = 0x7005;
-                break;
-            case 2:
-                labelId = 0x7006;
-                break;
-            case 3:
-                labelId = 0x7007;
-                break;
-            case 4:
-                labelId = 0x7008;
-                break;
-            }
-        }
-        widget = sprite_create(labelId, 0, 0, 1);
-        gWorld->panelSprite = widget;
-        sprite_show(widget);
-        widget->x = 0x78;
-        widget->y = 0x40;
-        widget->flags.bits.hold = 1;
-        raw = fig->level;
-        points = raw;
-        task = task_list_add(&gWorld->drawTasks, level_number_draw_big);
-        task->x = 0x78;
-        if (points <= 9)
-            task->x = 0x74;
-        task->y = 0x3A;
-        task->index = to_bcd(points);
-        task->timer = 0;
-        gWorld->digitObj = task;
+        bro->body.posX = bro->body.targetX;
+        bro->body.posY = bro->body.targetY;
+        bro->body.posZ = bro->body.targetZ;
+        bro_stand(bro, 4);
+        bro->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sign = sprite_create(SPRITE_LEVEL_UP, bro->id != PART_ID_MARIO, 0, 1);
+        gWorld->nameSign = sign;
+        sprite_show(sign);
+        sign->x = 0x78;
+        sign->y = 0x1C;
+        sign = sprite_create(level_up_sign(), 0, 0, 1);
+        gWorld->levelUpSign = sign;
+        sprite_show(sign);
+        sign->x = 0x78;
+        sign->y = 0x40;
+        sign->flags.bits.hold = 1;
+        gWorld->levelNumber = level_number_add(bro->level);
         owner->fn = level_up_raise_level;
     }
 }
 
-// Level-up tally for one hero, one step per frame: counts owner->timer down, then, once the hero's
-// exp reaches the next threshold, raises its level, adds the gains to the six stats in the work
-// buffer (capped at 999), starts the sprite park and the digit roulette, and goes to level_up_slide_start.
+/* After the pause the bro gets the next level and its gains (up to STAT_MAX), as long as it is not the last one and his
+ * EXP are enough. Then tasks animate the "level up" sign and change the number. */
 void level_up_raise_level(struct TaskNode *owner)
 {
     if (owner->timer != 0)
@@ -991,10 +956,10 @@ void level_up_raise_level(struct TaskNode *owner)
     }
     else
     {
-        s32 partyIdx = owner->x;
-        struct BroStats *hero = &gParty->bros[partyIdx];
+        s32 index = owner->x;
+        struct BroStats *hero = &gParty->bros[index];
         u8 level = hero->level;
-        const struct LevelExp *levelRec = &gLevelExpTable[partyIdx][level];
+        const struct LevelExp *levelRec = &gLevelExpTable[index][level];
         const struct LevelExp *prevRec = levelRec - 1;
         s32 newLevel = level;
         s32 hp = gWorkBuf->before.stats.stat.hp;
@@ -1010,24 +975,18 @@ void level_up_raise_level(struct TaskNode *owner)
         {
             prevRec = levelRec;
             newLevel++;
-            hp += prevRec->inc[0];
-            bp += prevRec->inc[1];
-            pow += prevRec->inc[2];
-            def += prevRec->inc[5];
-            speed += prevRec->inc[3];
-            stache += prevRec->inc[4];
-            if (hp > 999)
-                hp = 999;
-            if (bp > 999)
-                bp = 999;
-            if (pow > 999)
-                pow = 999;
-            if (def > 999)
-                def = 999;
-            if (speed > 999)
-                speed = 999;
-            if (stache > 999)
-                stache = 999;
+            hp += prevRec->inc[LEVEL_HP];
+            bp += prevRec->inc[LEVEL_BP];
+            pow += prevRec->inc[LEVEL_POW];
+            def += prevRec->inc[LEVEL_DEF];
+            speed += prevRec->inc[LEVEL_SPEED];
+            stache += prevRec->inc[LEVEL_STACHE];
+            LIMIT_STAT(hp)
+            LIMIT_STAT(bp)
+            LIMIT_STAT(pow)
+            LIMIT_STAT(def)
+            LIMIT_STAT(speed)
+            LIMIT_STAT(stache)
         }
         hero->level = newLevel;
         gWorkBuf->after.stat.hp = hp;
@@ -1036,12 +995,12 @@ void level_up_raise_level(struct TaskNode *owner)
         gWorkBuf->after.stat.def = def;
         gWorkBuf->after.stat.speed = speed;
         gWorkBuf->after.stat.stache = stache;
-        task = late_task_add(level_up_banner_anim, gWorld->panelSprite);
+        task = late_task_add(level_up_banner_anim, gWorld->levelUpSign);
         task->timer = 0x46;
-        if (partyIdx != 0)
-            play_sound(0x7B, -1);
+        if (index != 0)
+            play_sound(SE_LUIGI_LEVEL_UP, -1);
         else
-            play_sound(0x7A, -1);
+            play_sound(SE_MARIO_LEVEL_UP, -1);
         task = late_task_add(level_up_new_number, NULL);
         task->x = owner->x;
         task->data = owner->data;
@@ -1051,36 +1010,33 @@ void level_up_raise_level(struct TaskNode *owner)
     }
 }
 
-/* Result panel slide-out, one step per frame. While owner->timer is running it counts down; once
- * it reaches zero, the figure and the panel's three widgets move back by 3 units, the timer is
- * reset for the next step, and the owner goes to level_up_slide_left. */
+/* After a pause everything starts to move to the left, 3 pixels a frame. */
 void level_up_slide_start(struct TaskNode *owner)
 {
     if (owner->timer > 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
-        struct ActorPart *fig;
+        struct ActorPart *bro;
 
         owner->timer = 0x40;
-        fig = owner->data;
-        fig->body.posX -= 0x300;
-        gWorld->markerSprite->x -= 3;
-        gWorld->digitObj->x -= 3;
-        gWorld->panelSprite->x -= 3;
+        bro = owner->data;
+        bro->body.posX -= 0x300;
+        gWorld->nameSign->x -= 3;
+        gWorld->levelNumber->x -= 3;
+        gWorld->levelUpSign->x -= 3;
         owner->timer -= 3;
         owner->fn = level_up_slide_left;
     }
 }
 
-/* Level-up results, the step that builds the stat list: slides the panel and its digits in while the timer runs,
- * then, once it's done, draws the result map and creates one display entry per stat (new value, gain since
- * before the level-up), and moves on to level_up_show_stats. */
+/* Moves the bro, the signs, the number and BG3 to the left. Once they are there, the six stats appear at the right,
+ * which count up one after the other. */
 void level_up_slide_left(struct TaskNode *owner)
 {
-    struct ActorPart *fig = owner->data;
+    struct ActorPart *bro = owner->data;
     s32 overshoot;
     s32 i;
     s32 gain_x;
@@ -1089,10 +1045,10 @@ void level_up_slide_left(struct TaskNode *owner)
     s32 row_y2;
     s32 width;
 
-    fig->body.posX += -0x300;
-    gWorld->markerSprite->x -= 3;
-    gWorld->digitObj->x -= 3;
-    gWorld->panelSprite->x -= 3;
+    bro->body.posX += -0x300;
+    gWorld->nameSign->x -= 3;
+    gWorld->levelNumber->x -= 3;
+    gWorld->levelUpSign->x -= 3;
     REG_BUF_BG3HOFS += 3;
     owner->timer -= 3;
     overshoot = owner->timer - 0x18;
@@ -1100,22 +1056,22 @@ void level_up_slide_left(struct TaskNode *owner)
         return;
     if (overshoot != 0)
     {
-        fig->body.posX -= overshoot << 8;
-        gWorld->markerSprite->x -= overshoot;
-        gWorld->digitObj->x -= overshoot;
-        gWorld->panelSprite->x -= overshoot;
+        bro->body.posX -= overshoot << 8;
+        gWorld->nameSign->x -= overshoot;
+        gWorld->levelNumber->x -= overshoot;
+        gWorld->levelUpSign->x -= overshoot;
         REG_BUF_BG3HOFS += overshoot;
         owner->timer -= overshoot;
     }
     owner->timer = 0;
     REG_BUF_BG3HOFS = 0;
     tile_window_clear_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD);
-    if (fig->id == PART_ID_MARIO)
-        tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, BATTLE_PICTURE(gBattlePictureIds[0x24]),
-                              0x8000);
+    if (bro->id == PART_ID_MARIO)
+        tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD,
+                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_MARIO]), 0x8000);
     else
-        tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD, BATTLE_PICTURE(gBattlePictureIds[0x25]),
-                              0x8000);
+        tile_window_copy_rect(gWorld->tileWindow, 1, 3, 4, 0xE, 0xD,
+                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), 0x8000);
     width = 0xA8;
     i = 0;
     gain_x = 0x2A;
@@ -1124,7 +1080,7 @@ void level_up_slide_left(struct TaskNode *owner)
     row_y2 = 0x20;
     for (; i < 6; i++)
     {
-        gWorld->resultEntries[i] = result_count_add(
+        gWorld->resultCounts[i] = result_count_add(
             owner, gWorkBuf->after.list[i] - gWorkBuf->before.stats.list[i], gWorkBuf->before.stats.list[i],
             0x999, row_y2, row_y, row_y, 0xC, 0xC0, stat_x, width, gain_x, width);
         gain_x += 0x10;
@@ -1136,11 +1092,7 @@ void level_up_slide_left(struct TaskNode *owner)
     owner->fn = level_up_show_stats;
 }
 
-/* Draws a row of seven markers from the owner's position up to its sprite, while gWorld->cursor is
- * set (otherwise the owner's state is cleared). Each marker sits at the sprite's x - 4 (9 bits) and
- * the row's y positions are spread evenly from the owner's position; the row stops 0x12 short of
- * the sprite's y, or 0xE short when the sprite's action is 4. The markers go into the OAM buffer,
- * which the owner's cursor then moves past. */
+/* Draws the rope the bonus cursor hangs on: seven links between the top and the cursor. */
 void bonus_cursor_draw_rope(struct TaskNode *owner)
 {
     struct Sprite *sprite;
@@ -1172,6 +1124,8 @@ void bonus_cursor_draw_rope(struct TaskNode *owner)
     gSys.oamCur = oam;
 }
 
+/* The stats count up; the bar of each lights up when its number starts. A skips to the end of the count, another A
+ * ends it. Then the bros's stats are stored and the cursor for the bonus comes in. */
 void level_up_count_stats(struct TaskNode *owner)
 {
     s32 i;
@@ -1188,7 +1142,7 @@ void level_up_count_stats(struct TaskNode *owner)
     row = (u32)gBattlePictures;
     for (; i < 6; i++)
     {
-        if (gWorld->resultEntries[i]->u.gain->until == owner->timer + 1)
+        if (gWorld->resultCounts[i]->u.gain->until == owner->timer + 1)
             tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, layer, 6, 2,
                                   (void *)(gBattlePictures[*cell] + row), 0x8200);
         layer += 2;
@@ -1204,15 +1158,15 @@ void level_up_count_stats(struct TaskNode *owner)
         {
             owner->timer = 0x5C;
             tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC,
-                                  BATTLE_PICTURE(gBattlePictureIds[0x26]), 0x8200);
+                                  BATTLE_PICTURE(gBattlePictureIds[PICTURE_STAT_BARS]), 0x8200);
         }
     }
     else if (signedTimer == 0x5C)
     {
-        sound_stop_song(0x36);
+        sound_stop_song(SE_STATS_COUNT);
         if (gSys.keys[1].pressed & A_BUTTON)
         {
-            play_sound(0x79, -1);
+            play_sound(SE_COUNT, -1);
             owner->timer++;
         }
     }
@@ -1224,14 +1178,14 @@ void level_up_count_stats(struct TaskNode *owner)
     }
     else
     {
-        s32 partyIdx = owner->x;
-        struct BroStats *hero = &gParty->bros[partyIdx];
+        s32 index = owner->x;
+        struct BroStats *hero = &gParty->bros[index];
         struct Actor *arrows;
         struct Actor *cursor;
         struct Sprite *sprite;
         s16 rowY;
         struct TaskNode *task;
-        struct ActorPart *fig;
+        struct ActorPart *bro;
 
         hero->maxHpBase = gWorkBuf->after.stat.hp;
         hero->maxBpBase = gWorkBuf->after.stat.bp;
@@ -1247,7 +1201,7 @@ void level_up_count_stats(struct TaskNode *owner)
         arrows->mode.bits.side = 3;
         gWorld->active = NULL;
         cursor_place(arrows->baseX / 0x100, arrows->baseY / 0x100,
-                     0x70 - battle_map_camera_y(gWorld->battleMap), 3, 0x7003);
+                     0x70 - battle_map_camera_y(gWorld->battleMap), LEVEL_UP_CURSOR_COMES, SPRITE_LEVEL_UP);
         cursor = gWorld->cursor;
         rowY = 0x1C;
         sprite = cursor->sprite;
@@ -1255,64 +1209,41 @@ void level_up_count_stats(struct TaskNode *owner)
         task->y = rowY;
         task->obj = sprite;
         arrows->mode.bits.side = 3;
-        fig = owner->data;
-        sound_stop_song(0x79);
-        if (fig != NULL && fig->body.mode.bits.side == 1)
-        {
-            if (fig->id == PART_ID_MARIO)
-                fig_sprite_action_5(fig, 0x2003);
-            else
-                fig_sprite_action_5(fig, 0x2050);
-            fig->body.sprite->flags.bits.hold = 0;
-            fig->body.sprite->flags.bits.mode = ANIM_LOOP;
-        }
+        bro = owner->data;
+        sound_stop_song(SE_COUNT);
+        bro_stand(bro, 5);
         owner->fn = bonus_cursor_slide_in;
-        play_sound(0x162, -1);
+        play_sound(SE_BONUS_CURSOR, -1);
     }
 }
 
-/*
- * State: slides the scroll arrows and the stat row cursor in from the right, a pixel a frame, until
- * they are at screen x 0xD0. Then puts both exactly there, starts the cursor's action 4 on row 0
- * and hands over to bonus_cursor_ready.
- */
+/* The bonus cursor and its arrows come in from the right, a pixel a frame, up to x 0xD0. */
 void bonus_cursor_slide_in(struct TaskNode *owner)
 {
     struct Actor *arrows = gWorld->arrowsObj;
     struct Actor *cursor = gWorld->cursor;
-    s32 x;
     s32 screenX;
     s32 screenY;
     s32 screenZ;
     s32 stopX;
 
-    x = arrows->posX - 0x100;
-    arrows->posX = x;
-    cursor->posX = x;
-    x = arrows->posX;
-    screenX = x / 0x100;
+    cursor->posX = arrows->posX -= 0x100;
+    screenX = arrows->posX / 0x100;
     screenY = 0;
     screenZ = 0;
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
     if (screenX <= 0xD0)
     {
-        /* the camera's x plus 0xD0, in 8.8 fixed point */
-        stopX = battle_map_camera_x(gWorld->battleMap) << 8;
-        stopX += 0xD000;
+        stopX = (battle_map_camera_x(gWorld->battleMap) << 8) + 0xD000;
         arrows->posX = stopX;
         cursor->posX = stopX;
-        sprite_set_action(cursor, 4, 0, 0);
+        sprite_set_action(cursor, LEVEL_UP_CURSOR_TURNS, 0, 0);
         gWorld->commandCursor = 0;
         owner->fn = bonus_cursor_ready;
     }
 }
 
-/*
- * State: picking the stat row for the level-up bonus (gWorld->commandCursor, rows 0-5). Up/down (with
- * key repeat) move the cursor one row, wrapping round; the scroll arrows animate while up/down
- * are held. A confirms the row: the cursor plays action 6 and bonus_roulette_start starts the
- * bonus roulette.
- */
+/* Choosing the stat that gets the bonus: Up and Down move the cursor, which wraps around, A grabs the row. */
 void bonus_choose_stat(struct TaskNode *owner)
 {
     struct Actor *cursor = gWorld->cursor;
@@ -1331,23 +1262,15 @@ void bonus_choose_stat(struct TaskNode *owner)
     }
     if (row < 0)
     {
-        s32 x;
-        s32 y;
-
         row = 5;
-        x = cursor->baseX / 0x100;
-        y = cursor->baseY / 0x100;
-        cursor_set_position(x, y, 0x20 - battle_map_camera_y(gWorld->battleMap));
+        cursor_set_position(cursor->baseX / 0x100, cursor->baseY / 0x100,
+                            0x20 - battle_map_camera_y(gWorld->battleMap));
     }
     if (row > 5)
     {
-        s32 x;
-        s32 y;
-
         row = 0;
-        x = cursor->baseX / 0x100;
-        y = cursor->baseY / 0x100;
-        cursor_set_position(x, y, 0x70 - battle_map_camera_y(gWorld->battleMap));
+        cursor_set_position(cursor->baseX / 0x100, cursor->baseY / 0x100,
+                            0x70 - battle_map_camera_y(gWorld->battleMap));
     }
     if (row != gWorld->commandCursor)
     {
@@ -1377,12 +1300,15 @@ void bonus_choose_stat(struct TaskNode *owner)
     {
         if (arrows->sprite->anim != 0)
             sprite_set_action(arrows, 0, 0, 0);
-        sprite_set_action(cursor, 6, 0, 0);
+        sprite_set_action(cursor, LEVEL_UP_CURSOR_GRABS, 0, 0);
         play_sound(SE_MENU_CONFIRM, -1);
         owner->fn = bonus_roulette_start;
     }
 }
 
+/* Rolls the ten numbers (1-5) of the bonus roulette from two random rows of gBonusDigitTable. The table is chosen by how
+ * far the stat is behind (or ahead of) what the bro should have at his level, so a neglected stat gets more, and the
+ * numbers grow with the level. */
 void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 stat, s32 hero)
 {
     s32 table[4][20];
@@ -1540,36 +1466,27 @@ void bonus_digits_roll(u8 *digits, u32 level, u16 *statList, u16 *gains, u32 sta
     }
 }
 
-/*
- * Level-up state: once the stat cursor's confirm animation has finished, rolls the 10 bonus digits
- * for the chosen stat row (from the hero's level and that row's new stat and gain), plays the
- * cursor's action 7, starts the roulette sound 0x123 and lets bonus_roulette_run spin the
- * roulette.
- */
+/* Once the cursor has grabbed the row, the roulette with the ten numbers starts. */
 void bonus_roulette_start(struct TaskNode *owner)
 {
     struct Actor *cursor = gWorld->cursor;
 
     if (cursor->sprite->flags.bits.animDone)
     {
-        s32 heroIdx = owner->x;
-        struct BroStats *hero = &gParty->bros[heroIdx];
+        s32 index = owner->x;
+        struct BroStats *hero = &gParty->bros[index];
 
         bonus_digits_roll(gWorkBuf->bonusDigits, hero->level, gWorkBuf->after.list, gWorkBuf->gains.list,
-                          gWorld->commandCursor, heroIdx);
-        sprite_set_action(cursor, 7, 0, 0);
+                          gWorld->commandCursor, index);
+        sprite_set_action(cursor, LEVEL_UP_CURSOR_WAITS, 0, 0);
         owner->timer = 0;
         owner->fn = bonus_roulette_run;
-        play_sound(0x123, -1);
+        play_sound(SE_BONUS_ROULETTE, -1);
     }
 }
 
-/*
- * One frame of the hero panel's bonus roulette: each of the 10 digits stays for
- * framesPerDigit frames while it rolls in over the previous one. owner->timer packs
- * the frame and the digit index; owner->index holds the current digit as BCD.
- * Returns the new packed timer.
- */
+/* Draws a frame of the roulette and returns its new timer: the numbers follow each other every framesPerDigit frames and
+ * roll in from above. The current one is in owner->index (decimal digits). */
 u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit)
 {
     u32 frame;
@@ -1609,9 +1526,7 @@ u32 bonus_roulette_draw(struct TaskNode *owner, s32 framesPerDigit)
     return frame | digit << ROULETTE_DIGIT_SHIFT;
 }
 
-/* Digit input: the digit keeps spinning (bonus_roulette_draw). A locks it in and moves on to the
-   next column (bonus_roulette_slow_down); B sets the stat row cursor's action and hands over to
-   bonus_cursor_ready. */
+/* The roulette runs, 3 frames per number, until A stops it. B goes back to choosing the stat. */
 void bonus_roulette_run(struct TaskNode *owner)
 {
     struct Actor *cursor;
@@ -1626,16 +1541,15 @@ void bonus_roulette_run(struct TaskNode *owner)
     }
     else if (gSys.keys[1].pressed & B_BUTTON)
     {
-        sprite_set_action(cursor, 6, 0, 0xB);
+        sprite_set_action(cursor, LEVEL_UP_CURSOR_GRABS, 0, 0xB);
         cursor->sprite->animSpeed = 0xF0;
         play_sound(SE_MENU_BACK, -1);
         owner->fn = bonus_cursor_ready;
-        sound_stop_song(0x123);
+        sound_stop_song(SE_BONUS_ROULETTE);
     }
 }
 
-/* Draws the owner's value as digits in its row, one frame at a time. After 10 frames it spawns the
- * sprite that goes next to the digits, stops the song and moves to the free-draw state. */
+/* The number that has come up stands still for ten frames, then a star bursts beside it. */
 void bonus_roulette_stop(struct TaskNode *owner)
 {
     s32 rowY = ((gWorld->commandCursor << 1) + 5) << 3;
@@ -1646,7 +1560,7 @@ void bonus_roulette_stop(struct TaskNode *owner)
     draw_big_digits_mario(value, rightEdge, rowY, 0);
     if (++owner->timer > 9)
     {
-        sprite = sprite_create(0x7003, 8, 0, 1);
+        sprite = sprite_create(SPRITE_LEVEL_UP, LEVEL_UP_BURST, 0, 1);
         sprite_show(sprite);
         sprite->x = 0xB8;
         sprite->y = rowY + 0xA;
@@ -1654,70 +1568,51 @@ void bonus_roulette_stop(struct TaskNode *owner)
         owner->obj = sprite;
         owner->timer = 0;
         owner->fn = bonus_burst_wait;
-        sound_stop_song(0x123);
+        sound_stop_song(SE_BONUS_ROULETTE);
     }
 }
 
-/* Owner state for the level-up bonus: draws the points waiting in owner->index (BCD) beside
- * the stat row picked in gWorld->commandCursor. After ten frames it converts them to decimal, shows
- * them as a display entry next to that row, adds them to the hero's stat (capped at 999) and
- * moves on to bonus_count_up. */
+/* The points of the bonus (decimal digits in owner->index) stand beside the row for ten frames, then they are added to the
+ * bro's stat, and the row counts up. */
 void bonus_add_points(struct TaskNode *owner)
 {
     u8 statRow = gWorld->commandCursor;
-    s32 statRowX2 = statRow << 1;
-    s32 rowSlot = (statRowX2 + 5) << 3;
+    s32 rowY = (statRow * 2 + 5) * 8;
     s32 points = owner->index;
     s32 rightEdge = number_right_edge(points, 0xB8);
-    s32 timer;
 
-    draw_big_digits_mario(points, rightEdge, rowSlot, 0);
-    timer = (u16)owner->timer + 1;
-    owner->timer = timer;
-    if ((s16)timer > 9)
+    draw_big_digits_mario(points, rightEdge, rowY, 0);
+    if (++owner->timer > 9)
     {
         u16 bcd = owner->index;
         struct ResultCount *entry;
         struct BroStats *hero;
 
         owner->index = (bcd & 0xF) + ((s16)bcd >> 4) * 10;
-        gWorld->resultEntries[statRow]->fn = NULL;
-        entry =
-            result_count_add(owner, owner->index, gWorkBuf->after.list[statRow], 0x999, 0, 0, 0x20, 0xC,
-                             (owner->index <= 9) ? 0xBC : 0xC0, rowSlot, 0xA8, (statRow << 4) + 0x2A, 0xA8);
-        gWorld->resultEntries[statRow] = entry;
+        gWorld->resultCounts[statRow]->fn = NULL;
+        entry = result_count_add(owner, owner->index, gWorkBuf->after.list[statRow], 0x999, 0, 0, 0x20, 0xC,
+                                 (owner->index <= 9) ? 0xBC : 0xC0, rowY, 0xA8, (statRow << 4) + 0x2A, 0xA8);
+        gWorld->resultCounts[statRow] = entry;
         hero = &gParty->bros[owner->x];
         switch (gWorld->commandCursor)
         {
-        case 0:
-            hero->maxHpBase += owner->index;
-            if (hero->maxHpBase > 0x3E7)
-                hero->maxHpBase = 0x3E7;
+        case BONUS_HP:
+            ADD_POINTS(hero->maxHpBase, owner->index)
             break;
-        case 1:
-            hero->maxBpBase += owner->index;
-            if (hero->maxBpBase > 0x3E7)
-                hero->maxBpBase = 0x3E7;
+        case BONUS_BP:
+            ADD_POINTS(hero->maxBpBase, owner->index)
             break;
-        case 2:
-            hero->powBase += owner->index;
-            if (hero->powBase > 0x3E7)
-                hero->powBase = 0x3E7;
+        case BONUS_POW:
+            ADD_POINTS(hero->powBase, owner->index)
             break;
-        case 3:
-            hero->defBase += owner->index;
-            if (hero->defBase > 0x3E7)
-                hero->defBase = 0x3E7;
+        case BONUS_DEF:
+            ADD_POINTS(hero->defBase, owner->index)
             break;
-        case 4:
-            hero->speedBase += owner->index;
-            if (hero->speedBase > 0x3E7)
-                hero->speedBase = 0x3E7;
+        case BONUS_SPEED:
+            ADD_POINTS(hero->speedBase, owner->index)
             break;
-        case 5:
-            hero->stacheBase += owner->index;
-            if (hero->stacheBase > 0x3E7)
-                hero->stacheBase = 0x3E7;
+        case BONUS_STACHE:
+            ADD_POINTS(hero->stacheBase, owner->index)
             break;
         }
         owner->timer = 1;
@@ -1725,39 +1620,23 @@ void bonus_add_points(struct TaskNode *owner)
     }
 }
 
-static inline void fig_sprite_action(struct ActorPart *fig, u32 action)
-{
-    sprite_set_action(&fig->body, 6, action, 0);
-}
-
-/* Owner state after the points are tallied: counts owner->timer up to 0x2C, starting song 0x79
- * (play_sound queues a song at a volume) at 0x20. Then stops the song, puts the figure (if
- * it is idle) back into its standing action, makes its sprite visible again and waits for the
- * object to go active (level_up_wait_pose). */
+/* The stat counts up by the bonus; then the bro shows his pose again. */
 void bonus_count_up(struct TaskNode *owner)
 {
-    struct ActorPart *fig;
+    struct ActorPart *bro;
 
     if (owner->timer <= 0x2B)
     {
         if (owner->timer == 0x20)
-            play_sound(0x79, -1);
+            play_sound(SE_COUNT, -1);
         owner->timer++;
     }
     else
     {
-        sound_stop_song(0x79);
-        fig = owner->data;
-        if (fig != NULL && fig->body.mode.bits.side == 1)
-        {
-            if (fig->id == PART_ID_MARIO)
-                fig_sprite_action(fig, 0x2003);
-            else
-                fig_sprite_action(fig, 0x2050);
-            fig->body.sprite->flags.bits.hold = 0;
-            fig->body.sprite->flags.bits.mode = ANIM_LOOP;
-        }
-        fig->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        sound_stop_song(SE_COUNT);
+        bro = owner->data;
+        bro_stand(bro, 6);
+        bro->body.sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner->fn = level_up_wait_pose;
     }
 }
@@ -1770,33 +1649,31 @@ struct Actor;
 extern u8 gHeapTagGameOverWipe[];
 struct PaletteFader;
 
-/* Level-up screen, once A is pressed: recalculates the shown hero's stats and gives its figure the new
- * level, then level_up_find_bro looks for a hero with another level up. If it's the other hero, a
- * task moves this figure back (level_up_bro_returns) and the screen goes on to level_up_wait_load;
- * the same hero again goes to level_up_bro_jumps. No more level ups: battle_end_load_bros. */
+/* A ends the level up: the bro's stats are worked out anew, and the next level up starts, of the same bro at once, of the
+ * other one after this one has gone back. Without another one the battle ends. */
 void level_up_wait_key(struct TaskNode *owner)
 {
-    struct BroStats *member;
-    struct ActorPart *figure;
+    struct BroStats *stats;
+    struct ActorPart *bro;
     struct TaskNode *task;
-    s32 partyIndex;
+    s32 index;
 
     if ((gSys.keys[1].pressed ^ A_BUTTON) & A_BUTTON)
     {
         return;
     }
-    partyIndex = owner->x;
-    member = &gParty->bros[partyIndex];
-    recalc_char_stats(partyIndex);
-    figure = owner->data;
-    figure->level = member->level;
+    index = owner->x;
+    stats = &gParty->bros[index];
+    recalc_char_stats(index);
+    bro = owner->data;
+    bro->level = stats->level;
     level_up_find_bro(owner);
     if (owner->fn != battle_end_load_bros)
     {
-        if (owner->data != figure)
+        if (owner->data != bro)
         {
             task = task_list_add(&gWorld->lateTasks, level_up_bro_returns);
-            task->data = figure;
+            task->data = bro;
             battle_fade_resume(1, -1);
             gWorld->fader->fadeFrames = 0x20;
             gWorld->fader->fadeLevel = 0xC;
@@ -1809,22 +1686,19 @@ void level_up_wait_key(struct TaskNode *owner)
     }
 }
 
-/* Draws frame 0 of the animated border strip (gBattlePictures entry gBattlePictureIds[0x27], an offset
- * from gBattlePictures) as the 30x2-cell top (row 0) and bottom (row 18) of tilemap 1 with palette 8
- * (+0x8000), then lets level_up_border_anim flip between its two frames (posX), timer from 0. */
+/* Draws the border at the top and the bottom of the screen; level_up_border_anim moves it. */
 void level_up_border_start(struct TaskNode *owner)
 {
-    tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 2, BATTLE_PICTURE(gBattlePictureIds[0x27]),
-                          0x8000);
-    tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2, BATTLE_PICTURE(gBattlePictureIds[0x27]),
-                          0x8000);
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 2,
+                          BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]), 0x8000);
+    tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2,
+                          BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]), 0x8000);
     owner->x = 0; /* border frame */
     owner->timer = 0;
     owner->fn = level_up_border_anim;
 }
 
-/* Task state for the map border: every 13 frames it swaps the border strip between its two frames
- * (owner->posX, 0 or 1) and redraws the top and bottom rows of tilemap 1 with it. */
+/* The border changes between its two frames every 13 frames. */
 void level_up_border_anim(struct TaskNode *owner)
 {
     u16 timer = owner->timer;
@@ -1836,15 +1710,15 @@ void level_up_border_anim(struct TaskNode *owner)
         owner->timer = 0;
         owner->x = owner->x ^ 1;
         tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0, 0x1E, 2,
-                              (u16 *)BATTLE_PICTURE(gBattlePictureIds[0x27]) + owner->x * 2, 0x8000);
+                              (u16 *)BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]) + owner->x * 2,
+                              0x8000);
         tile_window_copy_rect(gWorld->tileWindow, 1, 0, 0x12, 0x1E, 2,
-                              (u16 *)BATTLE_PICTURE(gBattlePictureIds[0x27]) + owner->x * 2, 0x8000);
+                              (u16 *)BATTLE_PICTURE(gBattlePictureIds[PICTURE_BORDER]) + owner->x * 2,
+                              0x8000);
     }
 }
 
-/* Task state: moves the owner's figure toward its destination at 4 pixels a frame (set_velocity_3d). Once
- * it is within 18 pixels it snaps onto the destination, sets all four 2-bit fields of its sprite's
- * byte 0x1F to 2 and ends the task. */
+/* The bro goes back to his place, 4 pixels a frame. */
 void level_up_bro_returns(struct TaskNode *owner)
 {
     struct ActorPart *obj;
@@ -1870,50 +1744,43 @@ void level_up_bro_returns(struct TaskNode *owner)
     }
 }
 
-/* Counts the owner's timer down; when it runs out, shows the hero's byte 0x30 as two BCD
- * digits (the tens digit only when non-zero) in VRAM tile rows 0x49/0x4A, after clearing the
- * digit tile area, and moves the owner on to level_up_ring_start. */
+/* After a pause the digits of the new level are copied to the tiles of the big number, and the stars appear. */
 void level_up_new_number(struct TaskNode *owner)
 {
     u32 digits;
-    u32 vramBase;
-    u8 **memRoutines;
-    s32 heroIdx;
+    u8 *vram;
+    s32 index;
     struct BroStats *hero;
 
     if (owner->timer > 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
-        heroIdx = owner->x;
-        hero = &gParty->bros[heroIdx];
+        index = owner->x;
+        hero = &gParty->bros[index];
         digits = to_bcd(hero->level);
-        gWorld->digitObj->obj = (void *)digits;
-        gWorld->digitObj->timer = 0x1E;
-        memRoutines = &gMemRoutines;
-        vramBase = 0x06010000;
-        ((void (*)(u32, void *, u32))*memRoutines)(0, (void *)0x06017200, 0x400);
-        MEM_COPY((u8 *)((((digits & 0xF) * 2 + 0x49) << 5) + vramBase), (u8 *)(vramBase + 0x72C0), 0x20);
-        MEM_COPY((u8 *)((((digits & 0xF) * 2 + 0x4A) << 5) + vramBase), (u8 *)(vramBase + 0x7340), 0x20);
+        gWorld->levelNumber->obj = (void *)digits;
+        gWorld->levelNumber->timer = 0x1E;
+        vram = (u8 *)OBJ_VRAM;
+        MEM_FILL(0, vram + 0x7200, 0x400);
+        MEM_COPY(vram + ((digits & 0xF) * 2 + 0x49) * 0x20, vram + 0x72C0, 0x20);
+        MEM_COPY(vram + ((digits & 0xF) * 2 + 0x4A) * 0x20, vram + 0x7340, 0x20);
         digits >>= 4;
         if (digits != 0)
         {
-            MEM_COPY((u8 *)((((digits & 0xF) * 2 + 0x49) << 5) + vramBase), (u8 *)(vramBase + 0x74A0), 0x20);
-            MEM_COPY((u8 *)((((digits & 0xF) * 2 + 0x4A) << 5) + vramBase), (u8 *)(vramBase + 0x7520), 0x20);
+            MEM_COPY(vram + ((digits & 0xF) * 2 + 0x49) * 0x20, vram + 0x74A0, 0x20);
+            MEM_COPY(vram + ((digits & 0xF) * 2 + 0x4A) * 0x20, vram + 0x7520, 0x20);
         }
         owner->fn = level_up_ring_start;
     }
 }
 
-/* Battle state that builds the hero's orbiting sprites: copies the picture for the hero (the party's
- * or a non-party one) into the map source, spawns the orbit root (0x7003) at the point of gWorld->digitObj,
- * and links 12 sprite nodes to it, the others spaced evenly on a circle 0x30 pixels out. Then it
- * hands over to level_up_ring_grow. */
+/* Shows the big picture of the bro and lets a ring of twelve stars burst from the middle. */
 void level_up_ring_start(struct TaskNode *owner)
 {
-    struct ActorPart *fig;
+    struct ActorPart *bro;
     struct Actor *orbit;
     struct DrawNode *orbitLink;
     struct SpriteNode *node;
@@ -1922,25 +1789,25 @@ void level_up_ring_start(struct TaskNode *owner)
     s32 x;
     s32 y;
 
-    if (gWorld->digitObj->timer > 0)
+    if (gWorld->levelNumber->timer > 0)
     {
         return;
     }
-    fig = owner->data;
-    if (fig->id == PART_ID_MARIO)
+    bro = owner->data;
+    if (bro->id == PART_ID_MARIO)
     {
-        tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, BATTLE_PICTURE(gBattlePictureIds[0x24]),
-                              0x8000);
+        tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD,
+                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_MARIO]), 0x8000);
     }
     else
     {
-        tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD, BATTLE_PICTURE(gBattlePictureIds[0x25]),
-                              0x8000);
+        tile_window_copy_rect(gWorld->tileWindow, 1, 8, 4, 0xE, 0xD,
+                              BATTLE_PICTURE(gBattlePictureIds[PICTURE_LUIGI]), 0x8000);
     }
     x = battle_map_camera_x(gWorld->battleMap) + 0x78;
     y = battle_map_camera_y(gWorld->battleMap) + 0xA0;
-    orbit = actor_spawn(NULL, 0x7003, x, y, 0x50, 0, 1);
-    sprite_set_action(orbit, 2, 0, 0);
+    orbit = actor_spawn(NULL, SPRITE_LEVEL_UP, x, y, 0x50, 0, 1);
+    sprite_set_action(orbit, LEVEL_UP_STAR, 0, 0);
     SPRITE_SET_PRIORITIES(orbit->sprite, 0);
     orbit->work.circle.radius = 0x30;
     orbit->posX += (gCosineTable[0] / 0x40) * orbit->work.circle.radius;
@@ -1960,11 +1827,10 @@ void level_up_ring_start(struct TaskNode *owner)
     }
     gWorld->ringObj = orbit;
     owner->fn = level_up_ring_grow;
-    play_sound(0x3E, -1);
+    play_sound(SE_LEVEL_UP_STARS, -1);
 }
 
-/* Spreads the chain's twelve nodes on a circle around the focus object; the radius grows by 6
-   per call, and at 160 the chain is released and the owner waits 0x28 frames. */
+/* The ring grows by 6 pixels a frame until it has left the screen. */
 void level_up_ring_grow(struct TaskNode *owner)
 {
     struct Actor *chain;
@@ -1994,71 +1860,56 @@ void level_up_ring_grow(struct TaskNode *owner)
     }
 }
 
-/* The battle figures take over the stats from the party data, which the level-up screen may have changed. */
+/* The bro takes over his stats from the party data. */
+#define BRO_LOAD_STATS(bro)                                    \
+    {                                                          \
+        struct BroStats *stats = gParty->bros - (bro)->id - 1; \
+                                                               \
+        (bro)->body.mode.bits.side = SIDE_HERO;                \
+        (bro)->level = stats->level;                           \
+        (bro)->hp = stats->hp != 0 ? stats->hp : 1;            \
+        (bro)->maxHp = stats->maxHp;                           \
+        (bro)->speed = stats->speed;                           \
+        (bro)->pow = stats->pow;                               \
+        (bro)->def = stats->def;                               \
+        (bro)->stache = stats->stache;                         \
+        (bro)->bp = stats->bp;                                 \
+        (bro)->maxBp = stats->maxBp;                           \
+        (bro)->gearEffect[0] = stats->gearStat[1] + 1;         \
+        (bro)->gearEffect[1] = stats->gearStat[3] + 1;         \
+        (bro)->gearEffect[2] = stats->gearStat[4] + 1;         \
+    }
+
+/* The battle bros take over the stats from the party data, which the level-up screen may have changed. */
 void battle_end_load_bros(struct TaskNode *owner)
 {
-    struct BroStats *member;
-    struct ActorPart *fig;
-    u16 hp;
-    u16 partyHp;
+    struct ActorPart *bro;
 
-    fig = gWorld->fig[0];
-    member = gParty->bros - fig->id - 1;
-    fig->body.mode.bits.side = SIDE_HERO;
-    fig->level = member->level;
-    partyHp = member->hp;
-    hp = 1;
-    if (partyHp != 0)
-    {
-        hp = partyHp;
-    }
-    fig->hp = hp;
-    fig->maxHp = member->maxHp;
-    fig->speed = member->speed;
-    fig->pow = member->pow;
-    fig->def = member->def;
-    fig->stache = member->stache;
-    fig->bp = member->bp;
-    fig->maxBp = member->maxBp;
-    fig->gearEffect[0] = member->gearStat[1] + 1;
-    fig->gearEffect[1] = member->gearStat[3] + 1;
-    fig->gearEffect[2] = member->gearStat[4] + 1;
-
-    fig = gWorld->fig[1];
-    if (fig != NULL)
-    {
-        member = gParty->bros - fig->id - 1;
-        fig->body.mode.bits.side = SIDE_HERO;
-        fig->level = member->level;
-        partyHp = member->hp;
-        hp = 1;
-        if (partyHp != 0)
-        {
-            hp = partyHp;
-        }
-        fig->hp = hp;
-        fig->maxHp = member->maxHp;
-        fig->speed = member->speed;
-        fig->pow = member->pow;
-        fig->def = member->def;
-        fig->stache = member->stache;
-        fig->bp = member->bp;
-        fig->maxBp = member->maxBp;
-        fig->gearEffect[0] = member->gearStat[1] + 1;
-        fig->gearEffect[1] = member->gearStat[3] + 1;
-        fig->gearEffect[2] = member->gearStat[4] + 1;
-    }
+    bro = gWorld->heroes[0];
+    BRO_LOAD_STATS(bro)
+    bro = gWorld->heroes[1];
+    if (bro != NULL)
+        BRO_LOAD_STATS(bro)
     set_cur_flags_pending(0x10);
     owner->timer = 1;
     owner->fn = battle_end_finish;
 }
 
+/* The bro's HP (at least 1) and BP go back to the party data. */
+#define BRO_SAVE_POINTS(bro)                           \
+    index = ~(bro)->id;                                \
+    stats = &gParty->bros[index];                      \
+    stats->hp = gWorld->slots[index + SLOT_MARIO]->hp; \
+    stats->bp = gWorld->slots[index + SLOT_MARIO]->bp; \
+    if (stats->hp == 0)                                \
+        stats->hp = 1;
+
 /* Waits until the battle's script is over and the screen dark. A lost battle shows the game over scene first;
  * then HP and BP are written back and the battle ends. */
 void battle_end_finish(struct TaskNode *owner)
 {
-    s32 partyIndex;
-    struct BroStats *member;
+    s32 index;
+    struct BroStats *stats;
 
     if (owner->timer != 0)
     {
@@ -2074,24 +1925,10 @@ void battle_end_finish(struct TaskNode *owner)
         if (!gWorld->turnFlags.bits.menuOpen)
         {
             music_stop(1);
-            partyIndex = ~gWorld->fig[0]->id;
-            member = &gParty->bros[partyIndex];
-            member->hp = gWorld->slots[partyIndex + SLOT_MARIO]->hp;
-            member->bp = gWorld->slots[partyIndex + SLOT_MARIO]->bp;
-            if (member->hp == 0)
+            BRO_SAVE_POINTS(gWorld->heroes[0])
+            if (gWorld->heroes[1] != NULL)
             {
-                member->hp = 1;
-            }
-            if (gWorld->fig[1] != NULL)
-            {
-                partyIndex = ~gWorld->fig[1]->id;
-                member = &gParty->bros[partyIndex];
-                member->hp = gWorld->slots[partyIndex + SLOT_MARIO]->hp;
-                member->bp = gWorld->slots[partyIndex + SLOT_MARIO]->bp;
-                if (member->hp == 0)
-                {
-                    member->hp = 1;
-                }
+                BRO_SAVE_POINTS(gWorld->heroes[1])
             }
             gbplayer_link_close();
             owner->fn = NULL;
@@ -2099,9 +1936,7 @@ void battle_end_finish(struct TaskNode *owner)
     }
 }
 
-/* Loads the three texts hint_text_next cycles through (heroTexts) from entry `entry` of
- * gHintTexts in the current language (0 where the entry has none), restarting the
- * cycle (heroTextIndex) first when the voice window is open. */
+/* Sets the texts the hint window shows in turn: an entry of gHintTexts, in the language. */
 void hint_texts_set(u32 entry)
 {
     if (gWorld->hintWindow != NULL)
@@ -2113,10 +1948,8 @@ void hint_texts_set(u32 entry)
     gWorld->hintTexts[2] = gHintTexts[entry][2] != NULL ? gHintTexts[entry][2][gSys.lang] : NULL;
 }
 
-/* Returns the next non-zero text of the three hint_texts_set loaded, cycling heroTextIndex through
- * 0, 1, 2. The second text is a table of 8 texts per hero: it is resolved with commandCount, taking
- * hero 1's half when the current object is party member 1 (notPartyIndex ~1), and is first swapped
- * for gHintControlsOneBlock when it is gHintControls and commandCount is at most 1. */
+/* The next text of the hint window. The second one is a table of the controls, 8 (enum HintMode) for each bro; there is
+ * another table for a ring with only one block. */
 u8 *hint_text_next(void)
 {
     void *text;
@@ -2154,9 +1987,8 @@ u8 *hint_text_next(void)
     return text;
 }
 
-/* Returns 1 when the battle is idle, so a state may go on: gWorld->blockingTasks and modelTasks are clear and
-   none of the 8 slots is going down or held. If popupBusy is
-   set, it clears it and returns 0, so the caller waits one more frame. Returns 0 otherwise. */
+/* 1 when nothing is going on in the battle, so its next state may start: no task that blocks it, nobody who falls or
+ * is held. A popup that is still busy costs one more frame. */
 u8 battle_is_idle(void)
 {
     s32 i;
@@ -2216,6 +2048,7 @@ void reward_add(s32 icon, s32 amount)
     gWorld->status.bits.count++;
 }
 
+/* Draws the icons of the rewards. */
 void reward_icons_draw(void)
 {
     struct Sys *sys2;
@@ -2251,75 +2084,83 @@ void reward_icons_draw(void)
     sys2->oamCur = dst;
 }
 
-/* A sign appears over the first bro */
+/* The scene in which one bro (number soloCount) has found out that their attack has an advanced form and tells the
+ * other (brosCount) about it, with emotes and gestures */
+
+#define SPRITE_EMOTE 0x8004
+
+/* Actions of SPRITE_EMOTE; gEmoteDurations has their times */
+enum HintEmote
+{
+    EMOTE_NOTICES = 0,
+    EMOTE_ASKS = 1,
+    EMOTE_IDEA = 3
+};
+
+/* Puts an emote over a bro; it stops at its last picture. */
+#define EMOTE_OVER_BRO(emote, bro)                                                  \
+    (emote)->x = (bro)->baseX / 0x100;                                              \
+    (emote)->y = ((bro)->baseY - (bro)->baseZ) / 0x100 + (bro)->ofsY - (bro)->ofsZ; \
+    (emote)->flags.bits.mode = ANIM_HOLD_LAST;
+
+/* The first bro has an idea. */
 void hint_scene_notice(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else if (!(u8)is_unpacking())
     {
         struct ActorPart *hero = gWorld->slots[gWorld->soloCount + SLOT_MARIO];
         struct Actor *pose = &hero->body;
-        struct Sprite *marker;
-        s32 y;
+        struct Sprite *emote;
 
-        sprite_set_action(&hero->body, 0, gWorld->soloCount ? 0x2067 : 0x2038, 0);
-        marker = sprite_create(0x8004, 3, 2, 0);
-        owner->obj = marker;
-        sprite_show(marker);
-        /* positions are in 1/256 pixels; the screen y is y - z */
-        marker->x = pose->baseX / 0x100;
-        y = (pose->baseY - pose->baseZ) / 0x100;
-        marker->y = hero->body.ofsY + y - hero->body.ofsZ;
-        /* MsBits mode (bits 1-2) = 1 */
-        marker->flags.bits.mode = ANIM_HOLD_LAST;
-        owner->timer = gEmoteDurations[3];
+        sprite_set_action(&hero->body, 0, gWorld->soloCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
+        emote = sprite_create(SPRITE_EMOTE, EMOTE_IDEA, 2, 0);
+        owner->obj = emote;
+        sprite_show(emote);
+        EMOTE_OVER_BRO(emote, pose)
+        owner->timer = gEmoteDurations[EMOTE_IDEA];
         owner->fn = hint_scene_other_turns;
         play_sound(gWorld->soloCount ? 0xFD : 0xEF, -1);
     }
 }
 
+/* The other bro turns to him. */
 void hint_scene_other_turns(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
         sprite_hide(owner->obj);
         sprite_set_action(&gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body, gWorld->brosCount ? 1 : 4,
-                          gWorld->brosCount ? 0x204E : 0x2001, 0);
+                          gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK, 0);
         owner->timer = 0x10;
         enter_task_state(owner, hint_scene_other_asks);
     }
 }
 
+/* The other bro asks. */
 void hint_scene_other_asks(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
         struct ActorPart *hero = gWorld->slots[gWorld->brosCount + SLOT_MARIO];
         struct Actor *pose = &hero->body;
-        struct Sprite *marker = owner->obj;
-        s32 y;
+        struct Sprite *emote = owner->obj;
 
-        /* signedTimer is 0 here */
-        sprite_set_anim(marker, 1, -1, NULL, 0);
-        sprite_show(marker);
-        /* positions are in 1/256 pixels; the screen y is y - z */
-        marker->x = pose->baseX / 0x100;
-        y = (pose->baseY - pose->baseZ) / 0x100;
-        marker->y = hero->body.ofsY + y - hero->body.ofsZ;
-        /* MsBits mode (bits 1-2) = 1 */
-        marker->flags.bits.mode = ANIM_HOLD_LAST;
-        owner->timer = gEmoteDurations[1];
+        sprite_set_anim(emote, EMOTE_ASKS, -1, NULL, 0);
+        sprite_show(emote);
+        EMOTE_OVER_BRO(emote, pose)
+        owner->timer = gEmoteDurations[EMOTE_ASKS];
         owner->fn = hint_scene_asked;
         play_sound(0x29, -1);
     }
@@ -2330,80 +2171,71 @@ void hint_scene_tell(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
         struct Actor *body = &gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body;
-        struct Sprite *marker = owner->obj;
-        s32 y;
+        struct Sprite *emote = owner->obj;
 
         sprite_set_action(body, 1, 0, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         switch (gSys.lang)
         {
         case 0:
-            hidden_sprite_set_id(marker, 0x2088);
+            hidden_sprite_set_id(emote, 0x2088);
             break;
         case 1:
-            hidden_sprite_set_id(marker, 0x20A2);
+            hidden_sprite_set_id(emote, 0x20A2);
             break;
         case 2:
-            hidden_sprite_set_id(marker, 0x209E);
+            hidden_sprite_set_id(emote, 0x209E);
             break;
         case 3:
-            hidden_sprite_set_id(marker, 0x209A);
+            hidden_sprite_set_id(emote, 0x209A);
             break;
         case 4:
-            hidden_sprite_set_id(marker, 0x20A6);
+            hidden_sprite_set_id(emote, 0x20A6);
             break;
         }
-        sprite_set_anim(marker, 6, -1, NULL, 0);
-        sprite_show(marker);
-        marker->x = body->baseX / 0x100;
-        y = (body->baseY - body->baseZ) / 0x100;
-        marker->y = body->ofsY + y - body->ofsZ;
-        marker->flags.bits.mode = ANIM_HOLD_LAST;
+        sprite_set_anim(emote, 6, -1, NULL, 0);
+        sprite_show(emote);
+        EMOTE_OVER_BRO(emote, body)
         play_sound(0x155, -1);
         owner->timer = 0x40;
         enter_task_state(owner, hint_scene_told);
     }
 }
 
+/* The other bro does not get it at once. */
 void hint_scene_other_wonders(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
         struct ActorPart *hero = gWorld->slots[gWorld->brosCount + SLOT_MARIO];
         struct Actor *pose = &hero->body;
-        struct Sprite *marker = owner->obj;
-        s32 y;
+        struct Sprite *emote = owner->obj;
 
-        hidden_sprite_set_id(marker, 0x8004);
-        /* signedTimer is 0 here */
-        sprite_set_anim(marker, 0, -1, NULL, 0);
-        sprite_show(marker);
-        /* positions are in 1/256 pixels; the screen y is y - z */
-        marker->x = pose->baseX / 0x100;
-        y = (pose->baseY - pose->baseZ) / 0x100;
-        marker->y = hero->body.ofsY + y - hero->body.ofsZ;
-        /* MsBits mode (bits 1-2) = 1 */
-        marker->flags.bits.mode = ANIM_HOLD_LAST;
-        owner->timer = gEmoteDurations[0];
+        hidden_sprite_set_id(emote, SPRITE_EMOTE);
+        sprite_set_anim(emote, EMOTE_NOTICES, -1, NULL, 0);
+        sprite_show(emote);
+        EMOTE_OVER_BRO(emote, pose)
+        owner->timer = gEmoteDurations[EMOTE_NOTICES];
         owner->fn = hint_scene_other_gets_it;
         play_sound(0x28, -1);
     }
 }
 
+/* Now he has understood. */
 void hint_scene_other_gets_it(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
@@ -2411,13 +2243,14 @@ void hint_scene_other_gets_it(struct TaskNode *owner)
 
         hidden_sprite_release(owner->obj);
         hero = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
-        sprite_set_action(hero, 3, gWorld->brosCount ? 0x2067 : 0x2038, 0);
+        sprite_set_action(hero, 3, gWorld->brosCount ? SPRITE_LUIGI_HINT : SPRITE_MARIO_HINT, 0);
         hero->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner->fn = hint_scene_cheer;
         play_sound(gWorld->brosCount ? 0x102 : 0xE9, -1);
     }
 }
 
+/* Both are happy. */
 void hint_scene_cheer(struct TaskNode *owner)
 {
     struct Actor *body;
@@ -2425,7 +2258,8 @@ void hint_scene_cheer(struct TaskNode *owner)
     body = &gWorld->slots[gWorld->brosCount + SLOT_MARIO]->body;
     if (body->sprite->flags.bits.animDone)
     {
-        sprite_set_action(body, gWorld->brosCount ? 1 : 4, gWorld->brosCount ? 0x204E : 0x2001, 0);
+        sprite_set_action(body, gWorld->brosCount ? 1 : 4,
+                          gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK, 0);
         body = &gWorld->slots[gWorld->soloCount + SLOT_MARIO]->body;
         sprite_set_action(body, 3, 0, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -2434,11 +2268,12 @@ void hint_scene_cheer(struct TaskNode *owner)
     }
 }
 
+/* They go back to their fighting stance, and the next turn starts. */
 void hint_scene_end(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
@@ -2449,13 +2284,8 @@ void hint_scene_end(struct TaskNode *owner)
     }
 }
 
-static inline struct PaletteFader *menu_root(void)
-{
-    return gWorld->fader;
-}
-
 /* Game over, second step: once the timer has run out and nothing else is busy, shows the "game over" sprite of
- * the language (0x7009) just above the screen and darkens every palette except its own and those of the fallen
+ * the language (SPRITE_GAME_OVER) just above the screen and darkens every palette except its own and those of the fallen
  * heroes, whose panels go. */
 void game_over_show_text(struct TaskNode *owner)
 {
@@ -2468,26 +2298,26 @@ void game_over_show_text(struct TaskNode *owner)
 
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else if (!(u8)is_unpacking())
     {
         for (i = 0; i < 8; i++)
             palette_anim_stop(gWorld->fader, i, 0);
 
-        menu = sprite_create(0x7009, gSys.lang, 0, 1);
-        gWorld->markerSprite = menu;
+        menu = sprite_create(SPRITE_GAME_OVER, gSys.lang, 0, 1);
+        gWorld->nameSign = menu;
         sprite_show(menu);
         menu->x = 0x78;
         menu->y = 0xFFF0; /* -16: just above the screen, game_over_text_falls brings it down */
         menu->depth = 0;
         menu->flags.bits.hold = 1;
         bgMask = 0xFFFF;
-        heroMask = gWorld->fig[0]->body.sprite->palMask;
+        heroMask = gWorld->heroes[0]->body.sprite->palMask;
         menuMask = menu->palMask;
-        if (gWorld->fig[1] != NULL)
+        if (gWorld->heroes[1] != NULL)
         {
-            objMask = ~(gWorld->fig[1]->body.sprite->palMask | heroMask | menuMask);
+            objMask = ~(gWorld->heroes[1]->body.sprite->palMask | heroMask | menuMask);
         }
         else
         {
@@ -2506,11 +2336,11 @@ void game_over_text_falls(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
-        struct Sprite *menu = gWorld->markerSprite;
+        struct Sprite *menu = gWorld->nameSign;
         s32 newY;
 
         newY = (u16)menu->y + 0x10;
@@ -2533,7 +2363,7 @@ void game_over_wipe_start(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
@@ -2541,7 +2371,7 @@ void game_over_wipe_start(struct TaskNode *owner)
         struct Actor *pose;
         void *task;
 
-        pose = &world->fig[world->fig[1] != NULL && world->ko.bits.hero]->body;
+        pose = &world->heroes[world->heroes[1] != NULL && world->ko.bits.hero]->body;
         gWorkBuf->before.wipeCircle.x = pose->baseX / 0x100;
         gWorkBuf->before.wipeCircle.y = (pose->baseY - pose->baseZ) / 0x100 - 8;
         gWorkBuf->before.wipeCircle.radius = 0xF0;
@@ -2587,7 +2417,7 @@ void game_over_end(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
@@ -2643,7 +2473,7 @@ void game_over_wait_panels(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else if (((u32)gWorld->hpPanels[0] | (u32)gWorld->hpPanels[1]) == 0)
     {
@@ -2653,15 +2483,15 @@ void game_over_wait_panels(struct TaskNode *owner)
     }
 }
 
-/* The battle is lost: loads the "game over" sprite (0x7009) and starts the scene as a task of its own. */
+/* The battle is lost: loads the "game over" sprite (SPRITE_GAME_OVER) and starts the scene as a task of its own. */
 void game_over_start(void)
 {
     struct World *world = gWorld;
 
     world->ko.bits.gameOver = 1;
     world->turnFlags.bits.menuOpen = 1;
-    load_sprite_tiles(0x7009);
-    load_sprite_tile_map(0x7009);
+    load_sprite_tiles(SPRITE_GAME_OVER);
+    load_sprite_tile_map(SPRITE_GAME_OVER);
     MEM_FILL(0x80008000, (void *)0x0600F800, 0x500);
     ((struct TaskNode *)late_task_add(game_over_show_text, NULL))->timer = 0;
 }
@@ -2681,7 +2511,7 @@ void hint_scene_gesture(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
@@ -2696,7 +2526,7 @@ void hint_scene_told(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
@@ -2710,7 +2540,7 @@ void hint_scene_asked(struct TaskNode *owner)
 {
     if (owner->timer != 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
@@ -2726,13 +2556,13 @@ void hint_scene_start(struct TaskNode *owner)
 {
     s32 standingCode;
 
-    load_sprite_tiles(0x2038);
-    load_sprite_tiles(0x2067);
-    standingCode = gWorld->brosCount ? 0x204E : 0x2001;
+    load_sprite_tiles(SPRITE_MARIO_HINT);
+    load_sprite_tiles(SPRITE_LUIGI_HINT);
+    standingCode = gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK;
     load_sprite_tiles(standingCode);
-    load_sprite_tile_map(0x2038);
-    load_sprite_tile_map(0x2067);
-    load_sprite_tile_map(gWorld->brosCount ? 0x204E : 0x2001);
+    load_sprite_tile_map(SPRITE_MARIO_HINT);
+    load_sprite_tile_map(SPRITE_LUIGI_HINT);
+    load_sprite_tile_map(gWorld->brosCount ? SPRITE_LUIGI_LOOK : SPRITE_MARIO_LOOK);
     owner->timer = 4;
     enter_task_state(owner, hint_scene_notice);
 }
@@ -2797,15 +2627,14 @@ void hint_window_set_mode(u8 mode)
     gWorld->displayFlags.bits.textChanged = 1;
 }
 
-/* Counts the owner's timer down; once it runs out, parks the owner's sprite at screen (0x78, 0x40),
- * clears its bit 4 and bits 1-2, sets bit 1 of its flags, and returns the owner to state 0. */
+/* After a pause the "level up" sign, back in its place, plays its animation once. */
 void level_up_banner_anim(struct TaskNode *owner)
 {
     struct Sprite *sprite = owner->obj;
 
     if (owner->timer > 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
@@ -2817,21 +2646,18 @@ void level_up_banner_anim(struct TaskNode *owner)
     }
 }
 
-/* Waits for the target object's sprite to finish its animation. Then the owner moves on to
- * level_up_wait_key. */
+/* Waits for the end of the bro's pose. */
 void level_up_wait_pose(struct TaskNode *owner)
 {
-    struct ActorPart *fig = owner->data;
+    struct ActorPart *bro = owner->data;
 
-    if (fig->body.sprite->flags.bits.animDone)
+    if (bro->body.sprite->flags.bits.animDone)
     {
         owner->fn = level_up_wait_key;
     }
 }
 
-/* Draws the owner's number, right-aligned at x 0xB8 on the level-up stat row (gWorld->commandCursor,
- * 16 px rows, offset 0x28). When the sprite's animation is done, releases the sprite and moves on to
- * bonus_show_points. */
+/* Shows the number until the star has burst. */
 void bonus_burst_wait(struct TaskNode *owner)
 {
     s32 rowY = (gWorld->commandCursor << 4) + 0x28;
@@ -2849,9 +2675,7 @@ void bonus_burst_wait(struct TaskNode *owner)
     }
 }
 
-/* Digit entry for one column: the digit keeps spinning (bonus_roulette_draw, with posY * 3 frames per
-   digit). When the cycle's low 11 bits are zero the column is locked in and posY moves on to the next
-   column; after column 7 the state goes on to bonus_roulette_stop. */
+/* The roulette gets slower with every number (owner->y) and stops after the eighth. */
 void bonus_roulette_slow_down(struct TaskNode *owner)
 {
     u32 cycle = bonus_roulette_draw(owner, owner->y * 3);
@@ -2869,42 +2693,37 @@ void bonus_roulette_slow_down(struct TaskNode *owner)
     }
 }
 
-/* Once the stat row cursor (gWorld->cursor) has its sprite's flag 0x08 set, plays its action 5, sets
- * the sprite's vz to 0x10 and moves owner on to bonus_choose_stat. */
+/* Once the cursor has turned, it points at the row. */
 void bonus_cursor_ready(struct TaskNode *owner)
 {
     struct Actor *cursor = gWorld->cursor;
 
     if (cursor->sprite->flags.bits.animDone)
     {
-        sprite_set_action(cursor, 5, 0, 0);
+        sprite_set_action(cursor, LEVEL_UP_CURSOR_POINTS, 0, 0);
         cursor->sprite->animSpeed = 0x10;
         owner->fn = bonus_choose_stat;
     }
 }
 
-// Clears the BG3 scroll shadow (REG_BUF_BG3HOFS: the x, y scroll the map is drawn at), copies the
-// map's frame tile rows into the map source, adds the list task level_up_border_start, then moves
-// on to level_up_count_stats and starts the song-slot 0x36 cue.
+/* Draws the bars behind the stats, still dark, and the border. */
 void level_up_show_stats(struct TaskNode *owner)
 {
     REG_BUF_BG3HOFS = 0;
-    tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, BATTLE_PICTURE(gBattlePictureIds[0x26]),
-                          0x9200);
-    gWorld->listOut = task_list_add(&gWorld->lateTasks, level_up_border_start);
+    tile_window_copy_rect(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC,
+                          BATTLE_PICTURE(gBattlePictureIds[PICTURE_STAT_BARS]), 0x9200);
+    gWorld->levelUpBorder = task_list_add(&gWorld->lateTasks, level_up_border_start);
     owner->fn = level_up_count_stats;
-    play_sound(0x36, -1);
+    play_sound(SE_STATS_COUNT, -1);
 }
 
-// State handler: draws the owner's index as a number, left-aligned 8 pixels right of and 8 pixels above
-// the owner's position.
+/* Draws the number of the level. */
 void level_number_draw(struct TaskNode *owner)
 {
     draw_digits_mario(owner->index, owner->x + 8, owner->y - 8, 0);
 }
 
-/* Once the world is free, adds a list task (level_up_darken) that waits for the result,
-   copies the figure's X position and target into it, and moves the figure on to level_up_bro_jumps. */
+/* When the graphics are there, the screen gets darker and the bro jumps. */
 void level_up_wait_load(struct TaskNode *owner)
 {
     if (!(u8)is_unpacking())
@@ -2925,11 +2744,12 @@ void result_count_draw_total(struct ResultCount *count)
     draw_digits_mario(count->u.total, count->x, count->y, (count->until >> 12) & 1);
 }
 
+/* When the graphics are there, the bros walk up. */
 void result_screen_wait_load(struct TaskNode *owner)
 {
     if (owner->timer > 0)
     {
-        owner->timer = owner->timer - 1;
+        owner->timer--;
     }
     else
     {
@@ -2937,7 +2757,7 @@ void result_screen_wait_load(struct TaskNode *owner)
 
         if (busy == 0)
         {
-            void *obj = sprite_create(0x7002, 0, 0, 0);
+            void *obj = sprite_create(SPRITE_RESULT, 0, 0, 0);
 
             sprite_set_anim(obj, 0, -1, NULL, 0);
             battle_fade_hold();
@@ -3075,10 +2895,10 @@ void ko_pick_up_land(struct TaskNode *owner)
     struct Actor *moving;
 
     movingIdx ^= figSide;
-    moving = &gWorld->fig[movingIdx]->body;
+    moving = &gWorld->heroes[movingIdx]->body;
     if (path_step(moving) == 0)
     {
-        struct Actor *selected = &gWorld->fig[gWorld->ko.bits.hero]->body;
+        struct Actor *selected = &gWorld->heroes[gWorld->ko.bits.hero]->body;
 
         sprite_set_action(moving, 4, 0, 0);
         sprite_set_action(selected, 9, 0, 0);
@@ -3092,7 +2912,7 @@ void ko_react_wait(struct TaskNode *owner)
     s32 figIndex = 1;
 
     figIndex ^= figSide;
-    if (gWorld->fig[figIndex]->body.sprite->flags.bits.animDone)
+    if (gWorld->heroes[figIndex]->body.sprite->flags.bits.animDone)
     {
         enter_task_state(owner, turn_act);
     }
@@ -3194,8 +3014,7 @@ void turn_regen_load(struct TaskNode *owner)
     load_effect_sprites(gItemEffects[(u16)owner->index]);
 }
 
-/* Once the menu is done: points the mark callbacks at hp_panel_slide_out, draws the
-   active candidate's sprite, and starts a 12-frame pause before level_up_hold_dark. */
+/* Once the screen has faded in, darkens everything but the bro who gets the level up. */
 void level_up_darken(struct TaskNode *owner)
 {
     if ((u8)palette_fade_state(gWorld->fader) != 1)
@@ -3214,9 +3033,7 @@ void level_up_darken(struct TaskNode *owner)
     }
 }
 
-/* Draws this owner's number, right-aligned at x 0xB8 on the row of the world's pose342 (16 px rows,
- * offset 0x28). After ten frames it queues bonus_cursor_slide_out on the world's task list
- * and moves on to bonus_add_points. */
+/* Shows the number for ten more frames, then the cursor leaves. */
 void bonus_show_points(struct TaskNode *owner)
 {
     s32 row_y = (gWorld->commandCursor << 4) + 0x28;
@@ -3241,23 +3058,17 @@ void battle_fled_start(struct TaskNode *owner)
     }
 }
 
-/* Task: slides the level-up scroll arrows right, 3 px a frame (8.8 fixed point). Once they are
- * past screen x 0x103 it releases them and the marker, clears the scroll pointer and ends the state. */
+/* The bonus cursor and its arrows leave to the right. */
 void bonus_cursor_slide_out(struct TaskNode *owner)
 {
     struct Actor *arrows = gWorld->arrowsObj;
     struct Actor *cursor = gWorld->cursor;
-    s32 pos;
-    s32 x;
     s32 screenX;
     s32 screenY;
     s32 screenZ;
 
-    pos = arrows->posX + 0x300;
-    arrows->posX = pos;
-    cursor->posX = pos;
-    x = arrows->posX / 0x100;
-    screenX = x;
+    cursor->posX = arrows->posX += 0x300;
+    screenX = arrows->posX / 0x100;
     screenY = 0;
     screenZ = 0;
     battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
@@ -3270,8 +3081,7 @@ void bonus_cursor_slide_out(struct TaskNode *owner)
     }
 }
 
-/* State handler: counts owner->timer down one per frame. At zero it pauses the display and clears
- * owner->state, which ends the wait. */
+/* Keeps the screen as dark as it is then. */
 void level_up_hold_dark(struct TaskNode *owner)
 {
     s32 timer = owner->timer;

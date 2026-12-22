@@ -714,7 +714,7 @@ s32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter, s32 kind)
 }
 
 /* Once obj's animation has finished, starts its action 0xC and throws a linked pair (obj_spawn_two_linked) at
- * each of the two heroes (gWorld->fig) that is still in the battle: with both active, one pair goes at the
+ * each of the two heroes (gWorld->heroes) that is still in the battle: with both active, one pair goes at the
  * first (offset -8,-2, motion b) and one at the second (8,2, motion a); with only one active, one pair goes
  * at it. Then resets the timer, moves on to obj_anim_d_if_timer and plays sound 0x10E (play_sound). */
 void obj_anim_c_link_pair(struct Actor *obj)
@@ -727,8 +727,8 @@ void obj_anim_c_link_pair(struct Actor *obj)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        first = gWorld->fig[0];
-        second = gWorld->fig[1];
+        first = gWorld->heroes[0];
+        second = gWorld->heroes[1];
         firstMode = first->body.mode.byte & MODE_SIDE;
         if (firstMode == 2)
         {
@@ -1079,16 +1079,16 @@ void obj_anim1_for_slot(struct Actor *obj)
     obj->state = callback_noop;
 }
 
-/* Sets the link callback of the world's two figures (gWorld->fig[0] and fig[1], if any) that are in motion state 2
+/* Sets the link callback of the world's two figures (gWorld->heroes[0] and heroes[1], if any) that are in motion state 2
  * (bits 1-2 of ctrl); the others keep their callback. */
 void world_set_link_callback(void (*callback)(struct Actor *obj))
 {
-    struct ActorPart *linked = gWorld->fig[0];
+    struct ActorPart *linked = gWorld->heroes[0];
     if (linked->body.mode.bits.side == SIDE_HERO)
     {
         linked->body.state = callback;
     }
-    linked = gWorld->fig[1];
+    linked = gWorld->heroes[1];
     if (linked != NULL && linked->body.mode.bits.side == SIDE_HERO)
     {
         linked->body.state = callback;

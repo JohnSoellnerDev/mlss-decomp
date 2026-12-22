@@ -284,7 +284,7 @@ void hero_start_return(struct Actor *obj)
     if (obj->part->id == PART_ID_MARIO)
     {
         mario = obj->part;
-        if (gWorld->fig[1] != NULL)
+        if (gWorld->heroes[1] != NULL)
             luigi = OTHER_HERO_SLOT(obj->part);
         else
             luigi = NULL;
@@ -292,7 +292,7 @@ void hero_start_return(struct Actor *obj)
     else
     {
         luigi = obj->part;
-        if (gWorld->fig[1] != NULL)
+        if (gWorld->heroes[1] != NULL)
             mario = OTHER_HERO_SLOT(obj->part);
         else
             mario = NULL;
@@ -961,7 +961,7 @@ u32 actors_touch(struct Actor *obj, struct Actor *other)
 /* The other hero, NULL when there is only one. */
 struct ActorPart *other_hero(struct ActorPart *obj)
 {
-    if (gWorld->fig[1] != NULL)
+    if (gWorld->heroes[1] != NULL)
         return OTHER_HERO_SLOT(obj);
     return NULL;
 }
@@ -969,10 +969,10 @@ struct ActorPart *other_hero(struct ActorPart *obj)
 /* The other hero when it can still act, else NULL. For an enemy's part: Mario, or whoever leads. */
 struct ActorPart *other_active_hero(struct ActorPart *rec)
 {
-    struct ActorPart *cand = gWorld->fig[0];
+    struct ActorPart *cand = gWorld->heroes[0];
 
     if (cand == rec)
-        cand = gWorld->fig[1];
+        cand = gWorld->heroes[1];
     if (cand != NULL && cand->body.mode.bits.side == SIDE_HERO)
         return cand;
     return NULL;

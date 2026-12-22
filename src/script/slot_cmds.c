@@ -248,7 +248,7 @@ u32 entry_flag_store(struct BattleScript *owner, void *unused, u32 *cmd)
         }
         else if (idx == 0x13)
         {
-            obj = gWorld->markerSprite;
+            obj = gWorld->nameSign;
         }
         else
         {
@@ -682,7 +682,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 19)
         {
-            obj = gWorld->markerSprite;
+            obj = gWorld->nameSign;
         }
         else
         {
@@ -710,7 +710,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 19)
         {
-            obj = gWorld->markerSprite;
+            obj = gWorld->nameSign;
         }
         else
         {
@@ -764,7 +764,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 19)
         {
-            obj = gWorld->markerSprite;
+            obj = gWorld->nameSign;
         }
         else
         {
@@ -796,7 +796,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot == 19)
         {
-            obj = gWorld->markerSprite;
+            obj = gWorld->nameSign;
         }
         else
         {
@@ -1210,7 +1210,7 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
     }
     if (cmd[6] != 0 && !gWorld->ko.bits.acted && (koState = gWorld->ko.byte & 3) != 0 &&
         (gWorld->brosFlags.byte & 0x80) == 0 &&
-        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN) == 0)
+        ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN) == 0)
     {
         if (koState != 3)
         {
@@ -1293,7 +1293,7 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
     }
     if (args[6] != 0 && !gWorld->ko.bits.acted && (koState = gWorld->ko.byte & 3) != 0 &&
         (gWorld->brosFlags.byte & 0x80) == 0 &&
-        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN) == 0)
+        ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN) == 0)
     {
         if (koState != 3)
         {
@@ -1886,7 +1886,7 @@ u32 list_slot_ops_cmd_world_mode(void *unused0, void *unused1, s32 *cmd)
         gWorld->command = 0xFF;
         for (i = 0; i < 2; i++)
         {
-            fig = gWorld->fig[i];
+            fig = gWorld->heroes[i];
             if (fig != NULL && fig->hp != 0)
             {
                 actor_walk_home(&fig->body);

@@ -301,8 +301,8 @@ static inline void bro_recalc(struct ActorPart *bro)
 
 static inline void bro_recalc_both(void)
 {
-    bro_recalc(gWorld->fig[0]);
-    bro_recalc(gWorld->fig[1]);
+    bro_recalc(gWorld->heroes[0]);
+    bro_recalc(gWorld->heroes[1]);
 }
 
 u32 change_item_count(u8 index, s16 amount)

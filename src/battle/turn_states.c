@@ -70,9 +70,9 @@ void battle_begin_rounds(struct TaskNode *task)
         }
         part->turnCount = 0;
     }
-    if (gWorld->fig[1] != NULL)
+    if (gWorld->heroes[1] != NULL)
     {
-        hero = gWorld->fig[1];
+        hero = gWorld->heroes[1];
         if (hero->gearEffect[0] == GEAR_EFFECT_POW_UP)
             status_change_pow(hero, 0x180, 200);
         if (hero->gearEffect[1] == GEAR_EFFECT_DEF_UP)
@@ -81,7 +81,7 @@ void battle_begin_rounds(struct TaskNode *task)
                                     : hero->gearEffect[1] == GEAR_EFFECT_BEFORE_MARIO ? 2
                                                                                       : 0;
     }
-    hero = gWorld->fig[0];
+    hero = gWorld->heroes[0];
     if (hero->gearEffect[0] == GEAR_EFFECT_POW_UP)
         status_change_pow(hero, 0x180, 200);
     if (hero->gearEffect[1] == GEAR_EFFECT_DEF_UP)
@@ -183,10 +183,10 @@ void turn_next_battler(struct TaskNode *task)
     luigiBlocked = 0;
     if (gWorld->ko.bits.turnOrder != 0)
     {
-        cand = gWorld->fig[0];
+        cand = gWorld->heroes[0];
         luigiBlocked = 0;
         if (cand->body.mode.bits.side == SIDE_HERO && ~(cand->status & STATUS_NO_TURN) != 0 &&
-            !gWorld->fig[1]->attackFlags.bits.hadTurn)
+            !gWorld->heroes[1]->attackFlags.bits.hadTurn)
         {
             luigiBlocked = 1;
         }
@@ -198,7 +198,7 @@ void turn_next_battler(struct TaskNode *task)
             continue;
         if (cand->attackFlags.bits.hadTurn)
             continue;
-        if (cand->id == PART_ID_LUIGI && luigiBlocked && !gWorld->fig[0]->attackFlags.bits.hadTurn)
+        if (cand->id == PART_ID_LUIGI && luigiBlocked && !gWorld->heroes[0]->attackFlags.bits.hadTurn)
             continue;
         if (cand->gearEffect[1] != GEAR_EFFECT_FIRST)
             score = cand->speed * cand->speedScale / 256;
@@ -228,13 +228,13 @@ void turn_next_battler(struct TaskNode *task)
     }
     if (luigiBlocked)
     {
-        bro = gWorld->fig[1];
+        bro = gWorld->heroes[1];
         if (bro->body.mode.bits.side == SIDE_HERO)
         {
             switch (gWorld->ko.bits.turnOrder)
             {
             case 1:
-                if (gWorld->fig[0]->attackFlags.bits.hadTurn)
+                if (gWorld->heroes[0]->attackFlags.bits.hadTurn)
                     target = bro;
                 break;
             case 2:
@@ -318,7 +318,7 @@ void turn_regen_start(struct TaskNode *owner)
     void (*fn)(struct TaskNode *);
 
     if (gWorld->active->id < 0 && gWorld->brosFlags.bits.carrying &&
-        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_DOWN) == 0)
+        ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_DOWN) == 0)
     {
         gWorkBuf->savedState = owner->fn;
         owner->fn = ko_put_down_start;
@@ -380,7 +380,7 @@ void turn_poison_check(struct TaskNode *owner)
 
     battler = gWorld->active;
     if (battler->id < 0 && gWorld->brosFlags.bits.carrying &&
-        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_DOWN) == 0)
+        ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_DOWN) == 0)
     {
         gWorkBuf->savedState = owner->fn;
         owner->fn = ko_put_down_start;
@@ -404,7 +404,7 @@ void turn_count_statuses(struct TaskNode *owner)
 
     battler = gWorld->active;
     if (gWorld->ko.bits.state != KO_DOWN || gWorld->brosFlags.bits.carrying ||
-        ((gWorld->fig[0]->status | gWorld->fig[1]->status) & STATUS_NO_TURN))
+        ((gWorld->heroes[0]->status | gWorld->heroes[1]->status) & STATUS_NO_TURN))
         owner->fn = turn_act;
     else
         owner->fn = ko_react_start;
@@ -482,8 +482,8 @@ void turn_act(struct TaskNode *owner)
     {
         if (battler->turnScript != 0)
         {
-            bro1 = gWorld->fig[0];
-            bro2 = gWorld->fig[1];
+            bro1 = gWorld->heroes[0];
+            bro2 = gWorld->heroes[1];
             if (bro1 != NULL && bro1->body.mode.bits.side == SIDE_HERO)
                 bro1->body.attack = NULL;
             if (bro2 != NULL && bro2->body.mode.bits.side == SIDE_HERO)
@@ -518,7 +518,7 @@ void ko_react_start(struct TaskNode *owner)
     if (gWorld->displayFlags.bits.heroJumps)
         return;
     play_sound(gWorld->ko.bits.hero ? 3 : 0x15, -1);
-    sprite_set_action(&gWorld->fig[1 ^ gWorld->ko.bits.hero]->body, 2,
+    sprite_set_action(&gWorld->heroes[1 ^ gWorld->ko.bits.hero]->body, 2,
                       gWorld->ko.bits.hero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
     gWorld->ko.bits.state = KO_SEEN;
     owner->fn = ko_react_wait;
@@ -538,14 +538,14 @@ void ko_pick_up_start(struct TaskNode *owner)
     dodge_signs_release();
     if (gWorld->ko.bits.hero)
     {
-        body = &gWorld->fig[0]->body;
+        body = &gWorld->heroes[0]->body;
         dest_x = 0x28;
         dest_y = 0x7C;
         images = SPRITE_MARIO_KO;
     }
     else
     {
-        body = &gWorld->fig[1]->body;
+        body = &gWorld->heroes[1]->body;
         dest_x = 0x36;
         dest_y = 0x5C;
         images = SPRITE_LUIGI_KO;
@@ -565,9 +565,9 @@ void ko_pick_up_end(struct TaskNode *obj)
     struct ActorPart *fig_other;
     struct ActorPart *fig_active;
 
-    fig_other = gWorld->fig[1 ^ gWorld->ko.bits.hero];
+    fig_other = gWorld->heroes[1 ^ gWorld->ko.bits.hero];
     part_other = &fig_other->body;
-    fig_active = gWorld->fig[gWorld->ko.bits.hero];
+    fig_active = gWorld->heroes[gWorld->ko.bits.hero];
     part_active = &fig_active->body;
     if (part_other->sprite->frame != 0)
     {
@@ -594,8 +594,8 @@ void ko_put_down_start(struct TaskNode *owner)
     struct Actor *part_active;
     struct Sprite *sprite_other;
 
-    part_other = &gWorld->fig[1 ^ gWorld->ko.bits.hero]->body;
-    part_active = &gWorld->fig[gWorld->ko.bits.hero]->body;
+    part_other = &gWorld->heroes[1 ^ gWorld->ko.bits.hero]->body;
+    part_active = &gWorld->heroes[gWorld->ko.bits.hero]->body;
     gWorld->brosFlags.bits.carrying = 0;
     sprite_set_action(part_other, 5, gWorld->ko.bits.hero ? SPRITE_MARIO_KO : SPRITE_LUIGI_KO, 0);
     sprite_set_action(part_active, 0xA, gWorld->ko.bits.hero ? SPRITE_LUIGI_KO : SPRITE_MARIO_KO, 0);
@@ -611,10 +611,10 @@ void ko_put_down_jump(struct TaskNode *owner)
     struct Actor *part_other;
     struct Actor *part_active;
 
-    part_other = &gWorld->fig[1 ^ gWorld->ko.bits.hero]->body;
+    part_other = &gWorld->heroes[1 ^ gWorld->ko.bits.hero]->body;
     if (part_other->sprite->flags.bits.animDone)
     {
-        part_active = &gWorld->fig[gWorld->ko.bits.hero]->body;
+        part_active = &gWorld->heroes[gWorld->ko.bits.hero]->body;
         sprite_set_action(part_other, 6, 0, 0);
         sprite_set_action(part_active, 1, 0, 0);
         path_set_end(part_other, gWorld->ko.bits.hero ? 0x36 : 0x28, gWorld->ko.bits.hero ? 0x5C : 0x7C, 0,
@@ -627,7 +627,7 @@ void ko_put_down_jump(struct TaskNode *owner)
 
 void ko_put_down_land(struct TaskNode *obj)
 {
-    struct Actor *hero = &gWorld->fig[1 ^ gWorld->ko.bits.hero]->body;
+    struct Actor *hero = &gWorld->heroes[1 ^ gWorld->ko.bits.hero]->body;
 
     if (!path_step(hero))
     {
@@ -698,7 +698,7 @@ void turn_build_commands(struct TaskNode *obj)
     gWorld->ko.bits.marksHeld = 0;
     i = 0;
     gWorld->commands[i++] = COMMAND_SOLO;
-    if (gWorld->fig[0] != NULL && gWorld->fig[1] != NULL &&
+    if (gWorld->heroes[0] != NULL && gWorld->heroes[1] != NULL &&
         test_flag(gGameVars->roomFlags, NULL, FLAG_BROS_ATTACKS))
         gWorld->commands[i++] = COMMAND_BROS;
     if (test_flag(gGameVars->roomFlags, NULL, FLAG_FLEE))
@@ -759,7 +759,7 @@ void turn_bros_step_forward(struct TaskNode *owner)
 
     for (i = 0; i < 2; i++)
     {
-        bro = gWorld->fig[i];
+        bro = gWorld->heroes[i];
         if (bro == NULL)
             continue;
         if (bro->body.mode.bits.side != SIDE_HERO)
@@ -778,7 +778,7 @@ void turn_bros_step_forward(struct TaskNode *owner)
                 slot_set_vec(bro->slot, bro->homeX / 0x100 - 0x10, bro->body.baseY / 0x100, 0, 1);
             }
         }
-        else if (gWorld->fig[1] != NULL)
+        else if (gWorld->heroes[1] != NULL)
         {
             if (gWorld->active == bro)
                 slot_set_vec(bro->slot, bro->homeX / 0x100 + 4, bro->body.baseY / 0x100, 0, 1);
@@ -806,13 +806,13 @@ void turn_bros_stand(struct TaskNode *owner)
     struct ActorPart *bro;
     u32 i;
 
-    if (gWorld->fig[0] != NULL && gWorld->fig[0]->body.flags.bits.taskMoves)
+    if (gWorld->heroes[0] != NULL && gWorld->heroes[0]->body.flags.bits.taskMoves)
         return;
-    if (gWorld->fig[1] != NULL && gWorld->fig[1]->body.flags.bits.taskMoves)
+    if (gWorld->heroes[1] != NULL && gWorld->heroes[1]->body.flags.bits.taskMoves)
         return;
     for (i = 0; i < 2; i++)
     {
-        bro = gWorld->fig[i];
+        bro = gWorld->heroes[i];
         if (bro != NULL && bro->body.mode.bits.side == SIDE_HERO)
         {
             if (bro == gWorld->active)
@@ -1390,7 +1390,7 @@ void turn_choose_item(struct TaskNode *owner)
     canUse = 0;
     for (i = 0; i < 2; i++)
     {
-        fig = gWorld->fig[i];
+        fig = gWorld->heroes[i];
         if (fig == NULL)
             continue;
         CHECK_ITEM_USEFUL(gItemTable[item].kind, fig, canUse);
@@ -1648,7 +1648,7 @@ void target_marks_show(struct TaskNode *owner)
             sprite->y = (cand->body.baseY / 0x100) - 4;
             sprite->frame = gWorld->cursor->sprite->frame;
             sprite->frameTime = gWorld->cursor->sprite->frameTime + 1;
-            gWorld->markerSprite = sprite;
+            gWorld->nameSign = sprite;
         }
         owner->fn = turn_choose_both_bros;
     }
@@ -1930,20 +1930,20 @@ void turn_choose_both_bros(struct TaskNode *owner)
             info_line_show_centered(gHeroMenuTextA[gSys.lang][0]);
             cursor_point_at_active(CURSOR_ON_ACTIVE);
             gWorld->active->body.touchFlags.menu.inList = 0;
-            if (gWorld->markerSprite != NULL)
-                sprite_hide(gWorld->markerSprite);
+            if (gWorld->nameSign != NULL)
+                sprite_hide(gWorld->nameSign);
         }
         else
         {
             info_line_show_centered(gStatusTextTable[gSys.lang][2]);
             cursor_point_at_part(target->part, CURSOR_ON_BRO);
             gWorld->active->body.touchFlags.menu.inList = 1;
-            if (gWorld->markerSprite != NULL)
+            if (gWorld->nameSign != NULL)
             {
-                sprite_show(gWorld->markerSprite);
-                gWorld->markerSprite->frame = 0;
+                sprite_show(gWorld->nameSign);
+                gWorld->nameSign->frame = 0;
                 /* draw the marker just above the leader's sprite */
-                gWorld->markerSprite->frameTime = gWorld->cursor->sprite->frameTime + 1;
+                gWorld->nameSign->frameTime = gWorld->cursor->sprite->frameTime + 1;
             }
         }
         target_marks_place();
@@ -1961,13 +1961,13 @@ void turn_choose_both_bros(struct TaskNode *owner)
         gWorld->lastPick[LIST_ITEMS][broIndex] = gWorld->item;
         gWorld->savedScroll[broIndex][LIST_ITEMS] = gWorld->listScroll[LIST_ITEMS];
         gWorld->savedRow[broIndex][LIST_ITEMS] = gWorld->listRow[LIST_ITEMS];
-        if (gWorld->markerSprite != NULL)
+        if (gWorld->nameSign != NULL)
         {
-            hidden_sprite_release(gWorld->markerSprite);
-            gWorld->markerSprite = NULL;
+            hidden_sprite_release(gWorld->nameSign);
+            gWorld->nameSign = NULL;
         }
-        bro1 = gWorld->fig[0];
-        bro2 = gWorld->fig[1];
+        bro1 = gWorld->heroes[0];
+        bro2 = gWorld->heroes[1];
         /* only useful if a bro still standing is below max HP */
         if (!((bro1->body.mode.bits.side == SIDE_HERO && bro1->hp < bro1->maxHp) ||
               (bro2 != NULL && bro2->body.mode.bits.side == SIDE_HERO && bro2->hp < bro2->maxHp)))
@@ -1988,10 +1988,10 @@ void turn_choose_both_bros(struct TaskNode *owner)
             (blockResult < 0 || (gSys.keys[1].pressed & (R_BUTTON | L_BUTTON))))
         {
             /* back out to the command blocks */
-            if (gWorld->markerSprite != NULL)
+            if (gWorld->nameSign != NULL)
             {
-                hidden_sprite_release(gWorld->markerSprite);
-                gWorld->markerSprite = NULL;
+                hidden_sprite_release(gWorld->nameSign);
+                gWorld->nameSign = NULL;
             }
             bro_choose_again(broActor);
             gWorld->itemCursor |= CURSOR_AWAY;

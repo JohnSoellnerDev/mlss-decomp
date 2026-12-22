@@ -1053,7 +1053,7 @@ u32 entry_value_command(struct BattleScript *owner, void *unused, u32 *args)
         }
         else if (idx == 0x13)
         {
-            obj = gWorld->markerSprite;
+            obj = gWorld->nameSign;
         }
         else
         {

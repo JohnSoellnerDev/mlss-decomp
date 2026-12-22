@@ -15,6 +15,7 @@
 enum HeroSprite
 {
     SPRITE_MARIO = 0x2000,
+    SPRITE_MARIO_LOOK = 0x2001, /* turns to the other bro */
     SPRITE_MARIO_REST = 0x2002,
     SPRITE_MARIO_STAND = 0x2003,
     SPRITE_MARIO_STUMBLE = 0x2004,
@@ -38,11 +39,13 @@ enum HeroSprite
     SPRITE_MARIO_CYCLONE = 0x2035,
     SPRITE_MARIO_FIRE = 0x2036,
     SPRITE_MARIO_THUNDER = 0x2037,
+    SPRITE_MARIO_HINT = 0x2038, /* tells or learns about an advanced form */
     SPRITE_MARIO_KO = 0x2039, /* also: cheers after he helped the other one up */
     SPRITE_MARIO_CARRIES = 0x203A, /* with the other bro on his back */
     SPRITE_MARIO_ON_BACK = 0x203B,
 
     SPRITE_LUIGI = 0x204D,
+    SPRITE_LUIGI_LOOK = 0x204E,
     SPRITE_LUIGI_REST = 0x204F,
     SPRITE_LUIGI_STAND = 0x2050,
     SPRITE_LUIGI_ITEM = 0x2051,
@@ -63,6 +66,7 @@ enum HeroSprite
     SPRITE_LUIGI_CYCLONE = 0x2064,
     SPRITE_LUIGI_FIRE = 0x2065,
     SPRITE_LUIGI_THUNDER = 0x2066,
+    SPRITE_LUIGI_HINT = 0x2067,
     SPRITE_LUIGI_KO = 0x2068,
     SPRITE_LUIGI_CARRIES = 0x2069,
     SPRITE_LUIGI_ON_BACK = 0x206A,

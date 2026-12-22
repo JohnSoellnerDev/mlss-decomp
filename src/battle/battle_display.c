@@ -702,7 +702,7 @@ void status_end_stats(struct ActorPart *battler, u32 mask)
 /* A bro that isn't there or can't jump only gets a buzz. */
 void bro_jump_try(s32 index)
 {
-    struct ActorPart *bro = gWorld->fig[index];
+    struct ActorPart *bro = gWorld->heroes[index];
     struct Sprite *sprite;
 
     if (bro == NULL)
@@ -1116,10 +1116,10 @@ void command_ring_update(struct CommandRing *ring)
         case COMMAND_BLANK:
             break;
         case COMMAND_BROS:
-            bro = gWorld->fig[0];
-            if (bro->body.mode.bits.side != SIDE_HERO || gWorld->fig[1]->body.mode.bits.side != SIDE_HERO ||
-                gWorld->brosCount == 0 || (bro->status & STATUS_NO_TURN) != 0 ||
-                (gWorld->fig[1]->status & STATUS_NO_TURN) != 0)
+            bro = gWorld->heroes[0];
+            if (bro->body.mode.bits.side != SIDE_HERO ||
+                gWorld->heroes[1]->body.mode.bits.side != SIDE_HERO || gWorld->brosCount == 0 ||
+                (bro->status & STATUS_NO_TURN) != 0 || (gWorld->heroes[1]->status & STATUS_NO_TURN) != 0)
             {
                 state = CMD_BLOCK_STATE_DISABLED;
             }
@@ -1131,8 +1131,8 @@ void command_ring_update(struct CommandRing *ring)
             }
             break;
         case COMMAND_FLEE:
-            if ((gWorld->pickedBattle->flags & BATTLE_NO_FLEE) != 0 || BRO_HELPLESS(gWorld->fig[0]) ||
-                BRO_HELPLESS(gWorld->fig[1]))
+            if ((gWorld->pickedBattle->flags & BATTLE_NO_FLEE) != 0 || BRO_HELPLESS(gWorld->heroes[0]) ||
+                BRO_HELPLESS(gWorld->heroes[1]))
             {
                 state = CMD_BLOCK_STATE_DISABLED;
             }
@@ -2096,7 +2096,7 @@ void list_window_fill(struct ListWindow *list)
             useful = 0;
             for (i = 0; i < 2; i++)
             {
-                struct ActorPart *bro = gWorld->fig[i];
+                struct ActorPart *bro = gWorld->heroes[i];
 
                 if (bro == NULL)
                 {
@@ -2402,7 +2402,7 @@ struct TaskNode *hp_panel_create(u32 index)
     struct ActorPart *bro;
     struct TaskNode *panel;
 
-    bro = gWorld->fig[index];
+    bro = gWorld->heroes[index];
     if (bro == NULL)
     {
         return NULL;
@@ -2413,7 +2413,7 @@ struct TaskNode *hp_panel_create(u32 index)
     }
     panel = task_list_add(&gWorld->drawTasks, hp_panel_slide_in);
     panel->obj = bro;
-    if (gWorld->fig[1] == NULL)
+    if (gWorld->heroes[1] == NULL)
     {
         panel->x = 0x20;
     }
@@ -2746,7 +2746,7 @@ static inline struct TaskNode *dodge_sign_find_or_add(u32 index)
 void dodge_sign_update(u32 index)
 {
     struct TaskNode *sign;
-    struct ActorPart *bro = gWorld->fig[index];
+    struct ActorPart *bro = gWorld->heroes[index];
     struct Sprite *sprite;
     s32 frame;
     u8 state;
@@ -2761,7 +2761,7 @@ void dodge_sign_update(u32 index)
         dodge_sign_release(index);
         return;
     }
-    bro = gWorld->fig[index];
+    bro = gWorld->heroes[index];
     state = gWorld->dodge;
     if (state == DODGE_HAMMER)
     {
@@ -2840,7 +2840,7 @@ void dodge_sign_idle(struct TaskNode *sign)
     {
         if (gWorld->dodgeSigns[index] == NULL)
             return;
-        bro = gWorld->fig[index];
+        bro = gWorld->heroes[index];
         sprite = sign->obj;
         if (!gWorld->turnFlags.bits.canDodge || (bro->status & STATUS_NO_TURN) != 0)
             translucent = 1;
@@ -2975,16 +2975,16 @@ u8 target_pick_by_dpad(struct ActorPart *actor, s32 mode)
         }
         else if (gSys.keys[1].fired & DPAD_ANY)
         {
-            if (gWorld->fig[1] != NULL && target == fig_handle(gWorld->fig[0]))
+            if (gWorld->heroes[1] != NULL && target == fig_handle(gWorld->heroes[0]))
             {
-                if (gWorld->fig[1]->body.mode.bits.side == SIDE_HERO)
+                if (gWorld->heroes[1]->body.mode.bits.side == SIDE_HERO)
                 {
-                    target = fig_handle(gWorld->fig[1]);
+                    target = fig_handle(gWorld->heroes[1]);
                 }
             }
-            else if (gWorld->fig[0]->body.mode.bits.side == SIDE_HERO)
+            else if (gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO)
             {
-                target = fig_handle(gWorld->fig[0]);
+                target = fig_handle(gWorld->heroes[0]);
             }
         }
     }
@@ -3087,7 +3087,7 @@ struct TaskNode *dodge_sign_get(u32 index)
 
 void dodge_signs_update(void)
 {
-    if (gWorld->fig[0]->body.mode.bits.side == SIDE_HERO)
+    if (gWorld->heroes[0]->body.mode.bits.side == SIDE_HERO)
     {
         dodge_sign_update(0);
     }
@@ -3095,9 +3095,9 @@ void dodge_signs_update(void)
     {
         dodge_sign_release(0);
     }
-    if (gWorld->fig[1] != NULL)
+    if (gWorld->heroes[1] != NULL)
     {
-        if (gWorld->fig[1]->body.mode.bits.side == SIDE_HERO)
+        if (gWorld->heroes[1]->body.mode.bits.side == SIDE_HERO)
         {
             dodge_sign_update(1);
         }
@@ -3577,7 +3577,7 @@ void bros_jump_by_buttons(void)
 {
     if (gSys.keys[1].pressed & A_BUTTON)
     {
-        if (gWorld->fig[0]->id == PART_ID_MARIO)
+        if (gWorld->heroes[0]->id == PART_ID_MARIO)
         {
             bro_jump_try(0);
         }
@@ -3588,7 +3588,7 @@ void bros_jump_by_buttons(void)
     }
     if (gSys.keys[1].pressed & B_BUTTON)
     {
-        if (gWorld->fig[0]->id == PART_ID_LUIGI)
+        if (gWorld->heroes[0]->id == PART_ID_LUIGI)
         {
             bro_jump_try(0);
         }

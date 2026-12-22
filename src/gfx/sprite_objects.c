@@ -970,7 +970,7 @@ void contact_list_update(void)
         next = obj->link.activeNext; /* contact_check_tool may unlink obj */
         for (i = 0; i < 2; i++)
         {
-            slot = gWorld->fig[i];
+            slot = gWorld->heroes[i];
             if (slot != NULL && slot->body.mode.bits.side == SIDE_HERO)
             {
                 link = slot->body.child;
@@ -2457,24 +2457,24 @@ void battle_setup_place_parts(struct TaskNode *task)
     case 0:
         place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
         place_part_in_slot(7, -2, 0x28, 0x7C, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[SLOT_MARIO];
-        gWorld->fig[1] = gWorld->slots[SLOT_LUIGI];
+        gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
+        gWorld->heroes[1] = gWorld->slots[SLOT_LUIGI];
         break;
     case 1:
         place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
         place_part_in_slot(7, -2, 0x28, 0x7C, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[SLOT_MARIO];
-        gWorld->fig[1] = gWorld->slots[SLOT_LUIGI];
+        gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
+        gWorld->heroes[1] = gWorld->slots[SLOT_LUIGI];
         break;
     case 2:
         place_part_in_slot(6, -1, 0x2F, 0x73, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[SLOT_MARIO];
-        gWorld->fig[1] = NULL;
+        gWorld->heroes[0] = gWorld->slots[SLOT_MARIO];
+        gWorld->heroes[1] = NULL;
         break;
     case 3:
         place_part_in_slot(7, -2, 0x2F, 0x73, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[SLOT_LUIGI];
-        gWorld->fig[1] = NULL;
+        gWorld->heroes[0] = gWorld->slots[SLOT_LUIGI];
+        gWorld->heroes[1] = NULL;
         break;
     }
     task->timer = 0;
