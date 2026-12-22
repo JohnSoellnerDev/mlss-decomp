@@ -8,7 +8,7 @@
 /* PointObj.flags: the object faces left, so x offsets and angles are mirrored. */
 // Single point whose height (8.8 fixed, negative is up) changes by a constant speed each frame,
 // drawn at a fixed size of 0x60 x 0xC0.
-void obj_drift_y_60c0_7d08(struct PointModel *obj)
+void fx_bubble_spout_medium(struct PointModel *obj)
 {
     u32 speed;
     u32 height;
@@ -31,7 +31,7 @@ void obj_drift_y_60c0_7d08(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
 // obj->mirrored is set) raised by a drift that grows by a constant speed each frame; the sprite is sized 0x30
 // x 0x60. State in obj->data: the drift, its speed, then the piece's x, y, z.
-void obj_drift_y_3060_7e24(struct PointModel *obj)
+void fx_bubble_spout_small(struct PointModel *obj)
 {
     u32 driftSpeed;
     u32 drift;
@@ -54,7 +54,7 @@ void obj_drift_y_3060_7e24(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set), with y moved by a drift that grows by a constant speed each frame; the sprite's
  * scale is left alone. obj->data holds the drift, its speed, then the piece's offset (x, y, z). */
-void obj_drift_y_keep_7f40(struct PointModel *obj)
+void fx_heart_rise(struct PointModel *obj)
 {
     u32 speed;
     u32 drift;
@@ -72,7 +72,7 @@ void obj_drift_y_keep_7f40(struct PointModel *obj)
 
 // One point hops and spins: it falls (gravity 0x40), and each time it lands its sideways speed
 // halves and it bounces up with the next bounce speed (bounce * 0x100, rising to 0); it turns by 4 per frame.
-void obj_bounce_spin_point_8050(struct PointModel *obj)
+void fx_club_bounce_away(struct PointModel *obj)
 {
     s32 xOff;
     s32 velX;
@@ -121,7 +121,7 @@ void obj_bounce_spin_point_8050(struct PointModel *obj)
 // One point hops and spins: it bounces off the floor, drifts sideways and turns by 0x10 per frame.
 // obj->data holds the state (x offset, side speed, height, fall speed, bounce, angle), then the point.
 // Each bounce halves the side speed and kicks it up by bounce * 0x100; bounce counts up to 0.
-void obj_bounce_spin16_point_81d0(struct PointModel *obj)
+void fx_hammer_bounce_away(struct PointModel *obj)
 {
     s32 xOff;
     s32 sideVel;
@@ -171,7 +171,7 @@ void obj_bounce_spin16_point_81d0(struct PointModel *obj)
  * falls under gravity 0x40, and on landing loses half its sideways speed and bounces up again with rebound <<
  * 8 (rebound counts up to 0, so each bounce is lower). It spins by 0x10 per frame. State is 6 words in
  * obj->data, then the point's x, y, z offset. */
-void obj_bounce_spin16_point_8350(struct PointModel *obj)
+void fx_gold_hammer_bounce_away(struct PointModel *obj)
 {
     s32 xOff;
     s32 sideSpeed;
@@ -219,7 +219,7 @@ void obj_bounce_spin16_point_8350(struct PointModel *obj)
 
 // One point drifts sideways and up while it spins by 4 per frame and shrinks by 0xC per frame.
 // State in obj->data: offX, velX, offY, velY, angle, size, then the point's x, y, z.
-void obj_drift_spin_shrink_84d0(struct PointModel *obj)
+void fx_beanie_sucked_in(struct PointModel *obj)
 {
     s32 offX;
     s32 velX;
@@ -255,7 +255,7 @@ void obj_drift_spin_shrink_84d0(struct PointModel *obj)
     *data = size;
 }
 
-void obj_spin_zoom5_863c(struct PointModel *obj)
+void fx_speck_ring5_converge(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
@@ -291,7 +291,7 @@ void obj_spin_zoom5_863c(struct PointModel *obj)
 // Effect update: draws five sprite pieces at the object's position plus their 8.8 offsets, all lifted by a
 // shared y offset that rises 4 pixels (0x400) per frame, while the sprite shrinks by 0x20 per frame.
 // State in obj->data: scale, y offset, then each piece's x, y, z.
-void obj_shrink_y_offset5_88f0(struct PointModel *obj)
+void fx_fireball_fly_up_1(struct PointModel *obj)
 {
     u32 scale;
     u32 yOffset;
@@ -317,7 +317,7 @@ void obj_shrink_y_offset5_88f0(struct PointModel *obj)
  * obj->mirrored is set), all lifted by a rise that grows by 0x400 (4 pixels) per frame, while the sprite's
  * size shrinks by 0x20 per frame. State in obj->data: size, y offset, then each sprite's offset (x, y, z).
  */
-void obj_shrink_y_offset5_8a10(struct PointModel *obj)
+void fx_fireball_fly_up_2(struct PointModel *obj)
 {
     u32 size;
     u32 yOff;
@@ -341,7 +341,7 @@ void obj_shrink_y_offset5_8a10(struct PointModel *obj)
 // Effect update: draws five sprite pieces at the object's position plus their 8.8 offsets, all lifted by a
 // shared y offset that rises 4 pixels (0x400) per frame, while the sprite shrinks by 0x20 per frame.
 // State in obj->data: scale, y offset, then each piece's x, y, z.
-void obj_shrink_y_offset5_8b30(struct PointModel *obj)
+void fx_purple_fireball_fly_up(struct PointModel *obj)
 {
     u32 scale;
     u32 yOffset;
@@ -366,7 +366,7 @@ void obj_shrink_y_offset5_8b30(struct PointModel *obj)
 // bounce,
 // one word kept as is, then the point's x, y, z. Gravity adds 0x40 to the fall speed; each landing halves the
 // side speed and kicks the point up by bounce * 0x100, bounce counting up to 0.
-void obj_bounce_x_point_8c50(struct PointModel *obj)
+void fx_red_oho_jee_bounce(struct PointModel *obj)
 {
     u32 kept;
     s32 offX;
@@ -412,7 +412,7 @@ void obj_bounce_x_point_8c50(struct PointModel *obj)
 // gravity adds 0x40 to the fall speed, and on each landing (offY > 0) the side speed halves and
 // the point rebounds at bounce << 8, bounce rising towards 0 (no more rebounds). State in
 // obj->data: offX, velX, offY, velY, bounce, a kept word, then the point's x, y, z.
-void obj_bounce_x_point_8da4(struct PointModel *obj)
+void fx_blue_oho_jee_bounce(struct PointModel *obj)
 {
     u32 kept;
     s32 offX;
@@ -458,7 +458,7 @@ void obj_bounce_x_point_8da4(struct PointModel *obj)
 // grows by its speed every frame, gravity adds 0x40 to the y speed, and the sprite turns +2/256 of
 // a turn per frame (the other way when mirrored). State in obj->data: offX, velX, offY, velY,
 // angle, then the point's x, y, z.
-void obj_fall_x_spin_point_8ef8(struct PointModel *obj)
+void fx_beanie_knocked_up(struct PointModel *obj)
 {
     s32 velX;
     s32 velY;

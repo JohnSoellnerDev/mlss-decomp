@@ -26,7 +26,7 @@
 /* Draws a five-point model that spins and zooms: each point is scaled by zoom, turned by yaw
    and then tilted by a fixed angle, moved to the object's position and placed as an OAM point.
    The spin state (zoom, yaw, offset) is then advanced and written back to obj->data. */
-void obj_spin_model5(struct PointModel *obj)
+void fx_white_speck_ring5_spin_up(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -64,7 +64,7 @@ void obj_spin_model5(struct PointModel *obj)
  * set to 0xFF00 (flipped). State is 4 words in obj->data (y offset, y speed, x offset, x speed), then 3 words
  * (x, y, z) for the piece.
  */
-void obj_fall_point(struct PointModel *obj)
+void fx_goomba_knocked_off(struct PointModel *obj)
 {
     u32 *data;
     s32 velX;
@@ -95,12 +95,12 @@ void obj_fall_point(struct PointModel *obj)
 }
 
 /*
- * Effect update, a copy of obj_fall_point for another effect: draws 1 piece that falls. Its y offset grows by
+ * Effect update, a copy of fx_goomba_knocked_off for another effect: draws 1 piece that falls. Its y offset grows by
  * the y speed, which grows by 0x40 every frame (gravity); its x offset grows by the x speed. obj->mirrored
  * mirrors it in x, and the sprite's y scale is set to 0xFF00 (flipped). State is 4 words in obj->data (y
  * offset, y speed, x offset, x speed), then 3 words (x, y, z) for the piece.
  */
-void obj_fall_point_b(struct PointModel *obj)
+void fx_spiny_knocked_off(struct PointModel *obj)
 {
     u32 *data;
     s32 velX;
@@ -134,7 +134,7 @@ void obj_fall_point_b(struct PointModel *obj)
 // frame (the other way when mirrored). On each landing (yOff > 0) its x speed halves and it bounces back up
 // at bounceSpeed pixels per frame, which loses 1 per bounce until 0. State in obj->data: xOff, xVel, yOff,
 // yVel, bounceSpeed (negative = up), angle, then the offset (x, y, z).
-void obj_bounce_point(struct PointModel *obj)
+void fx_mace_bounce_away(struct PointModel *obj)
 {
     u32 *data;
     s32 xOff;
@@ -186,7 +186,7 @@ void obj_bounce_point(struct PointModel *obj)
  * by the object's position, through the camera). The scale then grows by 0x20 per frame and goes to
  * the record as x scale, with the y scale 0xC0 below it.
  */
-void obj_slide_point(struct PointModel *obj)
+void fx_sunburst_flat_grow(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -205,17 +205,17 @@ void obj_slide_point(struct PointModel *obj)
 
 // Spawns a point-model object. Parameters 5 to 13 are passed on the stack as one block.
 
-extern const u32 gSpawnStartGrowPoint1[];
-extern const u32 gSpawnStartPulseModel6[];
-extern const u32 gSpawnStartTilt45Model4[];
-extern const u32 gSpawnStartPulseModel8[];
-extern const u32 gSpawnStartSpinModel10[];
-extern const u32 gSpawnStartRisePoint[];
-extern const u32 gSpawnStartSpinModel6[];
+extern const u32 gFxCrossFlashSpinShrinkStart[];
+extern const u32 gFxLilacSmokeCircle6SpreadStart[];
+extern const u32 gFxLilacSmokeCircle4SpreadStart[];
+extern const u32 gFxLilacSmokeCircle8SpreadStart[];
+extern const u32 gFxDustRing10SwirlStart[];
+extern const u32 gFxBlueOrbChargeStart[];
+extern const u32 gFxBigStarCircle6SpinStart[];
 
 // Places the one point in the object's data (an 8.8 offset, mirrored when the object is flipped) at
 // the object's position, through the camera, and draws the sprite at half size (scale 0x80).
-void obj_fixed_point(struct PointModel *obj)
+void fx_light_ball_half_1(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -227,10 +227,10 @@ void obj_fixed_point(struct PointModel *obj)
     sprite->scaleY = 0x80;
 }
 
-// Same code as obj_fixed_point: draws one point at the object's position plus the (x, y, z) offset in
+// Same code as fx_light_ball_half_1: draws one point at the object's position plus the (x, y, z) offset in
 // obj->data (8.8 fixed point, x mirrored when obj->mirrored is set), then sets the sprite's scale
 // (scaleX/scaleY) to half size (0x80).
-void obj_fixed_point_b(struct PointModel *obj)
+void fx_light_ball_half_2(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -243,8 +243,8 @@ void obj_fixed_point_b(struct PointModel *obj)
 }
 
 // Draws the one point in the object's data (an 8.8 (x, y, z) offset, x mirrored when obj->mirrored is set) at
-// the object's position, through the camera. Unlike obj_fixed_point it leaves the sprite's scale alone.
-void obj_place_point(struct PointModel *obj)
+// the object's position, through the camera. Unlike fx_light_ball_half_1 it leaves the sprite's scale alone.
+void fx_light_ball_1(struct PointModel *obj)
 {
     u32 *data;
 
@@ -252,9 +252,9 @@ void obj_place_point(struct PointModel *obj)
     MODEL_DRAW_ONE(obj, obj->sprite, data);
 }
 
-// Same code as obj_place_point: draws the one point in the object's data (an 8.8 (x, y, z) offset, x mirrored
+// Same code as fx_light_ball_1: draws the one point in the object's data (an 8.8 (x, y, z) offset, x mirrored
 // when obj->mirrored is set) at the object's position, through the camera.
-void obj_place_point_b(struct PointModel *obj)
+void fx_light_ball_2(struct PointModel *obj)
 {
     u32 *data;
 
@@ -262,9 +262,9 @@ void obj_place_point_b(struct PointModel *obj)
     MODEL_DRAW_ONE(obj, obj->sprite, data);
 }
 
-// Same code as obj_place_point: draws the one point in the object's data (an 8.8 (x, y, z) offset, x mirrored
+// Same code as fx_light_ball_1: draws the one point in the object's data (an 8.8 (x, y, z) offset, x mirrored
 // when obj->mirrored is set) at the object's position, through the camera.
-void obj_place_point_c(struct PointModel *obj)
+void fx_light_ball_3(struct PointModel *obj)
 {
     u32 *data;
 
@@ -278,7 +278,7 @@ void obj_place_point_c(struct PointModel *obj)
  * by the object's position and placed on screen through the camera. Each frame the offset moves by
  * the speed and stops at 0 (the floor), and the speed grows by the gravity 0x40.
  */
-void obj_fall_floor_point(struct PointModel *obj)
+void fx_crown_drop(struct PointModel *obj)
 {
     u32 *data;
     s32 fallY;
@@ -302,7 +302,7 @@ void obj_fall_floor_point(struct PointModel *obj)
 // One point that bounces: x and y move by their velocities (gravity 0x20), the floor at y = -0x800 starts a
 // new bounce with speed bounce * 0x100 (bounce rises to 0), and the angle (sprite->rotation) turns by 6 per
 // frame. The state is written back to the object's data.
-void obj_bounce_point_b(struct PointModel *obj)
+void fx_crown_bounce_away(struct PointModel *obj)
 {
     s32 xOff;
     s32 velX;
@@ -350,7 +350,7 @@ void obj_bounce_point_b(struct PointModel *obj)
 /* Effect update: draws 6 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped over a quarter turn (64/256) around the x axis, with the sprites drawn at double size; state
    is 2 words in obj->data (scale, scale speed), followed by each piece's offset (x, y, z). */
-void obj_pulse_model6_b(struct PointModel *obj)
+void fx_smoke_circle6_spread(struct PointModel *obj)
 {
     struct Sprite *sprite;
     s32 scale;
@@ -381,7 +381,7 @@ void obj_pulse_model6_b(struct PointModel *obj)
  * the object's position and placed on screen through the camera. Each frame the scale grows, the angle turns
  * back by 3 and the size (sprite->scaleX/scaleY) grows by 8 up to 0x200.
  */
-void obj_spin_model6(struct PointModel *obj)
+void fx_big_star_circle6_spin(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleStep;
@@ -421,7 +421,7 @@ void obj_spin_model6(struct PointModel *obj)
 // frame, then 1 x/y/z point. The scale grows by the rate; past 1.5 (0x180) the rate drops by 1 a frame, so it
 // overshoots and shrinks back, and once shrinking it stops at 1:1 (0x100). The scale goes to the sprite's x
 // and y scale.
-void obj_rise_point(struct PointModel *obj)
+void fx_blue_orb_charge(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -452,7 +452,7 @@ void obj_rise_point(struct PointModel *obj)
 /* Effect update: draws 10 pieces that spread out at a steady speed (scale grows by the same step
    every frame), spin around the vertical axis (2/256 a frame) and are tilted by the fixed angle
    12/256 around the x axis; state is 3 words in obj->data (scale, scale speed, spin). */
-void obj_spin_model10(struct PointModel *obj)
+void fx_dust_ring10_swirl(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -479,7 +479,7 @@ void obj_spin_model10(struct PointModel *obj)
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped a quarter turn (64/256) around the x axis, with sprites at double size; state is 2 words in
    obj->data (scale, scale speed). */
-void obj_pulse_model8(struct PointModel *obj)
+void fx_lilac_smoke_circle8_spread(struct PointModel *obj)
 {
     struct Sprite *sprite;
     s32 scale;
@@ -506,7 +506,7 @@ void obj_pulse_model8(struct PointModel *obj)
 /* Effect update: draws 4 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped a quarter turn (64/256) around the x axis and then an eighth turn (32/256) around the
    z axis, with sprites at double size; state is 2 words in obj->data (scale, scale speed). */
-void obj_tilt45_model4(struct PointModel *obj)
+void fx_lilac_smoke_circle4_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -534,7 +534,7 @@ void obj_tilt45_model4(struct PointModel *obj)
 /* Effect update: draws 6 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped over a quarter turn (64/256) around the x axis, with the sprites drawn at double size; state
    is 2 words in obj->data (scale, scale speed), followed by each piece's offset (x, y, z). */
-void obj_pulse_model6(struct PointModel *obj)
+void fx_lilac_smoke_circle6_spread(struct PointModel *obj)
 {
     struct Sprite *sprite;
     s32 scale;
@@ -561,7 +561,7 @@ void obj_pulse_model6(struct PointModel *obj)
 /* One point that spins while it shrinks: obj->data holds the rotation angle (1/256 turns) and the x/y scale
  * (8.8), then the point's 3 offset words. Every frame the angle grows by 0x10 and the scale drops by 8;
  * obj->mirrored turns the rotation and the x offset the other way. */
-void obj_grow_point1(struct PointModel *obj)
+void fx_cross_flash_spin_shrink(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -584,1185 +584,1199 @@ void obj_grow_point1(struct PointModel *obj)
 }
 
 /* Each of these starts one point model at (x, y, z), see fx_obj_spawn. */
-void spawn_tbl_6b60(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_cross_flash_spin_shrink(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x20, obj_grow_point1, 0x4027, 0, 0, 1, mirrored, mirrored, gSpawnStartGrowPoint1,
-                 2);
+    fx_obj_spawn(x, y, z, 0x20, fx_cross_flash_spin_shrink, 0x4027, 0, 0, 1, mirrored, mirrored,
+                 gFxCrossFlashSpinShrinkStart, 2);
 }
 
-void spawn_tbl_6b58(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_lilac_smoke_circle6_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_pulse_model6, 0x415D, 1, 0, 6, mirrored, 0, gSpawnStartPulseModel6, 2);
+    fx_obj_spawn(x, y, z, 0, fx_lilac_smoke_circle6_spread, 0x415D, 1, 0, 6, mirrored, 0,
+                 gFxLilacSmokeCircle6SpreadStart, 2);
 }
 
-void spawn_tbl_6b50(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_lilac_smoke_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt45_model4, 0x415D, 1, 0, 4, mirrored, 0, gSpawnStartTilt45Model4, 2);
+    fx_obj_spawn(x, y, z, 0, fx_lilac_smoke_circle4_spread, 0x415D, 1, 0, 4, mirrored, 0,
+                 gFxLilacSmokeCircle4SpreadStart, 2);
 }
 
-void spawn_tbl_6b48(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_lilac_smoke_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_pulse_model8, 0x415D, 1, 0, 8, mirrored, 0, gSpawnStartPulseModel8, 2);
+    fx_obj_spawn(x, y, z, 0, fx_lilac_smoke_circle8_spread, 0x415D, 1, 0, 8, mirrored, 0,
+                 gFxLilacSmokeCircle8SpreadStart, 2);
 }
 
-void spawn_tbl_6b3c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_dust_ring10_swirl(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_spin_model10, 0x415B, 5, 0, 0xA, mirrored, 0, gSpawnStartSpinModel10, 3);
-}
-
-void spawn_tbl_6b34(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x8D, obj_rise_point, 0x402B, 1, 0, 1, mirrored, mirrored, gSpawnStartRisePoint, 2);
-}
-
-void spawn_tbl_6b24(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x22, obj_spin_model6, 0x404D, 0, 0, 6, mirrored, mirrored, gSpawnStartSpinModel6,
-                 4);
-}
-
-// Spawns a point-model object. Parameters 5 to 13 are passed on the stack as one block:
-// callback, attribute, mode, a zero word, point count, two flag words, start data, count.
-
-extern const u32 gPointModelStartFallAccel00cc[];
-extern const u32 gPointModelStartFallAccelFd84[];
-extern const u32 gPointModelStartFallAccelFfc0[];
-extern const u32 gPointModelStartRecXDrift01d8[];
-extern const u32 gPointModelStartRecXDriftFe90[];
-extern const u32 gPointModelStartZoomFall60a80[];
-extern const u32 gPointModelStartZoomQuarterSpin80d14[];
-extern const u32 gPointModelStartZoomQuarterSpin80f78[];
-extern const u32 gPointModelStartZoomSpin80308[];
-extern const u32 gPointModelStartZoomSpin80578[];
-extern const u32 gPointModelStartZoomSpin807fc[];
-extern const u32 gSpawnStartBouncePoint[];
-extern const u32 gSpawnStartBouncePoint3fb0[];
-extern const u32 gSpawnStartBouncePoint40dc[];
-extern const u32 gSpawnStartBouncePointB[];
-extern const u32 gSpawnStartBouncePointPlain[];
-extern const u32 gSpawnStartBounceZoomModel10[];
-extern const u32 gSpawnStartBounceZoomPointA[];
-extern const u32 gSpawnStartBounceZoomPointB[];
-extern const u32 gSpawnStartDampedZoomTurnPoints3d24[];
-extern const u32 gSpawnStartFallFloorPoint[];
-extern const u32 gSpawnStartJumpZoomTurnPoints1cb8[];
-extern const u32 gSpawnStartPulseModel6B[];
-extern const u32 gSpawnStartScrollBouncePoint3978[];
-extern const u32 gSpawnStartScrollPoint3858[];
-extern const u32 gSpawnStartSlidePoint[];
-extern const u32 gSpawnStartSpinRiseModel12[];
-extern const u32 gSpawnStartSpinRiseModel3A[];
-extern const u32 gSpawnStartSpinRiseModel3B[];
-extern const u32 gSpawnStartSpinRiseModel3C[];
-extern const u32 gSpawnStartSpinRiseModel3Fast[];
-extern const u32 gSpawnStartSpringTurnPoints2c50[];
-extern const u32 gSpawnStartSpringTurnPoints2eb8[];
-extern const u32 gSpawnStartSpringTurnPoints3120[];
-extern const u32 gSpawnStartSpringTurnPoints3388[];
-extern const u32 gSpawnStartSpringTurnPoints35f0[];
-extern const u32 gSpawnStartZoomQuarter101440[];
-extern const u32 gSpawnStartZoomQuarterSpin81804[];
-extern const u32 gSpawnStartZoomTilt101620[];
-extern const u32 gSpawnStartZoomTiltRise811dc[];
-extern const u32 gSpawnStartZoomTiltRise81a5c[];
-extern const u32 gSpawnStateBounceReverse685c[];
-extern const u32 gSpawnStateBounceTurn68cc[];
-extern const u32 gSpawnStateDriftY680c[];
-extern const u32 gSpawnStateDriftY6814[];
-extern const u32 gSpawnStateDriftY681c[];
-extern const u32 gSpawnStateDriftY6914[];
-extern const u32 gSpawnStateDriftY691c[];
-extern const u32 gSpawnStateFallSpinA68e4[];
-extern const u32 gSpawnStateFallSpinB68f8[];
-extern const u32 gSpawnStateFallY6824[];
-extern const u32 gSpawnStateFallY682c[];
-extern const u32 gSpawnStateFallY6834[];
-extern const u32 gSpawnStateGrowZoom6800[];
-extern const u32 gSpawnStatePulseZoom67f8[];
-extern const u32 gSpawnStateSlideSpeed690c[];
-extern const u32 gSpawnStateSpinHop456890[];
-extern const u32 gSpawnStateSpinHop90687c[];
-extern const u32 gSpawnStateSpinSwap68a4[];
-extern const u32 gSpawnStateSpinTilt6768b8[];
-extern const u32 gSpawnStateSwing686c[];
-extern const u32 gSpawnStateTiltZoom8683c[];
-extern const u32 gSpawnStateTiltZoom8684c[];
-extern const u32 gSpawnStateTurnZoom46804[];
-extern const u32 gSpawnStateTurnZoom46844[];
-extern const u32 gSpawnStateTurnZoom46854[];
-extern const u32 gStartObjBounceSpin16Point81d0[];
-extern const u32 gStartObjBounceSpin16Point8350[];
-extern const u32 gStartObjBounceSpinPoint8050[];
-extern const u32 gStartObjBounceXPoint8c50[];
-extern const u32 gStartObjBounceXPoint8da4[];
-extern const u32 gStartObjDriftGrow9664[];
-extern const u32 gStartObjDriftPoint9190[];
-extern const u32 gStartObjDriftShrink9050[];
-extern const u32 gStartObjDriftSpinLateShrink97a4[];
-extern const u32 gStartObjDriftSpinShrink84d0[];
-extern const u32 gStartObjDriftYKeep7f40[];
-extern const u32 gStartObjFallPoint[];
-extern const u32 gStartObjFallPointB[];
-extern const u32 gStartObjFallXSpinPoint8ef8[];
-extern const u32 gStartObjGrowSpinShrink9924[];
-extern const u32 gStartObjShrinkYOffset588f0[];
-extern const u32 gStartObjShrinkYOffset58a10[];
-extern const u32 gStartObjShrinkYOffset58b30[];
-extern const u32 gStartObjSpinModel5[];
-extern const u32 gStartObjSpinZoom5863c[];
-extern const u32 gStartObjSpinZoom59f20[];
-extern const u32 gStartObjZoomSpin69a84[];
-extern const u32 gStartObjZoomSpin69cc8[];
-extern const u32 gStartObjZoomTiltModel292b4[];
-extern const u32 gStartObjZoomTiltModel2948c[];
-extern const u32 gSpawnStartRiseTurnPoints1f4c[];
-extern const u32 gSpawnStartGrowSpinPoints2180[];
-extern const u32 gSpawnStartGrowSpinPoints2428[];
-extern const u32 gSpawnStartGrowSpinPoints26d0[];
-extern const u32 gSpawnStartGrowSpinPoints2980[];
-extern const u32 gSpawnStartGrowTurnPoints3ac0[];
-extern const u32 gSpawnStartGrowSpinPointA1d4[];
-
-/* Each of these starts one point model at (x, y, z), see fx_obj_spawn. */
-void spawn_tbl_6b1c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_pulse_model6_b, 0x4159, 1, 0, 6, mirrored, 0, gSpawnStartPulseModel6B, 2);
-}
-
-void spawn_tbl_6b04(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x97, obj_bounce_point_b, 0x403F, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartBouncePointB, 6);
-}
-
-void spawn_tbl_6afc(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x22, obj_fall_floor_point, 0x403F, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartFallFloorPoint, 2);
-}
-
-void spawn_cb_ae89(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_place_point_c, 0x417A, 0, 0, 1, mirrored, mirrored, NULL, 0);
-}
-
-void spawn_cb_ad95(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_place_point_b, 0x4179, 0, 0, 1, mirrored, mirrored, NULL, 0);
-}
-
-void spawn_cb_aca1(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_place_point, 0x4178, 0, 0, 1, mirrored, mirrored, NULL, 0);
-}
-
-void spawn_cb_ab9d(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_fixed_point_b, 0x4179, 0, 0, 1, mirrored, mirrored, NULL, 0);
-}
-
-void spawn_cb_aa99(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_fixed_point, 0x4178, 0, 0, 1, mirrored, mirrored, NULL, 0);
-}
-
-void spawn_tbl_6af8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 9, obj_slide_point, 0x416B, 1, 0, 1, mirrored, mirrored, gSpawnStartSlidePoint, 1);
-}
-
-void spawn_tbl_6ae0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x65, obj_bounce_point, 0x4043, 0, 0, 1, mirrored, mirrored, gSpawnStartBouncePoint,
-                 6);
-}
-
-void spawn_tbl_6ad0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x79, obj_fall_point_b, 0x400B, 1, 0, 1, mirrored, mirrored, gStartObjFallPointB,
-                 4);
-}
-
-void spawn_tbl_6ac0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x79, obj_fall_point, 0x4002, 1, 0, 1, mirrored, mirrored, gStartObjFallPoint, 4);
-}
-
-void spawn_tbl_6aac(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x21, obj_spin_model5, 0x4177, 0, 0, 5, mirrored, mirrored, gStartObjSpinModel5, 5);
-}
-
-void spawn_tbl_6aa4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x15, obj_grow_spin_point_a1d4, 0x4040, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartGrowSpinPointA1d4, 2);
-}
-
-void spawn_tbl_6a90(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x21, obj_spin_zoom5_9f20, 0x4176, 0, 0, 5, mirrored, mirrored,
-                 gStartObjSpinZoom59f20, 5);
-}
-
-void spawn_tbl_6a80(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x22, obj_zoom_spin6_9cc8, 0x4167, 0, 0, 6, mirrored, mirrored,
-                 gStartObjZoomSpin69cc8, 4);
-}
-
-void spawn_tbl_6a70(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x19, obj_zoom_spin6_9a84, 0x4167, 0, 0, 6, mirrored, mirrored,
-                 gStartObjZoomSpin69a84, 4);
-}
-
-void spawn_tbl_6a60(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x45, obj_grow_spin_shrink_9924, 0x4168, 0, 0, 1, mirrored, mirrored,
-                 gStartObjGrowSpinShrink9924, 4);
-}
-
-void spawn_tbl_6a44(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_spin_late_shrink_97a4, 0x4165, 0, 0, 1, mirrored, 0,
-                 gStartObjDriftSpinLateShrink97a4, 7);
-}
-
-void spawn_tbl_6a30(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x14, obj_drift_grow_9664, 0x415F, 1, 0, 1, mirrored, 0, gStartObjDriftGrow9664, 5);
-}
-
-void spawn_tbl_6a28(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_zoom_tilt_model2_948c, 0x415B, 0, 0, 2, mirrored, 0,
-                 gStartObjZoomTiltModel2948c, 2);
-}
-
-void spawn_tbl_6a20(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_zoom_tilt_model2_92b4, 0x4159, 0, 0, 2, mirrored, 0,
-                 gStartObjZoomTiltModel292b4, 2);
-}
-
-void spawn_tbl_6a10(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_9190, 0x415A, 0, 0, 1, mirrored, 0, gStartObjDriftPoint9190, 4);
-}
-
-void spawn_tbl_69fc(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x11, obj_drift_shrink_9050, 0x415F, 1, 0, 1, mirrored, 0, gStartObjDriftShrink9050,
-                 5);
-}
-
-void spawn_tbl_69e8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x29, obj_fall_x_spin_point_8ef8, 0x40B0, 1, 0, 1, mirrored, mirrored,
-                 gStartObjFallXSpinPoint8ef8, 5);
-}
-
-void spawn_tbl_69d0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x3D, obj_bounce_x_point_8da4, 0x40C8, 8, 0, 1, mirrored, mirrored,
-                 gStartObjBounceXPoint8da4, 6);
-}
-
-void spawn_tbl_69b8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x3D, obj_bounce_x_point_8c50, 0x40C6, 8, 0, 1, mirrored, mirrored,
-                 gStartObjBounceXPoint8c50, 6);
-}
-
-void spawn_tbl_69b0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 9, obj_shrink_y_offset5_8b30, 0x40E1, 1, 0, 5, mirrored, mirrored,
-                 gStartObjShrinkYOffset58b30, 2);
-}
-
-void spawn_tbl_69a8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 9, obj_shrink_y_offset5_8a10, 0x40E0, 1, 0, 5, mirrored, mirrored,
-                 gStartObjShrinkYOffset58a10, 2);
-}
-
-void spawn_tbl_69a0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 9, obj_shrink_y_offset5_88f0, 0x40E6, 1, 0, 5, mirrored, mirrored,
-                 gStartObjShrinkYOffset588f0, 2);
-}
-
-void spawn_tbl_698c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x15, obj_spin_zoom5_863c, 0x4175, 0, 0, 5, mirrored, mirrored,
-                 gStartObjSpinZoom5863c, 5);
-}
-
-void spawn_tbl_6974(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x15, obj_drift_spin_shrink_84d0, 0x40AA, 0x2E, 0, 1, mirrored, mirrored,
-                 gStartObjDriftSpinShrink84d0, 6);
-}
-
-void spawn_tbl_695c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x65, obj_bounce_spin16_point_8350, 0x40AD, 0, 0, 1, mirrored, mirrored,
-                 gStartObjBounceSpin16Point8350, 6);
-}
-
-void spawn_tbl_6944(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x65, obj_bounce_spin16_point_81d0, 0x40AC, 0, 0, 1, mirrored, mirrored,
-                 gStartObjBounceSpin16Point81d0, 6);
-}
-
-void spawn_tbl_692c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x65, obj_bounce_spin_point_8050, 0x40AF, 0, 0, 1, mirrored, mirrored,
-                 gStartObjBounceSpinPoint8050, 6);
-}
-
-void spawn_tbl_6924(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1F, obj_drift_y_keep_7f40, 0x40F4, 0, 0, 1, mirrored, 0, gStartObjDriftYKeep7f40,
-                 2);
-}
-
-void spawn_tbl_691c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_3060_7e24, 0x4183, 0, 0, 1, mirrored, 0, gSpawnStateDriftY691c,
-                 2);
-}
-
-void spawn_tbl_6914(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_60c0_7d08, 0x4183, 0, 0, 1, mirrored, 0, gSpawnStateDriftY6914,
-                 2);
-}
-
-void spawn_tbl_690c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1A, obj_slide_speed_point, 0x4183, 0, 0, 1, mirrored, 0,
-                 gSpawnStateSlideSpeed690c, 2);
-}
-
-void spawn_tbl_68f8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x33, obj_fall_spin_point_b, 0x4079, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStateFallSpinB68f8, 5);
-}
-
-void spawn_tbl_68e4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x33, obj_fall_spin_point_a, 0x4079, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStateFallSpinA68e4, 5);
-}
-
-void spawn_tbl_68cc(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x65, obj_bounce_turn_point, 0x4110, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStateBounceTurn68cc, 6);
-}
-
-void spawn_tbl_68b8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x22, obj_spin_tilt67_model5, 0x4165, 0, 0, 5, mirrored, mirrored,
-                 gSpawnStateSpinTilt6768b8, 5);
-}
-
-void spawn_tbl_68a4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x22, obj_spin_swap_model5, 0x4165, 0, 0, 5, mirrored, mirrored,
-                 gSpawnStateSpinSwap68a4, 5);
-}
-
-void spawn_tbl_6890(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x22, obj_spin_hop_rot45_model5, 0x4165, 0, 0, 5, mirrored, mirrored,
-                 gSpawnStateSpinHop456890, 5);
-}
-
-void spawn_tbl_687c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x22, obj_spin_hop_rot90_model5, 0x4165, 0, 0, 5, mirrored, mirrored,
-                 gSpawnStateSpinHop90687c, 5);
-}
-
-void spawn_tbl_686c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x51, obj_swing_point, 0x416C, 0, 0, 1, mirrored, mirrored, gSpawnStateSwing686c,
-                 4);
-}
-
-void spawn_tbl_685c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x51, obj_bounce_reverse_point, 0x416C, 1, 0, 1, mirrored, mirrored,
-                 gSpawnStateBounceReverse685c, 4);
-}
-
-void spawn_tbl_6854(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_turn_zoom4_6748, 0x415B, 1, 0, 4, mirrored, 0, gSpawnStateTurnZoom46854, 2);
-}
-
-void spawn_tbl_684c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom8_6560, 0x415B, 1, 0, 8, mirrored, 0, gSpawnStateTiltZoom8684c, 2);
-}
-
-void spawn_tbl_6844(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_turn_zoom4_6310, 0x4159, 1, 0, 4, mirrored, 0, gSpawnStateTurnZoom46844, 2);
-}
-
-void spawn_tbl_683c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom8_6128, 0x4159, 1, 0, 8, mirrored, 0, gSpawnStateTiltZoom8683c, 2);
-}
-
-void spawn_tbl_6834(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x29, obj_fall_y_1830, 0x4183, 0, 0, 1, mirrored, mirrored, gSpawnStateFallY6834,
-                 2);
-}
-
-void spawn_tbl_682c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x24, obj_fall_y_3060, 0x4183, 0, 0, 1, mirrored, mirrored, gSpawnStateFallY682c,
-                 2);
-}
-
-void spawn_tbl_6824(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x20, obj_fall_y_60c0, 0x4183, 0, 0, 1, mirrored, mirrored, gSpawnStateFallY6824,
-                 2);
-}
-
-void spawn_tbl_681c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_1830, 0x4183, 0, 0, 1, mirrored, 0, gSpawnStateDriftY681c, 2);
-}
-
-void spawn_tbl_6814(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_3060, 0x4183, 0, 0, 1, mirrored, 0, gSpawnStateDriftY6814, 2);
-}
-
-void spawn_tbl_680c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1A, obj_drift_y_60c0, 0x4183, 0, 0, 1, mirrored, 0, gSpawnStateDriftY680c, 2);
-}
-
-void spawn_tbl_6804(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x15, obj_turn_zoom4_5830, 0x4165, 0, 0, 4, mirrored, mirrored,
-                 gSpawnStateTurnZoom46804, 2);
-}
-
-void spawn_tbl_6800(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 5, obj_grow_zoom_point, 0x40D3, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStateGrowZoom6800, 1);
-}
-
-void spawn_tbl_67f8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x8D, obj_pulse_zoom_point, 0x40D3, 1, 0, 1, mirrored, mirrored,
-                 gSpawnStatePulseZoom67f8, 2);
-}
-
-void spawn_tbl_67e8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x47, obj_spin_rise_model12, 0x40C4, 0, 0, 0xC, mirrored, mirrored,
-                 gSpawnStartSpinRiseModel12, 4);
-}
-
-void spawn_tbl_67d8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x47, obj_spin_rise_model3_c, 0x40C4, 0, 0, 3, mirrored, mirrored,
-                 gSpawnStartSpinRiseModel3C, 4);
-}
-
-void spawn_tbl_67c8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x47, obj_spin_rise_model3_b, 0x40C4, 0, 0, 3, mirrored, mirrored,
-                 gSpawnStartSpinRiseModel3B, 4);
-}
-
-void spawn_tbl_67b8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x47, obj_spin_rise_model3_a, 0x40C4, 0, 0, 3, mirrored, mirrored,
-                 gSpawnStartSpinRiseModel3A, 4);
-}
-
-void spawn_tbl_67a8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x47, obj_spin_rise_model3_fast, 0x40C4, 0, 0, 3, mirrored, mirrored,
-                 gSpawnStartSpinRiseModel3Fast, 4);
-}
-
-void spawn_tbl_679c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x29, obj_bounce_point_plain, 0x416D, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartBouncePointPlain, 3);
-}
-
-void spawn_tbl_6788(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x97, obj_bounce_zoom_model10, 0x416D, 0, 0, 0xA, mirrored, mirrored,
-                 gSpawnStartBounceZoomModel10, 5);
-}
-
-void spawn_tbl_6774(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x83, obj_bounce_zoom_point_b, 0x416D, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartBounceZoomPointB, 5);
-}
-
-void spawn_tbl_6760(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x83, obj_bounce_zoom_point_a, 0x416E, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartBounceZoomPointA, 5);
-}
-
-void spawn_tbl_6754(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x97, obj_bounce_point_40dc, 0x416D, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartBouncePoint40dc, 3);
-}
-
-void spawn_tbl_6748(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x97, obj_bounce_point_3fb0, 0x416D, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartBouncePoint3fb0, 3);
-}
-
-void spawn_tbl_6738(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x47, obj_damped_zoom_turn_points_3d24, 0x416C, 0, 0, 3, mirrored, mirrored,
-                 gSpawnStartDampedZoomTurnPoints3d24, 4);
-}
-
-void spawn_tbl_672c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xB5, obj_grow_turn_points_3ac0, 0x416C, 0, 0, 3, mirrored, mirrored,
-                 gSpawnStartGrowTurnPoints3ac0, 3);
-}
-
-void spawn_tbl_671c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x43, obj_scroll_bounce_point_3978, 0x415F, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartScrollBouncePoint3978, 4);
-}
-
-void spawn_tbl_6714(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x25, obj_scroll_point_3858, 0x415F, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartScrollPoint3858, 2);
-}
-
-void spawn_tbl_6708(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xA1, obj_spring_turn_points_35f0, 0x415F, 0, 0, 2, mirrored, mirrored,
-                 gSpawnStartSpringTurnPoints35f0, 3);
-}
-
-void spawn_tbl_66fc(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xA1, obj_spring_turn_points_3388, 0x415F, 0, 0, 2, mirrored, mirrored,
-                 gSpawnStartSpringTurnPoints3388, 3);
-}
-
-void spawn_tbl_66f0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xA1, obj_spring_turn_points_3120, 0x415F, 0, 0, 2, mirrored, mirrored,
-                 gSpawnStartSpringTurnPoints3120, 3);
-}
-
-void spawn_tbl_66e4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xA1, obj_spring_turn_points_2eb8, 0x415F, 0, 0, 2, mirrored, mirrored,
-                 gSpawnStartSpringTurnPoints2eb8, 3);
-}
-
-void spawn_tbl_66d8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xA1, obj_spring_turn_points_2c50, 0x415F, 0, 0, 2, mirrored, mirrored,
-                 gSpawnStartSpringTurnPoints2c50, 3);
-}
-
-void spawn_tbl_66d4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xF1, obj_grow_spin_points_2980, 0x4165, 0, 0, 8, mirrored, mirrored,
-                 gSpawnStartGrowSpinPoints2980, 1);
-}
-
-void spawn_tbl_66d0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xF1, obj_grow_spin_points_26d0, 0x415F, 0, 0, 8, mirrored, mirrored,
-                 gSpawnStartGrowSpinPoints26d0, 1);
-}
-
-void spawn_tbl_66cc(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xF1, obj_grow_spin_points_2428, 0x415F, 0, 0, 8, mirrored, mirrored,
-                 gSpawnStartGrowSpinPoints2428, 1);
-}
-
-void spawn_tbl_66c8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xF1, obj_grow_spin_points_2180, 0x415E, 0, 0, 0xA, mirrored, mirrored,
-                 gSpawnStartGrowSpinPoints2180, 1);
-}
-
-void spawn_tbl_66c0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x3D, obj_rise_turn_points_1f4c, 0x4165, 0, 0, 2, mirrored, mirrored,
-                 gSpawnStartRiseTurnPoints1f4c, 2);
-}
-
-void spawn_tbl_66ac(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x29, obj_jump_zoom_turn_points_1cb8, 0x4165, 0, 0, 8, mirrored, mirrored,
-                 gSpawnStartJumpZoomTurnPoints1cb8, 5);
-}
-
-void spawn_tbl_66a0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x79, obj_zoom_tilt_rise8_1a5c, 0x4165, 0, 0, 8, mirrored, mirrored,
-                 gSpawnStartZoomTiltRise81a5c, 3);
-}
-
-void spawn_tbl_6694(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x79, obj_zoom_quarter_spin8_1804, 0x4165, 0, 0, 8, mirrored, mirrored,
-                 gSpawnStartZoomQuarterSpin81804, 3);
-}
-
-void spawn_tbl_668c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1F, obj_zoom_tilt10_1620, 0x4165, 0, 0, 0xA, mirrored, mirrored,
-                 gSpawnStartZoomTilt101620, 2);
-}
-
-void spawn_tbl_6684(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1F, obj_zoom_quarter10_1440, 0x4165, 0, 0, 0xA, mirrored, mirrored,
-                 gSpawnStartZoomQuarter101440, 2);
-}
-
-void spawn_tbl_6678(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x47, obj_zoom_tilt_rise8_11dc, 0x4165, 0, 0, 8, mirrored, mirrored,
-                 gSpawnStartZoomTiltRise811dc, 3);
-}
-
-void spawn_tbl_666c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x47, obj_zoom_quarter_spin8_0f78, 0x4165, 0, 0, 8, mirrored, mirrored,
-                 gPointModelStartZoomQuarterSpin80f78, 3);
-}
-
-void spawn_tbl_6660(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x1F, obj_zoom_quarter_spin8_0d14, 0x4165, 0, 0, 8, mirrored, mirrored,
-                 gPointModelStartZoomQuarterSpin80d14, 3);
-}
-
-void spawn_tbl_664c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x15, obj_zoom_fall6_0a80, 0x4165, 0, 0, 6, mirrored, mirrored,
-                 gPointModelStartZoomFall60a80, 5);
-}
-
-void spawn_tbl_6640(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_zoom_spin8_07fc, 0x4159, 0, 0, 8, mirrored, mirrored,
-                 gPointModelStartZoomSpin807fc, 3);
-}
-
-void spawn_tbl_6634(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_zoom_spin8_0578, 0x4159, 0, 0, 8, mirrored, mirrored,
-                 gPointModelStartZoomSpin80578, 3);
-}
-
-void spawn_tbl_6628(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_zoom_spin8_0308, 0x4159, 0, 0, 8, mirrored, mirrored,
-                 gPointModelStartZoomSpin80308, 3);
-}
-
-void spawn_tbl_6620(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x11, obj_rec_x_drift_01d8, 0x4184, 1, 0, 1, mirrored, mirrored,
-                 gPointModelStartRecXDrift01d8, 2);
-}
-
-void spawn_tbl_6618(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xC, obj_fall_accel_00cc, 0x4184, 0, 0, 1, mirrored, mirrored,
-                 gPointModelStartFallAccel00cc, 2);
-}
-
-void spawn_tbl_6610(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xC, obj_fall_accel_ffc0, 0x4184, 1, 0, 1, mirrored, mirrored,
-                 gPointModelStartFallAccelFfc0, 2);
-}
-
-void spawn_tbl_6608(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x11, obj_rec_x_drift_fe90, 0x4184, 0, 0, 1, mirrored, mirrored,
-                 gPointModelStartRecXDriftFe90, 2);
-}
-
-void spawn_tbl_6600(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xC, obj_fall_accel_fd84, 0x4184, 1, 0, 1, mirrored, mirrored,
-                 gPointModelStartFallAccelFd84, 2);
-}
-
-// Spawns a point-model object. Parameters 5 to 13 are passed on the stack as one block:
-// callback, attribute, mode, a zero word, point count, two flag words, start data, count.
-
-extern const u32 gDriftPointDataCeac[];
-extern const u32 gDriftPointDataCfe0[];
-extern const u32 gDriftPointDataD114[];
-extern const u32 gDriftPointDataD248[];
-extern const u32 gDriftXPointDataD37c[];
-extern const u32 gPermSpin8DataE08c[];
-extern const u32 gPointModelStartAccelTilt5F4e4[];
-extern const u32 gPointModelStartAccelTilt9E2c4[];
-extern const u32 gPointModelStartAccelTilt9E4f0[];
-extern const u32 gPointModelStartAngleZoom4E71c[];
-extern const u32 gPointModelStartAngleZoom4E998[];
-extern const u32 gPointModelStartAngleZoom8Ec14[];
-extern const u32 gPointModelStartDriftPointF2a4[];
-extern const u32 gPointModelStartDriftPointF3c4[];
-extern const u32 gPointModelStartFallAccelFc78[];
-extern const u32 gPointModelStartGlideXF958[];
-extern const u32 gPointModelStartRotxZoom12F0c0[];
-extern const u32 gPointModelStartSinkOamFa68[];
-extern const u32 gPointModelStartTurnZoom12Ee84[];
-extern const u32 gPointModelStartZoomTilt4F6dc[];
-extern const u32 gPointShrinkDataCb70[];
-extern const u32 gSizedPointDataD494[];
-extern const u32 gSpinModel4DataD990[];
-extern const u32 gStartDataObjModel5ZoomDropAf10[];
-extern const u32 gStartDataObjModel8ZoomVel7Oam130Aaa0[];
-extern const u32 gStartDataObjModel8ZoomVel7Oam130Acd8[];
-extern const u32 gStartDataObjModel8ZoomXslideA770[];
-extern const u32 gStartDataObjZoomFixed10Accel9304[];
-extern const u32 gStartDataObjZoomFixed5Size1008254[];
-extern const u32 gStartDataObjZoomFixed6Accel910c[];
-extern const u32 gStartDataObjZoomSpin5Size20084cc[];
-extern const u32 gStartDataObjZoomSpin6Shrink8754[];
-extern const u32 gStartDataObjZoomSpin6Shrink89c0[];
-extern const u32 gStartDataObjZoomSpin6Shrink8c30[];
-extern const u32 gStartDataObjZoomSpin6Shrink8ea0[];
-extern const u32 gStartDataSpinOffset9ea4[];
-extern const u32 gStartDataSpinOffsetA0cc[];
-extern const u32 gStartDataSpinScroll9a7c[];
-extern const u32 gStartDataSpinScroll9c94[];
-extern const u32 gStartDataZoomBounce94fc[];
-extern const u32 gStartDataZoomBounce97bc[];
-extern const u32 gStartDataZoomTurnA2f8[];
-extern const u32 gStartDataZoomTurnA534[];
-extern const u32 gTiltModel5DataD5a0[];
-extern const u32 gTiltModel5DataD798[];
-extern const u32 gPointGrowStartEntry[];
-extern const u32 gPointSlideXStartEntryA[];
-extern const u32 gPointSlideXStartEntryB[];
-extern const u32 gRisingOamStartEntry[];
-extern const u32 gZoomFallModel5DataB0e0[];
-extern const u32 gZoomModel8DataC07c[];
-extern const u32 gZoomModel8DataC274[];
-extern const u32 gZoomModel8DataC46c[];
-extern const u32 gZoomModel8DataDbf0[];
-extern const u32 gZoomModel8Oam180DataC85c[];
-extern const u32 gZoomModel8Oam190DataC664[];
-extern const u32 gZoomModel8Vel9DataB2d8[];
-extern const u32 gZoomModel8Vel9DataB4f0[];
-extern const u32 gZoomModel8Vel9DataB708[];
-extern const u32 gZoomTilt2DataB920[];
-extern const u32 gZoomTilt2DataBcd4[];
-extern const u32 gZoomTilt2DataBea8[];
-extern const u32 gZoomTilt2OamC0DataBaf4[];
-
-/* Each of these starts one point model at (x, y, z), see fx_obj_spawn. */
-void spawn_tbl_65f8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xC, obj_fall_accel_fc78, 0x4184, 0, 0, 1, mirrored, mirrored,
-                 gPointModelStartFallAccelFc78, 2);
-}
-
-void spawn_tbl_65f4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x41, obj_rise_oam_fb70, 0x40DC, 0, 0, 1, mirrored, mirrored, gRisingOamStartEntry,
-                 1);
-}
-
-void spawn_tbl_65f0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 9, obj_sink_oam_fa68, 0x4182, 0, 0, 1, mirrored, mirrored,
-                 gPointModelStartSinkOamFa68, 1);
-}
-
-void spawn_tbl_65e8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x79, obj_glide_x_f958, 0x400C, 5, 0, 1, mirrored, mirrored,
-                 gPointModelStartGlideXF958, 2);
-}
-
-void spawn_tbl_65dc(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0, obj_zoom_tilt4_f6dc, 0x415C, 5, 0, 4, mirrored, 0, gPointModelStartZoomTilt4F6dc,
+    fx_obj_spawn(x, y, z, 0, fx_dust_ring10_swirl, 0x415B, 5, 0, 0xA, mirrored, 0, gFxDustRing10SwirlStart,
                  3);
 }
 
-void spawn_tbl_65c4(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_blue_orb_charge(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_accel_tilt5_f4e4, 0x4165, 0, 0, 5, mirrored, mirrored,
-                 gPointModelStartAccelTilt5F4e4, 6);
+    fx_obj_spawn(x, y, z, 0x8D, fx_blue_orb_charge, 0x402B, 1, 0, 1, mirrored, mirrored,
+                 gFxBlueOrbChargeStart, 2);
 }
 
-void spawn_tbl_65b4(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_big_star_circle6_spin(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_f3c4, 0x4159, 5, 0, 1, 0, 0, gPointModelStartDriftPointF3c4, 4);
+    fx_obj_spawn(x, y, z, 0x22, fx_big_star_circle6_spin, 0x404D, 0, 0, 6, mirrored, mirrored,
+                 gFxBigStarCircle6SpinStart, 4);
 }
 
-void spawn_tbl_65a4(u32 x, u32 y, u32 z, u32 mirrored)
+// Spawns a point-model object. Parameters 5 to 13 are passed on the stack as one block:
+// callback, attribute, mode, a zero word, point count, two flag words, start data, count.
+
+extern const u32 gFxSandoonLandStart[];
+extern const u32 gFxSandoonLandTurnedStart[];
+extern const u32 gFxSandoonJumpTurnedStart[];
+extern const u32 gFxSandoonTurnBackStart[];
+extern const u32 gFxSandoonTurnOverStart[];
+extern const u32 gFxSmallStarRing6HopStart[];
+extern const u32 gFxSmallStarCircle8GatherStart[];
+extern const u32 gFxSmallStarCircle8PulseStart[];
+extern const u32 gFxSmokeRing8SwirlSmallStart[];
+extern const u32 gFxSmokeRing8SwirlMediumStart[];
+extern const u32 gFxSmokeRing8SwirlLargeStart[];
+extern const u32 gFxMaceBounceAwayStart[];
+extern const u32 gFxCoinDropBounceStart[];
+extern const u32 gFxCoinTossBounceStart[];
+extern const u32 gFxCrownBounceAwayStart[];
+extern const u32 gFxCoinTossBounceShortStart[];
+extern const u32 gFxCoinSpray10BounceStart[];
+extern const u32 gFxBlueCoinBounceAwayStart[];
+extern const u32 gFxCoinBounceAwayStart[];
+extern const u32 gFxLeafRing3SwirlUpStart[];
+extern const u32 gFxCrownDropStart[];
+extern const u32 gFxSmallStarRing8HopStart[];
+extern const u32 gFxSmokeCircle6SpreadStart[];
+extern const u32 gFxFlameHopGrowStart[];
+extern const u32 gFxFlameFlyGrowStart[];
+extern const u32 gFxSunburstFlatGrowStart[];
+extern const u32 gFxBatRing12SwirlUpStart[];
+extern const u32 gFxBatRing3SwirlUp1Start[];
+extern const u32 gFxBatRing3SwirlUp2Start[];
+extern const u32 gFxBatRing3SwirlUp3Start[];
+extern const u32 gFxBatRing3SwirlUpFastStart[];
+extern const u32 gFxFlamePairOrbit16Start[];
+extern const u32 gFxFlamePairOrbit32Start[];
+extern const u32 gFxFlamePairOrbit48Start[];
+extern const u32 gFxFlamePairOrbit64Start[];
+extern const u32 gFxFlamePairOrbit80Start[];
+extern const u32 gFxSmallStarCircle10SpreadStart[];
+extern const u32 gFxSmallStarCircle8ImplodeStart[];
+extern const u32 gFxSmallStarRing10SpreadStart[];
+extern const u32 gFxSmallStarRing8PulseStart[];
+extern const u32 gFxSmallStarRing8ImplodeStart[];
+extern const u32 gFxLeafFlutterStart[];
+extern const u32 gFxWandBounceAwayStart[];
+extern const u32 gFxBubbleRiseLargeStart[];
+extern const u32 gFxBubbleRiseMediumStart[];
+extern const u32 gFxBubbleRiseSmallStart[];
+extern const u32 gFxBubbleSpoutMediumStart[];
+extern const u32 gFxBubbleSpoutSmallStart[];
+extern const u32 gFxWingFallRightStart[];
+extern const u32 gFxWingFallLeftStart[];
+extern const u32 gFxBubbleDropLargeStart[];
+extern const u32 gFxBubbleDropMediumStart[];
+extern const u32 gFxBubbleDropSmallStart[];
+extern const u32 gFxPinkOrbBurstStart[];
+extern const u32 gFxPinkOrbChargeStart[];
+extern const u32 gFxBubbleSpoutLargeStart[];
+extern const u32 gFxSmallStarRing5SpinSlantedStart[];
+extern const u32 gFxSmallStarRing5SpinSideStart[];
+extern const u32 gFxSmallStarRing5SpinUprightStart[];
+extern const u32 gFxSmallStarHoop5SpinStart[];
+extern const u32 gFxLeafSwingStart[];
+extern const u32 gFxSmokeCircle8SpreadStart[];
+extern const u32 gFxDustCircle8SpreadStart[];
+extern const u32 gFxSmallStarCircle4SpreadStart[];
+extern const u32 gFxSmokeCircle4SpreadStart[];
+extern const u32 gFxDustCircle4SpreadStart[];
+extern const u32 gFxHammerBounceAwayStart[];
+extern const u32 gFxGoldHammerBounceAwayStart[];
+extern const u32 gFxClubBounceAwayStart[];
+extern const u32 gFxRedOhoJeeBounceStart[];
+extern const u32 gFxBlueOhoJeeBounceStart[];
+extern const u32 gFxFlameSinkGrowStart[];
+extern const u32 gFxDarkSmokeDriftRightStart[];
+extern const u32 gFxFlameDriftShrinkStart[];
+extern const u32 gFxSmallStarDriftSpinStart[];
+extern const u32 gFxBeanieSuckedInStart[];
+extern const u32 gFxHeartRiseStart[];
+extern const u32 gFxGoombaKnockedOffStart[];
+extern const u32 gFxSpinyKnockedOffStart[];
+extern const u32 gFxBeanieKnockedUpStart[];
+extern const u32 gFxStarClusterSpinStart[];
+extern const u32 gFxFireballFlyUp1Start[];
+extern const u32 gFxFireballFlyUp2Start[];
+extern const u32 gFxPurpleFireballFlyUpStart[];
+extern const u32 gFxWhiteSpeckRing5SpinUpStart[];
+extern const u32 gFxSpeckRing5ConvergeStart[];
+extern const u32 gFxBrownSpeckRing5ConvergeStart[];
+extern const u32 gFxBigStarCircle6SpinFastStart[];
+extern const u32 gFxBigStarCircle6SpinSlowStart[];
+extern const u32 gFxSmokePairSpreadFarStart[];
+extern const u32 gFxDustPairSpreadFarStart[];
+extern const u32 gFxSmallStarPairSpiralUpStart[];
+extern const u32 gFxSmallFlameBall10TumbleStart[];
+extern const u32 gFxFlameBall8TumbleStart[];
+extern const u32 gFxFlameBall8TumbleLargeStart[];
+extern const u32 gFxSmallStarBall8TumbleStart[];
+extern const u32 gFxLeafRing3SpiralUpStart[];
+extern const u32 gFxFireBurstGrowStart[];
+
+/* Each of these starts one point model at (x, y, z), see fx_obj_spawn. */
+void spawn_fx_smoke_circle6_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_f2a4, 0x4159, 5, 0, 1, 0, 0, gPointModelStartDriftPointF2a4, 4);
+    fx_obj_spawn(x, y, z, 0, fx_smoke_circle6_spread, 0x4159, 1, 0, 6, mirrored, 0,
+                 gFxSmokeCircle6SpreadStart, 2);
 }
 
-void spawn_tbl_659c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_crown_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_rotx_zoom12_f0c0, 0x415B, 0, 0, 0xC, mirrored, 0,
-                 gPointModelStartRotxZoom12F0c0, 2);
+    fx_obj_spawn(x, y, z, 0x97, fx_crown_bounce_away, 0x403F, 0, 0, 1, mirrored, mirrored,
+                 gFxCrownBounceAwayStart, 6);
 }
 
-void spawn_tbl_6594(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_crown_drop(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_turn_zoom12_ee84, 0x415B, 1, 0, 0xC, mirrored, 0,
-                 gPointModelStartTurnZoom12Ee84, 2);
+    fx_obj_spawn(x, y, z, 0x22, fx_crown_drop, 0x403F, 0, 0, 1, mirrored, mirrored, gFxCrownDropStart, 2);
 }
 
-void spawn_tbl_6588(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_light_ball_3(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_angle_zoom8_ec14, 0x415B, 0, 0, 8, mirrored, 0,
-                 gPointModelStartAngleZoom8Ec14, 3);
+    fx_obj_spawn(x, y, z, 0, fx_light_ball_3, 0x417A, 0, 0, 1, mirrored, mirrored, NULL, 0);
 }
 
-void spawn_tbl_657c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_light_ball_2(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_angle_zoom4_e998, 0x4159, 0, 0, 4, mirrored, 0,
-                 gPointModelStartAngleZoom4E998, 3);
+    fx_obj_spawn(x, y, z, 0, fx_light_ball_2, 0x4179, 0, 0, 1, mirrored, mirrored, NULL, 0);
 }
 
-void spawn_tbl_6570(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_light_ball_1(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_angle_zoom4_e71c, 0x415B, 0, 0, 4, mirrored, 0,
-                 gPointModelStartAngleZoom4E71c, 3);
+    fx_obj_spawn(x, y, z, 0, fx_light_ball_1, 0x4178, 0, 0, 1, mirrored, mirrored, NULL, 0);
 }
 
-void spawn_tbl_6558(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_light_ball_half_2(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_accel_tilt9_e4f0, 0x417D, 0, 0, 9, mirrored, mirrored,
-                 gPointModelStartAccelTilt9E4f0, 6);
+    fx_obj_spawn(x, y, z, 0, fx_light_ball_half_2, 0x4179, 0, 0, 1, mirrored, mirrored, NULL, 0);
 }
 
-void spawn_tbl_6540(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_light_ball_half_1(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_accel_tilt9_e2c4, 0x417C, 0, 0, 9, mirrored, mirrored,
-                 gPointModelStartAccelTilt9E2c4, 6);
+    fx_obj_spawn(x, y, z, 0, fx_light_ball_half_1, 0x4178, 0, 0, 1, mirrored, mirrored, NULL, 0);
 }
 
-void spawn_tbl_6534(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_sunburst_flat_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x15, obj_perm_spin8_e08c, 0x4175, 0, 0, 8, 0, mirrored, gPermSpin8DataE08c, 3);
+    fx_obj_spawn(x, y, z, 9, fx_sunburst_flat_grow, 0x416B, 1, 0, 1, mirrored, mirrored,
+                 gFxSunburstFlatGrowStart, 1);
 }
 
-void spawn_cb_df7d(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_mace_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_fixed_point_df7c, 0x415B, 5, 0, 1, mirrored, 0, NULL, 0);
+    fx_obj_spawn(x, y, z, 0x65, fx_mace_bounce_away, 0x4043, 0, 0, 1, mirrored, mirrored,
+                 gFxMaceBounceAwayStart, 6);
 }
 
-void spawn_cb_de6d(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_spiny_knocked_off(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_fixed_point_de6c, 0x4159, 5, 0, 1, mirrored, 0, NULL, 0);
+    fx_obj_spawn(x, y, z, 0x79, fx_spiny_knocked_off, 0x400B, 1, 0, 1, mirrored, mirrored,
+                 gFxSpinyKnockedOffStart, 4);
 }
 
-void spawn_tbl_6528(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_goomba_knocked_off(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_zoom_model8_dbf0, 0x415B, 1, 0, 8, mirrored, 0, gZoomModel8DataDbf0, 3);
+    fx_obj_spawn(x, y, z, 0x79, fx_goomba_knocked_off, 0x4002, 1, 0, 1, mirrored, mirrored,
+                 gFxGoombaKnockedOffStart, 4);
 }
 
-void spawn_tbl_6518(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_white_speck_ring5_spin_up(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x17, obj_spin_model4_d990, 0x4175, 0, 0, 4, 0, mirrored, gSpinModel4DataD990, 4);
+    fx_obj_spawn(x, y, z, 0x21, fx_white_speck_ring5_spin_up, 0x4177, 0, 0, 5, mirrored, mirrored,
+                 gFxWhiteSpeckRing5SpinUpStart, 5);
 }
 
-void spawn_tbl_6500(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_fire_burst_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_tilt_model5_d798, 0x4172, 3, 0, 5, mirrored, mirrored,
-                 gTiltModel5DataD798, 6);
+    fx_obj_spawn(x, y, z, 0x15, fx_fire_burst_grow, 0x4040, 0, 0, 1, mirrored, mirrored,
+                 gFxFireBurstGrowStart, 2);
 }
 
-void spawn_tbl_64e8(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_brown_speck_ring5_converge(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_tilt_model5_d5a0, 0x4172, 3, 0, 5, mirrored, mirrored,
-                 gTiltModel5DataD5a0, 6);
+    fx_obj_spawn(x, y, z, 0x21, fx_brown_speck_ring5_converge, 0x4176, 0, 0, 5, mirrored, mirrored,
+                 gFxBrownSpeckRing5ConvergeStart, 5);
 }
 
-void spawn_tbl_64e4(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_big_star_circle6_spin_slow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_sized_point_d494, 0x4159, 4, 0, 1, mirrored, 0, gSizedPointDataD494, 1);
+    fx_obj_spawn(x, y, z, 0x22, fx_big_star_circle6_spin_slow, 0x4167, 0, 0, 6, mirrored, mirrored,
+                 gFxBigStarCircle6SpinSlowStart, 4);
 }
 
-void spawn_tbl_64dc(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_big_star_circle6_spin_fast(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_x_point_d37c, 0x415B, 0, 0, 1, mirrored, 0, gDriftXPointDataD37c, 2);
+    fx_obj_spawn(x, y, z, 0x19, fx_big_star_circle6_spin_fast, 0x4167, 0, 0, 6, mirrored, mirrored,
+                 gFxBigStarCircle6SpinFastStart, 4);
 }
 
-void spawn_tbl_64cc(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_star_cluster_spin(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_d248, 0x4159, 0, 0, 1, mirrored, 0, gDriftPointDataD248, 4);
+    fx_obj_spawn(x, y, z, 0x45, fx_star_cluster_spin, 0x4168, 0, 0, 1, mirrored, mirrored,
+                 gFxStarClusterSpinStart, 4);
 }
 
-void spawn_tbl_64bc(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_small_star_drift_spin(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_d114, 0x4159, 0, 0, 1, mirrored, 0, gDriftPointDataD114, 4);
+    fx_obj_spawn(x, y, z, 0x1A, fx_small_star_drift_spin, 0x4165, 0, 0, 1, mirrored, 0,
+                 gFxSmallStarDriftSpinStart, 7);
 }
 
-void spawn_tbl_64ac(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_flame_sink_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_cfe0, 0x415B, 0, 0, 1, mirrored, 0, gDriftPointDataCfe0, 4);
+    fx_obj_spawn(x, y, z, 0x14, fx_flame_sink_grow, 0x415F, 1, 0, 1, mirrored, 0, gFxFlameSinkGrowStart, 5);
 }
 
-void spawn_tbl_649c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_dust_pair_spread_far(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_drift_point_ceac, 0x415B, 0, 0, 1, mirrored, 0, gDriftPointDataCeac, 4);
+    fx_obj_spawn(x, y, z, 0, fx_dust_pair_spread_far, 0x415B, 0, 0, 2, mirrored, 0, gFxDustPairSpreadFarStart,
+                 2);
 }
 
-void spawn_tbl_6498(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_smoke_pair_spread_far(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_point_slide_x_oam_160_cd9c, 0x4159, 1, 0, 1, mirrored, 0,
-                 gPointSlideXStartEntryB, 1);
+    fx_obj_spawn(x, y, z, 0, fx_smoke_pair_spread_far, 0x4159, 0, 0, 2, mirrored, 0,
+                 gFxSmokePairSpreadFarStart, 2);
 }
 
-void spawn_tbl_6494(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_dark_smoke_drift_right(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_point_slide_x_oam_a0_cc8c, 0x4159, 1, 0, 1, mirrored, 0,
-                 gPointSlideXStartEntryA, 1);
+    fx_obj_spawn(x, y, z, 0, fx_dark_smoke_drift_right, 0x415A, 0, 0, 1, mirrored, 0,
+                 gFxDarkSmokeDriftRightStart, 4);
 }
 
-void spawn_tbl_6490(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_flame_drift_shrink(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xC, obj_point_shrink_cb70, 0x416B, 0, 0, 1, mirrored, mirrored,
-                 gPointShrinkDataCb70, 1);
+    fx_obj_spawn(x, y, z, 0x11, fx_flame_drift_shrink, 0x415F, 1, 0, 1, mirrored, 0, gFxFlameDriftShrinkStart,
+                 5);
 }
 
-void spawn_cb_ca55(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_beanie_knocked_up(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 3, obj_point_fixed_ca54, 0x416A, 0, 0, 1, mirrored, mirrored, NULL, 0);
+    fx_obj_spawn(x, y, z, 0x29, fx_beanie_knocked_up, 0x40B0, 1, 0, 1, mirrored, mirrored,
+                 gFxBeanieKnockedUpStart, 5);
 }
 
-void spawn_tbl_6488(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_blue_oho_jee_bounce(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_oam_180_c85c, 0x4159, 1, 0, 8, mirrored, 0,
-                 gZoomModel8Oam180DataC85c, 2);
+    fx_obj_spawn(x, y, z, 0x3D, fx_blue_oho_jee_bounce, 0x40C8, 8, 0, 1, mirrored, mirrored,
+                 gFxBlueOhoJeeBounceStart, 6);
 }
 
-void spawn_tbl_6480(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_red_oho_jee_bounce(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_oam_190_c664, 0x4159, 1, 0, 8, mirrored, 0,
-                 gZoomModel8Oam190DataC664, 2);
+    fx_obj_spawn(x, y, z, 0x3D, fx_red_oho_jee_bounce, 0x40C6, 8, 0, 1, mirrored, mirrored,
+                 gFxRedOhoJeeBounceStart, 6);
 }
 
-void spawn_tbl_6478(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_purple_fireball_fly_up(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_c46c, 0x4159, 1, 0, 8, mirrored, 0, gZoomModel8DataC46c, 2);
+    fx_obj_spawn(x, y, z, 9, fx_purple_fireball_fly_up, 0x40E1, 1, 0, 5, mirrored, mirrored,
+                 gFxPurpleFireballFlyUpStart, 2);
 }
 
-void spawn_tbl_6470(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_fireball_fly_up_2(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_c274, 0x415A, 1, 0, 8, mirrored, 0, gZoomModel8DataC274, 2);
+    fx_obj_spawn(x, y, z, 9, fx_fireball_fly_up_2, 0x40E0, 1, 0, 5, mirrored, mirrored,
+                 gFxFireballFlyUp2Start, 2);
 }
 
-void spawn_tbl_6468(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_fireball_fly_up_1(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_c07c, 0x4159, 1, 0, 8, mirrored, 0, gZoomModel8DataC07c, 2);
+    fx_obj_spawn(x, y, z, 9, fx_fireball_fly_up_1, 0x40E6, 1, 0, 5, mirrored, mirrored,
+                 gFxFireballFlyUp1Start, 2);
 }
 
-void spawn_tbl_6460(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_speck_ring5_converge(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_bea8, 0x4159, 0, 0, 2, mirrored, mirrored, gZoomTilt2DataBea8, 2);
+    fx_obj_spawn(x, y, z, 0x15, fx_speck_ring5_converge, 0x4175, 0, 0, 5, mirrored, mirrored,
+                 gFxSpeckRing5ConvergeStart, 5);
 }
 
-void spawn_tbl_6458(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_beanie_sucked_in(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_bcd4, 0x4159, 0, 0, 2, mirrored, mirrored, gZoomTilt2DataBcd4, 2);
+    fx_obj_spawn(x, y, z, 0x15, fx_beanie_sucked_in, 0x40AA, 0x2E, 0, 1, mirrored, mirrored,
+                 gFxBeanieSuckedInStart, 6);
 }
 
-void spawn_tbl_6450(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_gold_hammer_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_oam_c0_baf4, 0x4159, 0, 0, 2, mirrored, 0,
-                 gZoomTilt2OamC0DataBaf4, 2);
+    fx_obj_spawn(x, y, z, 0x65, fx_gold_hammer_bounce_away, 0x40AD, 0, 0, 1, mirrored, mirrored,
+                 gFxGoldHammerBounceAwayStart, 6);
 }
 
-void spawn_tbl_6448(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_hammer_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_tilt_zoom2_b920, 0x4159, 0, 0, 2, mirrored, 0, gZoomTilt2DataB920, 2);
+    fx_obj_spawn(x, y, z, 0x65, fx_hammer_bounce_away, 0x40AC, 0, 0, 1, mirrored, mirrored,
+                 gFxHammerBounceAwayStart, 6);
 }
 
-void spawn_tbl_6440(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_club_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x15, obj_model8_zoom_vel9_b708, 0x4175, 0, 0, 8, mirrored, mirrored,
-                 gZoomModel8Vel9DataB708, 2);
+    fx_obj_spawn(x, y, z, 0x65, fx_club_bounce_away, 0x40AF, 0, 0, 1, mirrored, mirrored,
+                 gFxClubBounceAwayStart, 6);
 }
 
-void spawn_tbl_6438(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_heart_rise(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_model8_zoom_vel9_b4f0, 0x4175, 0, 0, 8, mirrored, mirrored,
-                 gZoomModel8Vel9DataB4f0, 2);
+    fx_obj_spawn(x, y, z, 0x1F, fx_heart_rise, 0x40F4, 0, 0, 1, mirrored, 0, gFxHeartRiseStart, 2);
 }
 
-void spawn_tbl_6430(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bubble_spout_small(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x11, obj_model8_zoom_vel9_b2d8, 0x4175, 0, 0, 8, mirrored, mirrored,
-                 gZoomModel8Vel9DataB2d8, 2);
+    fx_obj_spawn(x, y, z, 0x1A, fx_bubble_spout_small, 0x4183, 0, 0, 1, mirrored, 0, gFxBubbleSpoutSmallStart,
+                 2);
 }
 
-void spawn_tbl_6418(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bubble_spout_medium(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_model5_zoom_fall_oam_b0e0, 0x4172, 3, 0, 5, mirrored, mirrored,
-                 gZoomFallModel5DataB0e0, 6);
+    fx_obj_spawn(x, y, z, 0x1A, fx_bubble_spout_medium, 0x4183, 0, 0, 1, mirrored, 0,
+                 gFxBubbleSpoutMediumStart, 2);
 }
 
-void spawn_tbl_6408(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bubble_spout_large(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_model5_zoom_drop_af10, 0x4175, 0, 0, 5, mirrored, mirrored,
-                 gStartDataObjModel5ZoomDropAf10, 4);
+    fx_obj_spawn(x, y, z, 0x1A, fx_bubble_spout_large, 0x4183, 0, 0, 1, mirrored, 0, gFxBubbleSpoutLargeStart,
+                 2);
 }
 
-void spawn_tbl_63fc(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_wing_fall_left(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_vel7_oam_130_acd8, 0x415B, 0, 0, 8, mirrored, 0,
-                 gStartDataObjModel8ZoomVel7Oam130Acd8, 3);
+    fx_obj_spawn(x, y, z, 0x33, fx_wing_fall_left, 0x4079, 0, 0, 1, mirrored, mirrored, gFxWingFallLeftStart,
+                 5);
 }
 
-void spawn_tbl_63f0(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_wing_fall_right(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_vel7_oam_130_aaa0, 0x415B, 4, 0, 8, mirrored, 0,
-                 gStartDataObjModel8ZoomVel7Oam130Aaa0, 3);
+    fx_obj_spawn(x, y, z, 0x33, fx_wing_fall_right, 0x4079, 0, 0, 1, mirrored, mirrored,
+                 gFxWingFallRightStart, 5);
 }
 
-void spawn_cb_a99d(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_wand_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_point_static_oam_160_a99c, 0x415B, 5, 0, 1, mirrored, 0, NULL, 0);
+    fx_obj_spawn(x, y, z, 0x65, fx_wand_bounce_away, 0x4110, 0, 0, 1, mirrored, mirrored,
+                 gFxWandBounceAwayStart, 6);
 }
 
-void spawn_tbl_63e4(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_small_star_hoop5_spin(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, obj_model8_zoom_xslide_a770, 0x4159, 0, 0, 8, mirrored, 0,
-                 gStartDataObjModel8ZoomXslideA770, 3);
+    fx_obj_spawn(x, y, z, 0x22, fx_small_star_hoop5_spin, 0x4165, 0, 0, 5, mirrored, mirrored,
+                 gFxSmallStarHoop5SpinStart, 5);
 }
 
-void spawn_tbl_63d8(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_small_star_ring5_spin_upright(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, zoom_turn_a534, 0x4159, 0, 0, 8, mirrored, 0, gStartDataZoomTurnA534, 3);
+    fx_obj_spawn(x, y, z, 0x22, fx_small_star_ring5_spin_upright, 0x4165, 0, 0, 5, mirrored, mirrored,
+                 gFxSmallStarRing5SpinUprightStart, 5);
 }
 
-void spawn_tbl_63cc(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_small_star_ring5_spin_slanted(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, zoom_turn_a2f8, 0x4159, 0, 0, 8, mirrored, 0, gStartDataZoomTurnA2f8, 3);
+    fx_obj_spawn(x, y, z, 0x22, fx_small_star_ring5_spin_slanted, 0x4165, 0, 0, 5, mirrored, mirrored,
+                 gFxSmallStarRing5SpinSlantedStart, 5);
 }
 
-void spawn_tbl_63c0(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_small_star_ring5_spin_side(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, spin_offset_a0cc, 0x4174, 0, 0, 4, 0, mirrored, gStartDataSpinOffsetA0cc, 3);
+    fx_obj_spawn(x, y, z, 0x22, fx_small_star_ring5_spin_side, 0x4165, 0, 0, 5, mirrored, mirrored,
+                 gFxSmallStarRing5SpinSideStart, 5);
 }
 
-void spawn_tbl_63b4(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_leaf_swing(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, spin_offset_9ea4, 0x4174, 0, 0, 4, 0, mirrored, gStartDataSpinOffset9ea4, 3);
+    fx_obj_spawn(x, y, z, 0x51, fx_leaf_swing, 0x416C, 0, 0, 1, mirrored, mirrored, gFxLeafSwingStart, 4);
 }
 
-void spawn_tbl_63ac(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_leaf_flutter(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, spin_scroll_9c94, 0x4174, 0, 0, 4, 0, mirrored, gStartDataSpinScroll9c94, 2);
+    fx_obj_spawn(x, y, z, 0x51, fx_leaf_flutter, 0x416C, 1, 0, 1, mirrored, mirrored, gFxLeafFlutterStart, 4);
 }
 
-void spawn_spin_scroll_9a7c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_dust_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, spin_scroll_9a7c, 0x4174, 0, 0, 4, 0, mirrored, gStartDataSpinScroll9a7c, 2);
+    fx_obj_spawn(x, y, z, 0, fx_dust_circle4_spread, 0x415B, 1, 0, 4, mirrored, 0, gFxDustCircle4SpreadStart,
+                 2);
 }
 
-void spawn_zoom_bounce_97bc(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_dust_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, zoom_bounce_97bc, 0x4173, 4, 0, 4, mirrored, mirrored, gStartDataZoomBounce97bc,
-                 7);
+    fx_obj_spawn(x, y, z, 0, fx_dust_circle8_spread, 0x415B, 1, 0, 8, mirrored, 0, gFxDustCircle8SpreadStart,
+                 2);
 }
 
-void spawn_zoom_bounce_94fc(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_smoke_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0, zoom_bounce_94fc, 0x4173, 4, 0, 4, mirrored, mirrored, gStartDataZoomBounce94fc,
-                 7);
+    fx_obj_spawn(x, y, z, 0, fx_smoke_circle4_spread, 0x4159, 1, 0, 4, mirrored, 0,
+                 gFxSmokeCircle4SpreadStart, 2);
 }
 
-void spawn_obj_zoom_fixed10_accel_9304(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_smoke_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_zoom_fixed10_accel_9304, 0x4172, 0, 0, 0xA, mirrored, mirrored,
-                 gStartDataObjZoomFixed10Accel9304, 5);
+    fx_obj_spawn(x, y, z, 0, fx_smoke_circle8_spread, 0x4159, 1, 0, 8, mirrored, 0,
+                 gFxSmokeCircle8SpreadStart, 2);
 }
 
-void spawn_obj_zoom_fixed6_accel_910c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bubble_drop_small(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x10, obj_zoom_fixed6_accel_910c, 0x4172, 0, 0, 6, mirrored, mirrored,
-                 gStartDataObjZoomFixed6Accel910c, 6);
+    fx_obj_spawn(x, y, z, 0x29, fx_bubble_drop_small, 0x4183, 0, 0, 1, mirrored, mirrored,
+                 gFxBubbleDropSmallStart, 2);
 }
 
-void spawn_obj_zoom_spin6_shrink_8ea0(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bubble_drop_medium(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x25, obj_zoom_spin6_shrink_8ea0, 0x4165, 0, 0, 6, mirrored, mirrored,
-                 gStartDataObjZoomSpin6Shrink8ea0, 5);
+    fx_obj_spawn(x, y, z, 0x24, fx_bubble_drop_medium, 0x4183, 0, 0, 1, mirrored, mirrored,
+                 gFxBubbleDropMediumStart, 2);
 }
 
-void spawn_obj_zoom_spin6_shrink_8c30(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bubble_drop_large(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x1B, obj_zoom_spin6_shrink_8c30, 0x4165, 0, 0, 6, mirrored, mirrored,
-                 gStartDataObjZoomSpin6Shrink8c30, 5);
+    fx_obj_spawn(x, y, z, 0x20, fx_bubble_drop_large, 0x4183, 0, 0, 1, mirrored, mirrored,
+                 gFxBubbleDropLargeStart, 2);
 }
 
-void spawn_obj_zoom_spin6_shrink_89c0(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bubble_rise_small(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x1B, obj_zoom_spin6_shrink_89c0, 0x4165, 0, 0, 6, mirrored, mirrored,
-                 gStartDataObjZoomSpin6Shrink89c0, 5);
+    fx_obj_spawn(x, y, z, 0x1A, fx_bubble_rise_small, 0x4183, 0, 0, 1, mirrored, 0, gFxBubbleRiseSmallStart,
+                 2);
 }
 
-void spawn_obj_zoom_spin6_shrink_8754(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bubble_rise_medium(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x1B, obj_zoom_spin6_shrink_8754, 0x4165, 0, 0, 6, mirrored, mirrored,
-                 gStartDataObjZoomSpin6Shrink8754, 5);
+    fx_obj_spawn(x, y, z, 0x1A, fx_bubble_rise_medium, 0x4183, 0, 0, 1, mirrored, 0, gFxBubbleRiseMediumStart,
+                 2);
 }
 
-void spawn_obj_zoom_spin5_size200_84cc(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bubble_rise_large(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x22, obj_zoom_spin5_size200_84cc, 0x4165, 0, 0, 5, mirrored, mirrored,
-                 gStartDataObjZoomSpin5Size20084cc, 5);
+    fx_obj_spawn(x, y, z, 0x1A, fx_bubble_rise_large, 0x4183, 0, 0, 1, mirrored, 0, gFxBubbleRiseLargeStart,
+                 2);
 }
 
-void spawn_obj_zoom_fixed5_size100_8254(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_small_star_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x1A, obj_zoom_fixed5_size100_8254, 0x4164, 0, 0, 5, mirrored, mirrored,
-                 gStartDataObjZoomFixed5Size1008254, 4);
+    fx_obj_spawn(x, y, z, 0x15, fx_small_star_circle4_spread, 0x4165, 0, 0, 4, mirrored, mirrored,
+                 gFxSmallStarCircle4SpreadStart, 2);
 }
 
-void spawn_obj_point_grow_814c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_pink_orb_burst(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 5, obj_point_grow_814c, 0x4169, 0, 0, 1, mirrored, mirrored, gPointGrowStartEntry,
+    fx_obj_spawn(x, y, z, 5, fx_pink_orb_burst, 0x40D3, 0, 0, 1, mirrored, mirrored, gFxPinkOrbBurstStart, 1);
+}
+
+void spawn_fx_pink_orb_charge(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x8D, fx_pink_orb_charge, 0x40D3, 1, 0, 1, mirrored, mirrored,
+                 gFxPinkOrbChargeStart, 2);
+}
+
+void spawn_fx_bat_ring12_swirl_up(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x47, fx_bat_ring12_swirl_up, 0x40C4, 0, 0, 0xC, mirrored, mirrored,
+                 gFxBatRing12SwirlUpStart, 4);
+}
+
+void spawn_fx_bat_ring3_swirl_up_3(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x47, fx_bat_ring3_swirl_up_3, 0x40C4, 0, 0, 3, mirrored, mirrored,
+                 gFxBatRing3SwirlUp3Start, 4);
+}
+
+void spawn_fx_bat_ring3_swirl_up_2(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x47, fx_bat_ring3_swirl_up_2, 0x40C4, 0, 0, 3, mirrored, mirrored,
+                 gFxBatRing3SwirlUp2Start, 4);
+}
+
+void spawn_fx_bat_ring3_swirl_up_1(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x47, fx_bat_ring3_swirl_up_1, 0x40C4, 0, 0, 3, mirrored, mirrored,
+                 gFxBatRing3SwirlUp1Start, 4);
+}
+
+void spawn_fx_bat_ring3_swirl_up_fast(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x47, fx_bat_ring3_swirl_up_fast, 0x40C4, 0, 0, 3, mirrored, mirrored,
+                 gFxBatRing3SwirlUpFastStart, 4);
+}
+
+void spawn_fx_coin_toss_bounce_short(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x29, fx_coin_toss_bounce_short, 0x416D, 0, 0, 1, mirrored, mirrored,
+                 gFxCoinTossBounceShortStart, 3);
+}
+
+void spawn_fx_coin_spray10_bounce(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x97, fx_coin_spray10_bounce, 0x416D, 0, 0, 0xA, mirrored, mirrored,
+                 gFxCoinSpray10BounceStart, 5);
+}
+
+void spawn_fx_coin_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x83, fx_coin_bounce_away, 0x416D, 0, 0, 1, mirrored, mirrored,
+                 gFxCoinBounceAwayStart, 5);
+}
+
+void spawn_fx_blue_coin_bounce_away(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x83, fx_blue_coin_bounce_away, 0x416E, 0, 0, 1, mirrored, mirrored,
+                 gFxBlueCoinBounceAwayStart, 5);
+}
+
+void spawn_fx_coin_toss_bounce(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x97, fx_coin_toss_bounce, 0x416D, 0, 0, 1, mirrored, mirrored,
+                 gFxCoinTossBounceStart, 3);
+}
+
+void spawn_fx_coin_drop_bounce(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x97, fx_coin_drop_bounce, 0x416D, 0, 0, 1, mirrored, mirrored,
+                 gFxCoinDropBounceStart, 3);
+}
+
+void spawn_fx_leaf_ring3_swirl_up(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x47, fx_leaf_ring3_swirl_up, 0x416C, 0, 0, 3, mirrored, mirrored,
+                 gFxLeafRing3SwirlUpStart, 4);
+}
+
+void spawn_fx_leaf_ring3_spiral_up(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xB5, fx_leaf_ring3_spiral_up, 0x416C, 0, 0, 3, mirrored, mirrored,
+                 gFxLeafRing3SpiralUpStart, 3);
+}
+
+void spawn_fx_flame_hop_grow(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x43, fx_flame_hop_grow, 0x415F, 0, 0, 1, mirrored, mirrored, gFxFlameHopGrowStart,
+                 4);
+}
+
+void spawn_fx_flame_fly_grow(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x25, fx_flame_fly_grow, 0x415F, 0, 0, 1, mirrored, mirrored, gFxFlameFlyGrowStart,
+                 2);
+}
+
+void spawn_fx_flame_pair_orbit_80(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xA1, fx_flame_pair_orbit_80, 0x415F, 0, 0, 2, mirrored, mirrored,
+                 gFxFlamePairOrbit80Start, 3);
+}
+
+void spawn_fx_flame_pair_orbit_64(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xA1, fx_flame_pair_orbit_64, 0x415F, 0, 0, 2, mirrored, mirrored,
+                 gFxFlamePairOrbit64Start, 3);
+}
+
+void spawn_fx_flame_pair_orbit_48(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xA1, fx_flame_pair_orbit_48, 0x415F, 0, 0, 2, mirrored, mirrored,
+                 gFxFlamePairOrbit48Start, 3);
+}
+
+void spawn_fx_flame_pair_orbit_32(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xA1, fx_flame_pair_orbit_32, 0x415F, 0, 0, 2, mirrored, mirrored,
+                 gFxFlamePairOrbit32Start, 3);
+}
+
+void spawn_fx_flame_pair_orbit_16(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xA1, fx_flame_pair_orbit_16, 0x415F, 0, 0, 2, mirrored, mirrored,
+                 gFxFlamePairOrbit16Start, 3);
+}
+
+void spawn_fx_small_star_ball8_tumble(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF1, fx_small_star_ball8_tumble, 0x4165, 0, 0, 8, mirrored, mirrored,
+                 gFxSmallStarBall8TumbleStart, 1);
+}
+
+void spawn_fx_flame_ball8_tumble_large(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF1, fx_flame_ball8_tumble_large, 0x415F, 0, 0, 8, mirrored, mirrored,
+                 gFxFlameBall8TumbleLargeStart, 1);
+}
+
+void spawn_fx_flame_ball8_tumble(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF1, fx_flame_ball8_tumble, 0x415F, 0, 0, 8, mirrored, mirrored,
+                 gFxFlameBall8TumbleStart, 1);
+}
+
+void spawn_fx_small_flame_ball10_tumble(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF1, fx_small_flame_ball10_tumble, 0x415E, 0, 0, 0xA, mirrored, mirrored,
+                 gFxSmallFlameBall10TumbleStart, 1);
+}
+
+void spawn_fx_small_star_pair_spiral_up(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x3D, fx_small_star_pair_spiral_up, 0x4165, 0, 0, 2, mirrored, mirrored,
+                 gFxSmallStarPairSpiralUpStart, 2);
+}
+
+void spawn_fx_small_star_ring8_hop(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x29, fx_small_star_ring8_hop, 0x4165, 0, 0, 8, mirrored, mirrored,
+                 gFxSmallStarRing8HopStart, 5);
+}
+
+void spawn_fx_small_star_ring8_implode(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x79, fx_small_star_ring8_implode, 0x4165, 0, 0, 8, mirrored, mirrored,
+                 gFxSmallStarRing8ImplodeStart, 3);
+}
+
+void spawn_fx_small_star_circle8_implode(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x79, fx_small_star_circle8_implode, 0x4165, 0, 0, 8, mirrored, mirrored,
+                 gFxSmallStarCircle8ImplodeStart, 3);
+}
+
+void spawn_fx_small_star_ring10_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x1F, fx_small_star_ring10_spread, 0x4165, 0, 0, 0xA, mirrored, mirrored,
+                 gFxSmallStarRing10SpreadStart, 2);
+}
+
+void spawn_fx_small_star_circle10_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x1F, fx_small_star_circle10_spread, 0x4165, 0, 0, 0xA, mirrored, mirrored,
+                 gFxSmallStarCircle10SpreadStart, 2);
+}
+
+void spawn_fx_small_star_ring8_pulse(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x47, fx_small_star_ring8_pulse, 0x4165, 0, 0, 8, mirrored, mirrored,
+                 gFxSmallStarRing8PulseStart, 3);
+}
+
+void spawn_fx_small_star_circle8_pulse(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x47, fx_small_star_circle8_pulse, 0x4165, 0, 0, 8, mirrored, mirrored,
+                 gFxSmallStarCircle8PulseStart, 3);
+}
+
+void spawn_fx_small_star_circle8_gather(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x1F, fx_small_star_circle8_gather, 0x4165, 0, 0, 8, mirrored, mirrored,
+                 gFxSmallStarCircle8GatherStart, 3);
+}
+
+void spawn_fx_small_star_ring6_hop(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x15, fx_small_star_ring6_hop, 0x4165, 0, 0, 6, mirrored, mirrored,
+                 gFxSmallStarRing6HopStart, 5);
+}
+
+void spawn_fx_smoke_ring8_swirl_large(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_ring8_swirl_large, 0x4159, 0, 0, 8, mirrored, mirrored,
+                 gFxSmokeRing8SwirlLargeStart, 3);
+}
+
+void spawn_fx_smoke_ring8_swirl_medium(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_ring8_swirl_medium, 0x4159, 0, 0, 8, mirrored, mirrored,
+                 gFxSmokeRing8SwirlMediumStart, 3);
+}
+
+void spawn_fx_smoke_ring8_swirl_small(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_ring8_swirl_small, 0x4159, 0, 0, 8, mirrored, mirrored,
+                 gFxSmokeRing8SwirlSmallStart, 3);
+}
+
+void spawn_fx_sandoon_turn_back(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x11, fx_sandoon_turn_back, 0x4184, 1, 0, 1, mirrored, mirrored,
+                 gFxSandoonTurnBackStart, 2);
+}
+
+void spawn_fx_sandoon_land(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xC, fx_sandoon_land, 0x4184, 0, 0, 1, mirrored, mirrored, gFxSandoonLandStart, 2);
+}
+
+void spawn_fx_sandoon_jump_turned(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xC, fx_sandoon_jump_turned, 0x4184, 1, 0, 1, mirrored, mirrored,
+                 gFxSandoonJumpTurnedStart, 2);
+}
+
+void spawn_fx_sandoon_turn_over(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x11, fx_sandoon_turn_over, 0x4184, 0, 0, 1, mirrored, mirrored,
+                 gFxSandoonTurnOverStart, 2);
+}
+
+void spawn_fx_sandoon_land_turned(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xC, fx_sandoon_land_turned, 0x4184, 1, 0, 1, mirrored, mirrored,
+                 gFxSandoonLandTurnedStart, 2);
+}
+
+// Spawns a point-model object. Parameters 5 to 13 are passed on the stack as one block:
+// callback, attribute, mode, a zero word, point count, two flag words, start data, count.
+
+extern const u32 gFxDustDriftLeftStart[];
+extern const u32 gFxDustDriftRightStart[];
+extern const u32 gFxSmokeDriftLeftStart[];
+extern const u32 gFxSmokeDriftRightStart[];
+extern const u32 gFxDustSlideLeftStart[];
+extern const u32 gFxSpeckCircle8GatherStart[];
+extern const u32 gFxSmallStarSpray5Start[];
+extern const u32 gFxGreenSplinterSpray9Start[];
+extern const u32 gFxPurpleSplinterSpray9Start[];
+extern const u32 gFxDustRing4SpreadStart[];
+extern const u32 gFxSmokeRing4SpreadStart[];
+extern const u32 gFxDustRing8SpreadStart[];
+extern const u32 gFxSmokeSinkLeftStart[];
+extern const u32 gFxSmokeSinkRightStart[];
+extern const u32 gFxSandoonJumpStart[];
+extern const u32 gFxWigglerWalkStart[];
+extern const u32 gFxDustRing12BurstStart[];
+extern const u32 gFxGlintShrinkStart[];
+extern const u32 gFxDustRing12SpreadStart[];
+extern const u32 gFxPinkSmokeRing4SpreadStart[];
+extern const u32 gFxSunburstShrinkStart[];
+extern const u32 gFxSmokeHoldStart[];
+extern const u32 gFxSpeckRing4GatherStart[];
+extern const u32 gFxSpeckSpray5Start[];
+extern const u32 gFxDustHoop8SpreadFastStart[];
+extern const u32 gFxDustHoop8SpreadStart[];
+extern const u32 gFxSmokeHoop8DriftSmallStart[];
+extern const u32 gFxPurpleRockSpray10Start[];
+extern const u32 gFxBigStarRing5SpreadStart[];
+extern const u32 gFxPurpleRockSpray6Start[];
+extern const u32 gFxSmallStarRing5SpinStart[];
+extern const u32 gFxSmallStarRing6SpinNearStart[];
+extern const u32 gFxSmallStarRing6SpinMidStart[];
+extern const u32 gFxSmallStarRing6SpinFarStart[];
+extern const u32 gFxSmallStarRing6SpinFarthestStart[];
+extern const u32 gFxOrbRing4SinkRightStart[];
+extern const u32 gFxOrbRing4RiseLeftStart[];
+extern const u32 gFxOrbRing4RiseStart[];
+extern const u32 gFxOrbRing4TurnStart[];
+extern const u32 gFxRockRing4BounceHighStart[];
+extern const u32 gFxRockRing4BounceLowStart[];
+extern const u32 gFxSmokeHoop8DriftLargeStart[];
+extern const u32 gFxSmokeHoop8DriftMediumStart[];
+extern const u32 gFxHotRockSpray5HighStart[];
+extern const u32 gFxHotRockSpray5LowStart[];
+extern const u32 gFxWhiteDiscGrowStart[];
+extern const u32 gFxSmokeTrailSmallStart[];
+extern const u32 gFxSmokeTrailLargeStart[];
+extern const u32 gFxSandBallGrowStart[];
+extern const u32 gFxHotRockSpray5Start[];
+extern const u32 gFxSmokeCircle8HighFastStart[];
+extern const u32 gFxDarkSmokeCircle8HighStart[];
+extern const u32 gFxSmokeCircle8HighStart[];
+extern const u32 gFxDustRing8SpreadLargeStart[];
+extern const u32 gFxSmokeCircle8HighSlowStart[];
+extern const u32 gFxSmokeCircle8HighSmallStart[];
+extern const u32 gFxSpeckHoop8SpreadShortStart[];
+extern const u32 gFxSpeckHoop8SpreadMediumStart[];
+extern const u32 gFxSpeckHoop8SpreadLongStart[];
+extern const u32 gFxSmokePairSpreadStart[];
+extern const u32 gFxSmokePairSpreadWideStart[];
+extern const u32 gFxSmokePairSpreadWiderStart[];
+extern const u32 gFxSmokePairSpreadSmallStart[];
+
+/* Each of these starts one point model at (x, y, z), see fx_obj_spawn. */
+void spawn_fx_sandoon_jump(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xC, fx_sandoon_jump, 0x4184, 0, 0, 1, mirrored, mirrored, gFxSandoonJumpStart, 2);
+}
+
+void spawn_fx_sand_ball_grow(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x41, fx_sand_ball_grow, 0x40DC, 0, 0, 1, mirrored, mirrored, gFxSandBallGrowStart,
+                 1);
+}
+
+void spawn_fx_glint_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 9, fx_glint_shrink, 0x4182, 0, 0, 1, mirrored, mirrored, gFxGlintShrinkStart, 1);
+}
+
+void spawn_fx_wiggler_walk(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x79, fx_wiggler_walk, 0x400C, 5, 0, 1, mirrored, mirrored, gFxWigglerWalkStart, 2);
+}
+
+void spawn_fx_pink_smoke_ring4_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_pink_smoke_ring4_spread, 0x415C, 5, 0, 4, mirrored, 0,
+                 gFxPinkSmokeRing4SpreadStart, 3);
+}
+
+void spawn_fx_small_star_spray5(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_small_star_spray5, 0x4165, 0, 0, 5, mirrored, mirrored,
+                 gFxSmallStarSpray5Start, 6);
+}
+
+void spawn_fx_smoke_sink_right(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_sink_right, 0x4159, 5, 0, 1, 0, 0, gFxSmokeSinkRightStart, 4);
+}
+
+void spawn_fx_smoke_sink_left(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_sink_left, 0x4159, 5, 0, 1, 0, 0, gFxSmokeSinkLeftStart, 4);
+}
+
+void spawn_fx_dust_ring12_burst(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_ring12_burst, 0x415B, 0, 0, 0xC, mirrored, 0, gFxDustRing12BurstStart,
+                 2);
+}
+
+void spawn_fx_dust_ring12_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_ring12_spread, 0x415B, 1, 0, 0xC, mirrored, 0, gFxDustRing12SpreadStart,
+                 2);
+}
+
+void spawn_fx_dust_ring8_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_ring8_spread, 0x415B, 0, 0, 8, mirrored, 0, gFxDustRing8SpreadStart, 3);
+}
+
+void spawn_fx_smoke_ring4_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_ring4_spread, 0x4159, 0, 0, 4, mirrored, 0, gFxSmokeRing4SpreadStart,
+                 3);
+}
+
+void spawn_fx_dust_ring4_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_ring4_spread, 0x415B, 0, 0, 4, mirrored, 0, gFxDustRing4SpreadStart, 3);
+}
+
+void spawn_fx_purple_splinter_spray9(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x1A, fx_purple_splinter_spray9, 0x417D, 0, 0, 9, mirrored, mirrored,
+                 gFxPurpleSplinterSpray9Start, 6);
+}
+
+void spawn_fx_green_splinter_spray9(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x1A, fx_green_splinter_spray9, 0x417C, 0, 0, 9, mirrored, mirrored,
+                 gFxGreenSplinterSpray9Start, 6);
+}
+
+void spawn_fx_speck_circle8_gather(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x15, fx_speck_circle8_gather, 0x4175, 0, 0, 8, 0, mirrored,
+                 gFxSpeckCircle8GatherStart, 3);
+}
+
+void spawn_fx_dust_hold_high(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_hold_high, 0x415B, 5, 0, 1, mirrored, 0, NULL, 0);
+}
+
+void spawn_fx_smoke_hold_high(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_hold_high, 0x4159, 5, 0, 1, mirrored, 0, NULL, 0);
+}
+
+void spawn_fx_dust_ring8_spread_large(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_ring8_spread_large, 0x415B, 1, 0, 8, mirrored, 0,
+                 gFxDustRing8SpreadLargeStart, 3);
+}
+
+void spawn_fx_speck_ring4_gather(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x17, fx_speck_ring4_gather, 0x4175, 0, 0, 4, 0, mirrored, gFxSpeckRing4GatherStart,
+                 4);
+}
+
+void spawn_fx_hot_rock_spray5_low(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_hot_rock_spray5_low, 0x4172, 3, 0, 5, mirrored, mirrored,
+                 gFxHotRockSpray5LowStart, 6);
+}
+
+void spawn_fx_hot_rock_spray5_high(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_hot_rock_spray5_high, 0x4172, 3, 0, 5, mirrored, mirrored,
+                 gFxHotRockSpray5HighStart, 6);
+}
+
+void spawn_fx_smoke_hold(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_hold, 0x4159, 4, 0, 1, mirrored, 0, gFxSmokeHoldStart, 1);
+}
+
+void spawn_fx_dust_slide_left(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_slide_left, 0x415B, 0, 0, 1, mirrored, 0, gFxDustSlideLeftStart, 2);
+}
+
+void spawn_fx_smoke_drift_right(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_drift_right, 0x4159, 0, 0, 1, mirrored, 0, gFxSmokeDriftRightStart, 4);
+}
+
+void spawn_fx_smoke_drift_left(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_drift_left, 0x4159, 0, 0, 1, mirrored, 0, gFxSmokeDriftLeftStart, 4);
+}
+
+void spawn_fx_dust_drift_right(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_drift_right, 0x415B, 0, 0, 1, mirrored, 0, gFxDustDriftRightStart, 4);
+}
+
+void spawn_fx_dust_drift_left(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_drift_left, 0x415B, 0, 0, 1, mirrored, 0, gFxDustDriftLeftStart, 4);
+}
+
+void spawn_fx_smoke_trail_large(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_trail_large, 0x4159, 1, 0, 1, mirrored, 0, gFxSmokeTrailLargeStart, 1);
+}
+
+void spawn_fx_smoke_trail_small(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_trail_small, 0x4159, 1, 0, 1, mirrored, 0, gFxSmokeTrailSmallStart, 1);
+}
+
+void spawn_fx_sunburst_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xC, fx_sunburst_shrink, 0x416B, 0, 0, 1, mirrored, mirrored,
+                 gFxSunburstShrinkStart, 1);
+}
+
+void spawn_fx_white_disc_flash(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 3, fx_white_disc_flash, 0x416A, 0, 0, 1, mirrored, mirrored, NULL, 0);
+}
+
+void spawn_fx_smoke_circle8_high_slow(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_circle8_high_slow, 0x4159, 1, 0, 8, mirrored, 0,
+                 gFxSmokeCircle8HighSlowStart, 2);
+}
+
+void spawn_fx_smoke_circle8_high_small(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_circle8_high_small, 0x4159, 1, 0, 8, mirrored, 0,
+                 gFxSmokeCircle8HighSmallStart, 2);
+}
+
+void spawn_fx_smoke_circle8_high(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_circle8_high, 0x4159, 1, 0, 8, mirrored, 0, gFxSmokeCircle8HighStart,
+                 2);
+}
+
+void spawn_fx_dark_smoke_circle8_high(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dark_smoke_circle8_high, 0x415A, 1, 0, 8, mirrored, 0,
+                 gFxDarkSmokeCircle8HighStart, 2);
+}
+
+void spawn_fx_smoke_circle8_high_fast(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_circle8_high_fast, 0x4159, 1, 0, 8, mirrored, 0,
+                 gFxSmokeCircle8HighFastStart, 2);
+}
+
+void spawn_fx_smoke_pair_spread_wider(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_pair_spread_wider, 0x4159, 0, 0, 2, mirrored, mirrored,
+                 gFxSmokePairSpreadWiderStart, 2);
+}
+
+void spawn_fx_smoke_pair_spread_wide(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_pair_spread_wide, 0x4159, 0, 0, 2, mirrored, mirrored,
+                 gFxSmokePairSpreadWideStart, 2);
+}
+
+void spawn_fx_smoke_pair_spread_small(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_pair_spread_small, 0x4159, 0, 0, 2, mirrored, 0,
+                 gFxSmokePairSpreadSmallStart, 2);
+}
+
+void spawn_fx_smoke_pair_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_pair_spread, 0x4159, 0, 0, 2, mirrored, 0, gFxSmokePairSpreadStart, 2);
+}
+
+void spawn_fx_speck_hoop8_spread_long(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x15, fx_speck_hoop8_spread_long, 0x4175, 0, 0, 8, mirrored, mirrored,
+                 gFxSpeckHoop8SpreadLongStart, 2);
+}
+
+void spawn_fx_speck_hoop8_spread_medium(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_speck_hoop8_spread_medium, 0x4175, 0, 0, 8, mirrored, mirrored,
+                 gFxSpeckHoop8SpreadMediumStart, 2);
+}
+
+void spawn_fx_speck_hoop8_spread_short(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x11, fx_speck_hoop8_spread_short, 0x4175, 0, 0, 8, mirrored, mirrored,
+                 gFxSpeckHoop8SpreadShortStart, 2);
+}
+
+void spawn_fx_hot_rock_spray5(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_hot_rock_spray5, 0x4172, 3, 0, 5, mirrored, mirrored,
+                 gFxHotRockSpray5Start, 6);
+}
+
+void spawn_fx_speck_spray5(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_speck_spray5, 0x4175, 0, 0, 5, mirrored, mirrored, gFxSpeckSpray5Start, 4);
+}
+
+void spawn_fx_dust_hoop8_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_hoop8_spread, 0x415B, 0, 0, 8, mirrored, 0, gFxDustHoop8SpreadStart, 3);
+}
+
+void spawn_fx_dust_hoop8_spread_fast(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_hoop8_spread_fast, 0x415B, 4, 0, 8, mirrored, 0,
+                 gFxDustHoop8SpreadFastStart, 3);
+}
+
+void spawn_fx_dust_hold(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_dust_hold, 0x415B, 5, 0, 1, mirrored, 0, NULL, 0);
+}
+
+void spawn_fx_smoke_hoop8_drift_small(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_hoop8_drift_small, 0x4159, 0, 0, 8, mirrored, 0,
+                 gFxSmokeHoop8DriftSmallStart, 3);
+}
+
+void spawn_fx_smoke_hoop8_drift_medium(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_hoop8_drift_medium, 0x4159, 0, 0, 8, mirrored, 0,
+                 gFxSmokeHoop8DriftMediumStart, 3);
+}
+
+void spawn_fx_smoke_hoop8_drift_large(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_smoke_hoop8_drift_large, 0x4159, 0, 0, 8, mirrored, 0,
+                 gFxSmokeHoop8DriftLargeStart, 3);
+}
+
+void spawn_fx_orb_ring4_rise_left(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_orb_ring4_rise_left, 0x4174, 0, 0, 4, 0, mirrored, gFxOrbRing4RiseLeftStart,
+                 3);
+}
+
+void spawn_fx_orb_ring4_sink_right(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_orb_ring4_sink_right, 0x4174, 0, 0, 4, 0, mirrored,
+                 gFxOrbRing4SinkRightStart, 3);
+}
+
+void spawn_fx_orb_ring4_turn(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_orb_ring4_turn, 0x4174, 0, 0, 4, 0, mirrored, gFxOrbRing4TurnStart, 2);
+}
+
+void spawn_fx_orb_ring4_rise(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_orb_ring4_rise, 0x4174, 0, 0, 4, 0, mirrored, gFxOrbRing4RiseStart, 2);
+}
+
+void spawn_fx_rock_ring4_bounce_low(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_rock_ring4_bounce_low, 0x4173, 4, 0, 4, mirrored, mirrored,
+                 gFxRockRing4BounceLowStart, 7);
+}
+
+void spawn_fx_rock_ring4_bounce_high(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0, fx_rock_ring4_bounce_high, 0x4173, 4, 0, 4, mirrored, mirrored,
+                 gFxRockRing4BounceHighStart, 7);
+}
+
+void spawn_fx_purple_rock_spray10(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x1A, fx_purple_rock_spray10, 0x4172, 0, 0, 0xA, mirrored, mirrored,
+                 gFxPurpleRockSpray10Start, 5);
+}
+
+void spawn_fx_purple_rock_spray6(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x10, fx_purple_rock_spray6, 0x4172, 0, 0, 6, mirrored, mirrored,
+                 gFxPurpleRockSpray6Start, 6);
+}
+
+void spawn_fx_small_star_ring6_spin_farthest(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x25, fx_small_star_ring6_spin_farthest, 0x4165, 0, 0, 6, mirrored, mirrored,
+                 gFxSmallStarRing6SpinFarthestStart, 5);
+}
+
+void spawn_fx_small_star_ring6_spin_far(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x1B, fx_small_star_ring6_spin_far, 0x4165, 0, 0, 6, mirrored, mirrored,
+                 gFxSmallStarRing6SpinFarStart, 5);
+}
+
+void spawn_fx_small_star_ring6_spin_mid(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x1B, fx_small_star_ring6_spin_mid, 0x4165, 0, 0, 6, mirrored, mirrored,
+                 gFxSmallStarRing6SpinMidStart, 5);
+}
+
+void spawn_fx_small_star_ring6_spin_near(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x1B, fx_small_star_ring6_spin_near, 0x4165, 0, 0, 6, mirrored, mirrored,
+                 gFxSmallStarRing6SpinNearStart, 5);
+}
+
+void spawn_fx_small_star_ring5_spin(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x22, fx_small_star_ring5_spin, 0x4165, 0, 0, 5, mirrored, mirrored,
+                 gFxSmallStarRing5SpinStart, 5);
+}
+
+void spawn_fx_big_star_ring5_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x1A, fx_big_star_ring5_spread, 0x4164, 0, 0, 5, mirrored, mirrored,
+                 gFxBigStarRing5SpreadStart, 4);
+}
+
+void spawn_fx_white_disc_grow(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 5, fx_white_disc_grow, 0x4169, 0, 0, 1, mirrored, mirrored, gFxWhiteDiscGrowStart,
                  1);
 }

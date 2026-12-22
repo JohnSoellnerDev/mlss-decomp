@@ -8,7 +8,7 @@
 // Single point drawn with a pulsing zoom (the sprite's width and height scale): obj->data holds the
 // zoom and its step, then 1 x/y/z point. Each frame the zoom moves by the step; above 384 the step
 // shrinks by 1, and once the step is negative the zoom never drops below 256.
-void obj_pulse_zoom_point(struct PointModel *obj)
+void fx_pink_orb_charge(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -38,7 +38,7 @@ void obj_pulse_zoom_point(struct PointModel *obj)
 
 // Single point drawn with a growing zoom (the sprite's width and height scale): obj->data holds the zoom,
 // then 1 x/y/z point (8.8 fixed, x mirrored when obj->mirrored is set). Each frame the zoom grows by 0x40.
-void obj_grow_zoom_point(struct PointModel *obj)
+void fx_pink_orb_burst(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -58,7 +58,7 @@ void obj_grow_zoom_point(struct PointModel *obj)
 /* Effect update: draws 4 pieces that spread out (scale grows by a speed that slows to 7/8 each
    frame), tipped over a quarter turn (64/256) around the x axis and then turned an eighth of a turn
    (32/256) around the z axis; state is 2 words in obj->data (scale, scale speed). */
-void obj_turn_zoom4_5830(struct PointModel *obj)
+void fx_small_star_circle4_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -81,7 +81,7 @@ void obj_turn_zoom4_5830(struct PointModel *obj)
 
 // Single point whose height (8.8 fixed, negative is up) changes by a constant speed each frame,
 // drawn at a fixed scale of 0x60 x 0xC0.
-void obj_drift_y_60c0(struct PointModel *obj)
+void fx_bubble_rise_large(struct PointModel *obj)
 {
     s32 *data;
     s32 height;
@@ -104,9 +104,9 @@ void obj_drift_y_60c0(struct PointModel *obj)
 /*
  * Effect update: draws 1 piece at its offset from obj->data, raised by a height that grows by a constant
  * velocity every frame (mirrored in x if obj->mirrored is set), at scale 0x30 x 0x60. obj->data: height,
- * velocity, then the piece's x, y, z (8.8). Like obj_drift_y_60c0.
+ * velocity, then the piece's x, y, z (8.8). Like fx_bubble_rise_large.
  */
-void obj_drift_y_3060(struct PointModel *obj)
+void fx_bubble_rise_medium(struct PointModel *obj)
 {
     s32 *data;
     s32 height;
@@ -126,10 +126,10 @@ void obj_drift_y_3060(struct PointModel *obj)
     *data = velocity;
 }
 
-// Effect update (same as obj_drift_y_60c0 with the sprite scale 0x18 x 0x30): draws one sprite piece at the
+// Effect update (same as fx_bubble_rise_large with the sprite scale 0x18 x 0x30): draws one sprite piece at the
 // object's position plus its 8.8 offset (x mirrored when obj->mirrored is set) raised by a drift that grows
 // by a constant speed each frame. State in obj->data: the drift, its speed, then the piece's x, y, z.
-void obj_drift_y_1830(struct PointModel *obj)
+void fx_bubble_rise_small(struct PointModel *obj)
 {
     s32 *data;
     s32 drift;
@@ -154,7 +154,7 @@ void obj_drift_y_1830(struct PointModel *obj)
  * obj->mirrored is set), pushed down by a fall distance whose speed grows by a gravity of 0x40 each frame;
  * scaled to 0x60 x 0xC0. State in obj->data: fall distance, fall speed, then the sprite's offset (x, y, z).
  */
-void obj_fall_y_60c0(struct PointModel *obj)
+void fx_bubble_drop_large(struct PointModel *obj)
 {
     s32 *data;
     s32 fall;
@@ -176,12 +176,12 @@ void obj_fall_y_60c0(struct PointModel *obj)
 }
 
 /*
- * Effect update, as obj_fall_y_60c0 but scaled to 0x30 x 0x60: draws one sprite at its 8.8 fixed-point offset
+ * Effect update, as fx_bubble_drop_large but scaled to 0x30 x 0x60: draws one sprite at its 8.8 fixed-point offset
  * from the object (mirrored in X when obj->mirrored is set), pushed down by a fall distance whose speed grows
  * by a gravity of 0x40 each frame. State in obj->data: fall distance, fall speed, then the sprite's offset
  * (x, y, z).
  */
-void obj_fall_y_3060(struct PointModel *obj)
+void fx_bubble_drop_medium(struct PointModel *obj)
 {
     s32 *data;
     s32 fall;
@@ -203,12 +203,12 @@ void obj_fall_y_3060(struct PointModel *obj)
 }
 
 /*
- * Effect update (same as obj_fall_y_60c0, scaled to 0x18 x 0x30): draws one
+ * Effect update (same as fx_bubble_drop_large, scaled to 0x18 x 0x30): draws one
  * sprite at its 8.8 fixed-point offset from the object, pushed down by a fall
  * distance whose speed grows by a gravity of 0x40 each frame. State in
  * obj->data: fall distance, fall speed, then the sprite's offset (x, y, z).
  */
-void obj_fall_y_1830(struct PointModel *obj)
+void fx_bubble_drop_small(struct PointModel *obj)
 {
     s32 *data;
     s32 fall;
@@ -232,7 +232,7 @@ void obj_fall_y_1830(struct PointModel *obj)
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped over a quarter turn (64/256) around the x axis, with the sprites drawn at double size; state
    is 2 words in obj->data (scale, scale speed), followed by each piece's offset (x, y, z). */
-void obj_tilt_zoom8_6128(struct PointModel *obj)
+void fx_smoke_circle8_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -260,7 +260,7 @@ void obj_tilt_zoom8_6128(struct PointModel *obj)
    tipped over a quarter turn (64/256) around the x axis and then turned an eighth (32/256) in the
    screen plane, with the sprites drawn at double size; state is 2 words in obj->data (scale, scale
    speed), followed by each piece's offset (x, y, z). */
-void obj_turn_zoom4_6310(struct PointModel *obj)
+void fx_smoke_circle4_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -288,7 +288,7 @@ void obj_turn_zoom4_6310(struct PointModel *obj)
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped over a quarter turn (64/256) around the x axis, with the sprites drawn at double size; state
    is 2 words in obj->data (scale, scale speed), followed by each piece's offset (x, y, z). */
-void obj_tilt_zoom8_6560(struct PointModel *obj)
+void fx_dust_circle8_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -315,7 +315,7 @@ void obj_tilt_zoom8_6560(struct PointModel *obj)
 /* Effect update: draws 4 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped a quarter turn (64/256) around the x axis and then an eighth turn (32/256) around the
    z axis, with sprites at double size; state is 2 words in obj->data (scale, scale speed). */
-void obj_turn_zoom4_6748(struct PointModel *obj)
+void fx_dust_circle4_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;

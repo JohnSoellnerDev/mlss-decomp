@@ -6382,622 +6382,622 @@
 0817306C init_vt_08cdeca8 thumb
 08173094 obj_set_ec60_remove thumb
 081730A8 init_vt_08cdec60 thumb
-081730CC sprite_list_draw thumb
-081732B0 sprite_list_draw_copy thumb
-08173494 obj_zoom_grow2_3494 thumb
-08173678 obj_zoom_grow2_3678 thumb
-08173858 obj_point_shrink180_3858 thumb
-08173978 obj_point_shrink180_3978 thumb
-08173A98 obj_zoom_spin4_3a98 thumb
-08173D00 obj_zoom_grow2_3d00 thumb
-08173ED8 obj_point_fixed_3ed8 thumb
-08173FD8 obj_point_fixed_3fd8 thumb
-081740D8 obj_point_fixed_40d8 thumb
-081741D8 obj_point_fixed_41d8 thumb
-081742D8 obj_zoom_tilt5_42d8 thumb
-081744B8 obj_zoom_spin5_44b8 thumb
-08174794 obj_zoom_spin5_4794 thumb
-08174A70 obj_zoom_spin6_4a70 thumb
-08174D4C obj_point_shrink_4d4c thumb
-08174E60 obj_point_shrink_4e60 thumb
-08174F74 obj_point_shrink180_4f74 thumb
-08175088 obj_point_shrink180_5088 thumb
-0817519C obj_point_shrink200_519c thumb
-081752B0 obj_point_shrink200_52b0 thumb
-081753C4 obj_point_fixed_53c4 thumb
-081754B8 obj_point_shrink_wide_54b8 thumb
-081755D0 obj_zoom_spin4_55d0 thumb
-081758C0 obj_zoom_tilt6_58c0 thumb
-08175B20 obj_point_shrink_5b20 thumb
-08175C34 obj_point_shrink140_5c34 thumb
-08175D48 obj_point_shrink180_5d48 thumb
-08175E5C obj_point_shrink1c0_5e5c thumb
-08175F70 obj_zoom_spin5_size100_5f70 thumb
-08176260 obj_zoom_spin5_size1c0_6260 thumb
-08176550 obj_zoom_spin5_size200_6550 thumb
-0817683C obj_zoom_spin5_size140_683c thumb
-08176B24 obj_zoom_spin4_size180_6b24 thumb
-08176E14 obj_zoom_spin5_6e14 thumb
-08177104 obj_zoom_spin5_7104 thumb
-0817736C obj_zoom_spin5_736c thumb
-081775D4 obj_zoom_spin6_75d4 thumb
-0817783C spawn_obj_zoom_spin6_75d4 thumb
-08177878 spawn_obj_zoom_spin5_736c thumb
-081778B4 spawn_obj_zoom_spin5_7104 thumb
-081778F0 spawn_obj_zoom_spin5_6e14 thumb
-0817792C spawn_obj_zoom_spin4_size180_6b24 thumb
-08177968 spawn_obj_zoom_spin5_size140_683c thumb
-081779A4 spawn_obj_zoom_spin5_size200_6550 thumb
-081779E0 spawn_obj_zoom_spin5_size1c0_6260 thumb
-08177A1C spawn_obj_zoom_spin5_size100_5f70 thumb
-08177A58 spawn_obj_point_shrink1c0_5e5c thumb
-08177A90 spawn_obj_point_shrink180_5d48 thumb
-08177AC8 spawn_obj_point_shrink140_5c34 thumb
-08177B00 spawn_obj_point_shrink_5b20 thumb
-08177B38 spawn_obj_zoom_tilt6_58c0 thumb
-08177B74 spawn_obj_zoom_spin4_55d0 thumb
-08177BB0 spawn_obj_point_shrink_wide_54b8 thumb
-08177BEC spawn_obj_point_fixed_53c4 thumb
-08177C24 spawn_obj_point_shrink200_52b0 thumb
-08177C60 spawn_obj_point_shrink200_519c thumb
-08177C9C spawn_obj_point_shrink180_5088 thumb
-08177CD8 spawn_obj_point_shrink180_4f74 thumb
-08177D14 spawn_obj_point_shrink_4e60 thumb
-08177D50 spawn_obj_point_shrink_4d4c thumb
-08177D8C spawn_obj_zoom_spin6_4a70 thumb
-08177DCC spawn_obj_zoom_spin5_4794 thumb
-08177E08 spawn_obj_zoom_spin5_44b8 thumb
-08177E44 spawn_obj_zoom_tilt5_42d8 thumb
-08177E80 spawn_obj_point_fixed_41d8 thumb
-08177EBC spawn_obj_point_fixed_40d8 thumb
-08177EF8 spawn_obj_point_fixed_3fd8 thumb
-08177F34 spawn_obj_point_fixed_3ed8 thumb
-08177F70 spawn_obj_zoom_grow2_3d00 thumb
-08177FAC spawn_obj_zoom_spin4_3a98 thumb
-08177FEC spawn_obj_point_shrink180_3978 thumb
-08178028 spawn_obj_point_shrink180_3858 thumb
-08178064 spawn_obj_zoom_grow2_3678 thumb
-081780A0 spawn_obj_zoom_grow2_3494 thumb
-081780D8 spawn_sprite_list_draw_copy thumb
-08178114 spawn_sprite_list_draw thumb
-0817814C obj_point_grow_814c thumb
-08178254 obj_zoom_fixed5_size100_8254 thumb
-081784CC obj_zoom_spin5_size200_84cc thumb
-08178754 obj_zoom_spin6_shrink_8754 thumb
-081789C0 obj_zoom_spin6_shrink_89c0 thumb
-08178C30 obj_zoom_spin6_shrink_8c30 thumb
-08178EA0 obj_zoom_spin6_shrink_8ea0 thumb
-0817910C obj_zoom_fixed6_accel_910c thumb
-08179304 obj_zoom_fixed10_accel_9304 thumb
-081794FC zoom_bounce_94fc thumb
-081797BC zoom_bounce_97bc thumb
-08179A7C spin_scroll_9a7c thumb
-08179C94 spin_scroll_9c94 thumb
-08179EA4 spin_offset_9ea4 thumb
-0817A0CC spin_offset_a0cc thumb
-0817A2F8 zoom_turn_a2f8 thumb
-0817A534 zoom_turn_a534 thumb
-0817A770 obj_model8_zoom_xslide_a770 thumb
-0817A99C obj_point_static_oam_160_a99c thumb
-0817AAA0 obj_model8_zoom_vel7_oam_130_aaa0 thumb
-0817ACD8 obj_model8_zoom_vel7_oam_130_acd8 thumb
-0817AF10 obj_model5_zoom_drop_af10 thumb
-0817B0E0 obj_model5_zoom_fall_oam_b0e0 thumb
-0817B2D8 obj_model8_zoom_vel9_b2d8 thumb
-0817B4F0 obj_model8_zoom_vel9_b4f0 thumb
-0817B708 obj_model8_zoom_vel9_b708 thumb
-0817B920 obj_tilt_zoom2_b920 thumb
-0817BAF4 obj_tilt_zoom2_oam_c0_baf4 thumb
-0817BCD4 obj_tilt_zoom2_bcd4 thumb
-0817BEA8 obj_tilt_zoom2_bea8 thumb
-0817C07C obj_model8_zoom_c07c thumb
-0817C274 obj_model8_zoom_c274 thumb
-0817C46C obj_model8_zoom_c46c thumb
-0817C664 obj_model8_zoom_oam_190_c664 thumb
-0817C85C obj_model8_zoom_oam_180_c85c thumb
-0817CA54 obj_point_fixed_ca54 thumb
-0817CB70 obj_point_shrink_cb70 thumb
-0817CC8C obj_point_slide_x_oam_a0_cc8c thumb
-0817CD9C obj_point_slide_x_oam_160_cd9c thumb
-0817CEAC obj_drift_point_ceac thumb
-0817CFE0 obj_drift_point_cfe0 thumb
-0817D114 obj_drift_point_d114 thumb
-0817D248 obj_drift_point_d248 thumb
-0817D37C obj_drift_x_point_d37c thumb
-0817D494 obj_sized_point_d494 thumb
-0817D5A0 obj_tilt_model5_d5a0 thumb
-0817D798 obj_tilt_model5_d798 thumb
-0817D990 obj_spin_model4_d990 thumb
-0817DBF0 obj_zoom_model8_dbf0 thumb
-0817DE6C obj_fixed_point_de6c thumb
-0817DF7C obj_fixed_point_df7c thumb
-0817E08C obj_perm_spin8_e08c thumb
-0817E2C4 obj_accel_tilt9_e2c4 thumb
-0817E4F0 obj_accel_tilt9_e4f0 thumb
-0817E71C obj_angle_zoom4_e71c thumb
-0817E998 obj_angle_zoom4_e998 thumb
-0817EC14 obj_angle_zoom8_ec14 thumb
-0817EE84 obj_turn_zoom12_ee84 thumb
-0817F0C0 obj_rotx_zoom12_f0c0 thumb
-0817F2A4 obj_drift_point_f2a4 thumb
-0817F3C4 obj_drift_point_f3c4 thumb
-0817F4E4 obj_accel_tilt5_f4e4 thumb
-0817F6DC obj_zoom_tilt4_f6dc thumb
-0817F958 obj_glide_x_f958 thumb
-0817FA68 obj_sink_oam_fa68 thumb
-0817FB70 obj_rise_oam_fb70 thumb
-0817FC78 obj_fall_accel_fc78 thumb
-0817FD84 obj_fall_accel_fd84 thumb
-0817FE90 obj_rec_x_drift_fe90 thumb
-0817FFC0 obj_fall_accel_ffc0 thumb
-081800CC obj_fall_accel_00cc thumb
-081801D8 obj_rec_x_drift_01d8 thumb
-08180308 obj_zoom_spin8_0308 thumb
-08180578 obj_zoom_spin8_0578 thumb
-081807FC obj_zoom_spin8_07fc thumb
-08180A80 obj_zoom_fall6_0a80 thumb
-08180D14 obj_zoom_quarter_spin8_0d14 thumb
-08180F78 obj_zoom_quarter_spin8_0f78 thumb
-081811DC obj_zoom_tilt_rise8_11dc thumb
-08181440 obj_zoom_quarter10_1440 thumb
-08181620 obj_zoom_tilt10_1620 thumb
-08181804 obj_zoom_quarter_spin8_1804 thumb
-08181A5C obj_zoom_tilt_rise8_1a5c thumb
-08181CB8 obj_jump_zoom_turn_points_1cb8 thumb
-08181F4C obj_rise_turn_points_1f4c thumb
-08182180 obj_grow_spin_points_2180 thumb
-08182428 obj_grow_spin_points_2428 thumb
-081826D0 obj_grow_spin_points_26d0 thumb
-08182980 obj_grow_spin_points_2980 thumb
-08182C50 obj_spring_turn_points_2c50 thumb
-08182EB8 obj_spring_turn_points_2eb8 thumb
-08183120 obj_spring_turn_points_3120 thumb
-08183388 obj_spring_turn_points_3388 thumb
-081835F0 obj_spring_turn_points_35f0 thumb
-08183858 obj_scroll_point_3858 thumb
-08183978 obj_scroll_bounce_point_3978 thumb
-08183AC0 obj_grow_turn_points_3ac0 thumb
-08183D24 obj_damped_zoom_turn_points_3d24 thumb
-08183FB0 obj_bounce_point_3fb0 thumb
-081840DC obj_bounce_point_40dc thumb
-08184208 obj_bounce_zoom_point_a thumb
-0818440C obj_bounce_zoom_point_b thumb
-08184610 obj_bounce_zoom_model10 thumb
-08184814 obj_bounce_point_plain thumb
-08184940 obj_spin_rise_model3_fast thumb
-08184BCC obj_spin_rise_model3_a thumb
-08184E58 obj_spin_rise_model3_b thumb
-081850E4 obj_spin_rise_model3_c thumb
-08185370 obj_spin_rise_model12 thumb
-081855FC obj_pulse_zoom_point thumb
-08185728 obj_grow_zoom_point thumb
-08185830 obj_turn_zoom4_5830 thumb
-08185A74 obj_drift_y_60c0 thumb
-08185B90 obj_drift_y_3060 thumb
-08185CAC obj_drift_y_1830 thumb
-08185DC8 obj_fall_y_60c0 thumb
-08185EE8 obj_fall_y_3060 thumb
-08186008 obj_fall_y_1830 thumb
-08186128 obj_tilt_zoom8_6128 thumb
-08186310 obj_turn_zoom4_6310 thumb
-08186560 obj_tilt_zoom8_6560 thumb
-08186748 obj_turn_zoom4_6748 thumb
-08186998 obj_bounce_reverse_point thumb
-08186AD4 obj_swing_point thumb
-08186C14 obj_spin_hop_rot90_model5 thumb
-08186F04 obj_spin_hop_rot45_model5 thumb
-081871F4 obj_spin_swap_model5 thumb
-081874D8 obj_spin_tilt67_model5 thumb
-081877B8 obj_bounce_turn_point thumb
-08187938 obj_fall_spin_point_a thumb
-08187A94 obj_fall_spin_point_b thumb
-08187BEC obj_slide_speed_point thumb
-08187D08 obj_drift_y_60c0_7d08 thumb
-08187E24 obj_drift_y_3060_7e24 thumb
-08187F40 obj_drift_y_keep_7f40 thumb
-08188050 obj_bounce_spin_point_8050 thumb
-081881D0 obj_bounce_spin16_point_81d0 thumb
-08188350 obj_bounce_spin16_point_8350 thumb
-081884D0 obj_drift_spin_shrink_84d0 thumb
-0818863C obj_spin_zoom5_863c thumb
-081888F0 obj_shrink_y_offset5_88f0 thumb
-08188A10 obj_shrink_y_offset5_8a10 thumb
-08188B30 obj_shrink_y_offset5_8b30 thumb
-08188C50 obj_bounce_x_point_8c50 thumb
-08188DA4 obj_bounce_x_point_8da4 thumb
-08188EF8 obj_fall_x_spin_point_8ef8 thumb
-08189050 obj_drift_shrink_9050 thumb
-08189190 obj_drift_point_9190 thumb
-081892B4 obj_zoom_tilt_model2_92b4 thumb
-0818948C obj_zoom_tilt_model2_948c thumb
-08189664 obj_drift_grow_9664 thumb
-081897A4 obj_drift_spin_late_shrink_97a4 thumb
-08189924 obj_grow_spin_shrink_9924 thumb
-08189A84 obj_zoom_spin6_9a84 thumb
-08189CC8 obj_zoom_spin6_9cc8 thumb
-08189F20 obj_spin_zoom5_9f20 thumb
-0818A1D4 obj_grow_spin_point_a1d4 thumb
-0818A310 obj_spin_model5 thumb
-0818A59C obj_fall_point thumb
-0818A6D4 obj_fall_point_b thumb
-0818A80C obj_bounce_point thumb
-0818A98C obj_slide_point thumb
-0818AA98 obj_fixed_point thumb
-0818AB9C obj_fixed_point_b thumb
-0818ACA0 obj_place_point thumb
-0818AD94 obj_place_point_b thumb
-0818AE88 obj_place_point_c thumb
-0818AF7C obj_fall_floor_point thumb
-0818B094 obj_bounce_point_b thumb
-0818B214 obj_pulse_model6_b thumb
-0818B3FC obj_spin_model6 thumb
-0818B654 obj_rise_point thumb
-0818B780 obj_spin_model10 thumb
-0818B9CC obj_pulse_model8 thumb
-0818BBB4 obj_tilt45_model4 thumb
-0818BE04 obj_pulse_model6 thumb
-0818BFEC obj_grow_point1 thumb
-0818C11C spawn_tbl_6b60 thumb
-0818C158 spawn_tbl_6b58 thumb
-0818C198 spawn_tbl_6b50 thumb
-0818C1D8 spawn_tbl_6b48 thumb
-0818C218 spawn_tbl_6b3c thumb
-0818C258 spawn_tbl_6b34 thumb
-0818C294 spawn_tbl_6b24 thumb
-0818C2D0 spawn_tbl_6b1c thumb
-0818C310 spawn_tbl_6b04 thumb
-0818C34C spawn_tbl_6afc thumb
-0818C388 spawn_cb_ae89 thumb
-0818C3BC spawn_cb_ad95 thumb
-0818C3F0 spawn_cb_aca1 thumb
-0818C424 spawn_cb_ab9d thumb
-0818C458 spawn_cb_aa99 thumb
-0818C48C spawn_tbl_6af8 thumb
-0818C4C8 spawn_tbl_6ae0 thumb
-0818C504 spawn_tbl_6ad0 thumb
-0818C540 spawn_tbl_6ac0 thumb
-0818C57C spawn_tbl_6aac thumb
-0818C5B8 spawn_tbl_6aa4 thumb
-0818C5F4 spawn_tbl_6a90 thumb
-0818C630 spawn_tbl_6a80 thumb
-0818C66C spawn_tbl_6a70 thumb
-0818C6A8 spawn_tbl_6a60 thumb
-0818C6E4 spawn_tbl_6a44 thumb
-0818C720 spawn_tbl_6a30 thumb
-0818C75C spawn_tbl_6a28 thumb
-0818C798 spawn_tbl_6a20 thumb
-0818C7D4 spawn_tbl_6a10 thumb
-0818C810 spawn_tbl_69fc thumb
-0818C84C spawn_tbl_69e8 thumb
-0818C888 spawn_tbl_69d0 thumb
-0818C8C8 spawn_tbl_69b8 thumb
-0818C908 spawn_tbl_69b0 thumb
-0818C948 spawn_tbl_69a8 thumb
-0818C988 spawn_tbl_69a0 thumb
-0818C9C8 spawn_tbl_698c thumb
-0818CA04 spawn_tbl_6974 thumb
-0818CA44 spawn_tbl_695c thumb
-0818CA80 spawn_tbl_6944 thumb
-0818CABC spawn_tbl_692c thumb
-0818CAF8 spawn_tbl_6924 thumb
-0818CB34 spawn_tbl_691c thumb
-0818CB70 spawn_tbl_6914 thumb
-0818CBAC spawn_tbl_690c thumb
-0818CBE8 spawn_tbl_68f8 thumb
-0818CC24 spawn_tbl_68e4 thumb
-0818CC60 spawn_tbl_68cc thumb
-0818CC9C spawn_tbl_68b8 thumb
-0818CCD8 spawn_tbl_68a4 thumb
-0818CD14 spawn_tbl_6890 thumb
-0818CD50 spawn_tbl_687c thumb
-0818CD8C spawn_tbl_686c thumb
-0818CDC8 spawn_tbl_685c thumb
-0818CE04 spawn_tbl_6854 thumb
-0818CE44 spawn_tbl_684c thumb
-0818CE84 spawn_tbl_6844 thumb
-0818CEC4 spawn_tbl_683c thumb
-0818CF04 spawn_tbl_6834 thumb
-0818CF40 spawn_tbl_682c thumb
-0818CF7C spawn_tbl_6824 thumb
-0818CFB8 spawn_tbl_681c thumb
-0818CFF4 spawn_tbl_6814 thumb
-0818D030 spawn_tbl_680c thumb
-0818D06C spawn_tbl_6804 thumb
-0818D0A8 spawn_tbl_6800 thumb
-0818D0E4 spawn_tbl_67f8 thumb
-0818D120 spawn_tbl_67e8 thumb
-0818D15C spawn_tbl_67d8 thumb
-0818D198 spawn_tbl_67c8 thumb
-0818D1D4 spawn_tbl_67b8 thumb
-0818D210 spawn_tbl_67a8 thumb
-0818D24C spawn_tbl_679c thumb
-0818D288 spawn_tbl_6788 thumb
-0818D2C4 spawn_tbl_6774 thumb
-0818D300 spawn_tbl_6760 thumb
-0818D33C spawn_tbl_6754 thumb
-0818D378 spawn_tbl_6748 thumb
-0818D3B4 spawn_tbl_6738 thumb
-0818D3F0 spawn_tbl_672c thumb
-0818D42C spawn_tbl_671c thumb
-0818D468 spawn_tbl_6714 thumb
-0818D4A4 spawn_tbl_6708 thumb
-0818D4E0 spawn_tbl_66fc thumb
-0818D51C spawn_tbl_66f0 thumb
-0818D558 spawn_tbl_66e4 thumb
-0818D594 spawn_tbl_66d8 thumb
-0818D5D0 spawn_tbl_66d4 thumb
-0818D60C spawn_tbl_66d0 thumb
-0818D648 spawn_tbl_66cc thumb
-0818D684 spawn_tbl_66c8 thumb
-0818D6C0 spawn_tbl_66c0 thumb
-0818D6FC spawn_tbl_66ac thumb
-0818D738 spawn_tbl_66a0 thumb
-0818D774 spawn_tbl_6694 thumb
-0818D7B0 spawn_tbl_668c thumb
-0818D7EC spawn_tbl_6684 thumb
-0818D828 spawn_tbl_6678 thumb
-0818D864 spawn_tbl_666c thumb
-0818D8A0 spawn_tbl_6660 thumb
-0818D8DC spawn_tbl_664c thumb
-0818D918 spawn_tbl_6640 thumb
-0818D954 spawn_tbl_6634 thumb
-0818D990 spawn_tbl_6628 thumb
-0818D9CC spawn_tbl_6620 thumb
-0818DA08 spawn_tbl_6618 thumb
-0818DA44 spawn_tbl_6610 thumb
-0818DA80 spawn_tbl_6608 thumb
-0818DABC spawn_tbl_6600 thumb
-0818DAF8 spawn_tbl_65f8 thumb
-0818DB34 spawn_tbl_65f4 thumb
-0818DB70 spawn_tbl_65f0 thumb
-0818DBAC spawn_tbl_65e8 thumb
-0818DBEC spawn_tbl_65dc thumb
-0818DC2C spawn_tbl_65c4 thumb
-0818DC68 spawn_tbl_65b4 thumb
-0818DCA8 spawn_tbl_65a4 thumb
-0818DCE8 spawn_tbl_659c thumb
-0818DD24 spawn_tbl_6594 thumb
-0818DD64 spawn_tbl_6588 thumb
-0818DDA0 spawn_tbl_657c thumb
-0818DDDC spawn_tbl_6570 thumb
-0818DE18 spawn_tbl_6558 thumb
-0818DE54 spawn_tbl_6540 thumb
-0818DE90 spawn_tbl_6534 thumb
-0818DECC spawn_cb_df7d thumb
-0818DF04 spawn_cb_de6d thumb
-0818DF3C spawn_tbl_6528 thumb
-0818DF7C spawn_tbl_6518 thumb
-0818DFB8 spawn_tbl_6500 thumb
-0818DFF8 spawn_tbl_64e8 thumb
-0818E038 spawn_tbl_64e4 thumb
-0818E074 spawn_tbl_64dc thumb
-0818E0B0 spawn_tbl_64cc thumb
-0818E0EC spawn_tbl_64bc thumb
-0818E128 spawn_tbl_64ac thumb
-0818E164 spawn_tbl_649c thumb
-0818E1A0 spawn_tbl_6498 thumb
-0818E1DC spawn_tbl_6494 thumb
-0818E218 spawn_tbl_6490 thumb
-0818E254 spawn_cb_ca55 thumb
-0818E288 spawn_tbl_6488 thumb
-0818E2C8 spawn_tbl_6480 thumb
-0818E308 spawn_tbl_6478 thumb
-0818E348 spawn_tbl_6470 thumb
-0818E388 spawn_tbl_6468 thumb
-0818E3C8 spawn_tbl_6460 thumb
-0818E404 spawn_tbl_6458 thumb
-0818E440 spawn_tbl_6450 thumb
-0818E47C spawn_tbl_6448 thumb
-0818E4B8 spawn_tbl_6440 thumb
-0818E4F4 spawn_tbl_6438 thumb
-0818E530 spawn_tbl_6430 thumb
-0818E56C spawn_tbl_6418 thumb
-0818E5AC spawn_tbl_6408 thumb
-0818E5E8 spawn_tbl_63fc thumb
-0818E624 spawn_tbl_63f0 thumb
-0818E664 spawn_cb_a99d thumb
-0818E69C spawn_tbl_63e4 thumb
-0818E6D8 spawn_tbl_63d8 thumb
-0818E714 spawn_tbl_63cc thumb
-0818E750 spawn_tbl_63c0 thumb
-0818E78C spawn_tbl_63b4 thumb
-0818E7C8 spawn_tbl_63ac thumb
-0818E804 spawn_spin_scroll_9a7c thumb
-0818E840 spawn_zoom_bounce_97bc thumb
-0818E87C spawn_zoom_bounce_94fc thumb
-0818E8B8 spawn_obj_zoom_fixed10_accel_9304 thumb
-0818E8F4 spawn_obj_zoom_fixed6_accel_910c thumb
-0818E930 spawn_obj_zoom_spin6_shrink_8ea0 thumb
-0818E96C spawn_obj_zoom_spin6_shrink_8c30 thumb
-0818E9A8 spawn_obj_zoom_spin6_shrink_89c0 thumb
-0818E9E4 spawn_obj_zoom_spin6_shrink_8754 thumb
-0818EA20 spawn_obj_zoom_spin5_size200_84cc thumb
-0818EA5C spawn_obj_zoom_fixed5_size100_8254 thumb
-0818EA98 spawn_obj_point_grow_814c thumb
-0818EAD4 obj_point1_zoom_step31_ead4 thumb
-0818EBF4 obj_zoom_model5_turn_rem6_ebf4 thumb
-0818EE48 obj_zoom_model2_flat_ee48 thumb
-0818F07C obj_zoom_model6_turn_rem6_f07c thumb
-0818F2D0 obj_zoom_model4_turn45_f2d0 thumb
-0818F50C obj_zoom_model8_turn_rem6_f50c thumb
-0818F760 obj_zoom_model6_flat_f760 thumb
-0818F994 obj_point1_zoom_step31_f994 thumb
-0818FAB4 obj_point1_zoom_step15_fab4 thumb
-0818FBD4 obj_zoom_model8_turn_rem6_fbd4 thumb
-0818FE28 obj_zoom_model8_flat_fe28 thumb
-0819005C obj_point1_zoom_step31_005c thumb
-0819017C obj_zoom_model2_turn_rem6_017c thumb
-081903D0 obj_zoom_model2_turn_rem6_03d0 thumb
-08190624 obj_zoom_model2_flat_0624 thumb
-08190858 obj_zoom_model3_turn_rem6_0858 thumb
-08190AAC obj_zoom_model3_turn_rem6_0aac thumb
-08190D00 obj_zoom_model4_turn45_0d00 thumb
-08190F3C obj_zoom_model4_turn_rem6_0f3c thumb
-08191190 obj_zoom_model4_turn_rem6_1190 thumb
-081913E4 obj_zoom_model6_flat_13e4 thumb
-08191618 obj_point1_rem_step31_1618 thumb
-08191738 obj_point1_rem_step15_1738 thumb
-08191858 obj_zoom_model4_turn_rem6_1858 thumb
-08191AAC obj_zoom_model4_turn_rem6_1aac thumb
-08191D00 obj_zoom_model8_flat_1d00 thumb
-08191F34 obj_point1_rem_step27_1f34 thumb
-08192058 obj_point1_rem_step21_2058 thumb
-0819217C obj_spin_model4_minus3 thumb
-081923C8 obj_spin_model4_plus3 thumb
-08192614 obj_point1_zoom_step31 thumb
-08192734 obj_point1_zoom_step15 thumb
-08192854 obj_zoom_model8_turn_rem6 thumb
-08192AA8 obj_zoom_model8_2aa8 thumb
-08192CDC obj_pulse_tilt_turn4 thumb
-08192F58 obj_point1_decay31_2f58 thumb
-08193064 obj_point1_decay31_3064 thumb
-08193170 obj_point1_zoom_step_half_3170 thumb
-081932B8 obj_point1_zoom_step35_32b8 thumb
-08193404 obj_point1_rem140_3404 thumb
-08193524 obj_point1_rem140 thumb
-08193644 obj_point1_rem168_3644 thumb
-08193764 obj_point1_rem168_3764 thumb
-08193884 obj_point1_rem190_3884 thumb
-081939A4 obj_point1_rem190_39a4 thumb
-08193AC4 obj_zoom_model6 thumb
-08193CF8 obj_zoom_model8 thumb
-08193F2C obj_point1_sum_3f2c thumb
-0819403C obj_point1_sum_403c thumb
-0819414C obj_zoom_model6_rem140 thumb
-08194330 obj_zoom_model6_rem168 thumb
-08194514 obj_zoom_model6_rem190 thumb
-081946F8 obj_point1_sum_46f8 thumb
-08194808 obj_point1_sum_4808 thumb
-08194918 obj_point1_sum_4918 thumb
-08194A28 obj_point1_sum_4a28 thumb
-08194B38 obj_zoom_model6_tilt45_4b38 thumb
-08194D74 obj_zoom_model8_tilt45_4d74 thumb
-08194FB0 obj_zoom_model8_tilt45_4fb0 thumb
-081951EC obj_point1_sum_51ec thumb
-081952FC obj_point1_sum_52fc thumb
-0819540C obj_point1_sum_540c thumb
-0819551C obj_point1_sum_551c thumb
-0819562C obj_point1_sum_562c thumb
-0819573C obj_point1_sum_573c thumb
-0819584C obj_point1_sum_584c thumb
-0819595C obj_zoom_model8_tilt22_595c thumb
-08195BA4 obj_point1_decay_5ba4 thumb
-08195CD0 obj_point1_zoom23_acc_5cd0 thumb
-08195E00 obj_point1_decay45_5e00 thumb
-08195F1C obj_point1_decay67_5f1c thumb
-08196040 obj_point1_sum_6040 thumb
-08196150 obj_point1_sum_6150 thumb
-08196260 obj_point1_div3_6260 thumb
-0819637C obj_point1_half_637c thumb
-08196494 obj_point1_sum_6494 thumb
-081965A4 obj_point1_sum_65a4 thumb
-081966B4 obj_point1_sum_66b4 thumb
-081967C4 obj_point1_turn_p2_67c4 thumb
-08196900 obj_point1_turn_m4_6900 thumb
-08196A40 obj_zoom_model8_turn_6a40 thumb
-08196CBC obj_zoom_model8_turn_6cbc thumb
-08196F38 obj_pulse_tilt_model4 thumb
-08197198 obj_point1_pm20 thumb
-081972B0 obj_point1_mp20 thumb
-081973C8 obj_point1_half thumb
-081974E0 obj_point1_turn_a thumb
-08197620 obj_point1_turn_b thumb
-08197760 obj_point1_sum_a thumb
-08197870 obj_point1_sum_b thumb
-08197980 obj_point1_sum_c thumb
-08197A90 obj_point1_diff thumb
-08197BA0 spawn_cb_08197a90 thumb
-08197BDC spawn_cb_08197980 thumb
-08197C18 spawn_cb_08197870 thumb
-08197C54 spawn_cb_08197760 thumb
-08197C90 spawn_cb_08197620 thumb
-08197CCC spawn_cb_081974e0 thumb
-08197D08 spawn_cb_081973c8 thumb
-08197D44 spawn_cb_081972b0 thumb
-08197D80 spawn_cb_08197198 thumb
-08197DBC spawn_cb_08196f38 thumb
-08197DF8 spawn_cb_08196cbc thumb
-08197E34 spawn_cb_08196a40 thumb
-08197E70 spawn_cb_08196900 thumb
-08197EAC spawn_cb_081967c4 thumb
-08197EE8 spawn_cb_081966b4 thumb
-08197F24 spawn_cb_081965a4 thumb
-08197F60 spawn_cb_08196494 thumb
-08197F9C spawn_cb_0819637c thumb
-08197FD8 spawn_cb_08196260 thumb
-08198018 spawn_cb_08196150 thumb
-08198058 spawn_cb_08196040 thumb
-08198094 spawn_cb_08195f1c thumb
-081980D4 spawn_cb_08195e00 thumb
-08198110 spawn_cb_08195cd0 thumb
-08198150 spawn_cb_08195ba4 thumb
-0819818C spawn_cb_0819595c thumb
-081981C8 spawn_cb_0819584c thumb
-08198204 spawn_cb_0819573c thumb
-08198244 spawn_cb_0819562c thumb
-08198284 spawn_cb_0819551c thumb
-081982C4 spawn_cb_0819540c thumb
-08198300 spawn_cb_081952fc thumb
-0819833C spawn_cb_081951ec thumb
-08198378 spawn_cb_08194fb0 thumb
-081983B8 spawn_cb_08194d74 thumb
-081983F4 spawn_cb_08194b38 thumb
-08198430 spawn_cb_08194a28 thumb
-0819846C spawn_cb_08194918 thumb
-081984A8 spawn_cb_08194808 thumb
-081984E4 spawn_cb_081946f8 thumb
-08198520 spawn_cb_08194514 thumb
-08198560 spawn_cb_08194330 thumb
-081985A0 spawn_cb_0819414c thumb
-081985E0 spawn_cb_0819403c thumb
-0819861C spawn_cb_08193f2c thumb
-08198658 spawn_cb_08193cf8 thumb
-08198694 spawn_cb_08193ac4 thumb
-081986D0 spawn_cb_081939a4 thumb
-08198710 spawn_cb_08193884 thumb
-08198750 spawn_cb_08193764 thumb
-08198790 spawn_cb_08193644 thumb
-081987D0 spawn_cb_08193524 thumb
-08198810 spawn_cb_08193404 thumb
-08198850 spawn_cb_081932b8 thumb
-0819888C spawn_cb_08193170 thumb
-081988C8 spawn_cb_08193064 thumb
-08198904 spawn_cb_08192f58 thumb
-08198940 spawn_cb_08192cdc thumb
-0819897C spawn_cb_08192aa8 thumb
-081989B8 spawn_cb_08192854 thumb
-081989F8 spawn_cb_08192734 thumb
-08198A34 spawn_cb_08192614 thumb
-08198A74 spawn_cb_081923c8 thumb
-08198AB0 spawn_cb_0819217c thumb
-08198AEC spawn_cb_08192058 thumb
-08198B28 spawn_cb_08191f34 thumb
-08198B64 spawn_cb_08191d00 thumb
-08198BA0 spawn_cb_08191aac thumb
-08198BDC spawn_cb_08191858 thumb
-08198C18 spawn_cb_08191738 thumb
-08198C54 spawn_cb_08191618 thumb
-08198C94 spawn_cb_081913e4 thumb
-08198CD0 spawn_cb_08191190 thumb
-08198D0C spawn_cb_08190f3c thumb
-08198D48 spawn_cb_08190d00 thumb
-08198D84 spawn_cb_08190aac thumb
-08198DC0 spawn_cb_08190858 thumb
-08198E00 spawn_cb_08190624 thumb
-08198E3C spawn_cb_081903d0 thumb
-08198E78 spawn_cb_0819017c thumb
-08198EB8 spawn_cb_0819005c thumb
-08198EF4 spawn_cb_0818fe28 thumb
-08198F30 spawn_cb_0818fbd4 thumb
-08198F70 spawn_cb_0818fab4 thumb
-08198FAC spawn_cb_0818f994 thumb
-08198FEC spawn_cb_0818f760 thumb
-08199028 spawn_cb_0818f50c thumb
-08199068 spawn_cb_0818f2d0 thumb
-081990A4 spawn_cb_0818f07c thumb
-081990E4 spawn_cb_0818ee48 thumb
-08199120 spawn_cb_0818ebf4 thumb
-08199160 spawn_cb_0818ead4 thumb
+081730CC fx_puff_pair_tiny thumb
+081732B0 fx_puff_pair_small thumb
+08173494 fx_puff_pair_medium thumb
+08173678 fx_puff_pair_large thumb
+08173858 fx_star_toss_shrink thumb
+08173978 fx_star_toss_shrink_flip thumb
+08173A98 fx_star_circle4_spread thumb
+08173D00 fx_star_pair_spread thumb
+08173ED8 fx_flame_wisp thumb
+08173FD8 fx_star_fork thumb
+081740D8 fx_star_fork_flip thumb
+081741D8 fx_ice_drops thumb
+081742D8 fx_puff_ring5_spread thumb
+081744B8 fx_star_hoop5_spin_100 thumb
+08174794 fx_star_hoop5_spin_150 thumb
+08174A70 fx_star_hoop6_spin_200 thumb
+08174D4C fx_star_slide_100 thumb
+08174E60 fx_star_slide_100_flip thumb
+08174F74 fx_star_slide_150 thumb
+08175088 fx_star_slide_150_flip thumb
+0817519C fx_star_slide_200 thumb
+081752B0 fx_star_slide_200_flip thumb
+081753C4 fx_star_rise thumb
+081754B8 fx_star_rise_shrink thumb
+081755D0 fx_puff_ring4_spin_125 thumb
+081758C0 fx_puff_ring6_spin thumb
+08175B20 fx_puff_shrink_100 thumb
+08175C34 fx_puff_shrink_125 thumb
+08175D48 fx_puff_shrink_150 thumb
+08175E5C fx_puff_shrink_175 thumb
+08175F70 fx_star_ring5_spin_100 thumb
+08176260 fx_star_ring5_spin_175 thumb
+08176550 fx_star_ring5_spin_200 thumb
+0817683C fx_puff_ring5_spin_125 thumb
+08176B24 fx_puff_ring4_spin_150 thumb
+08176E14 fx_puff_ring5_spin_175 thumb
+08177104 fx_puff_ring5_turn_small thumb
+0817736C fx_puff_ring5_turn_large thumb
+081775D4 fx_puff_ring6_turn thumb
+0817783C spawn_fx_puff_ring6_turn thumb
+08177878 spawn_fx_puff_ring5_turn_large thumb
+081778B4 spawn_fx_puff_ring5_turn_small thumb
+081778F0 spawn_fx_puff_ring5_spin_175 thumb
+0817792C spawn_fx_puff_ring4_spin_150 thumb
+08177968 spawn_fx_puff_ring5_spin_125 thumb
+081779A4 spawn_fx_star_ring5_spin_200 thumb
+081779E0 spawn_fx_star_ring5_spin_175 thumb
+08177A1C spawn_fx_star_ring5_spin_100 thumb
+08177A58 spawn_fx_puff_shrink_175 thumb
+08177A90 spawn_fx_puff_shrink_150 thumb
+08177AC8 spawn_fx_puff_shrink_125 thumb
+08177B00 spawn_fx_puff_shrink_100 thumb
+08177B38 spawn_fx_puff_ring6_spin thumb
+08177B74 spawn_fx_puff_ring4_spin_125 thumb
+08177BB0 spawn_fx_star_rise_shrink thumb
+08177BEC spawn_fx_star_rise thumb
+08177C24 spawn_fx_star_slide_200_flip thumb
+08177C60 spawn_fx_star_slide_200 thumb
+08177C9C spawn_fx_star_slide_150_flip thumb
+08177CD8 spawn_fx_star_slide_150 thumb
+08177D14 spawn_fx_star_slide_100_flip thumb
+08177D50 spawn_fx_star_slide_100 thumb
+08177D8C spawn_fx_star_hoop6_spin_200 thumb
+08177DCC spawn_fx_star_hoop5_spin_150 thumb
+08177E08 spawn_fx_star_hoop5_spin_100 thumb
+08177E44 spawn_fx_puff_ring5_spread thumb
+08177E80 spawn_fx_ice_drops thumb
+08177EBC spawn_fx_star_fork_flip thumb
+08177EF8 spawn_fx_star_fork thumb
+08177F34 spawn_fx_flame_wisp thumb
+08177F70 spawn_fx_star_pair_spread thumb
+08177FAC spawn_fx_star_circle4_spread thumb
+08177FEC spawn_fx_star_toss_shrink_flip thumb
+08178028 spawn_fx_star_toss_shrink thumb
+08178064 spawn_fx_puff_pair_large thumb
+081780A0 spawn_fx_puff_pair_medium thumb
+081780D8 spawn_fx_puff_pair_small thumb
+08178114 spawn_fx_puff_pair_tiny thumb
+0817814C fx_white_disc_grow thumb
+08178254 fx_big_star_ring5_spread thumb
+081784CC fx_small_star_ring5_spin thumb
+08178754 fx_small_star_ring6_spin_near thumb
+081789C0 fx_small_star_ring6_spin_mid thumb
+08178C30 fx_small_star_ring6_spin_far thumb
+08178EA0 fx_small_star_ring6_spin_farthest thumb
+0817910C fx_purple_rock_spray6 thumb
+08179304 fx_purple_rock_spray10 thumb
+081794FC fx_rock_ring4_bounce_high thumb
+081797BC fx_rock_ring4_bounce_low thumb
+08179A7C fx_orb_ring4_rise thumb
+08179C94 fx_orb_ring4_turn thumb
+08179EA4 fx_orb_ring4_sink_right thumb
+0817A0CC fx_orb_ring4_rise_left thumb
+0817A2F8 fx_smoke_hoop8_drift_large thumb
+0817A534 fx_smoke_hoop8_drift_medium thumb
+0817A770 fx_smoke_hoop8_drift_small thumb
+0817A99C fx_dust_hold thumb
+0817AAA0 fx_dust_hoop8_spread_fast thumb
+0817ACD8 fx_dust_hoop8_spread thumb
+0817AF10 fx_speck_spray5 thumb
+0817B0E0 fx_hot_rock_spray5 thumb
+0817B2D8 fx_speck_hoop8_spread_short thumb
+0817B4F0 fx_speck_hoop8_spread_medium thumb
+0817B708 fx_speck_hoop8_spread_long thumb
+0817B920 fx_smoke_pair_spread thumb
+0817BAF4 fx_smoke_pair_spread_small thumb
+0817BCD4 fx_smoke_pair_spread_wide thumb
+0817BEA8 fx_smoke_pair_spread_wider thumb
+0817C07C fx_smoke_circle8_high_fast thumb
+0817C274 fx_dark_smoke_circle8_high thumb
+0817C46C fx_smoke_circle8_high thumb
+0817C664 fx_smoke_circle8_high_small thumb
+0817C85C fx_smoke_circle8_high_slow thumb
+0817CA54 fx_white_disc_flash thumb
+0817CB70 fx_sunburst_shrink thumb
+0817CC8C fx_smoke_trail_small thumb
+0817CD9C fx_smoke_trail_large thumb
+0817CEAC fx_dust_drift_left thumb
+0817CFE0 fx_dust_drift_right thumb
+0817D114 fx_smoke_drift_left thumb
+0817D248 fx_smoke_drift_right thumb
+0817D37C fx_dust_slide_left thumb
+0817D494 fx_smoke_hold thumb
+0817D5A0 fx_hot_rock_spray5_high thumb
+0817D798 fx_hot_rock_spray5_low thumb
+0817D990 fx_speck_ring4_gather thumb
+0817DBF0 fx_dust_ring8_spread_large thumb
+0817DE6C fx_smoke_hold_high thumb
+0817DF7C fx_dust_hold_high thumb
+0817E08C fx_speck_circle8_gather thumb
+0817E2C4 fx_green_splinter_spray9 thumb
+0817E4F0 fx_purple_splinter_spray9 thumb
+0817E71C fx_dust_ring4_spread thumb
+0817E998 fx_smoke_ring4_spread thumb
+0817EC14 fx_dust_ring8_spread thumb
+0817EE84 fx_dust_ring12_spread thumb
+0817F0C0 fx_dust_ring12_burst thumb
+0817F2A4 fx_smoke_sink_left thumb
+0817F3C4 fx_smoke_sink_right thumb
+0817F4E4 fx_small_star_spray5 thumb
+0817F6DC fx_pink_smoke_ring4_spread thumb
+0817F958 fx_wiggler_walk thumb
+0817FA68 fx_glint_shrink thumb
+0817FB70 fx_sand_ball_grow thumb
+0817FC78 fx_sandoon_jump thumb
+0817FD84 fx_sandoon_land_turned thumb
+0817FE90 fx_sandoon_turn_over thumb
+0817FFC0 fx_sandoon_jump_turned thumb
+081800CC fx_sandoon_land thumb
+081801D8 fx_sandoon_turn_back thumb
+08180308 fx_smoke_ring8_swirl_small thumb
+08180578 fx_smoke_ring8_swirl_medium thumb
+081807FC fx_smoke_ring8_swirl_large thumb
+08180A80 fx_small_star_ring6_hop thumb
+08180D14 fx_small_star_circle8_gather thumb
+08180F78 fx_small_star_circle8_pulse thumb
+081811DC fx_small_star_ring8_pulse thumb
+08181440 fx_small_star_circle10_spread thumb
+08181620 fx_small_star_ring10_spread thumb
+08181804 fx_small_star_circle8_implode thumb
+08181A5C fx_small_star_ring8_implode thumb
+08181CB8 fx_small_star_ring8_hop thumb
+08181F4C fx_small_star_pair_spiral_up thumb
+08182180 fx_small_flame_ball10_tumble thumb
+08182428 fx_flame_ball8_tumble thumb
+081826D0 fx_flame_ball8_tumble_large thumb
+08182980 fx_small_star_ball8_tumble thumb
+08182C50 fx_flame_pair_orbit_16 thumb
+08182EB8 fx_flame_pair_orbit_32 thumb
+08183120 fx_flame_pair_orbit_48 thumb
+08183388 fx_flame_pair_orbit_64 thumb
+081835F0 fx_flame_pair_orbit_80 thumb
+08183858 fx_flame_fly_grow thumb
+08183978 fx_flame_hop_grow thumb
+08183AC0 fx_leaf_ring3_spiral_up thumb
+08183D24 fx_leaf_ring3_swirl_up thumb
+08183FB0 fx_coin_drop_bounce thumb
+081840DC fx_coin_toss_bounce thumb
+08184208 fx_blue_coin_bounce_away thumb
+0818440C fx_coin_bounce_away thumb
+08184610 fx_coin_spray10_bounce thumb
+08184814 fx_coin_toss_bounce_short thumb
+08184940 fx_bat_ring3_swirl_up_fast thumb
+08184BCC fx_bat_ring3_swirl_up_1 thumb
+08184E58 fx_bat_ring3_swirl_up_2 thumb
+081850E4 fx_bat_ring3_swirl_up_3 thumb
+08185370 fx_bat_ring12_swirl_up thumb
+081855FC fx_pink_orb_charge thumb
+08185728 fx_pink_orb_burst thumb
+08185830 fx_small_star_circle4_spread thumb
+08185A74 fx_bubble_rise_large thumb
+08185B90 fx_bubble_rise_medium thumb
+08185CAC fx_bubble_rise_small thumb
+08185DC8 fx_bubble_drop_large thumb
+08185EE8 fx_bubble_drop_medium thumb
+08186008 fx_bubble_drop_small thumb
+08186128 fx_smoke_circle8_spread thumb
+08186310 fx_smoke_circle4_spread thumb
+08186560 fx_dust_circle8_spread thumb
+08186748 fx_dust_circle4_spread thumb
+08186998 fx_leaf_flutter thumb
+08186AD4 fx_leaf_swing thumb
+08186C14 fx_small_star_ring5_spin_side thumb
+08186F04 fx_small_star_ring5_spin_slanted thumb
+081871F4 fx_small_star_ring5_spin_upright thumb
+081874D8 fx_small_star_hoop5_spin thumb
+081877B8 fx_wand_bounce_away thumb
+08187938 fx_wing_fall_right thumb
+08187A94 fx_wing_fall_left thumb
+08187BEC fx_bubble_spout_large thumb
+08187D08 fx_bubble_spout_medium thumb
+08187E24 fx_bubble_spout_small thumb
+08187F40 fx_heart_rise thumb
+08188050 fx_club_bounce_away thumb
+081881D0 fx_hammer_bounce_away thumb
+08188350 fx_gold_hammer_bounce_away thumb
+081884D0 fx_beanie_sucked_in thumb
+0818863C fx_speck_ring5_converge thumb
+081888F0 fx_fireball_fly_up_1 thumb
+08188A10 fx_fireball_fly_up_2 thumb
+08188B30 fx_purple_fireball_fly_up thumb
+08188C50 fx_red_oho_jee_bounce thumb
+08188DA4 fx_blue_oho_jee_bounce thumb
+08188EF8 fx_beanie_knocked_up thumb
+08189050 fx_flame_drift_shrink thumb
+08189190 fx_dark_smoke_drift_right thumb
+081892B4 fx_smoke_pair_spread_far thumb
+0818948C fx_dust_pair_spread_far thumb
+08189664 fx_flame_sink_grow thumb
+081897A4 fx_small_star_drift_spin thumb
+08189924 fx_star_cluster_spin thumb
+08189A84 fx_big_star_circle6_spin_fast thumb
+08189CC8 fx_big_star_circle6_spin_slow thumb
+08189F20 fx_brown_speck_ring5_converge thumb
+0818A1D4 fx_fire_burst_grow thumb
+0818A310 fx_white_speck_ring5_spin_up thumb
+0818A59C fx_goomba_knocked_off thumb
+0818A6D4 fx_spiny_knocked_off thumb
+0818A80C fx_mace_bounce_away thumb
+0818A98C fx_sunburst_flat_grow thumb
+0818AA98 fx_light_ball_half_1 thumb
+0818AB9C fx_light_ball_half_2 thumb
+0818ACA0 fx_light_ball_1 thumb
+0818AD94 fx_light_ball_2 thumb
+0818AE88 fx_light_ball_3 thumb
+0818AF7C fx_crown_drop thumb
+0818B094 fx_crown_bounce_away thumb
+0818B214 fx_smoke_circle6_spread thumb
+0818B3FC fx_big_star_circle6_spin thumb
+0818B654 fx_blue_orb_charge thumb
+0818B780 fx_dust_ring10_swirl thumb
+0818B9CC fx_lilac_smoke_circle8_spread thumb
+0818BBB4 fx_lilac_smoke_circle4_spread thumb
+0818BE04 fx_lilac_smoke_circle6_spread thumb
+0818BFEC fx_cross_flash_spin_shrink thumb
+0818C11C spawn_fx_cross_flash_spin_shrink thumb
+0818C158 spawn_fx_lilac_smoke_circle6_spread thumb
+0818C198 spawn_fx_lilac_smoke_circle4_spread thumb
+0818C1D8 spawn_fx_lilac_smoke_circle8_spread thumb
+0818C218 spawn_fx_dust_ring10_swirl thumb
+0818C258 spawn_fx_blue_orb_charge thumb
+0818C294 spawn_fx_big_star_circle6_spin thumb
+0818C2D0 spawn_fx_smoke_circle6_spread thumb
+0818C310 spawn_fx_crown_bounce_away thumb
+0818C34C spawn_fx_crown_drop thumb
+0818C388 spawn_fx_light_ball_3 thumb
+0818C3BC spawn_fx_light_ball_2 thumb
+0818C3F0 spawn_fx_light_ball_1 thumb
+0818C424 spawn_fx_light_ball_half_2 thumb
+0818C458 spawn_fx_light_ball_half_1 thumb
+0818C48C spawn_fx_sunburst_flat_grow thumb
+0818C4C8 spawn_fx_mace_bounce_away thumb
+0818C504 spawn_fx_spiny_knocked_off thumb
+0818C540 spawn_fx_goomba_knocked_off thumb
+0818C57C spawn_fx_white_speck_ring5_spin_up thumb
+0818C5B8 spawn_fx_fire_burst_grow thumb
+0818C5F4 spawn_fx_brown_speck_ring5_converge thumb
+0818C630 spawn_fx_big_star_circle6_spin_slow thumb
+0818C66C spawn_fx_big_star_circle6_spin_fast thumb
+0818C6A8 spawn_fx_star_cluster_spin thumb
+0818C6E4 spawn_fx_small_star_drift_spin thumb
+0818C720 spawn_fx_flame_sink_grow thumb
+0818C75C spawn_fx_dust_pair_spread_far thumb
+0818C798 spawn_fx_smoke_pair_spread_far thumb
+0818C7D4 spawn_fx_dark_smoke_drift_right thumb
+0818C810 spawn_fx_flame_drift_shrink thumb
+0818C84C spawn_fx_beanie_knocked_up thumb
+0818C888 spawn_fx_blue_oho_jee_bounce thumb
+0818C8C8 spawn_fx_red_oho_jee_bounce thumb
+0818C908 spawn_fx_purple_fireball_fly_up thumb
+0818C948 spawn_fx_fireball_fly_up_2 thumb
+0818C988 spawn_fx_fireball_fly_up_1 thumb
+0818C9C8 spawn_fx_speck_ring5_converge thumb
+0818CA04 spawn_fx_beanie_sucked_in thumb
+0818CA44 spawn_fx_gold_hammer_bounce_away thumb
+0818CA80 spawn_fx_hammer_bounce_away thumb
+0818CABC spawn_fx_club_bounce_away thumb
+0818CAF8 spawn_fx_heart_rise thumb
+0818CB34 spawn_fx_bubble_spout_small thumb
+0818CB70 spawn_fx_bubble_spout_medium thumb
+0818CBAC spawn_fx_bubble_spout_large thumb
+0818CBE8 spawn_fx_wing_fall_left thumb
+0818CC24 spawn_fx_wing_fall_right thumb
+0818CC60 spawn_fx_wand_bounce_away thumb
+0818CC9C spawn_fx_small_star_hoop5_spin thumb
+0818CCD8 spawn_fx_small_star_ring5_spin_upright thumb
+0818CD14 spawn_fx_small_star_ring5_spin_slanted thumb
+0818CD50 spawn_fx_small_star_ring5_spin_side thumb
+0818CD8C spawn_fx_leaf_swing thumb
+0818CDC8 spawn_fx_leaf_flutter thumb
+0818CE04 spawn_fx_dust_circle4_spread thumb
+0818CE44 spawn_fx_dust_circle8_spread thumb
+0818CE84 spawn_fx_smoke_circle4_spread thumb
+0818CEC4 spawn_fx_smoke_circle8_spread thumb
+0818CF04 spawn_fx_bubble_drop_small thumb
+0818CF40 spawn_fx_bubble_drop_medium thumb
+0818CF7C spawn_fx_bubble_drop_large thumb
+0818CFB8 spawn_fx_bubble_rise_small thumb
+0818CFF4 spawn_fx_bubble_rise_medium thumb
+0818D030 spawn_fx_bubble_rise_large thumb
+0818D06C spawn_fx_small_star_circle4_spread thumb
+0818D0A8 spawn_fx_pink_orb_burst thumb
+0818D0E4 spawn_fx_pink_orb_charge thumb
+0818D120 spawn_fx_bat_ring12_swirl_up thumb
+0818D15C spawn_fx_bat_ring3_swirl_up_3 thumb
+0818D198 spawn_fx_bat_ring3_swirl_up_2 thumb
+0818D1D4 spawn_fx_bat_ring3_swirl_up_1 thumb
+0818D210 spawn_fx_bat_ring3_swirl_up_fast thumb
+0818D24C spawn_fx_coin_toss_bounce_short thumb
+0818D288 spawn_fx_coin_spray10_bounce thumb
+0818D2C4 spawn_fx_coin_bounce_away thumb
+0818D300 spawn_fx_blue_coin_bounce_away thumb
+0818D33C spawn_fx_coin_toss_bounce thumb
+0818D378 spawn_fx_coin_drop_bounce thumb
+0818D3B4 spawn_fx_leaf_ring3_swirl_up thumb
+0818D3F0 spawn_fx_leaf_ring3_spiral_up thumb
+0818D42C spawn_fx_flame_hop_grow thumb
+0818D468 spawn_fx_flame_fly_grow thumb
+0818D4A4 spawn_fx_flame_pair_orbit_80 thumb
+0818D4E0 spawn_fx_flame_pair_orbit_64 thumb
+0818D51C spawn_fx_flame_pair_orbit_48 thumb
+0818D558 spawn_fx_flame_pair_orbit_32 thumb
+0818D594 spawn_fx_flame_pair_orbit_16 thumb
+0818D5D0 spawn_fx_small_star_ball8_tumble thumb
+0818D60C spawn_fx_flame_ball8_tumble_large thumb
+0818D648 spawn_fx_flame_ball8_tumble thumb
+0818D684 spawn_fx_small_flame_ball10_tumble thumb
+0818D6C0 spawn_fx_small_star_pair_spiral_up thumb
+0818D6FC spawn_fx_small_star_ring8_hop thumb
+0818D738 spawn_fx_small_star_ring8_implode thumb
+0818D774 spawn_fx_small_star_circle8_implode thumb
+0818D7B0 spawn_fx_small_star_ring10_spread thumb
+0818D7EC spawn_fx_small_star_circle10_spread thumb
+0818D828 spawn_fx_small_star_ring8_pulse thumb
+0818D864 spawn_fx_small_star_circle8_pulse thumb
+0818D8A0 spawn_fx_small_star_circle8_gather thumb
+0818D8DC spawn_fx_small_star_ring6_hop thumb
+0818D918 spawn_fx_smoke_ring8_swirl_large thumb
+0818D954 spawn_fx_smoke_ring8_swirl_medium thumb
+0818D990 spawn_fx_smoke_ring8_swirl_small thumb
+0818D9CC spawn_fx_sandoon_turn_back thumb
+0818DA08 spawn_fx_sandoon_land thumb
+0818DA44 spawn_fx_sandoon_jump_turned thumb
+0818DA80 spawn_fx_sandoon_turn_over thumb
+0818DABC spawn_fx_sandoon_land_turned thumb
+0818DAF8 spawn_fx_sandoon_jump thumb
+0818DB34 spawn_fx_sand_ball_grow thumb
+0818DB70 spawn_fx_glint_shrink thumb
+0818DBAC spawn_fx_wiggler_walk thumb
+0818DBEC spawn_fx_pink_smoke_ring4_spread thumb
+0818DC2C spawn_fx_small_star_spray5 thumb
+0818DC68 spawn_fx_smoke_sink_right thumb
+0818DCA8 spawn_fx_smoke_sink_left thumb
+0818DCE8 spawn_fx_dust_ring12_burst thumb
+0818DD24 spawn_fx_dust_ring12_spread thumb
+0818DD64 spawn_fx_dust_ring8_spread thumb
+0818DDA0 spawn_fx_smoke_ring4_spread thumb
+0818DDDC spawn_fx_dust_ring4_spread thumb
+0818DE18 spawn_fx_purple_splinter_spray9 thumb
+0818DE54 spawn_fx_green_splinter_spray9 thumb
+0818DE90 spawn_fx_speck_circle8_gather thumb
+0818DECC spawn_fx_dust_hold_high thumb
+0818DF04 spawn_fx_smoke_hold_high thumb
+0818DF3C spawn_fx_dust_ring8_spread_large thumb
+0818DF7C spawn_fx_speck_ring4_gather thumb
+0818DFB8 spawn_fx_hot_rock_spray5_low thumb
+0818DFF8 spawn_fx_hot_rock_spray5_high thumb
+0818E038 spawn_fx_smoke_hold thumb
+0818E074 spawn_fx_dust_slide_left thumb
+0818E0B0 spawn_fx_smoke_drift_right thumb
+0818E0EC spawn_fx_smoke_drift_left thumb
+0818E128 spawn_fx_dust_drift_right thumb
+0818E164 spawn_fx_dust_drift_left thumb
+0818E1A0 spawn_fx_smoke_trail_large thumb
+0818E1DC spawn_fx_smoke_trail_small thumb
+0818E218 spawn_fx_sunburst_shrink thumb
+0818E254 spawn_fx_white_disc_flash thumb
+0818E288 spawn_fx_smoke_circle8_high_slow thumb
+0818E2C8 spawn_fx_smoke_circle8_high_small thumb
+0818E308 spawn_fx_smoke_circle8_high thumb
+0818E348 spawn_fx_dark_smoke_circle8_high thumb
+0818E388 spawn_fx_smoke_circle8_high_fast thumb
+0818E3C8 spawn_fx_smoke_pair_spread_wider thumb
+0818E404 spawn_fx_smoke_pair_spread_wide thumb
+0818E440 spawn_fx_smoke_pair_spread_small thumb
+0818E47C spawn_fx_smoke_pair_spread thumb
+0818E4B8 spawn_fx_speck_hoop8_spread_long thumb
+0818E4F4 spawn_fx_speck_hoop8_spread_medium thumb
+0818E530 spawn_fx_speck_hoop8_spread_short thumb
+0818E56C spawn_fx_hot_rock_spray5 thumb
+0818E5AC spawn_fx_speck_spray5 thumb
+0818E5E8 spawn_fx_dust_hoop8_spread thumb
+0818E624 spawn_fx_dust_hoop8_spread_fast thumb
+0818E664 spawn_fx_dust_hold thumb
+0818E69C spawn_fx_smoke_hoop8_drift_small thumb
+0818E6D8 spawn_fx_smoke_hoop8_drift_medium thumb
+0818E714 spawn_fx_smoke_hoop8_drift_large thumb
+0818E750 spawn_fx_orb_ring4_rise_left thumb
+0818E78C spawn_fx_orb_ring4_sink_right thumb
+0818E7C8 spawn_fx_orb_ring4_turn thumb
+0818E804 spawn_fx_orb_ring4_rise thumb
+0818E840 spawn_fx_rock_ring4_bounce_low thumb
+0818E87C spawn_fx_rock_ring4_bounce_high thumb
+0818E8B8 spawn_fx_purple_rock_spray10 thumb
+0818E8F4 spawn_fx_purple_rock_spray6 thumb
+0818E930 spawn_fx_small_star_ring6_spin_farthest thumb
+0818E96C spawn_fx_small_star_ring6_spin_far thumb
+0818E9A8 spawn_fx_small_star_ring6_spin_mid thumb
+0818E9E4 spawn_fx_small_star_ring6_spin_near thumb
+0818EA20 spawn_fx_small_star_ring5_spin thumb
+0818EA5C spawn_fx_big_star_ring5_spread thumb
+0818EA98 spawn_fx_white_disc_grow thumb
+0818EAD4 fx_blue_flash_shrink thumb
+0818EBF4 fx_blue_spark_circle5_spread thumb
+0818EE48 fx_white_twinkle_pair_spread thumb
+0818F07C fx_blue_spark_circle6_spread thumb
+0818F2D0 fx_white_twinkle_circle4_spread thumb
+0818F50C fx_blue_spark_circle8_spread_1 thumb
+0818F760 fx_white_twinkle_circle6_spread thumb
+0818F994 fx_blue_rays_shrink thumb
+0818FAB4 fx_blue_flash_shrink_large thumb
+0818FBD4 fx_blue_spark_circle8_spread_2 thumb
+0818FE28 fx_white_twinkle_circle8_spread thumb
+0819005C fx_gold_flash_shrink thumb
+0819017C fx_green_spark_pair_spread thumb
+081903D0 fx_red_spark_pair_spread thumb
+08190624 fx_gold_twinkle_pair_spread thumb
+08190858 fx_green_spark_circle3_spread thumb
+08190AAC fx_red_spark_circle3_spread thumb
+08190D00 fx_gold_twinkle_circle4_spread thumb
+08190F3C fx_green_spark_circle4_spread_1 thumb
+08191190 fx_red_spark_circle4_spread_1 thumb
+081913E4 fx_gold_twinkle_circle6_spread thumb
+08191618 fx_gold_rays_shrink thumb
+08191738 fx_gold_flash_shrink_large thumb
+08191858 fx_green_spark_circle4_spread_2 thumb
+08191AAC fx_red_spark_circle4_spread_2 thumb
+08191D00 fx_gold_twinkle_circle8_spread thumb
+08191F34 fx_white_rays_shrink thumb
+08192058 fx_white_ring_shrink thumb
+0819217C fx_white_twinkle_circle4_turn thumb
+081923C8 fx_gold_twinkle_circle4_turn thumb
+08192614 fx_yellow_rays_shrink thumb
+08192734 fx_yellow_flash_shrink thumb
+08192854 fx_yellow_spark_circle8_spread thumb
+08192AA8 fx_yellow_twinkle_circle8_spread thumb
+08192CDC fx_green_smoke_ring4_spread thumb
+08192F58 fx_red_drops thumb
+08193064 fx_blue_drops thumb
+08193170 fx_blue_disc_spin_shrink thumb
+081932B8 fx_red_disc_spin_grow thumb
+08193404 fx_star_twins_shrink_125 thumb
+08193524 fx_star_twins_shrink_125_flip thumb
+08193644 fx_star_twins_shrink_140 thumb
+08193764 fx_star_twins_shrink_140_flip thumb
+08193884 fx_star_twins_shrink_156 thumb
+081939A4 fx_star_twins_shrink_156_flip thumb
+08193AC4 fx_sparkle_circle6_spread thumb
+08193CF8 fx_sparkle_circle8_spread thumb
+08193F2C fx_spiky_flash_grow_tiny thumb
+0819403C fx_spiky_flash_grow_large thumb
+0819414C fx_star_circle6_spread_125 thumb
+08194330 fx_star_circle6_spread_140 thumb
+08194514 fx_star_circle6_spread_156 thumb
+081946F8 fx_spiky_flash_grow_small thumb
+08194808 fx_spiky_flash_grow_medium thumb
+08194918 fx_shock_ring_grow_small thumb
+08194A28 fx_shock_ring_grow_large thumb
+08194B38 fx_ember_circle6_spread thumb
+08194D74 fx_ember_circle8_spread thumb
+08194FB0 fx_big_ember_circle8_spread thumb
+081951EC fx_explosion_grow thumb
+081952FC fx_fire_ring_grow_small thumb
+0819540C fx_fire_ring_grow_large thumb
+0819551C fx_flares_grow_small thumb
+0819562C fx_flares_grow_medium thumb
+0819573C fx_flares_grow_large thumb
+0819584C fx_explosion_grow_long thumb
+0819595C fx_blue_spark_ring8_spread thumb
+08195BA4 fx_storm_ball_flat_grow thumb
+08195CD0 fx_lightning_flat_grow_ease thumb
+08195E00 fx_blue_disc_grow_ease thumb
+08195F1C fx_bolts_grow_ease thumb
+08196040 fx_blue_disc_grow thumb
+08196150 fx_bolts_grow thumb
+08196260 fx_lightning_flat_grow thumb
+0819637C fx_gold_disc_flat_grow thumb
+08196494 fx_gold_cross_grow thumb
+081965A4 fx_star_glint_grow thumb
+081966B4 fx_gold_ring_grow thumb
+081967C4 fx_blue_cross_spin_grow thumb
+08196900 fx_swirl_ring_spin_grow thumb
+08196A40 fx_smoke_ring8_spread_fast thumb
+08196CBC fx_smoke_ring8_spread_slow thumb
+08196F38 fx_smoke_ring4_spread_small thumb
+08197198 fx_splash_wide_grow thumb
+081972B0 fx_splash_tall_grow thumb
+081973C8 fx_flat_ring_grow thumb
+081974E0 fx_spiked_ring_flat_grow_1 thumb
+08197620 fx_spiked_ring_flat_grow_2 thumb
+08197760 fx_orange_rays_grow_large thumb
+08197870 fx_orange_rays_grow_small thumb
+08197980 fx_yellow_disc_grow thumb
+08197A90 fx_cyan_rays_shrink thumb
+08197BA0 spawn_fx_cyan_rays_shrink thumb
+08197BDC spawn_fx_yellow_disc_grow thumb
+08197C18 spawn_fx_orange_rays_grow_small thumb
+08197C54 spawn_fx_orange_rays_grow_large thumb
+08197C90 spawn_fx_spiked_ring_flat_grow_2 thumb
+08197CCC spawn_fx_spiked_ring_flat_grow_1 thumb
+08197D08 spawn_fx_flat_ring_grow thumb
+08197D44 spawn_fx_splash_tall_grow thumb
+08197D80 spawn_fx_splash_wide_grow thumb
+08197DBC spawn_fx_smoke_ring4_spread_small thumb
+08197DF8 spawn_fx_smoke_ring8_spread_slow thumb
+08197E34 spawn_fx_smoke_ring8_spread_fast thumb
+08197E70 spawn_fx_swirl_ring_spin_grow thumb
+08197EAC spawn_fx_blue_cross_spin_grow thumb
+08197EE8 spawn_fx_gold_ring_grow thumb
+08197F24 spawn_fx_star_glint_grow thumb
+08197F60 spawn_fx_gold_cross_grow thumb
+08197F9C spawn_fx_gold_disc_flat_grow thumb
+08197FD8 spawn_fx_lightning_flat_grow thumb
+08198018 spawn_fx_bolts_grow thumb
+08198058 spawn_fx_blue_disc_grow thumb
+08198094 spawn_fx_bolts_grow_ease thumb
+081980D4 spawn_fx_blue_disc_grow_ease thumb
+08198110 spawn_fx_lightning_flat_grow_ease thumb
+08198150 spawn_fx_storm_ball_flat_grow thumb
+0819818C spawn_fx_blue_spark_ring8_spread thumb
+081981C8 spawn_fx_explosion_grow_long thumb
+08198204 spawn_fx_flares_grow_large thumb
+08198244 spawn_fx_flares_grow_medium thumb
+08198284 spawn_fx_flares_grow_small thumb
+081982C4 spawn_fx_fire_ring_grow_large thumb
+08198300 spawn_fx_fire_ring_grow_small thumb
+0819833C spawn_fx_explosion_grow thumb
+08198378 spawn_fx_big_ember_circle8_spread thumb
+081983B8 spawn_fx_ember_circle8_spread thumb
+081983F4 spawn_fx_ember_circle6_spread thumb
+08198430 spawn_fx_shock_ring_grow_large thumb
+0819846C spawn_fx_shock_ring_grow_small thumb
+081984A8 spawn_fx_spiky_flash_grow_medium thumb
+081984E4 spawn_fx_spiky_flash_grow_small thumb
+08198520 spawn_fx_star_circle6_spread_156 thumb
+08198560 spawn_fx_star_circle6_spread_140 thumb
+081985A0 spawn_fx_star_circle6_spread_125 thumb
+081985E0 spawn_fx_spiky_flash_grow_large thumb
+0819861C spawn_fx_spiky_flash_grow_tiny thumb
+08198658 spawn_fx_sparkle_circle8_spread thumb
+08198694 spawn_fx_sparkle_circle6_spread thumb
+081986D0 spawn_fx_star_twins_shrink_156_flip thumb
+08198710 spawn_fx_star_twins_shrink_156 thumb
+08198750 spawn_fx_star_twins_shrink_140_flip thumb
+08198790 spawn_fx_star_twins_shrink_140 thumb
+081987D0 spawn_fx_star_twins_shrink_125_flip thumb
+08198810 spawn_fx_star_twins_shrink_125 thumb
+08198850 spawn_fx_red_disc_spin_grow thumb
+0819888C spawn_fx_blue_disc_spin_shrink thumb
+081988C8 spawn_fx_blue_drops thumb
+08198904 spawn_fx_red_drops thumb
+08198940 spawn_fx_green_smoke_ring4_spread thumb
+0819897C spawn_fx_yellow_twinkle_circle8_spread thumb
+081989B8 spawn_fx_yellow_spark_circle8_spread thumb
+081989F8 spawn_fx_yellow_flash_shrink thumb
+08198A34 spawn_fx_yellow_rays_shrink thumb
+08198A74 spawn_fx_gold_twinkle_circle4_turn thumb
+08198AB0 spawn_fx_white_twinkle_circle4_turn thumb
+08198AEC spawn_fx_white_ring_shrink thumb
+08198B28 spawn_fx_white_rays_shrink thumb
+08198B64 spawn_fx_gold_twinkle_circle8_spread thumb
+08198BA0 spawn_fx_red_spark_circle4_spread_2 thumb
+08198BDC spawn_fx_green_spark_circle4_spread_2 thumb
+08198C18 spawn_fx_gold_flash_shrink_large thumb
+08198C54 spawn_fx_gold_rays_shrink thumb
+08198C94 spawn_fx_gold_twinkle_circle6_spread thumb
+08198CD0 spawn_fx_red_spark_circle4_spread_1 thumb
+08198D0C spawn_fx_green_spark_circle4_spread_1 thumb
+08198D48 spawn_fx_gold_twinkle_circle4_spread thumb
+08198D84 spawn_fx_red_spark_circle3_spread thumb
+08198DC0 spawn_fx_green_spark_circle3_spread thumb
+08198E00 spawn_fx_gold_twinkle_pair_spread thumb
+08198E3C spawn_fx_red_spark_pair_spread thumb
+08198E78 spawn_fx_green_spark_pair_spread thumb
+08198EB8 spawn_fx_gold_flash_shrink thumb
+08198EF4 spawn_fx_white_twinkle_circle8_spread thumb
+08198F30 spawn_fx_blue_spark_circle8_spread_2 thumb
+08198F70 spawn_fx_blue_flash_shrink_large thumb
+08198FAC spawn_fx_blue_rays_shrink thumb
+08198FEC spawn_fx_white_twinkle_circle6_spread thumb
+08199028 spawn_fx_blue_spark_circle8_spread_1 thumb
+08199068 spawn_fx_white_twinkle_circle4_spread thumb
+081990A4 spawn_fx_blue_spark_circle6_spread thumb
+081990E4 spawn_fx_white_twinkle_pair_spread thumb
+08199120 spawn_fx_blue_spark_circle5_spread thumb
+08199160 spawn_fx_blue_flash_shrink thumb
 0819919C table_085213b8 thumb
 081991AC iwram_fill data size=7C
 08199228 iwram_copy data size=CC
@@ -11580,304 +11580,304 @@
 085044E4 gRomMotionTable data size=4F8
 085049DC gTaskPickTable data size=1760
 0850613C gTaskPickMaskTable data size=C
-08506148 gStartSpriteListDraw data size=8
-08506150 gStartSpriteListDrawCopy data size=8
-08506158 gStartObjZoomGrow23494 data size=8
-08506160 gStartObjZoomGrow23678 data size=8
-08506168 gPointShrinkStartData data
-08506170 gPointShrinkPieceData data
-08506178 gStartObjZoomSpin43a98 data size=C
-08506184 gStartObjZoomGrow23d00 data size=8
-0850618C gPointFixedStartData data
-08506190 gPointFixed3fdStartData data
-08506194 gPointFixedStartEntryB data
-08506198 gPointFixedStartEntryA data
-0850619C gStartObjZoomTilt542d8 data size=8
-085061A4 gStartObjZoomSpin544b8 data size=14
-085061B8 gStartObjZoomSpin54794 data size=14
-085061CC gStartObjZoomSpin64a70 data size=14
-085061E0 gPointShrinkStartEntryD data
-085061E4 gPointShrinkStartEntryC data
-085061E8 gPointShrinkStartEntryB data
-085061EC gPointShrinkMidStartEntry data
-085061F0 gPointShrinkFastStartEntry data
-085061F4 gPointFixedSpinStartEntry data
-085061F8 gPointShrinkWideStartEntry data
-085061FC gStartObjZoomSpin455d0 data size=14
-08506210 gStartObjZoomTilt658c0 data size=C
-0850621C gPointShrinkSlowStartEntry data
-08506220 gPointShrink140StartEntry data
-08506224 gPointShrink180StartEntryB data
-08506228 gPointShrink1c0StartEntry data
-0850622C gStartObjZoomSpin5Size1005f70 data size=14
-08506240 gStartObjZoomSpin5Size1c06260 data size=14
-08506254 gStartObjZoomSpin5Size2006550 data size=14
-08506268 gStartObjZoomSpin5Size140683c data size=14
-0850627C gStartDataObjZoomSpin4Size1806b24 data size=14
-08506290 gStartDataObjZoomSpin56e14 data size=14
-085062A4 gStartDataObjZoomSpin57104 data size=C
-085062B0 gStartDataObjZoomSpin5736c data size=C
-085062BC gStartDataObjZoomSpin675d4 data size=C
-085062C8 gPointGrowStartEntry data
-085062CC gStartDataObjZoomFixed5Size1008254 data size=10
-085062DC gStartDataObjZoomSpin5Size20084cc data size=14
-085062F0 gStartDataObjZoomSpin6Shrink8754 data size=14
-08506304 gStartDataObjZoomSpin6Shrink89c0 data size=14
-08506318 gStartDataObjZoomSpin6Shrink8c30 data size=14
-0850632C gStartDataObjZoomSpin6Shrink8ea0 data size=14
-08506340 gStartDataObjZoomFixed6Accel910c data size=18
-08506358 gStartDataObjZoomFixed10Accel9304 data size=14
-0850636C gStartDataZoomBounce94fc data size=1C
-08506388 gStartDataZoomBounce97bc data size=1C
-085063A4 gStartDataSpinScroll9a7c data size=8
-085063AC gStartDataSpinScroll9c94 data size=8
-085063B4 gStartDataSpinOffset9ea4 data size=C
-085063C0 gStartDataSpinOffsetA0cc data size=C
-085063CC gStartDataZoomTurnA2f8 data size=C
-085063D8 gStartDataZoomTurnA534 data size=C
-085063E4 gStartDataObjModel8ZoomXslideA770 data size=C
-085063F0 gStartDataObjModel8ZoomVel7Oam130Aaa0 data size=C
-085063FC gStartDataObjModel8ZoomVel7Oam130Acd8 data size=C
-08506408 gStartDataObjModel5ZoomDropAf10 data size=10
-08506418 gZoomFallModel5DataB0e0 data size=18
-08506430 gZoomModel8Vel9DataB2d8 data size=8
-08506438 gZoomModel8Vel9DataB4f0 data size=8
-08506440 gZoomModel8Vel9DataB708 data size=8
-08506448 gZoomTilt2DataB920 data size=8
-08506450 gZoomTilt2OamC0DataBaf4 data size=8
-08506458 gZoomTilt2DataBcd4 data size=8
-08506460 gZoomTilt2DataBea8 data size=8
-08506468 gZoomModel8DataC07c data size=8
-08506470 gZoomModel8DataC274 data size=8
-08506478 gZoomModel8DataC46c data size=8
-08506480 gZoomModel8Oam190DataC664 data size=8
-08506488 gZoomModel8Oam180DataC85c data size=8
-08506490 gPointShrinkDataCb70 data size=4
-08506494 gPointSlideXStartEntryA data
-08506498 gPointSlideXStartEntryB data
-0850649C gDriftPointDataCeac data size=10
-085064AC gDriftPointDataCfe0 data size=10
-085064BC gDriftPointDataD114 data size=10
-085064CC gDriftPointDataD248 data size=10
-085064DC gDriftXPointDataD37c data size=8
-085064E4 gSizedPointDataD494 data size=4
-085064E8 gTiltModel5DataD5a0 data size=18
-08506500 gTiltModel5DataD798 data size=18
-08506518 gSpinModel4DataD990 data size=10
-08506528 gZoomModel8DataDbf0 data size=C
-08506534 gPermSpin8DataE08c data size=C
-08506540 gPointModelStartAccelTilt9E2c4 data size=18
-08506558 gPointModelStartAccelTilt9E4f0 data size=18
-08506570 gPointModelStartAngleZoom4E71c data size=C
-0850657C gPointModelStartAngleZoom4E998 data size=C
-08506588 gPointModelStartAngleZoom8Ec14 data size=C
-08506594 gPointModelStartTurnZoom12Ee84 data size=8
-0850659C gPointModelStartRotxZoom12F0c0 data size=8
-085065A4 gPointModelStartDriftPointF2a4 data size=10
-085065B4 gPointModelStartDriftPointF3c4 data size=10
-085065C4 gPointModelStartAccelTilt5F4e4 data size=18
-085065DC gPointModelStartZoomTilt4F6dc data size=C
-085065E8 gPointModelStartGlideXF958 data size=8
-085065F0 gPointModelStartSinkOamFa68 data size=4
-085065F4 gRisingOamStartEntry data
-085065F8 gPointModelStartFallAccelFc78 data size=8
-08506600 gPointModelStartFallAccelFd84 data size=8
-08506608 gPointModelStartRecXDriftFe90 data size=8
-08506610 gPointModelStartFallAccelFfc0 data size=8
-08506618 gPointModelStartFallAccel00cc data size=8
-08506620 gPointModelStartRecXDrift01d8 data size=8
-08506628 gPointModelStartZoomSpin80308 data size=C
-08506634 gPointModelStartZoomSpin80578 data size=C
-08506640 gPointModelStartZoomSpin807fc data size=C
-0850664C gPointModelStartZoomFall60a80 data size=14
-08506660 gPointModelStartZoomQuarterSpin80d14 data size=C
-0850666C gPointModelStartZoomQuarterSpin80f78 data size=C
-08506678 gSpawnStartZoomTiltRise811dc data size=C
-08506684 gSpawnStartZoomQuarter101440 data size=8
-0850668C gSpawnStartZoomTilt101620 data size=8
-08506694 gSpawnStartZoomQuarterSpin81804 data size=C
-085066A0 gSpawnStartZoomTiltRise81a5c data size=C
-085066AC gSpawnStartJumpZoomTurnPoints1cb8 data size=14
-085066C0 gSpawnStartRiseTurnPoints1f4c data
-085066C8 gSpawnStartGrowSpinPoints2180 data
-085066CC gSpawnStartGrowSpinPoints2428 data
-085066D0 gSpawnStartGrowSpinPoints26d0 data
-085066D4 gSpawnStartGrowSpinPoints2980 data
-085066D8 gSpawnStartSpringTurnPoints2c50 data size=C
-085066E4 gSpawnStartSpringTurnPoints2eb8 data size=C
-085066F0 gSpawnStartSpringTurnPoints3120 data size=C
-085066FC gSpawnStartSpringTurnPoints3388 data size=C
-08506708 gSpawnStartSpringTurnPoints35f0 data size=C
-08506714 gSpawnStartScrollPoint3858 data size=8
-0850671C gSpawnStartScrollBouncePoint3978 data size=10
-0850672C gSpawnStartGrowTurnPoints3ac0 data
-08506738 gSpawnStartDampedZoomTurnPoints3d24 data size=10
-08506748 gSpawnStartBouncePoint3fb0 data size=C
-08506754 gSpawnStartBouncePoint40dc data size=C
-08506760 gSpawnStartBounceZoomPointA data size=14
-08506774 gSpawnStartBounceZoomPointB data size=14
-08506788 gSpawnStartBounceZoomModel10 data size=14
-0850679C gSpawnStartBouncePointPlain data size=C
-085067A8 gSpawnStartSpinRiseModel3Fast data size=10
-085067B8 gSpawnStartSpinRiseModel3A data size=10
-085067C8 gSpawnStartSpinRiseModel3B data size=10
-085067D8 gSpawnStartSpinRiseModel3C data size=10
-085067E8 gSpawnStartSpinRiseModel12 data size=10
-085067F8 gSpawnStatePulseZoom67f8 data size=8
-08506800 gSpawnStateGrowZoom6800 data size=4
-08506804 gSpawnStateTurnZoom46804 data size=8
-0850680C gSpawnStateDriftY680c data size=8
-08506814 gSpawnStateDriftY6814 data size=8
-0850681C gSpawnStateDriftY681c data size=8
-08506824 gSpawnStateFallY6824 data size=8
-0850682C gSpawnStateFallY682c data size=8
-08506834 gSpawnStateFallY6834 data size=8
-0850683C gSpawnStateTiltZoom8683c data size=8
-08506844 gSpawnStateTurnZoom46844 data size=8
-0850684C gSpawnStateTiltZoom8684c data size=8
-08506854 gSpawnStateTurnZoom46854 data size=8
-0850685C gSpawnStateBounceReverse685c data size=10
-0850686C gSpawnStateSwing686c data size=10
-0850687C gSpawnStateSpinHop90687c data size=14
-08506890 gSpawnStateSpinHop456890 data size=14
-085068A4 gSpawnStateSpinSwap68a4 data size=14
-085068B8 gSpawnStateSpinTilt6768b8 data size=14
-085068CC gSpawnStateBounceTurn68cc data size=18
-085068E4 gSpawnStateFallSpinA68e4 data size=14
-085068F8 gSpawnStateFallSpinB68f8 data size=14
-0850690C gSpawnStateSlideSpeed690c data size=8
-08506914 gSpawnStateDriftY6914 data size=8
-0850691C gSpawnStateDriftY691c data size=8
-08506924 gStartObjDriftYKeep7f40 data size=8
-0850692C gStartObjBounceSpinPoint8050 data size=18
-08506944 gStartObjBounceSpin16Point81d0 data size=18
-0850695C gStartObjBounceSpin16Point8350 data size=18
-08506974 gStartObjDriftSpinShrink84d0 data size=18
-0850698C gStartObjSpinZoom5863c data size=14
-085069A0 gStartObjShrinkYOffset588f0 data size=8
-085069A8 gStartObjShrinkYOffset58a10 data size=8
-085069B0 gStartObjShrinkYOffset58b30 data size=8
-085069B8 gStartObjBounceXPoint8c50 data size=18
-085069D0 gStartObjBounceXPoint8da4 data size=18
-085069E8 gStartObjFallXSpinPoint8ef8 data size=14
-085069FC gStartObjDriftShrink9050 data size=14
-08506A10 gStartObjDriftPoint9190 data size=10
-08506A20 gStartObjZoomTiltModel292b4 data size=8
-08506A28 gStartObjZoomTiltModel2948c data size=8
-08506A30 gStartObjDriftGrow9664 data size=14
-08506A44 gStartObjDriftSpinLateShrink97a4 data size=1C
-08506A60 gStartObjGrowSpinShrink9924 data size=10
-08506A70 gStartObjZoomSpin69a84 data size=10
-08506A80 gStartObjZoomSpin69cc8 data size=10
-08506A90 gStartObjSpinZoom59f20 data size=14
-08506AA4 gSpawnStartGrowSpinPointA1d4 data
-08506AAC gStartObjSpinModel5 data size=14
-08506AC0 gStartObjFallPoint data size=10
-08506AD0 gStartObjFallPointB data size=10
-08506AE0 gSpawnStartBouncePoint data size=18
-08506AF8 gSpawnStartSlidePoint data size=4
-08506AFC gSpawnStartFallFloorPoint data size=8
-08506B04 gSpawnStartBouncePointB data size=18
-08506B1C gSpawnStartPulseModel6B data size=8
-08506B24 gSpawnStartSpinModel6 data size=10
-08506B34 gSpawnStartRisePoint data size=8
-08506B3C gSpawnStartSpinModel10 data size=C
-08506B48 gSpawnStartPulseModel8 data size=8
-08506B50 gSpawnStartTilt45Model4 data size=8
-08506B58 gSpawnStartPulseModel6 data size=8
-08506B60 gSpawnStartGrowPoint1 data size=8
-08506B68 gSpawnStartPoint1ZoomStep31Ead4 data size=8
-08506B70 gSpawnStartZoomModel5TurnRem6Ebf4 data size=10
-08506B80 gSpawnStartZoomModel2FlatEe48 data size=8
-08506B88 gSpawnStartZoomModel6TurnRem6F07c data size=10
-08506B98 gSpawnStartZoomModel4Turn45F2d0 data size=8
-08506BA0 gSpawnStartZoomModel8TurnRem6F50c data size=10
-08506BB0 gSpawnStartZoomModel6FlatF760 data size=8
-08506BB8 gSpawnStartPoint1ZoomStep31F994 data size=8
-08506BC0 gSpawnStartPoint1ZoomStep15Fab4 data size=8
-08506BC8 gSpawnStartZoomModel8TurnRem6Fbd4 data size=10
-08506BD8 gSpawnStartZoomModel8FlatFe28 data size=8
-08506BE0 gSpawnStartPoint1ZoomStep31005c data size=8
-08506BE8 gSpawnStartZoomModel2TurnRem6017c data size=10
-08506BF8 gSpawnStartZoomModel2TurnRem603d0 data size=10
-08506C08 gSpawnStartZoomModel2Flat0624 data size=8
-08506C10 gSpawnStartZoomModel3TurnRem60858 data size=10
-08506C20 gSpawnStartZoomModel3TurnRem60aac data size=10
-08506C30 gSpawnStartZoomModel4Turn450d00 data size=8
-08506C38 gSpawnStartZoomModel4TurnRem60f3c data size=10
-08506C48 gSpawnStartZoomModel4TurnRem61190 data size=10
-08506C58 gSpawnStartZoomModel6Flat13e4 data size=8
-08506C60 gSpawnStartPoint1RemStep311618 data size=8
-08506C68 gSpawnStartPoint1RemStep151738 data size=8
-08506C70 gSpawnStartZoomModel4TurnRem61858 data size=10
-08506C80 gSpawnStartZoomModel4TurnRem61aac data size=10
-08506C90 gSpawnStartZoomModel8Flat1d00 data size=8
-08506C98 gSpawnStartPoint1RemStep271f34 data size=8
-08506CA0 gSpawnStartPoint1RemStep212058 data size=8
-08506CA8 gSpawnStartSpinModel4Minus3217c data size=C
-08506CB4 gSpawnStartSpinModel4Plus323c8 data size=C
-08506CC0 gSpawnStartPoint1ZoomStep312614 data size=8
-08506CC8 gSpawnStartPoint1ZoomStep152734 data size=8
-08506CD0 gSpawnStartZoomModel8TurnRem62854 data size=10
-08506CE0 gSpawnStartZoomModel82aa8 data size=8
-08506CE8 gSpawnStartPulseTiltTurn42cdc data size=C
-08506CF4 gSpawnStartPoint1Decay312f58 data size=4
-08506CF8 gSpawnStartPoint1Decay313064 data size=4
-08506CFC gSpawnStartPoint1ZoomStepHalf3170 data size=C
-08506D08 gPoint1ZoomStep35Params08506d08 data size=C
-08506D14 gPointDecay45StartA data
-08506D1C gPointDecay45StartB data
-08506D24 gPointDecay45StartC data
-08506D2C gPointDecay45StartD data
-08506D34 gPointDecay45StartE data
-08506D3C gPointDecay45StartF data
-08506D44 gZoomModel6Params08506d44 data size=8
-08506D4C gZoomModel8Params08506d4c data size=8
-08506D54 gPoint1PhaseParams08506d54 data size=8
-08506D5C gPoint1PhaseParams08506d5c data size=8
-08506D64 gZoomModel6Rem140Params08506d64 data size=C
-08506D70 gZoomModel6Rem168Params08506d70 data size=C
-08506D7C gZoomModel6Rem190Params08506d7c data size=C
-08506D88 gPoint1PhaseParams08506d88 data size=8
-08506D90 gPoint1PhaseParams08506d90 data size=8
-08506D98 gPoint1PhaseParams08506d98 data size=8
-08506DA0 gPoint1PhaseParams08506da0 data size=8
-08506DA8 gZoomModel6Tilt45Params08506da8 data size=8
-08506DB0 gZoomModel8Tilt45Params08506db0 data size=8
-08506DB8 gZoomModel8Tilt45Params08506db8 data size=8
-08506DC0 gPoint1PhaseParams08506dc0 data size=8
-08506DC8 gPoint1PhaseParams08506dc8 data size=8
-08506DD0 gPoint1PhaseParams08506dd0 data size=8
-08506DD8 gPoint1PhaseParams08506dd8 data size=8
-08506DE0 gPoint1PhaseParams08506de0 data size=8
-08506DE8 gPoint1PhaseParams08506de8 data size=8
-08506DF0 gPoint1PhaseParams08506df0 data size=8
-08506DF8 gZoomModel8Tilt22Params08506df8 data size=8
-08506E00 gPoint1PhaseDecayParams08506e00 data size=8
-08506E08 gPoint1ValueStepParams08506e08 data size=8
-08506E10 gSpawnStartPoint1Decay455e00 data size=8
-08506E18 gSpawnStartPoint1Decay675f1c data size=8
-08506E20 gSpawnStartPoint1Sum6040 data size=8
-08506E28 gSpawnStartPoint1Sum6150 data size=8
-08506E30 gSpawnStartPoint1Div36260 data size=8
-08506E38 gSpawnStartPoint1Half637c data size=8
-08506E40 gSpawnStartPoint1Sum6494 data size=8
-08506E48 gSpawnStartPoint1Sum65a4 data size=8
-08506E50 gSpawnStartPoint1Sum66b4 data size=8
-08506E58 gSpawnStartPoint1TurnP267c4 data size=C
-08506E64 gSpawnStartPoint1TurnM46900 data size=C
-08506E70 gSpawnStartZoomModel8Turn6a40 data size=C
-08506E7C gSpawnStartZoomModel8Turn6cbc data size=C
-08506E88 gSpawnStartPulseTiltModel46f38 data size=8
-08506E90 gSpawnStartPoint1Pm207198 data size=8
-08506E98 gSpawnStartPoint1Mp2072b0 data size=8
-08506EA0 gSpawnStartPoint1Half73c8 data size=8
-08506EA8 gSpawnStartPoint1TurnA74e0 data size=C
-08506EB4 gSpawnStartPoint1TurnB7620 data size=C
-08506EC0 gSpawnStartPoint1SumA7760 data size=8
-08506EC8 gSpawnStartPoint1SumB7870 data size=8
-08506ED0 gSpawnStartPoint1SumC7980 data size=8
-08506ED8 gSpawnStartPoint1Diff7a90 data size=8
+08506148 gFxPuffPairTinyStart data size=8
+08506150 gFxPuffPairSmallStart data size=8
+08506158 gFxPuffPairMediumStart data size=8
+08506160 gFxPuffPairLargeStart data size=8
+08506168 gFxStarTossShrinkStart data
+08506170 gFxStarTossShrinkFlipStart data
+08506178 gFxStarCircle4SpreadStart data size=C
+08506184 gFxStarPairSpreadStart data size=8
+0850618C gFxFlameWispStart data
+08506190 gFxStarForkStart data
+08506194 gFxStarForkFlipStart data
+08506198 gFxIceDropsStart data
+0850619C gFxPuffRing5SpreadStart data size=8
+085061A4 gFxStarHoop5Spin100Start data size=14
+085061B8 gFxStarHoop5Spin150Start data size=14
+085061CC gFxStarHoop6Spin200Start data size=14
+085061E0 gFxStarSlide100Start data
+085061E4 gFxStarSlide100FlipStart data
+085061E8 gFxStarSlide150Start data
+085061EC gFxStarSlide150FlipStart data
+085061F0 gFxStarSlide200Start data
+085061F4 gFxStarSlide200FlipStart data
+085061F8 gFxStarRiseShrinkStart data
+085061FC gFxPuffRing4Spin125Start data size=14
+08506210 gFxPuffRing6SpinStart data size=C
+0850621C gFxPuffShrink100Start data
+08506220 gFxPuffShrink125Start data
+08506224 gFxPuffShrink150Start data
+08506228 gFxPuffShrink175Start data
+0850622C gFxStarRing5Spin100Start data size=14
+08506240 gFxStarRing5Spin175Start data size=14
+08506254 gFxStarRing5Spin200Start data size=14
+08506268 gFxPuffRing5Spin125Start data size=14
+0850627C gFxPuffRing4Spin150Start data size=14
+08506290 gFxPuffRing5Spin175Start data size=14
+085062A4 gFxPuffRing5TurnSmallStart data size=C
+085062B0 gFxPuffRing5TurnLargeStart data size=C
+085062BC gFxPuffRing6TurnStart data size=C
+085062C8 gFxWhiteDiscGrowStart data
+085062CC gFxBigStarRing5SpreadStart data size=10
+085062DC gFxSmallStarRing5SpinStart data size=14
+085062F0 gFxSmallStarRing6SpinNearStart data size=14
+08506304 gFxSmallStarRing6SpinMidStart data size=14
+08506318 gFxSmallStarRing6SpinFarStart data size=14
+0850632C gFxSmallStarRing6SpinFarthestStart data size=14
+08506340 gFxPurpleRockSpray6Start data size=18
+08506358 gFxPurpleRockSpray10Start data size=14
+0850636C gFxRockRing4BounceHighStart data size=1C
+08506388 gFxRockRing4BounceLowStart data size=1C
+085063A4 gFxOrbRing4RiseStart data size=8
+085063AC gFxOrbRing4TurnStart data size=8
+085063B4 gFxOrbRing4SinkRightStart data size=C
+085063C0 gFxOrbRing4RiseLeftStart data size=C
+085063CC gFxSmokeHoop8DriftLargeStart data size=C
+085063D8 gFxSmokeHoop8DriftMediumStart data size=C
+085063E4 gFxSmokeHoop8DriftSmallStart data size=C
+085063F0 gFxDustHoop8SpreadFastStart data size=C
+085063FC gFxDustHoop8SpreadStart data size=C
+08506408 gFxSpeckSpray5Start data size=10
+08506418 gFxHotRockSpray5Start data size=18
+08506430 gFxSpeckHoop8SpreadShortStart data size=8
+08506438 gFxSpeckHoop8SpreadMediumStart data size=8
+08506440 gFxSpeckHoop8SpreadLongStart data size=8
+08506448 gFxSmokePairSpreadStart data size=8
+08506450 gFxSmokePairSpreadSmallStart data size=8
+08506458 gFxSmokePairSpreadWideStart data size=8
+08506460 gFxSmokePairSpreadWiderStart data size=8
+08506468 gFxSmokeCircle8HighFastStart data size=8
+08506470 gFxDarkSmokeCircle8HighStart data size=8
+08506478 gFxSmokeCircle8HighStart data size=8
+08506480 gFxSmokeCircle8HighSmallStart data size=8
+08506488 gFxSmokeCircle8HighSlowStart data size=8
+08506490 gFxSunburstShrinkStart data size=4
+08506494 gFxSmokeTrailSmallStart data
+08506498 gFxSmokeTrailLargeStart data
+0850649C gFxDustDriftLeftStart data size=10
+085064AC gFxDustDriftRightStart data size=10
+085064BC gFxSmokeDriftLeftStart data size=10
+085064CC gFxSmokeDriftRightStart data size=10
+085064DC gFxDustSlideLeftStart data size=8
+085064E4 gFxSmokeHoldStart data size=4
+085064E8 gFxHotRockSpray5HighStart data size=18
+08506500 gFxHotRockSpray5LowStart data size=18
+08506518 gFxSpeckRing4GatherStart data size=10
+08506528 gFxDustRing8SpreadLargeStart data size=C
+08506534 gFxSpeckCircle8GatherStart data size=C
+08506540 gFxGreenSplinterSpray9Start data size=18
+08506558 gFxPurpleSplinterSpray9Start data size=18
+08506570 gFxDustRing4SpreadStart data size=C
+0850657C gFxSmokeRing4SpreadStart data size=C
+08506588 gFxDustRing8SpreadStart data size=C
+08506594 gFxDustRing12SpreadStart data size=8
+0850659C gFxDustRing12BurstStart data size=8
+085065A4 gFxSmokeSinkLeftStart data size=10
+085065B4 gFxSmokeSinkRightStart data size=10
+085065C4 gFxSmallStarSpray5Start data size=18
+085065DC gFxPinkSmokeRing4SpreadStart data size=C
+085065E8 gFxWigglerWalkStart data size=8
+085065F0 gFxGlintShrinkStart data size=4
+085065F4 gFxSandBallGrowStart data
+085065F8 gFxSandoonJumpStart data size=8
+08506600 gFxSandoonLandTurnedStart data size=8
+08506608 gFxSandoonTurnOverStart data size=8
+08506610 gFxSandoonJumpTurnedStart data size=8
+08506618 gFxSandoonLandStart data size=8
+08506620 gFxSandoonTurnBackStart data size=8
+08506628 gFxSmokeRing8SwirlSmallStart data size=C
+08506634 gFxSmokeRing8SwirlMediumStart data size=C
+08506640 gFxSmokeRing8SwirlLargeStart data size=C
+0850664C gFxSmallStarRing6HopStart data size=14
+08506660 gFxSmallStarCircle8GatherStart data size=C
+0850666C gFxSmallStarCircle8PulseStart data size=C
+08506678 gFxSmallStarRing8PulseStart data size=C
+08506684 gFxSmallStarCircle10SpreadStart data size=8
+0850668C gFxSmallStarRing10SpreadStart data size=8
+08506694 gFxSmallStarCircle8ImplodeStart data size=C
+085066A0 gFxSmallStarRing8ImplodeStart data size=C
+085066AC gFxSmallStarRing8HopStart data size=14
+085066C0 gFxSmallStarPairSpiralUpStart data
+085066C8 gFxSmallFlameBall10TumbleStart data
+085066CC gFxFlameBall8TumbleStart data
+085066D0 gFxFlameBall8TumbleLargeStart data
+085066D4 gFxSmallStarBall8TumbleStart data
+085066D8 gFxFlamePairOrbit16Start data size=C
+085066E4 gFxFlamePairOrbit32Start data size=C
+085066F0 gFxFlamePairOrbit48Start data size=C
+085066FC gFxFlamePairOrbit64Start data size=C
+08506708 gFxFlamePairOrbit80Start data size=C
+08506714 gFxFlameFlyGrowStart data size=8
+0850671C gFxFlameHopGrowStart data size=10
+0850672C gFxLeafRing3SpiralUpStart data
+08506738 gFxLeafRing3SwirlUpStart data size=10
+08506748 gFxCoinDropBounceStart data size=C
+08506754 gFxCoinTossBounceStart data size=C
+08506760 gFxBlueCoinBounceAwayStart data size=14
+08506774 gFxCoinBounceAwayStart data size=14
+08506788 gFxCoinSpray10BounceStart data size=14
+0850679C gFxCoinTossBounceShortStart data size=C
+085067A8 gFxBatRing3SwirlUpFastStart data size=10
+085067B8 gFxBatRing3SwirlUp1Start data size=10
+085067C8 gFxBatRing3SwirlUp2Start data size=10
+085067D8 gFxBatRing3SwirlUp3Start data size=10
+085067E8 gFxBatRing12SwirlUpStart data size=10
+085067F8 gFxPinkOrbChargeStart data size=8
+08506800 gFxPinkOrbBurstStart data size=4
+08506804 gFxSmallStarCircle4SpreadStart data size=8
+0850680C gFxBubbleRiseLargeStart data size=8
+08506814 gFxBubbleRiseMediumStart data size=8
+0850681C gFxBubbleRiseSmallStart data size=8
+08506824 gFxBubbleDropLargeStart data size=8
+0850682C gFxBubbleDropMediumStart data size=8
+08506834 gFxBubbleDropSmallStart data size=8
+0850683C gFxSmokeCircle8SpreadStart data size=8
+08506844 gFxSmokeCircle4SpreadStart data size=8
+0850684C gFxDustCircle8SpreadStart data size=8
+08506854 gFxDustCircle4SpreadStart data size=8
+0850685C gFxLeafFlutterStart data size=10
+0850686C gFxLeafSwingStart data size=10
+0850687C gFxSmallStarRing5SpinSideStart data size=14
+08506890 gFxSmallStarRing5SpinSlantedStart data size=14
+085068A4 gFxSmallStarRing5SpinUprightStart data size=14
+085068B8 gFxSmallStarHoop5SpinStart data size=14
+085068CC gFxWandBounceAwayStart data size=18
+085068E4 gFxWingFallRightStart data size=14
+085068F8 gFxWingFallLeftStart data size=14
+0850690C gFxBubbleSpoutLargeStart data size=8
+08506914 gFxBubbleSpoutMediumStart data size=8
+0850691C gFxBubbleSpoutSmallStart data size=8
+08506924 gFxHeartRiseStart data size=8
+0850692C gFxClubBounceAwayStart data size=18
+08506944 gFxHammerBounceAwayStart data size=18
+0850695C gFxGoldHammerBounceAwayStart data size=18
+08506974 gFxBeanieSuckedInStart data size=18
+0850698C gFxSpeckRing5ConvergeStart data size=14
+085069A0 gFxFireballFlyUp1Start data size=8
+085069A8 gFxFireballFlyUp2Start data size=8
+085069B0 gFxPurpleFireballFlyUpStart data size=8
+085069B8 gFxRedOhoJeeBounceStart data size=18
+085069D0 gFxBlueOhoJeeBounceStart data size=18
+085069E8 gFxBeanieKnockedUpStart data size=14
+085069FC gFxFlameDriftShrinkStart data size=14
+08506A10 gFxDarkSmokeDriftRightStart data size=10
+08506A20 gFxSmokePairSpreadFarStart data size=8
+08506A28 gFxDustPairSpreadFarStart data size=8
+08506A30 gFxFlameSinkGrowStart data size=14
+08506A44 gFxSmallStarDriftSpinStart data size=1C
+08506A60 gFxStarClusterSpinStart data size=10
+08506A70 gFxBigStarCircle6SpinFastStart data size=10
+08506A80 gFxBigStarCircle6SpinSlowStart data size=10
+08506A90 gFxBrownSpeckRing5ConvergeStart data size=14
+08506AA4 gFxFireBurstGrowStart data
+08506AAC gFxWhiteSpeckRing5SpinUpStart data size=14
+08506AC0 gFxGoombaKnockedOffStart data size=10
+08506AD0 gFxSpinyKnockedOffStart data size=10
+08506AE0 gFxMaceBounceAwayStart data size=18
+08506AF8 gFxSunburstFlatGrowStart data size=4
+08506AFC gFxCrownDropStart data size=8
+08506B04 gFxCrownBounceAwayStart data size=18
+08506B1C gFxSmokeCircle6SpreadStart data size=8
+08506B24 gFxBigStarCircle6SpinStart data size=10
+08506B34 gFxBlueOrbChargeStart data size=8
+08506B3C gFxDustRing10SwirlStart data size=C
+08506B48 gFxLilacSmokeCircle8SpreadStart data size=8
+08506B50 gFxLilacSmokeCircle4SpreadStart data size=8
+08506B58 gFxLilacSmokeCircle6SpreadStart data size=8
+08506B60 gFxCrossFlashSpinShrinkStart data size=8
+08506B68 gFxBlueFlashShrinkStart data size=8
+08506B70 gFxBlueSparkCircle5SpreadStart data size=10
+08506B80 gFxWhiteTwinklePairSpreadStart data size=8
+08506B88 gFxBlueSparkCircle6SpreadStart data size=10
+08506B98 gFxWhiteTwinkleCircle4SpreadStart data size=8
+08506BA0 gFxBlueSparkCircle8Spread1Start data size=10
+08506BB0 gFxWhiteTwinkleCircle6SpreadStart data size=8
+08506BB8 gFxBlueRaysShrinkStart data size=8
+08506BC0 gFxBlueFlashShrinkLargeStart data size=8
+08506BC8 gFxBlueSparkCircle8Spread2Start data size=10
+08506BD8 gFxWhiteTwinkleCircle8SpreadStart data size=8
+08506BE0 gFxGoldFlashShrinkStart data size=8
+08506BE8 gFxGreenSparkPairSpreadStart data size=10
+08506BF8 gFxRedSparkPairSpreadStart data size=10
+08506C08 gFxGoldTwinklePairSpreadStart data size=8
+08506C10 gFxGreenSparkCircle3SpreadStart data size=10
+08506C20 gFxRedSparkCircle3SpreadStart data size=10
+08506C30 gFxGoldTwinkleCircle4SpreadStart data size=8
+08506C38 gFxGreenSparkCircle4Spread1Start data size=10
+08506C48 gFxRedSparkCircle4Spread1Start data size=10
+08506C58 gFxGoldTwinkleCircle6SpreadStart data size=8
+08506C60 gFxGoldRaysShrinkStart data size=8
+08506C68 gFxGoldFlashShrinkLargeStart data size=8
+08506C70 gFxGreenSparkCircle4Spread2Start data size=10
+08506C80 gFxRedSparkCircle4Spread2Start data size=10
+08506C90 gFxGoldTwinkleCircle8SpreadStart data size=8
+08506C98 gFxWhiteRaysShrinkStart data size=8
+08506CA0 gFxWhiteRingShrinkStart data size=8
+08506CA8 gFxWhiteTwinkleCircle4TurnStart data size=C
+08506CB4 gFxGoldTwinkleCircle4TurnStart data size=C
+08506CC0 gFxYellowRaysShrinkStart data size=8
+08506CC8 gFxYellowFlashShrinkStart data size=8
+08506CD0 gFxYellowSparkCircle8SpreadStart data size=10
+08506CE0 gFxYellowTwinkleCircle8SpreadStart data size=8
+08506CE8 gFxGreenSmokeRing4SpreadStart data size=C
+08506CF4 gFxRedDropsStart data size=4
+08506CF8 gFxBlueDropsStart data size=4
+08506CFC gFxBlueDiscSpinShrinkStart data size=C
+08506D08 gFxRedDiscSpinGrowStart data size=C
+08506D14 gFxStarTwinsShrink125Start data
+08506D1C gFxStarTwinsShrink125FlipStart data
+08506D24 gFxStarTwinsShrink140Start data
+08506D2C gFxStarTwinsShrink140FlipStart data
+08506D34 gFxStarTwinsShrink156Start data
+08506D3C gFxStarTwinsShrink156FlipStart data
+08506D44 gFxSparkleCircle6SpreadStart data size=8
+08506D4C gFxSparkleCircle8SpreadStart data size=8
+08506D54 gFxSpikyFlashGrowTinyStart data size=8
+08506D5C gFxSpikyFlashGrowLargeStart data size=8
+08506D64 gFxStarCircle6Spread125Start data size=C
+08506D70 gFxStarCircle6Spread140Start data size=C
+08506D7C gFxStarCircle6Spread156Start data size=C
+08506D88 gFxSpikyFlashGrowSmallStart data size=8
+08506D90 gFxSpikyFlashGrowMediumStart data size=8
+08506D98 gFxShockRingGrowSmallStart data size=8
+08506DA0 gFxShockRingGrowLargeStart data size=8
+08506DA8 gFxEmberCircle6SpreadStart data size=8
+08506DB0 gFxEmberCircle8SpreadStart data size=8
+08506DB8 gFxBigEmberCircle8SpreadStart data size=8
+08506DC0 gFxExplosionGrowStart data size=8
+08506DC8 gFxFireRingGrowSmallStart data size=8
+08506DD0 gFxFireRingGrowLargeStart data size=8
+08506DD8 gFxFlaresGrowSmallStart data size=8
+08506DE0 gFxFlaresGrowMediumStart data size=8
+08506DE8 gFxFlaresGrowLargeStart data size=8
+08506DF0 gFxExplosionGrowLongStart data size=8
+08506DF8 gFxBlueSparkRing8SpreadStart data size=8
+08506E00 gFxStormBallFlatGrowStart data size=8
+08506E08 gFxLightningFlatGrowEaseStart data size=8
+08506E10 gFxBlueDiscGrowEaseStart data size=8
+08506E18 gFxBoltsGrowEaseStart data size=8
+08506E20 gFxBlueDiscGrowStart data size=8
+08506E28 gFxBoltsGrowStart data size=8
+08506E30 gFxLightningFlatGrowStart data size=8
+08506E38 gFxGoldDiscFlatGrowStart data size=8
+08506E40 gFxGoldCrossGrowStart data size=8
+08506E48 gFxStarGlintGrowStart data size=8
+08506E50 gFxGoldRingGrowStart data size=8
+08506E58 gFxBlueCrossSpinGrowStart data size=C
+08506E64 gFxSwirlRingSpinGrowStart data size=C
+08506E70 gFxSmokeRing8SpreadFastStart data size=C
+08506E7C gFxSmokeRing8SpreadSlowStart data size=C
+08506E88 gFxSmokeRing4SpreadSmallStart data size=8
+08506E90 gFxSplashWideGrowStart data size=8
+08506E98 gFxSplashTallGrowStart data size=8
+08506EA0 gFxFlatRingGrowStart data size=8
+08506EA8 gFxSpikedRingFlatGrow1Start data size=C
+08506EB4 gFxSpikedRingFlatGrow2Start data size=C
+08506EC0 gFxOrangeRaysGrowLargeStart data size=8
+08506EC8 gFxOrangeRaysGrowSmallStart data size=8
+08506ED0 gFxYellowDiscGrowStart data size=8
+08506ED8 gFxCyanRaysShrinkStart data size=8
 08506EE0 gUnk_08506EE0 data size=1A4D8
 085213B8 gDriverParams data size=18
 085213D0 gSceneObjDataPtrTable data size=800

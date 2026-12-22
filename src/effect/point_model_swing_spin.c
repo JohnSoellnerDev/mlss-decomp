@@ -10,7 +10,7 @@
  * starts again at 0x100 with the x speed turned round, so the piece hops to and fro; y also drifts by 0x80 a
  * frame. State is 4 words in obj->data (x offset, x speed, y offset, y speed; 1/256 px), followed by the
  * piece's offset. */
-void obj_bounce_reverse_point(struct PointModel *obj)
+void fx_leaf_flutter(struct PointModel *obj)
 {
     s32 *data;
     s32 hopX;
@@ -44,7 +44,7 @@ void obj_bounce_reverse_point(struct PointModel *obj)
  * is set), then moves the swing: its x speed is pulled back by a 64th of the x offset each frame, like a
  * spring, and its y speed by a 256th of the x offset, so the piece sways to and fro. State is 4 words in
  * obj->data (x offset, y offset, x speed, y speed; 1/256 px), followed by the piece's offset. */
-void obj_swing_point(struct PointModel *obj)
+void fx_leaf_swing(struct PointModel *obj)
 {
     s32 *data;
     s32 swingX;
@@ -83,7 +83,7 @@ void obj_swing_point(struct PointModel *obj)
  * object's data holds the state: scale, scaleSpeed, sizeAcc, frame, angle. The sprite's scale follows sizeAcc
  * (ending at 0x200); the object faces left when obj->mirrored is set.
  */
-void obj_spin_hop_rot90_model5(struct PointModel *obj)
+void fx_small_star_ring5_spin_side(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -129,7 +129,7 @@ void obj_spin_hop_rot90_model5(struct PointModel *obj)
  * object's data holds the state: scale, scaleSpeed, sizeAcc, frame, angle. The sprite's scale follows sizeAcc
  * (ending at 0x200); the object faces left when obj->mirrored is set.
  */
-void obj_spin_hop_rot45_model5(struct PointModel *obj)
+void fx_small_star_ring5_spin_slanted(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -172,7 +172,7 @@ void obj_spin_hop_rot45_model5(struct PointModel *obj)
 // then are drawn around the object's position (mirrored in x when obj->mirrored is set). The effect zooms
 // out: its scale and shrink step grow each frame and its angle keeps spinning. obj->data holds, in order,
 // scale, scaleSpeed, shrink, shrinkSpeed and spin, then the five pieces' offsets (x, y, z).
-void obj_spin_swap_model5(struct PointModel *obj)
+void fx_small_star_ring5_spin_upright(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -216,7 +216,7 @@ void obj_spin_swap_model5(struct PointModel *obj)
  * spin around the z axis, then drawn at the object's position (mirrored when obj->mirrored is set). The
  * sprite's sprite angle and scale follow progress, which speeds up each frame. State is 5 words in obj->data
  * (scale, scaleSpeed, progress, progressStep, spin), then each piece's offset (x, y, z). */
-void obj_spin_tilt67_model5(struct PointModel *obj)
+void fx_small_star_hoop5_spin(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -259,7 +259,7 @@ void obj_spin_tilt67_model5(struct PointModel *obj)
  * of a turn per frame (the other way when mirrored). On each landing its x speed halves and it bounces back
  * up at bounceSpeed pixels per frame, which loses 1 per bounce until 0. State in obj->data: xOff, xVel, yOff,
  * yVel, bounceSpeed (negative = up), angle, then the offset (x, y, z). */
-void obj_bounce_turn_point(struct PointModel *obj)
+void fx_wand_bounce_away(struct PointModel *obj)
 {
     s32 *data;
     s32 xOff;
@@ -309,7 +309,7 @@ void obj_bounce_turn_point(struct PointModel *obj)
 // One point that falls and spins backwards: its x/y offset (8.8) grows by its speed every frame, gravity adds
 // 0x20 to the y speed, and the sprite turns -6/256 of a turn per frame (the other way when mirrored). State
 // in obj->data: offX, velX, offY, velY, angle, then the point's x, y, z.
-void obj_fall_spin_point_a(struct PointModel *obj)
+void fx_wing_fall_right(struct PointModel *obj)
 {
     s32 velX;
     s32 velY;
@@ -340,11 +340,11 @@ void obj_fall_spin_point_a(struct PointModel *obj)
     *data = angle;
 }
 
-// One point that falls and spins forwards: like obj_fall_spin_point_a, its x/y offset (8.8) grows
+// One point that falls and spins forwards: like fx_wing_fall_right, its x/y offset (8.8) grows
 // by its speed every frame and gravity adds 0x20 to the y speed, but the sprite turns +6/256 of a
 // turn per frame (the other way when mirrored). State in obj->data: offX, velX, offY, velY, angle,
 // then the point's x, y, z.
-void obj_fall_spin_point_b(struct PointModel *obj)
+void fx_wing_fall_left(struct PointModel *obj)
 {
     s32 velX;
     s32 velY;
@@ -378,7 +378,7 @@ void obj_fall_spin_point_b(struct PointModel *obj)
 // One point that slides along y at a constant speed: its y offset (8.8) grows by the speed every frame,
 // the x offset is mirrored when the object faces left, and the sprite is sized 0.75 x 1.5 (0xC0 x 0x180).
 // State in obj->data: offY, speedY, then the point's x, y, z.
-void obj_slide_speed_point(struct PointModel *obj)
+void fx_bubble_spout_large(struct PointModel *obj)
 {
     u32 speedY;
     u32 offY;

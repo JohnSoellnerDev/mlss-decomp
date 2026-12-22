@@ -14,7 +14,7 @@
  * step and the height falls under gravity (0x40 per frame); on landing the zoom step halves and
  * the sprite bounces back up with counter * 256, until the counter reaches 0.
  */
-void obj_bounce_zoom_point_a(struct PointModel *obj)
+void fx_blue_coin_bounce_away(struct PointModel *obj)
 {
     s32 *data;
     s32 scale;
@@ -60,7 +60,7 @@ void obj_bounce_zoom_point_a(struct PointModel *obj)
 /* Bouncing effect: draws the sprite at one model point, zoomed and tilted by angle 12, at a height
  * that falls under gravity. Each time it lands it bounces back up a little less high and zooms half
  * as fast, until it comes to rest. */
-void obj_bounce_zoom_point_b(struct PointModel *obj)
+void fx_coin_bounce_away(struct PointModel *obj)
 {
     s32 *data;
     s32 scale;
@@ -114,7 +114,7 @@ void obj_bounce_zoom_point_b(struct PointModel *obj)
  * step and the height falls under gravity (0x40 per frame); on landing the zoom step halves and
  * the sprites bounce back up with counter * 256, until the counter reaches 0.
  */
-void obj_bounce_zoom_model10(struct PointModel *obj)
+void fx_coin_spray10_bounce(struct PointModel *obj)
 {
     s32 *data;
     s32 scale;
@@ -160,7 +160,7 @@ void obj_bounce_zoom_model10(struct PointModel *obj)
 // Single point that bounces: its height (8.8 fixed, negative is up) falls by the speed and the
 // speed grows by gravity (0x40). On landing the height clamps to 0 and the bounce count rises
 // towards 0; the next rebound speed is bounce << 8, so each bounce is weaker until it stops.
-void obj_bounce_point_plain(struct PointModel *obj)
+void fx_coin_toss_bounce_short(struct PointModel *obj)
 {
     s32 *data;
     s32 height;
@@ -193,7 +193,7 @@ void obj_bounce_point_plain(struct PointModel *obj)
 /* Effect update: draws 3 pieces that spread out (scale grows by a step that shrinks to 7/8 each frame),
    spin around the vertical axis (6/256 per frame), are tilted by a fixed angle (12/256) and rise by
    0x300 per frame; state is 4 words in obj->data. */
-void obj_spin_rise_model3_fast(struct PointModel *obj)
+void fx_bat_ring3_swirl_up_fast(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleStep;
@@ -226,7 +226,7 @@ void obj_spin_rise_model3_fast(struct PointModel *obj)
 /* Effect update: draws 3 pieces that spread out (scale grows by a step that shrinks to 7/8 each frame),
    spin around the vertical axis (3/256 per frame), are tilted by a fixed angle (12/256) and rise by
    0x200 per frame; state is 4 words in obj->data. */
-void obj_spin_rise_model3_a(struct PointModel *obj)
+void fx_bat_ring3_swirl_up_1(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleStep;
@@ -260,7 +260,7 @@ void obj_spin_rise_model3_a(struct PointModel *obj)
 // vertical axis by `yaw` (a table angle), tilted by the fixed angle 12, lifted and drawn at the object
 // (mirrored when obj->mirrored is set). Every frame the zoom grows by a speed that shrinks to 7/8, the yaw
 // turns by 3 and the object rises by 0x200.
-void obj_spin_rise_model3_b(struct PointModel *obj)
+void fx_bat_ring3_swirl_up_2(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -290,10 +290,10 @@ void obj_spin_rise_model3_b(struct PointModel *obj)
     *data = lift;
 }
 
-/* Effect update (same as obj_spin_rise_model3_a): draws 3 pieces that spread out (scale grows by a step
+/* Effect update (same as fx_bat_ring3_swirl_up_1): draws 3 pieces that spread out (scale grows by a step
    that shrinks to 7/8 each frame), spin around the vertical axis (3/256 per frame), are tilted by a fixed
    angle (12/256) and rise by 0x200 per frame; state is 4 words in obj->data. */
-void obj_spin_rise_model3_c(struct PointModel *obj)
+void fx_bat_ring3_swirl_up_3(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleStep;
@@ -326,7 +326,7 @@ void obj_spin_rise_model3_c(struct PointModel *obj)
 /* Effect update: draws 12 pieces that spread out (scale grows by a step that shrinks to 7/8 each frame),
    spin around the vertical axis (3/256 per frame), are tilted by a fixed angle (12/256) and rise by
    0x200 per frame; state is 4 words in obj->data. */
-void obj_spin_rise_model12(struct PointModel *obj)
+void fx_bat_ring12_swirl_up(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleStep;

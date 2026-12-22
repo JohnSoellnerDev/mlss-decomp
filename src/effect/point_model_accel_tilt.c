@@ -9,7 +9,7 @@
 // (the OAM size is 0x140 minus it) and the Y offset rise with speeds that accelerate, and the X speed grows
 // by 6; it is stored in the record facing the object's direction. The data block holds the zoom, the height
 // and its speed, the Y offset and its speed, the X speed, then the 9 model points (x, y, z).
-void obj_accel_tilt9_e2c4(struct PointModel *obj)
+void fx_green_splinter_spray9(struct PointModel *obj)
 {
     u32 *data;
     s32 zoom;
@@ -55,7 +55,7 @@ void obj_accel_tilt9_e2c4(struct PointModel *obj)
 
 // Burst effect: draws the sprite at 9 model points, scaled by a growing zoom, tilted
 // back by a fixed angle and falling; the sprite shrinks and spins faster each frame.
-void obj_accel_tilt9_e4f0(struct PointModel *obj)
+void fx_purple_splinter_spray9(struct PointModel *obj)
 {
     u32 *data;
     s32 zoom;
@@ -101,7 +101,7 @@ void obj_accel_tilt9_e4f0(struct PointModel *obj)
 
 // Angle zoom: draws the sprite at the 4 model points, turned by the object's yaw and tilted back
 // by a fixed angle. The zoom grows each frame while its speed decays.
-void obj_angle_zoom4_e71c(struct PointModel *obj)
+void fx_dust_ring4_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomSpeed;
@@ -132,7 +132,7 @@ void obj_angle_zoom4_e71c(struct PointModel *obj)
 
 // Zoom effect: draws the sprite at the 4 model points, each turned by the object's yaw and tilted back by a
 // fixed angle; the zoom eases out and the yaw is kept. State words: zoom, zoomSpeed, yaw.
-void obj_angle_zoom4_e998(struct PointModel *obj)
+void fx_smoke_ring4_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomSpeed;
@@ -170,7 +170,7 @@ void obj_angle_zoom4_e998(struct PointModel *obj)
  * flipped, offset by the object's position and placed on screen through the camera.
  * Afterwards the burst grows by its velocity (which decays by 7/8); the angle stays the same.
  */
-void obj_angle_zoom8_ec14(struct PointModel *obj)
+void fx_dust_ring8_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
@@ -201,7 +201,7 @@ void obj_angle_zoom8_ec14(struct PointModel *obj)
 /* Effect update: draws 12 pieces that spread out (scale grows by a speed that slows to 9/10 each frame),
    turned 16/256 around the vertical axis and tipped 12/256 around the x axis, with sprites at
    1.25x size; state is 2 words in obj->data (scale, scale speed). */
-void obj_turn_zoom12_ee84(struct PointModel *obj)
+void fx_dust_ring12_spread(struct PointModel *obj)
 {
     u32 *data;
     s32 scale;
@@ -230,7 +230,7 @@ void obj_turn_zoom12_ee84(struct PointModel *obj)
 /* Effect update: draws 12 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tipped a sixteenth of a turn (16/256) around the x axis, with the sprites drawn at double size; state
    is 2 words in obj->data (scale, scale speed), followed by each piece's offset (x, y, z). */
-void obj_rotx_zoom12_f0c0(struct PointModel *obj)
+void fx_dust_ring12_burst(struct PointModel *obj)
 {
     struct Sprite *sprite;
     s32 scale;
@@ -260,7 +260,7 @@ void obj_rotx_zoom12_f0c0(struct PointModel *obj)
  * scale of 0xEC. State in obj->data: drift x, drift y, speed x, speed y, then
  * the sprite's offset (x, y, z).
  */
-void obj_drift_point_f2a4(struct PointModel *obj)
+void fx_smoke_sink_left(struct PointModel *obj)
 {
     u32 *data;
     s32 driftX;
@@ -291,12 +291,12 @@ void obj_drift_point_f2a4(struct PointModel *obj)
 }
 
 /*
- * Effect update (same as obj_drift_point_f2a4): draws one sprite at its 8.8
+ * Effect update (same as fx_smoke_sink_left): draws one sprite at its 8.8
  * fixed-point offset from the object plus a drift (x, y) that moves by a
  * constant speed every frame, at a fixed scale of 0xEC. State in obj->data:
  * drift x, drift y, speed x, speed y, then the sprite's offset (x, y, z).
  */
-void obj_drift_point_f3c4(struct PointModel *obj)
+void fx_smoke_sink_right(struct PointModel *obj)
 {
     u32 *data;
     s32 driftX;
@@ -330,7 +330,7 @@ void obj_drift_point_f3c4(struct PointModel *obj)
 // angle 12, shifted by the x offset and the fall height and drawn at the object (mirrored when obj->mirrored
 // is set). Every frame the zoom grows by 4.0, gravity speeds up the fall, and the sprite's size (0xA0 -
 // shrink) shrinks ever faster.
-void obj_accel_tilt5_f4e4(struct PointModel *obj)
+void fx_small_star_spray5(struct PointModel *obj)
 {
     u32 *data;
     s32 zoom;

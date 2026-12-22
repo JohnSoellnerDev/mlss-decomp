@@ -9,7 +9,7 @@
 // table angles 40 (around the vertical axis) and 16 (tilt), lifted by the bounce height and drawn at the
 // object (mirrored when obj->mirrored is set). Every frame gravity pulls the bounce down; each landing halves
 // the zoom speed, weakens the rebound and slows the spin, whose angle goes into sprite->rotation.
-void zoom_bounce_94fc(struct PointModel *obj)
+void fx_rock_ring4_bounce_high(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -75,7 +75,7 @@ void zoom_bounce_94fc(struct PointModel *obj)
  * point is scaled, turned by two fixed angles (table index 40 about the vertical axis, 16 about the
  * horizontal one), dropped by the bounce, mirrored when obj->mirrored is set, and placed. Each bounce halves
  * the growth, takes 2 off the rebound and the spin speed. */
-void zoom_bounce_97bc(struct PointModel *obj)
+void fx_rock_ring4_bounce_low(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -142,7 +142,7 @@ void zoom_bounce_97bc(struct PointModel *obj)
  * first point's OAM entries come from the record; the rest take the model context's free OAM list
  * (gModelCtx->oamCur), whose head is put back after the last point. Each call adds 0xB to the yaw and
  * takes 0x400 off the height. */
-void spin_scroll_9a7c(struct PointModel *obj)
+void fx_orb_ring4_rise(struct PointModel *obj)
 {
     u32 *data;
     s32 height;
@@ -172,7 +172,7 @@ void spin_scroll_9a7c(struct PointModel *obj)
  * the angle, tipped by a fixed 12/256 turn, raised by the height, offset by the object's position
  * and placed on screen through the camera. Each frame the angle advances by 11.
  */
-void spin_scroll_9c94(struct PointModel *obj)
+void fx_orb_ring4_turn(struct PointModel *obj)
 {
     u32 *data;
     s32 height;
@@ -202,7 +202,7 @@ void spin_scroll_9c94(struct PointModel *obj)
  * the offset, offset by the object's position and placed on screen through the camera. Each frame
  * the offsets grow by 0x300 and the angle advances by 11.
  */
-void spin_offset_9ea4(struct PointModel *obj)
+void fx_orb_ring4_sink_right(struct PointModel *obj)
 {
     u32 *data;
     s32 offX;
@@ -238,7 +238,7 @@ void spin_offset_9ea4(struct PointModel *obj)
  * the offset, offset by the object's position and placed on screen through the camera. Each frame
  * the offsets drop by 0x300 and the angle advances by 11.
  */
-void spin_offset_a0cc(struct PointModel *obj)
+void fx_orb_ring4_rise_left(struct PointModel *obj)
 {
     u32 *data;
     s32 offX;
@@ -273,7 +273,7 @@ void spin_offset_a0cc(struct PointModel *obj)
  * obj->mirrored is set. Then the zoom grows by zoomStep, which shrinks to 2/3 each frame, and off falls by
  * 0x80.
  */
-void zoom_turn_a2f8(struct PointModel *obj)
+void fx_smoke_hoop8_drift_large(struct PointModel *obj)
 {
     u32 *data;
     s32 zoom;
@@ -306,7 +306,7 @@ void zoom_turn_a2f8(struct PointModel *obj)
 /* Zoom-turn object update. Each of the 8 points is scaled by the current zoom, tilted by the
  * two fixed table angles (64 and 82), moved by the object's position and placed as an OAM point.
  * Then the zoom grows by its velocity, the velocity decays and the x offset steps. */
-void zoom_turn_a534(struct PointModel *obj)
+void fx_smoke_hoop8_drift_medium(struct PointModel *obj)
 {
     u32 *data;
     s32 zoom;

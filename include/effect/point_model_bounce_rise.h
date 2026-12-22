@@ -7,14 +7,14 @@ struct PointModel;
 
 /* Bouncing zoom points and spinning models that rise. */
 
-void obj_bounce_zoom_point_a(struct PointModel *obj);
-void obj_bounce_zoom_point_b(struct PointModel *obj);
-void obj_bounce_zoom_model10(struct PointModel *obj);
-void obj_bounce_point_plain(struct PointModel *obj);
-void obj_spin_rise_model3_fast(struct PointModel *obj);
-void obj_spin_rise_model3_a(struct PointModel *obj);
-void obj_spin_rise_model3_b(struct PointModel *obj);
-void obj_spin_rise_model3_c(struct PointModel *obj);
-void obj_spin_rise_model12(struct PointModel *obj);
+void fx_blue_coin_bounce_away(struct PointModel *obj);
+void fx_coin_bounce_away(struct PointModel *obj);
+void fx_coin_spray10_bounce(struct PointModel *obj);
+void fx_coin_toss_bounce_short(struct PointModel *obj);
+void fx_bat_ring3_swirl_up_fast(struct PointModel *obj);
+void fx_bat_ring3_swirl_up_1(struct PointModel *obj);
+void fx_bat_ring3_swirl_up_2(struct PointModel *obj);
+void fx_bat_ring3_swirl_up_3(struct PointModel *obj);
+void fx_bat_ring12_swirl_up(struct PointModel *obj);
 
 #endif /* GUARD_EFFECT_POINT_MODEL_BOUNCE_RISE_H */

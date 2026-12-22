@@ -7,7 +7,7 @@
 
 // Zoom burst at 5 model points: each frame the zoom grows, the sprite shrinks and spins faster,
 // and the shrink speed accelerates.
-void obj_zoom_fixed5_size100_8254(struct PointModel *obj)
+void fx_big_star_ring5_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomSpeed;
@@ -44,7 +44,7 @@ void obj_zoom_fixed5_size100_8254(struct PointModel *obj)
 /* Draws a five-point model that spins while it zooms in or out: each point is scaled by scale, turned by spin
  * and tilted by a fixed angle, then placed at the object's position as an OAM point. The zoom and spin state
  * advances each frame and is written back to obj->data; the sprite's size fields follow the growing size. */
-void obj_zoom_spin5_size200_84cc(struct PointModel *obj)
+void fx_small_star_ring5_spin(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -85,7 +85,7 @@ void obj_zoom_spin5_size200_84cc(struct PointModel *obj)
 // Zoom burst at 6 model points: the scale grows by scaleSpeed each frame while the speed
 // decays to 4/5 of itself, the points spin around the vertical axis and tip over, and the
 // sprite shrinks once the tenth frame has passed.
-void obj_zoom_spin6_shrink_8754(struct PointModel *obj)
+void fx_small_star_ring6_spin_near(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -128,7 +128,7 @@ void obj_zoom_spin6_shrink_8754(struct PointModel *obj)
 // Zoom-spin effect: draws the sprite at the 6 model points, each turned by the spin angle (which grows every
 // frame) and tilted back by a fixed angle; the zoom eases out, and after 10 frames the sprite shrinks.
 // State words: zoom, zoomSpeed, size, spin, counter.
-void obj_zoom_spin6_shrink_89c0(struct PointModel *obj)
+void fx_small_star_ring6_spin_mid(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomSpeed;
@@ -171,7 +171,7 @@ void obj_zoom_spin6_shrink_89c0(struct PointModel *obj)
 
 // Zoom and spin burst at 6 model points: the zoom grows while its speed decays, the sprite spins,
 // and after 10 frames it starts to shrink.
-void obj_zoom_spin6_shrink_8c30(struct PointModel *obj)
+void fx_small_star_ring6_spin_far(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomSpeed;
@@ -214,7 +214,7 @@ void obj_zoom_spin6_shrink_8c30(struct PointModel *obj)
 // Zoom burst at 6 model points: each frame the scale grows by its speed and the speed falls
 // to 16/17 of itself, the points spin around the vertical axis and tip over an eighth of a turn,
 // and after 20 frames the sprite shrinks by 0x20 a frame.
-void obj_zoom_spin6_shrink_8ea0(struct PointModel *obj)
+void fx_small_star_ring6_spin_farthest(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -259,7 +259,7 @@ void obj_zoom_spin6_shrink_8ea0(struct PointModel *obj)
 // angle 12, shifted by the x offset and the fall height and drawn at the object (mirrored when obj->mirrored
 // is set). Every frame the zoom grows by 2.0, gravity speeds up the fall, and the sprite's size (0xA0 -
 // shrink) shrinks ever faster.
-void obj_zoom_fixed6_accel_910c(struct PointModel *obj)
+void fx_purple_rock_spray6(struct PointModel *obj)
 {
     u32 *data;
     s32 zoom;
@@ -307,7 +307,7 @@ void obj_zoom_fixed6_accel_910c(struct PointModel *obj)
 // angle 12, lowered by the fall height and drawn at the object (mirrored when obj->mirrored is set). Every
 // frame the zoom grows by 4.0, gravity speeds up the fall, and the sprite's size (0x140 - shrink) shrinks
 // ever faster.
-void obj_zoom_fixed10_accel_9304(struct PointModel *obj)
+void fx_purple_rock_spray10(struct PointModel *obj)
 {
     s32 zoom;
     s32 shrink;

@@ -7,15 +7,15 @@ struct PointModel;
 
 /* Zoom models that fall, slide or drop, using fixed table angles. */
 
-void obj_model8_zoom_xslide_a770(struct PointModel *obj);
-void obj_point_static_oam_160_a99c(struct PointModel *obj);
-void obj_model8_zoom_vel7_oam_130_aaa0(struct PointModel *obj);
-void obj_model8_zoom_vel7_oam_130_acd8(struct PointModel *obj);
-void obj_model5_zoom_drop_af10(struct PointModel *obj);
-void obj_model5_zoom_fall_oam_b0e0(struct PointModel *obj);
-void obj_model8_zoom_vel9_b2d8(struct PointModel *obj);
-void obj_model8_zoom_vel9_b4f0(struct PointModel *obj);
-void obj_model8_zoom_vel9_b708(struct PointModel *obj);
-void obj_tilt_zoom2_b920(struct PointModel *obj);
+void fx_smoke_hoop8_drift_small(struct PointModel *obj);
+void fx_dust_hold(struct PointModel *obj);
+void fx_dust_hoop8_spread_fast(struct PointModel *obj);
+void fx_dust_hoop8_spread(struct PointModel *obj);
+void fx_speck_spray5(struct PointModel *obj);
+void fx_hot_rock_spray5(struct PointModel *obj);
+void fx_speck_hoop8_spread_short(struct PointModel *obj);
+void fx_speck_hoop8_spread_medium(struct PointModel *obj);
+void fx_speck_hoop8_spread_long(struct PointModel *obj);
+void fx_smoke_pair_spread(struct PointModel *obj);
 
 #endif /* GUARD_EFFECT_POINT_MODEL_ZOOM_FALL_H */

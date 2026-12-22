@@ -7,7 +7,7 @@
 
 // Zoom and tilt: draws the sprite at the 4 model points, turned by the object's yaw and tilted
 // back by a fixed angle. The zoom grows each frame while its speed decays.
-void obj_zoom_tilt4_f6dc(struct PointModel *obj)
+void fx_pink_smoke_ring4_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomSpeed;
@@ -39,7 +39,7 @@ void obj_zoom_tilt4_f6dc(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset, shifted along x by a
 // glide offset (the whole x offset is mirrored when obj->mirrored is set). The glide offset grows by a
 // constant speed each frame. State in obj->data: the glide offset, its speed, then the piece's x, y, z.
-void obj_glide_x_f958(struct PointModel *obj)
+void fx_wiggler_walk(struct PointModel *obj)
 {
     u32 *data;
     u32 glide;
@@ -58,7 +58,7 @@ void obj_glide_x_f958(struct PointModel *obj)
 // One-point effect that shrinks: draws its sprite at the model's one point (8.8 fixed point
 // offset from the object, mirrored when it faces left), and every frame the scale kept in
 // obj->data drops by 0x20 (1/8) and becomes the sprite's X and Y scale.
-void obj_sink_oam_fa68(struct PointModel *obj)
+void fx_glint_shrink(struct PointModel *obj)
 {
     u32 *data;
     u32 scale;
@@ -79,7 +79,7 @@ void obj_sink_oam_fa68(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored
 // when the object is mirrored), then grows the sprite's scale by 4/256 each frame. State in
 // obj->data: the scale, then the piece's x, y, z.
-void obj_rise_oam_fb70(struct PointModel *obj)
+void fx_sand_ball_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 scale;
@@ -99,7 +99,7 @@ void obj_rise_oam_fb70(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
 // obj->mirrored is set), pushed down by a fall distance that grows with a speed accelerating by half a pixel
 // (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
-void obj_fall_accel_fc78(struct PointModel *obj)
+void fx_sandoon_jump(struct PointModel *obj)
 {
     u32 *data;
     u32 fall;
@@ -122,7 +122,7 @@ void obj_fall_accel_fc78(struct PointModel *obj)
  * and offset by the object's position, is placed on screen through the camera. Afterwards the
  * y offset grows by the speed and the speed by 0x80 (half a pixel per frame).
  */
-void obj_fall_accel_fd84(struct PointModel *obj)
+void fx_sandoon_land_turned(struct PointModel *obj)
 {
     s32 *data;
     s32 yOffset;
@@ -145,7 +145,7 @@ void obj_fall_accel_fd84(struct PointModel *obj)
  * offset by the object's position, is placed on screen through the camera. Afterwards the drift speed grows
  * by 8 and goes to sprite->rotation (negated when flipped).
  */
-void obj_rec_x_drift_fe90(struct PointModel *obj)
+void fx_sandoon_turn_over(struct PointModel *obj)
 {
     s32 *data;
     struct Sprite *sprite;
@@ -167,7 +167,7 @@ void obj_rec_x_drift_fe90(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
 // obj->mirrored is set), pushed down by a fall distance that grows with a speed accelerating by half a pixel
 // (0x80) per frame. State in obj->data: the fall distance, its speed, then the piece's x, y, z.
-void obj_fall_accel_ffc0(struct PointModel *obj)
+void fx_sandoon_jump_turned(struct PointModel *obj)
 {
     s32 *data;
     s32 fall;
@@ -185,12 +185,12 @@ void obj_fall_accel_ffc0(struct PointModel *obj)
 }
 
 /*
- * Same as obj_fall_accel_fd84: draws a sprite falling ever faster. obj->data holds a y offset,
+ * Same as fx_sandoon_land_turned: draws a sprite falling ever faster. obj->data holds a y offset,
  * the fall speed and one x/y/z point (24.8 fixed point): the point, shifted by the y offset,
  * mirrored when the object is flipped and offset by the object's position, is placed on screen
  * through the camera. Afterwards the y offset grows by the speed and the speed by 0x80.
  */
-void obj_fall_accel_00cc(struct PointModel *obj)
+void fx_sandoon_land(struct PointModel *obj)
 {
     s32 *data;
     s32 yOffset;
@@ -208,12 +208,12 @@ void obj_fall_accel_00cc(struct PointModel *obj)
 }
 
 /*
- * Same as obj_rec_x_drift_fe90: draws a sprite drifting sideways ever faster. obj->data holds a y offset, the
+ * Same as fx_sandoon_turn_over: draws a sprite drifting sideways ever faster. obj->data holds a y offset, the
  * drift speed and one x/y/z point (24.8 fixed point): the point, shifted by the y offset, mirrored when the
  * object is flipped and offset by the object's position, is placed on screen through the camera. Afterwards
  * the drift speed grows by 8 and goes to sprite->rotation (negated when flipped).
  */
-void obj_rec_x_drift_01d8(struct PointModel *obj)
+void fx_sandoon_turn_back(struct PointModel *obj)
 {
     s32 *data;
     struct Sprite *sprite;
@@ -239,7 +239,7 @@ void obj_rec_x_drift_01d8(struct PointModel *obj)
  * mirrored when the object is flipped, offset by the object's position and placed on screen
  * through the camera. Afterwards the burst grows by its velocity (which decays by 7/8) and spins on.
  */
-void obj_zoom_spin8_0308(struct PointModel *obj)
+void fx_smoke_ring8_swirl_small(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
@@ -272,7 +272,7 @@ void obj_zoom_spin8_0308(struct PointModel *obj)
  * the object is flipped, offset by the object's position and placed on screen through the
  * camera. Afterwards the burst grows by its velocity (which decays by 7/8) and spins on.
  */
-void obj_zoom_spin8_0578(struct PointModel *obj)
+void fx_smoke_ring8_swirl_medium(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
@@ -305,7 +305,7 @@ void obj_zoom_spin8_0578(struct PointModel *obj)
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    spin around the vertical axis, are tilted by a fixed angle (12/256) and drawn 8 px higher;
    state is 3 words in obj->data (scale, scale speed, yaw). */
-void obj_zoom_spin8_07fc(struct PointModel *obj)
+void fx_smoke_ring8_swirl_large(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;

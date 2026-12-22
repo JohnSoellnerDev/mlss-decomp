@@ -7,13 +7,13 @@ struct PointModel;
 
 /* Bouncing zoom models and spinning scroll, offset and zoom-turn point models. */
 
-void zoom_bounce_94fc(struct PointModel *obj);
-void zoom_bounce_97bc(struct PointModel *obj);
-void spin_scroll_9a7c(struct PointModel *obj);
-void spin_scroll_9c94(struct PointModel *obj);
-void spin_offset_9ea4(struct PointModel *obj);
-void spin_offset_a0cc(struct PointModel *obj);
-void zoom_turn_a2f8(struct PointModel *obj);
-void zoom_turn_a534(struct PointModel *obj);
+void fx_rock_ring4_bounce_high(struct PointModel *obj);
+void fx_rock_ring4_bounce_low(struct PointModel *obj);
+void fx_orb_ring4_rise(struct PointModel *obj);
+void fx_orb_ring4_turn(struct PointModel *obj);
+void fx_orb_ring4_sink_right(struct PointModel *obj);
+void fx_orb_ring4_rise_left(struct PointModel *obj);
+void fx_smoke_hoop8_drift_large(struct PointModel *obj);
+void fx_smoke_hoop8_drift_medium(struct PointModel *obj);
 
 #endif /* GUARD_EFFECT_POINT_MODEL_BOUNCE_TURN_H */

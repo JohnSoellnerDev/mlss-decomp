@@ -9,7 +9,7 @@
 // turned around the vertical axis by `yaw` (a table angle), tilted by the fixed angle 12, lowered by the fall
 // and drawn at the object (mirrored when obj->mirrored is set). Every frame the zoom grows by a speed that
 // slows down by 0x14, the yaw turns by 1 and gravity (0x60) speeds up the fall.
-void obj_jump_zoom_turn_points_1cb8(struct PointModel *obj)
+void fx_small_star_ring8_hop(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -50,7 +50,7 @@ void obj_jump_zoom_turn_points_1cb8(struct PointModel *obj)
  * flipped, offset by the object's position and placed on screen through the camera. Each frame the
  * height drops by 0x100 and the angle advances by 12.
  */
-void obj_rise_turn_points_1f4c(struct PointModel *obj)
+void fx_small_star_pair_spiral_up(struct PointModel *obj)
 {
     s32 *data;
     s32 height;
@@ -74,7 +74,7 @@ void obj_rise_turn_points_1f4c(struct PointModel *obj)
     *data = angle;
 }
 
-void obj_grow_spin_points_2180(struct PointModel *obj)
+void fx_small_flame_ball10_tumble(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
@@ -129,7 +129,7 @@ void obj_grow_spin_points_2180(struct PointModel *obj)
     *data = timer;
 }
 
-void obj_grow_spin_points_2428(struct PointModel *obj)
+void fx_flame_ball8_tumble(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
@@ -184,7 +184,7 @@ void obj_grow_spin_points_2428(struct PointModel *obj)
     *data = timer;
 }
 
-void obj_grow_spin_points_26d0(struct PointModel *obj)
+void fx_flame_ball8_tumble_large(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
@@ -242,7 +242,7 @@ void obj_grow_spin_points_26d0(struct PointModel *obj)
     *data = timer;
 }
 
-void obj_grow_spin_points_2980(struct PointModel *obj)
+void fx_small_star_ball8_tumble(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
@@ -307,7 +307,7 @@ void obj_grow_spin_points_2980(struct PointModel *obj)
  * angle that swings back and forth like a spring (the angle also lifts them in Y), tilted by a fixed pitch
  * (angle 12), then drawn around the object (mirrored in X when obj->mirrored is set).
  */
-void obj_spring_turn_points_2c50(struct PointModel *obj)
+void fx_flame_pair_orbit_16(struct PointModel *obj)
 {
     s32 *data;
     s32 zoom;

@@ -7,17 +7,17 @@ struct PointModel;
 
 /* Spinning four-piece models and stepped-zoom single points. */
 
-void obj_spin_model4_minus3(struct PointModel *obj);
-void obj_spin_model4_plus3(struct PointModel *obj);
-void obj_point1_zoom_step31(struct PointModel *obj);
-void obj_point1_zoom_step15(struct PointModel *obj);
-void obj_zoom_model8_turn_rem6(struct PointModel *obj);
-void obj_zoom_model8_2aa8(struct PointModel *obj);
-void obj_pulse_tilt_turn4(struct PointModel *obj);
-void obj_point1_decay31_2f58(struct PointModel *obj);
-void obj_point1_decay31_3064(struct PointModel *obj);
-void obj_point1_zoom_step_half_3170(struct PointModel *obj);
-void obj_point1_zoom_step35_32b8(struct PointModel *obj);
-void obj_point1_rem140_3404(struct PointModel *obj);
+void fx_white_twinkle_circle4_turn(struct PointModel *obj);
+void fx_gold_twinkle_circle4_turn(struct PointModel *obj);
+void fx_yellow_rays_shrink(struct PointModel *obj);
+void fx_yellow_flash_shrink(struct PointModel *obj);
+void fx_yellow_spark_circle8_spread(struct PointModel *obj);
+void fx_yellow_twinkle_circle8_spread(struct PointModel *obj);
+void fx_green_smoke_ring4_spread(struct PointModel *obj);
+void fx_red_drops(struct PointModel *obj);
+void fx_blue_drops(struct PointModel *obj);
+void fx_blue_disc_spin_shrink(struct PointModel *obj);
+void fx_red_disc_spin_grow(struct PointModel *obj);
+void fx_star_twins_shrink_125(struct PointModel *obj);
 
 #endif /* GUARD_EFFECT_POINT_MODEL_TURN_STEP_H */

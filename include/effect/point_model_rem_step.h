@@ -7,15 +7,15 @@ struct PointModel;
 
 /* Points and zoom models that shrink by a stepped remainder. */
 
-void obj_zoom_model4_turn_rem6_0f3c(struct PointModel *obj);
-void obj_zoom_model4_turn_rem6_1190(struct PointModel *obj);
-void obj_zoom_model6_flat_13e4(struct PointModel *obj);
-void obj_point1_rem_step31_1618(struct PointModel *obj);
-void obj_point1_rem_step15_1738(struct PointModel *obj);
-void obj_zoom_model4_turn_rem6_1858(struct PointModel *obj);
-void obj_zoom_model4_turn_rem6_1aac(struct PointModel *obj);
-void obj_zoom_model8_flat_1d00(struct PointModel *obj);
-void obj_point1_rem_step27_1f34(struct PointModel *obj);
-void obj_point1_rem_step21_2058(struct PointModel *obj);
+void fx_green_spark_circle4_spread_1(struct PointModel *obj);
+void fx_red_spark_circle4_spread_1(struct PointModel *obj);
+void fx_gold_twinkle_circle6_spread(struct PointModel *obj);
+void fx_gold_rays_shrink(struct PointModel *obj);
+void fx_gold_flash_shrink_large(struct PointModel *obj);
+void fx_green_spark_circle4_spread_2(struct PointModel *obj);
+void fx_red_spark_circle4_spread_2(struct PointModel *obj);
+void fx_gold_twinkle_circle8_spread(struct PointModel *obj);
+void fx_white_rays_shrink(struct PointModel *obj);
+void fx_white_ring_shrink(struct PointModel *obj);
 
 #endif /* GUARD_EFFECT_POINT_MODEL_REM_STEP_H */

@@ -5,7 +5,7 @@
 #include "effect/point_model_tilt_zoom.h"
 #include "globals.h"
 
-void obj_tilt_zoom2_oam_c0_baf4(struct PointModel *obj)
+void fx_smoke_pair_spread_small(struct PointModel *obj)
 {
     s32 zoom;
     s32 vel;
@@ -31,7 +31,7 @@ void obj_tilt_zoom2_oam_c0_baf4(struct PointModel *obj)
 /* Effect update: draws 2 pieces that spread out (scale grows by a speed that slows to 4/5 each frame),
    tipped 12/256 of a turn around the x axis; state is 2 words in obj->data (scale, scale speed),
    followed by each piece's offset (x, y, z). */
-void obj_tilt_zoom2_bcd4(struct PointModel *obj)
+void fx_smoke_pair_spread_wide(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -52,12 +52,12 @@ void obj_tilt_zoom2_bcd4(struct PointModel *obj)
 }
 
 /*
- * Effect update (the same as obj_tilt_zoom2_b920): draws 2 pieces whose offsets are scaled by the
+ * Effect update (the same as fx_smoke_pair_spread): draws 2 pieces whose offsets are scaled by the
  * zoom (8.8) and tilted by a fixed 12/256 turn around the x axis (y/z plane). The zoom grows by its
  * speed every frame and the speed drops to 4/5; state is 2 words in obj->data (zoom, zoom speed),
  * then 3 words per piece.
  */
-void obj_tilt_zoom2_bea8(struct PointModel *obj)
+void fx_smoke_pair_spread_wider(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -84,7 +84,7 @@ void obj_tilt_zoom2_bea8(struct PointModel *obj)
  * mirrored in X if obj->mirrored, then placed as OAM at the object's screen position.
  * Afterwards the zoom grows by its velocity, which slows to 7/8 each frame.
  */
-void obj_model8_zoom_c07c(struct PointModel *obj)
+void fx_smoke_circle8_high_fast(struct PointModel *obj)
 {
     struct Sprite *sprite;
     s32 zoom;
@@ -115,7 +115,7 @@ void obj_model8_zoom_c07c(struct PointModel *obj)
  * shifted by (0, -0xC00, -0x100), mirrored in x when obj->mirrored is set, and placed relative to the object.
  * The first copy reuses the model's own OAM rows, the others go to the shared list at gModelCtx->model. Then
  * the zoom grows by its velocity, which decays to 7/8. */
-void obj_model8_zoom_c274(struct PointModel *obj)
+void fx_dark_smoke_circle8_high(struct PointModel *obj)
 {
     struct Sprite *sprite;
     s32 zoom;
@@ -144,7 +144,7 @@ void obj_model8_zoom_c274(struct PointModel *obj)
 // Eight-point object that zooms out: each point is zoomed (8.8 fixed point), tilted by the fixed table angle
 // 64, raised by 12 and pushed back by 1, then drawn at the object (mirrored when obj->mirrored is set). Every
 // frame the zoom grows by a speed that decays to 7/8; the sprite's size stays at 0x200.
-void obj_model8_zoom_c46c(struct PointModel *obj)
+void fx_smoke_circle8_high(struct PointModel *obj)
 {
     struct Sprite *sprite;
     s32 zoom;
@@ -174,7 +174,7 @@ void obj_model8_zoom_c46c(struct PointModel *obj)
 // Eight-point object whose zoom grows ever more slowly: each point is zoomed (8.8 fixed point), tilted by the
 // fixed table angle 64, raised by 0xC and pulled forward by 1 (whole units) and drawn at the object (mirrored
 // when obj->mirrored is set). Every frame the zoom speed decays to 7/8; the sprite's size stays 0x190.
-void obj_model8_zoom_oam_190_c664(struct PointModel *obj)
+void fx_smoke_circle8_high_small(struct PointModel *obj)
 {
     struct Sprite *sprite;
     s32 zoom;
@@ -201,10 +201,10 @@ void obj_model8_zoom_oam_190_c664(struct PointModel *obj)
     *data = zoomVel;
 }
 
-// Same as obj_model8_zoom_c46c with the sprite's size held at 0x180: eight points zoomed (8.8 fixed point),
+// Same as fx_smoke_circle8_high with the sprite's size held at 0x180: eight points zoomed (8.8 fixed point),
 // tilted by the fixed table angle 64, raised by 12 and pushed back by 1, then drawn at the object (mirrored
 // when obj->mirrored is set). The zoom speed decays to 7/8 per frame.
-void obj_model8_zoom_oam_180_c85c(struct PointModel *obj)
+void fx_smoke_circle8_high_slow(struct PointModel *obj)
 {
     struct Sprite *sprite;
     s32 zoom;
@@ -235,7 +235,7 @@ void obj_model8_zoom_oam_180_c85c(struct PointModel *obj)
  * Effect update: draws 1 piece at its fixed offset from obj->data (3 words: x, y, z in 8.8), moved up 12 and
  * back 1 pixel and mirrored in x if obj->mirrored is set, then sets the sprite's scaleX/scaleY (both 0x180).
  */
-void obj_point_fixed_ca54(struct PointModel *obj)
+void fx_white_disc_flash(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -253,7 +253,7 @@ void obj_point_fixed_ca54(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
 // obj->mirrored is set), raised by 12 px and moved 1 px in z, and shrinks the sprite by 0x20/256 per frame.
 // State in obj->data: the sprite scale, then the piece's x, y, z.
-void obj_point_shrink_cb70(struct PointModel *obj)
+void fx_sunburst_shrink(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -276,7 +276,7 @@ void obj_point_shrink_cb70(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set), at a fixed 0xA0/0x100 scale. obj->data holds an extra x offset, which slides the
  * piece left by half a pixel (0x80) each frame, then the piece's offset (x, y, z). */
-void obj_point_slide_x_oam_a0_cc8c(struct PointModel *obj)
+void fx_smoke_trail_small(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -296,7 +296,7 @@ void obj_point_slide_x_oam_a0_cc8c(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set), at a fixed 0x160/0x100 scale. obj->data holds an extra x offset, which slides the
  * piece left by half a pixel (0x80) each frame, then the piece's offset (x, y, z). */
-void obj_point_slide_x_oam_160_cd9c(struct PointModel *obj)
+void fx_smoke_trail_large(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;

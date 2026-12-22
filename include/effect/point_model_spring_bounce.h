@@ -7,15 +7,15 @@ struct PointModel;
 
 /* Spring-bobbing and bouncing point effects, and spinning point rings. */
 
-void obj_spring_turn_points_2eb8(struct PointModel *obj);
-void obj_spring_turn_points_3120(struct PointModel *obj);
-void obj_spring_turn_points_3388(struct PointModel *obj);
-void obj_spring_turn_points_35f0(struct PointModel *obj);
-void obj_scroll_point_3858(struct PointModel *obj);
-void obj_scroll_bounce_point_3978(struct PointModel *obj);
-void obj_grow_turn_points_3ac0(struct PointModel *obj);
-void obj_damped_zoom_turn_points_3d24(struct PointModel *obj);
-void obj_bounce_point_3fb0(struct PointModel *obj);
-void obj_bounce_point_40dc(struct PointModel *obj);
+void fx_flame_pair_orbit_32(struct PointModel *obj);
+void fx_flame_pair_orbit_48(struct PointModel *obj);
+void fx_flame_pair_orbit_64(struct PointModel *obj);
+void fx_flame_pair_orbit_80(struct PointModel *obj);
+void fx_flame_fly_grow(struct PointModel *obj);
+void fx_flame_hop_grow(struct PointModel *obj);
+void fx_leaf_ring3_spiral_up(struct PointModel *obj);
+void fx_leaf_ring3_swirl_up(struct PointModel *obj);
+void fx_coin_drop_bounce(struct PointModel *obj);
+void fx_coin_toss_bounce(struct PointModel *obj);
 
 #endif /* GUARD_EFFECT_POINT_MODEL_SPRING_BOUNCE_H */

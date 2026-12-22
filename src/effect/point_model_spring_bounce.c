@@ -13,7 +13,7 @@
  * flipped, offset by the object's position and placed on screen through the camera. Afterwards
  * the spring moves on: the displacement grows by the velocity, which is pulled back by 1/128 of it.
  */
-void obj_spring_turn_points_2eb8(struct PointModel *obj)
+void fx_flame_pair_orbit_32(struct PointModel *obj)
 {
     s32 *data;
     s32 scale;
@@ -39,7 +39,7 @@ void obj_spring_turn_points_2eb8(struct PointModel *obj)
 }
 
 /*
- * Draws 2 sprites that bob on a spring (same as obj_spring_turn_points_2eb8). obj->data holds a
+ * Draws 2 sprites that bob on a spring (same as fx_flame_pair_orbit_32). obj->data holds a
  * scale, the spring's displacement and its velocity, then 2 x/y/z points. Each point is scaled by
  * scale/256, turned about the vertical axis by the displacement (as an angle, 256 to a turn),
  * tilted by a fixed angle (12/256 of a turn), raised or lowered by the displacement, mirrored when
@@ -47,7 +47,7 @@ void obj_spring_turn_points_2eb8(struct PointModel *obj)
  * Afterwards the spring moves on: the displacement grows by the velocity, which is pulled back by
  * 1/128 of it.
  */
-void obj_spring_turn_points_3120(struct PointModel *obj)
+void fx_flame_pair_orbit_48(struct PointModel *obj)
 {
     s32 *data;
     s32 scale;
@@ -76,9 +76,9 @@ void obj_spring_turn_points_3120(struct PointModel *obj)
  * Effect update: two sprites whose offsets (8.8 fixed point) are scaled by a fixed zoom, turned by a yaw
  * angle that swings back and forth like a spring (the angle also lifts them in Y), tilted by a fixed pitch
  * (angle 12), then drawn around the object (mirrored in X when obj->mirrored is set). Same as
- * obj_spring_turn_points_2c50.
+ * fx_flame_pair_orbit_16.
  */
-void obj_spring_turn_points_3388(struct PointModel *obj)
+void fx_flame_pair_orbit_64(struct PointModel *obj)
 {
     s32 *data;
     s32 zoom;
@@ -105,12 +105,12 @@ void obj_spring_turn_points_3388(struct PointModel *obj)
 }
 
 /*
- * Same as obj_spring_turn_points_2eb8: draws 2 sprites bobbing on a spring. obj->data holds a
+ * Same as fx_flame_pair_orbit_32: draws 2 sprites bobbing on a spring. obj->data holds a
  * scale, the spring's displacement and its velocity, then 2 x/y/z points; each is scaled, turned
  * by the displacement, tilted by 12/256 of a turn, raised by the displacement, mirrored when the
  * object is flipped, offset by its position and placed through the camera. Then the spring moves on.
  */
-void obj_spring_turn_points_35f0(struct PointModel *obj)
+void fx_flame_pair_orbit_80(struct PointModel *obj)
 {
     s32 *data;
     s32 scale;
@@ -141,7 +141,7 @@ void obj_spring_turn_points_35f0(struct PointModel *obj)
  * offset by the object's position and placed on screen through the camera. Afterwards the drift
  * grows by 3 pixels and the scale by 8/256.
  */
-void obj_scroll_point_3858(struct PointModel *obj)
+void fx_flame_fly_grow(struct PointModel *obj)
 {
     s32 *data;
     s32 drift;
@@ -170,7 +170,7 @@ void obj_scroll_point_3858(struct PointModel *obj)
  * pulls the bounce down, landing (height > 0) kicks it back up at -0x600, and the scale grows by
  * 4/256.
  */
-void obj_scroll_bounce_point_3978(struct PointModel *obj)
+void fx_flame_hop_grow(struct PointModel *obj)
 {
     s32 *data;
     s32 drift;
@@ -210,7 +210,7 @@ void obj_scroll_bounce_point_3978(struct PointModel *obj)
  * offset by the object's position and placed on screen through the camera. Each frame the scale
  * grows by 1.0, the angle by 4 and the height drops by 1.0.
  */
-void obj_grow_turn_points_3ac0(struct PointModel *obj)
+void fx_leaf_ring3_spiral_up(struct PointModel *obj)
 {
     s32 *data;
     s32 scale;
@@ -239,7 +239,7 @@ void obj_grow_turn_points_3ac0(struct PointModel *obj)
 /* Effect update: draws 3 pieces that spread out (scale grows by a step that shrinks to 7/8 each frame),
    spin around the vertical axis, are tilted by a fixed angle (12/256) and rise steadily;
    state is 4 words in obj->data. */
-void obj_damped_zoom_turn_points_3d24(struct PointModel *obj)
+void fx_leaf_ring3_swirl_up(struct PointModel *obj)
 {
     s32 *data;
     s32 scale;
@@ -276,7 +276,7 @@ void obj_damped_zoom_turn_points_3d24(struct PointModel *obj)
  * screen through the camera. Afterwards gravity (0x40) pulls the velocity down; on landing the
  * sprite is launched again at counter * 256, each bounce lower, until the counter reaches 0.
  */
-void obj_bounce_point_3fb0(struct PointModel *obj)
+void fx_coin_drop_bounce(struct PointModel *obj)
 {
     s32 *data;
     s32 height;
@@ -307,14 +307,14 @@ void obj_bounce_point_3fb0(struct PointModel *obj)
 }
 
 /*
- * Draws 1 sprite that bounces to a stop (same as obj_bounce_point_3fb0). obj->data holds a height,
+ * Draws 1 sprite that bounces to a stop (same as fx_coin_drop_bounce). obj->data holds a height,
  * its velocity and the next rebound (negative, in 1/256 of the velocity's unit), then 1 x/y/z point.
  * The point is raised by the height, mirrored when the object is flipped, offset by the object's
  * position and placed on screen through the camera. Afterwards the height moves by the velocity,
  * which gravity pulls down by 0x40; on landing (height > 0) the rebound weakens by 1 (stopping at 0)
  * and kicks the velocity back up to rebound * 256.
  */
-void obj_bounce_point_40dc(struct PointModel *obj)
+void fx_coin_toss_bounce(struct PointModel *obj)
 {
     s32 *data;
     s32 height;

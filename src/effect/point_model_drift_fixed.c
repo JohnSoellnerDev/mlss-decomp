@@ -8,7 +8,7 @@
 /* One point that drifts at a constant speed, drawn at 3/4 size (record x/y scale 0xC0, 8.8).
  * State is 4 words in obj->data (offset x, speed x, offset y, speed y), then the point's 3 offset
  * words; the offsets grow by their speeds every frame. */
-void obj_drift_point_ceac(struct PointModel *obj)
+void fx_dust_drift_left(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -40,7 +40,7 @@ void obj_drift_point_ceac(struct PointModel *obj)
  * offset in x and y grows by its speed every frame; obj->mirrored mirrors it in x. State is 4 words in
  * obj->data (x offset, x speed, y offset, y speed), then 3 words (x, y, z) for the piece.
  */
-void obj_drift_point_cfe0(struct PointModel *obj)
+void fx_dust_drift_right(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -70,7 +70,7 @@ void obj_drift_point_cfe0(struct PointModel *obj)
 /* One point that drifts at a constant speed, drawn at 3/4 size (record x/y scale 0xC0, 8.8).
  * State is 4 words in obj->data (offset x, speed x, offset y, speed y), then the point's 3 offset
  * words; the offsets grow by their speeds every frame. */
-void obj_drift_point_d114(struct PointModel *obj)
+void fx_smoke_drift_left(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -103,7 +103,7 @@ void obj_drift_point_d114(struct PointModel *obj)
  * left, offset by the object's position and placed on screen through the camera at 3/4 scale. Each
  * frame the base moves by its velocity.
  */
-void obj_drift_point_d248(struct PointModel *obj)
+void fx_smoke_drift_right(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -133,7 +133,7 @@ void obj_drift_point_d248(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when the
 // object faces left), with a drift added to the x offset that grows by a fixed speed every frame. The sprite
 // is drawn at 0xC0/256 scale. State in obj->data: the x drift, its speed, then the piece's x, y, z.
-void obj_drift_x_point_d37c(struct PointModel *obj)
+void fx_dust_slide_left(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -156,7 +156,7 @@ void obj_drift_x_point_d37c(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
 // obj->mirrored is set), at a constant sprite scale. State in obj->data: the sprite scale (8.8, used for x
 // and y), then the piece's x, y, z.
-void obj_sized_point_d494(struct PointModel *obj)
+void fx_smoke_hold(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -180,7 +180,7 @@ void obj_sized_point_d494(struct PointModel *obj)
  * drop, mirrored in X if obj->mirrored, and placed as OAM at the object's position.
  * Each frame the zoom grows by 0x400, the drop speeds up by 0x60 and the shrink speed by 1.
  */
-void obj_tilt_model5_d5a0(struct PointModel *obj)
+void fx_hot_rock_spray5_high(struct PointModel *obj)
 {
     u32 *data;
     s32 zoom;
@@ -225,7 +225,7 @@ void obj_tilt_model5_d5a0(struct PointModel *obj)
 // angle 12, shifted by the x offset and the fall height and drawn at the object (mirrored when obj->mirrored
 // is set). Every frame the zoom grows by 4.0, gravity speeds up the fall, and the sprite's size (0xA0 -
 // shrink) shrinks ever faster. Same code as the function above.
-void obj_tilt_model5_d798(struct PointModel *obj)
+void fx_hot_rock_spray5_low(struct PointModel *obj)
 {
     u32 *data;
     s32 zoom;
@@ -273,7 +273,7 @@ void obj_tilt_model5_d798(struct PointModel *obj)
  * frame, tilted by a fixed pitch (angle 12) and lifted by a Y offset that
  * rises 2 px a frame, then drawn around the object.
  */
-void obj_spin_model4_d990(struct PointModel *obj)
+void fx_speck_ring4_gather(struct PointModel *obj)
 {
     s32 zoom;
     s32 shrinkSpeed;
@@ -310,7 +310,7 @@ void obj_spin_model4_d990(struct PointModel *obj)
  * flipped, offset by the object's position and placed on screen through the camera.
  * Afterwards the burst grows by its velocity (which decays by 7/8); the angle stays the same.
  */
-void obj_zoom_model8_dbf0(struct PointModel *obj)
+void fx_dust_ring8_spread_large(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
@@ -342,7 +342,7 @@ void obj_zoom_model8_dbf0(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set), raised by 8 px, at a fixed 0x1C0/0x100 scale. obj->data holds only the piece's
  * offset (x, y, z); nothing changes from frame to frame. */
-void obj_fixed_point_de6c(struct PointModel *obj)
+void fx_smoke_hold_high(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -357,7 +357,7 @@ void obj_fixed_point_de6c(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset, raised by 8 px (x
 // mirrored when obj->mirrored is set), at twice the normal size. obj->data holds only the piece's offset (x,
 // y, z).
-void obj_fixed_point_df7c(struct PointModel *obj)
+void fx_dust_hold_high(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -375,7 +375,7 @@ void obj_fixed_point_df7c(struct PointModel *obj)
  * angle 64 in the Y/Z plane, then spun in the X/Y plane by an angle that
  * advances by 3 every frame, and drawn around the object.
  */
-void obj_perm_spin8_e08c(struct PointModel *obj)
+void fx_speck_circle8_gather(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;

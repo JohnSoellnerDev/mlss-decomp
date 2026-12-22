@@ -16,7 +16,7 @@
  * obj->mirrored is set), and the zoom grows by zoomStep. zoomStep shrinks to 2/3 each frame, so the zoom
  * eases out.
  */
-void obj_point1_zoom23_acc_5cd0(struct PointModel *obj)
+void fx_lightning_flat_grow_ease(struct PointModel *obj)
 {
     u32 *data;
     s32 zoomStep;
@@ -42,7 +42,7 @@ void obj_point1_zoom23_acc_5cd0(struct PointModel *obj)
  * the sprite: the scale rises by its speed every frame and the speed drops to 4/5. obj->data: scale speed,
  * scale (8.8), then the piece's x, y, z (8.8).
  */
-void obj_point1_decay45_5e00(struct PointModel *obj)
+void fx_blue_disc_grow_ease(struct PointModel *obj)
 {
     u32 *data;
     s32 scaleSpeed;
@@ -66,7 +66,7 @@ void obj_point1_decay45_5e00(struct PointModel *obj)
 /* Effect update: draws one piece at its offset from the object (mirrored when obj->mirrored is set) while its
  * sprite grows by a speed that slows to 6/7 each frame; state is 2 words in obj->data (grow speed, sprite
  * scale), followed by the piece's offset (x, y, z). */
-void obj_point1_decay67_5f1c(struct PointModel *obj)
+void fx_bolts_grow_ease(struct PointModel *obj)
 {
     u32 *data;
     s32 growSpeed;
@@ -90,7 +90,7 @@ void obj_point1_decay67_5f1c(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
  * holds the step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_sum_6040(struct PointModel *obj)
+void fx_blue_disc_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -115,7 +115,7 @@ void obj_point1_sum_6040(struct PointModel *obj)
  * obj->mirrored is set) and grows its scale by a constant speed every frame. State in obj->data: the scale
  * speed, the scale, then the offset (x, y, z).
  */
-void obj_point1_sum_6150(struct PointModel *obj)
+void fx_bolts_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleSpeed;
@@ -140,7 +140,7 @@ void obj_point1_sum_6150(struct PointModel *obj)
  * set), then grows it: data[1] (the scale) gains data[0] (the constant growth rate). The sprite's x scale
  * gets the new scale, its y scale a third.
  */
-void obj_point1_div3_6260(struct PointModel *obj)
+void fx_lightning_flat_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 growth;
@@ -165,7 +165,7 @@ void obj_point1_div3_6260(struct PointModel *obj)
  * set), then grows it: data[1] (the scale) gains data[0] (the growth rate) each frame. The sprite's x scale
  * gets the new scale, its y scale half of it.
  */
-void obj_point1_half_637c(struct PointModel *obj)
+void fx_gold_disc_flat_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 growth;
@@ -188,7 +188,7 @@ void obj_point1_half_637c(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
  * holds the step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_sum_6494(struct PointModel *obj)
+void fx_gold_cross_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -211,7 +211,7 @@ void obj_point1_sum_6494(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
  * holds the step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_sum_65a4(struct PointModel *obj)
+void fx_star_glint_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -236,7 +236,7 @@ void obj_point1_sum_65a4(struct PointModel *obj)
  * obj->mirrored is set) and changes its scale by a fixed step every frame. State in obj->data: the scale
  * step, the scale, then the offset (x, y, z).
  */
-void obj_point1_sum_66b4(struct PointModel *obj)
+void fx_gold_ring_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -261,7 +261,7 @@ void obj_point1_sum_66b4(struct PointModel *obj)
  * alike) grows by the zoom speed and the angle turns by 2/256 every frame (the other way when obj->mirrored
  * is set). State is 3 words in obj->data (zoom speed, scale, angle), then 3 words (x, y, z) for the piece.
  */
-void obj_point1_turn_p2_67c4(struct PointModel *obj)
+void fx_blue_cross_spin_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 zoomVel;
@@ -291,7 +291,7 @@ void obj_point1_turn_p2_67c4(struct PointModel *obj)
  * scale speed and its angle turns by -4/256 of a turn (the other way when obj->mirrored is set). State in
  * obj->data: scale speed, scale, angle, then the point's offset (x, y, z).
  */
-void obj_point1_turn_m4_6900(struct PointModel *obj)
+void fx_swirl_ring_spin_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleSpeed;
@@ -323,7 +323,7 @@ void obj_point1_turn_m4_6900(struct PointModel *obj)
  * flipped, offset by the object's position and placed on screen through the camera.
  * Afterwards the burst grows by its velocity (which decays by 7/8); the angle stays the same.
  */
-void obj_zoom_model8_turn_6a40(struct PointModel *obj)
+void fx_smoke_ring8_spread_fast(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
@@ -355,7 +355,7 @@ void obj_zoom_model8_turn_6a40(struct PointModel *obj)
 /* Effect update: draws 8 pieces that spread out (scale grows by a speed that slows to 7/8 each frame), turned
  * by a fixed yaw, tilted by a fixed angle (12/256) and drawn 8 px higher; the sprite's size is set to 0x104.
  * State is 3 words in obj->data (scale, scale speed, yaw). */
-void obj_zoom_model8_turn_6cbc(struct PointModel *obj)
+void fx_smoke_ring8_spread_slow(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -387,7 +387,7 @@ void obj_zoom_model8_turn_6cbc(struct PointModel *obj)
 /* Pulse at 4 model points: each frame the zoom grows by its step and the step decays to 7/8.
    The points are scaled, turned a quarter turn about the vertical axis, tilted by a fixed angle
    (table index 12), lifted 8 pixels and placed; the sprite's scale is fixed at 0xF0. */
-void obj_pulse_tilt_model4(struct PointModel *obj)
+void fx_smoke_ring4_spread_small(struct PointModel *obj)
 {
     s32 zoom;
     s32 step;
@@ -416,106 +416,106 @@ void obj_pulse_tilt_model4(struct PointModel *obj)
 // Spawns an effect object: the first three values are the position, the fourth is the kind;
 // the rest goes on the stack.
 
-extern const u32 gSpawnStartPoint1Diff7a90[];
+extern const u32 gFxCyanRaysShrinkStart[];
 
-extern const u32 gPoint1PhaseDecayParams08506e00[];
-extern const u32 gPoint1PhaseParams08506d54[];
-extern const u32 gPoint1PhaseParams08506d5c[];
-extern const u32 gPoint1PhaseParams08506d88[];
-extern const u32 gPoint1PhaseParams08506d90[];
-extern const u32 gPoint1PhaseParams08506d98[];
-extern const u32 gPoint1PhaseParams08506da0[];
-extern const u32 gPoint1PhaseParams08506dc0[];
-extern const u32 gPoint1PhaseParams08506dc8[];
-extern const u32 gPoint1PhaseParams08506dd0[];
-extern const u32 gPoint1PhaseParams08506dd8[];
-extern const u32 gPoint1PhaseParams08506de0[];
-extern const u32 gPoint1PhaseParams08506de8[];
-extern const u32 gPoint1PhaseParams08506df0[];
-extern const u32 gPoint1ValueStepParams08506e08[];
-extern const u32 gPoint1ZoomStep35Params08506d08[];
-extern const u32 gSpawnStartPoint1Decay312f58[];
-extern const u32 gSpawnStartPoint1Decay313064[];
-extern const u32 gSpawnStartPoint1Decay455e00[];
-extern const u32 gSpawnStartPoint1Decay675f1c[];
-extern const u32 gSpawnStartPoint1Div36260[];
-extern const u32 gSpawnStartPoint1Half637c[];
-extern const u32 gSpawnStartPoint1Half73c8[];
-extern const u32 gSpawnStartPoint1Mp2072b0[];
-extern const u32 gSpawnStartPoint1Pm207198[];
-extern const u32 gSpawnStartPoint1RemStep151738[];
-extern const u32 gSpawnStartPoint1RemStep212058[];
-extern const u32 gSpawnStartPoint1RemStep271f34[];
-extern const u32 gSpawnStartPoint1RemStep311618[];
-extern const u32 gSpawnStartPoint1Sum6040[];
-extern const u32 gSpawnStartPoint1Sum6150[];
-extern const u32 gSpawnStartPoint1Sum6494[];
-extern const u32 gSpawnStartPoint1Sum65a4[];
-extern const u32 gSpawnStartPoint1Sum66b4[];
-extern const u32 gSpawnStartPoint1SumA7760[];
-extern const u32 gSpawnStartPoint1SumB7870[];
-extern const u32 gSpawnStartPoint1SumC7980[];
-extern const u32 gSpawnStartPoint1TurnA74e0[];
-extern const u32 gSpawnStartPoint1TurnB7620[];
-extern const u32 gSpawnStartPoint1TurnM46900[];
-extern const u32 gSpawnStartPoint1TurnP267c4[];
-extern const u32 gSpawnStartPoint1ZoomStep152734[];
-extern const u32 gSpawnStartPoint1ZoomStep15Fab4[];
-extern const u32 gSpawnStartPoint1ZoomStep31005c[];
-extern const u32 gSpawnStartPoint1ZoomStep312614[];
-extern const u32 gSpawnStartPoint1ZoomStep31Ead4[];
-extern const u32 gSpawnStartPoint1ZoomStep31F994[];
-extern const u32 gSpawnStartPoint1ZoomStepHalf3170[];
-extern const u32 gSpawnStartPulseTiltModel46f38[];
-extern const u32 gSpawnStartPulseTiltTurn42cdc[];
-extern const u32 gSpawnStartSpinModel4Minus3217c[];
-extern const u32 gSpawnStartSpinModel4Plus323c8[];
-extern const u32 gSpawnStartZoomModel2Flat0624[];
-extern const u32 gSpawnStartZoomModel2FlatEe48[];
-extern const u32 gSpawnStartZoomModel2TurnRem6017c[];
-extern const u32 gSpawnStartZoomModel2TurnRem603d0[];
-extern const u32 gSpawnStartZoomModel3TurnRem60858[];
-extern const u32 gSpawnStartZoomModel3TurnRem60aac[];
-extern const u32 gSpawnStartZoomModel4Turn450d00[];
-extern const u32 gSpawnStartZoomModel4Turn45F2d0[];
-extern const u32 gSpawnStartZoomModel4TurnRem60f3c[];
-extern const u32 gSpawnStartZoomModel4TurnRem61190[];
-extern const u32 gSpawnStartZoomModel4TurnRem61858[];
-extern const u32 gSpawnStartZoomModel4TurnRem61aac[];
-extern const u32 gSpawnStartZoomModel5TurnRem6Ebf4[];
-extern const u32 gSpawnStartZoomModel6Flat13e4[];
-extern const u32 gSpawnStartZoomModel6FlatF760[];
-extern const u32 gSpawnStartZoomModel6TurnRem6F07c[];
-extern const u32 gSpawnStartZoomModel82aa8[];
-extern const u32 gSpawnStartZoomModel8Flat1d00[];
-extern const u32 gSpawnStartZoomModel8FlatFe28[];
-extern const u32 gSpawnStartZoomModel8Turn6a40[];
-extern const u32 gSpawnStartZoomModel8Turn6cbc[];
-extern const u32 gSpawnStartZoomModel8TurnRem62854[];
-extern const u32 gSpawnStartZoomModel8TurnRem6F50c[];
-extern const u32 gSpawnStartZoomModel8TurnRem6Fbd4[];
-extern const u32 gPointDecay45StartA[];
-extern const u32 gPointDecay45StartB[];
-extern const u32 gPointDecay45StartC[];
-extern const u32 gPointDecay45StartD[];
-extern const u32 gPointDecay45StartE[];
-extern const u32 gPointDecay45StartF[];
-extern const u32 gZoomModel6Params08506d44[];
-extern const u32 gZoomModel6Rem140Params08506d64[];
-extern const u32 gZoomModel6Rem168Params08506d70[];
-extern const u32 gZoomModel6Rem190Params08506d7c[];
-extern const u32 gZoomModel6Tilt45Params08506da8[];
-extern const u32 gZoomModel8Params08506d4c[];
-extern const u32 gZoomModel8Tilt22Params08506df8[];
-extern const u32 gZoomModel8Tilt45Params08506db0[];
-extern const u32 gZoomModel8Tilt45Params08506db8[];
+extern const u32 gFxStormBallFlatGrowStart[];
+extern const u32 gFxSpikyFlashGrowTinyStart[];
+extern const u32 gFxSpikyFlashGrowLargeStart[];
+extern const u32 gFxSpikyFlashGrowSmallStart[];
+extern const u32 gFxSpikyFlashGrowMediumStart[];
+extern const u32 gFxShockRingGrowSmallStart[];
+extern const u32 gFxShockRingGrowLargeStart[];
+extern const u32 gFxExplosionGrowStart[];
+extern const u32 gFxFireRingGrowSmallStart[];
+extern const u32 gFxFireRingGrowLargeStart[];
+extern const u32 gFxFlaresGrowSmallStart[];
+extern const u32 gFxFlaresGrowMediumStart[];
+extern const u32 gFxFlaresGrowLargeStart[];
+extern const u32 gFxExplosionGrowLongStart[];
+extern const u32 gFxLightningFlatGrowEaseStart[];
+extern const u32 gFxRedDiscSpinGrowStart[];
+extern const u32 gFxRedDropsStart[];
+extern const u32 gFxBlueDropsStart[];
+extern const u32 gFxBlueDiscGrowEaseStart[];
+extern const u32 gFxBoltsGrowEaseStart[];
+extern const u32 gFxLightningFlatGrowStart[];
+extern const u32 gFxGoldDiscFlatGrowStart[];
+extern const u32 gFxFlatRingGrowStart[];
+extern const u32 gFxSplashTallGrowStart[];
+extern const u32 gFxSplashWideGrowStart[];
+extern const u32 gFxGoldFlashShrinkLargeStart[];
+extern const u32 gFxWhiteRingShrinkStart[];
+extern const u32 gFxWhiteRaysShrinkStart[];
+extern const u32 gFxGoldRaysShrinkStart[];
+extern const u32 gFxBlueDiscGrowStart[];
+extern const u32 gFxBoltsGrowStart[];
+extern const u32 gFxGoldCrossGrowStart[];
+extern const u32 gFxStarGlintGrowStart[];
+extern const u32 gFxGoldRingGrowStart[];
+extern const u32 gFxOrangeRaysGrowLargeStart[];
+extern const u32 gFxOrangeRaysGrowSmallStart[];
+extern const u32 gFxYellowDiscGrowStart[];
+extern const u32 gFxSpikedRingFlatGrow1Start[];
+extern const u32 gFxSpikedRingFlatGrow2Start[];
+extern const u32 gFxSwirlRingSpinGrowStart[];
+extern const u32 gFxBlueCrossSpinGrowStart[];
+extern const u32 gFxYellowFlashShrinkStart[];
+extern const u32 gFxBlueFlashShrinkLargeStart[];
+extern const u32 gFxGoldFlashShrinkStart[];
+extern const u32 gFxYellowRaysShrinkStart[];
+extern const u32 gFxBlueFlashShrinkStart[];
+extern const u32 gFxBlueRaysShrinkStart[];
+extern const u32 gFxBlueDiscSpinShrinkStart[];
+extern const u32 gFxSmokeRing4SpreadSmallStart[];
+extern const u32 gFxGreenSmokeRing4SpreadStart[];
+extern const u32 gFxWhiteTwinkleCircle4TurnStart[];
+extern const u32 gFxGoldTwinkleCircle4TurnStart[];
+extern const u32 gFxGoldTwinklePairSpreadStart[];
+extern const u32 gFxWhiteTwinklePairSpreadStart[];
+extern const u32 gFxGreenSparkPairSpreadStart[];
+extern const u32 gFxRedSparkPairSpreadStart[];
+extern const u32 gFxGreenSparkCircle3SpreadStart[];
+extern const u32 gFxRedSparkCircle3SpreadStart[];
+extern const u32 gFxGoldTwinkleCircle4SpreadStart[];
+extern const u32 gFxWhiteTwinkleCircle4SpreadStart[];
+extern const u32 gFxGreenSparkCircle4Spread1Start[];
+extern const u32 gFxRedSparkCircle4Spread1Start[];
+extern const u32 gFxGreenSparkCircle4Spread2Start[];
+extern const u32 gFxRedSparkCircle4Spread2Start[];
+extern const u32 gFxBlueSparkCircle5SpreadStart[];
+extern const u32 gFxGoldTwinkleCircle6SpreadStart[];
+extern const u32 gFxWhiteTwinkleCircle6SpreadStart[];
+extern const u32 gFxBlueSparkCircle6SpreadStart[];
+extern const u32 gFxYellowTwinkleCircle8SpreadStart[];
+extern const u32 gFxGoldTwinkleCircle8SpreadStart[];
+extern const u32 gFxWhiteTwinkleCircle8SpreadStart[];
+extern const u32 gFxSmokeRing8SpreadFastStart[];
+extern const u32 gFxSmokeRing8SpreadSlowStart[];
+extern const u32 gFxYellowSparkCircle8SpreadStart[];
+extern const u32 gFxBlueSparkCircle8Spread1Start[];
+extern const u32 gFxBlueSparkCircle8Spread2Start[];
+extern const u32 gFxStarTwinsShrink125Start[];
+extern const u32 gFxStarTwinsShrink125FlipStart[];
+extern const u32 gFxStarTwinsShrink140Start[];
+extern const u32 gFxStarTwinsShrink140FlipStart[];
+extern const u32 gFxStarTwinsShrink156Start[];
+extern const u32 gFxStarTwinsShrink156FlipStart[];
+extern const u32 gFxSparkleCircle6SpreadStart[];
+extern const u32 gFxStarCircle6Spread125Start[];
+extern const u32 gFxStarCircle6Spread140Start[];
+extern const u32 gFxStarCircle6Spread156Start[];
+extern const u32 gFxEmberCircle6SpreadStart[];
+extern const u32 gFxSparkleCircle8SpreadStart[];
+extern const u32 gFxBlueSparkRing8SpreadStart[];
+extern const u32 gFxEmberCircle8SpreadStart[];
+extern const u32 gFxBigEmberCircle8SpreadStart[];
 
 /*
  * Draws the object's one point (an offset in 1/256 pixels from its position, mirrored when obj->mirrored is
  * set), then grows it: data[1] (the scale) gains data[0] (the constant growth rate). The sprite's x scale
  * gets the new scale + 0x20, its y scale the scale - 0x20.
  */
-void obj_point1_pm20(struct PointModel *obj)
+void fx_splash_wide_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 growth;
@@ -538,7 +538,7 @@ void obj_point1_pm20(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when the
 // object faces left) and grows the sprite by a fixed step each frame, drawn 0x20/256 narrower and 0x20/256
 // taller than its scale. State in obj->data: the step, the scale, then the piece's x, y, z.
-void obj_point1_mp20(struct PointModel *obj)
+void fx_splash_tall_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 step;
@@ -563,7 +563,7 @@ void obj_point1_mp20(struct PointModel *obj)
  * left), then grows it: data[1] (the scale) gains data[0] (the growth rate) each frame. The sprite's x scale
  * gets the new scale, its y scale half of it.
  */
-void obj_point1_half(struct PointModel *obj)
+void fx_flat_ring_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 growth;
@@ -586,7 +586,7 @@ void obj_point1_half(struct PointModel *obj)
 // One point whose sprite grows and turns: every frame its scale gains zoom (x scale = scale,
 // y scale = scale / 3) and its angle is set to spin / 256 of a turn (the other way when mirrored).
 // State in obj->data: zoom, scale, spin, then the point's x, y, z.
-void obj_point1_turn_a(struct PointModel *obj)
+void fx_spiked_ring_flat_grow_1(struct PointModel *obj)
 {
     u32 *data;
     u32 zoom;
@@ -619,7 +619,7 @@ void obj_point1_turn_a(struct PointModel *obj)
  * Each frame the size grows; the sprite is size wide and size/3 high, turned by the angle
  * (mirrored too).
  */
-void obj_point1_turn_b(struct PointModel *obj)
+void fx_spiked_ring_flat_grow_2(struct PointModel *obj)
 {
     u32 *data;
     u32 growth;
@@ -650,7 +650,7 @@ void obj_point1_turn_b(struct PointModel *obj)
  * obj->mirrored is set) and grows its scale by a constant speed every frame. State in obj->data: the scale
  * speed, the scale, then the offset (x, y, z).
  */
-void obj_point1_sum_a(struct PointModel *obj)
+void fx_orange_rays_grow_large(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleSpeed;
@@ -673,7 +673,7 @@ void obj_point1_sum_a(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
  * holds the step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_sum_b(struct PointModel *obj)
+void fx_orange_rays_grow_small(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -698,7 +698,7 @@ void obj_point1_sum_b(struct PointModel *obj)
  * obj->mirrored is set) and grows its scale by a constant speed every frame. State in obj->data: the scale
  * speed, the scale, then the offset (x, y, z).
  */
-void obj_point1_sum_c(struct PointModel *obj)
+void fx_yellow_disc_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleSpeed;
@@ -721,7 +721,7 @@ void obj_point1_sum_c(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and shrinks the sprite's scale by a constant step each frame. obj->data holds the
  * step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_diff(struct PointModel *obj)
+void fx_cyan_rays_shrink(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -742,551 +742,551 @@ void obj_point1_diff(struct PointModel *obj)
 }
 
 /* Each of these starts one point model at (x, y, z), see fx_obj_spawn. */
-void spawn_cb_08197a90(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_cyan_rays_shrink(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x11, obj_point1_diff, 0x20B9, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Diff7a90, 2);
+    fx_obj_spawn(x, y, z, 0x11, fx_cyan_rays_shrink, 0x20B9, 0, 0, 1, mirrored, mirrored,
+                 gFxCyanRaysShrinkStart, 2);
 }
 
-void spawn_cb_08197980(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_yellow_disc_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_c, 0x20B8, 1, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1SumC7980, 2);
+    fx_obj_spawn(x, y, z, 0x9, fx_yellow_disc_grow, 0x20B8, 1, 0, 1, mirrored, mirrored,
+                 gFxYellowDiscGrowStart, 2);
 }
 
-void spawn_cb_08197870(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_orange_rays_grow_small(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_b, 0x20B8, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1SumB7870, 2);
+    fx_obj_spawn(x, y, z, 0x9, fx_orange_rays_grow_small, 0x20B8, 0, 0, 1, mirrored, mirrored,
+                 gFxOrangeRaysGrowSmallStart, 2);
 }
 
-void spawn_cb_08197760(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_orange_rays_grow_large(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x7, obj_point1_sum_a, 0x20B8, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1SumA7760, 2);
+    fx_obj_spawn(x, y, z, 0x7, fx_orange_rays_grow_large, 0x20B8, 0, 0, 1, mirrored, mirrored,
+                 gFxOrangeRaysGrowLargeStart, 2);
 }
 
-void spawn_cb_08197620(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_spiked_ring_flat_grow_2(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_turn_b, 0x20B7, 0, 0, 1, mirrored, 0, gSpawnStartPoint1TurnB7620,
-                 3);
+    fx_obj_spawn(x, y, z, 0x9, fx_spiked_ring_flat_grow_2, 0x20B7, 0, 0, 1, mirrored, 0,
+                 gFxSpikedRingFlatGrow2Start, 3);
 }
 
-void spawn_cb_081974e0(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_spiked_ring_flat_grow_1(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_turn_a, 0x20B7, 0, 0, 1, mirrored, 0, gSpawnStartPoint1TurnA74e0,
-                 3);
+    fx_obj_spawn(x, y, z, 0x9, fx_spiked_ring_flat_grow_1, 0x20B7, 0, 0, 1, mirrored, 0,
+                 gFxSpikedRingFlatGrow1Start, 3);
 }
 
-void spawn_cb_081973c8(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_flat_ring_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_half, 0x20B5, 1, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Half73c8, 2);
-}
-
-void spawn_cb_081972b0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_mp20, 0x20B6, 1, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Mp2072b0, 2);
-}
-
-void spawn_cb_08197198(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_pm20, 0x20B6, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Pm207198, 2);
-}
-
-void spawn_cb_08196f38(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_pulse_tilt_model4, 0x20B6, 0, 0, 4, mirrored, 0,
-                 gSpawnStartPulseTiltModel46f38, 2);
-}
-
-void spawn_cb_08196cbc(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model8_turn_6cbc, 0x20B6, 0, 0, 8, mirrored, 0,
-                 gSpawnStartZoomModel8Turn6cbc, 3);
-}
-
-void spawn_cb_08196a40(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model8_turn_6a40, 0x20B6, 0, 0, 8, mirrored, 0,
-                 gSpawnStartZoomModel8Turn6a40, 3);
-}
-
-void spawn_cb_08196900(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xD, obj_point1_turn_m4_6900, 0x20B5, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1TurnM46900, 3);
-}
-
-void spawn_cb_081967c4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_turn_p2_67c4, 0x20B4, 1, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1TurnP267c4, 3);
-}
-
-void spawn_cb_081966b4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xB, obj_point1_sum_66b4, 0x20B4, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Sum66b4, 2);
-}
-
-void spawn_cb_081965a4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x5, obj_point1_sum_65a4, 0x20B4, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Sum65a4, 2);
-}
-
-void spawn_cb_08196494(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x5, obj_point1_sum_6494, 0x20B3, 1, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Sum6494, 2);
-}
-
-void spawn_cb_0819637c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_half_637c, 0x20B3, 0, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Half637c, 2);
-}
-
-void spawn_cb_08196260(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_div3_6260, 0x20B0, 4, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Div36260, 2);
-}
-
-void spawn_cb_08196150(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_6150, 0x20B0, 3, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Sum6150, 2);
-}
-
-void spawn_cb_08196040(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xD, obj_point1_sum_6040, 0x20B0, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Sum6040, 2);
-}
-
-void spawn_cb_08195f1c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x19, obj_point1_decay67_5f1c, 0x20B0, 3, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Decay675f1c, 2);
-}
-
-void spawn_cb_08195e00(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x21, obj_point1_decay45_5e00, 0x20B0, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Decay455e00, 2);
-}
-
-void spawn_cb_08195cd0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x19, obj_point1_zoom23_acc_5cd0, 0x20B0, 4, 0, 1, mirrored, mirrored,
-                 gPoint1ValueStepParams08506e08, 2);
-}
-
-void spawn_cb_08195ba4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x19, obj_point1_decay_5ba4, 0x20B0, 1, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseDecayParams08506e00, 2);
-}
-
-void spawn_cb_0819595c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xB, obj_zoom_model8_tilt22_595c, 0x20B0, 0, 0, 8, mirrored, mirrored,
-                 gZoomModel8Tilt22Params08506df8, 2);
-}
-
-void spawn_cb_0819584c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x11, obj_point1_sum_584c, 0x20AF, 2, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506df0, 2);
-}
-
-void spawn_cb_0819573c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_573c, 0x20AF, 3, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506de8, 2);
-}
-
-void spawn_cb_0819562c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_562c, 0x20AF, 3, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506de0, 2);
-}
-
-void spawn_cb_0819551c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_551c, 0x20AF, 3, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506dd8, 2);
-}
-
-void spawn_cb_0819540c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_540c, 0x20AF, 1, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506dd0, 2);
-}
-
-void spawn_cb_081952fc(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_52fc, 0x20AF, 1, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506dc8, 2);
-}
-
-void spawn_cb_081951ec(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xD, obj_point1_sum_51ec, 0x20AF, 2, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506dc0, 2);
-}
-
-void spawn_cb_08194fb0(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xB, obj_zoom_model8_tilt45_4fb0, 0x20AF, 4, 0, 8, mirrored, mirrored,
-                 gZoomModel8Tilt45Params08506db8, 2);
-}
-
-void spawn_cb_08194d74(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xB, obj_zoom_model8_tilt45_4d74, 0x20AF, 0, 0, 8, mirrored, mirrored,
-                 gZoomModel8Tilt45Params08506db0, 2);
-}
-
-void spawn_cb_08194b38(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0xB, obj_zoom_model6_tilt45_4b38, 0x20AF, 0, 0, 6, mirrored, mirrored,
-                 gZoomModel6Tilt45Params08506da8, 2);
-}
-
-void spawn_cb_08194a28(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x5, obj_point1_sum_4a28, 0x20AE, 2, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506da0, 2);
-}
-
-void spawn_cb_08194918(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x5, obj_point1_sum_4918, 0x20AE, 2, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506d98, 2);
-}
-
-void spawn_cb_08194808(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_4808, 0x20AE, 1, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506d90, 2);
-}
-
-void spawn_cb_081946f8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_46f8, 0x20AE, 1, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506d88, 2);
-}
-
-void spawn_cb_08194514(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model6_rem190, 0x207D, 10, 0, 6, mirrored, mirrored,
-                 gZoomModel6Rem190Params08506d7c, 3);
-}
-
-void spawn_cb_08194330(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model6_rem168, 0x207D, 10, 0, 6, mirrored, mirrored,
-                 gZoomModel6Rem168Params08506d70, 3);
-}
-
-void spawn_cb_0819414c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model6_rem140, 0x207D, 10, 0, 6, mirrored, mirrored,
-                 gZoomModel6Rem140Params08506d64, 3);
-}
-
-void spawn_cb_0819403c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_403c, 0x20AE, 1, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506d5c, 2);
-}
-
-void spawn_cb_08193f2c(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x9, obj_point1_sum_3f2c, 0x20AE, 1, 0, 1, mirrored, mirrored,
-                 gPoint1PhaseParams08506d54, 2);
-}
-
-void spawn_cb_08193cf8(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model8, 0x20AE, 0, 0, 8, mirrored, mirrored,
-                 gZoomModel8Params08506d4c, 2);
-}
-
-void spawn_cb_08193ac4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model6, 0x20AE, 0, 0, 6, mirrored, mirrored,
-                 gZoomModel6Params08506d44, 2);
-}
-
-void spawn_cb_081939a4(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_point1_rem190_39a4, 0x207D, 13, 0, 1, mirrored, mirrored,
-                 gPointDecay45StartF, 2);
-}
-
-void spawn_cb_08193884(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_point1_rem190_3884, 0x207D, 13, 0, 1, mirrored, 0, gPointDecay45StartE, 2);
-}
-
-void spawn_cb_08193764(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_point1_rem168_3764, 0x207D, 13, 0, 1, mirrored, mirrored,
-                 gPointDecay45StartD, 2);
-}
-
-void spawn_cb_08193644(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_point1_rem168_3644, 0x207D, 13, 0, 1, mirrored, 0, gPointDecay45StartC, 2);
-}
-
-void spawn_cb_08193524(u32 x, u32 y, u32 z, u32 mirrored)
-{
-    fx_obj_spawn(x, y, z, 0x0, obj_point1_rem140, 0x207D, 13, 0, 1, mirrored, mirrored, gPointDecay45StartB,
+    fx_obj_spawn(x, y, z, 0x9, fx_flat_ring_grow, 0x20B5, 1, 0, 1, mirrored, mirrored, gFxFlatRingGrowStart,
                  2);
 }
 
-void spawn_cb_08193404(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_splash_tall_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_point1_rem140_3404, 0x207D, 13, 0, 1, mirrored, 0, gPointDecay45StartA, 2);
+    fx_obj_spawn(x, y, z, 0x9, fx_splash_tall_grow, 0x20B6, 1, 0, 1, mirrored, mirrored,
+                 gFxSplashTallGrowStart, 2);
 }
 
-void spawn_cb_081932b8(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_splash_wide_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x25, obj_point1_zoom_step35_32b8, 0x20AC, 0, 0, 1, mirrored, mirrored,
-                 gPoint1ZoomStep35Params08506d08, 3);
+    fx_obj_spawn(x, y, z, 0x9, fx_splash_wide_grow, 0x20B6, 2, 0, 1, mirrored, mirrored,
+                 gFxSplashWideGrowStart, 2);
 }
 
-void spawn_cb_08193170(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_smoke_ring4_spread_small(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x25, obj_point1_zoom_step_half_3170, 0x20AC, 1, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1ZoomStepHalf3170, 3);
+    fx_obj_spawn(x, y, z, 0x0, fx_smoke_ring4_spread_small, 0x20B6, 0, 0, 4, mirrored, 0,
+                 gFxSmokeRing4SpreadSmallStart, 2);
 }
 
-void spawn_cb_08193064(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_smoke_ring8_spread_slow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x15, obj_point1_decay31_3064, 0x20AC, 3, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Decay313064, 1);
+    fx_obj_spawn(x, y, z, 0x0, fx_smoke_ring8_spread_slow, 0x20B6, 0, 0, 8, mirrored, 0,
+                 gFxSmokeRing8SpreadSlowStart, 3);
 }
 
-void spawn_cb_08192f58(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_smoke_ring8_spread_fast(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x15, obj_point1_decay31_2f58, 0x20AC, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1Decay312f58, 1);
+    fx_obj_spawn(x, y, z, 0x0, fx_smoke_ring8_spread_fast, 0x20B6, 0, 0, 8, mirrored, 0,
+                 gFxSmokeRing8SpreadFastStart, 3);
 }
 
-void spawn_cb_08192cdc(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_swirl_ring_spin_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_pulse_tilt_turn4, 0x20AB, 0, 0, 4, mirrored, 0,
-                 gSpawnStartPulseTiltTurn42cdc, 3);
+    fx_obj_spawn(x, y, z, 0xD, fx_swirl_ring_spin_grow, 0x20B5, 0, 0, 1, mirrored, mirrored,
+                 gFxSwirlRingSpinGrowStart, 3);
 }
 
-void spawn_cb_08192aa8(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_blue_cross_spin_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model8_2aa8, 0x20AA, 0, 0, 8, mirrored, mirrored,
-                 gSpawnStartZoomModel82aa8, 2);
+    fx_obj_spawn(x, y, z, 0x9, fx_blue_cross_spin_grow, 0x20B4, 1, 0, 1, mirrored, mirrored,
+                 gFxBlueCrossSpinGrowStart, 3);
 }
 
-void spawn_cb_08192854(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_gold_ring_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model8_turn_rem6, 0x20AA, 1, 0, 8, mirrored, mirrored,
-                 gSpawnStartZoomModel8TurnRem62854, 4);
+    fx_obj_spawn(x, y, z, 0xB, fx_gold_ring_grow, 0x20B4, 2, 0, 1, mirrored, mirrored, gFxGoldRingGrowStart,
+                 2);
 }
 
-void spawn_cb_08192734(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_star_glint_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_point1_zoom_step15, 0x20AA, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1ZoomStep152734, 2);
+    fx_obj_spawn(x, y, z, 0x5, fx_star_glint_grow, 0x20B4, 0, 0, 1, mirrored, mirrored, gFxStarGlintGrowStart,
+                 2);
 }
 
-void spawn_cb_08192614(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_gold_cross_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xB, obj_point1_zoom_step31, 0x20AA, 3, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1ZoomStep312614, 2);
+    fx_obj_spawn(x, y, z, 0x5, fx_gold_cross_grow, 0x20B3, 1, 0, 1, mirrored, mirrored, gFxGoldCrossGrowStart,
+                 2);
 }
 
-void spawn_cb_081923c8(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_gold_disc_flat_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_spin_model4_plus3, 0x20A8, 0, 0, 4, mirrored, mirrored,
-                 gSpawnStartSpinModel4Plus323c8, 3);
+    fx_obj_spawn(x, y, z, 0x9, fx_gold_disc_flat_grow, 0x20B3, 0, 0, 1, mirrored, mirrored,
+                 gFxGoldDiscFlatGrowStart, 2);
 }
 
-void spawn_cb_0819217c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_lightning_flat_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_spin_model4_minus3, 0x20A9, 0, 0, 4, mirrored, mirrored,
-                 gSpawnStartSpinModel4Minus3217c, 3);
+    fx_obj_spawn(x, y, z, 0x9, fx_lightning_flat_grow, 0x20B0, 4, 0, 1, mirrored, mirrored,
+                 gFxLightningFlatGrowStart, 2);
 }
 
-void spawn_cb_08192058(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bolts_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_point1_rem_step21_2058, 0x20A9, 1, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1RemStep212058, 2);
+    fx_obj_spawn(x, y, z, 0x9, fx_bolts_grow, 0x20B0, 3, 0, 1, mirrored, mirrored, gFxBoltsGrowStart, 2);
 }
 
-void spawn_cb_08191f34(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_blue_disc_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x11, obj_point1_rem_step27_1f34, 0x20A9, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1RemStep271f34, 2);
+    fx_obj_spawn(x, y, z, 0xD, fx_blue_disc_grow, 0x20B0, 2, 0, 1, mirrored, mirrored, gFxBlueDiscGrowStart,
+                 2);
 }
 
-void spawn_cb_08191d00(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_bolts_grow_ease(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model8_flat_1d00, 0x20A8, 0, 0, 8, mirrored, mirrored,
-                 gSpawnStartZoomModel8Flat1d00, 2);
+    fx_obj_spawn(x, y, z, 0x19, fx_bolts_grow_ease, 0x20B0, 3, 0, 1, mirrored, mirrored,
+                 gFxBoltsGrowEaseStart, 2);
 }
 
-void spawn_cb_08191aac(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_blue_disc_grow_ease(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model4_turn_rem6_1aac, 0x20A8, 4, 0, 4, mirrored, mirrored,
-                 gSpawnStartZoomModel4TurnRem61aac, 4);
+    fx_obj_spawn(x, y, z, 0x21, fx_blue_disc_grow_ease, 0x20B0, 2, 0, 1, mirrored, mirrored,
+                 gFxBlueDiscGrowEaseStart, 2);
 }
 
-void spawn_cb_08191858(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_lightning_flat_grow_ease(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model4_turn_rem6_1858, 0x20A8, 1, 0, 4, mirrored, mirrored,
-                 gSpawnStartZoomModel4TurnRem61858, 4);
+    fx_obj_spawn(x, y, z, 0x19, fx_lightning_flat_grow_ease, 0x20B0, 4, 0, 1, mirrored, mirrored,
+                 gFxLightningFlatGrowEaseStart, 2);
 }
 
-void spawn_cb_08191738(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_storm_ball_flat_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_point1_rem_step15_1738, 0x20A8, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1RemStep151738, 2);
+    fx_obj_spawn(x, y, z, 0x19, fx_storm_ball_flat_grow, 0x20B0, 1, 0, 1, mirrored, mirrored,
+                 gFxStormBallFlatGrowStart, 2);
 }
 
-void spawn_cb_08191618(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_blue_spark_ring8_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xB, obj_point1_rem_step31_1618, 0x20A8, 3, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1RemStep311618, 2);
+    fx_obj_spawn(x, y, z, 0xB, fx_blue_spark_ring8_spread, 0x20B0, 0, 0, 8, mirrored, mirrored,
+                 gFxBlueSparkRing8SpreadStart, 2);
 }
 
-void spawn_cb_081913e4(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_explosion_grow_long(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model6_flat_13e4, 0x20A8, 0, 0, 6, mirrored, mirrored,
-                 gSpawnStartZoomModel6Flat13e4, 2);
+    fx_obj_spawn(x, y, z, 0x11, fx_explosion_grow_long, 0x20AF, 2, 0, 1, mirrored, mirrored,
+                 gFxExplosionGrowLongStart, 2);
 }
 
-void spawn_cb_08191190(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_flares_grow_large(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model4_turn_rem6_1190, 0x20A8, 4, 0, 4, mirrored, mirrored,
-                 gSpawnStartZoomModel4TurnRem61190, 4);
+    fx_obj_spawn(x, y, z, 0x9, fx_flares_grow_large, 0x20AF, 3, 0, 1, mirrored, mirrored,
+                 gFxFlaresGrowLargeStart, 2);
 }
 
-void spawn_cb_08190f3c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_flares_grow_medium(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model4_turn_rem6_0f3c, 0x20A8, 1, 0, 4, mirrored, mirrored,
-                 gSpawnStartZoomModel4TurnRem60f3c, 4);
+    fx_obj_spawn(x, y, z, 0x9, fx_flares_grow_medium, 0x20AF, 3, 0, 1, mirrored, mirrored,
+                 gFxFlaresGrowMediumStart, 2);
 }
 
-void spawn_cb_08190d00(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_flares_grow_small(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model4_turn45_0d00, 0x20A8, 0, 0, 4, mirrored, mirrored,
-                 gSpawnStartZoomModel4Turn450d00, 2);
+    fx_obj_spawn(x, y, z, 0x9, fx_flares_grow_small, 0x20AF, 3, 0, 1, mirrored, mirrored,
+                 gFxFlaresGrowSmallStart, 2);
 }
 
-void spawn_cb_08190aac(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_fire_ring_grow_large(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model3_turn_rem6_0aac, 0x20A8, 4, 0, 3, mirrored, mirrored,
-                 gSpawnStartZoomModel3TurnRem60aac, 4);
+    fx_obj_spawn(x, y, z, 0x9, fx_fire_ring_grow_large, 0x20AF, 1, 0, 1, mirrored, mirrored,
+                 gFxFireRingGrowLargeStart, 2);
 }
 
-void spawn_cb_08190858(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_fire_ring_grow_small(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model3_turn_rem6_0858, 0x20A8, 1, 0, 3, mirrored, mirrored,
-                 gSpawnStartZoomModel3TurnRem60858, 4);
+    fx_obj_spawn(x, y, z, 0x9, fx_fire_ring_grow_small, 0x20AF, 1, 0, 1, mirrored, mirrored,
+                 gFxFireRingGrowSmallStart, 2);
 }
 
-void spawn_cb_08190624(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_explosion_grow(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model2_flat_0624, 0x20A8, 0, 0, 2, mirrored, mirrored,
-                 gSpawnStartZoomModel2Flat0624, 2);
+    fx_obj_spawn(x, y, z, 0xD, fx_explosion_grow, 0x20AF, 2, 0, 1, mirrored, mirrored, gFxExplosionGrowStart,
+                 2);
 }
 
-void spawn_cb_081903d0(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_big_ember_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model2_turn_rem6_03d0, 0x20A8, 4, 0, 2, mirrored, mirrored,
-                 gSpawnStartZoomModel2TurnRem603d0, 4);
+    fx_obj_spawn(x, y, z, 0xB, fx_big_ember_circle8_spread, 0x20AF, 4, 0, 8, mirrored, mirrored,
+                 gFxBigEmberCircle8SpreadStart, 2);
 }
 
-void spawn_cb_0819017c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_ember_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model2_turn_rem6_017c, 0x20A8, 1, 0, 2, mirrored, mirrored,
-                 gSpawnStartZoomModel2TurnRem6017c, 4);
+    fx_obj_spawn(x, y, z, 0xB, fx_ember_circle8_spread, 0x20AF, 0, 0, 8, mirrored, mirrored,
+                 gFxEmberCircle8SpreadStart, 2);
 }
 
-void spawn_cb_0819005c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_ember_circle6_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_point1_zoom_step31_005c, 0x20A8, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1ZoomStep31005c, 2);
+    fx_obj_spawn(x, y, z, 0xB, fx_ember_circle6_spread, 0x20AF, 0, 0, 6, mirrored, mirrored,
+                 gFxEmberCircle6SpreadStart, 2);
 }
 
-void spawn_cb_0818fe28(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_shock_ring_grow_large(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model8_flat_fe28, 0x20A7, 0, 0, 8, mirrored, mirrored,
-                 gSpawnStartZoomModel8FlatFe28, 2);
+    fx_obj_spawn(x, y, z, 0x5, fx_shock_ring_grow_large, 0x20AE, 2, 0, 1, mirrored, mirrored,
+                 gFxShockRingGrowLargeStart, 2);
 }
 
-void spawn_cb_0818fbd4(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_shock_ring_grow_small(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model8_turn_rem6_fbd4, 0x20A7, 1, 0, 8, mirrored, mirrored,
-                 gSpawnStartZoomModel8TurnRem6Fbd4, 4);
+    fx_obj_spawn(x, y, z, 0x5, fx_shock_ring_grow_small, 0x20AE, 2, 0, 1, mirrored, mirrored,
+                 gFxShockRingGrowSmallStart, 2);
 }
 
-void spawn_cb_0818fab4(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_spiky_flash_grow_medium(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_point1_zoom_step15_fab4, 0x20A7, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1ZoomStep15Fab4, 2);
+    fx_obj_spawn(x, y, z, 0x9, fx_spiky_flash_grow_medium, 0x20AE, 1, 0, 1, mirrored, mirrored,
+                 gFxSpikyFlashGrowMediumStart, 2);
 }
 
-void spawn_cb_0818f994(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_spiky_flash_grow_small(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xB, obj_point1_zoom_step31_f994, 0x20A7, 3, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1ZoomStep31F994, 2);
+    fx_obj_spawn(x, y, z, 0x9, fx_spiky_flash_grow_small, 0x20AE, 1, 0, 1, mirrored, mirrored,
+                 gFxSpikyFlashGrowSmallStart, 2);
 }
 
-void spawn_cb_0818f760(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_star_circle6_spread_156(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model6_flat_f760, 0x20A7, 0, 0, 6, mirrored, mirrored,
-                 gSpawnStartZoomModel6FlatF760, 2);
+    fx_obj_spawn(x, y, z, 0x0, fx_star_circle6_spread_156, 0x207D, 10, 0, 6, mirrored, mirrored,
+                 gFxStarCircle6Spread156Start, 3);
 }
 
-void spawn_cb_0818f50c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_star_circle6_spread_140(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model8_turn_rem6_f50c, 0x20A7, 1, 0, 8, mirrored, mirrored,
-                 gSpawnStartZoomModel8TurnRem6F50c, 4);
+    fx_obj_spawn(x, y, z, 0x0, fx_star_circle6_spread_140, 0x207D, 10, 0, 6, mirrored, mirrored,
+                 gFxStarCircle6Spread140Start, 3);
 }
 
-void spawn_cb_0818f2d0(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_star_circle6_spread_125(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model4_turn45_f2d0, 0x20A7, 0, 0, 4, mirrored, mirrored,
-                 gSpawnStartZoomModel4Turn45F2d0, 2);
+    fx_obj_spawn(x, y, z, 0x0, fx_star_circle6_spread_125, 0x207D, 10, 0, 6, mirrored, mirrored,
+                 gFxStarCircle6Spread125Start, 3);
 }
 
-void spawn_cb_0818f07c(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_spiky_flash_grow_large(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model6_turn_rem6_f07c, 0x20A7, 1, 0, 6, mirrored, mirrored,
-                 gSpawnStartZoomModel6TurnRem6F07c, 4);
+    fx_obj_spawn(x, y, z, 0x9, fx_spiky_flash_grow_large, 0x20AE, 1, 0, 1, mirrored, mirrored,
+                 gFxSpikyFlashGrowLargeStart, 2);
 }
 
-void spawn_cb_0818ee48(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_spiky_flash_grow_tiny(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x0, obj_zoom_model2_flat_ee48, 0x20A7, 0, 0, 2, mirrored, mirrored,
-                 gSpawnStartZoomModel2FlatEe48, 2);
+    fx_obj_spawn(x, y, z, 0x9, fx_spiky_flash_grow_tiny, 0x20AE, 1, 0, 1, mirrored, mirrored,
+                 gFxSpikyFlashGrowTinyStart, 2);
 }
 
-void spawn_cb_0818ebf4(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_sparkle_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0xF, obj_zoom_model5_turn_rem6_ebf4, 0x20A7, 1, 0, 5, mirrored, mirrored,
-                 gSpawnStartZoomModel5TurnRem6Ebf4, 4);
+    fx_obj_spawn(x, y, z, 0x0, fx_sparkle_circle8_spread, 0x20AE, 0, 0, 8, mirrored, mirrored,
+                 gFxSparkleCircle8SpreadStart, 2);
 }
 
-void spawn_cb_0818ead4(u32 x, u32 y, u32 z, u32 mirrored)
+void spawn_fx_sparkle_circle6_spread(u32 x, u32 y, u32 z, u32 mirrored)
 {
-    fx_obj_spawn(x, y, z, 0x13, obj_point1_zoom_step31_ead4, 0x20A7, 2, 0, 1, mirrored, mirrored,
-                 gSpawnStartPoint1ZoomStep31Ead4, 2);
+    fx_obj_spawn(x, y, z, 0x0, fx_sparkle_circle6_spread, 0x20AE, 0, 0, 6, mirrored, mirrored,
+                 gFxSparkleCircle6SpreadStart, 2);
+}
+
+void spawn_fx_star_twins_shrink_156_flip(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_star_twins_shrink_156_flip, 0x207D, 13, 0, 1, mirrored, mirrored,
+                 gFxStarTwinsShrink156FlipStart, 2);
+}
+
+void spawn_fx_star_twins_shrink_156(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_star_twins_shrink_156, 0x207D, 13, 0, 1, mirrored, 0,
+                 gFxStarTwinsShrink156Start, 2);
+}
+
+void spawn_fx_star_twins_shrink_140_flip(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_star_twins_shrink_140_flip, 0x207D, 13, 0, 1, mirrored, mirrored,
+                 gFxStarTwinsShrink140FlipStart, 2);
+}
+
+void spawn_fx_star_twins_shrink_140(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_star_twins_shrink_140, 0x207D, 13, 0, 1, mirrored, 0,
+                 gFxStarTwinsShrink140Start, 2);
+}
+
+void spawn_fx_star_twins_shrink_125_flip(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_star_twins_shrink_125_flip, 0x207D, 13, 0, 1, mirrored, mirrored,
+                 gFxStarTwinsShrink125FlipStart, 2);
+}
+
+void spawn_fx_star_twins_shrink_125(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_star_twins_shrink_125, 0x207D, 13, 0, 1, mirrored, 0,
+                 gFxStarTwinsShrink125Start, 2);
+}
+
+void spawn_fx_red_disc_spin_grow(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x25, fx_red_disc_spin_grow, 0x20AC, 0, 0, 1, mirrored, mirrored,
+                 gFxRedDiscSpinGrowStart, 3);
+}
+
+void spawn_fx_blue_disc_spin_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x25, fx_blue_disc_spin_shrink, 0x20AC, 1, 0, 1, mirrored, mirrored,
+                 gFxBlueDiscSpinShrinkStart, 3);
+}
+
+void spawn_fx_blue_drops(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x15, fx_blue_drops, 0x20AC, 3, 0, 1, mirrored, mirrored, gFxBlueDropsStart, 1);
+}
+
+void spawn_fx_red_drops(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x15, fx_red_drops, 0x20AC, 2, 0, 1, mirrored, mirrored, gFxRedDropsStart, 1);
+}
+
+void spawn_fx_green_smoke_ring4_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_green_smoke_ring4_spread, 0x20AB, 0, 0, 4, mirrored, 0,
+                 gFxGreenSmokeRing4SpreadStart, 3);
+}
+
+void spawn_fx_yellow_twinkle_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_yellow_twinkle_circle8_spread, 0x20AA, 0, 0, 8, mirrored, mirrored,
+                 gFxYellowTwinkleCircle8SpreadStart, 2);
+}
+
+void spawn_fx_yellow_spark_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_yellow_spark_circle8_spread, 0x20AA, 1, 0, 8, mirrored, mirrored,
+                 gFxYellowSparkCircle8SpreadStart, 4);
+}
+
+void spawn_fx_yellow_flash_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_yellow_flash_shrink, 0x20AA, 2, 0, 1, mirrored, mirrored,
+                 gFxYellowFlashShrinkStart, 2);
+}
+
+void spawn_fx_yellow_rays_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xB, fx_yellow_rays_shrink, 0x20AA, 3, 0, 1, mirrored, mirrored,
+                 gFxYellowRaysShrinkStart, 2);
+}
+
+void spawn_fx_gold_twinkle_circle4_turn(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_gold_twinkle_circle4_turn, 0x20A8, 0, 0, 4, mirrored, mirrored,
+                 gFxGoldTwinkleCircle4TurnStart, 3);
+}
+
+void spawn_fx_white_twinkle_circle4_turn(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_white_twinkle_circle4_turn, 0x20A9, 0, 0, 4, mirrored, mirrored,
+                 gFxWhiteTwinkleCircle4TurnStart, 3);
+}
+
+void spawn_fx_white_ring_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_white_ring_shrink, 0x20A9, 1, 0, 1, mirrored, mirrored,
+                 gFxWhiteRingShrinkStart, 2);
+}
+
+void spawn_fx_white_rays_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x11, fx_white_rays_shrink, 0x20A9, 2, 0, 1, mirrored, mirrored,
+                 gFxWhiteRaysShrinkStart, 2);
+}
+
+void spawn_fx_gold_twinkle_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_gold_twinkle_circle8_spread, 0x20A8, 0, 0, 8, mirrored, mirrored,
+                 gFxGoldTwinkleCircle8SpreadStart, 2);
+}
+
+void spawn_fx_red_spark_circle4_spread_2(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_red_spark_circle4_spread_2, 0x20A8, 4, 0, 4, mirrored, mirrored,
+                 gFxRedSparkCircle4Spread2Start, 4);
+}
+
+void spawn_fx_green_spark_circle4_spread_2(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_green_spark_circle4_spread_2, 0x20A8, 1, 0, 4, mirrored, mirrored,
+                 gFxGreenSparkCircle4Spread2Start, 4);
+}
+
+void spawn_fx_gold_flash_shrink_large(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_gold_flash_shrink_large, 0x20A8, 2, 0, 1, mirrored, mirrored,
+                 gFxGoldFlashShrinkLargeStart, 2);
+}
+
+void spawn_fx_gold_rays_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xB, fx_gold_rays_shrink, 0x20A8, 3, 0, 1, mirrored, mirrored,
+                 gFxGoldRaysShrinkStart, 2);
+}
+
+void spawn_fx_gold_twinkle_circle6_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_gold_twinkle_circle6_spread, 0x20A8, 0, 0, 6, mirrored, mirrored,
+                 gFxGoldTwinkleCircle6SpreadStart, 2);
+}
+
+void spawn_fx_red_spark_circle4_spread_1(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_red_spark_circle4_spread_1, 0x20A8, 4, 0, 4, mirrored, mirrored,
+                 gFxRedSparkCircle4Spread1Start, 4);
+}
+
+void spawn_fx_green_spark_circle4_spread_1(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_green_spark_circle4_spread_1, 0x20A8, 1, 0, 4, mirrored, mirrored,
+                 gFxGreenSparkCircle4Spread1Start, 4);
+}
+
+void spawn_fx_gold_twinkle_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_gold_twinkle_circle4_spread, 0x20A8, 0, 0, 4, mirrored, mirrored,
+                 gFxGoldTwinkleCircle4SpreadStart, 2);
+}
+
+void spawn_fx_red_spark_circle3_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_red_spark_circle3_spread, 0x20A8, 4, 0, 3, mirrored, mirrored,
+                 gFxRedSparkCircle3SpreadStart, 4);
+}
+
+void spawn_fx_green_spark_circle3_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_green_spark_circle3_spread, 0x20A8, 1, 0, 3, mirrored, mirrored,
+                 gFxGreenSparkCircle3SpreadStart, 4);
+}
+
+void spawn_fx_gold_twinkle_pair_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_gold_twinkle_pair_spread, 0x20A8, 0, 0, 2, mirrored, mirrored,
+                 gFxGoldTwinklePairSpreadStart, 2);
+}
+
+void spawn_fx_red_spark_pair_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_red_spark_pair_spread, 0x20A8, 4, 0, 2, mirrored, mirrored,
+                 gFxRedSparkPairSpreadStart, 4);
+}
+
+void spawn_fx_green_spark_pair_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_green_spark_pair_spread, 0x20A8, 1, 0, 2, mirrored, mirrored,
+                 gFxGreenSparkPairSpreadStart, 4);
+}
+
+void spawn_fx_gold_flash_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_gold_flash_shrink, 0x20A8, 2, 0, 1, mirrored, mirrored,
+                 gFxGoldFlashShrinkStart, 2);
+}
+
+void spawn_fx_white_twinkle_circle8_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_white_twinkle_circle8_spread, 0x20A7, 0, 0, 8, mirrored, mirrored,
+                 gFxWhiteTwinkleCircle8SpreadStart, 2);
+}
+
+void spawn_fx_blue_spark_circle8_spread_2(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_blue_spark_circle8_spread_2, 0x20A7, 1, 0, 8, mirrored, mirrored,
+                 gFxBlueSparkCircle8Spread2Start, 4);
+}
+
+void spawn_fx_blue_flash_shrink_large(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_blue_flash_shrink_large, 0x20A7, 2, 0, 1, mirrored, mirrored,
+                 gFxBlueFlashShrinkLargeStart, 2);
+}
+
+void spawn_fx_blue_rays_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xB, fx_blue_rays_shrink, 0x20A7, 3, 0, 1, mirrored, mirrored,
+                 gFxBlueRaysShrinkStart, 2);
+}
+
+void spawn_fx_white_twinkle_circle6_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_white_twinkle_circle6_spread, 0x20A7, 0, 0, 6, mirrored, mirrored,
+                 gFxWhiteTwinkleCircle6SpreadStart, 2);
+}
+
+void spawn_fx_blue_spark_circle8_spread_1(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_blue_spark_circle8_spread_1, 0x20A7, 1, 0, 8, mirrored, mirrored,
+                 gFxBlueSparkCircle8Spread1Start, 4);
+}
+
+void spawn_fx_white_twinkle_circle4_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_white_twinkle_circle4_spread, 0x20A7, 0, 0, 4, mirrored, mirrored,
+                 gFxWhiteTwinkleCircle4SpreadStart, 2);
+}
+
+void spawn_fx_blue_spark_circle6_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_blue_spark_circle6_spread, 0x20A7, 1, 0, 6, mirrored, mirrored,
+                 gFxBlueSparkCircle6SpreadStart, 4);
+}
+
+void spawn_fx_white_twinkle_pair_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x0, fx_white_twinkle_pair_spread, 0x20A7, 0, 0, 2, mirrored, mirrored,
+                 gFxWhiteTwinklePairSpreadStart, 2);
+}
+
+void spawn_fx_blue_spark_circle5_spread(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0xF, fx_blue_spark_circle5_spread, 0x20A7, 1, 0, 5, mirrored, mirrored,
+                 gFxBlueSparkCircle5SpreadStart, 4);
+}
+
+void spawn_fx_blue_flash_shrink(u32 x, u32 y, u32 z, u32 mirrored)
+{
+    fx_obj_spawn(x, y, z, 0x13, fx_blue_flash_shrink, 0x20A7, 2, 0, 1, mirrored, mirrored,
+                 gFxBlueFlashShrinkStart, 2);
 }

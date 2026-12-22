@@ -7,18 +7,18 @@ struct PointModel;
 
 /* Single points and models that drift at a constant speed, fall or spin. */
 
-void obj_drift_point_ceac(struct PointModel *obj);
-void obj_drift_point_cfe0(struct PointModel *obj);
-void obj_drift_point_d114(struct PointModel *obj);
-void obj_drift_point_d248(struct PointModel *obj);
-void obj_drift_x_point_d37c(struct PointModel *obj);
-void obj_sized_point_d494(struct PointModel *obj);
-void obj_tilt_model5_d5a0(struct PointModel *obj);
-void obj_tilt_model5_d798(struct PointModel *obj);
-void obj_spin_model4_d990(struct PointModel *obj);
-void obj_zoom_model8_dbf0(struct PointModel *obj);
-void obj_fixed_point_de6c(struct PointModel *obj);
-void obj_fixed_point_df7c(struct PointModel *obj);
-void obj_perm_spin8_e08c(struct PointModel *obj);
+void fx_dust_drift_left(struct PointModel *obj);
+void fx_dust_drift_right(struct PointModel *obj);
+void fx_smoke_drift_left(struct PointModel *obj);
+void fx_smoke_drift_right(struct PointModel *obj);
+void fx_dust_slide_left(struct PointModel *obj);
+void fx_smoke_hold(struct PointModel *obj);
+void fx_hot_rock_spray5_high(struct PointModel *obj);
+void fx_hot_rock_spray5_low(struct PointModel *obj);
+void fx_speck_ring4_gather(struct PointModel *obj);
+void fx_dust_ring8_spread_large(struct PointModel *obj);
+void fx_smoke_hold_high(struct PointModel *obj);
+void fx_dust_hold_high(struct PointModel *obj);
+void fx_speck_circle8_gather(struct PointModel *obj);
 
 #endif /* GUARD_EFFECT_POINT_MODEL_DRIFT_FIXED_H */

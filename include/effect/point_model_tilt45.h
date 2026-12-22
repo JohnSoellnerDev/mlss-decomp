@@ -7,19 +7,19 @@ struct PointModel;
 
 /* Points and zoom models turned 45 degrees and tilted. */
 
-void obj_point1_sum_4918(struct PointModel *obj);
-void obj_point1_sum_4a28(struct PointModel *obj);
-void obj_zoom_model6_tilt45_4b38(struct PointModel *obj);
-void obj_zoom_model8_tilt45_4d74(struct PointModel *obj);
-void obj_zoom_model8_tilt45_4fb0(struct PointModel *obj);
-void obj_point1_sum_51ec(struct PointModel *obj);
-void obj_point1_sum_52fc(struct PointModel *obj);
-void obj_point1_sum_540c(struct PointModel *obj);
-void obj_point1_sum_551c(struct PointModel *obj);
-void obj_point1_sum_562c(struct PointModel *obj);
-void obj_point1_sum_573c(struct PointModel *obj);
-void obj_point1_sum_584c(struct PointModel *obj);
-void obj_zoom_model8_tilt22_595c(struct PointModel *obj);
-void obj_point1_decay_5ba4(struct PointModel *obj);
+void fx_shock_ring_grow_small(struct PointModel *obj);
+void fx_shock_ring_grow_large(struct PointModel *obj);
+void fx_ember_circle6_spread(struct PointModel *obj);
+void fx_ember_circle8_spread(struct PointModel *obj);
+void fx_big_ember_circle8_spread(struct PointModel *obj);
+void fx_explosion_grow(struct PointModel *obj);
+void fx_fire_ring_grow_small(struct PointModel *obj);
+void fx_fire_ring_grow_large(struct PointModel *obj);
+void fx_flares_grow_small(struct PointModel *obj);
+void fx_flares_grow_medium(struct PointModel *obj);
+void fx_flares_grow_large(struct PointModel *obj);
+void fx_explosion_grow_long(struct PointModel *obj);
+void fx_blue_spark_ring8_spread(struct PointModel *obj);
+void fx_storm_ball_flat_grow(struct PointModel *obj);
 
 #endif /* GUARD_EFFECT_POINT_MODEL_TILT45_H */

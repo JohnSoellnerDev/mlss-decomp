@@ -7,18 +7,18 @@ struct PointModel;
 
 /* Points that change height, fall or drift, and turning zoom bursts. */
 
-void obj_pulse_zoom_point(struct PointModel *obj);
-void obj_grow_zoom_point(struct PointModel *obj);
-void obj_turn_zoom4_5830(struct PointModel *obj);
-void obj_drift_y_60c0(struct PointModel *obj);
-void obj_drift_y_3060(struct PointModel *obj);
-void obj_drift_y_1830(struct PointModel *obj);
-void obj_fall_y_60c0(struct PointModel *obj);
-void obj_fall_y_3060(struct PointModel *obj);
-void obj_fall_y_1830(struct PointModel *obj);
-void obj_tilt_zoom8_6128(struct PointModel *obj);
-void obj_turn_zoom4_6310(struct PointModel *obj);
-void obj_tilt_zoom8_6560(struct PointModel *obj);
-void obj_turn_zoom4_6748(struct PointModel *obj);
+void fx_pink_orb_charge(struct PointModel *obj);
+void fx_pink_orb_burst(struct PointModel *obj);
+void fx_small_star_circle4_spread(struct PointModel *obj);
+void fx_bubble_rise_large(struct PointModel *obj);
+void fx_bubble_rise_medium(struct PointModel *obj);
+void fx_bubble_rise_small(struct PointModel *obj);
+void fx_bubble_drop_large(struct PointModel *obj);
+void fx_bubble_drop_medium(struct PointModel *obj);
+void fx_bubble_drop_small(struct PointModel *obj);
+void fx_smoke_circle8_spread(struct PointModel *obj);
+void fx_smoke_circle4_spread(struct PointModel *obj);
+void fx_dust_circle8_spread(struct PointModel *obj);
+void fx_dust_circle4_spread(struct PointModel *obj);
 
 #endif /* GUARD_EFFECT_POINT_MODEL_HEIGHT_TURN_H */

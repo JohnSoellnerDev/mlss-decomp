@@ -9,7 +9,7 @@
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
    (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in
    obj->data (scale, scale speed, spin, sprite scale). */
-void obj_zoom_model4_turn_rem6_0f3c(struct PointModel *obj)
+void fx_green_spark_circle4_spread_1(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -48,7 +48,7 @@ void obj_zoom_model4_turn_rem6_0f3c(struct PointModel *obj)
  * then drawn around the object (mirrored in X when obj->mirrored is set). The sprite's size fields
  * (scaleX/scaleY) shrink by 6 every frame.
  */
-void obj_zoom_model4_turn_rem6_1190(struct PointModel *obj)
+void fx_red_spark_circle4_spread_1(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -84,9 +84,9 @@ void obj_zoom_model4_turn_rem6_1190(struct PointModel *obj)
 /*
  * Effect update: six sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a decaying
  * step (2/3 per frame), rotated by a yaw of angle 0 and a pitch of angle 64 (laid flat), then drawn around
- * the object (mirrored in X when obj->mirrored is set). Same as obj_zoom_model6_flat_f760.
+ * the object (mirrored in X when obj->mirrored is set). Same as fx_white_twinkle_circle6_spread.
  */
-void obj_zoom_model6_flat_13e4(struct PointModel *obj)
+void fx_gold_twinkle_circle6_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomStep;
@@ -110,7 +110,7 @@ void obj_zoom_model6_flat_13e4(struct PointModel *obj)
 /* Effect update: draws one sprite at its offset (8.8 fixed point) from the object (mirrored in X when
  * obj->mirrored is set) while it shrinks: the sprite scale drops by a speed that slows to 31/32 each frame;
  * state is 2 words in obj->data (sprite scale, shrink speed) followed by the sprite's offset (x, y, z). */
-void obj_point1_rem_step31_1618(struct PointModel *obj)
+void fx_gold_rays_shrink(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -134,7 +134,7 @@ void obj_point1_rem_step31_1618(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
 // obj->mirrored is set); the sprite's scale drops by a step that is damped to 15/16 each frame, so it eases
 // to a stop. State in obj->data: scale, step, then the piece's x, y, z.
-void obj_point1_rem_step15_1738(struct PointModel *obj)
+void fx_gold_flash_shrink_large(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -159,7 +159,7 @@ void obj_point1_rem_step15_1738(struct PointModel *obj)
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
    (64/256) around the x axis, while each sprite's scale drops by 6/256 a frame; state is 4 words in
    obj->data (scale, scale speed, spin, sprite scale). */
-void obj_zoom_model4_turn_rem6_1858(struct PointModel *obj)
+void fx_green_spark_circle4_spread_2(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -196,7 +196,7 @@ void obj_zoom_model4_turn_rem6_1858(struct PointModel *obj)
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
    (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in
    obj->data (scale, scale speed, spin, sprite scale). */
-void obj_zoom_model4_turn_rem6_1aac(struct PointModel *obj)
+void fx_red_spark_circle4_spread_2(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -234,7 +234,7 @@ void obj_zoom_model4_turn_rem6_1aac(struct PointModel *obj)
  * decaying to 2/3 each frame, run through a yaw of angle 0 (no turn) and a fixed pitch (angle 64), then drawn
  * around the object (mirrored in X when obj->mirrored is set).
  */
-void obj_zoom_model8_flat_1d00(struct PointModel *obj)
+void fx_gold_twinkle_circle8_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -258,7 +258,7 @@ void obj_zoom_model8_flat_1d00(struct PointModel *obj)
 /* Effect update: draws one piece at its offset from the object (mirrored when obj->mirrored is set) while its
  * sprite shrinks by a speed that slows to 27/28 each frame; state is 2 words in obj->data (sprite scale,
  * shrink speed), followed by the piece's offset (x, y, z). */
-void obj_point1_rem_step27_1f34(struct PointModel *obj)
+void fx_white_rays_shrink(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;
@@ -296,7 +296,7 @@ void obj_point1_rem_step27_1f34(struct PointModel *obj)
 /* Effect update: draws one piece at its offset from the object (mirrored when obj->mirrored is set) while its
  * sprite shrinks by a speed that slows to 21/22 each frame; state is 2 words in obj->data (sprite scale,
  * shrink speed), followed by the piece's offset (x, y, z). */
-void obj_point1_rem_step21_2058(struct PointModel *obj)
+void fx_white_ring_shrink(struct PointModel *obj)
 {
     s32 x, y, z;
     struct OamNode *oam;

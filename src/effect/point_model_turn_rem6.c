@@ -11,7 +11,7 @@
  * eases off to 31/32 of itself each frame. State in obj->data: scale, step, then the sprite's offset (x, y,
  * z).
  */
-void obj_point1_zoom_step31_ead4(struct PointModel *obj)
+void fx_blue_flash_shrink(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -36,7 +36,7 @@ void obj_point1_zoom_step31_ead4(struct PointModel *obj)
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
    (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in
    obj->data (scale, scale speed, spin, sprite scale). */
-void obj_zoom_model5_turn_rem6_ebf4(struct PointModel *obj)
+void fx_blue_spark_circle5_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -73,7 +73,7 @@ void obj_zoom_model5_turn_rem6_ebf4(struct PointModel *obj)
    frame), turned by angle 0 around the vertical axis and tipped over a quarter turn (64/256)
    around the x axis so they lie flat; state is 2 words in obj->data (scale, scale speed),
    followed by each piece's offset (x, y, z). */
-void obj_zoom_model2_flat_ee48(struct PointModel *obj)
+void fx_white_twinkle_pair_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -98,7 +98,7 @@ void obj_zoom_model2_flat_ee48(struct PointModel *obj)
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
    (64/256) around the x axis, while each sprite's scale drops by 6/256 a frame; state is 4 words in
    obj->data (scale, scale speed, spin, sprite scale). */
-void obj_zoom_model6_turn_rem6_f07c(struct PointModel *obj)
+void fx_blue_spark_circle6_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -136,7 +136,7 @@ void obj_zoom_model6_turn_rem6_f07c(struct PointModel *obj)
  * decaying to 2/3 each frame, rotated by a fixed yaw (angle 32, 45 degrees) and pitch (angle 64), then drawn
  * around the object (mirrored in X when obj->mirrored is set).
  */
-void obj_zoom_model4_turn45_f2d0(struct PointModel *obj)
+void fx_white_twinkle_circle4_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -161,7 +161,7 @@ void obj_zoom_model4_turn45_f2d0(struct PointModel *obj)
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
    (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in
    obj->data (scale, scale speed, spin, sprite scale). */
-void obj_zoom_model8_turn_rem6_f50c(struct PointModel *obj)
+void fx_blue_spark_circle8_spread_1(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -199,7 +199,7 @@ void obj_zoom_model8_turn_rem6_f50c(struct PointModel *obj)
  * step (2/3 per frame), rotated by a yaw of angle 0 and a pitch of angle 64 (laid flat), then drawn around
  * the object (mirrored in X when obj->mirrored is set).
  */
-void obj_zoom_model6_flat_f760(struct PointModel *obj)
+void fx_white_twinkle_circle6_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomStep;
@@ -225,7 +225,7 @@ void obj_zoom_model6_flat_f760(struct PointModel *obj)
  * obj->mirrored is set) and shrinks its scale by a step that slows to 31/32 each frame. State in obj->data:
  * scale, scale step, then the sprite's offset (x, y, z).
  */
-void obj_point1_zoom_step31_f994(struct PointModel *obj)
+void fx_blue_rays_shrink(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -249,7 +249,7 @@ void obj_point1_zoom_step31_f994(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
 // obj->mirrored is set); the sprite's scale drops by a step that is damped to 15/16 each frame, so it eases
 // to a stop. State in obj->data: scale, step, then the piece's x, y, z.
-void obj_point1_zoom_step15_fab4(struct PointModel *obj)
+void fx_blue_flash_shrink_large(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -277,7 +277,7 @@ void obj_point1_zoom_step15_fab4(struct PointModel *obj)
  * offset by the object's position and placed on screen through the camera. Each frame the scale grows by its
  * growth, which slows to 6/7, the angle turns back by 4 and the size (sprite->scaleX/scaleY) drops by 6.
  */
-void obj_zoom_model8_turn_rem6_fbd4(struct PointModel *obj)
+void fx_blue_spark_circle8_spread_2(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleStep;
@@ -314,7 +314,7 @@ void obj_zoom_model8_turn_rem6_fbd4(struct PointModel *obj)
    frame), turned by angle 0 around the vertical axis and tipped over a quarter turn (64/256)
    around the x axis so they lie flat; state is 2 words in obj->data (scale, scale speed),
    followed by each piece's offset (x, y, z). */
-void obj_zoom_model8_flat_fe28(struct PointModel *obj)
+void fx_white_twinkle_circle8_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -336,12 +336,12 @@ void obj_zoom_model8_flat_fe28(struct PointModel *obj)
 }
 
 /*
- * Effect update (same as obj_point1_zoom_step31_f994): draws one sprite at its
+ * Effect update (same as fx_blue_rays_shrink): draws one sprite at its
  * 8.8 fixed-point offset from the object and shrinks its scale by a step that
  * slows to 31/32 each frame. State in obj->data: scale, scale step, then the
  * sprite's offset (x, y, z).
  */
-void obj_point1_zoom_step31_005c(struct PointModel *obj)
+void fx_gold_flash_shrink(struct PointModel *obj)
 {
     u32 *data;
     struct Sprite *sprite;
@@ -363,12 +363,12 @@ void obj_point1_zoom_step31_005c(struct PointModel *obj)
 }
 
 /*
- * Same as obj_zoom_model8_turn_rem6_fbd4 with 2 sprites: obj->data holds a scale, its growth, a turn angle
+ * Same as fx_blue_spark_circle8_spread_2 with 2 sprites: obj->data holds a scale, its growth, a turn angle
  * and the sprites' size, then 2 x/y/z points, each scaled, turned about the vertical axis, tipped a quarter
  * turn, mirrored when flipped, offset by the object's position and placed through the camera. Each frame the
  * growth slows to 6/7, the angle turns back by 4 and the size (sprite->scaleX/scaleY) drops by 6.
  */
-void obj_zoom_model2_turn_rem6_017c(struct PointModel *obj)
+void fx_green_spark_pair_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleStep;
@@ -405,7 +405,7 @@ void obj_zoom_model2_turn_rem6_017c(struct PointModel *obj)
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
    (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in
    obj->data (scale, scale speed, spin, sprite scale). */
-void obj_zoom_model2_turn_rem6_03d0(struct PointModel *obj)
+void fx_red_spark_pair_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -443,7 +443,7 @@ void obj_zoom_model2_turn_rem6_03d0(struct PointModel *obj)
  * velocity (2/3 per frame), rotated by yaw angle 0 and pitch angle 64, then drawn around the object (mirrored
  * in X when obj->mirrored is set).
  */
-void obj_zoom_model2_flat_0624(struct PointModel *obj)
+void fx_gold_twinkle_pair_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -468,7 +468,7 @@ void obj_zoom_model2_flat_0624(struct PointModel *obj)
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
    (64/256) around the x axis, while each sprite shrinks by 6/256 a frame; state is 4 words in
    obj->data (scale, scale speed, spin, sprite scale). */
-void obj_zoom_model3_turn_rem6_0858(struct PointModel *obj)
+void fx_green_spark_circle3_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -505,7 +505,7 @@ void obj_zoom_model3_turn_rem6_0858(struct PointModel *obj)
    spin around the vertical axis (backwards, 4/256 a frame) and are tipped over a quarter turn
    (64/256) around the x axis, while each sprite's scale drops by 6/256 a frame; state is 4 words in
    obj->data (scale, scale speed, spin, sprite scale). */
-void obj_zoom_model3_turn_rem6_0aac(struct PointModel *obj)
+void fx_red_spark_circle3_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -541,7 +541,7 @@ void obj_zoom_model3_turn_rem6_0aac(struct PointModel *obj)
 /* Effect update: draws 4 pieces that spread out (scale grows by a speed that slows to 2/3 each frame),
    turned an eighth turn (32/256) around the vertical axis and tipped over a quarter turn (64/256)
    around the x axis; state is 2 words in obj->data (scale, scale speed). */
-void obj_zoom_model4_turn45_0d00(struct PointModel *obj)
+void fx_gold_twinkle_circle4_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;

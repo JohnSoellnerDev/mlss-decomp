@@ -9,7 +9,7 @@
 // One point that drifts with a constant speed while its sprite shrinks: its x/y offset (8.8) grows by its
 // speed every frame and the sprite's width and height lose 0x10 per frame. State in obj->data: offX, velX,
 // offY, velY, size, then the point's x, y, z.
-void obj_drift_shrink_9050(struct PointModel *obj)
+void fx_flame_drift_shrink(struct PointModel *obj)
 {
     u32 velX;
     u32 velY;
@@ -45,7 +45,7 @@ void obj_drift_shrink_9050(struct PointModel *obj)
  * every frame; obj->mirrored mirrors it in x. The record is left unchanged. State is 4 words in obj->data (x
  * offset, x speed, y offset, y speed), then 3 words (x, y, z) for the piece.
  */
-void obj_drift_point_9190(struct PointModel *obj)
+void fx_dark_smoke_drift_right(struct PointModel *obj)
 {
     u32 *data;
     s32 velX;
@@ -73,7 +73,7 @@ void obj_drift_point_9190(struct PointModel *obj)
  * 12/256 turn around the x axis (y/z plane). The zoom grows by its speed every frame and the speed
  * drops to 7/8; state is 2 words in obj->data (zoom, zoom speed), then 3 words per piece.
  */
-void obj_zoom_tilt_model2_92b4(struct PointModel *obj)
+void fx_smoke_pair_spread_far(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -95,7 +95,7 @@ void obj_zoom_tilt_model2_92b4(struct PointModel *obj)
 
 /* Effect update: draws 2 pieces that spread out (scale grows by a speed that slows to 7/8 each frame),
    tilted by the fixed angle 12/256 around the x axis; state is 2 words in obj->data (scale, scale speed). */
-void obj_zoom_tilt_model2_948c(struct PointModel *obj)
+void fx_dust_pair_spread_far(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -118,7 +118,7 @@ void obj_zoom_tilt_model2_948c(struct PointModel *obj)
 // Effect update for one point that drifts and grows. Each frame its x/y offset (8.8) moves by its
 // speed, and the sprite's x and y scale grow by 0x10 (1/16). State in obj->data: offset x, speed x,
 // offset y, speed y, scale, then the point's base offset (x, y, z).
-void obj_drift_grow_9664(struct PointModel *obj)
+void fx_flame_sink_grow(struct PointModel *obj)
 {
     u32 *data;
     s32 offX;
@@ -152,7 +152,7 @@ void obj_drift_grow_9664(struct PointModel *obj)
 // One point that drifts and spins: its x/y offset grows by its speed every frame and the sprite turns 4/256
 // of a turn per frame (the other way when mirrored). After 10 frames the sprite's scale shrinks by 0x10 per
 // frame. State in obj->data: offX, velX, offY, velY, angle, scale, frames, then the point's x, y, z.
-void obj_drift_spin_late_shrink_97a4(struct PointModel *obj)
+void fx_small_star_drift_spin(struct PointModel *obj)
 {
     u32 *data;
     s32 offX;
@@ -199,7 +199,7 @@ void obj_drift_spin_late_shrink_97a4(struct PointModel *obj)
 // the sprite turns 3/256 of a turn per frame (the other way when mirrored). After 52 frames the step becomes
 // -0x10 and the sprite shrinks. State in obj->data: scale, scaleStep, frames, angle, then the point's x, y,
 // z.
-void obj_grow_spin_shrink_9924(struct PointModel *obj)
+void fx_star_cluster_spin(struct PointModel *obj)
 {
     u32 *data;
     s32 scale;
@@ -242,7 +242,7 @@ void obj_grow_spin_shrink_9924(struct PointModel *obj)
  * object (mirrored in X when obj->mirrored is set). The sprite's size fields (scaleX/scaleY) grow by 10 every
  * frame.
  */
-void obj_zoom_spin6_9a84(struct PointModel *obj)
+void fx_big_star_circle6_spin_fast(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -278,7 +278,7 @@ void obj_zoom_spin6_9a84(struct PointModel *obj)
    (backwards, 3/256 a frame) and are tipped over a quarter turn (64/256) around the x axis, while
    each sprite grows by 8/256 a frame up to double size; state is 4 words in obj->data
    (scale, scale speed, spin, sprite scale). */
-void obj_zoom_spin6_9cc8(struct PointModel *obj)
+void fx_big_star_circle6_spin_slow(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -314,7 +314,7 @@ void obj_zoom_spin6_9cc8(struct PointModel *obj)
     *data = spriteScale;
 }
 
-void obj_spin_zoom5_9f20(struct PointModel *obj)
+void fx_brown_speck_ring5_converge(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
@@ -350,7 +350,7 @@ void obj_spin_zoom5_9f20(struct PointModel *obj)
 /* One point that grows and spins: the sprite's x/y scale (8.8) grows by 0x10 per frame up to
  * 0x100, and its rotation grows by 0x10 per frame (the other way round when mirrored). State is 2 words in
  * obj->data (scale, angle), then the point's 3 offset words. */
-void obj_grow_spin_point_a1d4(struct PointModel *obj)
+void fx_fire_burst_grow(struct PointModel *obj)
 {
     u32 *data;
     s32 scale;

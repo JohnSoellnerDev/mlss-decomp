@@ -8,7 +8,7 @@
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
  * holds the step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_sum_4918(struct PointModel *obj)
+void fx_shock_ring_grow_small(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -31,7 +31,7 @@ void obj_point1_sum_4918(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
  * holds the step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_sum_4a28(struct PointModel *obj)
+void fx_shock_ring_grow_large(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -56,7 +56,7 @@ void obj_point1_sum_4a28(struct PointModel *obj)
  * velocity (2/3 per frame), rotated by a fixed yaw (angle 32) and pitch (angle 64), then drawn around the
  * object (mirrored in X when obj->mirrored is set).
  */
-void obj_zoom_model6_tilt45_4b38(struct PointModel *obj)
+void fx_ember_circle6_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -82,7 +82,7 @@ void obj_zoom_model6_tilt45_4b38(struct PointModel *obj)
  * decaying to 2/3 each frame, rotated by a fixed yaw (angle 32, 45 degrees) and pitch (angle 64), then drawn
  * around the object (mirrored in X when obj->mirrored is set).
  */
-void obj_zoom_model8_tilt45_4d74(struct PointModel *obj)
+void fx_ember_circle8_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -106,9 +106,9 @@ void obj_zoom_model8_tilt45_4d74(struct PointModel *obj)
 /*
  * Effect update: eight sprites whose offsets (8.8 fixed point) are scaled by a zoom that grows by a velocity
  * decaying to 2/3 each frame, rotated by a fixed yaw (angle 32, 45 degrees) and pitch (angle 64), then drawn
- * around the object (mirrored in X when obj->mirrored is set). Same code as obj_zoom_model8_tilt45_4d74.
+ * around the object (mirrored in X when obj->mirrored is set). Same code as fx_ember_circle8_spread.
  */
-void obj_zoom_model8_tilt45_4fb0(struct PointModel *obj)
+void fx_big_ember_circle8_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -132,7 +132,7 @@ void obj_zoom_model8_tilt45_4fb0(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
  * holds the step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_sum_51ec(struct PointModel *obj)
+void fx_explosion_grow(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -157,7 +157,7 @@ void obj_point1_sum_51ec(struct PointModel *obj)
  * obj->mirrored is set) and grows its scale by a constant speed every frame. State in obj->data: the scale
  * speed, the scale, then the offset (x, y, z).
  */
-void obj_point1_sum_52fc(struct PointModel *obj)
+void fx_fire_ring_grow_small(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleSpeed;
@@ -180,7 +180,7 @@ void obj_point1_sum_52fc(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
  * holds the step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_sum_540c(struct PointModel *obj)
+void fx_fire_ring_grow_large(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -203,7 +203,7 @@ void obj_point1_sum_540c(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
  * holds the step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_sum_551c(struct PointModel *obj)
+void fx_flares_grow_small(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -228,7 +228,7 @@ void obj_point1_sum_551c(struct PointModel *obj)
  * obj->mirrored is set) and grows its scale by a constant speed every frame. State in obj->data: the scale
  * speed, the scale, then the offset (x, y, z).
  */
-void obj_point1_sum_562c(struct PointModel *obj)
+void fx_flares_grow_medium(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleSpeed;
@@ -253,7 +253,7 @@ void obj_point1_sum_562c(struct PointModel *obj)
  * obj->mirrored is set) and changes its scale by a fixed step every frame. State in obj->data: the scale
  * step, the scale, then the offset (x, y, z).
  */
-void obj_point1_sum_573c(struct PointModel *obj)
+void fx_flares_grow_large(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -276,7 +276,7 @@ void obj_point1_sum_573c(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set) and grows (or shrinks) the sprite's scale by a constant step each frame. obj->data
  * holds the step, the current scale, then the piece's offset (x, y, z). */
-void obj_point1_sum_584c(struct PointModel *obj)
+void fx_explosion_grow_long(struct PointModel *obj)
 {
     u32 *data;
     u32 scaleStep;
@@ -301,7 +301,7 @@ void obj_point1_sum_584c(struct PointModel *obj)
  * scaled by the zoom, and mirrored in x when obj->mirrored is set. Then the zoom grows by zoomStep, which
  * shrinks to 2/3 each frame.
  */
-void obj_zoom_model8_tilt22_595c(struct PointModel *obj)
+void fx_blue_spark_ring8_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomStep;
@@ -327,7 +327,7 @@ void obj_zoom_model8_tilt22_595c(struct PointModel *obj)
  * set), then grows it: data[1] (the scale) gains data[0] (the growth rate), which shrinks to 6/7 each frame.
  * The sprite's x scale gets the new scale, its y scale a third.
  */
-void obj_point1_decay_5ba4(struct PointModel *obj)
+void fx_storm_ball_flat_grow(struct PointModel *obj)
 {
     u32 *data;
     s32 growth;

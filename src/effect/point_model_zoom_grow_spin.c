@@ -10,7 +10,7 @@
  * velocity. Each point is scaled, rotated with the table entries at index 0, offset by the object's
  * position and placed through the camera. Then the scale grows by its velocity and the velocity
  * decays by a quarter. */
-void sprite_list_draw(struct PointModel *obj)
+void fx_puff_pair_tiny(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
@@ -31,11 +31,11 @@ void sprite_list_draw(struct PointModel *obj)
     *data = scaleVel;
 }
 
-/* The copy of sprite_list_draw, spawned by spawn_sprite_list_draw_copy: draws a two-point sprite
+/* The copy of fx_puff_pair_tiny, spawned by spawn_fx_puff_pair_small: draws a two-point sprite
  * object. data[0] is its scale (8.8 fixed point) and data[1] the scale's velocity. Each point is
  * scaled, rotated with the table entries at index 0, offset by the object's position and placed
  * through the camera. Then the scale grows by its velocity and the velocity decays by a quarter. */
-void sprite_list_draw_copy(struct PointModel *obj)
+void fx_puff_pair_small(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
@@ -56,12 +56,12 @@ void sprite_list_draw_copy(struct PointModel *obj)
     *data = scaleVel;
 }
 
-/* Draws a two-point sprite object, the same as sprite_list_draw (this copy is spawned by
- * spawn_sprite_list_draw_copy). data[0] is its scale (8.8 fixed point) and data[1] the scale's
+/* Draws a two-point sprite object, the same as fx_puff_pair_tiny (this copy is spawned by
+ * spawn_fx_puff_pair_small). data[0] is its scale (8.8 fixed point) and data[1] the scale's
  * velocity. Each point is scaled, rotated with the table entries at index 0, offset by the object's
  * position and placed through the camera. Then the scale grows by its velocity and the velocity
  * decays by a quarter. */
-void obj_zoom_grow2_3494(struct PointModel *obj)
+void fx_puff_pair_medium(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
@@ -85,7 +85,7 @@ void obj_zoom_grow2_3494(struct PointModel *obj)
 /* Effect update: draws 2 pieces that spread out (scale grows by a speed that slows to 4/5 each frame),
    put through a zero-angle turn around the x axis and lifted 4 pixels; state is 2 words in obj->data
    (scale, scale speed). */
-void obj_zoom_grow2_3678(struct PointModel *obj)
+void fx_puff_pair_large(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -111,7 +111,7 @@ void obj_zoom_grow2_3678(struct PointModel *obj)
  * obj->mirrored is set) and counts its age up, so the sprite's 0x180 - age fields shrink every frame. State
  * in obj->data: an untouched word, the age, then the offset (x, y, z).
  */
-void obj_point_shrink180_3858(struct PointModel *obj)
+void fx_star_toss_shrink(struct PointModel *obj)
 {
     u32 *data;
     u32 keepWord;
@@ -134,7 +134,7 @@ void obj_point_shrink180_3858(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus an 8.8 fixed point offset (x mirrored
  * when obj->mirrored is set) and shrinks the sprite from 1.5x by 1/256 per frame. obj->data holds a word that
  * is kept as it is, the age, then the piece's offset (x, y, z). */
-void obj_point_shrink180_3978(struct PointModel *obj)
+void fx_star_toss_shrink_flip(struct PointModel *obj)
 {
     u32 *data;
     u32 keptWord;
@@ -159,7 +159,7 @@ void obj_point_shrink180_3978(struct PointModel *obj)
  * velocity, rotated by a fixed yaw (angle 32) and pitch (angle 64), then drawn around the object (mirrored in
  * X when obj->mirrored is set). The sprite's 0x180 - age fields shrink every frame.
  */
-void obj_zoom_spin4_3a98(struct PointModel *obj)
+void fx_star_circle4_spread(struct PointModel *obj)
 {
     s32 zoom;
     s32 zoomVel;
@@ -191,7 +191,7 @@ void obj_zoom_spin4_3a98(struct PointModel *obj)
 /* Effect update: draws 2 pieces that spread out (scale grows by a speed that slows to 3/4 each frame),
    put through the x-axis rotation with angle 0 (no tilt); state is 2 words in obj->data (scale,
    scale speed), followed by each piece's offset (x, y, z). */
-void obj_zoom_grow2_3d00(struct PointModel *obj)
+void fx_star_pair_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -214,7 +214,7 @@ void obj_zoom_grow2_3d00(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 fixed point offset (x mirrored
  * when obj->mirrored is set), with no scaling. obj->data holds a word that is written back unchanged, then
  * the piece's offset (x, y, z). */
-void obj_point_fixed_3ed8(struct PointModel *obj)
+void fx_flame_wisp(struct PointModel *obj)
 {
     u32 *data;
     u32 first;
@@ -229,7 +229,7 @@ void obj_point_fixed_3ed8(struct PointModel *obj)
 // Places the one point in the object's data (an 8.8 offset after a header word, mirrored when the
 // object is flipped) at the object's position, through the camera. The header word is written back
 // unchanged.
-void obj_point_fixed_3fd8(struct PointModel *obj)
+void fx_star_fork(struct PointModel *obj)
 {
     u32 *data;
     u32 header;
@@ -241,10 +241,10 @@ void obj_point_fixed_3fd8(struct PointModel *obj)
     *data = header;
 }
 
-// Same as obj_point_fixed_3fd8: places the one point in the object's data (an 8.8 offset after a
+// Same as fx_star_fork: places the one point in the object's data (an 8.8 offset after a
 // header word, mirrored when the object is flipped) at the object's position, through the camera.
 // The header word is written back unchanged.
-void obj_point_fixed_40d8(struct PointModel *obj)
+void fx_star_fork_flip(struct PointModel *obj)
 {
     u32 *data;
     u32 header;
@@ -258,8 +258,8 @@ void obj_point_fixed_40d8(struct PointModel *obj)
 
 // Places the one point in the object's data (an 8.8 offset after a header word, mirrored when the
 // object is flipped) at the object's position, through the camera. The header word is written back
-// unchanged. Same code as obj_point_fixed_3fd8.
-void obj_point_fixed_41d8(struct PointModel *obj)
+// unchanged. Same code as fx_star_fork.
+void fx_ice_drops(struct PointModel *obj)
 {
     u32 *data;
     u32 header;
@@ -274,7 +274,7 @@ void obj_point_fixed_41d8(struct PointModel *obj)
 /* Effect update: draws 5 pieces that spread out (scale grows by a speed that slows to 3/4 each frame),
    tilted by 42/256 of a turn around the x axis and lifted 4 pixels; state is 2 words in obj->data
    (scale, scale speed), followed by each piece's offset (x, y, z). */
-void obj_zoom_tilt5_42d8(struct PointModel *obj)
+void fx_puff_ring5_spread(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -295,7 +295,7 @@ void obj_zoom_tilt5_42d8(struct PointModel *obj)
     *data = scaleSpeed;
 }
 
-void obj_zoom_spin5_44b8(struct PointModel *obj)
+void fx_star_hoop5_spin_100(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -339,7 +339,7 @@ void obj_zoom_spin5_44b8(struct PointModel *obj)
    tilt around the x axis, turn around the y axis and spin around the z axis (spinAngle, +6 a frame).
    Then the sprite lifts and shrinks with rise (rise and frames count up each frame).
    State in obj->data: 5 header words (scale, scaleSpeed, rise, frames, spinAngle), then x, y, z per piece. */
-void obj_zoom_spin5_4794(struct PointModel *obj)
+void fx_star_hoop5_spin_150(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -384,7 +384,7 @@ void obj_zoom_spin5_4794(struct PointModel *obj)
  * spin around the z axis, then drawn at the object's position (mirrored when obj->mirrored is set). The
  * sprite's sprite angle and scale follow progress, which speeds up each frame. State is 5 words in obj->data
  * (scale, scaleSpeed, progress, progressStep, spin), then each piece's offset (x, y, z). */
-void obj_zoom_spin6_4a70(struct PointModel *obj)
+void fx_star_hoop6_spin_200(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -426,7 +426,7 @@ void obj_zoom_spin6_4a70(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus an 8.8 fixed point offset (x mirrored
  * when obj->mirrored is set) and shrinks the sprite from normal size by 1/256 per frame. obj->data holds the
  * age, then the piece's offset (x, y, z). */
-void obj_point_shrink_4d4c(struct PointModel *obj)
+void fx_star_slide_100(struct PointModel *obj)
 {
     u32 *data;
     u32 age;
@@ -446,7 +446,7 @@ void obj_point_shrink_4d4c(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
 // obj->mirrored is set) and shrinks the sprite by one more 1/256 step each frame (scale 0x100 - frames).
 // State in obj->data: the frame count, then the piece's x, y, z.
-void obj_point_shrink_4e60(struct PointModel *obj)
+void fx_star_slide_100_flip(struct PointModel *obj)
 {
     u32 *data;
     u32 frames;
@@ -469,7 +469,7 @@ void obj_point_shrink_4e60(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus an 8.8 fixed point offset (x mirrored
  * when obj->mirrored is set) and shrinks the sprite from 1.5x by 1/256 per frame. obj->data holds the age,
  * then the piece's offset (x, y, z). */
-void obj_point_shrink180_4f74(struct PointModel *obj)
+void fx_star_slide_150(struct PointModel *obj)
 {
     u32 *data;
     u32 age;
@@ -489,7 +489,7 @@ void obj_point_shrink180_4f74(struct PointModel *obj)
 // Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
 // obj->mirrored is set) and shrinks the sprite from 1.5x by one more 1/256 step each frame (scale 0x180 -
 // frames). State in obj->data: the frame count, then the piece's x, y, z.
-void obj_point_shrink180_5088(struct PointModel *obj)
+void fx_star_slide_150_flip(struct PointModel *obj)
 {
     u32 *data;
     u32 frames;
@@ -512,7 +512,7 @@ void obj_point_shrink180_5088(struct PointModel *obj)
  * count goes up and the sprite's x and y scale (scaleX/scaleY) are set to 0x200 - count, so the sprite
  * shrinks from twice its size.
  */
-void obj_point_shrink200_519c(struct PointModel *obj)
+void fx_star_slide_200(struct PointModel *obj)
 {
     u32 *data;
     u32 frame;
@@ -532,7 +532,7 @@ void obj_point_shrink200_519c(struct PointModel *obj)
 /* Effect update: draws one sprite piece at the object's position plus an 8.8 fixed point offset (x mirrored
  * when obj->mirrored is set) and shrinks the sprite from 2x by 1/256 per frame. obj->data holds the age, then
  * the piece's offset (x, y, z). */
-void obj_point_shrink200_52b0(struct PointModel *obj)
+void fx_star_slide_200_flip(struct PointModel *obj)
 {
     u32 *data;
     u32 age;
@@ -551,7 +551,7 @@ void obj_point_shrink200_52b0(struct PointModel *obj)
 
 /* Effect update: draws one sprite piece at the object's position plus its 8.8 offset (x mirrored when
  * obj->mirrored is set), at a fixed size. obj->data holds the piece's offset (x, y, z). */
-void obj_point_fixed_53c4(struct PointModel *obj)
+void fx_star_rise(struct PointModel *obj)
 {
     u32 *data;
 
@@ -565,7 +565,7 @@ void obj_point_fixed_53c4(struct PointModel *obj)
  * count goes up and the sprite's scaleX/scaleY (x/y size) are set to 0x180 - count and 0x100 - count, so the
  * sprite shrinks from a wide start.
  */
-void obj_point_shrink_wide_54b8(struct PointModel *obj)
+void fx_star_rise_shrink(struct PointModel *obj)
 {
     u32 *data;
     u32 frame;
@@ -586,7 +586,7 @@ void obj_point_shrink_wide_54b8(struct PointModel *obj)
 // the object's position (mirrored in x when obj->mirrored is set). The whole effect zooms out: its scale and
 // shrink step grow each frame and its angle keeps spinning. obj->data holds, in order, scale, scaleSpeed,
 // shrink, shrinkSpeed and spin, then the four pieces' offsets (x, y, z).
-void obj_zoom_spin4_55d0(struct PointModel *obj)
+void fx_puff_ring4_spin_125(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleSpeed;
@@ -632,7 +632,7 @@ void obj_zoom_spin4_55d0(struct PointModel *obj)
  * object's position and placed on screen through the camera. Each frame the scale grows by its
  * growth, which shrinks to 3/4, and the angle advances by 3.
  */
-void obj_zoom_tilt6_58c0(struct PointModel *obj)
+void fx_puff_ring6_spin(struct PointModel *obj)
 {
     s32 scale;
     s32 scaleVel;
