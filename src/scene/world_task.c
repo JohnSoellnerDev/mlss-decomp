@@ -318,7 +318,7 @@ void owner_wait_entry(u8 *owner)
     if (world_entry_ready() == 0)
     {
         params = gWorld->params;
-        kind = (u8)params->music;
+        kind = params->music;
         music = params->music;
         if (music > 0)
         {

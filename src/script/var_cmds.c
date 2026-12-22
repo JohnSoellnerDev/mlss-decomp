@@ -1526,7 +1526,7 @@ void update_owner_objects(struct ScriptTask *owner)
             !(thread->flags & (SCRIPT_PAUSED | SCRIPT_SUSPENDED)))
         {
             if (!(*entry)->disabled)
-                advance_obj_motion(*entry, (struct FieldObj **)SCRIPT_ROOM(owner)->entries);
+                advance_obj_motion(*entry, SCRIPT_ROOM(owner)->entries);
         }
         else if ((thread->flags & (FIELD_SCRIPT_BEHAVE | SCRIPT_SUSPENDED | SCRIPT_PAUSED)) ==
                  FIELD_SCRIPT_BEHAVE)
@@ -2147,7 +2147,7 @@ u32 obj_command_dispatch(struct ScriptTask *owner, struct FieldObj *ent, struct 
     case 169:
         return (s8)apply_record_setting(owner, thread, args);
     case 170:
-        obj_anim_tick_queue_tiles((struct Room *)SCRIPT_ROOM(owner), args[0], args[1]);
+        obj_anim_tick_queue_tiles(SCRIPT_ROOM(owner), args[0], args[1]);
         break;
     case 162:
         ((struct SceneBits20A *)SCRIPT_ROOM(owner))->mode = args[0];

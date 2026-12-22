@@ -519,14 +519,14 @@ void pair_b_state_10_1c(struct Room *obj)
     case 4:
     case 5:
     case 6:
-        h = gHopCurveHeights[(s8)obj->step250] << 8;
+        h = gHopCurveHeights[obj->step250] << 8;
         obj->subB->posZ = obj->subA->posZ;
         obj->subB->zOffset = obj->subA->zOffset + h - 0x400;
         obj->subA->sprite->scaleY = h / 32;
         break;
     case 9:
     case 10:
-        follow_obj_move_step(obj, (struct FieldObj *)obj->keys);
+        follow_obj_move_step(obj, obj->keys);
         child_forward_obj_step_motion(obj->subA, obj->entries);
         break;
     }

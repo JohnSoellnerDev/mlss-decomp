@@ -404,8 +404,8 @@ u8 clamp_camera_to_map(struct FieldMap *obj, s16 target_x, s16 target_y)
         cam_y = obj->pixelH[slot] - 160;
         edge_flags |= 2;
     }
-    obj->stepX[slot] = cam_x - (s16)obj->scrollX[slot];
-    obj->stepY[slot] = cam_y - (s16)obj->scrollY[slot];
+    obj->stepX[slot] = cam_x - obj->scrollX[slot];
+    obj->stepY[slot] = cam_y - obj->scrollY[slot];
     return edge_flags;
 }
 
@@ -431,7 +431,7 @@ void map_obj_slots_obj_state_step(struct FieldMap *obj)
     switch ((s16)(obj->phase + 5))
     {
     case 0:
-        *(u8 *)&obj->bgDirty = 1;
+        *&obj->bgDirty = 1;
         copy_rom_block_fixed_dst(obj);
         zero = 0;
         gTileUnpackJob.state = zero;
@@ -899,28 +899,28 @@ void scroll_map_slot(struct FieldMap *obj, u16 slot, s16 a, s16 b)
     s16 i;
     if (!wrap)
     {
-        oldCol = ((s16)obj->scrollX[slot]) >> 4;
-        oldRow = ((s16)obj->scrollY[slot]) >> 4;
-        obj->scrollX[slot] = ((s16)obj->scrollX[slot]) + a;
-        obj->scrollY[slot] = ((s16)obj->scrollY[slot]) + b;
-        if (((s16)obj->scrollX[slot]) < 0)
+        oldCol = obj->scrollX[slot] >> 4;
+        oldRow = obj->scrollY[slot] >> 4;
+        obj->scrollX[slot] = obj->scrollX[slot] + a;
+        obj->scrollY[slot] = obj->scrollY[slot] + b;
+        if (obj->scrollX[slot] < 0)
         {
             obj->scrollX[slot] = 0;
         }
-        else if (((s16)obj->scrollX[slot]) > (obj->pixelW[slot] - 0xF0))
+        else if (obj->scrollX[slot] > (obj->pixelW[slot] - 0xF0))
         {
             obj->scrollX[slot] = obj->pixelW[slot] - 0xF0;
         }
-        if (((s16)obj->scrollY[slot]) < 0)
+        if (obj->scrollY[slot] < 0)
         {
             obj->scrollY[slot] = 0;
         }
-        else if (((s16)obj->scrollY[slot]) > (obj->pixelH[slot] - 0xA0))
+        else if (obj->scrollY[slot] > (obj->pixelH[slot] - 0xA0))
         {
             obj->scrollY[slot] = obj->pixelH[slot] - 0xA0;
         }
-        newCol = ((s16)obj->scrollX[slot]) >> 4;
-        newRow = ((s16)obj->scrollY[slot]) >> 4;
+        newCol = obj->scrollX[slot] >> 4;
+        newRow = obj->scrollY[slot] >> 4;
         if (newCol > oldCol)
         {
             for (i = oldCol + 1; i <= newCol; i++)
@@ -968,34 +968,34 @@ void scroll_map_slot(struct FieldMap *obj, u16 slot, s16 a, s16 b)
     }
     else
     {
-        oldDstCol = ((s16)obj->screenX[slot]) >> 4;
-        oldDstRow = ((s16)obj->screenY[slot]) >> 4;
-        obj->screenX[slot] = ((s16)obj->screenX[slot]) + a;
-        obj->screenY[slot] = ((s16)obj->screenY[slot]) + b;
-        newDstCol = ((s16)obj->screenX[slot]) >> 4;
-        newDstRow = ((s16)obj->screenY[slot]) >> 4;
-        oldCol = ((s16)obj->scrollX[slot]) >> 4;
-        oldRow = ((s16)obj->scrollY[slot]) >> 4;
-        obj->scrollX[slot] = ((s16)obj->scrollX[slot]) + a;
-        obj->scrollY[slot] = ((s16)obj->scrollY[slot]) + b;
-        if (((s16)obj->scrollX[slot]) < 0)
+        oldDstCol = obj->screenX[slot] >> 4;
+        oldDstRow = obj->screenY[slot] >> 4;
+        obj->screenX[slot] = obj->screenX[slot] + a;
+        obj->screenY[slot] = obj->screenY[slot] + b;
+        newDstCol = obj->screenX[slot] >> 4;
+        newDstRow = obj->screenY[slot] >> 4;
+        oldCol = obj->scrollX[slot] >> 4;
+        oldRow = obj->scrollY[slot] >> 4;
+        obj->scrollX[slot] = obj->scrollX[slot] + a;
+        obj->scrollY[slot] = obj->scrollY[slot] + b;
+        if (obj->scrollX[slot] < 0)
         {
             obj->scrollX[slot] += obj->pixelW[slot];
         }
-        else if (((s16)obj->scrollX[slot]) >= obj->pixelW[slot])
+        else if (obj->scrollX[slot] >= obj->pixelW[slot])
         {
             obj->scrollX[slot] -= obj->pixelW[slot];
         }
-        if (((s16)obj->scrollY[slot]) < 0)
+        if (obj->scrollY[slot] < 0)
         {
             obj->scrollY[slot] += obj->pixelH[slot];
         }
-        else if (((s16)obj->scrollY[slot]) >= obj->pixelH[slot])
+        else if (obj->scrollY[slot] >= obj->pixelH[slot])
         {
             obj->scrollY[slot] -= obj->pixelH[slot];
         }
-        newCol = ((s16)obj->scrollX[slot]) >> 4;
-        newRow = ((s16)obj->scrollY[slot]) >> 4;
+        newCol = obj->scrollX[slot] >> 4;
+        newRow = obj->scrollY[slot] >> 4;
         if ((a > 0) && (newDstCol != oldDstCol))
         {
             for (i = 0; i < ((a / 16) + 1); i++)
@@ -1505,23 +1505,23 @@ void redraw_track_tiles(struct MapPicture *obj)
         if (gColumnTable[map->selector].layers[2 - layer] == 0xFFFF)
             continue;
         stride = map->stride[layer];
-        firstCol = ((s16)map->scrollX[layer] >> 4) - 1;
-        firstRow = ((s16)map->scrollY[layer] >> 4) - 1;
+        firstCol = (map->scrollX[layer] >> 4) - 1;
+        firstRow = (map->scrollY[layer] >> 4) - 1;
         cols = 17;
         rows = 13;
-        if (((s16)map->scrollX[layer] >> 4) == 0)
+        if ((map->scrollX[layer] >> 4) == 0)
         {
             cols = 16;
             firstCol++;
         }
-        if (((s16)map->scrollX[layer] >> 4) + 15 > map->mapCols[layer])
+        if ((map->scrollX[layer] >> 4) + 15 > map->mapCols[layer])
             cols--;
-        if (((s16)map->scrollY[layer] >> 4) == 0)
+        if ((map->scrollY[layer] >> 4) == 0)
         {
             rows = 12;
             firstRow++;
         }
-        if (((s16)map->scrollY[layer] >> 4) + 10 > map->mapRows[layer])
+        if ((map->scrollY[layer] >> 4) + 10 > map->mapRows[layer])
             cols--;
         for (row = 0; row < rows; row++)
         {
@@ -2978,8 +2978,8 @@ void map_put_rect(struct FieldMap *obj, u16 layer, u16 *rect)
     u16 y = rect[0] & 0xFF;
     u16 w = rect[1] >> 8;
     u16 h = rect[1] & 0xFF;
-    s16 by = ((s16)obj->scrollY[layer]) >> 4;
-    s16 bx = ((s16)obj->scrollX[layer]) >> 4;
+    s16 by = obj->scrollY[layer] >> 4;
+    s16 bx = obj->scrollX[layer] >> 4;
     u16 k = 2;
     u8 i;
     u8 j;
@@ -3949,7 +3949,7 @@ void map_obj_loader_step(struct MenuMap *obj)
     switch ((s16)(obj->phase + 5))
     {
     case 0:
-        *(u8 *)&obj->bgDirty = 1;
+        *&obj->bgDirty = 1;
         upload_map_palettes(obj);
         zero = 0;
         gTileUnpackJob.state = zero;

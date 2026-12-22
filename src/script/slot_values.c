@@ -189,7 +189,7 @@ u32 world_frame_index(struct BattleScript *owner)
         return -1;
     if (gWorld->active->body.owner != NULL)
     {
-        if (gWorld->stateTask.fn != (void *)state_hero_menu_plain)
+        if (gWorld->stateTask.fn != state_hero_menu_plain)
             return -1;
         return gWorld->active->body.owner->part->slot + 0x11;
     }
@@ -221,7 +221,7 @@ u32 world_frame_index_b(struct BattleScript *owner)
         return -1;
     if (gWorld->active->body.owner != NULL)
     {
-        if (gWorld->stateTask.fn != (void *)state_hero_menu_plain)
+        if (gWorld->stateTask.fn != state_hero_menu_plain)
             return -1;
         return gWorld->active->body.owner->part->slot + 0x11;
     }

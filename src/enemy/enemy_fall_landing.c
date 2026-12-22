@@ -164,7 +164,7 @@ void enemy_hop_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *sta
     if (find_active_entry(owner, &activeIdx) != 0)
         bro = *(owner->entries + activeIdx);
     else
-        bro = *(struct FieldObj **)(owner + (owner->playerSteers) * 4 + 0x28);
+        bro = *(owner->entries + owner->playerSteers);
     start_move_to_3d(ent, dx, dy, z, speed, (u8)1);
     obj_set_cell_coord(ent, 0, 2);
     ent->state = 1;

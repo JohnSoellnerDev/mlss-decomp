@@ -4,14 +4,14 @@
 #include "global.h"
 #include "stack_arg.h"
 
-struct Desc;
+struct FieldObj;
 struct Room;
 
 /* Scene object sprites: sprite entries, hit lookup, description entries, the item message, palettes and
  * sprite setup. */
 
 void obj_fill_sprite_entry(struct Room *obj);
-u32 obj_find_hit_entry(struct Room *obj, struct Desc *desc);
+u32 obj_find_hit_entry(struct Room *obj, struct FieldObj *entry);
 void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 count, ByteArg unused,
                            ByteArg flagArg);
 void obj_build_message(struct Room *obj, u32 unused, u32 kind, u32 id, u32 flag);

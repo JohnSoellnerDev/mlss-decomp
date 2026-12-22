@@ -496,10 +496,10 @@ void pair_frame_update(struct Room *room)
         case 70:
         case 71:
         case 72:
-            update_sub_state(room, (struct FieldObj *)room->subA);
+            update_sub_state(room, room->subA);
             break;
         default:
-            follow_obj_move_step(room, ((struct FieldObj *)room->keys));
+            follow_obj_move_step(room, room->keys);
             {
                 struct FieldObj *s = room->subA;
 
@@ -526,7 +526,7 @@ void pair_frame_update(struct Room *room)
             update_sub_frame(room, room->subA);
         if (room->subA->u.bro.mini && ((s16)room->subA->action) <= 4)
         {
-            hit = obj_find_hit_entry(room, (struct Desc *)room->subA);
+            hit = obj_find_hit_entry(room, room->subA);
             if (hit != -1)
             {
                 if (room->subA->u.bro.attached->flags.bits.refresh ||
@@ -594,7 +594,7 @@ void pair_frame_update(struct Room *room)
         case 70:
         case 71:
         case 72:
-            update_sub_state(room, (struct FieldObj *)room->subB);
+            update_sub_state(room, room->subB);
             break;
         default:
             anchor_frame_update(room);

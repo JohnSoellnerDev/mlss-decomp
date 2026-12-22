@@ -12,7 +12,7 @@ struct Room;
 void obj_update_contacts(struct Room *room, struct FieldObj *bro, u8 skipEntities);
 u32 obj_follow_step(struct Room *obj);
 void set_dir_and_offsets(struct Room *obj, u8 dir);
-void follow_obj_move_step(struct Room *obj, struct FieldObj *keys);
+void follow_obj_move_step(struct Room *obj, u16 *keys);
 void anchor_frame_update(struct Room *obj);
 void step_offset_244(struct Room *obj);
 void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count);

@@ -2719,21 +2719,21 @@ void obj_update_sprites_e130(struct ScoreDisplay *obj)
     s32 x;
     s32 cos;
 
-    value = (s16)obj->value;
+    value = obj->value;
     digit = (s16)(value / 100);
     hundreds = obj->digits[0];
     if (digit != hundreds->anim - SCORE_DIGIT_RECORD)
     {
         obj_load_record(hundreds, digit + SCORE_DIGIT_RECORD, 0, NULL, 0);
     }
-    value = (s16)obj->value;
+    value = obj->value;
     digit = (s16)(value / 10);
     tens = obj->digits[1];
     if (digit != tens->anim - SCORE_DIGIT_RECORD)
     {
         obj_load_record(tens, (s16)(digit % 10) + SCORE_DIGIT_RECORD, 0, NULL, 0);
     }
-    value = (s16)obj->value;
+    value = obj->value;
     digit = (s16)(value % 10);
     ones = obj->digits[2];
     if (digit != ones->anim - SCORE_DIGIT_RECORD)

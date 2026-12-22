@@ -795,11 +795,11 @@ void load_path_points(struct FieldObj *obj, s16 index)
     s16 *xs;
     s16 *ys;
     u16 count;
-    u8 *countp;
+    s8 *countp;
     s32 zero;
 
     obj->ai.params.path.mode = mode;
-    obj->ai.params.path.unk30_2 = rec[1];
+    obj->ai.params.path.random = rec[1];
     xs = obj->ai.params.path.x;
     ys = obj->ai.params.path.y;
     count = *src;
@@ -807,9 +807,9 @@ void load_path_points(struct FieldObj *obj, s16 index)
     zero = 0;
     *countp = count;
     src++;
-    obj->ai.params.path.unk93 = zero;
-    obj->ai.params.path.unk92 = zero;
-    obj->ai.params.path.unk30_3 = 0;
+    obj->ai.params.path.next = zero;
+    obj->ai.params.path.cur = zero;
+    obj->ai.params.path.backward = 0;
     do
     {
         *xs = *src;
@@ -1703,7 +1703,7 @@ void reset_record_fields(struct FieldObj *obj)
     }
     if ((mask & 4) != 0)
     {
-        cursor = (s8 *)src;
+        cursor = src;
         fields->animSpeed[0] = *cursor; /* unk108[0..3] */
         cursor++;
         fields->animSpeed[1] = *cursor;
@@ -1712,7 +1712,7 @@ void reset_record_fields(struct FieldObj *obj)
         cursor++;
         fields->animSpeed[3] = *cursor;
         cursor++;
-        src = (u8 *)cursor;
+        src = cursor;
     }
     if ((mask & 8) != 0)
     {
@@ -1726,7 +1726,7 @@ void reset_record_fields(struct FieldObj *obj)
     }
     if ((mask & 0x20) != 0)
     {
-        cursor = (s8 *)src;
+        cursor = src;
         fields->length[0] = *cursor; /* wanderSteps[0..1] */
         cursor++;
         fields->length[1] = *cursor;
@@ -1734,8 +1734,8 @@ void reset_record_fields(struct FieldObj *obj)
     }
     if ((mask & 0x40) != 0)
     {
-        *(u8 *)&obj->ai.params.wander.stepXChance = cursor[0];
-        *(u8 *)&obj->ai.params.wander.stepYChance = cursor[1];
+        *&obj->ai.params.wander.stepXChance = cursor[0];
+        *&obj->ai.params.wander.stepYChance = cursor[1];
     }
     highBits = 0xF000;
     highBits &= mask;
@@ -2087,34 +2087,32 @@ u32 box_hit_kind(struct Room *owner, struct FieldObj *other, u16 boxFmt, u16 box
  * front-right corners (back = bodyDepth towards -y), each bodyHeight tall. Returns 1 on the first
  * blocked point, else 0. dir and flags go to tile_blocks_move.
  */
-u8 probe_body_hit(struct FieldObj *ctx, struct FieldObj *obj, s32 x, s32 y, s32 z, u8 dir, u16 *flags)
+u8 probe_body_hit(struct Room *ctx, struct FieldObj *obj, s32 x, s32 y, s32 z, u8 dir, u16 *flags)
 {
     s32 cornerX;
     u32 hit;
 
-    hit = tile_blocks_move((struct Room *)ctx, x, y, z, obj->tileBoxHeight, dir, flags);
+    hit = tile_blocks_move(ctx, x, y, z, obj->tileBoxHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = DIV(obj->tileBoxWidth, 2);
     cornerX = x - cornerX;
-    hit = tile_blocks_move((struct Room *)ctx, cornerX, y - obj->tileBoxDepth, z, obj->tileBoxHeight, dir,
-                           flags);
+    hit = tile_blocks_move(ctx, cornerX, y - obj->tileBoxDepth, z, obj->tileBoxHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = DIV(obj->tileBoxWidth, 2);
     cornerX = cornerX + x;
-    hit = tile_blocks_move((struct Room *)ctx, cornerX, y - obj->tileBoxDepth, z, obj->tileBoxHeight, dir,
-                           flags);
+    hit = tile_blocks_move(ctx, cornerX, y - obj->tileBoxDepth, z, obj->tileBoxHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = DIV(obj->tileBoxWidth, 2);
     cornerX = x - cornerX;
-    hit = tile_blocks_move((struct Room *)ctx, cornerX, y, z, obj->tileBoxHeight, dir, flags);
+    hit = tile_blocks_move(ctx, cornerX, y, z, obj->tileBoxHeight, dir, flags);
     if ((u8)hit != 0)
         return 1;
     cornerX = DIV(obj->tileBoxWidth, 2);
     cornerX = cornerX + x;
-    hit = tile_blocks_move((struct Room *)ctx, cornerX, y, z, obj->tileBoxHeight, dir, flags);
+    hit = tile_blocks_move(ctx, cornerX, y, z, obj->tileBoxHeight, dir, flags);
     return hit;
 }
 
@@ -4001,7 +3999,7 @@ void aim_and_check_overlap(struct Room *owner, struct FieldObj *ent)
     if (sub->ready)
     {
         /* Hit box bytes in 1/16 units: x0, y0, z above, x1, y1, z below. */
-        hitRect = ((s8 *)sub->rec) + 0x30;
+        hitRect = sub->rec + 0x30;
         ent->state = 3;
         box[0] = hitRect[0] << 4;
         hitRect++;
@@ -4016,14 +4014,14 @@ void aim_and_check_overlap(struct Room *owner, struct FieldObj *ent)
         box[5] = hitRect[0] << 4;
         if ((u8)boxes_overlap_oriented(box, ent, target, box[4], box[5]) != 0)
         {
-            sub->state = (EnemyFn)random_branch_state;
-            sub->nextState = (EnemyFn)enter_state_d6dc;
+            sub->state = random_branch_state;
+            sub->nextState = enter_state_d6dc;
             *handler = link_to_owner_entry;
             sub->handler[1] = link_to_owner_entry;
         }
         else
         {
-            sub->state = (EnemyFn)enter_state_d6dc;
+            sub->state = enter_state_d6dc;
         }
     }
 }
@@ -4131,7 +4129,7 @@ void aim_and_box_state(struct Room *owner, struct FieldObj *ent)
     (*handler)(owner, ent, handler);
     if (sub->ready)
     {
-        sensor = ((s16 *)sub->sensor);
+        sensor = sub->sensor;
         target = *(owner->entries + entryIdx[0]);
         boxPtr = box;
         v = sensor[4];
@@ -4145,7 +4143,7 @@ void aim_and_box_state(struct Room *owner, struct FieldObj *ent)
         ent->state = 3;
         if (point_in_box(box, target, 0x7FFF, 0) != 0)
         {
-            rect = ((s8 *)sub->rec);
+            rect = sub->rec;
             box[0] = rect[0x30] << 4;
             box[2] = rect[0x31] << 4;
             box[4] = rect[0x32] << 4;
@@ -4154,14 +4152,14 @@ void aim_and_box_state(struct Room *owner, struct FieldObj *ent)
             box[5] = rect[0x35] << 4;
             if ((u8)boxes_overlap_oriented(box, ent, target, box[4], box[5]) != 0)
             {
-                sub->state = (EnemyFn)random_branch_state;
-                sub->nextState = (EnemyFn)enter_state_d8f4;
+                sub->state = random_branch_state;
+                sub->nextState = enter_state_d8f4;
                 *handler = link_to_owner_entry;
                 sub->handler[1] = link_to_owner_entry;
                 return;
             }
         }
-        sub->state = (EnemyFn)enter_state_d8f4;
+        sub->state = enter_state_d8f4;
     }
 }
 
@@ -4292,8 +4290,7 @@ void child_box_state(struct Room *ctx, struct FieldObj *obj)
     u8 blocked;
 
     owner_entry(ctx, 0xFF);
-    blocked = probe_body_hit((struct FieldObj *)ctx, body, body->posX, body->posY, body->posZ + body->zOffset,
-                             1, NULL);
+    blocked = probe_body_hit(ctx, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL);
     if (blocked != 0)
     {
         obj_set_sprite_link(body, 0);
@@ -4442,8 +4439,7 @@ void probe_contact_move(struct Room *owner, struct FieldObj *ent)
     s16 *bounds;
 
     owner_entry(owner, 0xFF);
-    if (probe_body_hit((struct FieldObj *)owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1,
-                       NULL) == 0)
+    if (probe_body_hit(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL) == 0)
     {
         if (find_active_entry(owner, &loc.idx) != 0)
         {
@@ -4797,8 +4793,7 @@ void tile_step_probe(struct Room *ctx, struct FieldObj *body, EnemyFn *nextFn)
     ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, ByteArg, SlotFlagArg))
          tile_query)(tileMap, x, y, &height, &outB, &outC, (u8)0, (u8)1);
     body->posZ = height;
-    hit = probe_body_hit((struct FieldObj *)ctx, body, body->posX, body->posY, height + body->zOffset, 1,
-                         &blocked16);
+    hit = probe_body_hit(ctx, body, body->posX, body->posY, height + body->zOffset, 1, &blocked16);
     if (hit == 0)
     {
         table = ((u8 *)body->klass) + 0x68;
@@ -5443,7 +5438,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
 
     ai->index = rand_below(4, mt19937_next());
     variant = ai->index;
-    jumpHeight = *((u8 *)((struct ZoneAnim *)ai->rec) + (variant + 0x34));
+    jumpHeight = *((u8 *)ai->rec + (variant + 0x34));
 
     // Jump high enough to clear the partner's top (posZ + unk18 is the height above ground).
     partnerTop = partner->posZ + partner->zOffset;
@@ -5458,7 +5453,7 @@ void enemy_hop_jump_to_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
     }
 
     variant2 = ai->index;
-    speed = *(u16 *)((u8 *)((struct ZoneAnim *)ai->rec) + (variant2 * 2) + 0x2C);
+    speed = *(u16 *)((u8 *)ai->rec + (variant2 * 2) + 0x2C);
     start_move_to_3d(ent, 0, 0, jumpDz, speed, one);
 
     dx = partner->posX - ent->posX;
@@ -5525,7 +5520,7 @@ static inline struct FieldObj *enemy_target_partner(struct Room *owner)
 void enemy_hop_land_on_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
 {
     struct FieldObjAi *hop = &ent->ai;
-    u8 *rec = (u8 *)((struct Record *)ent->ai.rec);
+    u8 *rec = ent->ai.rec;
     struct FieldObj *partner;
     u16 speed;
     u8 flag;
@@ -5570,7 +5565,7 @@ void enemy_hop_land_on_partner(struct Room *owner, struct FieldObj *ent, EnemyFn
         }
         break;
     }
-    speed = *(u16 *)(hop->index * 2 + ((u8 *)hop->rec) + 0x3C);
+    speed = *(u16 *)(hop->index * 2 + hop->rec + 0x3C);
     {
         s32 tx = partner->posX + partner->speedX * 16;
         s32 ty = partner->posY + partner->speedY * 16;
@@ -6027,7 +6022,7 @@ void enemy_hop_return_home(struct Room *r0, struct FieldObj *ent, EnemyFn *out)
     zero = 0;
     ent->heading = facing;
     pick = rand_below(4, mt19937_next());
-    speed = ((u16 *)(((u8 *)base58->rec) + 0x64))[pick];
+    speed = ((u16 *)(base58->rec + 0x64))[pick];
     start_move_to(ent, base58->homeX, base58->homeY, speed, zero);
     ent->state = 4;
     cell = gFrameAttrTable[(ent->dirMode << 4) + ent->dir + 8];
@@ -6161,7 +6156,7 @@ void enemy_group_sibling_setup(struct Room *owner, struct FieldObj *ent)
     selfIdx = ent->index;
     siblingOffset = (s8)((u8 *)sensor)[0xA];
     // owner->party[selfIdx + siblingOffset]
-    sibling = *(struct FieldObj **)((siblingOffset << 2) + ((selfIdx << 2) + (u32)owner) + 0x28);
+    sibling = (&owner->entries[selfIdx])[siblingOffset];
     if (!sibling->active)
     {
         obj_set_sprite_link(ent, 0);
@@ -6833,8 +6828,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, Enem
         tile = ((struct MapTile *
                  (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
                     tile_query)(ent->map, target->posX + dx, target->posY + dy, &hA, &hB, &hC, (u8)0, (u8)1);
-        if (probe_body_hit((struct FieldObj *)owner, cand, target->posX + dx, target->posY + dy, 0, 1,
-                           NULL) != 0)
+        if (probe_body_hit(owner, cand, target->posX + dx, target->posY + dy, 0, 1, NULL) != 0)
             return;
         if (tile->openTop)
             return;

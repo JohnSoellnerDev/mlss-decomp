@@ -337,8 +337,8 @@ u32 obj_follow_step(struct Room *obj)
 
                             set_sub_pair_mode(obj, 0, 1, 1);
                             sub = obj->subB;
-                            sub->walkSpeed = ((u16)obj->move100);
-                            sub->moveSpeed = ((u16)obj->move100);
+                            sub->walkSpeed = obj->move100;
+                            sub->moveSpeed = obj->move100;
                             obj->subB->sprite->animSpeed = obj->subB->animSpeed = obj->animSpeed;
                             obj->subB->speedX = obj->subB->speedY = 0;
                             lead = obj->subA;
@@ -432,7 +432,7 @@ void set_dir_and_offsets(struct Room *obj, u8 dir)
  * With no direction held, a lead in rate 4 slides on with its saved offsets (unk362/unk364),
  * which shrink by 8 towards 0 each frame along with its speed (copied to partB); otherwise
  * it stops. */
-void follow_obj_move_step(struct Room *obj, struct FieldObj *keys)
+void follow_obj_move_step(struct Room *obj, u16 *keys)
 {
     struct FieldObj *lead;
     u32 zero;
@@ -448,7 +448,7 @@ void follow_obj_move_step(struct Room *obj, struct FieldObj *keys)
     /* zero: busy, which is clear inside this block */
     if (obj->phase == ROOM_PLAY && (zero = FIELD_OBJ_BYTE(lead, 0x351) & 0x40) == 0 && keys != NULL)
     {
-        dpad = (*((u16 *)keys) & 0xF0) >> 4;
+        dpad = (*keys & 0xF0) >> 4;
         dir = gNibbleDirTable[dpad];
         if (dir != 0xFF)
         {
@@ -457,8 +457,8 @@ void follow_obj_move_step(struct Room *obj, struct FieldObj *keys)
         }
         if (((s16)lead->action) == 4)
         {
-            lead->speedX = ((u16)lead->u.bro.prevSpeedX);
-            obj->subA->speedY = ((u16)obj->subA->u.bro.prevSpeedY);
+            lead->speedX = lead->u.bro.prevSpeedX;
+            obj->subA->speedY = obj->subA->u.bro.prevSpeedY;
             {
                 s32 offX;
 
@@ -717,9 +717,9 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         sub->u.bro.slot->actionSet = sub->u.bro.partner->u.bro.slot->actionSet = 0;
         sub->action = sub->u.bro.partner->action = 0;
         partner = sub->u.bro.partner;
-        partner->moveSpeed = ((u16)obj->move100);
-        partner->walkSpeed = sub->moveSpeed = ((u16)obj->move100);
-        sub->walkSpeed = ((u16)obj->move100);
+        partner->moveSpeed = obj->move100;
+        partner->walkSpeed = sub->moveSpeed = obj->move100;
+        sub->walkSpeed = obj->move100;
         sub->u.bro.partner->u.bro.joined = 0;
         sub->u.bro.joined = 0;
         sub->u.bro.partner->u.bro.busy = 0;
@@ -924,7 +924,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         sub->u.bro.slot->actionSet = 0;
         sub->action = 0;
         sub->u.bro.busy = 0;
-        sub->walkSpeed = sub->moveSpeed = ((u16)obj->move100);
+        sub->walkSpeed = sub->moveSpeed = obj->move100;
         if ((u8)(sub->u.bro.partner->u.bro.slot->actionSet - 1) <= 1)
             sub->u.bro.partner->u.bro.slot->nextActionSet = 0;
         else
@@ -933,10 +933,10 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         if (obj->together)
             sub->u.bro.partner->action = 0;
         partner = sub->u.bro.partner;
-        partner->moveSpeed = ((u16)obj->move100);
-        partner->walkSpeed = ((u16)obj->move100);
+        partner->moveSpeed = obj->move100;
+        partner->walkSpeed = obj->move100;
         if (sub->u.bro.partner->jumpFrame != -1)
-            sub->u.bro.partner->savedMoveSpeed = ((u16)obj->move100);
+            sub->u.bro.partner->savedMoveSpeed = obj->move100;
         if (obj->together)
             pair_turn_and_sample(obj, 0);
         sub->dir = sub->heading >> 5;
@@ -956,7 +956,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         if (--sub->u.bro.counter != 0)
             break;
         obj_set_id(sub, 0x1046);
-        motion_obj_set_move_target(sub, 0x10, 0x64, (s16)((u16)obj->move100));
+        motion_obj_set_move_target(sub, 0x10, 0x64, (s16)obj->move100);
         sub->action = 0x47;
         break;
     case 0x47:
@@ -1023,7 +1023,7 @@ void reset_sub_object(struct Room *obj, struct FieldObj *sub)
     else
         sub->u.bro.partner->u.bro.slot->actionSet = 0;
     sub->u.bro.inBarrel = 0;
-    baseSpeed = ((u16)obj->move100);
+    baseSpeed = obj->move100;
     sub->moveSpeed = baseSpeed;
     sub->walkSpeed = baseSpeed;
     sub->u.bro.slot->listPos[0] = sub->u.bro.slot->savedPos[0];
@@ -1041,10 +1041,10 @@ void reset_sub_object(struct Room *obj, struct FieldObj *sub)
         struct FieldObj *partner;
 
         sub->u.bro.partner->action = 0;
-        advance_anim_frame(obj, (struct FieldObj *)sub->u.bro.partner, sub->u.bro.leads, 0);
+        advance_anim_frame(obj, sub->u.bro.partner, sub->u.bro.leads, 0);
         partner = sub->u.bro.partner;
-        partner->moveSpeed = ((u16)obj->move100);
-        partner->walkSpeed = ((u16)obj->move100);
+        partner->moveSpeed = obj->move100;
+        partner->walkSpeed = obj->move100;
         pair_turn_and_sample(obj, 0);
     }
 }
@@ -1084,7 +1084,7 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
     }
     reset_slot_50(obj);
 advance:
-    advance_anim_frame(obj, (struct FieldObj *)obj->subA, 0, animFlag);
+    advance_anim_frame(obj, obj->subA, 0, animFlag);
 }
 
 /* PairSub.state4: the part's mode. */
@@ -1156,7 +1156,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
         if (!(obj->together))
         {
             if ((gSys.keyMask & 8) && obj->subB->active && !obj->subB->u.bro.slot->blocked)
-                obj_state_tick(obj, (struct FieldObj *)obj->subB);
+                obj_state_tick(obj, obj->subB);
             else
                 reset_slot_50(obj);
         }

@@ -111,16 +111,16 @@ struct FieldObjParts
 struct FieldObjPath
 {
     u8 filler0[0x30];
-    u8 mode : 2;
-    u8 unk30_2 : 1;
-    u8 unk30_3 : 1;
+    u8 mode : 2; /* at the last point: 0 starts over, 1 turns round, 2 stays there */
+    u8 random : 1; /* goes to the next or the previous point at random */
+    u8 backward : 1;
     u8 unk30_4 : 4;
-    u8 count;
+    s8 count;
     s16 x[16];
     s16 y[16];
     s16 z[16];
-    u8 unk92;
-    u8 unk93;
+    s8 cur; /* point it is at */
+    s8 next;
 };
 
 union FieldObjAiParams

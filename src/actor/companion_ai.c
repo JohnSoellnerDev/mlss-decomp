@@ -1485,14 +1485,11 @@ void walk_step_z(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot
  * hands over to walk_step_z. */
 void start_axis_wander(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
-    struct BitsFlag1D6 *bits;
-
     wander_to_edge(obj, 0x40, 0x200);
     start_axis_move(obj, 0x6C00, 0, 1);
     obj->state = 4;
-    bits = (struct BitsFlag1D6 *)&FIELD_OBJ_BYTE(obj, 0x1D6);
-    bits->b0 = 0;
-    bits->b1 = 1;
+    obj->ai.ready = 0;
+    obj->ai.busy = 1;
     *handlerSlot = walk_step_z;
 }
 
@@ -1587,14 +1584,11 @@ void walk_step_z_plain(struct Room *parent, struct FieldObj *obj, EnemyFn *handl
    hands over to walk_step_z_plain. */
 void start_axis_wander_alt(struct Room *parent, struct FieldObj *obj, EnemyFn *handlerSlot)
 {
-    struct BitsFlag1D6 *bits;
-
     wander_to_edge(obj, 0x40, 0x200);
     start_axis_move(obj, 0x6C00, 0, 1);
     obj->state = 4;
-    bits = (struct BitsFlag1D6 *)&FIELD_OBJ_BYTE(obj, 0x1D6);
-    bits->b0 = 0;
-    bits->b1 = 1;
+    obj->ai.ready = 0;
+    obj->ai.busy = 1;
     *handlerSlot = walk_step_z_plain;
 }
 
@@ -1653,15 +1647,12 @@ void hit_active_entry(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
  * hands the next frame to fall_landing_check_1d8. */
 void start_fall_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *stateOut)
 {
-    struct BitsFlag1D6 *bits;
-
     obj->moveStartZ = obj->posZ + obj->zOffset;
     obj->moveDestZ = parent->subA->posZ + parent->subA->zOffset;
     obj->moveStepZ = 0x300;
     obj->state = 4;
-    bits = (struct BitsFlag1D6 *)&FIELD_OBJ_BYTE(obj, 0x1D6);
-    bits->b0 = 0;
-    bits->b1 = 1;
+    obj->ai.ready = 0;
+    obj->ai.busy = 1;
     *stateOut = fall_landing_check_1d8;
 }
 
@@ -1669,10 +1660,8 @@ void start_fall_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *st
  * the next state. */
 void fall_landing_state(struct Room *parent, struct FieldObj *obj, EnemyFn *nextState)
 {
-    struct BitsFlag1D6 *bits = (struct BitsFlag1D6 *)&FIELD_OBJ_BYTE(obj, 0x1D6);
-
-    bits->b0 = 0;
-    bits->b1 = 1;
+    obj->ai.ready = 0;
+    obj->ai.busy = 1;
     *nextState = fall_landing_entry;
 }
 
@@ -1681,15 +1670,12 @@ void fall_landing_state(struct Room *parent, struct FieldObj *obj, EnemyFn *next
 // hands the state over to fall_landing_check_1d8_alt.
 void start_fall_to_target_alt(struct Room *parent, struct FieldObj *ent, EnemyFn *nextState)
 {
-    struct BitsFlag1D6 *bits;
-
     ent->moveStartZ = ent->posZ + ent->zOffset;
     ent->moveDestZ = parent->subA->posZ + parent->subA->zOffset;
     ent->moveStepZ = 0x300;
     ent->state = 4;
-    bits = (struct BitsFlag1D6 *)&FIELD_OBJ_BYTE(ent, 0x1D6);
-    bits->b0 = 0;
-    bits->b1 = 1;
+    ent->ai.ready = 0;
+    ent->ai.busy = 1;
     *nextState = fall_landing_check_1d8_alt;
 }
 
@@ -1697,10 +1683,8 @@ void start_fall_to_target_alt(struct Room *parent, struct FieldObj *ent, EnemyFn
  * the next state. */
 void fall_landing_active_state(struct Room *parent, struct FieldObj *ent, EnemyFn *nextState)
 {
-    struct BitsFlag1D6 *bits = (struct BitsFlag1D6 *)&FIELD_OBJ_BYTE(ent, 0x1D6);
-
-    bits->b0 = 0;
-    bits->b1 = 1;
+    ent->ai.ready = 0;
+    ent->ai.busy = 1;
     *nextState = fall_landing_pick_1d8;
 }
 
@@ -1989,7 +1973,7 @@ void aim_at_entry_move(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
     }
     motion->bit2 = 0;
     motion->bit3 = 0;
-    start_move_to(obj, aimX, aimY, ((u16 *)(((u8 *)motion->rec) + 0x22))[rand_below(2, mt19937_next())], one);
+    start_move_to(obj, aimX, aimY, ((u16 *)(motion->rec + 0x22))[rand_below(2, mt19937_next())], one);
     obj->sprite->animSpeed = table[rand_below(4, mt19937_next()) + WANDER_ANIM_SPEED];
     frame = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     obj_set_cell_coord(obj, frame, 0);
@@ -2512,7 +2496,7 @@ void ai_leap_to_target(struct Room *parent, struct FieldObj *obj, EnemyFn *slot)
     obj_set_sprite_link(shot, 1);
     roll = rand_below(2, mt19937_next());
     /* obj->unk1B0: u16 fall speeds at +0x3E, u8 gravities at +0x42 */
-    shot->gravity = ((u16 *)(((u8 *)body->rec) + 0x3E))[roll];
+    shot->gravity = ((u16 *)(body->rec + 0x3E))[roll];
     roll2 = rand_below(2, mt19937_next());
     params = body->rec;
     shot->moveStepZ = (params + 0x42)[roll2];
@@ -3254,8 +3238,7 @@ void companion_chase_tick(struct Room *owner, struct FieldObj *companion)
     {
         if (!body->disabled && body->active)
         {
-            if (probe_body_hit((struct FieldObj *)owner, body, body->posX, body->posY,
-                               body->posZ + body->zOffset, 1, (u16 *)(u32)0) == 0)
+            if (probe_body_hit(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1, 0) == 0)
                 return;
         }
     }

@@ -91,93 +91,63 @@ void obj_script_slot_nop_5(void)
 {
 }
 
-/* Wander state: starts a move in a random free direction (wander_to_edge), a random one of the two
- * move distances at +0x130 at a random one of the four speeds at +0x100, faces the object along its
- * velocity (+0x242/+0x244; 0xFF when still), sets walk mode 3 and continues in obj_random_enter. */
-void obj_random_pick(u32 owner, struct FieldObj *obj, u32 *state)
+/* Wander state: starts a move in a random free direction, for a random one of the two ways and at a random
+ * one of the four speeds, and turns the object that way. */
+void obj_random_pick(struct Room *room, struct FieldObj *obj, EnemyFn *state)
 {
     u32 dist;
-    u8 *speeds;
-    u32 distOfs;
-    u8 *dists;
     s16 speed;
+    struct FieldObjWander *w;
     u16 heading;
-    u16 *vx;
-    u16 *vy;
-    u16 vxRaw;
 
-    speeds = ((u8 *)obj) + 0x100;
-    distOfs = rand_below(2, mt19937_next()) << 1;
-    dists = ((u8 *)obj) + 0x130;
-    dist = *(u16 *)(dists + distOfs);
-    speed = *(s16 *)(speeds + (rand_below(4, mt19937_next()) << 1));
+    w = &obj->ai.params.wander;
+    dist = (u16)w->length[rand_below(2, mt19937_next())];
+    speed = w->speed[rand_below(4, mt19937_next())];
     wander_to_edge(obj, dist, speed);
-    vx = (u16 *)&obj->speedX;
-    vy = (u16 *)&obj->speedY;
-    vxRaw = *vx;
-    if (vxRaw | *vy)
-    {
-        /* 256-step heading, rounded */
+    if (obj->speedX | obj->speedY)
         heading = (angle_of_vector16(obj->speedX, obj->speedY) + 0x10) >> 8;
-    }
     else
-    {
         heading = 0xFF;
-    }
     obj->heading = heading;
     obj->state = 3;
-    *state = (u32)obj_random_enter;
+    *state = obj_random_enter;
 }
 
-/* Walk-mode step: moves the object one frame. Once its walk ends (moving is 0), it either enters zone
- * mode 4 when it overlaps a zone, or picks a random wait from the table at +0x128, stores it in the wait
- * timer at +0x1D2, and hands over to tick_store, which counts the wait down and then calls obj_random_pick. */
-void obj_random_enter(struct Room *owner, struct FieldObj *obj, u32 *state)
+/* Walks one frame. At the end of the way it waits a random time and then picks the next one. */
+void obj_random_enter(struct Room *room, struct FieldObj *obj, EnemyFn *state)
 {
     u8 moving;
-    u32 ofs;
-    u16 *waitTimes;
-    u16 wait;
 
     moving = step_pos_xy_c(obj);
-    if (zone_overlap_code(owner, obj, 0) != 0)
+    if (zone_overlap_code(room, obj, 0) != 0)
     {
         obj->state = 4;
     }
     else if (moving == 0)
     {
-        ofs = rand_below(4, mt19937_next()) * 2;
-        waitTimes = &obj->ai.params.wander.wait[0];
-        wait = *(u16 *)((u8 *)waitTimes + ofs);
-        obj->ai.waitTimer = wait;
+        obj->ai.waitTimer = obj->ai.params.wander.wait[rand_below(4, mt19937_next())];
         obj->speedY = moving;
         obj->speedX = moving;
-        *state = (u32)tick_store;
-        *(u32 *)((u8 *)state + 0xC) = (u32)obj_random_pick;
+        *state = tick_store;
+        state[3] = obj_random_pick;
     }
 }
 
-/* Resets the object's record fields, then installs its two hooks: hook198 calls obj_call_hook_1a0,
- * and hook1A0 is the random-wait state obj_random_pick. */
-void obj_bind_callbacks(u32 owner, struct FieldObj *obj)
+/* Makes the object wander about. */
+void obj_bind_callbacks(struct Room *room, struct FieldObj *obj)
 {
     reset_record_fields(obj);
     obj->ai.state = obj_call_hook_1a0;
     obj->ai.handler[0] = obj_random_pick;
 }
 
-/* Entry point that binds the object's hooks: forwards to obj_bind_callbacks. */
-void obj_bind_callbacks_entry(u32 owner, u8 *obj)
+void obj_bind_callbacks_entry(struct Room *room, struct FieldObj *obj)
 {
-    obj_bind_callbacks(owner, (struct FieldObj *)obj);
+    obj_bind_callbacks(room, obj);
 }
 
-/* Runs the state handler stored at hook1A0 of obj (the slot at +0x1A0), passing arg, obj and the slot's
- * address. */
-void obj_call_hook_1a0(u32 arg, u8 *obj)
+/* Runs the object's handler. */
+void obj_call_hook_1a0(struct Room *room, struct FieldObj *obj)
 {
-    u8 *slot = obj + 0x1A0;
-    void (*handler)(u32, u8 *, u8 *) = *(void (**)(u32, u8 *, u8 *))slot;
-
-    handler(arg, obj, slot);
+    obj->ai.handler[0](room, obj, &obj->ai.handler[0]);
 }

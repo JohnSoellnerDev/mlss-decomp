@@ -1037,7 +1037,7 @@ void wander_step(struct Actor *body)
         {
             body->vy = body->vy - 1;
         }
-        else if ((s16)body->vy & 0xFF00)
+        else if (body->vy & 0xFF00)
         {
             body->vy = body->vy - 0x100;
             delay = rand_below(20, mt19937_next()) + 70;
@@ -1056,7 +1056,7 @@ void wander_step(struct Actor *body)
         {
             body->vz = rawFrames - 1;
         }
-        else if (body->vx != 0 && (s16)body->vy != 0)
+        else if (body->vx != 0 && body->vy != 0)
         {
             delay = rand_below(15, mt19937_next()) + 35;
             body->vz = delay + body->vz;
@@ -1066,7 +1066,7 @@ void wander_step(struct Actor *body)
             shot->state = launch;
             launch(shot);
         }
-        if ((body->vx | (s16)body->vy | body->vz) == 0)
+        if ((body->vx | body->vy | body->vz) == 0)
         {
             body->state = free_data_done;
         }

@@ -81,7 +81,7 @@ void load_box_oriented(s16 *out, struct FieldObj *obj, u32 flagsArg, u32 offsetA
 s8 zone_point_code(struct Room *obj, struct FieldObj *zone, s32 margin);
 s8 zone_overlap_code(struct Room *obj, struct FieldObj *zone, u32 margin);
 u32 box_hit_kind(struct Room *owner, struct FieldObj *other, u16 boxFmt, u16 boxOffset, u16 kind);
-u8 probe_body_hit(struct FieldObj *ctx, struct FieldObj *obj, s32 x, s32 y, s32 z, u8 dir, u16 *flags);
+u8 probe_body_hit(struct Room *ctx, struct FieldObj *obj, s32 x, s32 y, s32 z, u8 dir, u16 *flags);
 u32 box_overlap_xy(struct FieldObj *a, struct FieldObj *b);
 void start_move_to(struct FieldObj *obj, s32 x, s32 y, s32 speed, SlotFlagArg relative);
 void start_move_to_b(struct FieldObj *obj, s32 z, s32 speed, ByteArg relative);

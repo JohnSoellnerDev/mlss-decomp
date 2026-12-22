@@ -333,9 +333,9 @@ void scene_obj_state_dispatch(struct Room *obj)
         {
             start_battle_block(obj);
         }
-        else if ((s16)obj->pendingMenu >= -1)
+        else if (obj->pendingMenu >= -1)
         {
-            set_obj_12c_field(obj, (s16)obj->pendingMenu);
+            set_obj_12c_field(obj, obj->pendingMenu);
             enter_scene_mode2(obj);
             noMode = 0xFFFE;
             obj->pendingMenu = noMode;

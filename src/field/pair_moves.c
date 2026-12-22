@@ -84,7 +84,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
         return;
 
     /* -1: no block; bit 7 set: near a block but not right under it */
-    blockIndex = obj_find_hit_entry(obj, (struct Desc *)sub);
+    blockIndex = obj_find_hit_entry(obj, sub);
     if (blockIndex != -1 && !(blockIndex & 0x80))
     {
         block = &obj->hits[blockIndex];

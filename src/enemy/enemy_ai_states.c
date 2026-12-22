@@ -319,7 +319,7 @@ void enemy_touch_partner_or_step(struct Room *owner, struct FieldObj *ent, Enemy
             }
         }
         {
-            struct EnemyRec *rec = (struct EnemyRec *)((struct ZoneAnim *)ai->rec);
+            struct EnemyRec *rec = ai->rec;
             u16 wait = rec->waitTimer;
             ai->timer = wait;
         }
@@ -749,7 +749,7 @@ void enemy_idle_handler(struct Room *owner, struct FieldObj *ent, EnemyFn *state
                     return;
                 }
             }
-            home->timer = *(u16 *)((u8 *)((struct EnemyAiRecord *)home->rec) + 0x1A);
+            home->timer = *(u16 *)((u8 *)home->rec + 0x1A);
         }
         else
         {
@@ -769,14 +769,13 @@ void enemy_idle_handler(struct Room *owner, struct FieldObj *ent, EnemyFn *state
             return;
         }
     }
-    else if (((u32)home->homeZOffset) != 0)
+    else if (home->homeZOffset != 0)
     {
         home->homeZOffset--;
     }
     if (step_pos_xy_c(ent))
         return;
-    if (!home->bit4 && ((u32)home->homeZOffset) == 0 &&
-        (u8)rand_below(100, mt19937_next()) < *(u16 *)(rec + 0x22))
+    if (!home->bit4 && home->homeZOffset == 0 && (u8)rand_below(100, mt19937_next()) < *(u16 *)(rec + 0x22))
     {
         ent->state = 2;
         cell = DIV(ent->dir, 2);
@@ -2074,8 +2073,7 @@ void enemy_approach_bro(struct Room *owner, struct FieldObj *ent, EnemyFn *state
     body = ent->u.enemy.body;
     ent->unk20D_2 = 0;
     obj_set_or_add_pos(body, ent->posX, ent->posY, (ent->posZ + ent->zOffset) + 0x1800, 1, 0);
-    if (probe_body_hit((struct FieldObj *)owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1,
-                       NULL) != 0)
+    if (probe_body_hit(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL) != 0)
     {
         enemy_start_move(owner, ent, state_out);
         return;
@@ -2592,7 +2590,7 @@ void enemy_idle_update(struct Room *owner, struct FieldObj *ent)
         s16 sightBox[8];
         u8 broIndex;
         struct FieldObj *bro;
-        s8 *boxBytes = ((s8 *)ai->rec) + 0x34;
+        s8 *boxBytes = ai->rec + 0x34;
 
         if (find_active_entry(owner, &broIndex) == 0)
         {
@@ -2711,8 +2709,7 @@ void enemy_body_contact(struct Room *owner, struct FieldObj *ent, EnemyFn *state
         *state_out = 0;
         return;
     }
-    if (probe_body_hit((struct FieldObj *)owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1,
-                       NULL) != 0)
+    if (probe_body_hit(owner, body, body->posX, body->posY, body->posZ + body->zOffset, 1, NULL) != 0)
     {
         obj_set_sprite_link(body, 0);
         obj_set_active(body, 0);
@@ -2766,7 +2763,7 @@ void enemy_push_by_mode(struct Room *owner, struct FieldObj *ent, EnemyFn *state
         partner = *(owner->entries + active_idx);
     else
         partner = *(owner->entries + owner->playerSteers);
-    mode = *(s16 *)(((u8 *)ai->rec) + 0x1A);
+    mode = *(s16 *)(ai->rec + 0x1A);
     switch (mode)
     {
     case 0:
@@ -2827,7 +2824,7 @@ void enemy_wait_sense(struct Room *owner, struct FieldObj *ent, EnemyFn *state_o
     {
         u32 pick = rand_below(4, mt19937_next());
 
-        ent->ai.waitTimer = ((u16 *)((u8 *)ai->params.wander.wait))[pick]; // ent->unk128[pick]
+        ent->ai.waitTimer = ((u16 *)ai->params.wander.wait)[pick]; // ent->unk128[pick]
         state_out[0] = tick_store;
         state_out[3] = enemy_push_by_mode;
     }
@@ -3730,8 +3727,7 @@ void enemy_chase_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *stat
                (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg))
                   tile_query)(ent->map, ent->posX, ent->posY, &surf, &lo, &hi, (u8)0, (u8)1)
                  ->openTop &&
-            probe_body_hit((struct FieldObj *)owner, ent, ent->posX, ent->posY, ent->posZ + ent->zOffset, 1,
-                           NULL) == 0)
+            probe_body_hit(owner, ent, ent->posX, ent->posY, ent->posZ + ent->zOffset, 1, NULL) == 0)
         {
             state_out[0] = enemy_run_wait;
             return;
@@ -4327,7 +4323,7 @@ void enemy_jump_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
                                                              &tileB, &tileC, (u8)0, (u8)1)
                 ->openTop)
             return;
-        blocked = probe_body_hit((struct FieldObj *)owner, ent, partner->posX + partner->speedX * 0x39,
+        blocked = probe_body_hit(owner, ent, partner->posX + partner->speedX * 0x39,
                                  partner->posY + partner->speedY * 0x39, landZ, 1, NULL);
         if (blocked)
             return;
@@ -4342,7 +4338,7 @@ void enemy_jump_partner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
                                                              &tileB, &tileC, (u8)0, (u8)1)
                 ->openTop)
             return;
-        blocked = probe_body_hit((struct FieldObj *)owner, ent, partner->posX + partner->speedX * 0x20,
+        blocked = probe_body_hit(owner, ent, partner->posX + partner->speedX * 0x20,
                                  partner->posY + partner->speedY * 0x20, landZ, 1, NULL);
         if (blocked)
             return;
@@ -4865,7 +4861,7 @@ void enemy_face_owner(struct Room *owner, struct FieldObj *ent, EnemyFn *out)
         else
             targetIndex = owner->playerSteers;
         /* owner->party[targetIndex] */
-        target = *(struct FieldObj **)((targetIndex << 2) + (u32)owner + 0x28);
+        target = *(owner->entries + targetIndex);
         dx = target->posX - ent->posX;
         dy = target->posY - ent->posY;
         absDx = dx;

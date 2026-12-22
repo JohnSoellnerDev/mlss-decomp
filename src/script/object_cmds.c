@@ -46,8 +46,7 @@ u32 obj_entry_command(struct ScriptTask *owner, void *unused, u32 *block)
 {
     u32 index = *block++;
     struct Room *list = SCRIPT_ROOM(owner);
-    u32 base = index * 4 + ((u32)list);
-    struct FieldObj *obj = *(void **)(base + 0x28);
+    struct FieldObj *obj = *(list->entries + index);
     s32 action = *block;
 
     switch (action)
@@ -71,8 +70,7 @@ u32 obj_request_command(struct ScriptTask *owner, void *unused, u32 *block)
 {
     u32 entryIndex = *block++;
     struct Room *list = SCRIPT_ROOM(owner);
-    u32 entryAddr = entryIndex * 4 + ((u32)list);
-    obj_request_entry(*(void **)(entryAddr + 0x28), *(u16 *)block);
+    obj_request_entry(*(list->entries + entryIndex), *(u16 *)block);
     return 1;
 }
 
@@ -165,8 +163,7 @@ u32 obj_reset_command(struct ScriptTask *owner, void *unused, u32 *args)
     struct FieldObj *obj;
     u32 slot = args[0];
     struct Room *list = SCRIPT_ROOM(owner);
-    u32 entry = slot * 4 + ((u32)list);
-    obj = *(struct FieldObj **)(entry + 0x28);
+    obj = *(list->entries + slot);
     obj_set_state(obj, 0);
     obj_sync_sub_slot(obj, 0);
     obj_set_cell_coord(obj, args[1], args[2]);
@@ -205,8 +202,7 @@ u32 obj_routine_entry(struct ScriptTask *owner, void *unused, s32 *args)
 {
     u32 index = args[0];
     struct Room *list_addr = SCRIPT_ROOM(owner);
-    u32 slot_addr = index * 4 + ((u32)list_addr);
-    struct FieldObj *entity = *(struct FieldObj **)(slot_addr + 0x28);
+    struct FieldObj *entity = *(list_addr->entries + index);
     struct MethodEntry *method;
     obj_set_state(entity, 0);
     obj_sync_sub_slot(entity, 0);
@@ -252,8 +248,7 @@ u32 obj_set_state_entry(struct ScriptTask *owner, void *unused, u32 *block)
 {
     u32 index = *block++;
     struct Room *list = SCRIPT_ROOM(owner);
-    u32 base = index * 4 + ((u32)list);
-    obj_set_state(*(void **)(base + 0x28), *block);
+    obj_set_state(*(list->entries + index), *block);
     return 1;
 }
 
@@ -263,8 +258,7 @@ u32 cmd_apply_list_entry(struct ScriptTask *owner, void *unused, u32 *cmd)
 {
     u32 index = cmd[0];
     struct Room *list = SCRIPT_ROOM(owner);
-    u32 base = index * 4 + ((u32)list);
-    obj_apply_state_a(*(void **)(base + 0x28));
+    obj_apply_state_a(*(list->entries + index));
     return 1;
 }
 
@@ -561,7 +555,7 @@ u32 cmd_find_slot(struct ScriptTask *owner, struct FieldObj *objRef, struct Scri
 
     caller = callerArg;
     count = countArg;
-    entry = (struct FieldObj **)SCRIPT_ROOM(owner)->entries;
+    entry = SCRIPT_ROOM(owner)->entries;
     if (objRef != NULL)
     {
         caller = objRef->index + FIELD_THREAD_OBJECT;

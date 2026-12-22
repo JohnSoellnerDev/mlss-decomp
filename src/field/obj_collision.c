@@ -273,7 +273,7 @@ u8 probe_obj_cells(struct FieldObj *obj, u32 mode)
         {
             /* Byte-wide "flip then mask" test of the first layer bit: its 1 shares one hoisted register with
                the byte arguments of tile_query above. */
-            if (mode != 0 || tile->kind != 8 || ((u8)(tile->layers ^ 1) & 1))
+            if (mode != 0 || tile->kind != 8 || ((tile->layers ^ 1) & 1))
                 return 1;
         }
         else

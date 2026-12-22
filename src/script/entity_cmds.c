@@ -1109,7 +1109,7 @@ u32 set_entity_field(void *unused0, struct FieldObj *entity, void *unused2, u32 
         entity->ai.params.path.mode = *cmds;
         break;
     case 6:
-        entity->ai.params.path.unk30_2 = *cmds;
+        entity->ai.params.path.random = *cmds;
         break;
     case 7:
         entity->ai.params.wander.linkIndex = *cmds;

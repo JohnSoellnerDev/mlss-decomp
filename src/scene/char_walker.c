@@ -108,7 +108,7 @@ void obj_track_char_a(struct TransObj *obj)
     switch ((s16)obj->u.mover.phase)
     {
     case 0:
-        if ((s16)hero->speedX > 0)
+        if (hero->speedX > 0)
             obj->u.mover.phase = 1;
         break;
     case 1:
@@ -116,10 +116,10 @@ void obj_track_char_a(struct TransObj *obj)
         speedNow = heroSpeed;
         if (speedNow == 0)
         {
-            if ((s32)(hero->pos.x - obj->pos.x) <= 0x3BFF)
+            if ((hero->pos.x - obj->pos.x) <= 0x3BFF)
                 obj->u.mover.phase = 2;
         }
-        else if ((s16)obj->speedX >= speedNow)
+        else if (obj->speedX >= speedNow)
             obj->speedX = heroSpeed;
         else
             obj->speedX += 2;

@@ -19,12 +19,12 @@
 
 /* Picks one of the enemy's 4 moves at random and sets its speed, palette and pose. Then it steps
  * along its route to the next point (the direction alternates; at the path's end it wraps, bounces
- * or stops, as route->lo2 says) and starts a quarter-tile move to that point. The move's handler
+ * or stops, as path.mode says) and starts a quarter-tile move to that point. The move's handler
  * goes to out[0]. */
 void obj_random_pose(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
 {
     struct FieldObjAi *back;
-    struct EnemyRoute *route;
+    union FieldObjAiParams *params;
     u32 roll;
     u16 pick;
     struct Sprite *sprite;
@@ -36,61 +36,61 @@ void obj_random_pose(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     u32 seed;
 
     back = &obj->ai;
-    route = (struct EnemyRoute *)obj->ai.params.wander.speed;
+    params = &obj->ai.params;
     roll = rand_below(4, mt19937_next());
     sprite = obj->sprite;
     pick = roll;
-    palette = route->palette[pick];
+    palette = params->wander.animSpeed[pick];
     obj->animSpeed = palette;
     sprite->animSpeed = palette;
-    obj->moveSpeed = route->speed[pick];
+    obj->moveSpeed = params->wander.speed[pick];
     obj->ai.index = pick;
-    route->bit3 ^= 1;
-    if ((route->bit3 == 0 && route->bit2 == 0) ||
-        (route->bit2 && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
+    params->path.backward ^= 1;
+    if ((params->path.backward == 0 && params->path.random == 0) ||
+        (params->path.random && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
     {
-        if (++route->next == route->count)
+        if (++params->path.next == params->path.count)
         {
-            switch (route->lo2)
+            switch (params->path.mode)
             {
             case 0:
-                route->next = 0;
+                params->path.next = 0;
                 break;
             case 1:
-                route->bit3 = 1;
-                route->next -= 2;
+                params->path.backward = 1;
+                params->path.next -= 2;
                 break;
             case 2:
-                route->next = route->count - 1;
+                params->path.next = params->path.count - 1;
                 break;
             }
         }
     }
     else
     {
-        if (--route->next < 0)
+        if (--params->path.next < 0)
         {
-            switch (route->lo2)
+            switch (params->path.mode)
             {
             case 0:
-                route->next = route->count - 1;
+                params->path.next = params->path.count - 1;
                 break;
             case 1:
-                route->bit3 = 0;
-                route->next += 2;
+                params->path.backward = 0;
+                params->path.next += 2;
                 break;
             case 2:
-                route->next = 0;
-                route->bit2 = 0;
+                params->path.next = 0;
+                params->path.random = 0;
                 break;
             }
         }
     }
-    route->cur = route->next;
-    value = route->x[route->cur];
+    params->path.cur = params->path.next;
+    value = params->path.x[params->path.cur];
     backX = &back->vecX;
     *backX = value;
-    value = route->y[route->cur];
+    value = params->path.y[params->path.cur];
     backY = &back->vecY;
     *backY = value;
     height = (obj->posZ + obj->zOffset) / 256;
@@ -173,7 +173,7 @@ void obj_find_active_state(struct Room *ctx, struct FieldObj *obj, EnemyFn *out)
     {
         member = ctx->leader;
     }
-    target = (struct FieldObj *)((u32 *)&ctx->entries[0])[member];
+    target = *(ctx->entries + member);
     axis = gFrameAttrTable[(obj->dirMode << 4) + obj->dir + 8];
     switch (axis)
     {
@@ -476,7 +476,7 @@ void obj_link_sprites(struct Room *owner, struct FieldObj *obj)
 void obj_random_offset(struct FieldObj *obj, u16 side)
 {
     struct FieldObjAi *moveBack;
-    struct EnemyRoute *route;
+    struct FieldObjWander *wander;
     s32 x;
     s32 y;
     u16 moveLen;
@@ -488,7 +488,7 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     u16 zero;
 
     moveBack = &obj->ai;
-    route = (struct EnemyRoute *)obj->ai.params.wander.speed;
+    wander = &obj->ai.params.wander;
     x = obj->posX / 0x100;
     y = obj->posY / 0x100;
     moveLen = obj->ai.params.wander.length[rand_below(2, mt19937_next())];
@@ -496,13 +496,13 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     {
         margin = (obj->ai.params.wander.edgeMargin & 1) * (s16)moveLen;
         side = 0;
-        if (y - margin > route->x[3])
+        if (y - margin > wander->areaTop)
             openSides[side++] = SIDE_UP;
-        if (y + margin < route->x[4])
+        if (y + margin < wander->areaBottom)
             openSides[side++] = SIDE_DOWN;
-        if (x - margin > route->x[5])
+        if (x - margin > wander->areaLeft)
             openSides[side++] = SIDE_LEFT;
-        if (x + margin < route->x[6])
+        if (x + margin < wander->areaRight)
             openSides[side++] = SIDE_RIGHT;
         if (side == 0)
             return;
@@ -515,26 +515,26 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     switch (side)
     {
     case SIDE_UP:
-        if (y - (s16)moveLen < route->x[3])
-            y = route->x[3] - y;
+        if (y - (s16)moveLen < wander->areaTop)
+            y = wander->areaTop - y;
         else
             y = -(s16)moveLen;
         break;
     case SIDE_DOWN:
-        if (y + (s16)moveLen > route->x[4])
-            y = route->x[4] - y;
+        if (y + (s16)moveLen > wander->areaBottom)
+            y = wander->areaBottom - y;
         else
             y = (s16)moveLen;
         break;
     case SIDE_LEFT:
-        if (x - (s16)moveLen < route->x[5])
-            x = route->x[5] - x;
+        if (x - (s16)moveLen < wander->areaLeft)
+            x = wander->areaLeft - x;
         else
             x = -(s16)moveLen;
         break;
     case SIDE_RIGHT:
-        if (x + (s16)moveLen > route->x[6])
-            x = route->x[6] - x;
+        if (x + (s16)moveLen > wander->areaRight)
+            x = wander->areaRight - x;
         else
             x = (s16)moveLen;
         break;
@@ -542,11 +542,11 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
     pick = rand_below(4, mt19937_next());
     sprite = obj->sprite;
     side = pick;
-    palette = route->palette[side];
+    palette = wander->animSpeed[side];
     obj->animSpeed = palette;
     zero = 0;
     sprite->animSpeed = palette;
-    obj->moveSpeed = route->speed[side];
+    obj->moveSpeed = wander->speed[side];
     moveBack->index = side;
     moveBack->vecX = x;
     moveBack->vecY = y;
@@ -554,46 +554,46 @@ void obj_random_offset(struct FieldObj *obj, u16 side)
 }
 
 /* Picks one of the enemy's four moves at random (speed, palette, start point), then steps the route
-   one point along its path: forward or back, and the path's end follows lo2. */
+   one point along its path: forward or back, and the path's end follows path.mode. */
 void obj_random_offset_step(struct FieldObj *obj)
 {
-    struct EnemyRoute *route;
+    union FieldObjAiParams *params;
     u32 roll;
     u16 pick;
     struct Sprite *sprite;
     u16 palette;
     u32 seed;
 
-    route = (struct EnemyRoute *)obj->ai.params.wander.speed;
+    params = &obj->ai.params;
     roll = rand_below(4, mt19937_next());
     sprite = obj->sprite;
     pick = roll;
-    palette = route->palette[pick];
+    palette = params->wander.animSpeed[pick];
     obj->animSpeed = palette;
     sprite->animSpeed = palette;
-    obj->moveSpeed = route->speed[pick];
+    obj->moveSpeed = params->wander.speed[pick];
     obj->ai.index = pick;
-    route->next = route->cur;
-    obj->ai.vecX = route->x[route->cur];
-    obj->ai.vecY = route->y[route->cur];
+    params->path.next = params->path.cur;
+    obj->ai.vecX = params->path.x[params->path.cur];
+    obj->ai.vecY = params->path.y[params->path.cur];
     obj->ai.floorHeight = (obj->posZ + obj->zOffset) / 256;
     obj->ai.ready = 0;
-    if ((route->bit3 == 0 && route->bit2 == 0) ||
-        (route->bit2 && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
+    if ((params->path.backward == 0 && params->path.random == 0) ||
+        (params->path.random && (seed = mt19937_next(), (u32)rand_below(10000, seed) < 5000)))
     {
-        if (++route->cur == route->count)
+        if (++params->path.cur == params->path.count)
         {
-            switch (route->lo2)
+            switch (params->path.mode)
             {
             case 0:
-                route->cur = 0;
+                params->path.cur = 0;
                 break;
             case 1:
-                route->bit3 = 1;
-                route->cur -= 2;
+                params->path.backward = 1;
+                params->path.cur -= 2;
                 break;
             case 2:
-                route->cur = route->count - 1;
+                params->path.cur = params->path.count - 1;
                 obj->ai.ready = 1;
                 break;
             }
@@ -601,20 +601,20 @@ void obj_random_offset_step(struct FieldObj *obj)
     }
     else
     {
-        if (--route->cur < 0)
+        if (--params->path.cur < 0)
         {
-            switch (route->lo2)
+            switch (params->path.mode)
             {
             case 0:
-                route->cur = route->count - 1;
+                params->path.cur = params->path.count - 1;
                 break;
             case 1:
-                route->bit3 = 0;
-                route->cur += 2;
+                params->path.backward = 0;
+                params->path.cur += 2;
                 break;
             case 2:
-                route->cur = 0;
-                route->bit2 = 0;
+                params->path.cur = 0;
+                params->path.random = 0;
                 break;
             }
         }
@@ -685,7 +685,7 @@ void obj_random_facing_target(struct FieldObj *obj)
 void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
 {
     struct FieldObjAi *ai;
-    struct EnemyRoute *route;
+    struct FieldObjWander *wander;
     s32 x;
     s32 y;
     s32 seed;
@@ -703,13 +703,13 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
     u16 zero;
 
     ai = &obj->ai;
-    route = (struct EnemyRoute *)obj->ai.params.wander.speed;
+    wander = &obj->ai.params.wander;
     x = obj->posX / 0x100;
     y = obj->posY / 0x100;
-    top = center->posY / 0x100 - route->x[3];
-    bottom = route->x[4] + center->posY / 0x100;
-    left = center->posX / 0x100 - route->x[5];
-    right = route->x[6] + center->posX / 0x100;
+    top = center->posY / 0x100 - wander->areaTop;
+    bottom = wander->areaBottom + center->posY / 0x100;
+    left = center->posX / 0x100 - wander->areaLeft;
+    right = wander->areaRight + center->posX / 0x100;
     seed = mt19937_next();
     len = obj->ai.params.wander.length[rand_below(2, seed)];
     margin = (obj->ai.params.wander.edgeMargin & 1) * (s16)len;
@@ -758,11 +758,11 @@ void obj_pick_move_vector(struct FieldObj *obj, struct FieldObj *center)
     r = rand_below(4, mt19937_next());
     sprite = obj->sprite;
     dir = r;
-    palette = route->palette[dir];
+    palette = wander->animSpeed[dir];
     obj->animSpeed = palette;
     zero = 0;
     sprite->animSpeed = palette;
-    obj->moveSpeed = route->speed[dir];
+    obj->moveSpeed = wander->speed[dir];
     ai->index = dir;
     ai->vecX = x;
     ai->vecY = y;

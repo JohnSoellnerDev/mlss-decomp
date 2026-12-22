@@ -2,6 +2,7 @@
 #define GUARD_FIELD_OBJ_SCRIPT_INIT_H
 
 #include "global.h"
+#include "struct/enemy_fn.h"
 
 struct FieldObj;
 struct Room;
@@ -18,10 +19,10 @@ void obj_script_slot_nop_2(void);
 void obj_script_slot_nop_3(void);
 void obj_script_slot_nop_4(void);
 void obj_script_slot_nop_5(void);
-void obj_random_pick(u32 owner, struct FieldObj *obj, u32 *state);
-void obj_random_enter(struct Room *owner, struct FieldObj *obj, u32 *state);
-void obj_bind_callbacks(u32 owner, struct FieldObj *obj);
-void obj_bind_callbacks_entry(u32 owner, u8 *obj);
-void obj_call_hook_1a0(u32 arg, u8 *obj);
+void obj_random_pick(struct Room *room, struct FieldObj *obj, EnemyFn *state);
+void obj_random_enter(struct Room *room, struct FieldObj *obj, EnemyFn *state);
+void obj_bind_callbacks(struct Room *room, struct FieldObj *obj);
+void obj_bind_callbacks_entry(struct Room *room, struct FieldObj *obj);
+void obj_call_hook_1a0(struct Room *room, struct FieldObj *obj);
 
 #endif /* GUARD_FIELD_OBJ_SCRIPT_INIT_H */

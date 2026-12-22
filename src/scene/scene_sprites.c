@@ -22,17 +22,6 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 
-struct Desc
-{
-    u8 filler0[0xC];
-    s32 posX;
-    s32 posY;
-    s32 tag;
-    s32 unk18;
-    u8 filler1C[0x54 - 0x1C];
-    u8 unk54;
-};
-
 // Finds or allocates OBJ palette slots for palette `palId` (bank in its top nibble, else `bank`)
 // and copies it into the palette buffer unless `noCopy`; `slot` -1 takes any free slot.
 // Writes the mask of the slots used to *slotMask.
@@ -91,12 +80,12 @@ void obj_fill_sprite_entry(struct Room *obj)
 }
 
 /*
- * Looks for the map hit block that the descriptor's point (posX, posY, in pixels) is on, among the object's hit
- * entries. Entries marked blocked are skipped, and so are non-solid entries unless desc->unk54 is 1. A point
+ * Looks for the map hit block that the entry's point (posX, posY, in pixels) is on, among the object's hit
+ * entries. Entries marked blocked are skipped, and so are non-solid entries unless the entry is Luigi. A point
  * inside the block's inner box returns its index; a point in the margin around it (8 pixels further out) returns
  * the index with 0x80 set. Returns -1 when no block is hit.
  */
-u32 obj_find_hit_entry(struct Room *obj, struct Desc *desc)
+u32 obj_find_hit_entry(struct Room *obj, struct FieldObj *entry)
 {
     struct HitEntry *e;
     s32 i;
@@ -112,15 +101,15 @@ u32 obj_find_hit_entry(struct Room *obj, struct Desc *desc)
     if (obj->hitCount != 0)
     {
         e = obj->hits;
-        t = desc->posX;
+        t = entry->posX;
         if (t < 0)
             t += 0xFF;
         px = t >> 8;
-        t = desc->posY;
+        t = entry->posY;
         if (t < 0)
             t += 0xFF;
         py = t >> 8;
-        t = desc->tag;
+        t = entry->posZ;
         if (t < 0)
             t += 0x7FF;
         tag = t >> 11;
@@ -128,11 +117,11 @@ u32 obj_find_hit_entry(struct Room *obj, struct Desc *desc)
         {
             if (e->flags & 2)
                 continue;
-            if (desc->unk18 != 0)
+            if (entry->zOffset != 0)
                 continue;
             if (tag != e->tileZ)
                 continue;
-            if (desc->unk54 != 1 && !(e->flags & 1))
+            if (entry->index != 1 && !(e->flags & 1))
                 continue;
             left = e->tileX << 4;
             right = left + 0xF;

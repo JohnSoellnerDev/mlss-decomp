@@ -1678,7 +1678,7 @@ void obj_setup_motion_from_scene(struct Actor *obj)
 void obj_motion_step_a(struct Actor *obj)
 {
     obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + (obj->vx << 8);
-    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + ((s16)obj->vy << 8);
+    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + (obj->vy << 8);
     obj->posZ += obj->arcHeight;
     obj->arcHeight = obj->arcHeight - 0xCC;
     obj->sprite->rotation += 0xB4C;
@@ -1702,7 +1702,7 @@ void obj_motion_step_a(struct Actor *obj)
 void obj_motion_step_b(struct Actor *obj)
 {
     obj->posX = ((obj->u.dx * obj->timer) << 8) / obj->dh + (obj->vx << 8);
-    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + ((s16)obj->vy << 8);
+    obj->posY = ((obj->dy * obj->timer) << 8) / obj->dh + (obj->vy << 8);
     obj->sprite->rotation -= 0xB4C;
     obj->timer++;
     if (obj->dh <= obj->timer)

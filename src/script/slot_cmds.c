@@ -615,7 +615,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cm
         }
         else if (slot <= 18)
         {
-            obj = ((struct Sprite *)gWorld->slotObjs[slot - 17]->obj);
+            obj = gWorld->slotObjs[slot - 17]->obj;
         }
         else if (slot == 19)
         {
@@ -643,7 +643,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, struct Cmd *cm
         }
         else if (slot <= 18)
         {
-            obj = ((struct Sprite *)gWorld->slotObjs[slot - 17]->obj);
+            obj = gWorld->slotObjs[slot - 17]->obj;
         }
         else if (slot == 19)
         {
@@ -697,7 +697,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot <= 18)
         {
-            obj = ((struct Sprite *)gWorld->slotObjs[slot - 17]->obj);
+            obj = gWorld->slotObjs[slot - 17]->obj;
         }
         else if (slot == 19)
         {
@@ -729,7 +729,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
         }
         else if (slot <= 18)
         {
-            obj = ((struct Sprite *)gWorld->slotObjs[slot - 17]->obj);
+            obj = gWorld->slotObjs[slot - 17]->obj;
         }
         else if (slot == 19)
         {
@@ -1166,7 +1166,7 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
 
     gWorld->active = gWorld->slots[thread->slot];
     slot = gWorld->active;
-    if ((cmd[2] & 4) == 0 && (u32)slot->body.state != 0)
+    if ((cmd[2] & 4) == 0 && slot->body.state != 0)
     {
         thread->thread.pc = thread->thread.cmdStart;
         return 0;
@@ -1222,7 +1222,7 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
     if ((s32)cmd[5] > -0x10000)
         slot->body.work.vars[2] = cmd[5];
     world = gWorld;
-    if (world->stateTask.fn != (void (*)(struct TaskNode *))state_update_hero_markers)
+    if (world->stateTask.fn != state_update_hero_markers)
     {
         owner_state_set_flags(owner, 0x200);
         world->stateTask.timer = 10;
@@ -1308,7 +1308,7 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
     if ((s32)args[5] > -0x10000)
         slot->body.work.vars[2] = args[5];
     world = gWorld;
-    if (world->stateTask.fn != (void (*)(struct TaskNode *))state_update_hero_markers)
+    if (world->stateTask.fn != state_update_hero_markers)
     {
         flag = 0x200;
         owner->state->vars[SCRIPT_VAR(BATTLE_VAR_FLAGS)] |= flag;
@@ -2076,7 +2076,7 @@ u32 cmd_spawn_item(struct BattleScript *owner, void *unused, s32 *args)
     offsetX = 0;
     if (args[2] != 0)
     {
-        slot_pos_offset(owner, *(s16 *)args, &offsetX, &offsetY, NULL);
+        slot_pos_offset(owner, *args, &offsetX, &offsetY, NULL);
         offsetY -= slot_entity(args[0])->ofsZ;
     }
     if (args[5] == 0xFF)

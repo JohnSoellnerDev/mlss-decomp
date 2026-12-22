@@ -55,13 +55,6 @@ struct Bits8P
     u8 b7 : 1;
 } __attribute__((packed));
 
-struct BitsFlag1D6
-{
-    u8 b0 : 1;
-    u8 b1 : 1;
-    u8 rest : 6;
-};
-
 /* a count355 value and the record to load when the counter reaches it */
 struct CountRecord
 {
@@ -82,23 +75,6 @@ struct E0E0Table
     s16 unk38;
     u8 filler3A[2];
     void (*unk3C)(void *);
-};
-
-/* obj + 0x100: the enemy's four moves and the path it walks (load_path_points fills the path). */
-struct EnemyRoute
-{
-    u16 speed[4];   /* 0x100 */
-    u16 palette[4]; /* 0x108 */
-    u8 filler10[0x30 - 0x10];
-    u8 lo2 : 2;     /* 0x130: what happens at the path's end */
-    u8 bit2 : 1;
-    u8 bit3 : 1;
-    s8 count;       /* 0x131: number of points */
-    s16 x[16];      /* 0x132 */
-    s16 y[16];      /* 0x152 */
-    u8 filler72[0x92 - 0x72];
-    s8 cur;         /* 0x192 */
-    s8 next;        /* 0x193 */
 };
 
 struct EntrySlot

@@ -184,7 +184,7 @@ void partner_move_a(struct Actor *body)
     sprite_objects_obj_show_at(body, partner, (body->work.vars[3] << 1) + 6);
     body->hitStatus = savedC8;
     effect_spawn_at(0x1D00, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
-    if ((s16)body->vy == 0)
+    if (body->vy == 0)
     {
         if (heroB->mode.bits.side == SIDE_HERO)
         {
@@ -198,7 +198,7 @@ void partner_move_a(struct Actor *body)
             body->vy = 0;
         }
     }
-    partner = ((s16)body->vy == 0) ? heroA : heroB;
+    partner = (body->vy == 0) ? heroA : heroB;
     body->owner = partner;
     if (partner != NULL)
     {

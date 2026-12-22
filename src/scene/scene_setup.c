@@ -896,7 +896,7 @@ void scene_build_state(struct GameState *scene)
     if (((gGameMode[0] << 27) >> 27) > 5)
         obj_set_value(scene->counter, scene->score);
 
-    dst = (void **)&scene->window;
+    dst = &scene->window;
     *dst = NULL;
     if ((scene->flags & GAME_FLAG_BG0) == 0)
     {
@@ -1652,7 +1652,7 @@ u32 obj_tick_state(struct TransObj *hero, struct TileRing *ground, s16 gravity, 
 
             hero->u.hero.flags &= ~CHAR_FLAG_JUMP_HELD;
             if (hero->kind == 0)
-                obj_set_vy_if_free(gGamePtr->light, (s16)hero->speedY);
+                obj_set_vy_if_free(gGamePtr->light, hero->speedY);
             slope = view_angle(ground, hero->pos.x - 0x800, hero->pos.x + 0x800);
             if (slope <= 0x30 || slope >= 0xD0)
             {
@@ -1783,8 +1783,8 @@ u32 obj_mode_step(struct TransObj *obj, struct TileRing *ground, u16 gravity, st
             accel = (s16)gravity;
             accel += obj->accelY;
             obj->speedY += accel;
-            obj->pos.x += (s16)obj->speedX;
-            obj->pos.y += (s16)obj->speedY;
+            obj->pos.x += obj->speedX;
+            obj->pos.y += obj->speedY;
             if (obj->pos.y > obj->u.drop.groundY)
             {
                 set_slot_value(0x38, -1);
@@ -1792,7 +1792,7 @@ u32 obj_mode_step(struct TransObj *obj, struct TileRing *ground, u16 gravity, st
                 obj_get_sprite(obj)->priority.bits.prio1 = obj->priority;
                 obj_get_sprite(obj)->priority.bits.prio2 = obj->priority;
                 obj->u.drop.dust->flags.bits.refresh = 0;
-                obj_set_vy_if_free(gGamePtr->light, (s16)obj->speedY);
+                obj_set_vy_if_free(gGamePtr->light, obj->speedY);
                 obj->u.drop.timer = 20;
                 obj->state = DROP_STATE_LANDED;
             }
@@ -1862,8 +1862,8 @@ u32 obj_mode_step_alt(struct TransObj *obj, struct TileRing *ground, u16 gravity
             accel = (s16)gravity;
             accel += obj->accelY;
             obj->speedY += accel;
-            obj->pos.x += (s16)obj->speedX;
-            obj->pos.y += (s16)obj->speedY;
+            obj->pos.x += obj->speedX;
+            obj->pos.y += obj->speedY;
             if (obj->pos.y > obj->u.drop.groundY)
             {
                 set_slot_value(0x38, -1);

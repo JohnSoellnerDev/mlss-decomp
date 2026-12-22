@@ -383,7 +383,7 @@ void obj_update_entry(struct Task *task)
             start_effect_slot(
                 obj->effect31C,
                 effect_entry_script(pair_effect_entry((u8 *)obj, obj->pendingZone != 1 ? 4 : 0)), subA->index,
-                (s8)subA->u.bro.pose);
+                subA->u.bro.pose);
             obj->pendingZone = 0;
         }
     }
@@ -404,12 +404,12 @@ void obj_update_entry(struct Task *task)
                 saved = sub->zOffset;
                 sub->zOffset = 0;
             }
-            e = find_table_entry(sub, (u8 *)(obj->dataD8));
+            e = find_table_entry(sub, (obj->dataD8));
             if (obj->unk20A_3)
                 sub->zOffset = saved;
             if (e == NULL)
             {
-                e = find_entry_containing(obj->shots[0], (u8 *)(obj->dataD8));
+                e = find_entry_containing(obj->shots[0], (obj->dataD8));
                 if (e == NULL)
                     goto notfound;
             }
@@ -430,8 +430,7 @@ void obj_update_entry(struct Task *task)
                 }
                 else
                 {
-                    start_effect_slot(obj->effect31C, effect_entry_script(e), sub->index,
-                                      (s8)sub->u.bro.pose);
+                    start_effect_slot(obj->effect31C, effect_entry_script(e), sub->index, sub->u.bro.pose);
                 }
             }
             slots[i] = e;
@@ -467,10 +466,9 @@ void obj_update_entry(struct Task *task)
                     break;
             case 1:
                 if (ent->defWord1.word != 0 && (ent->interacts) && (unit->u.bro.meetsChars) &&
-                    ((ent->contactKind == 0 &&
-                      (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
-                       (unit->u.bro.contactTool != -1 &&
-                        unit->u.bro.contactTool != (s8)unit->u.bro.prevContactTool))) ||
+                    ((ent->contactKind == 0 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
+                                                (unit->u.bro.contactTool != -1 &&
+                                                 unit->u.bro.contactTool != unit->u.bro.prevContactTool))) ||
                      (ent->contactKind == 4 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
                                                 unit->u.bro.pose != unit->u.bro.prevPose)) ||
                      ent->contactKind == 1 ||
@@ -484,10 +482,9 @@ void obj_update_entry(struct Task *task)
                 break;
             case 2:
                 if (ent->defWord1.word != 0 && (ent->interacts) && (unit->u.bro.meetsBoards) &&
-                    ((ent->contactKind == 0 &&
-                      (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
-                       (unit->u.bro.contactTool != -1 &&
-                        unit->u.bro.contactTool != (s8)unit->u.bro.prevContactTool))) ||
+                    ((ent->contactKind == 0 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
+                                                (unit->u.bro.contactTool != -1 &&
+                                                 unit->u.bro.contactTool != unit->u.bro.prevContactTool))) ||
                      (ent->contactKind == 4 && (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
                                                 unit->u.bro.pose != unit->u.bro.prevPose)) ||
                      ent->contactKind == 1 ||

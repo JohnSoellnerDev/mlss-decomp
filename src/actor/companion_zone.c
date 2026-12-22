@@ -189,7 +189,7 @@ void zone_entry_handler(struct Room *parent, struct FieldObj *obj)
             pick = idx;
         else
             pick = parent->playerSteers;
-        entry = *(struct FieldObj **)((pick << 2) + (u32)parent + 0x28);
+        entry = *(parent->entries + pick);
         {
             register s32 lo asm("r0") = sensor->unk18 << 8;
 
@@ -576,7 +576,7 @@ void obj_seek_entry(struct Room *owner, struct FieldObj *obj, EnemyFn *slot)
                 }
             }
             z = obj->posZ + obj->zOffset + 0x300;
-            blocked = probe_body_hit((struct FieldObj *)owner, obj->u.enemy.body, aimX, aimY, z, 1, NULL);
+            blocked = probe_body_hit(owner, obj->u.enemy.body, aimX, aimY, z, 1, NULL);
             if (blocked == 0)
             {
                 obj_start_walk(owner, obj, 0, 1);
@@ -931,7 +931,7 @@ void obj_start_walk(struct Room *owner, struct FieldObj *obj, u16 mode, u8 face_
             targetIdx = activeIdx;
         else
             targetIdx = owner->playerSteers;
-        target = *(struct FieldObj **)((targetIdx << 2) + (u32)owner + 0x28);
+        target = *(owner->entries + targetIdx);
         dx = target->posX - obj->posX;
         dy = target->posY - obj->posY;
         absDx = dx;
