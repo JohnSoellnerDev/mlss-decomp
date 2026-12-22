@@ -2,7 +2,6 @@
  * button-sequence check. */
 
 #include "global.h"
-#include "struct/lo3_bits.h"
 #include "structs.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_flags.h"

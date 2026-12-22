@@ -46,7 +46,6 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
-#include "struct/menu_obj.h"
 #include "struct/sprite.h"
 #include "struct/task.h"
 
@@ -4310,6 +4309,6 @@ u16 *draw_two_values_dispatch(struct SaveMenu *view, u16 *oam)
 void *save_menu_task_insert(void *obj, u8 kind, u8 *data)
 {
     task_insert(obj, kind, data);
-    ((struct MenuObj *)obj)->task.vtable = gSaveMenuChildClass;
+    ((struct Task *)obj)->vtable = gSaveMenuChildClass;
     return obj;
 }

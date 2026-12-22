@@ -9,7 +9,6 @@
 #include "struct/script.h"
 #include "struct/sys.h"
 #include "struct/party_sprite_rec.h"
-#include "struct/menu_parent.h"
 #include "struct/item_entry.h"
 #include "struct/obj_list.h"
 #include "structs.h"

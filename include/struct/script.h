@@ -199,6 +199,9 @@ struct MenuScript
     struct TextHolder *text;
 };
 
+/* Added to the VRAM address of a text of a menu to get the address of its buffer */
+#define TEXT_VRAM_BASE(menu) ((menu)->script->text->obj->bufferOffset)
+
 /* A thread of the battle scripts: the thread, its own flag variables, and the script it goes back to
  * when the one that interrupted it ends (task_slot_write). */
 struct BattleThread

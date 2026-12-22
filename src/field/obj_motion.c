@@ -2,7 +2,6 @@
  * and the step toward a goal. */
 
 #include "global.h"
-#include "struct/lo3_bits.h"
 #include "struct/byte_bits.h"
 #include "struct/field_obj.h"
 #include "struct/field_bits24.h"

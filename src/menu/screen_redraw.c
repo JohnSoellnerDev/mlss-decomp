@@ -334,9 +334,6 @@ u16 *screen_helpers_obj_draw_grid(struct PauseMenu *obj, u16 *oam)
     return oam;
 }
 
-/* Added to the VRAM address of a text to get the address of its buffer. */
-#define TEXT_VRAM_BASE(s) ((s)->script->text->obj->bufferOffset)
-
 /* The 42 page titles of one language. */
 struct ScreenTextList
 {
