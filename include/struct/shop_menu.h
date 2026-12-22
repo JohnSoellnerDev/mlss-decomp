@@ -18,7 +18,7 @@ struct ShopMenu
     struct Task *child;
     struct PaletteFader *fader; /* fades the palettes */
     struct MenuScript *script;
-    void *spline; /* path of the hand (init_anim_record) */
+    void *spline; /* path of the hand (spline_path_start) */
     struct Sprite *cursor;
     struct Sprite *hand;
     struct TileHeap *textHeap; /* the text buffers come from it */

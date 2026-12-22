@@ -1,8 +1,9 @@
-/* Link window scene with its session buffers, link key checks, on-screen timer and animation
- * tasks, and the vector math in the same run. */
+/* The start of the field and of the first scene, then small helpers of the game: spline paths, quaternions,
+   fades, the on-screen timer and the canvas. */
 
 #include "global.h"
 #include "struct/field_obj.h"
+#include "struct/room.h"
 #include "struct/screen_timer.h"
 #include "struct/spline_path.h"
 #include "system/ram_routines.h"
@@ -17,7 +18,7 @@
 #include "struct/save_file.h"
 #include "struct/task.h"
 
-/* A sprite that moves to the right by a pixel a frame */
+/* A sprite that moves to the right by a pixel a frame. Not used. */
 struct MovingSprite
 {
     struct Task task;
@@ -28,17 +29,16 @@ struct MovingSprite
     u8 priority;
 };
 
-extern const u8 gAnimDescA[];
-extern const u8 gClassD758[];
-extern const u8 gTimerDesc[];
-extern const u8 gHeapTagLinkWindow[];
-extern const u8 gLowBitMasks8[];
-extern const u8 gTagCgdw[];
-extern const u8 gHeapTagTextboxScene[];
-extern const u8 gHeapTagSceneCreate[];
+extern const u8 gFadeTaskClass[];
+extern const u8 gMovingSpriteClass[];
+extern const u8 gScreenTimerClass[];
+extern const u8 gHeapTagFieldStart[];
+extern const u8 gMovingSpriteGlyph[];
+extern const u8 gHeapTagMovingSprite[];
+extern const u8 gHeapTagFormatScreen[];
+extern const u8 gHeapTagLogoScene[];
 
-// A BLKmode one-byte aggregate (the zero-length array keeps it out of a register), so the
-// byte is stored straight into its stack slot: slot address first, then the value.
+/* A byte that is passed on the stack like a struct */
 struct SceneByte
 {
     u8 value;
@@ -51,112 +51,102 @@ typedef union __attribute__((packed))
     u8 value;
 } SceneByteArg __attribute__((transparent_union));
 
-extern const u8 gFontGlyphParts[];
-extern const u8 gHeapTagAnimTask[];
+extern const u8 gScreenTimerGlyphs[];
+extern const u8 gHeapTagScreenTimer[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
-extern const u8 gHeapTagAnimGfxBig[];
-extern const u8 gHeapTagAnimGfxMid[];
-extern const u8 gHeapTagAnimTableA[];
-extern const u8 gHeapTagAnimTableB[];
+extern const u8 gHeapTagCanvasBitmap[];
+extern const u8 gHeapTagCanvasSpans[];
+extern const u8 gHeapTagCanvasTilesRoutine[];
+extern const u8 gHeapTagCanvasClearRoutine[];
 
-void room_init(void *obj, u32 n, const u8 *tag, s32 arg, SceneByteArg a5, SceneByteArg a6);
+void room_init(void *obj, u32 prio, const u8 *tag, s32 room, SceneByteArg a5, SceneByteArg a6);
 
-/* Opens the link window: allocates its scene object and starts it. mode 0 passes speed 0x73, other modes
- * -1. */
-void link_window_open(u32 mode)
+#define FIRST_ROOM 0x73 /* where a new game starts */
+#define SAVED_ROOM -1
+#define KEYS_FORMAT (A_BUTTON | B_BUTTON | SELECT_BUTTON | R_BUTTON | L_BUTTON)
+
+/* Starts the field: a new game in Mario and Luigi's house, a loaded one where it was saved. */
+void field_start(u32 fromSave)
 {
-    void *scene;
-    s32 speed;
+    void *room = heap_new(sizeof(struct Room), 0, gHeapTagFieldStart, 0);
+    s32 id = SAVED_ROOM;
 
-    scene = heap_new(0x324, 0, gHeapTagLinkWindow, 0);
-    speed = -1;
-    if (mode == 0)
-    {
-        speed = 0x73;
-    }
-    room_init(scene, 8, gHeapTagLinkWindow, speed, (u8)1, (u8)0);
+    if (!fromSave)
+        id = FIRST_ROOM;
+    room_init(room, 8, gHeapTagFieldStart, id, (u8)1, (u8)0);
 }
 
-/* Frees the serial buffers set up by the save session: the var block, the flag block and the
- * anim object. Runs only while bit 0 of gSaveSlotCtl (save/session state) says they are
- * allocated, and clears that bit so a second call does nothing. */
-void serial_free_buffers(void)
+/* Frees what lasts from the start of a game to its end: the variables and flags of the scripts and the
+   on-screen timer. */
+void session_free(void)
 {
-    if (gSaveSlotCtl.bits.serial)
+    if (gSaveSlotCtl.bits.sessionOpen)
     {
         free_var_block();
         free_flag_block();
-        anim_global_free();
-        CpuFill32(0, &gSaveSlotCtl, 4);
-        gSaveSlotCtl.bits.serial = 0;
+        screen_timer_close();
+        CpuFill32(0, &gSaveSlotCtl, sizeof(gSaveSlotCtl));
+        gSaveSlotCtl.bits.sessionOpen = 0;
     }
 }
 
-/* Sets up the anim global and the flag and variable blocks, once. Bit 0 of gSaveSlotCtl marks
- * them as allocated. */
-void serial_alloc_buffers(u32 unused)
+void session_alloc(u32 unused)
 {
-    if (!gSaveSlotCtl.bits.serial)
+    if (!gSaveSlotCtl.bits.sessionOpen)
     {
-        anim_global_create(1);
+        screen_timer_open(1);
         alloc_flag_block();
         alloc_var_block();
-        gSaveSlotCtl.bits.serial = 1;
+        gSaveSlotCtl.bits.sessionOpen = 1;
     }
 }
 
-/* Reallocates the serial buffers: frees them, closes the text window first if one is open
- * (gTextBoxState set), then allocates them again. */
-void serial_realloc_buffers(void)
+void session_restart(void)
 {
-    serial_free_buffers();
+    session_free();
     if (gTextBoxState != NULL)
     {
         text_window_close();
     }
-    serial_alloc_buffers(0);
+    session_alloc(0);
 }
 
-/* Starts the scene for the menu that calls it: the textbox scene when the keys are L+R+B+A+Select
- * (0x307) at that moment, otherwise the normal scene. Each allocates its 0x4C-byte scene object
- * from the heap under its own tag. */
-void start_scene_or_textbox(void)
+/* The first scene of the game: the logos, or the screen that erases all save data when L, R, A, B and SELECT
+   are held. */
+void start_logo_or_format(void)
 {
-    if (gSys.keys[0].held == 0x307)
+    if (gSys.keys[0].held == KEYS_FORMAT)
     {
-        void *scene = heap_new(0x4C, 0, gHeapTagTextboxScene, 0);
+        struct FormatScreen *screen = heap_new(sizeof(struct FormatScreen), 0, gHeapTagFormatScreen, 0);
 
-        textbox_open_scene(scene, 8, gHeapTagTextboxScene);
+        format_screen_create(screen, 8, gHeapTagFormatScreen);
     }
     else
     {
-        void *scene = heap_new(0x4C, 0, gHeapTagSceneCreate, 0);
+        void *scene = heap_new(0x4C, 0, gHeapTagLogoScene, 0);
 
-        scene_create(scene, 8, gHeapTagSceneCreate);
+        scene_create(scene, 8, gHeapTagLogoScene);
     }
 }
 
-/* Link slot 0x50 is set to -1 while any key in gLinkKeyMask (the link key mask, set by
- * set_link_slot_mask) is held. */
-void update_link_slot(void)
+/* Plays a sound when a key of the mask is pressed. Scripts set the mask. */
+void key_sound_update(void)
 {
-    if ((gSys.keys[0].pressed & gLinkKeyMask) != 0)
+    if ((gSys.keys[0].pressed & gKeySoundMask) != 0)
     {
         play_sound(0x50, -1);
     }
 }
 
-/* Stores the link key mask (gLinkKeyMask) that link slot 0x50 checks. */
-void set_link_slot_mask(u32 mask)
+void key_sound_set_mask(u32 mask)
 {
-    gLinkKeyMask = mask;
+    gKeySoundMask = mask;
 }
 
-/* Sets up a 8x8 tile object: adds the task, stores its fields, builds the tile's 32 bytes of 4bpp pixels
- * from the 1bpp mask table gLowBitMasks8 in colour pal & 0xF, and copies them to VRAM at index. */
-struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, const u8 *tag, u16 arg4, u16 index,
-                                      u8 pal, u8 arg7)
+/* Makes a glyph with two colours into a tile and shows it as a sprite that moves to the right. Not used. */
+struct MovingSprite *moving_sprite_create(struct MovingSprite *obj, u8 kind, const u8 *tag, u16 y,
+                                          u16 tileOffset, u8 colour, u8 priority)
 {
     u8 *tile;
     u8 *out;
@@ -167,15 +157,15 @@ struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, const u
     s32 pair;
 
     task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gClassD758;
-    obj->y = arg4;
-    obj->tile = index >> 5;
-    obj->palette = pal >> 4;
-    obj->priority = arg7;
-    color = pal & 0xF;
-    tile = heap_new_array(0x20, 0, gTagCgdw, 0);
+    obj->task.vtable = gMovingSpriteClass;
+    obj->y = y;
+    obj->tile = tileOffset / 0x20;
+    obj->palette = colour >> 4;
+    obj->priority = priority;
+    color = colour & 0xF;
+    tile = heap_new_array(0x20, 0, gHeapTagMovingSprite, 0);
     out = tile;
-    bitRow = gLowBitMasks8;
+    bitRow = gMovingSpriteGlyph;
     for (row = 0; row < 8; row++, bitRow++)
     {
         bit = 0x80;
@@ -191,7 +181,7 @@ struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, const u
             bit >>= 1;
         }
     }
-    CpuFastCopy(tile, (void *)(index + 0x06010000), 0x20);
+    CpuFastCopy(tile, OBJ_TILES(0) + tileOffset, 0x20);
     if (tile != NULL)
     {
         heap_delete_array(tile);
@@ -199,11 +189,9 @@ struct MovingSprite *init_vt_08cdd758(struct MovingSprite *obj, u8 kind, const u
     return obj;
 }
 
-/* Moves a spline path on by its speed and writes the current position to out_x and out_y. Each
-   control point (clamped at the ends) is weighted by a cubic B-spline basis of its distance from pos
-   (16.16 fixed point, one segment = 0x10000). Returns 1 while the path runs; at the end it writes the
-   last point, clears points and returns 0. */
-u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
+/* Moves a path on and writes the position, in 1/256 pixels. Each control point (the first and the last count
+   for those beyond the ends) is weighted with the cubic B-spline of its distance. Returns 0 at the end. */
+u8 spline_path_step(struct SplinePath *obj, s32 *out_x, s32 *out_y)
 {
     s32 sumX;
     s32 sumY;
@@ -220,15 +208,9 @@ u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
         sumY = 0;
         for (i = -2; i <= obj->count + 1; i++)
         {
-            point = i;
-            if (i < 0)
-            {
-                point = 0;
-            }
+            point = i < 0 ? 0 : i;
             if (i > obj->count - 1)
-            {
                 point = obj->count - 1;
-            }
             dist = obj->pos - (i << 16);
             if (dist < 0)
             {
@@ -237,12 +219,12 @@ u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
             if (dist <= 0xFFFF)
             {
                 near = dist >> 8;
-                weight = ((((3 * near) * near) * near >> 8) - (6 * near) * near + 0x40000) / 6;
+                weight = ((3 * near * near * near >> 8) - 6 * near * near + 0x40000) / 6;
             }
             else if (dist <= 0x1FFFF)
             {
                 far = (dist - 0x20000) >> 8;
-                weight = (((0 - far) * far) * far) / 6 >> 8;
+                weight = (-far * far * far) / 6 >> 8;
             }
             else
             {
@@ -251,8 +233,8 @@ u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
             sumX += weight * obj->points[point].x;
             sumY += weight * obj->points[point].y;
         }
-        *out_x = sumX / 0x100;
-        *out_y = sumY / 0x100;
+        *out_x = sumX / 256;
+        *out_y = sumY / 256;
         obj->pos += obj->count * obj->speed;
         if (obj->pos >= (obj->count << 16))
         {
@@ -267,9 +249,8 @@ u8 poll_spline_path(struct SplinePath *obj, s32 *out_x, s32 *out_y)
     return 0;
 }
 
-/* Scales the 4-vector v to length 0x100 (1.0 in 8.8 fixed point). The length comes from the integer
- * square root in gMathRoutines; a zero vector is left as it is. */
-void vec4_normalize(s32 *v)
+/* Quaternions are x, y, z, w in 8.8 fixed point. A zero one stays as it is. */
+void quat_normalize(s32 *v)
 {
     s32 i;
     s32 len;
@@ -282,9 +263,9 @@ void vec4_normalize(s32 *v)
     }
 }
 
-/* Rotates the arm of v by angle around its axis as q^-1 * arm * q, with the quaternion q built from the sine
- * (axis part) and cosine (scalar part) of half the angle in 8.8 fixed point, then scales each component. */
-void rotate_vec(struct Swing *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
+/* Turns the arm by an angle (0x100: a full turn) around the axis, as q^-1 * arm * q with the quaternion of half
+   the angle. */
+void swing_rotate(struct Swing *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
 {
     s32 c;
     s32 ax;
@@ -317,10 +298,7 @@ void rotate_vec(struct Swing *v, u8 angle, s32 *outX, s32 *outY, s32 *outZ)
     *outZ = (z * v->scale[2]) / 0x10000;
 }
 
-// Scales a 3-vector to unit length in 8.8 fixed point: each component becomes
-// component * 256 / length, with the length from the square root in gMathRoutines.
-// A zero vector is left as it is.
-void vec3_normalize_0801B540(s32 *vec)
+void vec3_normalize(s32 *vec)
 {
     s32 i;
     s32 len;
@@ -333,9 +311,8 @@ void vec3_normalize_0801B540(s32 *vec)
     }
 }
 
-/* Sets up a swinging move. */
-void store_record(struct Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axisY, s32 axisZ, u16 scaleX,
-                  u16 scaleY, u16 scaleZ)
+void swing_init(struct Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 axisY, s32 axisZ, u16 scaleX,
+                u16 scaleY, u16 scaleZ)
 {
     swing->arm[0] = dx;
     swing->arm[1] = dy;
@@ -348,9 +325,8 @@ void store_record(struct Swing *swing, s32 dx, s32 dy, s32 dz, s32 axisX, s32 ax
     swing->scale[2] = scaleZ;
 }
 
-/* Multiplies the (x, y, z, w) quaternion q in place by the pure quaternion (0, vx, vy, vz), in 8.8 fixed
-   point: the Hamilton product q * (0, v). */
-void quat_mul_pure_fixed(s32 *q, s32 vx, s32 vy, s32 vz)
+/* q = q * (v, 0) */
+void quat_mul_vec(s32 *q, s32 vx, s32 vy, s32 vz)
 {
     s32 qx = q[0];
     s32 qy = q[1];
@@ -363,8 +339,8 @@ void quat_mul_pure_fixed(s32 *q, s32 vx, s32 vy, s32 vz)
     q[3] = (-qx * vx - qy * vy - qz * vz) / 0x100;
 }
 
-/* quat_mul_fixed: q = q * p, the Hamilton product of two (x, y, z, w) quaternions in 8.8 fixed point. */
-void quat_mul_fixed(s32 *q, s32 *p)
+/* q = q * p */
+void quat_mul(s32 *q, s32 *p)
 {
     s32 qx = q[0];
     s32 qy = q[1];
@@ -378,8 +354,7 @@ void quat_mul_fixed(s32 *q, s32 *p)
     q[3] = (qw * p[3] - qx * px - qy * p[1] - qz * p[2]) / 0x100;
 }
 
-/* Fills the four-word record rec with w0..w3 and returns it. */
-u32 *record4_set(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3)
+u32 *quat_set(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3)
 {
     rec[0] = w0;
     rec[1] = w1;
@@ -388,8 +363,7 @@ u32 *record4_set(u32 *rec, u32 w0, u32 w1, u32 w2, u32 w3)
     return rec;
 }
 
-/* Zeroes the four words of a 16-byte record. */
-void record4_zero(u32 *rec)
+void quat_clear(u32 *rec)
 {
     rec[0] = 0;
     rec[1] = 0;
@@ -397,9 +371,8 @@ void record4_zero(u32 *rec)
     rec[3] = 0;
 }
 
-/* Starts a spline path: its point table, the number of points, the speed, and the position at -1.0 (one
- * segment before the first point). */
-void init_anim_record(struct SplinePath *path, const void *points, u16 count, s16 speed)
+/* Starts one segment before the first point, where it weighs all. */
+void spline_path_start(struct SplinePath *path, const void *points, u16 count, s16 speed)
 {
     path->points = points;
     path->count = count;
@@ -407,8 +380,7 @@ void init_anim_record(struct SplinePath *path, const void *points, u16 count, s1
     path->pos = -0x10000;
 }
 
-/* Empties a spline path (point table, point count, speed and position) and returns it. */
-void *clear_anim_record(struct SplinePath *path)
+void *spline_path_clear(struct SplinePath *path)
 {
     path->points = NULL;
     path->count = 0;
@@ -417,114 +389,91 @@ void *clear_anim_record(struct SplinePath *path)
     return path;
 }
 
-/* Adds one frame to the OAM write list (gSys.oamCur): the frame index, the frame counter
-   (advanced first) and the attribute halfword built from the record's palette, flags and
-   tile. The list takes four halfwords per entry; the last one is left as it is. */
-void anim_push_frame(struct MovingSprite *sprite)
+void moving_sprite_update(struct MovingSprite *sprite)
 {
-    u16 *cur;
-    u32 attr;
+    u16 *oam;
 
     sprite->x++;
-    cur = gSys.oamCur;
-    *cur = sprite->y;
-    cur++;
-    *cur = sprite->x;
-    cur++;
-    attr = (sprite->palette << 12) | (sprite->priority << 10) | sprite->tile;
-    *cur = attr;
-    cur += 2;
-    gSys.oamCur = cur;
+    oam = gSys.oamCur;
+    *oam++ = sprite->y;
+    *oam++ = sprite->x;
+    *oam = (sprite->palette << 12) | (sprite->priority << 10) | sprite->tile;
+    oam += 2;
+    gSys.oamCur = oam;
 }
 
-/* Sets the blend shadows for a fade step at elapsed/total of the way through. Modes 2 and 3 use the
- * lighten-to-white BLDCNT value (0xBF), modes 0 and 1 the darken-to-black one (0xFF). Modes 0 and 2
- * count the BLDY shadow down from 16, modes 1 and 3 count it up, so the fade runs in the other
- * direction. */
-void set_blend_shadow(u32 unused, s32 mode, u32 elapsed, u32 total)
+void fade_task_set_blend(struct FadeTask *fade, s32 mode, s32 elapsed, s32 total)
 {
     switch (mode)
     {
-    case 0:
+    case FADE_FROM_BLACK:
         REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
-        REG_BUF_BLDY = 0x10 - (s32)(elapsed << 4) / (s32)total;
+        REG_BUF_BLDY = 0x10 - elapsed * 16 / total;
         break;
-    case 1:
+    case FADE_TO_BLACK:
         REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_DARKEN;
-        REG_BUF_BLDY = (s32)(elapsed << 4) / (s32)total;
+        REG_BUF_BLDY = elapsed * 16 / total;
         break;
-    case 2:
+    case FADE_FROM_WHITE:
         REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
-        REG_BUF_BLDY = 0x10 - (s32)(elapsed << 4) / (s32)total;
+        REG_BUF_BLDY = 0x10 - elapsed * 16 / total;
         break;
-    case 3:
+    case FADE_TO_WHITE:
         REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
-        REG_BUF_BLDY = (s32)(elapsed << 4) / (s32)total;
+        REG_BUF_BLDY = elapsed * 16 / total;
         break;
     }
 }
 
-/* Advances a fade animation by one frame: counts the frame, sets the blend shadow for it, and once
- * the counter reaches the duration, points the task at the idle description gAnimDescA and removes
- * it from its list (kind 3). */
-void anim_tick(struct ScreenFade *obj)
+void fade_task_update(struct FadeTask *obj)
 {
     obj->counter++;
-    set_blend_shadow((u32)obj, obj->mode, obj->counter, obj->duration);
+    fade_task_set_blend(obj, obj->mode, obj->counter, obj->duration);
     if (obj->counter >= obj->duration && obj != NULL)
     {
-        obj->task.vtable = gAnimDescA;
+        obj->task.vtable = gFadeTaskClass;
         task_remove(&obj->task, 3);
     }
 }
 
-/* Ends the fade: task list `prio` drops it. */
-void anim_task_stop(struct ScreenFade *fade, u32 prio)
+void fade_task_destroy(struct FadeTask *fade, u32 prio)
 {
-    fade->task.vtable = gAnimDescA;
+    fade->task.vtable = gFadeTaskClass;
     task_remove(&fade->task, prio);
 }
 
-/* Starts animation task `task` in list `prio`, playing `anim`. Zero duration: set the blend
-   value at its end, copy it to the display and stop the task at once. Otherwise store the
-   duration and mode and restart the frame counter. */
-struct ScreenFade *anim_task_start(struct ScreenFade *fade, u32 prio, const u8 *tag, u32 mode, u32 duration)
+/* Fades the screen over a number of frames (0: at once); the task frees itself at the end. */
+struct FadeTask *fade_task_create(struct FadeTask *fade, u8 prio, const u8 *tag, u32 mode, u16 duration)
 {
-    u8 kind = prio;
-    u16 dur = duration;
-
-    task_insert(&fade->task, kind, tag);
-    fade->task.vtable = gAnimDescA;
-    if (dur == 0)
+    task_insert(&fade->task, prio, tag);
+    fade->task.vtable = gFadeTaskClass;
+    if (duration == 0)
     {
-        set_blend_shadow((u32)fade, mode, 1, 1);
+        fade_task_set_blend(fade, mode, 1, 1);
         copy_shadow_to_io();
         if (fade != NULL)
         {
-            anim_task_stop(fade, 3);
+            fade_task_destroy(fade, 3);
         }
     }
     else
     {
-        fade->duration = dur;
+        fade->duration = duration;
         fade->mode = mode;
         fade->counter = 0;
     }
     return fade;
 }
 
-/* Switches the anim task to the class-D758 behaviour table, then removes it from the task list
- * (task_remove; kind bit 0 also frees its memory). */
-void init_vt_08cdd758_remove(struct MovingSprite *sprite, u32 kind)
+void moving_sprite_destroy(struct MovingSprite *sprite, u32 kind)
 {
-    sprite->task.vtable = gClassD758;
+    sprite->task.vtable = gMovingSpriteClass;
     task_remove(&sprite->task, kind);
 }
 
-/* One frame of the on-screen timer (mm:ss:hh): counts it up or down while it runs (dir != 0, not stopped),
-   then draws its eight digit sprites when it is shown. Each digit is a pair of tiles in the font, two
-   tiles per step, and the colons (sprites 2 and 5) are raised by one pixel. */
-void timer_draw(struct ScreenTimer *timer)
+/* Counts the timer and draws it as mm:ss:hh. A digit is two tiles of the font, one above the other; the colons
+   sit a pixel higher. */
+void screen_timer_update(struct ScreenTimer *timer)
 {
     u8 digits[8];
     u8 n;
@@ -630,16 +579,15 @@ void timer_draw(struct ScreenTimer *timer)
     gSys.oamCur = oam;
 }
 
-/* Shows the timer at (value, value). */
-void obj_set_bytes_26_27(struct ScreenTimer *timer, u8 value)
+void screen_timer_show_at(struct ScreenTimer *timer, u8 pos)
 {
-    timer->x = value;
-    timer->y = value;
+    timer->x = pos;
+    timer->y = pos;
     timer->shown = 1;
 }
 
-/* Sets the timer to a time and lets it stand there: it counts neither up nor down. */
-void timer_set_time(struct ScreenTimer *timer, s8 minutes, s8 seconds, s8 frames)
+/* Sets the time; the timer stands still. */
+void screen_timer_set_time(struct ScreenTimer *timer, s8 minutes, s8 seconds, s8 frames)
 {
     timer->minutes = minutes;
     timer->seconds = seconds;
@@ -649,25 +597,23 @@ void timer_set_time(struct ScreenTimer *timer, s8 minutes, s8 seconds, s8 frames
     timer->stopped = 0;
 }
 
-/* Sets the timer's first digit tile (SCREEN_TIMER_NO_TILE for none) and palette row. The font's glyphs are
-   copied to that tile in OBJ VRAM. */
-void anim_set_gfx(struct ScreenTimer *timer, u16 firstTile, u8 palette)
+/* Sets the place in the OBJ VRAM and the palette, and copies the digits there. */
+void screen_timer_set_gfx(struct ScreenTimer *timer, u16 firstTile, u8 palette)
 {
     u32 size;
 
     timer->tile = firstTile;
     if (firstTile != SCREEN_TIMER_NO_TILE)
     {
-        size = read_packed_length(gFontGlyphParts);
-        dma_copy_or_queue(timer->glyphs, (void *)(firstTile + 0x06010000), size, 0x20, 0);
+        size = read_packed_length(gScreenTimerGlyphs);
+        dma_copy_or_queue(timer->glyphs, OBJ_TILES(0) + firstTile, size, 0x20, 0);
     }
     timer->palette = palette;
 }
 
-/* Frees the timer's glyphs and takes it off task list prio. */
-void anim_task_free(struct ScreenTimer *timer, u32 prio)
+void screen_timer_destroy(struct ScreenTimer *timer, u32 prio)
 {
-    timer->task.vtable = gTimerDesc;
+    timer->task.vtable = gScreenTimerClass;
     if (timer->glyphs != NULL)
     {
         heap_delete_array(timer->glyphs);
@@ -675,14 +621,13 @@ void anim_task_free(struct ScreenTimer *timer, u32 prio)
     task_remove(&timer->task, prio);
 }
 
-/* Sets the timer task up in list prio: unpacks the digits' glyphs into a heap block and clears the time.
-   It starts hidden. */
-struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u8 prio, const u8 *tag)
+/* Makes the timer, hidden and at zero. */
+struct ScreenTimer *screen_timer_create(struct ScreenTimer *timer, u8 prio, const u8 *tag)
 {
     task_insert(&timer->task, prio, tag);
-    timer->task.vtable = gTimerDesc;
-    timer->glyphs = heap_new_array(read_packed_length(gFontGlyphParts), 1, gHeapTagAnimTask, 0);
-    gRamDecompressRoutine(gFontGlyphParts, timer->glyphs);
+    timer->task.vtable = gScreenTimerClass;
+    timer->glyphs = heap_new_array(read_packed_length(gScreenTimerGlyphs), 1, gHeapTagScreenTimer, 0);
+    gRamDecompressRoutine(gScreenTimerGlyphs, timer->glyphs);
     timer->tile = 0;
     timer->minutes = 0;
     timer->seconds = 0;
@@ -692,61 +637,55 @@ struct ScreenTimer *anim_task_create(struct ScreenTimer *timer, u8 prio, const u
     return timer;
 }
 
-/* Frees the on-screen timer task gCurObj (created at priority 3 by the timer setup that follows
- * it) and clears the pointer. Does nothing when there is no timer. */
-void anim_global_free(void)
+void screen_timer_close(void)
 {
-    if (gCurObj != NULL)
+    if (gScreenTimer != NULL)
     {
-        anim_task_free(gCurObj, 3);
-        gCurObj = NULL;
+        screen_timer_destroy(gScreenTimer, 3);
+        gScreenTimer = NULL;
     }
 }
 
-/* Creates the on-screen timer gCurObj at priority prio if there is none yet, asleep. */
-void anim_global_create(u32 prio)
+/* Makes the timer unless there is one, asleep. */
+void screen_timer_open(u32 prio)
 {
-    if (gCurObj == NULL)
+    if (gScreenTimer == NULL)
     {
-        gCurObj = anim_task_create(heap_new(sizeof(struct ScreenTimer), 0, gHeapTagAnimTask, 0), prio,
-                                   gHeapTagAnimTask);
-        task_pause(&gCurObj->task);
+        gScreenTimer = screen_timer_create(heap_new(sizeof(struct ScreenTimer), 0, gHeapTagScreenTimer, 0),
+                                           prio, gHeapTagScreenTimer);
+        task_pause(&gScreenTimer->task);
     }
 }
 
 /* The end of the routine, counted from another symbol: the original had a name of its own for it. */
 #define CLEAR_SPANS_ROUTINE_END (oam_nodes_clear_routine + 0x9C)
 
-/* Makes a canvas whose tiles go to tilesVram and whose tile map goes to mapVram: the picture as a bitmap and
-   as tiles, the span table, and RAM copies of the two routines that work on them. */
+/* Makes a canvas whose tiles and tile map go to the given places in VRAM, and copies the two routines that work
+   on it to RAM. */
 struct Canvas *canvas_init(struct Canvas *canvas, u16 tilesVram, u16 mapVram, u8 palette)
 {
     void *buf;
 
-    canvas->bitmap = heap_new_array(2 * CANVAS_TILES_SIZE, 1, gHeapTagAnimGfxBig, 1);
+    canvas->bitmap = heap_new_array(2 * CANVAS_TILES_SIZE, 1, gHeapTagCanvasBitmap, 1);
     canvas->tiles = canvas->bitmap + CANVAS_TILES_SIZE;
-    canvas->spans = heap_new_array(0x280, 0, gHeapTagAnimGfxMid, 1);
+    canvas->spans = heap_new_array(0x280, 0, gHeapTagCanvasSpans, 1);
     {
         u32 size = gRamRoutinesRomEnd - canvas_tiles_routine;
-        buf = heap_new_array(size, 0, gHeapTagAnimTableA, 0);
+
+        buf = heap_new_array(size, 0, gHeapTagCanvasTilesRoutine, 0);
         canvas->makeTiles = buf;
-        size >>= 2;
-        size &= 0x1FFFFF;
-        size |= 0x04000000;
-        cpu_set(canvas_tiles_routine, buf, size);
+        CpuCopy32(canvas_tiles_routine, buf, size);
     }
     {
         u32 size = CLEAR_SPANS_ROUTINE_END - clear_spans_routine;
-        buf = heap_new_array(size, 0, gHeapTagAnimTableB, 0);
+
+        buf = heap_new_array(size, 0, gHeapTagCanvasClearRoutine, 0);
         canvas->clearSpans = buf;
-        size >>= 2;
-        size &= 0x1FFFFF;
-        size |= 0x04000000;
-        cpu_set(clear_spans_routine, buf, size);
+        CpuCopy32(clear_spans_routine, buf, size);
     }
     canvas->tilesVram = tilesVram;
     canvas->mapVram = mapVram;
     canvas->palette = palette;
-    dma_copy_or_queue(canvas->tiles, (void *)(tilesVram + VRAM), CANVAS_TILES_SIZE, 0x20, 0);
+    dma_copy_or_queue(canvas->tiles, (void *)(VRAM + tilesVram), CANVAS_TILES_SIZE, 0x20, 0);
     return canvas;
 }

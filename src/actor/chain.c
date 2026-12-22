@@ -298,7 +298,7 @@ void kiss_fly(struct Actor *obj)
 {
     s32 screen[3];
 
-    if (poll_spline_path(gActorSplinePath, &gKissPathX, &gKissPathY) == 1)
+    if (spline_path_step(gActorSplinePath, &gKissPathX, &gKissPathY) == 1)
     {
         obj->posX = gKissPathX;
         obj->posY = gKissPathY;

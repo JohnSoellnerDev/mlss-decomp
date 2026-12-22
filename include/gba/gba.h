@@ -16,6 +16,11 @@
 #define OAM 0x07000000
 #define ROM_START 0x08000000
 
+/* Places in VRAM: tile number `tile` of a background tile block (0-3), a tile map block (0-31), a sprite tile */
+#define BG_TILES(block, tile) ((void *)(VRAM + (block) * 0x4000 + (tile) * 0x20))
+#define BG_MAP(block) ((void *)(VRAM + (block) * 0x800))
+#define OBJ_TILES(tile) ((void *)(VRAM + 0x10000 + (tile) * 0x20))
+
 // The BIOS's interrupt check flags: IRQ handlers set the IRQ_* bit of the interrupt they served,
 // and VBlankIntrWait / IntrWait wait for it.
 #define INTR_CHECK (*(u16 *)(IWRAM_END - 8))

@@ -715,7 +715,7 @@ void goomdiver_swim_pass(struct Actor *obj)
 
 void goomdiver_swim_follow_path(struct Actor *obj)
 {
-    u8 running = poll_spline_path(gActorSplinePath, &gSplinePathX, &gSplinePathY);
+    u8 running = spline_path_step(gActorSplinePath, &gSplinePathX, &gSplinePathY);
 
     if (running == 1)
     {

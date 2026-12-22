@@ -7,7 +7,7 @@
 /* ScreenTimer.tile: the digits have no place in VRAM yet */
 #define SCREEN_TIMER_NO_TILE 0xFFFF
 
-/* The timer on the screen that scripts start (gCurObj): mm:ss:hh, drawn with eight sprites (timer_draw). */
+/* The timer on the screen that scripts start (gScreenTimer): mm:ss:hh, drawn with eight sprites (screen_timer_update). */
 struct ScreenTimer
 {
     struct Task task;
@@ -16,7 +16,7 @@ struct ScreenTimer
     s8 minutes;
     s8 seconds;
     s8 frames;
-    s8 hundredths; /* what timer_draw shows for the frames */
+    s8 hundredths; /* what screen_timer_update shows for the frames */
     u8 x;
     u8 y;
     u8 shown : 1;

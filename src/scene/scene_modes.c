@@ -100,11 +100,11 @@ void room_restore_display(struct Room *obj)
         music_set_volume(0, obj->timer1FA >> 8, 8);
         obj->restoresVolume = 0;
     }
-    if (gCurObj->shown)
+    if (gScreenTimer->shown)
     {
-        anim_set_gfx(gCurObj, gCurObj->tile, gCurObj->palette);
+        screen_timer_set_gfx(gScreenTimer, gScreenTimer->tile, gScreenTimer->palette);
     }
-    task_resume(&gCurObj->task);
+    task_resume(&gScreenTimer->task);
 }
 
 /* Switches the scene object to a display mode (fadeMode).
@@ -311,7 +311,7 @@ void room_tear_down(struct Room *obj)
  * with the signed field in state12C bits 2-7. */
 void room_open_menu(struct Room *obj)
 {
-    task_pause(&gCurObj->task);
+    task_pause(&gScreenTimer->task);
     gbplayer_link_close();
     obj->timer1FA = gSys.musicVol[0];
     music_set_volume(0, 0x80, 8);
@@ -332,7 +332,7 @@ void room_open_menu(struct Room *obj)
  * opens the save menu. */
 void room_open_save_menu(struct Room *obj)
 {
-    task_pause(&gCurObj->task);
+    task_pause(&gScreenTimer->task);
     gbplayer_link_close();
     obj->timer1FA = gSys.musicVol[0];
     music_set_volume(0, 0x80, 8);
@@ -372,7 +372,7 @@ void room_open_map(struct Room *obj)
     if (gUnpackMode == NULL)
         gUnpackMode = decompress_routine_tail; /* queue decompression jobs */
     window = heap_new(0x4C, 0, gTagSign, 0);
-    window_create(window, 8, gTagSign, obj->room);
+    area_map_create(window, 8, gTagSign, obj->room);
 }
 
 /* Leaves the scene for a shop: stops the serial link, saves the music volume (sound slot 0,
@@ -719,10 +719,10 @@ void room_start_game_over(struct Room *obj)
         MEM_FILL(0, gSaveData, sizeof(struct GameVars));
         if (save_slot_in_use() != 0)
         {
-            gSaveSlotCtl.bits.bit1 = 1;
+            gSaveSlotCtl.bits.fromSave = 1;
             load_save_slot();
             state_load();
-            link_window_open(1);
+            field_start(1);
         }
         else
         {

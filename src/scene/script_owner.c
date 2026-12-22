@@ -216,8 +216,8 @@ struct TileHeap *owner_init_entry(struct MenuScript *owner, u8 layer, u8 pal, u3
     struct MenuScriptState *state = owner->state;
     struct TextHolder *text;
 
-    gCurObj->tile = timerTile;
-    gCurObj->palette = timerPalette;
+    gScreenTimer->tile = timerTile;
+    gScreenTimer->palette = timerPalette;
     text = init_text_obj(heap_new(sizeof(struct TextHolder), 0, gOwnerEntryTag, 0), vramAddr, textSize, 0xA);
     owner->text = text;
     flags_vars_setup_bg_layer(text, layer, pal, gfx, 2, bgArg, &state->vars[SCRIPT_VAR(52)], NULL, NULL);

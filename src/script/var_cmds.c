@@ -775,11 +775,11 @@ u32 random_obj_placement(void *ctx, struct ScriptThread *thread, struct VarCmd *
     return 1;
 }
 
-/* Script command 61: sets the link key mask (gLinkKeyMask, see set_link_slot_mask) from the halfword rec points
+/* Script command 61: sets the link key mask (gKeySoundMask, see key_sound_set_mask) from the halfword rec points
  * to. Returns 1. */
 u32 call_b0c0(void *ctx, void *unused, u16 *rec)
 {
-    set_link_slot_mask(*rec);
+    key_sound_set_mask(*rec);
     return 1;
 }
 
@@ -1026,16 +1026,16 @@ u32 store_obj_byte_to_var(void *ctx, struct ScriptThread *thread, u32 *args, u32
     switch (field)
     {
     case 0:
-        set_var(vars, thread->vars, NULL, NULL, *args, gCurObj->minutes);
+        set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->minutes);
         break;
     case 1:
-        set_var(vars, thread->vars, NULL, NULL, *args, gCurObj->seconds);
+        set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->seconds);
         break;
     case 2:
-        set_var(vars, thread->vars, NULL, NULL, *args, gCurObj->hundredths);
+        set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->hundredths);
         break;
     case 3:
-        set_var(vars, thread->vars, NULL, NULL, *args, gCurObj->frames);
+        set_var(vars, thread->vars, NULL, NULL, *args, gScreenTimer->frames);
         break;
     }
     return 1;
@@ -1044,8 +1044,8 @@ u32 store_obj_byte_to_var(void *ctx, struct ScriptThread *thread, u32 *args, u32
 /* Script command: moves the on-screen timer to (args[0], args[1]). Returns 1 (go on). */
 u32 set_cur_obj_26_27(void *ctx, void *unused, u32 *args)
 {
-    gCurObj->x = *args++;
-    gCurObj->y = *args;
+    gScreenTimer->x = *args++;
+    gScreenTimer->y = *args;
     return 1;
 }
 
@@ -1054,9 +1054,9 @@ u32 set_cur_obj_26_27(void *ctx, void *unused, u32 *args)
 u32 set_cur_obj_29(void *ctx, void *unused, u32 *args)
 {
     if (*args == 0)
-        gCurObj->dir = 1;
+        gScreenTimer->dir = 1;
     else
-        gCurObj->dir = -1;
+        gScreenTimer->dir = -1;
     return 1;
 }
 
@@ -1066,7 +1066,7 @@ u32 cur_obj_bbf8(void *ctx, void *unused, u32 *args)
 {
     s8 *bytes = (s8 *)args;
 
-    timer_set_time(gCurObj, bytes[0], bytes[4], bytes[8]);
+    screen_timer_set_time(gScreenTimer, bytes[0], bytes[4], bytes[8]);
     return 1;
 }
 

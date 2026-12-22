@@ -375,7 +375,7 @@ void room_step(struct Room *obj)
             obj->cameraTarget = saved->cameraTarget;
             obj->switching = saved->switching;
             obj->joinsOnLeave = saved->unk208_7;
-            set_link_slot_mask(saved->keyMask);
+            key_sound_set_mask(saved->keyMask);
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_LEAD_HERO)] = obj->leader;
             gFieldScript->vars[SCRIPT_VAR(FIELD_VAR_CAMERA_TARGET)] = obj->cameraTarget;
             bro = &saved->bros[obj->leader];

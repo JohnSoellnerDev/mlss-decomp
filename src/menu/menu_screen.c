@@ -826,7 +826,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
 
     task_insert(&obj->task, kind, tag);
     obj->task.vtable = gClassStatusObj;
-    clear_anim_record(&obj->path);
+    spline_path_clear(&obj->path);
     REG_BUF_DISPCNT = 0;
     BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty |= 1;
@@ -1147,14 +1147,14 @@ void status_obj_step_0a54(struct Credits *obj)
                     case 1:
                         if (!obj->secondFlight)
                         {
-                            init_anim_record(&obj->path, gStatusAnimPathA, 0x12, 0x100);
+                            spline_path_start(&obj->path, gStatusAnimPathA, 0x12, 0x100);
                             obj->sprites[idx]->y = gStatusAnimPathA[1];
                             obj->spriteY[idx] = gStatusAnimPathA[1] << 8;
                             obj->trailPalette = find_entry_code((u32)obj->fader, 0xA012);
                         }
                         else
                         {
-                            init_anim_record(&obj->path, gStatusAnimPathB, 0xF, 0x100);
+                            spline_path_start(&obj->path, gStatusAnimPathB, 0xF, 0x100);
                             obj->sprites[idx]->y = gStatusAnimPathB[1];
                             obj->spriteY[idx] = gStatusAnimPathB[1] << 8;
                             menu_entry_mark_1(obj->fader, 0);
@@ -1607,7 +1607,7 @@ void status_obj_step_0a54(struct Credits *obj)
                 sprite_alloc(obj->fader, 0, obj->trailPalette, 0x11, 0xFFFF, 0xFFFF);
                 obj->trailPaletteLoaded = 1;
             }
-            if (poll_spline_path(&obj->path, &obj->spriteX[1], &obj->spriteY[1]) == 0)
+            if (spline_path_step(&obj->path, &obj->spriteX[1], &obj->spriteY[1]) == 0)
             {
                 menu_entry_mark_2(obj->fader, 0);
                 sprite_turn_off(obj->sprites[1]);

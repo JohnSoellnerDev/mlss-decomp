@@ -663,7 +663,7 @@ struct FieldScript *field_script_init(struct FieldScript *script, u32 inCharge, 
 
     gFieldText = NULL;
     gFieldTextSprites = NULL;
-    gCurObj->x = gCurObj->y = 0;
+    gScreenTimer->x = gScreenTimer->y = 0;
     return script;
 }
 
@@ -1185,8 +1185,8 @@ void field_script_free_text(struct FieldScript *script)
  * with. */
 void field_script_init_sprites(struct FieldScript *script, u16 timerTile, u8 timerPalette)
 {
-    gCurObj->tile = timerTile;
-    gCurObj->palette = timerPalette;
+    gScreenTimer->tile = timerTile;
+    gScreenTimer->palette = timerPalette;
     gFieldTextSprites = init_slot_table(heap_new(sizeof(struct SlotTable), 0, gHeapTagFieldTextSprites, 0));
 }
 

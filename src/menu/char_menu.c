@@ -264,7 +264,7 @@ struct PauseMenu *window_obj_init(struct PauseMenu *obj, u32 prio, const u8 *tag
     child->vtable = gWindowChildClass;
     obj->child = child;
     obj->fader = menu_obj_init(heap_new(0x5C, 0, gMenuObjTag, 1), 8, gMenuObjTag, 8);
-    obj->spline = clear_anim_record(heap_new(0x10, 0, gMenuBufTag, 1));
+    obj->spline = spline_path_clear(heap_new(0x10, 0, gMenuBufTag, 1));
     obj->child->parent = &obj->task;
     return obj;
 }

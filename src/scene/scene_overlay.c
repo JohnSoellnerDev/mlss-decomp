@@ -502,12 +502,12 @@ void overlay_update(struct GameOver *obj)
             }
             state_free();
             gBgRequestPtr->effect = 0;
-            gSaveSlotCtl.bits.bit1 = 1;
+            gSaveSlotCtl.bits.fromSave = 1;
             MEM_FILL(0, gSaveData, sizeof(struct GameVars));
             load_save_slot();
             state_load();
             start_play_time(gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.playTime);
-            link_window_open(1);
+            field_start(1);
             return;
         }
         gBgRequestPtr->evy = 0x10 - timer;
@@ -844,7 +844,7 @@ void scene_step(struct LogoScene *obj)
             if (gSys.lang == LANG_NONE)
             {
                 gSys.lang = 0;
-                textbox_open(heap_new(0x54, 0, gTextboxOpenTag, 0), 8, gTextboxOpenTag, 1);
+                options_menu_create(heap_new(0x54, 0, gTextboxOpenTag, 0), 8, gTextboxOpenTag, 1);
             }
             else
             {
@@ -1787,7 +1787,7 @@ void map_scene_update(struct TitleScreen *obj)
         {
         case 0:
             sio_reset_and_ack();
-            serial_alloc_buffers(0);
+            session_alloc(0);
             REG_BUF_BLDCNT = 0;
             open_screen(heap_new(0x164, 0, gMapFadeOpenScreenTag, 0), 8, gMapFadeOpenScreenTag, 0xFFFF);
             break;
@@ -1798,7 +1798,7 @@ void map_scene_update(struct TitleScreen *obj)
             break;
         case 2:
             sio_reset_and_ack();
-            textbox_open(heap_new(0x54, 0, gTextboxOpenTag, 0), 8, gTextboxOpenTag, 0);
+            options_menu_create(heap_new(0x54, 0, gTextboxOpenTag, 0), 8, gTextboxOpenTag, 0);
             break;
         }
         return;

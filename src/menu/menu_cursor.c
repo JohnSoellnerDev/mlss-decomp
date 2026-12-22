@@ -93,7 +93,7 @@ u8 screen_helpers_obj_state_step(struct PauseMenu *obj)
     case PAUSE_PAGE_GEAR:
         if (obj->gearSwap == 1)
         {
-            if (poll_spline_path(obj->spline, &obj->iconX, &obj->iconY) == 0)
+            if (spline_path_step(obj->spline, &obj->iconX, &obj->iconY) == 0)
             {
                 u8 *rows[3];
                 u32 row;
@@ -918,7 +918,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                     obj->iconPath[2][1] = 8;
                     obj->iconPath[1][0] = 0x50;
                     obj->iconPath[1][1] = DIV(obj->iconPath[0][1] + obj->iconPath[2][1], 2);
-                    init_anim_record(obj->spline, obj->iconPath[0], 3, 0x1000);
+                    spline_path_start(obj->spline, obj->iconPath[0], 3, 0x1000);
                     obj->iconX = 0x6400;
                     obj->iconY = (obj->gearScroll * 11 + 0x18) << 8;
                     play_sound(0x60, -1);

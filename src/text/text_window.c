@@ -1689,7 +1689,7 @@ u32 draw_text_item(void *ctx, struct TextHolder *obj, void *unused, s32 *args)
     return 1;
 }
 
-/* The on-screen timer task (anim_global_create); byte 2 holds its task flags. */
+/* The on-screen timer task (screen_timer_open); byte 2 holds its task flags. */
 
 /* Script command for the on-screen timer: args[0] is 0 to hide it, 1 to show it (and load its glyphs), 2
    to let it run, 3 to stop it. A timer that is neither shown nor stopped is put to sleep. */
@@ -1698,23 +1698,23 @@ u32 apply_obj_mode(void *unused0, void *unused1, s32 *args)
     switch (*args)
     {
     case 0:
-        gCurObj->shown = 0;
-        if (!(gCurObj->shown | gCurObj->stopped))
-            task_pause(&gCurObj->task);
+        gScreenTimer->shown = 0;
+        if (!(gScreenTimer->shown | gScreenTimer->stopped))
+            task_pause(&gScreenTimer->task);
         break;
     case 1:
-        gCurObj->shown = 1;
-        anim_set_gfx(gCurObj, gCurObj->tile, gCurObj->palette);
-        task_resume(&gCurObj->task);
+        gScreenTimer->shown = 1;
+        screen_timer_set_gfx(gScreenTimer, gScreenTimer->tile, gScreenTimer->palette);
+        task_resume(&gScreenTimer->task);
         break;
     case 2:
-        gCurObj->stopped = 0;
-        task_resume(&gCurObj->task);
+        gScreenTimer->stopped = 0;
+        task_resume(&gScreenTimer->task);
         break;
     case 3:
-        gCurObj->stopped = 1;
-        if (!(gCurObj->shown | gCurObj->stopped))
-            task_pause(&gCurObj->task);
+        gScreenTimer->stopped = 1;
+        if (!(gScreenTimer->shown | gScreenTimer->stopped))
+            task_pause(&gScreenTimer->task);
         break;
     }
     return 1;

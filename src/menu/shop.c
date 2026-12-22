@@ -73,7 +73,7 @@ struct ShopMenu *menu_screen_init(struct ShopMenu *obj, u32 prio, const u8 *tag,
     obj->child = subTask;
     menuBlock = heap_new(sizeof(struct PaletteFader), 0, gScreenTagMenu, 1);
     obj->fader = menu_obj_init(menuBlock, 8, gScreenTagMenu, 8);
-    obj->spline = clear_anim_record(heap_new(0x10, 0, gScreenTagAnim, 1));
+    obj->spline = spline_path_clear(heap_new(0x10, 0, gScreenTagAnim, 1));
     obj->child->parent = &obj->task;
     obj->fader->task.parent = &obj->task;
     return obj;
@@ -493,7 +493,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
 
         if (obj->handState == 1)
         {
-            if (poll_spline_path(obj->spline, &obj->handX, &obj->handY) == 0)
+            if (spline_path_step(obj->spline, &obj->handX, &obj->handY) == 0)
             {
                 sprite_set_anim(obj->hand, 6, -1, NULL, 0);
                 sprite_turn_on(obj->hand);
@@ -536,7 +536,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
 
         if (obj->handState == 1)
         {
-            if (poll_spline_path(obj->spline, &obj->handX, &obj->handY) == 0)
+            if (spline_path_step(obj->spline, &obj->handX, &obj->handY) == 0)
             {
                 u8 counts[2];
                 u8 *owned[2];
@@ -884,7 +884,7 @@ u8 menu_amount_input(struct ShopMenu *obj)
             obj->handPath[2][1] = 0x2C;
             obj->handPath[1][0] = 0xC0;
             obj->handPath[1][1] = obj->row * 11 + 0x18;
-            init_anim_record(obj->spline, obj->handPath[0], 3, 0xA00);
+            spline_path_start(obj->spline, obj->handPath[0], 3, 0xA00);
             obj->handX = 0x1C00;
             obj->handY = (obj->row * 11 + 0x18) << 8;
             play_sound(0x60, -1);
@@ -1070,7 +1070,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     obj->handPath[1][1] = obj->row * 11 + 8;
                     play_sound(0x61, -1);
                 }
-                init_anim_record(obj->spline, obj->handPath[0], 3, 0xA00);
+                spline_path_start(obj->spline, obj->handPath[0], 3, 0xA00);
                 obj->handX = 0x1C00;
                 obj->handY = (obj->row * 11 + 8) << 8;
                 sprite_turn_off(obj->cursor);
@@ -1085,7 +1085,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 obj->handPath[2][1] = 0x2C;
                 obj->handPath[1][0] = 0xC0;
                 obj->handPath[1][1] = obj->row * 11 + 8;
-                init_anim_record(obj->spline, obj->handPath[0], 3, 0xA00);
+                spline_path_start(obj->spline, obj->handPath[0], 3, 0xA00);
                 obj->handX = 0x1C00;
                 obj->handY = (obj->row * 11 + 8) << 8;
                 sprite_turn_off(obj->cursor);
@@ -1176,7 +1176,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                         obj->handPath[2][1] = 0x2C;
                         obj->handPath[1][0] = 0xC0;
                         obj->handPath[1][1] = obj->row * 11 + 8;
-                        init_anim_record(obj->spline, obj->handPath[0], 3, 0xA00);
+                        spline_path_start(obj->spline, obj->handPath[0], 3, 0xA00);
                         obj->handX = 0x1C00;
                         obj->handY = (obj->row * 11 + 8) << 8;
                         sprite_turn_off(obj->cursor);

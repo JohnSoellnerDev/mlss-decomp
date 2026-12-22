@@ -398,7 +398,7 @@ void boomerang_loop_start(struct Actor *obj)
 {
     s32 i;
 
-    gActorSplinePath = clear_anim_record(heap_new(sizeof(struct SplinePath), 0, gHeapTagBoomerangPath, 0));
+    gActorSplinePath = spline_path_clear(heap_new(sizeof(struct SplinePath), 0, gHeapTagBoomerangPath, 0));
     gBoomerangPathPoints[0][0] = obj->baseX / 0x100;
     gBoomerangPathPoints[0][1] = obj->baseZ / 0x100;
     for (i = 1; i <= 4; i++)
@@ -406,7 +406,7 @@ void boomerang_loop_start(struct Actor *obj)
         gBoomerangPathPoints[i][0] = obj->target->part->homeX / 0x100 + gBoomerangPathOffsets[i - 1][0];
         gBoomerangPathPoints[i][1] = obj->target->part->homeZ / 0x100 + gBoomerangPathOffsets[i - 1][1];
     }
-    init_anim_record(gActorSplinePath, gBoomerangPathPoints, 5, 0x300);
+    spline_path_start(gActorSplinePath, gBoomerangPathPoints, 5, 0x300);
     obj->state = boomerang_loop_fly;
 }
 
@@ -418,7 +418,7 @@ void boomerang_loop_fly(struct Actor *obj)
     s32 pos[3];
 
     obj->sprite->rotation += 0x1000;
-    if (poll_spline_path(gActorSplinePath, &gBoomerangPathX, &gBoomerangPathZ) == 1)
+    if (spline_path_step(gActorSplinePath, &gBoomerangPathX, &gBoomerangPathZ) == 1)
     {
         obj->posX = gBoomerangPathX;
         obj->posZ = gBoomerangPathZ;

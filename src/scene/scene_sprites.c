@@ -44,7 +44,7 @@ void room_write_save(struct Room *obj)
     saved->cameraTarget = obj->cameraTarget;
     saved->switching = obj->switching;
     saved->unk208_7 = obj->joinsOnLeave;
-    saved->keyMask = gLinkKeyMask;
+    saved->keyMask = gKeySoundMask;
 
     lead = &saved->bros[obj->leader];
     lead->room = obj->room;

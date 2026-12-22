@@ -43,7 +43,7 @@ struct SaveRoom
     u32 cameraTarget : 5;
     u32 switching : 1;
     u32 unk208_7 : 1;
-    u32 keyMask : 10; /* gLinkKeyMask */
+    u32 keyMask : 10; /* gKeySoundMask */
     u32 rest : 2;
     struct SaveBro bros[2];
 };
@@ -98,8 +98,8 @@ struct SaveFile
 /* gSaveSlotCtl: save/session state bits. */
 struct SaveCtl
 {
-    u8 serial : 1; /* the serial buffers (var, flag and anim blocks) are allocated */
-    u16 bit1 : 1; /* the game was loaded from a save */
+    u8 sessionOpen : 1; /* the serial buffers (var, flag and anim blocks) are allocated */
+    u16 fromSave : 1; /* the game was loaded from a save */
     u16 slot : 2; /* selected save slot */
     u8 rest : 4;
     u8 filler1;

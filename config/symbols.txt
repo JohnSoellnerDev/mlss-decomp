@@ -69,9 +69,9 @@
 03000D18 gGbPlayerLink ram
 03000D28 gRumbleTimer ram
 03000D30 gGbPlayerHandshake ram
-03000D3C gLinkKeyMask ram
+03000D3C gKeySoundMask ram
 03000D40 gSaveSlotCtl ram
-03000D44 gCurObj ram
+03000D44 gScreenTimer ram
 03000D48 gSortOamNodes ram
 03000D4C gWriteOamNodes ram
 03000D50 gClearOamNodes ram
@@ -387,39 +387,39 @@
 0801AEF0 gbplayer_checksum_wrong thumb
 0801AF2C gbplayer_logo_destroy thumb
 0801AF64 save_slot_store thumb
-0801AF70 link_window_open thumb
-0801AFB4 serial_free_buffers thumb
-0801AFF8 serial_alloc_buffers thumb
-0801B028 serial_realloc_buffers thumb
-0801B048 start_scene_or_textbox thumb
-0801B098 update_link_slot thumb
-0801B0C0 set_link_slot_mask thumb
-0801B0CC init_vt_08cdd758 thumb
-0801B1DC poll_spline_path thumb
-0801B310 vec4_normalize thumb
-0801B3A4 rotate_vec thumb
-0801B540 vec3_normalize_0801B540 thumb
-0801B5B4 store_record thumb
-0801B5F8 quat_mul_pure_fixed thumb
-0801B684 quat_mul_fixed thumb
-0801B73C record4_set thumb
-0801B750 record4_zero thumb
-0801B75C init_anim_record thumb
-0801B770 clear_anim_record thumb
-0801B77C anim_push_frame thumb
-0801B7C4 set_blend_shadow thumb
-0801B834 anim_tick thumb
-0801B870 anim_task_stop thumb
-0801B884 anim_task_start thumb
-0801B8D8 init_vt_08cdd758_remove thumb
-0801B8EC timer_draw thumb
-0801BBDC obj_set_bytes_26_27 thumb
-0801BBF8 timer_set_time thumb
-0801BC54 anim_set_gfx thumb
-0801BCAC anim_task_free thumb
-0801BCD4 anim_task_create thumb
-0801BD44 anim_global_free thumb
-0801BD64 anim_global_create thumb
+0801AF70 field_start thumb
+0801AFB4 session_free thumb
+0801AFF8 session_alloc thumb
+0801B028 session_restart thumb
+0801B048 start_logo_or_format thumb
+0801B098 key_sound_update thumb
+0801B0C0 key_sound_set_mask thumb
+0801B0CC moving_sprite_create thumb
+0801B1DC spline_path_step thumb
+0801B310 quat_normalize thumb
+0801B3A4 swing_rotate thumb
+0801B540 vec3_normalize thumb
+0801B5B4 swing_init thumb
+0801B5F8 quat_mul_vec thumb
+0801B684 quat_mul thumb
+0801B73C quat_set thumb
+0801B750 quat_clear thumb
+0801B75C spline_path_start thumb
+0801B770 spline_path_clear thumb
+0801B77C moving_sprite_update thumb
+0801B7C4 fade_task_set_blend thumb
+0801B834 fade_task_update thumb
+0801B870 fade_task_destroy thumb
+0801B884 fade_task_create thumb
+0801B8D8 moving_sprite_destroy thumb
+0801B8EC screen_timer_update thumb
+0801BBDC screen_timer_show_at thumb
+0801BBF8 screen_timer_set_time thumb
+0801BC54 screen_timer_set_gfx thumb
+0801BCAC screen_timer_destroy thumb
+0801BCD4 screen_timer_create thumb
+0801BD44 screen_timer_close thumb
+0801BD64 screen_timer_open thumb
 0801BD9C canvas_init thumb
 0801BE98 canvas_clip_line thumb
 0801C124 canvas_draw_line_double_step thumb
@@ -865,37 +865,37 @@
 080515F0 wanderer_start thumb
 0805161C wanderer_start_2 thumb
 08051628 wanderer_run thumb
-0805163C window_create thumb
-08051754 window_state_step thumb
-08051A14 scene_update_sprites thumb
-08051A94 obj_emit_oam thumb
-08051AE0 scroll_clamp thumb
-08051B2C window_free thumb
-08051B7C window_sub_block_remove thumb
-08051B90 window_sub_block_init thumb
-08051BAC window_place thumb
-08051EF4 window_anim_step thumb
-08051FC0 textbox_open thumb
-0805251C textbox_task_step thumb
-08052EA0 apply_display_flags thumb
-08052F8C load_tiles_and_voice thumb
-08053098 textbox_draw_rows thumb
-0805335C textbox_setup_tiles thumb
-080534E4 textbox_place thumb
-08053544 textbox_emit_oam thumb
-08053858 textbox_open_scene thumb
-08053D58 textbox_free thumb
-08053DE8 textbox_step thumb
-0805440C textbox_create thumb
-08054734 textbox_update thumb
-08054820 textbox_place_style thumb
-08054894 textbox_task_free thumb
-080548EC oam_emit_objects thumb
-08054938 textbox_place_rect thumb
-08054994 textbox_place_anchor thumb
-08054A04 textbox_free_disable_link thumb
-08054A90 task_descr_box_init thumb
-08054AAC desc_child_init thumb
+0805163C area_map_create thumb
+08051754 area_map_update thumb
+08051A14 area_map_place_sprites thumb
+08051A94 area_map_draw_sprites thumb
+08051AE0 area_map_clamp_scroll thumb
+08051B2C area_map_destroy thumb
+08051B7C area_map_sprite_task_destroy thumb
+08051B90 area_map_sprite_task_create thumb
+08051BAC popup_open thumb
+08051EF4 popup_step thumb
+08051FC0 options_menu_create thumb
+0805251C options_menu_update thumb
+08052EA0 options_menu_save thumb
+08052F8C options_menu_draw_items thumb
+08053098 options_menu_draw_pages thumb
+0805335C options_menu_draw_save_error thumb
+080534E4 options_menu_open_save_error thumb
+08053544 options_menu_draw_sprites thumb
+08053858 format_screen_create thumb
+08053D58 format_screen_destroy thumb
+08053DE8 format_screen_update thumb
+0805440C save_error_screen_create thumb
+08054734 save_error_screen_update thumb
+08054820 save_error_screen_open_popup thumb
+08054894 save_error_screen_destroy thumb
+080548EC format_screen_draw_sprites thumb
+08054938 format_screen_open_popup thumb
+08054994 options_menu_open_page thumb
+08054A04 options_menu_destroy thumb
+08054A90 format_screen_sprite_task_create thumb
+08054AAC options_menu_sprite_task_create thumb
 08054AC8 overlay_init thumb
 080554E4 overlay_update thumb
 080558E0 textbox_draw_oam thumb
@@ -7687,17 +7687,17 @@
 081E12C4 gObjInitBgMaps data size=1800
 081E2AC4 gGbPlayerLogoTilemap data size=500
 081E2FC4 gGsysDebugNames data size=4AC
-081E3470 gHeapTagTextboxScene data size=8
-081E3478 gHeapTagSceneCreate data size=8
-081E3480 gHeapTagLinkWindow data size=8
-081E3488 gLowBitMasks8 data size=8
-081E3490 gTagCgdw data size=8
-081E3498 gHeapTagAnimTask data size=4
-081E349D gFontGlyphParts data size=17F
-081E361C gHeapTagAnimGfxBig data size=8
-081E3624 gHeapTagAnimGfxMid data size=8
-081E362C gHeapTagAnimTableA data size=8
-081E3634 gHeapTagAnimTableB data size=8
+081E3470 gHeapTagFormatScreen data size=8
+081E3478 gHeapTagLogoScene data size=8
+081E3480 gHeapTagFieldStart data size=8
+081E3488 gMovingSpriteGlyph data size=8
+081E3490 gHeapTagMovingSprite data size=8
+081E3498 gHeapTagScreenTimer data size=4
+081E349D gScreenTimerGlyphs data size=17F
+081E361C gHeapTagCanvasBitmap data size=8
+081E3624 gHeapTagCanvasSpans data size=8
+081E362C gHeapTagCanvasTilesRoutine data size=8
+081E3634 gHeapTagCanvasClearRoutine data size=8
 081E363C gHeapTagOamRoutines data size=38
 081E3674 gHeapTagTileRuns data size=8
 081E367C gHeapTagSpriteNodes data size=8
@@ -7735,21 +7735,21 @@
 081E377C gPointModelOrderTag data size=8
 081E3784 gPointModelDepthTag data size=8
 081E378C gObjInitChildTag data size=8
-081E3794 gWindowCreateBlockTag data size=8
-081E379C gWindowCreateBlock2Tag data size=8
-081E37A4 gWindowCreateSpriteTag data size=8
-081E37AC gTagOtdr data size=8
-081E37B4 gTagWinMap data size=8
-081E37BC gTagDecomp data size=8
-081E37C4 gTagDriver081e37c4 data size=8
-081E37CC gTagVoice data size=8
-081E37D4 gTagTextBuf data size=8
-081E37DC gTagBwsw data size=8
-081E37E4 gTagSceneObj data size=8
-081E37EC gTagBoxTask data size=8
-081E37F4 gTagMapTmp data size=8
-081E37FC gTagTrack data size=8
-081E3804 gTagSceneKind data size=8
+081E3794 gHeapTagAreaMapSprites data size=8
+081E379C gHeapTagAreaMapFader data size=8
+081E37A4 gHeapTagAreaMapMap data size=8
+081E37AC gHeapTagOptionsSprites data size=8
+081E37B4 gHeapTagPopupMap data size=8
+081E37BC gHeapTagOptionsGfx data size=8
+081E37C4 gHeapTagPrinterCode data size=8
+081E37CC gHeapTagPrinter data size=8
+081E37D4 gHeapTagTextTiles data size=8
+081E37DC gHeapTagTextMap data size=8
+081E37E4 gHeapTagTitleScreen data size=8
+081E37EC gHeapTagFormatSprites data size=8
+081E37F4 gHeapTagFormatBarMap data size=8
+081E37FC gHeapTagFormatText data size=8
+081E3804 gHeapTagFormatNextScene data size=8
 081E380C gTagGodr data size=8
 081E3814 gTagDstw data size=8
 081E381C gTagBbwf data size=8
@@ -11298,30 +11298,30 @@
 083A2538 gSpriteSelectAnimTable data size=1C
 083A2554 gObjAnimOffsetTable data size=4
 083A2558 gObjAnimWaveTable data size=14
-083A256C gWindowSizeTable data size=138
-083A26A4 gWindowSpritePoints data size=10
-083A26B4 gWindowScrollTable data size=20
-083A26D4 gSharedBg083a26d4 data size=50B
-083A2BE0 gTextboxFrameTilemap data size=800
-083A33E0 gPaletteRomA data size=1E0
-083A35C0 gPaletteRomB data size=1E0
-083A37A0 gOptionsMenuSheet data size=91D
-083A40C0 gTextboxObjPaletteA data size=40
-083A4100 gTextboxObjPaletteB data size=40
-083A4140 gBoxWidthTable data size=3C
-083A417C gBoxTileTable data size=3C
-083A41B8 gBoxStyleSizes data size=14
-083A41CC gBoxStyleVoice data size=14
-083A41E0 gVoiceListTable data size=10
-083A41F0 gRowPtrTable data size=18
-083A4208 gOamStyleBytes data size=6
-083A420E gOamTextHalves data size=A
-083A4218 gOamArrowHalves data size=A
-083A4222 gLangSpriteAttr data size=14
-083A4236 gLangBoxSize data size=64
-083A429A gLangVoiceId data size=32
-083A42CC gLangTrackPtrs data size=14
-083A42E0 gLangBoxSizes data size=14
+083A256C gAreaMapTable data size=138
+083A26A4 gAreaMapArrowPos data size=10
+083A26B4 gAreaMapScrollSteps data size=20
+083A26D4 gOptionsBgTiles data size=50B
+083A2BE0 gOptionsMenuTilemap data size=800
+083A33E0 gOptionsBgPalette data size=1E0
+083A35C0 gOptionsBgPaletteGbPlayer data size=1E0
+083A37A0 gOptionsObjTiles data size=91D
+083A40C0 gOptionsObjPalette data size=40
+083A4100 gOptionsObjPaletteGbPlayer data size=40
+083A4140 gOptionPageSizes data size=3C
+083A417C gOptionPageTextY data size=3C
+083A41B8 gOptionsSaveErrorSizes data size=14
+083A41CC gOptionsSaveErrorTextPos data size=14
+083A41E0 gOptionItemTexts data size=10
+083A41F0 gOptionPageTexts data size=18
+083A4208 gOptionsLanguageX data size=6
+083A420E gOptionsOnOffTiles data size=A
+083A4218 gOptionsTitleTiles data size=A
+083A4222 gFormatCursorX data size=14
+083A4236 gFormatPageSizes data size=64
+083A429A gFormatTextY data size=32
+083A42CC gFormatPageTexts data size=14
+083A42E0 gSaveErrorScreenSizes data size=14
 083A42F4 gGameOverTextEnEs data size=179
 083A4470 gOverlayPalB data size=20
 083A4490 gOverlayPalA data size=20
@@ -16867,9 +16867,9 @@
 08CDD734 _impure_ptr data size=4
 08CDD738 gDefaultTaskDesc data size=10
 08CDD748 gGbPlayerLogoTaskDesc data size=10
-08CDD758 gClassD758 data size=10
-08CDD768 gAnimDescA data size=10
-08CDD778 gTimerDesc data size=10
+08CDD758 gMovingSpriteClass data size=10
+08CDD768 gFadeTaskClass data size=10
+08CDD778 gScreenTimerClass data size=10
 08CDD788 gRoomClass data size=10
 08CDD798 gRoomTriggerTaskClass data size=10
 08CDD7A8 gRoomSpriteTaskClass data size=10
@@ -16879,13 +16879,13 @@
 08CDD998 gEnemyBodyClass data size=A0
 08CDDA38 gBlockClass data size=A0
 08CDDAD8 gOverlayObjClass data size=A0
-08CDDB78 gWindowStateClass data size=10
-08CDDB88 gWindowSubBlockClass data size=10
-08CDDB98 gTextboxTaskClass data size=10
-08CDDBA8 gTaskDescrTextbox data size=10
-08CDDBB8 gTaskDescrBox data size=10
-08CDDBC8 gDescTextbox data size=10
-08CDDBD8 gDescChild data size=10
+08CDDB78 gAreaMapClass data size=10
+08CDDB88 gAreaMapSpriteTaskClass data size=10
+08CDDB98 gSaveErrorScreenClass data size=10
+08CDDBA8 gFormatScreenClass data size=10
+08CDDBB8 gFormatScreenSpriteTaskClass data size=10
+08CDDBC8 gOptionsMenuClass data size=10
+08CDDBD8 gOptionsMenuSpriteTaskClass data size=10
 08CDDBE8 gOverlayVtable data size=10
 08CDDBF8 gChildVtable data size=10
 08CDDC08 gMapSceneClass data size=10

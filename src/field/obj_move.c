@@ -195,9 +195,9 @@ u8 obj_start_swing_move(struct FieldObj *obj, u32 move_mode, u32 relative, s32 t
     obj->moveTime = 0;
     obj->moveMode = move_mode;
     obj->pivotEntry = target_slot;
-    store_record(&obj->ai.swing, obj->moveStartX - target_x, obj->moveStartY - target_y,
-                 (!obj->followsFloor && obj->jumpFrame == -1) ? obj->moveStartZ - target_z : 0, skip_x,
-                 skip_y, skip_z, scale_x, scale_y, scale_z);
+    swing_init(&obj->ai.swing, obj->moveStartX - target_x, obj->moveStartY - target_y,
+               (!obj->followsFloor && obj->jumpFrame == -1) ? obj->moveStartZ - target_z : 0, skip_x, skip_y,
+               skip_z, scale_x, scale_y, scale_z);
     return 1;
 }
 
@@ -259,7 +259,7 @@ void obj_step_move(struct FieldObj *obj, struct FieldObj **entries)
                     if (obj->arcPos < obj->arcAngle)
                         obj->arcPos = obj->arcAngle;
                 }
-                rotate_vec(&obj->ai.swing, obj->arcPos / 0x100, &vx, &vy, &vz);
+                swing_rotate(&obj->ai.swing, obj->arcPos / 0x100, &vx, &vy, &vz);
                 if (obj->pivotEntry >= 0)
                 {
                     obj->pivotX = entries[obj->pivotEntry]->posX;

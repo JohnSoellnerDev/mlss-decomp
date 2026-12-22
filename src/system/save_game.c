@@ -1703,30 +1703,30 @@ void save_screen_task(struct SaveScreen *obj)
         {
             if (obj != NULL)
                 close_screen(obj, 3);
-            serial_free_buffers();
+            session_free();
             scene_start_task(heap_new(0xE4, 0, gSaveFinishSceneTag, 0), 8, gSaveFinishSceneTag, 1);
             break;
         }
         if ((obj->slotsUsed >> obj->slot) & 1)
         {
             gSaveSlotCtl.bits.slot = obj->slot;
-            gSaveSlotCtl.bits.bit1 = 1;
+            gSaveSlotCtl.bits.fromSave = 1;
             if (obj != NULL)
                 close_screen(obj, 3);
             load_save_slot();
             state_load();
             start_play_time(obj->save->slots[gSaveSlotCtl.bits.slot].data.playTime);
-            link_window_open(1);
+            field_start(1);
             break;
         }
         gSaveSlotCtl.bits.slot = obj->slot;
-        gSaveSlotCtl.bits.bit1 = 0;
+        gSaveSlotCtl.bits.fromSave = 0;
         DmaFill32(3, 0, &obj->save->slots[obj->slot].data, sizeof(struct SaveData));
         if (obj != NULL)
             close_screen(obj, 3);
         state_load();
         init_party_state();
-        link_window_open(0);
+        field_start(0);
         break;
     }
     }

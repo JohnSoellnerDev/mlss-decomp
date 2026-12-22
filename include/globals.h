@@ -48,9 +48,9 @@ extern u8 gFlowState;
 extern void (*gUnpackMode)(void);
 extern u8 gUnpackQueueCount;
 extern struct UnpackJob *gUnpackQueue[]; /* unpack queue: jobs waiting to decompress */
-extern u16 gLinkKeyMask;
+extern u16 gKeySoundMask;
 extern union SaveSlotCtl gSaveSlotCtl; /* save/session state bits */
-extern struct ScreenTimer *gCurObj;
+extern struct ScreenTimer *gScreenTimer;
 /* The object-list routines copied into a heap block: gSortOamNodes is the block itself and its
  * first routine (sorts the OAM nodes between the first and the last), gWriteOamNodes writes
  * the objects to OAM and returns the next OAM entry, gClearOamNodes a third routine. */

@@ -11,8 +11,8 @@ struct SplinePoint
 };
 
 /* A cubic B-spline path through `count` control points. `pos` runs in 16.16 fixed point (one
-   segment = 0x10000) and moves on by `speed` each frame. init_anim_record starts a path,
-   poll_spline_path moves it on, clear_anim_record empties it. */
+   segment = 0x10000) and moves on by `speed` each frame. spline_path_start starts a path,
+   spline_path_step moves it on, spline_path_clear empties it. */
 struct SplinePath
 {
     const struct SplinePoint *points;

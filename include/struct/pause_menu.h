@@ -93,7 +93,7 @@ struct PauseMenu
     struct PaletteFader *fader; /* fades the palettes */
     struct MenuScript *script;
     struct MapPicture *mapPicture;
-    void *spline; /* path of the icon (init_anim_record) */
+    void *spline; /* path of the icon (spline_path_start) */
     struct Sprite *cursor;
     struct Sprite *title;
     struct Sprite *pageTitle;

@@ -220,7 +220,7 @@ void agb_main(void)
         if (!gResetInfo.recordSaved)
         {
             gResetInfo.recordSaved = 0;
-            textbox_create(heap_new(0x40, 0, gHeapTagBootTextbox, 0), 8, gHeapTagBootScene);
+            save_error_screen_create(heap_new(0x40, 0, gHeapTagBootTextbox, 0), 8, gHeapTagBootScene);
         }
         else
         {
@@ -230,7 +230,7 @@ void agb_main(void)
     else
     {
         gbplayer_logo_create(heap_new(sizeof(struct GbPlayerLogoTask), 0, gHeapTagGbPlayerLogo, 0), 1,
-                             gHeapTagGbPlayerLogo, start_scene_or_textbox);
+                             gHeapTagGbPlayerLogo, start_logo_or_format);
     }
     for (;;)
     {

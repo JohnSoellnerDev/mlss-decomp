@@ -122,7 +122,7 @@ void room_update(struct Room *obj)
             obj->restoresColour9 = 0;
             gSys.bgPalDirty |= 0x8000;
         }
-        update_link_slot();
+        key_sound_update();
         room_step_konami_code(obj);
         if (!obj->front->u.bro.joined && room_test_keys(obj, KEYS_SHOULDERS_PRESSED))
             bros_reset_buttons(obj, 3);
