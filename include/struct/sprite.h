@@ -190,6 +190,14 @@ static inline u8 sprite_frame(struct Sprite *sprite)
         (sprite)->priority.bits.prio3 = (prio); \
     }
 
+/* No affine matrix yet, no callback before the end of an animation, tiles unpacked by the frame task */
+#define SPRITE_PLAIN(sprite)               \
+    {                                      \
+        (sprite)->oam.bits.affineSlot = 0; \
+        (sprite)->gfx.bits.callAlways = 0; \
+        (sprite)->gfx.bits.unpackNow = 0;  \
+    }
+
 static inline void sprite_set_priorities(struct Sprite *sprite, u32 prio)
 {
     sprite->priority.bits.prio3 = prio;

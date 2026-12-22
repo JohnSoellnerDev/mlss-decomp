@@ -1,6 +1,6 @@
 /* agbcc: -fno-builtin */
-/* EEPROM save data, save slots, and the save screen and menu with their status views (one large
- * atom). */
+/* The save file: its slots, options and record in the EEPROM; the file select screen, on which a slot is chosen, copied
+ * or erased, and the save menu, which writes the game to its slot. */
 
 #include <string.h>
 #include "global.h"
@@ -42,6 +42,7 @@
 #include "globals.h"
 #include "struct/sprite.h"
 #include "struct/task.h"
+#include "struct/menu_sound.h"
 
 /* What a save slot shows: its party and which members (2 = both). save_slot_get_info fills it from the
  * save image; an empty slot is zeroed with area 0xFFFF when its image is blank. */
@@ -147,6 +148,137 @@ struct FileSelect
     struct PaletteFader *fader;
     struct MenuScript *script; /* owns the text layer */
 };
+
+/* FileSelect.task.state */
+enum FileSelectState
+{
+    FILE_SELECT_INIT,
+    FILE_SELECT_UNPACK_TILES,
+    FILE_SELECT_LOAD_TILES,
+    FILE_SELECT_INIT_SPRITES,
+    FILE_SELECT_MAKE_SPRITES,
+    FILE_SELECT_MAKE_TEXT, /* comes after SET_DISPLAY */
+    FILE_SELECT_LOAD_BG,
+    FILE_SELECT_LOAD_MAPS = 8,
+    FILE_SELECT_SET_DISPLAY,
+    FILE_SELECT_WAIT_UNPACK,
+    FILE_SELECT_FADE_IN,
+    FILE_SELECT_WAIT_FADE_IN,
+    FILE_SELECT_CHOOSE,
+    FILE_SELECT_WRITE,
+    FILE_SELECT_FAILED,
+    FILE_SELECT_FADE_OUT = 19,
+    FILE_SELECT_CLOSE
+};
+
+/* The graphics of the file select screen and the save menu in gMenuGfx (menu_gfx_get) */
+enum SaveMenuGfx
+{
+    MENU_GFX_SAVE_SPRITES = 6,
+    MENU_GFX_SAVE_BG = 0x25,
+    MENU_GFX_SAVE_BG_LANG, /* its tiles with words, one entry per language */
+    MENU_GFX_SAVE_PALETTES = 0x2B,
+    MENU_GFX_SAVE_PALETTES_GBPLAYER,
+    MENU_GFX_SAVE_SLOT_MAP = 0x2E, /* the box of a slot without bros */
+    MENU_GFX_SAVE_FRAME_MAP
+};
+
+#define MENU_LANG_TILES 0x1400 /* offset of the tiles with words */
+
+/* Both screens: the text and the frame, and BG2 with the box of the slot if it isn't in use or shows Mario alone */
+#define DISPLAY_BROS (DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON)
+#define DISPLAY_SLOT_MAP (DISPLAY_BROS | DISPCNT_BG2_ON)
+
+#define ROOM_MARIO_ALONE 0x113 /* a slot saved here has a box without Luigi's part */
+
+/* BG control for the tile map at offset map of VRAM */
+#define SLOT_MAP_BGCNT(map) (((map) >> 11) & 0x1F) << 8 | BGCNT_PRIORITY(2)
+#define SLOT_MAP_BGCNT_AT(map) ((map) >> 11) << 8 | BGCNT_PRIORITY(2)
+
+/* the next map starts at a multiple of its size */
+#define VRAM_END_ROUND_UP(obj)                                           \
+    {                                                                    \
+        if (MOD((obj)->vramEnd, 0x800) != 0)                             \
+            (obj)->vramEnd = DIV((obj)->vramEnd, 0x800) * 0x800 + 0x800; \
+    }
+
+/* unpacks tile map `entry` of the menu graphics to the end of the background data, its offset goes to map */
+#define LOAD_TILE_MAP(obj, map, entry)                                                \
+    {                                                                                 \
+        (obj)->packed = menu_gfx_get(entry, NULL);                                    \
+        map = (obj)->vramEnd;                                                         \
+        MEM_FILL(0, (void *)((obj)->vramEnd + VRAM), 0x800);                          \
+        (obj)->bgSize = unpack_to((obj)->packed, (void *)((obj)->vramEnd + VRAM), 0); \
+        (obj)->vramEnd += (obj)->bgSize;                                              \
+        VRAM_END_ROUND_UP(obj);                                                       \
+    }
+
+/* The slot chosen to copy to, and the sprite of a bro in it */
+#define COPY_TARGET(obj) ((obj)->freeSlots[(obj)->choice - 1])
+#define COPY_TARGET_HERO(obj, bro) ((obj)->heroSprites[COPY_TARGET(obj) * 2 + (bro)])
+
+/* The cursor of the file select screen: on a slot, on a row of its menu, on an answer (1: yes, 0: no) */
+#define CURSOR_TO_TAB(obj, n)             \
+    {                                     \
+        (obj)->cursor->x = (n) * 32 + 32; \
+        (obj)->cursor->y = 22;            \
+    }
+#define CURSOR_TO_ROW(obj)                             \
+    {                                                  \
+        (obj)->cursor->x = 34;                         \
+        (obj)->cursor->y = ((obj)->row - 1) * 12 + 40; \
+    }
+#define CURSOR_TO_ANSWER(obj, yes)          \
+    {                                       \
+        (obj)->cursor->x = 46;              \
+        (obj)->cursor->y = 96 - (yes) * 13; \
+    }
+
+/* Places a sprite of a menu, drawn with one of the background layers' priorities and moved by nothing else */
+#define MENU_SPRITE_SHOW(sprite, posX, posY, prio) \
+    {                                              \
+        sprite_turn_on(sprite);                    \
+        (sprite)->x = (posX);                      \
+        (sprite)->y = (posY);                      \
+        (sprite)->depth = 0xEFFF;                  \
+        SPRITE_SET_PRIORITIES(sprite, prio);       \
+        SPRITE_PLAIN(sprite);                      \
+    }
+
+/* stays on the last frame of its animation */
+#define SPRITE_HOLD_LAST(sprite)                    \
+    {                                               \
+        (sprite)->flags.bits.hold = 1;              \
+        (sprite)->flags.bits.mode = ANIM_HOLD_LAST; \
+    }
+
+/* The bros in the box of a slot */
+#define HERO_SPRITE_X(bro) (188 - (bro) * 40)
+#define HERO_SPRITE_Y 104
+#define HERO_SPRITE_Y_HIDDEN 180
+
+/* a bro as the sprite record of his party has him */
+#define HERO_SPRITE_NEW(sprite, rec)                                 \
+    {                                                                \
+        sprite = sprite_new(0, (rec).spriteId, 1, -1, -1, -1, -1);   \
+        sprite_set_anim(sprite, (rec).record, -1, NULL, 0);          \
+        sprite_set_anim(sprite, (rec).record, (rec).frame, NULL, 0); \
+    }
+/* the picture in the place of a bro who isn't there */
+#define MISSING_HERO_SPRITE_NEW(sprite, bro, arg, palMask)   \
+    {                                                        \
+        obj_palettes_load(5, 0x6002, 0, 0, 0, palMask, -1);  \
+        sprite = sprite_new(5, 0x6006, arg, -1, -1, -1, -1); \
+        sprite_set_anim(sprite, bro, -1, NULL, 0);           \
+    }
+
+/* The two texts, in tiles: the box with the menu and the name of the slot's area */
+#define TEXT_BOX_WIDTH 11
+#define TEXT_BOX_HEIGHT 11
+#define TEXT_BOX_SIZE (TEXT_BOX_WIDTH * TEXT_BOX_HEIGHT * 0x20)
+#define AREA_NAME_WIDTH 23
+#define AREA_NAME_HEIGHT 3
+#define AREA_NAME_SIZE (AREA_NAME_WIDTH * AREA_NAME_HEIGHT * 0x20)
 
 /* The selected save slot, from gSaveSlotCtl. */
 #define CUR_SAVE_SLOT (gSaveSlotCtl.bits.slot)
@@ -566,7 +698,7 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
         if (tries == 5)
             break;
         src += 8;
-        if (blk + firstBlock + 1 == (gSaveSlotCtl.bits.slot + 1) * SAVE_SLOT_BLOCKS + 2)
+        if (blk + firstBlock + 1 == (CUR_SAVE_SLOT + 1) * SAVE_SLOT_BLOCKS + 2)
         {
             stop = blk + 1;
             break;
@@ -588,7 +720,7 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
             if (tries == 5)
                 break;
             src += 8;
-            if (vblk + firstBlock + 1 == (gSaveSlotCtl.bits.slot + 1) * SAVE_SLOT_BLOCKS + 2)
+            if (vblk + firstBlock + 1 == (CUR_SAVE_SLOT + 1) * SAVE_SLOT_BLOCKS + 2)
                 break;
         }
     }
@@ -599,7 +731,7 @@ u16 save_slot_write_blocks(u16 firstBlock, u16 sizeBytes)
     }
     else if (firstBlock == 0)
     {
-        firstBlock = gSaveSlotCtl.bits.slot * SAVE_SLOT_BLOCKS + 2;
+        firstBlock = CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS + 2;
     }
     else if (stop != 0xFF)
     {
@@ -1160,9 +1292,7 @@ u32 byte_sum(u8 *data, u16 len)
     return sum;
 }
 
-/* Opens the save screen: inserts obj as a task of the given kind, saves the key repeat delay and rate
- * and sets them to 10 and 8 frames, creates its child task and menu object (both pointing back at obj),
- * then runs a frame and turns on the double-buffered OAM, copied by the CPU. */
+/* Opens the file select screen; it fades in from fadeColor. The keys repeat faster while it is open. */
 struct FileSelect *file_select_create(struct FileSelect *obj, u8 kind, const u8 *tag, u16 flags)
 {
     struct PaletteFader *fader;
@@ -1193,9 +1323,7 @@ struct FileSelect *file_select_create(struct FileSelect *obj, u8 kind, const u8 
     return obj;
 }
 
-/* Closes the save screen: resets its class and the shadow registers and system flags it set,
- * destroys the owner, child menu and task objects it opened and frees its heap block, then
- * removes its own task with the given kind. */
+/* Closes the screen. */
 void file_select_destroy(struct FileSelect *screen, u32 kind)
 {
     screen->task.vtable = gFileSelectClass;
@@ -1224,6 +1352,8 @@ extern const u8 gHeapTagFileSelectScript[];
 extern const u8 gHeapTagFileSelectTitle[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
 
+/* The screen, one frame: loads its graphics step by step, takes the input, erases or copies a slot (one block of
+ * the EEPROM per frame) and leaves to the title screen, to the saved game or to a new one. */
 void file_select_update(struct FileSelect *obj)
 {
     s32 i;
@@ -1231,7 +1361,7 @@ void file_select_update(struct FileSelect *obj)
 
     switch (obj->task.state)
     {
-    case 0:
+    case FILE_SELECT_INIT:
         obj->save = gSaveFile;
         obj->row = 0;
         obj->slot = 0;
@@ -1244,42 +1374,37 @@ void file_select_update(struct FileSelect *obj)
         obj->slotsUsed = obj->save->slotsUsed;
         file_select_load_infos(obj);
         obj->textMap = heap_new_array(0x800, 1, gHeapTagFileSelectMap, 1);
-        obj->task.state = 1;
+        obj->task.state = FILE_SELECT_UNPACK_TILES;
         break;
-    case 1:
+    case FILE_SELECT_UNPACK_TILES:
     {
-        struct Sys *sys;
-
         gUnpackMode = NULL;
-        sys = &gSys;
-        sys->palMask = 0;
-        obj->packed = menu_gfx_get(6, NULL);
+        gSys.palMask = 0;
+        obj->packed = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
         obj->objTilesSize = read_packed_length(obj->packed);
         obj->unpacked = heap_alloc_block(1, obj->objTilesSize, gHeapTagFileSelectGfx);
         gRamDecompressRoutine(obj->packed, obj->unpacked);
-        obj->task.state = 2;
+        obj->task.state = FILE_SELECT_LOAD_TILES;
         break;
     }
-    case 2:
+    case FILE_SELECT_LOAD_TILES:
         refresh_hud_tiles(obj->unpacked);
-        CpuCopy32(obj->unpacked, (void *)0x06010400, obj->objTilesSize);
+        CpuCopy32(obj->unpacked, OBJ_TILES(0x20), obj->objTilesSize);
         heap_free(obj->unpacked);
-        obj->task.state = 3;
+        obj->task.state = FILE_SELECT_INIT_SPRITES;
         break;
-    case 3:
+    case FILE_SELECT_INIT_SPRITES:
         sprites_init(obj->objTilesSize + 0x400, 0, 0, 0);
         sprite_load_tiles(5, 0x6005, -1, 1);
-        obj->task.state = 4;
+        obj->task.state = FILE_SELECT_MAKE_SPRITES;
         break;
-    case 4:
+    case FILE_SELECT_MAKE_SPRITES:
         file_select_make_sprites(obj);
         if (obj->step == 0)
-            obj->task.state = 6;
+            obj->task.state = FILE_SELECT_LOAD_BG;
         break;
-    case 6:
+    case FILE_SELECT_LOAD_BG:
     {
-        struct Sys *sys;
-
         obj->vramEnd = 0;
         REG_BUF_BG0VOFS = 0;
         REG_BUF_BG0HOFS = 0;
@@ -1288,70 +1413,47 @@ void file_select_update(struct FileSelect *obj)
         REG_BUF_BG2HOFS = REG_BUF_BG2VOFS = 0;
         REG_BUF_BG3VOFS = 0;
         REG_BUF_BG3HOFS = 0;
-        obj->packed = menu_gfx_get(0x25, NULL);
-        MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x8000);
-        obj->bgSize = unpack_to(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
-        sys = &gSys;
-        obj->packed = menu_gfx_get(sys->lang + 0x26, NULL);
-        unpack_to(obj->packed, (void *)(obj->vramEnd + 0x06001400), 0);
+        obj->packed = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
+        MEM_FILL(0, (void *)(obj->vramEnd + VRAM), 0x8000);
+        obj->bgSize = unpack_to(obj->packed, (void *)(obj->vramEnd + VRAM), 0);
+        obj->packed = menu_gfx_get(MENU_GFX_SAVE_BG_LANG + gSys.lang, NULL);
+        unpack_to(obj->packed, (void *)(obj->vramEnd + VRAM + MENU_LANG_TILES), 0);
         obj->vramEnd += obj->bgSize;
-        if (MOD(obj->vramEnd, 0x800) != 0)
-            obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
-        obj->task.state = 8;
+        VRAM_END_ROUND_UP(obj);
+        obj->task.state = FILE_SELECT_LOAD_MAPS;
         break;
     }
-    case 8:
-        obj->packed = menu_gfx_get(0x2F, NULL);
-        obj->frameMap = obj->vramEnd;
-        MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
-        obj->bgSize = unpack_to(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
-        obj->vramEnd += obj->bgSize;
-        if (MOD(obj->vramEnd, 0x800) != 0)
-            obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
-        obj->packed = menu_gfx_get(0x2E, NULL);
-        obj->slotMap = obj->vramEnd;
-        MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
-        obj->bgSize = unpack_to(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
-        obj->vramEnd += obj->bgSize;
-        if (MOD(obj->vramEnd, 0x800) != 0)
-            obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
-        obj->packed = menu_gfx_get(0x2E, NULL);
-        obj->slotMapArea113 = obj->vramEnd;
-        MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
-        obj->bgSize = unpack_to(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
-        obj->vramEnd += obj->bgSize;
-        if (MOD(obj->vramEnd, 0x800) != 0)
-            obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
-        fill_tile_rect((void *)(obj->slotMapArea113 + 0x06000000), 0xA8, 0x40, 5, 7, 0, 0);
-        obj->task.state = 9;
+    case FILE_SELECT_LOAD_MAPS:
+        LOAD_TILE_MAP(obj, obj->frameMap, MENU_GFX_SAVE_FRAME_MAP);
+        LOAD_TILE_MAP(obj, obj->slotMap, MENU_GFX_SAVE_SLOT_MAP);
+        LOAD_TILE_MAP(obj, obj->slotMapArea113, MENU_GFX_SAVE_SLOT_MAP);
+        fill_tile_rect((u16 *)(obj->slotMapArea113 + VRAM), 0xA8, 0x40, 5, 7, 0, 0);
+        obj->task.state = FILE_SELECT_SET_DISPLAY;
         break;
-    case 9:
+    case FILE_SELECT_SET_DISPLAY:
     {
-        struct Sys *sys;
-
-        sys = &gSys;
-        if (sys->gbPlayer == 0)
-            obj->packed = menu_gfx_get(0x2B, &obj->bgSize);
+        if (gSys.gbPlayer == 0)
+            obj->packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES, &obj->bgSize);
         else
-            obj->packed = menu_gfx_get(0x2C, &obj->bgSize);
+            obj->packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES_GBPLAYER, &obj->bgSize);
         CpuCopy32(obj->packed, BG_PALETTE(0), obj->bgSize);
         gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
-        REG_BUF_BG3CNT = ((obj->frameMap >> 11) & 0x1F) << 8 | 2;
-        REG_BUF_BG2CNT = ((obj->slotMap >> 11) & 0x1F) << 8 | 2;
+        REG_BUF_BG3CNT = SLOT_MAP_BGCNT(obj->frameMap);
+        REG_BUF_BG2CNT = SLOT_MAP_BGCNT(obj->slotMap);
         if (!(obj->slotsUsed & 1))
-            obj->dispcnt = 0x1D40;
+            obj->dispcnt = DISPLAY_SLOT_MAP;
         else if (obj->area113Slots & 1)
         {
-            REG_BUF_BG2CNT = ((obj->slotMapArea113 >> 11) & 0x1F) << 8 | 2;
-            obj->dispcnt = 0x1D40;
+            REG_BUF_BG2CNT = SLOT_MAP_BGCNT(obj->slotMapArea113);
+            obj->dispcnt = DISPLAY_SLOT_MAP;
         }
         else
-            obj->dispcnt = 0x1940;
-        obj->task.state = 5;
+            obj->dispcnt = DISPLAY_BROS;
+        obj->task.state = FILE_SELECT_MAKE_TEXT;
         break;
     }
-    case 5:
+    case FILE_SELECT_MAKE_TEXT:
         if (obj->step == 0)
         {
             text_window_open();
@@ -1362,38 +1464,36 @@ void file_select_update(struct FileSelect *obj)
                   owner_create(heap_new(sizeof(struct MenuScript), 0, gHeapTagFileSelectScript, 0), 7,
                                gHeapTagFileSelectScript));
         obj->script->task.parent = &obj->task;
-        MEM_FILL(0, (void *)0x06008000, 0x20);
+        MEM_FILL(0, BG_TILES(2, 0), 0x20);
         obj->tileHeap =
             owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->textMap, 0, 0x7000, 0xF, 1);
         obj->redraw = SAVE_ALLOC_TEXT;
         file_select_draw_text(obj);
         obj->step = 0;
-        obj->task.state = 10;
+        obj->task.state = FILE_SELECT_WAIT_UNPACK;
         break;
-    case 10:
+    case FILE_SELECT_WAIT_UNPACK:
         if (gUnpackQueueCount != 0)
             break;
-        obj->task.state = 11;
+        obj->task.state = FILE_SELECT_FADE_IN;
         obj->redraw = SAVE_REDRAW_TEXT;
         break;
-    case 11:
+    case FILE_SELECT_FADE_IN:
         if (obj->fading != 1)
             file_select_fade_in(obj);
-        obj->task.state = 12;
+        obj->task.state = FILE_SELECT_WAIT_FADE_IN;
         break;
-    case 12:
+    case FILE_SELECT_WAIT_FADE_IN:
         if (file_select_fading(obj))
             break;
-        obj->task.state = 13;
+        obj->task.state = FILE_SELECT_CHOOSE;
         break;
-    case 13:
+    case FILE_SELECT_CHOOSE:
         if (obj->action != SAVE_ACTION_NONE)
         {
             if (obj->timer == 0)
             {
-                struct Sys *sys = &gSys;
-
-                sys->soundOn = 1;
+                gSys.soundOn = 1;
             }
             if (++obj->timer > 0x14)
             {
@@ -1404,18 +1504,16 @@ void file_select_update(struct FileSelect *obj)
         }
         result = file_select_input(obj);
         if (result == 1)
-            obj->task.state = 14;
+            obj->task.state = FILE_SELECT_WRITE;
         else if (result == 2)
-            obj->task.state = 0x13;
+            obj->task.state = FILE_SELECT_FADE_OUT;
         break;
-    case 14:
+    case FILE_SELECT_WRITE:
         if (obj->timer == 0xFFFF)
         {
             obj->nextBlock = save_slot_write_blocks(obj->nextBlock, 8);
             if (obj->nextBlock == 0xFFFF)
             {
-                struct Sys *sys;
-
                 if (obj->action == SAVE_ACTION_ERASE)
                 {
                     for (i = 0; i < 2; i++)
@@ -1423,131 +1521,100 @@ void file_select_update(struct FileSelect *obj)
                 }
                 if (obj->action == SAVE_ACTION_COPY)
                 {
-                    gSaveSlotCtl.bits.slot = obj->freeSlots[obj->choice - 1];
-                    obj->slot = obj->freeSlots[obj->choice - 1];
+                    CUR_SAVE_SLOT = COPY_TARGET(obj);
+                    obj->slot = COPY_TARGET(obj);
                     save_slot_update(1);
                 }
-                gSaveSlotCtl.bits.slot = 0;
+                CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
                 obj->save->slots[obj->slot].index = 0xFF;
                 obj->row = 0;
                 obj->choice = 0;
                 obj->redraw = SAVE_REDRAW_TEXT;
                 file_select_load_infos(obj);
-                obj->dispcnt = 0x1D40;
-                REG_BUF_DISPCNT =
-                    DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+                obj->dispcnt = DISPLAY_SLOT_MAP;
+                REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
                 sound_driver_init();
-                sys = &gSys;
-                sys->maySleep = 1;
-                sys->resetCombo = 1;
+                gSys.maySleep = 1;
+                gSys.resetCombo = 1;
                 obj->action = SAVE_ACTION_NONE;
                 obj->timer = 0;
-                obj->task.state = 15;
+                obj->task.state = FILE_SELECT_FAILED;
                 break;
             }
-            if (obj->nextBlock != (gSaveSlotCtl.bits.slot + 1) * SAVE_SLOT_BLOCKS + 2)
+            if (obj->nextBlock != (CUR_SAVE_SLOT + 1) * SAVE_SLOT_BLOCKS + 2)
                 break;
             if (obj->action == SAVE_ACTION_ERASE)
             {
-                struct Sys *sys;
-
                 for (i = 0; i < 2; i++)
                     sprite_delete(obj->heroSprites[obj->slot * 2 + i]);
-                gSaveSlotCtl.bits.slot = 0;
+                CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
                 obj->row = 0;
                 obj->choice = 0;
                 sprite_turn_on(obj->cursor);
-                obj->cursor->x = obj->slot * 32 + 32;
-                obj->cursor->y = 0x16;
+                CURSOR_TO_TAB(obj, obj->slot);
                 obj->redraw = SAVE_REDRAW_TEXT;
                 file_select_load_infos(obj);
-                REG_BUF_BG2CNT = ((obj->slotMap >> 11) & 0x1F) << 8 | 2;
-                obj->dispcnt = 0x1D40;
-                REG_BUF_DISPCNT =
-                    DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+                REG_BUF_BG2CNT = SLOT_MAP_BGCNT(obj->slotMap);
+                obj->dispcnt = DISPLAY_SLOT_MAP;
+                REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
                 sound_driver_init();
-                sys = &gSys;
-                sys->maySleep = 1;
-                sys->resetCombo = 1;
+                gSys.maySleep = 1;
+                gSys.resetCombo = 1;
                 obj->action = SAVE_ACTION_LEAVE;
                 obj->timer = 0;
             }
             else if (obj->action == SAVE_ACTION_COPY)
             {
-                struct Sys *sys;
-
-                CpuCopy32(&obj->infos[obj->slot], &obj->infos[obj->freeSlots[obj->choice - 1]], 0x1C);
+                CpuCopy32(&obj->infos[obj->slot], &obj->infos[COPY_TARGET(obj)], 0x1C);
                 for (i = 0; i < 2; i++)
                 {
-                    if (obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].spriteId != 0 &&
-                        (obj->infos[obj->freeSlots[obj->choice - 1]].bros == 2 ||
-                         obj->infos[obj->freeSlots[obj->choice - 1]].bros == i))
+                    if (obj->infos[COPY_TARGET(obj)].sprites[i].spriteId != 0 &&
+                        (obj->infos[COPY_TARGET(obj)].bros == 2 || obj->infos[COPY_TARGET(obj)].bros == i))
                     {
-                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i] =
-                            sprite_new(0, obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].spriteId, 1,
-                                       -1, -1, -1, -1);
-                        sprite_set_anim(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i],
-                                        obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].record, -1,
-                                        NULL, 0);
-                        sprite_set_anim(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i],
-                                        obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].record,
-                                        obj->infos[obj->freeSlots[obj->choice - 1]].sprites[i].frame, NULL,
-                                        0);
-                        sprite_turn_on(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]);
-                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->x = 0xBC - i * 0x28;
-                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->y = 0xB4;
-                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->flags.bits.hold = 1;
-                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->flags.bits.mode =
-                            ANIM_HOLD_LAST;
+                        HERO_SPRITE_NEW(COPY_TARGET_HERO(obj, i), obj->infos[COPY_TARGET(obj)].sprites[i]);
+                        sprite_turn_on(COPY_TARGET_HERO(obj, i));
+                        COPY_TARGET_HERO(obj, i)->x = HERO_SPRITE_X(i);
+                        COPY_TARGET_HERO(obj, i)->y = HERO_SPRITE_Y_HIDDEN;
+                        SPRITE_HOLD_LAST(COPY_TARGET_HERO(obj, i));
                     }
                     else
                     {
-                        obj_palettes_load(5, 0x6002, 0, 0, 0, &obj->palMask, -1);
-                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i] =
-                            sprite_new(5, 0x6006, 1, -1, -1, -1, -1);
-                        sprite_set_anim(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i], i, -1,
-                                        NULL, 0);
-                        sprite_turn_on(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]);
-                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->x = 0xBC - i * 0x28;
-                        obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->y = 0xB4;
+                        MISSING_HERO_SPRITE_NEW(COPY_TARGET_HERO(obj, i), i, 1, &obj->palMask);
+                        sprite_turn_on(COPY_TARGET_HERO(obj, i));
+                        COPY_TARGET_HERO(obj, i)->x = HERO_SPRITE_X(i);
+                        COPY_TARGET_HERO(obj, i)->y = HERO_SPRITE_Y_HIDDEN;
                     }
-                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->depth = 0xEFFF;
-                    SPRITE_SET_PRIORITIES(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i], 3);
-                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->oam.bits.affineSlot = 0;
-                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->gfx.bits.callAlways = 0;
-                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->gfx.bits.unpackNow = 0;
+                    COPY_TARGET_HERO(obj, i)->depth = 0xEFFF;
+                    SPRITE_SET_PRIORITIES(COPY_TARGET_HERO(obj, i), 3);
+                    SPRITE_PLAIN(COPY_TARGET_HERO(obj, i));
                 }
-                gSaveSlotCtl.bits.slot = 0;
+                CUR_SAVE_SLOT = 0;
                 obj->slotsUsed = obj->save->slotsUsed;
                 obj->row = 0;
                 obj->choice = 0;
                 sprite_turn_on(obj->cursor);
-                obj->cursor->x = obj->slot * 32 + 32;
-                obj->cursor->y = 0x16;
+                CURSOR_TO_TAB(obj, obj->slot);
                 obj->redraw = SAVE_REDRAW_TEXT;
                 file_select_load_infos(obj);
                 sound_driver_init();
-                sys = &gSys;
-                sys->maySleep = 1;
-                sys->resetCombo = 1;
+                gSys.maySleep = 1;
+                gSys.resetCombo = 1;
                 obj->action = SAVE_ACTION_LEAVE;
                 obj->timer = 0;
             }
             else
                 break;
-            obj->task.state = 13;
+            obj->task.state = FILE_SELECT_CHOOSE;
             break;
         }
         if (++obj->timer > 0x2A)
         {
-            struct Sys *sys;
-
             if (obj->action == SAVE_ACTION_ERASE)
             {
                 obj->timer |= 0xFFFF;
-                gSaveSlotCtl.bits.slot = obj->slot;
+                CUR_SAVE_SLOT = obj->slot;
                 save_slot_update(1);
                 obj->nextBlock = 0;
                 sound_dma_reset();
@@ -1555,25 +1622,21 @@ void file_select_update(struct FileSelect *obj)
             else if (obj->action == SAVE_ACTION_COPY)
             {
                 obj->timer |= 0xFFFF;
-                gSaveSlotCtl.bits.slot = obj->freeSlots[obj->choice - 1];
-                CpuCopy16(&obj->save->slots[obj->slot].data,
-                          &obj->save->slots[obj->freeSlots[obj->choice - 1]].data, sizeof(struct SaveData));
+                CUR_SAVE_SLOT = COPY_TARGET(obj);
+                CpuCopy16(&obj->save->slots[obj->slot].data, &obj->save->slots[COPY_TARGET(obj)].data,
+                          sizeof(struct SaveData));
                 save_slot_update(2);
                 obj->nextBlock = 0;
                 sound_dma_reset();
             }
-            sys = &gSys;
-            sys->soundOn = 0;
+            gSys.soundOn = 0;
         }
         break;
-    case 15:
+    case FILE_SELECT_FAILED:
         if (obj->action == SAVE_ACTION_NONE)
         {
-            struct Sys *sys;
-
             obj->action = SAVE_ACTION_LEAVE;
-            sys = &gSys;
-            sys->soundOn = 1;
+            gSys.soundOn = 1;
         }
         else if (obj->timer == 0x14)
             music_resume_players(obj->songMask, obj->songs, 0xFF);
@@ -1586,29 +1649,25 @@ void file_select_update(struct FileSelect *obj)
         obj->action = SAVE_ACTION_NONE;
         obj->redraw = SAVE_REDRAW_TEXT;
         sprite_turn_on(obj->cursor);
-        obj->cursor->x = obj->slot * 32 + 32;
-        obj->cursor->y = 0x16;
-        obj->task.state = 13;
+        CURSOR_TO_TAB(obj, obj->slot);
+        obj->task.state = FILE_SELECT_CHOOSE;
         break;
-    case 19:
+    case FILE_SELECT_FADE_OUT:
         if (obj->action != SAVE_ACTION_NONE)
             file_select_fade_out(obj, 0xFFFF);
         else
             file_select_fade_out(obj, 0);
-        obj->task.state = 20;
+        obj->task.state = FILE_SELECT_CLOSE;
         break;
-    case 20:
+    case FILE_SELECT_CLOSE:
     {
-        struct Sys *sys;
-
         if (file_select_fading(obj))
             break;
-        MEM_FILL(0, obj->boxTiles, 0xF20);
+        MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
         free_list_move(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->textMap, 0x800);
         BG_PALETTE(0)[0] = 0;
-        sys = &gSys;
-        sys->bgPalDirty = 1;
+        gSys.bgPalDirty = 1;
         obj->keys->delay = obj->savedKeyDelay;
         obj->keys->interval = obj->savedKeyInterval;
         text_window_close();
@@ -1623,17 +1682,17 @@ void file_select_update(struct FileSelect *obj)
         }
         if ((obj->slotsUsed >> obj->slot) & 1)
         {
-            gSaveSlotCtl.bits.slot = obj->slot;
+            CUR_SAVE_SLOT = obj->slot;
             gSaveSlotCtl.bits.fromSave = 1;
             if (obj != NULL)
                 file_select_destroy(obj, 3);
             save_slot_load_vars();
             party_load();
-            start_play_time(obj->save->slots[gSaveSlotCtl.bits.slot].data.playTime);
+            start_play_time(obj->save->slots[CUR_SAVE_SLOT].data.playTime);
             field_start(1);
             break;
         }
-        gSaveSlotCtl.bits.slot = obj->slot;
+        CUR_SAVE_SLOT = obj->slot;
         gSaveSlotCtl.bits.fromSave = 0;
         DmaFill32(3, 0, &obj->save->slots[obj->slot].data, sizeof(struct SaveData));
         if (obj != NULL)
@@ -1655,9 +1714,8 @@ extern const struct Quad gFileSelectCoverX;
 extern const struct Quad gFileSelectCoverY;
 extern const u8 gFileSelectDrawTaskClass[];
 
-/* Per-frame step of the menu object: waits out the idle timer, plays the pending row animation,
-   then moves the cursor and row selection from the pressed and repeated keys. Returns 1 or 2
-   when the menu closes (A on the last entry, B on the top level), 0 while it runs. */
+/* The keys, while the slots or the menu of a slot are shown. Returns 1 when a slot is to be erased or copied, 2 when
+ * the screen is to be left (action says how). */
 u8 file_select_input(struct FileSelect *obj)
 {
     s8 *choice;
@@ -1692,16 +1750,16 @@ u8 file_select_input(struct FileSelect *obj)
     {
         if (((obj->slotsUsed >> obj->slot) & 1) == 0)
         {
-            REG_BUF_BG2CNT = ((obj->slotMap >> 11) << 8) | 2;
-            obj->dispcnt = 0x1D40;
+            REG_BUF_BG2CNT = SLOT_MAP_BGCNT_AT(obj->slotMap);
+            obj->dispcnt = DISPLAY_SLOT_MAP;
         }
         else if (((obj->area113Slots >> obj->slot) & 1) != 0)
         {
-            REG_BUF_BG2CNT = ((obj->slotMapArea113 >> 11) << 8) | 2;
-            obj->dispcnt = 0x1D40;
+            REG_BUF_BG2CNT = SLOT_MAP_BGCNT_AT(obj->slotMapArea113);
+            obj->dispcnt = DISPLAY_SLOT_MAP;
         }
         else
-            obj->dispcnt = 0x1940;
+            obj->dispcnt = DISPLAY_BROS;
         REG_BUF_DISPCNT = obj->dispcnt;
         obj->redraw = SAVE_REDRAW_TEXT;
         obj->step = 0;
@@ -1719,18 +1777,16 @@ u8 file_select_input(struct FileSelect *obj)
                 {
                     if ((*choice & SAVE_ANSWER) != 0)
                     {
-                        play_sound(0x60, -1);
+                        play_sound(SE_MENU_CONFIRM, -1);
                         obj->redraw = SAVE_REDRAW_TEXT;
                         *choice = SAVE_ASK_ERASE_AGAIN;
-                        obj->cursor->x = 0x2E;
-                        obj->cursor->y = 0x60;
+                        CURSOR_TO_ANSWER(obj, 0);
                     }
                     else
                     {
-                        play_sound(0x61, -1);
+                        play_sound(SE_MENU_BACK, -1);
                         *choice = 0;
-                        obj->cursor->x = 0x22;
-                        obj->cursor->y = (obj->row - 1) * 12 + 0x28;
+                        CURSOR_TO_ROW(obj);
                         obj->redraw = SAVE_REDRAW_TEXT;
                     }
                 }
@@ -1742,7 +1798,7 @@ u8 file_select_input(struct FileSelect *obj)
                         obj->action = SAVE_ACTION_ERASE;
                         obj->redraw = SAVE_REDRAW_TEXT;
                         obj->timer = 0;
-                        play_sound(0x60, -1);
+                        play_sound(SE_MENU_CONFIRM, -1);
                         sprite_turn_off(obj->cursor);
                         sys = &gSys;
                         sys->maySleep = 0;
@@ -1751,10 +1807,9 @@ u8 file_select_input(struct FileSelect *obj)
                     }
                     else
                     {
-                        play_sound(0x61, -1);
+                        play_sound(SE_MENU_BACK, -1);
                         *choice = 0;
-                        obj->cursor->x = 0x22;
-                        obj->cursor->y = (obj->row - 1) * 12 + 0x28;
+                        CURSOR_TO_ROW(obj);
                         obj->redraw = SAVE_REDRAW_TEXT;
                     }
                 }
@@ -1764,7 +1819,7 @@ u8 file_select_input(struct FileSelect *obj)
                     obj->action = SAVE_ACTION_COPY;
                     obj->redraw = SAVE_REDRAW_TEXT;
                     obj->timer = 0;
-                    play_sound(0x60, -1);
+                    play_sound(SE_MENU_CONFIRM, -1);
                     sprite_turn_off(obj->cursor);
                     sys = &gSys;
                     sys->maySleep = 0;
@@ -1778,7 +1833,7 @@ u8 file_select_input(struct FileSelect *obj)
                 switch (rowVal - 1)
                 {
                 case 0:
-                    play_sound(0x60, -1);
+                    play_sound(SE_MENU_CONFIRM, -1);
                     return 2;
                 case 1:
                     if (obj->freeCount == 0)
@@ -1788,24 +1843,21 @@ u8 file_select_input(struct FileSelect *obj)
                     }
                     else
                     {
-                        play_sound(0x60, -1);
+                        play_sound(SE_MENU_CONFIRM, -1);
                         *choice = 1;
-                        obj->cursor->x = (obj->freeSlots[rowVal - 2] << 5) + 0x20;
-                        obj->cursor->y = 0x16;
+                        CURSOR_TO_TAB(obj, obj->freeSlots[rowVal - 2]);
                     }
                     obj->redraw = SAVE_REDRAW_TEXT;
                     break;
                 case 2:
-                    play_sound(0x60, -1);
+                    play_sound(SE_MENU_CONFIRM, -1);
                     obj->redraw = SAVE_REDRAW_TEXT;
                     *choice = SAVE_ASK_ERASE;
-                    obj->cursor->x = 0x2E;
-                    obj->cursor->y = 0x60;
+                    CURSOR_TO_ANSWER(obj, 0);
                     break;
                 case 3:
-                    play_sound(0x61, -1);
-                    obj->cursor->x = (obj->slot << 5) + 0x20;
-                    obj->cursor->y = 0x16;
+                    play_sound(SE_MENU_BACK, -1);
+                    CURSOR_TO_TAB(obj, obj->slot);
                     obj->row = 0;
                     obj->redraw = SAVE_REDRAW_TEXT;
                     break;
@@ -1814,35 +1866,32 @@ u8 file_select_input(struct FileSelect *obj)
         }
         else
         {
-            play_sound(0x60, -1);
+            play_sound(SE_MENU_CONFIRM, -1);
             obj->redraw = SAVE_REDRAW_TEXT;
             obj->row = SAVE_ROW_PLAY;
-            obj->cursor->x = 0x22;
-            obj->cursor->y = (obj->row - 1) * 12 + 0x28;
+            CURSOR_TO_ROW(obj);
         }
     }
     else if ((obj->keys->pressed & B_BUTTON) != 0)
     {
         if (obj->row != 0)
         {
-            play_sound(0x61, -1);
+            play_sound(SE_MENU_BACK, -1);
             if (obj->choice != 0)
             {
                 obj->choice = 0;
-                obj->cursor->x = 0x22;
-                obj->cursor->y = (obj->row - 1) * 12 + 0x28;
+                CURSOR_TO_ROW(obj);
             }
             else
             {
                 obj->row = 0;
-                obj->cursor->x = (obj->slot << 5) + 0x20;
-                obj->cursor->y = 0x16;
+                CURSOR_TO_TAB(obj, obj->slot);
             }
             obj->redraw = SAVE_REDRAW_TEXT;
         }
         else
         {
-            play_sound(0x61, -1);
+            play_sound(SE_MENU_BACK, -1);
             obj->action = SAVE_ACTION_LEAVE;
             return 2;
         }
@@ -1860,9 +1909,8 @@ u8 file_select_input(struct FileSelect *obj)
                     *choice2 &= ~SAVE_ANSWER;
                 else
                     *choice2 = (*choice2 & ~SAVE_ANSWER) + 1;
-                play_sound(0x5F, -1);
-                obj->cursor->x = 0x2E;
-                obj->cursor->y = 0x60 - (*sel & SAVE_ANSWER) * 13;
+                play_sound(SE_MENU_MOVE, -1);
+                CURSOR_TO_ANSWER(obj, *sel & SAVE_ANSWER);
             }
             else if ((obj->keys->pressed & DPAD_UP) != 0)
             {
@@ -1870,51 +1918,48 @@ u8 file_select_input(struct FileSelect *obj)
                     *choice2 &= ~SAVE_ANSWER;
                 else
                     *choice2 = (*choice2 & ~SAVE_ANSWER) + 1;
-                play_sound(0x5F, -1);
-                obj->cursor->x = 0x2E;
-                obj->cursor->y = 0x60 - (*sel & SAVE_ANSWER) * 13;
+                play_sound(SE_MENU_MOVE, -1);
+                CURSOR_TO_ANSWER(obj, *sel & SAVE_ANSWER);
             }
         }
         else if ((obj->keys->fired & DPAD_LEFT) != 0)
         {
             if (obj->row == 0)
             {
-                play_sound(0x5F, -1);
+                play_sound(SE_MENU_MOVE, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
-                    obj->heroSprites[obj->slot * 2]->y = 0xB4;
-                    obj->heroSprites[obj->slot * 2 + 1]->y = 0xB4;
+                    obj->heroSprites[obj->slot * 2]->y = HERO_SPRITE_Y_HIDDEN;
+                    obj->heroSprites[obj->slot * 2 + 1]->y = HERO_SPRITE_Y_HIDDEN;
                 }
                 if (--obj->slot < 0)
                     obj->slot = 2;
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
-                    obj->heroSprites[obj->slot * 2]->y = 0x68;
-                    obj->heroSprites[obj->slot * 2 + 1]->y = 0x68;
+                    obj->heroSprites[obj->slot * 2]->y = HERO_SPRITE_Y;
+                    obj->heroSprites[obj->slot * 2 + 1]->y = HERO_SPRITE_Y;
                 }
-                obj->cursor->x = (obj->slot << 5) + 0x20;
-                obj->cursor->y = 0x16;
+                CURSOR_TO_TAB(obj, obj->slot);
                 obj->step = 1;
             }
             else if (*choice2 != 0)
             {
                 if (obj->freeCount == 2)
-                    play_sound(0x5F, -1);
+                    play_sound(SE_MENU_MOVE, -1);
                 if (--*choice2 <= 0)
                     *choice2 = obj->freeCount;
-                obj->cursor->x = (obj->freeSlots[*choice2 - 1] << 5) + 0x20;
-                obj->cursor->y = 0x16;
+                CURSOR_TO_TAB(obj, obj->freeSlots[*choice2 - 1]);
             }
         }
         else if ((obj->keys->fired & DPAD_RIGHT) != 0)
         {
             if (obj->row == 0)
             {
-                play_sound(0x5F, -1);
+                play_sound(SE_MENU_MOVE, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
-                    obj->heroSprites[obj->slot * 2]->y = 0xB4;
-                    obj->heroSprites[obj->slot * 2 + 1]->y = 0xB4;
+                    obj->heroSprites[obj->slot * 2]->y = HERO_SPRITE_Y_HIDDEN;
+                    obj->heroSprites[obj->slot * 2 + 1]->y = HERO_SPRITE_Y_HIDDEN;
                 }
                 if (++obj->slot > 2)
                     obj->slot = 0;
@@ -1922,29 +1967,27 @@ u8 file_select_input(struct FileSelect *obj)
                 {
                     for (i = 0; i < 2; i++)
                     {
-                        obj->heroSprites[obj->slot * 2]->y = 0x68;
-                        obj->heroSprites[obj->slot * 2 + 1]->y = 0x68;
+                        obj->heroSprites[obj->slot * 2]->y = HERO_SPRITE_Y;
+                        obj->heroSprites[obj->slot * 2 + 1]->y = HERO_SPRITE_Y;
                     }
                 }
-                obj->cursor->x = (obj->slot << 5) + 0x20;
-                obj->cursor->y = 0x16;
+                CURSOR_TO_TAB(obj, obj->slot);
                 obj->step = 1;
             }
             else if (*choice2 != 0)
             {
                 if (obj->freeCount == 2)
-                    play_sound(0x5F, -1);
+                    play_sound(SE_MENU_MOVE, -1);
                 if (++*choice2 >= obj->freeCount + 1)
                     *choice2 = 1;
-                obj->cursor->x = (obj->freeSlots[*choice2 - 1] << 5) + 0x20;
-                obj->cursor->y = 0x16;
+                CURSOR_TO_TAB(obj, obj->freeSlots[*choice2 - 1]);
             }
         }
         else if ((obj->keys->fired & DPAD_UP) != 0)
         {
             if (obj->row != 0 && *choice2 == 0)
             {
-                play_sound(0x5F, -1);
+                play_sound(SE_MENU_MOVE, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     if (--obj->row <= 0)
@@ -1954,15 +1997,14 @@ u8 file_select_input(struct FileSelect *obj)
                     obj->row = 4;
                 else
                     obj->row = 1;
-                obj->cursor->x = 0x22;
-                obj->cursor->y = (obj->row - 1) * 12 + 0x28;
+                CURSOR_TO_ROW(obj);
             }
         }
         else if ((obj->keys->fired & DPAD_DOWN) != 0)
         {
             if (obj->row != 0 && *choice2 == 0)
             {
-                play_sound(0x5F, -1);
+                play_sound(SE_MENU_MOVE, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     if (++obj->row > 4)
@@ -1972,51 +2014,40 @@ u8 file_select_input(struct FileSelect *obj)
                     obj->row = 1;
                 else
                     obj->row = 4;
-                obj->cursor->x = 0x22;
-                obj->cursor->y = (obj->row - 1) * 12 + 0x28;
+                CURSOR_TO_ROW(obj);
             }
         }
     }
     return 0;
 }
 
+/* Makes the sprites in three steps: the cursor, the cover (one part per frame), the bros of the slots. */
 void file_select_make_sprites(struct FileSelect *obj)
 {
-    struct Quad tableA;
-    struct Quad tableB;
+    struct Quad coverX;
+    struct Quad coverY;
     s32 k;
 
-    tableA = gFileSelectCoverX;
-    tableB = gFileSelectCoverY;
+    coverX = gFileSelectCoverX;
+    coverY = gFileSelectCoverY;
     if (obj->step == 0)
     {
         obj_palettes_load(5, 0x6003, 0, 0, 0, &obj->palMask, -1);
         obj->cursor = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
         sprite_set_anim(obj->cursor, 0, -1, NULL, 0);
         sprite_turn_on(obj->cursor);
-        obj->cursor->x = (obj->slot << 5) + 0x20;
-        obj->cursor->y = 0x16;
+        CURSOR_TO_TAB(obj, obj->slot);
         obj->cursor->depth = 0xEFFF;
         SPRITE_SET_PRIORITIES(obj->cursor, 0);
-        obj->cursor->oam.bits.affineSlot = 0;
-        obj->cursor->gfx.bits.callAlways = 0;
-        obj->cursor->gfx.bits.unpackNow = 0;
+        SPRITE_PLAIN(obj->cursor);
         obj->step = 1;
     }
     else if (obj->step == 1)
     {
         obj->cover[obj->timer] = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
         sprite_set_anim(obj->cover[obj->timer], obj->timer + 3, -1, NULL, 0);
-        sprite_turn_on(obj->cover[obj->timer]);
-        obj->cover[obj->timer]->x = tableA.w[obj->timer];
-        obj->cover[obj->timer]->y = tableB.w[obj->timer];
-        obj->cover[obj->timer]->depth = 0xEFFF;
-        SPRITE_SET_PRIORITIES(obj->cover[obj->timer], 1);
-        obj->cover[obj->timer]->oam.bits.affineSlot = 0;
-        obj->cover[obj->timer]->gfx.bits.callAlways = 0;
-        obj->cover[obj->timer]->gfx.bits.unpackNow = 0;
-        obj->cover[obj->timer]->flags.bits.hold = 1;
-        obj->cover[obj->timer]->flags.bits.mode = ANIM_HOLD_LAST;
+        MENU_SPRITE_SHOW(obj->cover[obj->timer], coverX.w[obj->timer], coverY.w[obj->timer], 1);
+        SPRITE_HOLD_LAST(obj->cover[obj->timer]);
         if (++obj->timer == 4)
             obj->step = 2;
     }
@@ -2031,39 +2062,19 @@ void file_select_make_sprites(struct FileSelect *obj)
                 if (obj->infos[i].sprites[k].spriteId != 0 &&
                     (obj->infos[i].bros == 2 || obj->infos[i].bros == k))
                 {
-                    obj->heroSprites[i * 2 + k] =
-                        sprite_new(0, obj->infos[i].sprites[k].spriteId, 1, -1, -1, -1, -1);
-                    sprite_set_anim(obj->heroSprites[i * 2 + k], obj->infos[i].sprites[k].record, -1, NULL,
-                                    0);
-                    sprite_set_anim(obj->heroSprites[i * 2 + k], obj->infos[i].sprites[k].record,
-                                    obj->infos[i].sprites[k].frame, NULL, 0);
-                    sprite_turn_on(obj->heroSprites[i * 2 + k]);
-                    obj->heroSprites[i * 2 + k]->x = 0xBC - k * 0x28;
-                    obj->heroSprites[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
-                    obj->heroSprites[i * 2 + k]->depth = 0xEFFF;
-                    SPRITE_SET_PRIORITIES(obj->heroSprites[i * 2 + k], 3);
-                    obj->heroSprites[i * 2 + k]->oam.bits.affineSlot = 0;
-                    obj->heroSprites[i * 2 + k]->gfx.bits.callAlways = 0;
-                    obj->heroSprites[i * 2 + k]->gfx.bits.unpackNow = 0;
-                    obj->heroSprites[i * 2 + k]->flags.bits.hold = 1;
-                    obj->heroSprites[i * 2 + k]->flags.bits.mode = ANIM_HOLD_LAST;
+                    HERO_SPRITE_NEW(obj->heroSprites[i * 2 + k], obj->infos[i].sprites[k]);
+                    MENU_SPRITE_SHOW(obj->heroSprites[i * 2 + k], HERO_SPRITE_X(k),
+                                     (i != 0) ? HERO_SPRITE_Y_HIDDEN : HERO_SPRITE_Y, 3);
+                    SPRITE_HOLD_LAST(obj->heroSprites[i * 2 + k]);
                 }
                 else
                 {
                     s32 bit = (obj->slotsUsed >> i) & 1;
                     if (bit != 0)
                     {
-                        obj_palettes_load(5, 0x6002, 0, 0, 0, &obj->palMask, -1);
-                        obj->heroSprites[i * 2 + k] = sprite_new(5, 0x6006, 1, -1, -1, -1, -1);
-                        sprite_set_anim(obj->heroSprites[i * 2 + k], k, -1, NULL, 0);
-                        sprite_turn_on(obj->heroSprites[i * 2 + k]);
-                        obj->heroSprites[i * 2 + k]->x = 0xBC - k * 0x28;
-                        obj->heroSprites[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
-                        obj->heroSprites[i * 2 + k]->depth = 0xEFFF;
-                        SPRITE_SET_PRIORITIES(obj->heroSprites[i * 2 + k], 3);
-                        obj->heroSprites[i * 2 + k]->oam.bits.affineSlot = 0;
-                        obj->heroSprites[i * 2 + k]->gfx.bits.callAlways = 0;
-                        obj->heroSprites[i * 2 + k]->gfx.bits.unpackNow = 0;
+                        MISSING_HERO_SPRITE_NEW(obj->heroSprites[i * 2 + k], k, 1, &obj->palMask);
+                        MENU_SPRITE_SHOW(obj->heroSprites[i * 2 + k], HERO_SPRITE_X(k),
+                                         (i != 0) ? HERO_SPRITE_Y_HIDDEN : HERO_SPRITE_Y, 3);
                     }
                     else
                         obj->heroSprites[i * 2 + k] = NULL;
@@ -2078,6 +2089,7 @@ void file_select_make_sprites(struct FileSelect *obj)
     }
 }
 
+/* Draws the selected slot's play time, coins and HP, and the tabs of the three slots; the selected one is higher. */
 u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
 {
     u32 rowY;
@@ -2128,6 +2140,14 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
             text_print_char(printer);          \
     }
 
+/* prints text into the box from line y on */
+#define BOX_PRINT(printer, tiles, colour, y, text)                                    \
+    {                                                                                 \
+        text_printer_setup(printer, tiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, colour, 4); \
+        text_set_string(printer, 0, y, text);                                         \
+        PRINT_TRACK(printer, text)                                                    \
+    }
+
 /* prints a text in one line: line breaks (FF 00) are left out */
 #define TEXT_PRINT_LINE(printer)                             \
     do                                                       \
@@ -2136,7 +2156,14 @@ u16 *file_select_draw_tabs(struct FileSelect *obj, u16 *oam)
             printer.text += 2;                               \
     } while (text_print_char(&printer) != 0)
 
-/* The save screen's texts, per language */
+#define AREA_NAME_PRINT(obj, name)                                                                        \
+    {                                                                                                     \
+        text_printer_setup(&(obj)->areaPrinter, (obj)->areaTiles, AREA_NAME_WIDTH, 0, 0, 0, 0, 2, 11, 4); \
+        text_set_string(&(obj)->areaPrinter, 0, 8, name);                                                 \
+        TEXT_PRINT_LINE((obj)->areaPrinter);                                                              \
+    }
+
+/* The file select screen's texts, per language */
 enum FileSelectText
 {
     SAVE_TEXT_ROWS, /* the slot's menu, a text for each FileSelectRow */
@@ -2167,6 +2194,7 @@ enum SaveMenuText
 
 extern u8 **gSaveMenuTexts[];
 
+/* Redraws, frees or allocates the two texts, as redraw says. */
 void file_select_draw_text(struct FileSelect *obj)
 {
     u32 mode = obj->redraw;
@@ -2176,26 +2204,22 @@ void file_select_draw_text(struct FileSelect *obj)
     if (mode == SAVE_REDRAW_TEXT)
     {
         tbl = gFileSelectTexts[gSys.lang];
-        MEM_FILL(0, obj->boxTiles, 0xF20);
+        MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
         if (obj->action >= SAVE_ACTION_COPY)
         {
             idx = ((obj->action & mode) << 2) + SAVE_TEXT_COPYING; /* or SAVE_TEXT_ERASING */
-            text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
-            text_set_string(&obj->boxPrinter, 0, 4, tbl[idx]);
-            PRINT_TRACK(&obj->boxPrinter, tbl[idx])
+            BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 5, 4, tbl[idx])
         }
         else if (obj->noFreeSlotTimer != 0)
         {
-            text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
-            text_set_string(&obj->boxPrinter, 0, 4, tbl[SAVE_TEXT_NO_FREE_SLOT]);
-            PRINT_TRACK(&obj->boxPrinter, tbl[SAVE_TEXT_NO_FREE_SLOT])
+            BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 9, 4, tbl[SAVE_TEXT_NO_FREE_SLOT])
         }
         else if (obj->nextBlock == 0xFFFF)
         {
             u8 **tblB = gSaveMenuTexts[gSys.lang];
             u32 i;
 
-            text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
+            text_printer_setup(&obj->boxPrinter, obj->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 9, 4);
             text_set_string(&obj->boxPrinter, 0, 0xB, tblB[SAVE_MENU_TEXT_FAILED]);
             for (i = 0; tbl[SAVE_TEXT_COPYING][i] != 0 || tblB[SAVE_MENU_TEXT_FAILED][i - 1] == 0xFF; i++)
                 text_print_char(&obj->boxPrinter);
@@ -2206,25 +2230,19 @@ void file_select_draw_text(struct FileSelect *obj)
 
             if ((bit = obj->choice & SAVE_ASK_ERASE_AGAIN) != 0)
             {
-                text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
-                text_set_string(&obj->boxPrinter, 0, 4, tbl[SAVE_TEXT_ERASE_AGAIN]);
-                PRINT_TRACK(&obj->boxPrinter, tbl[SAVE_TEXT_ERASE_AGAIN])
-                draw_text(obj->boxTiles, 0xB, 0xC, 0x30, tbl[SAVE_TEXT_YES], 5);
-                draw_text(obj->boxTiles, 0xB, 0xC, 0x3C, tbl[SAVE_TEXT_NO], 5);
+                BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 9, 4, tbl[SAVE_TEXT_ERASE_AGAIN])
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x30, tbl[SAVE_TEXT_YES], 5);
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x3C, tbl[SAVE_TEXT_NO], 5);
             }
             else if ((bit = obj->choice & SAVE_ASK_ERASE) != 0)
             {
-                text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(&obj->boxPrinter, 0, 4, tbl[SAVE_TEXT_ERASE]);
-                PRINT_TRACK(&obj->boxPrinter, tbl[SAVE_TEXT_ERASE])
-                draw_text(obj->boxTiles, 0xB, 0xC, 0x30, tbl[SAVE_TEXT_YES], 5);
-                draw_text(obj->boxTiles, 0xB, 0xC, 0x3C, tbl[SAVE_TEXT_NO], 5);
+                BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 5, 4, tbl[SAVE_TEXT_ERASE])
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x30, tbl[SAVE_TEXT_YES], 5);
+                draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0xC, 0x3C, tbl[SAVE_TEXT_NO], 5);
             }
             else if (obj->choice != 0)
             {
-                text_printer_setup(&obj->boxPrinter, obj->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                text_set_string(&obj->boxPrinter, 0, 4, tbl[SAVE_TEXT_COPY_TO]);
-                PRINT_TRACK(&obj->boxPrinter, tbl[SAVE_TEXT_COPY_TO])
+                BOX_PRINT(&obj->boxPrinter, obj->boxTiles, 5, 4, tbl[SAVE_TEXT_COPY_TO])
             }
             else
             {
@@ -2233,54 +2251,52 @@ void file_select_draw_text(struct FileSelect *obj)
                 for (row = 0; row <= 3; row++)
                 {
                     if (((obj->slotsUsed >> obj->slot) & 1) != 0 || row == 0 || row == 3)
-                        draw_text(obj->boxTiles, 0xB, 0, row * 12 + 4, tbl[SAVE_TEXT_ROWS + row], 5);
+                        draw_text(obj->boxTiles, TEXT_BOX_WIDTH, 0, row * 12 + 4, tbl[SAVE_TEXT_ROWS + row],
+                                  5);
                 }
             }
         }
 
         /* common tail of the mode 1 path */
-        dma_copy_or_queue(obj->boxTiles, obj->boxTiles - TEXT_VRAM_BASE(obj), 0xF20, 0x20, 0);
-        MEM_FILL(0, obj->areaTiles, 0x8A0);
+        dma_copy_or_queue(obj->boxTiles, obj->boxTiles - TEXT_VRAM_BASE(obj), TEXT_BOX_SIZE, 0x20, 0);
+        MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
         if (obj->infos[obj->slot].area == 0xFFFF)
         {
             u8 **tblB = gSaveMenuTexts[gSys.lang];
 
-            text_printer_setup(&obj->areaPrinter, obj->areaTiles, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-            text_set_string(&obj->areaPrinter, 0, 8, tblB[SAVE_MENU_TEXT_NO_SAVE]);
-            TEXT_PRINT_LINE(obj->areaPrinter);
+            AREA_NAME_PRINT(obj, tblB[SAVE_MENU_TEXT_NO_SAVE]);
         }
         else if ((obj->slotsUsed >> obj->slot) & 1)
         {
-            text_printer_setup(&obj->areaPrinter, obj->areaTiles, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-            text_set_string(&obj->areaPrinter, 0, 8, room_area_name(obj->infos[obj->slot].area));
-            TEXT_PRINT_LINE(obj->areaPrinter);
+            AREA_NAME_PRINT(obj, room_area_name(obj->infos[obj->slot].area));
         }
-        dma_copy_or_queue(obj->areaTiles, obj->areaTiles - TEXT_VRAM_BASE(obj), 0x8A0, 0x20, 0);
+        dma_copy_or_queue(obj->areaTiles, obj->areaTiles - TEXT_VRAM_BASE(obj), AREA_NAME_SIZE, 0x20, 0);
     }
     else if (mode == SAVE_FREE_TEXT)
     {
-        MEM_FILL(0, obj->boxTiles, 0xF20);
+        MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
         free_list_move(obj->tileHeap, (u32)(obj->boxTiles - TEXT_VRAM_BASE(obj)));
-        MEM_FILL(0, obj->areaTiles, 0x8A0);
+        MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
         free_list_move(obj->tileHeap, (u32)(obj->areaTiles - TEXT_VRAM_BASE(obj)));
         MEM_FILL(0, obj->textMap, 0x800);
     }
     else if (mode == SAVE_ALLOC_TEXT)
     {
-        obj->boxTiles = (u8 *)free_list_alloc(obj->tileHeap, 0xF20) + TEXT_VRAM_BASE(obj);
-        MEM_FILL(0, obj->boxTiles, 0xF20);
-        fill_tile_rect(obj->textMap, 0x20, 0x20, 0xB, 0xB,
+        obj->boxTiles = (u8 *)free_list_alloc(obj->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(obj);
+        MEM_FILL(0, obj->boxTiles, TEXT_BOX_SIZE);
+        fill_tile_rect(obj->textMap, 0x20, 0x20, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
                        vram_tile_index((u32)(obj->boxTiles - TEXT_VRAM_BASE(obj))) | 0xE000, 1);
-        obj->areaTiles = (u8 *)free_list_alloc(obj->tileHeap, 0x8A0) + TEXT_VRAM_BASE(obj);
-        MEM_FILL(0, obj->areaTiles, 0x8A0);
-        fill_tile_rect(obj->textMap, 0x20, 0x78, 0x17, mode,
+        obj->areaTiles = (u8 *)free_list_alloc(obj->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(obj);
+        MEM_FILL(0, obj->areaTiles, AREA_NAME_SIZE);
+        fill_tile_rect(obj->textMap, 0x20, 0x78, AREA_NAME_WIDTH, mode,
                        vram_tile_index((u32)(obj->areaTiles - TEXT_VRAM_BASE(obj))) | 0xE000, 1);
     }
 
     obj->redraw = 0;
-    MEM_COPY(obj->textMap, (void *)0x0600D000, 0x800);
+    MEM_COPY(obj->textMap, BG_MAP(26), 0x800);
 }
 
+/* Collects what the slots show and which of them are free. */
 void file_select_load_infos(struct FileSelect *obj)
 {
     s32 k;
@@ -2304,21 +2320,18 @@ void file_select_load_infos(struct FileSelect *obj)
         else
         {
             save_slot_get_info(&obj->infos[k], k);
-            if (obj->infos[k].area == 0x113)
+            if (obj->infos[k].area == ROOM_MARIO_ALONE)
                 obj->area113Slots |= 1 << k;
         }
     }
 }
 
-/* Per-frame draw of the save screen once its menu (obj->task.parent) is past its setup states:
- * redraw the box if asked, draw the selected slot's two bro values when that slot holds a save,
- * run the object list and the IWRAM sprite routines, then the slot rows, appending to the
- * OAM write cursor at gSys.oamCur. */
+/* The draw task of the screen: the texts if they changed, the levels of the selected slot, the sprites and the tabs. */
 void file_select_draw(struct FileSelect *obj)
 {
     u16 *oam = gSys.oamCur;
     struct FileSelect *menu = (struct FileSelect *)obj->task.parent;
-    if (menu->task.state > 3)
+    if (menu->task.state > FILE_SELECT_INIT_SPRITES)
     {
         u8 usedSlots;
         s8 slot;
@@ -2341,8 +2354,7 @@ void file_select_draw(struct FileSelect *obj)
     }
 }
 
-/* Inserts `task` as a child of the task tree with the given kind and data, then gives it the
- * save-screen child class (classPtr18). Returns the task. */
+/* Makes the task that draws the screen. */
 struct Task *file_select_draw_task_create(struct Task *task, u8 kind, const u8 *tag)
 {
     task_insert(task, kind, tag);
@@ -2350,8 +2362,7 @@ struct Task *file_select_draw_task_create(struct Task *task, u8 kind, const u8 *
     return task;
 }
 
-/* Returns 1 while the save screen's child animation is still running. When it has
- * finished, fading is cleared and 0 is returned. */
+/* Whether the screen still fades in or out. */
 u8 file_select_fading(struct FileSelect *screen)
 {
     u32 result;
@@ -2366,8 +2377,7 @@ u8 file_select_fading(struct FileSelect *screen)
     return result;
 }
 
-/* Starts the fade-out: the child fades to colour over 16 frames while sound
- * slot 0 ramps down to silence over the same 16 frames. Marks the child as running. */
+/* Fades the screen to a colour and the music to silence. */
 void file_select_fade_out(struct FileSelect *obj, u16 colour)
 {
     display_start_fade(obj->fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
@@ -2375,8 +2385,7 @@ void file_select_fade_out(struct FileSelect *obj, u16 colour)
     obj->fading = 1;
 }
 
-/* Resets the child animation: fades the child's palette back in from the saved colour, starts slot 0's
- * song 0x1E at full level, copies the saved value to 0x02000000 and marks the child animation as running. */
+/* Shows the screen and starts its music. */
 void file_select_fade_in(struct FileSelect *obj)
 {
     gSys.palMask = -1;
@@ -2387,8 +2396,7 @@ void file_select_fade_in(struct FileSelect *obj)
     obj->fading = 1;
 }
 
-/* Draws the two values of the save screen's current slot (slotFA, its row in rows100), with a flag
- * saying whether that slot's bit is set in area113Slots. Returns draw_level_boxes' result. */
+/* Draws the levels of the bros in the selected slot (not called; file_select_draw has the same lines). */
 u16 *file_select_draw_levels(struct FileSelect *obj, u16 *oam)
 {
     s8 idx = obj->slot;
@@ -2428,10 +2436,14 @@ void save_slot_get_info(struct SaveSlotInfo *info, u8 slotIndex)
                      : save->slots[slotIndex].data.room.leader;
 }
 
-/* Draws a 0-terminated string into the tile buffer base at (x, y), moving right by each glyph's
-   width and stopping at the right edge of maxTiles tiles. Byte 0xFF is padding and is skipped.
-   Byte 0xFE selects font 1 for the next glyph (if font 1 is missing, the 0xFE byte is dropped);
-   any other byte is drawn in font 0. */
+/* The width of a character, which the font's table has in 4 bits, one pixel less. */
+static inline s32 glyph_width(u32 **fonts, s32 font, s32 ch)
+{
+    return (fonts[font][ch / 8 + 1] >> ((ch & 7) << 2)) & 0xF;
+}
+
+/* Draws a text in one line at (x, y) of the tiles at base, as far as it fits into maxTiles tiles. 0xFF is skipped, 0xFE
+ * takes the next character from font 1, if there is one. */
 void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
 {
     u32 **fonts;
@@ -2464,11 +2476,10 @@ void draw_text_line(u8 *base, u8 maxTiles, u16 x, u16 y, u8 *text, u8 palette)
         }
         text_draw_glyph((u32 *)base, maxTiles, x, y, fonts[fontIdx], ch, palette, 0);
         nextX = x + 1;
-        x = nextX + ((fonts[fontIdx][ch / 8 + 1] >> ((ch & 7) << 2)) & 0xF);
+        x = nextX + glyph_width(fonts, fontIdx, ch);
     }
 }
 
-/* The save menu: the menu itself, the windows over it and the info on the selected slot. */
 /* SaveMenu.task.state */
 enum SaveMenuState
 {
@@ -2521,6 +2532,20 @@ enum SaveMenuRow
 #define REDRAW_BOX_AND_NAME 0
 #define REDRAW_BOX 1
 #define REDRAW_NAME 2
+
+#define SAVE_MENU_REDRAW(menu, part)            \
+    {                                           \
+        (menu)->redraw = SAVE_MENU_REDRAW_TEXT; \
+        (menu)->redrawPart = (part);            \
+        (menu)->textPos = 0;                    \
+    }
+
+/* The name of the area, uncovered and covered by two pens */
+#define NAME_X 32
+#define PEN_Y 136
+#define PEN_Y_HIDDEN 192
+
+#define SAVE_MENU_ANSWER_Y(row) ((row) * 13 + 86)
 
 #define SAVE_TIMER_WRITING 0xFF /* SaveMenu.timer: the blocks are being written */
 
@@ -2610,8 +2635,8 @@ extern const u8 gHeapTagSaveMenuDraw[];
 extern const u8 gHeapTagSaveMenuFader[];
 #define KEYS_ALL 0x3FF /* all 10 GBA buttons */
 
-/* Fills the tiles from (x, y) in pixels, width by height tiles, of a BG map (32 tiles per row).
- * flag 0 clears them to 0; otherwise each tile gets the next number from first. */
+/* Fills a rectangle of a tile map with numbers counted up from firstTile, or with 0 without flag. The position is in
+ * pixels, the size in tiles. */
 void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile, u8 flag)
 {
     u16 tileY;
@@ -2643,18 +2668,15 @@ void fill_tile_rect(u16 *map, s32 x, s32 y, s32 width, s32 height, u16 firstTile
     }
 }
 
-/* Returns the 32-byte tile number of VRAM address addr within BG0's character block (the block
-   selected by bits 2-3 of the BG0CNT shadow), counted from the block's start. */
+/* The number of the tile at a VRAM offset within the tile block of BG0. */
 u32 vram_tile_index(u32 addr)
 {
     u32 charBase = (REG_BUF_BG0CNT & 0xC) << 12;
     return ((addr - charBase) << 17) >> 22;
 }
 
-/* Unpacks the packed data at src into heap memory; the unpacked size comes first (read_packed_length). Without
- * direct, it unpacks into a temporary heap block and copies that to dst with a 32-bit CpuSet, then frees it. With
- * direct, it unpacks into a new heap block that is not handed back, so the caller only gets the size. Returns the
- * unpacked size. */
+/* Unpacks src to dst over a block of the heap and returns the unpacked size. With direct the data stays in the new block,
+ * which the caller doesn't get (not used). */
 s32 unpack_to(const u8 *src, void *dst, u32 direct)
 {
     s32 size = read_packed_length(src);
@@ -2678,8 +2700,7 @@ s32 unpack_to(const u8 *src, void *dst, u32 direct)
     return size;
 }
 
-/* Returns the ROM data for entry idx of the offset table gMenuGfx (u32 offsets from the table's
- * start; each entry runs up to the next one). When len_out is given, stores the entry's length. */
+/* Entry idx of the menu graphics, a table of offsets with the data behind it, and its length, if len_out is given. */
 const u8 *menu_gfx_get(u32 idx, u32 *len_out)
 {
     u32 off = idx << 2;
@@ -2693,10 +2714,7 @@ const u8 *menu_gfx_get(u32 idx, u32 *len_out)
     return (const u8 *)entry;
 }
 
-/* Constructor of the save menu: inserts obj as a task, saves the enabled keys and key repeat delay/rate
- * and switches to all keys with repeat 10/8, blanks the display, runs a frame, turns on the
- * double-buffered OAM, copied by the CPU, then creates its child task and menu object. save_menu_destroy
- * undoes it. */
+/* Opens the save menu. All keys work while it is open and repeat faster. */
 void *save_menu_create(struct SaveMenu *obj, u32 kind, const u8 *tag, s32 b)
 {
     struct Task *child;
@@ -2721,15 +2739,14 @@ void *save_menu_create(struct SaveMenu *obj, u32 kind, const u8 *tag, s32 b)
     task_insert(child, 8, gHeapTagSaveMenuDraw);
     child->vtable = gSaveMenuDrawTaskClass;
     obj->drawTask = child;
-    menuMem = heap_new(0x5C, 0, gHeapTagSaveMenuFader, 1);
+    menuMem = heap_new(sizeof(struct PaletteFader), 0, gHeapTagSaveMenuFader, 1);
     menu = menu_obj_init(menuMem, 8, gHeapTagSaveMenuFader, 8);
     obj->fader = menu;
     obj->drawTask->parent = &obj->task;
     return obj;
 }
 
-/* Frees a save menu object: resets its class and the window and blend shadows it changed, frees its
- * owner, pending callbacks, text map, fader and draw task, then removes it from its task list. */
+/* Closes the save menu. */
 void save_menu_destroy(struct SaveMenu *screen, u32 taskKind)
 {
     screen->task.vtable = gSaveMenuClass;
@@ -2757,6 +2774,8 @@ extern const u8 gHeapTagSaveMenuGfx[];
 extern const u8 gHeapTagSaveMenuScript[];
 extern const u8 gSaveMenuMapEntries[];
 
+/* The save menu, one frame: loads its graphics step by step, takes the input, saves (one block of the EEPROM per frame)
+ * while the new area name is written over the old one, and returns to the room or resets the game. */
 void save_menu_update(struct SaveMenu *obj)
 {
     void *state = obj->task.parent;
@@ -2799,7 +2818,7 @@ void save_menu_update(struct SaveMenu *obj)
             {
                 obj->slotFlags = 0;
                 save_slot_get_info(&obj->slot, CUR_SAVE_SLOT);
-                if (obj->slot.area == 0x113)
+                if (obj->slot.area == ROOM_MARIO_ALONE)
                     obj->marioAlone |= OLD_SAVE_IN_113;
                 text = room_area_name(obj->slot.area);
             }
@@ -2830,7 +2849,7 @@ void save_menu_update(struct SaveMenu *obj)
                     else
                     {
                         s32 next = obj->oldNameWidth + 1;
-                        obj->oldNameWidth = next + ((fonts[font][(code / 8) + 1] >> ((code & 7) << 2)) & 0xF);
+                        obj->oldNameWidth = next + glyph_width(fonts, font, code);
                     }
                 }
                 obj->oldNameWidth += 2;
@@ -2872,7 +2891,7 @@ void save_menu_update(struct SaveMenu *obj)
     case SAVE_MENU_UNPACK_TILES:
         gUnpackMode = NULL;
         gSys.palMask = 0;
-        obj->packed = menu_gfx_get(6, NULL);
+        obj->packed = menu_gfx_get(MENU_GFX_SAVE_SPRITES, NULL);
         obj->objTilesSize = read_packed_length(obj->packed);
         obj->unpacked = heap_alloc_block(1, obj->objTilesSize, gHeapTagSaveMenuGfx);
         gRamDecompressRoutine(obj->packed, obj->unpacked);
@@ -2880,7 +2899,7 @@ void save_menu_update(struct SaveMenu *obj)
         obj->task.state = SAVE_MENU_LOAD_TILES;
         break;
     case SAVE_MENU_LOAD_TILES:
-        CpuCopy32(obj->unpacked, (void *)0x06010400, obj->objTilesSize);
+        CpuCopy32(obj->unpacked, OBJ_TILES(0x20), obj->objTilesSize);
         heap_free(obj->unpacked);
         obj->task.state = SAVE_MENU_INIT_SPRITES;
         break;
@@ -2900,7 +2919,7 @@ void save_menu_update(struct SaveMenu *obj)
                              gHeapTagSaveMenuScript);
         obj->script = owner;
         owner->task.parent = &obj->task;
-        MEM_FILL(0, (void *)0x06008000, 0x4000);
+        MEM_FILL(0, BG_TILES(2, 0), 0x4000);
         obj->tileHeap =
             owner_init_entry(obj->script, 0, 0xF, 0x06008000, 0x4B00, obj->map, 0, 0x7000, 0xF, 1);
         obj->redraw = SAVE_MENU_ALLOC_TEXT;
@@ -2910,20 +2929,19 @@ void save_menu_update(struct SaveMenu *obj)
     }
     case SAVE_MENU_UNPACK_BG:
         obj->vramEnd = 0;
-        obj->packed = menu_gfx_get(0x25, NULL);
+        obj->packed = menu_gfx_get(MENU_GFX_SAVE_BG, NULL);
         obj->bgSize = read_packed_length(obj->packed);
         obj->unpacked = heap_alloc_block(1, obj->bgSize, gHeapTagSaveMenuGfx);
         gRamDecompressRoutine(obj->packed, obj->unpacked);
-        obj->packed = menu_gfx_get(gSys.lang + 0x26, NULL);
-        unpack_to(obj->packed, obj->unpacked + 0x1400, 0);
+        obj->packed = menu_gfx_get(MENU_GFX_SAVE_BG_LANG + gSys.lang, NULL);
+        unpack_to(obj->packed, obj->unpacked + MENU_LANG_TILES, 0);
         obj->task.state = SAVE_MENU_LOAD_BG;
         break;
     case SAVE_MENU_LOAD_BG:
-        CpuCopy32(obj->unpacked, (void *)(obj->vramEnd + 0x06000000), obj->bgSize);
+        CpuCopy32(obj->unpacked, (void *)(obj->vramEnd + VRAM), obj->bgSize);
         heap_free(obj->unpacked);
         obj->vramEnd += obj->bgSize;
-        if (MOD(obj->vramEnd, 0x800) != 0)
-            obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
+        VRAM_END_ROUND_UP(obj);
         obj->task.state = SAVE_MENU_LOAD_MAPS;
         break;
     case SAVE_MENU_LOAD_MAPS:
@@ -2934,22 +2952,10 @@ void save_menu_update(struct SaveMenu *obj)
         memcpy(keys, gSaveMenuMapEntries + 1, 2);
         for (i = 0; i < 2; i++)
         {
-            obj->packed = menu_gfx_get(keys[i], NULL);
-            obj->maps[i] = obj->vramEnd;
-            MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
-            obj->bgSize = unpack_to(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
-            obj->vramEnd += obj->bgSize;
-            if (MOD(obj->vramEnd, 0x800) != 0)
-                obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
+            LOAD_TILE_MAP(obj, obj->maps[i], keys[i]);
         }
-        obj->packed = menu_gfx_get(keys[1], NULL);
-        obj->maps[2] = obj->vramEnd;
-        MEM_FILL(0, (void *)(obj->vramEnd + 0x06000000), 0x800);
-        obj->bgSize = unpack_to(obj->packed, (void *)(obj->vramEnd + 0x06000000), 0);
-        obj->vramEnd += obj->bgSize;
-        if (MOD(obj->vramEnd, 0x800) != 0)
-            obj->vramEnd = DIV(obj->vramEnd, 0x800) * 0x800 + 0x800;
-        fill_tile_rect((u16 *)(obj->maps[2] + 0x06000000), 0xA8, 0x40, 5, 7, 0, 0);
+        LOAD_TILE_MAP(obj, obj->maps[2], keys[1]);
+        fill_tile_rect((u16 *)(obj->maps[2] + VRAM), 0xA8, 0x40, 5, 7, 0, 0);
         obj->task.state = SAVE_MENU_SET_DISPLAY;
         break;
     }
@@ -2958,9 +2964,9 @@ void save_menu_update(struct SaveMenu *obj)
         s32 len;
 
         if (gSys.gbPlayer == 0)
-            obj->packed = menu_gfx_get(0x2B, &len);
+            obj->packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES, &len);
         else
-            obj->packed = menu_gfx_get(0x2C, &len);
+            obj->packed = menu_gfx_get(MENU_GFX_SAVE_PALETTES_GBPLAYER, &len);
         CpuCopy32(obj->packed, BG_PALETTE(0), len);
         gSys.bgPalDirty = 0xFFFF;
         REG_BUF_BG0VOFS = 0;
@@ -2969,25 +2975,25 @@ void save_menu_update(struct SaveMenu *obj)
         REG_BUF_BG2HOFS = 0;
         REG_BUF_BG3HOFS = 0;
         REG_BUF_BG3VOFS = 0;
-        REG_BUF_BG0CNT = 0x1A08;
-        REG_BUF_BG3CNT = (((obj->maps[0] >> 11) & 0x1F) << 8) | 2;
-        REG_BUF_WIN0H = 0x2020;
-        REG_BUF_WIN0V = 0x8090;
-        REG_BUF_WININ = 0x1E;
+        REG_BUF_BG0CNT = BGCNT_PRIORITY(0) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26);
+        REG_BUF_BG3CNT = SLOT_MAP_BGCNT(obj->maps[0]);
+        REG_BUF_WIN0H = WIN_RANGE(32, 32);
+        REG_BUF_WIN0V = WIN_RANGE(128, 144);
+        REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
         REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
         if (obj->slotFlags != 0)
         {
-            REG_BUF_BG2CNT = (((obj->maps[1] >> 11) & 0x1F) << 8) | 2;
-            obj->dispcnt = 0x3D40;
+            REG_BUF_BG2CNT = SLOT_MAP_BGCNT(obj->maps[1]);
+            obj->dispcnt = DISPLAY_SLOT_MAP | DISPCNT_WIN0_ON;
         }
         else if (obj->marioAlone != 0)
         {
-            REG_BUF_BG2CNT = (((obj->maps[2] >> 11) & 0x1F) << 8) | 2;
-            obj->dispcnt = 0x3D40;
+            REG_BUF_BG2CNT = SLOT_MAP_BGCNT(obj->maps[2]);
+            obj->dispcnt = DISPLAY_SLOT_MAP | DISPCNT_WIN0_ON;
         }
         else
         {
-            obj->dispcnt = 0x3940;
+            obj->dispcnt = DISPLAY_BROS | DISPCNT_WIN0_ON;
         }
         obj->task.state = SAVE_MENU_WAIT_UNPACK;
         break;
@@ -2995,9 +3001,7 @@ void save_menu_update(struct SaveMenu *obj)
     case SAVE_MENU_WAIT_UNPACK:
         if (gUnpackQueueCount != 0)
             break;
-        obj->redraw = SAVE_MENU_REDRAW_TEXT;
-        obj->redrawPart = REDRAW_BOX_AND_NAME;
-        obj->textPos = 0;
+        SAVE_MENU_REDRAW(obj, REDRAW_BOX_AND_NAME);
         obj->task.state = SAVE_MENU_FADE_IN;
         break;
     case SAVE_MENU_FADE_IN:
@@ -3048,16 +3052,14 @@ void save_menu_update(struct SaveMenu *obj)
                 {
                     if (obj->marioAlone & NEW_SAVE_IN_113)
                     {
-                        REG_BUF_BG2CNT = ((obj->maps[2] >> 11) << 8) | 2;
-                        obj->dispcnt = 0x1D40;
-                        REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON |
-                                          DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+                        REG_BUF_BG2CNT = SLOT_MAP_BGCNT_AT(obj->maps[2]);
+                        obj->dispcnt = DISPLAY_SLOT_MAP;
+                        REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
                     }
                     else
                     {
-                        obj->dispcnt = 0x1940;
-                        REG_BUF_DISPCNT =
-                            DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+                        obj->dispcnt = DISPLAY_BROS;
+                        REG_BUF_DISPCNT = DISPLAY_BROS;
                     }
                     obj->slotFlags = 0;
                 }
@@ -3065,25 +3067,21 @@ void save_menu_update(struct SaveMenu *obj)
                 {
                     if (obj->marioAlone & NEW_SAVE_IN_113)
                     {
-                        REG_BUF_BG2CNT = ((obj->maps[2] >> 11) << 8) | 2;
-                        obj->dispcnt = 0x1D40;
-                        REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG2_ON |
-                                          DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+                        REG_BUF_BG2CNT = SLOT_MAP_BGCNT_AT(obj->maps[2]);
+                        obj->dispcnt = DISPLAY_SLOT_MAP;
+                        REG_BUF_DISPCNT = DISPLAY_SLOT_MAP;
                     }
                     else
                     {
-                        obj->dispcnt = 0x1940;
-                        REG_BUF_DISPCNT =
-                            DISPCNT_OBJ_1D_MAP | DISPCNT_BG0_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+                        obj->dispcnt = DISPLAY_BROS;
+                        REG_BUF_DISPCNT = DISPLAY_BROS;
                     }
-                    obj->oldHeroes[0]->y = 0xB4;
-                    obj->oldHeroes[1]->y = 0xB4;
+                    obj->oldHeroes[0]->y = HERO_SPRITE_Y_HIDDEN;
+                    obj->oldHeroes[1]->y = HERO_SPRITE_Y_HIDDEN;
                 }
-                obj->newHeroes[0]->y = 0x68;
-                obj->newHeroes[1]->y = 0x68;
-                obj->redraw = SAVE_MENU_REDRAW_TEXT;
-                obj->redrawPart = REDRAW_BOX_AND_NAME;
-                obj->textPos = 0;
+                obj->newHeroes[0]->y = HERO_SPRITE_Y;
+                obj->newHeroes[1]->y = HERO_SPRITE_Y;
+                SAVE_MENU_REDRAW(obj, REDRAW_BOX_AND_NAME);
                 break;
             }
             if (!obj->cover[0]->flags.bits.hold)
@@ -3112,18 +3110,16 @@ void save_menu_update(struct SaveMenu *obj)
             if (obj->nextBlock == 0xFFFF)
             {
                 sound_driver_init();
-                obj->saveFile->slots[gSaveSlotCtl.bits.slot].index = 0xFF;
+                obj->saveFile->slots[CUR_SAVE_SLOT].index = 0xFF;
                 gSys.maySleep = 1;
                 gSys.resetCombo = 1;
-                obj->redraw = SAVE_MENU_REDRAW_TEXT;
-                obj->redrawPart = REDRAW_BOX_AND_NAME;
-                obj->textPos = 0;
+                SAVE_MENU_REDRAW(obj, REDRAW_BOX_AND_NAME);
                 obj->timer = 0;
                 REG_BUF_WIN0H = 0;
                 obj->task.state = SAVE_MENU_FAILED;
                 break;
             }
-            if (obj->nextBlock == (gSaveSlotCtl.bits.slot + 1) * SAVE_SLOT_BLOCKS + 2)
+            if (obj->nextBlock == (CUR_SAVE_SLOT + 1) * SAVE_SLOT_BLOCKS + 2)
             {
                 sound_driver_init();
                 obj->timer = 0;
@@ -3139,11 +3135,11 @@ void save_menu_update(struct SaveMenu *obj)
         }
         break;
     case SAVE_MENU_FAILED:
-        if (obj->writer->y < 0xC0)
+        if (obj->writer->y < PEN_Y_HIDDEN)
             obj->writer->y += 4;
-        if (obj->eraser->y < 0xC0)
+        if (obj->eraser->y < PEN_Y_HIDDEN)
             obj->eraser->y += 4;
-        if (obj->writerDone->y < 0xC0)
+        if (obj->writerDone->y < PEN_Y_HIDDEN)
             obj->writerDone->y += 4;
         if (obj->timer == 0)
             gSys.soundOn = 1;
@@ -3189,44 +3185,69 @@ void save_menu_update(struct SaveMenu *obj)
     }
 }
 
-/* Save menu, one frame. With a row selected it moves the cursor between the choices; on A "Yes" saves the
- * file, sets the window for the save-name box and returns 2. Without a row it moves between the menu rows
- * (2 returns 1 to leave the menu, 0 otherwise). */
+/* Adds the width of name up to its next 0 to width (font: 1 for a character after 0xFE, otherwise 0) */
+#define ADD_NAME_WIDTH(width)                              \
+    while (*name != 0)                                     \
+    {                                                      \
+        do                                                 \
+        {                                                  \
+            code = *name++;                                \
+        } while (code == 0xFF);                            \
+        font = 0xFF - code;                                \
+        if (font == 0xFF)                                  \
+            break;                                         \
+        if (font > 1)                                      \
+            font = 0;                                      \
+        else                                               \
+        {                                                  \
+            if (fonts[font] == NULL)                       \
+                continue;                                  \
+            code = *name++;                                \
+        }                                                  \
+        if (font == 0 && code == ' ')                      \
+            width += 2;                                    \
+        else                                               \
+        {                                                  \
+            s32 next = width + 1;                          \
+            width = next + glyph_width(fonts, font, code); \
+        }                                                  \
+    }
+
+/* The keys in the menu and in the question about a row. Returns 1 when the menu is to be left, 2 when the game is to be
+ * saved: then the save file has the current game already and the pens for the area's name are set up. */
 u32 save_menu_input(struct SaveMenu *menu)
 {
-    void *sprite = menu->task.parent;
-    u32 **fontTables;
+    void *room = menu->task.parent;
+    u32 **fonts;
     u8 *name;
-    u8 *otherName;
+    u8 *oldName;
     s32 code;
     s32 font;
-    u8 ca;
-    u8 cb;
+    u8 newChar;
+    u8 oldChar;
     if (menu->row & SAVE_MENU_CONFIRM)
     {
         if (menu->keys->pressed & A_BUTTON)
         {
             if (menu->choice != 0)
             {
-                play_sound(0x61, -1);
+                play_sound(SE_MENU_BACK, -1);
                 menu->row &= SAVE_MENU_ROW;
                 menu->cursor->y = menu->rowY[menu->row];
-                menu->redraw = SAVE_MENU_REDRAW_TEXT;
-                menu->redrawPart = REDRAW_BOX_AND_NAME;
-                menu->textPos = 0;
+                SAVE_MENU_REDRAW(menu, REDRAW_BOX_AND_NAME);
             }
             else
             {
-                fontTables = get_font(3);
+                fonts = get_font(3);
                 if ((menu->saveFile->slotsUsed >> CUR_SAVE_SLOT) & 1)
                 {
                     menu->nextBlock = (CUR_SAVE_SLOT * SAVE_SLOT_BLOCKS) + 2;
                 }
-                room_write_save(sprite);
+                room_write_save(room);
                 save_slot_update(0);
                 gSys.maySleep = 0;
                 gSys.resetCombo = 0;
-                if (save_area_entry(menu->saveFile) == 0x113)
+                if (save_area_entry(menu->saveFile) == ROOM_MARIO_ALONE)
                 {
                     menu->marioAlone |= NEW_SAVE_IN_113;
                 }
@@ -3235,107 +3256,41 @@ u32 save_menu_input(struct SaveMenu *menu)
                 menu->newNameWidth = 0;
                 if (name != NULL)
                 {
-                    while ((*name) != 0)
-                    {
-                        do
-                        {
-                            code = *(name++);
-                        } while (code == 0xFF);
-                        font = 0xFF - code;
-                        if (font == 0xFF)
-                        {
-                            break;
-                        }
-                        if (font > 1)
-                        {
-                            font = 0;
-                        }
-                        else
-                        {
-                            if (fontTables[font] == NULL)
-                            {
-                                continue;
-                            }
-                            code = *(name++);
-                        }
-                        if ((font == 0) && (code == ' '))
-                        {
-                            menu->newNameStart += 2;
-                        }
-                        else
-                        {
-                            s32 next = menu->newNameStart + 1;
-                            menu->newNameStart =
-                                next + ((fontTables[font][(code / 8) + 1] >> ((code & 7) << 2)) & 0xF);
-                        }
-                    }
+                    ADD_NAME_WIDTH(menu->newNameStart);
 
                     menu->newNameWidth = menu->newNameStart;
-                    while ((*name) != 0)
-                    {
-                        do
-                        {
-                            code = *(name++);
-                        } while (code == 0xFF);
-                        font = 0xFF - code;
-                        if (font == 0xFF)
-                        {
-                            break;
-                        }
-                        if (font > 1)
-                        {
-                            font = 0;
-                        }
-                        else
-                        {
-                            if (fontTables[font] == NULL)
-                            {
-                                continue;
-                            }
-                            code = *(name++);
-                        }
-                        if ((font == 0) && (code == ' '))
-                        {
-                            menu->newNameWidth += 2;
-                        }
-                        else
-                        {
-                            s32 next = menu->newNameWidth + 1;
-                            menu->newNameWidth =
-                                next + ((fontTables[font][(code / 8) + 1] >> ((code & 7) << 2)) & 0xF);
-                        }
-                    }
+                    ADD_NAME_WIDTH(menu->newNameWidth);
 
                     menu->newNameWidth += 2;
                 }
                 if (!(menu->slotFlags & SLOT_EMPTY))
                 {
-                    otherName = room_area_name(menu->slot.area);
+                    oldName = room_area_name(menu->slot.area);
                     name = room_area_name(save_area_entry(menu->saveFile));
-                    if ((otherName != NULL) && (name != NULL))
+                    if ((oldName != NULL) && (name != NULL))
                     {
-                        if (otherName == name)
+                        if (oldName == name)
                         {
                             menu->slotFlags = 0;
                         }
                         else
                         {
-                            while (((*name) != 0) || ((*otherName) != 0))
+                            while (((*name) != 0) || ((*oldName) != 0))
                             {
                                 do
                                 {
-                                    ca = *(name++);
-                                } while (ca == 0xFF);
+                                    newChar = *(name++);
+                                } while (newChar == 0xFF);
                                 do
                                 {
-                                    cb = *(otherName++);
-                                } while (cb == 0xFF);
-                                if ((ca == 0) && (cb == 0))
+                                    oldChar = *(oldName++);
+                                } while (oldChar == 0xFF);
+                                if ((newChar == 0) && (oldChar == 0))
                                 {
                                     menu->slotFlags |= SLOT_SAME_NAME;
                                     break;
                                 }
-                                if (ca != cb)
+                                if (newChar != oldChar)
                                 {
                                     menu->slotFlags |= SLOT_OTHER_NAME;
                                     break;
@@ -3349,9 +3304,7 @@ u32 save_menu_input(struct SaveMenu *menu)
                 menu->songMask = music_fade_out_players(menu->songs, 0x1E);
                 sprite_turn_off(menu->cursor);
                 menu->saving = 2;
-                menu->redraw = SAVE_MENU_REDRAW_TEXT;
-                menu->redrawPart = REDRAW_BOX;
-                menu->textPos = 0;
+                SAVE_MENU_REDRAW(menu, REDRAW_BOX);
                 if (menu->slotFlags & SLOT_EMPTY)
                 {
                     if (menu->slot.area == 0xFFFF)
@@ -3369,17 +3322,17 @@ u32 save_menu_input(struct SaveMenu *menu)
                         REG_WIN0H = (0x20 << 8) | (menu->newNameWidth + 0x20);
                         REG_WIN0V = WIN_RANGE(128, 144);
                     }
-                    REG_BUF_WININ = 0x1E;
-                    REG_BUF_WINOUT = 0x1F;
+                    REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
+                    REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
                     menu->nameStep = 1;
                     menu->nameReady = 1;
                 }
                 else if (menu->slotFlags & (SLOT_SAME_NAME | SLOT_OTHER_NAME))
                 {
                     REG_BUF_WIN0H = ((menu->oldNameWidth + 0x20) << 8) | (menu->oldNameWidth + 0x20);
-                    REG_BUF_WIN0V = 0x8090;
-                    REG_BUF_WININ = 0x1E;
-                    REG_BUF_WINOUT = 0x1F;
+                    REG_BUF_WIN0V = WIN_RANGE(128, 144);
+                    REG_BUF_WININ = (WIN_BG_ALL & ~WIN_BG0) | WIN_OBJ;
+                    REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
                     menu->eraser->x = menu->oldNameWidth + 0x20;
                     menu->nameStep = 5;
                 }
@@ -3389,18 +3342,16 @@ u32 save_menu_input(struct SaveMenu *menu)
                     menu->nameStep = 1;
                     menu->nameReady = 1;
                 }
-                play_sound(0x60, -1);
+                play_sound(SE_MENU_CONFIRM, -1);
                 return 2;
             }
         }
         else if (menu->keys->pressed & B_BUTTON)
         {
-            play_sound(0x61, -1);
+            play_sound(SE_MENU_BACK, -1);
             menu->row &= SAVE_MENU_ROW;
             menu->cursor->y = menu->rowY[menu->row];
-            menu->redraw = SAVE_MENU_REDRAW_TEXT;
-            menu->redrawPart = REDRAW_BOX_AND_NAME;
-            menu->textPos = 0;
+            SAVE_MENU_REDRAW(menu, REDRAW_BOX_AND_NAME);
         }
         else if (menu->keys->pressed & DPAD_UP)
         {
@@ -3412,8 +3363,8 @@ u32 save_menu_input(struct SaveMenu *menu)
             {
                 menu->choice--;
             }
-            menu->cursor->y = (menu->choice * 13) + 0x56;
-            play_sound(0x5F, -1);
+            menu->cursor->y = SAVE_MENU_ANSWER_Y(menu->choice);
+            play_sound(SE_MENU_MOVE, -1);
         }
         else if (menu->keys->pressed & DPAD_DOWN)
         {
@@ -3425,15 +3376,15 @@ u32 save_menu_input(struct SaveMenu *menu)
             {
                 menu->choice++;
             }
-            menu->cursor->y = (menu->choice * 13) + 0x56;
-            play_sound(0x5F, -1);
+            menu->cursor->y = SAVE_MENU_ANSWER_Y(menu->choice);
+            play_sound(SE_MENU_MOVE, -1);
         }
     }
     else
     {
         if (menu->keys->pressed & B_BUTTON)
         {
-            play_sound(0x61, -1);
+            play_sound(SE_MENU_BACK, -1);
             menu->row = SAVE_MENU_ROW_BACK;
             return 1;
         }
@@ -3441,16 +3392,14 @@ u32 save_menu_input(struct SaveMenu *menu)
         {
             if (menu->row == SAVE_MENU_ROW_BACK)
             {
-                play_sound(0x61, -1);
+                play_sound(SE_MENU_BACK, -1);
                 return 1;
             }
             menu->row |= SAVE_MENU_CONFIRM;
             menu->choice = 1;
-            menu->cursor->y = (menu->choice * 13) + 0x56;
-            menu->redraw = SAVE_MENU_REDRAW_TEXT;
-            menu->redrawPart = REDRAW_BOX_AND_NAME;
-            menu->textPos = 0;
-            play_sound(0x60, -1);
+            menu->cursor->y = SAVE_MENU_ANSWER_Y(menu->choice);
+            SAVE_MENU_REDRAW(menu, REDRAW_BOX_AND_NAME);
+            play_sound(SE_MENU_CONFIRM, -1);
         }
         else if (menu->keys->pressed & DPAD_UP)
         {
@@ -3463,7 +3412,7 @@ u32 save_menu_input(struct SaveMenu *menu)
                 menu->row--;
             }
             menu->cursor->y = menu->rowY[menu->row];
-            play_sound(0x5F, -1);
+            play_sound(SE_MENU_MOVE, -1);
         }
         else if (menu->keys->pressed & DPAD_DOWN)
         {
@@ -3476,7 +3425,7 @@ u32 save_menu_input(struct SaveMenu *menu)
                 menu->row++;
             }
             menu->cursor->y = menu->rowY[menu->row];
-            play_sound(0x5F, -1);
+            play_sound(SE_MENU_MOVE, -1);
         }
     }
     return 0;
@@ -3491,19 +3440,17 @@ struct Quint
 extern const struct Quint gSaveMenuCoverX;
 extern const struct Quint gSaveMenuCoverY;
 
-/* Save menu screen setup: creates the cursor sprite, the four-part frame sprites from the ROM
-   templates, the two save slot previews (ROM art when the slot has a save, a blank otherwise), then
-   updates the object list and runs the screen's pass. */
+/* Makes the cursor, the two pens, the cover, and the bros of the old save and of the current game. */
 void save_menu_make_sprites(struct SaveMenu *obj)
 {
     struct Room *room;
-    struct Quint tmplA;
-    struct Quint tmplB;
+    struct Quint coverX;
+    struct Quint coverY;
     s32 i;
 
     room = (struct Room *)obj->task.parent;
-    tmplA = gSaveMenuCoverX;
-    tmplB = gSaveMenuCoverY;
+    coverX = gSaveMenuCoverX;
+    coverY = gSaveMenuCoverY;
     obj_palettes_load(5, 0x6003, 0, 0, 0, &obj->slotMask, -1);
 
     obj->cursor = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
@@ -3513,44 +3460,21 @@ void save_menu_make_sprites(struct SaveMenu *obj)
     obj->cursor->y = obj->rowY[obj->row];
     SPRITE_SET_PRIORITIES(obj->cursor, 0);
     obj->cursor->depth = 0xEFFF;
-    obj->cursor->oam.bits.affineSlot = 0;
-    obj->cursor->gfx.bits.callAlways = 0;
-    obj->cursor->gfx.bits.unpackNow = 0;
+    SPRITE_PLAIN(obj->cursor);
 
     obj->writer = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->writer, 1, -1, NULL, 0);
-    sprite_turn_on(obj->writer);
-    obj->writer->x = 0x20;
-    obj->writer->y = 0xC0;
-    obj->writer->depth = 0xEFFF;
-    SPRITE_SET_PRIORITIES(obj->writer, 0);
-    obj->writer->oam.bits.affineSlot = 0;
-    obj->writer->gfx.bits.callAlways = 0;
-    obj->writer->gfx.bits.unpackNow = 0;
+    MENU_SPRITE_SHOW(obj->writer, NAME_X, PEN_Y_HIDDEN, 0);
     obj->writer->flags.bits.hold = 1;
 
     obj->eraser = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->eraser, 7, -1, NULL, 0);
-    sprite_turn_on(obj->eraser);
-    obj->eraser->x = 0x20;
-    obj->eraser->y = 0xC0;
-    obj->eraser->depth = 0xEFFF;
-    SPRITE_SET_PRIORITIES(obj->eraser, 0);
-    obj->eraser->oam.bits.affineSlot = 0;
-    obj->eraser->gfx.bits.callAlways = 0;
-    obj->eraser->gfx.bits.unpackNow = 0;
+    MENU_SPRITE_SHOW(obj->eraser, NAME_X, PEN_Y_HIDDEN, 0);
     obj->eraser->flags.bits.hold = 1;
 
     obj->writerDone = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->writerDone, 8, -1, NULL, 0);
-    sprite_turn_on(obj->writerDone);
-    obj->writerDone->x = 0x20;
-    obj->writerDone->y = 0xC0;
-    obj->writerDone->depth = 0xEFFF;
-    SPRITE_SET_PRIORITIES(obj->writerDone, 0);
-    obj->writerDone->oam.bits.affineSlot = 0;
-    obj->writerDone->gfx.bits.callAlways = 0;
-    obj->writerDone->gfx.bits.unpackNow = 0;
+    MENU_SPRITE_SHOW(obj->writerDone, NAME_X, PEN_Y_HIDDEN, 0);
     obj->writerDone->flags.bits.hold = 1;
 
     for (i = 0; i < 4; i++)
@@ -3558,8 +3482,8 @@ void save_menu_make_sprites(struct SaveMenu *obj)
         obj->cover[i] = sprite_new(5, 0x6005, 0, -1, -1, -1, -1);
         sprite_set_anim(obj->cover[i], i + 2, -1, NULL, 0);
         sprite_turn_on(obj->cover[i]);
-        obj->cover[i]->x = tmplA.w[i];
-        obj->cover[i]->y = tmplB.w[i];
+        obj->cover[i]->x = coverX.w[i];
+        obj->cover[i]->y = coverY.w[i];
         obj->cover[i]->depth = 0xEFFF;
         if (i == 0)
         {
@@ -3569,11 +3493,8 @@ void save_menu_make_sprites(struct SaveMenu *obj)
         {
             SPRITE_SET_PRIORITIES(obj->cover[i], 1);
         }
-        obj->cover[i]->oam.bits.affineSlot = 0;
-        obj->cover[i]->gfx.bits.callAlways = 0;
-        obj->cover[i]->gfx.bits.unpackNow = 0;
-        obj->cover[i]->flags.bits.hold = 1;
-        obj->cover[i]->flags.bits.mode = ANIM_HOLD_LAST;
+        SPRITE_PLAIN(obj->cover[i]);
+        SPRITE_HOLD_LAST(obj->cover[i]);
     }
 
     if (!(obj->slotFlags & SLOT_EMPTY))
@@ -3586,34 +3507,14 @@ void save_menu_make_sprites(struct SaveMenu *obj)
             {
                 obj_palettes_load(0, sprite_entry(0, obj->slot.sprites[k].spriteId)->paletteId, 0, 0, 0,
                                   &obj->slotMask, -1);
-                obj->oldHeroes[k] = sprite_new(0, obj->slot.sprites[k].spriteId, 1, -1, -1, -1, -1);
-                sprite_set_anim(obj->oldHeroes[k], obj->slot.sprites[k].record, -1, NULL, 0);
-                sprite_set_anim(obj->oldHeroes[k], obj->slot.sprites[k].record, obj->slot.sprites[k].frame,
-                                NULL, 0);
-                sprite_turn_on(obj->oldHeroes[k]);
-                obj->oldHeroes[k]->x = 0xBC - k * 0x28;
-                obj->oldHeroes[k]->y = 0x68;
-                obj->oldHeroes[k]->depth = 0xEFFF;
-                SPRITE_SET_PRIORITIES(obj->oldHeroes[k], 3);
-                obj->oldHeroes[k]->oam.bits.affineSlot = 0;
-                obj->oldHeroes[k]->gfx.bits.callAlways = 0;
-                obj->oldHeroes[k]->gfx.bits.unpackNow = 0;
-                obj->oldHeroes[k]->flags.bits.hold = 1;
-                obj->oldHeroes[k]->flags.bits.mode = ANIM_HOLD_LAST;
+                HERO_SPRITE_NEW(obj->oldHeroes[k], obj->slot.sprites[k]);
+                MENU_SPRITE_SHOW(obj->oldHeroes[k], HERO_SPRITE_X(k), HERO_SPRITE_Y, 3);
+                SPRITE_HOLD_LAST(obj->oldHeroes[k]);
             }
             else
             {
-                obj_palettes_load(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
-                obj->oldHeroes[k] = sprite_new(5, 0x6006, 0, -1, -1, -1, -1);
-                sprite_set_anim(obj->oldHeroes[k], k, -1, NULL, 0);
-                sprite_turn_on(obj->oldHeroes[k]);
-                obj->oldHeroes[k]->x = 0xBC - k * 0x28;
-                obj->oldHeroes[k]->y = 0x68;
-                obj->oldHeroes[k]->depth = 0xEFFF;
-                SPRITE_SET_PRIORITIES(obj->oldHeroes[k], 3);
-                obj->oldHeroes[k]->oam.bits.affineSlot = 0;
-                obj->oldHeroes[k]->gfx.bits.callAlways = 0;
-                obj->oldHeroes[k]->gfx.bits.unpackNow = 0;
+                MISSING_HERO_SPRITE_NEW(obj->oldHeroes[k], k, 0, &obj->slotMask);
+                MENU_SPRITE_SHOW(obj->oldHeroes[k], HERO_SPRITE_X(k), HERO_SPRITE_Y, 3);
             }
         }
     }
@@ -3626,36 +3527,16 @@ void save_menu_make_sprites(struct SaveMenu *obj)
             if (gPartySpriteRecs[k].spriteId == 0 ||
                 (!room->together && !room->switching && room->leader != k))
             {
-                obj_palettes_load(5, 0x6002, 0, 0, 0, &obj->slotMask, -1);
-                obj->newHeroes[k] = sprite_new(5, 0x6006, 0, -1, -1, -1, -1);
-                sprite_set_anim(obj->newHeroes[k], k, -1, NULL, 0);
-                sprite_turn_on(obj->newHeroes[k]);
-                obj->newHeroes[k]->x = 0xBC - k * 0x28;
-                obj->newHeroes[k]->y = 0xB4;
-                obj->newHeroes[k]->depth = 0xEFFF;
-                SPRITE_SET_PRIORITIES(obj->newHeroes[k], 3);
-                obj->newHeroes[k]->oam.bits.affineSlot = 0;
-                obj->newHeroes[k]->gfx.bits.callAlways = 0;
-                obj->newHeroes[k]->gfx.bits.unpackNow = 0;
+                MISSING_HERO_SPRITE_NEW(obj->newHeroes[k], k, 0, &obj->slotMask);
+                MENU_SPRITE_SHOW(obj->newHeroes[k], HERO_SPRITE_X(k), HERO_SPRITE_Y_HIDDEN, 3);
             }
             else
             {
                 obj_palettes_load(0, sprite_entry(0, gPartySpriteRecs[k].spriteId)->paletteId, 0, 0, 0,
                                   &obj->slotMask, -1);
-                obj->newHeroes[k] = sprite_new(0, gPartySpriteRecs[k].spriteId, 1, -1, -1, -1, -1);
-                sprite_set_anim(obj->newHeroes[k], gPartySpriteRecs[k].record, -1, NULL, 0);
-                sprite_set_anim(obj->newHeroes[k], gPartySpriteRecs[k].record, gPartySpriteRecs[k].frame,
-                                NULL, 0);
-                sprite_turn_on(obj->newHeroes[k]);
-                obj->newHeroes[k]->x = 0xBC - k * 0x28;
-                obj->newHeroes[k]->y = 0xB4;
-                obj->newHeroes[k]->depth = 0xEFFF;
-                SPRITE_SET_PRIORITIES(obj->newHeroes[k], 3);
-                obj->newHeroes[k]->oam.bits.affineSlot = 0;
-                obj->newHeroes[k]->gfx.bits.callAlways = 0;
-                obj->newHeroes[k]->gfx.bits.unpackNow = 0;
-                obj->newHeroes[k]->flags.bits.hold = 1;
-                obj->newHeroes[k]->flags.bits.mode = ANIM_HOLD_LAST;
+                HERO_SPRITE_NEW(obj->newHeroes[k], gPartySpriteRecs[k]);
+                MENU_SPRITE_SHOW(obj->newHeroes[k], HERO_SPRITE_X(k), HERO_SPRITE_Y_HIDDEN, 3);
+                SPRITE_HOLD_LAST(obj->newHeroes[k]);
             }
         }
     }
@@ -3664,34 +3545,31 @@ void save_menu_make_sprites(struct SaveMenu *obj)
     SORT_OAM_NODES();
 }
 
-/* Draws the member panel: when view->showNew is set, the selected save slot's play time as hours
- * (capped at 99, then 59 minutes) and minutes, its status, and its name line; otherwise the values
- * stored in the view. Returns the OAM pointer after the sprites it wrote. */
+/* Draws play time, coins and HP, of the new save if it is shown, otherwise of the old one. */
 u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
 {
-    u8 hoursCl;
+    u8 hours;
     u8 minutes;
 
     if (view->showNew != 0)
     {
         u32 t;
 
-        t = UDIV(view->saveFile->slots[gSaveSlotCtl.bits.slot].data.playTime, 216000);
-        if (t > 0x63)
+        t = UDIV(view->saveFile->slots[CUR_SAVE_SLOT].data.playTime, 60 * 60 * 60);
+        if (t > 99)
         {
-            minutes = 0x3B;
-            hoursCl = 0x63;
+            minutes = 59;
+            hours = 99;
         }
         else
         {
-            hoursCl = t;
-            t = UDIV(view->saveFile->slots[gSaveSlotCtl.bits.slot].data.playTime, 0xE10);
-            minutes = UMOD(t, 0x3C);
+            hours = t;
+            t = UDIV(view->saveFile->slots[CUR_SAVE_SLOT].data.playTime, 60 * 60);
+            minutes = UMOD(t, 60);
         }
-        oam = text_sprites_b(oam, hoursCl, minutes,
-                             view->saveFile->slots[gSaveSlotCtl.bits.slot].data.party.coins);
-        oam = draw_member_status(oam, view->saveFile->slots[gSaveSlotCtl.bits.slot].data.party.sprites[0].hud,
-                                 view->saveFile->slots[gSaveSlotCtl.bits.slot].data.party.sprites[1].hud);
+        oam = text_sprites_b(oam, hours, minutes, view->saveFile->slots[CUR_SAVE_SLOT].data.party.coins);
+        oam = draw_member_status(oam, view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[0].hud,
+                                 view->saveFile->slots[CUR_SAVE_SLOT].data.party.sprites[1].hud);
     }
     else
     {
@@ -3701,6 +3579,8 @@ u16 *save_menu_draw_info(struct SaveMenu *view, u16 *oam)
     return oam;
 }
 
+/* Redraws, frees or allocates the two texts, as redraw and redrawPart say. While the game is saved the text in the box
+ * appears two lines per frame. */
 void save_menu_draw_text(struct SaveMenu *view)
 {
     u32 mode = view->redraw;
@@ -3715,20 +3595,16 @@ void save_menu_draw_text(struct SaveMenu *view)
         if (view->redrawPart != REDRAW_NAME)
         {
             if (view->textPos == 0)
-                MEM_FILL(0, view->boxTiles, 0xF20);
+                MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
             if (view->nextBlock == 0xFFFF)
             {
-                text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 9, 4);
-                text_set_string(&view->printers[0], 0, 0xB, tbl[SAVE_MENU_TEXT_FAILED]);
-                PRINT_TRACK(&view->printers[0], tbl[SAVE_MENU_TEXT_FAILED])
+                BOX_PRINT(&view->printers[0], view->boxTiles, 9, 0xB, tbl[SAVE_MENU_TEXT_FAILED])
             }
             else if (view->choice & 0x80)
             {
                 if (view->saving == 2 && view->timer == 0)
                 {
-                    text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
-                    text_set_string(&view->printers[0], 0, 0xB, tbl[SAVE_MENU_TEXT_SAVED]);
-                    PRINT_TRACK(&view->printers[0], tbl[SAVE_MENU_TEXT_SAVED])
+                    BOX_PRINT(&view->printers[0], view->boxTiles, 5, 0xB, tbl[SAVE_MENU_TEXT_SAVED])
                 }
                 else
                 {
@@ -3737,7 +3613,8 @@ void save_menu_draw_text(struct SaveMenu *view)
 
                     if (view->textPos == 0)
                     {
-                        text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                        text_printer_setup(&view->printers[0], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2,
+                                           5, 4);
                         text_set_string(&view->printers[0], 0, 0xB, tbl[SAVE_MENU_TEXT_SAVING]);
                     }
                     i = view->textPos;
@@ -3758,21 +3635,21 @@ void save_menu_draw_text(struct SaveMenu *view)
             }
             else if (view->row & SAVE_MENU_CONFIRM)
             {
-                text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_printer_setup(&view->printers[0], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(
                     &view->printers[0], 0, 0xB,
                     *(u8 **)((u32)tbl + (((view->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2)));
                 PRINT_TRACK(
                     &view->printers[0],
                     *(u8 **)((u32)tbl + (((view->row & SAVE_MENU_ROW) + SAVE_MENU_TEXT_QUESTIONS) << 2)))
-                draw_text(view->boxTiles, 0xB, 0, 0x32, tbl[SAVE_MENU_TEXT_YES], 5);
-                draw_text(view->boxTiles, 0xB, 0, 0x3F, tbl[SAVE_MENU_TEXT_NO], 5);
+                draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 0x32, tbl[SAVE_MENU_TEXT_YES], 5);
+                draw_text(view->boxTiles, TEXT_BOX_WIDTH, 0, 0x3F, tbl[SAVE_MENU_TEXT_NO], 5);
             }
             else
             {
                 s32 lines = 0;
 
-                text_printer_setup(&view->printers[0], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_printer_setup(&view->printers[0], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[0], 0, 0xB, tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_SAVE]);
                 {
                     u32 i;
@@ -3787,7 +3664,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                         text_print_char(&view->printers[0]);
                     }
                 }
-                text_printer_setup(&view->printers[1], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_printer_setup(&view->printers[1], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[1], 0, lines * 13 + 0x18,
                                 tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_TITLE]);
                 for (j = 0;; j++)
@@ -3799,7 +3676,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                         lines++;
                     text_print_char(&view->printers[1]);
                 }
-                text_printer_setup(&view->printers[2], view->boxTiles, 0xB, 0, 0, 0, 0, 2, 5, 4);
+                text_printer_setup(&view->printers[2], view->boxTiles, TEXT_BOX_WIDTH, 0, 0, 0, 0, 2, 5, 4);
                 text_set_string(&view->printers[2], 0, lines * 13 + 0x25,
                                 tbl[SAVE_MENU_TEXT_ROWS + SAVE_MENU_ROW_BACK]);
                 for (k = 0;; k++)
@@ -3813,7 +3690,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                 }
             }
             if (view->textPos == 0)
-                MEM_COPY(view->boxTiles, view->boxTiles - TEXT_VRAM_BASE(view), 0xF20);
+                MEM_COPY(view->boxTiles, view->boxTiles - TEXT_VRAM_BASE(view), TEXT_BOX_SIZE);
         }
 
         if (view->redrawPart != REDRAW_BOX)
@@ -3824,7 +3701,7 @@ void save_menu_draw_text(struct SaveMenu *view)
                 view->win0H = 0;
                 view->nameReady = 1;
             }
-            MEM_FILL(0, view->areaTiles, 0x8A0);
+            MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
             if (view->nextBlock == 0xFFFF || view->slot.area == 0xFFFF)
                 area = tbl[SAVE_MENU_TEXT_NO_SAVE];
             else if (view->nameStep == 1 || view->nameWritten != 0)
@@ -3836,31 +3713,29 @@ void save_menu_draw_text(struct SaveMenu *view)
                 area = room_area_name(view->slot.area);
             if (area != NULL)
             {
-                text_printer_setup(&view->areaPrinter, view->areaTiles, 0x17, 0, 0, 0, 0, 2, 0xB, 4);
-                text_set_string(&view->areaPrinter, 0, 8, area);
-                TEXT_PRINT_LINE(view->areaPrinter);
+                AREA_NAME_PRINT(view, area);
             }
-            MEM_COPY(view->areaTiles, view->areaTiles - TEXT_VRAM_BASE(view), 0x8A0);
+            MEM_COPY(view->areaTiles, view->areaTiles - TEXT_VRAM_BASE(view), AREA_NAME_SIZE);
             view->redrawPart = REDRAW_BOX_AND_NAME;
         }
     }
     else if (mode == SAVE_MENU_FREE_TEXT)
     {
-        MEM_FILL(0, view->boxTiles, 0xF20);
+        MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
         free_list_move(view->tileHeap, (u32)(view->boxTiles - TEXT_VRAM_BASE(view)));
-        MEM_FILL(0, view->areaTiles, 0x8A0);
+        MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
         free_list_move(view->tileHeap, (u32)(view->areaTiles - TEXT_VRAM_BASE(view)));
         MEM_FILL(0, view->map, 0x800);
     }
     else if (mode == SAVE_MENU_ALLOC_TEXT)
     {
-        view->boxTiles = (u8 *)free_list_alloc(view->tileHeap, 0xF20) + TEXT_VRAM_BASE(view);
-        MEM_FILL(0, view->boxTiles, 0xF20);
-        fill_tile_rect(view->map, 0x20, 0x20, 0xB, 0xB,
+        view->boxTiles = (u8 *)free_list_alloc(view->tileHeap, TEXT_BOX_SIZE) + TEXT_VRAM_BASE(view);
+        MEM_FILL(0, view->boxTiles, TEXT_BOX_SIZE);
+        fill_tile_rect(view->map, 0x20, 0x20, TEXT_BOX_WIDTH, TEXT_BOX_HEIGHT,
                        vram_tile_index((u32)(view->boxTiles - TEXT_VRAM_BASE(view))) | 0xE000, 1);
-        view->areaTiles = (u8 *)free_list_alloc(view->tileHeap, 0x8A0) + TEXT_VRAM_BASE(view);
-        MEM_FILL(0, view->areaTiles, 0x8A0);
-        fill_tile_rect(view->map, 0x20, 0x78, 0x17, 3,
+        view->areaTiles = (u8 *)free_list_alloc(view->tileHeap, AREA_NAME_SIZE) + TEXT_VRAM_BASE(view);
+        MEM_FILL(0, view->areaTiles, AREA_NAME_SIZE);
+        fill_tile_rect(view->map, 0x20, 0x78, AREA_NAME_WIDTH, 3,
                        vram_tile_index((u32)(view->areaTiles - TEXT_VRAM_BASE(view))) | 0xE000, 1);
     }
 
@@ -3871,19 +3746,21 @@ void save_menu_draw_text(struct SaveMenu *view)
         else
             view->redrawPart = REDRAW_NAME;
     }
-    MEM_COPY(view->map, (void *)0x0600D000, 0x800);
+    MEM_COPY(view->map, BG_MAP(26), 0x800);
 }
 
+/* Moves the pens, one frame: the eraser covers the old name as far as it differs (steps 5-7), the writer uncovers
+ * the new one (steps 1-4). */
 void save_menu_step_name(struct SaveMenu *view)
 {
     s32 pos;
     switch (view->nameStep)
     {
     case 1:
-        if (view->writer->y > 0x88)
+        if (view->writer->y > PEN_Y)
         {
             view->writer->y -= 4;
-            if (view->writer->y > 0x88)
+            if (view->writer->y > PEN_Y)
             {
                 break;
             }
@@ -3891,17 +3768,17 @@ void save_menu_step_name(struct SaveMenu *view)
         if (view->slotFlags != 0)
         {
             view->nameStep = 2;
-            view->writer->y = 0x88;
+            view->writer->y = PEN_Y;
             view->writer->flags.bits.hold = 0;
         }
         else
         {
             view->nameWritten = 1;
             view->nameStep = 3;
-            view->writer->y = 0xC0;
+            view->writer->y = PEN_Y_HIDDEN;
             view->writer->flags.bits.hold = 1;
             view->writerDone->x = view->writer->x;
-            view->writerDone->y = 0x88;
+            view->writerDone->y = PEN_Y;
             view->writerDone->flags.bits.hold = 0;
         }
         break;
@@ -3925,18 +3802,18 @@ void save_menu_step_name(struct SaveMenu *view)
         if (view->timer != 0)
         {
             view->nameStep = 3;
-            view->writer->y = 0xC0;
+            view->writer->y = PEN_Y_HIDDEN;
             view->writer->flags.bits.hold = 1;
             view->writerDone->x = view->writer->x;
-            view->writerDone->y = 0x88;
+            view->writerDone->y = PEN_Y;
             view->writerDone->flags.bits.hold = 0;
         }
         else
         {
-            view->writer->y = 0xC0;
+            view->writer->y = PEN_Y_HIDDEN;
             view->writer->flags.bits.hold = 1;
             view->writerDone->x = view->writer->x;
-            view->writerDone->y = 0x88;
+            view->writerDone->y = PEN_Y;
             view->writerDone->flags.bits.hold = 1;
             view->nameStep = 4;
         }
@@ -3951,28 +3828,28 @@ void save_menu_step_name(struct SaveMenu *view)
         break;
 
     case 4:
-        if (view->writerDone->y < 0xC0)
+        if (view->writerDone->y < PEN_Y_HIDDEN)
         {
             view->writerDone->y += 4;
         }
         else
         {
             view->nameStep = 4;
-            view->writerDone->y = 0xC0;
+            view->writerDone->y = PEN_Y_HIDDEN;
         }
         break;
 
     case 5:
-        if (view->eraser->y > 0x88)
+        if (view->eraser->y > PEN_Y)
         {
             view->eraser->y -= 4;
-            if (view->eraser->y > 0x88)
+            if (view->eraser->y > PEN_Y)
             {
                 break;
             }
         }
         view->nameStep = 6;
-        view->eraser->y = 0x88;
+        view->eraser->y = PEN_Y;
         view->eraser->flags.bits.hold = 0;
         break;
 
@@ -4011,16 +3888,16 @@ void save_menu_step_name(struct SaveMenu *view)
         break;
 
     case 7:
-        if (view->eraser->y < 0xC0)
+        if (view->eraser->y < PEN_Y_HIDDEN)
         {
             view->eraser->y += 4;
-            if (view->eraser->y < 0xC0)
+            if (view->eraser->y < PEN_Y_HIDDEN)
             {
                 break;
             }
         }
         view->writer->x = view->eraser->x;
-        view->eraser->y = 0xC0;
+        view->eraser->y = PEN_Y_HIDDEN;
         if (view->slotFlags & SLOT_SAME_NAME)
         {
             if (view->oldNameWidth < view->newNameWidth)
@@ -4050,21 +3927,18 @@ void save_menu_step_name(struct SaveMenu *view)
 
     case 8:
         view->nameStep = 1;
-        view->redraw = SAVE_MENU_REDRAW_TEXT;
-        view->redrawPart = REDRAW_BOX;
-        view->textPos = 0;
+        SAVE_MENU_REDRAW(view, REDRAW_BOX);
         break;
     }
 }
 
-/* Draws the save menu, once a frame after its setup: the texts when something about them changed and,
- * unless the OAM is held, the bros' levels, the sprites and the slot's times and HP. */
+/* The draw task of the menu: the texts if they changed, the levels, the sprites and the info. */
 void save_menu_draw(struct Task *task)
 {
     struct SaveMenu *view = (struct SaveMenu *)task->parent;
     u16 *oam = gSys.oamCur;
 
-    if (view->task.state > 4)
+    if (view->task.state > SAVE_MENU_MAKE_SPRITES)
     {
         if (view->redraw != 0)
             save_menu_draw_text(view);
@@ -4099,8 +3973,7 @@ void save_menu_draw(struct Task *task)
     }
 }
 
-/* Returns 1 while the save menu's palette fade on its fader is still running. Once the fade has
- * finished, clears fading and returns 0. */
+/* Whether the menu still fades in or out. */
 u8 save_menu_fading(struct SaveMenu *obj)
 {
     u8 running = display_fade_running(obj->fader);
@@ -4113,16 +3986,14 @@ u8 save_menu_fading(struct SaveMenu *obj)
     return 1;
 }
 
-/* Starts the save menu's palette fade out to `colour` on its fader, over 8 frames
-   (display_start_fade, mode 4 = PALETTE_FADE_OUT), and sets fading. */
+/* Fades the menu to a colour. */
 void save_menu_fade_out(struct SaveMenu *obj, u16 colour)
 {
     display_start_fade(obj->fader, PALETTE_FADE_OUT, colour, 8, 0xFFFF, 0xFFFF, NULL, NULL);
     obj->fading = 1;
 }
 
-/* Resets the save menu's shared word in gSys to -1, starts its palette fade 0 on the fader,
- * restores DISPCNT from the saved copy and sets fading. */
+/* Shows the menu. */
 void save_menu_fade_in(struct SaveMenu *obj)
 {
     gSys.palMask = -1;
@@ -4131,8 +4002,7 @@ void save_menu_fade_in(struct SaveMenu *obj)
     obj->fading = 1;
 }
 
-/* Draws the levels of the bros: those of the party when the new save is shown, or the old save's.
- * Returns the OAM pointer after the sprites it wrote. */
+/* Draws the levels of the bros (not called; save_menu_draw has the same lines). */
 u16 *save_menu_draw_levels(struct SaveMenu *view, u16 *oam)
 {
     u8 first;
@@ -4153,8 +4023,7 @@ u16 *save_menu_draw_levels(struct SaveMenu *view, u16 *oam)
     return oam;
 }
 
-/* Inserts a menu object into the task list with priority kind, then sets its child class (cb18) to
- * gSaveMenuDrawTaskClass. */
+/* Makes the task that draws the menu (not called; save_menu_create does it itself). */
 void *save_menu_draw_task_create(struct Task *obj, u8 kind, const u8 *tag)
 {
     task_insert(obj, kind, tag);
