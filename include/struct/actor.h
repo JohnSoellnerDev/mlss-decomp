@@ -518,7 +518,7 @@ struct Actor
 
     union
     {
-        /* next object on the world's active list (gWorld->objs, obj_list_push_default) */
+        /* next object on the world's active list (gWorld->objs, contact_list_add_enemy) */
         struct Actor *activeNext;
         /* hero bodies: the sprite they carry; companion children: their pose record */
         struct Sprite *heroNode;
@@ -540,7 +540,7 @@ struct Actor
     void (*savedState)(struct Actor *);
     void (*handler54)(struct Actor *);
     /* contact handlers: [0] runs on every contact (the link handler), [1..3] are picked by the touching
-     * part's index (obj_run_part) */
+     * part's index (contact_check_hero) */
     ContactHandler handlers[4];
     void (*handler68)(struct Actor *); /* pool objects: run with the object when it is released (0: none) */
     const struct Attack *attack; /* the one it is carrying out; its extra objects get it, too */

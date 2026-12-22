@@ -1976,157 +1976,157 @@
 0807CDA0 oam_place_points thumb
 0807CF0C emit_active_parts_oam thumb
 0807D478 number_popup thumb
-0807D554 popup_rise_step thumb
-0807D5D8 popup_fade_step thumb
-0807D648 number_popup_spawn thumb
-0807D700 popup_rise_step_b thumb
-0807D784 popup_fade_step_b thumb
-0807D7F4 popup_digit_spawn thumb
-0807D908 popup_wave_step thumb
-0807D990 oam_write_number thumb
+0807D554 number_popup_fly_right thumb
+0807D5D8 number_popup_rest_right thumb
+0807D648 number_popup_left thumb
+0807D700 number_popup_fly_left thumb
+0807D784 number_popup_rest_left thumb
+0807D7F4 heal_popup_spawn thumb
+0807D908 heal_popup_fly_off thumb
+0807D990 draw_number_scaled thumb
 0807DB0C raster_line_add thumb
-0807DBBC task_frame_update thumb
+0807DBBC battle_vblank thumb
 0807DD6C raster_irq_vcount thumb
-0807DE24 obj_draw_part thumb
-0807DFB8 draw_obj_pose thumb
-0807E310 sprite_objects_obj_set_mode thumb
-0807E4C8 task_begin_obj thumb
-0807E574 task_release_obj thumb
-0807E620 obj_run_part thumb
-0807E824 obj_try_run_part thumb
-0807E8C0 update_active_objs thumb
-0807E998 oam_write_box thumb
-0807ED70 sprite_objects_draw_obj_tiles thumb
-0807EEBC set_body_part thumb
-0807F260 obj_free_parts thumb
-0807F320 body_set_pose thumb
-0807F790 hero_select_index thumb
-0807FBE8 sprite_objects_obj_show_at thumb
-0807FC84 display_flush thumb
-0807FCB8 obj_list_remove thumb
-0807FD00 obj_list_push_arg thumb
-0807FD38 obj_list_push_default thumb
-0807FD78 obj_start_pose thumb
-0807FDF4 obj_update_pose thumb
-0807FE84 obj_step_task thumb
-0807FEBC obj_timer_task thumb
-0807FF0C display_pause thumb
-0807FF28 display_finish thumb
-0807FF44 draw_sprite_block thumb
-0807FF90 draw_sprite_small thumb
-0807FFE0 number_popup_raster thumb
-0807FFF4 raster_irq_default thumb
-0807FFF8 oam_write_tiles thumb
-08080070 task_anim_countdown thumb
-080800A4 task_draw_step_a thumb
-08080100 task_draw_step_b thumb
-0808015C oam_list_rows_a thumb
-080801E4 oam_list_rows_b thumb
-08080250 sprite_node_take_link thumb
-0808028C sprite_node_take thumb
-080802B8 work_buf_entry_addr thumb
+0807DE24 actor_show_number thumb
+0807DFB8 actor_show_hit thumb
+0807E310 hero_hurt_start thumb
+0807E4C8 hero_hurt_end thumb
+0807E574 hero_ko_start thumb
+0807E620 contact_check_hero thumb
+0807E824 contact_check_tool thumb
+0807E8C0 contact_list_update thumb
+0807E998 draw_actor_box thumb
+0807ED70 bros_dim_background thumb
+0807EEBC hero_show_button thumb
+0807F260 hero_hide_button thumb
+0807F320 battle_word_show thumb
+0807F790 bros_move_count_perfect thumb
+0807FBE8 enemy_take_damage thumb
+0807FC84 bros_undim_background thumb
+0807FCB8 contact_list_remove thumb
+0807FD00 contact_list_add thumb
+0807FD38 contact_list_add_enemy thumb
+0807FD78 hero_dropped_start thumb
+0807FDF4 hero_ko_move thumb
+0807FE84 hero_hurt_step thumb
+0807FEBC enemy_hurt_wait thumb
+0807FF0C battle_fade_hold thumb
+0807FF28 battle_fade_resume thumb
+0807FF44 battle_fade_start thumb
+0807FF90 battle_fade_start_background thumb
+0807FFE0 in_hblank thumb
+0807FFF4 raster_frame_nop thumb
+0807FFF8 draw_number thumb
+08080070 heal_popup_wait thumb
+080800A4 number_popup_wait_left thumb
+08080100 number_popup_wait_right thumb
+0808015C oam_nodes_copy_affine thumb
+080801E4 oam_nodes_copy thumb
+08080250 draw_node_take_for_actor thumb
+0808028C draw_node_take thumb
+080802B8 fixed_actor thumb
 080802D0 sprite_node_release thumb
 080802F8 sprite_node_alloc thumb
-08080340 sprite_node_alloc_default thumb
-08080370 obj_release_node thumb
-080803A0 obj_detach_active thumb
-080803B4 obj_setup_load thumb
-08080414 offset_words_camera thumb
-08080444 offset_three_words_camera thumb
-08080474 write_screen_entry_camera thumb
-08080490 write_entry_offsets_camera thumb
-080804C4 find_slot_by_kind thumb
-08080580 count_parts_with_mode thumb
-08080624 list_splice_pair thumb
-0808067C task_list_remove thumb
-080806B8 task_spawn_wait_idle thumb
-080806F0 task_wait_idle thumb
-0808075C task_push_list_50 thumb
-08080784 task_create_list_4c thumb
-080807AC task_create_list_48 thumb
-080807D4 task_create_list_44 thumb
-080807F4 task_create_list_40 thumb
-08080814 list_add_task thumb
+08080340 sprite_node_alloc_empty thumb
+08080370 hidden_sprite_release thumb
+080803A0 sprite_hide thumb
+080803B4 hidden_sprite_set_id thumb
+08080414 map_point_to_screen thumb
+08080444 world_to_screen thumb
+08080474 actor_place_sprite thumb
+08080490 sprite_place_at thumb
+080804C4 find_enemy_slot thumb
+08080580 count_targets_on_side thumb
+08080624 part_rings_join thumb
+0808067C part_leave_ring thumb
+080806B8 actor_start_motion_task thumb
+080806F0 actor_motion_task thumb
+0808075C vblank_task_add thumb
+08080784 late_task_add thumb
+080807AC draw_task_add thumb
+080807D4 model_task_add thumb
+080807F4 blocking_task_add thumb
+08080814 task_list_add thumb
 08080838 run_task_list thumb
-080808A0 obj_start_anim thumb
-08080918 task_finish_anim thumb
-080809A4 obj_step_z thumb
-080809DC task_step_z thumb
-080809F8 task_slide_step thumb
-08080A5C obj_finish_anim thumb
-08080AB8 task_slide_back thumb
-08080B18 task_init_sprites thumb
-08080D98 task_wait_poll_flag thumb
-08080E24 task_init_map thumb
-08081064 sprite_update_parts thumb
-0808127C task_run_parts thumb
-0808141C task_spawn_objects thumb
-08081610 task_load_part_codes thumb
-080819C4 task_free_blocks thumb
-08081AC4 task_state_machine thumb
-08081BDC sprite_load_active_tables thumb
-08081C80 sprite_sum_parts thumb
-08081DA4 move_slots_toward thumb
-08081FDC state_show_and_scale thumb
-08082138 state_random_step thumb
-080822A4 state_timed_motion thumb
-08082378 state_wait_arrival thumb
-08082424 state_draw_pose thumb
-08082490 state_wait_flag thumb
-080824B8 state_start_motion thumb
-080824FC state_start_wait thumb
-08082540 state_set_anim_and_draw thumb
-080825C0 run_sequence thumb
-0808261C noop_callback_0808261C thumb
-08082620 run_sequence_of_obj thumb
-08082668 run_sequence_of_obj_b thumb
-080826AC noop_stub_080826AC thumb
-080826B0 draw_fixed_labels thumb
-080826E8 sprite_load_tables thumb
-08082770 run_slot_script thumb
-080827C0 state_set_flags_and_run thumb
-080827EC state_wait_idle thumb
-08082810 state_clear_mode_bit thumb
-08082858 state_spawn_object thumb
-080828C4 state_fill_table_and_spawn thumb
-08082994 state_run_handler thumb
-080829BC state_start_idle thumb
-08082A00 state_countdown_reset thumb
-08082A40 state_countdown_start thumb
-08082A98 state_countdown_next thumb
-08082AB8 state_move_then_check thumb
-08082B10 state_move_then_image thumb
-08082B58 state_move_then_check_bit3 thumb
-08082BAC state_wait_mode_bit1 thumb
-08082BFC init_sprite_pools thumb
-08082DC0 refresh_sprite_display thumb
-08082F54 preload_resource_list thumb
-0808302C queue_display_entry thumb
-080830D4 load_table_entries thumb
-0808315C load_table_entries_typed thumb
-080831D0 clear_list_entries thumb
-0808320C always_true_callback thumb
-08083210 list_remove_key thumb
-08083264 set_free_list_head thumb
-080832A8 alloc_code_entry thumb
-080832E8 ensure_code_entry thumb
-0808333C is_state_busy thumb
-0808335C sync_obj_impulse thumb
-080833A8 write_screen_entry thumb
-08083430 offset_pair_by_camera thumb
-0808345C offset_words_by_camera thumb
-08083494 offset_three_words thumb
-080834D8 write_entry_offsets_fixed thumb
-08083508 write_entry_offsets thumb
-0808353C add_obj_target_offset thumb
-08083560 set_obj_target thumb
-0808357C obj_last_y thumb
-0808358C obj_last_x thumb
-0808359C destroy_map_obj thumb
-080835B0 create_map_object thumb
-0808360C map_object_init_default thumb
+080808A0 hero_dropped_fall thumb
+08080918 hero_ko_lie thumb
+080809A4 hero_hurt_fall thumb
+080809DC hero_hurt_land thumb
+080809F8 heal_popup_rise thumb
+08080A5C hero_dropped_lie thumb
+08080AB8 heal_popup_rest thumb
+08080B18 battle_setup_start thumb
+08080D98 battle_setup_load_map thumb
+08080E24 battle_setup_pick_battle thumb
+08081064 battle_setup_place_parts thumb
+0808127C battle_setup_init_parts thumb
+0808141C battle_setup_make_shadows thumb
+08081610 battle_setup_load_sprites thumb
+080819C4 battle_setup_start_script thumb
+08081AC4 battle_opening_start thumb
+08081BDC load_all_slot_effects thumb
+08081C80 actor_move_above_enemies thumb
+08081DA4 opening_hit_enemies thumb
+08081FDC opening_stun_start thumb
+08082138 opening_hurt_start thumb
+080822A4 opening_hurt_hop_home thumb
+08082378 opening_hurt_arrive thumb
+08082424 opening_trip_start thumb
+08082490 opening_hurt_wait_ko thumb
+080824B8 opening_hurt_fade_in thumb
+080824FC opening_stun_fade_in thumb
+08082540 opening_jump_start thumb
+080825C0 load_template_sprites thumb
+0808261C world_slot_cmd_nop thumb
+08082620 load_attack_sprites thumb
+08082668 load_actor_sprites thumb
+080826AC load_next_action_nop thumb
+080826B0 load_flee_sprites thumb
+080826E8 load_item_sprites thumb
+08082770 load_slot_effects thumb
+080827C0 battle_opening_end thumb
+080827EC battle_setup_load_effects thumb
+08082810 battle_setup_wait_script thumb
+08082858 battle_setup_swap_sprite thumb
+080828C4 battle_setup_make_sprites thumb
+08082994 battle_setup_wait_part thumb
+080829BC opening_trip_fade_in thumb
+08082A00 opening_stun_wait thumb
+08082A40 opening_jump_fade_in thumb
+08082A98 opening_trip_wait thumb
+08082AB8 opening_jump_rise thumb
+08082B10 opening_jump_fall thumb
+08082B58 opening_jump_land thumb
+08082BAC opening_jump_wait_numbers thumb
+08082BFC battle_create_sprites thumb
+08082DC0 battle_update_vram thumb
+08082F54 load_listed_tile_maps thumb
+0808302C queue_tile_upload thumb
+080830D4 load_effect_sprites thumb
+0808315C load_effect_tile_maps thumb
+080831D0 release_added_tiles thumb
+0808320C always_true thumb
+08083210 release_sprite_tiles thumb
+08083264 mark_loaded_tiles thumb
+080832A8 load_sprite_tile_map thumb
+080832E8 load_sprite_tiles thumb
+0808333C is_unpacking thumb
+0808335C battle_map_scroll thumb
+080833A8 battle_map_place_actor_sprite thumb
+08083430 battle_map_screen_to_map thumb
+0808345C battle_map_point_to_screen thumb
+08083494 battle_map_world_to_screen thumb
+080834D8 battle_map_place_sprite_flat thumb
+08083508 battle_map_place_sprite thumb
+0808353C battle_map_move_camera thumb
+08083560 battle_map_set_camera thumb
+0808357C battle_map_camera_y thumb
+0808358C battle_map_camera_x thumb
+0808359C battle_map_destroy thumb
+080835B0 battle_map_init thumb
+0808360C battle_map_init_at_origin thumb
 08083658 sprite_set_action thumb
-08083E1C apply_pose_to_parts thumb
+08083E1C sprite_copy_pose_to_ring thumb
 08084034 part_set_screen_position thumb
 0808409C draw_text thumb
 08084170 vram_slots_draw_number thumb
@@ -7793,17 +7793,17 @@
 082010E4 gHeapTagKissPath data size=8
 082010EC gHeapTagBoomerangPath data size=8
 082010F4 gHeapTagKindSpriteBuf data size=8
-082010FC gPartUnitByArt data size=8
-08201104 gSlotIdByArt data size=10
-08201114 gPoseXLimitByArt data size=8
-0820111C gPoseKeyRows data size=50
-0820116C gHeroCounterTable data size=8
-08201174 gHeroThresholdTable data size=8
-0820117C gHeroIndexTable data size=8
-08201184 gSpriteInitTag data size=8
-0820118C gSpritePoolTag data size=8
-08201194 gMapObjTag data size=8
-0820119C gMapTableTag data size=8
+082010FC gBattleWordRecords data size=8
+08201104 gBattleWordSounds data size=10
+08201114 gBattleWordHalfWidths data size=8
+0820111C gBattleWordSprites data size=50
+0820116C gBrosMoveCounters data size=8
+08201174 gBrosMoveHintCounts data size=8
+0820117C gBrosMoveHints data size=8
+08201184 gHeapTagBattleFader data size=8
+0820118C gHeapTagTileWindow data size=8
+08201194 gHeapTagBattleMap data size=8
+0820119C gHeapTagBattleScript data size=8
 082011A4 gSpriteObjectTag data size=8
 082011AC gSwingAdvPresses data size=3
 082011B0 gPairFxTag data size=8
@@ -11558,17 +11558,17 @@
 084F6090 gMenuStyleRecords data size=80
 084F6110 gStyleRecordPtrs data size=24
 084F6134 gUnk_084F6134 data size=6D98
-084FCECC gTileHalfTable data size=8C
+084FCECC gPictureOffsets data size=8C
 084FCF58 gGlyphIndexTable data size=4C
 084FCFA4 gMapIndexCell data size=C
 084FCFB0 gUnk_084FCFB0 data size=234
-084FD1E4 gActionCodes data size=48
+084FD1E4 gHeroPoseSprites data size=48
 084FD22C gUnk_084FD22C data size=147C
 084FE6A8 gPartSetupB data size=8
 084FE6B0 gPartSetupA data size=8
 084FE6B8 gUnk_084FE6B8 data size=1A4
-084FE85C gEffectCodeTable data size=24
-084FE880 gSpriteLoadList data size=1A
+084FE85C gItemEffects data size=24
+084FE880 gItemSpriteList data size=1A
 084FE89A gUnk_084FE89A data size=19DE
 08500278 gMarioSoloAttacks data size=C
 08500284 gMarioSoloAttacksHammer data size=18
@@ -11578,8 +11578,8 @@
 08500470 gUnk_08500470 data size=1FF8
 08502468 gPartTemplates data size=207C
 085044E4 gRomMotionTable data size=4F8
-085049DC gTaskPickTable data size=1760
-0850613C gTaskPickMaskTable data size=C
+085049DC gBattles data size=1760
+0850613C gBattleGfxSizes data size=C
 08506148 gFxPuffPairTinyStart data size=8
 08506150 gFxPuffPairSmallStart data size=8
 08506158 gFxPuffPairMediumStart data size=8
@@ -16895,7 +16895,7 @@
 08CDDC48 gMapObjLoadClass data size=10
 08CDDC58 gMapObjClass data size=10
 08CDDC68 gClassDc68 data size=10
-08CDDC78 gMapObjDescriptor data size=10
+08CDDC78 gBattleMapClass data size=10
 08CDDC88 gMapBg3ScrollClass data size=10
 08CDDC98 gMapObjLoaderClass data size=10
 08CDDCA8 gShapeTaskClass data size=10

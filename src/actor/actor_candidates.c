@@ -117,7 +117,7 @@ void enemy_start_attack(struct Actor *obj, struct Actor *target, u32 index)
         obj->statusExtra = 0;
     }
     copy_obj_mode_to_world(obj);
-    run_sequence_of_obj(obj);
+    load_attack_sprites(obj);
     obj->state = enemy_wait_attack;
 }
 
@@ -154,7 +154,7 @@ void enemy_start_attack_alone(struct Actor *obj, struct Actor *target, s32 index
         obj->statusArg.bits.value = 0;
         obj->statusExtra = 0;
     }
-    run_sequence_of_obj(obj);
+    load_attack_sprites(obj);
     obj->state = enemy_wait_attack;
 }
 
@@ -275,7 +275,7 @@ s32 enemy_defeat(struct Actor *obj)
         return 0;
     obj->state = enemy_defeated_wait;
     obj->motionLeft = 0;
-    task_create_list_4c(enemy_defeat_land, part);
+    late_task_add(enemy_defeat_land, part);
     part->battleFlags.bits.goingDown = 1;
     release_object(obj->part);
     return 1;
@@ -355,7 +355,7 @@ struct Actor *actor_spawn_hitbox(struct Actor *obj, u32 row)
     follower->attack = obj->attack;
     follow = hitbox_follow;
     follower->state = follow;
-    obj_list_push_default(follower);
+    contact_list_add_enemy(follower);
     follow(follower);
     follower->baseX = follower->posX;
     follower->baseY = follower->posY;
@@ -410,7 +410,7 @@ void hitbox_follow(struct Actor *obj)
 /* A hero goes home in three hops. */
 void hero_hop_home(struct Actor *obj)
 {
-    s32 action = gActionCodes[0][1][2];
+    s32 action = gHeroPoseSprites[0][1][2];
     s32 x;
     s32 y;
 
@@ -700,9 +700,9 @@ void heroes_draw_in_front(struct Actor *obj)
             break;
     }
     if (single == 3)
-        task_create_list_4c(heroes_in_front_end, obj);
+        late_task_add(heroes_in_front_end, obj);
     else
-        task_create_list_4c(heroes_in_front_start, enemy_front_sprite(obj));
+        late_task_add(heroes_in_front_start, enemy_front_sprite(obj));
 }
 
 /* Routine of an attack that does nothing. */
@@ -775,7 +775,7 @@ void hero_drop_back(struct Actor *obj)
 {
     path_set_end(obj, (obj->baseX / 0x100) - 0x40, obj->baseY / 0x100, 0, 0x100);
     path_set_jump(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
-    sprite_set_action(obj, 0, gActionCodes[0][0][0] + ~obj->part->id, 0);
+    sprite_set_action(obj, 0, gHeroPoseSprites[0][0][0] + ~obj->part->id, 0);
     obj->sprite->flags.bits.hold = 1;
     obj->state = hero_drop_back_land;
 }
@@ -786,7 +786,7 @@ void hero_hop_home_wait(struct Actor *obj)
     if (obj->part->hp == 0)
     {
         obj->part->battleFlags.bits.goingDown = 1;
-        task_create_list_4c(task_release_obj, obj);
+        late_task_add(hero_ko_start, obj);
         obj->work.vars[3] = 0;
         obj->state = hero_defeated_wait;
     }
@@ -827,7 +827,7 @@ void part_remove(struct ActorPart *obj)
     if (obj != NULL)
     {
         release_object(obj);
-        task_list_remove(obj);
+        part_leave_ring(obj);
         if (obj->slot <= 5)
             obj->template = NULL;
     }
@@ -881,13 +881,13 @@ s32 enemy_defeat_all_parts(struct Actor *obj)
         {
             cur = next;
             if (cur->battleFlags.bits.staysUp)
-                task_create_list_4c(enemy_defeat_when_down, cur);
+                late_task_add(enemy_defeat_when_down, cur);
             else
                 enemy_defeat(&cur->body);
         } while ((next = cur->link) != head);
     }
     if (head->battleFlags.bits.staysUp)
-        task_create_list_4c(enemy_defeat_when_down, head);
+        late_task_add(enemy_defeat_when_down, head);
     else
         enemy_defeat(obj);
     return 1;
@@ -924,7 +924,7 @@ void actor_end_attack(struct Actor *obj)
         rec->body.returnSprite = 0;
         sprite_set_action(obj, -1, -1, 0);
     }
-    obj_list_remove(obj);
+    contact_list_remove(obj);
     obj->handler68 = NULL;
     obj->handler54 = NULL;
     obj->state = NULL;
@@ -937,7 +937,7 @@ void actor_end_attack(struct Actor *obj)
 /* Runs the routine of the attack as soon as the battle is not busy. */
 void enemy_wait_attack(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
         obj->attack->routine(obj);
 }
 
@@ -1769,7 +1769,7 @@ void goomba_charge_run(struct Actor *obj)
 
     MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, 0x200);
     obj->timer = obj->work.args.delay;
-    obj_list_push_default(obj);
+    contact_list_add_enemy(obj);
     PLAY_LOOP(obj, 7);
     sound_stop_song(0x81);
     play_sound(0x83, -1);
@@ -1781,7 +1781,7 @@ void goomba_charge_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x400);
         PLAY_LOOP(obj, 2);
         obj->state = enemy_go_home_when_there;
@@ -1800,7 +1800,7 @@ void bill_blaster_fire_shoot(struct Actor *obj)
     child->state = bullet_bill_start;
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
-    obj_list_push_default(child);
+    contact_list_add_enemy(child);
     child->handlers[1] = bullet_bill_hit_by_jump;
     child->handlers[2] = bullet_bill_hit_by_hammer;
     child->u.dx = -0x100;
@@ -1832,7 +1832,7 @@ void beanie_rush_back_off(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         sound_stop_song(0x81);
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
         PLAY_LOOP(obj, 2);
         obj->state = enemy_go_home_when_there;
@@ -1893,7 +1893,7 @@ void beanie_feint_back_off(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         sound_stop_song(0x81);
         MOVE_TO(obj, obj->baseX + 0x3800, obj->baseY, obj->baseZ, 0x400);
         PLAY_LOOP(obj, 2);
@@ -1991,7 +1991,7 @@ void dry_bones_throw_release(struct Actor *obj)
         child->handler68 = actor_end_attack;
         child->handler54 = dry_bones_head_knocked_back;
         child->attack = obj->attack;
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[1] = dry_bones_head_hit_by_jump;
         child->handlers[2] = dry_bones_head_hit_by_hammer;
         child->work.args.delay = obj->work.args.delay;
@@ -2098,7 +2098,7 @@ void rex_charge_run(struct Actor *obj)
 
     MOVE_TO(obj, target->part->homeX, target->part->homeY, obj->baseZ, 0x200);
     obj->timer = 0xA;
-    obj_list_push_default(obj);
+    contact_list_add_enemy(obj);
     obj->handlers[0] = rex_touch;
     obj->handlers[1] = rex_hit_by_jump;
     obj->handlers[2] = rex_hit_by_hammer;
@@ -2111,7 +2111,7 @@ void rex_charge_back_off(struct Actor *obj)
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
         sound_stop_song(0x6C);
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         MOVE_TO(obj, obj->baseX + 0x3400, obj->baseY, obj->baseZ, 0x400);
         PLAY_LOOP(obj, 2);
         obj->state = enemy_go_home_when_there;
@@ -2153,7 +2153,7 @@ void fighter_fly_hop_halfway(struct Actor *obj)
         {
             struct Actor *target;
 
-            obj_list_push_default(obj);
+            contact_list_add_enemy(obj);
             target = obj->target;
             obj->targetX = (target->part->homeX + obj->baseX) / 2 + 0x100;
             obj->targetY = (target->part->homeY + obj->baseY) / 2;
@@ -2523,7 +2523,7 @@ void bullet_bill_fly(struct Actor *obj)
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    world_to_screen(&screen[0], &screen[1], &screen[2], 0);
     if (screen[0] < -16)
     {
         obj_release(obj);
@@ -2549,7 +2549,7 @@ void attack_ram_start(struct Actor *obj)
     set_velocity_3d(&obj->u.dx, &obj->dy, &obj->dh, target->posX - obj->baseX, target->posY - obj->baseY,
                     target->posZ - obj->baseZ, 0x300);
     sprite_set_action(obj, 2, 0, 0);
-    obj_list_push_default(obj);
+    contact_list_add_enemy(obj);
     obj->state = attack_ram_fly;
 }
 
@@ -2564,7 +2564,7 @@ void attack_wait_state(struct Actor *obj)
 
 void attack_touch_start(struct Actor *obj)
 {
-    obj_list_push_default(obj);
+    contact_list_add_enemy(obj);
     obj->state = attack_touch_state;
 }
 
@@ -2580,7 +2580,7 @@ void beanie_feint_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = beanie_touch;
         obj->handlers[1] = beanie_hit_by_jump;
         obj->handlers[2] = beanie_hit_by_hammer;
@@ -2592,7 +2592,7 @@ void beanie_rush_wind_up(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = beanie_touch;
         obj->handlers[1] = beanie_hit_by_jump;
         obj->handlers[2] = beanie_hit_by_hammer;

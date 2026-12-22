@@ -326,7 +326,7 @@ u32 cmd_slot_set_position(struct BattleScript *owner, void *unused, struct SlotP
 /*
  * Script command: starts the owner's slot moving at args[0] (1/16 px per frame) and sets the
  * deceleration that brings it to a stop after args[1] pixels (rounded: (D/2 - v*v) / D with
- * D = v + 2 * distance in 8.8), then waits for it to stop (task_spawn_wait_idle).
+ * D = v + 2 * distance in 8.8), then waits for it to stop (actor_start_motion_task).
  */
 u32 cmd_slot_set_step(struct BattleScript *owner, void *unused, s32 *args)
 {
@@ -339,7 +339,7 @@ u32 cmd_slot_set_step(struct BattleScript *owner, void *unused, s32 *args)
     args[0] = args[0] << 4; /* 1/16 px -> 8.8 */
     entry->arcHeight = args[0];
     entry->dhStep = stop_accel(args[0], args[1] << 8);
-    task_spawn_wait_idle(entry);
+    actor_start_motion_task(entry);
     return 1;
 }
 
@@ -724,7 +724,7 @@ u32 cmd_slot_mode_owner(struct BattleScript *owner, void *unused, s32 *args)
             entry = WORLD_SLOT_ACTOR(slot);
         else
             entry = WORK_SLOT_ACTOR(slot);
-        apply_pose_to_parts(entry);
+        sprite_copy_pose_to_ring(entry);
         break;
     }
     return 1;
@@ -814,7 +814,7 @@ u32 cmd_slot_mode_cmd(struct BattleScript *owner, void *unused, s32 *args)
             entry = WORLD_SLOT_ACTOR(slot);
         else
             entry = WORK_SLOT_ACTOR(slot);
-        apply_pose_to_parts(entry);
+        sprite_copy_pose_to_ring(entry);
         break;
     }
     }
@@ -841,7 +841,7 @@ u32 cmd_slot_copy_tile(struct BattleScript *owner, struct BattleThread *thread, 
         palette++;
     palette += idx;
     args++;
-    MEM_COPY(picture_entry(gTileHalfTable[*args + (gSys.gbPlayer != 0)]), OBJ_PALETTE(palette), 0x20);
+    MEM_COPY(picture_entry(gPictureOffsets[*args + (gSys.gbPlayer != 0)]), OBJ_PALETTE(palette), 0x20);
     gSys.objPalDirty |= 1 << palette;
     return 1;
 }
@@ -1146,7 +1146,7 @@ u32 cmd_slot_link_list(void *unused0, void *unused1, u32 *cmd)
         effect_spawn_at(*cursor, BASE_PX(obj), obj);
         break;
     case 1:
-        list_splice_pair(entry, gWorld->slots[*cursor]);
+        part_rings_join(entry, gWorld->slots[*cursor]);
         break;
     case 2:
         value = *cursor;
@@ -1214,7 +1214,7 @@ u32 cmd_slot_spawn_a(struct BattleScript *owner, struct BattleThread *thread, u3
     {
         if (koState != 3)
         {
-            task_create_list_4c(state_setup_menu, NULL);
+            late_task_add(state_setup_menu, NULL);
             gWorld->ko.bits.state = KO_PICKING_UP;
         }
         thread->thread.pc = thread->thread.cmdStart;
@@ -1297,7 +1297,7 @@ u32 cmd_slot_spawn_b(struct BattleScript *owner, struct ScriptThread *thread, u3
     {
         if (koState != 3)
         {
-            task_create_list_4c(state_setup_menu, NULL);
+            late_task_add(state_setup_menu, NULL);
             gWorld->ko.bits.state = KO_PICKING_UP;
         }
         thread->pc = thread->cmdStart;
@@ -1370,7 +1370,7 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
     case 0:
         home = gWorld->slots[args[0]];
         place_part_in_slot(args[0], home->id, HOME_PX(home), home->attackFlags.bits.flip, 0);
-        run_slot_script(args[0]);
+        load_slot_effects(args[0]);
         sprite_entry_update(home->body.sprite);
         break;
     case 1:
@@ -1389,7 +1389,7 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
     case 2:
         slot = gWorld->slots[args[0]];
         release_object(slot);
-        task_list_remove(slot);
+        part_leave_ring(slot);
         break;
     case 4:
         release_object(gWorld->slots[args[0]]);
@@ -1455,7 +1455,7 @@ u32 cmd_slot_move_step(void *unused0, struct ScriptThread *thread, u32 *cmd)
         slot->hp = slot->hp + amount;
         break;
     }
-    obj_draw_part(&slot->body, amount, kind, 0, 0, 0);
+    actor_show_number(&slot->body, amount, kind, 0, 0, 0);
     return 1;
 }
 
@@ -1570,14 +1570,14 @@ u32 cmd_world_slot(void *unused0, void *unused1, u32 *cmd)
     case 1:
         if ((s32)args[0] >= 0)
         {
-            noop_callback_0808261C();
+            world_slot_cmd_nop();
         }
         break;
     case 2:
         home = gWorld->slots[args[1]];
         /* value: the place flag */
         place_part_in_slot(args[1], args[0], HOME_PX(home), 1, value = args[2] == 0);
-        run_slot_script(args[1]);
+        load_slot_effects(args[1]);
         break;
     }
     return 1;
@@ -1609,12 +1609,12 @@ u32 cmd_slot_table(void *unused0, void *unused1, u32 *cmd)
     switch (action)
     {
     case 0:
-        ensure_code_entry(args[0]);
-        alloc_code_entry(args[0]);
+        load_sprite_tiles(args[0]);
+        load_sprite_tile_map(args[0]);
         break;
     case 1:
-        load_table_entries(args[0]);
-        load_table_entries_typed(args[0]);
+        load_effect_sprites(args[0]);
+        load_effect_tile_maps(args[0]);
         break;
     case 2:
         a = gWorld->slots[args[0]];
@@ -1650,7 +1650,7 @@ u32 cmd_slot_table(void *unused0, void *unused1, u32 *cmd)
         }
         else if (activeB)
         {
-            obj_detach_active(spriteA);
+            sprite_hide(spriteA);
         }
         if (activeB)
         {
@@ -1659,7 +1659,7 @@ u32 cmd_slot_table(void *unused0, void *unused1, u32 *cmd)
         }
         else if (activeA)
         {
-            obj_detach_active(spriteB);
+            sprite_hide(spriteB);
         }
         pos = a->body.posX;
         a->body.posX = b->body.posX;
@@ -1787,8 +1787,8 @@ u32 cmd_world_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
         gWorld->scrollDY = -diagonal;
         break;
     }
-    gWorld->scrollStartX = obj_last_x(gWorld->battleMap);
-    gWorld->scrollStartY = obj_last_y(gWorld->battleMap);
+    gWorld->scrollStartX = battle_map_camera_x(gWorld->battleMap);
+    gWorld->scrollStartY = battle_map_camera_y(gWorld->battleMap);
     gWorld->scrollSpeed = (cmd[2] & 0x40) ? (cmd[2] & 0xF) : (cmd[2] << 4);
     gWorld->scrollProgress = 0;
     {
@@ -1807,8 +1807,8 @@ u32 cmd_set_scroll(void *unused0, struct ScriptThread *thread, u32 *cmd)
 {
     u32 *arg;
 
-    gWorld->scrollStartX = obj_last_x(gWorld->battleMap);
-    gWorld->scrollStartY = obj_last_y(gWorld->battleMap);
+    gWorld->scrollStartX = battle_map_camera_x(gWorld->battleMap);
+    gWorld->scrollStartY = battle_map_camera_y(gWorld->battleMap);
     arg = cmd;
     gWorld->scrollDX = *arg++;
     gWorld->scrollDY = *arg++;

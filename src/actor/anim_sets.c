@@ -47,7 +47,7 @@ void spawn_actor_children(struct Actor *obj)
             children[i]->handler68 = actor_end_attack;
             children[i]->attack = obj->attack;
             children[i]->target = obj->target;
-            obj_list_push_default(children[i]);
+            contact_list_add_enemy(children[i]);
             children[i]->handlers[0] = step_countdown_notify_or_place;
             children[i]->timer = obj->work.vars[0];
             children[i]->state = NULL;
@@ -178,7 +178,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->state = update_pose_index;
 
         /* spots 3 and 4: wherever the owner is headed */
@@ -291,7 +291,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     child->touchFlags.bits.skipHurt = 0;
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
-    obj_list_push_default(child);
+    contact_list_add_enemy(child);
 
     /* Hitting a hero links and removes it; hit back, it flies to the home position. */
     child->handlers[0] = link_place_and_remove;
@@ -435,7 +435,7 @@ void spawn_child_4049_move(struct Actor *obj)
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
 
         // One hop's displacement (8.8 fixed point) and its peak height (whole units).
         startX = child->posX;

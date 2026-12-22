@@ -72,7 +72,7 @@ static inline void get_screen_pos(const struct Actor *obj, s32 *screen)
     screen[0] = obj->posX / 0x100;
     screen[1] = obj->posY / 0x100;
     screen[2] = obj->posZ / 0x100;
-    offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+    world_to_screen(&screen[0], &screen[1], &screen[2], 0);
 }
 
 /* Plays an action over and over, or once and stays on its last picture */

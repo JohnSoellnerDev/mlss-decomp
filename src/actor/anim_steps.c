@@ -167,7 +167,7 @@ void obj_pose_reset_target_motion(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_detach_active(obj->sprite);
+        sprite_hide(obj->sprite);
         MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
                 0x200);
         obj->state = obj_wait_index_then_anim3;
@@ -181,7 +181,7 @@ void obj_pose_reset_target_motion_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_detach_active(obj->sprite);
+        sprite_hide(obj->sprite);
         MOVE_TO(obj, obj->target->part->homeX + 0x2000, obj->target->part->homeY, obj->target->part->homeZ,
                 0x200);
         obj->state = obj_wait_index_then_anim3_b;
@@ -244,7 +244,7 @@ void obj_pose_reset_part_motion(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_detach_active(obj->sprite);
+        sprite_hide(obj->sprite);
         MOVE_HOME(obj, 0x400);
         obj->state = obj_wait_index_notify_anim3;
     }
@@ -287,7 +287,7 @@ void obj_wait_prepare_action5_then_state(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[1] = obj_lookup_part_then_check;
         obj->handlers[2] = obj_lookup_part_b;
         obj->handlers[3] = obj_lookup_part_b;
@@ -412,7 +412,7 @@ void obj_wait_prep_a_action6_then_state(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         sprite_set_action(obj, 6, 0, 0);
         obj->timer = 8;
         obj->state = obj_wait_then_notify_action2;
@@ -439,7 +439,7 @@ void obj_spawn_child_part(struct Actor *obj)
         child->state = anim_steps_obj_fall_step;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[2] = obj_start_move_if_zero_b;
         pass_work(child, obj);
         child->drawGroup = 0xFF;
@@ -506,7 +506,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
         child->state = obj_fall_step_b;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[2] = obj_start_move_if_zero_b;
         pass_work(child, obj);
         child->drawGroup = 0xFF;
@@ -689,7 +689,7 @@ void obj_wait_target_h800_motion(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0x800,
                 0x200);
         sprite_set_action(obj, 4, 0, 0);
@@ -747,7 +747,7 @@ void obj_index_prep_a_motion_part(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_pose_update_if_index_zero;
@@ -761,7 +761,7 @@ void obj_index_prep_a_motion_part_b(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_pose_update_if_index_zero_b;
@@ -808,11 +808,11 @@ void obj_pose_update_if_index_zero(struct Actor *obj)
     }
 }
 
-/* Waits while the world is busy (is_state_busy). Once it is free, sends slot 0x8D its -1 value
+/* Waits while the world is busy (is_unpacking). Once it is free, sends slot 0x8D its -1 value
  * (play_sound) and moves the object on to obj_target_part_motion_speed5. */
 void obj_wait_ready_notify_8d_then_state(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         play_sound(0x8D, -1);
         obj->state = obj_target_part_motion_speed5;
@@ -832,7 +832,7 @@ void obj_pose_update_if_index_zero_b(struct Actor *obj)
 /* Waits until no state is busy. Then sets slot 0x8D to -1 and moves on to obj_target_part_motion_speed2. */
 void obj_wait_ready_notify_8d_then_state_b(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         play_sound(0x8D, -1);
         obj->state = obj_target_part_motion_speed2;
@@ -896,7 +896,7 @@ void obj_list_setup_anim7(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         play_sound(0x2E, -1);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = part_unlink_clear_81;
         obj->handlers[1] = part_lookup_clear_81;
         obj->handlers[2] = obj_cb_lookup_link_slot;
@@ -981,7 +981,7 @@ void obj_settle_wait_bounce(struct Actor *obj)
         }
         else
         {
-            obj_list_push_default(obj);
+            contact_list_add_enemy(obj);
             obj->targetX = obj->target->part->homeX;
             obj->targetY = obj->target->part->homeY;
             obj->targetZ = groundH = obj->target->part->homeZ;
@@ -1065,7 +1065,7 @@ void obj_wait_timer_release_hop_then_bed0(struct Actor *obj)
     {
         s32 groundH;
 
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = groundH = obj->part->homeZ;
@@ -1135,11 +1135,11 @@ u32 part_step_obj_wait_free_then_ba20(struct Actor *obj)
     return 1;
 }
 
-/* Waits until no state is busy (is_state_busy is 0), then moves the object on to
+/* Waits until no state is busy (is_unpacking is 0), then moves the object on to
  * obj_begin_part_to_owner_x52. */
 void obj_wait_free_then_ba20(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         obj->state = obj_begin_part_to_owner_x52;
     }
@@ -1165,7 +1165,7 @@ void obj_wait_then_follow_owner_speed(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ,
                 obj->work.vars[0] << 8);
         sprite_set_action(obj, 4, 0, 0);
@@ -1181,7 +1181,7 @@ void obj_wait_index_then_move_to_data(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = obj_wait_index_release_11a;
@@ -1237,7 +1237,7 @@ void obj_wait_then_place_at_owner(struct Actor *obj)
 
         if (--obj->timer < 0)
         {
-            obj_list_push_default(obj);
+            contact_list_add_enemy(obj);
             obj->handlers[1] = obj_await_part;
             data = obj->target->part;
             obj->baseX = data->homeX + (obj->work.vars[1] << 8);
@@ -1266,7 +1266,7 @@ void obj_setup_move_to_data(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -1371,20 +1371,20 @@ void obj_wait_index_pose_toggle(struct Actor *obj)
     }
 }
 
-/* Waits until no state is busy (is_state_busy() == 0), then moves the object on to obj_begin_drop. */
+/* Waits until no state is busy (is_unpacking() == 0), then moves the object on to obj_begin_drop. */
 void obj_wait_free_then_begin_drop(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         obj->state = obj_begin_drop;
     }
 }
 
-/* Waits until no state is busy (is_state_busy is 0), then moves the object on to
+/* Waits until no state is busy (is_unpacking is 0), then moves the object on to
  * obj_action2_slot_then_wait. */
 void obj_wait_free_then_action2_slot(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         obj->state = obj_action2_slot_then_wait;
     }
@@ -1444,7 +1444,7 @@ void obj_random_move_start(struct Actor *obj)
         screenX = data->homeX / 0x100;
         screenY = data->homeY / 0x100;
         screenH = data->homeZ / 0x100;
-        offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+        world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
         MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
         obj->state = obj_wait_index_release_data;
@@ -1468,7 +1468,7 @@ void obj_random_move_b(struct Actor *obj)
     screenX = data->homeX / 0x100;
     screenY = data->homeY / 0x100;
     screenH = data->homeZ / 0x100;
-    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+    world_to_screen(&screenX, &screenY, &screenH, 0);
     MOVE_TO(obj, obj->part->homeX + rand_below(0xf0 - screenX, mt19937_next()) * 0x100, obj->part->homeY,
             obj->part->homeZ, 0x400);
     obj->state = obj_wait_index_then_slot84;
@@ -1494,7 +1494,7 @@ void obj_wait_then_move_screen(struct Actor *obj)
         screenX = data->homeX / 0x100;
         screenY = data->homeY / 0x100;
         screenH = data->homeZ / 0x100;
-        offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+        world_to_screen(&screenX, &screenY, &screenH, 0);
         dist = 0x110 - screenX;
         MOVE_TO(obj, obj->part->homeX + dist * 0x100, obj->part->homeY, obj->part->homeZ, 0x400);
         sprite_set_action(obj, 2, 0, 0);
@@ -1597,7 +1597,7 @@ void obj_pose_active_attach_unlink(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = obj_unlink_part;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ, 0x200);
         sprite_set_action(obj, 9, 0, 0);
@@ -1614,7 +1614,7 @@ void obj_wait_index_then_release_move(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer < 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         sound_stop_song(0x81);
         MOVE_TO(obj, obj->target->part->homeX + 0x3400, obj->target->part->homeY, obj->target->part->homeZ,
                 0x600);
@@ -1647,7 +1647,7 @@ void obj_pose_active_release_move(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         MOVE_HOME(obj, 0x600);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_wait_index_pose_update;
@@ -1693,11 +1693,11 @@ u32 sprite_state_random_chain_b(struct Actor *obj)
     return 1;
 }
 
-/* Waits until the world is free (is_state_busy() is 0), then moves the object onto its owner
+/* Waits until the world is free (is_unpacking() is 0), then moves the object onto its owner
  * (obj_move_to_owner_x52). */
 void obj_wait_free_then_move_d(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         obj->state = obj_move_to_owner_x52;
     }
@@ -1712,11 +1712,11 @@ void obj_wait_index_pose_update(struct Actor *obj)
     }
 }
 
-/* Waits until no state is busy (is_state_busy() == 0), then moves the object on to
+/* Waits until no state is busy (is_unpacking() == 0), then moves the object on to
  * obj_move_to_owner_x32_slot. */
 void obj_wait_free_then_cd90(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         obj->state = obj_move_to_owner_x32_slot;
     }
@@ -1761,7 +1761,7 @@ void obj_wait_index_action3_pose(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         PLAY_ONCE(obj, 3);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->state = obj_pose_active_action4;
     }
 }

@@ -470,7 +470,7 @@ void slot_start_motion(s16 index, u8 refresh_ring)
     else
         obj = WORK_SLOT_ACTOR(index);
     start_motion(obj);
-    task_spawn_wait_idle(obj);
+    actor_start_motion_task(obj);
     if (obj->part != NULL && refresh_ring != 0)
     {
         struct ActorPart *part = obj->part;
@@ -722,7 +722,7 @@ void slot_pos_offset(void *unused0, s16 idx, s32 *outX, s32 *outY, s32 *outZ)
     *outX = slot->baseX / 0x100;
     *outY = slot->baseY / 0x100;
     *outZ = slot->baseZ / 0x100;
-    offset_three_words(gWorld->battleMap, outX, outY, outZ, 0);
+    battle_map_world_to_screen(gWorld->battleMap, outX, outY, outZ, 0);
 }
 
 /* Looks through the slot's ring of 4 entries for an active one (flagF set) whose key matches *keyPtr,
@@ -756,7 +756,7 @@ u32 ring_release_key(struct BattleScript *script, void *unused1, u32 *key)
         {
             u8 off = count;
             struct SlotEntry *hit = script->slotTable->entries + off;
-            obj_detach_active(hit->obj);
+            sprite_hide(hit->obj);
             hit->inUse = 0;
             return 1;
         }
@@ -773,13 +773,13 @@ u32 cmd_mode_switch(void *unused0, void *unused1, u32 *cmd)
     switch ((s32)cmd[0])
     {
     case 0:
-        display_finish(0, -1);
+        battle_fade_resume(0, -1);
         break;
     case 1:
-        display_finish(1, -1);
+        battle_fade_resume(1, -1);
         break;
     case 2:
-        display_pause();
+        battle_fade_hold();
         break;
     }
     return 1;
@@ -808,7 +808,7 @@ u32 cmd_sub_start_ext(void *unused0, void *unused1, struct SubStartCmd *cmd)
     u32 limit = 0;
     if ((s32)cmd->mode > 1)
         limit = 0x7FFF;
-    draw_sprite_block(kind, limit, cmd->y, cmd->w, cmd->h);
+    battle_fade_start(kind, limit, cmd->y, cmd->w, cmd->h);
     return 1;
 }
 
@@ -821,7 +821,7 @@ u32 cmd_sub_start(void *unused0, void *unused1, struct SubStartCmd *cmd)
     u32 limit = 0;
     if ((s32)cmd->mode > 1)
         limit = 0x7FFF;
-    draw_sprite_small(kind, limit, cmd->y);
+    battle_fade_start_background(kind, limit, cmd->y);
     return 1;
 }
 
@@ -878,7 +878,7 @@ u32 cmd_slot_start_table(void *owner, void *rec, s32 *args)
     place = &gRomMotionTable[gWorld->pickedBattle->layout][args[0]];
     place_part_in_slot(args[0], gWorld->pickedBattle->enemies[args[0]].id, place->x, place->y, place->z,
                        place->flag, 0);
-    run_slot_script(args[0]);
+    load_slot_effects(args[0]);
     sprite_entry_update(slot->body.sprite);
     return 1;
 }
@@ -889,11 +889,11 @@ u32 cmd_noop(void *unused0, void *unused1, u32 *args)
     return 1;
 }
 
-/* Copy step: while the world is busy (is_state_busy), the node takes its saved value (posY) and
+/* Copy step: while the world is busy (is_unpacking), the node takes its saved value (posY) and
  * the copy waits (returns 0); once the world is free it returns 1 to go on. */
 u32 busy_state_copy(void *unused0, struct ScriptThread *thread)
 {
-    if ((u8)is_state_busy())
+    if ((u8)is_unpacking())
     {
         thread->pc = thread->cmdStart;
         return 0;

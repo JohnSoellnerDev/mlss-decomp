@@ -94,7 +94,7 @@ void start_child_chain(struct Actor *body)
         {
             sprite_set_action(body, 3, -1, 0);
             body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            apply_pose_to_parts(body);
+            sprite_copy_pose_to_ring(body);
             child = body->child;
             srcTime = &body->work.vars[0];
             srcA0 = &body->work.vars[1];
@@ -156,14 +156,14 @@ void float_above_focus(struct Actor *body)
     }
     if (body->flags.motion.done)
     {
-        obj_list_push_default(body);
+        contact_list_add_enemy(body);
         body->handlers[1] = bullet_bill_hit_by_jump;
         body->handlers[2] = bullet_bill_hit_by_hammer;
         body->u.dx = 0xFE00;
         if (body->part->hp != 0)
         {
             /* positions are 24.8 fixed point */
-            toFocus = (obj_last_x(world_focus(gWorld))) - body->baseX / 0x100;
+            toFocus = (battle_map_camera_x(world_focus(gWorld))) - body->baseX / 0x100;
             path_set_end(body, body->baseX / 0x100 + toFocus, body->baseY / 0x100, body->baseZ / 0x100, -1);
             path_set_accel(body, 0x100, 0xC);
         }
@@ -278,7 +278,7 @@ void start_pose_4(struct Actor *body)
     spawn_five_children(body);
     sprite_set_action(body, 4, -1, 0);
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    apply_pose_to_parts(body);
+    sprite_copy_pose_to_ring(body);
     play_sound(0x122, -1);
     body->state = anim_stop_if_sprite_active;
 }
@@ -333,7 +333,7 @@ void float_parts_spawn_part_child(struct Actor *body)
         body->child = child;
         child->flags.bits.noShadow = 1; /* child->flags */
         child->work.circle.radius = 0;
-        child->node = sprite_node_take();
+        child->node = draw_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = ACTOR_NODE(child);
         share_attack(child, body);
@@ -384,9 +384,10 @@ void orbit_parts_falling(struct Actor *body)
         angle = DIV((part_index * 3) << 5, 6) + 0x50;
         x = body->targetX + height_px * (gCosineTable[angle & 0xFF] / 0x40);
         y = body->targetY + (height_px * (gSineTable[angle & 0xFF] / 0x40)) / 2;
-        if (((obj_last_x(gWorld->battleMap) << 8) - 0x1000) < x &&
-            ((obj_last_x(gWorld->battleMap) << 8) + 0x10000) > x &&
-            (obj_last_y(gWorld->battleMap) << 8) < y && ((obj_last_y(gWorld->battleMap) << 8) + 0xC000) > y)
+        if (((battle_map_camera_x(gWorld->battleMap) << 8) - 0x1000) < x &&
+            ((battle_map_camera_x(gWorld->battleMap) << 8) + 0x10000) > x &&
+            (battle_map_camera_y(gWorld->battleMap) << 8) < y &&
+            ((battle_map_camera_y(gWorld->battleMap) << 8) + 0xC000) > y)
         {
             on_screen |= 1;
         }
@@ -469,7 +470,7 @@ void spawn_small_child(struct Actor *body)
         body->child = orbit;
         orbit->flags.bits.noShadow = 1;
         orbit->work.circle.radius = 0;
-        orbit->node = sprite_node_take();
+        orbit->node = draw_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
         share_attack(orbit, body);
@@ -515,9 +516,10 @@ void orbit_parts_gentle(struct Actor *body)
         angle = DIV((part_index * 3) << 5, 4) + 0x50;
         x = body->targetX + (gCosineTable[angle & 0xFF] / 0x40) * height_px;
         y = body->targetY + ((gSineTable[angle & 0xFF] / 0x40) * height_px) / 2;
-        if (((obj_last_x(gWorld->battleMap) << 8) - 0x1000) < x &&
-            ((obj_last_x(gWorld->battleMap) << 8) + 0x10000) > x &&
-            (obj_last_y(gWorld->battleMap) << 8) < y && ((obj_last_y(gWorld->battleMap) << 8) + 0xC000) > y)
+        if (((battle_map_camera_x(gWorld->battleMap) << 8) - 0x1000) < x &&
+            ((battle_map_camera_x(gWorld->battleMap) << 8) + 0x10000) > x &&
+            (battle_map_camera_y(gWorld->battleMap) << 8) < y &&
+            ((battle_map_camera_y(gWorld->battleMap) << 8) + 0xC000) > y)
         {
             on_screen |= 1;
         }

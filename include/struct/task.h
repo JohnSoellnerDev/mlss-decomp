@@ -63,7 +63,7 @@ struct TaskNode
     void (*fn)(struct TaskNode *);
     void *obj; /* the object the task works on */
     void *data;
-    s16 timer; /* list_add_task and the others clear it */
+    s16 timer; /* task_list_add and the others clear it */
     s16 x;
     s16 y;
     s16 index;

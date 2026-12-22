@@ -109,7 +109,7 @@ s32 resolve_contact_action(struct Actor *actor, struct Actor *target, s32 unused
                 {
                     if (hit & HIT_AVOIDED_WAITS)
                         target->state = actor_spring_home_delayed;
-                    body_set_pose(6, actor, -0x20, -0x18);
+                    battle_word_show(6, actor, -0x20, -0x18);
                     if (HIT_GET_STEP(hit) == 1)
                     {
                         target->timer = 5;
@@ -606,7 +606,7 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
     }
     attack = obj->attack;
     marker->jumpInit =
-        attack != NULL ? gActionCodes[gWorld->brosFlags.bits.carrying][attack->codes[0]][column] : 0;
+        attack != NULL ? gHeroPoseSprites[gWorld->brosFlags.bits.carrying][attack->codes[0]][column] : 0;
     if (attack != NULL && attack->codes[0] != 0)
     {
         if (kind == -1)
@@ -627,11 +627,11 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
         case 1:
         case 2:
             if ((part_flags & obj->hitStatus) == 0)
-                sprite_objects_obj_set_mode(marker, obj->hitStatus);
+                hero_hurt_start(marker, obj->hitStatus);
             break;
         case 0x100:
         case 0x200:
-            sprite_objects_obj_set_mode(marker, obj->hitStatus);
+            hero_hurt_start(marker, obj->hitStatus);
             break;
         }
     }

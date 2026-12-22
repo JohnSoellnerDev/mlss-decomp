@@ -158,7 +158,7 @@ void mario_hand_weak_throw(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     play_sound(0xAD, -1); /* plays sound 0xAD */
-    obj_release_node(mario->link.heroNode);
+    hidden_sprite_release(mario->link.heroNode);
     mario->link.heroNode = NULL;
     HERO_PLAY_ONCE(mario, 2, 0x2026);
     HERO_START_PATH(mario, 2);
@@ -208,7 +208,7 @@ void mario_hand_good_throw(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
 
     play_sound(0x9C, -1);
-    obj_release_node(mario->link.heroNode);
+    hidden_sprite_release(mario->link.heroNode);
     mario->link.heroNode = NULL;
     HERO_PLAY_ONCE(mario, 1, 0x2026);
     HERO_START_PATH(mario, 2);
@@ -413,7 +413,7 @@ void luigi_hand_weak_throw(struct Actor *self)
     sound_stop_song(0x87);
     sound_stop_song(0x156);
     play_sound(0x9B, -1);
-    obj_release_node(luigi->link.heroNode);
+    hidden_sprite_release(luigi->link.heroNode);
     luigi->link.heroNode = NULL;
     HERO_PLAY_ONCE(luigi, 2, 0x2055);
     HERO_START_PATH(luigi, 8);
@@ -464,7 +464,7 @@ void luigi_hand_good_throw(struct Actor *self)
 
     sound_stop_song(0x156);
     play_sound(0x9A, -1);
-    obj_release_node(luigi->link.heroNode);
+    hidden_sprite_release(luigi->link.heroNode);
     luigi->link.heroNode = NULL;
     HERO_PLAY_ONCE(luigi, 1, 0x2055);
     HERO_START_PATH(luigi, 1);

@@ -76,7 +76,7 @@ void tanoomba_strike_hop_down(struct Actor *obj)
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x3000, obj->target->part->homeY, obj->baseZ, 0x180);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = tanoomba_strike_touch;
         obj->handlers[1] = tanoomba_strike_hit_by_jump;
         obj->state = tanoomba_strike_choose_wait;
@@ -100,7 +100,7 @@ void tanoomba_strike_step_back(struct Actor *obj)
 
 void tanoomba_mimic_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         play_sound(0x55, -1);
         if (obj->work.aim.hero == 1)
@@ -142,7 +142,7 @@ void tanoomba_mimic_ready(struct Actor *obj)
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
         child->flags.bits.attached = 0;
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[0] = NULL;
         child->handlers[2] = tanoomba_tail_hit_by_hammer;
         child->state = NULL;
@@ -559,7 +559,7 @@ void tanoomba_strike_run(struct Actor *obj)
 
 void tanoomba_strike_hop_up(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->targetZ = 0x300;
@@ -586,7 +586,7 @@ void troopea_charge_run(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x800, obj->target->part->homeY, obj->baseZ, 0x200);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = troopea_touch;
         obj->handlers[1] = troopea_hit_by_jump;
         obj->state = troopea_charge_missed;
@@ -622,7 +622,7 @@ void paratroopea_dive_down(struct Actor *obj)
         obj->work.arc.dy = spanY;
         obj->timer = 0;
         obj->touchFlags.bits.hitOnce = 1;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = paratroopea_touch;
         obj->handlers[1] = paratroopea_hit_by_jump;
         obj->state = paratroopea_dive_fly;
@@ -640,7 +640,7 @@ void paratroopea_dive_fly(struct Actor *obj)
     obj->timer++;
     if (obj->timer > obj->work.arc.frames * 2)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->posX = 0x10000;
         obj->posY = obj->part->homeY;
         obj->posZ = obj->part->homeZ;
@@ -761,7 +761,7 @@ void troopea_charge_end(struct Actor *obj)
 
 void troopea_charge_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = troopea_charge_approach;

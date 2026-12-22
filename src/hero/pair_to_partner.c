@@ -281,7 +281,7 @@ void swing_adv_drop(struct Actor *self)
 
     if (mario->work.mash.landed != 0 && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
     {
-        body_set_pose(6, luigi, 0x16, 0);
+        battle_word_show(6, luigi, 0x16, 0);
         mario->work.mash.landed = 0;
     }
     mario->dh = (mario->dh * 217 - 0x4CCC) / 0x100;
@@ -339,7 +339,7 @@ void swing_adv_squash(struct Actor *self)
 
             if (step_in_window(luigi, zero, full))
             {
-                set_body_part(luigi, 3, 0, -0x10, 1);
+                hero_show_button(luigi, 3, 0, -0x10, 1);
                 if ((gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                     SET_TIMING_RESULT(luigi, TIMING_HIT);
             }
@@ -351,8 +351,8 @@ void swing_adv_squash(struct Actor *self)
                     gWorld->mode.bits.pressDone |= 3;
                     SET_TIMING_RESULT(luigi, TIMING_MISSED);
                     body_speed_reset(mario, luigi, target);
-                    display_flush();
-                    obj_free_parts(luigi);
+                    bros_undim_background();
+                    hero_hide_button(luigi);
                 }
                 else if (luigi->progress <= end && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
                 {
@@ -361,8 +361,8 @@ void swing_adv_squash(struct Actor *self)
                     {
                         SET_TIMING_RESULT(luigi, TIMING_MISSED);
                         body_speed_reset(mario, luigi, target);
-                        display_flush();
-                        obj_free_parts(luigi);
+                        bros_undim_background();
+                        hero_hide_button(luigi);
                     }
                 }
             }
@@ -518,9 +518,9 @@ void swing_adv_shake(struct Actor *self)
         {
             mario->work.mash.button = 0;
             body_speed_reset(mario, luigi, target);
-            obj_free_parts(luigi);
-            display_flush();
-            body_set_pose(2, mario, 0x28, -0x18);
+            hero_hide_button(luigi);
+            bros_undim_background();
+            battle_word_show(2, mario, 0x28, -0x18);
             if (drops->dropWeight0 <= (u32)rand_below(weightTotal, mt19937_next()))
                 itemId = drops->dropItem1;
             else
@@ -563,8 +563,8 @@ void swing_adv_shake(struct Actor *self)
     {
         play_sound(0x55, -1);
         body_speed_reset(mario, luigi, target);
-        obj_free_parts(luigi);
-        display_flush();
+        hero_hide_button(luigi);
+        bros_undim_background();
         SWING_ADV_HIT(self, mario, luigi, target, 0x2E47, swing_adv_good_bounce);
     }
 }
@@ -602,7 +602,7 @@ void swing_item_fly(struct Actor *self)
     path_step(self);
     if (self->flags.motion.done)
     {
-        obj_detach_active(self->sprite);
+        sprite_hide(self->sprite);
         self->state = swing_item_end;
     }
 }

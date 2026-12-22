@@ -692,8 +692,8 @@ struct SlotTable *init_obj_slot_table(struct SlotTable *table)
     entry = entries;
     MEM_FILL(0, entries, 0x40);
     find_or_alloc_obj_slots(7, 0x8001, 1, 0, 0, &slotMask, 0xF);
-    ensure_code_entry(0x8004);
-    alloc_code_entry(0x8004);
+    load_sprite_tiles(0x8004);
+    load_sprite_tile_map(0x8004);
     i = SLOT_TABLE_COUNT;
     for (; i > 0;)
     {
@@ -723,7 +723,7 @@ u8 cmd_spawn_obj(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s16
             sprite = entry->obj;
             if (SPRITE_ID(sprite) != 0x8004)
             {
-                obj_setup_load(sprite, 0x8004);
+                hidden_sprite_set_id(sprite, 0x8004);
             }
             obj_load_record(sprite, record, -1, NULL, 0);
             entry->objIndex = objIndex;

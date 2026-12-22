@@ -105,10 +105,10 @@ void swing_bros_grab(struct Actor *self)
         PRESS_SLOW_DOWN(luigi, promptStart, 40, mario, luigi, target);
         if (step_in_window(luigi, windowStart, windowEnd))
         {
-            set_body_part(mario, 1, 0, -0x28, 2);
+            hero_show_button(mario, 1, 0, -0x28, 2);
             if ((gSys.keys[1].pressed & A_BUTTON) != 0)
             {
-                body_set_pose(3, mario, 0x18, -0x18);
+                battle_word_show(3, mario, 0x18, -0x18);
                 SET_TIMING_RESULT(luigi, TIMING_HIT);
             }
         }
@@ -148,8 +148,8 @@ void swing_bros_missed_fall(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             s32 spriteOfsY = luigi->sprite->y;
-            path_set_end(luigi, obj_last_x(tracked_obj()) - 0x18, obj_last_y(tracked_obj()) + spriteOfsY, 0,
-                         -1);
+            path_set_end(luigi, battle_map_camera_x(tracked_obj()) - 0x18,
+                         battle_map_camera_y(tracked_obj()) + spriteOfsY, 0, -1);
             SET_JUMP_ARC(luigi, 0x28, 0x600);
         }
         self->state = swing_bros_missed_fly;
@@ -329,16 +329,16 @@ void swing_bros_spin_start(struct Actor *self)
     {                                                                                                 \
         if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)                                         \
         {                                                                                             \
-            display_flush();                                                                          \
-            obj_free_parts(mario);                                                                    \
+            bros_undim_background();                                                                  \
+            hero_hide_button(mario);                                                                  \
             if ((luigi)->work.queue.tooSoon)                                                          \
             {                                                                                         \
-                body_set_pose(6, mario, 0x16, -0x28);                                                 \
+                battle_word_show(6, mario, 0x16, -0x28);                                              \
                 if (ACTOR_ACTIVE(self))                                                               \
                     (self)->state = swing_bros_slip_throw;                                            \
                 return;                                                                               \
             }                                                                                         \
-            body_set_pose(1, mario, 0x16, -0x28);                                                     \
+            battle_word_show(1, mario, 0x16, -0x28);                                                  \
             if (ACTOR_ACTIVE(self))                                                                   \
                 (self)->state = throw;                                                                \
             return;                                                                                   \
@@ -416,8 +416,8 @@ void swing_bros_spin_fast(struct Actor *self)
     SWING_BROS_SPIN(self, mario, luigi, 0x700, 0xA00, swing_bros_throw_fast);
 
     /* out of laps: pick an occupied slot at random (reservoir sampling) */
-    obj_free_parts(mario);
-    display_flush();
+    hero_hide_button(mario);
+    bros_undim_background();
     obj_release(mario->child);
     occupied = 0;
     for (i = 0; i < 6; i++)

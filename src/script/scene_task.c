@@ -106,7 +106,7 @@ static inline u8 slot_countdown_inline(struct SlotTable *table, u8 idx)
         {
             struct SlotEntry *slot = &table->entries[idx];
 
-            obj_detach_active(slot->obj);
+            sprite_hide(slot->obj);
             slot->inUse = left;
             return 0;
         }
@@ -384,11 +384,11 @@ void world_scroll_step(struct BattleScript *script, struct BattleThread *thread)
         map = gWorld->battleMap;
         x = gWorld->scrollStartX + DIV(dx * dist, length);
         y = gWorld->scrollStartY - DIV(dy * dist, length);
-        set_obj_target(map, x, y);
+        battle_map_set_camera(map, x, y);
     }
     else
     {
-        set_obj_target(gWorld->battleMap, gWorld->scrollStartX + dx, gWorld->scrollStartY - dy);
+        battle_map_set_camera(gWorld->battleMap, gWorld->scrollStartX + dx, gWorld->scrollStartY - dy);
         gWorld->scrollProgress = 0;
         gWorld->scrollSpeed = 0;
         thread->thread.flags &= ~(SCRIPT_WAIT_SCROLL | BATTLE_SCRIPT_HOLD);
@@ -419,7 +419,7 @@ void world_target_motion(struct BattleScript *script)
         dy = 0;
         dx = state->shake.amplitude;
     }
-    add_obj_target_offset(gWorld->battleMap, dx, dy);
+    battle_map_move_camera(gWorld->battleMap, dx, dy);
     if (--script->state->shake.timer == 0)
     {
         struct ShakeCtrl *ctrl = &script->state->shakeCtrl.bits;
@@ -438,7 +438,7 @@ void world_target_motion(struct BattleScript *script)
     /* stopping, and a swing has just ended */
     if (cur->shakeCtrl.bits.stop == 1 && cur->shake.timer == cur->shake.period)
     {
-        set_obj_target(gWorld->battleMap, 0, 0);
+        battle_map_set_camera(gWorld->battleMap, 0, 0);
         script->state->shakeCtrl.bits.stop = 0;
     }
 }
@@ -951,7 +951,7 @@ u32 entry_flag_command(struct BattleScript *owner, void *unused, s32 *args)
                 entry = WORLD_SLOT_ACTOR(idx);
             else
                 entry = WORK_SLOT_ACTOR(idx);
-            obj_detach_active(entry->sprite);
+            sprite_hide(entry->sprite);
         }
         break;
     case 1:
@@ -1121,7 +1121,7 @@ u32 entry_mode_command(void *unused0, void *unused1, s32 *args)
                 entry = WORLD_SLOT_ACTOR(args[1]);
             else
                 entry = WORK_SLOT_ACTOR(args[1]);
-            obj_detach_active(entry->sprite);
+            sprite_hide(entry->sprite);
         }
         break;
     case 1:

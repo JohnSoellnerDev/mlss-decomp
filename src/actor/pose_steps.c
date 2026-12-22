@@ -56,7 +56,7 @@ void sniper_bill_fire_shoot(struct Actor *obj)
         obj_child_flags(obj, shot, 2);
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
-        obj_list_push_default(shot);
+        contact_list_add_enemy(shot);
         shot->handlers[1] = sniper_shot_hit_by_jump;
         shot->handlers[2] = sniper_shot_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
@@ -91,7 +91,7 @@ void sniper_bill_fire_launch(struct Actor *obj)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->dh = 1;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[1] = sniper_bill_hit_by_jump;
         obj->handlers[2] = sniper_bill_hit_by_jump;
         obj->touchFlags.bits.skipHurt = 1;
@@ -131,7 +131,7 @@ void sniper_bill_fire_fly(struct Actor *obj)
     }
     if (obj->posX < -0x20)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->posX = 0x11000;
         obj->posY = obj->work.line.homeY;
         obj->state = sniper_bill_fire_return;
@@ -205,7 +205,7 @@ s32 sniper_bill_hit_by_jump(struct Actor *obj, struct Actor *partner, s32 kind)
     found = jump_contact_check(obj);
     if (found != 0)
         return found;
-    obj_list_remove(obj);
+    contact_list_remove(obj);
     obj->sprite->oam.bits.flipX = 0;
     obj->targetX = obj->work.line.homeX;
     obj->targetY = obj->work.line.homeY;
@@ -293,7 +293,7 @@ void sniper_shot_fall(struct Actor *obj)
     sx = obj->posX / 0x100;
     sy = obj->posY / 0x100;
     sz = obj->posZ / 0x100;
-    offset_three_words_camera(&sx, &sy, &sz, 0);
+    world_to_screen(&sx, &sy, &sz, 0);
     if (sy > 0x110)
     {
         obj_release(obj);
@@ -332,7 +332,7 @@ void sniper_bill_fire_end(struct Actor *obj)
 
 void sniper_bill_fire_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = sniper_bill_fire_aim;
@@ -401,7 +401,7 @@ void glurp_spit_shoot(struct Actor *obj)
         shot->state = glurp_spittle_start;
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
-        obj_list_push_default(shot);
+        contact_list_add_enemy(shot);
         shot->handlers[0] = glurp_spittle_touch;
         shot->handlers[1] = glurp_spittle_hit_by_jump;
         shot->drawGroup = obj->drawGroup;
@@ -478,7 +478,7 @@ void glurp_strike_arrive(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x5C);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[2] = glurp_hit_by_hammer;
         sprite_set_action(obj, 4, 0, 0);
         obj->state = glurp_strike_wind_up;
@@ -570,7 +570,7 @@ void glurp_strike_wind_up(struct Actor *obj)
 
 void glurp_attack_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = glurp_attack_approach;
@@ -659,7 +659,7 @@ void glurp_strike_hit(struct Actor *obj)
 /* The arc is a parabola: the peak lies 0x1000 above the start, at half of the frames. */
 void goomdiver_hop_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         s32 distX;
         s32 distY;
@@ -667,7 +667,7 @@ void goomdiver_hop_start(struct Actor *obj)
         s32 curve;
         struct Actor *target;
 
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         play_sound(0xD8, -1);
         target = obj->target;
         obj->targetX = target->part->homeX;
@@ -842,9 +842,9 @@ void goomdiver_swim_aim(struct Actor *obj)
 
 void goomdiver_swim_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[2] = goomdiver_hit_by_hammer;
         obj->dh = obj->posZ / 0x100;
         obj->u.dx = obj->posX / 0x100;

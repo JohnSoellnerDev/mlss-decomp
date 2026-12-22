@@ -62,7 +62,7 @@ void motion_step_2(struct Actor *obj)
     {
         path_set_end(obj, obj->target->baseX / 0x100, obj->target->baseY / 0x100, 0, 0x100);
         path_set_speed(obj, 0x300);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->state = motion_step_3;
     }
 }
@@ -75,7 +75,7 @@ void motion_step_3(struct Actor *part)
     {
         path_set_end(part, HOME_PX(part->part), 0x100);
         path_set_speed(part, 0x380);
-        obj_list_remove(part);
+        contact_list_remove(part);
         part->state = motion_end;
     }
 }
@@ -114,7 +114,7 @@ void part_launch_a(struct Actor *obj)
         shot->attack = obj->attack;
         shot->target = obj->target;
         shot->target->mode.bits.hurt = 0;
-        obj_list_push_default(shot);
+        contact_list_add_enemy(shot);
         for (i = 1; i < 4; i++)
             shot->handlers[i] = NULL;
         shot->drawGroup = 3;
@@ -152,7 +152,7 @@ void part_launch_b(struct Actor *obj)
         part_child_flags(obj, shot);
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
-        obj_list_push_default(shot);
+        contact_list_add_enemy(shot);
         for (i = 1; i < 4; i++)
             shot->handlers[i] = NULL;
         shot->drawGroup = 3;
@@ -226,7 +226,7 @@ void part_fall(struct Actor *shot)
         shot->posZ = shot->part->body.baseZ;
         shot->dhStep = jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, shot->part->body.baseX - 0xE900,
                                      0x500, 0x2300, 0x4000, 0x280, 0x100, NULL);
-        obj_list_remove(shot);
+        contact_list_remove(shot);
         shot->state = part_sink;
     }
 }
@@ -311,11 +311,11 @@ u32 set_state_part_wait_ready_4(struct Actor *obj)
     return 1;
 }
 
-/* Wait state of a part set by set_state_part_wait_ready_8: holds until is_state_busy() clears, then
+/* Wait state of a part set by set_state_part_wait_ready_8: holds until is_unpacking() clears, then
  * plays sprite action 8 and moves on to part_hold_start. */
 void part_wait_ready_8(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
         obj->state = part_hold_start;
@@ -325,7 +325,7 @@ void part_wait_ready_8(struct Actor *obj)
 /* Once the game state is no longer busy, plays action 4 on the part and moves it on to part_hold_from_9c. */
 void part_wait_ready_4(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->state = part_hold_from_9c;
@@ -437,7 +437,7 @@ void part_launch_c(struct Actor *obj)
         part_child_flags(obj, shot);
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
-        obj_list_push_default(shot);
+        contact_list_add_enemy(shot);
         shot->handlers[1] = part_check_contact;
         shot->handlers[2] = part_check_contact;
         shot->drawGroup = obj->drawGroup;
@@ -454,7 +454,7 @@ void part_launch_c(struct Actor *obj)
     }
 }
 
-/* The task part_setup_render starts (task_create_list_48) to run part_refresh_tiles. */
+/* The task part_setup_render starts (draw_task_add) to run part_refresh_tiles. */
 struct PartTileTask
 {
     u8 filler0[4];
@@ -481,7 +481,7 @@ void part_track(struct Actor *obj)
         obj->posX = 0xF600;
         obj->posY = obj->part->body.baseY - 0x600;
         obj->posZ = obj->part->body.baseZ + 0x2A00;
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->state = part_land_check;
     }
 }
@@ -596,7 +596,7 @@ void part_offscreen(struct Actor *obj)
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenZ = obj->posZ / 0x100;
-    offset_three_words_camera(&screenX, &screenY, &screenZ, 0);
+    world_to_screen(&screenX, &screenY, &screenZ, 0);
     if (screenY > 0x110)
     {
         obj_release(obj);
@@ -621,7 +621,7 @@ void part_unlinked_idle(struct Actor *obj)
 /* Waits until no state is busy, then starts the part's ready action (2) and moves on to part_setup_sprite. */
 void part_wait_ready_2(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = part_setup_sprite;
@@ -892,7 +892,7 @@ void part_setup_render(struct Actor *obj)
     MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
-    task_create_list_48(part_refresh_tiles, obj);
+    draw_task_add(part_refresh_tiles, obj);
     obj->state = part_spawn_timed;
 }
 
@@ -988,7 +988,7 @@ void obj_init_unindexed(struct Actor *obj)
  * over to obj_init_unindexed. */
 void obj_start_motion_when_idle(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         MOVE_TO(obj, obj->work.vars[2] << 8, 0x6A00, obj->baseZ, 0x280);
         sprite_set_action(obj, 9, 0, 0);

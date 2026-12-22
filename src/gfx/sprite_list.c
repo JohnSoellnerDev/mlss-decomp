@@ -215,12 +215,12 @@ void sprite_frame_update(void)
         owner = node->part;
         if (owner == NULL || &owner->body != node)
         {
-            write_screen_entry(gWorld->battleMap, node);
+            battle_map_place_actor_sprite(gWorld->battleMap, node);
             continue;
         }
         if (owner->setup->spriteId == 0)
             continue;
-        write_screen_entry(gWorld->battleMap, node);
+        battle_map_place_actor_sprite(gWorld->battleMap, node);
         hero = node->part;
         if (hero == NULL || &hero->body != node || hero->id < 0)
             continue;
@@ -414,7 +414,7 @@ void update_sprite_list(void)
                 continue;
             }
         }
-        obj_release_node(entry);
+        hidden_sprite_release(entry);
         if (node->data != NULL)
         {
             heap_free(node->data);
@@ -464,7 +464,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
     gWorld->savedPart.turns.bits.dropState = h->turns.bits.dropState;
     anim_copy_state(h, &gWorld->savedPart);
     release_object(h);
-    task_list_remove(h);
+    part_leave_ring(h);
     MEM_FILL(0, h, 0x130);
     h->body.part = h;
     h->sprite = gWorld->savedPart.sprite;
@@ -499,7 +499,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
             h->body.next = gWorld->layers;
             gWorld->layers = &h->body;
             h->body.mode.bits.side = SIDE_HERO;
-            obj_setup_load(sprite, heroSetup->spriteId);
+            hidden_sprite_set_id(sprite, heroSetup->spriteId);
             obj_load_record(sprite, 0, -1, NULL, 0);
             kind = sprite->frameCount;
             pick = rand_below(kind, mt19937_next());
@@ -580,7 +580,7 @@ struct ActorPart *place_part_in_slot(u32 slot, s32 mode, s32 a2, s32 a3, s32 s0,
             u32 pick;
 
             sprite = gWorld->savedPart.sprite;
-            obj_setup_load(sprite, setupH);
+            hidden_sprite_set_id(sprite, setupH);
             obj_load_record(sprite, 0, -1, NULL, 0);
             kind = sprite->frameCount;
             pick = rand_below(kind, mt19937_next());
@@ -670,7 +670,7 @@ void release_object(struct ActorPart *part)
         }
         for (child = &part->body; child != NULL; child = child->child)
         {
-            obj_list_remove(child);
+            contact_list_remove(child);
         }
         set_state_word_1780(gWorld->cur, gWorld->enemiesLeft);
         part->body.mode.bits.side = SIDE_OUT;
@@ -1142,7 +1142,7 @@ void obj_release(struct Actor *obj)
         u32 onRelease;
 
         obj->mode.bits.hold = 0;
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         onRelease = (u32)obj->handler68;
         if (onRelease != 0 && onRelease != (u32)obj_release)
         {
@@ -1289,12 +1289,12 @@ void draw_sprite_nodes(void)
         if (node->layer != 0)
         {
             node->layer = oamLayer;
-            oam_list_rows_a(oamCursor, oamCount, oamLayer);
+            oam_nodes_copy_affine(oamCursor, oamCount, oamLayer);
             oamLayer--;
         }
         else
         {
-            oam_list_rows_b(oamCursor, oamCount);
+            oam_nodes_copy(oamCursor, oamCount);
         }
         for (child = node->chain; child != NULL; child = child->next)
         {
@@ -1304,7 +1304,7 @@ void draw_sprite_nodes(void)
             x = child->x / 256;
             y = child->y / 256;
             z = child->z / 256;
-            offset_three_words(gWorld->battleMap, &x, &y, &z, hidden);
+            battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, hidden);
             oamAttr = child->flags.bits.mode << 10;
             oam_place_points(&oamCursor, oamCount, x, y, z << 14, oamAttr, child->flags.bits.flip);
             if (!anyPlaced)
@@ -1433,7 +1433,7 @@ u16 *emit_active_parts_oam(u16 *oam)
                 screenX = child->x / 256;
                 screenY = child->y / 256;
                 screenZ = 0;
-                offset_three_words(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
+                battle_map_world_to_screen(gWorld->battleMap, &screenX, &screenY, &screenZ, 0);
                 if (screenX < -64 || screenY < -64 || screenX > 304 || screenY > 224)
                     continue;
                 src = gWorld->shadows[obj->showFlags.bits.shadow];
@@ -1457,7 +1457,7 @@ u16 *emit_active_parts_oam(u16 *oam)
         entryX = obj->baseX / 256 + obj->biasX;
         entryY = obj->baseY / 256;
         entryZ = 0;
-        offset_three_words(gWorld->battleMap, &entryX, &entryY, &entryZ, 0);
+        battle_map_world_to_screen(gWorld->battleMap, &entryX, &entryY, &entryZ, 0);
         if (entryX < -64 || entryY < -64 || entryX > 304 || entryY > 224)
             continue;
         frame = gWorld->shadows[obj->showFlags.bits.shadow];

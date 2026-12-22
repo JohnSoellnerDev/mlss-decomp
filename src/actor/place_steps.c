@@ -119,7 +119,7 @@ void spawn_phase_child(struct Actor *obj)
             obj_child_flags(obj, child, 1);
             child->handler68 = actor_end_attack;
             share_attack(child, obj);
-            obj_list_push_default(child);
+            contact_list_add_enemy(child);
             child->handlers[2] = lookup_slot_place_finish;
             child->work.roll.speed = obj->work.vars[0];
             MOVE_TO(child, obj->posX - 0x2000, first->part->homeY, obj->posZ + heightBias,
@@ -151,7 +151,7 @@ void spawn_phase_child(struct Actor *obj)
             obj_child_flags(obj, child, 1);
             child->handler68 = actor_end_attack;
             share_attack(child, obj);
-            obj_list_push_default(child);
+            contact_list_add_enemy(child);
             child->handlers[2] = lookup_slot_place_finish;
             child->work.roll.speed = obj->work.vars[0];
             MOVE_TO(child, obj->posX - 0x3000, second->part->homeY, obj->posZ + heightBias,
@@ -377,7 +377,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     pass_hit_flags(child, obj);
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
-    obj_list_push_default(child);
+    contact_list_add_enemy(child);
     child->handlers[0] = kind_place_or_finish;
     child->state = slide_step_to_target;
     child->targetX = sx;
@@ -466,8 +466,8 @@ void menu_cursor_place_step(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         newHp = menu_cursor_pos(obj->part->hp, obj->part->maxHp, 0xA);
-        popup_digit_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100,
-                          signed_byte_e4(obj->part), 1);
+        heal_popup_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100,
+                         signed_byte_e4(obj->part), 1);
         obj->part->hp = newHp;
         sprite_set_action(obj, 0, 0, 0);
         obj->state = phase_wait_idle;
@@ -489,7 +489,7 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner, s32 kind)
     case 0:
         newHp = menu_cursor_pos(owner->part->hp, owner->part->maxHp, 5);
         popupZ = signed_byte_e4(owner->part);
-        popup_digit_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
+        heal_popup_spawn(newHp - owner->part->hp, owner->baseX / 0x100, owner->baseY / 0x100, popupZ, 1);
         owner->part->hp = newHp;
         effect_spawn_at(0xF93, BASE_PX(owner), owner);
         obj_release(obj);
@@ -501,7 +501,7 @@ s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner, s32 kind)
         return 1;
     default:
         partner_link_update(obj, owner, 0xFF);
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         return 0;
     }
 }
@@ -671,7 +671,7 @@ void place_then_start_move(struct Actor *obj)
         play_sound(0x8C, -1); /* plays sound 0x8C */
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0xC00,
                 0x380);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = unlink_then_move_end;
         obj->handlers[1] = lookup_part_then_wait;
         obj->work.vars[0] = 0;
@@ -807,7 +807,7 @@ s32 lookup_part_b_then_prep(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         return slot;
     }
-    obj_list_remove(obj);
+    contact_list_remove(obj);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x1E;
     obj->state = loop_targets_then_move;
@@ -858,7 +858,7 @@ void pose_action5_prep_then_effect(struct Actor *obj)
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
         obj->handler68 = actor_end_attack;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[2] = lookup_part_b_then_prep;
         obj->state = effect_timer_step;
     }
@@ -868,10 +868,10 @@ void pose_action5_prep_then_effect(struct Actor *obj)
  * down. When the count runs out it puts the item back at the origin and clears obj's state. */
 void phase_wait_idle(struct Actor *obj)
 {
-    add_obj_target_offset(gWorld->battleMap, 1, 0);
+    battle_map_move_camera(gWorld->battleMap, 1, 0);
     if (--obj->u.dx <= 0)
     {
-        set_obj_target(gWorld->battleMap, 0, 0);
+        battle_map_set_camera(gWorld->battleMap, 0, 0);
         obj->state = NULL;
     }
 }
@@ -1122,7 +1122,7 @@ void set_anim_by_phase_b(struct Actor *obj)
  * counts obj->phase down, and once it reaches 0 hands the object over to periodic_spawn_step. */
 void wait_phase_world_update(struct Actor *obj)
 {
-    add_obj_target_offset(gWorld->battleMap, -1, 0);
+    battle_map_move_camera(gWorld->battleMap, -1, 0);
     if (--obj->u.dx <= 0)
     {
         obj->state = periodic_spawn_step;

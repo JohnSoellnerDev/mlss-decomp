@@ -57,7 +57,7 @@ void obj_spawn_part_chain(struct Actor *obj)
         chainObj->showFlags.bits.shadow = 0;
         /* obj->nodes is the list head: treat its address as a node whose next is the head */
         tail = ACTOR_NODE(chainObj);
-        take = sprite_node_take();
+        take = draw_node_take();
         chainObj->node = take;
         take->sprite = chainObj->sprite;
         take->chain = tail;
@@ -132,7 +132,7 @@ void obj_place_at_owner_target(struct Actor *obj)
     path_set_end(obj, part->homeX / 0x100, part->homeY / 0x100, part->homeZ / 0x100 + 4, 0x100);
     path_set_speed(obj, 0x300);
     obj->drawDepth = part->body.drawDepth - 1;
-    obj_list_push_default(obj);
+    contact_list_add_enemy(obj);
     obj->handlers[1] = callback_return_1;
     obj->state = obj_motion_then_place_part;
     play_sound(0x89, -1);
@@ -344,7 +344,7 @@ void obj_wait_motion_then_flags(struct Actor *obj)
 
     if (path_step(obj) == 0)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = callback_return_0;
         obj->handlers[2] = obj_link_or_cancel;
         obj->ground = 0;
@@ -409,7 +409,7 @@ void obj_wave_step_a(struct Actor *obj)
         if (++obj->timer > 5)
         {
             effect_spawn_at(0x2697, obj->u.dx / 2 + 0x19, 0x6C, 0, NULL);
-            obj_list_remove(obj);
+            contact_list_remove(obj);
             obj->work.scene.phase = 0;
             obj->timer = 0;
             obj->dhStep = (obj->work.scene.up * 2 - 1) * 0x300;
@@ -567,7 +567,7 @@ void obj_anim6_spawn_child(struct Actor *obj)
         {
             child->flags.bits.noShadow = 1;
         }
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[2] = obj_lookup_slot_or_place;
         child->state = obj_place_by_owner_kind;
         obj->state = obj_anim_d_if_active;
@@ -653,7 +653,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
             part->flags.bits.noShadow = 1;
         }
     }
-    obj_list_push_default(part);
+    contact_list_add_enemy(part);
     part->handlers[2] = obj_lookup_slot_or_place;
     effect_spawn_at(0x2716, BASE_PX(obj), obj);
     part->state = obj_place_by_owner_kind;
@@ -763,7 +763,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
     if (obj->sprite->flags.bits.mode == ANIM_HOLD_LAST && obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[1] = partner_link_update;
     }
     count = (s8)obj->target->drawDepth;
@@ -775,7 +775,7 @@ void obj_wait_blend_then_detach(struct Actor *obj)
     if (obj_blend_position(obj) == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->part->enemyState--;
         obj->state = obj_wait_scene_mode;
     }
@@ -1582,7 +1582,7 @@ void obj_spawn_child(struct Actor *obj)
         thrown->motionSpeed = 0x100;
         thrown->state = obj_setup_motion_from_scene;
         thrown->showFlags.bits.shadow = 2;
-        obj_list_push_default(thrown);
+        contact_list_add_enemy(thrown);
         thrown->handlers[1] = obj_query_contact_step;
         effect_spawn_at(0x28F8, BASE_PX(obj), obj);
         obj->state = obj_stop_anim_clear_cb;

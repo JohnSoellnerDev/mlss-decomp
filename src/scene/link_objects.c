@@ -165,7 +165,7 @@ void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
     tail->vx = 8;
     tail->vy = -2;
     tail->vz = 0;
-    spriteNode = sprite_node_take();
+    spriteNode = draw_node_take();
     chainObj->node = spriteNode;
     spriteNode->sprite = chainObj->sprite;
     spriteNode->chain = tail;
@@ -226,7 +226,7 @@ void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
     tail->vx = 8;
     tail->vy = -2;
     tail->vz = 0;
-    spriteNode = sprite_node_take();
+    spriteNode = draw_node_take();
     chainObj->node = spriteNode;
     spriteNode->sprite = chainObj->sprite;
     spriteNode->chain = tail;
@@ -554,7 +554,7 @@ void obj_remove_target(struct Actor *obj)
     path_set_end(link, link->vx, link->vy, link->vz, 0x100);
     path_set_speed(link, 0x400);
     sprite_set_action(link, 7, 0, 0);
-    obj_list_remove(link);
+    contact_list_remove(link);
     obj->state = obj_reset_when_free;
 }
 
@@ -589,7 +589,7 @@ void obj_move_to_scene_target(struct Actor *obj)
     obj->state = obj_select_callback;
     obj = obj->child->child;
     scene = obj->target->part;
-    obj_list_push_default(obj);
+    contact_list_add_enemy(obj);
     obj->handlers[0] = obj_claim_partner;
     obj->handlers[2] = obj_link_to_partner;
     path_set_end(obj, scene->homeX / 0x100 + 0x1C, scene->homeY / 0x100 + 1, scene->homeZ / 0x100 + 0x18,
@@ -738,7 +738,7 @@ void obj_timer_show(struct Actor *obj)
     {
         path_set_end(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
         path_set_speed(obj, gSlotMotion[obj->u.dx]);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = obj_step_path;
         obj->handlers[2] = obj_partner_step;
         obj->state = obj_release_when_motion_done;

@@ -1177,7 +1177,7 @@ void display_run_update(struct PaletteFader *obj, u32 fade)
     }
 }
 
-/* Pauses a menu: saves its running counter (unk34) in unk44 and clears it. display_pause calls this for
+/* Pauses a menu: saves its running counter (unk34) in unk44 and clears it. battle_fade_hold calls this for
  * the display's menu. */
 void display_save_frame_count(struct PaletteFader *obj)
 {

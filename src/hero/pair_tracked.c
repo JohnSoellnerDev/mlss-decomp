@@ -55,14 +55,16 @@ void hero_pair_place_both_tracked(struct Actor *self)
 
     if (ACTOR_ACTIVE(mario))
     {
-        path_set_end(mario, obj_last_x(focus_obj()) + 0x40, obj_last_y(focus_obj()) + 0x6E, 0, -1);
+        path_set_end(mario, battle_map_camera_x(focus_obj()) + 0x40, battle_map_camera_y(focus_obj()) + 0x6E,
+                     0, -1);
         path_set_speed(mario, 0x200);
     }
     HERO_REST_AND_END(mario);
 
     if (ACTOR_ACTIVE(luigi))
     {
-        path_set_end(luigi, obj_last_x(focus_obj()) + 0x1E, obj_last_y(focus_obj()) + 0x6E, 0, -1);
+        path_set_end(luigi, battle_map_camera_x(focus_obj()) + 0x1E, battle_map_camera_y(focus_obj()) + 0x6E,
+                     0, -1);
         path_set_speed(luigi, 0x200);
     }
     HERO_REST(luigi);
@@ -381,24 +383,24 @@ void hero_b_step_keys_d4a18(struct Actor *self)
                     body_speed_30(mario, luigi, target);
                 else
                     body_speed_100(mario, luigi, target);
-                sprite_objects_draw_obj_tiles(0x4C, 0xC);
+                bros_dim_background(0x4C, 0xC);
             }
 
             if (step_in_window(luigi, leadPart, end))
             {
                 if (gWorld->mode.bits.advance == ADVANCE_KNOWN)
-                    set_body_part(mario, 1, -22, 0, 0);
+                    hero_show_button(mario, 1, -22, 0, 0);
                 else if (gWorld->mode.bits.advance == ADVANCE_HINT)
-                    set_body_part(mario, 0xFF000000, -22, 0, 0);
+                    hero_show_button(mario, 0xFF000000, -22, 0, 0);
                 if ((gSys.keys[1].pressed & A_BUTTON) != 0)
                 {
-                    body_set_pose(7, mario, 8, -0x28);
-                    obj_free_parts(mario);
+                    battle_word_show(7, mario, 8, -0x28);
+                    hero_hide_button(mario);
                     press_mark_a_done();
                     if ((gWorld->mode.bits.pressOpen & ~1) == 0)
                     {
                         body_speed_reset(mario, luigi, target);
-                        display_flush();
+                        bros_undim_background();
                     }
                     SET_TIMING_RESULT(luigi, TIMING_HIT);
                 }
@@ -411,8 +413,8 @@ void hero_b_step_keys_d4a18(struct Actor *self)
                     press_mark_a_done();
                     SET_TIMING_RESULT(luigi, TIMING_MISSED);
                     body_speed_reset(mario, luigi, target);
-                    display_flush();
-                    obj_free_parts(mario);
+                    bros_undim_background();
+                    hero_hide_button(mario);
                 }
                 else if (luigi->progress <= end)
                 {
@@ -424,9 +426,9 @@ void hero_b_step_keys_d4a18(struct Actor *self)
                         {
                             SET_TIMING_RESULT(luigi, TIMING_MISSED);
                             body_speed_reset(mario, luigi, target);
-                            display_flush();
-                            obj_free_parts(mario);
-                            body_set_pose(6, mario, 8, -0x28);
+                            bros_undim_background();
+                            hero_hide_button(mario);
+                            battle_word_show(6, mario, 8, -0x28);
                         }
                     }
                 }
@@ -641,7 +643,8 @@ void hero_b_fx_place_tracked(struct Actor *self)
     luigi->child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     if (ACTOR_ACTIVE(luigi))
     {
-        path_set_end(luigi, obj_last_x(tracked_obj()) + 0xA0, obj_last_y(tracked_obj()) + 0x73, 0x55, -1);
+        path_set_end(luigi, battle_map_camera_x(tracked_obj()) + 0xA0,
+                     battle_map_camera_y(tracked_obj()) + 0x73, 0x55, -1);
         SET_JUMP_ARC(luigi, 0x5C, 0x433);
     }
     SET_TIMING_RESULT(luigi, TIMING_PENDING);

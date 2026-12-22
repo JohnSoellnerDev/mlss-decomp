@@ -70,7 +70,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *self)
         self->child = orbit;
         orbit->flags.bits.noShadow = 1;
         orbit->work.circle.radius = 0;
-        orbit->node = sprite_node_take();
+        orbit->node = draw_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = self->attack;
@@ -223,7 +223,7 @@ void focus_follow_spawn_orbit_child_b(struct Actor *self)
                           self->baseZ / 0x100, 1, 1);
         self->child = orbit;
         orbit->work.circle.radius = 0;
-        orbit->node = sprite_node_take();
+        orbit->node = draw_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = self->attack;
@@ -365,7 +365,7 @@ void focus_follow_spawn_orbit_child_c(struct Actor *self)
                           self->baseZ / 0x100, 1, 1);
         self->child = orbit;
         orbit->work.circle.radius = 0;
-        orbit->node = sprite_node_take();
+        orbit->node = draw_node_take();
         orbit->node->sprite = orbit->sprite;
         orbit->node->chain = ACTOR_NODE(orbit);
         orbit->attack = self->attack;
@@ -545,7 +545,7 @@ void start_parts_after_32(struct Actor *self)
             part->work.vars[0] = self->work.vars[0];
             part->work.vars[1] = self->work.vars[1];
             part->work.vars[2] = self->work.vars[2];
-            obj_list_push_default(part);
+            contact_list_add_enemy(part);
             part->handlers[1] = lookup_part_or_wait;
             part->handlers[2] = NULL;
             if (entry == self->part)
@@ -577,7 +577,7 @@ void drop_to_focus(struct Actor *self)
     }
     if (self->sprite->x < -0x30)
     {
-        self->posX = (obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
+        self->posX = (battle_map_camera_x(gWorld->battleMap) << 8) + (0x120 << 8);
         self->posY = self->part->homeY;
         /* the parts form a ring that ends at the self's own record */
         node = self->part->link;
@@ -585,7 +585,7 @@ void drop_to_focus(struct Actor *self)
         for (;;)
         {
             part = &node->body;
-            obj_list_remove(part);
+            contact_list_remove(part);
 
             part->mode.bits.noContact = 0;
             part->target = 0;
@@ -610,7 +610,7 @@ void drop_to_focus(struct Actor *self)
     }
 }
 
-/* Loads picture gTileHalfTable[picture] (the next one when gSys.gbPlayer is set) as a 16-colour palette
+/* Loads picture gPictureOffsets[picture] (the next one when gSys.gbPlayer is set) as a 16-colour palette
  * into OBJ palette (first palette of entry `entry`'s part) + entry, and marks that palette dirty
  * in gSys.objPalDirty. */
 void load_obj_palette_picture(s32 entry, s32 picture)
@@ -623,7 +623,7 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     while (((paletteMask >> palette) & 1) == 0)
         palette++;
     palette += entry;
-    MEM_COPY(picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? picture + 1 : picture]), OBJ_PALETTE(palette),
+    MEM_COPY(picture_entry(gPictureOffsets[gSys.gbPlayer != 0 ? picture + 1 : picture]), OBJ_PALETTE(palette),
              0x20);
     gSys.objPalDirty |= 1 << palette;
 }
@@ -691,7 +691,7 @@ void start_parts_after_16(struct Actor *self)
             part->work.vars[0] = self->work.vars[0];
             part->work.vars[1] = self->work.vars[1];
             part->work.vars[2] = self->work.vars[2];
-            obj_list_push_default(part);
+            contact_list_add_enemy(part);
             part->handlers[1] = lookup_part_or_wait;
             part->handlers[2] = NULL;
             if (hero == self->part)
@@ -723,7 +723,7 @@ void drop_to_focus_b(struct Actor *self)
     }
     if (self->sprite->x < -0x30)
     {
-        self->posX = (obj_last_x(gWorld->battleMap) << 8) + (0x120 << 8);
+        self->posX = (battle_map_camera_x(gWorld->battleMap) << 8) + (0x120 << 8);
         self->posY = self->part->homeY;
         /* the parts form a ring that ends at the self's own record */
         node = self->part->link;
@@ -731,7 +731,7 @@ void drop_to_focus_b(struct Actor *self)
         for (;;)
         {
             part = &node->body;
-            obj_list_remove(part);
+            contact_list_remove(part);
 
             part->mode.bits.noContact = 0;
             part->target = 0;
@@ -913,7 +913,7 @@ void begin_tile_update(struct Actor *self)
     MEM_COPY(OBJ_PALETTE(15), gWorkBuf->savedPalettes[15], 0x20);
     gModelCtx->palSlots[14] = gModelCtx->palSlots[15];
     gModelCtx->palSlots[15] |= 0xFFFF;
-    task_create_list_48(update_layer_tiles, self);
+    draw_task_add(update_layer_tiles, self);
     self->state = update_pose_if_shown;
 }
 

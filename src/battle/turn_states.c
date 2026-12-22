@@ -134,7 +134,7 @@ void world_objects_tick(struct TaskNode *owner)
             part->body.handler68(&part->body);
         if (part->body.sprite != NULL)
         {
-            obj_list_remove(&part->body);
+            contact_list_remove(&part->body);
             part->body.u.dx = 0;
             part->body.dy = 0;
             part->body.dh = 0;
@@ -145,7 +145,7 @@ void world_objects_tick(struct TaskNode *owner)
             part->body.handler54 = NULL;
         }
     }
-    clear_list_entries();
+    release_added_tiles();
     if (gWorld->heroesLeft == 0 || gWorld->enemiesLeft == 0)
     {
         next = state_wait_free_slots;
@@ -290,7 +290,7 @@ void state_start(struct TaskNode *owner)
     s32 kind;
 
     battler = gWorld->active;
-    sprite_load_active_tables();
+    load_all_slot_effects();
     kind = owner->step;
     next = state_wait_menu;
     if (kind != 0)
@@ -363,16 +363,16 @@ void state_move(struct TaskNode *owner)
     switch (kind)
     {
     case 1:
-        popup_digit_spawn(owner->x, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), kind);
+        heal_popup_spawn(owner->x, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), kind);
         break;
     case 2:
-        popup_digit_spawn(owner->y, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), 1);
+        heal_popup_spawn(owner->y, body->baseX / 0x100, body->baseY / 0x100, signed_byte_e4(bro), 1);
         break;
     case 3:
-        popup_digit_spawn(owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4, signed_byte_e4(bro),
-                          1);
-        popup_digit_spawn(owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4, signed_byte_e4(bro),
-                          1);
+        heal_popup_spawn(owner->x, body->baseX / 0x100 + 0xC, body->baseY / 0x100 + 4, signed_byte_e4(bro),
+                         1);
+        heal_popup_spawn(owner->y, body->baseX / 0x100 - 0xC, body->baseY / 0x100 - 4, signed_byte_e4(bro),
+                         1);
         break;
     }
     if (owner->step & 1)
@@ -406,11 +406,11 @@ void state_wait_menu(struct TaskNode *owner)
         owner->fn = figure_pair_begin;
         return;
     }
-    sprite_load_active_tables();
+    load_all_slot_effects();
     if ((battler->status & STATUS_POISONED) != 0 && battler->turns.b.byte0.bits.poison != 1)
     {
         hero_random_offset(&battler->body);
-        draw_obj_pose(&battler->body);
+        actor_show_hit(&battler->body);
         owner->fn = state_obj_wait_then_select;
         return;
     }
@@ -526,7 +526,7 @@ void state_camera(struct TaskNode *owner)
     struct ActorPart *bro2;
 
     battler = gWorld->active;
-    if (((u8)is_state_busy()) != 0)
+    if (((u8)is_unpacking()) != 0)
         return;
     if (battler->body.mode.bits.side == SIDE_ENEMY)
     {
@@ -539,7 +539,7 @@ void state_camera(struct TaskNode *owner)
             if (bro2 != NULL && bro2->body.mode.bits.side == SIDE_HERO)
                 bro2->body.attack = NULL;
             gWorld->ko.bits.acted = 0;
-            noop_stub_080826AC();
+            load_next_action_nop();
             /* the saved state, run by state_call_saved_if_flag and the like */
             gWorkBuf->savedState = state_menu_open_active;
             owner->fn = state_menu_open_active;
@@ -565,7 +565,7 @@ void state_camera(struct TaskNode *owner)
    active one, sets that figure to mode 2 and hands the owner to state_fig_active_call. */
 void state_message(struct TaskNode *owner)
 {
-    if ((u8)is_state_busy())
+    if ((u8)is_unpacking())
         return;
     if (gWorld->displayFlags.bits.heroJumps)
         return;
@@ -1537,7 +1537,7 @@ void hero_select_frame(struct TaskNode *owner)
     gWorld->item = gWorld->items[cursor];
     item = gWorld->item;
     gWorld->usedItem = &gItemTable[item];
-    if (!(u8)is_state_busy())
+    if (!(u8)is_unpacking())
     {
         switch (gWorld->usedItem->kind)
         {
@@ -1835,7 +1835,7 @@ void hero_marker_create(struct TaskNode *owner)
     if (gWorld->cursorObj->motionLeft != 0)
         return;
     figSlot = gWorld->slots;
-    gWorld->targetMarks = sprite_node_take();
+    gWorld->targetMarks = draw_node_take();
     gWorld->targetMarks->sprite = spawn_obj_by_id(0x7001, 0x16, 1, 1);
     sprite_entry_update(gWorld->targetMarks->sprite);
     mode = gWorld->targetMode;
@@ -2159,7 +2159,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
             place_at_active(0xF);
             gWorld->active->body.touchFlags.menu.inList = 0;
             if (gWorld->markerSprite != NULL)
-                obj_detach_active(gWorld->markerSprite);
+                sprite_hide(gWorld->markerSprite);
         }
         else
         {
@@ -2191,7 +2191,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
         gWorld->savedRow[broIndex][LIST_ITEMS] = gWorld->listRow[LIST_ITEMS];
         if (gWorld->markerSprite != NULL)
         {
-            obj_release_node(gWorld->markerSprite);
+            hidden_sprite_release(gWorld->markerSprite);
             gWorld->markerSprite = NULL;
         }
         bro1 = gWorld->fig[0];
@@ -2226,7 +2226,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
             /* back out to the command blocks */
             if (gWorld->markerSprite != NULL)
             {
-                obj_release_node(gWorld->markerSprite);
+                hidden_sprite_release(gWorld->markerSprite);
                 gWorld->markerSprite = NULL;
             }
             hero_actor_stand(broActor);

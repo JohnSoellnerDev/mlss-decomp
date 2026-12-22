@@ -55,9 +55,9 @@ void build_part_chain(struct Actor *body)
         part = obj_spawn_linked(part, 0x4033, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
-        obj_list_push_default(part);
+        contact_list_add_enemy(part);
         link = ACTOR_NODE(part);
-        part->node = sprite_node_take();
+        part->node = draw_node_take();
         part->node->sprite = part->sprite;
         part->node->chain = link;
         for (i = 0; i < 8; i++)
@@ -71,7 +71,7 @@ void build_part_chain(struct Actor *body)
         part = obj_spawn_linked(part, 0x4033, NULL);
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
-        obj_list_push_default(part);
+        contact_list_add_enemy(part);
         play_sound(0xD5, -1);
         body->state = NULL;
     }
@@ -470,7 +470,7 @@ void build_twin_part_chain(struct Actor *body)
         sprite->scaleY = 4;
         sprite->scaleX = 4;
         node = ACTOR_NODE(trail);
-        trail->node = sprite_node_take();
+        trail->node = draw_node_take();
         trail->node->sprite = trail->sprite;
         trail->node->chain = ACTOR_NODE(trail);
         for (i = 1; i < 20; i++)
@@ -569,8 +569,8 @@ void move_base_toward_target(struct Actor *body)
         }
         if (body->targetZ == body->dh << 8)
         {
-            obj_list_push_default(body);
-            obj_list_push_default(body->child);
+            contact_list_add_enemy(body);
+            contact_list_add_enemy(body->child);
             body->child->handlers[0] = link_to_partner_fx;
             body->handlers[0] = link_to_partner_fx;
             play_sound(0x10F, -1);

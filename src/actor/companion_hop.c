@@ -52,7 +52,7 @@ void spawn_child_pose(struct Actor *body)
         child->target = body->target;
         child->handler68 = actor_end_attack;
         child->attack = body->attack;
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->drawGroup = 0xFF;
         pass_hit_flags(child, body);
         pass_work(child, body);
@@ -210,7 +210,7 @@ s32 try_lookup_slot(struct Actor *body, struct Actor *partner, s32 kind)
         body->u.dx /= 2;
         body->dy = 0;
         body->dh = 0;
-        obj_list_remove(body);
+        contact_list_remove(body);
     }
     return 0;
 }

@@ -31,14 +31,14 @@ static inline void *map_table_palette(u32 glyph)
 
 static inline void *picture_palette(u32 picture)
 {
-    return picture_entry(gTileHalfTable[gSys.gbPlayer != 0 ? picture + 1 : picture]);
+    return picture_entry(gPictureOffsets[gSys.gbPlayer != 0 ? picture + 1 : picture]);
 }
 
 /* Size of the background palettes that belong to a picture (its third entry). */
 static inline s32 picture_palette_size(u32 picture)
 {
-    u32 *end = (u32 *)(gPictureArchiveData + gTileHalfTable[picture + 3] * 4);
-    u32 *start = (u32 *)(gPictureArchiveData + gTileHalfTable[picture + 2] * 4);
+    u32 *end = (u32 *)(gPictureArchiveData + gPictureOffsets[picture + 3] * 4);
+    u32 *start = (u32 *)(gPictureArchiveData + gPictureOffsets[picture + 2] * 4);
 
     return *end - *start;
 }

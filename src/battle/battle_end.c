@@ -59,7 +59,7 @@ u32 process_object_chain(void)
     {
         if (obj->attacker != 0)
         {
-            draw_obj_pose(obj);
+            actor_show_hit(obj);
             modes |= obj_mode_bit(obj);
         }
     }
@@ -126,7 +126,7 @@ void world_mode_step(struct TaskNode *owner)
     u32 step;
     u32 steps;
 
-    if ((u8)is_state_busy() != 0)
+    if ((u8)is_unpacking() != 0)
         return;
     if (gWorld->displayFlags.bits.heroJumps)
         return;
@@ -295,7 +295,7 @@ void state_hero_anim_begin(struct TaskNode *owner)
     }
     owner->index = index;
     owner->fn = state_place_sprite_at_obj;
-    load_table_entries(gEffectCodeTable[(u16)owner->index]);
+    load_effect_sprites(gItemEffects[(u16)owner->index]);
 }
 
 /*
@@ -303,7 +303,7 @@ void state_hero_anim_begin(struct TaskNode *owner)
  * state_check_slots. When the acting object is no hero (id >= 0) it clears cur flag 0x200
  * and queues 0x4000. Otherwise it clears cur flag 8 and queues 0x80; if perfect is set
  * and both figures stand on the field (SIDE_HERO) and can both act, it asks
- * hero_select_index for a pick: with one (1 or 2) it stores it in soloCount / brosCount and goes
+ * bros_move_count_perfect for a pick: with one (1 or 2) it stores it in soloCount / brosCount and goes
  * on to state_queue_texts instead, without one it clears perfect. Always clears showButtons.
  */
 void state_choose_hero(struct TaskNode *owner)
@@ -331,7 +331,7 @@ void state_choose_hero(struct TaskNode *owner)
         if (figA->body.mode.bits.side == SIDE_HERO && figB->body.mode.bits.side == SIDE_HERO &&
             !(figA->status & STATUS_NO_TURN) && !(figB->status & STATUS_NO_TURN))
         {
-            pick = hero_select_index();
+            pick = bros_move_count_perfect();
         }
         if (pick != 0)
         {
@@ -597,22 +597,22 @@ void state_setup_status_display(struct TaskNode *owner)
 
     if (gWorld->ko.bits.state != KO_NONE)
     {
-        draw_sprite_block(4, 0, 0x20, 0xFF, gWorld->fig[gWorld->ko.bits.hero]->sprite->palMask);
+        battle_fade_start(4, 0, 0x20, 0xFF, gWorld->fig[gWorld->ko.bits.hero]->sprite->palMask);
         glyphIndex = gGlyphIndexTable[0];
     }
     else
     {
-        draw_sprite_block(4, 0, 0x20, 0xFF, 0);
+        battle_fade_start(4, 0, 0x20, 0xFF, 0);
         glyphIndex = gGlyphIndexTable[0];
     }
-    queue_display_entry(2, map_table_entry(glyphIndex), (void *)0x06008000, 0xE40, NULL, 0);
-    ensure_code_entry(0x7002);
-    ensure_code_entry(MARIO_FIG_SPRITE);
-    ensure_code_entry(LUIGI_FIG_SPRITE);
-    ensure_code_entry(0x401F);
-    alloc_code_entry(MARIO_FIG_SPRITE);
-    alloc_code_entry(LUIGI_FIG_SPRITE);
-    alloc_code_entry(0x401F);
+    queue_tile_upload(2, map_table_entry(glyphIndex), (void *)0x06008000, 0xE40, NULL, 0);
+    load_sprite_tiles(0x7002);
+    load_sprite_tiles(MARIO_FIG_SPRITE);
+    load_sprite_tiles(LUIGI_FIG_SPRITE);
+    load_sprite_tiles(0x401F);
+    load_sprite_tile_map(MARIO_FIG_SPRITE);
+    load_sprite_tile_map(LUIGI_FIG_SPRITE);
+    load_sprite_tile_map(0x401F);
     owner->timer = 12;
     owner->fn = state_load_record_when_free;
 }

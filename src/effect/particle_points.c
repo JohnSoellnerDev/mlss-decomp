@@ -99,7 +99,7 @@ enum FxWait
 {
     FX_WAIT_END = -1, /* the script is over */
     FX_WAIT_OWNER_IDLE = -2, /* until the owner has no state left to run */
-    FX_WAIT_NOT_BUSY = -3, /* until is_state_busy() is false */
+    FX_WAIT_NOT_BUSY = -3, /* until is_unpacking() is false */
     FX_WAIT_OWNER_LANDED = -4, /* until the owner is at its target height */
 };
 
@@ -338,7 +338,7 @@ static inline s32 model_find_vertex(const struct Vec3 **verts, const struct Vec3
         s32 id = (gItemTable[indexMask & *(vu8 *)&obj->part->enemyState].icon & 7) + SPRITE_ITEM; \
                                                                                                   \
         *spawnId = id;                                                                            \
-        ensure_code_entry(id);                                                                    \
+        load_sprite_tiles(id);                                                                    \
     }
 
 /* Aims 0x40 px in front of the bros: past the point between them, or past the one that is still up. */
@@ -410,7 +410,7 @@ void popple_steal_dash(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = popple_steal_touch;
         obj->handlers[2] = popple_steal_hit_by_hammer;
         obj->targetX = obj->target->part->homeX;
@@ -456,7 +456,7 @@ void popple_steal_show_loot(struct Actor *obj)
 {
     struct Actor *itemSprite;
 
-    if (is_state_busy())
+    if (is_unpacking())
     {
         return;
     }
@@ -611,14 +611,14 @@ void used_item_fly(struct Actor *item)
     path_step(item);
     if (item->flags.bits.absTarget)
     {
-        effect_spawn_at(gEffectCodeTable[(*pw)->item], target->posX / 0x100, target->posY / 0x100 + 2,
+        effect_spawn_at(gItemEffects[(*pw)->item], target->posX / 0x100, target->posY / 0x100 + 2,
                         target->posZ / 0x100 - 2, target);
         switch ((*pw)->usedItem->kind - 1)
         {
         case 0: /* HP */
             cursor = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
-            popup_digit_spawn(cursor - target->part->hp, target->baseX / 0x100, target->baseY / 0x100,
-                              target->ofsZ, 1);
+            heal_popup_spawn(cursor - target->part->hp, target->baseX / 0x100, target->baseY / 0x100,
+                             target->ofsZ, 1);
             target->part->hp = cursor;
             break;
         case 1: /* cure: clear the status ailments */
@@ -632,18 +632,18 @@ void used_item_fly(struct Actor *item)
             break;
         case 10: /* SP */
             cursor = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
-            popup_digit_spawn(cursor - target->part->bp, target->baseX / 0x100, target->baseY / 0x100,
-                              target->ofsZ, 1);
+            heal_popup_spawn(cursor - target->part->bp, target->baseX / 0x100, target->baseY / 0x100,
+                             target->ofsZ, 1);
             target->part->bp = cursor;
             break;
         case 11: /* HP and SP */
             cursor = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
-            popup_digit_spawn(cursor - target->part->bp, target->baseX / 0x100 - 0xC,
-                              target->baseY / 0x100 - 4, target->ofsZ, 1);
+            heal_popup_spawn(cursor - target->part->bp, target->baseX / 0x100 - 0xC,
+                             target->baseY / 0x100 - 4, target->ofsZ, 1);
             target->part->bp = cursor;
             cursor = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
-            popup_digit_spawn(cursor - target->part->hp, target->baseX / 0x100 + 0xC,
-                              target->baseY / 0x100 + 4, target->ofsZ, 1);
+            heal_popup_spawn(cursor - target->part->hp, target->baseX / 0x100 + 0xC,
+                             target->baseY / 0x100 + 4, target->ofsZ, 1);
             target->part->hp = cursor;
             break;
         case 12: /* stat boost A */
@@ -689,7 +689,7 @@ void popple_throw_item_release(struct Actor *obj)
             item->handler68 = actor_end_attack;
             item->attack = obj->attack;
             item->target = obj->target;
-            obj_list_push_default(item);
+            contact_list_add_enemy(item);
             item->handlers[0] = thrown_item_caught;
             item->work.args.delay = obj->work.args.delay;
             item->work.args.speed = obj->work.args.speed;
@@ -744,7 +744,7 @@ void popple_rush_dash(struct Actor *obj)
     if (--obj->timer < 0)
     {
         play_sound(0x11A, -1);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = popple_rush_touch;
         obj->handlers[1] = popple_rush_hit_by_jump;
         obj->targetX = obj->target->part->homeX;
@@ -768,7 +768,7 @@ void popple_rush_step_back(struct Actor *obj)
         if (--obj->timer < 0)
         {
             sound_stop_song(0x11A);
-            obj_list_remove(obj);
+            contact_list_remove(obj);
             aim_past_bros(obj);
             obj->flags.bits.absTarget = 1;
             obj->motionSpeed = 0x200;
@@ -947,7 +947,7 @@ s32 popple_random_attack(struct Actor *obj)
 
 void popple_rush_wait(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         obj->state = popple_rush_walk_up;
     }
@@ -988,7 +988,7 @@ void popple_use_item_take(struct Actor *obj)
         held &= 0x7F;
         gWorld->item = held;
         gWorld->usedItem = &gItemTable[held];
-        sprite_load_tables(held);
+        load_item_sprites(held);
         obj->motionSpeed = 0x100;
         obj->state = popple_use_item_wind_up;
     }
@@ -997,7 +997,7 @@ void popple_use_item_take(struct Actor *obj)
 /* Waits until nothing else is going on in the battle. */
 void popple_steal_wait(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         obj->state = popple_steal_walk_up;
     }
@@ -1005,7 +1005,7 @@ void popple_steal_wait(struct Actor *obj)
 
 void popple_throw_item_wind_up(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -1043,7 +1043,7 @@ void popple_use_item_swing(struct Actor *obj)
 
 void popple_use_item_toss(struct Actor *obj)
 {
-    if (obj->sprite->flags.bits.animDone && is_state_busy() == 0)
+    if (obj->sprite->flags.bits.animDone && is_unpacking() == 0)
     {
         actor_toss_used_item(obj);
         obj->attack = NULL;
@@ -1078,7 +1078,7 @@ void point_model_spawn(u32 x, u32 y, u32 z, u32 frames, void (*step)(struct Poin
     s32 angle;
     s32 value;
 
-    model = task_create_list_44(step);
+    model = model_task_add(step);
     model->x = x;
     model->y = y;
     model->z = z;
@@ -1138,7 +1138,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             return NULL;
         if (owner->sprite == NULL)
             return NULL;
-        obj_detach_active(owner->sprite);
+        sprite_hide(owner->sprite);
         break;
     case FX_OP_OWNER_REMOVE:
         if (owner == NULL)
@@ -1147,16 +1147,16 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         if (data == NULL)
             return NULL;
         data->battleFlags.bits.goingDown = 0;
-        task_list_remove(data);
+        part_leave_ring(data);
         set_cur_flags_pending(0x2000);
         break;
     case FX_OP_DIM:
-        draw_sprite_small(4, (u16)x, y);
-        countdown = task_create_list_40(fx_dim_countdown);
+        battle_fade_start_background(4, (u16)x, y);
+        countdown = blocking_task_add(fx_dim_countdown);
         countdown->timer = h;
         return countdown;
     case FX_OP_DIM_END:
-        display_finish(1, -1);
+        battle_fade_resume(1, -1);
         break;
     default:
         if ((type & 0xF000) == 0xF000)
@@ -1233,7 +1233,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             routine(&local);
             if (local.fn != NULL)
             {
-                task = task_create_list_40(local.fn);
+                task = blocking_task_add(local.fn);
                 next = task->next;
                 *task = local;
                 task->next = next;
@@ -1268,7 +1268,7 @@ void fx_script_step(struct EffectTask *fx)
                 return;
             break;
         case FX_WAIT_NOT_BUSY:
-            if ((u8)is_state_busy())
+            if ((u8)is_unpacking())
                 return;
             break;
         case FX_WAIT_OWNER_LANDED:
@@ -1289,27 +1289,27 @@ void fx_script_step(struct EffectTask *fx)
                 if (data != NULL)
                 {
                     data->battleFlags.bits.goingDown = 0;
-                    task_list_remove(data);
+                    part_leave_ring(data);
                     set_cur_flags_pending(0x2000);
                 }
             }
             break;
         case FX_OP_OWNER_DETACH:
             if (fx->u.owner != NULL && fx->u.owner->part != NULL)
-                obj_detach_active(fx->u.owner->sprite);
+                sprite_hide(fx->u.owner->sprite);
             break;
         case FX_OP_DIM:
             /* only one at a time: gWorld[0xC] bit 1 is cleared by FX_OP_DIM_END */
             if (!gWorld->brosFlags.bits.dimmed)
             {
-                draw_sprite_small(4, (u16)args[0], args[1]);
-                ((struct TaskNode *)task_create_list_40(fx_dim_countdown))->timer = args[2];
+                battle_fade_start_background(4, (u16)args[0], args[1]);
+                ((struct TaskNode *)blocking_task_add(fx_dim_countdown))->timer = args[2];
                 gWorld->brosFlags.bits.dimmed = 1;
             }
             args += 3;
             break;
         case FX_OP_DIM_END:
-            display_finish(1, -1);
+            battle_fade_resume(1, -1);
             gWorld->brosFlags.bits.dimmed = 0;
             break;
         case FX_OP_LIGHT_START:
@@ -1363,7 +1363,7 @@ void fx_script_step(struct EffectTask *fx)
             args += 2;
             break;
         case FX_OP_PICTURE_TILES:
-            task_push_list_50(fx_picture_copy_tiles, args);
+            vblank_task_add(fx_picture_copy_tiles, args);
             args += 3;
             break;
         case FX_OP_OWNER_TILES:
@@ -1379,7 +1379,7 @@ void fx_script_step(struct EffectTask *fx)
         {
             struct Actor *owner = fx->u.owner;
 
-            ((struct TaskNode *)task_create_list_4c(alloc_slot_refresh_for_node, owner->sprite))->data =
+            ((struct TaskNode *)late_task_add(alloc_slot_refresh_for_node, owner->sprite))->data =
                 (void *)(s32)args[0];
             args++;
             break;
@@ -1679,8 +1679,7 @@ void fx_particles_start(struct EffectTask *task)
 {
     struct NodeEffectScript *script = (struct NodeEffectScript *)task->script;
 
-    queue_display_entry(2, picture_entry(gTileHalfTable[script->picture]), (void *)0x06016800, 0x100, NULL,
-                        0);
+    queue_tile_upload(2, picture_entry(gPictureOffsets[script->picture]), (void *)0x06016800, 0x100, NULL, 0);
     MEM_COPY(picture_palette(script->picture + 1), OBJ_PALETTE(15), 0x20);
     gSys.objPalDirty |= 1 << 15;
     gWorld->palette15Users++;
@@ -1751,14 +1750,14 @@ void fx_particles_step(struct EffectTask *task)
     pos[0] = task->x;
     pos[1] = task->y;
     pos[2] = task->z;
-    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+    world_to_screen(&pos[0], &pos[1], &pos[2], 0);
     ret = -1;
     while (task->timer != 0)
     {
         struct SpriteNode *added;
 
         task->timer--;
-        added = sprite_node_alloc_default();
+        added = sprite_node_alloc_empty();
         added->next = task->u.nodes;
         task->u.nodes = added;
         if (ret < 0)
@@ -1874,7 +1873,7 @@ void chain_step_and_draw(struct ChainLink *links, s32 count)
         pos[0] = links[i].x / 256;
         pos[1] = links[i].y / 256;
         pos[2] = links[i].z / 256;
-        offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+        world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         pos[0] -= 4;
         pos[1] -= 4;
         pal = 1;
@@ -1950,7 +1949,7 @@ void light_shape_draw_circle(s32 x, s32 y, s32 z, u32 radius)
 
     if (gWorld->savedIrq != NULL)
     {
-        offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
+        battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
         out = gWorkBuf->lines.windows[gWorld->displayFlags.bits.lineBuffer];
         radiusSq = radius * radius;
         for (row = 0; row < 160; row++)
@@ -2167,7 +2166,7 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
     cur.x = p->x / 0x100 + x;
     cur.y = p->y / 0x100 + y;
     cur.z = p->z / 0x100 + z;
-    offset_three_words(gWorld->battleMap, &cur.x, &cur.y, &cur.z, 0);
+    battle_map_world_to_screen(gWorld->battleMap, &cur.x, &cur.y, &cur.z, 0);
     while (n-- != 0)
     {
         p = pts++;
@@ -2176,7 +2175,7 @@ void light_shape_draw_polygon(s32 x, s32 y, s32 z)
         cur.x = p->x / 0x100 + x;
         cur.y = p->y / 0x100 + y;
         cur.z = p->z / 0x100 + z;
-        offset_three_words(gWorld->battleMap, &cur.x, &cur.y, &cur.z, 0);
+        battle_map_world_to_screen(gWorld->battleMap, &cur.x, &cur.y, &cur.z, 0);
         if (prevY < cur.y)
         {
             x0 = prevX;
@@ -2259,7 +2258,7 @@ void fx_move_map_step(struct EffectTask *task)
     {
         s16 *path = task->script;
 
-        add_obj_target_offset(gWorld->battleMap, path[0] - task->x, path[1] - task->y);
+        battle_map_move_camera(gWorld->battleMap, path[0] - task->x, path[1] - task->y);
         task->x = path[0];
         task->y = path[1];
         task->timer = path[2];
@@ -2267,7 +2266,7 @@ void fx_move_map_step(struct EffectTask *task)
     }
     if (task->timer < 0)
     {
-        add_obj_target_offset(gWorld->battleMap, -task->x, -task->y);
+        battle_map_move_camera(gWorld->battleMap, -task->x, -task->y);
         gWorld->flags.bits.mapMoves = 0;
         task->fn = NULL;
     }
@@ -2284,13 +2283,13 @@ void fx_picture_show(u32 index)
     s32 palSize;
 
     gWorld->effectState.picture = index;
-    queue_display_entry(2, picture_entry(gTileHalfTable[index]), (void *)0x06004000, -1, NULL, 0);
+    queue_tile_upload(2, picture_entry(gPictureOffsets[index]), (void *)0x06004000, -1, NULL, 0);
     palSize = picture_palette_size(index);
     MEM_COPY(BG_PALETTE(8), gWorkBuf->savedPalettes[24], palSize);
     MEM_COPY(picture_palette(index + 2), BG_PALETTE(8), palSize);
     /* one dirty bit per 32-byte palette bank, from bank 8 up */
     gSys.bgPalDirty |= (0xFF00 >> (8 - palSize / 0x20)) & 0xFF00;
-    task_push_list_50(fx_picture_load_map, NULL);
+    vblank_task_add(fx_picture_load_map, NULL);
 }
 
 /* Takes the picture away and brings the colours back. */
@@ -2464,7 +2463,7 @@ void fx_picture_scroll(s32 x, s32 y)
     struct TaskNode *block = gWorld->scrollBlock;
     if (block == NULL)
     {
-        block = task_create_list_40(fx_picture_scroll_step);
+        block = blocking_task_add(fx_picture_scroll_step);
     }
     block->x = x;
     block->y = y;
@@ -2477,7 +2476,7 @@ void fx_picture_load_map(struct TaskNode *task)
 {
     s32 i;
     u32 tile = gWorld->effectState.picture;
-    u32 *src = picture_entry(gTileHalfTable[tile + 1]);
+    u32 *src = picture_entry(gPictureOffsets[tile + 1]);
     u32 *dst = (u32 *)0x0600F000;
 
     for (i = 0; i < 0x200; i++)
@@ -2726,7 +2725,7 @@ void fx_dim_countdown(struct TaskNode *task)
     }
     else
     {
-        display_pause();
+        battle_fade_hold();
         task->fn = NULL;
     }
 }
@@ -2764,11 +2763,11 @@ void fx_sprite_step(struct EffectTask *task)
 
     if (!sprite->flags.bits.animDone)
     {
-        write_entry_offsets_camera((u16 *)sprite, task->x, task->y, task->z, 0);
+        sprite_place_at((u16 *)sprite, task->x, task->y, task->z, 0);
     }
     else
     {
-        obj_release_node(sprite);
+        hidden_sprite_release(sprite);
         task->fn = NULL;
     }
 }
@@ -2966,7 +2965,7 @@ void view_model_draw(struct ViewModel *model, u32 *slotCounter)
         pos[0] += model->x / 0x100;
         pos[1] += model->y / 0x100;
         pos[2] = model->z / 0x100;
-        offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+        world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x20 || pos[1] < -0x20 || pos[0] > 0x110 || pos[1] > 0xC0)
             continue;
         invA = DIV(e2y << 13, det);
@@ -3172,7 +3171,7 @@ void spin_model_draw(struct SpinModel *model, u32 *matrixCount)
         pos[0] += (model->x + 0x80) / 0x100;
         pos[1] += (model->y + 0x80) / 0x100;
         pos[2] = (model->z + 0x80) / 0x100;
-        offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+        world_to_screen(&pos[0], &pos[1], &pos[2], 0);
         if (pos[0] < -0x10 || pos[1] < -0x10 || pos[0] > 0x100 || pos[1] > 0xB0)
             continue;
         pa = DIV(b2 << 12, det);
@@ -3386,7 +3385,7 @@ struct TaskNode *zoom_spin_start(s32 n)
     }
     set_irq_callback(2, zoom_spin_vblank);
     gWorld->displayFlags.bits.lineBuffer = 0;
-    task = task_create_list_4c(zoom_spin_task, NULL);
+    task = late_task_add(zoom_spin_task, NULL);
     task->x = (n > 0) ? 0 : 0x4000;
     task->y = n;
     if (n < 0)
@@ -3597,7 +3596,7 @@ struct TaskNode *zoom_spin_start_swapped(s32 dir)
 
 void shadow_upload_tiles(void)
 {
-    queue_display_entry(2, gShadowShapeTiles, (void *)0x06004000, -1, NULL, 0);
+    queue_tile_upload(2, gShadowShapeTiles, (void *)0x06004000, -1, NULL, 0);
 }
 
 /* Draws two tiles of a background layer as a sprite in front of everything, brightened: the ones at (x,
@@ -3626,7 +3625,7 @@ void place_layer_tile(s32 x, s32 y, s32 z, u32 layer, u32 slot)
     u32 *dst;
     u32 *src;
 
-    offset_three_words(gWorld->battleMap, &x, &y, &z, 0);
+    battle_map_world_to_screen(gWorld->battleMap, &x, &y, &z, 0);
     bgcnt = ((u16 *)&REG_BUF_BG0CNT)[layer];
     scrollX = (&REG_BUF_BG0HOFS)[layer * 2] + 4;
     px = x + scrollX;
@@ -3731,7 +3730,7 @@ void battle_clear_bg_vram(void)
 /* Once nothing is going on any more, the palettes are no longer reloaded every frame. */
 u8 battle_setup_busy(void)
 {
-    u8 busy = is_state_busy();
+    u8 busy = is_unpacking();
     if (busy != 0)
         return 1;
     gSys.palMask = busy;

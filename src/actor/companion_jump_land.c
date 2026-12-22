@@ -107,7 +107,7 @@ void timed_child_effects(struct Actor *body)
         }
         else
         {
-            obj_detach_active(body->child->sprite);
+            sprite_hide(body->child->sprite);
             effect_spawn_at(0x2291, BASE_PX(body), body);
             PLAY_LOOP(body, 9);
             body->state = spawn_twelve_parts;
@@ -142,7 +142,7 @@ void spawn_twelve_parts(struct Actor *body)
         child->flags.bits.noShadow = 1;
         PLAY_ONCE(child, 0);
         prev = ACTOR_NODE(child);
-        child->node = sprite_node_take();
+        child->node = draw_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = ACTOR_NODE(child);
         for (i = 0; i < 12; i++)
@@ -166,7 +166,7 @@ void pose_offset_place(struct Actor *body)
                  (body->target->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
     path_set_speed(body, 0x300);
     play_sound(0xA3, -1); /* plays sound 0xA3 */
-    obj_list_push_default(body);
+    contact_list_add_enemy(body);
     body->handlers[0] = tick_timer_or_remove;
     body->touchFlags.bits.hitOnce = 0;
     body->touchFlags.bits.skipHurt = 0;
@@ -234,7 +234,7 @@ void body_fall_and_land(struct Actor *body)
     }
     if (body->part->enemyState == 0)
     {
-        obj_list_remove(body);
+        contact_list_remove(body);
         path_set_end(body, body->baseX / 0x100, body->baseY / 0x100, 0xA0, 0x100);
         path_set_speed(body, 0x400);
         PLAY_LOOP(body, 2);
@@ -333,11 +333,11 @@ void approach_heroes_step(struct Actor *body)
                 fromX = body->baseX;
                 fromY = body->baseY;
                 fromZ = body->baseZ;
-                offset_three_words(gWorld->battleMap, &fromX, &fromY, &fromZ, 0);
+                battle_map_world_to_screen(gWorld->battleMap, &fromX, &fromY, &fromZ, 0);
                 toX = hero->baseX;
                 toY = hero->baseY - 0x1400;
                 toZ = 0;
-                offset_three_words(gWorld->battleMap, &toX, &toY, &toZ, 0);
+                battle_map_world_to_screen(gWorld->battleMap, &toX, &toY, &toZ, 0);
                 dot = ((toX - fromX) * (gSineTable[(tick / 0x100) & 0xFF] / 0x40) +
                        (toY - fromY) * (gCosineTable[(tick / 0x100) & 0xFF] / 0x40)) /
                       0x2000;
@@ -545,7 +545,7 @@ void spawn_child_part(struct Actor *body)
         child->handler68 = actor_end_attack;
         child->handler54 = reset_to_counter_state;
         child->attack = body->attack;
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[1] = contact_effect;
         child->handlers[2] = slot_contact_effect;
         pass_work(child, body);
@@ -874,7 +874,7 @@ void setup_group_motion(struct Actor *body)
 {
     struct Actor *partner = body->target;
 
-    obj_list_push_default(body);
+    contact_list_add_enemy(body);
     body->handlers[0] = link_partner_effect_remove;
     body->handlers[2] = slot_effect_then_detach;
     if (body->part->hp != 0)
@@ -907,7 +907,7 @@ void step_and_detach_child(struct Actor *body)
                                                         : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);
         partner->jumpInit = 0x193;
         effect_spawn_at(0x2659, POS_PX(partner), partner);
-        obj_detach_active(body->sprite);
+        sprite_hide(body->sprite);
         body->state = remove_when_group_idle;
     }
 }
@@ -941,7 +941,7 @@ s32 slot_effect_then_detach(struct Actor *body, struct Actor *other, s32 kind)
     if (slot == 0)
     {
         effect_spawn_at(0x2661, POS_PX(body), body);
-        obj_list_remove(body);
+        contact_list_remove(body);
         body->target = &body->part->body;
         body->state = group_targets_then_step;
     }

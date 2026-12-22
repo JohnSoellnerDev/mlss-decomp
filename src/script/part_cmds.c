@@ -534,7 +534,7 @@ u32 slot_countdown_step(struct SlotTable *table, u8 idx)
     {
         struct SlotEntry *entry = &table->entries[idx];
 
-        obj_detach_active(entry->obj);
+        sprite_hide(entry->obj);
         entry->inUse = left;
     }
     return 0;
@@ -545,7 +545,7 @@ void slot_detach_entry(struct SlotTable *table, u8 idx)
 {
     struct SlotEntry *entry = &table->entries[idx];
 
-    obj_detach_active(entry->obj);
+    sprite_hide(entry->obj);
     entry->inUse = 0;
 }
 

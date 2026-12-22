@@ -35,7 +35,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         upper->state = laser_beam_grow;
         upper->handler68 = actor_end_attack;
         share_attack(upper, obj);
-        obj_list_push_default(upper);
+        contact_list_add_enemy(upper);
         upper->u.dx = 0x100;
         upper->timer = 0;
         pass_work(upper, obj);
@@ -49,7 +49,7 @@ void laser_snifit_beam_shoot(struct Actor *obj)
         lower->state = laser_beam_grow;
         lower->handler68 = actor_end_attack;
         share_attack(lower, obj);
-        obj_list_push_default(lower);
+        contact_list_add_enemy(lower);
         lower->u.dx = 0x100;
         lower->timer = 0;
         pass_work(lower, obj);
@@ -74,7 +74,7 @@ void laser_beam_grow(struct Actor *obj)
         camX = obj->posX / 0x100;
         camY = obj->posY / 0x100;
         camH = obj->posZ / 0x100;
-        offset_three_words_camera(&camX, &camY, &camH, 0);
+        world_to_screen(&camX, &camY, &camH, 0);
     }
     else
     {
@@ -100,7 +100,7 @@ void laser_beam_fly(struct Actor *obj)
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posZ / 0x100;
-    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+    world_to_screen(&screenX, &screenY, &screenH, 0);
     if (screenX < -0x10)
     {
         obj_release(obj);
@@ -145,7 +145,7 @@ void laser_snifit_beam_arrive(struct Actor *obj)
 
 void laser_snifit_beam_ready(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->state = laser_snifit_beam_charge;
@@ -278,7 +278,7 @@ void magikoopa_cast_release(struct Actor *obj)
         }
 
         tail = ACTOR_NODE(head);
-        head->node = sprite_node_take();
+        head->node = draw_node_take();
         head->node->sprite = head->sprite;
         head->node->chain = ACTOR_NODE(head);
         for (i = 0; i < 11; i++)
@@ -303,7 +303,7 @@ void magikoopa_cast_release(struct Actor *obj)
         pass_hit_flags(piece0, obj);
         piece0->handler68 = actor_end_attack;
         share_attack(piece0, obj);
-        obj_list_push_default(piece0);
+        contact_list_add_enemy(piece0);
         piece0->drawGroup = obj->drawGroup;
         piece0->work.vars[0] = 0;
         piece0->u.dx = obj->baseX / 0x100 - 0x10;
@@ -319,7 +319,7 @@ void magikoopa_cast_release(struct Actor *obj)
         pass_hit_flags(piece1, obj);
         piece1->handler68 = actor_end_attack;
         share_attack(piece1, obj);
-        obj_list_push_default(piece1);
+        contact_list_add_enemy(piece1);
         piece1->drawGroup = obj->drawGroup;
         piece1->work.vars[0] = 0;
         piece1->u.dx = obj->baseX / 0x100 - 0x10;
@@ -820,7 +820,7 @@ void magikoopa_cast_end_wait(struct Actor *obj)
 
 void magikoopa_cast_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         play_sound(0x118, -1);

@@ -44,7 +44,7 @@ extern void (*gWorldFrameFunc)(void);
 /* Starts the battle task (start_battle_block passes its battle parameters): inserts the task,
  * keeps the parameters in gWorkBuf, reseeds the random generator, resets the system's display
  * flags and makes world_init the next frame function. When the parameters' byte 2 isn't set
- * (<= 0), it comes from byte 3 of the battle's 32-byte gTaskPickTable entry, or from
+ * (<= 0), it comes from byte 3 of the battle's 32-byte gBattles entry, or from
  * gEffectIndexTable when that is unset too. */
 struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, struct BattleParams *params)
 {
@@ -63,7 +63,7 @@ struct Task *effect_start(struct Task *owner, u32 kind, const u8 *tag, struct Ba
     gWorldFrameFunc = world_init;
     if ((s8)params->background <= 0)
     {
-        value = gTaskPickTable[params->battle].background;
+        value = gBattles[params->battle].background;
         params->background = value;
         if (value <= 0)
         {
@@ -96,7 +96,7 @@ void owner_release(struct Task *owner, u32 mode)
         if (gWorld->cur != NULL)
             free_task_state(gWorld->cur, 3);
         if (gWorld->battleMap != NULL)
-            destroy_map_obj(gWorld->battleMap, 3);
+            battle_map_destroy(gWorld->battleMap, 3);
         if (gWorld->fader != NULL)
             menu_obj_free(gWorld->fader, 3);
         if (gWorld->tileWindow != NULL)
@@ -131,7 +131,7 @@ extern const u8 gEffectTag[];
 /*
  * Creates the world: the WorldState, then its 0x8E5C-byte work buffer. The battle's
  * parameters at the start of the old work buffer are kept (params) and copied into the state. The eight parts and the 32-byte aligned tile bank are laid out in the
- * new buffer, the state task (task_init_sprites) and per-frame tick are set, then init_obj_09a8
+ * new buffer, the state task (battle_setup_start) and per-frame tick are set, then init_obj_09a8
  * runs and two flag bits are set in gObjLists.mode.
  */
 void world_init(void)
@@ -148,7 +148,7 @@ void world_init(void)
     gWorld->tileBank = (u8 *)((u32)(WORK_TILES + 0x1F) & ~0x1F);
     for (i = 0; i < 8; i++)
         gWorld->slots[i] = &gWorkBuf->parts[i];
-    gWorld->stateTask.fn = task_init_sprites;
+    gWorld->stateTask.fn = battle_setup_start;
     gWorldFrameFunc = world_tick;
     hdr = gWorld->params;
     gWorld->battle = hdr->battle;
@@ -188,7 +188,7 @@ void world_main_frame(void)
             return;
     }
     if (gWorld->battleMap != NULL)
-        sync_obj_impulse(gWorld->battleMap);
+        battle_map_scroll(gWorld->battleMap);
     if (gWorld->tileWindow != NULL)
         free_slot_blocks(gWorld->tileWindow);
     sprite_frame_update();
@@ -238,11 +238,11 @@ void world_main_frame(void)
                 parts[i]->body.sprite->stretchY = scale;
         }
         gWorld->stateTask.fn(&gWorld->stateTask);
-        update_active_objs();
+        contact_list_update();
         gWorld->frameCount++;
     }
     run_task_list(&gWorld->lateTasks);
-    refresh_sprite_display(vcount);
+    battle_update_vram(vcount);
     if (gWorld->stateTask.fn == NULL)
     {
         set_irq_callback(3, NULL);
@@ -259,7 +259,7 @@ void world_tick(void)
     vcount_store(&vcount);
     gWorld->stateTask.fn(&gWorld->stateTask);
     run_task_list(&gWorld->lateTasks);
-    refresh_sprite_display(vcount);
+    battle_update_vram(vcount);
     if (gWorld->battleMap != NULL)
     {
         gWorldFrameFunc = world_main_frame;

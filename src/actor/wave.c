@@ -149,7 +149,7 @@ void birdo_inhale_pull(struct Actor *obj)
         heal = (damage * 60) / 100;
         newHp = menu_cursor_pos(part->hp, part->maxHp, heal);
         popupZ = signed_byte_e4(obj->part);
-        popup_digit_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, popupZ, 1);
+        heal_popup_spawn(newHp - obj->part->hp, obj->baseX / 0x100, obj->baseY / 0x100, popupZ, 1);
         obj->part->hp = newHp;
         obj->state = birdo_inhale_swallow;
     }
@@ -311,7 +311,7 @@ void egg_roll_start(struct Actor *obj)
     obj->work.arc.dy = home->homeY - (obj->dy << 8);
     sprite_set_action(obj, 4, 0, 0);
     obj->posZ = 0x1000;
-    obj_list_push_default(obj);
+    contact_list_add_enemy(obj);
     obj->handlers[0] = egg_roll_touch;
     obj->handlers[2] = egg_roll_hit_by_hammer;
     play_sound(0x6C, -1);
@@ -336,7 +336,7 @@ void egg_roll_left(struct Actor *obj)
     obj->sprite->rotation = obj->targetZ;
     if (obj->posX / 0x100 <= -0x20)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->posX = 0x10000;
         obj->posY = obj->part->homeY;
         obj->state = egg_roll_return;
@@ -487,7 +487,7 @@ void popple_dash_set_off(struct Actor *obj)
         obj->work.drift.moved = 0;
         obj->targetX = obj->baseX - obj->target->posX;
         obj->targetY = obj->target->posY - obj->baseY;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = popple_dash_touch;
         obj->handlers[2] = popple_dash_hit_by_hammer;
         obj->state = popple_dash_run;
@@ -681,7 +681,7 @@ void popple_throw_release(struct Actor *obj)
         launched->handler68 = actor_end_attack;
         launched->touchFlags.bits.hitOnce = 1;
         launched->touchFlags.bits.skipHurt = 0;
-        obj_list_push_default(launched);
+        contact_list_add_enemy(launched);
         launched->handlers[1] = launched->handlers[0] = popple_item_touch;
         obj->state = popple_throw_recover;
     }
@@ -730,7 +730,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
     {
     case 0:
         hp = menu_cursor_pos(unit->part->hp, unit->part->maxHp, 8);
-        popup_digit_spawn(hp - unit->part->hp, unit->baseX / 0x100, unit->baseY / 0x100,
+        heal_popup_spawn(hp - unit->part->hp, unit->baseX / 0x100, unit->baseY / 0x100,
                           signed_byte_e4(unit->part), 1);
         unit->part->hp = hp;
         effect_spawn_at(0xF93, BASE_PX(unit), unit);
@@ -748,7 +748,7 @@ s32 popple_item_touch(struct Actor *item, struct Actor *unit, s32 kind)
     default:
         partner_link_update(item, unit, 0xFF);
         effect_spawn_at(0x2381, BASE_PX(unit), unit);
-        obj_list_remove(item);
+        contact_list_remove(item);
         break;
     }
     obj_release(item);
@@ -845,7 +845,7 @@ void popple_blows_start(struct Actor *obj)
         sprite_set_action(obj, 0x1B, 0, 0);
         obj->work.blows.hero = mt19937_next() & 1;
         gEffectFollower = NULL;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[2] = popple_blows_hit_by_hammer;
         obj->state = popple_blows_run;
     }
@@ -874,7 +874,7 @@ s32 popple_dash_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind
 s32 popple_dash_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
-    obj_list_remove(obj);
+    contact_list_remove(obj);
     obj->posX = obj->target->part->homeX;
     sprite_set_action(obj, 8, 0, 0);
     obj->timer = 2;
@@ -955,7 +955,7 @@ s32 egg_roll_hit_by_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         return slotStatus;
     }
-    obj_list_remove(obj);
+    contact_list_remove(obj);
     obj->u.dx = obj->posX / 0x100;
     obj->dy = obj->posY / 0x100;
     obj->work.arc.dx = (home = obj->part)->homeX - (obj->u.dx << 8);
@@ -1154,7 +1154,7 @@ void egg_hatch_run(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = egg_hatch_touch;
         obj->handlers[1] = egg_hatch_hit_by_jump;
         WALK_TO(obj, -0x2000, obj->target->part->homeY, obj->baseZ, 0x280);
@@ -1287,9 +1287,9 @@ void egg_hatch_gone(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0xA7);
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         release_object(obj->part);
-        task_list_remove(obj->part);
+        part_leave_ring(obj->part);
     }
 }
 
@@ -1321,7 +1321,7 @@ void birdo_inhale_start(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         obj->timer = 10;
         obj->work.target.count = 10;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = birdo_inhale_catch;
         obj->handlers[2] = birdo_inhale_hit_by_hammer;
         obj->state = birdo_inhale_pull;
@@ -1374,7 +1374,7 @@ s32 birdo_inhale_catch(struct Actor *obj, struct Actor *partner, s32 kind)
         obj->target->handler68(obj->target);
     }
     obj->target->state = hero_inhaled_wait;
-    obj_detach_active(obj->target->sprite);
+    sprite_hide(obj->target->sprite);
     obj->state = birdo_inhale_pull;
     return 0;
 }
@@ -1398,6 +1398,6 @@ void egg_hatch_explode_end(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         release_object(obj->part);
-        task_list_remove(obj->part);
+        part_leave_ring(obj->part);
     }
 }

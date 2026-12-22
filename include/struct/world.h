@@ -83,7 +83,7 @@ union WorldModeByte
 struct WorldBrosFlagsBits
 {
     u8 refreshPalette : 1; /* OBJ palette 13 has to be put back (sprite_refresh_display) */
-    u8 dimmed : 1; /* the background is darkened; display_flush undoes it */
+    u8 dimmed : 1; /* the background is darkened; bros_undim_background undoes it */
     /* set up from the level of the bros attack: how much help the presses get */
     u8 dims : 1; /* the background darkens before a press */
     u8 slowPress : 1; /* and the heroes slow down */
@@ -123,7 +123,7 @@ struct WorldFlagsBits
 {
     u8 doubleDamage : 1; /* a hero wears the gear for it: hits do twice the damage, on both sides */
     u8 mapMoves : 1; /* a movement stream shifts the battle map */
-    u8 heroDone : 2; /* a bit per hero (1: A, 2: B) whose part has run this frame (update_active_objs) */
+    u8 heroDone : 2; /* a bit per hero (1: A, 2: B) whose part has run this frame (contact_list_update) */
     u8 : 4;
 } __attribute__((packed));
 
@@ -262,7 +262,7 @@ struct World
     u16 expGain;
     u16 coinGain;
     u8 filler1A[0x1C - 0x1A];
-    const struct BattleEntry *pickedBattle; /* its entry of gTaskPickTable */
+    const struct BattleEntry *pickedBattle; /* its entry of gBattles */
     struct TaskNode stateTask; /* runs the state functions of the battle */
     struct TaskNode *taskFree; /* the pool of free nodes for the task lists and rasterList */
     struct TaskNode *blockingTasks; /* the battle waits until it is empty */

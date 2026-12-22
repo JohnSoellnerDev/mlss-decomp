@@ -54,7 +54,7 @@ void anuboo_beam_shoot(struct Actor *obj)
         child->target = obj->target;
         pass_work(child, obj);
         nextLink = ACTOR_NODE(child);
-        child->node = sprite_node_take();
+        child->node = draw_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = nextLink;
         child->node->layer = gWorld->affine.bits.affineNext--;
@@ -114,8 +114,8 @@ s32 anuboo_beam_place(struct Actor *obj)
         toY = obj->part->body.targetY / 0x100;
         toH = obj->part->body.targetZ / 0x100;
     }
-    offset_three_words_camera(&fromX, &fromY, &fromH, 0);
-    offset_three_words_camera(&toX, &toY, &toH, 0);
+    world_to_screen(&fromX, &fromY, &fromH, 0);
+    world_to_screen(&toX, &toY, &toH, 0);
     dx = fromX - toX;
     dy = fromY - toY;
     len = SQRT(dx * dx + dy * dy);
@@ -198,7 +198,7 @@ void anuboo_beam_grow(struct Actor *obj)
     child->mode.bits.side = SIDE_OUT;
     child->target = partObj->target;
     child->attack = partObj->attack;
-    obj_list_push_arg(child, NULL);
+    contact_list_add(child, NULL);
     copy_part_flags(child, part);
     child->sprite->flags.bits.mode = ANIM_LOOP;
     child->state = anuboo_beam_hit;
@@ -323,7 +323,7 @@ void anuboo_beam_start(struct Actor *obj)
 
 void anuboo_beam_series_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = anuboo_beam_series_walk;
@@ -403,7 +403,7 @@ void starkiss_kiss_blow(struct Actor *obj)
         obj_child_flags(obj, child, 1);
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[0] = kiss_touch;
         child->handlers[1] = kiss_hit_by_jump;
         child->drawGroup = obj->drawGroup;
@@ -453,7 +453,7 @@ void kiss_fly(struct Actor *obj)
         screen[0] = gKissPathX / 0x100;
         screen[1] = gKissPathY / 0x100;
         screen[2] = obj->posZ / 0x100;
-        offset_three_words_camera(&screen[0], &screen[1], &screen[2], 0);
+        world_to_screen(&screen[0], &screen[1], &screen[2], 0);
     }
     else
     {
@@ -518,7 +518,7 @@ void kiss_burst_on_hero(struct Actor *obj)
 
 void starkiss_kiss_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         effect_spawn_at(0x12A3, BASE_PX(obj), obj);
@@ -602,7 +602,7 @@ void sand_fish_emerge(struct Actor *obj)
             obj_child_flags(obj, child, 1);
             child->handler68 = actor_end_attack;
             share_attack(child, obj);
-            obj_list_push_default(child);
+            contact_list_add_enemy(child);
             child->handlers[2] = sand_cheep_hit_by_hammer;
             child->drawGroup = obj->drawGroup;
             child->posZ = obj->posZ + 0x800;
@@ -654,7 +654,7 @@ void sand_cheep_leap_fly(struct Actor *obj)
     if (obj->timer > obj->work.arc.frames)
     {
         play_sound(0x45, -1);
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj_release(obj);
     }
 }
@@ -766,7 +766,7 @@ void sand_cheep_leap_sink(struct Actor *obj)
 
 void sand_fish_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->state = sand_fish_approach;

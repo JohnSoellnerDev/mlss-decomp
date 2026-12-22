@@ -152,7 +152,7 @@ void countdown_phase_then_wait(struct Actor *obj)
 // Draws the sprite of `child` at every point of `list`, on the next OAM layer.
 static inline void attach_sprite(struct Actor *child, struct SpriteNode *list)
 {
-    struct DrawNode *draw = sprite_node_take();
+    struct DrawNode *draw = draw_node_take();
 
     child->node = draw;
     draw->sprite = child->sprite;
@@ -544,8 +544,8 @@ s32 update_positions_to_target(struct Actor *obj)
         toY = gPairShotTargetY[obj->work.shot.index] / 0x100;
         toH = gPairShotTargetH[obj->work.shot.index] / 0x100;
     }
-    offset_three_words_camera(&fromX, &fromY, &fromH, 0);
-    offset_three_words_camera(&toX, &toY, &toH, 0);
+    world_to_screen(&fromX, &fromY, &fromH, 0);
+    world_to_screen(&toX, &toY, &toH, 0);
     dx = fromX - toX;
     dy = fromY - toY;
     dist = SQRT(dx * dx + dy * dy);
@@ -601,7 +601,7 @@ void set_anim_14_spawn_child(struct Actor *obj)
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[0] = actor_link_anim_minus1;
         child->handlers[2] = slot_step_or_remove;
         /* where the child flies to */
@@ -637,7 +637,7 @@ void tick_mode_and_remove_when_low(struct Actor *shot)
     shot->posZ -= shot->work.fall.speed;
     if (shot->posZ <= 0x2000)
     {
-        obj_list_remove(shot);
+        contact_list_remove(shot);
         /* cut = hits * 51 */
         cut = shot->dh * 3;
         cut += cut << 4;
@@ -799,7 +799,7 @@ void spawn_child_4030_with_nodes(struct Actor *obj)
     *wait = remaining;
     if ((s16)remaining <= 0)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = destroy_sprite_entry;
         obj->handlers[2] = slot_place_and_move;
         child = obj_spawn(obj->part, 0x4030, obj->baseX / 0x100, obj->baseY / 0x100 - 2, obj->baseZ / 0x100,
@@ -812,7 +812,7 @@ void spawn_child_4030_with_nodes(struct Actor *obj)
         child->state = scroll_queue_and_cull;
         child->dh = 0x2222;
         slot = ACTOR_NODE(child);
-        child->node = sprite_node_take();
+        child->node = draw_node_take();
         child->node->sprite = child->sprite;
         child->node->chain = slot;
         child->node->layer = gWorld->affine.bits.affineNext--;
@@ -1076,7 +1076,7 @@ void spawn_child_4059_moving(struct Actor *obj)
     child->touchFlags.bits.skipHurt = 0;
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
-    obj_list_push_default(child);
+    contact_list_add_enemy(child);
 }
 
 /*
@@ -1117,7 +1117,7 @@ void timer_reset_pos_and_cb(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone && --obj->timer <= 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         sprite_set_action(obj, 0, 0, 0);
         if (gSpotSide == 0)
         {
@@ -1165,7 +1165,7 @@ void start_timer_anim4(struct Actor *obj)
         play_sound(0xE6, -1);
         obj->timer = 4;
         obj->state = timer_reset_pos_and_cb;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[2] = check_and_place;
     }
 }
@@ -1243,7 +1243,7 @@ s32 destroy_sprite_entry(struct Actor *obj, struct Actor *partner, s32 kind)
 
     effect_spawn_at(0x2A7E, BASE_PX(obj), obj);
     partner_link_update(obj, partner, 0xFF);
-    obj_list_remove(obj);
+    contact_list_remove(obj);
     obj_release(obj);
     for (child = obj->part->body.child; child != NULL; child = child->child)
     {
@@ -1492,7 +1492,7 @@ s32 check_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         return result;
     }
-    obj_list_remove(obj);
+    contact_list_remove(obj);
     play_sound(0xE3, -1);
     effect_spawn_at(0x2AA6, BASE_PX(obj), obj);
     obj_release(obj);

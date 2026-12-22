@@ -38,7 +38,7 @@ void spawn_child_and_arm(struct Actor *obj)
         child->state = NULL;
         sprite_set_action(obj, 2, 0x40B4, 0);
         sprite_set_action(obj->child, 2, 0, 0);
-        obj_detach_active(gWorld->slots[0]->body.sprite);
+        sprite_hide(gWorld->slots[0]->body.sprite);
         obj->state = start_move_to_part_target;
     }
 }
@@ -110,7 +110,7 @@ void spawn_slot_sprite(struct Actor *obj)
         shot->touchFlags.bits.skipHurt = 0;
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
-        obj_list_push_default(shot);
+        contact_list_add_enemy(shot);
         shot->handlers[0] = obj_setup_and_place;
         shot->handlers[2] = lookup_part_b_then_step;
         shot->work.vars[0] = 0;
@@ -230,7 +230,7 @@ void wait_timer_then_place(struct Actor *obj)
  * accelerate_height. */
 s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    obj_list_remove(obj);
+    contact_list_remove(obj);
     obj->posX = obj->target->part->homeX;
     obj->posY = obj->target->part->homeY;
     obj->posZ = obj->target->part->homeZ;
@@ -270,7 +270,7 @@ void spawn_child_and_place(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_detach_active(gWorld->slots[0]->body.sprite);
+        sprite_hide(gWorld->slots[0]->body.sprite);
         /* bit 6 of pose->oam: facing (mirrored) */
         child = obj_spawn(obj->part, 0x40B8, BASE_PX(obj), obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
@@ -364,7 +364,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftA->touchFlags.bits.skipHurt = 0;
         leftA->handler68 = actor_end_attack;
         share_attack(leftA, obj);
-        obj_list_push_default(leftA);
+        contact_list_add_enemy(leftA);
         leftA->handlers[0] = bind_part_then_step;
         leftA->handlers[1] = NULL;
         leftA->timer = 0x3C;
@@ -392,7 +392,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->touchFlags.bits.skipHurt = 0;
         leftB->handler68 = actor_end_attack;
         share_attack(leftB, obj);
-        obj_list_push_default(leftB);
+        contact_list_add_enemy(leftB);
         leftB->handlers[0] = roll_action_chance;
         leftB->handlers[1] = NULL;
 
@@ -501,7 +501,7 @@ void scroll_obj_out(struct Actor *obj)
         {
             return;
         }
-        obj_list_remove(obj);
+        contact_list_remove(obj);
     }
     else
     {
@@ -570,7 +570,7 @@ void scroll_obj_out_and_free(struct Actor *obj)
             return;
         }
     }
-    obj_list_remove(obj);
+    contact_list_remove(obj);
     obj_release(obj);
 }
 

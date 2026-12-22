@@ -206,7 +206,7 @@ void spawn_child_on_visible(struct Actor *self)
         sprite_set_action(child, 0, 0, 0);
         child->showFlags.bits.shadow = 0;
         self->child = child;
-        sprite_node_take_link(child);
+        draw_node_take_for_actor(child);
         if (ACTOR_ACTIVE(child))
         {
             child->state = sprite_nodes_fall;
@@ -233,9 +233,9 @@ void hero_random_walk(struct Actor *self)
 
     gWorld->brosFlags.bits.showButtons = 1;
     if (self == mario)
-        set_body_part(self, 1, 0, -0x24, 1);
+        hero_show_button(self, 1, 0, -0x24, 1);
     else
-        set_body_part(self, 2, 0, -0x24, 1);
+        hero_show_button(self, 2, 0, -0x24, 1);
 
     particleDelay = FLEE.coinDelay + rand_below(FLEE.coinDelayRange, mt19937_next());
     if (particleDelay < (u32)self->work.flee.frames)
@@ -265,16 +265,17 @@ void hero_random_walk(struct Actor *self)
     if (self->posX < self->work.flee.x)
         self->posX = self->work.flee.x;
 
-    stopX = obj_last_x(walk_focus()) * 0x100 + 0xC00;
+    stopX = battle_map_camera_x(walk_focus()) * 0x100 + 0xC00;
     if (stopX >= self->posX)
     {
         self->posX = stopX;
-        obj_free_parts(self);
+        hero_hide_button(self);
         if (ACTOR_ACTIVE(self))
         {
             s32 offsetY = self->sprite->y;
 
-            path_set_end(self, obj_last_x(walk_focus()) - 0xC, obj_last_y(walk_focus()) + offsetY, 0, -1);
+            path_set_end(self, battle_map_camera_x(walk_focus()) - 0xC,
+                         battle_map_camera_y(walk_focus()) + offsetY, 0, -1);
             path_set_speed(self, 0x200);
         }
         self->state = hero_detach_wait;
@@ -286,7 +287,7 @@ void hero_random_walk(struct Actor *self)
 // division). Then counts down the falling particles.
 void pair_finish_handle(struct Actor *self)
 {
-    obj_free_parts(self);
+    hero_hide_button(self);
     if (self == &gWorld->slots[SLOT_MARIO]->body)
     {
         sprite_set_action(self, 3, 0, 0);
@@ -434,7 +435,7 @@ void spawn_fall_particle(struct Actor *self)
         struct SpriteNode *head;
 
         gParty->coins--;
-        coin = sprite_node_alloc_default();
+        coin = sprite_node_alloc_empty();
         coin->x = self->baseX + 0x600;
         coin->y = self->baseY;
         coin->z = self->baseZ + (self->ofsZ - 0x16) * 0x100;
@@ -507,7 +508,7 @@ void hero_detach_wait(struct Actor *self)
     path_step(self);
     if (self->flags.motion.done)
     {
-        obj_detach_active(self->sprite);
+        sprite_hide(self->sprite);
         if (self == mario && !luigi->sprite->flags.bits.refresh)
         {
             if (luigi->child != NULL)
@@ -684,7 +685,7 @@ void follow_spawn_child(struct Actor *self)
         sprite_set_action(child, 0, 0, 0);
         child->showFlags.bits.shadow = 0;
         self->child = child;
-        sprite_node_take_link(child);
+        draw_node_take_for_actor(child);
         if (ACTOR_ACTIVE(child))
         {
             child->state = sprite_nodes_fall;
@@ -709,9 +710,9 @@ void follow_focus_x(struct Actor *self)
 
     gWorld->brosFlags.bits.showButtons = 1;
     if (self == mario)
-        set_body_part(self, 1, 0, -0x24, 1);
+        hero_show_button(self, 1, 0, -0x24, 1);
     else
-        set_body_part(self, 2, 0, -0x24, 1);
+        hero_show_button(self, 2, 0, -0x24, 1);
     /* a falling particle every 16-19 frames */
     if ((rand_below(4, mt19937_next()) + 0x10) < (u32)self->work.flee.frames)
     {
@@ -736,16 +737,17 @@ void follow_focus_x(struct Actor *self)
     if (self->posX < self->work.flee.x)
         self->posX = self->work.flee.x;
 
-    stopX = obj_last_x(focus_obj()) * 0x100 + 0xC00;
+    stopX = battle_map_camera_x(focus_obj()) * 0x100 + 0xC00;
     if (stopX >= self->posX)
     {
         self->posX = stopX;
-        obj_free_parts(self);
+        hero_hide_button(self);
         if (ACTOR_ACTIVE(self))
         {
             s32 offsetY = self->sprite->y;
 
-            path_set_end(self, obj_last_x(focus_obj()) - 0x30, obj_last_y(focus_obj()) + offsetY, 0, -1);
+            path_set_end(self, battle_map_camera_x(focus_obj()) - 0x30,
+                         battle_map_camera_y(focus_obj()) + offsetY, 0, -1);
             path_set_speed(self, 0x200);
         }
         self->state = release_other_hero;
@@ -757,7 +759,7 @@ void follow_focus_x(struct Actor *self)
 // that is 0). Picks 2-4 falling particles for follow_focus_wait, which runs the hop.
 void prepare_follow_focus(struct Actor *self)
 {
-    obj_free_parts(self);
+    hero_hide_button(self);
     if (self == &gWorld->slots[SLOT_MARIO]->body)
     {
         sprite_set_action(self, 3, 0, 0);

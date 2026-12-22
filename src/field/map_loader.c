@@ -1763,7 +1763,7 @@ struct BattleMap *obj_setup_map_object(struct BattleMap *obj, u8 kind, const u8 
     u8 bgIndex1;
 
     task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gMapObjDescriptor;
+    obj->task.vtable = gBattleMapClass;
     obj->spriteCtx = spriteCtx;
     obj->bgBuf = heap_alloc(0x2000, 1, gHeapTagMapObjBuf38, 0);
     obj->tilemap = heap_alloc(0x800, 1, gHeapTagMapObjBuf3c, 0);
@@ -2118,7 +2118,7 @@ void map_obj_write_scroll(struct BattleMap *obj)
    buffers and removes it from the task list under the given kind. */
 void map_loader_map_obj_destroy(struct BattleMap *obj, u32 kind)
 {
-    obj->task.vtable = gMapObjDescriptor;
+    obj->task.vtable = gBattleMapClass;
     dma_cancel_request(0x06000000);
     if (obj->tileBuf != NULL)
         heap_free_a(obj->tileBuf);

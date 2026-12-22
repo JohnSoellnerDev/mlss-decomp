@@ -9,8 +9,8 @@ struct ActorPart;
 /* What a battler's sprite needs: gPartSetupB (Mario), gPartSetupA (Luigi) or an enemy template's */
 struct PartSetup
 {
-    u16 spriteId; /* for obj_setup_load; 0: no sprite of its own */
-    u16 tileBlockList; /* its list in the tile-block list table (load_table_entries) */
+    u16 spriteId; /* for hidden_sprite_set_id; 0: no sprite of its own */
+    u16 tileBlockList; /* its list in the tile-block list table (load_effect_sprites) */
     s8 ofsX; /* copied to the body's ofsX/Y/Z: the point others aim at, in pixels */
     s8 ofsY;
     s8 ofsZ;
@@ -126,7 +126,7 @@ struct PartTemplate
     struct PartSetup *setup;
     struct EnemyAttack *attacks;
     void (*init)(struct ActorPart *); /* run once the part is in its slot, if any */
-    u16 *sequence; /* run_sequence: three id groups, the first two 0xFFFF-ended, the last 0-ended */
+    u16 *sequence; /* load_template_sprites: three id groups, the first two 0xFFFF-ended, the last 0-ended */
     s16 def;
     s16 speed;
     union PartStatusByte status;

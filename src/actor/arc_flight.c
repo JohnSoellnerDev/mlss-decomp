@@ -55,7 +55,7 @@ void fuzzbush_throw_release(struct Actor *obj)
     {
         share_attack(child, obj);
     } while (0);
-    obj_list_push_default(child);
+    contact_list_add_enemy(child);
     child->drawGroup = obj->drawGroup;
     child->handlers[0] = burr_touch;
     child->handlers[1] = NULL;
@@ -188,7 +188,7 @@ void fuzzbush_throw_next(struct Actor *obj)
 
 void fuzzbush_throw_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = fuzzbush_throw_walk;
@@ -272,7 +272,7 @@ void virus_infect_arrive(struct Actor *obj)
         sound_stop_song(0x11C);
         sprite_set_action(obj, 4, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x1600, obj->target->part->homeY, obj->baseZ, 0x200);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = virus_ignore_touch;
         obj->handlers[2] = virus_hit_by_hammer;
         obj->timer = (mt19937_next() & 3) + 1;
@@ -448,8 +448,8 @@ void virus_infect_enter(struct Actor *obj)
         child->drawGroup = obj->drawGroup;
         child->timer = 30;
         child->state = virus_effect_wait;
-        obj_detach_active(obj->sprite);
-        obj_detach_active(obj->target->sprite);
+        sprite_hide(obj->sprite);
+        sprite_hide(obj->target->sprite);
         obj->state = virus_infect_leave;
         play_sound(0x83, -1);
     }
@@ -567,7 +567,7 @@ void virus_hit_wait(struct Actor *obj)
 
 void virus_infect_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = virus_infect_approach;
@@ -600,7 +600,7 @@ void ice_snifit_toss_throw(struct Actor *obj)
         obj_child_flags(obj, child, 1);
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[2] = ice_block_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
         child->timer = 0;
@@ -648,7 +648,7 @@ void ice_block_fly(struct Actor *obj)
 
 void ice_snifit_shoot_approach(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 5, 0, 0);
         MOVE_TO(obj, obj->target->part->homeX + 0x3800, obj->target->part->homeY, obj->baseZ, 0x200);
@@ -679,7 +679,7 @@ void ice_snifit_shoot_fire(struct Actor *obj)
         obj_child_flags(obj, spawned, 1);
         spawned->handler68 = actor_end_attack;
         share_attack(spawned, obj);
-        obj_list_push_default(spawned);
+        contact_list_add_enemy(spawned);
         spawned->handlers[0] = ice_shot_touch;
         spawned->handlers[1] = ice_shot_hit_by_jump;
         spawned->drawGroup = obj->drawGroup;
@@ -833,7 +833,7 @@ void ice_block_remove(struct Actor *obj)
 
 void ice_snifit_toss_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = ice_snifit_toss_raise;

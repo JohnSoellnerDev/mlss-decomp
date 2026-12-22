@@ -77,7 +77,7 @@ void blooper_dive_sink_2(struct Actor *obj)
     {
         MOVE_TO(obj, obj->baseX, obj->baseY, obj->baseZ - 0x3000, 0x280);
         sprite_set_action(obj, 5, 0, 0);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = blooper_dive_touch;
         obj->touchFlags.bits.skipHurt = 1;
         obj->timer = 0;
@@ -218,7 +218,7 @@ void blooper_dive_wind_up_2(struct Actor *obj)
 
 void blooper_dive_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = blooper_dive_wind_up_1;
@@ -254,7 +254,7 @@ void cheep_spawn_trail(struct Actor *obj)
 
 void cheep_leap_dive(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         if (obj->work.pick.variant == 0)
@@ -313,7 +313,7 @@ void cheep_leap_jump(struct Actor *obj)
         obj->motionSpeed = gCheepLeapParams[variant].jumpSpeed;
         obj->motionStart = 0;
         start_motion(obj);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         sprite_set_action(obj, 6, 0, 0);
         obj->state = cheep_leap_top;
     }
@@ -452,7 +452,7 @@ void piranha_plant_spit_shoot(struct Actor *obj)
         obj_child_flags(obj, shot, 1);
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
-        obj_list_push_default(shot);
+        contact_list_add_enemy(shot);
         shot->handlers[1] = NULL;
         shot->handlers[2] = NULL;
         shot->handlers[3] = NULL;
@@ -514,7 +514,7 @@ void piranha_plant_sow_spit(struct Actor *obj)
         obj_child_flags(obj, child, 1);
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[1] = NULL;
         child->handlers[2] = NULL;
         child->handlers[3] = NULL;
@@ -720,7 +720,7 @@ void piranha_plant_sow_start(struct Actor *obj)
     {
         obj->state = enemy_go_home_when_there;
     }
-    else if (is_state_busy() == 0)
+    else if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = piranha_plant_sow_spit;
@@ -733,7 +733,7 @@ void piranha_plant_spit_start(struct Actor *obj)
     {
         obj_release(obj->child);
     }
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         switch (obj->work.aim.hero & 1)
         {
@@ -752,7 +752,7 @@ void gritty_goomba_charge_run(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = gritty_goomba_touch;
         obj->handlers[2] = gritty_goomba_hit_by_hammer;
         MOVE_TO(obj, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x199);
@@ -821,7 +821,7 @@ u32 gritty_goomba_charge(struct Actor *obj)
 
 void gritty_goomba_charge_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = gritty_goomba_charge_dig_out;

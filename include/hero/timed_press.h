@@ -25,7 +25,7 @@
             body_speed_##percent(a, b, partner);              \
         else                                                  \
             body_speed_100(a, b, partner);                    \
-        sprite_objects_draw_obj_tiles(0x4C, 0xC);             \
+        bros_dim_background(0x4C, 0xC);                       \
     }
 
 /* Between the progresses `start` and `end` `shown` is displayed at (promptX, promptY) and pressing `key` is a hit */
@@ -33,16 +33,16 @@
                            b, partner)                                                                      \
     if (step_in_window(mover, start, end))                                                                  \
     {                                                                                                       \
-        set_body_part(presser, shown, promptX, promptY, 0);                                                 \
+        hero_show_button(presser, shown, promptX, promptY, 0);                                              \
         if (gSys.keys[1].pressed & (key))                                                                   \
         {                                                                                                   \
-            body_set_pose(pose, presser, poseX, poseY);                                                     \
-            obj_free_parts(presser);                                                                        \
+            battle_word_show(pose, presser, poseX, poseY);                                                  \
+            hero_hide_button(presser);                                                                      \
             press_mark_done(key);                                                                           \
             if (!press_others_open(key))                                                                    \
             {                                                                                               \
                 body_speed_reset(a, b, partner);                                                            \
-                display_flush();                                                                            \
+                bros_undim_background();                                                                    \
             }                                                                                               \
             SET_TIMING_RESULT(mover, TIMING_HIT);                                                           \
         }                                                                                                   \
@@ -55,15 +55,15 @@
 #define PRESS_WINDOW_QUIET(mover, start, end, presser, key, promptX, promptY, a, b, partner) \
     if (step_in_window(mover, start, end))                                                   \
     {                                                                                        \
-        set_body_part(presser, key, promptX, promptY, 0);                                    \
+        hero_show_button(presser, key, promptX, promptY, 0);                                    \
         if (gSys.keys[1].pressed & (key))                                                    \
         {                                                                                    \
-            obj_free_parts(presser);                                                         \
+            hero_hide_button(presser);                                                         \
             press_mark_done(key);                                                            \
             if (!press_others_open(key))                                                     \
             {                                                                                \
                 body_speed_reset(a, b, partner);                                             \
-                display_flush();                                                             \
+                bros_undim_background();                                                             \
             }                                                                                \
             SET_TIMING_RESULT(mover, TIMING_HIT);                                            \
         }                                                                                    \
@@ -73,7 +73,7 @@
 #define PRESS_FIRST(mover, start, end, presser, key, promptX, promptY) \
     if (step_in_window(mover, start, end))                             \
     {                                                                  \
-        set_body_part(presser, key, promptX, promptY, 1);              \
+        hero_show_button(presser, key, promptX, promptY, 1);           \
         if (gSys.keys[1].pressed & (key))                              \
             SET_TIMING_RESULT(mover, TIMING_HIT);                      \
     }
@@ -81,9 +81,9 @@
 /* Mario's button for the advanced form of a Bros. Attack: always shown once it is known, else only a glimpse */
 #define SHOW_ADVANCE_PROMPT(mario, x, y)                \
     if (gWorld->mode.bits.advance == ADVANCE_KNOWN)     \
-        set_body_part(mario, A_BUTTON, x, y, 0);        \
+        hero_show_button(mario, A_BUTTON, x, y, 0);     \
     else if (gWorld->mode.bits.advance == ADVANCE_HINT) \
-    set_body_part(mario, 0xFF000000, x, y, 0)
+    hero_show_button(mario, 0xFF000000, x, y, 0)
 
 /* The window in which Mario's button leads on in the advanced form */
 #define PRESS_WINDOW_ADVANCE(mover, start, end, hintX, hintY, poseX, poseY, mario, luigi, target) \
@@ -92,13 +92,13 @@
         SHOW_ADVANCE_PROMPT(mario, hintX, hintY);                                                 \
         if (gSys.keys[1].pressed & A_BUTTON)                                                      \
         {                                                                                         \
-            body_set_pose(7, mario, poseX, poseY);                                                \
-            obj_free_parts(mario);                                                                \
+            battle_word_show(7, mario, poseX, poseY);                                             \
+            hero_hide_button(mario);                                                              \
             press_mark_a_done();                                                                  \
             if (!press_others_open(A_BUTTON))                                                     \
             {                                                                                     \
                 body_speed_reset(mario, luigi, target);                                           \
-                display_flush();                                                                  \
+                bros_undim_background();                                                          \
             }                                                                                     \
             SET_TIMING_RESULT(mover, TIMING_HIT);                                                 \
         }                                                                                         \
@@ -109,31 +109,31 @@
                           poseX, poseY, mario, luigi, target)                                          \
     if (step_in_window(mover, start, end))                                                             \
     {                                                                                                  \
-        set_body_part(luigi, B_BUTTON, promptX, promptY, 0);                                           \
+        hero_show_button(luigi, B_BUTTON, promptX, promptY, 0);                                        \
         SHOW_ADVANCE_PROMPT(mario, hintX, hintY);                                                      \
         if (gWorld->mode.bits.advance != ADVANCE_NONE && (gSys.keys[1].pressed & A_BUTTON))            \
         {                                                                                              \
-            body_set_pose(7, mario, advPoseX, advPoseY);                                               \
-            obj_free_parts(luigi);                                                                     \
-            obj_free_parts(mario);                                                                     \
+            battle_word_show(7, mario, advPoseX, advPoseY);                                            \
+            hero_hide_button(luigi);                                                                   \
+            hero_hide_button(mario);                                                                   \
             press_mark_a_done();                                                                       \
             if (!press_b_open())                                                                       \
             {                                                                                          \
                 body_speed_reset(mario, luigi, target);                                                \
-                display_flush();                                                                       \
+                bros_undim_background();                                                               \
             }                                                                                          \
             SET_TIMING_RESULT(mover, TIMING_ADVANCED);                                                 \
         }                                                                                              \
         else if (gSys.keys[1].pressed & B_BUTTON)                                                      \
         {                                                                                              \
-            body_set_pose(pose, luigi, poseX, poseY);                                                  \
-            obj_free_parts(luigi);                                                                     \
-            obj_free_parts(mario);                                                                     \
+            battle_word_show(pose, luigi, poseX, poseY);                                               \
+            hero_hide_button(luigi);                                                                   \
+            hero_hide_button(mario);                                                                   \
             press_mark_b_done();                                                                       \
             if (!press_a_open())                                                                       \
             {                                                                                          \
                 body_speed_reset(mario, luigi, target);                                                \
-                display_flush();                                                                       \
+                bros_undim_background();                                                               \
             }                                                                                          \
             SET_TIMING_RESULT(mover, TIMING_HIT);                                                      \
         }                                                                                              \
@@ -146,9 +146,9 @@
         press_mark_b_done();                                                               \
         SET_TIMING_RESULT(mover, TIMING_MISSED);                                           \
         body_speed_reset(mario, luigi, target);                                            \
-        display_flush();                                                                   \
-        obj_free_parts(luigi);                                                             \
-        obj_free_parts(mario);                                                             \
+        bros_undim_background();                                                           \
+        hero_hide_button(luigi);                                                           \
+        hero_hide_button(mario);                                                           \
     }                                                                                      \
     else if ((mover)->progress <= (end) && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON))) \
     {                                                                                      \
@@ -156,11 +156,11 @@
         if (!press_a_open())                                                               \
         {                                                                                  \
             SET_TIMING_RESULT(mover, TIMING_MISSED);                                       \
-            obj_free_parts(mario);                                                         \
+            hero_hide_button(mario);                                                       \
             body_speed_reset(mario, luigi, target);                                        \
-            display_flush();                                                               \
-            obj_free_parts(luigi);                                                         \
-            body_set_pose(6, luigi, poseX, poseY);                                         \
+            bros_undim_background();                                                       \
+            hero_hide_button(luigi);                                                       \
+            battle_word_show(6, luigi, poseX, poseY);                                      \
         }                                                                                  \
     }
 
@@ -171,8 +171,8 @@
         press_mark_done(key);                                               \
         SET_TIMING_RESULT(mover, TIMING_MISSED);                            \
         body_speed_reset(a, b, partner);                                    \
-        display_flush();                                                    \
-        obj_free_parts(presser);                                            \
+        bros_undim_background();                                            \
+        hero_hide_button(presser);                                          \
     }                                                                       \
     else if ((mover)->progress <= (end))                                    \
     {                                                                       \
@@ -183,9 +183,9 @@
             {                                                               \
                 SET_TIMING_RESULT(mover, TIMING_MISSED);                    \
                 body_speed_reset(a, b, partner);                            \
-                display_flush();                                            \
-                obj_free_parts(presser);                                    \
-                body_set_pose(6, presser, poseX, poseY);                    \
+                bros_undim_background();                                    \
+                hero_hide_button(presser);                                  \
+                battle_word_show(6, presser, poseX, poseY);                 \
             }                                                               \
         }                                                                   \
     }
@@ -197,8 +197,8 @@
         press_mark_done(key);                                             \
         SET_TIMING_RESULT(mover, TIMING_MISSED);                          \
         body_speed_reset(a, b, partner);                                  \
-        display_flush();                                                  \
-        obj_free_parts(presser);                                          \
+        bros_undim_background();                                          \
+        hero_hide_button(presser);                                        \
     }                                                                     \
     else if ((mover)->progress <= (end))                                  \
     {                                                                     \
@@ -209,8 +209,8 @@
             {                                                             \
                 SET_TIMING_RESULT(mover, TIMING_MISSED);                  \
                 body_speed_reset(a, b, partner);                          \
-                display_flush();                                          \
-                obj_free_parts(presser);                                  \
+                bros_undim_background();                                  \
+                hero_hide_button(presser);                                \
             }                                                             \
         }                                                                 \
     }

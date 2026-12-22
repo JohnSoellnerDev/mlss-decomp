@@ -85,7 +85,7 @@ void spawn_child_4059(struct Actor *obj)
         /* fly to the owner part's target (absolute target, speed 3.0) */
         MOVE_TO(shot, owner->part->homeX, owner->part->homeY, owner->part->homeZ, 0x300);
         shot->attack = obj->attack;
-        obj_list_push_arg(shot, NULL);
+        contact_list_add(shot, NULL);
         shot->state = remove_if_no_index;
     }
 }
@@ -114,7 +114,7 @@ void spawn_child_4059_b(struct Actor *obj)
         pass_work(child, obj);
         MOVE_TO(child, target->part->homeX, target->part->homeY, target->part->homeZ, 0x300);
         child->attack = obj->attack;
-        obj_list_push_arg(child, NULL);
+        contact_list_add(child, NULL);
         child->state = remove_if_no_index;
     }
 }
@@ -126,7 +126,7 @@ void release_then_move(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         MOVE_TO(obj, obj->baseX + 0x3000, obj->baseY, obj->baseZ, 0x600);
         PLAY_LOOP(obj, 2);
         obj->state = enemy_go_home_when_there;
@@ -199,7 +199,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
                 0x400);
 
         shot->attack = obj->attack;
-        obj_list_push_arg(shot, NULL);
+        contact_list_add(shot, NULL);
         shot->state = place_effect_and_remove;
     }
 }
@@ -240,7 +240,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
                 0x400);
 
         shot->attack = obj->attack;
-        obj_list_push_arg(shot, NULL);
+        contact_list_add(shot, NULL);
         shot->state = place_effect_and_remove;
     }
 }
@@ -284,7 +284,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
         START_MOVE(shot, 0x300);
 
         shot->attack = obj->attack;
-        obj_list_push_arg(shot, NULL);
+        contact_list_add(shot, NULL);
         shot->state = place_effect_and_remove;
     }
 }
@@ -328,7 +328,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
         START_MOVE(shot, 0x300);
 
         shot->attack = obj->attack;
-        obj_list_push_arg(shot, NULL);
+        contact_list_add(shot, NULL);
         pass_hit_flags(shot, obj);
         shot->state = place_effect_and_remove;
     }
@@ -376,8 +376,8 @@ s32 travel_aim_at_target(struct Actor *obj)
         toY = obj->part->body.targetY / 0x100;
         toH = obj->part->body.targetZ / 0x100;
     }
-    offset_three_words_camera(&fromX, &fromY, &fromH, 0);
-    offset_three_words_camera(&toX, &toY, &toH, 0);
+    world_to_screen(&fromX, &fromY, &fromH, 0);
+    world_to_screen(&toX, &toY, &toH, 0);
     dx = fromX - toX;
     dy = fromY - toY;
     len = SQRT(dx * dx + dy * dy);
@@ -470,7 +470,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
         traveler->mode.bits.side = SIDE_OUT;
         traveler->target = obj->target;
         pass_work(traveler, obj);
-        sprite_node_take_link(traveler);
+        draw_node_take_for_actor(traveler);
         traveler->node->layer = gWorld->affine.bits.affineNext--;
 
         link = ACTOR_NODE(traveler);
@@ -521,7 +521,7 @@ void travel_then_spawn_home(struct Actor *obj)
         spawned->mode.bits.side = SIDE_OUT;
         spawned->target = template->target;
         spawned->attack = template->attack;
-        obj_list_push_arg(spawned, NULL);
+        contact_list_add(spawned, NULL);
         copy_template_flags(spawned, data);
         spawned->sprite->flags.bits.mode = ANIM_LOOP;
         spawned->state = wait_then_remove_part;
@@ -599,7 +599,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->target = obj->target;
         pass_work(walker, obj);
         link = ACTOR_NODE(walker);
-        walker->node = sprite_node_take();
+        walker->node = draw_node_take();
         walker->node->sprite = walker->sprite;
         walker->node->chain = link;
         walker->node->layer = gWorld->affine.bits.affineNext--;
@@ -661,7 +661,7 @@ void walk_then_spawn_home(struct Actor *obj)
     spawned->target = template->target;
     spawned->flags.bits.noShadow = 1;
     spawned->attack = template->attack;
-    obj_list_push_arg(spawned, NULL);
+    contact_list_add(spawned, NULL);
     copy_template_flags(spawned, data);
     spawned->timer = 60;
     spawned->state = wait_then_start_motion;
@@ -902,7 +902,7 @@ void part_jump_setup(struct Actor *obj)
     obj->dhStep =
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, riseH, gravity, 0x100, NULL);
-    obj_list_push_arg(obj, NULL);
+    contact_list_add(obj, NULL);
     obj->state = jump_arc_step;
 }
 
@@ -1265,7 +1265,7 @@ void remove_if_no_index(struct Actor *obj)
     {
         play_sound(0xAD, -1);
         sprite_set_action(obj, 1, 0, 0);
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->state = finish_if_posed;
     }
 }
@@ -1542,7 +1542,7 @@ void begin_motion_wait_a(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x81);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         PLAY_THEN(obj, 3, 0x18, start_move_to_owner_b);
     }
 }

@@ -114,16 +114,16 @@ void bounce_adv_land(struct Actor *self)
 
         if (step_in_window(luigi, lead6, end))
         {
-            set_body_part(luigi, 2, 0x18, 0, 0);
+            hero_show_button(luigi, 2, 0x18, 0, 0);
             if ((gSys.keys[1].pressed & B_BUTTON) != 0)
             {
-                body_set_pose(1, luigi, 0x2E, 0);
-                obj_free_parts(luigi);
+                battle_word_show(1, luigi, 0x2E, 0);
+                hero_hide_button(luigi);
                 press_mark_b_done();
                 if ((gWorld->mode.bits.pressOpen & ~2) == 0)
                 {
                     body_speed_reset(mario, luigi, target);
-                    display_flush();
+                    bros_undim_background();
                 }
                 SET_TIMING_RESULT(luigi, TIMING_HIT);
             }
@@ -136,8 +136,8 @@ void bounce_adv_land(struct Actor *self)
                 press_mark_b_done();
                 SET_TIMING_RESULT(luigi, TIMING_MISSED);
                 body_speed_reset(mario, luigi, target);
-                display_flush();
-                obj_free_parts(luigi);
+                bros_undim_background();
+                hero_hide_button(luigi);
             }
             else if (luigi->progress <= end && (gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)) != 0)
             {
@@ -146,9 +146,9 @@ void bounce_adv_land(struct Actor *self)
                 {
                     SET_TIMING_RESULT(luigi, TIMING_MISSED);
                     body_speed_reset(mario, luigi, target);
-                    display_flush();
-                    obj_free_parts(luigi);
-                    body_set_pose(6, luigi, 0x2E, 0);
+                    bros_undim_background();
+                    hero_hide_button(luigi);
+                    battle_word_show(6, luigi, 0x2E, 0);
                 }
             }
         }
@@ -284,7 +284,7 @@ void bounce_adv_luigi_fly(struct Actor *self)
     if (target->mode.bits.side == SIDE_OUT)
     {
         body_speed_reset(mario, luigi, target);
-        display_flush();
+        bros_undim_background();
         if (ACTOR_ACTIVE(luigi))
             luigi->state = bounce_adv_luigi_drop;
         return;
@@ -421,7 +421,7 @@ void bounce_adv_mario_fly(struct Actor *self)
     if (target->mode.bits.side == SIDE_OUT)
     {
         body_speed_reset(mario, luigi, target);
-        display_flush();
+        bros_undim_background();
         if (ACTOR_ACTIVE(mario))
             mario->state = bounce_adv_mario_drop;
         return;

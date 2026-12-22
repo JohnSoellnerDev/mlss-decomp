@@ -26,7 +26,7 @@ enum BattleStart
 /* What a battle is started with (effect_start gets the room's copy), and its result */
 struct BattleParams
 {
-    u16 battle; /* entry of gTaskPickTable */
+    u16 battle; /* entry of gBattles */
     u8 background;
     s8 music; /* > 0: a song, -1: the usual one (owner_wait_entry) */
     u8 opening; /* enum BattleStart */
@@ -54,18 +54,18 @@ struct BattleEnemy
 #define BATTLE_CHANCE 0x7F /* in percent; else it is one of the next entries */
 #define BATTLE_NO_FLEE 0x80
 
-/* An entry of gTaskPickTable: a battle */
+/* An entry of gBattles: a battle */
 struct BattleEntry
 {
     u8 flags; /* BATTLE_CHANCE, BATTLE_NO_FLEE */
     u8 layout; /* row of gRomMotionTable */
-    u8 gfxSizes; /* entry of gTaskPickMaskTable */
+    u8 gfxSizes; /* entry of gBattleGfxSizes */
     s8 background; /* <= 0: the one of the room (gEffectIndexTable) */
     u32 script;
     struct BattleEnemy enemies[6];
 };
 
-/* An entry of gTaskPickMaskTable: the room for the graphics of the up to three kinds of enemies, in tiles */
+/* An entry of gBattleGfxSizes: the room for the graphics of the up to three kinds of enemies, in tiles */
 struct BattleGfxSizes
 {
     u32 size0 : 10;

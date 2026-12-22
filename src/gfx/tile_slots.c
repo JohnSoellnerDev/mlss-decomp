@@ -49,7 +49,7 @@ void load_vram_tiles(struct TileWindow *win)
 {
     MEM_FILL(0, (u8 *)0x06004000, 0x9000);
     MEM_FILL(0, (u8 *)0x0600F000, 0x1000);
-    queue_display_entry(2, map_table_entry(gGlyphIndexTable[0]), (u8 *)0x06008000, 0x2C0, NULL, 0);
+    queue_tile_upload(2, map_table_entry(gGlyphIndexTable[0]), (u8 *)0x06008000, 0x2C0, NULL, 0);
     MEM_COPY(map_table_palette(9), BG_PALETTE(8), 0xC0);
     gSys.bgPalDirty |= 0x3F00; /* BG palette banks 8-13 */
 }

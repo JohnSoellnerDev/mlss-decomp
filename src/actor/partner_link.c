@@ -50,7 +50,7 @@ void chuckolator_wave_release(struct Actor *obj)
         child->touchFlags.bits.skipHurt = 0;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[0] = chuckolator_wave_touch;
         child->handlers[2] = chuckolator_wave_hit_by_hammer;
         child->drawGroup = obj->drawGroup;
@@ -139,7 +139,7 @@ void chuckolator_shoot_fire(struct Actor *obj)
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
         child->drawGroup = obj->drawGroup;
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[0] = chuckolator_shot_touch;
         child->handlers[1] = chuckolator_shot_hit_by_jump;
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->baseZ, 0x300);
@@ -188,7 +188,7 @@ void chuckolator_charge_strike(struct Actor *obj)
         MOVE_TO(obj, obj->target->part->homeX + 0x1000, obj->target->part->homeY, obj->baseZ, 0x200);
         obj->timer = 10;
         obj->state = chuckolator_charge_slide;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = chuckolator_charge_touch;
         obj->handlers[2] = chuckolator_hit_by_hammer;
         play_sound(0x83, -1);
@@ -479,7 +479,7 @@ void mom_piranha_fireball_spit(struct Actor *obj)
         pass_hit_flags(child, obj);
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[0] = mom_fireball_touch;
         child->handlers[2] = mom_fireball_hit_by_hammer;
         MOVE_TO(child, obj->target->part->homeX, obj->target->part->homeY, obj->target->part->homeZ + 0x8000,

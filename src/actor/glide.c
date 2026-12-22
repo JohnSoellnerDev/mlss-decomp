@@ -42,7 +42,7 @@ void eeker_lob_charge(struct Actor *obj)
         child->flags.bits.noShadow = 1;
         child->flags.bits.attached = 1;
         obj->sprite->animSpeed = obj->work.eeker.animSpeed;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[2] = eeker_hit_by_hammer;
         obj->state = eeker_lob_charge_on;
     }
@@ -54,7 +54,7 @@ void eeker_lob_charge_on(struct Actor *obj)
 
     if (obj->work.eeker.step == 1)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[2] = eeker_hit_by_hammer;
         obj->work.eeker.step++;
     }
@@ -78,14 +78,14 @@ void eeker_lob_step_back(struct Actor *obj)
 
     if (obj->work.eeker.step == 0x11)
     {
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[2] = eeker_hit_by_hammer;
         obj->work.eeker.step++;
     }
     if (obj->sprite->flags.bits.animDone)
     {
         obj_release(obj->child);
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         sprite_set_action(obj, 7, 0, 0);
         obj->sprite->animSpeed = 0x10;
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
@@ -117,7 +117,7 @@ void eeker_spawn_drop(struct Actor *obj)
     obj_child_flags(obj, child, 1);
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
-    obj_list_push_default(child);
+    contact_list_add_enemy(child);
     child->handlers[2] = eeker_drop_hit_by_hammer;
     child->drawGroup = obj->drawGroup;
     child->targetX = obj->target->part->homeX;
@@ -318,7 +318,7 @@ void eeker_lunge_threaten(struct Actor *obj)
 
 void eeker_lunge_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = eeker_lunge_approach;
@@ -353,7 +353,7 @@ void eeker_lunge_threaten_on(struct Actor *obj)
         else
         {
             sprite_set_action(obj, 0xB, 0, 0);
-            obj_list_push_default(obj);
+            contact_list_add_enemy(obj);
             obj->state = eeker_lunge_strike;
         }
     }
@@ -425,7 +425,7 @@ void eeker_lunge_end(struct Actor *obj)
 {
     if (--obj->timer <= 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         sprite_set_action(obj, 0xF, 0, 0);
         obj->state = enemy_go_home_when_there;
     }
@@ -499,7 +499,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     obj_child_flags(obj, child, 1);
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
-    obj_list_push_default(child);
+    contact_list_add_enemy(child);
     child->handlers[1] = chomp_head_hit_by_jump;
     child->drawGroup = obj->drawGroup;
     child->state = chomp_head_fly;
@@ -514,7 +514,7 @@ void mecha_chomp_launch_shoot(struct Actor *obj)
     tail->drawGroup = obj->drawGroup;
     tail->state = chomp_chain_follow;
     chainLink = ACTOR_NODE(tail);
-    tail->node = sprite_node_take();
+    tail->node = draw_node_take();
     tail->node->sprite = tail->sprite;
     tail->node->chain = chainLink;
     for (i = 0; i < 5; i++)
@@ -586,7 +586,7 @@ void chomp_chain_follow(struct Actor *obj)
     struct SpriteNode *node;
     s32 i;
 
-    offset_three_words_camera(&screenX, &screenY, &screenZ, 0);
+    world_to_screen(&screenX, &screenY, &screenZ, 0);
     startX = obj->u.dx << 8;
     startY = obj->dy << 8;
     startZ = obj->dh << 8;
@@ -756,7 +756,7 @@ void mecha_chomp_launch_open(struct Actor *obj)
 
 void mecha_chomp_launch_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->u.dx = obj->baseX / 0x100;

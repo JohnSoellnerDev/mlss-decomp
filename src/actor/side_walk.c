@@ -107,7 +107,7 @@ void hermie_spit_shoot(struct Actor *obj)
             shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
-            obj_list_push_default(shot);
+            contact_list_add_enemy(shot);
             shot->handlers[0] = hermie_shot_touch;
             shot->handlers[2] = hermie_shot_hit_by_hammer;
             shot->state = hermie_shot_aim;
@@ -439,7 +439,7 @@ void oho_jee_circle_set_off(struct Actor *obj)
         obj->handler68 = actor_end_attack;
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = oho_jee_circle_touch;
         if (obj->u.dx != 0)
         {
@@ -756,7 +756,7 @@ void oho_jee_round_set_off(struct Actor *obj)
         obj->handler68 = actor_end_attack;
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = oho_jee_round_touch;
         obj->state = oho_jee_round_begin;
     }
@@ -879,7 +879,7 @@ void sister_hug_grab(struct Actor *obj)
     target = obj->target;
     target->state = hero_held_wait;
     ownerFlagged = (target->part->status & STATUS_POISONED) != 0;
-    obj_detach_active(target->sprite);
+    sprite_hide(target->sprite);
     if (obj->work.sister.hero == 0)
     {
         if (obj->work.sister.look == 0)
@@ -989,7 +989,7 @@ void sister_roll_launch(struct Actor *obj)
     {
         register u32 action asm("r2");
 
-        obj_detach_active(obj->child->sprite);
+        sprite_hide(obj->child->sprite);
         obj->child->flags.bits.attached = 0;
         if (obj->work.sister.hero == 0)
         {
@@ -1010,7 +1010,7 @@ void sister_roll_launch(struct Actor *obj)
         obj->u.dx = obj->showFlags.bits.shadow;
         obj->flags.bits.noShadow = 0;
         obj->showFlags.bits.shadow = 3;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = sister_roll_touch;
         obj->handlers[2] = sister_roll_hit_by_hammer;
         obj->state = sister_roll_fall;
@@ -1064,7 +1064,7 @@ void sister_roll_toss_hero(struct Actor *obj)
 {
     obj->showFlags.bits.shadow = obj->u.dx;
     obj->flags.bits.noShadow = 0;
-    obj_list_remove(obj);
+    contact_list_remove(obj);
     obj->targetZ = obj->work.sister.look;
     obj->targetX = obj->target->part->homeX;
     obj->targetY = obj->target->part->homeY;
@@ -1214,7 +1214,7 @@ void jojora_freeze_strike(struct Actor *obj)
         {
             return;
         }
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         if (obj->target->handler68 != NULL)
         {
             obj->target->handler68(obj->target);
@@ -1263,7 +1263,7 @@ void jojora_freeze_arrive(struct Actor *obj)
     {
         sound_stop_song(0x99);
         sprite_set_action(obj, 4, 0, 0);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         play_sound(0x118, -1);
         obj->state = jojora_freeze_wind_up;
     }

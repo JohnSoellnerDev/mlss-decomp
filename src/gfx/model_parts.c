@@ -423,7 +423,7 @@ void sprite_set_camera_offset(struct OamNode *node, s32 x, s32 y, s32 h)
     pos[0] = x;
     pos[1] = y;
     pos[2] = h;
-    offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+    world_to_screen(&pos[0], &pos[1], &pos[2], 0);
     part_set_screen_position(node, pos[0], pos[1]);
     packedH = pos[2] | 0x40000000;
     node->key = packedH;

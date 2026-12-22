@@ -113,7 +113,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         obj->target = &gWorld->slots[followMode + SLOT_MARIO]->body;
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->timer = 8;
         obj->work.follow.x = obj->baseX;
         obj->work.follow.y = obj->baseY;
@@ -126,7 +126,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
     case 2:
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         centreX = &obj->targetX;
         first = gWorld->slots[SLOT_MARIO];
         second = gWorld->slots[SLOT_LUIGI];
@@ -141,7 +141,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
     case 3:
         obj->touchFlags.bits.hitOnce = 0;
         obj->touchFlags.bits.skipHurt = 0;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->targetX = obj->baseX / 0x100 - 0x54;
         obj->timer = 8;
         obj->ground = 0;
@@ -185,14 +185,14 @@ void appear_motion_obj_fall_step(struct Actor *obj)
     if (obj->posX / 0x100 < -0x20)
     {
         /* off the left edge: turn round */
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->work.follow.speed = -obj->work.follow.speed;
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
     }
     else if (obj->posX > obj->work.follow.x)
     {
         /* back where it started: done */
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->state = NULL;
         sound_stop_song(0xDB);
     }
@@ -229,7 +229,7 @@ void appear_motion_obj_orbit_step(struct Actor *obj)
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->ground + 0x10000) > 0x20000)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->state = NULL;
         sound_stop_song(0xDB);
     }
@@ -265,7 +265,7 @@ void obj_orbit_step_fixed(struct Actor *obj)
     /* the angle left -0x10000 .. 0x10000: a full turn is done */
     if ((u32)(obj->ground + 0x10000) > 0x20000)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->state = NULL;
         sound_stop_song(0xDB);
     }

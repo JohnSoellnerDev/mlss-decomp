@@ -45,7 +45,7 @@ void spawn_child_at_base(struct Actor *obj)
         obj_child_flags(obj, child, 3);
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[0] = notify_effect_unlink_finish;
         child->handlers[2] = lookup_then_notify;
         /* move to the obj's position, 0x80 pixels higher */
@@ -158,7 +158,7 @@ void start_slide_to_owner(struct Actor *obj)
     obj->timer = 0;
     obj->touchFlags.bits.hitOnce = 0;
     obj->touchFlags.bits.skipHurt = 0;
-    obj_list_push_default(obj);
+    contact_list_add_enemy(obj);
     obj->handlers[2] = lookup_then_slide;
     obj->state = slide_step_with_pose;
     obj->targetX = 5;
@@ -407,7 +407,7 @@ void spawn_orbit_chain(struct Actor *obj)
     c->mode.bits.side = SIDE_OUT;
     c->target = obj->target;
     link = ACTOR_NODE(c);
-    c->node = sprite_node_take();
+    c->node = draw_node_take();
     c->node->sprite = c->sprite;
     c->node->chain = link;
     for (i = 0; i < 11; i++)
@@ -436,7 +436,7 @@ void spawn_orbit_chain(struct Actor *obj)
     d->mode.bits.side = SIDE_OUT;
     d->target = obj->target;
     link = ACTOR_NODE(d);
-    d->node = sprite_node_take();
+    d->node = draw_node_take();
     d->node->sprite = d->sprite;
     d->node->chain = link;
     cScale = &c->work.ring.angle;
@@ -600,8 +600,8 @@ void rotate_duo_step(struct Actor *obj)
             }
             if (obj->targetX <= 0)
             {
-                obj_list_push_default(markA);
-                obj_list_push_default(markB);
+                contact_list_add_enemy(markA);
+                contact_list_add_enemy(markB);
                 sprite_set_action(armA, 0, 0, 0);
                 sprite_set_action(armB, 0, 0, 0);
             }
@@ -715,7 +715,7 @@ void spawn_child_chain(struct Actor *obj)
         link->attack = obj->attack;
         link->work.vars[0] = 0;
         link->work.vars[2] = 0;
-        obj_list_push_default(link);
+        contact_list_add_enemy(link);
         link->state = orbit_step_action1;
         link->handlers[2] = lookup_then_finish;
         link->targetX = obj->baseX;
@@ -736,7 +736,7 @@ void spawn_child_chain(struct Actor *obj)
             link->attack = obj->attack;
             link->work.vars[0] = i;
             link->work.vars[2] = ((i << 8) / *chainLen) << 8;
-            obj_list_push_default(link);
+            contact_list_add_enemy(link);
             link->state = orbit_step_action1;
             link->handlers[2] = lookup_then_finish;
             link->targetX = obj->baseX;

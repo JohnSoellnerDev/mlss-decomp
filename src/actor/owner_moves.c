@@ -94,7 +94,7 @@ void obj_timed_move_a(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         play_sound(0x81, -1);
         MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
         sprite_set_action(obj, 5, 0, 0);
@@ -145,7 +145,7 @@ void obj_spawn_part(struct Actor *obj)
         obj->dhStep =
             jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0x104, (s32 *)index);
         sprite_set_action(obj, 3, 0, 0);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = obj_lookup_part;
         obj->handlers[2] = obj_lookup_slot;
         obj->state = obj_move_clamp_a;
@@ -191,7 +191,7 @@ void obj_spawn_child_a(struct Actor *obj)
         child->state = obj_retarget_a;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[2] = obj_start_move_if_zero;
         pass_work(child, obj);
         child->drawGroup = 0xFF;
@@ -302,7 +302,7 @@ void obj_timed_move_b(struct Actor *obj)
 {
     if (obj->motionLeft == 0 && --obj->timer <= 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         MOVE_TO(obj, obj->baseX + 0x2800, obj->baseY, obj->baseZ, 0x400);
         sprite_set_action(obj, 5, 0, 0);
         obj->state = enemy_go_home_when_there;
@@ -334,7 +334,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         child->state = obj_retarget_b;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[2] = obj_start_move_if_zero;
         pass_work(child, obj);
         child->drawGroup = 0xFF;
@@ -442,7 +442,7 @@ void obj_pose_update_b(struct Actor *obj)
 // pose link mode 2 and then waits for the spawn to finish in obj_create_part_then_action3.
 void owner_moves_obj_prepare_b(struct Actor *obj)
 {
-    obj_list_push_default(obj);
+    contact_list_add_enemy(obj);
     sprite_set_action(obj, 6, 0, 0);
     pose_set_mode_2(obj);
     obj->state = obj_create_part_then_action3;
@@ -495,7 +495,7 @@ u32 obj_to_wait_ready_then_anim_b(struct Actor *obj)
    object then waits for the slot's anim when one was found, and for the plain ready anim otherwise. */
 u32 obj_choose_state_by_query(struct Actor *obj)
 {
-    obj->work.vars[2] = find_slot_by_kind(0x16);
+    obj->work.vars[2] = find_enemy_slot(0x16);
     if (obj->work.vars[2] >= 0)
     {
         obj->state = obj_wait_ready_then_anim_b;
@@ -510,7 +510,7 @@ u32 obj_choose_state_by_query(struct Actor *obj)
 /* Once the object is no longer busy, moves it on to obj_anim_2_6_step_a. */
 void obj_wait_ready_then_anim(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         obj->state = obj_anim_2_6_step_a;
     }
@@ -533,10 +533,10 @@ void obj_create_part_then_action3(struct Actor *obj)
     }
 }
 
-/* Waits until no state is busy (is_state_busy), then moves the object on to obj_anim_2_6_step_b. */
+/* Waits until no state is busy (is_unpacking), then moves the object on to obj_anim_2_6_step_b. */
 void obj_wait_ready_then_anim_b(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         obj->state = obj_anim_2_6_step_b;
     }

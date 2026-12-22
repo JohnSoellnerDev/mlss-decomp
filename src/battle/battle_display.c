@@ -673,7 +673,7 @@ void anim_bit100_release(struct ActorPart *obj)
         {
             if (!obj->turns.b.flags.bits.statusEnds)
             {
-                struct TaskNode *task = task_create_list_40(state_hero_marker_begin);
+                struct TaskNode *task = blocking_task_add(state_hero_marker_begin);
 
                 task->obj = obj;
                 obj->turns.bits.statusEnds = 1;
@@ -829,7 +829,7 @@ void state_countdown_slot(struct TaskNode *owner)
  * Luigi), plays the ready sound slot (0xF0 or 0xFE) and counts 16 frames in state_countdown_slot. */
 void state_wait_ready(struct TaskNode *owner)
 {
-    if (!(u8)is_state_busy())
+    if (!(u8)is_unpacking())
     {
         struct ActorPart *obj = owner->obj;
         struct Actor *body = &obj->body;
@@ -879,7 +879,7 @@ void task_wait_control(struct TaskNode *owner)
         {
             action -= 0x2F;
         }
-        ensure_code_entry(action);
+        load_sprite_tiles(action);
         owner->fn = state_wait_ready;
     }
     else
@@ -934,7 +934,7 @@ void anim_stop_mode(struct ActorPart *obj)
     {
         if (obj->id < 0 && !obj->turns.b.flags.bits.statusEnds)
         {
-            struct TaskNode *task = task_create_list_40(task_wait_control);
+            struct TaskNode *task = blocking_task_add(task_wait_control);
 
             task->obj = obj;
             obj->turns.bits.statusEnds = 1;
@@ -1070,7 +1070,7 @@ void figure_select_action(s32 slot)
         (hero->id != PART_ID_LUIGI || SPRITE_ID(pose) == SPRITE_LUIGI))
     {
         gWorld->displayFlags.bits.heroJumps = 1;
-        task_create_list_4c(state_figure_wait, &hero->body);
+        late_task_add(state_figure_wait, &hero->body);
     }
 }
 
@@ -1306,7 +1306,7 @@ extern u8 gSlotTableZ[];
 extern u8 gGaugeTableC[];
 extern u8 gGaugeTableD[];
 
-/* Like oam_write_tiles (gfx/sprite_objects.c), inlined, with OBJ palette 11 built in: writes the BCD
+/* Like draw_number (gfx/sprite_objects.c), inlined, with OBJ palette 11 built in: writes the BCD
  * digits of `tiles` right to left as 8x8 OBJs (tile 0x49 + 2 * digit) ending at x. The palette is
  * a literal here (its 0xFFFFB000 pool constant), not prio << 12. */
 static inline void oam_write_tiles_pal11(u32 tiles, s32 x, s32 y, u32 right)
@@ -1684,7 +1684,7 @@ struct MotionTask *obj_motion_start(struct Actor *obj, s32 x, s32 y, s32 height,
     motion = (struct MotionTask *)obj->state;
     if (motion == NULL)
     {
-        motion = task_create_list_4c(state_motion_step, obj);
+        motion = late_task_add(state_motion_step, obj);
         obj->state = (void (*)(struct Actor *))motion;
     }
     arc_through_peak(&offsetX, &offsetY, obj->posZ, height, kind);
@@ -2099,7 +2099,7 @@ void place_world_object(s32 x, s32 y, s32 z, s32 mode, u32 kind)
         start_motion(obj);
         if (handle == 0)
         {
-            task_create_list_4c(release_sprite_state, obj);
+            late_task_add(release_sprite_state, obj);
         }
     }
 }
@@ -2187,8 +2187,8 @@ void update_slot_marker(s32 index, s32 list, s32 highlighted, s32 modeBase)
     {
         mode = 0xB;
     }
-    x = (gSlotTableX[list] << 3) + 4 + obj_last_x(gWorld->battleMap);
-    y = obj_last_y(gWorld->battleMap);
+    x = (gSlotTableX[list] << 3) + 4 + battle_map_camera_x(gWorld->battleMap);
+    y = battle_map_camera_y(gWorld->battleMap);
     rowOffset = index * 0xB + (gSlotTableZ[list] << 3);
     place_world_object(x, 0, y - rowOffset - 0x18, mode, 0x7001);
 }
@@ -2318,7 +2318,7 @@ void set_world_effect(s32 kind)
     }
     else
     {
-        effect = task_create_list_48(draw_world_effect_rows, NULL);
+        effect = draw_task_add(draw_world_effect_rows, NULL);
         effect->kind = -1;
     }
     gWorld->effect = effect;
@@ -2845,7 +2845,7 @@ void create_status_objects(void)
     {
         if (gWorld->voiceTask == NULL)
         {
-            gWorld->voiceTask = task_create_list_4c(scroll_text_step, NULL);
+            gWorld->voiceTask = late_task_add(scroll_text_step, NULL);
             gWorld->displayFlags.bits.textChanged = 1;
             windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
             gWorld->voiceTask->windowLine = windowLine;
@@ -2915,7 +2915,7 @@ struct TaskNode *spawn_slot_marker(u32 index)
     {
         return gWorld->marks[index];
     }
-    marker = list_add_task(&gWorld->drawTasks, panel_slide_step);
+    marker = task_list_add(&gWorld->drawTasks, panel_slide_step);
     marker->obj = fig;
     if (gWorld->fig[1] == NULL)
     {
@@ -3289,7 +3289,7 @@ void update_slot_display(u32 index)
     }
     else
     {
-        created = list_add_task(&world->drawTasks, step_slot_object);
+        created = task_list_add(&world->drawTasks, step_slot_object);
         created->obj = 0;
         created->index = 0;
         slotBase = (u8 *)gWorld->slotObjs;
@@ -3388,7 +3388,7 @@ void clear_slot_entry(struct TaskNode *obj)
         marker = gWorld->slotObjs[slot];
         if (marker != NULL)
         {
-            obj_release_node(marker->obj);
+            hidden_sprite_release(marker->obj);
             gWorld->slotObjs[slot] = NULL;
             marker->fn = NULL;
         }
@@ -3418,7 +3418,7 @@ void clear_slot_entry(struct TaskNode *obj)
         marker = gWorld->slotObjs[slotIdx];
         if (marker != NULL)
         {
-            obj_release_node(marker->obj);
+            hidden_sprite_release(marker->obj);
             gWorld->slotObjs[slot] = NULL;
             marker->fn = NULL;
         }
@@ -3440,7 +3440,7 @@ void step_slot_object(struct TaskNode *obj)
         slotObj = gWorld->slotObjs[slot];
         if (slotObj != NULL)
         {
-            obj_release_node(slotObj->obj);
+            hidden_sprite_release(slotObj->obj);
             gWorld->slotObjs[slot] = NULL;
             slotObj->fn = NULL;
         }
@@ -3734,14 +3734,14 @@ void release_slot_objects(void)
 
     if (slot != NULL)
     {
-        obj_release_node(slot->obj);
+        hidden_sprite_release(slot->obj);
         gWorld->slotObjs[0] = NULL;
         slot->fn = NULL;
     }
     slot = gWorld->slotObjs[1];
     if (slot != NULL)
     {
-        obj_release_node(slot->obj);
+        hidden_sprite_release(slot->obj);
         gWorld->slotObjs[1] = NULL;
         slot->fn = NULL;
     }
@@ -3754,7 +3754,7 @@ void release_slot_object(u32 index)
 
     if (slot != NULL)
     {
-        obj_release_node(slot->obj);
+        hidden_sprite_release(slot->obj);
         gWorld->slotObjs[index] = NULL;
         slot->fn = NULL;
     }
@@ -3777,7 +3777,7 @@ struct TaskNode *world_get_slot_object(u32 index)
     {
         return slot;
     }
-    node = list_add_task(&gWorld->drawTasks, step_slot_object);
+    node = task_list_add(&gWorld->drawTasks, step_slot_object);
     node->obj = slot;
     node->index = (u32)slot;
     gWorld->slotObjs[index] = node;
@@ -3877,7 +3877,7 @@ void set_mark_state(u32 index, u32 state)
  * copied to the world's tile bank at +0x1880 (0x900 bytes). */
 void queue_mark_display(void)
 {
-    queue_display_entry(0, map_table_entry(gGlyphIndexTable[7]), gWorld->tileBank + 0x1880, 0x900, NULL, 0);
+    queue_tile_upload(0, map_table_entry(gGlyphIndexTable[7]), gWorld->tileBank + 0x1880, 0x900, NULL, 0);
 }
 
 /* Spawns the two slot markers, slot 0 then slot 1. */
@@ -4089,7 +4089,7 @@ void start_timer_display(void)
 
     if (gWorld->voiceTask == NULL)
     {
-        gWorld->voiceTask = task_create_list_4c(scroll_text_step, NULL);
+        gWorld->voiceTask = late_task_add(scroll_text_step, NULL);
         gWorld->displayFlags.bits.textChanged = 1;
         windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
         gWorld->voiceTask->windowLine = windowLine;
@@ -4159,8 +4159,7 @@ void upload_obj_tiles(u32 block)
  * clears the world's upload state. */
 void queue_obj_upload_entry(void)
 {
-    queue_display_entry(0, map_table_entry(gGlyphIndexTable[8]), gWorkBuf->lines.tiles.animTiles, -1, NULL,
-                        0);
+    queue_tile_upload(0, map_table_entry(gGlyphIndexTable[8]), gWorkBuf->lines.tiles.animTiles, -1, NULL, 0);
     gWorld->uploadState = 0;
 }
 
@@ -4402,7 +4401,7 @@ s32 set_status_entry(u32 value, u8 *kinds, u32 flag)
     obj = gWorld->statusObj;
     if (obj == NULL)
     {
-        obj = task_create_list_4c(NULL, NULL);
+        obj = late_task_add(NULL, NULL);
         gWorld->statusObj = obj;
         obj->count = value;
         obj->base = flag;

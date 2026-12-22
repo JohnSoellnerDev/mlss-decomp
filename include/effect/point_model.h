@@ -120,7 +120,7 @@ enum FxSprite
         oam = sprite->oamNodes;                       \
         partCount = block_flag_byte(sprite);          \
         oamTaken = 0;                                 \
-        oam_list_rows_b(oam, partCount);              \
+        oam_nodes_copy(oam, partCount);               \
     }
 
 /* Reads the next point of the model. */
@@ -151,7 +151,7 @@ enum FxSprite
 /* Moves a point from the object's position in the world to the screen. */
 static inline void model_point_to_screen(s32 *x, s32 *y, s32 *z)
 {
-    offset_words_camera(x, y, z, 0);
+    map_point_to_screen(x, y, z, 0);
 }
 
 /* Moves a point to the object, mirrored when the object faces left, and from there to the screen. */

@@ -77,7 +77,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = actor_end_attack;
         share_attack(child, obj);
-        obj_list_push_default(child);
+        contact_list_add_enemy(child);
         child->handlers[2] = obj_slot_found_recoil_kids;
         pass_work(child, obj);
         child->targetX = obj->baseX / 0x100 - 37;
@@ -213,7 +213,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     child->state = obj_begin_fall_to_owner;
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
-    obj_list_push_default(child);
+    contact_list_add_enemy(child);
     child->handlers[2] = obj_slot_found_recoil;
     pass_work(child, obj);
     child->drawGroup = 0xFF;
@@ -268,7 +268,7 @@ static inline void show_afterimage(struct Actor *obj, struct Sprite *ghost)
     ghost->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
     ghost->priority.bits.prio2 = obj->sprite->priority.bits.prio2;
     ghost->priority.bits.prio3 = obj->sprite->priority.bits.prio3;
-    task = task_create_list_4c(fx_task_tick_release, ghost);
+    task = late_task_add(fx_task_tick_release, ghost);
     task->timer = 0;
     task->step = 0;
 }
@@ -310,7 +310,7 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
         ghost->priority.bits.prio1 = obj->sprite->priority.bits.prio1;
         ghost->priority.bits.prio2 = obj->sprite->priority.bits.prio2;
         ghost->priority.bits.prio3 = obj->sprite->priority.bits.prio3;
-        task = task_create_list_4c(fx_task_tick_release, ghost);
+        task = late_task_add(fx_task_tick_release, ghost);
         task->timer = zero;
         task->step = zero;
     }
@@ -343,7 +343,7 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posZ / 0x100;
-    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+    world_to_screen(&screenX, &screenY, &screenH, 0);
     if (obj->timer > 0)
     {
         obj->timer--;
@@ -383,7 +383,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     trail->child = child->child;
     child->child = trail;
     trail->flags.bits.noShadow = 1;
-    trail->node = sprite_node_take();
+    trail->node = draw_node_take();
     trail->node->sprite = trail->sprite;
     trail->node->chain = ACTOR_NODE(trail);
     trail->life = 20;
@@ -400,7 +400,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     child->target = target;
     obj_child_flags(obj, child, 2);
     child->attack = obj->attack;
-    obj_list_push_arg(child, NULL);
+    contact_list_add(child, NULL);
     child->state = obj_child_trail_update;
 }
 
@@ -440,7 +440,7 @@ void obj_child_trail_update(struct Actor *obj)
     screenX = obj->posX / 0x100;
     screenY = obj->posY / 0x100;
     screenH = obj->posZ / 0x100;
-    offset_three_words_camera(&screenX, &screenY, &screenH, 0);
+    world_to_screen(&screenX, &screenY, &screenH, 0);
     if (child->timer <= 15 && screenX > 0)
     {
         if (child->work.vars[3] != 0)
@@ -650,20 +650,20 @@ u32 obj_random_wait_free_pick(struct Actor *obj)
     return 1;
 }
 
-/* While the state is not busy (is_state_busy() is 0), moves obj on to obj_action_d_pose_mode1_then_e02c. */
+/* While the state is not busy (is_unpacking() is 0), moves obj on to obj_action_d_pose_mode1_then_e02c. */
 void obj_wait_free_then_df7c(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         obj->state = obj_action_d_pose_mode1_then_e02c;
     }
 }
 
-/* Waits while the state is busy (is_state_busy); once it is free, moves obj on to
+/* Waits while the state is busy (is_unpacking); once it is free, moves obj on to
  * obj_action_d_pose_mode1_then_e0b4. */
 void obj_wait_free_then_dfa8(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         obj->state = obj_action_d_pose_mode1_then_e0b4;
     }
@@ -672,7 +672,7 @@ void obj_wait_free_then_dfa8(struct Actor *obj)
 void obj_wait_free_then_dfd4(struct Actor *obj)
 {
     /* Waits while the world is busy; once it is free, the object moves on to its next state. */
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         obj->state = obj_action_9_pose_mode1_then_e104;
     }
@@ -681,7 +681,7 @@ void obj_wait_free_then_dfd4(struct Actor *obj)
 /* Waits until no state is busy, then moves the object on to obj_action_9_pose_mode1_then_e180. */
 void obj_wait_free_then_e000(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         obj->state = obj_action_9_pose_mode1_then_e180;
     }

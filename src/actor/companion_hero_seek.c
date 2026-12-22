@@ -264,16 +264,16 @@ void fall_and_release(struct Actor *body)
     body->dh -= 0x33;
     if (body->sprite->y >= partner->sprite->y + 0x20)
     {
-        obj_detach_active(body->sprite);
+        sprite_hide(body->sprite);
         if (gWorld->brosFlags.bits.carrying)
         {
             struct Actor *otherHero = heroB;
 
             if (body != heroA)
                 otherHero = heroA;
-            obj_detach_active(otherHero->sprite);
+            sprite_hide(otherHero->sprite);
         }
-        obj_release_node((void *)partner->work.vars[3]);
+        hidden_sprite_release((void *)partner->work.vars[3]);
         partner->work.vars[3] = 0;
         body->target = &partner->part->body;
         partner->target = NULL;
@@ -282,7 +282,7 @@ void fall_and_release(struct Actor *body)
 }
 
 /* Waits until the partner's child is gone, then sets BLDALPHA (REG_BUF_BLDALPHA) to an even 8/8 blend, starts
- * the body's idle action (gActionCodes row 1 when gWorld's `carrying` is set), lifts the body to the focus
+ * the body's idle action (gHeroPoseSprites row 1 when gWorld's `carrying` is set), lifts the body to the focus
  * object's y plus its data height and, while it has HP, aims it at its current target before moving on to
  * update_pair_link. */
 void place_at_focus_y(struct Actor *body)
@@ -292,9 +292,10 @@ void place_at_focus_y(struct Actor *body)
     if (body->target->child == NULL)
     {
         REG_BUF_BLDALPHA = BLDALPHA_BLEND(8, 8);
-        sprite_set_action(body, 0, gActionCodes[world->brosFlags.bits.carrying][0][0] + ~body->part->id, 0);
+        sprite_set_action(body, 0, gHeroPoseSprites[world->brosFlags.bits.carrying][0][0] + ~body->part->id,
+                          0);
         body->sprite->flags.bits.hold = 1;
-        body->baseZ = body->posZ = (obj_last_y(gWorld->battleMap) << 8) + body->part->homeY;
+        body->baseZ = body->posZ = (battle_map_camera_y(gWorld->battleMap) << 8) + body->part->homeY;
         if (body->part->hp != 0)
         {
             path_set_end(body, body->baseX / 0x100, body->baseY / 0x100, 0, -1);
@@ -338,7 +339,8 @@ void follow_focus_then_pose(struct Actor *body)
         u8 offX = follow[1];
         u8 offY = follow[2];
 
-        path_set_end(body, obj_last_x(world->battleMap) + offX, obj_last_y(focus_obj()) + offY, 0, -1);
+        path_set_end(body, battle_map_camera_x(world->battleMap) + offX,
+                     battle_map_camera_y(focus_obj()) + offY, 0, -1);
         path_set_speed(body, 0);
     }
     path_set_speed(body, follow[0] << 2);
@@ -931,7 +933,7 @@ void start_wander_timers(struct Actor *body)
 
     if (body->sprite->flags.bits.animDone)
     {
-        obj_detach_active(body->sprite);
+        sprite_hide(body->sprite);
         if (body->part->hp != 0)
         {
             body->motionStart = UDIV(0x4000, 0x20);
@@ -1034,15 +1036,15 @@ void set_focus_pos_a(struct Actor *body)
 {
     s32 destX;
 
-    body->posX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
+    body->posX = battle_map_camera_x(gWorld->battleMap) * 0x100 + 0x10000;
     body->baseX = body->posX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
     body->showFlags.bits.shadow = 1;
     if (body->part->hp != 0)
     {
-        destX = obj_last_x(gWorld->battleMap) + 0xE0;
-        path_set_end(body, destX, obj_last_y(gWorld->battleMap) + 0x5C, 0x3C, -1);
+        destX = battle_map_camera_x(gWorld->battleMap) + 0xE0;
+        path_set_end(body, destX, battle_map_camera_y(gWorld->battleMap) + 0x5C, 0x3C, -1);
         path_set_speed(body, 0x140);
     }
     play_sound(0x88, -1);
@@ -1068,12 +1070,12 @@ void release_fx_a(struct Actor *body)
     {
         if (partner != NULL)
         {
-            obj_list_push_arg(body, NULL);
+            contact_list_add(body, NULL);
         }
         if (body->part->hp != 0)
         {
-            path_set_end(body, obj_last_x(world_focus(*world)) + 0x36, obj_last_y(world_focus(*world)) + 0x5c,
-                         10, -1);
+            path_set_end(body, battle_map_camera_x(world_focus(*world)) + 0x36,
+                         battle_map_camera_y(world_focus(*world)) + 0x5c, 10, -1);
             path_set_speed(body, 0x2c0);
         }
         body->state = check_offscreen_b;
@@ -1088,14 +1090,14 @@ void set_focus_pos_b(struct Actor *body)
     s32 x;
 
     /* positions are 24.8 fixed point */
-    body->posX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
+    body->posX = battle_map_camera_x(gWorld->battleMap) * 0x100 + 0x10000;
     body->baseX = body->posX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
     if (body->part->hp != 0)
     {
-        x = obj_last_x(gWorld->battleMap) + 0xD2;
-        path_set_end(body, x, obj_last_y(gWorld->battleMap) + 0x7C, 0x3C, -1);
+        x = battle_map_camera_x(gWorld->battleMap) + 0xD2;
+        path_set_end(body, x, battle_map_camera_y(gWorld->battleMap) + 0x7C, 0x3C, -1);
         path_set_speed(body, 0x140);
     }
     play_sound(0x88, -1);
@@ -1115,12 +1117,12 @@ void release_fx_b(struct Actor *body)
     {
         if (partner != NULL)
         {
-            obj_list_push_arg(body, NULL);
+            contact_list_add(body, NULL);
         }
         if (body->part->hp != 0)
         {
-            path_set_end(body, obj_last_x(world_focus(*world)) + 0x28, obj_last_y(world_focus(*world)) + 0x7c,
-                         10, -1);
+            path_set_end(body, battle_map_camera_x(world_focus(*world)) + 0x28,
+                         battle_map_camera_y(world_focus(*world)) + 0x7c, 10, -1);
             path_set_speed(body, 0x2c0);
         }
         body->state = check_offscreen;
@@ -1135,14 +1137,14 @@ void set_focus_pos_c(struct Actor *body)
     s32 x;
 
     /* positions are 24.8 fixed point */
-    body->posX = obj_last_x(gWorld->battleMap) * 0x100 + 0x10000;
+    body->posX = battle_map_camera_x(gWorld->battleMap) * 0x100 + 0x10000;
     body->baseX = body->posX;
     body->posZ = 0x7800;
     body->baseZ = 0x7800;
     if (body->part->hp != 0)
     {
-        x = obj_last_x(gWorld->battleMap) + 0xD9;
-        path_set_end(body, x, obj_last_y(gWorld->battleMap) + 0x6C, 0x3C, -1);
+        x = battle_map_camera_x(gWorld->battleMap) + 0xD9;
+        path_set_end(body, x, battle_map_camera_y(gWorld->battleMap) + 0x6C, 0x3C, -1);
         path_set_speed(body, 0xC0);
     }
     play_sound(0x88, -1);
@@ -1161,8 +1163,8 @@ void fx_only_a(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            path_set_end(body, obj_last_x(world_focus(*world)) + 0xb1, obj_last_y(world_focus(*world)) + 0x6c,
-                         0x18, -1);
+            path_set_end(body, battle_map_camera_x(world_focus(*world)) + 0xb1,
+                         battle_map_camera_y(world_focus(*world)) + 0x6c, 0x18, -1);
             path_set_speed(body, 0x100);
         }
         body->state = follow_focus_while_effect;
@@ -1192,8 +1194,8 @@ void fx_only_b(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            focusX = obj_last_x(world_focus(*world)) + 0xaa;
-            path_set_end(body, focusX, obj_last_y(world_focus(*world)) + 0x7c, 0x18, -1);
+            focusX = battle_map_camera_x(world_focus(*world)) + 0xaa;
+            path_set_end(body, focusX, battle_map_camera_y(world_focus(*world)) + 0x7c, 0x18, -1);
             path_set_speed(body, 0x180);
         }
         body->state = place_on_focus_a;
@@ -1224,8 +1226,8 @@ void fx_only_c(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            focusX = obj_last_x(world_focus(*world)) + 0xb8;
-            path_set_end(body, focusX, obj_last_y(world_focus(*world)) + 0x5c, 0x18, -1);
+            focusX = battle_map_camera_x(world_focus(*world)) + 0xb8;
+            path_set_end(body, focusX, battle_map_camera_y(world_focus(*world)) + 0x5c, 0x18, -1);
             path_set_speed(body, 0x180);
         }
         body->state = place_on_focus_b;
@@ -1239,7 +1241,7 @@ void free_data_done(struct Actor *body)
     if (body->child == NULL)
     {
         release_object(body->part);
-        task_list_remove(body->part);
+        part_leave_ring(body->part);
     }
 }
 
@@ -1266,8 +1268,8 @@ void follow_focus_while_effect(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            spotX = obj_last_x(world_focus(*world)) + 0x89;
-            path_set_end(body, spotX, obj_last_y(world_focus(*world)) + 0x6c, 10, -1);
+            spotX = battle_map_camera_x(world_focus(*world)) + 0x89;
+            path_set_end(body, spotX, battle_map_camera_y(world_focus(*world)) + 0x6c, 10, -1);
             path_set_speed(body, 0x140);
         }
         body->state = place_on_focus_c;
@@ -1287,8 +1289,8 @@ void place_on_focus_a(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            x = obj_last_x(world_focus(*worldRef)) + 0x82;
-            y = obj_last_y(world_focus(*worldRef)) + 0x7c;
+            x = battle_map_camera_x(world_focus(*worldRef)) + 0x82;
+            y = battle_map_camera_y(world_focus(*worldRef)) + 0x7c;
             path_set_end(body, x, y, 10, -1);
             path_set_speed(body, 0x200);
         }
@@ -1309,8 +1311,8 @@ void place_on_focus_b(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            targetX = obj_last_x(world_focus(*world)) + 0x90;
-            path_set_end(body, targetX, obj_last_y(world_focus(*world)) + 0x5c, 10, -1);
+            targetX = battle_map_camera_x(world_focus(*world)) + 0x90;
+            path_set_end(body, targetX, battle_map_camera_y(world_focus(*world)) + 0x5c, 10, -1);
             path_set_speed(body, 0x200);
         }
         body->state = release_fx_a;
@@ -1339,8 +1341,8 @@ void place_on_focus_c(struct Actor *body)
     {
         if (body->part->hp != 0)
         {
-            focusX = obj_last_x(world_focus(*worldPtr)) + 0x2F;
-            focusY = obj_last_y(world_focus(*worldPtr)) + 0x6C;
+            focusX = battle_map_camera_x(world_focus(*worldPtr)) + 0x2F;
+            focusY = battle_map_camera_y(world_focus(*worldPtr)) + 0x6C;
             path_set_end(body, focusX, focusY, 10, -1);
             path_set_speed(body, 0x14C);
         }

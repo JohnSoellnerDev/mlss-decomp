@@ -406,7 +406,7 @@ void hero_b_step_window_a568(struct Actor *self)
         if (mario->work.press.stage < limit + 1)
         {
             mario->work.press.stage++;
-            body_set_pose(1, mario, 0x16, -0x18);
+            battle_word_show(1, mario, 0x16, -0x18);
             if (mario->work.press.stage == firstMark + 1)
             {
                 effect_spawn_at(0x2FF9, POS_PX(mario), mario);
@@ -423,8 +423,8 @@ void hero_b_step_window_a568(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         body_speed_reset(mario, luigi, target);
-        display_flush();
-        obj_free_parts(mario);
+        bros_undim_background();
+        hero_hide_button(mario);
         luigi->posZ = mario->posZ - ((0x100 - mario->sprite->scaleY) << 4);
         sprite_set_action(luigi, mario->sprite->anim, 0x2064, mario->sprite->frame);
         luigi->sprite->flags.bits.mode = ANIM_LOOP;
@@ -535,7 +535,7 @@ void hero_pair_follow_ae14(struct Actor *self)
     }
     if (mario->work.press.stage <= 0)
         target->part->battleFlags.bits.staysUp = 1;
-    body_set_pose(2, luigi, 0, -0x30);
+    battle_word_show(2, luigi, 0, -0x30);
     HIT_TARGET(mario, target,
                HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_SECOND | HIT_STEP(1) | HIT_PIERCES |
                    HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -586,7 +586,7 @@ void hero_pair_follow_ae14(struct Actor *self)
         mario->work.press.hits = 40;
         mario->work.vars[1] = partner_scan_flags(luigi);
         if (mario->work.vars[1] != 0)
-            sprite_objects_draw_obj_tiles(0x4C, 0xC);
+            bros_dim_background(0x4C, 0xC);
         self->state = hero_a_jitter_apply_partner;
     }
 }
@@ -604,7 +604,7 @@ void hero_a_jitter_apply_partner(struct Actor *self)
 
     if (mario->work.vars[1] != 0)
     {
-        set_body_part(luigi, mario->work.vars[1], 0, -0x30, 0);
+        hero_show_button(luigi, mario->work.vars[1], 0, -0x30, 0);
     }
     /* timer and jitterY are the slide's X and Y velocity */
     mario->u.dx = mario->u.dx * 0xE6 / 0x100;
@@ -623,8 +623,8 @@ void hero_a_jitter_apply_partner(struct Actor *self)
             {
                 mario->target = luigi->target;
             }
-            obj_free_parts(luigi);
-            display_flush();
+            hero_hide_button(luigi);
+            bros_undim_background();
         }
     }
     if (mario->work.vars[0] > 0)
@@ -633,8 +633,8 @@ void hero_a_jitter_apply_partner(struct Actor *self)
     }
     else
     {
-        obj_free_parts(luigi);
-        display_flush();
+        hero_hide_button(luigi);
+        bros_undim_background();
         if (ACTOR_ACTIVE(self))
         {
             self->state = hero_pair_z_step_place_partner;
@@ -1366,14 +1366,16 @@ void hero_pair_pose_b_mode(struct Actor *self)
 
     if (ACTOR_ACTIVE(luigi))
     {
-        path_set_end(luigi, obj_last_x(tracked_obj()) + 0xC, obj_last_y(tracked_obj()) + 0x64, 0, -1);
+        path_set_end(luigi, battle_map_camera_x(tracked_obj()) + 0xC,
+                     battle_map_camera_y(tracked_obj()) + 0x64, 0, -1);
         path_set_speed(luigi, 0x200);
     }
     luigi->targetY = (target->baseY / 0x100 << 16) | (u16)(luigi->baseY / 0x100);
     HERO_REST_AND_END(luigi);
     if (ACTOR_ACTIVE(mario))
     {
-        path_set_end(mario, obj_last_x(tracked_obj()) + 0x50, obj_last_y(tracked_obj()) + 0x64, 0, -1);
+        path_set_end(mario, battle_map_camera_x(tracked_obj()) + 0x50,
+                     battle_map_camera_y(tracked_obj()) + 0x64, 0, -1);
         path_set_speed(mario, 0x200);
     }
     mario->targetY = (target->baseY / 0x100 << 16) | (u16)(mario->baseY / 0x100);

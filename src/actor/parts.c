@@ -39,7 +39,7 @@ void malibut_bubble_blow(struct Actor *obj)
             obj_child_flags(obj, shot, 1);
             shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
-            obj_list_push_default(shot);
+            contact_list_add_enemy(shot);
             shot->handlers[1] = malibut_bubble_hit_by_jump;
         }
         else
@@ -53,7 +53,7 @@ void malibut_bubble_blow(struct Actor *obj)
             obj_child_flags(obj, shot, 1);
             shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
-            obj_list_push_default(shot);
+            contact_list_add_enemy(shot);
             shot->handlers[2] = malibut_bubble_hit_by_hammer;
         }
         shot->drawGroup = obj->drawGroup;
@@ -102,7 +102,7 @@ void malibut_toss_throw(struct Actor *obj)
         obj_child_flags(obj, shot, 1);
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
-        obj_list_push_default(shot);
+        contact_list_add_enemy(shot);
         shot->handlers[2] = malibut_ball_hit_by_hammer;
         shot->drawGroup = obj->drawGroup;
 
@@ -235,7 +235,7 @@ void malibut_toss_start(struct Actor *obj)
 
 void malibut_gesture_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         PLAY_ONCE(obj, 5);
         effect_spawn_at(0x1089, BASE_PX(obj), obj);
@@ -273,7 +273,7 @@ void malibut_bubble_ready(struct Actor *obj)
 
 void malibut_bubble_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         PLAY_ONCE(obj, 2);
         if (obj->work.bubble.big == 0)
@@ -366,7 +366,7 @@ void boomerang_bro_throw_release(struct Actor *obj)
         obj_child_flags(obj, shot, 1);
         shot->handler68 = actor_end_attack;
         share_attack(shot, obj);
-        obj_list_push_default(shot);
+        contact_list_add_enemy(shot);
         shot->drawGroup = obj->drawGroup;
         if (obj->work.aim.variant == 0)
         {
@@ -431,7 +431,7 @@ void boomerang_loop_fly(struct Actor *obj)
         pos[0] = obj->posX / 0x100;
         pos[1] = obj->posY / 0x100;
         pos[2] = obj->posZ / 0x100 + 0x20;
-        offset_three_words_camera(&pos[0], &pos[1], &pos[2], 0);
+        world_to_screen(&pos[0], &pos[1], &pos[2], 0);
     }
     else
     {
@@ -631,7 +631,7 @@ void boomerang_bro_throw_catch(struct Actor *obj)
 
 void boomerang_bro_throw_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = boomerang_bro_throw_show_hero;
@@ -667,7 +667,7 @@ void oucher_glass_drop_release(struct Actor *obj)
     obj_child_flags(obj, child, 2);
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
-    obj_list_push_default(child);
+    contact_list_add_enemy(child);
     child->handlers[2] = glass_drop_hit_by_hammer;
     child->targetX = child->baseX;
     child->targetZ = child->baseZ;
@@ -688,7 +688,7 @@ void oucher_glass_spout_release(struct Actor *obj)
     obj_child_flags(obj, child, 1);
     child->handler68 = actor_end_attack;
     share_attack(child, obj);
-    obj_list_push_default(child);
+    contact_list_add_enemy(child);
     child->timer = 8;
     child->state = glass_spout_rise;
     play_sound(0x8C, -1);
@@ -830,7 +830,7 @@ void glass_drop_burst(struct Actor *obj)
 
 void oucher_glass_spout_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = oucher_glass_spout_raise;
@@ -839,7 +839,7 @@ void oucher_glass_spout_start(struct Actor *obj)
 
 void oucher_glass_drop_start(struct Actor *obj)
 {
-    if (!is_state_busy())
+    if (!is_unpacking())
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->state = oucher_glass_drop_raise;

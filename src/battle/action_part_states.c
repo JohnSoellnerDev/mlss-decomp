@@ -152,7 +152,7 @@ void start_part_place_list(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
         play_sound(0x112, -1);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[2] = link_to_slot;
     }
 }
@@ -215,7 +215,7 @@ void wait_move_then_place(struct Actor *obj)
         s32 x;
         s32 y;
 
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         sound_stop_song(0x86);
         part = obj->part;
         obj->posX = 256 << 8;
@@ -680,7 +680,7 @@ void ease_step(struct Actor *obj)
         obj->dhStep = 0;
         obj->timer = 0x100;
         sprite_set_action(obj, 5, 0, 0);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = link_and_start_action_from_flags;
         obj->handlers[1] = mark_chain_then_state;
         obj->arcHeight = 3;
@@ -799,7 +799,7 @@ void start_move_to_part(struct Actor *obj)
         obj->dy = dy / 0x100;
         obj->dh = steps;
         obj->timer = 0;
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->state = linear_step_then_arrive;
     }
 }
@@ -1020,7 +1020,7 @@ void hero_marker_arrive(struct Actor *obj)
         obj->baseY = obj->posY;
         obj->posZ = obj->target->part->homeZ + 0x800;
         obj->baseZ = obj->posZ;
-        obj_detach_active(obj->sprite);
+        sprite_hide(obj->sprite);
         sound_stop_song(0x119);
         obj->state = obj_wait_motion_spawn_part;
     }
@@ -1039,7 +1039,7 @@ void obj_wait_motion_spawn_part(struct Actor *obj)
         sprite_entry_update(obj->sprite);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[2] = obj_lookup_link_or_move;
         play_sound(0xD5, -1);
         obj->state = obj_start_anim11_if_active;
@@ -1102,7 +1102,7 @@ void obj_fly_to_scene_target(struct Actor *obj)
 
     if (path_step(obj) == 0)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         part = obj->part;
         obj->posX = 0x10000;
         obj->baseX = 0x10000;

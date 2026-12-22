@@ -22,7 +22,7 @@ void gunner_guy_call_cannon(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         child = obj_spawn(obj->part, 0x412B, 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100 + 2,
                           obj->sprite->oam.bits.flipX, 1);
@@ -119,7 +119,7 @@ void gunner_guy_fire(struct Actor *obj)
             shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
-            obj_list_push_default(shot);
+            contact_list_add_enemy(shot);
             shot->state = cannon_bullet_fly;
             play_sound(0x85, -1);
         }
@@ -134,7 +134,7 @@ void gunner_guy_fire(struct Actor *obj)
             shot->handler68 = actor_end_attack;
             share_attack(shot, obj);
             shot->drawGroup = obj->drawGroup;
-            obj_list_push_default(shot);
+            contact_list_add_enemy(shot);
             shot->state = cannon_ball_fly;
             play_sound(0x86, -1);
         }
@@ -320,7 +320,7 @@ void chuck_guy_ram_run(struct Actor *obj)
     obj->posX -= obj->work.charge.speed;
     if (obj->posX / 0x100 <= -0x30)
     {
-        obj_list_remove(obj);
+        contact_list_remove(obj);
         obj->posX = 0x10000;
         obj->posY = obj->part->homeY;
         obj->state = chuck_guy_ram_return;
@@ -408,7 +408,7 @@ void chuck_guy_wait(struct Actor *obj)
 
 void chuck_guy_attack_start(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->targetZ = 0x300;
@@ -425,7 +425,7 @@ void chuck_guy_set_off(struct Actor *obj)
             obj->timer = 0;
             sprite_set_action(obj, 6, 0, 0);
             obj->state = chuck_guy_ram_run;
-            obj_list_push_default(obj);
+            contact_list_add_enemy(obj);
             obj->handlers[0] = chuck_guy_touch;
             obj->handlers[1] = chuck_guy_hit_by_jump;
             play_sound(0x11A, -1);
@@ -542,7 +542,7 @@ void bob_omb_set_off(struct Actor *obj)
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         start_motion(obj);
-        obj_list_push_default(obj);
+        contact_list_add_enemy(obj);
         obj->handlers[0] = NULL;
         obj->timer = 15;
         if (obj->u.dx == 0)
@@ -654,7 +654,7 @@ void bob_omb_gone(struct Actor *obj)
     if (--obj->timer > 0)
         return;
     release_object(obj->part);
-    task_list_remove(obj->part);
+    part_leave_ring(obj->part);
 }
 
 void bob_omb_arrive(struct Actor *obj)
@@ -706,7 +706,7 @@ void bob_omb_stumble_end(struct Actor *obj)
 
 void bob_omb_hop_up(struct Actor *obj)
 {
-    if (is_state_busy() == 0)
+    if (is_unpacking() == 0)
     {
         sprite_set_action(obj, 2, 0, 0);
         obj->work.drop.fallSpeed = 0x300;

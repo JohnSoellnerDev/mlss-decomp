@@ -288,14 +288,14 @@ void chopper_bros_rise(struct Actor *self)
             else
                 body_speed_100(mario, luigi, target);
 
-            sprite_objects_draw_obj_tiles(0x4C, 0xC);
+            bros_dim_background(0x4C, 0xC);
         }
         if (step_in_window(mario, windowStart, windowEnd))
         {
-            set_body_part(mario, 1, 0x18, 4, 1);
+            hero_show_button(mario, 1, 0x18, 4, 1);
             if ((gSys.keys[1].pressed & A_BUTTON) != 0)
             {
-                body_set_pose(2, mario, -8, -0x24);
+                battle_word_show(2, mario, -8, -0x24);
                 SET_TIMING_RESULT(mario, TIMING_HIT);
             }
         }
@@ -578,7 +578,7 @@ void chopper_adv_luigi_leave(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             offsetY = luigi->baseY / 0x100;
-            path_set_end(luigi, obj_last_x(focus_obj()) + 0x110, obj_last_y(focus_obj()) + offsetY, 0, -1);
+            path_set_end(luigi, battle_map_camera_x(focus_obj()) + 0x110, battle_map_camera_y(focus_obj()) + offsetY, 0, -1);
             path_set_speed(luigi, 0x400);
         }
         HERO_REST(luigi);
@@ -615,7 +615,7 @@ void chopper_bros_whirl_start(struct Actor *self)
     mario->work.dash.until = mario->progress + 0x28000;
     mario->work.dash.presses = 0;
     HERO_PLAY_LOOP(mario, 1, 0x2033);
-    set_body_part(mario, 1, 0x18, 4, 0);
+    hero_show_button(mario, 1, 0x18, 4, 0);
     self->state = chopper_bros_whirl_down;
 }
 
@@ -632,7 +632,7 @@ void chopper_bros_whirl_down(struct Actor *self)
         path_set_speed(mario, 0x400);
     }
     HERO_START_PATH(mario, 50);
-    set_body_part(mario, 1, 0x18, 4, 0);
+    hero_show_button(mario, 1, 0x18, 4, 0);
     self->state = chopper_bros_whirl;
 }
 
@@ -648,12 +648,12 @@ void chopper_bros_whirl(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     target = self->target;
     path_step(mario);
-    set_body_part(mario, 1, 0x18, 4, 0);
+    hero_show_button(mario, 1, 0x18, 4, 0);
     if (gSys.keys[1].pressed & A_BUTTON)
         mario->work.dash.presses++;
     if ((mario->motionSpeed == 0x100 && mario->work.dash.presses > 0) || mario->work.dash.presses > 2)
     {
-        body_set_pose(2, mario, -8, -0x24);
+        battle_word_show(2, mario, -8, -0x24);
         HIT_TARGET(mario, target,
                    HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_REACHES | HIT_POPUP_ON_BODY);
@@ -675,8 +675,8 @@ void chopper_bros_whirl(struct Actor *self)
 
     play_sound(0x88, -1);
     body_speed_reset(mario, luigi, target);
-    display_flush();
-    obj_free_parts(mario);
+    bros_undim_background();
+    hero_hide_button(mario);
     target->part->battleFlags.bits.staysUp = 0;
     if (target->part->hp == 0)
         enemy_defeat(target);
@@ -794,7 +794,7 @@ void chopper_adv_luigi_jump(struct Actor *self)
         if (*partnerLink != 0)
         {
             *partnerLink = 0;
-            body_set_pose(6, luigi, 0x2E, 8);
+            battle_word_show(6, luigi, 0x2E, 8);
             target->part->battleFlags.bits.staysUp = 0;
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);
@@ -916,7 +916,7 @@ void chopper_adv_target_launch(struct Actor *self)
     }
     else
     {
-        body_set_pose(2, luigi, 0x2E, 8);
+        battle_word_show(2, luigi, 0x2E, 8);
         owner = self;
         play_sound(0x114, -1);
 
@@ -961,7 +961,7 @@ void chopper_adv_luigi_walk_off(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             targetY = luigi->baseY / 0x100;
-            path_set_end(luigi, obj_last_x(focus_obj()) + 0x110, obj_last_y(focus_obj()) + targetY, 0, -1);
+            path_set_end(luigi, battle_map_camera_x(focus_obj()) + 0x110, battle_map_camera_y(focus_obj()) + targetY, 0, -1);
             path_set_speed(luigi, 0x400);
         }
         HERO_REST(luigi);
@@ -1317,7 +1317,7 @@ void chopper_adv_luigi_jump_again(struct Actor *self)
         if (*link != 0)
         {
             *link = 0;
-            body_set_pose(6, luigi, 0x2E, 8);
+            battle_word_show(6, luigi, 0x2E, 8);
             target->part->battleFlags.bits.staysUp = 0;
         }
         HERO_ACT_ONCE(luigi, HERO_FALL);

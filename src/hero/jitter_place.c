@@ -322,7 +322,7 @@ void knockback_bros_flatten(struct Actor *self)
                     body_speed_20(mario, luigi, target);
                 else
                     body_speed_100(mario, luigi, target);
-                sprite_objects_draw_obj_tiles(0x4C, 0xC);
+                bros_dim_background(0x4C, 0xC);
             }
 
             PRESS_WINDOW_ADVANCE(mario, zero, full, 0x18, 0, 0x16, 0, mario, luigi, target);

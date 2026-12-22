@@ -126,7 +126,7 @@ void hero_a_press_pose_cdbd4(struct Actor *self)
                 body_speed_50(mario, luigi, target);
             else
                 body_speed_100(mario, luigi, target);
-            sprite_objects_draw_obj_tiles(0x4C, 0xC);
+            bros_dim_background(0x4C, 0xC);
         }
 
         PRESS_FIRST(mario, start, full, mario, A_BUTTON, 0x1E, 0);
@@ -150,7 +150,7 @@ void hero_a_press_pose_cdbd4(struct Actor *self)
         if (mario->work.press.shots < limit)
         {
             mario->work.press.shots++;
-            body_set_pose(3, mario, 0, -0x20);
+            battle_word_show(3, mario, 0, -0x20);
         }
         SET_TIMING_RESULT(mario, TIMING_PENDING);
     }
@@ -158,8 +158,8 @@ void hero_a_press_pose_cdbd4(struct Actor *self)
     if (mario->flags.motion.done)
     {
         body_speed_reset(mario, luigi, target);
-        display_flush();
-        obj_free_parts(mario);
+        bros_undim_background();
+        hero_hide_button(mario);
         if (mario->work.press.shots > 0)
         {
             luigi->work.press.stage = 0;
@@ -254,7 +254,8 @@ void hero_b_follow_tracked(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             s32 offsetY = luigi->sprite->y;
-            path_set_end(luigi, obj_last_x(tracked_obj()) - 0x10, obj_last_y(tracked_obj()) + offsetY, 0, -1);
+            path_set_end(luigi, battle_map_camera_x(tracked_obj()) - 0x10,
+                         battle_map_camera_y(tracked_obj()) + offsetY, 0, -1);
             path_set_speed(luigi, 0x380);
         }
         self->state = hero_b_child_follow_partner;
@@ -409,15 +410,15 @@ void hero_a_child_window_eb9c(struct Actor *self)
 
         if (step_in_window(mario->child, mid, stepEnd))
         {
-            set_body_part(luigi, 2, 0, -0x28, 0);
+            hero_show_button(luigi, 2, 0, -0x28, 0);
             if ((gSys.keys[1].pressed & B_BUTTON) != 0)
             {
-                obj_free_parts(luigi);
+                hero_hide_button(luigi);
                 press_mark_b_done();
                 if (!press_others_open(B_BUTTON))
                 {
                     body_speed_reset(mario, luigi, target);
-                    display_flush();
+                    bros_undim_background();
                 }
                 SET_TIMING_RESULT(mario->child, TIMING_PENDING);
                 mario->child->u.timing |= 0x2000;
@@ -432,8 +433,8 @@ void hero_a_child_window_eb9c(struct Actor *self)
                 SET_TIMING_RESULT(mario->child, TIMING_PENDING);
                 mario->child->u.timing |= 0x1000;
                 body_speed_reset(mario, luigi, target);
-                display_flush();
-                obj_free_parts(luigi);
+                bros_undim_background();
+                hero_hide_button(luigi);
             }
             else if (mario->child->progress <= stepEnd && (gSys.keys[1].pressed & B_BUTTON) != 0)
             {
@@ -443,8 +444,8 @@ void hero_a_child_window_eb9c(struct Actor *self)
                     SET_TIMING_RESULT(mario->child, TIMING_PENDING);
                     mario->child->u.timing |= 0x1000;
                     body_speed_reset(mario, luigi, target);
-                    display_flush();
-                    obj_free_parts(luigi);
+                    bros_undim_background();
+                    hero_hide_button(luigi);
                 }
             }
         }
@@ -457,11 +458,11 @@ void hero_a_child_window_eb9c(struct Actor *self)
         if (luigi->work.press.stage <= 1)
         {
             luigi->work.press.stage++;
-            body_set_pose(1, luigi, 0, -0x28);
+            battle_word_show(1, luigi, 0, -0x28);
         }
         else
         {
-            body_set_pose(2, luigi, 0, -0x28);
+            battle_word_show(2, luigi, 0, -0x28);
         }
         mario->state = NULL;
         if (ACTOR_ACTIVE(mario->child))
@@ -497,7 +498,8 @@ void hero_b_follow_tracked_place(struct Actor *self)
         if (ACTOR_ACTIVE(luigi))
         {
             s32 ownY = luigi->posY / 0x100;
-            path_set_end(luigi, obj_last_x(tracked_obj()) - 0x10, obj_last_y(tracked_obj()) + ownY, 0, -1);
+            path_set_end(luigi, battle_map_camera_x(tracked_obj()) - 0x10,
+                         battle_map_camera_y(tracked_obj()) + ownY, 0, -1);
             path_set_speed(luigi, 0x380);
         }
         self->state = hero_b_match_partner;
@@ -909,16 +911,16 @@ void hero_a_step_press_pose_d0878(struct Actor *self)
 
         if (step_in_window(mario->child, mid, end))
         {
-            set_body_part(luigi, 2, 0, -0x28, 0);
+            hero_show_button(luigi, 2, 0, -0x28, 0);
             if ((gSys.keys[1].pressed & B_BUTTON) != 0)
             {
-                body_set_pose(1, luigi, 0, -0x28);
-                obj_free_parts(luigi);
+                battle_word_show(1, luigi, 0, -0x28);
+                hero_hide_button(luigi);
                 press_mark_b_done();
                 if (!press_others_open(B_BUTTON))
                 {
                     body_speed_reset(mario, luigi, target);
-                    display_flush();
+                    bros_undim_background();
                 }
                 SET_TIMING_RESULT(mario->child, TIMING_PENDING);
                 mario->child->u.timing |= 0x2000;
@@ -933,8 +935,8 @@ void hero_a_step_press_pose_d0878(struct Actor *self)
                 SET_TIMING_RESULT(mario->child, TIMING_PENDING);
                 mario->child->u.timing |= 0x1000;
                 body_speed_reset(mario, luigi, target);
-                display_flush();
-                obj_free_parts(luigi);
+                bros_undim_background();
+                hero_hide_button(luigi);
             }
             else if (mario->child->progress <= end && (gSys.keys[1].pressed & B_BUTTON) != 0)
             {
@@ -944,9 +946,9 @@ void hero_a_step_press_pose_d0878(struct Actor *self)
                     SET_TIMING_RESULT(mario->child, TIMING_PENDING);
                     mario->child->u.timing |= 0x1000;
                     body_speed_reset(mario, luigi, target);
-                    display_flush();
-                    obj_free_parts(luigi);
-                    body_set_pose(6, luigi, 0, -0x28);
+                    bros_undim_background();
+                    hero_hide_button(luigi);
+                    battle_word_show(6, luigi, 0, -0x28);
                 }
             }
         }
@@ -958,11 +960,11 @@ void hero_a_step_press_pose_d0878(struct Actor *self)
         if (luigi->work.press.stage <= 1)
         {
             luigi->work.press.stage++;
-            body_set_pose(1, luigi, 0, -0x28);
+            battle_word_show(1, luigi, 0, -0x28);
         }
         else
         {
-            body_set_pose(2, luigi, 0, -0x28);
+            battle_word_show(2, luigi, 0, -0x28);
         }
         mario->state = NULL;
         if (ACTOR_ACTIVE(mario->child))

@@ -58,7 +58,7 @@ u32 actor_init_linked(struct Actor *self)
     }
     self->target = target;
     self->attack = attack;
-    obj_list_push_default(self);
+    contact_list_add_enemy(self);
     self->touchFlags.bits.skipHurt = 0;
     self->touchFlags.bits.hitOnce = 0;
     self->handlers[0] = partner_link_hook;
@@ -163,7 +163,7 @@ void partner_move_a(struct Actor *self)
         return;
     }
     savedC8 = self->hitStatus;
-    sprite_objects_obj_show_at(self, target, (self->work.vars[3] << 1) + 6);
+    enemy_take_damage(self, target, (self->work.vars[3] << 1) + 6);
     self->hitStatus = savedC8;
     effect_spawn_at(0x1D00, POS_PX(self), self);
     if (self->vy == 0)
@@ -586,7 +586,7 @@ void partner_step_wait(struct Actor *self)
             play_sound(0x9F, -1);
             break;
         }
-        obj_detach_active(self->sprite);
+        sprite_hide(self->sprite);
         if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)
         {
             action = ANIM_SET_HERO_B;
@@ -674,7 +674,7 @@ void state_partner_action8(struct Actor *self)
             }
         }
 
-        effects = gEffectCodeTable;
+        effects = gItemEffects;
         index = ~gWorld->active->id;
         effect_spawn_at(effects[gWorld->lastPick[LIST_ITEMS][index]], target->posX / 0x100,
                         target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
@@ -683,8 +683,8 @@ void state_partner_action8(struct Actor *self)
         {
         case ITEM_KIND_HEAL_HP:
             points = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
-            popup_digit_spawn(points - target->part->hp, target->baseX / 0x100, target->baseY / 0x100,
-                              target->ofsZ, 1);
+            heal_popup_spawn(points - target->part->hp, target->baseX / 0x100, target->baseY / 0x100,
+                             target->ofsZ, 1);
             target->part->hp = points;
             break;
         case ITEM_KIND_CURE:
@@ -698,18 +698,18 @@ void state_partner_action8(struct Actor *self)
             break;
         case ITEM_KIND_HEAL_BP:
             points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
-            popup_digit_spawn(points - target->part->bp, target->baseX / 0x100, target->baseY / 0x100,
-                              target->ofsZ, 1);
+            heal_popup_spawn(points - target->part->bp, target->baseX / 0x100, target->baseY / 0x100,
+                             target->ofsZ, 1);
             target->part->bp = points;
             break;
         case ITEM_KIND_HEAL_HP_BP:
             points = menu_cursor_pos(target->part->bp, target->part->maxBp, gWorld->usedItem->amount);
-            popup_digit_spawn(points - target->part->bp, target->baseX / 0x100 - 0xC,
-                              target->baseY / 0x100 - 4, target->ofsZ, 1);
+            heal_popup_spawn(points - target->part->bp, target->baseX / 0x100 - 0xC,
+                             target->baseY / 0x100 - 4, target->ofsZ, 1);
             target->part->bp = points;
             points = menu_cursor_pos(target->part->hp, target->part->maxHp, gWorld->usedItem->amount);
-            popup_digit_spawn(points - target->part->hp, target->baseX / 0x100 + 0xC,
-                              target->baseY / 0x100 + 4, target->ofsZ, 1);
+            heal_popup_spawn(points - target->part->hp, target->baseX / 0x100 + 0xC,
+                             target->baseY / 0x100 + 4, target->ofsZ, 1);
             target->part->hp = points;
             break;
         case ITEM_KIND_BOOST_A:
@@ -855,7 +855,7 @@ void child_launch(struct Actor *self)
 
     if (self->sprite->flags.bits.animDone)
     {
-        effect_spawn_at(gEffectCodeTable[gWorld->lastPick[2][~gWorld->active->id]], target->posX / 0x100,
+        effect_spawn_at(gItemEffects[gWorld->lastPick[2][~gWorld->active->id]], target->posX / 0x100,
                         target->posY / 0x100 + 2, target->posZ / 0x100 - 2, target);
         action = 0x2052;
         if (target == mario)
@@ -1085,7 +1085,7 @@ void child_hold_settle(struct Actor *self)
         struct Actor *dataBody;
 
         play_sound(0x9F, -1);
-        obj_detach_active(self->sprite);
+        sprite_hide(self->sprite);
         dataBody = &self->part->body;
         HERO_PLAY_LOOP(dataBody, -1, -1);
         if ((target->part->status & STATUS_NO_TURN) == 0 && target->mode.bits.side == SIDE_HERO)

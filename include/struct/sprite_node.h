@@ -34,7 +34,7 @@ struct SpriteNode
     union SpriteNodeFlagsByte flags;
 };
 
-/* An entry of the world's draw list (World.nodeUsed; sprite_node_take takes it from World.nodeFree):
+/* An entry of the world's draw list (World.nodeUsed; draw_node_take takes it from World.nodeFree):
  * draw_sprite_nodes places the sprite once at every point of a chain of struct SpriteNode. Entries
  * whose sprite is gone go back on the free list. */
 struct DrawNode
