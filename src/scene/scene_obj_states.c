@@ -33,13 +33,6 @@
         path_set_speed(obj, speed);                     \
     }
 
-/* It is done and stands as before. */
-#define ATTACK_OVER(obj)                   \
-    {                                      \
-        sprite_set_action(obj, -1, -1, 0); \
-        (obj)->state = NULL;               \
-    }
-
 /* Moves an object from where it appeared, in pixels. */
 #define MOVE_BY(obj, dx, dy, dz)                 \
     {                                            \

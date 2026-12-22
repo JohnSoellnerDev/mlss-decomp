@@ -4750,49 +4750,49 @@
 08114174 queen_bean_punch_start_far thumb
 08114190 queen_bean_throw_aim thumb
 081141C8 queen_bean_throw_wind_up thumb
-08114218 obj_setup_world_links thumb
-08114330 obj_timer_release_hold thumb
-081143E4 obj_spread_chain_to_hold thumb
-08114478 world_link_a_setup thumb
-08114620 world_link_b_setup thumb
-081147C4 obj_begin_effect thumb
-08114850 obj_spawn_effect_part thumb
-08114914 obj_circle_step thumb
-08114A44 obj_partner_step thumb
-08114B30 obj_finish_motion thumb
-08114B90 obj_release_when_motion_done thumb
-08114BB4 obj_start_anim1_timer thumb
-08114BE8 obj_stop_anim thumb
-08114C10 obj_link_to_partner thumb
-08114CA0 obj_claim_partner thumb
-08114D24 obj_place_target_a thumb
-08114DAC obj_place_target_b thumb
-08114E30 obj_remove_target thumb
-08114E80 obj_wait_target_anim6 thumb
-08114EC0 link_state_clear_idle thumb
-08114EDC obj_move_to_scene_target thumb
-08114F64 callback_noop_idle thumb
-08114F68 world_links_idle_step thumb
-08114FDC sprite_state_step_c thumb
-08114FE8 obj_attach_to_scene thumb
-0811506C scene_attach_mode1 thumb
-081150F0 scene_attach_mode3 thumb
-08115174 obj_timer_show thumb
-081151FC obj_close_if_free thumb
-0811523C obj_begin_when_free thumb
-08115298 obj_reset_when_free thumb
-081152C8 obj_wait_then_callback thumb
-081152FC obj_begin_wait thumb
-08115338 obj_select_callback thumb
-08115368 world_links_release thumb
-081153F0 screen_helpers_obj_show_at thumb
-0811544C obj_step_path thumb
-081154D0 screen_helpers_obj_release_when_idle thumb
-08115500 obj_clear_when_unflagged thumb
-08115524 obj_end_wait thumb
-08115540 obj_place_from_entry thumb
-081155C4 obj_unlink_if_flagged thumb
-081155FC obj_start_if_free thumb
+08114218 soul_hands_appear thumb
+08114330 soul_hand_strike thumb
+081143E4 soul_arm_update thumb
+08114478 soul_hand_spawn_right thumb
+08114620 soul_hand_spawn_left thumb
+081147C4 soul_ball_charge thumb
+08114850 soul_ball_spit thumb
+08114914 soul_ball_circle thumb
+08114A44 soul_ball_on_hammer thumb
+08114B30 soul_ball_fly_back thumb
+08114B90 soul_ball_fly thumb
+08114BB4 soul_ball_appear thumb
+08114BE8 soul_ball_end thumb
+08114C10 soul_hand_on_hammer thumb
+08114CA0 soul_hand_on_touch thumb
+08114D24 soul_hand_partner_falls thumb
+08114DAC soul_hand_bro_falls thumb
+08114E30 soul_hand_go_home thumb
+08114E80 soul_hand_strike_over thumb
+08114EC0 soul_hand_rest thumb
+08114EDC soul_hand_fly_to_bro thumb
+08114F64 soul_hand_wait thumb
+08114F68 soul_hands_sync thumb
+08114FDC soul_ball_start thumb
+08114FE8 soul_hands_start_left thumb
+0811506C soul_hands_start_right thumb
+081150F0 soul_hands_start_both thumb
+08115174 soul_ball_launch thumb
+081151FC soul_hand_partner_lands thumb
+0811523C soul_hand_bro_lands thumb
+08115298 soul_hand_come_home thumb
+081152C8 soul_hand_strike_again thumb
+081152FC soul_hand_aim thumb
+08115338 soul_hand_arrive thumb
+08115368 soul_hands_vanish thumb
+081153F0 soul_hands_raise thumb
+0811544C soul_ball_on_touch thumb
+081154D0 soul_ball_burst thumb
+08115500 soul_hand_bro_recovers thumb
+08115524 soul_hand_get_ready thumb
+08115540 soul_hand_change_bro thumb
+081155C4 soul_hands_end thumb
+081155FC soul_hand_arrive_at_other thumb
 08115628 debug_menu_step thumb
 081157F0 debug_menu_view_draw thumb
 081157F4 debug_menu_destroy thumb
@@ -7865,11 +7865,11 @@
 08202204 gListWindowY data size=3
 08202207 gListWindowWidth data size=3
 0820220A gListWindowHeight data size=3
-08202210 gModeStartX data size=4
-08202214 gModeStartY data size=4
-08202218 gSceneStartHeights data
-0820221C gSlotMotion data size=18
-08202234 gSlotAngle data size=18
+08202210 gSoulBallStartX data size=4
+08202214 gSoulBallStartY data size=4
+08202218 gSoulBallStartHeights data
+0820221C gSoulBallSpeeds data size=18
+08202234 gSoulBallTurns data size=18
 0820224C gHeapTagDebugMenuView data size=8
 08202254 gHeapTagDebugMenuFader data size=8
 0820225C gHeapTagPaletteTest data size=8

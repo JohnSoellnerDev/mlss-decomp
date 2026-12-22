@@ -117,6 +117,13 @@ static inline void get_screen_pos(const struct Actor *obj, s32 *screen)
         (obj)->sprite->flags.bits.mode = ANIM_HOLD_LAST; \
     }
 
+/* The attack is over: the actor stands as before. */
+#define ATTACK_OVER(obj)                   \
+    {                                      \
+        sprite_set_action(obj, -1, -1, 0); \
+        (obj)->state = NULL;               \
+    }
+
 /* Plays an action for `frames` frames, then goes on to the state `next` */
 #define PLAY_THEN(obj, action, frames, next) \
     {                                        \

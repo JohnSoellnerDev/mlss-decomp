@@ -1,5 +1,5 @@
-/* World link objects that join scene objects to their partners, with their effects and hand-
- * over callbacks. */
+/* Attacks of Cackletta's soul: its hands come down on the bros (soul_hands_*, soul_hand_*), and it spits a
+ * ball which the bros hit back with the hammer until it bursts (soul_ball_*). */
 
 #include "global.h"
 #include "struct/sprite_node.h"
@@ -14,297 +14,236 @@
 #include "scene/link_objects.h"
 #include "system/agb_main.h"
 #include "actor/actor_candidates.h"
+#include "actor/actor_inline.h"
 #include "globals.h"
 
-extern const u32 gSlotMotion[];
-extern const u16 gModeStartX[];
-extern const u16 gModeStartY[];
-extern const u16 gSceneStartHeights[];
-extern const u32 gSlotAngle[];
+/* World.slots */
+#define SLOT_RIGHT_HAND 2
+#define SLOT_LEFT_HAND 3
 
-/*
- * On the sprite's animation has ended: plays action 0x1C and hands this object's owner and parameters
- * (vars[0..2]) to both world links (A and B, held by gWorld). Link B gets the world hero of the owner's
- * target slot + 2 instead when the scene mode is 3. Each link that is on the field (mode 2) is set up, and
- * moves to the scene's target if its scene-mode bit (A: bit 0, B: bit 1) is set. Then idles in
- * world_links_idle_step.
- */
-void obj_setup_world_links(struct Actor *obj)
+/* The heart passes on what the attack was started with. */
+#define SOUL_HAND_ARGUMENTS(to, from)                                      \
+    {                                                                      \
+        (to)->work.soulHand.changesBro = (from)->work.soulHand.changesBro; \
+        (to)->work.soulHand.strikes = (from)->work.soulHand.strikes;       \
+        (to)->work.soulHand.unused = (from)->work.soulHand.unused;         \
+    }
+
+/* The soul's hands do the attack, and its heart starts them; hands: 1 the right one, 2 the left one, 3 both. */
+#define SOUL_HANDS_START(obj, hands)                      \
+    {                                                     \
+        struct Actor *bro;                                \
+        struct ActorPart *heart;                          \
+                                                          \
+        if ((obj)->work.soulHand.changesBro != 0)         \
+            bro = &OTHER_HERO((obj)->target->part)->body; \
+        else                                              \
+            bro = (obj)->target;                          \
+        (obj)->target = bro;                              \
+        (obj)->state = soul_hand_wait;                    \
+        heart = gWorld->slots[0];                         \
+        heart->enemyState = hands;                        \
+        heart->body.target = (obj)->target;               \
+        SOUL_HAND_ARGUMENTS(&heart->body, obj);           \
+        heart->body.state = soul_hands_raise;             \
+    }
+
+extern const u32 gSoulBallSpeeds[];
+extern const u16 gSoulBallStartX[];
+extern const u16 gSoulBallStartY[];
+extern const u16 gSoulBallStartHeights[];
+extern const u32 gSoulBallTurns[];
+
+#define SOUL_ARM_NODES 4
+
+/* A bro who was caught flies back to his place. */
+#define PLAY_BRO_THROWN(bro)                                                                \
+    {                                                                                       \
+        sprite_set_action(bro, 0xC, (bro)->part->id == PART_ID_MARIO ? 0x2000 : 0x204D, 0); \
+        (bro)->sprite->animSpeed = 0xF0;                                                    \
+    }
+
+/* The ball turns round on the right half of this ellipse. */
+#define BALL_CIRCLE_X 80
+#define BALL_CIRCLE_Y 108
+#define BALL_LEFT_EDGE -32
+#define SOUND_SOUL_CHARGE 0xD5
+#define SOUND_SOUL_BALL 0x10C
+#define SOUND_SOUL_HAND_AIM 0x120
+
+/* Makes a hand (sprite) at (dx, dy, 32) from the shoulder, where it comes back to a few pixels further out, and
+ * the pieces of the arm between them. Then the hand flies to the bro, or waits. */
+#define SOUL_HAND_SPAWN(obj, sprite_, dx, dy, homeDx, armDx, armDy, attacks)                                 \
+    {                                                                                                        \
+        struct Actor *hand;                                                                                  \
+        struct Actor *arm;                                                                                   \
+        struct DrawNode *drawNode;                                                                           \
+        struct SpriteNode *tail;                                                                             \
+        struct SpriteNode *node;                                                                             \
+        s32 i;                                                                                               \
+                                                                                                             \
+        hand = actor_spawn_child(obj, sprite_, NULL);                                                        \
+        sprite_set_action(hand, (obj)->work.soulHand.changesBro != 0 ? 2 : 3, 0, 0);                         \
+        hand->vx = (obj)->baseX / 0x100 + (homeDx);                                                          \
+        hand->vy = (obj)->baseY / 0x100 + (dy);                                                              \
+        hand->vz = (obj)->baseZ / 0x100 + 32;                                                                \
+        hand->posX = hand->baseX = (obj)->baseX + ((dx) << 8);                                               \
+        hand->posY = hand->baseY = (obj)->baseY + ((dy) << 8);                                               \
+        hand->posZ = hand->baseZ = (obj)->baseZ + (32 << 8);                                                 \
+        hand->drawDepth = (obj)->drawDepth - 1;                                                              \
+        hand->state = NULL;                                                                                  \
+        hand->showFlags.bits.shadow = 3;                                                                     \
+        arm =                                                                                                \
+            actor_spawn((obj)->part, 0x4033, (obj)->baseX / 0x100 + (armDx), (obj)->baseY / 0x100 + (armDy), \
+                        (obj)->baseZ / 0x100 + 40, (obj)->sprite->oam.bits.flipX, 1);                        \
+        sprite_set_action(arm, 1, 0, 0);                                                                     \
+        arm->flags.bits.noShadow = 1;                                                                        \
+        arm->state = soul_arm_update;                                                                        \
+        arm->child = (obj)->child;                                                                           \
+        (obj)->child = arm;                                                                                  \
+        tail = ACTOR_NODE(arm);                                                                              \
+        tail->vx = 8;                                                                                        \
+        tail->vy = -2;                                                                                       \
+        tail->vz = 0;                                                                                        \
+        drawNode = draw_node_take();                                                                         \
+        arm->node = drawNode;                                                                                \
+        drawNode->sprite = arm->sprite;                                                                      \
+        drawNode->chain = tail;                                                                              \
+        for (i = 0; i < SOUL_ARM_NODES; i++)                                                                 \
+        {                                                                                                    \
+            node = sprite_node_alloc(arm->posX, arm->posY, arm->posZ);                                       \
+            tail->next = node;                                                                               \
+            tail = node;                                                                                     \
+        }                                                                                                    \
+        tail->next = NULL;                                                                                   \
+        (obj)->part->enemyState = 1;                                                                         \
+        if ((attacks) != 0)                                                                                  \
+            (obj)->state = soul_hand_fly_to_bro;                                                             \
+        else                                                                                                 \
+            (obj)->state = soul_hand_rest;                                                                   \
+    }
+
+/* The hands grow out of the arms that are left. When both attack, each takes one bro. */
+void soul_hands_appear(struct Actor *obj)
 {
-    struct Actor *link;
-    struct Actor *target;
+    struct Actor *arm;
+    struct Actor *bro;
 
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x1C, 0, 0);
-        link = &gWorld->slots[2]->body;
-        link->part->enemyState = 0;
-        link->target = obj->target;
-        link->work.vars[0] = obj->work.vars[0];
-        link->work.vars[1] = obj->work.vars[1];
-        link->work.vars[2] = obj->work.vars[2];
-        if (link->mode.bits.side == 2)
-        {
-            world_link_a_setup(link, obj->part->enemyState & 1);
-        }
-        link = &gWorld->slots[3]->body;
-        link->part->enemyState = 0;
-        target = obj->target;
-        link->target = target;
-        link->work.vars[0] = obj->work.vars[0];
-        link->work.vars[1] = obj->work.vars[1];
-        link->work.vars[2] = obj->work.vars[2];
+        arm = &gWorld->slots[SLOT_RIGHT_HAND]->body;
+        arm->part->enemyState = 0;
+        arm->target = obj->target;
+        SOUL_HAND_ARGUMENTS(arm, obj);
+        if (arm->mode.bits.side == SIDE_ENEMY)
+            soul_hand_spawn_right(arm, obj->part->enemyState & 1);
+        arm = &gWorld->slots[SLOT_LEFT_HAND]->body;
+        arm->part->enemyState = 0;
+        arm->target = bro = obj->target;
+        SOUL_HAND_ARGUMENTS(arm, obj);
         if (obj->part->enemyState == 3)
-        {
-            link->target = &OTHER_HERO(target->part)->body;
-        }
-        if (link->mode.bits.side == 2)
-        {
-            world_link_b_setup(link, (obj->part->enemyState >> 1) & 1);
-        }
-        obj->state = world_links_idle_step;
+            arm->target = &OTHER_HERO(bro->part)->body;
+        if (arm->mode.bits.side == SIDE_ENEMY)
+            soul_hand_spawn_left(arm, (obj->part->enemyState >> 1) & 1);
+        obj->state = soul_hands_sync;
     }
 }
 
-/* Hold countdown started by obj_begin_wait: keeps the scene in mode 1 while the timer runs. When
- * it runs out, the held object (obj->child->child) drops one level below its owner, plays action 5
- * with effects 0x2ABF and 0x18CE, and can now be claimed (obj_claim_partner) or linked to a partner
- * (obj_link_to_partner); the hold sound 0x120 stops and obj waits for the release animation. */
-void obj_timer_release_hold(struct Actor *obj)
+/* When the time is up, the hand comes down: from now on it catches a bro who touches it, and the hammer
+ * drives it away. */
+void soul_hand_strike(struct Actor *obj)
 {
     obj->part->enemyState = 1;
     if (obj->timer != 0)
-    {
-        obj->timer = obj->timer - 1;
-    }
+        obj->timer--;
     else
     {
-        obj->state = obj_wait_target_anim6;
-        obj = obj->child->child; /* from here on: the held object */
+        obj->state = soul_hand_strike_over;
+        obj = obj->child->child; /* the hand */
         obj->drawDepth = obj->target->drawDepth - 1;
-        sprite_set_action(obj, 5, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+        PLAY_ONCE(obj, 5);
         effect_spawn_at(0x2ABF, BASE_PX(obj), obj);
         actor_spawn_hitbox(obj, 0x18CE);
-        obj->handlers[0] = obj_claim_partner;
-        obj->handlers[2] = obj_link_to_partner;
-        sound_stop_song(0x120);
+        obj->handlers[CONTACT_BODY] = soul_hand_on_touch;
+        obj->handlers[CONTACT_HAMMER] = soul_hand_on_hammer;
+        sound_stop_song(SOUND_SOUL_HAND_AIM);
     }
 }
 
-/* Spreads the object's node chain evenly from its head (the position block at 0x0C) to the hold
- * object's position plus the head's offset (px, py, pz in 256ths), the nodes 1/4, 2/4, ... apart,
- * and sets the hold object's level to the object's level minus 12. */
-void obj_spread_chain_to_hold(struct Actor *obj)
+/* Spreads the pieces of the arm between the shoulder and the hand. */
+void soul_arm_update(struct Actor *obj)
 {
-    struct SpriteNode *holdPos;
-    struct Actor *hold;
+    struct SpriteNode *handPos;
+    struct Actor *hand;
     struct SpriteNode *node;
     s32 originX, originY, originZ;
     s32 deltaX, deltaY, deltaZ;
     s32 step;
 
-    /* the position block of the object heads its node chain */
     node = ACTOR_NODE(obj);
-    hold = obj->child;
-    holdPos = ACTOR_NODE(hold);
-    hold->drawDepth = obj->drawDepth - 12;
+    hand = obj->child;
+    handPos = ACTOR_NODE(hand);
+    hand->drawDepth = obj->drawDepth - 12;
     originX = node->x;
     originY = node->y;
     originZ = node->z;
-    deltaX = holdPos->x + node->vx * 0x100 - originX;
-    deltaY = holdPos->y + node->vy * 0x100 - originY;
-    deltaZ = holdPos->z + node->vz * 0x100 - originZ;
-    node = node->next;
-    step = 1;
-    while (node != NULL)
+    deltaX = handPos->x + node->vx * 0x100 - originX;
+    deltaY = handPos->y + node->vy * 0x100 - originY;
+    deltaZ = handPos->z + node->vz * 0x100 - originZ;
+    for (node = node->next, step = 1; node != NULL; node = node->next, step++)
     {
-        node->x = (deltaX * step) / 4 + originX;
-        node->y = (deltaY * step) / 4 + originY;
-        node->z = (deltaZ * step) / 4 + originZ;
-        node = node->next;
-        step++;
+        node->x = (deltaX * step) / SOUL_ARM_NODES + originX;
+        node->y = (deltaY * step) / SOUL_ARM_NODES + originY;
+        node->z = (deltaZ * step) / SOUL_ARM_NODES + originZ;
     }
 }
 
-/* Sets up world link A: spawns its linked sprite (0x4031) offset to the left of obj, and a chain
- * object (0x4033) whose four sprite nodes are spread between it and the object obj held before.
- * With moveToTarget set, obj then moves to the scene's target; otherwise it idles. */
-void world_link_a_setup(struct Actor *obj, u16 moveToTarget)
+void soul_hand_spawn_right(struct Actor *obj, u16 attacks)
 {
-    struct Actor *link;
-    struct Actor *chainObj;
-    struct DrawNode *spriteNode;
-    struct SpriteNode *tail;
-    struct SpriteNode *node;
-    s32 i;
-
-    link = actor_spawn_child(obj, 0x4031, NULL);
-    sprite_set_action(link, (obj->work.vars[0] != 0) ? 2 : 3, 0, 0);
-    link->vx = obj->baseX / 0x100 - 0x1C;
-    link->vy = obj->baseY / 0x100 - 8;
-    link->vz = obj->baseZ / 0x100 + 0x20;
-    link->baseX = obj->baseX - 0x1400;
-    link->posX = link->baseX;
-    link->baseY = obj->baseY - 0x800;
-    link->posY = link->baseY;
-    link->baseZ = obj->baseZ + 0x2000;
-    link->posZ = link->baseZ;
-    link->drawDepth = obj->drawDepth - 1;
-    link->state = NULL;
-    link->showFlags.bits.shadow = 3;
-    chainObj = actor_spawn(obj->part, 0x4033, obj->baseX / 0x100 - 8, obj->baseY / 0x100 - 4,
-                           obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
-    sprite_set_action(chainObj, 1, 0, 0);
-    chainObj->flags.bits.noShadow = 1;
-    chainObj->state = obj_spread_chain_to_hold;
-    chainObj->child = obj->child;
-    obj->child = chainObj;
-    /* the position block of the chain object heads a list of four sprite nodes */
-    tail = ACTOR_NODE(chainObj);
-    tail->vx = 8;
-    tail->vy = -2;
-    tail->vz = 0;
-    spriteNode = draw_node_take();
-    chainObj->node = spriteNode;
-    spriteNode->sprite = chainObj->sprite;
-    spriteNode->chain = tail;
-    for (i = 0; i < 4; i++)
-    {
-        node = sprite_node_alloc(chainObj->posX, chainObj->posY, chainObj->posZ);
-        tail->next = node;
-        tail = node;
-    }
-    tail->next = NULL;
-    obj->part->enemyState = 1;
-    if (moveToTarget != 0)
-    {
-        obj->state = obj_move_to_scene_target;
-    }
-    else
-    {
-        obj->state = link_state_clear_idle;
-    }
+    SOUL_HAND_SPAWN(obj, 0x4031, -20, -8, -28, -8, -4, attacks);
 }
 
-/* Sets up world link B, the mirror of world_link_a_setup: spawns its linked sprite (0x4032) offset
- * to the right of obj, and a chain object (0x4033) whose four sprite nodes are spread between it
- * and the object obj held before. With moveToTarget set, obj then moves to the scene's target;
- * otherwise it idles. */
-void world_link_b_setup(struct Actor *obj, u16 moveToTarget)
+void soul_hand_spawn_left(struct Actor *obj, u16 attacks)
 {
-    struct Actor *link;
-    struct Actor *chainObj;
-    struct DrawNode *spriteNode;
-    struct SpriteNode *tail;
-    struct SpriteNode *node;
-    s32 i;
-
-    link = actor_spawn_child(obj, 0x4032, NULL);
-    sprite_set_action(link, (obj->work.vars[0] != 0) ? 2 : 3, 0, 0);
-    link->vx = obj->baseX / 0x100 + 0x20;
-    link->vy = obj->baseY / 0x100 + 8;
-    link->vz = obj->baseZ / 0x100 + 0x20;
-    link->baseX = obj->baseX + 0x1800;
-    link->posX = link->baseX;
-    link->baseY = obj->baseY + 0x800;
-    link->posY = link->baseY;
-    link->baseZ = obj->baseZ + 0x2000;
-    link->posZ = link->baseZ;
-    link->drawDepth = obj->drawDepth - 1;
-    link->state = NULL;
-    link->showFlags.bits.shadow = 3;
-    chainObj = actor_spawn(obj->part, 0x4033, obj->baseX / 0x100 + 8, obj->baseY / 0x100 + 4,
-                           obj->baseZ / 0x100 + 0x28, obj->sprite->oam.bits.flipX, 1);
-    sprite_set_action(chainObj, 1, 0, 0);
-    chainObj->flags.bits.noShadow = 1;
-    chainObj->state = obj_spread_chain_to_hold;
-    chainObj->child = obj->child;
-    obj->child = chainObj;
-    /* the position block of the chain object heads a list of four sprite nodes */
-    tail = ACTOR_NODE(chainObj);
-    tail->vx = 8;
-    tail->vy = -2;
-    tail->vz = 0;
-    spriteNode = draw_node_take();
-    chainObj->node = spriteNode;
-    spriteNode->sprite = chainObj->sprite;
-    spriteNode->chain = tail;
-    for (i = 0; i < 4; i++)
-    {
-        node = sprite_node_alloc(chainObj->posX, chainObj->posY, chainObj->posZ);
-        tail->next = node;
-        tail = node;
-    }
-    tail->next = NULL;
-    obj->part->enemyState = 1;
-    if (moveToTarget != 0)
-    {
-        obj->state = obj_move_to_scene_target;
-    }
-    else
-    {
-        obj->state = link_state_clear_idle;
-    }
+    SOUL_HAND_SPAWN(obj, 0x4032, 24, 8, 32, 8, 4, attacks);
 }
 
-/* Starts the object's effect: sets its sprite to action 0x1E in mode 1, spawns effect 0x2AE3 at its
-   position, and points its callback at obj_spawn_effect_part. The scene's mode is 1 when the owner's
-   target is below y 0x6C00 (108 px, positions are 24.8 fixed point), otherwise 0. */
-void obj_begin_effect(struct Actor *obj)
+/* The ball turns round one way or the other, depending on the bro's place. */
+void soul_ball_charge(struct Actor *obj)
 {
-    struct ActorPart *scene;
-    s32 mode;
-
-    sprite_set_action(obj, 0x1E, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(obj, 0x1E);
     obj->u.dx = 0;
-    scene = obj->part;
-    mode = 0;
-    if (obj->target->part->homeY > 0x6C00)
-    {
-        mode = 1;
-    }
-    scene->enemyState = mode;
+    obj->part->enemyState = obj->target->part->homeY > BALL_CIRCLE_Y << 8;
     effect_spawn_at(0x2AE3, BASE_PX(obj), obj);
-    obj->state = obj_spawn_effect_part;
-    play_sound(0xD5, -1);
+    obj->state = soul_ball_spit;
+    play_sound(SOUND_SOUL_CHARGE, -1);
 }
 
-/* Once obj's animation has finished: plays action 0x1F and spawns a linked piece (0x4036) at the start point
- * for the scene's mode (gModeStartX/gModeStartY, and gSceneStartHeights for the height), shown with effect
- * 0x2AED, which goes on in obj_start_anim1_timer. obj then waits in obj_stop_anim; sound 0xD5 is stopped and
- * slot 0x118 set to -1. */
-void obj_spawn_effect_part(struct Actor *obj)
+void soul_ball_spit(struct Actor *obj)
 {
-    struct Actor *piece;
-    u8 *sceneMode;
+    struct Actor *ball;
+    u8 *path;
 
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, 0x1F, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        piece = actor_spawn_child(obj, 0x4036, NULL);
-        piece->posX = piece->baseX = gModeStartX[*(sceneMode = &obj->part->enemyState)] << 8;
-        piece->posY = piece->baseY = gModeStartY[*sceneMode] << 8;
-        piece->posZ = piece->baseZ = gSceneStartHeights[*sceneMode] << 8;
-        piece->state = obj_start_anim1_timer;
-        effect_spawn_at(0x2AED, BASE_PX(piece), piece);
-        obj->state = obj_stop_anim;
-        sound_stop_song(0xD5);
+        PLAY_ONCE(obj, 0x1F);
+        ball = actor_spawn_child(obj, 0x4036, NULL);
+        ball->posX = ball->baseX = gSoulBallStartX[*(path = &obj->part->enemyState)] << 8;
+        ball->posY = ball->baseY = gSoulBallStartY[*path] << 8;
+        ball->posZ = ball->baseZ = gSoulBallStartHeights[*path] << 8;
+        ball->state = soul_ball_appear;
+        effect_spawn_at(0x2AED, BASE_PX(ball), ball);
+        obj->state = soul_ball_end;
+        sound_stop_song(SOUND_SOUL_CHARGE);
         play_sound(0x118, -1);
     }
 }
 
-/* Moves the object round the right half of an ellipse centred on (0x50, 0x6C) px, 0x18 wide and
- * 0x10 high per cosine unit: the angle in ground (from 0xC000 or 0x4000, set by obj_finish_motion)
- * turns by gSlotAngle[slot] each frame, down or up by the scene's mode. Once it leaves
- * 0x4000..0xC000 the object runs off the left edge (x -0x20) and is released when it gets there.
- * A finished one-shot animation releases it at once (stopping song 0x10C). */
-void obj_circle_step(struct Actor *obj)
+/* Turns round until it faces the left, and flies past the bros again. */
+void soul_ball_circle(struct Actor *obj)
 {
     s32 *angleOut;
-    s32 angle;
     s32 index;
     s32 cur;
     s32 next;
@@ -315,239 +254,155 @@ void obj_circle_step(struct Actor *obj)
         if (obj->sprite->flags.bits.animDone)
         {
             actor_release(obj);
-            sound_stop_song(0x10C);
+            sound_stop_song(SOUND_SOUL_BALL);
             return;
         }
     }
-    angle = obj->ground + 0x8000;
-    if (angle < 0)
-    {
-        angle = obj->ground + 0x80FF;
-    }
-    index = angle >> 8;
+    index = (obj->ground + 0x8000) / 0x100;
     mask = 0xFF;
-    obj->posX = (gCosineTable[index & mask] / 0x40) * 0x18 + 0x5000;
-    obj->posY = (gSineTable[index & mask] / 0x40) * 0x10 + 0x6C00;
+    obj->posX = (gCosineTable[index & mask] / 0x40) * 24 + (BALL_CIRCLE_X << 8);
+    obj->posY = (gSineTable[index & mask] / 0x40) * 16 + (BALL_CIRCLE_Y << 8);
     angleOut = &obj->ground;
     cur = obj->ground;
     if (obj->part->enemyState != 0)
-    {
-        next = cur + gSlotAngle[obj->u.dx];
-    }
+        next = cur + gSoulBallTurns[obj->u.dx];
     else
-    {
-        next = cur - gSlotAngle[obj->u.dx];
-    }
+        next = cur - gSoulBallTurns[obj->u.dx];
     *angleOut = next;
-    if ((u32)(obj->ground - 0x4000) > 0x8000)
+    if (obj->ground < 0x4000 || obj->ground > 0xC000)
     {
-        path_set_end(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
-        path_set_speed(obj, gSlotMotion[obj->u.dx]);
-        obj->state = obj_release_when_motion_done;
+        path_set_end(obj, BALL_LEFT_EDGE, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+        path_set_speed(obj, gSoulBallSpeeds[obj->u.dx]);
+        obj->state = soul_ball_fly;
     }
 }
 
-/* Contact handler (cb60) of an object running off to the left: only the scene's main object
- * counts (1 for any other). Unless obj is left of the part's baseX, or posX is still left of dispX,
- * the object is knocked back: it moves to x 0x50 at gSlotMotion[slot] speed, flips the scene's
- * direction and then circles (obj_finish_motion). Each knock counts in slot; at vars[0] it plays
- * action 3. Spawns effect 0x2AFB, plays sound 0x119. Returns -1 for the main object. */
-s32 obj_partner_step(struct Actor *obj, struct Actor *other, s32 kind)
+/* The ball flies back, faster with every hit. At the last one it bursts. */
+s32 soul_ball_on_hammer(struct Actor *obj, struct Actor *bro, s32 kind)
 {
-    if (other != other->part->body.child)
-    {
+    if (bro != bro->part->body.child)
         return 1;
-    }
-    if (obj->baseX < other->part->body.baseX)
-    {
+    if (obj->baseX < bro->part->body.baseX)
         return -1;
-    }
     if (obj->baseX < obj->posX)
-    {
         return -1;
-    }
-    path_set_end(obj, 0x50, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
-    path_set_speed(obj, gSlotMotion[obj->u.dx]);
+    path_set_end(obj, BALL_CIRCLE_X, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+    path_set_speed(obj, gSoulBallSpeeds[obj->u.dx]);
     obj->part->enemyState ^= 1;
-    obj->state = obj_finish_motion;
-    (&obj->u.dx)[0] = (&obj->u.dx)[0] + 1; // one more knock
-    if (obj->u.dx >= obj->work.vars[0])
-    {
-        sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    }
+    obj->state = soul_ball_fly_back;
+    obj->u.dx++;
+    if (obj->u.dx >= obj->work.soulBall.lastHit)
+        PLAY_ONCE(obj, 3);
     effect_spawn_at(0x2AFB, BASE_PX(obj), obj);
     play_sound(0x119, -1);
     return -1;
 }
 
-/* Callback of an object that is knocked off to the left (obj_partner_step): while its motion runs, step it. A
- * finished one-shot animation releases it and stops song 0x10C. When the motion is done, the object's circling
- * angle (ground) starts at 0xC000, or 0x4000 when the scene runs the other way, and it switches to obj_circle_step. */
-void obj_finish_motion(struct Actor *obj)
+void soul_ball_fly_back(struct Actor *obj)
 {
-    u32 *angle;
-    s32 sceneMode;
-    u32 startAngle;
-
     if (obj->sprite->flags.bits.mode == ANIM_HOLD_LAST)
     {
         if (obj->sprite->flags.bits.animDone)
         {
             actor_release(obj);
-            sound_stop_song(0x10C);
+            sound_stop_song(SOUND_SOUL_BALL);
             return;
         }
     }
     if (path_step(obj) == 0)
     {
-        angle = &obj->ground;
-        sceneMode = obj->part->enemyState;
-        startAngle = 0xC000;
-        if (sceneMode != 0)
-        {
-            startAngle = 0x4000;
-        }
-        *angle = startAngle;
-        obj->state = obj_circle_step;
+        obj->ground = obj->part->enemyState != 0 ? 0x4000 : 0xC000;
+        obj->state = soul_ball_circle;
     }
 }
 
-/* Advances the object's motion. When the motion has finished, releases the object and stops song 0x10C. */
-void obj_release_when_motion_done(struct Actor *obj)
+void soul_ball_fly(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
         actor_release(obj);
-        sound_stop_song(0x10C);
+        sound_stop_song(SOUND_SOUL_BALL);
     }
 }
 
-/* If the object's sprite has mode flag 8 set, plays action 1 and starts a 0x28-frame timer; when it runs
-   out, obj_timer_show places the object. Does nothing otherwise. */
-void obj_start_anim1_timer(struct Actor *obj)
+void soul_ball_appear(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 0x28;
-        obj->state = obj_timer_show;
+        obj->state = soul_ball_launch;
     }
 }
 
-/* Last wait of an object whose animation has played out (see obj_spawn_effect_part): once the sprite
- * reports the animation finished (SPRITE_MODE_ANIM_DONE), stops the action and clears the callback. */
-void obj_stop_anim(struct Actor *obj)
+void soul_ball_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
-    {
-        sprite_set_action(obj, -1, -1, 0);
-        obj->state = NULL;
-    }
+        ATTACK_OVER(obj);
 }
 
-/* Links obj to its partner when the partner is its scene's main object: plays the contact action, arms obj's
- * long timer and phase 1, points the scene's state at obj_remove_target and stops two songs. Returns 0 when
- * linked, 1 when the partner is not the main object. */
-s32 obj_link_to_partner(struct Actor *obj, struct Actor *partner, s32 kind)
+/* Only the hammer itself counts, not the bro who holds it. */
+s32 soul_hand_on_hammer(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     if (partner != partner->part->body.child)
-    {
         return 1;
-    }
     play_sound(0x7D, -1);
     bro_attack_hit(partner, obj, 0, 0,
                    partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
                                                       : HIT_LUIGI | HIT_COUNTER_HAMMER);
     obj->jumpInit = 0x1B58;
-    obj->work.vars[3] = 1;
+    obj->work.soulHand.busy = 1;
     obj->state = NULL;
     obj->onHit = NULL;
-    obj->part->body.state = obj_remove_target;
+    obj->part->body.state = soul_hand_go_home;
     obj->part->body.onHit = NULL;
     obj->part->enemyState = 1;
-    sound_stop_song(0xD5);
-    sound_stop_song(0x120);
+    sound_stop_song(SOUND_SOUL_CHARGE);
+    sound_stop_song(SOUND_SOUL_HAND_AIM);
     return 0;
 }
 
-/* Lets obj take the partner: if obj is idle, the partner's owner becomes obj and its callback is set. When the
- * world flag 0x80 is set, the partner's world entry gets the next level and its callback, and the flag is
- * cleared. Always returns -1. */
-s32 obj_claim_partner(struct Actor *obj, struct Actor *partner, s32 kind)
+/* Catches the bro; whoever he carries falls, too. */
+s32 soul_hand_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *entry;
 
-    if (obj->work.vars[3] != 0)
+    if (obj->work.soulHand.busy != 0)
         return -1;
     partner->target = obj;
-    partner->state = obj_place_target_b;
+    partner->state = soul_hand_bro_falls;
     obj->part->enemyState = 1;
     if (gWorld->brosFlags.bits.carrying)
     {
         entry = OTHER_HERO(partner->part);
         entry->body.drawDepth = partner->drawDepth + 1;
-        entry->body.state = obj_place_target_a;
+        entry->body.state = soul_hand_partner_falls;
         gWorld->brosFlags.bits.carrying = 0;
     }
     play_sound(0x85, -1);
     return -1;
 }
 
-/* Starts an object's target placement at its scene's position (x, y, z in 0x100 units). The
- * sprite action is 0xC with flags 0x204D, or 0x2000 when the scene slot is unset (-1). Then
- * sets animation speed to 0xF0, places the targets (x is 12 cells to the left), sets the step
- * with offset 0x50, and closes the object once it is free. */
-void obj_place_target_a(struct Actor *obj)
+/* State of the bro who was carried, or who carried the one that was caught. */
+void soul_hand_partner_falls(struct Actor *bro)
 {
-    struct ActorPart *scene;
-    s32 slot;
-    s32 none;
-    u32 flags;
-
-    slot = obj->part->id;
-    none = -1;
-    flags = 0x204D;
-    if (slot == none)
-    {
-        flags -= 0x4D;
-    }
-    sprite_set_action(obj, 0xC, flags, 0);
-    obj->sprite->animSpeed = 0xF0;
-    scene = obj->part;
-    path_set_end(obj, scene->homeX / 0x100 - 0xC, scene->homeY / 0x100, scene->homeZ / 0x100, 0x100);
-    path_set_jump(obj, 0x800, 0x50);
-    obj->state = obj_close_if_free;
+    PLAY_BRO_THROWN(bro);
+    path_set_end(bro, bro->part->homeX / 0x100 - 12, bro->part->homeY / 0x100, bro->part->homeZ / 0x100,
+                 0x100);
+    path_set_jump(bro, 0x800, 80);
+    bro->state = soul_hand_partner_lands;
 }
 
-/* The same placement as obj_place_target_a, but the targets sit on the scene's position itself
- * (no x offset), and the object begins its next step once it is free (obj_begin_when_free). */
-void obj_place_target_b(struct Actor *obj)
+/* State of the bro who was caught. */
+void soul_hand_bro_falls(struct Actor *bro)
 {
-    struct ActorPart *scene;
-    s32 slotId;
-    s32 noSlot;
-    u32 actionFlags;
-
-    slotId = obj->part->id;
-    noSlot = -1;
-    actionFlags = 0x204D;
-    if (slotId == noSlot)
-    {
-        actionFlags -= 0x4D;
-    }
-    sprite_set_action(obj, 0xC, actionFlags, 0);
-    obj->sprite->animSpeed = 0xF0;
-    scene = obj->part;
-    path_set_end(obj, HOME_PX(scene), 0x100);
-    path_set_jump(obj, 0x800, 0x50);
-    obj->state = obj_begin_when_free;
+    PLAY_BRO_THROWN(bro);
+    path_set_end(bro, bro->part->homeX / 0x100, bro->part->homeY / 0x100, bro->part->homeZ / 0x100, 0x100);
+    path_set_jump(bro, 0x800, 80);
+    bro->state = soul_hand_bro_lands;
 }
 
-/* Takes the object linked behind obj (obj->child->child) out of play: its targets are set to where it
- * stands, its motion speed is 0x400, it plays action 7 and leaves the object list. obj's callback then
- * becomes obj_reset_when_free. */
-void obj_remove_target(struct Actor *obj)
+void soul_hand_go_home(struct Actor *obj)
 {
     struct Actor *link = obj->child->child;
 
@@ -555,200 +410,109 @@ void obj_remove_target(struct Actor *obj)
     path_set_speed(link, 0x400);
     sprite_set_action(link, 7, 0, 0);
     contact_list_remove(link);
-    obj->state = obj_reset_when_free;
+    obj->state = soul_hand_come_home;
 }
 
-/* Waits for the linked target (obj->child->child) to set bit 3 of its sprite mode. Then it starts action 6
- * on the target, sets the sprite's mode field to 1, and makes obj wait with obj_wait_then_callback. */
-void obj_wait_target_anim6(struct Actor *obj)
+void soul_hand_strike_over(struct Actor *obj)
 {
     struct Actor *target = obj->child->child;
 
     if (target->sprite->flags.bits.animDone)
     {
-        sprite_set_action(target, 6, 0, 0);
-        target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = obj_wait_then_callback;
+        PLAY_ONCE(target, 6);
+        obj->state = soul_hand_strike_again;
     }
 }
 
-/* Stops a linked object: its scene leaves link mode (0), and both its callbacks go idle. */
-void link_state_clear_idle(struct Actor *obj)
+void soul_hand_rest(struct Actor *obj)
 {
     obj->part->enemyState = 0;
-    obj->savedState = callback_noop_idle;
-    obj->state = callback_noop_idle;
+    obj->savedState = soul_hand_wait;
+    obj->state = soul_hand_wait;
 }
 
-/* Sends the object's chain end to the scene's target point: the chain end's partner callbacks are set,
- * it is placed at the scene entry's x/y/z plus an offset, given speed 0x400, and sound 0xD5 is played. */
-void obj_move_to_scene_target(struct Actor *obj)
+void soul_hand_fly_to_bro(struct Actor *obj)
 {
     struct ActorPart *scene;
 
-    obj->state = obj_select_callback;
+    obj->state = soul_hand_arrive;
     obj = obj->child->child;
     scene = obj->target->part;
     contact_list_add_enemy(obj);
-    obj->handlers[0] = obj_claim_partner;
-    obj->handlers[2] = obj_link_to_partner;
+    obj->handlers[CONTACT_BODY] = soul_hand_on_touch;
+    obj->handlers[CONTACT_HAMMER] = soul_hand_on_hammer;
     path_set_end(obj, scene->homeX / 0x100 + 0x1C, scene->homeY / 0x100 + 1, scene->homeZ / 0x100 + 0x18,
                  0x100);
     path_set_speed(obj, 0x400);
-    play_sound(0xD5, -1);
+    play_sound(SOUND_SOUL_CHARGE, -1);
 }
 
-/* Idle callback for an object that has nothing to update each frame. */
-void callback_noop_idle(struct Actor *obj)
+void soul_hand_wait(struct Actor *obj)
 {
 }
 
-/* While both linked objects' scenes are idle (mode 0), each takes its pending
-   savedState as its callback and clears savedState. This object keeps stepping while either
-   linked object still has a real callback; otherwise it releases the link. */
-void world_links_idle_step(struct Actor *obj)
+/* The hands wait for each other after every step (savedState is the next one). When both have nothing left
+ * to do, they vanish. */
+void soul_hands_sync(struct Actor *obj)
 {
     struct Actor *linkedA;
     struct Actor *linkedB;
 
-    linkedA = &gWorld->slots[2]->body;
+    linkedA = &gWorld->slots[SLOT_RIGHT_HAND]->body;
     if (linkedA->part->enemyState != 0)
-    {
         return;
-    }
-    linkedB = &gWorld->slots[3]->body;
+    linkedB = &gWorld->slots[SLOT_LEFT_HAND]->body;
     if (linkedB->part->enemyState != 0)
-    {
         return;
-    }
     linkedA->state = linkedA->savedState;
     linkedB->state = linkedB->savedState;
     linkedA->savedState = NULL;
     linkedB->savedState = NULL;
-    obj->state = (((linkedA->state != NULL) && (linkedA->state != callback_noop_idle)) ||
-                  ((linkedB->state != NULL) && (linkedB->state != callback_noop_idle)))
-                     ? world_links_idle_step
-                     : world_links_release;
+    obj->state = (((linkedA->state != NULL) && (linkedA->state != soul_hand_wait)) ||
+                  ((linkedB->state != NULL) && (linkedB->state != soul_hand_wait)))
+                     ? soul_hands_sync
+                     : soul_hands_vanish;
 }
 
-/* Step: points the object's callback at obj_begin_effect, which starts its effect on the next update;
- * returns 1 (step done). */
-u32 sprite_state_step_c(struct Actor *obj)
+u32 soul_ball_start(struct Actor *obj)
 {
-    obj->state = obj_begin_effect;
+    obj->state = soul_ball_charge;
     return 1;
 }
 
-/* Hands the object over to the scene: if it is flagged (vars[0]), it attaches to the owner of the entry
- * after its target's slot instead of its own owner; then the scene shows the object in mode 2. */
-u32 obj_attach_to_scene(struct Actor *obj)
+u32 soul_hands_start_left(struct Actor *obj)
 {
-    struct Actor *target;
-    struct ActorPart *scene;
-
-    if (obj->work.vars[0] != 0)
-    {
-        target = &OTHER_HERO(obj->target->part)->body;
-    }
-    else
-    {
-        target = obj->target;
-    }
-    obj->target = target;
-    obj->state = callback_noop_idle;
-    scene = gWorld->slots[0];
-    scene->enemyState = 2;
-    scene->body.target = obj->target;
-    scene->body.work.vars[0] = obj->work.vars[0];
-    scene->body.work.vars[1] = obj->work.vars[1];
-    scene->body.work.vars[2] = obj->work.vars[2];
-    scene->body.state = screen_helpers_obj_show_at;
+    SOUL_HANDS_START(obj, 2);
     return 1;
 }
 
-/* Same hand-over as obj_attach_to_scene, but the scene shows the object in mode 1. */
-u32 scene_attach_mode1(struct Actor *obj)
+u32 soul_hands_start_right(struct Actor *obj)
 {
-    struct Actor *target;
-    struct ActorPart *scene;
-
-    if (obj->work.vars[0] != 0)
-    {
-        target = &OTHER_HERO(obj->target->part)->body;
-    }
-    else
-    {
-        target = obj->target;
-    }
-    obj->target = target;
-    obj->state = callback_noop_idle;
-    scene = gWorld->slots[0];
-    scene->enemyState = 1;
-    scene->body.target = obj->target;
-    scene->body.work.vars[0] = obj->work.vars[0];
-    scene->body.work.vars[1] = obj->work.vars[1];
-    scene->body.work.vars[2] = obj->work.vars[2];
-    scene->body.state = screen_helpers_obj_show_at;
+    SOUL_HANDS_START(obj, 1);
     return 1;
 }
 
-/*
- * Attaches the object to the world's scene in mode 3. If the object has its
- * own offsets (vars[0] set), the owner is the world entry for the target's slot
- * (+8); otherwise the object keeps its owner. The scene gets the owner and the
- * three copied values, and its state callback becomes screen_helpers_obj_show_at.
- */
-u32 scene_attach_mode3(struct Actor *obj)
+u32 soul_hands_start_both(struct Actor *obj)
 {
-    struct Actor *target;
-    struct ActorPart *scene;
-
-    if (obj->work.vars[0] != 0)
-    {
-        target = &OTHER_HERO(obj->target->part)->body;
-    }
-    else
-    {
-        target = obj->target;
-    }
-    obj->target = target;
-    obj->state = callback_noop_idle;
-    scene = gWorld->slots[0];
-    scene->enemyState = 3;
-    scene->body.target = obj->target;
-    scene->body.work.vars[0] = obj->work.vars[0];
-    scene->body.work.vars[1] = obj->work.vars[1];
-    scene->body.work.vars[2] = obj->work.vars[2];
-    scene->body.state = screen_helpers_obj_show_at;
+    SOUL_HANDS_START(obj, 3);
     return 1;
 }
 
-/* Counts down obj's show timer each frame. When it runs out, the object is placed at its scene position (its
- * posY/posZ in 1/256 units) with the motion of its slot, joins the default object list, takes over the step and
- * partner callbacks, and the slot value 0x10C is cleared to -1. */
-void obj_timer_show(struct Actor *obj)
+void soul_ball_launch(struct Actor *obj)
 {
-    u16 timer;
-    s32 remaining;
-
-    timer = obj->timer;
-    remaining = timer - 1;
-    obj->timer = remaining;
-    if ((u16)remaining == 0)
+    if (--obj->timer == 0)
     {
-        path_set_end(obj, -0x20, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
-        path_set_speed(obj, gSlotMotion[obj->u.dx]);
+        path_set_end(obj, BALL_LEFT_EDGE, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
+        path_set_speed(obj, gSoulBallSpeeds[obj->u.dx]);
         contact_list_add_enemy(obj);
-        obj->handlers[0] = obj_step_path;
-        obj->handlers[2] = obj_partner_step;
-        obj->state = obj_release_when_motion_done;
-        play_sound(0x10C, -1);
+        obj->handlers[CONTACT_BODY] = soul_ball_on_touch;
+        obj->handlers[CONTACT_HAMMER] = soul_ball_on_hammer;
+        obj->state = soul_ball_fly;
+        play_sound(SOUND_SOUL_BALL, -1);
     }
 }
 
-/* Runs the object's motion. Once the motion is over, it closes the object: sets the world's 0x80 flag,
- * stops the sprite action, sets its animation speed to 0x10 and drops the callback. */
-void obj_close_if_free(struct Actor *obj)
+void soul_hand_partner_lands(struct Actor *obj)
 {
     if (path_step(obj) == 0)
     {
@@ -759,144 +523,110 @@ void obj_close_if_free(struct Actor *obj)
     }
 }
 
-/* Steps the object's motion. When path_step returns 0, the object takes
- * obj_clear_when_unflagged as its callback and its owner's partner link is updated. If the
- * scene's hp is 0, the owner's target gets obj_remove_target and mode 1. Finally the
- * owner's vars[3] is set to the step result (0). */
-void obj_begin_when_free(struct Actor *obj)
+/* He is hurt now. When that has finished him, the hand goes home. */
+void soul_hand_bro_lands(struct Actor *obj)
 {
     struct Actor *target;
 
     if (path_step(obj) == 0)
     {
         target = obj->target;
-        obj->state = obj_clear_when_unflagged;
+        obj->state = soul_hand_bro_recovers;
         obj->sprite->animSpeed = 0x10;
         enemy_attack_hit(target, obj, 0xFF);
         if (obj->part->hp == 0)
         {
-            target->part->body.state = obj_remove_target;
+            target->part->body.state = soul_hand_go_home;
             target->part->enemyState = 1;
         }
-        target->work.vars[3] = 0;
+        target->work.soulHand.busy = 0;
     }
 }
 
-/* Steps the motion of the object's chained partner. Once that motion has finished, resets
- * the scene mode to 0 and parks both callbacks on callback_noop_idle. */
-void obj_reset_when_free(struct Actor *obj)
+void soul_hand_come_home(struct Actor *obj)
 {
     if (path_step(obj->child->child) == 0)
     {
         obj->part->enemyState = 0;
-        obj->savedState = callback_noop_idle;
-        obj->state = callback_noop_idle;
+        obj->savedState = soul_hand_wait;
+        obj->state = soul_hand_wait;
     }
 }
 
-/* Counts down obj's wait (vars[1]) while the linked target's sprite has bit 3 of its mode set. When the
- * wait runs out, obj's callback becomes obj_remove_target; until then it goes back to obj_begin_wait. */
-void obj_wait_then_callback(struct Actor *obj)
+void soul_hand_strike_again(struct Actor *obj)
 {
     if (obj->child->child->sprite->flags.bits.animDone)
     {
-        obj->work.vars[1] -= 1;
-        obj->state = (obj->work.vars[1] != 0) ? obj_begin_wait : obj_remove_target;
+        obj->work.soulHand.strikes -= 1;
+        obj->state = (obj->work.soulHand.strikes != 0) ? soul_hand_aim : soul_hand_go_home;
     }
 }
 
-/* Starts the hold: the owner's target plays action 4, the hold timer runs 0x20 frames (see
- * obj_timer_release_hold), and the hold sound 0x120 starts. */
-void obj_begin_wait(struct Actor *obj)
+void soul_hand_aim(struct Actor *obj)
 {
     sprite_set_action(obj->child->child, 4, 0, 0);
     obj->timer = 0x20;
-    obj->savedState = obj_timer_release_hold;
-    obj->state = callback_noop_idle;
-    play_sound(0x120, -1);
+    obj->savedState = soul_hand_strike;
+    obj->state = soul_hand_wait;
+    play_sound(SOUND_SOUL_HAND_AIM, -1);
 }
 
-/* Runs while the owner's target moves. When the motion is done, the callback becomes
- * obj_place_from_entry if vars[0] is set, else obj_end_wait. */
-void obj_select_callback(struct Actor *obj)
+void soul_hand_arrive(struct Actor *obj)
 {
     if (path_step(obj->child->child) == 0)
-    {
-        obj->state = (obj->work.vars[0] != 0) ? obj_place_from_entry : obj_end_wait;
-    }
+        obj->state = (obj->work.soulHand.changesBro != 0) ? soul_hand_change_bro : soul_hand_get_ready;
 }
 
-/* Releases the menu's two link lists: plays the 0x1D action on the menu object,
- * marks its task as mode 1, releases every object still on each link's cursor
- * list (gWorld->slots[2], then slots[3]), marks their tasks as mode 1, and sets the
- * menu's callback to obj_unlink_if_flagged. */
-void world_links_release(struct Actor *obj)
+void soul_hands_vanish(struct Actor *obj)
 {
     struct Actor *cursor;
 
-    sprite_set_action(obj, 0x1D, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    cursor = &gWorld->slots[2]->body;
+    PLAY_ONCE(obj, 0x1D);
+    cursor = &gWorld->slots[SLOT_RIGHT_HAND]->body;
     while (cursor->child != NULL)
-    {
         actor_release(cursor->child);
-    }
     cursor->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    cursor = &gWorld->slots[3]->body;
+    cursor = &gWorld->slots[SLOT_LEFT_HAND]->body;
     while (cursor->child != NULL)
-    {
         actor_release(cursor->child);
-    }
     cursor->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    obj->state = obj_unlink_if_flagged;
+    obj->state = soul_hands_end;
 }
 
-/* Shows a menu object: plays its action 0x1B, sets its task's mode to 1, spawns effect 0x2AAF at
- * the object's position and makes obj_setup_world_links its next callback. */
-void screen_helpers_obj_show_at(struct Actor *obj)
+void soul_hands_raise(struct Actor *obj)
 {
-    sprite_set_action(obj, 0x1B, 0, 0);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    PLAY_ONCE(obj, 0x1B);
     effect_spawn_at(0x2AAF, BASE_PX(obj), obj);
-    obj->state = obj_setup_world_links;
+    obj->state = soul_hands_appear;
 }
 
-// One step of obj's path to partner: links it through enemy_attack_hit (non-zero while that is
-// busy, and returned as is). Each step counts u.dx; once it reaches vars[0] the object plays
-// action 3 and its task goes to mode 1, and it releases when idle. Spawns effect 0x2B03 at obj.
-s32 obj_step_path(struct Actor *obj, struct Actor *partner, s32 kind)
+/* It flies on, but every bro it hits counts as a hit, too. */
+s32 soul_ball_on_touch(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = enemy_attack_hit(obj, partner, 0xFF);
 
     if (result != 0)
-    {
         return result;
-    }
     obj->u.dx++;
-    if (obj->u.dx >= obj->work.vars[0])
+    if (obj->u.dx >= obj->work.soulBall.lastHit)
     {
-        sprite_set_action(obj, 3, 0, 0);
-        obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        obj->state = screen_helpers_obj_release_when_idle;
+        PLAY_ONCE(obj, 3);
+        obj->state = soul_ball_burst;
     }
     effect_spawn_at(0x2B03, BASE_PX(obj), partner);
     return 0;
 }
 
-/* Releases this object once its motion is over (path_step returns 0) or its task's animation has
- * finished (SPRITE_ANIM_DONE). Stops song 0x10C first. */
-void screen_helpers_obj_release_when_idle(struct Actor *obj)
+void soul_ball_burst(struct Actor *obj)
 {
     if (path_step(obj) == 0 || obj->sprite->flags.bits.animDone)
     {
-        sound_stop_song(0x10C);
+        sound_stop_song(SOUND_SOUL_BALL);
         actor_release(obj);
     }
 }
 
-/* Callback that waits out the object's action: once nothing holds it any more,
- * it clears the callback and the owner part's enemyState so the menu can go on. */
-void obj_clear_when_unflagged(struct Actor *obj)
+void soul_hand_bro_recovers(struct Actor *obj)
 {
     if (!obj->mode.bits.hold)
     {
@@ -905,23 +635,18 @@ void obj_clear_when_unflagged(struct Actor *obj)
     }
 }
 
-/* Ends the object's wait: starts the wait state (obj_begin_wait), then clears the scene's mode113 flag so
- * the menu can go on. */
-void obj_end_wait(struct Actor *obj)
+void soul_hand_get_ready(struct Actor *obj)
 {
-    obj_begin_wait(obj);
+    soul_hand_aim(obj);
     obj->part->enemyState = 0;
 }
 
-/* Menu selection is done: the menu's callback becomes obj_start_if_free, and the owner's target
- * object moves to the cell the scene index picks (cell index + 2). It is placed at that cell's
- * sub-record position, offset by (0x1C, 1, 0x18) in 0x100 units, at motion speed 0x200. */
-void obj_place_from_entry(struct Actor *obj)
+void soul_hand_change_bro(struct Actor *obj)
 {
     struct Actor *cursor;
     struct ActorPart *part;
 
-    obj->state = obj_start_if_free;
+    obj->state = soul_hand_arrive_at_other;
     obj = obj->child->child;
     cursor = &OTHER_HERO(obj->target->part)->body;
     obj->target = cursor;
@@ -930,28 +655,22 @@ void obj_place_from_entry(struct Actor *obj)
     path_set_speed(obj, 0x200);
 }
 
-/* Callback set by world_links_release: once the menu object's animation is done (which
- * screen_helpers_obj_release_when_idle also waits for), clears the states on both world links (gWorld->slots[2],
- * slots[3]), stops the object's sprite action and drops the callback, so this runs only once. */
-void obj_unlink_if_flagged(struct Actor *obj)
+void soul_hands_end(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        gWorld->slots[2]->body.state = NULL;
-        gWorld->slots[3]->body.state = NULL;
-        sprite_set_action(obj, -1, -1, 0);
-        obj->state = NULL;
+        gWorld->slots[SLOT_RIGHT_HAND]->body.state = NULL;
+        gWorld->slots[SLOT_LEFT_HAND]->body.state = NULL;
+        ATTACK_OVER(obj);
     }
 }
 
-/* Callback set by obj_place_from_entry: waits while the owner's target is still moving. Once it has
- * stopped, stops song 0xD5 and moves on to obj_end_wait, running it at once. */
-void obj_start_if_free(struct Actor *obj)
+void soul_hand_arrive_at_other(struct Actor *obj)
 {
     if (path_step(obj->child->child) == 0)
     {
-        sound_stop_song(0xD5);
-        obj->state = obj_end_wait;
+        sound_stop_song(SOUND_SOUL_CHARGE);
+        obj->state = soul_hand_get_ready;
         obj->state(obj);
     }
 }

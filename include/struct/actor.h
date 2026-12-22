@@ -359,6 +359,21 @@ union ActorWork
         s32 dustTimer;
     } punch;
 
+    /* a hand of Cackletta's soul (or its heart, which hands the first three on) */
+    struct
+    {
+        s32 changesBro; /* aims at the other bro first */
+        s32 strikes; /* still to come */
+        s32 unused;
+        s32 busy; /* it has touched a bro, or was hit */
+    } soulHand;
+
+    /* the ball of Cackletta's soul */
+    struct
+    {
+        s32 lastHit; /* number of the hit after which it bursts */
+    } soulBall;
+
     /* the bean she throws */
     struct
     {
