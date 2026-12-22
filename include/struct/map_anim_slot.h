@@ -40,8 +40,9 @@ struct MapAnimFrame
 struct MapAnimEntry
 {
     u8 flags; /* MAP_ANIM_ENTRY_* */
-    u8 type;
-    u16 unk2;
+    u32 mode : 2; /* MAP_ANIM_MODE_* */
+    u32 vramTile : 10;
+    u32 tileCount : 5;
     const struct MapAnimFrame *frames;
 };
 

@@ -30,6 +30,8 @@ struct MapLayoutSet
     u16 layers[3];
     u16 grid;
 };
+
+#define NO_LAYOUT 0xFFFF
 extern const struct MapLayoutSet gColumnTable[];
 extern s16 gWaveX[];
 extern s16 gWaveY[];
@@ -550,69 +552,79 @@ void calc_obj_scaled_pos(struct FieldMap *obj)
     }
 }
 
+/* Unpacks a layout into the tilemap of a map's layer and sets the layer's size. A layout is the number of 15x10
+ * screens across and down and then the metatile numbers, four at a time: a byte with their high bits and the
+ * four low bytes. */
+#define LOAD_MAP_LAYOUT(map, layer, layout, row)                     \
+    {                                                                \
+        s32 width = layout[0] * 15;                                  \
+        u8 cols;                                                     \
+        u8 rows;                                                     \
+        u16 src;                                                     \
+        u16 dst;                                                     \
+        u16 col;                                                     \
+        u16 i;                                                       \
+                                                                     \
+        if ((width & 3) == 0)                                        \
+            map->stride[layer] = cols = (width >> 2) << 2;           \
+        else                                                         \
+            map->stride[layer] = cols = ((width >> 2) + 1) << 2;     \
+        map->rows[layer] = rows = layout[1] * 10;                    \
+        map->gridCols = map->mapCols[layer] = layout[0] * 15;        \
+        map->gridRows = map->mapRows[layer] = layout[1] * 10;        \
+        map->pixelW[layer] = layout[0] * 15 * 16;                    \
+        map->pixelH[layer] = layout[1] * 10 * 16;                    \
+        src = 2;                                                     \
+        dst = 0;                                                     \
+        for (row = 0; row < rows; row++)                             \
+        {                                                            \
+            for (col = 0; col < cols; col += 4)                      \
+            {                                                        \
+                u8 high = layout[src++];                             \
+                                                                     \
+                for (i = 0; i < 4; i++)                              \
+                {                                                    \
+                    u16 tile = ((high & 0xC0) << 2) | layout[src++]; \
+                    map->tilemap[(layer << 11) + dst] = tile;        \
+                    high <<= 2;                                      \
+                    dst++;                                           \
+                }                                                    \
+            }                                                        \
+        }                                                            \
+    }
+
+/* The layers of a map without a layout get the sizes of the main one. */
+#define SIZE_EMPTY_MAP_LAYERS(map, layer)                               \
+    for (layer = 0; layer <= 1; layer++)                                \
+    {                                                                   \
+        if (gColumnTable[map->selector].layers[2 - layer] == NO_LAYOUT) \
+        {                                                               \
+            map->stride[layer] = map->stride[2];                        \
+            map->rows[layer] = map->rows[2];                            \
+            map->pixelW[layer] = map->pixelW[2];                        \
+            map->pixelH[layer] = map->pixelH[2];                        \
+            map->mapCols[layer] = map->mapCols[2];                      \
+            map->mapRows[layer] = map->mapRows[2];                      \
+        }                                                               \
+    }
+
 void load_map_layout(struct FieldMap *obj)
 {
-    struct FieldMap *m = obj;
     const u8 *layouts = gLayouts;
     u16 layer;
-    const u8 *layout;
-    s32 w;
-    u8 cols;
-    u8 rows;
-    u16 x;
-    u16 j;
-    u16 k;
-    u16 n;
-    u8 flags;
-    u16 tile;
 
     for (layer = 0; layer <= 2; layer++)
     {
-        if (gColumnTable[m->selector].layers[2 - layer] != 0xFFFF)
+        if (gColumnTable[obj->selector].layers[2 - layer] != NO_LAYOUT)
         {
-            u16 y;
+            const u8 *layout =
+                layouts + ((const u32 *)gLayouts)[gColumnTable[obj->selector].layers[2 - layer]];
+            u16 row;
 
-            layout = layouts + ((const u32 *)gLayouts)[gColumnTable[m->selector].layers[2 - layer]];
-            w = layout[0] * 15;
-            if ((w & 3) == 0)
-                m->stride[layer] = cols = (w >> 2) << 2;
-            else
-                m->stride[layer] = cols = ((w >> 2) + 1) << 2;
-            m->rows[layer] = rows = layout[1] * 10;
-            m->gridCols = m->mapCols[layer] = layout[0] * 15;
-            m->gridRows = m->mapRows[layer] = layout[1] * 10;
-            m->pixelW[layer] = layout[0] * 15 * 16;
-            m->pixelH[layer] = layout[1] * 10 * 16;
-            k = 2;
-            n = 0;
-            for (y = 0; y < rows; y++)
-            {
-                for (x = 0; x < cols; x += 4)
-                {
-                    flags = layout[k++];
-                    for (j = 0; j < 4; j++)
-                    {
-                        tile = ((flags & 0xC0) << 2) | layout[k++];
-                        m->tilemap[(layer << 11) + n] = tile;
-                        flags <<= 2;
-                        n++;
-                    }
-                }
-            }
+            LOAD_MAP_LAYOUT(obj, layer, layout, row);
         }
     }
-    for (layer = 0; layer <= 1; layer++)
-    {
-        if (gColumnTable[m->selector].layers[2 - layer] == 0xFFFF)
-        {
-            m->stride[layer] = m->stride[2];
-            m->rows[layer] = m->rows[2];
-            m->pixelW[layer] = m->pixelW[2];
-            m->pixelH[layer] = m->pixelH[2];
-            m->mapCols[layer] = m->mapCols[2];
-            m->mapRows[layer] = m->mapRows[2];
-        }
-    }
+    SIZE_EMPTY_MAP_LAYERS(obj, layer);
 }
 
 void redraw_map_columns(struct FieldMap *obj)
@@ -1471,66 +1483,21 @@ void draw_metatile_pal(struct MapPicture *obj, u16 layer, s32 col, s32 screenRow
  * groups of four. A layer with no layout copies the sizes of layer 2. */
 void obj_setup_track_layouts(struct MapPicture *obj)
 {
-    struct MapPicture *m = obj;
     const u8 *layouts = gLayouts;
-    u16 y;
     u16 layer;
-    const u8 *layout;
-    s32 map_w;
-    u8 stride_cols;
-    u8 row_count;
-    u16 x;
-    u16 j;
-    u16 src;
-    u16 out_idx;
-    u8 flags;
-    u16 tile;
 
     for (layer = 0; layer <= 2; layer++)
     {
-        if (gColumnTable[m->selector].layers[2 - layer] != 0xFFFF)
+        if (gColumnTable[obj->selector].layers[2 - layer] != NO_LAYOUT)
         {
-            layout = layouts + ((const u32 *)gLayouts)[gColumnTable[m->selector].layers[2 - layer]];
-            map_w = layout[0] * 15;
-            if ((map_w & 3) == 0)
-                m->stride[layer] = stride_cols = (map_w >> 2) << 2;
-            else
-                m->stride[layer] = stride_cols = ((map_w >> 2) + 1) << 2;
-            m->rows[layer] = row_count = layout[1] * 10;
-            m->gridCols = m->mapCols[layer] = layout[0] * 15;
-            m->gridRows = m->mapRows[layer] = layout[1] * 10;
-            m->pixelW[layer] = layout[0] * 15 * 16;
-            m->pixelH[layer] = layout[1] * 10 * 16;
-            src = 2;
-            out_idx = 0;
-            for (y = 0; y < row_count; y++)
-            {
-                for (x = 0; x < stride_cols; x += 4)
-                {
-                    flags = layout[src++];
-                    for (j = 0; j < 4; j++)
-                    {
-                        tile = ((flags & 0xC0) << 2) | layout[src++];
-                        m->tilemap[(layer << 11) + out_idx] = tile;
-                        flags <<= 2;
-                        out_idx++;
-                    }
-                }
-            }
+            const u8 *layout =
+                layouts + ((const u32 *)gLayouts)[gColumnTable[obj->selector].layers[2 - layer]];
+            u16 row;
+
+            LOAD_MAP_LAYOUT(obj, layer, layout, row);
         }
     }
-    for (layer = 0; layer <= 1; layer++)
-    {
-        if (gColumnTable[m->selector].layers[2 - layer] == 0xFFFF)
-        {
-            m->stride[layer] = m->stride[2];
-            m->rows[layer] = m->rows[2];
-            m->pixelW[layer] = m->pixelW[2];
-            m->pixelH[layer] = m->pixelH[2];
-            m->mapCols[layer] = m->mapCols[2];
-            m->mapRows[layer] = m->mapRows[2];
-        }
-    }
+    SIZE_EMPTY_MAP_LAYERS(obj, layer);
 }
 
 /* Copies the two metatile layers of the current map (its gTblMapLayers pair, looked up by gCurAreaEntry.metatileSet)
@@ -2395,75 +2362,110 @@ void map_blit_tile_rect(struct BattleMap *const obj, u16 layer, u16 *rect)
     }
 }
 
+/* The tile animations of the three kinds of map objects work the same. */
+
+/* One frame of an animation slot: shows the next frame (upload copies its tiles to VRAM) when the time of the
+ * current one is over. */
+#define UPDATE_MAP_ANIM(slot, map, upload)                                             \
+    switch (slot.state & 0xF0)                                                         \
+    {                                                                                  \
+    case 0:                                                                            \
+        break;                                                                         \
+    case MAP_ANIM_WAITING:                                                             \
+        if (--slot.timer == 0)                                                         \
+            slot.state = (slot.state & 0xF) + MAP_ANIM_NEXT_FRAME;                     \
+        break;                                                                         \
+    case MAP_ANIM_NEXT_FRAME:                                                          \
+        slot.state &= 0xF;                                                             \
+        slot.state += MAP_ANIM_WAITING;                                                \
+        switch (slot.state & 0xF)                                                      \
+        {                                                                              \
+        case MAP_ANIM_MODE_LOOP:                                                       \
+            if (++slot.frame >= slot.frameCount)                                       \
+                slot.frame = 0;                                                        \
+            slot.timer = slot.durations[slot.frame];                                   \
+            upload(map, slot.vramTile, slot.tileCount, slot.tilesets[slot.frame]);     \
+            break;                                                                     \
+        case MAP_ANIM_MODE_PINGPONG:                                                   \
+            if (slot.turns & 1)                                                        \
+            {                                                                          \
+                if (--slot.frame < 0)                                                  \
+                {                                                                      \
+                    slot.turns++;                                                      \
+                    slot.frame = 1;                                                    \
+                }                                                                      \
+            }                                                                          \
+            else                                                                       \
+            {                                                                          \
+                if (++slot.frame >= slot.frameCount)                                   \
+                {                                                                      \
+                    slot.turns++;                                                      \
+                    slot.frame = slot.frameCount - 2;                                  \
+                }                                                                      \
+            }                                                                          \
+            slot.timer = slot.durations[slot.frame];                                   \
+            upload(map, slot.vramTile, slot.tileCount, slot.tilesets[slot.frame]);     \
+            break;                                                                     \
+        case MAP_ANIM_MODE_ONCE:                                                       \
+            if (++slot.frame >= slot.frameCount)                                       \
+            {                                                                          \
+                slot.state = 0;                                                        \
+            }                                                                          \
+            else                                                                       \
+            {                                                                          \
+                slot.timer = slot.durations[slot.frame];                               \
+                upload(map, slot.vramTile, slot.tileCount, slot.tilesets[slot.frame]); \
+            }                                                                          \
+            break;                                                                     \
+        }                                                                              \
+        break;                                                                         \
+    }
+
+/* Frees an animation slot; i counts its frames. */
+#define CLEAR_MAP_ANIM(slot, i)    \
+    {                              \
+        slot.state = 0;            \
+        slot.vramTile = 0;         \
+        slot.tileCount = 0;        \
+        slot.timer = 0;            \
+        slot.frameCount = 0;       \
+        slot.frame = 0;            \
+        slot.turns = 0;            \
+        for (i = 0; i <= 0xF; i++) \
+        {                          \
+            slot.tilesets[i] = 0;  \
+            slot.durations[i] = 0; \
+        }                          \
+    }
+
+/* Fills a slot from an entry of the map's list; i counts the frames, the first step goes to firstFrame + 1. */
+#define START_MAP_ANIM(slot, entry, i, firstFrame)                         \
+    {                                                                      \
+        const struct MapAnimFrame *frames;                                 \
+                                                                           \
+        slot.state = entry.mode + MAP_ANIM_NEXT_FRAME;                     \
+        slot.vramTile = entry.vramTile;                                    \
+        slot.tileCount = entry.tileCount;                                  \
+        frames = entry.frames;                                             \
+        i = 0;                                                             \
+        do                                                                 \
+        {                                                                  \
+            slot.tilesets[i] = frames[i].tileset;                          \
+            slot.durations[i] = frames[i].duration & ~MAP_ANIM_FRAME_LAST; \
+        } while (!(frames[i++].duration & MAP_ANIM_FRAME_LAST));           \
+        slot.frameCount = i;                                               \
+        slot.frame = firstFrame;                                           \
+        slot.turns = 0;                                                    \
+    }
+
 void map_anim_update(struct BattleMap *obj)
 {
     u8 i;
-    u8 state;
-    u8 zero;
 
     if (obj->animLock == 0)
     {
         for (i = 0; i < 0x10; i++)
-        {
-            switch (obj->anim[i].state & 0xF0)
-            {
-            case 0:
-                break;
-            case 0x10:
-                if (--obj->anim[i].timer == 0)
-                    obj->anim[i].state = (obj->anim[i].state & 0xF) + 0x20;
-                break;
-            case 0x20:
-                state = obj->anim[i].state & 0xF;
-                zero = 0;
-                state += 0x10;
-                obj->anim[i].state = state;
-                switch (state & 0xF)
-                {
-                case 0:
-                    if (++obj->anim[i].frame >= obj->anim[i].frameCount)
-                        obj->anim[i].frame = zero;
-                    obj->anim[i].timer = obj->anim[i].durations[obj->anim[i].frame];
-                    map_upload_tiles((u32)obj, obj->anim[i].vramTile, obj->anim[i].tileCount,
-                                     obj->anim[i].tilesets[obj->anim[i].frame]);
-                    break;
-                case 1:
-                    if (obj->anim[i].turns & 1)
-                    {
-                        if (--obj->anim[i].frame < 0)
-                        {
-                            obj->anim[i].turns++;
-                            obj->anim[i].frame = 1;
-                        }
-                    }
-                    else
-                    {
-                        if (++obj->anim[i].frame >= obj->anim[i].frameCount)
-                        {
-                            obj->anim[i].turns++;
-                            obj->anim[i].frame = obj->anim[i].frameCount - 2;
-                        }
-                    }
-                    obj->anim[i].timer = obj->anim[i].durations[obj->anim[i].frame];
-                    map_upload_tiles((u32)obj, obj->anim[i].vramTile, obj->anim[i].tileCount,
-                                     obj->anim[i].tilesets[obj->anim[i].frame]);
-                    break;
-                case 2:
-                    if (++obj->anim[i].frame >= obj->anim[i].frameCount)
-                    {
-                        obj->anim[i].state = zero;
-                    }
-                    else
-                    {
-                        obj->anim[i].timer = obj->anim[i].durations[obj->anim[i].frame];
-                        map_upload_tiles((u32)obj, obj->anim[i].vramTile, obj->anim[i].tileCount,
-                                         obj->anim[i].tilesets[obj->anim[i].frame]);
-                    }
-                    break;
-                }
-                break;
-            }
-        }
+            UPDATE_MAP_ANIM(obj->anim[i], obj, map_upload_tiles);
     }
 }
 
@@ -2472,27 +2474,15 @@ void map_anim_update(struct BattleMap *obj)
  * sub-index and per-frame tile and timer lists. The list ends at the entry with bit 7 set. */
 void map_anim_init(struct BattleMap *obj)
 {
+    u8 last;
     u8 slot;
     u8 tile;
-    u8 frame;
-    u8 last;
     const struct MapAnimEntry *anims;
 
     obj->animLock = 0;
     for (slot = 0; slot <= 0xF; slot++)
     {
-        obj->anim[slot].state = 0;
-        obj->anim[slot].vramTile = 0;
-        obj->anim[slot].tileCount = 0;
-        obj->anim[slot].timer = 0;
-        obj->anim[slot].frameCount = 0;
-        obj->anim[slot].frame = 0;
-        obj->anim[slot].turns = 0;
-        for (tile = 0; tile <= 0xF; tile++)
-        {
-            obj->anim[slot].tilesets[tile] = 0;
-            obj->anim[slot].durations[tile] = 0;
-        }
+        CLEAR_MAP_ANIM(obj->anim[slot], tile);
     }
     anims = gAnimListTable[gSelTable[obj->selector].filler4];
     if (anims != NULL)
@@ -2500,34 +2490,18 @@ void map_anim_init(struct BattleMap *obj)
         slot = 0;
         do
         {
-            u8 flag = anims[slot].flags;
+            u8 flags = anims[slot].flags;
 
-            if (flag & 0x40)
+            if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
                 obj->anim[slot].state = 0;
             }
             else
             {
-                const struct MapAnimFrame *frames;
-
-                obj->anim[slot].state = (((u32)anims[slot].type << 30) >> 30) + 0x20;
-                obj->anim[slot].vramTile = (*(const u32 *)&anims[slot] >> 10) & 0x3FF;
-                obj->anim[slot].tileCount = ((u32)anims[slot].unk2 << 23) >> 27;
-                frames = anims[slot].frames;
-                tile = 0;
-                do
-                {
-                    frame = tile;
-                    obj->anim[slot].tilesets[frame] = frames[frame].tileset;
-                    obj->anim[slot].durations[frame] = frames[frame].duration & 0x7FFF;
-                    tile = (tile + 1);
-                } while (!(frames[frame].duration & 0x8000));
-                obj->anim[slot].frameCount = tile;
-                obj->anim[slot].frame = 0;
-                obj->anim[slot].turns = 0;
+                START_MAP_ANIM(obj->anim[slot], anims[slot], tile, 0);
             }
             last = anims[slot++].flags;
-        } while (!(last & 0x80));
+        } while (!(last & MAP_ANIM_ENTRY_LAST));
     }
 }
 
@@ -2582,7 +2556,7 @@ void map_loader_map_obj_setup_sprites(struct BattleMap *obj)
 
 /* Copies tileCount 4bpp tiles of the tileset at gObjectTilesets[tileset] into BG character VRAM
  * (0x06000000) starting at tile tileSlot. The first argument is unused (callers pass the object). */
-void map_upload_tiles(u32 unused, u16 tileSlot, u8 tileCount, u16 tileset)
+void map_upload_tiles(struct BattleMap *unused, u16 tileSlot, u8 tileCount, u16 tileset)
 {
     dma_copy_or_queue((u8 *)gObjectTilesets + gObjectTilesets[tileset],
                       (void *)(0x06000000 + tileSlot * 0x20), tileCount * 0x20, 0x20, 0);
@@ -2591,70 +2565,9 @@ void map_upload_tiles(u32 unused, u16 tileSlot, u8 tileCount, u16 tileset)
 void map_anim2_update(struct FieldMap *obj)
 {
     u8 i;
-    u8 state;
-    u8 zero;
 
     for (i = 0; i < 0x10; i++)
-    {
-        switch (obj->anim[i].state & 0xF0)
-        {
-        case 0:
-            break;
-        case 0x10:
-            if (--obj->anim[i].timer == 0)
-                obj->anim[i].state = (obj->anim[i].state & 0xF) + 0x20;
-            break;
-        case 0x20:
-            state = obj->anim[i].state & 0xF;
-            zero = 0;
-            state += 0x10;
-            obj->anim[i].state = state;
-            switch (state & 0xF)
-            {
-            case 0:
-                if (++obj->anim[i].frame >= obj->anim[i].frameCount)
-                    obj->anim[i].frame = zero;
-                obj->anim[i].timer = obj->anim[i].durations[obj->anim[i].frame];
-                map_anim2_upload(obj, obj->anim[i].vramTile, obj->anim[i].tileCount,
-                                 obj->anim[i].tilesets[obj->anim[i].frame]);
-                break;
-            case 1:
-                if (obj->anim[i].turns & 1)
-                {
-                    if (--obj->anim[i].frame < 0)
-                    {
-                        obj->anim[i].turns++;
-                        obj->anim[i].frame = 1;
-                    }
-                }
-                else
-                {
-                    if (++obj->anim[i].frame >= obj->anim[i].frameCount)
-                    {
-                        obj->anim[i].turns++;
-                        obj->anim[i].frame = obj->anim[i].frameCount - 2;
-                    }
-                }
-                obj->anim[i].timer = obj->anim[i].durations[obj->anim[i].frame];
-                map_anim2_upload(obj, obj->anim[i].vramTile, obj->anim[i].tileCount,
-                                 obj->anim[i].tilesets[obj->anim[i].frame]);
-                break;
-            case 2:
-                if (++obj->anim[i].frame >= obj->anim[i].frameCount)
-                {
-                    obj->anim[i].state = zero;
-                }
-                else
-                {
-                    obj->anim[i].timer = obj->anim[i].durations[obj->anim[i].frame];
-                    map_anim2_upload(obj, obj->anim[i].vramTile, obj->anim[i].tileCount,
-                                     obj->anim[i].tilesets[obj->anim[i].frame]);
-                }
-                break;
-            }
-            break;
-        }
-    }
+        UPDATE_MAP_ANIM(obj->anim[i], obj, map_anim2_upload);
 }
 
 /* Clears the map's 16 tile animation slots, then loads the slots of the map's animation list
@@ -2663,27 +2576,15 @@ void map_anim2_update(struct FieldMap *obj)
    at the entry with bit 7 set. */
 void map_anim2_init(struct FieldMap *obj)
 {
+    u8 last;
     u8 i;
     u8 j;
-    u8 frame;
     u8 listIndex;
-    u8 lastFlag;
     const struct MapAnimEntry *entries;
 
     for (i = 0; i <= 0xF; i++)
     {
-        obj->anim[i].state = 0;
-        obj->anim[i].vramTile = 0;
-        obj->anim[i].tileCount = 0;
-        obj->anim[i].timer = 0;
-        obj->anim[i].frameCount = 0;
-        obj->anim[i].frame = 0;
-        obj->anim[i].turns = 0;
-        for (j = 0; j <= 0xF; j++)
-        {
-            obj->anim[i].tilesets[j] = 0;
-            obj->anim[i].durations[j] = 0;
-        }
+        CLEAR_MAP_ANIM(obj->anim[i], j);
     }
     listIndex = gAreaLayerCfg.tileAnims;
     entries = gAnimListTable[listIndex];
@@ -2692,34 +2593,18 @@ void map_anim2_init(struct FieldMap *obj)
         i = 0;
         do
         {
-            u8 flag = entries[i].flags;
+            u8 flags = entries[i].flags;
 
-            if (flag & 0x40)
+            if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
                 obj->anim[i].state = 0;
             }
             else
             {
-                const struct MapAnimFrame *frames;
-
-                obj->anim[i].state = (((u32)entries[i].type << 30) >> 30) + 0x20;
-                obj->anim[i].vramTile = (*(const u32 *)&entries[i] >> 10) & 0x3FF;
-                obj->anim[i].tileCount = ((u32)entries[i].unk2 << 23) >> 27;
-                frames = entries[i].frames;
-                j = 0;
-                do
-                {
-                    frame = j;
-                    obj->anim[i].tilesets[frame] = frames[frame].tileset;
-                    obj->anim[i].durations[frame] = frames[frame].duration & 0x7FFF;
-                    j = (j + 1);
-                } while (!(frames[frame].duration & 0x8000));
-                obj->anim[i].frameCount = j;
-                obj->anim[i].frame = 0xFF;
-                obj->anim[i].turns = 0;
+                START_MAP_ANIM(obj->anim[i], entries[i], j, 0xFF);
             }
-            lastFlag = entries[i++].flags;
-        } while (!(lastFlag & 0x80));
+            last = entries[i++].flags;
+        } while (!(last & MAP_ANIM_ENTRY_LAST));
     }
 }
 
@@ -2732,7 +2617,6 @@ void map_anim2_start_0805BCCC(struct FieldMap *obj, u16 animId)
 {
     u8 slot = 0;
     u8 count;
-    u8 frame;
 
     if (obj->anim[0].state != 0)
     {
@@ -2751,30 +2635,11 @@ void map_anim2_start_0805BCCC(struct FieldMap *obj, u16 animId)
 
         if (list != NULL)
         {
-            u8 flag = list[slot].flags;
+            u8 flags = list[slot].flags;
 
-            if (flag & 0x40)
+            if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
-                const struct MapAnimFrame *frames;
-
-                /* type bits 0-1: the kind, bits 10-19 of the entry's first word, bits 4-8 of unk2 */
-                obj->anim[slot].state = (((u32)list[animId].type << 30) >> 30) + 0x20;
-                obj->anim[slot].vramTile = (*(const u32 *)&list[animId] >> 10) & 0x3FF;
-                obj->anim[slot].tileCount = ((u32)list[animId].unk2 << 23) >> 27;
-
-                frames = list[animId].frames;
-                count = 0;
-                do
-                {
-                    frame = count;
-                    obj->anim[slot].tilesets[frame] = frames[frame].tileset;
-                    obj->anim[slot].durations[frame] = frames[frame].duration & 0x7FFF;
-                    count = (count + 1);
-                } while (!(frames[frame].duration & 0x8000));
-
-                obj->anim[slot].frameCount = count;
-                obj->anim[slot].frame = 0;
-                obj->anim[slot].turns = 0;
+                START_MAP_ANIM(obj->anim[slot], list[animId], count, 0);
             }
         }
     }
@@ -3515,7 +3380,7 @@ void copy_halfwords_to_obj_buf(struct FieldMap *obj, u16 slot, u16 count, u16 *s
 
 /* Uploads tileCount tiles of animation frame frameIndex (an offset in gObjectTilesets) to VRAM from tile vramTile.
  * unused is the object pointer the caller passes, not read here. */
-void map_anim2_upload(void *unused, u16 vramTile, u8 tileCount, u16 frameIndex)
+void map_anim2_upload(struct FieldMap *unused, u16 vramTile, u8 tileCount, u16 frameIndex)
 {
     const u8 *src = (const u8 *)gObjectTilesets + gObjectTilesets[frameIndex];
 
@@ -3853,54 +3718,19 @@ void upload_map_palettes(struct MenuMap *obj)
  * each) into m->tilemap. The map's pixel size is stored for each layer. */
 void load_layer_columns(struct MenuMap *obj)
 {
-    struct MenuMap *m = obj;
     const u8 *layouts = gLayouts;
     u16 row;
     u16 layer;
-    const u16 *entry;
-    const u8 *layout;
-    s32 mapW;
-    u8 stride;
-    u8 mapH;
-    u16 col;
-    u16 sub;
-    u16 src;
-    u16 dst;
-    u8 hiBits;
-    u16 tile;
 
     for (layer = 0; layer <= 2; layer++)
     {
-        entry = (const u16 *)((const u8 *)gColumnTable + (((2 - layer) << 1) + (m->selector << 3)));
-        if (*entry != 0xFFFF)
+        const u16 *number = (const u16 *)((2 - layer) * 2 + obj->selector * 8 + (u32)gColumnTable);
+
+        if (*number != NO_LAYOUT)
         {
-            layout = layouts + ((const u32 *)gLayouts)[*entry];
-            mapW = layout[0] * 15;
-            if ((mapW & 3) == 0)
-                m->stride[layer] = stride = (mapW >> 2) << 2;
-            else
-                m->stride[layer] = stride = ((mapW >> 2) + 1) << 2;
-            m->rows[layer] = mapH = layout[1] * 10;
-            m->gridCols = m->mapCols[layer] = layout[0] * 15;
-            m->gridRows = m->mapRows[layer] = layout[1] * 10;
-            m->pixelW[layer] = layout[0] * 15 * 16;
-            m->pixelH[layer] = layout[1] * 10 * 16;
-            src = 2;
-            dst = 0;
-            for (row = 0; row < mapH; row++)
-            {
-                for (col = 0; col < stride; col += 4)
-                {
-                    hiBits = layout[src++];
-                    for (sub = 0; sub < 4; sub++)
-                    {
-                        tile = ((hiBits & 0xC0) << 2) | layout[src++];
-                        m->tilemap[(layer << 11) + dst] = tile;
-                        hiBits <<= 2;
-                        dst++;
-                    }
-                }
-            }
+            const u8 *layout = layouts + ((const u32 *)gLayouts)[*number];
+
+            LOAD_MAP_LAYOUT(obj, layer, layout, row);
         }
     }
 }
@@ -3971,72 +3801,10 @@ void blit_metatile(struct MenuMap *obj, u16 layer, s16 col, u16 row, u32 tileArg
 
 void map_anim_slots_update(struct MenuMap *obj)
 {
-    struct MenuMap *o = obj;
     u8 i;
-    u8 state;
-    u8 zero;
 
     for (i = 0; i < 0x20; i++)
-    {
-        switch (o->anim[i].state & 0xF0)
-        {
-        case 0:
-            break;
-        case 0x10:
-            if (--o->anim[i].timer == 0)
-                o->anim[i].state = (o->anim[i].state & 0xF) + 0x20;
-            break;
-        case 0x20:
-            state = o->anim[i].state & 0xF;
-            zero = 0;
-            state += 0x10;
-            o->anim[i].state = state;
-            switch (state & 0xF)
-            {
-            case 0:
-                if (++o->anim[i].frame >= o->anim[i].frameCount)
-                    o->anim[i].frame = zero;
-                o->anim[i].timer = o->anim[i].durations[o->anim[i].frame];
-                map_anim_upload(o, o->anim[i].vramTile, o->anim[i].tileCount,
-                                o->anim[i].tilesets[o->anim[i].frame]);
-                break;
-            case 1:
-                if (o->anim[i].turns & 1)
-                {
-                    if (--o->anim[i].frame < 0)
-                    {
-                        o->anim[i].turns++;
-                        o->anim[i].frame = 1;
-                    }
-                }
-                else
-                {
-                    if (++o->anim[i].frame >= o->anim[i].frameCount)
-                    {
-                        o->anim[i].turns++;
-                        o->anim[i].frame = o->anim[i].frameCount - 2;
-                    }
-                }
-                o->anim[i].timer = o->anim[i].durations[o->anim[i].frame];
-                map_anim_upload(o, o->anim[i].vramTile, o->anim[i].tileCount,
-                                o->anim[i].tilesets[o->anim[i].frame]);
-                break;
-            case 2:
-                if (++o->anim[i].frame >= o->anim[i].frameCount)
-                {
-                    o->anim[i].state = zero;
-                }
-                else
-                {
-                    o->anim[i].timer = o->anim[i].durations[o->anim[i].frame];
-                    map_anim_upload(o, o->anim[i].vramTile, o->anim[i].tileCount,
-                                    o->anim[i].tilesets[o->anim[i].frame]);
-                }
-                break;
-            }
-            break;
-        }
-    }
+        UPDATE_MAP_ANIM(obj->anim[i], obj, map_anim_upload);
 }
 
 // Resets the map animation slots: each slot's state, tile and frame fields and its 16
@@ -4067,28 +3835,17 @@ void anim_slots_clear(struct MenuMap *obj)
 
 void anim_slots_load(struct MenuMap *obj)
 {
+    u32 last;
     s32 first;
     s32 slot;
     s32 i;
     s32 j;
-    u32 last;
     const struct MapAnimEntry *list;
 
     first = (obj->emptyLayer & 1) ? 0x10 : 0;
     for (i = 0, slot = first; i <= 0xF; i++, slot++)
     {
-        obj->anim[slot].state = 0;
-        obj->anim[slot].vramTile = 0;
-        obj->anim[slot].tileCount = 0;
-        obj->anim[slot].timer = 0;
-        obj->anim[slot].frameCount = 0;
-        obj->anim[slot].frame = 0;
-        obj->anim[slot].turns = 0;
-        for (j = 0; j <= 0xF; j++)
-        {
-            obj->anim[slot].tilesets[j] = 0;
-            obj->anim[slot].durations[j] = 0;
-        }
+        CLEAR_MAP_ANIM(obj->anim[slot], j);
     }
     list = gAnimListTable[gAreaLayerCfg.tileAnims];
     if (list != NULL)
@@ -4096,32 +3853,18 @@ void anim_slots_load(struct MenuMap *obj)
         i = 0;
         do
         {
-            u8 flag = list[i].flags;
+            u8 flags = list[i].flags;
 
-            if (flag & 0x40)
+            if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
                 obj->anim[first].state = 0;
             }
             else
             {
-                const struct MapAnimFrame *frames;
-
-                obj->anim[first].state = (((u32)list[i].type << 30) >> 30) + 0x20;
-                obj->anim[first].vramTile = (*(const u32 *)&list[i] >> 10) & 0x3FF;
-                obj->anim[first].tileCount = ((u32)list[i].unk2 << 23) >> 27;
-                j = 0;
-                frames = list[i].frames;
-                do
-                {
-                    obj->anim[first].tilesets[j] = frames[j].tileset;
-                    obj->anim[first].durations[j] = frames[j].duration & 0x7FFF;
-                } while (!(frames[j++].duration & 0x8000));
-                obj->anim[first].frameCount = j;
-                obj->anim[first].frame = 0xFF;
-                obj->anim[first].turns = 0;
+                START_MAP_ANIM(obj->anim[first], list[i], j, 0xFF);
             }
             first++;
-        } while (!((last = list[i++].flags) & 0x80));
+        } while (!((last = list[i++].flags) & MAP_ANIM_ENTRY_LAST));
     }
 }
 
@@ -4134,7 +3877,6 @@ void map_anim2_start_0805E018(struct MenuMap *obj, u16 entryId)
 {
     u8 slot = 0;
     u8 count;
-    u8 n;
 
     if (obj->anim[0].state != 0)
     {
@@ -4153,29 +3895,11 @@ void map_anim2_start_0805E018(struct MenuMap *obj, u16 entryId)
 
         if (list != NULL)
         {
-            u8 enable = list[slot].flags;
+            u8 flags = list[slot].flags;
 
-            if (enable & 0x40)
+            if (flags & MAP_ANIM_ENTRY_ON_DEMAND)
             {
-                const struct MapAnimFrame *frames;
-
-                obj->anim[slot].state = (((u32)list[entryId].type << 30) >> 30) + 0x20;
-                obj->anim[slot].vramTile = (*(const u32 *)&list[entryId] >> 10) & 0x3FF;
-                obj->anim[slot].tileCount = ((u32)list[entryId].unk2 << 23) >> 27;
-
-                frames = list[entryId].frames;
-                count = 0;
-                do
-                {
-                    n = count;
-                    obj->anim[slot].tilesets[n] = frames[n].tileset;
-                    obj->anim[slot].durations[n] = frames[n].duration & 0x7FFF;
-                    count = (count + 1);
-                } while (!(frames[n].duration & 0x8000));
-
-                obj->anim[slot].frameCount = count;
-                obj->anim[slot].frame = 0;
-                obj->anim[slot].turns = 0;
+                START_MAP_ANIM(obj->anim[slot], list[entryId], count, 0);
             }
         }
     }
