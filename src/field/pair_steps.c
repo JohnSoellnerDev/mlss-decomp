@@ -53,44 +53,44 @@ void obj_pair_tick(struct Room *obj)
         {
             switch (obj->subA->u.bro.slot->actionSet)
             {
-            case 3:
+            case ACTIONS_HIGH_JUMP:
                 pair_b_state_10_1c(obj);
                 break;
-            case 4:
+            case ACTIONS_SPIN_JUMP:
                 pair_frame4_step(obj);
                 break;
-            case 5:
+            case ACTIONS_WATER:
                 pair_state_2e_3a(obj);
                 break;
-            case 6:
-            case 7:
+            case ACTIONS_UNDERGROUND:
+            case ACTIONS_UNDERGROUND_TALK:
                 pair_state_step(obj);
                 break;
-            case 9:
+            case ACTIONS_BARREL:
                 pair_state_a_49_4c(obj);
                 break;
-            case 10:
+            case ACTIONS_BARREL_RIDE:
                 pair_b_state_step(obj);
                 break;
-            case 11:
+            case ACTIONS_MINI:
                 pair_ab_step_59_6a(obj);
                 break;
-            case 12:
+            case ACTIONS_DASH:
                 pair_state_6c_76_step(obj);
                 break;
-            case 13:
+            case ACTIONS_SYNC:
                 pair_state_7a_7f(obj);
                 break;
-            case 14:
-            case 15:
+            case ACTIONS_SQUASH_LUIGI:
+            case ACTIONS_SQUASH_MARIO:
                 pair_b_state_80_8f(obj);
                 break;
-            case 16:
-            case 17:
+            case ACTIONS_BURN_LUIGI:
+            case ACTIONS_ZAP_MARIO:
                 pair_b_state_90_9f_step(obj);
                 break;
-            case 18:
-            case 19:
+            case ACTIONS_SURF_READY:
+            case ACTIONS_SURF:
                 pair_state_a1_b2_step(obj);
                 break;
             }
@@ -117,7 +117,6 @@ void obj_pair_tick(struct Room *obj)
  * 5/6: stop the action's sounds). */
 void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
 {
-    u16 state;
     if (phase == 1)
     {
         if (pair->pairMove != PAIR_MOVE_MINI)
@@ -125,7 +124,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
         pair->fastMoves = 1;
         pair->subA->u.bro.busy = 1;
         pair->subB->u.bro.busy = 1;
-        if (pair->subB->action > 100)
+        if (pair->subB->action > BRO_MINI_HAND_BACK)
             return;
         if (snapStuck != 0 && overlaps_entry_lists(pair, pair->subB))
         {
@@ -143,7 +142,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
     }
     if (pair->pairMove == PAIR_MOVE_MINI)
         return;
-    if (pair->subA->u.bro.slot->actionSet <= 2)
+    if (pair->subA->u.bro.slot->actionSet <= ACTIONS_LOOK)
         return;
     pair->fastMoves = 1;
     pair->subA->u.bro.busy = 1;
@@ -169,22 +168,24 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
             pair->subB->prev.posZ = pair->subA->prev.posZ;
             pair->subB->prev.zOffset = pair->subA->prev.zOffset;
         }
-        state = pair->entries[1]->action;
-        if (!((u16)(state - 0x40) <= 5 || (u16)(state - 0x3B) <= 2))
+        if (!((pair->entries[1]->action >= BRO_BURIED_JUMP_ON_UP &&
+               pair->entries[1]->action <= BRO_BURIED_JUMP_OFF_DOWN) ||
+              (pair->entries[1]->action >= BRO_BURY_SWING && pair->entries[1]->action <= BRO_BURY_BACK)))
             pair_sub_jump_state_3e(pair, pair->entries[1]);
         if (pair->entries[0]->active)
         {
-            u16 firstState = pair->entries[0]->action;
-            if ((u16)(firstState - 5) <= 4)
+            if (pair->entries[0]->action >= BRO_HAMMER_SWING &&
+                pair->entries[0]->action <= BRO_HAMMER_HIT_LOW)
                 obj_start_state(pair->entries[0]);
-            else if ((u16)(firstState - 0xA) <= 2)
+            else if (pair->entries[0]->action >= BRO_HAND_CHARGE &&
+                     pair->entries[0]->action <= BRO_HAND_FLAME)
                 bro_end_hand(pair->entries[0]);
         }
         break;
     case PAIR_MOVE_BARREL:
-        if ((u16)(pair->subA->action - 0x49) > 2)
+        if (pair->subA->action < BRO_BARREL_SWING || pair->subA->action > BRO_BARREL_BACK)
         {
-            if (pair->subA->u.bro.slot->actionSet == 0xA)
+            if (pair->subA->u.bro.slot->actionSet == ACTIONS_BARREL_RIDE)
                 pair_b_hop_off_a_56(pair);
             else
                 pair_part_start_move(pair, pair->entries[1]);
@@ -416,8 +417,8 @@ void pair_start_state_10(struct Room *obj)
         obj->subB->posX = obj->subA->posX;
         obj->subB->posY = obj->subA->posY;
     }
-    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 3;
-    obj->subB->action = obj->subA->action = 0x10;
+    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_HIGH_JUMP;
+    obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_ON_UP;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     /* The jump is 0x20 high, more when A stands higher on a shared layer. */
@@ -469,16 +470,16 @@ void pair_b_state_10_1c(struct Room *obj)
     u32 turn;
     s8 c;
 
-    switch ((s16)(obj->subB->action - 0x10))
+    switch (obj->subB->action)
     {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 7:
-    case 8:
-    case 11:
-    case 12:
+    case BRO_HIGH_JUMP_ON_UP:
+    case BRO_HIGH_JUMP_ON_DOWN:
+    case BRO_HIGH_JUMP_BLOCKED_UP:
+    case BRO_HIGH_JUMP_BLOCKED_DOWN:
+    case BRO_HIGH_JUMP_HOP_UP:
+    case BRO_HIGH_JUMP_HOP_DOWN:
+    case BRO_HIGH_JUMP_OFF_UP:
+    case BRO_HIGH_JUMP_OFF_DOWN:
         motion_obj_step_motion(obj->subB);
         obj_step_move(obj->subB, obj->entries);
         if (obj->fastMoves)
@@ -487,16 +488,16 @@ void pair_b_state_10_1c(struct Room *obj)
             obj_step_move(obj->subB, obj->entries);
         }
         break;
-    case 4:
-    case 5:
-    case 6:
+    case BRO_HIGH_JUMP_SPRING:
+    case BRO_HIGH_JUMP_MISSED:
+    case BRO_HIGH_JUMP_LEAVE:
         h = gHopCurveHeights[obj->step250] << 8;
         obj->subB->posZ = obj->subA->posZ;
         obj->subB->zOffset = obj->subA->zOffset + h - 0x400;
         obj->subA->sprite->scaleY = h / 32;
         break;
-    case 9:
-    case 10:
+    case BRO_HIGH_JUMP_FLY_UP:
+    case BRO_HIGH_JUMP_FLY_DOWN:
         follow_obj_move_step(obj, obj->keys);
         child_forward_obj_step_motion(obj->subA, obj->entries);
         break;
@@ -505,7 +506,7 @@ void pair_b_state_10_1c(struct Room *obj)
     obj_check_move_end(obj->subA);
     OBJ_CALL(obj->subA, stepTowardGoal);
     update_linked_pos(obj->subA, obj->entries, 0, 0);
-    if (obj->subB->action >= 0x19 && obj->subB->action <= 0x1A)
+    if (obj->subB->action >= BRO_HIGH_JUMP_FLY_UP && obj->subB->action <= BRO_HIGH_JUMP_FLY_DOWN)
     {
         obj->subB->onUpperFloor = obj->subA->onUpperFloor;
         obj->subB->heading = obj->subA->heading;
@@ -523,14 +524,14 @@ void pair_b_state_10_1c(struct Room *obj)
         OBJ_CALL(obj->subB, stepTowardGoal);
         update_linked_pos(obj->subB, obj->entries, 0, 0);
     }
-    switch ((s16)(obj->subB->action - 0x10))
+    switch (obj->subB->action)
     {
-    case 0:
+    case BRO_HIGH_JUMP_ON_UP:
         if (obj->subB->speedZ < 0)
         {
             if (HIT_ABOVE(obj->subB))
             {
-                obj->subB->action = obj->subA->action = 0x13;
+                obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_BLOCKED_DOWN;
                 frames = obj->subB->moveTime;
                 obj_end_move(obj->subB);
                 obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0, frames);
@@ -538,26 +539,26 @@ void pair_b_state_10_1c(struct Room *obj)
             }
             else
             {
-                obj->subB->action = obj->subA->action = 0x11;
+                obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_ON_DOWN;
             }
         }
-        if (obj->subB->action == 0x13)
+        if (obj->subB->action == BRO_HIGH_JUMP_BLOCKED_DOWN)
             break;
         if (!(obj->subB->objSides || obj->subB->tileSides))
             break;
-        obj->subB->action = obj->subA->action = 0x12;
+        obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_BLOCKED_UP;
         obj_end_move(obj->subB);
         break;
-    case 1:
+    case BRO_HIGH_JUMP_ON_DOWN:
         if (obj_move_running(obj->subB))
             break;
         if (!obj_tile_corners_check(obj->subB))
         {
-            obj->subB->action = obj->subA->action = 0x14;
+            obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_SPRING;
         }
         else
         {
-            obj->subB->action = obj->subA->action = 0x16;
+            obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_LEAVE;
         }
         obj->subA->spriteOfsY = 0xFF;
         obj->subB->shadowKind = 0;
@@ -568,10 +569,10 @@ void pair_b_state_10_1c(struct Room *obj)
         obj->subB->posX = obj->subA->posX;
         obj->subB->posY = obj->subA->posY;
         break;
-    case 4:
+    case BRO_HIGH_JUMP_SPRING:
         if (obj->fastMoves || obj_test_mode(obj, 0) || HIT_ABOVE(obj->subB))
         {
-            obj->subB->action = obj->subA->action = 0x16;
+            obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_LEAVE;
         }
         else if (obj_test_mode(obj, 1))
         {
@@ -601,19 +602,19 @@ void pair_b_state_10_1c(struct Room *obj)
                 obj->subA->boxHeight = obj->subA->boxHeight + obj->subB->boxHeight - 0x800;
                 obj->subA->tileBoxHeight = obj->subA->tileBoxHeight + obj->subB->tileBoxHeight - 0x800;
                 obj->subA->sprite->scaleX = 0x100;
-                obj->subB->action = obj->subA->action = 0x19;
+                obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_FLY_UP;
                 play_sound(0xAC, -1);
             }
             else
             {
-                obj->subB->action = obj->subA->action = 0x15;
+                obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_MISSED;
             }
         }
-    case 5:
-    case 6:
+    case BRO_HIGH_JUMP_MISSED:
+    case BRO_HIGH_JUMP_LEAVE:
         if ((u8)++obj->step250 != 0x19)
             break;
-        if (obj->subB->action == 0x16)
+        if (obj->subB->action == BRO_HIGH_JUMP_LEAVE)
         {
             motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
             obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
@@ -621,7 +622,7 @@ void pair_b_state_10_1c(struct Room *obj)
             obj->subA->spriteOfsY = 0;
             obj->subB->shadowKind = 1;
             obj->subB->state = 2;
-            obj->subB->action = obj->subA->action = 0x1B;
+            obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_OFF_UP;
             play_sound(0x2B, -1);
         }
         else
@@ -630,23 +631,23 @@ void pair_b_state_10_1c(struct Room *obj)
                 obj_init_motion(obj->subB, 0x387, 0x35, -1);
             else
                 obj_init_motion(obj->subB, 0x52C, 0x75, -1);
-            obj->subB->action = obj->subA->action = 0x17;
+            obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_HOP_UP;
             play_sound(0x2B, -1);
         }
         break;
-    case 7:
+    case BRO_HIGH_JUMP_HOP_UP:
         if (obj->subB->speedZ > 0)
             break;
-        obj->subB->action = obj->subA->action = 0x18;
+        obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_HOP_DOWN;
         break;
-    case 8:
+    case BRO_HIGH_JUMP_HOP_DOWN:
 
         if (obj->subB->zOffset > obj->subA->zOffset + 0x1C00)
             break;
-        obj->subB->action = obj->subA->action = 0x14;
+        obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_SPRING;
         obj->step250 = 0;
         break;
-    case 9:
+    case BRO_HIGH_JUMP_FLY_UP:
         if (HIT_ABOVE(obj->subB))
         {
             obj->subA->zOffset = obj->subB->zOffset - 0x1C00;
@@ -654,9 +655,9 @@ void pair_b_state_10_1c(struct Room *obj)
         }
         if (obj->subA->speedZ < 0)
         {
-            obj->subB->action = obj->subA->action = 0x1A;
+            obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_FLY_DOWN;
         }
-    case 10:
+    case BRO_HIGH_JUMP_FLY_DOWN:
         if (obj->subA->jumpFrame != -1)
             break;
         c = obj->subA->standingOn;
@@ -691,24 +692,24 @@ void pair_b_state_10_1c(struct Room *obj)
         obj->subA->boxHeight = obj->subA->boxHeight - obj->subB->boxHeight + 0x800;
         obj->subA->tileBoxHeight = obj->subA->tileBoxHeight - obj->subB->tileBoxHeight + 0x800;
         obj->subB->linkIndex = obj->subA->linkIndex;
-        obj->subB->action = obj->subA->action = 0x1B;
+        obj->subB->action = obj->subA->action = BRO_HIGH_JUMP_OFF_UP;
         play_sound(0x2B, -1);
         break;
-    case 2:
+    case BRO_HIGH_JUMP_BLOCKED_UP:
         if (obj->subB->speedZ < 0)
         {
             obj_end_move(obj->subB);
             obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
                                     obj->underwater ? 14 : 8);
             obj->subB->state = 2;
-        case 11:
+        case BRO_HIGH_JUMP_OFF_UP:
             if (obj->subB->speedZ < 0)
             {
                 obj->subB->action++;
                 obj->subA->action++;
             }
-        case 3:
-        case 12:
+        case BRO_HIGH_JUMP_BLOCKED_DOWN:
+        case BRO_HIGH_JUMP_OFF_DOWN:
         }
         if (!obj->orderSwitched && obj_compare_depth(obj->subB, obj->subA))
         {
@@ -724,7 +725,7 @@ void pair_b_state_10_1c(struct Room *obj)
         if (obj->subB->jumpFrame != -1)
             break;
         turn = 0;
-        if ((obj->subB)->action == 0x1C)
+        if ((obj->subB)->action == BRO_HIGH_JUMP_OFF_DOWN)
             turn = 1;
         {
             u8 *bState = (u8 *)(obj->subB)->u.bro.slot;
@@ -756,7 +757,7 @@ void pair_start_state_2e(struct Room *obj)
     pair_start_begin(obj);
     obj->pixX = obj->subB->posX / 0x100;
     obj->pixY = obj->subB->posY / 0x100;
-    obj->subB->action = obj->subA->action = 0x2E;
+    obj->subB->action = obj->subA->action = BRO_SPRAY_ON_UP;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     motion_obj_set_move_target(obj->subB, (obj->subA->posZ - obj->subB->posZ) / 0x100 + 32,
@@ -789,7 +790,7 @@ void pair_start_state_37(struct Room *obj)
 {
     pair_start_anim(obj);
     obj->subB->shadowOnGround = 1;
-    obj->subB->action = obj->subA->action = 0x37;
+    obj->subB->action = obj->subA->action = BRO_SPIT_SWING;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->airborne = 1;
@@ -823,7 +824,7 @@ void pair_start_state_37(struct Room *obj)
 void pair_start_state_3a(struct Room *obj)
 {
     pair_start_anim(obj);
-    obj->subB->action = obj->subA->action = 0x3A;
+    obj->subB->action = obj->subA->action = BRO_SPIT_ALL;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->state = 4;
@@ -857,7 +858,7 @@ void pair_start_state_3a(struct Room *obj)
 void pair_sub_state_3a(struct Room *pair, struct FieldObj *sub)
 {
     update_pair_facing(pair, 1, 1);
-    sub->action = 0x3A;
+    sub->action = BRO_SPIT_ALL;
     sub->u.bro.busy = 1;
     sub->spriteOfsY = 0;
     sub->state = 4;
@@ -891,17 +892,17 @@ void pair_state_2e_3a(struct Room *obj)
     s32 h;
     u32 turn;
 
-    if (obj->subB->action == 0x3A)
+    if (obj->subB->action == BRO_SPIT_ALL)
     {
         if (--obj->timer26E != 0)
             return;
         {
             struct BroSlot *slotB = obj->subB->u.bro.slot;
 
-            obj->subA->u.bro.slot->actionSet = 0;
-            slotB->actionSet = 0;
+            obj->subA->u.bro.slot->actionSet = ACTIONS_NORMAL;
+            slotB->actionSet = ACTIONS_NORMAL;
         }
-        obj->subB->action = obj->subA->action = 0;
+        obj->subB->action = obj->subA->action = ACTION_STAND;
         {
             struct FieldObj *b = obj->subB;
             struct FieldObj *a = obj->subA;
@@ -926,12 +927,12 @@ void pair_state_2e_3a(struct Room *obj)
         pair_turn_and_sample(obj, 0);
         return;
     }
-    if (obj->subB->action >= 0x37 && obj->subB->action <= 0x39)
+    if (obj->subB->action >= BRO_SPIT_SWING && obj->subB->action <= BRO_SPIT_BACK)
     {
         obj_check_move_end(obj->subA);
         switch (obj->subB->action)
         {
-        case 0x37:
+        case BRO_SPIT_SWING:
             motion_obj_step_motion(obj->subB);
             if (obj->fastMoves)
                 motion_obj_step_motion(obj->subB);
@@ -956,9 +957,9 @@ void pair_state_2e_3a(struct Room *obj)
             obj->timer26E = 0x14;
 
             obj_load_record(obj->subB->sprite, obj->subB->sprite->anim + 5, 0, NULL, 0);
-            obj->subB->action = obj->subA->action = 0x38;
+            obj->subB->action = obj->subA->action = BRO_SPIT_PAUSE;
             return;
-        case 0x38:
+        case BRO_SPIT_PAUSE:
             if ((obj->timer26E -= 1 << obj->fastMoves) > 0)
                 return;
             obj->timer26E = 0;
@@ -968,14 +969,14 @@ void pair_state_2e_3a(struct Room *obj)
             if (!obj->noCombos)
                 obj_start_straight_move(obj->subB, MOVE_BY_SPEED, 0, obj->subA->posX / 0x100,
                                         obj->subA->posY / 0x100, obj->subA->posZ / 0x100, obj->move100);
-            obj->subB->action = obj->subA->action = 0x39;
+            obj->subB->action = obj->subA->action = BRO_SPIT_BACK;
             obj->subB->shadowOnGround = 0;
             if (obj->waterShots != 0)
                 return;
             bro_set_sprite(obj->subA, 0x1001);
             obj->subA->sprite->scaleY = 0x100;
             return;
-        case 0x39:
+        case BRO_SPIT_BACK:
             if ((overlaps_entry_lists(obj, obj->subB) == 0 && obj->subB->zOffset == 0) ||
                 obj_move_running(obj->subB) == 0)
             {
@@ -985,7 +986,7 @@ void pair_state_2e_3a(struct Room *obj)
                     obj->subB->posY &= 0xFFFFFF00;
                 }
                 obj_end_move(obj->subB);
-                obj->subB->action = obj->subA->action = 0;
+                obj->subB->action = obj->subA->action = ACTION_STAND;
                 obj->subB->u.bro.joined = obj->subA->u.bro.joined = 0;
                 obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
                 obj->subB->airborne = 0;
@@ -998,8 +999,8 @@ void pair_state_2e_3a(struct Room *obj)
                     {
                         struct BroSlot *slotB = obj->subB->u.bro.slot;
 
-                        obj->subA->u.bro.slot->actionSet = 0;
-                        slotB->actionSet = 0;
+                        obj->subA->u.bro.slot->actionSet = ACTIONS_NORMAL;
+                        slotB->actionSet = ACTIONS_NORMAL;
                     }
                     {
                         struct FieldObj *b = obj->subB;
@@ -1029,14 +1030,14 @@ void pair_state_2e_3a(struct Room *obj)
         }
         return;
     }
-    switch ((s16)(obj->subB->action - 0x2E))
+    switch (obj->subB->action)
     {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-    case 7:
-    case 8:
+    case BRO_SPRAY_ON_UP:
+    case BRO_SPRAY_ON_DOWN:
+    case BRO_SPRAY_BLOCKED_UP:
+    case BRO_SPRAY_BLOCKED_DOWN:
+    case BRO_SPRAY_OFF_UP:
+    case BRO_SPRAY_OFF_DOWN:
         motion_obj_step_motion(obj->subB);
         obj_step_move(obj->subB, obj->entries);
         if (obj->fastMoves)
@@ -1045,7 +1046,7 @@ void pair_state_2e_3a(struct Room *obj)
             obj_step_move(obj->subB, obj->entries);
         }
         break;
-    case 4:
+    case BRO_SPRAY_PRESS:
         obj->step250--;
         obj->timer26E--;
         if (obj->step250 >= 0)
@@ -1056,10 +1057,10 @@ void pair_state_2e_3a(struct Room *obj)
             obj->subA->sprite->scaleX = gStepTable2e3a[(8 - obj->step250) * 2 + 1];
         }
         break;
-    case 5:
+    case BRO_SPRAY_OUT:
         obj->timer26E--;
         break;
-    case 6:
+    case BRO_SPRAY_STRETCH:
         obj->step250++;
         h = gStepTable2e3a[(8 - obj->step250) * 2] << 8;
         obj->subB->zOffset = h - 0x400;
@@ -1075,16 +1076,16 @@ void pair_state_2e_3a(struct Room *obj)
     obj_check_move_end(obj->subB);
     OBJ_CALL(obj->subB, stepTowardGoal);
     update_linked_pos(obj->subB, obj->entries, 0, 0);
-    switch ((s16)(obj->subB->action - 0x2E))
+    switch (obj->subB->action)
     {
-    case 0:
+    case BRO_SPRAY_ON_UP:
         if (obj->subB->speedZ < 0)
         {
             if (HIT_ABOVE(obj->subB))
             {
                 u16 frames;
 
-                obj->subB->action = obj->subA->action = 0x31;
+                obj->subB->action = obj->subA->action = BRO_SPRAY_BLOCKED_DOWN;
                 frames = obj->subB->moveTime;
                 obj_end_move(obj->subB);
                 obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0, frames);
@@ -1092,35 +1093,35 @@ void pair_state_2e_3a(struct Room *obj)
             }
             else
             {
-                obj->subB->action = obj->subA->action = 0x2F;
+                obj->subB->action = obj->subA->action = BRO_SPRAY_ON_DOWN;
             }
         }
-        if (obj->subB->action == 0x31)
+        if (obj->subB->action == BRO_SPRAY_BLOCKED_DOWN)
             break;
         if (!(obj->subB->objSides || obj->subB->tileSides))
             break;
-        obj->subB->action = obj->subA->action = 0x30;
+        obj->subB->action = obj->subA->action = BRO_SPRAY_BLOCKED_UP;
         obj_end_move(obj->subB);
         break;
-    case 1:
+    case BRO_SPRAY_ON_DOWN:
         if (obj_move_running(obj->subB))
             break;
-        obj->subB->action = obj->subA->action = 0x32;
+        obj->subB->action = obj->subA->action = BRO_SPRAY_PRESS;
         obj->step250 = 8;
         obj->subB->heading = obj->subA->heading;
         obj->subB->dir = obj->subA->dir;
         obj->timer272 = 4;
         break;
-    case 4:
+    case BRO_SPRAY_PRESS:
         if (--obj->timer272 == 0)
             play_sound(0x56, -1);
         if (obj->step250 >= 0)
             break;
-        obj->subB->action = obj->subA->action = 0x33;
+        obj->subB->action = obj->subA->action = BRO_SPRAY_OUT;
         obj->waterShots = 0;
         obj->timer26E = 0x3C;
         break;
-    case 5:
+    case BRO_SPRAY_OUT:
         if (obj->timer26E < 0)
         {
             obj->maySwitch = 1;
@@ -1128,36 +1129,36 @@ void pair_state_2e_3a(struct Room *obj)
             obj->subA->spriteKind = 0x1001;
             obj->subA->idOverridden = 0;
             obj->subA->stateChanged = 0;
-            obj->subB->action = obj->subA->action = 0x34;
+            obj->subB->action = obj->subA->action = BRO_SPRAY_STRETCH;
             break;
         }
         obj_init_from_table(obj->shots[obj->waterShots], 2, obj->subA, obj->timer26E / 4);
         obj->waterShots++;
         break;
-    case 6:
+    case BRO_SPRAY_STRETCH:
         if (obj->step250 != 8)
             break;
         motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
         obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
                                 obj->underwater ? 16 : 10);
         obj->subB->state = 2;
-        obj->subB->action = obj->subA->action = 0x35;
+        obj->subB->action = obj->subA->action = BRO_SPRAY_OFF_UP;
         break;
-    case 2:
+    case BRO_SPRAY_BLOCKED_UP:
         if (obj->subB->speedZ < 0)
         {
             obj_end_move(obj->subB);
             obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0,
                                     obj->underwater ? 14 : 8);
             obj->subB->state = 2;
-        case 7:
+        case BRO_SPRAY_OFF_UP:
             if (obj->subB->speedZ < 0)
             {
                 obj->subB->action++;
                 obj->subA->action++;
             }
-        case 3:
-        case 8:
+        case BRO_SPRAY_BLOCKED_DOWN:
+        case BRO_SPRAY_OFF_DOWN:
         }
         if (!obj->orderSwitched && obj_compare_depth(obj->subB, obj->subA))
         {
@@ -1170,13 +1171,13 @@ void pair_state_2e_3a(struct Room *obj)
         }
         if (obj->subB->jumpFrame != -1)
             break;
-        if (obj->subB->action == 0x36)
+        if (obj->subB->action == BRO_SPRAY_OFF_DOWN)
         {
             {
                 struct BroSlot *slotB = obj->subB->u.bro.slot;
 
-                obj->subA->u.bro.slot->actionSet = 0;
-                slotB->actionSet = 0;
+                obj->subA->u.bro.slot->actionSet = ACTIONS_NORMAL;
+                slotB->actionSet = ACTIONS_NORMAL;
             }
             {
                 struct FieldObj *b = obj->subB;
@@ -1195,7 +1196,7 @@ void pair_state_2e_3a(struct Room *obj)
         }
         else
             turn = 0;
-        obj->subB->action = obj->subA->action = 0;
+        obj->subB->action = obj->subA->action = ACTION_STAND;
         obj->subB->u.bro.joined = obj->subA->u.bro.joined = 0;
         obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
         obj->subB->state = 3;
@@ -1246,8 +1247,8 @@ void pair_start_state_1d(struct Room *obj)
     obj->orderSwitched = 0;
     obj->pixX = obj->subB->posX / 0x100;
     obj->pixY = obj->subB->posY / 0x100;
-    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 4;
-    obj->subB->action = obj->subA->action = 0x1D;
+    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_SPIN_JUMP;
+    obj->subB->action = obj->subA->action = BRO_SPIN_ON_UP;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->spinPad = 0;
@@ -1284,7 +1285,7 @@ void pair_start_state_27(struct Room *obj)
     s32 entryHeight;
     s32 reach;
 
-    if (obj->subA->action != 0x23 && obj->subA->action != 0x29)
+    if (obj->subA->action != BRO_SPIN_FLY && obj->subA->action != BRO_SPIN_FROM_PEG)
         return;
     heightA = (obj->subA->posZ + obj->subA->zOffset) / 0x100;
     entry = pair_slot_entry(obj, obj->subA);
@@ -1297,7 +1298,7 @@ void pair_start_state_27(struct Room *obj)
         return; /* the entry is more than 8 pixels above A */
     if (reach - 0x10 > entryHeight)
         return; /* A is more than 8 pixels above the entry */
-    obj->subB->action = obj->subA->action = 0x27;
+    obj->subB->action = obj->subA->action = BRO_SPIN_TO_PEG;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     /* A moves to the entry's x/y, keeping its own height */
     entry = pair_slot_entry(obj, obj->subA);
@@ -1331,16 +1332,15 @@ void pair_start_state_2a(struct Room *obj)
 {
     struct FieldObj *entry;
     s32 slot;
-    u16 state;
 
-    state = obj->subA->action;
-    if ((u16)(state - 0x21) > 3 && state != 0x2C)
+    if ((obj->subA->action < BRO_SPIN_READY || obj->subA->action > BRO_SPIN_FALL) &&
+        obj->subA->action != BRO_SPIN_WHIRL_GLIDE)
         return;
     slot = obj->subA->u.bro.contactIndex;
     entry = obj->entries[slot];
     obj->spinEntry = slot;
     obj->spinZ = entry->posZ + entry->zOffset + 0x6000;
-    obj->subB->action = obj->subA->action = 0x2A;
+    obj->subB->action = obj->subA->action = BRO_SPIN_TO_WHIRL;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     /* A moves to the entry's x/y, keeping its own height */
     obj_start_straight_move(obj->subA, 1, 0, entry->posX / 0x100, entry->posY / 0x100,

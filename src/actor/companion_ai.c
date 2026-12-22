@@ -439,7 +439,8 @@ void enemy_approach_target_step(struct Room *parent, struct FieldObj *obj)
         return;
     }
     if (((const struct SandCheepSensor *)obj->ai.sensor)->strikes != 0 &&
-        (u8)target_in_box(parent, obj) != 0 && (parent->subA->action == 2 || parent->subB->action == 2))
+        (u8)target_in_box(parent, obj) != 0 &&
+        (parent->subA->action == ACTION_RISE || parent->subB->action == ACTION_RISE))
     {
         set_state(parent, obj, 2);
         return;

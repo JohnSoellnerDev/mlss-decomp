@@ -153,7 +153,7 @@ void obj_start_state(struct FieldObj *obj)
         spriteId = 0x1002;
     }
     bro_set_sprite(obj, spriteId);
-    obj->action = 0;
+    obj->action = ACTION_STAND;
     obj->shadowOnGround = 0;
 }
 
@@ -183,13 +183,12 @@ void obj_set_state_flags(struct FieldObj *obj, u8 table_id)
 {
     u32 stage = obj->state;
     u32 facing = obj->dir;
-    u16 kind = obj->action;
 
-    if ((u16)(kind - 5) <= 4)
+    if (obj->action >= BRO_HAMMER_SWING && obj->action <= BRO_HAMMER_HIT_LOW)
     {
         obj_start_state(obj);
     }
-    else if ((u16)(kind - 10) <= 2)
+    else if (obj->action >= BRO_HAND_CHARGE && obj->action <= BRO_HAND_FLAME)
     {
         bro_end_hand(obj);
     }
@@ -204,13 +203,12 @@ void obj_set_state_flags_alt(struct FieldObj *obj, u8 value)
 {
     u32 state = obj->state;
     u32 dir = obj->dir;
-    u16 kind = obj->action;
 
-    if ((u16)(kind - 5) <= 4)
+    if (obj->action >= BRO_HAMMER_SWING && obj->action <= BRO_HAMMER_HIT_LOW)
     {
         obj_start_state(obj);
     }
-    else if ((u16)(kind - 10) <= 2)
+    else if (obj->action >= BRO_HAND_CHARGE && obj->action <= BRO_HAND_FLAME)
     {
         bro_end_hand(obj);
     }

@@ -634,11 +634,13 @@ void scene_obj_state_dispatch(struct Room *obj)
         obj->subB = obj->entries[obj->leader ^ 1];
         obj->subA->u.bro.partner = obj->subB;
         obj->subB->u.bro.partner = obj->subA;
-        if (obj->newRoom &&
-            (obj->subA->u.bro.slot->actionSet == 3 || obj->subA->u.bro.slot->actionSet == 4 ||
-             obj->subA->u.bro.slot->actionSet == 14 || obj->subA->u.bro.slot->actionSet == 15 ||
-             obj->subA->u.bro.slot->actionSet == 16 || obj->subA->u.bro.slot->actionSet == 17 ||
-             obj->pairMove == PAIR_MOVE_5 || obj->pairMove == PAIR_MOVE_6))
+        if (obj->newRoom && (obj->subA->u.bro.slot->actionSet == ACTIONS_HIGH_JUMP ||
+                             obj->subA->u.bro.slot->actionSet == ACTIONS_SPIN_JUMP ||
+                             obj->subA->u.bro.slot->actionSet == ACTIONS_SQUASH_LUIGI ||
+                             obj->subA->u.bro.slot->actionSet == ACTIONS_SQUASH_MARIO ||
+                             obj->subA->u.bro.slot->actionSet == ACTIONS_BURN_LUIGI ||
+                             obj->subA->u.bro.slot->actionSet == ACTIONS_ZAP_MARIO ||
+                             obj->pairMove == PAIR_MOVE_5 || obj->pairMove == PAIR_MOVE_6))
         {
             obj->pairMove = PAIR_MOVE_NONE;
             pair_set_mode(obj, PAIR_MOVE_NONE, 0);
@@ -688,7 +690,7 @@ void scene_obj_state_dispatch(struct Room *obj)
             case PAIR_MOVE_UNDERGROUND:
             case PAIR_MOVE_BARREL:
                 pair_set_mode(obj, obj->pairMove, 0);
-                if (animA.actionSet == 10)
+                if (animA.actionSet == ACTIONS_BARREL_RIDE)
                 {
                     bro_set_sprite(obj->subA, 0x1045);
                     obj->frontBro = 2;
@@ -697,15 +699,15 @@ void scene_obj_state_dispatch(struct Room *obj)
                     obj->subB->posY = obj->subA->posY;
                     obj->subB->posZ = obj->subA->posZ;
                     obj->subB->zOffset = obj->subA->zOffset + 0x1700;
-                    obj->subB->action = obj->subA->action = 0x55;
+                    obj->subB->action = obj->subA->action = BRO_BARREL_RIDE;
                     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
                     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
                     obj->subB->hasShadow = 0;
                 }
                 break;
             case PAIR_MOVE_7:
-                obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0x13;
-                obj->subB->action = obj->subA->action = 0xA4;
+                obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_SURF;
+                obj->subB->action = obj->subA->action = BRO_SURF;
                 obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
                 obj->subB->airborne = obj->subA->airborne = 1;
                 obj->subB->blockedByOpenTop = obj->subA->blockedByOpenTop = 0;

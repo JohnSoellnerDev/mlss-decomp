@@ -327,7 +327,7 @@ void obj_update_entry(struct Task *task)
         if (obj->fastMoves)
         {
             stopped = obj->pendingZone != 0;
-            if (subA->u.bro.slot->actionSet <= 2)
+            if (subA->u.bro.slot->actionSet <= ACTIONS_LOOK)
             {
                 obj->fastMoves = 0;
                 obj->subA->u.bro.busy = 0;
@@ -375,7 +375,7 @@ void obj_update_entry(struct Task *task)
                             (hi == 1 || !(obj->flying || obj->prevFlying)))
                         {
                             hi = ZONE_ENDS_ACTION(zone);
-                            if (slot->actionSet > 2 && slot->actionSet != 0xB && hi == 1)
+                            if (slot->actionSet > ACTIONS_LOOK && slot->actionSet != ACTIONS_MINI && hi == 1)
                             {
                                 pair_kind8_step(obj, 0, 0);
                                 obj->pendingZone = hi << i;
@@ -426,8 +426,8 @@ void obj_update_entry(struct Task *task)
                                   (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
                                    unit->u.bro.pose != unit->u.bro.prevPose)) ||
                                  ent->contactKind == 1 ||
-                                 (((ent->contactKind == 2 && slot->action == 5) ||
-                                   (ent->contactKind == 3 && slot->action == 6)) &&
+                                 (((ent->contactKind == 2 && slot->action == BUTTON_TALK) ||
+                                   (ent->contactKind == 3 && slot->action == BUTTON_LOOK)) &&
                                   obj_test_mode(obj, i))))
                             {
                                 apply_anim_state(obj, unit, ent);
@@ -444,8 +444,8 @@ void obj_update_entry(struct Task *task)
                                   (unit->u.bro.contactIndex != unit->u.bro.prevContactIndex ||
                                    unit->u.bro.pose != unit->u.bro.prevPose)) ||
                                  ent->contactKind == 1 ||
-                                 (((ent->contactKind == 2 && slot->action == 5) ||
-                                   (ent->contactKind == 3 && slot->action == 6)) &&
+                                 (((ent->contactKind == 2 && slot->action == BUTTON_TALK) ||
+                                   (ent->contactKind == 3 && slot->action == BUTTON_LOOK)) &&
                                   obj_test_mode(obj, i))))
                             {
                                 apply_anim_state(obj, unit, ent);
@@ -512,7 +512,8 @@ void obj_update_entry(struct Task *task)
                                 else
                                     mode = BATTLE_START_STOMP;
                             }
-                            else if (unit->action >= 8 && unit->action <= 9)
+                            else if (unit->action >= BRO_HAMMER_HIT_HIGH &&
+                                     unit->action <= BRO_HAMMER_HIT_LOW)
                                 mode = BATTLE_START_HAMMER;
                             else
                             {
@@ -633,11 +634,12 @@ void obj_update_oam(struct Task *task)
         carrier = rideA;
     else if (rideB->spriteKind == 0x1025 || rideB->spriteKind == 0x103F)
         carrier = rideB;
-    if (carrier && ((carrier->action >= 8 && carrier->action <= 9) ||
-                    (carrier->action >= 0x59 && carrier->action <= 0x5F) ||
-                    (carrier->action >= 0x3B && carrier->action <= 0x3C) ||
-                    (carrier->action >= 0x80 && carrier->action <= 0x83) ||
-                    (carrier->action >= 0x88 && carrier->action <= 0x8B)))
+    if (carrier &&
+        ((carrier->action >= BRO_HAMMER_HIT_HIGH && carrier->action <= BRO_HAMMER_HIT_LOW) ||
+         (carrier->action >= BRO_SHRINK_SWING && carrier->action <= BRO_GROW_SETTLE) ||
+         (carrier->action >= BRO_BURY_SWING && carrier->action <= BRO_BURY_PAUSE) ||
+         (carrier->action >= BRO_SQUASH_LUIGI_SWING && carrier->action <= BRO_SQUASH_LUIGI_RECOVER) ||
+         (carrier->action >= BRO_SQUASH_MARIO_SWING && carrier->action <= BRO_SQUASH_MARIO_RECOVER)))
     {
         kind = carrier->dir;
         if (kind > 1)
@@ -646,7 +648,7 @@ void obj_update_oam(struct Task *task)
             {
                 if (carrier->sprite->anim > 4 || carrier->sprite->frame > 4)
                 {
-                    if (carrier->action >= 8 && carrier->action <= 9)
+                    if (carrier->action >= BRO_HAMMER_HIT_HIGH && carrier->action <= BRO_HAMMER_HIT_LOW)
                     {
                         target = obj->entries[carrier->u.bro.contactIndex];
                     }
@@ -654,7 +656,7 @@ void obj_update_oam(struct Task *task)
                     {
                         target = rideA;
                     }
-                    if (carrier->action == 8)
+                    if (carrier->action == BRO_HAMMER_HIT_HIGH)
                     {
                         if (carrier->spriteKind == 0x1029)
                             row = 0x18;
@@ -735,7 +737,7 @@ u16 *build_sprite_oam(struct Task *task, u16 *oam, u32 part_index, u32 flip)
     oam[0] = flipBit | gOamPartAttrTable[part->u.bro.slot->action * 2] | (pos_y & 0xFF);
     oam[1] = gOamPartAttrTable[part->u.bro.slot->action * 2 + 1] | (pos_x & 0x1FF);
     tile = (part_index << 5) + 0x6E;
-    if (part->u.bro.slot->action == 6 && (gSys.frameCount1C & 8))
+    if (part->u.bro.slot->action == BUTTON_LOOK && (gSys.frameCount1C & 8))
         tile_attr = (tile + 0x10) | 0xE000;
     else
         tile_attr = tile | 0xE000;

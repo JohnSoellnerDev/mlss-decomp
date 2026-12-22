@@ -7,9 +7,9 @@
  * actions its switch button goes through and the place in that list. */
 struct BroSlot
 {
-    u8 actionSet; /* which of the lists is in use */
+    u8 actionSet; /* enum BroActionSet: which of the lists is in use */
     u8 nextActionSet; /* set instead of actionSet while that is 1 or 2 */
-    u8 action; /* the chosen one; its icon is on the screen */
+    u8 action; /* enum BroButton: the chosen one; its icon is on the screen */
     u8 filler3;
     u16 button; /* A or B */
     u16 switchButton; /* R or L */

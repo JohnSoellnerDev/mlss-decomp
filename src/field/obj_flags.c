@@ -547,7 +547,7 @@ void bro_select_pose(struct FieldObj *obj, u32 mode)
 {
     s32 code = *(s8 *)(gSelectStateCodePtrTable[obj->index] + obj->action);
 
-    if ((obj->action >= 0 && obj->action <= 4) || obj->action == 0xD)
+    if ((obj->action >= ACTION_STAND && obj->action <= BRO_SWIM) || obj->action == BRO_APPROACH)
     {
         switch (mode)
         {
@@ -591,14 +591,14 @@ void bro_select_pose(struct FieldObj *obj, u32 mode)
     }
     if (code == 7)
     {
-        if (obj->u.bro.prevPose == 8 || obj->u.bro.prevContactTool != -1 || obj->prev.action == 6 ||
-            obj->prev.action == 7)
+        if (obj->u.bro.prevPose == 8 || obj->u.bro.prevContactTool != -1 ||
+            obj->prev.action == BRO_HAMMER_STOP_HIGH || obj->prev.action == BRO_HAMMER_STOP_LOW)
             code = 8;
     }
     else if (code == 0xC)
     {
-        if (obj->u.bro.prevPose == 0xD || obj->u.bro.prevContactTool != -1 || obj->prev.action == 6 ||
-            obj->prev.action == 7)
+        if (obj->u.bro.prevPose == 0xD || obj->u.bro.prevContactTool != -1 ||
+            obj->prev.action == BRO_HAMMER_STOP_HIGH || obj->prev.action == BRO_HAMMER_STOP_LOW)
             code = 0xD;
     }
     obj->u.bro.pose = code;
@@ -715,7 +715,7 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
     u32 dirBit;
     s32 extraFlag;
 
-    if (obj->action >= 0 && obj->action <= 3)
+    if (obj->action >= ACTION_STAND && obj->action <= ACTION_FALL)
     {
         extraFlag = 0;
         if (!obj->dirMode)
@@ -729,10 +729,11 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
             frameIndex = attr & 0x7F;
             dirBit = attr >> 7;
             if (obj->defaultSprite && (obj->state == 2 || obj->state == 3) &&
-                (obj->action == 2 || obj->action == 3))
+                (obj->action == ACTION_RISE || obj->action == ACTION_FALL))
                 frameIndex += (obj->action - 1) * 5;
         }
-        if (obj->action == 1 && obj->prev.action == 0 && (obj->state == 2 || obj->state == 3))
+        if (obj->action == ACTION_WALK && obj->prev.action == ACTION_STAND &&
+            (obj->state == 2 || obj->state == 3))
             extraFlag = 1;
         if (obj->sprite->anim != frameIndex || obj->sprite->oam.bits.flipX != dirBit || force != 0)
         {
@@ -749,51 +750,51 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
         {
             switch (obj->action)
             {
-            case 6:
-            case 8:
+            case BRO_HAMMER_STOP_HIGH:
+            case BRO_HAMMER_HIT_HIGH:
                 frameIndex += 10;
                 break;
-            case 7:
-            case 9:
+            case BRO_HAMMER_STOP_LOW:
+            case BRO_HAMMER_HIT_LOW:
                 frameIndex += 5;
                 break;
-            case 11:
-            case 12:
+            case BRO_HAND_THROW:
+            case BRO_HAND_FLAME:
                 frameIndex += 5;
                 break;
-            case 20:
+            case BRO_HIGH_JUMP_SPRING:
                 frameIndex += 20;
                 break;
-            case 25:
-            case 26:
+            case BRO_HIGH_JUMP_FLY_UP:
+            case BRO_HIGH_JUMP_FLY_DOWN:
                 frameIndex += 15;
                 break;
-            case 33:
-            case 34:
-            case 35:
-            case 36:
-            case 39:
-            case 40:
-            case 41:
-            case 42:
-            case 43:
-            case 44:
+            case BRO_SPIN_READY:
+            case BRO_SPIN_LIFT:
+            case BRO_SPIN_FLY:
+            case BRO_SPIN_FALL:
+            case BRO_SPIN_TO_PEG:
+            case BRO_SPIN_ON_PEG:
+            case BRO_SPIN_FROM_PEG:
+            case BRO_SPIN_TO_WHIRL:
+            case BRO_SPIN_WHIRL_UP:
+            case BRO_SPIN_WHIRL_GLIDE:
                 frameIndex += 15;
                 break;
-            case 63:
-            case 133:
-            case 141:
-            case 149:
-            case 157:
+            case BRO_DIG_OUT_JUMP:
+            case BRO_SQUASH_LUIGI_TURN:
+            case BRO_SQUASH_MARIO_TURN:
+            case BRO_BURN_LUIGI_TURN:
+            case BRO_ZAP_MARIO_TURN:
                 frameIndex += 5;
                 break;
-            case 116:
-            case 124:
+            case BRO_DASH_FALL:
+            case BRO_SYNC_FALL:
                 frameIndex += 10;
                 break;
-            case 72:
-            case 88:
-            case 101:
+            case BRO_BARREL_BREAK:
+            case BRO_BARREL_BATTLE:
+            case BRO_MINI_JUMP:
                 if (obj->defaultSprite && obj->jumpFrame >= 0)
                 {
                     if (obj->speedZ > 0)
@@ -802,33 +803,33 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
                         frameIndex += 10;
                 }
                 break;
-            case 115:
+            case BRO_DASH_CRASH_PAUSE:
                 frameIndex += 5;
                 break;
-            case 161:
+            case BRO_SURF_SET_OUT:
                 frameIndex += 2;
                 break;
-            case 172:
-            case 173:
+            case BRO_SURF_OFF_UP:
+            case BRO_SURF_OFF_DOWN:
                 frameIndex += 5;
                 break;
-            case 165:
-            case 166:
+            case BRO_SURF_RISE:
+            case BRO_SURF_FALL:
                 frameIndex += 10;
                 break;
-            case 167:
+            case BRO_SURF_SPLASH:
                 frameIndex += 15;
                 break;
-            case 169:
+            case BRO_SURF_WHIRL:
                 frameIndex += 30;
                 break;
-            case 171:
+            case BRO_SURF_ASHORE:
                 frameIndex += 30;
                 break;
-            case 174:
+            case BRO_SURF_LIFT_HEAD:
                 frameIndex += 20;
                 break;
-            case 176:
+            case BRO_SURF_SHAKE_OFF:
                 frameIndex += 25;
                 break;
             }
@@ -837,67 +838,67 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
         {
             switch (obj->action)
             {
-            case 11:
-            case 12:
-            case 78:
-            case 98:
-            case 109:
-            case 110:
-            case 120:
-            case 121:
-            case 145:
-            case 146:
-            case 153:
-            case 154:
+            case BRO_HAND_THROW:
+            case BRO_HAND_FLAME:
+            case BRO_BARREL_HAND_THROW:
+            case BRO_MINI_HAND_THROW:
+            case BRO_DASH_THROW:
+            case BRO_DASH_FLAME:
+            case BRO_SYNC_THROW:
+            case BRO_SYNC_FLAME:
+            case BRO_BURN_LUIGI_THROW:
+            case BRO_BURN_LUIGI_FLAME:
+            case BRO_ZAP_MARIO_THROW:
+            case BRO_ZAP_MARIO_FLAME:
                 frameIndex += 5;
                 break;
-            case 16:
-            case 18:
-            case 23:
-            case 27:
-            case 29:
-            case 31:
-            case 37:
-            case 46:
-            case 48:
-            case 53:
-            case 63:
-            case 64:
-            case 66:
-            case 68:
-            case 81:
-            case 83:
-            case 86:
-            case 102:
-            case 105:
-            case 172:
+            case BRO_HIGH_JUMP_ON_UP:
+            case BRO_HIGH_JUMP_BLOCKED_UP:
+            case BRO_HIGH_JUMP_HOP_UP:
+            case BRO_HIGH_JUMP_OFF_UP:
+            case BRO_SPIN_ON_UP:
+            case BRO_SPIN_BLOCKED_UP:
+            case BRO_SPIN_OFF_UP:
+            case BRO_SPRAY_ON_UP:
+            case BRO_SPRAY_BLOCKED_UP:
+            case BRO_SPRAY_OFF_UP:
+            case BRO_DIG_OUT_JUMP:
+            case BRO_BURIED_JUMP_ON_UP:
+            case BRO_BURIED_JUMP_BLOCKED_UP:
+            case BRO_BURIED_JUMP_OFF_UP:
+            case BRO_BARREL_MOUNT_UP:
+            case BRO_BARREL_BLOCKED_UP:
+            case BRO_BARREL_DISMOUNT_UP:
+            case BRO_MINI_JUMP_BLOCKED_UP:
+            case BRO_MINI_JUMP_OFF_UP:
+            case BRO_SURF_OFF_UP:
                 frameIndex += 5;
                 break;
-            case 17:
-            case 19:
-            case 24:
-            case 28:
-            case 30:
-            case 32:
-            case 38:
-            case 47:
-            case 49:
-            case 54:
-            case 65:
-            case 67:
-            case 69:
-            case 82:
-            case 84:
-            case 87:
-            case 103:
-            case 106:
-            case 116:
-            case 124:
-            case 173:
+            case BRO_HIGH_JUMP_ON_DOWN:
+            case BRO_HIGH_JUMP_BLOCKED_DOWN:
+            case BRO_HIGH_JUMP_HOP_DOWN:
+            case BRO_HIGH_JUMP_OFF_DOWN:
+            case BRO_SPIN_ON_DOWN:
+            case BRO_SPIN_BLOCKED_DOWN:
+            case BRO_SPIN_OFF_DOWN:
+            case BRO_SPRAY_ON_DOWN:
+            case BRO_SPRAY_BLOCKED_DOWN:
+            case BRO_SPRAY_OFF_DOWN:
+            case BRO_BURIED_JUMP_ON_DOWN:
+            case BRO_BURIED_JUMP_BLOCKED_DOWN:
+            case BRO_BURIED_JUMP_OFF_DOWN:
+            case BRO_BARREL_MOUNT_DOWN:
+            case BRO_BARREL_BLOCKED_DOWN:
+            case BRO_BARREL_DISMOUNT_DOWN:
+            case BRO_MINI_JUMP_BLOCKED_DOWN:
+            case BRO_MINI_JUMP_OFF_DOWN:
+            case BRO_DASH_FALL:
+            case BRO_SYNC_FALL:
+            case BRO_SURF_OFF_DOWN:
                 frameIndex += 10;
                 break;
-            case 101:
-            case 160:
+            case BRO_MINI_JUMP:
+            case BRO_SURF_READY:
                 if (obj->defaultSprite && obj->jumpFrame >= 0)
                 {
                     if (obj->speedZ > 0)
@@ -906,41 +907,41 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
                         frameIndex += 10;
                 }
                 break;
-            case 20:
-            case 25:
-            case 26:
+            case BRO_HIGH_JUMP_SPRING:
+            case BRO_HIGH_JUMP_FLY_UP:
+            case BRO_HIGH_JUMP_FLY_DOWN:
                 frameIndex += 20;
                 break;
-            case 161:
+            case BRO_SURF_SET_OUT:
                 frameIndex += 1;
                 break;
-            case 162:
+            case BRO_SURF_LIE_DOWN:
                 frameIndex += 2;
                 break;
-            case 163:
+            case BRO_SURF_PUSH_OFF:
                 frameIndex += 3;
                 break;
-            case 165:
-            case 166:
+            case BRO_SURF_RISE:
+            case BRO_SURF_FALL:
                 frameIndex += 10;
                 break;
-            case 167:
+            case BRO_SURF_SPLASH:
                 frameIndex += 15;
                 break;
-            case 175:
+            case BRO_SURF_PULL_UP:
                 frameIndex += 20;
                 break;
-            case 33:
-            case 34:
-            case 35:
-            case 36:
-            case 39:
-            case 40:
-            case 41:
-            case 42:
-            case 43:
-            case 44:
-            case 176:
+            case BRO_SPIN_READY:
+            case BRO_SPIN_LIFT:
+            case BRO_SPIN_FLY:
+            case BRO_SPIN_FALL:
+            case BRO_SPIN_TO_PEG:
+            case BRO_SPIN_ON_PEG:
+            case BRO_SPIN_FROM_PEG:
+            case BRO_SPIN_TO_WHIRL:
+            case BRO_SPIN_WHIRL_UP:
+            case BRO_SPIN_WHIRL_GLIDE:
+            case BRO_SURF_SHAKE_OFF:
                 frameIndex += 25;
                 break;
             }
@@ -1027,7 +1028,7 @@ void bro_update_action(struct FieldObj *obj, u8 switchStage)
         return;
     if (obj->moveMode || obj->moveHeld)
         return;
-    if (obj->prev.action != 4)
+    if (obj->prev.action != BRO_SWIM)
         return;
     if (obj->action == UNIT_STATE_4)
         return;
@@ -1115,7 +1116,7 @@ void bro_charge_hand(struct FieldObj *obj)
         spriteId = 0x1040;
     bro_set_sprite(obj, spriteId);
     offsetSet = 0;
-    if (obj->u.bro.slot->actionSet == 0xB)
+    if (obj->u.bro.slot->actionSet == ACTIONS_MINI)
         offsetSet = 1;
     bro_attach_glow(obj, offsetSet);
     isLuigi = obj->index;

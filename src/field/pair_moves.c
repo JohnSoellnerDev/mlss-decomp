@@ -62,7 +62,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
     sub->u.bro.underground = 0;
     sub->passesHardFloor = 1;
     sub->passesLedges = 1;
-    sub->action = 0x3E;
+    sub->action = BRO_DIG_OUT;
     sub->u.bro.busy = 1;
     if (obj->together)
     {
@@ -136,7 +136,7 @@ void pair_b_jump_onto_a_40(struct Room *obj)
     update_pair_facing(obj, 1, 1);
     obj->pixX = obj->subB->posX / 0x100;
     obj->pixY = obj->subB->posY / 0x100;
-    obj->subB->action = obj->subA->action = 0x40;
+    obj->subB->action = obj->subA->action = BRO_BURIED_JUMP_ON_UP;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     motion_obj_set_move_target(obj->subB, (obj->subA->posZ - obj->subB->posZ) / 0x100 + 20,
@@ -158,7 +158,7 @@ void pair_state_step(struct Room *obj)
 {
     switch (obj->subA->action)
     {
-    case 0x3B:
+    case BRO_BURY_SWING:
     {
         struct FieldObj **slot;
 
@@ -189,10 +189,10 @@ void pair_state_step(struct Room *obj)
             break;
         obj->timer26E = 20;
         obj_load_record((*slot)->sprite, (*slot)->sprite->anim + 5, 0, NULL, 0);
-        (*slot)->action = obj->subA->action = 0x3C;
+        (*slot)->action = obj->subA->action = BRO_BURY_PAUSE;
         break;
     }
-    case 0x3C:
+    case BRO_BURY_PAUSE:
     {
         struct FieldObj *subA;
         struct FieldObj *subB;
@@ -213,10 +213,10 @@ void pair_state_step(struct Room *obj)
         if (!obj->noCombos)
             obj_start_straight_move(obj->subB, MOVE_BY_SPEED, 0, obj->subA->posX / 0x100,
                                     obj->subA->posY / 0x100, obj->subA->posZ / 0x100, obj->move100);
-        obj->subB->action = obj->subA->action = 0x3D;
+        obj->subB->action = obj->subA->action = BRO_BURY_BACK;
         break;
     }
-    case 0x3D:
+    case BRO_BURY_BACK:
     {
         struct FieldObj **slot;
 
@@ -235,7 +235,7 @@ void pair_state_step(struct Room *obj)
                 obj->subB->posY &= ~0xFF;
             }
             obj_end_move(*slotB);
-            (*slotB)->action = obj->subA->action = 0;
+            (*slotB)->action = obj->subA->action = ACTION_STAND;
             (*slotB)->u.bro.joined = obj->subA->u.bro.joined = 0;
             (*slotB)->u.bro.busy = obj->subA->u.bro.busy = 0;
             (*slotB)->airborne = 0;
@@ -260,12 +260,12 @@ void pair_state_step(struct Room *obj)
         }
         break;
     }
-    case 0x40:
-    case 0x41:
-    case 0x42:
-    case 0x43:
-    case 0x44:
-    case 0x45:
+    case BRO_BURIED_JUMP_ON_UP:
+    case BRO_BURIED_JUMP_ON_DOWN:
+    case BRO_BURIED_JUMP_BLOCKED_UP:
+    case BRO_BURIED_JUMP_BLOCKED_DOWN:
+    case BRO_BURIED_JUMP_OFF_UP:
+    case BRO_BURIED_JUMP_OFF_DOWN:
     {
         struct FieldObj *ledger;
         struct FieldObj **slot;
@@ -276,7 +276,7 @@ void pair_state_step(struct Room *obj)
             obj_scan_contacts(ledger, &obj->entries[2], obj->entryCount - 2);
             if (obj_probe_ledge(ledger) != 0)
             {
-                if (ledger->u.bro.slot->actionSet != 7)
+                if (ledger->u.bro.slot->actionSet != ACTIONS_UNDERGROUND_TALK)
                     ledger->u.bro.slot->blockReasons |= 1;
             }
         }
@@ -292,30 +292,30 @@ void pair_state_step(struct Room *obj)
         obj_check_move_end(*slot);
         OBJ_CALL(*slot, stepTowardGoal);
         update_linked_pos(*slot, obj->entries, 0, 0);
-        switch ((s16)(*slot)->action)
+        switch ((*slot)->action)
         {
-        case 0x40:
+        case BRO_BURIED_JUMP_ON_UP:
         {
             struct FieldObj **slotB;
 
             slotB = &obj->subB;
             if ((*slotB)->speedZ < 0)
             {
-                (*slotB)->action = obj->subA->action = 0x41;
+                (*slotB)->action = obj->subA->action = BRO_BURIED_JUMP_ON_DOWN;
             }
             if (HIT_ABOVE(*slotB))
             {
-                (*slotB)->action = obj->subA->action = 0x43;
+                (*slotB)->action = obj->subA->action = BRO_BURIED_JUMP_BLOCKED_DOWN;
                 obj_end_move(*slotB);
             }
             else if ((*slotB)->objSides || (*slotB)->tileSides)
             {
-                (*slotB)->action = obj->subA->action = 0x42;
+                (*slotB)->action = obj->subA->action = BRO_BURIED_JUMP_BLOCKED_UP;
                 obj_end_move(*slotB);
             }
             break;
         }
-        case 0x41:
+        case BRO_BURIED_JUMP_ON_DOWN:
         {
             struct FieldObj **slotB;
 
@@ -328,19 +328,19 @@ void pair_state_step(struct Room *obj)
             obj->subA->spriteOfsY = 0;
             obj->subB->shadowKind = 1;
             obj->subB->state = 2;
-            obj->subB->action = obj->subA->action = 0x44;
+            obj->subB->action = obj->subA->action = BRO_BURIED_JUMP_OFF_UP;
             break;
         }
-        case 0x42:
-        case 0x44:
+        case BRO_BURIED_JUMP_BLOCKED_UP:
+        case BRO_BURIED_JUMP_OFF_UP:
 
             if (obj->subB->speedZ < 0)
             {
                 obj->subB->action++;
                 obj->subA->action++;
             }
-        case 0x43:
-        case 0x45:
+        case BRO_BURIED_JUMP_BLOCKED_DOWN:
+        case BRO_BURIED_JUMP_OFF_DOWN:
         {
             struct FieldObj **slotB;
             struct FieldObj *subA4;
@@ -350,7 +350,7 @@ void pair_state_step(struct Room *obj)
             slotB = &obj->subB;
             if ((*slotB)->zOffset > 0 && (*slotB)->prev.standingOn == -1)
                 break;
-            (*slotB)->action = obj->subA->action = 0;
+            (*slotB)->action = obj->subA->action = ACTION_STAND;
             (*slotB)->u.bro.joined = obj->subA->u.bro.joined = 0;
             (*slotB)->u.bro.busy = obj->subA->u.bro.busy = 0;
             (*slotB)->state = 3;
@@ -370,7 +370,7 @@ void pair_state_step(struct Room *obj)
         break;
     }
     }
-    if (obj->subA->action >= 0x3B && obj->subA->action <= 0x3C)
+    if (obj->subA->action >= BRO_BURY_SWING && obj->subA->action <= BRO_BURY_PAUSE)
     {
         if (--obj->timer272 == 0)
             play_sound(0x38, -1);
@@ -390,12 +390,12 @@ void pair_switch_active_part(struct Room *obj, struct FieldObj *sub)
     obj_set_visible(obj->entries[sub->u.bro.blockIndex], 0);
     obj->barrelIndex = sub->u.bro.blockIndex;
     update_pair_facing(obj, 1, 1);
-    sub->u.bro.slot->actionSet = 9;
-    sub->action = 0x46;
+    sub->u.bro.slot->actionSet = ACTIONS_BARREL;
+    sub->action = BRO_BARREL_ENTER;
     sub->u.bro.busy = 1;
     if (obj->together)
     {
-        sub->u.bro.partner->u.bro.slot->actionSet = 9;
+        sub->u.bro.partner->u.bro.slot->actionSet = ACTIONS_BARREL;
         sub->u.bro.partner->u.bro.busy = 1;
     }
     sub->u.bro.underground = 0;
@@ -421,7 +421,7 @@ void pair_switch_active_part(struct Room *obj, struct FieldObj *sub)
 void pair_part_start_move(struct Room *pair, struct FieldObj *part)
 {
     update_pair_facing(pair, 1, 1);
-    part->action = 0x48;
+    part->action = BRO_BARREL_BREAK;
     part->u.bro.busy = 1;
     if (pair->together)
     {
@@ -446,7 +446,7 @@ void pair_part_start_move(struct Room *pair, struct FieldObj *part)
 void set_sub_pair_state_49(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
-    obj->subB->action = obj->subA->action = 0x49;
+    obj->subB->action = obj->subA->action = BRO_BARREL_SWING;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->airborne = 1;
@@ -473,8 +473,8 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     obj->pixY = obj->subB->posY / 0x100;
     obj->relX = obj->pixX - obj->subA->posX / 0x100;
     obj->relY = obj->pixY - obj->subA->posY / 0x100;
-    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 10;
-    obj->subB->action = obj->subA->action = 0x51;
+    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_BARREL_RIDE;
+    obj->subB->action = obj->subA->action = BRO_BARREL_MOUNT_UP;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     motion_obj_set_move_target(obj->subB, (obj->subA->posZ - obj->subB->posZ) / 0x100 + 26,
@@ -494,7 +494,7 @@ void pair_state_a_49_4c(struct Room *obj)
 {
     switch (obj->subA->action)
     {
-    case 0x49:
+    case BRO_BARREL_SWING:
     {
         struct FieldObj **slotA;
 
@@ -515,10 +515,10 @@ void pair_state_a_49_4c(struct Room *obj)
         slotA = &obj->subA;
         bro_set_sprite(*slotA, 0x1002);
         bro_attach_barrel_debris(*slotA);
-        obj->subB->action = (*slotA)->action = 0x4A;
+        obj->subB->action = (*slotA)->action = BRO_BARREL_PAUSE;
         break;
     }
-    case 0x4A:
+    case BRO_BARREL_PAUSE:
     {
         struct FieldObj *subA;
         struct FieldObj *subB;
@@ -544,10 +544,10 @@ void pair_state_a_49_4c(struct Room *obj)
         if (!obj->noCombos)
             obj_start_straight_move(obj->subB, MOVE_BY_SPEED, 0, obj->subA->posX / 0x100,
                                     obj->subA->posY / 0x100, obj->subA->posZ / 0x100, obj->move100);
-        obj->subB->action = obj->subA->action = 0x4B;
+        obj->subB->action = obj->subA->action = BRO_BARREL_BACK;
         break;
     }
-    case 0x4B:
+    case BRO_BARREL_BACK:
         if ((overlaps_entry_lists(obj, obj->subB) == 0 && obj->subB->zOffset == 0) ||
             obj_move_running(obj->subB) == 0)
         {
@@ -567,8 +567,8 @@ void pair_state_a_49_4c(struct Room *obj)
             (*slotB)->u.bro.onTileCorners = 0;
             obj->inAction = 0;
             pair_turn_and_sample(obj, 0);
-            (*slotB)->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0;
-            (*slotB)->action = obj->subA->action = 0;
+            (*slotB)->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_NORMAL;
+            (*slotB)->action = obj->subA->action = ACTION_STAND;
             (*slotB)->u.bro.joined = obj->subA->u.bro.joined = 0;
             (*slotB)->u.bro.busy = obj->subA->u.bro.busy = 0;
             obj->subA->u.bro.inBarrel = 0;
@@ -583,10 +583,10 @@ void pair_state_a_49_4c(struct Room *obj)
             update_linked_pos(obj->subB, obj->entries, 0, 0);
         }
         break;
-    case 0x4D:
-    case 0x4E:
-    case 0x4F:
-    case 0x50:
+    case BRO_BARREL_HAND_CHARGE:
+    case BRO_BARREL_HAND_THROW:
+    case BRO_BARREL_HAND_FLAME:
+    case BRO_BARREL_HAND_BACK:
         pair_b_state_4d_64_step(obj);
         break;
     }
@@ -603,7 +603,7 @@ void pair_b_hop_off_a_56(struct Room *obj)
     obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 1, obj->relX, obj->relY, 0, obj->underwater ? 16 : 10);
     obj->subA->spriteOfsY = 0;
     obj->subB->hasShadow = 1;
-    obj->subB->action = obj->subA->action = 0x56;
+    obj->subB->action = obj->subA->action = BRO_BARREL_DISMOUNT_UP;
     obj->frontBro = 0;
     obj->inAction = 1;
     play_sound(0x2B, -1);
@@ -621,12 +621,12 @@ void pair_b_state_step(struct Room *obj)
 
     switch (obj->subB->action)
     {
-    case 0x51:
-    case 0x52:
-    case 0x53:
-    case 0x54:
-    case 0x56:
-    case 0x57:
+    case BRO_BARREL_MOUNT_UP:
+    case BRO_BARREL_MOUNT_DOWN:
+    case BRO_BARREL_BLOCKED_UP:
+    case BRO_BARREL_BLOCKED_DOWN:
+    case BRO_BARREL_DISMOUNT_UP:
+    case BRO_BARREL_DISMOUNT_DOWN:
     {
         struct FieldObj **slot = &obj->subB;
 
@@ -634,7 +634,7 @@ void pair_b_state_step(struct Room *obj)
         obj_step_move(*slot, obj->entries);
         break;
     }
-    case 0x55:
+    case BRO_BARREL_RIDE:
     {
         u32 idx = (obj->keys->held & DPAD_ANY) >> 4;
         u8 dir = gNibbleDirTable[idx];
@@ -652,7 +652,7 @@ void pair_b_state_step(struct Room *obj)
 
     switch (obj->subB->action)
     {
-    case 5:
+    case BRO_HAMMER_SWING:
     {
         u32 group;
         u32 kind;
@@ -661,16 +661,17 @@ void pair_b_state_step(struct Room *obj)
         if (find_obj_contact(obj->subB, 0, obj->entries, obj->entryCount) == 0)
         {
             if (probe_obj_cells(obj->subB, 0) != 0)
-                obj->subB->action = (obj->subB->sprite->frame == 3) ? 6 : 7;
+                obj->subB->action =
+                    (obj->subB->sprite->frame == 3) ? BRO_HAMMER_STOP_HIGH : BRO_HAMMER_STOP_LOW;
         }
         else
         {
-            obj->subB->action = (obj->subB->sprite->frame == 3) ? 8 : 9;
+            obj->subB->action = (obj->subB->sprite->frame == 3) ? BRO_HAMMER_HIT_HIGH : BRO_HAMMER_HIT_LOW;
         }
         slotB = &obj->subB;
         if ((*slotB)->sprite->flags.bits.animDone)
-            (*slotB)->action = 7;
-        if ((s16)(*slotB)->action == 5)
+            (*slotB)->action = BRO_HAMMER_STOP_LOW;
+        if ((*slotB)->action == BRO_HAMMER_SWING)
             break;
         group = (*slotB)->sprite->anim;
         kind = (*slotB)->sprite->frame;
@@ -681,23 +682,23 @@ void pair_b_state_step(struct Room *obj)
         (*slotB)->u.bro.counter = 20;
         break;
     }
-    case 6:
-    case 7:
-    case 8:
-    case 9:
+    case BRO_HAMMER_STOP_HIGH:
+    case BRO_HAMMER_STOP_LOW:
+    case BRO_HAMMER_HIT_HIGH:
+    case BRO_HAMMER_HIT_LOW:
 
         slotB = &obj->subB;
-        if ((s16)(*slotB)->action > 7)
+        if ((*slotB)->action > BRO_HAMMER_STOP_LOW)
             (*slotB)->action -= 2;
         if ((*slotB)->u.bro.counter == 0)
             break;
         if (--(*slotB)->u.bro.counter != 0)
             break;
         obj_start_state(*slotB);
-        (*slotB)->action = 0x55;
+        (*slotB)->action = BRO_BARREL_RIDE;
         obj->subA->u.bro.busy = 0;
         break;
-    case 10:
+    case BRO_HAND_CHARGE:
     {
         struct KeyRecord *keys;
 
@@ -728,18 +729,18 @@ void pair_b_state_step(struct Room *obj)
         if ((*slotB)->u.bro.counter <= 0x3B)
         {
             bro_end_hand(*slotB);
-            (*slotB)->action = 0x55;
+            (*slotB)->action = BRO_BARREL_RIDE;
             obj->subA->u.bro.busy = 0;
             break;
         }
         sound_stop_song((*slotB)->index == 0 ? 0x158 : 0x156);
-        (*slotB)->action = 0xB;
+        (*slotB)->action = BRO_HAND_THROW;
         OBJ_CALL(*slotB, syncFacing, 1);
         (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         play_sound((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         break;
     }
-    case 11:
+    case BRO_HAND_THROW:
 
         slotB = &obj->subB;
         if (!(*slotB)->sprite->flags.bits.animDone)
@@ -750,11 +751,11 @@ void pair_b_state_step(struct Room *obj)
         else
             (*slotB)->u.bro.counter = 0x28;
         obj->subB->state = 0;
-        obj->subB->action = 0xC;
+        obj->subB->action = BRO_HAND_FLAME;
         obj_load_record(obj->subB->u.bro.attached, 5, 0, NULL, 0);
         obj->subB->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
-    case 12:
+    case BRO_HAND_FLAME:
 
         if (obj->subB->u.bro.attached->anim == 5 && obj->subB->u.bro.attached->flags.bits.animDone)
             obj_load_record(obj->subB->u.bro.attached, 6, 0, NULL, 0);
@@ -764,7 +765,7 @@ void pair_b_state_step(struct Room *obj)
         if (--(*slotB)->u.bro.counter != 0)
             break;
         bro_end_hand(*slotB);
-        (*slotB)->action = 0x55;
+        (*slotB)->action = BRO_BARREL_RIDE;
         obj->subA->u.bro.busy = 0;
         break;
     }
@@ -776,28 +777,28 @@ void pair_b_state_step(struct Room *obj)
 
     switch ((obj->subB)->action)
     {
-    case 0x51:
+    case BRO_BARREL_MOUNT_UP:
     {
         struct FieldObj **slot;
 
         slot = &obj->subB;
         if ((*slot)->speedZ < 0)
         {
-            (*slot)->action = obj->subA->action = 0x52;
+            (*slot)->action = obj->subA->action = BRO_BARREL_MOUNT_DOWN;
         }
         if (HIT_ABOVE(*slot))
         {
-            (*slot)->action = obj->subA->action = 0x54;
+            (*slot)->action = obj->subA->action = BRO_BARREL_BLOCKED_DOWN;
             obj_end_move(*slot);
         }
         else if ((*slot)->objSides || (*slot)->tileSides)
         {
-            (*slot)->action = obj->subA->action = 0x53;
+            (*slot)->action = obj->subA->action = BRO_BARREL_BLOCKED_UP;
             obj_end_move(*slot);
         }
         break;
     }
-    case 0x52:
+    case BRO_BARREL_MOUNT_DOWN:
     {
         struct FieldObj **slotB2;
 
@@ -811,10 +812,10 @@ void pair_b_state_step(struct Room *obj)
         obj->inAction = 0;
         (*slotB2)->hasShadow = 0;
         obj->frontBro = 2;
-        (*slotB2)->action = obj->subA->action = 0x55;
+        (*slotB2)->action = obj->subA->action = BRO_BARREL_RIDE;
         break;
     }
-    case 0x55:
+    case BRO_BARREL_RIDE:
 
         obj->subB->posX += obj->subA->posX - obj->subA->prev.posX;
         obj->subB->posY += obj->subA->posY - obj->subA->prev.posY;
@@ -828,29 +829,29 @@ void pair_b_state_step(struct Room *obj)
             break;
         switch (obj->subB->u.bro.slot->action)
         {
-        case 1:
+        case BUTTON_HAMMER:
             bro_swing_hammer(obj->subB, (ROOM_BYTE(obj, 0xFB) >> 2) & 1);
             obj->subA->u.bro.busy = 1;
             break;
-        case 2:
+        case BUTTON_HAND:
             bro_charge_hand(obj->subB);
             obj->subA->u.bro.busy = 1;
             break;
-        case 9:
+        case BUTTON_DISMOUNT_BARREL:
             pair_b_hop_off_a_56(obj);
             break;
         }
         break;
-    case 0x53:
-    case 0x56:
+    case BRO_BARREL_BLOCKED_UP:
+    case BRO_BARREL_DISMOUNT_UP:
 
         if (obj->subB->speedZ < 0)
         {
             obj->subB->action++;
             obj->subA->action++;
         }
-    case 0x54:
-    case 0x57:
+    case BRO_BARREL_BLOCKED_DOWN:
+    case BRO_BARREL_DISMOUNT_DOWN:
 
         if (!obj->orderSwitched && obj_compare_depth(obj->subB, obj->subA) != 0)
         {
@@ -865,8 +866,8 @@ void pair_b_state_step(struct Room *obj)
             break;
         obj_end_move(obj->subB);
         obj_reset_jump(obj->subB);
-        obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 9;
-        obj->subB->action = obj->subA->action = 0;
+        obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_BARREL;
+        obj->subB->action = obj->subA->action = ACTION_STAND;
         obj->subB->u.bro.joined = obj->subA->u.bro.joined = 0;
         obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
         obj->subB->state = 3;

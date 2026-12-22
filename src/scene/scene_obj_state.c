@@ -452,7 +452,7 @@ void init_obj_slots(struct Room *obj)
     MEM_FILL(0, obj->slots, sizeof obj->slots);
     for (slot = 0; slot < 2; slot++)
     {
-        obj->slots[slot].actionSet = 0;
+        obj->slots[slot].actionSet = ACTIONS_NORMAL;
         obj->slots[slot].actionLists[0] = gSlotInitPtrPairs[slot * 2];
         obj->slots[slot].actionLists[1] = gSlotInitPtrPairs[slot * 2 + 1];
         obj->slots[slot].listPos[0] = 0;
@@ -461,7 +461,7 @@ void init_obj_slots(struct Room *obj)
         obj->slots[slot].savedPos[1] = -1;
         obj->slots[slot].savedPosB[0] = -1;
         obj->slots[slot].savedPosB[1] = -1;
-        obj->slots[slot].action = 0;
+        obj->slots[slot].action = BUTTON_JUMP;
         obj->slots[slot].blockReasons = 0;
     }
 }

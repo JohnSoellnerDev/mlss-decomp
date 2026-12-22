@@ -49,7 +49,7 @@ void pair_state_90_start(struct Room *obj)
     zero = 0;
     fa[0] = 0x10;
     fb[0] = 0x10;
-    obj->subB->action = obj->subA->action = 0x90;
+    obj->subB->action = obj->subA->action = BRO_BURN_LUIGI_CHARGE;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->airborne = 1;
@@ -89,7 +89,7 @@ void pair_start_linked_parts(struct Room *obj)
     zero = 0;
     leftFrames[0] = 0x11;
     rightFrames[0] = 0x11;
-    obj->subB->action = obj->subA->action = 0x98;
+    obj->subB->action = obj->subA->action = BRO_ZAP_MARIO_CHARGE;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->airborne = 1;
@@ -120,8 +120,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
     pair_call_entry_routine(obj, obj->subB);
     switch (obj->subB->action)
     {
-    case 0x90:
-    case 0x98:
+    case BRO_BURN_LUIGI_CHARGE:
+    case BRO_ZAP_MARIO_CHARGE:
 
         if (obj->timer26E < 0x3C)
         {
@@ -131,7 +131,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
 
             obj->timer26E++;
             count = 4;
-            if (obj->subB->action == 0x90)
+            if (obj->subB->action == BRO_BURN_LUIGI_CHARGE)
                 entry = gTableEntries90;
             else
                 entry = gTableEntries98;
@@ -166,8 +166,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
             play_sound(obj->subB->index == 0 ? 0x9C : 0x9A, -1);
         }
         break;
-    case 0x91:
-    case 0x99:
+    case BRO_BURN_LUIGI_THROW:
+    case BRO_ZAP_MARIO_THROW:
 
         if (obj->subB->sprite->flags.bits.animDone)
         {
@@ -178,8 +178,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
             obj->subB->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         }
         break;
-    case 0x92:
-    case 0x9A:
+    case BRO_BURN_LUIGI_FLAME:
+    case BRO_ZAP_MARIO_FLAME:
     {
         u8 *rec = (u8 *)obj->subB->u.bro.attached;
 
@@ -194,8 +194,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
         play_sound(obj->subA->index == 0 ? 0x11 : 0x23, -1);
         break;
     }
-    case 0x93:
-    case 0x9B:
+    case BRO_BURN_LUIGI_JUMP:
+    case BRO_ZAP_MARIO_JUMP:
     {
         struct FieldObj **slotA = &obj->subA;
 
@@ -222,8 +222,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
         }
         break;
     }
-    case 0x94:
-    case 0x9C:
+    case BRO_BURN_LUIGI_WAIT:
+    case BRO_ZAP_MARIO_WAIT:
         if (--obj->timer26E == 0)
         {
             obj->subA->dir += 4;
@@ -233,8 +233,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
             obj->subB->action++;
         }
         break;
-    case 0x95:
-    case 0x9D:
+    case BRO_BURN_LUIGI_TURN:
+    case BRO_ZAP_MARIO_TURN:
     {
         struct FieldObj **slotA = &obj->subA;
 
@@ -252,13 +252,13 @@ void pair_b_state_90_9f_step(struct Room *obj)
         }
         break;
     }
-    case 0x96:
-    case 0x9E:
+    case BRO_BURN_LUIGI_COMPLAIN:
+    case BRO_ZAP_MARIO_COMPLAIN:
         if (--obj->timer26E == 0)
             finished = 1;
         break;
-    case 0x97:
-    case 0x9F:
+    case BRO_BURN_LUIGI_BACK:
+    case BRO_ZAP_MARIO_BACK:
     {
         struct FieldObj **slotB = &obj->subB;
 
@@ -272,8 +272,8 @@ void pair_b_state_90_9f_step(struct Room *obj)
                 obj->subB->posY &= ~0xFF;
             }
             obj_end_move(obj->subB);
-            obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0;
-            obj->subB->action = obj->subA->action = 0;
+            obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_NORMAL;
+            obj->subB->action = obj->subA->action = ACTION_STAND;
             obj->subB->u.bro.joined = obj->subA->u.bro.joined = 0;
             obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
             obj->subB->airborne = 0;
@@ -297,9 +297,9 @@ void pair_b_state_90_9f_step(struct Room *obj)
         obj->maySwitch = 1;
         obj->inAction = 0;
         if (obj->subA->index == 0)
-            obj->subA->action = obj->subB->action = 0x9F;
+            obj->subA->action = obj->subB->action = BRO_ZAP_MARIO_BACK;
         else
-            obj->subA->action = obj->subB->action = 0x97;
+            obj->subA->action = obj->subB->action = BRO_BURN_LUIGI_BACK;
         obj->subB->state = 3;
         obj->subA->state = 3;
         if (obj->subA->index == 0)

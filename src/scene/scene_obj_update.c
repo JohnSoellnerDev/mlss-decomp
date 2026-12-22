@@ -335,7 +335,8 @@ void scene_obj_update(struct Room *obj)
     if (obj->phase == ROOM_PLAY)
     {
         if (obj_test_mode(obj, 4) && !obj->changingPlaces && obj->subA->jumpFrame == -1 &&
-            obj->subB->jumpFrame == -1 && obj->subA->action <= 1 && obj->subB->action <= 1)
+            obj->subB->jumpFrame == -1 && obj->subA->action <= ACTION_WALK &&
+            obj->subB->action <= ACTION_WALK)
         {
             if (obj->maySwitch)
             {

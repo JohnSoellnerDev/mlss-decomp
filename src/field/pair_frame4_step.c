@@ -48,12 +48,12 @@ void pair_frame4_step(struct Room *obj)
 
     switch (obj->subB->action)
     {
-    case 0x1D:
-    case 0x1E:
-    case 0x1F:
-    case 0x20:
-    case 0x25:
-    case 0x26:
+    case BRO_SPIN_ON_UP:
+    case BRO_SPIN_ON_DOWN:
+    case BRO_SPIN_BLOCKED_UP:
+    case BRO_SPIN_BLOCKED_DOWN:
+    case BRO_SPIN_OFF_UP:
+    case BRO_SPIN_OFF_DOWN:
         motion_obj_step_motion(obj->subB);
         obj_step_move(obj->subB, obj->entries);
         if (obj->fastMoves)
@@ -62,7 +62,7 @@ void pair_frame4_step(struct Room *obj)
             obj_step_move(obj->subB, obj->entries);
         }
         break;
-    case 0x21:
+    case BRO_SPIN_READY:
     {
         u8 dir;
 
@@ -74,42 +74,42 @@ void pair_frame4_step(struct Room *obj)
         obj->savedDir = dir >> 5;
         break;
     }
-    case 0x22:
+    case BRO_SPIN_LIFT:
         obj->subA->zOffset += 0x200;
         break;
-    case 0x23:
+    case BRO_SPIN_FLY:
         obj->count251--;
         follow_obj_move_step(obj, obj->keys);
         child_forward_obj_step_motion(obj->subA, obj->entries);
         if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
             obj->savedDir = obj->subA->heading >> 5;
         break;
-    case 0x24:
+    case BRO_SPIN_FALL:
         motion_obj_step_motion(obj->subA);
         break;
-    case 0x27:
+    case BRO_SPIN_TO_PEG:
         obj_step_move(obj->subA, obj->entries);
         break;
-    case 0x29:
+    case BRO_SPIN_FROM_PEG:
         obj->count251--;
-    case 0x28:
+    case BRO_SPIN_ON_PEG:
         pad = (obj->keys->held & DPAD_ANY) >> 4;
         if (gTileCodeOffsets[pad * 2] != 0 || gTileCodeOffsets[pad * 2 + 1] != 0)
         {
             obj->spinPad = pad;
             obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
         }
-        if (obj->subB->action == 0x29)
+        if (obj->subB->action == BRO_SPIN_FROM_PEG)
         {
             obj->subA->speedX = obj->subA->moveSpeed * gTileCodeOffsets[obj->spinPad * 2] / 256;
             obj->subA->speedY = obj->subA->moveSpeed * gTileCodeOffsets[obj->spinPad * 2 + 1] / 256;
             child_forward_obj_step_motion(obj->subA, obj->entries);
         }
         break;
-    case 0x2A:
+    case BRO_SPIN_TO_WHIRL:
         obj_step_move(obj->subA, obj->entries);
         break;
-    case 0x2C:
+    case BRO_SPIN_WHIRL_GLIDE:
         follow_obj_move_step(obj, obj->keys);
         child_forward_obj_step_motion(obj->subA, obj->entries);
         if (obj->subA->speedX != 0 || obj->subA->speedY != 0)
@@ -121,25 +121,25 @@ void pair_frame4_step(struct Room *obj)
     obj_check_move_end(obj->subA);
 
     OBJ_CALL(obj->subA, stepTowardGoal);
-    if (obj->subA->action != 0x22)
+    if (obj->subA->action != BRO_SPIN_LIFT)
         update_linked_pos(obj->subA, obj->entries, 0, 0);
 
-    if ((obj->subB->action >= 0x21 && obj->subB->action <= 0x24) ||
-        (obj->subB->action >= 0x27 && obj->subB->action <= 0x29) ||
-        (obj->subB->action >= 0x2A && obj->subB->action <= 0x2C))
+    if ((obj->subB->action >= BRO_SPIN_READY && obj->subB->action <= BRO_SPIN_FALL) ||
+        (obj->subB->action >= BRO_SPIN_TO_PEG && obj->subB->action <= BRO_SPIN_FROM_PEG) ||
+        (obj->subB->action >= BRO_SPIN_TO_WHIRL && obj->subB->action <= BRO_SPIN_WHIRL_GLIDE))
     {
-        if (obj->subB->action > 0x21)
+        if (obj->subB->action > BRO_SPIN_READY)
         {
             if (--obj->spinTimer == 0)
             {
                 obj->subA->dir++;
-                if (obj->subB->action > 0x29)
+                if (obj->subB->action > BRO_SPIN_FROM_PEG)
                 {
                     obj->spinTimer = 2;
                 }
                 else
                 {
-                    obj->spinTimer = obj->subA->action > 0x27 ? 1 : 2;
+                    obj->spinTimer = obj->subA->action > BRO_SPIN_TO_PEG ? 1 : 2;
                     obj->spinTimer <<= obj->underwater;
                 }
             }
@@ -165,14 +165,14 @@ void pair_frame4_step(struct Room *obj)
 
     switch (obj->subB->action)
     {
-    case 0x1D:
+    case BRO_SPIN_ON_UP:
         if (obj->subB->speedZ < 0)
         {
             if (HIT_ABOVE(obj->subB))
             {
                 u16 frames;
 
-                obj->subB->action = obj->subA->action = 0x20;
+                obj->subB->action = obj->subA->action = BRO_SPIN_BLOCKED_DOWN;
                 frames = obj->subB->moveTime;
                 obj_end_move(obj->subB);
                 obj_start_straight_move(obj->subB, MOVE_BY_FRAMES, 0, obj->pixX, obj->pixY, 0, frames);
@@ -180,23 +180,23 @@ void pair_frame4_step(struct Room *obj)
             }
             else
             {
-                obj->subB->action = obj->subA->action = 0x1E;
+                obj->subB->action = obj->subA->action = BRO_SPIN_ON_DOWN;
             }
         }
-        if (obj->subB->action == 0x20)
+        if (obj->subB->action == BRO_SPIN_BLOCKED_DOWN)
             break;
         if (!obj->subB->objSides && !obj->subB->tileSides)
             break;
-        obj->subB->action = obj->subA->action = 0x1F;
+        obj->subB->action = obj->subA->action = BRO_SPIN_BLOCKED_UP;
         obj_end_move(obj->subB);
         break;
-    case 0x1E:
+    case BRO_SPIN_ON_DOWN:
         if (obj_move_running(obj->subB))
             break;
         obj->subB->shadowKind = 0;
-        obj->subB->action = obj->subA->action = 0x21;
+        obj->subB->action = obj->subA->action = BRO_SPIN_READY;
         break;
-    case 0x21:
+    case BRO_SPIN_READY:
         if (obj->fastMoves || obj_test_mode(obj, 0))
         {
             motion_obj_set_move_target(obj->subB, 4, PAIR_JUMP_GRAVITY >> obj->underwater, obj->move100);
@@ -207,7 +207,7 @@ void pair_frame4_step(struct Room *obj)
             obj->subA->heading = obj->subA->dir << 5;
             obj->subA->state = 3;
             obj->subB->linkIndex = obj->subA->linkIndex;
-            obj->subB->action = obj->subA->action = 0x25;
+            obj->subB->action = obj->subA->action = BRO_SPIN_OFF_UP;
             play_sound(0x2B, -1);
         }
         else if (obj_test_mode(obj, 1))
@@ -218,11 +218,11 @@ void pair_frame4_step(struct Room *obj)
             obj->subB->u.bro.canTurn = obj->subA->u.bro.canTurn = 0;
             obj->subB->u.bro.slowdown = obj->subA->u.bro.slowdown = 0;
             obj->subB->state = obj->subA->state = 2;
-            obj->subB->action = obj->subA->action = 0x22;
+            obj->subB->action = obj->subA->action = BRO_SPIN_LIFT;
             play_sound(0x5D, -1);
         }
         break;
-    case 0x22:
+    case BRO_SPIN_LIFT:
     {
         s32 z = obj->subA->posZ;
 
@@ -236,25 +236,25 @@ void pair_frame4_step(struct Room *obj)
         obj->subA->moveSpeed = 0x200 >> (((u32)ROOM_BYTE(obj, 0xFB) << 29) >> 31);
         obj->subA->boxHeight = obj->subA->boxHeight + obj->subB->boxHeight - 0x800;
         obj->subA->tileBoxHeight = obj->subA->tileBoxHeight + obj->subB->tileBoxHeight - 0x800;
-        obj->subB->action = obj->subA->action = 0x23;
+        obj->subB->action = obj->subA->action = BRO_SPIN_FLY;
         break;
     }
-    case 0x29:
+    case BRO_SPIN_FROM_PEG:
         if (obj->subA->u.bro.contactIndex == -1)
         {
             obj->subB->autoPriority = 1;
             obj->subA->autoPriority = 1;
         }
-    case 0x23:
+    case BRO_SPIN_FLY:
         if (!obj->fastMoves && (s8)obj->count251 != 0)
             break;
         obj->subA->followsFloor = 1;
         obj->subA->moveSpeed = obj->move100;
         obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
-        obj->subB->action = obj->subA->action = 0x24;
+        obj->subB->action = obj->subA->action = BRO_SPIN_FALL;
         break;
-    case 0x24:
-    case 0x2C:
+    case BRO_SPIN_FALL:
+    case BRO_SPIN_WHIRL_GLIDE:
     {
         s32 x;
         s32 y;
@@ -289,11 +289,11 @@ void pair_frame4_step(struct Room *obj)
         obj->subA->heading = obj->subA->dir << 5;
         obj->subA->state = 3;
         obj->subB->linkIndex = obj->subA->linkIndex;
-        obj->subB->action = obj->subA->action = 0x25;
+        obj->subB->action = obj->subA->action = BRO_SPIN_OFF_UP;
         play_sound(0x2B, -1);
         break;
     }
-    case 0x1F:
+    case BRO_SPIN_BLOCKED_UP:
         if (obj->subB->speedZ < 0)
         {
             obj_end_move(obj->subB);
@@ -301,14 +301,14 @@ void pair_frame4_step(struct Room *obj)
                                     obj->underwater ? 0xE : 8);
             obj->subB->state = 2;
         }
-    case 0x25:
+    case BRO_SPIN_OFF_UP:
         if (obj->subB->speedZ < 0)
         {
             obj->subB->action++;
             obj->subA->action++;
         }
-    case 0x20:
-    case 0x26:
+    case BRO_SPIN_BLOCKED_DOWN:
+    case BRO_SPIN_OFF_DOWN:
     {
         u8 turn;
         u32 zero;
@@ -327,7 +327,7 @@ void pair_frame4_step(struct Room *obj)
         if (obj->subB->jumpFrame != -1)
             break;
         turn = 0;
-        if (obj->subB->action == 0x26)
+        if (obj->subB->action == BRO_SPIN_OFF_DOWN)
             turn = 1;
         obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = zero = 0;
         obj->subB->action = obj->subA->action = zero;
@@ -341,34 +341,34 @@ void pair_frame4_step(struct Room *obj)
             pair_turn_and_sample(obj, 0);
         break;
     }
-    case 0x27:
+    case BRO_SPIN_TO_PEG:
         if (obj_move_running(obj->subA))
             break;
-        obj->subB->action = obj->subA->action = 0x28;
+        obj->subB->action = obj->subA->action = BRO_SPIN_ON_PEG;
         obj->count251 = 0x14;
         obj->spinTimer = 1;
         break;
-    case 0x28:
+    case BRO_SPIN_ON_PEG:
         if ((gSys.keys[0].pressed & 0xF0) == 0)
             break;
-        obj->subB->action = obj->subA->action = 0x29;
+        obj->subB->action = obj->subA->action = BRO_SPIN_FROM_PEG;
         obj->subA->moveSpeed = 0x300 >> obj->underwater;
         obj->count251 = 0x40;
         sound_stop_song(0x8E);
         play_sound(0x5D, -1);
         break;
-    case 0x2A:
+    case BRO_SPIN_TO_WHIRL:
         if (obj_move_running(obj->subA))
             break;
-        obj->subB->action = obj->subA->action = 0x2B;
+        obj->subB->action = obj->subA->action = BRO_SPIN_WHIRL_UP;
         obj->timer26E = 8;
         obj->speed25A = 0x80;
         break;
-    case 0x2B:
+    case BRO_SPIN_WHIRL_UP:
         obj->subA->zOffset += obj->speed25A;
         if (obj->subA->posZ + obj->subA->zOffset >= obj->spinZ)
         {
-            obj->subB->action = obj->subA->action = 0x2C;
+            obj->subB->action = obj->subA->action = BRO_SPIN_WHIRL_GLIDE;
             obj->subA->followsFloor = 1;
             obj->entries[obj->spinEntry]->autoPriority = 1;
             obj->entries[obj->spinEntry]->updateLevels = 1;
@@ -405,8 +405,8 @@ void pair_start_state_3b(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
     pair_shift_advance(obj, 1);
-    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 6;
-    obj->subB->action = obj->subA->action = 0x3B;
+    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_UNDERGROUND;
+    obj->subB->action = obj->subA->action = BRO_BURY_SWING;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     /* A's flags */

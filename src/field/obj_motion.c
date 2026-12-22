@@ -239,13 +239,13 @@ void obj_update_state(struct FieldObj *obj)
         if (obj->jumpFrame >= 0)
         {
             if (obj->posZ + obj->zOffset >= obj->prev.posZ + obj->prev.zOffset)
-                obj->action = 2;
+                obj->action = ACTION_RISE;
             else
-                obj->action = 3;
+                obj->action = ACTION_FALL;
         }
         else if (obj->speedX || (state = obj->speedY))
         {
-            obj->action = 1;
+            obj->action = ACTION_WALK;
         }
         else
         {

@@ -409,7 +409,7 @@ void follow_obj_move_step(struct Room *obj, struct KeyRecord *keys)
             set_dir_and_offsets(obj, dir);
             return;
         }
-        if (lead->action == 4)
+        if (lead->action == BRO_SWIM)
         {
             lead->speedX = lead->u.bro.prevSpeedX;
             obj->subA->speedY = obj->subA->u.bro.prevSpeedY;
@@ -543,7 +543,7 @@ void obj_anim_tick_queue_tiles(struct Room *obj, u32 idx, s32 count)
     }
     else if (!obj->together && count > 0)
         count--;
-    else if (frame->actionSet == 0x0A)
+    else if (frame->actionSet == ACTIONS_BARREL_RIDE)
         count--;
     frame->listPos[!part->u.bro.leads] = count;
     tiles = obj->gfx->tiles[4];
@@ -602,7 +602,7 @@ void obj_state_tick(struct Room *obj, struct FieldObj *sub)
 
     switch (sub->u.bro.slot->action)
     {
-    case 0:
+    case BUTTON_JUMP:
         if ((obj->pairMove == PAIR_MOVE_NONE || obj->pairMove == PAIR_MOVE_MINI) && obj->underwater)
         {
             sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
@@ -612,7 +612,7 @@ void obj_state_tick(struct Room *obj, struct FieldObj *sub)
         {
             sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
             obj_init_motion(sub, sub->defaultJumpSpeed, sub->defaultGravity, -1);
-            sub->action = 2;
+            sub->action = ACTION_RISE;
             if (sub->index == 0)
                 sfxId = sub->u.bro.mini ? 0x2F : 0x2B;
             else
@@ -620,26 +620,26 @@ void obj_state_tick(struct Room *obj, struct FieldObj *sub)
             play_sound(sfxId, -1);
         }
         break;
-    case 1:
+    case BUTTON_HAMMER:
         sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
         bro_swing_hammer(sub, obj->underwater != 0);
         break;
-    case 2:
+    case BUTTON_HAND:
         sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
         bro_charge_hand(sub);
         break;
-    case 8:
+    case BUTTON_DIG_OUT:
         sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
         if (sub->u.bro.blockIndex != -1 && obj->entries[sub->u.bro.blockIndex]->type == FIELD_OBJ_BARREL)
             pair_switch_active_part(obj, sub);
         else
             pair_sub_jump_state_3e(obj, sub);
         break;
-    case 10:
+    case BUTTON_BREAK_BARREL:
         sub->animSpeed = sub->sprite->animSpeed = obj->animSpeed;
         pair_part_start_move(obj, sub);
         break;
-    case 13:
+    case BUTTON_NONE:
         reset_slot_50(obj);
         break;
     }
@@ -651,14 +651,14 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
 {
     switch (sub->action)
     {
-    case 0x3A:
+    case BRO_SPIT_ALL:
     {
         struct FieldObj *partner;
 
         if (--sub->u.bro.counter != 0)
             break;
-        sub->u.bro.slot->actionSet = sub->u.bro.partner->u.bro.slot->actionSet = 0;
-        sub->action = sub->u.bro.partner->action = 0;
+        sub->u.bro.slot->actionSet = sub->u.bro.partner->u.bro.slot->actionSet = ACTIONS_NORMAL;
+        sub->action = sub->u.bro.partner->action = ACTION_STAND;
         partner = sub->u.bro.partner;
         partner->moveSpeed = obj->move100;
         partner->walkSpeed = sub->moveSpeed = obj->move100;
@@ -676,7 +676,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         pair_turn_and_sample(obj, 0);
         break;
     }
-    case 5:
+    case BRO_HAMMER_SWING:
     {
         u8 contact;
         struct FieldObj *entry;
@@ -693,7 +693,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                 if (sub->u.bro.hasStruck)
                 {
                     if (sub->sprite->frame == 4)
-                        sub->action = 9;
+                        sub->action = BRO_HAMMER_HIT_LOW;
                 }
                 else if (contact != 0)
                 {
@@ -709,15 +709,15 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                         }
                     }
                     else
-                        sub->action = (sub->sprite->frame == 3) ? 8 : 9;
+                        sub->action = (sub->sprite->frame == 3) ? BRO_HAMMER_HIT_HIGH : BRO_HAMMER_HIT_LOW;
                 }
                 else
-                    sub->action = (sub->sprite->frame == 3) ? 6 : 7;
+                    sub->action = (sub->sprite->frame == 3) ? BRO_HAMMER_STOP_HIGH : BRO_HAMMER_STOP_LOW;
             }
             else if (sub->u.bro.hasStruck)
             {
                 if (sub->sprite->frame == 4)
-                    sub->action = 9;
+                    sub->action = BRO_HAMMER_HIT_LOW;
             }
             else if (contact != 0)
             {
@@ -733,14 +733,14 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                     }
                 }
                 else
-                    sub->action = (sub->sprite->frame == 3) ? 8 : 9;
+                    sub->action = (sub->sprite->frame == 3) ? BRO_HAMMER_HIT_HIGH : BRO_HAMMER_HIT_LOW;
             }
             else
-                sub->action = (sub->sprite->frame == 3) ? 6 : 7;
+                sub->action = (sub->sprite->frame == 3) ? BRO_HAMMER_STOP_HIGH : BRO_HAMMER_STOP_LOW;
         }
         if (sub->sprite->flags.bits.animDone)
-            sub->action = 7;
-        if (sub->action == 5)
+            sub->action = BRO_HAMMER_STOP_LOW;
+        if (sub->action == BRO_HAMMER_SWING)
             break;
         sprite = sub->sprite;
         record = sprite->anim;
@@ -759,11 +759,11 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         sub->u.bro.counter = 20;
         break;
     }
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-        if (sub->action > 7)
+    case BRO_HAMMER_STOP_HIGH:
+    case BRO_HAMMER_STOP_LOW:
+    case BRO_HAMMER_HIT_HIGH:
+    case BRO_HAMMER_HIT_LOW:
+        if (sub->action > BRO_HAMMER_STOP_LOW)
             sub->action -= 2;
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
@@ -771,7 +771,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.partner->u.bro.busy = 0;
         }
         break;
-    case 10:
+    case BRO_HAND_CHARGE:
         if (sub->u.bro.counter <= 0x3B)
         {
             const struct CountRecord *rec;
@@ -802,12 +802,12 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             break;
         }
         sound_stop_song(sub->index == 0 ? 0x158 : 0x156);
-        sub->action = 0xB;
+        sub->action = BRO_HAND_THROW;
         OBJ_CALL(sub, syncFacing, 1);
         sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         play_sound(sub->index == 0 ? 0x9C : 0x9A, -1);
         break;
-    case 11:
+    case BRO_HAND_THROW:
         if (!sub->sprite->flags.bits.animDone)
             break;
         if (find_obj_contact(sub, 1, obj->entries, obj->entryCount) || probe_obj_cells(sub, 1))
@@ -815,11 +815,11 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         else
             sub->u.bro.counter = 0x28;
         sub->state = 0;
-        sub->action = 0xC;
+        sub->action = BRO_HAND_FLAME;
         obj_load_record(sub->u.bro.attached, 5, 0, NULL, 0);
         sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
-    case 12:
+    case BRO_HAND_FLAME:
         if (sub->u.bro.attached->anim == 5 && sub->u.bro.attached->flags.bits.animDone)
             obj_load_record(sub->u.bro.attached, 6, 0, NULL, 0);
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
@@ -828,7 +828,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.partner->u.bro.busy = 0;
         }
         break;
-    case 0x3E:
+    case BRO_DIG_OUT:
         if (!sub->sprite->flags.bits.animDone)
             break;
         sub->state = 2;
@@ -837,9 +837,9 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         bro_set_sprite(sub, 0x1002);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
-        sub->action = 0x3F;
+        sub->action = BRO_DIG_OUT_JUMP;
         break;
-    case 0x3F:
+    case BRO_DIG_OUT_JUMP:
     {
         struct FieldObj *partner;
 
@@ -857,17 +857,17 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         obj->inAction = 0;
         obj->maySwitch = 1;
         obj->pairMove = PAIR_MOVE_NONE;
-        sub->u.bro.slot->actionSet = 0;
-        sub->action = 0;
+        sub->u.bro.slot->actionSet = ACTIONS_NORMAL;
+        sub->action = ACTION_STAND;
         sub->u.bro.busy = 0;
         sub->walkSpeed = sub->moveSpeed = obj->move100;
         if ((u8)(sub->u.bro.partner->u.bro.slot->actionSet - 1) <= 1)
-            sub->u.bro.partner->u.bro.slot->nextActionSet = 0;
+            sub->u.bro.partner->u.bro.slot->nextActionSet = ACTIONS_NORMAL;
         else
-            sub->u.bro.partner->u.bro.slot->actionSet = 0;
+            sub->u.bro.partner->u.bro.slot->actionSet = ACTIONS_NORMAL;
         sub->u.bro.partner->u.bro.busy = 0;
         if (obj->together)
-            sub->u.bro.partner->action = 0;
+            sub->u.bro.partner->action = ACTION_STAND;
         partner = sub->u.bro.partner;
         partner->moveSpeed = obj->move100;
         partner->walkSpeed = obj->move100;
@@ -888,22 +888,22 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         }
         break;
     }
-    case 0x46:
+    case BRO_BARREL_ENTER:
         if (--sub->u.bro.counter != 0)
             break;
         bro_set_sprite(sub, 0x1046);
         motion_obj_set_move_target(sub, 0x10, 0x64, obj->move100);
-        sub->action = 0x47;
+        sub->action = BRO_BARREL_ENTER_JUMP;
         break;
-    case 0x47:
+    case BRO_BARREL_ENTER_JUMP:
         motion_obj_step_motion(sub);
         update_linked_pos(sub, obj->entries, 0, 0);
         if (sub->jumpFrame != -1)
             break;
-        sub->action = 0;
+        sub->action = ACTION_STAND;
         sub->u.bro.busy = 0;
         sub->walkSpeed = sub->moveSpeed = 0x100 >> obj->underwater;
-        sub->u.bro.partner->action = 0;
+        sub->u.bro.partner->action = ACTION_STAND;
         sub->u.bro.partner->u.bro.busy = 0;
         obj->inAction = 0;
         if (!obj->together)
@@ -911,7 +911,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         sub->u.bro.partner->walkSpeed = sub->u.bro.partner->moveSpeed = 0x100 >> obj->underwater;
         pair_turn_and_sample(obj, 0);
         break;
-    case 0x48:
+    case BRO_BARREL_BREAK:
         motion_obj_step_motion(sub);
         if (obj->fastMoves)
             motion_obj_step_motion(sub);
@@ -950,14 +950,14 @@ void reset_sub_object(struct Room *obj, struct FieldObj *sub)
     obj->maySwitch = 1;
     obj->pairMove = PAIR_MOVE_NONE;
     sub->u.bro.onlyMeetsBoards = 0;
-    sub->u.bro.slot->actionSet = 0;
-    sub->action = 0;
+    sub->u.bro.slot->actionSet = ACTIONS_NORMAL;
+    sub->action = ACTION_STAND;
     sub->u.bro.busy = 0;
     /* partner in action 1 or 2: clear its sub-step, else its action */
     if ((u8)(sub->u.bro.partner->u.bro.slot->actionSet - 1) <= 1)
-        sub->u.bro.partner->u.bro.slot->nextActionSet = 0;
+        sub->u.bro.partner->u.bro.slot->nextActionSet = ACTIONS_NORMAL;
     else
-        sub->u.bro.partner->u.bro.slot->actionSet = 0;
+        sub->u.bro.partner->u.bro.slot->actionSet = ACTIONS_NORMAL;
     sub->u.bro.inBarrel = 0;
     baseSpeed = obj->move100;
     sub->moveSpeed = baseSpeed;
@@ -976,7 +976,7 @@ void reset_sub_object(struct Room *obj, struct FieldObj *sub)
     {
         struct FieldObj *partner;
 
-        sub->u.bro.partner->action = 0;
+        sub->u.bro.partner->action = ACTION_STAND;
         advance_anim_frame(obj, sub->u.bro.partner, sub->u.bro.leads, 0);
         partner = sub->u.bro.partner;
         partner->moveSpeed = obj->move100;
@@ -997,10 +997,10 @@ void obj_step_if_ready(struct Room *obj, u32 animFlag)
     if (!obj->entering && !obj->inTransition)
     {
         lead = obj->subA;
-        if (!lead->moveHeld && animFlag != 0 && obj->subB->action <= 4)
+        if (!lead->moveHeld && animFlag != 0 && obj->subB->action <= BRO_SWIM)
         {
-            if ((obj->underwater && lead->u.bro.slot->action == 0 && lead->action <= 4) ||
-                obj->subA->action <= 1)
+            if ((obj->underwater && lead->u.bro.slot->action == BUTTON_JUMP && lead->action <= BRO_SWIM) ||
+                obj->subA->action <= ACTION_WALK)
             {
                 if ((obj_test_mode(obj, 0) << 24) != 0)
                 {
@@ -1055,8 +1055,8 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
     u32 spriteId;
 
     if (!obj->entering && !obj->inTransition && !obj->subB->moveHeld && active != 0 &&
-        ((obj->underwater && obj->subB->u.bro.slot->action == 0 && obj->subB->action <= 4) ||
-         obj->subB->action <= 1) &&
+        ((obj->underwater && obj->subB->u.bro.slot->action == BUTTON_JUMP && obj->subB->action <= BRO_SWIM) ||
+         obj->subB->action <= ACTION_WALK) &&
         obj_test_mode(obj, 1))
     {
         if (!obj->together)
@@ -1069,7 +1069,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
         else
         {
             frames = obj->subB->u.bro.slot;
-            if (frames->blocked || frames->action == 0)
+            if (frames->blocked || frames->action == BUTTON_JUMP)
             {
                 if ((obj->pairMove == PAIR_MOVE_NONE || obj->pairMove == PAIR_MOVE_MINI ||
                      obj->pairMove == PAIR_MOVE_UNDERGROUND || obj->pairMove == PAIR_MOVE_BARREL) &&
@@ -1083,7 +1083,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
                     obj_init_motion(obj->subB, obj->subB->defaultJumpSpeed, obj->subB->defaultGravity,
                                     obj->subB->moveSpeed);
-                    obj->subB->action = 2;
+                    obj->subB->action = ACTION_RISE;
                     if (obj->subB->index == 0)
                         spriteId = obj->subB->u.bro.mini ? 0x2F : 0x2B;
                     else
@@ -1091,13 +1091,13 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     play_sound(spriteId, -1);
                 }
             }
-            else if (obj->subA->action == 0 || obj->subA->action == 1)
+            else if (obj->subA->action == ACTION_STAND || obj->subA->action == ACTION_WALK)
             {
                 switch (frames->action)
                 {
-                case 0:
+                case BUTTON_JUMP:
                     break;
-                case 1:
+                case BUTTON_HAMMER:
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
                     if (obj->pairMove == PAIR_MOVE_UNDERGROUND)
                     {
@@ -1107,7 +1107,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     else
                         setup_obj_rates(obj);
                     break;
-                case 2:
+                case BUTTON_HAND:
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
                     if (obj->pairMove == PAIR_MOVE_UNDERGROUND)
                     {
@@ -1117,7 +1117,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     else
                         setup_obj_rates(obj);
                     break;
-                case 4:
+                case BUTTON_HIGH_JUMP:
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
                     if (obj->pairMove == PAIR_MOVE_WATER)
                         pair_start_state_2e(obj);
@@ -1126,14 +1126,14 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     else
                         pair_start_state_10(obj);
                     break;
-                case 3:
+                case BUTTON_SPIN_JUMP:
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
                     if (obj->pairMove == PAIR_MOVE_UNDERGROUND)
                         pair_b_jump_onto_a_40(obj);
                     else
                         pair_start_state_1d(obj);
                     break;
-                case 7:
+                case BUTTON_MOUNT_BARREL:
                     obj->subB->animSpeed = obj->subB->sprite->animSpeed = obj->animSpeed;
                     pair_b_jump_onto_a_51(obj);
                     break;
@@ -1157,7 +1157,7 @@ void setup_obj_rates(struct Room *obj)
     s32 vx;
     s32 vy;
 
-    if (!obj->noCombos && obj->subB->u.bro.slot->action == 1)
+    if (!obj->noCombos && obj->subB->u.bro.slot->action == BUTTON_HAMMER)
     {
         /* A's eight-way direction, turned around, as a 256-step angle */
         angle = (obj->subA->dir ^ 4) << 5;
@@ -1200,7 +1200,7 @@ void dispatch_sub_state(struct Room *obj)
         return;
     switch (obj->subB->u.bro.slot->action)
     {
-    case 1:
+    case BUTTON_HAMMER:
         if (obj->pairMove == PAIR_MOVE_NONE || obj->pairMove == PAIR_MOVE_MINI)
         {
             if (obj->subB->index == 0)
@@ -1225,7 +1225,7 @@ void dispatch_sub_state(struct Room *obj)
         else
             bro_swing_hammer(obj->subB, (ROOM_BYTE(obj, 0xFB) >> 2) & 1);
         break;
-    case 2:
+    case BUTTON_HAND:
         if (obj->pairMove == PAIR_MOVE_NONE)
         {
             if (obj->subB->index == 0)
@@ -2058,8 +2058,8 @@ void pair_ring_pair_step(struct Room *obj)
         obj->timer26E = 4;
         {
             struct FieldObj *subB = obj->subB;
-            obj->subA->action = 0x71;
-            subB->action = 0x71;
+            obj->subA->action = BRO_DASH_SLOW_DOWN;
+            subB->action = BRO_DASH_SLOW_DOWN;
         }
     }
     else

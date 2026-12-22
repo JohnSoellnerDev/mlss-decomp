@@ -33,7 +33,7 @@ extern const u8 gEntryValueRemap[];
 /* Sets both sub-objects of the pair (subA and subB) to state 0xB2. */
 void set_sub_pair_state_b2(struct Room *obj)
 {
-    obj->subB->action = obj->subA->action = 0xB2;
+    obj->subB->action = obj->subA->action = BRO_SURF_STOP;
 }
 
 /* 1 when subA's contactTool is 0x1C or 0x15, otherwise 0. Script condition 8 tests it. */
@@ -54,7 +54,7 @@ u8 wait_sub_a_state_2a_2b(struct Room *obj)
 {
     u16 *flags;
     s32 mask = ~0x180;
-    if (obj->subA->action >= 0x2A && obj->subA->action <= 0x2B)
+    if (obj->subA->action >= BRO_SPIN_TO_WHIRL && obj->subA->action <= BRO_SPIN_WHIRL_UP)
         return 1;
     flags = (u16 *)((u8 *)obj + 0x20A);
     *flags = mask & *flags;
@@ -65,7 +65,7 @@ u8 wait_sub_a_state_2a_2b(struct Room *obj)
  * returns 0. */
 u8 wait_sub_a_state_27_28(struct Room *pair)
 {
-    if (pair->subA->action >= 0x27 && pair->subA->action <= 0x28)
+    if (pair->subA->action >= BRO_SPIN_TO_PEG && pair->subA->action <= BRO_SPIN_ON_PEG)
         return 1;
     pair->iconsForce = 0;
     return 0;
@@ -75,12 +75,11 @@ u8 wait_sub_a_state_27_28(struct Room *pair)
  * 0x1D-0x21 (B jumps over to A's spot), otherwise 0. */
 u8 is_pair_mid_jump(struct Room *pair)
 {
-    u16 state = pair->subA->action;
-    if ((u16)(state - 0x10) <= 8)
+    if (pair->subA->action >= BRO_HIGH_JUMP_ON_UP && pair->subA->action <= BRO_HIGH_JUMP_HOP_DOWN)
     {
         return 1;
     }
-    if ((u16)(state - 0x1D) > 4)
+    if (pair->subA->action < BRO_SPIN_ON_UP || pair->subA->action > BRO_SPIN_READY)
     {
         return 0;
     }
@@ -90,11 +89,11 @@ u8 is_pair_mid_jump(struct Room *pair)
 /* Returns 1 when either sub of the pair has a state above 12, 0 when both are at 12 or below. */
 u8 is_either_sub_above_12(struct Room *pair)
 {
-    if (pair->subA->action > 12)
+    if (pair->subA->action > BRO_HAND_FLAME)
     {
         return 1;
     }
-    if (pair->subB->action > 12)
+    if (pair->subB->action > BRO_HAND_FLAME)
     {
         return 1;
     }
@@ -164,12 +163,11 @@ void reset_pair_slots(struct Room *obj)
  * states 10-12 enter the unlink stage. */
 void advance_sub_a_state(struct Room *obj)
 {
-    u16 state = obj->subA->action;
-    if ((u16)(state - 5) <= 4)
+    if (obj->subA->action >= BRO_HAMMER_SWING && obj->subA->action <= BRO_HAMMER_HIT_LOW)
     {
         obj_start_state(obj->subA);
     }
-    else if ((u16)(state - 0xA) <= 2)
+    else if (obj->subA->action >= BRO_HAND_CHARGE && obj->subA->action <= BRO_HAND_FLAME)
     {
         bro_end_hand(obj->subA);
     }
@@ -183,7 +181,7 @@ u8 entry_table_value(struct Room *obj, u32 idx)
     u32 index = !obj->entries[idx]->u.bro.leads;
     u8 *counters = (u8 *)frames + 0x10;
     u8 value = counters[index];
-    if (obj->entries[idx]->u.bro.leads || !obj->together || frames->actionSet == 0xA)
+    if (obj->entries[idx]->u.bro.leads || !obj->together || frames->actionSet == ACTIONS_BARREL_RIDE)
         value = gEntryValueRemap[value];
     return value;
 }
@@ -263,7 +261,7 @@ void scan_ledge_contact(struct Room *pair, struct FieldObj *sub)
         obj_scan_contacts(sub, &pair->entries[2], pair->entryCount - 2);
         if (obj_probe_ledge(sub) != 0)
         {
-            if (sub->u.bro.slot->actionSet != 7)
+            if (sub->u.bro.slot->actionSet != ACTIONS_UNDERGROUND_TALK)
             {
                 sub->u.bro.slot->blockReasons |= 1;
             }
@@ -464,7 +462,7 @@ void update_obj_pair_anim(struct Room *obj)
             }
             switch (obj->subA->u.bro.slot->actionSet)
             {
-            case 5:
+            case ACTIONS_WATER:
                 if (obj->subA->u.bro.joined)
                 {
                     release_unit(obj, obj->subA);
@@ -474,7 +472,7 @@ void update_obj_pair_anim(struct Room *obj)
                     init_sub_unit_table(obj, obj->subA);
                 }
                 break;
-            case 6:
+            case ACTIONS_UNDERGROUND:
                 if (obj->subA->u.bro.joined)
                 {
                     release_unit(obj, obj->entries[1]);
@@ -489,7 +487,7 @@ void update_obj_pair_anim(struct Room *obj)
                     obj->gfxState = 0;
                 }
                 break;
-            case 9:
+            case ACTIONS_BARREL:
                 if (obj->together)
                 {
                     setup_unit_move(obj, obj->entries[1]);
@@ -499,11 +497,11 @@ void update_obj_pair_anim(struct Room *obj)
                     obj->gfxState = 0;
                 }
                 break;
-            case 10:
+            case ACTIONS_BARREL_RIDE:
                 setup_pair_move_58(obj);
                 break;
-            case 11:
-                if (obj->subB->action > 100)
+            case ACTIONS_MINI:
+                if (obj->subB->action > BRO_MINI_HAND_BACK)
                 {
                     set_unit_table_flags(obj, obj->entries[0]);
                 }
@@ -523,12 +521,12 @@ void update_obj_pair_anim(struct Room *obj)
                     }
                 }
                 break;
-            case 12:
-            case 13:
-            case 14:
-            case 15:
-            case 16:
-            case 17:
+            case ACTIONS_DASH:
+            case ACTIONS_SYNC:
+            case ACTIONS_SQUASH_LUIGI:
+            case ACTIONS_SQUASH_MARIO:
+            case ACTIONS_BURN_LUIGI:
+            case ACTIONS_ZAP_MARIO:
                 obj->gfxState = 0;
                 obj->resetsAction = 1;
                 break;
@@ -558,22 +556,22 @@ static inline u32 is_member_step_state(s32 s)
 {
     switch (s)
     {
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 0xF:
-    case 0x3A:
-    case 0x3E:
-    case 0x3F:
-    case 0x46:
-    case 0x47:
-    case 0x48:
-    case 0x6B:
+    case BRO_HAMMER_SWING:
+    case BRO_HAMMER_STOP_HIGH:
+    case BRO_HAMMER_STOP_LOW:
+    case BRO_HAMMER_HIT_HIGH:
+    case BRO_HAMMER_HIT_LOW:
+    case BRO_HAND_CHARGE:
+    case BRO_HAND_THROW:
+    case BRO_HAND_FLAME:
+    case BRO_BLINK:
+    case BRO_SPIT_ALL:
+    case BRO_DIG_OUT:
+    case BRO_DIG_OUT_JUMP:
+    case BRO_BARREL_ENTER:
+    case BRO_BARREL_ENTER_JUMP:
+    case BRO_BARREL_BREAK:
+    case BRO_MINI_BATTLE:
         return 1;
     default:
         return 0;
@@ -638,13 +636,13 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
 
     switch (sub->action)
     {
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 9:
+    case BRO_HAMMER_SWING:
+    case BRO_HAMMER_STOP_HIGH:
+    case BRO_HAMMER_STOP_LOW:
+    case BRO_HAMMER_HIT_HIGH:
+    case BRO_HAMMER_HIT_LOW:
         break;
-    case 10:
+    case BRO_HAND_CHARGE:
         if (sub->u.bro.counter <= 0x3B)
         {
             sub->u.bro.counter++;
@@ -662,11 +660,11 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.partner->u.bro.busy = 0;
             break;
         }
-        sub->action = 0xB;
+        sub->action = BRO_HAND_THROW;
         OBJ_CALL(sub, syncFacing, 1);
         sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         break;
-    case 11:
+    case BRO_HAND_THROW:
         if (!sub->sprite->flags.bits.animDone)
             break;
         if (find_obj_contact(sub, 1, obj->entries, obj->entryCount) || probe_obj_cells(sub, 1))
@@ -674,11 +672,11 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         else
             sub->u.bro.counter = 0x28;
         sub->state = 0;
-        sub->action = 0xC;
+        sub->action = BRO_HAND_FLAME;
         obj_load_record(sub->u.bro.attached, 5, 0, NULL, 0);
         sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
-    case 12:
+    case BRO_HAND_FLAME:
         if (sub->u.bro.attached->anim == 5 && sub->u.bro.attached->flags.bits.animDone)
             obj_load_record(sub->u.bro.attached, 6, 0, NULL, 0);
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
@@ -687,7 +685,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.partner->u.bro.busy = 0;
         }
         break;
-    case 0x3A:
+    case BRO_SPIT_ALL:
         if (--sub->u.bro.counter == 0)
         {
             bro_set_sprite(sub, 0x1001);
@@ -696,7 +694,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             obj->resetsAction = 1;
         }
         break;
-    case 0x3E:
+    case BRO_DIG_OUT:
         if (!sub->sprite->flags.bits.animDone)
             break;
         sub->state = 2;
@@ -705,9 +703,9 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
         bro_set_sprite(sub, 0x1002);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
-        sub->action = 0x3F;
+        sub->action = BRO_DIG_OUT_JUMP;
         break;
-    case 0x3F:
+    case BRO_DIG_OUT_JUMP:
         sub->u.bro.counter++;
         if (sub->u.bro.counter & ((2 << obj->underwater) >> obj->fastMoves))
             sub->dir++;
@@ -725,10 +723,10 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             }
         }
         break;
-    case 0x46:
-    case 0x47:
+    case BRO_BARREL_ENTER:
+    case BRO_BARREL_ENTER_JUMP:
         break;
-    case 0x48:
+    case BRO_BARREL_BREAK:
         motion_obj_step_motion(sub);
         update_linked_pos(sub, obj->entries, 0, 0);
         OBJ_CALL(sub, syncFacing, 1);
@@ -740,7 +738,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             obj->resetsAction = 1;
         }
         break;
-    case 0x6B:
+    case BRO_MINI_BATTLE:
         step = gKindTable14a8[sub->u.bro.counter / 4];
         last = step & 0x80;
         recA = sub->sprite->anim;
@@ -759,7 +757,7 @@ void step_pair_member(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.counter++;
         }
         break;
-    case 0xF:
+    case BRO_BLINK:
         if (((s8)sub->blinkTimer) == 0)
         {
             obj->gfxState = 0;
@@ -785,44 +783,44 @@ void update_sub_pair_d6ec(struct Room *pair)
 
     switch (pair->subB->action)
     {
-    case 0x10:
-    case 0x11:
-    case 0x12:
-    case 0x13:
-    case 0x17:
-    case 0x18:
-    case 0x1B:
-    case 0x1C:
-    case 0x1D:
-    case 0x1E:
-    case 0x1F:
-    case 0x20:
-    case 0x25:
-    case 0x26:
-    case 0x3B:
-    case 0x40:
-    case 0x41:
-    case 0x42:
-    case 0x43:
-    case 0x44:
-    case 0x45:
-    case 0x51:
-    case 0x52:
-    case 0x53:
-    case 0x54:
-    case 0x56:
-    case 0x57:
-    case 0x59:
-    case 0x5C:
-    case 0x5D:
-    case 0x5E:
-    case 0x5F:
+    case BRO_HIGH_JUMP_ON_UP:
+    case BRO_HIGH_JUMP_ON_DOWN:
+    case BRO_HIGH_JUMP_BLOCKED_UP:
+    case BRO_HIGH_JUMP_BLOCKED_DOWN:
+    case BRO_HIGH_JUMP_HOP_UP:
+    case BRO_HIGH_JUMP_HOP_DOWN:
+    case BRO_HIGH_JUMP_OFF_UP:
+    case BRO_HIGH_JUMP_OFF_DOWN:
+    case BRO_SPIN_ON_UP:
+    case BRO_SPIN_ON_DOWN:
+    case BRO_SPIN_BLOCKED_UP:
+    case BRO_SPIN_BLOCKED_DOWN:
+    case BRO_SPIN_OFF_UP:
+    case BRO_SPIN_OFF_DOWN:
+    case BRO_BURY_SWING:
+    case BRO_BURIED_JUMP_ON_UP:
+    case BRO_BURIED_JUMP_ON_DOWN:
+    case BRO_BURIED_JUMP_BLOCKED_UP:
+    case BRO_BURIED_JUMP_BLOCKED_DOWN:
+    case BRO_BURIED_JUMP_OFF_UP:
+    case BRO_BURIED_JUMP_OFF_DOWN:
+    case BRO_BARREL_MOUNT_UP:
+    case BRO_BARREL_MOUNT_DOWN:
+    case BRO_BARREL_BLOCKED_UP:
+    case BRO_BARREL_BLOCKED_DOWN:
+    case BRO_BARREL_DISMOUNT_UP:
+    case BRO_BARREL_DISMOUNT_DOWN:
+    case BRO_SHRINK_SWING:
+    case BRO_GROW_SWING:
+    case BRO_GROW_FLAT:
+    case BRO_GROW_STRETCH:
+    case BRO_GROW_SETTLE:
         motion_obj_step_motion(pair->subB);
         update_linked_pos(pair->subB, pair->entries, 0, 0);
         break;
-    case 0x19:
-    case 0x1A:
-    case 0x24:
+    case BRO_HIGH_JUMP_FLY_UP:
+    case BRO_HIGH_JUMP_FLY_DOWN:
+    case BRO_SPIN_FALL:
         motion_obj_step_motion(pair->subA);
         update_linked_pos(pair->subA, pair->entries, 0, 0);
         pair->subB->onUpperFloor = pair->subA->onUpperFloor;
@@ -835,16 +833,16 @@ void update_sub_pair_d6ec(struct Room *pair)
         pair->subB->cellX = pair->subA->cellX;
         pair->subB->cellY = pair->subA->cellY;
         break;
-    case 0x65:
-    case 0x66:
-    case 0x67:
-    case 0x68:
-    case 0x69:
-    case 0x6A:
+    case BRO_MINI_JUMP:
+    case BRO_MINI_JUMP_BLOCKED_UP:
+    case BRO_MINI_JUMP_BLOCKED_DOWN:
+    case BRO_MINI_JUMP_LAND:
+    case BRO_MINI_JUMP_OFF_UP:
+    case BRO_MINI_JUMP_OFF_DOWN:
         motion_obj_step_motion(pair->subA);
         update_linked_pos(pair->subA, pair->entries, 0, 0);
         break;
-    case 0x6B:
+    case BRO_MINI_BATTLE:
         /* Advance subA's sprite animation one frame code; the code's low 7 bits pick the sprite id,
          * bit 7 marks the last frame, which ends the pair's action. */
         frameCode = gPairSpriteCodeTable[pair->subA->u.bro.counter / 4];
@@ -866,8 +864,8 @@ void update_sub_pair_d6ec(struct Room *pair)
             pair->subA->u.bro.counter++;
         }
         break;
-    case 0x48:
-    case 0x58:
+    case BRO_BARREL_BREAK:
+    case BRO_BARREL_BATTLE:
         motion_obj_step_motion(pair->subA);
         update_linked_pos(pair->subA, pair->entries, 0, 0);
         if (pair->subA->speedZ < 0)
@@ -877,7 +875,7 @@ void update_sub_pair_d6ec(struct Room *pair)
             pair->resetsAction = 1;
         }
         break;
-    case 0xF:
+    case BRO_BLINK:
         pair->subB->sprite->flags.bits.hold = 1;
         if (((s8)pair->subA->blinkTimer) == -1)
         {

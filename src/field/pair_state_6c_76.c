@@ -58,8 +58,8 @@ static inline void pair_start_anim(struct Room *obj)
 void pair_begin_state_6c(struct Room *obj)
 {
     pair_start_anim(obj);
-    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0xC;
-    obj->subB->action = obj->subA->action = 0x6C;
+    obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_DASH;
+    obj->subB->action = obj->subA->action = BRO_DASH_CHARGE;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->u.bro.onTileCorners = 1;
@@ -98,18 +98,18 @@ void pair_state_6c_76_step(struct Room *obj)
 
     switch (obj->subA->action)
     {
-    case 0x6C:
-    case 0x6D:
-    case 0x6E:
-    case 0x72:
-    case 0x73:
+    case BRO_DASH_CHARGE:
+    case BRO_DASH_THROW:
+    case BRO_DASH_FLAME:
+    case BRO_DASH_CRASH:
+    case BRO_DASH_CRASH_PAUSE:
         break;
-    case 0x6F:
-    case 0x70:
-    case 0x71:
+    case BRO_DASH_SPEED_UP:
+    case BRO_DASH_RUN:
+    case BRO_DASH_SLOW_DOWN:
         if (obj->subA->u.bro.busy)
             break;
-    case 0x74:
+    case BRO_DASH_FALL:
 
         set_dir_and_offsets(obj, obj->subA->heading);
         child_forward_obj_step_motion(obj->subA, obj->entries);
@@ -157,16 +157,17 @@ void pair_state_6c_76_step(struct Room *obj)
         }
         else
         {
-            if ((s16)(*slotA)->action == 0x75)
+            if ((s16)(*slotA)->action == BRO_DASH_LANDED)
                 update_linked_pos(*slotA, obj->entries, 0, 0);
         }
     }
 
-    if (((obj->subA->action >= 0x6F && obj->subA->action <= 0x71) || obj->subA->action == 0x75) &&
+    if (((obj->subA->action >= BRO_DASH_SPEED_UP && obj->subA->action <= BRO_DASH_SLOW_DOWN) ||
+         obj->subA->action == BRO_DASH_LANDED) &&
         obj->subA->jumpFrame >= 0)
     {
         obj->subA->state = 3;
-        obj->subA->action = 0x74;
+        obj->subA->action = BRO_DASH_FALL;
         bro_set_sprite(obj->subA, 0x1002);
 
         obj->subB->followsFloor = 1;
@@ -176,26 +177,26 @@ void pair_state_6c_76_step(struct Room *obj)
     {
         struct FieldObj *a = obj->subA;
 
-        if (a->action == 0x74 && a->jumpFrame == -1)
+        if (a->action == BRO_DASH_FALL && a->jumpFrame == -1)
         {
             a->speedY = 0;
             a->speedX = 0;
-            obj->subA->action = 0x75;
+            obj->subA->action = BRO_DASH_LANDED;
         }
     }
 
     switch (obj->subB->action)
     {
-    case 0x6C:
-    case 0x6D:
-    case 0x6E:
-    case 0x72:
-    case 0x73:
+    case BRO_DASH_CHARGE:
+    case BRO_DASH_THROW:
+    case BRO_DASH_FLAME:
+    case BRO_DASH_CRASH:
+    case BRO_DASH_CRASH_PAUSE:
         break;
-    case 0x6F:
-    case 0x70:
-    case 0x71:
-    case 0x74:
+    case BRO_DASH_SPEED_UP:
+    case BRO_DASH_RUN:
+    case BRO_DASH_SLOW_DOWN:
+    case BRO_DASH_FALL:
         anchor_frame_update(obj);
         child_forward_obj_step_motion(obj->subB, obj->entries);
         break;
@@ -215,14 +216,14 @@ void pair_state_6c_76_step(struct Room *obj)
         OBJ_CALL(*slotB, stepTowardGoal);
         update_linked_pos(*slotB, obj->entries, 0, 0);
         sync_mode_353(obj);
-        if (obj->subA->action <= 0x73 && obj->subA->jumpFrame == -1)
+        if (obj->subA->action <= BRO_DASH_CRASH_PAUSE && obj->subA->jumpFrame == -1)
             (*slotB)->jumpFrame = obj->subA->jumpFrame;
     }
 
     mode = 0;
     switch (obj->subB->action)
     {
-    case 0x6C:
+    case BRO_DASH_CHARGE:
         if (obj->timer26E < 60)
         {
             struct CellRecord *row;
@@ -259,23 +260,23 @@ void pair_state_6c_76_step(struct Room *obj)
             break;
         }
         sound_stop_song(0x158);
-        obj->subB->action = obj->subA->action = 0x6D;
+        obj->subB->action = obj->subA->action = BRO_DASH_THROW;
         OBJ_CALL(obj->subB, syncFacing, 1);
         obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         play_sound(0x9C, -1);
         break;
 
-    case 0x6D:
+    case BRO_DASH_THROW:
 
         if (!obj->subB->sprite->flags.bits.animDone)
             break;
         obj->subB->state = 0;
-        obj->subB->action = obj->subA->action = 0x6E;
+        obj->subB->action = obj->subA->action = BRO_DASH_FLAME;
         obj_load_record(obj->subB->u.bro.attached, 5, 0, NULL, 0);
         obj->subB->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
 
-    case 0x6E:
+    case BRO_DASH_FLAME:
     {
         struct FieldObj *b = obj->subB;
         struct FieldObj *a;
@@ -289,7 +290,7 @@ void pair_state_6c_76_step(struct Room *obj)
         b->walkSpeed = a->walkSpeed = 0x100;
         obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
         obj->timer26E = 4;
-        obj->subA->action = obj->subB->action = 0x6F;
+        obj->subA->action = obj->subB->action = BRO_DASH_SPEED_UP;
         pair_turn_and_sample(obj, 0);
         obj->subB->state = 4;
         obj_load_record(obj->subB->u.bro.attached, 7, 0, NULL, 0);
@@ -302,12 +303,12 @@ void pair_state_6c_76_step(struct Room *obj)
         break;
     }
 
-    case 0x6F:
-    case 0x71:
+    case BRO_DASH_SPEED_UP:
+    case BRO_DASH_SLOW_DOWN:
     {
         struct FieldObj *a = obj->subA;
 
-        if (a->action <= 0x73)
+        if (a->action <= BRO_DASH_CRASH_PAUSE)
         {
             if (obj->fastMoves)
             {
@@ -320,7 +321,7 @@ void pair_state_6c_76_step(struct Room *obj)
             else if (--obj->timer26E == 0)
             {
                 a = obj->subA;
-                a->moveSpeed += (obj->subB->action == 0x6F ? 0x100 : -0x100) >> obj->underwater;
+                a->moveSpeed += (obj->subB->action == BRO_DASH_SPEED_UP ? 0x100 : -0x100) >> obj->underwater;
                 {
                     struct FieldObj *a3;
 
@@ -344,7 +345,7 @@ void pair_state_6c_76_step(struct Room *obj)
                     }
                     else if (a3->moveSpeed == (0x400 >> obj->underwater))
                     {
-                        a3->action = obj->subB->action = 0x70;
+                        a3->action = obj->subB->action = BRO_DASH_RUN;
                     }
                     else
                     {
@@ -355,12 +356,12 @@ void pair_state_6c_76_step(struct Room *obj)
         }
     }
         /* fallthrough */
-    case 0x70:
+    case BRO_DASH_RUN:
 
         if (obj->subB->jumpFrame >= 0)
         {
             obj->subB->state = 3;
-            obj->subB->action = 0x74;
+            obj->subB->action = BRO_DASH_FALL;
             bro_set_sprite(obj->subB, 0x1001);
             break;
         }
@@ -385,7 +386,7 @@ void pair_state_6c_76_step(struct Room *obj)
 
             sound_stop_song(0xDB);
             state = obj->subA->action;
-            if (state == 0x70)
+            if (state == BRO_DASH_RUN)
             {
                 u32 inRange = 0;
                 s16 vx = obj->subA->speedX;
@@ -424,7 +425,7 @@ void pair_state_6c_76_step(struct Room *obj)
                         {
                             if (obj->entries[obj->subA->u.bro.contactIndex]->type == 5)
                             {
-                                obj->subB->action = obj->subA->action = 0x72;
+                                obj->subB->action = obj->subA->action = BRO_DASH_CRASH;
                             }
                             else
                                 mode = 3;
@@ -442,13 +443,13 @@ void pair_state_6c_76_step(struct Room *obj)
                         mode = 3;
                     else if (inRange)
                     {
-                        obj->subB->action = obj->subA->action = 0x72;
+                        obj->subB->action = obj->subA->action = BRO_DASH_CRASH;
                     }
                     else
                         mode = 3;
                 }
 
-                if (obj->subB->action == 0x72)
+                if (obj->subB->action == BRO_DASH_CRASH)
                 {
                     bro_set_sprite(obj->subA, 0x1049);
                     unlink_d54(obj->subB->u.bro.attached);
@@ -459,10 +460,10 @@ void pair_state_6c_76_step(struct Room *obj)
                     obj->timer272 = 8;
                 }
             }
-            else if (state == 0x6F)
+            else if (state == BRO_DASH_SPEED_UP)
                 mode = 3;
         }
-        else if (obj->subB->action == 0x70)
+        else if (obj->subB->action == BRO_DASH_RUN)
         {
             u16 mask = obj->keys->held & DPAD_ANY;
 
@@ -482,24 +483,24 @@ void pair_state_6c_76_step(struct Room *obj)
             if (obj->keys->held & obj->subA->u.bro.slot->button)
                 mode = 1;
         }
-        if (obj->subB->action <= 0x70 && obj->subA->slopeDir)
+        if (obj->subB->action <= BRO_DASH_RUN && obj->subA->slopeDir)
             mode = 1;
         break;
 
-    case 0x72:
+    case BRO_DASH_CRASH:
         if (--obj->timer272 == 0)
             play_sound(0x43, -1);
         if (--obj->timer26E != 0)
             break;
         obj->subB->posX = obj->subA->posX - (gDirVectors[obj->subA->dir * 2] << 4);
         obj->subB->posY = obj->subA->posY - (gDirVectors[obj->subA->dir * 2 + 1] << 4);
-        obj->subB->action = obj->subA->action = 0x73;
+        obj->subB->action = obj->subA->action = BRO_DASH_CRASH_PAUSE;
         obj->timer26E = 20;
         OBJ_CALL(obj->subA, syncFacing, 1);
         serial_schedule(0, 20, 0);
         break;
 
-    case 0x73:
+    case BRO_DASH_CRASH_PAUSE:
         if (--obj->timer26E != 0)
             break;
         {
@@ -512,13 +513,13 @@ void pair_state_6c_76_step(struct Room *obj)
         mode = 3;
         break;
 
-    case 0x74:
+    case BRO_DASH_FALL:
 
         if (obj->subB->jumpFrame == -1)
-            obj->subB->action = 0x75;
+            obj->subB->action = BRO_DASH_LANDED;
         break;
 
-    case 0x76:
+    case BRO_DASH_BACK:
     {
         struct FieldObj **slotB = &obj->subB;
 
@@ -545,7 +546,7 @@ void pair_state_6c_76_step(struct Room *obj)
     }
 
     zero = 0;
-    if (obj->subA->action <= 0x73 && obj->subB->action <= 0x73)
+    if (obj->subA->action <= BRO_DASH_CRASH_PAUSE && obj->subB->action <= BRO_DASH_CRASH_PAUSE)
     {
         try_engage_pair(obj, obj->subA, 1, 1, zero);
         if (FIELD_OBJ_BYTE(obj->subB, 0x35A) & 2)
@@ -554,7 +555,7 @@ void pair_state_6c_76_step(struct Room *obj)
             obj->subB->airborne = obj->subB->u.bro.onTileCorners;
         }
     }
-    if (obj->subA->action == 0x75 && obj->subB->action == 0x75)
+    if (obj->subA->action == BRO_DASH_LANDED && obj->subB->action == BRO_DASH_LANDED)
         mode = 3;
 
     if ((obj->phase <= ROOM_PLAY || obj->phase == ROOM_MENU) && mode != 0)
@@ -570,7 +571,7 @@ void pair_state_6c_76_step(struct Room *obj)
                 b->walkSpeed = a->walkSpeed = a->moveSpeed;
             }
             obj->timer26E = 4;
-            obj->subA->action = obj->subB->action = 0x71;
+            obj->subA->action = obj->subB->action = BRO_DASH_SLOW_DOWN;
         }
         else
         {
@@ -601,12 +602,12 @@ void pair_state_6c_76_step(struct Room *obj)
 
                 obj_start_straight_move(obj->subB, MOVE_BY_SPEED, 0, obj->subA->posX / 0x100,
                                         obj->subA->posY / 0x100, obj->subA->posZ / 0x100, obj->move100);
-                obj->subB->action = obj->subA->action = 0x76;
+                obj->subB->action = obj->subA->action = BRO_DASH_BACK;
             }
             else
             {
-                obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0;
-                obj->subB->action = obj->subA->action = 0;
+                obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_NORMAL;
+                obj->subB->action = obj->subA->action = ACTION_STAND;
                 obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
                 obj->subB->u.bro.joined = obj->subA->u.bro.joined = 0;
                 obj->subB->airborne = 0;
@@ -629,7 +630,7 @@ void pair_state_6c_76_step(struct Room *obj)
         }
     }
 
-    if (obj->subB->action >= 0x6F && obj->subB->action <= 0x71)
+    if (obj->subB->action >= BRO_DASH_SPEED_UP && obj->subB->action <= BRO_DASH_SLOW_DOWN)
         obj->subB->sprite->animSpeed = obj->subB->moveSpeed / 16;
     else
         obj->subB->sprite->animSpeed = obj->animSpeed;

@@ -47,13 +47,13 @@ void pair_state_80_start(struct Room *obj)
 
     if (obj->subA->index == 0)
     {
-        obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0xF;
-        obj->subB->action = obj->subA->action = 0x88;
+        obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_SQUASH_MARIO;
+        obj->subB->action = obj->subA->action = BRO_SQUASH_MARIO_SWING;
     }
     else
     {
-        obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = 0xE;
-        obj->subB->action = obj->subA->action = 0x80;
+        obj->subB->u.bro.slot->actionSet = obj->subA->u.bro.slot->actionSet = ACTIONS_SQUASH_LUIGI;
+        obj->subB->action = obj->subA->action = BRO_SQUASH_LUIGI_SWING;
     }
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
@@ -80,9 +80,8 @@ void pair_state_80_start(struct Room *obj)
  * down and sets slot 0xD6 when it runs out. */
 void pair_b_state_80_8f(struct Room *obj)
 {
-    u16 state = obj->subB->action;
-
-    if ((u16)(state - 0x80) <= 3 || (u16)(state - 0x88) <= 3)
+    if ((obj->subB->action >= BRO_SQUASH_LUIGI_SWING && obj->subB->action <= BRO_SQUASH_LUIGI_RECOVER) ||
+        (obj->subB->action >= BRO_SQUASH_MARIO_SWING && obj->subB->action <= BRO_SQUASH_MARIO_RECOVER))
     {
         u8 group = obj->subA->index;
         struct RampEntry *table;
@@ -104,8 +103,8 @@ void pair_b_state_80_8f(struct Room *obj)
 
     switch (obj->subB->action)
     {
-    case 0x80:
-    case 0x88:
+    case BRO_SQUASH_LUIGI_SWING:
+    case BRO_SQUASH_MARIO_SWING:
     {
         struct FieldObj **slotB = &obj->subB;
 
@@ -128,8 +127,8 @@ void pair_b_state_80_8f(struct Room *obj)
         obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     }
-    case 0x81:
-    case 0x89:
+    case BRO_SQUASH_LUIGI_PAUSE:
+    case BRO_SQUASH_MARIO_PAUSE:
         if (--obj->count270 == 0)
         {
             obj->subA->action++;
@@ -137,8 +136,8 @@ void pair_b_state_80_8f(struct Room *obj)
             obj->subB->state = 0;
         }
         break;
-    case 0x82:
-    case 0x8A:
+    case BRO_SQUASH_LUIGI_LIFT:
+    case BRO_SQUASH_MARIO_LIFT:
 
         obj->subB->zOffset += 0x400;
         if ((obj->count270 += 0x400) > 0x11FF)
@@ -149,8 +148,8 @@ void pair_b_state_80_8f(struct Room *obj)
             obj->subB->sprite->animSpeed = 0xF0;
         }
         break;
-    case 0x83:
-    case 0x8B:
+    case BRO_SQUASH_LUIGI_RECOVER:
+    case BRO_SQUASH_MARIO_RECOVER:
 
         if (obj->subB->state == 0)
         {
@@ -202,8 +201,8 @@ void pair_b_state_80_8f(struct Room *obj)
         }
         obj->timer26E = 8;
         break;
-    case 0x84:
-    case 0x8C:
+    case BRO_SQUASH_LUIGI_WAIT:
+    case BRO_SQUASH_MARIO_WAIT:
         if (--obj->timer26E == 0)
         {
             obj->subA->action++;
@@ -213,8 +212,8 @@ void pair_b_state_80_8f(struct Room *obj)
             obj->subA->state = 1;
         }
         break;
-    case 0x85:
-    case 0x8D:
+    case BRO_SQUASH_LUIGI_TURN:
+    case BRO_SQUASH_MARIO_TURN:
     {
         struct FieldObj **slotA = &obj->subA;
         s32 entry;
@@ -231,8 +230,8 @@ void pair_b_state_80_8f(struct Room *obj)
         play_sound((*slotA)->index == 0 ? 0xF0 : 0xFE, entry);
         break;
     }
-    case 0x86:
-    case 0x8E:
+    case BRO_SQUASH_LUIGI_COMPLAIN:
+    case BRO_SQUASH_MARIO_COMPLAIN:
         if (--obj->timer26E == 0)
         {
             obj->subB->state = obj->subA->state = 3;
@@ -257,8 +256,8 @@ void pair_b_state_80_8f(struct Room *obj)
             obj->subB->action++;
         }
         break;
-    case 0x87:
-    case 0x8F:
+    case BRO_SQUASH_LUIGI_BACK:
+    case BRO_SQUASH_MARIO_BACK:
     {
         struct FieldObj **slotB = &obj->subB;
 

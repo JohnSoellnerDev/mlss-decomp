@@ -65,7 +65,7 @@ void pair_state_77_start(struct Room *obj)
     zero = 0;
     fa[0] = 0xD;
     fb[0] = 0xD;
-    obj->subB->action = obj->subA->action = 0x77;
+    obj->subB->action = obj->subA->action = BRO_SYNC_CHARGE;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->u.bro.joined = obj->subA->u.bro.joined = 1;
     obj->subB->airborne = 1;
@@ -118,8 +118,8 @@ void pair_state_7a_7f(struct Room *obj)
 
     if (obj->phase > ROOM_ENTER)
     {
-        if ((obj->subA->action >= 0x7A && obj->subA->action <= 0x7B) && obj->subB->action > 0x79 &&
-            obj->subB->action <= 0x7B)
+        if ((obj->subA->action >= BRO_SYNC_STAND && obj->subA->action <= BRO_SYNC_WALK) &&
+            obj->subB->action > BRO_SYNC_FLAME && obj->subB->action <= BRO_SYNC_WALK)
         {
             u16 ofsX = 0;
             u16 ofsY = 0;
@@ -140,15 +140,15 @@ void pair_state_7a_7f(struct Room *obj)
             obj->subA->speedY = obj->subB->speedY = ofsY;
             if (ofsX != 0 || ofsY != 0)
             {
-                obj->subA->action = obj->subB->action = 0x7B;
+                obj->subA->action = obj->subB->action = BRO_SYNC_WALK;
                 obj->subA->heading = obj->subB->heading = dir;
             }
             else
             {
-                obj->subA->action = obj->subB->action = 0x7A;
+                obj->subA->action = obj->subB->action = BRO_SYNC_STAND;
             }
         }
-        else if (obj->subA->action == 0x7D || obj->subB->action == 0x7D)
+        else if (obj->subA->action == BRO_SYNC_FOLLOW || obj->subB->action == BRO_SYNC_FOLLOW)
         {
             anchor_frame_update(obj);
         }
@@ -164,9 +164,9 @@ void pair_state_7a_7f(struct Room *obj)
             u8 zero = 0;
             u8 engaged;
 
-            engaged = try_engage_pair(obj, obj->subA, obj->subA->action == 0x7B, 1, zero);
+            engaged = try_engage_pair(obj, obj->subA, obj->subA->action == BRO_SYNC_WALK, 1, zero);
             if (engaged == 0)
-                try_engage_pair(obj, obj->subB, obj->subA->action == 0x7B, 1, engaged);
+                try_engage_pair(obj, obj->subB, obj->subA->action == BRO_SYNC_WALK, 1, engaged);
         }
         {
             struct FieldObj *lead;
@@ -174,7 +174,7 @@ void pair_state_7a_7f(struct Room *obj)
             s32 x;
             s32 y;
 
-            if (obj->subB->action == 0x7C || obj->subB->action > 0x7D)
+            if (obj->subB->action == BRO_SYNC_FALL || obj->subB->action > BRO_SYNC_FOLLOW)
             {
                 lead = obj->subB;
                 follow = obj->subA;
@@ -196,7 +196,7 @@ void pair_state_7a_7f(struct Room *obj)
             y = follow->posY;
             pair_call_entry_routine(obj, follow);
             OBJ_CALL(follow, stepTowardGoal);
-            if (follow->action == 0x7D && HIT_TILE(follow))
+            if (follow->action == BRO_SYNC_FOLLOW && HIT_TILE(follow))
             {
                 follow->posX = lead->posX;
                 follow->posY = lead->posY;
@@ -218,18 +218,18 @@ void pair_state_7a_7f(struct Room *obj)
 
     switch (obj->subA->action)
     {
-    case 0x7C:
+    case BRO_SYNC_FALL:
         if (obj->subA->jumpFrame == -1)
-            obj->subA->action = 0x7E;
-        else if (obj->subB->action == 0x7D)
+            obj->subA->action = BRO_SYNC_LANDED;
+        else if (obj->subB->action == BRO_SYNC_FOLLOW)
             queue_sub_motion(obj);
         break;
-    case 0x7D:
+    case BRO_SYNC_FOLLOW:
         if (obj->subA->jumpFrame >= 0)
         {
             struct FieldObj *a2;
 
-            obj->subA->action = 0x7C;
+            obj->subA->action = BRO_SYNC_FALL;
             a2 = obj->subA;
             a2->speedY = settle;
             a2->speedX = settle;
@@ -239,18 +239,18 @@ void pair_state_7a_7f(struct Room *obj)
 
     switch (obj->subB->action)
     {
-    case 0x7C:
+    case BRO_SYNC_FALL:
         if (obj->subB->jumpFrame == -1)
-            obj->subB->action = 0x7E;
-        else if (obj->subA->action == 0x7D)
+            obj->subB->action = BRO_SYNC_LANDED;
+        else if (obj->subA->action == BRO_SYNC_FOLLOW)
             queue_sub_motion(obj);
         break;
-    case 0x7D:
+    case BRO_SYNC_FOLLOW:
         if (obj->subB->jumpFrame >= 0)
         {
             struct FieldObj *b2;
 
-            obj->subB->action = 0x7C;
+            obj->subB->action = BRO_SYNC_FALL;
             b2 = obj->subB;
             b2->speedY = 0;
             b2->speedX = 0;
@@ -258,7 +258,7 @@ void pair_state_7a_7f(struct Room *obj)
         break;
     }
 
-    if (obj->subA->action == 0x7E && obj->subB->action == 0x7E)
+    if (obj->subA->action == BRO_SYNC_LANDED && obj->subB->action == BRO_SYNC_LANDED)
     {
         settle = 2;
     }
@@ -270,7 +270,7 @@ void pair_state_7a_7f(struct Room *obj)
     {
         switch (obj->subB->action)
         {
-        case 0x77:
+        case BRO_SYNC_CHARGE:
             if (obj->timer26E <= 0x3B)
             {
                 struct TimerEntry *entry;
@@ -306,21 +306,21 @@ void pair_state_7a_7f(struct Room *obj)
                 break;
             }
             sound_stop_song(0x156);
-            obj->subB->action = obj->subA->action = 0x78;
+            obj->subB->action = obj->subA->action = BRO_SYNC_THROW;
             OBJ_CALL(obj->subB, syncFacing, 1);
             obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             play_sound(0xDA, -1);
             break;
-        case 0x78:
+        case BRO_SYNC_THROW:
 
             if (!obj->subB->sprite->flags.bits.animDone)
                 break;
             obj->subB->state = 0;
-            obj->subB->action = obj->subA->action = 0x79;
+            obj->subB->action = obj->subA->action = BRO_SYNC_FLAME;
             obj_load_record(obj->subB->u.bro.attached, 5, 0, NULL, 0);
             obj->subB->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
             break;
-        case 0x79:
+        case BRO_SYNC_FLAME:
         {
             struct FieldObj **slotB = &obj->subB;
             struct FieldObj **entry;
@@ -331,7 +331,7 @@ void pair_state_7a_7f(struct Room *obj)
             if (!(*slotB)->u.bro.attached->flags.bits.animDone)
                 break;
             (*slotB)->u.bro.busy = obj->subA->u.bro.busy = 0;
-            obj->subA->action = (*slotB)->action = 0x7A;
+            obj->subA->action = (*slotB)->action = BRO_SYNC_STAND;
             pair_turn_and_sample(obj, 0);
             obj->subA->state = 1;
             (*slotB)->state = 2;
@@ -352,8 +352,8 @@ void pair_state_7a_7f(struct Room *obj)
             obj->flying = 0;
             break;
         }
-        case 0x7A:
-        case 0x7B:
+        case BRO_SYNC_STAND:
+        case BRO_SYNC_WALK:
         {
             struct FieldObj **slotB;
 
@@ -365,17 +365,17 @@ void pair_state_7a_7f(struct Room *obj)
 
             if (obj->subA->jumpFrame >= 0)
             {
-                obj->subA->action = 0x7C;
+                obj->subA->action = BRO_SYNC_FALL;
             }
             else if (obj->subB->jumpFrame >= 0)
             {
                 pair_turn_and_sample(obj, 1);
-                obj->subA->action = 0x7D;
+                obj->subA->action = BRO_SYNC_FOLLOW;
                 obj->catchUp = 1;
             }
             if (obj->subB->jumpFrame >= 0)
             {
-                obj->subB->action = 0x7C;
+                obj->subB->action = BRO_SYNC_FALL;
             }
             else if (obj->subA->jumpFrame >= 0)
             {
@@ -387,7 +387,7 @@ void pair_state_7a_7f(struct Room *obj)
                     obj->subB->zOffset = obj->subA->zOffset;
                 }
                 pair_turn_and_sample(obj, 0);
-                obj->subB->action = 0x7D;
+                obj->subB->action = BRO_SYNC_FOLLOW;
                 obj->catchUp = 1;
             }
 
@@ -413,7 +413,7 @@ void pair_state_7a_7f(struct Room *obj)
                     obj->subB->u.bro.insideObj = 0;
             }
 
-            if (obj->subA->action > 0x7B || obj->subB->action > 0x7B)
+            if (obj->subA->action > BRO_SYNC_WALK || obj->subB->action > BRO_SYNC_WALK)
             {
                 slotB = &obj->subB;
                 bro_set_sprite(*slotB, 0x1002);
@@ -440,7 +440,7 @@ void pair_state_7a_7f(struct Room *obj)
             settle = 2;
             break;
         }
-        case 0x7F:
+        case BRO_SYNC_BACK:
         {
             struct FieldObj **slotB = &obj->subB;
 
@@ -490,15 +490,15 @@ void pair_state_7a_7f(struct Room *obj)
             obj->subA->speedY = obj->subB->speedY = 0;
             obj_start_straight_move(obj->subB, 1, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100,
                                     (obj->subA->posZ + obj->subA->zOffset) / 0x100, obj->move100);
-            obj->subB->action = obj->subA->action = 0x7F;
+            obj->subB->action = obj->subA->action = BRO_SYNC_BACK;
         }
         else
         {
             u8 *fb = (u8 *)obj->subB->u.bro.slot;
 
-            obj->subA->u.bro.slot->actionSet = 0;
+            obj->subA->u.bro.slot->actionSet = ACTIONS_NORMAL;
             fb[0] = 0;
-            obj->subB->action = obj->subA->action = 0;
+            obj->subB->action = obj->subA->action = ACTION_STAND;
             obj->subB->u.bro.busy = obj->subA->u.bro.busy = 0;
             obj->subB->u.bro.joined = obj->subA->u.bro.joined = 0;
             obj->subB->airborne = 0;

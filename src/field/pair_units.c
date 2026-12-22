@@ -52,7 +52,7 @@ void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
     brother->u.bro.underground = 0;
     brother->passesHardFloor = 1;
     brother->passesLedges = 1;
-    brother->action = 0x3E;
+    brother->action = BRO_DIG_OUT;
     brother->u.bro.busy = 1;
     brother->spriteOfsY = 0;
     brother->u.bro.drawnBelowAll = 0;
@@ -84,12 +84,12 @@ void set_unit_table_flags(struct Room *obj, struct FieldObj *unit)
     update_pair_facing(obj, 1, 1);
 
     unit->state = 0;
-    unit->action = 0x6B;
+    unit->action = BRO_MINI_BATTLE;
     unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
     if (unit->u.bro.joined)
     {
-        unit->u.bro.partner->action = 0x6B;
+        unit->u.bro.partner->action = BRO_MINI_BATTLE;
         unit->u.bro.partner->u.bro.busy = 1;
         unit->u.bro.partner->spriteOfsY = 0;
     }
@@ -105,12 +105,12 @@ void set_unit_table_flags(struct Room *obj, struct FieldObj *unit)
 void setup_unit_move(struct Room *obj, struct FieldObj *unit)
 {
     update_pair_facing(obj, 1, 1);
-    unit->action = 0x48;
+    unit->action = BRO_BARREL_BREAK;
     unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
     if (unit->u.bro.joined)
     {
-        unit->u.bro.partner->action = 0x48;
+        unit->u.bro.partner->action = BRO_BARREL_BREAK;
         unit->u.bro.partner->u.bro.busy = 1;
         unit->u.bro.partner->spriteOfsY = 0;
     }
@@ -129,7 +129,7 @@ void setup_unit_move(struct Room *obj, struct FieldObj *unit)
 void setup_pair_move_58(struct Room *obj)
 {
     update_pair_facing(obj, 1, 1);
-    obj->subB->action = obj->subA->action = 0x58;
+    obj->subB->action = obj->subA->action = BRO_BARREL_BATTLE;
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
     obj->subB->spriteOfsY = obj->subA->spriteOfsY = 0;
     bro_set_sprite(obj->subA, 0x1002);
@@ -149,7 +149,7 @@ void setup_pair_move_58(struct Room *obj)
 void init_sub_unit_table(struct Room *obj, struct FieldObj *unit)
 {
     update_pair_facing(obj, 1, 1);
-    unit->action = 0x3A;
+    unit->action = BRO_SPIT_ALL;
     unit->u.bro.busy = 1;
     unit->spriteOfsY = 0;
     unit->state = 4;
@@ -171,9 +171,9 @@ void release_unit(struct Room *obj, struct FieldObj *unit)
     s32 id;
     struct Sprite *sprite;
 
-    unit->action = 0xF;
+    unit->action = BRO_BLINK;
     if (unit->u.bro.joined)
-        unit->u.bro.partner->action = 0xF;
+        unit->u.bro.partner->action = BRO_BLINK;
     for (i = 0; i < 8; i++)
         obj_release_oam(obj->shots[i]);
     if (unit->index == 0)

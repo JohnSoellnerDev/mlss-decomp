@@ -39,11 +39,11 @@ void init_sub_pair(struct Room *obj)
 
     if (obj->subA->index == 0)
     {
-        obj->subB->action = obj->subA->action = 0x61;
+        obj->subB->action = obj->subA->action = BRO_MINI_HAND_CHARGE;
     }
     else
     {
-        obj->subB->action = obj->subA->action = 0x4D;
+        obj->subB->action = obj->subA->action = BRO_BARREL_HAND_CHARGE;
     }
 
     obj->subB->u.bro.busy = obj->subA->u.bro.busy = 1;
@@ -72,8 +72,8 @@ void pair_b_state_4d_64_step(struct Room *pair)
 {
     switch (pair->subB->action)
     {
-    case 0x4D:
-    case 0x61:
+    case BRO_BARREL_HAND_CHARGE:
+    case BRO_MINI_HAND_CHARGE:
 
         if (pair->timer26E < 0x3C)
         {
@@ -83,7 +83,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
 
             pair->timer26E++;
             count = 4;
-            if (pair->subB->action == 0x90)
+            if (pair->subB->action == BRO_BURN_LUIGI_CHARGE)
                 entry = gTableEntries904d;
             else
                 entry = gTableEntriesOther4d;
@@ -125,8 +125,8 @@ void pair_b_state_4d_64_step(struct Room *pair)
             play_sound(pair->subB->index == 0 ? 0x9C : 0x9A, -1);
         }
         break;
-    case 0x4E:
-    case 0x62:
+    case BRO_BARREL_HAND_THROW:
+    case BRO_MINI_HAND_THROW:
 
         if (pair->subB->sprite->flags.bits.animDone)
         {
@@ -138,8 +138,8 @@ void pair_b_state_4d_64_step(struct Room *pair)
             pair->subB->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         }
         break;
-    case 0x4F:
-    case 0x63:
+    case BRO_BARREL_HAND_FLAME:
+    case BRO_MINI_HAND_FLAME:
 
         if (pair->subB->u.bro.attached->anim == 5 && pair->subB->u.bro.attached->flags.bits.animDone)
             obj_load_record(pair->subB->u.bro.attached, 6, 0, NULL, 0);
@@ -155,8 +155,8 @@ void pair_b_state_4d_64_step(struct Room *pair)
             sound_stop_song(pair->subB->index == 0 ? 0x157 : 0x87);
         }
         break;
-    case 0x50:
-    case 0x64:
+    case BRO_BARREL_HAND_BACK:
+    case BRO_MINI_HAND_BACK:
     {
         struct FieldObj **slot = &pair->subB;
 
@@ -173,7 +173,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
                 pair->subB->posY &= ~0xFF;
             }
             obj_end_move(*slotB);
-            (*slotB)->action = pair->subA->action = 0;
+            (*slotB)->action = pair->subA->action = ACTION_STAND;
             (*slotB)->u.bro.busy = pair->subA->u.bro.busy = 0;
             (*slotB)->u.bro.joined = pair->subA->u.bro.joined = 0;
             (*slotB)->airborne = 0;

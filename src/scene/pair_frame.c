@@ -257,11 +257,11 @@ void pair_set_mode(struct Room *obj, u32 mode, u32 flag)
         break;
     }
     obj->flying = 0;
-    obj->subA->action = 0;
+    obj->subA->action = ACTION_STAND;
     obj->subA->state = 3;
-    if (obj->together || obj->subB->action > 12)
+    if (obj->together || obj->subB->action > BRO_HAND_FLAME)
     {
-        obj->subB->action = 0;
+        obj->subB->action = ACTION_STAND;
         obj->subB->state = 3;
     }
     unlink_d54(obj->subA->u.bro.attached);
@@ -366,13 +366,13 @@ void update_sub_objects(struct Room *pair)
     {
         if ((!pair->subA->u.bro.mini && !pair->subA->u.bro.underground && !pair->subA->u.bro.waterFilled &&
              !pair->subA->u.bro.inBarrel) &&
-            pair->subA->action == 0 && gParty->bros[pair->subA->index].hp <= 1)
+            pair->subA->action == ACTION_STAND && gParty->bros[pair->subA->index].hp <= 1)
             obj_start_state_4(pair->subA);
         else if (pair->subA->u.bro.exhausted)
             bro_end_exhausted(pair->subA);
         if ((!pair->subB->u.bro.mini && !pair->subB->u.bro.underground && !pair->subB->u.bro.waterFilled &&
              !pair->subB->u.bro.inBarrel) &&
-            pair->subB->action == 0 && gParty->bros[pair->subB->index].hp <= 1)
+            pair->subB->action == ACTION_STAND && gParty->bros[pair->subB->index].hp <= 1)
             obj_start_state_4(pair->subB);
         else if (pair->subB->u.bro.exhausted)
             bro_end_exhausted(pair->subB);
@@ -424,16 +424,16 @@ void pair_frame_update(struct Room *room)
     if (room->underwater && !(room->subA->moveMode || room->subA->moveHeld) &&
         !(room->subB->moveMode || room->subB->moveHeld))
     {
-        if (room->subA->action <= 1)
+        if (room->subA->action <= ACTION_WALK)
             room->subA->u.bro.maxZ = room->subA->posZ + 0x1E00;
-        if (room->subB->action <= 1)
+        if (room->subB->action <= ACTION_WALK)
             room->subB->u.bro.maxZ = room->subB->posZ + 0x1E00;
-        if (room->subA->action == 4 && room->subB->action == 4)
+        if (room->subA->action == BRO_SWIM && room->subB->action == BRO_SWIM)
         {
             room->subA->walkSpeed = 0x200;
             room->subB->walkSpeed = 0x200;
         }
-        else if (room->subA->action <= 1 || room->subB->action <= 1)
+        else if (room->subA->action <= ACTION_WALK || room->subB->action <= ACTION_WALK)
         {
             room->subA->walkSpeed = 0x100;
             room->subB->walkSpeed = 0x100;
@@ -458,20 +458,20 @@ void pair_frame_update(struct Room *room)
     {
         switch (room->subA->action)
         {
-        case 5:
-        case 6:
-        case 7:
-        case 8:
-        case 9:
-        case 10:
-        case 11:
-        case 12:
-        case 58:
-        case 62:
-        case 63:
-        case 70:
-        case 71:
-        case 72:
+        case BRO_HAMMER_SWING:
+        case BRO_HAMMER_STOP_HIGH:
+        case BRO_HAMMER_STOP_LOW:
+        case BRO_HAMMER_HIT_HIGH:
+        case BRO_HAMMER_HIT_LOW:
+        case BRO_HAND_CHARGE:
+        case BRO_HAND_THROW:
+        case BRO_HAND_FLAME:
+        case BRO_SPIT_ALL:
+        case BRO_DIG_OUT:
+        case BRO_DIG_OUT_JUMP:
+        case BRO_BARREL_ENTER:
+        case BRO_BARREL_ENTER_JUMP:
+        case BRO_BARREL_BREAK:
             update_sub_state(room, room->subA);
             break;
         default:
@@ -479,7 +479,7 @@ void pair_frame_update(struct Room *room)
             {
                 struct FieldObj *s = room->subA;
 
-                if (s->action == 3 || s->action == 4)
+                if (s->action == ACTION_FALL || s->action == BRO_SWIM)
                 {
                     s32 floor = room->underwater ? -0x200 : 0;
 
@@ -488,7 +488,7 @@ void pair_frame_update(struct Room *room)
                 }
             }
             child_forward_obj_step_motion(room->subA, room->entries);
-            if (room->subA->action == 4 && !(room->subA->moveMode || room->subA->moveHeld))
+            if (room->subA->action == BRO_SWIM && !(room->subA->moveMode || room->subA->moveHeld))
             {
                 if (room->subA->state == 4 && room->subA->sprite->flags.bits.animDone &&
                     --room->subA->u.bro.counter == 0)
@@ -500,7 +500,7 @@ void pair_frame_update(struct Room *room)
         }
         if (!room->entering)
             update_sub_frame(room, room->subA);
-        if (room->subA->u.bro.mini && room->subA->action <= 4)
+        if (room->subA->u.bro.mini && room->subA->action <= BRO_SWIM)
         {
             hit = obj_find_hit_entry(room, room->subA);
             if (hit != -1)
@@ -549,25 +549,25 @@ void pair_frame_update(struct Room *room)
             if (!(s->idOverridden || s->prevIdOverridden))
             {
                 s->animSpeed = s->sprite->animSpeed =
-                    (s->action == 1) ? (s->moveSpeed / 32) : room->animSpeed;
+                    (s->action == ACTION_WALK) ? (s->moveSpeed / 32) : room->animSpeed;
             }
         }
         switch (room->subB->action)
         {
-        case 5:
-        case 6:
-        case 7:
-        case 8:
-        case 9:
-        case 10:
-        case 11:
-        case 12:
-        case 58:
-        case 62:
-        case 63:
-        case 70:
-        case 71:
-        case 72:
+        case BRO_HAMMER_SWING:
+        case BRO_HAMMER_STOP_HIGH:
+        case BRO_HAMMER_STOP_LOW:
+        case BRO_HAMMER_HIT_HIGH:
+        case BRO_HAMMER_HIT_LOW:
+        case BRO_HAND_CHARGE:
+        case BRO_HAND_THROW:
+        case BRO_HAND_FLAME:
+        case BRO_SPIT_ALL:
+        case BRO_DIG_OUT:
+        case BRO_DIG_OUT_JUMP:
+        case BRO_BARREL_ENTER:
+        case BRO_BARREL_ENTER_JUMP:
+        case BRO_BARREL_BREAK:
             update_sub_state(room, room->subB);
             break;
         default:
@@ -575,7 +575,7 @@ void pair_frame_update(struct Room *room)
             {
                 struct FieldObj *s = room->subB;
 
-                if (s->action == 3 || s->action == 4)
+                if (s->action == ACTION_FALL || s->action == BRO_SWIM)
                 {
                     s32 floor = room->underwater ? -0x200 : 0;
 
@@ -584,7 +584,7 @@ void pair_frame_update(struct Room *room)
                 }
             }
             child_forward_obj_step_motion(room->subB, room->entries);
-            if (room->subB->action == 4 && !(room->subB->moveMode || room->subB->moveHeld))
+            if (room->subB->action == BRO_SWIM && !(room->subB->moveMode || room->subB->moveHeld))
             {
                 if (room->subB->state == 4 && room->subB->sprite->flags.bits.animDone &&
                     --room->subB->u.bro.counter == 0)
@@ -714,13 +714,14 @@ void pair_frame_update(struct Room *room)
         obj_shift_state_slots(room->subA);
         obj_shift_state_slots(room->subB);
     }
-    if (room->subA->action <= 4)
+    if (room->subA->action <= BRO_SWIM)
         bro_update_action(room->subA, room->underwater != 0);
-    if (room->subB->action <= 4)
+    if (room->subB->action <= BRO_SWIM)
         bro_update_action(room->subB, room->underwater != 0);
     if (room->underwater && room->together && !(room->subA->moveMode || room->subA->moveHeld) &&
-        !(room->subB->moveMode || room->subB->moveHeld) && room->subA->action <= 1 &&
-        room->subB->action <= 1 && (room->subA->prev.action == 4 || room->subB->prev.action == 4))
+        !(room->subB->moveMode || room->subB->moveHeld) && room->subA->action <= ACTION_WALK &&
+        room->subB->action <= ACTION_WALK &&
+        (room->subA->prev.action == BRO_SWIM || room->subB->prev.action == BRO_SWIM))
         pair_turn_and_sample(room, 0);
 }
 

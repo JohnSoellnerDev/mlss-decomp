@@ -214,8 +214,8 @@ s8 check_object_condition(struct ScriptTask *owner, struct ScriptThread *thread,
         }
         break;
     case 5:
-        if (SCRIPT_ROOM(owner)->subA->u.bro.slot->actionSet == 9 ||
-            SCRIPT_ROOM(owner)->subB->u.bro.slot->actionSet == 9)
+        if (SCRIPT_ROOM(owner)->subA->u.bro.slot->actionSet == ACTIONS_BARREL ||
+            SCRIPT_ROOM(owner)->subB->u.bro.slot->actionSet == ACTIONS_BARREL)
         {
             thread->pc = *cmds;
         }
