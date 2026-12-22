@@ -6231,8 +6231,8 @@
 0816909C border_emote_step thumb
 081690CC border_emote_destroy thumb
 081690E0 border_emote_init thumb
-08169148 rope_middle_x thumb
-0816917C rope_middle_z thumb
+08169148 rope_middle_z thumb
+0816917C rope_middle_x thumb
 081691AC rope_touches thumb
 081691EC rope_step thumb
 08169210 rope_destroy thumb
@@ -8078,7 +8078,7 @@
 08213BC8 gHeapTagDialogFrame data size=8
 08213BD0 gHeapTagDialogTiles data size=8
 08213BD8 gHeapTagDialogPrinter data size=8
-08213BE0 gJumpRopeFillTile data
+08213BE0 gDialogEmptyTile data
 08213C00 gWindowTileGraphics data size=60
 08213C60 gHeapTagRopeCode data size=8
 08213C68 gHeapTagBorderFlag data size=8

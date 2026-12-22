@@ -1,6 +1,6 @@
 /* agbcc: -fno-builtin */
-/* Jump-rope minigame: its text windows and tiles, rope and grid lines, the turners and
- * brothers, shots and orbiters, and the screen state machine. */
+/* The text window and the tile canvas of the minigames, and two games: "Border Jump" at the border to the Beanbean
+   Kingdom, and "Chuckola Bounce" in Winkle Colosseum. */
 
 #include <string.h>
 #include "global.h"
@@ -35,27 +35,67 @@
 
 #define TEXT_GAME_OVER 0x11C1BC /* said in both games */
 
-// Text codes: 0xFF00 | code (any other character prints).
+/* The colors of the canvas the rope is drawn on */
+#define ROPE_COLOR_SHADOW 1
+#define ROPE_COLOR_DARK 2
+#define ROPE_COLOR_LIGHT 3
+
+/* What text_print_char returns for a text code: DLG_CODE | code, with the code in the lower five bits */
 #define DLG_CODE_MASK 0xFFE0
 #define DLG_CODE 0xFF00
-#define DLG_CHAR 0  // (not a code)
-#define DLG_PAGE 1  // clear the window and start again at the top
-#define DLG_FAST 3  // print the rest up to the next stop at once
-#define DLG_CHOICE 4  // a choice starts here
+#define DLG_CHAR 0 /* no code: a character was printed */
+#define DLG_PAGE 1 /* clear the window and start again at the top */
+#define DLG_FAST 3 /* print the rest up to the next stop at once */
+#define DLG_CHOICE 4 /* a choice starts here */
 #define DLG_END 10
-#define DLG_ALIGN 11 // + byte: the line is left-aligned (0), centred (1) or right-aligned (2)
-#define DLG_WAIT 12 // + byte: frames to wait
-#define DLG_BRANCH 13 // + byte: goes to one of two texts (by whether the byte is 0), then back
-#define DLG_STOP 17 // + byte: wait for A (byte 1: another arrow), or let the player choose
+#define DLG_ALIGN 11 /* + byte: the line is left-aligned (0), centred (1) or right-aligned (2) */
+#define DLG_WAIT 12 /* + byte: frames to wait */
+#define DLG_BRANCH 13 /* + byte: goes to one of two texts (by whether the byte is 0), then back */
+#define DLG_STOP 17 /* + byte: wait for A (byte 1: another arrow), or let the player choose */
 
 extern const u8 gHeapTagTileCanvasTiles[];
 extern const u8 gHeapTagTileCanvasSpans[];
 extern const u8 gHeapTagTileCanvasCode[];
-extern const u32 gJumpRopeFillTile[];
+extern const u32 gDialogEmptyTile[];
 extern u8 fill_rect_4bpp_clip[];
 
-struct TileCanvas *tile_canvas_init(struct TileCanvas *obj, u16 layer, u16 charBlock, u16 screenBlock,
-                                    u16 palette, s32 pool, ByteArg hasSpans)
+#define CANVAS_SIZE (16 * 16 * 0x20)
+#define CANVAS_EMPTY_TILE 0x100
+
+#define ALIGN_UP(address, n) (((u32)(address) + (n) - 1) & ~((n) - 1))
+
+#define CLAMP_U16(x, max) ((x) <= 0 ? 0 : (x) > (max) ? (max) : (x))
+
+/* Gives a canvas or a window its BG layer, with the layer's number as its priority. */
+#define SET_UP_LAYER(obj, layer, screenBlock, charBlock, scrollType)                                    \
+    switch (layer)                                                                                      \
+    {                                                                                                   \
+    case 0:                                                                                             \
+        REG_BUF_BG0CNT = BGCNT_SCREENBASE(screenBlock) | BGCNT_CHARBASE(charBlock);                     \
+        (obj)->hofs = (scrollType *)&REG_BUF_BG0HOFS;                                                   \
+        (obj)->vofs = (scrollType *)&REG_BUF_BG0VOFS;                                                   \
+        break;                                                                                          \
+    case 1:                                                                                             \
+        REG_BUF_BG1CNT = BGCNT_SCREENBASE(screenBlock) | BGCNT_CHARBASE(charBlock) | BGCNT_PRIORITY(1); \
+        (obj)->hofs = (scrollType *)&REG_BUF_BG1HOFS;                                                   \
+        (obj)->vofs = (scrollType *)&REG_BUF_BG1VOFS;                                                   \
+        break;                                                                                          \
+    case 2:                                                                                             \
+        REG_BUF_BG2CNT = BGCNT_SCREENBASE(screenBlock) | BGCNT_CHARBASE(charBlock) | BGCNT_PRIORITY(2); \
+        (obj)->hofs = (scrollType *)&REG_BUF_BG2HOFS;                                                   \
+        (obj)->vofs = (scrollType *)&REG_BUF_BG2VOFS;                                                   \
+        break;                                                                                          \
+    case 3:                                                                                             \
+        REG_BUF_BG3CNT = BGCNT_SCREENBASE(screenBlock) | BGCNT_CHARBASE(charBlock) | BGCNT_PRIORITY(3); \
+        (obj)->hofs = (scrollType *)&REG_BUF_BG3HOFS;                                                   \
+        (obj)->vofs = (scrollType *)&REG_BUF_BG3VOFS;                                                   \
+        break;                                                                                          \
+    }
+
+/* Makes a canvas of 16x16 tiles on a BG layer, with a palette that goes from black to white. Its tiles are
+   in the heap `heap`; with hasSpans it can fill polygons. */
+struct TileCanvas *tile_canvas_init(struct TileCanvas *canvas, u16 layer, u16 charBlock, u16 screenBlock,
+                                    u16 palette, s32 heap, ByteArg hasSpans)
 {
     u32 spans = hasSpans.value;
     s32 i;
@@ -64,75 +104,53 @@ struct TileCanvas *tile_canvas_init(struct TileCanvas *obj, u16 layer, u16 charB
     u32 size;
     u8 *code;
 
-    obj->tilesBlock = NULL;
-    obj->tiles = NULL;
-    obj->spansBlock = NULL;
-    obj->spans = NULL;
-    obj->charBase = NULL;
-    obj->mapBase = NULL;
-    obj->palette = NULL;
-    obj->codeBlock = NULL;
-    obj->code = NULL;
-    if (pool == 0)
-        obj->tilesBlock = heap_alloc_block(0, 0x201F, gHeapTagTileCanvasTiles);
+    canvas->tilesBlock = NULL;
+    canvas->tiles = NULL;
+    canvas->spansBlock = NULL;
+    canvas->spans = NULL;
+    canvas->charBase = NULL;
+    canvas->mapBase = NULL;
+    canvas->palette = NULL;
+    canvas->codeBlock = NULL;
+    canvas->code = NULL;
+    if (heap == 0)
+        canvas->tilesBlock = heap_alloc_block(0, CANVAS_SIZE + 31, gHeapTagTileCanvasTiles);
     else
-        obj->tilesBlock = heap_alloc_block(1, 0x201F, gHeapTagTileCanvasTiles);
-    obj->tiles = (u32 *)(((u32)obj->tilesBlock + 0x1F) & ~0x1F);
-    CpuFastFill(0, obj->tiles, 0x2000);
-    obj->hasSpans = spans;
+        canvas->tilesBlock = heap_alloc_block(1, CANVAS_SIZE + 31, gHeapTagTileCanvasTiles);
+    canvas->tiles = (u32 *)ALIGN_UP(canvas->tilesBlock, 32);
+    CpuFastFill(0, canvas->tiles, CANVAS_SIZE);
+    canvas->hasSpans = spans;
     if (spans != 0)
     {
-        obj->spansBlock = heap_alloc_block(0, 0x403, gHeapTagTileCanvasSpans);
-        obj->spans = (u32 *)(((u32)obj->spansBlock + 3) & ~3);
+        canvas->spansBlock = heap_alloc_block(0, 0x400 + 3, gHeapTagTileCanvasSpans);
+        canvas->spans = (u32 *)ALIGN_UP(canvas->spansBlock, 4);
     }
-    charBlock = charBlock <= 0 ? 0 : charBlock > 3 ? 3 : charBlock;
-    screenBlock = screenBlock <= 0 ? 0 : screenBlock > 31 ? 31 : screenBlock;
-    palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
-    obj->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
-    obj->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
-    obj->palette = BG_PALETTE(palette);
-    map = obj->mapBase;
-    for (i = 0; i < 0x400; i++)
-        map[i] = (palette << 12) | 0x100;
+    charBlock = CLAMP_U16(charBlock, 3);
+    screenBlock = CLAMP_U16(screenBlock, 31);
+    palette = CLAMP_U16(palette, 15);
+    canvas->charBase = (u8 *)VRAM + charBlock * 0x4000;
+    canvas->mapBase = (u16 *)(VRAM + screenBlock * 0x800);
+    canvas->palette = BG_PALETTE(palette);
+    map = canvas->mapBase;
+    for (i = 0; i < 32 * 32; i++)
+        map[i] = (palette << 12) | CANVAS_EMPTY_TILE;
     for (i = 0; i < 16; i++)
     {
         for (j = 0; j < 16; j++)
             map[i * 32 + j] = (i * 16 + j) | (palette << 12);
     }
-    tile_canvas_ramp_palette(obj, 0x1F, 0x1F, 0x1F);
-    CpuFastCopy(gJumpRopeFillTile, obj->charBase + 0x2000, 0x20);
-    CpuFastCopy(obj->tiles, obj->charBase, 0x2000);
-    obj->scrollX = -0x38;
-    obj->scrollY = -0x10;
-    switch (layer)
-    {
-    case 0:
-        REG_BUF_BG0CNT = (screenBlock << 8) | (charBlock << 2);
-        obj->hofs = &REG_BUF_BG0HOFS;
-        obj->vofs = &REG_BUF_BG0HOFS + 1;
-        break;
-    case 1:
-        REG_BUF_BG1CNT = (screenBlock << 8) | (charBlock << 2) | 1;
-        obj->hofs = &REG_BUF_BG1HOFS;
-        obj->vofs = &REG_BUF_BG1HOFS + 1;
-        break;
-    case 2:
-        REG_BUF_BG2CNT = (screenBlock << 8) | (charBlock << 2) | 2;
-        obj->hofs = &REG_BUF_BG2HOFS;
-        obj->vofs = &REG_BUF_BG2HOFS + 1;
-        break;
-    case 3:
-        REG_BUF_BG3CNT = (screenBlock << 8) | (charBlock << 2) | 3;
-        obj->hofs = &REG_BUF_BG3HOFS;
-        obj->vofs = &REG_BUF_BG3HOFS + 1;
-        break;
-    }
+    tile_canvas_ramp_palette(canvas, 31, 31, 31);
+    CpuFastCopy(gDialogEmptyTile, canvas->charBase + CANVAS_SIZE, 0x20);
+    CpuFastCopy(canvas->tiles, canvas->charBase, CANVAS_SIZE);
+    canvas->scrollX = -56;
+    canvas->scrollY = -16;
+    SET_UP_LAYER(canvas, layer, screenBlock, charBlock, vu16);
     size = (u32)frame_9slice_tiles - (u32)fill_rect_4bpp_clip;
-    obj->codeBlock = heap_alloc_block(0, size + 3, gHeapTagTileCanvasCode);
-    code = (u8 *)(((u32)obj->codeBlock + 3) & ~3);
+    canvas->codeBlock = heap_alloc_block(0, size + 3, gHeapTagTileCanvasCode);
+    code = (u8 *)ALIGN_UP(canvas->codeBlock, 4);
     CpuCopy32(fill_rect_4bpp_clip, code, size);
-    obj->code = code;
-    return obj;
+    canvas->code = code;
+    return canvas;
 }
 
 extern const u8 gHeapTagDialogFrame[];
@@ -140,6 +158,7 @@ extern u32 gWindowTileGraphics[][8];
 extern const u8 gHeapTagDialogTiles[];
 extern const u8 gHeapTagDialogPrinter[];
 
+/* Makes a text window on a BG layer. */
 struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBlock, u16 screenBlock,
                                  u16 palette)
 {
@@ -147,13 +166,10 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     s32 i;
     s32 j;
     u16 *map;
-    u32 attr;
     u32 size;
     u32 codeSize;
     const u8 *src;
     u8 *code;
-    void *tiles;
-    u8 *charBase;
     u32 slot;
     u8 prio;
 
@@ -172,7 +188,7 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     win->printerBlock = NULL;
     win->codeBlock = NULL;
     win->code = NULL;
-    win->state = 1;
+    win->state = DIALOG_DONE;
     win->wait = 0;
     win->returnText = NULL;
     win->choiceCount = 0;
@@ -180,58 +196,35 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     win->startChoice = 0;
     win->soundOn = 0;
     win->soundId = 0;
-    charBlock = charBlock <= 0 ? 0 : charBlock > 3 ? 3 : charBlock;
-    screenBlock = screenBlock <= 0 ? 0 : screenBlock > 31 ? 31 : screenBlock;
-    palette = palette <= 0 ? 0 : palette > 15 ? 15 : palette;
-    win->charBase = (u8 *)0x06000000 + charBlock * 0x4000;
-    win->mapBase = (u16 *)(0x06000000 + screenBlock * 0x800);
+    charBlock = CLAMP_U16(charBlock, 3);
+    screenBlock = CLAMP_U16(screenBlock, 31);
+    palette = CLAMP_U16(palette, 15);
+    win->charBase = (u8 *)VRAM + charBlock * 0x4000;
+    win->mapBase = (u16 *)(VRAM + screenBlock * 0x800);
     win->palette = BG_PALETTE(palette);
     src = gTextPalettes;
     if (gSys.gbPlayer)
-        src += 0x20;
+        src += 0x20; /* the brighter one */
     CpuFastCopy(src, win->palette, 0x20);
-    win->tilesBlock = heap_alloc_block(1, 0x301F, gHeapTagDialogTiles);
+    win->tilesBlock = heap_alloc_block(1, DIALOG_TILES_SIZE + 31, gHeapTagDialogTiles);
     if (win->tilesBlock == NULL)
         return win;
-    win->frame.tiles = (u8 *)(((u32)win->tilesBlock + 0x1F) & ~0x1F);
+    win->frame.tiles = (u8 *)ALIGN_UP(win->tilesBlock, 32);
     zero = 0;
-    cpu_fast_set(&zero, win->frame.tiles, CPU_SET_SRC_FIXED | 0x3000 / 4);
+    cpu_fast_set(&zero, win->frame.tiles, CPU_SET_SRC_FIXED | DIALOG_TILES_SIZE / 4);
     zero = 0;
-    cpu_set(&zero, &win->printer, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x14 / 4);
+    cpu_set(&zero, &win->printer, CPU_SET_SRC_FIXED | CPU_SET_32BIT | sizeof(win->printer) / 4);
     map = win->mapBase;
-    attr = palette << 12;
-    for (i = 0; i < 0x400; i++)
-        map[i] = attr | 0x180;
-    for (i = 0, tiles = win->frame.tiles, charBase = win->charBase; i < 12; i++)
+    for (i = 0; i < 32 * 32; i++)
+        map[i] = (palette << 12) | DIALOG_EMPTY_TILE;
+    for (i = 0; i < 12; i++)
     {
         for (j = 0; j < 32; j++)
             map[i * 32 + j] = (i * 32 + j) | (palette << 12);
     }
-    CpuFastCopy(tiles, charBase, 0x3000);
-    CpuFastCopy(gJumpRopeFillTile, win->charBase + 0x3000, 0x20);
-    switch (layer)
-    {
-    case 0:
-        REG_BUF_BG0CNT = (screenBlock << 8) | (charBlock << 2);
-        win->hofs = (s16 *)&REG_BUF_BG0HOFS;
-        win->vofs = (s16 *)&REG_BUF_BG0HOFS + 1;
-        break;
-    case 1:
-        REG_BUF_BG1CNT = (screenBlock << 8) | (charBlock << 2) | 1;
-        win->hofs = (s16 *)&REG_BUF_BG1HOFS;
-        win->vofs = (s16 *)&REG_BUF_BG1HOFS + 1;
-        break;
-    case 2:
-        REG_BUF_BG2CNT = (screenBlock << 8) | (charBlock << 2) | 2;
-        win->hofs = (s16 *)&REG_BUF_BG2HOFS;
-        win->vofs = (s16 *)&REG_BUF_BG2HOFS + 1;
-        break;
-    case 3:
-        REG_BUF_BG3CNT = (screenBlock << 8) | (charBlock << 2) | 3;
-        win->hofs = (s16 *)&REG_BUF_BG3HOFS;
-        win->vofs = (s16 *)&REG_BUF_BG3HOFS + 1;
-        break;
-    }
+    CpuFastCopy(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE);
+    CpuFastCopy(gDialogEmptyTile, win->charBase + DIALOG_TILES_SIZE, 0x20);
+    SET_UP_LAYER(win, layer, screenBlock, charBlock, s16);
     size = (u32)umull_high - (u32)iwram_overlay;
     win->printerBlock = heap_alloc_block(0, size, gHeapTagDialogPrinter);
     zero = 0;
@@ -242,28 +235,23 @@ struct DialogWindow *dialog_init(struct DialogWindow *win, u16 layer, u16 charBl
     win->codeBlock = heap_alloc_block(0, codeSize + 3, gHeapTagDialogTiles);
     if (win->codeBlock == NULL)
         return win;
-    code = (u8 *)(((u32)win->codeBlock + 3) & ~3);
+    code = (u8 *)ALIGN_UP(win->codeBlock, 4);
     CpuCopy32(frame_9slice_tiles, code, codeSize);
     win->code = code;
-    sprite_load_tiles(2, 0x8003, -1, 1);
-    sprite_load_tile_map(2, 0x8003, -1, 1);
+    LOAD_SPRITE(2, SPRITE_DIALOG);
     obj_palettes_load(2, 0x8001, 0, 0, 0, (u16 *)&slot, -1);
     prio = layer & 3;
-    win->cursor = sprite_new(2, 0x8003, 0, -1, -1, -1, -1);
+    win->cursor = sprite_new(2, SPRITE_DIALOG, 0, -1, -1, -1, -1);
     win->cursor->priority.bits.prio0 = prio;
     win->cursor->depth = 0xFFFF;
-    win->tail = sprite_new(2, 0x8003, 0, -1, -1, -1, -1);
+    win->tail = sprite_new(2, SPRITE_DIALOG, 0, -1, -1, -1, -1);
     win->tail->priority.bits.prio0 = prio;
-    win->tail->depth = -1;
+    win->tail->depth = 0xFFFF;
     return win;
 }
 
-/*
- * Fills the window's nine 4bpp tiles (0x120 bytes, cleared first) from three
- * source tiles: gfx[0] goes to tile 8, gfx[1] to tile 0 and gfx[2] to tile 4. Tiles 1 and
- * 5 are those two flipped vertically, tiles 2 and 3 are gfx[1] transposed, and tiles 6
- * and 7 are gfx[2] mirrored sideways and flipped again.
- */
+/* Makes the nine tiles of a window's frame from three: gfx[0] is the middle (tile 8), gfx[1] a side (tile 0) and
+   gfx[2] a corner (tile 4). The other sides and corners are these two mirrored and turned. */
 void dialog_build_frame_tiles(struct DialogWindow *win, u32 (*gfx)[8])
 {
     u32(*dst)[8];
@@ -292,191 +280,139 @@ void dialog_build_frame_tiles(struct DialogWindow *win, u32 (*gfx)[8])
     CpuFastCopy(gfx[0], dst[8], 0x20);
 }
 
+/* dialog_text_width and dialog_text_height, inline: the size of the window for a text, in tiles. */
+static inline s32 text_width(struct DialogWindow *win, u8 *text)
+{
+    s32 width = text[0] + 4;
+
+    if (width > 3)
+    {
+        if (width > 30)
+            width = 30;
+    }
+    else
+    {
+        width = 3;
+    }
+    return width;
+}
+
+static inline s32 text_height(struct DialogWindow *win, u8 *text)
+{
+    s32 height;
+    s32 lines = text[1];
+
+    if (lines == 2 || lines == 4 || lines == 5 || lines + 1 > 12) /* makes no difference */
+        height = lines + 2;
+    else
+        height = lines + 2;
+    if (height > 3)
+    {
+        if (height > 12)
+            height = 12;
+    }
+    else
+    {
+        height = 3;
+    }
+    return height;
+}
+
+/* Calls the RAM copy of frame_9slice_tiles_routine: empties the window and draws its frame. */
+#define DRAW_DIALOG_FRAME(win)                                                                           \
+    ((void (*)(struct DialogFrame *))((win)->code + (frame_9slice_tiles_routine - frame_9slice_tiles)))( \
+        &(win)->frame)
+
+/* Goes to the start of a text. */
+static inline void dialog_restart(struct DialogWindow *win)
+{
+    win->wait = 0;
+    win->returnText = NULL;
+    win->choiceCount = 0;
+    win->choice = 0;
+    win->startChoice = 0;
+    win->state = DIALOG_PRINTING;
+}
+
 /* Windows stay 4 px inside the 240x160 screen. */
 #define WIN_MARGIN 4
+/* From the window to the point its tail shows at */
+#define TAIL_HEIGHT 12
 #define WIN_MAX_RIGHT (240 - WIN_MARGIN)
 #define WIN_MAX_BOTTOM (160 - WIN_MARGIN)
 
-/*
- * Lays a frameless window out for a text block: src[0] is the width and src[1] the height in
- * tiles, the text follows at src + 2. The window is kept on screen, the dialog state is reset
- * and the BG is scrolled so the window shows at (x, y). Unlike dialog_open, no frame is drawn.
- */
-void dialog_open_plain(struct DialogWindow *win, u8 *src, s32 x, s32 y)
+/* Opens a window without a frame for a text, at (x, y) but inside the screen. A text starts with its width and its
+   height in tiles. */
+void dialog_open_plain(struct DialogWindow *win, u8 *text, s32 x, s32 y)
 {
     dialog_clear(win);
     win->frame.x = x;
     if (x < WIN_MARGIN)
-    {
         win->frame.x = WIN_MARGIN;
-    }
     win->frame.y = y;
     if (y < WIN_MARGIN)
-    {
         win->frame.y = WIN_MARGIN;
-    }
-    win->frame.width = src[0];
-    win->frame.height = src[1];
+    win->frame.width = text[0];
+    win->frame.height = text[1];
     if (win->frame.x + (win->frame.width << 3) > WIN_MAX_RIGHT)
-    {
         win->frame.x = WIN_MAX_RIGHT - (win->frame.width << 3);
-    }
     if (win->frame.y + (win->frame.height << 3) > WIN_MAX_BOTTOM)
-    {
         win->frame.y = WIN_MAX_BOTTOM - (win->frame.height << 3);
-    }
-    text_printer_setup(&win->printer, win->frame.tiles, 0x20, 0xC,
-                       (((0x20 - win->frame.width) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 0);
-    text_set_string(&win->printer, 0, 6, src + 2);
-    win->wait = 0;
-    win->returnText = NULL;
-    win->choiceCount = 0;
-    win->choice = 0;
-    win->startChoice = 0;
-    win->state = DIALOG_PRINTING;
+    text_printer_setup(&win->printer, win->frame.tiles, 32, 12, (32 - win->frame.width) * 8 + 12, 0, 0, 6, 1,
+                       0);
+    text_set_string(&win->printer, 0, 6, text + 2);
+    dialog_restart(win);
     sprite_turn_off(win->cursor);
     *win->hofs = -win->frame.x;
     *win->vofs = -win->frame.y;
     dialog_upload_tiles(win);
 }
 
-/*
- * Lays a text window out for a text block: src[0] is the text width (the window gets 4 tiles
- * more, 3-30 tiles), src[1] the line height (+2, 3-12 tiles), the text follows at src + 2.
- * The window is kept on screen, its frame is redrawn, the dialog state is reset and the BG
- * is scrolled so the window shows at (x, y).
- */
-void dialog_open(struct DialogWindow *win, u8 *src, s32 x, s32 y)
+/* Opens a window with its frame for a text, at (x, y) but inside the screen. */
+void dialog_open(struct DialogWindow *win, u8 *text, s32 x, s32 y)
 {
-    s32 w;
-    s32 h;
-    s32 lines;
-
     dialog_clear(win);
     win->frame.x = x;
     if (x < WIN_MARGIN)
-    {
         win->frame.x = WIN_MARGIN;
-    }
     win->frame.y = y;
     if (y < WIN_MARGIN)
-    {
         win->frame.y = WIN_MARGIN;
-    }
-    w = src[0] + 4;
-    if (w > 3)
-    {
-        if (w > 30)
-        {
-            w = 30;
-        }
-    }
-    else
-    {
-        w = 3;
-    }
-    win->frame.width = w;
-    lines = src[1];
-    // Both branches are the same; the original has the test.
-    if (lines == 2 || lines == 4 || lines == 5 || lines + 1 > 12)
-    {
-        h = lines + 2;
-    }
-    else
-    {
-        h = lines + 2;
-    }
-    if (h > 3)
-    {
-        if (h > 12)
-        {
-            h = 12;
-        }
-    }
-    else
-    {
-        h = 3;
-    }
-    win->frame.height = h;
+    win->frame.width = text_width(win, text);
+    win->frame.height = text_height(win, text);
     if (win->frame.x + (win->frame.width << 3) > WIN_MAX_RIGHT)
-    {
         win->frame.x = WIN_MAX_RIGHT - (win->frame.width << 3);
-    }
     if (win->frame.y + (win->frame.height << 3) > WIN_MAX_BOTTOM)
-    {
         win->frame.y = WIN_MAX_BOTTOM - (win->frame.height << 3);
-    }
-    text_printer_setup(&win->printer, win->frame.tiles, 0x20, 0xC,
-                       (((0x20 - win->frame.width) << 27) + 0xC000000U) >> 24, 0, 0, 6, 1, 2);
-    text_set_string(&win->printer, 0, 6, src + 2);
-    // Calls the RAM copy of frame_9slice_tiles_routine.
-    ((void (*)(void *))(win->code + (frame_9slice_tiles_routine - frame_9slice_tiles)))(&win->frame);
-    win->wait = 0;
-    win->returnText = NULL;
-    win->choiceCount = 0;
-    win->choice = 0;
-    win->startChoice = 0;
-    win->state = DIALOG_PRINTING;
+    text_printer_setup(&win->printer, win->frame.tiles, 32, 12, (32 - win->frame.width) * 8 + 12, 0, 0, 6, 1,
+                       2);
+    text_set_string(&win->printer, 0, 6, text + 2);
+    DRAW_DIALOG_FRAME(win);
+    dialog_restart(win);
     sprite_turn_off(win->cursor);
     *win->hofs = -win->frame.x;
     *win->vofs = -win->frame.y;
     dialog_upload_tiles(win);
 }
 
-/* Opens a text window for a message at the anchor (x, y) and places it beside the anchor
- * so it doesn't cover the anchor: the size comes from the message's header bytes (columns, lines),
- * flags & 0xF picks the horizontal position (1: left margin, 2: right edge, else centred on x),
- * flags & 0xF0 == 0x10 picks the 4-tile sprite load, and flags & 0xF00 == 0x100 sets the cursor bit. */
-void dialog_say(struct DialogWindow *win, u8 *src, s32 x, s32 y, u32 flags)
+/* Opens a window for what somebody at (x, y) says: above them or, if there is no room, below, with the tail pointing
+   at them. */
+void dialog_say(struct DialogWindow *win, u8 *text, s32 x, s32 y, u32 flags)
 {
-    s32 cols;
-    s32 rows;
-    s32 textLines;
     s32 widthPx;
     s32 heightPx;
     s32 boxX;
     s32 boxY;
-    cols = src[0] + 4;
-    if (cols > 3)
-    {
-        if (cols > 30)
-        {
-            cols = 30;
-        }
-    }
-    else
-    {
-        cols = 3;
-    }
-    widthPx = cols << 3;
-    textLines = src[1];
-    if ((((textLines == 2) || (textLines == 4)) || (textLines == 5)) || ((textLines + 1) > 12))
-    {
-        rows = textLines + 2;
-    }
-    else
-    {
-        rows = textLines + 2;
-    }
-    if (rows > 3)
-    {
-        if (rows > 12)
-        {
-            rows = 12;
-        }
-    }
-    else
-    {
-        rows = 3;
-    }
-    heightPx = rows << 3;
+
+    widthPx = text_width(win, text) << 3;
+    heightPx = text_height(win, text) << 3;
     switch (flags & 0xF)
     {
-    case 1:
+    case DIALOG_AT_LEFT:
         boxX = WIN_MARGIN;
         break;
 
-    case 2:
+    case DIALOG_AT_RIGHT:
         boxX = WIN_MAX_RIGHT;
         break;
 
@@ -485,74 +421,48 @@ void dialog_say(struct DialogWindow *win, u8 *src, s32 x, s32 y, u32 flags)
         break;
     }
 
-    boxY = (y - heightPx) - 12;
+    boxY = (y - heightPx) - TAIL_HEIGHT;
     if (boxY < WIN_MARGIN)
     {
-        if (boxY)
-        {
-            boxY = y + 12;
-        }
+        if (boxY) /* makes no difference */
+            boxY = y + TAIL_HEIGHT;
         else
-        {
-            boxY = y + 12;
-        }
+            boxY = y + TAIL_HEIGHT;
     }
     if (boxX < WIN_MARGIN)
-    {
         boxX = WIN_MARGIN;
-    }
     if (boxY < WIN_MARGIN)
-    {
         boxY = WIN_MARGIN;
-    }
     if ((boxX + widthPx) > WIN_MAX_RIGHT)
-    {
         boxX = WIN_MAX_RIGHT - widthPx;
-    }
     if ((boxY + heightPx) > WIN_MAX_BOTTOM)
-    {
         boxY = WIN_MAX_BOTTOM - heightPx;
-    }
     if ((boxX + 16) > x)
-    {
         boxX = x - 16;
-    }
     else if (((boxX + widthPx) - 16) < x)
-    {
         boxX = (x - widthPx) + 16;
-    }
-    if (((boxY - 12) < y) && (((boxY + heightPx) + 12) > y))
+    if (((boxY - TAIL_HEIGHT) < y) && (((boxY + heightPx) + TAIL_HEIGHT) > y))
     {
         if ((y - boxY) < (heightPx / 2))
         {
-            boxY = y + 12;
+            boxY = y + TAIL_HEIGHT;
             if ((boxY + heightPx) > WIN_MAX_BOTTOM)
-            {
-                boxY = (y - heightPx) - 12;
-            }
+                boxY = (y - heightPx) - TAIL_HEIGHT;
         }
         else
         {
-            boxY = (y - heightPx) - 12;
+            boxY = (y - heightPx) - TAIL_HEIGHT;
             if (boxY < WIN_MARGIN)
-            {
-                boxY = y + 12;
-            }
+                boxY = y + TAIL_HEIGHT;
         }
     }
-    dialog_open(win, src, boxX, boxY);
-    if ((flags & 0xF0) == 0x10)
-    {
-        sprite_set_anim(win->tail, 4, -1, NULL, 0);
-    }
+    dialog_open(win, text, boxX, boxY);
+    if ((flags & 0xF0) == DIALOG_SIDE_TAIL)
+        sprite_set_anim(win->tail, DIALOG_ANIM_SIDE_TAIL, -1, NULL, 0);
     else
-    {
-        sprite_set_anim(win->tail, 2, -1, NULL, 0);
-    }
-    if ((flags & 0xF00) == 0x100)
-    {
+        sprite_set_anim(win->tail, DIALOG_ANIM_TAIL, -1, NULL, 0);
+    if ((flags & 0xF00) == DIALOG_MIRROR_TAIL)
         win->tail->oam.flip.x = 1;
-    }
     sprite_turn_on(win->tail);
     if ((win->frame.y + ((win->frame.height / 2) * 8)) >= y)
     {
@@ -570,16 +480,27 @@ void dialog_say(struct DialogWindow *win, u8 *src, s32 x, s32 y, u32 flags)
                                                      : x);
 }
 
-#define DLG_KEYS_PREVIOUS 0x60 // left, up
-#define DLG_KEYS_NEXT 0x90 // right, down
+#define DLG_KEYS_PREVIOUS (DPAD_LEFT | DPAD_UP)
+#define DLG_KEYS_NEXT (DPAD_RIGHT | DPAD_DOWN)
+
+#define SE_DIALOG_CURSOR 0x4E
+#define SE_DIALOG_CHOOSE 0x60
+
+static inline void dialog_stop_sound(struct DialogWindow *win)
+{
+    if (win->soundOn != 0)
+    {
+        sound_stop_song(win->soundId);
+        win->soundOn = 0;
+    }
+}
 
 extern u8 *gDialogJumpTargetFlagNonzero;
 extern u8 *gDialogJumpTargetFlagZero;
 
-/* One frame of a text window: prints the next character (all of them up to the next stop once
-   A is pressed), with the typing sound, and runs the text codes (DLG_*). Returns DIALOG_BUSY
-   while it runs, 0 once the text has ended, and after a choice the chosen one (1 for the
-   first) or DIALOG_CANCEL for B. */
+/* One frame of a text window: prints the next character (all of them up to the next stop once A is pressed), with the
+   typing sound, and runs the text codes. Returns DIALOG_BUSY while it runs, 0 once the text has ended, and after a
+   choice the chosen one (1 for the first) or DIALOG_CANCEL for B. */
 u32 dialog_step(struct DialogWindow *win)
 {
     struct KeyRecord *input = &gSys.keys[0];
@@ -630,10 +551,9 @@ u32 dialog_step(struct DialogWindow *win)
                 return DIALOG_BUSY;
             case DLG_PAGE:
                 sprite_turn_off(win->cursor);
-                ((void (*)(void *))(win->code + (frame_9slice_tiles_routine - frame_9slice_tiles)))(
-                    &win->frame);
-                win->printer.x = 0xC;
-                win->printer.y = 0x14;
+                DRAW_DIALOG_FRAME(win);
+                win->printer.x = 12;
+                win->printer.y = 20;
                 win->wait = 0;
                 win->returnText = NULL;
                 win->choiceCount = 0;
@@ -645,7 +565,7 @@ u32 dialog_step(struct DialogWindow *win)
                 win->state = DIALOG_FAST;
                 continue;
             case DLG_CHOICE:
-                win->choicePos[win->choiceCount][0] = win->frame.x + win->printer.x + 0xB;
+                win->choicePos[win->choiceCount][0] = win->frame.x + win->printer.x + 11;
                 win->choicePos[win->choiceCount][1] = win->frame.y + win->printer.y - 7;
                 if (win->choiceCount == 0 && win->soundOn != 0)
                 {
@@ -654,7 +574,7 @@ u32 dialog_step(struct DialogWindow *win)
                 }
                 if (win->choiceCount == win->startChoice)
                 {
-                    sprite_set_anim(win->cursor, 0, -1, NULL, 0);
+                    sprite_set_anim(win->cursor, DIALOG_ANIM_HAND, -1, NULL, 0);
                     sprite_turn_on(win->cursor);
                     win->cursor->x = win->choicePos[win->choiceCount][0];
                     win->cursor->y = win->choicePos[win->choiceCount][1];
@@ -662,11 +582,7 @@ u32 dialog_step(struct DialogWindow *win)
                 win->choiceCount++;
                 continue;
             case DLG_END:
-                if (win->soundOn != 0)
-                {
-                    sound_stop_song(win->soundId);
-                    win->soundOn = 0;
-                }
+                dialog_stop_sound(win);
                 if (win->returnText == NULL)
                 {
                     sprite_turn_off(win->cursor);
@@ -693,10 +609,10 @@ u32 dialog_step(struct DialogWindow *win)
                     x = 9;
                     break;
                 case 1:
-                    x = ((((win->frame.height - 1) << 19) >> 16) - width + 0xA) >> 1;
+                    x = ((s16)((win->frame.height - 1) * 8) - width + 10) >> 1;
                     break;
                 case 2:
-                    x = (((win->frame.height - 1) << 16) >> 13) - width - 4;
+                    x = (s16)(win->frame.height - 1) * 8 - width - 4;
                     break;
                 }
                 text_set_string(&win->printer, 0, x, win->printer.text);
@@ -705,11 +621,7 @@ u32 dialog_step(struct DialogWindow *win)
             case DLG_WAIT:
                 win->wait = *win->printer.text;
                 win->printer.text++;
-                if (win->soundOn != 0)
-                {
-                    sound_stop_song(win->soundId);
-                    win->soundOn = 0;
-                }
+                dialog_stop_sound(win);
                 continue;
             case DLG_BRANCH:
                 c = *win->printer.text;
@@ -732,21 +644,17 @@ u32 dialog_step(struct DialogWindow *win)
                     win->printer.text++;
                     return DIALOG_BUSY;
                 }
-                if (win->soundOn != 0)
-                {
-                    sound_stop_song(win->soundId);
-                    win->soundOn = 0;
-                }
+                dialog_stop_sound(win);
                 if (*win->printer.text == 1)
                 {
-                    sprite_set_anim(win->cursor, 6, -1, NULL, 0);
+                    sprite_set_anim(win->cursor, DIALOG_ANIM_OTHER_ARROW, -1, NULL, 0);
                 }
                 else
                 {
-                    sprite_set_anim(win->cursor, 1, -1, NULL, 0);
+                    sprite_set_anim(win->cursor, DIALOG_ANIM_ARROW, -1, NULL, 0);
                 }
                 sprite_turn_on(win->cursor);
-                // the arrow goes in the window's bottom right corner
+                /* in the bottom right corner */
                 win->cursor->x = win->frame.x + (win->frame.width << 3) - 8;
                 win->cursor->y = win->frame.y + (win->frame.height << 3) - 8;
                 win->state = DIALOG_WAIT_KEY;
@@ -773,7 +681,7 @@ u32 dialog_step(struct DialogWindow *win)
                 {
                     win->choice = win->choiceCount - 1;
                 }
-                play_sound(0x4E, -1);
+                play_sound(SE_DIALOG_CURSOR, -1);
             }
             else if (input->pressed & DLG_KEYS_NEXT)
             {
@@ -781,20 +689,20 @@ u32 dialog_step(struct DialogWindow *win)
                 {
                     win->choice = 0;
                 }
-                play_sound(0x4E, -1);
+                play_sound(SE_DIALOG_CURSOR, -1);
             }
             win->cursor->x = win->choicePos[win->choice][0];
             win->cursor->y = win->choicePos[win->choice][1];
             if (input->pressed & A_BUTTON)
             {
-                play_sound(0x60, -1);
+                play_sound(SE_DIALOG_CHOOSE, -1);
                 sprite_turn_off(win->cursor);
                 win->state = DIALOG_PRINTING;
                 return win->choice + 1;
             }
             if (input->pressed & B_BUTTON)
             {
-                play_sound(0x60, -1);
+                play_sound(SE_DIALOG_CHOOSE, -1);
                 sprite_turn_off(win->cursor);
                 win->state = DIALOG_PRINTING;
                 return DIALOG_CANCEL;
@@ -832,8 +740,13 @@ extern const u8 gBorderScoreHideScript[];
 extern const u8 gBorderBroRecords[];
 extern const u8 gBorderTurnerRecords[];
 
-/* One frame of a slide: eases the window from its place to (slideX, slideY). Returns 1 once the slide
- * is over. */
+/* The first animation of each way to face */
+#define BORDER_DIRECTION_ANIMS (gBorderBroRecords + 4)
+
+/* The animations of the turners' states, for the first way to face */
+#define BORDER_TURNER_ANIMS (gBorderTurnerRecords + 1)
+
+/* One frame of a slide. Returns 1 once it is over. */
 u8 dialog_slide_step(struct DialogWindow *win)
 {
     if (win->slideTime > win->slideLength)
@@ -844,25 +757,24 @@ u8 dialog_slide_step(struct DialogWindow *win)
     return 0;
 }
 
-/* Starts sliding the window to (x, y), kept inside the screen, over `steps` frames; hides the
- * cursor and the tail. */
-void dialog_slide_to(struct DialogWindow *win, s32 x, s32 y, s32 steps)
+/* Starts sliding the window to (x, y), kept inside the screen; hides the cursor and the tail. */
+void dialog_slide_to(struct DialogWindow *win, s32 x, s32 y, s32 frames)
 {
     s32 width;
     s32 height;
 
     win->slideTime = 0;
-    win->slideLength = steps;
-    if (x <= 3)
-        x = 4;
-    if (y <= 3)
-        y = 4;
+    win->slideLength = frames;
+    if (x < WIN_MARGIN)
+        x = WIN_MARGIN;
+    if (y < WIN_MARGIN)
+        y = WIN_MARGIN;
     width = win->frame.width << 3;
-    if (x + width > 0xEC)
-        x = 0xEC - width;
+    if (x + width > WIN_MAX_RIGHT)
+        x = WIN_MAX_RIGHT - width;
     height = win->frame.height << 3;
-    if (y + height > 0x9C)
-        y = 0x9C - height;
+    if (y + height > WIN_MAX_BOTTOM)
+        y = WIN_MAX_BOTTOM - height;
     win->slideX = x;
     win->slideY = y;
     sprite_turn_off(win->cursor);
@@ -872,10 +784,10 @@ void dialog_slide_to(struct DialogWindow *win, s32 x, s32 y, s32 steps)
 static inline void dialog_upload(struct DialogWindow *win)
 {
     dma_cancel_request((u32)win->charBase);
-    dma_copy_or_queue(win->frame.tiles, win->charBase, 0x3000, 0x20, 0);
+    dma_copy_or_queue(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE, 0x20, 0);
 }
 
-/* Runs one dialog step, then copies the window's tiles to VRAM. Returns the step's status. */
+/* One frame of a text window (dialog_step), then its tiles go to VRAM. */
 s32 dialog_update(struct DialogWindow *win)
 {
     u32 status;
@@ -885,15 +797,15 @@ s32 dialog_update(struct DialogWindow *win)
     return status;
 }
 
-/* Clears the window's tile buffer and hides the cursor and the tail. */
+/* Empties the window and hides the cursor and the tail. */
 void dialog_clear(struct DialogWindow *win)
 {
-    CpuFastFill(0, win->frame.tiles, 0x3000);
+    CpuFastFill(0, win->frame.tiles, DIALOG_TILES_SIZE);
     sprite_turn_off(win->cursor);
     sprite_turn_off(win->tail);
 }
 
-/* Clears the window (dialog_clear), with flush nonzero in VRAM too. */
+/* Empties the window, with flush nonzero in VRAM too. */
 void dialog_close(struct DialogWindow *win, u8 flush)
 {
     dialog_clear(win);
@@ -901,61 +813,42 @@ void dialog_close(struct DialogWindow *win, u8 flush)
         dialog_upload(win);
 }
 
-/* Copies the window's tiles to VRAM, in place of a copy that is still pending. */
+/* The window's tiles go to VRAM, in place of a copy that is still pending. */
 void dialog_upload_tiles(struct DialogWindow *win)
 {
     dma_cancel_request((u32)win->charBase);
-    dma_copy_or_queue(win->frame.tiles, win->charBase, 0x3000, 0x20, 0);
+    dma_copy_or_queue(win->frame.tiles, win->charBase, DIALOG_TILES_SIZE, 0x20, 0);
 }
 
-/* Returns p[1] + 2 kept within 3..12: the level of a state pair. The branch on p[1] is part of the
- * original's code and has no effect on the result. */
-s32 dialog_text_height(u32 unused, u8 *p)
+/* The height of the window for a text, in tiles: its lines and the frame. */
+s32 dialog_text_height(struct DialogWindow *win, u8 *text)
 {
-    s32 kind;
-    s32 level;
+    s32 height;
+    s32 lines = text[1];
 
-    kind = p[1];
-    if (kind == 2 || kind == 4 || kind == 5 || ++kind > 0xC)
+    if (lines == 2 || lines == 4 || lines == 5 || ++lines > 12) /* makes no difference */
+        height = text[1] + 2;
+    else
+        height = text[1] + 2;
+    if (height > 3)
     {
-        level = p[1] + 2;
+        if (height > 12)
+            height = 12;
     }
     else
     {
-        level = p[1] + 2;
+        height = 3;
     }
-    if (level > 3)
-    {
-        if (level > 0xC)
-            level = 0xC;
-    }
-    else
-    {
-        level = 3;
-    }
-    return level;
+    return height;
 }
 
-/* Returns state[0] + 4 kept within 3..30: the level of a state byte. The first argument is unused. */
-s32 dialog_text_width(u32 unused, u8 *state)
+/* The width of the window for a text, in tiles. */
+s32 dialog_text_width(struct DialogWindow *win, u8 *text)
 {
-    s32 level;
-
-    level = state[0] + 4;
-    if (level > 3)
-    {
-        if (level > 0x1E)
-            level = 0x1E;
-    }
-    else
-    {
-        level = 3;
-    }
-    return level;
+    return text_width(win, text);
 }
 
-/* Frees a text window: resets the layer's scroll position, frees its sprites, its buffers and the
- * shared text state, with flags bit 0 the window too. */
+/* Frees the window's sprites and buffers. */
 void dialog_destroy(struct DialogWindow *win, u32 flags)
 {
     *win->hofs = 0;
@@ -979,67 +872,42 @@ void dialog_destroy(struct DialogWindow *win, u32 flags)
 #define CANVAS_ROUTINE(type, canvas, routine) \
     ((type)((canvas)->code + ((u8 *)(routine) - fill_rect_4bpp_clip)))
 
-/* Fills the collected rows (spans) of a polygon with a color, when the canvas has a row buffer. */
-void tile_canvas_fill_spans(struct TileCanvas *canvas, u32 color)
+/* Fills the polygon whose edges have been added, when the canvas has a row buffer. */
+void tile_canvas_fill_spans(struct TileCanvas *canvas, u16 color)
 {
-    void (*draw)(u32 *, u32 *, u32);
-    u16 colorIndex;
+    if (canvas->hasSpans)
+        CANVAS_ROUTINE(void (*)(u32 *, u32 *, u32), canvas, span_fill_rows)(canvas->tiles, canvas->spans,
+                                                                            color);
+}
 
-    colorIndex = color;
+/* Adds the edges of a triangle to the rows to fill. corners has four entries, the last is the first again. */
+void tile_canvas_add_triangle(struct TileCanvas *canvas, const struct Vec2 *corners)
+{
     if (canvas->hasSpans)
     {
-        draw = CANVAS_ROUTINE(void (*)(u32 *, u32 *, u32), canvas, span_fill_rows);
-        draw(canvas->tiles, canvas->spans, colorIndex);
+        CANVAS_ROUTINE(void (*)(u32 *, const struct Vec2 *), canvas, span_extents_line)(canvas->spans,
+                                                                                        &corners[0]);
+        CANVAS_ROUTINE(void (*)(u32 *, const struct Vec2 *), canvas, span_extents_line)(canvas->spans,
+                                                                                        &corners[1]);
+        CANVAS_ROUTINE(void (*)(u32 *, const struct Vec2 *), canvas, span_extents_line)(canvas->spans,
+                                                                                        &corners[2]);
     }
 }
 
-/* Adds the three edges of a triangle to the rows, `edges` being 8 bytes each, when the canvas has a row
- * buffer. */
-void tile_canvas_add_triangle(struct TileCanvas *canvas, u32 edges)
-{
-    u32 routineOffset;
-
-    if (canvas->hasSpans)
-    {
-        routineOffset = span_extents_line - fill_rect_4bpp_clip;
-        ((void (*)(u32 *, u32))(canvas->code + routineOffset))(canvas->spans, edges);
-        ((void (*)(u32 *, u32))(canvas->code + routineOffset))(canvas->spans, edges + 8);
-        ((void (*)(u32 *, u32))(canvas->code + routineOffset))(canvas->spans, edges + 0x10);
-    }
-}
-
-/* Empties the rows (from 10000 to -10000), when the canvas has a row buffer. */
+/* Empties the rows to fill: each starts at 10000 and ends at -10000. */
 void tile_canvas_clear_spans(struct TileCanvas *canvas)
 {
-    void (*fn)(u32 *, u32, s32);
-
     if (canvas->hasSpans)
-    {
-        fn = CANVAS_ROUTINE(void (*)(u32 *, u32, s32), canvas, span_clear_rows);
-        fn(canvas->spans, 10000, -10000);
-    }
+        CANVAS_ROUTINE(void (*)(u32 *, u32, s32), canvas, span_clear_rows)(canvas->spans, 10000, -10000);
 }
 
-/* Sets color `index` of the canvas' palette. */
-void tile_canvas_set_color(struct TileCanvas *canvas, u32 index, u32 red, u32 green, u32 blue)
+/* Sets a color of the canvas' palette. */
+void tile_canvas_set_color(struct TileCanvas *canvas, u32 index, u16 red, u16 green, u16 blue)
 {
-    u32 value;
-    u16 *table;
-    u16 *dst;
-
-    value = (u16)red;
-    green <<= 16;
-    blue <<= 16;
-    table = canvas->palette;
-    dst = (u16 *)((index << 1) + (u32)table);
-    value |= green >> 11;
-    value |= blue >> 6;
-    *dst = value;
+    canvas->palette[index] = red | (green << 5) | (blue << 10);
 }
 
-/* Fills the canvas' 16-color palette with a ramp from black (color 0) toward (red, green, blue)
-   in 16 steps, each color an RGB555 value from lerp_step; built two colors per loop pass
-   on the stack and copied with one CpuFastSet of 8 words. */
+/* Fills the canvas' palette with 16 steps from black to the given color. */
 void tile_canvas_ramp_palette(struct TileCanvas *canvas, u16 red, u16 green, u16 blue)
 {
     u16 colors[16];
@@ -1053,82 +921,63 @@ void tile_canvas_ramp_palette(struct TileCanvas *canvas, u16 red, u16 green, u16
     CpuFastCopy(colors, canvas->palette, 0x20);
 }
 
-/* Draws a line one pixel wide on the canvas; `line` is its two end points. */
-void tile_canvas_draw_line(struct TileCanvas *canvas, u32 line, u16 color)
+/* Draws a line of one pixel between two points. */
+void tile_canvas_draw_line(struct TileCanvas *canvas, const struct Vec2 *line, u16 color)
 {
-    void (*draw)(u32 *, u32, u32);
-
-    draw = CANVAS_ROUTINE(void (*)(u32 *, u32, u32), canvas, line_1px_4bpp);
-    draw(canvas->tiles, line, color);
+    CANVAS_ROUTINE(void (*)(u32 *, const struct Vec2 *, u32), canvas, line_1px_4bpp)(canvas->tiles, line,
+                                                                                     color);
 }
 
-/* Draws a line three pixels wide on the canvas; `line` is its two end points. */
-void tile_canvas_draw_thick_line(struct TileCanvas *canvas, u32 line, u16 color)
+/* Draws a line of three pixels between two points. */
+void tile_canvas_draw_thick_line(struct TileCanvas *canvas, const struct Vec2 *line, u16 color)
 {
-    void (*fn)(u32 *, u32, u32);
-
-    fn = CANVAS_ROUTINE(void (*)(u32 *, u32, u32), canvas, line_3px_4bpp);
-    fn(canvas->tiles, line, color);
+    CANVAS_ROUTINE(void (*)(u32 *, const struct Vec2 *, u32), canvas, line_3px_4bpp)(canvas->tiles, line,
+                                                                                     color);
 }
 
-/* Draws a dot of 2x2 pixels on the canvas. */
+/* Draws a dot of 2x2 pixels. */
 void tile_canvas_draw_dot2(struct TileCanvas *canvas, u32 x, u32 y, u16 color)
 {
-    void (*fn)(u32 *, u32, u32, u32);
-
-    fn = CANVAS_ROUTINE(void (*)(u32 *, u32, u32, u32), canvas, dot2x2_4bpp_clip);
-    fn(canvas->tiles, x, y, color);
+    CANVAS_ROUTINE(void (*)(u32 *, u32, u32, u32), canvas, dot2x2_4bpp_clip)(canvas->tiles, x, y, color);
 }
 
-/* Draws a dot with pixel_4bpp_clip on the canvas. */
 void tile_canvas_draw_pixel(struct TileCanvas *canvas, u32 x, u32 y, u16 color)
 {
-    void (*fn)(u32 *, u32, u32, u32);
-
-    fn = CANVAS_ROUTINE(void (*)(u32 *, u32, u32, u32), canvas, pixel_4bpp_clip);
-    fn(canvas->tiles, x, y, color);
+    CANVAS_ROUTINE(void (*)(u32 *, u32, u32, u32), canvas, pixel_4bpp_clip)(canvas->tiles, x, y, color);
 }
 
-/* Draws a dot of 3x3 pixels on the canvas. */
+/* Draws a dot of 3x3 pixels. */
 void tile_canvas_draw_dot3(struct TileCanvas *canvas, u32 x, u32 y, u16 color)
 {
-    void (*fn)(u32 *, u32, u32, u32);
-
-    fn = CANVAS_ROUTINE(void (*)(u32 *, u32, u32, u32), canvas, dot3x3_4bpp_clip);
-    fn(canvas->tiles, x, y, color);
+    CANVAS_ROUTINE(void (*)(u32 *, u32, u32, u32), canvas, dot3x3_4bpp_clip)(canvas->tiles, x, y, color);
 }
 
-/* Fills a rectangle of the canvas. */
-void tile_canvas_fill_rect(struct TileCanvas *canvas, u32 rect, u16 color)
+/* Fills a rectangle. */
+void tile_canvas_fill_rect(struct TileCanvas *canvas, const s32 *rect, u16 color)
 {
-    void (*draw)(u32 *, u32, u32);
-
-    draw = CANVAS_ROUTINE(void (*)(u32 *, u32, u32), canvas, fill_rect_4bpp_clip_routine);
-    draw(canvas->tiles, rect, color);
+    CANVAS_ROUTINE(void (*)(u32 *, const s32 *, u32), canvas, fill_rect_4bpp_clip_routine)(canvas->tiles,
+                                                                                           rect, color);
 }
 
-/* Clears the canvas' tile buffer. */
 void tile_canvas_clear(struct TileCanvas *canvas)
 {
-    CpuFastFill(0, canvas->tiles, 0x2000);
+    CpuFastFill(0, canvas->tiles, CANVAS_SIZE);
 }
 
-/* Copies the canvas' tiles to VRAM and sets the scroll position of its layer. */
+/* The canvas' tiles go to VRAM, and its scroll position to the layer. */
 void tile_canvas_upload(struct TileCanvas *canvas)
 {
-    dma_copy_or_queue(canvas->tiles, canvas->charBase, 0x2000, 0x20, 0);
+    dma_copy_or_queue(canvas->tiles, canvas->charBase, CANVAS_SIZE, 0x20, 0);
     *canvas->hofs = canvas->scrollX;
     *canvas->vofs = canvas->scrollY;
 }
 
-/* Sets the canvas' scroll position, written by tile_canvas_upload. */
 void tile_canvas_scroll(struct TileCanvas *canvas, s32 scrollX, s32 scrollY)
 {
     canvas->scrollX = scrollX;
     canvas->scrollY = scrollY;
 }
 
-/* Frees the canvas' buffers, with flag bit 0 the canvas too. */
 void tile_canvas_destroy(struct TileCanvas *canvas, u32 flag)
 {
     heap_free(canvas->codeBlock);
@@ -1139,114 +988,84 @@ void tile_canvas_destroy(struct TileCanvas *canvas, u32 flag)
         heap_delete(canvas);
 }
 
-/* Refreshes an object after its flags change: releases or updates its sprites (bit 0x2 of the halfword at
- * 0x6C picks release), updates its frame flags, then sets the sprite's four 2-bit priority fields to 3 when
- * value is more than 0x800 below the object's stored height at 0x3C, otherwise to 2. */
-void border_bro_draw(struct BorderBro *obj, s32 value)
+/* Shows a brother (he flickers after a hit), behind the rope or in front of it, by the height of its middle. */
+void border_bro_draw(struct BorderBro *bro, s32 ropeY)
 {
-    u32 flags;
-    struct Sprite *sprite;
-
-    flags = obj->hitTime << 16;
-    if (flags != 0)
+    if (bro->hitTime != 0)
     {
-        if (((flags >> 17) & 1) != 0)
-            mini_obj_hide(&obj->base);
+        if ((bro->hitTime >> 1) & 1)
+            mini_obj_hide(&bro->base);
         else
-            mini_obj_show(&obj->base);
+            mini_obj_show(&bro->base);
     }
     else
     {
-        mini_obj_show(&obj->base);
+        mini_obj_show(&bro->base);
     }
-    mini_obj_update_frame(&obj->base);
-    if (value < obj->base.jumpY - 0x800)
-    {
-        sprite = obj->base.sprite;
-        sprite->priority.bits.prio3 = 3;
-        sprite->priority.bits.prio2 = 3;
-        sprite->priority.bits.prio1 = 3;
-        sprite->priority.bits.prio0 = 3;
-    }
+    mini_obj_update_frame(&bro->base);
+    if (ropeY < bro->base.jumpY - 0x800)
+        bro->base.sprite->priority.bits.prio0 = bro->base.sprite->priority.bits.prio1 =
+            bro->base.sprite->priority.bits.prio2 = bro->base.sprite->priority.bits.prio3 = 3;
     else
-    {
-        sprite = obj->base.sprite;
-        sprite->priority.bits.prio3 = 2;
-        sprite->priority.bits.prio2 = 2;
-        sprite->priority.bits.prio1 = 2;
-        sprite->priority.bits.prio0 = 2;
-    }
+        bro->base.sprite->priority.bits.prio0 = bro->base.sprite->priority.bits.prio1 =
+            bro->base.sprite->priority.bits.prio2 = bro->base.sprite->priority.bits.prio3 = 2;
 }
 
-/*
- * Jump-rope figure: when its animation mode or facing has changed, loads the sprite record for
- * the pair (modes 0-3; mode 0 also sets bit 4 of the sprite's attr12). Draws the sprite behind the
- * rope (priority 3) while the figure is at y <= 0x87FF and in front of it (2) otherwise, then
- * updates its shadow for the jump height (mini_obj_update_shadow).
- */
-void border_turner_draw(struct MiniObj *obj)
+/* Shows a turner: the animation for what he does and where he faces, behind the rope or in front of it. */
+void border_turner_draw(struct MiniObj *turner)
 {
-    s32 mode;
-    const u8 *dirRecords;
-    void *sprite;
+    struct Sprite *sprite;
+    const u8 *directionAnims;
 
-    if (!(obj->anim == obj->prevAnim && obj->frame == obj->prevFrame))
+    if (turner->anim != turner->prevAnim || turner->frame != turner->prevFrame)
     {
-        mode = obj->anim;
-        if (mode <= 3)
+        switch (turner->anim)
         {
-            if (mode >= 0)
-            {
-                sprite = obj->sprite;
-                dirRecords = gBorderBroRecords + 4;
-                sprite_set_anim(sprite, dirRecords[obj->frame] + (gBorderTurnerRecords + 1)[mode], 0, NULL,
-                                0);
-                if (obj->anim == 0)
-                    *&obj->sprite->flags.byte |= 0x10;
-            }
-        };
+        case BORDER_TURNER_STAND:
+        case BORDER_TURNER_WALK:
+        case BORDER_TURNER_TALK:
+        case BORDER_TURNER_SWING:
+            sprite = turner->sprite;
+            directionAnims = BORDER_DIRECTION_ANIMS;
+            sprite_set_anim(sprite, directionAnims[turner->frame] + BORDER_TURNER_ANIMS[turner->anim], 0,
+                            NULL, 0);
+            if (turner->anim == BORDER_TURNER_STAND)
+                turner->sprite->flags.bits.hold = 1;
+            break;
+        }
     }
-    if (obj->pos.z <= 0x87FF)
-    {
-        *&obj->sprite->priority.byte |= 3;
-    }
+    if (turner->pos.z < 0x8800)
+        turner->sprite->priority.bits.prio0 = 3;
     else
-    {
-        s32 bits;
-        s32 prio;
-
-        bits = obj->sprite->priority.byte;
-        prio = -4;
-        prio &= bits;
-        prio |= 2;
-        obj->sprite->priority.byte = prio;
-    }
-    mini_obj_update_shadow(obj);
+        turner->sprite->priority.bits.prio0 = 2;
+    mini_obj_update_shadow(turner);
 }
 
-/* Sets obj's class to gClassBorderFlagpole and gives it four 0x6C-byte children (kinds 3-6), each put in
- * list, with a sprite of art 0x5002 (A: anim 1, B: anim 2, both priority 3; C and D: anim 10,
- * priority 1) and its own object script. Returns obj. */
-struct BorderFlagpole *border_flagpole_init(struct BorderFlagpole *obj, struct MiniObjList *list)
+/* Makes the flagpole with its flag, the fireworks and the score. */
+struct BorderFlagpole *border_flagpole_init(struct BorderFlagpole *flagpole, struct MiniObjList *list)
 {
-    obj->vtable = gClassBorderFlagpole;
-    obj->flag = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderFlag, 0), 3);
-    mini_obj_list_append(list, obj->flag);
-    obj->pole = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderPole, 0), 4);
-    mini_obj_list_append(list, obj->pole);
-    obj->fireworks = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderFireworks, 0), 5);
-    mini_obj_list_append(list, obj->fireworks);
-    obj->score = mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderScore, 0), 6);
-    mini_obj_list_append(list, obj->score);
-    mini_obj_create_sprite(obj->flag, 4, 0x5002, 0, 1, 3);
-    mini_obj_create_sprite(obj->pole, 4, 0x5002, 0, 2, 3);
-    mini_obj_create_sprite(obj->fireworks, 4, 0x5002, 0, 0xA, 1);
-    mini_obj_create_sprite(obj->score, 4, 0x5002, 0, 0xA, 1);
-    mini_obj_run_new_script(obj->flag, gBorderFlagPlaceScript);
-    mini_obj_run_new_script(obj->pole, gBorderPolePlaceScript);
-    mini_obj_run_new_script(obj->fireworks, gBorderFireworksHideScript);
-    mini_obj_run_new_script(obj->score, gBorderScoreHideScript);
-    return obj;
+    flagpole->vtable = gClassBorderFlagpole;
+    flagpole->flag =
+        mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderFlag, 0), BORDER_OBJ_FLAG);
+    mini_obj_list_append(list, flagpole->flag);
+    flagpole->pole =
+        mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderPole, 0), BORDER_OBJ_POLE);
+    mini_obj_list_append(list, flagpole->pole);
+    flagpole->fireworks =
+        mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderFireworks, 0), BORDER_OBJ_FIREWORKS);
+    mini_obj_list_append(list, flagpole->fireworks);
+    flagpole->score =
+        mini_obj_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderScore, 0), BORDER_OBJ_SCORE);
+    mini_obj_list_append(list, flagpole->score);
+    mini_obj_create_sprite(flagpole->flag, 4, SPRITE_BORDER_JUMP, 0, BORDER_ANIM_FLAG, 3);
+    mini_obj_create_sprite(flagpole->pole, 4, SPRITE_BORDER_JUMP, 0, BORDER_ANIM_POLE, 3);
+    mini_obj_create_sprite(flagpole->fireworks, 4, SPRITE_BORDER_JUMP, 0, BORDER_ANIM_FIREWORKS, 1);
+    mini_obj_create_sprite(flagpole->score, 4, SPRITE_BORDER_JUMP, 0, BORDER_ANIM_FIREWORKS, 1);
+    mini_obj_run_new_script(flagpole->flag, gBorderFlagPlaceScript);
+    mini_obj_run_new_script(flagpole->pole, gBorderPolePlaceScript);
+    mini_obj_run_new_script(flagpole->fireworks, gBorderFireworksHideScript);
+    mini_obj_run_new_script(flagpole->score, gBorderScoreHideScript);
+    return flagpole;
 }
 
 extern const struct TaskClass gClassBorderDrawTask[];
@@ -1255,56 +1074,110 @@ extern const struct MiniObjClass gClassBorderBro[];
 extern const u8 gHeapTagBorderFade[];
 extern const u8 gHeapTagRopeCode[];
 
-// border_turner_init, inlined: a rope turner.
-static inline struct MiniObj *rope_turner_init(struct MiniObj *obj, const void *table)
+/* A routine in the rope's RAM copy of the code */
+#define ROPE_ROUTINE(type, rope, routine) ((type)((rope)->code + ((u8 *)(routine) - (u8 *)path_step_main)))
+
+/* border_turner_init, inline */
+static inline struct MiniObj *turner_init(struct MiniObj *turner, const void *script)
 {
-    mini_obj_init(obj, 1);
-    obj->vtable = gClassBorderTurner;
-    mini_obj_create_sprite(obj, 4, 0x5001, 0, 0, 3);
-    mini_obj_create_shadow(obj, 0, 0x1000, 0, 0, 3);
-    mini_obj_run_new_script(obj, table);
-    border_turner_draw(obj);
-    return obj;
+    mini_obj_init(turner, BORDER_OBJ_TURNER);
+    turner->vtable = gClassBorderTurner;
+    mini_obj_create_sprite(turner, 4, SPRITE_BORDER_BRO, 0, 0, 3);
+    mini_obj_create_shadow(turner, 0, SPRITE_MINI_SHADOW, 0, 0, 3);
+    mini_obj_run_new_script(turner, script);
+    border_turner_draw(turner);
+    return turner;
 }
 
-// border_bro_init, inlined: one of the brothers.
-static inline struct BorderBro *rope_brother_init(struct BorderBro *obj, u32 sprite, const void *table)
+/* border_bro_init, inline */
+static inline struct BorderBro *bro_init(struct BorderBro *bro, u32 sprite, const void *script)
 {
-    mini_obj_init(&obj->base, 0);
-    obj->base.vtable = gClassBorderBro;
-    border_bro_reset(obj);
-    mini_obj_create_sprite(&obj->base, 0, sprite, 1, 0, 2);
-    mini_obj_create_shadow(&obj->base, 0, 0x1000, 0, 0, 3);
-    mini_obj_run_new_script(&obj->base, table);
-    mini_obj_set_records(&obj->base, gBorderBroRecords);
-    border_bro_draw(obj, 0);
-    return obj;
+    mini_obj_init(&bro->base, BORDER_OBJ_BRO);
+    bro->base.vtable = gClassBorderBro;
+    border_bro_reset(bro);
+    mini_obj_create_sprite(&bro->base, 0, sprite, 1, 0, 2);
+    mini_obj_create_shadow(&bro->base, 0, SPRITE_MINI_SHADOW, 0, 0, 3);
+    mini_obj_run_new_script(&bro->base, script);
+    mini_obj_set_records(&bro->base, gBorderBroRecords);
+    border_bro_draw(bro, 0);
+    return bro;
 }
 
-// rope_init, inlined: copies the path routines to RAM and clears the points.
-static inline struct Rope *rope_init_inline(struct Rope *obj, u32 gravity, u32 damping, u32 segmentLength)
+/* rope_init, inline */
+static inline struct Rope *rope_make(struct Rope *rope, u32 gravity, u32 damping, u32 segmentLength)
 {
     u32 size = (u32)fill_rect_4bpp_clip - (u32)path_step_main;
-    void *p;
-    u32 code;
+    void *block;
+    u8 *code;
     s32 i;
 
-    p = heap_alloc_block(0, size + 3, gHeapTagRopeCode);
-    obj->codeBlock = p;
-    code = ((u32)p + 3) & ~3;
-    CpuCopy32(path_step_main, (void *)code, size);
-    obj->code = (void *)code;
+    block = heap_alloc_block(0, size + 3, gHeapTagRopeCode);
+    rope->codeBlock = block;
+    code = (u8 *)ALIGN_UP(block, 4);
+    CpuCopy32(path_step_main, code, size);
+    rope->code = code;
     for (i = 0; i < ROPE_POINTS; i++)
     {
-        triple_set(&obj->points[i], 0, 0, 0);
-        triple_set(&obj->velocities[i], 0, 0, 0);
-        triple_set(&obj->prevPoints[i], 0, 0, 0);
+        triple_set(&rope->points[i], 0, 0, 0);
+        triple_set(&rope->velocities[i], 0, 0, 0);
+        triple_set(&rope->prevPoints[i], 0, 0, 0);
     }
-    obj->gravity = gravity;
-    obj->damping = damping;
-    obj->segmentLength = segmentLength;
-    return obj;
+    rope->gravity = gravity;
+    rope->damping = damping;
+    rope->segmentLength = segmentLength;
+    return rope;
 }
+
+/* border_draw_task_init, inline */
+static inline struct MiniDrawTask *draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
+{
+    task_insert(&drawTask->task, prio, tag);
+    drawTask->task.vtable = gClassBorderDrawTask;
+    drawTask->scrollY = 0;
+    drawTask->scrollX = 0;
+    return drawTask;
+}
+
+static inline s32 clamp_level(s32 level)
+{
+    if (level > 1)
+    {
+        if (level > BORDER_JUMP_LEVELS)
+            level = BORDER_JUMP_LEVELS;
+    }
+    else
+    {
+        level = 1;
+    }
+    return level;
+}
+
+static inline void rope_delete(struct Rope *rope)
+{
+    heap_free(rope->codeBlock);
+    heap_delete(rope);
+}
+
+#define ADD_OBJ(game, obj)                       \
+    {                                            \
+        struct MiniObjList *list = (game)->objs; \
+                                                 \
+        mini_obj_list_append(list, obj);         \
+    }
+
+/* Puts an end of the rope into the hands of a turner. */
+#define PUT_ROPE_END(game, point, turner)          \
+    {                                              \
+        s32 x = (turner)->pos.x;                   \
+        s32 y = (turner)->pos.y + (turner)->jumpY; \
+        s32 z = (turner)->pos.z;                   \
+        struct Rope *rope = (game)->rope;          \
+                                                   \
+        y -= ROPE_HAND_HEIGHT;                     \
+        rope->points[point].x = x;                 \
+        rope->points[point].y = y;                 \
+        rope->points[point].z = z;                 \
+    }
 
 extern const u8 gBorderTiles[];
 extern const u8 gBorderMap[];
@@ -1336,335 +1209,269 @@ extern const u8 gBorderLuigiPlaceLeftScript[];
 extern const u8 gBorderMarioEnterLeftScript[];
 extern const u8 gBorderLuigiEnterLeftScript[];
 
-struct BorderJump *border_jump_init(struct BorderJump *obj, u8 prio, const u8 *tag)
+/* Makes the game. The first time the brothers stand at the right of the turners, once they have passed at the left. */
+struct BorderJump *border_jump_init(struct BorderJump *game, u8 prio, const u8 *tag)
 {
     s32 i;
-    s32 bx;
-    s32 bz;
+    s32 *coords;
+    struct Rope *rope;
+    s32 x1;
+    s32 z1;
     u16 slots;
     struct MiniDrawTask *drawTask;
-    s32 ax;
-    s32 az;
-    s32 *p;
+    s32 x0;
+    s32 z0;
     s32 level;
 
-    task_insert(&obj->task, prio, tag);
-    obj->task.vtable = gClassBorderJump;
-    timer_init_default(&obj->wait);
-    timer_set(&obj->wait, 0x20);
+    task_insert(&game->task, prio, tag);
+    game->task.vtable = gClassBorderJump;
+    timer_init_default(&game->wait);
+    timer_set(&game->wait, 0x20);
     fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagBorderFade, 0), 8, gHeapTagBorderFade,
                      FADE_FROM_BLACK, 0x20);
-    obj->phase = 0;
-    obj->step = 0;
-    write_var(0x1CD8, 0);
-    game_var_write(0x11, 0);
-    obj->openLevels = read_var(0x1CDE);
-    level = obj->openLevels;
-    if (level > 1)
+    game->phase = BORDER_JUMP_START;
+    game->step = 0;
+    write_var(VAR_BORDER_JUMP_LEVEL, 0);
+    game_var_write(GAME_VAR_BORDER_JUMP_SCORE, 0);
+    game->openLevels = read_var(VAR_BORDER_JUMP_OPEN_LEVELS);
+    game->openLevels = level = clamp_level(game->openLevels);
+    game->level = level;
+    game->score = 0;
+    game->flags = 0;
+    if (!game_flag_get(FLAG_BORDER_JUMP_CLEARED))
+        game->flags |= BORDER_JUMP_NOT_PASSED;
+    if (!game_flag_get(FLAG_BORDER_JUMP_VISITED))
     {
-        if (level > 5)
-            level = 5;
+        game_flag_set(FLAG_BORDER_JUMP_VISITED, 1);
+        game->flags |= BORDER_JUMP_GREETING | BORDER_JUMP_OFFER_PRACTICE;
     }
-    else
-    {
-        level = 1;
-    }
-    obj->openLevels = level;
-    obj->level = level;
-    obj->score = 0;
-    obj->flags = 0;
-    if (!game_flag_get(0x1F4))
-        obj->flags |= 0x20;
-    if (!game_flag_get(0x1F5))
-    {
-        game_flag_set(0x1F5, 1);
-        obj->flags |= 0xC0;
-    }
-    obj->flags |= 0x11;
+    game->flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_NO_HITS;
     script_gates_open_all();
-    vram_load_packed(gBorderTiles, (void *)0x06000000);
-    vram_load_packed(gBorderMap, (void *)0x06007000);
+    vram_load_packed(gBorderTiles, (void *)VRAM);
+    vram_load_packed(gBorderMap, (void *)(VRAM + 0x7000));
     if (gSys.gbPlayer == 1)
         vram_load_packed(gBorderPalettesBright, BG_PALETTE(0));
     else
         vram_load_packed(gBorderPalettes, BG_PALETTE(0));
-    obj->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagBorderObjs, 0));
+    game->objs = mini_obj_list_init(heap_new(sizeof(struct MiniObjList), 0, gHeapTagBorderObjs, 0));
+    game->window =
+        dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBorderWindow, 0), 1, 2, 0x17, 0xD);
+    dialog_set_sound(game->window, SE_BORDER_TALK);
+    game->canvas = tile_canvas_init(heap_new(sizeof(struct TileCanvas), 0, gHeapTagBorderCanvas, 0), 2, 3,
+                                    0x1D, 0xE, 0, (u8)0);
+    tile_canvas_set_color(game->canvas, ROPE_COLOR_SHADOW, 4, 4, 4);
+    tile_canvas_set_color(game->canvas, ROPE_COLOR_DARK, 16, 6, 0);
+    tile_canvas_set_color(game->canvas, ROPE_COLOR_LIGHT, 31, 26, 0);
+    tile_canvas_set_color(game->canvas, 4, 0, 0, 31);
+    drawTask = draw_task_init(heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagBorderDrawTask, 0), 8,
+                              gHeapTagBorderDrawTask);
+    game->drawTask = drawTask;
+    drawTask->task.parent = &game->task;
+    game->banner = banner_init(heap_new(sizeof(struct Banner), 0, gHeapTagBorderBanner, 0));
+    game->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagBorderScroller, 0), 8);
+    scroller_set_pos(game->view, BORDER_VIEW_X, BORDER_VIEW_MENU);
+    scroller_step(game->view);
+    REG_BUF_BG3CNT = BGCNT_PRIORITY(3) | BGCNT_SCREENBASE(14);
+    REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG1_ON | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
+    LOAD_SPRITE(0, SPRITE_MINI_MARIO);
+    obj_palettes_load(0, SPRITE_MINI_MARIO, 0, 0, 0, &slots, -1);
+    LOAD_SPRITE(0, SPRITE_MINI_LUIGI);
+    obj_palettes_load(0, SPRITE_MINI_LUIGI, 0, 0, 0, &slots, -1);
+    LOAD_SPRITE(0, SPRITE_MINI_MARIO_YES);
+    LOAD_SPRITE(0, SPRITE_MINI_LUIGI_YES);
+    LOAD_SPRITE(0, SPRITE_MINI_MARIO_NOD);
+    LOAD_SPRITE(0, SPRITE_MINI_LUIGI_NOD);
+    LOAD_SPRITE(0, SPRITE_MINI_SHADOW);
+    obj_palettes_load(0, SPRITE_MINI_SHADOW, 0, 0, 0, &slots, -1);
+    LOAD_SPRITE(4, SPRITE_BORDER_JUMP);
+    obj_palettes_load(4, SPRITE_BORDER_JUMP, 0, 0, 0, &slots, -1);
+    LOAD_SPRITE(4, SPRITE_BORDER_BRO);
+    obj_palettes_load(4, SPRITE_BORDER_BRO, 0, 0, 0, &slots, -1);
+    game->flagpole = border_flagpole_init(
+        heap_new(sizeof(struct BorderFlagpole), 0, gHeapTagBorderFlagpole, 0), game->objs);
+    game->missMarks = miss_marks_init(heap_new(sizeof(struct MissMarks), 0, gHeapTagBorderMissMarks, 0));
+    if (game->flags & BORDER_JUMP_NOT_PASSED)
     {
-        u16 soundId;
-        struct DialogWindow *window =
-            dialog_init(heap_new(sizeof(struct DialogWindow), 0, gHeapTagBorderWindow, 0), 1, 2, 0x17, 0xD);
-
-        obj->window = window;
-        soundId = 0x6E;
-        window->soundId = 0;
-        window->soundId = soundId;
-    }
-    obj->canvas = tile_canvas_init(heap_new(sizeof(struct TileCanvas), 0, gHeapTagBorderCanvas, 0), 2, 3,
-                                   0x1D, 0xE, 0, (u8)0);
-    tile_canvas_set_color(obj->canvas, 1, 4, 4, 4);
-    tile_canvas_set_color(obj->canvas, 2, 0x10, 6, 0);
-    tile_canvas_set_color(obj->canvas, 3, 0x1F, 0x1A, 0);
-    tile_canvas_set_color(obj->canvas, 4, 0, 0, 0x1F);
-    drawTask = heap_new(sizeof(struct MiniDrawTask), 0, gHeapTagBorderDrawTask, 0);
-    task_insert(&drawTask->task, 8, gHeapTagBorderDrawTask);
-    drawTask->task.vtable = gClassBorderDrawTask;
-    drawTask->scrollY = 0;
-    drawTask->scrollX = 0;
-    obj->drawTask = drawTask;
-    drawTask->task.parent = &obj->task;
-    obj->banner = banner_init(heap_new(sizeof(struct Banner), 0, gHeapTagBorderBanner, 0));
-    obj->view = scroller_init(heap_new(sizeof(struct Scroller), 0, gHeapTagBorderScroller, 0), 8);
-    scroller_set_pos(obj->view, 0x800, 0x2000);
-    scroller_step(obj->view);
-    REG_BUF_BG3CNT = 0xE03;
-    REG_BUF_DISPCNT = 0x1E40;
-    sprite_load_tiles(0, 0x1001, -1, 1);
-    sprite_load_tile_map(0, 0x1001, -1, 1);
-    obj_palettes_load(0, 0x1001, 0, 0, 0, &slots, -1);
-    sprite_load_tiles(0, 0x1002, -1, 1);
-    sprite_load_tile_map(0, 0x1002, -1, 1);
-    obj_palettes_load(0, 0x1002, 0, 0, 0, &slots, -1);
-    sprite_load_tiles(0, 0x105F, -1, 1);
-    sprite_load_tile_map(0, 0x105F, -1, 1);
-    sprite_load_tiles(0, 0x107D, -1, 1);
-    sprite_load_tile_map(0, 0x107D, -1, 1);
-    sprite_load_tiles(0, 0x105D, -1, 1);
-    sprite_load_tile_map(0, 0x105D, -1, 1);
-    sprite_load_tiles(0, 0x107B, -1, 1);
-    sprite_load_tile_map(0, 0x107B, -1, 1);
-    sprite_load_tiles(0, 0x1000, -1, 1);
-    sprite_load_tile_map(0, 0x1000, -1, 1);
-    obj_palettes_load(0, 0x1000, 0, 0, 0, &slots, -1);
-    sprite_load_tiles(4, 0x5002, -1, 1);
-    sprite_load_tile_map(4, 0x5002, -1, 1);
-    obj_palettes_load(4, 0x5002, 0, 0, 0, &slots, -1);
-    sprite_load_tiles(4, 0x5001, -1, 1);
-    sprite_load_tile_map(4, 0x5001, -1, 1);
-    obj_palettes_load(4, 0x5001, 0, 0, 0, &slots, -1);
-    obj->flagpole = border_flagpole_init(
-        heap_new(sizeof(struct BorderFlagpole), 0, gHeapTagBorderFlagpole, 0), obj->objs);
-    obj->missMarks = miss_marks_init(heap_new(sizeof(struct MissMarks), 0, gHeapTagBorderMissMarks, 0));
-    if (obj->flags & 0x20)
-    {
-        {
-            struct MiniObjList *list1 = obj->objs;
-            mini_obj_list_append(list1, obj->turners[0] = rope_turner_init(
-                                            heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderTurner0, 0),
-                                            gBorderTurner0PlaceLeftScript));
-        }
-        {
-            struct MiniObjList *list2 = obj->objs;
-            mini_obj_list_append(list2, obj->turners[1] = rope_turner_init(
-                                            heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderTurner1, 0),
-                                            gBorderTurner1PlaceLeftScript));
-        }
-        {
-            struct MiniObjList *list3 = obj->objs;
-            mini_obj_list_append(list3, &(obj->bros[0] = rope_brother_init(
-                                              heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderMario, 0),
-                                              0x1001, gBorderMarioPlaceRightScript))
-                                             ->base);
-        }
-        {
-            struct MiniObjList *list4 = obj->objs;
-            mini_obj_list_append(list4, &(obj->bros[1] = rope_brother_init(
-                                              heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderLuigi, 0),
-                                              0x1002, gBorderLuigiPlaceRightScript))
-                                             ->base);
-        }
-        border_jump_start_bros(obj, gBorderMarioEnterRightScript, gBorderLuigiEnterRightScript);
+        ADD_OBJ(game,
+                game->turners[0] = turner_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderTurner0, 0),
+                                               gBorderTurner0PlaceLeftScript));
+        ADD_OBJ(game,
+                game->turners[1] = turner_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderTurner1, 0),
+                                               gBorderTurner1PlaceLeftScript));
+        ADD_OBJ(game,
+                &(game->bros[0] = bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderMario, 0),
+                                           SPRITE_MINI_MARIO, gBorderMarioPlaceRightScript))
+                     ->base);
+        ADD_OBJ(game,
+                &(game->bros[1] = bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderLuigi, 0),
+                                           SPRITE_MINI_LUIGI, gBorderLuigiPlaceRightScript))
+                     ->base);
+        border_jump_start_bros(game, gBorderMarioEnterRightScript, gBorderLuigiEnterRightScript);
     }
     else
     {
-        {
-            struct MiniObjList *list1 = obj->objs;
-            mini_obj_list_append(list1, obj->turners[0] = rope_turner_init(
-                                            heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderTurner0, 0),
-                                            gBorderTurner0PlaceRightScript));
-        }
-        {
-            struct MiniObjList *list2 = obj->objs;
-            mini_obj_list_append(list2, obj->turners[1] = rope_turner_init(
-                                            heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderTurner1, 0),
-                                            gBorderTurner1PlaceRightScript));
-        }
-        {
-            struct MiniObjList *list3 = obj->objs;
-            mini_obj_list_append(list3, &(obj->bros[0] = rope_brother_init(
-                                              heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderMario, 0),
-                                              0x1001, gBorderMarioPlaceLeftScript))
-                                             ->base);
-        }
-        {
-            struct MiniObjList *list4 = obj->objs;
-            mini_obj_list_append(list4, &(obj->bros[1] = rope_brother_init(
-                                              heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderLuigi, 0),
-                                              0x1002, gBorderLuigiPlaceLeftScript))
-                                             ->base);
-        }
-        border_jump_start_bros(obj, gBorderMarioEnterLeftScript, gBorderLuigiEnterLeftScript);
+        ADD_OBJ(game,
+                game->turners[0] = turner_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderTurner0, 0),
+                                               gBorderTurner0PlaceRightScript));
+        ADD_OBJ(game,
+                game->turners[1] = turner_init(heap_new(sizeof(struct MiniObj), 0, gHeapTagBorderTurner1, 0),
+                                               gBorderTurner1PlaceRightScript));
+        ADD_OBJ(game,
+                &(game->bros[0] = bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderMario, 0),
+                                           SPRITE_MINI_MARIO, gBorderMarioPlaceLeftScript))
+                     ->base);
+        ADD_OBJ(game,
+                &(game->bros[1] = bro_init(heap_new(sizeof(struct BorderBro), 0, gHeapTagBorderLuigi, 0),
+                                           SPRITE_MINI_LUIGI, gBorderLuigiPlaceLeftScript))
+                     ->base);
+        border_jump_start_bros(game, gBorderMarioEnterLeftScript, gBorderLuigiEnterLeftScript);
     }
-    p = (s32 *)rope_init_inline(heap_new(sizeof(struct Rope), 0, gHeapTagRope, 0), 0x20, 0xE8, 0x600);
-    obj->rope = (struct Rope *)p;
-    ax = obj->turners[0]->pos.x;
-    az = obj->turners[0]->pos.z;
-    bx = obj->turners[1]->pos.x;
-    bz = obj->turners[1]->pos.z;
+    rope = rope_make(heap_new(sizeof(struct Rope), 0, gHeapTagRope, 0), 0x20, 0xE8, 0x600);
+    game->rope = rope;
+    coords = &rope->points[0].x;
+    x0 = game->turners[0]->pos.x;
+    z0 = game->turners[0]->pos.z;
+    x1 = game->turners[1]->pos.x;
+    z1 = game->turners[1]->pos.z;
     i = 0;
     {
-        s32 *pts;
-        struct MiniObjList *list;
-        struct Scroller *cam;
-        struct MiniObj *a;
+        s32 *points;
+        s32 *pointY;
+        u32 y;
+        s32 offset;
+        struct MiniObjList *objs;
+        struct Scroller *view;
+        struct MiniObj *turner;
 
-        cam = obj->view;
-        list = obj->objs;
-        pts = p;
-        a = obj->turners[0];
-        for (; i < 15; i++)
+        view = game->view;
+        objs = game->objs;
+        points = &rope->points[0].x;
+        turner = game->turners[0];
+        for (; i < ROPE_POINTS; i++)
         {
-            s32 *py;
-            u32 y;
-            s32 off;
-
-            p[i * 3] = (bx - ax) * i / 14 + ax;
-            y = a->pos.y + a->jumpY;
-            // the y word of point i: +4, then the point's byte offset
-            py = pts + 1;
-            off = i * 12;
-            *(s32 *)((u8 *)py + off) = y - 0x800;
-            p[i * 3 + 2] = (bz - az) * i / 14 + az;
+            coords[i * 3] = (x1 - x0) * i / (ROPE_POINTS - 1) + x0;
+            y = turner->pos.y + turner->jumpY;
+            /* the y of point i */
+            pointY = points + 1;
+            offset = i * sizeof(struct Vec3);
+            *(s32 *)((u8 *)pointY + offset) = y - ROPE_HAND_HEIGHT;
+            coords[i * 3 + 2] = (z1 - z0) * i / (ROPE_POINTS - 1) + z0;
         }
-        mini_obj_list_place_sprites(list, 0, cam->pixelY);
+        mini_obj_list_place_sprites(objs, 0, view->pixelY);
     }
     BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty = 0xFFFF;
-    return obj;
+    return game;
 }
 
-/* Destructor of the jump-rope minigame: saves the levels cleared to var 0x1CDE (and sets tween
- * flag 0x1F4 after more than one), destroys and frees every child object, the windows and the
- * timer, then removes the task (flags bit 0: free it too). */
-void border_jump_destroy(struct BorderJump *obj, u32 flags)
+/* Destroys the game and saves how many levels are open. */
+void border_jump_destroy(struct BorderJump *game, u32 flags)
 {
-    struct Rope *path;
-    struct BorderFlagpole *children;
-    struct MiniDrawTask *drawTask;
-    struct MiniObjList *objs;
-
-    obj->task.vtable = gClassBorderJump;
-    write_var(0x1CDE, obj->openLevels);
-    if (obj->openLevels > 1)
-        game_flag_set(0x1F4, 1);
-    path = obj->rope;
-    if (path != NULL)
-    {
-        heap_free(path->codeBlock);
-        heap_delete(path);
-    }
-    if (obj->missMarks != NULL)
-        miss_marks_destroy(obj->missMarks, 3);
-    children = obj->flagpole;
-    if (children != NULL)
-        MINI_OBJ_DELETE(children);
-    if (obj->view != NULL)
-        scroller_destroy(obj->view, 3);
-    if (obj->banner != NULL)
-        banner_destroy(obj->banner, 3);
-    drawTask = obj->drawTask;
-    if (drawTask != NULL)
-        task_delete(&drawTask->task);
-    if (obj->canvas != NULL)
-        tile_canvas_destroy(obj->canvas, 3);
-    if (obj->window != NULL)
-        dialog_destroy(obj->window, 3);
-    objs = obj->objs;
-    if (objs != NULL)
-        MINI_OBJ_DELETE(objs);
+    game->task.vtable = gClassBorderJump;
+    write_var(VAR_BORDER_JUMP_OPEN_LEVELS, game->openLevels);
+    if (game->openLevels > 1)
+        game_flag_set(FLAG_BORDER_JUMP_CLEARED, 1);
+    if (game->rope != NULL)
+        rope_delete(game->rope);
+    if (game->missMarks != NULL)
+        miss_marks_destroy(game->missMarks, 3);
+    if (game->flagpole != NULL)
+        MINI_OBJ_DELETE(game->flagpole);
+    if (game->view != NULL)
+        scroller_destroy(game->view, 3);
+    if (game->banner != NULL)
+        banner_destroy(game->banner, 3);
+    if (game->drawTask != NULL)
+        task_delete(&game->drawTask->task);
+    if (game->canvas != NULL)
+        tile_canvas_destroy(game->canvas, 3);
+    if (game->window != NULL)
+        dialog_destroy(game->window, 3);
+    if (game->objs != NULL)
+        MINI_OBJ_DELETE(game->objs);
     minigame_free_sprites();
-    task_resume(obj->task.parent);
-    timer_destroy(&obj->wait, 2);
-    task_remove(&obj->task, flags);
+    task_resume(game->task.parent);
+    timer_destroy(&game->wait, 2);
+    task_remove(&game->task, flags);
 }
 
-// The jump-rope minigame, one frame: runs the current phase (ROPE_JUMP_PHASE_*), then keeps
-// turner B's sprite word 0x14 at twice turner A's and moves the scroll tween's shadow.
-void border_jump_step(struct BorderJump *obj)
+void border_jump_step(struct BorderJump *game)
 {
-    switch (obj->phase)
+    switch (game->phase)
     {
     case BORDER_JUMP_START:
         gSys.palMask = -1;
-        music_play(0, 4, -1); // song 4 on player slot 0
-        obj->phase = BORDER_JUMP_FADE_IN;
+        music_play(0, SONG_BORDER_JUMP, -1);
+        game->phase = BORDER_JUMP_FADE_IN;
         break;
     case BORDER_JUMP_FADE_IN:
-        if (timer_tick(&obj->wait) != 0)
-            obj->phase = BORDER_JUMP_MENU;
+        if (timer_tick(&game->wait))
+            game->phase = BORDER_JUMP_MENU;
         else
-            border_jump_move_rope(obj);
+            border_jump_move_rope(game);
         break;
     case BORDER_JUMP_MENU:
-        border_jump_menu(obj);
+        border_jump_menu(game);
         break;
     case BORDER_JUMP_TUTORIAL:
-        border_jump_tutorial(obj);
+        border_jump_tutorial(game);
         break;
     case BORDER_JUMP_PLAY:
-        border_jump_play(obj);
+        border_jump_play(game);
         break;
     case BORDER_JUMP_PAUSED:
-        border_jump_paused(obj);
+        border_jump_paused(game);
         break;
     case BORDER_JUMP_FADE_OUT:
-        if (timer_tick(&obj->wait) != 0)
-            obj->phase = BORDER_JUMP_EXIT;
+        if (timer_tick(&game->wait))
+            game->phase = BORDER_JUMP_EXIT;
         break;
     case BORDER_JUMP_EXIT:
         palette_fill(0);
         music_stop(0);
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
-        if (obj != NULL)
-            task_delete(&obj->task);
+        if (game != NULL)
+            task_delete(&game->task);
         return;
     default:
         break;
     }
-    obj->turners[1]->sprite->palMask = obj->turners[0]->sprite->palMask << 1;
-    scroller_apply(obj->view);
+    game->turners[1]->sprite->palMask = game->turners[0]->sprite->palMask << 1;
+    scroller_apply(game->view);
 }
 
 extern const u8 gBorderJumpScript[];
 
 extern const struct MiniObjClass gClassBorderEmote[];
 
-// Like border_emote_init: a class-Eb58 sprite object at (x, y, z).
-static inline struct MiniObj *emote_init(struct MiniObj *obj, u32 arg, u32 x, s32 y, u32 z)
+/* border_emote_init, inline */
+static inline struct MiniObj *emote_init(struct MiniObj *emote, u32 anim, u32 x, s32 y, u32 z)
 {
-    mini_obj_init(obj, 2);
-    obj->vtable = gClassBorderEmote;
-    mini_obj_create_sprite(obj, 2, 0x8004, 0, arg, 1);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    mini_obj_set_pos(obj, x, y, z);
-    mini_obj_wait(obj, 0x1E);
-    return obj;
+    mini_obj_init(emote, BORDER_OBJ_EMOTE);
+    emote->vtable = gClassBorderEmote;
+    mini_obj_create_sprite(emote, 2, SPRITE_EMOTE, 0, anim, 1);
+    emote->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    mini_obj_set_pos(emote, x, y, z);
+    mini_obj_wait(emote, 30);
+    return emote;
 }
 
-static inline void start_bros(struct BorderJump *obj, const void *table_a, const void *table_b)
+/* border_jump_start_bros and border_jump_start_turners, inline */
+static inline void start_bros(struct BorderJump *game, const void *marioScript, const void *luigiScript)
 {
-    mini_obj_start_script(&obj->bros[0]->base, table_a);
-    mini_obj_start_script(&obj->bros[1]->base, table_b);
+    mini_obj_start_script(&game->bros[0]->base, marioScript);
+    mini_obj_start_script(&game->bros[1]->base, luigiScript);
 }
 
-static inline void start_turners(struct BorderJump *obj, const void *table_a, const void *table_b)
+static inline void start_turners(struct BorderJump *game, const void *script0, const void *script1)
 {
-    mini_obj_start_script(obj->turners[0], table_a);
-    mini_obj_start_script(obj->turners[1], table_b);
+    mini_obj_start_script(game->turners[0], script0);
+    mini_obj_start_script(game->turners[1], script1);
 }
 
-// rope_middle_z and _a, inline
-static inline s32 rope_mean_x(struct Rope *rope)
+/* rope_middle_x and rope_middle_z, inline */
+static inline s32 rope_center_x(struct Rope *rope)
 {
     s32 sum = 0;
     s32 i;
@@ -1674,7 +1481,7 @@ static inline s32 rope_mean_x(struct Rope *rope)
     return sum / ROPE_POINTS;
 }
 
-static inline s32 rope_mean_z(struct Rope *rope)
+static inline s32 rope_center_z(struct Rope *rope)
 {
     s32 sum = 0;
     s32 i;
@@ -1684,114 +1491,109 @@ static inline s32 rope_mean_z(struct Rope *rope)
     return sum / ROPE_POINTS;
 }
 
-// rope_touches on the minigame's rope: nonzero if it comes within `dist` of the point.
-static inline u32 border_rope_touches(struct BorderJump *obj, u32 x, u32 y, u32 z, u32 dist)
+/* rope_touches, inline */
+static inline u32 rope_near(struct BorderJump *game, u32 x, u32 y, u32 z, u32 dist)
 {
-    struct Rope *rope = obj->rope;
-    u32 args[3];
-    u32 r;
+    struct Rope *rope = game->rope;
+    u32 point[3];
+    u8 hit;
 
-    args[0] = x;
-    args[1] = y;
-    args[2] = z;
-    r = ((u32 (*)(void *, u32 *, u32))(rope->code + (path_step_loop - path_step_main)))(rope, args,
-                                                                                        dist * dist);
-    return (-r | r) >> 31;
+    point[0] = x;
+    point[1] = y;
+    point[2] = z;
+    hit =
+        ROPE_ROUTINE(u32 (*)(struct Rope *, u32 *, u32), rope, path_step_loop)(rope, point, dist * dist) != 0;
+    return hit;
 }
 
-// border_emote_step
-static inline void emote_step(struct MiniObj *obj, struct MiniObjList *list)
+/* border_emote_step, inline */
+static inline void emote_step(struct MiniObj *emote, struct MiniObjList *list)
 {
-    mini_obj_run_script(obj);
-    if (obj->sprite->flags.byte & 0x10)
+    mini_obj_run_script(emote);
+    if (emote->sprite->flags.bits.hold)
     {
-        if (mini_obj_is_done(obj))
-            mini_obj_list_delete(list, obj);
+        if (mini_obj_is_done(emote))
+            mini_obj_list_delete(list, emote);
     }
 }
 
-// One frame of the jump-rope minigame: the rope's ends follow the two turners, the two brothers (Mario
-// with A, Luigi with B) are checked against the rope, and the other child objects on the list step.
-void border_jump_step_objs(struct BorderJump *obj)
+/* One frame of everything but the talking: the turners, the rope, the brothers (with BORDER_JUMP_JUMP_INPUT Mario
+   jumps with A, Luigi with B), whether the rope hits them, and the other objects. */
+void border_jump_step_objs(struct BorderJump *game)
 {
-    s32 mean_x;
-    s32 mean_z;
-    struct MiniObj **turners;
-    s32 brother;
-    s32 turner;
+    s32 ropeX;
+    s32 ropeZ;
+    s32 i;
     struct MiniObj *node;
     struct MiniObj *next;
 
-    mean_x = rope_mean_x(obj->rope);
-    mean_z = rope_mean_z(obj->rope);
-    scroller_step(obj->view);
+    ropeX = rope_center_x(game->rope);
+    ropeZ = rope_center_z(game->rope);
+    scroller_step(game->view);
 
-    turners = obj->turners;
-    for (turner = 0; turner < 2; turner++)
+    for (i = 0; i < 2; i++)
     {
-        struct MiniObj *child = *turners++;
+        struct MiniObj *turner = game->turners[i];
 
-        mini_obj_keep_frame(child);
-        if (obj->flags & BORDER_JUMP_FACE_ROPE)
-            border_jump_face(obj, child, mean_x, mean_z);
-        mini_obj_run_script(child);
-        border_turner_draw(child);
+        mini_obj_keep_frame(turner);
+        if (game->flags & BORDER_JUMP_FACE_ROPE)
+            border_jump_face(game, turner, ropeX, ropeZ);
+        mini_obj_run_script(turner);
+        border_turner_draw(turner);
     }
 
-    border_jump_move_rope(obj);
+    border_jump_move_rope(game);
 
-    for (brother = 0; brother < 2; brother++)
+    for (i = 0; i < 2; i++)
     {
-        struct BorderBro *child = obj->bros[brother];
+        struct BorderBro *bro = game->bros[i];
 
-        mini_obj_keep_frame(&child->base);
-        if (obj->flags & BORDER_JUMP_FACE_ROPE)
-            border_jump_face(obj, &child->base, mean_x, mean_z);
-        if (!(obj->flags & BORDER_JUMP_NO_HITS) &&
-            border_rope_touches(obj, child->base.pos.x, child->base.pos.y + child->base.jumpY,
-                                child->base.pos.z, 0x800) &&
-            child->hitTime == 0)
+        mini_obj_keep_frame(&bro->base);
+        if (game->flags & BORDER_JUMP_FACE_ROPE)
+            border_jump_face(game, &bro->base, ropeX, ropeZ);
+        if (!(game->flags & BORDER_JUMP_NO_HITS) &&
+            rope_near(game, bro->base.pos.x, bro->base.pos.y + bro->base.jumpY, bro->base.pos.z, 0x800) &&
+            bro->hitTime == 0)
         {
-            play_sound(0x50, -1);
-            child->hitTime = 90;
-            child->misses++;
-            if (!(obj->flags & BORDER_JUMP_NO_MISS_MARKS))
-                miss_marks_take(obj->missMarks, brother, child->misses);
+            play_sound(SE_BORDER_HIT, -1);
+            bro->hitTime = BORDER_HIT_TIME;
+            bro->misses++;
+            if (!(game->flags & BORDER_JUMP_NO_MISS_MARKS))
+                miss_marks_take(game->missMarks, i, bro->misses);
         }
-        if (child->hitTime != 0)
-            child->hitTime--;
-        if (obj->flags & BORDER_JUMP_JUMP_INPUT)
+        if (bro->hitTime != 0)
+            bro->hitTime--;
+        if (game->flags & BORDER_JUMP_JUMP_INPUT)
         {
             struct KeyRecord *keys = &gSys.keys[0];
 
-            if ((((keys->pressed & A_BUTTON) && brother == 0) ||
-                 ((keys->pressed & B_BUTTON) && brother == 1)) &&
-                mini_obj_is_done(&child->base))
-                mini_obj_start_script(&child->base, gBorderJumpScript);
+            if ((((keys->pressed & A_BUTTON) && i == 0) || ((keys->pressed & B_BUTTON) && i == 1)) &&
+                mini_obj_is_done(&bro->base))
+                mini_obj_start_script(&bro->base, gBorderJumpScript);
         }
-        mini_obj_run_script(&child->base);
-        border_bro_draw(child, obj->rope->points[7].y);
+        mini_obj_run_script(&bro->base);
+        border_bro_draw(bro, game->rope->points[ROPE_POINTS / 2].y);
     }
 
-    for (node = obj->objs->head; node != NULL; node = next)
+    for (node = game->objs->head; node != NULL; node = next)
     {
         next = node->next;
         switch (node->kind)
         {
-        case 3:
-        case 4:
-        case 5:
-        case 6:
+        case BORDER_OBJ_FLAG:
+        case BORDER_OBJ_POLE:
+        case BORDER_OBJ_FIREWORKS:
+        case BORDER_OBJ_SCORE:
             mini_obj_run_script(node);
             break;
-        case 2:
-            emote_step(node, obj->objs);
+        case BORDER_OBJ_EMOTE:
+            emote_step(node, game->objs);
             break;
         }
     }
-    miss_marks_update(obj->missMarks);
-    banner_update(obj->banner);
-    mini_obj_list_place_sprites(obj->objs, 0, obj->view->pixelY);
+    miss_marks_update(game->missMarks);
+    banner_update(game->banner);
+    mini_obj_list_place_sprites(game->objs, 0, game->view->pixelY);
 }
 
 extern const u8 gHeapTagBorderEmote[];
@@ -1813,256 +1615,247 @@ extern const u8 gBorderLuigiLeaveRightScript[];
 extern const u8 gBorderMarioLeaveLeftScript[];
 extern const u8 gBorderLuigiLeaveLeftScript[];
 
-/* Panel text sequence: each state draws one line of the panel text at its position (A or B side),
-   starts the tweens and sprite fades for that line, and waits for them before the next state.
-   Case 0 spawns the two panel sprites when the flag asks for them. */
-void border_jump_menu(struct BorderJump *obj)
+/* One of the turners says a text. */
+#define TURNER_SAYS(game, turner, text, spot, flags)                        \
+    dialog_say((game)->window, LANG_TEXT(text), (spot).x, (spot).y, flags); \
+    mini_obj_start_script((game)->turners[turner], gBorderTurnerTalkScript)
+
+/* A brother is surprised. */
+#define ADD_EMOTE(game, bro, anim)                                                                     \
+    mini_obj_list_append((game)->objs,                                                                 \
+                         emote_init(heap_new(sizeof(struct MiniObj), 1, gHeapTagBorderEmote, 0), anim, \
+                                    (bro)->base.pos.x, (bro)->base.pos.y - 0x2000, (bro)->base.pos.z))
+
+/* The turners greet the brothers and ask whether they want to jump, and which level; then everyone goes to the rope,
+   or the brothers leave. */
+void border_jump_menu(struct BorderJump *game)
 {
     s32 i;
-    s32 textA[2];
-    u32 flagA;
-    s32 textB[2];
-    u32 flagB;
+    struct DialogSpot spot0;
+    u32 flags0;
+    struct DialogSpot spot1;
+    u32 flags1;
 
-    border_jump_step_objs(obj);
-    if (obj->flags & 0x20)
+    border_jump_step_objs(game);
+    if (game->flags & BORDER_JUMP_NOT_PASSED)
     {
-        textA[0] = obj->turners[0]->sprite->x + 0x10;
-        flagA = 0x10;
+        spot0.x = game->turners[0]->sprite->x + 0x10;
+        flags0 = DIALOG_SIDE_TAIL;
     }
     else
     {
-        textA[0] = obj->turners[0]->sprite->x - 0x10;
-        flagA = 0x110;
+        spot0.x = game->turners[0]->sprite->x - 0x10;
+        flags0 = DIALOG_SIDE_TAIL | DIALOG_MIRROR_TAIL;
     }
-    textA[1] = obj->turners[0]->sprite->y - 0x18;
-    textB[0] = obj->turners[1]->sprite->x;
-    textB[1] = obj->turners[1]->sprite->y - 0x20;
-    flagB = 0;
+    spot0.y = game->turners[0]->sprite->y - 0x18;
+    spot1.x = game->turners[1]->sprite->x;
+    spot1.y = game->turners[1]->sprite->y - 0x20;
+    flags1 = 0;
 
-    switch (obj->step)
+    switch (game->step)
     {
-    case 0:
+    case MENU_ASK:
     {
-        s32 busy = dialog_update(obj->window);
+        s32 busy = dialog_update(game->window);
 
         if (busy != 0)
             break;
-        if (!mini_obj_is_done(&obj->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[0]->base))
             break;
-        obj->flags &= ~1;
-        if (obj->flags & 0x40)
+        game->flags &= ~BORDER_JUMP_ROPE_FOLLOWS;
+        if (game->flags & BORDER_JUMP_GREETING)
         {
-            mini_obj_list_append(obj->objs,
-                                 emote_init(heap_new(sizeof(struct MiniObj), 1, gHeapTagBorderEmote, 0), busy,
-                                            obj->bros[0]->base.pos.x, obj->bros[0]->base.pos.y - 0x2000,
-                                            obj->bros[0]->base.pos.z));
-            mini_obj_list_append(obj->objs,
-                                 emote_init(heap_new(sizeof(struct MiniObj), 1, gHeapTagBorderEmote, 0), busy,
-                                            obj->bros[1]->base.pos.x, obj->bros[1]->base.pos.y - 0x2000,
-                                            obj->bros[1]->base.pos.z));
-            mini_obj_wait(&obj->bros[0]->base, 0x3C);
-            obj->step = 8;
+            ADD_EMOTE(game, game->bros[0], busy);
+            ADD_EMOTE(game, game->bros[1], busy);
+            mini_obj_wait(&game->bros[0]->base, 60);
+            game->step = MENU_GREETING;
             break;
         }
-        switch (obj->openLevels)
+        switch (game->openLevels)
         {
         case 1:
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL1), textB[0], textB[1], flagB);
-            if (obj->flags & 0x80)
+            dialog_say(game->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL1), spot1.x, spot1.y, flags1);
+            if (game->flags & BORDER_JUMP_OFFER_PRACTICE)
             {
-                obj->flags &= ~0x80;
-                obj->window->choice = obj->window->startChoice = 2;
+                game->flags &= ~BORDER_JUMP_OFFER_PRACTICE;
+                game->window->choice = game->window->startChoice = ANSWER_PRACTICE - 1;
             }
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 0xC;
+            mini_obj_start_script(game->turners[1], gBorderTurnerTalkScript);
+            game->step = MENU_ANSWER;
             break;
         case 2:
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL2), textB[0], textB[1], flagB);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 0xC;
+            TURNER_SAYS(game, 1, TEXT_BORDER_ASK_LEVEL2, spot1, flags1);
+            game->step = MENU_ANSWER;
             break;
         case 3:
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL3), textB[0], textB[1], flagB);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 0xC;
+            TURNER_SAYS(game, 1, TEXT_BORDER_ASK_LEVEL3, spot1, flags1);
+            game->step = MENU_ANSWER;
             break;
         case 4:
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL4), textB[0], textB[1], flagB);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 0xC;
+            TURNER_SAYS(game, 1, TEXT_BORDER_ASK_LEVEL4, spot1, flags1);
+            game->step = MENU_ANSWER;
             break;
         case 5:
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_WHICH), textB[0], textB[1], flagB);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 0xE;
+            TURNER_SAYS(game, 1, TEXT_BORDER_ASK_WHICH, spot1, flags1);
+            game->step = MENU_WHICH_LEVEL;
             break;
         default:
-            obj->step = 5;
+            game->step = MENU_SAY_LATER;
             break;
         }
         break;
     }
-    case 8:
-        if (!mini_obj_is_done(&obj->bros[0]->base))
+    case MENU_GREETING:
+        if (!mini_obj_is_done(&game->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_SURPRISE), textB[0], textB[1], flagB);
-        mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-        obj->step = 9;
+        TURNER_SAYS(game, 1, TEXT_BORDER_SURPRISE, spot1, flags1);
+        game->step = MENU_GREETING_2;
         break;
-    case 9:
-        if (dialog_update(obj->window) != 0)
+    case MENU_GREETING_2:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_MEMORIES), textA[0], textA[1], flagA);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->step = 10;
+        TURNER_SAYS(game, 0, TEXT_BORDER_MEMORIES, spot0, flags0);
+        game->step = MENU_GREETING_3;
         break;
-    case 10:
-        if (dialog_update(obj->window) != 0)
+    case MENU_GREETING_3:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_LET_YOU_PASS), textB[0], textB[1], flagB);
-        mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
+        TURNER_SAYS(game, 1, TEXT_BORDER_LET_YOU_PASS, spot1, flags1);
         for (i = 0; i < 2; i++)
-            mini_obj_wait(&obj->bros[i]->base, 0x3C);
-        mini_obj_set_script(&obj->bros[0]->base, gBorderMarioYesScript);
-        mini_obj_set_script(&obj->bros[1]->base, gBorderLuigiYesScript);
-        obj->step = 0xB;
+            mini_obj_wait(&game->bros[i]->base, 60);
+        mini_obj_set_script(&game->bros[0]->base, gBorderMarioYesScript);
+        mini_obj_set_script(&game->bros[1]->base, gBorderLuigiYesScript);
+        game->step = MENU_GREETING_4;
         break;
-    case 0xB:
+    case MENU_GREETING_4:
     {
-        s32 busy = dialog_update(obj->window);
+        s32 busy = dialog_update(game->window);
 
         if (busy != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_CANT_LET_YOU_IN), textA[0], textA[1], flagA);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->flags &= ~0x40;
-        obj->step = busy;
+        TURNER_SAYS(game, 0, TEXT_BORDER_CANT_LET_YOU_IN, spot0, flags0);
+        game->flags &= ~BORDER_JUMP_GREETING;
+        game->step = busy;
         break;
     }
-    case 0xC:
+    case MENU_ANSWER:
     {
-        s32 answer = dialog_update(obj->window);
+        s32 answer = dialog_update(game->window);
 
         switch (answer)
         {
-        case 1:
-            dialog_close(obj->window, 0);
-            start_bros(obj, gBorderMarioYesScript, gBorderLuigiYesScript);
-            obj->step = answer;
+        case ANSWER_YES:
+            dialog_close(game->window, 0);
+            start_bros(game, gBorderMarioYesScript, gBorderLuigiYesScript);
+            game->step = answer;
             break;
-        case 2:
-        case 999:
-            dialog_close(obj->window, 0);
-            start_bros(obj, gBorderMarioNoScript, gBorderLuigiNoScript);
-            obj->step = 5;
+        case ANSWER_NO:
+        case DIALOG_CANCEL:
+            dialog_close(game->window, 0);
+            start_bros(game, gBorderMarioNoScript, gBorderLuigiNoScript);
+            game->step = MENU_SAY_LATER;
             break;
-        case 3:
-            dialog_close(obj->window, 0);
-            start_bros(obj, gBorderMarioPracticeScript, gBorderLuigiPracticeScript);
-            obj->flags |= 2;
-            obj->step = 2;
+        case ANSWER_PRACTICE:
+            dialog_close(game->window, 0);
+            start_bros(game, gBorderMarioPracticeScript, gBorderLuigiPracticeScript);
+            game->flags |= BORDER_JUMP_NO_MISS_MARKS;
+            game->step = MENU_RULES;
             break;
         }
         break;
     }
-    case 2:
-        if (!mini_obj_is_done(&obj->bros[0]->base))
+    case MENU_RULES:
+        if (!mini_obj_is_done(&game->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_RULES), textA[0], textA[1], flagA);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->step = 3;
+        TURNER_SAYS(game, 0, TEXT_BORDER_RULES, spot0, flags0);
+        game->step = MENU_RULES_FLAG;
         break;
-    case 3:
-        if (dialog_update(obj->window) != 0)
+    case MENU_RULES_FLAG:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_RULES_FLAG), textB[0], textB[1], flagB);
-        mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-        obj->step = 4;
+        TURNER_SAYS(game, 1, TEXT_BORDER_RULES_FLAG, spot1, flags1);
+        game->step = MENU_RULES_PRACTICE;
         break;
-    case 4:
-        if (dialog_update(obj->window) != 0)
+    case MENU_RULES_PRACTICE:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_PRACTICE_FIRST), textA[0], textA[1], flagA);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->step = 1;
+        TURNER_SAYS(game, 0, TEXT_BORDER_PRACTICE_FIRST, spot0, flags0);
+        game->step = MENU_GO_TO_ROPE;
         break;
-    case 1:
-        if (dialog_update(obj->window) != 0)
+    case MENU_GO_TO_ROPE:
+        if (dialog_update(game->window) != 0)
             break;
-        if (!mini_obj_is_done(&obj->bros[0]->base))
+        if (!mini_obj_is_done(&game->bros[0]->base))
             break;
-        if (obj->flags & 0x20)
+        if (game->flags & BORDER_JUMP_NOT_PASSED)
         {
-            start_bros(obj, gBorderMarioToRopeFromRightScript, gBorderLuigiToRopeFromRightScript);
-            start_turners(obj, gBorderTurner0ToRopeScript, gBorderTurner1ToRopeScript);
+            start_bros(game, gBorderMarioToRopeFromRightScript, gBorderLuigiToRopeFromRightScript);
+            start_turners(game, gBorderTurner0ToRopeScript, gBorderTurner1ToRopeScript);
         }
         else
         {
-            start_bros(obj, gBorderMarioToRopeFromLeftScript, gBorderLuigiToRopeFromLeftScript);
-            start_turners(obj, gBorderTurner0ToRopeScript, gBorderTurner1ToRopeScript);
+            start_bros(game, gBorderMarioToRopeFromLeftScript, gBorderLuigiToRopeFromLeftScript);
+            start_turners(game, gBorderTurner0ToRopeScript, gBorderTurner1ToRopeScript);
         }
-        scroller_glide_to(obj->view, 0x800, 0x3400);
-        obj->flags |= 1;
-        dialog_close(obj->window, 0);
-        if (obj->flags & 2)
-            obj->phase = 3;
+        scroller_glide_to(game->view, BORDER_VIEW_X, BORDER_VIEW_ROPE);
+        game->flags |= BORDER_JUMP_ROPE_FOLLOWS;
+        dialog_close(game->window, 0);
+        if (game->flags & BORDER_JUMP_NO_MISS_MARKS)
+            game->phase = BORDER_JUMP_TUTORIAL;
         else
-            obj->phase = 4;
-        obj->step = 0;
+            game->phase = BORDER_JUMP_PLAY;
+        game->step = MENU_ASK;
         break;
-    case 5:
-        if (!mini_obj_is_done(&obj->bros[0]->base))
+    case MENU_SAY_LATER:
+        if (!mini_obj_is_done(&game->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_LATER), textA[0], textA[1], flagA);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->step = 6;
+        TURNER_SAYS(game, 0, TEXT_BORDER_LATER, spot0, flags0);
+        game->step = MENU_LEAVE;
         break;
-    case 6:
-        if (dialog_update(obj->window) != 0)
+    case MENU_LEAVE:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(obj->window, 0);
-        if (obj->flags & 0x20)
-            start_bros(obj, gBorderMarioLeaveRightScript, gBorderLuigiLeaveRightScript);
+        dialog_close(game->window, 0);
+        if (game->flags & BORDER_JUMP_NOT_PASSED)
+            start_bros(game, gBorderMarioLeaveRightScript, gBorderLuigiLeaveRightScript);
         else
-            start_bros(obj, gBorderMarioLeaveLeftScript, gBorderLuigiLeaveLeftScript);
-        obj->step = 7;
+            start_bros(game, gBorderMarioLeaveLeftScript, gBorderLuigiLeaveLeftScript);
+        game->step = MENU_LEAVING;
         break;
-    case 7:
-        if (mini_obj_is_done(&obj->bros[0]->base))
+    case MENU_LEAVING:
+        if (mini_obj_is_done(&game->bros[0]->base))
         {
-            timer_set(&obj->wait, 0x20);
+            timer_set(&game->wait, 0x20);
             fade_task_create(heap_new(sizeof(struct FadeTask), 0, gHeapTagBorderFade, 0), 8,
                              gHeapTagBorderFade, FADE_TO_BLACK, 0x20);
-            obj->phase = 6;
+            game->phase = BORDER_JUMP_FADE_OUT;
         }
         break;
-    case 0xE:
-        switch (obj->level = dialog_update(obj->window))
+    case MENU_WHICH_LEVEL:
+        switch (game->level = dialog_update(game->window))
         {
         case 1:
         case 2:
         case 3:
         case 4:
-            dialog_close(obj->window, 0);
-            start_bros(obj, gBorderMarioYesScript, gBorderLuigiYesScript);
-            obj->step = 1;
+            dialog_close(game->window, 0);
+            start_bros(game, gBorderMarioYesScript, gBorderLuigiYesScript);
+            game->step = MENU_GO_TO_ROPE;
             break;
-        case 5:
-        case 999:
-            obj->level = 5;
-            dialog_close(obj->window, 0);
-            start_bros(obj, gBorderMarioNoScript, gBorderLuigiNoScript);
-            obj->step = 0xF;
+        case BORDER_JUMP_LEVELS:
+        case DIALOG_CANCEL:
+            game->level = BORDER_JUMP_LEVELS;
+            dialog_close(game->window, 0);
+            start_bros(game, gBorderMarioNoScript, gBorderLuigiNoScript);
+            game->step = MENU_ASK_LEVEL5;
             break;
         }
         break;
-    case 0xF:
-        if (!mini_obj_is_done(&obj->bros[0]->base))
+    case MENU_ASK_LEVEL5:
+        if (!mini_obj_is_done(&game->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_ASK_LEVEL5), textB[0], textB[1], flagA);
-        mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-        obj->step = 0xC;
+        TURNER_SAYS(game, 1, TEXT_BORDER_ASK_LEVEL5, spot1, flags0);
+        game->step = MENU_ANSWER;
         break;
     }
     sprites_step_anims();
@@ -2073,38 +1866,23 @@ extern const u8 gBorderScoreRecords[];
 extern const u8 gBorderScoreRiseScript[];
 extern const void *const gBorderFireworksScripts[];
 
-// What dialog_update returns once the player has answered the yes/no question.
-#define ANSWER_YES 1
-#define ANSWER_NO 2
-#define ANSWER_CANCEL 999
-
 extern const void *const gBorderTurner0Patterns[];
 extern const void *const gBorderTurner1Patterns[];
 
-#define PHASE4_TABLE(off) ((const struct LangText *)(gText + (off)))
-
-// Draws the current language's entry of a text table at pos.
-static inline void win_draw_lang_text_pos(struct DialogWindow *win, const struct LangText *text,
-                                          struct Vec2 pos)
+/* border_bro_reset, inline */
+static inline void bro_reset(struct BorderBro *bro)
 {
-    dialog_say(win, text->text[gSys.lang], pos.x, pos.y, 0);
+    bro->hitTime = 0;
+    bro->misses = 0;
 }
 
-static inline void border_bro_reset_inline(struct BorderBro *obj)
+/* border_flagpole_show_score, inline */
+static inline void flagpole_show_score(struct BorderFlagpole *flagpole, u32 score)
 {
-    obj->hitTime = 0;
-    obj->misses = 0;
-}
-
-static inline void flagpole_show_score(struct BorderFlagpole *sub, u32 arg)
-{
-    u32 idx = arg;
-
-    mini_obj_start_script(sub->fireworks, gBorderFireworksScripts[idx - 2]);
-    idx -= 2;
-    sprite_set_anim(sub->score->sprite, gBorderScoreRecords[idx], -1, 0, 0);
-    mini_obj_show(sub->score);
-    mini_obj_start_script(sub->score, gBorderScoreRiseScript);
+    mini_obj_start_script(flagpole->fireworks, gBorderFireworksScripts[score - 2]);
+    sprite_set_anim(flagpole->score->sprite, gBorderScoreRecords[score - 2], -1, NULL, 0);
+    mini_obj_show(flagpole->score);
+    mini_obj_start_script(flagpole->score, gBorderScoreRiseScript);
 }
 
 extern const u8 gBorderTurner0ReadyScript[];
@@ -2127,703 +1905,604 @@ extern const u8 gBorderPracticeRightScript[];
 extern const u8 gBorderPracticeLeftScript[];
 extern const u8 gBorderPracticeBothScript[];
 
-/* Jump-rope tutorial (BORDER_JUMP_TUTORIAL), one step per frame. Two text bubbles above the turners
- * explain the controls: press A and Mario (unk20) jumps, press B and Luigi (unk24) jumps. The steps
- * show the bubble, slide the text window in and out, wait for the key, and show the misses (the
- * counter of the brother who jumped) before the tutorial ends with obj->phase = 2 (BORDER_JUMP_MENU).
- * Each text is drawn at the turner it belongs to. */
-void border_jump_tutorial(struct BorderJump *obj)
+/* The practice: Mario jumps, Luigi jumps, then each over the rope and both together, again and again until they
+   make it. */
+void border_jump_tutorial(struct BorderJump *game)
 {
     struct KeyRecord *keys = &gSys.keys[0];
-    s32 turner_a_pos[2];
-    s32 turner_b_pos[2];
+    struct DialogSpot spot0;
+    struct DialogSpot spot1;
 
-    border_jump_step_objs(obj);
-    turner_a_pos[0] = obj->turners[0]->sprite->x;
-    turner_a_pos[1] = obj->turners[0]->sprite->y - 0x20;
-    turner_b_pos[0] = obj->turners[1]->sprite->x;
-    turner_b_pos[1] = obj->turners[1]->sprite->y - 0x10;
-    switch (obj->step)
+    border_jump_step_objs(game);
+    spot0.x = game->turners[0]->sprite->x;
+    spot0.y = game->turners[0]->sprite->y - 0x20;
+    spot1.x = game->turners[1]->sprite->x;
+    spot1.y = game->turners[1]->sprite->y - 0x10;
+    switch (game->step)
     {
-    case 0:
-        if (!mini_obj_is_done(obj->turners[0]))
+    case PRACTICE_GET_READY:
+        if (!mini_obj_is_done(game->turners[0]))
             break;
-        obj->step = 1;
-        obj->flags &= ~0x12;
+        game->step = PRACTICE_MARIO;
+        game->flags &= ~(BORDER_JUMP_NO_MISS_MARKS | BORDER_JUMP_NO_HITS);
         break;
-    case 1:
-        if (dialog_update(obj->window) != 0)
+    case PRACTICE_MARIO:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_MARIO_JUMP), turner_a_pos[0], turner_a_pos[1], 1);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->flags &= ~1;
-        obj->step = 2;
+        TURNER_SAYS(game, 0, TEXT_BORDER_MARIO_JUMP, spot0, DIALOG_AT_LEFT);
+        game->flags &= ~BORDER_JUMP_ROPE_FOLLOWS;
+        game->step = PRACTICE_MARIO_SLIDE;
         break;
-    case 2:
-        if (dialog_update(obj->window) != 0)
+    case PRACTICE_MARIO_SLIDE:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_slide_to(obj->window, 0, 0, 10);
-        obj->step = 3;
+        dialog_slide_to(game->window, 0, 0, 10);
+        game->step = PRACTICE_MARIO_KEY;
         break;
-    case 3:
-        if (!dialog_slide_step(obj->window))
+    case PRACTICE_MARIO_KEY:
+        if (!dialog_slide_step(game->window))
             break;
-        if (keys->pressed & 1)
+        if (keys->pressed & A_BUTTON)
         {
-            mini_obj_start_script(&obj->bros[0]->base, gBorderJumpScript);
-            obj->step = 4;
+            mini_obj_start_script(&game->bros[0]->base, gBorderJumpScript);
+            game->step = PRACTICE_MARIO_RIGHT;
         }
-        else if (keys->pressed & 2)
+        else if (keys->pressed & B_BUTTON)
         {
-            mini_obj_start_script(&obj->bros[1]->base, gBorderJumpScript);
-            obj->step = 5;
-        }
-        break;
-    case 4:
-        if (!mini_obj_is_done(&obj->bros[0]->base))
-            break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_OK), turner_b_pos[0], turner_b_pos[1], 1);
-        mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-        obj->step = 6;
-        break;
-    case 5:
-        if (!mini_obj_is_done(&obj->bros[1]->base))
-            break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_NOT_YOUR_TURN), turner_b_pos[0], turner_b_pos[1], 2);
-        mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-        obj->step = 1;
-        break;
-    case 6:
-        if (dialog_update(obj->window) != 0)
-            break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_LUIGI_JUMP), turner_a_pos[0], turner_a_pos[1], 2);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->step = 7;
-        break;
-    case 7:
-        if (dialog_update(obj->window) != 0)
-            break;
-        dialog_slide_to(obj->window, 0xF0, 0, 10);
-        obj->step = 8;
-        break;
-    case 8:
-        if (!dialog_slide_step(obj->window))
-            break;
-        if (keys->pressed & 2)
-        {
-            mini_obj_start_script(&obj->bros[1]->base, gBorderJumpScript);
-            obj->step = 9;
-        }
-        else if (keys->pressed & 1)
-        {
-            mini_obj_start_script(&obj->bros[0]->base, gBorderJumpScript);
-            obj->step = 10;
+            mini_obj_start_script(&game->bros[1]->base, gBorderJumpScript);
+            game->step = PRACTICE_MARIO_WRONG;
         }
         break;
-    case 9:
-        if (!mini_obj_is_done(&obj->bros[1]->base))
+    case PRACTICE_MARIO_RIGHT:
+        if (!mini_obj_is_done(&game->bros[0]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_OK), turner_b_pos[0], turner_b_pos[1], 2);
-        mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-        obj->step = 11;
+        TURNER_SAYS(game, 1, TEXT_BORDER_OK, spot1, DIALOG_AT_LEFT);
+        game->step = PRACTICE_LUIGI;
         break;
-    case 10:
-        if (!mini_obj_is_done(&obj->bros[0]->base))
+    case PRACTICE_MARIO_WRONG:
+        if (!mini_obj_is_done(&game->bros[1]->base))
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_TAKE_A_BREAK), turner_b_pos[0], turner_b_pos[1], 1);
-        mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-        obj->step = 6;
+        TURNER_SAYS(game, 1, TEXT_BORDER_NOT_YOUR_TURN, spot1, DIALOG_AT_RIGHT);
+        game->step = PRACTICE_MARIO;
         break;
-    case 11:
-        if (dialog_update(obj->window) != 0)
+    case PRACTICE_LUIGI:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_MARIO_ROPE), turner_a_pos[0], turner_a_pos[1], 1);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->step = 12;
+        TURNER_SAYS(game, 0, TEXT_BORDER_LUIGI_JUMP, spot0, DIALOG_AT_RIGHT);
+        game->step = PRACTICE_LUIGI_SLIDE;
         break;
-    case 12:
-        if (dialog_update(obj->window) != 0)
+    case PRACTICE_LUIGI_SLIDE:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(obj->window, 0);
-        start_turners(obj, gBorderPracticeRightScript, gBorderPracticeRightScript);
-        obj->flags |= 0xD;
-        obj->step = 13;
+        dialog_slide_to(game->window, 240, 0, 10);
+        game->step = PRACTICE_LUIGI_KEY;
         break;
-    case 13:
-        if (!mini_obj_is_done(obj->turners[0]))
+    case PRACTICE_LUIGI_KEY:
+        if (!dialog_slide_step(game->window))
             break;
-        obj->flags &= ~5;
-        if (obj->bros[0]->misses != 0)
+        if (keys->pressed & B_BUTTON)
         {
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_FAILURE), turner_b_pos[0], turner_b_pos[1], 1);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 12;
+            mini_obj_start_script(&game->bros[1]->base, gBorderJumpScript);
+            game->step = PRACTICE_LUIGI_RIGHT;
+        }
+        else if (keys->pressed & A_BUTTON)
+        {
+            mini_obj_start_script(&game->bros[0]->base, gBorderJumpScript);
+            game->step = PRACTICE_LUIGI_WRONG;
+        }
+        break;
+    case PRACTICE_LUIGI_RIGHT:
+        if (!mini_obj_is_done(&game->bros[1]->base))
+            break;
+        TURNER_SAYS(game, 1, TEXT_BORDER_OK, spot1, DIALOG_AT_RIGHT);
+        game->step = PRACTICE_MARIO_ROPE;
+        break;
+    case PRACTICE_LUIGI_WRONG:
+        if (!mini_obj_is_done(&game->bros[0]->base))
+            break;
+        TURNER_SAYS(game, 1, TEXT_BORDER_TAKE_A_BREAK, spot1, DIALOG_AT_LEFT);
+        game->step = PRACTICE_LUIGI;
+        break;
+    case PRACTICE_MARIO_ROPE:
+        if (dialog_update(game->window) != 0)
+            break;
+        TURNER_SAYS(game, 0, TEXT_BORDER_MARIO_ROPE, spot0, DIALOG_AT_LEFT);
+        game->step = PRACTICE_MARIO_SWING;
+        break;
+    case PRACTICE_MARIO_SWING:
+        if (dialog_update(game->window) != 0)
+            break;
+        dialog_close(game->window, 0);
+        start_turners(game, gBorderPracticeRightScript, gBorderPracticeRightScript);
+        game->flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE;
+        game->step = PRACTICE_MARIO_RESULT;
+        break;
+    case PRACTICE_MARIO_RESULT:
+        if (!mini_obj_is_done(game->turners[0]))
+            break;
+        game->flags &= ~(BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT);
+        if (game->bros[0]->misses != 0)
+        {
+            TURNER_SAYS(game, 1, TEXT_BORDER_FAILURE, spot1, DIALOG_AT_LEFT);
+            game->step = PRACTICE_MARIO_SWING;
         }
         else
         {
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_INCREDIBLE), turner_b_pos[0], turner_b_pos[1], 1);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 14;
+            TURNER_SAYS(game, 1, TEXT_BORDER_INCREDIBLE, spot1, DIALOG_AT_LEFT);
+            game->step = PRACTICE_LUIGI_ROPE;
         }
-        border_bro_reset_inline(obj->bros[0]);
+        bro_reset(game->bros[0]);
         break;
-    case 14:
-        if (dialog_update(obj->window) != 0)
+    case PRACTICE_LUIGI_ROPE:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_LUIGI_ROPE), turner_a_pos[0], turner_a_pos[1], 2);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->step = 15;
+        TURNER_SAYS(game, 0, TEXT_BORDER_LUIGI_ROPE, spot0, DIALOG_AT_RIGHT);
+        game->step = PRACTICE_LUIGI_SWING;
         break;
-    case 15:
-        if (dialog_update(obj->window) != 0)
+    case PRACTICE_LUIGI_SWING:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(obj->window, 0);
-        start_turners(obj, gBorderPracticeLeftScript, gBorderPracticeLeftScript);
-        obj->flags |= 5;
-        obj->step = 16;
+        dialog_close(game->window, 0);
+        start_turners(game, gBorderPracticeLeftScript, gBorderPracticeLeftScript);
+        game->flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT;
+        game->step = PRACTICE_LUIGI_RESULT;
         break;
-    case 16:
-        if (!mini_obj_is_done(obj->turners[0]))
+    case PRACTICE_LUIGI_RESULT:
+        if (!mini_obj_is_done(game->turners[0]))
             break;
-        obj->flags &= ~5;
-        if (obj->bros[1]->misses != 0)
+        game->flags &= ~(BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT);
+        if (game->bros[1]->misses != 0)
         {
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_FAILURE), turner_b_pos[0], turner_b_pos[1], 2);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 15;
+            TURNER_SAYS(game, 1, TEXT_BORDER_FAILURE, spot1, DIALOG_AT_RIGHT);
+            game->step = PRACTICE_LUIGI_SWING;
         }
         else
         {
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_INCREDIBLE), turner_b_pos[0], turner_b_pos[1], 2);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 17;
+            TURNER_SAYS(game, 1, TEXT_BORDER_INCREDIBLE, spot1, DIALOG_AT_RIGHT);
+            game->step = PRACTICE_BOTH_ROPE;
         }
-        border_bro_reset_inline(obj->bros[1]);
+        bro_reset(game->bros[1]);
         break;
-    case 17:
-        if (dialog_update(obj->window) != 0)
+    case PRACTICE_BOTH_ROPE:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_BOTH_ROPE), turner_a_pos[0], turner_a_pos[1], 0);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->step = 18;
+        TURNER_SAYS(game, 0, TEXT_BORDER_BOTH_ROPE, spot0, 0);
+        game->step = PRACTICE_BOTH_SWING;
         break;
-    case 18:
-        if (dialog_update(obj->window) != 0)
+    case PRACTICE_BOTH_SWING:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(obj->window, 0);
-        start_turners(obj, gBorderPracticeBothScript, gBorderPracticeBothScript);
-        obj->flags |= 5;
-        obj->step = 19;
+        dialog_close(game->window, 0);
+        start_turners(game, gBorderPracticeBothScript, gBorderPracticeBothScript);
+        game->flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT;
+        game->step = PRACTICE_BOTH_RESULT;
         break;
-    case 19:
-        if (!mini_obj_is_done(obj->turners[0]))
+    case PRACTICE_BOTH_RESULT:
+        if (!mini_obj_is_done(game->turners[0]))
             break;
-        obj->flags &= ~0xD;
-        if (obj->bros[0]->misses != 0 || obj->bros[1]->misses != 0)
+        game->flags &= ~(BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE);
+        if (game->bros[0]->misses != 0 || game->bros[1]->misses != 0)
         {
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_FAILURE), turner_b_pos[0], turner_b_pos[1], 0);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 18;
+            TURNER_SAYS(game, 1, TEXT_BORDER_FAILURE, spot1, 0);
+            game->step = PRACTICE_BOTH_SWING;
         }
         else
         {
-            dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_INCREDIBLE), turner_b_pos[0], turner_b_pos[1], 0);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 20;
+            TURNER_SAYS(game, 1, TEXT_BORDER_INCREDIBLE, spot1, 0);
+            game->step = PRACTICE_OVER;
         }
-        border_bro_reset_inline(obj->bros[0]);
-        border_bro_reset_inline(obj->bros[1]);
+        bro_reset(game->bros[0]);
+        bro_reset(game->bros[1]);
         break;
-    case 20:
-        if (dialog_update(obj->window) != 0)
+    case PRACTICE_OVER:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_say(obj->window, LANG_TEXT(TEXT_BORDER_PRACTICE_OVER), turner_a_pos[0], turner_a_pos[1], 0);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->step = 21;
+        TURNER_SAYS(game, 0, TEXT_BORDER_PRACTICE_OVER, spot0, 0);
+        game->step = PRACTICE_WALK_BACK;
         break;
-    case 21:
-        if (dialog_update(obj->window) != 0)
+    case PRACTICE_WALK_BACK:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(obj->window, 0);
-        scroller_glide_to(obj->view, 0x800, 0x2000);
-        obj->flags = (obj->flags | 0x11) & ~2;
-        start_bros(obj, gBorderMarioBackRightScript, gBorderLuigiBackRightScript);
-        start_turners(obj, gBorderTurner0BackLeftScript, gBorderTurner1BackLeftScript);
-        obj->step = 22;
+        dialog_close(game->window, 0);
+        scroller_glide_to(game->view, BORDER_VIEW_X, BORDER_VIEW_MENU);
+        game->flags =
+            (game->flags | BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_NO_HITS) & ~BORDER_JUMP_NO_MISS_MARKS;
+        start_bros(game, gBorderMarioBackRightScript, gBorderLuigiBackRightScript);
+        start_turners(game, gBorderTurner0BackLeftScript, gBorderTurner1BackLeftScript);
+        game->step = PRACTICE_DONE;
         break;
-    case 22:
-        if (!mini_obj_is_done(obj->turners[0]))
+    case PRACTICE_DONE:
+        if (!mini_obj_is_done(game->turners[0]))
             break;
-        obj->phase = 2;
-        obj->step = 0;
+        game->phase = BORDER_JUMP_MENU;
+        game->step = MENU_ASK;
         break;
     }
     sprites_step_anims();
 }
 
-// Phase 4 of the jump-rope minigame, one frame: plays the chosen level (unk60) until the
-// brothers clear it or one of them misses three times, then shows the result or asks whether
-// to try again, and goes back to the menu (phase 2).
-void border_jump_play(struct BorderJump *obj)
+/* Plays the chosen level until its pattern is over or a brother has missed three times; then the score or the question
+   whether to try again, and back to the menu. */
+void border_jump_play(struct BorderJump *game)
 {
-    struct Vec2 aboveTurnerA;
-    struct Vec2 aboveTurnerB;
+    struct DialogSpot spot0;
+    struct DialogSpot spot1;
 
-    aboveTurnerA.x = obj->turners[0]->sprite->x;
-    aboveTurnerA.y = obj->turners[0]->sprite->y - 0x18;
-    aboveTurnerB.x = obj->turners[1]->sprite->x;
-    aboveTurnerB.y = obj->turners[1]->sprite->y - 0x10;
-    border_jump_step_objs(obj);
+    spot0.x = game->turners[0]->sprite->x;
+    spot0.y = game->turners[0]->sprite->y - 0x18;
+    spot1.x = game->turners[1]->sprite->x;
+    spot1.y = game->turners[1]->sprite->y - 0x10;
+    border_jump_step_objs(game);
 
-    // A third miss by either brother stops the rope.
-    if (!(obj->flags & BORDER_JUMP_NO_HITS) &&
-        (obj->bros[0]->misses > BORDER_JUMP_MAX_MISSES || obj->bros[1]->misses > BORDER_JUMP_MAX_MISSES))
+    if (!(game->flags & BORDER_JUMP_NO_HITS) &&
+        (game->bros[0]->misses > BORDER_JUMP_MAX_MISSES || game->bros[1]->misses > BORDER_JUMP_MAX_MISSES))
     {
-        play_sound(0x76, -1);
-        start_turners(obj, gBorderTurner0ReadyScript, gBorderTurner1ReadyScript);
-        mini_obj_start_script(obj->flagpole->flag, gBorderFlagLowerScript);
-        obj->flags = (obj->flags & ~BORDER_JUMP_JUMP_INPUT) | BORDER_JUMP_NO_HITS;
-        obj->step = 3;
+        play_sound(SE_BORDER_GAME_OVER, -1);
+        start_turners(game, gBorderTurner0ReadyScript, gBorderTurner1ReadyScript);
+        mini_obj_start_script(game->flagpole->flag, gBorderFlagLowerScript);
+        game->flags = (game->flags & ~BORDER_JUMP_JUMP_INPUT) | BORDER_JUMP_NO_HITS;
+        game->step = PLAY_GAME_OVER;
     }
 
-    switch (obj->step)
+    switch (game->step)
     {
-    case 0: // turners ready: show the level banner and the miss marks
-        if (!mini_obj_is_done(obj->turners[0]))
+    case PLAY_GET_READY:
+        if (!mini_obj_is_done(game->turners[0]))
             break;
-        obj->flags &= ~BORDER_JUMP_NO_HITS;
-        banner_show_level(obj->banner, obj->level);
-        miss_marks_show(obj->missMarks);
-        obj->step = 1;
+        game->flags &= ~BORDER_JUMP_NO_HITS;
+        banner_show_level(game->banner, game->level);
+        miss_marks_show(game->missMarks);
+        game->step = PLAY_START;
         break;
-    case 1: // start swinging the level's rope pattern
-        if (!miss_marks_are_done(obj->missMarks))
+    case PLAY_START:
+        if (!miss_marks_are_done(game->missMarks))
             break;
-        if (obj->level == BORDER_JUMP_LEVELS)
+        if (game->level == BORDER_JUMP_LEVELS)
         {
-            start_turners(obj, gBorderTurner0Pattern1, gBorderTurner1Pattern1);
-            mini_obj_start_script(obj->flagpole->flag, gBorderFlagRiseSlowScript);
-            obj->pattern = 0;
+            start_turners(game, gBorderTurner0Pattern1, gBorderTurner1Pattern1);
+            mini_obj_start_script(game->flagpole->flag, gBorderFlagRiseSlowScript);
+            game->pattern = 0;
         }
         else
         {
-            start_turners(obj, gBorderTurner0Patterns[obj->level - 1],
-                          gBorderTurner1Patterns[obj->level - 1]);
-            mini_obj_start_script(obj->flagpole->flag, gBorderFlagRiseScript);
+            start_turners(game, gBorderTurner0Patterns[game->level - 1],
+                          gBorderTurner1Patterns[game->level - 1]);
+            mini_obj_start_script(game->flagpole->flag, gBorderFlagRiseScript);
         }
-        obj->flags |= BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE;
-        obj->step = 2;
+        game->flags |= BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE;
+        game->step = PLAY_SWING;
         break;
-    case 2: // pattern over: level 5 goes on to its next pattern, otherwise the level is cleared
-        if (!mini_obj_is_done(obj->turners[0]))
+    case PLAY_SWING:
+        if (!mini_obj_is_done(game->turners[0]))
             break;
-        if (obj->level == BORDER_JUMP_LEVELS)
+        if (game->level == BORDER_JUMP_LEVELS)
         {
-            if (++obj->pattern >= BORDER_JUMP_FINAL_PATTERNS)
+            if (++game->pattern >= BORDER_JUMP_FINAL_PATTERNS)
             {
-                win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C2D4), aboveTurnerA);
-                mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-                obj->flags &= ~(BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE);
-                obj->step = 9;
+                TURNER_SAYS(game, 0, TEXT_BORDER_COOL, spot0, 0);
+                game->flags &= ~(BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE);
+                game->step = PLAY_CLEARED;
             }
             else
             {
-                start_turners(obj, gBorderTurner0Patterns[obj->pattern],
-                              gBorderTurner1Patterns[obj->pattern]);
-                obj->step = 2;
+                start_turners(game, gBorderTurner0Patterns[game->pattern],
+                              gBorderTurner1Patterns[game->pattern]);
+                game->step = PLAY_SWING;
             }
         }
         else
         {
-            s32 cleared;
-
-            win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C2D4), aboveTurnerA);
-            mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-            cleared = obj->openLevels + 1;
-            if (cleared > 1)
-            {
-                if (cleared > BORDER_JUMP_LEVELS)
-                    cleared = BORDER_JUMP_LEVELS;
-            }
-            else
-            {
-                cleared = 1;
-            }
-            obj->openLevels = cleared;
-            obj->flags &= ~(BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE);
-            obj->step = 9;
+            TURNER_SAYS(game, 0, TEXT_BORDER_COOL, spot0, 0);
+            game->openLevels = clamp_level(game->openLevels + 1);
+            game->flags &= ~(BORDER_JUMP_JUMP_INPUT | BORDER_JUMP_FACE_ROPE);
+            game->step = PLAY_CLEARED;
         }
         break;
-    case 3: // third miss: turner B comments, then the misses are reset
-        if (!mini_obj_is_done(obj->turners[0]))
+    case PLAY_GAME_OVER:
+        if (!mini_obj_is_done(game->turners[0]))
             break;
-        win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C1BC), aboveTurnerB);
-        mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-        border_bro_reset_inline(obj->bros[0]);
-        border_bro_reset_inline(obj->bros[1]);
-        obj->step = 4;
+        TURNER_SAYS(game, 1, TEXT_GAME_OVER, spot1, 0);
+        bro_reset(game->bros[0]);
+        bro_reset(game->bros[1]);
+        game->step = PLAY_ASK_AGAIN;
         break;
-    case 4: // turner A asks whether to try again
-        if (dialog_update(obj->window) != 0)
+    case PLAY_ASK_AGAIN:
+        if (dialog_update(game->window) != 0)
             break;
-        win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C89C), aboveTurnerA);
-        mini_obj_start_script(obj->turners[0], gBorderTurnerTalkScript);
-        obj->step = 5;
+        TURNER_SAYS(game, 0, TEXT_BORDER_ASK_AGAIN, spot0, 0);
+        game->step = PLAY_ANSWER;
         break;
-    case 5: // the answer
-        switch (dialog_update(obj->window))
+    case PLAY_ANSWER:
+        switch (dialog_update(game->window))
         {
         case ANSWER_YES:
-            dialog_close(obj->window, 0);
-            miss_marks_hide(obj->missMarks);
-            start_bros(obj, gBorderMarioYesScript, gBorderLuigiYesScript);
-            obj->step = 6;
+            dialog_close(game->window, 0);
+            miss_marks_hide(game->missMarks);
+            start_bros(game, gBorderMarioYesScript, gBorderLuigiYesScript);
+            game->step = PLAY_AGAIN;
             break;
         case ANSWER_NO:
-        case ANSWER_CANCEL:
-            dialog_close(obj->window, 0);
-            miss_marks_hide(obj->missMarks);
-            start_bros(obj, gBorderMarioNoScript, gBorderLuigiNoScript);
-            obj->step = 7;
+        case DIALOG_CANCEL:
+            dialog_close(game->window, 0);
+            miss_marks_hide(game->missMarks);
+            start_bros(game, gBorderMarioNoScript, gBorderLuigiNoScript);
+            game->step = PLAY_GIVE_UP;
             break;
         }
         break;
-    case 6: // once the brothers are in place, the level starts over (unless the phase changed)
-        if (!mini_obj_is_done(&obj->bros[0]->base))
+    case PLAY_AGAIN:
+        if (!mini_obj_is_done(&game->bros[0]->base))
             break;
-        obj->step = 0;
+        game->step = PLAY_GET_READY;
         break;
-    case 7: // gave up: everyone walks back and the view scrolls
-        if (!mini_obj_is_done(&obj->bros[0]->base))
+    case PLAY_GIVE_UP:
+        if (!mini_obj_is_done(&game->bros[0]->base))
             break;
-        if (obj->flags & BORDER_JUMP_ALT_ENDING)
+        if (game->flags & BORDER_JUMP_NOT_PASSED)
         {
-            start_bros(obj, gBorderMarioBackRightScript, gBorderLuigiBackRightScript);
-            start_turners(obj, gBorderTurner0BackLeftScript, gBorderTurner1BackLeftScript);
+            start_bros(game, gBorderMarioBackRightScript, gBorderLuigiBackRightScript);
+            start_turners(game, gBorderTurner0BackLeftScript, gBorderTurner1BackLeftScript);
         }
         else
         {
-            start_bros(obj, gBorderMarioBackLeftScript, gBorderLuigiBackLeftScript);
-            start_turners(obj, gBorderTurner0BackRightScript, gBorderTurner1BackRightScript);
+            start_bros(game, gBorderMarioBackLeftScript, gBorderLuigiBackLeftScript);
+            start_turners(game, gBorderTurner0BackRightScript, gBorderTurner1BackRightScript);
         }
-        scroller_glide_to(obj->view, 0x800, 0x2000);
-        obj->flags &= ~BORDER_JUMP_FACE_ROPE;
-        obj->step = 8;
+        scroller_glide_to(game->view, BORDER_VIEW_X, BORDER_VIEW_MENU);
+        game->flags &= ~BORDER_JUMP_FACE_ROPE;
+        game->step = PLAY_GAVE_UP;
         break;
-    case 8: // turner B's parting words, then back to the menu
-        if (!mini_obj_is_done(obj->turners[0]))
+    case PLAY_GAVE_UP:
+        if (!mini_obj_is_done(game->turners[0]))
             break;
-        win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C1F8), aboveTurnerB);
-        mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-        obj->flags &= ~BORDER_JUMP_ROPE_FOLLOWS;
-        obj->phase = 2;
-        obj->step = 6;
+        TURNER_SAYS(game, 1, TEXT_BORDER_TRY_AGAIN, spot1, 0);
+        game->flags &= ~BORDER_JUMP_ROPE_FOLLOWS;
+        game->phase = BORDER_JUMP_MENU;
+        game->step = MENU_LEAVE;
         break;
-    case 9: // cleared: show the clear banner
-        if (dialog_update(obj->window) != 0)
+    case PLAY_CLEARED:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(obj->window, 0);
-        banner_show_clear(obj->banner);
-        scroller_glide_to(obj->view, 0x800, 0);
-        obj->step = 10;
+        dialog_close(game->window, 0);
+        banner_show_clear(game->banner);
+        scroller_glide_to(game->view, BORDER_VIEW_X, BORDER_VIEW_FLAG);
+        game->step = PLAY_SCORE;
         break;
-    case 10: // score the try, then save the level and the score
+    case PLAY_SCORE:
     {
-        s32 score;
-
-        if (!banner_is_done(obj->banner))
+        if (!banner_is_done(game->banner))
             break;
-        start_bros(obj, gBorderLookUpScript, gBorderLookUpScript);
-        score = 6 - obj->bros[1]->misses;
-        score -= obj->bros[0]->misses;
-        obj->score = score;
-        flagpole_show_score(obj->flagpole, obj->score);
-        write_var(0x1CD8, obj->level);
-        game_var_write(0x11, obj->score);
-        obj->step = 11;
+        start_bros(game, gBorderLookUpScript, gBorderLookUpScript);
+        game->score = 2 * (BORDER_JUMP_MAX_MISSES + 1) - game->bros[0]->misses - game->bros[1]->misses;
+        flagpole_show_score(game->flagpole, game->score);
+        write_var(VAR_BORDER_JUMP_LEVEL, game->level);
+        game_var_write(GAME_VAR_BORDER_JUMP_SCORE, game->score);
+        game->step = PLAY_WALK_BACK;
         break;
     }
-    case 11: // everyone walks back while the rope swings on
-        if (!mini_obj_is_done(obj->flagpole->fireworks))
+    case PLAY_WALK_BACK:
+        if (!mini_obj_is_done(game->flagpole->fireworks))
             break;
-        scroller_glide_to(obj->view, 0x800, 0x2000);
-        obj->flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_NO_HITS;
-        start_bros(obj, gBorderMarioBackLeftScript, gBorderLuigiBackLeftScript);
-        start_turners(obj, gBorderTurner0BackRightScript, gBorderTurner1BackRightScript);
-        obj->step = 12;
+        scroller_glide_to(game->view, BORDER_VIEW_X, BORDER_VIEW_MENU);
+        game->flags |= BORDER_JUMP_ROPE_FOLLOWS | BORDER_JUMP_NO_HITS;
+        start_bros(game, gBorderMarioBackLeftScript, gBorderLuigiBackLeftScript);
+        start_turners(game, gBorderTurner0BackRightScript, gBorderTurner1BackRightScript);
+        game->step = PLAY_LAST_WORDS;
         break;
-    case 12: // back to the menu, after one more text from turner B if flagged
-        if (!mini_obj_is_done(obj->turners[0]))
+    case PLAY_LAST_WORDS:
+        if (!mini_obj_is_done(game->turners[0]))
             break;
-        if (obj->flags & BORDER_JUMP_ALT_ENDING)
+        if (game->flags & BORDER_JUMP_NOT_PASSED)
         {
-            win_draw_lang_text_pos(obj->window, PHASE4_TABLE(0x11C2FC), aboveTurnerB);
-            mini_obj_start_script(obj->turners[1], gBorderTurnerTalkScript);
-            obj->step = 13;
+            TURNER_SAYS(game, 1, TEXT_BORDER_BE_CAREFUL, spot1, 0);
+            game->step = PLAY_DONE;
         }
         else
         {
-            obj->phase = 2;
-            obj->step = 6;
+            game->phase = BORDER_JUMP_MENU;
+            game->step = MENU_LEAVE;
         }
-        obj->flags &= ~BORDER_JUMP_ALT_ENDING;
+        game->flags &= ~BORDER_JUMP_NOT_PASSED;
         break;
-    case 13:
-        if (dialog_update(obj->window) != 0)
+    case PLAY_DONE:
+        if (dialog_update(game->window) != 0)
             break;
-        dialog_close(obj->window, 0);
-        obj->phase = 2;
-        obj->step = 6;
+        dialog_close(game->window, 0);
+        game->phase = BORDER_JUMP_MENU;
+        game->step = MENU_LEAVE;
         break;
     }
     sprites_step_anims();
 }
 
-/* Redraws the rope's grid lines when the object's flag bit 0 is set: the rope's 14 segments in the x/z plane,
- * then in the x/(y+z) plane, all centred on the rope's average point. The grid child draws each line. */
-void border_jump_draw_rope(struct BorderJump *obj)
+/* Draws the rope and its shadow on the canvas, with the middle of the rope in the middle of the canvas. */
+void border_jump_draw_rope(struct BorderJump *game)
 {
     struct Rope *rope;
-    s32 anchorZ;
-    s32 sumX;
-    s32 sumY;
+    s32 camY;
+    s32 x;
+    s32 y;
     s32 i;
-    s32 args[4];
+    struct Vec2 line[2];
 
-    anchorZ = obj->view->y;
-    if (obj->flags & BORDER_JUMP_ROPE_FOLLOWS)
+    camY = game->view->y;
+    if (game->flags & BORDER_JUMP_ROPE_FOLLOWS)
     {
-        tile_canvas_clear(obj->canvas);
-        sumY = 0;
-        sumX = 0;
-        rope = obj->rope;
+        tile_canvas_clear(game->canvas);
+        y = 0;
+        x = 0;
+        rope = game->rope;
         for (i = 0; i < ROPE_POINTS; i++)
         {
-            sumX += rope->points[i].x;
-            sumY += rope->points[i].y + rope->points[i].z;
+            x += rope->points[i].x;
+            y += rope->points[i].y + rope->points[i].z;
         }
-        sumX = (-DIV(sumX, ROPE_POINTS) >> 8) + 0x40;
-        sumY = ((anchorZ - DIV(sumY, ROPE_POINTS)) >> 8) + 0x40;
-        tile_canvas_scroll(obj->canvas, sumX, sumY);
-        for (i = 0; i < ROPE_POINTS - 1;)
+        x = (-DIV(x, ROPE_POINTS) >> 8) + 64;
+        y = ((camY - DIV(y, ROPE_POINTS)) >> 8) + 64;
+        tile_canvas_scroll(game->canvas, x, y);
+        for (i = 0; i < ROPE_POINTS - 1; i++)
         {
-            struct Rope *line = obj->rope;
-            s32 next;
+            struct Rope *rope = game->rope;
 
-            args[0] = sumX + (line->points[i].x >> 8);
-            args[1] = ((line->points[i].z - anchorZ) >> 8) + sumY;
-            next = i + 1;
-            args[2] = sumX + (line->points[next].x >> 8);
-            args[3] = ((line->points[next].z - anchorZ) >> 8) + sumY;
-            tile_canvas_draw_thick_line(obj->canvas, (u32)args, 1);
-            i = next;
+            line[0].x = x + (rope->points[i].x >> 8);
+            line[0].y = ((rope->points[i].z - camY) >> 8) + y;
+            line[1].x = x + (rope->points[i + 1].x >> 8);
+            line[1].y = ((rope->points[i + 1].z - camY) >> 8) + y;
+            tile_canvas_draw_thick_line(game->canvas, line, ROPE_COLOR_SHADOW);
         }
-        for (i = 0; i < ROPE_POINTS - 1;)
+        for (i = 0; i < ROPE_POINTS - 1; i++)
         {
-            struct Rope *line = obj->rope;
-            s32 next;
+            struct Rope *rope = game->rope;
 
-            args[0] = sumX + (line->points[i].x >> 8);
-            args[1] = ((line->points[i].y + line->points[i].z - anchorZ) >> 8) + sumY;
-            next = i + 1;
-            args[2] = sumX + (line->points[next].x >> 8);
-            args[3] = ((line->points[next].y + line->points[next].z - anchorZ) >> 8) + sumY;
-            tile_canvas_draw_thick_line(obj->canvas, (u32)args, (i & 2) ? 2 : 3);
-            i = next;
+            line[0].x = x + (rope->points[i].x >> 8);
+            line[0].y = ((rope->points[i].y + rope->points[i].z - camY) >> 8) + y;
+            line[1].x = x + (rope->points[i + 1].x >> 8);
+            line[1].y = ((rope->points[i + 1].y + rope->points[i + 1].z - camY) >> 8) + y;
+            tile_canvas_draw_thick_line(game->canvas, line, (i & 2) ? ROPE_COLOR_DARK : ROPE_COLOR_LIGHT);
         }
-        tile_canvas_upload(obj->canvas);
+        tile_canvas_upload(game->canvas);
     }
 }
 
-/* Per-frame update of the object lists: runs the list pass, sorts the OAM nodes, builds the OAM entries, and
- * draws the grid lines of obj's child. */
-void border_draw_task_step(struct MiniDrawTask *obj)
+/* Draws the sprites of the frame, then the rope. */
+void border_draw_task_step(struct MiniDrawTask *drawTask)
 {
-    struct BorderJump *game = (struct BorderJump *)obj->task.parent;
+    struct BorderJump *game = (struct BorderJump *)drawTask->task.parent;
 
     sprites_draw();
     WRITE_OAM_NODES(gSys.oamCur);
     border_jump_draw_rope(game);
 }
 
-/* Turns obj to face the point (x, y): the angle from obj's position to it, cut into eight
- * sectors, gives the direction in dir52 (gBorderSectorFrames maps the sector to a direction). */
-void border_jump_face(struct BorderJump *unused, struct MiniObj *obj, s32 x, s32 y)
+/* Turns somebody towards a point. */
+void border_jump_face(struct BorderJump *game, struct MiniObj *obj, s32 x, s32 z)
 {
-    u32 angle = arc_tan2((obj->pos.x - x) >> 8, (obj->pos.z - y) >> 8);
+    u32 angle = arc_tan2((obj->pos.x - x) >> 8, (obj->pos.z - z) >> 8);
     u32 sector = (angle + 0x1000) >> 13;
 
     obj->frame = gBorderSectorFrames[sector];
 }
 
-// Puts the rope's two ends into the hands of the turners and moves the rope one step.
-void border_jump_move_rope(struct BorderJump *obj)
+/* Puts the rope's two ends into the hands of the turners and moves the rope by a frame. */
+void border_jump_move_rope(struct BorderJump *game)
 {
-    struct MiniObj *start;
-    struct MiniObj *end;
-    struct Rope *rope;
-    u32 startX;
-    u32 startY;
-    u32 startZ;
-    u32 endX;
-    u32 endY;
-    u32 endZ;
-
-    if ((obj->flags & 1) != 0)
+    if (game->flags & BORDER_JUMP_ROPE_FOLLOWS)
     {
-        start = obj->turners[0];
-        startX = start->pos.x;
-        startY = start->pos.y + start->jumpY;
-        startZ = start->pos.z;
-        rope = obj->rope;
-        startY -= 0x800;
-        rope->points[0].x = startX;
-        rope->points[0].y = startY;
-        rope->points[0].z = startZ;
-        end = obj->turners[1];
-        endX = end->pos.x;
-        endY = end->pos.y + end->jumpY;
-        endZ = end->pos.z;
-        endY -= 0x800;
-        rope->points[ROPE_POINTS - 1].x = endX;
-        rope->points[ROPE_POINTS - 1].y = endY;
-        rope->points[ROPE_POINTS - 1].z = endZ;
-        ((void (*)(void *))(rope->code + (path_step_main_routine - path_step_main)))(rope);
+        PUT_ROPE_END(game, 0, game->turners[0]);
+        PUT_ROPE_END(game, ROPE_POINTS - 1, game->turners[1]);
+        ROPE_ROUTINE(void (*)(struct Rope *), game->rope, path_step_main_routine)(game->rope);
     }
 }
 
-/* Paused jump-rope game: START goes back to playing. */
-void border_jump_paused(struct BorderJump *obj)
+void border_jump_paused(struct BorderJump *game)
 {
     if (gSys.keys[0].pressed & START_BUTTON)
     {
-        obj->phase = BORDER_JUMP_PLAY;
+        game->phase = BORDER_JUMP_PLAY;
     }
 }
 
-/* Gives the two rope turners their scripts. */
-void border_jump_start_turners(struct BorderJump *obj, const void *table_a, const void *table_b)
+void border_jump_start_turners(struct BorderJump *game, const void *script0, const void *script1)
 {
-    mini_obj_start_script(obj->turners[0], table_a);
-    mini_obj_start_script(obj->turners[1], table_b);
+    mini_obj_start_script(game->turners[0], script0);
+    mini_obj_start_script(game->turners[1], script1);
 }
 
-/* Gives the two brothers their script tables: Mario (jumps with A) and Luigi (jumps with B). */
-void border_jump_start_bros(struct BorderJump *obj, const void *mario_table, const void *luigi_table)
+void border_jump_start_bros(struct BorderJump *game, const void *marioScript, const void *luigiScript)
 {
-    mini_obj_start_script(&obj->bros[0]->base, mario_table);
-    mini_obj_start_script(&obj->bros[1]->base, luigi_table);
+    mini_obj_start_script(&game->bros[0]->base, marioScript);
+    mini_obj_start_script(&game->bros[1]->base, luigiScript);
 }
 
-// Shows a try's score: sub->childC gets the score's table (gBorderFireworksScripts), sub->childD the score's sprite
-// record
-// (gBorderScoreRecords); both are indexed by score - 2. Then sub->childD gets its script.
-void border_flagpole_show_score(struct BorderFlagpole *sub, u32 score)
+/* Shows the score of a level (2 to 6) on its way up, with the fireworks for it. */
+void border_flagpole_show_score(struct BorderFlagpole *flagpole, u32 score)
 {
-    u32 idx = score;
-
-    mini_obj_start_script(sub->fireworks, gBorderFireworksScripts[idx - 2]);
-    idx -= 2;
-    sprite_set_anim(sub->score->sprite, gBorderScoreRecords[idx], -1, NULL, 0);
-    mini_obj_show(sub->score);
-    mini_obj_start_script(sub->score, gBorderScoreRiseScript);
+    mini_obj_start_script(flagpole->fireworks, gBorderFireworksScripts[score - 2]);
+    sprite_set_anim(flagpole->score->sprite, gBorderScoreRecords[score - 2], -1, NULL, 0);
+    mini_obj_show(flagpole->score);
+    mini_obj_start_script(flagpole->score, gBorderScoreRiseScript);
 }
 
-/* Sets the object's class (unk10) to gClassBorderFlagpole, then frees the object when free_flag bit 0 is set. */
-void border_flagpole_destroy(struct BorderFlagpole *obj, u32 free_flag)
+void border_flagpole_destroy(struct BorderFlagpole *flagpole, u32 flags)
 {
-    obj->vtable = gClassBorderFlagpole;
-    if (free_flag & 1)
+    flagpole->vtable = gClassBorderFlagpole;
+    if (flags & 1)
     {
-        heap_delete(obj);
+        heap_delete(flagpole);
     }
 }
 
-/* Destroy handler for the gClassBorderTurner class (the rope turner): sets the class again, then destroys the
- * object's sprites (flags as in mini_obj_destroy). */
-void border_turner_destroy(struct MiniObj *obj, u32 flags)
+void border_turner_destroy(struct MiniObj *turner, u32 flags)
 {
-    obj->vtable = gClassBorderTurner;
-    mini_obj_destroy(obj, flags);
+    turner->vtable = gClassBorderTurner;
+    mini_obj_destroy(turner, flags);
 }
 
-/* Sets up a rope turner object at (x, y): a one-sprite big object with the gClassBorderTurner class, a
- * sprite from bank 4 and one from bank 0, its table script, and its first animation state. */
-struct MiniObj *border_turner_init(struct MiniObj *obj, const void *table, u32 x, u32 y)
+struct MiniObj *border_turner_init(struct MiniObj *turner, const void *script)
 {
-    mini_obj_init(obj, 1);
-    obj->vtable = gClassBorderTurner;
-    mini_obj_create_sprite(obj, 4, 0x5001, 0, 0, 3);
-    mini_obj_create_shadow(obj, 0, 0x1000, 0, 0, 3);
-    mini_obj_run_new_script(obj, table);
-    border_turner_draw(obj);
-    return obj;
+    mini_obj_init(turner, BORDER_OBJ_TURNER);
+    turner->vtable = gClassBorderTurner;
+    mini_obj_create_sprite(turner, 4, SPRITE_BORDER_BRO, 0, 0, 3);
+    mini_obj_create_shadow(turner, 0, SPRITE_MINI_SHADOW, 0, 0, 3);
+    mini_obj_run_new_script(turner, script);
+    border_turner_draw(turner);
+    return turner;
 }
 
-/* Clears the object's flags and its counter, so it starts from an idle state. */
-void border_bro_reset(struct BorderBro *obj)
+void border_bro_reset(struct BorderBro *bro)
 {
-    obj->hitTime = 0;
-    obj->misses = 0;
+    bro->hitTime = 0;
+    bro->misses = 0;
 }
 
-/* Switches a grid object to the class-EB48 table, then destroys its sprites (flags as in
- * mini_obj_destroy). */
-void border_bro_destroy(struct BorderBro *obj, u32 flags)
+void border_bro_destroy(struct BorderBro *bro, u32 flags)
 {
-    obj->base.vtable = gClassBorderBro;
-    mini_obj_destroy(&obj->base, flags);
+    bro->base.vtable = gClassBorderBro;
+    mini_obj_destroy(&bro->base, flags);
 }
 
-/* Initialises a grid object as the one with class gClassBorderBro: base init, flags reset, two sprite components (the
-   second with scale 0x1000), its table set up from a2, the shared frame-offset table attached, and flags refreshed. */
-struct BorderBro *border_bro_init(struct BorderBro *obj, u32 a1, const void *a2, u32 a3)
+struct BorderBro *border_bro_init(struct BorderBro *bro, u32 sprite, const void *script)
 {
-    mini_obj_init(&obj->base, 0);
-    obj->base.vtable = gClassBorderBro;
-    border_bro_reset(obj);
-    mini_obj_create_sprite(&obj->base, 0, a1, 1, 0, 2);
-    mini_obj_create_shadow(&obj->base, 0, 0x1000, 0, 0, 3);
-    mini_obj_run_new_script(&obj->base, a2);
-    mini_obj_set_records(&obj->base, gBorderBroRecords);
-    border_bro_draw(obj, 0);
-    return obj;
+    mini_obj_init(&bro->base, BORDER_OBJ_BRO);
+    bro->base.vtable = gClassBorderBro;
+    border_bro_reset(bro);
+    mini_obj_create_sprite(&bro->base, 0, sprite, 1, 0, 2);
+    mini_obj_create_shadow(&bro->base, 0, SPRITE_MINI_SHADOW, 0, 0, 3);
+    mini_obj_run_new_script(&bro->base, script);
+    mini_obj_set_records(&bro->base, gBorderBroRecords);
+    border_bro_draw(bro, 0);
+    return bro;
 }
 
-/* Runs the object's script step. Once its sprite has flag 0x10 set and the object is done, removes it
-   from `list`. */
-void border_emote_step(struct MiniObj *obj, struct MiniObjList *list)
+/* One frame of an emote: it goes once its animation is over and its time is up. */
+void border_emote_step(struct MiniObj *emote, struct MiniObjList *list)
 {
-    mini_obj_run_script(obj);
-    if (obj->sprite->flags.byte & 0x10 && mini_obj_is_done(obj))
+    mini_obj_run_script(emote);
+    if (emote->sprite->flags.bits.hold && mini_obj_is_done(emote))
     {
-        mini_obj_list_delete(list, obj);
+        mini_obj_list_delete(list, emote);
     }
 }
 
-/* Gives a grid object the gClassBorderEmote panel class and destroys its sprites (flags as in
- * mini_obj_destroy). */
-void border_emote_destroy(struct MiniObj *obj, u32 flags)
+void border_emote_destroy(struct MiniObj *emote, u32 flags)
 {
-    obj->vtable = gClassBorderEmote;
-    mini_obj_destroy(obj, flags);
+    emote->vtable = gClassBorderEmote;
+    mini_obj_destroy(emote, flags);
 }
 
-/* Initialises a grid object as a panel sprite (class gClassBorderEmote): base init, a sprite with animation
-   anim in bank 2 that is set to mode 1, its position x, y, z, and the 0x1E class setup. */
-struct MiniObj *border_emote_init(struct MiniObj *obj, u32 anim, u32 x, u32 y, u32 z)
+struct MiniObj *border_emote_init(struct MiniObj *emote, u32 anim, u32 x, u32 y, u32 z)
 {
-    mini_obj_init(obj, 2);
-    obj->vtable = gClassBorderEmote;
-    mini_obj_create_sprite(obj, 2, 0x8004, 0, anim, 1);
-    obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    mini_obj_set_pos(obj, x, y, z);
-    mini_obj_wait(obj, 0x1E);
-    return obj;
+    mini_obj_init(emote, BORDER_OBJ_EMOTE);
+    emote->vtable = gClassBorderEmote;
+    mini_obj_create_sprite(emote, 2, SPRITE_EMOTE, 0, anim, 1);
+    emote->sprite->flags.bits.mode = ANIM_HOLD_LAST;
+    mini_obj_set_pos(emote, x, y, z);
+    mini_obj_wait(emote, 30);
+    return emote;
 }
 
-/* The mean z of the rope's points */
-s32 rope_middle_x(struct Rope *rope)
+/* The mean z of the points */
+s32 rope_middle_z(struct Rope *rope)
 {
     s32 sum = 0;
     s32 i;
@@ -2833,8 +2512,8 @@ s32 rope_middle_x(struct Rope *rope)
     return sum / ROPE_POINTS;
 }
 
-/* The mean x of the rope's points */
-s32 rope_middle_z(struct Rope *rope)
+/* The mean x of the points */
+s32 rope_middle_x(struct Rope *rope)
 {
     s32 sum = 0;
     s32 i;
@@ -2844,80 +2523,70 @@ s32 rope_middle_z(struct Rope *rope)
     return sum / ROPE_POINTS;
 }
 
-/* Runs the path's copy of path_step_loop on the point (x, y, z), with the squared distance dist * dist
- * as its limit. Returns 1 if the loop reports a hit (nonzero), 0 otherwise. */
-u32 rope_touches(struct Rope *obj, u32 x, u32 y, u32 z, u32 dist)
+/* Whether the rope comes within dist of the point (x, y, z) */
+u32 rope_touches(struct Rope *rope, u32 x, u32 y, u32 z, u32 dist)
 {
-    u32 args[3];
-    u32 r;
+    u32 point[3];
+    u8 hit;
 
-    args[0] = x;
-    args[1] = y;
-    args[2] = z;
-    r = ((u32 (*)(void *, u32 *, u32))(obj->code + (path_step_loop - path_step_main)))(obj, args,
-                                                                                       dist * dist);
-    return (-r | r) >> 31;
+    point[0] = x;
+    point[1] = y;
+    point[2] = z;
+    hit =
+        ROPE_ROUTINE(u32 (*)(struct Rope *, u32 *, u32), rope, path_step_loop)(rope, point, dist * dist) != 0;
+    return hit;
 }
 
-/* Runs the path's step routine: path_step_main_routine, in the rope's RAM copy (code). */
-void rope_step(struct Rope *obj)
+/* Moves the rope by a frame. */
+void rope_step(struct Rope *rope)
 {
-    ((void (*)(void *))(obj->code + (path_step_main_routine - path_step_main)))(obj);
+    ROPE_ROUTINE(void (*)(struct Rope *), rope, path_step_main_routine)(rope);
 }
 
-/* Frees the path's copied path_step_main block (codeBlock); when bit 0 of free_flag is set, also frees the
- * object itself. */
-void rope_destroy(struct Rope *obj, u32 free_flag)
+void rope_destroy(struct Rope *rope, u32 flags)
 {
-    heap_free(obj->codeBlock);
-    if (free_flag & 1)
-    {
-        heap_delete(obj);
-    }
+    heap_free(rope->codeBlock);
+    if (flags & 1)
+        heap_delete(rope);
 }
 
-/* Allocates the path's copy of path_step_main (4-byte aligned) and clears its points, their
- * speeds and the points of the frame before. */
-struct Rope *rope_init(struct Rope *obj, u32 gravity, u32 damping, u32 segmentLength)
+struct Rope *rope_init(struct Rope *rope, u32 gravity, u32 damping, u32 segmentLength)
 {
     u32 size = (u32)fill_rect_4bpp_clip - (u32)path_step_main;
     void *block;
-    u32 code_start;
+    u8 *code;
     s32 i;
 
     block = heap_alloc_block(0, size + 3, gHeapTagRopeCode);
-    obj->codeBlock = block;
-    code_start = ((u32)block + 3) & ~3;
-    CpuCopy32(path_step_main, (void *)code_start, size);
-    obj->code = (void *)code_start;
+    rope->codeBlock = block;
+    code = (u8 *)ALIGN_UP(block, 4);
+    CpuCopy32(path_step_main, code, size);
+    rope->code = code;
     for (i = 0; i < ROPE_POINTS; i++)
     {
-        triple_set(&obj->points[i], 0, 0, 0);
-        triple_set(&obj->velocities[i], 0, 0, 0);
-        triple_set(&obj->prevPoints[i], 0, 0, 0);
+        triple_set(&rope->points[i], 0, 0, 0);
+        triple_set(&rope->velocities[i], 0, 0, 0);
+        triple_set(&rope->prevPoints[i], 0, 0, 0);
     }
-    obj->gravity = gravity;
-    obj->damping = damping;
-    obj->segmentLength = segmentLength;
-    return obj;
+    rope->gravity = gravity;
+    rope->damping = damping;
+    rope->segmentLength = segmentLength;
+    return rope;
 }
 
-/* Sets the object's class to gClassBorderDrawTask and removes it from the task list (flags: the list kind
- * task_remove takes). */
-void border_draw_task_destroy(struct MiniDrawTask *obj, u32 flags)
+void border_draw_task_destroy(struct MiniDrawTask *drawTask, u32 flags)
 {
-    obj->task.vtable = gClassBorderDrawTask;
-    task_remove(&obj->task, flags);
+    drawTask->task.vtable = gClassBorderDrawTask;
+    task_remove(&drawTask->task, flags);
 }
 
-/* Inserts obj as a task of the given kind, then sets its class to gClassBorderDrawTask and clears its scroll position. */
-struct MiniDrawTask *border_draw_task_init(struct MiniDrawTask *obj, u8 kind, const u8 *tag)
+struct MiniDrawTask *border_draw_task_init(struct MiniDrawTask *drawTask, u8 prio, const u8 *tag)
 {
-    task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gClassBorderDrawTask;
-    obj->scrollY = 0;
-    obj->scrollX = 0;
-    return obj;
+    task_insert(&drawTask->task, prio, tag);
+    drawTask->task.vtable = gClassBorderDrawTask;
+    drawTask->scrollY = 0;
+    drawTask->scrollX = 0;
+    return drawTask;
 }
 
 /* The second minigame of this file: enemies circle around a pair of parts with a line between them, which
@@ -2962,7 +2631,7 @@ enum ChuckolaPairMode
 {
     PAIR_PLAY,
     PAIR_NO_INPUT,
-    PAIR_ENDING,     /* no input, and the enemies fade out or vanish */
+    PAIR_ENDING, /* no input, and the enemies fade out or vanish */
     PAIR_ENEMIES_STOP /* no input, and the enemies stop moving */
 };
 
@@ -2989,13 +2658,13 @@ struct ChuckolaPair
 /* ChuckolaRock.state */
 enum ChuckolaRockState
 {
-    ROCK_BARRIER_MUSHROOM,    /* a part it touches catches it */
-    ROCK_THROWN,        /* hits the parts, bounces off the line */
-    ROCK_BOUNCED,      /* bounced: hits enemies within 10 (18) px */
+    ROCK_BARRIER_MUSHROOM, /* a part it touches catches it */
+    ROCK_THROWN, /* hits the parts, bounces off the line */
+    ROCK_BOUNCED, /* bounced: hits enemies within 10 (18) px */
     ROCK_FIRED, /* fired by a part: hits enemies within 12 (24) px */
-    ROCK_VANISH,       /* missed: sets up the fade */
-    ROCK_FADE,         /* shrinks away */
-    ROCK_HIT,          /* stops moving, then fades */
+    ROCK_VANISH, /* missed: sets up the fade */
+    ROCK_FADE, /* shrinks away */
+    ROCK_HIT, /* stops moving, then fades */
     ROCK_HIT_FADE
 };
 
@@ -3014,14 +2683,14 @@ struct ChuckolaRock
 /* Chuckorok.state */
 enum ChuckorokState
 {
-    CHUCKOROK_APPEAR,  /* grows in while it moves onto its orbit */
+    CHUCKOROK_APPEAR, /* grows in while it moves onto its orbit */
     CHUCKOROK_ORBIT,
-    CHUCKOROK_HIT,     /* set from outside when it gets hit */
+    CHUCKOROK_HIT, /* set from outside when it gets hit */
     CHUCKOROK_KNOCKED, /* flies outward, leaving a trail */
-    CHUCKOROK_CHARGE,  /* set by chuckorok_start_throw: fires after 30 frames */
-    CHUCKOROK_THROWN,   /* waits for the firing animation to end */
+    CHUCKOROK_CHARGE, /* set by chuckorok_start_throw: fires after 30 frames */
+    CHUCKOROK_THROWN, /* waits for the firing animation to end */
     CHUCKOROK_FADE_OUT, /* the game is over: shrinks away */
-    CHUCKOROK_GONE,    /* hidden for 120 frames */
+    CHUCKOROK_GONE, /* hidden for 120 frames */
     CHUCKOROK_REAPPEAR
 };
 
@@ -3052,7 +2721,7 @@ enum ChuckolaObjKind
     CHUCKOLA_OBJ_MARIO,
     CHUCKOLA_OBJ_LUIGI,
     CHUCKOLA_OBJ_LINE,
-    CHUCKOLA_OBJ_CHUCKOROK,      /* on its orbit */
+    CHUCKOLA_OBJ_CHUCKOROK, /* on its orbit */
     CHUCKOLA_OBJ_CHUCKOROK_AWAY, /* hit or fading */
     CHUCKOLA_OBJ_ROCK,
     CHUCKOLA_OBJ_TRAIL,
@@ -3062,8 +2731,8 @@ enum ChuckolaObjKind
 /* The time bar (time_bar_init): an icon that crosses the screen towards a label as time runs. */
 struct TimeBar
 {
-    s32 limit;       /* frames the bar takes to fill: 0x1C20 (2 minutes) */
-    s32 elapsed;     /* frames counted so far */
+    s32 limit; /* frames the bar takes to fill: 0x1C20 (2 minutes) */
+    s32 elapsed; /* frames counted so far */
     s32 boostFrames; /* while nonzero, time runs 4 times as fast */
     struct MiniObj *icon;
     struct MiniObj *label;

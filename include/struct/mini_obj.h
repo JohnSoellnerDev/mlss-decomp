@@ -69,16 +69,19 @@ enum MiniObjCommand
 #define MINI_OBJ_JUMP_RISING 4  /* still before the top of the arc */
 #define MINI_OBJ_JUMP_ONE_WAY 8 /* only half an arc: a rise that stays up, or a drop to the ground */
 
-/* The brothers' sprites in the minigames (bank 0) */
+/* The brothers' sprites in the minigames (bank 0), and the shadow of every object */
 enum MiniBroSprite
 {
-    SPRITE_MINI_MARIO = 0x1001,
+    SPRITE_MINI_SHADOW = 0x1000,
+    SPRITE_MINI_MARIO,
     SPRITE_MINI_LUIGI,
     SPRITE_MINI_MARIO_NOD = 0x105D,
     SPRITE_MINI_MARIO_YES = 0x105F,
     SPRITE_MINI_LUIGI_NOD = 0x107B,
     SPRITE_MINI_LUIGI_YES = 0x107D
 };
+
+#define SPRITE_EMOTE 0x8004 /* bank 2 */
 
 /* The tiles and the tile maps of a sprite, for all of its animations */
 #define LOAD_SPRITE(bank, sprite)           \

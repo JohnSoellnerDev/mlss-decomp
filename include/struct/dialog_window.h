@@ -37,6 +37,27 @@ enum DialogState
     DIALOG_FAST      /* A was pressed: everything up to the next stop at once */
 };
 
+/* Flags of dialog_say */
+#define DIALOG_AT_LEFT 1       /* the window goes to the left margin, not above the speaker */
+#define DIALOG_AT_RIGHT 2      /* or to the right one */
+#define DIALOG_SIDE_TAIL 0x10  /* the tail points to the side */
+#define DIALOG_MIRROR_TAIL 0x100
+
+#define DIALOG_TILES_SIZE (32 * 12 * 0x20)
+#define DIALOG_EMPTY_TILE 0x180
+
+#define SPRITE_DIALOG 0x8003 /* bank 2 */
+
+/* The animations of SPRITE_DIALOG */
+enum DialogAnim
+{
+    DIALOG_ANIM_HAND, /* the cursor of a choice */
+    DIALOG_ANIM_ARROW, /* there is more to read */
+    DIALOG_ANIM_TAIL,
+    DIALOG_ANIM_SIDE_TAIL = 4,
+    DIALOG_ANIM_OTHER_ARROW = 6
+};
+
 #define DIALOG_MAX_CHOICES 4
 
 /* What dialog_step returns, besides the choice (1 for the first). */
