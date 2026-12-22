@@ -143,7 +143,7 @@ void agb_main(void)
             0x05000000 | ((((*((const u32 *)(((u32)gRomBootWords) + 4))) - 0x03000200) / 4) & 0x1FFFFF));
     tmp = 0;
     cpu_set(&tmp, (void *)0x02000000, 0x0500FFFE);
-    (SYS_INIT)->linkMode = RESET_INFO->unk7_7;
+    SYS_INIT->linkMode = RESET_INFO->unk7_7;
     gSys.unk88A_5 = 0;
     REG_IME = 0;
     REG_IE = 0x2000;
@@ -2366,7 +2366,7 @@ struct ListNode *obj_init_gfx(struct ListNode *obj, u8 kind, u8 *taskData, void 
     dma_copy_or_queue(gScreenMapObjInit, (void *)0x06000000, 0x500, 0x20, 0);
     flags = sys->palMask;
     sys->palMask = flags | (mask = 0xFFFF);
-    sys->bgPalDirty = mask | (sys->bgPalDirty);
+    sys->bgPalDirty = mask | sys->bgPalDirty;
     frame_update();
     *(vu16 *)0x02000050 = 0xBF; /* BLDCNT shadow */
     gBldYShadow = 0x10;

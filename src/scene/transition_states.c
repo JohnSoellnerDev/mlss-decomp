@@ -1916,7 +1916,7 @@ struct TransSlotObj *obj_init_alloc(struct TransSlotObj *obj)
     obj->unk14 = 0;
     obj->unk08.word = 0;
     obj->unk0C = 0;
-    mode = ((gGameMode[0] << 27)) >> 27;
+    mode = (gGameMode[0] << 27) >> 27;
     if (mode <= 5)
     {
         buf = heap_alloc2(0x34, 1, gHeapTagObjInitBuf, 0);
@@ -2870,7 +2870,6 @@ void obj_reset_e280(struct TransObj *obj, u32 flags)
 struct TransObj *obj_create_e280(struct TransObj *obj, void *record, u16 kind)
 {
     struct SubObj *sub;
-    u32 flags;
 
     obj_init_from_record(obj, record);
     obj->behavior = gClassE280;
@@ -2884,9 +2883,7 @@ struct TransObj *obj_create_e280(struct TransObj *obj, void *record, u16 kind)
     obj_load_record((struct Sprite *)obj->slot40.sub, 0x1B, -1, NULL, 0);
     sprite_update_cd0((struct Sprite *)obj->slot40.sub);
     sub = obj->slot40.sub;
-    flags = sub->unk12.byte;
-    flags = flags | 0x20;
-    sub->unk12.byte = flags;
+    sub->unk12.bits.bit5 = 1;
     return obj;
 }
 
@@ -2939,7 +2936,6 @@ void obj_reset_e2c0(struct TransObj *obj, u32 flags)
 struct TransObj *obj_create_e2c0(struct TransObj *obj, void *record, u16 kind)
 {
     struct SubObj *sprite;
-    u32 spriteFlags;
 
     obj_init_from_record(obj, record);
     obj->behavior = gClassE2c0;
@@ -2954,9 +2950,7 @@ struct TransObj *obj_create_e2c0(struct TransObj *obj, void *record, u16 kind)
     obj_load_record((struct Sprite *)obj->slot40.sub, 0x1B, -1, NULL, 0);
     sprite_update_cd0((struct Sprite *)obj->slot40.sub);
     sprite = obj->slot40.sub;
-    spriteFlags = sprite->unk12.byte;
-    spriteFlags = spriteFlags | 0x20;
-    sprite->unk12.byte = spriteFlags;
+    sprite->unk12.bits.bit5 = 1;
     return obj;
 }
 

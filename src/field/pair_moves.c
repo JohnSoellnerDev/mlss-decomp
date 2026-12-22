@@ -873,7 +873,6 @@ void pair_b_hop_off_a_56(struct Room *obj)
     struct PairSub **slotA;
     struct PairSub **slotB;
     struct PairSub *jumper = obj->subB;
-    u32 flags;
     struct PairSub *subA;
     struct PairSub *subB;
     u32 gravity = PAIR_JUMP_GRAVITY >> (((u32)obj->flagsFB << 29) >> 31);
@@ -883,9 +882,7 @@ void pair_b_hop_off_a_56(struct Room *obj)
     slotA = &obj->subA;
     (*slotA)->field23B = 0;
     slotB = &obj->subB;
-    flags = (*slotB)->flags20F.byte;
-    flags |= 4;
-    (*slotB)->flags20F.byte = flags;
+    (*slotB)->flags20F.bits.b2 = 1;
     subB = *slotB;
     subA = *slotA;
     subA->state4 = 0x56;

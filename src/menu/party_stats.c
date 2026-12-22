@@ -186,7 +186,7 @@ static inline u16 *draw_sprite_inline_u(u16 *oam, s16 x, u16 y, u8 mode, u8 shap
     u16 attrX;
     u8 flip;
 
-    memcpy(heights, gTimeTemplate, sizeof(heights));
+    memcpy(heights, gTimeTemplate, sizeof heights);
     if ((s16)y < 0 && y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;
@@ -1009,8 +1009,8 @@ u16 *text_sprites_b(u16 *oam, u8 hours, u8 minutes, u16 value)
    tile 0xC0 and palette 2. Returns the advanced OAM pointer. */
 u16 *draw_member_status(u16 *oam, u8 member0Active, u8 member1Active)
 {
-    u16 tiles[2] = { (member0Active) ? (0xD4) : (0xC0), (member1Active) ? (0xD4) : (0xC0) };
-    u8 pals[2] = { (member0Active) ? (3) : (2), (member1Active) ? (3) : (2) };
+    u16 tiles[2] = { member0Active ? 0xD4 : 0xC0, member1Active ? 0xD4 : 0xC0 };
+    u8 pals[2] = { member0Active ? 3 : 2, member1Active ? 3 : 2 };
     s32 i;
     int flip;
     flip = 0;
@@ -1241,7 +1241,7 @@ u8 flipV;
     u16 attrX;
     u8 flip;
 
-    memcpy(heights, gTimeTemplate, sizeof(heights));
+    memcpy(heights, gTimeTemplate, sizeof heights);
     if (y < 0 && y < heights[shape][size])
         return oam;
     attrY = y & 0xFF;

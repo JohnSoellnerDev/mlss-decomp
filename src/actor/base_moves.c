@@ -43,7 +43,7 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
     struct ActorPart *part;
     u8 *flags;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         set_slot_value(0xD9, -1);
         owner = obj->owner;
@@ -72,7 +72,7 @@ void obj_begin_approach(struct Actor *obj)
     struct ActorPart *part;
     u8 *flags;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE) /* animation over */
+    if (obj->sprite->flags.bits.animDone) /* animation over */
     {
         sound_stop_song(0xD9);
         set_slot_value(0xD9, -1);
@@ -97,25 +97,20 @@ void obj_begin_approach(struct Actor *obj)
 void obj_begin_idle_at_base(struct Actor *obj)
 {
     s32 index = obj->motionLeft;
-    s32 bits;
 
     if (index == 0)
     {
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ - 0x3000;
-        bits = obj->flags.byte;
-        bits |= 0x20;
-        obj->flags.byte = bits;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x280;
         obj->motionStart = index;
         start_motion(obj);
         sprite_set_action(obj, 5, 0, 0);
         obj_list_push_default(obj);
         obj->handlers[0] = obj_unlink_reset;
-        bits = obj->flags77.byte;
-        bits |= 0x20;
-        obj->flags77.byte = bits;
+        obj->flags77.bits.unk77_5 = 1;
         obj->timer = 0;
         obj->paramA8 = 0;
         obj->state = obj_count_timer_then_move;
@@ -132,7 +127,7 @@ void obj_begin_move_to_owner(struct Actor *obj)
     struct ActorPart *part;
     u8 *flags;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE) /* animation over */
+    if (obj->sprite->flags.bits.animDone) /* animation over */
     {
         sound_stop_song(0xD9);
         set_slot_value(0xD9, -1);
@@ -191,16 +186,13 @@ void obj_begin_move_to_params(struct Actor *obj)
     /* When index is 0, takes the move target from params 9C/A0/A4 (in whole units, stored 8.8), sets the
        move flag and speed 0x300, starts the motion, plays sprite action 6 and waits in obj_wait_action7. */
     s32 idx = obj->motionLeft;
-    s32 f;
 
     if (idx == 0)
     {
         obj->targetX = obj->param9C << 8;
         obj->targetY = obj->paramA0 << 8;
         obj->targetZ = obj->paramA4 << 8;
-        f = obj->flags.byte;
-        f |= 0x20;
-        obj->flags.byte = f;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x300;
         obj->motionStart = idx;
         start_motion(obj);
@@ -236,7 +228,7 @@ void obj_count_timer_then_move(struct Actor *obj)
 {
     if (obj->timer <= 0x3FFF)
     {
-        if ((obj->owner)->baseZ > 0)
+        if (obj->owner->baseZ > 0)
         {
             obj->paramA8 = 1;
         }
@@ -256,16 +248,13 @@ void obj_count_timer_then_move(struct Actor *obj)
 void obj_begin_hover_at_base(struct Actor *obj)
 {
     s32 index = obj->motionLeft;
-    s32 flags;
 
     if (index == 0)
     {
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         obj->targetZ = obj->baseZ - 0x3000;
-        flags = obj->flags.byte;
-        flags |= 0x20;
-        obj->flags.byte = flags;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x280;
         obj->motionStart = index;
         start_motion(obj);
@@ -288,7 +277,7 @@ s32 obj_store_base_as_params(struct Actor *obj)
 /* While the object's pose has flag 8 set, plays sprite action 0 and moves it to wait_for_index. */
 void obj_action0_to_idle(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = wait_for_index;
@@ -322,7 +311,7 @@ void base_moves_obj_wait_ready_action2(struct Actor *obj)
  * and moves the object to obj_pose_active_aim_at_owner_part. */
 void obj_action3_wait_pose(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->animSpeed = 0x10;
@@ -382,10 +371,10 @@ void obj_begin_table_move(struct Actor *obj)
     struct ActorPart *part;
     u8 *flags;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         variant = obj->param9C;
-        obj->targetX = (part = (obj->owner)->part)->targetX + (gParamTable[variant].dx << 8);
+        obj->targetX = (part = obj->owner->part)->targetX + (gParamTable[variant].dx << 8);
         obj->targetY = part->targetY + (gParamTable[variant].dy << 8);
         obj->targetZ = part->targetH + (gParamTable[variant].dh << 8);
         flags = &obj->flags.byte;
@@ -419,10 +408,10 @@ void obj_begin_table_jump(struct Actor *obj)
     u8 *flags;
 
     obj_tick_counter_place(obj);
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE) /* animation over */
+    if (obj->sprite->flags.bits.animDone) /* animation over */
     {
         variant = obj->param9C;
-        obj->targetX = (part = (obj->owner)->part)->targetX;
+        obj->targetX = (part = obj->owner->part)->targetX;
         obj->targetY = part->targetY;
         obj->targetZ = part->targetH + (gParamTable[variant].unk14 << 8);
         flags = &obj->flags.byte;
@@ -518,7 +507,7 @@ void obj_timer_down_action5(struct Actor *obj)
     s32 timer;
 
     obj_tick_counter_place(obj);
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         timer = obj->timer;
         timer--;
@@ -535,7 +524,7 @@ void obj_timer_down_action5(struct Actor *obj)
    or 7 (by bit 0 of param9C) for 4 frames, then waits in obj_timer_action4_or_8. */
 void obj_slot_notify_action(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         set_slot_value(0, -1);
         if (obj->paramA0 == 0)
@@ -571,7 +560,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
 {
     struct Actor *shot;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         set_slot_value(0, -1);
         effect_spawn_at(0xC7F, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
@@ -587,12 +576,12 @@ void obj_spawn_child_sprite(struct Actor *obj)
         if (obj->paramA0 == 0)
         {
             shot = obj_spawn(obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
-                             obj->baseZ / 0x100 + 0x13, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+                             obj->baseZ / 0x100 + 0x13, obj->sprite->mirror.bits.flip, 1);
         }
         else
         {
             shot = obj_spawn(obj->part, 0x40CE, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100,
-                             obj->baseZ / 0x100 + 0x13, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+                             obj->baseZ / 0x100 + 0x13, obj->sprite->mirror.bits.flip, 1);
         }
         obj->child = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
@@ -612,8 +601,8 @@ void obj_spawn_child_sprite(struct Actor *obj)
         {
         case 0:
         case 1:
-            shot->targetX = (obj->owner)->part->targetX + shot->dx * -0x100;
-            shot->targetY = (obj->owner)->part->targetY + shot->dy * -0x100;
+            shot->targetX = obj->owner->part->targetX + shot->dx * -0x100;
+            shot->targetY = obj->owner->part->targetY + shot->dy * -0x100;
             break;
         case 2:
             shot->targetX = shot->dx * -0x100 + 0x3000;
@@ -656,12 +645,12 @@ void obj_spawn_child_glide(struct Actor *obj)
     s32 rounded;
     s32 half;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         effect_spawn_at(0xC8E, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         child = obj_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0x18, obj->sprite->mirror.bits.flip, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         copy_flags77_bits(obj, child);
@@ -733,7 +722,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
         set_slot_value(0xAE, -1);
         effect_spawn_at(0xC95, obj->param9C, obj->paramA0 + 2, obj->baseZ / 256, obj);
         spawned = obj_spawn(obj->part, 0x4011, obj->param9C, obj->paramA0, obj->baseZ,
-                            ((u32)obj->sprite->mirror.byte << 25) >> 31 /* unk11 bit 6: mirrored */, 1);
+                            obj->sprite->mirror.bits.flip /* unk11 bit 6: mirrored */, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
         ((struct Flags78Bits *)&spawned->flags78)->kind = 1;
@@ -777,7 +766,7 @@ void obj_update_jump_arc(struct Actor *obj)
  * obj_spawn_child_when_none, which spawns the child once the thrown object is gone. */
 void obj_action0_then_spawn(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = obj_spawn_child_when_none;
@@ -806,7 +795,7 @@ void obj_update_scroll_left(struct Actor *obj)
  * obj_action0_to_idle. */
 void obj_action0_to_idle_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = wait_for_index;
@@ -819,7 +808,7 @@ void obj_timer_action4_or_8(struct Actor *obj)
 {
     s32 timer;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         timer = obj->timer;
         timer--;
@@ -864,7 +853,7 @@ s32 obj_bump_param_9c_a(struct Actor *obj)
 // paramA0 and moves the object on to obj_wait_ready_action_flag. Returns 1 (step done).
 s32 obj_param_from_slot_a(struct Actor *obj)
 {
-    if ((obj->owner)->part->slot == -1)
+    if (obj->owner->part->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -917,7 +906,7 @@ s32 step_goto_spawn_glide(struct Actor *obj)
  * paramA0 and waits for the ready flag. Always returns 1. */
 s32 obj_param_from_slot_b(struct Actor *obj)
 {
-    if ((obj->owner)->part->slot == -1)
+    if (obj->owner->part->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -992,12 +981,12 @@ void obj_begin_linked_wait(struct Actor *obj)
     struct ActorPart *ownerPart;
     u8 *flags;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj_list_push_default(obj);
         obj->handlers[0] = obj_release_link_idle;
         obj->handlers[2] = obj_try_link_slot;
-        obj->targetX = (ownerPart = (obj->owner)->part)->targetX;
+        obj->targetX = (ownerPart = obj->owner->part)->targetX;
         obj->targetY = ownerPart->targetY;
         obj->targetZ = obj->baseZ;
         flags = &obj->flags.byte;
@@ -1116,7 +1105,7 @@ void obj_wait_ready_action2_next(struct Actor *obj)
  * plays sprite action 3, hands the object to obj_begin_move_fixed_x, and clears slot 0x127. */
 void obj_action3_place_sprite(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         effect_spawn_at(0xE92, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         sprite_set_action(obj, 3, 0, 0);
@@ -1130,7 +1119,7 @@ void obj_action3_place_sprite(struct Actor *obj)
  * motion and sprite action 4, and hands the object to obj_notify_action5_or_7. */
 void obj_begin_move_fixed_x(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj->targetX = 0x6800;
         obj->targetY = obj->paramA0 << 8;
@@ -1169,7 +1158,7 @@ void obj_notify_action5_or_7(struct Actor *obj)
  * (or action 8 when param9C is set) and moves the object on to obj_begin_linked_wait. */
 void obj_timer_action6_or_8(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         s32 timer = obj->timer;
 

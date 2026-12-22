@@ -1100,18 +1100,18 @@ void obj_run_part(struct Actor *obj, struct SpritePart *part)
     handler = owner->handlers[handlerIndex];
     if (part->flags76 & 0x38)
         return;
-    if ((owner->flags77.byte & 0x20) && (part->flags76 & 0x80))
+    if (owner->flags77.bits.unk77_5 && (part->flags76 & 0x80))
         return;
-    if (owner->flags77.byte & 0x40)
+    if (owner->flags77.bits.unk77_6)
     {
         if (part->ring->kind == -2)
         {
-            if (owner->flags77.byte & 0x10)
+            if (owner->flags77.bits.unk77_4)
                 return;
         }
         else if (part->ring->kind == -1)
         {
-            if (owner->flags77.byte & 8)
+            if (owner->flags77.bits.unk77_3)
                 return;
         }
     }
@@ -1332,7 +1332,7 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     w = obj->boxMaxX - obj->boxMinX;
     depthY = y - obj->boxMinY;
     h = z - obj->boxMinZ;
-    if (obj->sprite->mirror.byte & 0x40)
+    if (obj->sprite->mirror.bits.flip)
         x = -obj->boxMaxX;
     else
         x = obj->boxMinX;
@@ -1475,7 +1475,7 @@ struct DispObj
    are then drawn and marked for the next palette upload. Nothing happens unless the display is enabled. */
 void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 {
-    if (gWorld->flagsC.byte & 4)
+    if (gWorld->flagsC.bits.bit2)
     {
         if ((u8)display_fade_running((void *)gWorld->menu248) == 1)
         {
@@ -1509,7 +1509,7 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 
 static inline u32 part_key(struct Sprite *part)
 {
-    return (part)->key16 | ((((u32)part->b1E.byte << 28) >> 16) + 0x1000);
+    return part->key16 | ((((u32)part->b1E.byte << 28) >> 16) + 0x1000);
 }
 
 static inline void part_copy_flags(struct Actor *body, struct Sprite *part)
@@ -1576,7 +1576,7 @@ void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         side_part->y = body->sprite->y;
         gWorld->partsA[HERO_PART_SLOT(body)] = side_part;
     }
-    if ((gWorld->flagsC.byte & 0x10) == 0)
+    if (!gWorld->flagsC.bits.bit4)
         return;
     pose_part = gWorld->partsB[HERO_PART_SLOT(body)];
     if ((kind & 0xFF000000) == 0xFF000000)
@@ -1751,7 +1751,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     struct Sys *sys = &gSys;
 
     part = gWorld->sprites[((u8 *)body->part)[0xF4]];
-    if (art == 6 && (part->flags.byte & 0x20) == 0)
+    if (art == 6 && !part->flags.bits.refresh)
         return;
     memcpy(unitByArt, gPartUnitByArt, 8);
     memcpy(slotByArt, gSlotIdByArt, 0x10);
@@ -1791,7 +1791,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     if (art == 2)
     {
         gWorld->flags0B.bits.bit0 = 1;
-        if ((gWorld->mode.byte & 0xC0) == 0xC0)
+        if (gWorld->mode.bits.hi2 == 3)
         {
             switch (gWorld->unk0E)
             {
@@ -1852,7 +1852,7 @@ u32 hero_select_index(void)
     u8 thresholds[8];
     u8 indices[8];
 
-    if (!(gWorld->flags0B.byte & 1))
+    if (!gWorld->flags0B.bits.bit0)
         return 0;
     memcpy(counterIds, gHeroCounterTable, 8);
     memcpy(thresholds, gHeroThresholdTable, 8);
@@ -2033,7 +2033,7 @@ s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage)
    (flags0C bit 1, set by sprite_objects_draw_obj_tiles), then clears the request. */
 void display_flush(void)
 {
-    if (gWorld->flagsC.byte & 2)
+    if (gWorld->flagsC.bits.bit1)
     {
         display_run_update((void *)gWorld->menu248, 1);
         gWorld->flagsC.bits.bit1 = 0;
@@ -2137,7 +2137,7 @@ void obj_step_task(struct Task *task)
     struct Actor *obj = (struct Actor *)task->data;
     u8 inAir = obj_step_z(obj);
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         if (inAir == 0)
             task_begin_obj(task);
@@ -2248,10 +2248,7 @@ void task_anim_countdown(struct Task *task)
     struct TaskData *data = (struct TaskData *)task->node;
 
     {
-        int flags = gWorld->flags0B.byte;
-
-        flags |= 2;
-        gWorld->flags0B.byte = flags;
+        gWorld->flags0B.bits.bit1 = 1;
     }
 
     {
@@ -2275,10 +2272,7 @@ void task_draw_step_a(struct Task *task)
 
     oam_write_tiles((u32)digits, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
-        int flags = gWorld->flags0B.byte;
-
-        flags |= 2;
-        gWorld->flags0B.byte = flags;
+        gWorld->flags0B.bits.bit1 = 1;
     }
     {
         s32 framesLeft = data->count - 1;
@@ -2287,7 +2281,7 @@ void task_draw_step_a(struct Task *task)
         if ((u16)framesLeft == 0)
         {
             data->count = 0xE;
-            task->fn = (u32)(popup_rise_step_b);
+            task->fn = (u32)popup_rise_step_b;
         }
     }
 }
@@ -2302,10 +2296,7 @@ void task_draw_step_b(struct Task *task)
 
     oam_write_tiles((u32)obj, data->posX / 0x100, data->posY / 0x100, data->posZ, 0);
     {
-        int flags = gWorld->flags0B.byte;
-
-        flags |= 2;
-        gWorld->flags0B.byte = flags;
+        gWorld->flags0B.bits.bit1 = 1;
     }
     {
         s32 framesLeft = data->count - 1;
@@ -2314,7 +2305,7 @@ void task_draw_step_b(struct Task *task)
         if ((u16)framesLeft == 0)
         {
             data->count = 0xE;
-            task->fn = (u32)(popup_rise_step);
+            task->fn = (u32)popup_rise_step;
         }
     }
 }
@@ -2990,7 +2981,7 @@ void task_finish_anim(struct TaskNode *task)
 {
     struct Actor *obj = task->obj;
 
-    if ((obj->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (obj->sprite->flags.bits.animDone)
     {
         if (obj->part->slot == -1)
         {
@@ -3076,7 +3067,7 @@ void task_slide_step(struct TaskNode *task)
  * object's state callback. */
 void obj_finish_anim(struct Actor *obj)
 {
-    if ((obj->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (obj->sprite->flags.bits.animDone)
     {
         if (obj->part->slot == -1)
         {
@@ -3671,7 +3662,7 @@ void task_state_machine(struct TaskNode *task)
 
         gWorld->mode.bits.lo2 = 1;
         task->obj = (void *)(u32)busy; /* NULL */
-        part = (struct SpritePart *)((gWorld->status.byte & 1) == 0 ? gWorld->slots[6] : gWorld->slots[7]);
+        part = (struct SpritePart *)(!gWorld->status.bits.bit0 ? gWorld->slots[6] : gWorld->slots[7]);
         partObj = (u8 *)part + 8;
         if (((struct RecBits *)&part->mode)->mode == 1)
         {
@@ -3965,7 +3956,7 @@ void move_slots_toward(struct Actor *obj)
                 damage *= 2;
             if (obj->part->filler126[5] == 9)
                 damage = (damage > 0) ? damage + party_gear_bonus() : damage - party_gear_bonus();
-            if (gWorld->flags.byte & 1)
+            if (gWorld->flags.bits.bit0)
                 damage *= 2;
             if (target->part->hp <= damage)
             {
@@ -4064,7 +4055,7 @@ void state_random_step(struct SpriteTask *task)
 
     sprite_sum_parts(obj);
     damage = rand_below(3, mt19937_next()) + 1;
-    if (gWorld->flags.byte & 1)
+    if (gWorld->flags.bits.bit0)
     {
         damage <<= 1;
     }
@@ -4081,7 +4072,7 @@ void state_random_step(struct SpriteTask *task)
     number_popup(damage, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + obj->ofsZ, 1, 0xB,
                  NULL);
     anim = gActionCodes[0][1][2];
-    if ((1 & gWorld->status.byte) != 0)
+    if (gWorld->status.bits.bit0)
     {
         anim++;
     }
@@ -4517,7 +4508,7 @@ void state_wait_idle(struct SpriteTask *task)
    and moves the task on to state_wait_idle, which runs at once. */
 void state_clear_mode_bit(struct SpriteTask *task)
 {
-    if (gWorld->flags2BF.byte & 0x20)
+    if (gWorld->flags2BF.bits.bit5)
     {
         gWorld->flags2BF.bits.bit5 = 0;
         set_flag_2_2((void *)gWorld->cur);
@@ -4718,7 +4709,7 @@ void state_move_then_check_bit3(struct SpriteTask *task)
             move_slots_toward(obj);
         }
     }
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->sprite->flags.bits.mode = 0;
@@ -4744,7 +4735,7 @@ void state_wait_mode_bit1(struct SpriteTask *task)
             move_slots_toward(obj);
         }
     }
-    else if (gWorld->flags0B.byte & 2)
+    else if (gWorld->flags0B.bits.bit1)
     {
         gWorld->flags0B.bits.bit1 = 0;
     }
@@ -5150,7 +5141,7 @@ s32 set_free_list_head(void)
 {
     struct BlockListEntry *freeEntry;
 
-    if (gWorld->flags0B.byte & 0x10)
+    if (gWorld->flags0B.bits.unpackBusy)
     {
         return 1;
     }
@@ -5279,7 +5270,7 @@ void write_screen_entry(struct ScreenCamera *camera, struct Actor *obj)
     screenY = py - pz;
     entry->x = px - camera->unk774;
     entry->y = screenY - camera->unk776;
-    if ((obj->flags.byte & 4) == 0)
+    if (!obj->flags.bits.bit2)
     {
         base = 0x1F0;
         order = (s8)obj->drawGroup + base - py + (s8)obj->drawDepth;
@@ -5488,7 +5479,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     defImage = part->key16 | ((((u32)part->b1E.byte << 28) >> 16) + 0x1000);
     defMode = obj->defMode;
     bit4 = 0;
-    flip = ((u32)part->mirror.byte << 25) >> 31;
+    flip = part->mirror.bits.flip;
     if (obj->part == NULL || obj != &obj->part->body)
     {
         headImage = 0;
@@ -5758,7 +5749,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     {
         goto update;
     }
-    if ((struct Actor *)((u8 *)ring + 8) != obj && !(obj->flags.byte & 8))
+    if ((struct Actor *)((u8 *)ring + 8) != obj && !obj->flags.bits.bit3)
     {
         goto update;
     }
@@ -5766,7 +5757,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
     sprite_update_part(ring->part, mode, flags, flip, bit4, poseAnim);
     for (child = ring->children; child != NULL; child = child->child)
     {
-        if (child->flags.byte & 8)
+        if (child->flags.bits.bit3)
         {
             sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
         }
@@ -5782,7 +5773,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
         sprite_update_part(node->part, mode, flags, flip, bit4, poseAnim);
         for (child = node->children; child != NULL; child = child->child)
         {
-            if (child->flags.byte & 8)
+            if (child->flags.bits.bit3)
             {
                 sprite_update_part(child->sprite, mode, flags, flip, bit4, poseAnim);
             }
@@ -5835,22 +5826,22 @@ void apply_pose_to_parts(struct Actor *obj)
     c = part->unk08;
     d = part->unk0A;
     e = part->rotation;
-    flip = ((u32)part->mirror.byte << 25) >> 31;
+    flip = part->mirror.bits.flip;
     mid = ((u32)part->flags.byte << 29) >> 30;
-    bit4 = ((u32)part->flags.byte << 27) >> 31;
+    bit4 = part->flags.bits.hold;
     anim = (s8)part->animSpeed;
     ring = (struct PosePart *)obj->part;
     if (ring == NULL)
         return;
     if ((struct Actor *)((u8 *)ring + 8) != obj)
     {
-        if (!(obj->flags.byte & 8))
+        if (!obj->flags.bits.bit3)
             return;
         sprite_copy_pose(ring->part, a, b, c, d, e, flip, mid, bit4, anim);
     }
     for (child = ring->children; child != NULL; child = child->child)
     {
-        if (child->flags.byte & 8)
+        if (child->flags.bits.bit3)
             sprite_copy_pose(child->sprite, a, b, c, d, e, flip, mid, bit4, anim);
     }
 
@@ -5862,7 +5853,7 @@ void apply_pose_to_parts(struct Actor *obj)
         sprite_copy_pose(node->part, a, b, c, d, e, flip, mid, bit4, anim);
         for (child = node->children; child != NULL; child = child->child)
         {
-            if (child->flags.byte & 8)
+            if (child->flags.bits.bit3)
                 sprite_copy_pose(child->sprite, a, b, c, d, e, flip, mid, bit4, anim);
         }
         node = node->next;

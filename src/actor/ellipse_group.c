@@ -59,7 +59,7 @@ void build_part_chain(struct Actor *body)
     struct SpriteNode **link;
     s32 i;
 
-    if ((body->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0x19, 0, 0);
         body->sprite->flags.bits.mode = 0;
@@ -182,7 +182,7 @@ void orbit_parts_step(struct Actor *body)
         modeB = 0x50;
         break;
     }
-    (body->child)->dh = modeB;
+    body->child->dh = modeB;
     body->dy = gScriptA[body->paramA8] << 4;
     body->paramA8 += 2;
     if (body->dy < 0)
@@ -250,7 +250,7 @@ void orbit_parts_sway(struct Actor *body)
 
     if ((u16)(angle - 0x2801) <= 0x57FE && body->dy > 0)
     {
-        if ((body->child)->dh < 30)
+        if (body->child->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
                 sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
@@ -278,7 +278,7 @@ void orbit_parts_sway(struct Actor *body)
 
     if ((u16)(angle + 0x7FFF) <= 0x67FE && body->dy < 0)
     {
-        if ((body->child)->dh < 30)
+        if (body->child->dh < 30)
         {
             if (member->anim[0x21] != 0x28)
                 sprite_set_action((struct Actor *)((u8 *)member + 8), 0x28, 0, 0);
@@ -294,11 +294,11 @@ void orbit_parts_sway(struct Actor *body)
     body->posY = group->baseY - gSineTable[(body->targetX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
     body->posZ = (body->posZ * 0xF3 + body->dh * 0xD00) / 0x100;
 
-    (body->child)->targetX = ((body->child)->targetX * 0xCC + (body->targetX - 0x8000) * 0x34) / 0x100;
-    (body->child)->posX = group->baseX - gCosineTable[((body->child)->targetX / 0x100) & 0xFF] / 0x40 * 160;
-    (body->child)->posY =
-        group->baseY - gSineTable[((body->child)->targetX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
-    (body->child)->posZ = ((body->child)->posZ * 0xF3 + (body->child)->dh * 0xD00) / 0x100;
+    body->child->targetX = (body->child->targetX * 0xCC + (body->targetX - 0x8000) * 0x34) / 0x100;
+    body->child->posX = group->baseX - gCosineTable[(body->child->targetX / 0x100) & 0xFF] / 0x40 * 160;
+    body->child->posY =
+        group->baseY - gSineTable[(body->child->targetX / 0x100) & 0xFF] / 0x40 * 0x5780 / 0x100;
+    body->child->posZ = (body->child->posZ * 0xF3 + body->child->dh * 0xD00) / 0x100;
 
     if (body->dy < 0)
     {
@@ -350,7 +350,7 @@ void orbit_parts_sway(struct Actor *body)
             poseB = 0x50;
             break;
         }
-        (body->child)->dh = poseB;
+        body->child->dh = poseB;
         body->paramA8 += 2;
     }
     else
@@ -380,22 +380,18 @@ void land_group_with_effect(struct Actor *body)
     negChild = -(u8)childMoving;
     if ((negChild | negBody) >= 0)
     {
-        s32 bits;
-        s32 flags;
         struct Sprite *sprite;
 
-        obj_release(((body->child)->child)->child);
-        obj_release((body->child)->child);
+        obj_release(body->child->child->child);
+        obj_release(body->child->child);
         obj_release(body->child);
         obj_release(body);
         /* from here on `body` is the group's owner */
         body = &body->part->body;
         sprite_set_action(body, 0x18, 0, 0);
         sprite = body->sprite;
-        flags = sprite->flags.byte;
-        bits = ~6; /* SpriteModeBits.mode = 0 */
-        bits &= flags;
-        sprite->flags.byte = bits;
+        /* SpriteModeBits.mode = 0 */
+        sprite->flags.bits.mode = 0;
         effect_spawn_at(0x2AB7, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
         body->state = end_anim_when_active_b;
     }
@@ -422,7 +418,7 @@ void place_chain_nodes(struct Actor *body)
     register s32 i asm("r5");
 
     node = (struct SpriteNode *)&body->nodes;
-    owner = &(body->part)->body;
+    owner = &body->part->body;
     other = owner->child;
     other->rate += 6;
     if (other->rate > 0x100)
@@ -489,7 +485,7 @@ void build_twin_part_chain(struct Actor *body)
     struct SpriteNode *node;
     s32 i;
 
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0x21, 0, 0);
         body->sprite->flags.bits.mode = 1;
@@ -878,7 +874,7 @@ u32 link_to_partner_fx(struct Actor *body, struct Actor *partner, u32 mode)
    clears the body's state. */
 void end_anim_when_active(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0, 0, 0);
         body->state = NULL;
@@ -889,7 +885,7 @@ void end_anim_when_active(struct Actor *body)
  * the body's state. */
 void end_anim_when_active_b(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0, 0, 0);
         body->state = NULL;

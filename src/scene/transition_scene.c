@@ -664,7 +664,7 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[0]);
     obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[1]);
     obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[2]);
-    ((struct HblankFxState *)game)->unk1EA2 = ((gGameMode[0] << 27)) >> 27;
+    ((struct HblankFxState *)game)->unk1EA2 = (gGameMode[0] << 27) >> 27;
     zero = 0;
     ((struct HblankFxState *)game)->unk1E98 =
         gSceneLayerSetupTable[((struct HblankFxState *)game)->unk1EA2].unk1C;
@@ -1520,7 +1520,7 @@ u32 obj_command(struct TransObj *obj, struct TileObj *view, u16 speed, u32 cmd_a
         break;
     case 5:
         timerClear = obj->slot34.pair.unk36 ^ 1;
-        if (((((u16)timerClear)) & 1) != 0)
+        if ((((u16)timerClear) & 1) != 0)
         {
             u16 flag = 1;
             obj->slot34.pair.unk36 = obj->slot34.pair.unk36 | flag;
@@ -1695,8 +1695,6 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileObj *view, s16 speed, u32
  * (record 0x1B). Returns obj. */
 struct TransObj *set_class_e7e0_ex(struct TransObj *obj, void *record, u16 classIdx)
 {
-    u32 flags;
-
     obj_init_from_record(obj, record);
     obj->behavior = gClassE7e0;
     obj->slot34.pair.kind = classIdx;
@@ -1710,7 +1708,7 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, void *record, u16 class
     obj->slot3C.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record(obj->slot3C.sprite, 0x1C, -1, NULL, 0);
     sprite_update_cd0(obj->slot3C.sprite);
-    obj->slot3C.sprite->flags.byte |= 0x20; /* hidden until armed */
+    obj->slot3C.sprite->flags.bits.refresh = 1; /* hidden until armed */
     obj->slot3C.sprite->unkE = obj->byte2C;
     obj->slot3C.sprite->unk1F.bits.prio0 = obj->byte2D - 1;
     obj->slot3C.sprite->unk1F.bits.prio1 = obj->byte2D - 1;
@@ -1720,8 +1718,7 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, void *record, u16 class
     obj->slot40.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record(obj->slot40.sprite, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->slot40.sprite);
-    flags = obj->slot40.sprite->flags.byte;
-    obj->slot40.sprite->flags.byte = flags | 0x20; /* hidden until it lands */
+    obj->slot40.sprite->flags.bits.refresh = 1; /* hidden until it lands */
     return obj;
 }
 
@@ -1833,14 +1830,13 @@ struct TransObj *set_class_e7a0_ex(struct TransObj *obj, void *record, u16 class
     obj->slot3C.sprite->unk1F.bits.prio0 = 2;
     obj->slot3C.sprite->unk1F.bits.prio1 = 2;
     obj->slot3C.sprite->unk1F.bits.prio2 = 2;
-    obj->slot3C.sprite->flags.byte |= 0x20; /* hidden */
+    obj->slot3C.sprite->flags.bits.refresh = 1; /* hidden */
 
     obj->slot40.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record(obj->slot40.sprite, 0x1B, -1, NULL, 0);
     sprite_update_cd0(obj->slot40.sprite);
     {
-        u32 flags = obj->slot40.sprite->flags.byte;
-        obj->slot40.sprite->flags.byte = flags | 0x20; /* hidden */
+        obj->slot40.sprite->flags.bits.refresh = 1; /* hidden */
     }
     return obj;
 }
@@ -2614,7 +2610,7 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 arg
     switch (obj->state)
     {
     case 5:
-        if ((obj->slot38.sprite->flags.byte & SPRITE_ANIM_DONE) == 0)
+        if (!obj->slot38.sprite->flags.bits.animDone)
         {
             obj->slot38.sprite->x = obj->sprite->x;
             obj->slot38.sprite->y = obj->sprite->y;

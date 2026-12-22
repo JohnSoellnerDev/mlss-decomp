@@ -434,7 +434,7 @@ void pair_frame4_step(struct Room *obj)
         u8 turn;
         u32 zero;
 
-        if (!(obj->state246.byte & 2) &&
+        if (!obj->state246.bits.bit1 &&
             obj_compare_depth((struct FieldObj *)obj->subB, (struct FieldObj *)obj->subA))
         {
             obj->subB->posX = obj->subB->unk34 & ~0xFF;

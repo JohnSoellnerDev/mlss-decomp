@@ -741,16 +741,16 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
     switch (ball->state)
     {
     case 0:
-        dx = (line)->x2 - (line)->x1;
-        dy = (line)->y2 - (line)->y1;
+        dx = line->x2 - line->x1;
+        dy = line->y2 - line->y1;
         lenSq = dx * dx + dy * dy;
-        px = nx - (line)->x1;
-        py = ny - (line)->y1;
+        px = nx - line->x1;
+        py = ny - line->y1;
         dot = dx * px + dy * py;
         if (lenSq < dot)
         {
-            px = (line)->x2 - nx;
-            py = (line)->y2 - ny;
+            px = line->x2 - nx;
+            py = line->y2 - ny;
             dot = dx * px + dy * py;
         }
         if (dot < 0)
@@ -767,8 +767,8 @@ s32 obj_chase_step(struct ChaseObj *ball, void *list, struct ChaseLine *line, vo
         }
         if (dist < ball->radius)
         {
-            px = nx - (line)->x1;
-            py = ny - (line)->y1;
+            px = nx - line->x1;
+            py = ny - line->y1;
             dot = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(dx * px + dy * py, lenSq >> 8);
             px = ((dx * dot) >> 8) - px;
             py = ((dy * dot) >> 8) - py;
@@ -985,14 +985,13 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
     list_insert(obj->children, &(obj->partA = (struct PartA *)obj_create_pair_children(
                                      heap_alloc2(0x8C, 0, gHeapTagPairChildren, 0), obj->children))
                                     ->base);
+    list_insert(obj->children, &(obj->part30 = (struct ChildPart *)obj_create_stack(
+                                     heap_alloc2(0x90, 0, gHeapTagStackA, 0), obj->children, 0, 0x8000, 0x80))
+                                    ->base);
     list_insert(obj->children,
-                &((obj->part30 = (struct ChildPart *)obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackA, 0),
-                                                                      obj->children, 0, 0x8000, 0x80))
-                      ->base));
-    list_insert(obj->children,
-                &((obj->part34 = (struct ChildPart *)obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackB, 0),
-                                                                      obj->children, 0xF000, 0x8000, -0x80))
-                      ->base));
+                &(obj->part34 = (struct ChildPart *)obj_create_stack(heap_alloc2(0x90, 0, gHeapTagStackB, 0),
+                                                                     obj->children, 0xF000, 0x8000, -0x80))
+                     ->base);
     obj->placed38 =
         (struct PlacedObj *)obj_create_group(heap_alloc2(0x54, 0, gHeapTagTween, 0), obj->children, best);
     anim = heap_alloc2(0x20, 0, gHeapTagPair, 0);
@@ -1010,17 +1009,15 @@ struct StageObj *obj_scene_init(struct StageObj *obj, u8 prio, u8 *data)
     obj_set_wait_60((struct EffectObj *)anim);
     obj_update_anim_pair((struct DigitPair *)anim, 1, 0);
     obj->anim3C = anim;
-    list_insert(
-        obj->children,
-        &((obj->target = (struct StageTarget *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteA, 0), 7))
-              ->base));
+    list_insert(obj->children, &(obj->target = (struct StageTarget *)obj_init_big(
+                                     heap_alloc2(0x6C, 0, gHeapTagSpriteA, 0), 7))
+                                    ->base);
     obj_create_sprite_10(&obj->target->base, 4, 0x5007, 0, 0xA, 2);
     obj->target->base.unk18 = 0x12000;
     obj->target->base.unk1C = 0x7000;
-    list_insert(
-        obj->children,
-        &((obj->part48 = (struct ChildPart *)obj_init_big(heap_alloc2(0x6C, 0, gHeapTagSpriteB, 0), 0xA))
-              ->base));
+    list_insert(obj->children, &(obj->part48 = (struct ChildPart *)obj_init_big(
+                                     heap_alloc2(0x6C, 0, gHeapTagSpriteB, 0), 0xA))
+                                    ->base);
     obj_create_sprite_10(&obj->part48->base, 4, 0x5007, 0, 0x25, 2);
     obj->part48->base.unk50 = 0x100;
     obj->part48->base.unk18 = 0x7800;

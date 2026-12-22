@@ -52,7 +52,7 @@ typedef void (*EntCb)(void *view, void *sel, u32 a, u32 b);
 
 void obj_fill_sprite_entry(struct Room *obj)
 {
-    u8 *base = gSaveImageBuf + (((gSaveSlotCtl.word << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
+    u8 *base = gSaveImageBuf + (gSaveSlotCtl.bits.slot * 0x6F8 + 0x10);
     struct SaveField *field = (struct SaveField *)(base + 4);
     struct SaveBro *lead;
     struct SaveBro *partner;

@@ -247,7 +247,7 @@ void obj_begin_glide(void *ctx, struct Enemy *obj, u32 *handlers)
     clearBit0Mask = -2;
     clearBit1Mask = -3;
     sprite = obj->sprite;
-    bit6 = ((u32)sprite->mirror.byte << 25) >> 31;
+    bit6 = sprite->mirror.bits.flip;
     obj_set_state((struct FieldObj *)obj, 1);
     obj_sync_sub_slot((struct FieldObj *)obj, 0);
     obj_set_cell_coord((struct FieldObj *)obj, sprite->anim + 4, 0);
@@ -483,7 +483,7 @@ void obj_link_sprites(struct Room *owner, struct Enemy *obj)
     u8 *fields58; /* obj + 0x58, kept from the start: the timer store goes through it */
 
     fields58 = (u8 *)obj + 0x58;
-    if ((obj->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj_apply_state_a((struct FieldObj *)obj);
         obj->unk198 = start_linked_state;
@@ -871,8 +871,6 @@ void obj_start_move_to_target(struct Enemy *obj, u8 mode, s32 targetX, s32 targe
     u16 flagValue;
     s32 vx;
     s32 vy;
-    s32 dx;
-    s32 dy;
 
     base = (u8 *)obj + 0x58;
     obj->unk1C4 = obj->posX / 0x100;

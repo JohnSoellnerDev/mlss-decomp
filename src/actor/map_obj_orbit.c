@@ -890,7 +890,7 @@ void obj_orbit_place(struct Actor *obj, s32 cx, s32 cy, s32 ch, s32 radius, s32 
     s32 nodeY;
     s32 nodeH;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         if (gOrbitCurAction != gOrbitRequestedAction)
         {
@@ -963,7 +963,7 @@ void obj_set_sprite_offsets(struct Actor *obj, s32 x, s32 y, s32 h, s32 depthOfs
    for the rest) in map_obj_settle_count. */
 void map_obj_settle(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         if (obj->param9C == 0)
@@ -1039,7 +1039,7 @@ void map_obj_wait_action2(struct Actor *obj)
  */
 void map_obj_place_at_base(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(0x12D5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -1050,7 +1050,7 @@ void map_obj_place_at_base(struct Actor *obj)
 /* Once the pose's animation is done, plays sprite action 4 and moves on to map_obj_action5_spawn. */
 void map_obj_action4_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->state = (void (*)(struct Actor *))map_obj_action5_spawn;

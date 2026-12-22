@@ -125,7 +125,7 @@ void obj_load_record(struct Sprite *obj, u32 id, s32 cell, void (*cb)(void *, s3
         if (obj->block50 != NULL)
         {
             if (*obj->block48 == 1 &&
-                ((obj->flags29.byte & 0x20) || gUnpackTailRoutine != decompress_routine_tail))
+                (obj->flags29.bits.bit5 || gUnpackTailRoutine != decompress_routine_tail))
             {
                 s32 size;
                 s32 n;
@@ -361,20 +361,20 @@ void sprite_step_e6a0(void *spr)
         remaining += table[idx + 1] << 4;
     }
     store = 1;
-    if (s->flags.byte & SPRITE_ANIM_DONE)
+    if (s->flags.bits.animDone)
     {
-        if ((s->flags.byte & 6) == 2)
+        if (s->flags.bits.mode == 1)
         {
-            s->flags.byte |= 0x10;
+            s->flags.bits.hold = 1;
             cell = count - 1;
             idx = cell * 2 + 1;
             frame = table[idx];
             remaining = 1;
             travelled = 0;
         }
-        else if ((s->flags.byte & 6) == 4)
+        else if (s->flags.bits.mode == 2)
         {
-            s->flags.byte |= 0x20;
+            s->flags.bits.refresh = 1;
             store = 0;
         }
     }
@@ -395,7 +395,7 @@ tail:
     cb = hook;
     if (cb != NULL)
     {
-        if ((s->flags29.byte & 2) != 0 || (s->flags.byte & 0x28) == 8)
+        if (s->flags29.bits.bit1 || (s->flags.byte & 0x28) == 8)
         {
             cb(s, s->data60);
         }
@@ -838,7 +838,7 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 dx /= 256;
                 w /= 256;
             }
-            if (obj->mirror.byte & 0x40)
+            if (obj->mirror.bits.flip)
             {
                 dx = -dx - w;
             }
@@ -851,7 +851,7 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 dy /= 256;
                 h /= 256;
             }
-            if (obj->mirror.byte & 0x80)
+            if (obj->mirror.bits.vflip)
             {
                 dy = -dy - h;
             }
@@ -946,7 +946,7 @@ u32 draw_parts_rec6(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                     }
                     else
                     {
-                        rot = ((((u32)obj->unk10.byte << 26) >> 27) + ((part->byte3 & 0x3E) >> 1)) << 9;
+                        rot = (obj->unk10.bits.pal + ((part->byte3 & 0x3E) >> 1)) << 9;
                     }
                     oam->attr1 = rot | size | x9;
                 }
@@ -1086,7 +1086,7 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 posX /= 256;
                 width /= 256;
             }
-            if (obj->mirror.byte & 0x40)
+            if (obj->mirror.bits.flip)
             {
                 posX = -posX - width;
             }
@@ -1099,7 +1099,7 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 posY /= 256;
                 height /= 256;
             }
-            if (obj->mirror.byte & 0x80)
+            if (obj->mirror.bits.vflip)
             {
                 posY = -posY - height;
             }
@@ -1145,7 +1145,7 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 s32 key;
                 if ((part->flags >> 1) & 1)
                 {
-                    prio = (((u32)obj->unk1F.byte << 28) >> 30) << 10;
+                    prio = obj->unk1F.bits.prio1 << 10;
                 }
                 else
                 {
@@ -1191,7 +1191,7 @@ u32 draw_parts_rec5(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                     }
                     else
                     {
-                        rot = (((u32)obj->unk10.byte << 26) >> 27) + (part->form & 0xF);
+                        rot = obj->unk10.bits.pal + (part->form & 0xF);
                     }
                     oam->attr1 = (rot << 9) | sizeBits | xLow;
                 }
@@ -1309,7 +1309,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 dx /= 256;
                 w /= 256;
             }
-            if (obj->mirror.byte & 0x40)
+            if (obj->mirror.bits.flip)
             {
                 dx = -dx - w;
             }
@@ -1322,7 +1322,7 @@ u32 draw_parts_rec4(struct OamNode *node, struct Sprite *obj, u32 **stream, s32 
                 dy /= 256;
                 h /= 256;
             }
-            if (obj->mirror.byte & 0x80)
+            if (obj->mirror.bits.vflip)
             {
                 dy = -dy - h;
             }
@@ -1505,7 +1505,7 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
                 w /= 256;
             }
 
-            if (obj->mirror.byte & 0x40)
+            if (obj->mirror.bits.flip)
             {
                 dx = -dx - w;
             }
@@ -1518,7 +1518,7 @@ u32 draw_parts_one_pal(struct OamNode *node, struct Sprite *obj, u32 **stream, s
                 dy /= 256;
                 h /= 256;
             }
-            if (obj->mirror.byte & 0x80)
+            if (obj->mirror.bits.vflip)
             {
                 dy = -dy - h;
             }
@@ -1725,7 +1725,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
                 x /= 0x100;
                 w /= 0x100;
             }
-            if ((obj->mirror.byte & 0x40) != 0)
+            if (obj->mirror.bits.flip)
             {
                 x = (-x) - w;
             }
@@ -1737,15 +1737,15 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
                 y /= 0x100;
                 h /= 0x100;
             }
-            if ((obj->mirror.byte & 0x80) != 0)
+            if (obj->mirror.bits.vflip)
             {
                 y = (-y) - h;
             }
-            if ((obj->rotation) != 0)
+            if (obj->rotation != 0)
             {
                 s32 hw = w / 2;
                 s32 hh = h / 2;
-                s32 ang = ((obj->rotation) >> 8) & 0xFF;
+                s32 ang = (obj->rotation >> 8) & 0xFF;
                 s32 cx = x + hw;
                 s32 cy = y + hh;
                 x = (((cx * gCosineTable[ang]) + (cy * gSineTable[ang])) / 0x4000) - hw;
@@ -1779,8 +1779,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
                 key = key | index;
                 node->key = key;
                 (*ctr)++;
-                slotKey = (((u32)b2) >> 7) ^
-                          (((((u32)obj->mirror.byte) << 25) >> 31) | ((obj->mirror.byte >> 7) << 1));
+                slotKey = (((u32)b2) >> 7) ^ (obj->mirror.bits.flip | ((obj->mirror.byte >> 7) << 1));
                 if (mode != 0)
                 {
                     if (slotTable[slotKey] == (-1))
@@ -1813,7 +1812,7 @@ u32 draw_parts_one_pal_rec3(struct OamNode *node, struct Sprite *obj, u32 **stre
                     {
                         tile = *tilePtr;
                     }
-                    oam->attr2 = (pal | prio) | (((obj->rangeStart) >> 5) + tile);
+                    oam->attr2 = (pal | prio) | ((obj->rangeStart >> 5) + tile);
                     node = node->next;
                 }
             }
@@ -1913,7 +1912,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
                 x /= 256;
                 w /= 256;
             }
-            if (obj->mirror.byte & 0x40)
+            if (obj->mirror.bits.flip)
             {
                 x = (-x) - w;
             }
@@ -1925,7 +1924,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
                 y /= 0x100;
                 h /= 0x100;
             }
-            if (obj->mirror.byte & 0x80)
+            if (obj->mirror.bits.vflip)
             {
                 y = (-y) - h;
             }
@@ -1999,7 +1998,7 @@ u32 draw_parts_one_pal_rec3_plain(struct OamNode *nodeIn, struct Sprite *obj, u3
                     {
                         tile = *tilePtr;
                     }
-                    oam->attr2 = (pal | prio) | (((obj->rangeStart) >> 5) + tile);
+                    oam->attr2 = (pal | prio) | ((obj->rangeStart >> 5) + tile);
                     nodeIn = nodeIn->next;
                 }
             }

@@ -1407,7 +1407,7 @@ void status_slots_setup(struct StatusTask *task)
     count = task->count;
     kindBase = task->base;
     kinds = task->kinds;
-    if (gWorld->affine.byte & 0xE0)
+    if (gWorld->affine.bits.hi3)
     {
         /* lock slots 1-4 are slots[0-3], 5 is held[0] */
         picked = (struct StatusSlot *)((struct WorldHeld *)gWorld)->held[(gWorld->affine.byte >> 5) - 5];
@@ -1604,7 +1604,7 @@ void state_status_wait_slot(struct BattleOwner *owner)
         }
         else
         {
-            world->affine.byte &= 0x1F;
+            world->affine.bits.hi3 = 0;
             owner->state = status_slots_update;
         }
     }
@@ -2028,7 +2028,7 @@ s32 status_cursor_step(u32 cursor, u32 count)
     s32 next;
 
     sel = cursor & 0x7F;
-    if ((gWorld->affine.byte & 0xE0) == 0)
+    if (gWorld->affine.bits.hi3 == 0)
     {
         if (gWorld->table2FC[sel] == NULL || gWorld->table2FC[sel]->owner == NULL)
         {
@@ -2079,7 +2079,7 @@ s32 slot_marker_step(u32 slot)
 
     world = gWorld;
     block = world->table2FC[slot];
-    if ((world->affine.byte & WORLD_LOCK_INPUT) != 0)
+    if (world->affine.bits.hi3 != 0)
     {
         return 0;
     }
@@ -2460,7 +2460,6 @@ void refresh_world_object(struct WorldObj *fig, s32 action)
     s32 z;
     s32 v;
     s32 w;
-    s32 base;
 
     if (action > 16)
     {
@@ -3294,7 +3293,7 @@ void setup_status_panel(void)
     ((struct BattlePanel *)raster_line_add(bg_restore_while_busy, 0x18, NULL))->unk8 = slideOut;
 }
 
-static inline __typeof__(gWorld->timerObj) get_world_timerObj(void)
+static inline struct BattlePanel *get_world_timerObj(void)
 {
     return gWorld->timerObj;
 }
@@ -3306,7 +3305,6 @@ void create_status_objects(void)
 {
     struct BattlePanel *timerTask;
     struct BattlePanel *windowLine;
-    s32 flags;
 
     if (get_world_timerObj() == NULL)
     {
@@ -3314,9 +3312,7 @@ void create_status_objects(void)
         {
             timerTask = (struct BattlePanel *)task_create_list_4c(scroll_text_step, NULL);
             gWorld->timerObj = timerTask;
-            flags = gWorld->flags0B.byte;
-            flags |= 0x40;
-            gWorld->flags0B.byte = flags;
+            gWorld->flags0B.bits.bit6 = 1;
             windowLine = raster_line_add(timer_window_setup, 0x86, update_voice_message);
             gWorld->timerObj->unkC = windowLine;
             windowLine->unk16 = gBg2VOfsShadow;
@@ -3683,7 +3679,7 @@ void panel_slide_step(struct BattlePanel *obj)
     struct Child *child;
     u16 prevSlide;
 
-    if ((((u32)gWorld->mode.byte << 30) >> 30) > 1)
+    if (gWorld->mode.bits.lo2 > 1)
     {
         draw_panel_values(obj);
         prevSlide = obj->unk14;
@@ -3761,7 +3757,7 @@ void update_slot_display(u32 index)
 
     world = gWorld;
     slotOffset = index << 2;
-    if ((world->flags0B.byte & 8) != 0)
+    if (world->flags0B.bits.bit3)
     {
         return;
     }
@@ -3888,7 +3884,7 @@ void clear_slot_entry(struct BattlePanel *obj)
         }
         fig = (struct Fig *)gWorld->fig[slot];
         sprite = obj->unk8;
-        if ((gWorld->flags2BF.byte & 1) == 0 || (fig->h11E & 0x300) != 0)
+        if (!gWorld->flags2BF.bits.bit0 || (fig->h11E & 0x300) != 0)
         {
             translucent = 1;
         }
@@ -4283,7 +4279,7 @@ struct BattlePanel *world_get_slot_object(u32 index)
     struct BattlePanel *slot;
     struct BattlePanel *node;
 
-    if (gWorld->flags0B.byte & 8)
+    if (gWorld->flags0B.bits.bit3)
     {
         return NULL;
     }
@@ -4593,7 +4589,7 @@ void voice_message_step(struct BattlePanel *obj)
  * is 0, it slides the window's offset (unk12) by 0x40 a frame. */
 void scroll_text_step(struct BattlePanel *obj)
 {
-    if (gWorld->flags0B.byte & 0x40)
+    if (gWorld->flags0B.bits.bit6)
     {
         voice_message_step(obj);
     }
@@ -4886,7 +4882,7 @@ u32 status_anim_wait(void)
 {
     struct BattleObj *held = gWorld->table2FC[4];
 
-    gWorld->affine.byte = (gWorld->affine.byte & 0x1F) | 0xA0;
+    gWorld->affine.bits.hi3 = 5;
     while (held == NULL)
     {
     }
@@ -4933,7 +4929,7 @@ void status_wait_slot(struct BattlePanel *owner)
     statusSlot = gWorld->table2FC[((struct StatusObj *)gWorld->statusObj)->index];
     if (statusSlot->owner == NULL)
     {
-        gWorld->affine.byte &= 0x1F;
+        gWorld->affine.bits.hi3 = 0;
         owner->unk4 = status_slots_update;
     }
 }

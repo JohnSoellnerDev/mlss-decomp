@@ -354,7 +354,7 @@ void hero_a_begin_step_sprite_15_b(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
 
-    if ((hero->body.sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -533,7 +533,7 @@ void hero_a_sprite_step_18_5fcc(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
 
-    if ((hero->body.sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -915,7 +915,7 @@ void hero_b_node_input_step_67a8(struct Actor *body)
     if (!(gSys.keys[1].pressed & (A_BUTTON | B_BUTTON)))
         goto after_zero;
     world_mode_set_bit5();
-    if ((((u32)gWorld->mode.byte << 28) >> 30 & ~2) != 0)
+    if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
     HERO_WORK(heroBody)->timing = (HERO_WORK(heroBody)->timing & 0xFFF) | 0x1000;
 after_zero:
@@ -993,7 +993,7 @@ void hero_b_node_input_step_b_6a3c(struct Actor *body)
     if (!(gSys.keys[1].pressed & 3))
         goto after_zero;
     world_mode_set_bit5();
-    if ((((u32)gWorld->mode.byte << 28) >> 30 & ~2) != 0)
+    if ((gWorld->mode.bits.m2 & ~2) != 0)
         goto after_zero;
     HERO_WORK(heroBody)->timing = (HERO_WORK(heroBody)->timing & 0xFFF) | 0x1000;
 after_zero:
@@ -1051,7 +1051,7 @@ void hero_b_sprite_step_15_6d00(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
 
-    if ((hero->body.sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -1231,7 +1231,7 @@ void hero_b_sprite_step_18_70e8(struct Actor *body)
     struct ActorPart *heroB = gWorld->slots[HERO_SLOT_B];
     struct Actor *bodyB = &heroB->body;
 
-    if ((bodyB->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (bodyB->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(bodyB))
         {

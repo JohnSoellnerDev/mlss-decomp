@@ -140,14 +140,14 @@ void timed_child_effects(struct Actor *body)
     if ((s16)frames > 49)
     {
         body->timer = 0;
-        if (((body->child)->sprite)->anim != 0)
+        if (body->child->sprite->anim != 0)
         {
-            sprite_set_action(body->child, ((body->child)->sprite)->anim - 1, 0, 0);
+            sprite_set_action(body->child, body->child->sprite->anim - 1, 0, 0);
             set_slot_value(0x10A, -1);
         }
         else
         {
-            obj_detach_active((body->child)->sprite);
+            obj_detach_active(body->child->sprite);
             effect_spawn_at(0x2291, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
             sprite_set_action(body, 9, 0, 0);
             body->sprite->flags.bits.mode = 0;
@@ -171,7 +171,7 @@ void spawn_twelve_parts(struct Actor *body)
     s32 flags;
     s32 i;
 
-    if ((body->sprite->flags.byte & 8) != 0)
+    if (body->sprite->flags.bits.animDone)
     {
         effect_spawn_at(0x229B, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
         child = body->child;
@@ -214,7 +214,7 @@ void spawn_twelve_parts(struct Actor *body)
 void pose_offset_place(struct Actor *body)
 {
     place_targets(body, body->baseX / 0x100, body->baseY / 0x100,
-                  ((body->owner)->part->slot == -1) ? 0x22 : 0x26, 0x100);
+                  (body->owner->part->slot == -1) ? 0x22 : 0x26, 0x100);
     set_motion_start(body, 0x300);
     set_slot_value(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default(body);
@@ -341,7 +341,7 @@ void start_pair_motion(struct Actor *body)
     *speed = 0;
     body->paramA8 = gPairStartByte << 8;
     arrange_child_nodes(body);
-    if (((body->child)->sprite)->flags.byte & 8)
+    if (body->child->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 1, 0, 0);
         body->sprite->flags.bits.mode = 0;
@@ -479,7 +479,7 @@ void arrange_child_nodes(struct Actor *body)
 void arrange_child_or_remove(struct Actor *body)
 {
     arrange_child_nodes(body);
-    if (((body->child)->sprite)->flags.byte & SPRITE_ANIM_DONE)
+    if (body->child->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD2);
         obj_release(body->child);
@@ -519,16 +519,11 @@ void anim_b_then_wait(struct Actor *body)
 {
     if (body->part->heldItem == 0)
     {
-        s32 bits;
-        s32 flags;
         struct Sprite *spr;
 
         sprite_set_action(body, 0xB, 0, 0);
         spr = body->sprite;
-        flags = spr->flags.byte;
-        bits = -7;
-        bits &= flags;
-        spr->flags.byte = bits;
+        spr->flags.bits.mode = 0;
         body->state = stop_anim_when_shown;
     }
 }
@@ -545,7 +540,7 @@ s32 part_step_spawn_hero_children(struct Actor *body)
    the state. */
 void stop_anim_when_shown(struct Actor *body)
 {
-    if ((body->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0, -1, 0);
         body->state = NULL;
@@ -592,7 +587,7 @@ void move_between_poses(struct Actor *body)
         body->targetY = second->body.baseY + 0x200;
     }
     body->targetZ = partner->part->targetH;
-    *((u8 *)body + 0x79) |= 0x20;
+    body->flags.bits.absTarget = 1;
     body->motionSpeed = 0x600;
     body->motionStart = 0;
     start_motion(body);
@@ -620,9 +615,9 @@ void spawn_child_part(struct Actor *body)
     s32 span;
     s32 (*divide)(s32, s32);
 
-    if ((spr->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (spr->flags.bits.animDone)
     {
-        pose = (body->owner)->part->slot;
+        pose = body->owner->part->slot;
         minusOne = -1;
         art = 0x4063;
         if (pose == minusOne)
@@ -630,7 +625,7 @@ void spawn_child_part(struct Actor *body)
             art--;
         }
         child = obj_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
-                          body->baseZ / 0x100 + 0xD, ((u32)spr->mirror.byte << 25) >> 31, 1);
+                          body->baseZ / 0x100 + 0xD, spr->mirror.bits.flip, 1);
         body->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
@@ -856,14 +851,11 @@ void counter_then_begin_motion(struct Actor *body)
         if (spriteState == 0)
         {
             struct ActorPart *data = body->part;
-            s32 flags;
 
             body->targetX = data->body.baseX - 0xA00;
             body->targetY = data->body.baseY;
             body->targetZ = data->body.baseZ + 0xD00;
-            flags = body->flags.byte;
-            flags |= 0x20;
-            body->flags.byte = flags;
+            body->flags.bits.absTarget = 1;
             body->motionSpeed = 0x400;
             body->motionStart = spriteState;
             start_motion(body);
@@ -922,7 +914,7 @@ void reset_to_counter_state(struct Actor *body)
 /* Once body's sprite has finished its animation (flag 8), body waits for its index. */
 void set_state_when_shown(struct Actor *body)
 {
-    if ((body->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (body->sprite->flags.bits.animDone)
     {
         body->state = wait_for_index;
     }
@@ -976,8 +968,6 @@ void anim_by_sprite_key(struct Actor *body)
     struct Sprite *sprite = body->sprite;
     /* object type: key16 with bank (b1E & 0xF) + 1 in bits 12-15 */
     u32 type = sprite->key16 | ((((u32)sprite->b1E.byte << 28) >> 16) + 0x1000);
-    s32 newFlags;
-    s32 oldFlags;
     struct Sprite *spr;
 
     if (type == 0x4018)
@@ -1026,11 +1016,7 @@ void anim_by_sprite_key(struct Actor *body)
 
     /* sprite mode (flags bits 1-2) = 1 */
     spr = body->sprite;
-    oldFlags = spr->flags.byte;
-    newFlags = ~6;
-    newFlags &= oldFlags;
-    newFlags |= 2;
-    spr->flags.byte = newFlags;
+    spr->flags.bits.mode = 1;
     body->state = anim4_with_effect_rate;
 }
 
@@ -1039,7 +1025,7 @@ void anim_by_sprite_key(struct Actor *body)
    Then it clears the counter and hands over to advance_and_fx_when_ready. */
 void anim4_with_effect_rate(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         set_slot_value(0x116, -1);
         sprite_set_action(body, 4, 0, 0);
@@ -1071,19 +1057,13 @@ void advance_and_fx_when_ready(struct Actor *body)
     }
     if ((body->flags.byte & ACTOR_MOTION_DONE) != 0)
     {
-        s32 bits;
-        s32 flags;
         struct Sprite *sprite;
 
         set_slot_value(0x85, -1);
         sprite_set_action(body, 5, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */
         sprite = body->sprite;
-        flags = sprite->flags.byte;
-        bits = ~6;
-        bits &= flags;
-        bits |= 2;
-        sprite->flags.byte = bits;
+        sprite->flags.bits.mode = 1;
         body->state = spawn_effect_child;
     }
 }
@@ -1094,11 +1074,9 @@ void advance_and_fx_when_ready(struct Actor *body)
  * action 6 in sprite mode 1 and waits in anim7_when_shown. */
 void spawn_effect_child(struct Actor *body)
 {
-    if ((body->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (body->sprite->flags.bits.animDone)
     {
         struct Actor *shot;
-        s32 bits;
-        s32 flags;
         struct Sprite *sprite;
 
         effect_spawn_at(0x263A, body->posX / 0x100 + body->targetX, body->posY / 0x100 + body->targetY,
@@ -1112,11 +1090,7 @@ void spawn_effect_child(struct Actor *body)
         sprite_set_action(body, 6, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */
         sprite = body->sprite;
-        flags = sprite->flags.byte;
-        bits = -7;
-        bits &= flags;
-        bits |= 2;
-        sprite->flags.byte = bits;
+        sprite->flags.bits.mode = 1;
         body->state = anim7_when_shown;
     }
 }
@@ -1216,7 +1190,7 @@ s32 link_partner_effect_remove(struct Actor *body, struct Actor *partner, u32 mo
  * body to state 0. */
 void anim7_when_shown(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 7, 0, 0);
         body->sprite->flags.bits.mode = 0;

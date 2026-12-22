@@ -78,7 +78,7 @@ void focus_follow_spawn_orbit_child_a(struct Actor *body)
 {
     struct Actor *orbit;
 
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
@@ -209,7 +209,7 @@ void orbit_nodes_a(struct Actor *body)
  * on_arrive. */
 void pose_update_if_active_a(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         on_arrive(body);
     }
@@ -234,7 +234,7 @@ void set_anim_12(struct Actor *body)
  * which waits for action 0x13 to end. */
 void anim_13_fx_then_spawn(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0x13, 0, 0);
         effect_spawn_at(0x2841, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
@@ -253,7 +253,7 @@ void focus_follow_spawn_orbit_child_b(struct Actor *body)
     struct Actor *orbit;
     s32 i;
 
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
@@ -373,7 +373,7 @@ void orbit_nodes_b(struct Actor *body)
 /* Hero step: once the hero's sprite has finished its animation (flag 8), the hero arrives. */
 void pose_update_if_active_b(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         on_arrive(body);
     }
@@ -397,7 +397,7 @@ void set_anim_0f(struct Actor *body)
  * body's target position, plays sound 0x10C and moves on to focus_follow_spawn_orbit_child_b. */
 void anim_10_fx_then_child(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0x10, 0, 0);
         effect_spawn_at(0x2829, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
@@ -416,7 +416,7 @@ void focus_follow_spawn_orbit_child_c(struct Actor *body)
     struct Actor *orbit;
     s32 i;
 
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
@@ -536,7 +536,7 @@ void orbit_nodes_c(struct Actor *body)
 /* Once the sprite's animation has finished, the hero body arrives (on_arrive). */
 void pose_update_if_active_c(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         on_arrive(body);
     }
@@ -561,7 +561,7 @@ void set_anim_0c(struct Actor *body)
    0x2811 at the body's target position, silences slot 0x10C, and moves on to focus_follow_spawn_orbit_child_c. */
 void anim_0d_fx_then_spawn_c(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0xD, 0, 0);
         effect_spawn_at(0x2811, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
@@ -884,7 +884,7 @@ void update_layer_tiles(struct LayerTileTask *task)
         refresh_slot_flags();
         tile = 0x200;
         /* the trail object itself starts like a node (its nodes, then its position) */
-        node = (struct TileNode *)&(owner->child)->nodes;
+        node = (struct TileNode *)&owner->child->nodes;
         while (node != NULL)
         {
             place_layer_tile(node->x / 0x100, node->y / 0x100, node->z / 0x100, 0, tile);
@@ -922,7 +922,7 @@ void spawn_trail_part(struct Actor *body)
     struct SpriteNode *head;
     s32 i;
 
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0xB, 0, 0);
         effect_spawn_at(0xD5F, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
@@ -1080,7 +1080,7 @@ u32 hero_step_reset_anim2(struct Actor *body)
 /* Hero step: once the hero's sprite has finished its animation (flag 8), the hero arrives. */
 void update_pose_if_shown(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
         on_arrive(body);
 }
 
@@ -1139,7 +1139,7 @@ void reset_anim2_then_9c85(struct Actor *body)
  * waits in anim8_when_shown. */
 void effect_0d26_then_wait(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 7, 0, 0);
         effect_spawn_at(0xD26, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
@@ -1151,7 +1151,7 @@ void effect_0d26_then_wait(struct Actor *body)
    anim9_when_shown. */
 void anim8_when_shown(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 8, 0, 0);
         body->state = anim9_when_shown;
@@ -1161,7 +1161,7 @@ void anim8_when_shown(struct Actor *body)
 /* Once the sprite's flag 8 is set (shown): plays action 9 and waits in anim10_when_shown. */
 void anim9_when_shown(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 9, 0, 0);
         body->state = anim10_when_shown;
@@ -1172,7 +1172,7 @@ void anim9_when_shown(struct Actor *body)
  * sequence (after anim9_when_shown) and hands over to spawn_trail_part. */
 void anim10_when_shown(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0xA, 0, 0);
         body->state = spawn_trail_part;

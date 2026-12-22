@@ -30,8 +30,8 @@ void actor_fly_then_land_ext(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = (obj->owner)->part->targetX + (48 << 8);
-        obj->targetY = (obj->owner)->part->targetY;
+        obj->targetX = obj->owner->part->targetX + (48 << 8);
+        obj->targetY = obj->owner->part->targetY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
@@ -49,13 +49,13 @@ void actor_fly_then_land_ext(struct Actor *obj)
  * part, then goes back to the random-target state while moves are left, else to the idle state. */
 void actor_move_countdown_next(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         s32 movesLeft;
 
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = (obj->owner)->part->targetX + 0x3000;
-        obj->targetY = (obj->owner)->part->targetY;
+        obj->targetX = obj->owner->part->targetX + 0x3000;
+        obj->targetY = obj->owner->part->targetY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x180;
@@ -97,7 +97,7 @@ void actor_spawn_child_4072(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         if (obj->param9C == 1)
         {
@@ -147,7 +147,7 @@ void actor_aim_and_count(struct Actor *obj)
         obj_release(child);
         return;
     }
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         s32 peak;
         s32 goalX;
@@ -169,8 +169,8 @@ void actor_aim_and_count(struct Actor *obj)
             set_slot_value(0x30, -1);
             peak = (mt19937_next() & 0xF) + 0x30;
             obj->targetZ = peak;
-            goalX = (obj->owner)->part->targetX;
-            goalY = (obj->owner)->part->targetY;
+            goalX = obj->owner->part->targetX;
+            goalY = obj->owner->part->targetY;
             /* start point, whole pixels */
             obj->dx = obj->baseX / 0x100;
             obj->dy = obj->baseY / 0x100;
@@ -217,7 +217,7 @@ void actor_jump_to_target_a(struct Actor *obj)
         s32 goalX;
 
         set_slot_value(0x30, -1);
-        goalX = (obj->owner)->part->targetX + 0x1000;
+        goalX = obj->owner->part->targetX + 0x1000;
         hopX = (obj->baseX - goalX) / (obj->targetX + 1);
         mt19937_next();
         peak = (mt19937_next() & 0xF) + 0x30;
@@ -274,8 +274,8 @@ void actor_jump_to_target_b(struct Actor *obj)
         set_slot_value(0x30, -1);
         peak = (mt19937_next() & 0xF) + 0x30;
         obj->targetZ = peak;
-        goalX = (obj->owner)->part->targetX + 0x1C00;
-        goalY = (obj->owner)->part->targetY;
+        goalX = obj->owner->part->targetX + 0x1C00;
+        goalY = obj->owner->part->targetY;
         /* start point, whole pixels */
         obj->dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
@@ -394,14 +394,14 @@ void obj_jump_arc_land(struct Actor *obj)
             sprite_set_action(obj, 6, variant, 0);
             obj->sprite->flags.bits.mode = 1;
         }
-        if ((s16)obj->timer > obj->paramA0 / 2 && obj->posZ < (obj->owner)->part->targetH + 0x1800)
+        if ((s16)obj->timer > obj->paramA0 / 2 && obj->posZ < obj->owner->part->targetH + 0x1800)
         {
             register u32 variant asm("r2");
 
             obj_release(obj->child);
             obj->timer = 10;
-            obj->posY = (obj->owner)->part->targetY;
-            obj->posX = (obj->owner)->part->targetX;
+            obj->posY = obj->owner->part->targetY;
+            obj->posX = obj->owner->part->targetX;
             if (obj->targetY == 1)
                 variant = 0x2000;
             else
@@ -556,7 +556,7 @@ void jump_obj_fall_step(struct Actor *obj)
  * owner's part has a slot, else 0x12), plays sprite action 6, and waits for the index. */
 void obj_land_pose_link(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         struct Actor *owner = obj->owner;
 
@@ -584,7 +584,7 @@ u32 obj_find_slot(struct Actor *obj, u32 slot)
    moves on to wait_for_index. */
 void jump_obj_pose_active_idle(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x4071, 0);
         obj->state = wait_for_index;
@@ -656,7 +656,7 @@ void obj_pick_random_target(struct Actor *obj)
  * object to actor_wait_ready_show_sprite. Always returns 1. */
 u32 obj_check_owner_slot(struct Actor *obj)
 {
-    if ((obj->owner)->part->slot == -1)
+    if (obj->owner->part->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -711,8 +711,8 @@ void obj_counter_motion_to_owner(struct Actor *obj)
     if (timer <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = (obj->owner)->part->targetX + 0x1600;
-        obj->targetY = (obj->owner)->part->targetY;
+        obj->targetX = obj->owner->part->targetX + 0x1600;
+        obj->targetY = obj->owner->part->targetY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x199;
@@ -740,11 +740,11 @@ void obj_wait_busy_then_state(struct Actor *obj)
  * Sound slot 0x81 is set to its current volume (-1) at the same time. */
 void obj_pose_active_move_to_owner(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        obj->targetX = (obj->owner)->part->targetX + (obj->paramA4 << 8);
-        obj->targetY = (obj->owner)->part->targetY;
+        obj->targetX = obj->owner->part->targetX + (obj->paramA4 << 8);
+        obj->targetY = obj->owner->part->targetY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
@@ -766,8 +766,8 @@ void obj_timer_move_then_sprite(struct Actor *obj)
     if ((timer << 16) <= 0)
     {
         sprite_set_action(obj, 5, 0, 0);
-        obj->targetX = (obj->owner)->part->targetX + 0x800;
-        obj->targetY = (obj->owner)->part->targetY;
+        obj->targetX = obj->owner->part->targetX + 0x800;
+        obj->targetY = obj->owner->part->targetY;
         obj->targetZ = obj->baseZ;
         obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x200;
@@ -798,9 +798,9 @@ void obj_timer_arc_setup(struct Actor *obj)
     if ((timer << 16) <= 0)
     {
         sprite_set_action(obj, 4, 0, 0);
-        obj->targetX = (obj->owner)->part->targetX;
-        obj->targetY = (obj->owner)->part->targetY;
-        obj->targetZ = (obj->owner)->part->targetH;
+        obj->targetX = obj->owner->part->targetX;
+        obj->targetY = obj->owner->part->targetY;
+        obj->targetZ = obj->owner->part->targetH;
         obj->dx = obj->baseX / 0x100;
         obj->dy = obj->baseY / 0x100;
         obj->dh = obj->baseZ / 0x100;
@@ -1011,7 +1011,7 @@ void jump_obj_wait_ready_action2(struct Actor *obj)
  * with its own motion and then waits on a timer; the slot 0x112 sound is cleared on the way. */
 void obj_pose_active_move_to_base(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->targetX = obj->baseX;

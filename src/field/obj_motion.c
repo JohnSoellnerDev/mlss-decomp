@@ -311,7 +311,7 @@ void motion_obj_step_motion(struct FieldObj *obj)
     {
         obj->unk18 += obj->velocityZ;
         obj->velocityZ -= obj->gravity;
-        if (!(obj->flags20D.byte & 0x20))
+        if (!obj->flags20D.bits.b5)
         {
             if (obj->unk18 <= 0)
             {
@@ -402,7 +402,7 @@ void obj_create_sub(struct FieldObj *obj, const u16 *ids, const u16 *extras, voi
         special = 1;
     ((struct Flags216Bits *)obj)->bit7 = special;
     ((struct Flags216Bits *)obj)->bit6 = 0;
-    entry = (u32 *)(gTableEntryRows[((u32)sub->b1E.byte << 28) >> 28] + (sub->key16 << 2));
+    entry = (u32 *)(gTableEntryRows[sub->b1E.bits.tileBank] + (sub->key16 << 2));
     ((struct Flags216Bits *)obj)->dirMode = (*entry << 1) >> 30;
     ((struct Flags216Bits *)obj)->allDirsDrawn = (*entry << 3) >> 31;
     frame = -1;
@@ -511,7 +511,7 @@ void obj_refresh_anim_state(struct FieldObj *obj, u8 mode, s32 record, s32 flip)
         ((struct Flags216Bits *)obj)->bit6 = 0;
     }
     {
-        u32 *entry = (u32 *)(gTableEntryRows[((u32)obj->sub->b1E.byte << 28) >> 28] + (obj->sub->key16 << 2));
+        u32 *entry = (u32 *)(gTableEntryRows[obj->sub->b1E.bits.tileBank] + (obj->sub->key16 << 2));
 
         ((struct Flags216Bits *)obj)->dirMode = (*entry << 1) >> 30;
         ((struct Flags216Bits *)obj)->allDirsDrawn = (*entry << 3) >> 31;
@@ -692,7 +692,7 @@ void obj_sync_sub_state(struct FieldObj *obj, u8 force)
     else
     {
         /* [dirMode][allDirsDrawn][facing] */
-        attr = gFrameAttrTable[((((flags << 28) >> 30) << 4)) + ((((flags << 27) >> 31) << 3)) +
+        attr = gFrameAttrTable[(((flags << 28) >> 30) << 4) + (((flags << 27) >> 31) << 3) +
                                (((u32)obj->unk24 << 29) >> 29)];
         record = attr & 0x7F;
         flip = attr >> 7;
@@ -754,7 +754,7 @@ void obj_update_screen_pos(struct FieldObj *obj, s16 camX, s16 camY, struct Fiel
     ((struct Flags216Bits *)obj)->bit5 = 0;
     if (obj->flags20F & 2)
     {
-        if (obj->sub->flags.byte & 0x20)
+        if (obj->sub->flags.bits.refresh)
         {
             ((struct ByteBits *)&obj->flags217)->b0 = 1;
             pair = obj->sub->flags.bits.mode;
@@ -861,7 +861,7 @@ void obj_update_cell_levels(struct FieldObj *obj)
 
     w = obj->width >> 8;
     d = obj->height >> 8;
-    if (obj->flags210.byte & 0x80)
+    if (obj->flags210.bits.b7)
     {
         px = obj->posX / 0x100;
         py = obj->posY / 0x100;
@@ -1687,7 +1687,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             sub = 0;
                             if (tile->kindA > 3u)
                             {
-                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                     hBase += 0x400;
                                 else if (tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -1704,7 +1704,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             if ((hBase - sub > obj->unk3C && hBase - sub > curBase) ||
-                                (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 &&
+                                (!obj->flags210.bits.b1 && hBase == obj->unk3C && tile->kindA == 1 &&
                                  tile->shape == 1))
                             {
                                 s32 edge;
@@ -1720,14 +1720,14 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 }
                             }
                         }
-                        if (obj->flags210.byte & 0x40)
+                        if (obj->flags210.bits.b6)
                         {
                             sub = 0;
                             if (pass != 0)
                             {
                                 if ((u32)tile->kindC - 4 <= 2)
                                 {
-                                    if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                    if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                         hHigh += 0x400;
                                     else if (tile->mode & STEP_BITS(obj)->art)
                                         sub = 0x1000;
@@ -1747,7 +1747,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             if ((pass != 0 || tile->kindC > 7) &&
                                 ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
                                   hHigh - sub > obj->unk3C) ||
-                                 (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 &&
+                                 (!obj->flags210.bits.b1 && hHigh == obj->unk3C && tile->shape == 1 &&
                                   tile->kindC == 1)))
                             {
                                 x0 = i << 12;
@@ -1789,7 +1789,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         STEP_SIDES(obj)->sides |= 1;
                                     }
                                 }
-                                else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
+                                else if (obj->flags210.bits.b2 || (tile->shape != 5 && tile->shape != 7))
                                 {
                                     ok = pass;
                                     switch ((u32)tile->kindC)
@@ -1822,8 +1822,8 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 }
                             }
                         }
-                        if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C &&
-                            !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
+                        if (obj->flags20D.bits.b5 && hBase < obj->unk3C &&
+                            !(obj->flags210.bits.b0 && tile->mode & STEP_BITS(obj)->art))
                         {
                             if (hLow == -1 || hHigh != obj->unk3C)
                             {
@@ -1839,7 +1839,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     break;
                                 }
                             }
-                            else if (obj->flags210.byte & 0x40)
+                            else if (obj->flags210.bits.b6)
                             {
                                 x0 = i << 12;
                                 x1 = (i + 1) << 12;
@@ -1933,7 +1933,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             sub = 0;
                             if (tile->kindA > 3u)
                             {
-                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                     hBase += 0x400;
                                 else if (tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -1950,7 +1950,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             if ((hBase - sub > obj->unk3C && hBase - sub > curBase) ||
-                                (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 &&
+                                (!obj->flags210.bits.b1 && hBase == obj->unk3C && tile->kindA == 1 &&
                                  tile->shape == 1))
                             {
                                 s32 edge;
@@ -1966,14 +1966,14 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 }
                             }
                         }
-                        if (obj->flags210.byte & 0x40)
+                        if (obj->flags210.bits.b6)
                         {
                             sub = 0;
                             if (pass != 0)
                             {
                                 if ((u32)tile->kindC - 4 <= 2)
                                 {
-                                    if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                    if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                         hHigh += 0x400;
                                     else if (tile->mode & STEP_BITS(obj)->art)
                                         sub = 0x1000;
@@ -1993,7 +1993,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             if ((pass != 0 || tile->kindC > 7) &&
                                 ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
                                   hHigh - sub > obj->unk3C) ||
-                                 (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 &&
+                                 (!obj->flags210.bits.b1 && hHigh == obj->unk3C && tile->shape == 1 &&
                                   tile->kindC == 1)))
                             {
                                 x0 = i << 12;
@@ -2031,7 +2031,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         STEP_SIDES(obj)->sides |= 4;
                                     }
                                 }
-                                else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
+                                else if (obj->flags210.bits.b2 || (tile->shape != 5 && tile->shape != 7))
                                 {
                                     ok = pass;
                                     switch ((u32)tile->kindC)
@@ -2064,8 +2064,8 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 }
                             }
                         }
-                        if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C &&
-                            !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
+                        if (obj->flags20D.bits.b5 && hBase < obj->unk3C &&
+                            !(obj->flags210.bits.b0 && tile->mode & STEP_BITS(obj)->art))
                         {
                             if (hLow == -1 || hHigh != obj->unk3C)
                             {
@@ -2081,7 +2081,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     break;
                                 }
                             }
-                            else if (obj->flags210.byte & 0x40)
+                            else if (obj->flags210.bits.b6)
                             {
                                 x0 = i << 12;
                                 x1 = (i + 1) << 12;
@@ -2171,7 +2171,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             sub = 0;
                             if (tile->kindA > 3u)
                             {
-                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                     hBase += 0x400;
                                 else if (tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -2188,7 +2188,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             else if (tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             if ((hBase - sub > obj->unk3C && hBase - sub > curBase) ||
-                                (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 &&
+                                (!obj->flags210.bits.b1 && hBase == obj->unk3C && tile->kindA == 1 &&
                                  tile->shape == 1))
                             {
                                 s32 edge;
@@ -2204,14 +2204,14 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 }
                             }
                         }
-                        if (obj->flags210.byte & 0x40)
+                        if (obj->flags210.bits.b6)
                         {
                             sub = 0;
                             if (pass != 0)
                             {
                                 if ((u32)tile->kindC - 4 <= 2)
                                 {
-                                    if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                    if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                         hHigh += 0x400;
                                     else if (tile->mode & STEP_BITS(obj)->art)
                                         sub = 0x1000;
@@ -2231,7 +2231,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             if ((pass != 0 || tile->kindC > 7) &&
                                 ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
                                   hHigh - sub > obj->unk3C) ||
-                                 (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 &&
+                                 (!obj->flags210.bits.b1 && hHigh == obj->unk3C && tile->shape == 1 &&
                                   tile->kindC == 1)))
                             {
                                 y0 = i << 12;
@@ -2273,7 +2273,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         STEP_SIDES(obj)->sides |= 8;
                                     }
                                 }
-                                else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
+                                else if (obj->flags210.bits.b2 || (tile->shape != 5 && tile->shape != 7))
                                 {
                                     ok = pass;
                                     switch ((u32)tile->kindC)
@@ -2306,8 +2306,8 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 }
                             }
                         }
-                        if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C &&
-                            !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
+                        if (obj->flags20D.bits.b5 && hBase < obj->unk3C &&
+                            !(obj->flags210.bits.b0 && tile->mode & STEP_BITS(obj)->art))
                         {
                             if (hLow == -1 || hHigh != obj->unk3C)
                             {
@@ -2323,7 +2323,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     break;
                                 }
                             }
-                            else if (obj->flags210.byte & 0x40)
+                            else if (obj->flags210.bits.b6)
                             {
                                 y0 = i << 12;
                                 y1 = (i + 1) << 12;
@@ -2417,7 +2417,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             sub = 0;
                             if ((u16)tile->kindA > 3u)
                             {
-                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                     hBase += 0x400;
                                 else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -2434,7 +2434,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
                             if ((hBase - sub > obj->unk3C && hBase - sub > curBase) ||
-                                (!(obj->flags210.byte & 2) && hBase == obj->unk3C && tile->kindA == 1 &&
+                                (!obj->flags210.bits.b1 && hBase == obj->unk3C && tile->kindA == 1 &&
                                  tile->shape == 1))
                             {
                                 s32 edge;
@@ -2450,14 +2450,14 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 }
                             }
                         }
-                        if (obj->flags210.byte & 0x40)
+                        if (obj->flags210.bits.b6)
                         {
                             sub = 0;
                             if (pass != 0)
                             {
                                 if ((u32)tile->kindC - 4 <= 2)
                                 {
-                                    if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                    if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                         hHigh += 0x400;
                                     else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                         sub = 0x1000;
@@ -2477,7 +2477,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             if ((pass != 0 || tile->kindC > 7) &&
                                 ((hLow >= 0 && hLow < curTop && hHigh - sub > curBase && hLow < tgtTop &&
                                   hHigh - sub > obj->unk3C) ||
-                                 (!(obj->flags210.byte & 2) && hHigh == obj->unk3C && tile->shape == 1 &&
+                                 (!obj->flags210.bits.b1 && hHigh == obj->unk3C && tile->shape == 1 &&
                                   tile->kindC == 1)))
                             {
                                 y0 = i << 12;
@@ -2515,7 +2515,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                         STEP_SIDES(obj)->sides |= 2;
                                     }
                                 }
-                                else if ((obj->flags210.byte & 4) || (tile->shape != 5 && tile->shape != 7))
+                                else if (obj->flags210.bits.b2 || (tile->shape != 5 && tile->shape != 7))
                                 {
                                     ok = pass;
                                     switch ((u32)tile->kindC)
@@ -2548,8 +2548,8 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                 }
                             }
                         }
-                        if ((obj->flags20D.byte & 0x20) && hBase < obj->unk3C &&
-                            !((obj->flags210.byte & 1) && tile->mode & STEP_BITS(obj)->art))
+                        if (obj->flags20D.bits.b5 && hBase < obj->unk3C &&
+                            !(obj->flags210.bits.b0 && tile->mode & STEP_BITS(obj)->art))
                         {
                             if (hLow == -1 || hHigh != obj->unk3C)
                             {
@@ -2565,7 +2565,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                                     break;
                                 }
                             }
-                            else if (obj->flags210.byte & 0x40)
+                            else if (obj->flags210.bits.b6)
                             {
                                 y0 = i << 12;
                                 y1 = (i + 1) << 12;
@@ -2648,7 +2648,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         sub = 0;
                         if ((u16)tile->kindA > 3u)
                         {
-                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                            if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                 hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -2663,12 +2663,12 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             STEP_SIDES(obj)->sides |= 1;
                             break;
                         }
-                        if (obj->flags210.byte & 0x40)
+                        if (obj->flags210.bits.b6)
                         {
                             sub = 0;
                             if ((u32)tile->kindC - 4 <= 2)
                             {
-                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                     hHigh += 0x400;
                                 else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -2702,7 +2702,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         sub = 0;
                         if ((u16)tile->kindA > 3u)
                         {
-                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                            if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                 hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -2717,12 +2717,12 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             STEP_SIDES(obj)->sides |= 1;
                             break;
                         }
-                        if (obj->flags210.byte & 0x40)
+                        if (obj->flags210.bits.b6)
                         {
                             sub = 0;
                             if ((u32)tile->kindC - 4 <= 2)
                             {
-                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                     hHigh += 0x400;
                                 else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -2756,7 +2756,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         sub = 0;
                         if ((u16)tile->kindA > 3u)
                         {
-                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                            if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                 hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -2771,12 +2771,12 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             STEP_SIDES(obj)->sides |= 4;
                             break;
                         }
-                        if (obj->flags210.byte & 0x40)
+                        if (obj->flags210.bits.b6)
                         {
                             sub = 0;
                             if ((u32)tile->kindC - 4 <= 2)
                             {
-                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                     hHigh += 0x400;
                                 else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;
@@ -2810,7 +2810,7 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                         sub = 0;
                         if ((u16)tile->kindA > 3u)
                         {
-                            if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                            if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                 hBase += 0x400;
                             else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                 sub = 0x1000;
@@ -2825,12 +2825,12 @@ u32 obj_step_toward_goal(struct FieldObj *obj)
                             STEP_SIDES(obj)->sides |= 4;
                             break;
                         }
-                        if (obj->flags210.byte & 0x40)
+                        if (obj->flags210.bits.b6)
                         {
                             sub = 0;
                             if ((u32)tile->kindC - 4 <= 2)
                             {
-                                if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+                                if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
                                     hHigh += 0x400;
                                 else if ((u32)tile->mode & STEP_BITS(obj)->art)
                                     sub = 0x1000;

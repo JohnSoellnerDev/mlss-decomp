@@ -342,8 +342,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
             e->buf10 = heap_alloc(0x20, 0, gSpriteBufTagSecond, 0);
             e2 = SLOT_PTR(obj, slot);
             new_var = 0x20;
-            if ((((e2->byte2 << 28)) == ((e2->byte1 << 28))) ||
-                (((bits = SLOT_AT(obj, slot).byte0) & 4) != 0))
+            if (((e2->byte2 << 28) == (e2->byte1 << 28)) || (((bits = SLOT_AT(obj, slot).byte0) & 4) != 0))
             {
                 if (gSys.linkMode == 0)
                 {
@@ -375,8 +374,7 @@ u8 sprite_alloc(struct MenuTable *obj, u8 mode, u16 key, u8 attr, u16 unused4, u
             else
             {
                 struct TableEntry *e3;
-                obj->u4C =
-                    ((((bits << 29)) >> 31) << 8) + (((struct TableNibPacked *)(&e2->byte2))->lo4 << 4);
+                obj->u4C = (((bits << 29) >> 31) << 8) + (((struct TableNibPacked *)(&e2->byte2))->lo4 << 4);
                 cpu_set(gBgPaletteShadow + (obj->u4C << 1), SLOT_AT(obj, slot).buf10, 0x04000008);
                 e3 = SLOT_PTR(obj, slot);
                 if (((e3->byte1 & 0xF0) != 0xF0) && (((struct TableNibPacked *)(&e3->byte1))->hi4 !=

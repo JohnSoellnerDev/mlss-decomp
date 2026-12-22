@@ -1512,13 +1512,13 @@ void advance_motion_slots(u8 **task)
                 {
                     dx += 0xFF;
                 }
-                dxPixels = ((dx << 8)) >> 16;   /* (s16)(dx / 0x100) */
+                dxPixels = (dx << 8) >> 16;   /* (s16)(dx / 0x100) */
                 dy = slot->y - slot->yBase;
                 if (dy < 0)
                 {
                     dy += 0xFF;
                 }
-                dyPixels = ((dy << 8)) >> 16;
+                dyPixels = (dy << 8) >> 16;
                 offset_obj_pos_by_mode((struct TrackObj *)obj, kind, dxPixels, dyPixels);
             }
             }

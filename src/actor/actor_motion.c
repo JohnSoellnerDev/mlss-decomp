@@ -210,7 +210,7 @@ void start_motion(struct Actor *m)
         index = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(len << 6, m->motionSpeed / 16);
     }
     m->motionLeft = index;
-    *(s8 *)&m->flags.byte &= ~0x20;
+    m->flags.bits.absTarget = 0;
     m->motionSpeed = 0;
     m->motionStart = 0;
     m->progress = 0x100;

@@ -824,9 +824,9 @@ void state_message(struct StateOwner *owner)
 
     if ((u8)is_state_busy())
         return;
-    if (gWorld->flags0B.byte & 4)
+    if (gWorld->flags0B.bits.bit2)
         return;
-    sound = (gWorld->figMode2C0.byte & 4) ? 3 : 0x15;
+    sound = gWorld->figMode2C0.bits.figLead2 ? 3 : 0x15;
     set_slot_value(sound, -1);
     world = (struct FigWorld *)gWorld;
     figPart = (struct FigPart *)(world->fig[1 ^ ((struct FigBits *)&world->flags2C0)->bit2] + 8);
@@ -850,7 +850,7 @@ void state_setup_menu(struct StateOwner *owner)
     u32 images;
     void (*next)(struct StateOwner *);
 
-    if (gWorld->flags0B.byte & 4)
+    if (gWorld->flags0B.bits.bit2)
         return;
     release_slot_objects();
     world = (struct FigWorld *)gWorld;
@@ -1593,7 +1593,7 @@ void hero_select_target(void)
         nameTable = (u32 ***)target->tableF0;
         show_slot4_text_centered((void *)(*(*nameTable)[sys->lang]));
         status_anim_start();
-        set_status_entry(1, (0), 0);
+        set_status_entry(1, 0, 0);
         clear_world_effect();
         refresh_world_object((struct WorldObj *)target, 0xD);
         set_world_mode_byte(2);
@@ -1850,7 +1850,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
                 clear_world_effect();
                 refresh_world_object((struct WorldObj *)best, 0xD);
                 status_anim_start();
-                set_status_entry(1, (0), 0);
+                set_status_entry(1, 0, 0);
                 set_world_mode_byte(5);
                 ((struct FigRowBits *)&active->flags110)->row = sel + 3;
                 gWorld->mode2BD = 2;
@@ -2143,7 +2143,7 @@ void hero_select_frame(struct MenuOwner *owner)
         }
 
         status_anim_start();
-        set_status_entry(1, (0), 0);
+        set_status_entry(1, 0, 0);
         clear_world_effect();
         if (target != NULL)
         {
@@ -2391,7 +2391,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
     else
         hero_actor_stand((struct Actor *)((u8 *)fig + 8));
 
-    if ((gWorld->status.byte & 0x40) && target != NULL)
+    if (gWorld->status.bits.keyBit0 && target != NULL)
     {
         idx = ~((struct Fig *)gWorld->active)->unkEC;
         switch (gWorld->mode346)
@@ -2496,7 +2496,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
         }
         }
         if ((target[0x76] & 6) == 4)
-            gWorld->slot350[idx] = (((struct Actor *)target)->part)->counter;
+            gWorld->slot350[idx] = ((struct Actor *)target)->part->counter;
         if (gWorld->mode346 == 2)
         {
             ((struct WorkBufSaved *)gWorkBuf)->saved = (void (*)(struct MenuOwner *))state_stop_menu_obj;
@@ -2524,7 +2524,7 @@ void state_hero_menu_plain(struct MenuOwner *owner)
 
     hero_select_input();
     i = slot_marker_step(0);
-    if (gWorld->flags2BF.byte & 0x10)
+    if (gWorld->flags2BF.bits.bit4)
         return;
     if (i >= 0 && !(gSys.keys[1].pressed & 0x300))
         return;
@@ -2645,7 +2645,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
     else
         hero_actor_stand((struct Actor *)&bro->sprite8);
     broActor = (struct Actor *)&bro->sprite8;
-    if ((gWorld->status.byte & 0x40) && target != NULL)
+    if (gWorld->status.bits.keyBit0 && target != NULL)
     {
         /* confirmed: remember the chosen command for this bro */
         broIndex = ~((struct WorldObj *)gWorld->active)->animIndex;

@@ -1064,15 +1064,12 @@ void obj_init_unindexed(struct Actor *obj)
 void obj_start_motion_when_idle(struct Actor *obj)
 {
     s32 busy = is_state_busy();
-    s32 flags;
     if (busy == 0)
     {
         obj->targetX = obj->paramA4 << 8;
         obj->targetY = 0x6A00;
         obj->targetZ = obj->baseZ;
-        flags = obj->flags.byte;
-        flags = flags | 0x20;
-        obj->flags.byte = flags;
+        obj->flags.bits.absTarget = 1;
         obj->motionSpeed = 0x280;
         obj->motionStart = busy;
         start_motion(obj);

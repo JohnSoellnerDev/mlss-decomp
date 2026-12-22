@@ -370,7 +370,7 @@ void marker_cursor_update(struct MarkerObj *obj)
     s16 sel = (s8)obj->subframe;
     struct MarkerLink *link;
 
-    if ((gWorld->figMode2C0.byte & 8) == 0 && (gWorld->word2B0 & 0x3F) == 0x20)
+    if (!gWorld->figMode2C0.bits.bit3 && (gWorld->word2B0 & 0x3F) == 0x20)
     {
         s32 mask = (obj->flags11E & 0xFC) >> 2;
         u8 off;

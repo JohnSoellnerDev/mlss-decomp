@@ -111,7 +111,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
 
     if ((obj->mode & 6) != 4)
         return;
-    *(&gWorld->flags2BF.byte) |= 1; /* gWorld->unk2BF */
+    gWorld->flags2BF.bits.bit0 = 1; /* gWorld->unk2BF */
     obj->owner = owner;
     obj->flags77.bits.unk77_3 = 0;
     obj->flags77.bits.unk77_4 = 0;
@@ -122,7 +122,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
     obj->flags77.bits.unk77_5 = (unset >> 6) & 1;
     obj->anim = (const u8 *)slot;
     rec = (struct Rec *)obj->part;
-    if (rec != NULL && ((struct Actor *)((u8 *)rec + 8) == obj || (obj->flags.byte & 8)))
+    if (rec != NULL && ((struct Actor *)((u8 *)rec + 8) == obj || obj->flags.bits.bit3))
     {
         struct Actor *part = rec->field38;
         struct Rec *first = rec->ringNext;
@@ -131,7 +131,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
 
         for (; part != NULL; part = part->child)
         {
-            if (part->flags.byte & 8)
+            if (part->flags.bits.bit3)
                 part->anim = (const u8 *)slot;
         }
         cur = first;
@@ -144,7 +144,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
                 next = cur->ringNext;
                 for (; part != NULL; part = part->child)
                 {
-                    if (part->flags.byte & 8)
+                    if (part->flags.bits.bit3)
                         part->anim = (const u8 *)slot;
                 }
                 cur = next;
@@ -157,7 +157,7 @@ void obj_attach(struct Actor *obj, struct Actor *owner, u32 entryIndex)
     obj->param9C = slot->offE;
     obj->paramA0 = slot->off10;
     /* low 15 bits, sign-extended */
-    obj->paramA4 = ((slot->unk12 << 17)) >> 17;
+    obj->paramA4 = (slot->unk12 << 17) >> 17;
     held = obj->cc.byte & 0x80;
     if (held != 0)
     {
@@ -189,7 +189,7 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
 
     if ((obj->mode & 6) != 4)
         return;
-    *(&gWorld->flags2BF.byte) |= 1; /* gWorld->unk2BF */
+    gWorld->flags2BF.bits.bit0 = 1; /* gWorld->unk2BF */
     obj->owner = owner;
     obj->flags77.bits.unk77_3 = 0;
     obj->flags77.bits.unk77_4 = 0;
@@ -205,7 +205,7 @@ void obj_attach_entry(struct Actor *obj, struct Actor *owner, s32 index)
     obj->param9C = ent->offE;
     obj->paramA0 = ent->off10;
     /* low 15 bits, sign-extended */
-    obj->paramA4 = ((ent->unk12 << 17)) >> 17;
+    obj->paramA4 = (ent->unk12 << 17) >> 17;
     heldCC = obj->cc.byte & 0x80;
     if (heldCC != 0)
     {
@@ -399,7 +399,7 @@ void obj_slot_update(struct Actor *obj)
         {
             if (first->unk48 <= 0)
                 obj_track_target((struct Actor *)((u8 *)first + 8));
-            else if (gWorld->flagsC.byte & 0x40)
+            else if (gWorld->flagsC.bits.bit6)
                 ((struct Actor *)((u8 *)first + 8))->state = start_placement;
         }
     }
@@ -409,7 +409,7 @@ void obj_slot_update(struct Actor *obj)
         {
             if (second->unk48 <= 0)
                 obj_track_target((struct Actor *)((u8 *)second + 8));
-            else if (gWorld->flagsC.byte & 0x40)
+            else if (gWorld->flagsC.bits.bit6)
                 ((struct Actor *)((u8 *)second + 8))->state = start_placement;
         }
     }
@@ -573,7 +573,7 @@ void obj_finish_placement(struct Actor *obj)
     struct Rec *hero;
     s32 action;
 
-    if ((obj->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (obj->sprite->flags.bits.animDone)
     {
         hero = (struct Rec *)obj->part;
         place_targets(obj, hero->targetX / 0x100, hero->targetY / 0x100, hero->targetH / 0x100, 0x100);
@@ -690,7 +690,7 @@ u32 lookup_slot(struct Actor *obj, struct Actor *partner)
     /* degrees (8.8) to a 16-bit binary angle */
     wrapped = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((-partner->paramA0) << 8, 360);
     facing = wrapped & 0xFFFF;
-    if ((partner->part->body.sprite->mirror.byte & 0x40) != 0)
+    if (partner->part->body.sprite->mirror.bits.flip)
         angle = (angle + 0x8000) & 0xFFFF;
     if (angle < facing)
         angle += 0xFFFF;
@@ -722,7 +722,7 @@ struct Sprite *find_lowest_order_pose(struct Actor *obj)
 
     for (child = obj->child; child != NULL; child = child->child)
     {
-        if ((child->flags.byte & 8) && child->sprite->unkE < lowest->unkE)
+        if (child->flags.bits.bit3 && child->sprite->unkE < lowest->unkE)
             lowest = child->sprite;
     }
     head = (struct Rec *)obj->part;
@@ -737,7 +737,7 @@ struct Sprite *find_lowest_order_pose(struct Actor *obj)
             next = rec->ringNext;
             for (; child != NULL; child = child->child)
             {
-                if ((child->flags.byte & 8) && child->sprite->unkE < lowest->unkE)
+                if (child->flags.bits.bit3 && child->sprite->unkE < lowest->unkE)
                     lowest = child->sprite;
             }
             rec = next;
@@ -850,7 +850,7 @@ void schedule_pose_task(struct Actor *obj)
             idle |= 2;
             break;
         }
-        if (child->flags.byte & 8)
+        if (child->flags.bits.bit3)
             break;
         child = child->child;
     }
@@ -944,13 +944,10 @@ u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
    over to finish_step_and_place. */
 void start_placement(struct Actor *obj)
 {
-    s32 flags;
-
     place_targets(obj, (obj->baseX / 0x100) - 0x40, obj->baseY / 0x100, 0, 0x100);
     set_step_and_offsets(obj, 0x700, (obj->baseZ / 0x100) + 0x18);
     sprite_set_action(obj, 0, gActionCodes[0][0][0] + ~obj->part->slot, 0);
-    flags = obj->sprite->flags.byte;
-    obj->sprite->flags.byte = flags | 0x10;
+    obj->sprite->flags.bits.hold = 1;
     obj->state = finish_step_and_place;
 }
 
@@ -1664,7 +1661,7 @@ u8 step_motion(struct Actor *obj)
     obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
     obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
     obj->posZ = ((struct HalfPair *)&obj->targetZ)->hi << 8;
-    *((u8 *)obj + 0x79) |= ACTOR_MOTION_DONE;
+    obj->flags.bits.absTarget = 1;
     return 0;
 }
 
@@ -1741,7 +1738,7 @@ u32 step_motion_scaled(struct Actor *obj)
     obj->posX = ((struct HalfPair *)&obj->targetX)->hi << 8;
     obj->posY = ((struct HalfPair *)&obj->targetY)->hi << 8;
     obj->posZ = ((struct HalfPair *)&obj->targetZ)->hi << 8;
-    *((u8 *)obj + 0x79) |= 0x20; /* FlagsBits.rebuild: the motion is done */
+    obj->flags.bits.absTarget = 1; /* FlagsBits.rebuild: the motion is done */
     return 0;
 }
 
@@ -1989,8 +1986,6 @@ void start_action_5(struct Actor *obj)
 
     if (moveMode == 2 || moveMode == 4)
     {
-        s32 t;
-
         if (obj->part->slot == -1)
             sprite_set_action(obj, 5, 0x2000, 0);
         else
@@ -2039,7 +2034,7 @@ void enter_finish_rebuild(struct Actor *obj)
    marks the pose's mode as 1, and hands the actor over to start_rebuild. */
 void start_action_6_if_posed(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         u32 modeBits = obj->mode & 6;
 
@@ -2267,7 +2262,7 @@ void spawn_pose_child(struct Actor *obj)
     /* positions are 24.8 fixed point; spawning works in whole pixels. The 6th argument is the
        pose's mirror bit (flags11 bit 6). */
     child = obj_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
-                      obj->baseZ / 0x100 + 0xE, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+                      obj->baseZ / 0x100 + 0xE, obj->sprite->mirror.bits.flip, 1);
     obj->child = child;
     ((struct Flags78Bits *)&child->flags78)->kind = 1;
     child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -2491,7 +2486,7 @@ void set_target_from_records(struct Actor *obj)
         obj->targetY = second->body.baseY + 0x200;
     }
     obj->targetZ = owner->part->targetH;
-    *((u8 *)obj + 0x79) |= 0x20; /* flags79 bit 5 */
+    obj->flags.bits.absTarget = 1; /* flags79 bit 5 */
     obj->motionSpeed = 0x600;
     obj->motionStart = 0;
     start_motion(obj);
@@ -2514,13 +2509,13 @@ void spawn_child_with_offsets(struct Actor *obj)
     s32 v1;
     s32 (*divFn)(s32, s32);
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         if (obj->part->slot == 0x10)
         {
             s32 neg;
 
-            val = (obj->owner)->part->slot;
+            val = obj->owner->part->slot;
             neg = -1;
             spriteType = 0x4060;
             if (val == neg)
@@ -2530,7 +2525,7 @@ void spawn_child_with_offsets(struct Actor *obj)
         {
             s32 neg;
 
-            val = (obj->owner)->part->slot;
+            val = obj->owner->part->slot;
             neg = -1;
             spriteType = 0x4063;
             if (val == neg)
@@ -2538,7 +2533,7 @@ void spawn_child_with_offsets(struct Actor *obj)
         }
         val = spriteType;
         child = obj_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0xD, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+                          obj->baseZ / 0x100 + 0xD, obj->sprite->mirror.bits.flip, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -3079,7 +3074,7 @@ void hit_react(struct Actor *obj)
 void wait_pose_then_index(struct Actor *obj)
 {
     struct Sprite *pose = obj->sprite;
-    if (pose->flags.byte & SPRITE_ANIM_DONE)
+    if (pose->flags.bits.animDone)
     {
         obj->state = wait_for_index;
     }
@@ -3176,7 +3171,7 @@ void slide_x_timed(struct Actor *obj)
  * called again. */
 void on_arrive_if_posed(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         on_arrive(obj);
     }

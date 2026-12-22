@@ -232,7 +232,7 @@ void hold_decay_arc_land_d(struct Actor *obj)
  * has reached its end (flags bit 3), plays standing action 0 with image 0x204D and clears the state. */
 void hold_decay_finish_if_pose_visible_c(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -243,7 +243,7 @@ void hold_decay_finish_if_pose_visible_c(struct Actor *obj)
  * plays standing action 0 with image 0x2000 and clears the state so the actor stops here. */
 void hold_decay_finish_if_pose_visible_d(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;
@@ -467,7 +467,7 @@ void charge_release_arc_land_d(struct Actor *obj)
  * actor stops here. */
 void charge_release_finish_if_pose_visible_c(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -477,7 +477,7 @@ void charge_release_finish_if_pose_visible_c(struct Actor *obj)
 void charge_release_finish_if_pose_visible_d(struct Actor *obj)
 {
     /* Once the pose's animation has played out, switch the actor to animation 0x2000 and clear its state. */
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;
@@ -701,7 +701,7 @@ void jump_arc_land(struct Actor *obj)
  * and clears the state. */
 void visible_action_204d(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -712,7 +712,7 @@ void visible_action_204d(struct Actor *obj)
  * to state 0. */
 void visible_action_2000(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0, 0x2000, 0);
         body->state = NULL;

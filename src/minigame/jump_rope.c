@@ -667,7 +667,7 @@ void win_draw_text(s32 *win, u8 *src, s32 x, s32 y, u32 flags)
     ((union SprPos *)win[1])->xy[0] =
         (x <= (win[WIN_X] + 16))
             ? (win[WIN_X] + 16)
-            : ((x >= (win[WIN_X] + ((win[WIN_W] - 2) * 8))) ? (win[WIN_X] + ((win[WIN_W] - 2) * 8)) : (x));
+            : ((x >= (win[WIN_X] + ((win[WIN_W] - 2) * 8))) ? (win[WIN_X] + ((win[WIN_W] - 2) * 8)) : x);
 }
 
 #define DLG_KEYS_PREVIOUS 0x60 // left, up
@@ -5173,7 +5173,7 @@ void obj_run_phases(struct PhaseScreen *s)
             {
                 u32 owner = (u32)s->list;
 
-                if (((struct Sprite *)((struct ObjWithVt *)node)->base.unk10)->flags.byte & 0x10)
+                if (((struct Sprite *)((struct ObjWithVt *)node)->base.unk10)->flags.bits.hold)
                 {
                     obj_list_unlink((struct GroupObjList *)owner, &((struct ObjWithVt *)node)->base);
                     ((struct ObjVtable *)((struct ObjWithVt *)node)->base.unkC)
@@ -5414,7 +5414,7 @@ void obj_run_substates(u8 *obj)
         {
             void *l = *(void **)(obj + 0x1C);
 
-            if (((struct Sprite *)((struct ObjWithVt *)node)->base.unk10)->flags.byte & 0x10)
+            if (((struct Sprite *)((struct ObjWithVt *)node)->base.unk10)->flags.bits.hold)
             {
                 obj_list_unlink(l, &((struct ObjWithVt *)node)->base);
                 ((struct ObjVtable *)((struct ObjWithVt *)node)->base.unkC)
@@ -5670,7 +5670,7 @@ void obj_remove_if_child_flagged(struct ObjWithVt *obj, struct ObjList *list)
     struct Sprite *sprite;
 
     sprite = obj->base.unk10;
-    if (sprite->flags.byte & 0x10)
+    if (sprite->flags.bits.hold)
     {
         obj_list_unlink((struct GroupObjList *)list, &obj->base);
         if (obj != NULL)

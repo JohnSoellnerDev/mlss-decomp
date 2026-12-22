@@ -295,9 +295,7 @@ void hero_random_walk(struct Actor *hero)
     s32 stopX;
 
     {
-        s32 worldFlags = world->flagsC.byte;
-
-        world->flagsC.byte = worldFlags | 0x10;
+        world->flagsC.bits.bit4 = 1;
     }
     if (hero == heroA)
         set_body_part(hero, 1, 0, -0x24, 1);
@@ -376,7 +374,7 @@ void pair_finish_handle(struct Actor *obj)
     {
         obj->motionStart = MOTION_RATE(PAIR_FRAMES_BASE + rand_below(3, mt19937_next()) * PAIR_FRAMES_STEP);
         obj->progress = 0;
-        *(s8 *)&obj->flags.byte &= ~ACTOR_MOTION_DONE;
+        obj->flags.bits.absTarget = 0;
     }
     obj->paramA0 = 0;
     obj->paramA4 = PAIR_PARTICLE_COUNT;
@@ -455,7 +453,7 @@ void start_random_handle(struct Actor *obj)
     {
         obj->motionStart = MOTION_RATE(PAIR_FRAMES_BASE + rand_below(3, mt19937_next()) * PAIR_FRAMES_STEP);
         obj->progress = 0;
-        *(s8 *)&obj->flags.byte &= ~ACTOR_MOTION_DONE;
+        obj->flags.bits.absTarget = 0;
     }
     obj->state = pair_switch_wait;
 }
@@ -807,7 +805,7 @@ void follow_spawn_child(struct Actor *body)
     struct Actor *child;
     s32 childMode;
 
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         child = obj_spawn(hero_b->part, 0x2089, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
@@ -840,9 +838,7 @@ void follow_focus_x(struct Actor *body)
     s32 stopX;
 
     {
-        s32 worldFlags = world->flagsC.byte;
-
-        world->flagsC.byte = worldFlags | 0x10;
+        world->flagsC.bits.bit4 = 1;
     }
     if (body == hero_a)
         set_body_part(body, 1, 0, -0x24, 1);
@@ -866,7 +862,7 @@ void follow_focus_x(struct Actor *body)
         if (body->sprite->anim != 2)
             sprite_set_action(body, 2, 0, 0);
     }
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
         sprite_set_action(body, 1, 0, 0);
     body->param9C -= 0x19;
 

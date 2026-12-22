@@ -517,7 +517,6 @@ u8 menu_reel_state1(struct WindowObj *obj)
     struct MenuParent *parent;
     struct IconPair icons;
     u8 mode;
-    u8 place;
     u8 count;
     u32 pressed;
     u32 result;
@@ -902,7 +901,7 @@ u8 char_menu_cursor_step(struct WindowObj *obj)
         else
         {
             struct Sprite *page = obj->page3C;
-            if ((page->flags.byte & SPRITE_ANIM_DONE) || (page->frame == 0 && page->animSpeed < 0))
+            if (page->flags.bits.animDone || (page->frame == 0 && page->animSpeed < 0))
             {
                 obj->mode1A0 = 0;
                 obj->side19F ^= 1;
@@ -1180,7 +1179,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
         else
         {
             sprite = obj->page3C;
-            if ((sprite->flags.byte & SPRITE_ANIM_DONE) || (sprite->frame == 0 && sprite->animSpeed < 0))
+            if (sprite->flags.bits.animDone || (sprite->frame == 0 && sprite->animSpeed < 0))
             {
                 obj->b1BD = 0;
                 obj->b1BC ^= 1;
@@ -1205,7 +1204,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
             {
                 if ((party->flags208.byte & 0x50) == 0)
                 {
-                    if ((party->flags208.byte & 4) == 0)
+                    if (!party->flags208.bits.side)
                         set_slot_value(3, -1);
                     else
                         set_slot_value(0x19, -1);
@@ -1224,7 +1223,7 @@ u32 obj_sprite_state_step(struct WindowObj *obj)
             {
                 if ((party->flags208.byte & 0x50) == 0)
                 {
-                    if ((party->flags208.byte & 4) == 0)
+                    if (!party->flags208.bits.side)
                         set_slot_value(6, -1);
                     else
                         set_slot_value(0x15, -1);

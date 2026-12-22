@@ -134,8 +134,6 @@ void obj_start_move_zero_anchor(struct Enemy *obj, u8 mode, s32 targetX, s32 tar
     u16 flagValue;
     s32 vx;
     s32 vy;
-    s32 dx;
-    s32 dy;
 
     base = (u8 *)obj + 0x58;
     obj->unk1C4 = obj->posX / 0x100;
@@ -1252,8 +1250,6 @@ void update_hop_phase(struct Enemy *obj)
  * jump bit (unk2B5 bit 3) is cleared. */
 void obj_jump_arc_step(struct Enemy *obj)
 {
-    s32 flags;
-
     if (obj->jumpFrames != -1)
     {
         obj->unk18 += obj->jumpVz;
@@ -2830,7 +2826,7 @@ void random_cell_setup(struct Enemy *obj, void (*callback)(struct Enemy *, u32, 
     {
         register u16 dist asm("r4") = ((u16 *)(table + 0x30))[rand_below(2, mt19937_next())];
 
-        (callback)(obj, dist, ((s16 *)table)[rand_below(4, mt19937_next())]);
+        callback(obj, dist, ((s16 *)table)[rand_below(4, mt19937_next())]);
     }
     {
         s32 idx = rand_below(4, mt19937_next());
@@ -4126,7 +4122,7 @@ void aim_and_check_overlap(struct Room *owner, struct Enemy *ent)
     sub = (struct AimSub *)((u8 *)ent + 0x58);
     if (find_active_entry(owner, activeIdx) == 0)
     {
-        activeIdx[0] = ((u32)(owner->flags208) << 29) >> 31;
+        activeIdx[0] = ((u32)owner->flags208 << 29) >> 31;
     }
     target = *(owner->entries + activeIdx[0]);
     dx = target->posX - ent->posX;
@@ -4259,7 +4255,7 @@ void aim_and_box_state(struct Room *owner, struct Enemy *ent)
     sub = (struct AimSub *)((u8 *)ent + 0x58);
     if (find_active_entry(owner, entryIdx) == 0)
     {
-        entryIdx[0] = ((u32)(owner->flags208) << 29) >> 31;
+        entryIdx[0] = ((u32)owner->flags208 << 29) >> 31;
     }
     target = *(owner->entries + entryIdx[0]);
     dx = target->posX - ent->posX;
@@ -4413,7 +4409,7 @@ void place_child_by_stage(s32 arg, struct Enemy *ent, u32 *out)
     if (sub->waitTimer != 0)
     {
         *out = (u32)tick_body_timer;
-        (ent->body)->unk1AC = move_toward_partner;
+        ent->body->unk1AC = move_toward_partner;
     }
     else
     {
@@ -5407,7 +5403,7 @@ void aim_and_start_move(void *ctx, struct Enemy *obj, EnemyFn *out)
         heading = 0xFF;
     }
     obj->unk2 = heading;
-    obj->sprite->animSpeed = ((rec + 0x36))[ai->index];
+    obj->sprite->animSpeed = (rec + 0x36)[ai->index];
     obj->unk214.bits.mode = 4;
     obj->sprite->flags.bits.mode = 0;
     divFn = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div);

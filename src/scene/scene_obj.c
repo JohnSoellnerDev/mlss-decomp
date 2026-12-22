@@ -624,7 +624,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         SCENE_MEMBER(obj, 0x20B, SceneBits).b3 = 0;
         if (SCENE_MEMBER(obj, 0xF8, SceneBits).b1)
         {
-            u8 *base = gSaveImageBuf + (((gSaveSlotCtl.word << 0x1C) >> 0x1E) * 0x6F8 + 0x10);
+            u8 *base = gSaveImageBuf + (gSaveSlotCtl.bits.slot * 0x6F8 + 0x10);
             struct SaveField *field = (struct SaveField *)(base + 4);
             struct SaveBro *bro;
             u8 *eff;
@@ -669,8 +669,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         if (SCENE_MEMBER(obj, 0xF8, SceneBits).b1)
         {
             struct SaveField *field =
-                (struct SaveField *)(gSaveImageBuf + (((gSaveSlotCtl.word << 0x1C) >> 0x1E) * 0x6F8 + 0x10) +
-                                     4);
+                (struct SaveField *)(gSaveImageBuf + (gSaveSlotCtl.bits.slot * 0x6F8 + 0x10) + 4);
             struct SaveBro *bro = &field->bros[SCENE_MEMBER(obj, 0x208, SceneBitsW).b2];
             struct SaveBro *partner;
 

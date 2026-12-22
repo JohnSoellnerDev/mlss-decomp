@@ -792,13 +792,13 @@ void scene_obj_update(struct Room *obj)
 void scene_obj_return_copy(struct PackObj *obj)
 {
     cpu_set(gSaveData, obj->attrPtr + 4, 0x0400015D);
-    ((struct AttrBits *)obj->attrPtr)->b1 = ((u32) * (u8 *)&obj->attrs << 31) >> 31;
-    ((struct AttrBits *)obj->attrPtr)->b2 = (*(u8 *)&obj->attrs << 30) >> 31;
-    ((struct AttrBits *)obj->attrPtr)->b3 = (*(u8 *)&obj->attrs << 29) >> 31;
-    ((struct AttrBits *)obj->attrPtr)->b4 = (*(u8 *)&obj->attrs << 28) >> 31;
-    ((struct AttrBits *)obj->attrPtr)->b5 = (*(u8 *)&obj->attrs << 27) >> 31;
+    ((struct AttrBits *)obj->attrPtr)->b1 = obj->attrs.b0;
+    ((struct AttrBits *)obj->attrPtr)->b2 = obj->attrs.b1;
+    ((struct AttrBits *)obj->attrPtr)->b3 = obj->attrs.b2;
+    ((struct AttrBits *)obj->attrPtr)->b4 = obj->attrs.b3;
+    ((struct AttrBits *)obj->attrPtr)->b5 = obj->attrs.b4;
     ((struct AttrBits *)obj->attrPtr)->b6 = (u8)(*(u8 *)&obj->attrs << 1) >> 7;
-    ((struct AttrBits *)obj->attrPtr)->b7 = ((u32) * (u8 *)&obj->attrs << 24) >> 31;
+    ((struct AttrBits *)obj->attrPtr)->b7 = obj->attrs.b7;
     ((struct AttrBits *)obj->attrPtr)->b0 = 1;
 }
 

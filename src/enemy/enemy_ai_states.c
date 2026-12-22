@@ -183,7 +183,7 @@ void enemy_aim_at_partner(struct Room *owner, struct Enemy *ent, void **out)
     {
         /* one of 8 directions */
         u16 angle = angle_of_vector16(dx, dy);
-        dir = (((angle + 0x1000)) >> 13) & 7;
+        dir = ((angle + 0x1000) >> 13) & 7;
     }
     else
     {
@@ -233,7 +233,7 @@ void enemy_move_to_partner_3d(struct Room *owner, struct Enemy *ent, void **out)
         if ((dx | dy) != 0)
         {
             u16 angle = angle_of_vector16(dx, dy);
-            dir = (((angle + 0x1000)) >> 13) & 7;
+            dir = ((angle + 0x1000) >> 13) & 7;
         }
         else
         {
@@ -395,7 +395,7 @@ void enemy_turn_to_partner(struct Room *owner, struct Enemy *ent, void **out)
     if ((dx | dy) != 0)
     {
         u16 angle = angle_of_vector16(dx, dy);
-        dir8 = (((angle + 0x1000)) >> 13) & 7;
+        dir8 = ((angle + 0x1000) >> 13) & 7;
     }
     else
     {
@@ -485,7 +485,7 @@ void enemy_partner_walk_step(struct Room *owner, struct Enemy *ent, void **out)
 
     if (ent->unk1D6 & 1)
     {
-        if (ent->sprite->flags.byte & SPRITE_ANIM_DONE)
+        if (ent->sprite->flags.bits.animDone)
         {
             timerLeft = ent->unk1D2 - 1;
             ent->unk1D2 = timerLeft;
@@ -499,7 +499,7 @@ void enemy_partner_walk_step(struct Room *owner, struct Enemy *ent, void **out)
                 if ((dx | dy) != 0)
                 {
                     u16 angle = angle_of_vector16(dx, dy);
-                    dir = (((angle + 0x1000)) >> 13) & 7;
+                    dir = ((angle + 0x1000) >> 13) & 7;
                 }
                 else
                 {
@@ -546,7 +546,7 @@ void enemy_partner_walk_step(struct Room *owner, struct Enemy *ent, void **out)
             if ((dx | dy) != 0)
             {
                 u16 angle = angle_of_vector16(dx, dy);
-                dir = (((angle + 0x1000)) >> 13) & 7;
+                dir = ((angle + 0x1000) >> 13) & 7;
             }
             else
             {
@@ -685,7 +685,7 @@ void enemy_start_return_home(void *owner, struct Enemy *ent, void **out)
     dy = home->homeY - ent->posY;
     if ((dx | dy) != 0)
     {
-        facing = (((angle_of_vector16(dx, dy) + 0x1000)) >> 13) & 7;
+        facing = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
     }
     else
     {
@@ -1022,7 +1022,7 @@ void contact_states_enemy_return_home(void *owner, struct Enemy *ent, void **out
     dy = home->homeY - ent->posY;
     if ((dx | dy) != 0)
     {
-        facing = (((angle_of_vector16(dx, dy) + 0x1000)) >> 13) & 7;
+        facing = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
     }
     else
     {
@@ -1120,7 +1120,7 @@ void enemy_wait_after_step_b(void *owner, struct Enemy *ent, void **out)
  * left to wait). When the count reaches zero, the enemy's next handler becomes enemy_start_partner_walk. */
 void enemy_wait_sprite_timer(void *owner, struct Enemy *ent, void **out)
 {
-    if (ent->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (ent->sprite->flags.bits.animDone)
     {
         s32 framesLeft = ent->unk1D2 - 1;
 
@@ -1443,7 +1443,7 @@ void enemy_dash_to_owner_target(struct Room *owner, struct Enemy *ent, void **ou
  * its mode bit 0 and moves on to load_record_state_b. */
 void enemy_wait_sprite_flag_then_load(void *owner, struct Enemy *ent, void **out)
 {
-    if (ent->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (ent->sprite->flags.bits.animDone)
     {
         ent->unk272[1] = 0x600;
         ent->unk214.bits.mode = 0;
@@ -1753,15 +1753,11 @@ void enemy_contact_engage(struct Room *owner, struct Enemy *ent)
     load_record_fields_scaled(ent, 0);
     *(u32 *)((u8 *)ent + 0x20C) = (*(u32 *)((u8 *)ent + 0x20C) & 0xFFFC7FFF) | 0x8000;
     {
-        s32 flags = ent->unk20D.byte;
-
-        ent->unk20D.byte = flags | 0x40;
+        ent->unk20D.bits.bit6 = 1;
     }
     ent->unk18 += 1;
     {
-        s32 flags = ent->unk20E.byte;
-
-        ent->unk20E.byte = flags | 4;
+        ent->unk20E.bits.bit2 = 1;
     }
     ((struct Flags1D6 *)&ent->unk1D6)->bit1 = 1;
     ((struct Flags1D6 *)&ent->unk1D6)->bit0 = 0;
@@ -1792,7 +1788,7 @@ void enemy_start_random_move(struct Room *owner, struct Enemy *ent, u32 *state_o
 {
     struct Sprite **spritep = &ent->sprite;
 
-    if (((*spritep)->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if ((*spritep)->flags.bits.animDone)
     {
         u8 *speeds = (u8 *)ent + 0x100;
         struct SensorBox *sensor = (struct SensorBox *)ent->sensor;
@@ -1911,7 +1907,7 @@ void enemy_chase_owner_step(struct Room *owner, struct Enemy *ent)
     if ((dx | dy) != 0)
     {
         /* round the angle to the nearest of 8 directions */
-        dir = (((angle_of_vector16(dx, dy) + 0x1000)) >> 13) & 7;
+        dir = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
     }
     else
     {
@@ -2030,7 +2026,7 @@ void enemy_start_move(struct Room *owner, struct Enemy *ent, u32 *state_out)
                   (s8)table[0x41], 0x22, 0);
     if ((ent->vx | ent->vy) != 0)
     {
-        facing = (((angle_of_vector16(ent->vx, ent->vy) + 0x1000)) >> 13) & 7;
+        facing = ((angle_of_vector16(ent->vx, ent->vy) + 0x1000) >> 13) & 7;
     }
     else
     {
@@ -2134,7 +2130,7 @@ void enemy_wait_timer(struct Room *owner, struct Enemy *ent, u32 *state_out)
         if ((dx | dy) != 0)
         {
             /* round the angle to the nearest of 8 directions */
-            dir = (((angle_of_vector16(dx, dy) + 0x1000)) >> 13) & 7;
+            dir = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
         }
         else
         {
@@ -2210,13 +2206,13 @@ void enemy_approach_bro(struct Room *owner, struct Enemy *ent, u32 *state_out)
     }
     else
     {
-        ent->sprite->anim = (dy >= 0) ? (5) : (3);
+        ent->sprite->anim = (dy >= 0) ? 5 : 3;
         ent->sprite->mirror.bits.flip = 0;
     }
     obj_refresh_sub_attr((struct FieldObj *)ent);
     ent->unk214.bits.mode = 1;
     ent->sprite->flags.bits.mode = 1;
-    ent->sprite->animSpeed = *(((hit + (*((u16 *)(ai + 0x178)))) + 0x2A));
+    ent->sprite->animSpeed = *((hit + (*((u16 *)(ai + 0x178)))) + 0x2A);
     *state_out = (u32)enemy_ready_check;
 }
 
@@ -2314,7 +2310,7 @@ void enemy_move_body(struct Room *owner, struct Enemy *ent, u32 *state_out)
     u8 hit;
     u8 i;
 
-    if ((ent->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (ent->sprite->flags.bits.animDone)
     {
         ent->unk214.bits.mode = 0;
     }
@@ -2563,7 +2559,7 @@ void enemy_idle_runner(struct Room *owner, struct Enemy *ent)
     if ((dx | dy) != 0)
     {
         /* round the 16-bit angle to the nearest eighth of a turn */
-        dir = (((angle_of_vector16(dx, dy) + 0x1000)) >> 13) & 7;
+        dir = ((angle_of_vector16(dx, dy) + 0x1000) >> 13) & 7;
     }
     else
     {
@@ -2744,7 +2740,7 @@ void enemy_timer_step(struct Room *owner, struct Enemy *ent)
     {
         u16 *timer = (u16 *)(ai + 0x17C);
 
-        if (*timer <= 5 && (ent->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+        if (*timer <= 5 && ent->sprite->flags.bits.animDone)
         {
             if (++*timer == 6)
             {
@@ -3156,7 +3152,7 @@ void enemy_face_companion(struct Room *owner, struct Enemy *ent, struct StateOut
         state_out->state = enemy_push_by_mode;
         return;
     }
-    if ((ent->sprite->flags.byte & SPRITE_ANIM_DONE) == 0)
+    if (!ent->sprite->flags.bits.animDone)
     {
         return;
     }
@@ -3422,7 +3418,7 @@ void enemy_after_contact(struct Room *owner, struct Enemy *ent, struct StateOut 
         state_out->state = NULL;
         return;
     }
-    if (body->sprite->flags.byte & 0x10)
+    if (body->sprite->flags.bits.hold)
     {
         body->unk214.bits.mode = 0;
     }
@@ -3449,7 +3445,7 @@ void enemy_run_body_handler(struct Room *owner, struct Enemy *ent)
     {
         handler(owner, ent, handlers);
     }
-    if (ent->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (ent->sprite->flags.bits.animDone)
     {
         ent->unk214.bits.mode = 3;
         ent->unk198 = enemy_setup_wait_b;
@@ -4025,7 +4021,7 @@ void enemy_face_partner(struct Room *owner, struct Enemy *ent, struct StateOut *
     {
         /* one of 8 directions, each centred on its angle */
         u16 angle = angle_of_vector16(dx, dy);
-        dir8 = (((angle + 0x1000)) >> 13) & 7;
+        dir8 = ((angle + 0x1000) >> 13) & 7;
     }
     else
     {
@@ -5085,7 +5081,7 @@ void enemy_face_owner(struct Room *owner, struct Enemy *ent, u32 *out)
 
     if (((struct Flags8 *)&ent->unk1D6)->bit0 != 0)
     {
-        if ((ent->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+        if (ent->sprite->flags.bits.animDone)
         {
             ent->unk1D2 = *(s8 *)((ent->index + recBase) + 0x26);
             /* the animation cell for (unk216 bits 2-3, direction) */
@@ -5155,7 +5151,7 @@ void enemy_place_on_owner(struct Room *owner, struct Enemy *ent, u32 *out)
     s32 pick;
     u16 timer;
 
-    if ((ent->sprite->flags.byte & SPRITE_ANIM_DONE) == 0)
+    if (!ent->sprite->flags.bits.animDone)
     {
         return;
     }

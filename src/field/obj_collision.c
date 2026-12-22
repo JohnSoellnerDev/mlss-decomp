@@ -464,7 +464,7 @@ void obj_scan_contacts(struct TileObj *obj, struct TileObj **list, s32 count)
                     if (dy > 0)
                     {
                         dz = (other->unk14 + other->unk18) - obj->unk14;
-                        if ((other->unk20C.byte & 0x20) ? (dz <= 0x2800) : (dz <= 0))
+                        if (other->unk20C.bits.b5 ? (dz <= 0x2800) : (dz <= 0))
                         {
                             obj->unk33E = other->unk54;
                             found = other;
@@ -924,7 +924,7 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
                                 {
                                     hit = 2;
                                     push = 8;
-                                    if ((other->unk20C.byte & 0x20) && ((struct ObjFlags1 *)obj)->solid)
+                                    if (other->unk20C.bits.b5 && ((struct ObjFlags1 *)obj)->solid)
                                     {
                                         obj->unk8 =
                                             other->unkC -
@@ -935,7 +935,7 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
                                 {
                                     hit = 8;
                                     push = 2;
-                                    if ((other->unk20C.byte & 0x20) && ((struct ObjFlags1 *)obj)->solid)
+                                    if (other->unk20C.bits.b5 && ((struct ObjFlags1 *)obj)->solid)
                                     {
                                         obj->unk8 =
                                             other->unkC +
@@ -947,7 +947,7 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
                             {
                                 hit = 1;
                                 push = 4;
-                                if ((other->unk20C.byte & 0x20) && ((struct ObjFlags1 *)obj)->solid)
+                                if (other->unk20C.bits.b5 && ((struct ObjFlags1 *)obj)->solid)
                                 {
                                     obj->unkC = oy + ((struct AttachedObjBox *)obj)->unk3C;
                                 }
@@ -956,13 +956,13 @@ void resolve_obj_overlap(struct TileObj *obj, struct TileObj **list, s32 count)
                             {
                                 hit = 4;
                                 push = 1;
-                                if ((other->unk20C.byte & 0x20) && ((struct ObjFlags1 *)obj)->solid)
+                                if (other->unk20C.bits.b5 && ((struct ObjFlags1 *)obj)->solid)
                                 {
                                     obj->unkC = oy - other->unk276;
                                 }
                             }
                         }
-                        if ((other->unk20C.byte & 0x20) && ((struct ObjFlags1 *)obj)->solid)
+                        if (other->unk20C.bits.b5 && ((struct ObjFlags1 *)obj)->solid)
                         {
                             ((struct HitBits2 *)obj)->hit |= hit;
                             ((struct PushBits24 *)(&other->unk24))->push |= push;

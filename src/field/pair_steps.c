@@ -135,7 +135,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
 
     if (phase == 1)
     {
-        if ((pair->state246.byte & 0x1C) != 8)
+        if (pair->state246.bits.mode != 2)
             return;
         pairFlags = &pair->flags20A;
         *pairFlags |= 2;
@@ -160,7 +160,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
         pair_ab_jump_start(pair);
         return;
     }
-    if ((pair->state246.byte & 0x1C) == 8)
+    if (pair->state246.bits.mode == 2)
         return;
     if (*pair->subA->frames <= 2)
         return;
@@ -171,7 +171,7 @@ void pair_kind8_step(struct Room *pair, u32 phase, u32 snapStuck)
         u8 *subFlags = &pair->subB->flags351;
         *subFlags |= 0x40;
     }
-    switch ((((u32)pair->state246.byte) << 27) >> 29)
+    switch (pair->state246.bits.mode)
     {
     case 0:
     case 2:
@@ -595,7 +595,7 @@ void pair_b_state_10_1c(struct Room *obj)
         break;
     case 9:
     case 10:
-        follow_obj_move_step((struct FollowObj *)obj, (u16 *)(obj->keys));
+        follow_obj_move_step((struct FollowObj *)obj, (u16 *)obj->keys);
         child_forward_obj_step_motion(obj->subA, (struct CtObj **)((u8 *)obj + 0x28));
         break;
     }
@@ -881,7 +881,7 @@ void pair_b_state_10_1c(struct Room *obj)
     case 3:
     case 12:
     settle:
-        if (!(obj->state246.byte & 2) &&
+        if (!obj->state246.bits.bit1 &&
             obj_compare_depth((struct FieldObj *)obj->subB, (struct FieldObj *)obj->subA))
         {
             obj->subB->posX = obj->subB->unk34 & 0xFFFFFF00;
@@ -1122,7 +1122,7 @@ u32 pair_slot_kind(struct Room *pair)
         if (*entry & 0x40)
             return (*entry & 0x38) == 0x10 ? 2 : (*entry & 0x38) == 0x18 ? 3 : 4;
     }
-    return (pair->state246.byte & 0x1C) == 4;
+    return pair->state246.bits.mode == 1;
 }
 
 extern const u16 gSpriteAnimTable2e3a[];
@@ -1174,8 +1174,8 @@ void pair_state_2e_3a(struct Room *obj)
         obj_set_id((struct FieldObj *)obj->subB, 0x1002);
         ((struct StateLo3 *)&obj->subA->stateBits214)->lo3 = 3;
         obj_set_id((struct FieldObj *)obj->subA, 0x1001);
-        (obj->subA->frames)[0x10] = (obj->subA->frames)[0x12];
-        (obj->subA->frames)[0x12] = 0xFF;
+        obj->subA->frames[0x10] = obj->subA->frames[0x12];
+        obj->subA->frames[0x12] = 0xFF;
         advance_anim_frame(obj, obj->subA, 0, 0);
         obj_release_oam(obj->heapBufs[0]);
         pair_turn_and_sample(obj, 0);
@@ -1301,8 +1301,8 @@ void pair_state_2e_3a(struct Room *obj)
                         b->move260 = obj->move100;
                     }
                     ((struct Bit5 *)((u8 *)obj->subA + 0x35B))->bit5 = 0;
-                    (obj->subA->frames)[0x10] = (obj->subA->frames)[0x12];
-                    (obj->subA->frames)[0x12] = 0xFF;
+                    obj->subA->frames[0x10] = obj->subA->frames[0x12];
+                    obj->subA->frames[0x12] = 0xFF;
                     advance_anim_frame(obj, obj->subA, 0, 0);
                     ((struct Bit1Bits *)&obj->flags208)->bit0 = 1;
                     obj->state246.bits.mode = 0;
@@ -1489,7 +1489,7 @@ void pair_state_2e_3a(struct Room *obj)
     case 3:
     case 8:
     settle:
-        if (!(obj->state246.byte & 2) &&
+        if (!obj->state246.bits.bit1 &&
             obj_compare_depth((struct FieldObj *)obj->subB, (struct FieldObj *)obj->subA))
         {
             obj->subB->posX = obj->subB->unk34;
@@ -1522,8 +1522,8 @@ void pair_state_2e_3a(struct Room *obj)
                     b->move260 = obj->move100;
                 }
                 ((struct Bit5 *)((u8 *)obj->subA + 0x35B))->bit5 = 0;
-                (obj->subA->frames)[0x10] = (obj->subA->frames)[0x12];
-                (obj->subA->frames)[0x12] = 0xFF;
+                obj->subA->frames[0x10] = obj->subA->frames[0x12];
+                obj->subA->frames[0x12] = 0xFF;
                 advance_anim_frame(obj, obj->subA, 0, 0);
                 obj->slotUse.bits.count = 0;
                 obj->state246.bits.mode = 0;
@@ -1593,7 +1593,7 @@ static inline void pair_shift_advance(struct Room *obj, u32 which)
 /* The entry that the slot byte of a sub object selects. */
 static inline struct PairSub *pair_slot_entry(struct Room *obj, struct PairSub *sub)
 {
-    return obj->entries[((sub->slot33C.byte << 25)) >> 25];
+    return obj->entries[(sub->slot33C.byte << 25) >> 25];
 }
 
 /*
@@ -1727,7 +1727,7 @@ void pair_start_state_2a(struct Room *obj)
     state = obj->subA->state4;
     if ((u16)(state - 0x21) > 3 && state != 0x2C)
         return;
-    slot = ((obj->subA->slot33C.byte << 25)) >> 25;
+    slot = obj->subA->slot33C.bits.index;
     entry = obj->entries[slot];
     obj->field25C = slot;
     obj->field254 = entry->posZ + entry->posZB + 0x6000;

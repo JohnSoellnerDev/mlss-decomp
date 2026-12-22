@@ -576,7 +576,7 @@ u32 hero_random_offset(struct Actor *obj)
         amount = rand_below(5, mt19937_next()) + 2;
     else
         amount = rand_below(9, mt19937_next()) + 4;
-    if (gWorld->flags.byte & 1)
+    if (gWorld->flags.bits.bit0)
         amount *= 2;
     if (state->unkF6 - amount < 0)
         state->unkF6 = 0;
@@ -667,10 +667,10 @@ void apply_partner_effect(struct Actor *attacker, struct Actor *target, s32 amou
             amount = (amount > 0) ? party_gear_apply(amount, 0) : party_gear_apply(amount, 1);
     }
     gWorld->flags2C1.bits.running = 0;
-    if (gWorld->flags.byte & 1)
+    if (gWorld->flags.bits.bit0)
         amount *= 2;
     ((struct Flags0B *)&target->mode)->high = 1;
-    if (!(target->flags77.byte & 0x80))
+    if (!target->flags77.bits.unk77_7)
     {
         if (target->part->hp <= amount)
             target->part->hp = 0;
@@ -758,7 +758,7 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
         damage = damage * obj_part->damageScale / 0x100;
         obj_part->damageScale = 0;
     }
-    if (gWorld->flags.byte & 1)
+    if (gWorld->flags.bits.bit0)
         damage *= 2;
     if (part->hp <= damage)
     {

@@ -113,7 +113,7 @@ u8 char_menu_list(u8 kind, u8 *out, u8 skipWorn)
     u8 *end;
     s32 i;
 
-    memcpy(entryCounts, gCharMenuEntryCounts, sizeof(entryCounts));
+    memcpy(entryCounts, gCharMenuEntryCounts, sizeof entryCounts);
     end = out + entryCounts[kind];
     for (i = 0; i < entryCounts[kind]; i++)
     {
@@ -794,7 +794,7 @@ void window_obj_step(struct WindowObj *obj)
         }
         for (i = 0; i <= 10; i++, k++)
         {
-            u32 offset = i * sizeof(obj->screenGfx[0]);
+            u32 offset = i * sizeof obj->screenGfx[0];
             u8 *slots = (u8 *)obj->screenGfx;
             void **slot = (void **)(slots + offset);
 
@@ -865,17 +865,17 @@ void window_obj_step(struct WindowObj *obj)
         }
         break;
     case 14:
-        if (obj->sprite38->flags.byte & 0x10)
+        if (obj->sprite38->flags.bits.hold)
         {
             set_slot_value(0x64, -1);
             start_sub_obj_display((struct StatsCtx *)obj);
-            *(s8 *)&obj->sprite38->flags.byte &= ~0x10;
+            obj->sprite38->flags.bits.hold = 0;
             obj->b188 = 1;
         }
         obj->state = 15;
         break;
     case 15:
-        if (obj->sprite38->flags.byte & SPRITE_ANIM_DONE)
+        if (obj->sprite38->flags.bits.animDone)
         {
             obj_release_slots(obj->sprite38);
             obj->b188 = 0;

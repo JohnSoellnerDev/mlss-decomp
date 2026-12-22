@@ -340,7 +340,7 @@ u32 partner_link_hook(struct Actor *body, struct Actor *a, u32 b)
  * moves on to visible_action_9. */
 void visible_action_8(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 8, 0, 0);
         body->state = visible_action_9;
@@ -351,7 +351,7 @@ void visible_action_8(struct Actor *body)
    clears the sprite's mode bits, and moves the hero to noop_after_visible_action_9. */
 void visible_action_9(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 9, 0, 0);
         body->sprite->flags.bits.mode = 0;
@@ -538,7 +538,7 @@ void pair_choose_partner(struct Actor *body)
     s32 entryKind;
     s32 modeBits;
 
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         spawned = 0;
         modePtr = &body->mode;
@@ -787,9 +787,9 @@ void state_partner_action8(struct Actor *body)
     u8 *table;
     s32 index;
 
-    if (target->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (target->sprite->flags.bits.animDone)
     {
-        user = &(body->part)->body;
+        user = &body->part->body;
         if (((struct ActionModeBits *)&user->mode)->mode == 1 ||
             ((struct ActionModeBits *)&user->mode)->mode == 2)
         {
@@ -979,7 +979,7 @@ void child_visible_check(struct Actor *user)
     struct Actor *hero_a = &gWorld->slots[6]->body;
     s32 action;
 
-    if ((user->child)->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (user->child->sprite->flags.bits.animDone)
     {
         set_slot_value(0x9F, -1);
         if ((user->mode & HERO_MODE_MASK) == HERO_MODE_ON_FIELD)
@@ -995,9 +995,9 @@ void child_visible_check(struct Actor *user)
         }
         // the partner is the other brother: it uses the other animation set
         sprite_set_action(user->owner, 1, user == hero_a ? ANIM_SET_HERO_B + 1 : ANIM_SET_HERO_A + 1, 0);
-        (user->owner)->sprite->flags.bits.mode = 1;
+        user->owner->sprite->flags.bits.mode = 1;
         sprite_set_action(user->child, 1, 0x208C, 0);
-        (user->child)->state = child_launch;
+        user->child->state = child_launch;
         user->state = pose_switch;
     }
 }
@@ -1010,7 +1010,7 @@ void pose_switch(struct Actor *body)
     struct Actor *hero_a = &gWorld->slots[6]->body;
     s32 action;
 
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         set_slot_value(0x2B, -1);
         if ((body->mode & 6) == 2)
@@ -1047,7 +1047,7 @@ void child_launch(struct Actor *item)
     u8 *heroEffect;
     u16 effect;
 
-    if (item->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (item->sprite->flags.bits.animDone)
     {
         effects = gEffectCodeTable;
         heroIndex = ~((struct ActorPart *)world->active)->slot;
@@ -1143,7 +1143,7 @@ void pair_partner_swap(struct Actor *body)
     s32 action;
     s32 modeBits;
 
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         for (count = 0; count < 2; count++)
         {

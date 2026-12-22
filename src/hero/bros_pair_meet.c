@@ -145,7 +145,7 @@ void hero_a_begin_step_sprite(struct Actor *body)
        and clears the active flag. */
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
 
-    if ((hero->body.sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -282,7 +282,7 @@ void hero_a_begin_step_sprite_15(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
 
-    if ((hero->body.sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -486,7 +486,7 @@ void hero_a_step_sprite_18(struct Actor *body)
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero->body;
 
-    if ((body_a->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (body_a->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -511,7 +511,7 @@ void hero_a_sprite_step_2(struct Actor *body)
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero->body;
 
-    if ((body_a->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (body_a->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -793,7 +793,7 @@ void hero_b_begin_step_sprite(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
 
-    if ((hero->body.sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -930,7 +930,7 @@ void hero_b_begin_step_sprite_15(struct Actor *body)
 {
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
 
-    if ((hero->body.sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -1100,7 +1100,7 @@ void hero_b_sprite_step_20(struct Actor *body)
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *body_b = &hero->body;
 
-    if ((body_b->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (body_b->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -1128,7 +1128,7 @@ void hero_b_sprite_step_2(struct Actor *body)
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_B];
     struct Actor *heroBody = &hero->body;
 
-    if ((heroBody->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (heroBody->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {

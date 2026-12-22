@@ -29,7 +29,7 @@ void spawn_child_pose(struct Actor *body)
     s32 spawnY;
     s32 spawnZ;
 
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         if ((body->ground & 2) == 0)
             sprite_set_action(body, 6, 0, 0);
@@ -239,7 +239,7 @@ u32 finish_and_remove(struct Actor *body)
 /* Once the sprite's current animation has ended, the body has arrived: calls on_arrive. */
 void update_pose_if_shown_b(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
         on_arrive(body);
 }
 
@@ -249,7 +249,7 @@ u32 set_pose_mode_6_or_7(struct Actor *body)
 {
     body->state = anim2_then_play_flag1;
     body->handler68 = on_arrive;
-    if ((body->owner)->part->slot == -1)
+    if (body->owner->part->slot == -1)
         body->ground = 6;
     else
         body->ground = 7;
@@ -265,7 +265,7 @@ u32 set_pose_mode_0_or_1(struct Actor *body)
     body->state = anim2_then_play_flag1;
     body->handler68 = on_arrive;
     mode = 1;
-    if ((body->owner)->part->slot == -1)
+    if (body->owner->part->slot == -1)
         body->ground = 0;
     else
         body->ground = mode;
@@ -302,7 +302,7 @@ void anim2_then_play_flag1(struct Actor *body)
    unk98 bit 0 is set, plays sound 0x88 and hands over to play_anim_by_flag2. */
 void play_anim_by_flag1(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         if (!(body->ground & 1))
             sprite_set_action(body, 3, 0, 0);
@@ -317,7 +317,7 @@ void play_anim_by_flag1(struct Actor *body)
  * when unk98 bit 1 is set, then hands over to spawn_child_pose. */
 void play_anim_by_flag2(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         if (!(body->ground & 2))
             sprite_set_action(body, 5, 0, 0);

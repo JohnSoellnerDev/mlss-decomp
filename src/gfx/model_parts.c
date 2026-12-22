@@ -240,7 +240,7 @@ void refresh_sprite_state(void)
     u8 *table;
     u8 *entry;
 
-    if (gWorld->flagsC.byte & 1)
+    if (gWorld->flagsC.bits.bit0)
     {
         gWorld->flagsC.bits.bit0 = 0;
         i = 13;
@@ -257,7 +257,7 @@ void refresh_sprite_state(void)
                                                                gObjPaletteShadow + i * 0x20, 0x20);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
-                if (!(obj->flags.byte & 0x20) && (obj->slotMask & 0x2000))
+                if (!obj->flags.bits.refresh && (obj->slotMask & 0x2000))
                     obj->slotMask = (obj->slotMask & 0xDFFF) | (1 << i);
             for (i = 0; i < 8; i++)
             {

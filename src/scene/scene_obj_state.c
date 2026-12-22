@@ -228,7 +228,7 @@ void set_obj_fc_state(struct Room *obj, s32 value)
    set_obj_fc_state) is 1 or 2. Other modes do nothing. */
 void call_7380_for_state(struct Room *obj)
 {
-    s32 mode = ((u32)(obj->flagsFC) << 25) >> 28;
+    s32 mode = ((u32)obj->flagsFC << 25) >> 28;
 
     switch (mode)
     {
@@ -536,7 +536,7 @@ void init_obj_slots(struct Room *obj)
 {
     s32 slot;
 
-    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->slots, sizeof(obj->slots));
+    MEM_ROUTINE(void (*)(u32, void *, u32), iwram_fill)(0, obj->slots, sizeof obj->slots);
     for (slot = 0; slot < 2; slot++)
     {
         obj->slots[slot].unk0 = 0;

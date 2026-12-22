@@ -444,8 +444,8 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
 
     if (kind == 3)
     {
-        stache = MATH_ROUTINE(u32 (*)(u32, u32),
-                              iwram_div)((gParty->bros)[0].stache + (gParty->bros)[1].stache, 2);
+        stache =
+            MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(gParty->bros[0].stache + gParty->bros[1].stache, 2);
     }
     else
     {
@@ -2059,9 +2059,9 @@ void status_hblank_scroll_irq(void)
         gBg0VOfsShadow = (*(vu16 *)&gBandSlideCounter >> 8) - 0x90;
     }
     REG_DMA0CNT_H = 0;
-    if (gStatusScrollObj->flags.byte & 1)
+    if (gStatusScrollObj->flags.bits.on)
     {
-        if (!(gStatusScrollObj->flags.byte & 2))
+        if (!gStatusScrollObj->flags.bits.b1)
         {
             gStatusScrollObj->scroll[0] -= 0x40;
             gStatusScrollObj->scroll[1] -= 0x20;
@@ -2079,8 +2079,8 @@ void status_hblank_scroll_irq(void)
     for (band = 0; band < 4; band++)
     {
         bandScroll = gStatusScrollObj->scroll[band] / 256;
-        bg1Hofs = !(gStatusScrollObj->flags.byte & 4) ? gBg1HOfsShadow : bandScroll;
-        bg2Hofs = !(gStatusScrollObj->flags.byte & 0x18) ? gBg2HOfsShadow : bandScroll;
+        bg1Hofs = !gStatusScrollObj->flags.bits.b2 ? gBg1HOfsShadow : bandScroll;
+        bg2Hofs = !gStatusScrollObj->flags.bits.mode3 ? gBg2HOfsShadow : bandScroll;
         bandEnd = (gMenuGaugeBandTable + 1)[band] - gStatusScrollObj->top;
         for (; scanline <= bandEnd; scanline++, row += 4)
         {

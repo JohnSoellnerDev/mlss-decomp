@@ -672,7 +672,7 @@ u32 set_obj_flags_cmd(struct OwnerObj *owner, void *unused, u32 *args)
     {
     case 0:
         if (args[0] & 0x40)
-            ent = *(owner->room->entries + (((struct Flags20D *)&owner->room->flags208)->bit2));
+            ent = *(owner->room->entries + ((struct Flags20D *)&owner->room->flags208)->bit2);
         else
             ent = *(owner->room->entries + args[0]);
         {

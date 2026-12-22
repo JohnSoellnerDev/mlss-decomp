@@ -126,7 +126,7 @@ u8 build_menu_list(u8 *out, u8 mask, u8 mode)
     u16 counts[3];
     s32 i;
 
-    memcpy(counts, gMenuListModeCounts, sizeof(counts));
+    memcpy(counts, gMenuListModeCounts, sizeof counts);
     {
         u8 *lists[3] = { gParty->items, gParty->flagBits, gParty->pieces };
         u8 *end = out + counts[mode];
@@ -396,7 +396,7 @@ u32 text_slot_status(u8 id)
 
         for (which = 0; which <= 1; which++)
         {
-            struct BroStats *hero = &(gParty->bros)[which];
+            struct BroStats *hero = &gParty->bros[which];
             u16 stats[6] = { hero->maxHpBase, hero->defBase, hero->stacheBase,
                              hero->maxBpBase, hero->powBase, hero->speedBase };
 

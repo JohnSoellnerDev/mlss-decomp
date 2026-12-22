@@ -55,7 +55,7 @@ void obj_setup_world_links(struct LinkObj *obj)
     struct Owner *owner;
     u32 zero;
 
-    if (obj->pose->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->pose->flags.bits.animDone)
     {
         sprite_set_action((struct Actor *)obj, 0x1C, 0, 0);
         link = (struct LinkObj *)((u8 *)gWorld->slots[2] + 8);
@@ -315,7 +315,7 @@ void obj_spawn_effect_part(struct LinkObj *obj)
     struct LinkObj *piece;
     u8 *sceneMode;
 
-    if ((obj->pose->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (obj->pose->flags.bits.animDone)
     {
         sprite_set_action((struct Actor *)obj, 0x1F, 0, 0);
         obj->pose->flags.bits.mode = 1;
@@ -349,9 +349,9 @@ void obj_circle_step(struct LinkObj *obj)
     s32 next;
     s32 mask;
 
-    if ((obj->pose->flags.byte & 6) == 2)
+    if (obj->pose->flags.bits.mode == 1)
     {
-        if ((obj->pose->flags.byte & SPRITE_ANIM_DONE) != 0)
+        if (obj->pose->flags.bits.animDone)
         {
             obj_release((struct Actor *)obj);
             sound_stop_song(0x10C);
@@ -432,9 +432,9 @@ void obj_finish_motion(struct LinkObj *obj)
     s32 sceneMode;
     u32 startAngle;
 
-    if ((obj->pose->flags.byte & 6) == 2)
+    if (obj->pose->flags.bits.mode == 1)
     {
-        if ((obj->pose->flags.byte & SPRITE_ANIM_DONE) != 0)
+        if (obj->pose->flags.bits.animDone)
         {
             obj_release((struct Actor *)obj);
             sound_stop_song(0x10C);
@@ -469,7 +469,7 @@ void obj_release_when_motion_done(struct LinkObj *obj)
    out, obj_timer_show places the object. Does nothing otherwise. */
 void obj_start_anim1_timer(struct LinkObj *obj)
 {
-    if (obj->pose->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->pose->flags.bits.animDone)
     {
         sprite_set_action((struct Actor *)obj, 1, 0, 0);
         obj->step = 0x28;
@@ -481,7 +481,7 @@ void obj_start_anim1_timer(struct LinkObj *obj)
  * reports the animation finished (SPRITE_MODE_ANIM_DONE), stops the action and clears the callback. */
 void obj_stop_anim(struct LinkObj *obj)
 {
-    if (obj->pose->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->pose->flags.bits.animDone)
     {
         sprite_set_action((struct Actor *)obj, -1, -1, 0);
         obj->callback = NULL;
@@ -606,7 +606,7 @@ void obj_wait_target_anim6(struct LinkObj *obj)
 {
     struct LinkObj *target = obj->chain->chain;
 
-    if (target->pose->flags.byte & SPRITE_ANIM_DONE)
+    if (target->pose->flags.bits.animDone)
     {
         sprite_set_action((struct Actor *)target, 6, 0, 0);
         target->pose->flags.bits.mode = 1;
@@ -853,7 +853,7 @@ void obj_wait_then_callback(struct LinkObj *obj)
 {
     struct LinkObj *target = obj->chain->chain;
 
-    if (target->pose->flags.byte & SPRITE_ANIM_DONE)
+    if (target->pose->flags.bits.animDone)
     {
         obj->unkA0 -= 1;
         obj->callback = (obj->unkA0 != 0) ? (void (*)(struct LinkObj *))obj_begin_wait : obj_remove_target;

@@ -45,7 +45,7 @@ void obj_spawn_part_chain(struct Actor *obj)
     struct SpriteNode *node;
     s32 i;
 
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, (-obj->owner->part->slot != 1) ? 8 : 5, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -57,7 +57,7 @@ void obj_spawn_part_chain(struct Actor *obj)
         companion->state = obj_place_at_owner_target;
         ((struct StageBits *)&companion->flags78)->hi3 = 1;
         chainObj = obj_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
-                             obj->baseZ / 0x100 + 0x10, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+                             obj->baseZ / 0x100 + 0x10, obj->sprite->mirror.bits.flip, 1);
         companion->child = chainObj;
         sprite_set_action(chainObj, 0, 0, 0);
         chainObj->state = obj_layout_node_chain;
@@ -232,7 +232,7 @@ void obj_anim_11_or_12(struct Actor *obj)
  * and clears its state. */
 void obj_stop_anim_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;
@@ -280,7 +280,7 @@ void obj_place_at_scene_offset(struct Actor *obj)
    sets the record's mode to 1 and moves on to obj_stop_anim_if_active. */
 void obj_anim_10_or_11_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         s32 negKind = -obj->owner->part->slot;
         s32 anim = 0xA;
@@ -299,7 +299,7 @@ void obj_anim_10_or_11_if_active(struct Actor *obj)
    action 7, marks the record's mode as 1, moves on to obj_spawn_part_chain and stops song 0x89. */
 void obj_anim_4_or_7_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         s32 kind = -obj->owner->part->slot;
         s32 anim = 4;
@@ -331,7 +331,7 @@ void node_chain_obj_release_when_idle(struct Actor *obj)
  * its base position and waits for the motion to finish (obj_wait_motion_then_flags). */
 void obj_place_at_slot_offset(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj->dx = 0x17;
         obj->dy = 0;
@@ -531,7 +531,7 @@ void obj_update_orbit_pos(struct Actor *obj)
  * obj_anim6_spawn_child. */
 void obj_countdown_then_place(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj->paramA8--;
         if (obj->paramA8 != 0)
@@ -748,7 +748,7 @@ void obj_anim_c_link_pair(struct Actor *obj)
     struct Figure *second;
     u32 firstMode;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -981,7 +981,7 @@ u32 obj_blend_position(struct Actor *obj)
  * 32-frame timer; obj_timer_anim5 then plays action 5 when it runs out. */
 void obj_start_anim4_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 0x20;
@@ -1088,7 +1088,7 @@ void obj_link_owner_part(struct Actor *obj)
    on to obj_anim_e_if_active. */
 void obj_anim_d_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xD, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1200,7 +1200,7 @@ void obj_timer_anim5(struct Actor *obj)
  * sprite's action (-1) and moves the object to obj_place_scene_hold. */
 void obj_anim_stop_timer_up(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj->timer++;
         sprite_set_action(obj, -1, -1, 0);
@@ -1236,7 +1236,7 @@ void obj_release_when_idle_a(struct Actor *obj)
  * on to obj_random_chance_or_wait. */
 void obj_anim_e_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         obj->state = obj_random_chance_or_wait;
@@ -1310,7 +1310,7 @@ void obj_anim6_owner_flag(struct Actor *obj)
     u8 *ownerFlags;
     s32 flag;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1403,7 +1403,7 @@ void obj_wait_world_then_flags(struct Actor *obj)
             obj->paramA8 |= 1;
         }
     }
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->paramA8 |= 2;
@@ -1428,7 +1428,7 @@ void obj_move_toward_owner(struct Actor *obj)
             partner_link_update(obj, owner, 0xFF);
         }
     }
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         effect_spawn_at(0x2764, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         obj_release(obj);
@@ -1456,7 +1456,7 @@ void obj_release_when_idle_b(struct Actor *obj)
  * 0x116 to -1. */
 void obj_place_part_timer(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
         effect_spawn_at(0x2700, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -1534,7 +1534,7 @@ void obj_timer_anim_6(struct Actor *obj)
     s32 modeByte;
     s32 effectId;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj->timer--;
         if (obj->timer == 0)
@@ -1565,7 +1565,7 @@ void obj_place_part_mode_anim7(struct Actor *obj)
     s32 mode;
     s32 effect;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, obj->part->heldItem + 7, 0, 0);
         obj->sprite->flags.bits.mode = 1;
@@ -1589,7 +1589,7 @@ void obj_place_part_mode_anim7(struct Actor *obj)
  */
 void obj_scene_move_or_stop(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         if (obj->param9C != 0)
         {
@@ -1638,7 +1638,7 @@ void obj_spawn_child(struct Actor *obj)
 {
     struct Actor *thrown;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x18, 0, 0);
         thrown = obj_spawn_linked(obj, 0x403E, NULL);
@@ -1723,7 +1723,7 @@ void obj_motion_step_a(struct Actor *obj)
     if (obj->posZ <= 0x800)
     {
         obj->posZ = 0x800;
-        obj->arcHeight = (-((obj->arcHeight) << 8)) / 0x180;
+        obj->arcHeight = (-(obj->arcHeight << 8)) / 0x180;
         set_slot_value(0x2F, -1);
     }
     if (obj->posX / 0x100 <= -0x20)
@@ -1846,7 +1846,7 @@ u32 obj_query_contact_step(struct Actor *obj, struct Actor *other, u32 kind)
  * callback. */
 void obj_stop_anim_clear_cb(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;
@@ -1899,7 +1899,7 @@ void obj_phase_wait_idle(struct Actor *obj)
  * timer to 3, moves on to obj_timer_anim_6 and sets slot 0x8A to -1. */
 void obj_anim_mode5_timer3(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, obj->part->heldItem + 5, 0, 0);
         obj->timer = 3;
@@ -1957,7 +1957,7 @@ void obj_timer_countdown_anim17(struct Actor *obj)
 {
     u16 timer;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         timer = obj->timer;
         if ((s16)obj->timer != 0)

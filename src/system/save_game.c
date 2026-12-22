@@ -467,7 +467,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
         if (tries == 5)
             break;
         src += 8;
-        if (blk + firstBlock + 1 == (((gSaveSlotCtl.word << 28) >> 30) + 1) * 223 + 2)
+        if (blk + firstBlock + 1 == (gSaveSlotCtl.bits.slot + 1) * 223 + 2)
         {
             stop = blk + 1;
             break;
@@ -489,7 +489,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
             if (tries == 5)
                 break;
             src += 8;
-            if (vblk + firstBlock + 1 == (((gSaveSlotCtl.word << 28) >> 30) + 1) * 223 + 2)
+            if (vblk + firstBlock + 1 == (gSaveSlotCtl.bits.slot + 1) * 223 + 2)
                 break;
         }
     }
@@ -504,7 +504,7 @@ u16 eeprom_store_blocks(u16 firstBlock, u16 sizeBytes)
     }
     else if (firstBlock == 0)
     {
-        firstBlock = ((gSaveSlotCtl.word << 28) >> 30) * 223 + 2;
+        firstBlock = gSaveSlotCtl.bits.slot * 223 + 2;
     }
     else if (stop != 0xFF)
     {
@@ -1174,8 +1174,8 @@ u8 *ptr_03000ffc_plus_1ff8(void)
    save image (gSaveImageBuf), one bit per slot; 0 otherwise. */
 u8 save_slot_in_use(void)
 {
-    s32 flags = (gSaveImageBuf)[6];
-    if (((flags >> ((gSaveSlotCtl.word << 0x1C) >> 0x1E)) & 1) != 0)
+    s32 flags = gSaveImageBuf[6];
+    if (((flags >> gSaveSlotCtl.bits.slot) & 1) != 0)
         return 1;
     return 0;
 }
@@ -1544,7 +1544,7 @@ void save_screen_task(struct SaveScreen *obj)
                 obj->state = 15;
                 break;
             }
-            if (obj->blockE8 != (((gSaveSlotCtl.word << 28) >> 30) + 1) * 0xDF + 2)
+            if (obj->blockE8 != (gSaveSlotCtl.bits.slot + 1) * 0xDF + 2)
                 break;
             if (obj->modeF0 == 3)
             {
@@ -1731,8 +1731,7 @@ void save_screen_task(struct SaveScreen *obj)
                 close_screen(obj, 3);
             load_save_slot();
             state_load();
-            set_sys24_request(
-                ((struct SaveFile *)obj->save48)->slots[(gSaveSlotCtl.word << 28) >> 30].playTime);
+            set_sys24_request(((struct SaveFile *)obj->save48)->slots[gSaveSlotCtl.bits.slot].playTime);
             link_window_open(1);
             break;
         }
@@ -2913,7 +2912,7 @@ void save_menu_step(struct SaveMenu *obj)
         obj->unkAF = 0;
         obj->width2 = 0;
         obj->width1 = 0;
-        if (((obj->saveFile[6] >> ((gSaveSlotCtl.word << 28) >> 30)) & 1) == 0)
+        if (((obj->saveFile[6] >> gSaveSlotCtl.bits.slot) & 1) == 0)
         {
             obj->unkB0 = 1;
             ((void (*)(u32, void *, u32))gMemRoutines)(0, obj->unk70, 0x1C);
@@ -3282,7 +3281,7 @@ void save_menu_step(struct SaveMenu *obj)
             if (obj->unkBA == 0xFFFF)
             {
                 sound_driver_init();
-                ((struct SaveFile *)obj->saveFile)->slots[(gSaveSlotCtl.word << 28) >> 30].index = 0xFF;
+                ((struct SaveFile *)obj->saveFile)->slots[gSaveSlotCtl.bits.slot].index = 0xFF;
                 sys = (u8 *)&gSys;
                 ((struct SysBits888 *)&sys[0x88A])->bit5 = 1;
                 ((struct SysBits888 *)&sys[0x88A])->bit3 = 1;
@@ -3294,7 +3293,7 @@ void save_menu_step(struct SaveMenu *obj)
                 obj->state = 15;
                 break;
             }
-            if (obj->unkBA == (((gSaveSlotCtl.word << 28) >> 30) + 1) * 0xDF + 2)
+            if (obj->unkBA == (gSaveSlotCtl.bits.slot + 1) * 0xDF + 2)
             {
                 sound_driver_init();
                 obj->unkA4 = zero;

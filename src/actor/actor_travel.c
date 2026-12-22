@@ -33,24 +33,22 @@
  * await_child_pose then waits for it. */
 void spawn_child_405a(struct Actor *obj)
 {
-    s32 clearMask;
     struct ActorPart *part;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         set_cur_flags_both(0x40000000);
         sprite_set_action(obj, 6, 0, 0);
         set_slot_value(0x9D, -1);
         obj->sprite->flags.bits.mode = 0;
-        clearMask = ~6;
         part = obj->part;
         /* bit 6 of pose->unk11: facing (mirrored) */
         obj->child = obj_spawn(part, 0x405A, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100,
-                               ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+                               obj->sprite->mirror.bits.flip, 1);
         sprite_set_action(obj->child, 0, 0, 0);
         /* mode 1: hold the last frame */
-        (obj->child)->sprite->flags.byte = ((obj->child)->sprite->flags.byte & clearMask) | 2;
-        (obj->child)->drawGroup = 0xFF;
+        obj->child->sprite->flags.bits.mode = 1;
+        obj->child->drawGroup = 0xFF;
         obj->state = await_child_pose;
     }
 }
@@ -59,7 +57,7 @@ void spawn_child_405a(struct Actor *obj)
  * to the part's target, playing action 2 (looping) facing the default way; turn_and_arrive follows. */
 void finish_child_and_move(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj_release(obj->child);
         set_slot_value(0x6C, -1);
@@ -90,7 +88,7 @@ void spawn_child_4059(struct Actor *obj)
     struct Actor *shot;
     struct ActorPart *part;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
         set_slot_value(0x85, -1);
@@ -132,7 +130,7 @@ void spawn_child_4059_b(struct Actor *obj)
     struct Actor *child;
     struct ActorPart *part;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = pose_update_if_visible_f;
@@ -580,7 +578,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
     if ((s16)stepBefore <= 0)
     {
         traveler = obj_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
-                             (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+                             (obj->posZ / 0x100) + 0x18, obj->sprite->mirror.bits.flip, 1);
         obj->child = traveler;
         traveler->dx = 0;
         traveler->flags.bits.bit0 = 1;
@@ -1188,7 +1186,7 @@ void part_landing_step(struct Actor *obj)
 /* Calls on_arrive for the actor when its pose has flag 8 set; otherwise does nothing. */
 void pose_update_if_visible_a(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         on_arrive(obj);
     }
@@ -1328,7 +1326,7 @@ s32 part_step_arm_slot_motions(struct Actor *obj)
 /* Once obj's pose has finished its animation (pose flag 8), obj arrives. */
 void pose_update_if_visible_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
         on_arrive(obj);
 }
 
@@ -1342,7 +1340,7 @@ s32 enter_arm_timed_motion_art6_v5(struct Actor *obj)
 /* Once the pose's animation has finished, the object arrives (on_arrive). */
 void pose_update_if_visible_c(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
         on_arrive(obj);
 }
 
@@ -1357,7 +1355,7 @@ s32 enter_arm_timed_motion_art2_v5(struct Actor *obj)
  * on_arrive. */
 void pose_update_if_visible_d(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
         on_arrive(obj);
 }
 
@@ -1372,7 +1370,7 @@ s32 enter_arm_timed_motion_art6_v5_b(struct Actor *obj)
 /* Calls on_arrive for the actor when its pose has flag 8 set; otherwise does nothing. */
 void pose_update_if_visible_e(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         on_arrive(obj);
     }
@@ -1411,7 +1409,7 @@ s32 part_step_move_to_owner_base_3000(struct Actor *obj)
    reports its animation finished (SPRITE_ANIM_DONE), the object arrives and is removed. */
 void pose_update_if_visible_f(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
         on_arrive(obj);
 }
 
@@ -1426,7 +1424,7 @@ s32 enter_arm_timed_motion_art7_v3(struct Actor *obj)
 /* Calls on_arrive for the actor when its pose's current animation has ended. */
 void pose_update_if_visible_g(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
         on_arrive(obj);
 }
 
@@ -1472,7 +1470,7 @@ void await_child_pose(struct Actor *obj)
 {
     struct Actor *child = obj->child;
 
-    if (child->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (child->sprite->flags.bits.animDone)
     {
         sprite_set_action(child, 1, 0, 0);
         obj->child->sprite->flags.bits.mode = 0;
@@ -1534,7 +1532,7 @@ void clear_record_b4(struct Actor *obj)
 /* Once the current animation has ended, the actor has arrived: calls on_arrive. */
 void on_arrive_if_posed_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
         on_arrive(obj);
 }
 
@@ -1647,7 +1645,7 @@ void arm_timed_motion_art2_v3(struct Actor *obj)
 /* Releases the actor when its pose has flag 8 set; otherwise does nothing. */
 void finish_if_posed(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj_release(obj);
     }

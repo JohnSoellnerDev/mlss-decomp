@@ -521,7 +521,7 @@ void t3d_node_update(struct T3dNode *node, struct Mat4 *m)
         vec3_set_class(&t.v.ret);
         vec3_copy(&t.v.ret, &t.v.tmp);
         vec3_set_class(&t.v.tmp);
-        memcpy(&t.v.ret, &t.v.ret, sizeof(t.v.ret));
+        memcpy(&t.v.ret, &t.v.ret, sizeof t.v.ret);
         vec3_assign(&p, &t.v.ret);
         vec3_set_class(&t.v.ret);
         scale = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(400, p.z);
@@ -1131,7 +1131,7 @@ static inline struct Vec3 *vec3_cross_store(struct Vec3 *dst, struct Vec3 *a, st
     tmp.x = x;
     tmp.y = y;
     tmp.z = z;
-    memcpy(&tmp, &tmp, sizeof(tmp));
+    memcpy(&tmp, &tmp, sizeof tmp);
     dst->x = tmp.x;
     dst->y = tmp.y;
     dst->z = tmp.z;

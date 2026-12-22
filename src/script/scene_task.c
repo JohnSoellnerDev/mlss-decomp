@@ -466,7 +466,7 @@ void world_scroll_step(u8 *owner, u8 *obj)
     }
     else
     {
-        set_obj_target((struct MapObj *)(gWorld->focus24C), gWorld->scrollStartX + dx,
+        set_obj_target((struct MapObj *)gWorld->focus24C, gWorld->scrollStartX + dx,
                        gWorld->scrollStartY - dy);
         world = (u8 *)gWorld;
         *(u16 *)(world + WORLD_SCROLL_PROGRESS) = zero;
@@ -504,7 +504,7 @@ void world_target_motion(u8 *task)
         dy = 0;
         dx = ((struct ShakeAmp *)(state + SHAKE_TIMING))->amplitude;
     }
-    add_obj_target_offset((gWorld->focus24C), dx, dy);
+    add_obj_target_offset(gWorld->focus24C, dx, dy);
     if (--((struct ShakeTimer *)(*(u8 **)(task + 0x2C) + SHAKE_TIMING))->timer == 0)
     {
         ctrl = *(u8 **)(task + 0x2C) + SHAKE_CTRL;
@@ -526,7 +526,7 @@ void world_target_motion(u8 *task)
         ((struct ShakeTimer *)(cur_state + SHAKE_TIMING))->timer ==
             ((struct ShakePeriod *)(cur_state + SHAKE_PERIOD))->period)
     {
-        set_obj_target((gWorld->focus24C), 0, 0);
+        set_obj_target(gWorld->focus24C, 0, 0);
         ((struct ShakeCtrl *)(*(u8 **)(task + 0x2C) + SHAKE_CTRL))->stop = 0;
     }
 }
@@ -1065,7 +1065,7 @@ u32 entry_flag_command(struct Owner *owner, void *unused, struct Cmd *cmd)
                 entry = WORLD_SLOT_ENTRY(idx);
             else
                 entry = WORK_SLOT_ENTRY(idx);
-            keepBit4 = ((u32)entry->obj8->flags.byte << 27) >> 31;
+            keepBit4 = entry->obj8->flags.bits.hold;
             sprite_set_action((struct Actor *)entry, entry->obj8->anim, 0, 0);
             entry->obj8->flags.bits.hold = keepBit4;
         }
@@ -1237,7 +1237,7 @@ u32 entry_mode_command(void *unused0, void *unused1, struct Cmd *cmd)
                 entry = WORLD_SLOT_ENTRY(cmd->unk4);
             else
                 entry = WORK_SLOT_ENTRY(cmd->unk4);
-            keepBit4 = ((u32)entry->obj8->flags.byte << 27) >> 31;
+            keepBit4 = entry->obj8->flags.bits.hold;
             sprite_set_action((struct Actor *)entry, entry->obj8->anim, 0, 0);
             entry->obj8->flags.bits.hold = keepBit4;
         }

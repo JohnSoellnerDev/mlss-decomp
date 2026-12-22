@@ -351,7 +351,7 @@ struct FieldObj *obj_init_with_child(struct FieldObj *obj, u32 defId, u32 childA
 void obj_reset_movement(struct PairSub *obj)
 {
     ((struct Bits33E *)&obj->entryIndex33E)->mode = 1;
-    ((struct Bits33E *)&obj->entryIndex33E)->b2 = (((u32)obj->flags20D.byte << 26) >> 31) & 1;
+    ((struct Bits33E *)&obj->entryIndex33E)->b2 = obj->flags20D.bits.b5 & 1;
     obj->flags20D.bits.b5 = 0;
     ((struct SpinRecoverBits *)&obj->slot33C.byte)->b0 = 0;
     obj->filler33F[0] = obj->dir2;

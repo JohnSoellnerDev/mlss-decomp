@@ -864,7 +864,7 @@ void obj_after_run(struct Room *owner, struct Enemy *obj, void **slot)
         }
         break;
     case 0x400:
-        if ((obj->body->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+        if (obj->body->sprite->flags.bits.animDone)
         {
             obj_set_sprite_link((struct FieldObj *)obj->body, 0);
             obj_set_active((struct FieldObj *)obj->body, 0);

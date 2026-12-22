@@ -56,8 +56,8 @@ void setup_sub_unit(struct Room *obj, struct PairSub *brother)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     ((struct Bits35B *)&brother->flags35B)->bit4 = 0;
-    brother->flags210.byte |= 2;
-    brother->flags210.byte |= 4;
+    brother->flags210.bits.bit1 = 1;
+    brother->flags210.bits.bit2 = 1;
     brother->state4 = 0x3E;
     ((struct Bits352 *)&brother->flags351)->bit6 = 1;
     brother->field23B = 0;

@@ -92,7 +92,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             goto corners;
         if (obj->flags216 & 0x20)
             goto corners;
-        if ((obj->flags20D.byte & 0x20) && !(obj->flags210.byte & 1))
+        if (obj->flags20D.bits.b5 && !obj->flags210.bits.b0)
         {
             s32 x;
             s32 y;
@@ -156,7 +156,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
         candA = outA;
         if (tile->kindA > 3u)
             candA += 0x1000;
-        if (obj->flags210.byte & 0x40)
+        if (obj->flags210.bits.b6)
         {
             candB = outC;
             if (outC >= 0)
@@ -204,7 +204,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             if (tile->kindA > 3u)
                 candA = bestA + 0x1000;
         }
-        if (obj->flags210.byte & 0x40)
+        if (obj->flags210.bits.b6)
         {
             if (tile->kindC == 5)
                 outC -= obj->box2InnerWidth >> 1;
@@ -241,7 +241,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
             if (tile->kindA > 3u)
                 candA = bestA + 0x1000;
         }
-        if (obj->flags210.byte & 0x40)
+        if (obj->flags210.bits.b6)
         {
             if (tile->kindC == 4)
                 outC = outC - ((obj->box2InnerWidth >> 1) - 0x100);
@@ -295,7 +295,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 bestATile = tile;
                 kindA = 3;
             }
-            if (obj->flags210.byte & 0x40)
+            if (obj->flags210.bits.b6)
             {
                 if (tile->kindC == 5)
                     outC -= obj->box2InnerWidth >> 1;
@@ -350,7 +350,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
                 bestATile = tile;
                 kindA = 4;
             }
-            if (obj->flags210.byte & 0x40)
+            if (obj->flags210.bits.b6)
             {
                 adj = 0;
                 if (tile->kindC == 4)
@@ -703,7 +703,7 @@ void obj_step_tile_collide(struct FieldObj *obj, u8 cellStep, u8 force)
     }
 
 corners:
-    if (cellStep == 0 && ((obj->flags20D.byte & 0x20) || force) && !(obj->flags210.byte & 1) &&
+    if (cellStep == 0 && (obj->flags20D.bits.b5 || force) && !obj->flags210.bits.b0 &&
         obj_tile_corners_check((struct TileObj *)obj))
     {
         obj->posZ += obj->unk18;

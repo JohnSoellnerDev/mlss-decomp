@@ -113,7 +113,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         /* the owner's position in pixels (8.8 fixed point, rounded toward zero) */
         x = owner->posX / 0x100;
         y = owner->posY / 0x100;
-        child = obj_spawn(obj->part, childKind, x, y, 0, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+        child = obj_spawn(obj->part, childKind, x, y, 0, obj->sprite->mirror.bits.flip, 1);
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
         child->sprite->flags.bits.mode = 1;
@@ -423,7 +423,7 @@ void wait_move_then_clear(struct Actor *obj)
  * 0xC on obj, sets slot 0x10F to -1 and moves on to wait_child_then_place. */
 void wait_child_then_progress(struct Actor *obj)
 {
-    if (obj->child->sprite->flags.byte & 8)
+    if (obj->child->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj->child, 0, 0, 0);
         set_motion_from_value(obj, 0xC);
@@ -480,7 +480,7 @@ u32 sprite_state_pair_d(struct Actor *obj)
  * (-1 mode, -1 image) and returns the object to idle (state 0). */
 void end_action_clear(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, -1, -1, 0);
         obj->state = NULL;
@@ -492,12 +492,9 @@ void end_action_clear(struct Actor *obj)
  * to start_part_offset_effect. */
 void wait_progress_then_action_11(struct Actor *obj)
 {
-    s32 flags;
-
     if (obj->sprite->frame == 1)
     {
-        flags = obj->sprite->flags.byte;
-        obj->sprite->flags.byte = flags | 0x10;
+        obj->sprite->flags.bits.hold = 1;
     }
     if (candidates_advance_progress(obj) == 0)
     {
@@ -511,7 +508,7 @@ void wait_progress_then_action_11(struct Actor *obj)
  * object wait in wait_progress_then_action_7 until that progress is reached. Does nothing otherwise. */
 void start_progress_30_then_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         set_motion_from_value(obj, 0x1E);
@@ -531,7 +528,7 @@ void start_action_2_then_wait(struct Actor *obj)
  * moves on to count_down_then_action_16. Does nothing before that. */
 void set_step_counter_12(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj->timer = 0xC;
         obj->state = count_down_then_action_16;
@@ -542,7 +539,7 @@ void set_step_counter_12(struct Actor *obj)
  * progress to run out and moves on to action 7 (the _b variant of start_progress_30_then_wait). */
 void start_progress_30_then_wait_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         set_motion_from_value(obj, 0x1E);
@@ -577,7 +574,7 @@ void wait_progress_then_action_7(struct Actor *obj)
  */
 void start_place_on_part_44(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         struct ActionPart *part = (struct ActionPart *)obj->owner->part;
 
@@ -623,7 +620,7 @@ void wait_progress_then_action_7_b(struct Actor *obj)
  * starts a motion at speed 0x280, plays action 3, clears slot 0x11B and waits for the move to end. */
 void start_place_on_part_44_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         struct ActionPart *part = (struct ActionPart *)obj->owner->part;
 
@@ -675,7 +672,7 @@ void start_move_to_fixed_target(struct Actor *obj)
     s32 curve;
     s32 *level;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->targetX = 0x7800;
@@ -992,7 +989,6 @@ void linear_step_then_arrive(struct Actor *obj)
 void wait_progress_then_return_or_destroy(struct Actor *obj)
 {
     struct Actor *flyer;
-    s32 recFlags;
     s32 x;
     s32 y;
     s32 z;
@@ -1026,8 +1022,7 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
             }
             sprite_set_action(obj, anim, 0, 0);
             obj->sprite->frame = flyer->sprite->frame;
-            recFlags = obj->sprite->flags.byte;
-            obj->sprite->flags.byte = recFlags | 0x10;
+            obj->sprite->flags.bits.hold = 1;
             set_motion_from_value(obj, 0xC);
         }
         else
@@ -1151,7 +1146,7 @@ void hero_marker_reset(struct Actor *obj)
  * list, stops song 0x119 and moves on to obj_wait_motion_spawn_part. */
 void hero_marker_arrive(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         set_motion_from_value(obj, 0x20);
         obj->posX = ((struct ActionPart *)obj->owner->part)->targetX + 0x2000;
@@ -1203,7 +1198,7 @@ u32 obj_lookup_link_or_move(struct Actor *obj, struct Actor *b)
  * to one more than the owner's and hands over to obj_slide_in_from_left. */
 void obj_start_anim11_if_active(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & 8)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x11, 0, 0);
         set_motion_from_value(obj, 0x10);

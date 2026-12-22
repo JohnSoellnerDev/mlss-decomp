@@ -171,7 +171,7 @@ void world_mode_step(struct StateOwner *owner)
 
     if ((u8)is_state_busy() != 0)
         return;
-    if (gWorld->flags0B.byte & 4)
+    if (gWorld->flags0B.bits.bit2)
         return;
     curObj = (struct WorldObj *)gWorld->active;
     actor = (u8 *)curObj + 8;
@@ -212,7 +212,7 @@ void state_update_hero_markers(struct StateOwner *owner)
     modes = process_object_chain();
     if (!(modes & 2))
         gWorld->heroSel = 0xFF;
-    if ((gWorld->flags2BF.byte & 1) && (modes & 4) && gWorld->heroSel == 0xFF)
+    if (gWorld->flags2BF.bits.bit0 && (modes & 4) && gWorld->heroSel == 0xFF)
     {
         if (!(gWorld->flags2C1.byte & 8) && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
             set_slot_value(SE_KEY_BLOCKED, -1);
@@ -387,7 +387,7 @@ void state_choose_hero(struct StateOwner *owner)
     }
     else
     {
-        if (world->flags0B.byte & 1)
+        if (world->flags0B.bits.bit0)
         {
             figA = (struct WorldObj *)world->fig[0];
             figB = (struct WorldObj *)world->fig[1];
@@ -481,7 +481,7 @@ void state_wait_free_slots(u32 *owner)
         return;
     }
     world = gWorld;
-    if (world->flags0B.byte & 4)
+    if (world->flags0B.bits.bit2)
     {
         return;
     }

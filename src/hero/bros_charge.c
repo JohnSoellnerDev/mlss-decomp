@@ -329,7 +329,7 @@ void random_jump_orbit_circle_a(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
-    if (obj->sprite->mirror.byte & 0x40)
+    if (obj->sprite->mirror.bits.flip)
         child->paramA4 += 0xC00;
     else
         child->paramA4 -= 0xC00;
@@ -566,7 +566,7 @@ void random_jump_orbit_circle_b(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 24;
-    if (obj->sprite->mirror.byte & 0x40)
+    if (obj->sprite->mirror.bits.flip)
         child->paramA4 += 0x998;
     else
         child->paramA4 -= 0x998;
@@ -900,7 +900,7 @@ void hold_orbit_arc_land_e(struct Actor *obj)
  * actor stops here. */
 void finish_if_pose_visible_g(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -911,7 +911,7 @@ void finish_if_pose_visible_g(struct Actor *obj)
  * state so the object stops here. */
 void finish_if_pose_visible_h(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;
@@ -1210,7 +1210,7 @@ void charge_release_orbit_circle_a(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
-    if ((obj->sprite->mirror.byte & 0x40) != 0)
+    if (obj->sprite->mirror.bits.flip)
         child->paramA4 += 0xC00;
     else
         child->paramA4 -= 0xC00;
@@ -1441,7 +1441,7 @@ void charge_release_orbit_circle_b(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 24;
-    if ((obj->sprite->mirror.byte & 0x40) != 0)
+    if (obj->sprite->mirror.bits.flip)
         child->paramA4 += 0x998;
     else
         child->paramA4 -= 0x998;
@@ -1506,7 +1506,6 @@ void step_end_action_a(struct Actor *obj)
 void charge_release_timer_start_orbit_b(struct Actor *obj)
 {
     struct Sprite *pose;
-    s32 flags;
 
     if (obj->mode & 0x38)
     {
@@ -1522,9 +1521,7 @@ void charge_release_timer_start_orbit_b(struct Actor *obj)
         obj->child->paramA4 = 0xA00;
         sprite_set_action(obj, 2, 0, 0);
         pose = obj->sprite;
-        flags = pose->flags.byte;
-        flags |= 0x10;
-        pose->flags.byte = flags;
+        pose->flags.bits.hold = 1;
         obj->state = charge_release_orbit_circle_b;
     }
 }
@@ -1563,7 +1560,6 @@ void step_end_action_b(struct Actor *obj)
 void charge_release_timer_start_orbit_a(struct Actor *obj)
 {
     struct Sprite *pose;
-    s32 flags;
 
     if (obj->mode & 0x38)
     {
@@ -1579,9 +1575,7 @@ void charge_release_timer_start_orbit_a(struct Actor *obj)
         obj->child->paramA4 = -0x1CC;
         sprite_set_action(obj, 2, 0, 0);
         pose = obj->sprite;
-        flags = pose->flags.byte;
-        flags |= 0x10;
-        pose->flags.byte = flags;
+        pose->flags.bits.hold = 1;
         obj->state = charge_release_orbit_circle_a;
     }
 }
@@ -1594,7 +1588,7 @@ void charge_release_end_action_if_busy(struct Actor *obj)
     {
         end_action(obj);
     }
-    else if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    else if (obj->sprite->flags.bits.animDone)
     {
         end_action(obj);
     }
@@ -1807,7 +1801,7 @@ void charge_release_arc_land_b(struct Actor *obj)
  * to its standing image 0x204D (action 0) and clears its state so it stops waiting. */
 void charge_release_finish_if_pose_visible_a(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -1818,7 +1812,7 @@ void charge_release_finish_if_pose_visible_a(struct Actor *obj)
  * with 0x2000 and clears the state so it stops waiting. */
 void charge_release_finish_if_pose_visible_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;
@@ -2033,7 +2027,7 @@ void hold_decay_orbit_step_a(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 22;
     centerH = obj->baseZ + 0x1600;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 22;
-    if ((obj->sprite->mirror.byte & 0x40) != 0)
+    if (obj->sprite->mirror.bits.flip)
         child->paramA4 += 0xC00;
     else
         child->paramA4 -= 0xC00;
@@ -2283,7 +2277,7 @@ void hold_decay_orbit_step_b(struct Actor *obj)
     child->posX = obj->baseX + (cosTable[tableIdx & 0xFF] / 64) * 24;
     centerH = obj->baseZ + 0x1A00;
     child->posZ = centerH + (gSineTable[tableIdx & 0xFF] / 64) * 24;
-    if (obj->sprite->mirror.byte & 0x40)
+    if (obj->sprite->mirror.bits.flip)
         child->paramA4 += 0x998;
     else
         child->paramA4 -= 0x998;
@@ -2429,7 +2423,7 @@ void hold_decay_end_action_if_busy(struct Actor *obj)
     {
         end_action(obj);
     }
-    else if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    else if (obj->sprite->flags.bits.animDone)
     {
         end_action(obj);
     }
@@ -2687,7 +2681,7 @@ void hold_decay_arc_land_b(struct Actor *obj)
  * clears the state so the actor stops here. */
 void hold_decay_finish_if_pose_visible_a(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x204D, 0);
         obj->state = NULL;
@@ -2698,7 +2692,7 @@ void hold_decay_finish_if_pose_visible_a(struct Actor *obj)
    clears the state so the actor stops here. Second half of hold_decay_arc_land_b. */
 void hold_decay_finish_if_pose_visible_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0x2000, 0);
         obj->state = NULL;

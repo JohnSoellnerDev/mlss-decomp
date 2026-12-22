@@ -187,7 +187,7 @@ void probe_sub_pair_target(struct Room *obj, u8 flag)
     obj->subA->state4 = 0xA8;
     sub1->state4 = 0xA8;
     sub0 = obj->subA;
-    entryOffset = ((sub0->slot33C.byte << 25)) >> 23;
+    entryOffset = (sub0->slot33C.byte << 25) >> 23;
     base = (u8 *)obj + 0x28;
     entry = *(struct PairEntry **)(base + entryOffset);
     targetX = entry->posX / 0x100;
@@ -725,7 +725,7 @@ L_post:
 
                 if (obj->subA->dir24.dir == 0 || obj->subA->dir24.dir == 6 || obj->subA->dir24.dir == 2)
                 {
-                    s32 tv, nx, ny;
+                    s32 nx, ny;
                     s32 px = obj->subA->posX;
 
                     nx = px + (obj->subA->dir24.dir == 2 ? obj->subA->field278 : -obj->subA->field278) / 2;

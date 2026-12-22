@@ -280,10 +280,10 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
             return;
         }
         OBJ_PENDING_SPRITE(obj)->unkE = ((struct MainObj *)obj)->sprite->unkE;
-        (OBJ_PENDING_SPRITE(obj))->unk1F.bits.prio0 = (((struct MainObj *)obj)->sprite)->unk1F.bits.prio0;
-        (OBJ_PENDING_SPRITE(obj))->unk1F.bits.prio1 = (((struct MainObj *)obj)->sprite)->unk1F.bits.prio1;
-        (OBJ_PENDING_SPRITE(obj))->unk1F.bits.prio2 = (((struct MainObj *)obj)->sprite)->unk1F.bits.prio2;
-        (OBJ_PENDING_SPRITE(obj))->unk1F.bits.prio3 = (((struct MainObj *)obj)->sprite)->unk1F.bits.prio3;
+        OBJ_PENDING_SPRITE(obj)->unk1F.bits.prio0 = ((struct MainObj *)obj)->sprite->unk1F.bits.prio0;
+        OBJ_PENDING_SPRITE(obj)->unk1F.bits.prio1 = ((struct MainObj *)obj)->sprite->unk1F.bits.prio1;
+        OBJ_PENDING_SPRITE(obj)->unk1F.bits.prio2 = ((struct MainObj *)obj)->sprite->unk1F.bits.prio2;
+        OBJ_PENDING_SPRITE(obj)->unk1F.bits.prio3 = ((struct MainObj *)obj)->sprite->unk1F.bits.prio3;
         swap = OBJ_PENDING_SPRITE(obj);
         OBJ_PENDING_SPRITE(obj) = ((struct MainObj *)obj)->sprite;
         ((struct MainObj *)obj)->sprite = swap;
@@ -576,7 +576,6 @@ void obj_step_anim(u8 *obj, u32 frame)
 void obj_clear_mask_if_timer(u8 *obj)
 {
     struct ObjTimer *o;
-    int f;
 
     o = (struct ObjTimer *)obj;
     if (o->timer340 != 0)

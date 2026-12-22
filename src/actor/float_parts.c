@@ -46,24 +46,24 @@ void spawn_five_children(struct Actor *body)
     struct Actor *part;
 
     part = obj_spawn_linked(body, 0x40EA, NULL);
-    part->flags.byte |= 1;
-    part->flags.byte |= 8;
+    part->flags.bits.bit0 = 1;
+    part->flags.bits.bit3 = 1;
     part->drawDepth = body->drawDepth - 1;
     part = obj_spawn_linked(body, 0x40EB, NULL);
-    part->flags.byte |= 1;
-    part->flags.byte |= 8;
+    part->flags.bits.bit0 = 1;
+    part->flags.bits.bit3 = 1;
     part->drawDepth = body->drawDepth - 2;
     part = obj_spawn_linked(body, 0x40EC, NULL);
-    part->flags.byte |= 1;
-    part->flags.byte |= 8;
+    part->flags.bits.bit0 = 1;
+    part->flags.bits.bit3 = 1;
     part->drawDepth = body->drawDepth - 3;
     part = obj_spawn_linked(body, 0x40ED, NULL);
-    part->flags.byte |= 1;
-    part->flags.byte |= 8;
+    part->flags.bits.bit0 = 1;
+    part->flags.bits.bit3 = 1;
     part->drawDepth = body->drawDepth - 4;
     part = obj_spawn_linked(body, 0x40EE, NULL);
-    part->flags.byte |= 1;
-    part->flags.byte |= 8;
+    part->flags.bits.bit0 = 1;
+    part->flags.bits.bit3 = 1;
     part->drawDepth = body->drawDepth - 5;
 }
 
@@ -92,7 +92,7 @@ void start_child_chain(struct Actor *body)
     u32 *srcA4;
     u8 *bits;
 
-    if (body->sprite->flags.byte & 0x8)
+    if (body->sprite->flags.bits.animDone)
     {
         if (body->child == NULL)
         {
@@ -112,7 +112,7 @@ void start_child_chain(struct Actor *body)
             offset = 0;
             for (;;)
             {
-                if (child->child == NULL || (child->child)->state != NULL)
+                if (child->child == NULL || child->child->state != NULL)
                 {
                     b1 = cursor[0];
                     row1 = table + 1;
@@ -258,7 +258,7 @@ void place_beside_partner(struct Actor *body)
  * take over. */
 void clear_state_if_sprite_active(struct Actor *body)
 {
-    if (body->sprite->flags.byte & 0x8)
+    if (body->sprite->flags.bits.animDone)
     {
         body->state = NULL;
     }
@@ -326,7 +326,7 @@ void anim_stop_if_sprite_active(struct Actor *body)
 {
     /* Waits for the sprite's animation to end (bit 3, "visible" in the pose flags); then stops the action
      * and clears the state. */
-    if (body->sprite->flags.byte & 0x8)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0, 0, 0);
         body->state = NULL;
@@ -341,7 +341,7 @@ void float_parts_spawn_part_child(struct Actor *body)
 {
     struct Actor *child;
 
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.bits.animDone)
     {
         set_slot_value(0x8B, -1);
         set_slot_value(0x8C, -1);
@@ -351,7 +351,7 @@ void float_parts_spawn_part_child(struct Actor *body)
                           body->baseZ / 0x100, 1, 1);
         child->child = body->child;
         body->child = child;
-        *((u8 *)child + 0x79) |= 1; /* child->flags */
+        child->flags.bits.bit0 = 1; /* child->flags */
         child->param9C = 0;
         child->node = sprite_node_take();
         child->node->sprite = child->sprite;
@@ -487,7 +487,7 @@ void spawn_small_child(struct Actor *body)
     struct Actor *orbit;
     s32 minusOne;
 
-    if ((body->sprite->flags.byte & 8) != 0)
+    if (body->sprite->flags.bits.animDone)
     {
         minusOne = -1;
         set_slot_value(0x8B, minusOne);
@@ -606,7 +606,7 @@ void orbit_parts_gentle(struct Actor *body)
  * on_arrive. */
 void pose_update_a(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         on_arrive(body);
     }
@@ -623,7 +623,7 @@ s32 enter_start_anim4_fx_a(struct Actor *body)
 /* Arrival check for a body: once its sprite's current animation has finished, run on_arrive. */
 void pose_update_b(struct Actor *body)
 {
-    if (body->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (body->sprite->flags.bits.animDone)
     {
         on_arrive(body);
     }
@@ -686,12 +686,12 @@ void spawn_child_and_stop(struct Actor *body)
  * pair_wait_then_spawn_small. */
 void start_pair_anims_a(struct Actor *body)
 {
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0, 0x410A, 0);
         sprite_set_action(body->child, 0, 0x410B, 0);
         body->sprite->flags.bits.mode = 0;
-        (body->child)->sprite->flags.bits.mode = 0;
+        body->child->sprite->flags.bits.mode = 0;
         body->timer = 0x32;
         body->state = pair_wait_then_spawn_small;
     }
@@ -702,12 +702,12 @@ void start_pair_anims_a(struct Actor *body)
    no wait. start_pair_anims_a does the same with a 0x32-frame wait before spawning the small child. */
 void start_pair_anims_b(struct Actor *body)
 {
-    if (body->sprite->flags.byte & 8)
+    if (body->sprite->flags.bits.animDone)
     {
         sprite_set_action(body, 0, 0x410A, 0);
         sprite_set_action(body->child, 0, 0x410B, 0);
         body->sprite->flags.bits.mode = 0;
-        (body->child)->sprite->flags.bits.mode = 0;
+        body->child->sprite->flags.bits.mode = 0;
         body->timer = 0;
         body->state = pair_wait_then_spawn_part;
     }
@@ -800,7 +800,7 @@ void hero_helper_spawn(struct Actor *body)
     s32 waitTicks;
     s32 slot;
 
-    if ((body->sprite->flags.byte & 8) != 0 && body->sprite->anim == 9)
+    if (body->sprite->flags.bits.animDone && body->sprite->anim == 9)
     {
         sprite_set_action(body, 10, 0, 0);
         body->sprite->flags.bits.mode = 0;
@@ -852,11 +852,11 @@ void hero_pair_link(struct Actor *body)
         heroA = &gWorld->slots[HERO_SLOT_A]->body;
         heroB = &gWorld->slots[HERO_SLOT_B]->body;
         /* keep waiting while an attachment is still growing */
-        if (HERO_ON_FIELD(heroA->mode) && (heroA->child)->state != NULL)
+        if (HERO_ON_FIELD(heroA->mode) && heroA->child->state != NULL)
         {
             return;
         }
-        if (HERO_ON_FIELD(heroB->mode) && (heroB->child)->state != NULL)
+        if (HERO_ON_FIELD(heroB->mode) && heroB->child->state != NULL)
         {
             return;
         }

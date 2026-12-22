@@ -70,7 +70,7 @@ struct E080Obj *obj_init_e080(struct E080Obj *obj, u32 initArg, u16 kind)
     obj->overlay->unkE = 0x13;
 
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f0 = (sprite->unk1F.byte << 30) >> 30;
+    obj->overlay->unk1F.bits.f0 = sprite->unk1F.bits.f0;
     sprite = obj_get_sprite(obj);
     obj->overlay->unk1F.bits.f2 = (sprite->unk1F.byte & 0xC) >> 2;
     sprite = obj_get_sprite(obj);
@@ -184,7 +184,7 @@ u32 obj_behavior_e060(struct Leaper *obj, u32 ctx, u16 gravity, u32 unused3, u8 
                 }
                 else if (obj->splash->unk12.byte & 8)
                 {
-                    obj->splash->unk12.byte |= 0x20;
+                    obj->splash->unk12.bits.bit5 = 1;
                 }
             }
             if (gGamePtr->charA->x - obj->posX > 0)

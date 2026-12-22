@@ -700,7 +700,7 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
     *(u16 *)0x02000000 = 0;
     scene->flags = 0;
 
-    mode = ((gGameMode[0] << 27)) >> 27;
+    mode = (gGameMode[0] << 27) >> 27;
     if (mode > 5)
     {
         scene->stateIndex = 1;
@@ -858,9 +858,6 @@ void *scene_init_display(void *obj, u32 kind, const void *table)
    REG_DISPCNT at 0x02000000) to OBJ 1D mapping only, frees the tile sets and removes the task. */
 void scene_teardown(struct SceneState *state, u32 task)
 {
-    s32 flagsByte;
-    s32 mask;
-
     state->sceneTable = (void *)gSceneTable08cdde80;
     slot_reset(0);
     set_irq_callback(2, NULL);
@@ -882,10 +879,7 @@ void scene_teardown(struct SceneState *state, u32 task)
     }
     heap_free(gIrisHblankBuf);
     gSys.bgPalDirty = 0xFFFF;
-    flagsByte = *(((u8 *)&gSys) + 0x888);
-    mask = ~0x20;
-    mask &= flagsByte;
-    *(((u8 *)&gSys) + 0x888) = mask;
+    gSys.oamSwap = 0;
     set_flags_2_3((u8 *)state->x14);
     obj_run_callbacks();
     *(u16 *)0x02000000 = DISPCNT_OBJ_1D_MAP;
@@ -1808,7 +1802,7 @@ u32 obj_mode_switch(struct HeroObj *hero, void *ctx, u16 speed, u32 arg3, u8 msg
         void *sprite;
         u16 hurtFlag;
         notHurt = hero->flags ^ CHAR_FLAG_HURT;
-        if (((((u16)notHurt)) & CHAR_FLAG_HURT) != 0)
+        if ((((u16)notHurt) & CHAR_FLAG_HURT) != 0)
         {
             hurtFlag = CHAR_FLAG_HURT;
             hero->flags = hero->flags | hurtFlag;
@@ -1895,7 +1889,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
                 angle = -view_angle(view, hero->x - 0x800, hero->x + 0x800);
             else if (hero->heroId == 1)
                 angle = -view_angle(view, hero->x - 0x400, hero->x + 0x400);
-            (obj_get_sprite((struct TransObj *)hero))->rotation = angle << 8;
+            obj_get_sprite((struct TransObj *)hero)->rotation = angle << 8;
         }
         break;
     case HERO_STATE_AIR:
@@ -1927,7 +1921,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
         hero->unk14 = 0;
         hero->unk1C = 0;
         hero->unk20 = 0;
-        (obj_get_sprite((struct TransObj *)hero))->rotation = hero->baseSprite->rotation - 0x100;
+        obj_get_sprite((struct TransObj *)hero)->rotation = hero->baseSprite->rotation - 0x100;
         break;
     case 5:
         hero->state = 6;
@@ -1936,7 +1930,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
     {
         s32 floorY;
 
-        (obj_get_sprite((struct TransObj *)hero))->rotation = 0;
+        obj_get_sprite((struct TransObj *)hero)->rotation = 0;
         hero->unk14 = 0;
         floorY = hero->floorY;
         if (hero->y > floorY)
@@ -1975,7 +1969,7 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
         if (timer < 0)
         {
             hero->flags &= ~CHAR_FLAG_HURT;
-            (obj_get_sprite((struct TransObj *)hero))->flags.bits.refresh = 0;
+            obj_get_sprite((struct TransObj *)hero)->flags.bits.refresh = 0;
         }
         else if (timer <= 0x45)
         {
@@ -1983,9 +1977,9 @@ u32 obj_tick_state(struct HeroObj *hero, void *view, s16 speed, u32 childArg)
             /* the hero blinks: its sprite's refresh flag (the old view called it "hidden") flips every 8
              * frames */
             if (hero->hurtTimer & 8)
-                (obj_get_sprite((struct TransObj *)hero))->flags.bits.refresh = 0;
+                obj_get_sprite((struct TransObj *)hero)->flags.bits.refresh = 0;
             else
-                (obj_get_sprite((struct TransObj *)hero))->flags.bits.refresh = 1;
+                obj_get_sprite((struct TransObj *)hero)->flags.bits.refresh = 1;
         }
     }
     return 0;

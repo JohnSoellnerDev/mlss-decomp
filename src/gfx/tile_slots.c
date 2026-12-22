@@ -36,7 +36,7 @@ struct PartObj *init_sprite_object(struct PartObj *obj)
     tilemap = heap_alloc_raw(1, TILE_WINDOW_MAP_SIZE, gSpriteObjectTag);
     win->tilemap = (u16 *)tilemap;
     MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, tilemap, TILE_WINDOW_MAP_SIZE);
-    MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, (u8 *)win, sizeof(win->slots));
+    MEM_ROUTINE(void (*)(u32, u8 *, u32), iwram_fill)(0, (u8 *)win, sizeof win->slots);
     win->dirtySpans = NULL;
     spans = win->freeSpans = win->spanPool;
     for (i = TILE_WINDOW_SPAN_COUNT - 2; i >= 0; i--)

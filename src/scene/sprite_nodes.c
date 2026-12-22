@@ -262,8 +262,8 @@ void obj_list_pass_0a8c(void)
                     earlier = list->first;
                     while (earlier != obj)
                     {
-                        if (!(earlier->flags.byte & 0x20) &&
-                            (earlier->b1E.byte & 0xF) == (obj->b1E.byte & 0xF) &&
+                        if (!earlier->flags.bits.refresh &&
+                            earlier->b1E.bits.tileBank == obj->b1E.bits.tileBank &&
                             ((struct ObjId1A *)&earlier->unk1A)->lo == ((struct ObjId1A *)&obj->unk1A)->lo &&
                             ((struct ObjId1A *)&earlier->unk1A)->hi == ((struct ObjId1A *)&obj->unk1A)->hi &&
                             earlier->unk22 == obj->unk22 && *(u32 *)&earlier->unk04 == *(u32 *)&obj->unk04 &&
@@ -302,8 +302,8 @@ void obj_list_pass_0a8c(void)
                         earlier = list->first;
                         while (earlier != obj)
                         {
-                            if (*earlier->block48 == 0 && !(earlier->flags.byte & 0x20) &&
-                                (earlier->b1E.byte & 0xF) == (obj->b1E.byte & 0xF) &&
+                            if (*earlier->block48 == 0 && !earlier->flags.bits.refresh &&
+                                earlier->b1E.bits.tileBank == obj->b1E.bits.tileBank &&
                                 earlier->unk18 == obj->unk18 && earlier->unk1A == obj->unk1A &&
                                 earlier->unk22 == obj->unk22)
                             {

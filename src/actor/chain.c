@@ -56,11 +56,11 @@ void obj_begin_chain(struct Actor *obj)
     struct ActorPart *ownerPart;
     s32 i;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         child = obj_spawn(obj->part, 0x40D9, obj->posX / 0x100 - 8, obj->posY / 0x100,
-                          obj->posZ / 0x100 + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+                          obj->posZ / 0x100 + 0x18, obj->sprite->mirror.bits.flip, 1);
         obj->child = child;
         child->dx = 0;
         child->flags.bits.bit0 = 1;
@@ -292,7 +292,7 @@ void obj_chain_cull(struct Actor *obj)
 {
     s32 t;
 
-    if ((((obj->owner)->mode & 0x80) == 0) && (obj->owner)->posZ == 0)
+    if (((obj->owner->mode & 0x80) == 0) && obj->owner->posZ == 0)
     {
         partner_link_update(obj, obj->owner, 0xFF);
     }
@@ -334,7 +334,7 @@ void obj_chain_wait(struct Actor *obj)
    from placing (paramA0 = 1) and moves it to obj_place_and_notify. */
 u32 obj_check_target_slot(struct Actor *obj)
 {
-    if ((obj->owner)->part->slot == -1)
+    if (obj->owner->part->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -351,7 +351,7 @@ u32 obj_check_target_slot(struct Actor *obj)
    random 2 or 3, and the object waits for the ready action 2 state. */
 u32 step_random_wait_ready(struct Actor *obj)
 {
-    if ((obj->owner)->part->slot == -1)
+    if (obj->owner->part->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -391,7 +391,7 @@ void obj_timer_place_a(struct Actor *obj)
 /* When the pose's flag bit 3 is set, switches the sprite to action 0xB and starts obj_begin_chain. */
 void obj_pose_action_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->state = obj_begin_chain;
@@ -402,7 +402,7 @@ void obj_pose_action_b(struct Actor *obj)
  * position (0x100 units), starts sound 0x10A at its last volume, and moves on to obj_pose_action_b. */
 void obj_place_and_notify(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x105D, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -426,7 +426,7 @@ void chain_obj_wait_ready_action2(struct Actor *obj)
    target (0x7000, 0x6800) and sets the state that waits for it to arrive. */
 void obj_motion_fast_start(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         obj->targetX = 0x7000;
         obj->targetY = 0x6800;
@@ -462,7 +462,7 @@ void chain_obj_index_wait_action4(struct Actor *obj)
    frames, then hands over to obj_timer_action6. */
 void obj_timer_action5(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         if (obj->param9C == 0)
         {
@@ -507,7 +507,7 @@ void obj_spawn_child_11c(struct Actor *obj)
 {
     struct Actor *child;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x12AB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -548,9 +548,9 @@ void obj_alloc_anim(struct Actor *obj)
     for (i = 1; i <= 4; i++)
     {
         gChainNodePosTable[i][0] =
-            (obj->owner)->part->targetX / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][0];
+            obj->owner->part->targetX / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][0];
         gChainNodePosTable[i][1] =
-            (obj->owner)->part->targetY / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][1];
+            obj->owner->part->targetY / 0x100 + gAnimOffsetTableA[obj->paramA8][i - 1][1];
     }
     init_anim_record(gBuildAnimRecord, gChainNodePosTable, 5, gAnimTableSpeed[obj->paramA8]);
     obj->state = obj_poll_anim;
@@ -623,7 +623,7 @@ u32 obj_unlink_end(struct Actor *obj)
  * moves the object to wait_for_index. Does nothing while the flag is clear. */
 void obj_idle_action8(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         set_slot_value(0xD8, -1);
         sprite_set_action(obj, 8, 0, 0);
@@ -635,7 +635,7 @@ void obj_idle_action8(struct Actor *obj)
  * paramA8 is a random 0-2. Then it waits for its place (obj_wait_ready_place). Returns 1 (done). */
 u32 obj_random_action(struct Actor *obj)
 {
-    if ((obj->owner)->part->slot == -1)
+    if (obj->owner->part->slot == -1)
     {
         obj->param9C = 0;
     }
@@ -683,7 +683,7 @@ void obj_wait_ready_place(struct Actor *obj)
  * point (0xC0, 0xD0) at the object's base height; then waits in obj_index_wait_action5. */
 void obj_motion_slow_start(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
         obj->targetX = 0xC0 << 7;
@@ -720,7 +720,7 @@ void obj_index_wait_action5(struct Actor *obj)
    and sound 0xAE, then hands the object over to obj_spawn_child_11c. */
 void obj_timer_action6_spawn(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         s32 timer = obj->timer;
 
@@ -742,7 +742,7 @@ void obj_timer_action6_spawn(struct Actor *obj)
  */
 void obj_motion_from_owner(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         struct Actor *owner = obj->owner;
 
@@ -779,7 +779,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
     s32 frames;
     s32 curve;
 
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         if (obj->param9C == 0)
         {
@@ -890,7 +890,7 @@ void obj_action_a_timer(struct Actor *obj)
 {
     /* Once the pose's active flag is set, play sprite action 0xA and wait 3 ticks
        in obj_timer_effect_b before the effect goes off. */
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->timer = 3;
@@ -983,7 +983,7 @@ void obj_counter_release(struct Actor *obj)
  */
 void obj_timer_effect_b(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         s32 timer = obj->timer;
 
@@ -1003,7 +1003,7 @@ void obj_timer_effect_b(struct Actor *obj)
 /* While the object's pose has flag 8 set, plays sprite action 7 and moves it on to obj_drift_left. */
 void obj_action7_wait(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
         obj->state = obj_drift_left;
@@ -1039,7 +1039,7 @@ u32 obj_query_effect(struct Actor *obj, struct Actor *partner, u32 kind)
    object over to its timer state (3 frames) that then runs obj_query_effect. */
 void obj_effect_action_c(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         effect_from_table_obj(obj, 0x1485);
@@ -1087,7 +1087,7 @@ void obj_countdown_then_action1(struct Actor *obj)
 /* Once the pose's animation is done, plays sprite action 0 and moves on to set_targets_from_record. */
 void obj_pose_active_action0_ext(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0, 0, 0);
         obj->state = set_targets_from_record;
@@ -1098,7 +1098,7 @@ void obj_pose_active_action0_ext(struct Actor *obj)
    object switches to action 0xD and the obj_pose_active_action0_ext state. */
 void parts_obj_pose_active_timer_action_d(struct Actor *obj)
 {
-    if (obj->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (obj->sprite->flags.bits.animDone)
     {
         s32 timeLeft = obj->timer;
 

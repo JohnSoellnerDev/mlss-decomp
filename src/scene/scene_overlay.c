@@ -135,10 +135,9 @@ struct OverlayObj *overlay_init(struct OverlayObj *obj, u8 kind, const void *tag
     sys = (u8 *)&gSys;
     ((struct ByteBits *)&sys[0x889])->b0 = 0;
     obj->flags34.bits.hasSave = save_slot_in_use();
-    obj->save40 =
-        obj->flags34.bits.hasSave
-            ? &((struct OverlaySaveFile *)gSaveImageBuf)->slots[(gSaveSlotCtl.word << 28) >> 30].data[4]
-            : NULL;
+    obj->save40 = obj->flags34.bits.hasSave
+                      ? &((struct OverlaySaveFile *)gSaveImageBuf)->slots[gSaveSlotCtl.bits.slot].data[4]
+                      : NULL;
     obj->style35 = style;
     obj->selMin37 = !obj->flags34.bits.hasSave;
     obj->selMax38 = 1;
@@ -499,7 +498,7 @@ void overlay_update(struct OverlayObj *obj)
             obj->timer1C = 0x10;
             set_slot_fields(1, 0, 0x20);
             set_slot_value(10, -1);
-            obj->state = (obj->sel36 == 0) ? (3) : (4);
+            obj->state = (obj->sel36 == 0) ? 3 : 4;
         }
         else
         {
@@ -564,8 +563,7 @@ void overlay_update(struct OverlayObj *obj)
             ((void (*)(u32, void *, u32))gMemRoutines)(0, gSaveData, 0x570);
             load_save_slot();
             state_load();
-            set_sys24_request(
-                ((struct SaveFile *)gSaveImageBuf)->slots[(gSaveSlotCtl.word << 28) >> 30].playTime);
+            set_sys24_request(((struct SaveFile *)gSaveImageBuf)->slots[gSaveSlotCtl.bits.slot].playTime);
             link_window_open(1);
             return;
         }
@@ -870,7 +868,7 @@ void scene_step(struct LogoScene *obj)
             gSys.bgPalDirty = 0xFFFF;
             gBg0CntShadow = 0x1D0C;
             sprite_update_cd0(obj->sprite48);
-            obj->sprite48->flags.byte |= 0x10;
+            obj->sprite48->flags.bits.hold = 1;
             obj->unk1C = 0x10;
             obj->flags0 = 4;
         }
@@ -1089,7 +1087,7 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
     *digitsSlot = set_obj_digits(heap_alloc2(0x24, 0, gDigitsObjTag, 0), 8, gDigitsObjTag,
                                  *((u32 *)gResetInfo), gResetInfo[4]);
     ((struct TextBoxObj *)(*digitsSlot))->owner14 = (u8 *)obj;
-    obj->cursor = (mode != 0) ? (mode - 1) : (0);
+    obj->cursor = (mode != 0) ? (mode - 1) : 0;
     obj->menuAnim = 0;
     obj->timer = 0x10;
     obj->closing = 0;
@@ -1195,8 +1193,7 @@ void scene_reset_sprites(struct MapScene *obj)
     obj->sprites[5]->unk1F.bits.prio1 = 1;
     obj->sprites[5]->unkE = 2;
     {
-        u8 m = obj->sprites[5]->flags.byte;
-        obj->sprites[5]->flags.byte = m | 0x10;
+        obj->sprites[5]->flags.bits.hold = 1;
     }
     sprite_update_cd0(obj->sprites[5]);
     obj->x = 0x7800;
@@ -1421,7 +1418,7 @@ void map_scene_update(struct MapScene *obj)
                     }
                     break;
                 case 1:
-                    if (obj->sprites[5]->flags.byte & SPRITE_ANIM_DONE)
+                    if (obj->sprites[5]->flags.bits.animDone)
                     {
                         obj_load_record((struct Sprite *)obj->sprites[5], 2, 0, NULL, 0);
                         obj->sprites[5]->flags.bits.mode = 1;
@@ -1429,7 +1426,7 @@ void map_scene_update(struct MapScene *obj)
                     }
                     break;
                 case 2:
-                    if (obj->sprites[5]->flags.byte & SPRITE_ANIM_DONE)
+                    if (obj->sprites[5]->flags.bits.animDone)
                     {
                         obj_load_record((struct Sprite *)obj->sprites[5], 3, 0, NULL, 0);
                         obj->sprites[5]->flags.bits.mode = 1;
@@ -1437,7 +1434,7 @@ void map_scene_update(struct MapScene *obj)
                     }
                     break;
                 case 3:
-                    if (obj->sprites[5]->flags.byte & SPRITE_ANIM_DONE)
+                    if (obj->sprites[5]->flags.bits.animDone)
                     {
                         obj_load_record((struct Sprite *)obj->sprites[5], 4, 0, NULL, 0);
                         *(u16 *)0x02000000 |= 0x400;
@@ -1499,7 +1496,7 @@ void map_scene_update(struct MapScene *obj)
                     }
                     break;
                 case 5:
-                    if (obj->sprites[5]->flags.byte & SPRITE_ANIM_DONE)
+                    if (obj->sprites[5]->flags.bits.animDone)
                     {
                         vu16 *bg;
 
@@ -1703,7 +1700,7 @@ void map_scene_update(struct MapScene *obj)
                     }
                     break;
                 case 7:
-                    if (obj->sprites[5]->flags.byte & SPRITE_ANIM_DONE)
+                    if (obj->sprites[5]->flags.bits.animDone)
                     {
                         obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
                         obj->parts[0] = -1;
@@ -1781,7 +1778,7 @@ void map_scene_update(struct MapScene *obj)
                         obj->y68 -= 0x600;
                     break;
                 case 2:
-                    if (obj->sprites[1]->flags.byte & SPRITE_ANIM_DONE)
+                    if (obj->sprites[1]->flags.bits.animDone)
                     {
                         obj_load_record(obj->sprites[1], 0xD, 0, NULL, 0);
                         obj_load_record(obj->sprites[7], 0, 0, NULL, 0);
@@ -1905,14 +1902,14 @@ void map_scene_update(struct MapScene *obj)
     switch (obj->menuAnim)
     {
     case 0:
-        if (obj->sprites[7]->flags.byte & SPRITE_ANIM_DONE)
+        if (obj->sprites[7]->flags.bits.animDone)
         {
             obj_load_record(obj->sprites[7], obj->cursor * 3 + 1, 0, NULL, 0);
             obj->menuAnim = 1;
         }
         break;
     case 2:
-        if (obj->sprites[7]->flags.byte & SPRITE_ANIM_DONE)
+        if (obj->sprites[7]->flags.bits.animDone)
         {
             obj_load_record(obj->sprites[7], obj->cursor * 3, 0, NULL, 0);
             obj->menuAnim = 0;

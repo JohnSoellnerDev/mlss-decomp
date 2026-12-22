@@ -967,7 +967,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
                     sub->rate4 = (sub->ptr294->frame == 3) ? 6 : 7;
             }
         }
-        if (sub->ptr294->flags.byte & SPRITE_ANIM_DONE)
+        if (sub->ptr294->flags.bits.animDone)
             sub->rate4 = 7;
         if (sub->rate4 == 5)
             break;
@@ -1040,7 +1040,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         set_slot_value(sub->bank54 == 0 ? 0x9C : 0x9A, -1);
         break;
     case 11:
-        if (!(sub->ptr294->flags.byte & SPRITE_ANIM_DONE))
+        if (!sub->ptr294->flags.bits.animDone)
             break;
         if (find_obj_contact((struct TileObj *)sub, 1, (struct TileObj **)obj->subs, obj->range10B) ||
             probe_obj_cells((struct TileObj *)sub, 1))
@@ -1053,7 +1053,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         sub->aux36C->flags.bits.mode = 1;
         break;
     case 12:
-        if (sub->aux36C->anim == 5 && (sub->aux36C->flags.byte & SPRITE_ANIM_DONE))
+        if (sub->aux36C->anim == 5 && sub->aux36C->flags.bits.animDone)
             obj_load_record(sub->aux36C, 6, 0, NULL, 0);
         if (sub->count355 != 0 && --sub->count355 == 0)
         {
@@ -1062,7 +1062,7 @@ void update_sub_state(struct FollowObj *obj, struct FollowObj *sub)
         }
         break;
     case 0x3E:
-        if (!(sub->ptr294->flags.byte & SPRITE_ANIM_DONE))
+        if (!sub->ptr294->flags.bits.animDone)
             break;
         ((struct Bits214 *)sub)->low3 = 2;
         ((struct Bits24 *)sub)->low3 = 5;
@@ -1446,7 +1446,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     break;
                 case 1:
                     obj->subB->field239 = obj->subB->sprite->prio20 = obj->flagsFB >> 3;
-                    if ((obj->state246.byte & 0x1C) == 0xC)
+                    if (obj->state246.bits.mode == 3)
                     {
                         obj_enter_stage4_slot((struct FieldObj *)obj->subB, (obj->flagsFB >> 2) & 1);
                         ((struct Bit6Bits *)&obj->subA->flags351)->bit6 = 1;
@@ -1456,7 +1456,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     break;
                 case 2:
                     obj->subB->field239 = obj->subB->sprite->prio20 = obj->flagsFB >> 3;
-                    if ((obj->state246.byte & 0x1C) == 0xC)
+                    if (obj->state246.bits.mode == 3)
                     {
                         obj_enter_stage4_aux((struct FieldObj *)obj->subB);
                         ((struct Bit6Bits *)&obj->subA->flags351)->bit6 = 1;
@@ -1476,7 +1476,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                     break;
                 case 3:
                     obj->subB->field239 = obj->subB->sprite->prio20 = obj->flagsFB >> 3;
-                    if ((obj->state246.byte & 0x1C) == 0xC)
+                    if (obj->state246.bits.mode == 3)
                         pair_b_jump_onto_a_40(obj);
                     else
                         pair_start_state_1d(obj);
@@ -1747,7 +1747,7 @@ void pair_turn_and_sample(struct Room *pair, u32 leadB)
 
     if (!(pair->flags208 & 0x10))
         return;
-    pair->speed240 = (pair->state246.byte & 0x1C) == 0x10 ? 0x1400 : 0x1000;
+    pair->speed240 = pair->state246.bits.mode == 4 ? 0x1400 : 0x1000;
     ((struct Bits8 *)&pair->flags20B)->b2 = leadB;
     if (leadB == 0)
     {
@@ -1928,7 +1928,7 @@ void follow_anchor(struct Room *obj, u32 allowMove)
     spacing = obj->speed240;
     spotX += gSineTable[spotAngle] * spacing / 0x4000;
     spotY -= gCosineTable[spotAngle] * spacing / 0x4000;
-    if ((obj->state246.byte & 0x1C) == 0)
+    if (obj->state246.bits.mode == 0)
         ((struct Bits8 *)&obj->flags208)->b0 = 1;
     else
         ((struct Bits8 *)&obj->flags208)->b0 = 0;

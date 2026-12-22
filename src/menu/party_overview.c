@@ -183,7 +183,7 @@ u16 *draw_cursor_row(struct ListWindow *obj, u16 *oam)
             u16 cur[6] = { bro->maxHpBase, bro->def, bro->stache, bro->maxBpBase, bro->pow, bro->speed };
             u16 max[6];
 
-            memcpy(max, gMaxValueTable, sizeof(max));
+            memcpy(max, gMaxValueTable, sizeof max);
             if (obj->cursor == 0 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind > 3 &&
                 gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind <= 9)
             {
@@ -244,7 +244,7 @@ u16 *obj_draw_list(struct ListWindow *obj, u16 *oam)
 
     for (i = 0; i < 2; i++)
     {
-        memcpy(tiles, gListRowTileTable, sizeof(tiles));
+        memcpy(tiles, gListRowTileTable, sizeof tiles);
         if (obj->cursor == 0 && gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind > 3 &&
             gItemTable[obj->items[obj->slots[obj->cursor] & 0x7F]].kind <= 9)
         {

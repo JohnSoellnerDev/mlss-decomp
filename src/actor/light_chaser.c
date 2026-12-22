@@ -297,7 +297,7 @@ struct E100Obj *obj_init_e100(struct E100Obj *obj, u32 initArg, u16 kind)
     obj->overlay->unkE = 0x13;
 
     sprite = obj_get_sprite(obj);
-    obj->overlay->unk1F.bits.f0 = (sprite->unk1F.byte << 30) >> 30;
+    obj->overlay->unk1F.bits.f0 = sprite->unk1F.bits.f0;
     sprite = obj_get_sprite(obj);
     obj->overlay->unk1F.bits.f2 = (sprite->unk1F.byte & 0xC) >> 2;
     sprite = obj_get_sprite(obj);

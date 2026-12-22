@@ -1549,7 +1549,6 @@ void obj_wait_children_done(struct GroupObj *obj)
  * when flags bit 0 is set. The register variable pins the group in r5, which the match needs. */
 void obj_run_children3_free(struct GroupObj *group, u32 flags)
 {
-    struct GroupObj *parent;
     register struct GroupObj **slot asm("r4") = (struct GroupObj **)(&group->unk4);
     obj_run_behavior(group->unk4);
     obj_run_behavior(slot[1]);

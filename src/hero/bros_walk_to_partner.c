@@ -187,7 +187,7 @@ void hero_a_move_to_partner_target(struct Actor *body)
     heroA = &hero->body;
     target = body->owner;
     /* sprite flags bit 3: the animation has finished */
-    if (heroA->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (heroA->sprite->flags.bits.animDone)
     {
         set_slot_value(0x2B, -1);
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
@@ -369,7 +369,7 @@ void hero_a_arm_full_step(struct Actor *body)
     struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_A];
-    if ((hero->body.sprite)->flags.byte & SPRITE_ANIM_DONE)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -486,7 +486,7 @@ void hero_pair_place_finish_t3cc(struct Actor *body)
 
     hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
-    if (hero_a->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (hero_a->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(hero_a))
         {
@@ -590,7 +590,7 @@ void hero_a_begin_step_rate6(struct Actor *body)
     struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_A];
-    if ((hero->body.sprite)->flags.byte & SPRITE_ANIM_DONE)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -779,7 +779,7 @@ void hero_a_end_anim_clear(struct Actor *body)
 
     hero = gWorld->slots[HERO_SLOT_A];
     heroBody = &hero->body;
-    if (heroBody->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (heroBody->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(heroBody))
         {
@@ -1033,7 +1033,7 @@ void hero_b_move_to_partner_target(struct Actor *body)
     s32 height;
 
     /* sprite flags bit 3: the animation has finished */
-    if ((body_b->sprite->flags.byte & SPRITE_ANIM_DONE) != 0)
+    if (body_b->sprite->flags.bits.animDone)
     {
         set_slot_value(0x2B, -1);
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
@@ -1191,7 +1191,7 @@ void hero_b_arm_full_step(struct Actor *body)
     struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_B];
-    if ((hero->body.sprite)->flags.byte & SPRITE_ANIM_DONE)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -1322,7 +1322,7 @@ void hero_pair_place_both_finish_t399(void)
     bodyA = &heroA->body;
     heroB = gWorld->slots[HERO_SLOT_B];
     bodyB = &heroB->body;
-    if (bodyB->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (bodyB->sprite->flags.bits.animDone)
     {
         // Hero A: place at the target and start moving.
         if (ACTOR_ACTIVE(bodyA))
@@ -1446,7 +1446,7 @@ void hero_b_begin_step_rate6(struct Actor *body)
     struct ActorPart *hero;
 
     hero = gWorld->slots[HERO_SLOT_B];
-    if ((hero->body.sprite)->flags.byte & SPRITE_ANIM_DONE)
+    if (hero->body.sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
@@ -1630,7 +1630,7 @@ void hero_b_release(struct Actor *body)
 
     hero = gWorld->slots[HERO_SLOT_B];
     heroBody = &hero->body;
-    if (heroBody->sprite->flags.byte & SPRITE_ANIM_DONE)
+    if (heroBody->sprite->flags.bits.animDone)
     {
         if (ACTOR_ACTIVE(heroBody))
         {
