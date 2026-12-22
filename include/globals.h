@@ -171,7 +171,7 @@ extern const u8 gRoomTriggerTaskClass[];
 extern const u8 gRoomSpriteTaskClass[];
 extern const u8 gBattleMapClass[];
 extern const u8 gPauseMenuViewClass[];
-extern const u8 gSubCallbacks[];
+extern const u8 gClassShopDrawTask[];
 extern const u8 gCartDrawTaskClass[];
 extern const struct BaseObjClass gBaseObjClass;
 extern const u8 gClassScene[];

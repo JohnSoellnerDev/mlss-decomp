@@ -162,9 +162,9 @@
 03000FFC gSaveFile ram
 03001004 gEepromClearPlayers ram
 03001006 gEepromClearSongs ram
-03001008 gStatusScrollObj ram
-0300100C gBandSlideCounter ram
-0300100E gBandSlideState ram
+03001008 gCreditsBands ram
+0300100C gCreditsTextScroll ram
+0300100E gCreditsTextStopped ram
 03001010 gCartMode ram
 03001014 gCartLines ram
 03001018 gCartGame ram
@@ -4943,30 +4943,30 @@
 0812B68C save_menu_fade_in thumb
 0812B6DC save_menu_draw_levels thumb
 0812B730 save_menu_draw_task_create thumb
-0812B74C menu_screen_init thumb
-0812B824 menu_screen_destroy thumb
-0812B90C menu_screen_state_step thumb
-0812C74C menu_list_input thumb
-0812CD60 menu_amount_input thumb
-0812D0FC menu_entry_cursor_step_0812D0FC thumb
-0812DB4C menu_sprites_init thumb
-0812DD00 draw_party_panel thumb
-0812EE7C menu_redraw_step thumb
-0812FCF0 menu_item_value thumb
-0812FF90 menu_cursor_update thumb
-081300A4 menu_list_build thumb
-0813024C obj_view_frame thumb
-081302BC menu_sub_is_running thumb
-081302D4 menu_sub_fade_out thumb
-081302FC menu_sub_reset_fade thumb
-08130334 init_menu_sub_view thumb
-08130350 menu_screen_open thumb
-08130384 status_obj_init thumb
-08130A54 status_obj_step_0a54 thumb
-08132FBC gauge_oam_fill thumb
-081330E0 status_hblank_scroll_irq thumb
-0813327C destroy_status_obj thumb
-08133308 init_status_child thumb
+0812B74C shop_menu_init thumb
+0812B824 shop_menu_destroy thumb
+0812B90C shop_menu_step thumb
+0812C74C shop_sell_input thumb
+0812CD60 shop_buy_input thumb
+0812D0FC shop_gear_input thumb
+0812DB4C shop_sprites_init thumb
+0812DD00 shop_menu_draw thumb
+0812EE7C shop_texts_step thumb
+0812FCF0 shop_price thumb
+0812FF90 shop_sell_rate_update thumb
+081300A4 shop_sell_list_fill thumb
+0813024C shop_draw_task_step thumb
+081302BC shop_is_fading thumb
+081302D4 shop_fade_out thumb
+081302FC shop_fade_in thumb
+08130334 shop_draw_task_init thumb
+08130350 shop_open thumb
+08130384 credits_init thumb
+08130A54 credits_step thumb
+08132FBC credits_draw_task_step thumb
+081330E0 credits_vblank_irq thumb
+0813327C credits_destroy thumb
+08133308 credits_draw_task_init thumb
 08133324 unused_dash thumb
 08133330 unused_dash_approach thumb
 08133378 unused_dash_arrive thumb
@@ -7934,36 +7934,36 @@
 08212064 gSaveMenuCoverX data size=14
 08212078 gSaveMenuCoverY data size=14
 0821208C gShopTexts data size=AD4
-08212B60 gScreenTagTask data size=8
-08212B68 gScreenTagMenu data size=8
-08212B70 gScreenTagAnim data size=8
-08212B78 gMenuListBlockATag data size=8
-08212B80 gMenuListBlockBTag data size=8
-08212B88 gMenuListBlockCTag data size=8
-08212B90 gMenuStageTables data size=10
-08212BA0 gMenuListBFlagsTag data size=8
-08212BA8 gMenuListCFlagsTag data size=8
-08212BB0 gMenuListBValuesTag data size=8
-08212BB8 gMenuListCValuesTag data size=8
-08212BC0 gMenuListAFlagsTag data size=8
-08212BC8 gMenuListAValuesTag data size=8
-08212BD0 gMenuTilesTag data size=8
-08212BD8 gTagRawBlock data size=8
-08212BE0 gMenuOwnerTag data size=4
-08212BE4 gMenuRowIds data size=A
-08212BEE gMenuListCounts data size=2
-08212BF0 gScreenTagOpen data size=8
+08212B60 gHeapTagShopDrawTask data size=8
+08212B68 gHeapTagShopFader data size=8
+08212B70 gHeapTagShopHandPath data size=8
+08212B78 gHeapTagSellEntries data size=8
+08212B80 gHeapTagSellBasePrices data size=8
+08212B88 gHeapTagSellPrices data size=8
+08212B90 gShopGoods data size=10
+08212BA0 gHeapTagShopBadges data size=8
+08212BA8 gHeapTagShopPants data size=8
+08212BB0 gHeapTagShopBadgePrices data size=8
+08212BB8 gHeapTagShopPantsPrices data size=8
+08212BC0 gHeapTagShopItems data size=8
+08212BC8 gHeapTagShopItemPrices data size=8
+08212BD0 gHeapTagShopTextMap data size=8
+08212BD8 gHeapTagShopUnpack data size=8
+08212BE0 gHeapTagShopScript data size=4
+08212BE4 gShopMapGfx data size=A
+08212BEE gShopGearOrderSizes data size=2
+08212BF0 gHeapTagShopMenu data size=8
 08212BF8 gStaffCredits data size=9C4
-082135BC gTagIwramPtr data size=8
-082135C4 gTagDriver082135c4 data size=8
-082135CC gTagSmall data size=8
-082135D4 gTagGfx288 data size=8
-082135DC gTagTilemap data size=8
-082135E4 gTagUnpack data size=8
-082135EC gTagBanks data size=8
-082135F4 gTagChild data size=8
-082135FC gTagMenu data size=8
-08213604 gTagMap data size=8
+082135BC gHeapTagCreditsBands data size=8
+082135C4 gHeapTagCreditsTextRoutine data size=8
+082135CC gHeapTagCreditsPrinter data size=8
+082135D4 gHeapTagCreditsTextTiles data size=8
+082135DC gHeapTagCreditsTextMap data size=8
+082135E4 gHeapTagCreditsEndTiles data size=8
+082135EC gHeapTagCreditsBanks data size=8
+082135F4 gHeapTagCreditsDrawTask data size=8
+082135FC gHeapTagCreditsFader data size=8
+08213604 gHeapTagCreditsMap data size=8
 0821360C gShadowSpriteFrames data size=8
 08213614 gShadowSpriteRecordBases data size=4
 08213618 gShadowSizes data size=18
@@ -11479,46 +11479,46 @@
 083C1D7C gAreaNames data size=190
 083C1F0C gPartyDefaultRecords data size=78
 083C1F84 gUnk_083C1F84 data size=B6
-083C203A gMenuItemBaseTable data size=6
-083C2040 gMenuValueStart data size=6
-083C2048 gMenuValueRate data size=78
-083C20C0 gMenuValueLimit data size=78
+083C203A gPriceRateStache data size=6
+083C2040 gPriceRateStart data size=6
+083C2048 gPriceRateSteps data size=78
+083C20C0 gPriceRateLimits data size=78
 083C2138 gSaveMagic data size=5A4
-083C26DC gLangTblA data size=14
-083C26F0 gLangTblC data size=14
-083C2704 gLangTblB data size=14
-083C2718 gLangTblD data size=14
-083C272C gSlotBankTable data size=4
-083C2730 gTrackDataPtrs data size=870
-083C2FA0 gStatusLookupGroups data size=26
-083C2FC6 gRomObjSlotIds data size=4
-083C2FCA gRomObjRecords data size=2A0
-083C326A gLangEntryIds data size=A
-083C3274 gRomObjPairs data size=E0
-083C3354 gStatusAnimPathA data size=48
-083C339C gStatusAnimPathB data size=3C
+083C26DC gCastleItemShopTexts data size=14
+083C26F0 gFungitownItemShopTexts data size=14
+083C2704 gCastleGearShopTexts data size=14
+083C2718 gFungitownGearShopTexts data size=14
+083C272C gCreditsLandingFrames data size=4
+083C2730 gCreditsNames data size=870
+083C2FA0 gCreditsTileSprites data size=26
+083C2FC6 gCreditsPaletteSprites data size=4
+083C2FCA gCreditsSprites data size=2A0
+083C326A gCreditsTitleSprites data size=A
+083C3274 gCreditsSpriteStarts data size=E0
+083C3354 gCreditsFlight1 data size=48
+083C339C gCreditsFlight2 data size=3C
 083C33D8 gUnk_083C33D8 data size=8
-083C33E0 gStatusBgSetupTable data size=28
-083C3408 gRomObjCurRec data size=5CC
-083C39D4 gRomGfxBank2 data size=D80
-083C4754 gRomGfxBank1 data size=1000
-083C5754 gRomGfxBank0 data size=400
+083C33E0 gCreditsBgSetups data size=28
+083C3408 gCreditsScript data size=5CC
+083C39D4 gCreditsBank2Gfx data size=D80
+083C4754 gCreditsBank1Gfx data size=1000
+083C5754 gCreditsBank0Gfx data size=400
 083C5B54 gEndingTextEnThankYouForPlaying data size=A81
 083C65D8 gEndingTextFrMerciDavoirJoue data size=879
 083C6E54 gEndingTextDeEnde data size=82A
 083C7680 gEndingTextItGraziePerAverGiocato data size=91E
 083C7FA0 gEndingTextEsGraciasPorJugar data size=850
 083C87F0 gStatusLangTiles data size=1400
-083C9BF0 gStatusPaletteA data size=40
-083C9C30 gStatusPaletteB data size=80
-083C9CB0 gItemPalettePtrs data size=4
-083C9CB4 gItemPalettePtrsAlt data size=4
-083C9CB8 gLangPackedPtrs data size=14
-083C9CCC gLangTilePtrs data size=14
-083C9CE0 gLangTileBytes data size=A
-083C9CEA gStatusVramDstTable data size=A
-083C9CF4 gRecordStepTable data size=22
-083C9D16 gMenuGaugeBandTable data size=DC6
+083C9BF0 gCreditsEndPalette data size=40
+083C9C30 gCreditsEndPaletteBright data size=80
+083C9CB0 gCreditsFadePalettes data size=4
+083C9CB4 gCreditsFadePalettesBright data size=4
+083C9CB8 gCreditsEndTiles data size=14
+083C9CCC gCreditsEndMaps data size=14
+083C9CE0 gCreditsEndMapSizes data size=A
+083C9CEA gCreditsBankTargets data size=A
+083C9CF4 gCreditsCueSizes data size=22
+083C9D16 gCreditsBandEnds data size=DC6
 083CAADC gPaletteAnims0 data size=C0
 083CAB9C gSpriteRecords1 data size=528
 083CB0C4 gPaletteAnims1 data size=68
@@ -16915,10 +16915,10 @@
 08CDDD98 gFileSelectDrawTaskClass data size=10
 08CDDDA8 gSaveMenuClass data size=10
 08CDDDB8 gSaveMenuDrawTaskClass data size=10
-08CDDDC8 gScreenCallbacks data size=10
-08CDDDD8 gSubCallbacks data size=10
-08CDDDE8 gClassStatusObj data size=10
-08CDDDF8 gClassStatusChild data size=10
+08CDDDC8 gClassShopMenu data size=10
+08CDDDD8 gClassShopDrawTask data size=10
+08CDDDE8 gClassCredits data size=10
+08CDDDF8 gClassCreditsDrawTask data size=10
 08CDDE08 gNodeListClass data size=10
 08CDDE18 gShadowSpriteClass data size=18
 08CDDE30 gScreenFadeClass data size=10

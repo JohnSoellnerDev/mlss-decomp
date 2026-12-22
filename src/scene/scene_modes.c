@@ -325,7 +325,7 @@ void room_open_shop(struct Room *obj)
     DESTROY_AND_CLEAR(obj->map, field_map_destroy)
     set_irq_callback(2, NULL);
     ROOM_GIVE_WAY(obj, SCREEN_MENU)
-    menu_screen_open(obj->shopBuying, obj->shop);
+    shop_open(obj->shopBuying, obj->shop);
 }
 
 extern const u16 gBattleStartSounds[];
@@ -1080,7 +1080,7 @@ void room_start_ending(struct Room *scene)
     if (scene != NULL)
         room_destroy(scene, 3);
     endObj = heap_new(0x4AC, 0, gHeapTagEnding, 0);
-    status_obj_init(endObj, 8, gHeapTagEnding);
+    credits_init(endObj, 8, gHeapTagEnding);
 }
 
 void room_request_ending(struct Room *obj)

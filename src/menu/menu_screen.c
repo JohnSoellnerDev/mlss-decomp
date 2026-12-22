@@ -41,45 +41,46 @@
 #include "struct/sprite.h"
 #include "struct/menu_map.h"
 
-extern const u8 gScreenTagOpen[];
+extern const u8 gHeapTagShopMenu[];
 
 /* An 8-byte gGearEffectTexts entry. */
 
-/* One language's strings for a menu screen (an entry of gLangTblA..D). */
-struct MenuStrings
+/* One language's strings for a menu screen (an entry of gCastleItemShopTexts..D). */
+struct ShopTexts
 {
-    u8 *str[17];
+    u8 *texts[17];
 };
 
-extern struct MenuStrings *gLangTblA[];
-extern struct MenuStrings *gLangTblB[];
-extern struct MenuStrings *gLangTblC[];
-extern struct MenuStrings *gLangTblD[];
+extern struct ShopTexts *gCastleItemShopTexts[];
+extern struct ShopTexts *gCastleGearShopTexts[];
+extern struct ShopTexts *gFungitownItemShopTexts[];
+extern struct ShopTexts *gFungitownGearShopTexts[];
 
-void menu_redraw_step(struct ShopMenu *menu)
+void shop_texts_step(struct ShopMenu *menu)
 {
     struct Room *room = (struct Room *)menu->task.parent;
 
     if (menu->redraw == 1)
     {
-        struct MenuStrings *texts[4] = { gLangTblA[gSys.lang], gLangTblB[gSys.lang], gLangTblC[gSys.lang],
-                                         gLangTblD[gSys.lang] };
+        struct ShopTexts *texts[4] = { gCastleItemShopTexts[gSys.lang], gCastleGearShopTexts[gSys.lang],
+                                       gFungitownItemShopTexts[gSys.lang],
+                                       gFungitownGearShopTexts[gSys.lang] };
 
         if (menu->redrawStep != 1)
         {
-            MEM_FILL(0, menu->textA, 0xA20);
+            MEM_FILL(0, menu->description, 0xA20);
             if (menu->buying == 0)
             {
                 if ((menu->pick & 0x7F) < menu->itemCount)
-                    draw_text(menu->textA, 0x1B, 0, 6,
+                    draw_text(menu->description, 0x1B, 0, 6,
                               gItemTable[menu->entries[menu->pick & 0x7F]].names[gSys.lang][1], 1);
                 else if (menu->itemCount <= (menu->pick & 0x7F) &&
-                         (menu->pick & 0x7F) < menu->itemCount + menu->gearCount && menu->gearCount != 0)
-                    draw_text(menu->textA, 0x1B, 0, 6,
+                         (menu->pick & 0x7F) < menu->itemCount + menu->pantsCount && menu->pantsCount != 0)
+                    draw_text(menu->description, 0x1B, 0, 6,
                               gPantsTable[menu->entries[menu->pick & 0x7F]].names[gSys.lang][1], 1);
-                else if (menu->itemCount + menu->gearCount <= (menu->pick & 0x7F) &&
-                         (menu->pick & 0x7F) < menu->count && menu->gearCCount != 0)
-                    draw_text(menu->textA, 0x1B, 0, 6,
+                else if (menu->itemCount + menu->pantsCount <= (menu->pick & 0x7F) &&
+                         (menu->pick & 0x7F) < menu->count && menu->badgeCount != 0)
+                    draw_text(menu->description, 0x1B, 0, 6,
                               gBadgeTable[menu->entries[menu->pick & 0x7F]].names[gSys.lang][1], 1);
             }
             else if (menu->shop & 1)
@@ -87,25 +88,25 @@ void menu_redraw_step(struct ShopMenu *menu)
                 if (menu->gearList & 0x80)
                 {
                     if (menu->gearList & 0x7F)
-                        draw_text(menu->textA, 0x1B, 0, 6,
+                        draw_text(menu->description, 0x1B, 0, 6,
                                   gBadgeTable[menu->entries[menu->pick & 0x7F] & 0x7F].names[gSys.lang][1],
                                   1);
                     else
-                        draw_text(menu->textA, 0x1B, 0, 6,
+                        draw_text(menu->description, 0x1B, 0, 6,
                                   gPantsTable[menu->entries[menu->pick & 0x7F] & 0x7F].names[gSys.lang][1],
                                   1);
                 }
             }
             else
             {
-                draw_text(menu->textA, 0x1B, 0, 6,
+                draw_text(menu->description, 0x1B, 0, 6,
                           gItemTable[menu->entries[menu->pick & 0x7F] & 0x7F].names[gSys.lang][1], 1);
             }
-            dma_copy_or_queue(menu->textA, menu->textA - TEXT_VRAM_BASE(menu), 0xA20, 0x20, 0);
+            dma_copy_or_queue(menu->description, menu->description - TEXT_VRAM_BASE(menu), 0xA20, 0x20, 0);
         }
         if (menu->redrawStep != 2)
         {
-            MEM_FILL(0, menu->textB, 0x18C0);
+            MEM_FILL(0, menu->list, 0x18C0);
             if (menu->buying == 0)
             {
                 s32 pos;
@@ -121,15 +122,14 @@ void menu_redraw_step(struct ShopMenu *menu)
                     u8 pal = 1;
 
                     if (pos < menu->itemCount)
-                        draw_text(menu->textB, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[*lang][0],
+                        draw_text(menu->list, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[*lang][0], pal);
+                    else if (menu->itemCount <= pos && pos < menu->itemCount + menu->pantsCount &&
+                             menu->pantsCount != 0)
+                        draw_text(menu->list, 0x12, 0x18, i * 11 + 0x10, gPantsTable[id].names[*lang][0],
                                   pal);
-                    else if (menu->itemCount <= pos && pos < menu->itemCount + menu->gearCount &&
-                             menu->gearCount != 0)
-                        draw_text(menu->textB, 0x12, 0x18, i * 11 + 0x10, gPantsTable[id].names[*lang][0],
-                                  pal);
-                    else if (menu->itemCount + menu->gearCount <= pos && pos < menu->count &&
-                             menu->gearCCount != 0)
-                        draw_text(menu->textB, 0x12, 0x18, i * 11 + 0x10, gBadgeTable[id].names[*lang][0],
+                    else if (menu->itemCount + menu->pantsCount <= pos && pos < menu->count &&
+                             menu->badgeCount != 0)
+                        draw_text(menu->list, 0x12, 0x18, i * 11 + 0x10, gBadgeTable[id].names[*lang][0],
                                   pal);
                     if (++pos >= menu->count)
                         pos = 0;
@@ -157,7 +157,7 @@ void menu_redraw_step(struct ShopMenu *menu)
                             if (((menu->pick & 0x80) && pos != (menu->pick & 0x7F)) ||
                                 value > gParty->coins || gParty->badgeCount[id] == 9)
                                 pal = 0xB;
-                            draw_text(menu->textB, 0x12, 0x18, i * 11, gBadgeTable[id].names[gSys.lang][0],
+                            draw_text(menu->list, 0x12, 0x18, i * 11, gBadgeTable[id].names[gSys.lang][0],
                                       pal);
                         }
                         else
@@ -166,7 +166,7 @@ void menu_redraw_step(struct ShopMenu *menu)
                             if (((menu->pick & 0x80) && pos != (menu->pick & 0x7F)) ||
                                 value > gParty->coins || gParty->pantsCount[id] == 9)
                                 pal = 0xB;
-                            draw_text(menu->textB, 0x12, 0x18, i * 11, gPantsTable[id].names[gSys.lang][0],
+                            draw_text(menu->list, 0x12, 0x18, i * 11, gPantsTable[id].names[gSys.lang][0],
                                       pal);
                         }
                         if (++pos >= menu->count)
@@ -175,20 +175,21 @@ void menu_redraw_step(struct ShopMenu *menu)
                 }
                 else
                 {
-                    draw_text(menu->textB, 0x12, 0x1C, 0x1F, texts[menu->shop]->str[15], 9);
-                    draw_text(menu->textB, 0x12, 0x1C, 0x37, texts[menu->shop]->str[16], 9);
+                    draw_text(menu->list, 0x12, 0x1C, 0x1F, texts[menu->shop]->texts[15], 9);
+                    draw_text(menu->list, 0x12, 0x1C, 0x37, texts[menu->shop]->texts[16], 9);
                 }
                 if (menu->gearList & 0x7F)
                 {
-                    if (gParty->bros[menu->gearMap].gear[WORN_BADGE] != GEAR_NONE)
+                    if (gParty->bros[menu->statsBro].gear[WORN_BADGE] != GEAR_NONE)
                         draw_text(
-                            menu->textB, 0x12, 0xD, 0x4D,
-                            gBadgeTable[gParty->bros[menu->gearMap].gear[WORN_BADGE]].names[gSys.lang][0], 5);
+                            menu->list, 0x12, 0xD, 0x4D,
+                            gBadgeTable[gParty->bros[menu->statsBro].gear[WORN_BADGE]].names[gSys.lang][0],
+                            5);
                 }
                 else
                 {
-                    draw_text(menu->textB, 0x12, 0xD, 0x4D,
-                              gPantsTable[gParty->bros[menu->gearMap].gear[WORN_PANTS]].names[gSys.lang][0],
+                    draw_text(menu->list, 0x12, 0xD, 0x4D,
+                              gPantsTable[gParty->bros[menu->statsBro].gear[WORN_PANTS]].names[gSys.lang][0],
                               5);
                 }
             }
@@ -209,27 +210,26 @@ void menu_redraw_step(struct ShopMenu *menu)
                     if (((menu->pick & 0x80) && pos != (menu->pick & 0x7F)) || value > gParty->coins ||
                         gParty->items[id] == 0x63)
                         pal = 0xB;
-                    draw_text(menu->textB, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[gSys.lang][0],
-                              pal);
+                    draw_text(menu->list, 0x12, 0x18, i * 11 + 0x10, gItemTable[id].names[gSys.lang][0], pal);
                     if (++pos >= menu->count)
                         pos = 0;
                 }
             }
-            dma_copy_or_queue(menu->textB, menu->textB - TEXT_VRAM_BASE(menu), 0x18C0, 0x20, 0);
+            dma_copy_or_queue(menu->list, menu->list - TEXT_VRAM_BASE(menu), 0x18C0, 0x20, 0);
         }
         if (menu->redrawStep != 1)
         {
-            MEM_FILL(0, menu->textC, 0xD00);
+            MEM_FILL(0, menu->question, 0xD00);
             switch (menu->greeting)
             {
             case 1:
-                draw_text(menu->textC, 0x1A, 8, 2, texts[menu->shop]->str[8], 5);
+                draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[8], 5);
                 break;
             case 0:
                 if (menu->buying == 0)
                 {
                     if (menu->pick & 0x80)
-                        draw_text(menu->textC, 0x1A, 8, 2, texts[menu->shop]->str[3], 5);
+                        draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[3], 5);
                 }
                 else if (menu->shop & 1)
                 {
@@ -237,53 +237,53 @@ void menu_redraw_step(struct ShopMenu *menu)
                     {
                         u32 n = 0;
 
-                        draw_text(menu->textC, 0x1A, 8, 2,
-                                  texts[menu->shop]->str[(menu->gearList * 2 + 4) & 0x7F], 5);
+                        draw_text(menu->question, 0x1A, 8, 2,
+                                  texts[menu->shop]->texts[(menu->gearList * 2 + 4) & 0x7F], 5);
                         if (menu->gearList & 0x7F)
                         {
                             if (!room->together && !room->switching)
                             {
                                 if (!ROOM_LUIGI_LEADS(room))
-                                    draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12,
-                                              texts[menu->shop]->str[13], 5);
+                                    draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
+                                              texts[menu->shop]->texts[13], 5);
                                 else
-                                    draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12,
-                                              texts[menu->shop]->str[14], 5);
+                                    draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
+                                              texts[menu->shop]->texts[14], 5);
                             }
                             else
                             {
-                                draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[menu->shop]->str[13],
-                                          5);
-                                draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[menu->shop]->str[14],
-                                          5);
+                                draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
+                                          texts[menu->shop]->texts[13], 5);
+                                draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
+                                          texts[menu->shop]->texts[14], 5);
                             }
                         }
                         else
                         {
                             if ((gPantsTable[menu->entries[menu->pick & 0x7F] & 0x7F].wearers & 1) &&
                                 (room->together || room->switching || !room->leader))
-                                draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[menu->shop]->str[13],
-                                          5);
+                                draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
+                                          texts[menu->shop]->texts[13], 5);
                             if ((gPantsTable[menu->entries[menu->pick & 0x7F] & 0x7F].wearers & 2) &&
                                 (room->together || room->switching || room->leader))
-                                draw_text(menu->textC, 0x1A, n++ * 0x3E + 3, 0x12, texts[menu->shop]->str[14],
-                                          5);
+                                draw_text(menu->question, 0x1A, n++ * 0x3E + 3, 0x12,
+                                          texts[menu->shop]->texts[14], 5);
                         }
-                        draw_text(menu->textC, 0x1A, n * 0x3E + 3, 0x12,
-                                  texts[menu->shop]->str[(menu->gearList * 2 + 5) & 0x7F], 5);
+                        draw_text(menu->question, 0x1A, n * 0x3E + 3, 0x12,
+                                  texts[menu->shop]->texts[(menu->gearList * 2 + 5) & 0x7F], 5);
                     }
                     else if (menu->pick & 0x80)
                     {
-                        draw_text(menu->textC, 0x1A, 8, 2, texts[menu->shop]->str[0], 5);
-                        draw_text(menu->textC, 0x1A, 3, 0x12, texts[menu->shop]->str[11], 5);
-                        draw_text(menu->textC, 0x1A, 0x42, 0x12, texts[menu->shop]->str[12], 5);
+                        draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[0], 5);
+                        draw_text(menu->question, 0x1A, 3, 0x12, texts[menu->shop]->texts[11], 5);
+                        draw_text(menu->question, 0x1A, 0x42, 0x12, texts[menu->shop]->texts[12], 5);
                     }
                     else
                     {
-                        u8 ids[2] = { gParty->bros[menu->gearMap].gear[WORN_PANTS],
-                                      gParty->bros[menu->gearMap].gear[WORN_BADGE] };
-                        u8 icons[2] = { gPantsTable[gParty->bros[menu->gearMap].gear[WORN_PANTS]].stat2,
-                                        gBadgeTable[gParty->bros[menu->gearMap].gear[WORN_BADGE]].stat2 };
+                        u8 ids[2] = { gParty->bros[menu->statsBro].gear[WORN_PANTS],
+                                      gParty->bros[menu->statsBro].gear[WORN_BADGE] };
+                        u8 icons[2] = { gPantsTable[gParty->bros[menu->statsBro].gear[WORN_PANTS]].stat2,
+                                        gBadgeTable[gParty->bros[menu->statsBro].gear[WORN_BADGE]].stat2 };
                         u32 icon;
 
                         if (menu->gearList & 0x80)
@@ -294,7 +294,7 @@ void menu_redraw_step(struct ShopMenu *menu)
                                 const struct GearRow *row =
                                     &gPantsTable[menu->entries[menu->pick & 0x7F] & 0x7F];
 
-                                if ((row->wearers >> menu->gearMap) & 1)
+                                if ((row->wearers >> menu->statsBro) & 1)
                                     icon = row->stat2;
                             }
                             else if ((menu->gearList & 0x7F) == 1)
@@ -308,7 +308,7 @@ void menu_redraw_step(struct ShopMenu *menu)
                                 u16 x = tile->icon ? 0x80 : 0x6B;
 
                                 if (icon != icons[menu->gearList & 0x7F])
-                                    draw_text(menu->textC, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
+                                    draw_text(menu->question, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
                             }
                         }
                         if (ids[menu->gearList & 0x7F] != 0xFF && icons[menu->gearList & 0x7F] < 100)
@@ -317,46 +317,46 @@ void menu_redraw_step(struct ShopMenu *menu)
                             const struct GearEffectText *tile = &tiles[icons[menu->gearList & 0x7F]];
                             u16 x = tile->icon ? 0x18 : 3;
 
-                            draw_text(menu->textC, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
+                            draw_text(menu->question, 0x1A, x, 0x12, tile->names[gSys.lang][0], 5);
                         }
                     }
                 }
                 else if (menu->pick & 0x80)
                 {
-                    draw_text(menu->textC, 0x1A, 8, 2, texts[menu->shop]->str[2], 5);
+                    draw_text(menu->question, 0x1A, 8, 2, texts[menu->shop]->texts[2], 5);
                 }
                 break;
             }
-            dma_copy_or_queue(menu->textC, menu->textC - TEXT_VRAM_BASE(menu), 0xD00, 0x20, 0);
+            dma_copy_or_queue(menu->question, menu->question - TEXT_VRAM_BASE(menu), 0xD00, 0x20, 0);
         }
     }
     else if (menu->redraw == 2)
     {
-        MEM_FILL(0, menu->textA, 0xA20);
-        tile_heap_free(menu->textHeap, (u32)(menu->textA - TEXT_VRAM_BASE(menu)));
-        MEM_FILL(0, menu->textB, 0x18C0);
-        tile_heap_free(menu->textHeap, (u32)(menu->textB - TEXT_VRAM_BASE(menu)));
-        MEM_FILL(0, menu->textC, 0xD00);
-        tile_heap_free(menu->textHeap, (u32)(menu->textC - TEXT_VRAM_BASE(menu)));
+        MEM_FILL(0, menu->description, 0xA20);
+        tile_heap_free(menu->textHeap, (u32)(menu->description - TEXT_VRAM_BASE(menu)));
+        MEM_FILL(0, menu->list, 0x18C0);
+        tile_heap_free(menu->textHeap, (u32)(menu->list - TEXT_VRAM_BASE(menu)));
+        MEM_FILL(0, menu->question, 0xD00);
+        tile_heap_free(menu->textHeap, (u32)(menu->question - TEXT_VRAM_BASE(menu)));
         MEM_FILL(0, menu->textMap, 0x800);
     }
     else if (menu->redraw == 3)
     {
-        menu->textA = (u8 *)(tile_heap_alloc(menu->textHeap, 0xA20) + TEXT_VRAM_BASE(menu));
-        MEM_FILL(0, menu->textA, 0xA20);
-        MEM_FILL(0, menu->textA - TEXT_VRAM_BASE(menu), 0xA20);
+        menu->description = (u8 *)(tile_heap_alloc(menu->textHeap, 0xA20) + TEXT_VRAM_BASE(menu));
+        MEM_FILL(0, menu->description, 0xA20);
+        MEM_FILL(0, menu->description - TEXT_VRAM_BASE(menu), 0xA20);
         fill_tile_rect(menu->textMap, 0x10, 0x88, 0x1B, 3,
-                       vram_tile_index((u32)(menu->textA - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
-        menu->textB = (u8 *)(tile_heap_alloc(menu->textHeap, 0x18C0) + TEXT_VRAM_BASE(menu));
-        MEM_FILL(0, menu->textB, 0x18C0);
-        MEM_FILL(0, menu->textB - TEXT_VRAM_BASE(menu), 0x18C0);
+                       vram_tile_index((u32)(menu->description - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
+        menu->list = (u8 *)(tile_heap_alloc(menu->textHeap, 0x18C0) + TEXT_VRAM_BASE(menu));
+        MEM_FILL(0, menu->list, 0x18C0);
+        MEM_FILL(0, menu->list - TEXT_VRAM_BASE(menu), 0x18C0);
         fill_tile_rect(menu->textMap, 0x10, 8, 0x12, 0xB,
-                       vram_tile_index((u32)(menu->textB - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
-        menu->textC = (u8 *)(tile_heap_alloc(menu->textHeap, 0xD00) + TEXT_VRAM_BASE(menu));
-        MEM_FILL(0, menu->textC, 0xD00);
-        MEM_FILL(0, menu->textC - TEXT_VRAM_BASE(menu), 0xD00);
+                       vram_tile_index((u32)(menu->list - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
+        menu->question = (u8 *)(tile_heap_alloc(menu->textHeap, 0xD00) + TEXT_VRAM_BASE(menu));
+        MEM_FILL(0, menu->question, 0xD00);
+        MEM_FILL(0, menu->question - TEXT_VRAM_BASE(menu), 0xD00);
         fill_tile_rect(menu->textMap, 0x10, 0x68, 0x1A, 4,
-                       vram_tile_index((u32)(menu->textC - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
+                       vram_tile_index((u32)(menu->question - TEXT_VRAM_BASE(menu))) | 0xE000, 1);
     }
     if (menu->redrawStep == 0 || menu->redrawStep == 2)
     {
@@ -369,17 +369,17 @@ void menu_redraw_step(struct ShopMenu *menu)
     }
 }
 
-extern u8 gMenuItemBaseTable[];
-extern u8 gMenuValueStart[];
-extern s32 gMenuValueLimit[][5];
-extern s32 gMenuValueRate[][5];
+extern u8 gPriceRateStache[];
+extern u8 gPriceRateStart[];
+extern s32 gPriceRateLimits[][5];
+extern s32 gPriceRateSteps[][5];
 
 /* Value of menu entry `index` at the stache of `kind` (3: the average of Mario's and Luigi's,
    otherwise the bro kind >> 1). Below the entry's base stache it is the start value; above it,
-   the value grows through five tiers of gMenuValueLimit/gMenuValueRate in 8.8 fixed point. With
+   the value grows through five tiers of gPriceRateLimits/gPriceRateSteps in 8.8 fixed point. With
    `amount` it returns that much less the percentage, or with bonusMode the bonus; without it,
    the percentage (or doubled, for bonusMode). */
-u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
+u16 shop_price(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
 {
     u16 stache;
     u32 value;
@@ -398,7 +398,7 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
         hero += kind >> 1;
         stache = hero->stache;
     }
-    if (stache <= gMenuItemBaseTable[index])
+    if (stache <= gPriceRateStache[index])
     {
         if (bonusMode)
         {
@@ -406,34 +406,34 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
             {
                 u32 bonus = UDIV(amount, 4);
 
-                bonus += UDIV(gMenuValueStart[index] * bonus * 2, 100);
+                bonus += UDIV(gPriceRateStart[index] * bonus * 2, 100);
                 return bonus;
             }
-            return gMenuValueStart[index] << 1;
+            return gPriceRateStart[index] << 1;
         }
         if (amount)
-            return amount - UDIV(gMenuValueStart[index] * amount, 100);
-        return gMenuValueStart[index];
+            return amount - UDIV(gPriceRateStart[index] * amount, 100);
+        return gPriceRateStart[index];
     }
-    stache -= gMenuItemBaseTable[index];
-    value = gMenuValueStart[index] << 8;
+    stache -= gPriceRateStache[index];
+    value = gPriceRateStart[index] << 8;
     for (tier = 0; tier < 5; tier++)
     {
         if (tier != 0)
-            prevLimit = gMenuValueLimit[index][tier - 1];
+            prevLimit = gPriceRateLimits[index][tier - 1];
         else
-            prevLimit = gMenuValueStart[index] << 8;
-        steps = UDIV(gMenuValueLimit[index][tier] - prevLimit, gMenuValueRate[index][tier]);
-        if (UMOD(gMenuValueLimit[index][tier], gMenuValueRate[index][tier]) != 0)
+            prevLimit = gPriceRateStart[index] << 8;
+        steps = UDIV(gPriceRateLimits[index][tier] - prevLimit, gPriceRateSteps[index][tier]);
+        if (UMOD(gPriceRateLimits[index][tier], gPriceRateSteps[index][tier]) != 0)
             steps++;
         if (steps >= stache)
         {
-            value += gMenuValueRate[index][tier] * stache;
+            value += gPriceRateSteps[index][tier] * stache;
             if (value > 0x3200)
                 value = 0x3200;
             break;
         }
-        value += gMenuValueRate[index][tier] * steps;
+        value += gPriceRateSteps[index][tier] * steps;
         stache -= steps;
         if (value > 0x3200)
         {
@@ -459,38 +459,38 @@ u16 menu_item_value(void *menu, u16 amount, u8 index, u8 kind, u8 bonusMode)
 }
 
 // Looks up the entry under the cursor (an item, a gPantsTable row or a gBadgeTable row, in that order
-// in the list), stores its kind and index byte, and caches its menu_item_value for display.
-void menu_cursor_update(struct ShopMenu *menu)
+// in the list), stores its kind and index byte, and caches its shop_price for display.
+void shop_sell_rate_update(struct ShopMenu *menu)
 {
     if ((menu->pick & 0x7F) < menu->itemCount)
     {
-        menu->kind = 3;
-        menu->index = gItemTable[menu->entries[menu->pick & 0x7F]].index3;
+        menu->wearers = 3;
+        menu->rateClass = gItemTable[menu->entries[menu->pick & 0x7F]].rateClass;
     }
     else if (menu->itemCount <= (menu->pick & 0x7F) &&
-             (menu->pick & 0x7F) < menu->itemCount + menu->gearCount && menu->gearCount != 0)
+             (menu->pick & 0x7F) < menu->itemCount + menu->pantsCount && menu->pantsCount != 0)
     {
         const u8 *rows;
 
         rows = (const u8 *)gPantsTable;
-        menu->kind = rows[menu->entries[menu->pick & 0x7F] * 20 + 0x11];
-        menu->index = rows[menu->entries[menu->pick & 0x7F] * 20 + 0xE];
+        menu->wearers = rows[menu->entries[menu->pick & 0x7F] * 20 + 0x11];
+        menu->rateClass = rows[menu->entries[menu->pick & 0x7F] * 20 + 0xE];
     }
-    else if (menu->itemCount + menu->gearCount <= (menu->pick & 0x7F) && (menu->pick & 0x7F) < menu->count &&
-             menu->gearCCount != 0)
+    else if (menu->itemCount + menu->pantsCount <= (menu->pick & 0x7F) && (menu->pick & 0x7F) < menu->count &&
+             menu->badgeCount != 0)
     {
         const u8 *rows;
 
-        menu->kind = 3;
+        menu->wearers = 3;
         rows = (const u8 *)gBadgeTable;
-        menu->index = rows[menu->entries[menu->pick & 0x7F] * 20 + 0xE];
+        menu->rateClass = rows[menu->entries[menu->pick & 0x7F] * 20 + 0xE];
     }
-    menu->value = menu_item_value(menu, 0, menu->index, menu->kind, 1);
+    menu->rate = shop_price(menu, 0, menu->rateClass, menu->wearers, 1);
 }
 
 /* Builds the menu's entry lists: the items (gItemTable), then the gPantsTable and gBadgeTable rows
-   the menu shows. Each entry gets its id and its menu_item_value. */
-void menu_list_build(struct ShopMenu *menu)
+   the menu shows. Each entry gets its id and its shop_price. */
+void shop_sell_list_fill(struct ShopMenu *menu)
 {
     s32 fillWord;
     s32 entry;
@@ -498,49 +498,49 @@ void menu_list_build(struct ShopMenu *menu)
     fillWord = -1;
     cpu_set(&fillWord, menu->entries, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x100 / 4);
     fillWord = -1;
-    cpu_set(&fillWord, menu->ids, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
+    cpu_set(&fillWord, menu->basePrices, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
     fillWord = -1;
     cpu_set(&fillWord, menu->prices, CPU_SET_SRC_FIXED | CPU_SET_32BIT | 0x200 / 4);
     menu->itemCount = item_list_fill(menu->entries, 3, 0);
-    menu->gear = menu->entries + menu->itemCount;
-    menu->gearCount = gear_list_fill(0, menu->gear, 1);
-    menu->gearC = menu->gear + menu->gearCount;
-    menu->gearCCount = gear_list_fill(1, menu->gearC, 1);
-    menu->count = menu->gearCCount + (menu->itemCount + menu->gearCount);
+    menu->pants = menu->entries + menu->itemCount;
+    menu->pantsCount = gear_list_fill(0, menu->pants, 1);
+    menu->badges = menu->pants + menu->pantsCount;
+    menu->badgeCount = gear_list_fill(1, menu->badges, 1);
+    menu->count = menu->badgeCount + (menu->itemCount + menu->pantsCount);
     for (entry = 0; entry < menu->count; entry++)
     {
         if (entry < menu->itemCount)
         {
             const u8 *itemBase = (const u8 *)gItemTable;
 
-            menu->ids[entry] = *(u16 *)(itemBase + menu->entries[entry] * 16 + 0xA);
-            menu->prices[entry] = menu_item_value(menu, *(u16 *)(itemBase + menu->entries[entry] * 16 + 0xA),
-                                                  itemBase[menu->entries[entry] * 16 + 3], 3, 1);
+            menu->basePrices[entry] = *(u16 *)(itemBase + menu->entries[entry] * 16 + 0xA);
+            menu->prices[entry] = shop_price(menu, *(u16 *)(itemBase + menu->entries[entry] * 16 + 0xA),
+                                             itemBase[menu->entries[entry] * 16 + 3], 3, 1);
         }
-        else if (menu->itemCount <= entry && entry < menu->itemCount + menu->gearCount &&
-                 menu->gearCount != 0)
+        else if (menu->itemCount <= entry && entry < menu->itemCount + menu->pantsCount &&
+                 menu->pantsCount != 0)
         {
             const u8 *rowBase = (const u8 *)gPantsTable;
 
-            menu->ids[entry] = *(u16 *)(rowBase + menu->entries[entry] * 20 + 4);
-            menu->prices[entry] = menu_item_value(menu, *(u16 *)(rowBase + menu->entries[entry] * 20 + 4),
-                                                  rowBase[menu->entries[entry] * 20 + 0xE],
-                                                  rowBase[menu->entries[entry] * 20 + 0x11], 1);
+            menu->basePrices[entry] = *(u16 *)(rowBase + menu->entries[entry] * 20 + 4);
+            menu->prices[entry] = shop_price(menu, *(u16 *)(rowBase + menu->entries[entry] * 20 + 4),
+                                             rowBase[menu->entries[entry] * 20 + 0xE],
+                                             rowBase[menu->entries[entry] * 20 + 0x11], 1);
         }
-        else if (menu->itemCount + menu->gearCount <= entry && entry < menu->count && menu->gearCCount != 0)
+        else if (menu->itemCount + menu->pantsCount <= entry && entry < menu->count && menu->badgeCount != 0)
         {
             const u8 *rowCBase = (const u8 *)gBadgeTable;
 
-            menu->ids[entry] = *(u16 *)(rowCBase + menu->entries[entry] * 20 + 4);
-            menu->prices[entry] = menu_item_value(menu, *(u16 *)(rowCBase + menu->entries[entry] * 20 + 4),
-                                                  rowCBase[menu->entries[entry] * 20 + 0xE], 3, 1);
+            menu->basePrices[entry] = *(u16 *)(rowCBase + menu->entries[entry] * 20 + 4);
+            menu->prices[entry] = shop_price(menu, *(u16 *)(rowCBase + menu->entries[entry] * 20 + 4),
+                                             rowCBase[menu->entries[entry] * 20 + 0xE], 3, 1);
         }
     }
 }
 
 /* Draws one frame of the view's sprites: once the menu is set up, redraws its texts if redraw is set,
    updates the object lists, and adds the party panel to the OAM cursor kept in gSys at 0x880. */
-void obj_view_frame(struct Task *task)
+void shop_draw_task_step(struct Task *task)
 {
     struct ShopMenu *view = (struct ShopMenu *)task->parent;
     u16 *oam = gSys.oamCur;
@@ -549,19 +549,19 @@ void obj_view_frame(struct Task *task)
     {
         if (view->redraw != 0)
         {
-            menu_redraw_step(view);
+            shop_texts_step(view);
         }
         sprites_step_anims();
         sprites_draw();
         WRITE_OAM_NODES(oam);
-        oam = draw_party_panel(view, oam);
+        oam = shop_menu_draw(view, oam);
         gSys.oamCur = oam;
     }
 }
 
 /* 1 while the menu's sub-object (its fader, see palette_fade_state) is still running, 0 once it has
  * finished. */
-u8 menu_sub_is_running(struct ShopMenu *menu)
+u8 shop_is_fading(struct ShopMenu *menu)
 {
     s32 running;
 
@@ -575,35 +575,35 @@ u8 menu_sub_is_running(struct ShopMenu *menu)
 
 /* Starts a palette fade-out on the menu's fader (palette_fade_start in mode 4, PALETTE_FADE_OUT),
  * over 8 frames, to colour 0. */
-void menu_sub_fade_out(struct ShopMenu *obj)
+void shop_fade_out(struct ShopMenu *obj)
 {
     palette_fade_start(obj->fader, PALETTE_FADE_OUT, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
 }
 
 /* Allows all palettes to be copied again (gSys.palMask), then calls palette_fade_start on the menu's sub-object with
  * the default window (0, 0, 8, full range). */
-void menu_sub_reset_fade(struct ShopMenu *menu)
+void shop_fade_in(struct ShopMenu *menu)
 {
     gSys.palMask = -1;
     palette_fade_start(menu->fader, 0, 0, 8, 0xFFFF, 0xFFFF, NULL, NULL);
 }
 
 /* Inserts a menu sub-view into the task list at priority prio, then gives it the sub-view callback class
- * (gSubCallbacks). Returns sub. */
-struct Task *init_menu_sub_view(struct Task *sub, u8 prio, const u8 *tag)
+ * (gClassShopDrawTask). Returns sub. */
+struct Task *shop_draw_task_init(struct Task *sub, u8 prio, const u8 *tag)
 {
     task_insert(sub, prio, tag);
-    sub->vtable = gSubCallbacks;
+    sub->vtable = gClassShopDrawTask;
     return sub;
 }
 
 /* Opens the shop screen for buying in or selling to the given shop. */
-void menu_screen_open(u32 buying, u32 shop)
+void shop_open(u32 buying, u32 shop)
 {
     void *block;
 
-    block = heap_new(0xC8, 0, gScreenTagOpen, 0);
-    menu_screen_init(block, 8, gScreenTagOpen, buying, shop, -2);
+    block = heap_new(0xC8, 0, gHeapTagShopMenu, 0);
+    shop_menu_init(block, 8, gHeapTagShopMenu, buying, shop, -2);
 }
 
 /* A command of the credits' script: at tick `time`, run `cmd` with as many of the arguments as it takes. */
@@ -637,7 +637,7 @@ enum CreditsCommand
     CREDITS_LOAD_PICTURE,
     CREDITS_COPY_TILES,
     CREDITS_COPY_BANK, /* a: bank */
-    CREDITS_SHOW_BG, /* a: row of gStatusBgSetupTable */
+    CREDITS_SHOW_BG, /* a: row of gCreditsBgSetups */
     CREDITS_HIDE_BG, /* a: the same */
     CREDITS_WINDOWS_ON,
     CREDITS_WINDOWS_OFF,
@@ -677,7 +677,7 @@ enum CreditsState
     CREDITS_LEAVING
 };
 
-/* One sprite of the credits (gRomObjRecords). */
+/* One sprite of the credits (gCreditsSprites). */
 struct CreditsSpriteDef
 {
     u16 id;
@@ -718,11 +718,11 @@ struct CreditsBands
     u16 lines[160][4]; /* BG1HOFS, BG1VOFS, BG2HOFS, BG2VOFS */
 };
 
-#define CREDITS_SPRITE_DEFS ((const struct CreditsSpriteDef *)gRomObjRecords)
+#define CREDITS_SPRITE_DEFS ((const struct CreditsSpriteDef *)gCreditsSprites)
 #define CREDITS_SPRITES 56
 #define CREDITS_SPARKS 48
 
-/* The credits after the end of the game: pictures with moving sprites, run by a script (gRomObjCurRec), and
+/* The credits after the end of the game: pictures with moving sprites, run by a script (gCreditsScript), and
  * the names that scroll over them */
 struct Credits
 {
@@ -768,7 +768,7 @@ struct Credits
     struct SplinePath path; /* the flight of sprite 1 */
     struct PaletteFader *fader;
     struct MenuMap *map;
-    struct Task *drawTask; /* draws the sparks and the sprites (gauge_oam_fill) */
+    struct Task *drawTask; /* draws the sparks and the sprites (credits_draw_task_step) */
     u16 fadeFrom[2][16];
     u16 tick;
     u8 filler306[0x308 - 0x306];
@@ -777,44 +777,44 @@ struct Credits
     struct Sprite *sprites[CREDITS_SPRITES];
 };
 
-extern const u8 gClassStatusObj[];
+extern const u8 gClassCredits[];
 
-extern struct CreditsBands *gStatusScrollObj;
-extern const u8 gTagIwramPtr[];
-extern const u8 gTagDriver082135c4[];
-extern const u8 gTagSmall[];
-extern const u8 gTagGfx288[];
-extern const u8 gTagTilemap[];
-extern u8 *gLangPackedPtrs[];
-extern const u8 gTagUnpack[];
+extern struct CreditsBands *gCreditsBands;
+extern const u8 gHeapTagCreditsBands[];
+extern const u8 gHeapTagCreditsTextRoutine[];
+extern const u8 gHeapTagCreditsPrinter[];
+extern const u8 gHeapTagCreditsTextTiles[];
+extern const u8 gHeapTagCreditsTextMap[];
+extern u8 *gCreditsEndTiles[];
+extern const u8 gHeapTagCreditsEndTiles[];
 extern void (*gRamDecompressRoutine)(const void *src, void *dst);
-extern const u8 gTagBanks[];
-extern const u8 gRomGfxBank0[];
-extern const u8 gRomGfxBank1[];
-extern const u8 gRomGfxBank2[];
-extern u8 *gLangTilePtrs[];
-extern u16 gLangTileBytes[];
-extern u16 gLangEntryIds[];
-extern u16 gStatusLookupGroups[];
-extern u16 gRomObjSlotIds[];
-extern const u16 gRomObjRecords[]; /* CREDITS_SPRITES times struct CreditsSpriteDef */
-extern const u8 gTagChild[];
-extern const u8 gClassStatusChild[];
-extern const u8 gTagMenu[];
-extern const u8 gTagMap[];
-extern u16 gBandSlideCounter;
-extern const u8 gRomObjCurRec[];
-extern const s16 gRomObjPairs[];
+extern const u8 gHeapTagCreditsBanks[];
+extern const u8 gCreditsBank0Gfx[];
+extern const u8 gCreditsBank1Gfx[];
+extern const u8 gCreditsBank2Gfx[];
+extern u8 *gCreditsEndMaps[];
+extern u16 gCreditsEndMapSizes[];
+extern u16 gCreditsTitleSprites[];
+extern u16 gCreditsTileSprites[];
+extern u16 gCreditsPaletteSprites[];
+extern const u16 gCreditsSprites[]; /* CREDITS_SPRITES times struct CreditsSpriteDef */
+extern const u8 gHeapTagCreditsDrawTask[];
+extern const u8 gClassCreditsDrawTask[];
+extern const u8 gHeapTagCreditsFader[];
+extern const u8 gHeapTagCreditsMap[];
+extern u16 gCreditsTextScroll;
+extern const u8 gCreditsScript[];
+extern const s16 gCreditsSpriteStarts[];
 
-static inline struct Task *credits_draw_task_init(struct Task *obj, u8 prio, const u8 *tag)
+static inline struct Task *draw_task_init(struct Task *obj, u8 prio, const u8 *tag)
 {
     task_insert(obj, prio, tag);
-    obj->vtable = gClassStatusChild;
+    obj->vtable = gClassCreditsDrawTask;
     return obj;
 }
 
 /* Starts the credits: loads their graphics, makes all the sprites and loads the first picture. */
-struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
+struct Credits *credits_init(struct Credits *obj, u8 kind, const u8 *tag)
 {
     u16 *tilemap;
     u16 *p;
@@ -830,7 +830,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     void (*copy)(const void *, void *, u32);
 
     task_insert(&obj->task, kind, tag);
-    obj->task.vtable = gClassStatusObj;
+    obj->task.vtable = gClassCredits;
     spline_path_clear(&obj->path);
     REG_BUF_DISPCNT = 0;
     BG_PALETTE(0)[0] = 0;
@@ -839,16 +839,16 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     music_stop(0);
     frame_update();
     MEM_FILL(0, obj->sparks, 0xC0);
-    gStatusScrollObj = heap_new(sizeof(struct CreditsBands), 0, gTagIwramPtr, 1);
-    gStatusScrollObj->flags.on = 1;
+    gCreditsBands = heap_new(sizeof(struct CreditsBands), 0, gHeapTagCreditsBands, 1);
+    gCreditsBands->flags.on = 1;
     STORE_NEW(obj->textDriver,
-              heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gTagDriver082135c4, 1));
+              heap_new_array((u32)umull_high - (u32)iwram_overlay, 0, gHeapTagCreditsTextRoutine, 1));
     text_printer_init(obj->textDriver, gFonts);
-    STORE_NEW(obj->printer, heap_new(sizeof(struct TextPrinter), 0, gTagSmall, 1));
-    STORE_NEW(obj->textBuf, heap_new_array(0xF1F, 0, gTagGfx288, 1));
+    STORE_NEW(obj->printer, heap_new(sizeof(struct TextPrinter), 0, gHeapTagCreditsPrinter, 1));
+    STORE_NEW(obj->textBuf, heap_new_array(0xF1F, 0, gHeapTagCreditsTextTiles, 1));
     obj->textTiles = (u8 *)(((u32)obj->textBuf + 0x1F) & ~0x1F);
 
-    tilemap = heap_new_array(0x800, 1, gTagTilemap, 1);
+    tilemap = heap_new_array(0x800, 1, gHeapTagCreditsTextMap, 1);
     p = tilemap;
     tile = 0xF000;
     for (row = 32; row != 0; row--)
@@ -864,61 +864,62 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     sprites_init(0, 0, 0, 0x80);
     gUnpackMode = NULL;
 
-    obj->tilesSize = read_packed_length(gLangPackedPtrs[gSysLang]);
-    STORE_NEW(obj->tiles, heap_new_array(obj->tilesSize, 1, gTagUnpack, 1));
-    gRamDecompressRoutine(gLangPackedPtrs[gSysLang], obj->tiles);
+    obj->tilesSize = read_packed_length(gCreditsEndTiles[gSysLang]);
+    STORE_NEW(obj->tiles, heap_new_array(obj->tilesSize, 1, gHeapTagCreditsEndTiles, 1));
+    gRamDecompressRoutine(gCreditsEndTiles[gSysLang], obj->tiles);
 
-    STORE_NEW(obj->banks[0], heap_new_array(0xA000, 1, gTagBanks, 1));
+    STORE_NEW(obj->banks[0], heap_new_array(0xA000, 1, gHeapTagCreditsBanks, 1));
     STORE_NEW(obj->banks[1], obj->banks[0] + 0x2000);
     STORE_NEW(obj->banks[2], obj->banks[1] + 0x2000);
     STORE_NEW(obj->banks[3], obj->banks[2] + 0x2000);
     STORE_NEW(obj->langMap, obj->banks[3] + 0x2000);
-    MEM_COPY(gRomGfxBank0, obj->banks[0], 0x400);
-    MEM_COPY(gRomGfxBank1, obj->banks[1], 0x1000);
-    MEM_COPY(gRomGfxBank2, obj->banks[2], 0xD80);
+    MEM_COPY(gCreditsBank0Gfx, obj->banks[0], 0x400);
+    MEM_COPY(gCreditsBank1Gfx, obj->banks[1], 0x1000);
+    MEM_COPY(gCreditsBank2Gfx, obj->banks[2], 0xD80);
     MEM_FILL(0x10001, obj->banks[3], 0x800);
-    MEM_COPY(gLangTilePtrs[gSysLang], obj->langMap, gLangTileBytes[gSysLang]);
-    for (t = 0; t < (gLangTileBytes[gSysLang] >> 1); t++)
+    MEM_COPY(gCreditsEndMaps[gSysLang], obj->langMap, gCreditsEndMapSizes[gSysLang]);
+    for (t = 0; t < (gCreditsEndMapSizes[gSysLang] >> 1); t++)
     {
         obj->langMap[t] &= 0xFFF;
         obj->langMap[t] |= 0x1000;
     }
 
-    sprite_load_tiles(9, gLangEntryIds[gSys.lang], -1, 1);
+    sprite_load_tiles(9, gCreditsTitleSprites[gSys.lang], -1, 1);
     for (g = 1; g < 19; g++)
-        sprite_load_tiles(9, gStatusLookupGroups[g], -1, 1);
+        sprite_load_tiles(9, gCreditsTileSprites[g], -1, 1);
     mask = 0;
     for (k = 0; k < 2; k++)
-        obj_palettes_load(9, gRomObjSlotIds[k], 0, 0, 0, &mask, -1);
+        obj_palettes_load(9, gCreditsPaletteSprites[k], 0, 0, 0, &mask, -1);
 
     for (i = 0; i < CREDITS_SPRITES; i++)
     {
         if (i == 0)
-            obj->sprites[0] =
-                sprite_new(9, gLangEntryIds[gSys.lang], CREDITS_SPRITE_DEFS[0].withSize, -1, -1, -1, -1);
+            obj->sprites[0] = sprite_new(9, gCreditsTitleSprites[gSys.lang], CREDITS_SPRITE_DEFS[0].withSize,
+                                         -1, -1, -1, -1);
         else
             obj->sprites[i] =
                 sprite_new(9, CREDITS_SPRITE_DEFS[i].id, CREDITS_SPRITE_DEFS[i].withSize, -1, -1, -1, -1);
         sprite_set_anim(obj->sprites[i], CREDITS_SPRITE_DEFS[i].anim, -1, NULL, 0);
         obj->sprites[i]->priority.bits.prio0 = CREDITS_SPRITE_DEFS[i].prio;
         obj->sprites[i]->depth = CREDITS_SPRITE_DEFS[i].depth;
-        obj->sprites[i]->x = gRomObjPairs[i * 2];
-        obj->sprites[i]->y = gRomObjPairs[i * 2 + 1];
-        obj->spriteX[i] = gRomObjPairs[i * 2] << 8;
-        obj->spriteY[i] = gRomObjPairs[i * 2 + 1] << 8;
+        obj->sprites[i]->x = gCreditsSpriteStarts[i * 2];
+        obj->sprites[i]->y = gCreditsSpriteStarts[i * 2 + 1];
+        obj->spriteX[i] = gCreditsSpriteStarts[i * 2] << 8;
+        obj->spriteY[i] = gCreditsSpriteStarts[i * 2 + 1] << 8;
         obj->spriteAction[i] = 0;
     }
     gUnpackMode = decompress_routine_tail;
 
-    STORE_NEW(obj->drawTask,
-              credits_draw_task_init(heap_new(sizeof(struct Task), 0, gTagChild, 0), 8, gTagChild));
+    STORE_NEW(obj->drawTask, draw_task_init(heap_new(sizeof(struct Task), 0, gHeapTagCreditsDrawTask, 0), 8,
+                                            gHeapTagCreditsDrawTask));
     obj->drawTask->parent = &obj->task;
     STORE_NEW(obj->fader,
-              palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gTagMenu, 0), 8, gTagMenu, 8));
+              palette_fader_init(heap_new(sizeof(struct PaletteFader), 0, gHeapTagCreditsFader, 0), 8,
+                                 gHeapTagCreditsFader, 8));
     obj->fader->task.parent = &obj->task;
     task_pause(&obj->fader->task);
-    STORE_NEW(obj->map, menu_map_init(heap_new(sizeof(struct MenuMap), 0, gTagMap, 0), 8, gTagMap, 0x207, 0,
-                                      0, obj->fader));
+    STORE_NEW(obj->map, menu_map_init(heap_new(sizeof(struct MenuMap), 0, gHeapTagCreditsMap, 0), 8,
+                                      gHeapTagCreditsMap, 0x207, 0, 0, obj->fader));
     copy = MEM_ROUTINE(void (*)(const void *, void *, u32), iwram_copy);
     pal = gTextPalettes;
     if (gSys.gbPlayer)
@@ -936,11 +937,11 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     obj->pictureCount = 0;
     obj->blend = 0;
     obj->blendLeft = 0;
-    gBandSlideCounter = 0;
+    gCreditsTextScroll = 0;
     obj->textLine = 0;
     obj->textWait = 0;
     obj->tick = 0;
-    obj->cue = (struct CreditsCue *)gRomObjCurRec;
+    obj->cue = (struct CreditsCue *)gCreditsScript;
     obj->scrollY = 0;
     obj->fadeLeft[1] = 0;
     obj->fadeLeft[0] = 0;
@@ -950,22 +951,22 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     return obj;
 }
 
-extern u16 gBandSlideState;
-extern const u8 gRecordStepTable[];
-extern const s16 gStatusAnimPathA[];
-extern const s16 gStatusAnimPathB[];
-extern const u16 gStatusBgSetupTable[];
-extern const u16 gStatusVramDstTable[];
-extern const u16 gStatusPaletteA[];
-extern const u16 gStatusPaletteB[];
-extern u16 *gItemPalettePtrs[];
-extern u16 *gItemPalettePtrsAlt[];
-extern u8 *gTrackDataPtrs[];
-extern const u8 gSlotBankTable[];
+extern u16 gCreditsTextStopped;
+extern const u8 gCreditsCueSizes[];
+extern const s16 gCreditsFlight1[];
+extern const s16 gCreditsFlight2[];
+extern const u16 gCreditsBgSetups[];
+extern const u16 gCreditsBankTargets[];
+extern const u16 gCreditsEndPalette[];
+extern const u16 gCreditsEndPaletteBright[];
+extern u16 *gCreditsFadePalettes[];
+extern u16 *gCreditsFadePalettesBright[];
+extern u8 *gCreditsNames[];
+extern const u8 gCreditsLandingFrames[];
 
 /* Frame step of the credits: the blend, the two palette fades, the script, the names, the scrolling and
  * the movement of every sprite. */
-void status_obj_step_0a54(struct Credits *obj)
+void credits_step(struct Credits *obj)
 {
     s32 i;
     s32 j;
@@ -1145,22 +1146,22 @@ void status_obj_step_0a54(struct Credits *obj)
                     if (idx == 0x11)
                         sprite_set_anim(obj->sprites[0x11], (1 - GAME_FLAG(0x297)) * 3, 0, NULL, 0);
                     sprite_turn_on(obj->sprites[idx]);
-                    obj->sprites[idx]->palMask <<= gRomObjRecords[idx * 6 + 5]; /* paletteShift */
+                    obj->sprites[idx]->palMask <<= gCreditsSprites[idx * 6 + 5]; /* paletteShift */
                     switch (idx)
                     {
                     case 1:
                         if (!obj->secondFlight)
                         {
-                            spline_path_start(&obj->path, gStatusAnimPathA, 0x12, 0x100);
-                            obj->sprites[idx]->y = gStatusAnimPathA[1];
-                            obj->spriteY[idx] = gStatusAnimPathA[1] << 8;
+                            spline_path_start(&obj->path, gCreditsFlight1, 0x12, 0x100);
+                            obj->sprites[idx]->y = gCreditsFlight1[1];
+                            obj->spriteY[idx] = gCreditsFlight1[1] << 8;
                             obj->trailPalette = palette_anim_find((u32)obj->fader, 0xA012);
                         }
                         else
                         {
-                            spline_path_start(&obj->path, gStatusAnimPathB, 0xF, 0x100);
-                            obj->sprites[idx]->y = gStatusAnimPathB[1];
-                            obj->spriteY[idx] = gStatusAnimPathB[1] << 8;
+                            spline_path_start(&obj->path, gCreditsFlight2, 0xF, 0x100);
+                            obj->sprites[idx]->y = gCreditsFlight2[1];
+                            obj->spriteY[idx] = gCreditsFlight2[1] << 8;
                             palette_anim_resume(obj->fader, 0);
                         }
                         break;
@@ -1270,23 +1271,23 @@ void status_obj_step_0a54(struct Credits *obj)
                     break;
                 case CREDITS_START_TEXT:
                     obj->printsText = 1;
-                    gBandSlideState = 0;
+                    gCreditsTextStopped = 0;
                     break;
                 case CREDITS_STOP_TEXT:
                     obj->printsText = 0;
                     break;
                 case CREDITS_START_BANDS:
-                    gStatusScrollObj->flags.on = 1;
-                    gStatusScrollObj->flags.fast = 0;
-                    gStatusScrollObj->flags.onBg1 = 1;
-                    gStatusScrollObj->flags.onBg2 = 1;
-                    set_irq_callback(2, status_hblank_scroll_irq);
+                    gCreditsBands->flags.on = 1;
+                    gCreditsBands->flags.fast = 0;
+                    gCreditsBands->flags.onBg1 = 1;
+                    gCreditsBands->flags.onBg2 = 1;
+                    set_irq_callback(2, credits_vblank_irq);
                     break;
                 case CREDITS_SWITCH_BANDS:
-                    gStatusScrollObj->flags.fast ^= 1;
+                    gCreditsBands->flags.fast ^= 1;
                     break;
                 case CREDITS_STOP_BANDS:
-                    gStatusScrollObj->flags.on = 0;
+                    gCreditsBands->flags.on = 0;
                     break;
                 case CREDITS_START_SCROLL:
                     obj->scrolls = 1;
@@ -1305,20 +1306,20 @@ void status_obj_step_0a54(struct Credits *obj)
                 {
                     u32 idx = obj->cue->a;
 
-                    dma_copy_or_queue(obj->banks[idx], (void *)(gStatusVramDstTable[idx] + 0x06000000),
+                    dma_copy_or_queue(obj->banks[idx], (void *)(gCreditsBankTargets[idx] + 0x06000000),
                                       0x1000, 0x20, 0);
                     break;
                 }
                 case CREDITS_SHOW_BG:
                 {
-                    u32 bg = gStatusBgSetupTable[obj->cue->a * 4];
+                    u32 bg = gCreditsBgSetups[obj->cue->a * 4];
 
-                    (&REG_BUF_BG0HOFS)[bg * 2] = gStatusBgSetupTable[obj->cue->a * 4 + 1];
-                    (&REG_BUF_BG0VOFS)[bg * 2] = gStatusBgSetupTable[obj->cue->a * 4 + 2];
+                    (&REG_BUF_BG0HOFS)[bg * 2] = gCreditsBgSetups[obj->cue->a * 4 + 1];
+                    (&REG_BUF_BG0VOFS)[bg * 2] = gCreditsBgSetups[obj->cue->a * 4 + 2];
                     switch (obj->cue->a)
                     {
                     case 0:
-                        obj->skyX = gStatusBgSetupTable[1] << 8;
+                        obj->skyX = gCreditsBgSetups[1] << 8;
                         break;
                     case 3:
                         gBgRequestPtr->in0Bg3 = 1;
@@ -1328,7 +1329,8 @@ void status_obj_step_0a54(struct Credits *obj)
                     case 4:
                     {
                         struct Sys *sys;
-                        MEM_COPY((sys = &gSys, sys->gbPlayer == 0) ? gStatusPaletteA : gStatusPaletteB,
+                        MEM_COPY((sys = &gSys, sys->gbPlayer == 0) ? gCreditsEndPalette
+                                                                   : gCreditsEndPaletteBright,
                                  BG_PALETTE(1), 0x20);
                         sys->bgPalDirty |= 2;
                         gBgRequestPtr->win0On = 1;
@@ -1352,15 +1354,15 @@ void status_obj_step_0a54(struct Credits *obj)
                     }
                     }
                     if (bg == 1)
-                        gStatusScrollObj->flags.onBg1 = 0;
+                        gCreditsBands->flags.onBg1 = 0;
                     else if (bg == 2)
-                        gStatusScrollObj->flags.onBg2 = 0;
-                    (&REG_BUF_BG0CNT)[bg] = gStatusBgSetupTable[obj->cue->a * 4 + 3];
+                        gCreditsBands->flags.onBg2 = 0;
+                    (&REG_BUF_BG0CNT)[bg] = gCreditsBgSetups[obj->cue->a * 4 + 3];
                     REG_BUF_DISPCNT |= 0x100 << bg;
                     break;
                 }
                 case CREDITS_HIDE_BG:
-                    REG_BUF_DISPCNT &= ~(0x100 << gStatusBgSetupTable[obj->cue->a * 4]);
+                    REG_BUF_DISPCNT &= ~(0x100 << gCreditsBgSetups[obj->cue->a * 4]);
                     break;
                 case CREDITS_WINDOWS_ON:
                     gBgRequestPtr->win0On = 1;
@@ -1415,8 +1417,8 @@ void status_obj_step_0a54(struct Credits *obj)
 
                             obj->fadeRow[j] = obj->cue->a;
                             obj->fadeTo[j] = (sys = &gSys, sys->gbPlayer == 1)
-                                                 ? gItemPalettePtrsAlt[obj->cue->b]
-                                                 : gItemPalettePtrs[obj->cue->b];
+                                                 ? gCreditsFadePalettesBright[obj->cue->b]
+                                                 : gCreditsFadePalettes[obj->cue->b];
                             obj->fadeLeft[j] = obj->fadeFrames[j] = obj->cue->c;
                             MEM_COPY(BG_PALETTE(obj->cue->a), obj->fadeFrom[j], 0x20);
                             break;
@@ -1465,7 +1467,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     sound_stop_song(obj->cue->a);
                     break;
                 }
-                obj->cue = (struct CreditsCue *)((u16 *)obj->cue + gRecordStepTable[cmd]);
+                obj->cue = (struct CreditsCue *)((u16 *)obj->cue + gCreditsCueSizes[cmd]);
             }
             obj->tick++;
         }
@@ -1494,28 +1496,28 @@ void status_obj_step_0a54(struct Credits *obj)
 
     sprites_step_anims();
 
-    tick = (gBandSlideCounter & 0x7FF) == 0;
+    tick = (gCreditsTextScroll & 0x7FF) == 0;
     if (tick)
     {
         MEM_COPY(obj->textTiles + 0x3C0, obj->textTiles, 0x3C0);
         MEM_COPY(obj->textTiles + 0x780, obj->textTiles + 0x3C0, 0x3C0);
         MEM_COPY(obj->textTiles + 0xB40, obj->textTiles + 0x780, 0x3C0);
         MEM_FILL(0, obj->textTiles + 0xB40, 0x3C0);
-        MEM_COPY(obj->textTiles, (void *)((gBandSlideCounter >> 11) * 0x3C0 + 0x06008000), 0x3C0);
+        MEM_COPY(obj->textTiles, (void *)((gCreditsTextScroll >> 11) * 0x3C0 + 0x06008000), 0x3C0);
     }
 
     if (obj->printsText && obj->textLine <= 0x21B)
     {
         if (obj->textWait == 0)
         {
-            u8 *p = gTrackDataPtrs[obj->textLine];
+            u8 *p = gCreditsNames[obj->textLine];
 
             if (p[0] == 0xFF && p[1] != 0)
             {
                 switch (p[1])
                 {
                 case 1:
-                    gBandSlideState = 1;
+                    gCreditsTextStopped = 1;
                     obj->textWait = p[2] | (p[3] << 8);
                     break;
                 case 2:
@@ -1523,7 +1525,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     u8 *q;
 
                     obj->blend = CREDITS_BLEND_BG0_OUT;
-                    q = gTrackDataPtrs[obj->textLine];
+                    q = gCreditsNames[obj->textLine];
                     obj->blendLeft = obj->blendFrames = q[2] | (q[3] << 8);
                     gBgRequestPtr->aBg0 = 1;
                     gBgRequestPtr->aBg1 = 0;
@@ -1547,13 +1549,13 @@ void status_obj_step_0a54(struct Credits *obj)
             }
             else
             {
-                u8 line = (gBandSlideCounter >> 8) & 7;
+                u8 line = (gCreditsTextScroll >> 8) & 7;
                 u8 rows = 0;
 
                 do
                 {
                     text_printer_setup(obj->printer, obj->textTiles, 0x1E, 8, 0, 0, 1, 4, 6, 5);
-                    text_set_string(obj->printer, 0, line + 7, gTrackDataPtrs[obj->textLine]);
+                    text_set_string(obj->printer, 0, line + 7, gCreditsNames[obj->textLine]);
                     TEXT_PRINT_ALL(obj->printer);
                     obj->textLine++;
                     rows++;
@@ -1565,7 +1567,7 @@ void status_obj_step_0a54(struct Credits *obj)
         obj->textWait--;
     }
 
-    if (gStatusScrollObj->flags.on && (REG_BUF_DISPCNT & 0x800))
+    if (gCreditsBands->flags.on && (REG_BUF_DISPCNT & 0x800))
     {
         s32 v = obj->skyX;
 
@@ -1581,7 +1583,7 @@ void status_obj_step_0a54(struct Credits *obj)
         REG_BUF_BG1VOFS = obj->scrollY / 256;
         REG_BUF_BG2VOFS = obj->scrollY / 256;
         REG_BUF_BG3VOFS = obj->scrollY / 256;
-        gStatusScrollObj->top = obj->scrollY / 256;
+        gCreditsBands->top = obj->scrollY / 256;
         if (obj->scrollY == 0xA000)
         {
             REG_DMA0CNT_H = 0;
@@ -1705,7 +1707,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     obj->sprites[i]->flags.bits.mode = ANIM_HOLD_LAST;
                     break;
                 case 4:
-                    if (!gStatusScrollObj->flags.on)
+                    if (!gCreditsBands->flags.on)
                         obj->spriteX[i] -= 0x80;
                     obj->spriteY[i] += 0x40;
                     if (obj->spriteY[i] > 0x77FF)
@@ -1900,7 +1902,7 @@ void status_obj_step_0a54(struct Credits *obj)
             {
                 if (obj->sprites[i]->animTime / 16 == 1)
                     play_sound(0xC6, -1);
-                else if (obj->sprites[i]->animTime / 16 == gSlotBankTable[obj->sprites[i]->anim - 1])
+                else if (obj->sprites[i]->animTime / 16 == gCreditsLandingFrames[obj->sprites[i]->anim - 1])
                     play_sound(0xC7, -1);
                 if (obj->sprites[i]->flags.bits.animDone)
                     sprite_set_anim(obj->sprites[i], 0, 0, NULL, 0);
@@ -1998,10 +2000,10 @@ void status_obj_step_0a54(struct Credits *obj)
     }
 }
 
-extern u8 gMenuGaugeBandTable[];
+extern u8 gCreditsBandEnds[];
 
 /* Draws the credits' sprites, and one for each spark that has frames left. */
-void gauge_oam_fill(struct Task *task)
+void credits_draw_task_step(struct Task *task)
 {
     struct Credits *credits = (struct Credits *)task->parent;
     u16 *oamPos;
@@ -2035,7 +2037,7 @@ void gauge_oam_fill(struct Task *task)
 
 /* Interrupt of the credits: moves the names and the bands, and starts the HBlank DMA that gives BG1 and
  * BG2 their offsets on each scanline. */
-void status_hblank_scroll_irq(void)
+void credits_vblank_irq(void)
 {
     u8 scanline;
     s32 band;
@@ -2046,37 +2048,37 @@ void status_hblank_scroll_irq(void)
     s16 bandEnd;
     vu32 *dma;
 
-    /* gBandSlideState == 0 runs the slide: the counter at gBandSlideCounter moves 0x80 per frame,
+    /* gCreditsTextStopped == 0 runs the slide: the counter at gCreditsTextScroll moves 0x80 per frame,
      * and REG_BUF_BG0VOFS (BG Y) follows its high byte. */
-    if (gBandSlideState == 0)
+    if (gCreditsTextStopped == 0)
     {
-        *&gBandSlideCounter += 0x80;
-        REG_BUF_BG0VOFS = (*(vu16 *)&gBandSlideCounter >> 8) - 0x90;
+        *&gCreditsTextScroll += 0x80;
+        REG_BUF_BG0VOFS = (*(vu16 *)&gCreditsTextScroll >> 8) - 0x90;
     }
     REG_DMA0CNT_H = 0;
-    if (gStatusScrollObj->flags.on)
+    if (gCreditsBands->flags.on)
     {
-        if (!gStatusScrollObj->flags.fast)
+        if (!gCreditsBands->flags.fast)
         {
-            gStatusScrollObj->scroll[0] -= 0x40;
-            gStatusScrollObj->scroll[1] -= 0x20;
+            gCreditsBands->scroll[0] -= 0x40;
+            gCreditsBands->scroll[1] -= 0x20;
         }
         else
         {
-            gStatusScrollObj->scroll[0] -= 0x80;
-            gStatusScrollObj->scroll[1] -= 0x40;
-            gStatusScrollObj->scroll[2] -= 0x80;
-            gStatusScrollObj->scroll[3] -= 0x100;
+            gCreditsBands->scroll[0] -= 0x80;
+            gCreditsBands->scroll[1] -= 0x40;
+            gCreditsBands->scroll[2] -= 0x80;
+            gCreditsBands->scroll[3] -= 0x100;
         }
     }
     scanline = 0;
-    row = gStatusScrollObj->lines[0];
+    row = gCreditsBands->lines[0];
     for (band = 0; band < 4; band++)
     {
-        bandScroll = gStatusScrollObj->scroll[band] / 256;
-        bg1Hofs = !gStatusScrollObj->flags.onBg1 ? REG_BUF_BG1HOFS : bandScroll;
-        bg2Hofs = !gStatusScrollObj->flags.onBg2 ? REG_BUF_BG2HOFS : bandScroll;
-        bandEnd = (gMenuGaugeBandTable + 1)[band] - gStatusScrollObj->top;
+        bandScroll = gCreditsBands->scroll[band] / 256;
+        bg1Hofs = !gCreditsBands->flags.onBg1 ? REG_BUF_BG1HOFS : bandScroll;
+        bg2Hofs = !gCreditsBands->flags.onBg2 ? REG_BUF_BG2HOFS : bandScroll;
+        bandEnd = (gCreditsBandEnds + 1)[band] - gCreditsBands->top;
         for (; scanline <= bandEnd; scanline++, row += 4)
         {
             row[0] = bg1Hofs;
@@ -2092,20 +2094,20 @@ void status_hblank_scroll_irq(void)
         row[2] = REG_BUF_BG2HOFS;
         row[3] = REG_BUF_BG2VOFS;
     }
-    REG_BG1HOFS = gStatusScrollObj->lines[0][0];
-    REG_BG1VOFS = gStatusScrollObj->lines[0][1];
-    REG_BG2HOFS = gStatusScrollObj->lines[0][2];
-    REG_BG2VOFS = gStatusScrollObj->lines[0][3];
+    REG_BG1HOFS = gCreditsBands->lines[0][0];
+    REG_BG1VOFS = gCreditsBands->lines[0][1];
+    REG_BG2HOFS = gCreditsBands->lines[0][2];
+    REG_BG2VOFS = gCreditsBands->lines[0][3];
     dma = &REG_DMA0SAD;
-    dma[0] = (u32)gStatusScrollObj->lines[1];
+    dma[0] = (u32)gCreditsBands->lines[1];
     dma[1] = (u32)&REG_BG1HOFS;
     dma[2] = 0xA6600002;
 }
 
 /* Destructor of the credits (taskKind & 1: frees them too) */
-void destroy_status_obj(struct Credits *obj, u32 taskKind)
+void credits_destroy(struct Credits *obj, u32 taskKind)
 {
-    obj->task.vtable = gClassStatusObj;
+    obj->task.vtable = gClassCredits;
     sprites_free();
     heap_delete(obj->textDriver);
     heap_delete(obj->printer);
@@ -2113,7 +2115,7 @@ void destroy_status_obj(struct Credits *obj, u32 taskKind)
     {
         heap_delete_array(obj->textBuf);
     }
-    heap_delete(gStatusScrollObj);
+    heap_delete(gCreditsBands);
     if (obj->fader != NULL)
     {
         palette_fader_destroy(obj->fader, 3);
@@ -2130,9 +2132,9 @@ void destroy_status_obj(struct Credits *obj, u32 taskKind)
 }
 
 /* Makes obj the task that draws the credits' sprites. */
-struct Task *init_status_child(struct Task *obj, u8 slot, const u8 *tag)
+struct Task *credits_draw_task_init(struct Task *obj, u8 slot, const u8 *tag)
 {
     task_insert(obj, slot, tag);
-    obj->vtable = gClassStatusChild;
+    obj->vtable = gClassCreditsDrawTask;
     return obj;
 }

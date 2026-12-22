@@ -30,14 +30,14 @@ enum ItemKind
 struct ItemEntry
 {
     u8 kind;     /* enum ItemKind */
-    u8 tile1;    /* its icon among the shop's tiles */
+    u8 shopIcon;    /* its icon among the shop's tiles */
     u8 icon;     /* its icon among the bag's tiles */
-    u8 index3;
+    u8 rateClass;
     u8 flags;   /* bit 0: usable here */
     u8 forBoth;  /* both bros get it */
     u8 filler6[0x8 - 0x6];
     u16 amount;  /* how much it restores or raises, or ITEM_AMOUNT_QUARTER, ... */
-    u16 amountA;
+    u16 price;
     u8 ***names;
 };
 
@@ -119,7 +119,7 @@ struct GearRow
     u8 stat2; /* GEAR_STAT_* of the second bonus, or an enum GearEffect - 1 (a row of gGearEffectTexts), 0xFF: none */
     u8 fillerB;
     u16 amount2;
-    u8 indexE;
+    u8 rateClass;
     u8 fillerF[0x11 - 0xF];
     u8 wearers; /* bit per bro (0: Mario, 1: Luigi) who can wear it */
     u8 filler12[0x14 - 0x12];

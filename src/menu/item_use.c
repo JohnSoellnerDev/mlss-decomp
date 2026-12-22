@@ -81,7 +81,7 @@ u32 drop_roll(u16 index, u8 blockKind, u8 bro)
         drop = 4;
         break;
     case 4:
-        drop = gItemTable[amount].tile1;
+        drop = gItemTable[amount].shopIcon;
         break;
     case 5:
         drop = 5;
