@@ -18,6 +18,7 @@
 #include "globals.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/bro_sprite.h"
 
 /* One frame of the spin jump (BRO_SPIN_JUMP and on), also on a peg and in a whirlwind. */
 void bros_step_spin_jump(struct Room *obj)
@@ -32,13 +33,7 @@ void bros_step_spin_jump(struct Room *obj)
     case BRO_SPIN_BLOCKED_DOWN:
     case BRO_SPIN_OFF_UP:
     case BRO_SPIN_OFF_DOWN:
-        obj_step_jump(obj->back);
-        obj_step_move(obj->back, obj->entries);
-        if (obj->fastMoves)
-        {
-            obj_step_jump(obj->back);
-            obj_step_move(obj->back, obj->entries);
-        }
+        back_bro_step_jump(obj);
         break;
     case BRO_SPIN_READY:
     {
@@ -134,11 +129,7 @@ void bros_step_spin_jump(struct Room *obj)
     }
     else
     {
-        bro_resolve_room_contacts(obj, obj->back);
-        obj_check_move_end(obj->back);
-
-        OBJ_CALL(obj->back, stopAtTiles);
-        bro_settle_on_floor(obj->back, obj->entries, 0, 0);
+        BRO_SETTLE_IN_ROOM(obj, obj->back);
     }
 
     switch (obj->back->action)
@@ -151,10 +142,7 @@ void bros_step_spin_jump(struct Room *obj)
                 u16 frames;
 
                 obj->back->action = obj->front->action = BRO_SPIN_BLOCKED_DOWN;
-                frames = obj->back->moveTime;
-                obj_end_move(obj->back);
-                obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0, frames);
-                obj->back->state = 2;
+                BACK_BRO_TURN_BACK(obj);
             }
             else
             {
@@ -175,7 +163,7 @@ void bros_step_spin_jump(struct Room *obj)
         obj->back->action = obj->front->action = BRO_SPIN_READY;
         break;
     case BRO_SPIN_READY:
-        if (obj->fastMoves || room_test_keys(obj, 0))
+        if (obj->fastMoves || room_test_keys(obj, KEYS_FRONT_BUTTON))
         {
             obj_jump_to_height(obj->back, 4, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
             obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
@@ -186,9 +174,9 @@ void bros_step_spin_jump(struct Room *obj)
             obj->front->state = 3;
             obj->back->linkIndex = obj->front->linkIndex;
             obj->back->action = obj->front->action = BRO_SPIN_OFF_UP;
-            play_sound(0x2B, -1);
+            play_sound(SOUND_BRO_JUMP, -1);
         }
-        else if (room_test_keys(obj, 1))
+        else if (room_test_keys(obj, KEYS_BACK_BUTTON))
         {
             obj->spinTimer = 2 << obj->underwater;
             obj->spinZ = obj->front->posZ + obj->front->zOffset + 0xC00;
@@ -197,7 +185,7 @@ void bros_step_spin_jump(struct Room *obj)
             obj->back->u.bro.slowdown = obj->front->u.bro.slowdown = 0;
             obj->back->state = obj->front->state = 2;
             obj->back->action = obj->front->action = BRO_SPIN_LIFT;
-            play_sound(0x5D, -1);
+            play_sound(SOUND_SPIN, -1);
         }
         break;
     case BRO_SPIN_LIFT:
@@ -268,7 +256,7 @@ void bros_step_spin_jump(struct Room *obj)
         obj->front->state = 3;
         obj->back->linkIndex = obj->front->linkIndex;
         obj->back->action = obj->front->action = BRO_SPIN_OFF_UP;
-        play_sound(0x2B, -1);
+        play_sound(SOUND_BRO_JUMP, -1);
         break;
     }
     case BRO_SPIN_BLOCKED_UP:
@@ -309,8 +297,7 @@ void bros_step_spin_jump(struct Room *obj)
             turn = 1;
         obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = zero = 0;
         obj->back->action = obj->front->action = zero;
-        obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
-        obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+        BROS_RELEASE(obj);
         obj->back->state = 3;
         obj_end_move(obj->back);
         obj->back->heading = obj->back->dir << 5;
@@ -332,8 +319,8 @@ void bros_step_spin_jump(struct Room *obj)
         obj->back->action = obj->front->action = BRO_SPIN_FROM_PEG;
         obj->front->moveSpeed = 0x300 >> obj->underwater;
         obj->flightTime = 0x40;
-        sound_stop_song(0x8E);
-        play_sound(0x5D, -1);
+        sound_stop_song(SOUND_PEG);
+        play_sound(SOUND_SPIN, -1);
         break;
     case BRO_SPIN_TO_WHIRL:
         if (obj_move_running(obj->front))
@@ -381,8 +368,7 @@ void bros_start_bury(struct Room *obj)
     bros_update_buttons(obj, 1);
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_UNDERGROUND;
     obj->back->action = obj->front->action = BRO_BURY_SWING;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     /* A's flags */
     obj->front->u.bro.underground = 1;
     obj->front->airborne = 1;
@@ -397,12 +383,12 @@ void bros_start_bury(struct Room *obj)
     obj->inAction = 1;
     /* B starts its move */
     obj->back->state = 4;
-    bro_set_sprite(obj->back, 0x1025);
+    bro_set_sprite(obj->back, BRO_SPRITE_MARIO_HAMMER);
     obj_jump_to_height(obj->back, 0x10, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->front->u.bro.button->savedPos[0] = obj->front->u.bro.button->listPos[0];
     obj->front->u.bro.button->listPos[0] = 0;
     obj->pairMove = PAIR_MOVE_UNDERGROUND;
-    play_sound(0x3C, -1);
+    play_sound(SOUND_HAMMER_SWING, -1);
     obj->soundTimer = !obj->underwater ? 0xA : 0x14;
 }

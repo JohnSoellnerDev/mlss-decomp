@@ -23,6 +23,7 @@
 #include "struct/bro_button.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/bro_sprite.h"
 
 /* Gives the bro's button a new set of actions; while set 1 or 2 is in use, the new one comes next. */
 #define BRO_SLOT_SET_ACTIONS(slot, set)                   \
@@ -100,7 +101,7 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
         obj->front->passesLedges = 1;
         obj->front->airborne = 0;
         obj->front->followsFloor = 1;
-        bro_set_sprite(obj->front, obj->front->index == 0 ? 0x1001 : 0x1002);
+        bro_set_sprite(obj->front, BRO_SPRITE_NORMAL(obj->front));
         unit_reset_scale(obj->front->sprite);
         obj->front->shadowOnGround = 0;
         obj->front->spriteOfsY = 0;
@@ -123,7 +124,7 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
         obj->back->u.bro.busy = 0;
         obj->back->airborne = 0;
         obj->back->followsFloor = 1;
-        bro_set_sprite(obj->back, obj->back->index == 0 ? 0x1001 : 0x1002);
+        bro_set_sprite(obj->back, BRO_SPRITE_NORMAL(obj->back));
         unit_reset_scale(obj->back->sprite);
         obj->back->shadowOnGround = 0;
         obj->back->spriteOfsY = 0;
@@ -162,7 +163,7 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
         unit_set_speed(unit0, 0x100 >> obj->underwater);
         unit0->u.bro.mini = 0;
         unit0->u.bro.waterFilled = 1;
-        bro_set_sprite(unit0, 0x102E);
+        bro_set_sprite(unit0, BRO_SPRITE_MARIO_FULL);
         if (obj->waterShots == 0)
             obj->waterShots = 3;
         if (!obj->together && obj->leftBro == 31)
@@ -186,7 +187,7 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
         unit_set_speed(unit0, 0x200 >> obj->underwater);
         unit0->u.bro.mini = 1;
         unit0->u.bro.waterFilled = 0;
-        bro_set_sprite(unit0, 0x1028);
+        bro_set_sprite(unit0, BRO_SPRITE_MINI_MARIO);
         BRO_SLOT_SET_ACTIONS(unit1->u.bro.button, 0xB);
         unit1->u.bro.underground = 0;
         unit1->u.bro.inBarrel = 0;
@@ -201,7 +202,7 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
             bro_end_exhausted(unit1);
         BRO_SLOT_SET_ACTIONS(unit1->u.bro.button, 6);
         unit_set_speed(unit1, 0x100 >> obj->underwater);
-        bro_set_sprite(unit1, 0x1043);
+        bro_set_sprite(unit1, BRO_SPRITE_LUIGI_BURIED);
         unit1->u.bro.underground = 1;
         unit1->u.bro.inBarrel = 0;
         unit1->airborne = 1;
@@ -237,7 +238,7 @@ void bros_set_pair_move(struct Room *obj, u32 mode, u32 flag)
         unit1->u.bro.underground = 0;
         unit1->u.bro.inBarrel = 1;
         unit1->u.bro.onlyMeetsBoards = 1;
-        bro_set_sprite(unit1, 0x1046);
+        bro_set_sprite(unit1, BRO_SPRITE_LUIGI_BARREL);
         if (obj->together || unit1->u.bro.leads)
         {
             if (unit1->u.bro.button->savedPos[0] == -1)
@@ -383,8 +384,8 @@ void bros_step_walking(struct Room *room)
 
     if (test_flag(gSaveData->roomFlags, NULL, 0x2A2))
     {
-        room->front->u.bro.button->blockReasons |= 0x7F;
-        room->back->u.bro.button->blockReasons |= 0x7F;
+        room->front->u.bro.button->blockReasons |= BLOCK_ALL;
+        room->back->u.bro.button->blockReasons |= BLOCK_ALL;
     }
     else
     {

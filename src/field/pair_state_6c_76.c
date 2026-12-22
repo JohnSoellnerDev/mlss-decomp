@@ -24,18 +24,11 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_button.h"
-
-/* A row of gRomCellRecord: at `tick` load record `rec` and show `value`. */
-struct CellRecord
-{
-    u16 tick;
-    u16 rec;
-    u16 value;
-} __attribute__((packed, aligned(2)));
+#include "struct/bro_sprite.h"
 
 u8 bro_check_exit(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
-extern struct CellRecord gRomCellRecord[];
-extern u16 gRomCellMasks[];
+extern struct ComboGlowStep gDashChargeSteps[];
+extern u16 gDashSteerKeys[];
 
 /* Dash technique: Luigi burns Mario, who runs off. */
 void bros_start_dash(struct Room *obj)
@@ -43,20 +36,19 @@ void bros_start_dash(struct Room *obj)
     bros_halt(obj);
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_DASH;
     obj->back->action = obj->front->action = BRO_DASH_CHARGE;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj->back->u.bro.onTileCorners = 1;
     bro_attach_glow(obj->back, 2);
     obj->timer = 0;
     obj->maySwitch = 0;
     obj->inAction = 1;
     obj->front->state = 4;
-    bro_set_sprite(obj->front, 0x104D);
+    bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_GETS_BURNT);
     obj->back->state = 4;
-    bro_set_sprite(obj->back, 0x1026);
+    bro_set_sprite(obj->back, BRO_SPRITE_MARIO_HAND);
     obj->front->animSpeed = obj->front->sprite->animSpeed = 8;
     obj->pairMove = PAIR_MOVE_DASH;
-    play_sound(0x157, -1);
+    play_sound(SOUND_FIRE_CHARGE, -1);
 }
 
 /* Plays sound `id` on the default slot. */
@@ -130,7 +122,7 @@ void bros_step_dash(struct Room *obj)
                 {
                     field_map_make_changes_by_id(obj->map, idx);
                     obj->linksReported |= bit;
-                    play_pair_sound(0x53);
+                    play_pair_sound(SOUND_SECRET);
                 }
             }
             bros_extend_trail(obj);
@@ -151,7 +143,7 @@ void bros_step_dash(struct Room *obj)
     {
         obj->front->state = 3;
         obj->front->action = BRO_DASH_FALL;
-        bro_set_sprite(obj->front, 0x1002);
+        bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
 
         obj->back->followsFloor = 1;
         unlink_d54(obj->back->u.bro.attached);
@@ -194,10 +186,7 @@ void bros_step_dash(struct Room *obj)
     {
         struct FieldObj **slotB = &obj->back;
 
-        bro_resolve_room_contacts(obj, *slotB);
-        obj_check_move_end(*slotB);
-        OBJ_CALL(*slotB, stopAtTiles);
-        bro_settle_on_floor(*slotB, obj->entries, 0, 0);
+        BRO_SETTLE_IN_ROOM(obj, *slotB);
         back_bro_update_slowdown(obj);
         if (obj->front->action <= BRO_DASH_CRASH_PAUSE && obj->front->jumpFrame == -1)
             (*slotB)->jumpFrame = obj->front->jumpFrame;
@@ -207,23 +196,23 @@ void bros_step_dash(struct Room *obj)
     switch (obj->back->action)
     {
     case BRO_DASH_CHARGE:
-        if (obj->timer < 60)
+        if (obj->timer < HAND_CHARGE_FRAMES)
         {
-            struct CellRecord *row;
+            struct ComboGlowStep *row;
             u32 i;
 
             obj->timer++;
-            row = gRomCellRecord;
+            row = gDashChargeSteps;
             for (i = 0; i < 4; i++, row++)
             {
-                if (row->tick == obj->timer)
+                if (row->frame == obj->timer)
                 {
-                    sprite_set_anim(obj->back->u.bro.attached, row->rec, 0, NULL, 0);
-                    obj->front->animSpeed = obj->front->sprite->animSpeed = row->value;
-                    if (obj->timer == 59)
+                    sprite_set_anim(obj->back->u.bro.attached, row->anim, 0, NULL, 0);
+                    obj->front->animSpeed = obj->front->sprite->animSpeed = row->frontAnimSpeed;
+                    if (obj->timer == HAND_CHARGE_FRAMES - 1)
                     {
-                        sound_stop_song(0x157);
-                        play_pair_sound(0x158);
+                        sound_stop_song(SOUND_FIRE_CHARGE);
+                        play_pair_sound(SOUND_FIRE_READY);
                     }
                 }
             }
@@ -236,17 +225,17 @@ void bros_step_dash(struct Room *obj)
 
         if (obj->keys->held & obj->back->u.bro.button->key)
             break;
-        if (obj->timer < 60)
+        if (obj->timer < HAND_CHARGE_FRAMES)
         {
-            sound_stop_song(0x157);
+            sound_stop_song(SOUND_FIRE_CHARGE);
             mode = 3;
             break;
         }
-        sound_stop_song(0x158);
+        sound_stop_song(SOUND_FIRE_READY);
         obj->back->action = obj->front->action = BRO_DASH_THROW;
         OBJ_CALL(obj->back, syncFacing, 1);
         obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        play_sound(0x9C, -1);
+        play_sound(SOUND_FIRE_THROW, -1);
         break;
 
     case BRO_DASH_THROW:
@@ -255,7 +244,7 @@ void bros_step_dash(struct Room *obj)
             break;
         obj->back->state = 0;
         obj->back->action = obj->front->action = BRO_DASH_FLAME;
-        sprite_set_anim(obj->back->u.bro.attached, 5, 0, NULL, 0);
+        sprite_set_anim(obj->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
         obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
 
@@ -264,7 +253,7 @@ void bros_step_dash(struct Room *obj)
         struct FieldObj *b = obj->back;
         struct FieldObj *a;
 
-        if (b->u.bro.attached->anim != 5)
+        if (b->u.bro.attached->anim != GLOW_THROWN)
             break;
         if (!b->u.bro.attached->flags.bits.animDone)
             break;
@@ -276,13 +265,13 @@ void bros_step_dash(struct Room *obj)
         obj->front->action = obj->back->action = BRO_DASH_SPEED_UP;
         bros_line_up(obj, 0);
         obj->back->state = 4;
-        sprite_set_anim(obj->back->u.bro.attached, 7, 0, NULL, 0);
-        bro_set_sprite(obj->front, 0x104E);
-        bro_set_sprite(obj->back, 0x1033);
+        sprite_set_anim(obj->back->u.bro.attached, GLOW_DASH, 0, NULL, 0);
+        bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BURNS);
+        bro_set_sprite(obj->back, BRO_SPRITE_MARIO_DASH);
         obj->flying = 0;
 
         obj->front->animSpeed = obj->front->sprite->animSpeed = obj->animSpeed;
-        play_sound(0xDB, -1);
+        play_sound(SOUND_DASH, -1);
         break;
     }
 
@@ -345,7 +334,7 @@ void bros_step_dash(struct Room *obj)
         {
             obj->back->state = 3;
             obj->back->action = BRO_DASH_FALL;
-            bro_set_sprite(obj->back, 0x1001);
+            bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
             break;
         }
         if (obj->fastMoves)
@@ -355,8 +344,8 @@ void bros_step_dash(struct Room *obj)
         }
         if (obj->phase > ROOM_PLAY)
             break;
-        if (room_test_keys(obj, 4) || room_test_keys(obj, 1) || room_test_keys(obj, 2) ||
-            room_test_keys(obj, 3))
+        if (room_test_keys(obj, KEYS_CHANGE_PLACES) || room_test_keys(obj, KEYS_BACK_BUTTON) ||
+            room_test_keys(obj, KEYS_FRONT_SWITCH) || room_test_keys(obj, KEYS_BACK_SWITCH))
             play_buzzer(obj);
 
         if (obj->front->posZ + obj->front->zOffset == obj->front->prev.posZ + obj->front->prev.zOffset &&
@@ -368,7 +357,7 @@ void bros_step_dash(struct Room *obj)
         {
             s16 state;
 
-            sound_stop_song(0xDB);
+            sound_stop_song(SOUND_DASH);
             state = obj->front->action;
             if (state == BRO_DASH_RUN)
             {
@@ -435,7 +424,7 @@ void bros_step_dash(struct Room *obj)
 
                 if (obj->back->action == BRO_DASH_CRASH)
                 {
-                    bro_set_sprite(obj->front, 0x1049);
+                    bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_CRASH);
                     unlink_d54(obj->back->u.bro.attached);
                     obj->back->dir = obj->front->dir;
                     obj->back->posX = obj->front->posX - (gDirVectors[obj->front->dir * 2] << 2);
@@ -453,7 +442,7 @@ void bros_step_dash(struct Room *obj)
 
             if (mask)
             {
-                u16 *row = &gRomCellMasks[obj->front->dir * 3];
+                u16 *row = &gDashSteerKeys[obj->front->dir * 3];
                 s32 i;
 
                 for (i = 3; i != 0; i--, row++)
@@ -487,13 +476,7 @@ void bros_step_dash(struct Room *obj)
     case BRO_DASH_CRASH_PAUSE:
         if (--obj->timer != 0)
             break;
-        {
-            struct FieldObj *b = obj->back;
-            struct FieldObj *a = obj->front;
-
-            b->moveSpeed = a->moveSpeed = obj->walkSpeed;
-            b->walkSpeed = a->walkSpeed = obj->walkSpeed;
-        }
+        BROS_RESET_SPEED(obj);
         mode = 3;
         break;
 
@@ -512,8 +495,7 @@ void bros_step_dash(struct Room *obj)
         {
             if (obj_move_running(obj->back) == 1)
             {
-                obj->back->posX &= ~0xFF;
-                obj->back->posY &= ~0xFF;
+                BRO_SNAP_TO_PIXEL(obj->back);
             }
             obj_end_move(obj->back);
             mode = 3;
@@ -572,13 +554,13 @@ void bros_step_dash(struct Room *obj)
             obj->front->heading = obj->front->dir << 5;
             obj->back->state = 3;
             obj->front->state = 3;
-            bro_set_sprite(obj->back, 0x1001);
-            bro_set_sprite(obj->front, 0x1002);
+            bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
+            bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
             unlink_d54(obj->back->u.bro.attached);
 
             obj->front->animSpeed = obj->front->sprite->animSpeed = obj->animSpeed;
-            sound_stop_song(0x158);
-            sound_stop_song(0xDB);
+            sound_stop_song(SOUND_FIRE_READY);
+            sound_stop_song(SOUND_DASH);
             if (!obj->entering && mode == 2)
             {
                 obj->back->followsFloor = 0;

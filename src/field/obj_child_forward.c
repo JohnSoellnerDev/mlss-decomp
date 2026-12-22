@@ -7,6 +7,7 @@
 #include "struct/map_tile.h"
 #include "struct/water_shot.h"
 #include "struct/vtable.h"
+#include "struct/bro_sprite.h"
 #include "field/obj_child_forward.h"
 #include "field/obj_flags.h"
 #include "field/obj_tile_collide.h"
@@ -133,16 +134,16 @@ void bro_end_hammer(struct FieldObj *obj)
     {
         if (obj->u.bro.mini)
         {
-            spriteId = 0x1028;
+            spriteId = BRO_SPRITE_MINI_MARIO;
         }
         else
         {
-            spriteId = 0x1001;
+            spriteId = BRO_SPRITE_MARIO;
         }
     }
     else
     {
-        spriteId = 0x1002;
+        spriteId = BRO_SPRITE_LUIGI;
     }
     bro_set_sprite(obj, spriteId);
     obj->action = ACTION_STAND;
@@ -157,11 +158,11 @@ void bro_start_exhausted(struct FieldObj *obj)
     obj->state = 4;
     if (obj->index != 0)
     {
-        spriteId = 0x1053;
+        spriteId = BRO_SPRITE_LUIGI_EXHAUSTED;
     }
     else
     {
-        spriteId = 0x1053;
+        spriteId = BRO_SPRITE_LUIGI_EXHAUSTED;
         spriteId -= 0x15;
     }
     bro_set_sprite(obj, spriteId);

@@ -18,6 +18,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/map_tile.h"
+#include "struct/bro_sprite.h"
 
 /* FieldObj.active and .visible in the word at 0x20C */
 #define OBJ_FLAG_ACTIVE (1 << 0)
@@ -279,7 +280,7 @@ void obj_build_sprite(struct FieldObj *obj, const u16 *ids, const u16 *extras, v
         obj->spriteExtra = (((sub->banks.byte >> 4) + 1) << 12) | sub->paletteId;
     }
     special = 0;
-    if ((u16)(obj->spriteKind - 0x1001) <= 1 || obj->spriteKind == 0x1028)
+    if ((u16)(obj->spriteKind - BRO_SPRITE_MARIO) <= 1 || obj->spriteKind == BRO_SPRITE_MINI_MARIO)
         special = 1;
     obj->defaultSprite = special;
     obj->entryAllocated = 0;
@@ -354,7 +355,7 @@ void obj_load_sprite(struct FieldObj *obj)
     u32 isDefault;
 
     isDefault = 0;
-    if ((u16)(obj->spriteKind - 0x1001) <= 1 || obj->spriteKind == 0x1028)
+    if ((u16)(obj->spriteKind - BRO_SPRITE_MARIO) <= 1 || obj->spriteKind == BRO_SPRITE_MINI_MARIO)
     {
         isDefault = 1;
     }

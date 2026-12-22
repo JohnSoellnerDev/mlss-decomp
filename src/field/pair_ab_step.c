@@ -22,14 +22,15 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_button.h"
+#include "struct/bro_sprite.h"
 
-extern u16 gScaleTable130c[];
-extern u16 gScaleTable132c[];
-extern s8 gSprite06Offsets[];
-extern s8 gPairZoomStepTable[];
+extern u16 gShrinkHammerHeights[];
+extern u16 gGrowHammerHeights[];
+extern s8 gGrowHeights[];
+extern s8 gGrowWidths[];
 
 /* the partner's zoom steps while the mover is lifted (17 entries at 0x083A0E89) */
-#define ZOOM_STEPS (gPairZoomStepTable + 1)
+#define ZOOM_STEPS (gGrowWidths + 1)
 
 /* Luigi shrinks Mario with the hammer, or a mini Mario grows again. */
 void bros_start_resize(struct Room *obj)
@@ -74,12 +75,12 @@ void bros_start_resize(struct Room *obj)
     mover->state = 1;
     if (obj->front->index == 1)
         mover->dir += 4;
-    bro_set_sprite(mover, 0x103F);
+    bro_set_sprite(mover, BRO_SPRITE_LUIGI_HAMMER);
     obj_jump_to_height(mover, 16, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     mover->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     mover->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->pairMove = PAIR_MOVE_MINI;
-    play_sound(0x3C, -1);
+    play_sound(SOUND_HAMMER_SWING, -1);
 }
 
 /* Luigi jumps to mini Mario to pick him up. */
@@ -94,8 +95,7 @@ void bros_start_mini_jump(struct Room *obj)
     obj->orderSwitched = 0;
     obj->returnX = obj->back->posX / 0x100;
     obj->returnY = obj->back->posY / 0x100;
-    obj->back->posX &= ~0xFF;
-    obj->back->posY &= ~0xFF;
+    BRO_SNAP_TO_PIXEL(obj->back);
     obj->back->prev.posX = obj->back->posX;
     obj->back->prev.posY = obj->back->posY;
     if (obj->back->posX >= obj->front->posX - 0x400 && obj->back->posX <= obj->front->posX + 0x400 &&
@@ -105,8 +105,7 @@ void bros_start_mini_jump(struct Room *obj)
         obj->back->posY = obj->front->posY;
     }
     obj->back->action = obj->front->action = BRO_MINI_JUMP;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     limit = 0x30;
     aTop = obj->front->posZ + obj->front->zOffset;
     bTop = obj->back->posZ + obj->back->zOffset;
@@ -120,7 +119,7 @@ void bros_start_mini_jump(struct Room *obj)
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 16 : 10);
     obj->inAction = 1;
-    play_sound(0x2B, -1);
+    play_sound(SOUND_BRO_JUMP, -1);
 }
 
 /* One frame of shrinking, growing and the jump to mini Mario (BRO_SHRINK and on). */
@@ -157,10 +156,7 @@ void bros_step_mini(struct Room *obj)
         {
             struct FieldObj **slotA = &obj->front;
 
-            bro_resolve_room_contacts(obj, *slotA);
-            obj_check_move_end(*slotA);
-            OBJ_CALL(*slotA, stopAtTiles);
-            bro_settle_on_floor(*slotA, obj->entries, 0, 0);
+            BRO_SETTLE_IN_ROOM(obj, *slotA);
         }
 
         {
@@ -186,7 +182,7 @@ void bros_step_mini(struct Room *obj)
                     obj_end_move(*slotB2);
                     obj_start_straight_move(*slotB2, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0,
                                             frames);
-                    bro_set_sprite(*slotB2, 0x1002);
+                    bro_set_sprite(*slotB2, BRO_SPRITE_LUIGI);
                     (*slotB2)->state = 2;
                 }
             }
@@ -198,14 +194,14 @@ void bros_step_mini(struct Room *obj)
                     {
                         (*slotB2)->action = obj->front->action = BRO_MINI_JUMP_BLOCKED_UP;
                         obj_end_move(*slotB2);
-                        bro_set_sprite(*slotB2, 0x1002);
+                        bro_set_sprite(*slotB2, BRO_SPRITE_LUIGI);
                     }
                 }
                 if (!obj->fastMoves)
                 {
                     s32 idx = obj->front->jumpFrame;
 
-                    if (idx == -1 && room_test_keys(obj, 0))
+                    if (idx == -1 && room_test_keys(obj, KEYS_FRONT_BUTTON))
                     {
                         obj_jump_to_height(obj->front, 0x20, 0x75, obj->walkSpeed);
                         play_sound(0x2F, idx);
@@ -222,7 +218,7 @@ void bros_step_mini(struct Room *obj)
                     height = 0x40 - (obj->back->zOffset - obj->front->jumpStartOffset) / 0x100;
                     obj->back->dir = obj->front->dir;
                     obj->back->heading = obj->front->heading;
-                    bro_set_sprite(obj->back, 0x104A);
+                    bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_BOUNCE);
                     obj_jump_to_height(obj->back, height, obj->underwater ? 0x30 : 0x61, obj->walkSpeed);
                     obj->front->speedZ = 0;
                     if (gParty->bros[1].hp > 1)
@@ -247,7 +243,7 @@ void bros_step_mini(struct Room *obj)
                 if (obj->back->posZ + obj->back->zOffset >
                     obj->front->posZ + obj->front->zOffset + obj->front->boxHeight)
                     break;
-                bro_set_sprite(obj->back, 0x1002);
+                bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
                 obj->back->zOffset =
                     obj->front->posZ + obj->front->zOffset + obj->front->boxHeight - obj->back->posZ;
                 obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
@@ -277,10 +273,7 @@ void bros_step_mini(struct Room *obj)
                 struct FieldObj **slotB2;
                 if (!obj->orderSwitched && obj_compare_depth(obj->back, obj->front) != 0)
                 {
-                    obj->back->posX = obj->back->prev.posX;
-                    obj->back->posY = obj->back->prev.posY;
-                    obj->back->posZ = obj->back->prev.posZ;
-                    obj->back->zOffset = obj->back->prev.zOffset;
+                    BACK_BRO_UNDO_STEP(obj);
                     obj_end_move(obj->back);
                     obj->orderSwitched = 1;
                 }
@@ -348,7 +341,7 @@ void bros_step_mini(struct Room *obj)
             if (*link == -1)
                 *link = back->u.bro.prevLinkIndex;
             if (obj->back->sprite->frameTime == obj->animSpeed)
-                obj->front->sprite->scaleY = gScaleTable130c[obj->back->sprite->frame];
+                obj->front->sprite->scaleY = gShrinkHammerHeights[obj->back->sprite->frame];
             if (obj->front->sprite->scaleY <= 0xFF)
                 obj->front->spriteOfsY = 0xFF;
             if (!obj->back->sprite->flags.bits.animDone)
@@ -367,8 +360,8 @@ void bros_step_mini(struct Room *obj)
             if (--obj->timer != 0)
                 break;
             obj->back->state = 3;
-            bro_set_sprite(obj->back, 0x1002);
-            bro_set_sprite(obj->front, 0x1028);
+            bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
+            bro_set_sprite(obj->front, BRO_SPRITE_MINI_MARIO);
             back = obj->back;
             front = obj->front;
             move = 0x200 >> obj->underwater;
@@ -395,8 +388,7 @@ void bros_step_mini(struct Room *obj)
                 slotB = &obj->back;
                 if (obj_move_running(*slotB) == 1)
                 {
-                    obj->back->posX &= ~0xFF;
-                    obj->back->posY &= ~0xFF;
+                    BRO_SNAP_TO_PIXEL(obj->back);
                 }
                 obj_end_move(*slotB);
                 (*slotB)->action = obj->front->action = ACTION_STAND;
@@ -426,7 +418,7 @@ void bros_step_mini(struct Room *obj)
             if (*link == -1)
                 *link = mover->u.bro.prevLinkIndex;
             if (mover->sprite->frameTime == obj->animSpeed << obj->fastMoves)
-                partner->sprite->scaleY = gScaleTable132c[obj->back->sprite->frame];
+                partner->sprite->scaleY = gGrowHammerHeights[obj->back->sprite->frame];
             if (partner->sprite->scaleY <= 0xFF)
                 partner->spriteOfsY = 0xFF;
             if (!mover->sprite->flags.bits.animDone)
@@ -436,8 +428,8 @@ void bros_step_mini(struct Room *obj)
             mover->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             partner->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             partner->state = 3;
-            bro_set_sprite(partner, 0x1001);
-            partner->sprite->scaleY = gSprite06Offsets[0] << 4;
+            bro_set_sprite(partner, BRO_SPRITE_MARIO);
+            partner->sprite->scaleY = gGrowHeights[0] << 4;
             partner->sprite->scaleX = ZOOM_STEPS[0] << 4;
             obj->timer = 0;
             break;
@@ -461,7 +453,7 @@ void bros_step_mini(struct Room *obj)
             mover->followsFloor = 0;
             break;
         case BRO_GROW_STRETCH:
-            partner->sprite->scaleY = gSprite06Offsets[obj->timer] << 4;
+            partner->sprite->scaleY = gGrowHeights[obj->timer] << 4;
             if (partner->sprite->scaleY > 0xFF)
                 partner->spriteOfsY = 0;
             if ((u16)obj->timer <= 0x10)
@@ -475,7 +467,7 @@ void bros_step_mini(struct Room *obj)
             mover->followsFloor = 1;
             break;
         case BRO_GROW_SETTLE:
-            partner->sprite->scaleY = gSprite06Offsets[obj->timer] << 4;
+            partner->sprite->scaleY = gGrowHeights[obj->timer] << 4;
             if (partner->sprite->scaleY > 0xFF)
                 partner->spriteOfsY = 0;
             if (!mover->state)
@@ -494,7 +486,7 @@ void bros_step_mini(struct Room *obj)
             else if (obj->timer == 0xE)
             {
                 mover->state = 0;
-                bro_set_sprite(mover, 0x1002);
+                bro_set_sprite(mover, BRO_SPRITE_LUIGI);
                 mover->shadowOnGround = 0;
                 obj_jump_at_speed(mover, 0, -1, -1);
                 mover->jumpStartZ = partner->posZ;
@@ -534,8 +526,7 @@ void bros_step_mini(struct Room *obj)
             {
                 if (obj_move_running(mover) == 1)
                 {
-                    mover->posX &= ~0xFF;
-                    mover->posY &= ~0xFF;
+                    BRO_SNAP_TO_PIXEL(mover);
                 }
                 obj_end_move(mover);
                 fm = mover->u.bro.button;

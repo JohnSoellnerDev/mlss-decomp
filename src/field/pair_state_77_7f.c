@@ -22,15 +22,10 @@
 #include "struct/vtable.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/bro_sprite.h"
 
 /* A key tick of timer26E and the record B loads at that tick. */
-struct TimerEntry
-{
-    u16 tick;
-    u16 rec;
-};
-
-extern struct TimerEntry gRomTimerTable[];
+extern struct GlowStep gSyncChargeSteps[];
 
 u8 bro_check_exit(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 
@@ -65,8 +60,7 @@ void bros_start_sync(struct Room *obj)
     fa[0] = 0xD;
     fb[0] = 0xD;
     obj->back->action = obj->front->action = BRO_SYNC_CHARGE;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj->back->airborne = 1;
     obj->back->followsFloor = 0;
     obj->back->u.bro.insideObj = 1;
@@ -78,11 +72,11 @@ void bros_start_sync(struct Room *obj)
     obj->maySwitch = 0;
     obj->inAction = 1;
     obj->front->state = 4;
-    bro_set_sprite(obj->front, 0x1034);
+    bro_set_sprite(obj->front, BRO_SPRITE_MARIO_GETS_ZAPPED);
     obj->back->state = 4;
-    bro_set_sprite(obj->back, 0x1040);
+    bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_HAND);
     obj->pairMove = PAIR_MOVE_SYNC;
-    play_sound(0x87, -1);
+    play_sound(SOUND_THUNDER_CHARGE, -1);
 }
 
 /* The bro steps on a spot that shows something on layer 3 for the first time. */
@@ -101,7 +95,7 @@ static inline void bro_mark_link(struct Room *obj, struct FieldObj *sub)
             field_map_make_changes_by_id(obj->map, idx);
             lo = obj->linksReported;
             obj->linksReported = lo | mask;
-            play_sound(0x53, -1);
+            play_sound(SOUND_SECRET, -1);
         }
     }
 }
@@ -266,22 +260,22 @@ void bros_step_sync(struct Room *obj)
         switch (obj->back->action)
         {
         case BRO_SYNC_CHARGE:
-            if (obj->timer <= 0x3B)
+            if (obj->timer < HAND_CHARGE_FRAMES)
             {
-                struct TimerEntry *entry;
+                struct GlowStep *entry;
                 u32 i;
 
                 obj->timer++;
-                entry = gRomTimerTable;
+                entry = gSyncChargeSteps;
                 for (i = 0; i < 4; i++, entry++)
                 {
-                    if (entry->tick == obj->timer)
+                    if (entry->frame == obj->timer)
                     {
-                        sprite_set_anim(obj->back->u.bro.attached, entry->rec, 0, NULL, 0);
-                        if (obj->timer == 0x3B)
+                        sprite_set_anim(obj->back->u.bro.attached, entry->anim, 0, NULL, 0);
+                        if (obj->timer == HAND_CHARGE_FRAMES - 1)
                         {
-                            sound_stop_song(0x87);
-                            play_sound(0x156, -1);
+                            sound_stop_song(SOUND_THUNDER_CHARGE);
+                            play_sound(SOUND_THUNDER_READY, -1);
                         }
                     }
                 }
@@ -294,17 +288,17 @@ void bros_step_sync(struct Room *obj)
 
             if (obj->keys->held & obj->back->u.bro.button->key)
                 break;
-            if (obj->timer <= 0x3B)
+            if (obj->timer < HAND_CHARGE_FRAMES)
             {
-                sound_stop_song(0x87);
+                sound_stop_song(SOUND_THUNDER_CHARGE);
                 settle = 2;
                 break;
             }
-            sound_stop_song(0x156);
+            sound_stop_song(SOUND_THUNDER_READY);
             obj->back->action = obj->front->action = BRO_SYNC_THROW;
             OBJ_CALL(obj->back, syncFacing, 1);
             obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            play_sound(0xDA, -1);
+            play_sound(SOUND_SYNC, -1);
             break;
         case BRO_SYNC_THROW:
 
@@ -312,7 +306,7 @@ void bros_step_sync(struct Room *obj)
                 break;
             obj->back->state = 0;
             obj->back->action = obj->front->action = BRO_SYNC_FLAME;
-            sprite_set_anim(obj->back->u.bro.attached, 5, 0, NULL, 0);
+            sprite_set_anim(obj->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
             obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
             break;
         case BRO_SYNC_FLAME:
@@ -321,7 +315,7 @@ void bros_step_sync(struct Room *obj)
             struct FieldObj **entry;
             s32 i;
 
-            if ((*slotB)->u.bro.attached->anim != 5)
+            if ((*slotB)->u.bro.attached->anim != GLOW_THROWN)
                 break;
             if (!(*slotB)->u.bro.attached->flags.bits.animDone)
                 break;
@@ -330,9 +324,9 @@ void bros_step_sync(struct Room *obj)
             bros_line_up(obj, 0);
             obj->front->state = 1;
             (*slotB)->state = 2;
-            sprite_set_anim((*slotB)->u.bro.attached, 6, 0, NULL, 0);
-            bro_set_sprite(obj->front, 0x1035);
-            bro_set_sprite(*slotB, 0x104C);
+            sprite_set_anim((*slotB)->u.bro.attached, GLOW_OUT, 0, NULL, 0);
+            bro_set_sprite(obj->front, BRO_SPRITE_MARIO_ZAPPED);
+            bro_set_sprite(*slotB, BRO_SPRITE_LUIGI_SYNC);
             obj->timer = 0xF0;
             (*slotB)->u.bro.onTileCorners = bro_hits_tile(*slotB);
             (*slotB)->airborne = (*slotB)->u.bro.onTileCorners;
@@ -354,8 +348,9 @@ void bros_step_sync(struct Room *obj)
 
             if (obj->phase <= ROOM_ENTER)
                 break;
-            if (room_test_keys(obj, 4) || room_test_keys(obj, 0) || room_test_keys(obj, 1) ||
-                room_test_keys(obj, 2) || room_test_keys(obj, 3))
+            if (room_test_keys(obj, KEYS_CHANGE_PLACES) || room_test_keys(obj, KEYS_FRONT_BUTTON) ||
+                room_test_keys(obj, KEYS_BACK_BUTTON) || room_test_keys(obj, KEYS_FRONT_SWITCH) ||
+                room_test_keys(obj, KEYS_BACK_SWITCH))
                 play_buzzer(obj);
 
             if (obj->front->jumpFrame >= 0)
@@ -376,10 +371,7 @@ void bros_step_sync(struct Room *obj)
             {
                 if (bro_hits_tile(obj->back))
                 {
-                    obj->back->posX = obj->front->posX;
-                    obj->back->posY = obj->front->posY;
-                    obj->back->posZ = obj->front->posZ;
-                    obj->back->zOffset = obj->front->zOffset;
+                    BACK_BRO_PUT_ONTO_FRONT(obj);
                 }
                 bros_line_up(obj, 0);
                 obj->back->action = BRO_SYNC_FOLLOW;
@@ -411,8 +403,8 @@ void bros_step_sync(struct Room *obj)
             if (obj->front->action > BRO_SYNC_WALK || obj->back->action > BRO_SYNC_WALK)
             {
                 slotB = &obj->back;
-                bro_set_sprite(*slotB, 0x1002);
-                bro_set_sprite(obj->front, 0x1001);
+                bro_set_sprite(*slotB, BRO_SPRITE_LUIGI);
+                bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
                 (*slotB)->state = 2;
                 obj->front->state = 2;
                 unlink_d54((*slotB)->u.bro.attached);
@@ -425,7 +417,7 @@ void bros_step_sync(struct Room *obj)
                     a->speedY = 0;
                     a->speedX = 0;
                 }
-                sound_stop_song(0xDA);
+                sound_stop_song(SOUND_SYNC);
                 break;
             }
             if (!obj->unk26A_6)
@@ -444,8 +436,7 @@ void bros_step_sync(struct Room *obj)
             {
                 if (obj_move_running(obj->back) == 1)
                 {
-                    obj->back->posX &= ~0xFF;
-                    obj->back->posY &= ~0xFF;
+                    BRO_SNAP_TO_PIXEL(obj->back);
                 }
                 obj_end_move(obj->back);
                 settle = 2;
@@ -472,11 +463,11 @@ void bros_step_sync(struct Room *obj)
         obj->front->heading = obj->front->dir << 5;
         obj->back->state = 3;
         obj->front->state = 3;
-        bro_set_sprite(obj->back, 0x1002);
-        bro_set_sprite(obj->front, 0x1001);
+        bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
+        bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
         unlink_d54(obj->back->u.bro.attached);
-        sound_stop_song(0x156);
-        sound_stop_song(0xDA);
+        sound_stop_song(SOUND_THUNDER_READY);
+        sound_stop_song(SOUND_SYNC);
         if (settle == 1)
         {
             obj->back->followsFloor = 0;

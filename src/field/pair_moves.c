@@ -29,6 +29,7 @@
 #include "globals.h"
 #include "struct/bro_button.h"
 #include "struct/map_tile.h"
+#include "struct/bro_sprite.h"
 
 u16 drop_roll(u32 item, u32 kind, u32 group);
 
@@ -58,11 +59,11 @@ void bro_dig_out(struct Room *obj, struct FieldObj *sub)
     }
     sub->u.bro.drawnBelowAll = 0;
     sub->state = 4;
-    bro_set_sprite(sub, 0x1044);
+    bro_set_sprite(sub, BRO_SPRITE_LUIGI_DIG_OUT);
     sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     sub->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->inAction = 1;
-    play_sound(0x38, -1);
+    play_sound(SOUND_DIG, -1);
     if (obj->fastMoves)
         return;
 
@@ -110,17 +111,16 @@ void bros_start_buried_jump(struct Room *obj)
     obj->returnX = obj->back->posX / 0x100;
     obj->returnY = obj->back->posY / 0x100;
     obj->back->action = obj->front->action = BRO_BURIED_JUMP_ON_UP;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj_jump_to_height(obj->back, (obj->front->posZ - obj->back->posZ) / 0x100 + 20,
                        BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 18 : 12);
     obj->inAction = 1;
-    play_sound(0x2B, -1);
+    play_sound(SOUND_BRO_JUMP, -1);
 }
 
-extern u16 gTableKindHalf[];
+extern u16 gBuryHammerHeights[];
 
 /* One frame of BRO_BURY to BRO_BURIED_JUMP: the blow, the walk of the one above ground, and coming out
  * again. */
@@ -144,15 +144,15 @@ void bros_step_bury(struct Room *obj)
             if (obj->back->sprite->frame == 3)
             {
                 obj->front->state = 4;
-                bro_set_sprite(obj->front, 0x1042);
+                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_HAMMERED_IN);
             }
             if (obj->back->sprite->frame == 6)
             {
                 obj->front->state = 3;
-                bro_set_sprite(obj->front, 0x1043);
+                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BURIED);
                 obj->front->u.bro.drawnBelowAll = 1;
             }
-            obj->front->sprite->scaleY = gTableKindHalf[obj->back->sprite->frame];
+            obj->front->sprite->scaleY = gBuryHammerHeights[obj->back->sprite->frame];
         }
         slot = &obj->back;
         if (!(*slot)->sprite->flags.bits.animDone)
@@ -171,7 +171,7 @@ void bros_step_bury(struct Room *obj)
         if (--obj->timer != 0)
             break;
         obj->back->state = 3;
-        bro_set_sprite(obj->back, 0x1001);
+        bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
         back = obj->back;
         front = obj->front;
         move = obj->walkSpeed >> obj->underwater;
@@ -201,8 +201,7 @@ void bros_step_bury(struct Room *obj)
             slotB = &obj->back;
             if (obj_move_running(*slotB) == 1)
             {
-                obj->back->posX &= ~0xFF;
-                obj->back->posY &= ~0xFF;
+                BRO_SNAP_TO_PIXEL(obj->back);
             }
             obj_end_move(*slotB);
             (*slotB)->action = obj->front->action = ACTION_STAND;
@@ -247,7 +246,7 @@ void bros_step_bury(struct Room *obj)
             if (bro_in_low_passage(ledger) != 0)
             {
                 if (ledger->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
-                    ledger->u.bro.button->blockReasons |= 1;
+                    ledger->u.bro.button->blockReasons |= BLOCK_JUMP;
             }
         }
         slot = &obj->back;
@@ -258,10 +257,7 @@ void bros_step_bury(struct Room *obj)
             obj_step_jump(*slot);
             obj_step_move(*slot, obj->entries);
         }
-        bro_resolve_room_contacts(obj, *slot);
-        obj_check_move_end(*slot);
-        OBJ_CALL(*slot, stopAtTiles);
-        bro_settle_on_floor(*slot, obj->entries, 0, 0);
+        BRO_SETTLE_IN_ROOM(obj, *slot);
         switch ((*slot)->action)
         {
         case BRO_BURIED_JUMP_ON_UP:
@@ -343,7 +339,7 @@ void bros_step_bury(struct Room *obj)
     if (obj->front->action >= BRO_BURY_SWING && obj->front->action <= BRO_BURY_PAUSE)
     {
         if (--obj->soundTimer == 0)
-            play_sound(0x38, -1);
+            play_sound(SOUND_DIG, -1);
     }
 }
 
@@ -373,10 +369,10 @@ void bro_enter_barrel(struct Room *obj, struct FieldObj *sub)
     sub->posX = obj->entries[sub->u.bro.blockIndex]->posX;
     sub->posY = obj->entries[sub->u.bro.blockIndex]->posY;
     sub->u.bro.counter = 4;
-    bro_set_sprite(sub, 0x1045);
+    bro_set_sprite(sub, BRO_SPRITE_BARREL);
     obj->pairMove = PAIR_MOVE_BARREL;
     bros_line_up(obj, 0);
-    play_sound(0x38, -1);
+    play_sound(SOUND_DIG, -1);
 }
 
 /* The bro jumps out of his barrel, which breaks. */
@@ -393,12 +389,12 @@ void bro_break_barrel(struct Room *pair, struct FieldObj *part)
         }
         part->u.bro.partner->u.bro.busy = 1;
     }
-    bro_set_sprite(part, 0x1002);
+    bro_set_sprite(part, BRO_SPRITE_LUIGI);
     obj_jump_to_height(part, 0x18, 0x75, pair->walkSpeed);
     bro_attach_barrel_debris(part);
     part->u.bro.attached->animSpeed = pair->animSpeed << pair->fastMoves;
     pair->inAction = 1;
-    play_sound(0x46, -1);
+    play_sound(SOUND_BARREL_BREAK, -1);
 }
 
 /* The one behind breaks the barrel of the other with the hammer. */
@@ -406,23 +402,22 @@ void bros_start_barrel_hammer(struct Room *obj)
 {
     bros_stop(obj, 1, 1);
     obj->back->action = obj->front->action = BRO_BARREL_SWING;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj->back->airborne = 1;
     obj->back->state = 4;
-    bro_set_sprite(obj->back, 0x1025);
+    bro_set_sprite(obj->back, BRO_SPRITE_MARIO_HAMMER);
     obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->back->shadowOnGround = 1;
     obj->back->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->inAction = 1;
-    play_sound(0x3C, -1);
+    play_sound(SOUND_HAMMER_SWING, -1);
 }
 
 /* The one behind jumps onto the barrel of the other. */
 void bros_start_barrel_mount(struct Room *obj)
 {
     bros_stop(obj, 1, 1);
-    bro_set_sprite(obj->front, 0x1045);
+    bro_set_sprite(obj->front, BRO_SPRITE_BARREL);
     obj->orderSwitched = 0;
     obj->returnX = obj->back->posX / 0x100;
     obj->returnY = obj->back->posY / 0x100;
@@ -430,14 +425,13 @@ void bros_start_barrel_mount(struct Room *obj)
     obj->mountY = obj->returnY - obj->front->posY / 0x100;
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_BARREL_RIDE;
     obj->back->action = obj->front->action = BRO_BARREL_MOUNT_UP;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj_jump_to_height(obj->back, (obj->front->posZ - obj->back->posZ) / 0x100 + 26,
                        BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 16 : 10);
     obj->inAction = 1;
-    play_sound(0x2B, -1);
+    play_sound(SOUND_BRO_JUMP, -1);
 }
 
 /* One frame of breaking the barrel with the hammer (BRO_BARREL_HAMMER and on). */
@@ -464,7 +458,7 @@ void bros_step_barrel(struct Room *obj)
         obj->timer = 20;
         sprite_set_anim(obj->back->sprite, obj->back->sprite->anim + 10, 0, NULL, 0);
         slotA = &obj->front;
-        bro_set_sprite(*slotA, 0x1002);
+        bro_set_sprite(*slotA, BRO_SPRITE_LUIGI);
         bro_attach_barrel_debris(*slotA);
         obj->back->action = (*slotA)->action = BRO_BARREL_PAUSE;
         break;
@@ -482,7 +476,7 @@ void bros_step_barrel(struct Room *obj)
         if (obj->timer > 0)
             break;
         obj->back->state = 3;
-        bro_set_sprite(obj->back, 0x1001);
+        bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
         obj->back->shadowOnGround = 0;
         obj->front->state = 3;
         unlink_d54(obj->front->u.bro.attached);
@@ -507,8 +501,7 @@ void bros_step_barrel(struct Room *obj)
             slotB = &obj->back;
             if (obj_move_running(*slotB) == 1)
             {
-                obj->back->posX &= ~0xFF;
-                obj->back->posY &= ~0xFF;
+                BRO_SNAP_TO_PIXEL(obj->back);
             }
             obj_end_move(*slotB);
             obj->maySwitch = 1;
@@ -554,10 +547,10 @@ void bros_start_barrel_dismount(struct Room *obj)
     obj->back->action = obj->front->action = BRO_BARREL_DISMOUNT_UP;
     obj->drawnInFront = 0;
     obj->inAction = 1;
-    play_sound(0x2B, -1);
+    play_sound(SOUND_BRO_JUMP, -1);
 }
 
-extern const struct CountRecord gCountRecordTable[];
+extern const struct GlowStep gBarrelHandChargeSteps[];
 
 /* One frame of getting onto the barrel, rolling it and getting off (BRO_BARREL_MOUNT and on). */
 void bros_step_barrel_ride(struct Room *obj)
@@ -590,10 +583,7 @@ void bros_step_barrel_ride(struct Room *obj)
     }
     }
 
-    bro_resolve_room_contacts(obj, obj->front);
-    obj_check_move_end(obj->front);
-    OBJ_CALL(obj->front, stopAtTiles);
-    bro_settle_on_floor(obj->front, obj->entries, 0, 0);
+    BRO_SETTLE_IN_ROOM(obj, obj->front);
 
     switch (obj->back->action)
     {
@@ -647,22 +637,22 @@ void bros_step_barrel_ride(struct Room *obj)
     {
         struct KeyRecord *keys;
 
-        if (obj->back->u.bro.counter <= 0x3B)
+        if (obj->back->u.bro.counter < HAND_CHARGE_FRAMES)
         {
-            const struct CountRecord *rec;
+            const struct GlowStep *rec;
             u32 i;
 
             obj->back->u.bro.counter++;
-            rec = gCountRecordTable;
+            rec = gBarrelHandChargeSteps;
             for (i = 0; i < 4; i++, rec++)
             {
-                if (rec->count == obj->back->u.bro.counter)
+                if (rec->frame == obj->back->u.bro.counter)
                 {
-                    sprite_set_anim(obj->back->u.bro.attached, rec->record, 0, NULL, 0);
-                    if (obj->back->u.bro.counter == 0x3B)
+                    sprite_set_anim(obj->back->u.bro.attached, rec->anim, 0, NULL, 0);
+                    if (obj->back->u.bro.counter == HAND_CHARGE_FRAMES - 1)
                     {
-                        sound_stop_song(obj->back->index == 0 ? 0x157 : 0x87);
-                        play_sound(obj->back->index == 0 ? 0x158 : 0x156, -1);
+                        sound_stop_song(HAND_SOUND_CHARGE(obj->back));
+                        play_sound(HAND_SOUND_READY(obj->back), -1);
                     }
                 }
             }
@@ -671,18 +661,18 @@ void bros_step_barrel_ride(struct Room *obj)
         slotB = &obj->back;
         if (keys->held & (*slotB)->u.bro.button->key)
             break;
-        if ((*slotB)->u.bro.counter <= 0x3B)
+        if ((*slotB)->u.bro.counter < HAND_CHARGE_FRAMES)
         {
             bro_end_hand(*slotB);
             (*slotB)->action = BRO_BARREL_RIDE;
             obj->front->u.bro.busy = 0;
             break;
         }
-        sound_stop_song((*slotB)->index == 0 ? 0x158 : 0x156);
+        sound_stop_song(HAND_SOUND_READY(*slotB));
         (*slotB)->action = BRO_HAND_THROW;
         OBJ_CALL(*slotB, syncFacing, 1);
         (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        play_sound((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
+        play_sound(HAND_SOUND_THROW(*slotB), -1);
         break;
     }
     case BRO_HAND_THROW:
@@ -697,13 +687,13 @@ void bros_step_barrel_ride(struct Room *obj)
             (*slotB)->u.bro.counter = 0x28;
         obj->back->state = 0;
         obj->back->action = BRO_HAND_FLAME;
-        sprite_set_anim(obj->back->u.bro.attached, 5, 0, NULL, 0);
+        sprite_set_anim(obj->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
         obj->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     case BRO_HAND_FLAME:
 
-        if (obj->back->u.bro.attached->anim == 5 && obj->back->u.bro.attached->flags.bits.animDone)
-            sprite_set_anim(obj->back->u.bro.attached, 6, 0, NULL, 0);
+        if (obj->back->u.bro.attached->anim == GLOW_THROWN && obj->back->u.bro.attached->flags.bits.animDone)
+            sprite_set_anim(obj->back->u.bro.attached, GLOW_OUT, 0, NULL, 0);
         slotB = &obj->back;
         if ((*slotB)->u.bro.counter == 0)
             break;
@@ -715,10 +705,7 @@ void bros_step_barrel_ride(struct Room *obj)
         break;
     }
 
-    bro_resolve_room_contacts(obj, obj->back);
-    obj_check_move_end(obj->back);
-    OBJ_CALL(obj->back, stopAtTiles);
-    bro_settle_on_floor(obj->back, obj->entries, 0, 0);
+    BRO_SETTLE_IN_ROOM(obj, obj->back);
 
     switch ((obj->back)->action)
     {
@@ -768,9 +755,9 @@ void bros_step_barrel_ride(struct Room *obj)
         obj->back->zOffset += obj->front->zOffset - obj->front->prev.zOffset;
         if (obj->phase != ROOM_PLAY)
             break;
-        if (room_test_keys(obj, 0))
+        if (room_test_keys(obj, KEYS_FRONT_BUTTON))
             play_buzzer(obj);
-        if (!room_test_keys(obj, 1))
+        if (!room_test_keys(obj, KEYS_BACK_BUTTON))
             break;
         switch (obj->back->u.bro.button->action)
         {
@@ -800,10 +787,7 @@ void bros_step_barrel_ride(struct Room *obj)
 
         if (!obj->orderSwitched && obj_compare_depth(obj->back, obj->front) != 0)
         {
-            obj->back->posX = obj->back->prev.posX;
-            obj->back->posY = obj->back->prev.posY;
-            obj->back->posZ = obj->back->prev.posZ;
-            obj->back->zOffset = obj->back->prev.zOffset;
+            BACK_BRO_UNDO_STEP(obj);
             obj_end_move(obj->back);
             obj->orderSwitched = 1;
         }
@@ -813,10 +797,9 @@ void bros_step_barrel_ride(struct Room *obj)
         obj_reset_jump(obj->back);
         obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_BARREL;
         obj->back->action = obj->front->action = ACTION_STAND;
-        obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
-        obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+        BROS_RELEASE(obj);
         obj->back->state = 3;
-        bro_set_sprite(obj->front, 0x1046);
+        bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BARREL);
         obj->inAction = 0;
         bros_line_up(obj, 0);
         if (obj->fastMoves)

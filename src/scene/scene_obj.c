@@ -38,6 +38,7 @@
 #include "struct/field_map.h"
 #include "struct/palette_fader.h"
 #include "struct/water_shot.h"
+#include "struct/bro_sprite.h"
 
 extern const u8 gSceneObjClass[];
 extern const u8 gTagTask[];
@@ -692,7 +693,7 @@ void scene_obj_state_dispatch(struct Room *obj)
                 bros_set_pair_move(obj, obj->pairMove, 0);
                 if (animA.actionSet == ACTIONS_BARREL_RIDE)
                 {
-                    bro_set_sprite(obj->front, 0x1045);
+                    bro_set_sprite(obj->front, BRO_SPRITE_BARREL);
                     obj->drawnInFront = 2;
                     obj->orderSwitched = 0;
                     obj->back->posX = obj->front->posX;
@@ -715,8 +716,8 @@ void scene_obj_state_dispatch(struct Room *obj)
                 obj->turnSpeed = 0;
                 obj->back->heading = obj->front->heading;
                 obj->back->dir = obj->front->dir;
-                bro_set_sprite(obj->back, 0x1038);
-                bro_set_sprite(obj->front, 0x1050);
+                bro_set_sprite(obj->back, BRO_SPRITE_MARIO_SURF);
+                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BOARD);
                 obj->front->posZ = obj->front->zOffset = obj->back->posZ = obj->back->zOffset = 0;
                 obj->drawnInFront = 2;
                 break;

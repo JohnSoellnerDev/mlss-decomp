@@ -30,6 +30,7 @@
 #include "struct/sprite.h"
 #include "struct/map_tile.h"
 #include "struct/water_shot.h"
+#include "struct/bro_sprite.h"
 
 struct FieldObj;
 
@@ -124,10 +125,7 @@ void bros_end_pair_move(struct Room *pair, u32 phase, u32 snapStuck)
             return;
         if (snapStuck != 0 && bro_is_stuck(pair, pair->back))
         {
-            pair->back->posX = pair->front->posX;
-            pair->back->posY = pair->front->posY;
-            pair->back->posZ = pair->front->posZ;
-            pair->back->zOffset = pair->front->zOffset;
+            BACK_BRO_PUT_ONTO_FRONT(pair);
             pair->back->prev.posX = pair->front->prev.posX;
             pair->back->prev.posY = pair->front->prev.posY;
             pair->back->prev.posZ = pair->front->prev.posZ;
@@ -155,10 +153,7 @@ void bros_end_pair_move(struct Room *pair, u32 phase, u32 snapStuck)
     case PAIR_MOVE_UNDERGROUND:
         if (snapStuck != 0 && bro_is_stuck(pair, pair->back))
         {
-            pair->back->posX = pair->front->posX;
-            pair->back->posY = pair->front->posY;
-            pair->back->posZ = pair->front->posZ;
-            pair->back->zOffset = pair->front->zOffset;
+            BACK_BRO_PUT_ONTO_FRONT(pair);
             pair->back->prev.posX = pair->front->prev.posX;
             pair->back->prev.posY = pair->front->prev.posY;
             pair->back->prev.posZ = pair->front->prev.posZ;
@@ -189,17 +184,17 @@ void bros_end_pair_move(struct Room *pair, u32 phase, u32 snapStuck)
         break;
     case PAIR_MOVE_DASH:
     case PAIR_MOVE_SYNC:
-        sound_stop_song(0x157);
-        sound_stop_song(0x87);
-        sound_stop_song(0xDB);
-        sound_stop_song(0xDA);
-        sound_stop_song(0xDA);
+        sound_stop_song(SOUND_FIRE_CHARGE);
+        sound_stop_song(SOUND_THUNDER_CHARGE);
+        sound_stop_song(SOUND_DASH);
+        sound_stop_song(SOUND_SYNC);
+        sound_stop_song(SOUND_SYNC);
         break;
     }
 }
 
-extern const s16 gProbeOffsets083a1288[];
-extern const u8 gFrameMaskTable[];
+extern const s16 gFrontBroCorners[];
+extern const u8 gButtonBlockMasks[];
 
 /* Works out what the bros cannot do now, from where the one behind stands and from the tiles there, and
  * blocks the buttons for it. A button that has just been blocked or freed gets its icon redrawn. */
@@ -215,19 +210,19 @@ void bros_check_buttons(struct Room *obj)
     if (obj->front->u.bro.joined)
         return;
     if (obj_compare_depth(obj->front, obj->back) != 0 || obj->front->slopeDir || obj->back->slopeDir)
-        obj->back->u.bro.button->blockReasons |= 0x60;
+        obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
     if (obj_compare_depth(obj->front, obj->back) != 0 &&
         obj->front->posZ + obj->front->zOffset != obj->back->posZ + obj->back->zOffset)
-        obj->back->u.bro.button->blockReasons |= 0x10;
+        obj->back->u.bro.button->blockReasons |= BLOCK_JUMP_COMBO;
     if (obj->front->index == 1 && obj->front->standingOn != -1)
-        obj->back->u.bro.button->blockReasons |= 0x20;
+        obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO;
     if (bro_in_mini_passage(obj->front))
-        obj->back->u.bro.button->blockReasons |= 0x20;
+        obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO;
     if (!obj->front->u.bro.underground)
     {
         if (obj->front->dir != obj->back->dir)
         {
-            obj->back->u.bro.button->blockReasons |= 0x60;
+            obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
         }
         else
         {
@@ -236,42 +231,42 @@ void bros_check_buttons(struct Room *obj)
             case 0:
                 if ((obj->front->posX & ~0xFF) != (obj->back->posX & ~0xFF) ||
                     (obj->front->posY & ~0xFF) + 0x1000 > (obj->back->posY & ~0xFF))
-                    obj->back->u.bro.button->blockReasons |= 0x60;
+                    obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 break;
             case 1:
                 if ((obj->front->posX & ~0xFF) - 0xC00 < (obj->back->posX & ~0xFF) ||
                     (obj->front->posY & ~0xFF) + 0xC00 > (obj->back->posY & ~0xFF))
-                    obj->back->u.bro.button->blockReasons |= 0x60;
+                    obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 break;
             case 2:
                 if ((obj->front->posY & ~0xFF) != (obj->back->posY & ~0xFF) ||
                     (obj->front->posX & ~0xFF) - 0x1000 < (obj->back->posX & ~0xFF))
-                    obj->back->u.bro.button->blockReasons |= 0x60;
+                    obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 break;
             case 3:
                 if ((obj->front->posX & ~0xFF) - 0xC00 < (obj->back->posX & ~0xFF) ||
                     (obj->front->posY & ~0xFF) - 0xC00 < (obj->back->posY & ~0xFF))
-                    obj->back->u.bro.button->blockReasons |= 0x60;
+                    obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 break;
             case 4:
                 if ((obj->front->posX & ~0xFF) != (obj->back->posX & ~0xFF) ||
                     (obj->front->posY & ~0xFF) - 0x1000 < (obj->back->posY & ~0xFF))
-                    obj->back->u.bro.button->blockReasons |= 0x60;
+                    obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 break;
             case 5:
                 if ((obj->front->posX & ~0xFF) + 0xC00 > (obj->back->posX & ~0xFF) ||
                     (obj->front->posY & ~0xFF) - 0xC00 < (obj->back->posY & ~0xFF))
-                    obj->back->u.bro.button->blockReasons |= 0x60;
+                    obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 break;
             case 6:
                 if ((obj->front->posY & ~0xFF) != (obj->back->posY & ~0xFF) ||
                     (obj->front->posX & ~0xFF) + 0x1000 > (obj->back->posX & ~0xFF))
-                    obj->back->u.bro.button->blockReasons |= 0x60;
+                    obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 break;
             case 7:
                 if ((obj->front->posX & ~0xFF) + 0xC00 > (obj->back->posX & ~0xFF) ||
                     (obj->front->posY & ~0xFF) + 0xC00 > (obj->back->posY & ~0xFF))
-                    obj->back->u.bro.button->blockReasons |= 0x60;
+                    obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
                 break;
             }
         }
@@ -279,29 +274,29 @@ void bros_check_buttons(struct Room *obj)
 
     for (probe = 0; probe < 4; probe++)
     {
-        tile = map_tile_heights(obj->map, obj->front->posX + gProbeOffsets083a1288[probe * 2],
-                                obj->front->posY + gProbeOffsets083a1288[probe * 2 + 1], &probeLevelA,
+        tile = map_tile_heights(obj->map, obj->front->posX + gFrontBroCorners[probe * 2],
+                                obj->front->posY + gFrontBroCorners[probe * 2 + 1], &probeLevelA,
                                 &probeLevelB, &probeLevelC, (u8)0, (u8)(obj->front->stoppedByTiles != 0));
         if (obj->front->posZ == probeLevelA)
         {
             if (MAP_TILE_FLOOR_SLOPE(tile) > 3)
-                obj->back->u.bro.button->blockReasons |= 0x60;
+                obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
             if (obj->pairMove == PAIR_MOVE_NONE && obj->front->index == 1 && tile->floorSlope == 1 &&
                 tile->kind == 1)
-                obj->back->u.bro.button->blockReasons |= 0x20;
+                obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO;
         }
         else if (obj->front->posZ == probeLevelC)
         {
             if (MAP_TILE_BLOCK_SHAPE(tile) >= 4 && MAP_TILE_BLOCK_SHAPE(tile) <= 6)
-                obj->back->u.bro.button->blockReasons |= 0x60;
+                obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO | BLOCK_HAND_COMBO;
             if (obj->pairMove == PAIR_MOVE_NONE && obj->front->index == 1 && tile->kind == 1 &&
                 tile->blockShape == 1)
-                obj->back->u.bro.button->blockReasons |= 0x20;
+                obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO;
         }
         else
         {
             if (obj->pairMove == PAIR_MOVE_NONE && obj->front->index == 1)
-                obj->back->u.bro.button->blockReasons |= 0x20;
+                obj->back->u.bro.button->blockReasons |= BLOCK_HAMMER_COMBO;
         }
     }
 
@@ -312,7 +307,7 @@ void bros_check_buttons(struct Room *obj)
     }
     else
     {
-        blockedBy = gFrameMaskTable[obj->front->u.bro.button->action * 2];
+        blockedBy = gButtonBlockMasks[obj->front->u.bro.button->action * 2];
         obj->front->u.bro.button->blocked = 0;
         if (blockedBy & obj->front->u.bro.button->blockReasons)
         {
@@ -321,7 +316,7 @@ void bros_check_buttons(struct Room *obj)
                                   (void *)(0x06010FC0 + (obj->front->index << 10)), 0x80, 0x20, 0);
             obj->front->u.bro.button->blocked = 1;
         }
-        blockedBy = gFrameMaskTable[obj->back->u.bro.button->action * 2 + obj->together];
+        blockedBy = gButtonBlockMasks[obj->back->u.bro.button->action * 2 + obj->together];
         obj->back->u.bro.button->blocked = 0;
         if (blockedBy & obj->back->u.bro.button->blockReasons)
         {
@@ -399,8 +394,7 @@ void bros_start_high_jump(struct Room *obj)
     pair_start_begin(obj);
     obj->returnX = obj->back->posX / 0x100;
     obj->returnY = obj->back->posY / 0x100;
-    obj->back->posX &= ~0xFF;
-    obj->back->posY &= ~0xFF;
+    BRO_SNAP_TO_PIXEL(obj->back);
     obj->back->prev.posX = obj->back->posX;
     obj->back->prev.posY = obj->back->posY;
     /* B snaps onto A when it is within 4 pixels. */
@@ -412,8 +406,7 @@ void bros_start_high_jump(struct Room *obj)
     }
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_HIGH_JUMP;
     obj->back->action = obj->front->action = BRO_HIGH_JUMP_ON_UP;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     /* The jump is 0x20 high, more when A stands higher on a shared layer. */
     maxHeight = 0x20;
     if (obj->front->posZ > obj->back->posZ)
@@ -430,7 +423,7 @@ void bros_start_high_jump(struct Room *obj)
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 0xE : 8);
     obj->inAction = 1;
-    play_sound(0x2B, -1);
+    play_sound(SOUND_BRO_JUMP, -1);
 }
 
 extern const s8 gHopCurveHeights[];
@@ -457,13 +450,7 @@ void bros_step_high_jump(struct Room *obj)
     case BRO_HIGH_JUMP_HOP_DOWN:
     case BRO_HIGH_JUMP_OFF_UP:
     case BRO_HIGH_JUMP_OFF_DOWN:
-        obj_step_jump(obj->back);
-        obj_step_move(obj->back, obj->entries);
-        if (obj->fastMoves)
-        {
-            obj_step_jump(obj->back);
-            obj_step_move(obj->back, obj->entries);
-        }
+        back_bro_step_jump(obj);
         break;
     case BRO_HIGH_JUMP_SPRING:
     case BRO_HIGH_JUMP_MISSED:
@@ -479,10 +466,7 @@ void bros_step_high_jump(struct Room *obj)
         bro_step_motion(obj->front, obj->entries);
         break;
     }
-    bro_resolve_room_contacts(obj, obj->front);
-    obj_check_move_end(obj->front);
-    OBJ_CALL(obj->front, stopAtTiles);
-    bro_settle_on_floor(obj->front, obj->entries, 0, 0);
+    BRO_SETTLE_IN_ROOM(obj, obj->front);
     if (obj->back->action >= BRO_HIGH_JUMP_FLY_UP && obj->back->action <= BRO_HIGH_JUMP_FLY_DOWN)
     {
         obj->back->onUpperFloor = obj->front->onUpperFloor;
@@ -496,10 +480,7 @@ void bros_step_high_jump(struct Room *obj)
     }
     else
     {
-        bro_resolve_room_contacts(obj, obj->back);
-        obj_check_move_end(obj->back);
-        OBJ_CALL(obj->back, stopAtTiles);
-        bro_settle_on_floor(obj->back, obj->entries, 0, 0);
+        BRO_SETTLE_IN_ROOM(obj, obj->back);
     }
     switch (obj->back->action)
     {
@@ -509,10 +490,7 @@ void bros_step_high_jump(struct Room *obj)
             if (HIT_ABOVE(obj->back))
             {
                 obj->back->action = obj->front->action = BRO_HIGH_JUMP_BLOCKED_DOWN;
-                frames = obj->back->moveTime;
-                obj_end_move(obj->back);
-                obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0, frames);
-                obj->back->state = 2;
+                BACK_BRO_TURN_BACK(obj);
             }
             else
             {
@@ -547,11 +525,11 @@ void bros_step_high_jump(struct Room *obj)
         obj->back->posY = obj->front->posY;
         break;
     case BRO_HIGH_JUMP_SPRING:
-        if (obj->fastMoves || room_test_keys(obj, 0) || HIT_ABOVE(obj->back))
+        if (obj->fastMoves || room_test_keys(obj, KEYS_FRONT_BUTTON) || HIT_ABOVE(obj->back))
         {
             obj->back->action = obj->front->action = BRO_HIGH_JUMP_LEAVE;
         }
-        else if (room_test_keys(obj, 1))
+        else if (room_test_keys(obj, KEYS_BACK_BUTTON))
         {
             if ((u8)(obj->curveStep - 4) <= 0x11)
             {
@@ -562,8 +540,7 @@ void bros_step_high_jump(struct Room *obj)
                 obj->front->sprite->scaleY = 0x100;
                 obj->front->spriteOfsY = zero;
                 obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
-                obj->front->posX &= 0xFFFFFF00;
-                obj->front->posY &= 0xFFFFFF00;
+                BRO_SNAP_TO_PIXEL(obj->front);
                 obj->front->prev.posX = obj->front->posX;
                 obj->front->prev.posY = obj->front->posY;
                 if (obj->underwater)
@@ -600,7 +577,7 @@ void bros_step_high_jump(struct Room *obj)
             obj->back->shadowKind = 1;
             obj->back->state = 2;
             obj->back->action = obj->front->action = BRO_HIGH_JUMP_OFF_UP;
-            play_sound(0x2B, -1);
+            play_sound(SOUND_BRO_JUMP, -1);
         }
         else
         {
@@ -609,7 +586,7 @@ void bros_step_high_jump(struct Room *obj)
             else
                 obj_jump_at_speed(obj->back, 0x52C, 0x75, -1);
             obj->back->action = obj->front->action = BRO_HIGH_JUMP_HOP_UP;
-            play_sound(0x2B, -1);
+            play_sound(SOUND_BRO_JUMP, -1);
         }
         break;
     case BRO_HIGH_JUMP_HOP_UP:
@@ -641,10 +618,8 @@ void bros_step_high_jump(struct Room *obj)
 
         if (c != -1 && obj->entries[c]->type == 3)
             break;
-        obj->front->posX &= 0xFFFFFF00;
-        obj->front->posY &= 0xFFFFFF00;
-        obj->back->posX &= 0xFFFFFF00;
-        obj->back->posY &= 0xFFFFFF00;
+        BRO_SNAP_TO_PIXEL(obj->front);
+        BRO_SNAP_TO_PIXEL(obj->back);
         x = obj->back->posX / 0x100 + gDirVectors[(dir = obj->back->dir, dir ^= 4) * 2] / 16;
         dy = gDirVectors[dir * 2 + 1];
         y = obj->back->posY / 0x100 + (obj->front->u.bro.slowdown ? dy / 32 : dy / 16);
@@ -670,7 +645,7 @@ void bros_step_high_jump(struct Room *obj)
         obj->front->tileBoxHeight = obj->front->tileBoxHeight - obj->back->tileBoxHeight + 0x800;
         obj->back->linkIndex = obj->front->linkIndex;
         obj->back->action = obj->front->action = BRO_HIGH_JUMP_OFF_UP;
-        play_sound(0x2B, -1);
+        play_sound(SOUND_BRO_JUMP, -1);
         break;
     case BRO_HIGH_JUMP_BLOCKED_UP:
         if (obj->back->speedZ < 0)
@@ -712,8 +687,7 @@ void bros_step_high_jump(struct Room *obj)
             *bState = zero;
             obj->back->action = obj->front->action = zero;
         }
-        obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
-        obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+        BROS_RELEASE(obj);
         obj->back->state = 3;
         obj_end_move(obj->back);
         obj->back->heading = obj->back->dir << 5;
@@ -731,27 +705,14 @@ void bros_start_spray(struct Room *obj)
     obj->returnX = obj->back->posX / 0x100;
     obj->returnY = obj->back->posY / 0x100;
     obj->back->action = obj->front->action = BRO_SPRAY_ON_UP;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj_jump_to_height(obj->back, (obj->front->posZ - obj->back->posZ) / 0x100 + 32,
                        BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 16 : 10);
-    {
-        struct FieldObj *a;
-        struct Sprite *aSprite;
-        struct Sprite *bSprite;
-        u8 value;
-
-        a = obj->front;
-        aSprite = a->sprite;
-        bSprite = obj->back->sprite;
-        value = obj->animSpeed;
-        obj->back->animSpeed = bSprite->animSpeed = value;
-        a->animSpeed = aSprite->animSpeed = value;
-    }
+    BROS_RESET_ANIM_SPEED(obj);
     obj->inAction = 1;
-    play_sound(0x2B, -1);
+    play_sound(SOUND_BRO_JUMP, -1);
 }
 
 /* Luigi hits Mario with the hammer so that he spits the water out. */
@@ -760,29 +721,16 @@ void bros_start_spit(struct Room *obj)
     bros_halt(obj);
     obj->back->shadowOnGround = 1;
     obj->back->action = obj->front->action = BRO_SPIT_SWING;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj->back->airborne = 1;
     obj->back->u.bro.onTileCorners = 0;
     obj->back->state = 4;
-    bro_set_sprite(obj->back, 0x103F);
+    bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_HAMMER);
     obj_jump_to_height(obj->back, 16, BRO_JUMP_GRAVITY >> obj->underwater, obj->walkSpeed);
-    {
-        struct FieldObj *a;
-        struct Sprite *aSprite;
-        struct Sprite *bSprite;
-        u8 value;
-
-        a = obj->front;
-        aSprite = a->sprite;
-        bSprite = obj->back->sprite;
-        value = obj->animSpeed;
-        obj->back->animSpeed = bSprite->animSpeed = value;
-        a->animSpeed = aSprite->animSpeed = value;
-    }
+    BROS_RESET_ANIM_SPEED(obj);
     obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->inAction = 1;
-    play_sound(0x3C, -1);
+    play_sound(SOUND_HAMMER_SWING, -1);
 }
 
 /* Mario spits everything out because he has had enough, or because something else begins. */
@@ -790,29 +738,16 @@ void bros_start_spit_out(struct Room *obj)
 {
     bros_halt(obj);
     obj->back->action = obj->front->action = BRO_SPIT_ALL;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj->back->state = 4;
-    bro_set_sprite(obj->back, 0x1041);
+    bro_set_sprite(obj->back, BRO_SPRITE_LUIGI_WAITS_FOR_WATER);
     obj->front->state = 4;
-    bro_set_sprite(obj->front, 0x1030);
-    {
-        struct FieldObj *a;
-        struct Sprite *aSprite;
-        struct Sprite *bSprite;
-        u8 value;
-
-        a = obj->front;
-        aSprite = a->sprite;
-        bSprite = obj->back->sprite;
-        value = obj->animSpeed;
-        obj->back->animSpeed = bSprite->animSpeed = value;
-        a->animSpeed = aSprite->animSpeed = value;
-    }
+    bro_set_sprite(obj->front, BRO_SPRITE_MARIO_SPIT);
+    BROS_RESET_ANIM_SPEED(obj);
     shot_start(obj->shots[0], 4, obj->front, 0);
     obj->timer = 70;
     obj->inAction = 1;
-    play_sound(0x56, -1);
+    play_sound(SOUND_SPRAY, -1);
 }
 
 /* The same for one bro on his own. */
@@ -823,12 +758,12 @@ void bro_start_spit_out(struct Room *pair, struct FieldObj *sub)
     sub->u.bro.busy = 1;
     sub->spriteOfsY = 0;
     sub->state = 4;
-    bro_set_sprite(sub, 0x1030);
+    bro_set_sprite(sub, BRO_SPRITE_MARIO_SPIT);
     sub->animSpeed = sub->sprite->animSpeed = pair->animSpeed;
     shot_start(pair->shots[0], 4, pair->front, 0);
     sub->u.bro.counter = 70;
     pair->inAction = 1;
-    play_sound(0x56, -1);
+    play_sound(SOUND_SPRAY, -1);
 }
 
 /* For the scripts: what comes out of the bros' shot now. 0 nothing, 1 only the action runs, 2-4 by the kind
@@ -845,8 +780,8 @@ u32 bros_shot_state(struct Room *pair)
     return pair->pairMove == PAIR_MOVE_WATER;
 }
 
-extern const u16 gSpriteAnimTable2e3a[];
-extern const u16 gStepTable2e3a[];
+extern const u16 gSpitHammerHeights[];
+extern const u16 gSpraySizes[];
 
 /* One frame of drinking, spraying and spitting (BRO_SPRAY to BRO_SPIT_OUT). */
 void bros_step_water(struct Room *obj)
@@ -858,30 +793,18 @@ void bros_step_water(struct Room *obj)
     {
         if (--obj->timer != 0)
             return;
-        {
-            struct BroButtonState *slotB = obj->back->u.bro.button;
-
-            obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
-            slotB->actionSet = ACTIONS_NORMAL;
-        }
+        BROS_RESET_ACTION_SETS(obj);
         obj->back->action = obj->front->action = ACTION_STAND;
-        {
-            struct FieldObj *b = obj->back;
-            struct FieldObj *a = obj->front;
-
-            b->moveSpeed = a->moveSpeed = obj->walkSpeed;
-            b->walkSpeed = a->walkSpeed = obj->walkSpeed;
-        }
-        obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
-        obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+        BROS_RESET_SPEED(obj);
+        BROS_RELEASE(obj);
         obj->front->u.bro.waterFilled = 0;
         obj->pairMove = PAIR_MOVE_NONE;
         obj->maySwitch = 1;
         obj->inAction = 0;
         obj->back->state = 3;
-        bro_set_sprite(obj->back, 0x1002);
+        bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
         obj->front->state = 3;
-        bro_set_sprite(obj->front, 0x1001);
+        bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
         obj->front->u.bro.button->listPos[0] = obj->front->u.bro.button->savedPos[0];
         obj->front->u.bro.button->savedPos[0] = 0xFF;
         bro_update_button(obj, obj->front, 0, 0);
@@ -906,12 +829,12 @@ void bros_step_water(struct Room *obj)
 
             if (obj->back->sprite->frameTime <= (u32)obj->animSpeed)
             {
-                obj->front->sprite->scaleY = gSpriteAnimTable2e3a[obj->back->sprite->frame];
+                obj->front->sprite->scaleY = gSpitHammerHeights[obj->back->sprite->frame];
                 if (obj->back->sprite->frame == 4)
                 {
                     obj->waterShots--;
                     shot_start(obj->shots[obj->waterShots], 3, obj->front, 0);
-                    play_sound(0x57, -1);
+                    play_sound(SOUND_SPLASH, -1);
                 }
             }
             if (!obj->back->sprite->flags.bits.animDone)
@@ -927,7 +850,7 @@ void bros_step_water(struct Room *obj)
             obj->timer = 0;
             obj->front->sprite->scaleY = 0x100;
             obj->back->state = 3;
-            bro_set_sprite(obj->back, 0x1002);
+            bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
             if (!obj->noCombos)
                 obj_start_straight_move(obj->back, MOVE_BY_SPEED, 0, obj->front->posX / 0x100,
                                         obj->front->posY / 0x100, obj->front->posZ / 0x100, obj->walkSpeed);
@@ -935,7 +858,7 @@ void bros_step_water(struct Room *obj)
             obj->back->shadowOnGround = 0;
             if (obj->waterShots != 0)
                 return;
-            bro_set_sprite(obj->front, 0x1001);
+            bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
             obj->front->sprite->scaleY = 0x100;
             return;
         case BRO_SPIT_BACK:
@@ -944,13 +867,11 @@ void bros_step_water(struct Room *obj)
             {
                 if (obj_move_running(obj->back) == 1)
                 {
-                    obj->back->posX &= 0xFFFFFF00;
-                    obj->back->posY &= 0xFFFFFF00;
+                    BRO_SNAP_TO_PIXEL(obj->back);
                 }
                 obj_end_move(obj->back);
                 obj->back->action = obj->front->action = ACTION_STAND;
-                obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
-                obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+                BROS_RELEASE(obj);
                 obj->back->airborne = 0;
                 obj->back->followsFloor = 1;
                 obj->back->u.bro.onTileCorners = 0;
@@ -958,12 +879,7 @@ void bros_step_water(struct Room *obj)
                 obj->inAction = 0;
                 if (obj->waterShots == 0)
                 {
-                    {
-                        struct BroButtonState *slotB = obj->back->u.bro.button;
-
-                        obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
-                        slotB->actionSet = ACTIONS_NORMAL;
-                    }
+                    BROS_RESET_ACTION_SETS(obj);
                     {
                         struct FieldObj *b = obj->back;
                         struct FieldObj *a = obj->front;
@@ -972,10 +888,7 @@ void bros_step_water(struct Room *obj)
                         b->moveSpeed = a->moveSpeed = obj->walkSpeed;
                         b->walkSpeed = a->walkSpeed = obj->walkSpeed;
                     }
-                    obj->front->u.bro.waterFilled = 0;
-                    obj->front->u.bro.button->listPos[0] = obj->front->u.bro.button->savedPos[0];
-                    obj->front->u.bro.button->savedPos[0] = 0xFF;
-                    bro_update_button(obj, obj->front, 0, 0);
+                    FRONT_BRO_LOSE_WATER(obj);
                     obj->maySwitch = 1;
                     obj->pairMove = PAIR_MOVE_NONE;
                 }
@@ -1000,23 +913,17 @@ void bros_step_water(struct Room *obj)
     case BRO_SPRAY_BLOCKED_DOWN:
     case BRO_SPRAY_OFF_UP:
     case BRO_SPRAY_OFF_DOWN:
-        obj_step_jump(obj->back);
-        obj_step_move(obj->back, obj->entries);
-        if (obj->fastMoves)
-        {
-            obj_step_jump(obj->back);
-            obj_step_move(obj->back, obj->entries);
-        }
+        back_bro_step_jump(obj);
         break;
     case BRO_SPRAY_PRESS:
         obj->curveStep--;
         obj->timer--;
         if (obj->curveStep >= 0)
         {
-            h = gStepTable2e3a[(8 - obj->curveStep) * 2] << 8;
+            h = gSpraySizes[(8 - obj->curveStep) * 2] << 8;
             obj->back->zOffset = h - 0x400;
             obj->front->sprite->scaleY = h / 32;
-            obj->front->sprite->scaleX = gStepTable2e3a[(8 - obj->curveStep) * 2 + 1];
+            obj->front->sprite->scaleX = gSpraySizes[(8 - obj->curveStep) * 2 + 1];
         }
         break;
     case BRO_SPRAY_OUT:
@@ -1024,20 +931,14 @@ void bros_step_water(struct Room *obj)
         break;
     case BRO_SPRAY_STRETCH:
         obj->curveStep++;
-        h = gStepTable2e3a[(8 - obj->curveStep) * 2] << 8;
+        h = gSpraySizes[(8 - obj->curveStep) * 2] << 8;
         obj->back->zOffset = h - 0x400;
         obj->front->sprite->scaleY = h / 32;
-        obj->front->sprite->scaleX = gStepTable2e3a[(8 - obj->curveStep) * 2 + 1];
+        obj->front->sprite->scaleX = gSpraySizes[(8 - obj->curveStep) * 2 + 1];
         break;
     }
-    bro_resolve_room_contacts(obj, obj->front);
-    obj_check_move_end(obj->front);
-    OBJ_CALL(obj->front, stopAtTiles);
-    bro_settle_on_floor(obj->front, obj->entries, 0, 0);
-    bro_resolve_room_contacts(obj, obj->back);
-    obj_check_move_end(obj->back);
-    OBJ_CALL(obj->back, stopAtTiles);
-    bro_settle_on_floor(obj->back, obj->entries, 0, 0);
+    BRO_SETTLE_IN_ROOM(obj, obj->front);
+    BRO_SETTLE_IN_ROOM(obj, obj->back);
     switch (obj->back->action)
     {
     case BRO_SPRAY_ON_UP:
@@ -1048,10 +949,7 @@ void bros_step_water(struct Room *obj)
                 u16 frames;
 
                 obj->back->action = obj->front->action = BRO_SPRAY_BLOCKED_DOWN;
-                frames = obj->back->moveTime;
-                obj_end_move(obj->back);
-                obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->returnX, obj->returnY, 0, frames);
-                obj->back->state = 2;
+                BACK_BRO_TURN_BACK(obj);
             }
             else
             {
@@ -1076,7 +974,7 @@ void bros_step_water(struct Room *obj)
         break;
     case BRO_SPRAY_PRESS:
         if (--obj->soundTimer == 0)
-            play_sound(0x56, -1);
+            play_sound(SOUND_SPRAY, -1);
         if (obj->curveStep >= 0)
             break;
         obj->back->action = obj->front->action = BRO_SPRAY_OUT;
@@ -1087,8 +985,8 @@ void bros_step_water(struct Room *obj)
         if (obj->timer < 0)
         {
             obj->maySwitch = 1;
-            bro_set_sprite(obj->front, 0x1001);
-            obj->front->spriteKind = 0x1001;
+            bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
+            obj->front->spriteKind = BRO_SPRITE_MARIO;
             obj->front->idOverridden = 0;
             obj->front->stateChanged = 0;
             obj->back->action = obj->front->action = BRO_SPRAY_STRETCH;
@@ -1124,10 +1022,7 @@ void bros_step_water(struct Room *obj)
         }
         if (!obj->orderSwitched && obj_compare_depth(obj->back, obj->front))
         {
-            obj->back->posX = obj->back->prev.posX;
-            obj->back->posY = obj->back->prev.posY;
-            obj->back->posZ = obj->back->prev.posZ;
-            obj->back->zOffset = obj->back->prev.zOffset;
+            BACK_BRO_UNDO_STEP(obj);
             obj_end_move(obj->back);
             obj->orderSwitched = 1;
         }
@@ -1135,23 +1030,9 @@ void bros_step_water(struct Room *obj)
             break;
         if (obj->back->action == BRO_SPRAY_OFF_DOWN)
         {
-            {
-                struct BroButtonState *slotB = obj->back->u.bro.button;
-
-                obj->front->u.bro.button->actionSet = ACTIONS_NORMAL;
-                slotB->actionSet = ACTIONS_NORMAL;
-            }
-            {
-                struct FieldObj *b = obj->back;
-                struct FieldObj *a = obj->front;
-
-                b->moveSpeed = a->moveSpeed = obj->walkSpeed;
-                b->walkSpeed = a->walkSpeed = obj->walkSpeed;
-            }
-            obj->front->u.bro.waterFilled = 0;
-            obj->front->u.bro.button->listPos[0] = obj->front->u.bro.button->savedPos[0];
-            obj->front->u.bro.button->savedPos[0] = 0xFF;
-            bro_update_button(obj, obj->front, 0, 0);
+            BROS_RESET_ACTION_SETS(obj);
+            BROS_RESET_SPEED(obj);
+            FRONT_BRO_LOSE_WATER(obj);
             obj->waterShots = 0;
             obj->pairMove = PAIR_MOVE_NONE;
             turn = 1;
@@ -1159,8 +1040,7 @@ void bros_step_water(struct Room *obj)
         else
             turn = 0;
         obj->back->action = obj->front->action = ACTION_STAND;
-        obj->back->u.bro.joined = obj->front->u.bro.joined = 0;
-        obj->back->u.bro.busy = obj->front->u.bro.busy = 0;
+        BROS_RELEASE(obj);
         obj->back->state = 3;
         obj_end_move(obj->back);
         obj->back->heading = obj->back->dir << 5;
@@ -1192,8 +1072,7 @@ void bros_start_spin_jump(struct Room *obj)
     obj->returnY = obj->back->posY / 0x100;
     obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_SPIN_JUMP;
     obj->back->action = obj->front->action = BRO_SPIN_ON_UP;
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj->spinPad = 0;
     obj->savedDir = obj->front->dir;
 
@@ -1213,7 +1092,7 @@ void bros_start_spin_jump(struct Room *obj)
     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 0, obj->front->posX / 0x100, obj->front->posY / 0x100,
                             0, obj->underwater ? 0xE : 8);
     obj->inAction = 1;
-    play_sound(0x2B, -1);
+    play_sound(SOUND_BRO_JUMP, -1);
 }
 
 /* While the bros spin low enough over the peg they touch they go on turning on it. */
@@ -1258,8 +1137,8 @@ void bros_spin_onto_peg(struct Room *obj)
         sprite->priority.bits.prio0 = sprite->priority.bits.prio1 =
             pair_slot_entry(obj, obj->front)->sprite->priority.bits.prio0;
     }
-    sound_stop_song(0x5D);
-    play_sound(0x8E, -1);
+    sound_stop_song(SOUND_SPIN);
+    play_sound(SOUND_PEG, -1);
 }
 
 /* A whirlwind takes the spinning bros up; it carries them 0x60 pixels high. */

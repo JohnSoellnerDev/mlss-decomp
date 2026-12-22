@@ -254,15 +254,15 @@ u32 obj_collision_mask(struct Room *room, u32 idx)
 }
 
 /* Whether the player asks for something (enum RoomKeys). */
-u8 room_test_keys(struct Room *room, u32 mode)
+u8 room_test_keys(struct Room *room, u32 which)
 {
     if (room->phase <= ROOM_ENTER)
         return 0;
-    if (mode > 7)
+    if (which > KEYS_SHOULDERS_HELD)
         return 0;
-    switch (mode)
+    switch (which)
     {
-    case 0:
+    case KEYS_FRONT_BUTTON:
     {
         struct KeyRecord *keys = room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
@@ -273,7 +273,7 @@ u8 room_test_keys(struct Room *room, u32 mode)
         }
         break;
     }
-    case 1:
+    case KEYS_BACK_BUTTON:
     {
         struct KeyRecord *keys = room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
@@ -284,7 +284,7 @@ u8 room_test_keys(struct Room *room, u32 mode)
         }
         break;
     }
-    case 2:
+    case KEYS_FRONT_SWITCH:
     {
         struct KeyRecord *keys = room->keys;
         struct BroButtonState *bro = room->back->u.bro.button;
@@ -295,7 +295,7 @@ u8 room_test_keys(struct Room *room, u32 mode)
             return 1;
         break;
     }
-    case 3:
+    case KEYS_BACK_SWITCH:
     {
         struct KeyRecord *keys = room->keys;
         struct BroButtonState *bro = room->front->u.bro.button;
@@ -306,15 +306,15 @@ u8 room_test_keys(struct Room *room, u32 mode)
             return 1;
         break;
     }
-    case 4:
+    case KEYS_CHANGE_PLACES:
         if (room->keys->pressed & START_BUTTON)
             return 1;
         break;
-    case 5:
+    case KEYS_MENU:
         if ((room->keys->held & (L_BUTTON | R_BUTTON)) == 0 && room->keys->pressed == SELECT_BUTTON)
             return 1;
         break;
-    case 6:
+    case KEYS_SHOULDERS_PRESSED:
         /* pressed R with L held */
         if ((room->keys->held & L_BUTTON) && (room->keys->pressed & R_BUTTON))
             return 1;
@@ -322,7 +322,7 @@ u8 room_test_keys(struct Room *room, u32 mode)
         if ((room->keys->held & R_BUTTON) && (room->keys->pressed & L_BUTTON))
             return 1;
         break;
-    case 7:
+    case KEYS_SHOULDERS_HELD:
         if ((gSys.keys[0].held & (L_BUTTON | R_BUTTON)) == (L_BUTTON | R_BUTTON))
             return 1;
         break;

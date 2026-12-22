@@ -22,6 +22,7 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/map_tile.h"
+#include "struct/bro_sprite.h"
 
 struct Lo3BitsU
 {
@@ -42,8 +43,8 @@ void bros_start_surf(struct Room *obj)
     obj->back->action = obj->front->action = BRO_SURF_SET_OUT;
     obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
     obj->back->state = obj->front->state = 1;
-    bro_set_sprite(obj->back, 0x1037);
-    bro_set_sprite(obj->front, 0x104F);
+    bro_set_sprite(obj->back, BRO_SPRITE_MARIO_BOARDS);
+    bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BOARD_FALLS);
     obj_restart_anim(obj->back, 1, 1, -1);
     obj_restart_anim(obj->front, 1, 2, -1);
     obj->back->stoppedByTiles = obj->front->stoppedByTiles = 0;
@@ -129,15 +130,15 @@ void bros_end_surf(struct Room *obj)
     obj->front->u.bro.button->savedPos[0] = 0xFF;
     obj->back->u.bro.button->listPos[1] = obj->back->u.bro.button->savedPosB[1];
     obj->back->u.bro.button->savedPosB[1] = zero - 1;
-    bro_set_sprite(obj->back, 0x1001);
-    bro_set_sprite(obj->front, 0x1002);
+    bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
+    bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
     bros_join(obj, 1);
 }
 
-extern s8 gCellStepTable[];
-extern u16 gCellPatternKeyTable[];
-extern u16 gCellSpeedKeyTable[];
-extern u16 gCellPatternByKey[];
+extern s8 gSurfTurnAngles[];
+extern u16 gSurfTurnKeys[];
+extern u16 gSurfBrakeKeys[];
+extern u16 gWhirlpoolExits[];
 u8 bro_check_exit(void *obj, void *sub, u8 engage, u8 zoneFlag, ByteArg flag2);
 
 /* One frame of surfing (BRO_SURF and on). */
@@ -204,15 +205,15 @@ void bros_step_surf(struct Room *obj)
             case BRO_SURF_PUSH_OFF:
                 if (!obj->front->sprite->flags.bits.animDone)
                     break;
-                bro_set_sprite(obj->back, 0x1038);
-                bro_set_sprite(obj->front, 0x1050);
+                bro_set_sprite(obj->back, BRO_SPRITE_MARIO_SURF);
+                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BOARD);
                 obj->back->airborne = obj->front->airborne = 0;
                 obj->back->action = obj->front->action = BRO_SURF;
                 /* fall through */
             case BRO_SURF:
                 if (obj->phase == ROOM_PLAY)
                 {
-                    if (obj->front->zOffset == 0 && room_test_keys(obj, 0))
+                    if (obj->front->zOffset == 0 && room_test_keys(obj, KEYS_FRONT_BUTTON))
                     {
                         if (obj->braking)
                         {
@@ -224,9 +225,9 @@ void bros_step_surf(struct Room *obj)
                             obj_jump_at_speed(obj->front, 0x3F8, 0x3F, obj->front->moveSpeed);
                             obj->lowJump = 0;
                         }
-                        play_sound(0x2B, -1);
+                        play_sound(SOUND_BRO_JUMP, -1);
                     }
-                    if (room_test_keys(obj, 4) || room_test_keys(obj, 1))
+                    if (room_test_keys(obj, KEYS_CHANGE_PLACES) || room_test_keys(obj, KEYS_BACK_BUTTON))
                         play_buzzer(obj);
                 }
                 if (obj->front->jumpFrame != -1)
@@ -256,7 +257,7 @@ void bros_step_surf(struct Room *obj)
                     {
                         if (obj->front->action == BRO_SURF)
                         {
-                            u16 *row = &gCellPatternKeyTable[obj->front->dir * 4];
+                            u16 *row = &gSurfTurnKeys[obj->front->dir * 4];
                             s32 j;
 
                             for (j = 0; j < 4; j++, row++)
@@ -264,7 +265,7 @@ void bros_step_surf(struct Room *obj)
                                 if ((obj->keys->held & DPAD_ANY) == *row)
                                 {
                                     ((struct Lo3BitsU *)&FIELD_OBJ_BYTE(obj->front, 0x24))->lo3 +=
-                                        gCellStepTable[j] / 32;
+                                        gSurfTurnAngles[j] / 32;
                                     break;
                                 }
                             }
@@ -282,7 +283,7 @@ void bros_step_surf(struct Room *obj)
                     obj->braking = 0;
                     if (obj->front->moveSpeed > 0xFF && obj->turnAngle == 0)
                     {
-                        u16 *row = &gCellSpeedKeyTable[obj->front->dir * 3];
+                        u16 *row = &gSurfBrakeKeys[obj->front->dir * 3];
                         s32 j;
 
                         for (j = 0; j < 3; j++, row++)
@@ -352,7 +353,7 @@ void bros_step_surf(struct Room *obj)
                     if (obj->front->jumpFrame == -1)
                     {
                         obj->back->action = obj->front->action = BRO_SURF_SPLASH;
-                        play_sound(0x57, -1);
+                        play_sound(SOUND_SPLASH, -1);
                     }
                     else if (obj->front->speedZ > 0)
                         obj->back->action = obj->front->action = BRO_SURF_RISE;
@@ -390,8 +391,8 @@ void bros_step_surf(struct Room *obj)
                 if (obj->timer != 0)
                     break;
                 obj->back->action = obj->front->action = BRO_SURF_SINK;
-                bro_set_sprite(obj->back, 0x1039);
-                bro_set_sprite(obj->front, 0x1051);
+                bro_set_sprite(obj->back, BRO_SPRITE_MARIO_SINK);
+                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI_BOARD_SINKS);
                 obj_restart_anim(obj->back, 1, -1, -1);
                 obj_restart_anim(obj->front, 1, -1, -1);
                 obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -411,7 +412,7 @@ void bros_step_surf(struct Room *obj)
                 }
                 if (obj->front->visible || obj->back->visible || !obj->leavesByWhirlpool)
                     break;
-                p = gCellPatternByKey;
+                p = gWhirlpoolExits;
 
                 while (*p != obj->room)
                     p += 8;
@@ -440,14 +441,14 @@ void bros_step_surf(struct Room *obj)
                     obj->back->blockedByOpenTop = obj->front->blockedByOpenTop = 1;
                     obj->back->airborne = obj->front->airborne = 0;
                     obj->front->state = 3;
-                    bro_set_sprite(obj->back, 0x1001);
+                    bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
                     obj_start_straight_move(obj->back, MOVE_BY_FRAMES, 1,
                                             -(gSineTable[obj->front->heading] * 24) / 0x4000,
                                             gCosineTable[obj->front->heading] * 24 / 0x4000, 0, 0x19);
                     obj_start_jump(obj->back, 1, 0x20);
                     obj->back->action = obj->front->action = BRO_SURF_OFF_UP;
                     OBJ_CALL(obj->back, syncFacing, 1);
-                    play_sound(0x2B, -1);
+                    play_sound(SOUND_BRO_JUMP, -1);
                 }
                 break;
 
@@ -479,7 +480,7 @@ void bros_step_surf(struct Room *obj)
                 obj->back->state = 1;
                 obj->front->state = 0;
                 obj->back->action = obj->front->action = BRO_SURF_PULL_UP;
-                bro_set_sprite(obj->back, 0x1038);
+                bro_set_sprite(obj->back, BRO_SPRITE_MARIO_SURF);
                 OBJ_CALL(obj->back, syncFacing, 1);
                 obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
                 break;
@@ -493,7 +494,7 @@ void bros_step_surf(struct Room *obj)
                 OBJ_CALL(obj->back, syncFacing, 1);
                 OBJ_CALL(obj->front, syncFacing, 1);
                 obj->front->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                play_sound(0xD7, -1);
+                play_sound(SOUND_SWIM, -1);
                 break;
 
             case BRO_SURF_SHAKE_OFF:
@@ -503,9 +504,9 @@ void bros_step_surf(struct Room *obj)
                 obj->front->state = 3;
                 obj->front->dir += 4;
                 obj->front->heading = obj->front->dir << 5;
-                bro_set_sprite(obj->back, 0x1001);
-                bro_set_sprite(obj->front, 0x1002);
-                sound_stop_song(0xD7);
+                bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
+                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
+                sound_stop_song(SOUND_SWIM);
                 {
                     s32 px = obj->front->posX;
                     s32 py = obj->front->posY;
@@ -627,10 +628,7 @@ void bros_step_surf(struct Room *obj)
         }
         if (obj->back->action <= BRO_SURF_ASHORE)
         {
-            obj->back->posX = obj->front->posX;
-            obj->back->posY = obj->front->posY;
-            obj->back->posZ = obj->front->posZ;
-            obj->back->zOffset = obj->front->zOffset;
+            BACK_BRO_PUT_ONTO_FRONT(obj);
             obj->back->dir = obj->front->dir;
             obj->back->heading = obj->front->heading;
         }

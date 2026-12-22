@@ -46,6 +46,7 @@
 
 struct FieldMap;
 #include "struct/field_obj_class.h"
+#include "struct/bro_sprite.h"
 
 extern const u8 gDirSideMasks[];
 
@@ -631,7 +632,7 @@ void bro_press_button(struct Room *obj, struct FieldObj *sub)
     }
 }
 
-extern const struct CountRecord gHandChargeSteps[];
+extern const struct GlowStep gHandChargeSteps[];
 
 /* One frame of what a bro does on his own (BRO_HAMMER_SWING and on). */
 void bro_step_action(struct Room *obj, struct FieldObj *sub)
@@ -658,7 +659,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         obj->inAction = 0;
         obj->maySwitch = 1;
         sub->state = 3;
-        bro_set_sprite(sub, 0x1001);
+        bro_set_sprite(sub, BRO_SPRITE_MARIO);
         shot_end(obj->shots[0]);
         bros_line_up(obj, 0);
         break;
@@ -692,7 +693,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
                         if (entry->type == 5)
                         {
                             serial_schedule(0, 0xF, 0);
-                            play_sound(0x46, -1);
+                            play_sound(SOUND_BARREL_BREAK, -1);
                         }
                     }
                     else
@@ -715,7 +716,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
                     if (entry->type == 5)
                     {
                         serial_schedule(0, 0xF, 0);
-                        play_sound(0x46, -1);
+                        play_sound(SOUND_BARREL_BREAK, -1);
                     }
                 }
                 else
@@ -758,21 +759,21 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         }
         break;
     case BRO_HAND_CHARGE:
-        if (sub->u.bro.counter <= 0x3B)
+        if (sub->u.bro.counter < HAND_CHARGE_FRAMES)
         {
-            const struct CountRecord *rec;
+            const struct GlowStep *rec;
             u32 i;
 
             sub->u.bro.counter++;
             for (rec = gHandChargeSteps, i = 0; i < 4; i++, rec++)
             {
-                if (rec->count == sub->u.bro.counter)
+                if (rec->frame == sub->u.bro.counter)
                 {
-                    sprite_set_anim(sub->u.bro.attached, rec->record, 0, NULL, 0);
-                    if (sub->u.bro.counter == 0x3B)
+                    sprite_set_anim(sub->u.bro.attached, rec->anim, 0, NULL, 0);
+                    if (sub->u.bro.counter == HAND_CHARGE_FRAMES - 1)
                     {
-                        sound_stop_song(sub->index == 0 ? 0x157 : 0x87);
-                        play_sound(sub->index == 0 ? 0x158 : 0x156, -1);
+                        sound_stop_song(HAND_SOUND_CHARGE(sub));
+                        play_sound(HAND_SOUND_READY(sub), -1);
                     }
                 }
             }
@@ -781,17 +782,17 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         bro_settle_on_floor(sub, obj->entries, 0, 0);
         if ((obj->keys->held & sub->u.bro.button->key) && sub->jumpFrame == -1)
             break;
-        if (sub->jumpFrame != -1 || sub->u.bro.counter <= 0x3B)
+        if (sub->jumpFrame != -1 || sub->u.bro.counter < HAND_CHARGE_FRAMES)
         {
             bro_end_hand(sub);
             sub->u.bro.partner->u.bro.busy = 0;
             break;
         }
-        sound_stop_song(sub->index == 0 ? 0x158 : 0x156);
+        sound_stop_song(HAND_SOUND_READY(sub));
         sub->action = BRO_HAND_THROW;
         OBJ_CALL(sub, syncFacing, 1);
         sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        play_sound(sub->index == 0 ? 0x9C : 0x9A, -1);
+        play_sound(HAND_SOUND_THROW(sub), -1);
         break;
     case BRO_HAND_THROW:
         if (!sub->sprite->flags.bits.animDone)
@@ -802,12 +803,12 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.counter = 0x28;
         sub->state = 0;
         sub->action = BRO_HAND_FLAME;
-        sprite_set_anim(sub->u.bro.attached, 5, 0, NULL, 0);
+        sprite_set_anim(sub->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
         sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     case BRO_HAND_FLAME:
-        if (sub->u.bro.attached->anim == 5 && sub->u.bro.attached->flags.bits.animDone)
-            sprite_set_anim(sub->u.bro.attached, 6, 0, NULL, 0);
+        if (sub->u.bro.attached->anim == GLOW_THROWN && sub->u.bro.attached->flags.bits.animDone)
+            sprite_set_anim(sub->u.bro.attached, GLOW_OUT, 0, NULL, 0);
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
             bro_end_hand(sub);
@@ -820,7 +821,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
         sub->state = 2;
         sub->dir = 5;
         obj_jump_to_height(sub, 0xC, 0x75 >> obj->underwater, -1);
-        bro_set_sprite(sub, 0x1002);
+        bro_set_sprite(sub, BRO_SPRITE_LUIGI);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
         sub->action = BRO_DIG_OUT_JUMP;
@@ -877,7 +878,7 @@ void bro_step_action(struct Room *obj, struct FieldObj *sub)
     case BRO_BARREL_ENTER:
         if (--sub->u.bro.counter != 0)
             break;
-        bro_set_sprite(sub, 0x1046);
+        bro_set_sprite(sub, BRO_SPRITE_LUIGI_BARREL);
         obj_jump_to_height(sub, 0x10, 0x64, obj->walkSpeed);
         sub->action = BRO_BARREL_ENTER_JUMP;
         break;
@@ -981,7 +982,7 @@ void front_bro_check_button(struct Room *obj, u32 animFlag)
             if ((obj->underwater && lead->u.bro.button->action == BUTTON_JUMP && lead->action <= BRO_SWIM) ||
                 obj->front->action <= ACTION_WALK)
             {
-                if ((room_test_keys(obj, 0) << 24) != 0)
+                if ((room_test_keys(obj, KEYS_FRONT_BUTTON) << 24) != 0)
                 {
                     lead = obj->front;
                     if (!lead->u.bro.button->blocked)
@@ -1021,7 +1022,7 @@ void back_bro_check_button(struct Room *obj, u32 active)
         ((obj->underwater && obj->back->u.bro.button->action == BUTTON_JUMP &&
           obj->back->action <= BRO_SWIM) ||
          obj->back->action <= ACTION_WALK) &&
-        room_test_keys(obj, 1))
+        room_test_keys(obj, KEYS_BACK_BUTTON))
     {
         if (!obj->together)
         {
@@ -1106,7 +1107,7 @@ void back_bro_check_button(struct Room *obj, u32 active)
         }
     }
     bro_update_button(obj, obj->back, obj->together, obj->together ? active : 0);
-    if (!obj->together && room_test_keys(obj, 3))
+    if (!obj->together && room_test_keys(obj, KEYS_BACK_SWITCH))
         play_buzzer(obj);
 }
 
@@ -1277,7 +1278,8 @@ void bro_update_button(struct Room *obj, struct FieldObj *sub, u32 part, u32 ani
         return;
     prevFrame = frames->action;
     advanced = FALSE;
-    if ((!sub->moveMode && !sub->moveHeld) && animate != 0 && room_test_keys(obj, (bro_leads(sub) ^ 1) + 2) &&
+    if ((!sub->moveMode && !sub->moveHeld) && animate != 0 &&
+        room_test_keys(obj, KEYS_FRONT_SWITCH + (bro_leads(sub) ^ 1)) &&
         test_flag(gSaveData->roomFlags, NULL, gButtonSwitchFlags[sub->index * 2 + part]))
     {
         do
@@ -1792,13 +1794,13 @@ static inline void pair_sub_set_land_id(struct FieldObj *sub)
     if (sub->index == 0)
     {
         if (sub->u.bro.mini)
-            id = 0x103C;
+            id = BRO_SPRITE_MINI_MARIO_SWIM;
         else
-            id = 0x103B;
+            id = BRO_SPRITE_MARIO_SWIM;
     }
     else
     {
-        id = 0x1052;
+        id = BRO_SPRITE_LUIGI_SWIM;
     }
     bro_set_sprite(sub, id);
 }

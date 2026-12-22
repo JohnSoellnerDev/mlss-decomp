@@ -39,6 +39,7 @@
 #include "struct/party.h"
 #include "struct/field_obj.h"
 #include "struct/map_tile.h"
+#include "struct/bro_sprite.h"
 
 extern struct Canvas *gBattleStarGfx; /* the point model's bitmap */
 extern s16 (*gBattleStarVerts)[3];   /* its 20 vertices, x y z */
@@ -632,11 +633,11 @@ void room_draw_sprites(struct Task *task)
     carrier = NULL;
     rideA = obj->front;
     rideB = obj->back;
-    if (rideA->spriteKind == 0x1025 || rideA->spriteKind == 0x1029)
+    if (rideA->spriteKind == BRO_SPRITE_MARIO_HAMMER || rideA->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
         carrier = rideA;
-    else if (rideA->spriteKind == 0x103F)
+    else if (rideA->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
         carrier = rideA;
-    else if (rideB->spriteKind == 0x1025 || rideB->spriteKind == 0x103F)
+    else if (rideB->spriteKind == BRO_SPRITE_MARIO_HAMMER || rideB->spriteKind == BRO_SPRITE_LUIGI_HAMMER)
         carrier = rideB;
     if (carrier &&
         ((carrier->action >= BRO_HAMMER_HIT_HIGH && carrier->action <= BRO_HAMMER_HIT_LOW) ||
@@ -662,12 +663,12 @@ void room_draw_sprites(struct Task *task)
                     }
                     if (carrier->action == BRO_HAMMER_HIT_HIGH)
                     {
-                        if (carrier->spriteKind == 0x1029)
+                        if (carrier->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
                             row = 0x18;
                         else
                             row = 8;
                     }
-                    else if (carrier->spriteKind == 0x1029)
+                    else if (carrier->spriteKind == BRO_SPRITE_MINI_MARIO_HAMMER)
                         row = 0x10;
                     else
                         row = 0;

@@ -2,6 +2,7 @@
  * constructor defaults. */
 
 #include "global.h"
+#include "field/bro_sounds.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "menu/menu_objects.h"
@@ -13,6 +14,7 @@
 #include "agb/libagbsyscall.h"
 #include "globals.h"
 #include "struct/map_tile.h"
+#include "struct/bro_sprite.h"
 
 static inline void obj_alloc_entry_inl(struct FieldObj *obj, u8 mode)
 {
@@ -954,18 +956,6 @@ void bro_update_anim(struct FieldObj *obj, u8 force)
     }
 }
 
-// FieldObj.action: what the unit is doing; picks its animation.
-enum UnitState
-{
-    UNIT_STATE_STAND = 0,
-    UNIT_STATE_WALK = 1, // velocity speedX/speedY not zero
-    UNIT_STATE_AIR_UP = 2, // in the air (jumpFrame >= 0), not lower than in the last frame
-    UNIT_STATE_AIR_DOWN = 3, // in the air, below that
-    UNIT_STATE_4 = 4, // stage 4 (bro_swim_up), sprite 0x103B/0x103C/0x1052
-    UNIT_STATE_5 = 5, // bro_swing_hammer
-    UNIT_STATE_A = 0xA, // bro_charge_hand
-};
-
 extern u8 gAuxOffsetTable[];
 
 /* Shows sprite `spriteId` as the bro's body, on the palettes it asks for itself. */
@@ -982,7 +972,8 @@ void bro_set_sprite(struct FieldObj *obj, u16 spriteId)
             obj->entrySprite = 0xFFFF;
             obj->entry = 0xFF;
         }
-        isDefault = (u16)(obj->spriteKind - 0x1001) <= 1 || obj->spriteKind == 0x1028;
+        isDefault =
+            (u16)(obj->spriteKind - BRO_SPRITE_MARIO) <= 1 || obj->spriteKind == BRO_SPRITE_MINI_MARIO;
         obj->defaultSprite = isDefault;
         setup_obj_10bc(obj->sprite, 0, obj->spriteKind, 1, -1, -1, -1, -1);
         obj->spriteExtra = ((obj->sprite->banks.byte >> 4) + 1) << 12 | obj->sprite->paletteId;
@@ -1004,38 +995,38 @@ void bro_update_action(struct FieldObj *obj, u8 switchStage)
     {
         if (switchStage != 0 && (!obj->moveMode && !obj->moveHeld))
         {
-            obj->action = UNIT_STATE_4;
+            obj->action = BRO_SWIM;
             if (obj->index == 0)
-                spriteId = obj->u.bro.mini ? 0x103C : 0x103B;
+                spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO_SWIM : BRO_SPRITE_MARIO_SWIM;
             else
-                spriteId = 0x1052;
+                spriteId = BRO_SPRITE_LUIGI_SWIM;
             bro_set_sprite(obj, spriteId);
             if (obj->state != 4)
                 obj->state = 5;
         }
         else if (obj->posZ + obj->zOffset >= obj->prev.posZ + obj->prev.zOffset)
-            obj->action = UNIT_STATE_AIR_UP;
+            obj->action = ACTION_RISE;
         else
-            obj->action = UNIT_STATE_AIR_DOWN;
+            obj->action = ACTION_FALL;
     }
     else if (obj->speedX != 0)
-        obj->action = UNIT_STATE_WALK;
+        obj->action = ACTION_WALK;
     else if (obj->speedY != 0)
-        obj->action = UNIT_STATE_WALK;
+        obj->action = ACTION_WALK;
     else
-        obj->action = UNIT_STATE_STAND;
+        obj->action = ACTION_STAND;
     if (switchStage == 0)
         return;
     if (obj->moveMode || obj->moveHeld)
         return;
     if (obj->prev.action != BRO_SWIM)
         return;
-    if (obj->action == UNIT_STATE_4)
+    if (obj->action == BRO_SWIM)
         return;
     if (obj->index == 0)
-        spriteId = obj->u.bro.mini ? 0x1028 : 0x1001;
+        spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO : BRO_SPRITE_MARIO;
     else
-        spriteId = 0x1002;
+        spriteId = BRO_SPRITE_LUIGI;
     bro_set_sprite(obj, spriteId);
     obj->state = 3;
 }
@@ -1046,20 +1037,20 @@ void bro_swim_up(struct FieldObj *obj)
     u32 spriteId;
 
     obj->state = 4;
-    if (obj->action != UNIT_STATE_4)
+    if (obj->action != BRO_SWIM)
     {
         if (obj->index == 0)
-            spriteId = obj->u.bro.mini ? 0x103C : 0x103B;
+            spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO_SWIM : BRO_SPRITE_MARIO_SWIM;
         else
-            spriteId = 0x1052;
+            spriteId = BRO_SPRITE_LUIGI_SWIM;
         bro_set_sprite(obj, spriteId);
     }
     else if (obj->sprite->flags.bits.hold)
         obj_restart_anim(obj, 1, -1, -1);
     obj_jump_at_speed(obj, obj->defaultJumpSpeed, obj->defaultGravity, -1);
     obj->u.bro.counter = 1;
-    obj->action = UNIT_STATE_4;
-    play_sound(0xD7, -1);
+    obj->action = BRO_SWIM;
+    play_sound(SOUND_SWIM, -1);
 }
 
 /* The bro has his breath back: ends the exhausted pose if he shows it. */
@@ -1067,13 +1058,14 @@ void bro_end_exhausted(struct FieldObj *obj)
 {
     u32 spriteId;
 
-    if ((obj->index == 0 && obj->spriteKind == 0x103E) || (obj->index == 1 && obj->spriteKind == 0x1053))
+    if ((obj->index == 0 && obj->spriteKind == BRO_SPRITE_MARIO_EXHAUSTED) ||
+        (obj->index == 1 && obj->spriteKind == BRO_SPRITE_LUIGI_EXHAUSTED))
     {
         obj->state = 3;
         if (obj->index == 0)
-            spriteId = obj->u.bro.mini ? 0x1028 : 0x1001;
+            spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO : BRO_SPRITE_MARIO;
         else
-            spriteId = 0x1002;
+            spriteId = BRO_SPRITE_LUIGI;
         bro_set_sprite(obj, spriteId);
     }
     obj->u.bro.exhausted = 0;
@@ -1086,16 +1078,16 @@ void bro_swing_hammer(struct FieldObj *obj, u8 flag)
 
     obj->state = 4;
     if (obj->index == 0)
-        spriteId = obj->u.bro.mini ? 0x1029 : 0x1025;
+        spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO_HAMMER : BRO_SPRITE_MARIO_HAMMER;
     else
-        spriteId = 0x103F;
+        spriteId = BRO_SPRITE_LUIGI_HAMMER;
     bro_set_sprite(obj, spriteId);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     if (flag == 0)
-        play_sound(0x3C, -1);
+        play_sound(SOUND_HAMMER_SWING, -1);
     else
-        play_sound(0x3C, -1);
-    obj->action = UNIT_STATE_5;
+        play_sound(SOUND_HAMMER_SWING, -1);
+    obj->action = BRO_HAMMER_SWING;
     obj->shadowOnGround = 1;
     obj->u.bro.queueing = 0;
     obj->u.bro.hasStruck = 0;
@@ -1111,9 +1103,9 @@ void bro_charge_hand(struct FieldObj *obj)
 
     obj->state = 4;
     if (obj->index == 0)
-        spriteId = obj->u.bro.mini ? 0x102A : 0x1026;
+        spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO_HAND : BRO_SPRITE_MARIO_HAND;
     else
-        spriteId = 0x1040;
+        spriteId = BRO_SPRITE_LUIGI_HAND;
     bro_set_sprite(obj, spriteId);
     offsetSet = 0;
     if (obj->u.bro.button->actionSet == ACTIONS_MINI)
@@ -1124,7 +1116,7 @@ void bro_charge_hand(struct FieldObj *obj)
     if (isLuigi == 0)
         song += 0xD0;
     play_sound(song, -1);
-    obj->action = UNIT_STATE_A;
+    obj->action = BRO_HAND_CHARGE;
     obj->u.bro.counter = 0;
     obj->u.bro.queueing = 0;
 }
@@ -1140,9 +1132,9 @@ void bro_end_hand(struct FieldObj *obj)
     obj->state = 3;
     unlink_d54(obj->u.bro.attached);
     if (obj->index == 0)
-        spriteId = obj->u.bro.mini ? 0x1028 : 0x1001;
+        spriteId = obj->u.bro.mini ? BRO_SPRITE_MINI_MARIO : BRO_SPRITE_MARIO;
     else
-        spriteId = 0x1002;
+        spriteId = BRO_SPRITE_LUIGI;
     bro_set_sprite(obj, spriteId);
     v = obj->index;
     songFirst = 0x87;
@@ -1154,7 +1146,7 @@ void bro_end_hand(struct FieldObj *obj)
     else
         songSecond = 0x156;
     sound_stop_song(songSecond);
-    obj->action = UNIT_STATE_STAND;
+    obj->action = ACTION_STAND;
 }
 
 /* Shows the glow of Firebrand or Thunderhand at the bro's hand. The place depends on his direction;
@@ -1188,8 +1180,8 @@ void bro_attach_barrel_debris(struct FieldObj *obj)
     struct Sprite *aux;
     u32 bits01;
 
-    obj->u.bro.attachedKind = 0x1045;
-    setup_obj_10bc(obj->u.bro.attached, 0, 0x1045, 1, -1, -1, -1, -1);
+    obj->u.bro.attachedKind = BRO_SPRITE_BARREL;
+    setup_obj_10bc(obj->u.bro.attached, 0, BRO_SPRITE_BARREL, 1, -1, -1, -1, -1);
     sprite_set_anim(obj->u.bro.attached, 1, -1, NULL, 0);
     obj_queue_update(obj->u.bro.attached);
     obj->u.bro.attachedFollows = 1;

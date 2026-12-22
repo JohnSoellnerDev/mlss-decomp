@@ -124,7 +124,7 @@ void scene_obj_update(struct Room *obj)
         }
         update_link_slot();
         obj_sequence_step(obj);
-        if (!obj->front->u.bro.joined && room_test_keys(obj, 6))
+        if (!obj->front->u.bro.joined && room_test_keys(obj, KEYS_SHOULDERS_PRESSED))
             bros_reset_buttons(obj, 3);
         if (obj->changingPlaces || obj->resumesPairMove)
             break;
@@ -334,7 +334,7 @@ void scene_obj_update(struct Room *obj)
     room_slide_buttons(obj);
     if (obj->phase == ROOM_PLAY)
     {
-        if (room_test_keys(obj, 4) && !obj->changingPlaces && obj->front->jumpFrame == -1 &&
+        if (room_test_keys(obj, KEYS_CHANGE_PLACES) && !obj->changingPlaces && obj->front->jumpFrame == -1 &&
             obj->back->jumpFrame == -1 && obj->front->action <= ACTION_WALK &&
             obj->back->action <= ACTION_WALK)
         {
@@ -368,7 +368,7 @@ void scene_obj_update(struct Room *obj)
             else
                 play_buzzer(obj);
         }
-        if (room_test_keys(obj, 5) && test_flag(gSaveData->roomFlags, NULL, 0x224))
+        if (room_test_keys(obj, KEYS_MENU) && test_flag(gSaveData->roomFlags, NULL, 0x224))
         {
             if (!obj->inAction)
             {

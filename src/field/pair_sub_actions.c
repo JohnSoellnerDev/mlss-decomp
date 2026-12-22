@@ -10,6 +10,7 @@
 #include "field/obj_motion.h"
 #include "field/obj_move.h"
 #include "field/obj_settle_on_tiles.h"
+#include "field/bros.h"
 #include "field/pair_steps.h"
 #include "field/pair_sub_actions.h"
 #include "field/pair_units.h"
@@ -27,6 +28,7 @@
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
 #include "struct/bro_button.h"
+#include "struct/bro_sprite.h"
 
 extern const u8 gButtonScriptValues[];
 
@@ -144,11 +146,11 @@ void set_flags_208_bit3(struct Room *obj, u32 value)
 /* Stops the sounds of the glowing hands. 0xDA is stopped twice. */
 void bros_stop_hand_sounds(struct Room *obj)
 {
-    sound_stop_song(0x157);
-    sound_stop_song(0x87);
-    sound_stop_song(0xDB);
-    sound_stop_song(0xDA);
-    sound_stop_song(0xDA);
+    sound_stop_song(SOUND_FIRE_CHARGE);
+    sound_stop_song(SOUND_THUNDER_CHARGE);
+    sound_stop_song(SOUND_DASH);
+    sound_stop_song(SOUND_SYNC);
+    sound_stop_song(SOUND_SYNC);
 }
 
 /* The bro in front puts away the hammer or the hand he is using. */
@@ -231,7 +233,7 @@ void room_mark_link(struct Room *obj, struct FieldObj *idx)
             value = obj->linksReported;
             value |= bit;
             obj->linksReported = value;
-            play_sound(0x53, -1);
+            play_sound(SOUND_SECRET, -1);
         }
     }
 }
@@ -246,7 +248,7 @@ void bro_check_dig_out(struct Room *pair, struct FieldObj *sub)
         {
             if (sub->u.bro.button->actionSet != ACTIONS_UNDERGROUND_TALK)
             {
-                sub->u.bro.button->blockReasons |= 1;
+                sub->u.bro.button->blockReasons |= BLOCK_JUMP;
             }
         }
     }
@@ -301,7 +303,8 @@ void room_start_battle_transition(struct Room *obj, u32 unused, u32 flag)
                 obj_jump_to_height(unit, 0x10, -1, -1);
                 bro_show_battle_hit(unit, 0, 0);
                 unit->u.bro.attached->flags.bits.mode = ANIM_VANISH;
-                if (unit->spriteKind == 0x1001 || unit->spriteKind == 0x1028 || unit->spriteKind == 0x1002)
+                if (unit->spriteKind == BRO_SPRITE_MARIO || unit->spriteKind == BRO_SPRITE_MINI_MARIO ||
+                    unit->spriteKind == BRO_SPRITE_LUIGI)
                 {
                     sprite_set_anim(unit->sprite, (unit->sprite->anim % 5) + 5, 0, NULL, 0);
                 }
@@ -586,22 +589,16 @@ void bros_step_battle_start(struct Room *pair)
     }
 }
 
-struct RecPair
-{
-    u16 frame;
-    u16 rec;
-};
-
-extern const struct RecPair gRecPairs[];
-extern const u8 gKindTable14a8[];
-extern const u16 gIdTable14b4[];
+extern const struct GlowStep gBattleHandChargeSteps[];
+extern const u8 gRegrowStepsAlone[];
+extern const u16 gRegrowSizesAlone[];
 
 /* The same for one bro on his own. */
 void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
 {
     u32 i;
-    const struct RecPair *pair;
-    u8 step;
+    const struct GlowStep *step;
+    u8 size;
     u8 last;
     u8 recA;
     u8 recB;
@@ -617,18 +614,18 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
     case BRO_HAMMER_HIT_LOW:
         break;
     case BRO_HAND_CHARGE:
-        if (sub->u.bro.counter <= 0x3B)
+        if (sub->u.bro.counter < HAND_CHARGE_FRAMES)
         {
             sub->u.bro.counter++;
-            for (pair = gRecPairs, i = 0; i < 4; i++, pair++)
+            for (step = gBattleHandChargeSteps, i = 0; i < 4; i++, step++)
             {
-                if (pair->frame == sub->u.bro.counter)
-                    sprite_set_anim(sub->u.bro.attached, pair->rec, 0, NULL, 0);
+                if (step->frame == sub->u.bro.counter)
+                    sprite_set_anim(sub->u.bro.attached, step->anim, 0, NULL, 0);
             }
         }
         if (obj->keys->held & sub->u.bro.button->key)
             break;
-        if (sub->u.bro.counter <= 0x3B)
+        if (sub->u.bro.counter < HAND_CHARGE_FRAMES)
         {
             bro_end_hand(sub);
             sub->u.bro.partner->u.bro.busy = 0;
@@ -647,12 +644,12 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
             sub->u.bro.counter = 0x28;
         sub->state = 0;
         sub->action = BRO_HAND_FLAME;
-        sprite_set_anim(sub->u.bro.attached, 5, 0, NULL, 0);
+        sprite_set_anim(sub->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
         sub->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         break;
     case BRO_HAND_FLAME:
-        if (sub->u.bro.attached->anim == 5 && sub->u.bro.attached->flags.bits.animDone)
-            sprite_set_anim(sub->u.bro.attached, 6, 0, NULL, 0);
+        if (sub->u.bro.attached->anim == GLOW_THROWN && sub->u.bro.attached->flags.bits.animDone)
+            sprite_set_anim(sub->u.bro.attached, GLOW_OUT, 0, NULL, 0);
         if (sub->u.bro.counter != 0 && --sub->u.bro.counter == 0)
         {
             bro_end_hand(sub);
@@ -662,7 +659,7 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
     case BRO_SPIT_ALL:
         if (--sub->u.bro.counter == 0)
         {
-            bro_set_sprite(sub, 0x1001);
+            bro_set_sprite(sub, BRO_SPRITE_MARIO);
             shot_end(obj->shots[0]);
             obj->gfxState = 0;
             obj->resetsAction = 1;
@@ -674,7 +671,7 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
         sub->state = 2;
         sub->dir = 5;
         obj_jump_to_height(sub, 0xC, 0x75 >> obj->underwater, -1);
-        bro_set_sprite(sub, 0x1002);
+        bro_set_sprite(sub, BRO_SPRITE_LUIGI);
         sub->airborne = 0;
         sub->u.bro.counter = 0;
         sub->action = BRO_DIG_OUT_JUMP;
@@ -713,14 +710,14 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
         }
         break;
     case BRO_MINI_BATTLE:
-        step = gKindTable14a8[sub->u.bro.counter / 4];
-        last = step & 0x80;
+        size = gRegrowStepsAlone[sub->u.bro.counter / 4];
+        last = size & 0x80;
         recA = sub->sprite->anim;
         recB = sub->sprite->frame;
-        entry = step & 0x7F;
-        bro_set_sprite(sub, gIdTable14b4[entry + (sub->u.bro.statusIndex << 1)]);
+        entry = size & 0x7F;
+        bro_set_sprite(sub, gRegrowSizesAlone[entry + (sub->u.bro.statusIndex << 1)]);
         sprite_set_anim(sub->sprite, recA, recB, NULL, 0);
-        sub->sprite->scaleY = gIdTable14b4[(entry + (sub->u.bro.statusIndex << 1)) + 1];
+        sub->sprite->scaleY = gRegrowSizesAlone[(entry + (sub->u.bro.statusIndex << 1)) + 1];
         if (last != 0)
         {
             obj->gfxState = 0;
@@ -741,8 +738,8 @@ void bro_step_battle_start(struct Room *obj, struct FieldObj *sub)
     }
 }
 
-extern const u8 gPairSpriteCodeTable[];
-extern const u16 gPairSpriteIdTable[];
+extern const u8 gRegrowStepsJoined[];
+extern const u16 gRegrowSizesJoined[];
 
 /* The same for bros who are doing something together. */
 void bros_step_joined_battle_start(struct Room *pair)
@@ -817,15 +814,15 @@ void bros_step_joined_battle_start(struct Room *pair)
     case BRO_MINI_BATTLE:
         /* Advance front's sprite animation one frame code; the code's low 7 bits pick the sprite id,
          * bit 7 marks the last frame, which ends the pair's action. */
-        frameCode = gPairSpriteCodeTable[pair->front->u.bro.counter / 4];
+        frameCode = gRegrowStepsJoined[pair->front->u.bro.counter / 4];
         lastFrame = frameCode & 0x80;
         recordA = pair->front->sprite->anim;
         recordB = pair->front->sprite->frame;
         spriteIndex = frameCode & 0x7F;
-        bro_set_sprite(pair->front, gPairSpriteIdTable[spriteIndex + (pair->front->u.bro.statusIndex << 1)]);
+        bro_set_sprite(pair->front, gRegrowSizesJoined[spriteIndex + (pair->front->u.bro.statusIndex << 1)]);
         sprite_set_anim(pair->front->sprite, recordA, recordB, NULL, 0);
         pair->front->sprite->scaleY =
-            gPairSpriteIdTable[(spriteIndex + (pair->front->u.bro.statusIndex << 1)) + 1];
+            gRegrowSizesJoined[(spriteIndex + (pair->front->u.bro.statusIndex << 1)) + 1];
         if (lastFrame != 0)
         {
             pair->gfxState = 0;

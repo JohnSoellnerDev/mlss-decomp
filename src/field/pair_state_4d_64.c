@@ -14,6 +14,7 @@
 #include "struct/vtable.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/bro_sprite.h"
 
 /* A hand technique the bros do not know yet: they touch each other, and nothing happens. */
 void bros_start_hand_no_effect(struct Room *obj)
@@ -30,8 +31,7 @@ void bros_start_hand_no_effect(struct Room *obj)
         obj->back->action = obj->front->action = BRO_BARREL_HAND_CHARGE;
     }
 
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj->back->airborne = 1;
     obj->back->u.bro.onTileCorners = 1;
     bro_attach_glow(obj->back, 2);
@@ -42,12 +42,12 @@ void bros_start_hand_no_effect(struct Room *obj)
     obj->front->dir = obj->back->dir;
     obj->back->state = 4;
 
-    bro_set_sprite(obj->back, obj->front->index == 0 ? 0x1040 : 0x1026);
-    play_sound(obj->back->index == 0 ? 0x157 : 0x87, -1); /* plays a sound */
+    bro_set_sprite(obj->back, obj->front->index == 0 ? BRO_SPRITE_LUIGI_HAND : BRO_SPRITE_MARIO_HAND);
+    play_sound(HAND_SOUND_CHARGE(obj->back), -1);
 }
 
-extern const u16 gTableEntriesOther4d[];
-extern const u16 gTableEntries904d[];
+extern const struct ComboGlowStep gIdleHandChargeSteps[];
+extern const struct ComboGlowStep gIdleBurnChargeSteps[];
 
 /* One frame of it, for both bros' variants. */
 void bros_step_hand_no_effect(struct Room *pair)
@@ -57,40 +57,40 @@ void bros_step_hand_no_effect(struct Room *pair)
     case BRO_BARREL_HAND_CHARGE:
     case BRO_MINI_HAND_CHARGE:
 
-        if (pair->timer < 0x3C)
+        if (pair->timer < HAND_CHARGE_FRAMES)
         {
-            const u16 *entry;
+            const struct ComboGlowStep *entry;
             s32 i;
             s32 count;
 
             pair->timer++;
             count = 4;
             if (pair->back->action == BRO_BURN_LUIGI_CHARGE)
-                entry = gTableEntries904d;
+                entry = gIdleBurnChargeSteps;
             else
-                entry = gTableEntriesOther4d;
-            for (i = 0; i < count; i++, entry += 3)
+                entry = gIdleHandChargeSteps;
+            for (i = 0; i < count; i++, entry++)
             {
-                if (entry[0] == pair->timer)
+                if (entry->frame == pair->timer)
                 {
-                    sprite_set_anim(pair->back->u.bro.attached, entry[1], 0, NULL, 0);
-                    pair->front->animSpeed = pair->front->sprite->animSpeed = entry[2];
-                    if (pair->timer == 0x3B)
+                    sprite_set_anim(pair->back->u.bro.attached, entry->anim, 0, NULL, 0);
+                    pair->front->animSpeed = pair->front->sprite->animSpeed = entry->frontAnimSpeed;
+                    if (pair->timer == HAND_CHARGE_FRAMES - 1)
                     {
-                        sound_stop_song(pair->back->index == 0 ? 0x157 : 0x87);
-                        play_sound(pair->back->index == 0 ? 0x158 : 0x156, -1);
+                        sound_stop_song(HAND_SOUND_CHARGE(pair->back));
+                        play_sound(HAND_SOUND_READY(pair->back), -1);
                     }
                 }
             }
         }
         if (pair->keys->held & pair->back->u.bro.button->key)
             break;
-        if (pair->timer < 0x3C)
+        if (pair->timer < HAND_CHARGE_FRAMES)
         {
-            sound_stop_song(pair->back->index == 0 ? 0x157 : 0x87);
+            sound_stop_song(HAND_SOUND_CHARGE(pair->back));
             unlink_d54(pair->back->u.bro.attached);
             pair->back->state = 3;
-            bro_set_sprite(pair->back, pair->front->index == 0 ? 0x1002 : 0x1001);
+            bro_set_sprite(pair->back, pair->front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
             pair->back->followsFloor = 0;
             obj_start_straight_move(pair->back, MOVE_BY_SPEED, 0, pair->front->posX / 0x100,
                                     pair->front->posY / 0x100, pair->front->posZ / 0x100,
@@ -100,12 +100,12 @@ void bros_step_hand_no_effect(struct Room *pair)
         }
         else
         {
-            sound_stop_song(pair->back->index == 0 ? 0x158 : 0x156);
+            sound_stop_song(HAND_SOUND_READY(pair->back));
             pair->back->action++;
             pair->front->action++;
             OBJ_CALL(pair->back, syncFacing, 1);
             pair->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            play_sound(pair->back->index == 0 ? 0x9C : 0x9A, -1);
+            play_sound(HAND_SOUND_THROW(pair->back), -1);
         }
         break;
     case BRO_BARREL_HAND_THROW:
@@ -117,25 +117,26 @@ void bros_step_hand_no_effect(struct Room *pair)
             pair->back->state = 0;
             pair->back->action++;
             pair->front->action++;
-            sprite_set_anim(pair->back->u.bro.attached, 5, 0, NULL, 0);
+            sprite_set_anim(pair->back->u.bro.attached, GLOW_THROWN, 0, NULL, 0);
             pair->back->u.bro.attached->flags.bits.mode = ANIM_HOLD_LAST;
         }
         break;
     case BRO_BARREL_HAND_FLAME:
     case BRO_MINI_HAND_FLAME:
 
-        if (pair->back->u.bro.attached->anim == 5 && pair->back->u.bro.attached->flags.bits.animDone)
-            sprite_set_anim(pair->back->u.bro.attached, 6, 0, NULL, 0);
+        if (pair->back->u.bro.attached->anim == GLOW_THROWN &&
+            pair->back->u.bro.attached->flags.bits.animDone)
+            sprite_set_anim(pair->back->u.bro.attached, GLOW_OUT, 0, NULL, 0);
         if (pair->timer != 0 && --pair->timer == 0)
         {
             unlink_d54(pair->back->u.bro.attached);
             pair->back->state = 3;
-            bro_set_sprite(pair->back, pair->front->index == 0 ? 0x1002 : 0x1001);
+            bro_set_sprite(pair->back, pair->front->index == 0 ? BRO_SPRITE_LUIGI : BRO_SPRITE_MARIO);
             obj_start_straight_move(pair->back, MOVE_BY_SPEED, 0, pair->front->posX / 0x100,
                                     pair->front->posY / 0x100, 0, pair->back->moveSpeed);
             pair->back->action++;
             pair->front->action++;
-            sound_stop_song(pair->back->index == 0 ? 0x157 : 0x87);
+            sound_stop_song(HAND_SOUND_CHARGE(pair->back));
         }
         break;
     case BRO_BARREL_HAND_BACK:
@@ -151,8 +152,7 @@ void bros_step_hand_no_effect(struct Room *pair)
             slotB = &pair->back;
             if (obj_move_running(*slotB) == 1)
             {
-                pair->back->posX &= ~0xFF;
-                pair->back->posY &= ~0xFF;
+                BRO_SNAP_TO_PIXEL(pair->back);
             }
             obj_end_move(*slotB);
             (*slotB)->action = pair->front->action = ACTION_STAND;

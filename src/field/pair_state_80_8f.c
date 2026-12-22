@@ -13,6 +13,7 @@
 #include "struct/vtable.h"
 #include "struct/field_obj.h"
 #include "struct/sprite.h"
+#include "struct/bro_sprite.h"
 
 /* Per tick of timer26E: A's sprite scale (x: entry << 4, y: (entry << 8) / divisor). */
 struct RampEntry
@@ -21,8 +22,8 @@ struct RampEntry
     s8 scale6;
 } __attribute__((packed));
 
-extern struct RampEntry gRampTableGroupNonzero[];
-extern struct RampEntry gRampTableGroupZero[];
+extern struct RampEntry gSquashLuigiSizes[];
+extern struct RampEntry gSquashMarioSizes[];
 
 /* The one behind hits the other with the hammer although he does not know a technique for it: the other is
  * flat for a while. */
@@ -41,15 +42,14 @@ void bros_start_squash(struct Room *obj)
         obj->back->u.bro.button->actionSet = obj->front->u.bro.button->actionSet = ACTIONS_SQUASH_LUIGI;
         obj->back->action = obj->front->action = BRO_SQUASH_LUIGI_SWING;
     }
-    obj->back->u.bro.busy = obj->front->u.bro.busy = 1;
-    obj->back->u.bro.joined = obj->front->u.bro.joined = 1;
+    BROS_ENGAGE(obj);
     obj->back->shadowOnGround = 1;
     obj->back->airborne = 1;
     obj->back->u.bro.onTileCorners = 1;
     obj->maySwitch = 0;
     obj->inAction = 1;
     obj->back->state = 4;
-    bro_set_sprite(obj->back, obj->back->index == 0 ? 0x1025 : 0x103F);
+    bro_set_sprite(obj->back, obj->back->index == 0 ? BRO_SPRITE_MARIO_HAMMER : BRO_SPRITE_LUIGI_HAMMER);
     obj_jump_to_height(
         obj->back,
         (obj->front->posZ + obj->front->zOffset - (obj->back->posZ + obj->back->zOffset)) / 0x100 + 0x10,
@@ -57,7 +57,7 @@ void bros_start_squash(struct Room *obj)
     obj->back->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->timer = 0;
     obj->soundTimer = 0x1E;
-    play_sound(0x3C, -1);
+    play_sound(SOUND_HAMMER_SWING, -1);
 }
 
 /* One frame of it, for both bros' variants. */
@@ -71,9 +71,9 @@ void bros_step_squash(struct Room *obj)
         s32 divisor;
         s32 rampEnd = 0x30;
 
-        table = gRampTableGroupNonzero;
+        table = gSquashLuigiSizes;
         if (group == 0)
-            table = gRampTableGroupZero;
+            table = gSquashMarioSizes;
         divisor = 0x24;
         if (group == 0)
             divisor = 0x20;
@@ -152,7 +152,7 @@ void bros_step_squash(struct Room *obj)
         else if (obj->back->sprite->frame == 0)
         {
             obj->back->state = 0;
-            bro_set_sprite(obj->back, obj->back->index == 0 ? 0x1001 : 0x1002);
+            bro_set_sprite(obj->back, BRO_SPRITE_NORMAL(obj->back));
             obj->back->shadowOnGround = 0;
             obj_jump_at_speed(obj->back, 0, -1, -1);
             obj->back->jumpStartZ = obj->front->posZ;
@@ -174,13 +174,13 @@ void bros_step_squash(struct Room *obj)
 
         if (obj->back->index == 0)
         {
-            bro_set_sprite(obj->back, 0x1001);
-            bro_set_sprite(obj->front, 0x1002);
+            bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
+            bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
         }
         else
         {
-            bro_set_sprite(obj->back, 0x1002);
-            bro_set_sprite(obj->front, 0x1001);
+            bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
+            bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
         }
         obj->timer = 8;
         break;
@@ -208,7 +208,7 @@ void bros_step_squash(struct Room *obj)
             break;
         (*slotA)->action++;
         obj->back->action++;
-        bro_set_sprite(*slotA, (*slotA)->index == 0 ? 0x1066 : 0x1084);
+        bro_set_sprite(*slotA, (*slotA)->index == 0 ? BRO_SPRITE_MARIO_COMPLAIN : BRO_SPRITE_LUIGI_COMPLAIN);
         obj->timer = 0x3C;
         play_sound((*slotA)->index == 0 ? 0xF0 : 0xFE, entry);
         break;
@@ -221,13 +221,13 @@ void bros_step_squash(struct Room *obj)
 
             if (obj->back->index == 0)
             {
-                bro_set_sprite(obj->back, 0x1001);
-                bro_set_sprite(obj->front, 0x1002);
+                bro_set_sprite(obj->back, BRO_SPRITE_MARIO);
+                bro_set_sprite(obj->front, BRO_SPRITE_LUIGI);
             }
             else
             {
-                bro_set_sprite(obj->back, 0x1002);
-                bro_set_sprite(obj->front, 0x1001);
+                bro_set_sprite(obj->back, BRO_SPRITE_LUIGI);
+                bro_set_sprite(obj->front, BRO_SPRITE_MARIO);
             }
             obj->back->followsFloor = 0;
             if (!obj->noCombos)
@@ -255,8 +255,7 @@ void bros_step_squash(struct Room *obj)
 
             if (obj_move_running(*slotB2) == 1)
             {
-                obj->back->posX &= ~0xFF;
-                obj->back->posY &= ~0xFF;
+                BRO_SNAP_TO_PIXEL(obj->back);
             }
             obj_end_move(*slotB2);
             fb = (u8 *)(*slotB2)->u.bro.button;

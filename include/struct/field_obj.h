@@ -706,10 +706,4 @@ static inline u32 obj_contact_word(struct FieldObj *obj)
 #define HIT_ABOVE(obj) ((obj_contact(obj) & 1) || ((obj)->tileContact & 1))
 
 /* A value of FieldObjBro.counter and the animation that starts when it is reached */
-struct CountRecord
-{
-    u16 count;
-    u16 record;
-};
-
 #endif // GUARD_STRUCT_FIELD_OBJ_H

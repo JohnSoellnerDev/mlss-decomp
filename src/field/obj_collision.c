@@ -43,8 +43,8 @@ extern const u16 gAttachedSpriteProtoTable[];
 /* bro_tool_hits_obj: per mode two boxes (rows mode * 2 and mode * 2 + 1), per direction
    (dir * 4) the x0, x1, y0, y1 offsets from the object's position. */
 extern const s16 gBoxOffsetTable[][32];
-extern const u8 gDirBits23b8[];
-extern const u8 gDirBits23c0[];
+extern const u8 gDirFrontSides[];
+extern const u8 gDirRearSides[];
 
 /* whether an area overlaps the ground area of an object */
 static inline s32 area_hits_obj(struct FieldObj *obj, s32 left, s32 right, s32 top, s32 bottom)
@@ -157,10 +157,10 @@ u8 bro_tool_hits_obj(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32
                     if (zMin < curZ + cur->boxHeight && zMax > curZ)
                     {
                         if (obj->stoppedByObjs & (mode == 0 ? cur->savedSolidToBros : cur->solidToBros))
-                            obj->objSides |= gDirBits23b8[obj->dir];
+                            obj->objSides |= gDirFrontSides[obj->dir];
                         pushes = cur->stoppedByBros;
                         if (pushes & obj->solidToObjs)
-                            (*list)->objSides |= gDirBits23c0[obj->dir];
+                            (*list)->objSides |= gDirRearSides[obj->dir];
                         if (obj->interacts)
                         {
                             u32 stops = obj->stoppedByObjs;
@@ -169,7 +169,7 @@ u8 bro_tool_hits_obj(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32
                             {
                                 obj->u.bro.contactIndex = cur->index;
                                 obj->u.bro.contactChild = depth;
-                                obj->u.bro.sides = gDirBits23b8[obj->dir];
+                                obj->u.bro.sides = gDirFrontSides[obj->dir];
                                 obj->u.bro.contactTool = mode;
                             }
                         }
@@ -191,7 +191,7 @@ u8 bro_tool_hits_obj(struct FieldObj *obj, u32 mode, struct FieldObj **list, u32
 }
 
 extern const s16 gProbeRows[][8][6];
-extern const u8 gProbeOffsets083a2488[];
+extern const u8 gShotProbePoints[];
 
 /* Does the bro's hammer or hand hit a wall? The hammer passes the tiles of kind 8 at the layers it can
  * break. */
@@ -257,8 +257,8 @@ u8 bro_tool_hits_tile(struct FieldObj *obj, u32 mode)
     zLo += obj->posZ;
     for (i = 0; i <= 8; i++)
     {
-        x = obj->posX + rows[gProbeOffsets083a2488[i * 2]];
-        y = obj->posY + rows[gProbeOffsets083a2488[i * 2 + 1]];
+        x = obj->posX + rows[gShotProbePoints[i * 2]];
+        y = obj->posY + rows[gShotProbePoints[i * 2 + 1]];
         tile = map_tile_heights(obj->map, x, y, &outA, &outB, &outC, (u8)1, (u8)(obj->stoppedByTiles != 0));
         if (zLo <= outA)
         {
@@ -358,7 +358,7 @@ void bro_scan_objs_above(struct FieldObj *obj, struct FieldObj **list, s32 count
     }
     bro_shift_slots(obj);
     if (found != NULL && !found->allowsActions)
-        obj->u.bro.button->blockReasons |= 1;
+        obj->u.bro.button->blockReasons |= BLOCK_JUMP;
 }
 
 /* Gives the shot a new sprite after a menu or battle, an empty one while it is not active. The sprite's
