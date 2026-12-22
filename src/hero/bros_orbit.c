@@ -190,7 +190,7 @@ void dodge_hammer_mario_raise(struct Actor *self)
     self->state = dodge_hammer_mario_raise;
     if (dodge_hammer_interrupted(self) != 0)
         return;
-    HAMMER_RAISE_PICTURES(self, MARIO_HAMMER, 2);
+    HAMMER_RAISE_PICTURES(self, SPRITE_MARIO_DODGE_HAMMER, 2);
     if (self->timer == 2 * 4 - 1)
         set_cur_flags_both(0x40000000);
     HAMMER_RAISE_STEP(self, ACTOR_PLAY_LOOP, 2, 2, dodge_hammer_mario_lower, dodge_hammer_mario_hold);
@@ -202,7 +202,7 @@ void dodge_hammer_mario_lower(struct Actor *self)
     self->state = dodge_hammer_mario_lower;
     if (dodge_hammer_interrupted(self) != 0)
         return;
-    HAMMER_LOWER(self, ACTOR_PLAY_ONCE, MARIO_HAMMER, 2, 2, 8, dodge_hammer_finish);
+    HAMMER_LOWER(self, ACTOR_PLAY_ONCE, SPRITE_MARIO_DODGE_HAMMER, 2, 2, 8, dodge_hammer_finish);
 }
 
 /* Swings as soon as the button is let go. After 50 frames the hammer gets too heavy and drops, unless the bro
@@ -270,7 +270,7 @@ void dodge_hammer_luigi_raise(struct Actor *self)
     self->state = dodge_hammer_luigi_raise;
     if (dodge_hammer_interrupted(self) != 0)
         return;
-    HAMMER_RAISE_PICTURES(self, LUIGI_HAMMER, 3);
+    HAMMER_RAISE_PICTURES(self, SPRITE_LUIGI_DODGE_HAMMER, 3);
     if (self->timer == 3 * 4 - 1)
         set_cur_flags_both(0x40000000);
     HAMMER_RAISE_STEP(self, ACTOR_PLAY_LOOP, 3, 3, dodge_hammer_luigi_lower, dodge_hammer_luigi_hold);
@@ -281,7 +281,7 @@ void dodge_hammer_luigi_lower(struct Actor *self)
     self->state = dodge_hammer_luigi_lower;
     if (dodge_hammer_interrupted(self) != 0)
         return;
-    HAMMER_LOWER(self, ACTOR_PLAY_ONCE, LUIGI_HAMMER, 3, 3, 12, dodge_hammer_finish);
+    HAMMER_LOWER(self, ACTOR_PLAY_ONCE, SPRITE_LUIGI_DODGE_HAMMER, 3, 3, 12, dodge_hammer_finish);
 }
 
 void dodge_hammer_luigi_hold(struct Actor *self)
@@ -485,7 +485,7 @@ void heavy_hammer_mario_raise(struct Actor *self)
 {
     self->state = heavy_hammer_mario_raise;
     HAMMER_STOP_IF_HIT(self);
-    HAMMER_RAISE_PICTURES(self, MARIO_HAMMER, 5);
+    HAMMER_RAISE_PICTURES(self, SPRITE_MARIO_DODGE_HAMMER, 5);
     HAMMER_RAISE_STEP(self, ACTOR_PLAY, 5, 4, heavy_hammer_mario_lower, heavy_hammer_mario_hold);
 }
 
@@ -493,7 +493,7 @@ void heavy_hammer_mario_lower(struct Actor *self)
 {
     self->state = heavy_hammer_mario_lower;
     HAMMER_STOP_IF_HIT(self);
-    HAMMER_LOWER(self, ACTOR_PLAY, MARIO_HAMMER, 5, 4, 8, heavy_hammer_finish);
+    HAMMER_LOWER(self, ACTOR_PLAY, SPRITE_MARIO_DODGE_HAMMER, 5, 4, 8, heavy_hammer_finish);
 }
 
 void heavy_hammer_mario_hold(struct Actor *self)
@@ -524,7 +524,7 @@ void heavy_hammer_luigi_raise(struct Actor *self)
 {
     self->state = heavy_hammer_luigi_raise;
     HAMMER_STOP_IF_HIT(self);
-    HAMMER_RAISE_PICTURES(self, LUIGI_HAMMER, 8);
+    HAMMER_RAISE_PICTURES(self, SPRITE_LUIGI_DODGE_HAMMER, 8);
     HAMMER_RAISE_STEP(self, ACTOR_PLAY, 8, 6, heavy_hammer_luigi_lower, heavy_hammer_luigi_hold);
 }
 
@@ -532,7 +532,7 @@ void heavy_hammer_luigi_lower(struct Actor *self)
 {
     self->state = heavy_hammer_luigi_lower;
     HAMMER_STOP_IF_HIT(self);
-    HAMMER_LOWER(self, ACTOR_PLAY, LUIGI_HAMMER, 8, 6, 12, heavy_hammer_finish);
+    HAMMER_LOWER(self, ACTOR_PLAY, SPRITE_LUIGI_DODGE_HAMMER, 8, 6, 12, heavy_hammer_finish);
 }
 
 void heavy_hammer_luigi_hold(struct Actor *self)
@@ -665,7 +665,7 @@ void light_hammer_mario_raise(struct Actor *self)
 {
     self->state = light_hammer_mario_raise;
     HAMMER_STOP_IF_HIT(self);
-    HAMMER_RAISE_PICTURES(self, MARIO_HAMMER, 1);
+    HAMMER_RAISE_PICTURES(self, SPRITE_MARIO_DODGE_HAMMER, 1);
     HAMMER_RAISE_STEP(self, ACTOR_PLAY, 1, 1, light_hammer_mario_lower, light_hammer_mario_hold);
 }
 
@@ -673,7 +673,7 @@ void light_hammer_mario_lower(struct Actor *self)
 {
     self->state = light_hammer_mario_lower;
     HAMMER_STOP_IF_HIT(self);
-    HAMMER_LOWER(self, ACTOR_PLAY, MARIO_HAMMER, 1, 1, 4, light_hammer_finish);
+    HAMMER_LOWER(self, ACTOR_PLAY, SPRITE_MARIO_DODGE_HAMMER, 1, 1, 4, light_hammer_finish);
 }
 
 void light_hammer_mario_hold(struct Actor *self)
@@ -704,7 +704,7 @@ void light_hammer_luigi_raise(struct Actor *self)
 {
     self->state = light_hammer_luigi_raise;
     HAMMER_STOP_IF_HIT(self);
-    HAMMER_RAISE_PICTURES(self, LUIGI_HAMMER, 2);
+    HAMMER_RAISE_PICTURES(self, SPRITE_LUIGI_DODGE_HAMMER, 2);
     HAMMER_RAISE_STEP(self, ACTOR_PLAY, 2, 1, light_hammer_luigi_lower, light_hammer_luigi_hold);
 }
 
@@ -712,7 +712,7 @@ void light_hammer_luigi_lower(struct Actor *self)
 {
     self->state = light_hammer_luigi_lower;
     HAMMER_STOP_IF_HIT(self);
-    HAMMER_LOWER(self, ACTOR_PLAY, LUIGI_HAMMER, 2, 1, 6, light_hammer_finish);
+    HAMMER_LOWER(self, ACTOR_PLAY, SPRITE_LUIGI_DODGE_HAMMER, 2, 1, 6, light_hammer_finish);
 }
 
 void light_hammer_luigi_hold(struct Actor *self)

@@ -25,13 +25,6 @@
 #include "struct/sprite_node.h"
 #include "hero/hero_moves.h"
 
-enum FleeSprite
-{
-    SPRITE_FLEE_MARIO = 0x2027,
-    SPRITE_FLEE_LUIGI = 0x2056,
-    SPRITE_FLEE_COIN = 0x2089
-};
-
 /* The actions of both: the hop backwards is the first step of ACTION_RUN. */
 enum FleeAction
 {
@@ -49,10 +42,10 @@ enum FleeAction
 /* self runs, with the picture of the bro it is. */
 #define FLEE_PLAY_RUN(self, mario, luigi)                          \
     if (self == mario)                                             \
-        sprite_set_action(self, ACTION_RUN, SPRITE_FLEE_MARIO, 0); \
+        sprite_set_action(self, ACTION_RUN, SPRITE_MARIO_FLEE, 0); \
     if (self == luigi)                                             \
     {                                                              \
-        sprite_set_action(self, ACTION_RUN, SPRITE_FLEE_LUIGI, 0); \
+        sprite_set_action(self, ACTION_RUN, SPRITE_LUIGI_FLEE, 0); \
     }
 
 /* The averages of the enemies go to vx (level), vy (stache) and vz (speed) of both bros. */
@@ -239,7 +232,7 @@ void flee_first_run(struct Actor *self)
 
     if (self->sprite->flags.bits.animDone)
     {
-        child = actor_spawn(luigi->part, 0x2089, 0, -0x40, -1, 0, 1);
+        child = actor_spawn(luigi->part, SPRITE_COIN, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
         child->showFlags.bits.shadow = 0;
         self->child = child;
@@ -554,7 +547,7 @@ void flee_carrying_first_run(struct Actor *self)
 
     if (self->sprite->flags.bits.animDone)
     {
-        child = actor_spawn(luigi->part, 0x2089, 0, -0x40, -1, 0, 1);
+        child = actor_spawn(luigi->part, SPRITE_COIN, 0, -0x40, -1, 0, 1);
         sprite_set_action(child, 0, 0, 0);
         child->showFlags.bits.shadow = 0;
         self->child = child;

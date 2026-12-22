@@ -46,8 +46,6 @@
 #include "actor/actor_inline.h"
 
 /* sprite resources of the heroes' figures (SPRITE_MARIO + 3, SPRITE_LUIGI + 3) */
-#define MARIO_FIG_SPRITE 0x2003
-#define LUIGI_FIG_SPRITE 0x2050
 
 /* Cell of the tilemap with the text labels in the current language (32 cells a row). */
 #define LANG_LABELS(row, col)                                            \
@@ -124,9 +122,9 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
     if (fig != NULL && fig->body.mode.bits.side == 1)
     {
         if (fig->id == PART_ID_MARIO)
-            fig_sprite_action_0(fig, MARIO_FIG_SPRITE);
+            fig_sprite_action_0(fig, SPRITE_MARIO_STAND);
         else
-            fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
+            fig_sprite_action_0(fig, SPRITE_LUIGI_STAND);
         fig->body.sprite->flags.bits.hold = 0;
         fig->body.sprite->flags.bits.mode = ANIM_LOOP;
     }
@@ -134,9 +132,9 @@ void state_heroes_walk_to_end(struct TaskNode *owner)
     if (fig != NULL && fig->body.mode.bits.side == 1)
     {
         if (fig->id == PART_ID_MARIO)
-            fig_sprite_action_0(fig, MARIO_FIG_SPRITE);
+            fig_sprite_action_0(fig, SPRITE_MARIO_STAND);
         else
-            fig_sprite_action_0(fig, LUIGI_FIG_SPRITE);
+            fig_sprite_action_0(fig, SPRITE_LUIGI_STAND);
         fig->body.sprite->flags.bits.hold = 0;
         fig->body.sprite->flags.bits.mode = ANIM_LOOP;
     }

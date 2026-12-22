@@ -56,7 +56,7 @@ void knockback_bros_get_ready(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0xAF, -1);
-        HERO_PLAY_ONCE(luigi, 1, 0x2063);
+        HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_KNOCKBACK);
         HERO_STAND(mario);
         self->state = knockback_bros_raise_hammer;
     }
@@ -69,7 +69,7 @@ void knockback_bros_raise_hammer(struct Actor *self)
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     if (luigi->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_LOOP(luigi, 0xA, 0x2063);
+        HERO_PLAY_LOOP(luigi, 0xA, SPRITE_LUIGI_KNOCKBACK);
         HERO_START_PATH(luigi, 20);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = knockback_bros_hammer_mario;
@@ -111,7 +111,7 @@ void knockback_bros_hammer_mario(struct Actor *self)
     if (!luigi->flags.motion.done)
         return;
 
-    HERO_PLAY_ONCE(luigi, 6, 0x2063);
+    HERO_PLAY_ONCE(luigi, 6, SPRITE_LUIGI_KNOCKBACK);
     HERO_START_PATH(luigi, 7);
     self->state = knockback_bros_missed_start;
 }
@@ -128,7 +128,7 @@ void knockback_bros_missed_start(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x7E, -1);
-        HERO_PLAY_ONCE(mario, 9, 0x2034);
+        HERO_PLAY_ONCE(mario, 9, SPRITE_MARIO_KNOCKBACK);
         effect_spawn_at(0, POS_PX(mario), mario);
         self->state = knockback_bros_missed_swing;
     }
@@ -142,7 +142,7 @@ void knockback_bros_missed_swing(struct Actor *self)
     if (luigi->sprite->flags.bits.animDone)
     {
         play_sound(0xAF, -1);
-        HERO_PLAY_ONCE(luigi, 7, 0x2063);
+        HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI_KNOCKBACK);
         HERO_START_PATH(luigi, 35);
         self->state = knockback_bros_missed_push;
     }
@@ -167,7 +167,7 @@ void knockback_bros_missed_push(struct Actor *self)
             path_set_end(mario, AIM_X(target) - 0xA, AIM_Y(target), 0, -1);
             path_set_speed(mario, 0x400);
         }
-        HERO_PLAY_LOOP(mario, 0xA, 0x2034);
+        HERO_PLAY_LOOP(mario, 0xA, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_bros_missed_hit;
     }
 }
@@ -190,7 +190,7 @@ void knockback_bros_missed_hit(struct Actor *self)
                        HIT_POPUP_ON_GROUND);
         /* still has hp, or can't be defeated */
         SPAWN_HIT_EFFECT_AT(0x6E3, target, 4, 0x10);
-        HERO_PLAY_ONCE(mario, 0xB, 0x2034);
+        HERO_PLAY_ONCE(mario, 0xB, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_bros_missed_recoil;
     }
 }
@@ -257,7 +257,7 @@ void knockback_bros_strike(struct Actor *self)
     struct Actor *luigi;
 
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
-    HERO_PLAY_ONCE(luigi, 2, 0x2063);
+    HERO_PLAY_ONCE(luigi, 2, SPRITE_LUIGI_KNOCKBACK);
     HERO_START_PATH(luigi, 2);
     self->state = knockback_bros_strike_wait;
 }
@@ -328,8 +328,8 @@ void knockback_bros_flatten(struct Actor *self)
     if (!mario->flags.motion.done)
         return;
     mario->sprite->scaleY = 0x100;
-    HERO_PLAY_ONCE(mario, 2, 0x2034);
-    HERO_PLAY_ONCE(luigi, 0xC, 0x2063);
+    HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_KNOCKBACK);
+    HERO_PLAY_ONCE(luigi, 0xC, SPRITE_LUIGI_KNOCKBACK);
     self->state = knockback_bros_draw_back;
 }
 
@@ -341,7 +341,7 @@ void knockback_bros_swing(struct Actor *self)
     if (luigi->sprite->flags.bits.animDone)
     {
         play_sound(0xAF, -1);
-        HERO_PLAY_ONCE(luigi, 0xB, 0x2063);
+        HERO_PLAY_ONCE(luigi, 0xB, SPRITE_LUIGI_KNOCKBACK);
         HERO_START_PATH(mario, 0xA);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = knockback_bros_bat;
@@ -396,7 +396,7 @@ void knockback_bros_bat(struct Actor *self)
         path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
         JUMP_ON_TOP(mario, target, 0x19, -5, 0x600);
     }
-    HERO_PLAY_LOOP(mario, 4, 0x2034);
+    HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_KNOCKBACK);
     SET_TIMING_RESULT(mario, TIMING_PENDING);
     self->state = knockback_bros_weak_fly;
 }
@@ -419,7 +419,7 @@ void knockback_bros_weak_hit(struct Actor *self)
             AIM_NEAR_HOME(mario, 9, 0x10);
             SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
         }
-        HERO_PLAY_LOOP(mario, 5, 0x2034);
+        HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_bros_weak_land;
     }
 }
@@ -433,7 +433,7 @@ void knockback_bros_weak_land(struct Actor *self)
     {
         play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(mario), mario);
-        HERO_PLAY_ONCE(mario, 8, 0x2034);
+        HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_bros_weak_return;
     }
 }
@@ -458,8 +458,8 @@ void knockback_adv_start(struct Actor *self)
     mario = &gWorld->slots[SLOT_MARIO]->body;
     luigi = &gWorld->slots[SLOT_LUIGI]->body;
     mario->sprite->scaleY = 0x100;
-    HERO_PLAY_ONCE(mario, 3, 0x2034);
-    HERO_PLAY_ONCE(luigi, 0xC, 0x2063);
+    HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_KNOCKBACK);
+    HERO_PLAY_ONCE(luigi, 0xC, SPRITE_LUIGI_KNOCKBACK);
     self->state = knockback_adv_draw_back;
 }
 
@@ -471,7 +471,7 @@ void knockback_adv_swing(struct Actor *self)
     if (luigi->sprite->flags.bits.animDone)
     {
         play_sound(0xAF, -1);
-        HERO_PLAY_ONCE(luigi, 0xB, 0x2063);
+        HERO_PLAY_ONCE(luigi, 0xB, SPRITE_LUIGI_KNOCKBACK);
         HERO_START_PATH(mario, 0xA);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = knockback_adv_bat;
@@ -526,7 +526,7 @@ void knockback_adv_bat(struct Actor *self)
         path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
         path_set_speed(mario, 0x600);
     }
-    HERO_PLAY_LOOP(mario, 5, 0x2034);
+    HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
     self->state = knockback_adv_weak_hit;
 }
 
@@ -548,7 +548,7 @@ void knockback_adv_weak_hit(struct Actor *self)
             AIM_NEAR_HOME(mario, 9, 0x10);
             SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
         }
-        HERO_PLAY_LOOP(mario, 5, 0x2034);
+        HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_adv_weak_land;
     }
 }
@@ -562,7 +562,7 @@ void knockback_adv_weak_land(struct Actor *self)
     {
         play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(mario), mario);
-        HERO_PLAY_ONCE(mario, 8, 0x2034);
+        HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_adv_weak_return;
     }
 }
@@ -607,7 +607,7 @@ void knockback_bros_shoot(struct Actor *self)
         path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
         JUMP_ON_TOP(mario, target, 0x90, 0xc, 0x600);
     }
-    HERO_PLAY_LOOP(mario, 4, 0x2034);
+    HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_KNOCKBACK);
     SET_TIMING_RESULT(mario, TIMING_PENDING);
     self->state = knockback_bros_fly;
 }
@@ -684,7 +684,7 @@ void knockback_bros_fly(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_LOOP(mario, 5, 0x2034);
+        HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = knockback_bros_fly_on;
     }
@@ -766,7 +766,7 @@ void knockback_bros_fly_on(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x63, -1);
-        HERO_PLAY_LOOP(mario, 5, 0x2034);
+        HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
         if (ACTOR_ACTIVE(mario))
         {
             AIM_NEAR_HOME(mario, 9, 0x10);
@@ -785,7 +785,7 @@ void knockback_bros_land(struct Actor *self)
     {
         play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(mario), mario);
-        HERO_PLAY_ONCE(mario, 7, 0x2034);
+        HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_bros_return;
     }
 }
@@ -814,7 +814,7 @@ void knockback_adv_shoot(struct Actor *self)
         path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 0x15, -1);
         path_set_speed(mario, 0x600);
     }
-    HERO_PLAY_LOOP(mario, 4, 0x2034);
+    HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_KNOCKBACK);
     SET_TIMING_RESULT(mario, TIMING_PENDING);
     self->state = knockback_adv_fly;
 }
@@ -858,7 +858,7 @@ void knockback_adv_fly(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_LOOP(mario, 5, 0x2034);
+        HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = knockback_adv_fly_on;
     }
@@ -920,7 +920,7 @@ void knockback_adv_fly_on(struct Actor *self)
                    HIT_LUIGI | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(4) | HIT_PIERCES | HIT_REACHES |
                        HIT_POPUP_ON_BODY);
         SPAWN_HIT_EFFECT_AT(0x70B, target, 6, 0x14);
-        HERO_PLAY_ONCE(mario, 6, 0x2034);
+        HERO_PLAY_ONCE(mario, 6, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_adv_short_recoil;
     }
 }
@@ -931,7 +931,7 @@ void knockback_adv_short_recoil(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_LOOP(mario, 5, 0x2034);
+        HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
         if (ACTOR_ACTIVE(mario))
         {
             AIM_NEAR_HOME(mario, 9, 16);
@@ -950,7 +950,7 @@ void knockback_adv_short_land(struct Actor *self)
     {
         play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(mario), mario);
-        HERO_PLAY_ONCE(mario, 7, 0x2034);
+        HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_adv_short_return;
     }
 }
@@ -1019,7 +1019,7 @@ void knockback_adv_kick(struct Actor *self)
         y = (ty >> 8) + target->ofsY;
         effect_spawn_at(0x2E93, x, y, 0, target);
     }
-    HERO_PLAY_ONCE(mario, 6, 0x2034);
+    HERO_PLAY_ONCE(mario, 6, SPRITE_MARIO_KNOCKBACK);
     self->state = knockback_adv_rebound;
 }
 
@@ -1044,7 +1044,7 @@ void knockback_adv_rebound(struct Actor *self)
                 AIM_NEAR_HOME(mario, 9, 0x10);
                 SET_JUMP_ARC(mario, mario->baseZ / 0x100 + 0x20, 0x400);
             }
-            HERO_PLAY_LOOP(mario, 5, 0x2034);
+            HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
             SET_TIMING_RESULT(mario, TIMING_PENDING);
             self->state = knockback_adv_bat_back;
         }
@@ -1095,7 +1095,7 @@ void knockback_adv_bat_back(struct Actor *self)
     if (TIMING_RESULT(mario) == TIMING_MISSED && TIMING_RESULT(mario) != oldMode &&
         mario->progress < pressEnd && ACTOR_ACTIVE(luigi))
     {
-        ACTOR_PLAY_ONCE(luigi, 8, 0x2063);
+        ACTOR_PLAY_ONCE(luigi, 8, SPRITE_LUIGI_KNOCKBACK);
     }
 
     if (mario->flags.motion.done)
@@ -1105,7 +1105,7 @@ void knockback_adv_bat_back(struct Actor *self)
         if (target->part->hp == 0)
             enemy_defeat(target);
         effect_spawn_at(0x1E, POS_PX(mario), mario);
-        HERO_PLAY_ONCE(mario, 7, 0x2034);
+        HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO_KNOCKBACK);
         HERO_START_PATH(luigi, 0x2F);
         self->state = knockback_adv_drop_return;
     }
@@ -1131,7 +1131,7 @@ void knockback_adv_shoot_again(struct Actor *self)
 
     PICK_NEXT_KNOCKBACK(mario, marioPart->body.dy, 4, gKnockbackKickFirst, gKnockbackKickRange);
     effect_spawn_at(0x2FE6, mario->posX / 0x100 - 4, mario->posY / 0x100, mario->posZ / 0x100, mario);
-    HERO_PLAY_ONCE(luigi, 4, 0x2063);
+    HERO_PLAY_ONCE(luigi, 4, SPRITE_LUIGI_KNOCKBACK);
     HERO_START_PATH(luigi, 4);
     SET_TIMING_RESULT(luigi, TIMING_PENDING);
     self->state = knockback_adv_shoot_wait;
@@ -1152,7 +1152,7 @@ void knockback_adv_shoot_wait(struct Actor *self)
             path_set_end(mario, AIM_X(target) - 10, AIM_Y(target) + 3, AIM_Z(target) - 21, -1);
             path_set_speed(mario, 0x600);
         }
-        HERO_PLAY_LOOP(mario, 4, 0x2034);
+        HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_KNOCKBACK);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = knockback_adv_fly_again;
     }
@@ -1197,7 +1197,7 @@ void knockback_adv_fly_again(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_LOOP(mario, 5, 0x2034);
+        HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = knockback_adv_fly_on_again;
     }
@@ -1258,7 +1258,7 @@ void knockback_adv_finish_recoil(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_LOOP(mario, 5, 0x2034);
+        HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
         if (ACTOR_ACTIVE(mario))
         {
             AIM_NEAR_HOME(mario, 9, 0x10);
@@ -1277,7 +1277,7 @@ void knockback_adv_finish_land(struct Actor *self)
     {
         play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(mario), mario);
-        HERO_PLAY_ONCE(mario, 7, 0x2034);
+        HERO_PLAY_ONCE(mario, 7, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_adv_finish_return;
     }
 }
@@ -1301,7 +1301,7 @@ void knockback_adv_finish(struct Actor *self)
     target->part->battleFlags.bits.staysUp = 0;
     if (target->part->hp == 0)
         enemy_defeat(target);
-    HERO_PLAY_ONCE(mario, 6, 0x2034);
+    HERO_PLAY_ONCE(mario, 6, SPRITE_MARIO_KNOCKBACK);
     self->state = knockback_adv_finish_recoil;
 }
 
@@ -1311,7 +1311,7 @@ void knockback_adv_draw_back(struct Actor *self)
 
     if (luigi->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_ONCE(luigi, 3, 0x2063);
+        HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_KNOCKBACK);
         self->state = knockback_adv_swing;
     }
 }
@@ -1323,7 +1323,7 @@ void knockback_bros_weak_fly(struct Actor *self)
     path_step(mario);
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_LOOP(mario, 5, 0x2034);
+        HERO_PLAY_LOOP(mario, 5, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_bros_weak_hit;
     }
 }
@@ -1334,7 +1334,7 @@ void knockback_bros_draw_back(struct Actor *self)
 
     if (luigi->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_ONCE(luigi, 3, 0x2063);
+        HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_KNOCKBACK);
         self->state = knockback_bros_swing;
     }
 }
@@ -1345,7 +1345,7 @@ void knockback_bros_missed_land(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_ONCE(mario, 8, 0x2034);
+        HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_KNOCKBACK);
         self->state = knockback_bros_missed_return;
     }
 }
@@ -1385,7 +1385,7 @@ void cyclone_bros_line_up(struct Actor *self)
         AIM_NEAR_HOME(mario, 8, 0x10);
         path_set_speed(mario, 0x200);
     }
-    HERO_PLAY_LOOP(mario, 0, 0x2034);
+    HERO_PLAY_LOOP(mario, 0, SPRITE_MARIO_KNOCKBACK);
     if (ACTOR_ACTIVE(mario))
     {
         mario->state = NULL;
@@ -1397,6 +1397,6 @@ void cyclone_bros_line_up(struct Actor *self)
         AIM_NEAR_HOME(luigi, -10, -0x10);
         path_set_speed(luigi, 0x200);
     }
-    HERO_PLAY_LOOP(luigi, 0, 0x2063);
+    HERO_PLAY_LOOP(luigi, 0, SPRITE_LUIGI_KNOCKBACK);
     self->state = cyclone_bros_luigi_arrive;
 }

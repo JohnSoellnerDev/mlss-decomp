@@ -212,7 +212,7 @@ void mario_jump_weak_land(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x2E, -1); /* plays sound 0x2E */
-        HERO_PLAY_ONCE(mario, 0, 0x2004);
+        HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_STUMBLE);
         effect_spawn_at(0x33, POS_PX(mario), mario);
         self->state = mario_jump_weak_return;
     }
@@ -540,7 +540,7 @@ void luigi_jump_weak_land(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x2E, -1);
-        HERO_PLAY_ONCE(luigi, 0, 0x2005);
+        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_STUMBLE);
         effect_spawn_at(0x33, POS_PX(luigi), luigi);
         self->state = luigi_jump_weak_return;
     }

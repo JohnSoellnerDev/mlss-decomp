@@ -36,8 +36,6 @@
 #define FLAG_HAVE_HAMMERS 0x230
 
 /* sprite resources of the heroes' figures (SPRITE_MARIO + 3, SPRITE_LUIGI + 3) */
-#define MARIO_FIG_SPRITE 0x2003
-#define LUIGI_FIG_SPRITE 0x2050
 
 /* Runs one frame of all actors: shows the hits, moves them and runs their states. Returns the sides that are
  * still busy, one bit each (also in gWorld->busyKinds). */
@@ -565,11 +563,11 @@ void result_screen_load(struct TaskNode *owner)
     }
     queue_tile_upload(2, map_table_entry(glyphIndex), (void *)0x06008000, 0xE40, NULL, 0);
     load_sprite_tiles(0x7002);
-    load_sprite_tiles(MARIO_FIG_SPRITE);
-    load_sprite_tiles(LUIGI_FIG_SPRITE);
+    load_sprite_tiles(SPRITE_MARIO_STAND);
+    load_sprite_tiles(SPRITE_LUIGI_STAND);
     load_sprite_tiles(0x401F);
-    load_sprite_tile_map(MARIO_FIG_SPRITE);
-    load_sprite_tile_map(LUIGI_FIG_SPRITE);
+    load_sprite_tile_map(SPRITE_MARIO_STAND);
+    load_sprite_tile_map(SPRITE_LUIGI_STAND);
     load_sprite_tile_map(0x401F);
     owner->timer = 12;
     owner->fn = result_screen_wait_load;

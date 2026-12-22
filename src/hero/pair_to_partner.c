@@ -102,7 +102,7 @@ void swing_adv_jump(struct Actor *self)
             path_set_end(mario, AIM_X(luigi), AIM_Y(luigi), luigi->baseZ / 0x100 + 0x18, -1);
             SET_JUMP_ARC(mario, 0x20, 0x600);
         }
-        HERO_PLAY_ONCE(luigi, 1, 0x2061);
+        HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_SWING);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = swing_adv_grab;
     }
@@ -156,12 +156,12 @@ void swing_adv_grab(struct Actor *self)
 
     if (step_reached(luigi, pressStart))
     {
-        HERO_PLAY_LOOP(luigi, 0x10, 0x2061);
-        HERO_PLAY_LOOP(mario, 0xC, 0x2032);
+        HERO_PLAY_LOOP(luigi, 0x10, SPRITE_LUIGI_SWING);
+        HERO_PLAY_LOOP(mario, 0xC, SPRITE_MARIO_SWING);
     }
     if (step_reached(luigi, pressEnd))
     {
-        HERO_PLAY_ONCE(luigi, 1, 0x2061);
+        HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_SWING);
         HERO_STAND(mario);
     }
 
@@ -192,8 +192,8 @@ void swing_adv_catch(struct Actor *self)
     if (mario->posX >= luigi->posX)
     {
         play_sound(0xAE, -1);
-        HERO_PLAY_LOOP(mario, 0xB, 0x2032);
-        HERO_PLAY_LOOP(luigi, 0xF, 0x2061);
+        HERO_PLAY_LOOP(mario, 0xB, SPRITE_MARIO_SWING);
+        HERO_PLAY_LOOP(luigi, 0xF, SPRITE_LUIGI_SWING);
         mario->targetX = target->posX + target->ofsX * 0x100;
         mario->targetY = target->posY + target->ofsY * 0x100;
         mario->targetZ = target->posZ + target->ofsZ * 0x100 + 0x3000;
@@ -236,8 +236,8 @@ void swing_adv_hover(struct Actor *self)
     if (dist < 9)
     {
         play_sound(0x8E, -1);
-        HERO_PLAY_LOOP(mario, 0xA, 0x2032);
-        HERO_PLAY_LOOP(luigi, 0xE, 0x2061);
+        HERO_PLAY_LOOP(mario, 0xA, SPRITE_MARIO_SWING);
+        HERO_PLAY_LOOP(luigi, 0xE, SPRITE_LUIGI_SWING);
         mario->dh = mario->posZ - mario->baseZ;
         mario->targetZ = target->posZ + target->ofsZ * 0x100;
         mario->work.mash.landed = 1;
@@ -578,7 +578,7 @@ void swing_adv_grab_start(struct Actor *self)
     gWorld->mode.bits.advance = ADVANCE_RUNNING;
 
     mario = &gWorld->slots[SLOT_MARIO]->body;
-    HERO_PLAY_ONCE(mario, 8, 0x2032);
+    HERO_PLAY_ONCE(mario, 8, SPRITE_MARIO_SWING);
     self->state = swing_adv_whirl;
 }
 
@@ -651,7 +651,7 @@ void swing_adv_whirl(struct Actor *self)
     if (mario->sprite->flags.bits.animDone)
     {
         play_sound(0x53, -1);
-        HERO_PLAY_ONCE(mario, 9, 0x2032);
+        HERO_PLAY_ONCE(mario, 9, SPRITE_MARIO_SWING);
         self->state = swing_adv_catch;
     }
 }

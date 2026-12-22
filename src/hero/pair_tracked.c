@@ -87,8 +87,8 @@ void thunder_bros_spark(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x87, -1);
-        HERO_PLAY_ONCE(luigi, 0, SPRITE_THUNDER_CHARGE);
-        spawned = actor_spawn_child(luigi, SPRITE_THUNDER_SPARK, NULL);
+        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_HAND);
+        spawned = actor_spawn_child(luigi, SPRITE_SPARK, NULL);
         spawned->flags.bits.ownDepth = 1;
         spawned->sprite->depth = luigi->sprite->depth - 3;
         spawned->flags.bits.noShadow = 1;
@@ -154,7 +154,7 @@ void thunder_bros_charge(struct Actor *self)
         play_sound(0x156, -1);
         if (ACTOR_ACTIVE(luigi->child))
         {
-            sprite_set_action(luigi->child, 1, SPRITE_THUNDER_SPARK, 0);
+            sprite_set_action(luigi->child, 1, SPRITE_SPARK, 0);
             luigi->child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         }
     }
@@ -168,7 +168,7 @@ void thunder_bros_charge(struct Actor *self)
     actor_release(luigi->child->child);
     actor_release(luigi->child);
     play_sound(0x9B, -1);
-    HERO_PLAY_ONCE(luigi, 3, SPRITE_THUNDER_CHARGE);
+    HERO_PLAY_ONCE(luigi, 3, SPRITE_LUIGI_HAND);
     if (ACTOR_ACTIVE(luigi))
     {
         path_set_end(luigi, AIM_X(mario) - 0x14, AIM_Y(mario), 0, -1);
@@ -187,8 +187,8 @@ void thunder_bros_missed_touch(struct Actor *self)
     path_step(luigi);
     if (luigi->flags.motion.done)
     {
-        HERO_PLAY_LOOP(mario, 0, 0x2037);
-        HERO_PLAY_LOOP(luigi, 4, SPRITE_THUNDER_CHARGE);
+        HERO_PLAY_LOOP(mario, 0, SPRITE_MARIO_THUNDER);
+        HERO_PLAY_LOOP(luigi, 4, SPRITE_LUIGI_HAND);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(target) - 10, AIM_Y(target), 0, -1);
@@ -421,7 +421,7 @@ void thunder_bros_mario_bounce(struct Actor *self)
         if (mario->sprite->scaleY == 0x100)
         {
             THUNDER_PLAY_ONCE(luigi, 3);
-            HERO_PLAY_LOOP(mario, 0, 0x2037);
+            HERO_PLAY_LOOP(mario, 0, SPRITE_MARIO_THUNDER);
         }
         mario->sprite->scaleY = DIV(luigi->posZ, mario->posZ / 0x100 + mario->ofsZ);
     }

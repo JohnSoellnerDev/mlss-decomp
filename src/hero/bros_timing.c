@@ -84,8 +84,8 @@ void splash_bros_wind_up(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x88, -1);
-        HERO_PLAY_ONCE(mario, 0, 0x202F);
-        HERO_PLAY_ONCE(luigi, 0, 0x205F);
+        HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_GET_READY);
+        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_SPLASH);
         self->state = splash_bros_leap;
     }
 }
@@ -105,7 +105,7 @@ void splash_bros_leap(struct Actor *self)
             path_set_end(mario, AIM_PX(luigi) - 12, -1);
             SET_JUMP_ARC(mario, 0x2F, 0x466);
         }
-        HERO_PLAY_ONCE(mario, 0xE, 0x2030);
+        HERO_PLAY_ONCE(mario, 0xE, SPRITE_MARIO_SPLASH);
         mario->work.press.hits = 0;
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = splash_bros_land_on_luigi;
@@ -167,7 +167,7 @@ void splash_bros_land_on_luigi(struct Actor *self)
     if (step_reached(mario, PATH_END))
     {
         play_sound(0x7C, -1);
-        sprite_set_action(mario, 1, 0x2030, 0);
+        sprite_set_action(mario, 1, SPRITE_MARIO_SPLASH, 0);
         sprFlags = mario->sprite->flags.byte;
         mario->sprite->flags.byte = sprFlags | 0x10;
     }
@@ -257,7 +257,7 @@ void splash_bros_low_drop(struct Actor *self)
     if (step_reached(mario, PATH_END))
     {
         play_sound(0x63, -1);
-        HERO_PLAY_LOOP(mario, 2, 0x2030);
+        HERO_PLAY_LOOP(mario, 2, SPRITE_MARIO_SPLASH);
     }
 
     if (mario->flags.motion.done)
@@ -293,7 +293,7 @@ void splash_bros_soar(struct Actor *self)
         mario->arcHeight = mario->baseZ / 0x100 + 0x32;
         path_set_jump_speed(mario, 0x800);
     }
-    HERO_PLAY_LOOP(mario, 3, 0x2030);
+    HERO_PLAY_LOOP(mario, 3, SPRITE_MARIO_SPLASH);
     self->state = splash_bros_reach_top;
 }
 
@@ -448,7 +448,7 @@ void splash_bros_solo_dive(struct Actor *self)
     if (step_reached(mario, PATH_END))
     {
         play_sound(0x55, -1);
-        HERO_PLAY_LOOP(mario, 4, 0x2030);
+        HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_SPLASH);
     }
 
     if (mario->flags.motion.done)

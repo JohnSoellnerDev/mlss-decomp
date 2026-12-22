@@ -22,9 +22,6 @@ enum HammerPose
     HAMMER_POSE_WAIT = 6  /* carrying the other bro: staggers before the swing */
 };
 
-#define MARIO_HAMMER 0x2025 /* picture */
-#define LUIGI_HAMMER 0x2054
-
 /* Start speed of the swing, in 256ths of a degree per frame */
 #define MARIO_SWING_SPEED -460
 #define LUIGI_SWING_SPEED (10 << 8)
@@ -389,8 +386,8 @@ enum HammerPose
 
 /* `onEnd` is one of the three macros above. */
 #define HAMMER_SWING_MARIO(bro, onEnd, endState) \
-    HAMMER_SWING(bro, MARIO_HAMMER, 22, 22, 12 << 8, 2, 3, onEnd, endState)
+    HAMMER_SWING(bro, SPRITE_MARIO_DODGE_HAMMER, 22, 22, 12 << 8, 2, 3, onEnd, endState)
 #define HAMMER_SWING_LUIGI(bro, onEnd, endState) \
-    HAMMER_SWING(bro, LUIGI_HAMMER, 24, 26, 0x998, 3, 5, onEnd, endState)
+    HAMMER_SWING(bro, SPRITE_LUIGI_DODGE_HAMMER, 24, 26, 0x998, 3, 5, onEnd, endState)
 
 #endif

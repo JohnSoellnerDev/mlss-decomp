@@ -76,7 +76,7 @@ void chopper_bros_raise_hammer(struct Actor *self)
 
     if (mario->sprite->flags.bits.animDone)
     {
-        HERO_PLAY_LOOP(mario, 1, 0x2024);
+        HERO_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
         HERO_START_PATH(mario, 20);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = chopper_bros_hammer_luigi;
@@ -118,8 +118,8 @@ void chopper_bros_hammer_luigi(struct Actor *self)
         return;
 
     play_sound(0x7E, -1);
-    HERO_PLAY_ONCE(mario, 9, 0x2024);
-    HERO_PLAY_ONCE(luigi, 6, 0x2062);
+    HERO_PLAY_ONCE(mario, 9, SPRITE_MARIO_HAMMER);
+    HERO_PLAY_ONCE(luigi, 6, SPRITE_LUIGI_CHOPPER);
     effect_spawn_at(0, POS_PX(mario), luigi);
     self->state = chopper_bros_missed_start;
 }
@@ -133,8 +133,8 @@ void chopper_bros_missed_start(struct Actor *self)
     if (mario->sprite->flags.bits.animDone)
     {
         play_sound(0xAF, -1);
-        HERO_PLAY_ONCE(mario, 2, 0x2033);
-        HERO_PLAY_ONCE(luigi, 7, 0x2062);
+        HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_CHOPPER);
+        HERO_PLAY_ONCE(luigi, 7, SPRITE_LUIGI_CHOPPER);
         self->state = chopper_bros_missed_dash;
     }
 }
@@ -148,7 +148,7 @@ void chopper_bros_missed_dash(struct Actor *self)
     {
         play_sound(0x7E, -1);
         effect_spawn_at(0, POS_PX(luigi), luigi);
-        HERO_PLAY_LOOP(luigi, 8, 0x2062);
+        HERO_PLAY_LOOP(luigi, 8, SPRITE_LUIGI_CHOPPER);
         if (ACTOR_ACTIVE(luigi))
         {
             path_set_end(luigi, AIM_X(target) - 8, AIM_Y(target), 8, -1);
@@ -171,7 +171,7 @@ void chopper_bros_missed_hit(struct Actor *self)
                    HIT_MARIO | HIT_HAMMER | HIT_BROS_ATTACK | HIT_STEP(0) | HIT_AS_HAMMER | HIT_PIERCES |
                        HIT_REACHES | HIT_POPUP_ON_BODY);
         SPAWN_HIT_EFFECT_AT(0x6E3, target, 0, 20);
-        HERO_PLAY_LOOP(luigi, 9, 0x2062);
+        HERO_PLAY_LOOP(luigi, 9, SPRITE_LUIGI_CHOPPER);
         self->state = chopper_bros_missed_recoil;
     }
 }
@@ -187,7 +187,7 @@ void chopper_bros_missed_recoil(struct Actor *self)
             path_set_end(luigi, AIM_X(luigi) - 0xC, AIM_Y(luigi), 0, -1);
             SET_JUMP_ARC(luigi, luigi->baseZ / 0x100 + 4, 0x500);
         }
-        HERO_PLAY_ONCE(luigi, 0, 0x2005);
+        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_STUMBLE);
         self->state = chopper_bros_missed_land;
     }
 }
@@ -209,8 +209,8 @@ void chopper_bros_bury_luigi(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
-    HERO_PLAY_ONCE(mario, 2, 0x2024);
-    HERO_PLAY_ONCE(luigi, 1, 0x2062);
+    HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_HAMMER);
+    HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_CHOPPER);
     effect_spawn_at(0x2FE6, mario->posX / 0x100 + 0x18, mario->posY / 0x100, mario->posZ / 0x100 + 0x18,
                     luigi);
     self->state = chopper_bros_wait_buried;

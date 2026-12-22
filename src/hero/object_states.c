@@ -57,7 +57,7 @@ void thunder_adv_wait_mario(struct Actor *self)
             luigi->progress = 0; /* 0 */
             luigi->flags.bits.absTarget = 0;
         }
-        HERO_PLAY_ONCE(mario, 0, 0x2024);
+        HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_HAMMER);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = thunder_adv_swing;
     }
@@ -108,14 +108,14 @@ void thunder_adv_swing(struct Actor *self)
 
     if (step_reached(luigi, pressStart) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_LOOP(mario, 1, 0x2024);
+        ACTOR_PLAY_LOOP(mario, 1, SPRITE_MARIO_HAMMER);
     }
 
     if (!luigi->flags.motion.done)
         return;
 
     play_sound(0xAF, -1);
-    HERO_PLAY_ONCE(mario, 3, 0x2024);
+    HERO_PLAY_ONCE(mario, 3, SPRITE_MARIO_HAMMER);
     HERO_START_PATH(luigi, 6);
     self->state = thunder_adv_weak_start;
 }
@@ -191,7 +191,7 @@ void thunder_adv_bat(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     effect_spawn_at(0x2FE6, POS_PX(self), self);
-    HERO_PLAY_ONCE(mario, 2, 0x2024);
+    HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_HAMMER);
     THUNDER_PLAY_ONCE(luigi, 0xC);
     luigi->child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     self->state = thunder_adv_bat_wait;
@@ -331,7 +331,7 @@ void thunder_adv_toss_fly(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x65, -1);
-        HERO_PLAY_ONCE(luigi, 0, 0x2005);
+        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_STUMBLE);
         self->state = thunder_adv_toss_return;
     }
 }

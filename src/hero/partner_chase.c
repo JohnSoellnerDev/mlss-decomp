@@ -28,20 +28,10 @@
 #include "hero/pair_start.h"
 #include "hero/body_steps.h"
 
-/* The pictures of the bros with an item; Mario's come LUIGI_PICTURES before Luigi's */
-#define MARIO_ITEM_PICTURE 0x2022
-#define MARIO_REVIVE_PICTURE 0x2023
-#define MARIO_CHEER_PICTURE 0x2039
-#define LUIGI_ITEM_PICTURE 0x2051
-#define LUIGI_REVIVE_PICTURE 0x2052
-#define LUIGI_CHEER_PICTURE 0x2068
-#define MARIO_STAND_PICTURE 0x2003
-#define LUIGI_STAND_PICTURE 0x2050
-#define LUIGI_PICTURES (LUIGI_ITEM_PICTURE - MARIO_ITEM_PICTURE)
+/* From a picture of Mario to the same one of Luigi */
+#define LUIGI_PICTURES (SPRITE_LUIGI_ITEM - SPRITE_MARIO_ITEM)
 
 #define FOOD_PICTURE 0x4188 /* + ItemEntry.icon */
-#define MUSHROOM_PICTURE 0x208C
-#define DRINK_PICTURE 0x208D
 
 /* An action of a bro, with the picture as Luigi has it. If the bro is in play, or (BRO_ANSWER) can move, too */
 #define BRO_PLAY(bro, action, luigiPicture)    \
@@ -446,7 +436,7 @@ void item_use_choose(struct Actor *self)
         }
         else
         {
-            BRO_PLAY(self, 0, LUIGI_ITEM_PICTURE);
+            BRO_PLAY(self, 0, SPRITE_LUIGI_ITEM);
             self->state = item_throw_food;
         }
     }
@@ -479,18 +469,18 @@ void item_throw_food(struct Actor *self)
 
         if (gWorld->usedItem->forBoth != 0)
         {
-            BRO_PLAY(self, 2, LUIGI_ITEM_PICTURE);
+            BRO_PLAY(self, 2, SPRITE_LUIGI_ITEM);
             target = (self == mario) ? luigi : mario;
-            BRO_ANSWER(target, 9, LUIGI_ITEM_PICTURE);
+            BRO_ANSWER(target, 9, SPRITE_LUIGI_ITEM);
         }
         else if (self == target)
         {
-            BRO_PLAY(self, 2, LUIGI_ITEM_PICTURE);
+            BRO_PLAY(self, 2, SPRITE_LUIGI_ITEM);
         }
         else
         {
-            BRO_PLAY(self, 5, LUIGI_ITEM_PICTURE);
-            BRO_ANSWER(target, 9, LUIGI_ITEM_PICTURE);
+            BRO_PLAY(self, 5, SPRITE_LUIGI_ITEM);
+            BRO_ANSWER(target, 9, SPRITE_LUIGI_ITEM);
         }
         modeBits = self->mode.byte & MODE_SIDE;
         if (modeBits == 2 || modeBits == 4)
@@ -544,7 +534,7 @@ void item_food_arrive(struct Actor *self)
             break;
         }
         sprite_hide(self->sprite);
-        BRO_ANSWER(target, 8, LUIGI_ITEM_PICTURE);
+        BRO_ANSWER(target, 8, SPRITE_LUIGI_ITEM);
         self->state = item_take_effect;
     }
 }
@@ -570,7 +560,7 @@ void item_take_effect(struct Actor *self)
             case ITEM_KIND_HEAL_BP:
             case ITEM_KIND_HEAL_HP_BP:
                 BRO_SAY_THANKS(target);
-                BRO_PLAY(target, 0xB, LUIGI_ITEM_PICTURE);
+                BRO_PLAY(target, 0xB, SPRITE_LUIGI_ITEM);
                 break;
             case ITEM_KIND_CURE:
                 BRO_SAY_THANKS(target);
@@ -578,7 +568,7 @@ void item_take_effect(struct Actor *self)
             case ITEM_KIND_BATTLE_POW:
             case ITEM_KIND_BATTLE_DEF:
                 play_sound(0x9C, -1);
-                BRO_PLAY(target, 0xA, LUIGI_ITEM_PICTURE);
+                BRO_PLAY(target, 0xA, SPRITE_LUIGI_ITEM);
                 break;
             default:
                 break;
@@ -643,7 +633,7 @@ void revive_jump_to_bro(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *target = self->target;
 
-    BRO_PLAY(self, 3, LUIGI_CHEER_PICTURE);
+    BRO_PLAY(self, 3, SPRITE_LUIGI_KO);
     self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     path_set_end(self, BRO_PLACE_X(target == mario), BRO_PLACE_Y(target == mario), 0, 0x100);
     path_set_jump(self, 0x400, 0x28);
@@ -658,7 +648,7 @@ void revive_land(struct Actor *self)
 
     if (path_step(self) == 0)
     {
-        BRO_PLAY(self, 4, LUIGI_REVIVE_PICTURE);
+        BRO_PLAY(self, 4, SPRITE_LUIGI_REVIVE);
         PUT_AT_ACTOR(self, target);
         self->timer = 0x18;
         play_sound(0xAE, -1);
@@ -673,10 +663,10 @@ void revive_give_mushroom(struct Actor *self)
     if (self->child->sprite->flags.bits.animDone)
     {
         play_sound(0x9F, -1);
-        BRO_PLAY(self, 5, LUIGI_REVIVE_PICTURE);
-        sprite_set_action(self->target, 1, self == mario ? LUIGI_REVIVE_PICTURE : MARIO_REVIVE_PICTURE, 0);
+        BRO_PLAY(self, 5, SPRITE_LUIGI_REVIVE);
+        sprite_set_action(self->target, 1, self == mario ? SPRITE_LUIGI_REVIVE : SPRITE_MARIO_REVIVE, 0);
         self->target->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        sprite_set_action(self->child, 1, MUSHROOM_PICTURE, 0);
+        sprite_set_action(self->child, 1, SPRITE_MUSHROOM, 0);
         self->child->state = revive_mushroom_eaten;
         self->state = revive_jump_home;
     }
@@ -689,7 +679,7 @@ void revive_jump_home(struct Actor *self)
     if (self->sprite->flags.bits.animDone)
     {
         play_sound(0x2B, -1);
-        BRO_PLAY(self, 6, LUIGI_CHEER_PICTURE);
+        BRO_PLAY(self, 6, SPRITE_LUIGI_KO);
         self->posX = (self == mario) ? BRO_PLACE_X(0) << 8 : BRO_PLACE_X(1) << 8;
         self->baseX = self->posX;
         self->posY = (self == mario) ? BRO_PLACE_Y(0) << 8 : BRO_PLACE_Y(1) << 8;
@@ -708,7 +698,7 @@ void revive_mushroom_eaten(struct Actor *self)
     if (self->sprite->flags.bits.animDone)
     {
         ITEM_SPAWN_EFFECT(gItemEffects[gWorld->lastPick[LIST_ITEMS][~gWorld->active->id]], target);
-        ACTOR_PLAY_ONCE(target, 2, target == mario ? MARIO_REVIVE_PICTURE : LUIGI_REVIVE_PICTURE);
+        ACTOR_PLAY_ONCE(target, 2, target == mario ? SPRITE_MARIO_REVIVE : SPRITE_LUIGI_REVIVE);
         actor_release(self);
         target->timer = 0x18;
         target->state = revive_stand_up;
@@ -781,14 +771,14 @@ void item_pour_drink(struct Actor *self)
         }
         if (self == target)
         {
-            BRO_PLAY(self, 3, LUIGI_ITEM_PICTURE);
+            BRO_PLAY(self, 3, SPRITE_LUIGI_ITEM);
             sprite_set_action(tail, 3, 0, 0);
             HERO_START_PATH(self, 0x18);
         }
         else
         {
-            BRO_PLAY(self, 4, LUIGI_ITEM_PICTURE);
-            BRO_ANSWER(target, 9, LUIGI_ITEM_PICTURE);
+            BRO_PLAY(self, 4, SPRITE_LUIGI_ITEM);
+            BRO_ANSWER(target, 9, SPRITE_LUIGI_ITEM);
             sprite_set_action(tail, 4, 0, 0);
             HERO_START_PATH(self, 8);
         }
@@ -841,7 +831,7 @@ void item_drink_arrive(struct Actor *self)
         sprite_hide(self->sprite);
         dataBody = &self->part->body;
         HERO_PLAY_LOOP(dataBody, -1, -1);
-        BRO_ANSWER(target, 8, LUIGI_ITEM_PICTURE);
+        BRO_ANSWER(target, 8, SPRITE_LUIGI_ITEM);
         self->state = item_take_effect;
     }
 }
@@ -851,9 +841,9 @@ void item_open_drink(struct Actor *self)
     struct Actor *mario = &gWorld->slots[SLOT_MARIO]->body;
     struct Actor *marker;
 
-    BRO_PLAY(self, 1, LUIGI_ITEM_PICTURE);
+    BRO_PLAY(self, 1, SPRITE_LUIGI_ITEM);
     marker = actor_spawn_child(self, 0, NULL);
-    sprite_set_action(marker, 1, DRINK_PICTURE, 0);
+    sprite_set_action(marker, 1, SPRITE_DRINK, 0);
     marker->showFlags.bits.shadow = 1;
     self->state = item_pour_drink;
 }
@@ -885,7 +875,7 @@ void revive_show_mushroom(struct Actor *self)
     }
     else
     {
-        actor_spawn_child(self, MUSHROOM_PICTURE, NULL);
+        actor_spawn_child(self, SPRITE_MUSHROOM, NULL);
         self->child->drawDepth = self->drawDepth - 1;
         sprite_set_action(self->child, 0, 0, 0);
         self->state = revive_give_mushroom;
@@ -909,7 +899,7 @@ void revive_bro_land(struct Actor *self)
 
     if (path_step(self) == 0)
     {
-        ACTOR_PLAY_LOOP(self, 0, self == mario ? MARIO_STAND_PICTURE : LUIGI_STAND_PICTURE);
+        ACTOR_PLAY_LOOP(self, 0, self == mario ? SPRITE_MARIO_STAND : SPRITE_LUIGI_STAND);
         self->timer = 0x3C;
         self->state = revive_cheer;
     }
@@ -926,8 +916,8 @@ void revive_cheer(struct Actor *self)
     }
     else
     {
-        sprite_set_action(mario, 7, MARIO_CHEER_PICTURE, 0);
-        sprite_set_action(luigi, 7, LUIGI_CHEER_PICTURE, 0);
+        sprite_set_action(mario, 7, SPRITE_MARIO_KO, 0);
+        sprite_set_action(luigi, 7, SPRITE_LUIGI_KO, 0);
         self->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         self->state = revive_cheer_mario;
     }
@@ -940,7 +930,7 @@ void revive_cheer_mario(struct Actor *self)
     if (self->sprite->flags.bits.animDone)
     {
         play_sound(6, -1);
-        ACTOR_PLAY_ONCE(mario, 8, MARIO_CHEER_PICTURE);
+        ACTOR_PLAY_ONCE(mario, 8, SPRITE_MARIO_KO);
         self->state = revive_cheer_luigi;
     }
 }
@@ -950,7 +940,7 @@ void revive_cheer_luigi(struct Actor *self)
     struct Actor *luigi = &gWorld->slots[SLOT_LUIGI]->body;
 
     play_sound(0x18, -1);
-    ACTOR_PLAY_ONCE(luigi, 8, LUIGI_CHEER_PICTURE);
+    ACTOR_PLAY_ONCE(luigi, 8, SPRITE_LUIGI_KO);
     self->state = revive_cheer_end;
 }
 

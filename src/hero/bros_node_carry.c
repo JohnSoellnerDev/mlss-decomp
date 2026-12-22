@@ -69,8 +69,8 @@ void mario_hand_raise(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x157, -1);
-        HERO_PLAY_ONCE(mario, 0, 0x2026);
-        mario->link.heroNode = sprite_create(0x208A, 0, 2, 1);
+        HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_HAND);
+        mario->link.heroNode = sprite_create(SPRITE_FLAME, 0, 2, 1);
         HERO_START_PATH(mario, 70);
         SET_TIMING_RESULT(mario, TIMING_PENDING);
         self->state = mario_hand_charge;
@@ -144,7 +144,7 @@ void mario_hand_weak_throw(struct Actor *self)
     play_sound(0xAD, -1); /* plays sound 0xAD */
     hidden_sprite_release(mario->link.heroNode);
     mario->link.heroNode = NULL;
-    HERO_PLAY_ONCE(mario, 2, 0x2026);
+    HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_HAND);
     HERO_START_PATH(mario, 2);
     self->state = mario_hand_weak_hit;
 }
@@ -192,7 +192,7 @@ void mario_hand_good_throw(struct Actor *self)
     play_sound(0x9C, -1);
     hidden_sprite_release(mario->link.heroNode);
     mario->link.heroNode = NULL;
-    HERO_PLAY_ONCE(mario, 1, 0x2026);
+    HERO_PLAY_ONCE(mario, 1, SPRITE_MARIO_HAND);
     HERO_START_PATH(mario, 2);
     self->state = mario_hand_good_hit;
 }
@@ -304,8 +304,8 @@ void luigi_hand_raise(struct Actor *self)
     if (luigi->flags.motion.done)
     {
         play_sound(0x87, -1);
-        HERO_PLAY_ONCE(luigi, 0, 0x2055);
-        luigi->link.heroNode = sprite_create(0x208B, 0, 2, 1);
+        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_HAND);
+        luigi->link.heroNode = sprite_create(SPRITE_SPARK, 0, 2, 1);
         HERO_START_PATH(luigi, 82);
         SET_TIMING_RESULT(luigi, TIMING_PENDING);
         self->state = luigi_hand_charge;
@@ -380,7 +380,7 @@ void luigi_hand_weak_throw(struct Actor *self)
     play_sound(0x9B, -1);
     hidden_sprite_release(luigi->link.heroNode);
     luigi->link.heroNode = NULL;
-    HERO_PLAY_ONCE(luigi, 2, 0x2055);
+    HERO_PLAY_ONCE(luigi, 2, SPRITE_LUIGI_HAND);
     HERO_START_PATH(luigi, 8);
     self->state = luigi_hand_weak_hit;
 }
@@ -429,7 +429,7 @@ void luigi_hand_good_throw(struct Actor *self)
     play_sound(0x9A, -1);
     hidden_sprite_release(luigi->link.heroNode);
     luigi->link.heroNode = NULL;
-    HERO_PLAY_ONCE(luigi, 1, 0x2055);
+    HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_HAND);
     HERO_START_PATH(luigi, 1);
     self->state = luigi_hand_good_hit;
 }

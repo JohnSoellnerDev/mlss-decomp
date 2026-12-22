@@ -48,8 +48,8 @@ void swing_bros_get_ready(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0x65, -1);
-        HERO_PLAY_ONCE(mario, 0, 0x2032);
-        HERO_PLAY_ONCE(luigi, 0, 0x2061);
+        HERO_PLAY_ONCE(mario, 0, SPRITE_MARIO_SWING);
+        HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_SWING);
         self->state = swing_bros_luigi_run;
     }
 }
@@ -122,8 +122,8 @@ void swing_bros_grab(struct Actor *self)
     if (!luigi->flags.motion.done)
         return;
 
-    HERO_PLAY_ONCE(mario, 6, 0x2032);
-    HERO_PLAY_LOOP(luigi, 7, 0x2061);
+    HERO_PLAY_ONCE(mario, 6, SPRITE_MARIO_SWING);
+    HERO_PLAY_LOOP(luigi, 7, SPRITE_LUIGI_SWING);
     self->state = swing_bros_missed_fall;
 }
 
@@ -137,7 +137,7 @@ void swing_bros_missed_fall(struct Actor *self)
         s32 moved = luigi->posX - 0x1000;
         luigi->posX = moved;
         luigi->baseX = moved;
-        HERO_PLAY_LOOP(luigi, 8, 0x2061);
+        HERO_PLAY_LOOP(luigi, 8, SPRITE_LUIGI_SWING);
         if (ACTOR_ACTIVE(luigi))
         {
             s32 spriteOfsY = luigi->sprite->y;
@@ -209,7 +209,7 @@ void swing_bros_missed_hop(struct Actor *self)
             else
             {
                 SPAWN_HIT_EFFECT(0x6E3, target);
-                HERO_PLAY_ONCE(luigi, 0, 0x2005);
+                HERO_PLAY_ONCE(luigi, 0, SPRITE_LUIGI_STUMBLE);
                 luigi->sprite->oam.bits.flipX = 1;
                 self->state = swing_bros_missed_hit;
             }
@@ -302,15 +302,15 @@ void swing_bros_spin_start(struct Actor *self)
     }
     gWorld->slots[lastPlace]->body.work.queue.next = -1;
     play_sound(0x116, -1);
-    HERO_PLAY_LOOP(mario, 2, 0x2032);
-    HERO_PLAY_LOOP(luigi, 2, 0x2061);
+    HERO_PLAY_LOOP(mario, 2, SPRITE_MARIO_SWING);
+    HERO_PLAY_LOOP(luigi, 2, SPRITE_LUIGI_SWING);
     luigi->work.queue.next = mario->work.queue.next;
     luigi->work.queue.turns = 1;
     luigi->work.queue.tooSoon = 1;
     luigi->work.queue.frames = 0x1400;
     mario->target = &gWorld->slots[luigi->work.queue.next]->body;
     copy_pose_offsets(mario->target, mario->child);
-    sprite_set_action(mario->child, gWorld->brosFlags.bits.showButtons ? 0 : 2, 0x2093, 0);
+    sprite_set_action(mario->child, gWorld->brosFlags.bits.showButtons ? 0 : 2, SPRITE_SWING_MARKER, 0);
     mario->child->sprite->depth = enemy_front_sprite(mario->child)->depth - 2;
     self->state = swing_bros_spin_slow;
 }
@@ -318,48 +318,50 @@ void swing_bros_spin_start(struct Actor *self)
 /* While A is held Mario swings Luigi, and the marker goes from enemy to enemy. For `badFrames` letting go is too
  * soon, then for `goodFrames` it throws Luigi (state `throw`). The code after the macro runs when all turns are
  * over. */
-#define SWING_BROS_SPIN(self, mario, luigi, badFrames, goodFrames, throw)                             \
-    {                                                                                                 \
-        if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)                                         \
-        {                                                                                             \
-            bros_undim_background();                                                                  \
-            hero_hide_button(mario);                                                                  \
-            if ((luigi)->work.queue.tooSoon)                                                          \
-            {                                                                                         \
-                battle_word_show(6, mario, 0x16, -0x28);                                              \
-                if (ACTOR_ACTIVE(self))                                                               \
-                    (self)->state = swing_bros_slip_throw;                                            \
-                return;                                                                               \
-            }                                                                                         \
-            battle_word_show(1, mario, 0x16, -0x28);                                                  \
-            if (ACTOR_ACTIVE(self))                                                                   \
-                (self)->state = throw;                                                                \
-            return;                                                                                   \
-        }                                                                                             \
-        (luigi)->work.queue.frames -= gWorld->brosFlags.bits.slowPress ? 0xCC : 0x100;                \
-        if ((luigi)->work.queue.frames > 0)                                                           \
-            return;                                                                                   \
-        if ((luigi)->work.queue.tooSoon)                                                              \
-        {                                                                                             \
-            (luigi)->work.queue.tooSoon = 0;                                                          \
-            (luigi)->work.queue.frames = goodFrames;                                                  \
-            sprite_set_action((mario)->child, gWorld->brosFlags.bits.showButtons ? 1 : 3, 0x2093, 0); \
-            return;                                                                                   \
-        }                                                                                             \
-        (luigi)->work.queue.tooSoon = 1;                                                              \
-        (luigi)->work.queue.frames = badFrames;                                                       \
-        sprite_set_action((mario)->child, gWorld->brosFlags.bits.showButtons ? 0 : 2, 0x2093, 0);     \
-        (luigi)->work.queue.next = gWorld->slots[(luigi)->work.queue.next]->body.work.queue.next;     \
-        if ((luigi)->work.queue.next == -1)                                                           \
-        {                                                                                             \
-            (luigi)->work.queue.turns--;                                                              \
-            (luigi)->work.queue.next = (mario)->work.queue.next;                                      \
-        }                                                                                             \
-        (mario)->target = &gWorld->slots[(luigi)->work.queue.next]->body;                             \
-        copy_pose_offsets((mario)->target, (mario)->child);                                           \
-        (mario)->child->sprite->depth = enemy_front_sprite((mario)->child)->depth - 2;                \
-        if ((luigi)->work.queue.turns > 0)                                                            \
-            return;                                                                                   \
+#define SWING_BROS_SPIN(self, mario, luigi, badFrames, goodFrames, throw)                                  \
+    {                                                                                                      \
+        if (((gSys.keys[1].held ^ A_BUTTON) & A_BUTTON) != 0)                                              \
+        {                                                                                                  \
+            bros_undim_background();                                                                       \
+            hero_hide_button(mario);                                                                       \
+            if ((luigi)->work.queue.tooSoon)                                                               \
+            {                                                                                              \
+                battle_word_show(6, mario, 0x16, -0x28);                                                   \
+                if (ACTOR_ACTIVE(self))                                                                    \
+                    (self)->state = swing_bros_slip_throw;                                                 \
+                return;                                                                                    \
+            }                                                                                              \
+            battle_word_show(1, mario, 0x16, -0x28);                                                       \
+            if (ACTOR_ACTIVE(self))                                                                        \
+                (self)->state = throw;                                                                     \
+            return;                                                                                        \
+        }                                                                                                  \
+        (luigi)->work.queue.frames -= gWorld->brosFlags.bits.slowPress ? 0xCC : 0x100;                     \
+        if ((luigi)->work.queue.frames > 0)                                                                \
+            return;                                                                                        \
+        if ((luigi)->work.queue.tooSoon)                                                                   \
+        {                                                                                                  \
+            (luigi)->work.queue.tooSoon = 0;                                                               \
+            (luigi)->work.queue.frames = goodFrames;                                                       \
+            sprite_set_action((mario)->child, gWorld->brosFlags.bits.showButtons ? 1 : 3,                  \
+                              SPRITE_SWING_MARKER, 0);                                                     \
+            return;                                                                                        \
+        }                                                                                                  \
+        (luigi)->work.queue.tooSoon = 1;                                                                   \
+        (luigi)->work.queue.frames = badFrames;                                                            \
+        sprite_set_action((mario)->child, gWorld->brosFlags.bits.showButtons ? 0 : 2, SPRITE_SWING_MARKER, \
+                          0);                                                                              \
+        (luigi)->work.queue.next = gWorld->slots[(luigi)->work.queue.next]->body.work.queue.next;          \
+        if ((luigi)->work.queue.next == -1)                                                                \
+        {                                                                                                  \
+            (luigi)->work.queue.turns--;                                                                   \
+            (luigi)->work.queue.next = (mario)->work.queue.next;                                           \
+        }                                                                                                  \
+        (mario)->target = &gWorld->slots[(luigi)->work.queue.next]->body;                                  \
+        copy_pose_offsets((mario)->target, (mario)->child);                                                \
+        (mario)->child->sprite->depth = enemy_front_sprite((mario)->child)->depth - 2;                     \
+        if ((luigi)->work.queue.turns > 0)                                                                 \
+            return;                                                                                        \
     }
 
 void swing_bros_spin_slow(struct Actor *self)
@@ -370,8 +372,8 @@ void swing_bros_spin_slow(struct Actor *self)
     SWING_BROS_SPIN(self, mario, luigi, 0x1400, 0x1E00, swing_bros_throw_slow);
 
     play_sound(0x116, -1);
-    HERO_PLAY_LOOP(mario, 3, 0x2032);
-    HERO_PLAY_LOOP(luigi, 3, 0x2061);
+    HERO_PLAY_LOOP(mario, 3, SPRITE_MARIO_SWING);
+    HERO_PLAY_LOOP(luigi, 3, SPRITE_LUIGI_SWING);
     luigi->work.queue.turns = 2;
     luigi->work.queue.frames = 0xF00;
     self->state = swing_bros_spin_medium;
@@ -386,11 +388,11 @@ void swing_bros_spin_medium(struct Actor *self)
     SWING_BROS_SPIN(self, mario, luigi, 0xF00, 0x1400, swing_bros_throw_medium);
 
     play_sound(0x116, -1);
-    HERO_PLAY_LOOP(mario, 4, 0x2032);
+    HERO_PLAY_LOOP(mario, 4, SPRITE_MARIO_SWING);
     poseKind = luigi->mode.byte & MODE_SIDE;
     if (poseKind == 2 || poseKind == 4)
     {
-        ACTOR_PLAY_LOOP(luigi, 4, 0x2061);
+        ACTOR_PLAY_LOOP(luigi, 4, SPRITE_LUIGI_SWING);
     }
     mario->drawDepth = luigi->drawDepth - 1;
     luigi->work.queue.turns = 5;
@@ -437,7 +439,7 @@ void swing_bros_slip_throw(struct Actor *self)
         if (mario->child != NULL && mario->child->sprite->anim != 2)
             sprite_set_action(mario->child, 2, 0, 0);
         luigi->drawDepth = mario->drawDepth;
-        HERO_PLAY_ONCE(mario, 5, 0x2032);
+        HERO_PLAY_ONCE(mario, 5, SPRITE_MARIO_SWING);
         luigi->baseX = luigi->posX = mario->baseX + 0xA00;
         luigi->baseY = luigi->posY = mario->baseY;
         luigi->baseZ = luigi->posZ = mario->baseZ + 0x600;
@@ -456,7 +458,7 @@ void swing_bros_slip_aim(struct Actor *self)
     s32 stepX;
     s32 stepY;
 
-    HERO_PLAY_ONCE(luigi, 0xC, 0x2061);
+    HERO_PLAY_ONCE(luigi, 0xC, SPRITE_LUIGI_SWING);
     /* distances in 1/16 px */
     dx = (target->posX - luigi->posX) / 0x10;
     dy = (target->posY - luigi->posY) / 0x10;
@@ -492,17 +494,17 @@ void swing_bros_slip_hop(struct Actor *self)
     path_step(luigi);
     if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
-        ACTOR_PLAY_ONCE(luigi, 0xB, 0x2061);
+        ACTOR_PLAY_ONCE(luigi, 0xB, SPRITE_LUIGI_SWING);
     }
     if (luigi->sprite->anim == 0xB && luigi->posZ <= 0x25FF && ACTOR_ACTIVE(luigi))
     {
-        ACTOR_PLAY_ONCE(luigi, 0xA, 0x2061);
+        ACTOR_PLAY_ONCE(luigi, 0xA, SPRITE_LUIGI_SWING);
     }
     if (luigi->flags.motion.done)
     {
         play_sound(0x30, -1);
         effect_spawn_at(0x2FF9, POS_PX(luigi), luigi);
-        HERO_PLAY_ONCE(luigi, 0xB, 0x2061);
+        HERO_PLAY_ONCE(luigi, 0xB, SPRITE_LUIGI_SWING);
         if (ACTOR_ACTIVE(self))
             self->state = swing_bros_slip_aim;
     }
@@ -518,11 +520,11 @@ void swing_bros_slip_hit(struct Actor *self)
     path_step(luigi);
     if (arc_mark_reached(luigi) && ACTOR_ACTIVE(luigi))
     {
-        ACTOR_PLAY_ONCE(luigi, 0xB, 0x2061);
+        ACTOR_PLAY_ONCE(luigi, 0xB, SPRITE_LUIGI_SWING);
     }
     if (luigi->sprite->anim == 0xB && luigi->posZ <= 0x25FF && ACTOR_ACTIVE(luigi))
     {
-        ACTOR_PLAY_ONCE(luigi, 0xA, 0x2061);
+        ACTOR_PLAY_ONCE(luigi, 0xA, SPRITE_LUIGI_SWING);
     }
     if (!luigi->flags.motion.done)
         return;
@@ -557,8 +559,8 @@ void swing_bros_slip_hit(struct Actor *self)
             if (mario->child->sprite->anim != 3)                                                   \
                 sprite_set_action(mario->child, 3, 0, 0);                                          \
             luigi->drawDepth = mario->drawDepth;                                                   \
-            HERO_PLAY_ONCE(mario, 5, 0x2032);                                                      \
-            HERO_PLAY_ONCE(luigi, 5, 0x2061);                                                      \
+            HERO_PLAY_ONCE(mario, 5, SPRITE_MARIO_SWING);                                          \
+            HERO_PLAY_ONCE(luigi, 5, SPRITE_LUIGI_SWING);                                          \
             luigi->baseX = luigi->posX = mario->baseX + 0xA00;                                     \
             luigi->baseY = luigi->posY = mario->baseY;                                             \
             luigi->baseZ = luigi->posZ = mario->baseZ + 0x600;                                     \
@@ -612,7 +614,7 @@ void swing_bros_slip_hit(struct Actor *self)
         if (press != TIMING_PENDING && step_in_window(luigi, arrival, end) && press == TIMING_HIT)          \
         {                                                                                                   \
             actor_release(mario->child);                                                                    \
-            HERO_PLAY_ONCE(luigi, 0xD, 0x2061);                                                             \
+            HERO_PLAY_ONCE(luigi, 0xD, SPRITE_LUIGI_SWING);                                                 \
             target->part->battleFlags.bits.staysUp = 1;                                                     \
             SET_HIT_STATUS(luigi, 0, 0x100);                                                                \
             bro_attack_hit(luigi, target, 0, 0,                                                             \
@@ -628,7 +630,7 @@ void swing_bros_slip_hit(struct Actor *self)
             return;                                                                                         \
         play_sound(0x63, -1);                                                                               \
         actor_release(mario->child);                                                                        \
-        HERO_PLAY_ONCE(luigi, 6, 0x2061);                                                                   \
+        HERO_PLAY_ONCE(luigi, 6, SPRITE_LUIGI_SWING);                                                       \
         SET_HIT_STATUS(luigi, 0, 0x100);                                                                    \
         hurt = bro_attack_hit(luigi, target, 0, 0,                                                          \
                               HIT_MARIO | HIT_JUMP | HIT_BROS_ATTACK | HIT_SECOND | (badStep) |             \

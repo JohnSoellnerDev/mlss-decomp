@@ -133,7 +133,7 @@ void bounce_bros_over_mario(struct Actor *self)
     if (arc_mark_reached(luigi))
     {
         play_sound(0x88, -1);
-        HERO_PLAY_LOOP(mario, 0, 0x2031);
+        HERO_PLAY_LOOP(mario, 0, SPRITE_MARIO_BOUNCE);
     }
     perFrame = luigi->motionStart;
     slowStart = perFrame * -8 + PATH_END;
@@ -161,7 +161,7 @@ void bounce_bros_over_mario(struct Actor *self)
     if (step_reached(luigi, pressStart))
     {
         set_cur_flags_both(0x40000000);
-        HERO_PLAY_LOOP(luigi, 0, 0x2060);
+        HERO_PLAY_LOOP(luigi, 0, SPRITE_LUIGI_BOUNCE);
     }
     if (step_reached(luigi, pressEnd))
         set_cur_flags_both(0x40000000);
@@ -274,7 +274,7 @@ void bounce_bros_low_fly(struct Actor *self)
     if (step_reached(luigi, PATH_END))
     {
         play_sound(0x55, -1);
-        HERO_PLAY_LOOP(luigi, 6, 0x2060);
+        HERO_PLAY_LOOP(luigi, 6, SPRITE_LUIGI_BOUNCE);
     }
 
     if (luigi->flags.motion.done)
@@ -319,7 +319,7 @@ void bounce_bros_good_land(struct Actor *self)
         if (mario->sprite->scaleY == 0x100)
         {
             play_sound(0x7C, -1);
-            HERO_PLAY_ONCE(luigi, 1, 0x2060);
+            HERO_PLAY_ONCE(luigi, 1, SPRITE_LUIGI_BOUNCE);
         }
         mario->sprite->scaleY = DIV(z << 8, ofsZ);
     }
@@ -437,7 +437,7 @@ void bounce_bros_high_rise(struct Actor *self)
 
     if (step_reached(luigi, pressStart) && ACTOR_ACTIVE(mario))
     {
-        ACTOR_PLAY_ONCE(mario, 1, 0x2031);
+        ACTOR_PLAY_ONCE(mario, 1, SPRITE_MARIO_BOUNCE);
     }
 
     if (luigi->progress >= pressEnd)
@@ -471,7 +471,7 @@ void bounce_bros_high_fall(struct Actor *self)
     if (step_reached(luigi, pressEnd))
     {
         play_sound(0x55, -1);
-        HERO_PLAY_LOOP(luigi, 7, 0x2060);
+        HERO_PLAY_LOOP(luigi, 7, SPRITE_LUIGI_BOUNCE);
     }
 
     perFrame = luigi->motionStart;
@@ -560,8 +560,8 @@ void bounce_bros_mario_join(struct Actor *self)
     if (mario->flags.motion.done)
     {
         play_sound(0xAE, -1);
-        HERO_PLAY_ONCE(mario, 2, 0x2031);
-        HERO_PLAY_ONCE(luigi, 2, 0x2060);
+        HERO_PLAY_ONCE(mario, 2, SPRITE_MARIO_BOUNCE);
+        HERO_PLAY_ONCE(luigi, 2, SPRITE_LUIGI_BOUNCE);
         self->state = bounce_bros_joint_dive;
     }
 }
@@ -607,8 +607,8 @@ void bounce_bros_joint_fall(struct Actor *self)
     if (step_reached(luigi, pressEnd))
     {
         play_sound(0x55, -1);
-        HERO_PLAY_LOOP(mario, 3, 0x2031);
-        HERO_PLAY_LOOP(luigi, 3, 0x2060);
+        HERO_PLAY_LOOP(mario, 3, SPRITE_MARIO_BOUNCE);
+        HERO_PLAY_LOOP(luigi, 3, SPRITE_LUIGI_BOUNCE);
     }
     if (step_reached_byte(luigi, pressStart))
         set_cur_flags_both(0x40000000);
