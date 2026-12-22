@@ -407,7 +407,7 @@ l_e9ea:
 // partner +0xB2 by 0x400). Afterwards a partner whose +0xF6 is 0 (and bit 1 of +0x111 clear) is
 // stopped; otherwise obj's aux flag 0x80 copies +0x54 to +0x4C, partner's +0x30 object is released
 // and partner's +0x58 callback runs. Always returns 1.
-u32 partner_link_update(struct Actor *obj, struct Actor *partner, u32 mode)
+s32 partner_link_update(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 amount;
     s32 t;
@@ -441,16 +441,16 @@ u32 partner_link_update(struct Actor *obj, struct Actor *partner, u32 mode)
     if (amount <= 0)
         amount = 1;
     effect = 0;
-    if (mode == 2)
+    if (kind == 2)
     {
         partner->dh = effect;
     }
-    else if (mode == 1)
+    else if (kind == 1)
     {
         partner->dh = effect;
         effect = 1;
     }
-    else if (mode == 3)
+    else if (kind == 3)
     {
         partner->dh += 0x400;
         effect = 2;
@@ -475,7 +475,7 @@ u32 partner_link_update(struct Actor *obj, struct Actor *partner, u32 mode)
     if (partner->child != NULL)
         obj_release(partner->child);
     if (partner->handlers[0] != NULL)
-        ((void (*)(void *, void *, u32))partner->handlers[0])(partner, obj, 0);
+        partner->handlers[0](partner, obj, 0);
     return 1;
 }
 
@@ -524,7 +524,7 @@ u32 hero_random_offset(struct Actor *obj)
             gWorld->ko.bits.state = KO_DOWN;
             gWorld->ko.bits.hero = ~state->id;
         }
-        set_slot_value(state->id == -1 ? 0xE7 : 0x14D, -1);
+        set_slot_value(state->id == PART_ID_MARIO ? 0xE7 : 0x14D, -1);
     }
     else
     {

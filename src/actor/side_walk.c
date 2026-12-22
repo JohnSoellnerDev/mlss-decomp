@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/flags78_bits.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
@@ -19,6 +18,7 @@
 #include "structs.h"
 #include "system/mt19937.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 /* Counts the timer down once per finished animation. When it runs out: stops the sound started in
    obj_side_action_timer (0x7C), then either turns to the other side (vars[2] set: action 9, or 0xF
@@ -237,9 +237,9 @@ void actor_linear_wave_step(struct Actor *obj)
 /* Looks up the object against its partner. If there is no match, the object vanishes: effect 0x1DF8 is
  * spawned at its base point, the object is released and 0 is returned. Otherwise the lookup result
  * is returned. */
-u32 actor_vanish_if_slot_missing(struct Actor *obj, u32 slot)
+s32 actor_vanish_if_slot_missing(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 status = lookup_slot(obj, slot);
+    u32 status = lookup_slot(obj, partner, kind);
     if (status == 0)
     {
         effect_spawn_at(0x1DF8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -251,7 +251,7 @@ u32 actor_vanish_if_slot_missing(struct Actor *obj, u32 slot)
 
 /* Spawns effect 0x1E01 at the actor's base position, links it to the other entry
    (with link byte 0xFF), then releases the actor. Returns 0. */
-u32 actor_link_and_release(struct Actor *obj, struct Actor *other)
+s32 actor_link_and_release(struct Actor *obj, struct Actor *other, s32 kind)
 {
     effect_spawn_at(0x1E01, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
     partner_link_update(obj, other, 0xFF);
@@ -285,13 +285,13 @@ void actor_countdown_then_timer(struct Actor *obj)
 /* Returns query_contact's result if there was contact. Otherwise `other` reacts to the party
    partner picked by obj->work.turn.side (gWorld->slots[2], or [1]): action 0x11 when `other` has a
    part slot, else 0x10. Returns 0. */
-u32 actor_link_contact_partner(struct Actor *obj, struct Actor *other, u32 arg)
+s32 actor_link_contact_partner(struct Actor *obj, struct Actor *other, s32 kind)
 {
     struct ActorPart *entry;
     struct Actor *partner;
     u32 result;
 
-    result = query_contact(obj, other, arg);
+    result = query_contact(obj, other, kind);
     if (result != 0)
     {
         return result;
@@ -306,13 +306,13 @@ u32 actor_link_contact_partner(struct Actor *obj, struct Actor *other, u32 arg)
     }
     partner = &entry->body;
     resolve_contact_action(other, partner, partner->posX / 0x100, partner->posZ / 0x100,
-                           other->part->id != -1 ? 0x11 : 0x10);
+                           other->part->id != PART_ID_MARIO ? 0x11 : 0x10);
     return 0;
 }
 
 /* Links the object to the partner it was handed (partner_link_update with mode 0xFF, no effect)
    and sets turn.time; returns 0. */
-u32 actor_set_speed_link(struct Actor *obj, struct Actor *other)
+s32 actor_set_speed_link(struct Actor *obj, struct Actor *other, s32 kind)
 {
     obj->work.turn.time = 1;
     partner_link_update(obj, other, 0xFF);
@@ -846,9 +846,9 @@ void side_walk_obj_index_zero_action4(struct Actor *obj)
 }
 
 /* Links obj to arg with mode 0xFF, then hands obj over to obj_wave_drift. Always returns 0. */
-u32 obj_lookup_part_to_drift(struct Actor *obj, struct Actor *arg)
+s32 obj_lookup_part_to_drift(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, arg, 0xFF);
+    partner_link_update(obj, partner, 0xFF);
     obj->state = obj_wave_drift;
     return 0;
 }
@@ -967,7 +967,7 @@ void obj_action2_then_fall_d408(struct Actor *obj)
 /* Links the actor to the part found by the lookup (partner_link_update, mode 0xFF), then goes on
    to the move state for its side: sides 0 to 2 each have their own move state, any other side
    goes straight to the countdown. Always returns 0. */
-u32 obj_lookup_part_pick_state(struct Actor *obj, struct Actor *part)
+s32 obj_lookup_part_pick_state(struct Actor *obj, struct Actor *part, s32 kind)
 {
     partner_link_update(obj, part, 0xFF);
     switch (obj->work.sway.step)
@@ -1603,8 +1603,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         companion->drawDepth = obj->drawDepth;
         companion->flags.bits.noShadow = 1;
         companion->state = obj_finish_if_active;
-        companion->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        companion->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(companion, obj);
         companion->handler68 = on_arrive;
         companion->attack = obj->attack;
         companion->owner = obj->owner;
@@ -1661,9 +1660,9 @@ void obj_prepare_when_index_clear(struct Actor *obj)
 
 /* Looks up the slot. If nothing is found, moves the object to obj_arc_start, stops song 0x6C,
    sets slot value 0x40 to -1 and returns 0; otherwise returns the found slot. */
-u32 obj_lookup_slot_step(struct Actor *obj, struct Actor *slot)
+s32 obj_lookup_slot_step(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot(obj, partner, kind);
 
     if (found == 0)
     {
@@ -1677,7 +1676,7 @@ u32 obj_lookup_slot_step(struct Actor *obj, struct Actor *slot)
 
 /* Runs the owner's handler68 callback if it has one, sends the owner to actor_side_walk_idle, and
    moves this object on to obj_timer_drift_left_exit. Returns 0. */
-u32 obj_owner_callback_step(struct Actor *obj)
+s32 obj_owner_callback_step(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     void (*callback)(struct Actor *) = obj->owner->handler68;
 
@@ -1713,7 +1712,7 @@ void obj_move_to_base_right(struct Actor *obj)
 
 /* Starts the object's side walk: sets vars[3] to 1 and index to 0, then hands over to
  * obj_effect_sync_bytes. */
-u32 actor_side_walk_steps(struct Actor *obj)
+s32 actor_side_walk_steps(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     obj->work.vars[3] = 1;
     obj->motionLeft = 0;
@@ -1795,14 +1794,7 @@ u32 obj_step_start_move_right(struct Actor *obj)
    hands the object to obj_copy_bytes_sprite_88. Returns 1. */
 u32 obj_store_owner_slot_flag(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.target.hero = 0;
-    }
-    else
-    {
-        obj->work.target.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.target.hero, obj);
     obj->state = obj_copy_bytes_sprite_88;
     return 1;
 }
@@ -1811,14 +1803,7 @@ u32 obj_store_owner_slot_flag(struct Actor *obj)
  * moves on to obj_init_pair_motion. Returns 1. */
 u32 obj_store_owner_slot_flag_alt(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.target.hero = 0;
-    }
-    else
-    {
-        obj->work.target.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.target.hero, obj);
     obj->state = obj_init_pair_motion;
     return 1;
 }

@@ -271,7 +271,7 @@ void hero_pair_place_action_both(void)
 /*
  * State: once hero B's animation ends, sends B to hero A's target plus A's offsets
  * (0x1E px lower, arc 0x14 above A's target, speed 0x800), starts B's action 5
- * (art 0x2000, or 0x204D when B has a pose) and moves on to hero_b_active_start_step.
+ * (art SPRITE_MARIO, or SPRITE_LUIGI when B has a pose) and moves on to hero_b_active_start_step.
  */
 void hero_b_active_place_at_a_pose(struct Actor *body)
 {
@@ -313,10 +313,7 @@ void hero_b_active_place_at_a_pose(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 5, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 5, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_JUMP);
             body_b->sprite->flags.bits.mode = 1;
         }
         body->state = hero_b_active_start_step;
@@ -536,7 +533,7 @@ void hero_pair_follow_step(struct Actor *body)
     }
     if (ACTOR_ACTIVE(body_a))
     {
-        sprite_set_action(body_a, 0xC, 0x2000, 0);
+        sprite_set_action(body_a, 0xC, SPRITE_MARIO, 0);
         body_a->sprite->flags.bits.mode = 0;
     }
     if (ACTOR_ACTIVE(body_b))
@@ -575,7 +572,7 @@ void hero_a_link_to_partner_fx(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            sprite_set_action(body_b, 0, 0x204D, 0);
+            sprite_set_action(body_b, HERO_STAND, SPRITE_LUIGI, 0);
             body_b->sprite->flags.bits.mode = 0;
         }
         body_a->statusArg.bits.value = 0;
@@ -628,7 +625,7 @@ void hero_a_active_set_targets(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            sprite_set_action(body_a, 0xB, 0x2000, 0);
+            sprite_set_action(body_a, 0xB, SPRITE_MARIO, 0);
             body_a->sprite->flags.bits.mode = 0;
         }
         body->state = hero_a_active_fx_mirror;
@@ -868,7 +865,7 @@ void hero_a_step_threshold_c16c(struct Actor *body)
     }
     if (ACTOR_ACTIVE(heroB))
     {
-        sprite_set_action(heroB, 0, 0x204D, 0);
+        sprite_set_action(heroB, HERO_STAND, SPRITE_LUIGI, 0);
         heroB->sprite->flags.bits.mode = 0;
     }
     body->state = hero_a_sprite_set_targets;
@@ -944,8 +941,8 @@ void hero_a_step_stage_fx(struct Actor *body)
 
 /*
  * Once hero A's animation has finished (sound 0x53), sends hero B and then hero A back to
- * their home positions (data->target) at speed 0x400, each in its standing pose (0x2002, or
- * 0x204F when it has a pose index) facing the way its span says, and leaves both waiting in
+ * their home positions (data->target) at speed 0x400, each in its standing pose (SPRITE_MARIO_REST, or
+ * SPRITE_LUIGI_REST when it has a pose index) facing the way its span says, and leaves both waiting in
  * enter_finish_rebuild for the walk to end.
  */
 void active_targets_hero_pair_place_finish_b(struct Actor *body)
@@ -1043,7 +1040,7 @@ void hero_a_active_clear_anim(struct Actor *body)
     }
 }
 
-/* Hero B is drawn in its pose: restart its pose animation (image 0x2000, or 0x204D when it has
+/* Hero B is drawn in its pose: restart its pose animation (image SPRITE_MARIO, or SPRITE_LUIGI when it has
  * a pose index), set the sprite's mode to 1, and hand hero A's body over to place-at-pose. */
 void hero_b_pose_anim(struct Actor *body)
 {
@@ -1052,10 +1049,7 @@ void hero_b_pose_anim(struct Actor *body)
 
     if (ACTOR_ACTIVE(&hero_b->body))
     {
-        if (body_b->part->id == -1)
-            sprite_set_action(body_b, 4, 0x2000, 0);
-        else
-            sprite_set_action(body_b, 4, 0x204D, 0);
+        HERO_SET_ACTION(body_b, HERO_WIND_UP);
         body_b->sprite->flags.bits.mode = 1;
     }
     body->state = hero_b_active_place_at_a_pose;
@@ -1078,7 +1072,7 @@ u32 pair_start_pose(struct Actor *body)
  * (bit 13 and bit 31 of the party word at +8) into the top two bits of the
  * world's mode byte and clears slot 0x53. Each hero whose mode is 2 or 4 is
  * sent to a spot below the tracked object (hero B at +0x50, hero A at +0x28
- * in X, both +0x6E in Y), plays action 0x2002 (no pose) or 0x204F and faces
+ * in X, both +0x6E in Y), plays action SPRITE_MARIO_REST (no pose) or SPRITE_LUIGI_REST and faces
  * along its span; hero B then drops its state and rebuilds. This body then
  * waits in hero_a_stop_anim.
  */

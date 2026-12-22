@@ -19,12 +19,12 @@
 #include "globals.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
+#include "actor/actor_inline.h"
 
 // The spawned child takes over two flag bits of its parent.
 static inline void part_child_flags(struct Actor *obj, struct Actor *child)
 {
-    child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+    pass_hit_flags(child, obj);
 }
 
 /* Step: hands the part to motion_begin, which starts its first motion; returns 1 (step done). */
@@ -503,7 +503,7 @@ void part_track(struct Actor *obj)
 /* Checks the part for contact. With nothing touched it lands: halves dx, clears dy and dh, sets
    its action to 1 and plays slot 0x11F, puts its owner in action 0xC and the watch state, and the part
    goes to part_offscreen. Returns the contact result (0 when it landed). */
-u32 part_check_contact(struct Actor *obj)
+s32 part_check_contact(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 contact = query_contact(obj);
     u32 ret;
@@ -588,14 +588,7 @@ void part_owner_idle_b(struct Actor *obj)
 u32 part_check_link(struct Actor *obj)
 {
     obj->part->enemyState = 0;
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = part_wait_ready_2;
     return 1;
 }

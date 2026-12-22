@@ -31,7 +31,7 @@
 /* sound played when a hero marker can't be used (the buzzer) */
 #define SE_KEY_BLOCKED 0x15F
 
-/* sprite resources of the heroes' figures (MARIO_ANIM_BASE + 3, LUIGI_ANIM_BASE + 3) */
+/* sprite resources of the heroes' figures (SPRITE_MARIO + 3, SPRITE_LUIGI + 3) */
 #define MARIO_FIG_SPRITE 0x2003
 #define LUIGI_FIG_SPRITE 0x2050
 
@@ -162,7 +162,7 @@ void world_mode_step(struct TaskNode *owner)
     else
     {
         gWorld->attackKinds = (gWorld->soloAttack & 0x7F) + 1;
-        if (gWorld->active->id == -2)
+        if (gWorld->active->id == PART_ID_LUIGI)
             gWorld->attackKinds <<= 2;
     }
     owner->fn = state_update_hero_markers;
@@ -458,8 +458,8 @@ void state_hero_fx_dispatch(struct TaskNode *owner)
 
     broIndex = ~gWorld->fig[0]->id;
     hero = &gParty->bros[broIndex];
-    hero->hp = gWorld->slots[broIndex + 6]->hp;
-    hero->bp = gWorld->slots[broIndex + 6]->bp;
+    hero->hp = gWorld->slots[broIndex + HERO_SLOT_A]->hp;
+    hero->bp = gWorld->slots[broIndex + HERO_SLOT_A]->bp;
     if (hero->hp == 0)
     {
         hero->hp = 1;
@@ -468,8 +468,8 @@ void state_hero_fx_dispatch(struct TaskNode *owner)
     {
         broIndex = ~gWorld->fig[1]->id;
         hero = &gParty->bros[broIndex];
-        hero->hp = gWorld->slots[broIndex + 6]->hp;
-        hero->bp = gWorld->slots[broIndex + 6]->bp;
+        hero->hp = gWorld->slots[broIndex + HERO_SLOT_A]->hp;
+        hero->bp = gWorld->slots[broIndex + HERO_SLOT_A]->bp;
         if (hero->hp == 0)
         {
             hero->hp = 1;

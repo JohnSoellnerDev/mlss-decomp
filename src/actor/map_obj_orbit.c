@@ -17,11 +17,11 @@
 #include "system/ram_routines.h"
 #include "agb/libagbsyscall.h"
 #include "struct/actor_part.h"
+#include "actor/actor_inline.h"
 
 static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
 {
-    child->flags77.bits.hitOnce = parent->flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = parent->flags77.bits.skipHurt;
+    pass_hit_flags(child, parent);
 }
 
 /* Once the countdown animation has finished: play action 6 with effect 0x10EE at the object, hand
@@ -41,7 +41,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
                           obj->baseZ / 0x100 + obj->work.vars[1], obj->sprite->oam.bits.flipX, 1);
         obj->child = upper;
         upper->flags78.bits.shadow = 2;
-        inherit_flags_77(obj, upper);
+        pass_hit_flags(upper, obj);
         upper->state = slide_in_step;
         upper->handler68 = on_arrive;
         upper->attack = obj->attack;
@@ -57,7 +57,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
                           obj->baseZ / 0x100 + obj->work.vars[1], obj->sprite->oam.bits.flipX, 1);
         upper->child = lower;
         lower->flags78.bits.shadow = 2;
-        inherit_flags_77(obj, lower);
+        pass_hit_flags(lower, obj);
         lower->state = slide_in_step;
         lower->handler68 = on_arrive;
         lower->attack = obj->attack;
@@ -252,8 +252,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         gOrbitRequestedAction = 0;
         obj->child = head;
         head->flags.bits.noShadow = 1;
-        head->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        head->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(head, obj);
         head->handler68 = on_arrive;
         head->attack = obj->attack;
         head->owner = obj->owner;
@@ -336,8 +335,7 @@ void map_obj_action5_spawn(struct Actor *obj)
                            obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
         holder->child = piece0;
         piece0->flags.bits.noShadow = 1;
-        piece0->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        piece0->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(piece0, obj);
         piece0->handler68 = on_arrive;
         piece0->attack = obj->attack;
         piece0->owner = obj->owner;
@@ -354,8 +352,7 @@ void map_obj_action5_spawn(struct Actor *obj)
                            obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
         piece0->child = piece1;
         piece1->flags.bits.noShadow = 1;
-        piece1->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        piece1->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(piece1, obj);
         piece1->handler68 = on_arrive;
         piece1->attack = obj->attack;
         piece1->owner = obj->owner;

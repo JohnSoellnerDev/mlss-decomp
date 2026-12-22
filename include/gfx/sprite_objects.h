@@ -2,10 +2,10 @@
 #define GUARD_GFX_SPRITE_OBJECTS_H
 
 #include "global.h"
+#include "struct/actor.h"
 
 struct BattleMap;
 
-struct Actor;
 struct MapObj;
 struct DrawNode;
 struct OamNode;
@@ -48,7 +48,7 @@ u32 hero_select_index(void);
 s32 sprite_objects_obj_show_at(void *attacker, struct Actor *victim, u32 damage);
 void display_flush(void);
 void obj_list_remove(struct Actor *obj);
-void obj_list_push_arg(struct Actor *obj, void *arg);
+void obj_list_push_arg(struct Actor *obj, ContactHandler handler);
 void obj_list_push_default(struct Actor *obj);
 void obj_start_pose(struct Actor *obj);
 void obj_update_pose(struct TaskNode *task);

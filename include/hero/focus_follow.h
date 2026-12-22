@@ -39,7 +39,7 @@ void update_layer_tiles(struct LayerTileTask *task);
 void spawn_trail_part(struct Actor *body);
 void trail_follow_partner(struct Actor *body);
 void begin_tile_update(struct Actor *body);
-u32 lookup_part_or_wait(struct Actor *body, struct Actor *arg1, u32 arg2);
+s32 lookup_part_or_wait(struct Actor *body, struct Actor *partner, s32 kind);
 u32 hero_step_start_anim6(struct Actor *body);
 u32 hero_step_start_approach(struct Actor *body);
 u32 hero_step_reset_anim2(struct Actor *body);

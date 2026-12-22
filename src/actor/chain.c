@@ -304,14 +304,7 @@ void obj_chain_wait(struct Actor *obj)
    from placing (vars[1] = 1) and moves it to obj_place_and_notify. */
 u32 obj_check_target_slot(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->work.vars[1] = 1;
     obj->state = obj_place_and_notify;
     return 1;
@@ -321,14 +314,7 @@ u32 obj_check_target_slot(struct Actor *obj)
    random 2 or 3, and the object waits for the ready action 2 state. */
 u32 step_random_wait_ready(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->work.vars[1] = (mt19937_next() & 1) + 2;
     obj->state = chain_obj_wait_ready_action2;
     return 1;
@@ -476,7 +462,7 @@ void obj_spawn_child_11c(struct Actor *obj)
         child = obj_spawn(obj->part, 0x40F4, obj->baseX / 0x100 - 12, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 16, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
-        obj_child_flags(obj, child, 0x20);
+        obj_child_flags(obj, child, 1);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -558,7 +544,7 @@ void obj_poll_anim(struct Actor *obj)
 
 /* Contact handler (handler5C) of a child object: while query_contact finds a contact, returns it. Otherwise the
  * object switches to obj_free_place_remove, stops song 0x11C and returns 0. */
-u32 obj_query_part3(struct Actor *obj)
+s32 obj_query_part3(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 contact = query_contact(obj);
 
@@ -573,7 +559,7 @@ u32 obj_query_part3(struct Actor *obj)
 
 /* End step of a child that was linked to its owner: unlinks it (partner_link_update mode 0xFF), switches it
  * to obj_free_clear_remove and stops the sound it played (song 0x11C). */
-u32 obj_unlink_end(struct Actor *obj)
+s32 obj_unlink_end(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->owner, 0xFF);
     obj->state = obj_free_clear_remove;
@@ -597,14 +583,7 @@ void obj_idle_action8(struct Actor *obj)
  * vars[3] is a random 0-2. Then it waits for its place (obj_wait_ready_place). Returns 1 (done). */
 u32 obj_random_action(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->work.vars[3] = mt19937_next() % 3;
     obj->state = obj_wait_ready_place;
     return 1;
@@ -745,7 +724,7 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             child = obj_spawn(obj->part, 0x40F8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                               obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
-            obj_child_flags(obj, child, 0x20);
+            obj_child_flags(obj, child, 1);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -828,16 +807,16 @@ void obj_arc_motion_step(struct Actor *obj)
  * partner is told to resolve the contact (action 0x13 when its slot is set,
  * 0x12 otherwise), obj switches to action 1, and obj waits 0x1E frames in
  * obj_counter_release before it moves on. */
-u32 obj_lookup_action1(struct Actor *obj, struct Actor *partner)
+s32 obj_lookup_action1(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 status = lookup_slot(obj, partner);
+    u32 status = lookup_slot(obj, partner, kind);
 
     if (status != 0)
     {
         return status;
     }
     resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           partner->part->id != -1 ? 0x13 : 0x12);
+                           partner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
     sprite_set_action(obj, 1, 0, 0);
     obj->targetX = 0x1E;
     obj->state = obj_counter_release;
@@ -977,7 +956,7 @@ void obj_wait_ready_action3(struct Actor *obj)
 
 /* Handler for an effect object's query: returns lookup_part's result. When lookup_part finds nothing
  * (0), the object switches to the 3-frame countdown state that then runs obj_countdown_then_action1. */
-u32 obj_query_effect(struct Actor *obj, struct Actor *partner, u32 kind)
+s32 obj_query_effect(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = lookup_part(obj, partner, kind);
 

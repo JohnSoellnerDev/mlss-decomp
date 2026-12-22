@@ -34,6 +34,7 @@
 #include "struct/party.h"
 #include "struct/sprite.h"
 #include "struct/obj_list_head.h"
+#include "actor/actor_inline.h"
 
 struct FrameRecTable
 {
@@ -1173,8 +1174,7 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
     child->child = src->child;
     src->child = child;
     child->mode.bits.side = src->mode.bits.side;
-    child->flags77.bits.hitOnce = src->flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = src->flags77.bits.skipHurt;
+    pass_hit_flags(child, src);
     child->attack = src->attack;
     child->owner = src->owner;
     child->state = NULL;

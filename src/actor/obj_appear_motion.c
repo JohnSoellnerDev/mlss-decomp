@@ -103,7 +103,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
     {
     case 0:
     case 1:
-        obj->owner = &gWorld->slots[followMode + 6]->body;
+        obj->owner = &gWorld->slots[followMode + HERO_SLOT_A]->body;
         obj->flags77.bits.hitOnce = 0;
         obj->flags77.bits.skipHurt = 0;
         obj_list_push_default(obj);

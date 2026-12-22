@@ -21,6 +21,7 @@
 #include "battle/battle_display.h"
 #include "system/mt19937.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 extern u8 gWaveSeqRow;
 extern u8 gWaveSeqStep;
@@ -208,7 +209,7 @@ void obj_spawn_child_from_table(struct Actor *obj)
     s32 slot;
 
     slot = gStepSequenceTable[gWaveSeqStep + gWaveSeqRow * 6];
-    target = &gWorld->slots[slot + 6]->body;
+    target = &gWorld->slots[slot + HERO_SLOT_A]->body;
     child = obj_spawn(obj->part, 0x40E8, target->part->homeX / 0x100, target->part->homeY / 0x100 + 4,
                       target->part->homeZ / 0x100, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
@@ -559,7 +560,7 @@ void obj_land_random_target(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 3, 0x40E7, 0);
-        /* gWorld->slots[6] and [7] are the two heroes */
+        /* gWorld->slots[HERO_SLOT_A] and [7] are the two heroes */
         heroA = &gWorld->slots[HERO_SLOT_A]->body;
         heroB = &gWorld->slots[HERO_SLOT_B]->body;
         if (mt19937_next() & 1)
@@ -590,7 +591,7 @@ void obj_timer_release(struct Actor *obj)
     {
         if (--obj->timer <= 0)
         {
-            if (obj->owner->part->id == -1)
+            if (obj->owner->part->id == PART_ID_MARIO)
             {
                 sprite_set_action(obj, 3, 0, 0);
             }
@@ -956,13 +957,13 @@ void obj_move_by_velocity_b(struct Actor *obj)
  * 1 sets gWorld->coinGain to 1, 2 rolls anim_bit1_chance(200) on it, anything else is a plain hit.
  * The item is released either way.
  */
-s32 wave_obj_dispatch_by_mode(struct Actor *item, struct Actor *unit)
+s32 wave_obj_dispatch_by_mode(struct Actor *item, struct Actor *unit, s32 kind)
 {
-    s32 kind = item->targetZ;
+    s32 itemKind = item->targetZ;
     s32 hp;
     s32 popupKind;
 
-    switch (kind)
+    switch (itemKind)
     {
     case 0:
         hp = menu_cursor_pos(unit->part->hp, unit->part->maxHp, 8);
@@ -972,7 +973,7 @@ s32 wave_obj_dispatch_by_mode(struct Actor *item, struct Actor *unit)
         effect_spawn_at(0xF93, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseZ / 0x100, unit);
         break;
     case 1:
-        gWorld->coinGain = kind;
+        gWorld->coinGain = itemKind;
         effect_spawn_at(0x2375, unit->baseX / 0x100, unit->baseY / 0x100, unit->baseZ / 0x100, unit);
         set_slot_value(0x2C, -1);
         break;
@@ -1026,9 +1027,9 @@ void obj_pose_action_27(struct Actor *obj)
  * link lookup's result when the object already has a link slot; otherwise returns 0 with the
  * object in its move action, switching to obj_idle_when_index_zero when the motion ends.
  */
-u32 obj_lookup_part_move(struct Actor *obj)
+s32 obj_lookup_part_move(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 linkResult = lookup_link_slot(obj);
+    u32 linkResult = lookup_link_slot(obj, partner, kind);
 
     if (linkResult != 0)
     {
@@ -1048,7 +1049,7 @@ u32 obj_lookup_part_move(struct Actor *obj)
 
 /* Clears slot 0x12B, links obj with the other wave object, spawns effect 0x2012 at obj's base
  * position (in tiles), then switches obj to obj_count_down_exit. */
-u32 obj_notify_and_show(struct Actor *obj, struct Actor *other)
+s32 obj_notify_and_show(struct Actor *obj, struct Actor *other, s32 kind)
 {
     set_slot_value(0x12B, -1);
     partner_link_update(obj, other, 0xFF);
@@ -1117,9 +1118,9 @@ void obj_random_pick_start(struct Actor *obj)
 
 /* Starts the wave object's move to its part's target, unless lookup_link_slot finds a link first
    (its result is returned then). Stops song 0x11C, sets the move speed to 0x280 and flags bit 0x20. */
-u32 obj_lookup_part_setup(struct Actor *obj)
+s32 obj_lookup_part_setup(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_link_slot(obj);
+    u32 result = lookup_link_slot(obj, partner, kind);
 
     if (result != 0)
     {
@@ -1140,7 +1141,7 @@ u32 obj_lookup_part_setup(struct Actor *obj)
 /* Handler setup for waiting at the target: clears the link to partner (mode 0xFF), takes obj off the
  * object list, puts it at its owner part's target x, plays action 8 and waits 2 frames in
  * obj_timer_end_idle. Returns 0. */
-u32 obj_setup_wait_target(struct Actor *obj, struct Actor *partner)
+s32 obj_setup_wait_target(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
     obj_list_remove(obj);
@@ -1245,10 +1246,10 @@ void obj_setup_part_motion(struct Actor *obj)
 /* Lookup state: if no slot is taken, leaves the object list and starts the rightward wave
  * (obj_wave_right): stores the start cell (dx, dy) and the offsets from it to the target part,
  * advances the phase and switches state. Otherwise returns the lookup status unchanged. */
-u32 obj_lookup_slot_start(struct Actor *obj)
+s32 obj_lookup_slot_start(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *home;
-    u32 slotStatus = lookup_slot(obj);
+    u32 slotStatus = lookup_slot(obj, partner, kind);
 
     if (slotStatus == 0)
     {
@@ -1265,7 +1266,7 @@ u32 obj_lookup_slot_start(struct Actor *obj)
 }
 
 /* Unlinks the wave from its owner (partner_link_update mode 0xFF), then moves it to obj_wave_left. */
-u32 obj_link_owner_go(struct Actor *obj)
+s32 obj_link_owner_go(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->owner, 0xFF);
     obj->state = obj_wave_left;
@@ -1285,14 +1286,7 @@ u32 obj_step_action5_notify46(struct Actor *obj)
    Returns 1. */
 u32 obj_slot_check_start(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->targetZ = 0x300;
     obj->state = obj_gravity_bounce;
     return 1;
@@ -1419,14 +1413,7 @@ u32 actor_wave_sequence_step(struct Actor *obj)
  * moves on to obj_motion_start_2. Returns 1 (done). */
 u32 obj_slot_check_b(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.target.hero = 0;
-    }
-    else
-    {
-        obj->work.target.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.target.hero, obj);
     obj->state = obj_motion_start_2;
     return 1;
 }
@@ -1672,7 +1659,7 @@ void start_anim_16_when_idle(struct Actor *obj)
 
 /* Checks the object's contact. If there is one, returns it. Otherwise stops song 0xA7, starts action 4
  * and moves the object into wait_slot_then_place, arms slot 0x55 and returns 0. */
-u32 query_or_arm_wait(struct Actor *obj)
+s32 query_or_arm_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 contact = query_contact(obj);
 
@@ -1688,7 +1675,7 @@ u32 query_or_arm_wait(struct Actor *obj)
     return 0;
 }
 
-u32 arm_wait(struct Actor *obj)
+s32 arm_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     /* Stops song 0xA7, starts sprite action 4, clears the index and moves the
        object into wait_slot_then_place, arming sound 0x55 on the way. Returns 0. */
@@ -1784,9 +1771,9 @@ void wait_slot_then_place(struct Actor *obj)
 /* Callback for a wave object that waits for its link slot: while lookup_link_slot finds none, it stops
    song 0xD2, plays animation 1 and sets its target X to 0x3C, then moves itself to timer_then_anim7 and
    its owner to wait_for_index. Returns the slot otherwise. */
-u32 obj_cb_link_or_wait(struct Actor *obj, struct Actor *b)
+s32 obj_cb_link_or_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_link_slot(obj, b);
+    u32 slot = lookup_link_slot(obj, partner, kind);
 
     if (slot == 0)
     {
@@ -1802,7 +1789,7 @@ u32 obj_cb_link_or_wait(struct Actor *obj, struct Actor *b)
 
 /* Ends the owner's pose: stops song 0xD2, runs the owner's cb68 hook if it has one, makes the owner
  * idle, detaches the owner's pose from the active list, and sends this object on to its countdown state. */
-u32 finish_owner_pose(struct Actor *obj)
+s32 finish_owner_pose(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0xD2);
     if (obj->owner->handler68 != NULL)

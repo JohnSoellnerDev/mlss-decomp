@@ -331,8 +331,6 @@ void hero_b_follow_tracked(struct Actor *body)
 }
 
 /* sprite_set_action arguments for a hero standing still, without and with a pose. */
-#define HERO_ACTION_STAND 0x2002
-#define HERO_ACTION_STAND_POSED 0x204F
 
 /* Hero B moves toward its target, carrying hero A's child along in X. On arrival an active hero A
  * starts action 3 (0x2036); hero B and hero A's child jump 0x10E pixels to the right and onto the
@@ -426,10 +424,7 @@ void hero_pair_place_both_finish_sprite(struct Actor *body)
         }
         if (ACTOR_ACTIVE(bodyB))
         {
-            if (bodyB->part->id == -1)
-                sprite_set_action(bodyB, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(bodyB, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(bodyB);
             bodyB->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyB);
             bodyB->sprite->flags.bits.mode = 0;
         }
@@ -445,10 +440,7 @@ void hero_pair_place_both_finish_sprite(struct Actor *body)
         }
         if (ACTOR_ACTIVE(bodyA))
         {
-            if (bodyA->part->id == -1)
-                sprite_set_action(bodyA, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(bodyA, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(bodyA);
             bodyA->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyA);
             bodyA->sprite->flags.bits.mode = 0;
         }
@@ -1049,7 +1041,7 @@ void hero_start_step_eighth(struct Actor *body)
 /*
  * Sets bits 6-7 of gWorld->mode.byte. If hero A is shown (ACTOR_ACTIVE), he hops 0x14 high
  * (set_motion_offsets, speed 0x800) from where he stands to that spot plus his ofsX/ofsY, then
- * plays action 5 (arg 0x2000 without a pose, 0x204D with one) with sprite mode 1. His sprite is
+ * plays action 5 (arg SPRITE_MARIO without a pose, SPRITE_LUIGI with one) with sprite mode 1. His sprite is
  * mirrored either way; next state: hero_pair_clear_anim_mirror.
  */
 void hero_a_place_targets_anim5(struct Actor *body)
@@ -1069,14 +1061,7 @@ void hero_a_place_targets_anim5(struct Actor *body)
     }
     if (ACTOR_ACTIVE(heroA))
     {
-        if (heroA->part->id == -1)
-        {
-            sprite_set_action(heroA, 5, 0x2000, 0);
-        }
-        else
-        {
-            sprite_set_action(heroA, 5, 0x204D, 0);
-        }
+        HERO_SET_ACTION(heroA, HERO_JUMP);
         heroA->sprite->flags.bits.mode = 1;
     }
     heroA->sprite->oam.bits.flipX = 1;
@@ -1320,7 +1305,7 @@ after_zero:
 }
 
 /* Once hero B's animation is done: plays sound 0x11F, B (if shown) plays pose 0x2054's follow-up
- * 0x204D, A's child is released and, if shown, sent to A's target (plus A's offsets, 8 up) with
+ * SPRITE_LUIGI, A's child is released and, if shown, sent to A's target (plus A's offsets, 8 up) with
  * set_motion_speed_aux(0, 0x66). Then waits in hero_a_child_wait_active. */
 void hero_a_child_finish_place(struct Actor *body)
 {
@@ -1334,7 +1319,7 @@ void hero_a_child_finish_place(struct Actor *body)
         set_slot_value(0x11F, -1);
         if (ACTOR_ACTIVE(body_b))
         {
-            sprite_set_action(body_b, 0, 0x204D, 0);
+            sprite_set_action(body_b, HERO_STAND, SPRITE_LUIGI, 0);
             body_b->sprite->flags.bits.mode = 0;
         }
         obj_release(body_a->child);
@@ -1617,14 +1602,7 @@ void hero_a_place_at_b_target(struct Actor *body)
     set_slot_value(0x2B, -1);
     if (ACTOR_ACTIVE(&heroA->body))
     {
-        if (bodyA->part->id == -1)
-        {
-            sprite_set_action(bodyA, 5, 0x2000, 0);
-        }
-        else
-        {
-            sprite_set_action(bodyA, 5, 0x204D, 0);
-        }
+        HERO_SET_ACTION(bodyA, HERO_JUMP);
         bodyA->sprite->flags.bits.mode = 1;
     }
     bodyA->sprite->oam.bits.flipX = 1;
@@ -1915,7 +1893,7 @@ void hero_a_step_scaled_fx(struct Actor *body)
  * State handler: once hero A's sprite animation has finished, play sound 0x53
  * (set_slot_value queues the song) and send both heroes (B first, then A) walking
  * back to their home positions stored in their BodyData. Each hero on the field
- * gets the walk action (0x204F if it has a pose, else 0x2002), faces the way it
+ * gets the walk action (SPRITE_LUIGI_REST if it has a pose, else SPRITE_MARIO_REST), faces the way it
  * walks, and then hands over to the finish-rebuild state.
  */
 void hero_pair_place_both_rebuild(void)
@@ -2135,7 +2113,7 @@ void hero_a_place_own_target_anim10(struct Actor *body)
 
 /* State handler: moves hero A on its accelerating fall back to its own target (set up with
  * set_motion_speed_aux); once it has landed it plays sound 0x65, spawns effect 0x1E where it
- * stands, takes its landing pose (action 8: 0x204D if it has a pose, else 0x2000) and hands over
+ * stands, takes its landing pose (action 8: SPRITE_LUIGI if it has a pose, else SPRITE_MARIO) and hands over
  * to hero_pair_place_both_rebuild_alt. */
 void hero_a_step_scaled_fx_pose(struct Actor *body)
 {
@@ -2165,14 +2143,7 @@ void hero_a_step_scaled_fx_pose(struct Actor *body)
         effect_spawn_at(0x1E, x, y, z, heroA);
         if (ACTOR_ACTIVE(heroA))
         {
-            if (heroA->part->id == -1)
-            {
-                sprite_set_action(heroA, 8, 0x2000, 0);
-            }
-            else
-            {
-                sprite_set_action(heroA, 8, 0x204D, 0);
-            }
+            HERO_SET_ACTION(heroA, HERO_LAND);
             heroA->sprite->flags.bits.mode = 1;
         }
         body->state = (void(*))hero_pair_place_both_rebuild_alt;

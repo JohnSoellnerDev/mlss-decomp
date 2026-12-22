@@ -22,6 +22,7 @@
 #include "hero/focus_follow.h"
 #include "system/agb_main.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 struct TileNode
 {
@@ -548,8 +549,7 @@ void start_parts_after_32(struct Actor *body)
             part->owner = body->owner;
             part->flags77.bits.hitMario = 0;
             part->flags77.bits.hitLuigi = 0;
-            part->flags77.bits.hitOnce = body->flags77.bits.hitOnce;
-            part->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
+            pass_hit_flags(part, body);
             part->attack = body->attack;
             part->part->flags110.bits.attack = body->part->flags110.bits.attack;
             part->work.vars[0] = body->work.vars[0];
@@ -699,8 +699,7 @@ void start_parts_after_16(struct Actor *body)
             part->owner = body->owner;
             part->flags77.bits.hitMario = 0;
             part->flags77.bits.hitLuigi = 0;
-            part->flags77.bits.hitOnce = body->flags77.bits.hitOnce;
-            part->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
+            pass_hit_flags(part, body);
             part->attack = body->attack;
             part->part->flags110.bits.attack = body->part->flags110.bits.attack;
             part->work.vars[0] = body->work.vars[0];
@@ -942,12 +941,12 @@ void begin_tile_update(struct Actor *body)
 
 /* Saves the hero's current state as its sub-state, then looks up the part. If nothing is found, the hero waits in
    run_sub_state, which keeps running the saved sub-state until the state changes. Returns the lookup result. */
-u32 lookup_part_or_wait(struct Actor *body, struct Actor *arg1, u32 arg2)
+s32 lookup_part_or_wait(struct Actor *body, struct Actor *partner, s32 kind)
 {
     u32 found;
 
     body->savedState = body->state;
-    found = lookup_part(body, arg1, arg2);
+    found = lookup_part(body, partner, kind);
     if (found == 0)
         body->state = run_sub_state;
     return found;

@@ -16,6 +16,7 @@
 #include "gfx/sprite_objects.h"
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
+#include "actor/actor_inline.h"
 
 /* The hop this actor flies in (height speed in targetH, gravity vars[3]). On landing it
  * plays action 3 and walks at speed 0x180 to 48 px beside the owner's part, back on the ground
@@ -100,11 +101,11 @@ void actor_spawn_child_4072(struct Actor *obj)
     {
         if (obj->work.aim.hero == 1)
         {
-            sprite_set_action(obj, 4, 0x2000, 0);
+            sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
         }
         else
         {
-            sprite_set_action(obj, 4, 0x204D, 0);
+            sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
         }
         child = obj_spawn(obj->part, 0x4072, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                           obj->sprite->oam.bits.flipX, 1);
@@ -156,9 +157,9 @@ void actor_aim_and_count(struct Actor *obj)
         s32 curve;
 
         if (obj->targetY == 1)
-            sprite_set_action(obj, 5, 0x2000, 0);
+            sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
         else
-            sprite_set_action(obj, 5, 0x204D, 0);
+            sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
         if (obj->targetX > 1)
             obj->state = actor_jump_to_target_a;
         else if (obj->targetX == 1)
@@ -341,9 +342,9 @@ void obj_jump_arc(struct Actor *obj)
         if (obj->timer > obj->work.arc.frames)
         {
             if (obj->targetY == 1)
-                sprite_set_action(obj, 4, 0x2000, 0);
+                sprite_set_action(obj, HERO_WIND_UP, SPRITE_MARIO, 0);
             else
-                sprite_set_action(obj, 4, 0x204D, 0);
+                sprite_set_action(obj, HERO_WIND_UP, SPRITE_LUIGI, 0);
             obj->targetX--;
             obj->posZ = 0;
             obj->state = actor_aim_and_count;
@@ -434,11 +435,11 @@ void obj_jump_setup(struct Actor *obj)
         partner_link_update(obj, obj->owner, 0xFF);
         if (obj->targetY == 1)
         {
-            sprite_set_action(obj, 5, 0x2000, 0);
+            sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
         }
         else
         {
-            sprite_set_action(obj, 5, 0x204D, 0);
+            sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
         }
         apex = 0x40;
         obj->targetZ = apex;
@@ -558,16 +559,16 @@ void obj_land_pose_link(struct Actor *obj)
         struct Actor *owner = obj->owner;
 
         resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               owner->part->id != -1 ? 0x13 : 0x12);
+                               owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
         sprite_set_action(obj, 6, 0x4071, 0);
         obj->state = wait_for_index;
     }
 }
 
 /* Returns the slot lookup_slot finds for obj. If there is none, sets obj's aim.hero to 1 and returns 0. */
-u32 obj_find_slot(struct Actor *obj, u32 slot)
+s32 obj_find_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot(obj, partner, kind);
 
     if (found != 0)
     {
@@ -590,7 +591,7 @@ void jump_obj_pose_active_idle(struct Actor *obj)
 
 /* Checks the object for contact with other (query_contact, kind). If something is found, returns it.
  * Otherwise the object waits for its index (wait_for_index) and returns 0. */
-u32 obj_query_part_then_idle(struct Actor *obj, u32 other, u32 kind)
+s32 obj_query_part_then_idle(struct Actor *obj, struct Actor *other, s32 kind)
 {
     u32 result = query_contact(obj, other, kind);
 
@@ -603,7 +604,7 @@ u32 obj_query_part_then_idle(struct Actor *obj, u32 other, u32 kind)
 }
 
 /* Unlinks obj from its owner (partner_link_update mode 0xFF), then moves obj on to obj_index_zero_timer. */
-u32 obj_link_owner_then_wait(struct Actor *obj)
+s32 obj_link_owner_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->owner, 0xFF);
     obj->state = obj_index_zero_timer;
@@ -651,14 +652,7 @@ void obj_pick_random_target(struct Actor *obj)
  * object to actor_wait_ready_show_sprite. Always returns 1. */
 u32 obj_check_owner_slot(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = actor_wait_ready_show_sprite;
     return 1;
 }
@@ -842,12 +836,12 @@ void obj_arc_descend(struct Actor *obj)
 
 /* Stops song 0x111, then looks up the part for obj. If it is found, returns it. Otherwise the object
    falls to idle (obj_fall_to_idle) and 0 is returned. */
-u32 obj_lookup_part_then_wait(struct Actor *obj, u32 a, u32 b)
+s32 obj_lookup_part_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result;
 
     sound_stop_song(0x111);
-    result = lookup_part(obj, a, b);
+    result = lookup_part(obj, partner, kind);
     if (result != 0)
     {
         return result;
@@ -857,7 +851,7 @@ u32 obj_lookup_part_then_wait(struct Actor *obj, u32 a, u32 b)
 }
 
 /* Links obj to its owner (partner_link_update mode 0xFF), then hands obj over to obj_arc_descend. */
-u32 obj_link_owner_then_descend(struct Actor *obj)
+s32 obj_link_owner_then_descend(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->owner, 0xFF);
     obj->state = obj_arc_descend;
@@ -898,15 +892,15 @@ u32 step_goto_set_action2(struct Actor *obj)
 }
 
 /* Stops song 0x81, then returns the result of lookup_part for obj with the same a and b. */
-u32 obj_notify_lookup_part(struct Actor *obj, u32 a, u32 b)
+s32 obj_notify_lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_part(obj, a, b);
+    return lookup_part(obj, partner, kind);
 }
 
 /* Stops the current song, links the partner to this object, then moves to wait_for_index. Always returns
  * 0. */
-u32 obj_link_other_then_idle(struct Actor *obj, struct Actor *partner)
+s32 obj_link_other_then_idle(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     partner_link_update(obj, partner, 0xFF);

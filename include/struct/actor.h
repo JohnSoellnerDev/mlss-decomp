@@ -357,6 +357,12 @@ union ActorWork
     } flee;
 };
 
+struct Actor;
+
+/* What obj does when it touches partner; kind: how (search_frame_pairs). Returns 0 when obj is to leave the
+ * list of active objects, -1 when nothing else is to happen; else handlers[0] runs, too. */
+typedef s32 (*ContactHandler)(struct Actor *obj, struct Actor *partner, s32 kind);
+
 /* A battle object (0xD0 bytes): positions are 8.8 fixed point, Z is the height. */
 struct Actor
 {
@@ -402,10 +408,10 @@ struct Actor
     u8 filler4A[0x4C - 0x4A];
     void (*state)(struct Actor *);
     void (*savedState)(struct Actor *);
-    void *handler54;
+    void (*handler54)(struct Actor *);
     /* contact handlers: [0] runs on every contact (the link handler), [1..3] are picked by the touching
      * part's index (obj_run_part) */
-    void *handlers[4];
+    ContactHandler handlers[4];
     void (*handler68)(struct Actor *); /* pool objects: run with the object when it is released (0: none) */
     const struct Attack *attack; /* the one it is carrying out; its extra objects get it, too */
     u16 unk70;

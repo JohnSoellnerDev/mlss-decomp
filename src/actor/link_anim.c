@@ -24,6 +24,7 @@
 #include "battle/partner_contact.h"
 #include "system/mt19937.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 // Spawns effect `id` at the object's base position (each axis divided by 0x100).
 static inline void place_effect_at_base(struct Actor *obj, u32 id)
@@ -315,7 +316,7 @@ extern u8 gModeCounter;
 extern u32 gSpotSide;
 extern u8 gPartnerSlotIndex;
 extern struct Actor *gLinkShotTarget;
-extern u32 gPartnerShotPtr;
+extern struct Actor *gPartnerShotPtr;
 extern s32 gLinkOffsetX[];
 extern s32 gLinkOffsetH[];
 
@@ -409,8 +410,7 @@ void spawn_child_4025_adopt(struct Actor *obj)
     }
     hitCheck->owner = parentBody->owner;
     hitCheck->attack = parentBody->attack;
-    hitCheck->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-    hitCheck->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+    pass_hit_flags(hitCheck, obj);
     hitCheck->sprite->flags.bits.mode = 0;
     hitCheck->state = link_actor_if_free;
     hitCheck->timer = 30;
@@ -452,7 +452,6 @@ void ramp_values_then_remove(struct Actor *obj)
     s32 pa;
     s32 pb;
     struct OamAffineParams *affine;
-    s32 pc;
 
     update_positions_to_target(obj);
     if (--obj->timer <= 18)
@@ -539,7 +538,6 @@ s32 update_positions_to_target(struct Actor *obj)
     s32 dist;
     s32 cosScaled;
     s32 sinScaled;
-    s32 negSin;
     struct OamAffineParams *affine;
     s32 pathLength;
     s32 startX;
@@ -696,11 +694,11 @@ void tick_mode_and_remove_when_low(struct Actor *shot)
  * shot (sprites 0x402C, 0x402D, 0x402E); the fourth one bursts it (effect 0x2A32, sound 0x3B)
  * and releases it, returning 0. Returns -1 while it lives on.
  */
-s32 slot_step_or_remove(struct Actor *shot, struct Actor *hero)
+s32 slot_step_or_remove(struct Actor *shot, struct Actor *hero, s32 kind)
 {
     s32 result;
 
-    result = lookup_slot(shot, hero);
+    result = lookup_slot(shot, hero, kind);
     if (result != 0)
         return result;
     if (--shot->timer <= 0)
@@ -806,7 +804,7 @@ void pick_side_random_then_anim(struct Actor *obj)
                 tries++;
                 hero++;
                 hero &= 1;
-            } while (gWorld->slots[hero + 6]->body.part->hp == 0 && tries <= 2);
+            } while (gWorld->slots[hero + HERO_SLOT_A]->body.part->hp == 0 && tries <= 2);
             if (tries > 2)
                 hero = 0;
             obj->work.turn.side = hero;
@@ -865,7 +863,7 @@ void spawn_child_4030_with_nodes(struct Actor *obj)
 /* Starts a link shot from obj: once the shot is in the list (lookup_slot), it's removed from the
    previous shot's children, placed at the main object's position and aimed at a sprite picked at
    random from the other slots (gLinkShotTarget). Its callback flies it there. */
-u32 slot_place_and_move(struct Actor *obj, u32 other)
+s32 slot_place_and_move(struct Actor *obj, struct Actor *other, s32 kind)
 {
     s32 speed = 0x200;
     u32 found;
@@ -886,11 +884,11 @@ u32 slot_place_and_move(struct Actor *obj, u32 other)
     u16 *velX;
     s32 *posH;
 
-    found = lookup_slot(obj, other);
+    found = lookup_slot(obj, other, kind);
     if (found != 0)
         return found;
     gPartnerShotPtr = other;
-    if (((struct Actor *)other)->part->id == -1)
+    if (other->part->id == PART_ID_MARIO)
         gPartnerSlotIndex = found;
     else
         gPartnerSlotIndex = 1;
@@ -956,12 +954,12 @@ void set_pose_halfword_and_link(struct Actor *obj)
     obj->sprite->rotation += 0x1200;
     if (obj->motionLeft == 0)
     {
-        shooter = &gWorld->slots[gPartnerSlotIndex + 6]->body;
+        shooter = &gWorld->slots[gPartnerSlotIndex + HERO_SLOT_A]->body;
         if (gLinkShotTarget != NULL)
         {
             target = gLinkShotTarget;
             resolve_contact_action(shooter, target, target->posX / 0x100, target->posZ / 0x100,
-                                   (shooter->part->id != -1) ? 0x13 : 0x12);
+                                   (shooter->part->id != PART_ID_MARIO) ? 0x13 : 0x12);
         }
         set_slot_value(0xCC, -1);
         effect_spawn_at(0x2A76, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -1164,7 +1162,7 @@ void start_child_at_main(struct Actor *obj)
             child->motionSpeed = 0x300;
             child->motionStart = 0;
             start_motion(child);
-            if (obj->owner->part->id == -1)
+            if (obj->owner->part->id == PART_ID_MARIO)
                 child->u.dx = 0;
             else
                 child->u.dx = 1;
@@ -1303,7 +1301,7 @@ void remove_object(struct Actor *obj)
 /* Destroys a sprite entry: spawns effect 0x2A7E at its position (in whole pixels), links it to partner with
  * flag 0xFF, takes it off the list and releases it, then releases every child of its owner marked 0x2222.
  * Returns 0. */
-u32 destroy_sprite_entry(struct Actor *obj, void *partner)
+s32 destroy_sprite_entry(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *child;
 
@@ -1371,7 +1369,7 @@ void snap_to_world_slot(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        struct ActorPart *hero = gWorld->slots[obj->work.turn.side + 6]->body.part;
+        struct ActorPart *hero = gWorld->slots[obj->work.turn.side + HERO_SLOT_A]->body.part;
 
         obj->posX = hero->homeX + 0x3800;
         obj->posY = hero->homeY + 0x200;
@@ -1434,7 +1432,7 @@ void anim0_clear_cb_if_active_b(struct Actor *obj)
 }
 
 /* Callback that always returns -1. Set as the linked child's unk58 handler, where -1 means no animation. */
-s32 actor_link_anim_minus1(void)
+s32 actor_link_anim_minus1(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return -1;
 }
@@ -1561,12 +1559,12 @@ u32 set_cb_random_anim_mode(struct Actor *obj)
 /* Tries to find a free slot for obj with lookup_slot. If none is found, takes obj off its list, clears
  * slot 0xE3, spawns effect 0x2AA6 at obj's position (pixels), releases obj, and sets its main object's
  * phase timer to 1 and unk113 to 1. Returns -1 in that case, else the slot lookup's result. */
-u32 check_and_place(struct Actor *obj, struct Actor *slot)
+s32 check_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *part;
     u32 result;
 
-    result = lookup_slot(obj, slot);
+    result = lookup_slot(obj, partner, kind);
     if (result != 0)
     {
         return result;

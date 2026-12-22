@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/actor.h"
 #include "struct/sprite.h"
-#include "struct/flags78_bits.h"
 #include "struct/actor_part.h"
 #include "struct/draw_node.h"
 #include "struct/sprite_node.h"
@@ -22,6 +21,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "struct/task_node.h"
+#include "actor/actor_inline.h"
 
 /* Drops the object towards its base point: the x/y offsets lose 3/256 each frame, the height
    offset moves by dhStep. Once it is down to the base height it fires its aimed shot pair
@@ -81,8 +81,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
         child->child = obj->child;
         obj->child = child;
         child->flags78.bits.shadow = 1;
-        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(child, obj);
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -136,8 +135,7 @@ void obj_timed_spawn_child(struct Actor *obj)
         child->child = obj->child;
         obj->child = child;
         child->flags.bits.noShadow = 1;
-        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(child, obj);
         child->state = obj_begin_fall_to_owner_alt;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -227,8 +225,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     child->child = obj->child;
     obj->child = child;
     child->flags78.bits.shadow = 1;
-    child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+    pass_hit_flags(child, obj);
     child->state = obj_begin_fall_to_owner;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
@@ -424,8 +421,7 @@ void obj_spawn_aimed_child_pair(struct Actor *obj)
     child->drawGroup = 0xFF;
     child->owner = owner;
     child->flags78.bits.shadow = 2;
-    child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+    pass_hit_flags(child, obj);
     child->attack = obj->attack;
     obj_list_push_arg(child, NULL);
     child->state = obj_child_trail_update;
@@ -511,9 +507,9 @@ void fx_task_tick_release(struct TaskNode *task)
 /* Checks the object against a slot. When the lookup finds nothing, the object bounces back: its
  * horizontal speed is reversed and halved, its vertical speed and height offset are cleared, it
  * falls with the offscreen-FX state and plays action 0. Returns what lookup_slot returned. */
-u32 obj_slot_found_recoil(struct Actor *obj, u32 slot)
+s32 obj_slot_found_recoil(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot(obj, partner, kind);
 
     if (found == 0)
     {
@@ -604,9 +600,9 @@ void obj_float_offscreen_finish(struct Actor *obj)
 /* Looks for a free slot for obj. If none is found (result 0), the object recoils: its horizontal
  * speed reverses at half strength, its vertical speed and height speed stop, its child gets an
  * 8-frame timer, and it switches to obj_float_offscreen_finish. Returns the lookup result. */
-u32 obj_slot_found_recoil_kids(struct Actor *obj, struct Actor *slot)
+s32 obj_slot_found_recoil_kids(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot(obj, partner, kind);
 
     if (found == 0)
     {

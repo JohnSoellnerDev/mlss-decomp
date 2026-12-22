@@ -176,7 +176,7 @@ u32 obj_choose_state_by_stored_x(struct Actor *obj)
 }
 
 /* Callback that always answers 1 (done). Used as the object's callback5C when nothing else needs doing. */
-u32 callback_return_1(void)
+s32 callback_return_1(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return 1;
 }
@@ -702,11 +702,11 @@ void obj_place_by_owner_kind(struct Actor *part)
    object embedded at data + 8) at the chain speed for its kind, effect 0x2661 appears on the hitter,
    sprite bit 6 of unk11 is cleared and the part counts down in obj_phase_countdown. Returns
    lookup_slot's result. */
-u32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter)
+s32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter, s32 kind)
 {
     u32 result;
 
-    result = lookup_slot(part, hitter);
+    result = lookup_slot(part, hitter, kind);
     if (result == 0)
     {
         struct ActorPart *data = part->part;
@@ -1064,7 +1064,7 @@ void obj_link_owner_part(struct Actor *obj)
     if (obj->child == NULL)
     {
         resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               obj->owner->part->id != -1 ? 0x13 : 0x12);
+                               obj->owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
         obj->jumpInit = 0x1B45;
         obj->state = obj_place_scene_target;
         set_slot_value(0xAD, -1);
@@ -1116,9 +1116,9 @@ void world_set_link_callback(void (*callback)(struct Actor *obj))
 
 /* Returns the link slot that obj can use. When there is none, obj's state becomes obj_place_scene_anim_c
  * (it is placed in the scene instead) and 0 is returned. */
-u32 obj_link_or_cancel(struct Actor *obj)
+s32 obj_link_or_cancel(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_link_slot(obj);
+    u32 slot = lookup_link_slot(obj, partner, kind);
     if (slot != 0)
     {
         return slot;
@@ -1128,7 +1128,7 @@ u32 obj_link_or_cancel(struct Actor *obj)
 }
 
 /* Empty callback for a scene object's handler slot: does nothing and returns 0. */
-u32 callback_return_0(struct Actor *obj)
+s32 callback_return_0(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return 0;
 }
@@ -1745,7 +1745,7 @@ void obj_place_sprite_part(struct Actor *obj)
    above 2, a part is placed into its slot from the world's motion table; the object then flies
    from its position to that part's target in a straight line (one step per 0x280 of distance,
    in 24.8 fixed point) through obj_motion_step_b. */
-u32 obj_query_contact_step(struct Actor *obj, struct Actor *other, u32 kind)
+s32 obj_query_contact_step(struct Actor *obj, struct Actor *other, s32 kind)
 {
     struct ActorPart *part;
     const struct BattleEntry *battle;
@@ -1821,13 +1821,13 @@ void obj_stop_anim_clear_cb(struct Actor *obj)
 /* Looks for a link slot between obj and other. If there is none, marks other's part as busy (bit 7 of its
    body's mode and bit 5 of its flags77), sends obj to obj_scene_move_or_stop to wait, and returns 0; otherwise
    returns the slot it found. */
-u32 obj_link_flag_set(struct Actor *obj, struct Actor *other)
+s32 obj_link_flag_set(struct Actor *obj, struct Actor *other, s32 kind)
 {
     s32 frame = 0x10;
     u32 slot;
     struct ActorPart *part;
 
-    slot = lookup_link_slot(obj, other);
+    slot = lookup_link_slot(obj, other, kind);
     if (slot == 0)
     {
         part = other->part;

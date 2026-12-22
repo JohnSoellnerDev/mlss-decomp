@@ -12,7 +12,6 @@
 #include "struct/world.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
-#include "struct/flags78_bits.h"
 #include "struct/item_entry.h"
 #include "struct/actor_part.h"
 #include "struct/frame_rec.h"
@@ -76,7 +75,7 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
 
     part = obj->owner->part;
     /* the hero parts sit side by side; the first one's partner field is -1 */
-    if (part->id == -1)
+    if (part->id == PART_ID_MARIO)
     {
         heroA = part;
         heroB = part + 1;
@@ -175,7 +174,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         sound_stop_song(0x126);
         obj->owner->state = NULL;
         data = obj->owner->part;
-        if (data->id == -1)
+        if (data->id == PART_ID_MARIO)
         {
             partA = data;
             partB = data + 1;
@@ -316,7 +315,7 @@ void obj_timer_release_child_start_motion(struct Actor *obj)
  * in data->enemyState (0x80 | id, or 0xFF when the party has none). The pick is weighted: each
  * owned kind replaces the earlier pick with odds weight / (sum of weights so far), weights 70, 25
  * and 5. Then it runs the owner's handler68 and drops the hit object back to the ground. */
-u32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit)
+s32 obj_random_slot_link_then_next(struct Actor *obj, struct Actor *hit, s32 kind)
 {
     s32 item = -1;
     u32 totalWeight = 0;
@@ -629,7 +628,7 @@ void obj_state_spawn_child(struct Actor *obj)
                              1); /* bit 6: flipped */
             obj->child = item;
             item->flags78.bits.shadow = 0;
-            copy_flags77_bits(obj, item);
+            pass_hit_flags(item, obj);
             item->state = obj_begin_jump_to_data;
             item->handler68 = on_arrive;
             item->attack = obj->attack;
@@ -699,7 +698,7 @@ void obj_begin_move_pair(struct Actor *obj)
     s32 *pLast;
     s32 *pTargetH;
 
-    if (owner_data->id == -1)
+    if (owner_data->id == PART_ID_MARIO)
     {
         first = owner_data;
         second = owner_data + 1;
@@ -792,7 +791,7 @@ void obj_timer_release_move_pair(struct Actor *obj)
             sound_stop_song(0x11A);
             obj_list_remove(obj);
             data = obj->owner->part;
-            if (data->id == -1)
+            if (data->id == PART_ID_MARIO)
             {
                 first = data;
                 second = data + 1;
@@ -851,18 +850,18 @@ void obj_state_idle_if_unlinked(struct Actor *obj)
 }
 
 /* Stops the 0x11A sound (the one the actor plays while it waits), then looks up a and b on the object. */
-u32 part_lookup_clear_11a(struct Actor *obj, u32 a, u32 b)
+s32 part_lookup_clear_11a(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11A);
-    return lookup_part(obj, a, b);
+    return lookup_part(obj, partner, kind);
 }
 
 /* Stops sound 0x11A (started by obj_timer_begin_move_to_data) and unlinks obj from partner. Used as the
    handler58 callback. */
-u32 part_unlink_clear_11a(struct Actor *obj, struct Actor *partner, u32 mode)
+s32 part_unlink_clear_11a(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11A);
-    return partner_link_update(obj, partner, mode);
+    return partner_link_update(obj, partner, kind);
 }
 
 /* Waits until the object is unlinked (link == 0), then stops song 0x11C, starts action 0x11 when the
@@ -873,7 +872,7 @@ void obj_wait_link_then_timer(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x11C);
-        sprite_set_action(obj, obj->owner->part->id != -1 ? 0x11 : 0xF, 0, 0);
+        sprite_set_action(obj, obj->owner->part->id != PART_ID_MARIO ? 0x11 : 0xF, 0, 0);
         obj->timer = obj->work.args.delay;
         obj->state = obj_timer_begin_move_to_data;
     }
@@ -881,7 +880,7 @@ void obj_wait_link_then_timer(struct Actor *obj)
 
 /* Ends the object's state (it goes to obj_finish_now) and gives back the item it holds, if any: the
    item's count goes up by one and enemyState is cleared. Used when a stolen item is released early. */
-s32 obj_unlink_release_code(struct Actor *obj)
+s32 obj_unlink_release_code(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     obj->state = obj_finish_now;
     if (obj->part->enemyState & 0x80)
@@ -969,10 +968,10 @@ void obj_action8_slot126_timer(struct Actor *obj)
 
 /* Stops sound 0x11C, then looks up obj's link slot with lookup_link_slot. Used as a handler60
    callback. */
-u32 link_slot_lookup_clear_11c(struct Actor *obj, u32 a, u32 b)
+s32 link_slot_lookup_clear_11c(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x11C);
-    return lookup_link_slot(obj, a, b);
+    return lookup_link_slot(obj, partner, kind);
 }
 
 /* Once the object has no link, starts its partner's action (6 when the owner has a partner, else 4),
@@ -981,7 +980,7 @@ void obj_partner_action_timer(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        sprite_set_action(obj, obj->owner->part->id != -1 ? 6 : 4, 0, 0);
+        sprite_set_action(obj, obj->owner->part->id != PART_ID_MARIO ? 6 : 4, 0, 0);
         sound_stop_song(0x11C);
         obj->timer = obj->work.args.delay;
         obj->state = obj_timer_move_to_owner_then_f358;
@@ -1337,7 +1336,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
             routine = fx_tick_move_records;
             goto start;
         case 8:
-            if (owner->part->id == -2)
+            if (owner->part->id == PART_ID_LUIGI)
                 cursor += 2;
             tile = SPRITE_ID(owner->sprite);
             attr = owner->sprite->anim;
@@ -3508,9 +3507,6 @@ void view_model_project_faces(struct ViewModel *model, u32 *slotCounter)
     s32 f;
     u32 addRB;
     u32 addG;
-    u32 page;
-    u32 slotAddr;
-    vu16 *cell;
     u16 *paletteBuf;
     s32 pos[3];
 
@@ -5623,7 +5619,6 @@ u32 start_window_buffer(s32 dmaChannel, u32 layers)
     vu16 *winV;
     u32 started;
     void *lineTable;
-    u32 vblankCbOffset;
 
     lineTable = gWindowLineTable;
     if (lineTable != NULL)

@@ -19,7 +19,7 @@ void start_script_step(struct Actor *body);
 void move_base_toward_target(struct Actor *body);
 void swing_then_draw(struct Actor *body);
 void place_members_on_orbit(struct Actor *body);
-u32 link_to_partner_fx(struct Actor *body, struct Actor *partner, u32 mode);
+s32 link_to_partner_fx(struct Actor *body, struct Actor *partner, s32 kind);
 void end_anim_when_active(struct Actor *body);
 void end_anim_when_active_b(struct Actor *body);
 void settle_members_then_orbit(struct Actor *body);

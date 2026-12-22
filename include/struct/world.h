@@ -26,6 +26,9 @@ struct Sprite;
 /* World.slots[] entries of the two heroes; 0-5 are the party slots before them */
 #define HERO_SLOT_A 6
 #define HERO_SLOT_B 7
+/* The bro of a hero (ActorPart), by his place among the heroes' figures or by his slot */
+#define OTHER_HERO(part) (gWorld->fig[(part)->id + 2])
+#define OTHER_HERO_SLOT(part) (gWorld->slots[(part)->id + HERO_SLOT_B + 1])
 
 /* The blocks of the battle menu (World.command) */
 enum BattleCommand

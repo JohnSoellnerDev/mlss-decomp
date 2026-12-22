@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
-#include "struct/flags78_bits.h"
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "actor/actor_motion.h"
@@ -108,7 +107,7 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
                               obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             child->flags78.bits.shadow = 4;
-            copy_flags77_bits(obj, child);
+            pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -300,9 +299,9 @@ void obj_timer_move_part_target(struct Actor *obj)
 /* Handler for a charging attacker (its handler60 while it dashes, see obj_timer_move_sprite). If
  * lookup_link_slot finds a link, returns it. Otherwise plays action 1, starts a 20-frame timer and
  * moves on to obj_timer_move_part_target, returning 0. */
-u32 obj_lookup_part_b_then_state(struct Actor *obj, struct Actor *b)
+s32 obj_lookup_part_b_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    register u32 found asm("r4") = lookup_link_slot(obj, b);
+    register u32 found asm("r4") = lookup_link_slot(obj, partner, kind);
 
     if (found != 0)
         return found;
@@ -315,7 +314,7 @@ u32 obj_lookup_part_b_then_state(struct Actor *obj, struct Actor *b)
 
 /* Linked to its owner: the actor steps onto its part's target (action 5, absolute position)
  * and waits 10 frames before obj_timer_place_sprite_index_zero takes over. */
-u32 obj_link_owner_move_part(struct Actor *obj)
+s32 obj_link_owner_move_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->owner, 0xFF);
     sprite_set_action(obj, 5, 0, 0);
@@ -349,7 +348,7 @@ void obj_timer_place_sprite_index_zero(struct Actor *obj)
 
 /* Contact handler (handler5C) of a part: returns the contact query_contact finds. When there is none, the
  * part releases itself and returns 0. */
-u32 obj_query_part_finish(struct Actor *obj, struct Actor *other, u32 kind)
+s32 obj_query_part_finish(struct Actor *obj, struct Actor *other, s32 kind)
 {
     u32 result = query_contact(obj, other, kind);
 
@@ -362,7 +361,7 @@ u32 obj_query_part_finish(struct Actor *obj, struct Actor *other, u32 kind)
 }
 
 /* Unlinks obj from its owner (partner_link_update mode 0xFF). Used as a handler: returns 0. */
-u32 obj_link_owner(struct Actor *obj)
+s32 obj_link_owner(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->owner, 0xFF);
     return 0;
@@ -403,9 +402,9 @@ void actor_idle_reset_alt(struct Actor *obj)
 
 /* If lookup_slot finds the slot, return it. Otherwise spawn the 0xD82 effect at the actor's
  * position, release the actor and stop song 0x58. */
-u32 actor_lookup_or_remove(struct Actor *obj, struct Actor *slot)
+s32 actor_lookup_or_remove(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot(obj, partner, kind);
 
     if (found != 0)
     {
@@ -419,7 +418,7 @@ u32 actor_lookup_or_remove(struct Actor *obj, struct Actor *slot)
 
 /* Unlinks the object from its owner (partner_link_update, mode 0xFF), then switches it to
  * actor_drift_left_release. */
-u32 obj_pair_link_state(struct Actor *obj)
+s32 obj_pair_link_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->owner, 0xFF);
     obj->state = actor_drift_left_release;
@@ -496,14 +495,7 @@ u32 actor_init_side_mode(struct Actor *obj)
     {
         obj->work.turn.action = 9;
     }
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.turn.side = 0;
-    }
-    else
-    {
-        obj->work.turn.side = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.turn.side, obj);
     obj->state = actor_action_from_a4_notify;
     return 1;
 }
@@ -619,7 +611,7 @@ void actor_spawn_motion_child(struct Actor *obj)
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags78.bits.shadow = 6;
-        copy_flags77_bits(obj, child);
+        pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -812,7 +804,7 @@ void actor_spawn_counted_child(struct Actor *obj)
                               obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             child->flags.bits.noShadow = 1;
-            copy_flags77_bits(obj, child);
+            pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -957,7 +949,7 @@ void actor_start_motion_to_part(struct Actor *obj)
 
 /* Partner-contact handler: spawns the link effect at the partner, links the actor to it, then
    either goes to the release countdown (targetX set: the last round) or back to the action step. */
-u32 actor_link_partner_then_step(struct Actor *obj, struct Actor *partner)
+s32 actor_link_partner_then_step(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     effect_spawn_at(0x1C4A, partner->baseX / 0x100, partner->baseY / 0x100, partner->baseZ / 0x100, obj);
     partner_link_update(obj, partner, 0xFF);
@@ -1030,9 +1022,9 @@ void actor_action8_or_10_timer(struct Actor *obj)
 
 /* Waits for a slot: returns the slot lookup_slot finds. If there is none, the actor moves on to
  * actor_plan_arc_path and returns 0. */
-u32 actor_wait_for_slot(struct Actor *obj, u32 slot)
+s32 actor_wait_for_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot(obj, partner, kind);
     if (found == 0)
     {
         obj->state = actor_plan_arc_path;
@@ -1046,7 +1038,7 @@ u32 actor_wait_for_slot(struct Actor *obj, u32 slot)
 
 /* Impact of the actor's attack: spawns effect 0x1C19 at its owner's part, plays sound 0x40, hits
  * each of the two heroes that is in play (partner_link_update), then removes itself. */
-u32 actor_unlink_partners_and_release(struct Actor *obj)
+s32 actor_unlink_partners_and_release(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *part;
     struct ActorPart *entryA;

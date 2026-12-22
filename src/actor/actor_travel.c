@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/flags78_bits.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/sys.h"
@@ -23,6 +22,7 @@
 #include "effect/particle_points.h"
 #include "battle/partner_contact.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 /* Once the current animation has finished: sets owner-state flag 0x40000000 (both copies), plays
  * action 6 (looping) and sound 0x9D, and spawns object 0x405A at the actor's position, facing the
@@ -381,8 +381,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
 
         shot->attack = obj->attack;
         obj_list_push_arg(shot, NULL);
-        shot->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        shot->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(shot, obj);
         shot->state = place_effect_and_remove;
     }
 }
@@ -673,7 +672,7 @@ void wait_then_spawn_walker(struct Actor *obj)
         walker->state = walk_then_spawn_home;
 
         firstData = obj->owner->part;
-        if (firstData->id == -2)
+        if (firstData->id == PART_ID_LUIGI)
             firstData = firstData - 1;
         secondData = firstData + 1;
         dy = -0x20;
@@ -1402,9 +1401,9 @@ void arm_wait_by_mode(struct Actor *obj, u32 defaultTimer)
         break;
     }
     obj->timer = defaultTimer;
-    if (owner->part->id == -1)
+    if (owner->part->id == PART_ID_MARIO)
         motion_timed(obj, 2, 8);
-    if (owner->part->id == -2)
+    if (owner->part->id == PART_ID_LUIGI)
         motion_timed(obj, 6, 8);
     obj->savedState = set_action_by_mode;
 }
@@ -1444,9 +1443,9 @@ void arm_timed_motion_art2_v12(struct Actor *obj)
 void arm_slot_motions(struct Actor *obj)
 {
     obj->timer = 0x18;
-    if (obj->owner->part->id == -1)
+    if (obj->owner->part->id == PART_ID_MARIO)
         motion_timed(obj, 4, 0);
-    if (obj->owner->part->id == -2)
+    if (obj->owner->part->id == PART_ID_LUIGI)
         motion_timed(obj, 6, 0);
     obj->savedState = wait_then_spawn_traveler;
 }

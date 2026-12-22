@@ -237,7 +237,7 @@ void world_main_frame(void)
         bit = gSys.keys[1].pressed & 1;
         gWorld->status.bits.confirm = bit;
         gWorld->status.bits.cancel = (gSys.keys[1].pressed >> 1) & 1;
-        if (gWorld->active->id == -2)
+        if (gWorld->active->id == PART_ID_LUIGI)
         {
             u32 tmp = gWorld->status.bits.confirm;
 

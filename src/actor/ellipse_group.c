@@ -807,10 +807,10 @@ void place_members_on_orbit(struct Actor *body)
 
 /* Spawns link effect 0x2ADB at the body's position (8.8 fixed point, converted to whole pixels), then
  * links the body to its partner with partner_link_update and returns that result. */
-u32 link_to_partner_fx(struct Actor *body, struct Actor *partner, u32 mode)
+s32 link_to_partner_fx(struct Actor *body, struct Actor *partner, s32 kind)
 {
     effect_spawn_at(0x2ADB, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, partner);
-    return partner_link_update(body, partner, mode);
+    return partner_link_update(body, partner, kind);
 }
 
 /* Ends the body's animation once its sprite's active flag (8) is set: resets the sprite to action 0 and

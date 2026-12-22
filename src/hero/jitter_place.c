@@ -358,10 +358,7 @@ done:
     {
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 6, 0x2000, 0);
-            else
-                sprite_set_action(body_a, 6, 0x204D, 0);
+            HERO_SET_ACTION(body_a, HERO_FALL);
             body_a->sprite->flags.bits.mode = 1;
         }
     }
@@ -369,7 +366,7 @@ done:
     {
         if (ACTOR_ACTIVE(body_a))
         {
-            sprite_set_action(body_a, 8, 0x2000, 0);
+            sprite_set_action(body_a, HERO_LAND, SPRITE_MARIO, 0);
             body_a->sprite->flags.bits.mode = 1;
         }
         effect_spawn_at(0x33, body_a->posX / 0x100, body_a->posY / 0x100, body_a->posZ / 0x100, body_a);
@@ -379,7 +376,7 @@ done:
 
 // State callback (body is unused): once hero A's sprite has flag 8 set, both heroes (A first, each
 // only in body mode 2 or 4) are put at their data's target (8.8 fixed point), start moving at
-// speed 0x400, take the standing action (0x2002 unposed, 0x204F posed) facing along their span,
+// speed 0x400, take the standing action (SPRITE_MARIO_REST unposed, SPRITE_LUIGI_REST posed) facing along their span,
 // and hand over to finish_rebuild_checked.
 void hero_pair_place_and_finish(struct Actor *body)
 {
@@ -761,10 +758,7 @@ void hero_pair_place_and_finish_alt(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 0, 0x2002, 0);
-            else
-                sprite_set_action(body_a, 0, 0x204F, 0);
+            HERO_SET_REST(body_a);
             {
                 body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
             }
@@ -780,10 +774,7 @@ void hero_pair_place_and_finish_alt(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 0, 0x2002, 0);
-            else
-                sprite_set_action(body_b, 0, 0x204F, 0);
+            HERO_SET_REST(body_b);
             {
                 body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
             }
@@ -981,7 +972,7 @@ void hero_a_active_fx_anim_ready_alt(struct Actor *body)
 
 // State callback (body is unused): once hero A's sprite has flag 8 set, both heroes (A first, each
 // only in body mode 2 or 4) are put at their data's target (8.8 fixed point), start moving at
-// speed 0x400, take the standing action (0x2002 unposed, 0x204F posed) facing along their span,
+// speed 0x400, take the standing action (SPRITE_MARIO_REST unposed, SPRITE_LUIGI_REST posed) facing along their span,
 // and hand over to finish_rebuild_checked.
 void hero_pair_place_and_finish_alt2(struct Actor *body)
 {
@@ -998,10 +989,7 @@ void hero_pair_place_and_finish_alt2(struct Actor *body)
         // Standing action, mirrored when span.a >= span.b.
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 0, 0x2002, 0);
-            else
-                sprite_set_action(body_a, 0, 0x204F, 0);
+            HERO_SET_REST(body_a);
             {
                 body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
             }
@@ -1019,10 +1007,7 @@ void hero_pair_place_and_finish_alt2(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 0, 0x2002, 0);
-            else
-                sprite_set_action(body_b, 0, 0x204F, 0);
+            HERO_SET_REST(body_b);
             {
                 body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
             }
@@ -1291,7 +1276,7 @@ void hero_a_active_fx_anim_ready_b(struct Actor *body)
 /*
  * State handler: once hero A's sprite animation has finished, send both heroes (A first,
  * then B) walking back to the home positions stored in their HeroData at speed 0x400.
- * Each hero on the field gets the walk action (0x204F if it has a pose, else 0x2002),
+ * Each hero on the field gets the walk action (SPRITE_LUIGI_REST if it has a pose, else SPRITE_MARIO_REST),
  * faces the way it walks, and then hands over to the finish-rebuild state.
  */
 void hero_pair_place_and_finish_alt3(struct Actor *body)
@@ -1429,8 +1414,6 @@ void hero_a_jitter_step_5ca4(struct Actor *body)
 }
 
 /* sprite_set_action ids for a hero standing still, without and with a pose. */
-#define HERO_ACTION_STAND 0x2002
-#define HERO_ACTION_STAND_POSED 0x204F
 /* Most jitter hits hero A repeats (0: no limit), indexed by World.phaseByte bits 6-7. */
 extern const u8 gPhaseTable[];
 extern s8 gJitterTable2[];
@@ -1603,10 +1586,7 @@ void jitter_place_a_hero_pair_place_both_finish(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(body_a, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(body_a);
             body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -1622,10 +1602,7 @@ void jitter_place_a_hero_pair_place_both_finish(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(body_b, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(body_b);
             body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -1924,10 +1901,7 @@ void hero_pair_b_advance_place_finish(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(body_a, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(body_a);
             body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -1941,10 +1915,7 @@ void hero_pair_b_advance_place_finish(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(body_b, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(body_b);
             body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -2248,7 +2219,7 @@ void hero_a_active_step_fx_anim_alt(struct Actor *body)
 /*
  * Hero pair state: waits for hero A's current animation to end, then for hero A and then hero B
  * (each only in mode 2 or 4) sends the hero to its data's target position (8.8 fixed point,
- * speed 0x400), sets the standing action (0x2002, or 0x204F when it has a pose), faces it along
+ * speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it along
  * its span, clears its sprite mode, clears its state and hands it to enter_finish_rebuild.
  */
 void jitter_place_a_hero_pair_place_both_finish_alt(struct Actor *body)

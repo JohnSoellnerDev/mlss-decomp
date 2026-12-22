@@ -28,7 +28,7 @@
 
 /* Starts hero A's move onto hero B: sets the top two bits of gWorld->mode.byte, plays sound
    0x2B and, if A is active, sends it to B's position plus B's offset (A's height offset
-   unk47 taken off) and starts its action 5 (0x2000, or 0x204D if A has a pose). Next state:
+   unk47 taken off) and starts its action 5 (SPRITE_MARIO, or SPRITE_LUIGI if A has a pose). Next state:
    hero_a_join_b. */
 void hero_a_place_at_b(struct Actor *body)
 {
@@ -50,14 +50,7 @@ void hero_a_place_at_b(struct Actor *body)
     }
     if (ACTOR_ACTIVE(hero_a))
     {
-        if (hero_a->part->id == -1)
-        {
-            sprite_set_action(hero_a, 5, 0x2000, 0);
-        }
-        else
-        {
-            sprite_set_action(hero_a, 5, 0x204D, 0);
-        }
+        HERO_SET_ACTION(hero_a, HERO_JUMP);
         hero_a->sprite->flags.bits.mode = 1;
     }
     body->state = hero_a_join_b;
@@ -394,7 +387,7 @@ void hero_pair_settle_b(struct Actor *body)
     gWorld->mode.bits.pressOpen = 3;
     if (ACTOR_ACTIVE(heroB))
     {
-        sprite_set_action(heroB, 0xC, 0x204D, 0);
+        sprite_set_action(heroB, 0xC, SPRITE_LUIGI, 0);
         heroB->sprite->flags.bits.mode = 0;
     }
     if (ACTOR_ACTIVE(heroB))
@@ -505,7 +498,7 @@ void hero_pair_confirm_85ec(struct Actor *body)
         set_slot_value(0x55, -1);
         if (ACTOR_ACTIVE(b))
         {
-            sprite_set_action(b, 7, 0x204D, 0);
+            sprite_set_action(b, 7, SPRITE_LUIGI, 0);
             b->sprite->flags.bits.mode = 1;
         }
         body->state = hero_b_place_at_target;
@@ -516,7 +509,7 @@ void hero_pair_confirm_85ec(struct Actor *body)
 #define HERO_ON_FIELD(mode) (((mode) & 6) == 2 || ((mode) & 6) == 4)
 
 /* State: once hero B's animation has finished, and if it is on the field, gives it action 0xB with
-   animation 0x204D and sets up its jump home: targets its data's position (in pixels), with an arc
+   animation SPRITE_LUIGI and sets up its jump home: targets its data's position (in pixels), with an arc
    32 pixels above the target's height (motion offsets 0x700). Continues in hero_b_step_slot_anim. */
 void hero_b_place_at_target(struct Actor *body)
 {
@@ -529,7 +522,7 @@ void hero_b_place_at_target(struct Actor *body)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
-            sprite_set_action(heroB, 0xB, 0x204D, 0);
+            sprite_set_action(heroB, 0xB, SPRITE_LUIGI, 0);
             heroB->sprite->flags.bits.mode = 1;
         }
         if (ACTOR_ACTIVE(heroB))
@@ -549,7 +542,7 @@ void hero_b_place_at_target(struct Actor *body)
 /*
  * Steps hero B's jump. When it lands (flag 0x20, set by step_motion_checked) it plays sound 0x53
  * and, if hero B is on the field (mode 2 or 4), jumps back to its home position (its data's target)
- * at speed 0x400, with action 0 and animation 0x2002 (0x204F when its data has a pose), facing the
+ * at speed 0x400, with action 0 and animation SPRITE_MARIO_REST (SPRITE_LUIGI_REST when its data has a pose), facing the
  * way it jumps; then it clears its state and rebuilds.
  */
 void hero_b_pair_finish(void)
@@ -570,10 +563,7 @@ void hero_b_pair_finish(void)
         }
         if (ACTOR_ACTIVE(body))
         {
-            if (body->part->id == -1)
-                sprite_set_action(body, 0, 0x2002, 0);
-            else
-                sprite_set_action(body, 0, 0x204F, 0);
+            HERO_SET_REST(body);
             sprite = body->sprite;
             /* face left unless the jump goes right */
             mirror = 0;
@@ -635,7 +625,7 @@ void hero_a_pick_partner(struct Actor *body)
     set_slot_value(0x2B, -1);
     if (ACTOR_ACTIVE(hero_a))
     {
-        sprite_set_action(hero_a, 0xC, 0x2000, 0);
+        sprite_set_action(hero_a, 0xC, SPRITE_MARIO, 0);
         hero_a->sprite->flags.bits.mode = 0;
     }
     if (ACTOR_ACTIVE(hero_a))
@@ -764,15 +754,13 @@ void hero_a_approach_91e0(struct Actor *body)
     set_slot_value(0x55, -1);
     if (ACTOR_ACTIVE(a))
     {
-        sprite_set_action(a, 7, 0x2000, 0);
+        sprite_set_action(a, 7, SPRITE_MARIO, 0);
         a->sprite->flags.bits.mode = 1;
     }
     body->state = hero_a_place_at_target;
 }
 
 /* sprite_set_action ids for a hero standing still, without and with a pose. */
-#define HERO_ACTION_STAND 0x2002
-#define HERO_ACTION_STAND_POSED 0x204F
 
 /* Hero A's state: once its current animation has finished, plays action 0xB and sets up a
    jump arc back to its home position (data->target), peaking 32 px above it, then lets
@@ -788,7 +776,7 @@ void hero_a_place_at_target(struct Actor *body)
     {
         if (ACTOR_ACTIVE(&hero->body))
         {
-            sprite_set_action(hero_a, 0xB, 0x2000, 0);
+            sprite_set_action(hero_a, 0xB, SPRITE_MARIO, 0);
             hero_a->sprite->flags.bits.mode = 1;
         }
         if (ACTOR_ACTIVE(hero_a))
@@ -825,10 +813,7 @@ void hero_a_pair_finish(void)
         }
         if (ACTOR_ACTIVE(hero_a))
         {
-            if (hero_a->part->id == -1)
-                sprite_set_action(hero_a, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(hero_a, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(hero_a);
             hero_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(hero_a);
             hero_a->sprite->flags.bits.mode = 0;
         }
@@ -853,7 +838,7 @@ void hero_a_step_slot_anim(struct Actor *body)
         set_slot_value(0x2E, -1);
         if (ACTOR_ACTIVE(&heroA->body))
         {
-            sprite_set_action(heroBody, 0xD, 0x2000, 0);
+            sprite_set_action(heroBody, 0xD, SPRITE_MARIO, 0);
             heroBody->sprite->flags.bits.mode = 1;
         }
         body->state = hero_a_stop_anim_if_active;
@@ -861,7 +846,7 @@ void hero_a_step_slot_anim(struct Actor *body)
 }
 
 /* Steps hero B along its motion. When the motion is done it plays slot 0x2E, switches hero B to
-   action 8 with image 0x204D (in mode 1) if it is in one of the two active modes, and hands the state
+   action 8 with image SPRITE_LUIGI (in mode 1) if it is in one of the two active modes, and hands the state
    over to hero_b_stop_anim_if_active. */
 void hero_b_step_slot_anim(struct Actor *body)
 {
@@ -874,7 +859,7 @@ void hero_b_step_slot_anim(struct Actor *body)
         set_slot_value(0x2E, -1);
         if (ACTOR_ACTIVE(&heroB->body))
         {
-            sprite_set_action(heroBody, 8, 0x204D, 0);
+            sprite_set_action(heroBody, HERO_LAND, SPRITE_LUIGI, 0);
             heroBody->sprite->flags.bits.mode = 1;
         }
         body->state = hero_b_stop_anim_if_active;
@@ -882,7 +867,7 @@ void hero_b_step_slot_anim(struct Actor *body)
 }
 
 /* Hero A's pose animation: while its body is active on the field, play the stand action
- * (0x2000 when the hero has no pose, otherwise 0x204D) and set the sprite's mode to 1.
+ * (SPRITE_MARIO when the hero has no pose, otherwise SPRITE_LUIGI) and set the sprite's mode to 1.
  * Then hand the body over to hero_a_go_to_b_target. */
 void hero_a_anim_by_pose(struct Actor *body)
 {
@@ -891,10 +876,7 @@ void hero_a_anim_by_pose(struct Actor *body)
 
     if (ACTOR_ACTIVE(&hero->body))
     {
-        if (hero_body->part->id == -1)
-            sprite_set_action(hero_body, 4, 0x2000, 0);
-        else
-            sprite_set_action(hero_body, 4, 0x204D, 0);
+        HERO_SET_ACTION(hero_body, HERO_WIND_UP);
         hero_body->sprite->flags.bits.mode = 1;
     }
     body->state = hero_a_go_to_b_target;

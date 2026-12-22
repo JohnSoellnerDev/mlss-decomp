@@ -326,7 +326,7 @@ void sprite_fx_hero_a_active_link_partner(struct Actor *body)
 }
 
 /* Once hero A's animation has finished, sends it on a jump (speed 0x500) to 32 px left of its own
-   target point, landing 4 above it, plays action 5 one-shot (image 0x2000, or 0x204D when its data
+   target point, landing 4 above it, plays action 5 one-shot (image SPRITE_MARIO, or SPRITE_LUIGI when its data
    has a pose index) and goes on to hero_pair_a_active_place_finish. */
 void hero_a_sprite_place_pose5(struct Actor *body)
 {
@@ -344,10 +344,7 @@ void hero_a_sprite_place_pose5(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 5, 0x2000, 0);
-            else
-                sprite_set_action(body_a, 5, 0x204D, 0);
+            HERO_SET_ACTION(body_a, HERO_JUMP);
             body_a->sprite->flags.bits.mode = 1;
         }
         body->state = hero_pair_a_active_place_finish;
@@ -388,10 +385,7 @@ void hero_b_sprite_place_mirror(struct Actor *body)
         set_slot_value(0x2B, -1);
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 5, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 5, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_JUMP);
             body_b->sprite->flags.bits.mode = 1;
         }
         body_b->sprite->oam.bits.flipX = 1;
@@ -622,8 +616,6 @@ judged:
 #define HERO_DATA_FLAG_SURVIVES 0x02
 
 /* sprite_set_action ids for a hero standing still, without and with a pose. */
-#define HERO_ACTION_STAND 0x2002
-#define HERO_ACTION_STAND_POSED 0x204F
 
 /* Hero A drops onto its target (body->partner). The frame its height crosses 4 pixels below the
    target's top, the attack hits (resolve_contact_action) and a target that survives gets effect
@@ -668,7 +660,7 @@ void hero_a_z_cross_link_fx(struct Actor *body)
 
 // Once hero A's sprite has flag 8 set, both heroes (B first, each only in body mode 2 or 4) are
 // put at their data's target (8.8 fixed point), start moving at speed 0x400, take the standing
-// action (0x2002 unposed, 0x204F posed) facing along their span, and hand over to
+// action (SPRITE_MARIO_REST unposed, SPRITE_LUIGI_REST posed) facing along their span, and hand over to
 // finish_rebuild_checked.
 void hero_pair_place_finish_a_sprite(void)
 {
@@ -995,7 +987,7 @@ void hero_a_link_partner_fx(struct Actor *body)
 
 /* Once hero A's animation has finished: an active hero A hops (arc 2 above its target, speed 0x300)
    back to 0x20 pixels left of its own target plus its offsets, playing action 6 of its pose
-   (0x2000, or 0x204D when it has a pose index). Then hero_a_slot_pose_anim lands it. */
+   (SPRITE_MARIO, or SPRITE_LUIGI when it has a pose index). Then hero_a_slot_pose_anim lands it. */
 void hero_a_sprite_place_pose6(struct Actor *body)
 {
     struct ActorPart *hero_a;
@@ -1028,10 +1020,7 @@ void hero_a_sprite_place_pose6(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 6, 0x2000, 0);
-            else
-                sprite_set_action(body_a, 6, 0x204D, 0);
+            HERO_SET_ACTION(body_a, HERO_FALL);
             body_a->sprite->flags.bits.mode = 1;
         }
         body->state = hero_a_slot_pose_anim;
@@ -1056,10 +1045,7 @@ void hero_a_slot_pose_anim(struct Actor *body)
         set_slot_value(0x2E, -1);
         if (ACTOR_ACTIVE(&hero_a->body))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 8, 0x2000, 0);
-            else
-                sprite_set_action(body_a, 8, 0x204D, 0);
+            HERO_SET_ACTION(body_a, HERO_LAND);
             body_a->sprite->flags.bits.mode = 1;
         }
         body->state = hero_a_place_pose_finish;
@@ -1084,10 +1070,7 @@ void hero_a_place_pose_finish(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(body_a, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(body_a);
             body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -1125,10 +1108,7 @@ void hero_b_place_last_pose(struct Actor *owner)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(body_b, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(body_b);
             body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -1160,10 +1140,7 @@ void hero_b_step_place_pose_finish(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(body_b, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(body_b);
             body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -1305,10 +1282,7 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
     }
     if (ACTOR_ACTIVE(bodyB))
     {
-        if (bodyB->part->id == -1)
-            sprite_set_action(bodyB, 0, HERO_ACTION_STAND, 0);
-        else
-            sprite_set_action(bodyB, 0, HERO_ACTION_STAND_POSED, 0);
+        HERO_SET_REST(bodyB);
         bodyB->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyB);
         bodyB->sprite->flags.bits.mode = 0;
     }
@@ -1342,10 +1316,7 @@ void hero_a_press_link_080bdbb0(struct Actor *body)
         }
         if (ACTOR_ACTIVE(bodyA))
         {
-            if (bodyA->part->id == -1)
-                sprite_set_action(bodyA, 6, 0x2000, 0);
-            else
-                sprite_set_action(bodyA, 6, 0x204D, 0);
+            HERO_SET_ACTION(bodyA, HERO_FALL);
             bodyA->sprite->flags.bits.mode = 1;
         }
         body->state = hero_a_active_slot_pose_anim;
@@ -1374,10 +1345,7 @@ void hero_a_active_slot_pose_anim(struct Actor *body)
         set_slot_value(0x2E, -1);
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 8, 0x2000, 0);
-            else
-                sprite_set_action(body_a, 8, 0x204D, 0);
+            HERO_SET_ACTION(body_a, HERO_LAND);
             body_a->sprite->flags.bits.mode = 1;
         }
         body->state = hero_a_place_pose_finish_2;
@@ -1385,7 +1353,7 @@ void hero_a_active_slot_pose_anim(struct Actor *body)
 }
 
 /* State: once hero A's animation ends, sends A back to its home spot (speed 0x400), gives it its
-   idle pose (art 0x2002, or 0x204F when it has a pose) mirrored unless span.a < span.b, and
+   idle pose (art SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose) mirrored unless span.a < span.b, and
    hands it to enter_finish_rebuild. */
 void hero_a_place_pose_finish_2(struct Actor *body)
 {
@@ -1467,10 +1435,7 @@ void hero_b_follow_partner_offset(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 5, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 5, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_JUMP);
             body_b->sprite->flags.bits.mode = 1;
         }
         body->state = hero_b_ratio_release_a;
@@ -1518,10 +1483,7 @@ void hero_b_ratio_release_a(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 6, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 6, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_FALL);
             body_b->sprite->flags.bits.mode = 1;
         }
     }
@@ -1669,7 +1631,7 @@ after_zero:
 
 /* State: once hero A's animation ends, sends A (while on the field) from where it stands to its
    point plus its own offset (ofsX, ofsY) at height 0, starting at speed 0 with acceleration 0x66,
-   plays action 6 (art 0x2000, or 0x204D when it has a pose) and goes on to
+   plays action 6 (art SPRITE_MARIO, or SPRITE_LUIGI when it has a pose) and goes on to
    hero_a_active_slot_pose_anim_2. */
 void hero_a_place_offset_speed(struct Actor *body)
 {
@@ -1686,10 +1648,7 @@ void hero_a_place_offset_speed(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 6, 0x2000, 0);
-            else
-                sprite_set_action(body_a, 6, 0x204D, 0);
+            HERO_SET_ACTION(body_a, HERO_FALL);
             body_a->sprite->flags.bits.mode = 1;
         }
         body->state = hero_a_active_slot_pose_anim_2;
@@ -1709,10 +1668,7 @@ void hero_a_active_slot_pose_anim_2(struct Actor *body)
         set_slot_value(0x2E, -1);
         if (ACTOR_ACTIVE(hero_a))
         {
-            if (hero_a->part->id == -1)
-                sprite_set_action(hero_a, 8, 0x2000, 0);
-            else
-                sprite_set_action(hero_a, 8, 0x204D, 0);
+            HERO_SET_ACTION(hero_a, HERO_LAND);
             hero_a->sprite->flags.bits.mode = 1;
         }
         body->state = hero_a_place_pose_finish_3;
@@ -1723,7 +1679,7 @@ void hero_a_active_slot_pose_anim_2(struct Actor *body)
  * Pair-move state after hero_a_active_slot_pose_anim_2 (same as hero_a_place_pose_finish_2):
  * once hero A's animation has finished and while it is on the field, it heads back to its
  * record's target (24.8 fixed point, rounded toward zero to whole units) at speed 0x400, takes
- * action 0 (0x2002, or 0x204F when it has a pose), faces along its span and ends the move
+ * action 0 (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces along its span and ends the move
  * through enter_finish_rebuild.
  */
 void hero_a_place_pose_finish_3(struct Actor *body)
@@ -2084,10 +2040,7 @@ void hero_a_hand_over(struct Actor *body)
         set_slot_value(0x30, -1);
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 5, 0x2000, 0);
-            else
-                sprite_set_action(body_a, 5, 0x204D, 0);
+            HERO_SET_ACTION(body_a, HERO_JUMP);
             body_a->sprite->flags.bits.mode = 1;
         }
         if (ACTOR_ACTIVE(body_a))
@@ -2326,10 +2279,7 @@ void hero_b_follow_partner(struct Actor *body)
     }
     if (ACTOR_ACTIVE(body_b))
     {
-        if (body_b->part->id == -1)
-            sprite_set_action(body_b, 5, 0x2000, 0);
-        else
-            sprite_set_action(body_b, 5, 0x204D, 0);
+        HERO_SET_ACTION(body_b, HERO_JUMP);
         body_b->sprite->flags.bits.mode = 1;
     }
     if (ACTOR_ACTIVE(body_a))
@@ -2410,10 +2360,7 @@ void hero_b_step_and_release(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 6, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 6, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_FALL);
             body_b->sprite->flags.bits.mode = 1;
         }
     }

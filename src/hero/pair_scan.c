@@ -344,14 +344,7 @@ done:
     {
         if (ACTOR_ACTIVE(bodyA))
         {
-            if (bodyA->part->id == -1)
-            {
-                sprite_set_action(bodyA, 6, 0x2000, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyA, 6, 0x204D, 0);
-            }
+            HERO_SET_ACTION(bodyA, HERO_FALL);
             bodyA->sprite->flags.bits.mode = 1;
         }
     }
@@ -360,7 +353,7 @@ done:
         set_slot_value(0x2E, -1);
         if (ACTOR_ACTIVE(bodyA))
         {
-            sprite_set_action(bodyA, 8, 0x2000, 0);
+            sprite_set_action(bodyA, HERO_LAND, SPRITE_MARIO, 0);
             bodyA->sprite->flags.bits.mode = 1;
         }
         effect_spawn_at(0x33, bodyA->posX / 0x100, bodyA->posY / 0x100, bodyA->posZ / 0x100, bodyA);
@@ -1028,10 +1021,7 @@ void hero_b_step_window_cb508(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 6, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 6, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_FALL);
             body_b->sprite->flags.bits.mode = 1;
         }
         body->state = hero_b_step_in_range_pose_fx;
@@ -1073,14 +1063,7 @@ reached_done:
     {
         if (ACTOR_ACTIVE(bodyB))
         {
-            if (bodyB->part->id == -1)
-            {
-                sprite_set_action(bodyB, 6, 0x2000, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyB, 6, 0x204D, 0);
-            }
+            HERO_SET_ACTION(bodyB, HERO_FALL);
             bodyB->sprite->flags.bits.mode = 1;
         }
     }
@@ -1089,14 +1072,7 @@ reached_done:
         set_slot_value(0x2E, -1);
         if (ACTOR_ACTIVE(bodyB))
         {
-            if (bodyB->part->id == -1)
-            {
-                sprite_set_action(bodyB, 8, 0x2000, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyB, 8, 0x204D, 0);
-            }
+            HERO_SET_ACTION(bodyB, HERO_LAND);
             bodyB->sprite->flags.bits.mode = 1;
         }
         effect_spawn_at(0x33, bodyB->posX / 0x100, bodyB->posY / 0x100, bodyB->posZ / 0x100, bodyB);
@@ -1120,14 +1096,7 @@ void hero_b_sprite_active_place_finish(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-            {
-                sprite_set_action(body_b, 0, 0x2002, 0);
-            }
-            else
-            {
-                sprite_set_action(body_b, 0, 0x204F, 0);
-            }
+            HERO_SET_REST(body_b);
             {
                 struct Sprite *sprite = body_b->sprite;
                 s32 flip = 0;
@@ -1183,7 +1152,7 @@ void hero_a_active_place_target_anim(struct Actor *body)
 /* Hero A's counterpart of hero_b_sprite_active_place_finish: once hero A's sprite has finished its
    animation (sprite flag 8), plays sound 0x53 (set_slot_value queues a song, -1 keeps the volume) and,
    while hero A is in mode 2 or 4, sends it back to its data's target point, gives it its standing
-   action (0x2002, or 0x204F when it has a pose index) facing by its span, clears its state and
+   action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose index) facing by its span, clears its state and
    rebuilds it with enter_finish_rebuild. */
 void hero_a_sprite_active_place_finish(void)
 {
@@ -1198,14 +1167,7 @@ void hero_a_sprite_active_place_finish(void)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-            {
-                sprite_set_action(body_a, 0, 0x2002, 0);
-            }
-            else
-            {
-                sprite_set_action(body_a, 0, 0x204F, 0);
-            }
+            HERO_SET_REST(body_a);
             {
                 struct Sprite *sprite = body_a->sprite;
                 s32 flip = 0;

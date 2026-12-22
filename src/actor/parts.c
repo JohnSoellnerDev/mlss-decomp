@@ -6,7 +6,6 @@
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
 #include "struct/spline_path.h"
-#include "struct/flags78_bits.h"
 #include "struct/actor_flags77_byte.h"
 #include "structs.h"
 #include "system/ram_routines.h"
@@ -43,7 +42,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             shot->sprite->scaleX = 0x80;
             shot->sprite->scaleY = 0x80;
             obj->child = shot;
-            obj_child_flags(obj, shot, 0x20);
+            obj_child_flags(obj, shot, 1);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
             shot->owner = obj->owner;
@@ -58,7 +57,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
             shot->sprite->scaleX = 0x100;
             shot->sprite->scaleY = 0x100;
             obj->child = shot;
-            obj_child_flags(obj, shot, 0x20);
+            obj_child_flags(obj, shot, 1);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
             shot->owner = obj->owner;
@@ -129,7 +128,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x40F2, obj->baseX / 0x100 - 9, obj->baseY / 0x100,
                          obj->baseZ / 0x100 + 0xF, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
-        obj_child_flags(obj, shot, 0x20);
+        obj_child_flags(obj, shot, 1);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
         shot->owner = obj->owner;
@@ -193,9 +192,9 @@ void obj_update_position_timer(struct Actor *shot)
 
 /* Looks up the object's slot. While the slot is found (nonzero), returns it. Otherwise plays action 1
  * on the object, moves on to obj_move_xh_then_cull and returns 0. */
-u32 obj_slot_check_action1(struct Actor *obj)
+s32 obj_slot_check_action1(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_slot(obj);
+    u32 result = lookup_slot(obj, partner, kind);
 
     if (result != 0)
     {
@@ -218,7 +217,7 @@ void obj_pose_active_stop(struct Actor *obj)
 
 /* Checks the object for contact (query_contact). If something is found, returns it. Otherwise the
  * object starts falling (parts_obj_fall_step) and returns 0. */
-u32 obj_query_part_then_state(struct Actor *obj)
+s32 obj_query_part_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = query_contact(obj);
 
@@ -232,9 +231,9 @@ u32 obj_query_part_then_state(struct Actor *obj)
 
 /* Looks the object up in its slot. If the slot is found, returns the result. If not, the object
    is put in the place-sprite state and finishes with 0. */
-u32 obj_lookup_slot_then_state(struct Actor *obj)
+s32 obj_lookup_slot_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_slot(obj);
+    u32 result = lookup_slot(obj, partner, kind);
 
     if (result != 0)
     {
@@ -501,8 +500,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
                          obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         shot->flags78.bits.shadow = 1;
-        shot->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        shot->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(shot, obj);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
         shot->owner = obj->owner;
@@ -792,14 +790,7 @@ u32 obj_check_flag_a0_zero(struct Actor *obj)
     /* Clear aim.variant, then record whether the owner's part has no slot (-1) in
        aim.hero, and move the object on to parts_obj_wait_ready_action2. Returns 1. */
     obj->work.aim.variant = 0;
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = parts_obj_wait_ready_action2;
     return 1;
 }
@@ -809,14 +800,7 @@ u32 obj_check_flag_a0_zero(struct Actor *obj)
 u32 obj_check_flag_a0_one(struct Actor *obj)
 {
     obj->work.aim.variant = 1;
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = parts_obj_wait_ready_action2;
     return 1;
 }
@@ -874,7 +858,7 @@ void obj_timer_spawn_child_a(struct Actor *obj)
     child = obj_spawn(obj->part, 0x40DC, obj->owner->part->homeX / 256 + 0x30, obj->owner->part->homeY / 256,
                       obj->baseZ / 256 + 0x48, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
-    obj_child_flags(obj, child, 0x40);
+    obj_child_flags(obj, child, 2);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
     child->owner = obj->owner;
@@ -901,7 +885,7 @@ void obj_timer_spawn_child_b(struct Actor *obj)
     child = obj_spawn(obj->part, 0x40DD, obj->owner->part->homeX / 256, obj->owner->part->homeY / 256 + 2,
                       obj->baseZ / 256, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
-    obj_child_flags(obj, child, 0x20);
+    obj_child_flags(obj, child, 1);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
     child->owner = obj->owner;
@@ -931,7 +915,7 @@ void obj_timer_spawn_effect_place(struct Actor *obj)
 
 /* Checks the object's contact (query_contact). If there is none, spawns effect 0xF24 at the object's
    base position, releases the object and puts it in its finish pose. Returns the contact result. */
-u32 obj_lookup_place_cull(struct Actor *obj)
+s32 obj_lookup_place_cull(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 contact = query_contact(obj);
 
@@ -968,9 +952,9 @@ void obj_pose_active_effect_b(struct Actor *obj)
 
 /* Returns the object's slot if lookup_slot finds one. Otherwise moves the object to
    obj_place_sprite_finish_b and returns 0. */
-u32 obj_lookup_slot_then_state_bc0(struct Actor *obj, struct Actor *partner)
+s32 obj_lookup_slot_then_state_bc0(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_slot(obj, partner);
+    u32 slot = lookup_slot(obj, partner, kind);
 
     if (slot != 0)
     {
@@ -1045,9 +1029,9 @@ s32 glide_obj_part_step_wait_ready(struct Actor *obj)
 
 /* Queries contact for obj; when there is none (result 0), switches the sprite to action 3 and moves on to
  * obj_pose_active_finish. Returns the query result. */
-s32 obj_query_part_action3(struct Actor *obj, s32 a, s32 b)
+s32 obj_query_part_action3(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 result = query_contact(obj, a, b);
+    s32 result = query_contact(obj, partner, kind);
     if (result == 0)
     {
         sprite_set_action(obj, 3, 0, 0);
@@ -1103,7 +1087,7 @@ void glide_obj_wait_ready_action2(struct Actor *obj)
 
 /* Contact handler (handler5C) for an object: passes the query_contact result for the other object and kind
  * back to the caller. */
-s32 obj_query_contact(struct Actor *obj, s32 other, s32 kind)
+s32 obj_query_contact(struct Actor *obj, struct Actor *other, s32 kind)
 {
     return query_contact(obj, other, kind);
 }

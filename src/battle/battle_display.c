@@ -726,15 +726,11 @@ void anim_bit100_release(struct ActorPart *obj)
 }
 
 /* AnimObj.index of the two heroes: the bitwise NOT of their gParty index */
-#define HERO_INDEX_MARIO -1
-#define HERO_INDEX_LUIGI -2
 
 /* a figure jump's vertical speed (dh, added to its height) drops by this each frame */
 #define FIGURE_JUMP_GRAVITY 0xB3
 
 /* each hero's first animation id; a jump only starts from it */
-#define MARIO_ANIM_BASE 0x2000
-#define LUIGI_ANIM_BASE 0x204D
 
 /* Bits 15-17 of the word at AnimObj+0x120: the turns status 0x400 / 0x800 has left. */
 #define ANIM_STATUS_400_800_TURNS 0x38000
@@ -799,7 +795,7 @@ void state_hero_marker_end(struct TaskNode *owner)
         owner->fn = NULL;
         index = obj->id;
         song = 0xF5;
-        if (index == HERO_INDEX_MARIO)
+        if (index == PART_ID_MARIO)
         {
             song += 0x52;
         }
@@ -894,7 +890,7 @@ void state_wait_ready(struct TaskNode *owner)
         u32 action;
         u32 slot;
 
-        if (obj->id == HERO_INDEX_MARIO)
+        if (obj->id == PART_ID_MARIO)
         {
             action = 0x202B;
         }
@@ -903,7 +899,7 @@ void state_wait_ready(struct TaskNode *owner)
             action = 0x205A;
         }
         sprite_set_action(body, 0, action, 0);
-        if (obj->id == HERO_INDEX_MARIO)
+        if (obj->id == PART_ID_MARIO)
         {
             slot = 0xF0;
         }
@@ -918,7 +914,7 @@ void state_wait_ready(struct TaskNode *owner)
 }
 
 /* Figure wait control: while the figure's control bits are 2, it loads its wait animation
-   (0x205A, or 0x202B when the figure is Mario, HERO_INDEX_MARIO) and goes to state_wait_ready.
+   (0x205A, or 0x202B when the figure is Mario, PART_ID_MARIO) and goes to state_wait_ready.
    Otherwise it clears flags bit 5 and ends the state. */
 void task_wait_control(struct TaskNode *owner)
 {
@@ -931,7 +927,7 @@ void task_wait_control(struct TaskNode *owner)
         u32 action;
 
         index = obj->id;
-        mario = HERO_INDEX_MARIO;
+        mario = PART_ID_MARIO;
         action = 0x205A;
         if (index == mario)
         {
@@ -1132,8 +1128,8 @@ void figure_select_action(s32 slot)
     }
     pose = hero->body.sprite;
     if ((pose->anim == 0 || pose->anim == 0xE || pose->anim == 1) &&
-        (hero->id != HERO_INDEX_MARIO || SPRITE_ID(pose) == MARIO_ANIM_BASE) &&
-        (hero->id != HERO_INDEX_LUIGI || SPRITE_ID(pose) == LUIGI_ANIM_BASE))
+        (hero->id != PART_ID_MARIO || SPRITE_ID(pose) == SPRITE_MARIO) &&
+        (hero->id != PART_ID_LUIGI || SPRITE_ID(pose) == SPRITE_LUIGI))
     {
         gWorld->flags0B.bits.heroJumps = 1;
         task_create_list_4c(state_figure_wait, &hero->body);
@@ -1141,7 +1137,7 @@ void figure_select_action(s32 slot)
 }
 
 /* Task state after figure_select_action: sets flags0B bit 2 and checks that the hero is still in his
- * base animation (kind 0, 1 or 0xE, and SPRITE_ID of MARIO_ANIM_BASE or LUIGI_ANIM_BASE). If so, the
+ * base animation (kind 0, 1 or 0xE, and SPRITE_ID of SPRITE_MARIO or SPRITE_LUIGI). If so, the
  * jump starts (state_figure_begin). Otherwise the task ends and bit 2 is cleared. */
 void state_figure_wait(struct TaskNode *owner)
 {
@@ -1151,8 +1147,8 @@ void state_figure_wait(struct TaskNode *owner)
     gWorld->flags0B.bits.heroJumps = 1;
     sprite = obj->sprite;
     if (!((sprite->anim == 0 || sprite->anim == 0xE || sprite->anim == 1) &&
-          (obj->part->id != HERO_INDEX_MARIO || SPRITE_ID(sprite) == MARIO_ANIM_BASE) &&
-          (obj->part->id != HERO_INDEX_LUIGI || SPRITE_ID(sprite) == LUIGI_ANIM_BASE)))
+          (obj->part->id != PART_ID_MARIO || SPRITE_ID(sprite) == SPRITE_MARIO) &&
+          (obj->part->id != PART_ID_LUIGI || SPRITE_ID(sprite) == SPRITE_LUIGI)))
     {
         owner->fn = NULL;
         gWorld->flags0B.bits.heroJumps = 0;
@@ -3118,7 +3114,7 @@ struct TaskNode *spawn_slot_marker(u32 index)
     }
     else
     {
-        if (fig->id == -1)
+        if (fig->id == PART_ID_MARIO)
         {
             marker->x = 0x3C;
         }
@@ -3174,7 +3170,7 @@ void draw_panel_values(struct TaskNode *obj)
     u32 timer;
     s16 *bpMax;
 
-    if (fig->id == -1)
+    if (fig->id == PART_ID_MARIO)
         pal = 11;
     else
         pal = 12;
@@ -3315,7 +3311,7 @@ void draw_counter_display(struct TaskNode *obj)
     u32 bcd;
     u16 *oam;
 
-    if (fig->id == -1)
+    if (fig->id == PART_ID_MARIO)
         pal = 11;
     else
         pal = 12;
@@ -4639,7 +4635,7 @@ void hero_select_input(void)
 {
     if (gSys.keys[1].pressed & A_BUTTON)
     {
-        if (gWorld->fig[0]->id == -1)
+        if (gWorld->fig[0]->id == PART_ID_MARIO)
         {
             figure_select_action(0);
         }
@@ -4650,7 +4646,7 @@ void hero_select_input(void)
     }
     if (gSys.keys[1].pressed & B_BUTTON)
     {
-        if (gWorld->fig[0]->id == -2)
+        if (gWorld->fig[0]->id == PART_ID_LUIGI)
         {
             figure_select_action(0);
         }

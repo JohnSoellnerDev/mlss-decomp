@@ -35,7 +35,7 @@ s32 pair_start_pose_then_place(struct Actor *body)
 
 /* Cutscene step: copies bit 0 of party flag sets 0 and 3 into world mode bits 6-7, then sends
    hero B to 20 px right and 16 px up of its target and hero A to 34 px left and 16 px down of its
-   own, each with its pose action (0x2002 with no pose, else 0x204F) and facing along its span.
+   own, each with its pose action (SPRITE_MARIO_REST with no pose, else SPRITE_LUIGI_REST) and facing along its span.
    Hero B's state ends; the body goes on to hero_a_active_clear_anim. */
 void hero_pair_place_then_a_clear(struct Actor *body)
 {
@@ -390,7 +390,7 @@ void hero_a_step_end_82ec(struct Actor *body)
 }
 
 /* Once hero A's sprite sets flag bit 3: hero B (if active) walks back to its data's target position
-   (speed 0x300), with its move animation (0x2002 for slot -1, else 0x204F), facing along its span,
+   (speed 0x300), with its move animation (SPRITE_MARIO_REST for slot -1, else SPRITE_LUIGI_REST), facing along its span,
    and goes on in enter_finish_rebuild. Sound 0x2B plays, and hero A (if active) jumps back to its
    data's target position in an arc 0x28 above its target height and starts action 4. */
 void hero_pair_finish_b_place_a_action(void)

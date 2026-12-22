@@ -101,8 +101,8 @@ void hero_b_begin_step_16(struct Actor *body)
     }
 }
 
-/* Once hero B's sprite has finished its animation: sets B's standing animation (0x2000 if its data has no
-   pose, else 0x204D) when B is on the field or in mode 4, then moves on to hero_b_go_to_a_target. */
+/* Once hero B's sprite has finished its animation: sets B's standing animation (SPRITE_MARIO if its data has no
+   pose, else SPRITE_LUIGI) when B is on the field or in mode 4, then moves on to hero_b_go_to_a_target. */
 void hero_b_anim_on_sprite(struct Actor *body)
 {
     struct Actor *body_b = &gWorld->slots[HERO_SLOT_B]->body;
@@ -111,10 +111,7 @@ void hero_b_anim_on_sprite(struct Actor *body)
     {
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 4, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 4, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_WIND_UP);
             body_b->sprite->flags.bits.mode = 1;
         }
         body->state = hero_b_go_to_a_target;
@@ -142,10 +139,7 @@ void hero_b_go_to_a_target(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 5, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 5, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_JUMP);
             body_b->sprite->flags.bits.mode = 1;
         }
         SET_TIMING_RESULT(body_b, TIMING_PENDING);
@@ -344,10 +338,7 @@ after_zero:
         }
         if (ACTOR_ACTIVE(b_body))
         {
-            if (b_body->part->id == -1)
-                sprite_set_action(b_body, 6, 0x2000, 0);
-            else
-                sprite_set_action(b_body, 6, 0x204D, 0);
+            HERO_SET_ACTION(b_body, HERO_FALL);
             b_body->sprite->flags.bits.mode = 1;
         }
         SET_TIMING_RESULT(b_body, TIMING_PENDING);
@@ -378,10 +369,7 @@ void hero_b_step_scaled(struct Actor *body)
     {
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 4, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 4, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_WIND_UP);
             body_b->sprite->flags.bits.mode = 1;
         }
         body->state = hero_b_go_to_partner_height;
@@ -425,10 +413,7 @@ void hero_b_go_to_partner_height(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 5, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 5, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_JUMP);
             body_b->sprite->flags.bits.mode = 1;
         }
         SET_TIMING_RESULT(body_b, TIMING_PENDING);
@@ -544,10 +529,7 @@ done:
     {
         if (ACTOR_ACTIVE(bodyB))
         {
-            if (bodyB->part->id == -1)
-                sprite_set_action(bodyB, 6, 0x2000, 0);
-            else
-                sprite_set_action(bodyB, 6, 0x204D, 0);
+            HERO_SET_ACTION(bodyB, HERO_FALL);
             bodyB->sprite->flags.bits.mode = 1;
         }
     }
@@ -605,10 +587,7 @@ void hero_b_go_to_a_speed(struct Actor *body)
     if (ACTOR_ACTIVE(body_b))
     {
         /* pose -1 and -2 pick each hero's own sprite set */
-        if (body_b->part->id == -1)
-            sprite_set_action(body_b, 6, 0x2000, 0);
-        else
-            sprite_set_action(body_b, 6, 0x204D, 0);
+        HERO_SET_ACTION(body_b, HERO_FALL);
         body_b->sprite->flags.bits.mode = 1;
     }
     SET_TIMING_RESULT(body_b, TIMING_PENDING);
@@ -698,10 +677,7 @@ void hero_b_go_to_partner_height_2(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 5, 0x2000, 0);
-            else
-                sprite_set_action(body_b, 5, 0x204D, 0);
+            HERO_SET_ACTION(body_b, HERO_JUMP);
             body_b->sprite->flags.bits.mode = 1;
         }
         SET_TIMING_RESULT(body_b, TIMING_PENDING);
@@ -765,10 +741,7 @@ void hero_b_arrive_59a8(struct Actor *body)
 
     if (step_reached_in_range(b, arc_mark(b->dhStep, b->ground)) && ACTOR_ACTIVE(b))
     {
-        if (b->part->id == -1)
-            sprite_set_action(b, 6, 0x2000, 0);
-        else
-            sprite_set_action(b, 6, 0x204D, 0);
+        HERO_SET_ACTION(b, HERO_FALL);
         b->sprite->flags.bits.mode = 1;
     }
 
@@ -946,10 +919,7 @@ void hero_a_go_to_b_target(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             /* pose -1 and -2 pick each hero's own sprite set */
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 5, 0x2000, 0);
-            else
-                sprite_set_action(body_a, 5, 0x204D, 0);
+            HERO_SET_ACTION(body_a, HERO_JUMP);
             body_a->sprite->flags.bits.mode = 1;
         }
         body->state = hero_pair_anim_set;

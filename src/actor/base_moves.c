@@ -2,7 +2,6 @@
  * with their sprite actions. */
 
 #include "global.h"
-#include "struct/flags78_bits.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
 #include "struct/sprite.h"
@@ -195,9 +194,9 @@ void obj_begin_move_to_params(struct Actor *obj)
 
 /* Unlinks obj from its partner, makes it the first object of its group (index 0), and moves it on to
    obj_begin_move_to_params. Used as the handler58 callback. */
-u32 obj_unlink_reset(struct Actor *obj, struct Actor *partner, u32 mode)
+s32 obj_unlink_reset(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    partner_link_update(obj, partner, mode);
+    partner_link_update(obj, partner, kind);
     obj->motionLeft = 0;
     obj->state = obj_begin_move_to_params;
     return 0;
@@ -561,7 +560,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
         }
         obj->child = shot;
         shot->flags78.bits.shadow = 1;
-        copy_flags77_bits(obj, shot);
+        pass_hit_flags(shot, obj);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
         shot->owner = obj->owner;
@@ -629,7 +628,7 @@ void obj_spawn_child_glide(struct Actor *obj)
                           obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags78.bits.shadow = 1;
-        copy_flags77_bits(obj, child);
+        pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -702,7 +701,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
         spawned->flags78.bits.shadow = 1;
-        copy_flags77_bits(obj, spawned);
+        pass_hit_flags(spawned, obj);
         spawned->handler68 = on_arrive;
         spawned->owner = obj->owner;
         spawned->attack = NULL; /* 0 */
@@ -823,14 +822,7 @@ s32 obj_bump_param_9c_a(struct Actor *obj)
 // aim.variant and moves the object on to obj_wait_ready_action_flag. Returns 1 (step done).
 s32 obj_param_from_slot_a(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->work.aim.variant = 1;
     obj->state = obj_wait_ready_action_flag;
     return 1;
@@ -876,14 +868,7 @@ s32 step_goto_spawn_glide(struct Actor *obj)
  * aim.variant and waits for the ready flag. Always returns 1. */
 s32 obj_param_from_slot_b(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->work.aim.variant = 0;
     obj->state = obj_wait_ready_action_flag;
     return 1;
@@ -995,9 +980,9 @@ void obj_wait_timer_sprite_notify(struct Actor *obj)
 /* Links obj to a slot through partner. If lookup_slot already finds one, that result is returned.
    Otherwise the song 0x81 is stopped and the contact action is resolved (0x13 when partner's part
    has a slot, 0x12 when it doesn't). obj then waits for its index and 0 is returned. */
-u32 obj_try_link_slot(struct Actor *obj, struct Actor *partner)
+s32 obj_try_link_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner);
+    u32 found = lookup_slot(obj, partner, kind);
 
     if (found != 0)
     {
@@ -1005,14 +990,14 @@ u32 obj_try_link_slot(struct Actor *obj, struct Actor *partner)
     }
     sound_stop_song(0x81);
     resolve_contact_action(partner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           partner->part->id != -1 ? 0x13 : 0x12);
+                           partner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
     obj->state = wait_for_index;
     return 0;
 }
 
 /* Releases the link to partner while the object is idle: stops song 0x81, clears the link (mode 0xFF)
  * and goes back to wait_for_index. Returns 0. */
-u32 obj_release_link_idle(struct Actor *obj, struct Actor *partner)
+s32 obj_release_link_idle(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
     partner_link_update(obj, partner, 0xFF);
@@ -1035,14 +1020,7 @@ void obj_timer_action_a_idle(struct Actor *obj)
  * for the action-2 ready state in obj_wait_ready_action2_next. Always returns 1. */
 u32 obj_param_from_slot_c(struct Actor *obj)
 {
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = obj_wait_ready_action2_next;
     return 1;
 }

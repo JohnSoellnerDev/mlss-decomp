@@ -387,7 +387,7 @@ void hero_b_fall_and_land(struct Actor *body)
 
 // Last state of the pair action, after hero B has fallen and landed: once B's motion is done
 // (flag 0x20), each hero that stands on the field (mode 2 or 4), B first, walks back to its own
-// target position, plays the standing action (animation 0x2002 without a pose, else 0x204F)
+// target position, plays the standing action (animation SPRITE_MARIO_REST without a pose, else SPRITE_LUIGI_REST)
 // facing along its span (mirrored when span.a >= span.b), and leaves the pair action through
 // enter_finish_rebuild.
 void pair_finish_and_rebuild(struct Actor *body)

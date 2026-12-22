@@ -10,6 +10,25 @@
 #define PART_ID_MARIO -1
 #define PART_ID_LUIGI -2
 
+/* The heroes' own sprites (sprite_set_action) */
+enum HeroSprite
+{
+    SPRITE_MARIO = 0x2000,
+    SPRITE_MARIO_REST = 0x2002,
+    SPRITE_LUIGI = 0x204D,
+    SPRITE_LUIGI_REST = 0x204F
+};
+
+/* Actions of SPRITE_MARIO and SPRITE_LUIGI */
+enum HeroAction
+{
+    HERO_STAND = 0,
+    HERO_WIND_UP = 4, /* crouches before a jump */
+    HERO_JUMP = 5,
+    HERO_FALL = 6,
+    HERO_LAND = 8
+};
+
 /* ActorPart.flags110 as bits */
 struct ActorPartFlags110Bits
 {

@@ -2,7 +2,6 @@
  * spawn steps. */
 
 #include "global.h"
-#include "struct/flags78_bits.h"
 #include "struct/world.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
@@ -19,6 +18,7 @@
 #include "structs.h"
 #include "effect/particle_points.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 /* Hero B's state after its hit: steps its body, copies the body's position to its child part, and
  * once the body's motion has finished moves on to hero_b_start_step32_then_next. */
@@ -180,18 +180,18 @@ void obj_spawn_part(struct Actor *obj)
 }
 
 /* Stops song 0x81, then returns the link slot that lookup_link_slot finds for obj with the given a and b. */
-u32 obj_lookup_slot(struct Actor *obj, u32 a, u32 b)
+s32 obj_lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_link_slot(obj, a, b);
+    return lookup_link_slot(obj, partner, kind);
 }
 
 /* Stops song 0x81 (the part spawn song), then links partner to obj through partner_link_update
    with the given mode. Set as handler58 of a part once it has spawned. */
-u32 obj_lookup_part(struct Actor *obj, struct Actor *partner, u32 mode)
+s32 obj_lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return partner_link_update(obj, partner, mode);
+    return partner_link_update(obj, partner, kind);
 }
 
 /* Once the current animation is done (pose flag 8), spawns a 0x4070 child 12 pixels above this object,
@@ -215,8 +215,7 @@ void obj_spawn_child_a(struct Actor *obj)
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags78.bits.shadow = 1;
-        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(child, obj);
         child->state = obj_retarget_a;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -238,7 +237,7 @@ void obj_spawn_child_a(struct Actor *obj)
         child->dhStep =
             jump_velocity(dxp, dyp, dhp, thirdX, thirdY, *limitp - child->baseZ, 0x3C00, 0x4CC, 0xFD, NULL);
         obj->attack = NULL;
-        sprite_set_action(obj, (obj->owner->part->id == -1) ? 5 : 9, 0, 0);
+        sprite_set_action(obj, (obj->owner->part->id == PART_ID_MARIO) ? 5 : 9, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_pose_update_if_active;
     }
@@ -386,8 +385,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags78.bits.shadow = 1;
-        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(child, obj);
         child->state = obj_retarget_b;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -409,7 +407,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
         child->dhStep = jump_velocity(dxp, dyp, dhp, thirdX, thirdY, obj->ground - child->baseZ, 0x3C00,
                                       0x4CC, 0xFD, NULL);
         obj->attack = NULL;
-        sprite_set_action(obj, (obj->owner->part->id == -1) ? 5 : 9, 0, 0);
+        sprite_set_action(obj, (obj->owner->part->id == PART_ID_MARIO) ? 5 : 9, 0, 0);
         obj->sprite->flags.bits.mode = 1;
         obj->state = obj_pose_update_b;
     }
@@ -528,9 +526,9 @@ void obj_pose_update_if_active(struct Actor *obj)
 /* Looks up the slot for obj (lookup_slot). When that returns 0, halves the object's x speed,
  * stops its y and height speed, starts the move steps (anim_steps_obj_move_step) and releases
  * the sprite action. Returns the lookup result. */
-u32 obj_start_move_if_zero(struct Actor *obj, struct Actor *slot)
+s32 obj_start_move_if_zero(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_slot(obj, slot);
+    u32 result = lookup_slot(obj, partner, kind);
 
     if (result == 0)
     {
@@ -636,7 +634,7 @@ void anim_steps_obj_move_step(struct Actor *obj)
  * its pose to hold the last frame (mode 1) and moves on to obj_anim_3_7_wait_a. */
 void obj_anim_2_6_step_a(struct Actor *obj)
 {
-    sprite_set_action(obj, obj->owner->part->id == -1 ? 2 : 6, 0, 0);
+    sprite_set_action(obj, obj->owner->part->id == PART_ID_MARIO ? 2 : 6, 0, 0);
     pose_set_mode_2(obj);
     obj->state = obj_anim_3_7_wait_a;
 }
@@ -645,7 +643,7 @@ void obj_anim_2_6_step_a(struct Actor *obj)
    switches its pose to mode 2, and moves on to obj_anim_3_7_wait_b. */
 void obj_anim_2_6_step_b(struct Actor *obj)
 {
-    sprite_set_action(obj, obj->owner->part->id == -1 ? 2 : 6, 0, 0);
+    sprite_set_action(obj, obj->owner->part->id == PART_ID_MARIO ? 2 : 6, 0, 0);
     pose_set_mode_2(obj);
     obj->state = obj_anim_3_7_wait_b;
 }
@@ -656,7 +654,7 @@ void obj_anim_3_7_wait_a(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, obj->owner->part->id == -1 ? 3 : 7, 0, 0);
+        sprite_set_action(obj, obj->owner->part->id == PART_ID_MARIO ? 3 : 7, 0, 0);
         obj->timer = 0x18;
         obj->state = obj_anim_4_8_wait_a;
     }
@@ -668,7 +666,7 @@ void obj_anim_3_7_wait_b(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        sprite_set_action(obj, obj->owner->part->id == -1 ? 3 : 7, 0, 0);
+        sprite_set_action(obj, obj->owner->part->id == PART_ID_MARIO ? 3 : 7, 0, 0);
         obj->timer = 0x18;
         obj->state = obj_anim_4_8_wait_b;
     }
@@ -680,7 +678,7 @@ void obj_anim_4_8_wait_a(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        sprite_set_action(obj, obj->owner->part->id == -1 ? 4 : 8, 0, 0);
+        sprite_set_action(obj, obj->owner->part->id == PART_ID_MARIO ? 4 : 8, 0, 0);
         pose_set_mode_2(obj);
         obj->state = owner_moves_obj_spawn_child_b;
     }
@@ -692,7 +690,7 @@ void obj_anim_4_8_wait_b(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        sprite_set_action(obj, obj->owner->part->id == -1 ? 4 : 8, 0, 0);
+        sprite_set_action(obj, obj->owner->part->id == PART_ID_MARIO ? 4 : 8, 0, 0);
         pose_set_mode_2(obj);
         obj->state = obj_spawn_child_a;
     }

@@ -36,7 +36,7 @@ s32 hero_pair_start_pose_done(struct Actor *body)
 /* State step: with data flag 0x400 the body's animation speed is randomised to slow (0.4-0.7x),
    with flag 0x800 to fast (1.5-1.8x), in the body's 8.8 rate and its sprite's 4.4 rate. Plays
    sound 0x3F, sends hero A walking to 32 px left of the partner's target (speed 0x300) with its
-   walk animation (0x2002, or 0x204F when a pose is set), facing the way it goes, then hands over
+   walk animation (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when a pose is set), facing the way it goes, then hands over
    to hero_a_spawn_node. */
 void hero_a_go_to_partner_random(struct Actor *body)
 {
@@ -337,7 +337,7 @@ void hero_a_prepare_step_b(struct Actor *body)
 /*
  * Hero pair state: steps hero A's motion and, once it has finished (flag 0x20), for hero A and
  * then hero B (each only in mode 2 or 4), sends the hero to its data's target position (8.8 fixed
- * point, speed 0x400), sets the standing action (0x2002, or 0x204F when it has a pose), faces it
+ * point, speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it
  * along its span, clears its sprite mode and hands it to enter_finish_rebuild.
  */
 void hero_a_advance_place_pair_5d20(struct Actor *body)
@@ -542,7 +542,7 @@ s32 hero_pair_pose_start_63d0(struct Actor *body)
 /* State step (hero B's twin of hero_a_go_to_partner_random): with data flag 0x400 the body's
    animation speed is randomised to slow (0.4-0.7x), with flag 0x800 to fast (1.5-1.8x), in the
    body's 8.8 rate and its sprite's 4.4 rate. Plays sound 0x3F, sends hero B walking to 32 px left
-   of the partner's target (speed 0x300) with its walk animation (0x2002, or 0x204F when a pose is
+   of the partner's target (speed 0x300) with its walk animation (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when a pose is
    set), facing the way it goes, then hands over to hero_b_spawn_node_66c8. */
 void hero_b_pose_to_partner_rand_6464(struct Actor *body)
 {
@@ -779,8 +779,6 @@ after_zero:
 }
 
 /* sprite_set_action arguments for a hero standing still, without and with a pose. */
-#define HERO_ACTION_STAND 0x2002
-#define HERO_ACTION_STAND_POSED 0x204F
 
 /* Hero pair state: stops songs 0x87 and 0x156, plays sound 0x9B (set_slot_value) and releases the
    node hero B carries. While B is active it gets action 2 of 0x2055 with sprite mode 1, and its
@@ -876,10 +874,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         }
         if (ACTOR_ACTIVE(bodyA))
         {
-            if (bodyA->part->id == -1)
-                sprite_set_action(bodyA, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(bodyA, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(bodyA);
             /* face left unless the move goes right (spanA = start x, spanB = target x) */
             bodyA->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyA);
             bodyA->sprite->flags.bits.mode = 0;
@@ -899,10 +894,7 @@ void hero_b_gate_place_pair_6e34(struct Actor *body)
         mode = &bodyB->mode.byte;
         if (MODE_IS_ACTIVE(*mode))
         {
-            if (bodyB->part->id == -1)
-                sprite_set_action(bodyB, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(bodyB, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(bodyB);
             bodyB->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyB);
             bodyB->sprite->flags.bits.mode = 0;
         }
@@ -982,7 +974,7 @@ void hero_b_ready_step_7160(struct Actor *body)
 /*
  * Hero pair state: steps hero B's motion and, once it has finished (flag 0x20), for hero A and
  * then hero B (each only in mode 2 or 4), sends the hero to its data's target position (8.8 fixed
- * point, speed 0x400), sets the standing action (0x2002, or 0x204F when it has a pose), faces it
+ * point, speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it
  * along its span, clears its sprite mode and hands it to enter_finish_rebuild.
  */
 void hero_pair_place_finish_on_b_active(struct Actor *body)
@@ -1003,10 +995,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         }
         if (ACTOR_ACTIVE(bodyA))
         {
-            if (bodyA->part->id == -1)
-                sprite_set_action(bodyA, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(bodyA, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(bodyA);
             bodyA->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyA);
             bodyA->sprite->flags.bits.mode = 0;
         }
@@ -1025,10 +1014,7 @@ void hero_pair_place_finish_on_b_active(struct Actor *body)
         mode = &bodyB->mode.byte;
         if (MODE_IS_ACTIVE(*mode))
         {
-            if (bodyB->part->id == -1)
-                sprite_set_action(bodyB, 0, HERO_ACTION_STAND, 0);
-            else
-                sprite_set_action(bodyB, 0, HERO_ACTION_STAND_POSED, 0);
+            HERO_SET_REST(bodyB);
             bodyB->sprite->oam.bits.flipX = PATH_GOES_LEFT(bodyB);
             bodyB->sprite->flags.bits.mode = 0;
         }

@@ -14,6 +14,7 @@
 #include "system/agb_main.h"
 #include "gfx/sprite_list.h"
 #include "struct/actor.h"
+#include "actor/actor_inline.h"
 
 struct Actor;
 
@@ -53,8 +54,7 @@ void spawn_child_pose(struct Actor *body)
         child->attack = body->attack;
         obj_list_push_default(child);
         child->drawGroup = 0xFF;
-        child->flags77.bits.hitOnce = body->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
+        pass_hit_flags(child, body);
         pass_work(child, body);
         child->ground = body->ground;
         if (body->work.vars[0] < 0)
@@ -207,9 +207,9 @@ void apply_velocity_step(struct Actor *body)
 /* Looks up the body's slot. When there is none, the body is dropped: it moves off screen and
    removes itself (state move_and_remove_offscreen), its dx is halved, its dy and dh are
    cleared, and it leaves the object list. Returns 0 in either case. */
-u32 try_lookup_slot(struct Actor *body, struct Actor *arg)
+s32 try_lookup_slot(struct Actor *body, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(body, arg);
+    u32 found = lookup_slot(body, partner, kind);
 
     if (found == 0)
     {
@@ -224,7 +224,7 @@ u32 try_lookup_slot(struct Actor *body, struct Actor *arg)
 
 /* Last step of a hero body that has reached its target: gives the player back the item it carries
  * (the low 7 bits of vars[0]), plays the effect at the target, sets slot 0x152 and releases the body. */
-u32 finish_and_remove(struct Actor *body)
+s32 finish_and_remove(struct Actor *body, struct Actor *partner, s32 kind)
 {
     change_item_count(body->work.vars[0] & 0x7F, 1);
     effect_spawn_at(0xF93, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
@@ -246,7 +246,7 @@ u32 set_pose_mode_6_or_7(struct Actor *body)
 {
     body->state = anim2_then_play_flag1;
     body->handler68 = on_arrive;
-    if (body->owner->part->id == -1)
+    if (body->owner->part->id == PART_ID_MARIO)
         body->ground = 6;
     else
         body->ground = 7;
@@ -262,7 +262,7 @@ u32 set_pose_mode_0_or_1(struct Actor *body)
     body->state = anim2_then_play_flag1;
     body->handler68 = on_arrive;
     mode = 1;
-    if (body->owner->part->id == -1)
+    if (body->owner->part->id == PART_ID_MARIO)
         body->ground = 0;
     else
         body->ground = mode;

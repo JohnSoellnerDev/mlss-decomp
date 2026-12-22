@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/sprite.h"
 #include "struct/actor.h"
-#include "struct/flags78_bits.h"
 #include "struct/draw_node.h"
 #include "struct/actor_part.h"
 #include "struct/sprite_node.h"
@@ -22,6 +21,7 @@
 #include "battle/battle_display.h"
 #include "system/mt19937.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 #define EFFECT_SLIDE_TRAIL 0x2276 /* effect_spawn_at type left behind every 5 frames of a dive */
 
@@ -45,8 +45,7 @@ void spawn_child_at_base(struct Actor *obj)
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags78.bits.shadow = 3;
-        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -161,7 +160,7 @@ void slide_step(struct Actor *obj)
         hitObj = &obj->part->body;
         hitOwner = hitObj->owner;
         resolve_contact_action(hitOwner, hitObj, hitObj->posX / 0x100, hitObj->posZ / 0x100,
-                               hitOwner->part->id != -1 ? 0x13 : 0x12);
+                               hitOwner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
         sprite_set_action(hitObj, 1, 0, 0);
         obj->targetX = 30; /* frames for wait_counter_then_finish */
         obj->state = wait_counter_then_finish;
@@ -1039,9 +1038,9 @@ void orbit_step_finish(struct Actor *obj)
 /* Per-frame handler of an orbit link: looks up its slot. When lookup_slot returns 0 (the link
  * has reached its slot), spawns effect 0x22F0 at its base, releases the object and returns 0.
  * Otherwise the lookup result (1 or -1) is returned unchanged. */
-u32 lookup_then_finish(struct Actor *obj)
+s32 lookup_then_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj);
+    u32 found = lookup_slot(obj, partner, kind);
     if (found == 0)
     {
         effect_spawn_at(0x22F0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -1111,7 +1110,7 @@ void link_owner_then_wait(struct Actor *obj)
         obj->sprite->rotation = index;
         owner = obj->owner;
         resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               owner->part->id != -1 ? 0x13 : 0x12);
+                               owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
         obj->posZ = obj->part->homeZ;
         sprite_set_action(obj, 1, 0, 0);
         obj->timer = 0x1E;
@@ -1121,9 +1120,9 @@ void link_owner_then_wait(struct Actor *obj)
 
 /* Looks the actor up with lookup_slot. If that returns 0, starts the slide to its part's target
  * (height 0xC000) and moves to the settle state; otherwise returns the lookup result unchanged. */
-u32 lookup_then_slide(struct Actor *obj)
+s32 lookup_then_slide(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 lookup = lookup_slot(obj);
+    u32 lookup = lookup_slot(obj, partner, kind);
     u32 result;
     if (lookup == 0)
     {
@@ -1159,9 +1158,9 @@ void notify_when_index_zero(struct Actor *obj)
 
 /* Returns lookup_slot's result. When nothing is found (0), the object moves to prepare_slide_timing and
  * slot 0xAD is set to -1 to signal it. */
-u32 lookup_then_notify(struct Actor *obj)
+s32 lookup_then_notify(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj);
+    u32 found = lookup_slot(obj, partner, kind);
 
     if (found == 0)
     {
@@ -1174,7 +1173,7 @@ u32 lookup_then_notify(struct Actor *obj)
 
 // Finishes an unlinked effect: sets sound 0xAD's volume (-1: the current song), spawns effect 0x226E
 // at the owner's part, drops the link to the owner, clears the state and releases the object.
-u32 notify_effect_unlink_finish(struct Actor *obj)
+s32 notify_effect_unlink_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *part;
     set_slot_value(0xAD, -1);
@@ -1355,7 +1354,7 @@ void wait_timer_then_stop(struct Actor *obj)
 void action_by_owner_slot_then_wait(struct Actor *obj)
 {
     u16 *timer;
-    if (obj->owner->part->id == -1)
+    if (obj->owner->part->id == PART_ID_MARIO)
     {
         sprite_set_action(obj, 0xC, 0, 0);
         timer = &obj->timer;

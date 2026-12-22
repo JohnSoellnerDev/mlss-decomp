@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/actor.h"
-#include "struct/flags78_bits.h"
 #include "struct/sprite.h"
 #include "struct/actor_part.h"
 #include "struct/world.h"
@@ -34,7 +33,7 @@ void obj_spawn_child_412b(struct Actor *obj)
                           obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.noShadow = 1;
-        inherit_flags_77(obj, child);
+        pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -151,7 +150,7 @@ void actor_start_pair(struct Actor *obj)
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
             shot->flags78.bits.shadow = 1;
-            copy_flags77_bits(obj, shot);
+            pass_hit_flags(shot, obj);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
             shot->owner = obj->owner;
@@ -168,7 +167,7 @@ void actor_start_pair(struct Actor *obj)
                              obj->baseZ / 256 + 0x10, obj->sprite->oam.bits.flipX, 1);
             obj->child->child = shot;
             shot->flags78.bits.shadow = 1;
-            copy_flags77_bits(obj, shot);
+            pass_hit_flags(shot, obj);
             shot->handler68 = on_arrive;
             shot->attack = obj->attack;
             shot->owner = obj->owner;
@@ -558,7 +557,7 @@ void actor_start_entry(struct Actor *obj)
 
 // Unlinks the actor from its owner (partner link 0xFF), then sets its state to scroll out to the
 // left. Returns 0.
-u32 actor_link_owner_scroll(struct Actor *obj)
+s32 actor_link_owner_scroll(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->owner, 0xFF);
     obj->state = actor_scroll_out_left;
@@ -566,7 +565,7 @@ u32 actor_link_owner_scroll(struct Actor *obj)
 }
 
 /* Looks up obj's part. If there is none, obj goes to actor_fire_event_idle and 0 is returned. */
-u32 actor_lookup_part_then_idle(struct Actor *obj, struct Actor *partner, u32 kind)
+s32 actor_lookup_part_then_idle(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 part = lookup_part(obj, partner, kind);
 
@@ -790,9 +789,9 @@ void actor_fall_place_sprite(struct Actor *obj)
 
 /* Looks the actor's slot up. If there is none, the actor has arrived: stops its flight sound (0x81) and
  * switches to actor_wait_index_action6 at index 0. Returns the slot found, or 0. */
-u32 actor_lookup_slot_wait(struct Actor *obj, struct Actor *partner)
+s32 actor_lookup_slot_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, partner);
+    u32 found = lookup_slot(obj, partner, kind);
 
     if (found == 0)
     {

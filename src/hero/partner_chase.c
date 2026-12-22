@@ -4,7 +4,6 @@
 #include "global.h"
 #include "struct/party.h"
 #include "struct/actor_part.h"
-#include "struct/flags78_bits.h"
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "struct/sprite.h"
@@ -27,8 +26,6 @@
 #include "hero/pair_start.h"
 
 // HeroData.slot of the brothers: ~ their index (in World.list and the byte table at World + 0x34E)
-#define SLOT_HERO_A -1
-#define SLOT_HERO_B -2
 
 // Actor.mode bits 1-2
 
@@ -72,7 +69,7 @@ u32 actor_init_linked(struct Actor *body)
     body->vx = 0x200;
     body->vy = 0;
     /* the test only reads the partner's slot; both arms store the same value */
-    if (partner->part->id == -1)
+    if (partner->part->id == PART_ID_MARIO)
     {
         partner->dh = 0x300;
     }
@@ -162,8 +159,8 @@ void partner_move_a(struct Actor *body)
     s32 screenY;
     u16 savedC8;
 
-    heroA = &gWorld->slots[6]->body;
-    heroB = &gWorld->slots[7]->body;
+    heroA = &gWorld->slots[HERO_SLOT_A]->body;
+    heroB = &gWorld->slots[HERO_SLOT_B]->body;
     partner = body->owner;
 
     step_motion_d(body);
@@ -252,7 +249,7 @@ void partner_wait_after_connect(struct Actor *body)
 // body's side comes from the other body's slot (-1 means side 0), the body picks a random
 // partner if the other is to its left (else it starts its motion at rate + 0x4C), its link
 // count goes up and its action is cleared. Returns -2.
-s32 contact_check(struct Actor *body, struct Actor *other, u32 kind)
+s32 contact_check(struct Actor *body, struct Actor *other, s32 kind)
 {
     s32 result;
     s16 rate;
@@ -263,7 +260,7 @@ s32 contact_check(struct Actor *body, struct Actor *other, u32 kind)
     {
         return result;
     }
-    if (other->part->id == -1)
+    if (other->part->id == PART_ID_MARIO)
     {
         body->vy = 0;
     }
@@ -290,9 +287,9 @@ s32 contact_check(struct Actor *body, struct Actor *other, u32 kind)
 
 /* Hook the body's eventA calls: links the body to its partner (partner_link_update with a and b), then spawns
  * effect 0x1CF9 at the body's position in pixels. Returns 0. */
-u32 partner_link_hook(struct Actor *body, struct Actor *a, u32 b)
+s32 partner_link_hook(struct Actor *body, struct Actor *partner, s32 kind)
 {
-    partner_link_update(body, a, b);
+    partner_link_update(body, partner, kind);
     effect_spawn_at(0x1CF9, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     return 0;
 }
@@ -333,7 +330,7 @@ u32 pair_begin(struct Actor *body)
 }
 
 /* For each hero body whose mode bits 1-2 are 2: places its targets from its data (X, Y, height
- * divided by 0x100), starts the motion at 0x200, picks action 0x2002 or 0x204F by the data slot,
+ * divided by 0x100), starts the motion at 0x200, picks action SPRITE_MARIO_REST or SPRITE_LUIGI_REST by the data slot,
  * faces it along its span and clears the sprite mode, then hands it to enter_finish_rebuild. The
  * calling body resumes with hold_roll_handle. */
 void pair_place_targets(struct Actor *body)
@@ -347,9 +344,9 @@ void pair_place_targets(struct Actor *body)
      * do-while(0) block; hero A is skipped unless its mode bits 1-2 are 2. */
     do
     {
-        hero_a = gWorld->slots[6];
+        hero_a = gWorld->slots[HERO_SLOT_A];
         body_a = &hero_a->body;
-        body_b = &gWorld->slots[7]->body;
+        body_b = &gWorld->slots[HERO_SLOT_B]->body;
         mode_a = &hero_a->body.mode.byte;
         if ((*mode_a & 6) != 2)
             goto hero_b;
@@ -392,7 +389,7 @@ void hold_roll_handle(struct Actor *body)
  * on-field pose (brother B's animation set, brother A's own one for hero A) before pair_choose_partner. */
 void move_progress_check(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->slots[6]->body;
+    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     const struct ItemEntry *item;
     s32 action;
 
@@ -430,8 +427,8 @@ void move_progress_check(struct Actor *body)
    the matching hero actions and sets the body's chase state. */
 void pair_choose_partner(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->slots[6]->body;
-    struct Actor *hero_b = &gWorld->slots[7]->body;
+    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     struct Actor *child;
     s32 spawned;
@@ -668,7 +665,7 @@ void partner_step_wait(struct Actor *body)
    SP restored with the points popping up, ailments cured, or a stat raised for 200 frames. */
 void state_partner_action8(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->slots[6]->body;
+    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *target = body->owner;
     struct Actor *user;
     s32 action;
@@ -693,11 +690,11 @@ void state_partner_action8(struct Actor *body)
             case ITEM_KIND_HEAL_HP:
             case ITEM_KIND_HEAL_BP:
             case ITEM_KIND_HEAL_HP_BP:
-                if (target->part->id == SLOT_HERO_A)
+                if (target->part->id == PART_ID_MARIO)
                 {
                     set_slot_value(0xEB, -1);
                 }
-                if (target->part->id == SLOT_HERO_B)
+                if (target->part->id == PART_ID_LUIGI)
                 {
                     set_slot_value(0xFD, -1);
                 }
@@ -714,11 +711,11 @@ void state_partner_action8(struct Actor *body)
                 }
                 break;
             case ITEM_KIND_CURE:
-                if (target->part->id == SLOT_HERO_A)
+                if (target->part->id == PART_ID_MARIO)
                 {
                     set_slot_value(0xEB, -1);
                 }
-                if (target->part->id == SLOT_HERO_B)
+                if (target->part->id == PART_ID_LUIGI)
                 {
                     set_slot_value(0xFD, -1);
                 }
@@ -806,7 +803,7 @@ void state_partner_action8(struct Actor *body)
    plays the jump sound 0x2B and waits for the landing in step_motion_arrive. */
 void hero_start_move(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->slots[6]->body;
+    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
     s32 action;
 
@@ -832,7 +829,7 @@ void hero_start_move(struct Actor *body)
    landing pose, snaps onto the partner, sets the 0x18-frame countdown and plays sound 0xAE. */
 void step_motion_arrive(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->slots[6]->body;
+    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *partner = body->owner;
     s32 action;
 
@@ -864,7 +861,7 @@ void step_motion_arrive(struct Actor *body)
    pose_switch. */
 void child_visible_check(struct Actor *user)
 {
-    struct Actor *hero_a = &gWorld->slots[6]->body;
+    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     s32 action;
 
     if (user->child->sprite->flags.bits.animDone)
@@ -895,7 +892,7 @@ void child_visible_check(struct Actor *user)
    hero the other way round. Then it waits for the move to end (wait_motion_end). */
 void pose_switch(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->slots[6]->body;
+    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     s32 action;
 
     if (body->sprite->flags.bits.animDone)
@@ -926,7 +923,7 @@ void pose_switch(struct Actor *body)
    item and has the target wait 0x18 frames before the item takes effect (menu_cursor_follow). */
 void child_launch(struct Actor *item)
 {
-    struct Actor *hero_a = &gWorld->slots[6]->body;
+    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     struct Actor *target = item->owner;
     s32 action;
     const u16 *effects;
@@ -963,7 +960,7 @@ void menu_cursor_follow(struct Actor *body)
     s32 homeY;
     s32 homeH;
 
-    hero_a = &gWorld->slots[6]->body;
+    hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     if (body->timer > 0)
     {
         body->timer--;
@@ -1011,8 +1008,8 @@ void menu_cursor_follow(struct Actor *body)
 // and ends the pair state.
 void pair_partner_swap(struct Actor *body)
 {
-    struct Actor *hero_a = &gWorld->slots[6]->body;
-    struct Actor *hero_b = &gWorld->slots[7]->body;
+    struct Actor *hero_a = &gWorld->slots[HERO_SLOT_A]->body;
+    struct Actor *hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     struct Actor *partner = body->owner;
     struct Actor *child;
     struct Actor *tail;

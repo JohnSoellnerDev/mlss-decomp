@@ -273,7 +273,7 @@ void hero_a_prepare_step(struct Actor *body)
 /*
  * Hero pair state: steps hero A's motion and, once it has finished (flag 0x20), for hero A and
  * then hero B (each only in mode 2 or 4), sends the hero to its data's target position (8.8 fixed
- * point, speed 0x400), sets the standing action (0x2002, or 0x204F when it has a pose), faces it
+ * point, speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it
  * along its span, clears its sprite mode and hands it to enter_finish_rebuild.
  */
 void hero_pair_place_finish(struct Actor *body)
@@ -801,7 +801,7 @@ void hero_b_sprite_step_2(struct Actor *body)
 /*
  * Hero pair state: steps hero B's motion and, once it has finished (flag 0x20), for hero B and
  * then hero A (each only in mode 2 or 4), sends the hero to its data's target position (8.8 fixed
- * point, speed 0x400), sets the standing action (0x2002, or 0x204F when it has a pose), faces it
+ * point, speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST when it has a pose), faces it
  * along its span, clears its sprite mode and hands it to enter_finish_rebuild.
  */
 void hero_pair_place_b_then_a(struct Actor *body)

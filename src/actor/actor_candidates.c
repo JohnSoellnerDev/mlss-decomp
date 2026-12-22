@@ -10,7 +10,6 @@
 #include "struct/world.h"
 #include "struct/actor_flags77_byte.h"
 #include "struct/slot_entry.h"
-#include "struct/flags78_bits.h"
 #include "structs.h"
 #include "system/ram_routines.h"
 #include "actor/actor_motion.h"
@@ -27,6 +26,8 @@
 #include "gfx/model_parts.h"
 #include "agb/libagbsyscall.h"
 #include "globals.h"
+#include "hero/hero_moves.h"
+#include "actor/actor_inline.h"
 
 #define POSE_FLIPPED 0x40 // Pose.flags11: drawn mirrored horizontally
 #define POSE_FREE 0x20 // Pose.flags12: the record has been released
@@ -228,10 +229,10 @@ void obj_track_target(struct Actor *obj)
     }
     else
     {
-        if (obj->part->id == -1 && SPRITE_ID(obj->sprite) != 0x2002)
-            sprite_set_action(obj, 0, 0x2002, 0);
-        if (obj->part->id == -2 && SPRITE_ID(obj->sprite) != 0x204F)
-            sprite_set_action(obj, 0, 0x204F, 0);
+        if (obj->part->id == PART_ID_MARIO && SPRITE_ID(obj->sprite) != SPRITE_MARIO_REST)
+            sprite_set_action(obj, HERO_STAND, SPRITE_MARIO_REST, 0);
+        if (obj->part->id == PART_ID_LUIGI && SPRITE_ID(obj->sprite) != SPRITE_LUIGI_REST)
+            sprite_set_action(obj, HERO_STAND, SPRITE_LUIGI_REST, 0);
         /* walking left: draw the pose mirrored */
         if (obj->u.dx < 0)
             obj->sprite->oam.bits.flipX = 1;
@@ -332,11 +333,11 @@ void obj_slot_update(struct Actor *obj)
     struct ActorPart *first;
     struct ActorPart *second;
 
-    if (obj->part->id == -1)
+    if (obj->part->id == PART_ID_MARIO)
     {
         second = obj->part;
         if (gWorld->fig[1] != NULL)
-            first = gWorld->slots[obj->part->id + 8];
+            first = OTHER_HERO_SLOT(obj->part);
         else
             first = NULL;
     }
@@ -344,7 +345,7 @@ void obj_slot_update(struct Actor *obj)
     {
         first = obj->part;
         if (gWorld->fig[1] != NULL)
-            second = gWorld->slots[obj->part->id + 8];
+            second = OTHER_HERO_SLOT(obj->part);
         else
             second = NULL;
     }
@@ -471,7 +472,7 @@ void obj_place_start(struct Actor *obj)
     s32 x;
     s32 y;
 
-    if (obj->part->id == -2)
+    if (obj->part->id == PART_ID_LUIGI)
         action += 1;
     sprite_set_action(obj, 0, action, 0);
     obj->sprite->flags.bits.mode = 0;
@@ -525,7 +526,7 @@ void obj_finish_placement(struct Actor *obj)
         hero = obj->part;
         place_targets(obj, hero->homeX / 0x100, hero->homeY / 0x100, hero->homeZ / 0x100, 0x100);
         set_motion_start(obj, 0x400);
-        sprite_set_action(obj, 0, (hero->id == -1) ? 0x2002 : 0x204F, 0);
+        sprite_set_action(obj, 0, (hero->id == PART_ID_MARIO) ? 0x2002 : 0x204F, 0);
         obj->sprite->oam.bits.flipX = 1;
         obj->sprite->flags.bits.mode = 0;
         obj->state = NULL;
@@ -543,11 +544,11 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
     if ((obj->mode.byte & MODE_SIDE) == 4 && obj->attack != NULL && (obj->attack->flags9 & 0x80) == 0)
         return 1;
     set_slot_value(0x2A, -1);
-    if (other->part->id == -1)
+    if (other->part->id == PART_ID_MARIO)
     {
         gWorld->attackKinds = 1;
     }
-    if (other->part->id == -2)
+    if (other->part->id == PART_ID_LUIGI)
     {
         gWorld->attackKinds = 4;
     }
@@ -559,7 +560,7 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
    and, if the object is its record's main actor or one of the parts chained from it, links it to
    the partner (actor_init_linked), or makes it wait for its pose while gWorld->unk2F9 is 1.
    Returns query_contact's or the action's result when they handle it, -1 once linked, else 0. */
-u32 lookup_part(struct Actor *obj, struct Actor *partner, u32 kind)
+s32 lookup_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *rec;
     struct Actor *part;
@@ -569,7 +570,8 @@ u32 lookup_part(struct Actor *obj, struct Actor *partner, u32 kind)
     result = query_contact_inline(obj, partner, kind);
     if (result != 0)
         return result;
-    result = resolve_contact_action(partner, obj, 0, 0, (partner->part->id == -1) ? 0x04021010 : 0x04021011);
+    result = resolve_contact_action(partner, obj, 0, 0,
+                                    (partner->part->id == PART_ID_MARIO) ? 0x04021010 : 0x04021011);
     if (result > 0)
         return result;
     rec = obj->part;
@@ -612,7 +614,7 @@ link:
    actor, -1 when `obj` lies outside the half-turn in front of the partner's facing angle (partner->work.vars[1],
    degrees in 8.8; flipped by half a turn when the partner's pose is mirrored), and otherwise records the
    contact (slot value 0x7D, gWorld's status nibble 1 for slot -1, 4 for slot -2) and returns 0. */
-u32 lookup_slot(struct Actor *obj, struct Actor *partner)
+s32 lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 partnerX;
     s32 partnerH;
@@ -637,11 +639,11 @@ u32 lookup_slot(struct Actor *obj, struct Actor *partner)
     if (angle - facing > 0x8000)
         return -1;
     set_slot_value(0x7D, -1);
-    if (partner->part->id == -1)
+    if (partner->part->id == PART_ID_MARIO)
     {
         gWorld->attackKinds = 1;
     }
-    if (partner->part->id == -2)
+    if (partner->part->id == PART_ID_LUIGI)
     {
         gWorld->attackKinds = 4;
     }
@@ -802,17 +804,18 @@ s32 state_clear_08087958(struct Actor *obj)
 /* Looks up the slot linking actor a to b. Returns a found slot, or else the contact action's result
    when positive. Otherwise, if a is the record's head or one of its children, puts a back to
    wait_pose_flag. Returns 0 in every other case. */
-u32 lookup_link_slot(struct Actor *a, struct Actor *b)
+s32 lookup_link_slot(struct Actor *a, struct Actor *partner, s32 kind)
 {
     struct ActorPart *rec;
     struct Actor *cur;
     s32 result;
     u8 found;
 
-    result = lookup_slot(a, b);
+    result = lookup_slot(a, partner, kind);
     if (result != 0)
         return result;
-    result = resolve_contact_action(b, a, 0, 0, (b->part->id == -1) ? 0x8032012 : 0x8032013);
+    result = resolve_contact_action(partner, a, 0, 0,
+                                    (partner->part->id == PART_ID_MARIO) ? 0x8032012 : 0x8032013);
     if (result > 0)
         return result;
     rec = a->part;
@@ -855,11 +858,11 @@ u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
     if (obj->mode.bits.side == SIDE_ENEMY && obj->attack != NULL && (obj->attack->flags9 & 0x80) == 0)
         return 1;
     set_slot_value(0x2A, -1);
-    if (other->part->id == -1)
+    if (other->part->id == PART_ID_MARIO)
     {
         gWorld->attackKinds = 1;
     }
-    if (other->part->id == -2)
+    if (other->part->id == PART_ID_LUIGI)
     {
         gWorld->attackKinds = 4;
     }
@@ -1109,7 +1112,7 @@ u32 search_frame_pairs(struct Actor *self, struct Actor *other)
 struct ActorPart *candidate_for_slot(struct ActorPart *obj)
 {
     if (gWorld->fig[1] != NULL)
-        return gWorld->slots[obj->id + 8];
+        return OTHER_HERO_SLOT(obj);
     return NULL;
 }
 
@@ -1487,10 +1490,7 @@ void start_rebuild(struct Actor *obj)
     {
         if (ACTOR_ACTIVE(obj))
         {
-            if (obj->part->id == -1)
-                sprite_set_action(obj, 8, 0x2000, 0);
-            else
-                sprite_set_action(obj, 8, 0x204D, 0);
+            HERO_SET_ACTION(obj, HERO_LAND);
             obj->sprite->flags.bits.mode = 1;
         }
         obj->state = finish_rebuild;
@@ -1828,10 +1828,7 @@ void start_action_5(struct Actor *obj)
 {
     if (ACTOR_ACTIVE(obj))
     {
-        if (obj->part->id == -1)
-            sprite_set_action(obj, 5, 0x2000, 0);
-        else
-            sprite_set_action(obj, 5, 0x204D, 0);
+        HERO_SET_ACTION(obj, HERO_JUMP);
         obj->sprite->flags.bits.mode = 1;
     }
     obj->state = start_rebuild;
@@ -1844,10 +1841,7 @@ void start_action_4(struct Actor *obj)
 {
     if (ACTOR_ACTIVE(obj))
     {
-        if (obj->part->id == -1)
-            sprite_set_action(obj, 4, 0x2000, 0);
-        else
-            sprite_set_action(obj, 4, 0x204D, 0);
+        HERO_SET_ACTION(obj, HERO_WIND_UP);
         obj->sprite->flags.bits.mode = 1;
     }
     obj->savedState = obj->state;
@@ -1878,10 +1872,7 @@ void start_action_6_if_posed(struct Actor *obj)
     {
         if (ACTOR_ACTIVE(obj))
         {
-            if (obj->part->id == -1)
-                sprite_set_action(obj, 6, 0x2000, 0);
-            else
-                sprite_set_action(obj, 6, 0x204D, 0);
+            HERO_SET_ACTION(obj, HERO_FALL);
             obj->sprite->flags.bits.mode = 1;
         }
         obj->state = start_rebuild;
@@ -2096,8 +2087,7 @@ void spawn_pose_child(struct Actor *obj)
                       obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     child->flags78.bits.shadow = 1;
-    child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+    pass_hit_flags(child, obj);
     child->state = slide_x_timed;
     child->handler68 = on_arrive;
     child->attack = obj->attack;
@@ -2270,12 +2260,12 @@ void set_target_from_records(struct Actor *obj)
     struct ActorPart *second;
     struct ActorPart *first;
 
-    if (part->id == -1)
+    if (part->id == PART_ID_MARIO)
     {
         first = part;
         second = part + 1;
     }
-    else if (part->id == -2)
+    else if (part->id == PART_ID_LUIGI)
     {
         first = part - 1;
         second = part;
@@ -2348,8 +2338,7 @@ void spawn_child_with_offsets(struct Actor *obj)
                           obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags78.bits.shadow = 1;
-        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(child, obj);
         child->state = offset_and_move_child;
         child->handler68 = on_arrive;
         child->handler54 = hit_react;
@@ -2481,9 +2470,9 @@ s32 contact_step_79e4(struct Actor *body, struct Actor *other, s32 kind)
    to obj. Damage = (other's power * 0.4 * powerScale - obj's defense * 0.2 * defenseScale) / 2 in
    8.8, times other's damageScale when that is above 1.0, at least 1. Then obj reacts to the hit
    and its timer is set to 8. Returns lookup_slot's result. */
-u32 contact_step_75bc(struct Actor *obj, struct Actor *other)
+s32 contact_step_75bc(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    s32 contact = lookup_slot(obj, other);
+    s32 contact = lookup_slot(obj, other, kind);
 
     if (contact == 0)
     {
@@ -2784,24 +2773,24 @@ s32 part_step_start_drift(struct Actor *obj)
 }
 
 /* Stops song 0x6C, then returns the object's link slot (lookup_link_slot). Used as an object callback. */
-u32 find_link_slot_6c(struct Actor *obj, struct Actor *a, u32 b)
+s32 find_link_slot_6c(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x6C);
-    return ((u32 (*)(struct Actor *, struct Actor *, u32))lookup_link_slot)(obj, a, b);
+    return lookup_link_slot(obj, partner, kind);
 }
 
 /* Stops song 0x6C, then returns the part that lookup_part finds for obj with the given a and b. */
-u32 find_part_6c(struct Actor *obj, struct Actor *a, u32 b)
+s32 find_part_6c(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x6C);
-    return lookup_part(obj, a, b);
+    return lookup_part(obj, partner, kind);
 }
 
 /* Stops song 0x6C, then links obj with a and b through partner_link_update. */
-u32 link_pair_6c(struct Actor *obj, struct Actor *a, u32 b)
+s32 link_pair_6c(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x6C);
-    return partner_link_update(obj, a, b);
+    return partner_link_update(obj, partner, kind);
 }
 
 /* Arms the state that starts the 0x3400 move (start_move_3400); returns 1 (done). */
@@ -2905,9 +2894,9 @@ s32 part_step_start_move_2800(struct Actor *obj)
 /* Looks up other's slot for obj. If nothing was found (0), obj starts flying: its horizontal
  * speed is halved, dy and dh are cleared, it plays action 1 and moves to fly_step_cull.
  * Returns the lookup result. */
-u32 approach_slot(struct Actor *obj, struct Actor *other)
+s32 approach_slot(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    u32 found = lookup_slot(obj, other);
+    u32 found = lookup_slot(obj, other, kind);
 
     if (found == 0)
     {
@@ -2922,7 +2911,7 @@ u32 approach_slot(struct Actor *obj, struct Actor *other)
 
 /* Contact handler: returns query_contact's result. When there is no contact (0), the object switches to
    fly_step_cull, halves its dx, stops its dy and dh, and plays sprite action 1. */
-u32 approach_contact(struct Actor *obj, struct Actor *other, u32 kind)
+s32 approach_contact(struct Actor *obj, struct Actor *other, s32 kind)
 {
     u32 contact = query_contact(obj, other, kind);
 
@@ -3047,11 +3036,11 @@ void owner_slot_actions(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
 
-    if (owner->part->id == -1)
+    if (owner->part->id == PART_ID_MARIO)
     {
         sprite_set_action(obj, 7, 0, 0);
     }
-    if (owner->part->id == -2)
+    if (owner->part->id == PART_ID_LUIGI)
     {
         sprite_set_action(obj, 8, 0, 0);
     }
@@ -3245,25 +3234,25 @@ void arm_callbacks_then_countdown(struct Actor *obj)
 }
 
 /* Stops song 0x81, then looks up the link slot for obj with lookup_link_slot. */
-u32 find_link_slot_81(struct Actor *obj, struct Actor *a, u32 b)
+s32 find_link_slot_81(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return ((u32 (*)(struct Actor *, struct Actor *, u32))lookup_link_slot)(obj, a, b);
+    return lookup_link_slot(obj, partner, kind);
 }
 
 /* Stops song 0x81, then looks up obj's part for a and b through lookup_part. */
-u32 find_part_81(struct Actor *obj, struct Actor *a, u32 b)
+s32 find_part_81(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_part(obj, a, b);
+    return lookup_part(obj, partner, kind);
 }
 
 /* Stops song 0x81, then links the object with its partner (partner_link_update). Used as an object
  * callback. */
-u32 link_pair_81(struct Actor *obj, struct Actor *a, u32 b)
+s32 link_pair_81(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return partner_link_update(obj, a, b);
+    return partner_link_update(obj, partner, kind);
 }
 
 /* For index-0 actors: plays sprite action 6 and arms a 24-frame timer. When the timer runs out

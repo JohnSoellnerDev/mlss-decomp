@@ -64,7 +64,7 @@ void map_obj_spawn_child(struct Actor *obj)
         shot = obj_spawn(obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
                          obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
-        obj_child_flags(obj, shot, 0x40);
+        obj_child_flags(obj, shot, 2);
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
         shot->owner = obj->owner;
@@ -116,7 +116,7 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         effect = obj_spawn(obj->part, 0x4131, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
                            obj->sprite->oam.bits.flipX, 1);
         effect->flags.bits.noShadow = 1;
-        copy_flags77_bits(obj, effect);
+        pass_hit_flags(effect, obj);
         effect->handler68 = on_arrive;
         effect->attack = obj->attack;
         effect->owner = obj->owner;
@@ -227,7 +227,7 @@ void obj_drift_slow(struct Actor *obj)
 /* Runs the contact check for a shot. With no contact (0) it halves the sideways speed, stops the
    vertical speeds, switches the sprite to action 1 and hands the object over to obj_move_and_cull.
    Otherwise it passes query_contact's code back unchanged. */
-s32 obj_query_part_settle(struct Actor *obj, struct Actor *other, u32 kind)
+s32 obj_query_part_settle(struct Actor *obj, struct Actor *other, s32 kind)
 {
     s32 contact = query_contact(obj, other, kind);
     s32 result;
@@ -251,7 +251,7 @@ s32 obj_query_part_settle(struct Actor *obj, struct Actor *other, u32 kind)
 /* Waits while query_contact reports a contact (returns it). Otherwise the object leaves its
    list and starts an absolute motion to its stored target (line.homeX/line.homeY) at speed 0x300,
    with sprite action 7, and then runs obj_index_zero_reset_x. Returns 0. */
-s32 obj_query_part_start_motion(struct Actor *obj)
+s32 obj_query_part_start_motion(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 found;
 
@@ -480,7 +480,7 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
                          obj->baseZ / 0x100 + 8, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         shot->flags.bits.noShadow = 1;
-        copy_flags77_bits(obj, shot);
+        pass_hit_flags(shot, obj);
         shot->state = obj_pose_active_action1_timer8;
         shot->handler68 = on_arrive;
         shot->attack = obj->attack;
@@ -496,7 +496,7 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
 
 /* Handler of a shot in flight (handler5C): while query_contact finds something, returns the contact. Once it
  * finds none, plays the miss effect (0x110F) at the shot's base and releases it, returning 0. */
-s32 obj_query_part_place_and_finish(struct Actor *obj)
+s32 obj_query_part_place_and_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     s32 contact = query_contact(obj);
     s32 ret;
@@ -516,7 +516,7 @@ s32 obj_query_part_place_and_finish(struct Actor *obj)
 
 /* Shot handler: links the partner with mode 0xFF, spawns effect 0x1118 at the object's
    position (base position in whole pixels), then releases the object. Returns 0. */
-s32 obj_place_sprite_1118_and_finish(struct Actor *obj, struct Actor *partner)
+s32 obj_place_sprite_1118_and_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
     effect_spawn_at(0x1118, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
@@ -598,9 +598,9 @@ void obj_index_zero_setup_action4(struct Actor *obj)
 
 /* Returns the object's link slot. When none is free (slot 0), the object clears its index,
    switches to action 1 and waits 30 frames before going idle; it returns 0 then. */
-s32 obj_query_link_slot_wait(struct Actor *obj)
+s32 obj_query_link_slot_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 slot = lookup_link_slot(obj);
+    s32 slot = lookup_link_slot(obj, partner, kind);
     s32 result;
 
     if (slot == 0)
@@ -1093,12 +1093,12 @@ void obj_wait_ready_setup_offsets(struct Actor *obj)
 
 /* Looks up the object's slot. If it has one, returns it. Otherwise frees the anim record
    (gBuildAnimRecord), resolves the contact with the owner, and starts the timer that waits for the next try. */
-s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner)
+s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 found;
     struct Actor *owner;
 
-    found = lookup_slot(obj, partner);
+    found = lookup_slot(obj, partner, kind);
     if (found != 0)
     {
         return found;
@@ -1106,7 +1106,7 @@ s32 obj_lookup_slot_free_heap_then_wait(struct Actor *obj, struct Actor *partner
     heap_free_b(gBuildAnimRecord);
     owner = obj->owner;
     resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           (owner->part->id != -1) ? 0x13 : 0x12);
+                           (owner->part->id != PART_ID_MARIO) ? 0x13 : 0x12);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 0x20;
     obj->state = obj_timer_down_action4_then_idle;

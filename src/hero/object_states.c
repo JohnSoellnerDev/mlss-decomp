@@ -41,10 +41,7 @@ void hero_a_mode_place_finish(struct Actor *body)
     }
     if (ACTOR_ACTIVE(body_a))
     {
-        if (body_a->part->id == -1)
-            sprite_set_action(body_a, 0, 0x2002, 0);
-        else
-            sprite_set_action(body_a, 0, 0x204F, 0);
+        HERO_SET_REST(body_a);
         {
             /* face by its span: mirrored unless span.a < span.b */
             body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
@@ -333,10 +330,7 @@ void hero_pair_active_place_a_finish(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_a))
         {
-            if (body_a->part->id == -1)
-                sprite_set_action(body_a, 0, 0x2002, 0);
-            else
-                sprite_set_action(body_a, 0, 0x204F, 0);
+            HERO_SET_REST(body_a);
             {
                 body_a->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_a);
             }
@@ -352,10 +346,7 @@ void hero_pair_active_place_a_finish(struct Actor *body)
         }
         if (ACTOR_ACTIVE(body_b))
         {
-            if (body_b->part->id == -1)
-                sprite_set_action(body_b, 0, 0x2002, 0);
-            else
-                sprite_set_action(body_b, 0, 0x204F, 0);
+            HERO_SET_REST(body_b);
             {
                 body_b->sprite->oam.bits.flipX = PATH_GOES_LEFT(body_b);
             }
@@ -545,8 +536,6 @@ void hero_b_step_d8164(struct Actor *body)
 }
 
 /* sprite_set_action arguments for a hero standing still, without and with a pose. */
-#define HERO_ACTION_STAND 0x2002
-#define HERO_ACTION_STAND_POSED 0x204F
 extern u8 gRoom149Layer0[];
 
 /*
@@ -629,7 +618,7 @@ void hero_b_follow_child_pos_then_next(struct Actor *obj)
 /*
  * Hero pair state: once hero B's pose has finished (pose flag 8), releases B's child, clears slot
  * 0x53 and, for hero A and then hero B (each only in mode 2 or 4), sends the hero to its part's
- * target position (8.8 fixed point, speed 0x400), sets the standing action (0x2002, or 0x204F
+ * target position (8.8 fixed point, speed 0x400), sets the standing action (SPRITE_MARIO_REST, or SPRITE_LUIGI_REST
  * when it has a slot), faces it along the two halves of its targetX word, clears its pose mode
  * and hands it to enter_finish_rebuild.
  */
@@ -655,14 +644,7 @@ void hero_pair_active_finish_both(struct Actor *obj)
         }
         if (ACTOR_ACTIVE(bodyA))
         {
-            if (bodyA->part->id == -1)
-            {
-                sprite_set_action(bodyA, 0, HERO_ACTION_STAND, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyA, 0, HERO_ACTION_STAND_POSED, 0);
-            }
+            HERO_SET_REST(bodyA);
             bodyA->sprite->oam.bits.flipX = (facing = (s16 *)&bodyA->targetX)[0] >= facing[1];
             bodyA->sprite->flags.bits.mode = 0;
         }
@@ -678,14 +660,7 @@ void hero_pair_active_finish_both(struct Actor *obj)
         }
         if (ACTOR_ACTIVE(bodyB))
         {
-            if (bodyB->part->id == -1)
-            {
-                sprite_set_action(bodyB, 0, HERO_ACTION_STAND, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyB, 0, HERO_ACTION_STAND_POSED, 0);
-            }
+            HERO_SET_REST(bodyB);
             bodyB->sprite->oam.bits.flipX = (facing = (s16 *)&bodyB->targetX)[0] >= facing[1];
             bodyB->sprite->flags.bits.mode = 0;
         }
@@ -819,7 +794,7 @@ void hero_b_active_a(struct Actor *obj)
 
 /*
  * Hero B state: moves B along its jump (from hero_b_active_a). Once it has landed, plays sound
- * 0x2E and spawns effect 0x1E at B, gives B (while active) action 8 (0x2000, or 0x204D for the
+ * 0x2E and spawns effect 0x1E at B, gives B (while active) action 8 (SPRITE_MARIO, or SPRITE_LUIGI for the
  * other hero's sprite set), turns it to face the other way (pose bit 6), and moves obj on to
  * heroes_step.
  */
@@ -834,14 +809,7 @@ void hero_b_flagged_a(struct Actor *obj)
         effect_spawn_at(0x1E, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
         if (ACTOR_ACTIVE(body))
         {
-            if (body->part->id == -1)
-            {
-                sprite_set_action(body, 8, 0x2000, 0);
-            }
-            else
-            {
-                sprite_set_action(body, 8, 0x204D, 0);
-            }
+            HERO_SET_ACTION(body, HERO_LAND);
             body->sprite->flags.bits.mode = 1;
         }
         body->sprite->oam.bits.flipX = 1;
@@ -876,14 +844,7 @@ void heroes_step(struct Actor *obj)
         }
         if (ACTOR_ACTIVE(bodyA))
         {
-            if (bodyA->part->id == -1)
-            {
-                sprite_set_action(bodyA, 0, HERO_ACTION_STAND, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyA, 0, HERO_ACTION_STAND_POSED, 0);
-            }
+            HERO_SET_REST(bodyA);
             /* mirror unless the move goes right (low half of targetX = start x, high half = target x) */
             bodyA->sprite->oam.bits.flipX = (span = (s16 *)&bodyA->targetX)[0] >= span[1];
             bodyA->sprite->flags.bits.mode = 0;
@@ -900,14 +861,7 @@ void heroes_step(struct Actor *obj)
         }
         if (ACTOR_ACTIVE(bodyB))
         {
-            if (bodyB->part->id == -1)
-            {
-                sprite_set_action(bodyB, 0, HERO_ACTION_STAND, 0);
-            }
-            else
-            {
-                sprite_set_action(bodyB, 0, HERO_ACTION_STAND_POSED, 0);
-            }
+            HERO_SET_REST(bodyB);
             bodyB->sprite->oam.bits.flipX = (span = (s16 *)&bodyB->targetX)[0] >= span[1];
             bodyB->sprite->flags.bits.mode = 0;
         }

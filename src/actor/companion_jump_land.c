@@ -9,7 +9,6 @@
 #include "struct/world.h"
 #include "struct/actor_part.h"
 #include "struct/actor_flags77_byte.h"
-#include "struct/flags78_bits.h"
 #include "struct/sprite.h"
 #include "structs.h"
 #include "system/ram_routines.h"
@@ -22,6 +21,7 @@
 #include "gfx/sprite_list.h"
 #include "actor/actor_motion.h"
 #include "globals.h"
+#include "actor/actor_inline.h"
 
 typedef void (*BodyFunc)(struct Actor *body);
 
@@ -193,8 +193,8 @@ void spawn_twelve_parts(struct Actor *body)
  * value in height), and goes on to focus_follow_fall_step. */
 void pose_offset_place(struct Actor *body)
 {
-    place_targets(body, body->baseX / 0x100, body->baseY / 0x100, (body->owner->part->id == -1) ? 0x22 : 0x26,
-                  0x100);
+    place_targets(body, body->baseX / 0x100, body->baseY / 0x100,
+                  (body->owner->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
     set_motion_start(body, 0x300);
     set_slot_value(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default(body);
@@ -282,7 +282,7 @@ void body_fall_and_land(struct Actor *body)
  * it: stops the hitter's vertical speed and counts the hit off (vspeed holds the hits left). The
  * last hit breaks it (effect 0x22AB where it stands, sound 0x55) and releases it: returns -2.
  * Otherwise it bounces up (speed and tick 0x300) with action 1 and sound 0x47: returns 0. */
-s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter)
+s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
 {
     u16 hitsLeft;
 
@@ -537,12 +537,12 @@ void move_between_poses(struct Actor *body)
     struct ActorPart *second;
     struct ActorPart *first;
 
-    if (data->id == -1)
+    if (data->id == PART_ID_MARIO)
     {
         first = data;
         second = data + 1;
     }
-    else if (data->id == -2)
+    else if (data->id == PART_ID_LUIGI)
     {
         first = data - 1;
         second = data;
@@ -607,8 +607,7 @@ void spawn_child_part(struct Actor *body)
                           body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;
         child->flags78.bits.shadow = 1;
-        child->flags77.bits.hitOnce = body->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = body->flags77.bits.skipHurt;
+        pass_hit_flags(child, body);
         child->state = companion_jump_land_step_toward_partner;
         child->handler68 = on_arrive;
         child->handler54 = reset_to_counter_state;
@@ -676,9 +675,9 @@ void companion_jump_land_step_toward_partner(struct Actor *body)
    (pow * 0.4 * powScale - defense * 0.2 * defScale) / 2, times the attacker's damageScale when that is
    above 1.0, and at least 1. It's dealt through apply_partner_effect at the attacker's position, and the
    target is stunned for 8 frames. Returns query_contact's result. */
-s32 contact_effect(struct Actor *target, struct Actor *attacker, s32 arg)
+s32 contact_effect(struct Actor *target, struct Actor *attacker, s32 kind)
 {
-    s32 contact = query_contact(target, attacker, arg);
+    s32 contact = query_contact(target, attacker, kind);
 
     if (contact == 0)
     {
@@ -744,9 +743,9 @@ s32 contact_effect(struct Actor *target, struct Actor *attacker, s32 arg)
 /* Contact handler: when other hits body (lookup_slot returns 0), deals other's damage to body:
    (pow * 0.4 * powScale - defense * 0.2 * defScale) / 2, times other's damageScale when it's above
    1.0, at least 1. Then body goes back to its counter state for 8 frames. Returns lookup_slot's result. */
-s32 slot_contact_effect(struct Actor *body, struct Actor *other)
+s32 slot_contact_effect(struct Actor *body, struct Actor *other, s32 kind)
 {
-    s32 slot = lookup_slot(body, other);
+    s32 slot = lookup_slot(body, other, kind);
 
     if (slot == 0)
     {
@@ -926,11 +925,11 @@ void anim_by_partner_pose(struct Actor *body)
 {
     struct Actor *partner = body->owner;
 
-    if (partner->part->id == -1)
+    if (partner->part->id == PART_ID_MARIO)
     {
         sprite_set_action(body, 0x14, 0, 0);
     }
-    if (partner->part->id == -2)
+    if (partner->part->id == PART_ID_LUIGI)
     {
         sprite_set_action(body, 0x15, 0, 0);
     }
@@ -1137,9 +1136,9 @@ void step_then_remove_if_flagged(struct Actor *body)
 /* Looks up body's slot against other. When the slot is 0 the body is done with its slot: it plays
    effect 0x2661 at its position (in whole pixels), leaves the object list and moves on to
    group_targets_then_step. Returns the slot. */
-s32 slot_effect_then_detach(struct Actor *body, struct Actor *other)
+s32 slot_effect_then_detach(struct Actor *body, struct Actor *other, s32 kind)
 {
-    s32 slot = lookup_slot(body, other);
+    s32 slot = lookup_slot(body, other, kind);
 
     if (slot == 0)
     {
@@ -1153,9 +1152,9 @@ s32 slot_effect_then_detach(struct Actor *body, struct Actor *other)
 
 /* Links the body to its partner, spawns effect 0x2651 at the body's position (in whole pixels),
    then releases the body. Returns the partner link's result. */
-s32 link_partner_effect_remove(struct Actor *body, struct Actor *partner, u32 mode)
+s32 link_partner_effect_remove(struct Actor *body, struct Actor *partner, s32 kind)
 {
-    s32 result = partner_link_update(body, partner, mode);
+    s32 result = partner_link_update(body, partner, kind);
     effect_spawn_at(0x2651, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, body);
     obj_release(body);
     return result;

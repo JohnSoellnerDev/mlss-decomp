@@ -45,6 +45,7 @@
 #include "system/mt19937.h"
 #include "system/interwork_glue.h"
 #include "globals.h"
+#include "hero/hero_moves.h"
 
 struct BattleMap;
 
@@ -66,9 +67,7 @@ struct PopupNode
    are copied down into them at the end of each draw. */
 #define OBJ_SLOT_PART(slot) (&(slot)->body)
 
-typedef s32 (*ObjHandler)(struct Actor *obj, struct Actor *part);
 /* obj_run_part calls the same handlers with the search_frame_pairs result as well */
-typedef s32 (*PartHandler)(struct Actor *obj, void *part, s32 frames);
 
 #define IRQ_SLOT_VCOUNT 3 // set_irq_callback
 
@@ -760,7 +759,7 @@ void draw_obj_pose(struct Actor *obj)
             if (gWorld->flagsC.bits.carrying && ring->hp == 0)
             {
                 gWorld->flagsC.bits.carrying = 0;
-                if (ring->id == -1)
+                if (ring->id == PART_ID_MARIO)
                     gWorld->slots[HERO_SLOT_B]->body.state = obj_start_pose;
                 else
                     gWorld->slots[HERO_SLOT_A]->body.state = obj_start_pose;
@@ -852,7 +851,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     switch (mode)
     {
     case 0x100:
-        if (ring->id == -1)
+        if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 1, 0x2028, 0);
             set_slot_value(0x148, -1);
@@ -864,7 +863,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
         }
         break;
     case 0x200:
-        if (ring->id == -1)
+        if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 1, 0x2029, 0);
             set_slot_value(0xE7, -1);
@@ -876,7 +875,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
         }
         break;
     case 1:
-        if (ring->id == -1)
+        if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 0, 0x202A, 0);
             set_slot_value(0x149, -1);
@@ -888,7 +887,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
         }
         break;
     case 2:
-        if (ring->id == -1)
+        if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 0, 0x202C, 0);
             set_slot_value(0x149, -1);
@@ -918,7 +917,7 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
     if ((*worldSlot)->flagsC.bits.carrying && ring->hp == 0)
     {
         (*worldSlot)->flagsC.bits.carrying = 0;
-        if (ring->id == -1)
+        if (ring->id == PART_ID_MARIO)
             (*worldSlot)->slots[HERO_SLOT_B]->body.state = obj_start_pose;
         else
             (*worldSlot)->slots[HERO_SLOT_A]->body.state = obj_start_pose;
@@ -941,13 +940,10 @@ void task_begin_obj(struct TaskNode *task)
         load_table_entries(0x24);
         return;
     }
-    if (obj->part->id == -1)
-        sprite_set_action(obj, 0, 0x2000, 0);
-    else
-        sprite_set_action(obj, 0, 0x204D, 0);
+    HERO_SET_ACTION(obj, HERO_STAND);
     if (obj->part->status & 0x200)
     {
-        if (obj->part->id == -1)
+        if (obj->part->id == PART_ID_MARIO)
             set_slot_value(0x47, -1);
         else
             set_slot_value(0x47, -1);
@@ -967,7 +963,7 @@ void task_release_obj(struct TaskNode *task)
     release_object(obj->part);
     obj->state = NULL;
     obj->handler68 = NULL;
-    if (obj->part->id == -1)
+    if (obj->part->id == PART_ID_MARIO)
     {
         sprite_set_action(obj, 1, 0x2028, 0);
         set_slot_value(0x71, -1);
@@ -994,7 +990,7 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
     struct Actor *cur;
     struct Actor *prev;
     struct Actor *next;
-    PartHandler handler;
+    ContactHandler handler;
     u32 handlerIndex;
     s32 frames;
     s32 handlerResult;
@@ -1012,12 +1008,12 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
         return;
     if (owner->flags77.bits.hitOnce)
     {
-        if (part->part->id == -2)
+        if (part->part->id == PART_ID_LUIGI)
         {
             if (owner->flags77.bits.hitLuigi)
                 return;
         }
-        else if (part->part->id == -1)
+        else if (part->part->id == PART_ID_MARIO)
         {
             if (owner->flags77.bits.hitMario)
                 return;
@@ -1117,7 +1113,7 @@ void obj_run_part(struct Actor *obj, struct Actor *part)
         }
     }
     if (owner->handlers[0] != NULL)
-        ((PartHandler)owner->handlers[0])(owner, &part->part->body, frames);
+        owner->handlers[0](owner, &part->part->body, frames);
 }
 
 /*
@@ -1132,28 +1128,24 @@ s32 obj_try_run_part(struct Actor *obj, struct Actor *part)
     struct Actor *cur;
     struct Actor *prev;
     struct Actor *next;
-    ObjHandler handler;
-    void **handlers;
-    u32 index;
-    u32 offset;
+    ContactHandler handler;
+    s32 kind;
 
-    index = part->flags77.byte;
-    if ((index & 7) == 0)
+    if (part->flags77.bits.contact == 0)
         goto none;
     if (obj->state == effect_follow)
         owner = obj->child;
     else
         owner = obj;
-    offset = (index << 29) >> 27; /* (index & 7) * sizeof(ObjHandler) */
-    handlers = owner->handlers;
-    handler = *(ObjHandler *)((u8 *)handlers + offset);
+    handler = owner->handlers[part->flags77.bits.contact];
     if (handler == NULL)
         goto none;
-    if ((index = search_frame_pairs(obj, part)) == 0)
+    kind = search_frame_pairs(obj, part);
+    if (kind == 0)
         goto none;
     if (owner != obj)
         owner->handler54 = NULL;
-    if (handler(owner, part) != 0)
+    if (handler(owner, part, kind) != 0)
         goto none;
 
     /* unlink obj from the active list */
@@ -1735,7 +1727,7 @@ u32 hero_select_index(void)
     memcpy(thresholds, gHeroThresholdTable, 8);
     memcpy(indices, gHeroIndexTable, 8);
     count = 0;
-    if (gWorld->active->id == -1)
+    if (gWorld->active->id == PART_ID_MARIO)
     {
         switch (gWorld->lastPick[1][0])
         {
@@ -1773,7 +1765,7 @@ u32 hero_select_index(void)
     }
     if (!test_flag(gSaveData->roomFlags, NULL, 0x22F))
         return 0;
-    if (gWorld->active->id == -1)
+    if (gWorld->active->id == PART_ID_MARIO)
     {
         switch (gWorld->lastPick[1][0])
         {
@@ -1920,16 +1912,16 @@ void obj_list_remove(struct Actor *obj)
 
 /* Adds obj to the front of the world's object list (gWorld->objs) unless it is already on it. Its state handler
  * becomes partner_link_update, with arg in the three slots after it, and the low 3 bits of flags77 are cleared. */
-void obj_list_push_arg(struct Actor *obj, void *arg)
+void obj_list_push_arg(struct Actor *obj, ContactHandler handler)
 {
     if (obj->link.activeNext == NULL)
     {
         obj->link.activeNext = gWorld->objs;
         gWorld->objs = obj;
         obj->handlers[0] = partner_link_update;
-        obj->handlers[1] = arg;
-        obj->handlers[2] = arg;
-        obj->handlers[3] = arg;
+        obj->handlers[1] = handler;
+        obj->handlers[2] = handler;
+        obj->handlers[3] = handler;
         obj->flags77.bits.contact = CONTACT_BODY;
     }
 }
@@ -1954,7 +1946,7 @@ void obj_list_push_default(struct Actor *obj)
  * position, sets its step, and hands over to obj_start_anim. */
 void obj_start_pose(struct Actor *obj)
 {
-    sprite_set_action(obj, 0xB, obj->part->id == -1 ? 0x2039 : 0x2068, 0);
+    sprite_set_action(obj, 0xB, obj->part->id == PART_ID_MARIO ? 0x2039 : 0x2068, 0);
     obj->sprite->flags.bits.mode = 1;
     place_targets(obj, obj->baseX / 0x100 - 0x18, obj->baseY / 0x100 + 6, 0, 0x100);
     set_step_and_offsets(obj, 0x400, 0x10);
@@ -1970,7 +1962,7 @@ void obj_update_pose(struct TaskNode *task)
 
     if (step_motion(obj) == 0)
     {
-        if (obj->part->id == -1)
+        if (obj->part->id == PART_ID_MARIO)
             sprite_set_action(obj, 0, 0x2039, 0);
         else
             sprite_set_action(obj, 0, 0x2068, 0);
@@ -2727,7 +2719,7 @@ void task_finish_anim(struct TaskNode *task)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->part->id == -1)
+        if (obj->part->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 1, 0x2039, 0);
             set_slot_value(0x14A, -1);
@@ -2813,7 +2805,7 @@ void obj_finish_anim(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        if (obj->part->id == -1)
+        if (obj->part->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 1, 0x2039, 0);
         }
@@ -3089,23 +3081,23 @@ void sprite_update_parts(struct TaskNode *task)
     case 0:
         place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
         place_part_in_slot(7, -2, 0x28, 0x7C, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[6];
-        gWorld->fig[1] = gWorld->slots[7];
+        gWorld->fig[0] = gWorld->slots[HERO_SLOT_A];
+        gWorld->fig[1] = gWorld->slots[HERO_SLOT_B];
         break;
     case 1:
         place_part_in_slot(6, -1, 0x36, 0x5C, 0, 0, 0);
         place_part_in_slot(7, -2, 0x28, 0x7C, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[6];
-        gWorld->fig[1] = gWorld->slots[7];
+        gWorld->fig[0] = gWorld->slots[HERO_SLOT_A];
+        gWorld->fig[1] = gWorld->slots[HERO_SLOT_B];
         break;
     case 2:
         place_part_in_slot(6, -1, 0x2F, 0x73, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[6];
+        gWorld->fig[0] = gWorld->slots[HERO_SLOT_A];
         gWorld->fig[1] = NULL;
         break;
     case 3:
         place_part_in_slot(7, -2, 0x2F, 0x73, 0, 0, 0);
-        gWorld->fig[0] = gWorld->slots[7];
+        gWorld->fig[0] = gWorld->slots[HERO_SLOT_B];
         gWorld->fig[1] = NULL;
         break;
     }
@@ -3279,7 +3271,7 @@ void task_load_part_codes(struct TaskNode *task)
             ensure_code_entry(0x203B);
             ensure_code_entry(0x203C);
             ensure_code_entry(0x203D);
-            ensure_code_entry(0x2002);
+            ensure_code_entry(SPRITE_MARIO_REST);
             ensure_code_entry(0x2029);
             ensure_code_entry(0x203F);
             ensure_code_entry(0x2028);
@@ -3307,7 +3299,7 @@ void task_load_part_codes(struct TaskNode *task)
             ensure_code_entry(0x206A);
             ensure_code_entry(0x206B);
             ensure_code_entry(0x206C);
-            ensure_code_entry(0x204F);
+            ensure_code_entry(SPRITE_LUIGI_REST);
             ensure_code_entry(0x2058);
             ensure_code_entry(0x206E);
             ensure_code_entry(0x2057);
@@ -3374,7 +3366,7 @@ void task_state_machine(struct TaskNode *task)
 
         gWorld->mode.bits.phase = 1;
         task->obj = (void *)(u32)busy; /* NULL */
-        part = (!gWorld->status.bits.luigiLeads ? gWorld->slots[6] : gWorld->slots[7]);
+        part = (!gWorld->status.bits.luigiLeads ? gWorld->slots[HERO_SLOT_A] : gWorld->slots[HERO_SLOT_B]);
         partObj = &part->body;
         if (part->body.mode.bits.side == SIDE_HERO)
         {

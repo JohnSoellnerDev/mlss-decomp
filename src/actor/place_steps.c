@@ -2,7 +2,6 @@
  * throws and placement moves. */
 
 #include "global.h"
-#include "struct/flags78_bits.h"
 #include "struct/actor.h"
 #include "struct/world.h"
 #include "struct/actor_flags77_byte.h"
@@ -121,8 +120,7 @@ void spawn_phase_child(struct Actor *obj)
             child->state = approach_then_place_a;
             obj->child = child;
             child->flags78.bits.shadow = 1;
-            child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-            child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+            pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -161,8 +159,7 @@ void spawn_phase_child(struct Actor *obj)
             child->child = obj->child;
             obj->child = child;
             child->flags78.bits.shadow = 1;
-            child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-            child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+            pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -408,7 +405,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     child->flags78.bits.shadow = 1;
     child->child = obj->child;
     obj->child = child;
-    copy_flags77_bits(obj, child);
+    pass_hit_flags(child, obj);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
     child->owner = obj->owner;
@@ -529,7 +526,7 @@ void menu_cursor_place_step(struct Actor *obj)
  * kind 0 heals the owner by 5 HP (with a number popup and effect 0xF93), kind 1 tries the status of
  * anim_bit1_chance on it (chance 200, effect 0x2396); both are then released. Kind 2 hits the owner
  * instead (partner_link_update) and leaves the object list. */
-s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner)
+s32 kind_place_or_finish(struct Actor *obj, struct Actor *owner, s32 kind)
 {
     s32 newHp;
     s32 popupZ;
@@ -844,9 +841,9 @@ void keep_index_then_wait(struct Actor *obj)
 
 /* Returns the part lookup's result when it is nonzero. Otherwise it stops song 0x8C, puts the object into
    sprite action 1 and into action_move_speed300_then_wait with a 30-frame wait, and returns 0. */
-s32 lookup_part_then_wait(struct Actor *obj, u32 a, u32 b)
+s32 lookup_part_then_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    s32 slot = lookup_part(obj, a, b);
+    s32 slot = lookup_part(obj, partner, kind);
 
     if (slot != 0)
     {
@@ -863,7 +860,7 @@ s32 lookup_part_then_wait(struct Actor *obj, u32 a, u32 b)
 
 /* Stops song 0x8C, unlinks obj from partner (mode 0xFF), clears its wait and hands it to
  * move_speed280_then_wait. */
-s32 unlink_then_move_end(struct Actor *obj, struct Actor *partner)
+s32 unlink_then_move_end(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x8C);
     partner_link_update(obj, partner, 0xFF);
@@ -885,9 +882,9 @@ void stop_when_pose_active_b(struct Actor *obj)
 
 /* Returns the object's link slot if lookup_link_slot finds one. Otherwise it leaves the object list,
  * plays action 1, waits 30 frames and hands over to loop_targets_then_move, returning 0. */
-s32 lookup_part_b_then_prep(struct Actor *obj)
+s32 lookup_part_b_then_prep(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_link_slot(obj);
+    u32 slot = lookup_link_slot(obj, partner, kind);
 
     if (slot != 0)
     {
@@ -902,7 +899,7 @@ s32 lookup_part_b_then_prep(struct Actor *obj)
 
 /* Unlinks the object from partner (partner_link_update, mode 0xFF), then switches it to
  * pose_action7_place_then_move. */
-s32 unlink_then_step_64c8(struct Actor *obj, struct Actor *partner)
+s32 unlink_then_step_64c8(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
     obj->state = pose_action7_place_then_move;
@@ -1034,9 +1031,9 @@ void place_then_wait_slide_a(struct Actor *obj)
 
 /* Looks for a slot for obj. If one is found it is returned. Otherwise the object ends: effect 0x2423
  * is spawned at its base position (in whole units, /0x100), song 0x8C stops, and the object is released. */
-u32 lookup_slot_place_finish(struct Actor *obj, struct Actor *slot)
+s32 lookup_slot_place_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_slot(obj, slot);
+    u32 found = lookup_slot(obj, partner, kind);
 
     if (found != 0)
     {
@@ -1075,14 +1072,7 @@ s32 set_counter_by_owner_slot(struct Actor *obj)
     {
         obj->work.vars[0] = 3;
     }
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.vars[3] = 0;
-    }
-    else
-    {
-        obj->work.vars[3] = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.vars[3], obj);
     obj->state = set_anim_02_place_part;
     return 1;
 }

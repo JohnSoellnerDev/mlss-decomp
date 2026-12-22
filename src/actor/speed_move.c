@@ -250,7 +250,7 @@ void wait_timer_then_place(struct Actor *obj)
    position of the one it hit (obj->owner), deals the hit (partner_link_update), plays sound 0x55
    (set_slot_value is song play), draws it 2 layers in front of the target, spawns effect 0x21E1 and
    bounces it up (speed 0x300 in param0, gravity 0x33 in param4) with accelerate_height. */
-u32 obj_setup_and_place(struct Actor *obj)
+s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     obj_list_remove(obj);
     obj->posX = obj->owner->part->homeX;
@@ -637,7 +637,7 @@ done:;
 /* Each frame the object rolls a 50% chance (roll 0..50 of 0..99). On a hit, the target's
    part gets its bit-200 animation step and the target's sprite action is reset to 0. Either
    way the object then switches to scroll_obj_out. */
-u32 roll_action_chance(struct Actor *obj, struct Actor *target)
+s32 roll_action_chance(struct Actor *obj, struct Actor *target, s32 kind)
 {
     u8 roll;
 
@@ -651,7 +651,7 @@ u32 roll_action_chance(struct Actor *obj, struct Actor *target)
 }
 
 /* Binds the object to a part with partner_link_update, then makes scroll_obj_out_and_free its next state. */
-u32 bind_part_then_step(struct Actor *obj, struct Actor *part)
+s32 bind_part_then_step(struct Actor *obj, struct Actor *part, s32 kind)
 {
     u32 result = partner_link_update(obj, part, 0xFF);
     obj->state = scroll_obj_out_and_free;
@@ -744,9 +744,9 @@ void count_dx_and_notify(struct Actor *obj)
 
 /* Returns the object's link slot when lookup_link_slot finds one. Otherwise the object sets its target
  * height to 0x300, moves on to reset_height_motion and returns 0. */
-u32 lookup_part_b_then_step(struct Actor *obj)
+s32 lookup_part_b_then_step(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 slot = lookup_link_slot(obj);
+    u32 slot = lookup_link_slot(obj, partner, kind);
     if (slot == 0)
     {
         obj->targetZ = 0x300;

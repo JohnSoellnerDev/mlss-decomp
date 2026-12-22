@@ -194,7 +194,7 @@ void state_select_target(struct TaskNode *task)
             continue;
         if (cand->flags110.bits.hadTurn)
             continue;
-        if (cand->id == -2 && luigiBlocked && !gWorld->fig[0]->flags110.bits.hadTurn)
+        if (cand->id == PART_ID_LUIGI && luigiBlocked && !gWorld->fig[0]->flags110.bits.hadTurn)
             continue;
         if (cand->gearEffect[1] != 0xE)
             score = cand->speed * cand->speedScale / 256;
@@ -239,7 +239,7 @@ void state_select_target(struct TaskNode *task)
                     target = bro;
                 break;
             case 2:
-                if (target->id == -1)
+                if (target->id == PART_ID_MARIO)
                     target = bro;
                 break;
             }
@@ -278,8 +278,6 @@ void state_select_target(struct TaskNode *task)
 }
 
 // HeroData.slot (Battler.slot) of the brothers
-#define SLOT_HERO_A -1
-#define SLOT_HERO_B -2
 
 // First sprite image of each bro's battle set (sprite_set_action's arg); hero B's is 0x2F further on.
 #define IMAGES_HERO_A 0x2039
@@ -829,9 +827,9 @@ void state_select_targets(struct TaskNode *obj)
         if (&other->body != NULL && ACTOR_ACTIVE(&other->body))
         {
             anim_ensure_pose(other);
-            if (other->id == SLOT_HERO_B)
+            if (other->id == PART_ID_LUIGI)
                 has_hero_b = 1;
-            else if (other->id == SLOT_HERO_A)
+            else if (other->id == PART_ID_MARIO)
                 has_hero_a = 1;
         }
     }
@@ -995,10 +993,10 @@ void figure_vectors_setup(struct TaskNode *owner)
         }
         slot_set_timer(bro->slot, 4);
         slot_start_motion(bro->slot, 0);
-        if (bro->id == SLOT_HERO_A)
-            sprite_set_action(&bro->body, 0, 0x2002, 0);
+        if (bro->id == PART_ID_MARIO)
+            sprite_set_action(&bro->body, HERO_STAND, SPRITE_MARIO_REST, 0);
         else
-            sprite_set_action(&bro->body, 0, 0x204F, 0);
+            sprite_set_action(&bro->body, HERO_STAND, SPRITE_LUIGI_REST, 0);
         // Moving left: flip the sprite.
         if (bro->body.targetX < bro->body.baseX)
             bro->body.sprite->oam.bits.flipX = 1;
@@ -1208,7 +1206,7 @@ void hero_select_step(struct TaskNode *owner)
         gWorld->active->body.flags77.bits.hitMario = 1;
         set_world_mode_byte(3);
         set_world_effect(1);
-        gWorld->brosAttackRows = (gWorld->active == gWorld->slots[6]) ? gStatusRowA : gStatusRowB;
+        gWorld->brosAttackRows = (gWorld->active == gWorld->slots[HERO_SLOT_A]) ? gStatusRowA : gStatusRowB;
         queue_obj_upload_entry();
         owner->fn = hero_select_pick_step;
         break;
@@ -1300,7 +1298,7 @@ void hero_select_target(void)
         newFlags &= oldFlags;
         newFlags |= animRow;
         *flags110 = newFlags;
-        if (hero == gWorld->slots[6])
+        if (hero == gWorld->slots[HERO_SLOT_A])
             attack = gAnim278 + (((u32)newFlags << 27) >> 27);
         else
             attack = gAnim374 + (((u32)newFlags << 27) >> 27);

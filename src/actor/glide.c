@@ -155,7 +155,7 @@ void obj_spawn_linked_child(struct Actor *obj)
             walk = walk->child;
         } while (walk != NULL);
     }
-    obj_child_flags(obj, child, 0x20);
+    obj_child_flags(obj, child, 1);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
     child->owner = obj->owner;
@@ -295,9 +295,9 @@ void obj_index_wait_slot_then_state(struct Actor *obj)
 
 /* Looks up the object's slot. If there is none, spawns the effect 0x113D at its base point, releases
  * the object and returns 0. Otherwise returns the slot status unchanged. */
-u32 obj_lookup_slot_or_finish(struct Actor *obj)
+s32 obj_lookup_slot_or_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 status = lookup_slot(obj);
+    u32 status = lookup_slot(obj, partner, kind);
     if (status != 0)
     {
         return status;
@@ -309,9 +309,9 @@ u32 obj_lookup_slot_or_finish(struct Actor *obj)
 
 // Looks up the object's link slot. If one is found, returns it unchanged. Otherwise releases
 // the child, switches to sprite action 1 and waits 8 frames in obj_timer_next_action; returns 0.
-u32 obj_link_lookup_action1(struct Actor *obj)
+s32 obj_link_lookup_action1(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_link_slot(obj);
+    u32 result = lookup_link_slot(obj, partner, kind);
     if (result != 0)
     {
         return result;
@@ -636,8 +636,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     else
         obj->child = child;
     child->flags78.bits.shadow = 1;
-    child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+    pass_hit_flags(child, obj);
     child->handler68 = on_arrive;
     child->attack = obj->attack;
     child->owner = obj->owner;
@@ -650,8 +649,7 @@ void obj_spawn_pair_child(struct Actor *obj)
                      obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
     child->child = tail;
     tail->flags78.bits.shadow = 0;
-    tail->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-    tail->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+    pass_hit_flags(tail, obj);
     tail->handler68 = on_arrive;
     tail->attack = obj->attack;
     tail->owner = child;
@@ -823,7 +821,7 @@ s32 obj_query_contact_action1(struct Actor *obj, struct Actor *owner, s32 kind)
         return result;
     }
     resolve_contact_action(owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                           owner->part->id != -1 ? 0x13 : 0x12);
+                           owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
     sprite_set_action(obj, 1, 0, 0);
     obj->timer = 8;
     obj->state = obj_child_timer_finish;
@@ -931,14 +929,7 @@ void obj_wait_slots_action(struct Actor *obj)
 s32 obj_check_owner_slot_a0_1(struct Actor *obj)
 {
     obj->work.aim.variant = 1;
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = obj_idle_check_motion;
     return 1;
 }
@@ -949,14 +940,7 @@ s32 obj_check_owner_slot_a0_1(struct Actor *obj)
 s32 obj_check_owner_slot_a0_0(struct Actor *obj)
 {
     obj->work.aim.variant = 0;
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = obj_idle_check_motion;
     return 1;
 }

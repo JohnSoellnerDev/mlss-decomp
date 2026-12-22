@@ -275,16 +275,16 @@ void wait_move_then_place(struct Actor *obj)
 
 /* Action handler that ignores its object and returns -1 (no result). start_part_offset_effect installs it
  * while the object's offset effect runs. */
-u32 action_handler_return_minus1(void)
+s32 action_handler_return_minus1(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return -1;
 }
 
 /* Looks up the link slot for obj. If it has one, returns it. Otherwise starts the 0x300 move
  * with action 1, clears obj->motionLeft and returns 0. */
-s32 link_to_slot(struct Actor *obj)
+s32 link_to_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    register s32 slot asm("r4") = lookup_link_slot(obj);
+    register s32 slot asm("r4") = lookup_link_slot(obj, partner, kind);
     if (slot != 0)
         return slot;
     set_motion_start(obj, 0x300);
@@ -932,7 +932,7 @@ void wait_progress_then_return_or_destroy(struct Actor *obj)
 /* Links the object to its owner's partner, switches it to timed_effect_then_step, and, when a flag in the
  * part's top nibble (0xF000) is found, starts the action numbered by that flag and marks the part's animation
  * flag. Always returns 0. */
-u32 link_and_start_action_from_flags(struct Actor *obj)
+s32 link_and_start_action_from_flags(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *owner = obj->owner;
     u16 *partFlags = &owner->part->status;
@@ -959,12 +959,12 @@ u32 link_and_start_action_from_flags(struct Actor *obj)
 
 /* Looks up the part for obj. If there is none, sets level 1 on every object down obj's child chain,
  * moves obj to countdown_anim_18 and stops song 0x10F. Returns the lookup result (0 on that path). */
-u32 mark_chain_then_state(struct Actor *obj)
+s32 mark_chain_then_state(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *node;
     u32 result;
 
-    result = lookup_part(obj);
+    result = lookup_part(obj, partner, kind);
     if (result == 0)
     {
         for (node = obj->child; node != NULL; node = node->child)
@@ -1080,9 +1080,9 @@ void obj_wait_motion_spawn_part(struct Actor *obj)
 
 /* Returns the object's link slot when lookup_link_slot finds one. Otherwise the object starts moving at
  * speed 0x300, plays action 1, has its link cleared, and returns 0 so the caller waits. */
-u32 obj_lookup_link_or_move(struct Actor *obj, struct Actor *b)
+s32 obj_lookup_link_or_move(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    register u32 slot asm("r4") = lookup_link_slot(obj, b);
+    register u32 slot asm("r4") = lookup_link_slot(obj, partner, kind);
     if (slot != 0)
         return slot;
     set_motion_start(obj, 0x300);

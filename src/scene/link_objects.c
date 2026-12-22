@@ -60,7 +60,7 @@ void obj_setup_world_links(struct Actor *obj)
         link->work.vars[2] = obj->work.vars[2];
         if (obj->part->enemyState == 3)
         {
-            link->owner = &gWorld->fig[owner->part->id + 2]->body;
+            link->owner = &OTHER_HERO(owner->part)->body;
         }
         if (link->mode.bits.side == 2)
         {
@@ -371,7 +371,7 @@ void obj_circle_step(struct Actor *obj)
  * the object is knocked back: it moves to x 0x50 at gSlotMotion[slot] speed, flips the scene's
  * direction and then circles (obj_finish_motion). Each knock counts in slot; at vars[0] it plays
  * action 3. Spawns effect 0x2AFB, plays sound 0x119. Returns -1 for the main object. */
-u32 obj_partner_step(struct Actor *obj, struct Actor *other)
+s32 obj_partner_step(struct Actor *obj, struct Actor *other, s32 kind)
 {
     if (other != other->part->body.child)
     {
@@ -468,14 +468,14 @@ void obj_stop_anim(struct Actor *obj)
 /* Links obj to its partner when the partner is its scene's main object: plays the contact action, arms obj's
  * long timer and phase 1, points the scene's state at obj_remove_target and stops two songs. Returns 0 when
  * linked, 1 when the partner is not the main object. */
-u32 obj_link_to_partner(struct Actor *obj, struct Actor *partner)
+s32 obj_link_to_partner(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     if (partner != partner->part->body.child)
     {
         return 1;
     }
     set_slot_value(0x7D, -1);
-    resolve_contact_action(partner, obj, 0, 0, partner->part->id == -1 ? 0x8032012 : 0x8032013);
+    resolve_contact_action(partner, obj, 0, 0, partner->part->id == PART_ID_MARIO ? 0x8032012 : 0x8032013);
     obj->jumpInit = 0x1B58;
     obj->work.vars[3] = 1;
     obj->state = NULL;
@@ -491,7 +491,7 @@ u32 obj_link_to_partner(struct Actor *obj, struct Actor *partner)
 /* Lets obj take the partner: if obj is idle, the partner's owner becomes obj and its callback is set. When the
  * world flag 0x80 is set, the partner's world entry gets the next level and its callback, and the flag is
  * cleared. Always returns -1. */
-u32 obj_claim_partner(struct Actor *obj, struct Actor *partner)
+s32 obj_claim_partner(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *entry;
 
@@ -502,7 +502,7 @@ u32 obj_claim_partner(struct Actor *obj, struct Actor *partner)
     obj->part->enemyState = 1;
     if (gWorld->flagsC.bits.carrying)
     {
-        entry = gWorld->fig[partner->part->id + 2];
+        entry = OTHER_HERO(partner->part);
         entry->body.drawDepth = partner->drawDepth + 1;
         entry->body.state = obj_place_target_a;
         gWorld->flagsC.bits.carrying = 0;
@@ -665,7 +665,7 @@ u32 obj_attach_to_scene(struct Actor *obj)
 
     if (obj->work.vars[0] != 0)
     {
-        owner = &gWorld->fig[obj->owner->part->id + 2]->body;
+        owner = &OTHER_HERO(obj->owner->part)->body;
     }
     else
     {
@@ -691,7 +691,7 @@ u32 scene_attach_mode1(struct Actor *obj)
 
     if (obj->work.vars[0] != 0)
     {
-        owner = &gWorld->fig[obj->owner->part->id + 2]->body;
+        owner = &OTHER_HERO(obj->owner->part)->body;
     }
     else
     {
@@ -722,7 +722,7 @@ u32 scene_attach_mode3(struct Actor *obj)
 
     if (obj->work.vars[0] != 0)
     {
-        owner = &gWorld->fig[obj->owner->part->id + 2]->body;
+        owner = &OTHER_HERO(obj->owner->part)->body;
     }
     else
     {
@@ -888,7 +888,7 @@ void screen_helpers_obj_show_at(struct Actor *obj)
 // One step of obj's path to partner: links it through partner_link_update (non-zero while that is
 // busy, and returned as is). Each step counts u.dx; once it reaches vars[0] the object plays
 // action 3 and its task goes to mode 1, and it releases when idle. Spawns effect 0x2B03 at obj.
-u32 obj_step_path(struct Actor *obj, struct Actor *partner)
+s32 obj_step_path(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result = partner_link_update(obj, partner, 0xFF);
 
@@ -947,7 +947,7 @@ void obj_place_from_entry(struct Actor *obj)
 
     obj->state = obj_start_if_free;
     obj = obj->child->child;
-    cursor = &gWorld->fig[obj->owner->part->id + 2]->body;
+    cursor = &OTHER_HERO(obj->owner->part)->body;
     obj->owner = cursor;
     part = cursor->part;
     place_targets(obj, part->homeX / 0x100 + 0x1C, part->homeY / 0x100 + 1, part->homeZ / 0x100 + 0x18,

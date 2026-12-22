@@ -327,7 +327,7 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
 // sends the projectile back to the home position saved in phase/linkB along a parabola. It flies at
 // 4 px per frame (arc.frames frames, arc.dx/arc.dy the whole move) and peaks 0x38 px above its start
 // halfway there; arc.curve is the parabola's (negative) curvature. step_move_and_finish flies it.
-u32 move_to_target_if_found(struct Actor *obj, struct Actor *partner)
+s32 move_to_target_if_found(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result;
     s32 frames;
@@ -335,7 +335,7 @@ u32 move_to_target_if_found(struct Actor *obj, struct Actor *partner)
     s32 dy;
     s32 curve;
 
-    result = lookup_slot(obj, partner);
+    result = lookup_slot(obj, partner, kind);
     if (result != 0)
     {
         return result;
@@ -407,7 +407,7 @@ void step_link_or_countdown_a(struct Actor *obj)
     if (obj->work.vars[3] != 0)
     {
         resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               obj->owner->part->id != -1 ? 0x13 : 0x12);
+                               obj->owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
         sprite_set_action(obj, 1, 0, 0);
         obj->u.dx = 0x1E;
         obj->state = step_countdown_then_select;
@@ -441,7 +441,7 @@ void step_link_or_wait_b(struct Actor *obj)
     if (obj->work.vars[3] != 0)
     {
         resolve_contact_action(obj->owner, obj, obj->posX / 0x100, obj->posZ / 0x100,
-                               obj->owner->part->id != -1 ? 0x13 : 0x12);
+                               obj->owner->part->id != PART_ID_MARIO ? 0x13 : 0x12);
         sprite_set_action(obj, 1, 0, 0);
         obj->u.dx = 0x1E;
         obj->state = step_countdown_then_select;
@@ -628,7 +628,7 @@ void reset_anim_if_active_b(struct Actor *obj)
 
 /* Links the object with its partner (mode 0xFF), places effect 0x25B9 at its base position,
    then releases the object. Returns 0. */
-u32 link_place_and_remove(struct Actor *obj, struct Actor *partner)
+s32 link_place_and_remove(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, partner, 0xFF);
     place_effect_at_base(obj, 0x25B9);
@@ -662,7 +662,7 @@ void reset_anim_if_active_c(struct Actor *obj)
  * shows the countdown action, is set to rise 3 px (targetH 0x300, 8.8 units) and clears the other
  * object's linkH. When it reaches 0, sound 0x55 plays, effect 0x24CB appears at the object's base and
  * the object is released. Returns 0. */
-u32 step_countdown_notify_or_place(struct Actor *obj, struct Actor *other)
+s32 step_countdown_notify_or_place(struct Actor *obj, struct Actor *other, s32 kind)
 {
     s16 *wait = &obj->timer;
 

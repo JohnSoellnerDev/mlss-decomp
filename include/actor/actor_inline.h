@@ -2,28 +2,30 @@
 #define GUARD_ACTOR_ACTOR_INLINE_H
 
 #include "global.h"
-#include "struct/flags78_bits.h"
 #include "struct/actor.h"
+#include "struct/actor_part.h"
+#include "struct/party.h"
 
-// The child takes over bits 5 and 6 of the parent's flag byte at +0x77.
-static inline void copy_flags77_bits(struct Actor *obj, struct Actor *child)
-{
-    child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
-}
+/* Which hero (PARTY_*) the object attacks: its owner. A macro because the stores have to stay in both branches. */
+#define SET_ATTACKED_HERO(var, obj)                  \
+    {                                                \
+        if ((obj)->owner->part->id == PART_ID_MARIO) \
+            var = PARTY_MARIO;                       \
+        else                                         \
+            var = PARTY_LUIGI;                       \
+    }
 
-// The spawned child takes over the kind and two flag bits of its parent.
-static inline void obj_child_flags(struct Actor *obj, struct Actor *child, u32 kind)
-{
-    ((struct Flags78Bits *)&child->flags78.byte)->kind = kind >> 5;
-    child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-    child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
-}
-
-static inline void inherit_flags_77(struct Actor *parent, struct Actor *child)
+static inline void pass_hit_flags(struct Actor *child, const struct Actor *parent)
 {
     child->flags77.bits.hitOnce = parent->flags77.bits.hitOnce;
     child->flags77.bits.skipHurt = parent->flags77.bits.skipHurt;
+}
+
+/* Gives a spawned object its shadow (index in World.shadows) and two flags of its parent */
+static inline void obj_child_flags(struct Actor *obj, struct Actor *child, u32 shadow)
+{
+    child->flags78.bits.shadow = shadow;
+    pass_hit_flags(child, obj);
 }
 
 #endif // GUARD_ACTOR_ACTOR_INLINE_H

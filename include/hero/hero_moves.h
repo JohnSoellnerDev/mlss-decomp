@@ -10,6 +10,24 @@
 /* The last steps of a hero's action. They are macros because the compiler orders the arguments of the calls
  * differently in inline functions. */
 
+/* Starts an action of the hero's own sprite */
+#define HERO_SET_ACTION(body, action)                         \
+    {                                                         \
+        if ((body)->part->id == PART_ID_MARIO)                \
+            sprite_set_action(body, action, SPRITE_MARIO, 0); \
+        else                                                  \
+            sprite_set_action(body, action, SPRITE_LUIGI, 0); \
+    }
+
+/* The hero stands at rest */
+#define HERO_SET_REST(body)                                            \
+    {                                                                  \
+        if ((body)->part->id == PART_ID_MARIO)                         \
+            sprite_set_action(body, HERO_STAND, SPRITE_MARIO_REST, 0); \
+        else                                                           \
+            sprite_set_action(body, HERO_STAND, SPRITE_LUIGI_REST, 0); \
+    }
+
 /* Sends the hero back to its place in the line-up */
 #define HERO_WALK_HOME(body, speed)                                                             \
     {                                                                                           \
@@ -21,10 +39,7 @@
 /* Gives the hero its resting pose, turned the way it is going */
 #define HERO_REST_POSE(body)                                   \
     {                                                          \
-        if ((body)->part->id == PART_ID_MARIO)                 \
-            sprite_set_action(body, 0, 0x2002, 0);             \
-        else                                                   \
-            sprite_set_action(body, 0, 0x204F, 0);             \
+        HERO_SET_REST(body);                                   \
         (body)->sprite->oam.bits.flipX = PATH_GOES_LEFT(body); \
         (body)->sprite->flags.bits.mode = 0;                   \
     }

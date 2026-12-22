@@ -35,7 +35,7 @@ void part_countdown_b(struct Actor *obj);
 void part_anim_wait(struct Actor *obj);
 void part_launch_c(struct Actor *obj);
 void part_track(struct Actor *obj);
-u32 part_check_contact(struct Actor *obj);
+s32 part_check_contact(struct Actor *obj, struct Actor *partner, s32 kind);
 void part_land_check(struct Actor *part);
 void part_owner_watch(struct Actor *obj);
 void part_owner_idle(struct Actor *owner);

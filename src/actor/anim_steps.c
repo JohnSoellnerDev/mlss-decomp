@@ -67,10 +67,10 @@ void obj_wait_then_effect(struct Actor *obj)
 
 /* Looks up a and b on the linked object (kept at data + 0x08); when the lookup finds nothing (0), it
  * runs obj_state_if_part_active on that link. Returns the lookup result. */
-u32 obj_lookup_part_then_check(struct Actor *obj, struct Actor *a, u32 b)
+s32 obj_lookup_part_then_check(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *link = &obj->part->body;
-    u32 found = lookup_part(link, a, b);
+    u32 found = lookup_part(link, partner, kind);
 
     if (found == 0)
     {
@@ -342,10 +342,10 @@ void obj_anim5_if_active_then_state(struct Actor *obj)
 
 /* Looks up `slot` in the linked part at data+0x08. When the lookup returns 0, the linked part's state
    is updated if it is active (obj_state_if_part_active). Returns the lookup's result. */
-u32 obj_lookup_part_b(struct Actor *obj, struct Actor *slot)
+s32 obj_lookup_part_b(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct Actor *link = &obj->part->body;
-    u32 result = lookup_link_slot(link, slot);
+    u32 result = lookup_link_slot(link, partner, kind);
 
     if (result == 0)
     {
@@ -466,7 +466,7 @@ void obj_spawn_child_part(struct Actor *obj)
                           obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags78.bits.shadow = 1;
-        copy_flags77_bits(obj, child);
+        pass_hit_flags(child, obj);
         child->state = anim_steps_obj_fall_step;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -537,7 +537,7 @@ void obj_damp_and_spawn_child(struct Actor *obj)
                           obj->baseZ / 0x100 + 0x14, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags78.bits.shadow = 1;
-        copy_flags77_bits(obj, child);
+        pass_hit_flags(child, obj);
         child->state = obj_fall_step_b;
         child->handler68 = on_arrive;
         child->attack = obj->attack;
@@ -622,9 +622,9 @@ void obj_pose_update_if_active_c(struct Actor *obj)
 /* Looks up slot's result for obj. When it is 0, the hop stops: dx reverses and halves (a bounce), dy and
  * dh are cleared, obj moves on to anim_steps_obj_move_step_b and its sprite action is cancelled (-1).
  * Returns the lookup result. */
-u32 obj_start_move_if_zero_b(struct Actor *obj, struct Actor *slot)
+s32 obj_start_move_if_zero_b(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = lookup_slot(obj, slot);
+    u32 result = lookup_slot(obj, partner, kind);
 
     if (result == 0)
     {
@@ -1020,24 +1020,24 @@ void obj_list_setup_anim7(struct Actor *obj)
 }
 
 /* Stops song 0x81, then looks up the link slot for obj with lookup_link_slot. */
-u32 obj_cb_lookup_link_slot(struct Actor *obj, u32 a, u32 b)
+s32 obj_cb_lookup_link_slot(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_link_slot(obj, a, b);
+    return lookup_link_slot(obj, partner, kind);
 }
 
 /* Stops song 0x81, then looks up the object's part (lookup_part). Used as an object callback. */
-u32 part_lookup_clear_81(struct Actor *obj, u32 a, u32 b)
+s32 part_lookup_clear_81(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return lookup_part(obj, a, b);
+    return lookup_part(obj, partner, kind);
 }
 
 /* Stops song 0x81, then calls partner_link_update(obj, a, b) and returns its result. */
-u32 part_unlink_clear_81(struct Actor *obj, struct Actor *a, u32 b)
+s32 part_unlink_clear_81(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     sound_stop_song(0x81);
-    return partner_link_update(obj, a, b);
+    return partner_link_update(obj, partner, kind);
 }
 
 /* Starts the obj's hop to 52 pixels right of its owner's part target, landing at that target's
@@ -1467,12 +1467,12 @@ void obj_setup_move_to_data(struct Actor *obj)
 
 /* Looks up part (a, b) for obj. Saves obj's current state; if the lookup finds nothing (result 0), parks
  * obj in obj_await_part_done until its pose is no longer busy. Returns the lookup result. */
-u32 obj_await_part(struct Actor *obj, u32 a, u32 b)
+s32 obj_await_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     u32 result;
 
     obj->handler54 = obj->state;
-    result = lookup_part(obj, a, b);
+    result = lookup_part(obj, partner, kind);
     if (result == 0)
     {
         obj->state = obj_await_part_done;
@@ -1885,9 +1885,9 @@ void obj_wait_index_go_idle(struct Actor *obj)
 }
 
 /* Runs partner_link_update for the object and then stops song 0x81; returns the link result. */
-u32 obj_unlink_part(struct Actor *obj, struct Actor *partner, u32 mode)
+s32 obj_unlink_part(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = partner_link_update(obj, partner, mode);
+    u32 result = partner_link_update(obj, partner, kind);
     sound_stop_song(0x81);
     return result;
 }

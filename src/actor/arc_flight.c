@@ -3,7 +3,6 @@
 
 #include "global.h"
 #include "struct/sprite.h"
-#include "struct/flags78_bits.h"
 #include "struct/actor.h"
 #include "system/ram_routines.h"
 #include "actor/actor_candidates.h"
@@ -46,14 +45,12 @@ void obj_spawn_part_start(struct Actor *obj)
     if (obj->child != NULL)
     {
         child->flags78.bits.shadow = 1;
-        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(child, obj);
     }
     else
     {
         child->flags78.bits.shadow = 1;
-        child->flags77.bits.hitOnce = obj->flags77.bits.hitOnce;
-        child->flags77.bits.skipHurt = obj->flags77.bits.skipHurt;
+        pass_hit_flags(child, obj);
     }
     child->handler68 = on_arrive;
     do
@@ -163,7 +160,7 @@ void part_arc_move(struct Actor *obj)
 
 /* Ends a linked object: unlinks it from the partner, spawns effect 0xD0C at its position (base
    coordinates converted to pixels) and releases it. Returns 0. */
-u32 obj_link_place_remove(struct Actor *obj, struct Actor *other)
+s32 obj_link_place_remove(struct Actor *obj, struct Actor *other, s32 kind)
 {
     u32 id = 0xD0C;
     partner_link_update(obj, other, 0xFF);
@@ -554,7 +551,7 @@ void part_arc_land_spawn(struct Actor *obj)
 
             obj->child = child;
             child->flags78.bits.shadow = 1;
-            inherit_flags_77(obj, child);
+            pass_hit_flags(child, obj);
             child->handler68 = on_arrive;
             child->attack = obj->attack;
             child->owner = obj->owner;
@@ -592,16 +589,16 @@ void obj_drift_step(struct Actor *obj)
 }
 
 /* cb58 hook of an arc-flying actor: a flight never catches anything, so it always reports -1 (no contact). */
-u32 actor_arc_flight_callback(struct Actor *obj)
+s32 actor_arc_flight_callback(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     return -1;
 }
 
 /* Returns the object's link slot if lookup_link_slot finds one. Otherwise the object waits: it plays
    sprite action 1, starts a 20-frame countdown in targetX (obj_count_then_wait) and returns 0. */
-u32 obj_find_link_or_wait(struct Actor *obj, struct Actor *key)
+s32 obj_find_link_or_wait(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 found = lookup_link_slot(obj, key);
+    u32 found = lookup_link_slot(obj, partner, kind);
     u32 result;
     if (found == 0)
     {
@@ -673,14 +670,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
        has a slot (1) or none (0, slot == -1), then wait for the owner to free up
        in obj_wait_free_action2_follow. Returns 1. */
     obj->work.aim.variant = 2;
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = obj_wait_free_action2_follow;
     return 1;
 }
@@ -690,14 +680,7 @@ u32 obj_owner_slot_mode2(struct Actor *obj)
 u32 obj_owner_slot_mode1(struct Actor *obj)
 {
     obj->work.aim.variant = 1;
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = obj_wait_free_action2_follow;
     return 1;
 }
@@ -707,14 +690,7 @@ u32 obj_owner_slot_mode1(struct Actor *obj)
 u32 obj_owner_slot_mode0(struct Actor *obj)
 {
     obj->work.aim.variant = 0;
-    if (obj->owner->part->id == -1)
-    {
-        obj->work.aim.hero = 0;
-    }
-    else
-    {
-        obj->work.aim.hero = 1;
-    }
+    SET_ATTACKED_HERO(obj->work.aim.hero, obj);
     obj->state = obj_wait_free_action2_follow;
     return 1;
 }
@@ -778,7 +754,7 @@ void obj_spawn_arc_child(struct Actor *obj)
                           obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags78.bits.shadow = 1;
-        inherit_flags_77(obj, child);
+        pass_hit_flags(child, obj);
         child->handler68 = on_arrive;
         child->attack = obj->attack;
         child->owner = obj->owner;
@@ -906,7 +882,7 @@ void obj_spawn_child_append(struct Actor *obj)
         }
         tail->child = spawned;
         spawned->flags78.bits.shadow = 1;
-        inherit_flags_77(obj, spawned);
+        pass_hit_flags(spawned, obj);
         spawned->handler68 = on_arrive;
         spawned->attack = obj->attack;
         spawned->owner = obj->owner;
@@ -951,9 +927,9 @@ wait_state:
 
 // Contact callback: if query_contact returns nothing (0), the actor starts falling and removes itself,
 // with effect 0x10C6 spawned at its base point. Otherwise returns query_contact's answer.
-u32 obj_contact_callback(struct Actor *obj, struct Actor *a, u32 b)
+s32 obj_contact_callback(struct Actor *obj, struct Actor *partner, s32 kind)
 {
-    u32 result = query_contact(obj, a, b);
+    u32 result = query_contact(obj, partner, kind);
 
     if (result != 0)
     {
@@ -970,7 +946,7 @@ u32 obj_contact_callback(struct Actor *obj, struct Actor *a, u32 b)
 
 // Unlinks the object from its owner (partner link 0xFF), then sets its state to place its sprite
 // and remove it. Returns 0.
-u32 obj_link_owner_callback(struct Actor *obj)
+s32 obj_link_owner_callback(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     partner_link_update(obj, obj->owner, 0xFF);
     obj->state = obj_place_sprite_and_remove;
@@ -1011,7 +987,7 @@ void obj_wait_index_then_dx(struct Actor *obj)
 
 /* Returns 1 while other is not this object's reference (data->ref38). Once it is, spawns effect 0x10AD
  * at the object's base position, switches the object to obj_remove_callback and returns 0. */
-u32 obj_owner_check_place(struct Actor *obj, struct Actor *other)
+s32 obj_owner_check_place(struct Actor *obj, struct Actor *other, s32 kind)
 {
     u32 result;
     if (other != other->part->body.child)
