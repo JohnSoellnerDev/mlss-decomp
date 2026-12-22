@@ -172,7 +172,7 @@ void orbit_parts_step(struct Actor *body)
 
 static inline struct Actor *sway_group(struct Actor *body)
 {
-    return (struct Actor *)((u8 *)body->part + 8);
+    return &body->part->body;
 }
 
 /* One frame of a body that sways on its jump arc (landX is its angle, landY its swing speed):

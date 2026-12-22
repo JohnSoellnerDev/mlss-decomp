@@ -1151,7 +1151,7 @@ static inline void child_place(struct Actor *child, struct Actor *src, struct Ac
     s32 offZ;
 
     place_targets(child, px, py, src->baseZ / 0x100 + (s8)(u8)src->ofsZ - 8, -1);
-    if (src == (struct Actor *)((u8 *)src->part + 8))
+    if (src == &src->part->body)
     {
         offZ = (s8)(u8)src->ofsZ;
     }

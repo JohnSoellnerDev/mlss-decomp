@@ -661,7 +661,7 @@ void hero_a_step_window_2fec(struct Actor *body)
         place_targets(heroA, partner->baseX / 0x100 + partner->ofsX - 10,
                       partner->baseY / 0x100 + partner->ofsY + 3,
                       partner->baseZ / 0x100 + partner->ofsZ - 0x15, -1);
-        if ((u8 *)partner == (u8 *)partner->part + 8)
+        if (partner == &partner->part->body)
         {
             height = partner->ofsZ;
         }

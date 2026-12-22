@@ -173,7 +173,7 @@ void hero_a_move_to_partner_target(struct Actor *body)
             place_targets(heroA, target->baseX / 0x100 + target->ofsX, target->baseY / 0x100 + target->ofsY,
                           target->baseZ / 0x100 + target->ofsZ, -1);
             /* the target's own body uses its offset, a part its current frame */
-            if ((u8 *)target == (u8 *)target->part + 8)
+            if (target == &target->part->body)
             {
                 height = target->ofsZ;
             }

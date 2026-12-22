@@ -876,11 +876,11 @@ void state_select_targets(struct TaskNode *obj)
     has_hero_a = 0;
     has_hero_b = 0;
     side = ~cur->id;
-    *(u32 *)((u8 *)cur + 0x34) = 0;
+    cur->body.owner = 0;
     for (i = 0; i < 8; i++)
     {
         other = gWorld->slots[i];
-        if ((u8 *)other + 8 != NULL && ACTOR_ACTIVE(&other->body))
+        if (&other->body != NULL && ACTOR_ACTIVE(&other->body))
         {
             anim_ensure_pose(other);
             if (other->id == SLOT_HERO_B)

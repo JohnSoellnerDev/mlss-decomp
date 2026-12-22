@@ -813,7 +813,7 @@ void draw_obj_pose(struct Actor *obj)
                     struct World *world;
                     struct TaskNode *task;
 
-                    action = (*(u8 **)((u8 *)ring + 0xE4))[9];
+                    action = ring->setup->filler9;
                     fn = (u32)obj_timer_task;
                     world = gWorld;
                     task = world->taskFree;
@@ -827,7 +827,7 @@ void draw_obj_pose(struct Actor *obj)
                 }
                 else
                 {
-                    action = (*(u8 **)((u8 *)ring + 0xE4))[8];
+                    action = ring->setup->mode8;
                 }
                 if (action != -1)
                     sprite_set_action(obj, action, 0, 0);
@@ -3801,7 +3801,7 @@ void move_slots_toward(struct Actor *obj)
 static inline void show_part_scaled(struct Actor *obj, s32 index)
 {
     struct ActorPart *part = gWorld->slots[index];
-    struct Actor *slotObj = (struct Actor *)((u8 *)part + 8);
+    struct Actor *slotObj = &part->body;
     s32 objSize;
     s32 slotSize;
     s32 scale;

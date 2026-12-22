@@ -496,7 +496,7 @@ void hero_b_place_at_a_height(struct Actor *body)
             z = body_a->baseZ / 0x100;
             z += body_a->ofsZ;
             place_targets(body_b, x, y, z - 12, -1);
-            if ((u8 *)body_a == (u8 *)body_a->part + 8)
+            if (body_a == &body_a->part->body)
                 height = body_a->ofsZ;
             else
             {
@@ -747,7 +747,7 @@ void hero_b_window_d5114(struct Actor *body)
         {
             place_targets(body_b, partner->baseX / 0x100 + partner->ofsX - 0x10,
                           partner->baseY / 0x100 + partner->ofsY, partner->baseZ / 0x100 + partner->ofsZ, -1);
-            if ((u8 *)partner == (u8 *)partner->part + 8)
+            if (partner == &partner->part->body)
             {
                 height = partner->ofsZ;
             }

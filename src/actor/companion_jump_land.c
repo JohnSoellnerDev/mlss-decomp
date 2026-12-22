@@ -540,11 +540,11 @@ void move_between_poses(struct Actor *body)
     if (data->id == -1)
     {
         first = data;
-        second = (struct ActorPart *)((u8 *)data + 0x130);
+        second = data + 1;
     }
     else if (data->id == -2)
     {
-        first = (struct ActorPart *)((u8 *)data - 0x130);
+        first = data - 1;
         second = data;
     }
     if (first->id != 0)

@@ -806,7 +806,7 @@ void hero_pair_place_partner_height(struct Actor *body)
                           partner->baseY / 0x100 + partner->ofsY, partner->baseZ / 0x100 + partner->ofsZ - 10,
                           -1);
             /* the partner's own top: its offset when it is its data's main body, else its frame's */
-            if ((u8 *)partner == (u8 *)partner->part + 8)
+            if (partner == &partner->part->body)
             {
                 height = partner->ofsZ;
             }

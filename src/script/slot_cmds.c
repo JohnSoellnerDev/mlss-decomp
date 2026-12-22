@@ -1005,15 +1005,15 @@ u32 cmd_set_var_from_slot_field(struct BattleScript *owner, struct BattleThread 
         break;
     case 7:
         value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].x +
-                *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 4);
+                gWorld->slots[cmd[2]]->setup->ofsX;
         break;
     case 8:
         value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].y +
-                *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 5);
+                gWorld->slots[cmd[2]]->setup->ofsY;
         break;
     case 9:
         value = gRomMotionTable[gWorld->pickedBattle[1]][cmd[2]].z +
-                *(s8 *)(*(u8 **)(((u8 *)gWorld->slots[cmd[2]]) + 0xE4) + 6);
+                gWorld->slots[cmd[2]]->setup->ofsZ;
         break;
     }
     set_var(vars, thread->thread.vars, &owner->state->localFlags, &thread->localFlags, *cmd, (s16)value);
@@ -1383,7 +1383,7 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
             thread->pc = thread->cmdStart;
             return 0;
         }
-        obj_stop((struct Actor *)((u8 *)slot + 8));
+        obj_stop(&slot->body);
         slot->status = busy;
         break;
     case 3:
@@ -1405,7 +1405,7 @@ u32 cmd_slot_release(void *unused0, struct ScriptThread *thread, u32 *cmd)
             thread->pc = thread->cmdStart;
             return 0;
         }
-        process_record_ring((struct Actor *)((u8 *)slot + 8));
+        process_record_ring(&slot->body);
         slot->status = busy;
         break;
     }
@@ -1439,7 +1439,7 @@ u32 cmd_slot_move_step(void *unused0, struct ScriptThread *thread, u32 *cmd)
                 thread->pc = thread->cmdStart;
                 return 0;
             }
-            obj_stop((struct Actor *)((u8 *)slot + 8));
+            obj_stop(&slot->body);
             slot->hp = kind;
             slot->status = kind;
         }
@@ -1459,7 +1459,7 @@ u32 cmd_slot_move_step(void *unused0, struct ScriptThread *thread, u32 *cmd)
         slot->hp = slot->hp + amount;
         break;
     }
-    obj_draw_part((struct Actor *)((u8 *)slot + 8), amount, kind, 0, 0, 0);
+    obj_draw_part(&slot->body, amount, kind, 0, 0, 0);
     return 1;
 }
 

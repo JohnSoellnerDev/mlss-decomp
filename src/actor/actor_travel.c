@@ -722,8 +722,8 @@ void wait_then_spawn_walker(struct Actor *obj)
 
         firstData = obj->owner->part;
         if (firstData->id == -2)
-            firstData = (struct ActorPart *)((u8 *)firstData - 0x130);
-        secondData = (struct ActorPart *)((u8 *)firstData + 0x130);
+            firstData = firstData - 1;
+        secondData = firstData + 1;
         dy = -0x20;
         move_step(&offsetX, &offsetY, &offsetH, 0xE, dy, 0, 0x2000);
         if (obj->owner->part == secondData)

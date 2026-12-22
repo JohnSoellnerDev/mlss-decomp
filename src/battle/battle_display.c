@@ -1618,7 +1618,7 @@ void status_slots_update(struct StatusTask *owner)
         case 5:
             gWorld->statusObj->index = 0;
             statusSlot = 0;
-            if (*(s32 *)((u8 *)active + 0x34) != 0)
+            if (active->body.owner != 0)
             {
                 state = 2;
             }

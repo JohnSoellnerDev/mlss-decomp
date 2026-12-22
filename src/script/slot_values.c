@@ -1377,7 +1377,7 @@ u32 cmd_swap_slots(void *obj, void *unused, u32 *args)
     *slotA = oldB;
     *slotB = oldA;
     (*slotA)[0xF4] = indexA;
-    ((u8 *)gWorld->slots[args[1]])[0xF4] = args[1];
+    gWorld->slots[args[1]]->slot = args[1];
     return 1;
 }
 

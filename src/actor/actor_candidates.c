@@ -587,7 +587,7 @@ u32 lookup_part(struct Actor *obj, struct Actor *partner, u32 kind)
         return 0;
     isPart = 0;
     /* not the record's main actor (embedded at +8): look for it in the part chain */
-    if ((void *)obj != (u8 *)rec + 8)
+    if (obj != &rec->body)
     {
         part = rec->body.child;
         if (part != NULL)
@@ -836,7 +836,7 @@ u32 lookup_link_slot(struct Actor *a, struct Actor *b)
     if (rec != NULL)
     {
         found = 0;
-        if ((void *)a != (u8 *)rec + 8)
+        if (a != &rec->body)
         {
             cur = rec->body.child;
             if (cur != NULL)
@@ -2311,11 +2311,11 @@ void set_target_from_records(struct Actor *obj)
     if (part->id == -1)
     {
         first = part;
-        second = (struct ActorPart *)((u8 *)part + 0x130);
+        second = part + 1;
     }
     else if (part->id == -2)
     {
-        first = (struct ActorPart *)((u8 *)part - 0x130);
+        first = part - 1;
         second = part;
     }
     if (first->id != 0)
