@@ -21,6 +21,7 @@
 #include "agb/libagbsyscall.h"
 #include "struct/obj_list_head.h"
 #include "globals.h"
+#include "actor/pickup_steps.h"
 #include "struct/tile_ring.h"
 #include "struct/trans_obj.h"
 #include "struct/task.h"
@@ -1493,7 +1494,6 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity,
 {
     struct Sprite *sprite;
     s32 dist_to_lead;
-    s32 fall_accel;
 
     switch (msg)
     {
@@ -1534,11 +1534,7 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity,
             if ((s16)--obj->u.drop.timer > 0)
                 break;
             obj_set_sprite_kind(obj, 0x1A);
-            obj->speedX += obj->accelX;
-            fall_accel = (s16)gravity;
-            obj->speedY += fall_accel + obj->accelY;
-            obj->pos.x += obj->speedX;
-            obj->pos.y += obj->speedY;
+            trans_obj_fall(obj, gravity);
             if (obj->pos.y > obj->u.drop.groundY)
             {
                 /* landed: hide the marker, play the thud, show the landing sprite */
@@ -1647,7 +1643,6 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileRing *groundCoord, u16 gra
 {
     s32 distX;
     s32 groundY;
-    s32 accel;
 
     switch (msg)
     {
@@ -1687,12 +1682,7 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileRing *groundCoord, u16 gra
             if ((s16)--obj->u.drop.timer > 0)
                 break;
             obj_set_sprite_kind(obj, 0x1A);
-            obj->speedX += obj->accelX;
-            accel = (s16)gravity;
-            accel += obj->accelY;
-            obj->speedY += accel;
-            obj->pos.x += obj->speedX;
-            obj->pos.y += obj->speedY;
+            trans_obj_fall(obj, gravity);
             if (obj->pos.y > obj->u.drop.groundY)
             {
                 obj->u.drop.shadow->flags.bits.refresh = 1;
@@ -1782,8 +1772,6 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileRing *ground, u16 gra
             }
             else
             {
-                s32 fall;
-
                 if (obj_get_sprite(obj) != NULL)
                 {
                     obj_set_sprite_kind(obj, 0x16);
@@ -1793,11 +1781,7 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileRing *ground, u16 gra
                         obj_get_sprite(obj)->oam.bits.flipX = 1;
                 }
                 obj_get_sprite(obj)->rotation = 0;
-                obj->speedX += obj->accelX;
-                fall = (s16)gravity + obj->accelY;
-                obj->speedY = obj->speedY + fall;
-                obj->pos.x += obj->speedX;
-                obj->pos.y += obj->speedY;
+                trans_obj_fall(obj, gravity);
                 if (obj->pos.y >= (view_coord(ground, obj->pos.x) << 8) - 0x1000)
                 {
                     if (obj->pos.x > gHblankFxState->heroA->pos.x)
@@ -1856,7 +1840,6 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
 {
     s32 y;
     s32 angle;
-    s32 fall;
 
     switch (msg)
     {
@@ -1955,13 +1938,8 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
             break;
         }
         case HOMING_KNOCKED:
-            obj->speedX = obj->speedX + obj->accelX;
-            fall = (s16)gravity;
-            fall += obj->accelY;
-            obj->speedY = obj->speedY + fall;
-            obj->pos.x += obj->speedX;
-            y = obj->pos.y + obj->speedY;
-            obj->pos.y = y;
+            trans_obj_fall(obj, gravity);
+            y = obj->pos.y;
             /* gone once it is more than 256 px left of the view or 300 px right of it */
             if (obj->pos.x - *view < -0x10000 || obj->pos.x - *view > 0x12C00)
             {
@@ -1986,28 +1964,8 @@ enum
     FOLLOW_TRIGGERED = 3,
 };
 
-// Messages a pickup's behavior gets besides the per-frame update.
-enum
-{
-    PICKUP_MSG_START = 3,
-    PICKUP_MSG_FREE = 4,
-    PICKUP_MSG_JUMP_TO_HERO_A = 6, // jump so it comes down where hero A will be in 90 frames
-    PICKUP_MSG_JUMP_AWAY = 0x12, // jump and fall out of the screen
-};
-
-enum
-{
-    PICKUP_IDLE = 0,
-    PICKUP_COLLECTED = 1, // pops up out of the hero that took it
-    PICKUP_WAITING = 2, // lies on the ground until its hero touches it
-    PICKUP_LANDING = 3, // falls until it reaches the ground
-    PICKUP_LEAVING = 4, // falls out of the screen
-};
-
 // Sound a pickup plays when it is collected.
 #define SE_PICKUP 0x30
-// Upward speed (-0x190 in velY's 8.8 fixed point) a pickup jumps with.
-#define PICKUP_JUMP_SPEED 0xFE70
 
 /* Behavior of a pickup whose sprite already exists (obj_cmd_move_spawn without the sprite
    creation) that one hero collects (collector 0: hero A, 1: hero B): it falls to the ground and
@@ -2018,24 +1976,22 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 
 {
     switch (msg)
     {
-    case PICKUP_MSG_START:
+    case TRANS_MSG_ENTER:
         OBJ_CALL(obj, showSprite);
         obj_get_sprite(obj)->animSpeed = 8;
         obj->state = PICKUP_WAITING;
         return 0;
-    case PICKUP_MSG_FREE:
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
         return 0;
-    case PICKUP_MSG_JUMP_AWAY:
+    case TRANS_MSG_JUMP_AWAY:
         obj->speedY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LEAVING;
         return 0;
-    case PICKUP_MSG_JUMP_TO_HERO_A:
+    case TRANS_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return 0;
-        obj->speedX = (gHblankFxState->heroA->pos.x + gHblankFxState->heroA->speedX * 90 - obj->pos.x) / 90;
-        obj->speedY = PICKUP_JUMP_SPEED;
-        obj->state = PICKUP_LANDING;
+        pickup_jump_to(obj, gHblankFxState->heroA);
         return 0;
     }
 
@@ -2044,23 +2000,13 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 
     case PICKUP_IDLE:
         return 0;
     case PICKUP_COLLECTED:
-    {
-        s32 fall;
-
-        obj->speedX = obj->speedX + obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY = obj->speedY + fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
-        // Done at the top of the jump (speedY's high byte reaches 0).
-        if (*(s8 *)((u8 *)obj + 0x19) == 0)
+        trans_obj_fall(obj, gravity);
+        if (PICKUP_AT_TOP(obj))
         {
             obj->state = PICKUP_IDLE;
             return 1;
         }
         return 0;
-    }
     case PICKUP_WAITING:
         if (obj->variant == 0)
         {
@@ -2068,12 +2014,7 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(gHblankFxState->score, 1);
-            obj->speedY = PICKUP_JUMP_SPEED;
-            obj->speedX = gHblankFxState->heroA->speedX;
-            obj->pos.x = gHblankFxState->heroA->pos.x;
-            obj_get_sprite(obj)->depth = 0x13;
-            obj_set_sprite_kind(obj, 0x26);
-            obj->state = PICKUP_COLLECTED;
+            PICKUP_POP_OUT(obj, gHblankFxState->heroA, 0x13);
         }
         else if (obj->variant == 1)
         {
@@ -2081,52 +2022,23 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(gHblankFxState->score, 1);
-            obj->speedY = PICKUP_JUMP_SPEED;
-            obj->speedX = gHblankFxState->heroB->speedX;
-            obj->pos.x = gHblankFxState->heroB->pos.x;
-            obj_get_sprite(obj)->depth = 0x1D;
-            obj_set_sprite_kind(obj, 0x26);
-            obj->state = PICKUP_COLLECTED;
+            PICKUP_POP_OUT(obj, gHblankFxState->heroB, 0x1D);
         }
         return 0;
     case PICKUP_LEAVING:
-    {
-        s32 fall;
-
-        obj->speedX = obj->speedX + obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY = obj->speedY + fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
+        trans_obj_fall(obj, gravity);
         // Gone once it has fallen below the screen.
         if (obj->pos.y > 0x10000)
             return 1;
         return 0;
-    }
     case PICKUP_LANDING:
-    {
-        s32 fall;
-
-        obj->speedX = obj->speedX + obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY = obj->speedY + fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
-        // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->pos.y > view_coord(ctx, obj->pos.x) << 8)
-        {
-            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
-            obj->state = PICKUP_WAITING;
-        }
+        pickup_land(obj, ctx, gravity);
         return 0;
-    }
     }
     return 0;
 }
 
-/* Behavior of a pickup with a sprite of its own (made on PICKUP_MSG_START, freed on PICKUP_MSG_FREE)
+/* Behavior of a pickup with a sprite of its own (made on TRANS_MSG_ENTER, freed on TRANS_MSG_LEAVE)
    that one hero collects (collector 0: hero A, 1: hero B): it falls to the ground and waits there;
    touched by its hero it plays SE_PICKUP, adds one to gHblankFxState->score and pops up out of the hero
    until the top of its jump (returns 1, it is done). `gravity` is the frame's fall speed step,
@@ -2135,25 +2047,23 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileRing *ctx, u16 gravity, 
 {
     switch (msg)
     {
-    case PICKUP_MSG_START:
+    case TRANS_MSG_ENTER:
         obj_create_sprite(obj, 0);
         OBJ_CALL(obj, showSprite);
         obj_get_sprite(obj)->animSpeed = 8;
         obj->state = PICKUP_WAITING;
         return 0;
-    case PICKUP_MSG_FREE:
+    case TRANS_MSG_LEAVE:
         obj_release_sprite(obj);
         return 0;
-    case PICKUP_MSG_JUMP_AWAY:
+    case TRANS_MSG_JUMP_AWAY:
         obj->speedY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LEAVING;
         return 0;
-    case PICKUP_MSG_JUMP_TO_HERO_A:
+    case TRANS_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return 0;
-        obj->speedX = (gHblankFxState->heroA->pos.x + gHblankFxState->heroA->speedX * 90 - obj->pos.x) / 90;
-        obj->speedY = PICKUP_JUMP_SPEED;
-        obj->state = PICKUP_LANDING;
+        pickup_jump_to(obj, gHblankFxState->heroA);
         return 0;
     }
 
@@ -2162,23 +2072,13 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileRing *ctx, u16 gravity, 
     case PICKUP_IDLE:
         return 0;
     case PICKUP_COLLECTED:
-    {
-        s32 fall;
-
-        obj->speedX = obj->speedX + obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY = obj->speedY + fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
-        // Done at the top of the jump (speedY's high byte reaches 0).
-        if (*(s8 *)((u8 *)obj + 0x19) == 0)
+        trans_obj_fall(obj, gravity);
+        if (PICKUP_AT_TOP(obj))
         {
             obj->state = PICKUP_IDLE;
             return 1;
         }
         return 0;
-    }
     case PICKUP_WAITING:
         if (obj->variant == 0)
         {
@@ -2186,12 +2086,7 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileRing *ctx, u16 gravity, 
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(gHblankFxState->score, 1);
-            obj->speedY = PICKUP_JUMP_SPEED;
-            obj->speedX = gHblankFxState->heroA->speedX;
-            obj->pos.x = gHblankFxState->heroA->pos.x;
-            obj_get_sprite(obj)->depth = 0x13;
-            obj_set_sprite_kind(obj, 0x26);
-            obj->state = PICKUP_COLLECTED;
+            PICKUP_POP_OUT(obj, gHblankFxState->heroA, 0x13);
         }
         else if (obj->variant == 1)
         {
@@ -2199,47 +2094,18 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileRing *ctx, u16 gravity, 
                 return 0;
             set_slot_value(SE_PICKUP, -1);
             obj_step_pos18(gHblankFxState->score, 1);
-            obj->speedY = PICKUP_JUMP_SPEED;
-            obj->speedX = gHblankFxState->heroB->speedX;
-            obj->pos.x = gHblankFxState->heroB->pos.x;
-            obj_get_sprite(obj)->depth = 0x1D;
-            obj_set_sprite_kind(obj, 0x26);
-            obj->state = PICKUP_COLLECTED;
+            PICKUP_POP_OUT(obj, gHblankFxState->heroB, 0x1D);
         }
         return 0;
     case PICKUP_LEAVING:
-    {
-        s32 fall;
-
-        obj->speedX = obj->speedX + obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY = obj->speedY + fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
+        trans_obj_fall(obj, gravity);
         // Gone once it has fallen below the screen.
         if (obj->pos.y > 0x10000)
             return 1;
         return 0;
-    }
     case PICKUP_LANDING:
-    {
-        s32 fall;
-
-        obj->speedX = obj->speedX + obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY = obj->speedY + fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
-        // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->pos.y > view_coord(ctx, obj->pos.x) << 8)
-        {
-            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
-            obj->state = PICKUP_WAITING;
-        }
+        pickup_land(obj, ctx, gravity);
         return 0;
-    }
     }
     return 0;
 }
@@ -2529,7 +2395,6 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, s
  * falls. */
 u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
 {
-    s32 fall;
     u16 phase;
 
     switch (msg)
@@ -2566,11 +2431,7 @@ u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 
             }
             break;
         case 2:
-            obj->speedX += obj->accelX;
-            fall = (s16)gravity + obj->accelY;
-            obj->speedY = obj->speedY + fall;
-            obj->pos.x += obj->speedX;
-            obj->pos.y += obj->speedY;
+            trans_obj_fall(obj, gravity);
             if (obj->speedY > 0)
             {
                 obj_get_sprite(obj)->priority.bits.prio0 = 2;
@@ -2594,7 +2455,6 @@ u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 
  * ends when it is back at the height of its home. */
 u32 obj_cmd_drop(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
 {
-    s32 fall;
     s32 y;
 
     switch (msg)
@@ -2613,12 +2473,8 @@ u32 obj_cmd_drop(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8
     default:
         if (obj->state == 1)
         {
-            obj->speedX += obj->accelX;
-            fall = (s16)gravity + obj->accelY;
-            obj->speedY = obj->speedY + fall;
-            obj->pos.x += obj->speedX;
-            y = obj->pos.y + obj->speedY;
-            obj->pos.y = y;
+            trans_obj_fall(obj, gravity);
+            y = obj->pos.y;
             if (y > obj->u.hopper.home.y)
             {
                 s32 homeX = obj->u.hopper.home.x;
@@ -3800,12 +3656,7 @@ s32 obj_move_dispatch(struct TransObj *obj, struct TileRing *ctx, u16 speed, u32
         {
             goto call_fn3c;
         }
-        obj->speedX = obj->speedX + obj->accelX;
-        step = (s16)speed;
-        step += obj->accelY;
-        obj->speedY = obj->speedY + step;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
+        trans_obj_fall(obj, speed);
         viewLimitY = view_coord(ctx, obj->pos.x) << 8;
         if (obj->pos.y > viewLimitY)
         {

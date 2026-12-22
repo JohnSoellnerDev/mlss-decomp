@@ -373,4 +373,16 @@ extern const struct TransStepClass gTransitionClassDf40;
 extern const struct TransStepClass gTransitionClassDf60;
 extern const struct TransStepClass gClassE400;
 
+/* One step of an object that is thrown or falls; `gravity` is the scene's, accelY comes on top. */
+static inline void trans_obj_fall(struct TransObj *obj, s16 gravity)
+{
+    s32 fall;
+
+    obj->speedX += obj->accelX;
+    fall = gravity + obj->accelY;
+    obj->speedY += fall;
+    obj->pos.x += obj->speedX;
+    obj->pos.y += obj->speedY;
+}
+
 #endif // GUARD_STRUCT_TRANS_OBJ_H

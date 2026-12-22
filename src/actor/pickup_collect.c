@@ -9,24 +9,14 @@
 #include "scene/transition_states.h"
 #include "scene/transition_scene.h"
 #include "globals.h"
+#include "actor/pickup_steps.h"
 #include "struct/sprite.h"
 #include "struct/trans_obj.h"
 
 struct TileRing;
 
-enum
-{
-    PICKUP_IDLE = 0,
-    PICKUP_COLLECTED = 1, // pops up out of the hero that took it
-    PICKUP_WAITING = 2,   // lies on the ground until its hero touches it
-    PICKUP_LANDING = 3,   // falls until it reaches the ground
-    PICKUP_LEAVING = 4,   // falls out of the screen
-};
-
 // Sound a pickup plays when it is collected.
 #define SE_PICKUP 0x3B
-// Upward speed (-0x190 in velY's 8.8 fixed point) a pickup jumps with.
-#define PICKUP_JUMP_SPEED 0xFE70
 
 /* Behavior of a pickup that one hero collects (variant 0: hero A, 1: hero B): it falls to the
    ground and waits there; touched by its hero it plays SE_PICKUP, adds one to the scene's
@@ -48,15 +38,13 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
     case TRANS_MSG_LEAVE:
         return TRANS_KEEP;
     case TRANS_MSG_JUMP_AWAY:
-        obj->speedY = 0xFE70;
+        obj->speedY = PICKUP_JUMP_SPEED;
         obj->state = PICKUP_LEAVING;
         return TRANS_KEEP;
     case TRANS_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return TRANS_KEEP;
-        obj->speedX = (gGamePtr->heroA->pos.x + gGamePtr->heroA->speedX * 90 - obj->pos.x) / 90;
-        obj->speedY = 0xFE70;
-        obj->state = PICKUP_LANDING;
+        pickup_jump_to(obj, gGamePtr->heroA);
         return TRANS_KEEP;
     }
 
@@ -65,23 +53,13 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
     case PICKUP_IDLE:
         return TRANS_KEEP;
     case PICKUP_COLLECTED:
-    {
-        s32 fall;
-
-        obj->speedX += obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY += fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
-        // Done at the top of the jump (velY's high byte reaches 0).
-        if (*(s8 *)((u8 *)obj + 0x19) == 0)
+        trans_obj_fall(obj, gravity);
+        if (PICKUP_AT_TOP(obj))
         {
             obj->state = PICKUP_IDLE;
             return TRANS_DONE;
         }
         return TRANS_KEEP;
-    }
     case PICKUP_WAITING:
         if (obj->variant == 0)
         {
@@ -89,12 +67,7 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
             {
                 set_slot_value(SE_PICKUP, -1);
                 obj_add_value(gGamePtr->counter, 1);
-                obj->speedY = 0xFE70;
-                obj->speedX = gGamePtr->heroA->speedX;
-                obj->pos.x = gGamePtr->heroA->pos.x;
-                obj_get_sprite(obj)->depth = 0x13;
-                obj_set_sprite_kind(obj, 0x26);
-                obj->state = PICKUP_COLLECTED;
+                PICKUP_POP_OUT(obj, gGamePtr->heroA, 0x13);
                 return TRANS_KEEP;
             }
             game = gGamePtr;
@@ -106,12 +79,7 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
             {
                 set_slot_value(SE_PICKUP, -1);
                 obj_add_value(gGamePtr->counter, 1);
-                obj->speedY = 0xFE70;
-                obj->speedX = gGamePtr->heroB->speedX;
-                obj->pos.x = gGamePtr->heroB->pos.x;
-                obj_get_sprite(obj)->depth = 0x1D;
-                obj_set_sprite_kind(obj, 0x26);
-                obj->state = PICKUP_COLLECTED;
+                PICKUP_POP_OUT(obj, gGamePtr->heroB, 0x1D);
                 return TRANS_KEEP;
             }
             game = gGamePtr;
@@ -125,36 +93,13 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
             return TRANS_MISSED;
         return TRANS_KEEP;
     case PICKUP_LEAVING:
-    {
-        s32 fall;
-
-        obj->speedX += obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY += fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
+        trans_obj_fall(obj, gravity);
         if (obj->pos.y > 0x10000)
             return TRANS_DONE;
         return TRANS_KEEP;
-    }
     case PICKUP_LANDING:
-    {
-        s32 fall;
-
-        obj->speedX += obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY += fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
-        if (obj->pos.y > view_coord(ctx, obj->pos.x) << 8)
-        {
-            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
-            obj->state = PICKUP_WAITING;
-        }
+        pickup_land(obj, ctx, gravity);
         return TRANS_KEEP;
-    }
     }
     return TRANS_KEEP;
 }
@@ -184,9 +129,7 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
     case TRANS_MSG_JUMP_TO_HERO_A:
         if (obj->state == PICKUP_LANDING)
             return TRANS_KEEP;
-        obj->speedX = (gGamePtr->heroA->pos.x + gGamePtr->heroA->speedX * 90 - obj->pos.x) / 90;
-        obj->speedY = PICKUP_JUMP_SPEED;
-        obj->state = PICKUP_LANDING;
+        pickup_jump_to(obj, gGamePtr->heroA);
         return TRANS_KEEP;
     }
 
@@ -195,23 +138,13 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
     case PICKUP_IDLE:
         return TRANS_KEEP;
     case PICKUP_COLLECTED:
-    {
-        s32 fall;
-
-        obj->speedX += obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY += fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
-        // Done at the top of the jump (velY's high byte reaches 0).
-        if (*(s8 *)((u8 *)obj + 0x19) == 0)
+        trans_obj_fall(obj, gravity);
+        if (PICKUP_AT_TOP(obj))
         {
             obj->state = PICKUP_IDLE;
             return TRANS_DONE;
         }
         return TRANS_KEEP;
-    }
     case PICKUP_WAITING:
         if (obj->variant == 0)
         {
@@ -219,12 +152,7 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
                 return TRANS_KEEP;
             set_slot_value(SE_PICKUP, -1);
             obj_add_value(gGamePtr->counter, 1);
-            obj->speedY = PICKUP_JUMP_SPEED;
-            obj->speedX = gGamePtr->heroA->speedX;
-            obj->pos.x = gGamePtr->heroA->pos.x;
-            obj_get_sprite(obj)->depth = 0x13;
-            obj_set_sprite_kind(obj, 0x26);
-            obj->state = PICKUP_COLLECTED;
+            PICKUP_POP_OUT(obj, gGamePtr->heroA, 0x13);
         }
         else if (obj->variant == 1)
         {
@@ -232,47 +160,18 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
                 return TRANS_KEEP;
             set_slot_value(SE_PICKUP, -1);
             obj_add_value(gGamePtr->counter, 1);
-            obj->speedY = PICKUP_JUMP_SPEED;
-            obj->speedX = gGamePtr->heroB->speedX;
-            obj->pos.x = gGamePtr->heroB->pos.x;
-            obj_get_sprite(obj)->depth = 0x1D;
-            obj_set_sprite_kind(obj, 0x26);
-            obj->state = PICKUP_COLLECTED;
+            PICKUP_POP_OUT(obj, gGamePtr->heroB, 0x1D);
         }
         return TRANS_KEEP;
     case PICKUP_LEAVING:
-    {
-        s32 fall;
-
-        obj->speedX += obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY += fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
+        trans_obj_fall(obj, gravity);
         // Gone once it has fallen below the screen.
         if (obj->pos.y > 0x10000)
             return TRANS_DONE;
         return TRANS_KEEP;
-    }
     case PICKUP_LANDING:
-    {
-        s32 fall;
-
-        obj->speedX += obj->accelX;
-        fall = (s16)gravity;
-        fall += obj->accelY;
-        obj->speedY += fall;
-        obj->pos.x += obj->speedX;
-        obj->pos.y += obj->speedY;
-        // Lands on the ground height under it (whole pixels, to 8.8 fixed point).
-        if (obj->pos.y > view_coord(ctx, obj->pos.x) << 8)
-        {
-            obj->pos.y = view_coord(ctx, obj->pos.x) << 8;
-            obj->state = PICKUP_WAITING;
-        }
+        pickup_land(obj, ctx, gravity);
         return TRANS_KEEP;
-    }
     }
     return TRANS_KEEP;
 }

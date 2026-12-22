@@ -85,8 +85,6 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
             }
             else
             {
-                s32 fall;
-
                 if (obj_get_sprite(obj) != NULL)
                 {
                     obj_set_sprite_kind(obj, 4);
@@ -96,11 +94,7 @@ u32 obj_behavior_e220(struct TransObj *obj, void *view, u16 gravity, u32 unused,
                         obj_get_sprite(obj)->oam.flip.x = 1;
                 }
                 obj_get_sprite(obj)->rotation = 0;
-                obj->speedX += obj->accelX;
-                fall = (s16)grav + obj->accelY;
-                obj->speedY += fall;
-                obj->pos.x += obj->speedX;
-                obj->pos.y += obj->speedY;
+                trans_obj_fall(obj, grav);
                 if (obj->pos.y >= (view_coord(view, obj->pos.x) << 8) - 0x1000)
                 {
                     if (obj->pos.x > gGamePtr->heroA->pos.x)
@@ -165,7 +159,6 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
 {
     s32 y;
     s32 angle;
-    s32 fall;
 
     switch (msg)
     {
@@ -274,13 +267,8 @@ u32 obj_behavior_e1e0(struct TransObj *obj, u32 ctx, u16 gravity, s32 *view, u8 
             }
             break;
         case HOMING_KNOCKED:
-            obj->speedX += obj->accelX;
-            fall = (s16)gravity;
-            fall += obj->accelY;
-            obj->speedY += fall;
-            obj->pos.x += obj->speedX;
-            y = obj->pos.y + obj->speedY;
-            obj->pos.y = y;
+            trans_obj_fall(obj, gravity);
+            y = obj->pos.y;
             /* gone once it is more than 256 px left of the view or 300 px right of it */
             if (obj->pos.x - *view < -0x10000 || obj->pos.x - *view > 0x12C00)
             {

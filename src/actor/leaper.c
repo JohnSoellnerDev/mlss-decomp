@@ -62,7 +62,6 @@ enum
 u32 obj_behavior_e060(struct TransObj *obj, u32 ctx, u16 gravity, u32 unused3, u8 msg)
 {
     u16 phase;
-    s32 dv;
 
     switch (msg)
     {
@@ -99,11 +98,7 @@ u32 obj_behavior_e060(struct TransObj *obj, u32 ctx, u16 gravity, u32 unused3, u
             }
             break;
         case LEAPER_LEAP:
-            obj->speedX += obj->accelX;
-            dv = (s16)gravity + obj->accelY;
-            obj->speedY += dv;
-            obj->pos.x += obj->speedX;
-            obj->pos.y += obj->speedY;
+            trans_obj_fall(obj, gravity);
             if (obj->speedY > 0)
             {
                 obj_get_sprite(obj)->priority.bits.prio0 = 2;
@@ -152,7 +147,6 @@ enum
    ground (homeY) it is put back on its home spot and jumps again. Always returns TRANS_KEEP. */
 u32 obj_behavior_dfe0(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 msg)
 {
-    s32 dv;
     s32 y;
     switch (msg)
     {
@@ -170,12 +164,8 @@ u32 obj_behavior_dfe0(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused
     default:
         if (obj->state == HOPPER_HOPPING)
         {
-            obj->speedX += obj->accelX;
-            dv = (s16)gravity + obj->accelY;
-            obj->speedY += dv;
-            obj->pos.x += obj->speedX;
-            y = obj->pos.y + obj->speedY;
-            obj->pos.y = y;
+            trans_obj_fall(obj, gravity);
+            y = obj->pos.y;
             if (y > obj->u.hopper.home.y)
             {
                 s32 homeX = obj->u.hopper.home.x;
