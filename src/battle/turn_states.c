@@ -1149,7 +1149,7 @@ void turn_choose_solo_attack(struct TaskNode *owner)
         {
             gWorld->soloCursor = cursor;
             cursor_place_in_list(cursor, LIST_SOLO, CAN_USE(gWorld->active, gWorld->soloAttack), 0);
-            gWorld->cursor->sprite->priority.byte = 0;
+            sprite_set_priorities(gWorld->cursor->sprite, 0);
         }
         if (command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY) > 0)
         {
@@ -1378,11 +1378,9 @@ void turn_choose_item(struct TaskNode *owner)
     }
     if (cursor != gWorld->itemCursor)
     {
-        register u8 zero asm("r0");
-
         gWorld->itemCursor = cursor;
         cursor_place_in_list(cursor, LIST_ITEMS, 1, 0);
-        gWorld->cursor->sprite->priority.byte = zero = 0;
+        sprite_set_priorities(gWorld->cursor->sprite, 0);
         info_line_show(gItemTable[item].names[gSys.lang][1]);
     }
     markStep = command_block_check_hit(gWorld->commandCursor & CURSOR_ENTRY);

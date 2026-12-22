@@ -180,7 +180,15 @@ static inline u8 sprite_frame(struct Sprite *sprite)
     return sprite->frame;
 }
 
-/* Gives all four priorities the same value. */
+/* Both give all four priorities the same value; the macro starts with the first, the inline with the last. */
+#define SPRITE_SET_PRIORITIES(sprite, prio)     \
+    {                                           \
+        (sprite)->priority.bits.prio0 = (prio); \
+        (sprite)->priority.bits.prio1 = (prio); \
+        (sprite)->priority.bits.prio2 = (prio); \
+        (sprite)->priority.bits.prio3 = (prio); \
+    }
+
 static inline void sprite_set_priorities(struct Sprite *sprite, u32 prio)
 {
     sprite->priority.bits.prio3 = prio;

@@ -1474,10 +1474,7 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, const struct TransSpawn
     sprite_update_cd0(obj->u.drop.shadow);
     obj->u.drop.shadow->flags.bits.hidden = 1; /* hidden until armed */
     obj->u.drop.shadow->depth = obj->depth;
-    obj->u.drop.shadow->priority.bits.prio0 = obj->priority - 1;
-    obj->u.drop.shadow->priority.bits.prio1 = obj->priority - 1;
-    obj->u.drop.shadow->priority.bits.prio2 = obj->priority - 1;
-    obj->u.drop.shadow->priority.bits.prio3 = obj->priority - 1;
+    SPRITE_SET_PRIORITIES(obj->u.drop.shadow, obj->priority - 1);
 
     obj->u.drop.dust = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     sprite_set_anim(obj->u.drop.dust, 0x1B, -1, NULL, 0);
@@ -2126,10 +2123,7 @@ struct TransObj *obj_init_e8a0(struct TransObj *obj, const struct TransSpawn *sp
     obj->u.chaser.puff = child;
     sprite_set_anim(child, 0x27, -1, NULL, 0);
     obj->u.chaser.puff->depth = obj->depth;
-    obj->u.chaser.puff->priority.bits.prio0 = obj->priority;
-    obj->u.chaser.puff->priority.bits.prio1 = obj->priority;
-    obj->u.chaser.puff->priority.bits.prio2 = obj->priority;
-    obj->u.chaser.puff->priority.bits.prio3 = obj->priority;
+    SPRITE_SET_PRIORITIES(obj->u.chaser.puff, obj->priority);
     return obj;
 }
 
@@ -2431,10 +2425,7 @@ u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 
             trans_obj_fall(obj, gravity);
             if (obj->speedY > 0)
             {
-                obj_get_sprite(obj)->priority.bits.prio0 = 2;
-                obj_get_sprite(obj)->priority.bits.prio1 = 2;
-                obj_get_sprite(obj)->priority.bits.prio2 = 2;
-                obj_get_sprite(obj)->priority.bits.prio3 = 2;
+                SPRITE_SET_PRIORITIES(obj_get_sprite(obj), 2);
             }
             /* face the character */
             if (gHblankFxState->heroA->pos.x - obj->pos.x > 0)
@@ -4445,10 +4436,7 @@ void obj_create_sprite(struct TransObj *obj, u32 unused)
     }
     obj->sprite = create_obj_de4(obj->spriteBank, obj->spriteId, 0, -1, -1, -1, -1);
     obj->sprite->depth = obj->depth;
-    obj->sprite->priority.bits.prio0 = obj->priority;
-    obj->sprite->priority.bits.prio1 = obj->priority;
-    obj->sprite->priority.bits.prio2 = obj->priority;
-    obj->sprite->priority.bits.prio3 = obj->priority;
+    SPRITE_SET_PRIORITIES(obj->sprite, obj->priority);
     obj->sprite->x = obj->pos.x >> 8;
     obj->sprite->y = obj->pos.y >> 8;
     /* the last argument is 0: the old, empty sprite pointer */

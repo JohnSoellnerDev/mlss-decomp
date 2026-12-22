@@ -734,10 +734,7 @@ u8 cmd_spawn_obj(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, s16
             entry->offsetY = 0;
             entry->lifetime = lifetime;
             entry->inUse = 1;
-            sprite->priority.bits.prio3 = 1;
-            sprite->priority.bits.prio2 = 1;
-            sprite->priority.bits.prio1 = 1;
-            sprite->priority.bits.prio0 = 1;
+            sprite_set_priorities(sprite, 1);
             sprite->depth = 0;
             sprite_show(sprite);
             return slot;

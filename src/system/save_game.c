@@ -1600,10 +1600,7 @@ void save_screen_task(struct SaveScreen *obj)
                         obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->y = 0xB4;
                     }
                     obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->depth = 0xEFFF;
-                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->priority.bits.prio0 = 3;
-                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->priority.bits.prio1 = 3;
-                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->priority.bits.prio2 = 3;
-                    obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->priority.bits.prio3 = 3;
+                    SPRITE_SET_PRIORITIES(obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i], 3);
                     obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->oam.bits.affineSlot = 0;
                     obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->gfx.bits.callAlways = 0;
                     obj->heroSprites[obj->freeSlots[obj->choice - 1] * 2 + i]->gfx.bits.unpackNow = 0;
@@ -2086,10 +2083,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         obj->cursor->x = (obj->slot << 5) + 0x20;
         obj->cursor->y = 0x16;
         obj->cursor->depth = 0xEFFF;
-        obj->cursor->priority.bits.prio0 = 0;
-        obj->cursor->priority.bits.prio1 = 0;
-        obj->cursor->priority.bits.prio2 = 0;
-        obj->cursor->priority.bits.prio3 = 0;
+        SPRITE_SET_PRIORITIES(obj->cursor, 0);
         obj->cursor->oam.bits.affineSlot = 0;
         obj->cursor->gfx.bits.callAlways = 0;
         obj->cursor->gfx.bits.unpackNow = 0;
@@ -2103,10 +2097,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         obj->cover[obj->timer]->x = tableA.w[obj->timer];
         obj->cover[obj->timer]->y = tableB.w[obj->timer];
         obj->cover[obj->timer]->depth = 0xEFFF;
-        obj->cover[obj->timer]->priority.bits.prio0 = 1;
-        obj->cover[obj->timer]->priority.bits.prio1 = 1;
-        obj->cover[obj->timer]->priority.bits.prio2 = 1;
-        obj->cover[obj->timer]->priority.bits.prio3 = 1;
+        SPRITE_SET_PRIORITIES(obj->cover[obj->timer], 1);
         obj->cover[obj->timer]->oam.bits.affineSlot = 0;
         obj->cover[obj->timer]->gfx.bits.callAlways = 0;
         obj->cover[obj->timer]->gfx.bits.unpackNow = 0;
@@ -2136,10 +2127,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                     obj->heroSprites[i * 2 + k]->x = 0xBC - k * 0x28;
                     obj->heroSprites[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
                     obj->heroSprites[i * 2 + k]->depth = 0xEFFF;
-                    obj->heroSprites[i * 2 + k]->priority.bits.prio0 = 3;
-                    obj->heroSprites[i * 2 + k]->priority.bits.prio1 = 3;
-                    obj->heroSprites[i * 2 + k]->priority.bits.prio2 = 3;
-                    obj->heroSprites[i * 2 + k]->priority.bits.prio3 = 3;
+                    SPRITE_SET_PRIORITIES(obj->heroSprites[i * 2 + k], 3);
                     obj->heroSprites[i * 2 + k]->oam.bits.affineSlot = 0;
                     obj->heroSprites[i * 2 + k]->gfx.bits.callAlways = 0;
                     obj->heroSprites[i * 2 + k]->gfx.bits.unpackNow = 0;
@@ -2158,10 +2146,7 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                         obj->heroSprites[i * 2 + k]->x = 0xBC - k * 0x28;
                         obj->heroSprites[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
                         obj->heroSprites[i * 2 + k]->depth = 0xEFFF;
-                        obj->heroSprites[i * 2 + k]->priority.bits.prio0 = 3;
-                        obj->heroSprites[i * 2 + k]->priority.bits.prio1 = 3;
-                        obj->heroSprites[i * 2 + k]->priority.bits.prio2 = 3;
-                        obj->heroSprites[i * 2 + k]->priority.bits.prio3 = 3;
+                        SPRITE_SET_PRIORITIES(obj->heroSprites[i * 2 + k], 3);
                         obj->heroSprites[i * 2 + k]->oam.bits.affineSlot = 0;
                         obj->heroSprites[i * 2 + k]->gfx.bits.callAlways = 0;
                         obj->heroSprites[i * 2 + k]->gfx.bits.unpackNow = 0;
@@ -3612,10 +3597,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     sprite_update_cd0(obj->cursor);
     obj->cursor->x = 0x24;
     obj->cursor->y = obj->rowY[obj->row];
-    obj->cursor->priority.bits.prio0 = 0;
-    obj->cursor->priority.bits.prio1 = 0;
-    obj->cursor->priority.bits.prio2 = 0;
-    obj->cursor->priority.bits.prio3 = 0;
+    SPRITE_SET_PRIORITIES(obj->cursor, 0);
     obj->cursor->depth = 0xEFFF;
     obj->cursor->oam.bits.affineSlot = 0;
     obj->cursor->gfx.bits.callAlways = 0;
@@ -3627,10 +3609,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     obj->writer->x = 0x20;
     obj->writer->y = 0xC0;
     obj->writer->depth = 0xEFFF;
-    obj->writer->priority.bits.prio0 = 0;
-    obj->writer->priority.bits.prio1 = 0;
-    obj->writer->priority.bits.prio2 = 0;
-    obj->writer->priority.bits.prio3 = 0;
+    SPRITE_SET_PRIORITIES(obj->writer, 0);
     obj->writer->oam.bits.affineSlot = 0;
     obj->writer->gfx.bits.callAlways = 0;
     obj->writer->gfx.bits.unpackNow = 0;
@@ -3642,10 +3621,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     obj->eraser->x = 0x20;
     obj->eraser->y = 0xC0;
     obj->eraser->depth = 0xEFFF;
-    obj->eraser->priority.bits.prio0 = 0;
-    obj->eraser->priority.bits.prio1 = 0;
-    obj->eraser->priority.bits.prio2 = 0;
-    obj->eraser->priority.bits.prio3 = 0;
+    SPRITE_SET_PRIORITIES(obj->eraser, 0);
     obj->eraser->oam.bits.affineSlot = 0;
     obj->eraser->gfx.bits.callAlways = 0;
     obj->eraser->gfx.bits.unpackNow = 0;
@@ -3657,10 +3633,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
     obj->writerDone->x = 0x20;
     obj->writerDone->y = 0xC0;
     obj->writerDone->depth = 0xEFFF;
-    obj->writerDone->priority.bits.prio0 = 0;
-    obj->writerDone->priority.bits.prio1 = 0;
-    obj->writerDone->priority.bits.prio2 = 0;
-    obj->writerDone->priority.bits.prio3 = 0;
+    SPRITE_SET_PRIORITIES(obj->writerDone, 0);
     obj->writerDone->oam.bits.affineSlot = 0;
     obj->writerDone->gfx.bits.callAlways = 0;
     obj->writerDone->gfx.bits.unpackNow = 0;
@@ -3676,17 +3649,11 @@ void screen_setup_sprites(struct SaveMenu *obj)
         obj->cover[i]->depth = 0xEFFF;
         if (i == 0)
         {
-            obj->cover[i]->priority.bits.prio0 = 0;
-            obj->cover[i]->priority.bits.prio1 = 0;
-            obj->cover[i]->priority.bits.prio2 = 0;
-            obj->cover[i]->priority.bits.prio3 = 0;
+            SPRITE_SET_PRIORITIES(obj->cover[i], 0);
         }
         else
         {
-            obj->cover[i]->priority.bits.prio0 = 1;
-            obj->cover[i]->priority.bits.prio1 = 1;
-            obj->cover[i]->priority.bits.prio2 = 1;
-            obj->cover[i]->priority.bits.prio3 = 1;
+            SPRITE_SET_PRIORITIES(obj->cover[i], 1);
         }
         obj->cover[i]->oam.bits.affineSlot = 0;
         obj->cover[i]->gfx.bits.callAlways = 0;
@@ -3713,10 +3680,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 obj->oldHeroes[k]->x = 0xBC - k * 0x28;
                 obj->oldHeroes[k]->y = 0x68;
                 obj->oldHeroes[k]->depth = 0xEFFF;
-                obj->oldHeroes[k]->priority.bits.prio0 = 3;
-                obj->oldHeroes[k]->priority.bits.prio1 = 3;
-                obj->oldHeroes[k]->priority.bits.prio2 = 3;
-                obj->oldHeroes[k]->priority.bits.prio3 = 3;
+                SPRITE_SET_PRIORITIES(obj->oldHeroes[k], 3);
                 obj->oldHeroes[k]->oam.bits.affineSlot = 0;
                 obj->oldHeroes[k]->gfx.bits.callAlways = 0;
                 obj->oldHeroes[k]->gfx.bits.unpackNow = 0;
@@ -3732,10 +3696,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 obj->oldHeroes[k]->x = 0xBC - k * 0x28;
                 obj->oldHeroes[k]->y = 0x68;
                 obj->oldHeroes[k]->depth = 0xEFFF;
-                obj->oldHeroes[k]->priority.bits.prio0 = 3;
-                obj->oldHeroes[k]->priority.bits.prio1 = 3;
-                obj->oldHeroes[k]->priority.bits.prio2 = 3;
-                obj->oldHeroes[k]->priority.bits.prio3 = 3;
+                SPRITE_SET_PRIORITIES(obj->oldHeroes[k], 3);
                 obj->oldHeroes[k]->oam.bits.affineSlot = 0;
                 obj->oldHeroes[k]->gfx.bits.callAlways = 0;
                 obj->oldHeroes[k]->gfx.bits.unpackNow = 0;
@@ -3758,10 +3719,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 obj->newHeroes[k]->x = 0xBC - k * 0x28;
                 obj->newHeroes[k]->y = 0xB4;
                 obj->newHeroes[k]->depth = 0xEFFF;
-                obj->newHeroes[k]->priority.bits.prio0 = 3;
-                obj->newHeroes[k]->priority.bits.prio1 = 3;
-                obj->newHeroes[k]->priority.bits.prio2 = 3;
-                obj->newHeroes[k]->priority.bits.prio3 = 3;
+                SPRITE_SET_PRIORITIES(obj->newHeroes[k], 3);
                 obj->newHeroes[k]->oam.bits.affineSlot = 0;
                 obj->newHeroes[k]->gfx.bits.callAlways = 0;
                 obj->newHeroes[k]->gfx.bits.unpackNow = 0;
@@ -3778,10 +3736,7 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 obj->newHeroes[k]->x = 0xBC - k * 0x28;
                 obj->newHeroes[k]->y = 0xB4;
                 obj->newHeroes[k]->depth = 0xEFFF;
-                obj->newHeroes[k]->priority.bits.prio0 = 3;
-                obj->newHeroes[k]->priority.bits.prio1 = 3;
-                obj->newHeroes[k]->priority.bits.prio2 = 3;
-                obj->newHeroes[k]->priority.bits.prio3 = 3;
+                SPRITE_SET_PRIORITIES(obj->newHeroes[k], 3);
                 obj->newHeroes[k]->oam.bits.affineSlot = 0;
                 obj->newHeroes[k]->gfx.bits.callAlways = 0;
                 obj->newHeroes[k]->gfx.bits.unpackNow = 0;

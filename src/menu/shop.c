@@ -1394,10 +1394,7 @@ void menu_sprites_init(struct ShopMenu *obj)
         obj->cursor->x = 0x24;
         obj->cursor->y = obj->gearList * 24 + 0x2B;
     }
-    obj->cursor->priority.bits.prio0 = 0;
-    obj->cursor->priority.bits.prio1 = 0;
-    obj->cursor->priority.bits.prio2 = 0;
-    obj->cursor->priority.bits.prio3 = 0;
+    SPRITE_SET_PRIORITIES(obj->cursor, 0);
     obj->cursor->depth = 0xEFFF;
     obj->cursor->oam.bits.affineSlot = 0;
     obj->cursor->gfx.bits.callAlways = 0;
@@ -1408,10 +1405,7 @@ void menu_sprites_init(struct ShopMenu *obj)
     obj->hand->x = 0xC0;
     obj->hand->y = 0x2C;
     obj->hand->depth = 0xEFFF;
-    obj->hand->priority.bits.prio0 = 0;
-    obj->hand->priority.bits.prio1 = 0;
-    obj->hand->priority.bits.prio2 = 0;
-    obj->hand->priority.bits.prio3 = 0;
+    SPRITE_SET_PRIORITIES(obj->hand, 0);
     obj->hand->oam.bits.affineSlot = 0;
     obj->hand->gfx.bits.callAlways = 0;
     obj->hand->gfx.bits.unpackNow = 0;

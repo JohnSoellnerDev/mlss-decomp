@@ -734,10 +734,7 @@ void state_figure_jump_start(struct TaskNode *owner)
     fig->body.targetY = dy + fig->body.posY;
     fig->body.targetZ = dh + fig->body.posZ;
     fig->body.flags.bits.noShadow = 1;
-    fig->body.sprite->priority.bits.prio0 = 0;
-    fig->body.sprite->priority.bits.prio1 = 0;
-    fig->body.sprite->priority.bits.prio2 = 0;
-    fig->body.sprite->priority.bits.prio3 = 0;
+    SPRITE_SET_PRIORITIES(fig->body.sprite, 0);
     artMember0 = 0x2003;
     artMember1 = 0x2050;
     if (fig != NULL && fig->body.mode.bits.side == 1)
@@ -1249,10 +1246,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         arrows = actor_spawn(NULL, 0x401F, battle_map_camera_x(gWorld->battleMap) + 0x104,
                              battle_map_camera_y(gWorld->battleMap) + 0xA0, 0x84, 1, 1);
         gWorld->arrowsObj = arrows;
-        arrows->sprite->priority.bits.prio0 = 0;
-        arrows->sprite->priority.bits.prio1 = 0;
-        arrows->sprite->priority.bits.prio2 = 0;
-        arrows->sprite->priority.bits.prio3 = 0;
+        SPRITE_SET_PRIORITIES(arrows->sprite, 0);
         arrows->mode.bits.noContact = 1;
         arrows->mode.bits.side = 3;
         gWorld->active = NULL;
@@ -1872,10 +1866,7 @@ void state_move_to_target(struct TaskNode *owner)
     }
     else
     {
-        obj->body.sprite->priority.bits.prio0 = 2;
-        obj->body.sprite->priority.bits.prio1 = 2;
-        obj->body.sprite->priority.bits.prio2 = 2;
-        obj->body.sprite->priority.bits.prio3 = 2;
+        SPRITE_SET_PRIORITIES(obj->body.sprite, 2);
         obj->body.posX = obj->homeX;
         obj->body.posY = obj->homeY;
         obj->body.posZ = obj->homeZ;
@@ -1954,10 +1945,7 @@ void state_build_hero_sprites(struct TaskNode *owner)
     y = battle_map_camera_y(gWorld->battleMap) + 0xA0;
     orbit = actor_spawn(NULL, 0x7003, x, y, 0x50, 0, 1);
     sprite_set_action(orbit, 2, 0, 0);
-    orbit->sprite->priority.bits.prio0 = 0;
-    orbit->sprite->priority.bits.prio1 = 0;
-    orbit->sprite->priority.bits.prio2 = 0;
-    orbit->sprite->priority.bits.prio3 = 0;
+    SPRITE_SET_PRIORITIES(orbit->sprite, 0);
     orbit->work.circle.radius = 0x30;
     orbit->posX += (gCosineTable[0] / 0x40) * orbit->work.circle.radius;
     orbit->posZ += (gSineTable[0] / 0x40) * orbit->work.circle.radius;

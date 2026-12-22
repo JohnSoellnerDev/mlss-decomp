@@ -1298,20 +1298,14 @@ void window_obj_create_sprites(struct PauseMenu *obj)
         {
             obj->cursor->x = 0x18;
             obj->cursor->y = 0x46 - obj->rowCount * 8 + obj->row * 24;
-            obj->cursor->priority.bits.prio0 = 1;
-            obj->cursor->priority.bits.prio1 = 1;
-            obj->cursor->priority.bits.prio2 = 1;
-            obj->cursor->priority.bits.prio3 = 1;
+            SPRITE_SET_PRIORITIES(obj->cursor, 1);
         }
     }
     else
     {
         obj->cursor->x = 0x18;
         obj->cursor->y = 0x46 - obj->rowCount * 8 + obj->row * 24;
-        obj->cursor->priority.bits.prio0 = 1;
-        obj->cursor->priority.bits.prio1 = 1;
-        obj->cursor->priority.bits.prio2 = 1;
-        obj->cursor->priority.bits.prio3 = 1;
+        SPRITE_SET_PRIORITIES(obj->cursor, 1);
     }
     obj->cursor->depth = 0xEFFF;
     obj->cursor->oam.bits.affineSlot = 0;
@@ -1335,10 +1329,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
         obj->title->y = 0x46 - obj->rowCount * 8 + obj->row * 24;
     }
     obj->title->depth = 0xEFFF;
-    obj->title->priority.bits.prio0 = 1;
-    obj->title->priority.bits.prio1 = 1;
-    obj->title->priority.bits.prio2 = 1;
-    obj->title->priority.bits.prio3 = 1;
+    SPRITE_SET_PRIORITIES(obj->title, 1);
     obj->title->oam.bits.affineSlot = 0;
     obj->title->gfx.bits.callAlways = 0;
     obj->title->gfx.bits.unpackNow = 0;
@@ -1348,10 +1339,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     obj->badge->x = 0x6C;
     obj->badge->y = 0x10;
     obj->badge->depth = 0xEFFF;
-    obj->badge->priority.bits.prio0 = 0;
-    obj->badge->priority.bits.prio1 = 0;
-    obj->badge->priority.bits.prio2 = 0;
-    obj->badge->priority.bits.prio3 = 0;
+    SPRITE_SET_PRIORITIES(obj->badge, 0);
     obj->badge->oam.bits.affineSlot = 0;
     obj->badge->gfx.bits.callAlways = 0;
     obj->badge->gfx.bits.unpackNow = 0;
@@ -1396,10 +1384,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
                 obj->marks[i]->depth = 0xDFFF;
             else
                 obj->marks[i]->depth = 0xEFFF;
-            obj->marks[i]->priority.bits.prio0 = 0;
-            obj->marks[i]->priority.bits.prio1 = 0;
-            obj->marks[i]->priority.bits.prio2 = 0;
-            obj->marks[i]->priority.bits.prio3 = 0;
+            SPRITE_SET_PRIORITIES(obj->marks[i], 0);
             obj->marks[i]->oam.bits.affineSlot = 0;
             obj->marks[i]->gfx.bits.callAlways = 0;
             obj->marks[i]->gfx.bits.unpackNow = 0;
@@ -1429,10 +1414,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
                         obj->keys[j]->x = gLayoutTable[slot].x;
                         obj->keys[j]->y = gLayoutTable[slot].y;
                     }
-                    obj->keys[j]->priority.bits.prio0 = 1;
-                    obj->keys[j]->priority.bits.prio1 = 1;
-                    obj->keys[j]->priority.bits.prio2 = 1;
-                    obj->keys[j]->priority.bits.prio3 = 1;
+                    SPRITE_SET_PRIORITIES(obj->keys[j], 1);
                     obj->keys[j]->depth = 0xEFFF;
                     obj->keys[j]->oam.bits.affineSlot = 0;
                     obj->keys[j]->gfx.bits.callAlways = 0;
@@ -1446,10 +1428,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
             sprite_set_anim(obj->mark, 0, -1, NULL, 0);
             obj->mark->x = gLayoutTable[read_var(0x1BC8)].x;
             obj->mark->y = gLayoutTable[read_var(0x1BC8)].y;
-            obj->mark->priority.bits.prio0 = 1;
-            obj->mark->priority.bits.prio1 = 1;
-            obj->mark->priority.bits.prio2 = 1;
-            obj->mark->priority.bits.prio3 = 1;
+            SPRITE_SET_PRIORITIES(obj->mark, 1);
             obj->mark->depth = 0xEFFF;
             obj->mark->oam.bits.affineSlot = 0;
             obj->mark->gfx.bits.callAlways = 0;
@@ -1472,10 +1451,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
                     sprite_set_anim(obj->beans[j], j, -1, NULL, 0);
                     obj->beans[j]->x = gLayoutTable[slot].x;
                     obj->beans[j]->y = gLayoutTable[slot].y;
-                    obj->beans[j]->priority.bits.prio0 = 1;
-                    obj->beans[j]->priority.bits.prio1 = 1;
-                    obj->beans[j]->priority.bits.prio2 = 1;
-                    obj->beans[j]->priority.bits.prio3 = 1;
+                    SPRITE_SET_PRIORITIES(obj->beans[j], 1);
                     obj->beans[j]->depth = 0xEFFF;
                     obj->beans[j]->oam.bits.affineSlot = 0;
                     obj->beans[j]->gfx.bits.callAlways = 0;
@@ -1501,10 +1477,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     obj->bro->x = 0x28;
     obj->bro->y = 0x2E;
     obj->bro->depth = 0xEFFF;
-    obj->bro->priority.bits.prio0 = 1;
-    obj->bro->priority.bits.prio1 = 1;
-    obj->bro->priority.bits.prio2 = 1;
-    obj->bro->priority.bits.prio3 = 1;
+    SPRITE_SET_PRIORITIES(obj->bro, 1);
     obj->bro->oam.bits.affineSlot = 0;
     obj->bro->gfx.bits.callAlways = 0;
     obj->bro->gfx.bits.unpackNow = 0;
@@ -1518,10 +1491,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
         obj->item->x = 0xC8;
         obj->item->y = 0x34;
         obj->item->depth = 0xEFFF;
-        obj->item->priority.bits.prio0 = 1;
-        obj->item->priority.bits.prio1 = 1;
-        obj->item->priority.bits.prio2 = 1;
-        obj->item->priority.bits.prio3 = 1;
+        SPRITE_SET_PRIORITIES(obj->item, 1);
         obj->item->oam.bits.affineSlot = 0;
         obj->item->gfx.bits.callAlways = 0;
         obj->item->gfx.bits.unpackNow = 0;
@@ -1538,10 +1508,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
             obj->bros[k]->depth = 0xEFFF;
-            obj->bros[k]->priority.bits.prio0 = 3;
-            obj->bros[k]->priority.bits.prio1 = 3;
-            obj->bros[k]->priority.bits.prio2 = 3;
-            obj->bros[k]->priority.bits.prio3 = 3;
+            SPRITE_SET_PRIORITIES(obj->bros[k], 3);
             obj->bros[k]->oam.bits.affineSlot = 0;
             obj->bros[k]->gfx.bits.callAlways = 0;
             obj->bros[k]->gfx.bits.unpackNow = 0;
@@ -1557,10 +1524,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
             obj->bros[k]->x = 0xCC - k * 0x60;
             obj->bros[k]->y = 0x50;
             obj->bros[k]->depth = 0xEFFF;
-            obj->bros[k]->priority.bits.prio0 = 3;
-            obj->bros[k]->priority.bits.prio1 = 3;
-            obj->bros[k]->priority.bits.prio2 = 3;
-            obj->bros[k]->priority.bits.prio3 = 3;
+            SPRITE_SET_PRIORITIES(obj->bros[k], 3);
             obj->bros[k]->oam.bits.affineSlot = 0;
             obj->bros[k]->gfx.bits.callAlways = 0;
             obj->bros[k]->gfx.bits.unpackNow = 0;
@@ -1575,10 +1539,7 @@ void window_obj_create_sprites(struct PauseMenu *obj)
     obj->pageTitle->x = 0x78;
     obj->pageTitle->y = 0x20;
     obj->pageTitle->depth = 0xEFFF;
-    obj->pageTitle->priority.bits.prio0 = 0;
-    obj->pageTitle->priority.bits.prio1 = 0;
-    obj->pageTitle->priority.bits.prio2 = 0;
-    obj->pageTitle->priority.bits.prio3 = 0;
+    SPRITE_SET_PRIORITIES(obj->pageTitle, 0);
     obj->pageTitle->oam.bits.affineSlot = 0;
     obj->pageTitle->gfx.bits.callAlways = 0;
     obj->pageTitle->gfx.bits.unpackNow = 0;

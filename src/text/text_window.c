@@ -389,10 +389,7 @@ u8 claim_table_slot(struct SlotTable *table, u8 objIndex, u8 record, u8 follow, 
             entry->offsetY = 0;
             entry->lifetime = lifetime;
             entry->inUse = 1;
-            obj->priority.bits.prio3 = 1;
-            obj->priority.bits.prio2 = 1;
-            obj->priority.bits.prio1 = 1;
-            obj->priority.bits.prio0 = 1;
+            sprite_set_priorities(obj, 1);
             obj->depth = 0;
             sprite_update_cd0(obj);
             return i;
