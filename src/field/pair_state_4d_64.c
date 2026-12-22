@@ -71,7 +71,7 @@ void init_sub_pair(struct Room *obj)
     obj->subB->state = 4;
 
     obj_set_id(obj->subB, obj->subA->index == 0 ? 0x1040 : 0x1026);
-    set_slot_value(obj->subB->index == 0 ? 0x157 : 0x87, -1); /* plays a sound */
+    play_sound(obj->subB->index == 0 ? 0x157 : 0x87, -1); /* plays a sound */
 }
 
 extern const u16 gTableEntriesOther4d[];
@@ -114,7 +114,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
                     if (pair->timer26E == 0x3B)
                     {
                         sound_stop_song((*slot)->index == 0 ? 0x157 : 0x87);
-                        set_slot_value((*slot)->index == 0 ? 0x158 : 0x156, -1);
+                        play_sound((*slot)->index == 0 ? 0x158 : 0x156, -1);
                     }
                 }
             }
@@ -141,7 +141,7 @@ void pair_b_state_4d_64_step(struct Room *pair)
             pair->subA->action++;
             OBJ_CALL(*slotB, syncFacing, 1);
             (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            set_slot_value((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
+            play_sound((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         }
         break;
     }

@@ -73,7 +73,7 @@ void obj_begin_chain(struct Actor *obj)
         obj->targetX = ownerPart->homeX;
         obj->targetY = ownerPart->homeY;
         obj->targetZ = ownerPart->homeZ;
-        set_slot_value(0x10B, -1);
+        play_sound(0x10B, -1);
         obj->state = obj_chain_wait;
     }
 }
@@ -348,7 +348,7 @@ void obj_place_and_notify(struct Actor *obj)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         effect_spawn_at(0x105D, BASE_PX(obj), obj);
-        set_slot_value(0x10A, -1);
+        play_sound(0x10A, -1);
         obj->state = obj_pose_action_b;
     }
 }
@@ -463,7 +463,7 @@ void obj_spawn_child_11c(struct Actor *obj)
         child->timer = 0;
         child->work.vars[3] = obj->work.vars[3];
         child->state = obj_alloc_anim;
-        set_slot_value(0x11C, -1);
+        play_sound(0x11C, -1);
         obj->state = obj_idle_action8;
     }
 }
@@ -557,7 +557,7 @@ void obj_idle_action8(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        set_slot_value(0xD8, -1);
+        play_sound(0xD8, -1);
         sprite_set_action(obj, 8, 0, 0);
         obj->state = wait_for_index;
     }
@@ -650,7 +650,7 @@ void obj_timer_action6_spawn(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 6, 0, 0);
-            set_slot_value(0xAE, -1);
+            play_sound(0xAE, -1);
             obj->state = obj_spawn_child_11c;
         }
     }
@@ -677,11 +677,11 @@ void obj_motion_from_owner(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         if (obj->work.pick.variant == 0)
         {
-            set_slot_value(0x58, -1);
+            play_sound(0x58, -1);
         }
         else
         {
-            set_slot_value(0x58, -1);
+            play_sound(0x58, -1);
         }
         obj->state = obj_index_action5;
     }
@@ -745,14 +745,14 @@ void chain_obj_spawn_child_launch(struct Actor *obj)
             obj->posY = 0x10000;
             obj->baseY = 0x10000;
             obj->state = obj_sync_target_place;
-            set_slot_value(0x57, -1);
+            play_sound(0x57, -1);
         }
         else
         {
             effect_spawn_at(0x129B, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
             sprite_set_action(obj, 8, 0, 0);
             obj->state = obj_action_a_timer;
-            set_slot_value(0x38, -1);
+            play_sound(0x38, -1);
         }
     }
 }
@@ -777,7 +777,7 @@ void obj_arc_motion_step(struct Actor *obj)
     obj->timer++;
     if (obj->timer > obj->work.arc.frames)
     {
-        set_slot_value(0x45, -1);
+        play_sound(0x45, -1);
         obj_list_remove(obj);
         obj_release(obj);
     }
@@ -907,7 +907,7 @@ void obj_timer_effect_b(struct Actor *obj)
             sprite_set_action(obj, 0xB, 0, 0);
             effect_from_table_obj(obj, 0x1471);
             obj->handlers[1] = obj_query_effect;
-            set_slot_value(0x83, -1);
+            play_sound(0x83, -1);
             obj->state = obj_effect_action_c;
         }
     }

@@ -30,7 +30,7 @@ void map_obj_place_owner_sprite(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        set_slot_value(0x3A, -1);
+        play_sound(0x3A, -1);
         if (obj->dy == 0)
         {
             effect_spawn_at(0xDCE, HOME_PX(obj->owner->part), obj);
@@ -86,7 +86,7 @@ void map_obj_spawn_child(struct Actor *obj)
             shot->state = obj_drift_slow;
             shot->u.dx = 2;
         }
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
         obj->state = obj_pose_active_action5_then_spawn;
     }
 }
@@ -118,7 +118,7 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         effect->drawGroup = obj->drawGroup;
         effect->state = obj_part_ba_zero_finish;
         obj->timer = 0; /* counts frames between the trail effects of the slide */
-        set_slot_value(0x86, -1); /* plays sound 0x86 */
+        play_sound(0x86, -1); /* plays sound 0x86 */
         obj->state = obj_slide_step_then_wrap;
     }
 }
@@ -436,17 +436,17 @@ void obj_pose_active_choose_motion(struct Actor *obj)
         mode = obj->work.pick.variant;
         if (mode == 0)
         {
-            set_slot_value(0x5C, -1);
+            play_sound(0x5C, -1);
             nextState = obj_index_zero_setup_action4;
         }
         else if (mode == 1)
         {
-            set_slot_value(0x5C, -1);
+            play_sound(0x5C, -1);
             nextState = obj_index_zero_slot_action4_b;
         }
         else
         {
-            set_slot_value(0x5C, -1);
+            play_sound(0x5C, -1);
             nextState = obj_index_zero_slot_action4;
         }
         obj->state = nextState;
@@ -478,7 +478,7 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
         shot->handlers[0] = obj_place_sprite_1118_and_finish;
         shot->handlers[1] = obj_query_part_place_and_finish;
         shot->drawGroup = obj->drawGroup;
-        set_slot_value(0x114, -1);
+        play_sound(0x114, -1);
         obj->state = obj_pose_active_aim_part_action3;
     }
 }
@@ -723,7 +723,7 @@ void pose_steps_obj_pose_active_timer_action_d(struct Actor *obj)
         if (--obj->timer < 0)
         {
             sprite_set_action(obj, 0xD, 0, 0);
-            set_slot_value(0x83, -1);
+            play_sound(0x83, -1);
             obj->state = obj_pose_active_action2;
         }
     }
@@ -802,7 +802,7 @@ void obj_pose_active_timer_action7_effect(struct Actor *obj)
             sprite_set_action(obj, 7, 0, 0);
             gEffectFollower = effect_from_table_obj(obj, 0x1428);
             obj->handlers[2] = obj_query_link_slot_wait;
-            set_slot_value(0x83, -1);
+            play_sound(0x83, -1);
             obj->state = obj_pose_active_action2;
         }
     }
@@ -822,7 +822,7 @@ void obj_wait_ready_setup_motion(struct Actor *obj)
         struct Actor *owner;
 
         obj_list_push_default(obj);
-        set_slot_value(0xD8, -1);
+        play_sound(0xD8, -1);
         owner = obj->owner;
         obj->targetX = owner->part->homeX;
         obj->targetY = owner->part->homeY;
@@ -867,7 +867,7 @@ void obj_arc_step_timer(struct Actor *obj)
     obj->timer++;
     if (obj->timer > obj->work.arc.frames)
     {
-        set_slot_value(0xD8, -1);
+        play_sound(0xD8, -1);
         obj->timer = 18;
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0x120A, BASE_PX(obj), obj);
@@ -892,7 +892,7 @@ void obj_timer_end_build_anim_record(struct Actor *obj)
     {
         sprite_set_action(obj, 4, 0, 0);
         obj->work.vars[2] = 0;
-        set_slot_value(0xD8, -1);
+        play_sound(0xD8, -1);
         gBuildAnimRecord =
             clear_anim_record(heap_alloc2(sizeof(struct SplinePath), 0, gHeapTagAnimRecord, 0));
         gBuildAnimPoints[0][0] = obj->baseX / 0x100;
@@ -931,7 +931,7 @@ void obj_timer_expired_set_motion(struct Actor *obj)
             obj->motionStart = 0;
             start_motion(obj);
             obj->state = obj_index_zero_set_motion;
-            set_slot_value(0x11D, -1); /* plays sound 0x11D */
+            play_sound(0x11D, -1); /* plays sound 0x11D */
         }
     }
 }

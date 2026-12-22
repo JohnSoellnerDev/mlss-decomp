@@ -81,7 +81,7 @@ u32 random_jump_d(struct Actor *obj)
  * (-0x48), plays the jump animation (action 5, arg SPRITE_LUIGI), holds its last frame and hands over to the rise. */
 void hold_decay_start_jump_arc_c(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -103,7 +103,7 @@ void hold_decay_jump_timer_arc_c(struct Actor *obj)
    mode 1 and then moves on to hold_decay_arc_rise_d. */
 void hold_decay_start_jump_arc_d(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -304,7 +304,7 @@ u32 random_jump_f(struct Actor *obj)
  * hold_decay_arc_rise_e. */
 void hold_decay_start_jump_arc_e(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -326,7 +326,7 @@ void hold_decay_jump_timer_arc_e(struct Actor *obj)
    with pose mode 1, and hands over to hold_decay_arc_rise_f. */
 void hold_decay_start_jump_arc_f(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -526,7 +526,7 @@ u32 random_pause_jump_d(struct Actor *obj)
    hands over to charge_release_arc_rise_c. */
 void charge_release_start_jump_arc_c(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -548,7 +548,7 @@ void timer_start_jump_c(struct Actor *obj)
    -0x58, switches it to sprite action 5 with pose mode 1, and moves it on to charge_release_arc_rise_d. */
 void charge_release_start_jump_arc_d(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;

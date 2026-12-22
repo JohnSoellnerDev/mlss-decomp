@@ -418,7 +418,7 @@ struct UnpackJob *lookup_or_alloc_13b4(u32 bank, u32 index, s32 tiles, u8 reuse)
             job->src = src;
             job->dst = job + 1;
             job->unkC = 0;
-            table_register(job);
+            submit_unpack_job(job);
         }
         else if (reuse == 0)
             return NULL;

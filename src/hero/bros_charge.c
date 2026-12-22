@@ -114,7 +114,7 @@ void random_jump_spawn_orbit_child_a(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     random_jump_orbit_step_a(obj);
 }
 
@@ -346,7 +346,7 @@ void random_jump_spawn_orbit_child_b(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     random_jump_orbit_step_c(obj);
 }
 
@@ -672,7 +672,7 @@ u32 random_jump_setup_slot_spawn(struct Actor *obj)
  * launches the actor upward at speed 0x48, then hands over to the orbit's rise state. */
 void random_jump_start_jump_arc_f(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -693,7 +693,7 @@ void random_jump_timer_arc_f(struct Actor *obj)
  * (param 0x2000), sets its pose mode to 1, then goes on to hold_orbit_arc_rise_e. */
 void random_jump_start_jump_arc_e(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -931,7 +931,7 @@ void hold_orbit_spawn_orbit_child_b(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     hold_charge_a(obj);
 }
 
@@ -1155,7 +1155,7 @@ void charge_release_spawn_orbit_child_a(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     charge_release_hold_step_a(obj);
 }
 
@@ -1472,7 +1472,7 @@ s32 charge_release_setup_slot_state(struct Actor *obj)
  * moves it into charge_release_arc_rise_a. */
 void charge_release_start_jump_arc_a(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -1499,7 +1499,7 @@ void timer_start_jump_a(struct Actor *obj)
    it on to the rise phase of the arc. */
 void charge_release_start_jump_arc_b(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -1680,7 +1680,7 @@ void charge_release_spawn_orbit_child_c(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     hold_charge_b(obj);
 }
 
@@ -1901,7 +1901,7 @@ void hold_decay_spawn_orbit_child(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     hold_decay_hold_step_a(obj);
 }
 
@@ -2323,7 +2323,7 @@ u32 hold_decay_random_pause_jump_b(struct Actor *obj)
 /* Jumps off, 40 px high: plays sound 0x2B and the jump action and goes on with hold_decay_arc_rise_a. */
 void hold_decay_start_jump_arc_a(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(40 << 8, 0x48);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
@@ -2345,7 +2345,7 @@ void hold_decay_jump_timer_arc_a(struct Actor *obj)
 /* Jumps off, 40 px high: plays sound 0x2B and the jump action and goes on with hold_decay_arc_rise_b. */
 void hold_decay_start_jump_arc_b(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(40 << 8, 0x58);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);

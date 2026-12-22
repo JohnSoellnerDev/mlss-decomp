@@ -36,7 +36,7 @@ struct PauseMenu;
 
 static inline u8 menu_cancel(u32 se)
 {
-    set_slot_value(se, -1);
+    play_sound(se, -1);
     return 2;
 }
 
@@ -109,7 +109,7 @@ u8 screen_helpers_obj_state_step(struct PauseMenu *obj)
                 obj->gearSwap = 2;
                 obj->redraw = 1;
                 obj->redrawStep = 1;
-                set_slot_value(0x67, -1);
+                play_sound(0x67, -1);
             }
         }
         else if (obj->gearSwap == 2)
@@ -145,7 +145,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->row = obj->rowCount - 1;
         else
             obj->row--;
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
         obj->redraw = 1;
         obj->cursor->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
         obj->title->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
@@ -160,7 +160,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->row = 0;
         else
             obj->row++;
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
         obj->redraw = 1;
         obj->cursor->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
         obj->title->y = obj->row * 24 - (obj->rowCount * 8 - 0x46);
@@ -202,7 +202,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->slidePhase = 0;
             obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
             obj->title->flags.bits.hold = 1;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             obj->slideMax = obj->title->y;
             obj->slideStep = (obj->title->y + 16) / 16;
             obj->slideMin = 0xF0;
@@ -243,7 +243,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->slidePhase = 0;
             obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
             obj->title->flags.bits.hold = 1;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             obj->slideMax = obj->title->y;
             obj->slideStep = (obj->title->y + 16) / 16;
             obj->slideMin = 0xF0;
@@ -284,7 +284,7 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->slidePhase = 0;
             obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
             obj->title->flags.bits.hold = 1;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             obj->slideMax = obj->title->y;
             obj->slideStep = (obj->title->y + 16) / 16;
             obj->slideMin = 0xF0;
@@ -335,19 +335,19 @@ u8 menu_cursor_state0(struct PauseMenu *obj)
             obj->slidePhase = 0;
             obj_load_record(obj->title, obj->row + 1, 0, NULL, 0);
             obj->title->flags.bits.hold = 1;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             obj->slideMax = obj->title->y;
             obj->slideStep = (obj->title->y + 16) / 16;
             obj->slideMin = 0xF0;
         }
         else
         {
-            set_slot_value(0x50, -1);
+            play_sound(0x50, -1);
         }
     }
     else if (menuKeys->pressed & 2)
     {
-        set_slot_value(0x61, -1);
+        play_sound(0x61, -1);
         return 2;
     }
     else if (*(u32 *)menuKeys == 0x40004)
@@ -438,7 +438,7 @@ static inline u16 reel_bg_scroll(struct PauseMenu *obj)
 #define REEL_ENTRY_CHANGED(obj, oldSprite)                                                                 \
     {                                                                                                      \
         if ((obj)->itemCount[(obj)->itemList] != 1)                                                        \
-            set_slot_value(0x5F, -1);                                                                      \
+            play_sound(0x5F, -1);                                                                          \
         PLACE_MARKER(obj);                                                                                 \
         if ((obj)->itemList == 0)                                                                          \
         {                                                                                                  \
@@ -481,7 +481,7 @@ static inline u16 reel_bg_scroll(struct PauseMenu *obj)
             REG_BUF_BG2CNT = reel_bg_scroll(obj);                                         \
         else                                                                              \
             REG_BUF_BG2CNT = (((obj)->vramEnd / 0x800) << 8) | 2;                         \
-        set_slot_value(0x5F, -1);                                                         \
+        play_sound(0x5F, -1);                                                             \
         PLACE_MARKER(obj);                                                                \
         (obj)->redraw = 1;                                                                \
         (obj)->redrawStep = 1;                                                            \
@@ -532,7 +532,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
             REEL_FIX_COUNTS(obj, oldCount);
             obj_load_record(obj->cursor, 0, 0, NULL, 0);
             reel_show_marker(obj);
-            set_slot_value(0x67, -1);
+            play_sound(0x67, -1);
             obj->redraw = 1;
             obj->redrawStep = 1;
             obj->reelMode = 1;
@@ -558,7 +558,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
             if (obj->target != 1)
             {
                 obj->target = 1;
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 obj->cursor->x = icons.image[obj->target];
                 obj->cursor->y = 0x5D;
             }
@@ -568,7 +568,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
             if (obj->target != 0)
             {
                 obj->target = 0;
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 obj->cursor->x = icons.image[obj->target];
                 obj->cursor->y = 0x5D;
             }
@@ -611,11 +611,11 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                     }
                     if (obj->reelStat == 0xFF)
                     {
-                        set_slot_value(0x50, -1);
+                        play_sound(0x50, -1);
                     }
                     else
                     {
-                        set_slot_value(0x67, -1);
+                        play_sound(0x67, -1);
                         obj_release_slots(obj->cursor);
                         obj->reelMode = 2;
                         obj->reelTimer = 0;
@@ -644,7 +644,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                     }
                     if (!result)
                     {
-                        set_slot_value(0x50, -1);
+                        play_sound(0x50, -1);
                     }
                     else
                     {
@@ -658,7 +658,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                         }
                         obj_load_record(obj->cursor, 0, 0, NULL, 0);
                         reel_place_marker(obj);
-                        set_slot_value(0x67, -1);
+                        play_sound(0x67, -1);
                         obj->redraw = 1;
                         obj->redrawStep = 1;
                     }
@@ -668,7 +668,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
             {
                 obj->itemPick[obj->itemList] &= 0x7F;
                 obj->target = pressed;
-                set_slot_value(0x61, -1);
+                play_sound(0x61, -1);
                 obj_load_record(obj->cursor, 0, 0, NULL, pressed);
                 PLACE_MARKER(obj);
                 obj->redraw = 1;
@@ -738,7 +738,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                         gParty->bros[side ^ 1].hp = savedHp;
                     if (obj->target == 0xFF)
                     {
-                        set_slot_value(0x50, -1);
+                        play_sound(0x50, -1);
                     }
                     else if (obj->target == 0xFD)
                     {
@@ -755,14 +755,14 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                             obj_load_record(obj->cursor, 5, 0, NULL, aPlace);
                         }
                         obj->itemPick[obj->itemList] |= 0x80;
-                        set_slot_value(0x60, -1);
+                        play_sound(0x60, -1);
                         obj->redraw = 1;
                         obj->redrawStep = 1;
                     }
                     else
                     {
                         obj->itemPick[obj->itemList] |= 0x80;
-                        set_slot_value(0x60, -1);
+                        play_sound(0x60, -1);
                         obj->redraw = 1;
                         obj->redrawStep = 1;
                         obj->reelMode = aPlace;
@@ -782,7 +782,7 @@ u8 menu_reel_state1(struct PauseMenu *obj)
                         obj->page = PAUSE_SLIDE_ITEMS;
                         obj->dispcnt = 0x3E40;
                         obj->transActive = 1;
-                        set_slot_value(0x61, -1);
+                        play_sound(0x61, -1);
                         obj->layers->state = 3;
                         obj->layers[1].charBase = obj->bgBase[1];
                         obj->layers[1].state = 1;
@@ -854,7 +854,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             obj->transActive = 1;
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
             obj->layers->state = 3;
             obj->layers[1].charBase = obj->bgBase[1];
             obj->layers[1].state = 1;
@@ -906,7 +906,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 tables[2] = obj->gear8;
                 if (!room->together && room->leader != obj->gearBro)
                 {
-                    set_slot_value(0x50, -1);
+                    play_sound(0x50, -1);
                 }
                 else if (cat = obj->gearList & 0x7F,
                          char_menu_cell(cat, tables[cat][obj->gearCursor], obj->gearBro, 1))
@@ -921,11 +921,11 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                     init_anim_record(obj->spline, obj->iconPath[0], 3, 0x1000);
                     obj->iconX = 0x6400;
                     obj->iconY = (obj->gearScroll * 11 + 0x18) << 8;
-                    set_slot_value(0x60, -1);
+                    play_sound(0x60, -1);
                 }
                 else
                 {
-                    set_slot_value(0x50, -1);
+                    play_sound(0x50, -1);
                 }
             }
             else if (obj->keySettings->pressed & 2)
@@ -935,7 +935,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 place_category(obj);
                 obj->redraw = 1;
                 obj->redrawStep = 1;
-                set_slot_value(0x61, -1);
+                play_sound(0x61, -1);
             }
             else if (obj->keySettings->fired & 0x40)
             {
@@ -950,7 +950,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                     obj->gearScroll = count - 1;
                 else if (obj->gearScroll != 0)
                     obj->gearScroll--;
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 obj->cursor->y = obj->gearScroll * 11 + 0x1C;
                 obj->redraw = 1;
                 obj->redrawStep = 1;
@@ -966,7 +966,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                     obj->gearScroll = 0;
                 else if (obj->gearScroll != 5)
                     obj->gearScroll++;
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 obj->cursor->y = obj->gearScroll * 11 + 0x1C;
                 obj->redraw = 1;
                 obj->redrawStep = 1;
@@ -981,7 +981,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
             REG_BUF_BG1CNT = ((obj->bgBase[5] >> 11) << 8) | 2;
             obj->redraw = 1;
             obj->redrawStep = 1;
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         }
         else if (obj->keySettings->pressed & 2)
         {
@@ -1004,7 +1004,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 }
                 if (before != obj->gearList)
                 {
-                    set_slot_value(0x5F, -1);
+                    play_sound(0x5F, -1);
                     obj->redraw = 1;
                     obj->redrawStep = 1;
                     place_category(obj);
@@ -1036,7 +1036,7 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 }
                 if (before != obj->gearList)
                 {
-                    set_slot_value(0x5F, -1);
+                    play_sound(0x5F, -1);
                     obj->redraw = 1;
                     obj->redrawStep = 1;
                     place_category(obj);
@@ -1050,13 +1050,13 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 if (!(room->together || room->switching))
                 {
                     if (!ROOM_LUIGI_LEADS(room))
-                        set_slot_value(6, -1);
+                        play_sound(6, -1);
                     else
-                        set_slot_value(0x15, -1);
+                        play_sound(0x15, -1);
                 }
                 else
                 {
-                    set_slot_value(6, -1);
+                    play_sound(6, -1);
                 }
                 obj->gearState = 1;
                 obj_load_record(obj->bro, 0, 5, NULL, 0);
@@ -1069,13 +1069,13 @@ u8 char_menu_cursor_step(struct PauseMenu *obj)
                 if (!(room->together || room->switching))
                 {
                     if (!ROOM_LUIGI_LEADS(room))
-                        set_slot_value(3, -1);
+                        play_sound(3, -1);
                     else
-                        set_slot_value(0x19, -1);
+                        play_sound(0x19, -1);
                 }
                 else
                 {
-                    set_slot_value(0x19, -1);
+                    play_sound(0x19, -1);
                 }
                 obj->gearState = 1;
                 obj_load_record(obj->bro, 0, 0, NULL, 0);
@@ -1107,7 +1107,7 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
             REG_BUF_WININ = WIN_BG0 | WIN_BG3 | WIN_OBJ;
             REG_BUF_WINOUT = WIN_BG_ALL | WIN_OBJ;
             obj->transActive = 1;
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
             layers = &obj->layers;
             (*layers)->state = 3;
             (*layers)[1].charBase = obj->bgBase[1];
@@ -1160,13 +1160,13 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
                 if (!room->together && !room->switching)
                 {
                     if (!ROOM_LUIGI_LEADS(room))
-                        set_slot_value(3, -1);
+                        play_sound(3, -1);
                     else
-                        set_slot_value(0x19, -1);
+                        play_sound(0x19, -1);
                 }
                 else
                 {
-                    set_slot_value(0x19, -1);
+                    play_sound(0x19, -1);
                 }
                 obj->statusState = 1;
                 obj_load_record(obj->bro, 0, 0, NULL, 0);
@@ -1179,13 +1179,13 @@ u32 obj_sprite_state_step(struct PauseMenu *obj)
                 if (!room->together && !room->switching)
                 {
                     if (!ROOM_LUIGI_LEADS(room))
-                        set_slot_value(6, -1);
+                        play_sound(6, -1);
                     else
-                        set_slot_value(0x15, -1);
+                        play_sound(0x15, -1);
                 }
                 else
                 {
-                    set_slot_value(6, -1);
+                    play_sound(6, -1);
                 }
                 obj->statusState = 1;
                 obj_load_record(obj->bro, 0, 5, NULL, 0);
@@ -1234,7 +1234,7 @@ s32 obj_sprite_refresh(struct PauseMenu *obj)
         else
             obj->dispcnt = 0x3E40;
         obj->transActive = 1;
-        set_slot_value(0x61, -1);
+        play_sound(0x61, -1);
         (*layers)->state = 3;
         (*layers)[1].charBase = obj->bgBase[1];
         (*layers)[1].state = 1;
@@ -1268,7 +1268,7 @@ s32 obj_sprite_refresh(struct PauseMenu *obj)
         form = &obj->mapForm;
         if (*form != 0xFF)
         {
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
             *form ^= 1;
             obj_load_record(obj->cursor, *form, -1, NULL, 0);
             sprite_update_cd0(obj->cursor);

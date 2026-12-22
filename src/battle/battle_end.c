@@ -171,13 +171,13 @@ void state_update_hero_markers(struct TaskNode *owner)
     if (gWorld->turnFlags.bits.canDodge && (modes & 4) && gWorld->brosAttack == 0xFF)
     {
         if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & (R_BUTTON | L_BUTTON)))
-            set_slot_value(SE_KEY_BLOCKED, -1);
+            play_sound(SE_KEY_BLOCKED, -1);
 
         hero = gWorld->slots[HERO_SLOT_A];
         if (hero == NULL || hero->body.part == NULL || hero->body.mode.bits.side != SIDE_HERO)
         {
             if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & A_BUTTON))
-                set_slot_value(SE_KEY_BLOCKED, -1);
+                play_sound(SE_KEY_BLOCKED, -1);
         }
         else if (hero->body.state == 0 && !hero->body.mode.bits.hold && !(hero->status & STATUS_NO_TURN) &&
                  (gSys.keys[1].pressed & A_BUTTON))
@@ -209,7 +209,7 @@ void state_update_hero_markers(struct TaskNode *owner)
         if (hero == NULL || hero->body.part == NULL || hero->body.mode.bits.side != SIDE_HERO)
         {
             if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & B_BUTTON))
-                set_slot_value(SE_KEY_BLOCKED, -1);
+                play_sound(SE_KEY_BLOCKED, -1);
         }
         else if (hero->body.state == 0 && !hero->body.mode.bits.hold && !(hero->status & STATUS_NO_TURN) &&
                  (gSys.keys[1].pressed & B_BUTTON))

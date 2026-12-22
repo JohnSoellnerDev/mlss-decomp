@@ -92,7 +92,7 @@ void reset_sub_pair(struct Room *obj)
     obj->braking = 0;
     obj->frontBro = 2;
     obj->pairMove = PAIR_MOVE_7;
-    set_slot_value(0x59, -1);
+    play_sound(0x59, -1);
 }
 
 /* Sets the pair into its shifted-frame pose: updates facing and advances the pair, sets frame 0x12 and state
@@ -276,7 +276,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 obj->subB->action = obj->subA->action = 0xA3;
                 OBJ_CALL(obj->subB, syncFacing, 1);
                 obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                set_slot_value(0x58, -1);
+                play_sound(0x58, -1);
                 break;
 
             case 2:
@@ -302,7 +302,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                             obj_init_motion(obj->subA, 0x3F8, 0x3F, obj->subA->moveSpeed);
                             obj->lowJump = 0;
                         }
-                        set_slot_value(0x2B, -1);
+                        play_sound(0x2B, -1);
                     }
                     if (obj_test_mode(obj, 4) || obj_test_mode(obj, 1))
                         reset_slot_50(obj);
@@ -430,7 +430,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                     if (obj->subA->jumpFrame == -1)
                     {
                         obj->subB->action = obj->subA->action = 0xA7;
-                        set_slot_value(0x57, -1);
+                        play_sound(0x57, -1);
                     }
                     else if (obj->subA->speedZ > 0)
                         obj->subB->action = obj->subA->action = 0xA5;
@@ -524,7 +524,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                     obj_set_move(obj->subB, 1, 0x20);
                     obj->subB->action = obj->subA->action = 0xAC;
                     OBJ_CALL(obj->subB, syncFacing, 1);
-                    set_slot_value(0x2B, -1);
+                    play_sound(0x2B, -1);
                 }
                 break;
 
@@ -570,7 +570,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                 OBJ_CALL(obj->subB, syncFacing, 1);
                 OBJ_CALL(obj->subA, syncFacing, 1);
                 obj->subA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                set_slot_value(0xD7, -1);
+                play_sound(0xD7, -1);
                 break;
 
             case 15:
@@ -684,7 +684,7 @@ void pair_state_a1_b2_step(struct Room *obj)
                             obj->subB->action = obj->subA->action = 0xAB;
                             OBJ_CALL(obj->subB, syncFacing, 1);
                             OBJ_CALL(obj->subA, syncFacing, 1);
-                            set_slot_value(0x8A, -1);
+                            play_sound(0x8A, -1);
                         }
                         else
                             obj->subA->moveSpeed = 0x19;

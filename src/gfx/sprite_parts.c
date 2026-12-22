@@ -432,7 +432,7 @@ struct OamNode *obj_gfx_step(struct Sprite *obj, struct OamNode *node, u8 *count
                 CpuFastFill(0, obj->tiles + used, rest);
                 obj->gfx.bits.tileCount = used / 32;
             }
-            table_register(obj->tileJob);
+            submit_unpack_job(obj->tileJob);
         }
         else if (obj->tileJob->state == UNPACK_DONE)
         {

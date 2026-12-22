@@ -222,7 +222,7 @@ void orbit_slots_spawn_orbit_child(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     orbit_slots_orbit_step_a(obj);
 }
 
@@ -452,7 +452,7 @@ void orbit_slots_spawn_orbit_child_b(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     orbit_slots_orbit_step_c(obj);
 }
 
@@ -895,7 +895,7 @@ s32 jump_orbit_setup_list_slot_b(struct Actor *obj)
 /* Jumps off, 40 px high: plays sound 0x2B and the jump action and goes on with jump_orbit_arc_rise_a. */
 void jump_orbit_start_jump_arc_a(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(40 << 8, 0x48);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
@@ -907,7 +907,7 @@ void jump_orbit_start_jump_arc_a(struct Actor *obj)
  * the pose's mode to 1 and moves on to jump_orbit_arc_rise_b. */
 void jump_orbit_start_jump_arc_b(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -1037,7 +1037,7 @@ void jump_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     jump_orbit_step_a(obj);
 }
 
@@ -1254,7 +1254,7 @@ void jump_orbit_spawn_orbit_child_b(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     jump_orbit_step_c(obj);
 }
 
@@ -1578,7 +1578,7 @@ void jump_orbit_jump_timer_arc_b(struct Actor *obj)
 /* Jumps off, 40 px high: plays sound 0x2B and the jump action and goes on with jump_orbit_arc_rise_c. */
 void jump_orbit_start_jump_arc_c(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(40 << 8, 0x90);
     obj->dhStep = -0x90;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
@@ -1589,7 +1589,7 @@ void jump_orbit_start_jump_arc_c(struct Actor *obj)
 /* Jumps off, 40 px high: plays sound 0x2B and the jump action and goes on with jump_orbit_arc_rise_d. */
 void jump_orbit_start_jump_arc_d(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(40 << 8, 0xB0);
     obj->dhStep = -0xB0;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
@@ -1721,7 +1721,7 @@ void jump_orbit_spawn_orbit_child_c(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     orbit_step_e(obj);
 }
 
@@ -1965,7 +1965,7 @@ void hold_orbit_spawn_orbit_child_a(struct Actor *obj)
     child->handler68 = on_arrive;
     child->flags.bits.noShadow = 1;
     obj->timer = 0;
-    set_slot_value(0x7C, -1);
+    play_sound(0x7C, -1);
     orbit_start_a(obj);
 }
 
@@ -2347,7 +2347,7 @@ void timer_wait_b(struct Actor *obj)
 /* Jumps off, 40 px high: plays sound 0x2B and the jump action and goes on with hold_orbit_arc_rise_a. */
 void hold_orbit_start_jump_arc_a(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(40 << 8, 0x25);
     obj->dhStep = -0x25;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
@@ -2358,7 +2358,7 @@ void hold_orbit_start_jump_arc_a(struct Actor *obj)
 /* Jumps off, 36 px high: plays sound 0x2B and the jump action and goes on with hold_orbit_arc_rise_b. */
 void hold_orbit_start_jump_arc_b(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(36 << 8, 0x2C);
     obj->dhStep = -0x2C;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);

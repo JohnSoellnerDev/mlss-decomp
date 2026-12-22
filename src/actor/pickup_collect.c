@@ -65,7 +65,7 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         {
             if (hitboxes_overlap(obj, gGamePtr->heroA) != 0)
             {
-                set_slot_value(SE_PICKUP, -1);
+                play_sound(SE_PICKUP, -1);
                 obj_add_value(gGamePtr->counter, 1);
                 PICKUP_POP_OUT(obj, gGamePtr->heroA, 0x13);
                 return TRANS_KEEP;
@@ -77,7 +77,7 @@ u32 obj_behavior_e1a0(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         {
             if (hitboxes_overlap(obj, gGamePtr->heroB) != 0)
             {
-                set_slot_value(SE_PICKUP, -1);
+                play_sound(SE_PICKUP, -1);
                 obj_add_value(gGamePtr->counter, 1);
                 PICKUP_POP_OUT(obj, gGamePtr->heroB, 0x1D);
                 return TRANS_KEEP;
@@ -150,7 +150,7 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         {
             if (hitboxes_overlap(obj, gGamePtr->heroA) == 0)
                 return TRANS_KEEP;
-            set_slot_value(SE_PICKUP, -1);
+            play_sound(SE_PICKUP, -1);
             obj_add_value(gGamePtr->counter, 1);
             PICKUP_POP_OUT(obj, gGamePtr->heroA, 0x13);
         }
@@ -158,7 +158,7 @@ u32 obj_behavior_e160(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u
         {
             if (hitboxes_overlap(obj, gGamePtr->heroB) == 0)
                 return TRANS_KEEP;
-            set_slot_value(SE_PICKUP, -1);
+            play_sound(SE_PICKUP, -1);
             obj_add_value(gGamePtr->counter, 1);
             PICKUP_POP_OUT(obj, gGamePtr->heroB, 0x1D);
         }

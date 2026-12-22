@@ -268,7 +268,7 @@ void obj_begin_effect(struct Actor *obj)
     scene->enemyState = mode;
     effect_spawn_at(0x2AE3, BASE_PX(obj), obj);
     obj->state = obj_spawn_effect_part;
-    set_slot_value(0xD5, -1);
+    play_sound(0xD5, -1);
 }
 
 /* Once obj's animation has finished: plays action 0x1F and spawns a linked piece (0x4036) at the start point
@@ -292,7 +292,7 @@ void obj_spawn_effect_part(struct Actor *obj)
         effect_spawn_at(0x2AED, BASE_PX(piece), piece);
         obj->state = obj_stop_anim;
         sound_stop_song(0xD5);
-        set_slot_value(0x118, -1);
+        play_sound(0x118, -1);
     }
 }
 
@@ -377,7 +377,7 @@ s32 obj_partner_step(struct Actor *obj, struct Actor *other, s32 kind)
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     }
     effect_spawn_at(0x2AFB, BASE_PX(obj), obj);
-    set_slot_value(0x119, -1);
+    play_sound(0x119, -1);
     return -1;
 }
 
@@ -455,7 +455,7 @@ s32 obj_link_to_partner(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         return 1;
     }
-    set_slot_value(0x7D, -1);
+    play_sound(0x7D, -1);
     resolve_contact_action(partner, obj, 0, 0,
                            partner->part->id == PART_ID_MARIO ? HIT_MARIO | HIT_COUNTER_HAMMER
                                                               : HIT_LUIGI | HIT_COUNTER_HAMMER);
@@ -490,7 +490,7 @@ s32 obj_claim_partner(struct Actor *obj, struct Actor *partner, s32 kind)
         entry->body.state = obj_place_target_a;
         gWorld->brosFlags.bits.carrying = 0;
     }
-    set_slot_value(0x85, -1);
+    play_sound(0x85, -1);
     return -1;
 }
 
@@ -595,7 +595,7 @@ void obj_move_to_scene_target(struct Actor *obj)
     place_targets(obj, scene->homeX / 0x100 + 0x1C, scene->homeY / 0x100 + 1, scene->homeZ / 0x100 + 0x18,
                   0x100);
     set_motion_start(obj, 0x400);
-    set_slot_value(0xD5, -1);
+    play_sound(0xD5, -1);
 }
 
 /* Idle callback for an object that has nothing to update each frame. */
@@ -742,7 +742,7 @@ void obj_timer_show(struct Actor *obj)
         obj->handlers[0] = obj_step_path;
         obj->handlers[2] = obj_partner_step;
         obj->state = obj_release_when_motion_done;
-        set_slot_value(0x10C, -1);
+        play_sound(0x10C, -1);
     }
 }
 
@@ -813,7 +813,7 @@ void obj_begin_wait(struct Actor *obj)
     obj->timer = 0x20;
     obj->savedState = obj_timer_release_hold;
     obj->state = callback_noop_idle;
-    set_slot_value(0x120, -1);
+    play_sound(0x120, -1);
 }
 
 /* Runs while the owner's target moves. When the motion is done, the callback becomes

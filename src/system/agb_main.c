@@ -821,7 +821,7 @@ void stub_nop_08018A5C(void)
 }
 
 /* Sets the play-time counter to `frames` and turns counting on (frame_update adds tickOn each frame). */
-void set_sys24_request(u32 frames)
+void set_play_time(u32 frames)
 {
     gSys.playTime = frames;
     gSys.tickOn = 1;
@@ -1147,7 +1147,7 @@ void update_meter_ramps(void)
         queue_player_volume(1, gSys.slotVol[0] >> 8);
         gSys.slotSavedVol[0] = gSys.slotVol[0];
         if (!gSys.slot0VolRamping && gSys.slotSavedVol[0] == 0)
-            slot_reset(0);
+            music_stop(0);
     }
     if (gSys.slot1VolRamping)
     {
@@ -1156,7 +1156,7 @@ void update_meter_ramps(void)
         queue_player_volume(2, gSys.slotVol[1] >> 8);
         gSys.slotSavedVol[1] = gSys.slotVol[1];
         if (!gSys.slot1VolRamping && gSys.slotSavedVol[1] == 0)
-            slot_reset(1);
+            music_stop(1);
     }
     if (gSys.slot0WordRamping)
     {
@@ -1332,26 +1332,26 @@ struct SioMultiCnt
 /* Plays `song` on music player slot+1 (song 0 stops it), unless the player already plays it. A
  * started song gets volume `volume` (0xFFFFFFFF: the slot's last volume, slot8A0, or full volume
  * 0xFF when there is none yet) and slot8A4 0x4B00. The slot's song is remembered in songSlot. */
-void set_slot_target(u32 slot, u32 song, s32 volume)
+void music_play(u32 slot, u32 song, s32 volume)
 {
     if (song == 0)
     {
-        slot_reset(slot);
+        music_stop(slot);
     }
-    else if ((u8)slot_bit_test(slot) == 0 || gSys.songSlot[slot] != song)
+    else if ((u8)music_is_playing(slot) == 0 || gSys.songSlot[slot] != song)
     {
         queue_player_start(slot + 1, song);
         if (volume == 0xFFFFFFFF)
         {
             u16 lastVolume = gSys.slotSavedVol[slot];
             if (lastVolume == 0)
-                set_slot_fields(slot, 0xFF, 0);
+                music_set_volume(slot, 0xFF, 0);
             else
                 gSys.slotVol[slot] = lastVolume;
         }
         else
         {
-            set_slot_fields(slot, volume, 0);
+            music_set_volume(slot, volume, 0);
         }
         gSys.slotWord[slot] = 0x4B00;
     }
@@ -1361,7 +1361,7 @@ void set_slot_target(u32 slot, u32 song, s32 volume)
 /* Sets the volume of sound player slot `slot` (player slot + 1) to `level`: at once (also as the
    volume to restore) when `frames` is 0, otherwise as a fade over that many frames that
    update_meter_ramps steps (target, period, count reset, per-frame step and its slotNVolRamping flag). */
-void set_slot_fields(u32 slot, u8 level, u8 frames)
+void music_set_volume(u32 slot, u8 level, u8 frames)
 {
     if (frames == 0)
     {
@@ -1385,7 +1385,7 @@ void set_slot_fields(u32 slot, u8 level, u8 frames)
 
 /* Sets the word of sound player slot `slot` (player slot + 1, sound command 8) to `level`: at once
    when `period` is 0, otherwise as a fade over that many frames that update_meter_ramps steps
-   (target, period, count reset, per-frame step and its slotNWordRamping flag), like set_slot_fields
+   (target, period, count reset, per-frame step and its slotNWordRamping flag), like music_set_volume
    does for the volume. */
 void set_slot_fields_45(u32 slot, u8 level, u8 period)
 {
@@ -1452,7 +1452,7 @@ void sound_stop_song(u32 song)
 
 /* Plays sound or song `id` (queued as a song-play command). `volume` sets the song volume it plays at;
    0xFFFFFFFF keeps the current volume, or uses full volume when the song volume is 0 (silent). */
-void set_slot_value(u32 id, s32 volume)
+void play_sound(u32 id, s32 volume)
 {
     queue_song_play(id);
     if (volume == 0xFFFFFFFF && gSys.songVol != 0)
@@ -1463,20 +1463,20 @@ void set_slot_value(u32 id, s32 volume)
 }
 
 /* 1 when the player one above `slot` (bit slot + 1 of active_player_mask) has a playing track, else 0. */
-u32 slot_bit_test(u32 slot)
+u32 music_is_playing(u32 slot)
 {
     s32 mask = active_player_mask();
     return (mask >> (slot + 1)) & 1;
 }
 
-/* Returns the song playing on music player slot `slot` (0 or 1), as stored by set_slot_target. */
-u32 sys_table_898(u32 slot)
+/* Returns the song playing on music player slot `slot` (0 or 1), as stored by music_play. */
+u32 music_current_song(u32 slot)
 {
     return gSys.songSlot[slot];
 }
 
 /* Stops the song on player slot (0 or 1) and clears its volume, so the next song starts from silence. */
-void slot_reset(u32 slot)
+void music_stop(u32 slot)
 {
     queue_player_key_off(slot + 1);
     gSys.slotVol[slot] = 0;
@@ -1484,7 +1484,7 @@ void slot_reset(u32 slot)
 
 /* Enables sound player slot + 1 and sets its volume: `volume` 0xFFFFFFFF restores the slot's
  * last volume (or full volume 0xFF when there is none), and `frames` is the fade time (0 = at once). */
-void slot_set_mode(u32 slot, u32 volume, u8 frames)
+void music_resume(u32 slot, u32 volume, u8 frames)
 {
     queue_player_enable(slot + 1);
     if (volume == 0xFFFFFFFF)
@@ -1493,7 +1493,7 @@ void slot_set_mode(u32 slot, u32 volume, u8 frames)
         if (volume == 0)
             volume = 0xFF;
     }
-    set_slot_fields(slot, volume, frames);
+    music_set_volume(slot, volume, frames);
 }
 
 /* While the sound is on, ticks the sound and kicks the sound buffer. */
@@ -1592,7 +1592,7 @@ void reset_state_0c28(void)
 /* Submits a decompression job. When jobs are queued (gUnpackTailRoutine), a job not queued yet goes into
    the first free slot of the unpack queue from its head on and 1 is returned; a job for the same dst
    already waiting, or a full queue, leaves it out. Otherwise the job is decompressed at once. */
-u32 table_register(struct UnpackJob *job)
+u32 submit_unpack_job(struct UnpackJob *job)
 {
     if (gUnpackTailRoutine == decompress_routine_tail)
     {

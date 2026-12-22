@@ -383,7 +383,7 @@ u16 text_layer_step(struct TextHolder *holder)
                         st->choice--;
                     else
                         st->choice = count - 1;
-                    set_slot_value(0x4E, -1);
+                    play_sound(0x4E, -1);
                 }
             }
             else if (gSys.keys[0].held & 0x20)
@@ -394,7 +394,7 @@ u16 text_layer_step(struct TextHolder *holder)
                         st->choice--;
                     else
                         st->choice = count - 1;
-                    set_slot_value(0x4E, -1);
+                    play_sound(0x4E, -1);
                 }
             }
             else if (gSys.keys[0].held & 0x80)
@@ -405,7 +405,7 @@ u16 text_layer_step(struct TextHolder *holder)
                         st->choice++;
                     else
                         st->choice = 0;
-                    set_slot_value(0x4E, -1);
+                    play_sound(0x4E, -1);
                 }
             }
             else if (gSys.keys[0].held & 0x10)
@@ -416,7 +416,7 @@ u16 text_layer_step(struct TextHolder *holder)
                         st->choice++;
                     else
                         st->choice = 0;
-                    set_slot_value(0x4E, -1);
+                    play_sound(0x4E, -1);
                 }
             }
             st->x = gTextBoxState->choiceX[gTextBoxState->choice];
@@ -441,7 +441,7 @@ u16 text_layer_step(struct TextHolder *holder)
         {
             if (gTextBoxState->chooseKeys & gSys.keys[0].pressed)
             {
-                set_slot_value(0x60, -1);
+                play_sound(0x60, -1);
                 holder->obj->waitsForKey = 0;
                 holder->obj->cursorOff = 1;
                 gTextBoxState->cancelChoice = 1;
@@ -450,7 +450,7 @@ u16 text_layer_step(struct TextHolder *holder)
             else if (gTextBoxState->cancelChoice < gTextBoxState->count &&
                      (gTextBoxState->cancelKeys & gSys.keys[0].pressed))
             {
-                set_slot_value(0x61, -1);
+                play_sound(0x61, -1);
                 holder->obj->waitsForKey = 0;
                 holder->obj->cursorOff = 1;
                 gTextBoxState->choice = gTextBoxState->cancelChoice;

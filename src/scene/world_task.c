@@ -36,9 +36,9 @@ extern const u8 gEffectIndexTable[];
 extern void (*gWorldFrameFunc)(void);
 
 // Sound played for a key the world doesn't take right now
-// (set_slot_value queues a song and sets its volume, -1: the current one).
+// (play_sound queues a song and sets its volume, -1: the current one).
 #define SE_KEY_BLOCKED 0x15F
-// The usual battle music (set_slot_target)
+// The usual battle music (music_play)
 #define SONG_BATTLE 0xA
 
 /* Starts the battle task (start_battle_block passes its battle parameters): inserts the task,
@@ -175,9 +175,9 @@ void world_main_frame(void)
     poll_keys();
     gSys.noPoll = 1;
     if (gSys.keys[0].pressed & gWorld->blockedKeys)
-        set_slot_value(SE_KEY_BLOCKED, -1);
+        play_sound(SE_KEY_BLOCKED, -1);
     if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & (START_BUTTON | SELECT_BUTTON)))
-        set_slot_value(SE_KEY_BLOCKED, -1);
+        play_sound(SE_KEY_BLOCKED, -1);
     gWorld->affine.bits.affineNext = 0x1f;
     if (gSys.palMask != 0 && gWorld->holdTimer != 0)
     {
@@ -293,17 +293,17 @@ void owner_wait_entry(struct TaskNode *node)
         music = params->music;
         if (music > 0)
         {
-            set_slot_target(1, music, -1);
+            music_play(1, music, -1);
         }
-        else if (music == -1 || ((u8)(kind + 3) <= 1 && sys_table_898(1) != SONG_BATTLE))
+        else if (music == -1 || ((u8)(kind + 3) <= 1 && music_current_song(1) != SONG_BATTLE))
         {
-            set_slot_target(1, SONG_BATTLE, -1);
+            music_play(1, SONG_BATTLE, -1);
         }
         else
         {
             params = gWorld->params;
             if (params->music == 0)
-                slot_reset(1);
+                music_stop(1);
         }
         node->fn = NULL;
     }

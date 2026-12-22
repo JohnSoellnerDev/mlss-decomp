@@ -454,7 +454,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             }
             if (++board->timers[SLOT_COLUMNS][2] > 5)
             {
-                set_slot_value(0xA7, -1);
+                play_sound(0xA7, -1);
                 board->timers[SLOT_COLUMNS][0] = 0;
                 board->timers[SLOT_COLUMNS][1]++;
                 board->timers[SLOT_COLUMNS][2] = 0;
@@ -528,7 +528,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             }
             if (result == 1)
             {
-                set_slot_value(0xA7, -1);
+                play_sound(0xA7, -1);
                 obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
                 board->dealer->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
@@ -582,7 +582,7 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
             }
             if (result == 1)
             {
-                set_slot_value(0xA7, -1);
+                play_sound(0xA7, -1);
                 obj_load_record(board->dealer->sprite, 6, 0, NULL, 0);
                 board->dealer->sprite->flags.bits.mode = ANIM_HOLD_LAST;
             }
@@ -714,9 +714,9 @@ void owner_update_children(struct SlotBoard *board, struct MiniObjList *list)
         break;
     }
     if (rowsCleared != 0)
-        set_slot_value(0x7A, -1);
+        play_sound(0x7A, -1);
     else if (colsCleared != 0)
-        set_slot_value(0x7B, -1);
+        play_sound(0x7B, -1);
     board->linesCleared += lines;
     if (board->flags & SLOT_BOARD_SCORE_SHOWN)
     {
@@ -1286,7 +1286,7 @@ void slot_hud_obj_run_state(struct SlotGame *game)
     {
     case SLOT_GAME_START:
         gSys.palMask = -1; /* reload every palette */
-        set_slot_target(0, 3, -1);
+        music_play(0, 3, -1);
         game->state = SLOT_GAME_FADE_IN;
         /* fall through */
     case SLOT_GAME_FADE_IN:
@@ -1311,7 +1311,7 @@ void slot_hud_obj_run_state(struct SlotGame *game)
         break;
     case SLOT_GAME_EXIT:
         palette_fill(0);
-        slot_reset(0);
+        music_stop(0);
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
         if (game == NULL)

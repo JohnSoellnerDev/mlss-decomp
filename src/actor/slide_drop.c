@@ -42,11 +42,11 @@ void obj_spawn_child_412b(struct Actor *obj)
         child->state = actor_slide_left_to_target;
         if (obj->work.turn.side == 0)
         {
-            set_slot_value(0x81, -1);
+            play_sound(0x81, -1);
         }
         else
         {
-            set_slot_value(0x81, -1);
+            play_sound(0x81, -1);
         }
         obj->state = obj_wait_child_then_place;
     }
@@ -76,9 +76,9 @@ void obj_wait_child_then_place(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         if (obj->work.turn.side == 0)
-            set_slot_value(0x11B, -1);
+            play_sound(0x11B, -1);
         else
-            set_slot_value(0x11B, -1);
+            play_sound(0x11B, -1);
         obj->state = actor_announce_then_act;
     }
 }
@@ -93,10 +93,10 @@ void obj_timer_wave_state(struct Actor *obj)
     if (obj->work.turn.side == 0)
     {
         if (obj->timer == 30)
-            set_slot_value(0x63, -1);
+            play_sound(0x63, -1);
     }
     else if (obj->timer == 10)
-        set_slot_value(0x63, -1);
+        play_sound(0x63, -1);
     if (obj->sprite->flags.bits.animDone)
     {
         if (obj->work.turn.side == 0)
@@ -146,7 +146,7 @@ void actor_start_pair(struct Actor *obj)
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
             shot->state = sprite_slide_left;
-            set_slot_value(0x85, -1);
+            play_sound(0x85, -1);
         }
         else
         {
@@ -163,7 +163,7 @@ void actor_start_pair(struct Actor *obj)
             shot->drawGroup = obj->drawGroup;
             obj_list_push_default(shot);
             shot->state = sprite_drop_left;
-            set_slot_value(0x86, -1);
+            play_sound(0x86, -1);
         }
         obj->state = actor_wait_child_then_move;
     }
@@ -271,7 +271,7 @@ void actor_announce_then_act(struct Actor *obj)
 }
 
 /* Mode 1 init: sets the turn.side flag (obj_spawn_child_412b checks it to pick the
- * set_slot_value branch) and hands the actor over to obj_spawn_child_412b. Returns 1 (done). */
+ * play_sound branch) and hands the actor over to obj_spawn_child_412b. Returns 1 (done). */
 u32 actor_init_mode1(struct Actor *obj)
 {
     obj->work.turn.side = 1;
@@ -386,9 +386,9 @@ void actor_drop_to_ground(struct Actor *obj)
     obj->timer = 0;
     obj->state = actor_start_countdown;
     if (obj->work.turn.side == 0)
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
     else
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
 }
 
 /* Scrolls obj left by turn.speed a frame. Every 16 frames it puts up a dust effect (0x1C81). Once obj is
@@ -452,14 +452,14 @@ void actor_start_countdown(struct Actor *obj)
             sound_stop_song(0x81);
             sprite_set_action(obj, 4, 0, 0);
             obj->timer = obj->work.turn.time;
-            set_slot_value(0x88, -1);
+            play_sound(0x88, -1);
         }
         else
         {
             sound_stop_song(0x81);
             sprite_set_action(obj, 7, 0, 0);
             obj->timer = obj->work.turn.time;
-            set_slot_value(0x88, -1);
+            play_sound(0x88, -1);
         }
         obj->state = actor_countdown_then_act;
     }
@@ -527,7 +527,7 @@ void actor_start_entry(struct Actor *obj)
             obj_list_push_default(obj);
             obj->handlers[0] = actor_link_owner_scroll;
             obj->handlers[1] = actor_lookup_part_then_idle;
-            set_slot_value(0x11A, -1);
+            play_sound(0x11A, -1);
         }
         else
         {
@@ -573,7 +573,7 @@ void actor_slide_left_to_part_x(struct Actor *obj)
         obj->posX = stopX;
         sprite_set_action(obj, 0xA, 0, 0);
         gEffectFollower = effect_from_table_obj(obj, 0x1608);
-        set_slot_value(0xAF, -1);
+        play_sound(0xAF, -1);
         obj->state = actor_action_b_idle;
     }
 }
@@ -628,9 +628,9 @@ void actor_land_and_move(struct Actor *obj)
         obj->state = actor_wait_index_action4;
         /* both aim modes use the same sound */
         if (obj->u.dx == 0)
-            set_slot_value(0x81, -1);
+            play_sound(0x81, -1);
         else
-            set_slot_value(0x81, -1);
+            play_sound(0x81, -1);
     }
 }
 
@@ -669,9 +669,9 @@ void actor_start_motion_wait(struct Actor *obj)
                 obj->handlers[2] = actor_lookup_slot_wait;
             obj->state = actor_wait_index_action6;
             if (obj->u.dx == 0)
-                set_slot_value(0x81, -1);
+                play_sound(0x81, -1);
             else
-                set_slot_value(0x81, -1);
+                play_sound(0x81, -1);
         }
     }
 }
@@ -708,12 +708,12 @@ void actor_wait_index_action6(struct Actor *obj)
         if (obj->u.dx == 0)
         {
             sound_stop_song(0x81);
-            set_slot_value(0x40, -1);
+            play_sound(0x40, -1);
         }
         else
         {
             sound_stop_song(0x81);
-            set_slot_value(0xCC, -1);
+            play_sound(0xCC, -1);
         }
     }
 }

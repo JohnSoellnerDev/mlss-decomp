@@ -181,7 +181,7 @@ void obj_draw_desc_entries(struct Room *obj, s32 x, s32 y, s32 z, s32 h, s32 cou
     slot->x = x;
     slot->y = y;
     if (playSound)
-        set_slot_value(gSlotByCount[count], -1);
+        play_sound(gSlotByCount[count], -1);
 }
 
 extern u8 *gPrefixPtr;

@@ -781,7 +781,7 @@ void state_hero_marker_begin(struct TaskNode *owner)
         {
             slot = 0xF5;
         }
-        set_slot_value(slot, noIndex);
+        play_sound(slot, noIndex);
     }
     else
     {
@@ -806,7 +806,7 @@ void state_hero_marker_end_quiet(struct TaskNode *owner)
 }
 
 /* Counts owner->timer down one frame at a time. When it runs out, plays sound 0x151
-   (set_slot_value with -1) and moves the task on to state_hero_marker_end_quiet. */
+   (play_sound with -1) and moves the task on to state_hero_marker_end_quiet. */
 void state_countdown_slot(struct TaskNode *owner)
 {
     u16 timer = owner->timer;
@@ -821,7 +821,7 @@ void state_countdown_slot(struct TaskNode *owner)
             return;
         }
     }
-    set_slot_value(0x151, -1);
+    play_sound(0x151, -1);
     owner->fn = state_hero_marker_end_quiet;
 }
 
@@ -853,7 +853,7 @@ void state_wait_ready(struct TaskNode *owner)
         {
             slot = 0xFE;
         }
-        set_slot_value(slot, -1);
+        play_sound(slot, -1);
         owner->timer = 0x10;
         owner->fn = state_countdown_slot;
     }
@@ -1054,14 +1054,14 @@ void figure_select_action(s32 slot)
     if (hero == NULL)
     {
         if (!gWorld->hitFlags.bits.blocksKeys)
-            set_slot_value(0x15F, -1);
+            play_sound(0x15F, -1);
         return;
     }
     /* control mode (bits 1-2) must be 1 */
     if (hero->body.mode.bits.side != SIDE_HERO)
     {
         if (!gWorld->hitFlags.bits.blocksKeys)
-            set_slot_value(0x15F, -1);
+            play_sound(0x15F, -1);
         return;
     }
     pose = hero->body.sprite;
@@ -1112,7 +1112,7 @@ void state_figure_begin(struct TaskNode *owner)
         owner->fn = NULL;
         return;
     }
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(32 << 8, FIGURE_JUMP_GRAVITY);
     if (obj == &gWorld->active->body)
     {
@@ -1774,14 +1774,14 @@ s32 status_cursor_step(u32 cursor, u32 count)
             }
             sel = next;
             gWorld->blockAngle -= 1;
-            set_slot_value(0x78, -1);
+            play_sound(0x78, -1);
         }
         if ((gSys.keys[1].fired & DPAD_RIGHT) != 0 && count != 1)
         {
             next = count - 1;
             sel = (sel < next) ? sel + 1 : 0;
             gWorld->blockAngle += 1;
-            set_slot_value(0x78, -1);
+            play_sound(0x78, -1);
         }
     }
     gWorld->statusObj->index = sel;
@@ -1844,7 +1844,7 @@ s32 slot_marker_step(u32 slot)
             return -1;
         }
     }
-    set_slot_value(0x77, -1);
+    play_sound(0x77, -1);
     return 1;
 }
 

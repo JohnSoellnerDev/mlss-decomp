@@ -806,29 +806,29 @@ void scene_obj_state_dispatch(struct Room *obj)
             obj->subA->cellX = obj->subA->cellY = obj->subB->cellX = obj->subB->cellY = -1;
         if (obj->startsBattle)
         {
-            slot_set_mode(0, -1, 0x10);
+            music_resume(0, -1, 0x10);
         }
         else if (obj->newRoom || obj->fromSave || obj->firstLoad)
         {
             switch (obj->enterMusic)
             {
             case 0:
-                slot_reset(0);
+                music_stop(0);
                 break;
             case -3:
-                if ((u8)slot_bit_test(0) && obj->area->unk14 == sys_table_898(0))
+                if ((u8)music_is_playing(0) && obj->area->unk14 == music_current_song(0))
                     break;
             case -1:
-                set_slot_target(0, obj->area->unk14, 0);
+                music_play(0, obj->area->unk14, 0);
                 break;
             default:
-                set_slot_target(0, obj->enterMusic, -1);
+                music_play(0, obj->enterMusic, -1);
                 break;
             case -2:
                 break;
             }
             if (obj->enterMusic != 0)
-                set_slot_fields(0, 0xFF, 0x10);
+                music_set_volume(0, 0xFF, 0x10);
         }
         obj->firstLoad = 0;
         obj->runsEnterScript = 0;
@@ -854,7 +854,7 @@ void scene_obj_state_dispatch(struct Room *obj)
         if (obj->suspended)
         {
             if (obj->menuId != -2)
-                set_slot_fields(0, 0xFF, 8);
+                music_set_volume(0, 0xFF, 8);
             obj->task.state = 14;
         }
         else

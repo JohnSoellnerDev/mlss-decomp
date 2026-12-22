@@ -32,7 +32,7 @@ void obj_active_move_to_owner(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = glide_obj_index_wait_action4;
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
     }
 }
 
@@ -46,7 +46,7 @@ void obj_active_spawn_child_5(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x116, -1);
+        play_sound(0x116, -1);
         obj->work.vars[0] = 0;
         sprite_set_action(obj, 5, 0, 0);
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
@@ -263,7 +263,7 @@ void obj_active_move_to_owner_action_d(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = obj_index_wait_slot_then_state;
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
     }
 }
 
@@ -277,7 +277,7 @@ void obj_index_wait_slot_then_state(struct Actor *obj)
         obj->timer = obj->work.vars[3];
         obj->state = obj_timer_action_a_slot;
         sound_stop_song(0x81);
-        set_slot_value(0xAF, -1);
+        play_sound(0xAF, -1);
     }
 }
 
@@ -377,14 +377,14 @@ void obj_timer_action_a_slot(struct Actor *obj)
     {
         if (--obj->timer > 0)
         {
-            set_slot_value(0xAF, -1);
+            play_sound(0xAF, -1);
         }
         else
         {
             sprite_set_action(obj, 0xA, 0, 0);
             obj->timer = obj->work.vars[3] - 1;
             obj->state = obj_active_timer_action_b;
-            set_slot_value(0xD5, -1);
+            play_sound(0xD5, -1);
         }
     }
 }
@@ -433,7 +433,7 @@ void obj_active_timer_action_b(struct Actor *obj)
     {
         if (--obj->timer > 0)
         {
-            set_slot_value(0xD5, -1);
+            play_sound(0xD5, -1);
         }
         else
         {
@@ -453,7 +453,7 @@ void obj_active_spawn_part_sprite(struct Actor *obj)
         sprite_set_action(obj, 9, 0, 0);
         effect_spawn_at(0x112B, BASE_PX(obj), obj);
         obj_spawn_linked_child(obj);
-        set_slot_value(0x9C, -1);
+        play_sound(0x9C, -1);
         obj->state = obj_timer_dispatch_10_11;
     }
 }
@@ -582,11 +582,11 @@ void obj_active_motion_14c(struct Actor *obj)
         obj->state = obj_wait_slots_action;
         if (obj->work.aim.variant == 0)
         {
-            set_slot_value(0x129, -1);
+            play_sound(0x129, -1);
         }
         else
         {
-            set_slot_value(0x12A, -1);
+            play_sound(0x12A, -1);
         }
     }
 }
@@ -659,9 +659,9 @@ void obj_spawn_pair_child(struct Actor *obj)
     tail->targetZ = child->baseZ;
     obj->state = obj_owner_slot_action;
     if (obj->work.aim.variant == 0)
-        set_slot_value(0x12B, -1);
+        play_sound(0x12B, -1);
     else
-        set_slot_value(0x12B, -1);
+        play_sound(0x12B, -1);
 }
 
 /* Remembers the start point (dx, dy, dh, in px) and moves obj at speed 0x600 to its owner's part,
@@ -860,7 +860,7 @@ void obj_owner_slot_action(struct Actor *obj)
     }
     if (target == NULL)
     {
-        set_slot_value(0x114, -1);
+        play_sound(0x114, -1);
         if (obj->work.aim.hero == 0)
         {
             sprite_set_action(obj, 8, 0, 0);
@@ -899,11 +899,11 @@ void obj_wait_slots_action(struct Actor *obj)
         obj->state = obj_active_action_6_or_a;
         if (obj->work.aim.variant == 0)
         {
-            set_slot_value(0x123, -1);
+            play_sound(0x123, -1);
         }
         else
         {
-            set_slot_value(0x124, -1);
+            play_sound(0x124, -1);
         }
     }
 }

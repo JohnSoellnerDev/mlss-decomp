@@ -636,7 +636,6 @@ static inline s32 contact_base_z(struct FieldObj *obj)
     return z;
 }
 
-
 void obj_update_cell_levels(struct FieldObj *obj)
 {
     u16 w;
@@ -759,7 +758,8 @@ struct OamNode *obj_emit_entry(struct FieldObj *obj, struct OamNode *oam, struct
     s32 prio;
 
     flags = *(u32 *)&FIELD_OBJ_BYTE(obj, 0x20C);
-    if ((flags & (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE)) != (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE) || obj->disabled)
+    if ((flags & (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE)) != (OBJ_FLAG_ACTIVE | OBJ_FLAG_VISIBLE) ||
+        obj->disabled)
         return oam;
 
     if ((flags & 0x38000) && obj->hasShadow &&

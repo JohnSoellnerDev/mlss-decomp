@@ -99,7 +99,7 @@ void obj_spawn_part_start(struct Actor *obj)
     child->targetZ = 8;
     child->state = part_arc_move;
     obj->state = obj_start_countdown_action9;
-    set_slot_value(0x128, -1);
+    play_sound(0x128, -1);
 }
 
 /* Flies the part along a parabolic arc (arc.frames frames, arc.dx/arc.dy the total X/Y travel,
@@ -120,7 +120,7 @@ void part_arc_move(struct Actor *obj)
     if (obj->posZ < 0)
     {
         obj->posZ = 0;
-        set_slot_value(0x7C, -1);
+        play_sound(0x7C, -1);
         if (obj->posX / 0x100 < -0x20)
         {
             obj_release(obj);
@@ -268,7 +268,7 @@ void obj_wait_index_then_action(struct Actor *obj)
         }
         obj->timer = 4;
         obj->state = obj_timer_random_jump;
-        set_slot_value(0xD5, -1);
+        play_sound(0xD5, -1);
     }
 }
 
@@ -315,7 +315,7 @@ void obj_aim_at_owner_then_wait(struct Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = obj_wait_slot_then_follow;
-        set_slot_value(0x11C, -1);
+        play_sound(0x11C, -1);
     }
 }
 
@@ -544,7 +544,7 @@ void part_arc_land_spawn(struct Actor *obj)
         obj_detach_active(obj->sprite);
         obj_detach_active(obj->owner->sprite);
         obj->state = obj_child_lost_recover;
-        set_slot_value(0x83, -1);
+        play_sound(0x83, -1);
     }
 }
 
@@ -771,7 +771,7 @@ void obj_spawn_arc_child(struct Actor *obj)
         child->timer = 0;
         child->state = obj_child_arc_land;
         child->targetZ = obj->work.vars[0]; // spin per frame while in flight
-        set_slot_value(0x57, -1);
+        play_sound(0x57, -1);
         obj->state = obj_idle_when_pose_active;
     }
 }
@@ -814,7 +814,7 @@ void obj_child_arc_land(struct Actor *obj)
             break;
         }
         obj->state = obj_drift_by_target_x;
-        set_slot_value(0x3B, -1);
+        play_sound(0x3B, -1);
     }
 }
 
@@ -833,7 +833,7 @@ void obj_wait_free_action5(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = obj->work.vars[0];
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
         obj->state = obj_wait_index_then_dx;
     }
 }
@@ -869,7 +869,7 @@ void obj_spawn_child_append(struct Actor *obj)
         spawned->drawGroup = obj->drawGroup;
         spawned->state = obj_drift_left_child;
         obj->u.dx = obj->work.vars[1];
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
         obj->state = obj_timer_dx_steps;
     }
 }

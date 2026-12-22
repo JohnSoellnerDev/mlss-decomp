@@ -184,7 +184,7 @@ void window_state_step(struct MapWindow *window)
         if (gSys.keys[0].pressed & B_BUTTON)
         {
             display_start_fade(window->fader, PALETTE_FADE_OUT, 0, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
             window->task.state = 5;
         }
         else
@@ -745,8 +745,8 @@ struct OptionsMenu *textbox_open(struct OptionsMenu *menu, u8 prio, const u8 *ta
     if (mode == 0)
     {
         REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
-        set_slot_target(0, 0x1E, -1);
-        set_slot_fields(0, 0xFF, 0x10);
+        music_play(0, 0x1E, -1);
+        music_set_volume(0, 0xFF, 0x10);
     }
     else
     {
@@ -794,7 +794,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                 break;
             window_place(&menu->window, menu->windowMap, 9, 4, 0xC, 0xD, 0xC800);
             menu->langItem = menu->lang;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             menu->task.state = OPTIONS_LANGUAGE;
             break;
         }
@@ -803,7 +803,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             if ((u8)apply_display_flags(menu))
             {
                 menu->timer = 0x10;
-                set_slot_fields(0, 0, 0x10);
+                music_set_volume(0, 0, 0x10);
                 menu->task.state = OPTIONS_CLOSE;
                 break;
             }
@@ -815,14 +815,14 @@ void textbox_task_step(struct OptionsMenu *menu)
             menu->item--;
             if (menu->item < 0)
                 menu->item = 3;
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         }
         else if (gSys.keys[0].fired & 0x80)
         {
             menu->item++;
             if (menu->item > 3)
                 menu->item = 0;
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         }
         menu->cursor->y = menu->item * 24 + 0x2F;
         switch (menu->item)
@@ -837,14 +837,14 @@ void textbox_task_step(struct OptionsMenu *menu)
                 menu->options |= OPTION_EASY_SLEEP;
                 textbox_place_anchor(menu, gBoxWidthTable[menu->lang * 6],
                                      gBoxWidthTable[menu->lang * 6 + 1]);
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 menu->task.state = OPTIONS_EASY_SLEEP_INFO;
                 break;
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
             menu->options &= ~OPTION_EASY_SLEEP;
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
             break;
         case 2:
             if (gSys.gbPlayer != 1)
@@ -856,7 +856,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                 menu->options |= OPTION_RUMBLE;
                 textbox_place_anchor(menu, gBoxWidthTable[menu->lang * 6 + 2],
                                      gBoxWidthTable[menu->lang * 6 + 3]);
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 menu->task.state = OPTIONS_RUMBLE_INFO;
                 break;
             }
@@ -864,7 +864,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                 break;
             menu->options &= ~OPTION_RUMBLE;
             gSys.rumble = 0;
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
             break;
         case 3:
             if (!(menu->options & OPTION_AUTO_SLEEP))
@@ -874,14 +874,14 @@ void textbox_task_step(struct OptionsMenu *menu)
                 menu->options |= OPTION_AUTO_SLEEP;
                 textbox_place_anchor(menu, gBoxWidthTable[menu->lang * 6 + 4],
                                      gBoxWidthTable[menu->lang * 6 + 5]);
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 menu->task.state = OPTIONS_AUTO_SLEEP_INFO;
                 break;
             }
             if ((gSys.keys[0].pressed & 0x10) == 0)
                 break;
             menu->options &= ~OPTION_AUTO_SLEEP;
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
             break;
         }
         break;
@@ -903,7 +903,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                     gBgRequestPtr->win0On = 1;
                     menu->window.closing = 1;
                     menu->window.step = 7;
-                    set_slot_value(0x60, -1);
+                    play_sound(0x60, -1);
                     menu->task.state = OPTIONS_SELECT;
                     break;
                 }
@@ -919,7 +919,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                 {
                     menu->task.state = OPTIONS_SAVE_ERROR;
                 }
-                set_slot_value(0x60, -1);
+                play_sound(0x60, -1);
                 obj_release_slots(menu->cursor);
                 break;
             }
@@ -929,7 +929,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                     menu->langItem = 4;
                 else
                     menu->langItem--;
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             }
             else if (gSys.keys[0].fired & 0x80)
             {
@@ -937,7 +937,7 @@ void textbox_task_step(struct OptionsMenu *menu)
                     menu->langItem = 0;
                 else
                     menu->langItem++;
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             }
             menu->cursor->y = menu->langItem * 18 + 0x2F;
             break;
@@ -962,7 +962,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             menu->window.closing = 1;
             menu->window.step = 7;
             REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             menu->task.state = OPTIONS_SELECT;
             break;
         }
@@ -994,7 +994,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             gSys.rumble = 1;
             menu->inputDelay = 0x10;
             serial_schedule(0, 0x10, 0);
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             menu->task.state = OPTIONS_SELECT;
             break;
         }
@@ -1025,7 +1025,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             menu->window.closing = 1;
             menu->window.step = 7;
             REG_BUF_DISPCNT &= ~DISPCNT_BG0_ON;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             menu->task.state = OPTIONS_SELECT;
             break;
         }
@@ -1060,7 +1060,7 @@ void textbox_task_step(struct OptionsMenu *menu)
             if (!menu->languageOnly)
             {
                 menu->timer = 0x10;
-                set_slot_fields(0, 0, 0x10);
+                music_set_volume(0, 0, 0x10);
             }
             else
             {
@@ -1652,14 +1652,14 @@ void textbox_step(struct FormatScreen *screen)
             gBgRequestPtr->win0On = 1;
             screen->window.closing = 1;
             screen->window.step = 7;
-            set_slot_value(0x60, 0xFFFFFFFF);
+            play_sound(0x60, 0xFFFFFFFF);
             if (screen->answerNo)
                 screen->task.state = FORMAT_CLOSE;
         }
         else if (gSys.keys[0].pressed & KEY_LEFT_RIGHT)
         {
             screen->answerNo ^= 1;
-            set_slot_value(0x5F, 0xFFFFFFFF);
+            play_sound(0x5F, 0xFFFFFFFF);
         }
         cursor = screen->cursor;
         cursor->x = !screen->answerNo ? gLangSpriteAttr[gSys.lang * 2] : gLangSpriteAttr[gSys.lang * 2 + 1];
@@ -1695,14 +1695,14 @@ void textbox_step(struct FormatScreen *screen)
             gBgRequestPtr->win0On = 1;
             screen->window.closing = 1;
             screen->window.step = 7;
-            set_slot_value(0x60, 0xFFFFFFFF);
+            play_sound(0x60, 0xFFFFFFFF);
             if (screen->answerNo)
                 screen->task.state = FORMAT_CLOSE;
         }
         else if (gSys.keys[0].pressed & KEY_LEFT_RIGHT)
         {
             screen->answerNo ^= 1;
-            set_slot_value(0x5F, 0xFFFFFFFF);
+            play_sound(0x5F, 0xFFFFFFFF);
         }
         cursor = screen->cursor;
         cursor->x = !screen->answerNo ? gLangSpriteAttr[gSys.lang * 2] : gLangSpriteAttr[gSys.lang * 2 + 1];

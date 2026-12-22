@@ -99,7 +99,7 @@ void pair_state_80_start(struct Room *obj)
     obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->timer26E = 0;
     obj->timer272 = 0x1E;
-    set_slot_value(0x3C, -1);
+    play_sound(0x3C, -1);
 }
 
 /* One frame of B's states 0x80-0x8F (0x80-0x87 and 0x88-0x8F run the same steps): in the first four states
@@ -289,7 +289,7 @@ void pair_b_state_80_8f(struct Room *obj)
         a2 = *slotA;
         obj_set_id(a2, a2->index == 0 ? 0x1066 : 0x1084);
         obj->timer26E = 0x3C;
-        set_slot_value((*slotA)->index == 0 ? 0xF0 : 0xFE, entry);
+        play_sound((*slotA)->index == 0 ? 0xF0 : 0xFE, entry);
         break;
     }
     case 0x86:
@@ -392,5 +392,5 @@ void pair_b_state_80_8f(struct Room *obj)
     }
 
     if (--obj->timer272 == 0)
-        set_slot_value(0xD6, -1);
+        play_sound(0xD6, -1);
 }

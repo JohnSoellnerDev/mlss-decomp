@@ -261,7 +261,7 @@ u32 obj_behavior_e0e0(struct TransObj *obj, struct TileRing *ctx, u32 unused2, u
         obj_release_sprite(obj);
         return TRANS_KEEP;
     case TRANS_MSG_LEVEL_END:
-        set_slot_value(SE_E0E0_TRIGGER, -1);
+        play_sound(SE_E0E0_TRIGGER, -1);
         obj->state = E0E0_TRIGGERED;
         return TRANS_KEEP;
     }

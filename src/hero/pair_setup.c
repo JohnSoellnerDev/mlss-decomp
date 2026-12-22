@@ -25,7 +25,7 @@
 #define HERO_A_WALK_ANIM 0x2027
 #define HERO_B_WALK_ANIM 0x2056
 
-// Sound played (set_slot_value queues it) when a hero goes back to hero_random_walk.
+// Sound played (play_sound queues it) when a hero goes back to hero_random_walk.
 #define SOUND_PAIR_END 0x3F
 
 #define FLEE (gWorkBuf->flee)
@@ -188,7 +188,7 @@ void pair_end_heroes(struct Actor *obj)
         obj->arcHeight = obj->baseZ / 0x100 + 0xe;
         set_motion_offsets(obj, 0x200);
     }
-    set_slot_value(0x2b, -1);
+    play_sound(0x2b, -1);
     obj->state = hero_motion_done;
 }
 
@@ -296,7 +296,7 @@ void pair_finish_handle(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
     }
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    set_slot_value(0x2e, -1);
+    play_sound(0x2e, -1);
     if (ACTOR_ACTIVE(obj))
     {
         obj->motionStart = MOTION_RATE(FLEE.stumbleFrames + rand_below(3, mt19937_next()) * FLEE.stumbleStep);
@@ -315,9 +315,9 @@ static inline void hero_play_anim(struct Actor *obj, u32 anim)
 }
 
 // Plays sound `id` at the current volume.
-static inline void play_sound(u32 id)
+static inline void play_sound_default(u32 id)
 {
-    set_slot_value(id, -1);
+    play_sound(id, -1);
 }
 
 // State after pair_finish_handle: runs the motion, dropping a coin (spawn_fall_particle) every
@@ -366,7 +366,7 @@ void pair_repeat_countdown(struct Actor *obj)
         obj->work.flee.frames = 0;
         obj->motionStart = 0;
         obj->state = hero_random_walk;
-        play_sound(SOUND_PAIR_END);
+        play_sound_default(SOUND_PAIR_END);
     }
 }
 
@@ -444,7 +444,7 @@ void spawn_fall_particle(struct Actor *obj)
         head = obj->child->node->chain;
         coin->next = head->next;
         head->next = coin;
-        set_slot_value(0x2C, -1);
+        play_sound(0x2C, -1);
     }
 }
 
@@ -491,7 +491,7 @@ void hero_random_walk_reset(struct Actor *obj)
     obj->work.flee.frames = 0;
     obj->motionStart = 0;
     obj->state = hero_random_walk;
-    set_slot_value(0x3F, -1);
+    play_sound(0x3F, -1);
 }
 
 /* Waits for the actor to leave its hold (flag 0x20 in flags79). Then releases its pose and, when it was

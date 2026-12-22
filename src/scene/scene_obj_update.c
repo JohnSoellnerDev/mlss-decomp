@@ -343,14 +343,14 @@ void scene_obj_update(struct Room *obj)
                 {
                     if (obj_compare_depth(obj->subA, obj->subB) == 0)
                     {
-                        set_slot_value(!ROOM_LUIGI_LEADS(obj) ? 0x1B : 9, -1);
+                        play_sound(!ROOM_LUIGI_LEADS(obj) ? 0x1B : 9, -1);
                         swap_sub_pair(obj, 0);
                     }
                 }
                 else
                 {
                     if (obj->leftBro == 0x1F)
-                        set_slot_value(!ROOM_LUIGI_LEADS(obj) ? 0x1B : 9, -1);
+                        play_sound(!ROOM_LUIGI_LEADS(obj) ? 0x1B : 9, -1);
                     else if (obj->subB->u.bro.slot->savedPosB[0] != -1)
                     {
                         obj->subB->u.bro.slot->listPos[0] = obj->subB->u.bro.slot->savedPosB[0];
@@ -372,7 +372,7 @@ void scene_obj_update(struct Room *obj)
             if (!obj->inAction)
             {
                 set_object_mode(obj, 2, 8, 0, 0xFFFF, 0xFFFF);
-                set_slot_value(0x54, -1);
+                play_sound(0x54, -1);
                 obj->phase = ROOM_MENU;
             }
             else

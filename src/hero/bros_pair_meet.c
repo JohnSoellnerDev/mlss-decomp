@@ -52,7 +52,7 @@ void hero_a_go_to_partner(struct Actor *body)
         body->motionSpeed = 0x199;
         body->sprite->animSpeed = 0x19;
     }
-    set_slot_value(0x3F, -1);
+    play_sound(0x3F, -1);
     if (ACTOR_ACTIVE(heroBody))
     {
         x = partner->baseX / 0x100 + partner->ofsX - 0x20;
@@ -114,7 +114,7 @@ void hero_a_begin_slow_step(struct Actor *body)
     if (hero->body.flags.motion.done)
     {
         set_cur_flags_both(0x40000000);
-        set_slot_value(0x7C, -1); /* plays sound 0x7C */
+        play_sound(0x7C, -1); /* plays sound 0x7C */
         if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(body_a, 1, 0x2024, 0);
@@ -208,7 +208,7 @@ void hero_a_link_to_partner(struct Actor *body)
     state_stack_advance_progress(body_a);
     if (hero->body.flags.motion.done)
     {
-        set_slot_value(0x7E, -1);
+        play_sound(0x7E, -1);
         hero->body.statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, partner, 0, 0,
@@ -323,7 +323,7 @@ void hero_a_link_to_partner_b(struct Actor *body)
     state_stack_advance_progress(body_a);
     if (hero->body.flags.motion.done)
     {
-        set_slot_value(0x7D, -1);
+        play_sound(0x7D, -1);
         hero->body.statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, partner, 0, 0,
@@ -471,7 +471,7 @@ void hero_b_go_to_partner(struct Actor *body)
         body->motionSpeed = 0x199;
         body->sprite->animSpeed = 0x19;
     }
-    set_slot_value(0x3F, -1);
+    play_sound(0x3F, -1);
     if (ACTOR_ACTIVE(&hero_b->body))
     {
         x = partner->baseX / 0x100 + partner->ofsX - 0x28;
@@ -530,7 +530,7 @@ void hero_b_begin_slow_step(struct Actor *body)
     if (hero_b->body.flags.motion.done)
     {
         set_cur_flags_both(0x40000000);
-        set_slot_value(0x7C, -1);
+        play_sound(0x7C, -1);
         if (ACTOR_ACTIVE(&hero_b->body))
         {
             sprite_set_action(body_b, 1, 0x2053, 0);
@@ -620,7 +620,7 @@ void hero_b_link_to_partner(struct Actor *body)
     state_stack_advance_progress(heroBody);
     if (hero->body.flags.motion.done)
     {
-        set_slot_value(0x7E, -1);
+        play_sound(0x7E, -1);
         hero->body.statusArg.bits.value = 0;
         heroBody->statusExtra = 0x100;
         resolve_contact_action(heroBody, partner, 0, 0,
@@ -724,7 +724,7 @@ void hero_b_link_to_partner_b(struct Actor *body)
     state_stack_advance_progress(heroBody);
     if (hero->body.flags.motion.done)
     {
-        set_slot_value(0x7D, -1);
+        play_sound(0x7D, -1);
         hero->body.statusArg.bits.value = 0;
         heroBody->statusExtra = 0x100;
         resolve_contact_action(heroBody, partner, 0, 0,

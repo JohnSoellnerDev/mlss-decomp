@@ -60,7 +60,7 @@ void spawn_child_at_base(struct Actor *obj)
         start_motion(child);
         child->drawGroup = obj->drawGroup;
         child->state = settle_to_owner_data;
-        set_slot_value(0x10B, -1);
+        play_sound(0x10B, -1);
         obj->state = pose_action0_then_idle;
     }
 }
@@ -143,7 +143,7 @@ void slide_step(struct Actor *obj)
     obj->timer++;
     if (obj->timer > obj->work.arc.frames)
     {
-        set_slot_value(0xCC, -1);
+        play_sound(0xCC, -1);
         part = obj->part;
         effect_spawn_at(0x226E, HOME_PX(part), obj);
         /* the object the part embeds at +8 */
@@ -175,7 +175,7 @@ void wait_timer_then_settle(struct Actor *obj)
             obj->motionSpeed = 0x400;
             obj->motionStart = 0;
             start_motion(obj);
-            set_slot_value(0xD3, -1);
+            play_sound(0xD3, -1);
             obj->state = notify_when_index_zero;
         }
     }
@@ -292,7 +292,7 @@ void hover_bob_step(struct Actor *obj)
     {
         if (obj->owner->mode.bits.side != SIDE_HERO)
         {
-            set_slot_value(0xD3, none);
+            play_sound(0xD3, none);
             sprite_set_action(obj, 4, 0, 0);
             obj->sprite->rotation = reset;
         }
@@ -301,10 +301,10 @@ void hover_bob_step(struct Actor *obj)
             obj->work.vars[1] = reset;
             if (--obj->work.vars[0] > 0)
             {
-                set_slot_value(0x10E, none);
+                play_sound(0x10E, none);
                 return;
             }
-            set_slot_value(0xD3, none);
+            play_sound(0xD3, none);
             sprite_set_action(obj, 4, 0, 0);
             obj->sprite->rotation = reset;
         }
@@ -330,7 +330,7 @@ void settle_to_data_target(struct Actor *obj)
         obj->motionSpeed = 0x500;
         obj->motionStart = 0;
         start_motion(obj);
-        set_slot_value(0x8B, -1);
+        play_sound(0x8B, -1);
         obj->state = link_owner_then_wait;
     }
 }
@@ -582,7 +582,7 @@ void spawn_orbit_chain(struct Actor *obj)
         break;
     }
     obj->targetX = 0x1E;
-    set_slot_value(0x5E, -1);
+    play_sound(0x5E, -1);
 }
 
 /* One step of the rotating duo: two arms (obj->child->child->child and its child) orbit on the sine and
@@ -761,8 +761,8 @@ void spawn_child_chain(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 5, 0, 0);
-        set_slot_value(0x116, -1);
-        set_slot_value(0xD5, -1);
+        play_sound(0x116, -1);
+        play_sound(0xD5, -1);
         effect_spawn_at(0x22E8, HOME_PX(obj->part), obj);
         chainLen = &obj->work.vars[0];
 
@@ -1045,7 +1045,7 @@ s32 lookup_then_slide(struct Actor *obj, struct Actor *partner, s32 kind)
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 0;
-        set_slot_value(0xA7, -1);
+        play_sound(0xA7, -1);
         obj->state = settle_to_data_target;
         result = 0;
     }
@@ -1062,7 +1062,7 @@ void notify_when_index_zero(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        set_slot_value(0x10E, -1);
+        play_sound(0x10E, -1);
         obj->state = start_slide_to_owner;
     }
 }
@@ -1076,7 +1076,7 @@ s32 lookup_then_notify(struct Actor *obj, struct Actor *partner, s32 kind)
     if (found == 0)
     {
         obj->state = prepare_slide_timing;
-        set_slot_value(0xAD, -1);
+        play_sound(0xAD, -1);
         return 0;
     }
     return found;
@@ -1087,7 +1087,7 @@ s32 lookup_then_notify(struct Actor *obj, struct Actor *partner, s32 kind)
 s32 notify_effect_unlink_finish(struct Actor *obj, struct Actor *partner, s32 kind)
 {
     struct ActorPart *part;
-    set_slot_value(0xAD, -1);
+    play_sound(0xAD, -1);
     part = obj->owner->part;
     effect_spawn_at(0x226E, HOME_PX(part), obj);
     partner_link_update(obj, obj->owner, 0xFF);

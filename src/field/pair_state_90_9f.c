@@ -80,7 +80,7 @@ void pair_state_90_start(struct Room *obj)
     prio = 8;
     *spr = prio;
     a->animSpeed = prio;
-    set_slot_value(0x157, -1);
+    play_sound(0x157, -1);
 }
 
 /* Sets up a pair of linked parts (obj->subA left, obj->subB right) when the pair
@@ -127,7 +127,7 @@ void pair_start_linked_parts(struct Room *obj)
     obj_set_id(obj->subA, 0x1034);
     obj->subB->state = 4;
     obj_set_id(obj->subB, 0x1040);
-    set_slot_value(0x87, -1);
+    play_sound(0x87, -1);
 }
 
 extern const u16 gTableEntries90[];
@@ -173,7 +173,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
                     if (obj->timer26E == 0x3B)
                     {
                         sound_stop_song(obj->subB->index == 0 ? 0x157 : 0x87);
-                        set_slot_value(obj->subB->index == 0 ? 0x158 : 0x156, -1);
+                        play_sound(obj->subB->index == 0 ? 0x158 : 0x156, -1);
                     }
                 }
             }
@@ -193,7 +193,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
             obj->subA->action++;
             OBJ_CALL(*slotB, syncFacing, 1);
             (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            set_slot_value((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
+            play_sound((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         }
         break;
     }
@@ -230,7 +230,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
         partA = *slotA;
         partA->animSpeed = partA->sprite->animSpeed = obj->animSpeed;
         obj_init_motion(*slotA, 0x52C, 0x75, -1);
-        set_slot_value((*slotA)->index == 0 ? 0x11 : 0x23, -1);
+        play_sound((*slotA)->index == 0 ? 0x11 : 0x23, -1);
         break;
     }
     case 0x93:
@@ -298,7 +298,7 @@ void pair_b_state_90_9f_step(struct Room *obj)
             (*slotB)->action++;
             obj->timer26E = 0x3C;
             sound_stop_song((*slotB)->index == 0 ? 0x9C : 0x9A);
-            set_slot_value((*slotA)->index == 0 ? 0xF0 : 0xFE, -1);
+            play_sound((*slotA)->index == 0 ? 0xF0 : 0xFE, -1);
         }
         break;
     }

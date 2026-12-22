@@ -493,7 +493,7 @@ void state_result_wait_confirm(struct TaskNode *owner)
     {
         if (gWorld->fig[0]->body.mode.bits.side == 1 && owner->timer == 0x5A)
         {
-            set_slot_value(0x79, -1);
+            play_sound(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
             copy_map_rect_add(gWorld->tileWindow, 1, 7, 5, 7, 6, LANG_LABELS(0, 0), 0x8000);
         }
@@ -509,7 +509,7 @@ void state_result_wait_confirm(struct TaskNode *owner)
     {
         if (owner->timer == 0x28)
         {
-            set_slot_value(0x79, -1);
+            play_sound(0x79, -1);
             obj_apply_world_mode(gWorld->fig[0]);
             if (gWorld->fig[0]->id == PART_ID_MARIO)
                 banner_tiles = LANG_LABELS(0, 0);
@@ -1046,9 +1046,9 @@ void state_tally_hero_stats(struct TaskNode *owner)
         task = task_create_list_4c(state_sprite_park, gWorld->panelSprite);
         task->timer = 0x46;
         if (partyIdx != 0)
-            set_slot_value(0x7B, -1);
+            play_sound(0x7B, -1);
         else
-            set_slot_value(0x7A, -1);
+            play_sound(0x7A, -1);
         task = task_create_list_4c(state_draw_pose_digits, NULL);
         task->x = owner->x;
         task->data = owner->data;
@@ -1219,7 +1219,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
         sound_stop_song(0x36);
         if (gSys.keys[1].pressed & 1)
         {
-            set_slot_value(0x79, -1);
+            play_sound(0x79, -1);
             owner->timer++;
         }
     }
@@ -1277,7 +1277,7 @@ void state_hero_entry_timeline(struct TaskNode *owner)
             fig->body.sprite->flags.bits.mode = ANIM_LOOP;
         }
         owner->fn = state_scroll_entry_to_focus;
-        set_slot_value(0x162, -1);
+        play_sound(0x162, -1);
     }
 }
 
@@ -1331,12 +1331,12 @@ void state_select_pose(struct TaskNode *owner)
 
     if (gSys.keys[1].fired & DPAD_UP)
     {
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
         row--;
     }
     if (gSys.keys[1].fired & DPAD_DOWN)
     {
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
         row++;
     }
     if (row < 0)
@@ -1388,7 +1388,7 @@ void state_select_pose(struct TaskNode *owner)
         if (arrows->sprite->anim != 0)
             sprite_set_action(arrows, 0, 0, 0);
         sprite_set_action(cursor, 6, 0, 0);
-        set_slot_value(0x60, -1);
+        play_sound(0x60, -1);
         owner->fn = state_show_hero_panel;
     }
 }
@@ -1570,7 +1570,7 @@ void state_show_hero_panel(struct TaskNode *owner)
         sprite_set_action(cursor, 7, 0, 0);
         owner->timer = 0;
         owner->fn = state_digit_input_wait;
-        set_slot_value(0x123, -1);
+        play_sound(0x123, -1);
     }
 }
 
@@ -1631,14 +1631,14 @@ void state_digit_input_wait(struct TaskNode *owner)
     if (gSys.keys[1].pressed & A_BUTTON)
     {
         owner->y = 1;
-        set_slot_value(0x60, -1);
+        play_sound(0x60, -1);
         owner->fn = state_fx_step_counter;
     }
     else if (gSys.keys[1].pressed & B_BUTTON)
     {
         sprite_set_action(cursor, 6, 0, 0xB);
         cursor->sprite->animSpeed = 0xF0;
-        set_slot_value(0x61, -1);
+        play_sound(0x61, -1);
         owner->fn = state_obj_anim_5_when_active;
         sound_stop_song(0x123);
     }
@@ -1741,7 +1741,7 @@ static inline void fig_sprite_action(struct ActorPart *fig, u32 action)
 }
 
 /* Owner state after the points are tallied: counts owner->timer up to 0x2C, starting song 0x79
- * (set_slot_value queues a song at a volume) at 0x20. Then stops the song, puts the figure (if
+ * (play_sound queues a song at a volume) at 0x20. Then stops the song, puts the figure (if
  * it is idle) back into its standing action, makes its sprite visible again and waits for the
  * object to go active (state_wait_obj_active). */
 void state_entry_countdown(struct TaskNode *owner)
@@ -1751,7 +1751,7 @@ void state_entry_countdown(struct TaskNode *owner)
     if (owner->timer <= 0x2B)
     {
         if (owner->timer == 0x20)
-            set_slot_value(0x79, -1);
+            play_sound(0x79, -1);
         owner->timer++;
     }
     else
@@ -1975,7 +1975,7 @@ void state_build_hero_sprites(struct TaskNode *owner)
     }
     gWorld->ringObj = orbit;
     owner->fn = state_orbit_sprites;
-    set_slot_value(0x3E, -1);
+    play_sound(0x3E, -1);
 }
 
 /* Spreads the chain's twelve nodes on a circle around the focus object; the radius grows by 6
@@ -2091,7 +2091,7 @@ void state_menu_open_wait(struct TaskNode *owner)
         }
         if (!gWorld->turnFlags.bits.menuOpen)
         {
-            slot_reset(1);
+            music_stop(1);
             partyIndex = ~gWorld->fig[0]->id;
             member = &gParty->bros[partyIndex];
             member->hp = gWorld->slots[partyIndex + HERO_SLOT_A]->hp;
@@ -2302,7 +2302,7 @@ void state_marker_show(struct TaskNode *owner)
         marker->flags.bits.mode = ANIM_HOLD_LAST;
         owner->timer = gClaimKindTable[3];
         owner->fn = state_marker_reset;
-        set_slot_value(gWorld->soloCount ? 0xFD : 0xEF, -1);
+        play_sound(gWorld->soloCount ? 0xFD : 0xEF, -1);
     }
 }
 
@@ -2352,7 +2352,7 @@ void state_marker_place_hero(struct TaskNode *owner)
         marker->flags.bits.mode = ANIM_HOLD_LAST;
         owner->timer = gClaimKindTable[1];
         owner->fn = state_marker_reset_then_text;
-        set_slot_value(0x29, -1);
+        play_sound(0x29, -1);
     }
 }
 
@@ -2398,7 +2398,7 @@ void state_marker_text_place(struct TaskNode *owner)
         y = (body->baseY - body->baseZ) / 0x100;
         marker->y = body->ofsY + y - body->ofsZ;
         marker->flags.bits.mode = ANIM_HOLD_LAST;
-        set_slot_value(0x155, -1);
+        play_sound(0x155, -1);
         owner->timer = 0x40;
         enter_task_state(owner, state_marker_reset_then_anim);
     }
@@ -2432,7 +2432,7 @@ void state_marker_gfx_place(struct TaskNode *owner)
         marker->flags.bits.mode = ANIM_HOLD_LAST;
         owner->timer = gClaimKindTable[0];
         owner->fn = state_hero_anim_notify;
-        set_slot_value(0x28, -1);
+        play_sound(0x28, -1);
     }
 }
 
@@ -2455,7 +2455,7 @@ void state_hero_anim_notify(struct TaskNode *owner)
         sprite_set_action(hero, 3, gWorld->brosCount ? 0x2067 : 0x2038, 0);
         hero->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner->fn = state_hero_anim_when_active;
-        set_slot_value(gWorld->brosCount ? 0x102 : 0xE9, -1);
+        play_sound(gWorld->brosCount ? 0x102 : 0xE9, -1);
     }
 }
 
@@ -2474,7 +2474,7 @@ void state_hero_anim_when_active(struct TaskNode *owner)
         sprite_set_action(body, 3, 0, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         owner->fn = state_hero_sprite_check;
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
     }
 }
 
@@ -2569,7 +2569,7 @@ void state_menu_slide_in(struct TaskNode *owner)
             menu->flags.bits.mode = ANIM_HOLD_LAST;
             owner->timer = 0x60;
             owner->fn = state_menu_alloc_scene;
-            set_slot_value(0x8B, -1);
+            play_sound(0x8B, -1);
         }
     }
 }
@@ -2614,7 +2614,7 @@ void state_menu_scroll_wait(struct TaskNode *owner)
     }
     else
     {
-        set_slot_value(gWorld->ko.bits.hero ? 0xFA : 0xE8, -1);
+        play_sound(gWorld->ko.bits.hero ? 0xFA : 0xE8, -1);
         owner->timer = 0x28;
         owner->fn = state_menu_scroll_begin;
     }
@@ -2745,7 +2745,7 @@ void state_hero_anim_then_notify(struct TaskNode *owner)
         sprite_set_action(&gWorld->slots[gWorld->soloCount + HERO_SLOT_A]->body, 2, 0, 0);
         owner->timer = 0x20;
         enter_task_state(owner, state_marker_gfx_place);
-        set_slot_value(gWorld->soloCount ? 0x103 : 0xF3, -1);
+        play_sound(gWorld->soloCount ? 0x103 : 0xF3, -1);
     }
 }
 
@@ -2954,7 +2954,7 @@ void state_map_copy_and_list(struct TaskNode *owner)
     copy_map_rect_add(gWorld->tileWindow, 0, 0xC, 5, 6, 0xC, MAP_TABLE_ENTRY(gGlyphIndexTable[0x26]), 0x9200);
     gWorld->listOut = list_add_task(&gWorld->lateTasks, state_init_map_tiles);
     owner->fn = state_hero_entry_timeline;
-    set_slot_value(0x36, -1);
+    play_sound(0x36, -1);
 }
 
 // State handler: draws the owner's index as a number, left-aligned 8 pixels right of and 8 pixels above
@@ -3042,7 +3042,7 @@ void state_effect_release(struct TaskNode *owner)
     gWorld->params->result = BATTLE_WON;
     set_mark_callbacks();
     release_slot_objects();
-    set_slot_target(1, 0xB, -1);
+    music_play(1, 0xB, -1);
     owner->fn = state_play_result_effects;
     set_cur_flags_pending(0x400000);
 }

@@ -1165,7 +1165,7 @@ u32 set_ramp0_if_zero(void *ctx, void *unused, u32 *rec)
     return 1;
 }
 
-/* Script command for the sound slots. Op 0 sets the slot's value to -1 (set_slot_value(id, -1)),
+/* Script command for the sound slots. Op 0 sets the slot's value to -1 (play_sound(id, -1)),
    op 1 stops song args[0] (or every song when it is 0), and op 2 waits while the sound args[0]
    is playing: then it is run again and returns 0. Returns 1 to carry on
    with the script. */
@@ -1176,7 +1176,7 @@ u32 slot_value_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
     switch (op)
     {
     case 0:
-        set_slot_value(*args, -1);
+        play_sound(*args, -1);
         break;
     case 1:
         if (*args != 0)
@@ -1215,17 +1215,17 @@ u32 set_slot_param(void *ctx, void *unused, u32 *args)
         {
             args[2] = -1;
         }
-        set_slot_target(args[0], args[1], args[2]);
+        music_play(args[0], args[1], args[2]);
         break;
     case 1:
         if (args[2] == 2)
         {
             args[2] = -1;
         }
-        slot_set_mode(args[0], args[2], args[1]);
+        music_resume(args[0], args[2], args[1]);
         break;
     case 2:
-        set_slot_fields(args[0], args[2], args[1]);
+        music_set_volume(args[0], args[2], args[1]);
         break;
     case 3:
         set_slot_fields_45(args[0], args[2], args[1]);
@@ -1245,16 +1245,16 @@ u32 slot_target_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
     switch (op)
     {
     case 0:
-        set_slot_target(args[0], args[1], -1);
+        music_play(args[0], args[1], -1);
         break;
     case 1:
-        set_slot_target(args[0], args[1], 0xFF);
+        music_play(args[0], args[1], 0xFF);
         break;
     case 2:
-        set_slot_fields(args[0], 0xFF, args[1]);
+        music_set_volume(args[0], 0xFF, args[1]);
         break;
     case 3:
-        set_slot_fields(args[0], 0, args[1]);
+        music_set_volume(args[0], 0, args[1]);
         break;
     case 4:
     {
@@ -1264,10 +1264,10 @@ u32 slot_target_cmd(void *ctx, struct ScriptThread *thread, u32 *args)
         {
         case 0:
         case 1:
-            slot_reset(*args);
+            music_stop(*args);
             break;
         case 2:
-            if ((u8)slot_bit_test(*args) != 0)
+            if ((u8)music_is_playing(*args) != 0)
             {
                 thread->pc = thread->cmdStart;
                 return 0;

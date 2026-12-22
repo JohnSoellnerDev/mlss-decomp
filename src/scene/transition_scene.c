@@ -710,7 +710,7 @@ void transition_exit(struct TransScene *scene, u32 task)
     struct CamObj *cam;
 
     scene->task.vtable = gClassE420;
-    slot_reset(0);
+    music_stop(0);
     set_irq_callback(2, NULL);
     REG_IME = 0;
     REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
@@ -1095,7 +1095,7 @@ s32 transition_scene_step(struct TransScene *game)
             {
                 struct TransObj *dead;
 
-                set_slot_value(0x51, -1);
+                play_sound(0x51, -1);
                 cam_start_scroll_to(game->cam, 0x10000);
                 dead = game->objects[i];
                 if (dead != NULL)
@@ -1314,7 +1314,7 @@ u32 obj_command(struct TransObj *obj, struct TileRing *ground, u16 gravity, stru
             slotTable = gSlotTable;
             random = mt19937_next();
             slotIndex = rand_below(0x24, random);
-            set_slot_value(slotTable[slotIndex], -1);
+            play_sound(slotTable[slotIndex], -1);
         }
         obj->speedY = 0xFC18;
         obj->state = 2;
@@ -1356,7 +1356,7 @@ u32 obj_step_by_state(struct TransObj *obj, struct TileRing *ground, s16 gravity
         }
         if (obj->u.hero.flags & CHAR_FLAG_JUMP_HELD)
         {
-            set_slot_value(0x2F, -1);
+            play_sound(0x2F, -1);
             obj->speedY = -gHblankFxState->jumpSpeed;
             obj->state = 3;
         }
@@ -1539,7 +1539,7 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileRing *ground, u16 gravity,
             {
                 /* landed: hide the marker, play the thud, show the landing sprite */
                 obj->u.drop.shadow->flags.bits.refresh = 1;
-                set_slot_value(0x44, -1);
+                play_sound(0x44, -1);
                 sprite = obj_get_sprite(obj);
                 sprite->priority.bits.prio0 = obj->priority - 1;
                 obj_get_sprite(obj)->priority.bits.prio1 = obj->priority - 1;
@@ -1686,7 +1686,7 @@ u32 obj_cmd_follow_b(struct TransObj *obj, struct TileRing *groundCoord, u16 gra
             if (obj->pos.y > obj->u.drop.groundY)
             {
                 obj->u.drop.shadow->flags.bits.refresh = 1;
-                set_slot_value(0x44, -1);
+                play_sound(0x44, -1);
                 obj->u.drop.dust->flags.bits.refresh = 0;
                 obj->u.drop.timer = 20;
                 obj->state = FALL_LANDED;
@@ -2012,7 +2012,7 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 
         {
             if (obj_overlap_box(obj, gHblankFxState->heroA) == 0)
                 return 0;
-            set_slot_value(SE_PICKUP, -1);
+            play_sound(SE_PICKUP, -1);
             obj_step_pos18(gHblankFxState->score, 1);
             PICKUP_POP_OUT(obj, gHblankFxState->heroA, 0x13);
         }
@@ -2020,7 +2020,7 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileRing *ctx, u16 gravity, u32 
         {
             if (obj_overlap_box(obj, gHblankFxState->heroB) == 0)
                 return 0;
-            set_slot_value(SE_PICKUP, -1);
+            play_sound(SE_PICKUP, -1);
             obj_step_pos18(gHblankFxState->score, 1);
             PICKUP_POP_OUT(obj, gHblankFxState->heroB, 0x1D);
         }
@@ -2084,7 +2084,7 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileRing *ctx, u16 gravity, 
         {
             if (obj_overlap_box(obj, gHblankFxState->heroA) == 0)
                 return 0;
-            set_slot_value(SE_PICKUP, -1);
+            play_sound(SE_PICKUP, -1);
             obj_step_pos18(gHblankFxState->score, 1);
             PICKUP_POP_OUT(obj, gHblankFxState->heroA, 0x13);
         }
@@ -2092,7 +2092,7 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileRing *ctx, u16 gravity, 
         {
             if (obj_overlap_box(obj, gHblankFxState->heroB) == 0)
                 return 0;
-            set_slot_value(SE_PICKUP, -1);
+            play_sound(SE_PICKUP, -1);
             obj_step_pos18(gHblankFxState->score, 1);
             PICKUP_POP_OUT(obj, gHblankFxState->heroB, 0x1D);
         }
@@ -2340,7 +2340,7 @@ u32 obj_cmd_follow(struct TransObj *obj, struct TileRing *ground, u16 gravity, s
         obj_release_sprite(obj);
         break;
     case TRANS_MSG_LEVEL_END:
-        set_slot_value(0x59, -1);
+        play_sound(0x59, -1);
         obj->state = FOLLOW_TRIGGERED;
         break;
     default:
@@ -2988,7 +2988,7 @@ s32 transition_setup(struct TransStep *prevStep, struct TransScene *scene)
     pos.y -= scene->scroll.y;
     cam_setup_relative(scene->cam, &ref, &pos, 0x7E);
     cam_enable_scroll(scene->cam);
-    set_slot_target(0, 1, -1);
+    music_play(0, 1, -1);
     REG_IME = 0;
     REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
@@ -3256,7 +3256,7 @@ s32 transition_children_transition_step_d(struct TransLevelEndStep *step, struct
         if (step->fade <= 0x5000)
             break;
         scene_free_objects(scene);
-        slot_reset(0);
+        music_stop(0);
         if (++scene->level > 4)
         {
             REG_BUF_BLDY = 0;

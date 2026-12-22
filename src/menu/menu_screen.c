@@ -831,7 +831,7 @@ struct Credits *status_obj_init(struct Credits *obj, u8 kind, const u8 *tag)
     BG_PALETTE(0)[0] = 0;
     gSys.bgPalDirty |= 1;
     gSys.maySleep = 1;
-    slot_reset(0);
+    music_stop(0);
     frame_update();
     MEM_FILL(0, obj->sparks, 0xC0);
     gStatusScrollObj = heap_alloc2(sizeof(struct CreditsBands), 0, gTagIwramPtr, 1);
@@ -1204,13 +1204,13 @@ void status_obj_step_0a54(struct Credits *obj)
                     obj_release_slots(obj->sprites[obj->cue->a]);
                     break;
                 case CREDITS_START_MUSIC:
-                    set_slot_target(0, 0x28, -1);
+                    music_play(0, 0x28, -1);
                     break;
                 case CREDITS_STOP_MUSIC:
-                    slot_reset(0);
+                    music_stop(0);
                     break;
                 case CREDITS_FADE_MUSIC:
-                    set_slot_fields(0, 0, obj->cue->a);
+                    music_set_volume(0, 0, obj->cue->a);
                     break;
                 case CREDITS_FADE_IN:
                     obj->blend = CREDITS_BLEND_FADE_IN;
@@ -1454,7 +1454,7 @@ void status_obj_step_0a54(struct Credits *obj)
                     obj->sprites[obj->cue->a]->flags.bits.hold = 0;
                     break;
                 case CREDITS_PLAY_SOUND:
-                    set_slot_value(obj->cue->a, -1);
+                    play_sound(obj->cue->a, -1);
                     break;
                 case CREDITS_STOP_SOUND:
                     sound_stop_song(obj->cue->a);
@@ -1894,9 +1894,9 @@ void status_obj_step_0a54(struct Credits *obj)
             if (obj->sprites[i]->anim != 0)
             {
                 if (obj->sprites[i]->animTime / 16 == 1)
-                    set_slot_value(0xC6, -1);
+                    play_sound(0xC6, -1);
                 else if (obj->sprites[i]->animTime / 16 == gSlotBankTable[obj->sprites[i]->anim - 1])
-                    set_slot_value(0xC7, -1);
+                    play_sound(0xC7, -1);
                 if (obj->sprites[i]->flags.bits.animDone)
                     obj_load_record(obj->sprites[i], 0, 0, NULL, 0);
             }

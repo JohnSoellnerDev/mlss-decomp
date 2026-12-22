@@ -50,7 +50,7 @@ void hero_pair_place_mirror(struct Actor *body)
     gWorld->mode.bits.advance = (gParty->bros[0].hintHammer & 1) + (gParty->bros[0].advancedHammer & 1) * 2;
     heroA = &gWorld->slots[HERO_SLOT_A]->body;
     heroB = &gWorld->slots[HERO_SLOT_B]->body;
-    set_slot_value(0x53, -1);
+    play_sound(0x53, -1);
 
     /* hero B: back to its target, standing, facing by its span, finished */
     if (ACTOR_ACTIVE(heroB))
@@ -164,7 +164,7 @@ void hero_a_move_ba294(struct Actor *body)
     if (!heroA->flags.motion.done)
         return;
 
-    set_slot_value(0x7E, -1);
+    play_sound(0x7E, -1);
     if (ACTOR_ACTIVE(heroA))
     {
         sprite_set_action(heroA, 9, 0x2024, 0);
@@ -179,7 +179,7 @@ void hero_a_move_ba294(struct Actor *body)
     body->state = hero_pair_anim_start;
 }
 
-/* Hero pair state: once hero A's animation has finished, sets slot 0xAF (set_slot_value), starts
+/* Hero pair state: once hero A's animation has finished, sets slot 0xAF (play_sound), starts
    A's action 2 of 0x2033 and B's action 7 of 0x2062 (each only while active, sprite mode 1) and
    goes on to hero_b_sprite_fx_partner_target. */
 void hero_pair_anim_start(struct Actor *body)
@@ -189,7 +189,7 @@ void hero_pair_anim_start(struct Actor *body)
 
     if (body_a->sprite->flags.bits.animDone)
     {
-        set_slot_value(0xAF, -1);
+        play_sound(0xAF, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 2, 0x2033, 0);
@@ -205,7 +205,7 @@ void hero_pair_anim_start(struct Actor *body)
 }
 
 /* State after hero_pair_anim_start: once hero B's animation has finished, plays sound 0x7E
-   (set_slot_value), spawns effect 0 at B's feet, switches B to action 8 of 0x2062 and sends
+   (play_sound), spawns effect 0 at B's feet, switches B to action 8 of 0x2062 and sends
    it towards the partner's spot (8 to its left, height 8) at speed 0x200, then goes on to
    hero_b_active_link_partner. */
 void hero_b_sprite_fx_partner_target(struct Actor *body)
@@ -215,7 +215,7 @@ void hero_b_sprite_fx_partner_target(struct Actor *body)
 
     if (body_b->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x7E, -1);
+        play_sound(0x7E, -1);
         /* positions are 24.8 fixed point */
         effect_spawn_at(0, POS_PX(body_b), body_b);
         if (ACTOR_ACTIVE(body_b))
@@ -248,7 +248,7 @@ void hero_b_active_link_partner(struct Actor *body)
     step_motion(body_b);
     if (body_b->flags.motion.done)
     {
-        set_slot_value(0x63, -1);
+        play_sound(0x63, -1);
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
         resolve_contact_action(body_b, partner, 0, 0,

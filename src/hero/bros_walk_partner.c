@@ -44,7 +44,7 @@ void hero_a_active_copy_pos_fx(struct Actor *body)
     body_b->posZ = body_a->posZ - (0x1E << 8);
     if (hero_a->body.flags.motion.done)
     {
-        set_slot_value(0x8E, -1);
+        play_sound(0x8E, -1);
         body_b->posX = body_a->posX;
         body_b->posY = body_a->posY;
         body_b->posZ = body_a->posZ;
@@ -187,7 +187,7 @@ void hero_a_walk_to_partner_then_pair(struct Actor *body)
 
     if (step_reached(body_a, PATH_END))
     {
-        set_slot_value(0x55, -1);
+        play_sound(0x55, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 7, 0x2030, 0);
@@ -227,7 +227,7 @@ void hero_pair_place_action_both(struct Actor *obj)
             body_b->state = NULL;
             start_action_4(body_b);
         }
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             data = body_a->part;
@@ -292,7 +292,7 @@ void hero_b_active_start_step(struct Actor *body)
     if (body_b->flags.motion.done)
     {
         effect_spawn_at(0x2F7D, POS_PX(body_a), body_a);
-        set_slot_value(0x54, -1);
+        play_sound(0x54, -1);
         if (ACTOR_ACTIVE(body_b))
         {
             START_PATH(body_b, 20);
@@ -408,7 +408,7 @@ void hero_pair_follow_step(struct Actor *body)
     if (body_a->posZ / 0x100 < zLimit)
     {
         if (body_b->sprite->scaleY == 0x100)
-            set_slot_value(0x7C, -1);
+            play_sound(0x7C, -1);
         body_b->sprite->scaleY = DIV(body_a->posZ, zLimit);
     }
 
@@ -443,7 +443,7 @@ void hero_pair_follow_step(struct Actor *body)
     if (!body_a->flags.motion.done)
         return;
 
-    set_slot_value(0x30, -1);
+    play_sound(0x30, -1);
     if (ACTOR_ACTIVE(body_a))
     {
         place_targets(body_a, partner->baseX / 0x100 + partner->ofsX - 8,
@@ -495,7 +495,7 @@ void hero_a_link_to_partner_fx(struct Actor *body)
     }
     if (body_a->flags.motion.done)
     {
-        set_slot_value(0x63, -1);
+        play_sound(0x63, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 0xC, 0x2030, 0);
@@ -548,7 +548,7 @@ void hero_a_active_set_targets(struct Actor *body)
     state_stack_advance_progress(body_a);
     if (hero_a->body.flags.motion.done)
     {
-        set_slot_value(0x30, -1);
+        play_sound(0x30, -1);
         if (ACTOR_ACTIVE(&hero_a->body))
         {
             place_targets(body_a, (body_a->baseX / 0x100) + body_a->ofsX - 0x3C,
@@ -576,7 +576,7 @@ void hero_a_active_fx_mirror(struct Actor *body)
     step_motion(body_a);
     if (hero_a->body.flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(&hero_a->body))
         {
@@ -599,7 +599,7 @@ void hero_pair_place_finish_sprite(struct Actor *body)
 
     if (body_a->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
         if (ACTOR_ACTIVE(&hero_b->body))
         {
             HERO_WALK_HOME(body_b, 0x400);
@@ -620,7 +620,7 @@ void hero_a_on_partner(struct Actor *body)
     struct Actor *partner = body->owner;
     s32 arcHeight;
 
-    set_slot_value(0x62, -1);
+    play_sound(0x62, -1);
     effect_spawn_at(0x2F9E, POS_PX(body_a), body_a);
     if (ACTOR_ACTIVE(&hero_a->body))
     {
@@ -802,7 +802,7 @@ void hero_a_step_threshold_c16c(struct Actor *body)
     body->state = hero_a_sprite_set_targets;
 }
 
-/* State: once hero A's animation ends, plays sound 0x2B (set_slot_value queues a song) and, while A
+/* State: once hero A's animation ends, plays sound 0x2B (play_sound queues a song) and, while A
    is on the field, starts an arcing jump to 60 pixels left of where it stands plus its own offset
    (ofsX, ofsY), at height 0, peaking 40 pixels above its current height (speed 0x500), with
    action 0xA (art 0x2030) in sprite mode 0. The jump goes on in hero_a_step_stage_fx. */
@@ -813,7 +813,7 @@ void hero_a_sprite_set_targets(struct Actor *body)
 
     if (bodyA->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(&heroA->body))
         {
             place_targets(bodyA, (bodyA->baseX / 0x100) + bodyA->ofsX - 60,
@@ -855,7 +855,7 @@ void hero_a_step_stage_fx(struct Actor *body)
     }
     if (heroA->flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(heroA), heroA);
         if (ACTOR_ACTIVE(heroA))
         {
@@ -880,7 +880,7 @@ void active_targets_hero_pair_place_finish_b(struct Actor *body)
 
     if (body_a->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
 
         /* hero B */
         if (ACTOR_ACTIVE(&hero_b->body))
@@ -935,7 +935,7 @@ void hero_b_progress_end(struct Actor *obj)
     step_motion(body_b);
     if (hero_b->body.progress > 0x1FFF)
     {
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
         if (ACTOR_ACTIVE(&hero_b->body))
         {
             sprite_set_action(body_b, 1, 0x205F, 0);
@@ -1012,7 +1012,7 @@ void hero_b_on_object(struct Actor *body)
         ((gParty->bros[0].hintJump >> 1) & 1) + (((u32)gParty->bros[0].advancedJump >> 1) & 1) * 2;
     bodyA = &gWorld->slots[HERO_SLOT_A]->body;
     bodyB = &gWorld->slots[HERO_SLOT_B]->body;
-    set_slot_value(0x53, -1);
+    play_sound(0x53, -1);
 
     /* hero B: walk to the object, play the arrive action and rebuild */
     if (ACTOR_ACTIVE(bodyB))

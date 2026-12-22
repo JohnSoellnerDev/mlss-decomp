@@ -67,7 +67,7 @@ void map_view_map_obj_setup_sprites(struct Actor *obj)
         lower->drawGroup = obj->drawGroup;
         lower->sprite->scaleX = 0x10;
         lower->sprite->scaleY = 0x10;
-        set_slot_value(0xD3, -1);
+        play_sound(0xD3, -1);
     }
 }
 
@@ -156,7 +156,7 @@ void map_obj_begin_move(struct Actor *obj)
     start_motion(obj);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = map_obj_wait_index;
-    set_slot_value(0x11B, -1);
+    play_sound(0x11B, -1);
 }
 
 /* Waits for the object's motionLeft to reach 0. Then it moves on to map_obj_wait_ready and stops the
@@ -191,7 +191,7 @@ void map_obj_place_and_count(struct Actor *obj)
         obj->timer = obj->work.vars[2];
         obj->state = map_obj_count_down;
         effect_spawn_at(0x10E6, BASE_PX(obj), obj);
-        set_slot_value(0x120, -1);
+        play_sound(0x120, -1);
     }
 }
 
@@ -361,7 +361,7 @@ void map_obj_action5_spawn(struct Actor *obj)
         piece1->state = map_obj_place_from_offsets;
 
         obj->state = map_obj_settle;
-        set_slot_value(0x110, -1);
+        play_sound(0x110, -1);
     }
 }
 
@@ -435,7 +435,7 @@ void map_obj_orbit_wait(struct Actor *obj)
     if (phase <= 0)
     {
         obj->state = map_obj_fall;
-        set_slot_value(0x10F, -1);
+        play_sound(0x10F, -1);
     }
 }
 
@@ -527,7 +527,7 @@ void map_obj_orbit_dy_reset(struct Actor *obj)
     {
         obj->dy = obj->work.coil.y / 0x100;
         obj->state = map_obj_slide_by_angle;
-        set_slot_value(0x10F, -1);
+        play_sound(0x10F, -1);
     }
 }
 
@@ -590,7 +590,7 @@ void map_obj_orbit_dh_reset(struct Actor *obj)
         obj->state = map_obj_slide_drop;
         obj->dh = 0x22;
         obj->work.coil.angle = 0x180;
-        set_slot_value(0x10F, -1);
+        play_sound(0x10F, -1);
     }
 }
 
@@ -710,7 +710,7 @@ void map_obj_orbit_dh_turn(struct Actor *obj)
         obj->u.dx = 0x160;
         obj->dy = 0x22;
         obj->state = map_obj_slide_in_x;
-        set_slot_value(0x10F, -1);
+        play_sound(0x10F, -1);
     }
 }
 
@@ -763,7 +763,7 @@ void map_obj_drift_y(struct Actor *obj)
     obj_set_sprite_offsets(obj, obj->targetX, obj->targetY, obj->targetZ, 0x22);
     obj->timer = (obj->timer + 2) & 0xFF;
     obj->u.dx = 0x160;
-    set_slot_value(0x10F, -1);
+    play_sound(0x10F, -1);
 }
 
 static inline void obj_release_chain(struct Actor *obj)
@@ -949,13 +949,13 @@ void map_obj_settle_count(struct Actor *obj)
 }
 
 /* Waits until no state is busy (is_state_busy), then plays action 2 on the object, plays sound 0x118
- * (set_slot_value with -1) and moves the object on to map_obj_place_at_base. */
+ * (play_sound with -1) and moves the object on to map_obj_place_at_base. */
 void map_obj_wait_action2(struct Actor *obj)
 {
     if (!is_state_busy())
     {
         sprite_set_action(obj, 2, 0, 0);
-        set_slot_value(0x118, -1);
+        play_sound(0x118, -1);
         obj->state = map_obj_place_at_base;
     }
 }

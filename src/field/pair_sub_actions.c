@@ -254,7 +254,7 @@ void mark_link_entry(struct Room *obj, struct FieldObj *idx)
             value = obj->linksReported;
             value |= bit;
             obj->linksReported = value;
-            set_slot_value(0x53, -1);
+            play_sound(0x53, -1);
         }
     }
 }
@@ -312,7 +312,7 @@ void set_sub_pair_action(struct Room *obj, u32 unused, u32 flag)
     a = obj->subA;
     obj->subB->u.bro.busy = 1;
     a->u.bro.busy = 1;
-    set_slot_fields(0, 0, 0x10);
+    music_set_volume(0, 0, 0x10);
     if (active != 0)
     {
         set_flag_2_2(&obj->script->base->task);

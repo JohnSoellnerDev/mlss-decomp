@@ -1103,7 +1103,7 @@ void flags_obj_update_stage(struct FieldObj *obj, u8 switchStage)
 // Puts the bro in stage 4 and state UNIT_STATE_4: on entering it, body sprite 0x103B for Mario (0x103C when
 // mini) or 0x1052 for Luigi; already in it, the animation state is refreshed if the sprite is on hold. Then
 // starts the motion toward (defaultJumpSpeed, defaultGravity), sets counter and queues sound 0xD7
-// (set_slot_value).
+// (play_sound).
 void obj_enter_stage4(struct FieldObj *obj)
 {
     u32 spriteId;
@@ -1122,7 +1122,7 @@ void obj_enter_stage4(struct FieldObj *obj)
     obj_init_motion(obj, obj->defaultJumpSpeed, obj->defaultGravity, -1);
     obj->u.bro.counter = 1;
     obj->action = UNIT_STATE_4;
-    set_slot_value(0xD7, -1);
+    play_sound(0xD7, -1);
 }
 
 // Called for a unit whose exhausted is set. If it is a stage-3 body sprite already (0x103E for Mario, 0x1053
@@ -1145,7 +1145,7 @@ void obj_update_stage3_id(struct FieldObj *obj)
 }
 
 // Puts the bro in stage 4 and state 5 (UNIT_STATE_5): body sprite 0x1025 for Mario ( 0x1029 with mini) or
-// 0x103F for Luigi, sprite mode 1, sound 0x3C (set_slot_value queues the song; both branches of `flag` play
+// 0x103F for Luigi, sprite mode 1, sound 0x3C (play_sound queues the song; both branches of `flag` play
 // the same one), then sets shadowOnGround and clears queueing and hasStruck.
 void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
 {
@@ -1159,9 +1159,9 @@ void obj_enter_stage4_slot(struct FieldObj *obj, u8 flag)
     obj_set_id(obj, spriteId);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     if (flag == 0)
-        set_slot_value(0x3C, -1);
+        play_sound(0x3C, -1);
     else
-        set_slot_value(0x3C, -1);
+        play_sound(0x3C, -1);
     obj->action = UNIT_STATE_5;
     obj->shadowOnGround = 1;
     obj->u.bro.queueing = 0;
@@ -1193,7 +1193,7 @@ void obj_enter_stage4_aux(struct FieldObj *obj)
     song = 0x87;
     if (isLuigi == 0)
         song += 0xD0;
-    set_slot_value(song, -1);
+    play_sound(song, -1);
     obj->action = UNIT_STATE_A;
     obj->u.bro.counter = 0;
     obj->u.bro.queueing = 0;

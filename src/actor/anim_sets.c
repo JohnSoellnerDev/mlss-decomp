@@ -53,7 +53,7 @@ void spawn_actor_children(struct Actor *obj)
             effect_spawn_at(0x24C2, children[i]->posX / 0x100, children[i]->posY / 0x100,
                             children[i]->posZ / 0x100, children[i]);
         }
-        set_slot_value(0x119, -1);
+        play_sound(0x119, -1);
         obj->state = set_anim_04_place_part;
     }
 }
@@ -124,7 +124,7 @@ void spawn_child_4046(struct Actor *obj)
         child->child = obj->child;
         obj->child = child;
         child->flags.bits.noShadow = 1;
-        set_slot_value(0x9D, -1);
+        play_sound(0x9D, -1);
         obj->state = step_start_child_anim;
     }
 }
@@ -208,7 +208,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         aimDx -= obj->part->homeX / 0x100;
         aimDy = -8 - obj->part->homeZ / 0x100;
         child->work.vars[1] = (arc_tan2(aimDx, aimDy) >> 8) + 0xFFFFC000;
-        set_slot_value(0x86, -1);
+        play_sound(0x86, -1);
         obj->state = reset_anim_if_active_c;
     }
 }
@@ -227,7 +227,7 @@ void update_pose_index(struct Actor *obj)
         {
             place_effect_at_base(obj, 0x254E);
             obj_release(obj);
-            set_slot_value(0x8B, -1);
+            play_sound(0x8B, -1);
         }
         else
         {
@@ -235,7 +235,7 @@ void update_pose_index(struct Actor *obj)
             obj->state = NULL;
             obj->posZ = 0;
             sprite_set_action(obj, 0, 0, 0);
-            set_slot_value(0x8B, -1);
+            play_sound(0x8B, -1);
         }
     }
 }
@@ -381,7 +381,7 @@ void step_move_and_finish(struct Actor *obj)
         place_effect_at_base(obj, 0x25C7);
         obj_release(obj);
         obj->part->body.work.vars[3] = 1;
-        set_slot_value(0xCC, -1);
+        play_sound(0xCC, -1);
     }
 }
 
@@ -410,7 +410,7 @@ void step_link_or_countdown_a(struct Actor *obj)
             {
                 obj->state = step_link_or_wait_b;
             }
-            set_slot_value(0x8C, -1);
+            play_sound(0x8C, -1);
         }
         if (--obj->work.vars[1] <= 0)
         {
@@ -524,7 +524,7 @@ void spawn_child_4049_move(struct Actor *obj)
         child->work.arc.dy = dy;
         child->timer = 0;
         child->state = step_arc_move;
-        set_slot_value(0x9C, -1);
+        play_sound(0x9C, -1);
         obj->state = reset_anim_if_active_a;
     }
 }
@@ -625,7 +625,7 @@ void place_and_remove_when_index_zero(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         place_effect_at_base(obj, 0x25AB);
-        set_slot_value(0x76, -1);
+        play_sound(0x76, -1);
         obj_release(obj);
     }
 }
@@ -651,7 +651,7 @@ s32 step_countdown_notify_or_place(struct Actor *obj, struct Actor *other, s32 k
     (*wait)--;
     if (*wait != 0)
     {
-        set_slot_value(0x47, -1);
+        play_sound(0x47, -1);
         sprite_set_action(obj, *wait, 0, 0);
         obj->targetZ = 0x300;
         obj->state = step_rise_until_height;
@@ -659,7 +659,7 @@ s32 step_countdown_notify_or_place(struct Actor *obj, struct Actor *other, s32 k
     }
     else
     {
-        set_slot_value(0x55, -1);
+        play_sound(0x55, -1);
         place_effect_at_base(obj, 0x24CB);
         obj_release(obj);
     }
@@ -680,11 +680,11 @@ void step_timer_anim_then_remove(struct Actor *obj)
         {
             obj->part->body.work.vars[2] = 0;
             obj_release(obj);
-            set_slot_value(0x10A, -1);
+            play_sound(0x10A, -1);
         }
         else
         {
-            set_slot_value(0xA8, -1);
+            play_sound(0xA8, -1);
         }
     }
 }
@@ -815,7 +815,7 @@ void set_anim_0d_place_part(struct Actor *obj)
 {
     sprite_set_action(obj, 0xD, 0, 0);
     place_effect_at_base(obj, 0x2563);
-    set_slot_value(0x4B, -1);
+    play_sound(0x4B, -1);
     obj->state = set_anim_0e_save_timer;
 }
 

@@ -47,7 +47,7 @@ void obj_spawn_part_child(struct Actor *obj)
     struct Actor *child;
 
     if ((++obj->timer) == 30)
-        set_slot_value(0x125, -1);
+        play_sound(0x125, -1);
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
@@ -67,7 +67,7 @@ void obj_spawn_part_child(struct Actor *obj)
         child->handlers[2] = actor_lookup_or_remove;
         child->drawGroup = obj->drawGroup;
         child->state = actor_drift_left_release;
-        set_slot_value(0x58, -1);
+        play_sound(0x58, -1);
         obj->state = jump_obj_pose_active_clear_state;
     }
 }
@@ -186,7 +186,7 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             child->dh = child->baseZ / 0x100;
             child->dy = (obj->owner->part->homeY + pastY) / 0x100;
             child->u.dx = (obj->owner->part->homeX + pastX) / 0x100;
-            set_slot_value(0x85, -1);
+            play_sound(0x85, -1);
         }
     }
 }
@@ -207,7 +207,7 @@ void obj_pose_active_move_high(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj->timer = 0xA;
-        set_slot_value(0x6C, -1);
+        play_sound(0x6C, -1);
         obj->state = obj_timer_place_sprite_then_wait;
     }
 }
@@ -254,7 +254,7 @@ void obj_timer_move_sprite(struct Actor *obj)
         obj_list_push_default(obj);
         obj->handlers[0] = obj_link_owner_move_part;
         obj->handlers[2] = obj_lookup_part_b_then_state;
-        set_slot_value(0x83, -1);
+        play_sound(0x83, -1);
     }
 }
 
@@ -382,7 +382,7 @@ void actor_begin_offset_motion(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = actor_release_when_free;
-        set_slot_value(0xD5, -1);
+        play_sound(0xD5, -1);
     }
 }
 
@@ -530,7 +530,7 @@ void actor_release_when_free(struct Actor *obj)
 void actor_action_from_a4_notify(struct Actor *obj)
 {
     sprite_set_action(obj, obj->work.turn.action, 0, 0);
-    set_slot_value(0x88, -1);
+    play_sound(0x88, -1);
     obj->state = actor_side_action_when_active;
 }
 
@@ -602,7 +602,7 @@ void actor_spawn_motion_child(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 4, 0, 0);
-        set_slot_value(0x86, -1);
+        play_sound(0x86, -1);
         effect_spawn_at(0x1C07, BASE_PX(obj), obj);
         child = obj_spawn(obj->part, 0x40D3, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
                           obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
@@ -685,7 +685,7 @@ void actor_plan_arc_path(struct Actor *obj)
 // start point (dx, dy) by (arc.dx, arc.dy) over arc.frames steps, and the height follows a
 // parabola peaking 0x38 above dh. On landing it spawns the impact effect at the part's
 // target, makes every partner in state 4 react to the hit, then counts down 30 frames in
-// actor_countdown_release_partners. set_slot_value(0x40, -1) plays sound 0x40.
+// actor_countdown_release_partners. play_sound(0x40, -1) plays sound 0x40.
 void actor_arc_move_step(struct Actor *obj)
 {
     s32 fromApex;
@@ -736,7 +736,7 @@ void actor_arc_move_step(struct Actor *obj)
         obj->state = actor_countdown_release_partners;
         obj->sprite->flags.bits.refresh = 1;
         obj->posX = 0x12C00;
-        set_slot_value(0x40, -1);
+        play_sound(0x40, -1);
     }
 }
 
@@ -815,7 +815,7 @@ void actor_finish_with_child_effect(struct Actor *obj)
             obj->touchFlags.bits.hitOnce = obj->touchFlags.bits.hitOnce;
             obj->touchFlags.bits.skipHurt = 0;
             obj->targetX = 0;
-            set_slot_value(0x119, -1);
+            play_sound(0x119, -1);
             if (obj->work.turn.side == 0)
             {
                 sprite_set_action(obj, 9, 0, 0);
@@ -851,7 +851,7 @@ void actor_finish_child_effect_b(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             obj->targetX = 1;
-            set_slot_value(0x119, -1);
+            play_sound(0x119, -1);
             if (obj->work.turn.side == 0)
             {
                 sprite_set_action(obj, 0xB, 0, 0);
@@ -1033,7 +1033,7 @@ s32 actor_unlink_partners_and_release(struct Actor *obj, struct Actor *partner, 
 
     part = obj->owner->part;
     effect_spawn_at(0x1C19, HOME_PX(part), obj);
-    set_slot_value(0x40, -1);
+    play_sound(0x40, -1);
     entryA = gWorld->slots[HERO_SLOT_A];
     heroA = &entryA->body;
     entryB = gWorld->slots[HERO_SLOT_B];
@@ -1156,7 +1156,7 @@ void actor_set_home_and_motion(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     obj->timer = 0xA;
-    set_slot_value(0x6C, -1);
+    play_sound(0x6C, -1);
     obj->state = actor_effect_then_wait_index;
 }
 
@@ -1176,7 +1176,7 @@ void actor_action3_spawn_effect(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 3, 0, 0);
-        set_slot_value(0x10C, -1);
+        play_sound(0x10C, -1);
         effect_spawn_at(0x1BFE, BASE_PX(obj), obj);
         obj->state = actor_spawn_motion_child;
     }

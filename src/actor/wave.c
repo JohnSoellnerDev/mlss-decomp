@@ -64,7 +64,7 @@ void obj_spawn_child_arc(struct Actor *obj)
         child->work.arc.dx = distX;
         child->work.arc.dy = distY;
         child->timer = 0;
-        set_slot_value(0x13B, -1);
+        play_sound(0x13B, -1);
         obj->state = obj_pose_idle;
     }
 }
@@ -74,7 +74,7 @@ void obj_spawn_child_arc(struct Actor *obj)
  * the start (dx, dy) by the distance (arc.dx, arc.dy) over arc.frames frames, and the height follows a
  * parabola, curvature place.x, that peaks 64 pixels above dh halfway through. X and Y stop at the
  * target. Once past the peak and back on the ground it plays effect 0x2049 and sound 0x65
- * (set_slot_value queues a song at a volume) and waits 32 frames in obj_timer_finish.
+ * (play_sound queues a song at a volume) and waits 32 frames in obj_timer_finish.
  */
 void obj_arc_step_clamped(struct Actor *obj)
 {
@@ -110,7 +110,7 @@ void obj_arc_step_clamped(struct Actor *obj)
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         effect_spawn_at(0x2049, BASE_PX(obj), obj);
-        set_slot_value(0x65, -1);
+        play_sound(0x65, -1);
         obj->posZ = 0;
         obj->timer = 32;
         obj->state = obj_timer_finish;
@@ -153,7 +153,7 @@ void obj_countdown_place_and_setup(struct Actor *obj)
     {
         if (--obj->timer <= 0)
         {
-            set_slot_value(0xD5, -1);
+            play_sound(0xD5, -1);
             sprite_set_action(obj, 4, 0, 0);
             effect_spawn_at(0x2059, BASE_PX(obj), obj);
             owner = obj->owner;
@@ -292,7 +292,7 @@ void obj_spawn_child_seq(struct Actor *obj)
             child->targetX = pick;
             child->attack = obj->attack;
             effect_spawn_at(0x2061, BASE_PX(obj), obj);
-            set_slot_value(0x85, -1);
+            play_sound(0x85, -1);
         }
     }
     if (obj->work.sequence.launched == 0)
@@ -350,7 +350,7 @@ void obj_arc_to_base_sprite(struct Actor *obj)
     if (obj->timer >= obj->work.arc.frames / 2 && obj->posZ <= 0)
     {
         obj->posZ = 0;
-        set_slot_value(0x9C, -1);
+        play_sound(0x9C, -1);
         effect_spawn_at(0x2069, BASE_PX(obj), obj);
         obj->u.dx = 0;
         obj->sprite->rotation = 0;
@@ -395,7 +395,7 @@ void obj_start_wave_left(struct Actor *obj)
     obj_list_push_default(obj);
     obj->handlers[0] = obj_link_owner_go;
     obj->handlers[2] = obj_lookup_slot_start;
-    set_slot_value(0x6C, -1);
+    play_sound(0x6C, -1);
     obj->state = obj_wave_left;
 }
 
@@ -557,7 +557,7 @@ void obj_land_random_target(struct Actor *obj)
         obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
-        set_slot_value(0xA7, -1);
+        play_sound(0xA7, -1);
         obj->state = obj_setup_part_motion;
     }
 }
@@ -595,7 +595,7 @@ void obj_timer_to_move(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         obj->sprite->oam.bits.flipX = 1;
-        set_slot_value(0x11C, -1);
+        play_sound(0x11C, -1);
         sprite_set_action(obj, 0x17, 0, 0);
         obj->work.drift.x = obj->baseX;
         obj->work.drift.y = obj->baseY;
@@ -669,7 +669,7 @@ void obj_move_by_path(struct Actor *obj)
     {
         obj->posZ = 0;
         sprite_set_action(obj, 0x1A, 0, 0);
-        set_slot_value(0xA3, -1);
+        play_sound(0xA3, -1);
         effect_spawn_at(0x2001, BASE_PX(obj), obj);
         obj->work.vars[0] = obj->targetZ;
         obj->state = obj_random_pick_start;
@@ -687,7 +687,7 @@ void wave_obj_timer_spawn_effect(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             sprite_set_action(obj, 0x1E, 0, 0);
-            set_slot_value(0xAF, -1);
+            play_sound(0xAF, -1);
             effect_spawn_at(0x200A, BASE_PX(obj), obj);
             gEffectFollower = effect_from_table_obj(obj, 0x17D2);
             obj->handlers[0] = obj_notify_and_show;
@@ -746,7 +746,7 @@ void random_launch_step(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0x26, 0, 0);
-        set_slot_value(0x128, -1);
+        play_sound(0x128, -1);
         roll = mt19937_next() % 100;
         if (roll < 10)
             kind = 0;
@@ -946,12 +946,12 @@ s32 wave_obj_dispatch_by_mode(struct Actor *item, struct Actor *unit, s32 kind)
     case 1:
         gWorld->coinGain = itemKind;
         effect_spawn_at(0x2375, BASE_PX(unit), unit);
-        set_slot_value(0x2C, -1);
+        play_sound(0x2C, -1);
         break;
     case 2:
         anim_bit1_chance(unit->part, 200);
         effect_spawn_at(0x2396, BASE_PX(unit), unit);
-        set_slot_value(0xA0, -1);
+        play_sound(0xA0, -1);
         break;
     default:
         partner_link_update(item, unit, 0xFF);
@@ -1022,7 +1022,7 @@ s32 obj_lookup_part_move(struct Actor *obj, struct Actor *partner, s32 kind)
  * position (in tiles), then switches obj to obj_count_down_exit. */
 s32 obj_notify_and_show(struct Actor *obj, struct Actor *other, s32 kind)
 {
-    set_slot_value(0x12B, -1);
+    play_sound(0x12B, -1);
     partner_link_update(obj, other, 0xFF);
     effect_spawn_at(0x2012, BASE_PX(obj), obj);
     obj->state = obj_count_down_exit;
@@ -1067,7 +1067,7 @@ void obj_setup_motion_slot(struct Actor *obj)
     obj->flags.bits.absTarget = 1;
     obj->motionStart = 0;
     start_motion(obj);
-    set_slot_value(0x11C, -1);
+    play_sound(0x11C, -1);
     obj->state = obj_index_action_1c;
 }
 
@@ -1302,14 +1302,14 @@ void obj_table_step(struct Actor *obj)
 
 /* Loads the current step of the wave sequence into obj: gStepSequenceTable[row gWaveSeqRow,
    step gWaveSeqStep] plus 1 becomes its counter, the object goes to obj_spawn_child_seq, and
-   set_slot_value clears slot 0xD5 to -1. */
+   play_sound clears slot 0xD5 to -1. */
 void obj_load_table_entry(struct Actor *obj)
 {
     obj->work.sequence.frame = 0;
     obj->work.sequence.loops = 0;
     obj->work.sequence.row = gStepSequenceTable[gWaveSeqStep + gWaveSeqRow * 6] + 1;
     obj->state = obj_spawn_child_seq;
-    set_slot_value(0xD5, -1);
+    play_sound(0xD5, -1);
 }
 
 /* Counts the object's timer down. When it runs out, releases the linked object and steps through
@@ -1427,7 +1427,7 @@ void obj_motion_start_23(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     obj->state = obj_motion_start_24;
-    set_slot_value(0x11C, -1);
+    play_sound(0x11C, -1);
 }
 
 /* Waiting state of a wave object at index 0 of its group: stops song 0x11C, plays action 0x1C, and
@@ -1473,7 +1473,7 @@ void obj_motion_start_15(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     obj->state = start_anim_16_when_idle;
-    set_slot_value(0x11C, -1);
+    play_sound(0x11C, -1);
 }
 
 /* Motion setup for a wave object with index 0: it joins the default object list, takes the
@@ -1497,11 +1497,11 @@ void obj_motion_start_prep(struct Actor *obj)
     }
 }
 
-/* Plays action 5 and triggers sound 0x46 (set_slot_value with -1), then waits in place_sprite_at_base. */
+/* Plays action 5 and triggers sound 0x46 (play_sound with -1), then waits in place_sprite_at_base. */
 void obj_action5_notify46(struct Actor *obj)
 {
     sprite_set_action(obj, 5, 0, 0);
-    set_slot_value(0x46, -1);
+    play_sound(0x46, -1);
     obj->state = place_sprite_at_base;
 }
 
@@ -1536,7 +1536,7 @@ void obj_pose_action_6_finish(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
         effect_spawn_at(0x2061, BASE_PX(obj), obj);
         partner_link_update(obj, obj->owner, 0xFF);
         sprite_entry_update(obj->owner->sprite);
@@ -1557,7 +1557,7 @@ void obj_motion_start_2(struct Actor *obj)
     obj->flags.bits.absTarget = 1;
     obj->motionStart = 0;
     start_motion(obj);
-    set_slot_value(0x11B, -1);
+    play_sound(0x11B, -1);
     obj->state = arm_slot_then_anim3;
 }
 
@@ -1635,7 +1635,7 @@ s32 query_or_arm_wait(struct Actor *obj, struct Actor *partner, s32 kind)
     sprite_set_action(obj, 4, 0x40E7, 0);
     obj->motionLeft = contact;
     obj->state = wait_slot_then_place;
-    set_slot_value(0x55, -1);
+    play_sound(0x55, -1);
     return 0;
 }
 
@@ -1647,7 +1647,7 @@ s32 arm_wait(struct Actor *obj, struct Actor *partner, s32 kind)
     sprite_set_action(obj, 4, 0x40E7, 0);
     obj->motionLeft = 0;
     obj->state = wait_slot_then_place;
-    set_slot_value(0x55, -1);
+    play_sound(0x55, -1);
     return 0;
 }
 
@@ -1695,7 +1695,7 @@ void arm_slot_then_anim3(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0x11B);
-        set_slot_value(0xD2, -1);
+        play_sound(0xD2, -1);
         sprite_set_action(obj, 3, 0, 0);
         obj->timer = 10;
         obj->work.target.count = 10;

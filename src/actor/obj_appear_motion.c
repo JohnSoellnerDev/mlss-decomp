@@ -120,7 +120,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         obj->targetY = obj->owner->part->homeY;
         obj->u.dx = obj->work.follow.speed;
         obj->state = appear_motion_obj_fall_step;
-        set_slot_value(0xDB, -1);
+        play_sound(0xDB, -1);
         break;
     case 2:
         obj->touchFlags.bits.hitOnce = 0;
@@ -135,7 +135,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         obj->timer = 8;
         obj->ground = 0;
         obj->state = appear_motion_obj_orbit_step;
-        set_slot_value(0xDB, -1);
+        play_sound(0xDB, -1);
         break;
     case 3:
         obj->touchFlags.bits.hitOnce = 0;
@@ -145,7 +145,7 @@ u32 obj_pick_follow_mode(struct Actor *obj)
         obj->timer = 8;
         obj->ground = 0;
         obj->state = obj_orbit_step_fixed;
-        set_slot_value(0xDB, -1);
+        play_sound(0xDB, -1);
         break;
     }
     return 1;

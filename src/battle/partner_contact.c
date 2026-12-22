@@ -470,7 +470,7 @@ u32 hero_random_offset(struct Actor *obj)
             gWorld->ko.bits.state = KO_DOWN;
             gWorld->ko.bits.hero = ~state->id;
         }
-        set_slot_value(state->id == PART_ID_MARIO ? 0xE7 : 0x14D, -1);
+        play_sound(state->id == PART_ID_MARIO ? 0xE7 : 0x14D, -1);
     }
     else
     {
@@ -627,14 +627,14 @@ void attach_marker_to_part(struct Actor *obj, struct Actor *marker, s32 damage, 
     if (attack != NULL && attack->codes[0] != 0)
     {
         if (kind == -1)
-            set_slot_value(0x73, -1);
+            play_sound(0x73, -1);
         if (kind == -2)
-            set_slot_value(0x73, -1);
+            play_sound(0x73, -1);
     }
     else if (kind == -1)
-        set_slot_value(0x72, -1);
+        play_sound(0x72, -1);
     else if (kind == -2)
-        set_slot_value(0x72, -1);
+        play_sound(0x72, -1);
     part_flags = part->status;
     if (part->hp != 0 && obj->hitStatus != 0 &&
         (u8)anim_dispatch(part, obj->hitStatus, obj->statusArg.bits.value, obj->statusExtra))

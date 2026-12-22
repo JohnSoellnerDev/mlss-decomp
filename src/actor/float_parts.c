@@ -119,7 +119,7 @@ void start_child_chain(struct Actor *body)
                     z = child->posZ + (b3 << 8);
                     child->posZ = z;
                     effect_spawn_at(0xE82, x / 0x100, y / 0x100, z / 0x100, child);
-                    set_slot_value(0x86, -1);
+                    play_sound(0x86, -1);
                     child->flags.bits.attached = 0;
                     sprite_set_action(child, 0, 0x40EF, 0);
                     child->sprite->flags.bits.mode = ANIM_LOOP;
@@ -283,7 +283,7 @@ void start_pose_4(struct Actor *body)
     sprite_set_action(body, 4, -1, 0);
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     apply_pose_to_parts(body);
-    set_slot_value(0x122, -1);
+    play_sound(0x122, -1);
     body->state = anim_stop_if_sprite_active;
 }
 
@@ -327,8 +327,8 @@ void float_parts_spawn_part_child(struct Actor *body)
 
     if (body->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x8B, -1);
-        set_slot_value(0x8C, -1);
+        play_sound(0x8B, -1);
+        play_sound(0x8C, -1);
         sprite_set_action(body, 7, 0, 0);
         effect_spawn_at(0x1E47, BASE_PX(body), body);
         child = obj_spawn(body->part, 0x410C, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
@@ -464,8 +464,8 @@ void spawn_small_child(struct Actor *body)
 
     if (body->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x8B, -1);
-        set_slot_value(0x8C, -1);
+        play_sound(0x8B, -1);
+        play_sound(0x8C, -1);
         sprite_set_action(body, 7, 0, 0);
         effect_spawn_at(0x1E47, BASE_PX(body), body);
         orbit = obj_spawn(body->part, 0x403D, body->baseX / 0x100 - 0x15, body->baseY / 0x100 + 1,
@@ -615,7 +615,7 @@ void set_sub_state_spawn_child(struct Actor *body)
    position, and moves the body on to start_pair_anims_a. */
 void start_anim4_fx_a(struct Actor *body)
 {
-    set_slot_value(0xAF, -1);
+    play_sound(0xAF, -1);
     sprite_set_action(body, 4, 0, 0);
     effect_spawn_at(0x1E3D, BASE_PX(body), body);
     body->state = start_pair_anims_a;
@@ -626,7 +626,7 @@ void start_anim4_fx_a(struct Actor *body)
  * same and hands over to start_pair_anims_a. */
 void start_anim4_fx_b(struct Actor *body)
 {
-    set_slot_value(0xAF, -1);
+    play_sound(0xAF, -1);
     sprite_set_action(body, 4, 0, 0);
     effect_spawn_at(0x1E3D, BASE_PX(body), body);
     body->state = start_pair_anims_b;
@@ -735,7 +735,7 @@ void place_by_heroes(struct Actor *body)
     }
     place_targets(body, body->owner->baseX / 0x100 + 0x38, y, 0, 0x100);
     set_motion_start(body, 0x180);
-    set_slot_value(0x99, -1);
+    play_sound(0x99, -1);
     body->state = step_then_effect;
 }
 
@@ -908,8 +908,8 @@ void step_then_effect(struct Actor *body)
     if (step_motion(body) == 0)
     {
         sprite_set_action(body, 9, 0, 0);
-        set_slot_value(0x118, -1);
-        set_slot_value(0x127, -1);
+        play_sound(0x118, -1);
+        play_sound(0x127, -1);
         effect_spawn_at(0x1E8A, BASE_PX(body), body);
         body->timer = 0x96;
         body->state = hero_helper_spawn;

@@ -140,7 +140,7 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
     obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
     start_motion(obj);
-    set_slot_value(0x11C, -1);
+    play_sound(0x11C, -1);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_partner_action_timer;
 }
@@ -149,7 +149,7 @@ void obj_pair_midpoint_move_then_f3b4(struct Actor *obj)
  * Item thief, waiting to strike: counts the timer down, then joins the active object list with
  * obj_random_slot_link_then_next (steal a mushroom) as its hit handler and link_slot_lookup_clear_11c
  * (stop song 0x11C) as its slot lookup, dashes at its owner's target point (speed 0x199) playing
- * action 7 and song 0x11C (set_slot_value), and waits for arrival in obj_action8_slot126_timer.
+ * action 7 and song 0x11C (play_sound), and waits for arrival in obj_action8_slot126_timer.
  */
 void obj_timer_move_to_owner_then_f358(struct Actor *obj)
 {
@@ -166,7 +166,7 @@ void obj_timer_move_to_owner_then_f358(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 7, 0, 0);
-        set_slot_value(0x11C, -1);
+        play_sound(0x11C, -1);
         obj->state = obj_action8_slot126_timer;
     }
 }
@@ -206,7 +206,7 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
 
 /* Item thief, after running off with its loot (unless a message is up, and only for index 0): if
  * obj_random_slot_link_then_next got nothing (enemyState 0xFF), clears enemyState and plays action 0x13;
- * otherwise plays action 9 and sound 0xA3 (set_slot_value) and spawns the stolen item's sprite (spawnId, set
+ * otherwise plays action 9 and sound 0xA3 (play_sound) and spawns the stolen item's sprite (spawnId, set
  * by obj_timer_pair_move_then_e640) above its head, facing the same way. Then waits 0x30 frames in
  * obj_timer_release_child_start_motion, which drops the sprite and walks back. */
 void obj_slot_spawn_child_anim9(struct Actor *obj)
@@ -230,7 +230,7 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
     else
     {
         sprite_set_action(obj, 9, 0, 0);
-        set_slot_value(0xA3, -1);
+        play_sound(0xA3, -1);
         itemSprite =
             obj_spawn(obj->part, (u16)obj->work.args.spawnId, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
                       obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
@@ -566,7 +566,7 @@ void obj_begin_move_pair(struct Actor *obj)
     obj->motionSpeed = obj->work.args.speed << 8;
     obj->motionStart = 0;
     start_motion(obj);
-    set_slot_value(0x11C, -1);
+    play_sound(0x11C, -1);
     sprite_set_action(obj, 0xD, 0, 0);
     obj->state = obj_wait_link_then_timer;
 }
@@ -579,7 +579,7 @@ void obj_timer_begin_move_to_data(struct Actor *obj)
 {
     if (--obj->timer < 0)
     {
-        set_slot_value(0x11A, -1);
+        play_sound(0x11A, -1);
         obj_list_push_default(obj);
         obj->handlers[0] = part_unlink_clear_11a;
         obj->handlers[1] = part_lookup_clear_11a;
@@ -724,7 +724,7 @@ void obj_action8_slot126_timer(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sprite_set_action(obj, 8, 0, 0);
-        set_slot_value(0x126, -1);
+        play_sound(0x126, -1);
         obj->timer = 0x30;
         obj->state = obj_timer_pair_move_then_e640;
     }
@@ -929,7 +929,7 @@ void obj_pose_active_action11_notify(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        set_slot_value(0x128, -1);
+        play_sound(0x128, -1);
         obj->state = obj_wait_idle_then_action12;
     }
 }
@@ -1275,7 +1275,7 @@ void fx_script_step(struct EffectTask *fx)
             args += 3;
             break;
         case FX_OP_SOUND:
-            set_slot_value(args[0], -1);
+            play_sound(args[0], -1);
             args++;
             break;
         case FX_OP_SLOTS_REFRESH_TASK:

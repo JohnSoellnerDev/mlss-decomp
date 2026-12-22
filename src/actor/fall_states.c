@@ -263,7 +263,7 @@ void obj_settle_step_land_slot69(struct Actor *obj)
         return;
     }
     obj->posZ = obj->part->homeZ;
-    set_slot_value(0x69, -1);
+    play_sound(0x69, -1);
     sprite_set_action(obj, 0, 0, 0);
     on_arrive(obj);
 }
@@ -755,10 +755,10 @@ void obj_active_part_action_e_then_d43c(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0xFD, NULL);
-        set_slot_value(0x69, -1);
+        play_sound(0x69, -1);
         sprite_set_action(obj, 0xE, 0, 0);
         pose_set_mode_one(obj);
-        set_slot_value(0x117, -1);
+        play_sound(0x117, -1);
         obj->state = obj_drop_land_spawn_child;
     }
 }
@@ -771,7 +771,7 @@ void obj_active_action_e_then_d090(struct Actor *obj)
     {
         sprite_set_action(obj, 0xE, 0, 0);
         pose_set_mode_one(obj);
-        set_slot_value(0x117, -1);
+        play_sound(0x117, -1);
         obj->work.vars[3] = 2;
         obj->state = move_states_obj_pose_active_spawn_child;
     }
@@ -785,7 +785,7 @@ void obj_active_spawn_then_e1fc(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj_base_effect(obj);
-        set_slot_value(0x9D, -1);
+        play_sound(0x9D, -1);
         sprite_set_action(obj, 0xA, 0, 0);
         pose_set_mode_one(obj);
         obj->state = obj_active_drop_to_ground_then_cf58;
@@ -800,7 +800,7 @@ void obj_active_spawn_then_e278(struct Actor *obj)
     {
         obj_base_effect(obj);
         sprite_set_action(obj, 0xA, 0, 0);
-        set_slot_value(0x9D, -1);
+        play_sound(0x9D, -1);
         pose_set_mode_one(obj);
         obj->state = obj_active_action_b_then_e2b4;
     }

@@ -103,7 +103,7 @@ void part_launch_a(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 7, 0, 0);
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
         effect_spawn_at(0x2177, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
         shot = obj_spawn(obj->part, 0x4103, obj->baseX / 256 - 0x11, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x17, obj->sprite->oam.flip.x, 1);
@@ -144,7 +144,7 @@ void part_launch_b(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 0xB, 0, 0);
-        set_slot_value(0x62, -1);
+        play_sound(0x62, -1);
         effect_spawn_at(0x217F, obj->baseX / 256, obj->baseY / 256 + 2, obj->baseZ / 256, obj);
         shot = obj_spawn(obj->part, 0x4104, obj->baseX / 256 - 0x18, obj->baseY / 256 + 5,
                          obj->baseZ / 256 + 0x1D, obj->sprite->oam.flip.x, 1);
@@ -184,7 +184,7 @@ void part_flight_a(struct Actor *shot)
     shot->posZ = ((shot->posX - (shot->u.dx << 8)) * shot->targetZ) / shot->targetX + (shot->dh << 8);
     if (shot->posX < (shot->u.dx << 8) + shot->targetX)
     {
-        set_slot_value(0xAD, -1);
+        play_sound(0xAD, -1);
         shot->dhStep =
             jump_velocity(&shot->u.dx, &shot->dy, &shot->dh, -0xC800,
                           -(shot->targetY * 0xC800) / shot->targetX, 0, 0x3000, 0x400, 0x100, NULL);
@@ -224,7 +224,7 @@ void part_fall(struct Actor *shot)
     shot->posZ += shot->dh;
     if (shot->posX < -0x1000)
     {
-        set_slot_value(0x62, -1);
+        play_sound(0x62, -1);
         shot->posX = 0x10000;
         shot->posY = shot->part->body.baseY;
         shot->posZ = shot->part->body.baseZ;
@@ -247,7 +247,7 @@ void part_sink(struct Actor *part)
     part->posZ += part->dh;
     if (part->posX <= part->part->body.baseX + 0x1700)
     {
-        set_slot_value(0xAE, -1);
+        play_sound(0xAE, -1);
         sprite_set_action(&part->part->body, 0xD, 0, 0);
         part->part->body.sprite->oam.flip.x = 0;
         part->part->body.state = part_rest_idle;
@@ -361,7 +361,7 @@ void part_hold_from_9c(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->timer = obj->work.args.delay;
-        set_slot_value(0xA0, -1);
+        play_sound(0xA0, -1);
         obj->state = part_countdown_b;
     }
 }
@@ -373,7 +373,7 @@ void part_countdown_a(struct Actor *obj)
     if (--obj->timer <= 0)
     {
         sprite_set_action(obj, 0xA, 0, 0);
-        set_slot_value(0x9F, -1);
+        play_sound(0x9F, -1);
         obj->state = part_launch_b;
     }
 }
@@ -419,7 +419,7 @@ void part_anim_wait(struct Actor *obj)
             {
                 sprite_set_action(obj, 8, 0, 0);
             }
-            set_slot_value(0x8C, -1);
+            play_sound(0x8C, -1);
             obj->state = part_launch_c;
         }
     }
@@ -512,7 +512,7 @@ s32 part_check_contact(struct Actor *obj, struct Actor *partner, s32 kind)
         obj->dy = 0;
         obj->dh = 0;
         sprite_set_action(obj, 1, 0, 0);
-        set_slot_value(0x11F, -1);
+        play_sound(0x11F, -1);
         sprite_set_action(&obj->part->body, 0xC, 0, 0);
         obj->part->body.state = part_owner_watch;
         obj->state = part_offscreen;
@@ -534,7 +534,7 @@ void part_land_check(struct Actor *part)
     if (part->posX <= part->part->body.baseX - 0xA00)
     {
         sprite_set_action(&part->part->body, 0xA, 0, 0);
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         part->part->body.state = part_owner_idle;
         obj_release(part);
     }
@@ -548,7 +548,7 @@ void part_owner_watch(struct Actor *obj)
     {
         if (obj->sprite->animTime / 16 == 0x28)
         {
-            set_slot_value(0x7E, -1);
+            play_sound(0x7E, -1);
         }
     }
     else
@@ -655,7 +655,7 @@ void part_setup_sprite(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         sprite_set_action(obj, 3, 0, 0);
-        set_slot_value(0x6c, -1);
+        play_sound(0x6c, -1);
         obj->state = part_motion_wait;
     }
 }
@@ -678,7 +678,7 @@ void part_motion_wait(struct Actor *obj)
         }
         obj->timer = 0xA;
         obj->sprite->animSpeed = 0x10;
-        set_slot_value(0x117, -1);
+        play_sound(0x117, -1);
         obj->state = part_anim_wait;
     }
 }
@@ -701,7 +701,7 @@ void part_fly_drop(struct Actor *obj)
     if (obj->posZ <= 0)
     {
         effect_spawn_at(0x273D, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
-        set_slot_value(0x8B, -1);
+        play_sound(0x8B, -1);
 
         chain = obj_spawn(obj->part, 0, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 8, obj->baseZ / 0x100,
                           1, 1);
@@ -842,7 +842,7 @@ void part_update_nodes(struct Actor *obj)
     prev = node;
     if (radius == 10)
     {
-        set_slot_value(0x8C, -1);
+        play_sound(0x8C, -1);
     }
     i = 0;
     while (node != NULL)
@@ -928,7 +928,7 @@ void part_fade_2(struct Actor *obj)
         {
             obj->posZ += 0x1000;
             sprite_set_action(obj, 0xC, 0, 0);
-            set_slot_value(0xD5, -1);
+            play_sound(0xD5, -1);
             obj->state = part_fade_3;
         }
         else
@@ -972,7 +972,7 @@ void part_drop_wait(struct Actor *obj)
         obj->work.vars[2] = 0xC;
         obj->work.vars[3] = 0;
         sprite_set_action(obj, 0xC, 0, 0);
-        set_slot_value(0xD5, -1);
+        play_sound(0xD5, -1);
         obj->state = part_fade_3;
     }
 }
@@ -987,7 +987,7 @@ void obj_appear_sprite(struct Actor *obj)
         obj->targetZ = 0x800;
         obj->dhStep = 0x80;
         sprite_set_action(obj, 0xB, 0, 0);
-        set_slot_value(0x69, -1);
+        play_sound(0x69, -1);
         obj->state = part_drop_wait;
     }
 }

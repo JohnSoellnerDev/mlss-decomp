@@ -344,14 +344,14 @@ u8 save_data_verify(void)
 static inline u8 stop_song_slots(u8 *dst)
 {
     u8 flags = 0;
-    if ((u8)slot_bit_test(0) == 1)
+    if ((u8)music_is_playing(0) == 1)
         flags = 1;
     dst[0] = gSys.songSlot[0];
-    slot_reset(0);
-    if ((u8)slot_bit_test(1) == 1)
+    music_stop(0);
+    if ((u8)music_is_playing(1) == 1)
         flags |= 2;
     dst[1] = gSys.songSlot[1];
-    slot_reset(1);
+    music_stop(1);
     sound_dma_reset();
     return flags;
 }
@@ -426,9 +426,9 @@ u32 save_game_flush_irq_off(u32 mode, u8 songs, u8 *out)
         if (songs != 0)
         {
             if (songs & 1)
-                slot_set_mode(0, 0xFF, 0x1E);
+                music_resume(0, 0xFF, 0x1E);
             if (songs & 2)
-                slot_set_mode(1, 0xFF, 0x1E);
+                music_resume(1, 0xFF, 0x1E);
         }
         REG_IE = savedIe;
         return 0;
@@ -614,14 +614,14 @@ extern u8 gEraseSongIds[]; // both slots' song ids, saved when an EEPROM erase s
 static inline u32 stop_sound_slots(u8 *dst)
 {
     u32 flags = 0;
-    if ((u8)slot_bit_test(0) == 1)
+    if ((u8)music_is_playing(0) == 1)
         flags = 1;
     dst[0] = gSys.songSlot[0];
-    slot_reset(0);
-    if ((u8)slot_bit_test(1) == 1)
+    music_stop(0);
+    if ((u8)music_is_playing(1) == 1)
         flags |= 2;
     dst[1] = gSys.songSlot[1];
-    slot_reset(1);
+    music_stop(1);
     sound_dma_reset();
     return flags;
 }
@@ -665,7 +665,7 @@ void init_save_buffer(void)
         trailerSum += ((u8 *)record)[i];
     record->sum = trailerSum;
     for (j = 0; j < 2; j++)
-        slot_reset(j);
+        music_stop(j);
     /* clear repeat and start timing, then the enable bit */
     DmaStop(1);
     DmaStop(2);
@@ -864,9 +864,9 @@ u32 eeprom_save_slots(struct ScoreRecord *record, u8 keepSound)
         if (mask != 0)
         {
             if (mask & 1)
-                slot_set_mode(0, 0xFF, 0x1E);
+                music_resume(0, 0xFF, 0x1E);
             if (mask & 2)
-                slot_set_mode(1, 0xFF, 0x1E);
+                music_resume(1, 0xFF, 0x1E);
         }
     }
     if (tries == 5)
@@ -954,9 +954,9 @@ u32 save_game_flush_dma_off(u32 mode, u8 fill)
     if (mask != 0)
     {
         if (mask & 1)
-            slot_set_mode(0, 0xFF, 0x1E);
+            music_resume(0, 0xFF, 0x1E);
         if (mask & 2)
-            slot_set_mode(1, 0xFF, 0x1E);
+            music_resume(1, 0xFF, 0x1E);
     }
     REG_DISPSTAT = savedDispstat;
     REG_IME = 0;
@@ -1007,9 +1007,9 @@ void save_game_flush_sound_off(u8 *buf, u16 offset)
     if (playing != 0)
     {
         if (playing & 1)
-            slot_set_mode(0, 0xFF, 0x1E);
+            music_resume(0, 0xFF, 0x1E);
         if (playing & 2)
-            slot_set_mode(1, 0xFF, 0x1E);
+            music_resume(1, 0xFF, 0x1E);
     }
     REG_IE = savedIe;
 }
@@ -1037,14 +1037,14 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
         gSys.cpuCopy = 1;
         songs = gEraseSongIds;
         playingMask = 0;
-        if ((u8)slot_bit_test(0) == 1)
+        if ((u8)music_is_playing(0) == 1)
             playingMask = 1;
         songs[0] = gSys.songSlot[0];
-        slot_reset(0);
-        if ((u8)slot_bit_test(1) == 1)
+        music_stop(0);
+        if ((u8)music_is_playing(1) == 1)
             playingMask |= 2;
         songs[1] = gSys.songSlot[1];
-        slot_reset(1);
+        music_stop(1);
         sound_dma_reset();
         gEraseSongMask = playingMask;
     }
@@ -1064,9 +1064,9 @@ u16 eeprom_write_block_muted(u32 unused0, u32 unused1, u16 block)
         if (mask != 0)
         {
             if (mask & 1)
-                slot_set_mode(0, 0xFF, 0x1E);
+                music_resume(0, 0xFF, 0x1E);
             if (mask & 2)
-                slot_set_mode(1, 0xFF, 0x1E);
+                music_resume(1, 0xFF, 0x1E);
         }
     }
     REG_IE = savedIe;
@@ -1107,9 +1107,9 @@ u32 eeprom_read_slots_setup(u8 *buf)
     if (playingSlots != 0)
     {
         if (playingSlots & 1)
-            slot_set_mode(0, 0xFF, 0x1E);
+            music_resume(0, 0xFF, 0x1E);
         if (playingSlots & 2)
-            slot_set_mode(1, 0xFF, 0x1E);
+            music_resume(1, 0xFF, 0x1E);
     }
     REG_IE = savedIe;
     return 1;
@@ -1165,9 +1165,9 @@ u32 eeprom_write_slots_setup(u8 *buf)
     if (playingSlots != 0)
     {
         if (playingSlots & 1)
-            slot_set_mode(0, 0xFF, 0x1E);
+            music_resume(0, 0xFF, 0x1E);
         if (playingSlots & 2)
-            slot_set_mode(1, 0xFF, 0x1E);
+            music_resume(1, 0xFF, 0x1E);
     }
     if (attempt == 5)
         return 0;
@@ -1197,9 +1197,9 @@ void set_sound_slot_modes(u8 slotMask, u8 *songs, u8 volume)
     if (slotMask != 0)
     {
         if (slotMask & 1)
-            slot_set_mode(0, volume, 0x1E);
+            music_resume(0, volume, 0x1E);
         if (slotMask & 2)
-            slot_set_mode(1, volume, 0x1E);
+            music_resume(1, volume, 0x1E);
     }
 }
 
@@ -1208,14 +1208,14 @@ void set_sound_slot_modes(u8 slotMask, u8 *songs, u8 volume)
 u32 sound_slots_save_reset(u8 *saved_songs)
 {
     u32 playing = 0;
-    if ((u8)slot_bit_test(0) == 1)
+    if ((u8)music_is_playing(0) == 1)
         playing = 1;
     saved_songs[0] = gSys.songSlot[0];
-    slot_reset(0);
-    if ((u8)slot_bit_test(1) == 1)
+    music_stop(0);
+    if ((u8)music_is_playing(1) == 1)
         playing |= 2;
     saved_songs[1] = gSys.songSlot[1];
-    slot_reset(1);
+    music_stop(1);
     sound_dma_reset();
     return playing;
 }
@@ -1225,14 +1225,14 @@ u32 sound_slots_save_reset(u8 *saved_songs)
 u32 stash_sound_slots(u8 *dst, u32 value)
 {
     u32 active = 0;
-    if ((u8)slot_bit_test(0) == 1)
+    if ((u8)music_is_playing(0) == 1)
         active = 1;
     dst[0] = gSys.songSlot[0];
-    set_slot_fields(0, 0, value);
-    if ((u8)slot_bit_test(1) == 1)
+    music_set_volume(0, 0, value);
+    if ((u8)music_is_playing(1) == 1)
         active |= 2;
     dst[1] = gSys.songSlot[1];
-    set_slot_fields(1, 0, value);
+    music_set_volume(1, 0, value);
     return active;
 }
 
@@ -1718,7 +1718,7 @@ void save_screen_task(struct SaveScreen *obj)
                 close_screen(obj, 3);
             load_save_slot();
             state_load();
-            set_sys24_request(obj->save->slots[gSaveSlotCtl.bits.slot].data.playTime);
+            set_play_time(obj->save->slots[gSaveSlotCtl.bits.slot].data.playTime);
             link_window_open(1);
             break;
         }
@@ -1808,7 +1808,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                 {
                     if ((*choice & SAVE_ANSWER) != 0)
                     {
-                        set_slot_value(0x60, -1);
+                        play_sound(0x60, -1);
                         obj->redraw = SAVE_REDRAW_TEXT;
                         *choice = SAVE_ASK_ERASE_AGAIN;
                         obj->cursor->x = 0x2E;
@@ -1816,7 +1816,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                     }
                     else
                     {
-                        set_slot_value(0x61, -1);
+                        play_sound(0x61, -1);
                         *choice = 0;
                         obj->cursor->x = 0x22;
                         obj->cursor->y = (obj->row - 1) * 12 + 0x28;
@@ -1831,7 +1831,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                         obj->action = SAVE_ACTION_ERASE;
                         obj->redraw = SAVE_REDRAW_TEXT;
                         obj->timer = 0;
-                        set_slot_value(0x60, -1);
+                        play_sound(0x60, -1);
                         obj_release_slots(obj->cursor);
                         sys = &gSys;
                         sys->maySleep = 0;
@@ -1840,7 +1840,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                     }
                     else
                     {
-                        set_slot_value(0x61, -1);
+                        play_sound(0x61, -1);
                         *choice = 0;
                         obj->cursor->x = 0x22;
                         obj->cursor->y = (obj->row - 1) * 12 + 0x28;
@@ -1853,7 +1853,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                     obj->action = SAVE_ACTION_COPY;
                     obj->redraw = SAVE_REDRAW_TEXT;
                     obj->timer = 0;
-                    set_slot_value(0x60, -1);
+                    play_sound(0x60, -1);
                     obj_release_slots(obj->cursor);
                     sys = &gSys;
                     sys->maySleep = 0;
@@ -1867,7 +1867,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                 switch (rowVal - 1)
                 {
                 case 0:
-                    set_slot_value(0x60, -1);
+                    play_sound(0x60, -1);
                     return 2;
                 case 1:
                     if (obj->freeCount == 0)
@@ -1877,7 +1877,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                     }
                     else
                     {
-                        set_slot_value(0x60, -1);
+                        play_sound(0x60, -1);
                         *choice = 1;
                         obj->cursor->x = (obj->freeSlots[rowVal - 2] << 5) + 0x20;
                         obj->cursor->y = 0x16;
@@ -1885,14 +1885,14 @@ u8 obj_anim_step(struct SaveScreen *obj)
                     obj->redraw = SAVE_REDRAW_TEXT;
                     break;
                 case 2:
-                    set_slot_value(0x60, -1);
+                    play_sound(0x60, -1);
                     obj->redraw = SAVE_REDRAW_TEXT;
                     *choice = SAVE_ASK_ERASE;
                     obj->cursor->x = 0x2E;
                     obj->cursor->y = 0x60;
                     break;
                 case 3:
-                    set_slot_value(0x61, -1);
+                    play_sound(0x61, -1);
                     obj->cursor->x = (obj->slot << 5) + 0x20;
                     obj->cursor->y = 0x16;
                     obj->row = 0;
@@ -1903,7 +1903,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
         }
         else
         {
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             obj->redraw = SAVE_REDRAW_TEXT;
             obj->row = SAVE_ROW_PLAY;
             obj->cursor->x = 0x22;
@@ -1914,7 +1914,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
     {
         if (obj->row != 0)
         {
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
             if (obj->choice != 0)
             {
                 obj->choice = 0;
@@ -1931,7 +1931,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
         }
         else
         {
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
             obj->action = SAVE_ACTION_LEAVE;
             return 2;
         }
@@ -1949,7 +1949,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                     *choice2 &= ~SAVE_ANSWER;
                 else
                     *choice2 = (*choice2 & ~SAVE_ANSWER) + 1;
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 obj->cursor->x = 0x2E;
                 obj->cursor->y = 0x60 - (*sel & SAVE_ANSWER) * 13;
             }
@@ -1959,7 +1959,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
                     *choice2 &= ~SAVE_ANSWER;
                 else
                     *choice2 = (*choice2 & ~SAVE_ANSWER) + 1;
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 obj->cursor->x = 0x2E;
                 obj->cursor->y = 0x60 - (*sel & SAVE_ANSWER) * 13;
             }
@@ -1968,7 +1968,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
         {
             if (obj->row == 0)
             {
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     obj->heroSprites[obj->slot * 2]->y = 0xB4;
@@ -1988,7 +1988,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
             else if (*choice2 != 0)
             {
                 if (obj->freeCount == 2)
-                    set_slot_value(0x5F, -1);
+                    play_sound(0x5F, -1);
                 if (--*choice2 <= 0)
                     *choice2 = obj->freeCount;
                 obj->cursor->x = (obj->freeSlots[*choice2 - 1] << 5) + 0x20;
@@ -1999,7 +1999,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
         {
             if (obj->row == 0)
             {
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     obj->heroSprites[obj->slot * 2]->y = 0xB4;
@@ -2022,7 +2022,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
             else if (*choice2 != 0)
             {
                 if (obj->freeCount == 2)
-                    set_slot_value(0x5F, -1);
+                    play_sound(0x5F, -1);
                 if (++*choice2 >= obj->freeCount + 1)
                     *choice2 = 1;
                 obj->cursor->x = (obj->freeSlots[*choice2 - 1] << 5) + 0x20;
@@ -2033,7 +2033,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
         {
             if (obj->row != 0 && *choice2 == 0)
             {
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     if (--obj->row <= 0)
@@ -2051,7 +2051,7 @@ u8 obj_anim_step(struct SaveScreen *obj)
         {
             if (obj->row != 0 && *choice2 == 0)
             {
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
                 if (((obj->slotsUsed >> obj->slot) & 1) != 0)
                 {
                     if (++obj->row > 4)
@@ -2472,7 +2472,7 @@ u8 child_busy(struct SaveScreen *screen)
 void start_child_anim(struct SaveScreen *obj, u16 colour)
 {
     display_start_fade(obj->fader, PALETTE_FADE_OUT, colour, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
-    set_slot_fields(0, 0, 0x10);
+    music_set_volume(0, 0, 0x10);
     obj->fading = 1;
 }
 
@@ -2482,8 +2482,8 @@ void reset_child_anim(struct SaveScreen *obj)
 {
     gSys.palMask = -1;
     display_start_fade(obj->fader, 0, obj->fadeColor, 0x10, 0xFFFF, 0xFFFF, NULL, NULL);
-    set_slot_target(0, 0x1E, 0);
-    set_slot_fields(0, 0xFF, 0x10);
+    music_play(0, 0x1E, 0);
+    music_set_volume(0, 0xFF, 0x10);
     REG_BUF_DISPCNT = obj->dispcnt;
     obj->fading = 1;
 }
@@ -3143,7 +3143,7 @@ void save_menu_step(struct SaveMenu *obj)
             }
             if (obj->cover[0]->frame == 9 && obj->showNew == 0)
             {
-                set_slot_value(0xA2, -1);
+                play_sound(0xA2, -1);
                 obj->showNew = 1;
                 if (obj->slotFlags & SLOT_EMPTY)
                 {
@@ -3309,7 +3309,7 @@ u32 save_menu_update(struct SaveMenu *menu)
         {
             if (menu->choice != 0)
             {
-                set_slot_value(0x61, -1);
+                play_sound(0x61, -1);
                 menu->row &= SAVE_MENU_ROW;
                 menu->cursor->y = menu->rowY[menu->row];
                 menu->redraw = SAVE_MENU_REDRAW_TEXT;
@@ -3490,13 +3490,13 @@ u32 save_menu_update(struct SaveMenu *menu)
                     menu->windowStep = 1;
                     menu->nameReady = 1;
                 }
-                set_slot_value(0x60, -1);
+                play_sound(0x60, -1);
                 return 2;
             }
         }
         else if (menu->keys->pressed & B_BUTTON)
         {
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
             menu->row &= SAVE_MENU_ROW;
             menu->cursor->y = menu->rowY[menu->row];
             menu->redraw = SAVE_MENU_REDRAW_TEXT;
@@ -3514,7 +3514,7 @@ u32 save_menu_update(struct SaveMenu *menu)
                 menu->choice--;
             }
             menu->cursor->y = (menu->choice * 13) + 0x56;
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         }
         else if (menu->keys->pressed & DPAD_DOWN)
         {
@@ -3527,14 +3527,14 @@ u32 save_menu_update(struct SaveMenu *menu)
                 menu->choice++;
             }
             menu->cursor->y = (menu->choice * 13) + 0x56;
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         }
     }
     else
     {
         if (menu->keys->pressed & B_BUTTON)
         {
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
             menu->row = SAVE_MENU_ROW_BACK;
             return 1;
         }
@@ -3542,7 +3542,7 @@ u32 save_menu_update(struct SaveMenu *menu)
         {
             if (menu->row == SAVE_MENU_ROW_BACK)
             {
-                set_slot_value(0x61, -1);
+                play_sound(0x61, -1);
                 return 1;
             }
             menu->row |= SAVE_MENU_CONFIRM;
@@ -3551,7 +3551,7 @@ u32 save_menu_update(struct SaveMenu *menu)
             menu->redraw = SAVE_MENU_REDRAW_TEXT;
             menu->redrawPart = REDRAW_BOX_AND_NAME;
             menu->textPos = 0;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
         }
         else if (menu->keys->pressed & DPAD_UP)
         {
@@ -3564,7 +3564,7 @@ u32 save_menu_update(struct SaveMenu *menu)
                 menu->row--;
             }
             menu->cursor->y = menu->rowY[menu->row];
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         }
         else if (menu->keys->pressed & DPAD_DOWN)
         {
@@ -3577,7 +3577,7 @@ u32 save_menu_update(struct SaveMenu *menu)
                 menu->row++;
             }
             menu->cursor->y = menu->rowY[menu->row];
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         }
     }
     return 0;

@@ -569,7 +569,7 @@ void state_message(struct TaskNode *owner)
         return;
     if (gWorld->displayFlags.bits.heroJumps)
         return;
-    set_slot_value(gWorld->ko.bits.hero ? 3 : 0x15, -1);
+    play_sound(gWorld->ko.bits.hero ? 3 : 0x15, -1);
     sprite_set_action(&gWorld->fig[1 ^ gWorld->ko.bits.hero]->body, 2, gWorld->ko.bits.hero ? 0x2039 : 0x2068,
                       0);
     gWorld->ko.bits.state = KO_CARRIED;
@@ -580,7 +580,7 @@ void state_message(struct TaskNode *owner)
    (hero A when ko bit 2 says hero B's turn, else hero B) plays action 3 with its images and
    jumps to its screen spot (0x28, 0x7C) or (0x36, 0x5C) with step 0x400 and offsets 0x20. The state
    goes on to state_show_figs (run once right away), which waits for it to land; sound 0x2B plays
-   (set_slot_value). */
+   (play_sound). */
 void state_setup_menu(struct TaskNode *owner)
 {
     struct Actor *body;
@@ -609,7 +609,7 @@ void state_setup_menu(struct TaskNode *owner)
     place_targets(body, dest_x, dest_y, 0, 0x100);
     set_step_and_offsets(body, 0x400, 0x20);
     enter_task_state(owner, state_show_figs);
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
 }
 
 /* Waits for the other bro (fig[1 ^ ko bit 2]) to finish its animation. Meanwhile, while its sprite asks for
@@ -683,7 +683,7 @@ void figure_pair_place(struct TaskNode *owner)
                       0x100);
         set_step_and_offsets(part_other, 0x400, 0x20);
         enter_task_state(owner, figure_pair_step);
-        set_slot_value(0x2B, -1); /* plays sound 0x2B */
+        play_sound(0x2B, -1); /* plays sound 0x2B */
     }
 }
 
@@ -1195,7 +1195,7 @@ void hero_select_target(void)
             attack = gAnim374 + ((newFlags << 27) >> 27);
         hero->body.attack = attack;
         gWorld->targetMode = SIDE_ENEMY;
-        set_slot_value(0x77, -1);
+        play_sound(0x77, -1);
         gWorld->stateTask.fn = hero_marker_create;
     }
 }
@@ -1212,7 +1212,7 @@ void hero_select_cursor(struct TaskNode *owner)
     s32 last;
 
     if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & 0x300))
-        set_slot_value(0x15F, -1);
+        play_sound(0x15F, -1);
     active = gWorld->active;
     hero_select_input();
     cursor = status_cursor_step(gWorld->commandCursor, gWorld->commandCount);
@@ -1242,13 +1242,13 @@ void hero_select_cursor(struct TaskNode *owner)
         if (gSys.keys[1].fired & 0x40)
         {
             if (last != 0)
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             cursor--;
         }
         if (gSys.keys[1].fired & 0x80)
         {
             if (last != 0)
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             cursor++;
         }
         if (cursor < 0)
@@ -1269,7 +1269,7 @@ void hero_select_cursor(struct TaskNode *owner)
             if (((u8)((gWorld->active->status >> STATUS_SEALED_SHIFT) >> gWorld->soloAttack) ^ 1) & 1)
                 hero_select_target();
             else
-                set_slot_value(0x47, -1);
+                play_sound(0x47, -1);
         }
     }
 }
@@ -1316,13 +1316,13 @@ void hero_select_pick_step(struct TaskNode *owner)
     if (gSys.keys[1].fired & 0x40)
     {
         if (last != 0)
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         cursor--;
     }
     else if (gSys.keys[1].fired & 0x80)
     {
         if (last != 0)
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         cursor++;
     }
     if (cursor < 0)
@@ -1335,12 +1335,12 @@ void hero_select_pick_step(struct TaskNode *owner)
     oldLevel = level;
     if (gSys.keys[1].pressed & 0x100)
     {
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
         level++;
     }
     else if (gSys.keys[1].pressed & 0x200)
     {
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
         level--;
     }
     if (level < 0)
@@ -1434,11 +1434,11 @@ void hero_select_pick_step(struct TaskNode *owner)
                 gWorld->targetMode = SIDE_ENEMY;
                 owner->fn = hero_marker_create;
             }
-            set_slot_value(0x77, -1);
+            play_sound(0x77, -1);
             return;
         }
     }
-    set_slot_value(0x47, -1);
+    play_sound(0x47, -1);
 }
 
 extern u8 **gStatusTextTable[];
@@ -1490,7 +1490,7 @@ void hero_select_frame(struct TaskNode *owner)
     struct ActorPart *target;
 
     if (!gWorld->hitFlags.bits.blocksKeys && (gSys.keys[0].pressed & 0x300))
-        set_slot_value(0x15F, -1);
+        play_sound(0x15F, -1);
     active = gWorld->active;
     hero_select_input();
     cursor = status_cursor_step(gWorld->commandCursor, gWorld->commandCount);
@@ -1520,13 +1520,13 @@ void hero_select_frame(struct TaskNode *owner)
     if (gSys.keys[1].fired & 0x40)
     {
         if (lastIndex != 0)
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         cursor--;
     }
     if (gSys.keys[1].fired & 0x80)
     {
         if (lastIndex != 0)
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         cursor++;
     }
     if (cursor < 0)
@@ -1620,7 +1620,7 @@ void hero_select_frame(struct TaskNode *owner)
     }
     if (canUse)
     {
-        set_slot_value(0x77, -1);
+        play_sound(0x77, -1);
         switch (gWorld->usedItem->kind)
         {
         case ITEM_KIND_HEAL_HP:
@@ -1708,7 +1708,7 @@ void hero_select_frame(struct TaskNode *owner)
             owner->fn = hero_marker_create;
             break;
         default:
-            set_slot_value(0x47, -1);
+            play_sound(0x47, -1);
             return;
         }
 
@@ -1733,7 +1733,7 @@ void hero_select_frame(struct TaskNode *owner)
     }
     else
     {
-        set_slot_value(0x47, -1);
+        play_sound(0x47, -1);
     }
 }
 
@@ -1932,7 +1932,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
             gWorld->active->body.touchFlags.menu.inList = 1;
         }
         hero_marker_sync();
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
     }
     if (target == NULL)
         hero_actor_walk(&fig->body);
@@ -2030,7 +2030,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
             }
             if (ok == 0)
             {
-                set_slot_value(0x47, -1);
+                play_sound(0x47, -1);
                 return;
             }
             gWorld->lastPick[LIST_ITEMS][idx] = gWorld->item;
@@ -2051,7 +2051,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
         }
         else
         {
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             gWorkBuf->savedState = state_active_obj_release;
             owner->fn = state_free_saved_list;
             for (i = 0; i < 8; i++)
@@ -2124,7 +2124,7 @@ void state_hero_menu_plain(struct TaskNode *owner)
     }
     if (gWorld->commandCursor & CURSOR_AWAY)
         setup_status_panel();
-    set_slot_value(0x61, -1);
+    play_sound(0x61, -1);
 }
 
 /*
@@ -2174,7 +2174,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
             }
         }
         hero_marker_sync();
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
     }
     if (target == NULL)
         hero_actor_walk(&bro->body);
@@ -2199,7 +2199,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
         if (!((bro1->body.mode.bits.side == SIDE_HERO && bro1->hp < bro1->maxHp) ||
               (bro2 != NULL && bro2->body.mode.bits.side == SIDE_HERO && bro2->hp < bro2->maxHp)))
         {
-            set_slot_value(0x47, -1);
+            play_sound(0x47, -1);
         }
         else
         {
@@ -2240,7 +2240,7 @@ void state_hero_menu_marker(struct TaskNode *owner)
             owner->fn = state_free_saved_list;
             if (gWorld->commandCursor & CURSOR_AWAY)
                 setup_status_panel();
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
         }
     }
 }

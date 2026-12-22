@@ -105,7 +105,7 @@ void timed_child_effects(struct Actor *body)
         if (body->child->sprite->anim != 0)
         {
             sprite_set_action(body->child, body->child->sprite->anim - 1, 0, 0);
-            set_slot_value(0x10A, -1);
+            play_sound(0x10A, -1);
         }
         else
         {
@@ -141,7 +141,7 @@ void spawn_twelve_parts(struct Actor *body)
         sprite_set_action(child, 0, 0x4146, 0);
         child->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         child->state = start_pair_motion;
-        set_slot_value(0xD2, -1);
+        play_sound(0xD2, -1);
         child = obj_spawn_linked(child, 0x4145, NULL);
         child->flags.bits.noShadow = 1;
         sprite_set_action(child, 0, 0, 0);
@@ -173,7 +173,7 @@ void pose_offset_place(struct Actor *body)
     place_targets(body, body->baseX / 0x100, body->baseY / 0x100,
                   (body->owner->part->id == PART_ID_MARIO) ? 0x22 : 0x26, 0x100);
     set_motion_start(body, 0x300);
-    set_slot_value(0xA3, -1); /* plays sound 0xA3 */
+    play_sound(0xA3, -1); /* plays sound 0xA3 */
     obj_list_push_default(body);
     body->handlers[0] = tick_timer_or_remove;
     body->touchFlags.bits.hitOnce = 0;
@@ -248,7 +248,7 @@ void body_fall_and_land(struct Actor *body)
         set_motion_start(body, 0x400);
         sprite_set_action(body, 2, 0, 0);
         body->sprite->flags.bits.mode = ANIM_LOOP;
-        set_slot_value(0xA3, -1);
+        play_sound(0xA3, -1);
         body->state = step_motion_or_remove;
     }
 }
@@ -267,7 +267,7 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
     if (body->u.dx == 0)
     {
         effect_spawn_at(0x22AB, BASE_PX(body), NULL);
-        set_slot_value(0x55, -1); /* plays sound 0x55 */
+        play_sound(0x55, -1); /* plays sound 0x55 */
         obj_release(body);
         return -2;
     }
@@ -275,7 +275,7 @@ s32 tick_timer_or_remove(struct Actor *body, struct Actor *hitter, s32 kind)
     body->work.vars[3] = 0x300;
     sprite_set_action(body, 1, 0, 0);
     body->sprite->flags.bits.mode = ANIM_LOOP;
-    set_slot_value(0x47, -1); /* plays sound 0x47 */
+    play_sound(0x47, -1); /* plays sound 0x47 */
     return 0;
 }
 
@@ -579,7 +579,7 @@ void spawn_child_part(struct Actor *body)
         distance = SQRT(dx * dx + dy * dy + dz * dz);
         child->u.dx = body->work.vars[0];
         child->dy = stop_accel(child->u.dx, distance * 4);
-        set_slot_value(0x89, minusOne);
+        play_sound(0x89, minusOne);
         sprite_set_action(body, 0x12, 0, 0);
         body->attack = NULL;
         body->state = NULL;
@@ -745,7 +745,7 @@ void start_timed_motion_if_free(struct Actor *body)
         body->timer = body->work.vars[1];
         motion_timed(body, 0xF - partner->part->id, 0);
         body->savedState = anim_by_partner_pose;
-        set_slot_value(0x62, -1);
+        play_sound(0x62, -1);
     }
 }
 
@@ -837,7 +837,7 @@ void anim4_with_effect_rate(struct Actor *body)
 {
     if (body->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x116, -1);
+        play_sound(0x116, -1);
         sprite_set_action(body, 4, 0, 0);
         body->sprite->flags.bits.mode = ANIM_LOOP;
         if (body->part->hp != 0)
@@ -867,7 +867,7 @@ void advance_and_fx_when_ready(struct Actor *body)
     }
     if (body->flags.motion.done)
     {
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
         sprite_set_action(body, 5, 0, 0);
         /* sprite mode (flags bits 1-2) = 1 */
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -933,7 +933,7 @@ void step_and_detach_child(struct Actor *body)
     {
         struct Actor *member = body->part->body.owner;
 
-        set_slot_value(0xAD, -1);
+        play_sound(0xAD, -1);
         resolve_contact_action(member, partner, 0, 0,
                                (member->part->id != -1) ? HIT_LUIGI | HIT_HAMMER | HIT_COUNTER
                                                         : HIT_MARIO | HIT_HAMMER | HIT_COUNTER);

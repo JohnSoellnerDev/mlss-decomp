@@ -80,7 +80,7 @@ void obj_move_clamp_a(struct Actor *obj)
  * in obj_timed_move_a. */
 void obj_start_move_a(struct Actor *obj)
 {
-    set_slot_value(0x81, -1);
+    play_sound(0x81, -1);
     obj->targetX = obj->owner->part->homeX;
     obj->targetY = obj->owner->part->homeY;
     obj->targetZ = obj->owner->part->homeZ;
@@ -105,7 +105,7 @@ void obj_timed_move_a(struct Actor *obj)
         if (--obj->timer <= 0)
         {
             obj_list_remove(obj);
-            set_slot_value(0x81, -1);
+            play_sound(0x81, -1);
             obj->targetX = obj->baseX + 0x2800;
             obj->targetY = obj->baseY;
             obj->targetZ = obj->baseZ;
@@ -142,7 +142,7 @@ u32 part_step_obj_start_move_b(struct Actor *obj)
  * over to obj_spawn_part. */
 void obj_start_move_b(struct Actor *obj)
 {
-    set_slot_value(0x81, -1);
+    play_sound(0x81, -1);
     obj->targetX = obj->owner->part->homeX + 0x2800;
     obj->targetY = obj->owner->part->homeY;
     obj->targetZ = obj->owner->part->homeZ;
@@ -163,7 +163,7 @@ void obj_spawn_part(struct Actor *obj)
     if (index == 0)
     {
         sound_stop_song(0x81);
-        set_slot_value(0x30, -1);
+        play_sound(0x30, -1);
         obj->dhStep =
             jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, 0, 0, 0, 0x1400, 0x4CC, 0x104, (s32 *)index);
         sprite_set_action(obj, 3, 0, 0);
@@ -239,7 +239,7 @@ void obj_spawn_child_a(struct Actor *obj)
 }
 
 /* Moves the jumping child of obj_spawn_child_a one frame (dhStep is the per-frame change of dh that
- * jump_velocity gave). When it comes down to ground it bounces with sound 0x65 (set_slot_value): a second
+ * jump_velocity gave). When it comes down to ground it bounces with sound 0x65 (play_sound): a second
  * jump (0x1400) half way toward the owner's part target, landing at that target's height, and hands over to
  * obj_handoff_b. Like obj_retarget_b, with a lower jump. */
 void obj_retarget_a(struct Actor *obj)
@@ -256,7 +256,7 @@ void obj_retarget_a(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        set_slot_value(0x65, -1);
+        play_sound(0x65, -1);
         ownerPart = obj->owner->part;
         landH = ownerPart->homeZ;
         obj->ground = landH;
@@ -424,7 +424,7 @@ void obj_retarget_b(struct Actor *obj)
     if (obj->posZ <= obj->ground)
     {
         obj->posZ = obj->ground;
-        set_slot_value(0x65, -1);
+        play_sound(0x65, -1);
         ownerPart = obj->owner->part;
         landH = ownerPart->homeZ;
         obj->ground = landH;
@@ -483,7 +483,7 @@ void obj_place_finish(struct Actor *obj)
     {
         obj->posZ = obj->ground;
         effect_spawn_at(0xC6E, BASE_PX(obj), obj->owner);
-        set_slot_value(0xAD, -1);
+        play_sound(0xAD, -1);
         obj_release(obj);
     }
 }

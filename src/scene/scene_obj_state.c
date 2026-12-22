@@ -39,7 +39,7 @@ extern const u16 gLookup14b8Ids[];
 void unload_scene(struct Room *obj)
 {
     serial_link_disable();
-    slot_reset(0);
+    music_stop(0);
     object_teardown(obj);
     text_window_close();
     if (obj->map != NULL)
@@ -300,7 +300,7 @@ void load_table_14b8(struct Room *obj)
 }
 
 /* Finds or makes the tile blocks of the 11 ids in gLookup13b4Ids (bank 0, reused when already
- * there) and keeps them as the first 11 pointers of obj->gfx. table_register decompresses them
+ * there) and keeps them as the first 11 pointers of obj->gfx. submit_unpack_job decompresses them
  * at once meanwhile (gUnpackTailRoutine = 0), then goes back to queuing loads. */
 void load_table_13b4(struct Room *obj)
 {
@@ -400,10 +400,10 @@ void set_208_bit1_copy_100(struct Room *obj)
     obj->subA->u.bro.busy = 0;
 }
 
-/* Plays sound 0x50 (set_slot_value with -1 queues it). */
+/* Plays sound 0x50 (play_sound with -1 queues it). */
 void reset_slot_50(struct Room *obj)
 {
-    set_slot_value(0x50, -1);
+    play_sound(0x50, -1);
 }
 
 /* Stores handler in frame-handler slot `slot` of gFrameHandlerSlots (run each frame by call_0d80_handlers),

@@ -186,7 +186,7 @@ s32 slot_begin_d(struct Actor *obj)
 /* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with hold_orbit_arc_rise_c. */
 void hold_orbit_start_jump_arc_c(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(28 << 8, 0x48);
     obj->dhStep = -0x48;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
@@ -197,7 +197,7 @@ void hold_orbit_start_jump_arc_c(struct Actor *obj)
 /* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with hold_orbit_arc_rise_d. */
 void hold_orbit_start_jump_arc_d(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(28 << 8, 0x58);
     obj->dhStep = -0x58;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
@@ -353,7 +353,7 @@ u32 random_jump_setup_list_slot_b(struct Actor *obj)
 /* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with random_jump_arc_rise_a. */
 void random_jump_start_jump_arc_a(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(28 << 8, 0xAC);
     obj->dhStep = -0xAC;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
@@ -364,7 +364,7 @@ void random_jump_start_jump_arc_a(struct Actor *obj)
 /* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with random_jump_arc_rise_b. */
 void random_jump_start_jump_arc_b(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(28 << 8, 0xBC);
     obj->dhStep = -0xBC;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);
@@ -546,7 +546,7 @@ void random_jump_timer_arc_d(struct Actor *obj)
 /* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with random_jump_arc_rise_c. */
 void random_jump_start_jump_arc_c(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(28 << 8, 0x2B);
     obj->dhStep = -0x2B;
     sprite_set_action(obj, HERO_JUMP, SPRITE_LUIGI, 0);
@@ -557,7 +557,7 @@ void random_jump_start_jump_arc_c(struct Actor *obj)
 /* Jumps off, 28 px high: plays sound 0x2B and the jump action and goes on with random_jump_arc_rise_d. */
 void random_jump_start_jump_arc_d(struct Actor *obj)
 {
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     obj->dh = jump_speed(28 << 8, 0x2F);
     obj->dhStep = -0x2F;
     sprite_set_action(obj, HERO_JUMP, SPRITE_MARIO, 0);

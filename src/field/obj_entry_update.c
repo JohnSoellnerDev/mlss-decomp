@@ -139,11 +139,11 @@ void update_obj_gfx_state(struct Room *obj)
         gSys.bgPalDirty |= 0x8000;
         gBgRequestPtr->bg0On = 1;
         if (obj->together || obj->switching)
-            set_slot_value(gSlotValueTable[obj->battleStart], -1);
+            play_sound(gSlotValueTable[obj->battleStart], -1);
         else if (obj->transitionToBattle)
-            set_slot_value(gSlotValueTable[(obj->battleBro + 1) * 6 + obj->battleStart], -1);
+            play_sound(gSlotValueTable[(obj->battleBro + 1) * 6 + obj->battleStart], -1);
         else
-            set_slot_value(gSlotValueTable[(obj->leader + 1) * 6 + obj->battleStart], -1);
+            play_sound(gSlotValueTable[(obj->leader + 1) * 6 + obj->battleStart], -1);
         obj->gfxState++;
         break;
     case 3:
@@ -476,7 +476,7 @@ void obj_update_entry(struct Task *task)
                                 else
                                 {
                                     OBJ_CALL(ent, syncSpriteLink);
-                                    set_slot_value(0x95, -1);
+                                    play_sound(0x95, -1);
                                 }
                             }
                             else if (obj_contact_word(unit) & 1)

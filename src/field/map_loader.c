@@ -335,12 +335,12 @@ extern struct UnpackJob gTileUnpackJob;
 #define NO_TILE_PART 0xFF /* gLoadList: the tileset has fewer parts */
 
 /* Queues packed tiles for unpacking; gTileUnpackJob.state is UNPACK_DONE when they are ready. */
-#define UNPACK_TILES(source, dest)       \
-    {                                    \
-        gTileUnpackJob.src = source;     \
-        gTileUnpackJob.dst = dest;       \
-        gTileUnpackJob.unkC = 0;         \
-        table_register(&gTileUnpackJob); \
+#define UNPACK_TILES(source, dest)          \
+    {                                       \
+        gTileUnpackJob.src = source;        \
+        gTileUnpackJob.dst = dest;          \
+        gTileUnpackJob.unkC = 0;            \
+        submit_unpack_job(&gTileUnpackJob); \
     }
 
 /* One step of the map object's loading state machine: phases 0-3 queue the tile blocks of the

@@ -97,7 +97,7 @@ void apply_display_state(struct Room *obj)
     }
     if (obj->restoresVolume)
     {
-        set_slot_fields(0, obj->timer1FA >> 8, 8);
+        music_set_volume(0, obj->timer1FA >> 8, 8);
         obj->restoresVolume = 0;
     }
     if (gCurObj->shown)
@@ -314,7 +314,7 @@ void object_start_kind(struct Room *obj)
     set_flag_2_2(&gCurObj->task);
     serial_link_disable();
     obj->timer1FA = gSys.slotVol[0];
-    set_slot_fields(0, 0x80, 8);
+    music_set_volume(0, 0x80, 8);
     obj->restoresVolume = 1;
     object_teardown(obj);
     obj_clear_vram(obj->map);
@@ -335,7 +335,7 @@ void object_start_flag(struct Room *obj)
     set_flag_2_2(&gCurObj->task);
     serial_link_disable();
     obj->timer1FA = gSys.slotVol[0];
-    set_slot_fields(0, 0x80, 8);
+    music_set_volume(0, 0x80, 8);
     obj->restoresVolume = 1;
     object_teardown(obj);
     obj_clear_vram(obj->map);
@@ -358,7 +358,7 @@ void object_start_sign(struct Room *obj)
 
     serial_link_disable();
     obj->timer1FA = gSys.slotVol[0];
-    set_slot_fields(0, 0x80, 8);
+    music_set_volume(0, 0x80, 8);
     obj->restoresVolume = 1;
     object_teardown(obj);
     if (obj->map != NULL)
@@ -383,7 +383,7 @@ void obj_start_scene_mode2(struct Room *obj)
 {
     serial_link_disable();
     obj->timer1FA = gSys.slotVol[0];
-    set_slot_fields(0, 0x80, 8);
+    music_set_volume(0, 0x80, 8);
     obj->restoresVolume = 1;
     object_teardown(obj);
     if (obj->map != NULL)
@@ -449,7 +449,7 @@ void obj_reset_sprites_and_state(struct Room *obj, u32 mode, struct FieldObj *le
         other->u.enemy.body->state = 0;
     }
     obj->touchedBattleId = other->defWord1.word & 0x3FF;
-    set_slot_value(gSlotValueByMode[obj->battleStart * 2 + lead->index], -1);
+    play_sound(gSlotValueByMode[obj->battleStart * 2 + lead->index], -1);
     scrolls = f;
 
     obj->scrollsBack = obj->battleScrolling = scrolls;
@@ -492,7 +492,7 @@ void obj_start_battle(struct Room *obj)
         obj->battle.party = obj->battleBro + 2;
     obj->battle.luigiLeads = obj->battleBro;
     obj->battle.nextBattle = 0xFFFF;
-    slot_reset(0);
+    music_stop(0);
     for (i = 0; i < 2; i++)
     {
         if (i == 0)

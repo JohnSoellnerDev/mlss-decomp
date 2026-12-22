@@ -3,7 +3,7 @@
 
 #include "global.h"
 
-/* Packed data to decompress, handed to table_register. */
+/* Packed data to decompress, handed to submit_unpack_job. */
 struct UnpackJob
 {
     u32 state; /* UNPACK_* */

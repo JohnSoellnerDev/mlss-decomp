@@ -758,7 +758,7 @@ void window_obj_step(struct PauseMenu *obj)
     case 14:
         if (obj->pageTitle->flags.bits.hold)
         {
-            set_slot_value(0x64, -1);
+            play_sound(0x64, -1);
             start_sub_obj_display(obj);
             obj->pageTitle->flags.bits.hold = 0;
             obj->waveFlag = 1;

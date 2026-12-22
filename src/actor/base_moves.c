@@ -41,7 +41,7 @@ void obj_pose_active_aim_at_owner_part(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        set_slot_value(0xD9, -1);
+        play_sound(0xD9, -1);
         owner = obj->owner;
         obj->targetX = owner->part->homeX + ((obj->work.place.x << 8) - owner->part->homeX) * 2 / 3;
         obj->targetY = owner->part->homeY + ((obj->work.place.y << 8) - owner->part->homeY) * 2 / 3;
@@ -69,7 +69,7 @@ void obj_begin_approach(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD9);
-        set_slot_value(0xD9, -1);
+        play_sound(0xD9, -1);
         owner = obj->owner;
         obj->targetX = owner->part->homeX + ((obj->work.place.x << 8) - owner->part->homeX) / 3;
         obj->targetY = owner->part->homeY + ((obj->work.place.y << 8) - owner->part->homeY) / 3;
@@ -120,7 +120,7 @@ void obj_begin_move_to_owner(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sound_stop_song(0xD9);
-        set_slot_value(0xD9, -1);
+        play_sound(0xD9, -1);
         owner = obj->owner;
         obj->targetX = owner->part->homeX;
         obj->targetY = owner->part->homeY;
@@ -151,7 +151,7 @@ void obj_begin_drop_to_base(struct Actor *obj)
     if (obj->motionLeft == 0)
     {
         sound_stop_song(0xD9);
-        set_slot_value(0xD9, -1);
+        play_sound(0xD9, -1);
         obj->targetX = obj->baseX;
         obj->targetY = obj->baseY;
         if (obj->timer == 0)
@@ -319,7 +319,7 @@ void obj_tick_counter_place(struct Actor *obj)
 }
 
 /* State: once no other state is busy, plays action 2, spawns the variant's effect (0x1254 for
- * variant 0, else 0x126C) at obj's base point in pixels, plays sound 0x88 (set_slot_value queues
+ * variant 0, else 0x126C) at obj's base point in pixels, plays sound 0x88 (play_sound queues
  * the song) and goes on to obj_begin_table_move. */
 void base_moves_obj_wait_ready_place_sprite(struct Actor *obj)
 {
@@ -329,12 +329,12 @@ void base_moves_obj_wait_ready_place_sprite(struct Actor *obj)
         if (obj->work.pick.variant == 0)
         {
             effect_spawn_at(0x1254, BASE_PX(obj), obj);
-            set_slot_value(0x88, -1);
+            play_sound(0x88, -1);
         }
         else
         {
             effect_spawn_at(0x126C, BASE_PX(obj), obj);
-            set_slot_value(0x88, -1);
+            play_sound(0x88, -1);
         }
         obj->state = obj_begin_table_move;
     }
@@ -363,11 +363,11 @@ void obj_begin_table_move(struct Actor *obj)
         obj->work.pick.duration = gParamTable[variant].duration;
         if (obj->work.pick.variant == 0)
         {
-            set_slot_value(0xD8, -1);
+            play_sound(0xD8, -1);
         }
         else
         {
-            set_slot_value(0xD9, -1);
+            play_sound(0xD9, -1);
         }
         obj->state = obj_tick_action4_timer;
     }
@@ -428,12 +428,12 @@ void obj_tick_action4_timer(struct Actor *obj)
         if (obj->work.pick.variant == 0)
         {
             sound_stop_song(0xD8);
-            set_slot_value(0x88, -1);
+            play_sound(0x88, -1);
         }
         else
         {
             sound_stop_song(0xD9);
-            set_slot_value(0x88, -1);
+            play_sound(0x88, -1);
         }
         obj->state = obj_timer_down_action5;
     }
@@ -490,14 +490,14 @@ void obj_slot_notify_action(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        set_slot_value(0, -1);
+        play_sound(0, -1);
         if (obj->work.aim.variant == 0)
         {
-            set_slot_value(0x88, -1);
+            play_sound(0x88, -1);
         }
         else
         {
-            set_slot_value(0x88, -1);
+            play_sound(0x88, -1);
         }
         switch (obj->work.aim.hero & 1)
         {
@@ -526,7 +526,7 @@ void obj_spawn_child_sprite(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        set_slot_value(0, -1);
+        play_sound(0, -1);
         effect_spawn_at(0xC7F, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         if (obj->work.aim.hero == 0)
         {
@@ -585,11 +585,11 @@ void obj_spawn_child_sprite(struct Actor *obj)
         obj->state = obj_action0_to_idle_b;
         if (obj->work.aim.variant == 0)
         {
-            set_slot_value(0x9C, -1);
+            play_sound(0x9C, -1);
         }
         else
         {
-            set_slot_value(0x85, -1);
+            play_sound(0x85, -1);
         }
     }
 }
@@ -668,7 +668,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         child->timer = 0;
         child->state = obj_update_jump_arc;
         obj->state = obj_action0_then_spawn;
-        set_slot_value(0x57, -1);
+        play_sound(0x57, -1);
     }
 }
 
@@ -681,7 +681,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
 
     if (obj->child == NULL)
     {
-        set_slot_value(0xAE, -1);
+        play_sound(0xAE, -1);
         effect_spawn_at(0xC95, obj->work.place.x, obj->work.place.y + 2, obj->baseZ / 256, obj);
         spawned = obj_spawn(obj->part, 0x4011, obj->work.place.x, obj->work.place.y, obj->baseZ,
                             obj->sprite->oam.bits.flipX /* mirrored */, 1);
@@ -931,7 +931,7 @@ void obj_begin_linked_wait(struct Actor *obj)
         effect_spawn_at(0xED2, BASE_PX(obj), obj);
         obj->timer = 0;
         obj->state = obj_wait_timer_sprite_notify;
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
     }
 }
 
@@ -1026,7 +1026,7 @@ void obj_action3_place_sprite(struct Actor *obj)
         effect_spawn_at(0xE92, BASE_PX(obj), obj);
         sprite_set_action(obj, 3, 0, 0);
         obj->state = obj_begin_move_fixed_x;
-        set_slot_value(0x127, -1);
+        play_sound(0x127, -1);
     }
 }
 
@@ -1046,7 +1046,7 @@ void obj_begin_move_fixed_x(struct Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
         obj->state = obj_notify_action5_or_7;
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
     }
 }
 

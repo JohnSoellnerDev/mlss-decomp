@@ -40,7 +40,7 @@ extern s16 gCosineTable[];
 /* ARM routines in the block at the start of the ROM. The game copies them to RAM and calls the
    copies; the names here mark where each routine starts inside its block. */
 
-/* The end of the RAM decompress routine. As the load mode of table_register (gUnpackTailRoutine)
+/* The end of the RAM decompress routine. As the load mode of submit_unpack_job (gUnpackTailRoutine)
    it queues the blocks it gets for loading later; 0 decompresses each one at once. */
 void decompress_routine_tail(void);
 

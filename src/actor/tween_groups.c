@@ -413,7 +413,7 @@ u32 obj_script_step(struct MiniObj *obj)
                 sprite->oam.bits.flipX = group_script_arg(obj);
                 break;
             case 19:
-                set_slot_value(obj->script[obj->scriptPos++], -1);
+                play_sound(obj->script[obj->scriptPos++], -1);
                 break;
             }
             continue;

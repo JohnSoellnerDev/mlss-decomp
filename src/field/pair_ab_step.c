@@ -109,7 +109,7 @@ void pair_ab_jump_start(struct Room *obj)
     mover->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     mover->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->pairMove = PAIR_MOVE_MINI;
-    set_slot_value(0x3C, -1);
+    play_sound(0x3C, -1);
 }
 
 /*
@@ -170,7 +170,7 @@ void pair_b_jump_to_a_65(struct Room *obj)
     contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
                             obj->underwater ? 16 : 10);
     obj->inAction = 1;
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
 }
 
 /*
@@ -277,7 +277,7 @@ void pair_ab_step_59_6a(struct Room *obj)
                     if (idx == -1 && obj_test_mode(obj, 0))
                     {
                         motion_obj_set_move_target(*slotA, 0x20, 0x75, obj->move100);
-                        set_slot_value(0x2F, idx);
+                        play_sound(0x2F, idx);
                     }
                 }
                 {
@@ -308,11 +308,11 @@ void pair_ab_step_59_6a(struct Room *obj)
                                 gParty->coins++;
                             gParty->bros[1].hp--;
                             draw_desc_with_offset(obj, *slotA, 1, (u8)1, 0, (u8)0);
-                            set_slot_value(0x2C, -1);
+                            play_sound(0x2C, -1);
                         }
                         else
                         {
-                            set_slot_value(0x104, -1);
+                            play_sound(0x104, -1);
                         }
                     }
                 }
@@ -754,12 +754,12 @@ void pair_ab_step_59_6a(struct Room *obj)
         if ((u16)(obj->subB->action - 0x59) <= 1)
         {
             if (--obj->timer272 == 0)
-                set_slot_value(0, -1);
+                play_sound(0, -1);
         }
         else if ((u16)(obj->subB->action - 0x5C) <= 3)
         {
             if (--obj->timer272 == 0)
-                set_slot_value(0xD6, -1);
+                play_sound(0xD6, -1);
         }
     }
 }

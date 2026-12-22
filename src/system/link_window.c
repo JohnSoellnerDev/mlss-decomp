@@ -143,7 +143,7 @@ void update_link_slot(void)
 {
     if ((gSys.keys[0].pressed & gLinkKeyMask) != 0)
     {
-        set_slot_value(0x50, -1);
+        play_sound(0x50, -1);
     }
 }
 

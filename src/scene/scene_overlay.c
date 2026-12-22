@@ -333,7 +333,7 @@ done:
     REG_BUF_BG3CNT = BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(25);
     REG_BUF_BG2VOFS = REG_BUF_BG2HOFS = 0;
     REG_BUF_BG3VOFS = REG_BUF_BG3HOFS = 0;
-    set_slot_target(1, 0x1E, -1);
+    music_play(1, 0x1E, -1);
     REG_BUF_DISPCNT = DISPCNT_OBJ_1D_MAP | DISPCNT_BG2_ON | DISPCNT_BG3_ON | DISPCNT_OBJ_ON;
     return obj;
 }
@@ -439,8 +439,8 @@ void overlay_update(struct GameOver *obj)
         if (gSys.keys[0].pressed & A_BUTTON)
         {
             obj->timer = 0x10;
-            set_slot_fields(1, 0, 0x20);
-            set_slot_value(10, -1);
+            music_set_volume(1, 0, 0x20);
+            play_sound(10, -1);
             obj->task.state = (obj->cursor == 0) ? GAME_OVER_LOAD_SAVE : GAME_OVER_GO_ON;
         }
         else
@@ -455,7 +455,7 @@ void overlay_update(struct GameOver *obj)
                 {
                     obj->cursor = obj->lastChoice;
                 }
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             }
             else if (gSys.keys[0].fired & DPAD_DOWN)
             {
@@ -463,7 +463,7 @@ void overlay_update(struct GameOver *obj)
                 {
                     obj->cursor = obj->firstChoice;
                 }
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             }
             old = obj->flags.byte >> 1;
             old = old & 1;
@@ -491,7 +491,7 @@ void overlay_update(struct GameOver *obj)
         obj->timer = timer;
         if (obj->timer == 0)
         {
-            slot_reset(1);
+            music_stop(1);
             if (obj != NULL)
             {
                 overlay_delete(obj, 3);
@@ -506,7 +506,7 @@ void overlay_update(struct GameOver *obj)
             MEM_FILL(0, gSaveData, sizeof(struct GameVars));
             load_save_slot();
             state_load();
-            set_sys24_request(gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.playTime);
+            set_play_time(gSaveImageBuf->slots[gSaveSlotCtl.bits.slot].data.playTime);
             link_window_open(1);
             return;
         }
@@ -527,7 +527,7 @@ void overlay_update(struct GameOver *obj)
             u16 *wait;
             s32 zero;
 
-            slot_reset(1);
+            music_stop(1);
             if (obj != NULL)
             {
                 overlay_delete(obj, 3);
@@ -748,7 +748,7 @@ void scene_step(struct LogoScene *obj)
             obj->timer = 0x10;
             obj->logoY = 0;
             obj->speedY = -0x52C;
-            set_slot_value(0x86, -1);
+            play_sound(0x86, -1);
             obj->task.state = LOGO_SHAKE;
         }
         break;
@@ -766,7 +766,7 @@ void scene_step(struct LogoScene *obj)
         break;
     case LOGO_HOLD:
         if (obj->timer == 0x50)
-            set_slot_value(0xDD, -1);
+            play_sound(0xDD, -1);
         if (--obj->timer == 0)
         {
             obj->timer = 0x10;
@@ -1088,7 +1088,7 @@ struct TitleScreen *scene_start_task(struct TitleScreen *obj, u32 prio, const u8
     gSys.bgPalDirty = 0xFFFF;
     gSys.objPalDirty = -1;
     set_irq_callback(2, hblank_scroll_table_dma);
-    set_slot_target(0, 0x29, -1);
+    music_play(0, 0x29, -1);
     if (mode == 0)
     {
         obj->fadeNext = 0;
@@ -1577,7 +1577,7 @@ void map_scene_update(struct TitleScreen *obj)
             obj->parts[4] = 2;
             obj->heroSpeedX = 0;
             obj->parts[0] = 6;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             obj->task.state = TITLE_OPEN_MENU;
         }
         break;
@@ -1729,8 +1729,8 @@ void map_scene_update(struct TitleScreen *obj)
             REG_BUF_BLDCNT = BLDCNT_TGT1_ALL | BLDCNT_EFFECT_LIGHTEN;
             REG_BUF_BLDY = 0;
             obj->timer = 0x10;
-            set_slot_value(0x60, -1);
-            set_slot_fields(0, 0, 0x10);
+            play_sound(0x60, -1);
+            music_set_volume(0, 0, 0x10);
             obj->task.state = TITLE_LEAVE;
         }
         else
@@ -1741,13 +1741,13 @@ void map_scene_update(struct TitleScreen *obj)
             {
                 if (--obj->cursor < 0)
                     obj->cursor = 2;
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             }
             else if (gSys.keys[0].fired & DPAD_DOWN)
             {
                 if (++obj->cursor > 2)
                     obj->cursor = 0;
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             }
             if (obj->cursor != prev)
             {

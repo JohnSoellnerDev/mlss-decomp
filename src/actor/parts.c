@@ -35,7 +35,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
         effect_spawn_at(0x1079, BASE_PX(obj), obj);
         if (obj->work.vars[0] == 0)
         {
-            set_slot_value(0x113, -1);
+            play_sound(0x113, -1);
             shot = obj_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                              obj->baseZ / 0x100 + 0xA, obj->sprite->oam.bits.flipX, 1);
             shot->sprite->scaleX = 0x80;
@@ -50,7 +50,7 @@ void obj_spawn_part_sprite(struct Actor *obj)
         }
         else
         {
-            set_slot_value(0x114, -1);
+            play_sound(0x114, -1);
             shot = obj_spawn(obj->part, 0x40F1, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100 + 2,
                              obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
             shot->sprite->scaleX = 0x100;
@@ -146,7 +146,7 @@ void parts_obj_spawn_child_launch(struct Actor *obj)
         shot->work.arc.dy = spanY;
         shot->timer = 0;
         shot->state = obj_update_position_timer;
-        set_slot_value(0x128, -1);
+        play_sound(0x128, -1);
         obj->state = obj_pose_active_stop;
     }
 }
@@ -386,19 +386,19 @@ void obj_wait_ready_choose_state(struct Actor *obj)
         }
         else
         {
-            set_slot_value(0xAF, -1);
+            play_sound(0xAF, -1);
             obj->state = obj_pose_active_action3;
         }
     }
 }
 
-/* Counts the object's timer up one frame. On the 15th frame it plays sound 0xB5 (set_slot_value with -1
+/* Counts the object's timer up one frame. On the 15th frame it plays sound 0xB5 (play_sound with -1
  * queues the sound), and once the pose's animation has ended it clears the state, so the object idles. */
 void obj_timer_up_then_idle(struct Actor *obj)
 {
     if (++obj->timer == 0xF)
     {
-        set_slot_value(0xB5, -1);
+        play_sound(0xB5, -1);
     }
     if (obj->sprite->flags.bits.animDone)
     {
@@ -426,7 +426,7 @@ void parts_obj_pose_active_clear_state(struct Actor *obj)
 }
 
 /* Actor state: once the current animation has ended it plays action 3 with effect 0x1284 at its base position
- * (aim.hero == 0) or action 4 with effect 0x128D (aim.hero != 0), plays sound 0x28 (set_slot_value queues the
+ * (aim.hero == 0) or action 4 with effect 0x128D (aim.hero != 0), plays sound 0x28 (play_sound queues the
  * song, -1 keeps the volume) and goes on with obj_pose_active_action5_or_9. */
 void obj_active_place_then_wait(struct Actor *obj)
 {
@@ -445,11 +445,11 @@ void obj_active_place_then_wait(struct Actor *obj)
         // both variants play the same sound
         if (obj->work.aim.variant == 0)
         {
-            set_slot_value(0x28, -1);
+            play_sound(0x28, -1);
         }
         else
         {
-            set_slot_value(0x28, -1);
+            play_sound(0x28, -1);
         }
         obj->state = obj_pose_active_action5_or_9;
     }
@@ -460,7 +460,7 @@ void obj_active_place_then_wait(struct Actor *obj)
  * vars[1] is set), spawn the projectile sprite 0x40F6 in front of it, which inherits the
  * object's flags, owner and tag, and send it flying along a line (dx, dy is its slope):
  * towards the owner's target position with a wait first (vars[1] == 0), or towards
- * X = 0x40 at speed 0x480 otherwise. Plays sound 0x117 (set_slot_value queues the song).
+ * X = 0x40 at speed 0x480 otherwise. Plays sound 0x117 (play_sound queues the song).
  */
 void parts_obj_spawn_child_b(struct Actor *obj)
 {
@@ -498,7 +498,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
             shot->timer = 0;
             shot->work.vars[1] = 0x500;
             shot->state = obj_wait_then_slide_and_finish;
-            set_slot_value(0x117, -1);
+            play_sound(0x117, -1);
         }
         else
         {
@@ -509,7 +509,7 @@ void parts_obj_spawn_child_b(struct Actor *obj)
             shot->targetY = shot->baseY;
             shot->work.vars[0] = 0x480;
             shot->state = obj_move_step_c;
-            set_slot_value(0x117, -1);
+            play_sound(0x117, -1);
         }
         obj->state = obj_wait_then_state_5619;
     }
@@ -816,7 +816,7 @@ void obj_pose_active_place_sprite_a(struct Actor *obj)
         effect_spawn_at(0xEEA, obj->owner->part->homeX / 0x100 + 0x30, obj->owner->part->homeY / 0x100,
                         obj->baseZ / 0x100 + 0x48, obj);
         obj->timer = 0x4A;
-        set_slot_value(0x10C, -1); /* plays sound 0x10C */
+        play_sound(0x10C, -1); /* plays sound 0x10C */
         obj->state = obj_timer_spawn_child_a;
     }
 }
@@ -824,7 +824,7 @@ void obj_pose_active_place_sprite_a(struct Actor *obj)
 /* Counts the timer down; when it runs out, switches to action 4 and throws a child sprite (kind 0x40DC)
    from 0x30 px right of the owner's target point, 0x48 px above this object. The child takes over the
    parent's handlers and owner, arcs left towards its own spawn point (obj_move_place_cull) and the parent
-   plays song 0x10F (set_slot_value queues a song; -1 keeps the volume) and waits without a sprite. */
+   plays song 0x10F (play_sound queues a song; -1 keeps the volume) and waits without a sprite. */
 void obj_timer_spawn_child_a(struct Actor *obj)
 {
     struct Actor *child;
@@ -844,14 +844,14 @@ void obj_timer_spawn_child_a(struct Actor *obj)
     child->targetX = child->baseX;
     child->targetZ = child->baseZ;
     child->state = obj_move_place_cull;
-    set_slot_value(0x10F, -1);
+    play_sound(0x10F, -1);
     obj->state = obj_no_sprite_idle_b;
 }
 
 /* Counts the timer down; when it runs out, spawns a child sprite (kind 0x40DD) at the owner's
    target point, 2 px lower, at this object's height and facing its way. The child takes over the
    parent's handlers and owner and, 8 frames after its pose ends, starts its effect
-   (obj_timer_spawn_effect_place); the parent plays sound 0x8C (set_slot_value queues a song; -1
+   (obj_timer_spawn_effect_place); the parent plays sound 0x8C (play_sound queues a song; -1
    keeps the volume) and waits for the child to go (obj_no_sprite_idle). */
 void obj_timer_spawn_child_b(struct Actor *obj)
 {
@@ -869,7 +869,7 @@ void obj_timer_spawn_child_b(struct Actor *obj)
     obj_list_push_default(child);
     child->timer = 8;
     child->state = obj_timer_spawn_effect_place;
-    set_slot_value(0x8C, -1);
+    play_sound(0x8C, -1);
     obj->state = obj_no_sprite_idle;
 }
 
@@ -1032,7 +1032,7 @@ void obj_pose_active_effect_c(struct Actor *obj)
    position (base x/y/h in 8.8 fixed point, shifted down to whole units), then frees the object. */
 void obj_place_sprite_finish_b(struct Actor *obj)
 {
-    set_slot_value(0xAD, -1);
+    play_sound(0xAD, -1);
     effect_spawn_at(0xEFF, BASE_PX(obj), obj);
     obj_release(obj);
 }
@@ -1075,7 +1075,7 @@ void obj_active_place_wait(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         effect_spawn_at(EFFECT_ACTIVE_BURST, BASE_PX(obj), obj);
         obj->timer = 0x4A;
-        set_slot_value(0x119, -1);
+        play_sound(0x119, -1);
         obj->state = obj_timer_spawn_child_b;
     }
 }

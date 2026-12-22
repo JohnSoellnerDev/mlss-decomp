@@ -39,7 +39,7 @@ void start_part_place(struct Actor *obj)
         set_motion_start(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
-        set_slot_value(0x112, -1);
+        play_sound(0x112, -1);
     }
 }
 
@@ -56,7 +56,7 @@ void start_part_place_b(struct Actor *obj)
         set_motion_start(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
-        set_slot_value(0x112, -1);
+        play_sound(0x112, -1);
         obj->state = wait_move_then_action_15;
     }
 }
@@ -127,7 +127,7 @@ void wait_child_then_place(struct Actor *obj)
         part = obj->part;
         place_targets(obj, HOME_PX(part), 0x100);
         set_motion_start(obj, 0x300);
-        set_slot_value(0x11B, -1);
+        play_sound(0x11B, -1);
         obj->state = wait_move_then_clear;
     }
 }
@@ -158,7 +158,7 @@ void start_part_place_list(struct Actor *obj)
         set_motion_start(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
-        set_slot_value(0x112, -1);
+        play_sound(0x112, -1);
         obj_list_push_default(obj);
         obj->handlers[2] = link_to_slot;
     }
@@ -177,7 +177,7 @@ void start_part_place_c(struct Actor *obj)
         set_motion_start(obj, obj->work.entrance.start);
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->animSpeed = obj->work.entrance.animSpeed;
-        set_slot_value(0x112, -1);
+        play_sound(0x112, -1);
         obj->state = wait_move_then_start_progress;
     }
 }
@@ -205,7 +205,7 @@ void start_part_offset_effect(struct Actor *obj)
         obj->drawDepth = obj->owner->drawDepth - 1;
         effect_from_table_obj(obj, 0x1830);
         obj->handlers[2] = action_handler_return_minus1;
-        set_slot_value(0x86, -1);
+        play_sound(0x86, -1);
         obj->state = wait_move_then_place;
     }
 }
@@ -333,7 +333,7 @@ void wait_child_then_progress(struct Actor *obj)
     {
         sprite_set_action(obj->child, 0, 0, 0);
         set_motion_from_value(obj, 0xC);
-        set_slot_value(0x10F, -1);
+        play_sound(0x10F, -1);
         obj->state = wait_child_then_place;
     }
 }
@@ -487,7 +487,7 @@ void start_place_on_part_44(struct Actor *obj)
         place_targets(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, 0x280);
         sprite_set_action(obj, 3, 0, 0);
-        set_slot_value(0x11B, -1);
+        play_sound(0x11B, -1);
         obj->state = wait_move_then_action_4;
     }
 }
@@ -531,7 +531,7 @@ void start_place_on_part_44_b(struct Actor *obj)
         place_targets(obj, part->homeX / 0x100 + 0x44, part->homeY / 0x100, part->homeZ / 0x100, 0x100);
         set_motion_start(obj, 0x280);
         sprite_set_action(obj, 3, 0, 0);
-        set_slot_value(0x11B, -1);
+        play_sound(0x11B, -1);
         obj->state = wait_move_then_action_4_b;
     }
 }
@@ -603,7 +603,7 @@ void start_move_to_fixed_target(struct Actor *obj)
         obj->dy = dy / 0x100;
         obj->dh = steps;
         obj->timer = 0;
-        set_slot_value(0x8A, -1); /* plays sound 0x8A */
+        play_sound(0x8A, -1); /* plays sound 0x8A */
         obj->state = arc_step;
     }
 }
@@ -634,7 +634,7 @@ void arc_step(struct Actor *obj)
         obj->posZ = obj->targetZ;
         obj->timer = 0x40; /* hover frames */
         sound_stop_song(0x8A);
-        set_slot_value(0x88, -1); /* plays sound 0x88 */
+        play_sound(0x88, -1); /* plays sound 0x88 */
         obj->state = ease_step;
     }
 }
@@ -694,7 +694,7 @@ void ease_step(struct Actor *obj)
         obj->ground = 4;
         obj->state = timed_effect_then_step;
         sound_stop_song(0x88);
-        set_slot_value(0x10F, -1);
+        play_sound(0x10F, -1);
     }
 }
 
@@ -927,7 +927,7 @@ s32 link_and_start_action_from_flags(struct Actor *obj, struct Actor *partner, s
             action++;
         sprite_set_action(obj, action, 0x4136, 0);
         obj->part->enemyState = 1;
-        set_slot_value(0xA3, -1);
+        play_sound(0xA3, -1);
     }
     return 0;
 }
@@ -985,7 +985,7 @@ void hero_marker_begin(struct Actor *obj)
 {
     sprite_set_action(obj, -obj->owner->part->id + 0xD, 0, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    set_slot_value(0x119, -1);
+    play_sound(0x119, -1);
     obj->state = hero_marker_arrive;
 }
 
@@ -1048,7 +1048,7 @@ void obj_wait_motion_spawn_part(struct Actor *obj)
         effect_spawn_at(0x219E, 0, 0, 0, (struct Actor *)(u32)busy);
         obj_list_push_default(obj);
         obj->handlers[2] = obj_lookup_link_or_move;
-        set_slot_value(0xD5, -1);
+        play_sound(0xD5, -1);
         obj->state = obj_start_anim11_if_active;
     }
 }
@@ -1091,7 +1091,7 @@ void obj_slide_in_from_left(struct Actor *obj)
         set_motion_start(obj, 0x200);
         sprite_set_action(obj, 0x12, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        set_slot_value(0x83, -1);
+        play_sound(0x83, -1);
         obj->state = obj_fly_to_scene_target;
     }
 }

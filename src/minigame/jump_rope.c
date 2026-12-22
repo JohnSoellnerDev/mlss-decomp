@@ -621,7 +621,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 }
                 if (win->soundOn == 0)
                 {
-                    set_slot_value(win->soundId, -1);
+                    play_sound(win->soundId, -1);
                     win->soundOn = 1;
                 }
                 win->wait = 1;
@@ -771,7 +771,7 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 {
                     win->choice = win->choiceCount - 1;
                 }
-                set_slot_value(0x4E, -1);
+                play_sound(0x4E, -1);
             }
             else if (input->pressed & DLG_KEYS_NEXT)
             {
@@ -779,20 +779,20 @@ u32 obj_dialog_step(struct DialogWindow *win)
                 {
                     win->choice = 0;
                 }
-                set_slot_value(0x4E, -1);
+                play_sound(0x4E, -1);
             }
             win->cursor->x = win->choicePos[win->choice][0];
             win->cursor->y = win->choicePos[win->choice][1];
             if (input->pressed & A_BUTTON)
             {
-                set_slot_value(0x60, -1);
+                play_sound(0x60, -1);
                 obj_release_slots(win->cursor);
                 win->state = DIALOG_PRINTING;
                 return win->choice + 1;
             }
             if (input->pressed & B_BUTTON)
             {
-                set_slot_value(0x60, -1);
+                play_sound(0x60, -1);
                 obj_release_slots(win->cursor);
                 win->state = DIALOG_PRINTING;
                 return DIALOG_CANCEL;
@@ -1591,7 +1591,7 @@ void obj_state_machine(struct RopeJump *obj)
     {
     case ROPE_JUMP_PHASE_START:
         gSys.palMask = -1;
-        set_slot_target(0, 4, -1); // song 4 on player slot 0
+        music_play(0, 4, -1); // song 4 on player slot 0
         obj->phase = ROPE_JUMP_PHASE_FADE_IN;
         break;
     case ROPE_JUMP_PHASE_FADE_IN:
@@ -1618,7 +1618,7 @@ void obj_state_machine(struct RopeJump *obj)
         break;
     case ROPE_JUMP_PHASE_EXIT:
         palette_fill(0);
-        slot_reset(0);
+        music_stop(0);
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
         if (obj != NULL)
@@ -1748,7 +1748,7 @@ void obj_update_grid_children(struct RopeJump *obj)
                              0x800) &&
             child->hitTime == 0)
         {
-            set_slot_value(0x50, -1);
+            play_sound(0x50, -1);
             child->hitTime = 90;
             child->misses++;
             if (!(obj->flags & ROPE_JUMP_NO_MISS_MARKS))
@@ -2374,7 +2374,7 @@ void obj_phase4_step(struct RopeJump *obj)
     if (!(obj->flags & ROPE_JUMP_NO_HITS) &&
         (obj->brothers[0]->misses > ROPE_JUMP_MAX_MISSES || obj->brothers[1]->misses > ROPE_JUMP_MAX_MISSES))
     {
-        set_slot_value(0x76, -1);
+        play_sound(0x76, -1);
         phase4_set_tables_28_2c(obj, gObjScript082157b6, gObjScript082157c6);
         obj_set_table_fields(obj->children->childA, gObjScript082165c0);
         obj->flags = (obj->flags & ~ROPE_JUMP_JUMP_INPUT) | ROPE_JUMP_NO_HITS;
@@ -3271,9 +3271,9 @@ static inline void part_set_flag(struct PairPart *p, u16 mask)
 }
 
 /* Plays sound `id` at the current volume. */
-static inline void play_sound(u32 id)
+static inline void play_sound_default(u32 id)
 {
-    set_slot_value(id, -1);
+    play_sound(id, -1);
 }
 
 /* Clears flag bits of a part's flag halfword. */
@@ -3463,7 +3463,7 @@ void obj_line_bounce_step(struct Shot *shot, struct PlayerPair *pair, struct Min
         }
         if (dist <= 3)
         {
-            set_slot_value(0x36, -1);
+            play_sound(0x36, -1);
             shot->time = SHOT_LIFETIME;
             obj_load_record(shot->base.sprite, 8, 0, NULL, 0);
             obj_load_record(pair->middle->sprite, 0, 0, NULL, 0);
@@ -3613,7 +3613,7 @@ u8 obj_check_contact(struct Shot *shot, struct PairPart *target)
             {
                 if (!part_has_flag(target, PART_NO_HITS))
                 {
-                    set_slot_value(0x50, -1);
+                    play_sound(0x50, -1);
                     target->hitTime = 0x3C;
                     part_set_flag(target, PART_HIT);
                     shot->state = SHOT_HIT;
@@ -3622,7 +3622,7 @@ u8 obj_check_contact(struct Shot *shot, struct PairPart *target)
             else
             {
                 part_clear_flag(target, PART_LOADED);
-                play_sound(0x4C);
+                play_sound_default(0x4C);
                 shot->time = SHOT_LIFETIME;
                 obj_load_record(shot->base.sprite, 0xB, 0, NULL, 0);
                 distance = target->distance;
@@ -3699,7 +3699,7 @@ u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struc
     case ORBITER_APPEAR:
         if (obj_is_done(&obj->base))
         {
-            set_slot_value(0x120, -1);
+            play_sound(0x120, -1);
             obj->base.kind = RING_OBJ_ORBITER;
             obj->state = ORBITER_ORBIT;
             sprite = obj->base.sprite;
@@ -3783,7 +3783,7 @@ u8 obj_node_update(struct Orbiter *obj, struct PlayerPair *pair, u32 turn, struc
         }
         break;
     case ORBITER_HIT:
-        set_slot_value(0x40, -1);
+        play_sound(0x40, -1);
         pair->turnSpeed = -pair->turnSpeed;
         pair->score++;
         pair->catchable++;
@@ -4393,7 +4393,7 @@ void child_states_obj_run_state(struct RingGame *screen)
     {
     case RING_GAME_START:
         gSys.palMask = -1; /* reload every palette */
-        set_slot_target(0, 3, -1);
+        music_play(0, 3, -1);
         screen->stage = RING_GAME_FADE_IN;
     case RING_GAME_FADE_IN:
         if (timer_tick(&screen->wait))
@@ -4425,7 +4425,7 @@ void child_states_obj_run_state(struct RingGame *screen)
         break;
     case RING_GAME_EXIT:
         palette_fill(0);
-        slot_reset(0);
+        music_stop(0);
         write_var(0x1CE1, screen->record);
         REG_BUF_BLDCNT = 0;
         REG_BUF_BLDY = 0;
@@ -5272,7 +5272,7 @@ u8 obj_near_mark(struct Shot *shot, struct PairPart *part)
     dy = shot->base.pos.z - part->base.pos.z;
     if (((dx * dx + dy * dy) >> 8) > 0x8FFF)
         return 0;
-    set_slot_value(0x37, -1);
+    play_sound(0x37, -1);
     *flags |= markBit;
     shot->state = SHOT_HIT;
     return 1;
@@ -5293,7 +5293,7 @@ void obj_set_speed_from(struct Shot *shot, struct PairPart *part)
     cleared = mask & *flags;
     zero = 0;
     *flags = cleared;
-    set_slot_value(0x4C, -1);
+    play_sound(0x4C, -1);
     shot->time = SHOT_LIFETIME;
     obj_load_record(shot->base.sprite, 0xB, 0, NULL, zero);
     distance = part->distance;

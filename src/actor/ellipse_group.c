@@ -74,7 +74,7 @@ void build_part_chain(struct Actor *body)
         part->showFlags.bits.shadow = 2;
         part->flags.bits.flatShadow = 1;
         obj_list_push_default(part);
-        set_slot_value(0xD5, -1);
+        play_sound(0xD5, -1);
         body->state = NULL;
     }
 }
@@ -194,7 +194,7 @@ void orbit_parts_sway(struct Actor *body)
     offset = body->targetX - 0x2000;
     oldOffset = angle - 0x2000;
     if ((offset < 0 && oldOffset > 0) || (offset > 0 && oldOffset < 0))
-        set_slot_value(0x47, -1);
+        play_sound(0x47, -1);
 
     member = body->part;
     while (!member->template->status.bits.mainPart)
@@ -436,7 +436,7 @@ void build_twin_part_chain(struct Actor *body)
     {
         sprite_set_action(body, 0x21, 0, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        set_slot_value(0x118, -1); /* plays sound 0x118 */
+        play_sound(0x118, -1); /* plays sound 0x118 */
 
         partA = obj_spawn_linked(body, 0x4034, NULL);
         partA->flags.bits.noShadow = 1;
@@ -577,7 +577,7 @@ void move_base_toward_target(struct Actor *body)
             obj_list_push_default(body->child);
             body->child->handlers[0] = link_to_partner_fx;
             body->handlers[0] = link_to_partner_fx;
-            set_slot_value(0x10F, -1);
+            play_sound(0x10F, -1);
         }
     }
     /* the sprite grows as the radius closes in */
@@ -823,7 +823,7 @@ void start_fx_then_twin_chain(struct Actor *body)
     sprite_set_action(body, 0x20, 0, 0);
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     effect_spawn_at(0x2AC7, POS_PX(body), body);
-    set_slot_value(0xD5, -1);
+    play_sound(0xD5, -1);
     body->state = build_twin_part_chain;
 }
 

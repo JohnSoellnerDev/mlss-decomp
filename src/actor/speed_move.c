@@ -48,7 +48,7 @@ void start_move_to_part_target(struct Actor *obj)
 {
     if (obj->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x6C, -1);
+        play_sound(0x6C, -1);
         sprite_set_action(obj, 3, 0x40B4, 0);
         sprite_set_action(obj->child, 3, 0, 0);
         obj->targetX = obj->owner->part->homeX + 0xA000;
@@ -139,7 +139,7 @@ void spawn_slot_sprite(struct Actor *obj)
         shooter->body.work.vars[1] = speed;
         shooter->body.work.vars[2] = -dx;
         shooter->body.timer = 0;
-        set_slot_value(0x8C, -1);
+        play_sound(0x8C, -1);
     }
 }
 
@@ -255,7 +255,7 @@ s32 obj_setup_and_place(struct Actor *obj, struct Actor *partner, s32 kind)
     obj->posY = obj->owner->part->homeY;
     obj->posZ = obj->owner->part->homeZ;
     partner_link_update(obj, obj->owner, 0xFF);
-    set_slot_value(0x55, -1);
+    play_sound(0x55, -1);
     obj->drawDepth = obj->owner->drawDepth - 2;
     sprite_set_action(obj, 3, 0x40AE, 0);
     effect_spawn_at(0x21E1, BASE_PX(obj), obj);
@@ -329,7 +329,7 @@ void place_and_move_fixed(struct Actor *obj)
         obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
-        set_slot_value(0x69, -1);
+        play_sound(0x69, -1);
         obj->state = timer_30_when_idle;
     }
 }
@@ -377,7 +377,7 @@ void obj_fall_and_split(struct Actor *obj)
     if (obj->posZ <= 0)
     {
         obj->posZ = 0;
-        set_slot_value(0x40, -1);
+        play_sound(0x40, -1);
         obj_release(obj->child->child);
         sprite_set_action(obj, 6, 0x40B7, 0);
         sprite_set_action(obj->child, 6, 0, 0);
@@ -699,11 +699,11 @@ void count_dx_and_notify(struct Actor *obj)
     obj->u.dx++;
     if (obj->u.dx == 0x46)
     {
-        set_slot_value(0xA7, -1);
+        play_sound(0xA7, -1);
     }
     if (obj->u.dx == 0x14)
     {
-        set_slot_value(0x6C, -1);
+        play_sound(0x6C, -1);
     }
     if (obj->sprite->flags.bits.animDone)
     {
@@ -869,7 +869,7 @@ void advance_offset_then_notify(struct Actor *obj)
     obj->u.dx++;
     if (obj->u.dx == 0x37)
     {
-        set_slot_value(0x9D, -1);
+        play_sound(0x9D, -1);
     }
     if (obj->sprite->flags.bits.animDone)
     {

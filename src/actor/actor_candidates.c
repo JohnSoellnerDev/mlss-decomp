@@ -520,7 +520,7 @@ static inline s32 query_contact_inline(struct Actor *obj, struct Actor *other, s
         return 1;
     if ((obj->mode.byte & MODE_SIDE) == 4 && obj->attack != NULL && (obj->attack->flags9 & 0x80) == 0)
         return 1;
-    set_slot_value(0x2A, -1);
+    play_sound(0x2A, -1);
     if (other->part->id == PART_ID_MARIO)
     {
         gWorld->attackKinds = 1;
@@ -608,7 +608,7 @@ s32 lookup_slot(struct Actor *obj, struct Actor *partner, s32 kind)
         angle += 0xFFFF;
     if (angle - facing > 0x8000)
         return -1;
-    set_slot_value(0x7D, -1);
+    play_sound(0x7D, -1);
     if (partner->part->id == PART_ID_MARIO)
     {
         gWorld->attackKinds = 1;
@@ -821,7 +821,7 @@ u32 query_contact(struct Actor *obj, struct Actor *other, u32 kind)
         return 1;
     if (obj->mode.bits.side == SIDE_ENEMY && obj->attack != NULL && (obj->attack->flags9 & 0x80) == 0)
         return 1;
-    set_slot_value(0x2A, -1);
+    play_sound(0x2A, -1);
     if (other->part->id == PART_ID_MARIO)
     {
         gWorld->attackKinds = 1;
@@ -1351,7 +1351,7 @@ void finish_step_and_place(struct Actor *obj)
 {
     if (step_motion(obj) == 0)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         obj->sprite->flags.bits.hold = 0;
         effect_spawn_at(0x33, BASE_PX(obj), obj);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
@@ -1973,7 +1973,7 @@ void setup_motion_from_owner(struct Actor *obj)
     sprite_set_action(obj, 7, 0, 0);
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     sound_stop_song(0x81);
-    set_slot_value(0x83, -1);
+    play_sound(0x83, -1);
     obj->state = timed_move_3000;
 }
 
@@ -2105,7 +2105,7 @@ void start_jump(struct Actor *obj)
         obj->dh = 0x300;
         sprite_set_action(obj, 5, 0, 0);
         sound_stop_song(0x81);
-        set_slot_value(0x84, -1);
+        play_sound(0x84, -1);
         obj->state = state_stack_fall_step;
     }
 }
@@ -2138,7 +2138,7 @@ void state_stack_fall_step(struct Actor *obj)
         obj->motionStart = 0; // 0
         start_motion(obj);
         sprite_set_action(obj, 4, 0, 0);
-        set_slot_value(0x81, -1); // plays sound 0x81
+        play_sound(0x81, -1); // plays sound 0x81
         obj->state = timed_move_3800;
     }
 }
@@ -2277,7 +2277,7 @@ void spawn_child_with_offsets(struct Actor *obj)
         len = SQRT(tileX * tileX + tileY * tileY + tileH * tileH);
         child->u.dx = obj->work.args.delay;
         child->dy = stop_accel(child->u.dx, len * 4);
-        set_slot_value(0x89, -1);
+        play_sound(0x89, -1);
         sprite_set_action(obj, 5, 0, 0);
         obj->attack = NULL;
         obj->state = NULL;
@@ -2469,7 +2469,7 @@ void wait_then_spawn_part(struct Actor *obj)
             obj->dh = 0x80;
             obj->dhStep = stop_accel(0x80, 4 << 8);
             obj->state = bounce_step;
-            set_slot_value(0x8D, -1);
+            play_sound(0x8D, -1);
         }
         else
         {
@@ -2483,7 +2483,7 @@ void wait_then_spawn_part(struct Actor *obj)
             obj->dhStep = jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                                         obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200,
                                         0x100, NULL);
-            set_slot_value(0x8D, -1);
+            play_sound(0x8D, -1);
             obj->state = drift_settle;
         }
     }
@@ -2526,7 +2526,7 @@ void wait_then_spawn_part_short(struct Actor *obj)
         obj->dhStep =
             jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX,
                           obj->targetY - obj->baseY, obj->targetZ - obj->baseZ, 0x400, 0x200, 0x100, NULL);
-        set_slot_value(0x8D, -1);
+        play_sound(0x8D, -1);
         obj->state = drift_settle_short;
     }
 }
@@ -2672,7 +2672,7 @@ void start_motion_by_owner_slot(struct Actor *obj)
         obj->timer = obj->work.args.speed;
         motion_timed(obj, 2 - owner->part->id, 0);
         obj->savedState = owner_slot_actions;
-        set_slot_value(0x62, -1);
+        play_sound(0x62, -1);
     }
 }
 
@@ -2814,7 +2814,7 @@ void start_drift(struct Actor *obj)
     obj->dhStep =
         jump_velocity(&obj->u.dx, &obj->dy, &obj->dh, obj->targetX - obj->baseX, obj->targetY - obj->baseY,
                       obj->targetZ - obj->baseZ, 0x400, 0x400, 0x100, NULL);
-    set_slot_value(0x8D, -1);
+    play_sound(0x8D, -1);
     obj->state = drift_step;
 }
 
@@ -2832,7 +2832,7 @@ void start_move_3400(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, 2, 0, 0);
-    set_slot_value(0x6C, -1);
+    play_sound(0x6C, -1);
     obj->state = arm_timed_motion_art3;
 }
 
@@ -2867,7 +2867,7 @@ void start_move_3800(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, 2, 0, 0);
-    set_slot_value(0x81, -1);
+    play_sound(0x81, -1);
     obj->state = arm_callbacks_then_jump;
 }
 
@@ -2888,7 +2888,7 @@ void start_move_2800(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, 2, 0, 0);
-    set_slot_value(0x81, -1);
+    play_sound(0x81, -1);
     obj->state = arm_callbacks_then_countdown;
 }
 
@@ -2949,7 +2949,7 @@ void start_move_3000(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, 2, 0, 0);
-    set_slot_value(0x81, -1);
+    play_sound(0x81, -1);
     obj->state = arm_timed_motion_art6;
 }
 

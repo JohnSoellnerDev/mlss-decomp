@@ -71,7 +71,7 @@ void actor_spawn_effect_set_cmd(struct Actor *obj)
     {
         if (--obj->timer <= 0)
         {
-            set_slot_value(0x44, -1);
+            play_sound(0x44, -1);
             obj->work.turn.time = 0;
             if (obj->work.turn.side == 0)
             {
@@ -139,7 +139,7 @@ void actor_spawn_lift_child(struct Actor *obj)
             shot->work.vars[0] = obj->work.vars[1]; /* the shot's speed */
             sprite_set_action(shot, 1, 0, 0);
             shot->dh = 0;
-            set_slot_value(SLOT_SHOT_FIRED, -1);
+            play_sound(SLOT_SHOT_FIRED, -1);
             next = actor_countdown_then_timer;
         }
         obj->state = next;
@@ -370,7 +370,7 @@ void obj_side_action_timer(struct Actor *obj)
             sprite_set_action(obj, 0xE, 0, 0);
         }
         obj->timer = obj->work.turn.time;
-        set_slot_value(0x7C, -1);
+        play_sound(0x7C, -1);
         obj->state = actor_wait_then_side_action;
     }
 }
@@ -518,7 +518,7 @@ void obj_fall_and_launch(struct Actor *obj)
             start_motion(obj);
         }
         obj->state = obj_index_zero_action4_exit;
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
     }
 }
 
@@ -536,7 +536,7 @@ void obj_timer_exit_left(struct Actor *obj)
         if ((--obj->timer << 16) <= 0)
         {
             sprite_set_action(obj, 5, 0, 0);
-            set_slot_value(0xD2, -1);
+            play_sound(0xD2, -1);
             obj->handler68 = on_arrive;
             obj->touchFlags.bits.hitOnce = 0;
             obj->touchFlags.bits.skipHurt = 0;
@@ -649,7 +649,7 @@ void obj_fall_and_launch_b(struct Actor *obj)
             start_motion(obj);
         }
         obj->state = side_walk_obj_index_zero_action4;
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
     }
 }
 
@@ -909,7 +909,7 @@ void obj_timer_action5_setup(struct Actor *obj)
     {
         if (--obj->timer <= 0)
         {
-            set_slot_value(0xD2, -1); /* plays sound 0xD2 */
+            play_sound(0xD2, -1); /* plays sound 0xD2 */
             sprite_set_action(obj, 5, 0, 0);
             obj->handler68 = on_arrive;
             obj->touchFlags.bits.hitOnce = 0;
@@ -1001,7 +1001,7 @@ void obj_timer_follow_owner(struct Actor *obj)
         obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
-        set_slot_value(0x6C, -1);
+        play_sound(0x6C, -1);
         obj->state = obj_anim5_when_index_zero;
     }
 }
@@ -1143,7 +1143,7 @@ void obj_setup_partner_pose(struct Actor *obj)
         }
         effect_spawn_at(0x1F74, BASE_PX(obj), obj);
     }
-    set_slot_value(0xAE, -1);
+    play_sound(0xAE, -1);
     obj->state = obj_owner_release_motion;
 }
 
@@ -1205,7 +1205,7 @@ void obj_copy_bytes_sprite_88(struct Actor *obj)
         sprite_set_action(obj->child, 0xB, 0, 0);
         effect_spawn_at(0x1F95, BASE_PX(obj), obj);
     }
-    set_slot_value(0x88, -1); /* plays sound 0x88 */
+    play_sound(0x88, -1); /* plays sound 0x88 */
     obj->state = obj_move_to_base_right;
 }
 
@@ -1258,8 +1258,8 @@ void obj_drift_up_until_height(struct Actor *obj)
     obj->sprite->rotation += 0x100;
     if (obj->posZ <= 0x3000)
     {
-        set_slot_value(0x8B, -1);
-        set_slot_value(0x6C, -1);
+        play_sound(0x8B, -1);
+        play_sound(0x6C, -1);
         effect_spawn_at(0x1FC7, BASE_PX(obj), obj);
         obj->posZ = 0x3000;
         obj->timer = 10;
@@ -1269,7 +1269,7 @@ void obj_drift_up_until_height(struct Actor *obj)
 
 /* Drifts the object off the left edge at 3 px a frame, spinning its sprite and spawning effect 0x1FDC
    below it every 10 frames; an idle owner is pushed along with it. Once 64 px past the edge it stops
-   song 0x6C, starts song 0x40 (set_slot_value queues a song; -1 keeps the volume), spawns effect 0x1FCF
+   song 0x6C, starts song 0x40 (play_sound queues a song; -1 keeps the volume), spawns effect 0x1FCF
    and hands over to obj_aim_at_owner. */
 void obj_timer_drift_left_exit(struct Actor *obj)
 {
@@ -1288,7 +1288,7 @@ void obj_timer_drift_left_exit(struct Actor *obj)
     if (obj->posX / 0x100 <= -0x40)
     {
         sound_stop_song(0x6C);
-        set_slot_value(0x40, -1);
+        play_sound(0x40, -1);
         effect_spawn_at(0x1FCF, 0, obj->child->child->baseY / 0x100, obj->child->child->baseZ / 0x100 - 0x30,
                         obj);
         obj->state = obj_aim_at_owner;
@@ -1525,7 +1525,7 @@ void obj_start_move_right(struct Actor *obj)
     obj->flags.bits.absTarget = 1;
     obj->motionStart = 0;
     start_motion(obj);
-    set_slot_value(0x99, -1);
+    play_sound(0x99, -1);
     obj->state = obj_prepare_when_index_clear;
 }
 
@@ -1576,7 +1576,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
-        set_slot_value(0x98, -1);
+        play_sound(0x98, -1);
         obj->state = obj_idle_when_active;
     }
 }
@@ -1611,7 +1611,7 @@ void obj_prepare_when_index_clear(struct Actor *obj)
         sound_stop_song(0x99);
         sprite_set_action(obj, 4, 0, 0);
         obj_list_push_default(obj);
-        set_slot_value(0x118, -1);
+        play_sound(0x118, -1);
         obj->state = obj_anim5_then_spawn;
     }
 }
@@ -1626,7 +1626,7 @@ s32 obj_lookup_slot_step(struct Actor *obj, struct Actor *partner, s32 kind)
     {
         obj->state = obj_arc_start;
         sound_stop_song(0x6C);
-        set_slot_value(0x40, -1);
+        play_sound(0x40, -1);
         return 0;
     }
     return found;
@@ -1663,7 +1663,7 @@ void obj_move_to_base_right(struct Actor *obj)
         obj->flags.bits.absTarget = 1;
         obj->motionStart = 0;
         start_motion(obj);
-        set_slot_value(0x6C, -1);
+        play_sound(0x6C, -1);
         obj->state = obj_place_at_base_when_index_zero;
     }
 }
@@ -1816,7 +1816,7 @@ void obj_place_at_base_when_index_zero(struct Actor *obj)
         sprite_set_action(obj, 0xD, 0, 0);
         sprite_set_action(obj->child, 0xD, 0, 0);
         sound_stop_song(0x6C);
-        set_slot_value(0x8C, -1);
+        play_sound(0x8C, -1);
         effect_spawn_at(0x1FA6, BASE_PX(obj), obj);
         obj->state = obj_pose_release_partner;
     }

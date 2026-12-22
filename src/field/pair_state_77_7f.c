@@ -95,7 +95,7 @@ void pair_state_77_start(struct Room *obj)
     obj->subB->state = 4;
     obj_set_id(obj->subB, 0x1040);
     obj->pairMove = PAIR_MOVE_6;
-    set_slot_value(0x87, -1);
+    play_sound(0x87, -1);
 }
 
 /* Marks the link of a part in the pair's link bits (linksReported) the first time the part stands on it: the
@@ -115,7 +115,7 @@ static inline void pair_mark_link(struct Room *obj, struct FieldObj *sub)
             layer3_entries_by_attr(obj->map, idx);
             lo = obj->linksReported;
             obj->linksReported = lo | mask;
-            set_slot_value(0x53, -1);
+            play_sound(0x53, -1);
         }
     }
 }
@@ -334,7 +334,7 @@ void pair_state_7a_7f(struct Room *obj)
                         if (obj->timer26E == 0x3B)
                         {
                             sound_stop_song(0x87);
-                            set_slot_value(0x156, -1);
+                            play_sound(0x156, -1);
                         }
                     }
                 }
@@ -367,7 +367,7 @@ void pair_state_7a_7f(struct Room *obj)
                     OBJ_CALL(b, syncFacing, 1);
                 }
                 (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-                set_slot_value(0xDA, -1);
+                play_sound(0xDA, -1);
             }
             break;
         case 0x78:

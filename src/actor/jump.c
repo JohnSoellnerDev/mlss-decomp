@@ -40,7 +40,7 @@ void actor_fly_then_land_ext(struct Actor *obj)
         obj->handlers[0] = obj_link_owner_then_wait;
         obj->handlers[1] = obj_query_part_then_idle;
         obj->state = obj_pick_random_target;
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
     }
 }
 
@@ -73,7 +73,7 @@ void actor_wait_ready_show_sprite(struct Actor *obj)
 {
     if (is_state_busy() == 0)
     {
-        set_slot_value(0x55, -1);
+        play_sound(0x55, -1);
         if (obj->work.aim.hero == 1)
         {
             sprite_set_action(obj, 7, 0, 0);
@@ -164,7 +164,7 @@ void actor_aim_and_count(struct Actor *obj)
             obj->state = actor_jump_to_target_b;
         else
         {
-            set_slot_value(0x30, -1);
+            play_sound(0x30, -1);
             peak = (mt19937_next() & 0xF) + 0x30;
             obj->targetZ = peak;
             goalX = obj->owner->part->homeX;
@@ -214,7 +214,7 @@ void actor_jump_to_target_a(struct Actor *obj)
         s32 curve;
         s32 goalX;
 
-        set_slot_value(0x30, -1);
+        play_sound(0x30, -1);
         goalX = obj->owner->part->homeX + 0x1000;
         hopX = (obj->baseX - goalX) / (obj->targetX + 1);
         mt19937_next();
@@ -265,7 +265,7 @@ void actor_jump_to_target_b(struct Actor *obj)
         s32 distY;
         s32 curve;
 
-        set_slot_value(0x30, -1);
+        play_sound(0x30, -1);
         peak = (mt19937_next() & 0xF) + 0x30;
         obj->targetZ = peak;
         goalX = obj->owner->part->homeX + 0x1C00;
@@ -676,7 +676,7 @@ void obj_timer_effect_then_state(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         gEffectFollower = effect_from_table_obj(obj, 0x1810);
         obj->state = actor_move_countdown_next;
-        set_slot_value(0xAF, -1);
+        play_sound(0xAF, -1);
     }
 }
 
@@ -732,7 +732,7 @@ void obj_pose_active_move_to_owner(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = obj_index_zero_random_wait;
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
     }
 }
 
@@ -754,13 +754,13 @@ void obj_timer_move_then_sprite(struct Actor *obj)
         obj->handlers[0] = obj_link_other_then_idle;
         obj->handlers[1] = obj_notify_lookup_part;
         obj->state = obj_index_zero_slot_timer;
-        set_slot_value(0x81, -1);
+        play_sound(0x81, -1);
     }
 }
 
 /* Counts the timer down; when it runs out, plans a parabolic jump from the current position to the owner's
  * part target: duration = horizontal distance / speed (vars[0]), height curve = baseZ / duration^2, then
- * hands over to obj_arc_descend and plays sound 0x111 (set_slot_value queues a song). */
+ * hands over to obj_arc_descend and plays sound 0x111 (play_sound queues a song). */
 void obj_timer_arc_setup(struct Actor *obj)
 {
     s32 spanX;
@@ -795,7 +795,7 @@ void obj_timer_arc_setup(struct Actor *obj)
         obj->handlers[0] = obj_link_owner_then_descend;
         obj->handlers[1] = obj_lookup_part_then_wait;
         obj->state = obj_arc_descend;
-        set_slot_value(0x111, -1);
+        play_sound(0x111, -1);
     }
 }
 
@@ -984,7 +984,7 @@ void obj_pose_active_move_to_base(struct Actor *obj)
         obj->motionStart = 0;
         start_motion(obj);
         obj->state = obj_index_zero_timer30;
-        set_slot_value(0x112, -1);
+        play_sound(0x112, -1);
     }
 }
 

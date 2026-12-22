@@ -617,7 +617,7 @@ void obj_state_tick(struct Room *obj, struct FieldObj *sub)
                 sfxId = sub->u.bro.mini ? 0x2F : 0x2B;
             else
                 sfxId = 0x2B;
-            set_slot_value(sfxId, -1);
+            play_sound(sfxId, -1);
         }
         break;
     case 1:
@@ -705,7 +705,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                         if (entry->type == 5)
                         {
                             serial_schedule(0, 0xF, 0);
-                            set_slot_value(0x46, -1);
+                            play_sound(0x46, -1);
                         }
                     }
                     else
@@ -729,7 +729,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                     if (entry->type == 5)
                     {
                         serial_schedule(0, 0xF, 0);
-                        set_slot_value(0x46, -1);
+                        play_sound(0x46, -1);
                     }
                 }
                 else
@@ -786,7 +786,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
                     if (sub->u.bro.counter == 0x3B)
                     {
                         sound_stop_song(sub->index == 0 ? 0x157 : 0x87);
-                        set_slot_value(sub->index == 0 ? 0x158 : 0x156, -1);
+                        play_sound(sub->index == 0 ? 0x158 : 0x156, -1);
                     }
                 }
             }
@@ -805,7 +805,7 @@ void update_sub_state(struct Room *obj, struct FieldObj *sub)
         sub->action = 0xB;
         OBJ_CALL(sub, syncFacing, 1);
         sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        set_slot_value(sub->index == 0 ? 0x9C : 0x9A, -1);
+        play_sound(sub->index == 0 ? 0x9C : 0x9A, -1);
         break;
     case 11:
         if (!sub->sprite->flags.bits.animDone)
@@ -1088,7 +1088,7 @@ void entity_update_obj_update_stage(struct Room *obj, u32 active)
                         spriteId = obj->subB->u.bro.mini ? 0x2F : 0x2B;
                     else
                         spriteId = 0x2B;
-                    set_slot_value(spriteId, -1);
+                    play_sound(spriteId, -1);
                 }
             }
             else if (obj->subA->action <= 1)
@@ -1348,7 +1348,7 @@ void advance_anim_frame(struct Room *obj, struct FieldObj *sub, u32 part, u32 an
         {
             sound = gRomSlotValue[sub->index * 28 + part * 14 + frames->action];
             if (sound != 0)
-                set_slot_value(sound, -1);
+                play_sound(sound, -1);
         }
     }
     else if (advanced)

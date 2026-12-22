@@ -128,7 +128,7 @@ void hero_a_move_to_partner_target(struct Actor *body)
     /* sprite flags bit 3: the animation has finished */
     if (heroA->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
         if (ACTOR_ACTIVE(heroA))
         {
@@ -250,7 +250,7 @@ void hero_a_move_to_partner_step(struct Actor *body)
     }
     if (!a->flags.motion.done)
         return;
-    set_slot_value(0x2A, -1);
+    play_sound(0x2A, -1);
     a->statusArg.bits.value = 0;
     a->statusExtra = 0x100;
     result = resolve_contact_action(a, partner, 0, 0,
@@ -335,7 +335,7 @@ void hero_a_step_end_fx(struct Actor *body)
     /* flags bit 5: step_motion has reached the end of the motion */
     if (heroA->flags.motion.done)
     {
-        set_slot_value(0x2E, -1); /* plays sound 0x2E */
+        play_sound(0x2E, -1); /* plays sound 0x2E */
         if (ACTOR_ACTIVE(heroA))
         {
             sprite_set_action(heroA, 0, 0x2004, 0);
@@ -391,7 +391,7 @@ void hero_a_link_when_ready(struct Actor *body)
             partner->state = enter_body_speed_z_step;
         }
     }
-    set_slot_value(0x63, -1);
+    play_sound(0x63, -1);
     heroBody->statusArg.bits.value = 0;
     heroBody->statusExtra = 0x100;
     result = resolve_contact_action(heroBody, partner, 0, 0,
@@ -668,7 +668,7 @@ void hero_b_move_to_partner_target(struct Actor *body)
     /* sprite flags bit 3: the animation has finished */
     if (body_b->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         /* mode bits 1-2 are 2 or 4 while the body is on the field */
         if (ACTOR_ACTIVE(body_b))
         {
@@ -784,7 +784,7 @@ void hero_b_move_to_partner_step(struct Actor *body)
     }
     if (!heroBody->flags.motion.done)
         return;
-    set_slot_value(0x2A, -1);
+    play_sound(0x2A, -1);
     heroBody->statusArg.bits.value = 0;
     heroBody->statusExtra = 0x100;
     result = resolve_contact_action(heroBody, partner, 0, 0,
@@ -865,7 +865,7 @@ void hero_b_step_end_fx(struct Actor *body)
     }
     if (heroBody->flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         if (ACTOR_ACTIVE(heroBody))
         {
             sprite_set_action(heroBody, 0, 0x2005, 0);
@@ -922,7 +922,7 @@ void hero_b_link_when_ready(struct Actor *body)
             target->state = enter_body_fall_with_speed;
         }
     }
-    set_slot_value(0x63, -1);
+    play_sound(0x63, -1);
     hero->statusArg.bits.value = 0;
     hero->statusExtra = 0x100;
     result = resolve_contact_action(hero, target, 0, 0,

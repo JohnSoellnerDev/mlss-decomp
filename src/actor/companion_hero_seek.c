@@ -60,7 +60,7 @@ void spawn_two_children(struct Actor *body)
         child->link.heroNode = (struct Sprite *)gPoseTable[18];         /* hero 1's first pose record */
         child->vz = 1;
 
-        set_slot_value(0x15D, -1);
+        play_sound(0x15D, -1);
         effect_spawn_at(0x2C7D, POS_PX(body), body);
         body->state = random_timers_init;
     }
@@ -90,7 +90,7 @@ void update_pose_timers(struct Actor *body)
     body->u.timing = soundTimer;
     if ((soundTimer << 16) < 0)
     {
-        set_slot_value(0x15D, -1);
+        play_sound(0x15D, -1);
         body->u.timing = rand_below(40, mt19937_next()) + 30;
     }
     if (--body->work.vars[3] < 0)
@@ -353,7 +353,7 @@ void hide_and_reset_slot(struct Actor *body)
     {
         sprite_set_action(body, 1, 0x40C0, 0);
         body->sprite->flags.bits.mode = ANIM_LOOP;
-        set_slot_value(0x8C, -1);
+        play_sound(0x8C, -1);
         REG_BUF_WINOUT = 0xC0FF;
         body->state = follow_focus_then_pose;
     }
@@ -596,7 +596,7 @@ void follow_hero_anim(struct Actor *body)
 
     if (body->work.vars[0] == 0 || body->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x65, -1);
+        play_sound(0x65, -1);
         if (partner == hero_a)
         {
             sprite_set_action(body, 3, 0x40BF, 0);
@@ -634,7 +634,7 @@ void start_anim1(struct Actor *body)
     {
         sprite_set_action(body, 1, 0x40C2, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        set_slot_value(0x15D, -1);
+        play_sound(0x15D, -1);
         body->state = fx_at_partner_a;
     }
 }
@@ -647,7 +647,7 @@ void rise_anim1(struct Actor *body)
     body->posZ = 0x2600;
     sprite_set_action(body, 1, 0x40C2, 0);
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    set_slot_value(0x15D, -1);
+    play_sound(0x15D, -1);
     body->state = fx_at_partner_b;
 }
 
@@ -887,7 +887,7 @@ void start_anim1_b(struct Actor *body)
     {
         sprite_set_action(body, 1, 0x40C2, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        set_slot_value(0x15D, -1);
+        play_sound(0x15D, -1);
         body->state = fx_at_partner_link;
     }
 }
@@ -911,7 +911,7 @@ void start_anim9(struct Actor *body)
 {
     if (body->work.vars[0] == 0 || body->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x65, -1);
+        play_sound(0x65, -1);
         sprite_set_action(body, 9, 0x40BF, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         body->state = start_anim10;
@@ -1028,7 +1028,7 @@ void wander_step(struct Actor *body)
 
 /* First state of a barrage shot aimed at hero A (spawned by wander_step): puts the shot 256 px right
  * of the camera (gWorld->focus) at height 120, flies it towards hero A's lane (camera + 224, 92,
- * height 60) when the data has an effect, plays sounds 0x88 and 0x8D (set_slot_value) and goes on to
+ * height 60) when the data has an effect, plays sounds 0x88 and 0x8D (play_sound) and goes on to
  * the next leg (fx_only_c). */
 void set_focus_pos_a(struct Actor *body)
 {
@@ -1047,8 +1047,8 @@ void set_focus_pos_a(struct Actor *body)
         place_targets(body, destX, obj_last_y(gWorld->battleMap) + 0x5C, 0x3C, -1);
         set_motion_start(body, 0x140);
     }
-    set_slot_value(0x88, -1);
-    set_slot_value(0x8D, -1);
+    play_sound(0x88, -1);
+    play_sound(0x8D, -1);
     body->state = fx_only_c;
 }
 
@@ -1084,7 +1084,7 @@ void release_fx_a(struct Actor *body)
 
 /* Puts the body 256 px right of the focus object's last x, 120 px up (z), and, while its data has
    an effect, sends it at speed 0x140 to (focus x + 210, focus y + 124) at height 60. Plays sounds
-   0x88 and 0x8D (set_slot_value), then waits in fx_only_b. */
+   0x88 and 0x8D (play_sound), then waits in fx_only_b. */
 void set_focus_pos_b(struct Actor *body)
 {
     s32 x;
@@ -1102,8 +1102,8 @@ void set_focus_pos_b(struct Actor *body)
         place_targets(body, x, obj_last_y(gWorld->battleMap) + 0x7C, 0x3C, -1);
         set_motion_start(body, 0x140);
     }
-    set_slot_value(0x88, -1);
-    set_slot_value(0x8D, -1);
+    play_sound(0x88, -1);
+    play_sound(0x8D, -1);
     body->state = fx_only_b;
 }
 
@@ -1133,7 +1133,7 @@ void release_fx_b(struct Actor *body)
 
 /* Puts the body 256 px right of the focus object's last x, 120 px up (z), and, while its data has
    an effect, sends it at speed 0xC0 to (focus x + 217, focus y + 108) at height 60. Plays sounds
-   0x88 and 0x8D (set_slot_value), then flies on in fx_only_a. */
+   0x88 and 0x8D (play_sound), then flies on in fx_only_a. */
 void set_focus_pos_c(struct Actor *body)
 {
     s32 x;
@@ -1151,8 +1151,8 @@ void set_focus_pos_c(struct Actor *body)
         place_targets(body, x, obj_last_y(gWorld->battleMap) + 0x6C, 0x3C, -1);
         set_motion_start(body, 0xC0);
     }
-    set_slot_value(0x88, -1);
-    set_slot_value(0x8D, -1);
+    play_sound(0x88, -1);
+    play_sound(0x8D, -1);
     body->state = fx_only_a;
 }
 
@@ -1362,7 +1362,7 @@ void anim_0c_fx_at_pos(struct Actor *body)
     {
         sprite_set_action(body, 0xC, 0x40BF, 0);
         body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        set_slot_value(0xD5, -1);
+        play_sound(0xD5, -1);
         effect_spawn_at(0x1B78, POS_PX(body), body);
         body->state = start_wander_timers;
     }

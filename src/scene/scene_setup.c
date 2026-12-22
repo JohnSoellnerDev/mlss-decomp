@@ -767,7 +767,7 @@ void scene_teardown(struct GameState *state, u32 flags)
     s32 i;
 
     state->task.vtable = gSceneTable08cdde80;
-    slot_reset(0);
+    music_stop(0);
     set_irq_callback(2, NULL);
     REG_IME = 0;
     REG_BUF_DISPSTAT = REG_BUF_DISPSTAT & ~DISPSTAT_HBLANK_IRQ;
@@ -1203,7 +1203,7 @@ s32 transition_scene_update(struct GameState *game)
             {
                 struct TransObj *dead;
 
-                set_slot_value(0x49, -1);
+                play_sound(0x49, -1);
                 obj_set_value_steps(game->light, 0x10000);
                 dead = game->objects[i];
                 if (dead != NULL)
@@ -1569,7 +1569,7 @@ u32 obj_tick_state(struct TransObj *hero, struct TileRing *ground, s16 gravity, 
         }
         if (hero->u.hero.flags & CHAR_FLAG_JUMP_HELD)
         {
-            set_slot_value(0x69, -1);
+            play_sound(0x69, -1);
             hero->speedY = -gGamePtr->jumpSpeed;
             hero->state = HERO_STATE_AIR;
         }
@@ -1726,7 +1726,7 @@ u32 obj_mode_step(struct TransObj *obj, struct TileRing *ground, u16 gravity, st
             obj->pos.y += obj->speedY;
             if (obj->pos.y > obj->u.drop.groundY)
             {
-                set_slot_value(0x38, -1);
+                play_sound(0x38, -1);
                 obj_get_sprite(obj)->priority.bits.prio0 = obj->priority;
                 obj_get_sprite(obj)->priority.bits.prio1 = obj->priority;
                 obj_get_sprite(obj)->priority.bits.prio2 = obj->priority;
@@ -1805,7 +1805,7 @@ u32 obj_mode_step_alt(struct TransObj *obj, struct TileRing *ground, u16 gravity
             obj->pos.y += obj->speedY;
             if (obj->pos.y > obj->u.drop.groundY)
             {
-                set_slot_value(0x38, -1);
+                play_sound(0x38, -1);
                 obj->u.drop.dust->flags.bits.refresh = 0;
                 obj->u.drop.timer = 20;
                 obj->state = DROP_STATE_LANDED;

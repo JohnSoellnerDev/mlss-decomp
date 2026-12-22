@@ -617,7 +617,7 @@ void obj_claim_slot_97(struct SlotBoard *board)
     if (board->soundOn == 0)
     {
         board->soundOn++;
-        set_slot_value(0x97, -1);
+        play_sound(0x97, -1);
     }
 }
 

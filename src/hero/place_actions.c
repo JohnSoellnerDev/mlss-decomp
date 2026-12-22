@@ -39,7 +39,7 @@ void hero_a_place_at_b(struct Actor *body)
     hero_a = &gWorld->slots[HERO_SLOT_A]->body;
     hero_b = &gWorld->slots[HERO_SLOT_B]->body;
     find_frame_entry(hero_a, 0);
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     if (ACTOR_ACTIVE(hero_a))
     {
         ofsZ = -hero_a->boxMaxZ;
@@ -192,7 +192,7 @@ void hero_b_step_frames_7954(struct Actor *body)
 
     if (step_reached(heroB, PATH_END))
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         if (ACTOR_ACTIVE(heroA))
         {
             sprite_set_action(heroA, 3, 0x2031, 0);
@@ -225,7 +225,7 @@ void hero_b_settle_on_partner(struct Actor *body)
     /* sprite flags bit 3: the animation has finished */
     if (heroB->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x130, -1);
+        play_sound(0x130, -1);
         if (ACTOR_ACTIVE(heroA))
         {
             sprite_set_action(heroA, 4, 0x2031, 0);
@@ -274,7 +274,7 @@ void hero_a_follow_b(struct Actor *body)
     heroA->posZ = heroB->posZ;
     if (heroB->flags.motion.done)
     {
-        set_slot_value(0x55, -1);
+        play_sound(0x55, -1);
         if (ACTOR_ACTIVE(heroA))
         {
             sprite_set_action(heroA, 5, 0x2031, 0);
@@ -329,7 +329,7 @@ void hero_pair_link_fx(struct Actor *self)
             effect_spawn_at(0x2E47, x, y, z, target);
         }
         gWorld->brosFlags.bits.bothReturn = 0;
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
 
         /* Each hero jumps home, 0x10 above the target height, then starts action 4. */
         if (ACTOR_ACTIVE(a))
@@ -373,7 +373,7 @@ void hero_pair_settle_b(struct Actor *body)
     {
         heroA->state = hero_a_pick_partner;
     }
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     gWorld->mode.bits.pressOpen = 3;
     if (ACTOR_ACTIVE(heroB))
     {
@@ -486,7 +486,7 @@ void hero_pair_confirm_85ec(struct Actor *body)
 
     if (b->flags.motion.done)
     {
-        set_slot_value(0x55, -1);
+        play_sound(0x55, -1);
         if (ACTOR_ACTIVE(b))
         {
             sprite_set_action(b, 7, SPRITE_LUIGI, 0);
@@ -540,7 +540,7 @@ void hero_b_pair_finish(struct Actor *obj)
     step_motion_checked(body);
     if (hero->body.flags.motion.done)
     {
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
         if (ACTOR_ACTIVE(&hero->body))
         {
             HERO_WALK_HOME(body, 0x400);
@@ -567,7 +567,7 @@ void hero_b_pair_finish(struct Actor *obj)
 /*
  * Picks a new target for hero A: one of the six enemy slots, chosen uniformly at random
  * (reservoir sampling) among those on the field (mode 4), not flagged 0x20 and not the
- * current target's owner. Plays sound 0x2B (set_slot_value queues the song), then starts
+ * current target's owner. Plays sound 0x2B (play_sound queues the song), then starts
  * hero A's jump onto the target: lands on its position plus its offsets, and the arc's
  * height grows with the target's height. Continues in hero_a_approach_91e0.
  */
@@ -596,7 +596,7 @@ void hero_a_pick_partner(struct Actor *body)
         }
     }
     body->owner = target;
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     if (ACTOR_ACTIVE(hero_a))
     {
         sprite_set_action(hero_a, 0xC, SPRITE_MARIO, 0);
@@ -711,7 +711,7 @@ void hero_a_approach_91e0(struct Actor *body)
 
     if (a->flags.bits.absTarget == 0)
         return;
-    set_slot_value(0x55, -1);
+    play_sound(0x55, -1);
     if (ACTOR_ACTIVE(a))
     {
         sprite_set_action(a, 7, SPRITE_MARIO, 0);
@@ -761,7 +761,7 @@ void hero_a_pair_finish(struct Actor *obj)
     step_motion_checked(hero_a);
     if (hero->body.flags.motion.done)
     {
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
         if (ACTOR_ACTIVE(&hero->body))
         {
             /* home position, 8.8 -> pixels */
@@ -791,7 +791,7 @@ void hero_a_step_slot_anim(struct Actor *body)
     step_motion(heroBody);
     if (heroA->body.flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         if (ACTOR_ACTIVE(&heroA->body))
         {
             sprite_set_action(heroBody, 0xD, SPRITE_MARIO, 0);
@@ -812,7 +812,7 @@ void hero_b_step_slot_anim(struct Actor *body)
     step_motion(heroBody);
     if (heroB->body.flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         if (ACTOR_ACTIVE(&heroB->body))
         {
             sprite_set_action(heroBody, HERO_LAND, SPRITE_LUIGI, 0);

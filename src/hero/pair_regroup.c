@@ -54,7 +54,7 @@ void hero_a_active_anims(struct Actor *body)
     state_stack_advance_progress(body_a);
     if (hero_a->body.flags.motion.done)
     {
-        set_slot_value(0x65, -1);
+        play_sound(0x65, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 0, 0x2032, 0);
@@ -301,7 +301,7 @@ void hero_b_join_partner(struct Actor *body)
         if (body_b->work.vars[0] != 0)
         {
             effect_spawn_at(0x2FF9, POS_PX(body_b), body_b);
-            set_slot_value(0x30, -1);
+            play_sound(0x30, -1);
             if (ACTOR_ACTIVE(body))
             {
                 body->state = hero_b_place_beside_partner;
@@ -309,7 +309,7 @@ void hero_b_join_partner(struct Actor *body)
         }
         else
         {
-            set_slot_value(0x63, -1);
+            play_sound(0x63, -1);
             hero_b->body.statusArg.bits.value = 0;
             body_b->statusExtra = 0x100;
             result = resolve_contact_action(body_b, target, 0, 0,
@@ -357,7 +357,7 @@ void hero_b_fall_and_land(struct Actor *body)
     body_b->posZ += body_b->dh;
     if (body_b->posZ <= -0x400)
     {
-        set_slot_value(0x47, -1);
+        play_sound(0x47, -1);
         body_b->u.dx = 0;
         body_b->dh = 0;
         body_b->posZ = 0;
@@ -383,7 +383,7 @@ void pair_finish_and_rebuild(struct Actor *body)
     if (hero_b->body.flags.motion.done)
     {
         body_b->posZ = 0;
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
 
         // Hero B.
         if (ACTOR_ACTIVE(&hero_b->body))
@@ -475,7 +475,7 @@ void pair_regroup(struct Actor *body)
         }
     }
     gWorld->slots[last_place]->body.work.queue.next = -1;
-    set_slot_value(0x116, -1);
+    play_sound(0x116, -1);
     if (ACTOR_ACTIVE(body_a))
     {
         sprite_set_action(body_a, 2, 0x2032, 0);
@@ -562,7 +562,7 @@ void pair_action_a_start(struct Actor *body)
         return;
 
     /* out of laps: next pose for both heroes, then the faster round */
-    set_slot_value(0x116, -1);
+    play_sound(0x116, -1);
     if (ACTOR_ACTIVE(body_a))
     {
         sprite_set_action(body_a, 3, 0x2032, 0);
@@ -639,7 +639,7 @@ void pair_action_a_hold(struct Actor *body)
     if (body_b->work.queue.turns > 0)
         return;
 
-    set_slot_value(0x116, -1);
+    play_sound(0x116, -1);
     if (ACTOR_ACTIVE(body_a))
     {
         sprite_set_action(body_a, 4, 0x2032, 0);
@@ -761,7 +761,7 @@ void pair_action_b_follow_a(struct Actor *body)
         body_b->baseX = body_b->posX = body_a->baseX + 0xA00;
         body_b->baseY = body_b->posY = body_a->baseY;
         body_b->baseZ = body_b->posZ = body_a->baseZ + 0x600;
-        set_slot_value(0xA7, -1);
+        play_sound(0xA7, -1);
         body->state = pair_action_approach;
     }
 }
@@ -842,7 +842,7 @@ void pair_action_settle(struct Actor *body)
     }
     if (body_b->flags.motion.done)
     {
-        set_slot_value(0x30, -1);
+        play_sound(0x30, -1);
         effect_spawn_at(0x2FF9, POS_PX(body_b), body_b);
         if (ACTOR_ACTIVE(body_b))
         {
@@ -879,7 +879,7 @@ void hero_b_motion_end_edac(struct Actor *body)
     }
     if (!body_b->flags.motion.done)
         return;
-    set_slot_value(0x55, -1);
+    play_sound(0x55, -1);
     obj_release(body_a->child);
     body_b->statusArg.bits.value = 0;
     body_b->statusExtra = 0x100;
@@ -899,7 +899,7 @@ void hero_b_motion_end_edac(struct Actor *body)
         pz = partner->baseZ / 0x100 + partner->ofsZ;
         effect_spawn_at(0x6E3, px, py, pz, partner);
     }
-    set_slot_value(0x53, -1);
+    play_sound(0x53, -1);
     HERO_RETURN_HOME(body_b, 0x400);
     HERO_RETURN_HOME(body_a, 0x400);
 }
@@ -915,7 +915,7 @@ void pair_action_b_follow_partner(struct Actor *body)
 
     if (body_a->sprite->flags.bits.animDone)
     {
-        set_slot_value(0xA7, -1);
+        play_sound(0xA7, -1);
         if (body_a->child->sprite->anim != 3)
             sprite_set_action(body_a->child, 3, 0, 0);
         body_b->drawDepth = body_a->drawDepth;
@@ -1023,7 +1023,7 @@ void hero_b_walk_to_partner_then_pair_af2bc(struct Actor *body)
 
     if (!body_b->flags.motion.done)
         return;
-    set_slot_value(0x63, -1);
+    play_sound(0x63, -1);
     obj_release(body_a->child);
     if (ACTOR_ACTIVE(body_b))
     {
@@ -1064,7 +1064,7 @@ void hero_b_to_partner_slow(struct Actor *body)
 
     if (body_a->sprite->flags.bits.animDone)
     {
-        set_slot_value(0xA7, -1);
+        play_sound(0xA7, -1);
         if (body_a->child->sprite->anim != 3)
             sprite_set_action(body_a->child, 3, 0, 0);
         body_b->drawDepth = body_a->drawDepth;
@@ -1172,7 +1172,7 @@ void hero_b_step_threshold_fc4c(struct Actor *body)
 
     if (!body_b->flags.motion.done)
         return;
-    set_slot_value(0x63, -1);
+    play_sound(0x63, -1);
     obj_release(body_a->child);
     if (ACTOR_ACTIVE(body_b))
     {
@@ -1213,7 +1213,7 @@ void hero_b_to_partner_fast(struct Actor *body)
 
     if (body_a->sprite->flags.bits.animDone)
     {
-        set_slot_value(0xA7, -1);
+        play_sound(0xA7, -1);
         if (body_a->child->sprite->anim != 3)
             sprite_set_action(body_a->child, 3, 0, 0);
         body_b->drawDepth = body_a->drawDepth;
@@ -1325,7 +1325,7 @@ void hero_b_step_threshold_b05dc(struct Actor *body)
 
     if (!body_b->flags.motion.done)
         return;
-    set_slot_value(0x63, -1);
+    play_sound(0x63, -1);
     obj_release(body_a->child);
     if (ACTOR_ACTIVE(body_b))
     {

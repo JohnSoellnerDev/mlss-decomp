@@ -76,7 +76,7 @@ void pair_sub_jump_state_3e(struct Room *obj, struct FieldObj *sub)
     sub->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     sub->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->inAction = 1;
-    set_slot_value(0x38, -1);
+    play_sound(0x38, -1);
     if (obj->fastMoves)
         return;
 
@@ -159,7 +159,7 @@ void pair_b_jump_onto_a_40(struct Room *obj)
     contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
                             obj->underwater ? 18 : 12);
     obj->inAction = 1;
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
 }
 
 extern u16 gTableKindHalf[];
@@ -475,7 +475,7 @@ void pair_state_step(struct Room *obj)
     if ((u16)(obj->subA->action - 0x3B) <= 1)
     {
         if (--obj->timer272 == 0)
-            set_slot_value(0x38, -1);
+            play_sound(0x38, -1);
     }
 }
 
@@ -514,7 +514,7 @@ void pair_switch_active_part(struct Room *obj, struct FieldObj *sub)
     obj_set_id(sub, 0x1045);
     obj->pairMove = PAIR_MOVE_BARREL;
     pair_turn_and_sample(obj, 0);
-    set_slot_value(0x38, -1);
+    play_sound(0x38, -1);
 }
 
 /* Sets up sub-part `part` of pair `pair` for its state 0x48: faces the pair, marks the part, and when
@@ -538,7 +538,7 @@ void pair_part_start_move(struct Room *pair, struct FieldObj *part)
     obj_setup_aux_1045(part);
     part->u.bro.attached->animSpeed = pair->animSpeed << pair->fastMoves;
     pair->inAction = 1;
-    set_slot_value(0x46, -1);
+    play_sound(0x46, -1);
 }
 
 /*
@@ -568,7 +568,7 @@ void set_sub_pair_state_49(struct Room *obj)
     obj->subB->shadowOnGround = 1;
     obj->subB->sprite->animSpeed = obj->animSpeed << obj->fastMoves;
     obj->inAction = 1;
-    set_slot_value(0x3C, -1);
+    play_sound(0x3C, -1);
 }
 
 /*
@@ -612,7 +612,7 @@ void pair_b_jump_onto_a_51(struct Room *obj)
     contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
                             obj->underwater ? 16 : 10);
     obj->inAction = 1;
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
 }
 
 /*
@@ -785,7 +785,7 @@ void pair_b_hop_off_a_56(struct Room *obj)
     subB->action = 0x56;
     obj->frontBro = 0;
     obj->inAction = 1;
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
 }
 
 extern const struct CountRecord gCountRecordTable[];
@@ -917,7 +917,7 @@ void pair_b_state_step(struct Room *obj)
                     if (obj->subB->u.bro.counter == 0x3B)
                     {
                         sound_stop_song(obj->subB->index == 0 ? 0x157 : 0x87);
-                        set_slot_value(obj->subB->index == 0 ? 0x158 : 0x156, -1);
+                        play_sound(obj->subB->index == 0 ? 0x158 : 0x156, -1);
                     }
                 }
             }
@@ -938,7 +938,7 @@ void pair_b_state_step(struct Room *obj)
         (*slotB)->action = 0xB;
         OBJ_CALL(*slotB, syncFacing, 1);
         (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-        set_slot_value((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
+        play_sound((*slotB)->index == 0 ? 0x9C : 0x9A, -1);
         break;
     }
     case 11:

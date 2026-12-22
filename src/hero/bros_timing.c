@@ -49,7 +49,7 @@ void hero_pair_place_then_a_clear(struct Actor *body)
 
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    set_slot_value(0x53, -1);
+    play_sound(0x53, -1);
 
     if (ACTOR_ACTIVE(body_b))
     {
@@ -91,7 +91,7 @@ void hero_a_step_16_b_idle_alt(struct Actor *body)
     }
 }
 
-/* Cutscene step: advances hero A's progress; once it is done, plays sound 0x88 (set_slot_value),
+/* Cutscene step: advances hero A's progress; once it is done, plays sound 0x88 (play_sound),
    starts action 0 on both heroes that are active (hero A art 0x202F, hero B art 0x205F, sprite
    mode 1) and goes on to hero_a_sprite_place_at_b. */
 void hero_a_active_anims_pair(struct Actor *body)
@@ -103,7 +103,7 @@ void hero_a_active_anims_pair(struct Actor *body)
     state_stack_advance_progress(body_a);
     if (body_a->flags.motion.done)
     {
-        set_slot_value(0x88, -1);
+        play_sound(0x88, -1);
         if (ACTOR_ACTIVE(&hero_a->body))
         {
             sprite_set_action(body_a, 0, 0x202F, 0);
@@ -133,7 +133,7 @@ void hero_a_sprite_place_at_b(struct Actor *body)
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     if (body_a->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(&hero_a->body))
         {
             place_targets(body_a, body_b->baseX / 0x100 + body_b->ofsX, body_b->baseY / 0x100 + body_b->ofsY,
@@ -209,7 +209,7 @@ void hero_a_step_wait_press(struct Actor *body)
         set_cur_flags_both(0x40000000);
     if (step_reached(heroA, PATH_END))
     {
-        set_slot_value(0x7C, -1);
+        play_sound(0x7C, -1);
         sprite_set_action(heroA, 1, 0x2030, 0);
         sprFlags = heroA->sprite->flags.byte;
         heroA->sprite->flags.byte = sprFlags | 0x10;
@@ -254,7 +254,7 @@ void hero_b_sprite_grow_a_place(struct Actor *body)
     body_a->sprite->flags.bits.hold = 0;
     body_a->sprite->animSpeed = 8;
     body_a->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     if (ACTOR_ACTIVE(body_a))
     {
         // Land on the partner's target position (8.8 fixed point, rounded toward 0).
@@ -359,7 +359,7 @@ void hero_a_step_end_82ec(struct Actor *body)
 
     if (step_reached(body_a, PATH_END))
     {
-        set_slot_value(0x63, -1);
+        play_sound(0x63, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 2, 0x2030, 0);
@@ -389,7 +389,7 @@ void hero_pair_finish_b_place_a_action(struct Actor *obj)
             HERO_WALK_HOME(body_b, 0x300);
         }
         HERO_REST_AND_END(body_b);
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             data = body_a->part;
@@ -420,7 +420,7 @@ void hero_b_ready_a_place_anim(struct Actor *body)
     {
         body_b->state = hero_b_move_to_partner_pose;
     }
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     if (ACTOR_ACTIVE(body_a))
     {
         // A's own target position (8.8 fixed point, rounded toward 0) plus its offsets.
@@ -450,7 +450,7 @@ void hero_a_wait_reach_rate(struct Actor *body)
     step_motion(body_a);
     if (arc_mark_reached(body_a))
     {
-        set_slot_value(0x62, -1); /* plays sound 0x62 */
+        play_sound(0x62, -1); /* plays sound 0x62 */
         if (ACTOR_ACTIVE(body_a))
         {
             body_a->motionStart = DIV(PATH_END, 12);
@@ -734,7 +734,7 @@ void hero_a_timing_window_9804(struct Actor *body)
 
     if (step_reached(a_body, PATH_END))
     {
-        set_slot_value(0x55, -1);
+        play_sound(0x55, -1);
         if (ACTOR_ACTIVE(a_body))
         {
             sprite_set_action(a_body, 4, 0x2030, 0);
@@ -763,7 +763,7 @@ void hero_pair_finish_b_place_a_action_copy(struct Actor *body)
             HERO_WALK_HOME(body_b, 0x300);
         }
         HERO_REST_AND_END(body_b);
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             data = body_a->part;

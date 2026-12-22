@@ -63,7 +63,7 @@ void hero_b_active_anim_pair(struct Actor *body)
     state_stack_advance_progress(body_b);
     if (hero_b->body.flags.motion.done)
     {
-        set_slot_value(0xAF, -1);
+        play_sound(0xAF, -1);
         if (ACTOR_ACTIVE(&hero_b->body))
         {
             sprite_set_action(body_b, 1, 0x2063, 0);
@@ -175,7 +175,7 @@ void hero_a_active_fx_anim_next(struct Actor *body)
     state_stack_advance_progress(&hero_b->body);
     if (hero_b->body.flags.motion.done)
     {
-        set_slot_value(0x7E, -1);
+        play_sound(0x7E, -1);
         if (ACTOR_ACTIVE(&hero_a->body))
         {
             sprite_set_action(body_a, 9, 0x2034, 0);
@@ -196,7 +196,7 @@ void hero_b_slot_anim_rate_next(struct Actor *body)
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     if (body_b->sprite->flags.bits.animDone)
     {
-        set_slot_value(0xAF, -1);
+        play_sound(0xAF, -1);
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 7, 0x2063, 0);
@@ -231,7 +231,7 @@ void hero_a_follow_partner_target(struct Actor *body)
     state_stack_advance_progress(body_b);
     if (hero_b->body.flags.motion.done)
     {
-        set_slot_value(0x7E, -1);
+        play_sound(0x7E, -1);
         effect_spawn_at(0, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(&hero_a->body))
         {
@@ -266,7 +266,7 @@ void visible_place_hero_a_active_link_partner(struct Actor *body)
     step_motion(body_a);
     if (hero_a->body.flags.motion.done)
     {
-        set_slot_value(0x63, -1);
+        play_sound(0x63, -1);
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, target, 0, 0,
@@ -397,7 +397,7 @@ void hero_b_set_step_rate_and_release(struct Actor *body)
     body->state = hero_b_active_set_a_step_rate;
 }
 
-/* Steps hero B's progress; once it has finished, sets slot 0x7C (set_slot_value), restarts an
+/* Steps hero B's progress; once it has finished, sets slot 0x7C (play_sound), restarts an
    active hero A's progress over 24 frames (rate 0x4000 / 0x18), keeps the low 12 bits of A's
    timer and goes on with hero_a_step_c2850. */
 void hero_b_active_set_a_step_rate(struct Actor *body)
@@ -412,7 +412,7 @@ void hero_b_active_set_a_step_rate(struct Actor *body)
     state_stack_advance_progress(&hero_b->body);
     if (hero_b->body.flags.motion.done)
     {
-        set_slot_value(0x7C, -1);
+        play_sound(0x7C, -1);
         if (ACTOR_ACTIVE(&hero_a->body))
         {
             START_PATH(body_a, 0x18);
@@ -542,7 +542,7 @@ void hero_b_visible_anim_b_rate_a(struct Actor *body)
 
     if (heroB->sprite->flags.bits.animDone)
     {
-        set_slot_value(0xAF, -1);
+        play_sound(0xAF, -1);
         if (ACTOR_ACTIVE(heroB))
         {
             sprite_set_action(heroB, 0xB, 0x2063, 0);
@@ -609,7 +609,7 @@ void hero_a_step_window_2fec(struct Actor *body)
     if (!heroA->flags.motion.done)
         return;
 
-    set_slot_value(0x7D, -1);
+    play_sound(0x7D, -1);
     if (ACTOR_ACTIVE(heroA))
     {
         place_targets(heroA, partner->baseX / 0x100 + partner->ofsX - 10,
@@ -650,7 +650,7 @@ void hero_a_active_link_place_finish(struct Actor *body)
     step_motion(body_a);
     if (body_a->flags.motion.done)
     {
-        set_slot_value(0x63, -1);
+        play_sound(0x63, -1);
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, partner, 0, 0,
@@ -690,7 +690,7 @@ void hero_a_active_fx_anim_ready(struct Actor *body)
     step_motion(body_a);
     if (body_a->flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(body_a))
         {
@@ -776,7 +776,7 @@ void hero_b_visible_anim_b_rate_a_alt(struct Actor *body)
 
     if (body_b->sprite->flags.bits.animDone)
     {
-        set_slot_value(0xAF, -1);
+        play_sound(0xAF, -1);
         if (ACTOR_ACTIVE(body_b))
         {
             sprite_set_action(body_b, 0xB, 0x2063, 0);
@@ -844,7 +844,7 @@ void hero_a_walk_to_partner_3cb8(struct Actor *body)
     if (!hero_a->flags.motion.done)
         return;
 
-    set_slot_value(0x7D, -1);
+    play_sound(0x7D, -1);
     if (ACTOR_ACTIVE(hero_a))
     {
         place_targets(hero_a, partner->baseX / 0x100 + partner->ofsX - 10,
@@ -871,7 +871,7 @@ void hero_a_active_link_place_finish_alt(struct Actor *body)
     step_motion(body_a);
     if (body_a->flags.motion.done)
     {
-        set_slot_value(0x63, -1);
+        play_sound(0x63, -1);
         body_a->statusArg.bits.value = 0;
         body_a->statusExtra = 0x100;
         resolve_contact_action(body_a, partner, 0, 0,
@@ -911,7 +911,7 @@ void hero_a_active_fx_anim_ready_alt(struct Actor *body)
     step_motion(body_a);
     if (body_a->flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(body_a))
         {
@@ -1174,11 +1174,11 @@ void hero_a_step_pose_c5054(struct Actor *body)
     }
 
     if (step_reached(heroA, PATH_END))
-        set_slot_value(0x55, -1);
+        play_sound(0x55, -1);
 
     if (heroA->flags.motion.done)
     {
-        set_slot_value(0x63, -1);
+        play_sound(0x63, -1);
         if (ACTOR_ACTIVE(heroA))
         {
             sprite_set_action(heroA, 5, 0x2034, 0);
@@ -1208,7 +1208,7 @@ void hero_a_active_fx_anim_ready_b(struct Actor *body)
     step_motion(body_a);
     if (hero->body.flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(body_a))
         {
@@ -1411,11 +1411,11 @@ void hero_pair_timer_pose_6344(struct Actor *body)
     }
 
     if (step_reached(hero_a, PATH_END))
-        set_slot_value(0x55, -1);
+        play_sound(0x55, -1);
 
     if (hero_a->flags.motion.done)
     {
-        set_slot_value(0x63, -1);
+        play_sound(0x63, -1);
         hero_a->statusArg.bits.value = 0;
         hero_a->statusExtra = 0x100;
         resolve_contact_action(hero_a, partner, 0, 0,
@@ -1479,7 +1479,7 @@ void hero_a_active_step_fx_anim(struct Actor *body)
     step_motion(body_a);
     if (hero_a->body.flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         /* the position is 8.8 fixed point */
         effect_spawn_at(0x1E, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(body_a))
@@ -1768,7 +1768,7 @@ void hero_pair_timer_step_080c7104(struct Actor *body)
 
     if (heroA->flags.motion.done)
     {
-        set_slot_value(0x59, -1);
+        play_sound(0x59, -1);
         partner->part->battleFlags.bits.staysUp = 0;
         if (partner->part->hp == 0)
             obj_stop(partner);
@@ -2086,7 +2086,7 @@ void hero_a_active_step_fx_anim_alt(struct Actor *body)
     step_motion(body_a);
     if (hero_a->body.flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         effect_spawn_at(0x1E, POS_PX(body_a), body_a);
         if (ACTOR_ACTIVE(body_a))
         {
@@ -2245,7 +2245,7 @@ void hero_pair_pose_setup_place_finish(struct Actor *body)
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
     body_b->drawDepth = body_a->drawDepth - 0x10;
-    set_slot_value(0x53, -1);
+    play_sound(0x53, -1);
 
     /* A walks to its data target, 8 pixels right and 16 down */
     if (ACTOR_ACTIVE(body_a))

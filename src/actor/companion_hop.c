@@ -61,7 +61,7 @@ void spawn_child_pose(struct Actor *body)
         {
             child->handlers[2] = try_lookup_slot;
             child->showFlags.bits.shadow = 1;
-            set_slot_value(0x85, -1);
+            play_sound(0x85, -1);
         }
         else
         {
@@ -69,7 +69,7 @@ void spawn_child_pose(struct Actor *body)
             child->handlers[1] = finish_and_remove;
             child->handlers[2] = try_lookup_slot;
             child->showFlags.bits.shadow = 1;
-            set_slot_value(0x85, -1);
+            play_sound(0x85, -1);
         }
         child_jump_to_pose(child);
     }
@@ -185,9 +185,9 @@ void apply_velocity_step(struct Actor *body)
         /* the sprite's kind: unk16, plus the low 4 bits of vy as bits 12-15, plus 0x1000 */
 
         if (SPRITE_ID(body->sprite) == 0x40D7)
-            set_slot_value(0x6A, -1);
+            play_sound(0x6A, -1);
         else
-            set_slot_value(0x6A, -1);
+            play_sound(0x6A, -1);
         if (!(body->ground & 4))
         {
             body->ground |= 4;
@@ -223,7 +223,7 @@ s32 finish_and_remove(struct Actor *body, struct Actor *partner, s32 kind)
 {
     change_item_count(body->work.vars[0] & 0x7F, 1);
     effect_spawn_at(0xF93, BASE_PX(body), body);
-    set_slot_value(0x152, -1);
+    play_sound(0x152, -1);
     obj_release(body);
     return 0;
 }
@@ -300,7 +300,7 @@ void play_anim_by_flag1(struct Actor *body)
             sprite_set_action(body, 3, 0, 0);
         else
             sprite_set_action(body, 4, 0, 0);
-        set_slot_value(0x88, -1);
+        play_sound(0x88, -1);
         body->state = play_anim_by_flag2;
     }
 }

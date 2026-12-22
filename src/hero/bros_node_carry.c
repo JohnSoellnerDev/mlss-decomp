@@ -84,7 +84,7 @@ void hero_a_go_to_partner_random(struct Actor *body)
         speed = (speed * 0.1 + 1.5) * 16.0;
         sprite->animSpeed = speed;
     }
-    set_slot_value(0x3F, -1);
+    play_sound(0x3F, -1);
     if (ACTOR_ACTIVE(heroA))
     {
         x = partner->baseX / 0x100 + partner->ofsX - 0x20;
@@ -109,7 +109,7 @@ void hero_a_spawn_node(struct Actor *body)
     step_motion(heroA);
     if (heroA->flags.motion.done)
     {
-        set_slot_value(0x157, -1);
+        play_sound(0x157, -1);
         if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(heroA, 0, 0x2026, 0);
@@ -185,7 +185,7 @@ void hero_a_node_step_with_input(struct Actor *body)
     }
     if (!body_a->flags.motion.done)
         return;
-    set_slot_value(0x158, -1);
+    play_sound(0x158, -1);
     spr = body_a->link.heroNode;
     obj_load_record(spr, 1, -1, NULL, 0);
     spr->flags.bits.mode = ANIM_LOOP;
@@ -268,7 +268,7 @@ void hero_a_release_node(struct Actor *body)
     struct ActorPart *hero = gWorld->slots[HERO_SLOT_A];
     struct Actor *body_a = &hero->body;
 
-    set_slot_value(0xAD, -1); /* plays sound 0xAD */
+    play_sound(0xAD, -1); /* plays sound 0xAD */
     obj_release_node(body_a->link.heroNode);
     body_a->link.heroNode = NULL;
     if (ACTOR_ACTIVE(&hero->body))
@@ -383,7 +383,7 @@ void hero_a_drop_node_5f18(struct Actor *body)
     struct ActorPart *heroA = gWorld->slots[HERO_SLOT_A];
     struct Actor *bodyA = &heroA->body;
 
-    set_slot_value(0x9C, -1);
+    play_sound(0x9C, -1);
     obj_release_node(bodyA->link.heroNode);
     bodyA->link.heroNode = NULL;
     if (ACTOR_ACTIVE(&heroA->body))
@@ -495,7 +495,9 @@ void hero_a_link_partner_62f8(struct Actor *body)
     {
         hero->statusArg.bits.value = 0;
         hero->statusExtra = 0x100;
-        resolve_contact_action(hero, partner, 0, 0, HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_STEP(1) | HIT_FIRE | HIT_PIERCES | HIT_POPUP_ON_GROUND);
+        resolve_contact_action(hero, partner, 0, 0,
+                               HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_STEP(1) | HIT_FIRE | HIT_PIERCES |
+                                   HIT_POPUP_ON_GROUND);
         hero->count++;
         body->state = hero_a_sprite_step_18_5fcc;
     }
@@ -514,7 +516,9 @@ void hero_a_link_partner_6364(struct Actor *body)
     {
         heroA->statusArg.bits.value = 0;
         heroA->statusExtra = 0x100;
-        resolve_contact_action(heroA, partner, 0, 0, HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_STEP(0) | HIT_FIRE | HIT_PIERCES | HIT_POPUP_ON_GROUND);
+        resolve_contact_action(heroA, partner, 0, 0,
+                               HIT_MARIO | HIT_HAND | HIT_SOLO | HIT_STEP(0) | HIT_FIRE | HIT_PIERCES |
+                                   HIT_POPUP_ON_GROUND);
         heroA->count++;
         body->state = hero_a_begin_step_sprite_15_b;
     }
@@ -578,7 +582,7 @@ void hero_b_pose_to_partner_rand_6464(struct Actor *body)
         speed = (speed * 0.1 + 1.5) * 16.0;
         sprite->animSpeed = speed;
     }
-    set_slot_value(0x3F, -1);
+    play_sound(0x3F, -1);
     if (ACTOR_ACTIVE(heroB))
     {
         x = partner->baseX / 0x100 + partner->ofsX - 0x20;
@@ -603,7 +607,7 @@ void hero_b_spawn_node_66c8(struct Actor *body)
     step_motion(heroB);
     if (heroB->flags.motion.done)
     {
-        set_slot_value(0x87, -1);
+        play_sound(0x87, -1);
         if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(heroB, 0, 0x2055, 0);
@@ -677,7 +681,7 @@ void hero_b_node_input_step_67a8(struct Actor *body)
     }
     if (!heroBody->flags.motion.done)
         return;
-    set_slot_value(0x156, -1);
+    play_sound(0x156, -1);
     rec = heroBody->link.heroNode;
 
     obj_load_record(rec, 1, -1, NULL, 0);
@@ -753,7 +757,7 @@ void hero_b_node_input_step_b_6a3c(struct Actor *body)
 
 /* sprite_set_action arguments for a hero standing still, without and with a pose. */
 
-/* Hero pair state: stops songs 0x87 and 0x156, plays sound 0x9B (set_slot_value) and releases the
+/* Hero pair state: stops songs 0x87 and 0x156, plays sound 0x9B (play_sound) and releases the
    node hero B carries. While B is active it gets action 2 of 0x2055 with sprite mode 1, and its
    progress restarts to run over 8 frames (rate 0x4000 / 8); then waits in
    hero_b_active_link_to_partner_alt. */
@@ -764,7 +768,7 @@ void hero_b_drop_node_6c40(struct Actor *body)
 
     sound_stop_song(0x87);
     sound_stop_song(0x156);
-    set_slot_value(0x9B, -1);
+    play_sound(0x9B, -1);
     obj_release_node(heroB->link.heroNode);
     heroB->link.heroNode = NULL;
     if (ACTOR_ACTIVE(&hero->body))
@@ -885,7 +889,7 @@ void hero_b_drop_node_702c(struct Actor *body)
     struct Actor *heroB = &hero->body;
 
     sound_stop_song(0x156);
-    set_slot_value(0x9A, -1);
+    play_sound(0x9A, -1);
     obj_release_node(heroB->link.heroNode);
     heroB->link.heroNode = NULL;
     if (ACTOR_ACTIVE(&hero->body))

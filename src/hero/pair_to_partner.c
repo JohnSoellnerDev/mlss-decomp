@@ -40,7 +40,7 @@ void hero_b_take_target_pose(struct Actor *body)
 
     if (body_b->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(body_b))
         {
             place_targets(body_b, body_b->baseX / 0x100 + body_b->ofsX - 0x3C,
@@ -93,7 +93,7 @@ in_range_done:
     }
     if (body_b->flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         if (ACTOR_ACTIVE(body_b))
         {
             HERO_SET_ACTION(body_b, HERO_LAND);
@@ -119,7 +119,7 @@ void pair_end_place_both_a(struct Actor *body)
 
     if (body_b->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
 
         /* hero B */
         if (ACTOR_ACTIVE(&hero_b->body))
@@ -145,7 +145,7 @@ void hero_pair_place_b_beside_a(struct Actor *body)
 
     if (bodyB->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         if (ACTOR_ACTIVE(&heroB->body))
         {
             place_targets(bodyB, bodyA->baseX / 0x100 + heroA->body.ofsX + 0x20,
@@ -306,11 +306,11 @@ void hero_b_step_reach_13a4(struct Actor *body)
 
     if (body_b->flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         partner->part->battleFlags.bits.staysUp = 0;
         if (partner->part->hp == 0)
             obj_stop(partner);
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
 
         HERO_RETURN_HOME(body_b, 0x400);
 
@@ -336,7 +336,7 @@ void hero_a_copy_partner_pos(struct Actor *body)
     step_motion(body_b);
     if (body_a->posX >= body_b->posX)
     {
-        set_slot_value(0xAE, -1);
+        play_sound(0xAE, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 0xB, 0x2032, 0);
@@ -396,7 +396,7 @@ void hero_a_walk_toward_partner(struct Actor *body)
     }
     if (dist < 9)
     {
-        set_slot_value(0x8E, -1);
+        play_sound(0x8E, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 0xA, 0x2032, 0);
@@ -566,7 +566,7 @@ void hero_b_bind_partner_fx(struct Actor *body)
 
     if (body_b->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x63, -1);
+        play_sound(0x63, -1);
         partner->part->battleFlags.bits.staysUp = 0;
         body_b->statusArg.bits.value = 0;
         body_b->statusExtra = 0x100;
@@ -645,7 +645,7 @@ void hero_pair_scale_and_settle(struct Actor *body)
     }
     if (body_b->flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         partner->sprite->scaleY = 0x100;
         effect_spawn_at(0x1E, POS_PX(body_b), body_b);
         effect_spawn_at(0x1E, POS_PX(body_a), body_a);
@@ -674,7 +674,7 @@ void pair_end_place_both_b(struct Actor *body)
 
     if (body_b->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
         if (ACTOR_ACTIVE(&hero_b->body))
         {
             HERO_WALK_HOME(body_b, 0x400);
@@ -779,19 +779,19 @@ void hero_pair_attach_2dac(struct Actor *body)
             {
                 fx_id = gItemTable[item_id & 0x7F].icon + 0x4188;
                 show_slot4_text_left(*gItemTable[item_id & 0x7F].names[gSys.lang]);
-                set_slot_value(0x67, -1);
+                play_sound(0x67, -1);
             }
             else if (item_kind == 1)
             {
                 fx_id = 0x4193;
                 show_slot4_text_left(*gRowTableC[item_id & 0x7F].names[gSys.lang]);
-                set_slot_value(0x67, -1);
+                play_sound(0x67, -1);
             }
             else if (item_kind == 2)
             {
                 fx_id = 0x4194;
                 show_slot4_text_left(*gRowTable[item_id & 0x7F].names[gSys.lang]);
-                set_slot_value(0x67, -1);
+                play_sound(0x67, -1);
             }
             if (fx_id != 0)
             {
@@ -808,7 +808,7 @@ void hero_pair_attach_2dac(struct Actor *body)
     }
     if (body_a->flags.motion.done)
     {
-        set_slot_value(0x55, -1);
+        play_sound(0x55, -1);
         if (gWorld->brosFlags.bits.slowPress)
             body_speed_100(body_a, body_b, partner);
         else
@@ -886,7 +886,7 @@ void hero_pair_arrive(struct Actor *body)
     }
     if (body_b->flags.motion.done)
     {
-        set_slot_value(0x2E, -1);
+        play_sound(0x2E, -1);
         partner->sprite->scaleY = 0x100;
         effect_spawn_at(0x1E, POS_PX(body_b), body_b);
         effect_spawn_at(0x1E, POS_PX(body_a), body_a);
@@ -921,7 +921,7 @@ void hero_pair_finish(struct Actor *body)
     bodyB = &heroB->body;
     if (bodyB->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
 
         /* hero B */
         if (ACTOR_ACTIVE(&heroB->body))
@@ -1037,7 +1037,7 @@ void hero_b_enter_side(struct Actor *body)
     if (heroB->flags.motion.done)
     {
         effect_spawn_at(0x2FF9, POS_PX(heroB), heroB);
-        set_slot_value(0x30, -1);
+        play_sound(0x30, -1);
         heroB->posX += 0x12000;
         heroB->baseX = heroB->posX;
         heroB->baseY = heroB->posY = partner->posY;
@@ -1091,7 +1091,7 @@ void hero_a_anim_2032_sprite(struct Actor *body)
     step_motion(&gWorld->slots[HERO_SLOT_B]->body);
     if (body_a->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x53, -1);
+        play_sound(0x53, -1);
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 9, 0x2032, 0);

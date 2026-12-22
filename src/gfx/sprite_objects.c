@@ -785,48 +785,48 @@ void sprite_objects_obj_set_mode(struct Actor *obj, s32 mode)
         if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 1, 0x2028, 0);
-            set_slot_value(0x148, -1);
+            play_sound(0x148, -1);
         }
         else
         {
             sprite_set_action(obj, 1, 0x2057, 0);
-            set_slot_value(0x14C, -1);
+            play_sound(0x14C, -1);
         }
         break;
     case 0x200:
         if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 1, 0x2029, 0);
-            set_slot_value(0xE7, -1);
+            play_sound(0xE7, -1);
         }
         else
         {
             sprite_set_action(obj, 1, 0x2058, 0);
-            set_slot_value(0x14B, -1);
+            play_sound(0x14B, -1);
         }
         break;
     case 1:
         if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 0, 0x202A, 0);
-            set_slot_value(0x149, -1);
+            play_sound(0x149, -1);
         }
         else
         {
             sprite_set_action(obj, 0, 0x2059, 0);
-            set_slot_value(0x104, -1);
+            play_sound(0x104, -1);
         }
         break;
     case 2:
         if (ring->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 0, 0x202C, 0);
-            set_slot_value(0x149, -1);
+            play_sound(0x149, -1);
         }
         else
         {
             sprite_set_action(obj, 0, 0x205B, 0);
-            set_slot_value(0x104, -1);
+            play_sound(0x104, -1);
         }
         break;
     default:
@@ -867,15 +867,15 @@ void task_begin_obj(struct TaskNode *task)
     if (obj->part->status & STATUS_TRIPPED)
     {
         if (obj->part->id == PART_ID_MARIO)
-            set_slot_value(0x47, -1);
+            play_sound(0x47, -1);
         else
-            set_slot_value(0x47, -1);
+            play_sound(0x47, -1);
     }
     task->fn = NULL;
 }
 
 /* A task step for the object in task->data: releases its ring, clears its state handler, plays
- * action 1 (pose 0x2028 for a ring of kind -1, else 0x2057) with song 0x71 (set_slot_value plays a
+ * action 1 (pose 0x2028 for a ring of kind -1, else 0x2057) with song 0x71 (play_sound plays a
  * song), clears its record's state bits 1-2, starts it moving 22 px to the left at speed 0x80 and
  * hands the task on to obj_update_pose. */
 void task_release_obj(struct TaskNode *task)
@@ -888,12 +888,12 @@ void task_release_obj(struct TaskNode *task)
     if (obj->part->id == PART_ID_MARIO)
     {
         sprite_set_action(obj, 1, 0x2028, 0);
-        set_slot_value(0x71, -1);
+        play_sound(0x71, -1);
     }
     else
     {
         sprite_set_action(obj, 1, 0x2057, 0);
-        set_slot_value(0x71, -1);
+        play_sound(0x71, -1);
     }
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     place_targets(obj, obj->baseX / 0x100 - 0x16, obj->baseY / 0x100, obj->baseZ / 0x100, 0x100);
@@ -1556,7 +1556,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     part->y = y;
     part->depth = z;
     part->flags.bits.mode = ANIM_HOLD_LAST;
-    set_slot_value(slotByArt[art], -1);
+    play_sound(slotByArt[art], -1);
     if (art == 2)
     {
         gWorld->displayFlags.bits.perfect = 1;
@@ -2561,12 +2561,12 @@ void task_finish_anim(struct TaskNode *task)
         if (obj->part->id == PART_ID_MARIO)
         {
             sprite_set_action(obj, 1, 0x2039, 0);
-            set_slot_value(0x14A, -1);
+            play_sound(0x14A, -1);
         }
         else
         {
             sprite_set_action(obj, 1, 0x2068, 0);
-            set_slot_value(0x14E, -1);
+            play_sound(0x14E, -1);
         }
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         set_cur_flags_pending(0x80000);
@@ -4161,7 +4161,7 @@ void refresh_sprite_display(u8 startLine)
         {
             if (state == 1)
             {
-                table_register(&upload->job);
+                submit_unpack_job(&upload->job);
             }
         }
         else

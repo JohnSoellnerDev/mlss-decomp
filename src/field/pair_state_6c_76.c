@@ -91,13 +91,13 @@ void pair_begin_state_6c(struct Room *obj)
     a->sprite->animSpeed = 8;
     a->animSpeed = 8;
     obj->pairMove = PAIR_MOVE_5;
-    set_slot_value(0x157, -1);
+    play_sound(0x157, -1);
 }
 
 /* Plays sound `id` on the default slot. */
 static inline void play_pair_sound(u32 id)
 {
-    set_slot_value(id, -1);
+    play_sound(id, -1);
 }
 
 /* Pair states 0x6C-0x76: both parts step, then part B's state picks how the step ends (mode). */
@@ -320,7 +320,7 @@ void pair_state_6c_76_step(struct Room *obj)
             }
             OBJ_CALL(*slotB, syncFacing, 1);
             (*slotB)->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-            set_slot_value(0x9C, -1);
+            play_sound(0x9C, -1);
         }
         break;
 
@@ -385,7 +385,7 @@ void pair_state_6c_76_step(struct Room *obj)
         a4 = *slotA;
 
         a4->animSpeed = a4->sprite->animSpeed = obj->animSpeed;
-        set_slot_value(0xDB, -1);
+        play_sound(0xDB, -1);
         break;
     }
 
@@ -608,7 +608,7 @@ void pair_state_6c_76_step(struct Room *obj)
 
     case 0x72:
         if (--obj->timer272 == 0)
-            set_slot_value(0x43, -1);
+            play_sound(0x43, -1);
         if (--obj->timer26E != 0)
             break;
         obj->subB->posX = obj->subA->posX - (gDirVectors[obj->subA->dir * 2] << 4);

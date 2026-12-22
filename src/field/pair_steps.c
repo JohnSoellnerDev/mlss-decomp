@@ -453,7 +453,7 @@ void pair_start_state_10(struct Room *obj)
     contacts_obj_start_move(obj->subB, 2, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
                             obj->underwater ? 0xE : 8);
     obj->inAction = 1;
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
 }
 
 enum MoveKind
@@ -643,7 +643,7 @@ void pair_b_state_10_1c(struct Room *obj)
                     obj->subA->action = 0x19;
                     b->action = 0x19;
                 }
-                set_slot_value(0xAC, -1);
+                play_sound(0xAC, -1);
             }
             else
             {
@@ -669,7 +669,7 @@ void pair_b_state_10_1c(struct Room *obj)
                 obj->subA->action = 0x1B;
                 b->action = 0x1B;
             }
-            set_slot_value(0x2B, -1);
+            play_sound(0x2B, -1);
         }
         else
         {
@@ -682,7 +682,7 @@ void pair_b_state_10_1c(struct Room *obj)
                 obj->subA->action = 0x17;
                 b->action = 0x17;
             }
-            set_slot_value(0x2B, -1);
+            play_sound(0x2B, -1);
         }
         break;
     case 7:
@@ -762,7 +762,7 @@ void pair_b_state_10_1c(struct Room *obj)
             obj->subA->action = 0x1B;
             b->action = 0x1B;
         }
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         break;
     case 2:
         if (obj->subB->speedZ < 0)
@@ -875,7 +875,7 @@ void pair_start_state_2e(struct Room *obj)
         a->animSpeed = value;
     }
     obj->inAction = 1;
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
 }
 
 /*
@@ -926,7 +926,7 @@ void pair_start_state_37(struct Room *obj)
     }
     obj->subB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->inAction = 1;
-    set_slot_value(0x3C, -1);
+    play_sound(0x3C, -1);
 }
 
 /*
@@ -976,13 +976,13 @@ void pair_start_state_3a(struct Room *obj)
     obj_init_from_table(obj->shots[0], 4, obj->subA, 0);
     obj->timer26E = 70;
     obj->inAction = 1;
-    set_slot_value(0x56, -1);
+    play_sound(0x56, -1);
 }
 
 /*
  * One brother (sub) starts state 0x3A on his own, like pair_start_state_3a does for both: sprite mode 4 and
  * object id 0x1030, he and his sprite take the pair's animSpeed, A is set up from slot 0's table, counter is
- * set to 70 and sound 0x56 plays (set_slot_value queues it).
+ * set to 70 and sound 0x56 plays (play_sound queues it).
  */
 void pair_sub_state_3a(struct Room *pair, struct FieldObj *sub)
 {
@@ -1002,7 +1002,7 @@ void pair_sub_state_3a(struct Room *pair, struct FieldObj *sub)
     obj_init_from_table(pair->shots[0], 4, pair->subA, 0);
     sub->u.bro.counter = 70;
     pair->inAction = 1;
-    set_slot_value(0x56, -1);
+    play_sound(0x56, -1);
 }
 
 /* Kind of the pair's first active slot (flag 0x40 of its first byte), from the slot's kind bits 3-5:
@@ -1104,7 +1104,7 @@ void pair_state_2e_3a(struct Room *obj)
                     {
                         obj->waterShots--;
                         obj_init_from_table(obj->shots[obj->waterShots], 3, obj->subA, 0);
-                        set_slot_value(0x57, -1);
+                        play_sound(0x57, -1);
                     }
                 }
             }
@@ -1310,7 +1310,7 @@ void pair_state_2e_3a(struct Room *obj)
         break;
     case 4:
         if (--obj->timer272 == 0)
-            set_slot_value(0x56, -1);
+            play_sound(0x56, -1);
         if (obj->step250 >= 0)
             break;
         {
@@ -1507,7 +1507,7 @@ void pair_start_state_1d(struct Room *obj)
     contacts_obj_start_move(obj->subB, MOVE_BY_FRAMES, 0, obj->subA->posX / 0x100, obj->subA->posY / 0x100, 0,
                             obj->underwater ? 0xE : 8);
     obj->inAction = 1;
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
 }
 
 /*
@@ -1565,7 +1565,7 @@ void pair_start_state_27(struct Room *obj)
             pair_slot_entry(obj, obj->subA)->sprite->priority.bits.prio0;
     }
     sound_stop_song(0x5D);
-    set_slot_value(0x8E, -1);
+    play_sound(0x8E, -1);
 }
 
 /*

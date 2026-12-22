@@ -32,7 +32,7 @@ void spawn_child_405a(struct Actor *obj)
     {
         set_cur_flags_both(0x40000000);
         sprite_set_action(obj, 6, 0, 0);
-        set_slot_value(0x9D, -1);
+        play_sound(0x9D, -1);
         obj->sprite->flags.bits.mode = ANIM_LOOP;
         /* bit 6 of pose->oam: facing (mirrored) */
         obj->child = obj_spawn(obj->part, 0x405A, POS_PX(obj), obj->sprite->oam.bits.flipX, 1);
@@ -51,7 +51,7 @@ void finish_child_and_move(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         obj_release(obj->child);
-        set_slot_value(0x6C, -1);
+        play_sound(0x6C, -1);
         obj->targetX = obj->part->homeX;
         obj->targetY = obj->part->homeY;
         obj->targetZ = obj->part->homeZ;
@@ -67,7 +67,7 @@ void finish_child_and_move(struct Actor *obj)
 }
 
 /*
- * State: once the pose's animation has ended, switch to action 6, play sound 0x85 (set_slot_value plays a
+ * State: once the pose's animation has ended, switch to action 6, play sound 0x85 (play_sound plays a
  * sound) and launch a projectile (sprite 0x4059) from 12 px left / 50 px above this actor. The projectile
  * flies at 3 px per frame to the owner's part target; remove_if_no_index makes it hit and vanish when it
  * arrives.
@@ -80,7 +80,7 @@ void spawn_child_4059(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         sprite_set_action(obj, 6, 0, 0);
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
         obj->state = pose_update_if_visible_g;
         owner = obj->owner;
         shot = obj_spawn(obj->part, 0x4059, obj->posX / 0x100 - 12, obj->posY / 0x100, obj->posZ / 0x100 + 50,
@@ -117,7 +117,7 @@ void spawn_child_4059_b(struct Actor *obj)
     {
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = pose_update_if_visible_f;
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
         owner = obj->owner;
         child = obj_spawn(obj->part, 0x4059, obj->posX / 0x100 - 0xC, obj->posY / 0x100,
                           obj->posZ / 0x100 + 0x32, 1, 1);
@@ -208,7 +208,7 @@ void spawn_child_4068_sprite(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->state = pose_update_if_visible_e;
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
 
         // Positions are 24.8 fixed point; spawning works in whole pixels.
         pixelX = obj->posX / 0x100;
@@ -254,7 +254,7 @@ void spawn_child_4068_sprite_b(struct Actor *obj)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->state = pose_update_if_visible_d;
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
 
         // Positions are 24.8 fixed point; spawning works in whole pixels.
         pixelX = obj->posX / 0x100;
@@ -300,7 +300,7 @@ void spawn_child_4068_sprite_c(struct Actor *obj)
     {
         sprite_set_action(obj, 5, 0, 0);
         obj->state = pose_update_if_visible_c;
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
 
         // Positions are 24.8 fixed point; spawning works in whole pixels.
         pixelX = obj->posX / 0x100;
@@ -347,7 +347,7 @@ void spawn_child_4068_sprite_d(struct Actor *obj)
     {
         sprite_set_action(obj, 9, 0, 0);
         obj->state = pose_update_if_visible_b;
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
 
         // Positions are 24.8 fixed point; spawning works in whole pixels.
         pixelX = obj->posX / 0x100;
@@ -535,8 +535,8 @@ void wait_then_spawn_traveler(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         obj->state = arrive_when_timer_done;
         obj->timer = 6;
-        set_slot_value(0x5C, -1);
-        set_slot_value(0x5E, -1);
+        play_sound(0x5C, -1);
+        play_sound(0x5E, -1);
     }
 }
 
@@ -681,8 +681,8 @@ void wait_then_spawn_walker(struct Actor *obj)
         sprite_set_action(obj, 4, 0, 0);
         obj->timer = 1;
         obj->state = start_action5_if_idle;
-        set_slot_value(0x5C, -1);
-        set_slot_value(0x5E, -1);
+        play_sound(0x5C, -1);
+        play_sound(0x5E, -1);
     }
 }
 
@@ -782,7 +782,7 @@ void set_action_by_mode(struct Actor *obj)
 {
     u16 wait;
 
-    set_slot_value(0xAF, -1);
+    play_sound(0xAF, -1);
     switch (obj->ground)
     {
     case 1:
@@ -842,7 +842,7 @@ void spawn_part_by_mode(struct Actor *obj)
             break;
         }
         obj->state = pose_update_if_visible_a;
-        set_slot_value(0x11A, -1);
+        play_sound(0x11A, -1);
         owner = obj->owner;
         switch (obj->ground)
         {
@@ -1071,7 +1071,7 @@ void part_landing_step(struct Actor *obj)
     {
         effect_spawn_at(0xC67, pos_x / 256, pos_y / 256, height / 256, obj);
         sound_stop_song(0x11A);
-        set_slot_value(0xAD, -1);
+        play_sound(0xAD, -1);
         obj_release(obj);
     }
 }
@@ -1091,7 +1091,7 @@ void wait_then_set_action(struct Actor *obj)
 {
     if (obj->timer-- <= 0)
     {
-        set_slot_value(0x128, -1);
+        play_sound(0x128, -1);
         switch (obj->ground)
         {
         case 1:
@@ -1276,7 +1276,7 @@ void place_effect_and_remove(struct Actor *shot)
 {
     if (shot->motionLeft == 0)
     {
-        set_slot_value(0xAD, -1);
+        play_sound(0xAD, -1);
         effect_spawn_at(0xC4B, POS_PX(shot), shot);
         obj_release(shot);
     }
@@ -1328,7 +1328,7 @@ void remove_if_no_index(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        set_slot_value(0xAD, -1);
+        play_sound(0xAD, -1);
         sprite_set_action(obj, 1, 0, 0);
         obj_list_remove(obj);
         obj->state = finish_if_posed;
@@ -1499,7 +1499,7 @@ void move_to_owner_base_3000(struct Actor *obj)
     obj->motionStart = 0;
     start_motion(obj);
     sprite_set_action(obj, 2, 0, 0);
-    set_slot_value(0x81, -1);
+    play_sound(0x81, -1);
     obj->sprite->flags.bits.mode = ANIM_LOOP;
     obj->state = begin_motion_wait_a;
 }
@@ -1554,7 +1554,7 @@ void start_move_to_owner(struct Actor *obj)
 {
     struct Actor *owner = obj->owner;
 
-    set_slot_value(0x6c, -1);
+    play_sound(0x6c, -1);
     obj->targetX = owner->baseX + 0x4800;
     obj->targetY = owner->baseY;
     obj->targetZ = owner->baseZ;
@@ -1721,7 +1721,7 @@ void start_move_to_owner_b(struct Actor *obj)
     obj->timer = 0xA;
     sprite_set_action(obj, 4, 0, 0);
     obj->sprite->flags.bits.mode = ANIM_LOOP;
-    set_slot_value(0xD5, -1);
+    play_sound(0xD5, -1);
     obj->state = release_then_move;
 }
 

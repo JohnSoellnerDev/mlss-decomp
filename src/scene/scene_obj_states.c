@@ -135,7 +135,7 @@ void obj_place_at_owner_target(struct Actor *obj)
     obj_list_push_default(obj);
     obj->handlers[1] = callback_return_1;
     obj->state = obj_motion_then_place_part;
-    set_slot_value(0x89, -1);
+    play_sound(0x89, -1);
 }
 
 /* While the object has no child, plays animation 6 (or 9 when the owner part's kind is not 1), holds the
@@ -201,7 +201,7 @@ void obj_motion_then_place_part(struct Actor *obj)
         effect_spawn_at(effectId, BASE_PX(obj), obj);
         obj->state = obj_place_at_scene_offset;
         sound_stop_song(0x89);
-        set_slot_value(0x41, -1);
+        play_sound(0x41, -1);
     }
 }
 
@@ -247,7 +247,7 @@ void obj_anim_15_or_16(struct Actor *obj)
     sprite_set_action(obj, anim, 0, 0);
     obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = obj_anim_4_or_7_if_active;
-    set_slot_value(0x89, -1);
+    play_sound(0x89, -1);
 }
 
 /* Once candidates_advance_progress is done, places obj at its part's base position in pixels (offset
@@ -357,7 +357,7 @@ void obj_wait_motion_then_flags(struct Actor *obj)
         obj->state = obj_wave_step_a;
         if (gWaveSlotTable[0] != 0)
         {
-            set_slot_value(gWaveSlotTable[0], -1);
+            play_sound(gWaveSlotTable[0], -1);
         }
     }
 }
@@ -377,7 +377,7 @@ static inline void wave_next_slot(struct Actor *obj, s32 progress)
         obj->dy++;
         if (gWaveSlotTable[obj->dy] != 0)
         {
-            set_slot_value(gWaveSlotTable[obj->dy], -1);
+            play_sound(gWaveSlotTable[obj->dy], -1);
         }
         obj->dhStep = gAngleStepTable[obj->work.scene.index].step[obj->dy] * (obj->work.scene.up * 2 - 1);
     }
@@ -416,7 +416,7 @@ void obj_wave_step_a(struct Actor *obj)
             obj->dhStep = (obj->work.scene.up * 2 - 1) * 0x300;
             gWorld->turnFlags.bits.canDodge = 0;
             obj->state = obj_wave_step_b;
-            set_slot_value(0x116, -1);
+            play_sound(0x116, -1);
         }
     }
     if (obj->motionSpeed == 0)
@@ -572,7 +572,7 @@ void obj_anim6_spawn_child(struct Actor *obj)
         child->handlers[2] = obj_lookup_slot_or_place;
         child->state = obj_place_by_owner_kind;
         obj->state = obj_anim_d_if_active;
-        set_slot_value(0x85, -1);
+        play_sound(0x85, -1);
     }
 }
 
@@ -659,7 +659,7 @@ void obj_spawn_and_place_part(struct Actor *obj)
     effect_spawn_at(0x2716, BASE_PX(obj), obj);
     part->state = obj_place_by_owner_kind;
     obj->state = obj_anim_d_if_active;
-    set_slot_value(0x6A, -1);
+    play_sound(0x6A, -1);
 }
 
 /* A thrown part's first step: it flies to its owner's data target, 8 px left of it and 16 px
@@ -717,7 +717,7 @@ s32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter, s32 kind)
 /* Once obj's animation has finished, starts its action 0xC and throws a linked pair (obj_spawn_two_linked) at
  * each of the two heroes (gWorld->fig) that is still in the battle: with both active, one pair goes at the
  * first (offset -8,-2, motion b) and one at the second (8,2, motion a); with only one active, one pair goes
- * at it. Then resets the timer, moves on to obj_anim_d_if_timer and plays sound 0x10E (set_slot_value). */
+ * at it. Then resets the timer, moves on to obj_anim_d_if_timer and plays sound 0x10E (play_sound). */
 void obj_anim_c_link_pair(struct Actor *obj)
 {
     struct ActorPart *first;
@@ -749,7 +749,7 @@ void obj_anim_c_link_pair(struct Actor *obj)
         }
         obj->timer = 0;
         obj->state = obj_anim_d_if_timer;
-        set_slot_value(0x10E, -1);
+        play_sound(0x10E, -1);
     }
 }
 
@@ -804,7 +804,7 @@ void obj_wait_scene_b4_then_anim4(struct Actor *obj)
         sprite_set_action(obj, 3, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_start_anim4_if_active;
-        set_slot_value(0x88, -1);
+        play_sound(0x88, -1);
     }
 }
 
@@ -1034,7 +1034,7 @@ void obj_place_scene_target(struct Actor *obj)
         set_motion_start(obj, 0x400);
         sprite_set_action(obj, 2, 0, 0);
         obj->state = obj_release_when_idle_a;
-        set_slot_value(0x11B, -1);
+        play_sound(0x11B, -1);
     }
 }
 
@@ -1049,7 +1049,7 @@ void obj_link_owner_part(struct Actor *obj)
                                HIT_BY(obj->owner) | HIT_HAMMER | HIT_COUNTER);
         obj->jumpInit = 0x1B45;
         obj->state = obj_place_scene_target;
-        set_slot_value(0xAD, -1);
+        play_sound(0xAD, -1);
     }
 }
 
@@ -1160,7 +1160,7 @@ void obj_timer_anim5(struct Actor *obj)
         sprite_set_action(obj, 5, 0, 0);
         obj->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = obj_anim6_owner_flag;
-        set_slot_value(0xA3, -1);
+        play_sound(0xA3, -1);
     }
 }
 
@@ -1184,7 +1184,7 @@ void obj_place_fixed_a(struct Actor *obj)
     set_motion_start(obj, 0x380);
     sprite_set_action(obj, 0xA, 0, 0);
     obj->state = obj_idle_anim_b;
-    set_slot_value(0x11B, -1);
+    play_sound(0x11B, -1);
 }
 
 /* Steps the object's motion (step_motion returns 1 while it is still moving). Once the motion is done,
@@ -1218,7 +1218,7 @@ void obj_place_stored_xy(struct Actor *obj)
     set_motion_start(obj, 0x300);
     sprite_set_action(obj, 2, 0, 0);
     obj->state = obj_idle_anim_3;
-    set_slot_value(0x11B, -1);
+    play_sound(0x11B, -1);
 }
 
 /* Idle state: does nothing each frame. obj_anim1_for_slot parks the object here after it starts its
@@ -1261,7 +1261,7 @@ void obj_anim9_slot_value(struct Actor *obj)
 {
     sprite_set_action(obj, 9, 0, 0);
     obj->state = obj_place_at_slot_offset;
-    set_slot_value(0x86, -1);
+    play_sound(0x86, -1);
 }
 
 /* Once the animation is done, starts action 6 and sets the sprite's mode to 1. Then sets
@@ -1301,7 +1301,7 @@ void obj_place_scene_hold(struct Actor *obj)
         set_motion_start(obj, 0x400);
         sprite_set_action(obj, 0xA, 0, 0);
         obj->state = obj_release_when_idle_b;
-        set_slot_value(0x11B, -1);
+        play_sound(0x11B, -1);
     }
 }
 
@@ -1387,8 +1387,8 @@ void obj_move_toward_owner(struct Actor *obj)
     {
         effect_spawn_at(0x2764, BASE_PX(obj), obj);
         obj_release(obj);
-        set_slot_value(0x88, -1);
-        set_slot_value(0xA3, -1);
+        play_sound(0x88, -1);
+        play_sound(0xA3, -1);
     }
 }
 
@@ -1416,7 +1416,7 @@ void obj_place_part_timer(struct Actor *obj)
         obj->timer = 0;
         obj->work.scene.phase = 4;
         obj->state = obj_countdown_then_place;
-        set_slot_value(0x116, -1);
+        play_sound(0x116, -1);
     }
 }
 
@@ -1505,7 +1505,7 @@ void obj_timer_anim_6(struct Actor *obj)
             obj->handlers[2] = obj_link_flag_set;
             obj->state = obj_place_part_mode_anim7;
             sound_stop_song(0x8A);
-            set_slot_value(0x119, -1);
+            play_sound(0x119, -1);
         }
     }
 }
@@ -1531,7 +1531,7 @@ void obj_place_part_mode_anim7(struct Actor *obj)
         }
         effect_spawn_at(effect, BASE_PX(obj), obj);
         obj->state = obj_scene_move_or_stop;
-        set_slot_value(0x55, -1);
+        play_sound(0x55, -1);
     }
 }
 
@@ -1587,7 +1587,7 @@ void obj_spawn_child(struct Actor *obj)
         thrown->handlers[1] = obj_query_contact_step;
         effect_spawn_at(0x28F8, BASE_PX(obj), obj);
         obj->state = obj_stop_anim_clear_cb;
-        set_slot_value(0xA0, -1);
+        play_sound(0xA0, -1);
     }
 }
 
@@ -1654,7 +1654,7 @@ void obj_motion_step_a(struct Actor *obj)
     {
         obj->posZ = 0x800;
         obj->arcHeight = (-(obj->arcHeight << 8)) / 0x180;
-        set_slot_value(0x2F, -1);
+        play_sound(0x2F, -1);
     }
     if (obj->posX / 0x100 <= -0x20)
     {
@@ -1700,7 +1700,7 @@ void obj_place_sprite_part(struct Actor *obj)
     effect_spawn_at(0x2900, BASE_PX(obj), obj);
     obj_release(obj);
     obj->state = NULL;
-    set_slot_value(0xAD, -1);
+    play_sound(0xAD, -1);
 }
 
 /* Contact callback of a thrown child object: returns query_contact's result while it has one.
@@ -1826,7 +1826,7 @@ void obj_anim_mode5_timer3(struct Actor *obj)
         sprite_set_action(obj, obj->part->enemyState + 5, 0, 0);
         obj->timer = 3;
         obj->state = obj_timer_anim_6;
-        set_slot_value(0x8A, -1);
+        play_sound(0x8A, -1);
     }
 }
 

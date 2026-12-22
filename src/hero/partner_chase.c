@@ -441,10 +441,10 @@ void pair_choose_partner(struct Actor *body)
         {
         case 0xD:
         case 0xE:
-            set_slot_value(0x128, -1);
+            play_sound(0x128, -1);
             break;
         default:
-            set_slot_value(0x128, -1);
+            play_sound(0x128, -1);
             break;
         }
 
@@ -606,10 +606,10 @@ void partner_step_wait(struct Actor *body)
         {
         case 0xD:
         case 0xE:
-            set_slot_value(0x9F, -1);
+            play_sound(0x9F, -1);
             break;
         default:
-            set_slot_value(0x9F, -1);
+            play_sound(0x9F, -1);
             break;
         }
         obj_detach_active(body->sprite);
@@ -658,11 +658,11 @@ void state_partner_action8(struct Actor *body)
             case ITEM_KIND_HEAL_HP_BP:
                 if (target->part->id == PART_ID_MARIO)
                 {
-                    set_slot_value(0xEB, -1);
+                    play_sound(0xEB, -1);
                 }
                 if (target->part->id == PART_ID_LUIGI)
                 {
-                    set_slot_value(0xFD, -1);
+                    play_sound(0xFD, -1);
                 }
                 if (target->mode.bits.side == SIDE_HERO)
                 {
@@ -679,16 +679,16 @@ void state_partner_action8(struct Actor *body)
             case ITEM_KIND_CURE:
                 if (target->part->id == PART_ID_MARIO)
                 {
-                    set_slot_value(0xEB, -1);
+                    play_sound(0xEB, -1);
                 }
                 if (target->part->id == PART_ID_LUIGI)
                 {
-                    set_slot_value(0xFD, -1);
+                    play_sound(0xFD, -1);
                 }
                 break;
             case ITEM_KIND_BOOST_A:
             case ITEM_KIND_BOOST_B:
-                set_slot_value(0x9C, -1);
+                play_sound(0x9C, -1);
                 if (target->mode.bits.side == SIDE_HERO)
                 {
                     action = 0x2051;
@@ -786,7 +786,7 @@ void hero_start_move(struct Actor *body)
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     place_targets(body, partner == hero_a ? 0x36 : 0x28, partner == hero_a ? 0x5C : 0x7C, 0, 0x100);
     set_step_and_offsets(body, 0x400, 0x28);
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     body->state = step_motion_arrive;
 }
 
@@ -815,7 +815,7 @@ void step_motion_arrive(struct Actor *body)
         body->posY = partner->posY;
         body->posZ = partner->posZ;
         body->timer = 0x18;
-        set_slot_value(0xAE, -1);
+        play_sound(0xAE, -1);
         body->state = pair_countdown_spawn;
     }
 }
@@ -831,7 +831,7 @@ void child_visible_check(struct Actor *user)
 
     if (user->child->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x9F, -1);
+        play_sound(0x9F, -1);
         if (user->mode.bits.side == SIDE_HERO)
         {
             // the same action in each brother's animation set
@@ -862,7 +862,7 @@ void pose_switch(struct Actor *body)
 
     if (body->sprite->flags.bits.animDone)
     {
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         if (body->mode.bits.side == SIDE_HERO)
         {
             action = 0x2068;
@@ -956,7 +956,7 @@ void menu_cursor_follow(struct Actor *body)
     data->attackFlags.bits.hadTurn = savedBit7;
 
     gWorld->ko.bits.state = KO_NONE;
-    set_slot_value(0x2B, -1);
+    play_sound(0x2B, -1);
     sprite_set_action(body, 5, -1, 0);
     body->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     place_targets(body, (body == hero_a) ? 0x36 : 0x28, (body == hero_a) ? 0x5C : 0x7C, 0, 0x100);
@@ -1094,7 +1094,7 @@ void pair_children_end(struct Actor *obj)
             last = last->child;
         }
         obj_release(last);
-        set_slot_value(0xAE, -1);
+        play_sound(0xAE, -1);
         for (child = obj->child; child != NULL; child = child->child)
         {
             struct Actor *partner = child->owner;
@@ -1140,7 +1140,7 @@ void child_hold_settle(struct Actor *obj)
     {
         struct Actor *dataBody;
 
-        set_slot_value(0x9F, -1);
+        play_sound(0x9F, -1);
         obj_detach_active(obj->sprite);
         dataBody = &obj->part->body;
         if (ACTOR_ACTIVE(dataBody))
@@ -1298,7 +1298,7 @@ void hero_a_anim_when_visible(struct Actor *obj)
 
     if (obj->sprite->flags.bits.animDone)
     {
-        set_slot_value(6, -1);
+        play_sound(6, -1);
         sprite_set_action(heroA, 8, 0x2039, 0);
         heroA->sprite->flags.bits.mode = ANIM_HOLD_LAST;
         obj->state = hero_b_anim_and_mode;
@@ -1311,7 +1311,7 @@ void hero_b_anim_and_mode(struct Actor *obj)
 {
     struct Actor *heroB = &gWorld->slots[HERO_SLOT_B]->body;
 
-    set_slot_value(0x18, -1);
+    play_sound(0x18, -1);
     sprite_set_action(heroB, 8, 0x2068, 0);
     heroB->sprite->flags.bits.mode = ANIM_HOLD_LAST;
     obj->state = heroes_release_anim_when_visible;

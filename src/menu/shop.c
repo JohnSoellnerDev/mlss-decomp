@@ -507,7 +507,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
                 gParty->coins -= obj->price * obj->amount;
                 obj->pick &= 0x7F;
                 obj->amount = 1;
-                set_slot_value(0x67, -1);
+                play_sound(0x67, -1);
             }
         }
         else if (obj->handState == 2)
@@ -588,7 +588,7 @@ void menu_screen_state_step(struct ShopMenu *obj)
                     char_menu_cell(obj->gearList & 0x7F, obj->entries[obj->pick & 0x7F] & 0x7F, obj->bro, 0);
                     obj->entries[obj->pick & 0x7F] &= 0x7F;
                 }
-                set_slot_value(0x67, -1);
+                play_sound(0x67, -1);
             }
         }
         else if (obj->handState == 2)
@@ -708,7 +708,7 @@ u8 menu_list_input(struct ShopMenu *obj)
             if (gParty->coins > 9999)
                 gParty->coins = 9999;
             obj->price = 0;
-            set_slot_value(0x67, -1);
+            play_sound(0x67, -1);
             if (list != 0)
             {
                 lists[0] = &obj->itemCount;
@@ -761,7 +761,7 @@ u8 menu_list_input(struct ShopMenu *obj)
             obj->cursor->y = obj->row * 11 + 0x1C;
             obj->redraw = 1;
             obj->redrawStep = 1;
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
             return 0;
         }
         if (input->fired & DPAD_UP)
@@ -778,14 +778,14 @@ u8 menu_list_input(struct ShopMenu *obj)
         {
             return 0;
         }
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
         return 0;
     }
 
     keys = obj->keySettings;
     if (keys->pressed & B_BUTTON)
     {
-        set_slot_value(0x61, -1);
+        play_sound(0x61, -1);
         return 2;
     }
     if (keys->pressed & A_BUTTON)
@@ -822,7 +822,7 @@ u8 menu_list_input(struct ShopMenu *obj)
         obj->greeting = 0;
         obj->redraw = 1;
         obj->redrawStep = 1;
-        set_slot_value(0x60, -1);
+        play_sound(0x60, -1);
         return 0;
     }
     up = keys->fired & DPAD_UP;
@@ -853,7 +853,7 @@ u8 menu_list_input(struct ShopMenu *obj)
         return 0;
     }
     obj->cursor->y = obj->row * 11 + 0x1C;
-    set_slot_value(0x5F, -1);
+    play_sound(0x5F, -1);
     menu_cursor_update(obj);
     obj->redraw = 1;
     obj->redrawStep = 1;
@@ -887,7 +887,7 @@ u8 menu_amount_input(struct ShopMenu *obj)
             init_anim_record(obj->spline, obj->handPath[0], 3, 0xA00);
             obj->handX = 0x1C00;
             obj->handY = (obj->row * 11 + 0x18) << 8;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             obj_release_slots(obj->cursor);
         }
         input = obj->keySettings;
@@ -899,7 +899,7 @@ u8 menu_amount_input(struct ShopMenu *obj)
             obj->cursor->y = obj->row * 11 + 0x1C;
             obj->redraw = 1;
             obj->redrawStep = 1;
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
             return 0;
         }
         if (input->fired & DPAD_UP)
@@ -916,14 +916,14 @@ u8 menu_amount_input(struct ShopMenu *obj)
         {
             return 0;
         }
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
         return 0;
     }
 
     keys = obj->keySettings;
     if (keys->pressed & B_BUTTON)
     {
-        set_slot_value(0x61, -1);
+        play_sound(0x61, -1);
         return 2;
     }
     if (keys->pressed & A_BUTTON)
@@ -951,12 +951,12 @@ u8 menu_amount_input(struct ShopMenu *obj)
             obj->greeting = 0;
             obj->redraw = 1;
             obj->redrawStep = 1;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
             return 0;
         }
         else
         {
-            set_slot_value(0x50, -1);
+            play_sound(0x50, -1);
             return 0;
         }
     }
@@ -975,7 +975,7 @@ u8 menu_amount_input(struct ShopMenu *obj)
         obj->value = menu_item_value(obj, 0, gItemTable[obj->entries[obj->pick & 0x7F] & 0x7F].index3, 3, 0);
         obj->redraw = 1;
         obj->redrawStep = 1;
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
     }
     else if (keys->fired & DPAD_DOWN)
     {
@@ -991,7 +991,7 @@ u8 menu_amount_input(struct ShopMenu *obj)
         obj->value = menu_item_value(obj, 0, gItemTable[obj->entries[obj->pick & 0x7F] & 0x7F].index3, 3, 0);
         obj->redraw = 1;
         obj->redrawStep = 1;
-        set_slot_value(0x5F, -1);
+        play_sound(0x5F, -1);
     }
     return 0;
 }
@@ -1060,7 +1060,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     obj->handPath[2][1] = 0x48;
                     obj->handPath[1][0] = 0;
                     obj->handPath[1][1] = DIV(obj->handPath[0][1] + obj->handPath[2][1], 2);
-                    set_slot_value(0x60, -1);
+                    play_sound(0x60, -1);
                 }
                 else
                 {
@@ -1068,7 +1068,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     obj->handPath[2][1] = 0x2C;
                     obj->handPath[1][0] = 0xC0;
                     obj->handPath[1][1] = obj->row * 11 + 8;
-                    set_slot_value(0x61, -1);
+                    play_sound(0x61, -1);
                 }
                 init_anim_record(obj->spline, obj->handPath[0], 3, 0xA00);
                 obj->handX = 0x1C00;
@@ -1089,7 +1089,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 obj->handX = 0x1C00;
                 obj->handY = (obj->row * 11 + 8) << 8;
                 obj_release_slots(obj->cursor);
-                set_slot_value(0x61, -1);
+                play_sound(0x61, -1);
             }
             else if (obj->keySettings->pressed & DPAD_LEFT)
             {
@@ -1098,7 +1098,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     obj->broPick = obj->broPick - 1;
                     obj->cursor->x = (obj->broPick & 0x7F) * 62 + 0x18;
                 }
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             }
             else if (obj->keySettings->pressed & DPAD_RIGHT)
             {
@@ -1133,7 +1133,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     obj->broPick++;
                     obj->cursor->x = (obj->broPick & 0x7F) * 62 + 0x18;
                 }
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             }
         }
         else if ((chosen = obj->pick & 0x80) != 0)
@@ -1149,7 +1149,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 obj->cursor->y = obj->row * 11 + 0xC;
                 obj->redraw = 1;
                 obj->redrawStep = 1;
-                set_slot_value(0x61, -1);
+                play_sound(0x61, -1);
             }
             else if (keys & A_BUTTON)
             {
@@ -1161,7 +1161,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     obj->cursor->y = obj->row * 11 + 0xC;
                     obj->redraw = 1;
                     obj->redrawStep = 1;
-                    set_slot_value(0x61, -1);
+                    play_sound(0x61, -1);
                 }
                 else
                 {
@@ -1188,7 +1188,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                         obj->redraw = 1;
                         obj->redrawStep = 1;
                     }
-                    set_slot_value(0x60, -1);
+                    play_sound(0x60, -1);
                 }
             }
             else if (input->fired & DPAD_LEFT)
@@ -1198,7 +1198,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     obj->broPick = 0;
                     obj->cursor->x = 0x18;
                 }
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             }
             else if (input->fired & DPAD_RIGHT)
             {
@@ -1207,7 +1207,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     obj->broPick = 1;
                     obj->cursor->x = 0x56;
                 }
-                set_slot_value(0x5F, -1);
+                play_sound(0x5F, -1);
             }
         }
         else
@@ -1225,7 +1225,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 obj->redraw = 1;
                 obj->redrawStep = 1;
                 obj->greeting = 1;
-                set_slot_value(0x61, -1);
+                play_sound(0x61, -1);
             }
             input = obj->keySettings;
             if (input->pressed & A_BUTTON)
@@ -1240,11 +1240,11 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     REG_BUF_BG1CNT = (obj->bgBase[obj->gearMap + 6] >> 11) << 8 | 2;
                     obj->redraw = 1;
                     obj->redrawStep = 1;
-                    set_slot_value(0x60, -1);
+                    play_sound(0x60, -1);
                 }
                 else
                 {
-                    set_slot_value(0x50, -1);
+                    play_sound(0x50, -1);
                 }
             }
             else
@@ -1261,7 +1261,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     else if (obj->row != 0)
                         obj->row--;
                     obj->cursor->y = obj->row * 11 + 0xC;
-                    set_slot_value(0x5F, -1);
+                    play_sound(0x5F, -1);
                     if (obj->gearList & 0x7F)
                     {
                         obj->kind = 3;
@@ -1287,7 +1287,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                     else if (obj->row != 5)
                         obj->row++;
                     obj->cursor->y = obj->row * 11 + 0xC;
-                    set_slot_value(0x5F, -1);
+                    play_sound(0x5F, -1);
                     if (obj->gearList & 0x7F)
                     {
                         obj->kind = 3;
@@ -1312,7 +1312,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
 
         if (keys & B_BUTTON)
         {
-            set_slot_value(0x61, -1);
+            play_sound(0x61, -1);
             return 2;
         }
         if (keys & A_BUTTON)
@@ -1341,7 +1341,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
             obj->greeting = 0;
             obj->redraw = 1;
             obj->redrawStep = 1;
-            set_slot_value(0x60, -1);
+            play_sound(0x60, -1);
         }
         else if (input->fired & DPAD_UP)
         {
@@ -1352,7 +1352,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 obj->redraw = 1;
                 obj->redrawStep = 1;
             }
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         }
         else if (input->fired & DPAD_DOWN)
         {
@@ -1363,7 +1363,7 @@ u8 menu_entry_cursor_step_0812D0FC(struct ShopMenu *obj)
                 obj->redraw = 1;
                 obj->redrawStep = 1;
             }
-            set_slot_value(0x5F, -1);
+            play_sound(0x5F, -1);
         }
     }
     if (!(obj->pick & 0x80) && (obj->keySettings->pressed & (R_BUTTON | L_BUTTON)))

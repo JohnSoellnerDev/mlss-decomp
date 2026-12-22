@@ -60,7 +60,7 @@ void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
     brother->state = 4;
     obj_set_id(brother, 0x1044);
     brother->sprite->flags.bits.mode = ANIM_HOLD_LAST;
-    set_slot_value(0x38, -1);
+    play_sound(0x38, -1);
 }
 
 extern const u16 gUnitStatusIdTable[]; /* 5 ids; a unit's position in it goes in the unit's status */
@@ -95,7 +95,7 @@ void set_unit_table_flags(struct Room *obj, struct FieldObj *unit)
         unit->u.bro.partner->spriteOfsY = 0;
     }
     unit->u.bro.counter = 0;
-    set_slot_value(0x4A, -1); /* plays sound 0x4A */
+    play_sound(0x4A, -1); /* plays sound 0x4A */
 }
 
 /*
@@ -121,7 +121,7 @@ void setup_unit_move(struct Room *obj, struct FieldObj *unit)
     unit->spriteOfsY = 0;
     obj_setup_aux_1045(unit);
     unit->u.bro.attached->animSpeed = obj->animSpeed;
-    set_slot_value(0x46, -1); /* plays sound 0x46 */
+    play_sound(0x46, -1); /* plays sound 0x46 */
 }
 
 /* Starts the pair's move 0x58: both subs take state 0x58 and flag bit 6 and clear spriteOfsY, the lead sub is
@@ -157,7 +157,7 @@ void setup_pair_move_58(struct Room *obj)
     obj->frontBro = 0;
     obj_setup_aux_1045(obj->subA);
     obj->subA->u.bro.attached->animSpeed = obj->animSpeed;
-    set_slot_value(0x46, -1);
+    play_sound(0x46, -1);
 }
 
 /*
@@ -182,7 +182,7 @@ void init_sub_unit_table(struct Room *obj, struct FieldObj *unit)
     unit->animSpeed = frame;
     obj_init_from_table(obj->shots[0], 4, obj->subA, 0);
     unit->u.bro.counter = 0x46;
-    set_slot_value(0x56, -1); /* plays sound 0x56 */
+    play_sound(0x56, -1); /* plays sound 0x56 */
 }
 
 /*
@@ -211,5 +211,5 @@ void release_unit(struct Room *obj, struct FieldObj *unit)
     sprite->scaleX = 0x100;
     unit->spriteOfsY = 0;
     OBJ_CALL(unit, setMotionMode, 1);
-    set_slot_value(0x49, -1); /* plays sound 0x49 */
+    play_sound(0x49, -1); /* plays sound 0x49 */
 }

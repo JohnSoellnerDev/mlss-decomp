@@ -362,7 +362,7 @@ static inline void flag88_slot97_set(struct Bar *bar)
     if (bar->soundOn == 0)
     {
         bar->soundOn = 1;
-        set_slot_value(0x97, -1);
+        play_sound(0x97, -1);
     }
 }
 
@@ -966,7 +966,7 @@ struct StackGame *obj_scene_init(struct StackGame *game, u8 prio, const u8 *tag)
  * Per-frame update of the stack minigame: runs the current stage (see enum StackGameStage), then
  * copies the background scroll to the BG offset shadows. The exit stage instead clears the
  * palettes, stops the music, turns blending off and destroys the object (vtable call, mode 3).
- * set_slot_target(slot, song, -1) plays a song, slot_reset(slot) stops it.
+ * music_play(slot, song, -1) plays a song, music_stop(slot) stops it.
  */
 void obj_step_stages(struct StackGame *game)
 {
@@ -975,7 +975,7 @@ void obj_step_stages(struct StackGame *game)
     {
     case STACK_STAGE_INIT:
         gSys.palMask = -1;
-        set_slot_target(0, STACK_GAME_SONG, -1);
+        music_play(0, STACK_GAME_SONG, -1);
         game->stage = STACK_STAGE_FADE_IN;
         break;
     case STACK_STAGE_FADE_IN:
@@ -1000,7 +1000,7 @@ void obj_step_stages(struct StackGame *game)
         break;
     case STACK_STAGE_EXIT:
         palette_fill(0);
-        slot_reset(0);
+        music_stop(0);
         REG_BUF_BLDCNT = 0;     /* BLDCNT */
         REG_BUF_BLDY = 0;     /* BLDY */
         if (game != NULL)
@@ -1047,7 +1047,7 @@ void obj_step_children(struct StackGame *game)
             {
                 if (points > 0)
                 {
-                    set_slot_value(0x2E, -1);
+                    play_sound(0x2E, -1);
                     scores = game->scores;
                     scores->counters[SCORE_NOW].value += points;
                     if (scores->counters[SCORE_NOW].value < 0)
@@ -1081,7 +1081,7 @@ void obj_step_children(struct StackGame *game)
                     {
                         catcher->state = CATCHER_CLOSING;
                         catcher->wobble += 0x10;
-                        set_slot_value(0x40, -1);
+                        play_sound(0x40, -1);
                     }
                 }
                 else
@@ -1091,7 +1091,7 @@ void obj_step_children(struct StackGame *game)
                     {
                         catcher->state = CATCHER_CLOSING;
                         catcher->wobble += 0x10;
-                        set_slot_value(0x40, -1);
+                        play_sound(0x40, -1);
                     }
                 }
             }
@@ -1120,7 +1120,7 @@ void obj_step_stage2(struct StackGame *game)
                 game->bar->soundOn = 0;
                 sound_stop_song(0x97);
             }
-            set_slot_value(0x37, -1);
+            play_sound(0x37, -1);
             game->nextStage = STACK_STAGE_INTRO;
             game->stage = STACK_STAGE_PAUSE;
             game->pauseStep = 0;
@@ -1288,7 +1288,7 @@ void obj_spawn_phase(struct StackGame *game)
             bar->soundOn = 0;
             sound_stop_song(0x97);
         }
-        set_slot_value(0x37, -1);
+        play_sound(0x37, -1);
         game->nextStage = STACK_STAGE_PLAY;
         game->stage = STACK_STAGE_PAUSE;
         game->pauseStep = 0;
@@ -1335,13 +1335,13 @@ void obj_spawn_phase(struct StackGame *game)
             {
                 game->rightCatcher->state = CATCHER_OPENING;
                 game->rightIsOpen = 1;
-                set_slot_value(0x5C, -1);
+                play_sound(0x5C, -1);
             }
             else
             {
                 game->leftCatcher->state = CATCHER_OPENING;
                 game->rightIsOpen = 0;
-                set_slot_value(0x5C, -1);
+                play_sound(0x5C, -1);
             }
         }
         if (anim_pair_done(game->timeLeft))
@@ -1577,7 +1577,7 @@ void obj_tween_state(struct StackGame *game)
     case 2:
         if ((gSys.keys[0].pressed & START_BUTTON) != 0)
         {
-            set_slot_value(0x37, -1);
+            play_sound(0x37, -1);
             obj_start_tween(game->pausePanel, 0, 0xFFFF6000, 0x14, 0);
             game->pauseStep++;
         }
@@ -1698,7 +1698,7 @@ void obj_set_flag88_slot97(struct Bar *bar)
     if (bar->soundOn == 0)
     {
         bar->soundOn = 1;
-        set_slot_value(0x97, -1);
+        play_sound(0x97, -1);
     }
 }
 

@@ -237,7 +237,7 @@ void pair_frame4_step(struct Room *obj)
                 obj->subA->action = 0x25;
                 subB->action = 0x25;
             }
-            set_slot_value(0x2B, -1);
+            play_sound(0x2B, -1);
         }
         else if (obj_test_mode(obj, 1))
         {
@@ -268,7 +268,7 @@ void pair_frame4_step(struct Room *obj)
                 obj->subA->action = 0x22;
                 subB->action = 0x22;
             }
-            set_slot_value(0x5D, -1);
+            play_sound(0x5D, -1);
         }
         break;
     case 0x22:
@@ -378,7 +378,7 @@ void pair_frame4_step(struct Room *obj)
             obj->subA->action = 0x25;
             subB->action = 0x25;
         }
-        set_slot_value(0x2B, -1);
+        play_sound(0x2B, -1);
         break;
     }
     case 0x1F:
@@ -463,7 +463,7 @@ void pair_frame4_step(struct Room *obj)
         obj->subA->moveSpeed = 0x300 >> obj->underwater;
         obj->count251 = 0x40;
         sound_stop_song(0x8E);
-        set_slot_value(0x5D, -1);
+        play_sound(0x5D, -1);
         break;
     case 0x2A:
         if (obj_flags_2b5_07_set(obj->subA))
@@ -567,6 +567,6 @@ void pair_start_state_3b(struct Room *obj)
     obj->subA->u.bro.slot->savedPos[0] = obj->subA->u.bro.slot->listPos[0];
     obj->subA->u.bro.slot->listPos[0] = 0;
     obj->pairMove = PAIR_MOVE_UNDERGROUND;
-    set_slot_value(0x3C, -1);
+    play_sound(0x3C, -1);
     obj->timer272 = !obj->underwater ? 0xA : 0x14;
 }

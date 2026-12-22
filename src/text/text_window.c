@@ -826,14 +826,14 @@ void text_mode_update(u32 unused, u32 sound, u32 mode)
     case 1:
         if (index != 0)
         {
-            set_slot_value(gTextModeTable[index], -1);
+            play_sound(gTextModeTable[index], -1);
         }
         break;
     case 2:
         if (index != 0)
         {
             sound_stop_song(gTextModeTable[index]);
-            set_slot_value(gTextModeTable[index + 7], -1);
+            play_sound(gTextModeTable[index + 7], -1);
         }
         break;
     }

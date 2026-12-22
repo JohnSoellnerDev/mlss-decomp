@@ -63,7 +63,7 @@ u32 obj_anim_fall_step(struct SlideSprite *title)
         title->timer += 1;
         if ((s16)title->timer > 59)
         {
-            set_slot_value(0x4B, -1);
+            play_sound(0x4B, -1);
             title->timer = 0;
             title->state += 1;
             return 3;
@@ -194,7 +194,7 @@ s32 transition_setup_scene(struct TransStep *step, struct GameState *scene)
     obj_set_iris(scene->light, &ref, &pos, 0x32);
     obj_set_value_steps(scene->light, 0xFE01);
     obj_set_flag_01(scene->light);
-    set_slot_target(0, 0x16, -1);
+    music_play(0, 0x16, -1);
     REG_IME = 0;
     REG_BUF_DISPSTAT &= ~DISPSTAT_HBLANK_IRQ;
     REG_IE &= ~IRQ_HBLANK;
@@ -665,7 +665,7 @@ s32 obj_step_ddf00(struct TransTutorialStep *step, struct GameState *game)
 
         if ((gSys.keys[0].pressed & 1) == 0)
             break;
-        set_slot_value(0x54, -1);
+        play_sound(0x54, -1);
         game->light->offset.x += 0x3C00;
         VEC2_COPY(&pos, &game->heroA->pos);
         pos.x -= game->scroll.x;
@@ -1348,7 +1348,7 @@ u32 transition_state_step(struct TransLevelEndStep *step, struct GameState *scen
         REG_BLDY = REG_BUF_BLDY;
         BG_PALETTE(0)[0] = 0;
         scene_release_objects(scene);
-        slot_reset(0);
+        music_stop(0);
         if (++scene->level > 5)
         {
             scene->level = 6;
@@ -2683,7 +2683,7 @@ void game_countdown_1f2a(struct GameState *game)
     }
 }
 
-/* Plays sound `sound` (set_slot_value) and starts its 90-frame cooldown, unless it is already the
+/* Plays sound `sound` (play_sound) and starts its 90-frame cooldown, unless it is already the
    sound that is cooling down. Hitting a hero with a field object calls this with sound 0x46. */
 void game_set_1f28(struct GameState *game, s32 sound)
 {
@@ -2691,7 +2691,7 @@ void game_set_1f28(struct GameState *game, s32 sound)
     {
         game->cooldownSound = sound;
         game->cooldownFrames = 0x5A;
-        set_slot_value(sound, -1);
+        play_sound(sound, -1);
     }
 }
 
