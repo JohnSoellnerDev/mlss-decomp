@@ -692,7 +692,7 @@ void hero_b_pair_finish(void)
             jumpX = &HERO_WORK(body)->span.a;
             if (!(jumpX[0] < jumpX[1]))
                 mirror = 1;
-            sprite->mirror.bits.flip = mirror;
+            sprite->oam.bits.flipX = mirror;
             body->sprite->flags.bits.mode = 0;
         }
         mode = &body->mode;
@@ -1053,7 +1053,7 @@ void hero_a_pair_finish(void)
             span = &HERO_WORK(hero_a)->span.a;
             if (!(span[0] < span[1]))
                 mirror = 1;
-            sprite->mirror.bits.flip = mirror;
+            sprite->oam.bits.flipX = mirror;
             hero_a->sprite->flags.bits.mode = 0;
         }
         mode = &hero_a->mode;
@@ -1160,7 +1160,7 @@ void hero_b_stop_anim(struct Actor *body)
         if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(heroBody, 0, 0xFFFFFFFF, 0);
-            heroBody->sprite->mirror.bits.flip = 0;
+            heroBody->sprite->oam.bits.flipX = 0;
             heroBody->sprite->flags.bits.mode = 0;
         }
         body->state = hero_b_begin_step_16;
@@ -1176,7 +1176,7 @@ void hero_a_stop_anim_if_active(struct Actor *body)
     if (heroA->sprite->flags.bits.animDone)
     {
         sprite_set_action(heroA, 0, 0xFFFFFFFF, 0);
-        heroA->sprite->mirror.bits.flip = 0;
+        heroA->sprite->oam.bits.flipX = 0;
         heroA->sprite->flags.bits.mode = 0;
         heroA->state = NULL;
     }
@@ -1191,7 +1191,7 @@ void hero_b_stop_anim_if_active(struct Actor *body)
     if (heroB->sprite->flags.bits.animDone)
     {
         sprite_set_action(heroB, 0, 0xFFFFFFFF, 0);
-        heroB->sprite->mirror.bits.flip = 0;
+        heroB->sprite->oam.bits.flipX = 0;
         heroB->sprite->flags.bits.mode = 0;
         heroB->state = NULL;
     }

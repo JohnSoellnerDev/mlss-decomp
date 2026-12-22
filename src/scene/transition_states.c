@@ -2573,8 +2573,8 @@ void transition_states_obj_setup_sprites(struct TransObj *obj)
     obj_create_sprite(obj, 0);
     if (obj->unk26 == 1)
     {
-        obj_get_sprite(obj)->unk04 = 0x140;
-        obj_get_sprite(obj)->scale = 0x140;
+        obj_get_sprite(obj)->scaleX = 0x140;
+        obj_get_sprite(obj)->scaleY = 0x140;
     }
     obj->posY = 0xA000;
     klass = obj->behavior;
@@ -2849,9 +2849,9 @@ void obj_create_sprite_c0(struct TransObj *obj)
     obj_create_sprite(obj, 0);
     sprite = obj_get_sprite(obj);
     value = 0xC0;
-    sprite->unk04 = value;
+    sprite->scaleX = value;
     sprite = obj_get_sprite(obj);
-    sprite->scale = value;
+    sprite->scaleY = value;
 }
 
 /* Resets a scene object to the gClassE280 class: drops its sub-sprite (if it has one), then runs the

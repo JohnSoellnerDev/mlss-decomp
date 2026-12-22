@@ -174,7 +174,7 @@ void pick_random_partner(struct Actor *body)
         body->rate = 0x380;
     }
     sprite_set_action(body, 0xA, 0, 0);
-    body->sprite->mirror.bits.flip = 0;
+    body->sprite->oam.bits.flipX = 0;
     body->subTimer = 10;
     body->state = partner_move_a;
 }
@@ -248,7 +248,7 @@ void partner_move_a(struct Actor *body)
     {
         body->rate = 0x380;
     }
-    body->sprite->mirror.bits.flip = 1;
+    body->sprite->oam.bits.flipX = 1;
     body->subTimer = 10;
     body->state = move_until_offscreen;
 }
@@ -426,7 +426,7 @@ void pair_place_targets(struct Actor *body)
                 sprite_set_action(body_a, 0, 0x2002, 0);
             else
                 sprite_set_action(body_a, 0, 0x204F, 0);
-            body_a->sprite->mirror.bits.flip = (span = &HERO_WORK(body_a)->span.a)[0] >= span[1];
+            body_a->sprite->oam.bits.flipX = (span = &HERO_WORK(body_a)->span.a)[0] >= span[1];
             body_a->sprite->flags.bits.mode = 0;
         }
         if ((*mode_a & 6) == 2 || (*mode_a & 6) == 4)
@@ -451,7 +451,7 @@ hero_b:
             {
                 sprite_set_action(body_b, 0, 0x204F, 0);
             }
-            body_b->sprite->mirror.bits.flip = (span = &HERO_WORK(body_b)->span.a)[0] >= span[1];
+            body_b->sprite->oam.bits.flipX = (span = &HERO_WORK(body_b)->span.a)[0] >= span[1];
             body_b->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(body_b))

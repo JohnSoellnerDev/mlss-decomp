@@ -56,14 +56,14 @@ void pair_sub_load_record(struct Room *owner, struct FieldObj *unit)
 void setup_sub_unit(struct Room *obj, struct FieldObj *brother)
 {
     update_pair_facing((struct FollowObj *)obj, 1, 1);
-    ((struct Bits35B *)&brother->u.bro.flags.bytes.b35B)->bit4 = 0;
+    brother->u.bro.flags.bits.unk35B_4 = 0;
     brother->flags.bits.unk210_1 = 1;
     brother->flags.bits.passesLedges = 1;
     brother->action = 0x3E;
-    ((struct Bits352 *)&brother->u.bro.touch.bytes.b351)->bit6 = 1;
+    brother->u.bro.touch.bits.unk351_6 = 1;
     brother->spriteOfsY = 0;
-    ((struct Bits352 *)&brother->u.bro.touch.bytes.b352)->bit6 = 0;
-    ((struct StateLo3 *)&brother->flags.bytes.b214)->lo3 = 4;
+    brother->u.bro.touch.bits.unk352_6 = 0;
+    brother->flags.bits.state = 4;
     obj_set_id((struct FieldObj *)brother, 0x1044);
     ((struct PairSprite *)brother->sprite)->flags12.bits.mode = 1;
     set_slot_value(0x38, -1);
@@ -112,14 +112,14 @@ void set_unit_table_flags(struct Room *obj, struct FieldObj *unit)
     }
     update_pair_facing((struct FollowObj *)obj, 1, 1);
 
-    ((struct StateLo3 *)&unit->flags.bytes.b214)->lo3 = 0;
+    unit->flags.bits.state = 0;
     unit->action = 0x6B;
-    ((struct Flag351Bits *)&unit->u.bro.touch.bytes.b351)->b6 = 1;
+    unit->u.bro.touch.bits.unk351_6 = 1;
     unit->spriteOfsY = 0;
-    if (unit->u.bro.flags.bytes.b358 & UNIT_HAS_LINKED_PART)
+    if (unit->u.bro.flags.bits.unk358_3)
     {
         unit->u.bro.partner->action = 0x6B;
-        ((struct Flag351Bits *)&unit->u.bro.partner->u.bro.touch.bytes.b351)->b6 = 1;
+        unit->u.bro.partner->u.bro.touch.bits.unk351_6 = 1;
         unit->u.bro.partner->spriteOfsY = 0;
     }
     unit->u.bro.counter = 0;
@@ -140,12 +140,12 @@ void setup_unit_move(struct Room *obj, struct FieldObj *unit)
 
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     unit->action = 0x48;
-    ((struct Flag351Bits *)&unit->u.bro.touch.bytes.b351)->b6 = 1;
+    unit->u.bro.touch.bits.unk351_6 = 1;
     unit->spriteOfsY = 0;
-    if (unit->u.bro.flags.bytes.b358 & UNIT_HAS_LINKED_PART)
+    if (unit->u.bro.flags.bits.unk358_3)
     {
         unit->u.bro.partner->action = 0x48;
-        ((struct Flag351Bits *)&unit->u.bro.partner->u.bro.touch.bytes.b351)->b6 = 1;
+        unit->u.bro.partner->u.bro.touch.bits.unk351_6 = 1;
         unit->u.bro.partner->spriteOfsY = 0;
     }
     obj_set_id((struct FieldObj *)unit, 0x1002);
@@ -180,8 +180,8 @@ void setup_pair_move_58(struct Room *obj)
         struct FieldObj *b = obj->subB;
         struct FieldObj *a = obj->subA;
 
-        ((struct Flag351Bits *)&a->u.bro.touch.bytes.b351)->b6 = 1;
-        ((struct Flag351Bits *)&b->u.bro.touch.bytes.b351)->b6 = 1;
+        a->u.bro.touch.bits.unk351_6 = 1;
+        b->u.bro.touch.bits.unk351_6 = 1;
     }
     {
         struct FieldObj *b = obj->subB;
@@ -217,9 +217,9 @@ void init_sub_unit_table(struct Room *obj, struct FieldObj *unit)
 
     update_pair_facing((struct FollowObj *)obj, 1, 1);
     unit->action = 0x3A;
-    ((struct Flag351Bits *)&unit->u.bro.touch.bytes.b351)->b6 = 1;
+    unit->u.bro.touch.bits.unk351_6 = 1;
     unit->spriteOfsY = 0;
-    ((struct StateLo3 *)&unit->flags.bytes.b214)->lo3 = 4;
+    unit->flags.bits.state = 4;
     obj_set_id((struct FieldObj *)unit, 0x1030);
     sprite = ((struct PairSprite *)unit->sprite);
     frame = obj->flagsFB >> 3;
@@ -242,7 +242,7 @@ void release_unit(struct Room *obj, struct FieldObj *unit)
     struct PairSprite *sprite;
 
     unit->action = 0xF;
-    if (unit->u.bro.flags.bytes.b358 & UNIT_HAS_LINKED_PART)
+    if (unit->u.bro.flags.bits.unk358_3)
         unit->u.bro.partner->action = 0xF;
     for (i = 0; i < 8; i++)
         obj_release_oam(obj->heapBufs[i]);

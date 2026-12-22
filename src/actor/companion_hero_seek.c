@@ -127,9 +127,9 @@ void update_pose_timers(struct Actor *body)
     attached = (struct PoseTimer *)child->paramA8;
     if (attached != NULL)
     {
-        u16 partnerOrder = child->owner->sprite->unkE;
+        u16 partnerOrder = child->owner->sprite->depth;
 
-        child->sprite->unkE = partnerOrder + 1;
+        child->sprite->depth = partnerOrder + 1;
         attached->unkE = partnerOrder - 1;
         attached->unk0 = child->sprite->x;
         attached->unk2 = child->sprite->y;
@@ -139,9 +139,9 @@ void update_pose_timers(struct Actor *body)
     if (grand != NULL && grand->paramA8 != 0)
     {
         struct PoseTimer *grandAttached = (struct PoseTimer *)grand->paramA8;
-        u16 grandPartnerOrder = grand->owner->sprite->unkE;
+        u16 grandPartnerOrder = grand->owner->sprite->depth;
 
-        grand->sprite->unkE = grandPartnerOrder + 1;
+        grand->sprite->depth = grandPartnerOrder + 1;
         grandAttached->unkE = grandPartnerOrder - 1;
         grandAttached->unk0 = grand->sprite->x;
         grandAttached->unk2 = grand->sprite->y;
@@ -150,24 +150,24 @@ void update_pose_timers(struct Actor *body)
     switch (placed)
     {
     case 0:
-        body->child->sprite->unkE = SPRITE_ORDER_DEFAULT;
+        body->child->sprite->depth = SPRITE_ORDER_DEFAULT;
         if (body->child->child != NULL)
-            body->child->child->sprite->unkE = SPRITE_ORDER_DEFAULT;
+            body->child->child->sprite->depth = SPRITE_ORDER_DEFAULT;
         break;
     case 1:
         if (body->child->child != NULL)
         {
             if (body->child->posY < body->child->child->posY)
-                body->child->child->sprite->unkE = body->child->sprite->unkE - 3;
+                body->child->child->sprite->depth = body->child->sprite->depth - 3;
             else
-                body->child->child->sprite->unkE = body->child->sprite->unkE + 1;
+                body->child->child->sprite->depth = body->child->sprite->depth + 1;
         }
         break;
     case 2:
         if (body->child->child->posY < body->child->posY)
-            body->child->sprite->unkE = body->child->child->sprite->unkE - 3;
+            body->child->sprite->depth = body->child->child->sprite->depth - 3;
         else
-            body->child->sprite->unkE = body->child->child->sprite->unkE + 1;
+            body->child->sprite->depth = body->child->child->sprite->depth + 1;
         break;
     }
 }
@@ -237,10 +237,10 @@ void seek_hero(struct Actor *body)
             frame = 0;
         obj_load_record(link, 0, frame, NULL, 0);
         body->paramA8 = (s32)link;
-        link->mirror.bits.mode = 1;
+        link->oam.bits.objMode = 1;
         link->x = body->sprite->x;
         link->y = body->sprite->y;
-        link->unkE = heroBody->sprite->unkE - 1;
+        link->depth = heroBody->sprite->depth - 1;
         gBldAlphaShadow = 0x1000;
         body->owner = heroBody;
         heroBody->owner = body;

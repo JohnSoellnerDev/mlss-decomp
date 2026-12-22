@@ -57,7 +57,7 @@ void script_init_obj_sync_sprite_pos(u8 *obj)
     {
         ((struct MainObj *)obj)->sprite->x = ((struct MainObj *)obj)->x / 0x100;
         ((struct MainObj *)obj)->sprite->y = ((struct MainObj *)obj)->y / 0x100;
-        ((struct MainObj *)obj)->sprite->unkE = ((struct MainObj *)obj)->unk214_13 << 12;
+        ((struct MainObj *)obj)->sprite->depth = ((struct MainObj *)obj)->unk214_13 << 12;
     }
 }
 
@@ -69,8 +69,8 @@ void script_init_obj_setup_sprite(u8 *obj, const u16 *spriteIds, const u16 *anim
 
     obj_create_sub((struct FieldObj *)obj, spriteIds, animIds, codes);
     sprite = ((struct MainObj *)obj)->sprite;
-    sprite->unk1F.bits.prio1 = 0;
-    sprite->unk1F.bits.prio0 = 0;
+    sprite->priority.bits.prio1 = 0;
+    sprite->priority.bits.prio0 = 0;
 }
 
 /* Empty callback: does nothing. Fills a function slot that needs a no-op. */

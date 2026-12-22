@@ -279,11 +279,11 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
         {
             return;
         }
-        OBJ_PENDING_SPRITE(obj)->unkE = ((struct MainObj *)obj)->sprite->unkE;
-        OBJ_PENDING_SPRITE(obj)->unk1F.bits.prio0 = ((struct MainObj *)obj)->sprite->unk1F.bits.prio0;
-        OBJ_PENDING_SPRITE(obj)->unk1F.bits.prio1 = ((struct MainObj *)obj)->sprite->unk1F.bits.prio1;
-        OBJ_PENDING_SPRITE(obj)->unk1F.bits.prio2 = ((struct MainObj *)obj)->sprite->unk1F.bits.prio2;
-        OBJ_PENDING_SPRITE(obj)->unk1F.bits.prio3 = ((struct MainObj *)obj)->sprite->unk1F.bits.prio3;
+        OBJ_PENDING_SPRITE(obj)->depth = ((struct MainObj *)obj)->sprite->depth;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio0 = ((struct MainObj *)obj)->sprite->priority.bits.prio0;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio1 = ((struct MainObj *)obj)->sprite->priority.bits.prio1;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio2 = ((struct MainObj *)obj)->sprite->priority.bits.prio2;
+        OBJ_PENDING_SPRITE(obj)->priority.bits.prio3 = ((struct MainObj *)obj)->sprite->priority.bits.prio3;
         swap = OBJ_PENDING_SPRITE(obj);
         OBJ_PENDING_SPRITE(obj) = ((struct MainObj *)obj)->sprite;
         ((struct MainObj *)obj)->sprite = swap;
@@ -308,20 +308,20 @@ void obj_replace_sprite(u8 *obj, const u16 *sprite_ids, const u16 *anim_ids, voi
     if (gfx != NULL)
     {
         width = read_varlen_plus1(*(void **)(gfx + 4)) >> 5;
-        if ((s32)width > ((struct SpriteW28 *)spr)->width)
+        if ((s32)width > spr->gfx.bits.tileCount)
         {
-            ((struct SpriteW28 *)spr)->width = width;
+            spr->gfx.bits.tileCount = width;
         }
     }
     if (((struct ObjShadow298 *)obj)->active)
     {
-        spr->unk1F.bits.prio0 = ((struct ObjShadow298 *)obj)->b23;
-        spr->unk1F.bits.prio1 = ((struct ObjShadow298 *)obj)->b45;
+        spr->priority.bits.prio0 = ((struct ObjShadow298 *)obj)->b23;
+        spr->priority.bits.prio1 = ((struct ObjShadow298 *)obj)->b45;
     }
     else
     {
-        spr->unk1F.bits.prio1 = 1;
-        spr->unk1F.bits.prio0 = 1;
+        spr->priority.bits.prio1 = 1;
+        spr->priority.bits.prio0 = 1;
     }
     ((struct MainObj *)obj)->sprite = spr;
     ((struct ObjShadow298 *)obj)->active = 0;
@@ -441,11 +441,11 @@ void obj_activate_sprite(u8 *obj)
         current = (struct Sprite **)(obj + 0x294);
         unlink_d54((*current));
         obj_queue_update((*pending));
-        (*pending)->unkE = (*current)->unkE;
-        (*pending)->unk1F.bits.prio0 = (*current)->unk1F.bits.prio0;
-        (*pending)->unk1F.bits.prio1 = (*current)->unk1F.bits.prio1;
-        (*pending)->unk1F.bits.prio2 = (*current)->unk1F.bits.prio2;
-        (*pending)->unk1F.bits.prio3 = (*current)->unk1F.bits.prio3;
+        (*pending)->depth = (*current)->depth;
+        (*pending)->priority.bits.prio0 = (*current)->priority.bits.prio0;
+        (*pending)->priority.bits.prio1 = (*current)->priority.bits.prio1;
+        (*pending)->priority.bits.prio2 = (*current)->priority.bits.prio2;
+        (*pending)->priority.bits.prio3 = (*current)->priority.bits.prio3;
         swap = *pending;
         *pending = *current;
         *current = swap;
@@ -492,11 +492,11 @@ void obj_commit_sprite(u8 *obj)
         current = (struct Sprite **)(obj + 0x294);
         unlink_d54((*current));
         obj_queue_update((*pending));
-        (*pending)->unkE = (*current)->unkE;
-        (*pending)->unk1F.bits.prio0 = (*current)->unk1F.bits.prio0;
-        (*pending)->unk1F.bits.prio1 = (*current)->unk1F.bits.prio1;
-        (*pending)->unk1F.bits.prio2 = (*current)->unk1F.bits.prio2;
-        (*pending)->unk1F.bits.prio3 = (*current)->unk1F.bits.prio3;
+        (*pending)->depth = (*current)->depth;
+        (*pending)->priority.bits.prio0 = (*current)->priority.bits.prio0;
+        (*pending)->priority.bits.prio1 = (*current)->priority.bits.prio1;
+        (*pending)->priority.bits.prio2 = (*current)->priority.bits.prio2;
+        (*pending)->priority.bits.prio3 = (*current)->priority.bits.prio3;
         swap = *pending;
         *pending = *current;
         *current = swap;

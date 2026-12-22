@@ -1608,14 +1608,14 @@ void save_screen_task(struct SaveScreen *obj)
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->x = 0xBC - i * 0x28;
                         obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->y = 0xB4;
                     }
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unkE = 0xEFFF;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unk1F.bits.prio0 = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unk1F.bits.prio1 = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unk1F.bits.prio2 = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unk1F.bits.prio3 = 3;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->unk10.bits.pal = 0;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->flags29.bits.bit1 = 0;
-                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->flags29.bits.bit5 = 0;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->depth = 0xEFFF;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->priority.bits.prio0 = 3;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->priority.bits.prio1 = 3;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->priority.bits.prio2 = 3;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->priority.bits.prio3 = 3;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->oam.bits.affineSlot = 0;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->gfx.bits.callAlways = 0;
+                    obj->slotSprites20[obj->order154[obj->unkFB - 1] * 2 + i]->gfx.bits.unpackNow = 0;
                 }
                 gSaveSlotCtl.bits.slot = 0;
                 obj->slotsUsedF1 = obj->save48[6];
@@ -2119,14 +2119,14 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         sprite_update_cd0(obj->cursor1C);
         obj->cursor1C->x = (obj->slotFA << 5) + 0x20;
         obj->cursor1C->y = 0x16;
-        obj->cursor1C->unkE = 0xEFFF;
-        obj->cursor1C->unk1F.bits.prio0 = 0;
-        obj->cursor1C->unk1F.bits.prio1 = 0;
-        obj->cursor1C->unk1F.bits.prio2 = 0;
-        obj->cursor1C->unk1F.bits.prio3 = 0;
-        obj->cursor1C->unk10.bits.pal = 0;
-        obj->cursor1C->flags29.bits.bit1 = 0;
-        obj->cursor1C->flags29.bits.bit5 = 0;
+        obj->cursor1C->depth = 0xEFFF;
+        obj->cursor1C->priority.bits.prio0 = 0;
+        obj->cursor1C->priority.bits.prio1 = 0;
+        obj->cursor1C->priority.bits.prio2 = 0;
+        obj->cursor1C->priority.bits.prio3 = 0;
+        obj->cursor1C->oam.bits.affineSlot = 0;
+        obj->cursor1C->gfx.bits.callAlways = 0;
+        obj->cursor1C->gfx.bits.unpackNow = 0;
         *flag = 1;
     }
     else if (*flag == 1)
@@ -2136,14 +2136,14 @@ void obj_build_sprite_list(struct SaveScreen *obj)
         sprite_update_cd0(obj->unk38[obj->timerEC]);
         obj->unk38[obj->timerEC]->x = tableA.w[obj->timerEC];
         obj->unk38[obj->timerEC]->y = tableB.w[obj->timerEC];
-        obj->unk38[obj->timerEC]->unkE = 0xEFFF;
-        obj->unk38[obj->timerEC]->unk1F.bits.prio0 = 1;
-        obj->unk38[obj->timerEC]->unk1F.bits.prio1 = 1;
-        obj->unk38[obj->timerEC]->unk1F.bits.prio2 = 1;
-        obj->unk38[obj->timerEC]->unk1F.bits.prio3 = 1;
-        obj->unk38[obj->timerEC]->unk10.bits.pal = 0;
-        obj->unk38[obj->timerEC]->flags29.bits.bit1 = 0;
-        obj->unk38[obj->timerEC]->flags29.bits.bit5 = 0;
+        obj->unk38[obj->timerEC]->depth = 0xEFFF;
+        obj->unk38[obj->timerEC]->priority.bits.prio0 = 1;
+        obj->unk38[obj->timerEC]->priority.bits.prio1 = 1;
+        obj->unk38[obj->timerEC]->priority.bits.prio2 = 1;
+        obj->unk38[obj->timerEC]->priority.bits.prio3 = 1;
+        obj->unk38[obj->timerEC]->oam.bits.affineSlot = 0;
+        obj->unk38[obj->timerEC]->gfx.bits.callAlways = 0;
+        obj->unk38[obj->timerEC]->gfx.bits.unpackNow = 0;
         obj->unk38[obj->timerEC]->flags.bits.hold = 1;
         obj->unk38[obj->timerEC]->flags.bits.mode = 1;
         if (++obj->timerEC == 4)
@@ -2169,14 +2169,14 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                     sprite_update_cd0(obj->slotSprites20[i * 2 + k]);
                     obj->slotSprites20[i * 2 + k]->x = 0xBC - k * 0x28;
                     obj->slotSprites20[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
-                    obj->slotSprites20[i * 2 + k]->unkE = 0xEFFF;
-                    obj->slotSprites20[i * 2 + k]->unk1F.bits.prio0 = 3;
-                    obj->slotSprites20[i * 2 + k]->unk1F.bits.prio1 = 3;
-                    obj->slotSprites20[i * 2 + k]->unk1F.bits.prio2 = 3;
-                    obj->slotSprites20[i * 2 + k]->unk1F.bits.prio3 = 3;
-                    obj->slotSprites20[i * 2 + k]->unk10.bits.pal = 0;
-                    obj->slotSprites20[i * 2 + k]->flags29.bits.bit1 = 0;
-                    obj->slotSprites20[i * 2 + k]->flags29.bits.bit5 = 0;
+                    obj->slotSprites20[i * 2 + k]->depth = 0xEFFF;
+                    obj->slotSprites20[i * 2 + k]->priority.bits.prio0 = 3;
+                    obj->slotSprites20[i * 2 + k]->priority.bits.prio1 = 3;
+                    obj->slotSprites20[i * 2 + k]->priority.bits.prio2 = 3;
+                    obj->slotSprites20[i * 2 + k]->priority.bits.prio3 = 3;
+                    obj->slotSprites20[i * 2 + k]->oam.bits.affineSlot = 0;
+                    obj->slotSprites20[i * 2 + k]->gfx.bits.callAlways = 0;
+                    obj->slotSprites20[i * 2 + k]->gfx.bits.unpackNow = 0;
                     obj->slotSprites20[i * 2 + k]->flags.bits.hold = 1;
                     obj->slotSprites20[i * 2 + k]->flags.bits.mode = 1;
                 }
@@ -2191,14 +2191,14 @@ void obj_build_sprite_list(struct SaveScreen *obj)
                         sprite_update_cd0(obj->slotSprites20[i * 2 + k]);
                         obj->slotSprites20[i * 2 + k]->x = 0xBC - k * 0x28;
                         obj->slotSprites20[i * 2 + k]->y = (i != 0) ? 0xB4 : 0x68;
-                        obj->slotSprites20[i * 2 + k]->unkE = 0xEFFF;
-                        obj->slotSprites20[i * 2 + k]->unk1F.bits.prio0 = 3;
-                        obj->slotSprites20[i * 2 + k]->unk1F.bits.prio1 = 3;
-                        obj->slotSprites20[i * 2 + k]->unk1F.bits.prio2 = 3;
-                        obj->slotSprites20[i * 2 + k]->unk1F.bits.prio3 = 3;
-                        obj->slotSprites20[i * 2 + k]->unk10.bits.pal = 0;
-                        obj->slotSprites20[i * 2 + k]->flags29.bits.bit1 = 0;
-                        obj->slotSprites20[i * 2 + k]->flags29.bits.bit5 = 0;
+                        obj->slotSprites20[i * 2 + k]->depth = 0xEFFF;
+                        obj->slotSprites20[i * 2 + k]->priority.bits.prio0 = 3;
+                        obj->slotSprites20[i * 2 + k]->priority.bits.prio1 = 3;
+                        obj->slotSprites20[i * 2 + k]->priority.bits.prio2 = 3;
+                        obj->slotSprites20[i * 2 + k]->priority.bits.prio3 = 3;
+                        obj->slotSprites20[i * 2 + k]->oam.bits.affineSlot = 0;
+                        obj->slotSprites20[i * 2 + k]->gfx.bits.callAlways = 0;
+                        obj->slotSprites20[i * 2 + k]->gfx.bits.unpackNow = 0;
                     }
                     else
                     {
@@ -3702,28 +3702,28 @@ void screen_setup_sprites(struct SaveMenu *obj)
     sprite_update_cd0(obj->cursor);
     obj->cursor->x = 0x24;
     obj->cursor->y = obj->rowY[obj->row];
-    obj->cursor->unk1F.bits.prio0 = 0;
-    obj->cursor->unk1F.bits.prio1 = 0;
-    obj->cursor->unk1F.bits.prio2 = 0;
-    obj->cursor->unk1F.bits.prio3 = 0;
-    obj->cursor->unkE = 0xEFFF;
-    obj->cursor->unk10.bits.pal = 0;
-    obj->cursor->flags29.bits.bit1 = 0;
-    obj->cursor->flags29.bits.bit5 = 0;
+    obj->cursor->priority.bits.prio0 = 0;
+    obj->cursor->priority.bits.prio1 = 0;
+    obj->cursor->priority.bits.prio2 = 0;
+    obj->cursor->priority.bits.prio3 = 0;
+    obj->cursor->depth = 0xEFFF;
+    obj->cursor->oam.bits.affineSlot = 0;
+    obj->cursor->gfx.bits.callAlways = 0;
+    obj->cursor->gfx.bits.unpackNow = 0;
 
     obj->unk3C = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
     obj_load_record(obj->unk3C, 1, -1, NULL, 0);
     sprite_update_cd0(obj->unk3C);
     obj->unk3C->x = 0x20;
     obj->unk3C->y = 0xC0;
-    obj->unk3C->unkE = 0xEFFF;
-    obj->unk3C->unk1F.bits.prio0 = 0;
-    obj->unk3C->unk1F.bits.prio1 = 0;
-    obj->unk3C->unk1F.bits.prio2 = 0;
-    obj->unk3C->unk1F.bits.prio3 = 0;
-    obj->unk3C->unk10.bits.pal = 0;
-    obj->unk3C->flags29.bits.bit1 = 0;
-    obj->unk3C->flags29.bits.bit5 = 0;
+    obj->unk3C->depth = 0xEFFF;
+    obj->unk3C->priority.bits.prio0 = 0;
+    obj->unk3C->priority.bits.prio1 = 0;
+    obj->unk3C->priority.bits.prio2 = 0;
+    obj->unk3C->priority.bits.prio3 = 0;
+    obj->unk3C->oam.bits.affineSlot = 0;
+    obj->unk3C->gfx.bits.callAlways = 0;
+    obj->unk3C->gfx.bits.unpackNow = 0;
     obj->unk3C->flags.bits.hold = 1;
 
     obj->unk40 = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
@@ -3731,14 +3731,14 @@ void screen_setup_sprites(struct SaveMenu *obj)
     sprite_update_cd0(obj->unk40);
     obj->unk40->x = 0x20;
     obj->unk40->y = 0xC0;
-    obj->unk40->unkE = 0xEFFF;
-    obj->unk40->unk1F.bits.prio0 = 0;
-    obj->unk40->unk1F.bits.prio1 = 0;
-    obj->unk40->unk1F.bits.prio2 = 0;
-    obj->unk40->unk1F.bits.prio3 = 0;
-    obj->unk40->unk10.bits.pal = 0;
-    obj->unk40->flags29.bits.bit1 = 0;
-    obj->unk40->flags29.bits.bit5 = 0;
+    obj->unk40->depth = 0xEFFF;
+    obj->unk40->priority.bits.prio0 = 0;
+    obj->unk40->priority.bits.prio1 = 0;
+    obj->unk40->priority.bits.prio2 = 0;
+    obj->unk40->priority.bits.prio3 = 0;
+    obj->unk40->oam.bits.affineSlot = 0;
+    obj->unk40->gfx.bits.callAlways = 0;
+    obj->unk40->gfx.bits.unpackNow = 0;
     obj->unk40->flags.bits.hold = 1;
 
     obj->unk44 = create_obj_de4(5, 0x6005, 0, -1, -1, -1, -1);
@@ -3746,14 +3746,14 @@ void screen_setup_sprites(struct SaveMenu *obj)
     sprite_update_cd0(obj->unk44);
     obj->unk44->x = 0x20;
     obj->unk44->y = 0xC0;
-    obj->unk44->unkE = 0xEFFF;
-    obj->unk44->unk1F.bits.prio0 = 0;
-    obj->unk44->unk1F.bits.prio1 = 0;
-    obj->unk44->unk1F.bits.prio2 = 0;
-    obj->unk44->unk1F.bits.prio3 = 0;
-    obj->unk44->unk10.bits.pal = 0;
-    obj->unk44->flags29.bits.bit1 = 0;
-    obj->unk44->flags29.bits.bit5 = 0;
+    obj->unk44->depth = 0xEFFF;
+    obj->unk44->priority.bits.prio0 = 0;
+    obj->unk44->priority.bits.prio1 = 0;
+    obj->unk44->priority.bits.prio2 = 0;
+    obj->unk44->priority.bits.prio3 = 0;
+    obj->unk44->oam.bits.affineSlot = 0;
+    obj->unk44->gfx.bits.callAlways = 0;
+    obj->unk44->gfx.bits.unpackNow = 0;
     obj->unk44->flags.bits.hold = 1;
 
     for (i = 0; i < 4; i++)
@@ -3763,24 +3763,24 @@ void screen_setup_sprites(struct SaveMenu *obj)
         sprite_update_cd0(obj->unk48[i]);
         obj->unk48[i]->x = tmplA.w[i];
         obj->unk48[i]->y = tmplB.w[i];
-        obj->unk48[i]->unkE = 0xEFFF;
+        obj->unk48[i]->depth = 0xEFFF;
         if (i == 0)
         {
-            obj->unk48[i]->unk1F.bits.prio0 = 0;
-            obj->unk48[i]->unk1F.bits.prio1 = 0;
-            obj->unk48[i]->unk1F.bits.prio2 = 0;
-            obj->unk48[i]->unk1F.bits.prio3 = 0;
+            obj->unk48[i]->priority.bits.prio0 = 0;
+            obj->unk48[i]->priority.bits.prio1 = 0;
+            obj->unk48[i]->priority.bits.prio2 = 0;
+            obj->unk48[i]->priority.bits.prio3 = 0;
         }
         else
         {
-            obj->unk48[i]->unk1F.bits.prio0 = 1;
-            obj->unk48[i]->unk1F.bits.prio1 = 1;
-            obj->unk48[i]->unk1F.bits.prio2 = 1;
-            obj->unk48[i]->unk1F.bits.prio3 = 1;
+            obj->unk48[i]->priority.bits.prio0 = 1;
+            obj->unk48[i]->priority.bits.prio1 = 1;
+            obj->unk48[i]->priority.bits.prio2 = 1;
+            obj->unk48[i]->priority.bits.prio3 = 1;
         }
-        obj->unk48[i]->unk10.bits.pal = 0;
-        obj->unk48[i]->flags29.bits.bit1 = 0;
-        obj->unk48[i]->flags29.bits.bit5 = 0;
+        obj->unk48[i]->oam.bits.affineSlot = 0;
+        obj->unk48[i]->gfx.bits.callAlways = 0;
+        obj->unk48[i]->gfx.bits.unpackNow = 0;
         obj->unk48[i]->flags.bits.hold = 1;
         obj->unk48[i]->flags.bits.mode = 1;
     }
@@ -3802,14 +3802,14 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 sprite_update_cd0(obj->unk2C[k]);
                 obj->unk2C[k]->x = 0xBC - k * 0x28;
                 obj->unk2C[k]->y = 0x68;
-                obj->unk2C[k]->unkE = 0xEFFF;
-                obj->unk2C[k]->unk1F.bits.prio0 = 3;
-                obj->unk2C[k]->unk1F.bits.prio1 = 3;
-                obj->unk2C[k]->unk1F.bits.prio2 = 3;
-                obj->unk2C[k]->unk1F.bits.prio3 = 3;
-                obj->unk2C[k]->unk10.bits.pal = 0;
-                obj->unk2C[k]->flags29.bits.bit1 = 0;
-                obj->unk2C[k]->flags29.bits.bit5 = 0;
+                obj->unk2C[k]->depth = 0xEFFF;
+                obj->unk2C[k]->priority.bits.prio0 = 3;
+                obj->unk2C[k]->priority.bits.prio1 = 3;
+                obj->unk2C[k]->priority.bits.prio2 = 3;
+                obj->unk2C[k]->priority.bits.prio3 = 3;
+                obj->unk2C[k]->oam.bits.affineSlot = 0;
+                obj->unk2C[k]->gfx.bits.callAlways = 0;
+                obj->unk2C[k]->gfx.bits.unpackNow = 0;
                 obj->unk2C[k]->flags.bits.hold = 1;
                 obj->unk2C[k]->flags.bits.mode = 1;
             }
@@ -3821,14 +3821,14 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 sprite_update_cd0(obj->unk2C[k]);
                 obj->unk2C[k]->x = 0xBC - k * 0x28;
                 obj->unk2C[k]->y = 0x68;
-                obj->unk2C[k]->unkE = 0xEFFF;
-                obj->unk2C[k]->unk1F.bits.prio0 = 3;
-                obj->unk2C[k]->unk1F.bits.prio1 = 3;
-                obj->unk2C[k]->unk1F.bits.prio2 = 3;
-                obj->unk2C[k]->unk1F.bits.prio3 = 3;
-                obj->unk2C[k]->unk10.bits.pal = 0;
-                obj->unk2C[k]->flags29.bits.bit1 = 0;
-                obj->unk2C[k]->flags29.bits.bit5 = 0;
+                obj->unk2C[k]->depth = 0xEFFF;
+                obj->unk2C[k]->priority.bits.prio0 = 3;
+                obj->unk2C[k]->priority.bits.prio1 = 3;
+                obj->unk2C[k]->priority.bits.prio2 = 3;
+                obj->unk2C[k]->priority.bits.prio3 = 3;
+                obj->unk2C[k]->oam.bits.affineSlot = 0;
+                obj->unk2C[k]->gfx.bits.callAlways = 0;
+                obj->unk2C[k]->gfx.bits.unpackNow = 0;
             }
         }
     }
@@ -3847,14 +3847,14 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 sprite_update_cd0(obj->unk34[k]);
                 obj->unk34[k]->x = 0xBC - k * 0x28;
                 obj->unk34[k]->y = 0xB4;
-                obj->unk34[k]->unkE = 0xEFFF;
-                obj->unk34[k]->unk1F.bits.prio0 = 3;
-                obj->unk34[k]->unk1F.bits.prio1 = 3;
-                obj->unk34[k]->unk1F.bits.prio2 = 3;
-                obj->unk34[k]->unk1F.bits.prio3 = 3;
-                obj->unk34[k]->unk10.bits.pal = 0;
-                obj->unk34[k]->flags29.bits.bit1 = 0;
-                obj->unk34[k]->flags29.bits.bit5 = 0;
+                obj->unk34[k]->depth = 0xEFFF;
+                obj->unk34[k]->priority.bits.prio0 = 3;
+                obj->unk34[k]->priority.bits.prio1 = 3;
+                obj->unk34[k]->priority.bits.prio2 = 3;
+                obj->unk34[k]->priority.bits.prio3 = 3;
+                obj->unk34[k]->oam.bits.affineSlot = 0;
+                obj->unk34[k]->gfx.bits.callAlways = 0;
+                obj->unk34[k]->gfx.bits.unpackNow = 0;
             }
             else
             {
@@ -3868,14 +3868,14 @@ void screen_setup_sprites(struct SaveMenu *obj)
                 sprite_update_cd0(obj->unk34[k]);
                 obj->unk34[k]->x = 0xBC - k * 0x28;
                 obj->unk34[k]->y = 0xB4;
-                obj->unk34[k]->unkE = 0xEFFF;
-                obj->unk34[k]->unk1F.bits.prio0 = 3;
-                obj->unk34[k]->unk1F.bits.prio1 = 3;
-                obj->unk34[k]->unk1F.bits.prio2 = 3;
-                obj->unk34[k]->unk1F.bits.prio3 = 3;
-                obj->unk34[k]->unk10.bits.pal = 0;
-                obj->unk34[k]->flags29.bits.bit1 = 0;
-                obj->unk34[k]->flags29.bits.bit5 = 0;
+                obj->unk34[k]->depth = 0xEFFF;
+                obj->unk34[k]->priority.bits.prio0 = 3;
+                obj->unk34[k]->priority.bits.prio1 = 3;
+                obj->unk34[k]->priority.bits.prio2 = 3;
+                obj->unk34[k]->priority.bits.prio3 = 3;
+                obj->unk34[k]->oam.bits.affineSlot = 0;
+                obj->unk34[k]->gfx.bits.callAlways = 0;
+                obj->unk34[k]->gfx.bits.unpackNow = 0;
                 obj->unk34[k]->flags.bits.hold = 1;
                 obj->unk34[k]->flags.bits.mode = 1;
             }

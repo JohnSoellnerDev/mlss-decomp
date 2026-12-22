@@ -2049,9 +2049,9 @@ u32 obj_mode_step(struct DropObj *obj, void *ctx, u16 gravity, u32 arg3, u8 mode
             if (obj->y > obj->groundY)
             {
                 set_slot_value(0x38, -1);
-                obj_get_sprite((struct TransObj *)obj)->unk1F.bits.prio0 = obj->landedBits;
-                obj_get_sprite((struct TransObj *)obj)->unk1F.bits.prio1 = obj->landedBits;
-                obj_get_sprite((struct TransObj *)obj)->unk1F.bits.prio2 = obj->landedBits;
+                obj_get_sprite((struct TransObj *)obj)->priority.bits.prio0 = obj->landedBits;
+                obj_get_sprite((struct TransObj *)obj)->priority.bits.prio1 = obj->landedBits;
+                obj_get_sprite((struct TransObj *)obj)->priority.bits.prio2 = obj->landedBits;
                 obj->sub->bit5 = 0;
                 obj_set_vy_if_free((struct IrisObj *)gGamePtr->camTarget, (s16)obj->vy);
                 obj->timer = 20;

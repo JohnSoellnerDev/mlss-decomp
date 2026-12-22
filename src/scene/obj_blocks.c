@@ -46,16 +46,16 @@ void sprite_update_cd0(struct Sprite *obj)
     {
         obj->flags.bits.refresh = 0;
         obj->flags.bits.mode = 0;
-        if (obj->unk54 != NULL)
+        if (obj->palettes != NULL)
         {
-            result = find_or_alloc_obj_slots(obj->b1E.byte >> 4, obj->unk1C,
-                                             ((u32)obj->flags29.byte << 27) >> 31, 1, 1, &obj->slotMask, -1);
+            result = find_or_alloc_obj_slots(obj->banks.byte >> 4, obj->paletteId, obj->gfx.bits.ownPalette,
+                                             1, 1, &obj->palMask, -1);
             if (result == 2)
-                obj->flags13.bits.slots = 0;
+                obj->flags13.bits.palReady = 0;
             else
             {
                 sys = &gSys;
-                obj->flags13.bits.slots = (sys->oamSwap + 1);
+                obj->flags13.bits.palReady = (sys->oamSwap + 1);
             }
         }
     }
@@ -78,7 +78,7 @@ void unlink_d54(struct Sprite *obj)
         if (find_obj_1a2c(obj, 2) == 0)
         {
             slotTable = gObjSlotTable;
-            slotMask = obj->slotMask;
+            slotMask = obj->palMask;
             if (slotMask != 0)
             {
                 do
@@ -191,37 +191,37 @@ struct Sprite *create_obj_de4(u32 bank, u32 index, u32 withSize, s32 tiles, s32 
         }
         obj = alloc_list_entry(1, 0x6C, 0, 0);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x6C);
-        obj->unk10.bits.b0 = 1;
+        obj->oam.bits.sizeFixed = 1;
         obj->x = 0x78;
         obj->y = 0x50;
-        obj->unk04 = 0x100;
-        obj->scale = 0x100;
-        obj->unk08 = 0x100;
-        obj->unk0A = 0x100;
+        obj->scaleX = 0x100;
+        obj->scaleY = 0x100;
+        obj->stretchX = 0x100;
+        obj->stretchY = 0x100;
         obj->flags.bits.refresh = 1;
-        obj->flags13.bits.palette = palette;
-        obj->key16 = index;
-        obj->unk1A = recIndex;
-        obj->unk18 = dataIndex;
-        obj->unk1C = index2;
-        obj->b1E.bits.tileBank = bank;
-        obj->b1E.bits.partBank = bank2;
-        obj->rangeLen = frames;
+        obj->flags13.bits.paletteCount = palette;
+        obj->spriteId = index;
+        obj->animSetId = recIndex;
+        obj->tilesId = dataIndex;
+        obj->paletteId = index2;
+        obj->banks.bits.bank = bank;
+        obj->banks.bits.paletteBank = bank2;
+        obj->vramSize = frames;
         obj_setup_blocks(obj, (u32)src, rec, part, tiles, withSize == 1 ? size : 0, none, 0);
     }
     else
     {
         obj = alloc_list_entry(1, 0x6C, 0, 0);
         ((void (*)(u32, void *, u32))gMemRoutines)(0, obj, 0x6C);
-        obj->unk10.bits.b0 = 1;
+        obj->oam.bits.sizeFixed = 1;
         obj->x = 0x78;
         obj->y = 0x50;
-        obj->unk04 = 0x100;
-        obj->scale = 0x100;
-        obj->unk08 = 0x100;
-        obj->unk0A = 0x100;
+        obj->scaleX = 0x100;
+        obj->scaleY = 0x100;
+        obj->stretchX = 0x100;
+        obj->stretchY = 0x100;
         obj->flags.bits.refresh = 1;
-        obj->key16 = 0xFFFF;
+        obj->spriteId = 0xFFFF;
     }
     list = &gObjLists;
     if (list->first == NULL)
@@ -254,7 +254,7 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
     u32 palette;
     u16 *partList;
 
-    if (obj->key16 != 0xFFFF)
+    if (obj->spriteId != 0xFFFF)
     {
         if (!obj->flags.bits.refresh)
         {
@@ -262,7 +262,7 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
             if (find_obj_1a2c(obj, 2) == 0)
             {
                 u16 *slot = gObjSlotTable;
-                s32 mask = obj->slotMask;
+                s32 mask = obj->palMask;
 
                 if (mask != 0)
                 {
@@ -335,13 +335,13 @@ void setup_obj_10bc(struct Sprite *obj, u32 bank, u32 index, u32 withSize, s32 t
         size = (size + 3) & ~3;
     }
     obj->flags.bits.mode = 0;
-    obj->flags13.bits.palette = palette;
-    obj->key16 = index;
-    obj->unk1A = recIndex;
-    obj->unk18 = dataIndex;
-    obj->unk1C = index2;
-    obj->b1E.bits.tileBank = bank;
-    obj->b1E.bits.partBank = bank2;
+    obj->flags13.bits.paletteCount = palette;
+    obj->spriteId = index;
+    obj->animSetId = recIndex;
+    obj->tilesId = dataIndex;
+    obj->paletteId = index2;
+    obj->banks.bits.bank = bank;
+    obj->banks.bits.paletteBank = bank2;
     obj_setup_blocks(obj, (u32)dataSrc, rec, partList, tiles, withSize == 1 ? size : 0, noData, 1);
 }
 
@@ -361,7 +361,7 @@ void release_obj_131c(struct Sprite *obj)
         if (find_obj_1a2c(obj, 2) == 0)
         {
             slotTable = gObjSlotTable;
-            slotMask = obj->slotMask;
+            slotMask = obj->palMask;
             if (slotMask != 0)
             {
                 do
@@ -661,8 +661,8 @@ u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
     {
         do
         {
-            if (other != obj && !other->flags.bits.refresh && !(other->flags29.byte & 0x10) &&
-                (*(u32 *)&other->unk1C & 0x00F0FFFF) == (*(u32 *)&obj->unk1C & 0x00F0FFFF))
+            if (other != obj && !other->flags.bits.refresh && !(other->gfx.bits.ownPalette) &&
+                (*(u32 *)&other->paletteId & 0x00F0FFFF) == (*(u32 *)&obj->paletteId & 0x00F0FFFF))
                 return (u32)other;
             other = other->next;
         } while (other != NULL);
@@ -670,11 +670,12 @@ u32 find_obj_1a2c(struct Sprite *obj, u32 mode)
     }
     do
     {
-        if (other != obj && other->b1E.bits.tileBank == obj->b1E.bits.tileBank)
+        if (other != obj && other->banks.bits.bank == obj->banks.bits.bank)
         {
-            if ((mode == 0 && other->unk18 == obj->unk18) || (mode == 1 && other->unk1A == obj->unk1A) ||
-                (mode == 3 && other->rangeStart == obj->rangeStart) ||
-                (mode == 4 && other->unk18 == obj->unk18 && other->block44 == NULL))
+            if ((mode == 0 && other->tilesId == obj->tilesId) ||
+                (mode == 1 && other->animSetId == obj->animSetId) ||
+                (mode == 3 && other->vramOffset == obj->vramOffset) ||
+                (mode == 4 && other->tilesId == obj->tilesId && other->tileMap == NULL))
                 return (u32)other;
         }
         other = other->next;
@@ -710,63 +711,63 @@ void obj_setup_blocks(struct Sprite *obj, u32 dataSrc, u8 *table, u16 *partList,
 
     if (inPlace == 0)
     {
-        sharedBlk = find_block_kind(2, obj->b1E.bits.tileBank, obj->unk18);
+        sharedBlk = find_block_kind(2, obj->banks.bits.bank, obj->tilesId);
         if (sharedBlk == NULL)
         {
-            newBlk = alloc_list_entry(2, tileBytes + 0x10, obj->b1E.bits.tileBank, obj->unk18);
-            obj->block48 = (u32 *)newBlk;
-            obj->block50 = (u8 *)dataSrc;
-            obj->block4C = newBlk + 0x10;
+            newBlk = alloc_list_entry(2, tileBytes + 0x10, obj->banks.bits.bank, obj->tilesId);
+            obj->tileJob = (u32 *)newBlk;
+            obj->packedTiles = (u8 *)dataSrc;
+            obj->tiles = newBlk + 0x10;
             fill_record_08f4((struct RecordSource *)obj);
-            obj->flags13.bits.ownsBlock48 = 1;
+            obj->flags13.bits.ownsTiles = 1;
         }
         else
         {
-            obj->block48 = (u32 *)sharedBlk;
-            obj->block50 = *(u8 **)(sharedBlk + 4);
-            obj->block4C = sharedBlk + 0x10;
-            obj->flags13.bits.ownsBlock48 = 0;
+            obj->tileJob = (u32 *)sharedBlk;
+            obj->packedTiles = *(u8 **)(sharedBlk + 4);
+            obj->tiles = sharedBlk + 0x10;
+            obj->flags13.bits.ownsTiles = 0;
         }
     }
     else
     {
-        obj->block4C = (u8 *)dataSrc;
-        obj->block48 = NULL;
-        obj->block50 = NULL;
+        obj->tiles = (u8 *)dataSrc;
+        obj->tileJob = NULL;
+        obj->packedTiles = NULL;
     }
     if (linkBytes != 0)
     {
         linkOffset = table[2] | (table[3] << 8);
         if (linkOffset == 0)
         {
-            linkBlk = find_block_kind(3, obj->b1E.bits.tileBank, obj->unk1A);
+            linkBlk = find_block_kind(3, obj->banks.bits.bank, obj->animSetId);
             if (linkBlk == NULL)
             {
-                linkBlk = alloc_list_entry(3, linkBytes, obj->b1E.bits.tileBank, obj->unk1A);
-                obj->flags13.bits.ownsBlock44 = 1;
+                linkBlk = alloc_list_entry(3, linkBytes, obj->banks.bits.bank, obj->animSetId);
+                obj->flags13.bits.ownsTileMap = 1;
             }
             else
-                obj->flags13.bits.ownsBlock44 = 0;
+                obj->flags13.bits.ownsTileMap = 0;
         }
         else
             linkBlk = table - linkOffset;
-        obj->block44 = linkBlk;
+        obj->tileMap = linkBlk;
     }
     else if (noRange == 0)
     {
         sharer = (struct Sprite *)find_obj_1a2c(obj, 4);
         if (sharer == NULL)
         {
-            obj->rangeStart = gObjTileBumpPtr;
+            obj->vramOffset = gObjTileBumpPtr;
             gObjTileBumpPtr += tileBytes;
         }
         else
-            obj->rangeStart = sharer->rangeStart;
-        obj->block44 = NULL;
+            obj->vramOffset = sharer->vramOffset;
+        obj->tileMap = NULL;
     }
-    obj->unk38 = table;
-    obj->unk54 = partList;
-    obj->unk58 = NULL;
+    obj->animSet = table;
+    obj->palettes = partList;
+    obj->dmaList = NULL;
 }
 
 /* Frees obj's blocks as it goes: a block it owns (block48, block44) is freed unless another object
@@ -778,21 +779,21 @@ void obj_release_blocks(struct Sprite *obj)
     struct Sprite *sharer;
     struct ObjListHead *list;
 
-    if (obj->block48 != NULL && obj->flags13.bits.ownsBlock48)
+    if (obj->tileJob != NULL && obj->flags13.bits.ownsTiles)
     {
         sharer = (struct Sprite *)find_obj_1a2c(obj, 0);
         if (sharer == NULL)
-            release_block(obj->block48);
+            release_block(obj->tileJob);
         else
             sharer->flags13.byte |= OBJ_OWNS_BLOCK48;
     }
-    if (obj->block44 != NULL)
+    if (obj->tileMap != NULL)
     {
-        if ((u32)obj->block44 <= 0x07FFFFFF && obj->flags13.bits.ownsBlock44)
+        if ((u32)obj->tileMap <= 0x07FFFFFF && obj->flags13.bits.ownsTileMap)
         {
             sharer = (struct Sprite *)find_obj_1a2c(obj, 1);
             if (sharer == NULL)
-                release_block(obj->block44);
+                release_block(obj->tileMap);
             else
                 sharer->flags13.byte |= OBJ_OWNS_BLOCK44;
         }
@@ -800,10 +801,10 @@ void obj_release_blocks(struct Sprite *obj)
     else
     {
         list = &gObjLists;
-        if (obj->rangeStart + obj->rangeLen == list->rangeEnd)
+        if (obj->vramOffset + obj->vramSize == list->rangeEnd)
         {
             if (find_obj_1a2c(obj, 3) == 0)
-                list->rangeEnd -= obj->rangeLen;
+                list->rangeEnd -= obj->vramSize;
         }
     }
 }
@@ -975,7 +976,7 @@ void obj_release_slots(struct Sprite *obj)
         if (find_obj_1a2c(obj, 2) == 0)
         {
             slot = gObjSlotTable;
-            mask = obj->slotMask;
+            mask = obj->palMask;
             if (mask != 0)
             {
                 do
@@ -1004,7 +1005,7 @@ void update_obj_list(void)
         do
         {
             next = obj->next;
-            if (obj->flags29.byte & 0x40)
+            if (obj->gfx.bits.loaded)
             {
                 sprite_step_e6a0(obj);
                 if (obj->flags.bits.animDone)

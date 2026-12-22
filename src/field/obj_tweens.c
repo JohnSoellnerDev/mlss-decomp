@@ -58,9 +58,9 @@ u16 speed;
     {
         sub = obj->sprite;
         offset = (s16)value;
-        value = (offset + sub->unk04);
+        value = (offset + sub->scaleX);
     }
-    obj->axisACur = obj->sprite->unk04;
+    obj->axisACur = obj->sprite->scaleX;
     obj->axisATarget = value;
     now = (s16)obj->axisACur;
     goal = (s16)value;
@@ -102,9 +102,9 @@ u16 speed;
     {
         sub = obj->sprite;
         offset = (s16)value;
-        value = (offset + sub->scale);
+        value = (offset + sub->scaleY);
     }
-    obj->axisBCur = obj->sprite->scale;
+    obj->axisBCur = obj->sprite->scaleY;
     obj->axisBTarget = value;
     now = (s16)obj->axisBCur;
     goal = (s16)value;
@@ -144,9 +144,9 @@ u32 obj_set_motion_a_08046BDC(struct FieldObj *obj, u32 mode, u32 relative, u16 
     {
         sub = obj->sprite;
         offset = (s16)value;
-        value = (offset + sub->unk08);
+        value = (offset + sub->stretchX);
     }
-    obj->axisACur = obj->sprite->unk08;
+    obj->axisACur = obj->sprite->stretchX;
     obj->axisATarget = value;
     cur = &obj->axisCCur;
     target = &obj->axisCTarget;
@@ -185,9 +185,9 @@ u32 obj_set_motion_a_compare(struct FieldObj *obj, u32 mode, u32 relative, u16 v
     {
         sub = obj->sprite;
         offset = (s16)value;
-        value = (offset + sub->unk0A);
+        value = (offset + sub->stretchY);
     }
-    obj->axisDCur = obj->sprite->unk0A;
+    obj->axisDCur = obj->sprite->stretchY;
     obj->axisDTarget = value;
     now = (s16)obj->axisDCur;
     goal = (s16)value;
@@ -220,22 +220,22 @@ void obj_advance_axes(struct FieldObj *obj)
         if ((obj->move.bytes.b2B5 & 0x30) == TWEEN_STEP << 4)
         {
             obj->axisACount++;
-            obj->sprite->unk04 += obj->axisAStep;
+            obj->sprite->scaleX += obj->axisAStep;
             if ((s16)obj->axisAStep > 0)
             {
-                if (obj->sprite->unk04 > (s16)obj->axisATarget)
-                    obj->sprite->unk04 = obj->axisATarget;
+                if (obj->sprite->scaleX > (s16)obj->axisATarget)
+                    obj->sprite->scaleX = obj->axisATarget;
             }
             else
             {
-                if (obj->sprite->unk04 < (s16)obj->axisATarget)
-                    obj->sprite->unk04 = obj->axisATarget;
+                if (obj->sprite->scaleX < (s16)obj->axisATarget)
+                    obj->sprite->scaleX = obj->axisATarget;
             }
         }
         else if ((obj->move.bytes.b2B5 & 0x30) == TWEEN_TIMED << 4)
         {
             obj->axisACount++;
-            obj->sprite->unk04 =
+            obj->sprite->scaleX =
                 obj->axisACur +
                 MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
                     ((s16)obj->axisATarget - (s16)obj->axisACur) * obj->axisACount, obj->axisASpeed);
@@ -243,22 +243,22 @@ void obj_advance_axes(struct FieldObj *obj)
         if ((obj->move.bytes.b2B5 & 0xC0) == TWEEN_STEP << 6)
         {
             obj->axisBCount++;
-            obj->sprite->scale += obj->axisBStep;
+            obj->sprite->scaleY += obj->axisBStep;
             if ((s16)obj->axisBStep > 0)
             {
-                if (obj->sprite->scale > (s16)obj->axisBTarget)
-                    obj->sprite->scale = obj->axisBTarget;
+                if (obj->sprite->scaleY > (s16)obj->axisBTarget)
+                    obj->sprite->scaleY = obj->axisBTarget;
             }
             else
             {
-                if (obj->sprite->scale < (s16)obj->axisBTarget)
-                    obj->sprite->scale = obj->axisBTarget;
+                if (obj->sprite->scaleY < (s16)obj->axisBTarget)
+                    obj->sprite->scaleY = obj->axisBTarget;
             }
         }
         else if ((obj->move.bytes.b2B5 & 0xC0) == TWEEN_TIMED << 6)
         {
             obj->axisBCount++;
-            obj->sprite->scale =
+            obj->sprite->scaleY =
                 obj->axisBCur +
                 MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
                     ((s16)obj->axisBTarget - (s16)obj->axisBCur) * obj->axisBCount, obj->axisBSpeed);
@@ -266,22 +266,22 @@ void obj_advance_axes(struct FieldObj *obj)
         if (obj->move.bits.axisC == TWEEN_STEP)
         {
             obj->axisCCount++;
-            obj->sprite->unk08 += obj->axisCStep;
+            obj->sprite->stretchX += obj->axisCStep;
             if ((s16)obj->axisCStep > 0)
             {
-                if (obj->sprite->unk08 > (s16)obj->axisCTarget)
-                    obj->sprite->unk08 = obj->axisCTarget;
+                if (obj->sprite->stretchX > (s16)obj->axisCTarget)
+                    obj->sprite->stretchX = obj->axisCTarget;
             }
             else
             {
-                if (obj->sprite->unk08 < (s16)obj->axisCTarget)
-                    obj->sprite->unk08 = obj->axisCTarget;
+                if (obj->sprite->stretchX < (s16)obj->axisCTarget)
+                    obj->sprite->stretchX = obj->axisCTarget;
             }
         }
         else if (obj->move.bits.axisC == TWEEN_TIMED)
         {
             obj->axisCCount++;
-            obj->sprite->unk08 =
+            obj->sprite->stretchX =
                 obj->axisCCur +
                 MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
                     ((s16)obj->axisCTarget - (s16)obj->axisCCur) * obj->axisCCount, obj->axisCSpeed);
@@ -289,22 +289,22 @@ void obj_advance_axes(struct FieldObj *obj)
         if ((obj->move.bytes.b2B6 & 0xC) == TWEEN_STEP << 2)
         {
             obj->axisDCount++;
-            obj->sprite->unk0A += obj->axisDStep;
+            obj->sprite->stretchY += obj->axisDStep;
             if ((s16)obj->axisDStep > 0)
             {
-                if (obj->sprite->unk0A > (s16)obj->axisDTarget)
-                    obj->sprite->unk0A = obj->axisDTarget;
+                if (obj->sprite->stretchY > (s16)obj->axisDTarget)
+                    obj->sprite->stretchY = obj->axisDTarget;
             }
             else
             {
-                if (obj->sprite->unk0A < (s16)obj->axisDTarget)
-                    obj->sprite->unk0A = obj->axisDTarget;
+                if (obj->sprite->stretchY < (s16)obj->axisDTarget)
+                    obj->sprite->stretchY = obj->axisDTarget;
             }
         }
         else if ((obj->move.bytes.b2B6 & 0xC) == TWEEN_TIMED << 2)
         {
             obj->axisDCount++;
-            obj->sprite->unk0A =
+            obj->sprite->stretchY =
                 obj->axisDCur +
                 MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)(
                     ((s16)obj->axisDTarget - (s16)obj->axisDCur) * obj->axisDCount, obj->axisDSpeed);

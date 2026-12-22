@@ -197,7 +197,7 @@ void obj_begin_move_to_params(struct Actor *obj)
         obj->motionStart = idx;
         start_motion(obj);
         sprite_set_action(obj, 6, 0, 0);
-        obj->sprite->mirror.bits.flip = 0;
+        obj->sprite->oam.bits.flipX = 0;
         obj->state = obj_wait_action7;
     }
 }
@@ -576,12 +576,12 @@ void obj_spawn_child_sprite(struct Actor *obj)
         if (obj->paramA0 == 0)
         {
             shot = obj_spawn(obj->part, 0x40CB, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100 + 2,
-                             obj->baseZ / 0x100 + 0x13, obj->sprite->mirror.bits.flip, 1);
+                             obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
         }
         else
         {
             shot = obj_spawn(obj->part, 0x40CE, obj->baseX / 0x100 - 0x11, obj->baseY / 0x100,
-                             obj->baseZ / 0x100 + 0x13, obj->sprite->mirror.bits.flip, 1);
+                             obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
         }
         obj->child = shot;
         ((struct Flags78Bits *)&shot->flags78)->kind = 1;
@@ -650,7 +650,7 @@ void obj_spawn_child_glide(struct Actor *obj)
         sprite_set_action(obj, 0xB, 0, 0);
         effect_spawn_at(0xC8E, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100, obj);
         child = obj_spawn(obj->part, 0x40CC, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x18, obj->sprite->mirror.bits.flip, 1);
+                          obj->baseZ / 0x100 + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         copy_flags77_bits(obj, child);
@@ -722,7 +722,7 @@ void obj_spawn_child_when_none(struct Actor *obj)
         set_slot_value(0xAE, -1);
         effect_spawn_at(0xC95, obj->param9C, obj->paramA0 + 2, obj->baseZ / 256, obj);
         spawned = obj_spawn(obj->part, 0x4011, obj->param9C, obj->paramA0, obj->baseZ,
-                            obj->sprite->mirror.bits.flip /* unk11 bit 6: mirrored */, 1);
+                            obj->sprite->oam.bits.flipX /* unk11 bit 6: mirrored */, 1);
         sprite_set_action(spawned, 0xC, 0, 0);
         obj->child = spawned;
         ((struct Flags78Bits *)&spawned->flags78)->kind = 1;

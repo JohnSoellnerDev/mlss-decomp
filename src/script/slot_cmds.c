@@ -195,9 +195,9 @@ u32 entry_flag_store(struct Owner *owner, void *unused, u32 *cmd)
         if (obj != NULL)
         {
             value = *cmd & 3;
-            obj->unk1F.bits.prio2 = value;
-            obj->unk1F.bits.prio1 = value;
-            obj->unk1F.bits.prio0 = value;
+            obj->priority.bits.prio2 = value;
+            obj->priority.bits.prio1 = value;
+            obj->priority.bits.prio0 = value;
         }
         break;
     }
@@ -368,7 +368,7 @@ u32 cmd_slot_set_object_state(struct Owner *owner, void *dst, struct SlotStateCm
     obj = slotEntry->obj8;
     obj->animSpeed = prevShade;
     obj->flags.bits.hold = 0;
-    return flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, (struct FlagRec *)obj, *&cmd->state, 0);
+    return flags_vars_set_obj_state((u8 *)owner + 0x1C, dst, (struct FlagRec *)obj, cmd->state, 0);
 }
 
 /* Script command on the running script's own slot: sets the slot's sprite action, reloads its
@@ -577,7 +577,7 @@ u32 cmd_slot_set_cmd_state(struct Owner *owner, u8 *script, struct SlotStateCmd 
     obj = entry->obj8;
     obj->flags.bits.hold = 0;
     return flags_vars_set_obj_state((u8 *)owner + 0x1C, (struct ScriptObj *)script, (struct FlagRec *)obj,
-                                    *&cmd->state, 0);
+                                    cmd->state, 0);
 }
 
 /* Script command on slot cmd->slot: sets the slot's sprite action, reloads its record and sets
@@ -792,7 +792,7 @@ u32 cmd_slot_copy_tile(struct Owner *owner, struct ScriptSlot *dst, struct Cmd *
         entry = WORLD_SLOT_ENTRY(idx);
     else
         entry = WORK_SLOT_ENTRY(idx);
-    paletteMask = entry->obj8->slotMask;
+    paletteMask = entry->obj8->palMask;
     palette = 0;
     while (((paletteMask >> palette) & 1) == 0)
         palette++;
@@ -2357,7 +2357,7 @@ void slot_apply_anim(void *unused0, s16 idx)
         ((struct SlotFlag110 *)gWorld->slots[idx])->flip = ((struct SlotState76 *)obj)->savedFlip;
     if (obj->sprite != NULL)
     {
-        obj->sprite->mirror.bits.flip = ((struct SlotState76 *)obj)->savedFlip;
+        obj->sprite->oam.bits.flipX = ((struct SlotState76 *)obj)->savedFlip;
         sprite_set_action(obj, obj->unk72, obj->unk70, 0);
         obj->unk72 = 0;
         obj->unk70 = 0;

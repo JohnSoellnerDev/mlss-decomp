@@ -5117,11 +5117,11 @@ void timed_step_state(void *ctx, struct FieldObj *obj, EnemyFn *out)
         }
         else
         {
-            if (sprite->unk2C > 0x7F)
+            if (sprite->animTime > 0x7F)
             {
                 obj->boxHeight = 0x14;
             }
-            else if (sprite->unk2C > 0x3F)
+            else if (sprite->animTime > 0x3F)
             {
                 obj->boxHeight = 0xC;
             }
@@ -5173,7 +5173,7 @@ void finish_state(void *ctx, struct FieldObj *enemy, EnemyFn *state)
             ((struct Flags1D6 *)&enemy->ai.flags.byte)->bit1 = 0;
         }
     }
-    else if (sprite->unk2C > 0x7F)
+    else if (sprite->animTime > 0x7F)
     {
         ((struct Flags20C *)&enemy->flags.bytes.b20C)->bit5 = 0;
         ((struct Flags20C *)&enemy->flags.bytes.b20C)->bit6 = 0;
@@ -5181,7 +5181,7 @@ void finish_state(void *ctx, struct FieldObj *enemy, EnemyFn *state)
         enemy->flags.bits.savedSolidToBros = 0;
         enemy->boxHeight = 4;
     }
-    else if (sprite->unk2C > 0x3F)
+    else if (sprite->animTime > 0x3F)
     {
         enemy->boxHeight = 0xC;
     }
@@ -7013,7 +7013,7 @@ void enemy_switch_to_free_partner(struct Room *owner, struct FieldObj *ent, void
     u8 *tile;
     s32 rise = 0x180;
 
-    if (ent->sprite->unk2C <= 0x5F)
+    if (ent->sprite->animTime <= 0x5F)
         return;
     if (active_entry(owner, &idx) != 0)
         target = *(owner->entries + idx);

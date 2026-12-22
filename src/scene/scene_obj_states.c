@@ -57,7 +57,7 @@ void obj_spawn_part_chain(struct Actor *obj)
         companion->state = obj_place_at_owner_target;
         ((struct StageBits *)&companion->flags78)->hi3 = 1;
         chainObj = obj_spawn(obj->part, 0x40A9, obj->baseX / 0x100 - 0xE, obj->baseY / 0x100 - 1,
-                             obj->baseZ / 0x100 + 0x10, obj->sprite->mirror.bits.flip, 1);
+                             obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         companion->child = chainObj;
         sprite_set_action(chainObj, 0, 0, 0);
         chainObj->state = obj_layout_node_chain;
@@ -703,9 +703,9 @@ void obj_place_by_owner_kind(struct Actor *part)
     set_step_and_offsets(part, gNodeChainStepTable[kind], 0x50);
     part->part->unk124 = gNodeChainSceneScale[kind];
     sprite = part->sprite;
-    sprite->scale = gNodeChainSpriteScale[kind];
-    sprite->unk04 = gNodeChainSpriteScale[kind];
-    part->sprite->mirror.bits.flip = 1;
+    sprite->scaleY = gNodeChainSpriteScale[kind];
+    sprite->scaleX = gNodeChainSpriteScale[kind];
+    part->sprite->oam.bits.flipX = 1;
     part->paramA8 = 0;
     part->state = obj_phase_countdown;
 }
@@ -730,7 +730,7 @@ u32 obj_lookup_slot_or_place(struct Actor *part, struct Actor *hitter)
                       thrower->baseZ / 0x100 + 0x28, -1);
         set_step_and_offsets(part, gNodeChainStepTable[data->body.paramA8], 0x50);
         effect_spawn_at(0x2661, hitter->baseX / 0x100, hitter->baseY / 0x100, hitter->baseZ / 0x100, hitter);
-        part->sprite->mirror.bits.flip = 0;
+        part->sprite->oam.bits.flipX = 0;
         part->paramA8 = result;
         part->state = obj_phase_countdown;
     }
@@ -1762,7 +1762,7 @@ void obj_place_sprite_part(struct Actor *obj)
 
     item = (struct ListItem *)gWorld->slots[obj->param9C];
     part = (struct Actor *)&item->filler8;
-    item->sprite->mirror.bits.flip = ((struct ItemFlags110 *)item)->mirror;
+    item->sprite->oam.bits.flipX = ((struct ItemFlags110 *)item)->mirror;
     part->posX = item->targetX;
     part->posY = item->targetY;
     part->posZ = item->targetZ;

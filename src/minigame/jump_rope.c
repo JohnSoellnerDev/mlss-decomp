@@ -328,11 +328,11 @@ s32 *window_obj_setup(s32 *win, u16 layer, u16 charBlock, u16 screenBlock, u16 p
     find_or_alloc_obj_slots(2, 0x8001, 0, 0, 0, &slot, -1);
     prio = layer & 3;
     win[0] = (s32)create_obj_de4(2, 0x8003, 0, -1, -1, -1, -1);
-    ((struct Sprite *)win[0])->unk1F.bits.prio0 = prio;
-    ((struct Sprite *)win[0])->unkE = 0xFFFF;
+    ((struct Sprite *)win[0])->priority.bits.prio0 = prio;
+    ((struct Sprite *)win[0])->depth = 0xFFFF;
     win[1] = (s32)create_obj_de4(2, 0x8003, 0, -1, -1, -1, -1);
-    ((struct Sprite *)win[1])->unk1F.bits.prio0 = prio;
-    ((struct Sprite *)win[1])->unkE = -1;
+    ((struct Sprite *)win[1])->priority.bits.prio0 = prio;
+    ((struct Sprite *)win[1])->depth = -1;
     return win;
 }
 

@@ -93,7 +93,7 @@ void spawn_pending_child(struct Actor *body)
         child->posX += 0x2000;
         child->posZ += 0x2000;
         sprite_set_action(child, 5, 0, 0);
-        child->sprite->mirror.bits.flip = 0;
+        child->sprite->oam.bits.flipX = 0;
         sprite_set_action(body, 8, 0, 0);
         body->timer = childCount;
         body->paramA8 = 0x14;
@@ -609,7 +609,7 @@ void spawn_child_part(struct Actor *body)
             art--;
         }
         child = obj_spawn(body->part, art, body->baseX / 0x100 - 0xA, body->baseY / 0x100,
-                          body->baseZ / 0x100 + 0xD, spr->mirror.bits.flip, 1);
+                          body->baseZ / 0x100 + 0xD, spr->oam.bits.flipX, 1);
         body->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = body->flags77.bits.unk77_6;
@@ -951,7 +951,7 @@ void anim_by_sprite_key(struct Actor *body)
 {
     struct Sprite *sprite = body->sprite;
     /* object type: key16 with bank (b1E & 0xF) + 1 in bits 12-15 */
-    u32 type = sprite->key16 | ((((u32)sprite->b1E.byte << 28) >> 16) + 0x1000);
+    u32 type = sprite->spriteId | ((((u32)sprite->banks.byte << 28) >> 16) + 0x1000);
     struct Sprite *spr;
 
     if (type == 0x4018)

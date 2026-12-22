@@ -561,12 +561,12 @@ void slot_load_object(struct Owner *owner, u32 index)
 
     if (sprite != NULL)
     {
-        entry->spriteAttr0E = sprite->unkE;
+        entry->spriteAttr0E = sprite->depth;
         entry->spriteByte20 = sprite->animSpeed;
-        entry->spriteBits0 = sprite->unk1F.bits.prio0;
-        entry->spriteBits2 = sprite->unk1F.bits.prio1;
-        entry->spriteBits4 = sprite->unk1F.bits.prio2;
-        entry->spriteBits6 = sprite->unk1F.bits.prio3;
+        entry->spriteBits0 = sprite->priority.bits.prio0;
+        entry->spriteBits2 = sprite->priority.bits.prio1;
+        entry->spriteBits4 = sprite->priority.bits.prio2;
+        entry->spriteBits6 = sprite->priority.bits.prio3;
     }
     else
     {
@@ -588,12 +588,12 @@ void slot_store_object(struct Owner *owner, u32 idx)
     struct SlotObjectEntry *entry = (struct SlotObjectEntry *)((u8 *)*slots + (offset >> 18));
     struct Sprite *node = entry->obj;
 
-    node->unkE = entry->spriteAttr0E;
+    node->depth = entry->spriteAttr0E;
     node->animSpeed = entry->spriteByte20;
-    node->unk1F.bits.prio0 = entry->spriteBits0;
-    node->unk1F.bits.prio1 = entry->spriteBits2;
-    node->unk1F.bits.prio2 = entry->spriteBits4;
-    node->unk1F.bits.prio3 = entry->spriteBits6;
+    node->priority.bits.prio0 = entry->spriteBits0;
+    node->priority.bits.prio1 = entry->spriteBits2;
+    node->priority.bits.prio2 = entry->spriteBits4;
+    node->priority.bits.prio3 = entry->spriteBits6;
 }
 
 /* Called for a thread that may have reached the end of its script. Returns 0 while it hasn't, or when
@@ -994,21 +994,21 @@ u32 cmd_slot_value_by_kind(struct Owner *owner, u32 unused, u32 *args)
         obj = owner->list->slots[owner->unk24->cur9A0 - 1].obj;
         {
             u32 value = 0;
-            obj->unkE = value;
+            obj->depth = value;
         }
         break;
     case 3:
         obj = owner->list->slots[owner->unk24->cur9A0 - 1].obj;
         {
             u32 value = 0xF000;
-            obj->unkE = value;
+            obj->depth = value;
         }
         break;
     case 4:
         obj = owner->list->slots[owner->unk24->cur9A0 - 1].obj;
         {
             u32 value = 0x8000;
-            obj->unkE = value;
+            obj->depth = value;
         }
         break;
     }
@@ -1062,9 +1062,9 @@ u32 cmd_slot_op(struct Owner *owner, u32 unused, u32 *args)
         struct Sprite *obj = owner->list->slots[slot].obj;
         struct Sprite *src = owner->list->slots[*args].obj;
 
-        frames = src->unkE;
+        frames = src->depth;
         if (frames != 0)
-            obj->unkE = frames - 1;
+            obj->depth = frames - 1;
         break;
     }
     case 3:
@@ -1072,9 +1072,9 @@ u32 cmd_slot_op(struct Owner *owner, u32 unused, u32 *args)
         struct Sprite *obj = owner->list->slots[slot].obj;
         struct Sprite *src = owner->list->slots[*args].obj;
 
-        frames = src->unkE;
+        frames = src->depth;
         if (frames > 0xF000)
-            obj->unkE = frames + 1;
+            obj->depth = frames + 1;
         break;
     }
     case 4:
@@ -1085,8 +1085,8 @@ u32 cmd_slot_op(struct Owner *owner, u32 unused, u32 *args)
         struct Sprite *obj = owner->list->slots[slot].obj;
         u32 value = *args & 3;
 
-        obj->unk1F.bits.prio1 = value;
-        obj->unk1F.bits.prio0 = value;
+        obj->priority.bits.prio1 = value;
+        obj->priority.bits.prio0 = value;
         break;
     }
     }
@@ -1540,7 +1540,7 @@ u32 cmd_push_handle(struct Owner *owner, u32 unused, u32 *args)
  * flag. Returns 1. */
 u32 cmd_set_object_flags_list(struct Owner *owner, u32 unused, u32 *cmd)
 {
-    set_tween_anim((struct StatsCtx *)owner->list, cmd[0], owner->list->slots[cmd[0]].obj->unk24, cmd[1]);
+    set_tween_anim((struct StatsCtx *)owner->list, cmd[0], owner->list->slots[cmd[0]].obj->animCount, cmd[1]);
     sprite_set_flip(owner->list->slots[cmd[0]].obj, cmd[2]);
     owner->list->slots[cmd[0]].obj->flags.bits.hold = 1;
     return 1;

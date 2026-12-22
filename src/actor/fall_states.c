@@ -78,7 +78,7 @@ void move_states_obj_pose_active_spawn_child(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 37, obj->baseY / 0x100 - 1,
-                          obj->baseZ / 0x100 + 38, obj->sprite->mirror.bits.flip, 1);
+                          obj->baseZ / 0x100 + 38, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
@@ -139,7 +139,7 @@ void obj_timed_spawn_child(struct Actor *obj)
     {
         obj->paramA8 = obj->paramA8 - 1;
         child = obj_spawn(obj->part, 0x417E, obj->targetX, obj->targetY, obj->targetZ,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->flags.bits.bit0 = 1;
@@ -244,7 +244,7 @@ void obj_drop_land_spawn_child(struct Actor *obj)
     }
     // the last argument but one is the pose's mirror bit (PoseMirrorBits.mirror)
     child = obj_spawn(obj->part, 0x4138, obj->baseX / 0x100 - 0x25, obj->baseY / 0x100 - 1,
-                      obj->baseZ / 0x100 + 0x26, obj->sprite->mirror.bits.flip, 1);
+                      obj->baseZ / 0x100 + 0x26, obj->sprite->oam.bits.flipX, 1);
     child->child = obj->child;
     obj->child = child;
     ((struct Flags78Bits *)&child->flags78)->kind = 1;
@@ -340,12 +340,12 @@ void obj_fall_spawn_fx_then_finish(struct Actor *obj)
         obj_load_record(ghost, 0, obj->sprite->frame, NULL, zero);
         ((struct FxRec *)ghost)->unk0 = obj->sprite->x;
         ((struct FxRec *)ghost)->unk2 = obj->sprite->y;
-        ((struct FxRec *)ghost)->unkE = obj->sprite->unkE;
+        ((struct FxRec *)ghost)->unkE = obj->sprite->depth;
         ((struct FxBit12 *)ghost)->bit4 = 1;
-        ((struct FxBits1F *)ghost)->a = obj->sprite->unk1F.bits.prio0;
-        ((struct FxBits1F *)ghost)->b = obj->sprite->unk1F.bits.prio1;
-        ((struct FxBits1F *)ghost)->c = obj->sprite->unk1F.bits.prio2;
-        ((struct FxBits1F *)ghost)->d = obj->sprite->unk1F.bits.prio3;
+        ((struct FxBits1F *)ghost)->a = obj->sprite->priority.bits.prio0;
+        ((struct FxBits1F *)ghost)->b = obj->sprite->priority.bits.prio1;
+        ((struct FxBits1F *)ghost)->c = obj->sprite->priority.bits.prio2;
+        ((struct FxBits1F *)ghost)->d = obj->sprite->priority.bits.prio3;
         task = task_create_list_4c(fx_task_tick_release, ghost);
         task->timer = zero;
         task->unk18 = zero;
@@ -396,12 +396,12 @@ void obj_fall_spawn_fx_offscreen(struct Actor *obj)
         obj_load_record(ghost, 0, obj->sprite->frame, NULL, 0);
         ((struct FxRec *)ghost)->unk0 = obj->sprite->x;
         ((struct FxRec *)ghost)->unk2 = obj->sprite->y;
-        ((struct FxRec *)ghost)->unkE = obj->sprite->unkE;
+        ((struct FxRec *)ghost)->unkE = obj->sprite->depth;
         ((struct FxBit12 *)ghost)->bit4 = 1;
-        ((struct FxBits1F *)ghost)->a = obj->sprite->unk1F.bits.prio0;
-        ((struct FxBits1F *)ghost)->b = obj->sprite->unk1F.bits.prio1;
-        ((struct FxBits1F *)ghost)->c = obj->sprite->unk1F.bits.prio2;
-        ((struct FxBits1F *)ghost)->d = obj->sprite->unk1F.bits.prio3;
+        ((struct FxBits1F *)ghost)->a = obj->sprite->priority.bits.prio0;
+        ((struct FxBits1F *)ghost)->b = obj->sprite->priority.bits.prio1;
+        ((struct FxBits1F *)ghost)->c = obj->sprite->priority.bits.prio2;
+        ((struct FxBits1F *)ghost)->d = obj->sprite->priority.bits.prio3;
         // fx_task_tick_release frees it after 10 frames.
         task = task_create_list_4c(fx_task_tick_release, ghost);
         task->timer = 0;

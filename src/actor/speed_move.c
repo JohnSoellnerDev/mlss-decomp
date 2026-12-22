@@ -32,7 +32,7 @@ void spawn_child_and_arm(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         child = obj_spawn(obj->part, 0x40B5, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         child->drawDepth = obj->drawDepth - 1;
@@ -322,7 +322,7 @@ void spawn_child_and_place(struct Actor *obj)
         obj_detach_active(partner->sprite);
         /* bit 6 of pose->unk11: facing (mirrored) */
         child = obj_spawn(obj->part, 0x40B8, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->drawGroup = obj->drawGroup;
         zero = 0;
@@ -376,7 +376,7 @@ void timer_spawn_grandchild(struct Actor *obj)
         obj->paramA0 = 0x33;
         /* bit 6 of pose->unk11: facing (mirrored) */
         rider = obj_spawn(obj->part, 0x40BB, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child->child = rider;
         rider->drawGroup = obj->drawGroup;
         rider->drawDepth = obj->drawDepth + 10;
@@ -445,7 +445,7 @@ void obj_fall_and_split(struct Actor *obj)
         leftB->drawDepth = 0x7F;
         leftB->param9C = 0;
         leftB->paramA0 = 0x33;
-        leftB->sprite->unk04 = 0x80;
+        leftB->sprite->scaleX = 0x80;
         leftB->flags.bits.bit0 = 1;
         leftB->state = scroll_obj_out;
         leftB->flags77.bits.unk77_6 = 0;
@@ -464,7 +464,7 @@ void obj_fall_and_split(struct Actor *obj)
         rightB->param9C = 1;
         rightB->paramA0 = 0x33;
         rightB->state = scroll_obj_out;
-        rightB->sprite->unk04 = 0x80;
+        rightB->sprite->scaleX = 0x80;
         obj->state = anim_track_slot;
     }
 }

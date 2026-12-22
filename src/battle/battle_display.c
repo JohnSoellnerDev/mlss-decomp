@@ -3769,18 +3769,18 @@ void update_slot_display(u32 index)
     obj_load_record(rec, frame, -1, NULL, 0);
     rec->x = fig->unkD8 / 0x100 - 0xE;
     rec->y = (fig->unkDC - fig->unkE0) / 0x100 - 0x34;
-    rec->unk1F.bits.prio3 = 1;
-    rec->unk1F.bits.prio2 = 1;
-    rec->unk1F.bits.prio1 = 1;
-    rec->unk1F.bits.prio0 = 1;
+    rec->priority.bits.prio3 = 1;
+    rec->priority.bits.prio2 = 1;
+    rec->priority.bits.prio1 = 1;
+    rec->priority.bits.prio0 = 1;
     if ((fig->h11E & 0x300) != 0)
     {
-        rec->mirror.bits.mode = 1;
+        rec->oam.bits.objMode = 1;
     }
     storedState = (obj->unk16 >> 1) & 0xF;
     if (storedState == gWorld->stateByte)
     {
-        if (rec->unk04 == 0x100)
+        if (rec->scaleX == 0x100)
         {
             sprite_entry_update(rec);
             obj->fn = clear_slot_entry;
@@ -3793,8 +3793,8 @@ void update_slot_display(u32 index)
     }
     else
     {
-        rec->scale = 0x400;
-        rec->unk04 = 0x400;
+        rec->scaleY = 0x400;
+        rec->scaleX = 0x400;
         rec->flags.bits.hold = 1;
         obj->fn = step_slot_object;
     }
@@ -3840,7 +3840,7 @@ void clear_slot_entry(struct TaskNode *obj)
         {
             translucent = 0;
         }
-        sprite->mirror.bits.mode = translucent;
+        sprite->oam.bits.objMode = translucent;
         if (((struct Bits7E *)&fig->unk7E)->mode == 1)
         {
             return;
@@ -3879,12 +3879,12 @@ void step_slot_object(struct TaskNode *obj)
     else
     {
         child = obj->obj;
-        child->scale -= 0x40;
-        child->unk04 = child->scale;
-        if (child->scale <= 0x100)
+        child->scaleY -= 0x40;
+        child->scaleX = child->scaleY;
+        if (child->scaleY <= 0x100)
         {
-            child->scale = 0x100;
-            child->unk04 = 0x100;
+            child->scaleY = 0x100;
+            child->scaleX = 0x100;
             child->flags.bits.hold = 0;
             obj->fn = clear_slot_entry;
         }

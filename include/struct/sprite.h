@@ -6,15 +6,34 @@
 /* Sprite.flags: the animation has reached its end (SpriteFlagsBits.animDone) */
 #define SPRITE_ANIM_DONE 0x08
 
-/* Sprite.flags as bits */
+/* Sprite.oam: bits 10-13 go into attribute 0 of every part as they are */
+struct SpriteOamBits
+{
+    u16 sizeFixed : 1; /* the tiles take vramSize bytes, not gfx.tileCount tiles */
+    u16 affineSlot : 5; /* first affine matrix used this frame */
+    u16 affineCount : 4; /* affine matrices used this frame */
+    u16 objMode : 2; /* 1: semi-transparent */
+    u16 mosaic : 1;
+    u16 colors256 : 1;
+    u16 flipX : 1; /* flipped horizontally */
+    u16 flipY : 1; /* flipped vertically */
+} __attribute__((packed, aligned(2)));
+
+union SpriteOam
+{
+    u16 half;
+    u8 bytes[2];
+    struct SpriteOamBits bits;
+} __attribute__((packed, aligned(2)));
+
 struct SpriteFlagsBits
 {
     u8 unused0 : 1;
     u8 mode : 2; /* at the animation's end: 0 loop, 1 hold the last frame, 2 stop */
     u8 animDone : 1; /* set when the animation has reached its end */
     u8 hold : 1; /* freezes the animation on its current frame */
-    u8 refresh : 1; /* queued for a sprite refresh (OBJ_FLAG_REFRESH) */
-    u8 tiles : 2; /* 0, or gSys.oamSwap + 1 once the tile data is in place (obj_load_record) */
+    u8 refresh : 1; /* not in the object list: obj_queue_update puts it back */
+    u8 tilesReady : 2; /* 0, or gSys.oamSwap + 1 once the tile data is in place (obj_load_record) */
 } __attribute__((packed));
 
 union SpriteFlagsByte
@@ -23,45 +42,12 @@ union SpriteFlagsByte
     struct SpriteFlagsBits bits;
 } __attribute__((packed));
 
-/* Sprite.unk10 as bits (obj_list_pass_0a8c also reads it with the next byte as a halfword: bits 6-9
- * the count of palette slots used) */
-struct SpriteUnk10Bits
-{
-    u8 b0 : 1;
-    u8 pal : 5; /* OBJ palette slot */
-    u8 unused6 : 2;
-} __attribute__((packed));
-
-union SpriteUnk10Byte
-{
-    u8 byte;
-    struct SpriteUnk10Bits bits;
-} __attribute__((packed));
-
-/* Sprite.mirror as bits */
-struct SpriteFlipBits
-{
-    u8 unused0 : 2;
-    u8 mode : 2;
-    u8 bit4 : 1;
-    u8 tableBit : 1; /* bit 7 of byte 6 of the record table (obj_load_record) */
-    u8 flip : 1; /* flipped horizontally */
-    u8 vflip : 1; /* flipped vertically */
-} __attribute__((packed));
-
-union SpriteFlipByte
-{
-    u8 byte;
-    struct SpriteFlipBits bits;
-} __attribute__((packed));
-
-/* Sprite.flags13 as bits */
 struct SpriteFlags13Bits
 {
-    u8 slots : 2; /* 0, or gSys.oamSwap + 1 when the palette and tile slots were filled */
-    u8 ownsBlock48 : 1; /* the sprite allocated block48 itself (OBJ_OWNS_BLOCK48) */
-    u8 ownsBlock44 : 1; /* the sprite allocated block44 itself (OBJ_OWNS_BLOCK44) */
-    u8 palette : 4;
+    u8 palReady : 2; /* 0, or gSys.oamSwap + 1 when the palette slots were filled */
+    u8 ownsTiles : 1; /* the sprite allocated tileJob itself and frees it */
+    u8 ownsTileMap : 1; /* the same for tileMap */
+    u8 paletteCount : 4;
 } __attribute__((packed));
 
 union SpriteFlags13Byte
@@ -70,7 +56,7 @@ union SpriteFlags13Byte
     struct SpriteFlags13Bits bits;
 } __attribute__((packed));
 
-/* Sprite.unk1F as bits: the four 2-bit priorities */
+/* The four 2-bit OAM priorities; each part picks one of them. */
 struct SpritePrioBits
 {
     u8 prio0 : 2;
@@ -85,11 +71,10 @@ union SpritePrioByte
     struct SpritePrioBits bits;
 } __attribute__((packed));
 
-/* Sprite.b1E as bits */
 struct SpriteBankBits
 {
-    u8 tileBank : 4; /* bank of the tile data */
-    u8 partBank : 4; /* bank of the parts */
+    u8 bank : 4; /* of spriteId, tilesId and animSetId */
+    u8 paletteBank : 4; /* of paletteId */
 } __attribute__((packed));
 
 union SpriteBankByte
@@ -98,78 +83,75 @@ union SpriteBankByte
     struct SpriteBankBits bits;
 } __attribute__((packed));
 
-/* Sprite.flags29 as bits */
-struct SpriteFlags29Bits
+struct SpriteGfxBits
 {
-    u8 unused0 : 1;
-    u8 bit1 : 1;
-    u8 sharesRange : 1; /* shares another sprite's tile range (obj_list_pass_0a8c) */
-    u8 sharesPal : 1; /* shares another sprite's palette */
-    u8 unused4 : 1;
-    u8 bit5 : 1;
-    u8 unused6 : 2;
-} __attribute__((packed));
+    u16 tileCount : 9;
+    u16 callAlways : 1; /* run callback every step, not only at the animation's end */
+    u16 sharesTiles : 1; /* uses the VRAM tiles of another sprite with the same cell */
+    u16 sharesAffine : 1; /* uses the affine matrices of another sprite */
+    u16 ownPalette : 1; /* never shares its palette slots */
+    u16 unpackNow : 1; /* unpack the tiles at once, not in the frame task */
+    u16 loaded : 1; /* has an animation (obj_load_record): it is drawn */
+    u16 noDoubleSize : 1; /* a rotation alone does not need the double-size affine mode */
+} __attribute__((packed, aligned(2)));
 
-union SpriteFlags29Byte
+union SpriteGfx
 {
-    u8 byte;
-    struct SpriteFlags29Bits bits;
-} __attribute__((packed));
+    u16 half;
+    u8 bytes[2];
+    struct SpriteGfxBits bits;
+} __attribute__((packed, aligned(2)));
 
-/* A sprite: one 0x6C-byte entry of the object list (gObjLists), made by create_obj_de4: its screen
- * position and affine values, tiles and palette slots, animation, OAM nodes and list links. */
+/* A sprite (made by create_obj_de4, listed in gObjLists): its screen position and affine values, tiles and
+ * palette slots, animation, OAM nodes and list links. Scales are 8.8 fixed point, 0x100 = normal size. */
 struct Sprite
 {
-    s16 x; /* screen x */
-    s16 y; /* screen y */
-    s16 unk04; /* the four affine values, 0x100 = 1.0 (create_obj_de4) */
-    s16 scale; /* 0x100 is normal size */
-    s16 unk08;
-    s16 unk0A;
-    s16 rotation;
-    u16 unkE;
-    union SpriteUnk10Byte unk10;
-    union SpriteFlipByte mirror;
+    s16 x; /* on the screen, in pixels */
+    s16 y;
+    s16 scaleX; /* applied before the rotation */
+    s16 scaleY;
+    s16 stretchX; /* applied after the rotation */
+    s16 stretchY;
+    s16 rotation; /* 0x10000 = a full turn */
+    u16 depth; /* draw order among sprites of the same priority: lower is in front */
+    union SpriteOam oam;
     union SpriteFlagsByte flags;
     union SpriteFlags13Byte flags13;
-    u16 slotMask;
-    u16 key16;
-    u16 unk18;
-    u16 unk1A;
-    u16 unk1C;
-    union SpriteBankByte b1E;
-    union SpritePrioByte unk1F; /* attribute byte */
-    s8 animSpeed; /* 0x10 = normal */
-    u8 anim; /* current animation (set by obj_load_record) */
-    u8 unk22;
+    u16 palMask; /* bit n: uses OBJ palette n */
+    u16 spriteId; /* entry of the bank's sprite table, which names the next three; 0xFFFF: none */
+    u16 tilesId;
+    u16 animSetId;
+    u16 paletteId;
+    union SpriteBankByte banks;
+    union SpritePrioByte priority;
+    s8 animSpeed; /* 0x10 = normal, negative = backwards */
+    u8 anim; /* current animation of the set (obj_load_record) */
+    u8 cell; /* the picture the current frame shows */
     u8 frame; /* current frame of the animation */
-    u8 unk24;
-    u8 unk25;
-    u8 byte26;
+    u8 animCount; /* animations in the set */
+    u8 frameCount; /* frames of the current animation */
+    u8 maxParts; /* most parts any cell has */
     u8 byte27;
-    u8 byte28;
-    union SpriteFlags29Byte flags29;
-    s16 unk2A;
-    s16 unk2C;
-    u16 rangeStart;
-    u16 rangeLen;
+    union SpriteGfx gfx;
+    s16 frameTime; /* time left on the frame, 0x10 per screen frame at normal speed */
+    s16 animTime; /* time since the animation started */
+    u16 vramOffset; /* of its tiles in OBJ VRAM */
+    u16 vramSize;
     u8 filler32[0x34 - 0x32];
-    struct OamNode *ring;
-    u8 *unk38;
-    u8 *table3C;
-    u8 *result40;
-    u8 *block44;
-    u32 *block48;
-    u8 *block4C;
-    u8 *block50;
-    u16 *unk54;
-    u8 *unk58;
-    void (*callback5C)(); /* called by sprite_step_e6a0 with the sprite and data60 */
-    s32 data60;
+    struct OamNode *oamNodes; /* its first entry in the frame's OAM list */
+    u8 *animSet;
+    u8 *animData; /* the current animation: frame count, then cell and duration of each frame */
+    u8 *cellData; /* the parts of the current cell */
+    u8 *tileMap; /* where each cell's tiles went (decode_e400): 1 once it is filled */
+    u32 *tileJob; /* unpacking of the tiles: 1 while pending, source, destination */
+    u8 *tiles;
+    u8 *packedTiles; /* NULL once they are unpacked */
+    u16 *palettes;
+    u8 *dmaList; /* the tiles the last frame asked to copy */
+    void (*callback)(); /* called by sprite_step_e6a0 with the sprite and callbackArg */
+    s32 callbackArg;
     struct Sprite *prev;
     struct Sprite *next;
-    u8 filler6C[0xBA - 0x6C];
-    u16 unkBA;
 };
 
 #endif // GUARD_STRUCT_SPRITE_H

@@ -82,7 +82,7 @@ void hero_b_active_anim_pair(struct Actor *body)
         if (ACTOR_ACTIVE(body_a))
         {
             sprite_set_action(body_a, 0, -1, 0);
-            body_a->sprite->mirror.bits.flip = 0;
+            body_a->sprite->oam.bits.flipX = 0;
             body_a->sprite->flags.bits.mode = 0;
         }
         body->state = hero_b_anim_a_and_rate;
@@ -519,7 +519,7 @@ void hero_pair_place_and_finish(struct Actor *body)
                 span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -560,7 +560,7 @@ void hero_pair_place_and_finish(struct Actor *body)
                 span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -644,7 +644,7 @@ void hero_a_step_c2850(struct Actor *body)
     zero = 0;
     full = 0x4000;
     state_stack_advance_progress(heroA);
-    heroA->sprite->scale = 0x110 - heroA->progress / 0x40;
+    heroA->sprite->scaleY = 0x110 - heroA->progress / 0x40;
 
     if (gWorld->mode.bits.hi2 == 0)
         goto flags;
@@ -741,7 +741,7 @@ after_zero:
 flags:
     if ((heroA->flags.byte & ACTOR_MOTION_DONE) == 0)
         return;
-    heroA->sprite->scale = 0x100;
+    heroA->sprite->scaleY = 0x100;
     if (ACTOR_ACTIVE(heroA))
     {
         sprite_set_action(heroA, 2, 0x2034, 0);
@@ -1028,7 +1028,7 @@ void hero_pair_place_and_finish_alt(struct Actor *body)
                 span = &HERO_WORK(body_a)->span.a;
                 if (!(span[0] < span[1]))
                     mirror = 1;
-                sprite->mirror.bits.flip = mirror;
+                sprite->oam.bits.flipX = mirror;
             }
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -1059,7 +1059,7 @@ void hero_pair_place_and_finish_alt(struct Actor *body)
                 span = &HERO_WORK(body_b)->span.a;
                 if (!(span[0] < span[1]))
                     mirror = 1;
-                sprite->mirror.bits.flip = mirror;
+                sprite->oam.bits.flipX = mirror;
             }
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -1082,7 +1082,7 @@ void hero_pair_mode_and_ready_anims(struct Actor *body)
     gWorld->mode.bits.hi2 = 3;
     body_a = &gWorld->slots[HERO_SLOT_A]->body;
     body_b = &gWorld->slots[HERO_SLOT_B]->body;
-    body_a->sprite->scale = 0x100;
+    body_a->sprite->scaleY = 0x100;
     if (ACTOR_ACTIVE(body_a))
     {
         sprite_set_action(body_a, 3, 0x2034, 0);
@@ -1355,7 +1355,7 @@ void hero_pair_place_and_finish_alt2(struct Actor *body)
                 span = &HERO_WORK(body_a)->span.a;
                 if (span[0] >= span[1])
                     mirror = 1;
-                sprite->mirror.bits.flip = mirror;
+                sprite->oam.bits.flipX = mirror;
             }
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -1388,7 +1388,7 @@ void hero_pair_place_and_finish_alt2(struct Actor *body)
                 span = &HERO_WORK(body_b)->span.a;
                 if (span[0] >= span[1])
                     mirror = 1;
-                sprite->mirror.bits.flip = mirror;
+                sprite->oam.bits.flipX = mirror;
             }
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -1831,7 +1831,7 @@ void hero_pair_place_and_finish_alt3(struct Actor *body)
             walk = &HERO_WORK(body_a)->span;
             if (walk->a >= walk->b)
                 face_left = 1;
-            sprite->mirror.bits.flip = face_left;
+            sprite->oam.bits.flipX = face_left;
             body_a->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(body_a))
@@ -1859,7 +1859,7 @@ void hero_pair_place_and_finish_alt3(struct Actor *body)
             walk = &HERO_WORK(body_b)->span;
             if (walk->a >= walk->b)
                 face_left = 1;
-            sprite->mirror.bits.flip = face_left;
+            sprite->oam.bits.flipX = face_left;
             body_b->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(body_b))
@@ -2343,7 +2343,7 @@ void jitter_place_a_hero_pair_place_both_finish(struct Actor *body)
                 span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -2384,7 +2384,7 @@ void jitter_place_a_hero_pair_place_both_finish(struct Actor *body)
                 span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -2738,7 +2738,7 @@ void hero_pair_b_advance_place_finish(struct Actor *body)
                 span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -2777,7 +2777,7 @@ void hero_pair_b_advance_place_finish(struct Actor *body)
                 span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -3297,7 +3297,7 @@ void jitter_place_a_hero_pair_place_both_finish_alt(struct Actor *body)
                 span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -3338,7 +3338,7 @@ void jitter_place_a_hero_pair_place_both_finish_alt(struct Actor *body)
                 span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_b->sprite->flags.bits.mode = 0;
         }

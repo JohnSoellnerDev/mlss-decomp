@@ -129,7 +129,7 @@ void spawn_child_4046(struct Actor *obj)
         sprite_set_action(obj, 7, 0, 0);
         effect_spawn_at(0x2503, obj->baseX / 0x100, obj->baseY / 0x100 + 5, obj->baseZ / 0x100, obj);
         child = obj_spawn(obj->part, 0x4046, obj->part->targetX / 0x100 - 72, obj->part->targetY / 0x100 + 2,
-                          obj->part->targetH / 0x100, obj->sprite->mirror.bits.flip, 1);
+                          obj->part->targetH / 0x100, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->flags.bits.bit0 = 1;
@@ -188,7 +188,7 @@ void spawn_child_4048_aim(struct Actor *obj)
         place_effect_at_base(obj, 0x2539);
         child =
             obj_spawn(obj->part, 0x4048, obj->part->targetX / 0x100 - 0x10, obj->part->targetY / 0x100 + 8,
-                      obj->part->targetH / 0x100 + 0x10, obj->sprite->mirror.bits.flip, 1);
+                      obj->part->targetH / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(child, 2, 0, 0);
         child->child = obj->child;
         obj->child = child;
@@ -295,15 +295,15 @@ u32 anim_sets_spawn_random_child(struct Actor *obj, u32 lastKindArg)
     {
     case 0:
         child = obj_spawn(obj->part, 0x404A, obj->part->targetX / 0x100 + 0x40, obj->part->targetY / 0x100,
-                          obj->part->targetH / 0x100 + 0xA0, obj->sprite->mirror.bits.flip, 1);
+                          obj->part->targetH / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
         break;
     case 1:
         child = obj_spawn(obj->part, 0x404B, obj->part->targetX / 0x100 + 0x40, obj->part->targetY / 0x100,
-                          obj->part->targetH / 0x100 + 0xA0, obj->sprite->mirror.bits.flip, kind);
+                          obj->part->targetH / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, kind);
         break;
     default:
         child = obj_spawn(obj->part, 0x404C, obj->part->targetX / 0x100 + 0x40, obj->part->targetY / 0x100,
-                          obj->part->targetH / 0x100 + 0xA0, obj->sprite->mirror.bits.flip, 1);
+                          obj->part->targetH / 0x100 + 0xA0, obj->sprite->oam.bits.flipX, 1);
         break;
     }
     child->child = obj->child;
@@ -490,7 +490,7 @@ void spawn_child_4049_move(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         child = obj_spawn(obj->part, 0x4049, obj->part->targetX / 0x100, obj->part->targetY / 0x100,
-                          obj->part->targetH / 0x100, obj->sprite->mirror.bits.flip, 1);
+                          obj->part->targetH / 0x100, obj->sprite->oam.bits.flipX, 1);
         child->child = obj->child;
         obj->child = child;
         child->flags78 = (child->flags78 & 0x1F) | 0x20;

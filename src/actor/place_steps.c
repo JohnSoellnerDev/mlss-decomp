@@ -114,13 +114,13 @@ void spawn_phase_child(struct Actor *obj)
             if (obj->dy != 0)
             {
                 child = obj_spawn(obj->part, 0x4053, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
-                                  obj->baseZ / 0x100, obj->sprite->mirror.bits.flip, 1);
+                                  obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->param9C = 1;
             }
             else
             {
                 child = obj_spawn(obj->part, 0x4051, obj->baseX / 0x100 - 0x1D, obj->baseY / 0x100 - 6,
-                                  obj->baseZ / 0x100, obj->sprite->mirror.bits.flip, 1);
+                                  obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->param9C = 0;
                 heightBias = 0xC00;
             }
@@ -153,13 +153,13 @@ void spawn_phase_child(struct Actor *obj)
             if (obj->dy != 0)
             {
                 child = obj_spawn(obj->part, 0x4054, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
-                                  obj->baseZ / 0x100, obj->sprite->mirror.bits.flip, 1);
+                                  obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->param9C = 1;
             }
             else
             {
                 child = obj_spawn(obj->part, 0x4052, obj->baseX / 0x100, obj->baseY / 0x100 + 3,
-                                  obj->baseZ / 0x100, obj->sprite->mirror.bits.flip, 1);
+                                  obj->baseZ / 0x100, obj->sprite->oam.bits.flipX, 1);
                 child->param9C = 0;
                 heightBias = 0xC00;
             }
@@ -433,7 +433,7 @@ void place_steps_spawn_random_child(struct Actor *obj)
     child->targetZ = 0x200;
     child->param9C = kind;
     child->sprite->rotation = child->paramA0 = zero;
-    child->sprite->unk04 = child->sprite->scale = child->paramA4 = 0x100;
+    child->sprite->scaleX = child->sprite->scaleY = child->paramA4 = 0x100;
 }
 
 /*
@@ -1015,7 +1015,7 @@ void shrink_then_finish(struct Actor *obj)
     {
         obj->paramA4 -= 8;
         pose = obj->sprite;
-        pose->unk04 = pose->scale = obj->paramA4;
+        pose->scaleX = pose->scaleY = obj->paramA4;
     }
     if (obj->motionLeft == 0)
     {

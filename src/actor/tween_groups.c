@@ -1756,8 +1756,8 @@ void obj_create_sprite_14(struct GroupObj *obj, u32 bank, u32 spriteIndex, u32 w
     obj->unk14 = create_obj_de4(bank, spriteIndex, withSize, -1, -1, -1, -1);
     obj_load_record(obj->unk14, recordId, -1, NULL, 0);
     sprite_update_cd0(obj->unk14);
-    ((struct Sprite *)obj->unk14)->unk1F.bits.prio0 = prio & 3;
-    ((struct Sprite *)obj->unk14)->unkE = 0xFFFF;
+    ((struct Sprite *)obj->unk14)->priority.bits.prio0 = prio & 3;
+    ((struct Sprite *)obj->unk14)->depth = 0xFFFF;
 }
 
 void obj_create_sprite_10(struct GroupObj *obj, u32 bank, u32 index, u32 withSize, u32 anim, u32 prio)
@@ -1769,12 +1769,12 @@ void obj_create_sprite_10(struct GroupObj *obj, u32 bank, u32 index, u32 withSiz
     obj->unk10 = create_obj_de4(bank, index, withSize, -1, -1, -1, -1);
     obj_load_record(obj->unk10, anim, -1, NULL, 0);
     sprite_update_cd0(obj->unk10);
-    bits = (struct Prio4Bits *)&((struct Sprite *)obj->unk10)->unk1F.byte;
+    bits = (struct Prio4Bits *)&((struct Sprite *)obj->unk10)->priority.byte;
     bits->f6 = prio;
     bits->f4 = prio;
     bits->f2 = prio;
     bits->f0 = prio;
-    ((struct Sprite *)obj->unk10)->unkE = 0;
+    ((struct Sprite *)obj->unk10)->depth = 0;
     obj->unk14 = NULL;
 }
 

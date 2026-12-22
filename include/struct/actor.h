@@ -50,8 +50,7 @@ struct OamNode;
 struct Actor
 {
     struct Actor *next; /* next entry when listed in World.nodes */
-    /* its entry in the draw list; actors placed by place_part_sprite keep their routine here */
-    struct DrawNode *node;
+    struct DrawNode *node; /* its entry in the draw list */
     struct Sprite *sprite;
     /* list of extra sprite parts (each node starts with its next pointer); given back on release */
     struct SpriteNode *nodes;

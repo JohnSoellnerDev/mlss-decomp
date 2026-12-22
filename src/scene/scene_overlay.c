@@ -1125,9 +1125,9 @@ struct MapScene *scene_start_task(struct MapScene *obj, u32 prio, u8 *tag, u32 m
         obj_load_record(obj->sprites[5], 0, 0, NULL, 0);
         obj->sprites[5]->x = 0x78;
         obj->sprites[5]->y = 0;
-        obj->sprites[5]->unk1F.bits.prio0 = 0;
-        obj->sprites[5]->unk1F.bits.prio1 = 1;
-        obj->sprites[5]->unkE = 2;
+        obj->sprites[5]->priority.bits.prio0 = 0;
+        obj->sprites[5]->priority.bits.prio1 = 1;
+        obj->sprites[5]->depth = 2;
         sprite_update_cd0(obj->sprites[5]);
     }
     else
@@ -1177,18 +1177,18 @@ void scene_reset_sprites(struct MapScene *obj)
     obj_load_record(obj->sprites[8], 0, 0, NULL, 0);
     obj->sprites[8]->x = 0x79;
     obj->sprites[8]->y = 0x50;
-    obj->sprites[8]->unk04 = 0x100;
-    obj->sprites[8]->scale = 0x100;
-    obj->sprites[8]->unk1F.bits.prio0 = 0;
-    obj->sprites[8]->unk1F.bits.prio1 = 0;
-    obj->sprites[8]->unkE = 2;
+    obj->sprites[8]->scaleX = 0x100;
+    obj->sprites[8]->scaleY = 0x100;
+    obj->sprites[8]->priority.bits.prio0 = 0;
+    obj->sprites[8]->priority.bits.prio1 = 0;
+    obj->sprites[8]->depth = 2;
     sprite_update_cd0(obj->sprites[8]);
     obj_load_record(obj->sprites[5], 2, 0, NULL, 0);
     obj->sprites[5]->x = 0x78;
     obj->sprites[5]->y = 0x8C;
-    obj->sprites[5]->unk1F.bits.prio0 = 0;
-    obj->sprites[5]->unk1F.bits.prio1 = 1;
-    obj->sprites[5]->unkE = 2;
+    obj->sprites[5]->priority.bits.prio0 = 0;
+    obj->sprites[5]->priority.bits.prio1 = 1;
+    obj->sprites[5]->depth = 2;
     {
         obj->sprites[5]->flags.bits.hold = 1;
     }
@@ -1247,24 +1247,24 @@ void map_obj_draw_obj_setup_sprites(struct MapScene *obj, u32 count)
     obj_load_record(obj->sprites[8], 0, 0, NULL, 0);
     obj->sprites[8]->x = 0x79;
     obj->sprites[8]->y = 0x50;
-    obj->sprites[8]->unk04 = 0x100;
-    obj->sprites[8]->scale = 0x100;
-    obj->sprites[8]->unk1F.bits.prio0 = 0;
-    obj->sprites[8]->unk1F.bits.prio1 = 0;
-    obj->sprites[8]->unkE = 2;
+    obj->sprites[8]->scaleX = 0x100;
+    obj->sprites[8]->scaleY = 0x100;
+    obj->sprites[8]->priority.bits.prio0 = 0;
+    obj->sprites[8]->priority.bits.prio1 = 0;
+    obj->sprites[8]->depth = 2;
     sprite_update_cd0(obj->sprites[8]);
     obj_load_record(obj->sprites[5], 4, 0, NULL, 0);
     obj->sprites[5]->x = 0x40;
     obj->sprites[5]->y = 0x8C;
-    obj->sprites[5]->unk1F.bits.prio0 = 0;
-    obj->sprites[5]->unk1F.bits.prio1 = 1;
-    obj->sprites[5]->unkE = 2;
+    obj->sprites[5]->priority.bits.prio0 = 0;
+    obj->sprites[5]->priority.bits.prio1 = 1;
+    obj->sprites[5]->depth = 2;
     sprite_update_cd0(obj->sprites[5]);
     obj_load_record(obj->sprites[7], ((count - 1) * 3) + 1, 0, NULL, 0);
     obj->sprites[7]->x = 0x40;
     obj->sprites[7]->y = 0x8C;
-    obj->sprites[7]->unk1F.bits.prio0 = 1;
-    obj->sprites[7]->unkE = 1;
+    obj->sprites[7]->priority.bits.prio0 = 1;
+    obj->sprites[7]->depth = 1;
     sprite_update_cd0(obj->sprites[7]);
     obj->menuAnim = 1;
     gBgRequestPtr->win0On = 1;
@@ -1464,11 +1464,11 @@ void map_scene_update(struct MapScene *obj)
                             obj_load_record(obj->sprites[8], 0, 0, NULL, 0);
                             obj->sprites[8]->x = 0x79;
                             obj->sprites[8]->y = 0x92;
-                            obj->sprites[8]->unk04 = 0x33;
-                            obj->sprites[8]->scale = 0x33;
-                            obj->sprites[8]->unk1F.bits.prio0 = 1;
-                            obj->sprites[8]->unk1F.bits.prio1 = 1;
-                            obj->sprites[8]->unkE = 0;
+                            obj->sprites[8]->scaleX = 0x33;
+                            obj->sprites[8]->scaleY = 0x33;
+                            obj->sprites[8]->priority.bits.prio0 = 1;
+                            obj->sprites[8]->priority.bits.prio1 = 1;
+                            obj->sprites[8]->depth = 0;
                             sprite_update_cd0(obj->sprites[8]);
                             obj->parts[2] = 0;
                             break;
@@ -1480,11 +1480,11 @@ void map_scene_update(struct MapScene *obj)
                             obj_load_record(obj->sprites[6], 0, 0, NULL, 0);
                             obj->sprites[6]->x = 0x76;
                             obj->sprites[6]->y = 0x8F;
-                            obj->sprites[6]->unk04 = 0x33;
-                            obj->sprites[6]->scale = 0x33;
-                            obj->sprites[6]->unk1F.bits.prio0 = 1;
-                            obj->sprites[6]->unk1F.bits.prio1 = 1;
-                            obj->sprites[6]->unkE = 0;
+                            obj->sprites[6]->scaleX = 0x33;
+                            obj->sprites[6]->scaleY = 0x33;
+                            obj->sprites[6]->priority.bits.prio0 = 1;
+                            obj->sprites[6]->priority.bits.prio1 = 1;
+                            obj->sprites[6]->depth = 0;
                             sprite_update_cd0(obj->sprites[6]);
                             obj->parts[3] = 0;
                             break;
@@ -1577,8 +1577,8 @@ void map_scene_update(struct MapScene *obj)
                     break;
                 }
                 obj->sprites[8]->y = obj->tweens[1].y / 256;
-                obj->sprites[8]->unk04 = obj->tweens[1].scaleX;
-                obj->sprites[8]->scale = obj->tweens[1].scaleY;
+                obj->sprites[8]->scaleX = obj->tweens[1].scaleX;
+                obj->sprites[8]->scaleY = obj->tweens[1].scaleY;
                 break;
             case 3:
                 switch (obj->parts[3])
@@ -1587,7 +1587,7 @@ void map_scene_update(struct MapScene *obj)
                     obj->tweens[2].t -= 0x62;
                     if (obj->tweens[2].t < 0)
                     {
-                        struct Lo4Bits *f = (struct Lo4Bits *)&obj->sprites[6]->unk1F.byte;
+                        struct Lo4Bits *f = (struct Lo4Bits *)&obj->sprites[6]->priority.byte;
 
                         f->b23 = 0;
                         f->lo2 = 0;
@@ -1615,8 +1615,8 @@ void map_scene_update(struct MapScene *obj)
                     break;
                 }
                 obj->sprites[6]->y = obj->tweens[2].y / 256;
-                obj->sprites[6]->unk04 = obj->tweens[2].scaleX;
-                obj->sprites[6]->scale = obj->tweens[2].scaleY;
+                obj->sprites[6]->scaleX = obj->tweens[2].scaleX;
+                obj->sprites[6]->scaleY = obj->tweens[2].scaleY;
                 break;
             }
         }
@@ -1654,9 +1654,9 @@ void map_scene_update(struct MapScene *obj)
             obj_load_record(obj->sprites[0], 0, 0, NULL, 0);
             obj->sprites[0]->x = 0x78;
             obj->sprites[0]->y = 0x78;
-            obj->sprites[0]->unk1F.bits.prio0 = 0;
-            obj->sprites[0]->unk1F.bits.prio1 = 0;
-            obj->sprites[0]->unkE = 0;
+            obj->sprites[0]->priority.bits.prio0 = 0;
+            obj->sprites[0]->priority.bits.prio1 = 0;
+            obj->sprites[0]->depth = 0;
             sprite_update_cd0(obj->sprites[0]);
             obj->task.state = 3;
         }
@@ -1713,9 +1713,9 @@ void map_scene_update(struct MapScene *obj)
                             obj_load_record(obj->sprites[1], 0xB, 0, NULL, 0);
                             obj->sprites[1]->x = 0x40;
                             obj->sprites[1]->y = 0x82;
-                            obj->sprites[1]->unk1F.bits.prio0 = 0;
-                            obj->sprites[1]->unk1F.bits.prio1 = 0;
-                            obj->sprites[1]->unkE = 0;
+                            obj->sprites[1]->priority.bits.prio0 = 0;
+                            obj->sprites[1]->priority.bits.prio1 = 0;
+                            obj->sprites[1]->depth = 0;
                             sprite_update_cd0(obj->sprites[1]);
                             obj->parts[5] = 0;
                         }
@@ -1781,8 +1781,8 @@ void map_scene_update(struct MapScene *obj)
                         obj_load_record(obj->sprites[7], 0, 0, NULL, 0);
                         obj->sprites[7]->x = 0x40;
                         obj->sprites[7]->y = 0x8C;
-                        obj->sprites[7]->unk1F.bits.prio0 = 1;
-                        obj->sprites[7]->unkE = 1;
+                        obj->sprites[7]->priority.bits.prio0 = 1;
+                        obj->sprites[7]->depth = 1;
                         sprite_update_cd0(obj->sprites[7]);
                         obj->menuAnim = 0;
                         gBgRequestPtr->win0On = 1;

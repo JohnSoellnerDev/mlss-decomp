@@ -1013,10 +1013,10 @@ void state_figure_jump_start(struct ResultOwner *owner)
     fig->targetY = dy + fig->posY;
     fig->targetZ = dh + fig->z;
     ((struct FigureFlags81 *)fig)->bit0 = 1;
-    fig->link->unk1F.bits.prio0 = 0;
-    fig->link->unk1F.bits.prio1 = 0;
-    fig->link->unk1F.bits.prio2 = 0;
-    fig->link->unk1F.bits.prio3 = 0;
+    fig->link->priority.bits.prio0 = 0;
+    fig->link->priority.bits.prio1 = 0;
+    fig->link->priority.bits.prio2 = 0;
+    fig->link->priority.bits.prio3 = 0;
     artMember0 = 0x2003;
     artMember1 = 0x2050;
     if (fig != NULL && (fig->ctrl & 6) == 2)
@@ -1402,7 +1402,7 @@ void state_slide_back(struct ResultOwner *owner)
         owner->fig->x += -0x300;
         world = gWorld;
         ((struct Widget *)world->marker368)->unk0 -= 3;
-        ((struct Widget *)world->digitObj)->unk12 -= 3;
+        world->digitObj->unk12 -= 3;
         world->obj36C->unk0 -= 3;
         owner->timer -= 3;
         owner->state = state_create_result_entries;
@@ -1427,7 +1427,7 @@ void state_create_result_entries(struct ResultOwner *owner)
     fig->x += -0x300;
     world = gWorld;
     ((struct Widget *)world->marker368)->unk0 -= 3;
-    ((struct Widget *)world->digitObj)->unk12 -= 3;
+    world->digitObj->unk12 -= 3;
     world->obj36C->unk0 -= 3;
     gBg3HOfsShadow += 3;
     owner->timer -= 3;
@@ -1438,7 +1438,7 @@ void state_create_result_entries(struct ResultOwner *owner)
     {
         fig->x -= overshoot << 8;
         ((struct Widget *)world->marker368)->unk0 -= overshoot;
-        ((struct Widget *)world->digitObj)->unk12 -= overshoot;
+        world->digitObj->unk12 -= overshoot;
         world->obj36C->unk0 -= overshoot;
         gBg3HOfsShadow += overshoot;
         owner->timer -= overshoot;
@@ -1585,10 +1585,10 @@ void state_hero_entry_timeline(struct ResultOwner *owner)
         arrows = (struct ResultOwner *)obj_spawn(NULL, 0x401F, (s16)obj_last_x(gWorld->focus24C) + 0x104,
                                                  (s16)obj_last_y(gWorld->focus24C) + 0xA0, 0x84, 1, 1);
         gWorld->scrollObj37C = arrows;
-        arrows->sprite->unk1F.bits.prio0 = 0;
-        arrows->sprite->unk1F.bits.prio1 = 0;
-        arrows->sprite->unk1F.bits.prio2 = 0;
-        arrows->sprite->unk1F.bits.prio3 = 0;
+        arrows->sprite->priority.bits.prio0 = 0;
+        arrows->sprite->priority.bits.prio1 = 0;
+        arrows->sprite->priority.bits.prio2 = 0;
+        arrows->sprite->priority.bits.prio3 = 0;
         ((struct ObjFlags76 *)arrows)->bit6 = 1;
         ((struct ObjFlags76 *)arrows)->mode = 3;
         gWorld->active = NULL;
@@ -2013,7 +2013,7 @@ void state_draw_value_step(struct ResultOwner *owner)
         sprite_entry_update(sprite);
         sprite->x = 0xB8;
         sprite->y = rowY + 0xA;
-        sprite->unkE = 0;
+        sprite->depth = 0;
         owner->sprite = sprite;
         owner->timer = 0;
         owner->state = state_pose_draw_free;
@@ -2292,13 +2292,13 @@ void state_move_to_target(struct ResultOwner *owner)
     }
     else
     {
-        flags = (s8 *)&obj->link->unk1F;
+        flags = (s8 *)&obj->link->priority;
         *flags = (*flags & ~0x03) | 0x02;
-        flags = (s8 *)&obj->link->unk1F;
+        flags = (s8 *)&obj->link->priority;
         *flags = (*flags & ~0x0C) | 0x08;
-        flags = (s8 *)&obj->link->unk1F;
+        flags = (s8 *)&obj->link->priority;
         *flags = (*flags & ~0x30) | 0x20;
-        ufl = &obj->link->unk1F.byte;
+        ufl = &obj->link->priority.byte;
         *ufl = (*ufl & 0x3F) | 0x80;
         obj->x = obj->destX;
         obj->posY = obj->destY;
@@ -2385,13 +2385,13 @@ void state_build_hero_sprites(struct ResultOwner *owner)
     y = (s16)obj_last_y(gWorld->focus24C) + 0xA0;
     orbit = (struct OrbitRoot *)obj_spawn(NULL, 0x7003, x, y, 0x50, 0, 1);
     sprite_set_action((struct Actor *)orbit, 2, 0, 0);
-    flags = (s8 *)&orbit->sprite->unk1F;
+    flags = (s8 *)&orbit->sprite->priority;
     *flags &= ~0x03;
-    flags = (s8 *)&orbit->sprite->unk1F;
+    flags = (s8 *)&orbit->sprite->priority;
     *flags &= ~0x0C;
-    flags = (s8 *)&orbit->sprite->unk1F;
+    flags = (s8 *)&orbit->sprite->priority;
     *flags &= ~0x30;
-    orbit->sprite->unk1F.bits.prio3 = 0;
+    orbit->sprite->priority.bits.prio3 = 0;
     orbit->scale = 0x30;
     orbit->head.x += (gCosineTable[0] / 0x40) * orbit->scale;
     orbit->head.z += (gSineTable[0] / 0x40) * orbit->scale;
@@ -3105,14 +3105,14 @@ void state_menu_build(struct ResultOwner *owner)
         sprite_entry_update(menu);
         menu->x = 0x78;
         menu->y = 0xFFF0; /* -16: just above the screen, state_menu_slide_in brings it down */
-        menu->unkE = 0;
+        menu->depth = 0;
         menu->flags.bits.hold = 1;
         bgMask = 0xFFFF;
-        heroMask = gWorld->fig[0]->link->slotMask;
-        menuMask = menu->slotMask;
+        heroMask = gWorld->fig[0]->link->palMask;
+        menuMask = menu->palMask;
         if (gWorld->fig[1] != NULL)
         {
-            objMask = ~(gWorld->fig[1]->link->slotMask | heroMask | menuMask);
+            objMask = ~(gWorld->fig[1]->link->palMask | heroMask | menuMask);
         }
         else
         {

@@ -1320,7 +1320,7 @@ s32 oam_write_box(struct Actor *obj, s32 slot)
     w = obj->boxMaxX - obj->boxMinX;
     depthY = y - obj->boxMinY;
     h = z - obj->boxMinZ;
-    if (obj->sprite->mirror.bits.flip)
+    if (obj->sprite->oam.bits.flipX)
         x = -obj->boxMaxX;
     else
         x = obj->boxMinX;
@@ -1497,16 +1497,16 @@ void sprite_objects_draw_obj_tiles(u32 tileCol, u32 tileRow)
 
 static inline u32 part_key(struct Sprite *part)
 {
-    return part->key16 | ((((u32)part->b1E.byte << 28) >> 16) + 0x1000);
+    return part->spriteId | ((((u32)part->banks.byte << 28) >> 16) + 0x1000);
 }
 
 static inline void part_copy_flags(struct Actor *body, struct Sprite *part)
 {
-    part->unk1F.bits.prio0 = body->sprite->unk1F.bits.prio0;
-    part->unk1F.bits.prio1 = body->sprite->unk1F.bits.prio1;
-    part->unk1F.bits.prio2 = body->sprite->unk1F.bits.prio2;
-    part->unk1F.bits.prio3 = body->sprite->unk1F.bits.prio3;
-    part->unkE = body->sprite->unkE + 0xFF;
+    part->priority.bits.prio0 = body->sprite->priority.bits.prio0;
+    part->priority.bits.prio1 = body->sprite->priority.bits.prio1;
+    part->priority.bits.prio2 = body->sprite->priority.bits.prio2;
+    part->priority.bits.prio3 = body->sprite->priority.bits.prio3;
+    part->depth = body->sprite->depth + 0xFF;
 }
 
 /* Sets one of the hero's body-part sprites from a part kind, placed at the body's record plus (dx, dy).
@@ -1588,16 +1588,16 @@ void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         {
             pose_part = (struct Sprite *)spawn_obj_by_id(0x20B2, aim_dir, 0, 1);
             sprite_entry_update(pose_part);
-            pose_part->unkE = 0;
+            pose_part->depth = 0;
         }
         else if (part_key(pose_part) != 0x20B2)
         {
             obj_bind_slots((struct PoolRecord *)pose_part);
-            pose_part->flags13.bits.ownsBlock48 = 0;
-            pose_part->flags13.bits.ownsBlock44 = 0;
+            pose_part->flags13.bits.ownsTiles = 0;
+            pose_part->flags13.bits.ownsTileMap = 0;
             setup_obj_10bc(pose_part, 0, 0x20B2, 1, kind, kind, kind, kind);
-            pose_part->flags13.bits.ownsBlock48 = 1;
-            pose_part->flags13.bits.ownsBlock44 = 1;
+            pose_part->flags13.bits.ownsTiles = 1;
+            pose_part->flags13.bits.ownsTileMap = 1;
             obj_load_record(pose_part, 0, kind, NULL, 0);
             list_remove_active(pose_part);
             obj_load_record(pose_part, aim_dir, kind, NULL, 0);
@@ -1677,7 +1677,7 @@ void set_body_part(struct Actor *body, s32 kind, s32 dx, s32 dy, s32 step)
         {
             pose_part = (struct Sprite *)spawn_obj_by_id(0x2083, pose_index, 0, 1);
             sprite_entry_update(pose_part);
-            pose_part->unkE = 0;
+            pose_part->depth = 0;
         }
         else if (pose_part->anim != pose_index)
         {
@@ -1701,8 +1701,8 @@ void obj_free_parts(struct Actor *obj)
     if (part != NULL)
     {
         obj_bind_slots((struct PoolRecord *)part);
-        part->flags13.bits.ownsBlock48 = 0;
-        part->flags13.bits.ownsBlock44 = 0;
+        part->flags13.bits.ownsTiles = 0;
+        part->flags13.bits.ownsTileMap = 0;
         list_push_active(part);
         release_obj_131c(part);
         gWorld->partsA[HERO_PART_SLOT(obj)] = NULL;
@@ -1711,8 +1711,8 @@ void obj_free_parts(struct Actor *obj)
     if (part != NULL)
     {
         obj_bind_slots((struct PoolRecord *)part);
-        part->flags13.bits.ownsBlock48 = 0;
-        part->flags13.bits.ownsBlock44 = 0;
+        part->flags13.bits.ownsTiles = 0;
+        part->flags13.bits.ownsTileMap = 0;
         list_push_active(part);
         release_obj_131c(part);
         gWorld->partsB[HERO_PART_SLOT(obj)] = NULL;
@@ -1761,11 +1761,11 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
         u16 key = poseKeys[sys->lang][art];
 
         obj_bind_slots((struct PoolRecord *)part);
-        part->flags13.bits.ownsBlock48 = 0;
-        part->flags13.bits.ownsBlock44 = 0;
+        part->flags13.bits.ownsTiles = 0;
+        part->flags13.bits.ownsTileMap = 0;
         setup_obj_10bc(part, 0, key, 1, -1, -1, -1, -1);
-        part->flags13.bits.ownsBlock48 = 1;
-        part->flags13.bits.ownsBlock44 = 1;
+        part->flags13.bits.ownsTiles = 1;
+        part->flags13.bits.ownsTileMap = 1;
         obj_load_record((struct Sprite *)part, 0, -1, NULL, 0);
         list_remove_active(part);
     }
@@ -1773,7 +1773,7 @@ void body_set_pose(u32 art, struct Actor *body, s32 x, s32 y)
     sprite_entry_update(part);
     part->x = x;
     part->y = y;
-    part->unkE = z;
+    part->depth = z;
     part->flags.bits.mode = 1;
     set_slot_value(slotByArt[art], -1);
     if (art == 2)
@@ -2434,8 +2434,8 @@ void obj_release_node(struct Sprite *obj)
     if (obj != NULL)
     {
         obj_bind_slots((struct PoolRecord *)obj);
-        obj->flags13.bits.ownsBlock48 = 0;
-        obj->flags13.bits.ownsBlock44 = 0;
+        obj->flags13.bits.ownsTiles = 0;
+        obj->flags13.bits.ownsTileMap = 0;
         list_push_active(obj);
         release_obj_131c(obj);
     }
@@ -2453,11 +2453,11 @@ void obj_detach_active(void *obj)
 void obj_setup_load(struct Sprite *obj, u32 spriteId)
 {
     obj_bind_slots((struct PoolRecord *)obj);
-    obj->flags13.bits.ownsBlock48 = 0;
-    obj->flags13.bits.ownsBlock44 = 0;
+    obj->flags13.bits.ownsTiles = 0;
+    obj->flags13.bits.ownsTileMap = 0;
     setup_obj_10bc(obj, 0, spriteId, 1, -1, -1, -1, -1);
-    obj->flags13.bits.ownsBlock48 = 1;
-    obj->flags13.bits.ownsBlock44 = 1;
+    obj->flags13.bits.ownsTiles = 1;
+    obj->flags13.bits.ownsTileMap = 1;
     obj_load_record(obj, 0, -1, NULL, 0);
     list_remove_active(obj);
 }
@@ -5422,11 +5422,11 @@ struct PosePart
 
 static inline void sprite_update_part(struct Sprite *p, s32 mode, u32 flags, s32 flip, s32 bit4, s32 anim)
 {
-    u16 img = p->unkE;
+    u16 img = p->depth;
     obj_load_record(p, mode, flags, NULL, 0);
-    p->unkE = img;
+    p->depth = img;
     p->flags.bits.animDone = 0;
-    p->mirror.bits.flip = flip;
+    p->oam.bits.flipX = flip;
     sprite_entry_update(p);
     p->animSpeed = anim;
     p->flags.bits.hold = bit4;
@@ -5464,10 +5464,10 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
 
     part = obj->sprite;
     poseAnim = part->animSpeed;
-    defImage = part->key16 | ((((u32)part->b1E.byte << 28) >> 16) + 0x1000);
+    defImage = part->spriteId | ((((u32)part->banks.byte << 28) >> 16) + 0x1000);
     defMode = obj->defMode;
     bit4 = 0;
-    flip = part->mirror.bits.flip;
+    flip = part->oam.bits.flipX;
     if (obj->part == NULL || obj != &obj->part->body)
     {
         headImage = 0;
@@ -5584,7 +5584,7 @@ void sprite_set_action(struct Actor *obj, s32 mode, s32 image, s32 flags)
                     part = gWorld->slots[HERO_SLOT_B]->body.sprite;
                 }
 
-                defImage = part->key16 | ((((u32)part->b1E.byte << 28) >> 16) + 0x1000);
+                defImage = part->spriteId | ((((u32)part->banks.byte << 28) >> 16) + 0x1000);
                 switch (image)
                 {
                 case 0x203A:
@@ -5778,12 +5778,12 @@ update:
 static inline void sprite_copy_pose(struct Sprite *p, s32 a, s32 b, s32 c, s32 d, s32 e, s32 flip, s32 mid,
                                     s32 bit4, s32 anim)
 {
-    p->unk04 = a;
-    p->scale = b;
-    p->unk08 = c;
-    p->unk0A = d;
+    p->scaleX = a;
+    p->scaleY = b;
+    p->stretchX = c;
+    p->stretchY = d;
     p->rotation = e;
-    p->mirror.bits.flip = flip;
+    p->oam.bits.flipX = flip;
     p->flags.bits.mode = mid;
     p->flags.bits.hold = bit4;
     p->animSpeed = anim;
@@ -5809,12 +5809,12 @@ void apply_pose_to_parts(struct Actor *obj)
     s32 anim;
 
     part = obj->sprite;
-    a = part->unk04;
-    b = part->scale;
-    c = part->unk08;
-    d = part->unk0A;
+    a = part->scaleX;
+    b = part->scaleY;
+    c = part->stretchX;
+    d = part->stretchY;
     e = part->rotation;
-    flip = part->mirror.bits.flip;
+    flip = part->oam.bits.flipX;
     mid = ((u32)part->flags.byte << 29) >> 30;
     bit4 = part->flags.bits.hold;
     anim = (s8)part->animSpeed;

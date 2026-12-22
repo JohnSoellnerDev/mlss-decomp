@@ -1670,7 +1670,7 @@ void hero_select_cursor(struct MenuOwner *owner)
             gWorld->count343 = cursor;
             update_slot_marker(
                 cursor, 0, ((u8)((((struct Fig *)gWorld->active)->h11E >> 12) >> gWorld->sel347) ^ 1) & 1, 0);
-            ((struct Actor *)gWorld->obj278)->sprite->unk1F.byte = 0;
+            ((struct Actor *)gWorld->obj278)->sprite->priority.byte = 0;
         }
         if (slot_marker_step(gWorld->cursor342 & 0x7F) > 0)
         {
@@ -1786,7 +1786,7 @@ void hero_select_pick_step(struct MenuOwner *owner)
             cost = scaled_cost(cost);
         update_slot_marker(cursor, 1, ((u8)((((struct Fig *)gWorld->active)->h11E >> 12) >> kind) ^ 1) & 1,
                            cost);
-        ((struct Actor *)gWorld->obj278)->sprite->unk1F.byte = 0;
+        ((struct Actor *)gWorld->obj278)->sprite->priority.byte = 0;
         show_slot4_text_left((void *)row->text[gSys.lang][1]);
         upload_obj_tiles((u16)level);
     }
@@ -1981,7 +1981,7 @@ void hero_select_frame(struct MenuOwner *owner)
 
         gWorld->unk345 = cursor;
         update_slot_marker(cursor, 2, 1, 0);
-        ((struct Actor *)gWorld->obj278)->sprite->unk1F.byte = (zero = 0);
+        ((struct Actor *)gWorld->obj278)->sprite->priority.byte = (zero = 0);
         show_slot4_text_left(gItemTable[item].names[gSys.lang][1]);
     }
     markStep = slot_marker_step(gWorld->cursor342 & 0x7F);
@@ -2317,7 +2317,7 @@ void hero_marker_create(struct MenuOwner *owner)
             sprite->x = (cand->x40 / 0x100) + 0x20;
             sprite->y = (cand->y44 / 0x100) - 4;
             sprite->frame = ((struct Actor *)gWorld->obj278)->sprite->frame;
-            sprite->unk2A = ((struct Actor *)gWorld->obj278)->sprite->unk2A + 1;
+            sprite->frameTime = ((struct Actor *)gWorld->obj278)->sprite->frameTime + 1;
             gWorld->marker368 = (u8 *)sprite;
         }
         owner->state = (void (*)(struct MenuOwner *))state_hero_menu_marker;
@@ -2626,7 +2626,7 @@ void state_hero_menu_marker(struct StateOwner *owner)
                 sprite_entry_update((struct Sprite *)gWorld->marker368);
                 gWorld->marker368[0x23] = 0;
                 /* draw the marker just above the leader's sprite */
-                *(u16 *)(gWorld->marker368 + 0x2A) = ((struct Actor *)gWorld->obj278)->sprite->unk2A + 1;
+                *(u16 *)(gWorld->marker368 + 0x2A) = ((struct Actor *)gWorld->obj278)->sprite->frameTime + 1;
             }
         }
         hero_marker_sync();

@@ -694,7 +694,7 @@ void load_obj_palette_picture(s32 entry, s32 picture)
     u8 *src;
     void (*copy)(u8 *, u8 *, u32);
 
-    paletteMask = gWorld->slots[entry]->body.sprite->slotMask; /* bit n set: OBJ palette n is the sprite's */
+    paletteMask = gWorld->slots[entry]->body.sprite->palMask; /* bit n set: OBJ palette n is the sprite's */
     palette = 0;
     while (((paletteMask >> palette) & 1) == 0)
         palette++;

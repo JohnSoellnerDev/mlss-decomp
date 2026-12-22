@@ -6,6 +6,7 @@
 struct Actor;
 struct ActorPart;
 struct Rec;
+struct TaskNode;
 
 /* the follower effect_from_table_obj last spawned (the attack hitbox) */
 extern struct Actor *gEffectFollower;
@@ -40,7 +41,7 @@ void place_and_start_action5(struct Actor *obj, u32 heightStep, u32 offsets);
 void candidate_dispatch(void);
 void release_object_data(struct ActorPart *obj);
 void motion_timed(struct Actor *obj, s32 action, s32 duration);
-void obj_stop_step(struct Actor *obj);
+void obj_stop_step(struct TaskNode *task);
 void noop_state_08087c7c(struct Actor *obj);
 s32 process_record_ring(struct Actor *obj);
 void set_targets_from_record(struct Actor *obj);
@@ -70,8 +71,8 @@ void mark_candidate_pair(struct Actor *obj);
 void finish_step_and_place(struct Actor *obj);
 void noop_state_080883dc(struct Actor *obj);
 void timed_motion_done(struct Actor *obj);
-void place_part_sprite(struct Actor *actor);
-void stop_unless_flagged(struct Actor *obj);
+void place_part_sprite(struct TaskNode *task);
+void stop_unless_flagged(struct TaskNode *task);
 void link_index_state(struct Actor *obj);
 void start_rebuild(struct Actor *obj);
 u8 step_motion(struct Actor *obj);

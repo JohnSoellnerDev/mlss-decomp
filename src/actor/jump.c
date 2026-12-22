@@ -108,7 +108,7 @@ void actor_spawn_child_4072(struct Actor *obj)
             sprite_set_action(obj, 4, 0x204D, 0);
         }
         child = obj_spawn(obj->part, 0x4072, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         child->flags.bits.bit0 = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;

@@ -501,8 +501,8 @@ void build_twin_part_chain(struct Actor *body)
         partA->posY = 0x6C00 - (*radius * (gSineTable[(*angle / 0x100) & 0xFF] / 0x40)) / 0x100;
         partA->posZ = 0;
         sprite = partA->sprite;
-        sprite->scale = 4;
-        sprite->unk04 = 4;
+        sprite->scaleY = 4;
+        sprite->scaleX = 4;
         partA->state = (void(*))start_script_step;
 
         /* partB sits half a turn (0x80 of 0x100) from partA */
@@ -512,16 +512,16 @@ void build_twin_part_chain(struct Actor *body)
         partB->posY = 0x6C00 - (*radius * (gSineTable[((*angle / 0x100) + 0x80) & 0xFF] / 0x40)) / 0x100;
         partB->posZ = 0;
         sprite = partB->sprite;
-        sprite->scale = 4;
-        sprite->unk04 = 4;
+        sprite->scaleY = 4;
+        sprite->scaleX = 4;
         partB->state = (void(*))place_members_on_orbit;
 
         /* the trail's node list: 20 nodes, each placed on the part it follows */
         trail = obj_spawn_linked(partB, 0x4034, NULL);
         trail->flags.bits.bit0 = 1;
         sprite = trail->sprite;
-        sprite->scale = 4;
-        sprite->unk04 = 4;
+        sprite->scaleY = 4;
+        sprite->scaleX = 4;
         node = (struct SpriteNode *)&trail->nodes;
         list = sprite_node_take();
         trail->node = list;
@@ -643,8 +643,8 @@ void move_base_toward_target(struct Actor *body)
     scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5000 - body->targetZ, 0x50 - body->dh);
     sprite = body->sprite;
     scale = (scale < 4) ? 4 : scale;
-    sprite->scale = scale;
-    sprite->unk04 = scale;
+    sprite->scaleY = scale;
+    sprite->scaleX = scale;
 
     /* turn, and place the body on the ellipse */
     body->targetX += body->targetY;
@@ -725,8 +725,8 @@ void swing_then_draw(struct Actor *body)
         scale = MATH_ROUTINE(u32 (*)(u32, u32), iwram_div)(0x5000 - radius, 0x50 - body->dh);
         sprite = body->sprite;
         scale = (scale < 4) ? 4 : scale;
-        sprite->scale = scale;
-        sprite->unk04 = scale;
+        sprite->scaleY = scale;
+        sprite->scaleX = scale;
 
         /* turn, and place the body on the ellipse */
         body->targetX += body->targetY;
@@ -765,8 +765,8 @@ static inline void copy_sprite_unk4(struct Actor *body, struct Actor *head)
     bodySpr = body->sprite;
     childSpr = body->child->sprite;
     headSpr = head->sprite;
-    childSpr->unk04 = headSpr->unk04;
-    bodySpr->unk04 = headSpr->unk04;
+    childSpr->scaleX = headSpr->scaleX;
+    bodySpr->scaleX = headSpr->scaleX;
 }
 
 static inline void copy_sprite_unk6(struct Actor *body, struct Actor *head)
@@ -778,8 +778,8 @@ static inline void copy_sprite_unk6(struct Actor *body, struct Actor *head)
     bodySpr = body->sprite;
     childSpr = body->child->sprite;
     headSpr = head->sprite;
-    childSpr->scale = headSpr->scale;
-    bodySpr->scale = headSpr->scale;
+    childSpr->scaleY = headSpr->scaleY;
+    bodySpr->scaleY = headSpr->scaleY;
 }
 
 /*

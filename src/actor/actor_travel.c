@@ -44,7 +44,7 @@ void spawn_child_405a(struct Actor *obj)
         part = obj->part;
         /* bit 6 of pose->unk11: facing (mirrored) */
         obj->child = obj_spawn(part, 0x405A, obj->posX / 0x100, obj->posY / 0x100, obj->posZ / 0x100,
-                               obj->sprite->mirror.bits.flip, 1);
+                               obj->sprite->oam.bits.flipX, 1);
         sprite_set_action(obj->child, 0, 0, 0);
         /* mode 1: hold the last frame */
         obj->child->sprite->flags.bits.mode = 1;
@@ -70,7 +70,7 @@ void finish_child_and_move(struct Actor *obj)
         start_motion(obj);
         sprite_set_action(obj, 2, 0, 0);
         obj->sprite->flags.bits.mode = 0;
-        obj->sprite->mirror.bits.flip = 0;
+        obj->sprite->oam.bits.flipX = 0;
         obj->state = turn_and_arrive;
     }
 }
@@ -578,7 +578,7 @@ void wait_then_spawn_traveler(struct Actor *obj)
     if ((s16)stepBefore <= 0)
     {
         traveler = obj_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
-                             (obj->posZ / 0x100) + 0x18, obj->sprite->mirror.bits.flip, 1);
+                             (obj->posZ / 0x100) + 0x18, obj->sprite->oam.bits.flipX, 1);
         obj->child = traveler;
         traveler->dx = 0;
         traveler->flags.bits.bit0 = 1;
@@ -720,7 +720,7 @@ void wait_then_spawn_walker(struct Actor *obj)
     if ((s16)before <= 0)
     {
         walker = obj_spawn(obj->part, 0x4066, (obj->posX / 0x100) - 0xA, obj->posY / 0x100,
-                           (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->mirror.byte << 25) >> 31, 1);
+                           (obj->posZ / 0x100) + 0x18, ((u32)obj->sprite->oam.bytes[1] << 25) >> 31, 1);
         obj->child = walker;
         walker->dx = 0;
         walker->flags.bits.bit0 = 1;
@@ -1458,7 +1458,7 @@ void turn_and_arrive(struct Actor *obj)
     {
         sound_stop_song(0x6C);
         pose = obj->sprite;
-        pose->mirror.bits.flip = 1;
+        pose->oam.bits.flipX = 1;
         on_arrive(obj);
     }
 }

@@ -111,7 +111,7 @@ void hero_pose_and_fx(struct Actor *body)
             sprite_set_action(bodyA, 0, 0x204F, 0);
         }
         /* face left when the walk goes towards smaller X */
-        bodyA->sprite->mirror.bits.flip = (move_x = &HERO_WORK(bodyA)->span.a)[0] >= move_x[1];
+        bodyA->sprite->oam.bits.flipX = (move_x = &HERO_WORK(bodyA)->span.a)[0] >= move_x[1];
         bodyA->sprite->flags.bits.mode = 0;
     }
     body->state = hero_step_and_set_pose;
@@ -505,7 +505,7 @@ void hero_pair_place_finish_t3cc(struct Actor *body)
                 sprite_set_action(hero_a, 0, 0x204F, 0);
             }
             /* face left when the walk goes towards smaller X */
-            hero_a->sprite->mirror.bits.flip = (move_x = &HERO_WORK(hero_a)->span.a)[0] >= move_x[1];
+            hero_a->sprite->oam.bits.flipX = (move_x = &HERO_WORK(hero_a)->span.a)[0] >= move_x[1];
             hero_a->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(hero_a))
@@ -529,7 +529,7 @@ void hero_pair_place_finish_t3cc(struct Actor *body)
             {
                 sprite_set_action(hero_b, 0, 0x204F, 0);
             }
-            hero_b->sprite->mirror.bits.flip = (move_x = &HERO_WORK(hero_b)->span.a)[0] >= move_x[1];
+            hero_b->sprite->oam.bits.flipX = (move_x = &HERO_WORK(hero_b)->span.a)[0] >= move_x[1];
             hero_b->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(hero_b))
@@ -730,7 +730,7 @@ reached_done:
             {
                 sprite_set_action(hero_b_body, 0, 0x204F, 0);
             }
-            hero_b_body->sprite->mirror.bits.flip = (span = &HERO_WORK(hero_b_body)->span.a)[0] >= span[1];
+            hero_b_body->sprite->oam.bits.flipX = (span = &HERO_WORK(hero_b_body)->span.a)[0] >= span[1];
             hero_b_body->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(hero_b_body))
@@ -784,7 +784,7 @@ void hero_a_end_anim_clear(struct Actor *body)
         if (ACTOR_ACTIVE(heroBody))
         {
             sprite_set_action(heroBody, 0, -1, 0);
-            heroBody->sprite->mirror.bits.flip = 0;
+            heroBody->sprite->oam.bits.flipX = 0;
             heroBody->sprite->flags.bits.mode = 0;
         }
         body->state = NULL;
@@ -962,7 +962,7 @@ void hero_b_place_with_effect(struct Actor *body)
         {
             sprite_set_action(heroBody, 0, 0x204F, 0);
         }
-        heroBody->sprite->mirror.bits.flip = (span = &HERO_WORK(heroBody)->span.a)[0] >= span[1];
+        heroBody->sprite->oam.bits.flipX = (span = &HERO_WORK(heroBody)->span.a)[0] >= span[1];
         heroBody->sprite->flags.bits.mode = 0;
     }
     body->state = hero_b_begin_step_rate2;
@@ -1354,7 +1354,7 @@ void hero_pair_place_both_finish_t399(void)
             {
                 sprite_set_action(bodyA, 0, 0x204F, 0);
             }
-            bodyA->sprite->mirror.bits.flip = (span = &HERO_WORK(bodyA)->span.a)[0] >= span[1];
+            bodyA->sprite->oam.bits.flipX = (span = &HERO_WORK(bodyA)->span.a)[0] >= span[1];
             bodyA->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(bodyA))
@@ -1392,7 +1392,7 @@ void hero_pair_place_both_finish_t399(void)
             {
                 sprite_set_action(bodyB, 0, 0x204F, 0);
             }
-            bodyB->sprite->mirror.bits.flip = (span = &HERO_WORK(bodyB)->span.a)[0] >= span[1];
+            bodyB->sprite->oam.bits.flipX = (span = &HERO_WORK(bodyB)->span.a)[0] >= span[1];
             bodyB->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(bodyB))
@@ -1581,7 +1581,7 @@ check:
             {
                 sprite_set_action(bodyA, 0, 0x204F, 0);
             }
-            bodyA->sprite->mirror.bits.flip = (span = &HERO_WORK(bodyA)->span.a)[0] >= span[1];
+            bodyA->sprite->oam.bits.flipX = (span = &HERO_WORK(bodyA)->span.a)[0] >= span[1];
             bodyA->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(bodyA))
@@ -1635,7 +1635,7 @@ void hero_b_release(struct Actor *body)
         if (ACTOR_ACTIVE(heroBody))
         {
             sprite_set_action(heroBody, 0, -1, 0);
-            heroBody->sprite->mirror.bits.flip = 0;
+            heroBody->sprite->oam.bits.flipX = 0;
             heroBody->sprite->flags.bits.mode = 0;
         }
         body->state = NULL;

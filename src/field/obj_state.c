@@ -33,11 +33,11 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
 
     groupStart = 0;
     flipped = 0;
-    if ((obj->flags.bytes.b216 & FIELD_OBJ_DIRS_MASK) != 0)
+    if (obj->flags.bits.dirMode != 0)
     {
-        if ((obj->flags.bytes.b216 & FIELD_OBJ_ALL_DIRS_DRAWN) == 0)
+        if (!obj->flags.bits.allDirsDrawn)
         {
-            if ((obj->flags.bytes.b216 & FIELD_OBJ_DIRS_MASK) == FIELD_OBJ_DIRS_4)
+            if (obj->flags.bits.dirMode == 1)
             {
                 /* 3 frames a group */
                 s32 group = index / 4;
@@ -55,7 +55,7 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
         }
         else
         {
-            if ((obj->flags.bytes.b216 & FIELD_OBJ_DIRS_MASK) == FIELD_OBJ_DIRS_4)
+            if (obj->flags.bits.dirMode == 1)
             {
                 s32 group = index / 4;
                 groupStart = group << 2;
@@ -69,16 +69,16 @@ void obj_set_cell_coord(struct FieldObj *obj, s32 index, u32 loadFlags)
                 index -= groupStart;
             }
         }
-        ((struct MoveBits *)&obj->touch.bytes.b24)->lo3 = index;
-        ((struct MoveBits *)&obj->prev.touch.bytes.b24)->lo3 = index;
+        obj->touch.bits.dir = index;
+        obj->prev.touch.bits.dir = index;
         /* [flags216 bits 2-3][flags216 bit 4][direction] */
-        attr = gFrameAttrTable[((((u32)obj->flags.bytes.b216 << 28) >> 30) << 4) +
-                               ((((u32)obj->flags.bytes.b216 << 27) >> 31) << 3) + index];
+        attr =
+            gFrameAttrTable[((obj->flags.bits.dirMode) << 4) + ((obj->flags.bits.allDirsDrawn) << 3) + index];
         index = attr & 0x7F;
         flipped = attr >> 7;
     }
     obj_load_record(obj->sprite, groupStart + index, loadFlags, NULL, 0);
-    obj->sprite->mirror.bits.flip = flipped;
+    obj->sprite->oam.bits.flipX = flipped;
 }
 
 struct SlotBits
@@ -100,16 +100,16 @@ void obj_sync_sub_slot(struct FieldObj *obj, s32 slot)
     if (slot == 0)
     {
         obj->slotAnim[0] = obj->sprite->anim;
-        flip = obj->sprite->mirror.bits.flip;
-        ((struct SlotBits *)&obj->flags.bytes.b215)->flip0 = flip;
-        ((struct SlotBits *)&obj->flags.bytes.b215)->has0 = 1;
+        flip = obj->sprite->oam.bits.flipX;
+        obj->flags.bits.flipAnim0 = flip;
+        obj->flags.bits.hasAnim0 = 1;
     }
     else
     {
         obj->slotAnim[1] = obj->sprite->anim;
-        flip = obj->sprite->mirror.bits.flip;
-        ((struct SlotBits *)&obj->flags.bytes.b215)->flip1 = flip;
-        ((struct SlotBits *)&obj->flags.bytes.b215)->has1 = 1;
+        flip = obj->sprite->oam.bits.flipX;
+        obj->flags.bits.flipAnim1 = flip;
+        obj->flags.bits.hasAnim1 = 1;
     }
 }
 
@@ -130,7 +130,7 @@ void obj_step_index(struct FieldObj *obj, struct FieldObj *src, u32 advance)
 
     if (src != NULL)
     {
-        step->idx = ((struct IdxWord214 *)src)->idx;
+        step->idx = src->flags.bits.depthLayer;
         if (advance)
         {
             if ((u32)step->idx < 15)
@@ -184,7 +184,7 @@ void obj_set_state(struct FieldObj *obj, u8 state)
             }
         }
     }
-    ((struct StateBits214 *)&obj->flags.bytes.b214)->bit6 = 1;
+    obj->flags.bits.stateChanged = 1;
 }
 
 /*
@@ -216,7 +216,7 @@ void obj_apply_state_a(struct FieldObj *obj)
             obj->heading = obj->touch.bytes.b24 << 5;
         *(s8 *)state &= -0x41;
     }
-    if (obj->flags.bytes.b214 & 0x80)
+    if (obj->flags.bits.idOverridden)
     {
         if (obj->nextSpriteKind != obj->spriteKind)
         {
@@ -225,7 +225,7 @@ void obj_apply_state_a(struct FieldObj *obj)
         }
     }
     idOverridden = obj->flags.bytes.b214 >> 7;
-    if (obj->flags.bytes.b215 & 2)
+    if (obj->flags.bits.hasAnim0)
         anim = obj->slotAnim[0];
     else
         anim = -1;
@@ -235,8 +235,8 @@ void obj_apply_state_a(struct FieldObj *obj)
     else
         flip = -1;
     obj_refresh_anim_state(obj, idOverridden, anim, flip);
-    obj->flags.bytes.b214 &= 0x7F;
-    *(s8 *)&obj->flags.bytes.b215 &= -3;
+    obj->flags.bits.idOverridden = 0;
+    obj->flags.bits.hasAnim0 = 0;
     ((void (*)(void *, u32))((struct ObjClass *)((struct FieldData *)obj->klass))->fn3C)(
         (u8 *)obj + ((struct ObjClass *)((struct FieldData *)obj->klass))->thisOffset38, 1);
 }
@@ -270,7 +270,7 @@ void obj_apply_state_b(struct FieldObj *obj)
             obj->heading = obj->touch.bytes.b24 << 5;
         *(s8 *)state &= -0x41;
     }
-    if (obj->flags.bytes.b215 & 1)
+    if (obj->flags.bits.prevIdOverridden)
     {
         if (obj->prevSpriteKind != obj->spriteKind)
         {
@@ -279,7 +279,7 @@ void obj_apply_state_b(struct FieldObj *obj)
         }
     }
     idOverridden = obj->flags.bytes.b215 & 1;
-    if (obj->flags.bytes.b215 & 4)
+    if (obj->flags.bits.hasAnim1)
         anim = obj->slotAnim[1];
     else
         anim = -1;
@@ -289,8 +289,8 @@ void obj_apply_state_b(struct FieldObj *obj)
     else
         flip = -1;
     obj_refresh_anim_state(obj, idOverridden, anim, flip);
-    ((struct SlotBits *)&obj->flags.bytes.b215)->bit0 = 0;
-    ((struct SlotBits *)&obj->flags.bytes.b215)->has1 = 0;
+    obj->flags.bits.prevIdOverridden = 0;
+    obj->flags.bits.hasAnim1 = 0;
 }
 
 /* Points obj at the sprite set in object-slot table entry `slot` (gObjSlotTable: kind in bits 10-13, id in
@@ -306,11 +306,11 @@ void obj_set_sprite_slot(struct FieldObj *obj, u32 slot)
     kind = (key >> 10) & 0xf;
     id = key & 0x3ff;
     obj->spriteExtra = ((kind + 1) << 12) | id;
-    obj->sprite->b1E.bits.partBank = kind;
-    obj->sprite->unk1C = id;
-    obj->sprite->slotMask = 0;
+    obj->sprite->banks.bits.paletteBank = kind;
+    obj->sprite->paletteId = id;
+    obj->sprite->palMask = 0;
     for (i = 0; i < (obj->sprite->flags13.byte >> 4); i++, slot++)
     {
-        obj->sprite->slotMask |= 1 << slot;
+        obj->sprite->palMask |= 1 << slot;
     }
 }

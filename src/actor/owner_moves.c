@@ -55,7 +55,7 @@ void hero_b_end_a(struct Actor *obj)
         if (mode == 2 || mode == 4)
         {
             sprite_set_action(body, 0, -1, 0);
-            body->sprite->mirror.bits.flip = 0;
+            body->sprite->oam.bits.flipX = 0;
             body->sprite->flags.bits.mode = 0;
         }
         obj->state = hero_b_step16_when_a_free;
@@ -218,7 +218,7 @@ void obj_spawn_child_a(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -393,7 +393,7 @@ void owner_moves_obj_spawn_child_b(struct Actor *obj)
     if (obj->sprite->flags.bits.animDone)
     {
         child = obj_spawn(obj->part, 0x4070, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100 + 0xC,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;

@@ -207,7 +207,7 @@ void marker_flag100_update(struct MarkerObj *obj)
             }
             sprA->prev->next = sprB->next;
             sprB->next->prev = sprA->prev;
-            poseRing = obj->poseCache->ring;
+            poseRing = obj->poseCache->oamNodes;
             sprB->next = poseRing;
             ringPrev = poseRing->prev;
             sprA->prev = ringPrev;
@@ -277,7 +277,7 @@ void marker_flag1_update(struct MarkerObj *obj)
         /* move the entry from the free list into the pose's ring */
         oam->prev->next = oam->next;
         oam->next->prev = oam->prev;
-        ring = (*cache)->ring;
+        ring = (*cache)->oamNodes;
         oam->next = ring;
         ringPrev = ring->prev;
         oam->prev = ringPrev;
@@ -356,7 +356,7 @@ void marker_flag2_update(struct MarkerObj *obj)
         /* move the entry from the free list into the pose's ring */
         oam->prev->next = oam->next;
         oam->next->prev = oam->prev;
-        ring = (*cache)->ring;
+        ring = (*cache)->oamNodes;
         oam->next = ring;
         ringPrev = ring->prev;
         oam->prev = ringPrev;
@@ -432,7 +432,7 @@ void marker_cursor_update(struct MarkerObj *obj)
         /* move the two entries from the free list into the pose's ring */
         a->prev->next = b->next;
         b->next->prev = a->prev;
-        b->next = (*cache)->ring;
+        b->next = (*cache)->oamNodes;
         a->prev = b->next->prev;
         a->prev->next = a;
         b->next->prev = b;

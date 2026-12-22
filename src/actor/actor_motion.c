@@ -358,7 +358,7 @@ s32 contact_face(struct Actor *self, struct Actor *other)
     s32 approach2;
     s32 face2;
 
-    if (self->sprite->mirror.byte & POSE_FLIPPED)
+    if (self->sprite->oam.bytes[1] & POSE_FLIPPED)
     {
         selfLo = -selfBox[0];
         selfHi = -selfBox[1];
@@ -368,7 +368,7 @@ s32 contact_face(struct Actor *self, struct Actor *other)
         selfLo = selfBox[1];
         selfHi = selfBox[0];
     }
-    if (other->sprite->mirror.byte & POSE_FLIPPED)
+    if (other->sprite->oam.bytes[1] & POSE_FLIPPED)
     {
         otherLo = -otherBox[0];
         otherHi = -otherBox[1];

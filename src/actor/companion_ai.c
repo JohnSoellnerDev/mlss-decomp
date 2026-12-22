@@ -200,7 +200,7 @@ void enemy_follow_or_hop(struct Room *owner, struct FieldObj *ent, u32 *stateOut
     }
     else
     {
-        if (ent->sprite->unk2C > 0xFF)
+        if (ent->sprite->animTime > 0xFF)
         {
             ent->flags.bits.state = 5;
         }
@@ -501,7 +501,7 @@ void enemy_hop_phase(struct Room *parent, struct FieldObj *obj, u32 *slot)
     }
     else
     {
-        if (obj->sprite->unk2C > 0x84F)
+        if (obj->sprite->animTime > 0x84F)
         {
             obj->flags.bits.state = 0;
             next = set_idle_slot;
@@ -1086,11 +1086,11 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         obj->flags.bits.state = 1;
         if (obj->moveDestX >= obj->posX)
         {
-            obj->sprite->mirror.bits.flip = 0;
+            obj->sprite->oam.bits.flipX = 0;
         }
         else
         {
-            obj->sprite->mirror.bits.flip = 1;
+            obj->sprite->oam.bits.flipX = 1;
         }
         obj_load_record(obj->sprite, 4, 0, NULL, 0);
         sprite_step_e6a0(obj->sprite);
@@ -1102,11 +1102,11 @@ void state_change_hook(struct Room *parent, struct FieldObj *obj, u8 state)
         obj_load_record(obj->sprite, 5, 0, NULL, 0);
         if (obj->moveDestX >= obj->posX)
         {
-            obj->sprite->mirror.bits.flip = 0;
+            obj->sprite->oam.bits.flipX = 0;
         }
         else
         {
-            obj->sprite->mirror.bits.flip = 1;
+            obj->sprite->oam.bits.flipX = 1;
         }
         sprite_step_e6a0(obj->sprite);
     }
@@ -1504,7 +1504,7 @@ void walk_step_z(struct FieldObj *parent, struct FieldObj *obj, u32 *handlerSlot
 {
     if (obj->sprite->frame == 2)
     {
-        if (obj->sprite->unk2A <= obj->sprite->animSpeed)
+        if (obj->sprite->frameTime <= obj->sprite->animSpeed)
         {
             obj->flags.bits.state = 5;
         }
@@ -2236,7 +2236,8 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, u32 *nextAi)
         }
         ((struct BitsMode *)((u8 *)obj + 0x4C))->low = (*facingBits << 29) >> 29;
     }
-    if (*(u16 *)(ai + 0x17C) == 4 && obj->sprite->frame == 1 && obj->sprite->unk2A <= obj->sprite->animSpeed)
+    if (*(u16 *)(ai + 0x17C) == 4 && obj->sprite->frame == 1 &&
+        obj->sprite->frameTime <= obj->sprite->animSpeed)
     {
         roll = rand_below(100, mt19937_next());
         aiParams = *(u8 **)(ai + 0x158);
@@ -2280,13 +2281,13 @@ void ai_face_target_tick(struct Room *leader, struct FieldObj *obj, u32 *nextAi)
         }
     }
     else if (obj->sprite->anim != 0xC && *(u16 *)(ai + 0x17C) == 0xC && obj->sprite->frame == 1 &&
-             obj->sprite->unk2A <= obj->sprite->animSpeed)
+             obj->sprite->frameTime <= obj->sprite->animSpeed)
     {
         obj->sprite->flags.bits.mode = 1;
         *nextAi = (u32)ai_start_dash;
     }
     else if (obj->sprite->anim == 0xC && *(u16 *)(ai + 0x17C) == 0xC && obj->sprite->frame == 2 &&
-             obj->sprite->unk2A <= obj->sprite->animSpeed)
+             obj->sprite->frameTime <= obj->sprite->animSpeed)
     {
         *nextAi = (u32)ai_start_hop;
     }
@@ -2423,7 +2424,7 @@ void ai_start_hop(struct FieldObj *parent, struct FieldObj *obj, u32 *slot)
     obj->flags.bits.unk20D_2 = 0;
     obj_set_active((struct FieldObj *)shot, 1);
     obj_set_sprite_link((struct FieldObj *)shot, 1);
-    if (obj->sprite->mirror.bits.flip)
+    if (obj->sprite->oam.bits.flipX)
     {
         offsetX = -0x300;
         x = obj->posX + offsetX;
@@ -3004,7 +3005,7 @@ void ai_hold_at_home(void *parent, struct CompanionObj *obj, u32 *slot)
     sprp = &obj->sprite;
     if ((*sprp)->frame > 1)
         return;
-    timer = (*sprp)->unk2A;
+    timer = (*sprp)->frameTime;
     step = (*sprp)->animSpeed;
     if (step < 0)
         step = -step;
@@ -3305,7 +3306,7 @@ void enter_owner_follow(struct Room *parent, struct CompanionObj *obj)
     init_size_and_pose(child);
     spr = obj->sprite;
     facing = (s8)obj->sensor->unk8;
-    spr->mirror.bits.flip = facing & 1;
+    spr->oam.bits.flipX = facing;
     obj->variant = (*sprp)->anim;
     obj->homeX = obj->x;
     obj->homeY = obj->y;
@@ -3630,7 +3631,7 @@ void spawn_random_offset(struct CompanionObj *obj, u8 kind)
     {
     case 0:
         parent = obj->child;
-        if (parent->sprite->mirror.bits.flip)
+        if (parent->sprite->oam.bits.flipX)
         {
             obj_set_or_add_pos((struct FieldObj *)obj, parent->x - 0x1400, parent->y,
                                parent->z + parent->dz + 0xB00, 1, variant);
@@ -3680,7 +3681,7 @@ u32 box_fx8_div_and_dispatch(void *self, struct CompanionObj *obj, struct BoxVol
     switch (obj->variant)
     {
     case 0:
-        if (obj->sprite->mirror.bits.flip)
+        if (obj->sprite->oam.bits.flipX)
         {
             xMinus = 0x6400;
             xPlus = 0;

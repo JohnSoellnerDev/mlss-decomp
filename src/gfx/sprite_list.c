@@ -665,7 +665,7 @@ struct MenuTable;
 void update_sprite_list(void)
 {
     s32 visible;
-    struct TaskNode *node = ((struct SpriteWorld *)gWorld)->spriteList;
+    struct TaskNode *node = gWorld->list44;
     struct Sprite *entry;
     u32 linkFlags;
 
@@ -1185,19 +1185,19 @@ void alloc_slot_for_node(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    if (ent->flags13.bits.slots)
+    if (ent->flags13.bits.palReady)
         return;
     if (gWorld->mode.bits.lo2 <= 1)
         return;
-    if (ent->slotMask == 0)
+    if (ent->palMask == 0)
     {
         task->fn = NULL;
         return;
     }
     entryKey = (u16)find_entry_code((u32)gWorld->menu248,
-                                    (u16)(((((u32)ent->b1E.byte << 28) >> 16) + 0x1000) | ent->key16));
+                                    (u16)(((((u32)ent->banks.byte << 28) >> 16) + 0x1000) | ent->spriteId));
     palIndex = 0;
-    while (((((u16)(ent->slotMask >> palIndex)) ^ 1) & 1) != 0)
+    while (((((u16)(ent->palMask >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
@@ -1239,18 +1239,18 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
         task->fn = NULL;
         return;
     }
-    if (ent->flags13.bits.slots)
+    if (ent->flags13.bits.palReady)
         return;
     if (gWorld->mode.bits.lo2 <= 1)
         return;
-    if (ent->slotMask == 0)
+    if (ent->palMask == 0)
     {
         task->fn = NULL;
         return;
     }
     key = (u32)task->data; /* the sprite table key (tbl << 12 | index), as find_entry_code returns it */
     palIndex = 0;
-    while (((((u16)(ent->slotMask >> palIndex)) ^ 1) & 1) != 0)
+    while (((((u16)(ent->palMask >> palIndex)) ^ 1) & 1) != 0)
         palIndex++;
     for (i = 0; i <= 7; i++)
     {
@@ -1278,7 +1278,7 @@ void alloc_slot_refresh_for_node(struct TaskNode *task)
    0x1C bytes) that is in use (byte 0, bits 0-1) and whose byte 1 low nibble is that bit number. */
 void refresh_slots_for_mask(struct Sprite *ent, s32 mode)
 {
-    u32 mask = ent->slotMask;
+    u32 mask = ent->palMask;
     u32 bitIndex = 0;
 
     while (mask != 0)
@@ -1321,10 +1321,10 @@ void sprite_entry_update(struct Sprite *ent)
         return;
     }
     list_push_active(ent);
-    if ((*(u32 *)&ent->unk1C & 0x00F0FFFF) != 0x600000)
+    if ((*(u32 *)&ent->paletteId & 0x00F0FFFF) != 0x600000)
     {
-        u16 oldMask = ent->slotMask;
-        u32 slotBits = ent->flags13.bits.slots;
+        u16 oldMask = ent->palMask;
+        u32 slotBits = ent->flags13.bits.palReady;
         u32 bankBits;
         u16 code;
         u32 found;
@@ -1338,16 +1338,16 @@ void sprite_entry_update(struct Sprite *ent)
         sprite_update_cd0(ent);
         if (slotBits != 0)
         {
-            ent->flags13.bits.slots = slotBits;
+            ent->flags13.bits.palReady = slotBits;
         }
-        newMask = ent->slotMask;
+        newMask = ent->palMask;
         if (oldMask != newMask)
         {
             dirtyMask = gWorld->flags12;
             gWorld->flags12 = dirtyMask | newMask;
         }
-        code = ent->unk1C;
-        bankBits = ent->b1E.byte << 28;
+        code = ent->paletteId;
+        bankBits = ent->banks.byte << 28;
         if (((code | ((bankBits >> 16) + 0x1000)) - 0x2000) <= 1)
         {
             if (gWorld->sprites[8] == NULL)
@@ -1361,7 +1361,8 @@ void sprite_entry_update(struct Sprite *ent)
         }
         else
         {
-            found = find_entry_code((u32)gWorld->menu248, (u16)((((bankBits >> 28) + 1) << 12) | ent->key16));
+            found =
+                find_entry_code((u32)gWorld->menu248, (u16)((((bankBits >> 28) + 1) << 12) | ent->spriteId));
             if ((found << 16) == 0xFFFF0000)
             {
                 return;
@@ -1371,8 +1372,8 @@ void sprite_entry_update(struct Sprite *ent)
             {
                 do
                 {
-                    if (!other->flags.bits.refresh && other != ent && other->slotMask == ent->slotMask &&
-                        other->flags13.bits.slots != 0)
+                    if (!other->flags.bits.refresh && other != ent && other->palMask == ent->palMask &&
+                        other->flags13.bits.palReady != 0)
                     {
                         return;
                     }
@@ -1392,14 +1393,14 @@ void sprite_entry_update(struct Sprite *ent)
     }
     else
     {
-        if (ent->unk54 == NULL)
+        if (ent->palettes == NULL)
         {
             return;
         }
         ent->flags.bits.refresh = 0;
         ent->flags.bits.mode = 0;
-        ent->slotMask = 0x7800;
-        ent->flags13.bits.slots = 0;
+        ent->palMask = 0x7800;
+        ent->flags13.bits.palReady = 0;
     }
 }
 
@@ -1441,7 +1442,7 @@ void obj_bind_slots(struct PoolRecord *rec)
         for (other = gModelCtx->first; other != NULL; other = other->next)
         {
             if (!other->flags.bits.refresh && other != (struct Sprite *)rec &&
-                ((other->slotMask >> firstSlot) & 1))
+                ((other->palMask >> firstSlot) & 1))
             {
                 // an exclusive slot is shared: stop here
                 for (;;)
@@ -1480,7 +1481,7 @@ void obj_bind_slots(struct PoolRecord *rec)
                     break;
                 }
                 if (!other->flags.bits.refresh && other != (struct Sprite *)rec &&
-                    ((other->slotMask >> firstSlot) & 1))
+                    ((other->palMask >> firstSlot) & 1))
                 {
                     break;
                 }
@@ -1573,7 +1574,7 @@ struct Actor *obj_spawn_linked(struct Actor *src, u16 type, struct Actor *at)
         at = src;
     }
     child = obj_spawn(src->part, type, at->baseX / 0x100, at->baseY / 0x100, at->baseZ / 0x100,
-                      src->sprite->mirror.bits.flip, 1);
+                      src->sprite->oam.bits.flipX, 1);
     child->child = src->child;
     src->child = child;
     ((struct PoolBits76 *)child)->busy = ((struct PoolBits76 *)src)->busy;
@@ -1797,7 +1798,7 @@ void draw_sprite_nodes(void)
         if (sprite != NULL)
         {
             prev = node;
-            oamCursor = sprite->ring;
+            oamCursor = sprite->oamNodes;
             oamCount = block_flag_byte((struct PartObj *)sprite);
             anyPlaced = 0;
         }

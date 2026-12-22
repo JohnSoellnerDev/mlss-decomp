@@ -60,7 +60,7 @@ void obj_active_spawn_child_5(struct Actor *obj)
         obj->param9C = 0;
         sprite_set_action(obj, 5, 0, 0);
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         childFlagsp = &child->flags.byte;
         childFlags = *childFlagsp;
@@ -96,7 +96,7 @@ void obj_respawn_child_6(struct Actor *obj)
         obj->param9C |= 0x10;
         sprite_set_action(obj, 6, 0, 0);
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         childFlagsp = &child->flags.byte;
         childFlags = *childFlagsp;
@@ -132,7 +132,7 @@ void obj_respawn_child_7_move(struct Actor *obj)
         sprite_set_action(obj, 7, 0, 0);
         obj->sprite->animSpeed = 0x10;
         child = obj_spawn(obj->part, 0x40A5, obj->baseX / 0x100, obj->baseY / 0x100 + 2, obj->baseZ / 0x100,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         childFlagsp = &child->flags.byte;
         childFlags = *childFlagsp;
@@ -165,7 +165,7 @@ void obj_spawn_linked_child(struct Actor *obj)
     s32 curve;
 
     child = obj_spawn(obj->part, 0x40A4, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                      obj->baseZ / 0x100 + 0x20, obj->sprite->mirror.bits.flip, 1);
+                      obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
     /* walks to the end of the child list (the result is unused) */
     walk = obj->child;
     if (walk != NULL)
@@ -665,10 +665,10 @@ void obj_spawn_pair_child(struct Actor *obj)
         sprite_set_action(obj, 0xB, 0, 0);
     if (obj->param9C == 0)
         child = obj_spawn(obj->part, 0x4092, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x13, obj->sprite->mirror.bits.flip, 1);
+                          obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
     else
         child = obj_spawn(obj->part, 0x4093, obj->baseX / 0x100 - 0xF, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x13, obj->sprite->mirror.bits.flip, 1);
+                          obj->baseZ / 0x100 + 0x13, obj->sprite->oam.bits.flipX, 1);
     if (obj->paramA0 == 1)
         obj->child->child = child;
     else
@@ -685,7 +685,7 @@ void obj_spawn_pair_child(struct Actor *obj)
     child->state = obj_motion_init_600;
 
     tail = obj_spawn(obj->part, 0x4094, obj->baseX / 0x100 - 9, obj->baseY / 0x100 + 2,
-                     obj->baseZ / 0x100 + 0x10, obj->sprite->mirror.bits.flip, 1);
+                     obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
     child->child = tail;
     ((struct ActorFlags78 *)&tail->flags78)->kind = 0;
     tail->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;

@@ -112,7 +112,7 @@ void action_part_states_spawn_part_child(struct Actor *obj)
         /* the owner's position in pixels (8.8 fixed point, rounded toward zero) */
         x = owner->posX / 0x100;
         y = owner->posY / 0x100;
-        child = obj_spawn(obj->part, childKind, x, y, 0, obj->sprite->mirror.bits.flip, 1);
+        child = obj_spawn(obj->part, childKind, x, y, 0, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         sprite_set_action(child, 2, 0, 0);
         child->sprite->flags.bits.mode = 1;

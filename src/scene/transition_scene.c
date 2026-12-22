@@ -649,7 +649,7 @@ struct GameState *transition_scene_init(struct GameState *game, u8 kind, u8 *dat
     s32 zero;
 
     task_insert(&game->task, kind, data);
-    ((struct HblankFxState *)game)->task.vtable = gClassE420;
+    game->task.vtable = gClassE420;
     obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[0]);
     obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[1]);
     obj_clear_tile_ptrs(&((struct HblankFxState *)game)->unk1C[2]);
@@ -1698,11 +1698,11 @@ struct TransObj *set_class_e7e0_ex(struct TransObj *obj, void *record, u16 class
     obj_load_record(obj->slot3C.sprite, 0x1C, -1, NULL, 0);
     sprite_update_cd0(obj->slot3C.sprite);
     obj->slot3C.sprite->flags.bits.refresh = 1; /* hidden until armed */
-    obj->slot3C.sprite->unkE = obj->byte2C;
-    obj->slot3C.sprite->unk1F.bits.prio0 = obj->byte2D - 1;
-    obj->slot3C.sprite->unk1F.bits.prio1 = obj->byte2D - 1;
-    obj->slot3C.sprite->unk1F.bits.prio2 = obj->byte2D - 1;
-    obj->slot3C.sprite->unk1F.bits.prio3 = obj->byte2D - 1;
+    obj->slot3C.sprite->depth = obj->byte2C;
+    obj->slot3C.sprite->priority.bits.prio0 = obj->byte2D - 1;
+    obj->slot3C.sprite->priority.bits.prio1 = obj->byte2D - 1;
+    obj->slot3C.sprite->priority.bits.prio2 = obj->byte2D - 1;
+    obj->slot3C.sprite->priority.bits.prio3 = obj->byte2D - 1;
 
     obj->slot40.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record(obj->slot40.sprite, 0x1B, -1, NULL, 0);
@@ -1756,8 +1756,8 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileObj *ground, u16 gravity, 
                 break;
             }
             obj->slot3C.sprite->flags.bits.refresh = 0;
-            obj->slot3C.sprite->unkE = 10;
-            obj->slot3C.sprite->unk1F.bits.prio0 = obj_get_sprite(obj)->unk1F.bits.prio0 - 1;
+            obj->slot3C.sprite->depth = 10;
+            obj->slot3C.sprite->priority.bits.prio0 = obj_get_sprite(obj)->priority.bits.prio0 - 1;
             break;
         case DROP_STATE_FALL:
             obj->slot34.pair.unk36--;
@@ -1776,9 +1776,9 @@ u32 obj_cmd_follow_a(struct TransObj *obj, struct TileObj *ground, u16 gravity, 
                 set_slot_value(0x44, -1);
                 sprite = obj_get_sprite(obj);
                 layer = &obj->byte2D;
-                sprite->unk1F.bits.prio0 = *layer - 1;
-                obj_get_sprite(obj)->unk1F.bits.prio1 = *layer - 1;
-                obj_get_sprite(obj)->unk1F.bits.prio2 = *layer - 1;
+                sprite->priority.bits.prio0 = *layer - 1;
+                obj_get_sprite(obj)->priority.bits.prio1 = *layer - 1;
+                obj_get_sprite(obj)->priority.bits.prio2 = *layer - 1;
                 obj->slot40.sprite->flags.bits.refresh = 0;
                 cam_start_wobble(*(void **)(gHblankFxState + 0x1CBC), obj->speedY);
                 obj->slot34.pair.unk36 = 0x14;
@@ -1815,10 +1815,10 @@ struct TransObj *set_class_e7a0_ex(struct TransObj *obj, void *record, u16 class
     obj->slot3C.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj_load_record(obj->slot3C.sprite, 0x20, -1, NULL, 0);
     sprite_update_cd0(obj->slot3C.sprite);
-    obj->slot3C.sprite->unkE = 0;
-    obj->slot3C.sprite->unk1F.bits.prio0 = 2;
-    obj->slot3C.sprite->unk1F.bits.prio1 = 2;
-    obj->slot3C.sprite->unk1F.bits.prio2 = 2;
+    obj->slot3C.sprite->depth = 0;
+    obj->slot3C.sprite->priority.bits.prio0 = 2;
+    obj->slot3C.sprite->priority.bits.prio1 = 2;
+    obj->slot3C.sprite->priority.bits.prio2 = 2;
     obj->slot3C.sprite->flags.bits.refresh = 1; /* hidden */
 
     obj->slot40.sprite = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
@@ -2070,9 +2070,9 @@ u32 obj_cmd_approach_char(struct TransObj *obj, struct TileObj *ground, u16 grav
                 {
                     obj_set_sprite_kind(obj, 0x16);
                     if (obj->posX > LEAD_CHAR->posX)
-                        obj_get_sprite(obj)->mirror.bits.flip = 0;
+                        obj_get_sprite(obj)->oam.bits.flipX = 0;
                     else
-                        obj_get_sprite(obj)->mirror.bits.flip = 1;
+                        obj_get_sprite(obj)->oam.bits.flipX = 1;
                 }
                 obj_get_sprite(obj)->rotation = 0;
                 obj->speedX += obj->unk1C;
@@ -2237,9 +2237,9 @@ u32 obj_cmd_seek_char(struct TransObj *obj, u32 unused1, u16 gravity, s32 *view,
             obj->speedY = gSineTable[obj->unk1C >> 8] / 64;
             /* face the character */
             if (obj->posX - HOMING_TARGET->posX > 0)
-                obj_get_sprite(obj)->mirror.bits.flip = 0;
+                obj_get_sprite(obj)->oam.bits.flipX = 0;
             else
-                obj_get_sprite(obj)->mirror.bits.flip = 1;
+                obj_get_sprite(obj)->oam.bits.flipX = 1;
             break;
         }
         case HOMING_KNOCKED:
@@ -2367,7 +2367,7 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 u
             obj->speedY = PICKUP_JUMP_SPEED;
             obj->speedX = PICKUP_HERO_A->speedX;
             obj->posX = PICKUP_HERO_A->posX;
-            obj_get_sprite(obj)->unkE = 0x13;
+            obj_get_sprite(obj)->depth = 0x13;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
@@ -2380,7 +2380,7 @@ u32 obj_cmd_motion(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 u
             obj->speedY = PICKUP_JUMP_SPEED;
             obj->speedX = PICKUP_HERO_B->speedX;
             obj->posX = PICKUP_HERO_B->posX;
-            obj_get_sprite(obj)->unkE = 0x1D;
+            obj_get_sprite(obj)->depth = 0x1D;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
@@ -2488,7 +2488,7 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u
             obj->speedY = PICKUP_JUMP_SPEED;
             obj->speedX = PICKUP_HERO_A->speedX;
             obj->posX = PICKUP_HERO_A->posX;
-            obj_get_sprite(obj)->unkE = 0x13;
+            obj_get_sprite(obj)->depth = 0x13;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
@@ -2501,7 +2501,7 @@ u32 obj_cmd_move_spawn(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u
             obj->speedY = PICKUP_JUMP_SPEED;
             obj->speedX = PICKUP_HERO_B->speedX;
             obj->posX = PICKUP_HERO_B->posX;
-            obj_get_sprite(obj)->unkE = 0x1D;
+            obj_get_sprite(obj)->depth = 0x1D;
             obj_set_sprite_kind(obj, 0x26);
             obj->state = PICKUP_COLLECTED;
         }
@@ -2565,11 +2565,11 @@ struct TransObj *obj_init_e8a0(struct TransObj *obj, u32 rec, u16 param)
     child = create_obj_de4(4, 0x5008, 0, -1, -1, -1, -1);
     obj->slot38.sprite = child;
     obj_load_record(child, 0x27, -1, NULL, 0);
-    obj->slot38.sprite->unkE = obj->byte2C;
-    obj->slot38.sprite->unk1F.bits.prio0 = obj->byte2D;
-    obj->slot38.sprite->unk1F.bits.prio1 = obj->byte2D;
-    obj->slot38.sprite->unk1F.bits.prio2 = obj->byte2D;
-    obj->slot38.sprite->unk1F.bits.prio3 = obj->byte2D;
+    obj->slot38.sprite->depth = obj->byte2C;
+    obj->slot38.sprite->priority.bits.prio0 = obj->byte2D;
+    obj->slot38.sprite->priority.bits.prio1 = obj->byte2D;
+    obj->slot38.sprite->priority.bits.prio2 = obj->byte2D;
+    obj->slot38.sprite->priority.bits.prio3 = obj->byte2D;
     return obj;
 }
 
@@ -2630,9 +2630,9 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 arg
         obj->slot40.bytes.unk40 += 1;
         if (obj->slot40.bytes.unk40 > 0x1D)
         {
-            obj->sprite->unk04 -= 4;
-            obj->sprite->scale -= 4;
-            if (obj->sprite->unk04 <= 0x20)
+            obj->sprite->scaleX -= 4;
+            obj->sprite->scaleY -= 4;
+            if (obj->sprite->scaleX <= 0x20)
             {
                 obj->slot38.sprite->x = obj->sprite->x;
                 obj->slot38.sprite->y = obj->sprite->y;
@@ -2668,10 +2668,10 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 arg
             heroClass = LEAD_CHAR->behavior;
             heroClass->slot10.fn((u8 *)LEAD_CHAR + heroClass->slot10.offset, ctx, (s16)gravity, arg3, 5);
         }
-        if (obj->sprite->unk04 > 0xFF)
+        if (obj->sprite->scaleX > 0xFF)
         {
-            obj->sprite->unk04 = 0x100;
-            obj->sprite->scale = 0x100;
+            obj->sprite->scaleX = 0x100;
+            obj->sprite->scaleY = 0x100;
             dx = LEAD_CHAR->posX - obj->posX;
             dy = LEAD_CHAR->posY - (obj->posY + heightOffset);
             dist = MATH_ROUTINE(u32 (*)(u32), iwram_sqrt)(dx * dx + dy * dy);
@@ -2690,13 +2690,13 @@ u32 obj_cmd_home(struct TransObj *obj, struct TileObj *ctx, u16 gravity, u32 arg
         }
         else
         {
-            obj->sprite->unk04 += 4;
-            obj->sprite->scale += 4;
+            obj->sprite->scaleX += 4;
+            obj->sprite->scaleY += 4;
         }
         if (obj->speedX > 0)
-            obj->sprite->mirror.bits.flip = 1;
+            obj->sprite->oam.bits.flipX = 1;
         else
-            obj->sprite->mirror.bits.flip = 0;
+            obj->sprite->oam.bits.flipX = 0;
         return 0;
     }
     }
@@ -2741,12 +2741,12 @@ struct TransObj *obj_init_e620(struct TransObj *obj, u32 rec, u16 param)
     obj->slot34.sprite->x = sprite->x;
     sprite = obj_get_sprite(obj);
     obj->slot34.sprite->y = sprite->y;
-    obj->slot34.sprite->unkE = 0x13;
+    obj->slot34.sprite->depth = 0x13;
 
     /* child->prio0 = sprite's prio0 */
     sprite = obj_get_sprite(obj);
     child = obj->slot34.sprite;
-    bits = sprite->unk1F.byte;
+    bits = sprite->priority.byte;
     bits = bits << 30;
     bits = bits >> 30;
     cur = ((u8 *)child)[0x1F];
@@ -2755,21 +2755,21 @@ struct TransObj *obj_init_e620(struct TransObj *obj, u32 rec, u16 param)
     /* prio1 */
     sprite = obj_get_sprite(obj);
     child = obj->slot34.sprite;
-    bits = sprite->unk1F.byte & 0xC;
+    bits = sprite->priority.byte & 0xC;
     cur = ((u8 *)child)[0x1F];
     cur = (cur & -13) | bits;
     ((u8 *)child)[0x1F] = cur;
     /* prio2 */
     sprite = obj_get_sprite(obj);
     child = obj->slot34.sprite;
-    bits = sprite->unk1F.byte & 0x30;
+    bits = sprite->priority.byte & 0x30;
     cur = ((u8 *)child)[0x1F];
     cur = (cur & -0x31) | bits;
     ((u8 *)child)[0x1F] = cur;
     /* prio3 */
     sprite = obj_get_sprite(obj);
     child = obj->slot34.sprite;
-    bits = sprite->unk1F.byte;
+    bits = sprite->priority.byte;
     bits = bits >> 6;
     bits = bits << 6;
     cur = ((u8 *)child)[0x1F];
@@ -2897,9 +2897,9 @@ u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 
             obj->speedX = gCosineTable[(u8)phase] / 64 * 2 / 3;
             obj->unk1C = (phase + 1) & 0xFF;
             if (obj->speedX > 0)
-                obj_get_sprite(obj)->mirror.bits.flip = 1;
+                obj_get_sprite(obj)->oam.bits.flipX = 1;
             else
-                obj_get_sprite(obj)->mirror.bits.flip = 0;
+                obj_get_sprite(obj)->oam.bits.flipX = 0;
             if (LEAD_CHAR->posX - obj->posX > -0x2800)
             {
                 obj_set_sprite_kind(obj, 0x35);
@@ -2918,16 +2918,16 @@ u32 obj_cmd_fly(struct TransObj *obj, u32 unused1, u16 gravity, u32 unused3, u8 
             obj->posY += obj->speedY;
             if (obj->speedY > 0)
             {
-                obj_get_sprite(obj)->unk1F.bits.prio0 = 2;
-                obj_get_sprite(obj)->unk1F.bits.prio1 = 2;
-                obj_get_sprite(obj)->unk1F.bits.prio2 = 2;
-                obj_get_sprite(obj)->unk1F.bits.prio3 = 2;
+                obj_get_sprite(obj)->priority.bits.prio0 = 2;
+                obj_get_sprite(obj)->priority.bits.prio1 = 2;
+                obj_get_sprite(obj)->priority.bits.prio2 = 2;
+                obj_get_sprite(obj)->priority.bits.prio3 = 2;
             }
             /* face the character */
             if (LEAD_CHAR->posX - obj->posX > 0)
-                obj_get_sprite(obj)->mirror.bits.flip = 1;
+                obj_get_sprite(obj)->oam.bits.flipX = 1;
             else
-                obj_get_sprite(obj)->mirror.bits.flip = 0;
+                obj_get_sprite(obj)->oam.bits.flipX = 0;
             break;
         }
         break;
@@ -4633,8 +4633,8 @@ void obj_finish_sprites(struct TransObj *obj)
     obj_create_sprite(obj, 0);
     if (obj->unk26 == 1)
     {
-        obj_get_sprite(obj)->unk04 = 0x140;
-        obj_get_sprite(obj)->scale = 0x140;
+        obj_get_sprite(obj)->scaleX = 0x140;
+        obj_get_sprite(obj)->scaleY = 0x140;
     }
     obj->posY = 0xA000;
     cls = obj->behavior;
@@ -4752,8 +4752,8 @@ struct TransObj *set_class_e6e0_ex(struct TransObj *obj, u32 record, u16 kind)
     obj_create_sprite(obj, 0);
     if (obj->unk26 == 0)
     {
-        obj->sprite->unk04 = 0x120;
-        obj->sprite->scale = 0x120;
+        obj->sprite->scaleX = 0x120;
+        obj->sprite->scaleY = 0x120;
     }
     return obj;
 }
@@ -4857,8 +4857,8 @@ void obj_sync_sprites_a(struct TransObj *obj, struct CamPos *cam)
 void obj_finish_sprites_c0(struct TransObj *obj)
 {
     obj_create_sprite(obj, 0);
-    obj_get_sprite(obj)->unk04 = 0xC0;
-    obj_get_sprite(obj)->scale = 0xC0;
+    obj_get_sprite(obj)->scaleX = 0xC0;
+    obj_get_sprite(obj)->scaleY = 0xC0;
 }
 
 /* Switches the object to the gClassE7a0 class: releases its two child
@@ -5280,11 +5280,11 @@ void obj_create_sprite(struct TransObj *obj, u32 unused)
         return;
     }
     obj->sprite = create_obj_de4(obj->spriteBank, obj->spriteId, 0, -1, -1, -1, -1);
-    obj->sprite->unkE = obj->byte2C;
-    obj->sprite->unk1F.bits.prio0 = obj->byte2D;
-    obj->sprite->unk1F.bits.prio1 = obj->byte2D;
-    obj->sprite->unk1F.bits.prio2 = obj->byte2D;
-    obj->sprite->unk1F.bits.prio3 = obj->byte2D;
+    obj->sprite->depth = obj->byte2C;
+    obj->sprite->priority.bits.prio0 = obj->byte2D;
+    obj->sprite->priority.bits.prio1 = obj->byte2D;
+    obj->sprite->priority.bits.prio2 = obj->byte2D;
+    obj->sprite->priority.bits.prio3 = obj->byte2D;
     obj->sprite->x = obj->posX >> 8;
     obj->sprite->y = obj->posY >> 8;
     /* the last argument is 0: the old, empty sprite pointer */

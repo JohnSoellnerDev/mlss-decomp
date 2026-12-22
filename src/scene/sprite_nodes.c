@@ -254,7 +254,7 @@ void obj_list_pass_0a8c(void)
         oamPos = *(u32 *)(list->buf3C + 0x10);
         do
         {
-            if (obj->flags29.byte & 0x40)
+            if (obj->gfx.bits.loaded)
             {
                 if (list->mode & 2)
                 {
@@ -263,13 +263,15 @@ void obj_list_pass_0a8c(void)
                     while (earlier != obj)
                     {
                         if (!earlier->flags.bits.refresh &&
-                            earlier->b1E.bits.tileBank == obj->b1E.bits.tileBank &&
-                            ((struct ObjId1A *)&earlier->unk1A)->lo == ((struct ObjId1A *)&obj->unk1A)->lo &&
-                            ((struct ObjId1A *)&earlier->unk1A)->hi == ((struct ObjId1A *)&obj->unk1A)->hi &&
-                            earlier->unk22 == obj->unk22 && *(u32 *)&earlier->unk04 == *(u32 *)&obj->unk04 &&
-                            *(u32 *)&earlier->unk08 == *(u32 *)&obj->unk08 &&
+                            earlier->banks.bits.bank == obj->banks.bits.bank &&
+                            ((struct ObjId1A *)&earlier->animSetId)->lo ==
+                                ((struct ObjId1A *)&obj->animSetId)->lo &&
+                            ((struct ObjId1A *)&earlier->animSetId)->hi ==
+                                ((struct ObjId1A *)&obj->animSetId)->hi &&
+                            earlier->cell == obj->cell && *(u32 *)&earlier->scaleX == *(u32 *)&obj->scaleX &&
+                            *(u32 *)&earlier->stretchX == *(u32 *)&obj->stretchX &&
                             earlier->rotation == obj->rotation &&
-                            (earlier->mirror.byte & 0xC0) == (obj->mirror.byte & 0xC0))
+                            (earlier->oam.bytes[1] & 0xC0) == (obj->oam.bytes[1] & 0xC0))
                         {
                             palShared = 1;
                             break;
@@ -280,32 +282,32 @@ void obj_list_pass_0a8c(void)
                     }
                     if (palShared)
                     {
-                        obj->unk10.bits.pal = (earlier->unk10.byte & 0x3E) >> 1;
-                        obj->flags29.bits.sharesPal = 1;
+                        obj->oam.bits.affineSlot = (earlier->oam.bytes[0] & 0x3E) >> 1;
+                        obj->gfx.bits.sharesAffine = 1;
                     }
                     else
                     {
-                        ((struct ObjBits10 *)&obj->unk10)->pal = palNext;
-                        obj->flags29.bits.sharesPal = 0;
+                        obj->oam.bits.affineSlot = palNext;
+                        obj->gfx.bits.sharesAffine = 0;
                     }
                 }
                 else
                 {
-                    ((struct ObjBits10 *)&obj->unk10)->pal = palNext;
-                    obj->flags29.bits.sharesPal = 0;
+                    obj->oam.bits.affineSlot = palNext;
+                    obj->gfx.bits.sharesAffine = 0;
                 }
                 rangeShared = 0;
-                if (obj->block44 != NULL)
+                if (obj->tileMap != NULL)
                 {
                     if (list->mode & 1)
                     {
                         earlier = list->first;
                         while (earlier != obj)
                         {
-                            if (*earlier->block48 == 0 && !earlier->flags.bits.refresh &&
-                                earlier->b1E.bits.tileBank == obj->b1E.bits.tileBank &&
-                                earlier->unk18 == obj->unk18 && earlier->unk1A == obj->unk1A &&
-                                earlier->unk22 == obj->unk22)
+                            if (*earlier->tileJob == 0 && !earlier->flags.bits.refresh &&
+                                earlier->banks.bits.bank == obj->banks.bits.bank &&
+                                earlier->tilesId == obj->tilesId && earlier->animSetId == obj->animSetId &&
+                                earlier->cell == obj->cell)
                             {
                                 rangeShared = 1;
                                 break;
@@ -316,25 +318,25 @@ void obj_list_pass_0a8c(void)
                         }
                         if (rangeShared)
                         {
-                            obj->rangeStart = earlier->rangeStart;
-                            obj->flags29.bits.sharesRange = 1;
+                            obj->vramOffset = earlier->vramOffset;
+                            obj->gfx.bits.sharesTiles = 1;
                         }
                         else
                         {
-                            obj->rangeStart = rangeNext;
-                            obj->flags29.bits.sharesRange = 0;
+                            obj->vramOffset = rangeNext;
+                            obj->gfx.bits.sharesTiles = 0;
                         }
                     }
                     else
                     {
-                        obj->rangeStart = rangeNext;
-                        obj->flags29.bits.sharesRange = 0;
+                        obj->vramOffset = rangeNext;
+                        obj->gfx.bits.sharesTiles = 0;
                     }
                 }
                 oamPos = obj_gfx_step((struct GfxSprite *)obj, oamPos, (u32)(&list->oamUsed));
-                palNext += ((u32) * (u16 *)&obj->unk10 << 22) >> 28;
-                if (obj->block44 != NULL && !rangeShared)
-                    rangeNext += obj->rangeLen;
+                palNext += obj->oam.bits.affineCount;
+                if (obj->tileMap != NULL && !rangeShared)
+                    rangeNext += obj->vramSize;
             }
             obj = obj->next;
         } while (obj != NULL);

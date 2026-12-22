@@ -226,14 +226,14 @@ void obj_timer_pair_move_then_e640(struct Actor *obj)
         sprite_set_action(obj, 2, 0, 0);
         /* flip the pose's mirror bit (byte11 bit 6) */
         pose = obj->sprite;
-        poseByte = pose->mirror.byte;
+        poseByte = pose->oam.bytes[1];
         mirror = ((u32)poseByte << 25) >> 31;
         mirror = mirror ^ 1;
         mirror = mirror << 6;
         value = -0x41;
         value &= poseByte;
         value |= mirror;
-        pose->mirror.byte = value;
+        pose->oam.bytes[1] = value;
         obj->state = obj_slot_spawn_child_anim9;
         itemCode = &obj->part->heldItem;
         code = *itemCode;
@@ -278,7 +278,7 @@ void obj_slot_spawn_child_anim9(struct Actor *obj)
         set_slot_value(0xA3, -1);
         itemSprite =
             obj_spawn(obj->part, *(u16 *)&obj->paramA8, obj->baseX / 0x100 + 2, obj->baseY / 0x100 + 1,
-                      obj->baseZ / 0x100 + 0x27, obj->sprite->mirror.bits.flip, 1);
+                      obj->baseZ / 0x100 + 0x27, obj->sprite->oam.bits.flipX, 1);
         obj->child = itemSprite;
         itemSprite->flags.bits.bit0 = 1;
         itemSprite->owner = obj->owner;
@@ -664,7 +664,7 @@ void obj_state_spawn_child(struct Actor *obj)
             struct Actor *item;
 
             item = obj_spawn(data, *(u16 *)&obj->paramA8, obj->baseX / 0x100 - 0x14, obj->baseY / 0x100 - 1,
-                             obj->baseZ / 0x100 + 0x14, pose->mirror.bits.flip, 1); /* bit 6: flipped */
+                             obj->baseZ / 0x100 + 0x14, pose->oam.bits.flipX, 1); /* bit 6: flipped */
             obj->child = item;
             item->flags78 = item->flags78 & 0x1F;
             copy_flags77_bits(obj, item);
@@ -987,13 +987,13 @@ void obj_arrive_toggle_pose(struct Actor *obj)
     {
         sprite_set_action(obj, 0, 0, 0);
         pose = obj->sprite;
-        flags = pose->mirror.byte;
+        flags = pose->oam.bytes[1];
         bit = ((u32)flags << 25) >> 31;
         bit = bit ^ 1;
         bit = bit << 6;
         cleared = -0x41 & flags;
         cleared = cleared | bit;
-        pose->mirror.byte = cleared;
+        pose->oam.bytes[1] = cleared;
         on_arrive(obj);
     }
 }
@@ -1327,7 +1327,7 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
     if (type == 0)
         return NULL;
     if (owner != NULL)
-        mirror = owner->sprite->mirror.bits.flip;
+        mirror = owner->sprite->oam.bits.flipX;
     else
         mirror = 0;
     switch (type)
@@ -1394,16 +1394,16 @@ void *effect_spawn_at(s32 type, s32 x, s32 y, s32 h, struct Actor *owner)
         case 8:
             if (owner->part->slot == -2)
                 cursor += 2;
-            tile = owner->sprite->key16 | ((owner->sprite->b1E.bits.tileBank << 12) + 0x1000);
+            tile = owner->sprite->spriteId | ((owner->sprite->banks.bits.bank << 12) + 0x1000);
             attr = owner->sprite->anim;
             owner->unk70 = 0;
             owner->unk72 = 0;
             sprite_set_action(owner, cursor[1], cursor[0], 0);
             owner->unk70 = tile;
             owner->unk72 = attr;
-            owner->sprite->callback5C = flush_pending_count;
-            owner->sprite->flags29.bits.bit1 = 0;
-            owner->sprite->data60 = (s32)owner->part;
+            owner->sprite->callback = flush_pending_count;
+            owner->sprite->gfx.bits.callAlways = 0;
+            owner->sprite->callbackArg = (s32)owner->part;
             return NULL;
         case 9:
             routine = start_obj_frame;
@@ -1633,7 +1633,7 @@ void fx_spawn_list_step(struct FxSpawnList *fx)
             s32 x = fx->baseX;
             struct Actor *owner = fx->owner;
 
-            if (owner != NULL && owner->sprite->mirror.bits.flip)
+            if (owner != NULL && owner->sprite->oam.bits.flipX)
             {
                 x -= (s16)rec[1];
             }
@@ -3232,7 +3232,7 @@ void move_record_by_table(struct StreamObj *obj, u32 offsetTrack, u32 sizeTrack)
     if (offsetTrack != 0)
     {
         const s16 *offset = &gDeltaTable[offsetTrack];
-        if (((struct Sprite *)rec)->mirror.byte & 0x40)
+        if (((struct Sprite *)rec)->oam.bytes[1] & 0x40)
         {
             ((struct Sprite *)rec)->x = ((struct Sprite *)rec)->x - offset[0];
         }

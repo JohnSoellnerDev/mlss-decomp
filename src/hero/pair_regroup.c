@@ -435,7 +435,7 @@ void hero_b_join_partner(struct Actor *body)
                     sprite_set_action(body_b, 0, 0x2005, 0);
                     body_b->sprite->flags.bits.mode = 1;
                 }
-                body_b->sprite->mirror.bits.flip = 1;
+                body_b->sprite->oam.bits.flipX = 1;
                 body->state = hero_b_set_fall_timers;
             }
         }
@@ -515,7 +515,7 @@ void pair_finish_and_rebuild(struct Actor *body)
                 span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -544,7 +544,7 @@ void pair_finish_and_rebuild(struct Actor *body)
                 span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -657,7 +657,7 @@ void pair_regroup(struct Actor *body)
     body_a->owner = (&gWorld->slots[body_b->param9C]->body);
     copy_pose_offsets(body_a->owner, body_a->child);
     sprite_set_action(body_a->child, gWorld->flagsC.bits.bit4 ? 0 : 2, 0x2093, 0);
-    body_a->child->sprite->unkE = find_lowest_order_pose(body_a->child)->unkE - 2;
+    body_a->child->sprite->depth = find_lowest_order_pose(body_a->child)->depth - 2;
     body->state = pair_action_a_start;
 }
 
@@ -724,7 +724,7 @@ void pair_action_a_start(struct Actor *body)
     }
     body_a->owner = (&gWorld->slots[body_b->param9C]->body);
     copy_pose_offsets(body_a->owner, body_a->child);
-    body_a->child->sprite->unkE = find_lowest_order_pose(body_a->child)->unkE - 2;
+    body_a->child->sprite->depth = find_lowest_order_pose(body_a->child)->depth - 2;
     if (body_b->paramA0 > 0)
         return;
 
@@ -807,7 +807,7 @@ void pair_action_a_hold(struct Actor *body)
     }
     body_a->owner = (&gWorld->slots[body_b->param9C]->body);
     copy_pose_offsets(body_a->owner, body_a->child);
-    body_a->child->sprite->unkE = find_lowest_order_pose(body_a->child)->unkE - 2;
+    body_a->child->sprite->depth = find_lowest_order_pose(body_a->child)->depth - 2;
     if (body_b->paramA0 > 0)
         return;
 
@@ -894,7 +894,7 @@ void pair_action_pick_partner(struct Actor *body)
     }
     body_a->owner = (&gWorld->slots[body_b->param9C]->body);
     copy_pose_offsets(body_a->owner, body_a->child);
-    body_a->child->sprite->unkE = find_lowest_order_pose(body_a->child)->unkE - 2;
+    body_a->child->sprite->depth = find_lowest_order_pose(body_a->child)->depth - 2;
     if (body_b->paramA0 > 0)
         return;
 
@@ -1176,7 +1176,7 @@ done:
             sprite_set_action(body_b, 0, 0x2002, 0);
         else
             sprite_set_action(body_b, 0, 0x204F, 0);
-        body_b->sprite->mirror.bits.flip = (span_p = &HERO_WORK(body_b)->span.a)[0] >= span_p[1];
+        body_b->sprite->oam.bits.flipX = (span_p = &HERO_WORK(body_b)->span.a)[0] >= span_p[1];
         body_b->sprite->flags.bits.mode = 0;
     }
     if (ACTOR_ACTIVE(body_b))
@@ -1196,7 +1196,7 @@ done:
             sprite_set_action(body_a, 0, 0x2002, 0);
         else
             sprite_set_action(body_a, 0, 0x204F, 0);
-        body_a->sprite->mirror.bits.flip = (span_p = &HERO_WORK(body_a)->span.a)[0] >= span_p[1];
+        body_a->sprite->oam.bits.flipX = (span_p = &HERO_WORK(body_a)->span.a)[0] >= span_p[1];
         body_a->sprite->flags.bits.mode = 0;
     }
     if (ACTOR_ACTIVE(body_a))

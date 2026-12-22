@@ -58,7 +58,7 @@ void obj_spawn_part_child(struct Actor *obj)
         sprite_set_action(obj, 6, 0, 0);
         effect_spawn_at(0xD7A, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
         child = obj_spawn(obj->part, 0x408A, obj->baseX / 256 - 17, obj->baseY / 256 + 2, obj->baseZ / 256,
-                          obj->sprite->mirror.bits.flip, 1);
+                          obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 4;
         child->param9C = obj->param9C;
@@ -108,7 +108,7 @@ void actor_timed_effect_spawn_slide_child(struct Actor *obj)
         if (obj->paramA0 != 0)
         {
             child = obj_spawn(obj->part, 0x408A, 1, obj->baseY / 256 + 2, obj->baseZ / 256,
-                              obj->sprite->mirror.bits.flip, 1);
+                              obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             ((struct Flags78Bits *)&child->flags78)->kind = 4;
             copy_flags77_bits(obj, child);
@@ -160,12 +160,12 @@ void obj_spawn_child_by_slot(struct Actor *obj)
             if (obj->paramA8 == 0)
             {
                 child = obj_spawn(obj->part, 0x408B, obj->baseX / 0x100 - 0x40, obj->baseY / 0x100 + 2,
-                                  obj->baseZ / 0x100 + 0x30, obj->sprite->mirror.bits.flip, 1);
+                                  obj->baseZ / 0x100 + 0x30, obj->sprite->oam.bits.flipX, 1);
             }
             else
             {
                 child = obj_spawn(obj->part, 0x408C, obj->baseX / 0x100 - 0x3C, obj->baseY / 0x100 + 2,
-                                  obj->baseZ / 0x100 + 0x1D, obj->sprite->mirror.bits.flip, 1);
+                                  obj->baseZ / 0x100 + 0x1D, obj->sprite->oam.bits.flipX, 1);
             }
             obj->child = child;
             ((struct Flags78Bits *)&child->flags78)->kind = 2;
@@ -649,7 +649,7 @@ void actor_spawn_motion_child(struct Actor *obj)
         set_slot_value(0x86, -1);
         effect_spawn_at(0x1C07, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         child = obj_spawn(obj->part, 0x40D3, obj->baseX / 0x100, obj->baseY / 0x100 + 2,
-                          obj->baseZ / 0x100 + 0x20, obj->sprite->mirror.bits.flip, 1);
+                          obj->baseZ / 0x100 + 0x20, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 6;
         copy_flags77_bits(obj, child);
@@ -855,7 +855,7 @@ void actor_spawn_counted_child(struct Actor *obj)
             else
                 sprite_set_action(obj, 0xF, 0, 0);
             child = obj_spawn(obj->part, 0x40D0, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                              obj->sprite->mirror.bits.flip, 1);
+                              obj->sprite->oam.bits.flipX, 1);
             obj->child = child;
             child->flags.bits.bit0 = 1;
             copy_flags77_bits(obj, child);

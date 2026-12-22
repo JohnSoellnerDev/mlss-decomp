@@ -192,7 +192,7 @@ void obj_update_entities(struct EntObj *obj)
                 ((((struct EntRecord *)e->sprite)->flags12 & 8) != 0))
             {
                 obj_set_sprite_link(e, 0);
-                ((struct Lo3Bits *)(&(*slot)->flags.bytes.b214))->lo3 = 0;
+                (*slot)->flags.bits.state = 0;
                 obj_load_record((*slot)->sprite, 0, 0, NULL, 0);
                 ((struct RecBits12 *)(&((struct EntRecord *)(*slot)->sprite)->flags12))->b12 = 0;
                 ((struct RecBits12 *)(&((struct EntRecord *)(*slot)->sprite)->flags12))->b3 = 0;
@@ -345,7 +345,7 @@ u8 obj_test_mode(struct Room *room, u32 mode)
         struct KeyState *keys = (struct KeyState *)room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
-            struct BroKeyTable *bro = (struct BroKeyTable *)((struct SubObj *)room->subA)->table;
+            struct BroKeyTable *bro = (struct BroKeyTable *)room->subA->u.bro.slot;
             if (keys->pressed & bro->actionKeys)
                 return 1;
         }
@@ -356,7 +356,7 @@ u8 obj_test_mode(struct Room *room, u32 mode)
         struct KeyState *keys = (struct KeyState *)room->keys;
         if ((keys->held & (L_BUTTON | R_BUTTON)) == 0)
         {
-            struct BroKeyTable *bro = (struct BroKeyTable *)((struct SubObj *)room->subB)->table;
+            struct BroKeyTable *bro = (struct BroKeyTable *)room->subB->u.bro.slot;
             if (keys->pressed & bro->actionKeys)
                 return 1;
         }
@@ -365,10 +365,10 @@ u8 obj_test_mode(struct Room *room, u32 mode)
     case 2:
     {
         struct KeyState *keys = (struct KeyState *)room->keys;
-        struct BroKeyTable *bro = (struct BroKeyTable *)((struct SubObj *)room->subB)->table;
+        struct BroKeyTable *bro = (struct BroKeyTable *)room->subB->u.bro.slot;
         if (keys->held & bro->unk6)
             break;
-        bro = (struct BroKeyTable *)((struct SubObj *)room->subA)->table;
+        bro = (struct BroKeyTable *)room->subA->u.bro.slot;
         if (keys->pressed & bro->unk6)
             return 1;
         break;
@@ -376,10 +376,10 @@ u8 obj_test_mode(struct Room *room, u32 mode)
     case 3:
     {
         struct KeyState *keys = (struct KeyState *)room->keys;
-        struct BroKeyTable *bro = (struct BroKeyTable *)((struct SubObj *)room->subA)->table;
+        struct BroKeyTable *bro = (struct BroKeyTable *)room->subA->u.bro.slot;
         if (keys->held & bro->unk6)
             break;
-        bro = (struct BroKeyTable *)((struct SubObj *)room->subB)->table;
+        bro = (struct BroKeyTable *)room->subB->u.bro.slot;
         if (keys->pressed & bro->unk6)
             return 1;
         break;

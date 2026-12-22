@@ -62,7 +62,7 @@ void map_obj_spawn_child(struct Actor *obj)
         effect_spawn_at(0xE64, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100, obj);
         // mirror.bits.flip: the pose is mirrored
         shot = obj_spawn(obj->part, 0x4132, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100 + 2,
-                         obj->baseZ / 0x100 + 0x10, obj->sprite->mirror.bits.flip, 1);
+                         obj->baseZ / 0x100 + 0x10, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         obj_child_flags(obj, shot, 0x40);
         shot->handler68 = on_arrive;
@@ -114,7 +114,7 @@ void pose_steps_obj_pose_active_spawn_child(struct Actor *obj)
         obj->flags77.bits.unk77_5 = 1;
         // mirror.bits.flip: the pose is mirrored
         effect = obj_spawn(obj->part, 0x4131, obj->baseX / 0x100, obj->baseY / 0x100, obj->baseZ / 0x100,
-                           obj->sprite->mirror.bits.flip, 1);
+                           obj->sprite->oam.bits.flipX, 1);
         effect->flags.bits.bit0 = 1;
         copy_flags77_bits(obj, effect);
         effect->handler68 = on_arrive;
@@ -271,7 +271,7 @@ s32 obj_query_part_start_motion(struct Actor *obj)
     if (found != 0)
         return found;
     obj_list_remove(obj);
-    obj->sprite->mirror.bits.flip = 0;
+    obj->sprite->oam.bits.flipX = 0;
     obj->targetX = obj->param9C;
     obj->targetY = obj->paramA0;
     obj->flags.bits.absTarget = 1;
@@ -387,7 +387,7 @@ void obj_index_zero_reset_x(struct Actor *obj)
 {
     if (obj->motionLeft == 0)
     {
-        obj->sprite->mirror.bits.flip = 1;
+        obj->sprite->oam.bits.flipX = 1;
         obj->dh = 0;
         obj->posX = obj->param9C;
         sprite_set_action(obj, 8, 0, 0);
@@ -489,7 +489,7 @@ void obj_pose_active_spawn_child_b(struct Actor *obj)
     {
         sprite_set_action(obj, 0xB, 0, 0);
         shot = obj_spawn(obj->part, 0x410E, obj->baseX / 0x100 - 0x10, obj->baseY / 0x100,
-                         obj->baseZ / 0x100 + 8, obj->sprite->mirror.bits.flip, 1);
+                         obj->baseZ / 0x100 + 8, obj->sprite->oam.bits.flipX, 1);
         obj->child = shot;
         shot->flags.bits.bit0 = 1;
         copy_flags77_bits(obj, shot);

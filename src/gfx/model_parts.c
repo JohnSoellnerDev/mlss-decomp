@@ -257,8 +257,8 @@ void refresh_sprite_state(void)
                                                                gObjPaletteShadow + i * 0x20, 0x20);
             gSys.objPalDirty |= 1 << i;
             for (obj = gModelCtx->first; obj != NULL; obj = obj->next)
-                if (!obj->flags.bits.refresh && (obj->slotMask & 0x2000))
-                    obj->slotMask = (obj->slotMask & 0xDFFF) | (1 << i);
+                if (!obj->flags.bits.refresh && (obj->palMask & 0x2000))
+                    obj->palMask = (obj->palMask & 0xDFFF) | (1 << i);
             for (i = 0; i < 8; i++)
             {
                 table = (u8 *)gWorld->menu248;
@@ -641,7 +641,7 @@ void list_remove_active(struct Sprite *node)
     {
         gModelCtx->last = prev;
     }
-    node->mirror.bits.bit4 = 0;
+    node->oam.bits.mosaic = 0;
     node->prev = NULL;
     node->next = NULL;
     gModelCtx->count--;

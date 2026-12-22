@@ -820,7 +820,7 @@ void hero_helper_spawn(struct Actor *body)
                 flags |= 1;
                 *flagsPtr = flags;
                 child->drawDepth = hero->drawDepth - 1;
-                child->sprite->scale = 2;
+                child->sprite->scaleY = 2;
                 child->state = slide_and_settle;
             }
         }
@@ -870,7 +870,7 @@ void hero_pair_link(struct Actor *body)
             attachment = hero->child;
             if (attachment != NULL)
             {
-                if (attachment->sprite->scale == 0x100)
+                if (attachment->sprite->scaleY == 0x100)
                 {
                     effect_spawn_at(0xE8, attachment->baseX / 0x100, attachment->baseY / 0x100,
                                     attachment->baseZ / 0x100, hero);
@@ -907,11 +907,11 @@ void slide_and_settle(struct Actor *body)
     body->posX = body->part->body.posX;
     body->posY = body->part->body.posY;
     body->posZ = body->part->body.posZ;
-    body->sprite->scale += 4;
-    scale = body->sprite->scale;
-    if (body->sprite->scale > (fullScale = 0x100))
+    body->sprite->scaleY += 4;
+    scale = body->sprite->scaleY;
+    if (body->sprite->scaleY > (fullScale = 0x100))
     {
-        body->sprite->scale = fullScale;
+        body->sprite->scaleY = fullScale;
         body->state = NULL;
         return;
     }
@@ -925,10 +925,10 @@ void slide_and_settle(struct Actor *body)
     {
         return;
     }
-    body->sprite->scale = scale - 0x18;
-    if (body->sprite->scale <= 0)
+    body->sprite->scaleY = scale - 0x18;
+    if (body->sprite->scaleY <= 0)
     {
-        body->sprite->scale = 2;
+        body->sprite->scaleY = 2;
     }
     effect_spawn_at(0xDF, body->baseX / 0x100, body->baseY / 0x100, body->baseZ / 0x100, body);
     place_targets(body, body->posX / 0x100, body->posY / 0x100, body->posZ / 0x100, fullScale);

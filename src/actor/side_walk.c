@@ -149,7 +149,7 @@ void actor_spawn_lift_child(struct Actor *obj)
             effect_spawn_at(EFFECT_SHOT_FIRE, obj->baseX / 256, obj->baseY / 256, obj->baseZ / 256, obj);
             /* the shot leaves from the actor's mouth, facing the way the pose faces */
             shot = obj_spawn(obj->part, SPRITE_WAVE_SHOT, obj->baseX / 256 - 26, obj->baseY / 256 + 2,
-                             obj->baseZ / 256 + 11, obj->sprite->mirror.bits.flip, 1);
+                             obj->baseZ / 256 + 11, obj->sprite->oam.bits.flipX, 1);
             obj->child = shot;
             ((struct Flags78Bits *)&shot->flags78)->kind = 2;
             shot->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -1706,7 +1706,7 @@ void obj_wait_then_spawn_child(struct Actor *obj)
         /* pose->unk11 bit 6 is passed on as the spawn's facing */
         companion =
             obj_spawn(obj->part, 0x4111, obj->owner->part->targetX / 0x100, obj->owner->part->targetY / 0x100,
-                      obj->owner->part->targetH / 0x100, obj->sprite->mirror.bits.flip, 1);
+                      obj->owner->part->targetH / 0x100, obj->sprite->oam.bits.flipX, 1);
         obj->child = companion;
         companion->drawGroup = obj->drawGroup;
         companion->drawDepth = obj->drawDepth;

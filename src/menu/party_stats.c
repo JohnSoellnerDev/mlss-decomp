@@ -413,11 +413,11 @@ void tween_save_sprite_state(struct ScreenView *screen)
             screen->tweens[i].savedX = screen->tweens[i].sprite->x;
             screen->tweens[i].savedY = screen->tweens[i].sprite->y;
             screen->tweens[i].savedAttr2 =
-                ((((u32)screen->tweens[i].sprite->b1E.byte << 28) >> 16) + 0x1000) |
-                screen->tweens[i].sprite->key16;
+                ((((u32)screen->tweens[i].sprite->banks.byte << 28) >> 16) + 0x1000) |
+                screen->tweens[i].sprite->spriteId;
             screen->tweens[i].savedUnkA = screen->tweens[i].unk3A;
-            screen->tweens[i].savedUnk24 = screen->tweens[i].sprite->unk24;
-            screen->tweens[i].savedUnk25 = screen->tweens[i].sprite->unk25;
+            screen->tweens[i].savedUnk24 = screen->tweens[i].sprite->animCount;
+            screen->tweens[i].savedUnk25 = screen->tweens[i].sprite->frameCount;
             screen->tweens[i].savedUnk3D = screen->tweens[i].unk3D;
             screen->tweens[i].savedUnk20 = screen->tweens[i].sprite->animSpeed;
             ((struct TweenSavedBits8 *)&screen->tweens[i])->active =
@@ -425,16 +425,16 @@ void tween_save_sprite_state(struct ScreenView *screen)
             ((struct TweenSavedBits16 *)&screen->tweens[i])->flag12_4 =
                 screen->tweens[i].sprite->flags.bits.hold;
             ((struct TweenSavedBits16 *)&screen->tweens[i])->flag11_6 =
-                screen->tweens[i].sprite->mirror.bits.flip;
-            bits = screen->tweens[i].sprite->unk1F.bits.prio0 & 3;
+                screen->tweens[i].sprite->oam.bits.flipX;
+            bits = screen->tweens[i].sprite->priority.bits.prio0 & 3;
             ((struct TweenSavedBits8 *)&screen->tweens[i])->bits1F_0 = bits;
-            bits = screen->tweens[i].sprite->unk1F.bits.prio1 & 3;
+            bits = screen->tweens[i].sprite->priority.bits.prio1 & 3;
             ((struct TweenSavedBits8 *)&screen->tweens[i])->bits1F_2 = bits;
             ((struct TweenSavedBits16 *)&screen->tweens[i])->bits1F_4 =
-                ((struct SprBits1F *)&screen->tweens[i].sprite->unk1F.byte)->f4 & 3;
-            bits = screen->tweens[i].sprite->unk1F.bits.prio3 & 3;
+                ((struct SprBits1F *)&screen->tweens[i].sprite->priority.byte)->f4 & 3;
+            bits = screen->tweens[i].sprite->priority.bits.prio3 & 3;
             ((struct TweenSavedBits8 *)&screen->tweens[i])->bits1F_6 = bits;
-            screen->tweens[i].savedUnkE = screen->tweens[i].sprite->unkE;
+            screen->tweens[i].savedUnkE = screen->tweens[i].sprite->depth;
         }
     }
 }
@@ -581,7 +581,7 @@ void screen_view_update(struct ViewOwner *owner)
                 }
                 break;
             case SCREEN_MODE_PARTY_OVERVIEW:
-                if (screen->cursor->key16 == (langTiles[gSys.lang] & 0xFFF) && screen->pick != 0xFF)
+                if (screen->cursor->spriteId == (langTiles[gSys.lang] & 0xFFF) && screen->pick != 0xFF)
                 {
                     setup_obj_10bc(screen->cursor, 5, 0x6000, 1, -1, -1, -1, -1);
                 }

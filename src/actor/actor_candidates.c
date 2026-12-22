@@ -10,6 +10,7 @@
 #include "struct/pose_flip_bits.h"
 #include "struct/actor.h"
 #include "struct/actor_part.h"
+#include "struct/task_node.h"
 #include "struct/world.h"
 #include "struct/actor_flags77_byte.h"
 #include "struct/slot_table.h"
@@ -259,7 +260,7 @@ void obj_track_target(struct Actor *obj)
     if (obj->dx == 0 && *(s32 *)&obj->dy == 0)
     {
         sprite_set_action(obj, none, none, 0);
-        obj->sprite->mirror.bits.flip = 0;
+        obj->sprite->oam.bits.flipX = 0;
         obj->handlers[0] = NULL;
         obj->state = obj->savedState;
         obj->savedState = NULL;
@@ -267,14 +268,14 @@ void obj_track_target(struct Actor *obj)
     else
     {
         if (obj->part->slot == -1 &&
-            (obj->sprite->key16 | ((((u32)obj->sprite->b1E.byte << 28) >> 16) + 0x1000)) != 0x2002)
+            (obj->sprite->spriteId | ((((u32)obj->sprite->banks.byte << 28) >> 16) + 0x1000)) != 0x2002)
             sprite_set_action(obj, 0, 0x2002, 0);
         if (obj->part->slot == -2 &&
-            (obj->sprite->key16 | ((((u32)obj->sprite->b1E.byte << 28) >> 16) + 0x1000)) != 0x204F)
+            (obj->sprite->spriteId | ((((u32)obj->sprite->banks.byte << 28) >> 16) + 0x1000)) != 0x204F)
             sprite_set_action(obj, 0, 0x204F, 0);
         /* walking left: draw the pose mirrored */
         if (obj->dx < 0)
-            obj->sprite->mirror.bits.flip = 1;
+            obj->sprite->oam.bits.flipX = 1;
         obj->state = obj_arrive_check;
     }
 }
@@ -326,7 +327,7 @@ void obj_arrive_check(struct Actor *obj)
         obj->posZ = rec->targetH;
         sprite_set_action(obj, -1, -1, 0);
         /* bit 6: flipped horizontally (obj_track_target sets it when walking left) */
-        obj->sprite->mirror.bits.flip = 0;
+        obj->sprite->oam.bits.flipX = 0;
         obj->handlers[0] = NULL;
         obj->state = obj->savedState;
         obj->savedState = NULL;
@@ -447,7 +448,7 @@ struct Actor *effect_from_table_obj(struct Actor *obj, u32 row)
     follower->child = obj;
     follower->motionStart = row;
     followerPose = follower->sprite;
-    followerPose->mirror.bits.flip = ((struct PoseFlipBits *)&obj->sprite->mirror)->flipX;
+    followerPose->oam.bits.flipX = obj->sprite->oam.bits.flipX;
     follower->flags.bits.bit0 = 1;
     follower->anim = obj->anim;
     follow = effect_follow;
@@ -501,7 +502,7 @@ void effect_follow(struct Actor *obj)
     frameOff = pose->frame * 6 + 12;
     offset = (const s16 *)(row + frameOff);
     anchorX = obj->targetX;
-    if ((pose->mirror.byte & POSE_FLIPPED) != 0)
+    if ((pose->oam.bytes[1] & POSE_FLIPPED) != 0)
         x = anchorX - (offset[0] << 8);
     else
         x = anchorX + (offset[0] << 8);
@@ -580,7 +581,7 @@ void obj_finish_placement(struct Actor *obj)
         set_motion_start(obj, 0x400);
         action = (hero->slot == -1) ? 0x2002 : 0x204F;
         sprite_set_action(obj, 0, action, 0);
-        obj->sprite->mirror.bits.flip = 1;
+        obj->sprite->oam.bits.flipX = 1;
         obj->sprite->flags.bits.mode = 0;
         obj->state = NULL;
         enter_finish_rebuild(obj);
@@ -690,7 +691,7 @@ u32 lookup_slot(struct Actor *obj, struct Actor *partner)
     /* degrees (8.8) to a 16-bit binary angle */
     wrapped = MATH_ROUTINE(s32 (*)(s32, s32), iwram_div)((-partner->paramA0) << 8, 360);
     facing = wrapped & 0xFFFF;
-    if (partner->part->body.sprite->mirror.bits.flip)
+    if (partner->part->body.sprite->oam.bits.flipX)
         angle = (angle + 0x8000) & 0xFFFF;
     if (angle < facing)
         angle += 0xFFFF;
@@ -722,7 +723,7 @@ struct Sprite *find_lowest_order_pose(struct Actor *obj)
 
     for (child = obj->child; child != NULL; child = child->child)
     {
-        if (child->flags.bits.bit3 && child->sprite->unkE < lowest->unkE)
+        if (child->flags.bits.bit3 && child->sprite->depth < lowest->depth)
             lowest = child->sprite;
     }
     head = (struct Rec *)obj->part;
@@ -731,13 +732,13 @@ struct Sprite *find_lowest_order_pose(struct Actor *obj)
     {
         while (rec != head)
         {
-            if (rec->pose10->unkE < lowest->unkE)
+            if (rec->pose10->depth < lowest->depth)
                 lowest = rec->pose10;
             child = rec->field38;
             next = rec->ringNext;
             for (; child != NULL; child = child->child)
             {
-                if (child->flags.bits.bit3 && child->sprite->unkE < lowest->unkE)
+                if (child->flags.bits.bit3 && child->sprite->depth < lowest->depth)
                     lowest = child->sprite;
             }
             rec = next;
@@ -769,9 +770,9 @@ void arbitrate_candidates(struct Actor *owner)
     candB = mgr->candB;
     actorB = (struct Actor *)((u8 *)candB + 8);
     if ((actorA->mode & 6) == 2)
-        actorA->sprite->unkE = ownerPose->unkE - 2;
+        actorA->sprite->depth = ownerPose->depth - 2;
     if ((actorB->mode & 6) == 2)
-        actorB->sprite->unkE = ownerPose->unkE - 2;
+        actorB->sprite->depth = ownerPose->depth - 2;
     if ((actorA->mode & 6) == 2)
     {
         if ((actorB->mode & 6) == 2)
@@ -779,13 +780,13 @@ void arbitrate_candidates(struct Actor *owner)
             scoreA = (s8)candA->unk7C + (s8)candA->unk7D;
             scoreB = (s8)candB->unk7C + (s8)candB->unk7D;
             if (scoreA < scoreB)
-                actorB->sprite->unkE++;
+                actorB->sprite->depth++;
             else if (scoreB < scoreA)
-                actorA->sprite->unkE++;
+                actorA->sprite->depth++;
             else if (actorA->posY < actorB->posY)
-                actorA->sprite->unkE++;
+                actorA->sprite->depth++;
             else
-                actorB->sprite->unkE++;
+                actorB->sprite->depth++;
         }
         if ((actorA->mode & 6) == 2 && actorA->state != NULL)
             return;
@@ -1047,12 +1048,12 @@ void motion_timed(struct Actor *obj, s32 action, s32 duration)
     obj->state = timed_motion_done;
 }
 
-/* Queued by obj_stop on the owner: clears the pose's unkBA and hands the actor's routine over to
- * place_part_sprite. */
-void obj_stop_step(struct Actor *obj)
+/* Frame task that obj_stop starts on the part (task->obj): puts the actor on the ground and leaves the
+ * rest to place_part_sprite in the next frame. */
+void obj_stop_step(struct TaskNode *task)
 {
-    obj->sprite->unkBA = 0;
-    obj->node = (struct DrawNode *)place_part_sprite;
+    ((struct ActorPart *)task->obj)->body.dh = 0;
+    task->fn = place_part_sprite;
 }
 
 /* Empty state: the object does nothing each frame until another state replaces it. */
@@ -1160,29 +1161,6 @@ void candidates_countdown_then_state(struct Actor *obj)
         obj->state = obj_step_velocity;
 }
 
-struct Pose
-{
-    u8 filler0[0x6];
-    s16 unk6;
-    u8 filler8[0x2];
-    s16 unkA;
-    u8 filler0C[0x11 - 0x0C];
-    u8 flags11;
-    u8 flags12;
-    u8 filler13[0x20 - 0x13];
-    u8 amount20;
-    u8 filler21[0x40 - 0x21];
-    s32 baseX;
-    s32 baseY;
-    s32 baseH;
-    u8 filler4C[0x54 - 0x4C];
-    s32 unk54;
-    u8 filler58[0xE4 - 0x58];
-    struct Frame *frame;
-    u8 fillerE8[0x111 - 0xE8];
-    u8 status111;
-};
-
 struct HalfPair
 {
     s16 lo;
@@ -1254,7 +1232,7 @@ s32 height_from_frame_scale(struct Actor *obj)
 
     if (obj->sprite != NULL)
     {
-        s32 scaled = height * obj->sprite->scale * obj->sprite->unk0A;
+        s32 scaled = height * obj->sprite->scaleY * obj->sprite->stretchY;
         if (scaled < 0)
             scaled += 0xFF;
         height = scaled >> 8;
@@ -1562,33 +1540,33 @@ void timed_motion_done(struct Actor *obj)
     }
 }
 
-/* Plays the current frame's effect at the pose's base position, if the frame names one, owned by the
- * pose's filler8 slot. Then clears pose->unk54 and actor->unk4. */
-void place_part_sprite(struct Actor *actor)
+/* Second step of obj_stop's task: spawns the part's stop effect at its base position, if its class names
+ * one, drops the actor's state and ends the task. */
+void place_part_sprite(struct TaskNode *task)
 {
-    struct Pose *pose = (struct Pose *)actor->sprite;
+    struct ActorPart *part = task->obj;
 
-    if (pose->frame->count != 0)
+    if (((struct Frame *)part->ext)->count != 0)
     {
-        u16 effectId = pose->frame->count;
+        u16 effectId = ((struct Frame *)part->ext)->count;
 
-        effect_spawn_at(effectId, pose->baseX / 0x100, pose->baseY / 0x100, pose->baseH / 0x100,
-                        (struct Actor *)&pose->filler8);
+        effect_spawn_at(effectId, part->body.baseX / 0x100, part->body.baseY / 0x100,
+                        part->body.baseZ / 0x100, &part->body);
     }
-    pose->unk54 = 0;
-    actor->node = NULL;
+    part->body.state = NULL;
+    task->fn = NULL;
 }
 
-/* Queued task: stops the object unless its pose's status111 bit 1 is set (the record is still in use). */
-void stop_unless_flagged(struct Actor *obj)
+/* Frame task: waits until the part is no longer knocked back (unk111 bit 1), then stops its actor. */
+void stop_unless_flagged(struct TaskNode *task)
 {
-    struct Pose *pose = (struct Pose *)obj->sprite;
-    u8 flagged = pose->status111 & 2;
+    struct ActorPart *part = task->obj;
+    u8 busy = part->unk111 & 2;
 
-    if (flagged == 0)
+    if (busy == 0)
     {
-        obj_stop((struct Actor *)pose->filler8);
-        obj->node = NULL;
+        obj_stop(&part->body);
+        task->fn = NULL;
     }
 }
 
@@ -1962,7 +1940,7 @@ void finish_rebuild(struct Actor *obj)
         if (mode == 2 || mode == 4)
         {
             sprite_set_action(obj, 0, 0xFFFFFFFF, 0);
-            obj->sprite->mirror.bits.flip = 0;
+            obj->sprite->oam.bits.flipX = 0;
             obj->sprite->flags.bits.mode = 0;
         }
         obj->state = obj->savedState;
@@ -2068,7 +2046,7 @@ void finish_rebuild_checked(struct Actor *obj)
         if (mode == 2 || mode == 4)
         {
             sprite_set_action(obj, 0, 0xFFFFFFFF, 0);
-            obj->sprite->mirror.bits.flip = 0;
+            obj->sprite->oam.bits.flipX = 0;
             obj->sprite->flags.bits.mode = 0;
         }
         obj->state = obj->savedState;
@@ -2255,7 +2233,7 @@ void spawn_pose_child(struct Actor *obj)
     /* positions are 24.8 fixed point; spawning works in whole pixels. The 6th argument is the
        pose's mirror bit (flags11 bit 6). */
     child = obj_spawn(obj->part, 0x4004, obj->baseX / 0x100 - 0x20, obj->baseY / 0x100,
-                      obj->baseZ / 0x100 + 0xE, obj->sprite->mirror.bits.flip, 1);
+                      obj->baseZ / 0x100 + 0xE, obj->sprite->oam.bits.flipX, 1);
     obj->child = child;
     ((struct Flags78Bits *)&child->flags78)->kind = 1;
     child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;
@@ -2526,7 +2504,7 @@ void spawn_child_with_offsets(struct Actor *obj)
         }
         val = spriteType;
         child = obj_spawn(obj->part, val, obj->baseX / 0x100 - 0xA, obj->baseY / 0x100,
-                          obj->baseZ / 0x100 + 0xD, obj->sprite->mirror.bits.flip, 1);
+                          obj->baseZ / 0x100 + 0xD, obj->sprite->oam.bits.flipX, 1);
         obj->child = child;
         ((struct Flags78Bits *)&child->flags78)->kind = 1;
         child->flags77.bits.unk77_6 = obj->flags77.bits.unk77_6;

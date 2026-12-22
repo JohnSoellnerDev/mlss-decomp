@@ -112,7 +112,7 @@ void hero_a_go_to_partner(struct Actor *body)
             sprite_set_action(heroBody, 0, 0x204F, 0);
         }
         /* mirrored when span.a >= span.b */
-        heroBody->sprite->mirror.bits.flip = (span = &HERO_WORK(heroBody)->span.a)[0] >= span[1];
+        heroBody->sprite->oam.bits.flipX = (span = &HERO_WORK(heroBody)->span.a)[0] >= span[1];
         heroBody->sprite->flags.bits.mode = 0;
     }
     body->state = hero_a_begin_step;
@@ -310,7 +310,7 @@ void hero_a_prepare_step(struct Actor *body)
         if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(body_a, 0, -1, 0);
-            body_a->sprite->mirror.bits.flip = 0;
+            body_a->sprite->oam.bits.flipX = 0;
             body_a->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(body_a))
@@ -378,7 +378,7 @@ void hero_pair_place_finish(struct Actor *body)
                 span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -419,7 +419,7 @@ void hero_pair_place_finish(struct Actor *body)
                 span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -516,7 +516,7 @@ void hero_a_sprite_step_2(struct Actor *body)
         if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(body_a, 0, -1, 0);
-            body_a->sprite->mirror.bits.flip = 0;
+            body_a->sprite->oam.bits.flipX = 0;
             body_a->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(body_a))
@@ -582,7 +582,7 @@ void pair_meet_hero_pair_place_finish_b(struct Actor *body)
                 span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -621,7 +621,7 @@ void pair_meet_hero_pair_place_finish_b(struct Actor *body)
                 span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -761,7 +761,7 @@ void hero_b_go_to_partner(struct Actor *body)
             span = &HERO_WORK(body_b)->span;
             if (span->a >= span->b)
                 flip = 1;
-            sprite->mirror.bits.flip = flip;
+            sprite->oam.bits.flipX = flip;
         }
         body_b->sprite->flags.bits.mode = 0;
     }
@@ -956,7 +956,7 @@ void hero_b_prepare_step(struct Actor *body)
         if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(body_b, 0, -1, 0);
-            body_b->sprite->mirror.bits.flip = 0;
+            body_b->sprite->oam.bits.flipX = 0;
             body_b->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(body_b))
@@ -1009,7 +1009,7 @@ void hero_pair_place_a_then_b(struct Actor *body)
                 span = &HERO_WORK(body_a)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_a->sprite->flags.bits.mode = 0;
         }
@@ -1039,7 +1039,7 @@ void hero_pair_place_a_then_b(struct Actor *body)
                 span = &HERO_WORK(body_b)->span;
                 if (span->a >= span->b)
                     flip = 1;
-                sprite->mirror.bits.flip = flip;
+                sprite->oam.bits.flipX = flip;
             }
             body_b->sprite->flags.bits.mode = 0;
         }
@@ -1133,7 +1133,7 @@ void hero_b_sprite_step_2(struct Actor *body)
         if (ACTOR_ACTIVE(&hero->body))
         {
             sprite_set_action(heroBody, 0, 0xFFFFFFFF, 0);
-            heroBody->sprite->mirror.bits.flip = 0;
+            heroBody->sprite->oam.bits.flipX = 0;
             heroBody->sprite->flags.bits.mode = 0;
         }
         if (ACTOR_ACTIVE(heroBody))
@@ -1201,7 +1201,7 @@ void hero_pair_place_b_then_a(struct Actor *body)
             span = &HERO_WORK(bodyB)->span.a;
             if (!(span[0] < span[1]))
                 mirror = 1;
-            sprite->mirror.bits.flip = mirror;
+            sprite->oam.bits.flipX = mirror;
             bodyB->sprite->flags.bits.mode = 0;
         }
         mode = &bodyB->mode;
@@ -1242,7 +1242,7 @@ void hero_pair_place_b_then_a(struct Actor *body)
             span = &HERO_WORK(bodyA)->span.a;
             if (!(span[0] < span[1]))
                 mirror = 1;
-            sprite->mirror.bits.flip = mirror;
+            sprite->oam.bits.flipX = mirror;
             bodyA->sprite->flags.bits.mode = 0;
         }
         if (MODE_IS_ACTIVE(*mode))
