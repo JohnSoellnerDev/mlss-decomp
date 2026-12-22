@@ -48,6 +48,15 @@ struct Actor;
     (HIT_HAMMER | HIT_COUNTER | HIT_AS_HAMMER | HIT_PIERCES | HIT_REACHES | HIT_POPUP_ON_GROUND)
 #define HIT_BY(hero) ((hero)->part->id == PART_ID_MARIO ? HIT_MARIO : HIT_LUIGI)
 
+/* How the number over the target looks (Actor.popupKind) */
+enum HitPopup
+{
+    POPUP_NORMAL = 0,
+    POPUP_LUCKY = 1,
+    POPUP_CRITICAL = 2, /* it is weak against the element: twice the damage */
+    POPUP_HEALS = 3 /* the element heals it */
+};
+
 s32 bro_attack_hit(struct Actor *actor, struct Actor *target, s32 unusedX, s32 unusedZ, s32 hit);
 s32 enemy_attack_hit(struct Actor *enemy, struct Actor *target, s32 kind);
 u32 poison_hurt(struct Actor *actor);
