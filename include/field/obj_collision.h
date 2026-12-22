@@ -23,6 +23,7 @@ struct RoomZone *shot_find_zone(struct WaterShot *obj, struct RoomZoneTable *tab
 void shot_resolve_contacts(struct WaterShot *obj, struct FieldObj **list, s32 count);
 u8 shot_stop_at_tiles(struct WaterShot *obj);
 void shot_settle_on_tiles(struct WaterShot *obj);
-struct MapTile *cell_offsets(struct WaterShot *obj, s16 x, s16 y, u32 *outA, u32 *outB, u32 *outC);
+struct MapTile *cell_offsets(struct WaterShot *obj, s32 x, s32 y, s32 *floor, s32 *blockBottom,
+                             s32 *blockTop);
 
 #endif /* GUARD_FIELD_OBJ_COLLISION_H */

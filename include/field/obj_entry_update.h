@@ -24,7 +24,10 @@ struct Task *room_trigger_task_init(struct Task *task, u8 kind, const u8 *tag);
 struct Task *room_sprite_task_init(struct Task *task, u8 kind, const u8 *tag);
 struct MapTile *map_tile_heights(struct FieldMap *world, s32 x, s32 y, s32 *outA, s32 *outB, s32 *outC,
                                  ByteArg adjustArg, ByteArg flagArg);
-/* The same for calls with two constant flags (see struct/stack_arg.h) */
+/* The same for calls whose first flag, or both, are constants (see struct/stack_arg.h) */
+#define TILE_QUERY                                                                                  \
+    ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, ByteArg)) \
+         map_tile_heights)
 #define TILE_QUERY_CONST                                                                                \
     ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, SlotFlagArg)) \
          map_tile_heights)

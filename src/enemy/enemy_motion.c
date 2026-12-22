@@ -2516,8 +2516,7 @@ u32 enemy_cell_blocks(struct Room *obj, s32 x, s32 y, s32 z, s32 span, u8 dir, u
     s32 ceilZ;
     struct MapTile *tile;
 
-    tile = ((struct MapTile * (*)(struct FieldMap *, s32, s32, s32 *, s32 *, s32 *, SlotFlagArg, ByteArg))
-                map_tile_heights)(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
+    tile = TILE_QUERY(obj->map, x, y, &floorZ, &stepZ, &ceilZ, (u8)1, (u8)(dir != 0));
     if (hitFlags != NULL && (tile->kind == 1 || tile->kind == 6))
         *hitFlags |= 1;
     if (!tile->openTop)
